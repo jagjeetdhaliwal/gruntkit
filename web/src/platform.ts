@@ -1,6 +1,6 @@
 // The browser implementation of the platform layer: an OffscreenCanvas and the
 // browser's own image decoders and encoders.
-import { ToolError, UnsupportedError } from '../../src/errors.ts';
+import { ToolError } from '../../src/errors.ts';
 import type { Graphics, PdfAssets, PdfReader, Platform, Surface } from '../../src/platform.ts';
 
 function create(width: number, height: number): Surface {
@@ -50,13 +50,9 @@ const graphics: Graphics = {
     bitmap.close();
     return surface;
   },
-  async encode(surface, format, quality) {
-    const type = `image/${format}`;
-    const blob = await (surface.source as OffscreenCanvas).convertToBlob({ type, quality });
-    // Browsers silently fall back to PNG for formats they cannot write.
-    if (blob.type !== type) throw new UnsupportedError(`This browser cannot write ${format.toUpperCase()} images`);
-    return new Uint8Array(await blob.arrayBuffer());
-  },
+  // The canvas encoder, with libwebp/libavif in WebAssembly for formats it cannot write. Loaded on first
+  // use, like the tool engines that call it, so the main bundle carries none of it.
+  encode: (surface, format, quality) => import('./encode.ts').then((encoder) => encoder.encodeSurface(surface, format, quality)),
 };
 
 let reader: Promise<PdfReader> | undefined;
@@ -74,4 +70,10 @@ const pdfAssets: PdfAssets = {
   iccUrl: assetUrl('iccs'),
 };
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets };
+// FFmpeg (ffmpeg.wasm) in a worker; its code loads only when a media tool first runs (see media.ts).
+const media: NonNullable<Platform['media']> = {
+  run: async (job) => (await import('./media.ts')).browserMedia.run(job),
+  probe: async (file, options) => (await import('./media.ts')).browserMedia.probe(file, options),
+};
+
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media };

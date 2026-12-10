@@ -1,0 +1,471 @@
+// Audio tools. Simple edits are ffmpeg filter chains built from checked numbers;
+// anything that has to measure the audio first (normalising, cutting silence,
+// finding the pitch) decodes it and measures in JavaScript, so the numbers do
+// not depend on which ffmpeg is installed.
+import type { Platform } from '../../platform.ts';
+import { ToolError, type Engine, type FileData, type ToolResult } from '../../registry.ts';
+import {
+  atempoChain, AUDIO_ACCEPT, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MAX_PCM_SAMPLES, MEDIA_PARAM, num, only, range, stem,
+} from './core.ts';
+import { needAudio, probe, type MediaInfo } from './info.ts';
+import {
+  audioCodec, audioOutParams, db, decode, dominantFrequency, encode, frames, loudness, mono, noteOf, peak, type AudioFormat, type AudioOut, type Pcm,
+} from './pcm.ts';
+
+const inputParam = MEDIA_PARAM('Audio file, or a video whose soundtrack to use (WAV, MP3, M4A, FLAC, Ogg, Opus, MP4, MOV, WebM and what else FFmpeg reads).', AUDIO_ACCEPT);
+
+const outOf = (args: Record<string, any>): AudioOut => ({ format: args.format as AudioFormat, bitDepth: args.bitDepth, kbps: args.kbps });
+
+interface Loaded { file: FileData; info: MediaInfo; name: string; duration: number; rate: number; channels: number }
+
+async function load(platform: Platform, file: FileData): Promise<Loaded> {
+  checkInputs([file]);
+  const info = await probe(platform, file);
+  const { audio, duration } = needAudio(info, file.name);
+  return { file, info, name: jobName(file), duration, rate: audio.sampleRate, channels: audio.channels };
+}
+
+/** Run one filter chain over the first audio stream and encode the result. */
+async function filtered(platform: Platform, src: Loaded, filters: string[], out: AudioOut, extra: string[] = []) {
+  const codec = audioCodec(out);
+  const name = `out.${codec.ext}`;
+  const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [
+    [...input(src.name), '-map', '0:a:0', ...(filters.length ? ['-af', filters.join(',')] : []), ...extra, ...codec.args, ...CLEAN, name],
+  ]);
+  return { bytes: only(files, name), ...codec };
+}
+
+const fileOf = (src: Loaded, suffix: string, made: { bytes: Uint8Array; ext: string; mime: string }): FileData => ({
+  name: `${stem(src.file.name)}-${suffix}.${made.ext}`, type: made.mime, bytes: made.bytes,
+});
+
+const describe = (src: Loaded) => `${src.rate} Hz, ${src.channels === 1 ? 'mono' : src.channels === 2 ? 'stereo' : `${src.channels} channels`}`;
+
+const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
+
+function result(file: FileData, label: string, lines: string[], data: Record<string, unknown>): ToolResult {
+  return { text: [`${file.name}: ${label}, ${size(file.bytes.length)}.`, ...lines].join('\n'), data: { name: file.name, ...data }, files: [file] };
+}
+
+// Trim, volume and fades
+
+export const audioEdit: Engine = {
+  id: 'audio-edit',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    start: { type: 'string', default: '', description: 'Where to start: seconds (12.5) or a time code (1:02.5, 0:01:02.5). Empty means the beginning.' },
+    end: { type: 'string', default: '', description: 'Where to stop, in the same form. Empty means the end of the file.' },
+    volumeDb: { type: 'number', default: 0, description: 'Gain in decibels, -60 to +40 (6 dB is about twice the amplitude). Loud audio can clip when raised.' },
+    fadeIn: { type: 'number', default: 0, description: 'Fade-in length in seconds, from silence at the start of the result.' },
+    fadeOut: { type: 'number', default: 0, description: 'Fade-out length in seconds, to silence at the end of the result.' },
+    ...audioOutParams,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const { start, end } = range(args.start, args.end, src.duration);
+    const length = end - start;
+    const gain = checkNumber(args.volumeDb, -60, 40, 'volumeDb');
+    const fadeIn = checkNumber(args.fadeIn, 0, 3600, 'fadeIn');
+    const fadeOut = checkNumber(args.fadeOut, 0, 3600, 'fadeOut');
+    if (fadeIn + fadeOut > length + 1e-9) throw new ToolError(`The fades (${num(fadeIn)} s + ${num(fadeOut)} s) are longer than the ${num(length)} s being kept`);
+    const filters: string[] = [];
+    if (start > 0 || end < src.duration) filters.push(`atrim=start=${num(start)}:end=${num(end)}`, 'asetpts=PTS-STARTPTS');
+    if (gain !== 0) filters.push(`volume=${num(gain)}dB`);
+    if (fadeIn > 0) filters.push(`afade=t=in:st=0:d=${num(fadeIn)}`);
+    if (fadeOut > 0) filters.push(`afade=t=out:st=${num(length - fadeOut)}:d=${num(fadeOut)}`);
+    const made = await filtered(platform, src, filters, outOf(args));
+    const file = fileOf(src, 'edited', made);
+    const lines = [`Kept ${clock(start)} to ${clock(end)} (${num(Math.round(length * 1000) / 1000)} s) of ${src.file.name}, ${describe(src)}.`];
+    if (gain !== 0) lines.push(`Volume changed by ${gain > 0 ? '+' : ''}${num(gain)} dB.`);
+    if (fadeIn > 0 || fadeOut > 0) lines.push(`Fades: ${num(fadeIn)} s in, ${num(fadeOut)} s out.`);
+    return result(file, made.label, lines, { format: args.format, start, end, duration: Math.round(length * 1e6) / 1e6, volumeDb: gain, fadeIn, fadeOut });
+  },
+};
+
+// Speed, tempo, pitch, reverse
+
+export const audioSpeed: Engine = {
+  id: 'audio-speed',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    speed: { type: 'number', required: true, description: 'Playback speed, 0.25 to 4 (2 is twice as fast and an octave higher, like a tape played fast).' },
+    ...audioOutParams,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const speed = checkNumber(args.speed, 0.25, 4, 'speed');
+    // Relabel the sample rate (so pitch and length change together), then resample back to the original rate.
+    const relabelled = Math.round(src.rate * speed);
+    const actual = relabelled / src.rate;
+    const made = await filtered(platform, src, [`asetrate=${relabelled}`, `aresample=${src.rate}`], outOf(args));
+    const file = fileOf(src, `speed-${num(speed)}x`, made);
+    const length = src.duration / actual;
+    return result(file, made.label, [`Played at ${num(actual)}x: ${num(round3(src.duration))} s becomes about ${num(round3(length))} s, and pitch moves by ${num(Math.round(1200 * Math.log2(actual)))} cents.`],
+      { format: args.format, speed: actual, duration: round3(length) });
+  },
+};
+
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
+
+export const audioTempo: Engine = {
+  id: 'audio-tempo',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    tempo: { type: 'number', required: true, description: 'Tempo factor, 0.25 to 4 (1.25 plays 25% faster); pitch stays the same.' },
+    ...audioOutParams,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const tempo = checkNumber(args.tempo, 0.25, 4, 'tempo');
+    const made = await filtered(platform, src, atempoChain(tempo), outOf(args));
+    const file = fileOf(src, `tempo-${num(tempo)}x`, made);
+    const length = src.duration / tempo;
+    return result(file, made.label, [`Tempo ${num(tempo)}x with the pitch kept (FFmpeg atempo): ${num(round3(src.duration))} s becomes about ${num(round3(length))} s.`],
+      { format: args.format, tempo, duration: round3(length) });
+  },
+};
+
+export const audioPitch: Engine = {
+  id: 'audio-pitch',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    semitones: { type: 'number', required: true, description: 'Shift in semitones, -12 to +12 (fractions allowed: 0.5 is a quarter tone); 12 is one octave up.' },
+    ...audioOutParams,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const semitones = checkNumber(args.semitones, -12, 12, 'semitones');
+    if (semitones === 0) throw new ToolError('semitones is 0, so nothing would change');
+    // Resample to move the pitch (which also changes the length), then stretch the time back with atempo.
+    const relabelled = Math.round(src.rate * 2 ** (semitones / 12));
+    const ratio = relabelled / src.rate;
+    const made = await filtered(platform, src, [`asetrate=${relabelled}`, `aresample=${src.rate}`, ...atempoChain(1 / ratio)], outOf(args));
+    const file = fileOf(src, `pitch-${semitones > 0 ? '+' : ''}${num(semitones)}`, made);
+    return result(file, made.label, [`Pitch moved by ${num(semitones)} semitones (frequencies x${num(Math.round(ratio * 1e6) / 1e6)}), length kept at about ${num(round3(src.duration))} s.`],
+      { format: args.format, semitones, ratio: Math.round(ratio * 1e6) / 1e6 });
+  },
+};
+
+export const audioReverse: Engine = {
+  id: 'audio-reverse',
+  outputsFiles: true,
+  params: { input: inputParam, ...audioOutParams },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    if (src.duration * src.rate * src.channels > MAX_PCM_SAMPLES) throw new ToolError(`${src.file.name} is too long to reverse here (the whole recording is held in memory)`);
+    const made = await filtered(platform, src, ['areverse'], outOf(args));
+    const file = fileOf(src, 'reversed', made);
+    return result(file, made.label, [`Reversed ${num(round3(src.duration))} s of ${describe(src)} audio: the last sample is now the first.`], { format: args.format, duration: round3(src.duration) });
+  },
+};
+
+// Normalise
+
+export const audioNormalize: Engine = {
+  id: 'audio-normalize',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    mode: { type: 'enum', values: ['peak', 'loudness'], default: 'peak', description: 'peak: one gain so the loudest sample reaches the target. loudness: one gain so the integrated loudness (ITU-R BS.1770) reaches the target.' },
+    target: { type: 'number', description: 'Target in dBFS for peak (-60 to 0, default -1) or LUFS for loudness (-70 to -5, default -16).' },
+    ceiling: { type: 'number', default: -1, description: 'Loudness mode only: the gain is lowered if the peak would go above this many dBFS (-20 to 0), so nothing clips.' },
+    ...audioOutParams,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const mode = args.mode as 'peak' | 'loudness';
+    const target = args.target === undefined ? (mode === 'peak' ? -1 : -16) : checkNumber(args.target, mode === 'peak' ? -60 : -70, mode === 'peak' ? 0 : -5, 'target');
+    const ceiling = checkNumber(args.ceiling, -20, 0, 'ceiling');
+    const pcm = await decode(platform, src.file, src.info, mode === 'loudness' ? { rate: 48000 } : {});
+    const peakDb = db(peak(pcm));
+    if (peakDb === -Infinity) throw new ToolError(`${src.file.name} is silent, so there is nothing to normalise`);
+    let gain: number;
+    const lines: string[] = [];
+    const data: Record<string, unknown> = { format: args.format, mode, target };
+    if (mode === 'peak') {
+      gain = target - peakDb;
+      lines.push(`Peak was ${num(round2(peakDb))} dBFS; gain ${sign(gain)} dB brings it to ${num(target)} dBFS.`);
+    } else {
+      const before = loudness(pcm);
+      if (before === -Infinity) throw new ToolError(`${src.file.name} is too quiet or too short (under 0.4 s) to measure its loudness`);
+      gain = target - before;
+      lines.push(`Integrated loudness was ${num(round2(before))} LUFS (peak ${num(round2(peakDb))} dBFS); gain ${sign(gain)} dB.`);
+      if (peakDb + gain > ceiling) {
+        gain = ceiling - peakDb;
+        lines.push(`That would push the peak over ${num(ceiling)} dBFS, so the gain was lowered to ${sign(gain)} dB: loudness is about ${num(round2(before + gain))} LUFS, short of the target.`);
+      }
+      data.loudnessBefore = round2(before);
+      data.loudnessAfter = round2(before + gain);
+    }
+    const made = await filtered(platform, src, [`volume=${num(gain)}dB`], outOf(args));
+    const file = fileOf(src, 'normalized', made);
+    return result(file, made.label, lines, { ...data, gainDb: round2(gain), peakBefore: round2(peakDb), peakAfter: round2(peakDb + gain) });
+  },
+};
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+const sign = (value: number) => `${value >= 0 ? '+' : ''}${num(round2(value))}`;
+
+// Silence
+
+export interface Cut { start: number; end: number }
+
+/**
+ * Silent stretches to cut: runs where every channel stays below the threshold for at least `minSilence`
+ * seconds (at the very start and end, any length over `keep`). `keep` seconds of each run stay on each side,
+ * so words are not clipped. Times are sample indexes.
+ */
+export function silentRuns(pcm: Pcm, threshold: number, minSilence: number, keep: number): Cut[] {
+  const n = frames(pcm);
+  const minRun = Math.round(minSilence * pcm.rate);
+  const pad = Math.round(keep * pcm.rate);
+  const cuts: Cut[] = [];
+  let runStart = -1;
+  const close = (end: number) => {
+    const atStart = runStart === 0;
+    const atEnd = end === n;
+    if (!atStart && !atEnd && end - runStart < minRun) return;
+    const from = atStart ? 0 : runStart + pad;
+    const to = atEnd ? n : end - pad;
+    // At the very edges keep `pad` next to the sound and drop the rest.
+    const cut = atStart && atEnd ? { start: 0, end: n } : atStart ? { start: 0, end: Math.max(0, end - pad) } : atEnd ? { start: Math.min(n, runStart + pad), end: n } : { start: from, end: to };
+    if (cut.end > cut.start) cuts.push(cut);
+  };
+  for (let i = 0; i < n; i++) {
+    let loud = false;
+    for (const channel of pcm.channels) if (Math.abs(channel[i]!) >= threshold) { loud = true; break; }
+    if (!loud && runStart < 0) runStart = i;
+    else if (loud && runStart >= 0) { close(i); runStart = -1; }
+  }
+  if (runStart >= 0) close(n);
+  return cuts;
+}
+
+export const audioSilence: Engine = {
+  id: 'audio-silence',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    thresholdDb: { type: 'number', default: -50, description: 'Level below which a sample counts as silent, in dBFS (-90 to -10); every channel must be below it.' },
+    minSilence: { type: 'number', default: 0.5, description: 'Shortest pause to cut, in seconds (0.05 to 30). Silence at the very start and end is cut whatever its length.' },
+    keep: { type: 'number', default: 0.1, description: 'Seconds of each pause kept on either side of the sound (0 to 5), so speech is not clipped.' },
+    ...audioOutParams,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const threshold = 10 ** (checkNumber(args.thresholdDb, -90, -10, 'thresholdDb') / 20);
+    const minSilence = checkNumber(args.minSilence, 0.05, 30, 'minSilence');
+    const keep = checkNumber(args.keep, 0, 5, 'keep');
+    if (2 * keep >= minSilence) throw new ToolError(`keep (${num(keep)} s on each side) must be less than half of minSilence (${num(minSilence)} s)`);
+    const pcm = await decode(platform, src.file, src.info);
+    const cuts = silentRuns(pcm, threshold, minSilence, keep);
+    const n = frames(pcm);
+    const removed = cuts.reduce((sum, cut) => sum + cut.end - cut.start, 0);
+    if (removed >= n) throw new ToolError(`${src.file.name} is silent throughout at ${num(args.thresholdDb)} dBFS`);
+    const kept: Pcm = { rate: pcm.rate, channels: pcm.channels.map((channel) => {
+      const out = new Float32Array(n - removed);
+      let at = 0;
+      let from = 0;
+      for (const cut of [...cuts, { start: n, end: n }]) { out.set(channel.subarray(from, cut.start), at); at += cut.start - from; from = cut.end; }
+      return out;
+    }) };
+    const made = await encode(platform, kept, outOf(args));
+    const file = fileOf(src, 'no-silence', made);
+    const seconds = (samples: number) => round3(samples / pcm.rate);
+    const list = cuts.slice(0, 20).map((cut) => `${clock(cut.start / pcm.rate)}-${clock(cut.end / pcm.rate)}`);
+    const lines = cuts.length === 0
+      ? ['No silence long enough to cut was found; the audio is unchanged apart from the format.']
+      : [`Cut ${cuts.length} silent stretch${cuts.length === 1 ? '' : 'es'}, ${num(seconds(removed))} s in all: ${num(seconds(n))} s became ${num(seconds(n - removed))} s.`, `Removed: ${list.join(', ')}${cuts.length > 20 ? ', …' : ''}`];
+    return result(file, made.label, lines, {
+      format: args.format, before: seconds(n), after: seconds(n - removed), removed: seconds(removed),
+      cuts: cuts.map((cut) => ({ start: seconds(cut.start), end: seconds(cut.end) })),
+    });
+  },
+};
+
+// Channels
+
+const CHANNEL_MODES = ['mono', 'left', 'right', 'swap', 'stereo'] as const;
+
+export const audioChannels: Engine = {
+  id: 'audio-channels',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    mode: { type: 'enum', values: CHANNEL_MODES, default: 'mono', description: 'mono: mix all channels to one (stereo as (L + R) / 2). left / right: keep one channel as mono. swap: exchange left and right. stereo: copy a mono track to both sides.' },
+    ...audioOutParams,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const mode = args.mode as (typeof CHANNEL_MODES)[number];
+    if ((mode === 'left' || mode === 'right' || mode === 'swap') && src.channels < 2) throw new ToolError(`${src.file.name} has one channel, so there is no ${mode === 'swap' ? 'pair to swap' : `${mode} channel`}`);
+    if (mode === 'stereo' && src.channels !== 1) throw new ToolError(`${src.file.name} already has ${src.channels} channels; stereo duplicates a mono track`);
+    if (mode === 'mono' && src.channels === 1) throw new ToolError(`${src.file.name} is already mono`);
+    // Fixed pan expressions: c0 is the first (left) channel, c1 the second (right).
+    const filter = {
+      mono: src.channels === 2 ? 'pan=mono|c0=0.5*c0+0.5*c1' : '',
+      left: 'pan=mono|c0=c0',
+      right: 'pan=mono|c0=c1',
+      swap: 'pan=stereo|c0=c1|c1=c0',
+      stereo: 'pan=stereo|c0=c0|c1=c0',
+    }[mode];
+    // More than two channels mix down with FFmpeg's standard matrix.
+    const made = await filtered(platform, src, filter ? [filter] : [], outOf(args), filter ? [] : ['-ac', '1']);
+    const file = fileOf(src, mode, made);
+    const what = {
+      mono: src.channels === 2 ? 'Mixed left and right to mono as (L + R) / 2.' : `Mixed ${src.channels} channels to mono with FFmpeg's standard downmix.`,
+      left: 'Kept the left channel as mono.',
+      right: 'Kept the right channel as mono.',
+      swap: 'Swapped the left and right channels.',
+      stereo: 'Copied the mono track to both left and right.',
+    }[mode];
+    return result(file, made.label, [what], { format: args.format, mode, channels: mode === 'swap' || mode === 'stereo' ? 2 : 1 });
+  },
+};
+
+// Convert
+
+const RATES = [8000, 11025, 16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000, 176400, 192000];
+
+export const audioConvert: Engine = {
+  id: 'audio-convert',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    ...audioOutParams,
+    sampleRate: { type: 'number', default: 0, description: `Output sample rate in Hz (${RATES.join(', ')}), or 0 to keep the input's.` },
+    channels: { type: 'enum', values: ['keep', '1', '2'], default: 'keep', description: 'Channel count: keep, 1 (mono mix) or 2 (stereo).' },
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const rate = args.sampleRate as number;
+    if (rate !== 0 && !RATES.includes(rate)) throw new ToolError(`sampleRate must be 0 or one of: ${RATES.join(', ')}`);
+    const extra = [...(rate ? ['-ar', String(rate)] : []), ...(args.channels !== 'keep' ? ['-ac', String(args.channels)] : [])];
+    const made = await filtered(platform, src, [], outOf(args), extra);
+    const file = fileOf(src, 'converted', made);
+    const outRate = rate || src.rate;
+    const outChannels = args.channels === 'keep' ? src.channels : Number(args.channels);
+    return result(file, made.label, [`From ${src.info.audio!.codec} (${describe(src)}) to ${made.label}, ${outRate} Hz, ${outChannels === 1 ? 'mono' : outChannels === 2 ? 'stereo' : `${outChannels} channels`}.`],
+      { format: args.format, sampleRate: outRate, channels: outChannels, duration: round3(src.duration) });
+  },
+};
+
+// Join
+
+export const audioJoin: Engine = {
+  id: 'audio-join',
+  outputsFiles: true,
+  params: {
+    inputs: { type: 'file', multiple: true, required: true, accept: AUDIO_ACCEPT, description: 'Two to 50 audio (or video) files, joined in the order given.' },
+    gap: { type: 'number', default: 0, description: 'Seconds of silence between files (0 to 60).' },
+    crossfade: { type: 'number', default: 0, description: 'Seconds each file overlaps the next with a fade (0 to 30); cannot be combined with gap.' },
+    ...audioOutParams,
+  },
+  async run(args, platform) {
+    const list = args.inputs as FileData[];
+    if (list.length < 2 || list.length > 50) throw new ToolError(`Give between 2 and 50 files to join, not ${list.length}`);
+    checkInputs(list);
+    const gap = checkNumber(args.gap, 0, 60, 'gap');
+    const crossfade = checkNumber(args.crossfade, 0, 30, 'crossfade');
+    if (gap > 0 && crossfade > 0) throw new ToolError('Use either gap or crossfade, not both');
+    const loaded = await Promise.all(list.map(async (file, i) => {
+      const info = await probe(platform, file);
+      const { audio, duration } = needAudio(info, file.name);
+      return { file, name: jobName(file, i), duration, audio };
+    }));
+    for (const item of loaded) if (crossfade > 0 && item.duration <= crossfade) throw new ToolError(`${item.file.name} (${num(round3(item.duration))} s) is not longer than the ${num(crossfade)} s crossfade`);
+    // Everything is brought to the first file's sample rate, and to stereo if any file has more than one channel.
+    const rate = loaded[0]!.audio.sampleRate;
+    const layout = loaded.some((item) => item.audio.channels > 1) ? 'stereo' : 'mono';
+    const parts = loaded.map((item, i) => `[${i}:a:0]aresample=${rate},aformat=sample_fmts=fltp:sample_rates=${rate}:channel_layouts=${layout}${gap > 0 && i < loaded.length - 1 ? `,apad=pad_dur=${num(gap)}` : ''}[a${i}]`);
+    let graph: string;
+    if (crossfade > 0) {
+      const steps: string[] = [];
+      let last = 'a0';
+      for (let i = 1; i < loaded.length; i++) {
+        const next = i === loaded.length - 1 ? 'out' : `x${i}`;
+        steps.push(`[${last}][a${i}]acrossfade=d=${num(crossfade)}[${next}]`);
+        last = next;
+      }
+      graph = [...parts, ...steps].join(';');
+    } else {
+      graph = [...parts, `${loaded.map((_, i) => `[a${i}]`).join('')}concat=n=${loaded.length}:v=0:a=1[out]`].join(';');
+    }
+    const codec = audioCodec(outOf(args));
+    const outName = `out.${codec.ext}`;
+    const files = await ffmpeg(platform, loaded.map((item) => ({ name: item.name, bytes: item.file.bytes })), [
+      [...loaded.flatMap((item) => input(item.name)), '-filter_complex', graph, '-map', '[out]', ...codec.args, ...CLEAN, outName],
+    ]);
+    const file: FileData = { name: `${stem(list[0]!.name)}-joined.${codec.ext}`, type: codec.mime, bytes: only(files, outName) };
+    const total = loaded.reduce((sum, item) => sum + item.duration, 0) + gap * (loaded.length - 1) - crossfade * (loaded.length - 1);
+    const how = crossfade > 0 ? ` with ${num(crossfade)} s crossfades` : gap > 0 ? ` with ${num(gap)} s of silence between` : '';
+    return result(file, codec.label, [`Joined ${loaded.length} files${how}: about ${num(round3(total))} s at ${rate} Hz, ${layout}.`, ...loaded.map((item, i) => `${i + 1}. ${item.file.name} (${num(round3(item.duration))} s)`)],
+      { format: args.format, files: loaded.length, sampleRate: rate, channels: layout === 'stereo' ? 2 : 1, duration: round3(total) });
+  },
+};
+
+// Pictures of the sound
+
+const HEX = /^#?([0-9a-f]{6})$/i;
+
+export const audioWaveform: Engine = {
+  id: 'audio-waveform',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    width: { type: 'number', default: 1200, description: 'Image width in pixels (64 to 4000).' },
+    height: { type: 'number', default: 240, description: 'Image height in pixels (32 to 2000).' },
+    color: { type: 'string', default: '#3366ff', description: 'Wave colour as #rrggbb; the background is transparent.' },
+    splitChannels: { type: 'boolean', default: false, description: 'Draw each channel in its own band instead of on top of each other.' },
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const width = Math.round(checkNumber(args.width, 64, 4000, 'width'));
+    const height = Math.round(checkNumber(args.height, 32, 2000, 'height'));
+    const hex = HEX.exec(String(args.color))?.[1];
+    if (!hex) throw new ToolError(`color must be #rrggbb, not "${args.color}"`);
+    const colors = new Array(Math.min(8, src.channels)).fill(`0x${hex.toLowerCase()}`).join('|');
+    const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [
+      [...input(src.name), '-filter_complex', `[0:a:0]showwavespic=s=${width}x${height}:split_channels=${args.splitChannels ? 1 : 0}:colors=${colors}[v]`, '-map', '[v]', '-frames:v', '1', ...CLEAN, 'wave.png'],
+    ]);
+    const file: FileData = { name: `${stem(src.file.name)}-waveform.png`, type: 'image/png', bytes: only(files, 'wave.png') };
+    return result(file, `${width} x ${height} PNG`, [`Waveform of ${num(round3(src.duration))} s of ${describe(src)} audio (FFmpeg showwavespic).`], { width, height, duration: round3(src.duration) });
+  },
+};
+
+export const audioSpectrogram: Engine = {
+  id: 'audio-spectrogram',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    width: { type: 'number', default: 1024, description: 'Image width in pixels, the time axis (64 to 4000).' },
+    height: { type: 'number', default: 512, description: 'Image height in pixels, the frequency axis from 0 Hz at the bottom to half the sample rate at the top (32 to 2000).' },
+    scale: { type: 'enum', values: ['log', 'sqrt', 'lin'], default: 'log', description: 'How loudness maps to brightness: log (dB, shows quiet detail), sqrt or lin.' },
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const width = Math.round(checkNumber(args.width, 64, 4000, 'width'));
+    const height = Math.round(checkNumber(args.height, 32, 2000, 'height'));
+    const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [
+      [...input(src.name), '-filter_complex', `[0:a:0]showspectrumpic=s=${width}x${height}:legend=0:mode=combined:color=intensity:scale=${args.scale}[v]`, '-map', '[v]', '-frames:v', '1', ...CLEAN, 'spectrum.png'],
+    ]);
+    const file: FileData = { name: `${stem(src.file.name)}-spectrogram.png`, type: 'image/png', bytes: only(files, 'spectrum.png') };
+    const pcm = await decode(platform, src.file, src.info, { channels: 1 });
+    const found = dominantFrequency(mono(pcm), pcm.rate);
+    const lines = [`Spectrogram of ${num(round3(src.duration))} s, 0 to ${src.rate / 2} Hz from bottom to top (FFmpeg showspectrumpic).`];
+    const data: Record<string, unknown> = { width, height, duration: round3(src.duration), maxHz: src.rate / 2 };
+    if (found) {
+      const hz = Math.round(found.dominantHz * 10) / 10;
+      const { note, cents } = noteOf(found.dominantHz);
+      lines.push(`Dominant frequency: ${num(hz)} Hz (${note}${cents === 0 ? '' : ` ${cents > 0 ? '+' : ''}${cents} cents`}), from FFTs with ${num(Math.round(found.resolution * 100) / 100)} Hz bins.`);
+      Object.assign(data, { dominantHz: hz, note, cents });
+    } else {
+      lines.push('Too short to find a dominant frequency.');
+    }
+    return result(file, `${width} x ${height} PNG`, lines, data);
+  },
+};

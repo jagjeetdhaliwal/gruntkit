@@ -27,7 +27,7 @@ test('every alias is a fresh id that points at something real', () => {
 });
 
 test('every jellykit name is a tool, an app or an alias', () => {
-  const parity = ['data', 'developer', 'text', 'calc', 'convert', 'design', 'pdf', 'files', 'images', 'compose', 'apps'].flatMap((name) => {
+  const parity = ['data', 'developer', 'text', 'calc', 'convert', 'design', 'pdf', 'files', 'images', 'compose', 'apps', 'media'].flatMap((name) => {
     try { return JSON.parse(readFileSync(new URL(`../parity/${name}.json`, import.meta.url), 'utf8')) as { ref: string; status: string }[]; } catch { return []; }
   });
   const known = new Set([...tools.map((tool) => tool.id), ...aliases.map((alias) => alias.id)]);

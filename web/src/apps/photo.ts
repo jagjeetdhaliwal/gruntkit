@@ -11,7 +11,7 @@ import './editors.css';
 
 /** Longest side of the copy the preview is computed from. */
 const PREVIEW_SIDE = 1600;
-const FORMATS = [['png', 'PNG'], ['jpeg', 'JPEG'], ['webp', 'WebP']] as const;
+const FORMATS = [['png', 'PNG'], ['jpeg', 'JPEG'], ['webp', 'WebP'], ['avif', 'AVIF']] as const;
 type Format = (typeof FORMATS)[number][0];
 
 const RATIOS = [

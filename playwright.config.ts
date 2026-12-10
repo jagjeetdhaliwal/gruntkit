@@ -1,0 +1,73 @@
+// Browser tests for the website: `npm run test:browser`.
+// Builds the site, serves it with `vite preview`, and runs test/browser/ in
+// Chromium, Firefox and WebKit, plus two touch-screen phones. The pre-built
+// pages are checked once, from the files on disk, by the "static" project.
+import { defineConfig, devices } from '@playwright/test';
+
+const PORT = 4319;
+const DESKTOP = ['selftest', 'apps', 'audio', 'recorders', 'pages'].map((name) => `${name}.spec.ts`);
+
+export default defineConfig({
+  testDir: 'test/browser',
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: 0,
+  reporter: [['list'], ['./test/browser/skip-reporter.ts']],
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: 'retain-on-failure',
+  },
+  webServer: {
+    command: `npm run build:web && npx vite preview web --port ${PORT} --strictPort --bypass-lock`,
+    url: `http://localhost:${PORT}/agents`,
+    timeout: 180_000,
+    reuseExistingServer: false,
+    stdout: 'ignore',
+    stderr: 'pipe',
+  },
+  projects: [
+    { name: 'static', testMatch: 'static.spec.ts' },
+    {
+      name: 'chromium',
+      testMatch: DESKTOP,
+      use: {
+        ...devices['Desktop Chrome'],
+        permissions: ['camera', 'microphone'],
+        launchOptions: {
+          args: [
+            '--use-fake-device-for-media-stream',
+            '--use-fake-ui-for-media-stream',
+            // getDisplayMedia picks the whole screen by itself (headless Chromium offers one fake screen).
+            '--auto-select-desktop-capture-source=Entire screen',
+            '--auto-accept-this-tab-capture',
+          ],
+        },
+      },
+    },
+    {
+      name: 'firefox',
+      testMatch: DESKTOP,
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: {
+          firefoxUserPrefs: {
+            'media.navigator.streams.fake': true,
+            'media.navigator.permission.disabled': true,
+            'media.autoplay.default': 0,
+          },
+        },
+      },
+    },
+    { name: 'webkit', testMatch: DESKTOP, use: { ...devices['Desktop Safari'], permissions: ['camera', 'microphone'] } },
+    { name: 'iphone', testMatch: 'touch.spec.ts', use: { ...devices['iPhone 15'] } },
+    { name: 'android', testMatch: 'touch.spec.ts', use: { ...devices['Pixel 7'] } },
+    // The media page test compiles ffmpeg.wasm while it runs; started beside the recorder tests it starves
+    // WebKit's fake microphone, so it waits until the desktop projects are done.
+    ...(['chromium', 'firefox', 'webkit'] as const).map((engine) => ({
+      name: `media-${engine}`, testMatch: 'media.spec.ts', dependencies: ['chromium', 'firefox', 'webkit'],
+      use: { ...devices[engine === 'chromium' ? 'Desktop Chrome' : engine === 'firefox' ? 'Desktop Firefox' : 'Desktop Safari'] },
+    })),
+  ],
+});

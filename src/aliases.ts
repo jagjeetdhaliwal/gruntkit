@@ -88,6 +88,15 @@ export const aliases: Alias[] = [
   // PDF
   { id: 'pdf-delete-blank', name: 'Remove PDF Pages', target: 'pdf-delete-pages', blurb: 'Remove pages from a PDF by page number or range.', keywords: ['delete pdf pages', 'remove pages from pdf'] },
   { id: 'pdf-screenshot', name: 'PDF Screenshot', target: 'pdf-viewer', app: true, blurb: 'Open a PDF and save any page as a PNG image at the resolution you choose.', keywords: ['pdf page to image', 'capture pdf page'] },
+
+  // Audio and video
+  { id: 'gif-maker-media', name: 'Images to GIF', target: 'gif-maker', blurb: 'Turn a set of still images into one animated GIF with a frame delay and looping.', keywords: ['images to gif', 'photos to gif', 'animated gif'] },
+  { id: 'mp3-cutter', name: 'MP3 Cutter', target: 'audio-trimmer', preset: { format: 'mp3' }, blurb: 'Cut a section out of an MP3 (or any audio) by start and end time and save it as MP3.', keywords: ['cut mp3', 'trim mp3', 'ringtone maker'] },
+  { id: 'video-to-mp3', name: 'Video to MP3', target: 'extract-audio', preset: { format: 'mp3' }, blurb: 'Save the soundtrack of a video as an MP3 file.', keywords: ['mp4 to mp3', 'mov to mp3', 'youtube video to mp3'] },
+  { id: 'wav-to-mp3', name: 'WAV to MP3 Converter', target: 'audio-converter', preset: { format: 'mp3' }, blurb: 'Convert a WAV recording (or any audio) to MP3 at the bit rate you choose.', keywords: ['convert wav to mp3'] },
+  { id: 'mp3-to-wav', name: 'MP3 to WAV Converter', target: 'audio-converter', preset: { format: 'wav' }, blurb: 'Convert an MP3 (or any audio) to an uncompressed WAV file, 16, 24 or 32-bit.', keywords: ['convert mp3 to wav'] },
+  { id: 'mov-to-mp4', name: 'MOV to MP4 Converter', target: 'video-converter', preset: { format: 'mp4' }, blurb: 'Convert a MOV video (or MKV, AVI, WebM) to an MP4 that plays everywhere.', keywords: ['convert mov to mp4', 'iphone video to mp4'] },
+  { id: 'mp4-to-webm', name: 'MP4 to WebM Converter', target: 'video-converter', preset: { format: 'webm' }, blurb: 'Convert an MP4 video to WebM (VP8 video, Opus audio) for the web.', keywords: ['convert mp4 to webm'] },
 ];
 
 const byId = new Map(aliases.map((alias) => [alias.id, alias]));

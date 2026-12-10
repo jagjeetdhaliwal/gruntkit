@@ -10,7 +10,7 @@ function makeChime(scope: Scope) {
   return {
     arm() {
       ctx ??= new AudioContext();
-      void ctx.resume();
+      ctx.resume().catch(() => {}); // rejects if the app closes before it completes
     },
     play(beeps = 3) {
       if (!ctx) return;

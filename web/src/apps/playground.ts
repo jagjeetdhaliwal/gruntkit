@@ -28,7 +28,8 @@ const SAMPLES: Record<Focus, { html: string; css: string; js: string }> = {
 const bridge = (token: string) => `(function () {
   function show(value) {
     if (typeof value === 'string') return value;
-    if (value instanceof Error) return value.stack || String(value);
+    // Firefox and Safari leave the name and message out of the stack, so they are put back in front.
+    if (value instanceof Error) { var head = String(value), stack = value.stack || ''; return stack.indexOf(head) === 0 ? stack : stack ? head + '\\n' + stack : head; }
     if (typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint' || value === undefined) return String(value);
     try { var text = JSON.stringify(value, null, 2); return text === undefined ? String(value) : text; } catch (e) { return String(value); }
   }
@@ -65,7 +66,8 @@ function playground(focus: Focus, meta: Pick<WebApp, 'id' | 'name' | 'descriptio
     category: 'developer',
     mount(root) {
       const scope = new Scope();
-      const token = crypto.randomUUID();
+      // A new token for every run, so output still arriving from the previous run is dropped.
+      let token = crypto.randomUUID();
       const sample = SAMPLES[focus];
       const editor = (value: string, rows: number) => h('textarea', { value, rows, spellcheck: false, autocapitalize: 'off', autocomplete: 'off', wrap: 'off' });
       const html = editor(sample.html, 10);
@@ -96,14 +98,16 @@ function playground(focus: Focus, meta: Pick<WebApp, 'id' | 'name' | 'descriptio
         lines.scrollTop = lines.scrollHeight;
       });
 
+      let pending = 0;
       const run = () => {
+        clearTimeout(pending);
+        token = crypto.randomUUID();
         empty();
         frame.srcdoc = buildDocument(html.value, css.value, js.value, token);
         setStatus(status, `Ran at ${new Date().toLocaleTimeString()}.`, 'ok');
       };
       // Typing JavaScript runs half-finished code, so the JavaScript playground waits for Run.
       const auto = check('Run as I type', focus !== 'js');
-      let pending = 0;
       scope.add(() => clearTimeout(pending));
       for (const area of [html, css, js]) {
         area.addEventListener('input', () => {

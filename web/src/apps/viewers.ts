@@ -174,7 +174,8 @@ export const svgViewer: WebApp = {
       const all = [...svg.querySelectorAll('*')];
       const counts = new Map<string, number>();
       for (const el of all) counts.set(el.localName, (counts.get(el.localName) ?? 0) + 1);
-      const active = all.filter((el) => el.localName === 'script' || [...el.attributes].some((a) => /^on/i.test(a.name))).length;
+      // The <svg> element itself counts too: <svg onload="..."> is the usual place for a handler.
+      const active = [svg, ...all].filter((el) => el.localName === 'script' || [...el.attributes].some((a) => /^on/i.test(a.name))).length;
       info.replaceChildren(infoTable([
         ['Drawn size', `${+width.toFixed(2)} × ${+height.toFixed(2)} pixels`],
         ['width / height attributes', declared],

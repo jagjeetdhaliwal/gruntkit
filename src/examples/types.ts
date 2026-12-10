@@ -1,6 +1,7 @@
 // A worked example for a tool: arguments and what the result must look like.
 // Every tool has at least one. `gruntkit selftest` runs them in Node and the
 // website's /#/selftest page runs the same ones in the browser.
+import type { AudioExpect, MediaExpect } from '../engines/media/measure.ts';
 
 /** Stands in for a file argument; built in memory by `fixtures.ts`. */
 export interface FixtureRef {
@@ -26,6 +27,10 @@ export interface FileExpect {
   pdfLocked?: boolean;
   /** Each returned file's text (UTF-8) contains these. */
   contains?: string[];
+  /** Each returned file, read with ffprobe: streams, size, duration, frame count. */
+  media?: MediaExpect;
+  /** Each returned file's audio, decoded and measured: peak, loudness, pitch, first and last samples. */
+  audio?: AudioExpect;
 }
 
 export interface Expect {

@@ -14,6 +14,7 @@ import { effectChain } from '../../../src/engines/images/effects.ts';
 import { rasterOf, surfaceOf } from '../../../src/engines/images/io.ts';
 import { mapPixels } from '../../../src/engines/images/pixels.ts';
 import { imageCrop, imageResize, imageRotate } from '../../../src/engines/images/transform.ts';
+import { encodeSurface } from '../encode.ts';
 
 export interface Rect { x: number; y: number; width: number; height: number }
 
@@ -209,7 +210,7 @@ export async function render(source: Surface, state: EditState, options: RenderO
 export type Request =
   | { type: 'load'; bitmap: ImageBitmap; previewSide: number }
   | { type: 'render'; id: number; state: EditState; uncropped: boolean }
-  | { type: 'export'; id: number; state: EditState; format: 'png' | 'jpeg' | 'webp'; quality: number };
+  | { type: 'export'; id: number; state: EditState; format: 'png' | 'jpeg' | 'webp' | 'avif'; quality: number };
 
 export type Reply =
   | { type: 'loaded'; width: number; height: number }
@@ -270,7 +271,9 @@ export function createPhotoHost(send: (reply: Reply, transfer: Transferable[]) =
         target.context.fillRect(0, 0, after.width, after.height);
         target.context.drawImage(after.source, 0, 0);
       }
-      const blob = await (target.source as OffscreenCanvas).convertToBlob({ type: `image/${request.format}`, quality: request.quality / 100 });
+      // The site's one image writer: the canvas encoder, or libwebp/libavif in WebAssembly where the canvas cannot write the format.
+      const bytes = await encodeSurface(target, request.format, request.quality / 100);
+      const blob = new Blob([bytes as BlobPart], { type: `image/${request.format}` });
       send({ type: 'exported', id, blob, width: after.width, height: after.height, ms: performance.now() - started }, []);
     } catch (error) {
       send({ type: 'error', id, message: error instanceof Error ? error.message : String(error) }, []);

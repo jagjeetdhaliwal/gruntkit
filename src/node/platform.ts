@@ -3,6 +3,7 @@
 import { fileURLToPath } from 'node:url';
 import { ToolError } from '../errors.ts';
 import type { Graphics, PdfAssets, PdfReader, Platform, Surface } from '../platform.ts';
+import { nodeMedia } from './media.ts';
 
 async function loadGraphics(): Promise<Graphics | undefined> {
   let canvasKit: typeof import('@napi-rs/canvas');
@@ -63,7 +64,9 @@ export function nodePlatform(): Promise<Platform> {
   cached ??= loadGraphics().then((graphics) => {
     const assets = pdfAssets();
     // Rendering needs both a canvas and the pdf.js data files; pdf.js creates its own canvases from @napi-rs/canvas.
-    return graphics ? { graphics, pdfReader, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader };
+    // Media tools use the system ffmpeg; when it is missing they say how to install it.
+    const media = nodeMedia();
+    return graphics ? { graphics, pdfReader, media, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media };
   });
   return cached;
 }

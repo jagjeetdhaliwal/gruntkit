@@ -24,6 +24,7 @@
     "build": "tsc -p tsconfig.json",
     "catalog": "node scripts/build-catalog.ts",
     "test": "node --test \"test/*.test.ts\"",
+    "test:browser": "playwright test",
     "typecheck": "npm run catalog && tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
     "dev": "npm run catalog && vite web",
     "build:web": "npm run catalog && vite build web && node scripts/prerender.ts",
@@ -38,6 +39,10 @@
     "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
+    "@ffmpeg/core": "0.12.10",
+    "@jsquash/avif": "^2.1.1",
+    "@jsquash/webp": "^1.5.0",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.12",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"

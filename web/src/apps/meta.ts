@@ -5,7 +5,7 @@ import type { AppMeta } from './types.ts';
 export const photoEditorMeta: AppMeta = {
   id: 'photo-editor',
   name: 'Photo Editor',
-  description: 'Crop, straighten, rotate, flip, resize and adjust a photo with a live preview, undo and before/after, then export it as PNG, JPEG or WebP at full resolution.',
+  description: 'Crop, straighten, rotate, flip, resize and adjust a photo with a live preview, undo and before/after, then export it as PNG, JPEG, WebP or AVIF at full resolution.',
   category: 'images',
   keywords: ['photo editor', 'crop', 'rotate', 'straighten', 'brightness', 'contrast', 'saturation', 'exposure', 'vignette', 'sharpen', 'filter', 'resize'],
 };

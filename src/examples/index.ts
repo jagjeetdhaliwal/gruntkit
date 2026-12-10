@@ -15,8 +15,9 @@ import { pdfRenderExamples } from './pdf-render.ts';
 import { pdfSecurityExamples } from './pdf-security.ts';
 import { pdfOfficeExamples } from './pdf-office.ts';
 import { formatExamples } from './format.ts';
+import { mediaExamples } from './media.ts';
 
-const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples];
+const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples];
 
 export const examples: Examples = {};
 for (const group of all) {

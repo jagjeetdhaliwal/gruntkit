@@ -66,3 +66,23 @@ Engines must work in both Node and the browser: use web-standard APIs (`crypto.s
 ```sh
 npm run build:web && npx wrangler deploy
 ```
+
+The audio and video tools load the ffmpeg.wasm core from `/vendor/ffmpeg/<version>/`, which `web/worker.js` serves from the R2 bucket bound as `MEDIA` (the `.wasm` is about 31 MiB, over the 25 MiB static-asset limit). Once, and again whenever `@ffmpeg/core` is upgraded:
+
+```sh
+npx wrangler r2 bucket create gruntkit-media   # first time only
+node scripts/upload-ffmpeg.ts                  # uploads ffmpeg-core.js and ffmpeg-core.wasm (--dry-run prints the commands)
+```
+
+`vite dev`, `vite preview` and the browser tests serve the same paths from `node_modules` (see `web/vite.config.ts`).
+
+## Audio and video (FFmpeg)
+
+The media tools (`category: media`, `src/engines/media/`) build an FFmpeg argument list from checked parameters; no caller text reaches FFmpeg as a file name or filter. Measuring (peak, loudness by ITU-R BS.1770, pitch, silence) is done in JavaScript on decoded samples, so it does not depend on the FFmpeg version.
+
+- **CLI and MCP server:** use the `ffmpeg` and `ffprobe` on your `PATH` (or `GRUNTKIT_FFMPEG` / `GRUNTKIT_FFPROBE`), run without a shell in a temporary directory with a time limit. Gruntkit does not ship FFmpeg; without it the media tools say how to install it (`brew install ffmpeg`, `apt install ffmpeg`, or <https://ffmpeg.org/download.html>).
+- **Website:** runs [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) (`@ffmpeg/core`, the single-threaded build of FFmpeg 5.1.4) in a web worker, downloaded from this site only when a media tool first runs.
+
+### Licence note
+
+Gruntkit is MIT. The ffmpeg.wasm core is **GPL-2.0-or-later**. It is not part of the npm package and is never bundled into the site's JavaScript: it is a separate file (`ffmpeg-core.wasm` and its loader `ffmpeg-core.js`, from `@ffmpeg/core` 0.12.10) that the browser loads at run time. Source: [ffmpeg.wasm v0.12.10](https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.12.10) (build scripts) and [FFmpeg 5.1.4](https://ffmpeg.org/releases/ffmpeg-5.1.4.tar.xz). The media tool pages and `/agents` carry the same notice.

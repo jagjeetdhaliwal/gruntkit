@@ -76,6 +76,15 @@ async function checkFiles(files: FileData[], expect: NonNullable<Example['expect
     for (const part of expect.contains ?? []) {
       if (!new TextDecoder().decode(file.bytes).includes(part)) return `${file.name} does not contain ${JSON.stringify(part)}`;
     }
+    if (expect.media || expect.audio) {
+      if (!platform.media) return 'skipped: no media support to check the output';
+      const { checkMedia } = await import('./engines/media/measure.ts');
+      const problem = await checkMedia(file, expect.media, expect.audio, platform).catch((error: unknown) => {
+        if (error instanceof UnsupportedError) return `skipped: ${error.message}`;
+        throw error;
+      });
+      if (problem) return problem.startsWith('skipped:') ? problem : `${file.name}: ${problem}`;
+    }
   }
   return undefined;
 }
@@ -89,6 +98,8 @@ export async function runExample(tool: Tool, example: Example, platform: Platfor
     result = await runTool(tool, await resolveArgs(example.args, platform), platform);
   } catch (error) {
     if (error instanceof ToolError) {
+      // A missing capability (no ffmpeg, say) skips even an example that expects some other error.
+      if (error instanceof UnsupportedError && !(expect.error !== undefined && error.message.includes(expect.error))) return `skipped: ${error.message}`;
       if (expect.error !== undefined) return error.message.includes(expect.error) ? undefined : `error ${JSON.stringify(error.message)} does not contain ${JSON.stringify(expect.error)}`;
       if (error instanceof UnsupportedError) return `skipped: ${error.message}`;
       return `ToolError: ${error.message}`;

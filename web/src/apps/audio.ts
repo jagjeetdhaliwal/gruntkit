@@ -18,7 +18,8 @@ class Rig {
       this.master.gain.value = this.volume;
       this.master.connect(this.ctx.destination);
     }
-    void this.ctx.resume();
+    // Closing the app while this is pending rejects it (Firefox: "Closed before resume completed"); that is fine.
+    this.ctx.resume().catch(() => {});
     return { ctx: this.ctx, out: this.master };
   }
   setVolume(volume: number): void {

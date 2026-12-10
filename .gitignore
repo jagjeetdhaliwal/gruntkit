@@ -6,3 +6,5 @@ web/public/llms.txt
 web/src/generated
 .wrangler
 web/public/pdfjs
+test-results
+playwright-report

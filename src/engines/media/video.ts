@@ -1,0 +1,466 @@
+// Video tools. Each builds one ffmpeg command from checked numbers. Sizes are
+// worked out here from the probed display size (players' rotation applied, as
+// ffmpeg applies it when it decodes), so the reported size is the real one.
+import type { Platform } from '../../platform.ts';
+import { ToolError, type Engine, type FileData, type ToolResult } from '../../registry.ts';
+import {
+  atempoChain, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, parseTime, range, stem, VIDEO_ACCEPT,
+} from './core.ts';
+import { needVideo, probe, type MediaInfo, type VideoInfo } from './info.ts';
+
+const inputParam = MEDIA_PARAM('Video file (MP4, MOV, WebM, MKV, AVI, animated GIF and what else FFmpeg reads).', VIDEO_ACCEPT);
+
+const VIDEO_FORMATS = ['mp4', 'webm'] as const;
+type VideoFormat = (typeof VIDEO_FORMATS)[number];
+const MIME: Record<VideoFormat, string> = { mp4: 'video/mp4', webm: 'video/webm' };
+
+const formatParam = { type: 'enum', values: VIDEO_FORMATS, default: 'mp4', description: 'Output: mp4 (H.264 video, AAC audio) or webm (VP8 video, Opus audio).' } as const;
+const crfParam = { type: 'number', description: 'Quality as a constant rate factor: lower is better and bigger. H.264 0-51 (default 23), VP8 4-63 (default 10).' } as const;
+
+interface Loaded { file: FileData; info: MediaInfo; video: VideoInfo; name: string; duration: number }
+
+async function load(platform: Platform, file: FileData): Promise<Loaded> {
+  checkInputs([file]);
+  const info = await probe(platform, file);
+  const { video, duration } = needVideo(info, file.name);
+  return { file, info, video, name: jobName(file), duration };
+}
+
+const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
+const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
+
+function encoder(format: VideoFormat, crf: number | undefined, audioKbps = 128): string[] {
+  if (format === 'mp4') {
+    const q = crf === undefined ? 23 : checkNumber(crf, 0, 51, 'crf');
+    return ['-c:v', 'libx264', '-preset', 'medium', '-crf', num(Math.round(q)), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', `${audioKbps}k`, '-movflags', '+faststart'];
+  }
+  // VP8 rather than VP9: libvpx's VP9 encoder crashes intermittently in the ffmpeg.wasm build the website uses.
+  const q = crf === undefined ? 10 : checkNumber(crf, 4, 63, 'crf');
+  return ['-c:v', 'libvpx', '-crf', num(Math.round(q)), '-b:v', '0', '-deadline', 'good', '-cpu-used', '4', '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', `${audioKbps}k`];
+}
+
+interface Plan {
+  start?: number;
+  end?: number;
+  /** Video filters, applied after ffmpeg's own rotation. Sizes must come out even. */
+  vf?: string[];
+  af?: string[];
+  mute?: boolean;
+  format: VideoFormat;
+  crf?: number;
+  audioKbps?: number;
+}
+
+/** Re-encode the first video stream (and first audio stream, unless muted) through a plan. */
+async function render(platform: Platform, src: Loaded, plan: Plan): Promise<Uint8Array> {
+  const seek = plan.start ? ['-ss', num(plan.start)] : [];
+  const out = `out.${plan.format}`;
+  const audio = Boolean(src.info.audio) && !plan.mute;
+  const args = [
+    ...input(src.name, seek),
+    ...(plan.end !== undefined ? ['-t', num(plan.end - (plan.start ?? 0))] : []),
+    '-map', '0:v:0', ...(audio ? ['-map', '0:a:0'] : ['-an']), '-sn', '-dn',
+    ...(plan.vf?.length ? ['-vf', plan.vf.join(',')] : []),
+    ...(audio && plan.af?.length ? ['-af', plan.af.join(',')] : []),
+    ...encoder(plan.format, plan.crf, plan.audioKbps), ...CLEAN, out,
+  ];
+  return only(await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [args]), out);
+}
+
+function done(src: Loaded, suffix: string, format: VideoFormat, bytes: Uint8Array, lines: string[], data: Record<string, unknown>): ToolResult {
+  const file: FileData = { name: `${stem(src.file.name)}-${suffix}.${format}`, type: MIME[format], bytes };
+  return { text: [`${file.name}: ${format === 'mp4' ? 'MP4 (H.264' : 'WebM (VP8'}${src.info.audio && data.mute !== true ? (format === 'mp4' ? ', AAC)' : ', Opus)') : ', no audio)'}, ${size(bytes.length)}.`, ...lines].join('\n'), data: { name: file.name, format, ...data }, files: [file] };
+}
+
+/** Keep the size even (H.264 and VP8 in 4:2:0 need it): crop a pixel off an odd side. */
+const evenCrop = (w: number, h: number) => (w % 2 || h % 2 ? [`crop=${w - (w % 2)}:${h - (h % 2)}:0:0`] : []);
+
+const dims = (w: number, h: number) => `${w} x ${h}`;
+
+// Trim
+
+export const videoTrim: Engine = {
+  id: 'video-trim',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    start: { type: 'string', default: '', description: 'Where the clip starts: seconds (12.5) or a time code (1:02.5). Empty means the beginning.' },
+    end: { type: 'string', default: '', description: 'Where it stops, in the same form. Empty means the end.' },
+    format: formatParam,
+    crf: crfParam,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const { start, end } = range(args.start, args.end, src.duration);
+    const { displayWidth: w, displayHeight: h } = src.video;
+    const bytes = await render(platform, src, { start, end, vf: evenCrop(w, h), format: args.format, crf: args.crf });
+    return done(src, 'trimmed', args.format, bytes, [`Kept ${clock(start)} to ${clock(end)} (${num(round3(end - start))} s) of ${num(round3(src.duration))} s, re-encoded so the cut is frame-accurate.`],
+      { start, end, duration: round3(end - start), width: w - (w % 2), height: h - (h % 2) });
+  },
+};
+
+// Crop
+
+const ASPECTS = ['1:1', '9:16', '4:5', '16:9', '4:3', '3:4', 'custom'] as const;
+
+export const videoCrop: Engine = {
+  id: 'video-crop',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    aspect: { type: 'enum', values: ASPECTS, default: '1:1', description: 'Shape to crop to: the largest rectangle of this aspect ratio, or custom for an exact rectangle (see rect).' },
+    position: { type: 'enum', values: ['center', 'start', 'end'], default: 'center', description: 'Where the crop sits along the side being cut: center, start (top or left) or end (bottom or right).' },
+    rect: { type: 'string', default: '', description: 'For aspect custom: "x,y,width,height" in pixels of the picture as shown (rotation applied). Odd sizes are made even.' },
+    format: formatParam,
+    crf: crfParam,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const W = src.video.displayWidth, H = src.video.displayHeight;
+    let x: number, y: number, w: number, h: number;
+    if (args.aspect === 'custom') {
+      const parts = String(args.rect).split(',').map((part) => part.trim());
+      if (parts.length !== 4 || parts.some((part) => !/^\d+$/.test(part))) throw new ToolError('rect must be four whole numbers: "x,y,width,height"');
+      [x, y, w, h] = parts.map(Number) as [number, number, number, number];
+      w -= w % 2; h -= h % 2;
+      if (w < 2 || h < 2) throw new ToolError('rect is too small: width and height must be at least 2');
+      if (x + w > W || y + h > H) throw new ToolError(`rect ${x},${y},${w},${h} goes outside the ${dims(W, H)} picture`);
+    } else {
+      const [aw, ah] = String(args.aspect).split(':').map(Number) as [number, number];
+      // The largest even-sized rectangle of this ratio that fits.
+      if (W * ah > H * aw) { h = H - (H % 2); w = Math.min(W - (W % 2), even((h * aw) / ah)); }
+      else { w = W - (W % 2); h = Math.min(H - (H % 2), even((w * ah) / aw)); }
+      const place = (room: number) => (args.position === 'start' ? 0 : args.position === 'end' ? room : Math.floor(room / 2));
+      x = place(W - w); y = place(H - h);
+    }
+    const bytes = await render(platform, src, { vf: [`crop=${w}:${h}:${x}:${y}`], format: args.format, crf: args.crf });
+    return done(src, 'cropped', args.format, bytes, [`Cropped ${dims(W, H)} to ${dims(w, h)} at (${x}, ${y})${args.aspect === 'custom' ? '' : `, aspect ${args.aspect}`}.`],
+      { width: w, height: h, x, y });
+  },
+};
+
+// Resize and compress
+
+function fitInside(W: number, H: number, maxW: number, maxH: number): [number, number] {
+  const scale = Math.min(maxW / W, maxH / H);
+  return [even(W * scale), even(H * scale)];
+}
+
+export const videoResize: Engine = {
+  id: 'video-resize',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    width: { type: 'number', default: 0, description: 'Target width in pixels (0 = follow the height). Sizes are rounded to even numbers.' },
+    height: { type: 'number', default: 0, description: 'Target height in pixels (0 = follow the width). With both, the video fits inside the box, keeping its shape.' },
+    upscale: { type: 'boolean', default: false, description: 'Allow making the video larger than it is.' },
+    format: formatParam,
+    crf: crfParam,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const W = src.video.displayWidth, H = src.video.displayHeight;
+    const tw = checkNumber(args.width, 0, 7680, 'width');
+    const th = checkNumber(args.height, 0, 4320, 'height');
+    if (!tw && !th) throw new ToolError('Give a width, a height or both');
+    let [w, h] = fitInside(W, H, tw || Infinity, th || Infinity);
+    let limited = false;
+    if (!args.upscale && (w > W || h > H)) { [w, h] = [W - (W % 2), H - (H % 2)]; limited = true; }
+    const bytes = await render(platform, src, { vf: [`scale=${w}:${h}:flags=lanczos`, 'setsar=1'], format: args.format, crf: args.crf });
+    return done(src, `${w}x${h}`, args.format, bytes, [`Resized ${dims(W, H)} to ${dims(w, h)}${limited ? ' (not enlarged; set upscale to allow it)' : ''}.`], { width: w, height: h, limitedBySource: limited });
+  },
+};
+
+export const videoCompress: Engine = {
+  id: 'video-compress',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    crf: { type: 'number', default: 28, description: 'Quality: higher is smaller and softer. H.264 0-51, VP8 4-63; 28 is a good default for H.264, around 30 for VP8.' },
+    maxSide: { type: 'number', default: 1280, description: 'Shrink so the longer side is at most this many pixels (never enlarged); 0 keeps the size.' },
+    audioKbps: { type: 'number', default: 96, description: 'Audio bit rate in kbit/s (32 to 320).' },
+    format: formatParam,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const W = src.video.displayWidth, H = src.video.displayHeight;
+    const maxSide = checkNumber(args.maxSide, 0, 7680, 'maxSide');
+    const audioKbps = Math.round(checkNumber(args.audioKbps, 32, 320, 'audioKbps'));
+    let [w, h] = [W - (W % 2), H - (H % 2)];
+    if (maxSide && Math.max(W, H) > maxSide) [w, h] = fitInside(W, H, maxSide, maxSide);
+    const vf = w === W && h === H ? [] : [`scale=${w}:${h}:flags=lanczos`, 'setsar=1'];
+    const bytes = await render(platform, src, { vf, format: args.format, crf: args.crf, audioKbps });
+    const ratio = bytes.length / src.file.bytes.length;
+    return done(src, 'compressed', args.format, bytes, [
+      `${size(src.file.bytes.length)} became ${size(bytes.length)} (${num(Math.round(ratio * 1000) / 10)}% of the original) at CRF ${num(args.crf)}, ${dims(w, h)}, audio ${audioKbps} kbit/s.`,
+      ...(ratio >= 1 ? ['The result is not smaller: the input was already compressed harder than these settings. Raise crf or lower maxSide.'] : []),
+    ], { width: w, height: h, before: src.file.bytes.length, after: bytes.length });
+  },
+};
+
+// Convert
+
+export const videoConvert: Engine = {
+  id: 'video-convert',
+  outputsFiles: true,
+  params: { input: inputParam, format: { ...formatParam, required: true }, crf: crfParam },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const { displayWidth: w, displayHeight: h } = src.video;
+    const bytes = await render(platform, src, { vf: evenCrop(w, h), format: args.format, crf: args.crf });
+    return done(src, 'converted', args.format, bytes, [`Re-encoded from ${src.video.codec}${src.info.audio ? ` and ${src.info.audio.codec}` : ''}, ${dims(w - (w % 2), h - (h % 2))}, ${num(round3(src.duration))} s.`],
+      { width: w - (w % 2), height: h - (h % 2), duration: round3(src.duration) });
+  },
+};
+
+// Rotate and flip
+
+export const videoRotate: Engine = {
+  id: 'video-rotate',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    rotate: { type: 'enum', values: ['0', '90', '180', '270'], default: '90', description: 'Turn clockwise by this many degrees.' },
+    flip: { type: 'enum', values: ['none', 'horizontal', 'vertical'], default: 'none', description: 'Mirror after turning: horizontal (left-right) or vertical (top-bottom).' },
+    format: formatParam,
+    crf: crfParam,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    if (args.rotate === '0' && args.flip === 'none') throw new ToolError('rotate is 0 and flip is none, so nothing would change');
+    const turn = { '0': [], '90': ['transpose=clock'], '180': ['hflip', 'vflip'], '270': ['transpose=cclock'] }[args.rotate as '0'] as string[];
+    const mirror = { none: [], horizontal: ['hflip'], vertical: ['vflip'] }[args.flip as 'none'] as string[];
+    const W = src.video.displayWidth, H = src.video.displayHeight;
+    const sideways = args.rotate === '90' || args.rotate === '270';
+    const [w, h] = sideways ? [H, W] : [W, H];
+    const bytes = await render(platform, src, { vf: [...turn, ...mirror, ...evenCrop(w, h)], format: args.format, crf: args.crf });
+    const what = [args.rotate !== '0' ? `turned ${args.rotate} degrees clockwise` : '', args.flip !== 'none' ? `mirrored ${args.flip}ly` : ''].filter(Boolean).join(' and ');
+    return done(src, 'rotated', args.format, bytes, [`The picture was ${what}: ${dims(W, H)} became ${dims(w - (w % 2), h - (h % 2))}. The pixels are turned, so it plays this way everywhere.`],
+      { width: w - (w % 2), height: h - (h % 2), rotate: Number(args.rotate), flip: args.flip });
+  },
+};
+
+// Speed
+
+export const videoSpeed: Engine = {
+  id: 'video-speed',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    speed: { type: 'number', required: true, description: 'Speed factor, 0.25 to 4 (2 is twice as fast, half as long). Audio keeps its pitch.' },
+    format: formatParam,
+    crf: crfParam,
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const speed = checkNumber(args.speed, 0.25, 4, 'speed');
+    if (speed === 1) throw new ToolError('speed is 1, so nothing would change');
+    const { displayWidth: w, displayHeight: h } = src.video;
+    // Keep the original frame rate: frames are dropped when faster and repeated when slower.
+    const rate = src.video.frameRate;
+    const bytes = await render(platform, src, { vf: [`setpts=${num(1 / speed)}*PTS`, ...(rate ? [`fps=${num(rate)}`] : []), ...evenCrop(w, h)], af: atempoChain(speed), format: args.format, crf: args.crf });
+    const length = src.duration / speed;
+    return done(src, `${num(speed)}x`, args.format, bytes, [`Played at ${num(speed)}x: ${num(round3(src.duration))} s becomes about ${num(round3(length))} s${src.info.audio ? ', with the audio tempo changed and its pitch kept' : ''}.`],
+      { speed, duration: round3(length) });
+  },
+};
+
+// Remove audio
+
+const COPY_CONTAINERS = ['mp4', 'mov', 'm4v', 'mkv', 'webm'];
+
+export const videoMute: Engine = {
+  id: 'video-mute',
+  outputsFiles: true,
+  params: { input: inputParam },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const ext = /\.([a-z0-9]+)$/i.exec(src.file.name)?.[1]?.toLowerCase() ?? '';
+    // The video stream is copied, not re-encoded, so it keeps its exact quality; MKV holds any codec.
+    const container = COPY_CONTAINERS.includes(ext) ? ext : 'mkv';
+    const out = `out.${container}`;
+    const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [
+      [...input(src.name), '-map', '0:v:0', '-c', 'copy', '-an', '-sn', '-dn', ...(container === 'mp4' || container === 'mov' || container === 'm4v' ? ['-movflags', '+faststart'] : []), ...CLEAN, out],
+    ]);
+    const mime = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mkv: 'video/x-matroska' }[container]!;
+    const file: FileData = { name: `${stem(src.file.name)}-muted.${container}`, type: mime, bytes: only(files, out) };
+    const had = src.info.audio ? `Removed the ${src.info.audio.codec} audio` : 'There was no audio to remove';
+    return { text: `${file.name}: ${size(file.bytes.length)}.\n${had}; the ${src.video.codec} video was copied unchanged (no re-encoding).`, data: { name: file.name, hadAudio: Boolean(src.info.audio), videoCodec: src.video.codec }, files: [file] };
+  },
+};
+
+// Pictures from video
+
+const MAX_FRAMES = 200;
+
+/** Extract one frame per time, each as its own command so every seek is exact. */
+async function grab(platform: Platform, src: Loaded, times: number[], width: number | undefined, ext: 'png' | 'jpg', prefix: string): Promise<{ time: number; name: string; bytes: Uint8Array }[]> {
+  const W = src.video.displayWidth, H = src.video.displayHeight;
+  const scale = width ? [`scale=${Math.round(width)}:${Math.max(1, Math.round((width * H) / W))}:flags=lanczos`, 'setsar=1'] : [];
+  const codec = ext === 'jpg' ? ['-c:v', 'mjpeg', '-q:v', '2', '-pix_fmt', 'yuvj420p'] : ['-c:v', 'png'];
+  const names = times.map((_, i) => `${prefix}-${String(i + 1).padStart(3, '0')}.${ext}`);
+  const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], times.map((time, i) => [
+    ...input(src.name, ['-ss', num(time)]), '-map', '0:v:0', '-frames:v', '1', ...(scale.length ? ['-vf', scale.join(',')] : []), ...codec, ...CLEAN, '-update', '1', names[i]!,
+  ]));
+  return times.map((time, i) => {
+    const file = files.find((f) => f.name === names[i]);
+    if (!file || file.bytes.length === 0) throw new ToolError(`No frame could be read at ${clock(time)}; the video's last frame starts before that`);
+    return { time, name: names[i]!, bytes: file.bytes };
+  });
+}
+
+function parseTimes(text: string, duration: number): number[] {
+  const parts = text.split(',').map((part) => part.trim()).filter(Boolean);
+  if (parts.length === 0) throw new ToolError('Give at least one time');
+  if (parts.length > MAX_FRAMES) throw new ToolError(`At most ${MAX_FRAMES} frames per call`);
+  return parts.map((part) => {
+    const t = parseTime(part, 'times');
+    if (t >= duration) throw new ToolError(`${clock(t)} is past the end of the video (${clock(duration)})`);
+    return t;
+  });
+}
+
+export const videoFrames: Engine = {
+  id: 'video-frames',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    times: { type: 'string', default: '', description: 'Comma-separated times to grab, as seconds or time codes ("0, 2.5, 1:10"). Leave empty to use every.' },
+    every: { type: 'number', default: 0, description: 'Or grab a frame every this many seconds, starting at 0 (at most 200 frames).' },
+    format: { type: 'enum', values: ['png', 'jpeg'], default: 'png', description: 'Image format: png (lossless) or jpeg.' },
+    width: { type: 'number', default: 0, description: 'Scale frames to this width in pixels, keeping the shape (0 = full size).' },
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    let times: number[];
+    if (String(args.times).trim()) times = parseTimes(String(args.times), src.duration);
+    else {
+      const every = checkNumber(args.every, 0, 86400, 'every');
+      if (!every) throw new ToolError('Give times, or every (seconds between frames)');
+      const count = Math.ceil(src.duration / every - 1e-9);
+      if (count > MAX_FRAMES) throw new ToolError(`Every ${num(every)} s gives ${count} frames; the limit is ${MAX_FRAMES}`);
+      times = Array.from({ length: count }, (_, i) => round3(i * every));
+    }
+    const width = checkNumber(args.width, 0, 7680, 'width') || undefined;
+    const ext = args.format === 'jpeg' ? 'jpg' : 'png';
+    const grabbed = await grab(platform, src, times, width, ext, 'frame');
+    const base = stem(src.file.name);
+    const files: FileData[] = grabbed.map((g) => ({ name: `${base}-${num(g.time).replace('.', '_')}s.${ext}`, type: args.format === 'jpeg' ? 'image/jpeg' : 'image/png', bytes: g.bytes }));
+    const w = width ? Math.round(width) : src.video.displayWidth;
+    const h = width ? Math.max(1, Math.round((width * src.video.displayHeight) / src.video.displayWidth)) : src.video.displayHeight;
+    return {
+      text: [`${files.length} frame${files.length === 1 ? '' : 's'}, ${dims(w, h)} ${args.format.toUpperCase()}:`, ...files.map((f, i) => `${f.name} at ${clock(times[i]!)}`)].join('\n'),
+      data: { frames: files.map((f, i) => ({ name: f.name, time: times[i] })), width: w, height: h },
+      files,
+    };
+  },
+};
+
+export const videoThumbnails: Engine = {
+  id: 'video-thumbnails',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    count: { type: 'number', default: 9, description: 'Number of thumbnails (1 to 100), taken at the middle of equal slices of the video.' },
+    columns: { type: 'number', default: 0, description: 'Thumbnails per row (0 = as square a grid as possible).' },
+    width: { type: 'number', default: 240, description: 'Width of each thumbnail in pixels (16 to 1280).' },
+    gap: { type: 'number', default: 4, description: 'Space between and around thumbnails in pixels (0 to 64), filled with the background colour.' },
+    background: { type: 'string', default: '#ffffff', description: 'Background colour as #rrggbb.' },
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const count = Math.round(checkNumber(args.count, 1, 100, 'count'));
+    const columns = Math.round(checkNumber(args.columns, 0, 100, 'columns')) || Math.ceil(Math.sqrt(count));
+    const rows = Math.ceil(count / columns);
+    const tw = Math.round(checkNumber(args.width, 16, 1280, 'width'));
+    const th = Math.max(1, Math.round((tw * src.video.displayHeight) / src.video.displayWidth));
+    const gap = Math.round(checkNumber(args.gap, 0, 64, 'gap'));
+    const hex = /^#?([0-9a-f]{6})$/i.exec(String(args.background))?.[1];
+    if (!hex) throw new ToolError(`background must be #rrggbb, not "${args.background}"`);
+    const sheetW = columns * tw + (columns + 1) * gap, sheetH = rows * th + (rows + 1) * gap;
+    if (sheetW * sheetH > 64_000_000) throw new ToolError(`The sheet would be ${dims(sheetW, sheetH)}; make the thumbnails smaller`);
+    const times = Array.from({ length: count }, (_, i) => round3(((i + 0.5) * src.duration) / count));
+    const scale = `scale=${tw}:${th}:flags=lanczos,setsar=1`;
+    const names = times.map((_, i) => `thumb-${String(i + 1).padStart(3, '0')}.png`);
+    const commands = times.map((time, i) => [...input(src.name, ['-ss', num(time)]), '-map', '0:v:0', '-frames:v', '1', '-vf', scale, '-c:v', 'png', '-update', '1', names[i]!]);
+    commands.push([
+      ...input('thumb-%03d.png', ['-f', 'image2', '-framerate', '1']), '-vf', `tile=${columns}x${rows}:nb_frames=${count}:padding=${gap}:margin=${gap}:color=0x${hex.toLowerCase()}`,
+      '-frames:v', '1', '-c:v', 'png', ...CLEAN, '-update', '1', 'sheet.png',
+    ]);
+    const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], commands);
+    for (const name of names) if (!files.some((f) => f.name === name)) throw new ToolError('A thumbnail frame could not be read from this video');
+    const file: FileData = { name: `${stem(src.file.name)}-thumbnails.png`, type: 'image/png', bytes: only(files, 'sheet.png') };
+    return {
+      text: `${file.name}: ${count} thumbnails of ${dims(tw, th)} in ${columns} x ${rows}, sheet ${dims(sheetW, sheetH)} PNG, ${size(file.bytes.length)}.\nTaken at ${times.map(clock).join(', ')}.`,
+      data: { name: file.name, width: sheetW, height: sheetH, count, columns, rows, times },
+      files: [file],
+    };
+  },
+};
+
+// GIF
+
+export const videoToGif: Engine = {
+  id: 'video-to-gif',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    start: { type: 'string', default: '', description: 'Where the GIF starts: seconds or a time code. Empty means the beginning.' },
+    end: { type: 'string', default: '', description: 'Where it stops. Empty means the end (at most 60 seconds after start).' },
+    fps: { type: 'number', default: 10, description: 'Frames per second, 1 to 30.' },
+    width: { type: 'number', default: 480, description: 'Width in pixels (16 to 1280), keeping the shape; never wider than the video.' },
+    loop: { type: 'boolean', default: true, description: 'Loop forever; off plays once.' },
+  },
+  async run(args, platform) {
+    const src = await load(platform, args.input);
+    const { start, end } = range(args.start, args.end, src.duration);
+    if (end - start > 60) throw new ToolError(`A GIF can be at most 60 s; this one would be ${num(round3(end - start))} s`);
+    const fps = checkNumber(args.fps, 1, 30, 'fps');
+    const W = src.video.displayWidth, H = src.video.displayHeight;
+    const w = Math.min(W, Math.round(checkNumber(args.width, 16, 1280, 'width')));
+    const h = Math.max(1, Math.round((w * H) / W));
+    // One palette for the whole clip, made from the clip itself.
+    const graph = `[0:v:0]fps=${num(fps)},scale=${w}:${h}:flags=lanczos,setsar=1,split[a][b];[a]palettegen[p];[b][p]paletteuse[gif]`;
+    const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [[
+      ...input(src.name, start ? ['-ss', num(start)] : []), '-t', num(end - start), '-filter_complex', graph, '-map', '[gif]', '-loop', args.loop ? '0' : '-1', ...CLEAN, 'out.gif',
+    ]]);
+    const file: FileData = { name: `${stem(src.file.name)}.gif`, type: 'image/gif', bytes: only(files, 'out.gif') };
+    const frames = Math.ceil((end - start) * fps - 1e-9);
+    return {
+      text: `${file.name}: ${dims(w, h)} GIF, about ${frames} frames at ${num(fps)} fps, ${args.loop ? 'loops forever' : 'plays once'}, ${size(file.bytes.length)}.\nFrom ${clock(start)} to ${clock(end)}, one 256-colour palette made from the clip.`,
+      data: { name: file.name, width: w, height: h, fps, start, end },
+      files: [file],
+    };
+  },
+};
+
+export const gifFrames: Engine = {
+  id: 'gif-frames',
+  outputsFiles: true,
+  params: {
+    input: MEDIA_PARAM('Animated GIF (an animated PNG or a video works too).', ['image/gif', 'image/apng', '.gif', '.apng', 'video/*']),
+    format: { type: 'enum', values: ['png', 'jpeg'], default: 'png', description: 'Image format for the frames: png (lossless, keeps transparency) or jpeg.' },
+  },
+  async run(args, platform) {
+    checkInputs([args.input]);
+    const file = args.input as FileData;
+    const info = await probe(platform, file, true);
+    const { video } = needVideo({ ...info, duration: info.duration ?? 1 }, file.name);
+    const count = video.frames ?? 0;
+    if (count < 1) throw new ToolError(`${file.name} has no frames that could be read`);
+    if (count > 500) throw new ToolError(`${file.name} has ${count} frames; the limit is 500`);
+    const ext = args.format === 'jpeg' ? 'jpg' : 'png';
+    const name = jobName(file);
+    const codec = ext === 'jpg' ? ['-c:v', 'mjpeg', '-q:v', '2', '-pix_fmt', 'yuvj420p'] : ['-c:v', 'png'];
+    const made = await ffmpeg(platform, [{ name, bytes: file.bytes }], [[...input(name), '-map', '0:v:0', '-fps_mode', 'passthrough', ...codec, ...CLEAN, '-f', 'image2', `f-%04d.${ext}`]]);
+    const base = stem(file.name);
+    const frames = made.filter((f) => f.name.startsWith('f-')).map((f, i) => ({ name: `${base}-frame-${String(i + 1).padStart(3, '0')}.${ext}`, type: ext === 'jpg' ? 'image/jpeg' : 'image/png', bytes: f.bytes }));
+    if (frames.length === 0) throw new ToolError('No frames could be read');
+    return {
+      text: `${frames.length} frame${frames.length === 1 ? '' : 's'} of ${dims(video.displayWidth, video.displayHeight)}, each the full picture as shown at that point (partial GIF frames are composed).\n${frames.map((f) => f.name).join('\n')}`,
+      data: { frames: frames.length, width: video.displayWidth, height: video.displayHeight, files: frames.map((f) => f.name) },
+      files: frames,
+    };
+  },
+};

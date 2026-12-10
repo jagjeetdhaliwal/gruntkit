@@ -1,0 +1,759 @@
+// Each browser app doing its job the way a person would use it. The sound apps
+// and the recorders have their own files (audio.spec.ts, recorders.spec.ts).
+import type { Locator, Page } from '@playwright/test';
+import { PDFDocument, degrees } from 'pdf-lib';
+import { SVG, download, expect, makePdf, makePng, onPage, openPage, pngPixel, pngSize, test, wholePage } from './helpers.ts';
+import { pdfColours, pdfText } from './pdf-read.ts';
+
+const status = (page: Page): Locator => page.locator('.app [role=status]').first();
+/** The value cell of the table row headed `label`. */
+const cell = (page: Page, label: string): Locator => page.locator('tr').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) }).locator('td');
+const near = (actual: number[], expected: number[], tolerance = 12) => actual.forEach((value, i) => expect(Math.abs(value - expected[i]!), `channel ${i} of ${actual} against ${expected}`).toBeLessThanOrEqual(tolerance));
+
+// ----- data -----
+
+test('csv-studio reads a file, sorts, filters, describes and exports it', async ({ page }) => {
+  await openPage(page, '/csv-studio');
+  await expect(status(page)).toHaveText('8 rows, 4 columns, split on comma.');
+  await page.getByLabel('Open a CSV file').setInputFiles({ name: 'scores.csv', mimeType: 'text/csv', buffer: Buffer.from('name;score;team\nAda;3;red\nBob;10;blue\nCy;7;red\n"Dee; Jr";12;blue\n') });
+  await expect(status(page)).toHaveText('4 rows, 3 columns, split on semicolon.');
+  const table = page.getByRole('region', { name: 'CSV rows' });
+  const column = (n: number) => table.locator(`tbody tr td:nth-of-type(${n})`);
+  await expect(column(1)).toHaveText(['Ada', 'Bob', 'Cy', 'Dee; Jr']);
+
+  // Numbers sort as numbers (3, 7, 10, 12), not as text.
+  await table.getByRole('button', { name: 'score' }).click();
+  await expect(column(2)).toHaveText(['3', '7', '10', '12']);
+  await table.getByRole('button', { name: 'score ↑' }).click();
+  await expect(column(2)).toHaveText(['12', '10', '7', '3']);
+  await page.getByLabel('Filter').fill('blue');
+  await expect(column(1)).toHaveText(['Dee; Jr', 'Bob']);
+  await expect(page.getByText('2 of 2 rows shown (4 in total), 3 columns.')).toBeVisible();
+
+  const csv = await download(page, () => page.getByRole('button', { name: 'Download CSV' }).click());
+  expect(csv.name).toBe('table.csv');
+  expect(csv.bytes.toString()).toBe('name;score;team\n"Dee; Jr";12;blue\nBob;10;blue');
+  const json = await download(page, () => page.getByRole('button', { name: 'Download JSON' }).click());
+  expect(JSON.parse(json.bytes.toString())).toEqual([{ name: 'Dee; Jr', score: '12', team: 'blue' }, { name: 'Bob', score: '10', team: 'blue' }]);
+
+  await page.getByRole('button', { name: 'Columns' }).click();
+  const facts = page.getByRole('region', { name: 'Column facts' });
+  await expect(facts.getByRole('row', { name: /^score/ }).getByRole('cell')).toHaveText(['number', '4', '0', '4', '3', '12', '8', '32']);
+  await expect(facts.getByRole('row', { name: /^team/ }).getByRole('cell')).toHaveText(['text', '4', '0', '2', '', '', '', '']);
+
+  await page.getByRole('button', { name: 'Chart' }).click();
+  await page.getByLabel('Across (X)').selectOption({ label: 'team' });
+  await page.getByLabel('Up (Y)').selectOption({ label: 'score' });
+  await expect(page.locator('.wa-chart svg rect title')).toHaveText(['red: 10', 'blue: 22']);
+});
+
+test('csv-chart draws bars, lines and points, and saves them', async ({ page }) => {
+  await openPage(page, '/csv-chart');
+  const chart = page.locator('.wa-chart svg');
+  // The sample: orders per month, summed over the two regions.
+  await expect(page.getByLabel('Across (X)')).toHaveValue('0');
+  await expect(page.getByLabel('Up (Y)')).toHaveValue('2');
+  await expect(chart.locator('rect title')).toHaveText(['Jan: 215', 'Feb: 235', 'Mar: 238', 'Apr: 273']);
+  await expect(page.locator('.app [role=status]').last()).toHaveText('4 values drawn.');
+  // Taller bars for bigger numbers.
+  const heights = await chart.locator('rect:has(title)').evaluateAll((bars) => bars.map((bar) => Number(bar.getAttribute('height'))));
+  expect(heights).toEqual([...heights].sort((a, b) => a - b));
+
+  await page.getByLabel('Rows sharing an X value').selectOption('mean');
+  await expect(chart.locator('rect title').first()).toHaveText('Jan: 107.5');
+  await page.getByLabel('Chart', { exact: true }).selectOption('line');
+  await expect(chart.locator('polyline')).toHaveCount(1);
+  await expect(chart.locator('circle title')).toHaveText(['Jan: 107.5', 'Feb: 117.5', 'Mar: 119', 'Apr: 136.5']);
+  await page.getByLabel('Chart', { exact: true }).selectOption('scatter');
+  await page.getByLabel('Across (X)').selectOption({ label: 'orders' });
+  await page.getByLabel('Up (Y)').selectOption({ label: 'revenue' });
+  await expect(chart.locator('circle')).toHaveCount(8);
+  await expect(chart.locator('circle title').first()).toHaveText('120, 8400.5');
+
+  const svg = await download(page, () => page.getByRole('button', { name: 'Download SVG' }).click());
+  expect(svg.name).toBe('chart.svg');
+  expect(svg.bytes.toString()).toMatch(/^<svg[^>]*xmlns="http:\/\/www.w3.org\/2000\/svg"/);
+  expect(svg.bytes.toString()).toContain('120, 8400.5');
+  const png = await download(page, () => page.getByRole('button', { name: 'Download PNG' }).click());
+  expect(png.name).toBe('chart.png');
+  expect(pngSize(png.bytes)).toEqual({ width: 1520, height: 860 });
+});
+
+test('json-studio shows, searches, formats and measures JSON', async ({ page }) => {
+  await openPage(page, '/json-studio');
+  await page.getByLabel('JSON text').fill('{"zeta": [1, 2, {"deep": true}], "alpha": {"name": "Ada", "tags": ["x"]}, "n": null}');
+  await expect(status(page)).toHaveText('Valid JSON: { 3 keys }.');
+  const tree = page.getByRole('region', { name: 'JSON tree' });
+  await page.getByRole('button', { name: 'Open all' }).click();
+  await tree.getByText('"Ada"').click();
+  await expect(page.getByLabel('Path of the selected node')).toHaveValue('$.alpha.name');
+
+  await page.getByLabel('Search').fill('deep');
+  await expect(page.getByRole('button', { name: '$.zeta[2].deep' })).toBeVisible();
+  await expect(page.locator('.app').getByText('1 match.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Format' }).click();
+  await page.getByLabel('Sort keys A to Z').check();
+  await page.getByLabel('Indent').selectOption('0');
+  await expect(page.getByLabel('Formatted JSON')).toHaveText('{"alpha":{"name":"Ada","tags":["x"]},"n":null,"zeta":[1,2,{"deep":true}]}');
+  const file = await download(page, () => page.getByRole('button', { name: 'Download' }).click());
+  expect(file.name).toBe('data.json');
+  expect(file.bytes.toString()).toBe('{"alpha":{"name":"Ada","tags":["x"]},"n":null,"zeta":[1,2,{"deep":true}]}');
+
+  await page.getByRole('button', { name: 'Facts' }).click();
+  const fact = (label: string) => cell(page, label);
+  await expect(fact('Deepest nesting')).toHaveText('3');
+  await expect(fact('Keys in all objects')).toHaveText('6');
+  await expect(fact('number values')).toHaveText('2');
+
+  await page.getByLabel('JSON text').fill('{"broken": }');
+  await expect(status(page)).toHaveText(/^Not valid JSON: /);
+});
+
+test('json-viewer opens a file as a tree and finds paths', async ({ page }) => {
+  await openPage(page, '/json-viewer');
+  const data = { users: [{ id: 1, name: 'Ada' }, { id: 2, name: 'Lin', 'e-mail': 'lin@example.com' }] };
+  await page.getByLabel('Open a JSON file').setInputFiles({ name: 'users.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+  await expect(status(page)).toHaveText('Valid JSON: { 1 key }.');
+  const tree = page.getByRole('region', { name: 'JSON tree' });
+  // Only the top level starts open; branches fill in as they open.
+  await expect(tree.getByText('"Lin"')).toHaveCount(0);
+  await tree.getByText('[ 2 items ]').click();
+  await tree.getByText('{ 3 keys }').click();
+  await tree.getByText('"lin@example.com"').click();
+  await expect(page.getByLabel('Path of the selected node')).toHaveValue('$.users[1]["e-mail"]');
+  await page.getByLabel('Search').fill('ada');
+  await expect(page.getByRole('button', { name: '$.users[0].name' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close all' }).click();
+  await expect(tree.locator('details[open]')).toHaveCount(0);
+});
+
+// ----- developer -----
+
+test('browser-info reports this browser and follows the window size', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await openPage(page, '/browser-info');
+  const value = (label: string) => cell(page, label);
+  await expect(value('User agent')).toHaveText(await page.evaluate(() => navigator.userAgent));
+  await expect(value('Window (viewport)')).toHaveText('1100 × 700');
+  await expect(value('Secure context')).toHaveText('yes');
+  await expect(value('Web Audio')).toHaveText('yes');
+  await expect(value('Time zone')).toContainText(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone));
+  if (browserName === 'chromium') await expect(value('Brands')).toContainText('Chrom');
+  await page.setViewportSize({ width: 900, height: 600 });
+  await expect(value('Window (viewport)')).toHaveText('900 × 600');
+});
+
+test('keyboard-tester shows what each key press sends', async ({ page }) => {
+  await openPage(page, '/keyboard-tester');
+  const fact = (name: string) => page.locator('.wa-facts div').filter({ has: page.getByRole('term').getByText(name === 'keyCode' ? 'keyCode (legacy)' : name, { exact: true }) }).getByRole('definition');
+  await page.keyboard.press('a');
+  await expect(fact('key')).toHaveText('a');
+  await expect(fact('code')).toHaveText('KeyA');
+  await expect(fact('keyCode')).toHaveText('65');
+  await expect(fact('modifiers')).toHaveText('none');
+  await page.keyboard.press('Shift+KeyB');
+  await expect(fact('key')).toHaveText('B');
+  await expect(fact('modifiers')).toHaveText('Shift');
+  await page.keyboard.press('ArrowLeft');
+  await expect(fact('code')).toHaveText('ArrowLeft');
+  await expect(fact('keyCode')).toHaveText('37');
+  await page.keyboard.down('Control');
+  await expect(page.getByRole('list', { name: 'Keys held down now' }).getByRole('listitem')).toHaveText(['Control']);
+  await page.keyboard.up('Control');
+  await expect(page.getByRole('list', { name: 'Keys held down now' }).getByRole('listitem')).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Keys pressed so far' }).getByRole('listitem')).toHaveText(['KeyA', 'ShiftLeft', 'KeyB', 'ArrowLeft', 'ControlLeft']);
+  await expect(page.locator('.wa-table tbody tr')).toHaveCount(5);
+  await expect(status(page)).toHaveText('Control (ControlLeft) pressed. 5 different keys so far.');
+
+  // Blocking keeps Tab from moving the focus; Escape turns blocking off again.
+  await page.getByLabel(/Stop the browser acting on keys/).check();
+  const focused = () => page.evaluate(() => document.activeElement?.outerHTML.slice(0, 60));
+  const before = await focused();
+  await page.keyboard.press('Tab');
+  expect(await focused()).toBe(before);
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel(/Stop the browser acting on keys/)).not.toBeChecked();
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(fact('key')).toHaveText('–');
+});
+
+test('html-playground runs the page and passes on its console', async ({ page }) => {
+  await openPage(page, '/html-playground');
+  const result = page.frameLocator('iframe[title="Result"]');
+  await expect(result.getByRole('heading', { name: 'Hello' })).toBeVisible();
+  await result.getByRole('button', { name: 'Pressed 0 times' }).click();
+  await expect(result.getByRole('button', { name: 'Pressed 1 times' })).toBeVisible();
+  await expect(page.getByRole('log', { name: 'Console output' }).getByRole('listitem')).toHaveText(['presses: 1']);
+  // Typing runs the page again by itself.
+  await page.getByLabel('HTML (goes inside <body>)').fill('<p id="out">typed</p><button id="count">x</button>');
+  await expect(result.locator('#out')).toHaveText('typed');
+  // The frame is sandboxed: its code cannot reach this page.
+  await page.getByLabel('JavaScript').fill('try { console.log(parent.document.title); } catch (e) { console.log("blocked: " + e.name); }');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.getByRole('log', { name: 'Console output' }).getByRole('listitem')).toHaveText(['blocked: SecurityError']);
+  const file = await download(page, () => page.getByRole('button', { name: 'Download as one HTML file' }).click());
+  expect(file.name).toMatch(/^playground-\d{8}-\d{6}\.html$/);
+  expect(file.bytes.toString()).toContain('<p id="out">typed</p>');
+  expect(file.bytes.toString()).not.toContain('postMessage');
+});
+
+test('css-playground restyles the markup as the CSS changes', async ({ page }) => {
+  await openPage(page, '/css-playground');
+  const card = page.frameLocator('iframe[title="Result"]').locator('.card').first();
+  await expect(card).toHaveText('One');
+  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await page.getByLabel('CSS').fill('.card { background: rgb(10, 20, 30); width: 123px; }');
+  await expect(card).toHaveCSS('background-color', 'rgb(10, 20, 30)');
+  await expect(card).toHaveCSS('width', '123px');
+});
+
+test('javascript-playground runs a snippet and shows its console', async ({ page, problems, browserName }) => {
+  // The snippet below throws on purpose; the frame reports it to the console.
+  problems.allow.push(/boom|later/);
+  await openPage(page, '/javascript-playground');
+  const lines = page.getByRole('log', { name: 'Console output' }).getByRole('listitem');
+  await expect(lines).toHaveText(['Console output appears here.']);
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(lines).toHaveText(['GRUNT WORK DONE EXACTLY', JSON.stringify({ grunt: 5, work: 4, done: 4, exactly: 7 }, null, 2), 'warn: Warnings and errors show up here too.']);
+  await page.getByLabel('JavaScript').fill('console.log(6 * 7, [1, 2]);\nPromise.reject(new Error("later"));\nthrow new Error("boom");');
+  await page.getByLabel('JavaScript').press('ControlOrMeta+Enter');
+  await expect(lines.first()).toHaveText('42 [\n  1,\n  2\n]');
+  // Safari hides the message of an uncaught error in a sandboxed frame ("Script error.").
+  await expect(lines.filter({ hasText: browserName === 'webkit' ? /^error: Script error/ : /^error: (Uncaught )?Error: boom$/ })).toHaveCount(1);
+  await expect(lines.filter({ hasText: /^error: Unhandled promise rejection: Error: later\n/ })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Clear console' }).click();
+  await expect(lines).toHaveText(['Console output appears here.']);
+});
+
+test('http-client fetches this site\'s catalog and shows the response', async ({ page, baseURL }) => {
+  await openPage(page, '/http-client');
+  await page.getByLabel('Address').fill(`${baseURL}/catalog.json`);
+  await page.getByLabel('Request headers').fill('Accept: application/json');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(status(page)).toHaveText(/^200 OK in \d+ ms\.$/);
+  const catalog = await (await page.request.get('/catalog.json')).json() as { tools: { id: string }[] };
+  const body = page.getByLabel('Response body');
+  await expect(body).toContainText('"id": "text-stats"');
+  await expect(page.locator('.wa-facts div', { hasText: 'Type' }).locator('dd')).toContainText('application/json');
+  const saved = await download(page, () => page.getByRole('button', { name: 'Download body' }).click());
+  expect(saved.name).toBe('response.json');
+  expect((JSON.parse(saved.bytes.toString()) as typeof catalog).tools.length).toBe(catalog.tools.length);
+
+  await page.getByLabel('Address').fill('not a url');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(status(page)).toHaveText('Enter a full address starting with http:// or https://.');
+  await page.getByLabel('Address').fill(`${baseURL}/catalog.json`);
+  await page.getByLabel('Request headers').fill('no colon here');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(status(page)).toHaveText('Header line 1 needs the form "Name: value".');
+});
+
+// ----- timers, on a fake clock -----
+
+// The fake clock is paused once the page has loaded, so it moves only when the test moves it.
+test('stopwatch counts time and records laps', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
+  await openPage(page, '/stopwatch');
+  await page.clock.pauseAt(new Date('2026-03-01T10:00:00Z'));
+  const display = page.getByRole('timer', { name: 'Elapsed time' });
+  await expect(display).toHaveText('00:00.00');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.clock.runFor(12_340);
+  await page.getByRole('button', { name: 'Lap', exact: true }).click();
+  await page.clock.runFor(65_000);
+  await page.getByRole('button', { name: 'Lap', exact: true }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(display).toHaveText(/^01:17\.3\d$/);
+  await page.clock.runFor(5_000);
+  await expect(display).toHaveText(/^01:17\.3\d$/);
+  const laps = page.locator('.wa-table tbody tr');
+  await expect(laps).toHaveCount(2);
+  await expect(laps.first().getByRole('cell')).toHaveText([/^01:05\.0\d$/, /^01:17\.3\d$/]);
+  await expect(laps.last().getByRole('cell')).toHaveText([/^00:12\.3\d$/, /^00:12\.3\d$/]);
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await page.clock.runFor(1_000);
+  await expect(display).toHaveText(/^01:18\.3\d$/);
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(display).toHaveText('00:00.00');
+  await expect(laps).toHaveCount(0);
+});
+
+test('timer counts down, pauses and announces the end', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
+  await openPage(page, '/timer');
+  await page.clock.pauseAt(new Date('2026-03-01T10:00:00Z'));
+  const display = page.getByRole('timer', { name: 'Time left' });
+  await page.getByRole('button', { name: '1 min' }).click();
+  await expect(display).toHaveText('01:00');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.clock.runFor(20_500);
+  await expect(display).toHaveText('00:40');
+  await expect(page).toHaveTitle('00:40 · Countdown Timer · Gruntkit');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.clock.runFor(30_000);
+  await expect(display).toHaveText('00:40');
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await page.clock.runFor(40_000);
+  await expect(display).toHaveText('00:00');
+  await expect(status(page)).toHaveText('Time is up.');
+  await expect(page).toHaveTitle('Time is up · Countdown Timer · Gruntkit');
+  await page.getByLabel('Seconds').fill('5');
+  await page.getByLabel('Minutes').fill('0');
+  await expect(display).toHaveText('00:05');
+  await expect(page).toHaveTitle('Countdown Timer · Gruntkit');
+});
+
+test('pomodoro-timer moves from focus to a break by itself', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
+  await openPage(page, '/pomodoro-timer');
+  await page.clock.pauseAt(new Date('2026-03-01T10:00:00Z'));
+  await page.getByLabel('Focus (minutes)').fill('2');
+  await page.getByLabel('Short break (minutes)').fill('1');
+  const display = page.getByRole('timer', { name: 'Time left in this phase' });
+  await expect(display).toHaveText('02:00');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.clock.runFor(120_500);
+  await expect(page.locator('.wa-phase')).toHaveText('Short break');
+  await expect(status(page)).toHaveText('Focus finished. Short break started.');
+  await expect(page.getByText('Focus rounds finished: 1. Long break after every 4.')).toBeVisible();
+  await page.clock.runFor(30_000);
+  await expect(display).toHaveText('00:30');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.locator('.wa-phase')).toHaveText('Focus');
+  await expect(status(page)).toHaveText('Skipped to focus.');
+});
+
+// ----- design -----
+
+test('font-pairing changes the specimen and the CSS', async ({ page }) => {
+  await openPage(page, '/font-pairing');
+  const heading = page.getByLabel('Heading font');
+  const body = page.getByLabel('Body font');
+  const css = page.getByLabel('CSS for this pairing');
+  await expect(heading).toHaveValue('didone');
+  await expect(body).toHaveValue('humanist');
+  await page.getByRole('button', { name: 'Suggest a pairing' }).click();
+  await expect(heading).toHaveValue('grotesque');
+  await expect(body).toHaveValue('transitional');
+  await expect(status(page)).toHaveText(/^Neo-grotesque sans with Transitional serif\. /);
+  await expect(css).toContainText('--font-heading: "Helvetica Neue", Helvetica, Arial');
+  await page.getByRole('button', { name: 'Swap heading and body' }).click();
+  await expect(heading).toHaveValue('transitional');
+  await expect(css).toContainText('--font-body: "Helvetica Neue"');
+
+  await page.getByLabel('Body size (px)').fill('20');
+  await page.getByLabel('Size steps').selectOption('1.5');
+  await page.getByLabel('Heading weight').selectOption('900');
+  await expect(css).toContainText('body { font-family: var(--font-body); font-size: 1.25rem; line-height: 1.55; }');
+  await expect(css).toContainText('h1 { font-size: 3.375em; }');
+  const sample = page.getByLabel('Sample heading, editable');
+  await expect(sample).toHaveCSS('font-size', '67.5px');
+  await expect(sample).toHaveCSS('font-weight', '900');
+  await expect(page.getByLabel('Sample paragraph, editable')).toHaveCSS('font-size', '20px');
+  // The table names the font this machine actually uses for each role.
+  await expect(page.getByRole('row', { name: /^Heading/ }).getByRole('cell').nth(1)).not.toBeEmpty();
+});
+
+test('svg-tools draws SVG, reports its size and saves a PNG', async ({ page, problems }) => {
+  // Firefox's XML parser reports bad markup to the console itself, as well as to the app.
+  problems.allow.push(/XML Parsing Error: mismatched tag/);
+  await openPage(page, '/svg-tools');
+  await expect(status(page)).toHaveText('Drawn.');
+  const fact = (label: string) => cell(page, label);
+  await expect(fact('Drawn size')).toHaveText('240 × 240 pixels');
+  await page.getByLabel('Open an SVG file').setInputFiles({ name: 'badge.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(SVG) });
+  await expect(fact('Drawn size')).toHaveText('100 × 50 pixels');
+  await expect(fact('Elements')).toHaveText('2: rect 1, circle 1');
+
+  await page.getByLabel('PNG scale').selectOption('4');
+  const png = await download(page, () => page.getByRole('button', { name: 'Save as PNG' }).click());
+  expect(png.name).toBe('badge-400x200.png');
+  expect(pngSize(png.bytes)).toEqual({ width: 400, height: 200 });
+  near(pngPixel(png.bytes, 380, 180), [0x2a, 0x9d, 0x8f, 255]);
+  near(pngPixel(png.bytes, 96, 96), [0xe7, 0x6f, 0x51, 255]);
+  await expect(status(page)).toHaveText('Saved a 400 × 200 PNG.');
+
+  await page.getByLabel('SVG code').fill('<svg xmlns="http://www.w3.org/2000/svg"><g></svg>');
+  await expect(status(page)).toHaveText(/^Not valid SVG/);
+  await page.getByLabel('SVG code').fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 10" onload="alert(1)"><script>alert(2)</script></svg>');
+  // With no width or height, the viewBox gives the size.
+  await expect(fact('Drawn size')).toHaveText('30 × 10 pixels');
+  await expect(fact('Scripts and event handlers')).toHaveText('2 found. They do not run in this preview.');
+});
+
+// ----- images -----
+
+test('image-viewer opens a picture, zooms and turns it', async ({ page }) => {
+  await openPage(page, '/image-viewer');
+  await page.getByLabel('Image file').setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer: makePng(300, 200) });
+  await expect(status(page)).toHaveText('Showing halves.png.');
+  await expect(cell(page, 'Dimensions')).toHaveText('300 × 200 pixels');
+  await expect(cell(page, 'Type')).toHaveText('image/png');
+  const image = page.getByRole('img', { name: 'halves.png' });
+  await page.getByRole('button', { name: 'Actual size' }).click();
+  await expect(image).toHaveCSS('width', '300px');
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(image).toHaveCSS('width', '375px');
+  await expect(page.getByText('125%')).toBeVisible();
+  await page.getByRole('button', { name: 'Rotate' }).click();
+  await expect(image).toHaveAttribute('style', /rotate\(90deg\)/);
+  await page.getByLabel('Backdrop').selectOption('dark');
+  await expect(page.getByRole('region', { name: 'Image' })).toHaveAttribute('data-bg', 'dark');
+  await page.getByLabel('Image file').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') });
+  await expect(status(page)).toHaveText('notes.txt: The browser could not display this file.');
+});
+
+test('photo-editor crops, turns and exports at full size', async ({ page }) => {
+  await openPage(page, '/photo-editor');
+  await page.getByLabel('Image', { exact: true }).setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer: makePng(400, 300) });
+  await expect(status(page)).toHaveText(/^Opened halves: 400 × 300 pixels\./);
+  const size = page.locator('.ph-dims');
+  await expect(size).toHaveText('Original 400 × 300. Export will be 400 × 300.');
+
+  // A 200 × 100 crop straddling the red and blue halves, then a quarter turn clockwise.
+  await page.getByLabel('Left (x)').fill('100');
+  await page.getByLabel('Left (x)').press('Tab');
+  await page.getByLabel('Width', { exact: true }).fill('200');
+  await page.getByLabel('Width', { exact: true }).press('Tab');
+  await page.getByLabel('Height', { exact: true }).fill('100');
+  await page.getByLabel('Height', { exact: true }).press('Tab');
+  await expect(size).toHaveText('Original 400 × 300. Export will be 200 × 100.');
+  await page.getByRole('button', { name: 'Rotate right' }).click();
+  await expect(size).toHaveText('Original 400 × 300. Export will be 100 × 200.');
+
+  await page.getByLabel('Format').selectOption('png');
+  await page.getByRole('button', { name: 'Export at full size' }).click();
+  await expect(status(page)).toHaveText(/^Exported 100 × 200 in \d+ ms/);
+  const file = await download(page, () => page.getByRole('link', { name: 'Download halves-edited.png' }).click());
+  expect(pngSize(file.bytes)).toEqual({ width: 100, height: 200 });
+  // The red part of the crop is now on top, the blue part below.
+  near(pngPixel(file.bytes, 50, 20), [220, 30, 30, 255]);
+  near(pngPixel(file.bytes, 50, 180), [30, 30, 220, 255]);
+
+  // Undo takes back the turn; a colour look keeps the size.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(size).toHaveText('Original 400 × 300. Export will be 200 × 100.');
+  await page.getByRole('button', { name: 'Black and white' }).click();
+  await page.getByLabel('Format').selectOption('jpeg');
+  await page.getByRole('button', { name: 'Export at full size' }).click();
+  await expect(status(page)).toHaveText(/^Exported 200 × 100 in/);
+  const jpeg = await download(page, () => page.getByRole('link', { name: 'Download halves-edited.jpg' }).click());
+  expect(jpeg.bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+
+  // WebP in every browser: the canvas writes it where it can, libwebp in WebAssembly where it cannot (Safari).
+  await page.getByLabel('Format').selectOption('webp');
+  await page.getByRole('button', { name: 'Export at full size' }).click();
+  await expect(status(page)).toHaveText(/^Exported 200 × 100 in/);
+  // Read through the link rather than downloaded: Firefox opens a downloaded WebP in a new tab.
+  const link = page.getByRole('link', { name: 'Download halves-edited.webp' });
+  await expect(link).toHaveAttribute('download', 'halves-edited.webp');
+  const head = await link.evaluate(async (a: HTMLAnchorElement) => [...new Uint8Array(await (await fetch(a.href)).arrayBuffer()).subarray(0, 12)]);
+  expect(Buffer.from(head).toString('ascii', 8, 12)).toBe('WEBP');
+});
+
+test('photo-editor exports real WebP and AVIF files, whatever the browser can encode itself', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openPage(page, '/photo-editor');
+  // Grainy, so that a lossy encoder's quality setting makes a difference to the file.
+  await page.getByLabel('Image', { exact: true }).setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer: makePng(400, 300, 24) });
+  await expect(status(page)).toHaveText(/^Opened halves: 400 × 300 pixels\./);
+  // A quarter turn clockwise: 300 × 400, red on top, blue below.
+  await page.getByRole('button', { name: 'Rotate right' }).click();
+  await expect(page.locator('.ph-dims')).toHaveText('Original 400 × 300. Export will be 300 × 400.');
+
+  const sizes: Record<string, number> = {};
+  for (const [format, quality] of [['webp', 95], ['webp', 10], ['avif', 95], ['avif', 10]] as const) {
+    await page.getByLabel('Format').selectOption(format);
+    await page.getByLabel('Quality', { exact: true }).fill(String(quality));
+    await page.getByLabel('Quality', { exact: true }).press('Tab');
+    await page.getByRole('button', { name: 'Export at full size' }).click();
+    await expect(status(page)).toHaveText(/^Exported 300 × 400 in \d+ ms/, { timeout: 60_000 });
+    const link = page.getByRole('link', { name: `Download halves-edited.${format}` });
+    await expect(link).toHaveAttribute('download', `halves-edited.${format}`);
+    // The file is decoded by the browser's own decoder, which shares nothing with the encoder that wrote it.
+    const file = await link.evaluate(async (a: HTMLAnchorElement, type: string) => {
+      const bytes = new Uint8Array(await (await fetch(a.href)).arrayBuffer());
+      const bitmap = await createImageBitmap(new Blob([bytes], { type }));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext('2d')!;
+      context.drawImage(bitmap, 0, 0);
+      // The mean colour of a 40 × 40 patch, which averages the grain away.
+      const mean = (x: number, y: number) => {
+        const data = context.getImageData(x - 20, y - 20, 40, 40).data;
+        const sum = [0, 0, 0, 0];
+        for (let i = 0; i < data.length; i++) sum[i % 4]! += data[i]!;
+        return sum.map((value) => Math.round(value / (data.length / 4)));
+      };
+      return { bytes: [...bytes], width: bitmap.width, height: bitmap.height, top: mean(150, 60), bottom: mean(150, 340) };
+    }, `image/${format}`);
+    const bytes = Buffer.from(file.bytes);
+    expect({ width: file.width, height: file.height }, `${format} at quality ${quality}: decoded size`).toEqual({ width: 300, height: 400 });
+    if (format === 'webp') {
+      expect(bytes.toString('ascii', 0, 4) + bytes.toString('ascii', 8, 12), 'WebP signature').toBe('RIFFWEBP');
+      expect(bytes.readUInt32LE(4) + 8, 'RIFF size').toBe(bytes.length);
+      // Nothing but the picture: no EXIF or XMP. (Chrome's own encoder adds an sRGB colour profile, which is kept, as for PNG and JPEG.)
+      const chunks: string[] = [];
+      for (let at = 12; at + 8 <= bytes.length; at += 8 + bytes.readUInt32LE(at + 4) + (bytes.readUInt32LE(at + 4) & 1)) chunks.push(bytes.toString('ascii', at, at + 4));
+      expect(chunks.filter((type) => !['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ICCP'].includes(type)), 'WebP metadata chunks').toEqual([]);
+    } else {
+      expect(bytes.toString('ascii', 4, 8), 'AVIF box').toBe('ftyp');
+      expect(['avif', 'avis'], 'AVIF brand').toContain(bytes.toString('ascii', 8, 12));
+      expect(bytes.includes('Exif') || bytes.includes('xmpmeta'), 'AVIF metadata').toBe(false);
+    }
+    near(file.top, [220, 30, 30, 255], 24);
+    near(file.bottom, [30, 30, 220, 255], 24);
+    sizes[`${format}${quality}`] = bytes.length;
+  }
+  // The quality setting reaches the encoder: the low-quality file is the smaller one.
+  expect(sizes.webp10!, 'WebP at quality 10 against 95').toBeLessThan(sizes.webp95!);
+  expect(sizes.avif10!, 'AVIF at quality 10 against 95').toBeLessThan(sizes.avif95!);
+});
+
+test('photo-editor says clearly when the AVIF encoder cannot be loaded', async ({ page, problems }) => {
+  problems.allow.push(/avif_enc|wasm|Failed to load resource/i);
+  await page.route(/avif_enc-[^/]*\.wasm$/, (route) => route.abort());
+  await openPage(page, '/photo-editor');
+  await page.getByLabel('Image', { exact: true }).setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer: makePng(40, 30) });
+  await expect(status(page)).toHaveText(/^Opened halves/);
+  await page.getByLabel('Format').selectOption('avif');
+  await page.getByRole('button', { name: 'Export at full size' }).click();
+  await expect(status(page)).toHaveText('This browser cannot write AVIF images, and the AVIF encoder could not be loaded from this site');
+  await expect(page.getByRole('button', { name: 'Export at full size' })).toBeEnabled();
+  // The other formats are unaffected.
+  await page.getByLabel('Format').selectOption('webp');
+  await page.getByRole('button', { name: 'Export at full size' }).click();
+  await expect(status(page)).toHaveText(/^Exported 40 × 30 in/);
+});
+
+test('latex-editor previews typed maths as MathML and flags what it does not know', async ({ page }) => {
+  await openPage(page, '/latex-editor');
+  await expect(page.getByRole('article', { name: 'Preview' }).locator('h1')).toHaveText('A Short Note on Least Squares');
+  await page.getByRole('button', { name: 'Clear' }).click();
+  const source = page.getByLabel('LaTeX source');
+  await source.pressSequentially('\\section{Area}\nThe area is $\\pi r^2$ and $\\frac{a}{b}$.\n\\[ \\sqrt{x_1} \\]\n\\foo{bar}');
+  const preview = page.getByRole('article', { name: 'Preview' });
+  await expect(preview.locator('h2')).toHaveText('1Area');
+  const inline = preview.locator('p math');
+  await expect(inline).toHaveCount(2);
+  await expect(inline.first().locator('msup > mi')).toHaveText('r');
+  await expect(inline.first().locator('msup > mn')).toHaveText('2');
+  await expect(inline.first().locator('mi').first()).toHaveText('π');
+  await expect(inline.nth(1).locator('mfrac > *')).toHaveText(['a', 'b']);
+  const display = preview.locator('.lx-display math[display="block"]');
+  await expect(display.locator('msqrt msub > *')).toHaveText(['x', '1']);
+  await expect(preview.locator('.lx-notice')).toContainText('\\foo');
+  await expect(page.locator('.lx-problems li')).toHaveCount(1);
+  await expect(page.locator('.lx-problems li')).toContainText('Line 4');
+  await expect(status(page)).toHaveText(/0 problems, 1 unsupported item\.$/);
+  const tex = await download(page, () => page.getByRole('button', { name: 'Download .tex' }).click());
+  expect(tex.bytes.toString()).toBe(await source.inputValue());
+});
+
+// ----- PDF -----
+
+const pages3 = () => makePdf(['Page one', 'Page two', 'Page three']);
+
+test('pdf-viewer reads pages, their text, and saves a page as PNG', async ({ page }) => {
+  await openPage(page, '/pdf-viewer');
+  await page.getByLabel('PDF file').setInputFiles({ name: 'three.pdf', mimeType: 'application/pdf', buffer: await pages3() });
+  await expect(status(page)).toHaveText('Page 1 of 3.');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(status(page)).toHaveText('Page 2 of 3.');
+  await page.getByText('Text on this page').click();
+  await expect(page.locator('details pre')).toHaveText('Page two');
+  await page.getByLabel('Page number').fill('3');
+  await page.getByLabel('Page number').press('Enter');
+  await expect(status(page)).toHaveText('Page 3 of 3.');
+  await expect(page.locator('details pre')).toHaveText('Page three');
+  await page.getByLabel('PNG resolution').selectOption('1');
+  const png = await download(page, () => page.getByRole('button', { name: 'Save this page as PNG' }).click());
+  expect(png.name).toBe('three-page-3.png');
+  expect(pngSize(png.bytes)).toEqual({ width: 612, height: 792 });
+  // Mostly white paper with black text near the top left.
+  near(pngPixel(png.bytes, 300, 400), [255, 255, 255, 255]);
+  await page.getByRole('button', { name: 'Rotate' }).click();
+  await page.getByLabel('PNG resolution').selectOption('2');
+  const turned = await download(page, () => page.getByRole('button', { name: 'Save this page as PNG' }).click());
+  expect(pngSize(turned.bytes)).toEqual({ width: 1584, height: 1224 });
+  await page.getByLabel('PDF file').setInputFiles({ name: 'fake.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a pdf') });
+  await expect(status(page)).toHaveText('This file is not a PDF, or it is damaged.');
+});
+
+test('pdf-presentation steps through slides with the keyboard', async ({ page }) => {
+  await openPage(page, '/pdf-presentation');
+  await page.getByLabel('PDF file').setInputFiles({ name: 'deck.pdf', mimeType: 'application/pdf', buffer: await pages3() });
+  await expect(status(page)).toHaveText('deck.pdf: 3 slides. Press Start, or click the slide and use the arrow keys.');
+  const slide = page.getByRole('region', { name: /^Slide/ });
+  const counter = slide.getByRole('status');
+  await expect(counter).toHaveText('1 / 3');
+  await expect(slide.getByRole('img', { name: 'Slide 1 of 3' })).toBeVisible();
+  await slide.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(counter).toHaveText('2 / 3');
+  await expect(slide.getByRole('img', { name: 'Slide 2 of 3' })).toBeVisible();
+  await page.keyboard.press('End');
+  await expect(counter).toHaveText('3 / 3');
+  await page.keyboard.press('ArrowRight');
+  await expect(counter).toHaveText('3 / 3');
+  await page.keyboard.press('Home');
+  await expect(counter).toHaveText('1 / 3');
+  await page.keyboard.press('b');
+  await expect(slide.locator('canvas')).toHaveCSS('visibility', 'hidden');
+  await page.keyboard.press('b');
+  await expect(slide.locator('canvas')).toHaveCSS('visibility', 'visible');
+  await slide.getByRole('button', { name: 'Next' }).click();
+  await expect(counter).toHaveText('2 / 3');
+});
+
+/** A PDF whose pages can be told apart by width alone: 600, 610, 620 … points. */
+async function numberedPdf(count: number, first = 600): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  for (let i = 0; i < count; i++) doc.addPage([first + 10 * i, 800]).drawText(`Page ${i + 1}`, { x: 50, y: 700, size: 20 });
+  return Buffer.from(await doc.save());
+}
+
+async function pageWidths(bytes: Buffer): Promise<{ width: number; turn: number }[]> {
+  const doc = await PDFDocument.load(bytes);
+  return doc.getPages().map((p) => ({ width: p.getWidth(), turn: p.getRotation().angle }));
+}
+
+test('pdf-organizer reorders, turns, deletes and inserts pages, then saves', async ({ page }) => {
+  await openPage(page, '/pdf-organizer');
+  await page.getByLabel('PDF files').setInputFiles({ name: 'four.pdf', mimeType: 'application/pdf', buffer: await numberedPdf(4) });
+  await expect(status(page)).toHaveText('4 pages from 1 file. Drag pages, or focus one and use the keys listed below.');
+  const tiles = page.getByRole('listbox', { name: 'Pages, in the order they will be saved' }).getByRole('option');
+  await expect(tiles).toHaveCount(4);
+  await expect(tiles.locator('.po-src')).toHaveText(['p1', 'p2', 'p3', 'p4']);
+  // Thumbnails are drawn.
+  await expect.poll(() => tiles.first().locator('canvas').evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(0);
+
+  // Mouse: drag page 1 after page 3.
+  await tiles.nth(0).dragTo(tiles.nth(2), { targetPosition: { x: 140, y: 60 } });
+  await expect(tiles.locator('.po-src')).toHaveText(['p2', 'p3', 'p1', 'p4']);
+
+  // Keyboard: page 4 one place earlier, turn it right, duplicate page 2.
+  await tiles.nth(3).focus();
+  await page.keyboard.press('Alt+ArrowLeft');
+  await expect(tiles.locator('.po-src')).toHaveText(['p2', 'p3', 'p4', 'p1']);
+  await page.keyboard.press('r');
+  await expect(tiles.locator('.po-src')).toHaveText(['p2', 'p3', 'p4 ↻90°', 'p1']);
+
+  // Buttons: select page 2 and delete it, then undo and redo.
+  await tiles.nth(0).click();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(tiles.locator('.po-src')).toHaveText(['p3', 'p4 ↻90°', 'p1']);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(tiles).toHaveCount(4);
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(tiles).toHaveCount(3);
+
+  // Insert another file's page at the end.
+  await page.getByLabel('Insert pages from another PDF').setInputFiles({ name: 'extra.pdf', mimeType: 'application/pdf', buffer: await numberedPdf(1, 700) });
+  await expect(status(page)).toHaveText('Inserted 1 page at the end.');
+  await expect(tiles.locator('.po-src')).toHaveText(['four.pdf p3', 'four.pdf p4 ↻90°', 'four.pdf p1', 'extra.pdf p1']);
+
+  const saved = await download(page, () => page.getByRole('button', { name: 'Save as a new PDF' }).click());
+  expect(saved.name).toBe('four-organised.pdf');
+  expect(await pageWidths(saved.bytes)).toEqual([{ width: 620, turn: 0 }, { width: 630, turn: 90 }, { width: 600, turn: 0 }, { width: 700, turn: 0 }]);
+  expect(await pdfText(saved.bytes)).toEqual(['Page 3', 'Page 4', 'Page 1', 'Page 1']);
+});
+
+async function drag(page: Page, from: [number, number], to: [number, number]): Promise<void> {
+  const start = await onPage(page, ...from);
+  const end = await onPage(page, ...to);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(start.x + ((end.x - start.x) * i) / 8, start.y + ((end.y - start.y) * i) / 8);
+  await page.mouse.up();
+}
+
+test('pdf-editor adds text, drawing and shapes and writes them into the PDF', async ({ page }) => {
+  await openPage(page, '/pdf-editor');
+  await page.getByLabel('PDF file').setInputFiles({ name: 'letter.pdf', mimeType: 'application/pdf', buffer: await pages3() });
+  await expect(status(page)).toHaveText(/^letter\.pdf: 3 pages\./);
+  await wholePage(page);
+
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
+  const point = await onPage(page, 100, 300);
+  await page.mouse.click(point.x, point.y);
+  const text = page.getByLabel(/^Text of the selected object/);
+  await expect(text).toBeFocused();
+  await text.fill('Signed by Ada');
+  await expect(page.locator('.pe-layer text')).toHaveText('Signed by Ada');
+
+  await page.getByRole('button', { name: 'Draw', exact: true }).click();
+  await drag(page, [100, 400], [300, 450]);
+  await page.getByRole('button', { name: 'Rectangle', exact: true }).click();
+  await drag(page, [350, 500], [500, 600]);
+  await expect(page.locator('.pe-layer .pe-item')).toHaveCount(3);
+  await expect(page.getByText('3 objects added on 1 page(s)')).toBeVisible();
+
+  // Undo removes the rectangle, redo brings it back; Delete removes the selected one.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.pe-layer .pe-item')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(page.locator('.pe-layer .pe-item')).toHaveCount(3);
+
+  // Something on page 2 as well.
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(status(page)).toHaveText('Page 2 of 3.');
+  await wholePage(page);
+  await page.getByRole('button', { name: 'Highlight', exact: true }).click();
+  await drag(page, [60, 90], [250, 110]);
+
+  const saved = await download(page, () => page.getByRole('button', { name: 'Save as a new PDF' }).click());
+  expect(saved.name).toBe('letter-edited.pdf');
+  expect((await PDFDocument.load(saved.bytes)).getPageCount()).toBe(3);
+  expect(await pdfText(saved.bytes)).toEqual(['Page one Signed by Ada', 'Page two', 'Page three']);
+  const colours = await pdfColours(saved.bytes);
+  // The ink is the drawing tool's blue, the rectangle red, the highlight yellow on page 2.
+  expect(colours[0]!.stroke).toEqual(expect.arrayContaining(['#1f3fbf', '#d92d20']));
+  expect(colours[1]!.fill).toContain('#ffe600');
+});
+
+test('pdf-annotate starts with the highlighter and saves the marks', async ({ page }) => {
+  await openPage(page, '/pdf-annotate');
+  await page.getByLabel('PDF file').setInputFiles({ name: 'paper.pdf', mimeType: 'application/pdf', buffer: await pages3() });
+  await expect(page.getByRole('button', { name: 'Highlight', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await wholePage(page);
+  await drag(page, [70, 80], [200, 100]);
+  await expect(page.locator('.pe-layer .pe-highlight')).toHaveCount(1);
+  // Arrow keys nudge the new mark, which has the focus.
+  const left = page.getByLabel('Left (pt)');
+  const x = Number(await left.inputValue());
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(left).toHaveValue(String(x + 10));
+  const saved = await download(page, () => page.getByRole('button', { name: 'Save as a new PDF' }).click());
+  expect((await pdfColours(saved.bytes))[0]!.fill).toContain('#ffe600');
+});
+
+test('pdf-studio arranges pages, passes them to the editor and saves both steps', async ({ page }) => {
+  await openPage(page, '/pdf-studio');
+  await page.getByLabel('PDF files').setInputFiles({ name: 'report.pdf', mimeType: 'application/pdf', buffer: await numberedPdf(3) });
+  const tiles = page.getByRole('option');
+  await expect(tiles).toHaveCount(3);
+  await tiles.nth(1).click();
+  await page.getByRole('button', { name: 'Move to start' }).click();
+  await expect(tiles.locator('.po-src')).toHaveText(['p2', 'p1', 'p3']);
+  await page.getByRole('button', { name: 'Add text and marks to this result' }).click();
+  await expect(page.getByRole('button', { name: '2. Add to pages' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.app [role=status]').nth(1)).toHaveText(/^report-organised\.pdf: 3 pages\./);
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
+  await page.getByRole('button', { name: 'Place in the middle' }).click();
+  await page.getByLabel(/^Text of the selected object/).fill('Approved');
+  const saved = await download(page, () => page.locator('.pe-pane:not([hidden])').getByRole('button', { name: 'Save as a new PDF' }).click());
+  expect(saved.name).toBe('report-organised-edited.pdf');
+  expect((await pageWidths(saved.bytes)).map((p) => p.width)).toEqual([610, 600, 620]);
+  expect(await pdfText(saved.bytes)).toEqual(['Page 2 Approved', 'Page 1', 'Page 3']);
+
+  // And back: the edited file goes to the arranging step, where a page is turned.
+  await page.getByRole('button', { name: 'Arrange the pages of this result' }).click();
+  await expect(page.getByRole('button', { name: '1. Arrange pages' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(tiles.locator('.po-src')).toHaveText(['p1', 'p2', 'p3']);
+  await tiles.nth(2).click();
+  await page.getByRole('button', { name: 'Turn left' }).click();
+  const final = await download(page, () => page.locator('.pe-pane:not([hidden])').getByRole('button', { name: 'Save as a new PDF' }).click());
+  expect(await pageWidths(final.bytes)).toEqual([{ width: 610, turn: 0 }, { width: 600, turn: 0 }, { width: 620, turn: 270 }]);
+  void degrees;
+});

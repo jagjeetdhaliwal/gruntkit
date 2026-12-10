@@ -104,7 +104,7 @@ function recorderApp(mode: Mode, meta: Pick<WebApp, 'id' | 'name' | 'description
         let audioOut = audio;
         if (audio.length > 1 || (mode === 'voice' && audio.length > 0)) {
           audioCtx = new AudioContext();
-          void audioCtx.resume();
+          audioCtx.resume().catch(() => {}); // rejects if stopped before it completes
         }
         if (audioCtx && audio.length > 1) {
           // A recorder keeps one audio track, so several sources are mixed into one first.

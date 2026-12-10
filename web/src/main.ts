@@ -3,6 +3,7 @@ import { aliases, getAlias, type Alias } from '../../src/aliases.ts';
 import { apps } from './apps/index.ts';
 import type { WebApp } from './apps/types.ts';
 import { browserPlatform } from './platform.ts';
+import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION } from './media-info.ts';
 import index from './generated/tools-index.json';
 
 // The home page works from a light index; a tool's code is fetched when it is opened.
@@ -23,6 +24,7 @@ const loaders: Record<string, () => Promise<Record<string, unknown>>> = {
   'pdf-security': () => import('../../src/tools/pdf-security.ts'),
   'pdf-office': () => import('../../src/tools/pdf-office.ts'),
   format: () => import('../../src/tools/format.ts'),
+  media: () => import('../../src/tools/media.ts'),
 };
 
 async function loadTool(id: string): Promise<Tool | undefined> {
@@ -125,6 +127,14 @@ function renderHome() {
   );
 }
 
+/** The licence note for media tools: FFmpeg runs here as ffmpeg.wasm, a separate GPL file. */
+function ffmpegNotice(): HTMLElement {
+  return h('p', { className: 'empty' },
+    `In the browser, media tools run FFmpeg ${FFMPEG_VERSION} compiled to WebAssembly (ffmpeg.wasm core ${FFMPEG_CORE_VERSION}, GPL-2.0-or-later), downloaded once from this site as a separate file of about 31 MB when a media tool first runs. Your files stay on your device. Source: `,
+    h('a', { href: FFMPEG_CORE_SOURCE, textContent: 'ffmpeg.wasm' }), ', ', h('a', { href: FFMPEG_SOURCE, textContent: `FFmpeg ${FFMPEG_VERSION}` }),
+    '. The command line and MCP server use the FFmpeg installed on your system instead.');
+}
+
 function renderAgents() {
   setMeta('For agents · Gruntkit', 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', '/agents');
   main.replaceChildren(
@@ -141,6 +151,9 @@ function renderAgents() {
     snippet('Run with structured output', 'echo \'{"b":1,"a":2}\' | npx -y gruntkit json-format --sort-keys --json'),
     h('h2', { textContent: 'Discovery' }),
     h('p', {}, h('a', { href: '/catalog.json', textContent: 'catalog.json' }), ' lists every tool with a JSON Schema for its input. ', h('a', { href: '/llms.txt', textContent: 'llms.txt' }), ' is the short version.'),
+    h('h2', { textContent: 'Audio and video' }),
+    h('p', { className: 'empty', textContent: 'The media tools need FFmpeg. The command line and MCP server use the ffmpeg and ffprobe on your PATH (brew install ffmpeg, apt install ffmpeg, or ffmpeg.org); Gruntkit does not ship them.' }),
+    ffmpegNotice(),
   );
 }
 
@@ -230,6 +243,8 @@ function renderTool(tool: Tool, alias?: Alias) {
       const size = file.bytes.length < 1024 ? `${file.bytes.length} B` : `${(file.bytes.length / 1024).toFixed(1)} KB`;
       return h('li', {},
         file.type.startsWith('image/') && h('img', { src: url, alt: `Preview of ${file.name}` }),
+        file.type.startsWith('audio/') && h('audio', { src: url, controls: true, preload: 'metadata' }),
+        file.type.startsWith('video/') && h('video', { src: url, controls: true, preload: 'metadata', muted: true }),
         h('a', { href: url, download: file.name, className: 'btn', textContent: `Download ${file.name}` }),
         h('span', { className: 'hint', textContent: size }),
       );
@@ -240,9 +255,12 @@ function renderTool(tool: Tool, alias?: Alias) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const args = await readArgs();
+    // Media tools report FFmpeg's download and start-up here (see media.ts).
+    const onMedia = (event: Event) => { status.textContent = (event as CustomEvent<{ text: string }>).detail.text; };
+    addEventListener('gruntkit:media', onMedia);
     try {
       status.textContent = 'Working…';
-      const result = await runTool(tool, args, browserPlatform);
+      const result = await runTool(tool, args, browserPlatform).finally(() => removeEventListener('gruntkit:media', onMedia));
       outputText.textContent = result.text;
       showFiles(result.files ?? []);
       status.textContent = 'Done';
@@ -268,6 +286,7 @@ function renderTool(tool: Tool, alias?: Alias) {
     h('h2', { textContent: 'Call it from an agent' }),
     commandBox,
     h('p', { className: 'empty', textContent: `MCP tool name: ${tool.id}` }),
+    tool.category === 'media' ? ffmpegNotice() : '',
     staticDetails(pageId),
   );
   commandBox.replaceChildren(snippet('From a shell', `npx -y gruntkit describe ${tool.id}`));

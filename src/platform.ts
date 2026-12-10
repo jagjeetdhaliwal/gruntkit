@@ -49,6 +49,28 @@ export interface Platform {
   pdfReader?: () => Promise<PdfReader>;
   /** Present when pages can be rendered to pixels (see engines/pdf/render.ts); reading text does not need it. */
   pdfAssets?: PdfAssets;
+  /** FFmpeg: the system binaries in Node, ffmpeg.wasm in browsers (see engines/media/). */
+  media?: Media;
+}
+
+/** A file in a media job's working directory. */
+export interface MediaFile {
+  name: string;
+  bytes: Uint8Array;
+}
+
+export interface MediaJob {
+  /** Written to an empty working directory first. Names are plain file names chosen by the engine. */
+  inputs: MediaFile[];
+  /** ffmpeg argument lists, without the program name, run in order in that directory. A later one can read what an earlier one wrote. */
+  commands: string[][];
+}
+
+export interface Media {
+  /** Runs a job and returns every file the commands created, sorted by name. Throws ToolError when ffmpeg fails. */
+  run(job: MediaJob): Promise<MediaFile[]>;
+  /** `ffprobe -show_format -show_streams` as parsed JSON; `countFrames` adds nb_read_frames to each stream. */
+  probe(file: MediaFile, options?: { countFrames?: boolean }): Promise<unknown>;
 }
 
 /** Largest surface engines should create, in pixels, to stay inside browser canvas limits. */
