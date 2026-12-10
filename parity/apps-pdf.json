@@ -1,0 +1,6 @@
+[
+  { "ref": "pdf-organizer", "status": "done", "tool": "pdf-organizer" },
+  { "ref": "pdf-editor", "status": "done", "tool": "pdf-editor" },
+  { "ref": "pdf-annotate", "status": "done", "tool": "pdf-annotate" },
+  { "ref": "pdf-studio", "status": "done", "tool": "pdf-studio" }
+]

@@ -1,0 +1,42 @@
+import { defineTool, type Tool } from '../registry.ts';
+import { DOCX_NOTES, docxToPdf } from '../engines/office/docx.ts';
+import { htmlToPdf } from '../engines/office/html.ts';
+import { pptxToPdf } from '../engines/office/pptx.ts';
+import { xlsxToPdf } from '../engines/office/xlsx.ts';
+
+// Office documents and HTML to PDF. These tools have no Word, Excel, PowerPoint or browser layout
+// engine behind them: they carry the content and basic structure of a document into a clean PDF
+// and say what they leave behind.
+
+const FONTS = 'Text is set in the built-in PDF fonts, which cover only the Windows-1252 (WinAnsi) character set: curly quotes, dashes, bullets, the ellipsis and the euro sign work, while a document with any other visible character (Greek, Cyrillic, CJK, emoji, arrows) is rejected with the first one named, unless "replaceUnsupported" is set to print "?" for each.';
+
+export const pdfOfficeTools: Tool[] = [
+  defineTool(docxToPdf, { id: 'docx-to-pdf', name: 'Word to PDF', category: 'pdf',
+    description: `Turn the content and basic structure of a Word .docx file into a clean PDF; this is not a page-faithful copy of Word's layout, and page breaks fall where this tool's own layout puts them. ${DOCX_NOTES} ${FONTS} Returns the PDF with counts of what was carried over and dropped.`,
+    keywords: ['word', 'docx', 'document', 'convert', 'office', 'doc to pdf'] }),
+  defineTool(xlsxToPdf, { id: 'xlsx-to-pdf', name: 'Excel to PDF', category: 'pdf',
+    description: 'Turn an Excel .xlsx workbook into a PDF with one plain table per sheet under the sheet name; this is not a copy of how Excel would print it. '
+      + 'Carried over: text, numbers, booleans, error values and the stored results of formulas, from the first to the last used cell of each sheet; empty rows and columns inside that range are kept. '
+      + 'Numbers use their number format where it can be applied exactly: digit, decimal and thousands places, percent, scientific notation, literal text and currency symbols, separate positive/negative/zero sections, and date and time formats including elapsed [h]:mm:ss, with English month and day names, "." as decimal point and "," for thousands. '
+      + 'The locale-dependent short date (built-in formats 14 and 22) is written yyyy-mm-dd. Cells without a format show the stored number to 15 significant digits. Fraction formats, conditional sections, engineering notation and locale-dependent built-in currency formats are not applied: those cells show the stored value and are counted in the result. '
+      + 'Columns are sized to their content; a sheet too wide for the page is set in smaller type (down to 6 pt), then has its text wrapped, and beyond about 40 points per column is split into groups of columns one after another. Long sheets run over several pages with the first row repeated as a header. Numbers are right-aligned. '
+      + 'Dropped: fonts, colours, borders, alignment, column widths and row heights, hidden-row and hidden-column state (they are shown), charts, pictures, comments, conditional formatting and print settings. Merged cells are not merged: the value appears in the top-left cell of the range and the other cells are empty. Hidden sheets are skipped unless named in "sheets". Formulas are never recalculated; one without a stored result is left empty and counted. '
+      + `${FONTS} Returns the PDF and, per sheet, its size and page count.`,
+    keywords: ['excel', 'xlsx', 'spreadsheet', 'workbook', 'sheet', 'table', 'convert', 'office'] }),
+  defineTool(pptxToPdf, { id: 'pptx-to-pdf', name: 'PowerPoint to PDF', category: 'pdf',
+    description: 'Turn the text and pictures of a PowerPoint .pptx file into a PDF with one page per slide, at the slide\'s own size (landscape for ordinary decks); this is an outline of each slide, not a picture of it. '
+      + 'Carried over: the slide title as a heading, then the text of every placeholder and text box in reading order (top to bottom, left to right for shapes side by side, using positions inherited from the layout and master where the slide gives none), '
+      + 'bullet levels as indents, bullets and automatic numbers where the slide, layout or master turns them on (every bullet character is drawn as a round bullet), bold, italic, underline, strikethrough, superscript and subscript, tables, and pictures (PNG and JPEG as they are, other formats if this environment can decode them), scaled to fit. Speaker notes can be added on a page after each slide. '
+      + 'Dropped: positions and sizes of shapes, fonts, font sizes, colours, backgrounds, themes, drawn shapes and connectors, charts, SmartArt, video and audio, animations, transitions, slide numbers, dates and footers. '
+      + 'A slide whose content does not fit its page is set in smaller type, down to half size; if it still does not fit it runs onto further pages, which the result reports. Hidden slides are skipped unless "hiddenSlides" is set. '
+      + `${FONTS} Returns the PDF and, per slide, its title, page count and type scale.`,
+    keywords: ['powerpoint', 'pptx', 'slides', 'presentation', 'deck', 'convert', 'office', 'handout'] }),
+  defineTool(htmlToPdf, { id: 'html-to-pdf', name: 'HTML to PDF', category: 'pdf',
+    description: 'Lay out the content of HTML source as a PDF document using a fixed subset of HTML; this is not a browser rendering, and CSS (style elements, style and class attributes) has no effect. '
+      + 'Supported: h1-h6, p and other block containers, br, hr, b/strong, i/em/cite/var, u/ins, s/del, code/kbd/samp, sup, sub, q, a (the link text followed by the address in brackets), ul and ol nested to any depth (with start, type and li value), dl, blockquote (nested), pre, '
+      + 'tables with caption, thead, th, colspan and rowspan (header rows are repeated when a table runs over a page; a table inside a cell is reduced to one line per row), and img whose src is a data: URL (PNG and JPEG as they are, other formats if this environment can decode them; width and height attributes in pixels are honoured at 96 per inch). '
+      + 'Character references are decoded and end tags that HTML lets authors omit (p, li, td, tr and others) are implied. Unknown elements pass their text through. '
+      + 'Ignored: script, style, head, template, form controls, iframe, object, audio, video, canvas, inline SVG and MathML, and elements with the hidden attribute. External resources are never fetched: an img with any other src becomes the text "[image: alt text]". '
+      + `${FONTS} Returns the PDF and counts of the blocks laid out.`,
+    keywords: ['html', 'web page', 'convert', 'print', 'render', 'document'] }),
+];

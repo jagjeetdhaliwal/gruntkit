@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../registry.ts';
+import { assertExactNumbers } from './json-number.ts';
 
 function sortKeys(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortKeys);
@@ -38,6 +39,8 @@ export const json: Engine = {
       if (mode === 'validate') return { text: `invalid: ${message}`, data: { valid: false, error: message, ...where } };
       throw new ToolError(`Invalid JSON: ${message}`);
     }
+    // Validation only reports syntax; formatting would re-print, so it must not round big integers.
+    if (mode !== 'validate') assertExactNumbers(input);
     if (mode === 'validate') return { text: 'valid', data: { valid: true } };
     if (sort) parsed = sortKeys(parsed);
     const spaces = Math.min(10, Math.max(0, Math.trunc(indent)));

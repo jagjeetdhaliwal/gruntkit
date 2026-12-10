@@ -7,6 +7,9 @@ export interface WebApp {
   description: string;
   category: Category;
   keywords?: string[];
-  /** Build the UI inside `root`. Return a function that stops timers, streams and listeners. */
-  mount(root: HTMLElement): (() => void) | void;
+  /** Build the UI inside `root`. Return (or resolve to) a function that stops timers, streams and listeners. */
+  mount(root: HTMLElement): (() => void) | void | Promise<(() => void) | void>;
 }
+
+/** What the site needs to list an app without loading its code. */
+export type AppMeta = Omit<WebApp, 'mount'>;

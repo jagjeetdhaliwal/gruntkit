@@ -903,3 +903,41 @@ test('qr-scanner: reads images across versions, levels, scales and quiet zones',
   const stripes = await png('stripes.png', 64, 64, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#000'; for (let i = 0; i < 64; i += 4) c.fillRect(i, 0, 2, 64); });
   await assert.rejects(call('qr-scanner', { input: stripes }), /No readable QR code/);
 });
+
+test('examples fixtures: exact pixels of the outputs the worked examples only size-check', async () => {
+  // Values worked out by hand from the 64x48 fixture (red left half, blue right half, white 8x8 at 4,4).
+  const { fixtures } = await import('../src/examples/fixtures.ts');
+  await import('../src/examples/compose.ts');
+  const fixture = (name: string) => fixtures[name]!(platform);
+  const input = await fixture('png');
+
+  const covered = (await only('image-redact', { input, regions: '4,4,8,8', method: 'solid', color: '#000000' })).image;
+  assert.deepEqual([pixel(covered, 4, 4), pixel(covered, 11, 11), pixel(covered, 12, 12)], [BLACK, BLACK, RED]);
+  // The 8x8 block at (0,0) holds 16 white pixels of 64: G and B average 63.75.
+  const blocks = (await only('image-pixelate', { input, strength: 8 })).image;
+  assert.deepEqual([pixel(blocks, 0, 0), pixel(blocks, 8, 8), pixel(blocks, 16, 16)], [[255, 64, 64, 255], [255, 64, 64, 255], RED]);
+  const grey = (await only('image-filters', { input, filter: 'grayscale' })).image;
+  assert.deepEqual([pixel(grey, 0, 0), pixel(grey, 40, 0)], [[54, 54, 54, 255], [18, 18, 18, 255]]);
+  // Machado 2009 deuteranopia in linear RGB, computed separately in Python: red -> (163,144,0), blue -> (0,61,251).
+  const deutan = (await only('color-blindness-simulator', { input, type: 'deuteranopia' })).image;
+  assert.deepEqual([pixel(deutan, 0, 0), pixel(deutan, 40, 0), pixel(deutan, 5, 5)], [[163, 144, 0, 255], [0, 61, 251, 255], WHITE]);
+  const palette = (await only('image-palette', { input, count: 3, swatchSize: 20 })).image;
+  assert.deepEqual([pixel(palette, 0, 0), pixel(palette, 25, 5), pixel(palette, 45, 5)], [BLUE, RED, WHITE]);
+
+  // Diff: the 4 changed pixels in the highlight colour, a matching red pixel as pale grey round(255 - (255 - 54.213) / 4) = 205.
+  const diff = (await only('image-compare', { inputs: [input, await fixture('compose-changed')] })).image;
+  assert.deepEqual([pixel(diff, 40, 10), pixel(diff, 41, 11), pixel(diff, 0, 0)], [[255, 0, 255, 255], [255, 0, 255, 255], [205, 205, 205, 255]]);
+
+  const logo = await fixture('compose-logo');
+  const connected = (await only('remove-background', { input: logo })).image;
+  assert.deepEqual([pixel(connected, 0, 0), pixel(connected, 10, 10), pixel(connected, 18, 13)], [CLEAR, [29, 78, 216, 255], WHITE]);
+  const everywhere = (await only('remove-white-background', { input: logo })).image;
+  assert.deepEqual([pixel(everywhere, 0, 0), pixel(everywhere, 18, 13)], [CLEAR, CLEAR]);
+  const ink = (await only('signature-extractor', { input: await fixture('compose-signature'), ink: '#1d4ed8', trim: false })).image;
+  assert.deepEqual([pixel(ink, 5, 8), pixel(ink, 0, 0)], [[29, 78, 216, 255], CLEAR]);
+  const keyed = (await only('green-screen-remover', { input: await fixture('compose-green'), trim: true })).image;
+  assert.deepEqual([keyed.width, keyed.height, pixel(keyed, 0, 0), pixel(keyed, 9, 9)], [10, 10, RED, RED]);
+
+  const framed = (await only('screenshot-studio', { input, padding: 32 })).image;
+  assert.deepEqual(pixel(framed, 32, 52), RED);
+});

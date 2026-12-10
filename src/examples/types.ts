@@ -1,0 +1,56 @@
+// A worked example for a tool: arguments and what the result must look like.
+// Every tool has at least one. `gruntkit selftest` runs them in Node and the
+// website's /#/selftest page runs the same ones in the browser.
+
+/** Stands in for a file argument; built in memory by `fixtures.ts`. */
+export interface FixtureRef {
+  fixture: string;
+}
+
+export interface FileExpect {
+  /** Exact number of files returned. */
+  count?: number;
+  /** Media type every returned file must have, e.g. "image/png". */
+  type?: string;
+  /** Each returned image decodes to this size. */
+  image?: { width: number; height: number };
+  /** Each returned PDF has this many pages. */
+  pdfPages?: number;
+  /** Each returned PDF, read with pdf.js (opened with `pdfPassword` if given), has text containing these. */
+  pdfText?: string[];
+  /** Each returned PDF's text, read the same way, contains none of these (e.g. after redaction). */
+  pdfTextAbsent?: string[];
+  /** Password to open returned PDFs with when checking `pdfText` or `pdfPages`. */
+  pdfPassword?: string;
+  /** Each returned PDF needs a password to open (`true`) or opens without one (`false`). */
+  pdfLocked?: boolean;
+  /** Each returned file's text (UTF-8) contains these. */
+  contains?: string[];
+}
+
+export interface Expect {
+  /** The whole text output, exactly. */
+  text?: string;
+  /** Substrings the text output must contain. */
+  contains?: string[];
+  /** A regular expression (source) the text output must match. */
+  matches?: string;
+  /** Fields that `data` must have; objects match partially, arrays and values exactly. */
+  data?: unknown;
+  files?: FileExpect;
+  /** The call must fail with a ToolError whose message contains this. */
+  error?: string;
+}
+
+export interface Example {
+  /** What this example shows, if not obvious. */
+  title?: string;
+  /** Arguments; a file argument is `{ fixture: name }` or an array of them. */
+  args: Record<string, unknown>;
+  expect: Expect;
+  /** Where the expected value comes from when it was checked against something independent (e.g. "RFC 6238 vector", "shasum"). */
+  source?: string;
+}
+
+/** Examples for one group, keyed by tool id. */
+export type Examples = Record<string, Example[]>;

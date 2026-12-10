@@ -51,7 +51,7 @@ export const calcTools: Tool[] = [
     description: 'Decide exactly whether a whole number below about 3.3e24 is prime (deterministic Miller-Rabin), with the smallest prime factor when it is at most 1,000,000.',
     keywords: ['primality', 'composite', 'factor'] }),
   defineTool(modulo, { id: 'modulo-calculator', name: 'Modulo Calculator', category: 'utilities',
-    description: 'Remainder of a / b in three conventions: truncated (sign of a, as in C and JavaScript), floored (sign of b, as in Python) and Euclidean (never negative), plus the truncated quotient; exact for whole numbers of any size.',
+    description: 'Remainder of a / b in three conventions: truncated (sign of a, as in C and JavaScript), floored (sign of b, as in Python) and Euclidean (never negative), plus the truncated quotient; exact for whole and decimal numbers written in digits (0.3 mod 0.1 is 0), floating point for exponent notation.',
     keywords: ['remainder', 'mod', 'division'] }),
   defineTool(logarithm, { id: 'logarithm-calculator', name: 'Logarithm Calculator', category: 'utilities',
     description: 'Logarithm of a value in any base, ln(value) / ln(base), along with its natural, base-10 and base-2 logarithms; floating point.',

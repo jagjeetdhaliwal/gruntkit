@@ -716,6 +716,18 @@ export const pdfFlatten: Engine = {
       fields = form.getFields().map((field) => field.getName());
       if (fields.length === 0) throw new ToolError(`${file.name} has a form with no fields, so there is nothing to flatten`);
       form.flatten();
+      // pdf-lib deletes a field's widget objects but, for widgets that are separate from their field, removes
+      // the appearance stream's reference from /Annots instead of the widget's, leaving references to deleted
+      // objects that other readers report as a broken cross-reference table. Drop those references.
+      for (const page of doc.getPages()) {
+        const annots = page.node.Annots();
+        if (!annots) continue;
+        for (let i = annots.size() - 1; i >= 0; i--) {
+          const item = annots.get(i);
+          if (item instanceof PDFRef && doc.context.lookup(item) === undefined) annots.remove(i);
+        }
+        if (annots.size() === 0) page.node.delete(key('Annots'));
+      }
     } catch (error) {
       if (error instanceof ToolError) throw error;
       throw new ToolError(`The form in ${file.name} could not be flattened: ${(error as Error).message}`);

@@ -1,11 +1,15 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { assertExactNumbers } from '../json-number.ts';
 
 export function parseJson(input: string, label = 'JSON'): unknown {
+  let value: unknown;
   try {
-    return JSON.parse(input);
+    value = JSON.parse(input);
   } catch (error) {
     throw new ToolError(`Invalid ${label}: ${(error as Error).message}`);
   }
+  assertExactNumbers(input, label);
+  return value;
 }
 
 export const isObject = (value: unknown): value is Record<string, unknown> =>

@@ -63,6 +63,7 @@ test('registry: every pdf tool is well formed and parity covers the whole spec',
   assert.equal(new Set(parity.map((entry) => entry.ref)).size, 68);
   for (const entry of parity) {
     if (entry.status === 'skipped') assert.ok(entry.reason, `${entry.ref} has a reason`);
+    else if ((entry as { web?: boolean }).web) assert.ok(['done', 'covered'].includes(entry.status), `${entry.ref} is a browser app`);
     else {
       assert.ok(['done', 'covered'].includes(entry.status));
       const tool = getTool(entry.tool!);
@@ -391,6 +392,13 @@ test('remove metadata, flatten, re-pack', async () => {
   const flat = await call('pdf-flatten', { input });
   assert.deepEqual((flat.data as any).fields, ['customer.name']);
   assert.equal((await data('pdf-structure', { input: flat.files![0]! })).formFields, 0);
+  // The widget leaves /Annots with the field: no reference to a deleted object remains (pdf-lib leaves one).
+  const flatDoc = await load(flat.files![0]!);
+  for (const flatPage of flatDoc.getPages()) {
+    const annots = flatPage.node.Annots();
+    for (let i = 0; i < (annots?.size() ?? 0); i++) assert.notEqual(flatDoc.context.lookup(annots!.get(i)), undefined);
+  }
+  assert.equal((await data('pdf-structure', { input: flat.files![0]! })).annotations, 0);
   assert.ok((await pageTexts(flat.files![0]!))[0]!.includes('Ada Lovelace'));
   await rejects('pdf-flatten', { input: await fixture(1) }, /no form/);
 

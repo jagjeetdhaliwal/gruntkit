@@ -1,0 +1,271 @@
+import { PDFDocument, PDFName, StandardFonts, degrees } from 'pdf-lib';
+import { addFixture } from './fixtures.ts';
+import type { Examples } from './types.ts';
+
+// The shared "pdf" fixture is three US Letter pages (612 x 792 pt) reading "Page one", "Page two" and
+// "Page three" in Helvetica, titled "Gruntkit sample"; "pdf-b" is one Letter page reading "Other page".
+// Unless noted, expected values were worked out by hand from those inputs and checked against poppler
+// (pdfinfo, pdftotext, pdffonts, pdfimages, pdfdetach) run on the tool's output.
+
+const save = (doc: PDFDocument) => doc.save({ useObjectStreams: false });
+
+/** Page 1: A4 portrait. Page 2: Letter with /Rotate 90, so it displays as 792 x 612 landscape. */
+addFixture('pdf-mixed', async () => {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const font = doc.embedStandardFont(StandardFonts.Helvetica);
+  doc.addPage([595.28, 841.89]).drawText('A4 page', { x: 72, y: 700, size: 18, font });
+  const turned = doc.addPage([612, 792]);
+  turned.drawText('Turned page', { x: 72, y: 700, size: 18, font });
+  turned.setRotation(degrees(90));
+  return { name: 'mixed.pdf', type: 'application/pdf', bytes: await save(doc) };
+});
+
+/** One Letter page with a text field "name" holding "Ada". */
+addFixture('pdf-form', async () => {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const page = doc.addPage([612, 792]);
+  const field = doc.getForm().createTextField('name');
+  field.setText('Ada');
+  field.addToPage(page, { x: 72, y: 650, width: 200, height: 24 });
+  return { name: 'form.pdf', type: 'application/pdf', bytes: await save(doc) };
+});
+
+/** One page with a document-level attachment notes.txt ("hello\n", text/plain, described "Notes"). */
+addFixture('pdf-attach', async () => {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  doc.addPage([612, 792]);
+  await doc.attach(new TextEncoder().encode('hello\n'), 'notes.txt', { mimeType: 'text/plain', description: 'Notes' });
+  return { name: 'attached.pdf', type: 'application/pdf', bytes: await save(doc) };
+});
+
+/** One page drawing two 2 x 1 Flate images: DeviceRGB (red, blue) and DeviceGray (black, white). */
+addFixture('pdf-image', async () => {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const page = doc.addPage([200, 200]);
+  const image = (space: string, samples: number[]) => doc.context.register(doc.context.flateStream(Uint8Array.from(samples), {
+    Type: 'XObject', Subtype: 'Image', Width: 2, Height: 1, ColorSpace: space, BitsPerComponent: 8,
+  }));
+  const rgbImage = image('DeviceRGB', [255, 0, 0, 0, 0, 255]);
+  const grayImage = image('DeviceGray', [0, 255]);
+  page.node.setXObject(PDFName.of('Im1'), rgbImage);
+  page.node.setXObject(PDFName.of('Im2'), grayImage);
+  const content = doc.context.register(doc.context.flateStream(new TextEncoder().encode('q 100 0 0 50 0 0 cm /Im1 Do Q q 100 0 0 50 0 100 cm /Im2 Do Q')));
+  page.node.set(PDFName.of('Contents'), content);
+  return { name: 'pictures.pdf', type: 'application/pdf', bytes: await save(doc) };
+});
+
+const PDF = { fixture: 'pdf' };
+const PDF_B = { fixture: 'pdf-b' };
+const ONE_PDF = { count: 1, type: 'application/pdf' };
+
+export const pdfExamples: Examples = {
+  // ---------------------------------------------------------------- whole pages
+  'pdf-merge': [
+    { args: { inputs: [PDF, PDF_B] }, expect: { data: { file: 'sample-merged.pdf', pages: 4, sources: [{ file: 'sample.pdf', pages: 3 }, { file: 'other.pdf', pages: 1 }] }, files: { ...ONE_PDF, pdfPages: 4 } } },
+    { title: 'one file is not enough', args: { inputs: [PDF] }, expect: { error: 'at least two' } },
+  ],
+  'pdf-split': [
+    { title: 'one file per page', args: { input: PDF }, expect: { data: { sourcePages: 3, parts: [{ file: 'sample-p1.pdf', pages: [1] }, { file: 'sample-p2.pdf', pages: [2] }, { file: 'sample-p3.pdf', pages: [3] }] }, files: { count: 3, type: 'application/pdf', pdfPages: 1 } } },
+    { title: 'explicit ranges', args: { input: PDF, ranges: '1-2;3' }, expect: { data: { parts: [{ file: 'sample-p1-2.pdf', pages: [1, 2] }, { file: 'sample-p3.pdf', pages: [3] }] }, files: { count: 2 } } },
+    { title: 'every must be 1 or more', args: { input: PDF, every: 0 }, expect: { error: '"every"' } },
+  ],
+  'pdf-extract': [
+    { args: { input: PDF, pages: '3,1' }, expect: { data: { file: 'sample-p3_1.pdf', pages: 2, selected: [3, 1], sourcePages: 3 }, files: { ...ONE_PDF, pdfPages: 2 } } },
+    { title: 'page outside the document', args: { input: PDF, pages: '2-5' }, expect: { error: 'outside this document, which has 3 pages' } },
+  ],
+  'pdf-delete-pages': [
+    { args: { input: PDF, pages: '2' }, expect: { contains: ['Removed 1 page: 2'], data: { pages: 2, removed: [2] }, files: { ...ONE_PDF, pdfPages: 2 } } },
+    { title: 'deleting every page is refused', args: { input: PDF, pages: '1-' }, expect: { error: 'at least one page' } },
+  ],
+  'pdf-extract-odd-even': [
+    { args: { input: PDF, keep: 'odd' }, expect: { data: { file: 'sample-odd.pdf', selected: [1, 3] }, files: { ...ONE_PDF, pdfPages: 2 } } },
+    { title: 'a one-page file has no even pages', args: { input: PDF_B, keep: 'even' }, expect: { error: 'no even pages' } },
+  ],
+  'pdf-reorder': [
+    { args: { input: PDF, order: '3,1,2' }, expect: { data: { order: [3, 1, 2], pages: 3 }, files: { ...ONE_PDF, pdfPages: 3 } } },
+    { title: 'descending range', args: { input: PDF, order: '3-1' }, expect: { data: { order: [3, 2, 1] } } },
+    { title: 'every page must be listed', args: { input: PDF, order: '2,1' }, expect: { error: 'leaves out page 3' } },
+  ],
+  'pdf-reverse': [{ args: { input: PDF }, expect: { contains: ['sample-reversed.pdf (3 pages, '], data: { file: 'sample-reversed.pdf', pages: 3 }, files: { ...ONE_PDF, pdfPages: 3 } } }],
+  'pdf-duplicate': [
+    { args: { input: PDF, pages: '2', copies: 3 }, expect: { data: { pages: 5, duplicated: [2], copies: 3, sourcePages: 3 }, files: { ...ONE_PDF, pdfPages: 5 } } },
+    { title: 'copies below 2', args: { input: PDF, copies: 1 }, expect: { error: '"copies"' } },
+  ],
+  'pdf-rotate': [
+    { args: { input: PDF, angle: '90', pages: '1,3' }, expect: { data: { file: 'sample-rotated.pdf', rotated: [1, 3], angle: 90, pages: 3 }, files: { ...ONE_PDF, pdfPages: 3 } } },
+  ],
+  'pdf-interleave': [
+    { title: 'files of different length', args: { inputs: [PDF, PDF_B] }, expect: { contains: ['differ in length (3 and 1 pages)'], data: { pages: 4, fronts: 3, backs: 1, reverseBacks: false }, files: { ...ONE_PDF, pdfPages: 4 } } },
+    { title: 'needs exactly two files', args: { inputs: [PDF] }, expect: { error: 'exactly two' } },
+  ],
+
+  // ---------------------------------------------------------------- page geometry
+  'pdf-n-up': [
+    { title: '2-up picks a landscape sheet', args: { input: PDF, perSheet: '2' }, expect: { data: { pages: 2, sourcePages: 3, perSheet: 2, columns: 2, rows: 1, sheetWidth: 792, sheetHeight: 612 }, files: { ...ONE_PDF, pdfPages: 2 } } },
+    { title: '4-up picks a portrait sheet', args: { input: PDF, perSheet: '4' }, expect: { data: { pages: 1, columns: 2, rows: 2, sheetWidth: 612, sheetHeight: 792 } } },
+    { title: 'margins too large', args: { input: PDF, perSheet: '16', margin: 200, gap: 200 }, expect: { error: 'no room' } },
+  ],
+  'pdf-booklet': [
+    { args: { input: PDF }, expect: { contains: ['1 blank added'], data: { pages: 2, sourcePages: 3, blanksAdded: 1, sheetsOfPaper: 1, sides: [[null, 1], [2, 3]], sheetWidth: 1224, sheetHeight: 792 }, files: { ...ONE_PDF, pdfPages: 2 } } },
+  ],
+  'pdf-crop': [
+    { args: { input: PDF, all: 36 }, expect: { data: { changed: [{ page: 1, width: 540, height: 720 }, { page: 2, width: 540, height: 720 }, { page: 3, width: 540, height: 720 }] }, files: { ...ONE_PDF, pdfPages: 3 } } },
+    { title: 'one side, measured on the displayed page', args: { input: { fixture: 'pdf-mixed' }, top: 100, pages: '2' }, expect: { data: { changed: [{ page: 2, width: 792, height: 512 }] } } },
+    { title: 'nothing to crop', args: { input: PDF }, expect: { error: 'Give "all"' } },
+  ],
+  'pdf-margins': [
+    { args: { input: PDF, all: 18, pages: '1' }, expect: { data: { changed: [{ page: 1, width: 648, height: 828 }] }, files: { ...ONE_PDF, pdfPages: 3 } } },
+  ],
+  'pdf-resize': [
+    { args: { input: PDF, size: 'a4' }, expect: { data: { resized: [1, 2, 3], size: 'a4', pages: 3 }, files: { ...ONE_PDF, pdfPages: 3 } } },
+    { title: 'custom size, one page', args: { input: PDF, size: 'custom', width: 300, height: 400, pages: '1' }, expect: { data: { resized: [1], size: 'custom' } } },
+  ],
+
+  // ---------------------------------------------------------------- stamps
+  'pdf-page-numbers': [
+    { args: { input: PDF, format: 'Page {n} of {total}' }, expect: { contains: ['Stamped 3 pages: "Page 1 of 3" ... "Page 3 of 3"'], data: { stamped: [1, 2, 3], first: 'Page 1 of 3', last: 'Page 3 of 3' }, files: { ...ONE_PDF, pdfPages: 3 } } },
+    { title: 'skip the cover, start at 1', args: { input: PDF, pages: '2-', start: 1, position: 'bottom-right' }, expect: { data: { stamped: [2, 3], first: '1', last: '2' } } },
+    { title: 'characters outside WinAnsi are refused', args: { input: PDF, format: '{n} →' }, expect: { error: 'WinAnsi' } },
+  ],
+  'pdf-header-footer': [
+    { args: { input: PDF, headerLeft: 'Quarterly report', footerRight: '{n}/{total}' }, expect: { data: { stamped: [1, 2, 3], first: 'Quarterly report', last: '3/3' }, files: { ...ONE_PDF, pdfPages: 3 } } },
+    { title: 'no text given', args: { input: PDF }, expect: { error: 'Give at least one' } },
+  ],
+  'pdf-add-date': [
+    { args: { input: PDF, date: '2026-03-09', format: 'long', prefix: 'Received: ' }, expect: { data: { first: 'Received: 9 March 2026', stamped: [1, 2, 3] }, files: { ...ONE_PDF, pdfPages: 3 } } },
+    { title: 'US style, first page only', args: { input: PDF, date: '2024-02-29', format: 'mdy', pages: '1' }, expect: { data: { first: '02/29/2024', stamped: [1] } } },
+    { title: 'not a real date', args: { input: PDF, date: '2026-02-29' }, expect: { error: 'not a real calendar date' } },
+  ],
+  'pdf-bates': [
+    { args: { input: PDF, prefix: 'ABC-', start: 41 }, expect: { contains: ['"ABC-000041" ... "ABC-000043"'], data: { stamped: [1, 2, 3], first: 'ABC-000041', last: 'ABC-000043' }, files: { ...ONE_PDF, pdfPages: 3 } } },
+    { title: 'digits out of range', args: { input: PDF, digits: 0 }, expect: { error: '"digits"' } },
+  ],
+  'pdf-watermark': [
+    { title: 'size 0 fits the text along the diagonal', args: { input: PDF, text: 'DRAFT' }, expect: { data: { stamped: [1, 2, 3], fontSizes: [178.82, 178.82, 178.82] }, files: { ...ONE_PDF, pdfPages: 3 } }, source: '0.7 x 612/cos 45 deg / 3.388 (Helvetica-Bold AFM widths D R A 722, F T 611)' },
+    { title: 'fixed size, horizontal', args: { input: PDF, text: 'CONFIDENTIAL', angle: 0, size: 48, pages: '1' }, expect: { data: { stamped: [1], fontSizes: [48] } } },
+    { title: 'empty text', args: { input: PDF, text: ' ' }, expect: { error: 'empty' } },
+  ],
+  'pdf-sign': [
+    { args: { input: PDF, signature: { fixture: 'png' }, page: 0, x: 72, y: 72, width: 150 }, expect: { contains: ['page 3, 150 x 112.5 pt at x=72, y=72'], data: { page: 3, width: 150, height: 112.5 }, files: { ...ONE_PDF, pdfPages: 3 } }, source: '64 x 48 px image: 150 x 48/64 = 112.5' },
+    { title: 'image off the page', args: { input: PDF, signature: { fixture: 'png' }, x: 500, width: 150 }, expect: { error: 'does not fit' } },
+  ],
+
+  // ---------------------------------------------------------------- reading text
+  'pdf-to-text': [
+    { args: { input: PDF }, expect: { text: 'Page one\n\nPage two\n\nPage three', data: { pagesWithoutText: [] } }, source: 'pdftotext (poppler)' },
+    { title: 'with page markers', args: { input: PDF, pages: '2-3', pageMarkers: true }, expect: { text: '--- Page 2 ---\nPage two\n\n--- Page 3 ---\nPage three' } },
+  ],
+  'pdf-to-html': [
+    { args: { input: PDF, pages: '1' }, expect: { data: { file: 'sample.html', pages: 1 }, files: { count: 1, type: 'text/html', contains: ['<title>sample</title>', '<section id="page-1" data-page="1">', '<p>Page one</p>'] } } },
+  ],
+  'pdf-word-counter': [
+    { args: { input: PDF }, expect: { data: { words: 6, characters: 26, charactersNoSpaces: 23, lines: 3 }, contains: ['words: 6', '  page 3: 2'] }, source: 'pdftotext | wc' },
+  ],
+  'pdf-compare': [
+    { args: { inputs: [PDF, PDF_B] }, expect: { contains: ['Page 1 (changed):\n  - Page one\n  + Other page', 'Page 3 (only in the first file):\n  - Page three'], data: { identical: false, pagesBefore: 3, pagesAfter: 1, pages: [{ page: 1, status: 'changed', added: 1, removed: 1 }, { page: 2, status: 'removed', added: 0, removed: 1 }, { page: 3, status: 'removed', added: 0, removed: 1 }] } } },
+    { title: 'identical text', args: { inputs: [PDF, PDF] }, expect: { text: 'The extracted text is identical on all 3 pages', data: { identical: true } } },
+  ],
+
+  // ---------------------------------------------------------------- inspecting
+  'pdf-inspector': [
+    { args: { input: PDF }, expect: { contains: ['pages: 3', 'version: 1.7', 'title: Gruntkit sample', 'producer: pdf-lib (https://github.com/Hopding/pdf-lib)', 'XMP metadata: none'], data: { pages: 3, version: '1.7', info: { title: 'Gruntkit sample' }, xmpMetadataBytes: 0 } }, source: 'pdfinfo' },
+    { title: 'a file with no information dictionary', args: { input: { fixture: 'pdf-mixed' } }, expect: { contains: ['(no document information entries)'], data: { pages: 2, info: {} } } },
+  ],
+  'pdf-structure': [
+    { args: { input: PDF }, expect: { contains: ['page sizes (pt): 612 x 792', 'fonts: 1', 'outline (bookmarks): no'], data: { version: '1.7', pages: 3, pageSizes: ['612 x 792'], fonts: 1, images: 0, attachments: 0, annotations: 0, formFields: 0, tagged: false, javascript: false } }, source: 'pdfinfo, pdffonts' },
+    { title: 'a form field counts as an annotation too', args: { input: { fixture: 'pdf-form' } }, expect: { data: { formFields: 1, annotations: 1 } } },
+  ],
+  'pdf-page-counter': [
+    { args: { input: PDF }, expect: { text: '3' }, source: 'pdfinfo' },
+    { title: 'not a PDF', args: { input: { fixture: 'txt' } }, expect: { error: 'is not a PDF' } },
+  ],
+  'pdf-page-dimensions': [
+    { args: { input: PDF }, expect: { text: '3 pages, sizes as displayed\nall pages: 612 x 792 pt (215.9 x 279.4 mm, 8.5 x 11 in), portrait, Letter' }, source: 'pdfinfo; 612/72 x 25.4 = 215.9 mm' },
+    { title: 'A4 and a rotated Letter page', args: { input: { fixture: 'pdf-mixed' } }, expect: { text: '2 pages, sizes as displayed\npage 1: 595.28 x 841.89 pt (210 x 297 mm, 8.27 x 11.69 in), portrait, A4\npage 2: 792 x 612 pt (279.4 x 215.9 mm, 11 x 8.5 in), landscape, Letter, rotated 90' }, source: 'pdfinfo -f 1 -l 2; ISO 216 A4 is 210 x 297 mm' },
+  ],
+  'pdf-version': [{ args: { input: PDF }, expect: { text: 'PDF 1.7\nheader: 1.7\ncatalog /Version: not set', data: { version: '1.7' } }, source: 'pdfinfo' }],
+  'pdf-fonts': [
+    { args: { input: PDF }, expect: { text: '1 font\nHelvetica: Type1, WinAnsiEncoding, not embedded' }, source: 'pdffonts' },
+    { title: 'no fonts', args: { input: { fixture: 'pdf-image' } }, expect: { text: 'No fonts' } },
+  ],
+  'pdf-color-space': [
+    { args: { input: { fixture: 'pdf-image' } }, expect: { contains: ['2 images (DeviceRGB: 1, DeviceGray: 1)'], data: { colorSpaces: { DeviceRGB: 1, DeviceGray: 1 }, images: [{ width: 2, height: 1, colorSpace: 'DeviceRGB', bitsPerComponent: 8, filter: 'FlateDecode' }, { width: 2, height: 1, colorSpace: 'DeviceGray', bitsPerComponent: 8, filter: 'FlateDecode' }] } }, source: 'pdfimages -list' },
+    { title: 'no images', args: { input: PDF }, expect: { text: 'No image objects' } },
+  ],
+  'pdf-size-analyzer': [
+    { args: { input: PDF }, expect: { contains: ['Stream data as stored (compressed), by kind:', 'page content: '], data: { pages: 3, breakdown: [{ kind: 'images', bytes: 0 }, { kind: 'fonts', bytes: 0 }, { kind: 'page content', count: 3 }, { kind: 'attachments', bytes: 0 }, { kind: 'metadata', bytes: 0 }, { kind: 'other streams', bytes: 0 }, {}] } } },
+  ],
+  'pdf-attachments': [
+    { args: { input: { fixture: 'pdf-attach' } }, expect: { text: '1 attachment\nnotes.txt: 6 bytes, Notes', data: { attachments: [{ name: 'notes.txt', bytes: 6, type: 'text/plain', description: 'Notes', extracted: true }] }, files: { count: 1, type: 'text/plain', contains: ['hello\n'] } }, source: 'pdfdetach -list' },
+    { title: 'no attachments', args: { input: PDF }, expect: { text: 'sample.pdf has no attachments', files: { count: 0 } } },
+  ],
+  'pdf-images': [
+    { args: { input: { fixture: 'pdf-image' } }, expect: { contains: ['Extracted 2 of 2 images'], files: { count: 2, type: 'image/png', image: { width: 2, height: 1 } } }, source: 'pdfimages -list' },
+    { title: 'no images', args: { input: PDF }, expect: { text: 'sample.pdf has no image objects' } },
+  ],
+
+  // ---------------------------------------------------------------- rewriting
+  'pdf-remove-metadata': [
+    { args: { input: PDF }, expect: { contains: ['Removed 5 document information entries'], data: { file: 'sample-clean.pdf', pages: 3, xmpStreamsRemoved: 0 }, files: { ...ONE_PDF, pdfPages: 3 } }, source: 'pdfinfo before (Title, Creator, Producer, CreationDate, ModDate) and after (none)' },
+  ],
+  'pdf-flatten': [
+    { args: { input: { fixture: 'pdf-form' } }, expect: { contains: ['Flattened 1 form field into page content'], data: { fields: ['name'], pages: 1 }, files: { ...ONE_PDF, pdfPages: 1 } }, source: 'pdfinfo: Form AcroForm before, none after; pdftotext shows "Ada"' },
+    { title: 'a PDF without a form', args: { input: PDF }, expect: { error: 'has no form' } },
+  ],
+  'pdf-compress': [
+    { title: 'a file saved without object streams gets smaller', args: { input: PDF }, expect: { contains: ['% smaller)'], data: { file: 'sample-compressed.pdf', pages: 3, changed: true }, files: { ...ONE_PDF, pdfPages: 3 } } },
+  ],
+
+  // ---------------------------------------------------------------- creating
+  'images-to-pdf': [
+    { title: 'page sized to the image', args: { inputs: [{ fixture: 'png' }] }, expect: { data: { pages: 1, images: [{ image: 'sample.png', widthPx: 64, heightPx: 48, pageWidth: 64, pageHeight: 48 }] }, files: { ...ONE_PDF, pdfPages: 1 } } },
+    { title: 'on A4, turned to match a landscape image', args: { inputs: [{ fixture: 'png' }, { fixture: 'jpeg' }], pageSize: 'a4', margin: 36 }, expect: { data: { pages: 2, images: [{ pageWidth: 841.89, pageHeight: 595.28 }, { image: 'sample.jpg', pageWidth: 841.89, pageHeight: 595.28 }] }, files: { ...ONE_PDF, pdfPages: 2 } } },
+    { title: 'not an image', args: { inputs: [{ fixture: 'txt' }] }, expect: { error: 'not an image' } },
+  ],
+  'text-to-pdf': [
+    { args: { input: 'Shopping list\n\n- eggs\n- milk', name: 'list' }, expect: { data: { file: 'list.pdf', pages: 1, lines: 4 }, files: { ...ONE_PDF, pdfPages: 1 } }, source: 'pdftotext shows the four lines' },
+    { title: 'a form feed starts a new page', args: { input: 'first\fsecond' }, expect: { data: { file: 'document.pdf', pages: 2 } } },
+    { title: 'non-Latin text is refused', args: { input: 'Ωmega' }, expect: { error: 'U+03A9' } },
+  ],
+  'markdown-to-pdf': [
+    { args: { input: '# Title\n\nSome **bold** text.\n\n- one\n- two\n\n```\ncode\n```\n' }, expect: { contains: ['document.pdf (1 page, ', '1 heading, 1 paragraph, 2 list items, 1 code block'], data: { headings: 1, paragraphs: 1, listItems: 2, codeBlocks: 1 } } },
+  ],
+
+  // ---------------------------------------------------------------- business documents
+  'invoice-generator': [
+    {
+      args: { input: '[{"description": "Widget", "quantity": 2, "unitPrice": "19.99"}, {"description": "Setup", "unitPrice": "50"}]', from: 'Acme Ltd\n1 Main St', to: 'Ada Lovelace', number: 'INV-001', date: '2026-03-09', discountPercent: 10, taxPercent: 20, taxLabel: 'VAT', shipping: 5 },
+      expect: { contains: ['Subtotal 89.98, Discount (10%) -9.00, VAT (20%) 16.20, Shipping 5.00, Total due (USD) 102.18'], data: { kind: 'invoice', number: 'INV-001', subtotal: '89.98', discount: '9.00', tax: '16.20', shipping: '5.00', total: '102.18' }, files: { count: 1, type: 'application/pdf' } },
+      source: 'Python decimal, ROUND_HALF_UP',
+    },
+    { title: 'a line item without a price', args: { input: '[{"description": "Widget"}]' }, expect: { error: 'missing "unitPrice"' } },
+  ],
+  'invoice-hours': [
+    { args: { input: '[{"description": "Design", "hours": 1.5, "rate": "80"}, {"description": "Review", "hours": "0.25", "rate": "120"}, {"description": "Call", "hours": "0.1", "rate": "95"}]', number: '7' }, expect: { data: { items: [{ hours: '1.5', rate: '80.00', amount: '120.00' }, { hours: '0.25', amount: '30.00' }, { hours: '0.1', amount: '9.50' }], total: '159.50' }, files: { count: 1, type: 'application/pdf' } }, source: 'Python decimal' },
+  ],
+  'bill-generator': [
+    { title: 'half a cent rounds away from zero', args: { input: '[{"description": "Electricity", "unitPrice": "84.335"}, {"description": "Water", "unitPrice": "20"}]' }, expect: { data: { items: [{ amount: '84.34' }, { amount: '20.00' }], total: '104.34' } }, source: 'Python decimal, ROUND_HALF_UP' },
+  ],
+  'proforma-invoice': [
+    { args: { input: '[{"description": "Washer", "quantity": 3, "unitPrice": "0.335"}, {"description": "Bracket", "quantity": 10, "unitPrice": "12.5"}]', currency: 'EUR' }, expect: { contains: ['Total (EUR) 126.01'], data: { currency: 'EUR', items: [{ amount: '1.01' }, { amount: '125.00' }], total: '126.01' } }, source: 'Python decimal, ROUND_HALF_UP' },
+  ],
+  'quote-generator': [
+    { args: { input: '[{"description": "Consulting day", "quantity": 4, "unitPrice": "250"}]', discountPercent: 12.5, taxPercent: 8.25, dueDate: '2026-04-30' }, expect: { data: { subtotal: '1000.00', discount: '125.00', tax: '72.19', total: '947.19' } }, source: 'Python decimal, ROUND_HALF_UP' },
+  ],
+  'purchase-order': [
+    { args: { input: '[{"description": "Screws", "quantity": 100, "unitPrice": "0.07"}, {"description": "Hinges", "quantity": 12, "unitPrice": "3.49"}]', shipping: 15, number: 'PO 12/3' }, expect: { data: { subtotal: '48.88', shipping: '15.00', total: '63.88', number: 'PO 12/3', file: 'purchase-order-PO-12-3.pdf' } }, source: 'Python decimal' },
+  ],
+  'receipt-generator': [
+    { args: { input: '[{"description": "Coffee", "unitPrice": "4.50"}, {"description": "Muffin", "quantity": 2, "unitPrice": "3.25"}]', taxPercent: 7 }, expect: { data: { subtotal: '11.00', tax: '0.77', total: '11.77' } }, source: 'Python decimal, ROUND_HALF_UP' },
+  ],
+  'credit-note': [
+    { args: { input: '[{"description": "Returned widget", "unitPrice": "19.99"}]', taxPercent: 20, reference: 'INV-001' }, expect: { contains: ['CREDIT NOTE: 1 lines', 'Total credit (USD) 23.99'], data: { tax: '4.00', total: '23.99' } }, source: 'Python decimal, ROUND_HALF_UP' },
+  ],
+  'packing-slip': [
+    { args: { input: '[{"description": "Widget", "quantity": 2, "sku": "W-1"}, {"description": "Cable", "quantity": "1.5"}]' }, expect: { contains: ['packing-slip.pdf (1 page, ', 'PACKING SLIP: 2 lines, total quantity 3.5'], data: { totalQuantity: '3.5', items: [{ sku: 'W-1', quantity: '2' }, { sku: '', quantity: '1.5' }] } } },
+    { title: 'prices are not part of a packing slip', args: { input: '[{"description": "Widget", "quantity": 2, "unitPrice": "1"}]' }, expect: { error: 'unknown field "unitPrice"' } },
+  ],
+  'expense-report': [
+    { args: { input: '[{"description": "Train", "amount": "42.50", "date": "2026-03-09", "category": "Travel"}, {"description": "Lunch", "amount": "12.30", "category": "Meals"}, {"description": "Taxi", "amount": "7.25", "category": "Travel"}]' }, expect: { data: { total: '62.05', byCategory: { Travel: '49.75', Meals: '12.30' } } }, source: 'by hand' },
+  ],
+};

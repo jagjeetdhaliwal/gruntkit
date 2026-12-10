@@ -1,7 +1,8 @@
 // The Node implementation of the platform layer. Graphics come from
 // @napi-rs/canvas, which implements the Canvas 2D API natively.
+import { fileURLToPath } from 'node:url';
 import { ToolError } from '../errors.ts';
-import type { Graphics, PdfReader, Platform, Surface } from '../platform.ts';
+import type { Graphics, PdfAssets, PdfReader, Platform, Surface } from '../platform.ts';
 
 async function loadGraphics(): Promise<Graphics | undefined> {
   let canvasKit: typeof import('@napi-rs/canvas');
@@ -45,10 +46,24 @@ async function loadGraphics(): Promise<Graphics | undefined> {
   };
 }
 
+/** The data directories inside the installed pdfjs-dist package, as file paths (pdf.js reads them with fs in Node). */
+function pdfAssets(): PdfAssets | undefined {
+  try {
+    const root = fileURLToPath(new URL('../../', import.meta.resolve('pdfjs-dist/legacy/build/pdf.mjs')));
+    return { standardFontDataUrl: `${root}standard_fonts/`, cMapUrl: `${root}cmaps/`, wasmUrl: `${root}wasm/`, iccUrl: `${root}iccs/` };
+  } catch {
+    return undefined;
+  }
+}
+
 let cached: Promise<Platform> | undefined;
 
 export function nodePlatform(): Promise<Platform> {
   const pdfReader = () => import('pdfjs-dist/legacy/build/pdf.mjs') as unknown as Promise<PdfReader>;
-  cached ??= loadGraphics().then((graphics) => (graphics ? { graphics, pdfReader } : { pdfReader }));
+  cached ??= loadGraphics().then((graphics) => {
+    const assets = pdfAssets();
+    // Rendering needs both a canvas and the pdf.js data files; pdf.js creates its own canvases from @napi-rs/canvas.
+    return graphics ? { graphics, pdfReader, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader };
+  });
   return cached;
 }

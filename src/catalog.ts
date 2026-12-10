@@ -1,4 +1,5 @@
 import { inputSchema } from './registry.ts';
+import { aliases } from './aliases.ts';
 import { tools } from './tools.ts';
 
 export const VERSION = '0.2.0';
@@ -19,6 +20,8 @@ export function buildCatalog() {
       ...(tool.engine.outputsFiles ? { outputsFiles: true } : {}),
       inputSchema: inputSchema(tool),
     })),
+    // Other names each tool answers to; `preset` holds the arguments an alias implies.
+    aliases: aliases.filter((alias) => !alias.app).map(({ id, name, target, preset }) => ({ id, name, tool: target, ...(preset ? { preset } : {}) })),
   };
 }
 

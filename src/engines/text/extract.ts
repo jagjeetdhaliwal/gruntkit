@@ -5,7 +5,8 @@ const URL_START = /(?<![\p{L}\p{N}])(?:https?:\/\/|ftp:\/\/|www\.)[^\s<>"'`]+/gi
 const HASHTAG = /(?<![\p{L}\p{N}_&#])#[\p{L}\p{N}_]+/gu;
 const MENTION = /(?<![\p{L}\p{N}_@.\/])@[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*/gu;
 const PHONE = /(?<![\p{L}\p{N}_+])\+?\(?\d(?:[ .()-]{0,2}\d)*(?![\p{L}\p{N}_])/gu;
-export const IPV4 = /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\d.])/g;
+// A dot after the address is allowed (end of a sentence); a dot and a digit is not (a longer dotted number).
+export const IPV4 = /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?!\d|\.\d)/g;
 
 const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
 

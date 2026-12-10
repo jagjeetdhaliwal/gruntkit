@@ -1,0 +1,215 @@
+import type { Examples } from './types.ts';
+
+// RFC 6238 appendix B: the SHA-1 seed is the ASCII "12345678901234567890" (Base32 below);
+// the SHA-256 seed is "12345678901234567890123456789012" (hex below).
+const RFC6238_SHA1 = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+const RFC6238_SHA256_HEX = '3132333435363738393031323334353637383930313233343536373839303132';
+
+// "Meet at noon" encrypted with password "correct horse" by Node's own crypto, not by encrypt-text:
+// PBKDF2-HMAC-SHA256 1000 rounds, salt 00..0f, IV 10..1b, AES-256-GCM with additional data "gkenc1.1000".
+const SEALED = 'gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.EBESExQVFhcYGRob.s3q2G7BCpvv9jETPSquMoz5rWQeekk9HR2RhPw';
+
+const B64 = '[A-Za-z0-9+/]';
+
+export const convertExamples: Examples = {
+  'unit-converter': [
+    { args: { value: 5, from: 'mi', to: 'km' }, expect: { text: '5 mi (mile) = 8.04672 km (kilometre)', data: { category: 'length', result: '8.04672', exact: true } }, source: 'mile = 1609.344 m exactly' },
+    { title: 'English unit names work too', args: { value: 100, from: 'celsius', to: 'fahrenheit' }, expect: { text: '100 C (degree Celsius) = 212 F (degree Fahrenheit)' }, source: 'F = C x 9/5 + 32' },
+    { title: 'units of different kinds are an error', args: { value: 1, from: 'kg', to: 'm' }, expect: { error: 'measure different things' } },
+  ],
+  'length-converter': [
+    { args: { value: 12, from: 'in', to: 'cm' }, expect: { text: '12 in (inch) = 30.48 cm (centimetre)' }, source: 'inch = 2.54 cm exactly' },
+    { title: 'a mass unit is not a length', args: { value: 1, from: 'kg', to: 'm' }, expect: { error: 'Unknown length unit "kg"' } },
+  ],
+  'weight-converter': [
+    { args: { value: 1, from: 'lb', to: 'g' }, expect: { text: '1 lb (pound) = 453.59237 g (gram)' }, source: 'pound = 0.45359237 kg exactly' },
+    { args: { value: 1, from: 'stone', to: 'kg' }, expect: { data: { result: '6.35029318', exact: true } }, source: '14 x 0.45359237 (Python Fraction)' },
+  ],
+  'area-converter': [
+    { args: { value: 1, from: 'ac', to: 'm2' }, expect: { text: '1 ac (acre) = 4046.8564224 m2 (square metre)' }, source: '43560 ft2 x 0.3048^2 (Python Fraction)' },
+  ],
+  'volume-converter': [
+    { args: { value: 1, from: 'gal', to: 'L' }, expect: { text: '1 gal (US gallon) = 3.785411784 L (litre)' }, source: '231 in3 x 0.254^3 dm3 (Python Fraction)' },
+  ],
+  'speed-converter': [
+    { args: { value: 100, from: 'km/h', to: 'mph' }, expect: { data: { result: '62.1371192237', exact: false } }, source: 'Python Decimal 100000/1609.344 = 62.13711922373339...' },
+  ],
+  'temperature-converter': [
+    { args: { value: 98.6, from: 'F', to: 'C' }, expect: { text: '98.6 F (degree Fahrenheit) = 37 C (degree Celsius)' }, source: '(98.6 - 32) x 5/9' },
+    { args: { value: -40, from: 'C', to: 'F' }, expect: { data: { result: '-40' } }, source: 'the scales cross at -40' },
+    { title: 'below absolute zero is an error', args: { value: -300, from: 'C', to: 'K' }, expect: { error: 'below absolute zero' } },
+  ],
+  'bytes-converter': [
+    { args: { value: 1, from: 'GiB', to: 'MB' }, expect: { text: '1 GiB (gibibyte) = 1073.741824 MB (megabyte)' }, source: '2^30 / 10^6' },
+    { args: { value: 8, from: 'Mbit', to: 'kB' }, expect: { data: { result: '1000' } }, source: '8,000,000 bits / 8 / 1000' },
+  ],
+  'time-calculator': [
+    {
+      args: { input: '1h 30m + 45m - 20s' },
+      expect: { text: '2:14:40 (hours:minutes:seconds)\ntotal seconds: 8080\ntotal minutes: 134.666666667\ntotal hours: 2.24444444444' },
+      source: 'by hand: 5400 + 2700 - 20 = 8080 s',
+    },
+    { title: 'clock notation, going negative', args: { input: '0:30 - 1:15:30' }, expect: { data: { clock: '-0:45:30', negative: true, totalSeconds: -2730 } }, source: 'by hand' },
+    { title: 'a dangling operator is an error', args: { input: '1h +' }, expect: { error: 'ends with an operator' } },
+  ],
+  'date-difference': [
+    {
+      args: { from: '2000-01-01', to: '2024-03-15' },
+      expect: { text: '24 years, 2 months, 14 days\ntotal days: 8840\nweeks: 1262 weeks, 6 days' },
+      source: 'Python date subtraction (8840 days)',
+    },
+    { title: 'end before start', args: { from: '2024-03-01', to: '2024-01-31' }, expect: { data: { direction: 'backward', totalDays: -30, months: 1, days: 1 } }, source: 'by hand: Jan 31 + 1 month = Feb 29, + 1 day' },
+    { title: 'a date that does not exist is an error', args: { from: '2023-02-29', to: '2024-01-01' }, expect: { error: 'has no day 29' } },
+  ],
+  'add-days': [
+    { args: { input: '2026-12-10', amount: 30 }, expect: { text: '2027-01-09 (Saturday)' }, source: 'Python date + timedelta(30)' },
+    { title: 'month steps clamp to the month end', args: { input: '2024-01-31', amount: 1, unit: 'months' }, expect: { text: '2024-02-29 (Thursday)' }, source: 'Python date(2024, 2, 29).strftime("%A")' },
+    { args: { input: '2026-03-01', amount: -2, unit: 'weeks' }, expect: { data: { date: '2026-02-15', weekday: 'Sunday' } }, source: 'by hand' },
+  ],
+  'duration-calculator': [
+    {
+      args: { start: '2026-01-01T00:00:00Z', end: '2026-01-02T01:02:03.5Z' },
+      expect: { contains: ['1 day, 1 hour, 2 minutes, 3.5 seconds', 'ISO 8601: P1DT1H2M3.5S', 'total seconds: 90123.5'], data: { days: 1, hours: 1, minutes: 2, seconds: 3, milliseconds: 500 } },
+      source: 'by hand: 86400 + 3600 + 120 + 3.5',
+    },
+    { title: 'offsets are honoured', args: { start: '2026-06-01T09:00+02:00', end: '2026-06-01T09:00Z' }, expect: { data: { iso8601: 'PT2H', totalHours: 2 } }, source: 'by hand' },
+  ],
+  'relative-time': [
+    { args: { input: '2026-03-01T00:00:00Z', now: '2026-01-15T00:00:00Z' }, expect: { text: 'in 1 month' }, source: 'by hand: Jan 15 + 2 months is after Mar 1, so one whole month' },
+    { args: { input: '2026-12-10T10:00:00Z', now: '2026-12-10T12:59:59Z' }, expect: { text: '2 hours ago', data: { direction: 'past', seconds: -10799 } }, source: 'by hand' },
+  ],
+  'week-number': [
+    { args: { input: '2026-12-10' }, expect: { data: { week: 50, weekYear: 2026, isoWeekDate: '2026-W50-4', weekday: 'Thursday', dayOfYear: 344, weekStart: '2026-12-07', weekEnd: '2026-12-13' } }, source: 'Python date.isocalendar()' },
+    { title: 'early January can belong to the previous ISO year', args: { input: '2021-01-03' }, expect: { contains: ['ISO week 53 of 2020 (2020-W53-7)'] }, source: 'Python date.isocalendar()' },
+  ],
+  'iso-8601-formatter': [
+    {
+      args: { input: '1700000000', timeZone: 'Asia/Tokyo' },
+      expect: { data: { utc: '2023-11-14T22:13:20Z', local: '2023-11-15T07:13:20+09:00', basic: '20231115T071320+0900', weekDate: '2023-W46-3', ordinalDate: '2023-319', unixMilliseconds: 1700000000000 } },
+      source: 'Python datetime.fromtimestamp(1700000000, ZoneInfo("Asia/Tokyo"))',
+    },
+    { title: 'an unknown zone is an error', args: { input: '2026-01-01T00:00Z', timeZone: 'Mars/Olympus' }, expect: { error: 'Unknown time zone' } },
+  ],
+  'working-days': [
+    { args: { from: '2026-12-01', to: '2026-12-31', holidays: '2026-12-25' }, expect: { text: 'working days: 22\ncalendar days: 31\nweekend days: 8\nholidays excluded: 1' }, source: 'Python loop over the dates' },
+    { title: 'dates the wrong way round are an error', args: { from: '2026-12-31', to: '2026-12-01' }, expect: { error: 'before "from"' } },
+  ],
+  'timezone-converter': [
+    {
+      args: { input: '2026-07-01T09:00', from: 'America/New_York', to: 'Europe/London, Asia/Tokyo' },
+      expect: { text: 'America/New_York  2026-07-01T09:00:00-04:00  Wednesday\nEurope/London     2026-07-01T14:00:00+01:00  Wednesday\nAsia/Tokyo        2026-07-01T22:00:00+09:00  Wednesday', data: { utc: '2026-07-01T13:00:00.000Z' } },
+      source: 'Python zoneinfo',
+    },
+    { title: 'a time skipped by a DST change is an error', args: { input: '2026-03-08T02:30', from: 'America/New_York', to: 'UTC' }, expect: { error: 'does not exist' }, source: 'US clocks jump 02:00 -> 03:00 on 2026-03-08' },
+  ],
+  'world-clock': [
+    {
+      args: { zones: 'Europe/Paris, Asia/Kolkata', at: '2026-01-01T12:00:00Z' },
+      expect: { data: { zones: [{ timeZone: 'Europe/Paris', local: '2026-01-01T13:00:00+01:00', weekday: 'Thursday' }, { timeZone: 'Asia/Kolkata', local: '2026-01-01T17:30:00+05:30', utcOffset: '+05:30' }] } },
+      source: 'Python zoneinfo',
+    },
+  ],
+  'random-number': [
+    { title: 'random: checks shape only', args: { min: 1, max: 6, count: 3 }, expect: { matches: '^[1-6]\\n[1-6]\\n[1-6]$' } },
+    { title: 'a range of one value', args: { min: 7, max: 7 }, expect: { text: '7' } },
+    { title: 'too few values for unique draws is an error', args: { min: 1, max: 3, count: 4, unique: true }, expect: { error: 'Only 3 different numbers' } },
+  ],
+  'random-color': [
+    { title: 'random: checks shape only', args: { count: 2 }, expect: { matches: '^#[0-9a-f]{6}\\n#[0-9a-f]{6}$' } },
+    { args: { format: 'hsl' }, expect: { matches: '^hsl\\(\\d{1,3}, \\d{1,3}%, \\d{1,3}%\\)$' } },
+  ],
+  'random-name': [
+    { title: 'random: checks shape only', args: { count: 2 }, expect: { matches: '^[A-Z][a-z]+ [A-Z][a-z]+\\n[A-Z][a-z]+ [A-Z][a-z]+$' } },
+  ],
+  'random-picker': [
+    { title: 'random: checks shape only', args: { input: 'Ada\nAlan\nGrace', count: 2 }, expect: { matches: '^(Ada|Alan|Grace)\\n(Ada|Alan|Grace)$' } },
+    { title: 'one option is always picked', args: { input: '\nonly\n\n' }, expect: { text: 'only', data: { options: 1 } } },
+    { title: 'more unique picks than options is an error', args: { input: 'a\nb', count: 3 }, expect: { error: 'Cannot pick 3' } },
+  ],
+  'dice-roller': [
+    { title: 'random: checks shape only', args: { input: '2d6+3' }, expect: { matches: '^2d6 \\[[1-6], [1-6]\\] \\+ 3 = ([5-9]|1[0-5])$' } },
+    { title: 'constants only', args: { input: '10 - 4' }, expect: { text: '10 - 4 = 6' } },
+    { title: 'bad notation is an error', args: { input: '2x6' }, expect: { error: 'dice notation' } },
+  ],
+  'coin-flip': [
+    { title: 'random: checks shape only', args: { count: 3 }, expect: { matches: '^(heads|tails)\\n(heads|tails)\\n(heads|tails)\\nheads: [0-3], tails: [0-3]$' } },
+  ],
+  'number-base-converter': [
+    { args: { input: '255' }, expect: { text: 'binary: 11111111\noctal: 377\ndecimal: 255\nhex: ff' }, source: 'Python bin/oct/hex' },
+    { title: 'prefix read automatically, big number', args: { input: '0xFFFFFFFFFFFFFFFFFF', to: 10 }, expect: { text: '4722366482869645213695' }, source: 'Python int("FF"*9, 16)' },
+    { title: 'a digit outside the base is an error', args: { input: '19', from: 8 }, expect: { error: '"9" is not a digit in base 8' } },
+  ],
+  'roman-numerals': [
+    { args: { input: '1994' }, expect: { text: 'MCMXCIV' } },
+    { args: { input: 'mmxxvi' }, expect: { text: '2026' } },
+    { title: 'non-standard numerals are rejected', args: { input: 'IIII' }, expect: { error: 'standard form' } },
+  ],
+  'number-to-words': [
+    { args: { input: '1234' }, expect: { text: 'one thousand two hundred thirty-four' } },
+    { args: { input: '-1,000,000.05' }, expect: { text: 'minus one million point zero five' } },
+  ],
+  'amount-in-words': [
+    { args: { input: '1234.56' }, expect: { text: 'One thousand two hundred thirty-four and 56/100 dollars' } },
+    { args: { input: '70.5', currency: 'euros' }, expect: { text: 'Seventy and 50/100 euros' } },
+    { title: 'more than two decimals is an error', args: { input: '1.005' }, expect: { error: 'at most two decimal places' } },
+  ],
+  'passphrase-generator': [
+    { title: 'random: checks shape only', args: { words: 4 }, expect: { matches: '^[a-z]+(-[a-z]+){3}$', data: { wordlistSize: 1024, entropyBits: 40 } }, source: 'log2(1024) x 4' },
+    { args: { words: 3, separator: ' ', capitalize: true }, expect: { matches: '^[A-Z][a-z]* [A-Z][a-z]* [A-Z][a-z]*$' } },
+  ],
+  'random-string': [
+    { title: 'random: checks shape only', args: { length: 20, alphabet: 'base58' }, expect: { matches: '^[1-9A-HJ-NP-Za-km-z]{20}$', data: { alphabetSize: 58 } } },
+    { args: { length: 8, alphabet: 'custom', characters: 'ab' }, expect: { matches: '^[ab]{8}$', data: { entropyBits: 8 } } },
+    { title: 'a one-character custom alphabet is an error', args: { alphabet: 'custom', characters: 'aaa' }, expect: { error: 'at least two different characters' } },
+  ],
+  'random-hex': [{ title: 'random: checks shape only', args: { length: 16 }, expect: { matches: '^[0-9a-f]{16}$', data: { entropyBits: 64 } } }],
+  'pin-generator': [{ title: 'random: checks shape only', args: { length: 4, count: 2 }, expect: { matches: '^\\d{4}\\n\\d{4}$' } }],
+  'secret-generator': [
+    { title: 'random: checks shape only', args: { bytes: 16 }, expect: { matches: '^[0-9a-f]{32}$', data: { bits: 128 } } },
+    { args: { bytes: 32, encoding: 'base64url' }, expect: { matches: '^[A-Za-z0-9_-]{43}$' }, source: '32 bytes = 43 unpadded Base64 characters' },
+  ],
+  'random-base64': [
+    { title: 'random: checks shape only', args: { bytes: 16 }, expect: { matches: `^${B64}{22}==$` }, source: '16 bytes = 22 Base64 characters + "=="' },
+  ],
+  'encrypt-text': [
+    { title: 'random salt and IV: checks shape only', args: { input: 'hello', password: 'pw' }, expect: { matches: '^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{28}$' }, source: '16-byte salt, 12-byte IV, 5 bytes + 16-byte tag' },
+    { title: 'an empty password is an error', args: { input: 'hello', password: '' }, expect: { error: 'password must not be empty' } },
+  ],
+  'decrypt-text': [
+    { args: { input: SEALED, password: 'correct horse' }, expect: { text: 'Meet at noon' }, source: 'message made with Node crypto (PBKDF2 + AES-256-GCM), not with encrypt-text' },
+    { title: 'a wrong password is an error', args: { input: SEALED, password: 'wrong' }, expect: { error: 'Decryption failed' } },
+  ],
+  'totp-generator': [
+    { args: { secret: RFC6238_SHA1, time: 59, digits: 8 }, expect: { text: '94287082', data: { counter: 1, validUntil: 60 } }, source: 'RFC 6238 appendix B' },
+    { args: { secret: RFC6238_SHA1, time: 1111111109, digits: 8 }, expect: { text: '07081804' }, source: 'RFC 6238 appendix B' },
+    { args: { secret: RFC6238_SHA256_HEX, secretFormat: 'hex', algorithm: 'SHA-256', time: 59, digits: 8 }, expect: { text: '46119246' }, source: 'RFC 6238 appendix B' },
+  ],
+  'key-pair-generator': [
+    {
+      title: 'random key: checks the RFC 8410 Ed25519 key layouts',
+      args: {},
+      expect: {
+        matches: `^-----BEGIN PRIVATE KEY-----\\nMC4CAQAwBQYDK2VwBCIEI${B64}{43}\\n-----END PRIVATE KEY-----\\n-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEA${B64}{43}=\\n-----END PUBLIC KEY-----$`,
+        data: { algorithm: 'Ed25519' },
+      },
+      source: 'RFC 8410 fixed DER prefixes; output loaded by openssl pkey',
+    },
+    { args: { type: 'ecdsa', curve: 'P-256' }, expect: { contains: ['-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE'], data: { algorithm: 'ECDSA P-256' } }, source: 'SPKI prefix for id-ecPublicKey + prime256v1' },
+  ],
+  'rsa-key-generator': [
+    { title: 'random key: checks the layout', args: { bits: 2048 }, expect: { contains: ['-----BEGIN PRIVATE KEY-----\n', '-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA'], data: { algorithm: 'RSA 2048' } }, source: 'SPKI prefix for a 2048-bit rsaEncryption key; output loaded by openssl pkey' },
+    { title: 'an unsupported size is an error', args: { bits: 1024 }, expect: { error: 'bits must be 2048, 3072 or 4096' } },
+  ],
+  'ssh-key-generator': [
+    {
+      title: 'random key: checks the OpenSSH layouts',
+      args: { comment: 'ada@laptop' },
+      expect: {
+        matches: `^-----BEGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQ[\\s\\S]+-----END OPENSSH PRIVATE KEY-----\\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI${B64}{43} ada@laptop\\nfingerprint: SHA256:${B64}{43}$`,
+        data: { algorithm: 'Ed25519', privateKeyFormat: 'OpenSSH private key' },
+      },
+      source: 'OpenSSH PROTOCOL.key; output checked with ssh-keygen -y -f and ssh-keygen -l',
+    },
+    { args: { type: 'ecdsa', curve: 'P-384' }, expect: { matches: '\\necdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABh' } },
+  ],
+};

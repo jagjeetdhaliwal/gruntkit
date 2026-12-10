@@ -1,0 +1,51 @@
+/* Styles for the PDF organiser (.po-) and the PDF editor (.pe-). Scoped under .app; uses the site's variables. */
+
+/* Organiser: a grid of page thumbnails. */
+.po-grid { list-style: none; margin: 0 0 16px; padding: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; border: 1px solid var(--line); background: var(--panel); }
+.po-tile { position: relative; display: grid; grid-template-rows: 158px auto; gap: 6px; padding: 8px 8px 6px; border: 1px solid var(--line); background: var(--bg); cursor: grab; user-select: none; -webkit-user-select: none; }
+.po-tile:hover { border-color: var(--dim); }
+.po-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 1; }
+.po-tile[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.po-tile[aria-selected="true"] .po-num { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.po-tile.dragging { opacity: 0.4; }
+.po-tile[data-drop="before"]::before, .po-tile[data-drop="after"]::before { content: ""; position: absolute; top: -1px; bottom: -1px; width: 4px; background: var(--accent); }
+.po-tile[data-drop="before"]::before { left: -8px; }
+.po-tile[data-drop="after"]::before { right: -8px; }
+.po-tile[data-failed="true"] .po-thumb::after { content: "could not draw"; font: 12px var(--mono); color: var(--bad); }
+.po-thumb { display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; }
+.po-thumb canvas { display: block; max-width: 100%; max-height: 158px; background: #ffffff; box-shadow: 0 0 0 1px var(--line); pointer-events: none; }
+.po-thumb canvas[width="0"] { visibility: hidden; }
+.po-num { position: absolute; top: 4px; left: 4px; min-width: 24px; padding: 1px 5px; text-align: center; font: 700 12px var(--mono); background: var(--panel); border: 1px solid var(--line); }
+.po-src { font: 12px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.po-count { margin: 0; }
+
+/* Editor: a scrolling stage holding the page and, on top of it, the objects being added. */
+.pe-stage { overflow: auto; max-height: 78vh; min-height: 200px; padding: 12px; border: 1px solid var(--line); background: var(--panel); margin: 0 0 14px; }
+.pe-sheet { position: relative; margin: 0 auto; background: #ffffff; box-shadow: 0 0 0 1px var(--line); }
+.pe-sheet canvas { display: block; width: 100%; height: 100%; }
+.pe-layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; touch-action: pan-x pan-y pinch-zoom; cursor: default; }
+/* While a drawing tool is chosen a finger draws instead of scrolling the page. */
+.pe-layer:not([data-tool="select"]) { touch-action: none; cursor: crosshair; }
+.pe-layer[data-tool="text"] { cursor: text; }
+.pe-item, .pe-handle { touch-action: none; }
+.pe-layer[data-tool="select"] .pe-item { cursor: move; }
+.pe-layer:focus, .pe-item:focus { outline: none; }
+.pe-item:focus-visible { outline: 2px solid #ff6a1a; outline-offset: 3px; }
+.pe-highlight { opacity: 0.35; mix-blend-mode: multiply; }
+.pe-outline { fill: none; stroke: #0b57d0; pointer-events: none; }
+.pe-handle { cursor: nwse-resize; }
+.pe-handle[data-handle="ne"], .pe-handle[data-handle="sw"] { cursor: nesw-resize; }
+.pe-handle[data-handle="p1"], .pe-handle[data-handle="p2"] { cursor: move; }
+.pe-handle rect { fill: #ffffff; stroke: #0b57d0; }
+.pe-panel { border: 1px solid var(--line); background: var(--panel); padding: 12px 14px 0; margin: 0 0 14px; }
+.pe-panel :disabled { opacity: 0.45; cursor: not-allowed; }
+.pe-panel .wa-check:has(:disabled) { opacity: 0.45; cursor: not-allowed; }
+.pe-panel .wa-row > .field { flex: 0 1 150px; }
+.pe-panel .wa-check { padding-bottom: 9px; }
+.app .pe-panel input[type="color"] { display: block; width: 100%; min-width: 64px; height: 38px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 0; cursor: pointer; }
+.app textarea.pe-text { min-height: 0; height: auto; }
+.app input.pe-page { width: 90px; }
+.pe-hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.pe-tools { position: relative; }
+/* Rows here are flex or grid, which would otherwise show even when marked hidden. */
+.pe-root[hidden], .pe-root [hidden] { display: none !important; }

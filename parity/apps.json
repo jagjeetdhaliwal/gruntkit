@@ -1,33 +1,158 @@
 [
-  { "ref": "browser-info", "status": "done", "tool": "browser-info" },
-  { "ref": "keyboard-tester", "status": "done", "tool": "keyboard-tester" },
-  { "ref": "html-playground", "status": "done", "tool": "html-playground" },
-  { "ref": "css-playground", "status": "done", "tool": "css-playground" },
-  { "ref": "javascript-playground", "status": "done", "tool": "javascript-playground" },
-  { "ref": "image-viewer", "status": "done", "tool": "image-viewer" },
-  { "ref": "pdf-editor", "status": "skipped", "reason": "too large for this pass: editing page content (text, annotations, forms, page order) in the browser is a full editor, and a partial one would pretend to be more than it is" },
-  { "ref": "pdf-viewer", "status": "done", "tool": "pdf-viewer" },
-  { "ref": "pdf-screenshot", "status": "covered", "tool": "pdf-viewer", "reason": "the viewer saves the page on screen as a PNG at 72, 144, 216 or 300 dpi" },
-  { "ref": "pdf-presentation", "status": "done", "tool": "pdf-presentation" },
-  { "ref": "latex-editor", "status": "skipped", "reason": "needs a dependency we don't have: compiling LaTeX takes a TeX engine (for example a WebAssembly build of TeX Live), and an editor without one could not show the document" },
-  { "ref": "font-pairing", "status": "done", "tool": "font-pairing" },
-  { "ref": "stopwatch", "status": "done", "tool": "stopwatch" },
-  { "ref": "timer", "status": "done", "tool": "timer" },
-  { "ref": "pomodoro-timer", "status": "done", "tool": "pomodoro-timer" },
-  { "ref": "screen-recorder", "status": "done", "tool": "screen-recorder" },
-  { "ref": "webcam-recorder", "status": "done", "tool": "webcam-recorder" },
-  { "ref": "voice-recorder", "status": "done", "tool": "voice-recorder" },
-  { "ref": "webcam-photo", "status": "done", "tool": "webcam-photo" },
-  { "ref": "tone-generator", "status": "done", "tool": "tone-generator" },
-  { "ref": "noise-generator", "status": "done", "tool": "noise-generator" },
-  { "ref": "frequency-sweep", "status": "done", "tool": "frequency-sweep" },
-  { "ref": "binaural-beats", "status": "done", "tool": "binaural-beats" },
-  { "ref": "dtmf-generator", "status": "done", "tool": "dtmf-generator" },
-  { "ref": "metronome", "status": "done", "tool": "metronome" },
-  { "ref": "csv-studio", "status": "done", "tool": "csv-studio" },
-  { "ref": "json-studio", "status": "done", "tool": "json-studio" },
-  { "ref": "csv-chart", "status": "done", "tool": "csv-chart" },
-  { "ref": "json-viewer", "status": "done", "tool": "json-viewer" },
-  { "ref": "svg-tools", "status": "done", "tool": "svg-tools" },
-  { "ref": "http-client", "status": "done", "tool": "http-client" }
+  {
+    "ref": "browser-info",
+    "status": "done",
+    "tool": "browser-info"
+  },
+  {
+    "ref": "keyboard-tester",
+    "status": "done",
+    "tool": "keyboard-tester"
+  },
+  {
+    "ref": "html-playground",
+    "status": "done",
+    "tool": "html-playground"
+  },
+  {
+    "ref": "css-playground",
+    "status": "done",
+    "tool": "css-playground"
+  },
+  {
+    "ref": "javascript-playground",
+    "status": "done",
+    "tool": "javascript-playground"
+  },
+  {
+    "ref": "image-viewer",
+    "status": "done",
+    "tool": "image-viewer"
+  },
+  {
+    "ref": "pdf-editor",
+    "status": "done",
+    "tool": "pdf-editor"
+  },
+  {
+    "ref": "pdf-viewer",
+    "status": "done",
+    "tool": "pdf-viewer"
+  },
+  {
+    "ref": "pdf-screenshot",
+    "status": "covered",
+    "tool": "pdf-viewer",
+    "reason": "the viewer saves the page on screen as a PNG at 72, 144, 216 or 300 dpi"
+  },
+  {
+    "ref": "pdf-presentation",
+    "status": "done",
+    "tool": "pdf-presentation"
+  },
+  {
+    "ref": "latex-editor",
+    "status": "done",
+    "tool": "latex-editor"
+  },
+  {
+    "ref": "font-pairing",
+    "status": "done",
+    "tool": "font-pairing"
+  },
+  {
+    "ref": "stopwatch",
+    "status": "done",
+    "tool": "stopwatch"
+  },
+  {
+    "ref": "timer",
+    "status": "done",
+    "tool": "timer"
+  },
+  {
+    "ref": "pomodoro-timer",
+    "status": "done",
+    "tool": "pomodoro-timer"
+  },
+  {
+    "ref": "screen-recorder",
+    "status": "done",
+    "tool": "screen-recorder"
+  },
+  {
+    "ref": "webcam-recorder",
+    "status": "done",
+    "tool": "webcam-recorder"
+  },
+  {
+    "ref": "voice-recorder",
+    "status": "done",
+    "tool": "voice-recorder"
+  },
+  {
+    "ref": "webcam-photo",
+    "status": "done",
+    "tool": "webcam-photo"
+  },
+  {
+    "ref": "tone-generator",
+    "status": "done",
+    "tool": "tone-generator"
+  },
+  {
+    "ref": "noise-generator",
+    "status": "done",
+    "tool": "noise-generator"
+  },
+  {
+    "ref": "frequency-sweep",
+    "status": "done",
+    "tool": "frequency-sweep"
+  },
+  {
+    "ref": "binaural-beats",
+    "status": "done",
+    "tool": "binaural-beats"
+  },
+  {
+    "ref": "dtmf-generator",
+    "status": "done",
+    "tool": "dtmf-generator"
+  },
+  {
+    "ref": "metronome",
+    "status": "done",
+    "tool": "metronome"
+  },
+  {
+    "ref": "csv-studio",
+    "status": "done",
+    "tool": "csv-studio"
+  },
+  {
+    "ref": "json-studio",
+    "status": "done",
+    "tool": "json-studio"
+  },
+  {
+    "ref": "csv-chart",
+    "status": "done",
+    "tool": "csv-chart"
+  },
+  {
+    "ref": "json-viewer",
+    "status": "done",
+    "tool": "json-viewer"
+  },
+  {
+    "ref": "svg-tools",
+    "status": "done",
+    "tool": "svg-tools"
+  },
+  {
+    "ref": "http-client",
+    "status": "done",
+    "tool": "http-client"
+  }
 ]

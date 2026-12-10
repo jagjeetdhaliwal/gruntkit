@@ -1,3 +1,4 @@
+import { UnsupportedError } from '../../errors.ts';
 import { ToolError, type Engine } from '../../registry.ts';
 import { concat, fromBase64Url, randomBytes, toBase64, utf8 } from './bytes.ts';
 
@@ -46,7 +47,7 @@ async function generate(algorithm: AlgorithmIdentifier | RsaHashedKeyGenParams |
   try {
     return (await crypto.subtle.generateKey(algorithm, true, ['sign', 'verify'])) as CryptoKeyPair;
   } catch {
-    throw new ToolError(`This runtime's Web Crypto cannot generate ${label} keys; choose another type`);
+    throw new UnsupportedError(`This runtime's Web Crypto cannot generate ${label} keys; choose another type`);
   }
 }
 

@@ -128,6 +128,13 @@ test('exact integer tools', async () => {
     { remainder: 1, flooredRemainder: -2, euclideanRemainder: 1, quotient: -2, exact: true });
   assert.equal((await data('modulo-calculator', { a: '100000000000000000000000000000007', b: '10' })).remainder, 7);
   assert.equal((await data('modulo-calculator', { a: '7.5', b: '2' })).remainder, 1.5);
+  // Decimals written in digits are exact: in floating point 0.3 % 0.1 is 0.0999... and the quotient 2.
+  assert.deepEqual(await data('modulo-calculator', { a: '0.3', b: '0.1' }),
+    { remainder: 0, flooredRemainder: 0, euclideanRemainder: 0, quotient: 3, exact: true });
+  assert.deepEqual(await data('modulo-calculator', { a: '-5.5', b: '2' }),
+    { remainder: -1.5, flooredRemainder: 0.5, euclideanRemainder: 0.5, quotient: -2, exact: true });
+  assert.equal((await data('modulo-calculator', { a: '0.07', b: '0.02' })).remainder, 0.01);
+  assert.equal((await data('modulo-calculator', { a: '1e3', b: '7' })).exact, false);
   await assert.rejects(call('modulo-calculator', { a: '7', b: '0' }), ToolError);
   await assert.rejects(call('modulo-calculator', { a: 'seven', b: '2' }), ToolError);
 

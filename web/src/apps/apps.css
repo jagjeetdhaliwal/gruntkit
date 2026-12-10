@@ -120,3 +120,6 @@
   .app *, .app *::before, .app *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 .wa-panel > :last-child { margin-bottom: 0; }
+
+/* The hidden attribute must win over display rules such as .wa-row { display: flex }. */
+.app [hidden] { display: none !important; }

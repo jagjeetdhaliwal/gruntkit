@@ -86,8 +86,8 @@
   },
   {
     "ref": "markdown-formatter",
-    "status": "skipped",
-    "reason": "A formatter that is guaranteed not to change how a document renders needs a full CommonMark parser and serialiser (lazy continuation, list tightness, indented code, setext headings); a line-based approximation would alter some documents, so it is left out."
+    "status": "done",
+    "tool": "markdown-formatter"
   },
   {
     "ref": "duplicate-word-finder",

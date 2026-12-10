@@ -1,3 +1,4 @@
+import { assertExactNumbers } from './json-number.ts';
 import { ToolError, type Engine } from '../registry.ts';
 
 /** RFC 4180 parser: quoted fields, doubled quotes, newlines inside quotes. */
@@ -50,6 +51,7 @@ export const jsonCsv: Engine = {
 
     let parsed: unknown;
     try { parsed = JSON.parse(input); } catch (error) { throw new ToolError(`Invalid JSON: ${(error as Error).message}`); }
+    assertExactNumbers(input);
     if (!Array.isArray(parsed) || parsed.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) {
       throw new ToolError('Expected a JSON array of objects');
     }

@@ -6,8 +6,9 @@
   },
   {
     "ref": "pdf-studio",
-    "status": "skipped",
-    "reason": "interactive-only: a page editor; its batch operations are separate tools (pdf-rotate, pdf-delete-pages, pdf-reorder, pdf-duplicate, pdf-reverse, pdf-sign)"
+    "status": "done",
+    "tool": "pdf-studio",
+    "web": true
   },
   {
     "ref": "pdf-compress",
@@ -31,8 +32,8 @@
   },
   {
     "ref": "pdf-to-images",
-    "status": "skipped",
-    "reason": "needs PDF page rendering"
+    "status": "done",
+    "tool": "pdf-to-images"
   },
   {
     "ref": "pdf-to-text",
@@ -81,8 +82,8 @@
   },
   {
     "ref": "pdf-redact",
-    "status": "skipped",
-    "reason": "needs PDF page rendering: removing content for good means rasterising the page or rewriting its content streams; drawing a box over text would leave it in the file"
+    "status": "done",
+    "tool": "pdf-redact"
   },
   {
     "ref": "pdf-header-footer",
@@ -151,23 +152,23 @@
   },
   {
     "ref": "docx-to-pdf",
-    "status": "skipped",
-    "reason": "needs a dependency we don't have: a Word layout engine"
+    "status": "done",
+    "tool": "docx-to-pdf"
   },
   {
     "ref": "pptx-to-pdf",
-    "status": "skipped",
-    "reason": "needs a dependency we don't have: a PowerPoint layout engine"
+    "status": "done",
+    "tool": "pptx-to-pdf"
   },
   {
     "ref": "xlsx-to-pdf",
-    "status": "skipped",
-    "reason": "needs a dependency we don't have: a spreadsheet layout engine"
+    "status": "done",
+    "tool": "xlsx-to-pdf"
   },
   {
     "ref": "html-to-pdf",
-    "status": "skipped",
-    "reason": "needs a dependency we don't have: an HTML/CSS layout engine"
+    "status": "done",
+    "tool": "html-to-pdf"
   },
   {
     "ref": "pdf-word-counter",
@@ -181,18 +182,18 @@
   },
   {
     "ref": "pdf-to-webp",
-    "status": "skipped",
-    "reason": "needs PDF page rendering"
+    "status": "done",
+    "tool": "pdf-to-webp"
   },
   {
     "ref": "pdf-to-jpg",
-    "status": "skipped",
-    "reason": "needs PDF page rendering"
+    "status": "done",
+    "tool": "pdf-to-jpg"
   },
   {
     "ref": "pdf-to-png",
-    "status": "skipped",
-    "reason": "needs PDF page rendering"
+    "status": "done",
+    "tool": "pdf-to-png"
   },
   {
     "ref": "pdf-extract-odd-even",
@@ -201,23 +202,23 @@
   },
   {
     "ref": "pdf-unlock",
-    "status": "skipped",
-    "reason": "needs a dependency we don't have: pdf-lib cannot decrypt, and pdfjs-dist reads encrypted files but cannot write them"
+    "status": "done",
+    "tool": "pdf-unlock"
   },
   {
     "ref": "pdf-protect",
-    "status": "skipped",
-    "reason": "needs a dependency we don't have: pdf-lib cannot encrypt (no PDF security handler)"
+    "status": "done",
+    "tool": "pdf-protect"
   },
   {
     "ref": "pdf-change-password",
-    "status": "skipped",
-    "reason": "needs a dependency we don't have: pdf-lib cannot decrypt or encrypt"
+    "status": "done",
+    "tool": "pdf-change-password"
   },
   {
     "ref": "pdf-restrict",
-    "status": "skipped",
-    "reason": "needs a dependency we don't have: permission flags only exist inside an encrypted PDF, and pdf-lib cannot encrypt"
+    "status": "done",
+    "tool": "pdf-restrict"
   },
   {
     "ref": "pdf-n-up",
@@ -301,8 +302,9 @@
   },
   {
     "ref": "pdf-annotate",
-    "status": "skipped",
-    "reason": "interactive-only: annotations are drawn by hand on a rendered page"
+    "status": "done",
+    "tool": "pdf-annotate",
+    "web": true
   },
   {
     "ref": "pdf-delete-pages",
@@ -316,8 +318,9 @@
   },
   {
     "ref": "pdf-organizer",
-    "status": "skipped",
-    "reason": "interactive-only: a drag-and-drop page grid; its batch operations are pdf-reorder, pdf-delete-pages, pdf-rotate and pdf-duplicate"
+    "status": "done",
+    "tool": "pdf-organizer",
+    "web": true
   },
   {
     "ref": "pdf-reorder",

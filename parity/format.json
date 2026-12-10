@@ -1,0 +1,6 @@
+[
+  { "ref": "sql-formatter", "status": "done", "tool": "sql-formatter" },
+  { "ref": "sql-minifier", "status": "done", "tool": "sql-minifier" },
+  { "ref": "html-formatter", "status": "done", "tool": "html-formatter" },
+  { "ref": "markdown-formatter", "status": "done", "tool": "markdown-formatter" }
+]

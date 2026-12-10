@@ -1,7 +1,7 @@
-import { ToolError } from './errors.ts';
+import { ToolError, UnsupportedError } from './errors.ts';
 import type { Platform } from './platform.ts';
 
-export { ToolError };
+export { ToolError, UnsupportedError };
 
 // The registry is the single source of truth. An engine does the work; a tool
 // is an engine plus a preset. MCP, the CLI, the catalog and the website are

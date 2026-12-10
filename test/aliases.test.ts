@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { aliases } from '../src/aliases.ts';
+import { searchTools } from '../src/search.ts';
+import { getTool, resolveTool, tools } from '../src/tools.ts';
+import { runOnNode } from '../src/node/run.ts';
+
+// Browser apps are not importable in Node, so their ids are read from source.
+const appDir = new URL('../web/src/apps/', import.meta.url);
+const appIds = new Set(readdirSync(appDir).filter((file) => file.endsWith('.ts')).flatMap((file) => [...readFileSync(new URL(file, appDir), 'utf8').matchAll(/\bid: '([a-z0-9-]+)'/g)].map((m) => m[1]!)));
+
+test('every alias is a fresh id that points at something real', () => {
+  const ids = new Set(tools.map((tool) => tool.id));
+  const seen = new Set<string>();
+  for (const alias of aliases) {
+    assert.match(alias.id, /^[a-z0-9]+(-[a-z0-9]+)*$/, alias.id);
+    assert.ok(!ids.has(alias.id), `${alias.id} is already a tool id`);
+    assert.ok(!seen.has(alias.id), `${alias.id} is listed twice`);
+    seen.add(alias.id);
+    assert.ok(alias.blurb.length > 20 && alias.blurb.endsWith('.'), `${alias.id} has a sentence`);
+    if (alias.app) continue;
+    const tool = getTool(alias.target);
+    assert.ok(tool, `${alias.id} -> ${alias.target} exists`);
+    for (const key of Object.keys(alias.preset ?? {})) assert.ok(key in tool.params, `${alias.id}: preset "${key}" is a parameter of ${tool.id}`);
+  }
+});
+
+test('every jellykit name is a tool, an app or an alias', () => {
+  const parity = ['data', 'developer', 'text', 'calc', 'convert', 'design', 'pdf', 'files', 'images', 'compose', 'apps'].flatMap((name) => {
+    try { return JSON.parse(readFileSync(new URL(`../parity/${name}.json`, import.meta.url), 'utf8')) as { ref: string; status: string }[]; } catch { return []; }
+  });
+  const known = new Set([...tools.map((tool) => tool.id), ...aliases.map((alias) => alias.id)]);
+  const missing = [...new Set(parity.filter((entry) => entry.status !== 'skipped').map((entry) => entry.ref))].filter((ref) => !known.has(ref) && !appIds.has(ref));
+  assert.deepEqual(missing, []);
+});
+
+test('an alias runs its tool with its preset, and the caller can override it', async () => {
+  assert.equal((await runOnNode(resolveTool('word-counter')!.tool, { input: 'one two three' })).text.includes('3'), true);
+  const sorted = resolveTool('json-sort-keys')!;
+  assert.equal((await runOnNode(sorted.tool, { ...sorted.preset, input: '{"b":1,"a":2}', indent: 0 })).text, '{"a":2,"b":1}');
+  assert.equal((await runOnNode(sorted.tool, { ...sorted.preset, input: '{"b":1,"a":2}', indent: 0, sortKeys: false })).text, '{"b":1,"a":2}');
+  const csv = resolveTool('mock-csv')!;
+  assert.match((await runOnNode(csv.tool, { ...csv.preset, count: 1 })).text, /^id,name,email\n/);
+});
+
+test('searching by an alias name finds the tool', () => {
+  assert.equal(searchTools(tools, 'word counter')[0]?.id, 'text-stats');
+  assert.equal(searchTools(tools, 'webp to png')[0]?.id, 'image-to-png');
+  assert.equal(searchTools(tools, 'emi calculator')[0]?.id, 'loan-calculator');
+});

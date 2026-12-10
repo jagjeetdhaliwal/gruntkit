@@ -6,8 +6,9 @@
   },
   {
     "ref": "photo-editor",
-    "status": "skipped",
-    "reason": "interactive-only: a canvas editor; its batch presets exist as image-crop, image-rotate and image-filters"
+    "status": "done",
+    "tool": "photo-editor",
+    "web": true
   },
   {
     "ref": "screenshot-studio",

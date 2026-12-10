@@ -251,8 +251,8 @@
   },
   {
     "ref": "html-formatter",
-    "status": "skipped",
-    "reason": "cannot be made exact: re-indenting HTML inserts whitespace text nodes whose effect depends on CSS, and correct nesting needs a full HTML tree builder (implied end tags, foreign content); html-minifier covers the safe subset"
+    "status": "done",
+    "tool": "html-formatter"
   },
   {
     "ref": "html-minifier",

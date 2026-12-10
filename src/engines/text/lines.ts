@@ -160,7 +160,11 @@ export const textCleaner: Engine = {
       while (blank(lines[lines.length - 1])) lines.pop();
     }
     if (args.removeEmptyLines) lines = lines.filter((line) => !blank(line));
-    if (args.removeDuplicateLines) lines = [...new Set(lines)];
+    if (args.removeDuplicateLines) {
+      lines = [...new Set(lines)];
+      // Dropping a repeated line can leave the one blank line last; keep step 7's promise.
+      if (args.collapseBlankLines) while (blank(lines[lines.length - 1])) lines.pop();
+    }
     const out = joinLines(lines, split);
     return { text: out, data: { lines: lines.length, charactersBefore: [...args.input].length, charactersAfter: [...out].length } };
   },

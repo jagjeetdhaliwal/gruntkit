@@ -1,5 +1,5 @@
 // Writes the machine-readable catalog and llms.txt that the website serves.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { buildCatalog, buildLlmsTxt } from '../src/catalog.ts';
 import { groups } from '../src/tools.ts';
 
@@ -14,3 +14,9 @@ const generated = new URL('../web/src/generated/', import.meta.url);
 mkdirSync(generated, { recursive: true });
 writeFileSync(new URL('tools-index.json', generated), JSON.stringify(index) + '\n');
 console.log(`catalog: ${buildCatalog().tools.length} tools`);
+
+// pdf.js reads fonts, character maps, colour profiles and decoders from these folders at run time.
+// They are copied from the installed pdfjs-dist so they always match its version.
+const pdfjs = new URL('pdfjs/', out);
+rmSync(pdfjs, { recursive: true, force: true });
+for (const directory of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) cpSync(new URL(`../node_modules/pdfjs-dist/${directory}/`, import.meta.url), new URL(`${directory}/`, pdfjs), { recursive: true });

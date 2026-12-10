@@ -1,0 +1,53 @@
+// Names and descriptions of the larger apps, kept apart from their code so the
+// site can list them without loading it (see lazy.ts).
+import type { AppMeta } from './types.ts';
+
+export const photoEditorMeta: AppMeta = {
+  id: 'photo-editor',
+  name: 'Photo Editor',
+  description: 'Crop, straighten, rotate, flip, resize and adjust a photo with a live preview, undo and before/after, then export it as PNG, JPEG or WebP at full resolution.',
+  category: 'images',
+  keywords: ['photo editor', 'crop', 'rotate', 'straighten', 'brightness', 'contrast', 'saturation', 'exposure', 'vignette', 'sharpen', 'filter', 'resize'],
+};
+
+export const latexEditorMeta: AppMeta = {
+  id: 'latex-editor',
+  name: 'LaTeX Editor',
+  description: 'Write LaTeX and see a live preview of a stated subset: structure, lists, tables, references and maths. Anything outside the subset is flagged, not guessed.',
+  category: 'text',
+  keywords: ['latex', 'tex', 'equation editor', 'math preview', 'mathml', 'overleaf', 'formula', 'typeset', 'document'],
+};
+
+export const pdfOrganizerMeta: AppMeta = {
+  id: 'pdf-organizer',
+  name: 'PDF Page Organiser',
+  description: 'Open one or more PDFs and rearrange their pages as thumbnails: reorder by dragging or with the keyboard, turn, duplicate, delete, insert pages from other PDFs, then save a new PDF.',
+  category: 'pdf',
+  keywords: ['reorder pdf pages', 'rearrange', 'sort pages', 'rotate page', 'delete page', 'merge pdf', 'combine pdf', 'thumbnails', 'drag and drop', 'duplicate page'],
+};
+
+const EDIT_KEYWORDS = ['edit pdf', 'add text to pdf', 'sign pdf', 'signature', 'fill in pdf', 'draw on pdf', 'highlight pdf', 'whiteout', 'cover text', 'arrow', 'shapes', 'stamp image'];
+
+export const pdfEditorMeta: AppMeta = {
+  id: 'pdf-editor',
+  name: 'PDF Editor',
+  description: 'Open a PDF and add to its pages: typed text, freehand drawing, highlights, lines, arrows, rectangles, ellipses, pictures such as a signature, and whiteout boxes. Saves a new PDF with the additions as real text and vector content. It does not change the PDF’s existing text.',
+  category: 'pdf',
+  keywords: EDIT_KEYWORDS,
+};
+
+export const pdfAnnotateMeta: AppMeta = {
+  id: 'pdf-annotate',
+  name: 'PDF Annotator',
+  description: 'Mark up a PDF: highlight passages, draw freehand, add arrows, boxes and typed notes on any page, then save a new PDF with the marks drawn into the pages. Starts with the highlighter; the tools are those of the PDF editor.',
+  category: 'pdf',
+  keywords: ['annotate pdf', 'mark up', 'markup', 'highlight pdf', 'comment on pdf', 'draw on pdf', 'pen', 'notes on pdf', 'review pdf'],
+};
+
+export const pdfStudioMeta: AppMeta = {
+  id: 'pdf-studio',
+  name: 'PDF Studio',
+  description: 'One page for both jobs on a PDF: arrange its pages (reorder, turn, duplicate, delete, insert from other PDFs) and add to them (text, drawing, highlights, shapes, pictures, whiteout), passing the result from one step to the other before saving.',
+  category: 'pdf',
+  keywords: ['pdf workspace', 'pdf toolkit', 'organise and edit pdf', 'reorder pages', 'annotate', 'sign pdf', 'merge pdf', ...EDIT_KEYWORDS.slice(0, 2)],
+};

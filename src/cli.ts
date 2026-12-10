@@ -3,7 +3,7 @@ import { buildCatalog, VERSION } from './catalog.ts';
 import { runOnNode } from './node/run.ts';
 import { ToolError, type Args, type Tool } from './registry.ts';
 import { searchTools } from './search.ts';
-import { getTool, tools } from './tools.ts';
+import { aliasesOf, resolveTool, tools } from './tools.ts';
 
 const HELP = `gruntkit ${VERSION}: small, exact utilities for AI agents
 
@@ -13,6 +13,7 @@ Usage
   gruntkit describe <tool>                               show a tool's parameters
   gruntkit catalog                                       print the full catalog as JSON
   gruntkit search <words> [--json]                       find tools by what they do
+  gruntkit selftest [tool...] [--json]                   run every tool's worked examples
   gruntkit mcp [--all | --tools id,id]                   start the MCP server (stdio)
 
 Input can also be piped:  echo '{"a":1}' | gruntkit json-format
@@ -92,16 +93,18 @@ function describe(tool: Tool): string {
     lines.push(`  ${flag.padEnd(14)} ${type}  (${note})  ${param.description}`);
   }
   if (tool.engine.outputsFiles) lines.push(`  ${'--output-dir'.padEnd(14)} directory  (default: beside the input)  Where to save output files; never overwrites.`);
+  const also = aliasesOf(tool.id).map((alias) => alias.id);
+  if (also.length) lines.push('', `  Also answers to: ${also.join(', ')}`);
   return lines.join('\n');
 }
 
-async function run(tool: Tool, argv: string[]): Promise<number> {
+async function run(tool: Tool, argv: string[], preset: Args = {}): Promise<number> {
   const wantsJson = argv.includes('--json');
   try {
     const { args, asJson } = parseArgs(tool, argv);
     const primary = stdinParam(tool);
     if (primary && !(primary in args) && !process.stdin.isTTY) args[primary] = await readStdin();
-    const result = await runOnNode(tool, args);
+    const result = await runOnNode(tool, { ...preset, ...args });
     const files = result.saved.length > 0 ? { files: result.saved } : {};
     console.log(asJson ? JSON.stringify({ ok: true, tool: tool.id, text: result.text, data: result.data, ...files }) : result.text);
     return 0;
@@ -143,6 +146,21 @@ async function main(argv: string[]): Promise<number> {
         return 1;
       }
       return 0;
+    case 'selftest': {
+      // Run every tool's worked examples; exit 1 if any fails.
+      const { selftest } = await import('./selftest.ts');
+      const { nodePlatform } = await import('./node/platform.ts');
+      const only = rest.filter((arg) => !arg.startsWith('--'));
+      const chosen = only.length ? tools.filter((tool) => only.includes(tool.id)) : tools;
+      const results = await selftest(chosen, await nodePlatform(), (r) => {
+        if (!r.ok && !rest.includes('--json')) console.log(`FAIL ${r.tool}#${r.index}${r.title ? ` (${r.title})` : ''}: ${r.problem}`);
+      });
+      const failed = results.filter((r) => !r.ok);
+      const skipped = failed.filter((r) => r.problem?.startsWith('skipped:'));
+      if (rest.includes('--json')) console.log(JSON.stringify({ total: results.length, failed: failed.length - skipped.length, skipped: skipped.length, results }));
+      else console.log(`${results.length - failed.length} passed, ${failed.length - skipped.length} failed, ${skipped.length} skipped (${chosen.length} tools)`);
+      return failed.length > skipped.length ? 1 : 0;
+    }
     case 'search': {
       const asJson = rest.includes('--json');
       const found = searchTools(tools, rest.filter((arg) => arg !== '--json').join(' '), { limit: 20 });
@@ -154,16 +172,18 @@ async function main(argv: string[]): Promise<number> {
   }
   const isDescribe = command === 'describe';
   const id = isDescribe || command === 'run' ? rest.shift() : command;
-  const tool = id ? getTool(id) : undefined;
-  if (!tool) {
+  const found = id ? resolveTool(id) : undefined;
+  const tool = found?.tool;
+  if (!found || !tool) {
     console.error(`error: unknown tool or command "${id ?? ''}". Run "gruntkit list" to see the tools.`);
     return 1;
   }
   if (isDescribe) {
+    if (found.alias) console.log(`${found.alias.id} is another name for ${tool.id}.\n`);
     console.log(describe(tool));
     return 0;
   }
-  return run(tool, rest);
+  return run(tool, rest, found.preset);
 }
 
 process.exitCode = await main(process.argv.slice(2));

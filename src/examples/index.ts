@@ -1,0 +1,27 @@
+// Examples for every tool, one file per group. See types.ts for the format.
+import type { Examples } from './types.ts';
+import { coreExamples } from './core.ts';
+import { dataExamples } from './data.ts';
+import { developerExamples } from './developer.ts';
+import { textExamples } from './text.ts';
+import { calcExamples } from './calc.ts';
+import { convertExamples } from './convert.ts';
+import { designExamples } from './design.ts';
+import { pdfExamples } from './pdf.ts';
+import { filesExamples } from './files.ts';
+import { imagesExamples } from './images.ts';
+import { composeExamples } from './compose.ts';
+import { pdfRenderExamples } from './pdf-render.ts';
+import { pdfSecurityExamples } from './pdf-security.ts';
+import { pdfOfficeExamples } from './pdf-office.ts';
+import { formatExamples } from './format.ts';
+
+const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples];
+
+export const examples: Examples = {};
+for (const group of all) {
+  for (const [id, list] of Object.entries(group)) {
+    if (id in examples) throw new Error(`examples for ${id} are defined twice`);
+    examples[id] = list;
+  }
+}

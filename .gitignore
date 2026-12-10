@@ -5,3 +5,4 @@ web/public/catalog.json
 web/public/llms.txt
 web/src/generated
 .wrangler
+web/public/pdfjs

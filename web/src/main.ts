@@ -1,4 +1,5 @@
 import { CATEGORIES, runTool, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
+import { aliases, getAlias, type Alias } from '../../src/aliases.ts';
 import { apps } from './apps/index.ts';
 import type { WebApp } from './apps/types.ts';
 import { browserPlatform } from './platform.ts';
@@ -18,6 +19,10 @@ const loaders: Record<string, () => Promise<Record<string, unknown>>> = {
   files: () => import('../../src/tools/files.ts'),
   images: () => import('../../src/tools/images.ts'),
   compose: () => import('../../src/tools/compose.ts'),
+  'pdf-render': () => import('../../src/tools/pdf-render.ts'),
+  'pdf-security': () => import('../../src/tools/pdf-security.ts'),
+  'pdf-office': () => import('../../src/tools/pdf-office.ts'),
+  format: () => import('../../src/tools/format.ts'),
 };
 
 async function loadTool(id: string): Promise<Tool | undefined> {
@@ -71,9 +76,11 @@ const title = (category: string) => (category === 'pdf' ? 'PDF' : category.charA
 function toolList(filter: string): HTMLElement {
   const query = filter.trim().toLowerCase();
   // Interactive browser-only apps are listed beside the tools, marked as such.
-  const entries = [...index.map((tool) => ({ ...tool, webOnly: false })), ...apps.map((app) => ({ ...app, keywords: app.keywords ?? [], webOnly: true }))];
+  const entries = [...index.map((tool) => ({ ...tool, webOnly: false })), ...apps.map((app) => ({ ...app, keywords: app.keywords ?? [], webOnly: true }))]
+    .map((entry) => ({ ...entry, aliases: aliases.filter((alias) => alias.target === entry.id && Boolean(alias.app) === entry.webOnly) }));
   const matches = entries.filter((tool) =>
-    [tool.id, tool.name, tool.description, ...tool.keywords].some((field) => field.toLowerCase().includes(query)),
+    [tool.id, tool.name, tool.description, ...tool.keywords, ...tool.aliases.flatMap((alias) => [alias.id, alias.name, ...(alias.keywords ?? [])])]
+      .some((field) => field.toLowerCase().includes(query)),
   );
   const wrap = h('div');
   if (matches.length === 0) {
@@ -86,10 +93,10 @@ function toolList(filter: string): HTMLElement {
     wrap.append(
       h('h2', { textContent: `${title(category)} · ${group.length}` }),
       h('ul', { className: 'tools' }, ...group.map((tool) =>
-        h('li', {}, h('a', { href: `#/${tool.id}` },
+        h('li', {}, h('a', { href: `/${tool.id}` },
           h('span', { className: 'id', textContent: tool.id }, tool.webOnly && h('span', { className: 'tag', textContent: 'browser only' })),
           h('span', { className: 'desc', textContent: tool.description }),
-        )),
+        ), tool.aliases.length > 0 && h('p', { className: 'also' }, 'Also: ', ...tool.aliases.flatMap((alias, i) => [i > 0 && ', ', h('a', { href: `/${alias.id}`, textContent: alias.name })]))),
       )),
     );
   }
@@ -97,7 +104,7 @@ function toolList(filter: string): HTMLElement {
 }
 
 function renderHome() {
-  document.title = 'Gruntkit: exact utilities for AI agents';
+  setMeta('Gruntkit: exact utilities for AI agents', HOME_DESCRIPTION, '/');
   const filter = h('input', { type: 'search', className: 'filter', placeholder: 'Filter tools…', ariaLabel: 'Filter tools' });
   let list = toolList('');
   filter.addEventListener('input', () => {
@@ -119,7 +126,7 @@ function renderHome() {
 }
 
 function renderAgents() {
-  document.title = 'For agents · Gruntkit';
+  setMeta('For agents · Gruntkit', 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', '/agents');
   main.replaceChildren(
     h('h1', { className: 'tool-title', textContent: 'For agents' }),
     h('p', { className: 'lede', textContent: 'Language models are unreliable at exact, mechanical work: counting characters, hashing, encoding, diffing. Gruntkit gives them deterministic tools for it. Every tool takes plain arguments and returns plain text.' }),
@@ -141,7 +148,9 @@ async function toFileData(file: File): Promise<FileData> {
   return { name: file.name, type: file.type || 'application/octet-stream', bytes: new Uint8Array(await file.arrayBuffer()) };
 }
 
-function field(key: string, param: Param): { el: HTMLElement; read: () => unknown } {
+function field(key: string, declared: Param, preset?: unknown): { el: HTMLElement; read: () => unknown } {
+  // An alias page starts from the defaults its name implies (json-sort-keys ticks sortKeys).
+  const param = preset === undefined ? declared : { ...declared, default: preset };
   const id = `f-${key}`;
   const hint = h('span', { className: 'hint', id: `${id}-hint`, textContent: param.description });
   if (param.type === 'file') {
@@ -191,9 +200,10 @@ function cliCommand(tool: Tool, args: Args): string {
   return parts.join(' ');
 }
 
-function renderTool(tool: Tool) {
-  document.title = `${tool.id} · Gruntkit`;
-  const fields = Object.entries(tool.params).map(([key, param]) => ({ key, ...field(key, param) }));
+function renderTool(tool: Tool, alias?: Alias) {
+  const pageId = alias?.id ?? tool.id;
+  setMeta(`${alias?.name ?? tool.name} · Gruntkit`, alias?.blurb ?? tool.description, `/${pageId}`);
+  const fields = Object.entries(tool.params).map(([key, param]) => ({ key, ...field(key, param, alias?.preset?.[key]) }));
   const status = h('span', { className: 'status', textContent: 'No output yet' });
   const outputText = h('pre', { tabIndex: 0 });
   outputText.setAttribute('aria-label', 'Output');
@@ -250,62 +260,121 @@ function renderTool(tool: Tool) {
   });
 
   main.replaceChildren(
-    h('p', { className: 'crumb' }, h('a', { href: '#/', textContent: 'tools' }), ` / ${tool.category} / ${tool.id}`),
-    h('h1', { className: 'tool-title', textContent: tool.name }),
-    h('p', { className: 'lede', textContent: tool.description }),
+    h('p', { className: 'crumb' }, h('a', { href: '/', textContent: 'tools' }), ` / ${tool.category} / ${pageId}`),
+    h('h1', { className: 'tool-title', textContent: alias?.name ?? tool.name }),
+    h('p', { className: 'lede', textContent: alias?.blurb ?? tool.description }),
+    alias ? h('p', { className: 'empty' }, 'This is the ', h('a', { href: `/${tool.id}`, textContent: tool.id }), ' tool', alias.preset ? ' with its options set for this job' : '', '.') : '',
     h('div', { className: 'runner' }, form, h('div', {}, h('div', { className: 'output' }, bar, outputText), downloads)),
     h('h2', { textContent: 'Call it from an agent' }),
     commandBox,
     h('p', { className: 'empty', textContent: `MCP tool name: ${tool.id}` }),
+    staticDetails(pageId),
   );
   commandBox.replaceChildren(snippet('From a shell', `npx -y gruntkit describe ${tool.id}`));
 }
 
 let unmountApp: (() => void) | void;
 
-function renderApp(app: WebApp) {
-  document.title = `${app.name} · Gruntkit`;
+async function renderApp(app: WebApp, alias?: Alias) {
+  const pageId = alias?.id ?? app.id;
+  setMeta(`${alias?.name ?? app.name} · Gruntkit`, alias?.blurb ?? app.description, `/${pageId}`);
   const root = h('div', { className: 'app' });
   main.replaceChildren(
-    h('p', { className: 'crumb' }, h('a', { href: '#/', textContent: 'tools' }), ` / ${app.category} / ${app.id}`),
-    h('h1', { className: 'tool-title', textContent: app.name }),
-    h('p', { className: 'lede', textContent: app.description }),
+    h('p', { className: 'crumb' }, h('a', { href: '/', textContent: 'tools' }), ` / ${app.category} / ${pageId}`),
+    h('h1', { className: 'tool-title', textContent: alias?.name ?? app.name }),
+    h('p', { className: 'lede', textContent: alias?.blurb ?? app.description }),
+    alias ? h('p', { className: 'empty' }, 'This opens the ', h('a', { href: `/${app.id}`, textContent: app.name }), '.') : '',
     root,
     h('p', { className: 'empty', textContent: 'This one is interactive and runs only in the browser; it is not part of the MCP server or the command line.' }),
+    staticDetails(pageId),
   );
-  unmountApp = app.mount(root);
+  const turn = navigation;
+  try {
+    const cleanup = await app.mount(root);
+    // If the user left while the app was loading, stop it straight away.
+    if (turn !== navigation) cleanup?.();
+    else unmountApp = cleanup;
+  } catch {
+    if (turn === navigation) root.replaceChildren(h('p', { className: 'empty', role: 'alert', textContent: 'This app could not be loaded. Check your connection and reload the page.' }));
+  }
 }
 
 let navigation = 0;
 
 async function route() {
-  const path = location.hash.replace(/^#\/?/, '');
+  const path = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, '');
   const turn = ++navigation;
   // Stop whatever the previous app left running (timers, camera, audio).
   unmountApp?.();
   unmountApp = undefined;
-  const app = apps.find((candidate) => candidate.id === path);
-  if (index.some((entry) => entry.id === path)) {
-    main.replaceChildren(h('p', { className: 'empty', role: 'status', textContent: 'Loading tool…' }));
+  const alias = getAlias(path);
+  const toolId = alias && !alias.app ? alias.target : path;
+  const app = apps.find((candidate) => candidate.id === (alias?.app ? alias.target : path));
+  if (index.some((entry) => entry.id === toolId)) {
+    // A page built ahead of time already shows the tool, so keep it until the code arrives.
+    if (!main.querySelector('.prerendered')) main.replaceChildren(h('p', { className: 'empty', role: 'status', textContent: 'Loading tool…' }));
     let tool: Tool | undefined;
     try {
-      tool = await loadTool(path);
+      tool = await loadTool(toolId);
     } catch {
       if (turn === navigation) main.replaceChildren(h('p', { className: 'empty', role: 'alert', textContent: 'This tool could not be loaded. Check your connection and reload the page.' }));
       return;
     }
     if (turn !== navigation) return; // The user moved on while it loaded.
-    if (tool) renderTool(tool);
+    if (tool) renderTool(tool, alias);
     else renderHome();
   }
-  else if (app) renderApp(app);
+  else if (app) await renderApp(app, alias);
+  else if (path === 'selftest' || path.startsWith('selftest/')) {
+    const { renderSelftest } = await import('./selftest-page.ts');
+    const loadAll = async () => (await Promise.all(Object.values(loaders).map((load) => load()))).flatMap((module) => (Object.values(module).filter(Array.isArray) as Tool[][]).flat());
+    await renderSelftest(main, loadAll, path.split('/')[1]?.split(','));
+  }
   else if (path === 'agents') renderAgents();
-  else renderHome();
+  else if (path === '') renderHome();
+  else renderNotFound(path);
   window.scrollTo(0, 0);
 }
 
-addEventListener('hashchange', async () => {
-  await route();
-  main.focus();
+function renderNotFound(path: string) {
+  setMeta('Not found · Gruntkit', HOME_DESCRIPTION, `/${path}`);
+  main.replaceChildren(
+    h('h1', { className: 'tool-title', textContent: 'No such page' }),
+    h('p', { className: 'lede' }, `There is no tool called “${path}”. `, h('a', { href: '/', textContent: 'See every tool' }), '.'),
+  );
+}
+
+const HOME_DESCRIPTION = document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
+
+/** Keep the title, description and canonical address in step with the page shown. */
+function setMeta(title: string, description: string, path: string) {
+  document.title = title;
+  document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://gruntkit.com${path}`);
+}
+
+// Pages built ahead of time (scripts/prerender.ts) carry a section of worked examples
+// and parameters. It is kept when the live page takes over, for the page it was built for.
+const details = document.getElementById('details');
+const detailsPath = details?.dataset.path;
+function staticDetails(pageId: string): HTMLElement | '' {
+  return details && detailsPath === pageId ? details : '';
+}
+
+// Links that once used #/tool keep working.
+if (location.hash.startsWith('#/')) history.replaceState(null, '', `/${location.hash.slice(2)}`);
+
+// Follow links inside the site without reloading the page.
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = (event.target as Element | null)?.closest?.('a');
+  if (!link || link.target || link.hasAttribute('download')) return;
+  const url = new URL(link.href, location.href);
+  // Files such as catalog.json and llms.txt load normally.
+  if (url.origin !== location.origin || url.pathname.includes('.') || url.hash) return;
+  event.preventDefault();
+  if (url.pathname !== location.pathname) history.pushState(null, '', url.pathname);
+  void route().then(() => main.focus());
 });
+addEventListener('popstate', () => void route());
 void route();

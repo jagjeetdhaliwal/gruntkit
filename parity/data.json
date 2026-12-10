@@ -6,13 +6,13 @@
   },
   {
     "ref": "sql-formatter",
-    "status": "skipped",
-    "reason": "cannot be exact without a per-dialect lexer: string escapes (backslash in MySQL), # comments, dollar-quoting and [bracket] names differ between dialects, so a generic formatter can silently alter a literal"
+    "status": "done",
+    "tool": "sql-formatter"
   },
   {
     "ref": "sql-minifier",
-    "status": "skipped",
-    "reason": "cannot be exact without a per-dialect lexer: string escapes (backslash in MySQL), # comments, dollar-quoting and [bracket] names differ between dialects, so a generic formatter can silently alter a literal"
+    "status": "done",
+    "tool": "sql-minifier"
   },
   {
     "ref": "yaml-formatter",

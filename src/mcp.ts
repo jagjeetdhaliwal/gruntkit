@@ -4,8 +4,9 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import { VERSION } from './catalog.ts';
 import { runOnNode, OUTPUT_DIR } from './node/run.ts';
 import { CATEGORIES, inputSchema, ToolError, type Tool } from './registry.ts';
+import { examples } from './examples/index.ts';
 import { searchTools } from './search.ts';
-import { getTool, tools } from './tools.ts';
+import { aliasesOf, resolveTool, tools } from './tools.ts';
 
 /** A tool's input schema as MCP sees it: file-writing tools also take a save location. */
 export function mcpSchema(tool: Tool) {
@@ -91,11 +92,12 @@ function unknown(id: string): Reply {
 
 async function runById(id: unknown, args: unknown): Promise<Reply> {
   if (typeof id !== 'string') return fail('"tool" must be a tool id');
-  const tool = getTool(id);
-  if (!tool) return unknown(id);
+  const found = resolveTool(id);
+  if (!found) return unknown(id);
+  const { tool, preset } = found;
   if (args !== undefined && (typeof args !== 'object' || args === null || Array.isArray(args))) return fail('"arguments" must be an object');
   try {
-    return say((await runOnNode(tool, (args ?? {}) as Record<string, unknown>)).text);
+    return say((await runOnNode(tool, { ...preset, ...(args ?? {}) as Record<string, unknown> })).text);
   } catch (error) {
     // Input mistakes go back to the model as a tool error it can correct.
     if (error instanceof ToolError) return fail(error.message);
@@ -106,7 +108,7 @@ async function runById(id: unknown, args: unknown): Promise<Reply> {
 /** Serve the registry over MCP on stdin/stdout. */
 export async function serveMcp(options: McpOptions = {}): Promise<void> {
   const exposed = options.all ? tools : (options.expose ?? []).map((id) => {
-    const tool = getTool(id);
+    const tool = resolveTool(id)?.tool;
     if (!tool) throw new ToolError(`mcp: unknown tool "${id}" in --tools`);
     return tool;
   });
@@ -129,9 +131,13 @@ export async function serveMcp(options: McpOptions = {}): Promise<void> {
     if (!options.all && name === DESCRIBE) {
       const id = (args as { tool?: unknown }).tool;
       if (typeof id !== 'string') return fail('"tool" must be a tool id');
-      const tool = getTool(id);
-      if (!tool) return unknown(id);
-      return say(JSON.stringify({ tool: tool.id, name: tool.name, description: tool.description, category: tool.category, arguments: mcpSchema(tool) }, null, 2));
+      const found = resolveTool(id);
+      if (!found) return unknown(id);
+      const { tool, alias } = found;
+      const also = aliasesOf(tool.id).map((other) => other.id);
+      const shown = (examples[tool.id] ?? []).filter((example) => !example.expect.error && !JSON.stringify(example.args).includes('"fixture"')).slice(0, 2);
+      const sample = shown.map((example) => ({ arguments: example.args, ...(example.expect.text !== undefined ? { result: example.expect.text } : {}) }));
+      return say(JSON.stringify({ tool: tool.id, ...(alias ? { note: `${alias.id} is another name for ${tool.id}${alias.preset ? ` with ${JSON.stringify(alias.preset)}` : ''}` } : {}), ...(also.length ? { alsoKnownAs: also } : {}), name: tool.name, description: tool.description, category: tool.category, arguments: mcpSchema(tool), ...(sample.length ? { examples: sample } : {}) }, null, 2));
     }
     if (!options.all && name === RUN) return runById((args as { tool?: unknown }).tool, (args as { arguments?: unknown }).arguments);
     if (!options.all && !exposed.some((tool) => tool.id === name)) return unknown(name);

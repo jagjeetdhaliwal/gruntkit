@@ -1,0 +1,7 @@
+[
+  { "ref": "pdf-to-images", "status": "done", "tool": "pdf-to-images" },
+  { "ref": "pdf-to-png", "status": "done", "tool": "pdf-to-png" },
+  { "ref": "pdf-to-jpg", "status": "done", "tool": "pdf-to-jpg" },
+  { "ref": "pdf-to-webp", "status": "done", "tool": "pdf-to-webp" },
+  { "ref": "pdf-redact", "status": "done", "tool": "pdf-redact" }
+]

@@ -225,22 +225,44 @@ export const prime: Engine = {
   },
 };
 
+/** A plain decimal such as "-7.25" as a scaled integer (value = n / 10^places). */
+function scaledDecimal(text: string, name: string): { n: bigint; places: number } {
+  const match = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(text.trim())!;
+  const fraction = match[3] ?? '';
+  const n = parseBigInt(`${match[1]}${match[2] || '0'}${fraction}`, name);
+  return { n, places: fraction.length };
+}
+
+/** A scaled integer back to a number: exact when whole (a string beyond 2^53), else the double nearest the exact decimal. */
+function unscale(n: bigint, places: number): number | string {
+  if (places === 0 || n % 10n ** BigInt(places) === 0n) return bigOut(n / 10n ** BigInt(places));
+  const digits = absBig(n).toString().padStart(places + 1, '0');
+  return Number(`${n < 0n ? '-' : ''}${digits.slice(0, -places)}.${digits.slice(-places)}`);
+}
+
 export const modulo: Engine = {
   id: 'calc-modulo',
   params: {
-    a: { type: 'string', description: 'The dividend. Whole numbers of any size are computed exactly.', required: true },
+    a: { type: 'string', description: 'The dividend. Whole and decimal numbers written in digits (such as 17 or 0.3) are computed exactly; exponent notation uses floating point.', required: true },
     b: { type: 'string', description: 'The divisor (modulus); must not be 0.', required: true },
   },
   run({ a, b }) {
-    const whole = /^\s*[+-]?\d+\s*$/;
-    if (whole.test(a) && whole.test(b)) {
-      const x = parseBigInt(a, 'a');
-      const y = parseBigInt(b, 'b');
+    const plain = /^\s*[+-]?(\d+\.?\d*|\.\d+)\s*$/;
+    if (plain.test(a) && plain.test(b)) {
+      // Scale both to whole numbers with the same power of ten, so 0.3 mod 0.1 is exactly 0.
+      const x0 = scaledDecimal(a, 'a');
+      const y0 = scaledDecimal(b, 'b');
+      const places = Math.max(x0.places, y0.places);
+      const x = x0.n * 10n ** BigInt(places - x0.places);
+      const y = y0.n * 10n ** BigInt(places - y0.places);
       need(y !== 0n, '"b" must not be 0');
       const truncated = x % y;
       const floored = truncated !== 0n && (truncated < 0n) !== (y < 0n) ? truncated + y : truncated;
       const euclidean = truncated < 0n ? truncated + absBig(y) : truncated;
-      return out({ remainder: bigOut(truncated), flooredRemainder: bigOut(floored), euclideanRemainder: bigOut(euclidean), quotient: bigOut(x / y), exact: true });
+      return out({
+        remainder: unscale(truncated, places), flooredRemainder: unscale(floored, places), euclideanRemainder: unscale(euclidean, places),
+        quotient: bigOut(x / y), exact: true,
+      });
     }
     const x = parseNumber(a.trim(), 'number for "a"');
     const y = parseNumber(b.trim(), 'number for "b"');

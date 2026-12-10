@@ -256,6 +256,8 @@ test('strip-html-tags and text-cleaner', async () => {
   assert.equal(await text('strip-html-tags', '1 < 2 and 3 > 2'), '1 < 2 and 3 > 2');
   assert.equal(await text('text-cleaner', '  Hello   “world”​ \n\n\n\n  next line  \n'), 'Hello “world”\n\nnext line\n');
   assert.equal(await text('text-cleaner', '<p><b>a</b></p><p>‘b’</p><p>a</p>', { stripHtml: true, straightQuotes: true, removeEmptyLines: true, removeDuplicateLines: true }), "a\n'b'");
+  // Removing a repeated last line must not leave a blank line at the end.
+  assert.equal(await text('text-cleaner', 'x\n\nx\n', { removeDuplicateLines: true }), 'x\n');
 });
 
 test('extractors', async () => {
@@ -292,6 +294,9 @@ test('text-redactor', async () => {
   assert.equal(await text('text-redactor', 'a@b.com x', { style: 'block' }), '███████ x');
   assert.equal(await text('text-redactor', 'a@b.com 10.0.0.1', { emails: false, ips: false }), 'a@b.com 10.0.0.1');
   assert.equal(await text('text-redactor', 'ip 999.1.1.1 stays'), 'ip 999.1.1.1 stays');
+  // An address at the end of a sentence is still an address, not a phone number.
+  assert.equal(await text('text-redactor', 'Server: 192.168.0.1.'), 'Server: [IP].');
+  assert.equal(await text('text-redactor', 'version 1.2.3.4.5'), 'version 1.2.3.4.5');
   assert.equal(await text('text-redactor', 'a (b) a', { terms: '(b)' }), 'a [REDACTED] a');
 });
 

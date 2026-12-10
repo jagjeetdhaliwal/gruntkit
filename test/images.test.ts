@@ -738,3 +738,44 @@ test('every images tool is registered with a category and a file input', () => {
     assert.equal(tool.engine.outputsFiles === true, !reads, id);
   }
 });
+
+test('examples fixture: exact pixels of the 64x48 red/blue/white picture after each geometry and point tool', async () => {
+  // Values worked out by hand: red (255,0,0) left half, blue (0,0,255) right half, white 8x8 at (4,4).
+  const { fixtures } = await import('../src/examples/fixtures.ts');
+  await import('../src/examples/images.ts');
+  const input = await fixtures.png!(platform);
+  const run = (id: string, args: Record<string, unknown> = {}) => output(id, { input, ...args });
+  const gray = await run('grayscale-image');
+  assert.deepEqual([gray.rgb(0, 0), gray.rgb(40, 0), gray.rgb(5, 5)], [grey(54), grey(18), grey(255)].map((p) => p.slice(0, 3)));
+  const inverted = await run('invert-image');
+  assert.deepEqual([inverted.rgb(0, 0), inverted.rgb(40, 0), inverted.rgb(5, 5)], [[0, 255, 255], [255, 255, 0], [0, 0, 0]]);
+  // Sepia of red is (100.215, 88.995, 69.36); 80% of the way from (255, 0, 0).
+  assert.deepEqual((await run('sepia-filter', { amount: 80 })).rgb(0, 0), [131, 71, 55]);
+  // Duotone t = 0.2126 for red, between #1e1b4b and #fde68a.
+  assert.deepEqual((await run('duotone-generator', { shadow: '#1e1b4b', highlight: '#fde68a' })).rgb(0, 0), [77, 70, 88]);
+  // The 8x8 block at (0,0) holds 16 white pixels of 64: G and B average 255 x 16 / 64 = 63.75.
+  const blocks = await run('pixel-art-maker', { block: 8 });
+  assert.deepEqual([blocks.rgb(0, 0), blocks.rgb(8, 8), blocks.rgb(16, 16)], [[255, 64, 64], [255, 64, 64], [255, 0, 0]]);
+  const threshold = await run('threshold-image', { threshold: 128 });
+  assert.deepEqual([threshold.rgb(0, 0), threshold.rgb(40, 0), threshold.rgb(5, 5)], [[0, 0, 0], [0, 0, 0], [255, 255, 255]]);
+
+  const flipped = await run('image-flip', { direction: 'horizontal' });
+  assert.deepEqual([flipped.rgb(52, 4), flipped.rgb(59, 11), flipped.rgb(51, 4), flipped.rgb(0, 0)], [[255, 255, 255], [255, 255, 255], [255, 0, 0], [0, 0, 255]]);
+  // 90 degrees clockwise: (x, y) moves to (47 - y, x), so the square covers x 36-43, y 4-11 and red is the top half.
+  const turned = await run('image-rotate', { angle: 90 });
+  assert.deepEqual([turned.width, turned.height], [48, 64]);
+  assert.deepEqual([turned.rgb(36, 4), turned.rgb(43, 11), turned.rgb(35, 4), turned.rgb(0, 31), turned.rgb(0, 32)], [[255, 255, 255], [255, 255, 255], [255, 0, 0], [255, 0, 0], [0, 0, 255]]);
+  const square = await run('image-crop', { x: 4, y: 4, width: 8, height: 8 });
+  assert.deepEqual([square.rgb(0, 0), square.rgb(7, 7)], [[255, 255, 255], [255, 255, 255]]);
+  const bordered = await run('image-border', { size: 10, color: '#000000' });
+  assert.deepEqual([bordered.rgb(0, 0), bordered.rgb(10, 10), bordered.rgb(14, 14), bordered.rgb(83, 67)], [[0, 0, 0], [255, 0, 0], [255, 255, 255], [0, 0, 0]]);
+  // The centred 48x48 square starts at x = 8, so its column 24 is source column 32 (blue).
+  const circle = await run('circle-crop');
+  assert.deepEqual([circle.at(0, 0)[3], circle.at(24, 24), circle.at(23, 24)], [0, [0, 0, 255, 255], [255, 0, 0, 255]]);
+
+  // The EXIF fixture (orientation 6) decodes upright: 48 x 64 with red on top.
+  const upright = await output('image-to-png', { input: await fixtures['images-exif-jpeg']!(platform) });
+  assert.deepEqual([upright.width, upright.height], [48, 64]);
+  assert.ok(upright.rgb(0, 0)[0]! > 200 && upright.rgb(0, 0)[2]! < 50, 'top-left is red');
+  assert.ok(upright.rgb(0, 63)[2]! > 200 && upright.rgb(0, 63)[0]! < 50, 'bottom-left is blue');
+});

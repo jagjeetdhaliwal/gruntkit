@@ -3,7 +3,7 @@
 // importing a Node or DOM API. Every capability is optional: an engine that
 // needs one calls `need()` and the caller gets a clear error when it is absent.
 
-import { ToolError } from './errors.ts';
+import { UnsupportedError } from './errors.ts';
 
 export type ImageFormat = 'png' | 'jpeg' | 'webp' | 'avif';
 
@@ -28,10 +28,27 @@ export interface Graphics {
 /** The pdf.js library, which reads and renders PDFs. Each platform loads its own build. */
 export type PdfReader = typeof import('pdfjs-dist');
 
+/**
+ * Where pdf.js finds the data files it needs to draw pages. Each value is a directory location that ends in
+ * "/": a URL in browsers, a file path in Node. They are passed to `getDocument` under the same names.
+ */
+export interface PdfAssets {
+  /** The 14 standard fonts, for PDFs that name Helvetica, Times and so on without embedding them. */
+  standardFontDataUrl: string;
+  /** Predefined CMaps, for CJK text in fonts that rely on them. */
+  cMapUrl: string;
+  /** WebAssembly decoders for JPEG 2000 and JBIG2 images and colour management. */
+  wasmUrl: string;
+  /** ICC profiles for CMYK conversion. */
+  iccUrl: string;
+}
+
 export interface Platform {
   graphics?: Graphics;
   /** Loads pdf.js on first use. */
   pdfReader?: () => Promise<PdfReader>;
+  /** Present when pages can be rendered to pixels (see engines/pdf/render.ts); reading text does not need it. */
+  pdfAssets?: PdfAssets;
 }
 
 /** Largest surface engines should create, in pixels, to stay inside browser canvas limits. */
@@ -39,6 +56,6 @@ export const MAX_SURFACE_PIXELS = 64_000_000;
 
 export function need<K extends keyof Platform>(platform: Platform, capability: K): NonNullable<Platform[K]> {
   const value = platform[capability];
-  if (!value) throw new ToolError(`This tool needs "${capability}" support, which is not available in this environment`);
+  if (!value) throw new UnsupportedError(`This tool needs "${capability}" support, which is not available in this environment`);
   return value as NonNullable<Platform[K]>;
 }

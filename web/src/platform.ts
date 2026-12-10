@@ -1,16 +1,44 @@
 // The browser implementation of the platform layer: an OffscreenCanvas and the
 // browser's own image decoders and encoders.
-import { ToolError } from '../../src/errors.ts';
-import type { Graphics, PdfReader, Platform, Surface } from '../../src/platform.ts';
+import { ToolError, UnsupportedError } from '../../src/errors.ts';
+import type { Graphics, PdfAssets, PdfReader, Platform, Surface } from '../../src/platform.ts';
 
 function create(width: number, height: number): Surface {
   const canvas = new OffscreenCanvas(width, height);
   return { width, height, context: canvas.getContext('2d', { willReadFrequently: true })!, source: canvas };
 }
 
+function isSvg(bytes: Uint8Array): boolean {
+  const head = new TextDecoder().decode(bytes.subarray(0, 1024)).replace(/^\uFEFF/, '').trimStart();
+  return head.startsWith('<') && /<svg[\s>]/i.test(head);
+}
+
+async function decodeSvg(bytes: Uint8Array): Promise<Surface> {
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/svg+xml' }));
+  try {
+    const image = new Image();
+    image.src = url;
+    try {
+      await image.decode();
+    } catch {
+      throw new ToolError('This SVG could not be drawn by this browser');
+    }
+    // An SVG without width and height has no natural size; browsers then report 0 or 300 x 150.
+    const width = image.naturalWidth || 300;
+    const height = image.naturalHeight || 150;
+    const surface = create(width, height);
+    surface.context.drawImage(image, 0, 0, width, height);
+    return surface;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 const graphics: Graphics = {
   create,
   async decode(bytes) {
+    // createImageBitmap cannot decode SVG in every browser, so SVG goes through an <img>.
+    if (isSvg(bytes)) return decodeSvg(bytes);
     let bitmap: ImageBitmap;
     try {
       bitmap = await createImageBitmap(new Blob([bytes as BlobPart]));
@@ -26,7 +54,7 @@ const graphics: Graphics = {
     const type = `image/${format}`;
     const blob = await (surface.source as OffscreenCanvas).convertToBlob({ type, quality });
     // Browsers silently fall back to PNG for formats they cannot write.
-    if (blob.type !== type) throw new ToolError(`This browser cannot write ${format.toUpperCase()} images`);
+    if (blob.type !== type) throw new UnsupportedError(`This browser cannot write ${format.toUpperCase()} images`);
     return new Uint8Array(await blob.arrayBuffer());
   },
 };
@@ -37,4 +65,13 @@ const pdfReader = () => (reader ??= Promise.all([import('pdfjs-dist'), import('p
   return library;
 }));
 
-export const browserPlatform: Platform = { graphics, pdfReader };
+// Copies of pdfjs-dist's data directories, served from the site root (copied to web/public/pdfjs/ by scripts/build-catalog.ts).
+const assetUrl = (directory: string): string => new URL(`/pdfjs/${directory}/`, location.href).href;
+const pdfAssets: PdfAssets = {
+  standardFontDataUrl: assetUrl('standard_fonts'),
+  cMapUrl: assetUrl('cmaps'),
+  wasmUrl: assetUrl('wasm'),
+  iccUrl: assetUrl('iccs'),
+};
+
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets };

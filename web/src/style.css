@@ -96,3 +96,15 @@ input[type="file"] { width: 100%; font: 13px var(--mono); color: var(--dim); pad
 
 .tools .tag { margin-left: 8px; font: 11px var(--mono); color: var(--dim); border: 1px solid var(--line); padding: 1px 5px; vertical-align: 1px; }
 .app { margin-bottom: 24px; }
+
+.selftest-failures { font: 13px var(--mono); color: var(--dim); display: grid; gap: 6px; padding-left: 18px; }
+
+.tools li { display: flex; flex-direction: column; background: var(--bg); }
+.tools li > a { flex: 1; }
+.tools .also { margin: 0; padding: 0 16px 12px; font-size: 13px; color: var(--dim); }
+.tools .also a { display: inline; padding: 0; height: auto; color: var(--dim); text-decoration: underline; text-underline-offset: 2px; }
+.tools .also a:hover { color: var(--text); background: none; }
+.details { margin-top: 48px; }
+.details dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 14px; }
+.details dt { font: 600 13px var(--mono); }
+.details dd { margin: 0; color: var(--dim); }

@@ -1,4 +1,4 @@
-import type { Tool } from './registry.ts';
+import type { Args, Tool } from './registry.ts';
 import { coreTools } from './tools/core.ts';
 import { dataTools } from './tools/data.ts';
 import { developerTools } from './tools/developer.ts';
@@ -10,11 +10,17 @@ import { pdfTools } from './tools/pdf.ts';
 import { filesTools } from './tools/files.ts';
 import { imagesTools } from './tools/images.ts';
 import { composeTools } from './tools/compose.ts';
+import { pdfRenderTools } from './tools/pdf-render.ts';
+import { pdfSecurityTools } from './tools/pdf-security.ts';
+import { pdfOfficeTools } from './tools/pdf-office.ts';
+import { formatTools } from './tools/format.ts';
+
+import { aliases, getAlias, type Alias } from './aliases.ts';
 
 // Each group lives in src/tools/<group>.ts and exports `<group>Tools`. The website loads one group at a time.
 export const groups: Record<string, Tool[]> = {
   core: coreTools, data: dataTools, developer: developerTools, text: textTools, calc: calcTools, convert: convertTools,
-  design: designTools, pdf: pdfTools, files: filesTools, images: imagesTools, compose: composeTools,
+  design: designTools, pdf: pdfTools, files: filesTools, images: imagesTools, compose: composeTools, 'pdf-render': pdfRenderTools, 'pdf-security': pdfSecurityTools, 'pdf-office': pdfOfficeTools, format: formatTools,
 };
 
 /** Every tool, in one list. */
@@ -27,3 +33,18 @@ for (const tool of tools) {
 }
 
 export const getTool = (id: string): Tool | undefined => byId.get(id);
+
+/**
+ * A tool by its id or by one of its aliases (see aliases.ts). An alias may bring
+ * argument defaults, which the caller's own arguments override.
+ */
+export function resolveTool(id: string): { tool: Tool; alias?: Alias; preset: Args } | undefined {
+  const tool = byId.get(id);
+  if (tool) return { tool, preset: {} };
+  const alias = getAlias(id);
+  const target = alias && !alias.app ? byId.get(alias.target) : undefined;
+  return alias && target ? { tool: target, alias, preset: alias.preset ?? {} } : undefined;
+}
+
+/** The aliases that point at a tool, for search and descriptions. */
+export const aliasesOf = (id: string): Alias[] => aliases.filter((alias) => alias.target === id && !alias.app);

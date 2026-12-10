@@ -1,12 +1,23 @@
 // Ranks tools against a free-text query, for agents (MCP) and the CLI.
+import { aliases } from './aliases.ts';
 import type { Tool } from './registry.ts';
+
+// Other names people use for a tool ("word counter" for text-stats) count like its own
+// name, and their search phrases like its keywords.
+const aliasNames = new Map<string, string[]>();
+const aliasKeywords = new Map<string, string[]>();
+for (const alias of aliases) {
+  if (alias.app) continue;
+  aliasNames.set(alias.target, [...(aliasNames.get(alias.target) ?? []), alias.id]);
+  aliasKeywords.set(alias.target, [...(aliasKeywords.get(alias.target) ?? []), alias.name, ...(alias.keywords ?? [])]);
+}
 
 const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 function score(tool: Tool, terms: string[]): number {
   const id = words(tool.id);
-  const name = words(tool.name);
-  const keywords = tool.keywords.flatMap(words);
+  const name = [tool.name, ...(aliasNames.get(tool.id) ?? [])].flatMap(words);
+  const keywords = [...tool.keywords, ...(aliasKeywords.get(tool.id) ?? [])].flatMap(words);
   const description = words(tool.description);
   let total = 0;
   for (const term of terms) {
@@ -16,7 +27,8 @@ function score(tool: Tool, terms: string[]): number {
     total += best;
   }
   // Prefer the tool whose id is little more than the query.
-  return total + (tool.id === terms.join('-') ? 10 : 0) - id.length * 0.05;
+  const asked = terms.join('-');
+  return total + (tool.id === asked || aliasNames.get(tool.id)?.includes(asked) ? 10 : 0) - id.length * 0.05;
 }
 
 export function searchTools(tools: Tool[], query: string, options: { category?: string; limit?: number } = {}): Tool[] {
