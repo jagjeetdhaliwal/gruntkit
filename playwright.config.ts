@@ -1,11 +1,11 @@
 // Browser tests for the website: `npm run test:browser`.
 // Builds the site, serves it with `vite preview`, and runs test/browser/ in
-// Chromium, Firefox and WebKit, plus two touch-screen phones. The pre-built
+// Chromium, Firefox and WebKit, plus two touch-screen phones (touch and phone layout). The pre-built
 // pages are checked once, from the files on disk, by the "static" project.
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4319;
-const DESKTOP = ['selftest', 'apps', 'audio', 'recorders', 'pages'].map((name) => `${name}.spec.ts`);
+const DESKTOP = ['selftest', 'apps', 'audio', 'recorders', 'pages', 'site'].map((name) => `${name}.spec.ts`);
 
 export default defineConfig({
   testDir: 'test/browser',
@@ -61,8 +61,8 @@ export default defineConfig({
       },
     },
     { name: 'webkit', testMatch: DESKTOP, use: { ...devices['Desktop Safari'], permissions: ['camera', 'microphone'] } },
-    { name: 'iphone', testMatch: 'touch.spec.ts', use: { ...devices['iPhone 15'] } },
-    { name: 'android', testMatch: 'touch.spec.ts', use: { ...devices['Pixel 7'] } },
+    { name: 'iphone', testMatch: ['touch.spec.ts', 'phone.spec.ts'], use: { ...devices['iPhone 15'] } },
+    { name: 'android', testMatch: ['touch.spec.ts', 'phone.spec.ts'], use: { ...devices['Pixel 7'] } },
     // The media page test compiles ffmpeg.wasm while it runs; started beside the recorder tests it starves
     // WebKit's fake microphone, so it waits until the desktop projects are done.
     ...(['chromium', 'firefox', 'webkit'] as const).map((engine) => ({

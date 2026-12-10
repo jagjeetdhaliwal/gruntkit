@@ -1,6 +1,7 @@
 // Runs in front of the static site. It sends www to the root domain so the site
-// has one address, and serves the ffmpeg.wasm core from the MEDIA R2 bucket
-// (the .wasm is over the 25 MiB limit for static assets); everything else is
+// has one address, serves the ffmpeg.wasm core from the MEDIA R2 bucket (the .wasm
+// is over the 25 MiB limit for static assets), and answers /api/search, the
+// "Ask AI to pick a tool" search, with Cloudflare AI Search. Everything else is
 // served from assets.
 
 // /vendor/ffmpeg/<version>/<file>, stored in the bucket as ffmpeg/<version>/<file>.
@@ -26,13 +27,109 @@ async function vendor(request, env, version, file) {
   return new Response(request.method === 'HEAD' ? null : object.body, { headers });
 }
 
+// ----- /api/search -----
+// The browser sends { query } (the visitor's words, never files). The AI_SEARCH
+// binding is an AI Search instance over one small markdown file per tool and alias
+// (scripts/build-search-docs.ts), each carrying a `tool_id` custom metadata field.
+// The answer is a list of tool ids; the page has the names and descriptions.
+
+export const MAX_QUERY = 300;
+export const RATE_LIMIT = 20; // requests per window, per IP address
+export const RATE_WINDOW = 60_000; // ms
+const CACHE_SECONDS = 86_400;
+const TOOL_ID = /^[a-z0-9][a-z0-9-]{0,80}$/;
+
+// A fixed window per address. It lives in this isolate's memory, so it is a
+// cheap first line against loops and scripts, not an exact global limit.
+const windows = new Map();
+
+function limited(ip, now) {
+  const start = now - (now % RATE_WINDOW);
+  const seen = windows.get(ip);
+  if (!seen || seen.start !== start) {
+    if (windows.size > 10_000) for (const [key, value] of windows) if (value.start !== start) windows.delete(key);
+    windows.set(ip, { start, count: 1 });
+    return 0;
+  }
+  seen.count += 1;
+  return seen.count > RATE_LIMIT ? Math.ceil((start + RATE_WINDOW - now) / 1000) : 0;
+}
+
+const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
+  status,
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers },
+});
+
+/** Lower case, single spaces: queries that differ only in that share a cache entry. */
+export const normalise = (query) => query.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/** The tool id of a search result: its tool_id metadata, else the name of its file. */
+function toolIdOf(chunk) {
+  const meta = chunk?.item?.metadata ?? {};
+  const fromMeta = typeof meta.tool_id === 'string' ? meta.tool_id : undefined;
+  const fromKey = typeof chunk?.item?.key === 'string' ? /([a-z0-9-]+)\.md$/.exec(chunk.item.key)?.[1] : undefined;
+  const id = fromMeta ?? fromKey;
+  return id && TOOL_ID.test(id) ? id : undefined;
+}
+
+async function search(request, env, ctx) {
+  if (request.method !== 'POST') return json({ error: 'Use POST with a JSON body: {"query": "..."}' }, 405, { Allow: 'POST' });
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'The body must be JSON: {"query": "..."}' }, 400);
+  }
+  const raw = body && typeof body === 'object' ? body.query : undefined;
+  if (typeof raw !== 'string' || raw.trim() === '') return json({ error: 'Send a non-empty "query" string.' }, 400);
+  if (raw.length > MAX_QUERY) return json({ error: `The query is longer than ${MAX_QUERY} characters.` }, 400);
+  if (!env.AI_SEARCH) return json({ error: 'AI search is not set up on this site yet.' }, 503);
+
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const wait = limited(ip, Date.now());
+  if (wait) return json({ error: `Too many searches. Try again in ${wait} seconds.` }, 429, { 'Retry-After': String(wait) });
+
+  const query = normalise(raw);
+  const key = new Request(`https://gruntkit.com/api/search?q=${encodeURIComponent(query)}`);
+  const cache = globalThis.caches?.default;
+  const hit = await cache?.match(key);
+  if (hit) {
+    const cached = new Response(hit.body, hit);
+    cached.headers.set('X-Cache', 'HIT');
+    cached.headers.set('Cache-Control', 'no-store');
+    return cached;
+  }
+
+  let answer;
+  try {
+    answer = await env.AI_SEARCH.search({ query, ai_search_options: { retrieval: { max_num_results: 5 } } });
+  } catch {
+    return json({ error: 'AI search failed. Try again later.' }, 502);
+  }
+  const results = [];
+  for (const chunk of answer?.chunks ?? []) {
+    const id = toolIdOf(chunk);
+    if (id && !results.some((result) => result.id === id)) results.push({ id, score: typeof chunk.score === 'number' ? Math.round(chunk.score * 1000) / 1000 : null });
+  }
+  const response = json({ query, results }, 200, { 'X-Cache': 'MISS' });
+  if (cache) {
+    const stored = response.clone();
+    stored.headers.set('Cache-Control', `public, max-age=${CACHE_SECONDS}`);
+    const put = cache.put(key, stored);
+    if (ctx?.waitUntil) ctx.waitUntil(put);
+    else await put;
+  }
+  return response;
+}
+
 export default {
-  fetch(request, env) {
+  fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.hostname === 'www.gruntkit.com') {
       url.hostname = 'gruntkit.com';
       return Response.redirect(url.toString(), 301);
     }
+    if (url.pathname === '/api/search') return search(request, env, ctx);
     const media = VENDOR.exec(url.pathname);
     if (media) return vendor(request, env, media[1], media[2]);
     return env.ASSETS.fetch(request);

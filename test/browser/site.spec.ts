@@ -1,0 +1,318 @@
+// The site's own features: the ⌘K palette and AI search, the drop box, favourites,
+// recent tools, the theme, the sidebar, the Your data page, section pages and tools
+// that run as you type.
+import { readFile } from 'node:fs/promises';
+import type { Page, Request } from '@playwright/test';
+import { download, expect, makePdf, makePng, openPage, test } from './helpers.ts';
+
+const palette = (page: Page) => page.getByRole('dialog', { name: 'Search tools' });
+const paletteInput = (page: Page) => palette(page).getByRole('combobox', { name: 'Search tools' });
+const stored = (page: Page, key: string) => page.evaluate((name) => localStorage.getItem(`gruntkit:v1:${name}`), key);
+
+/** Every call to /api/search the page makes. */
+function watchSearch(page: Page): Request[] {
+  const seen: Request[] = [];
+  page.on('request', (request) => { if (new URL(request.url()).pathname === '/api/search') seen.push(request); });
+  return seen;
+}
+
+test('the palette opens with Ctrl+K and "/", ranks as you type and works with the keyboard', async ({ page }) => {
+  const calls = watchSearch(page);
+  await openPage(page, '/agents');
+  await page.keyboard.press('Control+k');
+  await expect(palette(page)).toBeVisible();
+  const input = paletteInput(page);
+  await expect(input).toBeFocused();
+  await input.pressSequentially('webp to png');
+  const options = palette(page).getByRole('option');
+  await expect(options.first()).toHaveAttribute('data-id', 'webp-to-png');
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(input).toHaveAttribute('aria-expanded', 'true');
+  await expect(input).toHaveAttribute('aria-activedescendant', (await options.first().getAttribute('id'))!);
+  // The last option is always "Ask AI".
+  await expect(options.last()).toHaveText(/Ask AI to pick a tool/);
+
+  await page.keyboard.press('ArrowDown');
+  await expect(options.first()).toHaveAttribute('aria-selected', 'false');
+  await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect(input).toHaveAttribute('aria-activedescendant', (await options.nth(1).getAttribute('id'))!);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp'); // Wraps round to the last option.
+  await expect(options.last()).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowDown');
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/webp-to-png');
+  await expect(palette(page)).toBeHidden();
+  await expect(page.locator('main h1')).toHaveText('WebP to PNG Converter');
+
+  // "/" opens it too, Escape closes it and gives focus back.
+  await page.locator('main h1').click();
+  await page.keyboard.press('/');
+  await expect(palette(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(palette(page)).toBeHidden();
+  // Typing "/" into a field types it.
+  await openPage(page, '/text-stats');
+  await page.getByLabel('input (required)').pressSequentially('a/b');
+  await expect(page.getByLabel('input (required)')).toHaveValue('a/b');
+  await expect(palette(page)).toBeHidden();
+
+  // With the mouse: the search field in the top bar, then a click on a match.
+  await page.getByRole('button', { name: /Search \d+ tools/ }).click();
+  await paletteInput(page).fill('merge pdf');
+  await palette(page).getByRole('option', { name: /Merge PDFs/ }).first().click();
+  await expect(page).toHaveURL('/pdf-merge');
+  expect(calls, 'typing never calls AI search').toEqual([]);
+});
+
+test('AI search runs only when chosen, shows the best match, and falls back to local results on failure', async ({ page, problems }) => {
+  problems.allow.push(/503/);
+  const calls = watchSearch(page);
+  let fail = false;
+  await page.route('**/api/search', (route) => fail
+    ? route.fulfill({ status: 503, json: { error: 'AI search is not set up on this site yet.' } })
+    : route.fulfill({ json: { query: 'x', results: [{ id: 'image-compress', score: 0.9 }, { id: 'no-such-tool', score: 0.8 }, { id: 'image-resize', score: 0.7 }, { id: 'exif-remover', score: 0.6 }] } }));
+  await openPage(page, '/');
+  // From the hero box: typing ranks locally; choosing "Ask AI" asks.
+  const hero = page.getByRole('combobox', { name: 'Type a tool, or describe the job' });
+  await hero.fill('my holiday photo is too big to email');
+  await expect(page.locator('#ask-list').getByRole('option').last()).toHaveText(/Ask AI/);
+  expect(calls).toEqual([]);
+  await page.locator('#ask-list').getByRole('option', { name: /Ask AI/ }).click();
+  await expect(palette(page)).toBeVisible();
+  await expect(palette(page).getByText('Best match')).toBeVisible();
+  expect(calls).toHaveLength(1);
+  expect(calls[0]!.method()).toBe('POST');
+  expect(calls[0]!.postDataJSON()).toEqual({ query: 'my holiday photo is too big to email' });
+  const best = palette(page).locator('.ai-best');
+  await expect(best).toContainText('Image Compress');
+  await expect(best).toContainText('image-compress');
+  // Unknown ids are dropped; the rest are "Also useful".
+  await expect(palette(page).locator('.ai-more')).toHaveText([/Image Resize.*image-resize/, /EXIF Remover.*exif-remover/]);
+  await best.click();
+  await expect(page).toHaveURL('/image-compress');
+  await expect(palette(page)).toBeHidden();
+
+  // A failure is reported, and the local matches stay.
+  fail = true;
+  await page.keyboard.press('Control+k');
+  await paletteInput(page).fill('compress a photo');
+  await paletteInput(page).press('ArrowUp'); // To "Ask AI", the last option.
+  await paletteInput(page).press('Enter');
+  await expect(palette(page).getByRole('alert')).toContainText('AI search is not available right now. AI search is not set up on this site yet.');
+  await expect(palette(page).getByRole('option').first()).toBeVisible();
+  expect(calls).toHaveLength(2);
+});
+
+test('the drop box suggests tools for a PNG and opens one with the file loaded', async ({ page }) => {
+  await openPage(page, '/');
+  await page.getByLabel('File to look at').setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer: makePng(120, 80) });
+  const chips = page.getByRole('group', { name: 'Tools for halves.png' });
+  await expect(page.locator('#drop-out')).toContainText('halves.png is a PNG image');
+  await expect(chips.getByRole('button')).toHaveText(['Make it smaller', 'Convert to JPG', 'Remove location data', 'Crop', 'Resize', 'Convert to WebP', 'Inspect the file', 'Checksum']);
+  await chips.getByRole('button', { name: 'Convert to JPG' }).click();
+  await expect(page).toHaveURL('/image-to-jpg');
+  await expect(page.locator('main')).toContainText('Loaded halves.png');
+  // The file was handed over in memory, not through the address.
+  expect(page.url()).not.toContain('halves');
+  expect(await page.getByLabel('input (required)').evaluate((input: HTMLInputElement) => [...input.files!].map((file) => file.name))).toEqual(['halves.png']);
+  await page.getByRole('button', { name: 'Run image-to-jpg' }).click();
+  const file = await download(page, () => page.getByRole('link', { name: /^Download halves\.jpg/ }).click());
+  expect(file.bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+});
+
+test('the drop box knows a PDF by its bytes, whatever its name, and opens a PDF tool with it', async ({ page }) => {
+  await openPage(page, '/');
+  // No .pdf extension and no type: only the content says what it is.
+  await page.getByLabel('File to look at').setInputFiles({ name: 'report', mimeType: 'application/octet-stream', buffer: await makePdf(['Quarterly numbers']) });
+  const chips = page.getByRole('group', { name: 'Tools for report' });
+  await expect(chips.getByRole('button', { name: 'Pages to PNG' })).toBeVisible();
+  await expect(page.locator('#drop-out')).toContainText('report is a PDF document');
+  await chips.getByRole('button', { name: 'Get the text' }).click();
+  await expect(page).toHaveURL('/pdf-to-text');
+  await page.getByRole('button', { name: 'Run pdf-to-text' }).click();
+  await expect(page.getByLabel('Output')).toContainText('Quarterly numbers');
+});
+
+test('favourites: star a tool, keep it after a reload, and manage, export and import them', async ({ page }) => {
+  await openPage(page, '/text-stats');
+  const star = page.getByRole('button', { name: 'Add to favourites' });
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await star.click();
+  await expect(page.getByRole('button', { name: 'In favourites' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'In favourites' })).toHaveAttribute('aria-pressed', 'true');
+  // Listed under Favourites in the sidebar, and on the home page.
+  await expect(page.locator('#side-favs').getByRole('link', { name: 'Text Stats' })).toHaveAttribute('href', '/text-stats');
+  await openPage(page, '/json-formatter');
+  await page.getByRole('button', { name: 'Add to favourites' }).click();
+  await openPage(page, '/uuid-generator');
+  await page.getByRole('button', { name: 'Add to favourites' }).click();
+  await openPage(page, '/');
+  await expect(page.locator('#fav-list').getByRole('link')).toHaveText([/Text Stats/, /JSON Formatter/, /UUID Generator/]);
+
+  await page.getByRole('link', { name: 'Manage →' }).click();
+  await expect(page).toHaveURL('/favourites');
+  const rows = page.locator('.manage-row .row-name');
+  await expect(rows).toHaveText(['Text Stats', 'JSON Formatter', 'UUID Generator']);
+  await page.getByRole('button', { name: 'Move Text Stats down' }).click();
+  await expect(rows).toHaveText(['JSON Formatter', 'Text Stats', 'UUID Generator']);
+  await page.getByRole('button', { name: 'Move UUID Generator up' }).click();
+  await expect(rows).toHaveText(['JSON Formatter', 'UUID Generator', 'Text Stats']);
+  expect(JSON.parse((await stored(page, 'favourites'))!)).toEqual(['json-formatter', 'uuid-generator', 'text-stats']);
+
+  const saved = await download(page, () => page.getByRole('button', { name: 'Export as a file' }).click());
+  expect(saved.name).toBe('gruntkit-favourites.json');
+  expect(JSON.parse(saved.bytes.toString('utf8'))).toMatchObject({ format: 'gruntkit-favourites', favourites: ['json-formatter', 'uuid-generator', 'text-stats'] });
+
+  for (const name of ['JSON Formatter', 'UUID Generator', 'Text Stats']) await page.getByRole('button', { name: `Remove ${name} from favourites` }).click();
+  await expect(page.locator('.manage-list')).toContainText('No favourites yet');
+  expect(await stored(page, 'favourites')).toBeNull();
+  await page.getByLabel('Favourites file to import').setInputFiles({ name: 'gruntkit-favourites.json', mimeType: 'application/json', buffer: saved.bytes });
+  await expect(page.getByText('Imported 3 new favourites from gruntkit-favourites.json.')).toBeVisible();
+  await expect(rows).toHaveText(['JSON Formatter', 'UUID Generator', 'Text Stats']);
+  // A file that is not a favourites export is refused with a reason.
+  await page.getByLabel('Favourites file to import').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
+  await expect(page.getByText('This is not a Gruntkit favourites file.')).toBeVisible();
+  await expect(rows).toHaveCount(3);
+});
+
+test('recently used: newest first, one removed with ×, all removed with Clear, and nudged up in search', async ({ page }) => {
+  for (const path of ['/text-stats', '/stopwatch', '/json-formatter']) await openPage(page, path);
+  await openPage(page, '/');
+  const list = page.locator('#recent-list');
+  await expect(list.getByRole('link')).toHaveText([/JSON Formatter\s*Today/, /Stopwatch\s*Today/, /Text Stats\s*Today/]);
+  // The palette shows them before anything is typed.
+  await page.keyboard.press('Control+k');
+  await expect(palette(page).getByRole('option').first()).toHaveAttribute('data-id', 'json-formatter');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Remove Stopwatch from recent' }).click();
+  await expect(list.getByRole('link')).toHaveText([/JSON Formatter/, /Text Stats/]);
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(list).toHaveText('Tools you open appear here.');
+  expect(await stored(page, 'recent')).toBeNull();
+
+  // Recent pages are capped at 20.
+  await page.evaluate(() => localStorage.setItem('gruntkit:v1:recent', JSON.stringify(Array.from({ length: 20 }, (_, i) => ({ id: `t${i}`, at: i })))));
+  await openPage(page, '/text-stats');
+  const kept = JSON.parse((await stored(page, 'recent'))!) as { id: string }[];
+  expect(kept).toHaveLength(20);
+  expect(kept[0]!.id).toBe('text-stats');
+});
+
+test('the theme follows the device until chosen, then the choice is remembered and drawn dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openPage(page, '/');
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(await background()).toBe('rgb(245, 243, 238)');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(background).toBe('rgb(19, 20, 17)');
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect.poll(background).toBe('rgb(19, 20, 17)');
+  expect(await stored(page, 'theme')).toBe('dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await background()).toBe('rgb(19, 20, 17)');
+  // Text and the hero box are drawn light on dark.
+  expect(await page.locator('main h1').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(241, 238, 230)');
+  expect(await page.locator('.ask-box').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(27, 29, 25)');
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+  await expect.poll(background).toBe('rgb(245, 243, 238)');
+});
+
+test('the sidebar collapses to a narrow rail and stays that way', async ({ page }) => {
+  await openPage(page, '/');
+  const width = () => page.locator('#sidebar').evaluate((el) => el.getBoundingClientRect().width);
+  expect(await width()).toBeGreaterThan(200);
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await expect.poll(width).toBeLessThan(100);
+  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false');
+  // The links keep their names for screen readers.
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Images/ })).toBeVisible();
+  await page.reload();
+  expect(await width()).toBeLessThan(100);
+  await page.getByRole('button', { name: 'Expand sidebar' }).click();
+  await expect.poll(width).toBeGreaterThan(200);
+  expect(await stored(page, 'sidebar')).toBeNull();
+});
+
+test('Your data lists what is stored with its real size, and erases it after asking on the page', async ({ page }) => {
+  await openPage(page, '/');
+  await page.evaluate(() => {
+    localStorage.setItem('gruntkit:v1:favourites', JSON.stringify(['text-stats']));
+    localStorage.setItem('gruntkit:v1:theme', 'dark');
+  });
+  page.on('dialog', () => { throw new Error('Your data must not use a browser dialog'); });
+  await openPage(page, '/your-data');
+  const bytes = (key: string, value: string) => new TextEncoder().encode(key + value).length;
+  const favourites = bytes('gruntkit:v1:favourites', '["text-stats"]');
+  const theme = bytes('gruntkit:v1:theme', 'dark');
+  const row = (name: string) => page.locator('.kept-row').filter({ has: page.locator('.kept-name', { hasText: new RegExp(`^${name}$`) }) });
+  await expect(row('Favourites').locator('.kept-size')).toHaveText(`${favourites} bytes`);
+  await expect(row('Theme').locator('.kept-size')).toHaveText(`${theme} bytes`);
+  await expect(row('Recently used tools').locator('.kept-size')).toHaveText('Not stored');
+  await expect(page.locator('.erase-box')).toContainText(`${favourites + theme} bytes are stored here.`);
+
+  await page.getByRole('button', { name: 'Erase all' }).click();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  expect(await stored(page, 'favourites')).not.toBeNull();
+  await page.getByRole('button', { name: 'Erase all' }).click();
+  await page.getByRole('button', { name: 'Yes, erase everything' }).click();
+  await expect(page.locator('.erase-box')).toContainText('Nothing is stored here.');
+  await expect(page.getByText('Erased. This browser now keeps nothing for Gruntkit.')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await expect(page.getByRole('button', { name: 'Erase all' })).toBeDisabled();
+  // The theme went back to following the device.
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
+});
+
+test('a section page groups its tools by job, with jump links and a featured pair', async ({ page }) => {
+  await openPage(page, '/pdf');
+  await expect(page.locator('main h1')).toHaveText('PDF tools');
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/Home\s*\/?\s*PDFs/);
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^PDFs/ })).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.feature')).toHaveText([/Editor · in your browser\s*PDF Page Organiser/, /Most used\s*Merge PDFs/]);
+  await page.getByRole('navigation', { name: 'Jobs on this page' }).getByRole('link', { name: 'Convert' }).click();
+  await expect(page).toHaveURL('/pdf#convert');
+  await expect(page.getByRole('heading', { name: 'Convert' })).toBeInViewport();
+  await page.locator('#convert').getByRole('link', { name: /^To PNG/ }).click();
+  await expect(page).toHaveURL('/pdf-to-png');
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'PDFs' })).toHaveAttribute('href', '/pdf');
+  // Related tools come from the same job group.
+  await expect(page.locator('.related-list a').first()).toHaveAttribute('href', '/pdf-to-images');
+});
+
+test('a quick text tool runs as you type; a heavy one waits for Run', async ({ page }) => {
+  await openPage(page, '/word-counter');
+  await expect(page.getByRole('button', { name: /^Run / })).toHaveCount(0);
+  const input = page.getByLabel('input (required)');
+  await input.pressSequentially('one two');
+  await expect(page.getByLabel('Output')).toContainText('words: 2');
+  await input.pressSequentially(' three');
+  await expect(page.getByLabel('Output')).toContainText('words: 3');
+  await expect(page.locator('.tile', { hasText: 'words' }).locator('.tile-value')).toHaveText('3');
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(page.getByRole('status')).toHaveText('Type to see the result');
+
+  await openPage(page, '/rsa-key-generator');
+  await expect(page.getByRole('button', { name: 'Run rsa-key-generator' })).toBeVisible();
+  await expect(page.getByLabel('Output')).toHaveText('');
+});
+
+test('fonts are served from this site and pages make no third-party requests', async ({ page }) => {
+  const outside: string[] = [];
+  page.on('request', (request) => { if (new URL(request.url()).hostname !== 'localhost') outside.push(request.url()); });
+  await openPage(page, '/');
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family.replace(/"/g, '')).sort())).toEqual(expect.arrayContaining(['Inter', 'Space Grotesk']));
+  await openPage(page, '/images');
+  expect(outside).toEqual([]);
+  // The licence travels with the files.
+  expect(await readFile(new URL('../../web/public/fonts/LICENSE-inter.txt', import.meta.url), 'utf8')).toContain('SIL Open Font License');
+});

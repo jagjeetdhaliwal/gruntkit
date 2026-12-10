@@ -1,0 +1,256 @@
+// How the website groups tools: first by what you have (a section, such as Images),
+// then by the job you want done (a group, such as "Shrink & resize"). Every tool and
+// every browser app sits in exactly one group; test/taxonomy.test.ts checks that.
+// Each entry is "id" or "id=Short label"; without a label the site shows the name.
+import type { Category } from './registry.ts';
+
+export interface TaxonomyItem {
+  id: string;
+  /** Short display label for lists, such as "To PNG". Empty means "use the name". */
+  label: string;
+}
+
+export interface JobGroup {
+  /** Anchor on the section page. */
+  id: string;
+  title: string;
+  items: TaxonomyItem[];
+}
+
+export interface Featured {
+  id: string;
+  /** Small line above the name, such as "Most used". */
+  kicker: string;
+}
+
+export interface Section {
+  /** The page address: /images, /pdf, ... */
+  slug: string;
+  /** Short name for menus. */
+  title: string;
+  /** The page heading. */
+  heading: string;
+  /** A three-character mark shown beside the name in the sidebar. */
+  glyph: string;
+  /** The registry category whose tools this section holds. */
+  category: Category;
+  blurb: string;
+  /** What you can do here, for the home page. */
+  verbs: string;
+  /** Kept out of the sidebar's main list and shown under "More". */
+  minor?: boolean;
+  featured: [Featured, Featured];
+  groups: JobGroup[];
+}
+
+const group = (id: string, title: string, list: string): JobGroup => ({
+  id,
+  title,
+  items: list.split(',').map((part) => part.trim()).filter(Boolean).map((part) => {
+    const at = part.indexOf('=');
+    return at < 0 ? { id: part, label: '' } : { id: part.slice(0, at), label: part.slice(at + 1) };
+  }),
+});
+
+export const SECTIONS: Section[] = [
+  {
+    slug: 'images', title: 'Images', heading: 'Image tools', glyph: 'IMG', category: 'images',
+    blurb: 'Convert, shrink, crop and touch up pictures. Everything runs on your device.',
+    verbs: 'Convert · compress · resize · crop · edit · strip metadata',
+    featured: [{ id: 'photo-editor', kicker: 'Editor · in your browser' }, { id: 'image-compress', kicker: 'Most used' }],
+    groups: [
+      group('convert', 'Convert', 'image-convert=Any format, image-to-png=To PNG, image-to-jpg=To JPG, image-to-webp=To WebP, image-to-avif=To AVIF, image-to-ico=To ICO, image-to-base64=To Base64, image-to-ascii=To ASCII art, batch-convert=Many at once'),
+      group('shrink', 'Shrink & resize', 'image-compress=Compress, image-optimizer=Optimise for web, image-resize=Resize, batch-resize=Resize many, batch-compress=Compress many, image-dimensions=Check size'),
+      group('crop', 'Crop & rotate', 'image-crop=Crop, circle-crop=Circle crop, image-rotate=Rotate, image-flip=Flip, batch-rotate=Rotate many, batch-crop=Crop many, rounded-corners=Rounded corners, image-border=Border, image-split=Split into tiles'),
+      group('effects', 'Effects', 'image-effects=All effects, image-filters=Filters, brightness-contrast=Brightness & contrast, hue-shift=Hue & saturation, gamma-correction=Gamma, blur-image=Blur, sharpen-image=Sharpen, grayscale-image=Grayscale, sepia-filter=Sepia, invert-image=Invert, duotone-generator=Duotone, colorize-image=Colorize, posterize-image=Posterize, threshold-image=Threshold, solarize-image=Solarize, emboss-image=Emboss, edge-detection=Edges, photo-to-sketch=Pencil sketch, halftone-generator=Halftone, pixel-art-maker=Pixel art, vignette-effect=Vignette, film-grain=Film grain'),
+      group('backgrounds', 'Backgrounds', 'remove-background=Remove flat background, remove-white-background=Remove white background, green-screen-remover=Green screen, signature-extractor=Lift a signature'),
+      group('privacy', 'Privacy', 'remove-metadata=Remove EXIF and GPS, image-metadata=Read metadata, image-redact=Blur out parts, image-pixelate=Pixelate'),
+      group('look', 'Look & compare', 'image-viewer=Image viewer, image-compare=Compare two, color-extractor=Extract colours, image-palette=Palette, image-color-blindness=Colour-blindness check'),
+      group('combine', 'Combine', 'image-combine=Combine, screenshot-stitch-vertical=Stitch vertically, screenshot-stitch-horizontal=Stitch side by side, contact-sheet=Contact sheet, sprite-sheet-generator=Sprite sheet, gif-maker=GIF'),
+      group('make', 'Make', 'photo-editor=Photo editor, favicon-generator=Favicon, text-favicon=Letter favicon, app-icon-generator=App icons, meme-generator=Meme, image-watermark=Watermark, add-caption=Caption, add-text-to-image=Add text, screenshot-studio=Screenshot backdrop, browser-mockup=Browser mockup, macos-window-frame=macOS frame, windows-window-frame=Windows frame, phone-mockup=Phone mockup, laptop-mockup=Laptop mockup, placeholder-image=Placeholder'),
+    ],
+  },
+  {
+    slug: 'pdf', title: 'PDFs', heading: 'PDF tools', glyph: 'PDF', category: 'pdf',
+    blurb: 'Merge, split, reorder, sign and convert PDFs without uploading them.',
+    verbs: 'Merge · split · reorder · sign · redact · to images',
+    featured: [{ id: 'pdf-organizer', kicker: 'Editor · in your browser' }, { id: 'pdf-merge', kicker: 'Most used' }],
+    groups: [
+      group('pages', 'Organise pages', 'pdf-organizer=Page organiser, pdf-merge=Merge, pdf-split=Split, pdf-extract=Extract pages, pdf-delete-pages=Delete pages, pdf-extract-odd-even=Odd or even pages, pdf-reorder=Reorder, pdf-reverse=Reverse, pdf-duplicate=Duplicate pages, pdf-rotate=Rotate, pdf-interleave=Interleave two'),
+      group('edit', 'Edit & stamp', 'pdf-editor=PDF editor, pdf-annotate=Annotate, pdf-studio=PDF studio, pdf-sign=Sign, pdf-page-numbers=Page numbers, pdf-header-footer=Header and footer, pdf-add-date=Add a date, pdf-bates=Bates numbers, pdf-watermark=Watermark'),
+      group('convert', 'Convert', 'pdf-to-images=To images, pdf-to-png=To PNG, pdf-to-jpg=To JPG, pdf-to-webp=To WebP, pdf-to-text=To text, pdf-to-html=To HTML, images-to-pdf=Images to PDF, text-to-pdf=Text to PDF, markdown-to-pdf=Markdown to PDF, html-to-pdf=HTML to PDF, docx-to-pdf=Word to PDF, xlsx-to-pdf=Excel to PDF, pptx-to-pdf=PowerPoint to PDF'),
+      group('layout', 'Layout', 'pdf-n-up=N-up, pdf-booklet=Booklet, pdf-crop=Crop, pdf-margins=Margins, pdf-resize=Resize pages'),
+      group('read', 'Read & inspect', 'pdf-viewer=Viewer, pdf-presentation=Present, pdf-word-counter=Word count, pdf-compare=Compare text, pdf-inspector=Metadata, pdf-structure=Structure, pdf-page-counter=Page count, pdf-page-dimensions=Page sizes, pdf-version=Version, pdf-fonts=Fonts, pdf-color-space=Colour spaces, pdf-size-analyzer=Size breakdown'),
+      group('clean', 'Shrink & clean', 'pdf-compress=Re-pack smaller, pdf-remove-metadata=Remove metadata, pdf-flatten=Flatten form, pdf-attachments=Extract attachments, pdf-images=Extract images'),
+      group('security', 'Passwords & redaction', 'pdf-redact=Redact, pdf-protect=Add a password, pdf-restrict=Restrict permissions, pdf-unlock=Remove password, pdf-change-password=Change password'),
+    ],
+  },
+  {
+    slug: 'text', title: 'Text', heading: 'Text tools', glyph: 'TXT', category: 'text',
+    blurb: 'Count, change case, compare, clean up and pull things out of text.',
+    verbs: 'Count · change case · diff · clean up · extract',
+    featured: [{ id: 'word-counter', kicker: 'Most used' }, { id: 'diff-checker', kicker: 'Compare two texts' }],
+    groups: [
+      group('count', 'Count', 'text-stats=Words & characters, text-analyzer=Analyse, reading-time=Reading time, sentence-counter=Sentences, paragraph-counter=Paragraphs, duplicate-word-finder=Duplicate words, repeated-phrase-finder=Repeated phrases'),
+      group('case', 'Change case', 'case-convert=Any case, title-case=Title Case, sentence-case=Sentence case, uppercase=UPPERCASE, lowercase=lowercase, camel-case=camelCase, pascal-case=PascalCase, snake-case=snake_case, constant-case=CONSTANT_CASE, dot-case=dot.case, path-case=path/case, slugify=Slug'),
+      group('clean', 'Clean up', 'text-cleaner=Clean text, remove-duplicate-lines=Remove duplicate lines, remove-empty-lines=Remove empty lines, remove-extra-spaces=Remove extra spaces, trim-whitespace=Trim, smart-quotes=Straighten quotes, strip-html-tags=Strip HTML, fancy-to-plain-text=Fancy to plain, whitespace-visualizer=Show whitespace'),
+      group('lines', 'Lines & edits', 'text-diff=Compare two texts, find-replace=Find and replace, sort-lines=Sort lines, reverse-lines=Reverse lines, shuffle-lines=Shuffle lines, line-numbers=Number lines'),
+      group('extract', 'Extract', 'extract-emails=Emails, extract-urls=URLs, extract-phone-numbers=Phone numbers, extract-numbers=Numbers, extract-hashtags=Hashtags, extract-mentions=Mentions, markdown-link-extractor=Markdown links'),
+      group('markdown', 'Markdown & documents', 'markdown-to-html=Markdown to HTML, html-to-markdown=HTML to Markdown, markdown-toc=Table of contents, markdown-formatter=Format Markdown, latex-editor=LaTeX editor, lorem-ipsum=Lorem ipsum'),
+      group('fancy', 'Fancy text', 'fancy-text-generator=Fancy text, bold-text-generator=Bold, italic-text-generator=Italic, cursive-text-generator=Cursive, strikethrough-text=Strikethrough, upside-down-text=Upside down, small-caps-text=Small caps, bubble-text=Bubble'),
+    ],
+  },
+  {
+    slug: 'code', title: 'Code', heading: 'Code tools', glyph: '{ }', category: 'developer',
+    blurb: 'Encode and decode, format, test regular expressions and build requests, exactly.',
+    verbs: 'Format · minify · encode · decode · generate',
+    featured: [{ id: 'html-playground', kicker: 'Playground · in your browser' }, { id: 'base64-encode', kicker: 'Most used' }],
+    groups: [
+      group('encode', 'Encode & decode', 'base64-encode=Base64 encode, base64-decode=Base64 decode, url-encode=URL encode, url-decode=URL decode, html-entities=HTML encode, html-decode=HTML decode, json-escape=JSON escape, json-unescape=JSON unescape, hex-encoder=Hex encode, hex-decoder=Hex decode, base32-encoder=Base32, binary-converter=To binary, ascii-converter=To ASCII codes, octal-converter=To octal, unicode-converter=Unicode escape, code-point-converter=Code points, unicode-inspector=Inspect Unicode, rot13=ROT13, morse-code=Morse code'),
+      group('format', 'Format & minify', 'css-formatter=Format CSS, css-minifier=Minify CSS, html-formatter=Format HTML, html-minifier=Minify HTML, sql-formatter=Format SQL, sql-minifier=Minify SQL, xml-formatter=Format XML, xml-validator=Validate XML, yaml-formatter=Format YAML, code-to-image=Code to image'),
+      group('json', 'JSON & YAML', 'json-path=JSONPath, json-flatten=Flatten JSON, json-unflatten=Unflatten JSON, json-to-typescript=To TypeScript, yaml-to-json=YAML to JSON, json-to-yaml=JSON to YAML'),
+      group('generate', 'Generate', 'mock-data-generator=Mock data, csv-to-sql=CSV to SQL, json-to-sql=JSON to SQL, sql-in-clause=SQL IN list, hash-generator=Hashes, nanoid-generator=Nano ID, jwt-generator=Sign a JWT, gitignore-generator=.gitignore'),
+      group('web', 'Web & HTTP', 'http-client=HTTP client, curl-converter=Convert cURL, curl-generator=cURL, fetch-generator=fetch(), axios-generator=Axios, httpie-generator=HTTPie, http-status=Status codes, http-headers-reference=Headers, mime-lookup=MIME types, user-agent=User agent, url-parser=Parse a URL, query-string-parser=Parse a query, query-string-builder=Build a query, url-cleaner=Clean a URL, utm-cleaner=Strip UTM, utm-builder=UTM link'),
+      group('regex', 'Regular expressions', 'regex-tester=Test, regex-match-extractor=Extract matches, regex-splitter=Split, regex-escape=Escape, regex-library=Pattern library'),
+      group('git', 'Git & versions', 'git-commands=Git commands, conventional-commit=Commit message, git-branch-name=Branch name, github-url-parser=GitHub URL, semver-parser=Parse a version, semver-calculator=Bump a version, semver-compare=Compare versions, semver-sort=Sort versions, cron-helper=Explain cron'),
+      group('network', 'Network & system', 'subnet-calculator=Subnet, cidr-splitter=Split CIDR, ip-range-to-cidr=Range to CIDR, ipv6-calculator=IPv6, ip-converter=IP formats, chmod-calculator=chmod, ascii-table=ASCII table'),
+      group('playgrounds', 'Playgrounds', 'html-playground=HTML + CSS + JS, css-playground=CSS, javascript-playground=JavaScript, browser-info=Browser info, keyboard-tester=Keyboard tester'),
+    ],
+  },
+  {
+    slug: 'data', title: 'Data', heading: 'Data tools', glyph: 'CSV', category: 'data',
+    blurb: 'Format and check JSON, clean and convert CSV, and work out statistics.',
+    verbs: 'CSV ⇄ JSON · validate · query · chart',
+    featured: [{ id: 'csv-studio', kicker: 'Workbench · in your browser' }, { id: 'json-format', kicker: 'Most used' }],
+    groups: [
+      group('json', 'JSON', 'json-format=Format, json-validate=Validate, json-minify=Minify, json-diff=Compare, json-schema=Schema, json-studio=JSON workbench, json-viewer=Tree viewer'),
+      group('csv', 'CSV', 'csv-studio=CSV workbench, csv-chart=Chart, csv-validator=Validate, csv-analyzer=Analyse columns, csv-cleaner=Clean, csv-duplicates=Duplicate rows, csv-split-column=Split a column, csv-merge-columns=Merge columns, csv-sort-filter=Sort and filter'),
+      group('convert', 'Convert', 'csv-to-json=CSV to JSON, json-to-csv=JSON to CSV, csv-delimiter-converter=Change delimiter, tsv-to-csv=TSV to CSV, csv-to-tsv=CSV to TSV'),
+      group('statistics', 'Statistics', 'statistics-calculator=Statistics, percentile-calculator=Percentiles'),
+    ],
+  },
+  {
+    slug: 'numbers', title: 'Numbers & dates', heading: 'Number and date tools', glyph: '123', category: 'utilities',
+    blurb: 'Calculators, unit converters, dates and time zones, random picks and QR codes.',
+    verbs: 'Calculators · units · time zones · durations',
+    featured: [{ id: 'scientific-calculator', kicker: 'Most used' }, { id: 'unit-converter', kicker: 'Every unit' }],
+    groups: [
+      group('maths', 'Maths', 'scientific-calculator=Calculator, percentage-calculator=Percentage, percentage-change=Percent change, ratio-calculator=Ratio, proportion-calculator=Proportion, average-calculator=Average, weighted-average=Weighted average, exponent-calculator=Powers and roots, factorial-calculator=Factorial, fraction-calculator=Fractions, gcd-lcm=GCD and LCM, prime-checker=Prime check, modulo-calculator=Modulo, logarithm-calculator=Logarithm, quadratic-solver=Quadratic'),
+      group('money', 'Money', 'loan-calculator=Loan, mortgage-calculator=Mortgage, compound-interest=Compound interest, simple-interest=Simple interest, cagr-calculator=CAGR, rule-of-72=Rule of 72, sip-calculator=SIP, savings-goal=Savings goal, inflation-calculator=Inflation, discount-calculator=Discount, vat-calculator=VAT and sales tax, tip-calculator=Tip and split, unit-price=Unit price'),
+      group('units', 'Units', 'unit-converter=Any unit, length-converter=Length, weight-converter=Weight, area-converter=Area, volume-converter=Volume, speed-converter=Speed, temperature-converter=Temperature, bytes-converter=Bytes, aspect-ratio=Aspect ratio, dpi-calculator=DPI and print size, resolution-calculator=Resolution'),
+      group('time', 'Dates & time', 'timestamp-convert=Timestamps, date-difference=Days between, add-days=Add days, duration-calculator=Duration, time-calculator=Add up times, relative-time=Relative time, week-number=Week number, iso-8601-formatter=ISO 8601, working-days=Working days, timezone-converter=Time zones, world-clock=World clock, stopwatch=Stopwatch, timer=Countdown timer, pomodoro-timer=Pomodoro'),
+      group('everyday', 'Everyday', 'age-calculator=Age, bmi-calculator=BMI, calorie-calculator=Calories, pace-calculator=Running pace, fuel-cost-calculator=Fuel cost, electricity-cost-calculator=Electricity cost'),
+      group('formats', 'Number formats', 'number-base-converter=Number bases, roman-numerals=Roman numerals, number-to-words=Number to words, amount-in-words=Amount in words'),
+      group('random', 'Random', 'random-number=Number, random-picker=Pick from a list, dice-roller=Dice, coin-flip=Coin flip, random-name=Name, random-color=Colour'),
+      group('codes', 'QR & barcodes', 'qr-generator=QR code, wifi-qr=Wi-Fi QR, vcard-qr=Contact QR, qr-scanner=Read a QR code, barcode-generator=Barcode, ean-barcode=EAN-13, upc-barcode=UPC-A'),
+    ],
+  },
+  {
+    slug: 'security', title: 'Security', heading: 'Security tools', glyph: 'KEY', category: 'security',
+    blurb: 'Hashes, passwords, keys and encryption, from a secure random source.',
+    verbs: 'Hashes · passwords · keys · tokens',
+    featured: [{ id: 'password-generator', kicker: 'Most used' }, { id: 'hash-sha256', kicker: 'Exact hashes' }],
+    groups: [
+      group('passwords', 'Passwords & secrets', 'password-generate=Password, passphrase-generator=Passphrase, pin-generator=PIN, secret-generator=Secret key, random-string=Random string, random-hex=Random hex, random-base64=Random Base64, uuid-generate=UUID, totp-generator=TOTP code'),
+      group('hashes', 'Hashes', 'hash-sha256=SHA-256, hash-sha512=SHA-512, hash-sha1=SHA-1, hash-md5=MD5, file-hash=Hash a file'),
+      group('keys', 'Keys & tokens', 'key-pair-generator=Key pair, rsa-key-generator=RSA key, ssh-key-generator=SSH key, jwt-decode=Decode a JWT'),
+      group('encrypt', 'Encrypt & hide', 'encrypt-text=Encrypt text, decrypt-text=Decrypt text, encrypt-file=Encrypt a file, decrypt-file=Decrypt a file, text-redactor=Redact text, exif-viewer=Read photo EXIF'),
+    ],
+  },
+  {
+    slug: 'design', title: 'Design', heading: 'Design tools', glyph: 'CLR', category: 'design',
+    blurb: 'Colours, CSS effects, type scales, fonts and SVG.',
+    verbs: 'Colours · gradients · CSS · fonts · icons',
+    featured: [{ id: 'color-convert', kicker: 'Most used' }, { id: 'contrast-checker', kicker: 'Accessibility' }],
+    groups: [
+      group('colour', 'Colour', 'color-convert=Convert colours, palette-generator=Palette, contrast-checker=Contrast, gradient-generator=Gradient, mesh-gradient-generator=Mesh gradient, color-blindness-simulator=Colour-blindness'),
+      group('css', 'CSS effects', 'css-shadow=Box shadow, border-radius=Border radius, text-shadow-generator=Text shadow, css-button-generator=Button, glassmorphism-generator=Glassmorphism, neumorphism-generator=Neumorphism, neo-brutalism-generator=Neo-brutalism, css-blob-generator=Blob, pattern-generator=Pattern, css-noise-generator=Noise background, noise-texture-generator=Noise texture'),
+      group('type', 'Type & spacing', 'type-scale=Type scale, clamp-generator=clamp(), px-to-rem=px to rem, viewport-calculator=Viewport units, spacing-calculator=Spacing scale, golden-ratio=Golden ratio, grid-calculator=Grid snap, font-pairing=Font pairing, font-inspector=Inspect a font'),
+      group('svg', 'SVG', 'svg-tools=SVG viewer, svg-optimizer=Optimise SVG, svg-inspector=Inspect SVG, svg-to-png=SVG to PNG'),
+    ],
+  },
+  {
+    slug: 'files', title: 'Files', heading: 'File tools', glyph: 'ZIP', category: 'files',
+    blurb: 'Zip and unzip, inspect, compare and rename files.',
+    verbs: 'Zip · unzip · checksums · hex view',
+    featured: [{ id: 'file-inspector', kicker: 'Most used' }, { id: 'zip-extract', kicker: 'Archives' }],
+    groups: [
+      group('archives', 'Archives', 'zip-create=Make a ZIP, zip-extract=Unzip, zip-browser=List a ZIP'),
+      group('inspect', 'Inspect', 'file-inspector=Inspect, file-type-detector=Detect the type, file-size-analyzer=Sizes, folder-inspector=Files by type, hex-dump=Hex view'),
+      group('compare', 'Compare & rename', 'file-compare=Compare, duplicate-files=Find duplicates, batch-rename=Rename many'),
+    ],
+  },
+  {
+    slug: 'audio-video', title: 'Audio & video', heading: 'Audio and video tools', glyph: 'A/V', category: 'media',
+    blurb: 'Trim, convert, compress and record sound and video on your device.',
+    verbs: 'Record · trim · convert · compress · extract audio',
+    featured: [{ id: 'voice-recorder', kicker: 'Recorder · in your browser' }, { id: 'video-compress', kicker: 'Most used' }],
+    groups: [
+      group('record', 'Record', 'voice-recorder=Voice, screen-recorder=Screen, webcam-recorder=Webcam video, webcam-photo=Webcam photo'),
+      group('convert', 'Convert', 'audio-converter=Convert audio, video-converter=Convert video, extract-audio=Audio from video, video-to-gif=Video to GIF'),
+      group('audio', 'Edit audio', 'audio-trimmer=Trim, audio-joiner=Join, audio-volume=Volume, audio-fade=Fade, normalize-audio=Normalize, remove-silence=Remove silence, audio-speed=Speed, audio-tempo=Tempo, audio-pitch=Pitch, reverse-audio=Reverse, stereo-to-mono=Channels'),
+      group('video', 'Edit video', 'video-trim=Trim, video-compress=Compress, video-resize=Resize, video-crop=Crop, video-rotate=Rotate and flip, video-speed=Speed, mute-video=Mute'),
+      group('inspect', 'Inspect & frames', 'audio-inspector=Inspect audio, video-inspector=Inspect video, audio-waveform=Waveform, audio-spectrogram=Spectrogram, video-frames=Frames, video-thumbnails=Thumbnail sheet, gif-frames=GIF frames'),
+      group('sound', 'Make sound', 'tone-generator=Tone, noise-generator=Noise, frequency-sweep=Sweep, binaural-beats=Binaural beats, dtmf-generator=Phone tones, metronome=Metronome'),
+    ],
+  },
+  {
+    slug: 'social', title: 'Social', heading: 'Social media tools', glyph: 'SOC', category: 'social', minor: true,
+    blurb: 'Write posts that fit, and size images for every platform.',
+    verbs: 'Character limits · captions · threads · image sizes',
+    featured: [{ id: 'social-image-resizer', kicker: 'Most used' }, { id: 'social-character-counter', kicker: 'Before you post' }],
+    groups: [
+      group('write', 'Write posts', 'social-character-counter=Character limits, caption-formatter=Caption line breaks, hashtag-formatter=Hashtags, thread-splitter=Split a thread'),
+      group('images', 'Size images', 'social-image-resizer=Any platform, instagram-post-image=Instagram post, instagram-story-image=Instagram story, linkedin-post-image=LinkedIn post, linkedin-banner-image=LinkedIn banner, x-post-image=X post, x-header-image=X header, youtube-thumbnail-image=YouTube thumbnail, youtube-banner-image=YouTube banner, og-image-maker=Open Graph, profile-picture-maker=Profile picture'),
+    ],
+  },
+  {
+    slug: 'business', title: 'Business', heading: 'Business tools', glyph: 'BIZ', category: 'business', minor: true,
+    blurb: 'Marketing maths, pricing, and invoices, quotes and receipts.',
+    verbs: 'Invoices · margins · ROI · ad metrics',
+    featured: [{ id: 'invoice-generator', kicker: 'Most used' }, { id: 'profit-margin', kicker: 'Pricing' }],
+    groups: [
+      group('documents', 'Documents', 'invoice-generator=Invoice, invoice-hours=Timesheet invoice, bill-generator=Bill, proforma-invoice=Pro forma invoice, quote-generator=Quote, purchase-order=Purchase order, receipt-generator=Receipt, credit-note=Credit note, packing-slip=Packing slip, expense-report=Expense report'),
+      group('pricing', 'Pricing & pay', 'profit-margin=Profit margin, markup-calculator=Markup, break-even-calculator=Break-even, revenue-calculator=Revenue, commission-calculator=Commission, salary-calculator=Salary, freelance-rate-calculator=Freelance rate'),
+      group('marketing', 'Marketing', 'roi-calculator=ROI, roas-calculator=ROAS, conversion-rate=Conversion rate, ctr-calculator=CTR, cpc-calculator=CPC, cpm-calculator=CPM'),
+    ],
+  },
+];
+
+/** Jobs shown first on the home page. Ids may be tools, apps or aliases. */
+export const COMMON_JOBS: { title: string; blurb: string; id: string }[] = [
+  { title: 'Shrink images', blurb: 'Smaller files with a quality setting', id: 'image-compress' },
+  { title: 'Merge PDFs', blurb: 'Combine files in the order you choose', id: 'pdf-merge' },
+  { title: 'Format JSON', blurb: 'Indent, sort keys, catch errors', id: 'json-format' },
+  { title: 'Convert images', blurb: 'PNG, JPG, WebP, AVIF in any direction', id: 'image-convert' },
+  { title: 'Count words', blurb: 'Words, characters, lines and bytes', id: 'word-counter' },
+  { title: 'Strong passwords', blurb: 'Random, from a secure source', id: 'password-generator' },
+  { title: 'PDF to images', blurb: 'Every page as a PNG', id: 'pdf-to-png' },
+  { title: 'Strip photo data', blurb: 'Remove GPS and camera details', id: 'exif-remover' },
+];
+
+/**
+ * Tools that are quick and take no files but are still too slow, or too costly, to
+ * run on every keystroke (key generation, encryption with key stretching, PDF output).
+ * The website gives them a Run button instead of running them as you type.
+ */
+export const HEAVY = new Set([
+  'rsa-key-generator', 'ssh-key-generator', 'key-pair-generator', 'encrypt-text', 'decrypt-text',
+  'text-to-pdf', 'markdown-to-pdf', 'html-to-pdf', 'code-to-image', 'jwt-generator',
+]);
+
+interface Placement { section: Section; group: JobGroup; label: string }
+const placements = new Map<string, Placement>();
+for (const section of SECTIONS) {
+  for (const entry of section.groups) {
+    for (const item of entry.items) placements.set(item.id, { section, group: entry, label: item.label });
+  }
+}
+
+/** Where a tool or app sits, or undefined if the taxonomy does not list it. */
+export const placeOf = (id: string): Placement | undefined => placements.get(id);
+
+export const sectionBySlug = (slug: string): Section | undefined => SECTIONS.find((section) => section.slug === slug);
+
+/** Every id the taxonomy lists, in order, with repeats (the test checks there are none). */
+export const listedIds = (): string[] => SECTIONS.flatMap((section) => section.groups.flatMap((entry) => entry.items.map((item) => item.id)));

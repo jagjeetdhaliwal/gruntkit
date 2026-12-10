@@ -1,0 +1,45 @@
+// Small helpers shared by the site's pages: an element builder, copying to the
+// clipboard, and a way to move to another page without reloading.
+
+export type Child = Node | string | null | undefined | false;
+type Props<K extends keyof HTMLElementTagNameMap> = Partial<HTMLElementTagNameMap[K]> & { attrs?: Record<string, string>; dataset?: Record<string, string> };
+
+/** Element builder. Text is always set as text, never as HTML. */
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props<K> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const { attrs, dataset, ...rest } = props;
+  const el = Object.assign(document.createElement(tag), rest);
+  for (const [key, value] of Object.entries(attrs ?? {})) el.setAttribute(key, value);
+  for (const [key, value] of Object.entries(dataset ?? {})) el.dataset[key] = value;
+  el.append(...children.filter((c): c is Node | string => Boolean(c)));
+  return el;
+}
+
+/** Copy text and say so on the button for a moment. */
+export async function copyText(text: string, button: HTMLButtonElement): Promise<void> {
+  const label = button.dataset.label ?? button.textContent ?? 'Copy';
+  button.dataset.label = label;
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = 'Copied';
+  } catch {
+    button.textContent = 'Copy failed';
+  }
+  setTimeout(() => (button.textContent = label), 1500);
+}
+
+let go: (path: string) => void = (path) => location.assign(path);
+
+/** Set by main.ts: show another page of the site without reloading. */
+export const setNavigator = (fn: (path: string) => void): void => { go = fn; };
+export const navigate = (path: string): void => go(path);
+
+// A file chosen on the home page, handed to the tool picked for it. It stays in
+// memory: it is never put in the address or stored.
+let handoff: { id: string; file: File } | undefined;
+export const handOver = (id: string, file: File): void => { handoff = { id, file }; };
+export function takeHandoff(id: string): File | undefined {
+  if (handoff?.id !== id) return undefined;
+  const { file } = handoff;
+  handoff = undefined;
+  return file;
+}

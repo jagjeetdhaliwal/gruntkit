@@ -44,6 +44,12 @@
 .ph-slider input[type="number"] { padding: 6px 8px; }
 .ph-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .ph-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* Paired actions sit in equal columns so they line up under their fields. */
+.ph-btns2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.ph-btns2 > button { width: 100%; margin: 0; }
+.ph-group > .field { margin-bottom: 10px; }
+.ph-group > .field select { width: 100%; }
+.ph-group > .check, .ph-group > label { margin-bottom: 10px; }
 .ph-grid4 .field, .ph-grid2 .field { margin-bottom: 10px; }
 .ph-grid4 input, .ph-grid2 input { padding: 6px 8px; }
 .ph-looks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }

@@ -1,0 +1,127 @@
+// The smaller pages, loaded when opened: For agents, Recent and Your data.
+import { copyText, h } from './dom.ts';
+import { lookup } from './entries.ts';
+import { when } from './home.ts';
+import { ffmpegNotice } from './tool-page.ts';
+import { CHANGED, KEYS, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
+
+const MCP_CONFIG = `{
+  "mcpServers": {
+    "gruntkit": { "command": "npx", "args": ["-y", "gruntkit", "mcp"] }
+  }
+}`;
+
+function snippet(label: string, code: string): HTMLElement {
+  const button = h('button', { type: 'button', className: 'btn copy', textContent: 'Copy' });
+  button.addEventListener('click', () => void copyText(code, button));
+  return h('div', { className: 'snippet' }, h('span', { className: 'label', textContent: label }), h('pre', {}, h('code', { textContent: code })), button);
+}
+
+const intro = (title: string, lede: string | Node) => h('header', { className: 'page-head' }, h('h1', { className: 'tool-title', textContent: title }), h('p', { className: 'lede' }, lede));
+
+export function renderAgents(main: HTMLElement): void {
+  main.replaceChildren(h('div', { className: 'prose' },
+    intro('For agents', 'Language models are unreliable at exact, mechanical work: counting characters, hashing, encoding, diffing. Gruntkit gives them deterministic tools for it. Every tool takes plain arguments and returns plain text.'),
+    h('h2', { textContent: 'MCP server' }),
+    snippet('Config for MCP clients', MCP_CONFIG),
+    snippet('Claude Code', 'claude mcp add gruntkit -- npx -y gruntkit mcp'),
+    h('p', { className: 'note', textContent: 'The server lists three tools (search_tools, describe_tool, run_tool) so the full catalog does not fill your context. Add --tools id,id to list chosen tools directly, or --all for every tool.' }),
+    h('h2', { textContent: 'Command line' }),
+    snippet('Find a tool', 'npx -y gruntkit search merge pdf'),
+    snippet('List tools as JSON', 'npx -y gruntkit list --json'),
+    snippet('See a tool’s parameters', 'npx -y gruntkit describe json-format'),
+    snippet('Run with structured output', 'echo \'{"b":1,"a":2}\' | npx -y gruntkit json-format --sort-keys --json'),
+    h('h2', { textContent: 'Discovery' }),
+    h('p', {}, h('a', { href: '/catalog.json', textContent: 'catalog.json' }), ' lists every tool with a JSON Schema for its input. ', h('a', { href: '/llms.txt', textContent: 'llms.txt' }), ' is the short version.'),
+    h('h2', { textContent: 'Audio and video' }),
+    h('p', { className: 'note', textContent: 'The media tools need FFmpeg. The command line and MCP server use the ffmpeg and ffprobe on your PATH (brew install ffmpeg, apt install ffmpeg, or ffmpeg.org); Gruntkit does not ship them.' }),
+    ffmpegNotice(),
+  ));
+}
+
+export function renderRecent(main: HTMLElement): () => void {
+  const list = h('ul', { className: 'card-list big' });
+  const clear = h('button', { type: 'button', className: 'btn', textContent: 'Clear recent' });
+  clear.addEventListener('click', () => clearRecent());
+  const draw = () => {
+    const items = recent().filter((item) => lookup(item.id));
+    clear.hidden = items.length === 0;
+    list.replaceChildren(...(items.length ? items.map((item) => {
+      const entry = lookup(item.id)!;
+      const remove = h('button', { type: 'button', className: 'x-btn', textContent: '×', attrs: { 'aria-label': `Remove ${entry.name} from recent` } });
+      remove.addEventListener('click', () => removeRecent(item.id));
+      return h('li', { className: 'row' }, h('a', { href: `/${item.id}`, className: 'row-link' },
+        h('span', { className: 'row-name', textContent: entry.name }), h('span', { className: 'tid dim', textContent: item.id }), h('span', { className: 'small', textContent: when(item.at) })), remove);
+    }) : [h('li', { className: 'empty-row', textContent: 'Nothing yet. The tools you open appear here, newest first.' })]));
+  };
+  draw();
+  addEventListener(CHANGED, draw);
+  main.replaceChildren(h('div', { className: 'prose' },
+    intro('Recent', 'The last 20 tools you opened, kept in this browser only. Search ranks them a little higher.'),
+    h('div', { className: 'card' }, list), h('div', { className: 'actions' }, clear)));
+  return () => removeEventListener(CHANGED, draw);
+}
+
+const KEPT: { key: string; what: string; why: string; where: string }[] = [
+  { key: KEYS.theme, what: 'Theme', why: 'Light or dark, if you picked one with the header button.', where: 'Header button' },
+  { key: KEYS.sidebar, what: 'Sidebar size', why: 'Whether you collapsed the sidebar.', where: 'Sidebar button' },
+  { key: KEYS.recent, what: 'Recently used tools', why: 'The last 20 tools you opened and when. Shown on the home page and used to order search results.', where: 'Clear on the home page' },
+  { key: KEYS.favourites, what: 'Favourites', why: 'The tools you starred. Export them to move to another browser.', where: 'Manage on the favourites page' },
+];
+
+export function renderYourData(main: HTMLElement): () => void {
+  const rows = h('div', { className: 'kept' });
+  const total = h('strong');
+  const erase = h('button', { type: 'button', className: 'btn-danger', textContent: 'Erase all' });
+  const confirmBox = h('div', { className: 'confirm', hidden: true, attrs: { role: 'group', 'aria-label': 'Confirm erasing' } });
+  const done = h('p', { className: 'small', attrs: { 'aria-live': 'polite' } });
+
+  const draw = () => {
+    const all = stored();
+    const size = new Map(all.map((entry) => [entry.key, entry.bytes]));
+    rows.replaceChildren(...KEPT.map((item) => h('div', { className: 'kept-row' },
+      h('div', { className: 'kept-what' }, h('span', { className: 'kept-name', textContent: item.what }), h('span', { className: 'small', textContent: item.why })),
+      h('span', { className: 'kept-size', textContent: size.has(item.key) ? formatBytes(size.get(item.key)!) : 'Not stored' }),
+      h('span', { className: 'kept-where', textContent: item.where }))));
+    // Anything else on this site's storage is listed too, so the page is the whole truth.
+    const known = new Set(KEPT.map((item) => item.key));
+    for (const entry of all.filter((item) => !known.has(item.key))) {
+      rows.append(h('div', { className: 'kept-row' },
+        h('div', { className: 'kept-what' }, h('span', { className: 'kept-name', textContent: entry.key }), h('span', { className: 'small', textContent: entry.key.startsWith(PREFIX) ? 'Left by another version of this site.' : 'Not written by Gruntkit’s own pages.' })),
+        h('span', { className: 'kept-size', textContent: formatBytes(entry.bytes) }), h('span', { className: 'kept-where', textContent: 'Erase all' })));
+    }
+    const bytes = all.reduce((sum, entry) => sum + entry.bytes, 0);
+    total.textContent = bytes === 0 ? 'Nothing is' : `${formatBytes(bytes)} ${bytes === 1 ? 'is' : 'are'}`;
+    erase.disabled = bytes === 0;
+  };
+
+  const yes = h('button', { type: 'button', className: 'btn-danger', textContent: 'Yes, erase everything' });
+  const no = h('button', { type: 'button', className: 'btn', textContent: 'Keep it' });
+  confirmBox.append(h('p', { textContent: 'Erase your theme, sidebar setting, recent tools and favourites from this browser? This cannot be undone.' }), h('div', { className: 'actions' }, yes, no));
+  erase.addEventListener('click', () => { confirmBox.hidden = false; erase.hidden = true; no.focus(); });
+  no.addEventListener('click', () => { confirmBox.hidden = true; erase.hidden = false; erase.focus(); });
+  yes.addEventListener('click', () => {
+    eraseAll();
+    confirmBox.hidden = true;
+    erase.hidden = false;
+    done.textContent = 'Erased. This browser now keeps nothing for Gruntkit.';
+    erase.focus();
+  });
+
+  draw();
+  addEventListener(CHANGED, draw);
+  main.replaceChildren(h('div', { className: 'prose' },
+    intro('Your data', 'There are no accounts, and the tools run on your device, so no server ever sees your files or what you type into a tool. This browser keeps a few small things so the site remembers you. This is all of it.'),
+    h('section', { className: 'block' }, h('h2', { textContent: 'Kept in this browser' }), rows),
+    h('section', { className: 'block' }, h('h2', { textContent: 'What leaves your device' }),
+      h('ul', { className: 'leaves' },
+        h('li', {}, h('strong', { textContent: 'AI search, when you choose “Ask AI”.' }), ' The words you typed go to Cloudflare AI Search to pick a tool. Files never do.'),
+        h('li', {}, h('strong', { textContent: 'Requests you send with the HTTP client.' }), ' They go to the address you enter, as you wrote them.'),
+        h('li', {}, h('strong', { textContent: 'Page requests.' }), ' Cloudflare, which hosts the site, sees which pages are loaded, as with any website.'))),
+    h('section', { className: 'erase-box' },
+      h('div', {}, h('h2', { textContent: 'Erase everything' }),
+        h('p', {}, total, ' stored here. Erasing resets the theme and sidebar and removes your history and favourites.'), done),
+      h('div', {}, erase, confirmBox)),
+  ));
+  return () => removeEventListener(CHANGED, draw);
+}

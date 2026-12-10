@@ -1,14 +1,16 @@
-// Runs after `vite build web`. Writes one HTML page per tool, browser app and alias
-// (web/dist/<id>.html, served at /<id>), so each has its own address, title,
-// description and readable content before any script runs. Also writes
-// sitemap.xml, robots.txt and 404.html.
+// Runs after `vite build web`. Writes one HTML page per tool, browser app, alias and
+// section (web/dist/<id>.html, served at /<id>), so each has its own address, title,
+// description and readable content before any script runs, inside the same frame
+// (sidebar, top bar) the live site draws. Also writes sitemap.xml, robots.txt and 404.html.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
-import { aliases, type Alias } from '../src/aliases.ts';
+import { aliases } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
-import { CATEGORIES, type Args, type Tool } from '../src/registry.ts';
+import type { Args, Tool } from '../src/registry.ts';
+import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
+import { categoryHtml, crumbHtml, esc, homeHtml, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
 const dist = new URL('../web/dist/', import.meta.url);
@@ -23,21 +25,41 @@ try {
   await server.close();
 }
 
-const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const flag = (key: string) => `--${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
 const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
-const heading = (category: string) => (category === 'pdf' ? 'PDF' : category.charAt(0).toUpperCase() + category.slice(1));
+
+// Every page the site can show, for names in lists and links.
+const entries = new Map<string, Entry>();
+for (const tool of tools) entries.set(tool.id, { id: tool.id, name: tool.name, description: tool.description, category: tool.category, keywords: tool.keywords, kind: 'tool' });
+for (const app of apps) entries.set(app.id, { id: app.id, name: app.name, description: app.description, category: app.category, keywords: app.keywords ?? [], kind: 'app' });
+for (const alias of aliases) {
+  const target = entries.get(alias.target);
+  if (target) entries.set(alias.id, { id: alias.id, name: alias.name, description: alias.blurb, category: target.category, keywords: alias.keywords ?? [], kind: 'alias', target: alias.target });
+}
+const lookup = (id: string) => entries.get(id);
+
+// The taxonomy must place every tool and app exactly once (test/taxonomy.test.ts checks it too).
+const listed = listedIds();
+for (const id of [...tools.map((tool) => tool.id), ...apps.map((app) => app.id)]) {
+  if (listed.filter((other) => other === id).length !== 1) throw new Error(`prerender: ${id} is not in exactly one group of src/taxonomy.ts`);
+}
 
 interface Page {
   path: string;
   title: string;
   description: string;
   body: string;
+  /** The breadcrumb after "Home". */
+  trail?: [string, string?][];
   index?: boolean;
   app?: boolean;
+  /** Structured data other than the WebApplication of a tool or app page. */
+  ld?: object;
 }
 
-function page({ path, title, description, body, index = true, app }: Page): string {
+const sidebar = sidebarHtml();
+
+function page({ path, title, description, body, trail = [], index = true, app, ld }: Page): string {
   const url = `${SITE}/${path}`;
   const head = [
     `<meta property="og:type" content="website">`,
@@ -52,11 +74,15 @@ function page({ path, title, description, body, index = true, app }: Page): stri
       applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     }).replace(/</g, '\\u003c')}</script>`,
+    ld ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...ld, url }).replace(/</g, '\\u003c')}</script>` : '',
   ].filter(Boolean).join('\n  ');
   const swaps: [RegExp, string][] = [
     [/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`],
     [/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(description)}">`],
     [/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${esc(url)}">\n  ${head}`],
+    [/<nav class="side-nav" id="side-nav" aria-label="Main"><\/nav>/, `<nav class="side-nav" id="side-nav" aria-label="Main">${sidebar}</nav>`],
+    [/<nav class="crumb" id="crumb" aria-label="Breadcrumb"><\/nav>/, `<nav class="crumb" id="crumb" aria-label="Breadcrumb">${crumbHtml(trail)}</nav>`],
+    [/<span class="search-label">Search tools<\/span>/, `<span class="search-label">Search ${totalCount()} tools</span>`],
     [/<main id="main" tabindex="-1"><\/main>/, `<main id="main" tabindex="-1"><div class="prerendered">${body}</div></main>`],
   ];
   let html = template;
@@ -83,16 +109,48 @@ function shownExamples(tool: Tool, command: string) {
     .filter((example) => example.command.length <= 600);
 }
 
-function details(pageId: string, tool: Tool, command: string): string {
+function details(pageId: string, tool: Tool, command: string): { html: string; first?: string } {
   const shown = shownExamples(tool, command);
   const params = Object.entries(tool.params);
-  return `<section class="details" id="details" data-path="${esc(pageId)}">`
-    + (shown.length ? `<h2>Examples</h2>` + shown.map((example) => `${example.title ? `<p>${esc(example.title.charAt(0).toUpperCase() + example.title.slice(1))}.</p>` : ''}<div class="snippet"><span class="label">Command</span><pre><code>${esc(example.command)}</code></pre></div><div class="snippet"><span class="label">Result</span><pre><code>${esc(example.output)}</code></pre></div>`).join('') : '')
-    + (params.length ? `<h2>Options</h2><dl>${params.map(([key, param]) => `<dt>${esc(key)}</dt><dd>${esc(param.description)}${param.type === 'enum' ? ` One of: ${esc(param.values!.join(', '))}.` : ''}${param.required ? ' Required.' : param.default !== undefined && param.default !== '' ? ` Default: ${esc(String(param.default))}.` : ''}</dd>`).join('')}</dl>` : '')
-    + `<p class="empty">Runs on your device: nothing you enter is uploaded. Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
+  const html = `<section class="details" id="details" data-path="${esc(pageId)}">`
+    + (shown.length ? `<h2>Examples</h2>` + shown.map((example) => `<div class="example">${example.title ? `<p>${esc(example.title.charAt(0).toUpperCase() + example.title.slice(1))}.</p>` : ''}<pre class="cli"><code>$ ${esc(example.command)}\n${esc(example.output)}</code></pre></div>`).join('') : '')
+    + (params.length ? `<h2>Options</h2><dl>${params.map(([key, param]) => `<dt>${esc(key)}</dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${param.values!.map((value) => `<code>${esc(value)}</code>`).join(', ')}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
+    + `<p class="note">Runs on your device: nothing you enter is uploaded. Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
+  const first = shown[0];
+  return { html, first: first && `$ ${first.command}\n${first.output}` };
 }
 
-const crumb = (category: string, id: string) => `<p class="crumb"><a href="/">tools</a> / ${esc(category)} / ${esc(id)}</p>`;
+/** Breadcrumb after "Home": the section, then the page. */
+const trailFor = (targetId: string, name: string): [string, string?][] => {
+  const section = placeOf(targetId)?.section;
+  return section ? [[section.title, `/${section.slug}`], [name]] : [[name]];
+};
+
+/** Other tools from the same job group, then the whole section (as tool-page.ts draws it). */
+function related(pageId: string, targetId: string): string {
+  const place = placeOf(targetId);
+  if (!place) return '';
+  const others = place.group.items.filter((item) => item.id !== pageId && item.id !== targetId).slice(0, 5);
+  return `<div class="related"><h2>Related</h2><ul class="related-list">${others.map((item) => `<li><a href="/${esc(item.id)}"><span class="related-name">${esc(lookup(item.id)?.name ?? item.id)}</span><span class="tid dim">${esc(item.id)}</span></a></li>`).join('')}</ul><a href="/${place.section.slug}" class="small-link">All ${esc(place.section.title.toLowerCase())} tools →</a></div>`;
+}
+
+const head = (name: string, blurb: string, note = '') =>
+  `<header class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${esc(blurb)}</p>${note}</div></header>`;
+
+/** Where the form and result go once the script runs, so the page does not jump. */
+const bench = (name: string) => `<section class="workbench" aria-label="${esc(name)}"><div class="pane pane-in"><div class="pane-head"><span class="eyebrow">Input</span></div><div class="pane-body"><p class="note">The options and worked examples for this tool are listed below.</p></div></div><div class="pane pane-out"><div class="pane-head"><span class="eyebrow">Result</span></div><div class="pane-body"></div></div></section>`;
+
+function toolPage(pageId: string, name: string, blurb: string, tool: Tool, command: string, note = ''): string {
+  const shown = details(pageId, tool, command);
+  return head(name, blurb, note) + bench(name)
+    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p><pre class="cli agent-cli"><code>${esc(shown.first ?? `$ npx -y gruntkit describe ${tool.id}`)}</code></pre></div>${related(pageId, tool.id)}</section>`
+    + shown.html;
+}
+
+function appPage(pageId: string, name: string, blurb: string, app: WebApp, note = ''): string {
+  return head(name, blurb, note) + `<div class="app-frame"><div class="app"><p class="note">Interactive, and runs only in your browser. Nothing you open is uploaded.</p></div></div>`
+    + `<section class="tool-more">${related(pageId, app.id)}</section>`;
+}
 
 const pages = new Map<string, Page>();
 const add = (entry: Page) => {
@@ -101,59 +159,66 @@ const add = (entry: Page) => {
   pages.set(entry.path, entry);
 };
 
-const aliasesFor = (id: string, app: boolean) => aliases.filter((alias) => alias.target === id && Boolean(alias.app) === app);
-
 for (const tool of tools) {
-  add({
-    path: tool.id, title: `${tool.name} · Gruntkit`, description: tool.description, app: false,
-    body: crumb(tool.category, tool.id) + `<h1 class="tool-title">${esc(tool.name)}</h1><p class="lede">${esc(tool.description)}</p>` + details(tool.id, tool, tool.id),
-  });
+  add({ path: tool.id, title: `${tool.name} · Gruntkit`, description: tool.description, app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, tool.description, tool, tool.id) });
 }
 for (const app of apps) {
-  add({
-    path: app.id, title: `${app.name} · Gruntkit`, description: app.description, app: true,
-    body: crumb(app.category, app.id) + `<h1 class="tool-title">${esc(app.name)}</h1><p class="lede">${esc(app.description)}</p><p class="empty">Interactive, and runs only in your browser. Nothing you open is uploaded.</p>`,
-  });
+  add({ path: app.id, title: `${app.name} · Gruntkit`, description: app.description, app: true, trail: trailFor(app.id, app.name), body: appPage(app.id, app.name, app.description, app) });
 }
 for (const alias of aliases) {
   const target = alias.app ? apps.find((app) => app.id === alias.target) : tools.find((tool) => tool.id === alias.target);
   if (!target) throw new Error(`prerender: alias ${alias.id} points at missing ${alias.target}`);
   const note = alias.app
-    ? `<p class="empty">This opens the <a href="/${esc(target.id)}">${esc(target.name)}</a>.</p>`
-    : `<p class="empty">This is the <a href="/${esc(target.id)}">${esc(target.id)}</a> tool${alias.preset ? ' with its options set for this job' : ''}.</p>`;
+    ? `<p class="note">This opens the <a href="/${esc(target.id)}">${esc(target.name)}</a>.</p>`
+    : `<p class="note">This is the <a href="/${esc(target.id)}">${esc(target.id)}</a> tool${alias.preset ? ' with its options set for this job' : ''}.</p>`;
   add({
-    path: alias.id, title: `${alias.name} · Gruntkit`, description: alias.blurb, app: Boolean(alias.app),
-    body: crumb(target.category, alias.id) + `<h1 class="tool-title">${esc(alias.name)}</h1><p class="lede">${esc(alias.blurb)}</p>${note}`
-      + (alias.app ? '' : details(alias.id, target as Tool, alias.preset ? target.id : alias.id)),
+    path: alias.id, title: `${alias.name} · Gruntkit`, description: alias.blurb, app: Boolean(alias.app), trail: trailFor(target.id, alias.name),
+    body: alias.app ? appPage(alias.id, alias.name, alias.blurb, target as WebApp, note) : toolPage(alias.id, alias.name, alias.blurb, target as Tool, alias.preset ? target.id : alias.id, note),
   });
 }
 
-// Home: every tool and app with the other names it answers to, as plain links.
-const entries = [...tools.map((tool) => ({ ...tool, webOnly: false })), ...apps.map((app) => ({ ...app, webOnly: true }))];
-const list = CATEGORIES.map((category) => {
-  const group = entries.filter((entry) => entry.category === category);
-  if (group.length === 0) return '';
-  return `<h2>${esc(heading(category))} · ${group.length}</h2><ul class="tools">${group.map((entry) => {
-    const also = aliasesFor(entry.id, entry.webOnly);
-    return `<li><a href="/${esc(entry.id)}"><span class="id">${esc(entry.id)}${entry.webOnly ? '<span class="tag">browser only</span>' : ''}</span><span class="desc">${esc(entry.description)}</span></a>`
-      + (also.length ? `<p class="also">Also: ${also.map((alias: Alias) => `<a href="/${esc(alias.id)}">${esc(alias.name)}</a>`).join(', ')}</p>` : '') + '</li>';
-  }).join('')}</ul>`;
-}).join('');
+// One page per section, with its tools grouped by job.
+for (const section of SECTIONS) {
+  const items = section.groups.flatMap((group) => group.items);
+  add({
+    path: section.slug, title: `${section.heading} · Gruntkit`, description: `${section.blurb} ${sectionCount(section)} free tools that run in your browser.`,
+    trail: [[section.title]], body: categoryHtml(section, lookup),
+    ld: {
+      '@type': 'CollectionPage', name: section.heading, description: section.blurb,
+      mainEntity: { '@type': 'ItemList', numberOfItems: items.length, itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/${item.id}`, name: lookup(item.id)?.name ?? item.id })) },
+    },
+  });
+}
+
 const homeDescription = template.match(/<meta name="description" content="([^"]*)">/)![1]!;
 writeFileSync(new URL('index.html', dist), page({
-  path: '', title: 'Gruntkit: exact utilities for AI agents', description: homeDescription,
-  body: `<h1>Grunt work, done <em>exactly</em>.</h1><p class="lede">${tools.length} small tools your agent can call instead of guessing: hashes, JSON, CSV, text, maths, PDFs, images. Same tools over MCP, the command line, and this page.</p><h2>Find a tool</h2>${list}`,
+  path: '', title: 'Gruntkit: exact utilities for AI agents', description: homeDescription, body: homeHtml(lookup),
+  ld: { '@type': 'WebSite', name: 'Gruntkit', description: homeDescription },
 }));
+const prose = (title: string, lede: string, rest = '') => `<div class="prose"><header class="page-head"><h1 class="tool-title">${esc(title)}</h1><p class="lede">${esc(lede)}</p></header>${rest}</div>`;
 add({
-  path: 'agents', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.',
-  body: `<h1 class="tool-title">For agents</h1><p class="lede">Every tool takes plain arguments and returns plain text, over MCP or the command line.</p><div class="snippet"><span class="label">Claude Code</span><pre><code>claude mcp add gruntkit -- npx -y gruntkit mcp</code></pre></div><p><a href="/catalog.json">catalog.json</a> lists every tool with a JSON Schema for its input. <a href="/llms.txt">llms.txt</a> is the short version.</p>`,
+  path: 'agents', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', trail: [['For agents']],
+  body: prose('For agents', 'Every tool takes plain arguments and returns plain text, over MCP or the command line.', `<div class="snippet"><span class="label">Claude Code</span><pre><code>claude mcp add gruntkit -- npx -y gruntkit mcp</code></pre></div><p><a href="/catalog.json">catalog.json</a> lists every tool with a JSON Schema for its input. <a href="/llms.txt">llms.txt</a> is the short version.</p>`),
 });
-add({ path: 'selftest', title: 'Self-test · Gruntkit', description: 'Runs every tool’s worked examples in this browser.', index: false, body: '<h1 class="tool-title">Self-test</h1>' });
+add({
+  path: 'your-data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts and no uploads.', trail: [['Your data']],
+  body: prose('Your data', 'There are no accounts, and the tools run on your device, so no server ever sees your files or what you type into a tool. This browser keeps a few small things so the site remembers you: your theme, whether the sidebar is collapsed, your recently used tools and your favourites.'),
+});
+// Personal lists: they exist only in the visitor's browser, so they are not for search engines.
+add({ path: 'recent', title: 'Recent · Gruntkit', description: 'The tools you opened lately, kept in this browser only.', index: false, trail: [['Recent']], body: prose('Recent', 'The last 20 tools you opened, kept in this browser only.') });
+add({ path: 'favourites', title: 'Favourites · Gruntkit', description: 'Your starred tools: reorder them, remove them, or export them to another browser.', index: false, trail: [['Favourites']], body: prose('Favourites', 'The tools you starred, kept in this browser only.') });
+add({ path: 'selftest', title: 'Self-test · Gruntkit', description: 'Runs every tool’s worked examples in this browser.', index: false, trail: [['Self-test']], body: '<h1 class="tool-title">Self-test</h1>' });
 
 for (const entry of pages.values()) writeFileSync(new URL(`${entry.path}.html`, dist), page(entry));
-writeFileSync(new URL('404.html', dist), page({ path: '404', title: 'Not found · Gruntkit', description: homeDescription, index: false, body: '<h1 class="tool-title">No such page</h1><p class="lede"><a href="/">See every tool</a>.</p>' }));
+writeFileSync(new URL('404.html', dist), page({ path: '404', title: 'Not found · Gruntkit', description: homeDescription, index: false, trail: [['Not found']], body: prose('No such page', 'There is no page at this address.', '<p><a href="/">See every tool</a>.</p>') }));
 
 const indexed = ['', ...[...pages.values()].filter((entry) => entry.index !== false).map((entry) => entry.path)];
 writeFileSync(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexed.map((path) => `  <url><loc>${SITE}/${path}</loc></url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(new URL('robots.txt', dist), `User-agent: *\nAllow: /\nDisallow: /selftest\n\nSitemap: ${SITE}/sitemap.xml\n`);
-console.log(`prerender: ${pages.size + 1} pages (${tools.length} tools, ${apps.length} apps, ${aliases.length} aliases), sitemap with ${indexed.length} addresses`);
+console.log(`prerender: ${pages.size + 1} pages (${tools.length} tools, ${apps.length} apps, ${aliases.length} aliases, ${SECTIONS.length} sections), sitemap with ${indexed.length} addresses`);
+
+/** Ends a description with a full stop, so the notes after it read as separate sentences. */
+function sentence(text: string): string {
+  const trimmed = text.trim();
+  return /[.!?:]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}

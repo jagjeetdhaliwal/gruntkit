@@ -1,0 +1,330 @@
+// A tool's page: its form and result side by side, the same call for an AI agent,
+// related tools, and the worked examples built into the page ahead of time.
+// Quick text tools run as you type; the others keep a Run button.
+import type { Alias } from '../../src/aliases.ts';
+import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
+import { HEAVY, placeOf } from '../../src/taxonomy.ts';
+import type { WebApp } from './apps/types.ts';
+import { copyText, h, takeHandoff, type Child } from './dom.ts';
+import { lookup } from './entries.ts';
+import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION } from './media-info.ts';
+import { browserPlatform } from './platform.ts';
+import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
+import { ICONS } from './views.ts';
+
+/** The licence note for media tools: FFmpeg runs here as ffmpeg.wasm, a separate GPL file. */
+export function ffmpegNotice(): HTMLElement {
+  return h('p', { className: 'note' },
+    `In the browser, media tools run FFmpeg ${FFMPEG_VERSION} compiled to WebAssembly (ffmpeg.wasm core ${FFMPEG_CORE_VERSION}, GPL-2.0-or-later), downloaded once from this site as a separate file of about 31 MB when a media tool first runs. Your files stay on your device. Source: `,
+    h('a', { href: FFMPEG_CORE_SOURCE, textContent: 'ffmpeg.wasm' }), ', ', h('a', { href: FFMPEG_SOURCE, textContent: `FFmpeg ${FFMPEG_VERSION}` }),
+    '. The command line and MCP server use the FFmpeg installed on your system instead.');
+}
+
+// Pages built ahead of time (scripts/prerender.ts) carry a section of worked examples
+// and options. It is kept when the live page takes over, for the page it was built for.
+const details = document.getElementById('details');
+const detailsPath = details?.dataset.path;
+const staticDetails = (pageId: string): HTMLElement | '' => (details && detailsPath === pageId ? details : '');
+
+const toFileData = async (file: File): Promise<FileData> => ({ name: file.name, type: file.type || 'application/octet-stream', bytes: new Uint8Array(await file.arrayBuffer()) });
+
+interface Field { key: string; param: Param; el: HTMLElement; control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement; read: () => unknown }
+
+function field(key: string, declared: Param, preset?: unknown): Field {
+  // An alias page starts from the defaults its name implies (json-sort-keys ticks sortKeys).
+  const param: Param = preset === undefined ? declared : { ...declared, default: preset as Param['default'] };
+  const id = `f-${key}`;
+  const hint = h('span', { className: 'hint', id: `${id}-hint`, textContent: param.description });
+  const labelText = param.required ? `${key} (required)` : key;
+  if (param.type === 'file') {
+    const input = h('input', { type: 'file', id, multiple: param.multiple === true, accept: param.accept?.join(',') ?? '', required: param.required === true });
+    input.setAttribute('aria-describedby', hint.id);
+    const read = async () => {
+      const files = await Promise.all([...(input.files ?? [])].map(toFileData));
+      if (files.length === 0) return undefined;
+      return param.multiple ? files : files[0];
+    };
+    return { key, param, control: input, el: h('div', { className: 'field' }, h('label', { htmlFor: id, textContent: labelText }), input, hint), read };
+  }
+  if (param.type === 'boolean') {
+    const input = h('input', { type: 'checkbox', id, checked: param.default === true });
+    input.setAttribute('aria-describedby', hint.id);
+    return { key, param, control: input, el: h('div', { className: 'field check' }, input, h('div', {}, h('label', { htmlFor: id, textContent: key }), hint)), read: () => input.checked };
+  }
+  let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+  if (param.type === 'enum') input = h('select', { id }, ...param.values!.map((value) => h('option', { value, textContent: value, selected: value === param.default })));
+  else if (param.type === 'text') input = h('textarea', { id, spellcheck: false });
+  else input = h('input', { id, type: param.type === 'number' ? 'number' : 'text', value: param.default === undefined ? '' : String(param.default) });
+  input.setAttribute('aria-describedby', hint.id);
+  if (param.required) input.required = true;
+  // An empty optional field means "use the default", so it is left out of the call.
+  const read = () => (input.value === '' && !param.required ? undefined : input.value);
+  return { key, param, control: input, el: h('div', { className: `field${param.type === 'text' ? ' wide' : ''}` }, h('label', { htmlFor: id, textContent: labelText }), input, hint), read };
+}
+
+const shellQuote = (value: string): string => `'${value.replaceAll("'", `'\\''`)}'`;
+
+export function cliCommand(tool: Tool, args: Args): string {
+  const parts = ['npx -y gruntkit', tool.id];
+  for (const [key, value] of Object.entries(args)) {
+    const flag = `--${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
+    if (tool.params[key]?.type === 'file') { for (const file of [value].flat() as FileData[]) parts.push(flag, shellQuote(file.name)); }
+    else if (typeof value === 'boolean') { if (value !== (tool.params[key]?.default ?? false)) parts.push(value ? flag : flag.replace('--', '--no-')); }
+    else if (String(value) !== String(tool.params[key]?.default ?? '\u0000')) parts.push(flag, shellQuote(String(value)));
+  }
+  return parts.join(' ');
+}
+
+/** True when the tool runs as you type: quick, no files in or out, not marked heavy. */
+export const runsLive = (tool: Tool): boolean => !takesFiles(tool) && !tool.engine.outputsFiles && !HEAVY.has(tool.id) && tool.category !== 'media';
+
+function starButton(pageId: string, name: string): HTMLButtonElement {
+  const button = h('button', { type: 'button', className: 'btn star-btn' });
+  let painted = false;
+  const paint = () => {
+    // The listener goes once the page that held the button is gone.
+    if (painted && !button.isConnected) { removeEventListener(CHANGED, paint); return; }
+    painted = true;
+    const on = isFavourite(pageId);
+    button.setAttribute('aria-pressed', String(on));
+    button.innerHTML = ICONS.star;
+    button.append(on ? 'In favourites' : 'Add to favourites');
+    button.title = on ? `Remove ${name} from favourites` : `Add ${name} to favourites`;
+  };
+  paint();
+  button.addEventListener('click', () => toggleFavourite(pageId));
+  addEventListener(CHANGED, paint);
+  return button;
+}
+
+function shareButton(): HTMLButtonElement {
+  const button = h('button', { type: 'button', className: 'btn', textContent: 'Share link' });
+  button.addEventListener('click', async () => {
+    const url = location.origin + location.pathname;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: document.title, url }); return; } catch { /* fall back to copying */ }
+    }
+    void copyText(url, button);
+  });
+  return button;
+}
+
+function header(pageId: string, name: string, blurb: string, note: Child): HTMLElement {
+  return h('header', { className: 'tool-head' },
+    h('div', { className: 'tool-intro' }, h('h1', { className: 'tool-title', textContent: name }), h('p', { className: 'lede', textContent: blurb }), note),
+    h('div', { className: 'tool-actions' }, starButton(pageId, name), shareButton()));
+}
+
+/** Other tools from the same job group, then the whole section. */
+function related(pageId: string, targetId: string): HTMLElement | '' {
+  const place = placeOf(targetId);
+  if (!place) return '';
+  const others = place.group.items.filter((item) => item.id !== pageId && item.id !== targetId).slice(0, 5);
+  return h('div', { className: 'related' },
+    h('h2', { textContent: 'Related' }),
+    h('ul', { className: 'related-list' }, ...others.map((item) => h('li', {}, h('a', { href: `/${item.id}` },
+      h('span', { className: 'related-name', textContent: lookup(item.id)?.name ?? item.id }), h('span', { className: 'tid dim', textContent: item.id }))))),
+    h('a', { href: `/${place.section.slug}`, className: 'small-link', textContent: `All ${place.section.title.toLowerCase()} tools →` }));
+}
+
+/** A flat record of numbers (word counts, sizes) shown as large figures beside the text. */
+function tiles(data: unknown): HTMLElement | '' {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return '';
+  const pairs = Object.entries(data);
+  if (pairs.length === 0 || pairs.length > 8 || !pairs.every(([, value]) => typeof value === 'number' && Number.isFinite(value))) return '';
+  const label = (key: string) => key.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/Utf8/i, 'UTF-8').toLowerCase();
+  return h('div', { className: 'tiles', attrs: { 'aria-hidden': 'true' } },
+    ...pairs.map(([key, value]) => h('div', { className: 'tile' }, h('span', { className: 'tile-value', textContent: (value as number).toLocaleString('en') }), h('span', { className: 'tile-label', textContent: label(key) }))));
+}
+
+export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => void {
+  const pageId = alias?.id ?? tool.id;
+  const name = alias?.name ?? tool.name;
+  const live = runsLive(tool);
+  const fields = Object.entries(tool.params).map(([key, param]) => field(key, param, alias?.preset?.[key]));
+
+  const status = h('span', { className: 'status', textContent: live ? 'Type to see the result' : 'No output yet', attrs: { role: 'status' } });
+  const bar = h('div', { className: 'pane-head bar' }, h('span', { className: 'eyebrow', textContent: 'Result' }), status);
+  const tileBox = h('div');
+  const outputText = h('pre', { className: 'output-text', tabIndex: 0, attrs: { 'aria-label': 'Output' } });
+  const downloads = h('ul', { className: 'downloads' });
+  const copyResult = h('button', { type: 'button', className: 'btn-ink', textContent: 'Copy result', disabled: true });
+  const copyJson = h('button', { type: 'button', className: 'btn', textContent: 'Copy as JSON', disabled: true });
+  let last: { text: string; data?: unknown } | undefined;
+  copyResult.addEventListener('click', () => void copyText(last?.text ?? '', copyResult));
+  copyJson.addEventListener('click', () => void copyText(JSON.stringify({ ok: true, tool: tool.id, text: last?.text ?? '', ...(last?.data === undefined ? {} : { data: last.data }) }, null, 2), copyJson));
+
+  // The same call for an agent: a worked example from the page until the visitor runs it.
+  const example = (details && detailsPath === pageId ? details.querySelector('.example code')?.textContent : null) ?? `$ npx -y gruntkit describe ${tool.id}`;
+  const agentCode = h('code', { textContent: example });
+
+  let objectUrls: string[] = [];
+  const showFiles = (files: FileData[]) => {
+    for (const url of objectUrls) URL.revokeObjectURL(url);
+    objectUrls = [];
+    downloads.replaceChildren(...files.map((file) => {
+      const url = URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: file.type }));
+      objectUrls.push(url);
+      const size = file.bytes.length < 1024 ? `${file.bytes.length} B` : `${(file.bytes.length / 1024).toFixed(1)} KB`;
+      return h('li', {},
+        file.type.startsWith('image/') && h('img', { src: url, alt: `Preview of ${file.name}` }),
+        file.type.startsWith('audio/') && h('audio', { src: url, controls: true, preload: 'metadata' }),
+        file.type.startsWith('video/') && h('video', { src: url, controls: true, preload: 'metadata', muted: true }),
+        h('a', { href: url, download: file.name, className: 'btn', textContent: `Download ${file.name}` }),
+        h('span', { className: 'hint', textContent: size }),
+      );
+    }));
+  };
+
+  const readArgs = async (): Promise<Args> => {
+    const pairs = await Promise.all(fields.map(async (f) => [f.key, await f.read()] as const));
+    return Object.fromEntries(pairs.filter(([, value]) => value !== undefined));
+  };
+
+  let runs = 0;
+  async function run() {
+    const turn = ++runs;
+    const args = await readArgs();
+    // Media tools report FFmpeg's download and start-up here (see media.ts).
+    const onMedia = (event: Event) => { if (turn === runs) status.textContent = (event as CustomEvent<{ text: string }>).detail.text; };
+    addEventListener('gruntkit:media', onMedia);
+    try {
+      status.textContent = 'Working…';
+      const result = await runTool(tool, args, browserPlatform).finally(() => removeEventListener('gruntkit:media', onMedia));
+      if (turn !== runs) return; // A newer run has started.
+      last = { text: result.text, data: result.data };
+      outputText.textContent = result.text;
+      tileBox.replaceChildren(tiles(result.data));
+      showFiles(result.files ?? []);
+      status.textContent = 'Done';
+      bar.dataset.state = 'ok';
+      copyResult.disabled = copyJson.disabled = false;
+      agentCode.textContent = `$ ${cliCommand(tool, args)}\n${result.text}`;
+    } catch (error) {
+      if (!(error instanceof ToolError)) throw error;
+      if (turn !== runs) return;
+      last = undefined;
+      outputText.textContent = error.message;
+      tileBox.replaceChildren();
+      showFiles([]);
+      status.textContent = 'Error';
+      bar.dataset.state = 'error';
+      copyResult.disabled = copyJson.disabled = true;
+      agentCode.textContent = `$ ${cliCommand(tool, args)}\n${error.message}`;
+    }
+  }
+
+  const ready = () => fields.every((f) => !f.param.required || f.param.type === 'file' || f.control.value !== '');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const schedule = () => {
+    clearTimeout(timer);
+    if (!ready()) {
+      runs++;
+      status.textContent = 'Type to see the result';
+      delete bar.dataset.state;
+      return;
+    }
+    timer = setTimeout(() => void run(), 200);
+  };
+
+  const form = h('form', { className: 'tool-form' }, ...fields.map((f) => f.el),
+    !live && h('div', { className: 'actions' }, h('button', { type: 'submit', className: 'btn-fill', textContent: `Run ${tool.id}` })));
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (live) schedule();
+    else void run();
+  });
+  if (live) {
+    form.addEventListener('input', schedule);
+    form.addEventListener('change', schedule);
+  }
+
+  // Text tools can take their text from a file, and be cleared in one go.
+  const textField = fields.find((f) => f.param.type === 'text');
+  const inputTools: Child[] = [];
+  if (textField) {
+    const picker = h('input', { type: 'file', className: 'vh', tabIndex: -1, attrs: { 'aria-label': `Open a file into ${textField.key}` } });
+    picker.addEventListener('change', async () => {
+      const file = picker.files?.[0];
+      if (!file) return;
+      textField.control.value = await file.text();
+      textField.control.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const open = h('button', { type: 'button', className: 'link-btn', textContent: 'Open file' });
+    open.addEventListener('click', () => picker.click());
+    const clear = h('button', { type: 'button', className: 'link-btn', textContent: 'Clear' });
+    clear.addEventListener('click', () => {
+      textField.control.value = '';
+      textField.control.dispatchEvent(new Event('input', { bubbles: true }));
+      textField.control.focus();
+    });
+    inputTools.push(open, clear, picker);
+  }
+
+  // A file chosen on the home page arrives here, already loaded.
+  const handed = takeHandoff(pageId);
+  let handedNote: Child = '';
+  if (handed) {
+    const fileField = fields.find((f) => f.param.type === 'file');
+    if (fileField) {
+      const transfer = new DataTransfer();
+      transfer.items.add(handed);
+      (fileField.control as HTMLInputElement).files = transfer.files;
+    } else if (textField) {
+      void handed.text().then((text) => {
+        textField.control.value = text;
+        textField.control.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    handedNote = h('p', { className: 'handed' }, 'Loaded ', h('strong', { textContent: handed.name }), live ? '.' : '. Check the options, then run it.');
+  }
+
+  main.replaceChildren(
+    header(pageId, name, alias?.blurb ?? tool.description,
+      alias ? h('p', { className: 'note' }, 'This is the ', h('a', { href: `/${tool.id}`, textContent: tool.id }), ' tool', alias.preset ? ' with its options set for this job' : '', '.') : ''),
+    h('section', { className: 'workbench', attrs: { 'aria-label': name } },
+      h('div', { className: 'pane pane-in' },
+        h('div', { className: 'pane-head' }, h('span', { className: 'eyebrow', textContent: 'Input' }), h('span', { className: 'pane-tools' }, ...inputTools)),
+        h('div', { className: 'pane-body' }, handedNote, form)),
+      h('div', { className: 'pane pane-out' },
+        bar,
+        h('div', { className: 'pane-body' }, tileBox, outputText, downloads),
+        h('div', { className: 'pane-foot' }, copyResult, copyJson))),
+    h('section', { className: 'tool-more' },
+      h('div', { className: 'agent-box' },
+        h('h2', { textContent: 'Use it from an AI agent' }),
+        h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
+        h('pre', { className: 'cli agent-cli' }, agentCode),
+        tool.category === 'media' ? ffmpegNotice() : ''),
+      related(pageId, tool.id)),
+    staticDetails(pageId),
+  );
+  if (live && ready()) void run();
+  return () => {
+    clearTimeout(timer);
+    runs++;
+    for (const url of objectUrls) URL.revokeObjectURL(url);
+  };
+}
+
+export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | undefined, current: () => boolean): Promise<(() => void) | void> {
+  const pageId = alias?.id ?? app.id;
+  const name = alias?.name ?? app.name;
+  const root = h('div', { className: 'app' });
+  main.replaceChildren(
+    header(pageId, name, alias?.blurb ?? app.description,
+      alias ? h('p', { className: 'note' }, 'This opens the ', h('a', { href: `/${app.id}`, textContent: app.name }), '.') : ''),
+    h('div', { className: 'app-frame' }, root),
+    h('p', { className: 'note', textContent: 'This one is interactive and runs only in the browser; it is not part of the MCP server or the command line.' }),
+    h('section', { className: 'tool-more' }, related(pageId, app.id)),
+    staticDetails(pageId),
+  );
+  try {
+    const cleanup = await app.mount(root);
+    // If the visitor left while the app was loading, stop it straight away.
+    if (!current()) { cleanup?.(); return; }
+    return cleanup;
+  } catch {
+    if (current()) root.replaceChildren(h('p', { className: 'note', attrs: { role: 'alert' }, textContent: 'This app could not be loaded. Check your connection and reload the page.' }));
+  }
+}

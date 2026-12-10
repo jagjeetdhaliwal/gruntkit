@@ -34,11 +34,11 @@ test('each kind of page, loaded directly, has the right heading, title, descript
   const catalog = await (await request.get('/catalog.json')).json() as Catalog;
   const tool = catalog.tools.find((entry) => entry.id === 'text-stats')!;
   const cases: { path: string; h1: string; title: string; description: string; then?: () => Promise<void> }[] = [
-    { path: '/text-stats', h1: tool.name, title: `${tool.name} · Gruntkit`, description: tool.description, then: () => expect(page.getByRole('button', { name: 'Run text-stats' })).toBeVisible() },
+    { path: '/text-stats', h1: tool.name, title: `${tool.name} · Gruntkit`, description: tool.description, then: () => expect(page.getByLabel('input (required)')).toBeVisible() },
     {
       path: '/word-counter', h1: 'Word Counter', title: 'Word Counter · Gruntkit', description: alias('word-counter').blurb,
       then: async () => {
-        await expect(page.getByRole('button', { name: 'Run text-stats' })).toBeVisible();
+        await expect(page.getByLabel('input (required)')).toBeVisible();
         await expect(page.locator('main').getByRole('link', { name: 'text-stats' })).toHaveAttribute('href', '/text-stats');
       },
     },
@@ -53,6 +53,11 @@ test('each kind of page, loaded directly, has the right heading, title, descript
         await expect(page.locator('main').getByRole('link', { name: 'PDF Viewer' })).toHaveAttribute('href', '/pdf-viewer');
       },
     },
+    {
+      path: '/images', h1: 'Image tools', title: 'Image tools · Gruntkit', description: 'Convert, shrink, crop and touch up pictures. Everything runs on your device. 80 free tools that run in your browser.',
+      then: () => expect(page.locator('main').getByRole('link', { name: /^To PNG/ })).toHaveAttribute('href', '/image-to-png'),
+    },
+    { path: '/your-data', h1: 'Your data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts and no uploads.' },
     { path: '/agents', h1: 'For agents', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.' },
     { path: '/no-such-tool', h1: 'No such page', title: 'Not found · Gruntkit', description: HOME_DESCRIPTION, then: () => expect(page.locator('main')).toContainText('There is no tool called “no-such-tool”.') },
   ];
@@ -82,11 +87,16 @@ test('links inside the site change the page without reloading it, and back and f
 
   await page.getByRole('link', { name: 'Gruntkit home' }).click();
   await expect(page).toHaveURL('/');
-  await page.locator('main').getByRole('link', { name: /^stopwatch/ }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Numbers & dates/ }).click();
+  await expect(page).toHaveURL('/numbers');
+  await expect(page.locator('main h1')).toHaveText('Number and date tools');
+  await page.locator('main').getByRole('link', { name: /^Stopwatch/ }).click();
   await expect(page).toHaveURL('/stopwatch');
   await expect(page.getByRole('timer', { name: 'Elapsed time' })).toBeVisible();
   expect(await marked(page), 'no reload while following links').toBe(true);
 
+  await page.goBack();
+  await expect(page).toHaveURL('/numbers');
   await page.goBack();
   await expect(page).toHaveURL('/');
   await page.goBack();
@@ -102,7 +112,7 @@ test('links inside the site change the page without reloading it, and back and f
   expect(await marked(page), 'no reload going back and forward').toBe(true);
 
   // Files such as catalog.json are real downloads of the file, not pages of the site.
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'catalog.json' }).click();
+  await page.getByRole('navigation', { name: 'Site links' }).getByRole('link', { name: 'catalog.json' }).click();
   await expect(page).toHaveURL('/catalog.json');
   expect(await marked(page)).toBe(false);
 });
@@ -114,7 +124,7 @@ test('an app left for another page stops what it was doing', async ({ page }) =>
   await page.getByRole('button', { name: 'Start' }).click();
   await page.clock.runFor(2_000);
   await expect(page).toHaveTitle(/^00:5\d · Countdown Timer · Gruntkit$/);
-  await page.locator('main').getByRole('link', { name: 'tools' }).click();
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Home' }).click();
   await expect(page).toHaveTitle('Gruntkit: exact utilities for AI agents');
   await page.clock.runFor(70_000);
   // The countdown was stopped: it does not write its time into the new page's title.
@@ -137,14 +147,14 @@ test('an alias page starts from the options its name implies', async ({ page }) 
   await openPage(page, '/json-sort-keys');
   await expect(page.getByLabel('sortKeys')).toBeChecked();
   await expect(page.locator('main')).toContainText('This is the json-format tool with its options set for this job.');
+  // json-format runs as you type: there is no Run button.
   await page.getByLabel('input (required)').fill(input);
-  await page.getByRole('button', { name: 'Run json-format' }).click();
   await expect(page.getByLabel('Output')).toHaveText(cli('json-format', '--input', input, '--sort-keys'));
+  await expect(page.getByRole('button', { name: 'Run json-format' })).toHaveCount(0);
 
   await openPage(page, '/json-format');
   await expect(page.getByLabel('sortKeys')).not.toBeChecked();
   await page.getByLabel('input (required)').fill(input);
-  await page.getByRole('button', { name: 'Run json-format' }).click();
   await expect(page.getByLabel('Output')).toHaveText(cli('json-format', '--input', input));
 
   await openPage(page, '/mock-csv');
@@ -155,15 +165,14 @@ test('a tool run on its page gives the same output as the command line', async (
   const text = 'Hello world, hello again.\nSecond line.';
   await openPage(page, '/text-stats');
   await page.getByLabel('input (required)').fill(text);
-  await page.getByRole('button', { name: 'Run text-stats' }).click();
   await expect(page.getByRole('status')).toHaveText(/Done/);
   await expect(page.getByLabel('Output')).toHaveText(cli('text-stats', '--input', text));
-  await expect(page.locator('.snippet code').first()).toHaveText(`npx -y gruntkit text-stats --input 'Hello world, hello again.\nSecond line.'`);
+  // The agent box shows the same call from a shell, and its real output.
+  await expect(page.locator('.agent-cli code')).toHaveText(`$ npx -y gruntkit text-stats --input 'Hello world, hello again.\nSecond line.'\n${cli('text-stats', '--input', text)}`);
 
   // A mistake is reported as an error, not thrown.
   await openPage(page, '/json-validate');
   await page.getByLabel('input (required)').fill('{"a": }');
-  await page.getByRole('button', { name: 'Run json-validate' }).click();
   await expect(page.locator('.bar')).toHaveAttribute('data-state', 'ok');
   // The reason comes from the engine's own JSON parser, so its wording differs between browsers.
   expect(cli('json-validate', '--input', '{"a": }')).toMatch(/^invalid: /);

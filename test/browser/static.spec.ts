@@ -2,6 +2,7 @@
 // web server in playwright.config.ts builds the site before this runs.
 import { existsSync, readFileSync } from 'node:fs';
 import { aliases } from '../../src/aliases.ts';
+import { SECTIONS } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
 import { expect, test } from '@playwright/test';
 
@@ -57,11 +58,13 @@ test('every alias has a pre-built page under its own name', () => {
   }
 });
 
+/** The tools and apps a pre-built section page lists in its job groups. */
+const listedOn = (html: string) => [...html.matchAll(/<ul class="tool-grid">([\s\S]*?)<\/ul>/g)].flatMap((m) => [...m[1]!.matchAll(/<a href="\/([^"]+)"/g)].map((link) => link[1]!));
+
 test('every browser app has a pre-built page, and every app is covered by a test', () => {
-  const home = read('index.html');
-  const listed = new Set([...home.matchAll(/<li><a href="\/([^"]+)">/g)].map((m) => m[1]!));
+  const listed = new Set(SECTIONS.flatMap((section) => listedOn(read(`${section.slug}.html`))));
   const toolIds = new Set(tools.map((tool) => tool.id));
-  // What the home page lists besides the tools is the set of apps.
+  // What the section pages list besides the tools is the set of apps.
   expect([...listed].filter((id) => !toolIds.has(id)).sort()).toEqual([...APP_IDS].sort());
   for (const id of APP_IDS) {
     const head = headOf(read(`${id}.html`));
@@ -74,7 +77,7 @@ test('every browser app has a pre-built page, and every app is covered by a test
 
 test('the sitemap lists exactly the pages to index, and robots.txt points at it', () => {
   const sitemap = [...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]!);
-  const expected = ['', ...tools.map((t) => t.id), ...APP_IDS, ...aliases.map((a) => a.id), 'agents'].map((path) => `${SITE}/${path}`);
+  const expected = ['', ...tools.map((t) => t.id), ...APP_IDS, ...aliases.map((a) => a.id), ...SECTIONS.map((s) => s.slug), 'agents', 'your-data'].map((path) => `${SITE}/${path}`);
   expect(new Set(sitemap).size, 'no address twice').toBe(sitemap.length);
   expect([...sitemap].sort()).toEqual([...expected].sort());
   const robots = read('robots.txt');
@@ -91,4 +94,39 @@ test('the 404 page and the self-test are kept out of search results', () => {
   }
   expect(headOf(read('404.html')).title).toBe('Not found · Gruntkit');
   expect(headOf(read('agents.html'))).toMatchObject({ title: 'For agents · Gruntkit', canonical: `${SITE}/agents`, noindex: false });
+});
+
+test('each section has a pre-built page listing every tool in it once, with its featured pair', () => {
+  const all: string[] = [];
+  for (const section of SECTIONS) {
+    const file = `${section.slug}.html`;
+    const html = read(file);
+    const head = headOf(html);
+    expect(head, file).toMatchObject({ title: `${section.heading} · Gruntkit`, canonical: `${SITE}/${section.slug}`, h1: section.heading, noindex: false });
+    expect(head.description, file).toContain(section.blurb);
+    const listed = listedOn(html);
+    expect(listed, file).toEqual(section.groups.flatMap((group) => group.items.map((item) => item.id)));
+    all.push(...listed);
+    for (const featured of section.featured) expect(html, file).toContain(`class="feature${featured === section.featured[0] ? ' feature-dark' : ''}" href="/${featured.id}"`);
+    expect(html, file).toContain('"@type":"CollectionPage"');
+  }
+  expect(all.length).toBe(new Set(all).size);
+  expect(all.length).toBe(tools.length + APP_IDS.length);
+});
+
+test('every pre-built page carries the site frame: sidebar with sections, breadcrumb and footer', () => {
+  for (const file of ['index.html', 'images.html', 'text-stats.html', 'word-counter.html', 'stopwatch.html', 'your-data.html', '404.html']) {
+    const html = read(file);
+    expect(html, file).toContain('<nav class="side-nav" id="side-nav" aria-label="Main"><a class="side-link');
+    for (const section of SECTIONS) expect(html, file).toContain(`href="/${section.slug}"`);
+    expect(html, file).toContain('href="/your-data">Your data</a>');
+    expect(html, file).not.toContain('fonts.googleapis.com');
+  }
+  expect(read('word-counter.html')).toMatch(/<nav class="crumb"[^>]*><ol><li><a href="\/">Home<\/a><\/li><li><a href="\/text">Text<\/a><\/li><li><span aria-current="page">Word Counter<\/span>/);
+  // A tool page shows the same call for an agent with a real worked example, and related tools.
+  const tool = read('json-format.html');
+  expect(tool).toContain('<h2>Use it from an AI agent</h2>');
+  expect(tool).toMatch(/<pre class="cli agent-cli"><code>\$ npx -y gruntkit json-format --input /);
+  expect(tool).toContain('<h2>Related</h2>');
+  for (const page of ['recent.html', 'favourites.html']) expect(headOf(read(page)).noindex, page).toBe(true);
 });

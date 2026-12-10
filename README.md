@@ -46,6 +46,9 @@ npm run build:web    # write catalog.json + llms.txt, build the site to web/dist
 - `src/tools/<group>.ts`: the tool lists, joined in `src/tools.ts`. A tool is an engine plus a preset, so one engine backs several tools (`json` backs `json-format`, `json-minify` and `json-validate`).
 - `src/platform.ts`: what differs between Node and browsers (drawing, PDF reading), passed to engines so they stay portable. `src/node/` and `web/src/platform.ts` implement it.
 - `web/src/apps/`: interactive browser-only apps (timers, recorders, viewers). They are not offered over MCP or the CLI.
+- `src/taxonomy.ts`: how the website groups tools and apps: sections by what you have (Images, PDFs, Text…, each a page such as `/images`) and job groups within them, with short labels. Every tool and app must sit in exactly one group (`test/taxonomy.test.ts`).
+- `src/search.ts`: the ranking used by the CLI, the MCP server and the website's search.
+- `web/src/`: the site. `main.ts` routes; `views.ts` holds markup shared with `scripts/prerender.ts`; `home.ts`, `category.ts`, `tool-page.ts`, `pages.ts`, `palette.ts` (⌘K search), `storage.ts` (everything kept in the browser, under the `gruntkit:v1:` prefix) and `theme.ts`.
 - `parity/`: which reference tools each group built, covered or skipped, and why.
 - `src/cli.ts`, `src/mcp.ts`, `src/catalog.ts`, `web/`: all generated from the tool list. None of them names a tool.
 
@@ -75,6 +78,17 @@ node scripts/upload-ffmpeg.ts                  # uploads ffmpeg-core.js and ffmp
 ```
 
 `vite dev`, `vite preview` and the browser tests serve the same paths from `node_modules` (see `web/vite.config.ts`).
+
+### AI search (one-time setup)
+
+The ⌘K palette ranks tools on the visitor's device. Its last row, “Ask AI to pick a tool”, sends only the typed words to `/api/search`, which `web/worker.js` answers with [Cloudflare AI Search](https://developers.cloudflare.com/ai-search/) (search-only retrieval, up to 5 results), caches per normalised query for a day, and limits to 20 requests a minute per IP address. Until the binding exists the endpoint answers 503 and the palette says AI search is unavailable; everything else works.
+
+1. **Build the documents.** `npm run search-docs` writes one small markdown file per tool, browser app and alias to `search-docs/tools/<id>.md` (name, description, keywords, other names, example titles), plus `manifest.json` and `upload.sh`.
+2. **Create an R2 bucket** for them, for example `gruntkit-search` (dashboard: R2 → Create bucket, or `npx wrangler r2 bucket create gruntkit-search`).
+3. **Upload the files with their `tool_id` metadata.** Each object needs the custom metadata `tool_id=<id>` (the S3 header `x-amz-meta-tool_id`). Create an R2 API token with write access to the bucket, then run `ACCOUNT_ID=<account id> BUCKET=gruntkit-search AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… bash upload.sh` from `search-docs/` (it uses the AWS CLI against R2's S3 endpoint). Re-run steps 1 and 3 when tools change.
+4. **Create an AI Search instance** on that bucket (dashboard: AI → AI Search → Create, data source R2, bucket `gruntkit-search`), named for example `gruntkit-tools`.
+5. **Define the `tool_id` metadata field** in the instance's indexing settings as a custom metadata attribute (`field_name: tool_id`, `data_type: text`), so it is indexed and returned with each result. Changing the schema re-indexes the bucket. The worker falls back to the file name (`tools/<id>.md`) if the field is missing.
+6. **Bind it to the worker**: uncomment the `ai_search` block in `wrangler.jsonc` (binding `AI_SEARCH`, `instance_name` set to your instance) and deploy. AI Search bindings need a `compatibility_date` of 2026-03-27 or later.
 
 ## Audio and video (FFmpeg)
 

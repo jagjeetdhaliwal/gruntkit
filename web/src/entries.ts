@@ -1,0 +1,53 @@
+// What the site knows about every page without loading any tool code: tools from
+// the generated index, browser apps from their metadata, and alias pages.
+import { aliases } from '../../src/aliases.ts';
+import type { Tool } from '../../src/registry.ts';
+import { apps } from './apps/index.ts';
+import index from './generated/tools-index.json';
+import type { Entry } from './views.ts';
+
+export { index };
+
+export const entries: Entry[] = [
+  ...index.map((tool): Entry => ({ id: tool.id, name: tool.name, description: tool.description, category: tool.category, keywords: tool.keywords, kind: 'tool' })),
+  ...apps.map((app): Entry => ({ id: app.id, name: app.name, description: app.description, category: app.category, keywords: app.keywords ?? [], kind: 'app' })),
+];
+const base = new Map(entries.map((entry) => [entry.id, entry]));
+for (const alias of aliases) {
+  const target = base.get(alias.target);
+  if (target) entries.push({ id: alias.id, name: alias.name, description: alias.blurb, category: target.category, keywords: alias.keywords ?? [], kind: 'alias', target: alias.target });
+}
+
+const byId = new Map(entries.map((entry) => [entry.id, entry]));
+export const lookup = (id: string): Entry | undefined => byId.get(id);
+
+// A tool's code is fetched when it is opened. Each loader names its module literally
+// so the bundler makes one chunk per group.
+export const loaders: Record<string, () => Promise<Record<string, unknown>>> = {
+  core: () => import('../../src/tools/core.ts'),
+  data: () => import('../../src/tools/data.ts'),
+  developer: () => import('../../src/tools/developer.ts'),
+  text: () => import('../../src/tools/text.ts'),
+  calc: () => import('../../src/tools/calc.ts'),
+  convert: () => import('../../src/tools/convert.ts'),
+  design: () => import('../../src/tools/design.ts'),
+  pdf: () => import('../../src/tools/pdf.ts'),
+  files: () => import('../../src/tools/files.ts'),
+  images: () => import('../../src/tools/images.ts'),
+  compose: () => import('../../src/tools/compose.ts'),
+  'pdf-render': () => import('../../src/tools/pdf-render.ts'),
+  'pdf-security': () => import('../../src/tools/pdf-security.ts'),
+  'pdf-office': () => import('../../src/tools/pdf-office.ts'),
+  format: () => import('../../src/tools/format.ts'),
+  media: () => import('../../src/tools/media.ts'),
+};
+
+export async function loadTool(id: string): Promise<Tool | undefined> {
+  const entry = index.find((candidate) => candidate.id === id);
+  const load = entry && loaders[entry.group];
+  if (!load) return undefined;
+  const lists = Object.values(await load()).filter(Array.isArray) as Tool[][];
+  return lists.flat().find((tool) => tool.id === id);
+}
+
+export const toolCount = index.length + apps.length;

@@ -1,0 +1,95 @@
+// /favourites: the starred tools, to reorder, remove, and carry to another browser
+// as a small JSON file. Loaded only when the page is opened.
+import { h } from './dom.ts';
+import { lookup } from './entries.ts';
+import { CHANGED, favourites, setFavourites } from './storage.ts';
+
+const FORMAT = 'gruntkit-favourites';
+
+/** Read an exported file: the current format, or a bare list of ids. */
+export function parseFavourites(text: string): string[] {
+  const value: unknown = JSON.parse(text);
+  const list = Array.isArray(value) ? value : (value as { format?: string; favourites?: unknown }).format === FORMAT ? (value as { favourites: unknown }).favourites : null;
+  if (!Array.isArray(list)) throw new Error('This is not a Gruntkit favourites file.');
+  return list.filter((id): id is string => typeof id === 'string' && lookup(id) !== undefined);
+}
+
+export function renderManage(main: HTMLElement): () => void {
+  const list = h('ol', { className: 'manage-list' });
+  const message = h('p', { className: 'small', attrs: { 'aria-live': 'polite' } });
+  const say = (text: string) => { message.textContent = text; };
+
+  function move(index: number, by: number) {
+    const ids = favourites();
+    const to = index + by;
+    if (to < 0 || to >= ids.length) return;
+    [ids[index], ids[to]] = [ids[to]!, ids[index]!];
+    setFavourites(ids);
+    // Keep focus on the same button of the moved tool.
+    list.querySelectorAll<HTMLButtonElement>(`[data-move="${by}"]`)[to]?.focus();
+    say(`Moved ${lookup(ids[to]!)?.name ?? ids[to]} to position ${to + 1}.`);
+  }
+
+  const draw = () => {
+    const ids = favourites().filter((id) => lookup(id));
+    exportButton.disabled = ids.length === 0;
+    if (ids.length === 0) {
+      list.replaceChildren(h('li', { className: 'empty-row', textContent: 'No favourites yet. Open a tool and press “Add to favourites”.' }));
+      return;
+    }
+    list.replaceChildren(...ids.map((id, i) => {
+      const entry = lookup(id)!;
+      const up = h('button', { type: 'button', className: 'icon-btn small-btn', textContent: '↑', disabled: i === 0, dataset: { move: '-1' }, attrs: { 'aria-label': `Move ${entry.name} up` } });
+      const down = h('button', { type: 'button', className: 'icon-btn small-btn', textContent: '↓', disabled: i === ids.length - 1, dataset: { move: '1' }, attrs: { 'aria-label': `Move ${entry.name} down` } });
+      const remove = h('button', { type: 'button', className: 'btn', textContent: 'Remove', attrs: { 'aria-label': `Remove ${entry.name} from favourites` } });
+      up.addEventListener('click', () => move(i, -1));
+      down.addEventListener('click', () => move(i, 1));
+      remove.addEventListener('click', () => {
+        setFavourites(favourites().filter((item) => item !== id));
+        say(`Removed ${entry.name}.`);
+      });
+      return h('li', { className: 'manage-row' },
+        h('a', { href: `/${id}`, className: 'row-link' }, h('span', { className: 'fav-star', attrs: { 'aria-hidden': 'true' }, textContent: '★' }), h('span', { className: 'row-name', textContent: entry.name }), h('span', { className: 'tid dim', textContent: id })),
+        h('span', { className: 'manage-actions' }, up, down, remove));
+    }));
+  };
+
+  const exportButton = h('button', { type: 'button', className: 'btn', textContent: 'Export as a file' });
+  exportButton.addEventListener('click', () => {
+    const body = JSON.stringify({ format: FORMAT, version: 1, favourites: favourites() }, null, 2) + '\n';
+    const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+    const link = h('a', { href: url, download: 'gruntkit-favourites.json' });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    say('Saved gruntkit-favourites.json.');
+  });
+  const picker = h('input', { type: 'file', accept: '.json,application/json', className: 'vh', tabIndex: -1, attrs: { 'aria-label': 'Favourites file to import' } });
+  const importButton = h('button', { type: 'button', className: 'btn', textContent: 'Import a file' });
+  importButton.addEventListener('click', () => picker.click());
+  picker.addEventListener('change', async () => {
+    const file = picker.files?.[0];
+    picker.value = '';
+    if (!file) return;
+    try {
+      const incoming = parseFavourites(await file.text());
+      const before = favourites();
+      const added = incoming.filter((id) => !before.includes(id));
+      setFavourites([...before, ...added]);
+      say(`Imported ${added.length} new favourite${added.length === 1 ? '' : 's'} from ${file.name}.`);
+    } catch (error) {
+      say(error instanceof SyntaxError ? 'That file is not valid JSON.' : error instanceof Error ? error.message : 'That file could not be read.');
+    }
+  });
+
+  draw();
+  addEventListener(CHANGED, draw);
+  main.replaceChildren(h('div', { className: 'prose' },
+    h('header', { className: 'page-head' }, h('h1', { className: 'tool-title', textContent: 'Favourites' }),
+      h('p', { className: 'lede', textContent: 'The tools you starred, in the order they appear on the home page and in the sidebar. They are kept in this browser only; export them to move them to another.' })),
+    h('div', { className: 'card' }, list),
+    h('div', { className: 'actions' }, exportButton, importButton, picker),
+    message));
+  return () => removeEventListener(CHANGED, draw);
+}
