@@ -29,11 +29,12 @@ async function vendor(request, env, version, file) {
 
 // ----- /api/search -----
 // The browser sends { query } (the visitor's words, never files). The AI_SEARCH
-// binding is an AI Search instance over one small markdown file per tool and alias
-// (scripts/build-search-docs.ts), each carrying a `tool_id` custom metadata field.
+// binding is an AI Search instance that crawls this site from its sitemap, so each
+// result is a page, and a tool's page address is its id (gruntkit.com/<id>).
 // The answer is a list of tool ids; the page has the names and descriptions.
 
 export const MAX_QUERY = 300;
+export const MAX_RESULTS = 5; // distinct tools per answer
 export const RATE_LIMIT = 20; // requests per window, per IP address
 export const RATE_WINDOW = 60_000; // ms
 const CACHE_SECONDS = 86_400;
@@ -63,13 +64,22 @@ const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(b
 /** Lower case, single spaces: queries that differ only in that share a cache entry. */
 export const normalise = (query) => query.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 
-/** The tool id of a search result: its tool_id metadata, else the name of its file. */
-function toolIdOf(chunk) {
-  const meta = chunk?.item?.metadata ?? {};
-  const fromMeta = typeof meta.tool_id === 'string' ? meta.tool_id : undefined;
-  const fromKey = typeof chunk?.item?.key === 'string' ? /([a-z0-9-]+)\.md$/.exec(chunk.item.key)?.[1] : undefined;
-  const id = fromMeta ?? fromKey;
-  return id && TOOL_ID.test(id) ? id : undefined;
+/**
+ * The tool id of a search result: the path of the page it came from. Results
+ * from other pages (home, sections, Your data) give an id the browser does not
+ * know, and the browser drops those.
+ */
+export function toolIdOf(chunk) {
+  const key = chunk?.item?.key;
+  if (typeof key !== 'string') return undefined;
+  let path;
+  try {
+    path = new URL(/^[a-z]+:\/\//i.test(key) ? key : `https://${key.replace(/^\/+/, 'gruntkit.com/')}`).pathname;
+  } catch {
+    return undefined;
+  }
+  const id = path.replace(/^\/+|\/+$/g, '').replace(/\.html$/, '');
+  return TOOL_ID.test(id) ? id : undefined;
 }
 
 async function search(request, env, ctx) {
@@ -102,14 +112,14 @@ async function search(request, env, ctx) {
 
   let answer;
   try {
-    answer = await env.AI_SEARCH.search({ query, ai_search_options: { retrieval: { max_num_results: 5 } } });
+    answer = await env.AI_SEARCH.search({ query, ai_search_options: { retrieval: { max_num_results: 15 } } });
   } catch {
     return json({ error: 'AI search failed. Try again later.' }, 502);
   }
   const results = [];
   for (const chunk of answer?.chunks ?? []) {
     const id = toolIdOf(chunk);
-    if (id && !results.some((result) => result.id === id)) results.push({ id, score: typeof chunk.score === 'number' ? Math.round(chunk.score * 1000) / 1000 : null });
+    if (id && results.length < MAX_RESULTS && !results.some((result) => result.id === id)) results.push({ id, score: typeof chunk.score === 'number' ? Math.round(chunk.score * 1000) / 1000 : null });
   }
   const response = json({ query, results }, 200, { 'X-Cache': 'MISS' });
   if (cache) {

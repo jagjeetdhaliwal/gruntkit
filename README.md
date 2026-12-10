@@ -81,14 +81,17 @@ node scripts/upload-ffmpeg.ts                  # uploads ffmpeg-core.js and ffmp
 
 ### AI search (one-time setup)
 
-The ⌘K palette ranks tools on the visitor's device. Its last row, “Ask AI to pick a tool”, sends only the typed words to `/api/search`, which `web/worker.js` answers with [Cloudflare AI Search](https://developers.cloudflare.com/ai-search/) (search-only retrieval, up to 5 results), caches per normalised query for a day, and limits to 20 requests a minute per IP address. Until the binding exists the endpoint answers 503 and the palette says AI search is unavailable; everything else works.
+The ⌘K palette ranks tools on the visitor's device. Its last row, “Ask AI to pick a tool”, sends only the typed words to `/api/search`, which `web/worker.js` answers with [Cloudflare AI Search](https://developers.cloudflare.com/ai-search/) (search-only retrieval), caches per normalised query for a day, and limits to 20 requests a minute per IP address. Until the binding exists the endpoint answers 503 and the palette says AI search is unavailable; everything else works.
 
-1. **Build the documents.** `npm run search-docs` writes one small markdown file per tool, browser app and alias to `search-docs/tools/<id>.md` (name, description, keywords, other names, example titles), plus `manifest.json` and `upload.sh`.
-2. **Create an R2 bucket** for them, for example `gruntkit-search` (dashboard: R2 → Create bucket, or `npx wrangler r2 bucket create gruntkit-search`).
-3. **Upload the files with their `tool_id` metadata.** Each object needs the custom metadata `tool_id=<id>` (the S3 header `x-amz-meta-tool_id`). Create an R2 API token with write access to the bucket, then run `ACCOUNT_ID=<account id> BUCKET=gruntkit-search AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… bash upload.sh` from `search-docs/` (it uses the AWS CLI against R2's S3 endpoint). Re-run steps 1 and 3 when tools change.
-4. **Create an AI Search instance** on that bucket (dashboard: AI → AI Search → Create, data source R2, bucket `gruntkit-search`), named for example `gruntkit-tools`.
-5. **Define the `tool_id` metadata field** in the instance's indexing settings as a custom metadata attribute (`field_name: tool_id`, `data_type: text`), so it is indexed and returned with each result. Changing the schema re-indexes the bucket. The worker falls back to the file name (`tools/<id>.md`) if the field is missing.
-6. **Bind it to the worker**: uncomment the `ai_search` block in `wrangler.jsonc` (binding `AI_SEARCH`, `instance_name` set to your instance) and deploy. AI Search bindings need a `compatibility_date` of 2026-03-27 or later.
+The AI Search instance crawls gruntkit.com from its sitemap. Every tool, app and alias has a pre-built page whose address is its id, so a result's page is the tool; results from other pages (home, sections) are dropped. It picks up new tools when it re-crawls; nothing is uploaded by hand.
+
+1. **Register an AI Search API token** for the account once: dashboard → AI → AI Search → API tokens (wrangler refuses to create an instance without one).
+2. **Create the instance** on the website:
+   `npx wrangler ai-search create gruntkit-tools --type web-crawler --source https://gruntkit.com --parse-type sitemap`
+3. **Bind it to the worker**: the `ai_search` block in `wrangler.jsonc` (binding `AI_SEARCH`, `instance_name: gruntkit-tools`), then deploy. AI Search bindings need a `compatibility_date` of 2026-03-27 or later.
+4. **Check it** once indexing finishes: `npx wrangler ai-search search gruntkit-tools --query "make my photo smaller"`.
+
+Wrangler's `r2` and `ai-search` commands do not read `account_id` from `wrangler.jsonc`; when the login can see several accounts, set `CLOUDFLARE_ACCOUNT_ID` to the one in that file.
 
 ## Audio and video (FFmpeg)
 

@@ -51,6 +51,8 @@ for (const [id, start, kind] of [
     expect(name).toContain(`gruntkit-${id.split('-')[0]}-`);
     // The take is listed with a player of the right kind.
     await expect(page.locator(`.wa-takes ${kind}`)).toHaveCount(1);
+    // It is labelled with how long it ran (1.6 s of recording).
+    await expect(page.locator('.wa-takes .wa-note').first()).toContainText(/ · 00:0[1-9] · /);
     // Every device is let go once the recording stops.
     expect(await page.evaluate(() => (document.querySelector('.app video:not([controls])') as HTMLVideoElement | null)?.srcObject ?? null)).toBeNull();
   });

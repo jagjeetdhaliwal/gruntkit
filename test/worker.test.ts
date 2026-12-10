@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 // @ts-expect-error The worker is plain JavaScript without type declarations.
-import worker, { MAX_QUERY, RATE_LIMIT } from '../web/worker.js';
+import worker, { MAX_QUERY, RATE_LIMIT, toolIdOf } from '../web/worker.js';
 
 // The Cache API, as Workers provide it on `caches.default`.
 const store = new Map<string, Response>();
@@ -42,19 +42,40 @@ const call = async (request: Request, env: object) => {
 };
 
 const CHUNKS = [
-  { id: 'a', score: 0.91, text: 'Image Compress', item: { key: 'tools/image-compress.md', metadata: { tool_id: 'image-compress' } } },
-  { id: 'b', score: 0.85, text: 'more of the same file', item: { key: 'tools/image-compress.md', metadata: { tool_id: 'image-compress' } } },
-  { id: 'c', score: 0.7, text: 'Resize', item: { key: 'tools/image-resize.md', metadata: {} } },
-  { id: 'd', score: 0.6, text: 'odd', item: { key: 'notes/readme.txt', metadata: { tool_id: '<script>' } } },
+  { id: 'a', score: 0.91, text: 'Image Compress', item: { key: 'https://gruntkit.com/image-compress', metadata: {} } },
+  { id: 'b', score: 0.85, text: 'more of the same page', item: { key: 'https://gruntkit.com/image-compress', metadata: {} } },
+  { id: 'c', score: 0.7, text: 'Resize', item: { key: 'gruntkit.com/image-resize.html', metadata: {} } },
+  { id: 'd', score: 0.6, text: 'odd', item: { key: 'https://gruntkit.com/a/b<script>', metadata: {} } },
+  { id: 'e', score: 0.5, text: 'home', item: { key: 'https://gruntkit.com/', metadata: {} } },
 ];
 
-test('a search returns tool ids from the tool_id field (or the file name), best first, once each', async () => {
+test('a search returns the tools of the pages it found, best first, once each', async () => {
   const { env, calls } = fakeSearch(CHUNKS);
   const response = await call(post({ query: '  My holiday   PHOTO is too big ' }), env);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('X-Cache'), 'MISS');
   assert.deepEqual(await response.json(), { query: 'my holiday photo is too big', results: [{ id: 'image-compress', score: 0.91 }, { id: 'image-resize', score: 0.7 }] });
-  assert.deepEqual(calls, [{ query: 'my holiday photo is too big', ai_search_options: { retrieval: { max_num_results: 5 } } }]);
+  assert.deepEqual(calls, [{ query: 'my holiday photo is too big', ai_search_options: { retrieval: { max_num_results: 15 } } }]);
+});
+
+test('page addresses in any form map to tool ids', () => {
+  for (const [key, id] of [
+    ['https://gruntkit.com/word-counter', 'word-counter'],
+    ['https://gruntkit.com/word-counter/', 'word-counter'],
+    ['https://www.gruntkit.com/word-counter.html', 'word-counter'],
+    ['gruntkit.com/word-counter', 'word-counter'],
+    ['/word-counter', 'word-counter'],
+    ['https://gruntkit.com/', undefined],
+    ['https://gruntkit.com/a/b', undefined],
+    [42, undefined],
+  ] as const) assert.equal(toolIdOf({ item: { key } }), id, String(key));
+});
+
+test('at most five tools come back', async () => {
+  const many = Array.from({ length: 12 }, (_, i) => ({ score: 1 - i / 100, item: { key: `https://gruntkit.com/tool-${i}` } }));
+  const { env } = fakeSearch(many);
+  const { results } = await (await call(post({ query: 'anything at all' }), env)).json() as { results: { id: string }[] };
+  assert.deepEqual(results.map((result) => result.id), ['tool-0', 'tool-1', 'tool-2', 'tool-3', 'tool-4']);
 });
 
 test('the same question, however it is spaced or capitalised, is answered from the cache', async () => {

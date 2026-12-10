@@ -15,6 +15,8 @@ function explain(error: unknown): string {
 }
 
 /** Whole seconds already passed (a countdown rounds up; a recording length rounds down). */
+/** Smaller than any playable recording: a container header alone is larger. */
+const MIN_TAKE_BYTES = 64;
 const elapsedText = (ms: number) => clock(ms, true).slice(0, -3);
 
 const stopTracks = (stream: MediaStream | undefined) => stream?.getTracks().forEach((track) => track.stop());
@@ -156,11 +158,16 @@ function recorderApp(mode: Mode, meta: Pick<WebApp, 'id' | 'name' | 'description
       }
 
       function stop() {
-        if (recorder && recorder.state !== 'inactive') recorder.stop();
+        if (!recorder || recorder.state === 'inactive') return;
+        // Bank the running time first: once stopped, length() no longer counts it.
+        banked = length();
+        recorder.stop();
       }
 
       function addTake(blob: Blob, ms: number) {
-        if (blob.size === 0) return setStatus(status, 'Nothing was recorded.', 'error');
+        // Some browsers hand back only the first bytes of a file header when no
+        // sound or picture arrived; that would not play, so it is not offered.
+        if (blob.size < MIN_TAKE_BYTES) return setStatus(status, 'Nothing was recorded: the browser received no sound or picture. Try again.', 'error');
         const url = URL.createObjectURL(blob);
         const name = `gruntkit-${mode}-${fileStamp()}.${extension(blob.type)}`;
         const player = h(isVideo ? 'video' : 'audio', { controls: true, src: url, preload: 'metadata' });

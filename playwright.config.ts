@@ -60,7 +60,11 @@ export default defineConfig({
         },
       },
     },
-    { name: 'webkit', testMatch: DESKTOP, use: { ...devices['Desktop Safari'], permissions: ['camera', 'microphone'] } },
+    { name: 'webkit', testMatch: DESKTOP.filter((file) => file !== 'recorders.spec.ts'), use: { ...devices['Desktop Safari'], permissions: ['camera', 'microphone'] } },
+    // WebKit's fake microphone and camera deliver no frames when several WebKit
+    // pages capture at once (a 5-byte take in most parallel runs, none when run
+    // one at a time), so its recorder tests run one at a time.
+    { name: 'webkit-capture', testMatch: 'recorders.spec.ts', workers: 1, use: { ...devices['Desktop Safari'], permissions: ['camera', 'microphone'] } },
     { name: 'iphone', testMatch: ['touch.spec.ts', 'phone.spec.ts'], use: { ...devices['iPhone 15'] } },
     { name: 'android', testMatch: ['touch.spec.ts', 'phone.spec.ts'], use: { ...devices['Pixel 7'] } },
     // The media page test compiles ffmpeg.wasm while it runs; started beside the recorder tests it starves

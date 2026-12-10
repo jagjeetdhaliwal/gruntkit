@@ -23,7 +23,6 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "catalog": "node scripts/build-catalog.ts",
-    "search-docs": "node scripts/build-search-docs.ts",
     "test": "node --test \"test/*.test.ts\"",
     "test:browser": "playwright test",
     "typecheck": "npm run catalog && tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
