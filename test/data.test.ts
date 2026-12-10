@@ -1,0 +1,564 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { getTool, runTool, ToolError } from '../src/index.ts';
+
+const call = async (id: string, args: Record<string, unknown> = {}) => {
+  const tool = getTool(id);
+  assert.ok(tool, `tool ${id} is registered`);
+  return runTool(tool, args);
+};
+const text = async (id: string, args: Record<string, unknown> = {}) => (await call(id, args)).text;
+const data = async (id: string, args: Record<string, unknown> = {}) => (await call(id, args)).data as Record<string, any>;
+
+// ------------------------------------------------------------------- CSV
+
+test('csv conversion re-quotes for the new delimiter', async () => {
+  assert.equal(await text('csv-to-tsv', { input: 'a,b\n"x,y",2\n' }), 'a\tb\nx,y\t2');
+  assert.equal(await text('tsv-to-csv', { input: 'a\tb\nx,y\tsay "hi"' , quoting: 'none' }), 'a,b\n"x,y","say ""hi"""');
+  assert.equal(await text('tsv-to-csv', { input: 'a\tb\r\n"x\ty"\t2' }), 'a,b\nx\ty,2');
+  assert.equal(await text('csv-delimiter-converter', { input: 'a;b\n1;"c;d"', delimiter: ';', outputDelimiter: '|' }), 'a|b\n1|c;d');
+  assert.equal(await text('csv-delimiter-converter', { input: 'a,b\n1,2', quoteAll: true }), '"a","b"\n"1","2"');
+  await assert.rejects(call('csv-delimiter-converter', { input: 'a,b', outputDelimiter: '||' }), ToolError);
+  await assert.rejects(call('csv-delimiter-converter', { input: '' }), ToolError);
+});
+
+test('csv-validator reports structure and quoting problems', async () => {
+  assert.deepEqual(await data('csv-validator', { input: 'a,b\n1,2\n3,4\n' }), { valid: true, rows: 2, columns: 2, errors: 0, warnings: 0, issues: [] });
+  const ragged = await data('csv-validator', { input: 'a,b\n1,2,3\n4,5' });
+  assert.equal(ragged.valid, false);
+  assert.equal(ragged.errors, 1);
+  assert.equal(ragged.issues[0].row, 2);
+  const stray = await data('csv-validator', { input: 'a,b\n1,x"y\n"q"z,2' });
+  assert.deepEqual(stray.issues.map((issue: any) => [issue.line, issue.column]), [[2, 4], [3, 4]]);
+  const open = await data('csv-validator', { input: 'a,b\n1,"never' });
+  assert.equal(open.valid, false);
+  assert.deepEqual([open.issues[0].line, open.issues[0].column], [2, 3]);
+  const warned = await data('csv-validator', { input: 'a,a\n1,2\n\n3,4' });
+  assert.deepEqual([warned.valid, warned.warnings, warned.rows], [true, 2, 2]);
+});
+
+test('csv-analyzer profiles columns', async () => {
+  const result = await data('csv-analyzer', { input: 'name,age,score,ok\nAda,36,1.5,true\nBo,,2.5,FALSE\nAda,36,1.5,true\nCy,41,,true' });
+  assert.equal(result.rows, 4);
+  assert.equal(result.duplicateRows, 1);
+  assert.deepEqual(result.columns, [
+    { name: 'name', missing: 0, missingPercent: 0, distinct: 3, type: 'string', minLength: 2, maxLength: 3 },
+    { name: 'age', missing: 1, missingPercent: 25, distinct: 2, type: 'integer', min: 36, max: 41, mean: 37.6666666667 },
+    { name: 'score', missing: 1, missingPercent: 25, distinct: 2, type: 'number', min: 1.5, max: 2.5, mean: 1.83333333333 },
+    { name: 'ok', missing: 0, missingPercent: 0, distinct: 2, type: 'boolean', minLength: 4, maxLength: 5 },
+  ]);
+  await assert.rejects(call('csv-analyzer', { input: 'a,b\n1,2,3' }), /Row 2 has 3 fields/);
+});
+
+test('csv-cleaner trims and drops', async () => {
+  const input = ' a , b ,c\n 1 ,x,\n,,\n1,x,\n2, y ,';
+  assert.equal(await text('csv-cleaner', { input }), 'a,b,c\n1,x,\n1,x,\n2,y,');
+  const full = await call('csv-cleaner', { input, dropDuplicates: true, dropEmptyColumns: true });
+  assert.equal(full.text, 'a,b\n1,x\n2,y');
+  assert.deepEqual(full.data, { rows: 2, columns: 2, emptyRowsRemoved: 1, duplicatesRemoved: 1, emptyColumnsRemoved: 1 });
+});
+
+test('csv-duplicates finds and removes repeats', async () => {
+  const input = 'id,email\n1,a@x.io\n2,b@x.io\n3,A@x.io\n1,a@x.io';
+  assert.equal(await text('csv-duplicates', { input }), '1 duplicate rows in 1 groups (row 1 is the header)\nrows 2, 5: 1,a@x.io');
+  assert.equal(await text('csv-duplicates', { input, output: 'unique' }), 'id,email\n1,a@x.io\n2,b@x.io\n3,A@x.io');
+  assert.equal(await text('csv-duplicates', { input, columns: 'email', ignoreCase: true, output: 'unique' }), 'id,email\n1,a@x.io\n2,b@x.io');
+  assert.equal(await text('csv-duplicates', { input, columns: 'email', ignoreCase: true, output: 'duplicates' }), 'id,email\n1,a@x.io\n3,A@x.io\n1,a@x.io');
+  assert.equal(await text('csv-duplicates', { input: 'a\n1\n2' }), 'no duplicates in 2 rows');
+  await assert.rejects(call('csv-duplicates', { input, columns: 'nope' }), /No column named "nope"/);
+});
+
+test('csv column split and merge', async () => {
+  const input = 'id,name,city\n1,Ada Lovelace King,London\n2,Bo,Oslo';
+  assert.equal(await text('csv-split-column', { input, column: 'name' }), 'id,name_1,name_2,name_3,city\n1,Ada,Lovelace,King,London\n2,Bo,,,Oslo');
+  assert.equal(await text('csv-split-column', { input, column: 'name', maxParts: 2, names: 'first,rest' }), 'id,first,rest,city\n1,Ada,Lovelace King,London\n2,Bo,,Oslo');
+  assert.equal(await text('csv-split-column', { input, column: 'name', maxParts: 1, keepOriginal: true, names: 'copy' }), 'id,name,copy,city\n1,Ada Lovelace King,Ada Lovelace King,London\n2,Bo,Bo,Oslo');
+  await assert.rejects(call('csv-split-column', { input, column: 'name', names: 'first' }), ToolError);
+  await assert.rejects(call('csv-split-column', { input, column: 'name', names: 'id,b,c' }), /duplicate/);
+
+  assert.equal(await text('csv-merge-columns', { input: 'first,mid,last,age\nAda,,King,36', columns: 'last,first', separator: ', ', name: 'full' }), 'full,mid,age\n"King, Ada",,36');
+  assert.equal(await text('csv-merge-columns', { input: 'first,mid,last\nAda,,King', columns: 'first,mid,last', skipEmpty: true }), 'first_mid_last\nAda King');
+  assert.equal(await text('csv-merge-columns', { input: 'a,b\n1,2', columns: 'a,b', separator: '-', keepOriginals: true, name: 'c' }), 'a,b,c\n1,2,1-2');
+  await assert.rejects(call('csv-merge-columns', { input: 'a,b\n1,2', columns: 'a' }), ToolError);
+});
+
+test('csv-sort-filter filters, then sorts', async () => {
+  const input = 'name,qty\npear,10\napple,9\nfig,\nkiwi,100';
+  assert.equal(await text('csv-sort-filter', { input, sortBy: 'qty' }), 'name,qty\napple,9\npear,10\nkiwi,100\nfig,');
+  assert.equal(await text('csv-sort-filter', { input, sortBy: 'qty', order: 'desc' }), 'name,qty\nkiwi,100\npear,10\napple,9\nfig,');
+  assert.equal(await text('csv-sort-filter', { input, sortBy: 'qty', sortAs: 'text' }), 'name,qty\npear,10\nkiwi,100\napple,9\nfig,');
+  assert.equal(await text('csv-sort-filter', { input, sortBy: 'name', filterColumn: 'qty', filterOp: 'gte', filterValue: '10' }), 'name,qty\nkiwi,100\npear,10');
+  assert.equal(await text('csv-sort-filter', { input, filterColumn: 'name', filterOp: 'contains', filterValue: 'P', ignoreCase: true }), 'name,qty\npear,10\napple,9');
+  assert.equal(await text('csv-sort-filter', { input, filterColumn: 'qty', filterOp: 'empty' }), 'name,qty\nfig,');
+  await assert.rejects(call('csv-sort-filter', { input }), ToolError);
+  await assert.rejects(call('csv-sort-filter', { input: 'a\nx\n1', sortBy: 'a', sortAs: 'number' }), ToolError);
+});
+
+// ------------------------------------------------------------------ JSON
+
+test('json flatten and unflatten are exact inverses', async () => {
+  const doc = { a: { b: [1, { c: null }], 'odd key': true, e: {}, f: [] }, 'x.y': 'dot', __proto__x: 1 };
+  const flat = await text('json-flatten', { input: JSON.stringify(doc), indent: 0 });
+  assert.equal(flat, '{"a.b[0]":1,"a.b[1].c":null,"a[\\"odd key\\"]":true,"a.e":{},"a.f":[],"[\\"x.y\\"]":"dot","__proto__x":1}');
+  assert.deepEqual(JSON.parse(await text('json-unflatten', { input: flat })), doc);
+  assert.equal(await text('json-flatten', { input: '[[1,2],[3]]', indent: 0 }), '{"[0][0]":1,"[0][1]":2,"[1][0]":3}');
+  assert.equal(await text('json-unflatten', { input: '{"[0][0]":1,"[0][1]":2,"[1][0]":3}', indent: 0 }), '[[1,2],[3]]');
+  assert.equal(await text('json-flatten', { input: '5', indent: 0 }), '{"":5}');
+  assert.equal(await text('json-unflatten', { input: '{"":[]}', indent: 0 }), '[]');
+  assert.equal(await text('json-unflatten', { input: '{"__proto__.x":1}', indent: 0 }), '{"__proto__":{"x":1}}');
+  await assert.rejects(call('json-unflatten', { input: '{"a":1,"a.b":2}' }), /conflicts/);
+  await assert.rejects(call('json-unflatten', { input: '{"a[0]":1,"a.b":2}' }), /conflicts/);
+  await assert.rejects(call('json-unflatten', { input: '{"a[1]":1}' }), /no index 0/);
+  await assert.rejects(call('json-unflatten', { input: '{"a..b":1}' }), ToolError);
+  await assert.rejects(call('json-unflatten', { input: '[1]' }), ToolError);
+});
+
+test('json escape and unescape', async () => {
+  const raw = 'She said "hi"\n\tC:\\dir é \u0001';
+  assert.equal(await text('json-escape', { input: raw }), 'She said \\"hi\\"\\n\\tC:\\\\dir é \\u0001');
+  assert.equal(await text('json-escape', { input: 'a"b', quotes: true }), '"a\\"b"');
+  assert.equal(await text('json-unescape', { input: 'She said \\"hi\\"\\n\\tC:\\\\dir \\u00e9 \\u0001' }), raw);
+  assert.equal(await text('json-unescape', { input: '"a\\"b"' }), 'a"b');
+  assert.equal(await text('json-unescape', { input: ' padded ' }), ' padded ');
+  await assert.rejects(call('json-unescape', { input: 'bad \\q escape' }), ToolError);
+  await assert.rejects(call('json-unescape', { input: 'raw " quote' }), ToolError);
+});
+
+test('json-path follows RFC 9535', async () => {
+  // The example document and results of RFC 9535, section 1.5.
+  const input = JSON.stringify({
+    store: {
+      book: [
+        { category: 'reference', author: 'Nigel Rees', title: 'Sayings of the Century', price: 8.95 },
+        { category: 'fiction', author: 'Evelyn Waugh', title: 'Sword of Honour', price: 12.99 },
+        { category: 'fiction', author: 'Herman Melville', title: 'Moby Dick', isbn: '0-553-21311-3', price: 8.99 },
+        { category: 'fiction', author: 'J. R. R. Tolkien', title: 'The Lord of the Rings', isbn: '0-395-19395-8', price: 22.99 },
+      ],
+      bicycle: { color: 'red', price: 399 },
+    },
+  });
+  const values = async (path: string) => JSON.parse(await text('json-path', { input, path }));
+  assert.deepEqual(await values('$.store.book[*].author'), ['Nigel Rees', 'Evelyn Waugh', 'Herman Melville', 'J. R. R. Tolkien']);
+  assert.deepEqual(await values('$..author'), ['Nigel Rees', 'Evelyn Waugh', 'Herman Melville', 'J. R. R. Tolkien']);
+  assert.deepEqual(await values('$.store..price'), [8.95, 12.99, 8.99, 22.99, 399]);
+  assert.deepEqual((await values('$..book[2]')).map((book: any) => book.title), ['Moby Dick']);
+  assert.deepEqual(await values('$..book[2].author'), ['Herman Melville']);
+  assert.deepEqual(await values('$..book[2].publisher'), []);
+  assert.deepEqual((await values('$..book[-1]')).map((book: any) => book.title), ['The Lord of the Rings']);
+  assert.deepEqual((await values('$..book[0,1]')).map((book: any) => book.price), [8.95, 12.99]);
+  assert.deepEqual((await values('$..book[:2]')).map((book: any) => book.price), [8.95, 12.99]);
+  assert.equal((await values('$.store.*')).length, 2);
+  assert.equal((await values('$..*')).length, 27);
+  assert.deepEqual(await values("$['store']['bicycle'][\"color\"]"), ['red']);
+  assert.deepEqual((await data('json-path', { input, path: '$..book[-1].isbn' })).paths, ["$['store']['book'][3]['isbn']"]);
+
+  // Slices: the examples of RFC 9535, section 2.3.4.3.
+  const letters = JSON.stringify(['a', 'b', 'c', 'd', 'e', 'f', 'g']);
+  const slice = async (path: string) => JSON.parse(await text('json-path', { input: letters, path }));
+  assert.deepEqual(await slice('$[1:3]'), ['b', 'c']);
+  assert.deepEqual(await slice('$[5:]'), ['f', 'g']);
+  assert.deepEqual(await slice('$[1:5:2]'), ['b', 'd']);
+  assert.deepEqual(await slice('$[5:1:-2]'), ['f', 'd']);
+  assert.deepEqual(await slice('$[::-1]'), ['g', 'f', 'e', 'd', 'c', 'b', 'a']);
+  assert.deepEqual(await slice('$[-2:]'), ['f', 'g']);
+  assert.deepEqual(await slice('$[::0]'), []);
+  assert.deepEqual(await slice('$'), [['a', 'b', 'c', 'd', 'e', 'f', 'g']]);
+
+  await assert.rejects(call('json-path', { input, path: '$..book[?@.price<10]' }), /filter selectors/);
+  await assert.rejects(call('json-path', { input, path: 'store.book' }), ToolError);
+  await assert.rejects(call('json-path', { input, path: '$.store.' }), ToolError);
+  await assert.rejects(call('json-path', { input, path: '$[01]' }), ToolError);
+  await assert.rejects(call('json-path', { input: '{', path: '$' }), ToolError);
+});
+
+test('json-to-typescript merges samples', async () => {
+  const input = JSON.stringify({ id: 1, tags: ['a'], owner: { name: 'Ada', 'e-mail': null }, items: [{ sku: 'x', qty: 1 }, { sku: 'y', note: 'n' }], empty: [], mixed: [1, 'a'] });
+  assert.equal(await text('json-to-typescript', { input }), [
+    'export interface Root {',
+    '  id: number;',
+    '  tags: string[];',
+    '  owner: Owner;',
+    '  items: ItemsItem[];',
+    '  empty: unknown[];',
+    '  mixed: (string | number)[];',
+    '}',
+    '',
+    'export interface Owner {',
+    '  name: string;',
+    '  "e-mail": null;',
+    '}',
+    '',
+    'export interface ItemsItem {',
+    '  sku: string;',
+    '  qty?: number;',
+    '  note?: string;',
+    '}',
+  ].join('\n'));
+  assert.equal(await text('json-to-typescript', { input: '[{"a":1},{"a":null}]', rootName: 'Rows' }), 'export type Rows = RowsItem[];\n\nexport interface RowsItem {\n  a: number | null;\n}');
+  assert.equal(await text('json-to-typescript', { input: '"x"' }), 'export type Root = string;');
+  await assert.rejects(call('json-to-typescript', { input: '{}', rootName: 'not valid' }), ToolError);
+});
+
+test('json-schema infers a draft 2020-12 schema', async () => {
+  const schema = await data('json-schema', { input: '{"id":1,"price":9.5,"tags":["a"],"rows":[{"a":1,"b":"x"},{"a":2.5}],"none":null,"either":[1,"a",null],"empty":[]}' });
+  assert.deepEqual(schema, {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {
+      id: { type: 'integer' },
+      price: { type: 'number' },
+      tags: { type: 'array', items: { type: 'string' } },
+      rows: { type: 'array', items: { type: 'object', properties: { a: { type: 'number' }, b: { type: 'string' } }, required: ['a'] } },
+      none: { type: 'null' },
+      either: { type: 'array', items: { type: ['string', 'integer', 'null'] } },
+      empty: { type: 'array' },
+    },
+    required: ['id', 'price', 'tags', 'rows', 'none', 'either', 'empty'],
+  });
+  assert.deepEqual(await data('json-schema', { input: '[1,[2]]' }), {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'array',
+    items: { anyOf: [{ type: 'array', items: { type: 'integer' } }, { type: 'integer' }] },
+  });
+  await assert.rejects(call('json-schema', { input: 'nope' }), ToolError);
+});
+
+test('json-diff compares structure, not text', async () => {
+  const result = await call('json-diff', {
+    before: '{"a":1,"b":{"c":[1,2,3],"d":"x"},"gone":true}',
+    after: '{"b":{"d":"y","c":[1,5]},"a":1,"new key":null}',
+  });
+  assert.equal(result.text, '~ $.b.c[1]: 2 -> 5\n- $.b.c[2]: 3\n~ $.b.d: "x" -> "y"\n- $.gone: true\n+ $["new key"]: null');
+  assert.deepEqual((result.data as any).added, 1);
+  assert.deepEqual((result.data as any).removed, 2);
+  assert.deepEqual((result.data as any).changed, 2);
+  const same = await call('json-diff', { before: '{"a":[1,{"b":2}],"c":1.0}', after: '{ "c": 1, "a": [1, {"b": 2}] }' });
+  assert.equal(same.text, 'identical');
+  assert.equal((same.data as any).identical, true);
+  assert.equal(await text('json-diff', { before: '[1]', after: '{"0":1}' }), '~ $: [1] -> {"0":1}');
+  await assert.rejects(call('json-diff', { before: '{', after: '{}' }), /"before"/);
+});
+
+// ------------------------------------------------------------------ YAML
+
+test('yaml-to-json reads the supported subset', async () => {
+  const input = [
+    '---',
+    '# a comment',
+    'name: demo   # trailing comment',
+    'version: 1.5',
+    'count: 42',
+    'hex: 0x1F',
+    'on: yes',
+    'ok: true',
+    'nothing: ~',
+    'missing:',
+    'quoted: "a: b # not a comment\\n\\u00e9"',
+    "single: 'it''s'",
+    'url: http://example.com/a#b',
+    'list:',
+    '- one',
+    '- "2"',
+    '-',
+    'nested:',
+    '  - id: 1',
+    '    tags: [a, "b, c", 3]',
+    '  - id: 2',
+    '    meta: {x: 1, "y": [true, null], z: }',
+    '  - - deep',
+    '    - 2',
+    'literal: |',
+    '  line one',
+    '    indented',
+    '',
+    '  line three',
+    '',
+    'stripped: |-',
+    '  text',
+    '',
+    'folded: >',
+    '  one',
+    '  two',
+    '',
+    '  three',
+    'kept: |+',
+    '  x',
+    '',
+    'flow: [1,',
+    '  2, # mid comment',
+    '  {a: b}]',
+    'empty_list: []',
+    '...',
+  ].join('\n');
+  assert.deepEqual(JSON.parse(await text('yaml-to-json', { input })), {
+    name: 'demo',
+    version: 1.5,
+    count: 42,
+    hex: 31,
+    on: 'yes',
+    ok: true,
+    nothing: null,
+    missing: null,
+    quoted: 'a: b # not a comment\né',
+    single: "it's",
+    url: 'http://example.com/a#b',
+    list: ['one', '2', null],
+    nested: [
+      { id: 1, tags: ['a', 'b, c', 3] },
+      { id: 2, meta: { x: 1, y: [true, null], z: null } },
+      ['deep', 2],
+    ],
+    literal: 'line one\n  indented\n\nline three\n',
+    stripped: 'text',
+    folded: 'one two\nthree\n',
+    kept: 'x\n\n',
+    flow: [1, 2, { a: 'b' }],
+    empty_list: [],
+  });
+  assert.equal(await text('yaml-to-json', { input: '- a\n- b: 1\n  c: 2\n' }), JSON.stringify(['a', { b: 1, c: 2 }], null, 2));
+  assert.equal(await text('yaml-to-json', { input: 'plain text' }), '"plain text"');
+  assert.equal(await text('yaml-to-json', { input: '' }), 'null');
+  // The folded scalar of YAML 1.2.2 example 8.10.
+  const folded = '>\n\n folded\n line\n\n next\n line\n   * bullet\n\n   * list\n   * lines\n\n last\n line\n\n# Comment\n';
+  assert.equal(JSON.parse(await text('yaml-to-json', { input: folded })), '\nfolded line\nnext line\n  * bullet\n\n  * list\n  * lines\n\nlast line\n');
+});
+
+test('yaml-to-json rejects what it does not support', async () => {
+  const cases: [string, RegExp][] = [
+    ['a: &x 1\nb: *x', /anchors and aliases/],
+    ['a: !!str 1', /tags/],
+    ['base: {a: 1}\nother:\n  <<: {b: 2}', /merge keys/],
+    ['a: 1\n---\nb: 2', /several documents/],
+    ['a: one\n  two', /unexpected indentation/],
+    ['a: "one\n  two"', /not closed/],
+    ['a: 1\na: 2', /duplicate key/],
+    ['a: 0755', /starts with a zero/],
+    ['a: .inf', /no JSON equivalent/],
+    ['a: b: c', /middle of this line/],
+    ['a:\n\tb: 1', /tab/],
+    ['a: [1, 2', /never closed/],
+    ['? a\n: b', /complex keys/],
+    ['%YAML 1.2\n---\na: 1', /directives/],
+    ['a: |2\n   x', /indentation indicators/],
+    ['a: 123456789012345678901234567890', /too large/],
+    ['True: 1', /quote it/],
+    ['a: 1\n b: 2', /unexpected indentation/],
+    ['- a\nb: 1', /unexpected content/],
+  ];
+  for (const [input, pattern] of cases) {
+    await assert.rejects(call('yaml-to-json', { input }), (error: unknown) => error instanceof ToolError && pattern.test(error.message), input);
+  }
+  await assert.rejects(call('yaml-to-json', { input: 'a: 1\nb: [' }), /YAML line 2/);
+});
+
+test('json-to-yaml quotes whatever could be misread', async () => {
+  const doc = {
+    name: 'demo app',
+    version: '1.0',
+    yes: 'no',
+    'key: odd': 'a # b',
+    empty: '',
+    multi: 'a\nb',
+    n: [1, -2.5, 1e21, true, null],
+    list: [{ a: 1, b: [] }, [1, [2]], {}],
+    nested: { deep: { 'x-y': 'path/to.file' } },
+  };
+  const yamlText = await text('json-to-yaml', { input: JSON.stringify(doc) });
+  assert.equal(yamlText, [
+    'name: demo app',
+    'version: "1.0"',
+    '"yes": "no"',
+    '"key: odd": "a # b"',
+    'empty: ""',
+    'multi: "a\\nb"',
+    '"n":',
+    '  - 1',
+    '  - -2.5',
+    '  - 1.0e+21',
+    '  - true',
+    '  - null',
+    'list:',
+    '  - a: 1',
+    '    b: []',
+    '  - - 1',
+    '    - - 2',
+    '  - {}',
+    'nested:',
+    '  deep:',
+    '    x-y: path/to.file',
+  ].join('\n'));
+  assert.deepEqual(JSON.parse(await text('yaml-to-json', { input: yamlText })), doc);
+  assert.equal(await text('json-to-yaml', { input: '[]' }), '[]');
+  assert.equal(await text('json-to-yaml', { input: '"true"' }), '"true"');
+  await assert.rejects(call('json-to-yaml', { input: '{a: 1}' }), ToolError);
+});
+
+test('yaml-formatter normalises layout', async () => {
+  assert.equal(await text('yaml-formatter', { input: '# config\na:   {b: [1,2], c: "x"}\nd:\n- "plain"\n- \'1\'\n' }), 'a:\n  b:\n    - 1\n    - 2\n  c: x\nd:\n  - plain\n  - "1"');
+});
+
+// ------------------------------------------------------------------- XML
+
+test('xml-formatter indents only where whitespace is insignificant', async () => {
+  const input = '<?xml version="1.0" encoding="UTF-8"?><!-- top --><root a="1"   b=\'two\'><item id="1"><name>Ada  Lovelace</name><note>mixed <b>bold</b> text</note></item><empty/><blank></blank>\n<pre xml:space="preserve"><x/> <y/></pre><![CDATA[<raw>]]></root>';
+  // The CDATA child makes <root> mixed content, so nothing inside it may move.
+  assert.equal(await text('xml-formatter', { input }), '<?xml version="1.0" encoding="UTF-8"?>\n<!-- top -->\n' + input.slice(input.indexOf('<root')).replace('a="1"   b', 'a="1" b'));
+  const tidy = '<root><item id="1"><name>Ada  Lovelace</name><note>mixed <b>bold</b> text</note></item>\n  <empty/><blank></blank><!-- c --><pre xml:space="preserve"><x/> <y/></pre><deep><a><b/></a></deep></root>';
+  assert.equal(await text('xml-formatter', { input: tidy }), [
+    '<root>',
+    '  <item id="1">',
+    '    <name>Ada  Lovelace</name>',
+    '    <note>mixed <b>bold</b> text</note>',
+    '  </item>',
+    '  <empty/>',
+    '  <blank></blank>',
+    '  <!-- c -->',
+    '  <pre xml:space="preserve"><x/> <y/></pre>',
+    '  <deep>',
+    '    <a>',
+    '      <b/>',
+    '    </a>',
+    '  </deep>',
+    '</root>',
+  ].join('\n'));
+  assert.equal(await text('xml-formatter', { input: '<a>\n<b>\n<c/>\n</b>\n</a>', indent: 4 }), '<a>\n    <b>\n        <c/>\n    </b>\n</a>');
+  await assert.rejects(call('xml-formatter', { input: '<a><b></a>' }), /line 1, column 7/);
+});
+
+test('xml-validator checks well-formedness', async () => {
+  const valid = ['<a/>', '<a b="1" c=\'2\'>x &amp; y &#169; &#xA9;<![CDATA[ <&> ]]><?pi data?><!-- c --></a>', '<?xml version="1.0"?>\n<!DOCTYPE html>\n<html>&nbsp;</html>\n<!-- end -->', '<é:ñ xmlns:é="u"/>'];
+  for (const input of valid) assert.equal(await text('xml-validator', { input }), 'valid', input);
+  assert.deepEqual(await data('xml-validator', { input: '<a/>' }), { valid: true, root: 'a' });
+
+  const invalid: [string, RegExp][] = [
+    ['<a><b></a></b>', /does not match/],
+    ['<a>', /never closed/],
+    ['<a/><b/>', /only one root/],
+    ['text', /not allowed before the root/],
+    ['<a/>text', /not allowed after the root/],
+    ['<a b=1/>', /must be in quotes/],
+    ['<a b="1" b="2"/>', /appears twice/],
+    ['<a b="1"c="2"/>', /expected whitespace/],
+    ['<a b="<"/>', /not allowed in an attribute value/],
+    ['<a>1 & 2</a>', /must start a reference/],
+    ['<a>&nbsp;</a>', /not defined/],
+    ['<a>&#0;</a>', /legal XML character/],
+    ['<a><!-- a -- b --></a>', /not allowed inside a comment/],
+    ['<a>]]></a>', /not allowed in text/],
+    ['<1a/>', /expected an element name/],
+    [' <?xml version="1.0"?><a/>', /very start/],
+    ['<?xml version="1.0" foo="bar"?><a/>', /declaration is malformed/],
+    ['<a>\u0001</a>', /not allowed in XML/],
+    ['', /no root element/],
+    ['<a></a', /expected >/],
+  ];
+  for (const [input, pattern] of invalid) {
+    const result = await call('xml-validator', { input });
+    assert.match(result.text, /^invalid: line \d+, column \d+: /, input);
+    assert.match(result.text, pattern, input);
+  }
+  assert.deepEqual(await data('xml-validator', { input: '<a>\n  <b>\n</a>' }), { valid: false, error: '</a> does not match the open <b>', line: 3, column: 1 });
+  await assert.rejects(call('xml-validator', { input: '<!DOCTYPE a [<!ENTITY x "y">]><a>&x;</a>' }), /internal subset/);
+});
+
+// ------------------------------------------------------------------- SQL
+
+test('csv-to-sql and json-to-sql quote per dialect', async () => {
+  const csv = "id,name,zip,note\n1,O'Brien,01234,\n2,a\\b,-3.50,x";
+  assert.equal(await text('csv-to-sql', { input: csv, table: 'users' }),
+    'INSERT INTO "users" ("id", "name", "zip", "note") VALUES (1, \'O\'\'Brien\', \'01234\', NULL);\n' +
+    'INSERT INTO "users" ("id", "name", "zip", "note") VALUES (2, \'a\\b\', -3.50, \'x\');');
+  assert.equal(await text('csv-to-sql', { input: csv, table: 'app.users', dialect: 'mysql', rowsPerStatement: 500, emptyAsNull: false, detectNumbers: false }),
+    'INSERT INTO `app`.`users` (`id`, `name`, `zip`, `note`) VALUES\n' +
+    "  ('1', 'O''Brien', '01234', ''),\n" +
+    "  ('2', 'a\\\\b', '-3.50', 'x');");
+  assert.equal(await text('csv-to-sql', { input: 'a]b\né', table: 't', dialect: 'sqlserver' }), "INSERT INTO [t] ([a]]b]) VALUES (N'é');");
+  assert.equal(await text('csv-to-sql', { input: 'a\n1', table: 't', quoteIdentifiers: false }), 'INSERT INTO t (a) VALUES (1);');
+  await assert.rejects(call('csv-to-sql', { input: 'my col\n1', table: 't', quoteIdentifiers: false }), ToolError);
+  await assert.rejects(call('csv-to-sql', { input: 'a,b', table: 't' }), /no data rows/);
+  await assert.rejects(call('csv-to-sql', { input: 'a,a\n1,2', table: 't' }), /more than once/);
+
+  const json = '[{"id":1,"name":"Ada","admin":true,"tags":["x"]},{"id":2.5,"name":null,"extra":"1"}]';
+  assert.equal(await text('json-to-sql', { input: json, table: 'people' }),
+    'INSERT INTO "people" ("id", "name", "admin", "tags", "extra") VALUES (1, \'Ada\', TRUE, \'["x"]\', NULL);\n' +
+    'INSERT INTO "people" ("id", "name", "admin", "tags", "extra") VALUES (2.5, NULL, NULL, NULL, \'1\');');
+  assert.equal(await text('json-to-sql', { input: '{"ok":false}', table: 't', dialect: 'sqlserver' }), 'INSERT INTO [t] ([ok]) VALUES (0);');
+  await assert.rejects(call('json-to-sql', { input: '[1,2]', table: 't' }), ToolError);
+  assert.ok(!('delimiter' in getTool('json-to-sql')!.params));
+});
+
+test('sql-in-clause', async () => {
+  assert.equal(await text('sql-in-clause', { input: '3\n 1 \n\n3\n2' }), 'IN (3, 1, 2)');
+  assert.equal(await text('sql-in-clause', { input: "a\nO'Neil\n7", column: 'u.name' }), "u.name IN ('a', 'O''Neil', '7')");
+  assert.equal(await text('sql-in-clause', { input: '1\n1', type: 'text', unique: false, negate: true }), "NOT IN ('1', '1')");
+  assert.equal(await text('sql-in-clause', { input: 'a\\b', dialect: 'mysql' }), "IN ('a\\\\b')");
+  await assert.rejects(call('sql-in-clause', { input: '1\nx', type: 'number' }), ToolError);
+  await assert.rejects(call('sql-in-clause', { input: ' \n' }), ToolError);
+});
+
+// ------------------------------------------------------------- Mock data
+
+test('mock-data-generator respects its field spec', async () => {
+  const fields = 'id:id(100); uid:uuid; name:full-name; mail:email; n:int(-2,2); f:float(1,2,3); ok:boolean; d:date(2024-02-28,2024-03-01); t:datetime(2024-01-01,2024-01-01); w:word; s:sentence; c:enum(red, green)';
+  const result = await call('mock-data-generator', { fields, count: 200 });
+  const records = JSON.parse(result.text) as Record<string, any>[];
+  assert.equal(records.length, 200);
+  const days = new Set<string>();
+  records.forEach((record, i) => {
+    assert.equal(record.id, 100 + i);
+    assert.match(record.uid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert.match(record.name, /^[A-Z][a-z]+ [A-Z][a-z]+$/);
+    assert.match(record.mail, /^[a-z]+\.[a-z]+\d{1,3}@example\.(com|org|net)$/);
+    assert.ok(Number.isInteger(record.n) && record.n >= -2 && record.n <= 2);
+    assert.ok(record.f >= 1 && record.f <= 2 && Number(record.f.toFixed(3)) === record.f);
+    assert.equal(typeof record.ok, 'boolean');
+    days.add(record.d);
+    assert.match(record.t, /^2024-01-01T\d\d:\d\d:\d\dZ$/);
+    assert.match(record.w, /^[a-z]+$/);
+    assert.match(record.s, /^[A-Z][a-z]*( [a-z]+){5,11}\.$/);
+    assert.ok(['red', 'green'].includes(record.c));
+  });
+  for (const day of days) assert.ok(['2024-02-28', '2024-02-29', '2024-03-01'].includes(day), day);
+
+  const csv = (await text('mock-data-generator', { format: 'csv', count: 3 })).split('\n');
+  assert.equal(csv.length, 4);
+  assert.equal(csv[0], 'id,name,email');
+  assert.match(csv[3]!, /^3,[A-Za-z]+ [A-Za-z]+,[a-z.0-9]+@example\.(com|org|net)$/);
+
+  await assert.rejects(call('mock-data-generator', { count: 0 }), ToolError);
+  await assert.rejects(call('mock-data-generator', { fields: 'a:nope' }), /unknown type/);
+  await assert.rejects(call('mock-data-generator', { fields: 'a:int(5,1)' }), ToolError);
+  await assert.rejects(call('mock-data-generator', { fields: 'a:date(2024-02-30)' }), /real date/);
+  await assert.rejects(call('mock-data-generator', { fields: 'a:id;a:id' }), /twice/);
+  await assert.rejects(call('mock-data-generator', { fields: 'no type' }), ToolError);
+});
+
+// ------------------------------------------------------------ Statistics
+
+test('statistics-calculator known answers', async () => {
+  assert.deepEqual(await data('statistics-calculator', { input: '2, 4, 4, 4, 5, 5, 7, 9' }), {
+    count: 8, sum: 40, mean: 5, median: 4.5, mode: [4], min: 2, max: 9, range: 7, q1: 4, q3: 5.5, iqr: 1.5,
+    populationVariance: 4, populationStdDev: 2, sampleVariance: 4.57142857143, sampleStdDev: 2.1380899353,
+  });
+  const noisy = await data('statistics-calculator', { input: '0.1\n0.2\n0.3' });
+  assert.deepEqual([noisy.sum, noisy.mean, noisy.median, noisy.mode], [0.6, 0.2, 0.2, []]);
+  const single = await data('statistics-calculator', { input: '7' });
+  assert.deepEqual([single.populationStdDev, single.sampleStdDev, single.q1], [0, null, 7]);
+  assert.deepEqual((await data('statistics-calculator', { input: '1 1 2 2 3' })).mode, [1, 2]);
+  await assert.rejects(call('statistics-calculator', { input: '1, two, 3' }), /"two" is not a number/);
+  await assert.rejects(call('statistics-calculator', { input: ' , ' }), ToolError);
+});
+
+test('percentile-calculator methods', async () => {
+  const input = '15 20 35 40 50';
+  assert.equal(await text('percentile-calculator', { input, percentile: 40 }), '29');
+  assert.equal(await text('percentile-calculator', { input, percentile: 40, method: 'exclusive' }), '26');
+  assert.equal(await text('percentile-calculator', { input, percentile: 40, method: 'nearest-rank' }), '20');
+  assert.equal(await text('percentile-calculator', { input, percentile: 0 }), '15');
+  assert.equal(await text('percentile-calculator', { input, percentile: 100 }), '50');
+  assert.equal(await text('percentile-calculator', { input, percentile: 100, method: 'nearest-rank' }), '50');
+  assert.equal(await text('percentile-calculator', { input, percentile: 0, method: 'nearest-rank' }), '15');
+  assert.equal(await text('percentile-calculator', { input: '1 2 3 4', percentile: 50, method: 'exclusive' }), '2.5');
+  await assert.rejects(call('percentile-calculator', { input, percentile: 5, method: 'exclusive' }), /inclusive method/);
+  await assert.rejects(call('percentile-calculator', { input, percentile: 101 }), ToolError);
+});

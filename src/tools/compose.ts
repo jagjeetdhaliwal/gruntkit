@@ -1,0 +1,162 @@
+import { defineTool, type Tool } from '../registry.ts';
+import { chromaKey, inkExtract, removeBackground, removeEverywhere } from '../engines/compose/background.ts';
+import { colorBlindness, colorExtract, compare, paletteImage } from '../engines/compose/color.ts';
+import { filters } from '../engines/compose/edit.ts';
+import { screenshotFrame } from '../engines/compose/frame.ts';
+import { gifMaker } from '../engines/compose/gif.ts';
+import { iconSet, textFavicon } from '../engines/compose/icon.ts';
+import { combine, contactSheet, split, spriteSheet } from '../engines/compose/layout.ts';
+import { qrScan } from '../engines/compose/qr-scan.ts';
+import { redact } from '../engines/compose/redact.ts';
+import { SOCIAL_SIZES, socialImage } from '../engines/compose/social.ts';
+import { ascii, caption, codeImage, meme, textOverlay, watermark } from '../engines/compose/text.ts';
+
+const GENERIC_FRAME = 'The frame is a simple generic drawing, not a copy of any real product.';
+
+const social = (id: string, name: string, platform: keyof typeof SOCIAL_SIZES, use: string, keywords: string[]): Tool => {
+  const [width, height] = SOCIAL_SIZES[platform];
+  return defineTool(socialImage, { id, name, category: 'social', preset: { platform }, keywords,
+    description: `Fit an image to ${width}x${height} pixels, ${use}, by cropping (cover), padding (contain) or stretching; width and height can be overridden if the platform's size has changed. Returns the image file.` });
+};
+
+export const composeTools: Tool[] = [
+  // Photo-editor presets. Crop and rotate are the images group's `image-crop` and `image-rotate`.
+  defineTool(filters, { id: 'image-filters', name: 'Image Filters', category: 'images',
+    description: 'Apply a look (grayscale, sepia, invert, warm, cool, vintage, noir) and adjust brightness, contrast, saturation and blur with stated per-pixel formulas; returns the filtered file.',
+    keywords: ['filter', 'grayscale', 'sepia', 'invert', 'brightness', 'contrast', 'saturation', 'blur'] }),
+
+  // Hiding parts of an image.
+  defineTool(redact, { id: 'image-redact', name: 'Blur or Redact Regions', category: 'images',
+    description: 'Hide rectangular regions of an image (x,y,width,height in pixels or percent) by blurring, pixelating or covering them with a solid colour; only solid removes the content beyond recovery. Returns the edited file.',
+    keywords: ['redact', 'blur', 'censor', 'hide', 'privacy', 'black box', 'anonymize'] }),
+  defineTool(redact, { id: 'image-pixelate', name: 'Pixelate Image', category: 'images', preset: { method: 'pixelate' },
+    description: 'Pixelate a whole image or chosen regions: each block of the given size is replaced by its average colour. Returns the pixelated file.',
+    keywords: ['pixelate', 'mosaic', 'blocks', 'censor', 'pixel art'] }),
+
+  // Arranging images.
+  defineTool(split, { id: 'image-split', name: 'Split Image into Tiles', category: 'images',
+    description: 'Cut an image into a grid of rows x columns and return one file per tile, named by row and column; tile edges are rounded so every pixel lands in exactly one tile.',
+    keywords: ['split', 'tiles', 'grid', 'slice', 'carousel', 'cut'] }),
+  defineTool(combine, { id: 'image-combine', name: 'Combine Images', category: 'images',
+    description: 'Join several images into one, stacked vertically, side by side or in a grid, with optional gap, background and size matching; returns the combined file and where each image was placed.',
+    keywords: ['merge', 'join', 'stitch', 'collage', 'concatenate', 'side by side'] }),
+  defineTool(combine, { id: 'screenshot-stitch-vertical', name: 'Stitch Images Vertically', category: 'images', preset: { direction: 'vertical' },
+    description: 'Stack images top to bottom into one tall image, in the order given, for example consecutive screenshots of a long page; images are placed edge to edge without detecting overlap. Returns the stitched file.',
+    keywords: ['stitch', 'screenshots', 'long screenshot', 'vertical', 'stack', 'append'] }),
+  defineTool(combine, { id: 'screenshot-stitch-horizontal', name: 'Stitch Images Side by Side', category: 'images', preset: { direction: 'horizontal' },
+    description: 'Place images left to right in one wide image, in the order given, for example a before and after pair. Returns the stitched file.',
+    keywords: ['stitch', 'side by side', 'horizontal', 'before after', 'append'] }),
+  defineTool(contactSheet, { id: 'contact-sheet', name: 'Contact Sheet', category: 'images',
+    description: 'Lay out many images as a grid of thumbnails on one sheet, optionally with file-name labels and a title; returns the sheet image and the cell positions.',
+    keywords: ['thumbnails', 'overview', 'index sheet', 'proof sheet', 'grid', 'montage'] }),
+  defineTool(spriteSheet, { id: 'sprite-sheet-generator', name: 'Sprite Sheet', category: 'images',
+    description: 'Pack images into one PNG sprite sheet of equal cells (grid, single row or single column) and return it with each sprite\'s x, y, width and height and matching CSS background-position rules.',
+    keywords: ['sprite', 'atlas', 'css sprites', 'game', 'texture', 'frames'] }),
+
+  // Colour.
+  defineTool(colorExtract, { id: 'color-extractor', name: 'Extract Colours from Image', category: 'images',
+    description: 'List the dominant colours of an image as hex with each one\'s share of the pixels, found by deterministic median-cut quantisation (exact when the image has no more distinct colours than requested; images over one megapixel are sampled on a regular grid).',
+    keywords: ['dominant color', 'palette', 'hex', 'median cut', 'eyedropper', 'colors'] }),
+  defineTool(paletteImage, { id: 'image-palette', name: 'Palette from Image', category: 'images',
+    description: 'Build a colour palette from an image by median-cut quantisation and return it as hex values with shares plus a PNG strip of swatches, most common first.',
+    keywords: ['palette', 'swatches', 'color scheme', 'dominant color', 'median cut'] }),
+  defineTool(compare, { id: 'image-compare', name: 'Compare Images', category: 'images',
+    description: 'Compare two same-sized images pixel by pixel: reports how many pixels differ beyond a tolerance, the largest channel difference, mean absolute error, RMSE and the bounding box of changes, and returns a diff image with differences highlighted.',
+    keywords: ['diff', 'difference', 'visual regression', 'pixel match', 'identical', 'before after'] }),
+  defineTool(colorBlindness, { id: 'color-blindness-simulator', name: 'Colour-Blindness Simulator', category: 'design',
+    description: 'Simulate how an image looks with protanopia, deuteranopia, tritanopia or achromatopsia, using the Machado, Oliveira and Fernandes (2009) matrices at full severity in linear RGB (achromatopsia: Rec. 709 luminance); returns the simulated file.',
+    keywords: ['color blind', 'accessibility', 'a11y', 'cvd', 'protanopia', 'deuteranopia', 'tritanopia'] }),
+  defineTool(colorBlindness, { id: 'image-color-blindness', name: 'Colour-Blindness Check', category: 'images', preset: { type: 'all' },
+    description: 'Render an image as seen with each of protanopia, deuteranopia, tritanopia and achromatopsia (Machado et al. 2009 matrices, full severity, linear RGB) and return one file per type, to check that nothing relies on colour alone.',
+    keywords: ['color blind', 'accessibility', 'a11y', 'cvd', 'check', 'all types'] }),
+
+  // Text and marks on images.
+  defineTool(watermark, { id: 'image-watermark', name: 'Watermark Image', category: 'images',
+    description: 'Overlay a text or image watermark at a corner, edge or centre, or tiled across the image, with size, opacity and rotation; returns the watermarked file.',
+    keywords: ['watermark', 'logo', 'copyright', 'stamp', 'overlay', 'brand'] }),
+  defineTool(meme, { id: 'meme-generator', name: 'Meme Generator', category: 'images',
+    description: 'Draw classic meme captions on an image: bold outlined capitals centred at the top and bottom, wrapped and sized to fit; returns the captioned file.',
+    keywords: ['meme', 'top text', 'bottom text', 'caption', 'funny'] }),
+  defineTool(caption, { id: 'add-caption', name: 'Add Caption', category: 'images',
+    description: 'Add a caption in a band below or above an image, extending the canvas so the picture is not covered; returns the captioned file and the band position.',
+    keywords: ['caption', 'label', 'subtitle', 'text below image', 'annotation'] }),
+  defineTool(textOverlay, { id: 'add-text-to-image', name: 'Add Text to Image', category: 'images',
+    description: 'Draw text on an image at a named position or exact x,y, with font size, colour, optional outline and background box; returns the file and the text block position.',
+    keywords: ['text overlay', 'label', 'annotate', 'title', 'write on image'] }),
+  defineTool(codeImage, { id: 'code-to-image', name: 'Code to Image', category: 'developer',
+    description: 'Render code or plain text as a PNG: monospace text on a dark or light rounded panel over a coloured backdrop, with optional title and line numbers. Text is drawn in one colour; there is no syntax highlighting.',
+    keywords: ['code screenshot', 'snippet', 'share code', 'monospace', 'carbon'] }),
+  defineTool(ascii, { id: 'image-to-ascii', name: 'Image to ASCII Art', category: 'images',
+    description: 'Convert an image to ASCII art text: each character cell is the mean brightness of its pixels mapped onto a ramp of characters; returns the text lines.',
+    keywords: ['ascii art', 'text art', 'terminal', 'characters'] }),
+
+  // Screenshot presentation.
+  defineTool(screenshotFrame, { id: 'screenshot-studio', name: 'Screenshot Backdrop and Frame', category: 'images',
+    description: `Present a screenshot on a colour or gradient backdrop with padding, rounded corners and a drop shadow, optionally inside a browser, window, phone or laptop frame; returns the image and where the screenshot sits in it. ${GENERIC_FRAME}`,
+    keywords: ['screenshot', 'beautify', 'mockup', 'backdrop', 'gradient', 'shadow', 'frame'] }),
+  defineTool(screenshotFrame, { id: 'browser-mockup', name: 'Browser Window Mockup', category: 'images', preset: { frame: 'browser' },
+    description: `Put a screenshot inside a browser-style window (a top bar with three dots and an address field showing your text) on a backdrop; returns the image. ${GENERIC_FRAME}`,
+    keywords: ['browser frame', 'mockup', 'screenshot', 'address bar', 'website'] }),
+  defineTool(screenshotFrame, { id: 'macos-window-frame', name: 'Window Frame (macOS Style)', category: 'images', preset: { frame: 'macos' },
+    description: `Put a screenshot inside a window with a title bar and three round buttons at the left, the layout used on macOS, on a backdrop; returns the image. ${GENERIC_FRAME}`,
+    keywords: ['window frame', 'mac', 'title bar', 'traffic lights', 'screenshot', 'mockup'] }),
+  defineTool(screenshotFrame, { id: 'windows-window-frame', name: 'Window Frame (Windows Style)', category: 'images', preset: { frame: 'windows' },
+    description: `Put a screenshot inside a window with a left-aligned title and minimise, maximise and close glyphs at the right, the layout used on Windows, on a backdrop; returns the image. ${GENERIC_FRAME}`,
+    keywords: ['window frame', 'title bar', 'screenshot', 'mockup', 'desktop app'] }),
+  defineTool(screenshotFrame, { id: 'phone-mockup', name: 'Phone Mockup', category: 'images', preset: { frame: 'phone' },
+    description: `Put a screenshot inside a plain phone body with rounded corners and an even bezel, on a backdrop; returns the image. ${GENERIC_FRAME}`,
+    keywords: ['phone frame', 'mobile', 'device mockup', 'app screenshot', 'smartphone'] }),
+  defineTool(screenshotFrame, { id: 'laptop-mockup', name: 'Laptop Mockup', category: 'images', preset: { frame: 'laptop' },
+    description: `Put a screenshot on the screen of a plain laptop drawing (lid with bezel on a thin base), on a backdrop; returns the image. ${GENERIC_FRAME}`,
+    keywords: ['laptop frame', 'device mockup', 'notebook', 'screenshot'] }),
+
+  // Icons and animation.
+  defineTool(iconSet, { id: 'favicon-generator', name: 'Favicon Set', category: 'images', preset: { mode: 'favicon' },
+    description: 'Make a website icon set from one image: favicon.ico (PNG-in-ICO, 16/32/48 by default), PNG favicons at 16, 32 and 48, a 180 px touch icon on white, 192 and 512 px icons and a web manifest, plus the HTML link tags.',
+    keywords: ['favicon', 'ico', 'apple-touch-icon', 'web manifest', 'site icon', 'pwa'] }),
+  defineTool(textFavicon, { id: 'text-favicon', name: 'Letter or Emoji Favicon', category: 'images',
+    description: 'Make a favicon set from one to three characters (a letter, initials or an emoji) on a coloured square, rounded square or circle: favicon.ico, PNGs at 16, 32, 48, 180, 192 and 512 px, a web manifest and the HTML link tags.',
+    keywords: ['favicon', 'letter icon', 'emoji favicon', 'initials', 'monogram'] }),
+  defineTool(iconSet, { id: 'image-to-ico', name: 'Image to ICO', category: 'images', preset: { mode: 'ico' },
+    description: 'Convert an image to a single .ico file holding one PNG-compressed image per requested size (16, 32 and 48 px by default, up to 256); returns the .ico.',
+    keywords: ['ico', 'icon', 'favicon.ico', 'windows icon', 'convert'] }),
+  defineTool(iconSet, { id: 'app-icon-generator', name: 'App Icon Sizes', category: 'images', preset: { mode: 'app' },
+    description: 'Resize one square image into a set of PNG icons, by default 48, 72, 96, 144 and 192 (Android launcher densities), 120, 152, 167 and 180 (iOS home screen), 512 and 1024 (store listings); sizes can be overridden. Returns one PNG per size.',
+    keywords: ['app icon', 'ios', 'android', 'launcher icon', 'pwa', 'resize'] }),
+  defineTool(gifMaker, { id: 'gif-maker', name: 'GIF Maker', category: 'images',
+    description: 'Combine images into an animated GIF (GIF89a, one palette of up to 256 colours per frame by median cut without dithering, LZW-compressed) with a frame delay and optional looping; returns the .gif.',
+    keywords: ['gif', 'animation', 'animated', 'frames', 'slideshow'] }),
+
+  // Rule-based background removal.
+  defineTool(removeBackground, { id: 'remove-background', name: 'Remove Flat Background', category: 'images',
+    description: 'Make a flat, single-colour background transparent: starting from the image border, removes connected pixels within a tolerance of the background colour (auto-detected from the corners or given). It keys on colour only and does not recognise subjects, so it is not for photos with busy backgrounds. Returns a PNG.',
+    keywords: ['transparent', 'background remover', 'flood fill', 'cutout', 'solid color', 'png'] }),
+  defineTool(removeEverywhere, { id: 'remove-white-background', name: 'Remove White Background', category: 'images', preset: { color: '#ffffff' },
+    description: 'Make white transparent: every pixel whose red, green and blue are all within the tolerance of 255 is cleared (or only white connected to the border, by scope), with an optional soft edge. Returns a PNG.',
+    keywords: ['transparent', 'white background', 'logo', 'cutout', 'png'] }),
+  defineTool(inkExtract, { id: 'signature-extractor', name: 'Signature Extractor', category: 'images',
+    description: 'Lift dark handwriting off light paper: pixels darker than a brightness threshold are kept (optionally recoloured), brighter ones become transparent with a soft fade, and the result is trimmed to the ink. It keys on brightness only. Returns a PNG.',
+    keywords: ['signature', 'handwriting', 'transparent', 'scan', 'ink', 'sign'] }),
+  defineTool(chromaKey, { id: 'green-screen-remover', name: 'Green Screen Remover', category: 'images',
+    description: 'Chroma-key a green (or blue) screen: a pixel is cleared when its green exceeds the larger of red and blue by more than a threshold, with a soft fade and optional spill removal. Returns a PNG.',
+    keywords: ['chroma key', 'green screen', 'blue screen', 'transparent', 'keying'] }),
+
+  defineTool(qrScan, { id: 'qr-scanner', name: 'QR Code Reader', category: 'utilities',
+    description: 'Read the content of one QR code (Model 2, versions 1-40, with Reed-Solomon error correction; numeric, alphanumeric and byte data) from a clean image such as a screenshot or generated code, upright or turned by 90-degree steps. It does not correct perspective, so photos taken at an angle may not read. Returns the decoded text plus version, error-correction level and mask.',
+    keywords: ['qr', 'scan', 'decode', 'read qr', 'barcode'] }),
+
+  // Social sizes. Platform recommendations change; each description states the size used.
+  defineTool(socialImage, { id: 'social-image-resizer', name: 'Social Image Resizer', category: 'social',
+    description: `Fit an image to a social platform canvas chosen by name (${Object.entries(SOCIAL_SIZES).map(([key, [w, h]]) => `${key} ${w}x${h}`).join(', ')}) or to a custom width and height, by cropping, padding or stretching; returns the image file.`,
+    keywords: ['social media', 'resize', 'crop', 'instagram', 'linkedin', 'youtube', 'open graph'] }),
+  social('instagram-post-image', 'Instagram Post Image', 'instagram-post', 'a square Instagram feed post', ['instagram', 'square', 'feed', '1080']),
+  social('instagram-story-image', 'Instagram Story Image', 'instagram-story', 'a 9:16 Instagram story or reel cover', ['instagram', 'story', 'reel', 'vertical', '9:16']),
+  social('linkedin-banner-image', 'LinkedIn Banner Image', 'linkedin-banner', 'a LinkedIn profile background banner', ['linkedin', 'cover', 'header', 'background']),
+  social('linkedin-post-image', 'LinkedIn Post Image', 'linkedin-post', 'a LinkedIn link or post image', ['linkedin', 'share image', 'feed']),
+  social('og-image-maker', 'Open Graph Image', 'og-image', 'the usual Open Graph link-preview size', ['og:image', 'open graph', 'link preview', 'meta', 'share card']),
+  social('profile-picture-maker', 'Profile Picture', 'profile', 'a square avatar (set shape to circle for a round one with transparent corners)', ['avatar', 'pfp', 'profile photo', 'circle', 'square']),
+  social('x-header-image', 'X / Twitter Header Image', 'x-header', 'a 3:1 X (Twitter) profile header', ['twitter', 'x', 'header', 'banner', 'cover']),
+  social('x-post-image', 'X / Twitter Post Image', 'x-post', 'a 16:9 X (Twitter) post image', ['twitter', 'x', 'tweet', 'post', '16:9']),
+  social('youtube-banner-image', 'YouTube Banner Image', 'youtube-banner', 'YouTube channel art (keep key content in the central 1546x423 area, which is all that phones show)', ['youtube', 'channel art', 'banner', 'cover']),
+  social('youtube-thumbnail-image', 'YouTube Thumbnail Image', 'youtube-thumbnail', 'a 16:9 YouTube video thumbnail', ['youtube', 'thumbnail', 'video cover', '16:9']),
+];

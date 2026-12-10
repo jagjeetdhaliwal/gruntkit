@@ -1,0 +1,144 @@
+import { ToolError, type Engine } from '../../registry.ts';
+import { joinLines, splitLines, wholeNumber } from './shared.ts';
+
+export const findReplace: Engine = {
+  id: 'find-replace',
+  params: {
+    input: { type: 'text', description: 'The text to search.', required: true },
+    find: { type: 'string', description: 'What to look for: literal text, or a JavaScript regular expression when "regex" is true.', required: true },
+    replace: { type: 'string', description: 'The replacement. In regex mode $1, $<name> and $& refer to the match; otherwise it is inserted literally.', default: '' },
+    regex: { type: 'boolean', description: 'Treat "find" as a regular expression (flags u and m: Unicode mode, ^ and $ match at line breaks).', default: false },
+    caseSensitive: { type: 'boolean', description: 'Match upper and lower case exactly.', default: true },
+    wholeWord: { type: 'boolean', description: 'Only match when not touching a letter, digit or underscore on either side.', default: false },
+    firstOnly: { type: 'boolean', description: 'Replace only the first match instead of all.', default: false },
+  },
+  run({ input, find, replace, regex, caseSensitive, wholeWord, firstOnly }) {
+    if (find === '') throw new ToolError('"find" is empty; pass the text or pattern to look for');
+    let source: string = regex ? find : find.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+    if (wholeWord) source = `(?<![\\p{L}\\p{N}_])(?:${source})(?![\\p{L}\\p{N}_])`;
+    let pattern: RegExp;
+    try {
+      pattern = new RegExp(source, `gmu${caseSensitive ? '' : 'i'}`);
+    } catch (error) {
+      throw new ToolError(`"find" is not a valid regular expression: ${(error as Error).message}`);
+    }
+    const matches = [...(input as string).matchAll(pattern)].length;
+    const target = firstOnly ? new RegExp(source, pattern.flags.replace('g', '')) : pattern;
+    // In regex mode the replacement string keeps its $-references; otherwise it is inserted as written.
+    const text: string = regex ? input.replace(target, replace) : input.replace(target, () => replace);
+    return { text, data: { replacements: firstOnly ? Math.min(1, matches) : matches } };
+  },
+};
+
+const pads = ['none', 'space', 'zero'] as const;
+
+export const lineNumbers: Engine = {
+  id: 'line-numbers',
+  params: {
+    input: { type: 'text', description: 'The text.', required: true },
+    mode: { type: 'enum', values: ['add', 'remove'], description: 'add: prefix each line with its number; remove: strip a leading number, one optional separator character (. ) : |) and one following space or tab from each line.', default: 'add' },
+    start: { type: 'number', description: 'Number of the first line.', default: 1 },
+    step: { type: 'number', description: 'Increase per line.', default: 1 },
+    separator: { type: 'string', description: 'Text between the number and the line.', default: '. ' },
+    pad: { type: 'enum', values: pads, description: 'Pad numbers on the left to the width of the widest one.', default: 'none' },
+    skipBlank: { type: 'boolean', description: 'Leave blank lines unnumbered and do not count them.', default: false },
+  },
+  run({ input, mode, start, step, separator, pad, skipBlank }) {
+    const split = splitLines(input);
+    if (mode === 'remove') {
+      return { text: joinLines(split.lines.map((line) => line.replace(/^[ \t]*\d+[.):|]?[ \t]?/, '')), split) };
+    }
+    wholeNumber(start, 'start', -1_000_000_000, 1_000_000_000);
+    wholeNumber(step, 'step', -1_000_000, 1_000_000);
+    const numbered = split.lines.map((line) => !(skipBlank && line.trim() === ''));
+    const labels: string[] = [];
+    let next = start;
+    for (const on of numbered) {
+      labels.push(on ? String(next) : '');
+      if (on) next += step;
+    }
+    const width = Math.max(0, ...labels.map((label) => label.length));
+    const out = split.lines.map((line, i) => {
+      if (!numbered[i]) return line;
+      const label = labels[i]!;
+      const padded = pad === 'space' ? label.padStart(width, ' ')
+        : pad === 'zero' ? (label.startsWith('-') ? `-${label.slice(1).padStart(width - 1, '0')}` : label.padStart(width, '0'))
+        : label;
+      return padded + separator + line;
+    });
+    return { text: joinLines(out, split), data: { numbered: numbered.filter(Boolean).length } };
+  },
+};
+
+const SPACE_NAMES: Record<string, string> = { ' ': '·', '\t': '→', ' ': '⍽' };
+
+export const whitespaceShow: Engine = {
+  id: 'whitespace-show',
+  params: { input: { type: 'text', description: 'The text to inspect.', required: true } },
+  run({ input }) {
+    const data = { spaces: 0, tabs: 0, noBreakSpaces: 0, lf: 0, crlf: 0, cr: 0, other: 0, linesWithTrailingWhitespace: 0 };
+    data.linesWithTrailingWhitespace = (input.split(/\r\n|\r|\n/) as string[]).filter((line) => /\s$/u.test(line)).length;
+    const text = (input as string).replace(/\r\n|[\s​-‍⁠﻿]/gu, (ch) => {
+      switch (ch) {
+        case ' ': data.spaces++; return SPACE_NAMES[ch]!;
+        case '\t': data.tabs++; return SPACE_NAMES[ch]!;
+        case ' ': data.noBreakSpaces++; return SPACE_NAMES[ch]!;
+        case '\r\n': data.crlf++; return '␍␊\n';
+        case '\n': data.lf++; return '␊\n';
+        case '\r': data.cr++; return '␍\n';
+        default: data.other++; return `<U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`;
+      }
+    });
+    return { text, data };
+  },
+};
+
+// The standard passage, as individual words.
+const LOREM = ('lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua '
+  + 'enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in '
+  + 'reprehenderit voluptate velit esse cillum eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa '
+  + 'qui officia deserunt mollit anim id est laborum').split(' ');
+const OPENING = LOREM.slice(0, 8);
+
+/** mulberry32: a small seeded generator, so the same seed always gives the same text. */
+function generator(seed: number) {
+  let state = seed >>> 0;
+  return (bound: number) => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) % bound;
+  };
+}
+
+const sentenceOf = (words: string[]) => `${words.join(' ').replace(/^./, (ch) => ch.toUpperCase())}.`;
+
+export const loremIpsum: Engine = {
+  id: 'lorem-ipsum',
+  params: {
+    count: { type: 'number', description: 'How many units to produce.', default: 3 },
+    unit: { type: 'enum', values: ['paragraphs', 'sentences', 'words'], description: 'What "count" counts.', default: 'paragraphs' },
+    startWithLorem: { type: 'boolean', description: 'Begin with the words "Lorem ipsum dolor sit amet consectetur adipiscing elit".', default: true },
+    seed: { type: 'number', description: 'Seed for the word choice; the same seed and options always give the same text.', default: 1 },
+  },
+  run({ count, unit, startWithLorem, seed }) {
+    wholeNumber(count, 'count', 1, unit === 'words' ? 10_000 : 1_000);
+    wholeNumber(seed, 'seed', 0, 0xffff_ffff);
+    const next = generator(seed);
+    const randomWords = (n: number) => Array.from({ length: n }, () => LOREM[next(LOREM.length)]!);
+    let first = startWithLorem;
+    const sentence = () => {
+      const words = first ? [...OPENING] : randomWords(6 + next(9));
+      first = false;
+      return sentenceOf(words);
+    };
+    if (unit === 'words') {
+      const words = [...(startWithLorem ? OPENING : []), ...randomWords(count)].slice(0, count);
+      return { text: sentenceOf(words) };
+    }
+    if (unit === 'sentences') return { text: Array.from({ length: count }, sentence).join(' ') };
+    const paragraphs = Array.from({ length: count }, () => Array.from({ length: 4 + next(4) }, sentence).join(' '));
+    return { text: paragraphs.join('\n\n') };
+  },
+};

@@ -1,0 +1,114 @@
+import { ToolError, type Param, type ToolResult } from '../../registry.ts';
+
+/** A numeric param: required unless a default is given. */
+export const num = (description: string, def?: number): Param =>
+  def === undefined ? { type: 'number', description, required: true } : { type: 'number', description, default: def };
+
+/** An optional numeric param with no default. */
+export const optNum = (description: string): Param => ({ type: 'number', description });
+
+/** Drop binary floating-point noise: keep 12 significant digits. */
+export const clean = (x: number): number => (Number.isFinite(x) ? Number(x.toPrecision(12)) + 0 : x);
+
+/** Round half away from zero to `dp` decimals, on the decimal representation. */
+export function roundTo(x: number, dp: number): number {
+  if (!Number.isFinite(x)) return x;
+  const a = Math.abs(Number(x.toPrecision(15)));
+  const s = String(a);
+  if (s.includes('e') || a >= 1e15) return Number(x.toFixed(dp)) + 0;
+  const r = Number(`${Math.round(Number(`${s}e${dp}`))}e-${dp}`);
+  return (x < 0 ? -r : r) + 0;
+}
+
+/** Round a money amount to 2 decimals. */
+export const money = (x: number): number => roundTo(x, 2);
+
+export function need(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new ToolError(message);
+}
+
+export const positive = (name: string, value: number) => need(value > 0, `"${name}" must be greater than 0`);
+export const nonNegative = (name: string, value: number) => need(value >= 0, `"${name}" must be 0 or greater`);
+export const integer = (name: string, value: number) => need(Number.isSafeInteger(value), `"${name}" must be a whole number`);
+
+function show(value: unknown): string {
+  if (Array.isArray(value)) return value.every((v) => typeof v !== 'object' || v === null) ? value.join(', ') : JSON.stringify(value);
+  if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+  return String(value);
+}
+
+function checkFinite(value: unknown): void {
+  if (typeof value === 'number' && !Number.isFinite(value)) {
+    throw new ToolError('The result is not a finite number; check that the inputs are in a sensible range');
+  }
+  if (Array.isArray(value)) value.forEach(checkFinite);
+  else if (typeof value === 'object' && value !== null) Object.values(value).forEach(checkFinite);
+}
+
+/** Build a result: one `key: value` line per entry, and the same record as data. */
+export function out(record: Record<string, unknown>): ToolResult {
+  const data: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(record)) {
+    if (value === undefined) continue;
+    checkFinite(value);
+    data[key] = value;
+  }
+  return { text: Object.entries(data).map(([key, value]) => `${key}: ${show(value)}`).join('\n'), data };
+}
+
+const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+
+export function parseNumber(token: string, what = 'value'): number {
+  const value = NUMBER.test(token) ? Number(token) : NaN;
+  need(Number.isFinite(value), `"${token}" is not a valid ${what}; use plain numbers such as 12, -3.5 or 1e6`);
+  return value;
+}
+
+/** Numbers separated by newlines, spaces, commas or semicolons. */
+export function parseNumbers(input: string): number[] {
+  const tokens = input.split(/[\s,;]+/).filter(Boolean);
+  need(tokens.length > 0, 'Give at least one number, separated by newlines, spaces or commas');
+  return tokens.map((token) => parseNumber(token, 'number'));
+}
+
+const MAX_DIGITS = 2000;
+
+export function parseBigInt(token: string, name = 'value'): bigint {
+  const text = token.trim();
+  need(/^[+-]?\d+$/.test(text), `"${name}" must be a whole number written in digits (got "${token.slice(0, 40)}")`);
+  need(text.length <= MAX_DIGITS + 1, `"${name}" is too long; the limit is ${MAX_DIGITS} digits`);
+  return BigInt(text);
+}
+
+export const absBig = (x: bigint): bigint => (x < 0n ? -x : x);
+
+export function gcdBig(a: bigint, b: bigint): bigint {
+  a = absBig(a);
+  b = absBig(b);
+  while (b !== 0n) [a, b] = [b, a % b];
+  return a;
+}
+
+/** A BigInt as a number when that is exact, otherwise as a decimal string. */
+export const bigOut = (x: bigint): number | string =>
+  x >= -BigInt(Number.MAX_SAFE_INTEGER) && x <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(x) : x.toString();
+
+/** Turn decimal strings such as "1.5" into integers with a shared power-of-ten scale. */
+export function scaleDecimals(parts: string[]): bigint[] {
+  const split = parts.map((part) => {
+    const text = part.trim();
+    need(/^(\d+\.?\d*|\.\d+)$/.test(text), `"${part.trim().slice(0, 40)}" is not a non-negative decimal number such as 16, 2.5 or 0.75`);
+    need(text.length <= MAX_DIGITS, `Numbers are limited to ${MAX_DIGITS} digits`);
+    const [whole = '', fraction = ''] = text.split('.');
+    return { whole, fraction };
+  });
+  const places = Math.max(...split.map((s) => s.fraction.length));
+  return split.map((s) => BigInt((s.whole || '0') + s.fraction.padEnd(places, '0')));
+}
+
+/** A number as a plain decimal string (no exponent), for exact ratio work. */
+export function plainDecimal(name: string, value: number): string {
+  const text = String(value);
+  need(!text.includes('e'), `"${name}" is too large or too small; use a value between 0.000001 and 1e21`);
+  return text;
+}

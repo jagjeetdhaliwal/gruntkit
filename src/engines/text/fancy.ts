@@ -1,0 +1,100 @@
+import { ToolError, type Engine } from '../../registry.ts';
+
+type CharMap = Map<string, string>;
+
+const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const LOWER = 'abcdefghijklmnopqrstuvwxyz';
+const DIGITS = '0123456789';
+
+/**
+ * A Unicode "Mathematical Alphanumeric Symbols" alphabet: consecutive code
+ * points from a start, except the letters that Unicode encoded earlier in the
+ * Letterlike Symbols block (the `holes`).
+ */
+function alphabet(upper: number, lower: number, digits?: number, holes: Record<string, number> = {}): CharMap {
+  const map: CharMap = new Map();
+  [...UPPER].forEach((ch, i) => map.set(ch, String.fromCodePoint(holes[ch] ?? upper + i)));
+  [...LOWER].forEach((ch, i) => map.set(ch, String.fromCodePoint(holes[ch] ?? lower + i)));
+  if (digits !== undefined) [...DIGITS].forEach((ch, i) => map.set(ch, String.fromCodePoint(digits + i)));
+  return map;
+}
+
+function pairs(from: string, to: string): CharMap {
+  const a = [...from];
+  const b = [...to];
+  if (a.length !== b.length) throw new Error('fancy-text: mapping tables differ in length');
+  return new Map(a.map((ch, i) => [ch, b[i]!]));
+}
+
+const circled = alphabet(0x24b6, 0x24d0);
+circled.set('0', '⓪');
+[...'123456789'].forEach((ch, i) => circled.set(ch, String.fromCodePoint(0x2460 + i)));
+
+const fullwidth: CharMap = new Map([[' ', '　']]);
+for (let code = 0x21; code <= 0x7e; code++) fullwidth.set(String.fromCodePoint(code), String.fromCodePoint(code + 0xfee0));
+
+const MAPS: Record<string, CharMap> = {
+  bold: alphabet(0x1d400, 0x1d41a, 0x1d7ce),
+  italic: alphabet(0x1d434, 0x1d44e, undefined, { h: 0x210e }),
+  'bold-italic': alphabet(0x1d468, 0x1d482),
+  script: alphabet(0x1d49c, 0x1d4b6, undefined, {
+    B: 0x212c, E: 0x2130, F: 0x2131, H: 0x210b, I: 0x2110, L: 0x2112, M: 0x2133, R: 0x211b, e: 0x212f, g: 0x210a, o: 0x2134,
+  }),
+  'bold-script': alphabet(0x1d4d0, 0x1d4ea),
+  fraktur: alphabet(0x1d504, 0x1d51e, undefined, { C: 0x212d, H: 0x210c, I: 0x2111, R: 0x211c, Z: 0x2128 }),
+  'bold-fraktur': alphabet(0x1d56c, 0x1d586),
+  'double-struck': alphabet(0x1d538, 0x1d552, 0x1d7d8, { C: 0x2102, H: 0x210d, N: 0x2115, P: 0x2119, Q: 0x211a, R: 0x211d, Z: 0x2124 }),
+  sans: alphabet(0x1d5a0, 0x1d5ba, 0x1d7e2),
+  'sans-bold': alphabet(0x1d5d4, 0x1d5ee, 0x1d7ec),
+  'sans-italic': alphabet(0x1d608, 0x1d622),
+  'sans-bold-italic': alphabet(0x1d63c, 0x1d656),
+  monospace: alphabet(0x1d670, 0x1d68a, 0x1d7f6),
+  circled,
+  fullwidth,
+  // There is no small capital X in Unicode, so x stays as it is.
+  'small-caps': pairs('abcdefghijklmnopqrstuvwyz', 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡʏᴢ'),
+};
+
+const UPSIDE_DOWN = pairs(
+  'abcdefghijkmnpqrtuvwy' + 'ABCDEFGJKLMPQRTUVWY' + '12345679' + '.,\'"?!()[]{}<>&_;',
+  'ɐqɔpǝɟƃɥᴉɾʞɯudbɹʇnʌʍʎ' + '∀ᗺƆᗡƎℲ⅁ſʞ˥WԀΌᴚ⊥∩ΛM⅄' + 'ƖᄅƐㄣϛ9ㄥ6' + '˙\',„¿¡)(][}{><⅋‾؛',
+);
+
+const STRIKE = '̶';
+const UNDERLINE = '̲';
+
+const mapStyles = Object.keys(MAPS);
+export const FANCY_STYLES = [...mapStyles, 'strikethrough', 'underline', 'upside-down'] as const;
+
+const overlay = (input: string, mark: string) => [...input].map((ch) => (/[\r\n]/.test(ch) ? ch : ch + mark)).join('');
+
+function apply(input: string, style: string): string {
+  if (style === 'strikethrough') return overlay(input, STRIKE);
+  if (style === 'underline') return overlay(input, UNDERLINE);
+  if (style === 'upside-down') return [...input].reverse().map((ch) => UPSIDE_DOWN.get(ch) ?? ch).join('');
+  const map = MAPS[style]!;
+  return [...input].map((ch) => map.get(ch) ?? ch).join('');
+}
+
+const REVERSE: CharMap = new Map();
+for (const map of Object.values(MAPS)) for (const [plain, fancy] of map) REVERSE.set(fancy, plain);
+
+function toPlain(input: string): string {
+  return [...input].filter((ch) => ch !== STRIKE && ch !== UNDERLINE).map((ch) => REVERSE.get(ch) ?? ch).join('');
+}
+
+export const fancyText: Engine = {
+  id: 'fancy-text',
+  params: {
+    input: { type: 'text', description: 'The text to restyle. Only ASCII letters and digits have styled forms; everything else passes through.', required: true },
+    style: { type: 'enum', values: ['all', ...FANCY_STYLES], description: 'Which style to produce; "all" returns every style, one per line.', default: 'all' },
+    direction: { type: 'enum', values: ['fancy', 'plain'], description: 'fancy: plain text to styled Unicode; plain: styled Unicode back to ASCII.', default: 'fancy' },
+  },
+  run({ input, style, direction }) {
+    if (direction === 'plain') return { text: toPlain(input) };
+    if (style !== 'all') return { text: apply(input, style) };
+    if (/[\r\n]/.test(input)) throw new ToolError('With style "all" the input must be a single line; pick one style for multi-line text');
+    const data = Object.fromEntries(FANCY_STYLES.map((name) => [name, apply(input, name)]));
+    return { text: Object.entries(data).map(([name, value]) => `${name}: ${value}`).join('\n'), data };
+  },
+};

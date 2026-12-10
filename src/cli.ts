@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { buildCatalog, VERSION } from './catalog.ts';
-import { runTool, ToolError, type Args, type Tool } from './registry.ts';
+import { runOnNode } from './node/run.ts';
+import { ToolError, type Args, type Tool } from './registry.ts';
+import { searchTools } from './search.ts';
 import { getTool, tools } from './tools.ts';
 
 const HELP = `gruntkit ${VERSION}: small, exact utilities for AI agents
@@ -10,10 +12,12 @@ Usage
   gruntkit list [--json]                                 list every tool
   gruntkit describe <tool>                               show a tool's parameters
   gruntkit catalog                                       print the full catalog as JSON
-  gruntkit mcp                                           start the MCP server (stdio)
+  gruntkit search <words> [--json]                       find tools by what they do
+  gruntkit mcp [--all | --tools id,id]                   start the MCP server (stdio)
 
 Input can also be piped:  echo '{"a":1}' | gruntkit json-format
 Booleans:                 --sort-keys, --no-symbols
+Files:                    pass paths; tools that write files take --output-dir
 `;
 
 const camel = (flag: string) => flag.replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase());
@@ -25,9 +29,23 @@ function stdinParam(tool: Tool): string | undefined {
   return Object.keys(tool.params).find((key) => tool.params[key]!.required && isText(tool, key));
 }
 
-/** The parameter a bare argument fills: the stdin one, or an optional `input`. */
+const fileParam = (tool: Tool) => Object.keys(tool.params).find((key) => tool.params[key]!.type === 'file' && tool.params[key]!.required);
+
+/** The parameter a bare argument fills: a required file, the stdin one, or an optional `input`. */
 function positionalParam(tool: Tool): string | undefined {
-  return stdinParam(tool) ?? (isText(tool, 'input') ? 'input' : undefined);
+  return fileParam(tool) ?? stdinParam(tool) ?? (isText(tool, 'input') ? 'input' : undefined);
+}
+
+/** Set an argument; a file param that takes several collects repeated values. */
+function assign(tool: Tool, args: Args, key: string, value: unknown): boolean {
+  const param = tool.params[key];
+  if (param?.type === 'file' && param.multiple) {
+    (args[key] ??= []).push(value);
+    return true;
+  }
+  if (key in args) return false;
+  args[key] = value;
+  return true;
 }
 
 function parseArgs(tool: Tool, argv: string[]): { args: Args; asJson: boolean } {
@@ -38,18 +56,19 @@ function parseArgs(tool: Tool, argv: string[]): { args: Args; asJson: boolean } 
     if (token === '--json') { asJson = true; continue; }
     if (!token.startsWith('--') || token === '--') {
       const primary = positionalParam(tool);
-      if (!primary || primary in args) throw new ToolError(`${tool.id}: unexpected argument "${token}"`);
-      args[primary] = token;
+      if (!primary || !assign(tool, args, primary, token)) throw new ToolError(`${tool.id}: unexpected argument "${token}"`);
       continue;
     }
     const [flag, inline] = token.slice(2).split(/=(.*)/s, 2) as [string, string | undefined];
     const negated = flag.startsWith('no-') && tool.params[camel(flag.slice(3))]?.type === 'boolean';
     const key = camel(negated ? flag.slice(3) : flag);
     if (negated) args[key] = false;
-    else if (inline !== undefined) args[key] = inline;
-    else if (tool.params[key]?.type === 'boolean' && !['true', 'false'].includes(argv[i + 1] ?? '')) args[key] = true;
-    else if (i + 1 < argv.length) args[key] = argv[++i];
-    else throw new ToolError(`${tool.id}: --${flag} needs a value`);
+    else if (tool.params[key]?.type === 'boolean' && inline === undefined && !['true', 'false'].includes(argv[i + 1] ?? '')) args[key] = true;
+    else {
+      const value = inline ?? (i + 1 < argv.length ? argv[++i] : undefined);
+      if (value === undefined) throw new ToolError(`${tool.id}: --${flag} needs a value`);
+      if (!assign(tool, args, key, value)) throw new ToolError(`${tool.id}: --${flag} was given more than once`);
+    }
   }
   return { args, asJson };
 }
@@ -68,10 +87,11 @@ function describe(tool: Tool): string {
   if (entries.length === 0) lines.push('  (no parameters)');
   for (const [key, param] of entries) {
     const flag = `--${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
-    const type = param.type === 'enum' ? param.values!.join('|') : param.type;
+    const type = param.type === 'enum' ? param.values!.join('|') : param.type === 'file' ? (param.multiple ? 'file path (repeatable)' : 'file path') : param.type;
     const note = param.required ? 'required' : `default: ${JSON.stringify(param.default)}`;
     lines.push(`  ${flag.padEnd(14)} ${type}  (${note})  ${param.description}`);
   }
+  if (tool.engine.outputsFiles) lines.push(`  ${'--output-dir'.padEnd(14)} directory  (default: beside the input)  Where to save output files; never overwrites.`);
   return lines.join('\n');
 }
 
@@ -81,8 +101,9 @@ async function run(tool: Tool, argv: string[]): Promise<number> {
     const { args, asJson } = parseArgs(tool, argv);
     const primary = stdinParam(tool);
     if (primary && !(primary in args) && !process.stdin.isTTY) args[primary] = await readStdin();
-    const result = await runTool(tool, args);
-    console.log(asJson ? JSON.stringify({ ok: true, tool: tool.id, ...result }) : result.text);
+    const result = await runOnNode(tool, args);
+    const files = result.saved.length > 0 ? { files: result.saved } : {};
+    console.log(asJson ? JSON.stringify({ ok: true, tool: tool.id, text: result.text, data: result.data, ...files }) : result.text);
     return 0;
   } catch (error) {
     if (!(error instanceof ToolError)) throw error;
@@ -113,8 +134,23 @@ async function main(argv: string[]): Promise<number> {
       console.log(JSON.stringify(buildCatalog(), null, 2));
       return 0;
     case 'mcp':
-      await (await import('./mcp.ts')).serveMcp();
+      try {
+        const picked = rest.flatMap((arg, i) => (arg.startsWith('--tools=') ? [arg.slice(8)] : arg === '--tools' ? [rest[i + 1] ?? ''] : []));
+        await (await import('./mcp.ts')).serveMcp({ all: rest.includes('--all'), expose: picked.flatMap((list) => list.split(',')).map((id) => id.trim()).filter(Boolean) });
+      } catch (error) {
+        if (!(error instanceof ToolError)) throw error;
+        console.error(`error: ${error.message}`);
+        return 1;
+      }
       return 0;
+    case 'search': {
+      const asJson = rest.includes('--json');
+      const found = searchTools(tools, rest.filter((arg) => arg !== '--json').join(' '), { limit: 20 });
+      if (asJson) console.log(JSON.stringify(found.map(({ id, name, description, category }) => ({ id, name, description, category }))));
+      else if (found.length === 0) console.log('No tool matches.');
+      else for (const tool of found) console.log(`${tool.id.padEnd(24)} ${tool.description}`);
+      return 0;
+    }
   }
   const isDescribe = command === 'describe';
   const id = isDescribe || command === 'run' ? rest.shift() : command;

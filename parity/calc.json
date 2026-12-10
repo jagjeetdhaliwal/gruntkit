@@ -1,0 +1,287 @@
+[
+  {
+    "ref": "aspect-ratio",
+    "status": "done",
+    "tool": "aspect-ratio"
+  },
+  {
+    "ref": "scientific-calculator-pro",
+    "status": "covered",
+    "tool": "scientific-calculator"
+  },
+  {
+    "ref": "percentage-calculator",
+    "status": "done",
+    "tool": "percentage-calculator"
+  },
+  {
+    "ref": "percentage-change",
+    "status": "done",
+    "tool": "percentage-change"
+  },
+  {
+    "ref": "ratio-calculator",
+    "status": "done",
+    "tool": "ratio-calculator"
+  },
+  {
+    "ref": "compound-interest",
+    "status": "done",
+    "tool": "compound-interest"
+  },
+  {
+    "ref": "cagr-calculator",
+    "status": "done",
+    "tool": "cagr-calculator"
+  },
+  {
+    "ref": "loan-calculator",
+    "status": "done",
+    "tool": "loan-calculator"
+  },
+  {
+    "ref": "emi-calculator",
+    "status": "covered",
+    "tool": "loan-calculator"
+  },
+  {
+    "ref": "discount-calculator",
+    "status": "done",
+    "tool": "discount-calculator"
+  },
+  {
+    "ref": "tip-calculator",
+    "status": "done",
+    "tool": "tip-calculator"
+  },
+  {
+    "ref": "dpi-calculator",
+    "status": "done",
+    "tool": "dpi-calculator"
+  },
+  {
+    "ref": "resolution-calculator",
+    "status": "done",
+    "tool": "resolution-calculator"
+  },
+  {
+    "ref": "scientific-calculator",
+    "status": "done",
+    "tool": "scientific-calculator"
+  },
+  {
+    "ref": "split-bill",
+    "status": "covered",
+    "tool": "tip-calculator"
+  },
+  {
+    "ref": "proportion-calculator",
+    "status": "done",
+    "tool": "proportion-calculator"
+  },
+  {
+    "ref": "mortgage-calculator",
+    "status": "done",
+    "tool": "mortgage-calculator"
+  },
+  {
+    "ref": "age-calculator",
+    "status": "done",
+    "tool": "age-calculator"
+  },
+  {
+    "ref": "average-calculator",
+    "status": "done",
+    "tool": "average-calculator"
+  },
+  {
+    "ref": "bmi-calculator",
+    "status": "done",
+    "tool": "bmi-calculator"
+  },
+  {
+    "ref": "break-even-calculator",
+    "status": "done",
+    "tool": "break-even-calculator"
+  },
+  {
+    "ref": "calorie-calculator",
+    "status": "done",
+    "tool": "calorie-calculator"
+  },
+  {
+    "ref": "commission-calculator",
+    "status": "done",
+    "tool": "commission-calculator"
+  },
+  {
+    "ref": "conversion-rate",
+    "status": "done",
+    "tool": "conversion-rate"
+  },
+  {
+    "ref": "cpc-calculator",
+    "status": "done",
+    "tool": "cpc-calculator"
+  },
+  {
+    "ref": "cpm-calculator",
+    "status": "done",
+    "tool": "cpm-calculator"
+  },
+  {
+    "ref": "ctr-calculator",
+    "status": "done",
+    "tool": "ctr-calculator"
+  },
+  {
+    "ref": "electricity-cost-calculator",
+    "status": "done",
+    "tool": "electricity-cost-calculator"
+  },
+  {
+    "ref": "exponent-calculator",
+    "status": "done",
+    "tool": "exponent-calculator"
+  },
+  {
+    "ref": "factorial-calculator",
+    "status": "done",
+    "tool": "factorial-calculator"
+  },
+  {
+    "ref": "fraction-calculator",
+    "status": "done",
+    "tool": "fraction-calculator"
+  },
+  {
+    "ref": "freelance-rate-calculator",
+    "status": "done",
+    "tool": "freelance-rate-calculator"
+  },
+  {
+    "ref": "fuel-cost-calculator",
+    "status": "done",
+    "tool": "fuel-cost-calculator"
+  },
+  {
+    "ref": "gcd-lcm",
+    "status": "done",
+    "tool": "gcd-lcm"
+  },
+  {
+    "ref": "golden-ratio",
+    "status": "done",
+    "tool": "golden-ratio"
+  },
+  {
+    "ref": "grid-calculator",
+    "status": "done",
+    "tool": "grid-calculator"
+  },
+  {
+    "ref": "inflation-calculator",
+    "status": "done",
+    "tool": "inflation-calculator"
+  },
+  {
+    "ref": "logarithm-calculator",
+    "status": "done",
+    "tool": "logarithm-calculator"
+  },
+  {
+    "ref": "markup-calculator",
+    "status": "done",
+    "tool": "markup-calculator"
+  },
+  {
+    "ref": "modulo-calculator",
+    "status": "done",
+    "tool": "modulo-calculator"
+  },
+  {
+    "ref": "pace-calculator",
+    "status": "done",
+    "tool": "pace-calculator"
+  },
+  {
+    "ref": "prime-checker",
+    "status": "done",
+    "tool": "prime-checker"
+  },
+  {
+    "ref": "profit-margin",
+    "status": "done",
+    "tool": "profit-margin"
+  },
+  {
+    "ref": "px-to-rem",
+    "status": "done",
+    "tool": "px-to-rem"
+  },
+  {
+    "ref": "quadratic-solver",
+    "status": "done",
+    "tool": "quadratic-solver"
+  },
+  {
+    "ref": "revenue-calculator",
+    "status": "done",
+    "tool": "revenue-calculator"
+  },
+  {
+    "ref": "roas-calculator",
+    "status": "done",
+    "tool": "roas-calculator"
+  },
+  {
+    "ref": "roi-calculator",
+    "status": "done",
+    "tool": "roi-calculator"
+  },
+  {
+    "ref": "rule-of-72",
+    "status": "done",
+    "tool": "rule-of-72"
+  },
+  {
+    "ref": "salary-calculator",
+    "status": "done",
+    "tool": "salary-calculator"
+  },
+  {
+    "ref": "savings-goal",
+    "status": "done",
+    "tool": "savings-goal"
+  },
+  {
+    "ref": "simple-interest",
+    "status": "done",
+    "tool": "simple-interest"
+  },
+  {
+    "ref": "sip-calculator",
+    "status": "done",
+    "tool": "sip-calculator"
+  },
+  {
+    "ref": "unit-price",
+    "status": "done",
+    "tool": "unit-price"
+  },
+  {
+    "ref": "vat-calculator",
+    "status": "done",
+    "tool": "vat-calculator"
+  },
+  {
+    "ref": "viewport-calculator",
+    "status": "done",
+    "tool": "viewport-calculator"
+  },
+  {
+    "ref": "weighted-average",
+    "status": "done",
+    "tool": "weighted-average"
+  }
+]

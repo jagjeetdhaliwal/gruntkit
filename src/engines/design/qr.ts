@@ -1,0 +1,407 @@
+import { ToolError, type Engine, type Param, type ToolResult } from '../../registry.ts';
+import { inRange, parseColor, toHex } from './util.ts';
+
+// QR Code Model 2 (ISO/IEC 18004), byte mode, versions 1-40.
+
+export const ECC_LEVELS = ['L', 'M', 'Q', 'H'] as const;
+export type EccLevel = (typeof ECC_LEVELS)[number];
+
+// Indexed [level][version]; index 0 is unused.
+const ECC_CODEWORDS_PER_BLOCK: Record<EccLevel, readonly number[]> = {
+  L: [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  M: [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+  Q: [-1, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  H: [-1, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+};
+const ECC_BLOCKS: Record<EccLevel, readonly number[]> = {
+  L: [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
+  M: [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+  Q: [-1, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68],
+  H: [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81],
+};
+// The two-bit level indicator stored in the format information.
+const FORMAT_BITS: Record<EccLevel, number> = { L: 1, M: 0, Q: 3, H: 2 };
+
+/** Modules left for data and error correction once every function pattern is placed. */
+function rawDataModules(version: number): number {
+  let result = (16 * version + 128) * version + 64;
+  if (version >= 2) {
+    const align = Math.floor(version / 7) + 2;
+    result -= (25 * align - 10) * align - 55;
+    if (version >= 7) result -= 36;
+  }
+  return result;
+}
+
+const dataCodewords = (version: number, level: EccLevel): number =>
+  Math.floor(rawDataModules(version) / 8) - ECC_CODEWORDS_PER_BLOCK[level][version]! * ECC_BLOCKS[level][version]!;
+
+/** How many bytes of payload fit in a version at a level, in byte mode. */
+export const byteCapacity = (version: number, level: EccLevel): number =>
+  Math.floor((dataCodewords(version, level) * 8 - 4 - (version < 10 ? 8 : 16)) / 8);
+
+function alignmentPositions(version: number): number[] {
+  if (version === 1) return [];
+  const count = Math.floor(version / 7) + 2;
+  const step = version === 32 ? 26 : Math.ceil((version * 4 + 4) / (count * 2 - 2)) * 2;
+  const positions = [6];
+  for (let pos = version * 4 + 10, i = 0; i < count - 1; i++, pos -= step) positions.splice(1, 0, pos);
+  return positions;
+}
+
+// GF(2^8) with the QR polynomial x^8 + x^4 + x^3 + x^2 + 1.
+function gfMultiply(x: number, y: number): number {
+  let z = 0;
+  for (let i = 7; i >= 0; i--) {
+    z = (z << 1) ^ ((z >>> 7) * 0x11d);
+    z ^= ((y >>> i) & 1) * x;
+  }
+  return z;
+}
+
+/** Coefficients of the Reed-Solomon generator polynomial, highest power first, without the leading 1. */
+function rsGenerator(degree: number): number[] {
+  const result = new Array<number>(degree).fill(0);
+  result[degree - 1] = 1;
+  let root = 1;
+  for (let i = 0; i < degree; i++) {
+    for (let j = 0; j < degree; j++) {
+      result[j] = gfMultiply(result[j]!, root);
+      if (j + 1 < degree) result[j] = result[j]! ^ result[j + 1]!;
+    }
+    root = gfMultiply(root, 2);
+  }
+  return result;
+}
+
+function rsRemainder(data: readonly number[], generator: readonly number[]): number[] {
+  const result = new Array<number>(generator.length).fill(0);
+  for (const byte of data) {
+    const factor = byte ^ result.shift()!;
+    result.push(0);
+    for (let i = 0; i < generator.length; i++) result[i] = result[i]! ^ gfMultiply(generator[i]!, factor);
+  }
+  return result;
+}
+
+/** Mode, length, payload, terminator and padding, as the data codewords of the symbol. */
+function buildDataCodewords(bytes: Uint8Array, version: number, level: EccLevel): number[] {
+  const bits: number[] = [];
+  const push = (value: number, length: number) => { for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
+  push(0b0100, 4);
+  push(bytes.length, version < 10 ? 8 : 16);
+  for (const byte of bytes) push(byte, 8);
+  const capacityBits = dataCodewords(version, level) * 8;
+  push(0, Math.min(4, capacityBits - bits.length));
+  push(0, (8 - (bits.length % 8)) % 8);
+  for (let pad = 0xec; bits.length < capacityBits; pad ^= 0xec ^ 0x11) push(pad, 8);
+  const codewords: number[] = [];
+  for (let i = 0; i < bits.length; i += 8) codewords.push(bits.slice(i, i + 8).reduce((byte, bit) => (byte << 1) | bit, 0));
+  return codewords;
+}
+
+/** Split into blocks, add error correction to each, and interleave. */
+function addErrorCorrection(data: readonly number[], version: number, level: EccLevel): number[] {
+  const blockCount = ECC_BLOCKS[level][version]!;
+  const eccLength = ECC_CODEWORDS_PER_BLOCK[level][version]!;
+  const total = Math.floor(rawDataModules(version) / 8);
+  const shortBlocks = blockCount - (total % blockCount);
+  const shortDataLength = Math.floor(total / blockCount) - eccLength;
+  const generator = rsGenerator(eccLength);
+  const dataBlocks: number[][] = [];
+  const eccBlocks: number[][] = [];
+  for (let i = 0, offset = 0; i < blockCount; i++) {
+    const length = shortDataLength + (i < shortBlocks ? 0 : 1);
+    const block = data.slice(offset, offset + length);
+    offset += length;
+    dataBlocks.push(block);
+    eccBlocks.push(rsRemainder(block, generator));
+  }
+  const result: number[] = [];
+  for (let i = 0; i <= shortDataLength; i++) for (const block of dataBlocks) if (i < block.length) result.push(block[i]!);
+  for (let i = 0; i < eccLength; i++) for (const block of eccBlocks) result.push(block[i]!);
+  return result;
+}
+
+const MASKS: ReadonlyArray<(x: number, y: number) => boolean> = [
+  (x, y) => (x + y) % 2 === 0,
+  (_, y) => y % 2 === 0,
+  (x) => x % 3 === 0,
+  (x, y) => (x + y) % 3 === 0,
+  (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0,
+  (x, y) => ((x * y) % 2) + ((x * y) % 3) === 0,
+  (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2 === 0,
+  (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 === 0,
+];
+
+/** Penalty score of a finished symbol (ISO/IEC 18004 section 7.8.3); lower is better. */
+function penalty(grid: boolean[][]): number {
+  const size = grid.length;
+  let score = 0;
+  let dark = 0;
+  const lineScore = (cell: (i: number) => boolean) => {
+    let result = 0;
+    let run = 1;
+    for (let i = 1; i <= size; i++) {
+      if (i < size && cell(i) === cell(i - 1)) { run++; continue; }
+      if (run >= 5) result += run - 2;
+      run = 1;
+    }
+    // 1:1:3:1:1 dark-light-dark-light-dark with four light modules on one side.
+    for (let i = 0; i + 11 <= size; i++) {
+      const at = (k: number) => cell(i + k);
+      const core = (o: number) => at(o) && !at(o + 1) && at(o + 2) && at(o + 3) && at(o + 4) && !at(o + 5) && at(o + 6);
+      if (core(0) && !at(7) && !at(8) && !at(9) && !at(10)) result += 40;
+      if (!at(0) && !at(1) && !at(2) && !at(3) && core(4)) result += 40;
+    }
+    return result;
+  };
+  for (let i = 0; i < size; i++) {
+    score += lineScore((x) => grid[i]![x]!);
+    score += lineScore((y) => grid[y]![i]!);
+  }
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const cell = grid[y]![x]!;
+      if (cell) dark++;
+      if (x + 1 < size && y + 1 < size && cell === grid[y]![x + 1] && cell === grid[y + 1]![x] && cell === grid[y + 1]![x + 1]) score += 3;
+    }
+  }
+  const total = size * size;
+  score += (Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1) * 10;
+  return score;
+}
+
+export interface QrSymbol {
+  version: number;
+  level: EccLevel;
+  mask: number;
+  size: number;
+  /** modules[y][x] is true for a dark module. */
+  modules: boolean[][];
+}
+
+/**
+ * Encode bytes as a QR symbol. The smallest version that fits is used unless
+ * `minVersion` asks for a larger one; `mask` (0-7) overrides automatic selection.
+ */
+export function encodeQr(bytes: Uint8Array, level: EccLevel, options: { minVersion?: number; mask?: number } = {}): QrSymbol {
+  let version = options.minVersion ?? 1;
+  while (version <= 40 && byteCapacity(version, level) < bytes.length) version++;
+  if (version > 40) {
+    throw new ToolError(`Payload is ${bytes.length} bytes; a QR code at error-correction level ${level} holds at most ${byteCapacity(40, level)}. Shorten it or lower the level.`);
+  }
+  const size = version * 4 + 17;
+  const grid = Array.from({ length: size }, () => new Array<boolean>(size).fill(false));
+  const reserved = Array.from({ length: size }, () => new Array<boolean>(size).fill(false));
+  const fix = (x: number, y: number, dark: boolean) => { grid[y]![x] = dark; reserved[y]![x] = true; };
+
+  // Timing patterns.
+  for (let i = 0; i < size; i++) { fix(6, i, i % 2 === 0); fix(i, 6, i % 2 === 0); }
+  // Finder patterns with their separators.
+  for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]] as const) {
+    for (let dy = -4; dy <= 4; dy++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const [x, y] = [cx + dx, cy + dy];
+        if (x < 0 || x >= size || y < 0 || y >= size) continue;
+        const ring = Math.max(Math.abs(dx), Math.abs(dy));
+        fix(x, y, ring !== 2 && ring !== 4);
+      }
+    }
+  }
+  // Alignment patterns, except where a finder pattern sits.
+  const align = alignmentPositions(version);
+  const last = align.length - 1;
+  align.forEach((cy, i) => align.forEach((cx, j) => {
+    if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fix(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }));
+
+  const drawFormat = (mask: number) => {
+    const data = (FORMAT_BITS[level] << 3) | mask;
+    let rem = data;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    const bits = ((data << 10) | rem) ^ 0x5412;
+    const bit = (i: number) => ((bits >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) fix(8, i, bit(i));
+    fix(8, 7, bit(6));
+    fix(8, 8, bit(7));
+    fix(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) fix(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) fix(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) fix(8, size - 15 + i, bit(i));
+    fix(8, size - 8, true);
+  };
+  drawFormat(0); // reserves the area; the real bits are written once the mask is chosen
+
+  if (version >= 7) {
+    let rem = version;
+    for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+    const bits = (version << 12) | rem;
+    for (let i = 0; i < 18; i++) {
+      const dark = ((bits >>> i) & 1) === 1;
+      const [a, b] = [size - 11 + (i % 3), Math.floor(i / 3)];
+      fix(a, b, dark);
+      fix(b, a, dark);
+    }
+  }
+
+  // Data and error-correction bits, in the two-column zigzag from the bottom right.
+  const codewords = addErrorCorrection(buildDataCodewords(bytes, version, level), version, level);
+  let index = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) {
+      for (let j = 0; j < 2; j++) {
+        const x = right - j;
+        const upward = ((right + 1) & 2) === 0;
+        const y = upward ? size - 1 - vert : vert;
+        if (reserved[y]![x]) continue;
+        if (index < codewords.length * 8) grid[y]![x] = ((codewords[index >>> 3]! >>> (7 - (index & 7))) & 1) === 1;
+        index++;
+      }
+    }
+  }
+
+  const applyMask = (mask: number) => {
+    const test = MASKS[mask]!;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!reserved[y]![x] && test(x, y)) grid[y]![x] = !grid[y]![x];
+  };
+  let mask = options.mask ?? -1;
+  if (mask === -1) {
+    let best = Infinity;
+    for (let candidate = 0; candidate < 8; candidate++) {
+      applyMask(candidate);
+      drawFormat(candidate);
+      const score = penalty(grid);
+      if (score < best) { best = score; mask = candidate; }
+      applyMask(candidate); // XOR again to undo
+    }
+  }
+  applyMask(mask);
+  drawFormat(mask);
+  return { version, level, mask, size, modules: grid };
+}
+
+/** Draw dark modules as one path of horizontal runs, on a light background with a quiet zone. */
+export function qrSvg(symbol: QrSymbol, o: { scale: number; margin: number; dark: string; light: string }): string {
+  const total = symbol.size + o.margin * 2;
+  let path = '';
+  symbol.modules.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (!row[x]) continue;
+      let end = x;
+      while (end + 1 < row.length && row[end + 1]) end++;
+      path += `M${x + o.margin} ${y + o.margin}h${end - x + 1}v1h-${end - x + 1}z`;
+      x = end;
+    }
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${total * o.scale}" height="${total * o.scale}" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges">`
+    + `<rect width="${total}" height="${total}" fill="${o.light}"/><path fill="${o.dark}" d="${path}"/></svg>`;
+}
+
+const RENDER_PARAMS = {
+  errorCorrection: { type: 'enum', values: ECC_LEVELS, description: 'Error-correction level: L recovers about 7% damage, M 15%, Q 25%, H 30%. Higher levels make a denser code.', default: 'M' },
+  scale: { type: 'number', description: 'Pixels per module in the SVG width and height (1-100).', default: 8 },
+  margin: { type: 'number', description: 'Quiet zone around the code, in modules (0-20). The standard asks for 4.', default: 4 },
+  dark: { type: 'string', description: 'Colour of dark modules as hex, rgb() or hsl().', default: '#000000' },
+  light: { type: 'string', description: 'Background colour as hex, rgb() or hsl().', default: '#ffffff' },
+} as const satisfies Record<string, Param>;
+
+function render(payload: string, args: Record<string, any>): ToolResult {
+  if (payload === '') throw new ToolError('Nothing to encode: the QR payload is empty');
+  inRange('scale', args.scale, 1, 100, true);
+  inRange('margin', args.margin, 0, 20, true);
+  const symbol = encodeQr(new TextEncoder().encode(payload), args.errorCorrection as EccLevel);
+  const svg = qrSvg(symbol, {
+    scale: args.scale, margin: args.margin,
+    dark: toHex(parseColor(args.dark, 'dark')), light: toHex(parseColor(args.light, 'light')),
+  });
+  return {
+    text: svg,
+    data: {
+      payload,
+      version: symbol.version,
+      errorCorrection: symbol.level,
+      mask: symbol.mask,
+      modules: symbol.size,
+      rows: symbol.modules.map((row) => row.map((dark) => (dark ? '1' : '0')).join('')),
+    },
+  };
+}
+
+export const qr: Engine = {
+  id: 'qr',
+  params: {
+    input: { type: 'text', description: 'Text or URL to encode, as UTF-8 bytes (up to 2953 bytes at level L).', required: true },
+    ...RENDER_PARAMS,
+  },
+  run: (args) => render(args.input, args),
+};
+
+export const wifiQr: Engine = {
+  id: 'qr-wifi',
+  params: {
+    input: { type: 'text', description: 'Network name (SSID).', required: true },
+    password: { type: 'string', description: 'Network password; required unless encryption is nopass.', default: '' },
+    encryption: { type: 'enum', values: ['WPA', 'WEP', 'nopass'], description: 'Security type. Use WPA for WPA, WPA2 and WPA3 personal networks.', default: 'WPA' },
+    hidden: { type: 'boolean', description: 'Set when the network does not broadcast its SSID.', default: false },
+    ...RENDER_PARAMS,
+  },
+  run(args) {
+    const { input: ssid, password, encryption, hidden } = args;
+    if (ssid === '') throw new ToolError('The network name (SSID) is empty');
+    if (encryption !== 'nopass' && password === '') throw new ToolError('password is required for WPA and WEP; use --encryption nopass for an open network');
+    const escape = (value: string) => value.replace(/([\\;,:"])/g, '\\$1');
+    const payload = `WIFI:T:${encryption};S:${escape(ssid)};${encryption === 'nopass' ? '' : `P:${escape(password)};`}${hidden ? 'H:true;' : ''};`;
+    return render(payload, args);
+  },
+};
+
+const VCARD_FIELDS = {
+  organization: 'Company or organisation.',
+  title: 'Job title.',
+  phone: 'Phone number, ideally in international form such as +44 20 7946 0000.',
+  email: 'Email address.',
+  url: 'Website address.',
+  street: 'Street address.',
+  city: 'City or locality.',
+  region: 'State, province or region.',
+  postalCode: 'Postal or ZIP code.',
+  country: 'Country.',
+  note: 'Free-form note.',
+} as const;
+
+export const vcardQr: Engine = {
+  id: 'qr-vcard',
+  params: {
+    input: { type: 'text', description: 'Full name as it should be displayed, e.g. "Ada Lovelace".', required: true },
+    firstName: { type: 'string', description: 'Given name for the structured name; if both this and lastName are empty, the full name is split at its last space.', default: '' },
+    lastName: { type: 'string', description: 'Family name for the structured name.', default: '' },
+    ...Object.fromEntries(Object.entries(VCARD_FIELDS).map(([key, description]) => [key, { type: 'string', description, default: '' } satisfies Param])),
+    ...RENDER_PARAMS,
+  },
+  run(args) {
+    const fullName = (args.input as string).trim().replace(/\s+/g, ' ');
+    if (fullName === '') throw new ToolError('The contact name is empty');
+    const escape = (value: string) => value.trim().replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
+    let { firstName, lastName } = args as { firstName: string; lastName: string };
+    if (firstName.trim() === '' && lastName.trim() === '') {
+      const split = fullName.lastIndexOf(' ');
+      firstName = split === -1 ? fullName : fullName.slice(0, split);
+      lastName = split === -1 ? '' : fullName.slice(split + 1);
+    }
+    const field = (key: keyof typeof VCARD_FIELDS) => escape(args[key] as string);
+    const lines = ['BEGIN:VCARD', 'VERSION:3.0', `N:${escape(lastName)};${escape(firstName)};;;`, `FN:${escape(fullName)}`];
+    if (field('organization')) lines.push(`ORG:${field('organization')}`);
+    if (field('title')) lines.push(`TITLE:${field('title')}`);
+    if (field('phone')) lines.push(`TEL;TYPE=CELL:${field('phone')}`);
+    if (field('email')) lines.push(`EMAIL:${field('email')}`);
+    if (field('url')) lines.push(`URL:${field('url')}`);
+    const address = [field('street'), field('city'), field('region'), field('postalCode'), field('country')];
+    if (address.some(Boolean)) lines.push(`ADR:;;${address.join(';')}`);
+    if (field('note')) lines.push(`NOTE:${field('note')}`);
+    lines.push('END:VCARD');
+    return render(lines.join('\r\n'), args);
+  },
+};

@@ -1,8 +1,13 @@
+import { ToolError } from './errors.ts';
+import type { Platform } from './platform.ts';
+
+export { ToolError };
+
 // The registry is the single source of truth. An engine does the work; a tool
 // is an engine plus a preset. MCP, the CLI, the catalog and the website are
 // all generated from the same records.
 
-export type ParamType = 'string' | 'text' | 'number' | 'boolean' | 'enum';
+export type ParamType = 'string' | 'text' | 'number' | 'boolean' | 'enum' | 'file';
 
 export interface Param {
   /** `text` is a string that is usually long or multi-line. */
@@ -12,6 +17,18 @@ export interface Param {
   default?: string | number | boolean;
   /** Allowed values when type is `enum`. */
   values?: readonly string[];
+  /** For `file`: accept several files; the engine then receives an array. */
+  multiple?: boolean;
+  /** For `file`: accepted kinds, as extensions or MIME patterns (".pdf", "image/*"). */
+  accept?: readonly string[];
+}
+
+/** A file handed to or returned by a tool. Adapters turn paths and uploads into this. */
+export interface FileData {
+  name: string;
+  /** MIME type, or "application/octet-stream" when unknown. */
+  type: string;
+  bytes: Uint8Array;
 }
 
 export interface ToolResult {
@@ -19,6 +36,8 @@ export interface ToolResult {
   text: string;
   /** The same result as structured data, when that is useful. */
   data?: unknown;
+  /** Files the tool produced. Adapters save them and report where. */
+  files?: FileData[];
 }
 
 export type Args = Record<string, any>;
@@ -26,10 +45,14 @@ export type Args = Record<string, any>;
 export interface Engine {
   id: string;
   params: Record<string, Param>;
-  run(args: Args): ToolResult | Promise<ToolResult>;
+  /** Set when `run` returns `files`; adapters then offer a place to save them. */
+  outputsFiles?: boolean;
+  /** `platform` supplies what differs between Node and browsers (see platform.ts). */
+  run(args: Args, platform: Platform): ToolResult | Promise<ToolResult>;
 }
 
-export type Category = 'data' | 'encoding' | 'security' | 'text' | 'time';
+export const CATEGORIES = ['data', 'developer', 'text', 'utilities', 'design', 'security', 'business', 'social', 'files', 'images', 'pdf', 'media'] as const;
+export type Category = (typeof CATEGORIES)[number];
 
 export interface ToolSpec {
   id: string;
@@ -47,10 +70,6 @@ export interface Tool extends Required<ToolSpec> {
   params: Record<string, Param>;
 }
 
-/** An error caused by the caller's input, safe to show as-is. */
-export class ToolError extends Error {
-  override name = 'ToolError';
-}
 
 export function defineTool(engine: Engine, spec: ToolSpec): Tool {
   const preset = spec.preset ?? {};
@@ -82,6 +101,14 @@ function coerce(tool: Tool, key: string, param: Param, value: unknown): unknown 
       return typeof value === 'string' && param.values?.includes(value)
         ? value
         : fail(`one of: ${param.values?.join(', ')}`);
+    case 'file': {
+      const isFile = (v: unknown): v is FileData => !!v && typeof v === 'object' && (v as FileData).bytes instanceof Uint8Array;
+      if (param.multiple) {
+        const list = Array.isArray(value) ? value : [value];
+        return list.length > 0 && list.every(isFile) ? list : fail('one or more files');
+      }
+      return isFile(value) ? value : fail('a file');
+    }
   }
 }
 
@@ -106,19 +133,23 @@ export function resolveArgs(tool: Tool, raw: Args = {}): Args {
   return { ...args, ...tool.preset };
 }
 
-export async function runTool(tool: Tool, raw: Args = {}): Promise<ToolResult> {
-  return tool.engine.run(resolveArgs(tool, raw));
+export async function runTool(tool: Tool, raw: Args = {}, platform: Platform = {}): Promise<ToolResult> {
+  return tool.engine.run(resolveArgs(tool, raw), platform);
 }
+
+/** True when a tool takes at least one file. */
+export const takesFiles = (tool: Tool): boolean => Object.values(tool.params).some((param) => param.type === 'file');
 
 /** JSON Schema for a tool's input, as MCP and the catalog expect it. */
 export function inputSchema(tool: Tool) {
   const properties: Record<string, object> = {};
   const required: string[] = [];
   for (const [key, param] of Object.entries(tool.params)) {
-    const type = param.type === 'text' || param.type === 'enum' ? 'string' : param.type;
+    const type = param.type === 'text' || param.type === 'enum' || param.type === 'file' ? 'string' : param.type;
+    const fileNote = param.type === 'file' ? ' (path to a local file)' : '';
     properties[key] = {
-      type,
-      description: param.description,
+      ...(param.type === 'file' && param.multiple ? { type: 'array', items: { type: 'string' } } : { type }),
+      description: param.description + fileNote,
       ...(param.type === 'enum' ? { enum: param.values } : {}),
       ...(param.default !== undefined ? { default: param.default } : {}),
     };

@@ -2,34 +2,140 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { VERSION } from './catalog.ts';
-import { inputSchema, runTool, ToolError } from './registry.ts';
+import { runOnNode, OUTPUT_DIR } from './node/run.ts';
+import { CATEGORIES, inputSchema, ToolError, type Tool } from './registry.ts';
+import { searchTools } from './search.ts';
 import { getTool, tools } from './tools.ts';
 
-/** Serve every registry tool over MCP on stdin/stdout. */
-export async function serveMcp(): Promise<void> {
+/** A tool's input schema as MCP sees it: file-writing tools also take a save location. */
+export function mcpSchema(tool: Tool) {
+  const schema = inputSchema(tool);
+  if (!tool.engine.outputsFiles) return schema;
+  const outputDir = { type: 'string', description: 'Directory to save output files in. Defaults to the input file\'s directory. Existing files are never overwritten.' };
+  return { ...schema, properties: { ...schema.properties, [OUTPUT_DIR]: outputDir } };
+}
+
+const direct = (tool: Tool) => ({
+  name: tool.id,
+  title: tool.name,
+  description: tool.description,
+  inputSchema: mcpSchema(tool),
+  annotations: { readOnlyHint: !tool.engine.outputsFiles, destructiveHint: false, openWorldHint: false },
+});
+
+// With hundreds of tools, listing each one would cost an agent about 100,000
+// tokens of context before it did anything. By default the server lists these
+// three instead, and the agent looks up what it needs.
+const SEARCH = 'search_tools';
+const DESCRIBE = 'describe_tool';
+const RUN = 'run_tool';
+
+const gateway = () => [
+  {
+    name: SEARCH,
+    title: 'Search Gruntkit tools',
+    description: `Find tools among Gruntkit's ${tools.length} exact, deterministic utilities (hashing, encoding, JSON/CSV/YAML, text, maths, units, dates, colours, QR codes, PDFs, images, zip files and more). Returns matching tool ids with one-line descriptions. Then call ${DESCRIBE} for a tool's parameters and ${RUN} to run it.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'What you need, in a few words, e.g. "sha256 hash", "merge pdf", "csv to json". Every word must match. Leave empty to browse a category.' },
+        category: { type: 'string', enum: [...CATEGORIES], description: 'Only search this category.' },
+        limit: { type: 'integer', minimum: 1, maximum: 50, description: 'Most results to return (default 15).' },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: DESCRIBE,
+    title: 'Describe a Gruntkit tool',
+    description: `Get a tool's full description and the JSON Schema of its arguments. Call this before ${RUN} unless you already know the arguments.`,
+    inputSchema: { type: 'object', properties: { tool: { type: 'string', description: `Tool id from ${SEARCH}.` } }, required: ['tool'], additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: RUN,
+    title: 'Run a Gruntkit tool',
+    description: `Run a tool by id with its arguments. Runs locally and is deterministic. File parameters take local paths; tools that produce files save them (never overwriting) and report the paths.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tool: { type: 'string', description: `Tool id from ${SEARCH}.` },
+        arguments: { type: 'object', description: `The tool's arguments, as given by ${DESCRIBE}.`, additionalProperties: true },
+      },
+      required: ['tool'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  },
+];
+
+export interface McpOptions {
+  /** List every tool directly instead of the three lookup tools. */
+  all?: boolean;
+  /** Also list these tools directly, by id. */
+  expose?: string[];
+}
+
+type Reply = { isError?: boolean; content: { type: 'text'; text: string }[] };
+const say = (text: string): Reply => ({ content: [{ type: 'text', text }] });
+const fail = (text: string): Reply => ({ isError: true, content: [{ type: 'text', text }] });
+
+function unknown(id: string): Reply {
+  // Suggest ids that share the most words with the one asked for.
+  const parts = id.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const shared = (tool: Tool) => tool.id.split('-').filter((word) => parts.includes(word)).length;
+  const near = tools.filter((tool) => shared(tool) > 0).sort((x, y) => shared(y) - shared(x) || x.id.length - y.id.length).slice(0, 5).map((tool) => tool.id);
+  return fail(`Unknown tool "${id}".${near.length ? ` Did you mean: ${near.join(', ')}?` : ''} Use ${SEARCH} to find tools.`);
+}
+
+async function runById(id: unknown, args: unknown): Promise<Reply> {
+  if (typeof id !== 'string') return fail('"tool" must be a tool id');
+  const tool = getTool(id);
+  if (!tool) return unknown(id);
+  if (args !== undefined && (typeof args !== 'object' || args === null || Array.isArray(args))) return fail('"arguments" must be an object');
+  try {
+    return say((await runOnNode(tool, (args ?? {}) as Record<string, unknown>)).text);
+  } catch (error) {
+    // Input mistakes go back to the model as a tool error it can correct.
+    if (error instanceof ToolError) return fail(error.message);
+    throw error;
+  }
+}
+
+/** Serve the registry over MCP on stdin/stdout. */
+export async function serveMcp(options: McpOptions = {}): Promise<void> {
+  const exposed = options.all ? tools : (options.expose ?? []).map((id) => {
+    const tool = getTool(id);
+    if (!tool) throw new ToolError(`mcp: unknown tool "${id}" in --tools`);
+    return tool;
+  });
+  const listed = options.all ? tools.map(direct) : [...gateway(), ...exposed.map(direct)];
   const server = new Server({ name: 'gruntkit', version: VERSION }, { capabilities: { tools: {} } });
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: tools.map((tool) => ({
-      name: tool.id,
-      title: tool.name,
-      description: tool.description,
-      inputSchema: inputSchema(tool),
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    })),
-  }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: listed }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const tool = getTool(request.params.name);
-    if (!tool) return { isError: true, content: [{ type: 'text', text: `Unknown tool "${request.params.name}"` }] };
-    try {
-      const result = await runTool(tool, request.params.arguments ?? {});
-      return { content: [{ type: 'text', text: result.text }] };
-    } catch (error) {
-      // Input mistakes go back to the model as a tool error it can correct.
-      if (error instanceof ToolError) return { isError: true, content: [{ type: 'text', text: error.message }] };
-      throw error;
+    const { name } = request.params;
+    const args = request.params.arguments ?? {};
+    if (!options.all && name === SEARCH) {
+      const { query = '', category, limit } = args as { query?: unknown; category?: unknown; limit?: unknown };
+      if (typeof query !== 'string') return fail('"query" must be a string');
+      if (category !== undefined && !(CATEGORIES as readonly unknown[]).includes(category)) return fail(`"category" must be one of: ${CATEGORIES.join(', ')}`);
+      const found = searchTools(tools, query, { category: category as string | undefined, limit: typeof limit === 'number' ? Math.min(50, Math.max(1, Math.floor(limit))) : undefined });
+      if (found.length === 0) return say(`No tool matches "${query}". Try fewer or different words, or browse a category: ${CATEGORIES.join(', ')}.`);
+      return say(found.map((tool) => `${tool.id}: ${tool.description}`).join('\n'));
     }
+    if (!options.all && name === DESCRIBE) {
+      const id = (args as { tool?: unknown }).tool;
+      if (typeof id !== 'string') return fail('"tool" must be a tool id');
+      const tool = getTool(id);
+      if (!tool) return unknown(id);
+      return say(JSON.stringify({ tool: tool.id, name: tool.name, description: tool.description, category: tool.category, arguments: mcpSchema(tool) }, null, 2));
+    }
+    if (!options.all && name === RUN) return runById((args as { tool?: unknown }).tool, (args as { arguments?: unknown }).arguments);
+    if (!options.all && !exposed.some((tool) => tool.id === name)) return unknown(name);
+    return runById(name, args);
   });
 
   await server.connect(new StdioServerTransport());

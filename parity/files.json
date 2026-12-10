@@ -1,0 +1,18 @@
+[
+  { "ref": "font-inspector", "status": "done", "tool": "font-inspector" },
+  { "ref": "file-inspector", "status": "done", "tool": "file-inspector" },
+  { "ref": "zip-tool", "status": "done", "tool": "zip-extract" },
+  { "ref": "zip-create", "status": "done", "tool": "zip-create" },
+  { "ref": "file-type-detector", "status": "done", "tool": "file-type-detector" },
+  { "ref": "file-size-analyzer", "status": "done", "tool": "file-size-analyzer" },
+  { "ref": "batch-rename", "status": "done", "tool": "batch-rename" },
+  { "ref": "duplicate-files", "status": "done", "tool": "duplicate-files" },
+  { "ref": "file-compare", "status": "done", "tool": "file-compare" },
+  { "ref": "folder-inspector", "status": "done", "tool": "folder-inspector" },
+  { "ref": "zip-browser", "status": "done", "tool": "zip-browser" },
+  { "ref": "hex-viewer", "status": "done", "tool": "hex-dump" },
+  { "ref": "file-hash", "status": "done", "tool": "file-hash" },
+  { "ref": "image-to-base64", "status": "done", "tool": "image-to-base64" },
+  { "ref": "encrypt-file", "status": "done", "tool": "encrypt-file" },
+  { "ref": "decrypt-file", "status": "done", "tool": "decrypt-file" }
+]

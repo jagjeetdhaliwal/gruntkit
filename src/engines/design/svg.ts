@@ -1,0 +1,325 @@
+import { ToolError, type Engine } from '../../registry.ts';
+import { round } from './util.ts';
+
+interface Attr { name: string; raw: string; value: string }
+
+type Token =
+  | { type: 'comment' | 'cdata' | 'pi' | 'doctype' | 'text'; raw: string }
+  | { type: 'open'; raw: string; name: string; attrs: Attr[]; selfClosing: boolean }
+  | { type: 'close'; raw: string; name: string };
+
+const decodeEntities = (text: string) =>
+  text.replace(/&(lt|gt|amp|quot|apos);/g, (_, name: string) => ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })[name]!);
+
+/** Split SVG/XML source into markup tokens without changing any of it. */
+function tokenize(source: string): Token[] {
+  const tokens: Token[] = [];
+  const fail = (what: string, at: number): never => {
+    const line = source.slice(0, at).split('\n').length;
+    throw new ToolError(`Malformed SVG: ${what} at line ${line}`);
+  };
+  const until = (end: string, from: number, what: string): number => {
+    const at = source.indexOf(end, from);
+    return at === -1 ? fail(`unterminated ${what}`, from) : at + end.length;
+  };
+  let i = 0;
+  while (i < source.length) {
+    if (source[i] !== '<') {
+      const next = source.indexOf('<', i);
+      const end = next === -1 ? source.length : next;
+      tokens.push({ type: 'text', raw: source.slice(i, end) });
+      i = end;
+    } else if (source.startsWith('<!--', i)) {
+      const end = until('-->', i + 4, 'comment');
+      tokens.push({ type: 'comment', raw: source.slice(i, end) });
+      i = end;
+    } else if (source.startsWith('<![CDATA[', i)) {
+      const end = until(']]>', i + 9, 'CDATA section');
+      tokens.push({ type: 'cdata', raw: source.slice(i, end) });
+      i = end;
+    } else if (source.startsWith('<?', i)) {
+      const end = until('?>', i + 2, 'processing instruction');
+      tokens.push({ type: 'pi', raw: source.slice(i, end) });
+      i = end;
+    } else if (source.startsWith('<!', i)) {
+      // DOCTYPE, possibly with an internal subset in [ ] and quoted strings.
+      let j = i + 2;
+      let depth = 0;
+      let quote = '';
+      for (; j < source.length; j++) {
+        const ch = source[j]!;
+        if (quote) { if (ch === quote) quote = ''; }
+        else if (ch === '"' || ch === "'") quote = ch;
+        else if (ch === '[') depth++;
+        else if (ch === ']') depth--;
+        else if (ch === '>' && depth <= 0) break;
+      }
+      if (j >= source.length) fail('unterminated declaration', i);
+      tokens.push({ type: 'doctype', raw: source.slice(i, j + 1) });
+      i = j + 1;
+    } else if (source[i + 1] === '/') {
+      const end = until('>', i + 2, 'closing tag');
+      const name = source.slice(i + 2, end - 1).trim();
+      if (!/^[^\s<>/="']+$/.test(name)) fail('bad closing tag', i);
+      tokens.push({ type: 'close', raw: source.slice(i, end), name });
+      i = end;
+    } else {
+      let j = i + 1;
+      let quote = '';
+      for (; j < source.length; j++) {
+        const ch = source[j]!;
+        if (quote) { if (ch === quote) quote = ''; }
+        else if (ch === '"' || ch === "'") quote = ch;
+        else if (ch === '>') break;
+        else if (ch === '<') fail('"<" inside a tag', j);
+      }
+      if (j >= source.length) fail('unterminated tag', i);
+      const raw = source.slice(i, j + 1);
+      const selfClosing = raw.endsWith('/>');
+      const inner = raw.slice(1, selfClosing ? -2 : -1);
+      const name = /^[^\s<>/="']+/.exec(inner)?.[0] ?? fail('tag without a name', i);
+      const attrs: Attr[] = [];
+      const rest = inner.slice(name.length).replace(/\s*([^\s=<>/"']+)\s*=\s*("[^"]*"|'[^']*')/g, (_, attr: string, quoted: string) => {
+        attrs.push({ name: attr, raw: quoted, value: decodeEntities(quoted.slice(1, -1)) });
+        return '';
+      });
+      if (rest.trim() !== '') fail(`cannot read the attributes of <${name}>`, i);
+      tokens.push({ type: 'open', raw, name, attrs, selfClosing });
+      i = j + 1;
+    }
+  }
+  return tokens;
+}
+
+function requireSvg(tokens: Token[]): Extract<Token, { type: 'open' }> {
+  const root = tokens.find((token) => token.type === 'open');
+  if (!root || root.type !== 'open' || root.name.replace(/^.*:/, '') !== 'svg') throw new ToolError('Input is not an SVG document: the first element must be <svg>');
+  return root;
+}
+
+// Namespaces that only editors read: their elements and attributes never affect rendering.
+const EDITOR_NAMESPACES = [
+  'http://www.inkscape.org/namespaces/inkscape',
+  'http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd',
+  'http://ns.adobe.com/',
+  'http://www.bohemiancoding.com/sketch/ns',
+  'http://www.figma.com/figma/ns',
+  'http://www.serif.com/',
+  'http://www.corel.com/coreldraw/',
+];
+// Vocabularies used inside <metadata>; their declarations are dropped only when nothing uses the prefix any more.
+const METADATA_NAMESPACES = [
+  'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
+  'http://creativecommons.org/ns#',
+  'http://web.resource.org/cc/',
+  'http://purl.org/dc/elements/1.1/',
+];
+// Elements whose character data is significant, whitespace included.
+const KEEP_TEXT = new Set(['text', 'tspan', 'textPath', 'tref', 'title', 'desc', 'style', 'script', 'foreignObject', 'a']);
+
+const prefixOf = (name: string) => (name.includes(':') ? name.slice(0, name.indexOf(':')) : '');
+const bytes = (text: string) => new TextEncoder().encode(text).length;
+
+export const svgOptimize: Engine = {
+  id: 'svg-optimize',
+  params: {
+    input: { type: 'text', description: 'SVG source.', required: true },
+  },
+  run({ input }) {
+    const tokens = tokenize(input);
+    requireSvg(tokens);
+    const editorPrefixes = new Set<string>();
+    const optionalPrefixes = new Set<string>();
+    for (const token of tokens) {
+      if (token.type !== 'open') continue;
+      for (const attr of token.attrs) {
+        if (!attr.name.startsWith('xmlns:')) continue;
+        if (EDITOR_NAMESPACES.some((uri) => attr.value.startsWith(uri))) editorPrefixes.add(attr.name.slice(6));
+        else if (METADATA_NAMESPACES.includes(attr.value)) optionalPrefixes.add(attr.name.slice(6));
+      }
+    }
+
+    const removed = { comments: 0, metadataElements: 0, editorElements: 0, editorAttributes: 0, namespaceDeclarations: 0, declarations: 0, whitespaceRuns: 0 };
+    const kept: Token[] = [];
+    const stack: Array<{ name: string; keepText: boolean }> = [];
+    let skipUntil = -1; // stack depth at which a removed subtree ends
+    for (const token of tokens) {
+      const skipping = skipUntil !== -1;
+      const keepText = stack.at(-1)?.keepText ?? false;
+      if (token.type === 'open') {
+        const local = token.name;
+        const drop = !skipping && (local === 'metadata' || editorPrefixes.has(prefixOf(local)));
+        if (drop) {
+          if (local === 'metadata') removed.metadataElements++; else removed.editorElements++;
+          if (!token.selfClosing) skipUntil = stack.length;
+        }
+        if (!token.selfClosing) {
+          const preserve = token.attrs.find((attr) => attr.name === 'xml:space')?.value;
+          stack.push({ name: token.name, keepText: preserve === 'preserve' || (preserve !== 'default' && keepText) || KEEP_TEXT.has(local) });
+        }
+        if (!skipping && !drop) kept.push(token);
+      } else if (token.type === 'close') {
+        const open = stack.pop();
+        if (!open || open.name !== token.name) throw new ToolError(`Malformed SVG: </${token.name}> does not match ${open ? `<${open.name}>` : 'any open element'}`);
+        if (skipping) { if (stack.length === skipUntil) skipUntil = -1; }
+        else kept.push(token);
+      } else if (skipping) {
+        continue;
+      } else if (token.type === 'comment') {
+        const parent = stack.at(-1)?.name;
+        if (parent === 'style' || parent === 'script') kept.push(token); else removed.comments++;
+      } else if (token.type === 'pi') {
+        if (/^<\?xml\s/i.test(token.raw)) removed.declarations++; else kept.push(token);
+      } else if (token.type === 'doctype') {
+        // An internal subset may define entities the document uses, so it has to stay.
+        if (token.raw.includes('[')) kept.push(token); else removed.declarations++;
+      } else if (token.type === 'text') {
+        if (keepText || token.raw.trim() !== '') kept.push(token); else removed.whitespaceRuns++;
+      } else {
+        kept.push(token);
+      }
+    }
+    if (stack.length > 0) throw new ToolError(`Malformed SVG: <${stack.at(-1)!.name}> is never closed`);
+
+    const isEditorAttr = (attr: Attr) => editorPrefixes.has(prefixOf(attr.name)) || (attr.name.startsWith('xmlns:') && editorPrefixes.has(attr.name.slice(6)));
+    const usedPrefixes = new Set<string>();
+    for (const token of kept) {
+      if (token.type === 'close') continue;
+      if (token.type !== 'open') {
+        // Leave a declaration alone if its prefix shows up anywhere in kept text or CDATA.
+        for (const prefix of optionalPrefixes) if (token.raw.includes(`${prefix}:`)) usedPrefixes.add(prefix);
+        continue;
+      }
+      usedPrefixes.add(prefixOf(token.name));
+      for (const attr of token.attrs) {
+        if (isEditorAttr(attr)) continue;
+        if (!attr.name.startsWith('xmlns:')) usedPrefixes.add(prefixOf(attr.name));
+        for (const prefix of optionalPrefixes) if (attr.value.includes(`${prefix}:`)) usedPrefixes.add(prefix);
+      }
+    }
+
+    const output = kept.map((token) => {
+      if (token.type === 'close') return `</${token.name}>`;
+      if (token.type !== 'open') return token.raw;
+      const attrs = token.attrs.filter((attr) => {
+        if (attr.name.startsWith('xmlns:')) {
+          const prefix = attr.name.slice(6);
+          const unused = editorPrefixes.has(prefix) || (optionalPrefixes.has(prefix) && !usedPrefixes.has(prefix));
+          if (unused) removed.namespaceDeclarations++;
+          return !unused;
+        }
+        if (isEditorAttr(attr)) { removed.editorAttributes++; return false; }
+        return true;
+      });
+      return `<${token.name}${attrs.map((attr) => ` ${attr.name}=${attr.raw}`).join('')}${token.selfClosing ? '/>' : '>'}`;
+    }).join('').trim();
+
+    const originalBytes = bytes(input);
+    const optimizedBytes = bytes(output);
+    return {
+      text: output,
+      data: {
+        originalBytes,
+        optimizedBytes,
+        savedBytes: originalBytes - optimizedBytes,
+        savedPercent: originalBytes === 0 ? 0 : round(((originalBytes - optimizedBytes) / originalBytes) * 100, 1),
+        removed,
+      },
+    };
+  },
+};
+
+const PAINT_ATTRS = ['fill', 'stroke', 'stop-color', 'flood-color', 'lighting-color', 'color'];
+
+export const svgInspect: Engine = {
+  id: 'svg-inspect',
+  params: {
+    input: { type: 'text', description: 'SVG source.', required: true },
+  },
+  run({ input }) {
+    const tokens = tokenize(input);
+    const root = requireSvg(tokens);
+    const rootAttr = (name: string) => root.attrs.find((attr) => attr.name === name)?.value ?? null;
+    const elements: Record<string, number> = {};
+    const colors = new Set<string>();
+    const ids: string[] = [];
+    const externalReferences = new Set<string>();
+    const fonts = new Set<string>();
+    let embeddedImages = 0;
+    let comments = 0;
+    let depth = 0;
+    let maxDepth = 0;
+    let pathDataBytes = 0;
+    const paint = (value: string) => {
+      const v = value.trim();
+      if (v !== '' && !/^(none|inherit|currentcolor|transparent)$/i.test(v) && !v.startsWith('url(')) colors.add(v.toLowerCase());
+    };
+    for (const token of tokens) {
+      if (token.type === 'comment') comments++;
+      if (token.type === 'close') depth--;
+      if (token.type !== 'open') continue;
+      elements[token.name] = (elements[token.name] ?? 0) + 1;
+      maxDepth = Math.max(maxDepth, depth + 1);
+      if (!token.selfClosing) depth++;
+      for (const attr of token.attrs) {
+        if (attr.name === 'id') ids.push(attr.value);
+        if (attr.name === 'd') pathDataBytes += bytes(attr.value);
+        if (attr.name === 'font-family') fonts.add(attr.value.trim());
+        if (PAINT_ATTRS.includes(attr.name)) paint(attr.value);
+        if (attr.name === 'style') {
+          for (const declaration of attr.value.split(';')) {
+            const [property, ...value] = declaration.split(':');
+            const name = property!.trim().toLowerCase();
+            if (PAINT_ATTRS.includes(name)) paint(value.join(':'));
+            if (name === 'font-family' && value.length) fonts.add(value.join(':').trim());
+          }
+        }
+        if (attr.name === 'href' || attr.name === 'xlink:href') {
+          if (/^data:image\//i.test(attr.value.trim())) embeddedImages++;
+          else if (/^(https?:)?\/\//i.test(attr.value.trim())) externalReferences.add(attr.value.trim());
+        }
+      }
+    }
+    const viewBoxText = rootAttr('viewBox');
+    const numbers = viewBoxText?.trim().split(/[\s,]+/).map(Number) ?? [];
+    const viewBox = numbers.length === 4 && numbers.every(Number.isFinite)
+      ? { minX: numbers[0]!, minY: numbers[1]!, width: numbers[2]!, height: numbers[3]! } : null;
+    const data = {
+      width: rootAttr('width'),
+      height: rootAttr('height'),
+      viewBox,
+      aspectRatio: viewBox && viewBox.height !== 0 ? round(viewBox.width / viewBox.height, 4) : null,
+      bytes: bytes(input),
+      elementCount: Object.values(elements).reduce((sum, count) => sum + count, 0),
+      elements: Object.fromEntries(Object.entries(elements).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))),
+      maxDepth,
+      pathDataBytes,
+      colors: [...colors].sort(),
+      fonts: [...fonts].sort(),
+      ids,
+      comments,
+      hasScript: 'script' in elements || tokens.some((token) => token.type === 'open' && token.attrs.some((attr) => /^on[a-z]+$/i.test(attr.name))),
+      hasStyleElement: 'style' in elements,
+      hasMetadata: 'metadata' in elements,
+      embeddedImages,
+      externalReferences: [...externalReferences].sort(),
+    };
+    const text = [
+      `width: ${data.width ?? '(not set)'}`,
+      `height: ${data.height ?? '(not set)'}`,
+      `viewBox: ${viewBoxText ?? '(not set)'}`,
+      `size: ${data.bytes} bytes`,
+      `elements: ${data.elementCount} (${Object.entries(data.elements).map(([name, count]) => `${name} ${count}`).join(', ')})`,
+      `max nesting depth: ${maxDepth}`,
+      `path data: ${pathDataBytes} bytes`,
+      `colours: ${data.colors.join(', ') || '(none set)'}`,
+      `fonts: ${data.fonts.join(', ') || '(none set)'}`,
+      `ids: ${ids.length}`,
+      `comments: ${comments}`,
+      `scripts or event handlers: ${data.hasScript ? 'yes' : 'no'}`,
+      `embedded raster images: ${embeddedImages}`,
+      `external references: ${data.externalReferences.join(', ') || 'none'}`,
+    ].join('\n');
+    return { text, data };
+  },
+};

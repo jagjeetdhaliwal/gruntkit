@@ -1,0 +1,218 @@
+// Shared plumbing for the image tools: decode with EXIF orientation applied
+// explicitly, encode with a background for formats without alpha, and build
+// engines that turn one input file (or a batch) into one output file each.
+import { MAX_SURFACE_PIXELS, need, type Graphics, type ImageFormat, type Surface } from '../../platform.ts';
+import { ToolError, type Args, type Engine, type FileData, type Param } from '../../registry.ts';
+import { parseColor } from '../design/util.ts';
+import { inspect, jpegOrientation, KIND_LABEL, sniff, type Kind } from './formats.ts';
+import { reorient, type Raster } from './pixels.ts';
+
+export const FORMATS = ['png', 'jpeg', 'webp', 'avif'] as const;
+const EXTENSION: Record<ImageFormat, string> = { png: 'png', jpeg: 'jpg', webp: 'webp', avif: 'avif' };
+const MIME: Record<ImageFormat, string> = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif' };
+export const FORMAT_LABEL: Record<ImageFormat, string> = { png: 'PNG', jpeg: 'JPEG', webp: 'WebP', avif: 'AVIF' };
+
+export interface Loaded {
+  file: FileData;
+  kind: Kind;
+  /** Upright pixels: EXIF orientation has been applied. */
+  surface: Surface;
+  /** The EXIF orientation that was applied (1 when none). */
+  orientation: number;
+}
+
+export function checkSize(width: number, height: number, what = 'The result'): void {
+  if (!(width >= 1 && height >= 1)) throw new ToolError(`${what} would be empty (${width} x ${height})`);
+  if (width * height > MAX_SURFACE_PIXELS) throw new ToolError(`${what} would be ${width} x ${height}, over the ${MAX_SURFACE_PIXELS / 1e6} megapixel limit`);
+}
+
+export const rasterOf = (surface: Surface): Raster => {
+  const image = surface.context.getImageData(0, 0, surface.width, surface.height);
+  return { data: image.data, width: image.width, height: image.height };
+};
+
+export function surfaceOf(graphics: Graphics, raster: Raster): Surface {
+  checkSize(raster.width, raster.height);
+  const surface = graphics.create(raster.width, raster.height);
+  const image = surface.context.createImageData(raster.width, raster.height);
+  image.data.set(raster.data);
+  surface.context.putImageData(image, 0, 0);
+  return surface;
+}
+
+/**
+ * Decode an image file. For JPEG the EXIF orientation tag is read here, hidden
+ * from the decoder and applied by moving pixels, so the result is upright and
+ * identical on every platform, whether or not its decoder honours the tag.
+ */
+export async function loadImage(file: FileData, graphics: Graphics): Promise<Loaded> {
+  if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty`);
+  const kind = sniff(file.bytes);
+  const oriented = kind === 'jpeg' ? jpegOrientation(file.bytes) : undefined;
+  let surface: Surface;
+  try {
+    surface = await graphics.decode(oriented?.neutral ?? file.bytes);
+  } catch (error) {
+    if (!(error instanceof ToolError)) throw error;
+    throw new ToolError(`${file.name}: cannot be read as an image here (${kind === 'unknown' ? 'the format was not recognised' : `${KIND_LABEL[kind]} is not decodable on this platform, or the file is damaged`})`);
+  }
+  checkSize(surface.width, surface.height, file.name);
+  if (oriented) surface = surfaceOf(graphics, reorient(rasterOf(surface), oriented.orientation));
+  return { file, kind, surface, orientation: oriented?.orientation ?? 1 };
+}
+
+/** An opaque CSS colour string from a colour parameter. */
+export function opaqueColor(text: string, label = 'background'): string {
+  const { r, g, b } = parseColor(text, label);
+  return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+}
+
+/** A colour parameter as 0-255 integers. */
+export function rgba(text: string, label = 'colour'): [number, number, number, number] {
+  const { r, g, b, a } = parseColor(text, label);
+  return [Math.round(r), Math.round(g), Math.round(b), Math.round(a * 255)];
+}
+
+/** Encode a surface. JPEG has no alpha, so the image is first drawn over `background`. */
+export async function encode(graphics: Graphics, surface: Surface, format: ImageFormat, quality: number, background: string): Promise<Uint8Array> {
+  if (!(quality >= 1 && quality <= 100)) throw new ToolError('"quality" must be between 1 and 100');
+  let target = surface;
+  if (format === 'jpeg') {
+    target = graphics.create(surface.width, surface.height);
+    target.context.fillStyle = opaqueColor(background);
+    target.context.fillRect(0, 0, surface.width, surface.height);
+    target.context.drawImage(surface.source, 0, 0);
+  }
+  return graphics.encode(target, format, quality / 100);
+}
+
+/** Draw `source` scaled into a new surface of the given size, optionally taking only a source rectangle. */
+export function resample(graphics: Graphics, source: Surface, width: number, height: number, crop?: { x: number; y: number; width: number; height: number }): Surface {
+  checkSize(width, height);
+  const out = graphics.create(width, height);
+  out.context.imageSmoothingEnabled = true;
+  out.context.imageSmoothingQuality = 'high';
+  const from = crop ?? { x: 0, y: 0, width: source.width, height: source.height };
+  out.context.drawImage(source.source, from.x, from.y, from.width, from.height, 0, 0, width, height);
+  return out;
+}
+
+function hasTransparency(surface: Surface): boolean {
+  const { data } = surface.context.getImageData(0, 0, surface.width, surface.height);
+  for (let i = 3; i < data.length; i += 4) if (data[i] !== 255) return true;
+  return false;
+}
+
+/** The output format for a "same" request: the input's own format when it can be written, else PNG. */
+export const sameFormat = (kind: Kind): ImageFormat => (kind === 'png' || kind === 'jpeg' || kind === 'webp' || kind === 'avif' ? kind : 'png');
+
+export function outputName(input: string, suffix: string, format: ImageFormat): string {
+  const base = input.replace(/^.*[\\/]/, '');
+  const dot = base.lastIndexOf('.');
+  const stem = (dot > 0 ? base.slice(0, dot) : base) || 'image';
+  const name = `${stem}${suffix ? `-${suffix}` : ''}.${EXTENSION[format]}`;
+  return name === base ? `${stem}-converted.${EXTENSION[format]}` : name;
+}
+
+export function wholeNumber(value: unknown, name: string, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) throw new ToolError(`"${name}" must be a whole number from ${min} to ${max}`);
+  return value;
+}
+
+export function inRange(value: unknown, name: string, min: number, max: number): number {
+  if (typeof value !== 'number' || !(value >= min && value <= max)) throw new ToolError(`"${name}" must be a number from ${min} to ${max}`);
+  return value;
+}
+
+export interface Step {
+  surface: Surface;
+  /** Sentences added to the output line. */
+  notes?: string[];
+  /** Extra fields for `data`. */
+  data?: Record<string, unknown>;
+}
+
+export interface Produced { format: ImageFormat; bytes: number; width: number; height: number }
+
+export interface ImageEngineSpec {
+  id: string;
+  params: Record<string, Param>;
+  /** Added to the output file name: photo.jpg -> photo-<suffix>.jpg. */
+  suffix: string;
+  /** Take several files in `inputs` instead of one in `input`. */
+  multiple?: boolean;
+  /** The result needs an alpha channel: JPEG is not offered and PNG is the default. */
+  alpha?: boolean;
+  /** Replaces the standard `format` parameter. */
+  format?: Param;
+  defaultQuality?: number;
+  run(image: Loaded, args: Args, graphics: Graphics): Step | Promise<Step>;
+  /** Notes that depend on the encoded result. */
+  after?(image: Loaded, produced: Produced, args: Args): { notes?: string[]; data?: Record<string, unknown> };
+}
+
+const fileParam = (multiple: boolean): Record<string, Param> => (multiple
+  ? { inputs: { type: 'file', multiple: true, required: true, accept: ['image/*'], description: 'Image files to process; each one produces one output file' } }
+  : { input: { type: 'file', required: true, accept: ['image/*'], description: 'Image file (PNG, JPEG, WebP, AVIF, GIF first frame, BMP)' } });
+
+/** Build an engine that decodes each input, runs `spec.run` on it and encodes the result. */
+export function imageEngine(spec: ImageEngineSpec): Engine {
+  const format: Param = spec.format ?? (spec.alpha
+    ? { type: 'enum', values: ['png', 'webp', 'avif'], default: 'png', description: 'Output format; JPEG is not offered because it cannot hold transparency' }
+    : { type: 'enum', values: ['same', ...FORMATS], default: 'same', description: 'Output format; "same" keeps PNG, JPEG, WebP or AVIF and writes any other input as PNG' });
+  const params: Record<string, Param> = {
+    ...fileParam(spec.multiple === true),
+    ...spec.params,
+    format,
+    quality: { type: 'number', default: spec.defaultQuality ?? 90, description: 'Encoder quality 1-100 for JPEG, WebP and AVIF; ignored for PNG, which is lossless' },
+    ...(spec.alpha ? {} : { background: { type: 'string', default: '#ffffff', description: 'Colour placed behind transparent pixels when the output is JPEG, which has no alpha channel' } }),
+  };
+
+  const one = async (file: FileData, args: Args, graphics: Graphics) => {
+    const image = await loadImage(file, graphics);
+    const source = { name: file.name, format: image.kind, width: image.surface.width, height: image.surface.height, bytes: file.bytes.length };
+    const step = await spec.run(image, args, graphics);
+    const outFormat: ImageFormat = args.format === 'same' ? sameFormat(image.kind) : args.format;
+    const bytes = await encode(graphics, step.surface, outFormat, args.quality, args.background ?? '#ffffff');
+    const produced: Produced = { format: outFormat, bytes: bytes.length, width: step.surface.width, height: step.surface.height };
+    const after = spec.after?.(image, produced, args) ?? {};
+    const name = outputName(file.name, spec.suffix, outFormat);
+    const notes = [
+      ...(image.orientation !== 1 ? [`EXIF orientation ${image.orientation} was applied to the pixels`] : []),
+      ...(image.kind === 'gif' && inspect(file.bytes).details.animated === true ? ['The GIF is animated; only its first frame was used'] : []),
+      ...(outFormat === 'jpeg' && image.kind !== 'jpeg' && hasTransparency(step.surface) ? [`Transparent pixels were filled with ${args.background}`] : []),
+      ...(step.notes ?? []),
+      ...(after.notes ?? []),
+    ];
+    const line = `${name}: ${produced.width} x ${produced.height} ${FORMAT_LABEL[outFormat]}, ${bytes.length} bytes`
+      + ` (from ${file.name}: ${source.width} x ${source.height} ${KIND_LABEL[image.kind]}, ${source.bytes} bytes)`
+      + (notes.length > 0 ? `. ${notes.join('. ')}.` : '');
+    return {
+      line,
+      file: { name, type: MIME[outFormat], bytes } satisfies FileData,
+      data: { name, ...produced, source, ...step.data, ...after.data },
+    };
+  };
+
+  return {
+    id: spec.id,
+    outputsFiles: true,
+    params,
+    async run(args, platform) {
+      const graphics = need(platform, 'graphics');
+      if (!spec.multiple) {
+        const result = await one(args.input, args, graphics);
+        return { text: result.line, data: result.data, files: [result.file] };
+      }
+      const results = [];
+      for (const file of args.inputs as FileData[]) results.push(await one(file, args, graphics));
+      const inputBytes = results.reduce((sum, result) => sum + result.data.source.bytes, 0);
+      const outputBytes = results.reduce((sum, result) => sum + result.data.bytes, 0);
+      return {
+        text: [...results.map((result) => result.line), `Total: ${results.length} file${results.length === 1 ? '' : 's'}, ${inputBytes} -> ${outputBytes} bytes`].join('\n'),
+        data: { count: results.length, inputBytes, outputBytes, files: results.map((result) => result.data) },
+        files: results.map((result) => result.file),
+      };
+    },
+  };
+}

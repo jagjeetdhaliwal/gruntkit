@@ -1,0 +1,322 @@
+[
+  {
+    "ref": "markdown-editor",
+    "status": "covered",
+    "tool": "markdown-to-html"
+  },
+  {
+    "ref": "markdown-preview",
+    "status": "covered",
+    "tool": "markdown-to-html"
+  },
+  {
+    "ref": "text-cleaner",
+    "status": "done",
+    "tool": "text-cleaner"
+  },
+  {
+    "ref": "text-analyzer",
+    "status": "done",
+    "tool": "text-analyzer"
+  },
+  {
+    "ref": "word-counter",
+    "status": "covered",
+    "tool": "text-stats"
+  },
+  {
+    "ref": "character-counter",
+    "status": "covered",
+    "tool": "text-stats"
+  },
+  {
+    "ref": "reading-time",
+    "status": "done",
+    "tool": "reading-time"
+  },
+  {
+    "ref": "case-converter",
+    "status": "covered",
+    "tool": "case-convert"
+  },
+  {
+    "ref": "slug-generator",
+    "status": "covered",
+    "tool": "slugify"
+  },
+  {
+    "ref": "lorem-ipsum",
+    "status": "done",
+    "tool": "lorem-ipsum"
+  },
+  {
+    "ref": "find-replace",
+    "status": "done",
+    "tool": "find-replace"
+  },
+  {
+    "ref": "line-numbers",
+    "status": "done",
+    "tool": "line-numbers"
+  },
+  {
+    "ref": "whitespace-visualizer",
+    "status": "done",
+    "tool": "whitespace-visualizer"
+  },
+  {
+    "ref": "markdown-to-html",
+    "status": "done",
+    "tool": "markdown-to-html"
+  },
+  {
+    "ref": "html-to-markdown",
+    "status": "done",
+    "tool": "html-to-markdown"
+  },
+  {
+    "ref": "markdown-toc",
+    "status": "done",
+    "tool": "markdown-toc"
+  },
+  {
+    "ref": "markdown-link-extractor",
+    "status": "done",
+    "tool": "markdown-link-extractor"
+  },
+  {
+    "ref": "markdown-formatter",
+    "status": "skipped",
+    "reason": "A formatter that is guaranteed not to change how a document renders needs a full CommonMark parser and serialiser (lazy continuation, list tightness, indented code, setext headings); a line-based approximation would alter some documents, so it is left out."
+  },
+  {
+    "ref": "duplicate-word-finder",
+    "status": "done",
+    "tool": "duplicate-word-finder"
+  },
+  {
+    "ref": "repeated-phrase-finder",
+    "status": "done",
+    "tool": "repeated-phrase-finder"
+  },
+  {
+    "ref": "sentence-counter",
+    "status": "done",
+    "tool": "sentence-counter"
+  },
+  {
+    "ref": "paragraph-counter",
+    "status": "done",
+    "tool": "paragraph-counter"
+  },
+  {
+    "ref": "line-counter",
+    "status": "covered",
+    "tool": "text-stats"
+  },
+  {
+    "ref": "fancy-text-generator",
+    "status": "done",
+    "tool": "fancy-text-generator"
+  },
+  {
+    "ref": "bold-text-generator",
+    "status": "done",
+    "tool": "bold-text-generator"
+  },
+  {
+    "ref": "italic-text-generator",
+    "status": "done",
+    "tool": "italic-text-generator"
+  },
+  {
+    "ref": "cursive-text-generator",
+    "status": "done",
+    "tool": "cursive-text-generator"
+  },
+  {
+    "ref": "strikethrough-text",
+    "status": "done",
+    "tool": "strikethrough-text"
+  },
+  {
+    "ref": "upside-down-text",
+    "status": "done",
+    "tool": "upside-down-text"
+  },
+  {
+    "ref": "small-caps-text",
+    "status": "done",
+    "tool": "small-caps-text"
+  },
+  {
+    "ref": "bubble-text",
+    "status": "done",
+    "tool": "bubble-text"
+  },
+  {
+    "ref": "fancy-to-plain-text",
+    "status": "done",
+    "tool": "fancy-to-plain-text"
+  },
+  {
+    "ref": "text-redactor",
+    "status": "done",
+    "tool": "text-redactor"
+  },
+  {
+    "ref": "social-character-counter",
+    "status": "done",
+    "tool": "social-character-counter"
+  },
+  {
+    "ref": "caption-formatter",
+    "status": "done",
+    "tool": "caption-formatter"
+  },
+  {
+    "ref": "line-break-formatter",
+    "status": "covered",
+    "tool": "caption-formatter"
+  },
+  {
+    "ref": "hashtag-formatter",
+    "status": "done",
+    "tool": "hashtag-formatter"
+  },
+  {
+    "ref": "thread-splitter",
+    "status": "done",
+    "tool": "thread-splitter"
+  },
+  {
+    "ref": "camel-case",
+    "status": "done",
+    "tool": "camel-case"
+  },
+  {
+    "ref": "constant-case",
+    "status": "done",
+    "tool": "constant-case"
+  },
+  {
+    "ref": "dot-case",
+    "status": "done",
+    "tool": "dot-case"
+  },
+  {
+    "ref": "kebab-case",
+    "status": "covered",
+    "tool": "slugify"
+  },
+  {
+    "ref": "lowercase",
+    "status": "done",
+    "tool": "lowercase"
+  },
+  {
+    "ref": "pascal-case",
+    "status": "done",
+    "tool": "pascal-case"
+  },
+  {
+    "ref": "path-case",
+    "status": "done",
+    "tool": "path-case"
+  },
+  {
+    "ref": "sentence-case",
+    "status": "done",
+    "tool": "sentence-case"
+  },
+  {
+    "ref": "snake-case",
+    "status": "done",
+    "tool": "snake-case"
+  },
+  {
+    "ref": "title-case",
+    "status": "done",
+    "tool": "title-case"
+  },
+  {
+    "ref": "uppercase",
+    "status": "done",
+    "tool": "uppercase"
+  },
+  {
+    "ref": "extract-emails",
+    "status": "done",
+    "tool": "extract-emails"
+  },
+  {
+    "ref": "extract-hashtags",
+    "status": "done",
+    "tool": "extract-hashtags"
+  },
+  {
+    "ref": "extract-mentions",
+    "status": "done",
+    "tool": "extract-mentions"
+  },
+  {
+    "ref": "extract-numbers",
+    "status": "done",
+    "tool": "extract-numbers"
+  },
+  {
+    "ref": "extract-phone-numbers",
+    "status": "done",
+    "tool": "extract-phone-numbers"
+  },
+  {
+    "ref": "extract-urls",
+    "status": "done",
+    "tool": "extract-urls"
+  },
+  {
+    "ref": "remove-duplicate-lines",
+    "status": "done",
+    "tool": "remove-duplicate-lines"
+  },
+  {
+    "ref": "remove-empty-lines",
+    "status": "done",
+    "tool": "remove-empty-lines"
+  },
+  {
+    "ref": "remove-extra-spaces",
+    "status": "done",
+    "tool": "remove-extra-spaces"
+  },
+  {
+    "ref": "reverse-lines",
+    "status": "done",
+    "tool": "reverse-lines"
+  },
+  {
+    "ref": "shuffle-lines",
+    "status": "done",
+    "tool": "shuffle-lines"
+  },
+  {
+    "ref": "smart-quotes",
+    "status": "done",
+    "tool": "smart-quotes"
+  },
+  {
+    "ref": "sort-lines",
+    "status": "done",
+    "tool": "sort-lines"
+  },
+  {
+    "ref": "strip-html-tags",
+    "status": "done",
+    "tool": "strip-html-tags"
+  },
+  {
+    "ref": "trim-whitespace",
+    "status": "done",
+    "tool": "trim-whitespace"
+  }
+]

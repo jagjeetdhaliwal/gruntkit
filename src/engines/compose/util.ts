@@ -1,0 +1,294 @@
+// Shared helpers for the compose group: loading and saving images, colours,
+// regions, text layout and a few pixel routines.
+import { ToolError, type FileData, type Param } from '../../registry.ts';
+import { MAX_SURFACE_PIXELS, type Graphics, type ImageFormat, type Surface } from '../../platform.ts';
+import { parseColor, type Rgba } from '../design/util.ts';
+
+export type Ctx = Surface['context'];
+export interface Rect { x: number; y: number; width: number; height: number }
+
+export const IMAGE_ACCEPT = ['image/*'] as const;
+
+export function checkSize(width: number, height: number, what = 'The output'): void {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+    throw new ToolError(`${what} would be ${width}x${height} pixels; both sides must be whole numbers of at least 1`);
+  }
+  if (width * height > MAX_SURFACE_PIXELS) {
+    throw new ToolError(`${what} would be ${width}x${height} pixels, over the limit of ${MAX_SURFACE_PIXELS} pixels; use smaller sizes`);
+  }
+}
+
+/** A new surface, transparent or filled with a CSS colour. */
+export function blank(graphics: Graphics, width: number, height: number, fill?: string): Surface {
+  checkSize(width, height);
+  const surface = graphics.create(width, height);
+  if (fill && fill !== 'transparent') {
+    surface.context.fillStyle = fill;
+    surface.context.fillRect(0, 0, width, height);
+  }
+  return surface;
+}
+
+export async function load(graphics: Graphics, file: FileData): Promise<Surface> {
+  if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty`);
+  let surface: Surface;
+  try {
+    surface = await graphics.decode(file.bytes);
+  } catch (error) {
+    if (error instanceof ToolError) throw new ToolError(`${file.name}: ${error.message}`);
+    throw error;
+  }
+  checkSize(surface.width, surface.height, file.name);
+  return surface;
+}
+
+export const cssColor = (c: Rgba): string => `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, ${c.a})`;
+
+/** A colour parameter as a canvas fill style; "transparent" and "" mean no fill. */
+export function color(text: string, label: string): string {
+  const value = text.trim().toLowerCase();
+  if (value === '' || value === 'transparent' || value === 'none') return 'transparent';
+  return cssColor(parseColor(text, label));
+}
+
+/** A colour parameter as whole 0-255 channels (alpha ignored). */
+export function rgb(text: string, label: string): [number, number, number] {
+  const c = parseColor(text, label);
+  return [Math.round(c.r), Math.round(c.g), Math.round(c.b)];
+}
+
+export const stem = (name: string): string => name.replace(/^.*[/\\]/, '').replace(/\.[^.]+$/, '') || 'image';
+
+export const OUTPUT_PARAMS = {
+  format: { type: 'enum', values: ['same', 'png', 'jpeg', 'webp'], description: 'Output format. "same" keeps JPEG and WebP inputs in their format and writes PNG for everything else. JPEG has no transparency: transparent areas become white.', default: 'same' },
+  quality: { type: 'number', description: 'Quality for JPEG and WebP output, 1-100.', default: 90 },
+} as const satisfies Record<string, Param>;
+
+export const PNG_OUTPUT_PARAMS = {
+  format: { type: 'enum', values: ['png', 'jpeg', 'webp'], description: 'Output format. JPEG has no transparency: transparent areas become white.', default: 'png' },
+  quality: { type: 'number', description: 'Quality for JPEG and WebP output, 1-100.', default: 90 },
+} as const satisfies Record<string, Param>;
+
+function sniff(bytes: Uint8Array): ImageFormat {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8) return 'jpeg';
+  if (bytes.length > 12 && String.fromCharCode(...bytes.subarray(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.subarray(8, 12)) === 'WEBP') return 'webp';
+  return 'png';
+}
+
+export function pickFormat(format: string, source?: FileData): ImageFormat {
+  if (format === 'same') return source ? sniff(source.bytes) : 'png';
+  return format as ImageFormat;
+}
+
+const EXTENSION: Record<ImageFormat, string> = { png: 'png', jpeg: 'jpg', webp: 'webp', avif: 'avif' };
+
+export function kb(bytes: number): string {
+  return bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+export interface Produced { file: FileData; width: number; height: number; line: string; info: { name: string; width: number; height: number; bytes: number } }
+
+/** Encode a surface as `<base>.<ext>`. */
+export async function produce(graphics: Graphics, surface: Surface, base: string, format: ImageFormat, quality = 90): Promise<Produced> {
+  if (!(quality >= 1 && quality <= 100)) throw new ToolError('quality must be a number from 1 to 100');
+  let source = surface;
+  if (format === 'jpeg') {
+    source = blank(graphics, surface.width, surface.height, '#ffffff');
+    source.context.drawImage(surface.source, 0, 0);
+  }
+  const bytes = await graphics.encode(source, format, quality / 100);
+  const name = `${base}.${EXTENSION[format]}`;
+  const file: FileData = { name, type: `image/${format}`, bytes };
+  return {
+    file, width: surface.width, height: surface.height,
+    line: `${name} (${surface.width}x${surface.height}, ${kb(bytes.length)})`,
+    info: { name, width: surface.width, height: surface.height, bytes: bytes.length },
+  };
+}
+
+export const getPixels = (surface: Surface): ImageData => surface.context.getImageData(0, 0, surface.width, surface.height);
+
+/** A surface holding these pixels. */
+export function fromPixels(graphics: Graphics, image: ImageData): Surface {
+  const surface = blank(graphics, image.width, image.height);
+  surface.context.putImageData(image, 0, 0);
+  return surface;
+}
+
+/** A length in pixels: "40" is pixels, "25%" is a share of `total`. */
+export function parseLength(token: string, total: number, label: string): number {
+  const text = token.trim();
+  const percent = text.endsWith('%');
+  const value = Number(percent ? text.slice(0, -1) : text.replace(/px$/i, ''));
+  if (text === '' || !Number.isFinite(value)) throw new ToolError(`${label}: "${token.trim()}" is not a length; use pixels (40) or a percentage (25%)`);
+  return percent ? (value / 100) * total : value;
+}
+
+const REGION_HELP = 'write each region as x,y,width,height in pixels (10,20,200,50) or percent of the image (10%,20%,50%,25%)';
+
+export function parseRegion(text: string, width: number, height: number): Rect {
+  const parts = text.split(',').map((part) => part.trim());
+  if (parts.length !== 4) throw new ToolError(`Region "${text.trim()}" needs four values; ${REGION_HELP}`);
+  const x = Math.round(parseLength(parts[0]!, width, 'region x'));
+  const y = Math.round(parseLength(parts[1]!, height, 'region y'));
+  const w = Math.round(parseLength(parts[2]!, width, 'region width'));
+  const h = Math.round(parseLength(parts[3]!, height, 'region height'));
+  if (w < 1 || h < 1) throw new ToolError(`Region "${text.trim()}" has no area; width and height must be at least 1 pixel`);
+  if (x < 0 || y < 0 || x + w > width || y + h > height) {
+    throw new ToolError(`Region "${text.trim()}" (${x},${y} ${w}x${h}) does not fit inside the ${width}x${height} image`);
+  }
+  return { x, y, width: w, height: h };
+}
+
+/** Regions one per line or separated by semicolons. */
+export function parseRegions(text: string, width: number, height: number): Rect[] {
+  return text.split(/[\n;]+/).map((line) => line.trim()).filter(Boolean).map((line) => parseRegion(line, width, height));
+}
+
+export const GRAVITIES = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
+
+/** Where a gravity puts the free space: 0 = start, 0.5 = middle, 1 = end, per axis. */
+export function anchor(gravity: string): [number, number] {
+  const fx = gravity.includes('left') ? 0 : gravity.includes('right') ? 1 : 0.5;
+  const fy = gravity.includes('top') ? 0 : gravity.includes('bottom') ? 1 : 0.5;
+  return [fx, fy];
+}
+
+/** Draw `source` into `box`: cover crops, contain letterboxes, stretch ignores the aspect ratio. */
+export function drawFit(context: Ctx, source: Surface, box: Rect, fit: string, gravity = 'center'): void {
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+  if (fit === 'stretch') {
+    context.drawImage(source.source, box.x, box.y, box.width, box.height);
+    return;
+  }
+  const [fx, fy] = anchor(gravity);
+  const scaleX = box.width / source.width;
+  const scaleY = box.height / source.height;
+  if (fit === 'cover') {
+    const scale = Math.max(scaleX, scaleY);
+    const sw = box.width / scale;
+    const sh = box.height / scale;
+    context.drawImage(source.source, (source.width - sw) * fx, (source.height - sh) * fy, sw, sh, box.x, box.y, box.width, box.height);
+    return;
+  }
+  const scale = Math.min(scaleX, scaleY);
+  const dw = source.width * scale;
+  const dh = source.height * scale;
+  context.drawImage(source.source, box.x + (box.width - dw) * fx, box.y + (box.height - dh) * fy, dw, dh);
+}
+
+/** Trace a rectangle with rounded corners as the current path. */
+export function roundedRect(context: Ctx, x: number, y: number, width: number, height: number, radius: number | [number, number, number, number]): void {
+  const limit = Math.min(width, height) / 2;
+  const [tl, tr, br, bl] = (typeof radius === 'number' ? [radius, radius, radius, radius] : radius).map((r) => Math.max(0, Math.min(r, limit))) as [number, number, number, number];
+  context.beginPath();
+  context.moveTo(x + tl, y);
+  context.lineTo(x + width - tr, y);
+  context.arcTo(x + width, y, x + width, y + tr, tr);
+  context.lineTo(x + width, y + height - br);
+  context.arcTo(x + width, y + height, x + width - br, y + height, br);
+  context.lineTo(x + bl, y + height);
+  context.arcTo(x, y + height, x, y + height - bl, bl);
+  context.lineTo(x, y + tl);
+  context.arcTo(x, y, x + tl, y, tl);
+  context.closePath();
+}
+
+/** Break text into lines no wider than `maxWidth`, keeping explicit newlines; a single long word is split. */
+export function wrapText(context: Ctx, text: string, maxWidth: number): string[] {
+  const lines: string[] = [];
+  for (const paragraph of text.split(/\r?\n/)) {
+    let line = '';
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (context.measureText(candidate).width <= maxWidth) { line = candidate; continue; }
+      if (line) lines.push(line);
+      line = word;
+      while (context.measureText(line).width > maxWidth && [...line].length > 1) {
+        const chars = [...line];
+        let cut = chars.length - 1;
+        while (cut > 1 && context.measureText(chars.slice(0, cut).join('')).width > maxWidth) cut--;
+        lines.push(chars.slice(0, cut).join(''));
+        line = chars.slice(cut).join('');
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+/**
+ * Box blur of a region, repeated three times (close to a Gaussian). Works on
+ * alpha-weighted colour so transparent pixels do not darken edges. Samples
+ * outside the region repeat its edge, so nothing from outside leaks in.
+ */
+export function boxBlur(image: ImageData, region: Rect, radius: number): void {
+  const r = Math.max(1, Math.round(radius));
+  const { x: rx, y: ry, width: w, height: h } = region;
+  const size = w * h;
+  const channels = [new Float32Array(size), new Float32Array(size), new Float32Array(size), new Float32Array(size)] as const;
+  const { data, width: stride } = image;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const at = ((ry + y) * stride + rx + x) * 4;
+      const alpha = data[at + 3]! / 255;
+      const to = y * w + x;
+      channels[0][to] = data[at]! * alpha;
+      channels[1][to] = data[at + 1]! * alpha;
+      channels[2][to] = data[at + 2]! * alpha;
+      channels[3][to] = data[at + 3]!;
+    }
+  }
+  const scratch = new Float32Array(size);
+  const pass = (from: Float32Array, to: Float32Array, count: number, step: number, lines: number, lineStep: number) => {
+    const span = r * 2 + 1;
+    for (let line = 0; line < lines; line++) {
+      const base = line * lineStep;
+      const at = (i: number) => from[base + Math.min(count - 1, Math.max(0, i)) * step]!;
+      let sum = 0;
+      for (let i = -r; i <= r; i++) sum += at(i);
+      for (let i = 0; i < count; i++) {
+        to[base + i * step] = sum / span;
+        sum += at(i + r + 1) - at(i - r);
+      }
+    }
+  };
+  for (const channel of channels) {
+    for (let n = 0; n < 3; n++) {
+      pass(channel, scratch, w, 1, h, w);
+      pass(scratch, channel, h, w, w, 1);
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const at = ((ry + y) * stride + rx + x) * 4;
+      const from = y * w + x;
+      const alpha = channels[3][from]!;
+      const scale = alpha > 0 ? 255 / alpha : 0;
+      data[at] = Math.round(channels[0][from]! * scale);
+      data[at + 1] = Math.round(channels[1][from]! * scale);
+      data[at + 2] = Math.round(channels[2][from]! * scale);
+      data[at + 3] = Math.round(alpha);
+    }
+  }
+}
+
+export function wholeInRange(label: string, value: number, min: number, max: number): number {
+  if (!Number.isInteger(value) || value < min || value > max) throw new ToolError(`${label} must be a whole number from ${min} to ${max}`);
+  return value;
+}
+
+export function numberInRange(label: string, value: number, min: number, max: number): number {
+  if (!(value >= min && value <= max)) throw new ToolError(`${label} must be a number from ${min} to ${max}`);
+  return value;
+}
+
+/** The files, summary text and data of a result that produced images. */
+export function result(headline: string, produced: Produced[], extra: Record<string, unknown> = {}) {
+  return {
+    text: [headline, ...produced.map((p) => p.line)].filter(Boolean).join('\n'),
+    data: { ...extra, files: produced.map((p) => p.info) },
+    files: produced.map((p) => p.file),
+  };
+}

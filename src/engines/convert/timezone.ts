@@ -1,0 +1,71 @@
+import { ToolError, type Engine, type ToolResult } from '../../registry.ts';
+import {
+  canonicalZone, checkInstant, formatDate, formatTime, instantFromWall, isoOffset, parseDateTime, utcMs, wallInZone, weekdayName,
+} from './time-core.ts';
+
+function zoneList(text: string, label: string): string[] {
+  const zones = String(text).split(/[\n,]/).map((zone) => zone.trim()).filter(Boolean).map(canonicalZone);
+  if (zones.length === 0) throw new ToolError(`${label} needs at least one IANA time zone, such as Europe/Paris`);
+  if (zones.length > 100) throw new ToolError(`${label} accepts at most 100 time zones`);
+  return zones;
+}
+
+function describe(ms: number, zone: string) {
+  const { wall, offsetSeconds } = wallInZone(ms, zone);
+  return {
+    timeZone: zone,
+    local: `${formatDate(wall)}T${formatTime(wall)}${isoOffset(offsetSeconds)}`,
+    date: formatDate(wall),
+    time: formatTime(wall),
+    weekday: weekdayName(wall),
+    utcOffset: isoOffset(offsetSeconds),
+  };
+}
+
+function report(ms: number, zones: string[], extra: Record<string, unknown>, notes: string[]): ToolResult {
+  const rows = zones.map((zone) => describe(ms, zone));
+  const width = Math.max(...rows.map((row) => row.timeZone.length));
+  return {
+    text: [...rows.map((row) => `${row.timeZone.padEnd(width)}  ${row.local}  ${row.weekday}`), ...notes].join('\n'),
+    data: { utc: new Date(ms).toISOString(), ...extra, zones: rows },
+  };
+}
+
+export const timezoneConvert: Engine = {
+  id: 'timezone-convert',
+  params: {
+    input: { type: 'string', description: 'The time to convert: ISO 8601 such as 2026-03-08T14:30 (wall-clock time in the "from" zone), or with Z / +HH:MM, a Unix timestamp or "now" (then "from" is ignored).', required: true },
+    from: { type: 'string', description: 'IANA time zone the input is in, such as America/New_York.', default: 'UTC' },
+    to: { type: 'text', description: 'IANA time zones to convert to, one per line or comma-separated.', required: true },
+  },
+  run({ input, from, to }) {
+    const source = canonicalZone(from);
+    const targets = zoneList(to, 'to');
+    const parsed = parseDateTime(input, 'input');
+    const notes: string[] = [];
+    let ms: number;
+    if (parsed.instantMs !== undefined) ms = parsed.instantMs;
+    else if (parsed.offsetSeconds !== undefined) ms = utcMs(parsed.wall) - parsed.offsetSeconds * 1000;
+    else {
+      const resolved = instantFromWall(parsed.wall, source);
+      ms = resolved.ms;
+      if (resolved.ambiguous) notes.push(`note: that time happens twice in ${source} (clocks go back); the first occurrence was used`);
+    }
+    checkInstant(ms, 'input');
+    return report(ms, [source, ...targets.filter((zone) => zone !== source)], { from: source }, notes);
+  },
+};
+
+export const worldClock: Engine = {
+  id: 'world-clock',
+  params: {
+    zones: { type: 'text', description: 'IANA time zones, one per line or comma-separated, such as "Europe/London, Asia/Tokyo".', required: true },
+    at: { type: 'string', description: 'The instant to show: "now", a Unix timestamp, or ISO 8601 (read as UTC unless it carries an offset).', default: 'now' },
+  },
+  run({ zones, at }) {
+    const parsed = parseDateTime(at, 'at');
+    const ms = parsed.instantMs ?? utcMs(parsed.wall) - (parsed.offsetSeconds ?? 0) * 1000;
+    checkInstant(ms, 'at');
+    return report(ms, zoneList(zones, 'zones'), {}, []);
+  },
+};

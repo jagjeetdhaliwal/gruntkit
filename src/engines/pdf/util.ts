@@ -1,0 +1,361 @@
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFStream, PDFString, StandardFonts, rgb } from 'pdf-lib';
+import type { PDFFont, PDFImage, PDFObject, PDFPage, RGB } from 'pdf-lib';
+import { MAX_SURFACE_PIXELS, need, type Platform } from '../../platform.ts';
+import { ToolError, type FileData, type Param } from '../../registry.ts';
+
+// Shared helpers for the PDF engines: loading with clear errors, page
+// selections, output naming, page geometry and the WinAnsi text check.
+
+export const PDF_MIME = 'application/pdf';
+
+export const inputPdf: Param = { type: 'file', description: 'The PDF file.', required: true, accept: ['.pdf'] };
+
+const hasPdfHeader = (bytes: Uint8Array): boolean => {
+  const limit = Math.min(bytes.length - 4, 1024);
+  for (let i = 0; i <= limit; i++) {
+    if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46 && bytes[i + 4] === 0x2d) return true;
+  }
+  return false;
+};
+
+/** Parse a PDF, turning every failure into a ToolError that names the file. */
+export async function loadPdf(file: FileData): Promise<PDFDocument> {
+  if (!hasPdfHeader(file.bytes)) throw new ToolError(`${file.name} is not a PDF (no %PDF- header); pass a PDF file`);
+  let doc: PDFDocument;
+  try {
+    doc = await PDFDocument.load(file.bytes, { updateMetadata: false });
+  } catch (error) {
+    if (/encrypted/i.test((error as Error).message ?? '')) {
+      throw new ToolError(`${file.name} is password-protected; remove the password with another program first, encrypted PDFs cannot be opened here`);
+    }
+    throw new ToolError(`${file.name} could not be parsed as a PDF; the file is damaged or incomplete`);
+  }
+  try {
+    doc.getPageCount();
+  } catch {
+    throw new ToolError(`${file.name} could not be parsed as a PDF; its page tree is damaged`);
+  }
+  return doc;
+}
+
+/** A new, empty document with no creation or modification date, so output is reproducible. */
+export const newPdf = (): Promise<PDFDocument> => PDFDocument.create({ updateMetadata: false });
+
+/** Copy the plain entries of the document information dictionary (title, author, dates and so on). */
+export function copyInfo(source: PDFDocument, target: PDFDocument): void {
+  const infoRef = source.context.trailerInfo.Info;
+  const info = infoRef ? source.context.lookup(infoRef) : undefined;
+  if (!(info instanceof PDFDict)) return;
+  const copy = target.context.obj({});
+  let count = 0;
+  for (const [key, value] of info.entries()) {
+    if (value instanceof PDFString || value instanceof PDFHexString || value instanceof PDFName) {
+      copy.set(key, value instanceof PDFName ? value : value.clone());
+      count++;
+    }
+  }
+  if (count === 0) return;
+  const existing = target.context.trailerInfo.Info;
+  if (existing instanceof PDFRef) target.context.delete(existing);
+  target.context.trailerInfo.Info = target.context.register(copy);
+}
+
+export const savePdf = (doc: PDFDocument): Promise<Uint8Array> => doc.save({ useObjectStreams: true, updateFieldAppearances: false });
+
+export const stem = (name: string): string => {
+  const base = name.replace(/^.*[\\/]/, '');
+  const dot = base.lastIndexOf('.');
+  return (dot > 0 ? base.slice(0, dot) : base) || 'document';
+};
+
+export const pdfFile = (name: string, bytes: Uint8Array): FileData => ({ name, type: PDF_MIME, bytes });
+
+export const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+export const describeFile = (file: FileData, pages: number): string => `${file.name} (${plural(pages, 'page')}, ${file.bytes.length} bytes)`;
+
+/** The usual result of a tool that writes one PDF. */
+export async function pdfResult(doc: PDFDocument, name: string, extra: Record<string, unknown> = {}, note = '') {
+  const file = pdfFile(name, await savePdf(doc));
+  const pages = doc.getPageCount();
+  return {
+    text: `${describeFile(file, pages)}${note ? `\n${note}` : ''}`,
+    data: { file: file.name, pages, bytes: file.bytes.length, ...extra },
+    files: [file],
+  };
+}
+
+/**
+ * Parse a page selection such as "1-3,5,8-" (1-based, inclusive). "8-" runs to the last page, "-3" from the
+ * first, "5-3" counts down. Returns zero-based indices in the order written, repeats included.
+ */
+export function parsePages(spec: string, pageCount: number, label = 'pages'): number[] {
+  const text = spec.trim();
+  if (text === '') throw new ToolError(`"${label}" is empty; give a selection such as "1-3,5,8-"`);
+  const result: number[] = [];
+  const inRange = (n: number, part: string): number => {
+    if (n < 1 || n > pageCount) throw new ToolError(`"${label}": page ${n} in "${part}" is outside this document, which has ${plural(pageCount, 'page')}`);
+    return n;
+  };
+  for (const raw of text.split(',')) {
+    const part = raw.trim();
+    const match = /^(\d+)?\s*(-)?\s*(\d+)?$/.exec(part);
+    if (!match || part === '' || part === '-' ) throw new ToolError(`"${label}": cannot read "${part}"; use page numbers and ranges such as "1-3,5,8-"`);
+    const [, a, dash, b] = match;
+    if (!dash) {
+      result.push(inRange(Number(a), part) - 1);
+      continue;
+    }
+    const from = inRange(a === undefined ? 1 : Number(a), part);
+    const to = inRange(b === undefined ? pageCount : Number(b), part);
+    if (from <= to) for (let n = from; n <= to; n++) result.push(n - 1);
+    else for (let n = from; n >= to; n--) result.push(n - 1);
+    if (result.length > 100_000) throw new ToolError(`"${label}" selects more than 100,000 pages`);
+  }
+  return result;
+}
+
+/** A selection as a sorted set of zero-based indices; an empty or missing spec means every page. */
+export function pageSet(spec: string | undefined, pageCount: number, label = 'pages'): number[] {
+  if (spec === undefined || spec.trim() === '') return Array.from({ length: pageCount }, (_, i) => i);
+  return [...new Set(parsePages(spec, pageCount, label))].sort((x, y) => x - y);
+}
+
+/** Compress sorted zero-based indices back into "1-3,5" form. */
+export function formatPages(indices: readonly number[]): string {
+  const parts: string[] = [];
+  for (let i = 0; i < indices.length; i++) {
+    const start = indices[i]!;
+    let end = start;
+    while (i + 1 < indices.length && indices[i + 1] === end + 1) end = indices[++i]!;
+    parts.push(start === end ? `${start + 1}` : `${start + 1}-${end + 1}`);
+  }
+  return parts.join(',');
+}
+
+/**
+ * Copy pages from `source` into `target` in the order given. A page listed more than once is copied in
+ * separate passes, because one pass returns the same object for a repeated index.
+ */
+export async function appendPages(target: PDFDocument, source: PDFDocument, indices: readonly number[]): Promise<void> {
+  const seen = new Map<number, number>();
+  const passOf = indices.map((index) => {
+    const pass = seen.get(index) ?? 0;
+    seen.set(index, pass + 1);
+    return pass;
+  });
+  const passes = Math.max(0, ...passOf) + (indices.length ? 1 : 0);
+  const copies = new Map<string, PDFPage>();
+  for (let pass = 0; pass < passes; pass++) {
+    const wanted = indices.filter((_, i) => passOf[i] === pass);
+    const pages = await target.copyPages(source, wanted);
+    wanted.forEach((index, i) => copies.set(`${pass}:${index}`, pages[i]!));
+  }
+  indices.forEach((index, i) => target.addPage(copies.get(`${passOf[i]}:${index}`)!));
+}
+
+// ---------------------------------------------------------------------------
+// Geometry
+
+export interface Box { x: number; y: number; width: number; height: number }
+
+export const normalRotation = (page: PDFPage): 0 | 90 | 180 | 270 => {
+  const angle = ((Math.round(page.getRotation().angle / 90) * 90) % 360 + 360) % 360;
+  return angle as 0 | 90 | 180 | 270;
+};
+
+/** The visible area of a page: its CropBox, clipped to the MediaBox as viewers do, with positive size. */
+export function visibleBox(page: PDFPage): Box {
+  const norm = (box: Box): Box => ({
+    x: Math.min(box.x, box.x + box.width), y: Math.min(box.y, box.y + box.height),
+    width: Math.abs(box.width), height: Math.abs(box.height),
+  });
+  const media = norm(page.getMediaBox());
+  const crop = norm(page.getCropBox());
+  const x = Math.max(media.x, crop.x);
+  const y = Math.max(media.y, crop.y);
+  const right = Math.min(media.x + media.width, crop.x + crop.width);
+  const top = Math.min(media.y + media.height, crop.y + crop.height);
+  return right > x && top > y ? { x, y, width: right - x, height: top - y } : media;
+}
+
+export interface PageView {
+  /** Size as displayed, after /Rotate. */
+  width: number;
+  height: number;
+  rotation: 0 | 90 | 180 | 270;
+  /** Map a point measured from the bottom-left of the displayed page to page coordinates. */
+  toPage(x: number, y: number): { x: number; y: number };
+}
+
+export function pageView(page: PDFPage): PageView {
+  const box = visibleBox(page);
+  const rotation = normalRotation(page);
+  const turned = rotation === 90 || rotation === 270;
+  return {
+    width: turned ? box.height : box.width,
+    height: turned ? box.width : box.height,
+    rotation,
+    toPage(x, y) {
+      switch (rotation) {
+        case 90: return { x: box.x + box.width - y, y: box.y + x };
+        case 180: return { x: box.x + box.width - x, y: box.y + box.height - y };
+        case 270: return { x: box.x + y, y: box.y + box.height - x };
+        default: return { x: box.x + x, y: box.y + y };
+      }
+    },
+  };
+}
+
+/** Sides given for the displayed page, mapped to the sides of the unrotated page boxes. */
+export function unrotateSides(page: PDFPage, shown: { top: number; right: number; bottom: number; left: number }) {
+  const { top, right, bottom, left } = shown;
+  switch (normalRotation(page)) {
+    case 90: return { left: top, top: right, right: bottom, bottom: left };
+    case 180: return { bottom: top, left: right, top: bottom, right: left };
+    case 270: return { right: top, bottom: right, left: bottom, top: left };
+    default: return { top, right, bottom, left };
+  }
+}
+
+/** Paper sizes in points (1/72 inch), portrait. ISO sizes are the millimetre sizes converted and rounded to 0.01 pt. */
+export const PAPER: Record<string, readonly [number, number]> = {
+  a3: [841.89, 1190.55],
+  a4: [595.28, 841.89],
+  a5: [419.53, 595.28],
+  letter: [612, 792],
+  legal: [612, 1008],
+  tabloid: [792, 1224],
+};
+export const PAPER_NAMES = ['a4', 'letter', 'legal', 'a3', 'a5', 'tabloid'] as const;
+
+export const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+// ---------------------------------------------------------------------------
+// Text with the standard fonts
+
+export const FONT_FAMILIES = ['helvetica', 'times', 'courier'] as const;
+export type FontFamily = (typeof FONT_FAMILIES)[number];
+
+const FONT_NAMES: Record<FontFamily, readonly [StandardFonts, StandardFonts, StandardFonts, StandardFonts]> = {
+  helvetica: [StandardFonts.Helvetica, StandardFonts.HelveticaBold, StandardFonts.HelveticaOblique, StandardFonts.HelveticaBoldOblique],
+  times: [StandardFonts.TimesRoman, StandardFonts.TimesRomanBold, StandardFonts.TimesRomanItalic, StandardFonts.TimesRomanBoldItalic],
+  courier: [StandardFonts.Courier, StandardFonts.CourierBold, StandardFonts.CourierOblique, StandardFonts.CourierBoldOblique],
+};
+
+export interface FontSet { regular: PDFFont; bold: PDFFont; italic: PDFFont; boldItalic: PDFFont }
+
+export function embedFamily(doc: PDFDocument, family: FontFamily): FontSet {
+  const [regular, bold, italic, boldItalic] = FONT_NAMES[family];
+  return {
+    regular: doc.embedStandardFont(regular), bold: doc.embedStandardFont(bold),
+    italic: doc.embedStandardFont(italic), boldItalic: doc.embedStandardFont(boldItalic),
+  };
+}
+
+const charsets = new WeakMap<PDFFont, Set<number>>();
+
+/** Throw a ToolError naming the first character the standard fonts cannot draw. */
+export function assertWinAnsi(font: PDFFont, text: string, what = 'text'): void {
+  let set = charsets.get(font);
+  if (!set) charsets.set(font, (set = new Set(font.getCharacterSet())));
+  let line = 1;
+  for (const ch of text) {
+    if (ch === '\n') { line++; continue; }
+    const code = ch.codePointAt(0)!;
+    if (!set.has(code)) {
+      const hex = code.toString(16).toUpperCase().padStart(4, '0');
+      const shown = code < 0x20 || code === 0x7f ? 'control character' : `"${ch}"`;
+      throw new ToolError(`The ${what} contains ${shown} (U+${hex}, line ${line}), which the built-in PDF fonts cannot draw; only Latin text in the Windows-1252 (WinAnsi) set is supported, so remove or replace it`);
+    }
+  }
+}
+
+export function parseColor(value: string, label = 'color'): RGB {
+  const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim());
+  if (!match) throw new ToolError(`"${label}" must be a hex colour such as #000000 or #c00`);
+  let hex = match[1]!;
+  if (hex.length === 3) hex = hex.replace(/./g, '$&$&');
+  const n = parseInt(hex, 16);
+  return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+}
+
+export function checkNumber(value: number, label: string, min: number, max: number): number {
+  if (!(value >= min && value <= max)) throw new ToolError(`"${label}" must be between ${min} and ${max}`);
+  return value;
+}
+
+// ---------------------------------------------------------------------------
+// Walking the object graph
+
+export const dictOf = (object: PDFObject | undefined): PDFDict | undefined =>
+  object instanceof PDFDict ? object : object instanceof PDFStream ? object.dict : undefined;
+
+/** Visit every dictionary in the file, including direct ones nested in other objects. References are not followed. */
+export function walkDicts(doc: PDFDocument, visit: (dict: PDFDict, owner: PDFObject, ref: PDFRef | undefined) => void): void {
+  const descend = (object: PDFObject, ref: PDFRef | undefined, depth: number): void => {
+    if (depth > 64) return;
+    const dict = dictOf(object);
+    if (dict) {
+      visit(dict, object, ref);
+      for (const value of dict.values()) descend(value, undefined, depth + 1);
+    } else if (object instanceof PDFArray) {
+      for (let i = 0; i < object.size(); i++) descend(object.get(i), undefined, depth + 1);
+    }
+  };
+  for (const [ref, object] of doc.context.enumerateIndirectObjects()) descend(object, ref, 0);
+}
+
+export const resolve = (doc: PDFDocument, object: PDFObject | undefined): PDFObject | undefined =>
+  object instanceof PDFRef ? doc.context.lookup(object) : object;
+
+export const nameOf = (doc: PDFDocument, object: PDFObject | undefined): string | undefined => {
+  const value = resolve(doc, object);
+  return value instanceof PDFName ? value.decodeText() : undefined;
+};
+
+export const numberOf = (doc: PDFDocument, object: PDFObject | undefined): number | undefined => {
+  const value = resolve(doc, object);
+  return value instanceof PDFNumber ? value.asNumber() : undefined;
+};
+
+export const stringOf = (doc: PDFDocument, object: PDFObject | undefined): string | undefined => {
+  const value = resolve(doc, object);
+  return value instanceof PDFString || value instanceof PDFHexString ? value.decodeText() : undefined;
+};
+
+export const key = (name: string): PDFName => PDFName.of(name);
+
+// ---------------------------------------------------------------------------
+// Drawing onto existing pages and embedding images
+
+/**
+ * Wrap a page's existing content in q ... Q so that whatever transform or state it leaves behind
+ * cannot move or restyle what is drawn afterwards. Call once per page, before drawing on it.
+ */
+export function isolateContent(doc: PDFDocument, page: PDFPage): void {
+  page.node.normalize();
+  page.node.wrapContentStreams(doc.context.getPushGraphicsStateContentStream(), doc.context.getPopGraphicsStateContentStream());
+}
+
+const startsWith = (bytes: Uint8Array, magic: readonly number[]): boolean => magic.every((value, i) => bytes[i] === value);
+
+/** Embed an image: JPEG and PNG bytes go in as they are; anything else is decoded and re-encoded as PNG. */
+export async function embedImage(doc: PDFDocument, file: FileData, platform: Platform): Promise<PDFImage> {
+  const fail = (): never => {
+    throw new ToolError(`${file.name} is not an image that can be read; use PNG, JPEG or another format this environment decodes`);
+  };
+  if (startsWith(file.bytes, [0xff, 0xd8, 0xff])) {
+    try { return await doc.embedJpg(file.bytes); } catch { /* fall through to the decoder */ }
+  } else if (startsWith(file.bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
+    try { return await doc.embedPng(file.bytes); } catch { /* fall through to the decoder */ }
+  }
+  const graphics = need(platform, 'graphics');
+  const surface = await graphics.decode(file.bytes);
+  if (surface.width * surface.height > MAX_SURFACE_PIXELS) throw new ToolError(`${file.name} is too large (${surface.width} x ${surface.height} pixels)`);
+  try {
+    return await doc.embedPng(await graphics.encode(surface, 'png'));
+  } catch {
+    return fail();
+  }
+}

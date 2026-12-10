@@ -1,0 +1,337 @@
+[
+  {
+    "ref": "regex-tester",
+    "status": "done",
+    "tool": "regex-tester"
+  },
+  {
+    "ref": "regex-library",
+    "status": "done",
+    "tool": "regex-library"
+  },
+  {
+    "ref": "jwt-decoder",
+    "status": "covered",
+    "tool": "jwt-decode"
+  },
+  {
+    "ref": "base64",
+    "status": "covered",
+    "tool": "base64-encode"
+  },
+  {
+    "ref": "base64-decode",
+    "status": "covered",
+    "tool": "base64-decode"
+  },
+  {
+    "ref": "url-encoder",
+    "status": "covered",
+    "tool": "url-encode"
+  },
+  {
+    "ref": "url-decoder",
+    "status": "covered",
+    "tool": "url-decode"
+  },
+  {
+    "ref": "html-entities",
+    "status": "done",
+    "tool": "html-entities"
+  },
+  {
+    "ref": "html-decode",
+    "status": "done",
+    "tool": "html-decode"
+  },
+  {
+    "ref": "hash-generator",
+    "status": "done",
+    "tool": "hash-generator"
+  },
+  {
+    "ref": "uuid-generator",
+    "status": "covered",
+    "tool": "uuid-generate"
+  },
+  {
+    "ref": "nanoid-generator",
+    "status": "done",
+    "tool": "nanoid-generator"
+  },
+  {
+    "ref": "timestamp-converter",
+    "status": "covered",
+    "tool": "timestamp-convert"
+  },
+  {
+    "ref": "unix-timestamp",
+    "status": "covered",
+    "tool": "timestamp-convert"
+  },
+  {
+    "ref": "cron-helper",
+    "status": "done",
+    "tool": "cron-helper"
+  },
+  {
+    "ref": "http-status",
+    "status": "done",
+    "tool": "http-status"
+  },
+  {
+    "ref": "mime-lookup",
+    "status": "done",
+    "tool": "mime-lookup"
+  },
+  {
+    "ref": "user-agent",
+    "status": "done",
+    "tool": "user-agent"
+  },
+  {
+    "ref": "hex-encoder",
+    "status": "done",
+    "tool": "hex-encoder"
+  },
+  {
+    "ref": "hex-decoder",
+    "status": "done",
+    "tool": "hex-decoder"
+  },
+  {
+    "ref": "binary-converter",
+    "status": "done",
+    "tool": "binary-converter"
+  },
+  {
+    "ref": "ascii-converter",
+    "status": "done",
+    "tool": "ascii-converter"
+  },
+  {
+    "ref": "octal-converter",
+    "status": "done",
+    "tool": "octal-converter"
+  },
+  {
+    "ref": "unicode-converter",
+    "status": "done",
+    "tool": "unicode-converter"
+  },
+  {
+    "ref": "code-point-converter",
+    "status": "done",
+    "tool": "code-point-converter"
+  },
+  {
+    "ref": "base32-encoder",
+    "status": "done",
+    "tool": "base32-encoder"
+  },
+  {
+    "ref": "rot13",
+    "status": "done",
+    "tool": "rot13"
+  },
+  {
+    "ref": "morse-code",
+    "status": "done",
+    "tool": "morse-code"
+  },
+  {
+    "ref": "unicode-inspector",
+    "status": "done",
+    "tool": "unicode-inspector"
+  },
+  {
+    "ref": "url-parser",
+    "status": "done",
+    "tool": "url-parser"
+  },
+  {
+    "ref": "url-cleaner",
+    "status": "done",
+    "tool": "url-cleaner"
+  },
+  {
+    "ref": "utm-cleaner",
+    "status": "done",
+    "tool": "utm-cleaner"
+  },
+  {
+    "ref": "query-string-builder",
+    "status": "done",
+    "tool": "query-string-builder"
+  },
+  {
+    "ref": "query-string-parser",
+    "status": "done",
+    "tool": "query-string-parser"
+  },
+  {
+    "ref": "utm-builder",
+    "status": "done",
+    "tool": "utm-builder"
+  },
+  {
+    "ref": "http-client",
+    "status": "skipped",
+    "reason": "needs network: it sends live HTTP requests"
+  },
+  {
+    "ref": "curl-converter",
+    "status": "done",
+    "tool": "curl-converter"
+  },
+  {
+    "ref": "curl-generator",
+    "status": "done",
+    "tool": "curl-generator"
+  },
+  {
+    "ref": "fetch-generator",
+    "status": "done",
+    "tool": "fetch-generator"
+  },
+  {
+    "ref": "axios-generator",
+    "status": "done",
+    "tool": "axios-generator"
+  },
+  {
+    "ref": "httpie-generator",
+    "status": "done",
+    "tool": "httpie-generator"
+  },
+  {
+    "ref": "http-headers-reference",
+    "status": "done",
+    "tool": "http-headers-reference"
+  },
+  {
+    "ref": "git-commands",
+    "status": "done",
+    "tool": "git-commands"
+  },
+  {
+    "ref": "ascii-table",
+    "status": "done",
+    "tool": "ascii-table"
+  },
+  {
+    "ref": "gitignore-generator",
+    "status": "done",
+    "tool": "gitignore-generator"
+  },
+  {
+    "ref": "conventional-commit",
+    "status": "done",
+    "tool": "conventional-commit"
+  },
+  {
+    "ref": "git-branch-name",
+    "status": "done",
+    "tool": "git-branch-name"
+  },
+  {
+    "ref": "semver-calculator",
+    "status": "done",
+    "tool": "semver-calculator"
+  },
+  {
+    "ref": "semver-parser",
+    "status": "done",
+    "tool": "semver-parser"
+  },
+  {
+    "ref": "github-url-parser",
+    "status": "done",
+    "tool": "github-url-parser"
+  },
+  {
+    "ref": "html-formatter",
+    "status": "skipped",
+    "reason": "cannot be made exact: re-indenting HTML inserts whitespace text nodes whose effect depends on CSS, and correct nesting needs a full HTML tree builder (implied end tags, foreign content); html-minifier covers the safe subset"
+  },
+  {
+    "ref": "html-minifier",
+    "status": "done",
+    "tool": "html-minifier"
+  },
+  {
+    "ref": "css-formatter",
+    "status": "done",
+    "tool": "css-formatter"
+  },
+  {
+    "ref": "css-minifier",
+    "status": "done",
+    "tool": "css-minifier"
+  },
+  {
+    "ref": "regex-escape",
+    "status": "done",
+    "tool": "regex-escape"
+  },
+  {
+    "ref": "regex-splitter",
+    "status": "done",
+    "tool": "regex-splitter"
+  },
+  {
+    "ref": "regex-match-extractor",
+    "status": "done",
+    "tool": "regex-match-extractor"
+  },
+  {
+    "ref": "jwt-generator",
+    "status": "done",
+    "tool": "jwt-generator"
+  },
+  {
+    "ref": "subnet-calculator",
+    "status": "done",
+    "tool": "subnet-calculator"
+  },
+  {
+    "ref": "cidr-splitter",
+    "status": "done",
+    "tool": "cidr-splitter"
+  },
+  {
+    "ref": "ip-range-to-cidr",
+    "status": "done",
+    "tool": "ip-range-to-cidr"
+  },
+  {
+    "ref": "ipv6-calculator",
+    "status": "done",
+    "tool": "ipv6-calculator"
+  },
+  {
+    "ref": "ip-converter",
+    "status": "done",
+    "tool": "ip-converter"
+  },
+  {
+    "ref": "chmod-calculator",
+    "status": "done",
+    "tool": "chmod-calculator"
+  },
+  {
+    "ref": "image-to-base64",
+    "status": "skipped",
+    "reason": "needs file/binary input: tool parameters are text only"
+  },
+  {
+    "ref": "jwt-inspect",
+    "status": "covered",
+    "tool": "jwt-decode"
+  },
+  {
+    "ref": "file-hash",
+    "status": "skipped",
+    "reason": "needs file/binary input: tool parameters are text only (hash-generator covers text)"
+  }
+]

@@ -1,0 +1,108 @@
+import { ToolError, type Engine } from '../../registry.ts';
+import { wholeNumber } from './util.ts';
+
+const MAX_MATCHES = 10_000;
+
+function compile(pattern: string, flags: string, forceGlobal = false): RegExp {
+  if (pattern === '') throw new ToolError('pattern is empty; pass a regular expression such as \\d+');
+  if (!/^[dgimsuvy]*$/.test(flags)) throw new ToolError(`flags "${flags}" has an unknown flag; JavaScript accepts d g i m s u v y`);
+  const all = forceGlobal && !flags.includes('g') ? `${flags}g` : flags;
+  try {
+    return new RegExp(pattern, all);
+  } catch (error) {
+    throw new ToolError(`pattern is not a valid JavaScript regular expression: ${(error as Error).message}`);
+  }
+}
+
+function collect(regex: RegExp, input: string): RegExpExecArray[] {
+  if (!regex.global) {
+    const match = regex.exec(input);
+    return match ? [match] : [];
+  }
+  const out: RegExpExecArray[] = [];
+  for (const match of input.matchAll(regex)) {
+    out.push(match);
+    if (out.length > MAX_MATCHES) throw new ToolError(`The pattern matches more than ${MAX_MATCHES} times; narrow it or shorten the input`);
+  }
+  return out;
+}
+
+const pattern = { type: 'string', description: 'JavaScript regular expression source, without the surrounding slashes.', required: true } as const;
+const flagsParam = (fallback: string, note: string) => ({ type: 'string', description: `Regex flags (any of d g i m s u v y). ${note}`, default: fallback }) as const;
+
+export const regexTest: Engine = {
+  id: 'regex-test',
+  params: {
+    input: { type: 'text', description: 'The text to test the pattern against.', required: true },
+    pattern,
+    flags: flagsParam('g', 'Without g only the first match is reported.'),
+  },
+  run({ input, pattern, flags }) {
+    const regex = compile(pattern, flags);
+    const matches = collect(regex, input).map((match) => ({
+      match: match[0],
+      index: match.index,
+      end: match.index + match[0].length,
+      groups: match.slice(1).map((group) => group ?? null),
+      named: match.groups ? { ...match.groups } : {},
+    }));
+    const lines = matches.map((m, i) => `${i + 1}. [${m.index}-${m.end}] ${JSON.stringify(m.match)}${m.groups.length ? ` groups: ${JSON.stringify(m.groups)}` : ''}`);
+    const text = [`${matches.length} ${matches.length === 1 ? 'match' : 'matches'} for /${regex.source}/${regex.flags}`, ...lines].join('\n');
+    return { text, data: { matched: matches.length > 0, count: matches.length, matches } };
+  },
+};
+
+export const regexExtract: Engine = {
+  id: 'regex-extract',
+  params: {
+    input: { type: 'text', description: 'The text to search.', required: true },
+    pattern,
+    flags: flagsParam('', 'g is always applied.'),
+    group: { type: 'string', description: 'What to return for each match: 0 for the whole match, or a capture group number or name.', default: '0' },
+    unique: { type: 'boolean', description: 'Drop repeated values, keeping the first of each.', default: false },
+  },
+  run({ input, pattern, flags, group, unique }) {
+    const regex = compile(pattern, flags, true);
+    const key = /^\d+$/.test(group) ? Number(group) : (group as string);
+    let values = collect(regex, input).map((match) => {
+      if (typeof key === 'number') {
+        if (key >= match.length) throw new ToolError(`group ${key} does not exist; the pattern has ${match.length - 1} capture group(s)`);
+        return match[key];
+      }
+      if (!match.groups || !(key in match.groups)) throw new ToolError(`The pattern has no capture group named "${key}"`);
+      return match.groups[key];
+    }).filter((value): value is string => value !== undefined);
+    if (unique) values = [...new Set(values)];
+    return { text: values.join('\n'), data: { count: values.length, matches: values } };
+  },
+};
+
+export const regexSplit: Engine = {
+  id: 'regex-split',
+  params: {
+    input: { type: 'text', description: 'The text to split.', required: true },
+    pattern,
+    flags: flagsParam('', ''),
+    limit: { type: 'number', description: 'Return at most this many pieces (0 for no limit).', default: 0 },
+    dropEmpty: { type: 'boolean', description: 'Leave out empty pieces.', default: false },
+  },
+  run({ input, pattern, flags, limit, dropEmpty }) {
+    wholeNumber(limit, 'limit', 0, 1_000_000);
+    const regex = compile(pattern, flags);
+    // String.split also returns captured groups; count them so only the pieces are kept.
+    const groupCount = new RegExp(`${regex.source}|`, regex.flags.replace(/[gy]/g, '')).exec('')!.length - 1;
+    let parts = (input as string).split(regex).filter((_, i) => i % (groupCount + 1) === 0) as string[];
+    if (dropEmpty) parts = parts.filter((part) => part !== '');
+    if (limit > 0) parts = parts.slice(0, limit);
+    return { text: parts.join('\n'), data: { count: parts.length, parts } };
+  },
+};
+
+export const regexEscape: Engine = {
+  id: 'regex-escape',
+  params: { input: { type: 'text', description: 'Literal text to match exactly.', required: true } },
+  run({ input }) {
+    const text = (input as string).replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
+    return { text };
+  },
+};

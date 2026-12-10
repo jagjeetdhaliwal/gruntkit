@@ -1,0 +1,111 @@
+import { defineTool, type Tool } from '../registry.ts';
+import { csvAnalyze, csvClean, csvConvert, csvDuplicates, csvMergeColumns, csvSortFilter, csvSplitColumn, csvValidate } from '../engines/data/csv.ts';
+import { jsonSchema, jsonToTypescript } from '../engines/data/json-infer.ts';
+import { jsonPath } from '../engines/data/json-path.ts';
+import { jsonDiff, jsonFlatten, jsonString } from '../engines/data/json-tools.ts';
+import { mockData } from '../engines/data/mock.ts';
+import { sqlInClause, sqlInsert } from '../engines/data/sql.ts';
+import { percentile, statistics } from '../engines/data/stats.ts';
+import { xml } from '../engines/data/xml.ts';
+import { yaml } from '../engines/data/yaml.ts';
+
+export const dataTools: Tool[] = [
+  // CSV
+  defineTool(csvConvert, { id: 'csv-delimiter-converter', name: 'CSV Delimiter Converter', category: 'data',
+    description: 'Rewrite delimited text with another field separator (or the same one, to normalise it), quoting fields per RFC 4180 only where needed; returns the converted text.',
+    keywords: ['separator', 'semicolon', 'pipe', 'normalize', 'format', 'requote'] }),
+  defineTool(csvConvert, { id: 'tsv-to-csv', name: 'TSV to CSV', category: 'data', preset: { delimiter: '\t', outputDelimiter: ',' },
+    description: 'Convert tab-separated text to comma-separated CSV, quoting fields that contain commas, quotes or line breaks; returns the CSV.',
+    keywords: ['tab', 'convert', 'spreadsheet'] }),
+  defineTool(csvConvert, { id: 'csv-to-tsv', name: 'CSV to TSV', category: 'data', preset: { delimiter: ',', outputDelimiter: '\t', quoting: 'rfc4180' },
+    description: 'Convert comma-separated CSV to tab-separated text; a field that itself contains a tab, quote or line break is double-quoted as in RFC 4180.',
+    keywords: ['tab', 'convert', 'spreadsheet'] }),
+  defineTool(csvValidate, { id: 'csv-validator', name: 'CSV Validator', category: 'data',
+    description: 'Check CSV against RFC 4180: unclosed or misplaced quotes and rows whose field count differs from the header are errors; blank lines and empty or repeated header names are warnings. Returns valid/invalid with each issue and its row or line.',
+    keywords: ['lint', 'check', 'rfc 4180', 'malformed'] }),
+  defineTool(csvAnalyze, { id: 'csv-analyzer', name: 'CSV Analyzer', category: 'data',
+    description: 'Profile each CSV column: inferred type (integer, number, boolean, string, empty), missing count and percent, distinct count, min/max/mean for numbers or length range for text, plus row and duplicate-row totals.',
+    keywords: ['profile', 'summary', 'missing values', 'nulls', 'columns', 'describe'] }),
+  defineTool(csvClean, { id: 'csv-cleaner', name: 'CSV Cleaner', category: 'data',
+    description: 'Clean a CSV: trim whitespace around fields, drop fully empty rows, and optionally drop empty columns and duplicate rows; returns the cleaned CSV and counts of what was removed.',
+    keywords: ['trim', 'tidy', 'empty rows', 'dedupe'] }),
+  defineTool(csvDuplicates, { id: 'csv-duplicates', name: 'CSV Duplicate Rows', category: 'data',
+    description: 'Find rows that repeat, comparing whole rows or chosen columns; returns a report of each duplicate group with row numbers, or the CSV with duplicates removed, or only the duplicated rows.',
+    keywords: ['dedupe', 'unique', 'repeated', 'distinct'] }),
+  defineTool(csvSplitColumn, { id: 'csv-split-column', name: 'CSV Split Column', category: 'data',
+    description: 'Split one CSV column into several on a separator, padding short rows with empty fields; returns the CSV with the new columns in place of the original.',
+    keywords: ['separate', 'text to columns', 'explode'] }),
+  defineTool(csvMergeColumns, { id: 'csv-merge-columns', name: 'CSV Merge Columns', category: 'data',
+    description: 'Join two or more CSV columns into one with a separator; returns the CSV with the merged column where the leftmost source column was.',
+    keywords: ['concatenate', 'combine', 'join'] }),
+  defineTool(csvSortFilter, { id: 'csv-sort-filter', name: 'CSV Sort and Filter', category: 'data',
+    description: 'Keep the CSV rows where a column passes a test (equals, contains, gt, empty, ...) and/or sort rows by a column, numerically or as text; returns the resulting CSV. The filter runs before the sort, and the sort is stable.',
+    keywords: ['order', 'where', 'query', 'select rows'] }),
+
+  // JSON
+  defineTool(jsonFlatten, { id: 'json-flatten', name: 'JSON Flatten', category: 'developer', preset: { op: 'flatten' },
+    description: 'Flatten nested JSON into one object whose keys are paths such as a.b[0] or a["odd key"]; empty objects and arrays are kept as values so json-unflatten restores the original exactly.',
+    keywords: ['dot notation', 'paths', 'nested', 'keys'] }),
+  defineTool(jsonFlatten, { id: 'json-unflatten', name: 'JSON Unflatten', category: 'developer', preset: { op: 'unflatten' },
+    description: 'Rebuild nested JSON from an object whose keys are paths such as a.b[0] or a["odd key"]; conflicting paths and arrays with missing indexes are errors.',
+    keywords: ['dot notation', 'paths', 'nested', 'expand'] }),
+  defineTool(jsonString, { id: 'json-escape', name: 'JSON Escape', category: 'developer', preset: { op: 'escape' },
+    description: 'Escape text for use inside a JSON string (quotes, backslashes, line breaks, control characters); returns the escaped body, or a full quoted literal with quotes=true.',
+    keywords: ['stringify', 'string literal', 'backslash'] }),
+  defineTool(jsonString, { id: 'json-unescape', name: 'JSON Unescape', category: 'developer', preset: { op: 'unescape', quotes: false },
+    description: 'Decode the body of a JSON string (with or without its surrounding quotes) back to the original text, resolving \\n, \\", \\uXXXX and the other JSON escapes.',
+    keywords: ['unstringify', 'string literal', 'decode'] }),
+  defineTool(jsonPath, { id: 'json-path', name: 'JSONPath Query', category: 'developer',
+    description: 'Run an RFC 9535 JSONPath query (names, indexes, wildcards, slices, unions, recursive descent ..; filter expressions ?() are not supported) and return a JSON array of the matched values, with their normalized paths in data.',
+    keywords: ['jsonpath', 'query', 'extract', 'select', 'jq'] }),
+  defineTool(jsonToTypescript, { id: 'json-to-typescript', name: 'JSON to TypeScript', category: 'developer',
+    description: 'Infer TypeScript interfaces from a sample JSON document: array elements are merged into one type, keys missing from some elements become optional, and mixed values become unions; returns the declarations.',
+    keywords: ['types', 'interface', 'typings', 'codegen'] }),
+  defineTool(jsonSchema, { id: 'json-schema', name: 'JSON Schema Generator', category: 'data',
+    description: 'Infer a JSON Schema (draft 2020-12) from a sample JSON document: types, properties, required (keys present in every sample object) and array items; returns the schema.',
+    keywords: ['schema', 'infer', 'validate', 'draft 2020-12'] }),
+  defineTool(jsonDiff, { id: 'json-diff', name: 'JSON Diff', category: 'data',
+    description: 'Compare two JSON documents by structure, ignoring key order and formatting, with arrays compared index by index; returns one line per difference (+ added, - removed, ~ changed) with its path, or "identical".',
+    keywords: ['compare', 'changes', 'structural', 'semantic'] }),
+
+  // YAML and XML
+  defineTool(yaml, { id: 'yaml-to-json', name: 'YAML to JSON', category: 'developer', preset: { mode: 'to-json' },
+    description: 'Convert a YAML document to JSON using the YAML 1.2 core schema (so yes/no/on/off stay strings). Handles block and flow collections, quoted and plain scalars, | and > blocks and comments; anchors, aliases, tags, merge keys, multiple documents and multi-line plain or quoted scalars are rejected with an error.',
+    keywords: ['yml', 'convert', 'config', 'parse'] }),
+  defineTool(yaml, { id: 'json-to-yaml', name: 'JSON to YAML', category: 'developer', preset: { mode: 'from-json' },
+    description: 'Convert JSON to block-style YAML with 2-space indentation; strings are double-quoted whenever a plain scalar could be misread (numbers, booleans, special characters), so the result parses back to the same data.',
+    keywords: ['yml', 'convert', 'config'] }),
+  defineTool(yaml, { id: 'yaml-formatter', name: 'YAML Formatter', category: 'developer', preset: { mode: 'format' },
+    description: 'Re-emit a YAML document in a normalised block style with 2-space indentation and consistent quoting. Comments are dropped, and the same YAML subset as yaml-to-json applies (no anchors, aliases, tags or multiple documents).',
+    keywords: ['yml', 'beautify', 'normalize', 'lint'] }),
+  defineTool(xml, { id: 'xml-formatter', name: 'XML Formatter', category: 'developer', preset: { mode: 'format' },
+    description: 'Indent an XML document after checking it is well-formed. Only whitespace between child elements is changed; elements containing text (mixed content), CDATA and xml:space="preserve" subtrees are copied through untouched.',
+    keywords: ['beautify', 'pretty print', 'indent'] }),
+  defineTool(xml, { id: 'xml-validator', name: 'XML Validator', category: 'developer', preset: { mode: 'validate', indent: 2 },
+    description: 'Check that an XML 1.0 document is well-formed (tag nesting, attributes, references, comments, single root) and report the first error with line and column. Namespace bindings and DTD validity are not checked; a DOCTYPE with an internal subset is rejected as unsupported.',
+    keywords: ['well-formed', 'lint', 'check', 'syntax'] }),
+
+  // SQL
+  defineTool(sqlInsert, { id: 'csv-to-sql', name: 'CSV to SQL INSERT', category: 'developer', preset: { from: 'csv' },
+    description: 'Turn CSV rows into SQL INSERT statements for a table, using the header as column names; plain decimals become numbers, empty fields NULL, and everything else safely quoted text for the chosen dialect.',
+    keywords: ['insert', 'import', 'seed', 'generate'] }),
+  defineTool(sqlInsert, { id: 'json-to-sql', name: 'JSON to SQL INSERT', category: 'developer', preset: { from: 'json', delimiter: ',', detectNumbers: false, emptyAsNull: false },
+    description: 'Turn a JSON array of objects into SQL INSERT statements for a table; columns are the union of keys, missing keys and null become NULL, numbers and booleans stay literals, and nested values are stored as JSON text.',
+    keywords: ['insert', 'import', 'seed', 'generate'] }),
+  defineTool(sqlInClause, { id: 'sql-in-clause', name: 'SQL IN Clause', category: 'developer',
+    description: 'Turn a list of values (one per line) into a SQL IN (...) clause, as numbers when every value is numeric and as safely quoted text otherwise; returns the clause.',
+    keywords: ['where', 'list', 'quote', 'ids'] }),
+
+  // Mock data
+  defineTool(mockData, { id: 'mock-data-generator', name: 'Mock Data Generator', category: 'developer',
+    description: 'Generate random test records as JSON or CSV from a field list such as "id:id; name:full-name; age:int(18,65)"; names are fictional and email addresses use reserved example domains.',
+    keywords: ['fake', 'random', 'fixtures', 'seed', 'test data', 'dummy'] }),
+
+  // Statistics
+  defineTool(statistics, { id: 'statistics-calculator', name: 'Statistics Calculator', category: 'data',
+    description: 'Summarise a list of numbers: count, sum, mean, median, mode, min, max, range, quartiles (linear interpolation, as Excel QUARTILE.INC), IQR, and both population (divide by n) and sample (divide by n-1) variance and standard deviation. Results are rounded to 12 significant digits.',
+    keywords: ['mean', 'median', 'standard deviation', 'variance', 'average', 'stddev', 'quartile'] }),
+  defineTool(percentile, { id: 'percentile-calculator', name: 'Percentile Calculator', category: 'data',
+    description: 'Find the p-th percentile of a list of numbers by linear interpolation (Excel PERCENTILE.INC by default; PERCENTILE.EXC and nearest-rank also available); returns the value rounded to 12 significant digits.',
+    keywords: ['quantile', 'p95', 'p99', 'median', 'rank'] }),
+];

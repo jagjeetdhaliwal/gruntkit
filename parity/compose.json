@@ -1,0 +1,257 @@
+[
+  {
+    "ref": "code-to-image",
+    "status": "done",
+    "tool": "code-to-image"
+  },
+  {
+    "ref": "photo-editor",
+    "status": "skipped",
+    "reason": "interactive-only: a canvas editor; its batch presets exist as image-crop, image-rotate and image-filters"
+  },
+  {
+    "ref": "screenshot-studio",
+    "status": "done",
+    "tool": "screenshot-studio"
+  },
+  {
+    "ref": "image-crop",
+    "status": "covered",
+    "tool": "image-crop"
+  },
+  {
+    "ref": "image-rotate",
+    "status": "covered",
+    "tool": "image-rotate"
+  },
+  {
+    "ref": "image-redact",
+    "status": "done",
+    "tool": "image-redact"
+  },
+  {
+    "ref": "image-pixelate",
+    "status": "done",
+    "tool": "image-pixelate"
+  },
+  {
+    "ref": "image-split",
+    "status": "done",
+    "tool": "image-split"
+  },
+  {
+    "ref": "image-combine",
+    "status": "done",
+    "tool": "image-combine"
+  },
+  {
+    "ref": "contact-sheet",
+    "status": "done",
+    "tool": "contact-sheet"
+  },
+  {
+    "ref": "color-extractor",
+    "status": "done",
+    "tool": "color-extractor"
+  },
+  {
+    "ref": "image-palette",
+    "status": "done",
+    "tool": "image-palette"
+  },
+  {
+    "ref": "image-compare",
+    "status": "done",
+    "tool": "image-compare"
+  },
+  {
+    "ref": "image-watermark",
+    "status": "done",
+    "tool": "image-watermark"
+  },
+  {
+    "ref": "image-filters",
+    "status": "done",
+    "tool": "image-filters"
+  },
+  {
+    "ref": "image-color-blindness",
+    "status": "done",
+    "tool": "image-color-blindness"
+  },
+  {
+    "ref": "screenshot-stitch-vertical",
+    "status": "done",
+    "tool": "screenshot-stitch-vertical"
+  },
+  {
+    "ref": "screenshot-stitch-horizontal",
+    "status": "done",
+    "tool": "screenshot-stitch-horizontal"
+  },
+  {
+    "ref": "browser-mockup",
+    "status": "done",
+    "tool": "browser-mockup"
+  },
+  {
+    "ref": "macos-window-frame",
+    "status": "done",
+    "tool": "macos-window-frame"
+  },
+  {
+    "ref": "windows-window-frame",
+    "status": "done",
+    "tool": "windows-window-frame"
+  },
+  {
+    "ref": "phone-mockup",
+    "status": "done",
+    "tool": "phone-mockup"
+  },
+  {
+    "ref": "laptop-mockup",
+    "status": "done",
+    "tool": "laptop-mockup"
+  },
+  {
+    "ref": "gif-maker",
+    "status": "done",
+    "tool": "gif-maker"
+  },
+  {
+    "ref": "favicon-generator",
+    "status": "done",
+    "tool": "favicon-generator"
+  },
+  {
+    "ref": "text-favicon",
+    "status": "done",
+    "tool": "text-favicon"
+  },
+  {
+    "ref": "image-to-ico",
+    "status": "done",
+    "tool": "image-to-ico"
+  },
+  {
+    "ref": "app-icon-generator",
+    "status": "done",
+    "tool": "app-icon-generator"
+  },
+  {
+    "ref": "remove-background",
+    "status": "done",
+    "tool": "remove-background"
+  },
+  {
+    "ref": "remove-white-background",
+    "status": "done",
+    "tool": "remove-white-background"
+  },
+  {
+    "ref": "signature-extractor",
+    "status": "done",
+    "tool": "signature-extractor"
+  },
+  {
+    "ref": "green-screen-remover",
+    "status": "done",
+    "tool": "green-screen-remover"
+  },
+  {
+    "ref": "meme-generator",
+    "status": "done",
+    "tool": "meme-generator"
+  },
+  {
+    "ref": "add-caption",
+    "status": "done",
+    "tool": "add-caption"
+  },
+  {
+    "ref": "add-text-to-image",
+    "status": "done",
+    "tool": "add-text-to-image"
+  },
+  {
+    "ref": "image-to-ascii",
+    "status": "done",
+    "tool": "image-to-ascii"
+  },
+  {
+    "ref": "sprite-sheet-generator",
+    "status": "done",
+    "tool": "sprite-sheet-generator"
+  },
+  {
+    "ref": "color-blindness-simulator",
+    "status": "done",
+    "tool": "color-blindness-simulator"
+  },
+  {
+    "ref": "qr-scanner",
+    "status": "done",
+    "tool": "qr-scanner"
+  },
+  {
+    "ref": "instagram-post-image",
+    "status": "done",
+    "tool": "instagram-post-image"
+  },
+  {
+    "ref": "instagram-story-image",
+    "status": "done",
+    "tool": "instagram-story-image"
+  },
+  {
+    "ref": "linkedin-banner-image",
+    "status": "done",
+    "tool": "linkedin-banner-image"
+  },
+  {
+    "ref": "linkedin-post-image",
+    "status": "done",
+    "tool": "linkedin-post-image"
+  },
+  {
+    "ref": "og-image-maker",
+    "status": "done",
+    "tool": "og-image-maker"
+  },
+  {
+    "ref": "profile-picture-maker",
+    "status": "done",
+    "tool": "profile-picture-maker"
+  },
+  {
+    "ref": "social-image-maker",
+    "status": "covered",
+    "tool": "social-image-resizer"
+  },
+  {
+    "ref": "social-image-resizer",
+    "status": "done",
+    "tool": "social-image-resizer"
+  },
+  {
+    "ref": "x-header-image",
+    "status": "done",
+    "tool": "x-header-image"
+  },
+  {
+    "ref": "x-post-image",
+    "status": "done",
+    "tool": "x-post-image"
+  },
+  {
+    "ref": "youtube-banner-image",
+    "status": "done",
+    "tool": "youtube-banner-image"
+  },
+  {
+    "ref": "youtube-thumbnail-image",
+    "status": "done",
+    "tool": "youtube-thumbnail-image"
+  }
+]

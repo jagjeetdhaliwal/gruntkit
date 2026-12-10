@@ -1,0 +1,247 @@
+[
+  {
+    "ref": "diff-checker",
+    "status": "covered",
+    "tool": "text-diff"
+  },
+  {
+    "ref": "sql-formatter",
+    "status": "skipped",
+    "reason": "cannot be exact without a per-dialect lexer: string escapes (backslash in MySQL), # comments, dollar-quoting and [bracket] names differ between dialects, so a generic formatter can silently alter a literal"
+  },
+  {
+    "ref": "sql-minifier",
+    "status": "skipped",
+    "reason": "cannot be exact without a per-dialect lexer: string escapes (backslash in MySQL), # comments, dollar-quoting and [bracket] names differ between dialects, so a generic formatter can silently alter a literal"
+  },
+  {
+    "ref": "yaml-formatter",
+    "status": "done",
+    "tool": "yaml-formatter"
+  },
+  {
+    "ref": "yaml-json",
+    "status": "done",
+    "tool": "yaml-to-json"
+  },
+  {
+    "ref": "xml-formatter",
+    "status": "done",
+    "tool": "xml-formatter"
+  },
+  {
+    "ref": "xml-validator",
+    "status": "done",
+    "tool": "xml-validator"
+  },
+  {
+    "ref": "json-minifier",
+    "status": "covered",
+    "tool": "json-minify"
+  },
+  {
+    "ref": "json-sort-keys",
+    "status": "covered",
+    "tool": "json-format"
+  },
+  {
+    "ref": "json-flatten",
+    "status": "done",
+    "tool": "json-flatten"
+  },
+  {
+    "ref": "json-unflatten",
+    "status": "done",
+    "tool": "json-unflatten"
+  },
+  {
+    "ref": "json-escape",
+    "status": "done",
+    "tool": "json-escape"
+  },
+  {
+    "ref": "json-unescape",
+    "status": "done",
+    "tool": "json-unescape"
+  },
+  {
+    "ref": "json-path",
+    "status": "done",
+    "tool": "json-path"
+  },
+  {
+    "ref": "json-to-typescript",
+    "status": "done",
+    "tool": "json-to-typescript"
+  },
+  {
+    "ref": "csv-to-sql",
+    "status": "done",
+    "tool": "csv-to-sql"
+  },
+  {
+    "ref": "json-to-sql",
+    "status": "done",
+    "tool": "json-to-sql"
+  },
+  {
+    "ref": "sql-insert-generator",
+    "status": "covered",
+    "tool": "csv-to-sql"
+  },
+  {
+    "ref": "sql-in-clause",
+    "status": "done",
+    "tool": "sql-in-clause"
+  },
+  {
+    "ref": "mock-data-generator",
+    "status": "done",
+    "tool": "mock-data-generator"
+  },
+  {
+    "ref": "mock-json",
+    "status": "covered",
+    "tool": "mock-data-generator"
+  },
+  {
+    "ref": "mock-csv",
+    "status": "covered",
+    "tool": "mock-data-generator"
+  },
+  {
+    "ref": "csv-studio",
+    "status": "skipped",
+    "reason": "interactive-only: a multi-tab CSV workbench; its operations exist as csv-analyzer, csv-cleaner, csv-duplicates, csv-split-column, csv-merge-columns and csv-sort-filter"
+  },
+  {
+    "ref": "json-studio",
+    "status": "skipped",
+    "reason": "interactive-only: a multi-view JSON workbench; its operations exist as json-format, json-validate and json-schema"
+  },
+  {
+    "ref": "csv-analyzer",
+    "status": "done",
+    "tool": "csv-analyzer"
+  },
+  {
+    "ref": "csv-cleaner",
+    "status": "done",
+    "tool": "csv-cleaner"
+  },
+  {
+    "ref": "csv-chart",
+    "status": "skipped",
+    "reason": "interactive-only: renders charts from CSV columns"
+  },
+  {
+    "ref": "csv-duplicates",
+    "status": "done",
+    "tool": "csv-duplicates"
+  },
+  {
+    "ref": "csv-missing",
+    "status": "covered",
+    "tool": "csv-analyzer"
+  },
+  {
+    "ref": "csv-split-column",
+    "status": "done",
+    "tool": "csv-split-column"
+  },
+  {
+    "ref": "csv-merge-columns",
+    "status": "done",
+    "tool": "csv-merge-columns"
+  },
+  {
+    "ref": "csv-sort-filter",
+    "status": "done",
+    "tool": "csv-sort-filter"
+  },
+  {
+    "ref": "csv-to-json",
+    "status": "covered",
+    "tool": "csv-to-json"
+  },
+  {
+    "ref": "json-to-csv",
+    "status": "covered",
+    "tool": "json-to-csv"
+  },
+  {
+    "ref": "json-formatter",
+    "status": "covered",
+    "tool": "json-format"
+  },
+  {
+    "ref": "json-validator",
+    "status": "covered",
+    "tool": "json-validate"
+  },
+  {
+    "ref": "json-viewer",
+    "status": "skipped",
+    "reason": "interactive-only: a collapsible tree view of a JSON document"
+  },
+  {
+    "ref": "json-schema",
+    "status": "done",
+    "tool": "json-schema"
+  },
+  {
+    "ref": "json-diff",
+    "status": "done",
+    "tool": "json-diff"
+  },
+  {
+    "ref": "tsv-to-csv",
+    "status": "done",
+    "tool": "tsv-to-csv"
+  },
+  {
+    "ref": "csv-to-tsv",
+    "status": "done",
+    "tool": "csv-to-tsv"
+  },
+  {
+    "ref": "csv-delimiter-converter",
+    "status": "done",
+    "tool": "csv-delimiter-converter"
+  },
+  {
+    "ref": "csv-validator",
+    "status": "done",
+    "tool": "csv-validator"
+  },
+  {
+    "ref": "csv-formatter",
+    "status": "covered",
+    "tool": "csv-delimiter-converter"
+  },
+  {
+    "ref": "statistics-calculator",
+    "status": "done",
+    "tool": "statistics-calculator"
+  },
+  {
+    "ref": "standard-deviation",
+    "status": "covered",
+    "tool": "statistics-calculator"
+  },
+  {
+    "ref": "percentile-calculator",
+    "status": "done",
+    "tool": "percentile-calculator"
+  },
+  {
+    "ref": "text-diff",
+    "status": "covered",
+    "tool": "text-diff"
+  },
+  {
+    "ref": "markdown-diff",
+    "status": "covered",
+    "tool": "text-diff"
+  }
+]

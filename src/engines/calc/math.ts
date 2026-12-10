@@ -1,0 +1,422 @@
+import { ToolError, type Engine } from '../../registry.ts';
+import { absBig, bigOut, clean, gcdBig, need, num, out, parseBigInt, parseNumber, parseNumbers, positive, scaleDecimals } from './util.ts';
+
+export const percentage: Engine = {
+  id: 'calc-percentage',
+  params: {
+    operation: {
+      type: 'enum', values: ['percent-of', 'what-percent', 'increase', 'decrease'], required: true,
+      description: 'percent-of: x% of y. what-percent: x is what percent of y. increase: y plus x%. decrease: y minus x%.',
+    },
+    x: num('The percentage (percent-of, increase, decrease) or the part (what-percent).'),
+    y: num('The base value, or the whole for what-percent.'),
+  },
+  run({ operation, x, y }) {
+    switch (operation) {
+      case 'percent-of': return out({ result: clean((x / 100) * y) });
+      case 'what-percent':
+        need(y !== 0, '"y" (the whole) must not be 0');
+        return out({ percent: clean((x / y) * 100) });
+      case 'increase': return out({ result: clean(y * (1 + x / 100)), change: clean((y * x) / 100) });
+      default: return out({ result: clean(y * (1 - x / 100)), change: clean((-y * x) / 100) });
+    }
+  },
+};
+
+export const percentageChange: Engine = {
+  id: 'calc-percentage-change',
+  params: { from: num('The starting value.'), to: num('The ending value.') },
+  run({ from, to }) {
+    need(from !== 0, '"from" must not be 0: percentage change from zero is undefined');
+    const percent = clean(((to - from) / Math.abs(from)) * 100);
+    return out({ percentChange: percent, difference: clean(to - from), direction: percent > 0 ? 'increase' : percent < 0 ? 'decrease' : 'no change' });
+  },
+};
+
+export const ratio: Engine = {
+  id: 'calc-ratio',
+  params: { input: { type: 'text', description: 'Two or more positive numbers separated by colons, for example "1920:1080" or "1.5:4.5:6".', required: true } },
+  run({ input }) {
+    const parts: string[] = input.trim().split(/\s*:\s*/);
+    need(parts.length >= 2 && parts.every((p) => p !== ''), 'Give a ratio such as "12:18" (two or more numbers separated by colons)');
+    const scaled = scaleDecimals(parts);
+    need(scaled.every((n) => n > 0n), 'Every part of the ratio must be greater than 0');
+    const divisor = scaled.reduce(gcdBig);
+    const simplified = scaled.map((n) => n / divisor);
+    const data: Record<string, unknown> = { simplified: simplified.map((n) => n.toString()).join(':'), parts: simplified.map(bigOut) };
+    if (simplified.length === 2) data.decimal = clean(Number(simplified[0]) / Number(simplified[1]));
+    return out(data);
+  },
+};
+
+export const proportion: Engine = {
+  id: 'calc-proportion',
+  params: { a: num('First term of the known ratio a:b.'), b: num('Second term of the known ratio a:b.'), c: num('First term of the second ratio c:x.') },
+  run({ a, b, c }) {
+    need(a !== 0, '"a" must not be 0');
+    return out({ x: clean((b * c) / a), proportion: `${a}:${b} = ${c}:${clean((b * c) / a)}` });
+  },
+};
+
+export const average: Engine = {
+  id: 'calc-average',
+  params: { input: { type: 'text', description: 'Numbers separated by newlines, spaces or commas.', required: true } },
+  run({ input }) {
+    const values = parseNumbers(input);
+    const sorted = [...values].sort((a, b) => a - b);
+    const sum = values.reduce((total, v) => total + v, 0);
+    const middle = sorted.length >> 1;
+    const median = sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+    const counts = new Map<number, number>();
+    for (const v of sorted) counts.set(v, (counts.get(v) ?? 0) + 1);
+    const top = Math.max(...counts.values());
+    const mode = top > 1 ? [...counts].filter(([, n]) => n === top).map(([v]) => v) : [];
+    return out({
+      count: values.length, sum: clean(sum), mean: clean(sum / values.length), median: clean(median),
+      mode: mode.length ? mode : 'none', min: sorted[0], max: sorted.at(-1), range: clean(sorted.at(-1)! - sorted[0]!),
+    });
+  },
+};
+
+export const weightedAverage: Engine = {
+  id: 'calc-weighted-average',
+  params: { input: { type: 'text', description: 'One "value, weight" pair per line (comma, space or tab between them), for example "90, 0.3".', required: true } },
+  run({ input }) {
+    const lines: string[] = input.split(/\r\n|\r|\n/).map((line: string) => line.trim()).filter(Boolean);
+    need(lines.length > 0, 'Give at least one line with a value and its weight, for example "90, 0.3"');
+    let weighted = 0, total = 0;
+    for (const [i, line] of lines.entries()) {
+      const fields = line.split(/[\s,;]+/).filter(Boolean);
+      need(fields.length === 2, `Line ${i + 1} must have exactly two numbers, a value and a weight (got "${line.slice(0, 40)}")`);
+      const value = parseNumber(fields[0]!, 'value');
+      const weight = parseNumber(fields[1]!, 'weight');
+      need(weight >= 0, `Line ${i + 1}: the weight must be 0 or greater`);
+      weighted += value * weight;
+      total += weight;
+    }
+    need(total > 0, 'The weights must add up to more than 0');
+    return out({ weightedAverage: clean(weighted / total), totalWeight: clean(total), weightedSum: clean(weighted), count: lines.length });
+  },
+};
+
+const MAX_EXACT_DIGITS = 5000;
+
+export const exponent: Engine = {
+  id: 'calc-exponent',
+  params: {
+    base: num('The base (for a root, the number to take the root of).'),
+    exponent: num('The exponent (for a root, the degree: 2 for square root, 3 for cube root).'),
+    operation: { type: 'enum', values: ['power', 'root'], default: 'power', description: 'power: base^exponent. root: the exponent-th root of base.' },
+  },
+  run({ base, exponent: n, operation }) {
+    if (operation === 'power') {
+      need(!(base === 0 && n < 0), '0 cannot be raised to a negative power');
+      const digits = base === 0 ? 1 : n * Math.log10(Math.abs(base));
+      if (Number.isSafeInteger(base) && Number.isSafeInteger(n) && n >= 0 && digits <= MAX_EXACT_DIGITS) {
+        const result = BigInt(base) ** BigInt(n);
+        return out({ result: bigOut(result), exact: true });
+      }
+      const result = Math.pow(base, n);
+      need(!Number.isNaN(result), 'A negative base with a fractional exponent has no real result');
+      return out({ result: clean(result), exact: false });
+    }
+    need(n !== 0, 'The root degree ("exponent") must not be 0');
+    const odd = Number.isInteger(n) && Math.abs(n % 2) === 1;
+    need(base >= 0 || odd, 'A negative number only has a real root of odd whole degree');
+    const result = base < 0 ? -Math.pow(-base, 1 / n) : Math.pow(base, 1 / n);
+    const rounded = Math.round(result);
+    if (Number.isSafeInteger(base) && Number.isSafeInteger(n) && n > 0 && Number.isSafeInteger(rounded) && n <= 1100
+      && BigInt(rounded) ** BigInt(n) === BigInt(base)) {
+      return out({ result: rounded + 0, exact: true });
+    }
+    return out({ result: clean(result), exact: false });
+  },
+};
+
+const MAX_FACTORIAL = 10000;
+
+export const factorial: Engine = {
+  id: 'calc-factorial',
+  params: { n: num(`A whole number from 0 to ${MAX_FACTORIAL}.`) },
+  run({ n }) {
+    need(Number.isInteger(n) && n >= 0 && n <= MAX_FACTORIAL, `"n" must be a whole number from 0 to ${MAX_FACTORIAL}`);
+    let result = 1n;
+    for (let i = 2n; i <= BigInt(n); i++) result *= i;
+    const text = result.toString();
+    return { text, data: { n, factorial: bigOut(result), digits: text.length } };
+  },
+};
+
+export const gcdLcm: Engine = {
+  id: 'calc-gcd-lcm',
+  params: { input: { type: 'text', description: 'Two or more whole numbers of any size, separated by newlines, spaces or commas.', required: true } },
+  run({ input }) {
+    const tokens: string[] = input.split(/[\s,;]+/).filter(Boolean);
+    need(tokens.length >= 2, 'Give at least two whole numbers, separated by spaces, commas or newlines');
+    need(tokens.length <= 1000, 'At most 1000 numbers are accepted');
+    const values = tokens.map((token) => absBig(parseBigInt(token, 'input')));
+    const gcd = values.reduce(gcdBig);
+    const lcm = values.reduce((a, b) => (a === 0n || b === 0n ? 0n : (a / gcdBig(a, b)) * b));
+    return out({ gcd: bigOut(gcd), lcm: bigOut(lcm) });
+  },
+};
+
+// Miller-Rabin with the first 13 primes as bases is a proof of primality for
+// every n below 3,317,044,064,679,887,385,961,981 (OEIS A014233).
+const WITNESSES = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n, 41n];
+const PRIME_LIMIT = 3317044064679887385961981n;
+const TRIAL_LIMIT = 1_000_000n;
+
+function modPow(base: bigint, exp: bigint, mod: bigint): bigint {
+  let result = 1n;
+  base %= mod;
+  while (exp > 0n) {
+    if (exp & 1n) result = (result * base) % mod;
+    base = (base * base) % mod;
+    exp >>= 1n;
+  }
+  return result;
+}
+
+export function isPrime(n: bigint): boolean {
+  if (n < 2n) return false;
+  for (const p of WITNESSES) {
+    if (n === p) return true;
+    if (n % p === 0n) return false;
+  }
+  let d = n - 1n;
+  let s = 0;
+  while ((d & 1n) === 0n) { d >>= 1n; s++; }
+  witness: for (const a of WITNESSES) {
+    let x = modPow(a, d, n);
+    if (x === 1n || x === n - 1n) continue;
+    for (let r = 1; r < s; r++) {
+      x = (x * x) % n;
+      if (x === n - 1n) continue witness;
+    }
+    return false;
+  }
+  return true;
+}
+
+/** Smallest prime factor by trial division, if it is at most TRIAL_LIMIT. */
+function smallFactor(n: bigint): bigint | undefined {
+  if (n % 2n === 0n) return 2n;
+  if (n <= BigInt(Number.MAX_SAFE_INTEGER)) {
+    const value = Number(n);
+    for (let i = 3; i <= Number(TRIAL_LIMIT) && i * i <= value; i += 2) if (value % i === 0) return BigInt(i);
+    return undefined;
+  }
+  for (let i = 3n; i <= TRIAL_LIMIT; i += 2n) if (n % i === 0n) return i;
+  return undefined;
+}
+
+export const prime: Engine = {
+  id: 'calc-prime',
+  params: { input: { type: 'text', description: 'A whole number below 3317044064679887385961981 (about 3.3e24).', required: true } },
+  run({ input }) {
+    const n = parseBigInt(input, 'input');
+    need(n < PRIME_LIMIT, 'The number is too large for a proven answer; the limit is 3317044064679887385961981 (about 3.3e24)');
+    const result = isPrime(n);
+    const factor = !result && n >= 2n ? smallFactor(n) : undefined;
+    const verdict = result ? 'is prime' : n < 2n ? 'is not prime (primes are whole numbers greater than 1)' : 'is not prime';
+    const text = `${n} ${verdict}${factor !== undefined ? `; smallest prime factor: ${factor}` : ''}`;
+    return { text, data: { n: bigOut(n), isPrime: result, ...(factor !== undefined ? { smallestFactor: bigOut(factor) } : {}) } };
+  },
+};
+
+export const modulo: Engine = {
+  id: 'calc-modulo',
+  params: {
+    a: { type: 'string', description: 'The dividend. Whole numbers of any size are computed exactly.', required: true },
+    b: { type: 'string', description: 'The divisor (modulus); must not be 0.', required: true },
+  },
+  run({ a, b }) {
+    const whole = /^\s*[+-]?\d+\s*$/;
+    if (whole.test(a) && whole.test(b)) {
+      const x = parseBigInt(a, 'a');
+      const y = parseBigInt(b, 'b');
+      need(y !== 0n, '"b" must not be 0');
+      const truncated = x % y;
+      const floored = truncated !== 0n && (truncated < 0n) !== (y < 0n) ? truncated + y : truncated;
+      const euclidean = truncated < 0n ? truncated + absBig(y) : truncated;
+      return out({ remainder: bigOut(truncated), flooredRemainder: bigOut(floored), euclideanRemainder: bigOut(euclidean), quotient: bigOut(x / y), exact: true });
+    }
+    const x = parseNumber(a.trim(), 'number for "a"');
+    const y = parseNumber(b.trim(), 'number for "b"');
+    need(y !== 0, '"b" must not be 0');
+    const truncated = x % y;
+    const floored = truncated !== 0 && (truncated < 0) !== (y < 0) ? truncated + y : truncated;
+    const euclidean = truncated < 0 ? truncated + Math.abs(y) : truncated;
+    return out({ remainder: clean(truncated), flooredRemainder: clean(floored), euclideanRemainder: clean(euclidean), quotient: Math.trunc(x / y) + 0, exact: false });
+  },
+};
+
+export const logarithm: Engine = {
+  id: 'calc-logarithm',
+  params: { value: num('The number to take the logarithm of; must be greater than 0.'), base: num('The base; greater than 0 and not 1.', 10) },
+  run({ value, base }) {
+    positive('value', value);
+    need(base > 0 && base !== 1, '"base" must be greater than 0 and not equal to 1');
+    const result = base === 10 ? Math.log10(value) : base === 2 ? Math.log2(value) : Math.log(value) / Math.log(base);
+    return out({ result: clean(result), base, ln: clean(Math.log(value)), log10: clean(Math.log10(value)), log2: clean(Math.log2(value)) });
+  },
+};
+
+export const quadratic: Engine = {
+  id: 'calc-quadratic',
+  params: { a: num('Coefficient of x^2; must not be 0.'), b: num('Coefficient of x.'), c: num('Constant term.') },
+  run({ a, b, c }) {
+    need(a !== 0, '"a" must not be 0; with a = 0 the equation is linear (x = -c / b)');
+    const discriminant = b * b - 4 * a * c;
+    const vertex = { x: clean(-b / (2 * a)), y: clean(c - (b * b) / (4 * a)) };
+    if (discriminant > 0) {
+      // Avoid cancellation: compute the larger-magnitude root first.
+      const q = -0.5 * (b + (b < 0 ? -1 : 1) * Math.sqrt(discriminant));
+      const roots = [clean(q / a), clean(c / q)].sort((m, n) => m - n);
+      return out({ roots, rootType: 'two real roots', discriminant: clean(discriminant), vertex });
+    }
+    if (discriminant === 0) return out({ roots: [clean(-b / (2 * a))], rootType: 'one repeated real root', discriminant: 0, vertex });
+    const real = clean(-b / (2 * a));
+    const imaginary = clean(Math.sqrt(-discriminant) / (2 * Math.abs(a)));
+    return out({
+      roots: [`${real} - ${imaginary}i`, `${real} + ${imaginary}i`], rootType: 'two complex conjugate roots',
+      discriminant: clean(discriminant), real, imaginary, vertex,
+    });
+  },
+};
+
+type Fraction = { n: bigint; d: bigint };
+
+function reduce(n: bigint, d: bigint): Fraction {
+  if (d === 0n) throw new ToolError('A fraction cannot have a denominator of 0');
+  if (d < 0n) { n = -n; d = -d; }
+  const g = gcdBig(n, d) || 1n;
+  return { n: n / g, d: d / g };
+}
+
+function parseFraction(text: string, name: string): Fraction {
+  const input = text.trim();
+  need(input.length <= 2000, `"${name}" is too long`);
+  let match = /^([+-]?)\s*(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/.exec(input);
+  if (match) {
+    const whole = BigInt(match[2] ?? '0');
+    const d = BigInt(match[4]!);
+    need(d !== 0n, `"${name}" has a denominator of 0`);
+    const n = whole * d + BigInt(match[3]!);
+    return reduce(match[1] === '-' ? -n : n, d);
+  }
+  match = /^([+-]?)(\d*)(?:\.(\d+))?$/.exec(input);
+  if (match && (match[2] || match[3])) {
+    const fraction = match[3] ?? '';
+    const n = BigInt((match[2] || '0') + fraction);
+    return reduce(match[1] === '-' ? -n : n, 10n ** BigInt(fraction.length));
+  }
+  throw new ToolError(`"${name}" must be a fraction such as "3/4", a mixed number such as "1 1/2", a whole number or a decimal (got "${input.slice(0, 40)}")`);
+}
+
+function showFraction({ n, d }: Fraction) {
+  const fraction = d === 1n ? n.toString() : `${n}/${d}`;
+  const whole = absBig(n) / d;
+  const rest = absBig(n) % d;
+  const mixed = d === 1n || whole === 0n ? fraction : `${n < 0n ? '-' : ''}${whole} ${rest}/${d}`;
+  const decimal = Number(n) / Number(d);
+  return { fraction, mixed, numerator: bigOut(n), denominator: bigOut(d), ...(Number.isFinite(decimal) ? { decimal: clean(decimal) } : {}) };
+}
+
+export const fraction: Engine = {
+  id: 'calc-fraction',
+  params: {
+    a: { type: 'string', description: 'First fraction: "3/4", mixed "1 1/2", whole "5" or decimal "0.75".', required: true },
+    operation: { type: 'enum', values: ['add', 'subtract', 'multiply', 'divide', 'simplify'], required: true, description: 'What to do with a and b; simplify uses only a.' },
+    b: { type: 'string', description: 'Second fraction, in the same formats; not used by simplify.' },
+  },
+  run({ a, operation, b }) {
+    const x = parseFraction(a, 'a');
+    if (operation === 'simplify') return out(showFraction(x));
+    need(typeof b === 'string' && b.trim() !== '', `"b" is required for ${operation}`);
+    const y = parseFraction(b, 'b');
+    let result: Fraction;
+    switch (operation) {
+      case 'add': result = reduce(x.n * y.d + y.n * x.d, x.d * y.d); break;
+      case 'subtract': result = reduce(x.n * y.d - y.n * x.d, x.d * y.d); break;
+      case 'multiply': result = reduce(x.n * y.n, x.d * y.d); break;
+      default:
+        need(y.n !== 0n, 'Cannot divide by a fraction equal to 0');
+        result = reduce(x.n * y.d, x.d * y.n);
+    }
+    return out(showFraction(result));
+  },
+};
+
+export const ruleOf72: Engine = {
+  id: 'calc-rule-of-72',
+  params: { ratePercent: num('Growth or interest rate per period, in percent (for example 6).') },
+  run({ ratePercent }) {
+    positive('ratePercent', ratePercent);
+    return out({ periodsRuleOf72: clean(72 / ratePercent), periodsExact: clean(Math.LN2 / Math.log1p(ratePercent / 100)) });
+  },
+};
+
+// Layout arithmetic (design category).
+
+const PHI = (1 + Math.sqrt(5)) / 2;
+
+export const goldenRatio: Engine = {
+  id: 'calc-golden-ratio',
+  params: { value: num('A length or size; must be greater than 0.') },
+  run({ value }) {
+    positive('value', value);
+    return out({ value, larger: clean(value * PHI), smaller: clean(value / PHI), remainder: clean(value - value / PHI), phi: clean(PHI) });
+  },
+};
+
+export const grid: Engine = {
+  id: 'calc-grid',
+  params: { value: num('A size in pixels.'), base: num('Grid step in pixels.', 8) },
+  run({ value, base }) {
+    positive('base', base);
+    const down = clean(Math.floor(clean(value / base)) * base);
+    const up = clean(Math.ceil(clean(value / base)) * base);
+    const nearest = value - down < up - value ? down : up;
+    return out({ nearest, down, up, onGrid: down === up, steps: clean(nearest / base), base });
+  },
+};
+
+export const pxRem: Engine = {
+  id: 'calc-px-rem',
+  params: {
+    value: num('The size to convert.'),
+    from: { type: 'enum', values: ['px', 'rem', 'em'], default: 'px', description: 'Unit of value. rem and em are both taken relative to base.' },
+    base: num('Font size in pixels that 1rem (or 1em) equals.', 16),
+  },
+  run({ value, from, base }) {
+    positive('base', base);
+    const px = from === 'px' ? value : clean(value * base);
+    const rem = from === 'px' ? clean(value / base) : value;
+    return out({ px, rem, em: rem, base });
+  },
+};
+
+export const viewport: Engine = {
+  id: 'calc-viewport',
+  params: {
+    value: num('The size to convert.'),
+    from: { type: 'enum', values: ['px', 'vw', 'vh', 'vmin', 'vmax'], default: 'px', description: 'Unit of value.' },
+    viewportWidth: num('Viewport width in pixels.', 1920),
+    viewportHeight: num('Viewport height in pixels.', 1080),
+  },
+  run({ value, from, viewportWidth, viewportHeight }) {
+    positive('viewportWidth', viewportWidth);
+    positive('viewportHeight', viewportHeight);
+    const sizes: Record<string, number> = {
+      px: 100, vw: viewportWidth, vh: viewportHeight,
+      vmin: Math.min(viewportWidth, viewportHeight), vmax: Math.max(viewportWidth, viewportHeight),
+    };
+    const px = (value * sizes[from]!) / 100;
+    return out({
+      px: clean(px), vw: clean((px / viewportWidth) * 100), vh: clean((px / viewportHeight) * 100),
+      vmin: clean((px / sizes.vmin!) * 100), vmax: clean((px / sizes.vmax!) * 100),
+    });
+  },
+};

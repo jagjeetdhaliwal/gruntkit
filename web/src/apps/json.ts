@@ -1,0 +1,241 @@
+// JSON workbench and tree viewer. The tree is built from <details> elements,
+// so it works with the keyboard and screen readers without extra scripting,
+// and each branch is filled in only when it is first opened.
+import type { WebApp } from './types.ts';
+import { Scope, button, check, copyButton, field, filePicker, formatBytes, h, note, row, saveBlob, select, setStatus, statusLine, tabs } from './dom.ts';
+
+const SAMPLE = '{\n  "name": "gruntkit",\n  "version": "0.1.0",\n  "private": false,\n  "tags": ["mcp", "cli", "web"],\n  "limits": { "maxItems": 250, "timeoutMs": 3000, "retry": null },\n  "owners": [\n    { "id": 1, "name": "Ada", "active": true },\n    { "id": 2, "name": "Lin", "active": false }\n  ]\n}';
+const CHUNK = 200;
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+
+const childPath = (path: string, key: string | number) => (typeof key === 'number' ? `${path}[${key}]` : IDENT.test(key) ? `${path}.${key}` : `${path}[${JSON.stringify(key)}]`);
+const isBranch = (value: unknown): value is object => typeof value === 'object' && value !== null;
+const entriesOf = (value: object): [string | number, unknown][] => (Array.isArray(value) ? value.map((v, i) => [i, v]) : Object.entries(value));
+const summaryOf = (value: object) => (Array.isArray(value) ? `[ ${value.length} ${value.length === 1 ? 'item' : 'items'} ]` : `{ ${Object.keys(value).length} ${Object.keys(value).length === 1 ? 'key' : 'keys'} }`);
+const typeOf = (value: unknown) => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);
+
+function keyLabel(key: string | number | null): HTMLElement | null {
+  return key === null ? null : h('span', { className: 'k', textContent: typeof key === 'number' ? `${key}: ` : `${JSON.stringify(key)}: ` });
+}
+
+function buildNode(key: string | number | null, value: unknown, path: string, depth: number): HTMLElement {
+  if (!isBranch(value)) {
+    return h('div', { className: 'leaf', attrs: { 'data-path': path } }, keyLabel(key), h('span', { className: `v-${typeOf(value)}`, textContent: JSON.stringify(value) }));
+  }
+  const kids = h('div', { className: 'kids' });
+  const node = h('details', { attrs: { 'data-path': path } }, h('summary', {}, keyLabel(key), h('span', { className: 'meta', textContent: summaryOf(value) })), kids);
+  const entries = entriesOf(value);
+  let filled = 0;
+  const fill = () => {
+    const next = entries.slice(filled, filled + CHUNK);
+    kids.querySelector(':scope > button')?.remove();
+    kids.append(...next.map(([k, v]) => buildNode(k, v, childPath(path, k), depth + 1)));
+    filled += next.length;
+    if (filled < entries.length) kids.append(button(`Show ${Math.min(CHUNK, entries.length - filled)} more of ${entries.length - filled} left`, fill));
+  };
+  node.addEventListener('toggle', () => { if (node.open && filled === 0) fill(); });
+  if (depth < 1) {
+    node.open = true;
+    fill();
+  }
+  return node;
+}
+
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (isBranch(value)) return Object.fromEntries(Object.keys(value).sort().map((key) => [key, sortKeys((value as Record<string, unknown>)[key])]));
+  return value;
+}
+
+function measure(root: unknown) {
+  const counts: Record<string, number> = { object: 0, array: 0, string: 0, number: 0, boolean: 0, null: 0 };
+  let deepest = 0;
+  let keys = 0;
+  const stack: [unknown, number][] = [[root, 1]];
+  while (stack.length > 0) {
+    const [value, depth] = stack.pop()!;
+    counts[typeOf(value)] = (counts[typeOf(value)] ?? 0) + 1;
+    if (!isBranch(value)) continue;
+    deepest = Math.max(deepest, depth);
+    if (!Array.isArray(value)) keys += Object.keys(value).length;
+    for (const child of Object.values(value)) stack.push([child, depth + 1]);
+  }
+  return { counts, deepest, keys };
+}
+
+/** Paths whose key or value contains the text, up to a limit. */
+function search(root: unknown, needle: string, limit: number): { hits: [string, unknown][]; more: boolean } {
+  const hits: [string, unknown][] = [];
+  const stack: [unknown, string, string][] = [[root, '$', '']];
+  while (stack.length > 0) {
+    const [value, path, key] = stack.pop()!;
+    const leaf = !isBranch(value);
+    if (path !== '$' && (key.toLowerCase().includes(needle) || (leaf && String(value).toLowerCase().includes(needle)))) {
+      if (hits.length === limit) return { hits, more: true };
+      hits.push([path, value]);
+    }
+    if (leaf) continue;
+    const entries = entriesOf(value);
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const [k, v] = entries[i]!;
+      stack.push([v, childPath(path, k), typeof k === 'number' ? '' : k]);
+    }
+  }
+  return { hits, more: false };
+}
+
+type Tab = 'tree' | 'text' | 'facts';
+
+function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description' | 'keywords'>): WebApp {
+  return {
+    ...meta,
+    category: 'data',
+    mount(root) {
+      const scope = new Scope();
+      const source = h('textarea', { value: SAMPLE, spellcheck: false, rows: 9 });
+      const status = statusLine('');
+      let data: unknown;
+      let valid = false;
+
+      // --- tree
+      const tree = h('div', { className: 'wa-tree', tabIndex: 0, attrs: { role: 'region', 'aria-label': 'JSON tree' } });
+      const pathBox = h('input', { type: 'text', readOnly: true, value: '$' });
+      const find = h('input', { type: 'search', placeholder: 'Key or value contains…' });
+      const results = h('div');
+      const pick = (event: Event) => {
+        const holder = (event.target as Element).closest?.('[data-path]');
+        if (holder instanceof HTMLElement && tree.contains(holder)) pathBox.value = holder.dataset.path ?? '$';
+      };
+      tree.addEventListener('click', pick);
+      tree.addEventListener('focusin', pick);
+      const setAll = (open: boolean) => {
+        // Opening fills a branch, which adds more branches, so this walks level by level up to a limit.
+        let budget = 3000;
+        for (let pass = 0; pass < (open ? 40 : 1); pass++) {
+          const targets = [...tree.querySelectorAll('details')].filter((d) => d.open !== open);
+          if (targets.length === 0) break;
+          for (const d of targets) {
+            if (budget-- <= 0) return setStatus(status, 'Opened the first 3000 branches; the rest stay closed.');
+            d.open = open;
+            // The toggle event is asynchronous; fill now so the next pass sees the children.
+            d.dispatchEvent(new Event('toggle'));
+          }
+        }
+      };
+      const runSearch = () => {
+        const needle = find.value.trim().toLowerCase();
+        if (!needle || !valid) return results.replaceChildren();
+        const { hits, more } = search(data, needle, 100);
+        const list = h('ul', { className: 'wa-console' }, ...hits.map(([path, value]) => h('li', {},
+          button(path, () => { pathBox.value = path; }),
+          ` ${isBranch(value) ? summaryOf(value) : JSON.stringify(value).slice(0, 200)}`)));
+        results.replaceChildren(
+          h('p', { className: 'wa-status', textContent: hits.length === 0 ? 'No matches.' : `${hits.length}${more ? '+' : ''} ${hits.length === 1 ? 'match' : 'matches'}${more ? ' (first 100 shown)' : ''}.`, attrs: { role: 'status' } }),
+          ...(hits.length > 0 ? [list] : []));
+      };
+      let searching = 0;
+      scope.add(() => clearTimeout(searching));
+      find.addEventListener('input', () => {
+        clearTimeout(searching);
+        searching = window.setTimeout(runSearch, 250);
+      });
+      const treePanel = h('div', {},
+        row(button('Open all', () => setAll(true)), button('Close all', () => setAll(false))),
+        tree,
+        h('div', { className: 'wa-row end' }, field('Path of the selected node', pathBox), copyButton(() => pathBox.value, 'Copy path')),
+        field('Search', find), results);
+
+      // --- text
+      const indent = select([['2', '2 spaces'], ['4', '4 spaces'], ['tab', 'Tabs'], ['0', 'One line (minified)']], '2');
+      const sorted = check('Sort keys A to Z', false);
+      const output = h('pre', { className: 'wa-pre', tabIndex: 0, attrs: { 'aria-label': 'Formatted JSON' } });
+      const formatted = () => {
+        if (!valid) return '';
+        const value = sorted.input.checked ? sortKeys(data) : data;
+        return JSON.stringify(value, null, indent.value === 'tab' ? '\t' : Number(indent.value)) ?? '';
+      };
+      const renderText = () => { output.textContent = formatted(); };
+      indent.addEventListener('change', renderText);
+      sorted.input.addEventListener('change', renderText);
+      const textPanel = h('div', {},
+        h('div', { className: 'wa-row end' }, field('Indent', indent), sorted.el, copyButton(formatted),
+          button('Download', () => saveBlob(new Blob([formatted()], { type: 'application/json' }), 'data.json')),
+          button('Put back in the editor', () => { source.value = formatted(); load(); })),
+        output);
+
+      // --- facts
+      const factsPanel = h('div');
+      const renderFacts = () => {
+        if (!valid) return factsPanel.replaceChildren();
+        const { counts, deepest, keys } = measure(data);
+        const rows: [string, string][] = [
+          ['Top-level type', typeOf(data)], ['Size as typed', formatBytes(new Blob([source.value]).size)],
+          ['Size minified', formatBytes(new Blob([JSON.stringify(data) ?? '']).size)], ['Deepest nesting', String(deepest)], ['Keys in all objects', String(keys)],
+          ...Object.entries(counts).map(([type, n]) => [`${type} values`, String(n)] as [string, string]),
+        ];
+        factsPanel.replaceChildren(h('div', { className: 'wa-table-wrap' }, h('table', { className: 'wa-table' },
+          h('tbody', {}, ...rows.map(([label, value]) => h('tr', {}, h('th', { scope: 'row', textContent: label }), h('td', { textContent: value, className: 'num' })))))));
+      };
+
+      const panels: Record<Tab, HTMLElement> = { tree: treePanel, text: textPanel, facts: factsPanel };
+      const switcher = tabs<Tab>([['tree', 'Tree'], ['text', 'Format'], ['facts', 'Facts']], 'tree', (id) => {
+        for (const [key, panel] of Object.entries(panels)) panel.hidden = key !== id;
+      });
+
+      function load() {
+        const text = source.value.replace(/^﻿/, '');
+        pathBox.value = '$';
+        if (text.trim() === '') {
+          valid = false;
+          tree.replaceChildren();
+          setStatus(status, 'Paste JSON or open a file.');
+        } else {
+          try {
+            data = JSON.parse(text);
+            valid = true;
+            tree.replaceChildren(buildNode(null, data, '$', 0));
+            setStatus(status, `Valid JSON: ${isBranch(data) ? summaryOf(data) : typeOf(data)}.`, 'ok');
+          } catch (error) {
+            valid = false;
+            tree.replaceChildren();
+            setStatus(status, `Not valid JSON: ${(error as Error).message}`, 'error');
+          }
+        }
+        runSearch();
+        if (full) { renderText(); renderFacts(); }
+      }
+      let pending = 0;
+      scope.add(() => clearTimeout(pending));
+      source.addEventListener('input', () => {
+        clearTimeout(pending);
+        pending = window.setTimeout(load, 400);
+      });
+      const picker = filePicker('Open a JSON file', '.json,.jsonc,.geojson,.txt,application/json', async (file) => {
+        const text = await file.text();
+        if (scope.done) return;
+        source.value = text;
+        load();
+      }, root, 'The file is read in this page and not uploaded.');
+      root.append(h('div', { className: 'wa-cols' }, h('div', {}, field('JSON text', source)), picker), status);
+      if (full) root.append(switcher.el, treePanel, textPanel, factsPanel);
+      else root.append(treePanel);
+      root.append(note('Numbers are read the way JavaScript reads them, so integers beyond 9,007,199,254,740,991 lose precision here. The json-format and json-path tools do these jobs from an agent or a shell.'));
+      load();
+      return scope.dispose;
+    },
+  };
+}
+
+export const jsonStudio = jsonApp(true, {
+  id: 'json-studio',
+  name: 'JSON Workbench',
+  description: 'Explore JSON as a collapsible tree, search it, copy the path to any value, reformat or minify it, and see its size and shape.',
+  keywords: ['json editor', 'json explorer', 'tree', 'format json', 'json path', 'inspect json'],
+});
+
+export const jsonViewer = jsonApp(false, {
+  id: 'json-viewer',
+  name: 'JSON Tree Viewer',
+  description: 'Read JSON as a collapsible tree, search keys and values, and copy the path to the one you need.',
+  keywords: ['json tree', 'collapse', 'expand', 'browse json', 'json path', 'pretty view'],
+});

@@ -1,0 +1,257 @@
+[
+  {
+    "ref": "image-compress",
+    "status": "done",
+    "tool": "image-compress"
+  },
+  {
+    "ref": "image-convert",
+    "status": "done",
+    "tool": "image-convert"
+  },
+  {
+    "ref": "image-resize",
+    "status": "done",
+    "tool": "image-resize"
+  },
+  {
+    "ref": "image-metadata",
+    "status": "done",
+    "tool": "image-metadata"
+  },
+  {
+    "ref": "remove-metadata",
+    "status": "done",
+    "tool": "remove-metadata"
+  },
+  {
+    "ref": "image-optimizer",
+    "status": "done",
+    "tool": "image-optimizer"
+  },
+  {
+    "ref": "batch-images",
+    "status": "covered",
+    "tool": "batch-compress"
+  },
+  {
+    "ref": "batch-resize",
+    "status": "done",
+    "tool": "batch-resize"
+  },
+  {
+    "ref": "batch-convert",
+    "status": "done",
+    "tool": "batch-convert"
+  },
+  {
+    "ref": "batch-compress",
+    "status": "done",
+    "tool": "batch-compress"
+  },
+  {
+    "ref": "image-dimensions",
+    "status": "done",
+    "tool": "image-dimensions"
+  },
+  {
+    "ref": "image-effects",
+    "status": "done",
+    "tool": "image-effects"
+  },
+  {
+    "ref": "grayscale-image",
+    "status": "done",
+    "tool": "grayscale-image"
+  },
+  {
+    "ref": "sepia-filter",
+    "status": "done",
+    "tool": "sepia-filter"
+  },
+  {
+    "ref": "invert-image",
+    "status": "done",
+    "tool": "invert-image"
+  },
+  {
+    "ref": "duotone-generator",
+    "status": "done",
+    "tool": "duotone-generator"
+  },
+  {
+    "ref": "posterize-image",
+    "status": "done",
+    "tool": "posterize-image"
+  },
+  {
+    "ref": "threshold-image",
+    "status": "done",
+    "tool": "threshold-image"
+  },
+  {
+    "ref": "emboss-image",
+    "status": "done",
+    "tool": "emboss-image"
+  },
+  {
+    "ref": "edge-detection",
+    "status": "done",
+    "tool": "edge-detection"
+  },
+  {
+    "ref": "photo-to-sketch",
+    "status": "done",
+    "tool": "photo-to-sketch"
+  },
+  {
+    "ref": "halftone-generator",
+    "status": "done",
+    "tool": "halftone-generator"
+  },
+  {
+    "ref": "pixel-art-maker",
+    "status": "done",
+    "tool": "pixel-art-maker"
+  },
+  {
+    "ref": "colorize-image",
+    "status": "done",
+    "tool": "colorize-image"
+  },
+  {
+    "ref": "vignette-effect",
+    "status": "done",
+    "tool": "vignette-effect"
+  },
+  {
+    "ref": "film-grain",
+    "status": "done",
+    "tool": "film-grain"
+  },
+  {
+    "ref": "blur-image",
+    "status": "done",
+    "tool": "blur-image"
+  },
+  {
+    "ref": "sharpen-image",
+    "status": "done",
+    "tool": "sharpen-image"
+  },
+  {
+    "ref": "gamma-correction",
+    "status": "done",
+    "tool": "gamma-correction"
+  },
+  {
+    "ref": "hue-shift",
+    "status": "done",
+    "tool": "hue-shift"
+  },
+  {
+    "ref": "solarize-image",
+    "status": "done",
+    "tool": "solarize-image"
+  },
+  {
+    "ref": "image-transform",
+    "status": "covered",
+    "tool": "batch-rotate"
+  },
+  {
+    "ref": "image-flip",
+    "status": "done",
+    "tool": "image-flip"
+  },
+  {
+    "ref": "batch-rotate",
+    "status": "done",
+    "tool": "batch-rotate"
+  },
+  {
+    "ref": "batch-crop",
+    "status": "done",
+    "tool": "batch-crop"
+  },
+  {
+    "ref": "image-border",
+    "status": "done",
+    "tool": "image-border"
+  },
+  {
+    "ref": "rounded-corners",
+    "status": "done",
+    "tool": "rounded-corners"
+  },
+  {
+    "ref": "circle-crop",
+    "status": "done",
+    "tool": "circle-crop"
+  },
+  {
+    "ref": "jpg-to-png",
+    "status": "done",
+    "tool": "image-to-png"
+  },
+  {
+    "ref": "png-to-jpg",
+    "status": "done",
+    "tool": "image-to-jpg"
+  },
+  {
+    "ref": "jpg-to-webp",
+    "status": "done",
+    "tool": "image-to-webp"
+  },
+  {
+    "ref": "png-to-webp",
+    "status": "covered",
+    "tool": "image-to-webp"
+  },
+  {
+    "ref": "webp-to-jpg",
+    "status": "covered",
+    "tool": "image-to-jpg"
+  },
+  {
+    "ref": "webp-to-png",
+    "status": "covered",
+    "tool": "image-to-png"
+  },
+  {
+    "ref": "avif-to-jpg",
+    "status": "covered",
+    "tool": "image-to-jpg"
+  },
+  {
+    "ref": "avif-to-png",
+    "status": "covered",
+    "tool": "image-to-png"
+  },
+  {
+    "ref": "bmp-to-png",
+    "status": "covered",
+    "tool": "image-to-png"
+  },
+  {
+    "ref": "gif-to-png",
+    "status": "covered",
+    "tool": "image-to-png"
+  },
+  {
+    "ref": "exif-viewer",
+    "status": "done",
+    "tool": "exif-viewer"
+  },
+  {
+    "ref": "exif-remover",
+    "status": "covered",
+    "tool": "remove-metadata"
+  },
+  {
+    "ref": "svg-to-png",
+    "status": "done",
+    "tool": "svg-to-png"
+  }
+]

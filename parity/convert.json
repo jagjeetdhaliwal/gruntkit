@@ -1,0 +1,217 @@
+[
+  {
+    "ref": "unit-converter",
+    "status": "done",
+    "tool": "unit-converter"
+  },
+  {
+    "ref": "time-calculator",
+    "status": "done",
+    "tool": "time-calculator"
+  },
+  {
+    "ref": "date-difference",
+    "status": "done",
+    "tool": "date-difference"
+  },
+  {
+    "ref": "timezone-converter",
+    "status": "done",
+    "tool": "timezone-converter"
+  },
+  {
+    "ref": "world-clock",
+    "status": "done",
+    "tool": "world-clock"
+  },
+  {
+    "ref": "week-number",
+    "status": "done",
+    "tool": "week-number"
+  },
+  {
+    "ref": "iso-8601-formatter",
+    "status": "done",
+    "tool": "iso-8601-formatter"
+  },
+  {
+    "ref": "relative-time",
+    "status": "done",
+    "tool": "relative-time"
+  },
+  {
+    "ref": "countdown-timer",
+    "status": "covered",
+    "tool": "duration-calculator"
+  },
+  {
+    "ref": "duration-calculator",
+    "status": "done",
+    "tool": "duration-calculator"
+  },
+  {
+    "ref": "working-days",
+    "status": "done",
+    "tool": "working-days"
+  },
+  {
+    "ref": "add-days",
+    "status": "done",
+    "tool": "add-days"
+  },
+  {
+    "ref": "random-number",
+    "status": "done",
+    "tool": "random-number"
+  },
+  {
+    "ref": "random-color",
+    "status": "done",
+    "tool": "random-color"
+  },
+  {
+    "ref": "random-name",
+    "status": "done",
+    "tool": "random-name"
+  },
+  {
+    "ref": "random-picker",
+    "status": "done",
+    "tool": "random-picker"
+  },
+  {
+    "ref": "dice-roller",
+    "status": "done",
+    "tool": "dice-roller"
+  },
+  {
+    "ref": "number-base-converter",
+    "status": "done",
+    "tool": "number-base-converter"
+  },
+  {
+    "ref": "roman-numerals",
+    "status": "done",
+    "tool": "roman-numerals"
+  },
+  {
+    "ref": "number-to-words",
+    "status": "done",
+    "tool": "number-to-words"
+  },
+  {
+    "ref": "amount-in-words",
+    "status": "done",
+    "tool": "amount-in-words"
+  },
+  {
+    "ref": "password-generator",
+    "status": "covered",
+    "tool": "password-generate"
+  },
+  {
+    "ref": "passphrase-generator",
+    "status": "done",
+    "tool": "passphrase-generator"
+  },
+  {
+    "ref": "random-string",
+    "status": "done",
+    "tool": "random-string"
+  },
+  {
+    "ref": "secret-generator",
+    "status": "done",
+    "tool": "secret-generator"
+  },
+  {
+    "ref": "random-hex",
+    "status": "done",
+    "tool": "random-hex"
+  },
+  {
+    "ref": "random-base64",
+    "status": "done",
+    "tool": "random-base64"
+  },
+  {
+    "ref": "pin-generator",
+    "status": "done",
+    "tool": "pin-generator"
+  },
+  {
+    "ref": "encrypt-file",
+    "status": "skipped",
+    "reason": "needs file/binary input"
+  },
+  {
+    "ref": "decrypt-file",
+    "status": "skipped",
+    "reason": "needs file/binary input"
+  },
+  {
+    "ref": "encrypt-text",
+    "status": "done",
+    "tool": "encrypt-text"
+  },
+  {
+    "ref": "decrypt-text",
+    "status": "done",
+    "tool": "decrypt-text"
+  },
+  {
+    "ref": "totp-generator",
+    "status": "done",
+    "tool": "totp-generator"
+  },
+  {
+    "ref": "key-pair-generator",
+    "status": "done",
+    "tool": "key-pair-generator"
+  },
+  {
+    "ref": "ssh-key-generator",
+    "status": "done",
+    "tool": "ssh-key-generator"
+  },
+  {
+    "ref": "rsa-key-generator",
+    "status": "done",
+    "tool": "rsa-key-generator"
+  },
+  {
+    "ref": "area-converter",
+    "status": "done",
+    "tool": "area-converter"
+  },
+  {
+    "ref": "bytes-converter",
+    "status": "done",
+    "tool": "bytes-converter"
+  },
+  {
+    "ref": "length-converter",
+    "status": "done",
+    "tool": "length-converter"
+  },
+  {
+    "ref": "speed-converter",
+    "status": "done",
+    "tool": "speed-converter"
+  },
+  {
+    "ref": "temperature-converter",
+    "status": "done",
+    "tool": "temperature-converter"
+  },
+  {
+    "ref": "volume-converter",
+    "status": "done",
+    "tool": "volume-converter"
+  },
+  {
+    "ref": "weight-converter",
+    "status": "done",
+    "tool": "weight-converter"
+  }
+]

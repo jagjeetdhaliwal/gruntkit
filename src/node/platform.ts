@@ -1,0 +1,54 @@
+// The Node implementation of the platform layer. Graphics come from
+// @napi-rs/canvas, which implements the Canvas 2D API natively.
+import { ToolError } from '../errors.ts';
+import type { Graphics, PdfReader, Platform, Surface } from '../platform.ts';
+
+async function loadGraphics(): Promise<Graphics | undefined> {
+  let canvasKit: typeof import('@napi-rs/canvas');
+  try {
+    canvasKit = await import('@napi-rs/canvas');
+  } catch {
+    return undefined; // Not installed on this system: graphics tools report that they are unavailable.
+  }
+  const { createCanvas, loadImage } = canvasKit;
+
+  const create = (width: number, height: number): Surface => {
+    const canvas = createCanvas(width, height);
+    return {
+      width,
+      height,
+      context: canvas.getContext('2d') as unknown as OffscreenCanvasRenderingContext2D,
+      source: canvas as unknown as CanvasImageSource,
+    };
+  };
+
+  return {
+    create,
+    async decode(bytes) {
+      let image: Awaited<ReturnType<typeof loadImage>>;
+      try {
+        image = await loadImage(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+      } catch {
+        throw new ToolError('This file is not an image that can be read');
+      }
+      const surface = create(image.width, image.height);
+      surface.context.drawImage(image as unknown as CanvasImageSource, 0, 0);
+      return surface;
+    },
+    async encode(surface, format, quality) {
+      const canvas = surface.source as unknown as import('@napi-rs/canvas').Canvas;
+      const q = Math.round(Math.min(1, Math.max(0, quality ?? 0.9)) * 100);
+      if (format === 'png') return new Uint8Array(await canvas.encode('png'));
+      if (format === 'avif') return new Uint8Array(await canvas.encode('avif', { quality: q }));
+      return new Uint8Array(await canvas.encode(format, q));
+    },
+  };
+}
+
+let cached: Promise<Platform> | undefined;
+
+export function nodePlatform(): Promise<Platform> {
+  const pdfReader = () => import('pdfjs-dist/legacy/build/pdf.mjs') as unknown as Promise<PdfReader>;
+  cached ??= loadGraphics().then((graphics) => (graphics ? { graphics, pdfReader } : { pdfReader }));
+  return cached;
+}

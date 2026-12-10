@@ -1,0 +1,233 @@
+import { ToolError, type Engine } from '../../registry.ts';
+
+export function parseJson(input: string, label = 'JSON'): unknown {
+  try {
+    return JSON.parse(input);
+  } catch (error) {
+    throw new ToolError(`Invalid ${label}: ${(error as Error).message}`);
+  }
+}
+
+export const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Define an own property, so a "__proto__" key is data like any other. */
+export function setOwn(target: object, key: string | number, value: unknown): void {
+  Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true });
+}
+
+const PLAIN_KEY = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+export type PathPart = string | number;
+
+/** `a.b[0]["odd key"]`: dots for identifier-like keys, JSON strings in brackets for the rest. */
+export function formatPath(parts: readonly PathPart[]): string {
+  let path = '';
+  for (const part of parts) {
+    if (typeof part === 'number') path += `[${part}]`;
+    else if (PLAIN_KEY.test(part)) path += path === '' ? part : `.${part}`;
+    else path += `[${JSON.stringify(part)}]`;
+  }
+  return path;
+}
+
+export function parsePath(path: string): PathPart[] {
+  const parts: PathPart[] = [];
+  const fail = (why: string): never => {
+    throw new ToolError(`Bad path ${JSON.stringify(path)}: ${why}. Paths look like a.b[0]["odd key"]`);
+  };
+  let i = 0;
+  while (i < path.length) {
+    if (path[i] === '[') {
+      if (path[i + 1] === '"') {
+        let end = i + 2;
+        while (end < path.length && path[end] !== '"') end += path[end] === '\\' ? 2 : 1;
+        if (end >= path.length || path[end + 1] !== ']') fail('a quoted key is not closed with "]');
+        let key: unknown;
+        try { key = JSON.parse(path.slice(i + 1, end + 1)); } catch { fail('a quoted key is not a valid JSON string'); }
+        parts.push(key as string);
+        i = end + 2;
+      } else {
+        const match = /^\[(0|[1-9]\d*)\]/.exec(path.slice(i));
+        if (!match) fail('an array index must be a whole number in brackets');
+        parts.push(Number(match![1]));
+        i += match![0].length;
+      }
+    } else {
+      if (parts.length > 0) {
+        if (path[i] !== '.') fail(`unexpected "${path[i]}" at position ${i}`);
+        i++;
+      }
+      const match = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(path.slice(i));
+      if (!match) fail(`expected a key at position ${i}`);
+      parts.push(match![0]);
+      i += match![0].length;
+    }
+  }
+  return parts;
+}
+
+function flatten(value: unknown, parts: PathPart[], out: Record<string, unknown>): void {
+  const entries: [PathPart, unknown][] | undefined = Array.isArray(value)
+    ? value.map((item, i) => [i, item])
+    : isObject(value) ? Object.entries(value) : undefined;
+  if (!entries || entries.length === 0) {
+    setOwn(out, formatPath(parts), value);
+    return;
+  }
+  for (const [key, child] of entries) {
+    parts.push(key);
+    flatten(child, parts, out);
+    parts.pop();
+  }
+}
+
+function unflatten(flat: Record<string, unknown>): unknown {
+  const paths = Object.keys(flat);
+  if (paths.includes('')) {
+    if (paths.length > 1) throw new ToolError('The empty path "" stands for the whole document, so it must be the only key');
+    return flat[''];
+  }
+  if (paths.length === 0) return {};
+  const built = new WeakSet<object>();
+  const make = (part: PathPart): object => {
+    const container = typeof part === 'number' ? [] : {};
+    built.add(container);
+    return container;
+  };
+  let root: object | undefined;
+  for (const path of paths) {
+    const parts = parsePath(path);
+    const conflict = (): never => {
+      throw new ToolError(`Path ${JSON.stringify(path)} conflicts with another path: the same place cannot be both a value and a container, or both an array and an object`);
+    };
+    root ??= make(parts[0]!);
+    let node: object = root;
+    parts.forEach((part, depth) => {
+      if (Array.isArray(node) !== (typeof part === 'number')) conflict();
+      const holder = node as Record<PathPart, unknown>;
+      const exists = Object.hasOwn(holder, part);
+      if (depth === parts.length - 1) {
+        if (exists) conflict();
+        setOwn(holder, part, flat[path]);
+        return;
+      }
+      if (!exists) setOwn(holder, part, make(parts[depth + 1]!));
+      const next = holder[part];
+      if (typeof next !== 'object' || next === null || !built.has(next)) conflict();
+      node = next as object;
+    });
+  }
+  const checkDense = (node: unknown, parts: PathPart[]): void => {
+    if (typeof node !== 'object' || node === null || !built.has(node)) return;
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        if (!(i in node)) throw new ToolError(`The array at "${formatPath(parts)}" has no index ${i}; array indexes must run from 0 without gaps`);
+      }
+    }
+    for (const [key, child] of Object.entries(node)) checkDense(child, [...parts, Array.isArray(node) ? Number(key) : key]);
+  };
+  checkDense(root, []);
+  return root;
+}
+
+const clampIndent = (indent: number) => Math.min(10, Math.max(0, Math.trunc(indent)));
+
+export const jsonFlatten: Engine = {
+  id: 'json-flatten',
+  params: {
+    input: { type: 'text', description: 'The JSON document.', required: true },
+    op: { type: 'enum', values: ['flatten', 'unflatten'], description: 'Direction.', required: true },
+    indent: { type: 'number', description: 'Spaces per indent level in the output (0-10).', default: 2 },
+  },
+  run({ input, op, indent }) {
+    const parsed = parseJson(input);
+    if (op === 'flatten') {
+      const out: Record<string, unknown> = {};
+      flatten(parsed, [], out);
+      return { text: JSON.stringify(out, null, clampIndent(indent)), data: { keys: Object.keys(out).length } };
+    }
+    if (!isObject(parsed)) throw new ToolError('Expected a JSON object whose keys are paths such as "a.b[0]"');
+    return { text: JSON.stringify(unflatten(parsed), null, clampIndent(indent)) };
+  },
+};
+
+export const jsonString: Engine = {
+  id: 'json-string',
+  params: {
+    input: { type: 'text', description: 'The text to escape, or the escaped text to decode.', required: true },
+    op: { type: 'enum', values: ['escape', 'unescape'], description: 'Direction.', required: true },
+    quotes: { type: 'boolean', description: 'Wrap the result in double quotes, making a complete JSON string literal.', default: false },
+  },
+  run({ input, op, quotes }) {
+    if (op === 'escape') {
+      const literal = JSON.stringify(input);
+      return { text: quotes ? literal : literal.slice(1, -1) };
+    }
+    const body = input.trim();
+    const literal = body.startsWith('"') ? body : `"${input}"`;
+    let value: unknown;
+    try { value = JSON.parse(literal); } catch (error) {
+      throw new ToolError(`Not a valid JSON string body: ${(error as Error).message}. Quotes, backslashes and line breaks must be escaped`);
+    }
+    if (typeof value !== 'string') throw new ToolError('Expected the contents of one JSON string');
+    return { text: value };
+  },
+};
+
+// ------------------------------------------------------------------- diff
+
+function equal(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, i) => equal(item, b[i]));
+  if (isObject(a) && isObject(b)) {
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && equal(a[key], b[key]));
+  }
+  return false;
+}
+
+type Change =
+  | { op: 'add'; path: string; after: unknown }
+  | { op: 'remove'; path: string; before: unknown }
+  | { op: 'change'; path: string; before: unknown; after: unknown };
+
+function diff(before: unknown, after: unknown, parts: PathPart[], changes: Change[]): void {
+  const path = () => `$${parts.length && typeof parts[0] === 'string' && PLAIN_KEY.test(parts[0]) ? '.' : ''}${formatPath(parts)}`;
+  const visit = (key: PathPart, inBefore: boolean, inAfter: boolean, a: unknown, b: unknown) => {
+    parts.push(key);
+    if (inBefore && inAfter) diff(a, b, parts, changes);
+    else if (inBefore) changes.push({ op: 'remove', path: path(), before: a });
+    else changes.push({ op: 'add', path: path(), after: b });
+    parts.pop();
+  };
+  if (Array.isArray(before) && Array.isArray(after)) {
+    for (let i = 0; i < Math.max(before.length, after.length); i++) visit(i, i < before.length, i < after.length, before[i], after[i]);
+  } else if (isObject(before) && isObject(after)) {
+    const keys = [...Object.keys(before), ...Object.keys(after).filter((key) => !Object.hasOwn(before, key))];
+    for (const key of keys) {
+      const inBefore = Object.hasOwn(before, key), inAfter = Object.hasOwn(after, key);
+      visit(key, inBefore, inAfter, inBefore ? before[key] : undefined, inAfter ? after[key] : undefined);
+    }
+  } else if (!equal(before, after)) changes.push({ op: 'change', path: path(), before, after });
+}
+
+export const jsonDiff: Engine = {
+  id: 'json-diff',
+  params: {
+    before: { type: 'text', description: 'The original JSON document.', required: true },
+    after: { type: 'text', description: 'The changed JSON document.', required: true },
+  },
+  run({ before, after }) {
+    const changes: Change[] = [];
+    diff(parseJson(before, 'JSON in "before"'), parseJson(after, 'JSON in "after"'), [], changes);
+    const count = (op: Change['op']) => changes.filter((change) => change.op === op).length;
+    const data = { identical: changes.length === 0, added: count('add'), removed: count('remove'), changed: count('change'), changes };
+    const lines = changes.map((change) => {
+      if (change.op === 'add') return `+ ${change.path}: ${JSON.stringify(change.after)}`;
+      if (change.op === 'remove') return `- ${change.path}: ${JSON.stringify(change.before)}`;
+      return `~ ${change.path}: ${JSON.stringify(change.before)} -> ${JSON.stringify(change.after)}`;
+    });
+    return { text: changes.length === 0 ? 'identical' : lines.join('\n'), data };
+  },
+};

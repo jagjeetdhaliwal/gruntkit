@@ -1,0 +1,167 @@
+[
+  {
+    "ref": "placeholder-image",
+    "status": "done",
+    "tool": "placeholder-image"
+  },
+  {
+    "ref": "color-tools",
+    "status": "done",
+    "tool": "color-convert"
+  },
+  {
+    "ref": "palette-generator",
+    "status": "done",
+    "tool": "palette-generator"
+  },
+  {
+    "ref": "gradient-generator",
+    "status": "done",
+    "tool": "gradient-generator"
+  },
+  {
+    "ref": "css-shadow",
+    "status": "done",
+    "tool": "css-shadow"
+  },
+  {
+    "ref": "border-radius",
+    "status": "done",
+    "tool": "border-radius"
+  },
+  {
+    "ref": "contrast-checker",
+    "status": "done",
+    "tool": "contrast-checker"
+  },
+  {
+    "ref": "type-scale",
+    "status": "done",
+    "tool": "type-scale"
+  },
+  {
+    "ref": "svg-tools",
+    "status": "skipped",
+    "reason": "Interactive-only: an SVG viewer has no text output. svg-optimizer and svg-inspector cover its code and inspect views."
+  },
+  {
+    "ref": "svg-optimizer",
+    "status": "done",
+    "tool": "svg-optimizer"
+  },
+  {
+    "ref": "svg-to-png",
+    "status": "skipped",
+    "reason": "Needs rasterisation to a binary PNG, which a text-in/text-out tool without a rendering dependency cannot produce."
+  },
+  {
+    "ref": "svg-inspector",
+    "status": "done",
+    "tool": "svg-inspector"
+  },
+  {
+    "ref": "spacing-calculator",
+    "status": "done",
+    "tool": "spacing-calculator"
+  },
+  {
+    "ref": "text-shadow-generator",
+    "status": "done",
+    "tool": "text-shadow-generator"
+  },
+  {
+    "ref": "glassmorphism-generator",
+    "status": "done",
+    "tool": "glassmorphism-generator"
+  },
+  {
+    "ref": "neumorphism-generator",
+    "status": "done",
+    "tool": "neumorphism-generator"
+  },
+  {
+    "ref": "neo-brutalism-generator",
+    "status": "done",
+    "tool": "neo-brutalism-generator"
+  },
+  {
+    "ref": "css-button-generator",
+    "status": "done",
+    "tool": "css-button-generator"
+  },
+  {
+    "ref": "css-blob-generator",
+    "status": "done",
+    "tool": "css-blob-generator"
+  },
+  {
+    "ref": "css-noise-generator",
+    "status": "done",
+    "tool": "css-noise-generator"
+  },
+  {
+    "ref": "clamp-generator",
+    "status": "done",
+    "tool": "clamp-generator"
+  },
+  {
+    "ref": "responsive-font-calculator",
+    "status": "covered",
+    "tool": "clamp-generator"
+  },
+  {
+    "ref": "background-generator",
+    "status": "covered",
+    "tool": "mesh-gradient-generator"
+  },
+  {
+    "ref": "mesh-gradient-generator",
+    "status": "done",
+    "tool": "mesh-gradient-generator"
+  },
+  {
+    "ref": "pattern-generator",
+    "status": "done",
+    "tool": "pattern-generator"
+  },
+  {
+    "ref": "noise-texture-generator",
+    "status": "done",
+    "tool": "noise-texture-generator"
+  },
+  {
+    "ref": "css-pattern-generator",
+    "status": "covered",
+    "tool": "pattern-generator"
+  },
+  {
+    "ref": "qr-generator",
+    "status": "done",
+    "tool": "qr-generator"
+  },
+  {
+    "ref": "wifi-qr",
+    "status": "done",
+    "tool": "wifi-qr"
+  },
+  {
+    "ref": "vcard-qr",
+    "status": "done",
+    "tool": "vcard-qr"
+  },
+  {
+    "ref": "barcode-generator",
+    "status": "done",
+    "tool": "barcode-generator"
+  },
+  {
+    "ref": "ean-barcode",
+    "status": "done",
+    "tool": "ean-barcode"
+  },
+  {
+    "ref": "upc-barcode",
+    "status": "done",
+    "tool": "upc-barcode"
+  }
+]

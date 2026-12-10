@@ -1,60 +1,29 @@
-import { defineTool, type Tool } from './registry.ts';
-import { json } from './engines/json.ts';
-import { jsonCsv } from './engines/json-csv.ts';
-import { base64, url } from './engines/encoding.ts';
-import { hash, jwt, password, uuid } from './engines/security.ts';
-import { textCase, textDiff, textStats } from './engines/text.ts';
-import { timestamp } from './engines/time.ts';
+import type { Tool } from './registry.ts';
+import { coreTools } from './tools/core.ts';
+import { dataTools } from './tools/data.ts';
+import { developerTools } from './tools/developer.ts';
+import { textTools } from './tools/text.ts';
+import { calcTools } from './tools/calc.ts';
+import { convertTools } from './tools/convert.ts';
+import { designTools } from './tools/design.ts';
+import { pdfTools } from './tools/pdf.ts';
+import { filesTools } from './tools/files.ts';
+import { imagesTools } from './tools/images.ts';
+import { composeTools } from './tools/compose.ts';
 
-// To add a tool: write or reuse an engine, then add one record here.
-export const tools: Tool[] = [
-  defineTool(json, { id: 'json-format', name: 'JSON Format', category: 'data', preset: { mode: 'format' },
-    description: 'Pretty-print JSON with a chosen indent, optionally sorting keys.', keywords: ['beautify', 'pretty print', 'indent'] }),
-  defineTool(json, { id: 'json-minify', name: 'JSON Minify', category: 'data', preset: { mode: 'minify', indent: 0 },
-    description: 'Strip all whitespace from JSON.', keywords: ['compress', 'compact'] }),
-  defineTool(json, { id: 'json-validate', name: 'JSON Validate', category: 'data', preset: { mode: 'validate', indent: 0, sortKeys: false },
-    description: 'Check whether text is valid JSON and report where it breaks.', keywords: ['lint', 'syntax', 'check'] }),
-  defineTool(jsonCsv, { id: 'csv-to-json', name: 'CSV to JSON', category: 'data', preset: { direction: 'csv-to-json' },
-    description: 'Turn CSV rows into a JSON array of objects, using the first row as keys.', keywords: ['convert', 'spreadsheet'] }),
-  defineTool(jsonCsv, { id: 'json-to-csv', name: 'JSON to CSV', category: 'data', preset: { direction: 'json-to-csv' },
-    description: 'Flatten a JSON array of objects into CSV with correct quoting.', keywords: ['convert', 'spreadsheet', 'export'] }),
+// Each group lives in src/tools/<group>.ts and exports `<group>Tools`. The website loads one group at a time.
+export const groups: Record<string, Tool[]> = {
+  core: coreTools, data: dataTools, developer: developerTools, text: textTools, calc: calcTools, convert: convertTools,
+  design: designTools, pdf: pdfTools, files: filesTools, images: imagesTools, compose: composeTools,
+};
 
-  defineTool(base64, { id: 'base64-encode', name: 'Base64 Encode', category: 'encoding', preset: { direction: 'encode' },
-    description: 'Encode UTF-8 text as Base64.', keywords: ['b64'] }),
-  defineTool(base64, { id: 'base64-decode', name: 'Base64 Decode', category: 'encoding', preset: { direction: 'decode' },
-    description: 'Decode Base64 (standard or URL-safe) back to UTF-8 text.', keywords: ['b64'] }),
-  defineTool(url, { id: 'url-encode', name: 'URL Encode', category: 'encoding', preset: { direction: 'encode' },
-    description: 'Percent-encode text for use in a URL component.', keywords: ['percent', 'escape', 'query string'] }),
-  defineTool(url, { id: 'url-decode', name: 'URL Decode', category: 'encoding', preset: { direction: 'decode' },
-    description: 'Decode a percent-encoded string.', keywords: ['percent', 'unescape'] }),
+/** Every tool, in one list. */
+export const tools: Tool[] = Object.values(groups).flat();
 
-  defineTool(hash, { id: 'hash-sha256', name: 'SHA-256 Hash', category: 'security', preset: { algorithm: 'SHA-256' },
-    description: 'Compute the SHA-256 digest of text, as hex.', keywords: ['checksum', 'digest'] }),
-  defineTool(hash, { id: 'hash-sha512', name: 'SHA-512 Hash', category: 'security', preset: { algorithm: 'SHA-512' },
-    description: 'Compute the SHA-512 digest of text, as hex.', keywords: ['checksum', 'digest'] }),
-  defineTool(hash, { id: 'hash-sha1', name: 'SHA-1 Hash', category: 'security', preset: { algorithm: 'SHA-1' },
-    description: 'Compute the SHA-1 digest of text, as hex. For checksums only; SHA-1 is not collision-resistant.', keywords: ['checksum', 'digest', 'git'] }),
-  defineTool(jwt, { id: 'jwt-decode', name: 'JWT Decode', category: 'security',
-    description: 'Decode a JWT header and payload and read its dates. Does not verify the signature.', keywords: ['token', 'bearer', 'claims'] }),
-  defineTool(password, { id: 'password-generate', name: 'Password Generate', category: 'security',
-    description: 'Generate cryptographically random passwords.', keywords: ['random', 'secret'] }),
-  defineTool(uuid, { id: 'uuid-generate', name: 'UUID Generate', category: 'security',
-    description: 'Generate random version 4 UUIDs.', keywords: ['guid', 'random', 'id'] }),
-
-  defineTool(textStats, { id: 'text-stats', name: 'Text Stats', category: 'text',
-    description: 'Count characters, words, lines and UTF-8 bytes exactly.', keywords: ['word count', 'length', 'character count'] }),
-  defineTool(textCase, { id: 'case-convert', name: 'Case Convert', category: 'text',
-    description: 'Convert text between lower, upper, title, camel, pascal, snake, kebab and constant case.', keywords: ['camelCase', 'snake_case', 'rename'] }),
-  defineTool(textCase, { id: 'slugify', name: 'Slugify', category: 'text', preset: { to: 'kebab' },
-    description: 'Turn any text into a lowercase, hyphenated, accent-free slug.', keywords: ['url', 'kebab', 'permalink'] }),
-  defineTool(textDiff, { id: 'text-diff', name: 'Text Diff', category: 'text',
-    description: 'Line-by-line diff of two texts, with added and removed counts.', keywords: ['compare', 'changes'] }),
-
-  defineTool(timestamp, { id: 'timestamp-convert', name: 'Timestamp Convert', category: 'time',
-    description: 'Convert between Unix timestamps and ISO 8601 dates, or get the current time.', keywords: ['epoch', 'unix', 'date', 'now'] }),
-];
-
-const byId = new Map(tools.map((tool) => [tool.id, tool]));
-if (byId.size !== tools.length) throw new Error('Duplicate tool id in registry');
+const byId = new Map<string, Tool>();
+for (const tool of tools) {
+  if (byId.has(tool.id)) throw new Error(`Duplicate tool id in registry: ${tool.id}`);
+  byId.set(tool.id, tool);
+}
 
 export const getTool = (id: string): Tool | undefined => byId.get(id);

@@ -1,0 +1,482 @@
+import { ToolError, type Engine, type Param } from '../../registry.ts';
+import { parseCsv } from '../json-csv.ts';
+
+// Shared CSV helpers. Row numbers in messages count the header as row 1.
+
+export function resolveDelimiter(value: string, name = 'delimiter'): string {
+  if (value === '\\t' || value === 'tab') return '\t';
+  if (value.length !== 1) throw new ToolError(`${name} must be exactly one character (use \\t for tab)`);
+  if (value === '"' || value === '\n' || value === '\r') throw new ToolError(`${name} cannot be a double quote or a line break`);
+  return value;
+}
+
+/** Quote a field per RFC 4180 when it holds the delimiter, a quote or a line break. */
+export function csvCell(text: string, delimiter: string, quoteAll = false): string {
+  return quoteAll || text.includes('"') || text.includes(delimiter) || /[\r\n]/.test(text)
+    ? `"${text.replaceAll('"', '""')}"`
+    : text;
+}
+
+export function writeCsv(rows: readonly (readonly string[])[], delimiter: string, quoteAll = false): string {
+  const lines = rows.map((row) =>
+    // A lone empty field would read back as a blank line, so it is always quoted.
+    row.length === 1 && row[0] === '' ? '""' : row.map((value) => csvCell(value, delimiter, quoteAll)).join(delimiter));
+  const last = rows.at(-1);
+  // A final `""` with no line break after it is dropped by the parser.
+  return lines.join('\n') + (last && last.length === 1 && last[0] === '' ? '\n' : '');
+}
+
+const stripBom = (input: string) => (input.charCodeAt(0) === 0xfeff ? input.slice(1) : input);
+
+const isBlankLine = (row: readonly string[], width: number) => width !== 1 && row.length === 1 && row[0] === '';
+
+export interface Table { header: string[]; rows: string[][] }
+
+/** Parse CSV with a header row. Blank lines are skipped; a row of the wrong width is an error. */
+export function readTable(input: string, delimiter: string): Table {
+  const all = parseCsv(stripBom(input), delimiter);
+  const header = all[0];
+  if (!header) throw new ToolError('The CSV is empty');
+  const rows: string[][] = [];
+  for (let i = 1; i < all.length; i++) {
+    const row = all[i]!;
+    if (isBlankLine(row, header.length)) continue;
+    if (row.length !== header.length) {
+      throw new ToolError(`Row ${i + 1} has ${row.length} fields but the header has ${header.length}; fix the row or the delimiter (csv-validator lists every such row)`);
+    }
+    rows.push(row);
+  }
+  return { header, rows };
+}
+
+function columnIndex(header: readonly string[], name: string): number {
+  let matches = header.flatMap((column, i) => (column === name ? [i] : []));
+  if (matches.length === 0) matches = header.flatMap((column, i) => (column.trim() === name.trim() ? [i] : []));
+  if (matches.length === 0) throw new ToolError(`No column named "${name}" (columns: ${header.join(', ')})`);
+  if (matches.length > 1) throw new ToolError(`Column name "${name}" appears ${matches.length} times in the header; rename the duplicates first`);
+  return matches[0]!;
+}
+
+/** A comma-separated list of column names; a name holding a comma can be double-quoted. */
+function columnList(header: readonly string[], list: string): number[] {
+  const names = parseCsv(list, ',')[0] ?? [];
+  const indexes = names.map((name) => columnIndex(header, name));
+  if (new Set(indexes).size !== indexes.length) throw new ToolError('A column is listed more than once');
+  return indexes;
+}
+
+const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+const INTEGER = /^[+-]?\d+$/;
+
+function cellNumber(value: string): number | undefined {
+  const text = value.trim();
+  if (!NUMBER.test(text)) return undefined;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** Round to 12 significant digits, which hides binary floating-point noise. */
+export const round12 = (n: number) => Number(n.toPrecision(12));
+
+const inputParam: Param = { type: 'text', description: 'The CSV text; the first row is the header.', required: true };
+const delimiterParam: Param = { type: 'string', description: 'Field separator, one character (use \\t for tab).', default: ',' };
+
+// ---------------------------------------------------------------- convert
+
+export const csvConvert: Engine = {
+  id: 'csv-convert',
+  params: {
+    input: { type: 'text', description: 'The delimited text to convert.', required: true },
+    delimiter: { type: 'string', description: 'Field separator of the input, one character (use \\t for tab).', default: ',' },
+    outputDelimiter: { type: 'string', description: 'Field separator of the output, one character (use \\t for tab). Empty keeps the input separator.', default: '' },
+    quoting: { type: 'enum', values: ['rfc4180', 'none'], description: 'How the input is read: rfc4180 honours double-quoted fields; none treats quotes as ordinary characters and splits on every separator and line break.', default: 'rfc4180' },
+    quoteAll: { type: 'boolean', description: 'Quote every output field, not only the ones that need it.', default: false },
+  },
+  run({ input, delimiter, outputDelimiter, quoting, quoteAll }) {
+    const from = resolveDelimiter(delimiter);
+    const to = outputDelimiter === '' ? from : resolveDelimiter(outputDelimiter, 'outputDelimiter');
+    const text = stripBom(input);
+    let rows: string[][];
+    if (quoting === 'none') {
+      const lines = text.split(/\r\n|\r|\n/);
+      if (lines.at(-1) === '') lines.pop();
+      rows = lines.map((line) => line.split(from));
+    } else rows = parseCsv(text, from);
+    if (rows.length === 0) throw new ToolError('The input is empty');
+    return { text: writeCsv(rows, to, quoteAll), data: { rows: rows.length, columns: rows[0]!.length } };
+  },
+};
+
+// --------------------------------------------------------------- validate
+
+interface Issue { severity: 'error' | 'warning'; message: string; row?: number; line?: number; column?: number }
+
+const MAX_ISSUES = 100;
+
+/** Find quoting that RFC 4180 does not allow, with line and column. */
+function scanQuotes(input: string, delimiter: string): Issue[] {
+  const issues: Issue[] = [];
+  let line = 1, column = 0, quoted = false, fieldStart = true, afterQuote = false;
+  let open = { line: 1, column: 1 };
+  for (let i = 0; i < input.length && issues.length < MAX_ISSUES; i++) {
+    const ch = input[i]!;
+    column++;
+    const newline = ch === '\n' || ch === '\r';
+    if (quoted) {
+      if (ch === '"') {
+        if (input[i + 1] === '"') { i++; column++; }
+        else { quoted = false; afterQuote = true; }
+      }
+    } else if (ch === delimiter || newline) {
+      fieldStart = true; afterQuote = false;
+    } else if (afterQuote) {
+      issues.push({ severity: 'error', line, column, message: `Line ${line}, column ${column}: text after a closing quote; a quoted field must end at the separator` });
+      afterQuote = false; fieldStart = false;
+    } else if (ch === '"') {
+      if (fieldStart) { quoted = true; open = { line, column }; }
+      else issues.push({ severity: 'error', line, column, message: `Line ${line}, column ${column}: a quote inside an unquoted field; quote the whole field and double the inner quote` });
+      fieldStart = false;
+    } else fieldStart = false;
+    if (newline) {
+      if (ch === '\r' && input[i + 1] === '\n') i++;
+      line++; column = 0;
+    }
+  }
+  if (quoted) issues.push({ severity: 'error', ...open, message: `Line ${open.line}, column ${open.column}: this quoted field is never closed` });
+  return issues;
+}
+
+export const csvValidate: Engine = {
+  id: 'csv-validate',
+  params: { input: { type: 'text', description: 'The CSV text to check.', required: true }, delimiter: delimiterParam },
+  run({ input, delimiter }) {
+    const sep = resolveDelimiter(delimiter);
+    const text = stripBom(input);
+    const issues = scanQuotes(text, sep);
+    let rowCount = 0, columns = 0;
+    if (!issues.some((issue) => issue.message.endsWith('never closed'))) {
+      const all = parseCsv(text, sep);
+      const header = all[0];
+      if (!header) issues.push({ severity: 'error', message: 'The input is empty' });
+      else {
+        columns = header.length;
+        header.forEach((name, i) => {
+          if (name.trim() === '') issues.push({ severity: 'warning', row: 1, message: `Header column ${i + 1} has no name` });
+          else if (header.indexOf(name) < i) issues.push({ severity: 'warning', row: 1, message: `Header name "${name}" is repeated in column ${i + 1}` });
+        });
+        for (let i = 1; i < all.length; i++) {
+          const row = all[i]!;
+          if (isBlankLine(row, columns)) issues.push({ severity: 'warning', row: i + 1, message: `Row ${i + 1} is a blank line` });
+          else {
+            rowCount++;
+            if (row.length !== columns) issues.push({ severity: 'error', row: i + 1, message: `Row ${i + 1} has ${row.length} fields; the header has ${columns}` });
+          }
+        }
+      }
+    }
+    const errors = issues.filter((issue) => issue.severity === 'error').length;
+    const warnings = issues.length - errors;
+    const valid = errors === 0;
+    const head = valid
+      ? `valid: ${rowCount} data rows, ${columns} columns${warnings ? `, ${warnings} warning${warnings === 1 ? '' : 's'}` : ''}`
+      : `invalid: ${errors} error${errors === 1 ? '' : 's'}${warnings ? `, ${warnings} warning${warnings === 1 ? '' : 's'}` : ''}`;
+    const shown = issues.slice(0, MAX_ISSUES).map((issue) => `${issue.severity}: ${issue.message}`);
+    if (issues.length > MAX_ISSUES) shown.push(`(${issues.length - MAX_ISSUES} more not shown)`);
+    return { text: [head, ...shown].join('\n'), data: { valid, rows: rowCount, columns, errors, warnings, issues: issues.slice(0, MAX_ISSUES) } };
+  },
+};
+
+// ---------------------------------------------------------------- analyze
+
+export const csvAnalyze: Engine = {
+  id: 'csv-analyze',
+  params: { input: inputParam, delimiter: delimiterParam },
+  run({ input, delimiter }) {
+    const sep = resolveDelimiter(delimiter);
+    const { header, rows } = readTable(input, sep);
+    const seen = new Set<string>();
+    let duplicateRows = 0;
+    for (const row of rows) {
+      const key = JSON.stringify(row);
+      if (seen.has(key)) duplicateRows++;
+      else seen.add(key);
+    }
+    const columns = header.map((name, c) => {
+      const values = rows.map((row) => row[c]!.trim()).filter((value) => value !== '');
+      const missing = rows.length - values.length;
+      const base = {
+        name,
+        missing,
+        missingPercent: rows.length === 0 ? 0 : Number(((missing / rows.length) * 100).toFixed(2)),
+        distinct: new Set(values).size,
+      };
+      if (values.length === 0) return { ...base, type: 'empty' as const };
+      const numbers = values.map(cellNumber);
+      if (numbers.every((n) => n !== undefined)) {
+        const list = numbers as number[];
+        let min = Infinity, max = -Infinity, sum = 0;
+        for (const n of list) { min = Math.min(min, n); max = Math.max(max, n); sum += n; }
+        const type = values.every((value) => INTEGER.test(value)) ? 'integer' as const : 'number' as const;
+        return { ...base, type, min, max, mean: round12(sum / list.length) };
+      }
+      const lengths = values.map((value) => [...value].length);
+      const type = values.every((value) => /^(true|false)$/i.test(value)) ? 'boolean' as const : 'string' as const;
+      return { ...base, type, minLength: Math.min(...lengths), maxLength: Math.max(...lengths) };
+    });
+    const lines = columns.map((column) => {
+      let line = `${column.name}: ${column.type}, missing ${column.missing} (${column.missingPercent}%), distinct ${column.distinct}`;
+      if ('mean' in column) line += `, min ${column.min}, max ${column.max}, mean ${column.mean}`;
+      else if ('minLength' in column) line += `, length ${column.minLength}-${column.maxLength}`;
+      return line;
+    });
+    const head = `rows: ${rows.length}, columns: ${header.length}, duplicate rows: ${duplicateRows}`;
+    return { text: [head, ...lines].join('\n'), data: { rows: rows.length, columnCount: header.length, duplicateRows, columns } };
+  },
+};
+
+// ------------------------------------------------------------------ clean
+
+export const csvClean: Engine = {
+  id: 'csv-clean',
+  params: {
+    input: inputParam,
+    delimiter: delimiterParam,
+    trim: { type: 'boolean', description: 'Remove whitespace at the start and end of every field, header included.', default: true },
+    dropEmptyRows: { type: 'boolean', description: 'Remove rows whose fields are all empty.', default: true },
+    dropEmptyColumns: { type: 'boolean', description: 'Remove columns that are empty in every data row.', default: false },
+    dropDuplicates: { type: 'boolean', description: 'Remove rows identical to an earlier row, keeping the first.', default: false },
+  },
+  run({ input, delimiter, trim, dropEmptyRows, dropEmptyColumns, dropDuplicates }) {
+    const sep = resolveDelimiter(delimiter);
+    let { header, rows } = readTable(input, sep);
+    const before = { rows: rows.length, columns: header.length };
+    if (trim) {
+      header = header.map((value) => value.trim());
+      rows = rows.map((row) => row.map((value) => value.trim()));
+    }
+    if (dropEmptyRows) rows = rows.filter((row) => row.some((value) => value !== ''));
+    const emptyRowsRemoved = before.rows - rows.length;
+    if (dropDuplicates) {
+      const seen = new Set<string>();
+      rows = rows.filter((row) => {
+        const key = JSON.stringify(row);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+    const duplicatesRemoved = before.rows - emptyRowsRemoved - rows.length;
+    if (dropEmptyColumns && rows.length > 0) {
+      const keep = header.map((_, c) => rows.some((row) => row[c] !== ''));
+      header = header.filter((_, c) => keep[c]);
+      rows = rows.map((row) => row.filter((_, c) => keep[c]));
+      if (header.length === 0) throw new ToolError('Every column is empty, so nothing would be left');
+    }
+    return {
+      text: writeCsv([header, ...rows], sep),
+      data: { rows: rows.length, columns: header.length, emptyRowsRemoved, duplicatesRemoved, emptyColumnsRemoved: before.columns - header.length },
+    };
+  },
+};
+
+// ------------------------------------------------------------- duplicates
+
+export const csvDuplicates: Engine = {
+  id: 'csv-duplicates',
+  params: {
+    input: inputParam,
+    delimiter: delimiterParam,
+    columns: { type: 'string', description: 'Comma-separated column names to compare. Empty compares whole rows.', default: '' },
+    output: { type: 'enum', values: ['report', 'unique', 'duplicates'], description: 'report lists each group of matching rows; unique returns the CSV keeping the first row of each group; duplicates returns the CSV of every row that has a match.', default: 'report' },
+    ignoreCase: { type: 'boolean', description: 'Compare without regard to letter case.', default: false },
+  },
+  run({ input, delimiter, columns, output, ignoreCase }) {
+    const sep = resolveDelimiter(delimiter);
+    const { header, rows } = readTable(input, sep);
+    const indexes = columns.trim() === '' ? header.map((_, i) => i) : columnList(header, columns);
+    const groups = new Map<string, number[]>();
+    rows.forEach((row, r) => {
+      const values = indexes.map((i) => (ignoreCase ? row[i]!.toLowerCase() : row[i]!));
+      const key = JSON.stringify(values);
+      const group = groups.get(key);
+      if (group) group.push(r);
+      else groups.set(key, [r]);
+    });
+    const repeated = [...groups.values()].filter((group) => group.length > 1);
+    const duplicateRows = repeated.reduce((sum, group) => sum + group.length - 1, 0);
+    const data = {
+      rows: rows.length,
+      duplicateGroups: repeated.length,
+      duplicateRows,
+      groups: repeated.map((group) => ({ rows: group.map((r) => r + 2), values: indexes.map((i) => rows[group[0]!]![i]!) })),
+    };
+    if (output === 'unique') {
+      const first = new Set([...groups.values()].map((group) => group[0]!));
+      return { text: writeCsv([header, ...rows.filter((_, r) => first.has(r))], sep), data };
+    }
+    if (output === 'duplicates') {
+      const members = new Set(repeated.flat());
+      return { text: writeCsv([header, ...rows.filter((_, r) => members.has(r))], sep), data };
+    }
+    if (repeated.length === 0) return { text: `no duplicates in ${rows.length} rows`, data };
+    const lines = data.groups.map((group) => `rows ${group.rows.join(', ')}: ${writeCsv([group.values], sep)}`);
+    return { text: [`${duplicateRows} duplicate rows in ${repeated.length} groups (row 1 is the header)`, ...lines].join('\n'), data };
+  },
+};
+
+// ----------------------------------------------------------- split column
+
+export const csvSplitColumn: Engine = {
+  id: 'csv-split-column',
+  params: {
+    input: inputParam,
+    delimiter: delimiterParam,
+    column: { type: 'string', description: 'Name of the column to split.', required: true },
+    separator: { type: 'string', description: 'Text to split each value on (use \\t for tab).', default: ' ' },
+    maxParts: { type: 'number', description: 'Most parts to produce; the last part keeps the remainder. 0 means no limit.', default: 0 },
+    names: { type: 'string', description: 'Comma-separated names for the new columns. Empty names them <column>_1, <column>_2, ...', default: '' },
+    keepOriginal: { type: 'boolean', description: 'Keep the original column in front of the new ones.', default: false },
+  },
+  run({ input, delimiter, column, separator, maxParts, names, keepOriginal }) {
+    const sep = resolveDelimiter(delimiter);
+    const { header, rows } = readTable(input, sep);
+    const index = columnIndex(header, column);
+    const splitOn: string = separator === '\\t' ? '\t' : separator;
+    if (splitOn === '') throw new ToolError('separator must not be empty');
+    if (!Number.isInteger(maxParts) || maxParts < 0) throw new ToolError('maxParts must be a whole number, 0 or more');
+    const split = (value: string): string[] => {
+      const parts = value.split(splitOn);
+      return maxParts > 0 && parts.length > maxParts ? [...parts.slice(0, maxParts - 1), parts.slice(maxParts - 1).join(splitOn)] : parts;
+    };
+    const pieces = rows.map((row) => split(row[index]!));
+    const width = Math.max(1, ...pieces.map((parts) => parts.length));
+    let newNames = Array.from({ length: width }, (_, i) => `${header[index]}_${i + 1}`);
+    if (names.trim() !== '') {
+      newNames = (parseCsv(names, ',')[0] ?? []).map((name) => name.trim());
+      if (newNames.length < width) throw new ToolError(`names lists ${newNames.length} columns but some values split into ${width} parts; give ${width} names or set maxParts`);
+    }
+    const others = header.filter((_, i) => keepOriginal || i !== index);
+    const clash = newNames.find((name, i) => others.includes(name) || newNames.indexOf(name) < i);
+    if (clash !== undefined) throw new ToolError(`New column name "${clash}" would be a duplicate; pass different names`);
+    const expand = (row: string[], parts: string[]) => [
+      ...row.slice(0, keepOriginal ? index + 1 : index),
+      ...newNames.map((_, i) => parts[i] ?? ''),
+      ...row.slice(index + 1),
+    ];
+    const table = [expand(header, newNames), ...rows.map((row, r) => expand(row, pieces[r]!))];
+    return { text: writeCsv(table, sep), data: { rows: rows.length, columns: table[0]!.length, newColumns: newNames } };
+  },
+};
+
+// ---------------------------------------------------------- merge columns
+
+export const csvMergeColumns: Engine = {
+  id: 'csv-merge-columns',
+  params: {
+    input: inputParam,
+    delimiter: delimiterParam,
+    columns: { type: 'string', description: 'Comma-separated names of the columns to join, in the order their values should appear.', required: true },
+    separator: { type: 'string', description: 'Text placed between the joined values (use \\t for tab).', default: ' ' },
+    name: { type: 'string', description: 'Name of the merged column. Empty joins the source names with "_".', default: '' },
+    skipEmpty: { type: 'boolean', description: 'Leave empty values out, so no doubled separators appear.', default: false },
+    keepOriginals: { type: 'boolean', description: 'Keep the source columns and add the merged column after the last column.', default: false },
+  },
+  run({ input, delimiter, columns, separator, name, skipEmpty, keepOriginals }) {
+    const sep = resolveDelimiter(delimiter);
+    const { header, rows } = readTable(input, sep);
+    const indexes = columnList(header, columns);
+    if (indexes.length < 2) throw new ToolError('List at least two columns to merge');
+    const joinWith: string = separator === '\\t' ? '\t' : separator;
+    const merged = name === '' ? indexes.map((i) => header[i]!).join('_') : name;
+    const remaining = header.filter((_, i) => keepOriginals || !indexes.includes(i));
+    if (remaining.includes(merged)) throw new ToolError(`A column named "${merged}" already exists; pass a different name`);
+    const position = Math.min(...indexes);
+    const build = (row: string[], value: string) => {
+      if (keepOriginals) return [...row, value];
+      const out: string[] = [];
+      row.forEach((cell, i) => {
+        if (i === position) out.push(value);
+        if (!indexes.includes(i)) out.push(cell);
+      });
+      return out;
+    };
+    const table = [
+      build(header, merged),
+      ...rows.map((row) => build(row, indexes.map((i) => row[i]!).filter((value) => !skipEmpty || value !== '').join(joinWith))),
+    ];
+    return { text: writeCsv(table, sep), data: { rows: rows.length, columns: table[0]!.length, mergedColumn: merged } };
+  },
+};
+
+// ------------------------------------------------------------ sort/filter
+
+const filterOps = ['equals', 'not-equals', 'contains', 'not-contains', 'starts-with', 'ends-with', 'gt', 'gte', 'lt', 'lte', 'empty', 'not-empty'] as const;
+type FilterOp = (typeof filterOps)[number];
+
+const compare = <T extends string | number>(a: T, b: T) => (a < b ? -1 : a > b ? 1 : 0);
+
+export const csvSortFilter: Engine = {
+  id: 'csv-sort-filter',
+  params: {
+    input: inputParam,
+    delimiter: delimiterParam,
+    filterColumn: { type: 'string', description: 'Column to filter on. Empty means no filter.', default: '' },
+    filterOp: { type: 'enum', values: filterOps, description: 'Filter test. gt, gte, lt and lte compare as numbers when filterValue is a number (non-numeric cells never match), otherwise as text.', default: 'equals' },
+    filterValue: { type: 'string', description: 'Value the filter compares against; unused by empty and not-empty.', default: '' },
+    sortBy: { type: 'string', description: 'Column to sort by. Empty keeps the row order.', default: '' },
+    order: { type: 'enum', values: ['asc', 'desc'], description: 'Sort direction. Empty cells always sort last.', default: 'asc' },
+    sortAs: { type: 'enum', values: ['auto', 'number', 'text'], description: 'auto sorts numerically when every non-empty cell is a number, otherwise as text by UTF-16 code unit.', default: 'auto' },
+    ignoreCase: { type: 'boolean', description: 'Ignore letter case in text filters and text sorting.', default: false },
+  },
+  run({ input, delimiter, filterColumn, filterOp, filterValue, sortBy, order, sortAs, ignoreCase }) {
+    const sep = resolveDelimiter(delimiter);
+    const table = readTable(input, sep);
+    const { header } = table;
+    let rows = table.rows;
+    if (filterColumn === '' && sortBy === '') throw new ToolError('Pass sortBy, filterColumn, or both');
+    const fold = (value: string) => (ignoreCase ? value.toLowerCase() : value);
+
+    if (filterColumn !== '') {
+      const index = columnIndex(header, filterColumn);
+      const op = filterOp as FilterOp;
+      const wanted = fold(filterValue);
+      const wantedNumber = cellNumber(filterValue);
+      const ordered = (cell: string, test: (order: number) => boolean) => {
+        if (wantedNumber === undefined) return test(compare(fold(cell), wanted));
+        const n = cellNumber(cell);
+        return n !== undefined && test(compare(n, wantedNumber));
+      };
+      const tests: Record<FilterOp, (cell: string) => boolean> = {
+        'equals': (cell) => fold(cell) === wanted,
+        'not-equals': (cell) => fold(cell) !== wanted,
+        'contains': (cell) => fold(cell).includes(wanted),
+        'not-contains': (cell) => !fold(cell).includes(wanted),
+        'starts-with': (cell) => fold(cell).startsWith(wanted),
+        'ends-with': (cell) => fold(cell).endsWith(wanted),
+        'gt': (cell) => ordered(cell, (o) => o > 0),
+        'gte': (cell) => ordered(cell, (o) => o >= 0),
+        'lt': (cell) => ordered(cell, (o) => o < 0),
+        'lte': (cell) => ordered(cell, (o) => o <= 0),
+        'empty': (cell) => cell.trim() === '',
+        'not-empty': (cell) => cell.trim() !== '',
+      };
+      rows = rows.filter((row) => tests[op](row[index]!));
+    }
+
+    let sortedAs: 'number' | 'text' | undefined;
+    if (sortBy !== '') {
+      const index = columnIndex(header, sortBy);
+      const filled = rows.filter((row) => row[index]!.trim() !== '');
+      const blank = rows.filter((row) => row[index]!.trim() === '');
+      const badRow = filled.find((row) => cellNumber(row[index]!) === undefined);
+      if (sortAs === 'number' && badRow) throw new ToolError(`Cannot sort "${sortBy}" as numbers: "${badRow[index]}" is not a number; use sortAs text or auto`);
+      sortedAs = sortAs === 'number' || (sortAs === 'auto' && !badRow && filled.length > 0) ? 'number' : 'text';
+      const direction = order === 'desc' ? -1 : 1;
+      // Array.prototype.sort is stable, so equal keys keep their input order.
+      if (sortedAs === 'number') filled.sort((a, b) => direction * compare(cellNumber(a[index]!)!, cellNumber(b[index]!)!));
+      else filled.sort((a, b) => direction * compare(fold(a[index]!), fold(b[index]!)));
+      rows = [...filled, ...blank];
+    }
+    return { text: writeCsv([header, ...rows], sep), data: { rows: rows.length, rowsBefore: table.rows.length, ...(sortedAs ? { sortedAs } : {}) } };
+  },
+};

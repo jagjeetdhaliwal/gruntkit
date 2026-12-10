@@ -1,0 +1,342 @@
+[
+  {
+    "ref": "images-to-pdf",
+    "status": "done",
+    "tool": "images-to-pdf"
+  },
+  {
+    "ref": "pdf-studio",
+    "status": "skipped",
+    "reason": "interactive-only: a page editor; its batch operations are separate tools (pdf-rotate, pdf-delete-pages, pdf-reorder, pdf-duplicate, pdf-reverse, pdf-sign)"
+  },
+  {
+    "ref": "pdf-compress",
+    "status": "done",
+    "tool": "pdf-compress"
+  },
+  {
+    "ref": "pdf-merge",
+    "status": "done",
+    "tool": "pdf-merge"
+  },
+  {
+    "ref": "pdf-split",
+    "status": "done",
+    "tool": "pdf-split"
+  },
+  {
+    "ref": "pdf-extract",
+    "status": "done",
+    "tool": "pdf-extract"
+  },
+  {
+    "ref": "pdf-to-images",
+    "status": "skipped",
+    "reason": "needs PDF page rendering"
+  },
+  {
+    "ref": "pdf-to-text",
+    "status": "done",
+    "tool": "pdf-to-text"
+  },
+  {
+    "ref": "pdf-inspector",
+    "status": "done",
+    "tool": "pdf-inspector"
+  },
+  {
+    "ref": "pdf-remove-metadata",
+    "status": "done",
+    "tool": "pdf-remove-metadata"
+  },
+  {
+    "ref": "pdf-size-analyzer",
+    "status": "done",
+    "tool": "pdf-size-analyzer"
+  },
+  {
+    "ref": "pdf-watermark",
+    "status": "done",
+    "tool": "pdf-watermark"
+  },
+  {
+    "ref": "pdf-page-numbers",
+    "status": "done",
+    "tool": "pdf-page-numbers"
+  },
+  {
+    "ref": "pdf-images",
+    "status": "done",
+    "tool": "pdf-images"
+  },
+  {
+    "ref": "pdf-delete-blank",
+    "status": "covered",
+    "tool": "pdf-delete-pages"
+  },
+  {
+    "ref": "pdf-compare",
+    "status": "done",
+    "tool": "pdf-compare"
+  },
+  {
+    "ref": "pdf-redact",
+    "status": "skipped",
+    "reason": "needs PDF page rendering: removing content for good means rasterising the page or rewriting its content streams; drawing a box over text would leave it in the file"
+  },
+  {
+    "ref": "pdf-header-footer",
+    "status": "done",
+    "tool": "pdf-header-footer"
+  },
+  {
+    "ref": "pdf-add-date",
+    "status": "done",
+    "tool": "pdf-add-date"
+  },
+  {
+    "ref": "pdf-bates",
+    "status": "done",
+    "tool": "pdf-bates"
+  },
+  {
+    "ref": "pdf-flatten",
+    "status": "done",
+    "tool": "pdf-flatten"
+  },
+  {
+    "ref": "pdf-structure",
+    "status": "done",
+    "tool": "pdf-structure"
+  },
+  {
+    "ref": "pdf-page-counter",
+    "status": "done",
+    "tool": "pdf-page-counter"
+  },
+  {
+    "ref": "pdf-page-dimensions",
+    "status": "done",
+    "tool": "pdf-page-dimensions"
+  },
+  {
+    "ref": "pdf-version",
+    "status": "done",
+    "tool": "pdf-version"
+  },
+  {
+    "ref": "pdf-fonts",
+    "status": "done",
+    "tool": "pdf-fonts"
+  },
+  {
+    "ref": "pdf-attachments",
+    "status": "done",
+    "tool": "pdf-attachments"
+  },
+  {
+    "ref": "pdf-color-space",
+    "status": "done",
+    "tool": "pdf-color-space"
+  },
+  {
+    "ref": "text-to-pdf",
+    "status": "done",
+    "tool": "text-to-pdf"
+  },
+  {
+    "ref": "markdown-to-pdf",
+    "status": "done",
+    "tool": "markdown-to-pdf"
+  },
+  {
+    "ref": "docx-to-pdf",
+    "status": "skipped",
+    "reason": "needs a dependency we don't have: a Word layout engine"
+  },
+  {
+    "ref": "pptx-to-pdf",
+    "status": "skipped",
+    "reason": "needs a dependency we don't have: a PowerPoint layout engine"
+  },
+  {
+    "ref": "xlsx-to-pdf",
+    "status": "skipped",
+    "reason": "needs a dependency we don't have: a spreadsheet layout engine"
+  },
+  {
+    "ref": "html-to-pdf",
+    "status": "skipped",
+    "reason": "needs a dependency we don't have: an HTML/CSS layout engine"
+  },
+  {
+    "ref": "pdf-word-counter",
+    "status": "done",
+    "tool": "pdf-word-counter"
+  },
+  {
+    "ref": "pdf-to-html",
+    "status": "done",
+    "tool": "pdf-to-html"
+  },
+  {
+    "ref": "pdf-to-webp",
+    "status": "skipped",
+    "reason": "needs PDF page rendering"
+  },
+  {
+    "ref": "pdf-to-jpg",
+    "status": "skipped",
+    "reason": "needs PDF page rendering"
+  },
+  {
+    "ref": "pdf-to-png",
+    "status": "skipped",
+    "reason": "needs PDF page rendering"
+  },
+  {
+    "ref": "pdf-extract-odd-even",
+    "status": "done",
+    "tool": "pdf-extract-odd-even"
+  },
+  {
+    "ref": "pdf-unlock",
+    "status": "skipped",
+    "reason": "needs a dependency we don't have: pdf-lib cannot decrypt, and pdfjs-dist reads encrypted files but cannot write them"
+  },
+  {
+    "ref": "pdf-protect",
+    "status": "skipped",
+    "reason": "needs a dependency we don't have: pdf-lib cannot encrypt (no PDF security handler)"
+  },
+  {
+    "ref": "pdf-change-password",
+    "status": "skipped",
+    "reason": "needs a dependency we don't have: pdf-lib cannot decrypt or encrypt"
+  },
+  {
+    "ref": "pdf-restrict",
+    "status": "skipped",
+    "reason": "needs a dependency we don't have: permission flags only exist inside an encrypted PDF, and pdf-lib cannot encrypt"
+  },
+  {
+    "ref": "pdf-n-up",
+    "status": "done",
+    "tool": "pdf-n-up"
+  },
+  {
+    "ref": "pdf-booklet",
+    "status": "done",
+    "tool": "pdf-booklet"
+  },
+  {
+    "ref": "pdf-crop",
+    "status": "done",
+    "tool": "pdf-crop"
+  },
+  {
+    "ref": "pdf-resize",
+    "status": "done",
+    "tool": "pdf-resize"
+  },
+  {
+    "ref": "pdf-margins",
+    "status": "done",
+    "tool": "pdf-margins"
+  },
+  {
+    "ref": "pdf-interleave",
+    "status": "done",
+    "tool": "pdf-interleave"
+  },
+  {
+    "ref": "invoice-hours",
+    "status": "done",
+    "tool": "invoice-hours"
+  },
+  {
+    "ref": "bill-generator",
+    "status": "done",
+    "tool": "bill-generator"
+  },
+  {
+    "ref": "credit-note",
+    "status": "done",
+    "tool": "credit-note"
+  },
+  {
+    "ref": "expense-report",
+    "status": "done",
+    "tool": "expense-report"
+  },
+  {
+    "ref": "invoice-generator",
+    "status": "done",
+    "tool": "invoice-generator"
+  },
+  {
+    "ref": "packing-slip",
+    "status": "done",
+    "tool": "packing-slip"
+  },
+  {
+    "ref": "proforma-invoice",
+    "status": "done",
+    "tool": "proforma-invoice"
+  },
+  {
+    "ref": "purchase-order",
+    "status": "done",
+    "tool": "purchase-order"
+  },
+  {
+    "ref": "quote-generator",
+    "status": "done",
+    "tool": "quote-generator"
+  },
+  {
+    "ref": "receipt-generator",
+    "status": "done",
+    "tool": "receipt-generator"
+  },
+  {
+    "ref": "pdf-annotate",
+    "status": "skipped",
+    "reason": "interactive-only: annotations are drawn by hand on a rendered page"
+  },
+  {
+    "ref": "pdf-delete-pages",
+    "status": "done",
+    "tool": "pdf-delete-pages"
+  },
+  {
+    "ref": "pdf-duplicate",
+    "status": "done",
+    "tool": "pdf-duplicate"
+  },
+  {
+    "ref": "pdf-organizer",
+    "status": "skipped",
+    "reason": "interactive-only: a drag-and-drop page grid; its batch operations are pdf-reorder, pdf-delete-pages, pdf-rotate and pdf-duplicate"
+  },
+  {
+    "ref": "pdf-reorder",
+    "status": "done",
+    "tool": "pdf-reorder"
+  },
+  {
+    "ref": "pdf-reverse",
+    "status": "done",
+    "tool": "pdf-reverse"
+  },
+  {
+    "ref": "pdf-rotate",
+    "status": "done",
+    "tool": "pdf-rotate"
+  },
+  {
+    "ref": "pdf-sign",
+    "status": "done",
+    "tool": "pdf-sign"
+  }
+]
