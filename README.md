@@ -28,6 +28,8 @@ Needs Node 22 or newer (source runs directly, no build step for development).
 ```sh
 npm install
 npm test             # run the tool tests
+npm run test:browser # Playwright: the site in Chromium, Firefox and WebKit, plus phone touch
+node src/cli.ts selftest  # every tool's worked examples, in Node (the site runs the same at /selftest)
 npm run cli -- list  # run the CLI from source
 npm run mcp          # run the MCP server from source
 npm run dev          # website with live reload
@@ -85,13 +87,22 @@ The ⌘K palette ranks tools on the visitor's device. Its last row, “Ask AI to
 
 The AI Search instance crawls gruntkit.com from its sitemap. Every tool, app and alias has a pre-built page whose address is its id, so a result's page is the tool; results from other pages (home, sections) are dropped. It picks up new tools when it re-crawls; nothing is uploaded by hand.
 
-1. **Register an AI Search API token** for the account once: dashboard → AI → AI Search → API tokens (wrangler refuses to create an instance without one).
-2. **Create the instance** on the website:
-   `npx wrangler ai-search create gruntkit-tools --type web-crawler --source https://gruntkit.com --parse-type sitemap`
-3. **Bind it to the worker**: the `ai_search` block in `wrangler.jsonc` (binding `AI_SEARCH`, `instance_name: gruntkit-tools`), then deploy. AI Search bindings need a `compatibility_date` of 2026-03-27 or later.
-4. **Check it** once indexing finishes: `npx wrangler ai-search search gruntkit-tools --query "make my photo smaller"`.
+Create it in the dashboard (AI → AI Search → Create, namespace `default`). `wrangler ai-search create` (wrangler 4.173) refuses without an AI Search service token, although a website source does not need one; the dashboard does not ask for it.
+
+1. **Data source:** Website, `https://gruntkit.com`, parse type **Sitemap**. The domain must be on the same Cloudflare account.
+2. **Parsing mode:** the static one, not "Rendered site": every page is pre-built with its full text, so no browser is needed.
+3. **Content selector:** URL pattern `**`, CSS selector `main`, so the sidebar, header and footer that every page repeats are not indexed.
+4. **Retrieval:** the defaults (hybrid search, no rewriting or reranking, 10 results, score 0.4). The worker asks for 10 results, the instance's maximum, and returns up to 5 distinct tools.
+5. **Name:** `gruntkit-tools`, which the `ai_search` binding in `wrangler.jsonc` names (binding `AI_SEARCH`). AI Search bindings need a `compatibility_date` of 2026-03-27 or later.
+6. **Check it:** `npx wrangler ai-search stats gruntkit-tools` for indexing progress, `npx wrangler ai-search search gruntkit-tools --query "make my photo smaller"` for results.
+
+Leave the instance's public endpoint off. Its widgets search as the visitor types, which would send every keystroke to Cloudflare and load a third-party script, and its `/mcp` only searches page text; `gruntkit mcp` already finds tools on the agent's own machine and runs them.
 
 Wrangler's `r2` and `ai-search` commands do not read `account_id` from `wrangler.jsonc`; when the login can see several accounts, set `CLOUDFLARE_ACCOUNT_ID` to the one in that file.
+
+## Browser tests
+
+`npm run test:browser` builds the site (`npm run build:web`), serves `web/dist` and runs the specs in `test/browser/` (see `playwright.config.ts`). WebKit's recorder tests run one at a time in their own project (`webkit-capture`): its fake microphone and camera deliver nothing when several pages capture at once. On macOS 26, WebKit needs the macOS 15 build: `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=mac15-arm64 npx playwright install --force webkit`.
 
 ## Audio and video (FFmpeg)
 
