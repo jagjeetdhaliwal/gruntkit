@@ -1,0 +1,12 @@
+{
+  // Static site on Cloudflare Workers. Build with `npm run build:web` first.
+  "name": "gruntkit",
+  "account_id": "b1aa7ff274491577027b1464d9b3746a",
+  "compatibility_date": "2026-12-01",
+  "main": "web/worker.js",
+  "assets": { "directory": "./web/dist", "binding": "ASSETS", "run_worker_first": true },
+  "routes": [
+    { "pattern": "gruntkit.com", "custom_domain": true },
+    { "pattern": "www.gruntkit.com", "custom_domain": true }
+  ]
+}

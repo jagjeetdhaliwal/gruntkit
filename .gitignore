@@ -1,0 +1,6 @@
+node_modules
+dist
+web/dist
+web/public/catalog.json
+web/public/llms.txt
+.wrangler

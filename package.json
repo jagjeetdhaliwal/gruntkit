@@ -1,0 +1,42 @@
+{
+  "name": "gruntkit",
+  "version": "0.1.0",
+  "description": "Small, exact utilities for AI agents: one registry, callable over MCP, the command line, or the web.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://gruntkit.com",
+  "bin": {
+    "gruntkit": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "catalog": "node scripts/build-catalog.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
+    "dev": "npm run catalog && vite web",
+    "build:web": "npm run catalog && vite build web",
+    "cli": "node src/cli.ts",
+    "mcp": "node src/cli.ts mcp",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

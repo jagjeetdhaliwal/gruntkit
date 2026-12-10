@@ -1,0 +1,86 @@
+import { ToolError, type Engine } from '../registry.ts';
+
+export const textStats: Engine = {
+  id: 'text-stats',
+  params: { input: { type: 'text', description: 'The text to measure.', required: true } },
+  run({ input }) {
+    const data = {
+      characters: [...input].length,
+      charactersNoSpaces: [...input.replace(/\s/g, '')].length,
+      words: input.match(/\S+/g)?.length ?? 0,
+      lines: input === '' ? 0 : input.split(/\r\n|\r|\n/).length,
+      bytesUtf8: new TextEncoder().encode(input).length,
+    };
+    return { text: Object.entries(data).map(([key, value]) => `${key}: ${value}`).join('\n'), data };
+  },
+};
+
+/** Split on spaces, punctuation and camelCase boundaries. */
+function words(input: string): string[] {
+  return input
+    .normalize('NFKD').replace(/\p{M}/gu, '')
+    .replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2')
+    .replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, '$1 $2')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+
+const styles = ['lower', 'upper', 'title', 'camel', 'pascal', 'snake', 'kebab', 'constant'] as const;
+
+export const textCase: Engine = {
+  id: 'text-case',
+  params: {
+    input: { type: 'text', description: 'The text to convert.', required: true },
+    to: { type: 'enum', values: styles, description: 'Target style.', required: true },
+  },
+  run({ input, to }) {
+    if (to === 'lower') return { text: input.toLowerCase() };
+    if (to === 'upper') return { text: input.toUpperCase() };
+    const parts = words(input);
+    const lower = parts.map((word) => word.toLowerCase());
+    switch (to as (typeof styles)[number]) {
+      case 'title': return { text: parts.map(capitalise).join(' ') };
+      case 'pascal': return { text: parts.map(capitalise).join('') };
+      case 'camel': return { text: lower.map((word, i) => (i === 0 ? word : capitalise(word))).join('') };
+      case 'snake': return { text: lower.join('_') };
+      case 'kebab': return { text: lower.join('-') };
+      default: return { text: lower.join('_').toUpperCase() };
+    }
+  },
+};
+
+const MAX_DIFF_CELLS = 4_000_000;
+
+export const textDiff: Engine = {
+  id: 'text-diff',
+  params: {
+    before: { type: 'text', description: 'The original text.', required: true },
+    after: { type: 'text', description: 'The changed text.', required: true },
+  },
+  run({ before, after }) {
+    const a: string[] = before.split('\n');
+    const b: string[] = after.split('\n');
+    if (a.length * b.length > MAX_DIFF_CELLS) throw new ToolError('Inputs are too large to diff (line counts multiply past 4,000,000)');
+
+    // Longest common subsequence table, filled from the end.
+    const width = b.length + 1;
+    const table = new Uint32Array((a.length + 1) * width);
+    for (let i = a.length - 1; i >= 0; i--) {
+      for (let j = b.length - 1; j >= 0; j--) {
+        table[i * width + j] = a[i] === b[j]
+          ? table[(i + 1) * width + j + 1]! + 1
+          : Math.max(table[(i + 1) * width + j]!, table[i * width + j + 1]!);
+      }
+    }
+    const lines: string[] = [];
+    let added = 0, removed = 0, i = 0, j = 0;
+    while (i < a.length || j < b.length) {
+      if (i < a.length && j < b.length && a[i] === b[j]) { lines.push(`  ${a[i]}`); i++; j++; }
+      else if (j < b.length && (i === a.length || table[i * width + j + 1]! > table[(i + 1) * width + j]!)) { lines.push(`+ ${b[j]}`); added++; j++; }
+      else { lines.push(`- ${a[i]}`); removed++; i++; }
+    }
+    return { text: lines.join('\n'), data: { added, removed, identical: added === 0 && removed === 0 } };
+  },
+};
