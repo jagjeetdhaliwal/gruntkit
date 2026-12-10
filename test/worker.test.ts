@@ -55,7 +55,7 @@ test('a search returns the tools of the pages it found, best first, once each', 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('X-Cache'), 'MISS');
   assert.deepEqual(await response.json(), { query: 'my holiday photo is too big', results: [{ id: 'image-compress', score: 0.91 }, { id: 'image-resize', score: 0.7 }] });
-  assert.deepEqual(calls, [{ query: 'my holiday photo is too big', ai_search_options: { retrieval: { max_num_results: 15 } } }]);
+  assert.deepEqual(calls, [{ query: 'my holiday photo is too big', ai_search_options: { retrieval: { max_num_results: 10 } } }]);
 });
 
 test('page addresses in any form map to tool ids', () => {

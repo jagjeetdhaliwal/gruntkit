@@ -112,7 +112,7 @@ async function search(request, env, ctx) {
 
   let answer;
   try {
-    answer = await env.AI_SEARCH.search({ query, ai_search_options: { retrieval: { max_num_results: 15 } } });
+    answer = await env.AI_SEARCH.search({ query, ai_search_options: { retrieval: { max_num_results: 10 } } });
   } catch {
     return json({ error: 'AI search failed. Try again later.' }, 502);
   }
