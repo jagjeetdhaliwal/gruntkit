@@ -1,0 +1,113 @@
+// Pivot table: pick the fields for rows, columns and values and see the summary at once. The
+// grouping is the same code the csv-pivot tool runs, so both give the same figures.
+import { parseCsv } from '../../../src/engines/json-csv.ts';
+import { detectDelimiter } from '../../../src/engines/data/chart.ts';
+import { PIVOT_AGGREGATES, pivotTable, type PivotAggregate } from '../../../src/engines/data/table-tools.ts';
+import type { WebApp } from './types.ts';
+import { Scope, button, check, copyButton, field, filePicker, h, note, row, saveBlob, select, setStatus, statusLine } from './dom.ts';
+
+const SAMPLE = 'month,region,product,units,revenue\nJan,North,Tea,12,48\nJan,South,Tea,7,28\nJan,North,Coffee,5,30\nFeb,North,Tea,9,36\nFeb,South,Coffee,11,66\nFeb,South,Tea,4,16\nMar,North,Coffee,8,48\nMar,South,Tea,10,40';
+const AGGREGATE_LABELS: Record<PivotAggregate, string> = { sum: 'Sum', count: 'Count of rows', mean: 'Average', min: 'Smallest', max: 'Largest', 'count-distinct': 'Count of distinct values' };
+const NONE = '';
+
+const quote = (text: string, delimiter: string) => (text.includes('"') || text.includes(delimiter) || /[\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
+
+export const pivotTableApp: WebApp = {
+  id: 'pivot-table',
+  name: 'Pivot Table',
+  category: 'data',
+  description: 'Paste a CSV or open a file, then pick which fields become rows and columns and which one to sum, count or average: the pivot table updates as you choose, with totals, and saves as CSV.',
+  keywords: ['pivot table maker', 'pivot table online', 'summarise csv', 'group by', 'crosstab', 'sum by month and region'],
+  mount(root) {
+    const scope = new Scope();
+    const source = h('textarea', { value: SAMPLE, spellcheck: false, rows: 7, wrap: 'off' });
+    const status = statusLine('');
+    const rowField = select([]);
+    const thenBy = select([]);
+    const columnField = select([]);
+    const valueField = select([]);
+    const aggregate = select(PIVOT_AGGREGATES.map((a) => [a, AGGREGATE_LABELS[a]] as const), 'sum');
+    const totals = check('Totals', true);
+    const table = h('table', { className: 'wa-table' });
+    const wrap = h('div', { className: 'wa-table-wrap', tabIndex: 0, attrs: { role: 'region', 'aria-label': 'Pivot table' } }, table);
+    const resultStatus = statusLine('');
+    let header: string[] = [];
+    let rows: string[][] = [];
+    let delimiter = ',';
+    let result: string[][] = [];
+
+    const options = (control: HTMLSelectElement, blank: string | undefined, keep: string) => {
+      control.replaceChildren(...(blank !== undefined ? [h('option', { value: NONE, textContent: blank })] : []), ...header.map((name, i) => h('option', { value: String(i), textContent: name })));
+      control.value = [...control.options].some((o) => o.value === keep) ? keep : control.options[0]?.value ?? '';
+    };
+
+    const render = () => {
+      table.replaceChildren();
+      result = [];
+      if (header.length === 0 || rows.length === 0) return setStatus(resultStatus, 'Load some rows to build a pivot table.');
+      const how = aggregate.value as PivotAggregate;
+      const fields = [rowField.value, thenBy.value].filter((v) => v !== NONE).map(Number);
+      if (fields.length === 0) return setStatus(resultStatus, 'Choose a field for the rows.', 'error');
+      const value = valueField.value === NONE ? -1 : Number(valueField.value);
+      if (how !== 'count' && value < 0) return setStatus(resultStatus, `Choose a field of values to ${AGGREGATE_LABELS[how].toLowerCase()}.`, 'error');
+      valueField.disabled = how === 'count';
+      const pivot = pivotTable(header, rows, fields, columnField.value === NONE ? -1 : Number(columnField.value), value, how, totals.input.checked, true);
+      if (pivot.rows.length === 0) return setStatus(resultStatus, `No row has a number in "${header[value]}".`, 'error');
+      result = [pivot.header, ...pivot.rows];
+      const numericFrom = fields.length;
+      table.append(
+        h('thead', {}, h('tr', {}, ...pivot.header.map((name) => h('th', { scope: 'col', textContent: name })))),
+        h('tbody', {}, ...pivot.rows.map((r) => h('tr', { className: r[0] === 'Total' ? 'total' : '' },
+          ...r.map((text, i) => (i < numericFrom ? h('th', { scope: 'row', textContent: text }) : h('td', { className: 'num', textContent: text })))))));
+      setStatus(resultStatus, `${pivot.rows.length} rows by ${pivot.header.length - fields.length} value columns.${pivot.skipped ? ` ${pivot.skipped} rows without a number were left out.` : ''}`, 'ok');
+    };
+
+    const load = () => {
+      const text = source.value.replace(/^﻿/, '');
+      delimiter = detectDelimiter(text);
+      let parsed: string[][];
+      try {
+        parsed = parseCsv(text, delimiter).filter((r) => r.length > 1 || r[0] !== '');
+      } catch (error) {
+        return setStatus(status, (error as Error).message, 'error');
+      }
+      const first = parsed.shift() ?? [];
+      const width = Math.max(first.length, ...parsed.map((r) => r.length));
+      header = Array.from({ length: width }, (_, i) => first[i]?.trim() || `column ${i + 1}`);
+      rows = parsed.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ''));
+      // Start on the first text column for rows, the second for columns and the last numeric one for values.
+      const numeric = header.map((_, c) => c).filter((c) => rows.length > 0 && rows.every((r) => r[c]!.trim() === '' || Number.isFinite(Number(r[c]!.trim()))) && rows.some((r) => r[c]!.trim() !== ''));
+      const text0 = header.map((_, c) => c).filter((c) => !numeric.includes(c));
+      options(rowField, undefined, rowField.value || String(text0[0] ?? 0));
+      options(thenBy, '(none)', thenBy.value);
+      options(columnField, '(none)', columnField.options.length ? columnField.value : String(text0[1] ?? NONE));
+      options(valueField, '(none)', valueField.options.length && valueField.value !== NONE ? valueField.value : String(numeric.at(-1) ?? NONE));
+      setStatus(status, `${rows.length} rows, ${width} columns.`, 'ok');
+      render();
+    };
+
+    let pending = 0;
+    scope.add(() => clearTimeout(pending));
+    source.addEventListener('input', () => { clearTimeout(pending); pending = window.setTimeout(load, 400); });
+    for (const control of [rowField, thenBy, columnField, valueField, aggregate]) control.addEventListener('change', render);
+    totals.input.addEventListener('change', render);
+    const asCsv = () => result.map((r) => r.map((cell) => quote(cell, delimiter)).join(delimiter)).join('\n');
+    const picker = filePicker('Open a CSV file', '.csv,.tsv,.txt,text/csv', async (file) => {
+      const text = await file.text();
+      if (scope.done) return;
+      source.value = text;
+      for (const control of [rowField, thenBy, columnField, valueField]) control.replaceChildren();
+      load();
+    }, root, 'The file is read in this page and not uploaded.');
+    root.append(
+      h('div', { className: 'wa-cols' }, h('div', { className: 'wa-editor' }, field('CSV text', source)), h('div', {}, picker)),
+      status,
+      h('div', { className: 'wa-row end' }, field('Rows', rowField), field('Then by', thenBy), field('Columns', columnField), field('Values', valueField), field('Summarise by', aggregate), totals.el),
+      wrap, resultStatus,
+      row(copyButton(asCsv, 'Copy as CSV'), button('Download CSV', () => { if (result.length) saveBlob(new Blob([asCsv()], { type: 'text/csv' }), 'pivot.csv'); })),
+      note('Labels are sorted, numbers by value. Sums and averages are rounded to 12 significant digits; rows whose value is not a plain number (such as "1,200") are left out of sums and counted below the table.'),
+    );
+    load();
+    return scope.dispose;
+  },
+};

@@ -1,5 +1,6 @@
 // vCard contacts (.vcf) to and from CSV. Reads vCard 2.1, 3.0 and 4.0: folded lines, grouped
 // properties, TYPE parameters in all their spellings, quoted-printable and character sets.
+import { zipSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { readTable, resolveDelimiter, writeCsv } from './csv.ts';
 
@@ -505,3 +506,120 @@ function cleanType(value: string): string {
   if (!text) return '';
   return typeFromHeading(text) || text.replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
+
+// ---------------------------------------------------------------- merge, split and dedupe
+
+/** A .vcf file's text, read as UTF-16 when it starts with a byte order mark. */
+function vcfText(bytes: Uint8Array): string {
+  return bytes[0] === 0xff && bytes[1] === 0xfe ? new TextDecoder('utf-16le').decode(bytes) : bytes[0] === 0xfe && bytes[1] === 0xff ? new TextDecoder('utf-16be').decode(bytes) : new TextDecoder('utf-8').decode(bytes);
+}
+
+/** Each outer BEGIN:VCARD ... END:VCARD block, exactly as written (line ends made CRLF). */
+function rawCards(text: string): string[] {
+  const cards: string[] = [];
+  let depth = 0;
+  let current: string[] = [];
+  for (const line of text.replace(/^﻿/, '').split(/\r\n|\r|\n/)) {
+    const upper = line.trim().toUpperCase();
+    // AGENT:BEGIN:VCARD nests a card inside a property; only bare BEGIN and END lines open and close.
+    if (upper === 'BEGIN:VCARD' && depth++ === 0) current = [];
+    if (depth > 0) current.push(line);
+    if (upper === 'END:VCARD' && depth > 0 && --depth === 0) cards.push(current.join('\r\n'));
+  }
+  return cards;
+}
+
+const digitsOf = (phone: string) => phone.replace(/\D/g, '').replace(/^00/, '');
+
+/** Keys that mark two contacts as the same person, by the chosen rule. */
+function matchKeys(c: Contact, raw: string, by: string): string[] {
+  if (by === 'exact') return [raw.replace(/\r\n[ \t]/g, '').split('\r\n').map((l) => l.trim()).filter(Boolean).sort().join('\n')];
+  if (by === 'name') { const n = displayName(c).trim().toLowerCase().replace(/\s+/g, ' '); return n ? [`n:${n}`] : []; }
+  // Phone numbers match on their last 9 digits, so +44 20 7946 0000 and 020 7946 0000 are the same.
+  return [...c.emails.map((e) => `e:${e.value.trim().toLowerCase()}`), ...c.phones.map((p) => digitsOf(p.value)).filter((d) => d.length >= 6).map((d) => `p:${d.slice(-9)}`)];
+}
+
+/** Fold a duplicate into the first contact: empty fields filled, new emails, phones, addresses and links added. */
+function combineContacts(into: Contact, from: Contact): void {
+  for (const key of ['fullName', 'family', 'given', 'additional', 'prefix', 'suffix', 'nickname', 'organization', 'department', 'title', 'birthday'] as const) if (!into[key] && from[key]) into[key] = from[key];
+  const add = (list: Typed[], extra: Typed[], norm: (v: string) => string) => { for (const item of extra) if (!list.some((x) => norm(x.value) === norm(item.value))) list.push(item); };
+  add(into.emails, from.emails, (v) => v.trim().toLowerCase());
+  add(into.phones, from.phones, (v) => digitsOf(v).slice(-9));
+  add(into.urls, from.urls, (v) => v.trim());
+  for (const a of from.addresses) if (!into.addresses.some((b) => formatAddress(a).toLowerCase() === formatAddress(b).toLowerCase())) into.addresses.push(a);
+  if (from.note && !into.note.includes(from.note)) into.note = into.note ? `${into.note}\n${from.note}` : from.note;
+}
+
+const safeFile = (name: string) => name.replace(/[\u0000-\u001f<>:"/\\|?*]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 60) || 'contact';
+
+export const vcfTools: Engine = {
+  id: 'vcf-tools',
+  outputsFiles: true,
+  params: {
+    inputs: { type: 'file', multiple: true, required: true, accept: ['.vcf', '.vcard', 'text/vcard', 'text/x-vcard'], description: 'One or more .vcf files (vCard 2.1, 3.0 or 4.0).' },
+    output: { type: 'enum', values: ['merge', 'split'], default: 'merge', description: 'merge: one .vcf holding every contact. split: one .vcf per contact (or per "perFile" contacts).' },
+    dedupe: { type: 'enum', values: ['none', 'exact', 'email-phone', 'name'], default: 'email-phone', description: 'Which contacts count as the same: none; exact (the same lines in any order); email-phone (a shared email address, or a phone number whose last 9 digits agree); name (the same name, ignoring case).' },
+    duplicates: { type: 'enum', values: ['keep-first', 'combine'], default: 'keep-first', description: 'keep-first: keep the first card as it is and drop the rest. combine: fold every email, phone, address and link of the duplicates into one card, written as vCard 3.0 (photos and other uncommon fields are not kept).' },
+    perFile: { type: 'number', default: 1, description: 'For split: contacts per file.' },
+    zip: { type: 'boolean', default: false, description: 'For split: return one ZIP archive holding the files.' },
+    name: { type: 'string', default: 'contacts', description: 'Name of the merged file (or the start of the split ones), without .vcf.' },
+  },
+  run({ inputs, output, dedupe, duplicates, perFile, zip, name }) {
+    const files = inputs as FileData[];
+    const cards: { raw: string; contact: Contact }[] = [];
+    for (const file of files) {
+      const found = rawCards(vcfText(file.bytes));
+      if (found.length === 0) throw new ToolError(`${file.name} holds no vCard (no BEGIN:VCARD ... END:VCARD block)`);
+      for (const raw of found) cards.push({ raw, contact: parseVcards(raw)[0] ?? blank() });
+    }
+    // A card joins the first group that shares any of its keys.
+    const groups: { first: number; members: number[] }[] = [];
+    const owner = new Map<string, number>();
+    cards.forEach((card, i) => {
+      const keys = dedupe === 'none' ? [] : matchKeys(card.contact, card.raw, String(dedupe));
+      const hit = keys.map((k) => owner.get(k)).find((g) => g !== undefined);
+      const group = hit ?? groups.push({ first: i, members: [] }) - 1;
+      groups[group]!.members.push(i);
+      for (const k of keys) if (!owner.has(k)) owner.set(k, group);
+    });
+    const outCards = groups.map((g) => {
+      if (g.members.length === 1 || duplicates === 'keep-first') return cards[g.first]!.raw;
+      const merged: Contact = structuredClone(cards[g.first]!.contact);
+      for (const m of g.members.slice(1)) combineContacts(merged, cards[m]!.contact);
+      return writeVcard(merged, '3.0');
+    });
+    const removed = cards.length - groups.length;
+    const dupes = groups.filter((g) => g.members.length > 1).map((g) => ({ kept: displayName(cards[g.first]!.contact), copies: g.members.length - 1 }));
+    const base = safeFile(String(name).replace(/\.vcf$/i, ''));
+    const encoder = new TextEncoder();
+    const s = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    const head = `${s(cards.length, 'contact')} read from ${files.length === 1 ? files[0]!.name : `${files.length} files`}${dedupe === 'none' ? '' : `; ${s(removed, 'duplicate')} ${duplicates === 'combine' ? 'combined' : 'removed'}`}`;
+    const dupeLines = dupes.slice(0, 50).map((d) => `  ${d.kept || '(no name)'}: ${s(d.copies, 'more card')}`);
+    if (output === 'merge') {
+      return {
+        text: [`${head}; ${s(outCards.length, 'contact')} in ${base}.vcf`, ...dupeLines].join('\n'),
+        data: { read: cards.length, written: outCards.length, duplicates: dupes },
+        files: [{ name: `${base}.vcf`, type: 'text/vcard', bytes: encoder.encode(`${outCards.join('\r\n')}\r\n`) }],
+      };
+    }
+    if (!Number.isInteger(perFile) || perFile < 1) throw new ToolError('"perFile" must be a whole number, 1 or more');
+    const out: FileData[] = [];
+    const used = new Map<string, number>();
+    const width = String(Math.ceil(outCards.length / perFile)).length;
+    for (let i = 0; i < outCards.length; i += perFile) {
+      const chunk = outCards.slice(i, i + perFile);
+      let stem = perFile === 1 ? safeFile(displayName(parseVcards(chunk[0]!)[0] ?? blank()) || `${base}-${i + 1}`) : `${base}-${String(i / perFile + 1).padStart(width, '0')}`;
+      const seen = used.get(stem.toLowerCase()) ?? 0;
+      used.set(stem.toLowerCase(), seen + 1);
+      if (seen) stem = `${stem} (${seen + 1})`;
+      out.push({ name: `${stem}.vcf`, type: 'text/vcard', bytes: encoder.encode(`${chunk.join('\r\n')}\r\n`) });
+    }
+    const lines = [`${head}; ${s(outCards.length, 'contact')} in ${s(out.length, 'file')}`, ...dupeLines];
+    const data = { read: cards.length, written: outCards.length, files: out.map((f) => f.name), duplicates: dupes };
+    if (zip) {
+      const archive = zipSync(Object.fromEntries(out.map((f) => [f.name, f.bytes])), { mtime: new Date(1980, 0, 1) });
+      return { text: lines.join('\n'), data, files: [{ name: `${base}.zip`, type: 'application/zip', bytes: archive }] };
+    }
+    return { text: lines.join('\n'), data, files: out };
+  },
+};

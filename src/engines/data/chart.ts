@@ -1,11 +1,11 @@
-// Charts as standalone SVG: bar, line, scatter, pie, donut and histogram. The same drawing serves the
+// Charts as standalone SVG: bar, line, scatter, pie, donut, histogram and box plot. The same drawing serves the
 // chart-maker tool and the CSV workbench's chart view (web/src/apps/csv.ts), so a chart looks the
 // same wherever it is made.
 import { need } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { parseCsv } from '../json-csv.ts';
 
-export const CHART_KINDS = ['bar', 'line', 'scatter', 'pie', 'donut', 'histogram'] as const;
+export const CHART_KINDS = ['bar', 'line', 'scatter', 'pie', 'donut', 'histogram', 'box'] as const;
 export type ChartKind = (typeof CHART_KINDS)[number];
 
 export interface ChartSpec {
@@ -17,7 +17,25 @@ export interface ChartSpec {
   labels?: string[];
   /** Scatter: one x per value. */
   xs?: number[];
+  /** Box: one value per label, its median; the five-number summary is in `boxes`. */
   ys: number[];
+  boxes?: BoxStats[];
+}
+
+/** A box plot's figures: quartiles by linear interpolation (as Excel QUARTILE.INC), whiskers to the furthest values within 1.5 IQR. */
+export interface BoxStats { count: number; min: number; q1: number; median: number; q3: number; max: number; low: number; high: number; outliers: number[] }
+
+export function boxStats(values: number[]): BoxStats {
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = (p: number) => {
+    const pos = (sorted.length - 1) * p;
+    const lo = Math.floor(pos);
+    return +(sorted[lo]! + (sorted[Math.min(lo + 1, sorted.length - 1)]! - sorted[lo]!) * (pos - lo)).toPrecision(12);
+  };
+  const q1 = at(0.25), median = at(0.5), q3 = at(0.75);
+  const reach = 1.5 * (q3 - q1);
+  const inside = sorted.filter((v) => v >= q1 - reach && v <= q3 + reach);
+  return { count: sorted.length, min: sorted[0]!, q1, median, q3, max: sorted.at(-1)!, low: inside[0] ?? q1, high: inside.at(-1) ?? q3, outliers: sorted.filter((v) => v < q1 - reach || v > q3 + reach) };
 }
 
 export interface ChartTheme { ink: string; dim: string; line: string; accent: string; panel: string }
@@ -66,7 +84,7 @@ export function chartSvg(spec: ChartSpec, theme: ChartTheme = LIGHT_THEME, scale
   const titled = !!spec.title;
   const top = titled ? 44 : 18;
   const parts: string[] = [
-    tip(`${spec.kind} chart of ${spec.yLabel}${spec.kind === 'histogram' ? '' : ` by ${spec.xLabel}`}, ${spec.ys.length} ${spec.kind === 'histogram' ? 'bins' : 'values'}`),
+    tip(`${spec.kind === 'box' ? 'box plot' : `${spec.kind} chart`} of ${spec.yLabel}${spec.kind === 'histogram' || !spec.xLabel ? '' : ` by ${spec.xLabel}`}, ${spec.ys.length} ${spec.kind === 'histogram' ? 'bins' : 'values'}`),
     el('rect', { width: W, height: H, fill: theme.panel }),
   ];
   if (titled) parts.push(text({ x: W / 2, y: 28, 'text-anchor': 'middle', fill: theme.ink, 'font-size': 15, 'font-weight': 700 }, spec.title!));
@@ -81,9 +99,10 @@ function axes(spec: ChartSpec, theme: ChartTheme, top: number): string[] {
   const plotH = H - top - bottom;
   const out: string[] = [];
   const bars = spec.kind === 'bar' || spec.kind === 'histogram';
-  let lo = Math.min(...spec.ys), hi = Math.max(...spec.ys);
+  const spread = spec.boxes ? spec.boxes.flatMap((b) => [b.min, b.max]) : spec.ys;
+  let lo = Math.min(...spread), hi = Math.max(...spread);
   if (bars) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
-  const yTicks = niceTicks(lo, hi, 5, spec.ys.every(Number.isInteger));
+  const yTicks = niceTicks(lo, hi, 5, spread.every(Number.isInteger));
   const y0 = yTicks[0]!, y1 = yTicks.at(-1)!;
   const y = (v: number) => top + plotH - ((v - y0) / (y1 - y0)) * plotH;
   for (const tick of yTicks) {
@@ -107,7 +126,20 @@ function axes(spec: ChartSpec, theme: ChartTheme, top: number): string[] {
     const labels = spec.labels!;
     const band = plotW / n;
     const centre = (i: number) => left + band * (i + 0.5);
-    if (bars) {
+    if (spec.boxes) {
+      spec.boxes.forEach((b, i) => {
+        const cx = centre(i), half = Math.min(40, band * 0.3);
+        const figures = `${labels[i]}: median ${tidy(b.median)}, quartiles ${tidy(b.q1)} and ${tidy(b.q3)}, whiskers ${tidy(b.low)} to ${tidy(b.high)}, ${b.count} values`;
+        out.push(
+          el('line', { x1: round1(cx), x2: round1(cx), y1: round1(y(b.high)), y2: round1(y(b.q3)), stroke: theme.ink, 'stroke-width': 1 }),
+          el('line', { x1: round1(cx), x2: round1(cx), y1: round1(y(b.q1)), y2: round1(y(b.low)), stroke: theme.ink, 'stroke-width': 1 }),
+          el('line', { x1: round1(cx - half / 2), x2: round1(cx + half / 2), y1: round1(y(b.high)), y2: round1(y(b.high)), stroke: theme.ink, 'stroke-width': 1 }),
+          el('line', { x1: round1(cx - half / 2), x2: round1(cx + half / 2), y1: round1(y(b.low)), y2: round1(y(b.low)), stroke: theme.ink, 'stroke-width': 1 }),
+          el('rect', { x: round1(cx - half), y: round1(y(b.q3)), width: round1(half * 2), height: round1(Math.max(1, y(b.q1) - y(b.q3))), fill: theme.accent, 'fill-opacity': 0.35, stroke: theme.accent, 'stroke-width': 1.5 }, tip(figures)),
+          el('line', { x1: round1(cx - half), x2: round1(cx + half), y1: round1(y(b.median)), y2: round1(y(b.median)), stroke: theme.accent, 'stroke-width': 2.5 }));
+        for (const v of b.outliers) out.push(el('circle', { cx: round1(cx), cy: round1(y(v)), r: 3, fill: 'none', stroke: theme.accent, 'stroke-width': 1.5 }, tip(`${labels[i]}: ${tidy(v)} (outlier)`)));
+      });
+    } else if (bars) {
       // Histogram bins touch; ordinary bars have gaps between them.
       const share = spec.kind === 'histogram' ? 0.98 : 0.76;
       spec.ys.forEach((value, i) => {
@@ -231,6 +263,21 @@ export function buildChart(table: Columns, kind: ChartKind, xi: number, yi: numb
     }
     return { spec: { kind, xLabel: xName, yLabel: yName, xs, ys }, skipped, cut };
   }
+  if (kind === 'box') {
+    // One box per X value, or a single box of the whole column when X is the values column itself.
+    const groups = new Map<string, number[]>();
+    for (const r of rows) {
+      const v = toNumber(r[yi] ?? '');
+      if (v === undefined) { skipped++; continue; }
+      const key = xi === yi ? yName : r[xi] ?? '';
+      const list = groups.get(key);
+      if (list) list.push(v); else groups.set(key, [v]);
+    }
+    const kept = [...groups].slice(0, 40);
+    if (groups.size > 40) cut = `Only the first 40 of ${groups.size} groups are drawn.`;
+    const boxes = kept.map(([, list]) => boxStats(list));
+    return { spec: { kind, xLabel: xi === yi ? '' : xName, yLabel: yName, labels: kept.map(([key]) => key || '(empty)'), ys: boxes.map((b) => b.median), boxes }, skipped, cut };
+  }
   if (kind === 'histogram') {
     const values: number[] = [];
     for (const r of rows) {
@@ -317,7 +364,7 @@ export const chartMaker: Engine = {
   outputsFiles: true,
   params: {
     data: { type: 'text', required: true, description: 'The numbers: a CSV table (a header row is detected), "label, value" lines, or bare numbers separated by commas, spaces or line breaks.' },
-    kind: { type: 'enum', values: CHART_KINDS, default: 'bar', description: 'bar, line, pie or donut: one value per label. scatter: points from two numeric columns. histogram: how many values fall in each of a run of equal-width bins.' },
+    kind: { type: 'enum', values: CHART_KINDS, default: 'bar', description: 'bar, line, pie or donut: one value per label. scatter: points from two numeric columns. histogram: how many values fall in each of a run of equal-width bins. box: the spread of the values (quartiles, whiskers and outliers) for each label, or for the whole column.' },
     x: { type: 'string', default: '', description: 'Column for the labels (or, for scatter, the across values), by name or 1-based position; empty picks the first text column, or for scatter the first numeric one.' },
     y: { type: 'string', default: '', description: 'Column for the values, by name or 1-based position; empty picks the first numeric column that is not the labels.' },
     combine: { type: 'enum', values: ['sum', 'mean', 'count', 'min', 'max', 'none'], default: 'sum', description: 'How rows that share a label become one value: added up, averaged, counted, smallest, largest; none draws every row as it is.' },
@@ -343,7 +390,9 @@ export const chartMaker: Engine = {
       yi = args.y ? pickColumn(table.header, args.y, 'y') : -1;
       xi = args.x ? pickColumn(table.header, args.x, 'x') : table.header.findIndex((_, c) => !numeric.includes(c) && c !== yi);
       if (xi < 0) xi = numeric.length > 1 && numeric[0] !== yi ? numeric[0]! : 0;
-      if (yi < 0) yi = numeric.find((c) => c !== xi) ?? (kind === 'histogram' ? numeric[0] ?? -1 : -1);
+      if (yi < 0) yi = numeric.find((c) => c !== xi) ?? (kind === 'histogram' || kind === 'box' ? numeric[0] ?? -1 : -1);
+      // A box plot of a lone column of numbers is one box, not one per row.
+      if (kind === 'box' && !args.x && numeric.includes(xi)) xi = yi;
     }
     if (yi < 0 && !(args.combine === 'count' && kind !== 'scatter' && kind !== 'histogram')) throw new ToolError(`No column of numbers to draw; name one in "y" (columns: ${table.header.join(', ')})`);
     if (yi < 0) yi = xi;
@@ -369,12 +418,14 @@ export const chartMaker: Engine = {
     }
     const values = spec.kind === 'scatter'
       ? spec.xs!.map((x, i) => `${tidy(x)}, ${tidy(spec.ys[i]!)}`)
-      : spec.ys.map((value, i) => `${spec.labels![i]}: ${tidy(value)}`);
-    const what = kind === 'scatter' ? `${spec.yLabel} against ${spec.xLabel}` : kind === 'histogram' ? `${spec.xLabel} in ${plural(spec.ys.length, 'bin')}` : `${spec.yLabel} by ${spec.xLabel}`;
+      : spec.boxes
+        ? spec.boxes.map((b, i) => `${spec.labels![i]}: min ${tidy(b.min)}, Q1 ${tidy(b.q1)}, median ${tidy(b.median)}, Q3 ${tidy(b.q3)}, max ${tidy(b.max)}${b.outliers.length ? `; outliers ${b.outliers.map(tidy).join(', ')}` : ''} (${b.count} values)`)
+        : spec.ys.map((value, i) => `${spec.labels![i]}: ${tidy(value)}`);
+    const what = kind === 'scatter' ? `${spec.yLabel} against ${spec.xLabel}` : kind === 'histogram' ? `${spec.xLabel} in ${plural(spec.ys.length, 'bin')}` : kind === 'box' ? `${spec.yLabel}${spec.xLabel ? ` by ${spec.xLabel}` : ''}` : `${spec.yLabel} by ${spec.xLabel}`;
     const notes = [skipped ? `${plural(skipped, 'row')} without a number left out.` : '', cut].filter(Boolean);
     return {
-      text: [`${kind} chart of ${what} (${file.name}):`, ...values.slice(0, 200).map((line) => `  ${line}`), ...(values.length > 200 ? [`  ... and ${values.length - 200} more`] : []), ...notes].join('\n'),
-      data: { kind, file: file.name, x: spec.xLabel, y: spec.yLabel, points: spec.ys.length, skippedRows: skipped, values: spec.kind === 'scatter' ? spec.xs!.map((x, i) => [x, spec.ys[i]]) : spec.ys.map((value, i) => ({ label: spec.labels![i], value })) },
+      text: [`${kind === 'box' ? 'box plot' : `${kind} chart`} of ${what} (${file.name}):`, ...values.slice(0, 200).map((line) => `  ${line}`), ...(values.length > 200 ? [`  ... and ${values.length - 200} more`] : []), ...notes].join('\n'),
+      data: { kind, file: file.name, x: spec.xLabel, y: spec.yLabel, points: spec.ys.length, skippedRows: skipped, values: spec.kind === 'scatter' ? spec.xs!.map((x, i) => [x, spec.ys[i]]) : spec.boxes ? spec.boxes.map((b, i) => ({ label: spec.labels![i], ...b })) : spec.ys.map((value, i) => ({ label: spec.labels![i], value })) },
       files: [file],
     };
   },

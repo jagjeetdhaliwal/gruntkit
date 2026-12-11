@@ -185,6 +185,18 @@ export const sheetsExamples: Examples = {
       args: { data: SALES, kind: 'donut', x: 'rep', y: 'amount', format: 'png', scale: 1 },
       expect: { files: { count: 1, type: 'image/png', image: { width: 760, height: 430 } } },
     },
+    {
+      title: 'a box plot per group, with an outlier',
+      args: { data: 'group,value\nA,1\nA,2\nA,3\nA,4\nA,100\nB,5\nB,6\nB,7', kind: 'box' },
+      expect: { text: 'box plot of value by group (chart.svg):\n  A: min 1, Q1 2, median 3, Q3 4, max 100; outliers 100 (5 values)\n  B: min 5, Q1 5.5, median 6, Q3 6.5, max 7 (3 values)', files: { count: 1, type: 'image/svg+xml' } },
+      source: 'quartiles as Excel QUARTILE.INC; A: 4 + 1.5 x (4 - 2) = 7, so 100 is an outlier',
+    },
+    {
+      title: 'a box plot of bare numbers',
+      args: { data: '4 8 15 16 23 42', kind: 'box' },
+      expect: { text: 'box plot of value (chart.svg):\n  value: min 4, Q1 9.75, median 15.5, Q3 21.25, max 42; outliers 42 (6 values)' },
+      source: 'Q1 = 8 + 0.25 x 7 = 9.75; upper fence 21.25 + 1.5 x 11.5 = 38.5',
+    },
     { title: 'a pie chart refuses negative values', args: { data: 'a,b\nx,5\ny,-2', kind: 'pie' }, expect: { error: 'cannot show negative values' } },
   ],
 };

@@ -18,11 +18,12 @@ import { formatExamples } from './format.ts';
 import { mediaExamples } from './media.ts';
 import { numbersExamples } from './numbers.ts';
 import { sheetsExamples } from './sheets.ts';
+import { spreadsheetExamples } from './spreadsheets.ts';
 import { documentsExamples } from './documents.ts';
 import { everydayExamples } from './everyday.ts';
 import { moneyExamples } from './money.ts';
 
-const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples, everydayExamples, moneyExamples, writingExamples, datesExamples];
+const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples, everydayExamples, moneyExamples, writingExamples, datesExamples, spreadsheetExamples];
 import { writingExamples } from './writing.ts';
 import { datesExamples } from './dates.ts';
 

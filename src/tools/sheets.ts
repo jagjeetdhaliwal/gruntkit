@@ -1,7 +1,12 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { chartMaker } from '../engines/data/chart.ts';
 import { csvCombine, csvJoin, csvSplit } from '../engines/data/csv-files.ts';
-import { csvToVcf, vcfToCsv } from '../engines/data/vcard.ts';
+import { csvToIcs, icsEvent, icsToCsv, icsViewer } from '../engines/data/ics.ts';
+import { csvToParquet } from '../engines/data/parquet.ts';
+import { sqliteToCsv } from '../engines/data/sqlite.ts';
+import { csvPivot, csvSample, csvTranspose, dataAnonymizer, emailListCleaner, htmlTableToCsv, sqlInsertToCsv, tableToHtml, tableToMarkdown } from '../engines/data/table-tools.ts';
+import { csvToVcf, vcfTools, vcfToCsv } from '../engines/data/vcard.ts';
+import { dataToExcel, excelCompare, excelSplit, excelViewer, spreadsheetConvert } from '../engines/office/sheet-tools.ts';
 import { excelMerge } from '../engines/office/xlsx-merge.ts';
 
 // Spreadsheets across files, contacts and charts.
@@ -25,6 +30,78 @@ export const sheetsTools: Tool[] = [
     description: 'Merge Excel .xlsx workbooks into one: each chosen sheet as its own sheet, or every sheet\'s rows stacked into a single sheet with columns lined up by header. Cell values and number formats are kept; formulas become their stored results, and styling, merged cells, charts and pictures are not carried over. Returns the new .xlsx.',
     keywords: ['combine excel files', 'merge workbooks', 'merge sheets', 'consolidate', 'append sheets', 'xlsx'] }),
   defineTool(chartMaker, { id: 'chart-maker', name: 'Chart Maker', category: 'data',
-    description: 'Draw a bar, line, pie, donut, scatter or histogram chart from a CSV table or typed numbers, as an SVG or PNG file. Rows sharing a label are summed (or averaged, counted, ...); the text result lists every value drawn.',
-    keywords: ['graph maker', 'make a chart', 'bar chart', 'pie chart', 'line graph', 'histogram', 'donut chart', 'scatter plot', 'plot numbers'] }),
+    description: 'Draw a bar, line, pie, donut, scatter, histogram or box plot from a CSV table or typed numbers, as an SVG or PNG file. Rows sharing a label are summed (or averaged, counted, ...); the text result lists every value drawn.',
+    keywords: ['graph maker', 'make a chart', 'bar chart', 'pie chart', 'line graph', 'histogram', 'donut chart', 'scatter plot', 'box plot', 'plot numbers'] }),
+
+  // Workbooks in any format
+  defineTool(dataToExcel, { id: 'json-to-excel', name: 'JSON to Excel', category: 'data', preset: { from: 'json', records: '' },
+    description: 'Turn JSON into an Excel .xlsx (or .ods) workbook: an array of objects becomes rows with one column per key, nested objects become "a.b" columns, and an object holding several arrays gets a sheet per array. Numbers stay numbers; numbers longer than 15 digits are kept as text so no digit is lost.',
+    keywords: ['json to xlsx', 'json to spreadsheet', 'export json', 'json array to excel', 'api response to excel'] }),
+  defineTool(dataToExcel, { id: 'xml-to-excel', name: 'XML to Excel', category: 'data', preset: { from: 'xml' },
+    description: 'Turn XML into an Excel .xlsx (or .ods) workbook: the element that repeats most becomes the rows (or the one you name), with a column for each attribute (@name) and child element ("a.b" when nested). Text that reads as a plain number becomes a number.',
+    keywords: ['xml to xlsx', 'xml to spreadsheet', 'xml to table', 'xml feed to excel'] }),
+  defineTool(spreadsheetConvert, { id: 'spreadsheet-converter', name: 'Spreadsheet Converter', category: 'data',
+    description: 'Convert between spreadsheet formats: Excel .xlsx and .xlsm, Excel 97-2003 .xls, OpenDocument .ods and CSV, in any direction. Every sheet, cell value and number format comes across; formulas become their stored results, and styling, charts and pictures are left out.',
+    keywords: ['xls to xlsx', 'ods to xlsx', 'xlsx to ods', 'csv to xlsx', 'xls to csv', 'convert spreadsheet', 'libreoffice', 'old excel'] }),
+  defineTool(excelViewer, { id: 'excel-viewer', name: 'Excel Viewer', category: 'data',
+    description: 'Look inside a spreadsheet without Excel: lists every sheet with its size, then shows a sheet (or all of them) as a grid with column letters and row numbers, as the cells display it or as stored. Reads .xlsx, .xlsm, .xls, .ods and CSV.',
+    keywords: ['open xlsx', 'xlsx viewer', 'view excel file', 'xls viewer', 'ods viewer', 'open excel without office', 'spreadsheet viewer'] }),
+  defineTool(excelSplit, { id: 'excel-split', name: 'Split Excel File', category: 'data',
+    description: 'Split a spreadsheet into several files: every N rows, one file per value of a column (one workbook per region, say), or one file per sheet. The header row is repeated in each, and values keep their number formats. Writes .xlsx, .ods or CSV, or one ZIP.',
+    keywords: ['split excel', 'split xlsx', 'split by column', 'one file per value', 'break up spreadsheet', 'split sheets into files'] }),
+  defineTool(excelCompare, { id: 'excel-compare', name: 'Compare Excel Files', category: 'data',
+    description: 'Compare two spreadsheets and list what changed: cell by cell at the same address, or matching rows by a key column so inserted and deleted rows show as such. Sheets pair up by name; works across .xlsx, .xls, .ods and CSV.',
+    keywords: ['excel diff', 'compare spreadsheets', 'compare two excel files', 'spreadsheet changes', 'xlsx diff', 'what changed'] }),
+
+  // Tables
+  defineTool(csvTranspose, { id: 'csv-transpose', name: 'Transpose CSV', category: 'data',
+    description: 'Flip a CSV table so its rows become columns and its columns rows, as Paste Special > Transpose does in a spreadsheet. Short rows are padded with empty fields first.',
+    keywords: ['transpose', 'flip table', 'rows to columns', 'columns to rows', 'rotate table'] }),
+  defineTool(csvSample, { id: 'csv-sample', name: 'Random Sample of CSV Rows', category: 'data',
+    description: 'Pick a random sample of CSV rows, a number of them or a percentage, every row equally likely; the header is kept. The same seed gives the same sample, and the rows keep their original order unless asked.',
+    keywords: ['random rows', 'sample', 'subset', 'random sample', 'pick rows', 'shuffle csv'] }),
+  defineTool(csvPivot, { id: 'csv-pivot', name: 'CSV Pivot Table', category: 'data',
+    description: 'Summarise a CSV as a pivot table: group rows by one or more columns, spread a column\'s values across the top, and sum, count, average, min or max a value column in each cell, with totals. Returns the pivot as CSV.',
+    keywords: ['pivot table', 'group by', 'crosstab', 'summarise', 'sum by', 'cross tabulation', 'aggregate'] }),
+  defineTool(tableToMarkdown, { id: 'json-to-markdown-table', name: 'JSON or CSV to Markdown Table', category: 'data',
+    description: 'Turn a JSON array or a CSV into a Markdown table for a README or an issue: one column per key, numbers right-aligned, cells padded to line up, and pipes and line breaks escaped.',
+    keywords: ['markdown table', 'csv to markdown', 'json to markdown', 'github table', 'readme table', 'md table'] }),
+  defineTool(tableToHtml, { id: 'json-to-html-table', name: 'JSON or CSV to HTML Table', category: 'data',
+    description: 'Turn a JSON array or a CSV into an HTML <table> with a header row, every value escaped and numeric columns marked; optionally a whole styled page.',
+    keywords: ['html table', 'json to html', 'csv to html', 'table generator', 'data to html'] }),
+  defineTool(htmlTableToCsv, { id: 'html-table-to-csv', name: 'HTML Table to CSV', category: 'data',
+    description: 'Pull a table out of HTML (a saved web page or copied source) as CSV: cell text with tags removed and entities decoded, cells spanning rows or columns filled in, and nested tables kept separate. Lists every table found.',
+    keywords: ['html to csv', 'web table to excel', 'scrape table', 'table to csv', 'extract table'] }),
+  defineTool(sqlInsertToCsv, { id: 'sql-insert-to-csv', name: 'SQL INSERT to CSV', category: 'data',
+    description: 'Get the rows out of SQL INSERT statements as CSV: reads mysqldump, pg_dump --inserts and SQLite dumps with multi-row VALUES, quoted names and escaped strings, for one table at a time. NULL becomes an empty field.',
+    keywords: ['sql to csv', 'insert to csv', 'mysqldump to csv', 'sql dump to excel', 'extract data from sql'] }),
+  defineTool(sqliteToCsv, { id: 'sqlite-to-csv', name: 'SQLite to CSV', category: 'data',
+    description: 'Export a table of a SQLite database file (.sqlite, .db) to CSV or JSON, read straight from the file\'s pages, or every table at once. Lists the tables; NULL becomes an empty field and blobs are written as hex.',
+    keywords: ['sqlite viewer', 'db to csv', 'sqlite export', 'open sqlite file', 'sqlite to json', 'sqlite3'] }),
+  defineTool(csvToParquet, { id: 'csv-to-parquet', name: 'CSV to Parquet', category: 'data',
+    description: 'Turn a CSV into an Apache Parquet file for pandas, DuckDB, Spark or BigQuery: column types are worked out (whole numbers INT64, decimals DOUBLE, true/false BOOLEAN, text UTF-8) and empty fields become nulls. Uncompressed.',
+    keywords: ['parquet', 'csv to parquet', 'columnar', 'duckdb', 'pandas', 'arrow', 'data lake'] }),
+  defineTool(dataAnonymizer, { id: 'data-anonymizer', name: 'CSV Data Anonymizer', category: 'data',
+    description: 'Hide personal data in chosen CSV columns before sharing: hash them (salted SHA-256, so equal values stay equal), mask all but the last characters, redact, number them as pseudonyms, or drop the columns.',
+    keywords: ['anonymize', 'anonymise', 'mask data', 'pseudonymize', 'hash column', 'gdpr', 'pii', 'personal data'] }),
+  defineTool(emailListCleaner, { id: 'email-list-cleaner', name: 'Email List Cleaner', category: 'data',
+    description: 'Clean a list of email addresses: pull them out of "Name <address>" forms, lower-case them, drop invalid ones (with the reason) and duplicates, and optionally fix gmial.com-style typos, fold Gmail dots and +tags, or drop role addresses.',
+    keywords: ['email list', 'dedupe emails', 'validate emails', 'remove duplicate emails', 'mailing list', 'clean emails'] }),
+
+  // Contacts and calendars
+  defineTool(vcfTools, { id: 'vcf-merge-split', name: 'Merge, Split and Dedupe VCF', category: 'data',
+    description: 'Merge .vcf contact files into one, split one into a file per contact, and remove or combine duplicate contacts (a shared email, phone number or name). Cards that are kept are copied exactly as written.',
+    keywords: ['merge vcf', 'split vcf', 'duplicate contacts', 'dedupe contacts', 'combine vcards', 'clean contacts'] }),
+  defineTool(icsToCsv, { id: 'ics-to-csv', name: 'ICS to CSV', category: 'data',
+    description: 'Turn an iCalendar (.ics) export into a CSV of its events: title, start and end, all-day flag, zone, place, notes, organiser, attendees and repeat rule, or the columns Google Calendar and Outlook import. Times can be shown in one zone.',
+    keywords: ['calendar to csv', 'ics to excel', 'export calendar', 'icalendar', 'google calendar export', 'events to spreadsheet'] }),
+  defineTool(csvToIcs, { id: 'csv-to-ics', name: 'CSV to ICS', category: 'data',
+    description: 'Turn a CSV of events into an .ics calendar file that Google Calendar, Outlook and Apple Calendar import: title, start and end date and time, all-day events, place and notes, with dates in ISO, US or European order.',
+    keywords: ['csv to calendar', 'excel to ics', 'import events', 'bulk add events', 'spreadsheet to calendar', 'icalendar'] }),
+  defineTool(icsViewer, { id: 'ics-viewer', name: 'ICS Viewer', category: 'data',
+    description: 'Read what is in an .ics invitation or calendar: each event\'s title, when (in its own zone or one you pick), where, organiser, attendees, repeat rule in words and notes, and whether it is an invitation or a cancellation.',
+    keywords: ['open ics', 'ics file viewer', 'read calendar invite', 'icalendar viewer', 'what is in this invite'] }),
+  defineTool(icsEvent, { id: 'ics-event-generator', name: 'Add to Calendar File Maker', category: 'data',
+    description: 'Make an .ics file for one event that people can add to any calendar: title, start and end (or a length), all-day or timed, a time zone, place, notes, link, a reminder and a repeat.',
+    keywords: ['add to calendar', 'ics generator', 'calendar invite', 'make ics', 'event file', 'icalendar event'] }),
 ];

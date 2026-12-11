@@ -9,6 +9,7 @@ import { jsonStudio, jsonViewer } from './json.ts';
 import { lazyApp } from './lazy.ts';
 import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta } from './meta.ts';
 import { pdfPresentation, pdfViewer } from './pdf.ts';
+import { pivotTableApp } from './pivot.ts';
 import { cssPlayground, htmlPlayground, javascriptPlayground } from './playground.ts';
 import { screenRecorder, voiceRecorder, webcamPhoto, webcamRecorder } from './recorders.ts';
 import { pomodoroTimer, stopwatch, timer } from './timers.ts';
@@ -17,7 +18,7 @@ import type { WebApp } from './types.ts';
 import { imageViewer, svgViewer } from './viewers.ts';
 
 export const apps: WebApp[] = [
-  csvStudio, csvChart, jsonStudio, jsonViewer,
+  csvStudio, csvChart, pivotTableApp, jsonStudio, jsonViewer,
   browserInfo, keyboardTester, htmlPlayground, cssPlayground, javascriptPlayground, httpClient,
   stopwatch, timer, pomodoroTimer,
   lazyApp(graphingCalculatorMeta, async () => (await import('./graph.ts')).graphingCalculator),
