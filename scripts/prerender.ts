@@ -10,7 +10,7 @@ import type { Args, Tool } from '../src/registry.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
-import { categoryHtml, crumbHtml, esc, homeHtml, homeTitle, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
+import { categoryHtml, crumbHtml, esc, homeHtml, homeTitle, LEAVES, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
 const dist = new URL('../web/dist/', import.meta.url);
@@ -202,7 +202,8 @@ add({
 });
 add({
   path: 'your-data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts and no uploads.', trail: [['Your data']],
-  body: prose('Your data', 'There are no accounts, and the tools run on your device, so no server ever sees your files or what you type into a tool. This browser keeps a few small things so the site remembers you: your theme, whether the sidebar is collapsed, your recently used tools and your favourites.'),
+  body: prose('Your data', 'There are no accounts, and the tools run on your device, so no server ever sees your files or what you type into a tool. This browser keeps a few small things so the site remembers you: your theme, whether the sidebar is collapsed, your recently used tools and your favourites.',
+    `<section class="block"><h2>What leaves your device</h2><ul class="leaves">${LEAVES.map(([title, text]) => `<li><strong>${esc(title)}</strong> ${esc(text)}</li>`).join('')}</ul></section>`),
 });
 // Personal lists: they exist only in the visitor's browser, so they are not for search engines.
 add({ path: 'recent', title: 'Recent · Gruntkit', description: 'The tools you opened lately, kept in this browser only.', index: false, trail: [['Recent']], body: prose('Recent', 'The last 20 tools you opened, kept in this browser only.') });

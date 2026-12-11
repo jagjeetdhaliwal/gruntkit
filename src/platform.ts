@@ -51,6 +51,12 @@ export interface Platform {
   pdfAssets?: PdfAssets;
   /** FFmpeg: the system binaries in Node, ffmpeg.wasm in browsers (see engines/media/). */
   media?: Media;
+  /**
+   * Have I Been Pwned's Pwned Passwords range for a 5-character upper-case SHA-1 prefix: lines of
+   * "SUFFIX:COUNT", padded with count-0 lines. Node asks api.pwnedpasswords.com; browsers ask this
+   * site's /api/pwned/<prefix>, which asks it for them (see engines/convert/pwned.ts).
+   */
+  pwnedRange?: (prefix: string) => Promise<string>;
 }
 
 /** A file in a media job's working directory. */

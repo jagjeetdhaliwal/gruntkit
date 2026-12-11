@@ -446,3 +446,47 @@ test('ssh-key-generator writes OpenSSH public keys and an OpenSSH Ed25519 privat
   assert.deepEqual(q!.subarray(1), Buffer.concat([Buffer.from(ecJwk.x!, 'base64url'), Buffer.from(ecJwk.y!, 'base64url')]));
   await assert.rejects(call('ssh-key-generator', { comment: 'a\nb' }), ToolError);
 });
+
+test('password-strength-checker checks known breaches only when asked, sending just the first 5 characters of the SHA-1', async () => {
+  const { createHash } = await import('node:crypto');
+  const { countInRange, sha1Hex, fetchPwnedRange } = await import('../src/engines/convert/pwned.ts');
+  const tool = getTool('password-strength-checker')!;
+  const hash = createHash('sha1').update('P@ssw0rd', 'utf8').digest('hex').toUpperCase();
+  assert.equal(await sha1Hex('P@ssw0rd'), hash);
+  assert.equal(await sha1Hex('pässwörd'), createHash('sha1').update('pässwörd', 'utf8').digest('hex').toUpperCase());
+
+  const asked: string[] = [];
+  const range = (lines: string) => ({ pwnedRange: async (prefix: string) => { asked.push(prefix); return lines; } });
+  // A padded answer: the real line, a fake with count 0, and a neighbour.
+  const found = range(`${hash.slice(5)}:52\r\n${'0'.repeat(35)}:0\r\n${'1'.repeat(35)}:7`);
+
+  // Off by default: no request at all, and no breaches key.
+  const plain = await runTool(tool, { password: 'P@ssw0rd' }, found);
+  assert.equal(asked.length, 0);
+  assert.equal((plain.data as Record<string, unknown>).breaches, undefined);
+
+  const leaked = await runTool(tool, { password: 'P@ssw0rd', checkBreaches: true }, found);
+  assert.deepEqual(asked, [hash.slice(0, 5)]);
+  assert.equal((leaked.data as Record<string, unknown>).breaches, 52);
+  assert.match(leaked.text, /^Known breaches: Found 52 times in known breaches: don't use it\. \(checked with Have I Been Pwned’s Pwned Passwords; only the first 5 characters of its SHA-1 were sent\)$/m);
+  assert.match(leaked.text, /It has leaked/);
+
+  // Only padding (count 0) under the prefix: not found.
+  const clean = await runTool(tool, { password: 'P@ssw0rd', checkBreaches: true }, range(`${hash.slice(5)}:0\n${'1'.repeat(35)}:7`));
+  assert.equal((clean.data as Record<string, unknown>).breaches, 0);
+  assert.match(clean.text, /Not found in known breaches\. That does not make it safe/);
+  assert.equal(countInRange(`${hash.slice(5).toLowerCase()}:3`, hash.slice(5)), 3);
+
+  // A failing service, or none at all, is reported as such.
+  await assert.rejects(runTool(tool, { password: 'x', checkBreaches: true }, { pwnedRange: async () => { throw new Error('offline'); } }), /Could not check known breaches: offline/);
+  await assert.rejects(runTool(tool, { password: 'x', checkBreaches: true }, {}), (error: Error) => error instanceof ToolError && /needs "pwnedRange" support/.test(error.message));
+
+  // The direct request the CLI makes: the prefix only, padded, with a User-Agent naming the site and nobody else.
+  let request: { url: string; headers: Headers } | undefined;
+  const fake = (async (url: string, init: RequestInit) => { request = { url, headers: new Headers(init.headers) }; return new Response('ABC:1'); }) as unknown as typeof fetch;
+  assert.equal(await fetchPwnedRange('5BAA6', fake), 'ABC:1');
+  assert.equal(request?.url, 'https://api.pwnedpasswords.com/range/5BAA6');
+  assert.equal(request?.headers.get('Add-Padding'), 'true');
+  assert.equal(request?.headers.get('User-Agent'), 'Gruntkit password checker (+https://gruntkit.com)');
+  await assert.rejects(fetchPwnedRange('5baa6', fake), /5 hex characters/);
+});

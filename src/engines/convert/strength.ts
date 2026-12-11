@@ -10,6 +10,7 @@
 // no other tool, and no page of the website, pays for them.
 import type { Engine } from '../../registry.ts';
 import { ToolError } from '../../registry.ts';
+import { breachCount, breachVerdict, PWNED_SOURCE } from './pwned.ts';
 
 type Checker = { check(password: string): ZxcvbnResultLike };
 interface MatchLike { pattern: string; token: string; dictionaryName?: string; l33t?: boolean; reversed?: boolean; regexName?: string; baseToken?: string; repeatCount?: number; graph?: string }
@@ -96,13 +97,19 @@ export const passwordStrength: Engine = {
   id: 'password-strength',
   params: {
     password: { type: 'text', description: 'The password to check. It is checked where the tool runs and is not stored or sent anywhere.', required: true, secret: true },
+    checkBreaches: { type: 'boolean', default: false, online: true, description: 'Also look it up in Have I Been Pwned’s Pwned Passwords, with k-anonymity: only the first 5 characters of the password’s SHA-1 are sent, and the match is made where the tool runs. Off by default, as it needs the network.' },
   },
-  async run({ password }) {
+  async run({ password, checkBreaches }, platform) {
     const value = password as string;
     if (value.length === 0) throw new ToolError('password is empty');
     const length = [...value].length;
     if (length > 256) throw new ToolError('password is longer than 256 characters');
     const result = (await loadChecker()).check(value);
+    const breaches = checkBreaches === true
+      ? await breachCount(value, platform).catch((error: Error) => {
+        throw error instanceof ToolError && error.message.startsWith('Could not check') ? new ToolError(`${error.message} The strength estimate alone needs no network: leave checkBreaches off.`) : error;
+      })
+      : undefined;
     const score = result.score;
     const verdict = VERDICTS[score]!;
     const crackTimes = Object.fromEntries(ATTACKS.map(([key, from]) => [key, duration(result.crackTimes[from].seconds)]));
@@ -111,6 +118,7 @@ export const passwordStrength: Engine = {
     const sets = charsets(value);
 
     const tips: string[] = [];
+    if (breaches) tips.push('It has leaked: attackers try leaked passwords first, whatever their strength. Do not use it anywhere.');
     if (has('common')) tips.push('It contains a password from lists attackers try first. Avoid it everywhere.');
     if (has('word', 'name')) tips.push('Words and names are guessed early, even with capitals or swaps like @ for a. Several random words together are much stronger.');
     if (has('keyboard', 'sequence', 'repeat')) tips.push('Keyboard runs, sequences and repeats add almost nothing.');
@@ -121,6 +129,7 @@ export const passwordStrength: Engine = {
 
     const lines = [
       `Strength: ${verdict} (${score} of 4). This is an estimate.`,
+      ...(breaches === undefined ? [] : [`Known breaches: ${breachVerdict(breaches)} (checked with ${PWNED_SOURCE}; only the first 5 characters of its SHA-1 were sent)`]),
       `Guesses needed: about 10^${result.guessesLog10.toFixed(1)}`,
       `Length: ${length}, character sets: ${Object.entries(sets).filter(([, on]) => on).map(([name]) => name).join(', ')}`,
       ...(patterns.length ? ['Found:', ...patterns.map((found) => `- ${found.text}`)] : []),
@@ -136,6 +145,7 @@ export const passwordStrength: Engine = {
         guessesLog10: Math.round(result.guessesLog10 * 10) / 10,
         length, characterSets: sets,
         patterns, crackTimes, tips,
+        ...(breaches === undefined ? {} : { breaches }),
       },
     };
   },

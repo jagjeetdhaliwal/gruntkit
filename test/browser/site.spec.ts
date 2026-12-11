@@ -486,3 +486,43 @@ test('a password is typed into a masked box and never shown in the agent example
   expect(await page.locator('main').innerText()).not.toContain('Summer2024!');
   await expect(page.getByRole('button', { name: 'Open file' })).toHaveCount(0);
 });
+
+test('the breach check runs only on its button, sends only 5 characters of the SHA-1, and clears when the password changes', async ({ page, problems }) => {
+  // The worker is not running here: /api/pwned answers as it would, for the prefix of "password"
+  // (SHA-1 5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8), with a padding line of count 0.
+  const asked: string[] = [];
+  let failing = false;
+  await page.route('**/api/pwned/**', async (route) => {
+    asked.push(new URL(route.request().url()).pathname);
+    if (failing) return route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ error: 'Have I Been Pwned could not be reached. Try again later.' }) });
+    return route.fulfill({ contentType: 'text/plain', body: `1E4C9B93F3F0682250B6CF8331B7EE68FD8:10434004\r\n${'0'.repeat(35)}:0` });
+  });
+  await page.goto('/password-strength-checker');
+  const box = page.getByLabel('password (required)');
+  const button = page.getByRole('button', { name: 'Check against known breaches' });
+  const result = page.locator('.breach-result');
+  await expect(page.getByLabel('checkBreaches')).toHaveCount(0);
+  await expect(page.getByText('Only the first 5 characters of the password’s SHA-1 fingerprint go to our server, which asks Have I Been Pwned; the password itself never leaves this device.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Have I Been Pwned’s Pwned Passwords' })).toHaveAttribute('href', 'https://haveibeenpwned.com/Passwords');
+
+  await box.fill('password');
+  await expect(page.getByText('Strength: very weak (0 of 4). This is an estimate.').first()).toBeVisible({ timeout: 30_000 });
+  expect(asked).toEqual([]);
+  await button.click();
+  await expect(result).toHaveText("Found 10,434,004 times in known breaches: don't use it.");
+  expect(asked).toEqual(['/api/pwned/5BAA6']);
+
+  await box.fill('password!');
+  await expect(result).toBeEmpty();
+  await page.waitForTimeout(400);
+  expect(asked).toHaveLength(1);
+  // "password!" has another prefix (7346A), and its suffix is not in the answer.
+  await button.click();
+  await expect(result).toHaveText('Not found in known breaches. That does not make it safe: a password can be easy to guess without ever having leaked.');
+  expect(asked[1]).toBe('/api/pwned/7346A');
+
+  failing = true;
+  problems.allow.push(/status of 502/);
+  await button.click();
+  await expect(result).toContainText('Could not check known breaches: Have I Been Pwned could not be reached.');
+});

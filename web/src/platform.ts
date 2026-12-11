@@ -76,4 +76,16 @@ const media: NonNullable<Platform['media']> = {
   probe: async (file, options) => (await import('./media.ts')).browserMedia.probe(file, options),
 };
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media };
+// Breach checks ask this site's /api/pwned/<prefix> (web/worker.js), which asks Have I Been Pwned
+// with padding and caches the answer. Only the 5-character hash prefix is in the request.
+async function pwnedRange(prefix: string): Promise<string> {
+  if (!/^[0-9A-F]{5}$/.test(prefix)) throw new ToolError('The prefix must be 5 hex characters');
+  const response = await fetch(`/api/pwned/${prefix}`, { headers: { Accept: 'text/plain' } });
+  if (!response.ok) {
+    const reason = await response.json().then((body: { error?: string }) => body.error, () => undefined);
+    throw new Error(reason ?? `the breach service answered ${response.status}`);
+  }
+  return response.text();
+}
+
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange };

@@ -93,6 +93,17 @@ const PROOF_ICONS = {
   track: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 4 16 16"/></svg>',
 };
 
+/**
+ * What leaves the device, for the Your data page (rendered in the browser by pages.ts and
+ * in the static HTML by scripts/prerender.ts). Each is something the visitor starts.
+ */
+export const LEAVES: [title: string, text: string][] = [
+  ['Search suggestions.', 'When you describe a job in a few words that match no tool well, or choose “Describe it, and we’ll find the tool”, the words you typed go to our search service so it can suggest tools. Short searches stay on your device, and files are never sent. Our search service runs on Cloudflare, which hosts this site.'],
+  ['Breach checks.', 'Only if you press “Check against known breaches” on the password checker: the first 5 characters of the password’s SHA-1 fingerprint go to our server, which asks Have I Been Pwned’s Pwned Passwords for every fingerprint starting with them, and your browser looks for the password’s own fingerprint in that list. The password itself, and the rest of its fingerprint, never leave your device.'],
+  ['Requests you send with the HTTP client.', 'They go to the address you enter, as you wrote them.'],
+  ['Page requests.', 'Like any web host, Cloudflare sees which pages are loaded.'],
+];
+
 // Each one checked: tools run in the page (no uploads); there are no accounts or
 // sign-up; the site loads no analytics, ad or other third-party scripts and sets no
 // cookies (test/browser/site.spec.ts checks for third-party requests). "Works offline"

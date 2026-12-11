@@ -23,6 +23,11 @@ export interface Param {
   accept?: readonly string[];
   /** A password or other secret: masked on the website and never repeated in example commands. */
   secret?: boolean;
+  /**
+   * Turning it on sends something over the network. The website leaves it out of the tool's form
+   * (which runs as you type) and offers it as a separate button instead.
+   */
+  online?: boolean;
 }
 
 /** A file handed to or returned by a tool. Adapters turn paths and uploads into this. */

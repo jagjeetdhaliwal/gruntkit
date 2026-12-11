@@ -163,7 +163,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   const pageId = alias?.id ?? tool.id;
   const name = alias?.name ?? tool.name;
   const live = runsLive(tool);
-  const fields = Object.entries(tool.params).map(([key, param]) => field(key, param, alias?.preset?.[key]));
+  // Options that send something over the network are not on the form, which runs as you type;
+  // the page offers them as a button of their own (see extras below).
+  const fields = Object.entries(tool.params).filter(([, param]) => !param.online).map(([key, param]) => field(key, param, alias?.preset?.[key]));
 
   const status = h('span', { className: 'status', textContent: live ? 'Type to see the result' : 'No output yet', attrs: { role: 'status' } });
   const bar = h('div', { className: 'pane-head bar' }, h('span', { className: 'eyebrow', textContent: 'Result' }), status);
@@ -261,6 +263,13 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     form.addEventListener('change', schedule);
   }
 
+  // A tool's own extra action, loaded only on its page: the password checker's breach check.
+  const extras = h('div', { className: 'tool-extras' });
+  if (tool.id === 'password-strength-checker') {
+    const password = fields.find((f) => f.key === 'password');
+    void import('./breach-check.ts').then(({ breachCheck }) => extras.replaceChildren(breachCheck(() => password?.control.value ?? '', form)));
+  }
+
   // Text tools can take their text from a file, and be cleared in one go.
   const textField = fields.find((f) => f.param.type === 'text');
   const inputTools: Child[] = [];
@@ -309,7 +318,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     h('section', { className: 'workbench', attrs: { 'aria-label': name } },
       h('div', { className: 'pane pane-in' },
         h('div', { className: 'pane-head' }, h('span', { className: 'eyebrow', textContent: 'Input' }), h('span', { className: 'pane-tools' }, ...inputTools)),
-        h('div', { className: 'pane-body' }, handedNote, form)),
+        h('div', { className: 'pane-body' }, handedNote, form, extras)),
       h('div', { className: 'pane pane-out' },
         bar,
         h('div', { className: 'pane-body' }, tileBox, outputText, downloads),

@@ -1,9 +1,10 @@
 // web/worker.js, run in Node with a fake environment: /api/search (validation, rate
-// limit, cache, missing binding) and the ffmpeg route it must keep serving.
+// limit, cache, missing binding), /api/pwned with a fake fetch in place of Have I Been
+// Pwned, and the ffmpeg route it must keep serving.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 // @ts-expect-error The worker is plain JavaScript without type declarations.
-import worker, { MAX_QUERY, MAX_RESULTS, RATE_LIMIT, toolIdOf } from '../web/worker.js';
+import worker, { MAX_QUERY, MAX_RESULTS, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, toolIdOf } from '../web/worker.js';
 
 // The Cache API, as Workers provide it on `caches.default`.
 const store = new Map<string, Response>();
@@ -149,4 +150,104 @@ test('the ffmpeg core is still served from R2, and other paths from assets', asy
   const www = await worker.fetch(new Request('https://www.gruntkit.com/pdf'), env, ctx);
   assert.equal(www.status, 301);
   assert.equal(www.headers.get('Location'), 'https://gruntkit.com/pdf');
+});
+
+// ----- /api/pwned -----
+
+// Two real suffixes under 5BAA6 (the SHA-1 of "password" is 5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8)
+// and a padding line with a count of 0, as Have I Been Pwned sends them.
+const RANGE = '003D68EB55068C33ACE09247EE4C639306B:3\r\n1E4C9B93F3F0682250B6CF8331B7EE68FD8:10434004\r\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:0';
+
+interface Upstream { url: string; headers: Headers }
+function fakeHibp(answer: () => Response | Promise<Response>) {
+  const calls: Upstream[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ url: String(input), headers: new Headers(init?.headers) });
+    return answer();
+  }) as typeof fetch;
+  return { calls, restore: () => { globalThis.fetch = original; } };
+}
+const env = { ASSETS: { fetch: async () => new Response('asset') } };
+const range = (prefix: string, address = `198.51.100.${++ip % 250}`, method = 'GET') =>
+  new Request(`https://gruntkit.com/api/pwned/${prefix}`, { method, headers: { 'CF-Connecting-IP': address } });
+
+test('a breach check asks Have I Been Pwned for the upper-case prefix, padded, and passes the lines on as text', async () => {
+  const hibp = fakeHibp(() => new Response(RANGE));
+  try {
+    const response = await call(range('5baa6'), env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Content-Type'), 'text/plain; charset=utf-8');
+    assert.equal(response.headers.get('X-Cache'), 'MISS');
+    assert.equal(await response.text(), RANGE);
+    assert.equal(hibp.calls.length, 1);
+    assert.equal(hibp.calls[0]!.url, 'https://api.pwnedpasswords.com/range/5BAA6');
+    assert.equal(hibp.calls[0]!.headers.get('Add-Padding'), 'true');
+    assert.equal(hibp.calls[0]!.headers.get('User-Agent'), PWNED_USER_AGENT);
+    assert.match(PWNED_USER_AGENT, /gruntkit\.com/);
+    // Cached under this site's own address for a day; the same prefix in any case is a hit.
+    const stored = store.get('https://gruntkit.com/api/pwned/5BAA6');
+    assert.equal(stored?.headers.get('Cache-Control'), 'public, max-age=86400');
+    const again = await call(range('5BAA6'), env);
+    assert.equal(again.headers.get('X-Cache'), 'HIT');
+    assert.equal(again.headers.get('Cache-Control'), 'no-store');
+    assert.equal(await again.text(), RANGE);
+    assert.equal(hibp.calls.length, 1);
+  } finally {
+    hibp.restore();
+  }
+});
+
+test('a breach check takes exactly 5 hex characters, by GET, and nothing else reaches Have I Been Pwned', async () => {
+  const hibp = fakeHibp(() => new Response(RANGE));
+  try {
+    for (const prefix of ['5BAA', '5BAA61', '5BAG6', '', 'password', '5BAA6%20', '5BAA6/x']) {
+      const response = await call(range(prefix), env);
+      assert.ok([400, 404].includes(response.status) || (await response.text()) === 'asset', prefix);
+      if (response.status === 400) assert.match((await response.json() as { error: string }).error, /5 hex characters/);
+    }
+    const post = await call(range('5BAA6', undefined, 'POST'), env);
+    assert.equal(post.status, 405);
+    assert.equal(post.headers.get('Allow'), 'GET');
+    assert.equal(hibp.calls.length, 0);
+  } finally {
+    hibp.restore();
+  }
+});
+
+test('each address gets a fixed number of breach checks per window', async () => {
+  const hibp = fakeHibp(() => new Response(RANGE));
+  try {
+    const address = '198.51.100.250';
+    for (let i = 0; i < PWNED_RATE_LIMIT; i++) {
+      const prefix = (0x10000 + i).toString(16).toUpperCase();
+      assert.equal((await call(range(prefix, address), env)).status, 200, `request ${i + 1}`);
+    }
+    const refused = await call(range('ABCDE', address), env);
+    assert.equal(refused.status, 429);
+    assert.ok(Number(refused.headers.get('Retry-After')) > 0);
+    assert.equal((await call(range('ABCDE'), env)).status, 200, 'another address is not limited');
+  } finally {
+    hibp.restore();
+  }
+});
+
+test('Have I Been Pwned failing, unreachable or answering nonsense gives a 502 in JSON, and nothing is cached', async () => {
+  const answers: (() => Response)[] = [
+    () => new Response('busy', { status: 503 }),
+    () => { throw new TypeError('fetch failed'); },
+    () => new Response('<html>not a range</html>'),
+  ];
+  for (const answer of answers) {
+    const hibp = fakeHibp(answer);
+    try {
+      const response = await call(range('ABCDE'), env);
+      assert.equal(response.status, 502);
+      assert.match(response.headers.get('Content-Type') ?? '', /application\/json/);
+      assert.match((await response.json() as { error: string }).error, /Have I Been Pwned/);
+      assert.equal(store.size, 0);
+    } finally {
+      hibp.restore();
+    }
+  }
 });

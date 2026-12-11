@@ -102,8 +102,8 @@ export const convertTools: Tool[] = [
     keywords: ['cheque', 'check', 'money', 'currency', 'invoice'] }),
 
   defineTool(passwordStrength, { id: 'password-strength-checker', name: 'Password Strength Checker', category: 'security',
-    description: 'Estimate how strong a password is: how many guesses an attacker using common-password lists, dictionary words, look-alike swaps (p@ssw0rd), keyboard runs, sequences, repeats and dates would need; gives a score from 0 to 4, rough crack times for four kinds of attack, what made it weak, and tips. Checked where it runs; the password is not stored or sent.',
-    keywords: ['how strong is my password', 'password checker', 'password strength test', 'is my password secure', 'password security', 'entropy'] }),
+    description: 'Estimate how strong a password is: how many guesses an attacker using common-password lists, dictionary words, look-alike swaps (p@ssw0rd), keyboard runs, sequences, repeats and dates would need; gives a score from 0 to 4, rough crack times for four kinds of attack, what made it weak, and tips. Checked where it runs; the password is not stored or sent. Optionally (checkBreaches, off by default) also looks it up in Have I Been Pwned’s Pwned Passwords by k-anonymity: only the first 5 characters of its SHA-1 are sent, and the match is made where the tool runs.',
+    keywords: ['how strong is my password', 'password checker', 'password strength test', 'is my password secure', 'password security', 'entropy', 'have i been pwned', 'pwned password', 'breached password', 'leaked password check'] }),
   defineTool(passphrase, { id: 'passphrase-generator', name: 'Passphrase Generator', category: 'security',
     description: 'Generate passphrases of random words drawn uniformly from a built-in list of 1024 common English words, so each word adds exactly 10 bits (the default 6 words give 60 bits); returns the passphrases and their entropy.',
     keywords: ['diceware', 'memorable password', 'words'] }),

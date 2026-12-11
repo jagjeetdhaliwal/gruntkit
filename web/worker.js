@@ -1,8 +1,9 @@
 // Runs in front of the static site. It sends www to the root domain so the site
 // has one address, serves the ffmpeg.wasm core from the MEDIA R2 bucket (the .wasm
-// is over the 25 MiB limit for static assets), and answers /api/search, the
+// is over the 25 MiB limit for static assets), answers /api/search, the
 // site's search service (suggestions for a described job), with Cloudflare AI
-// Search. Everything else is served from assets.
+// Search, and answers /api/pwned/<prefix> for the password checker's breach check
+// from Have I Been Pwned. Everything else is served from assets.
 
 // /vendor/ffmpeg/<version>/<file>, stored in the bucket as ffmpeg/<version>/<file>.
 const VENDOR = /^\/vendor\/ffmpeg\/(\d+\.\d+\.\d+)\/(ffmpeg-core\.(?:js|wasm))$/;
@@ -42,21 +43,23 @@ export const RATE_WINDOW = 60_000; // ms
 const CACHE_SECONDS = 86_400;
 const TOOL_ID = /^[a-z0-9][a-z0-9-]{0,80}$/;
 
-// A fixed window per address. It lives in this isolate's memory, so it is a
-// cheap first line against loops and scripts, not an exact global limit.
-const windows = new Map();
-
-function limited(ip, now) {
-  const start = now - (now % RATE_WINDOW);
-  const seen = windows.get(ip);
-  if (!seen || seen.start !== start) {
-    if (windows.size > 10_000) for (const [key, value] of windows) if (value.start !== start) windows.delete(key);
-    windows.set(ip, { start, count: 1 });
-    return 0;
-  }
-  seen.count += 1;
-  return seen.count > RATE_LIMIT ? Math.ceil((start + RATE_WINDOW - now) / 1000) : 0;
+// A fixed window per address and route. It lives in this isolate's memory, so it
+// is a cheap first line against loops and scripts, not an exact global limit.
+function limiter(limit) {
+  const windows = new Map();
+  return (ip, now) => {
+    const start = now - (now % RATE_WINDOW);
+    const seen = windows.get(ip);
+    if (!seen || seen.start !== start) {
+      if (windows.size > 10_000) for (const [key, value] of windows) if (value.start !== start) windows.delete(key);
+      windows.set(ip, { start, count: 1 });
+      return 0;
+    }
+    seen.count += 1;
+    return seen.count > limit ? Math.ceil((start + RATE_WINDOW - now) / 1000) : 0;
+  };
 }
+const limited = limiter(RATE_LIMIT);
 
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
   status,
@@ -134,6 +137,58 @@ async function search(request, env, ctx) {
   return response;
 }
 
+// ----- /api/pwned/<prefix> -----
+// The password checker's breach check. The browser hashes the password with SHA-1
+// and sends only the first 5 hex characters; this asks Have I Been Pwned's Pwned
+// Passwords for every suffix under that prefix, padded with fake count-0 lines so the
+// answer's size says nothing, and the browser looks for its own suffix in the answer.
+// Neither the password nor its full hash ever reaches this worker.
+// https://haveibeenpwned.com/API/v3#PwnedPasswords
+
+export const PWNED_RATE_LIMIT = 30; // requests per window, per IP address
+export const PWNED_USER_AGENT = 'Gruntkit password checker (+https://gruntkit.com)';
+const PWNED_PATH = /^\/api\/pwned\/([^/]*)$/;
+const PREFIX = /^[0-9a-f]{5}$/i;
+// Lines of SUFFIX:COUNT: anything else is not passed on as this site's text.
+const RANGE_LINE = /^[0-9A-F]{35}:\d{1,12}$/;
+const isRange = (body) => body.length > 0 && body.length < 200_000 && body.trimEnd().split('\n').every((line) => RANGE_LINE.test(line.replace(/\r$/, '')));
+const pwnedLimited = limiter(PWNED_RATE_LIMIT);
+
+const text = (body, headers = {}) => new Response(body, {
+  headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers },
+});
+
+async function pwned(request, ctx, rawPrefix) {
+  if (request.method !== 'GET') return json({ error: 'Use GET /api/pwned/<first 5 hex characters of the SHA-1>' }, 405, { Allow: 'GET' });
+  if (!PREFIX.test(rawPrefix)) return json({ error: 'Send the first 5 hex characters (0-9, A-F) of the password’s SHA-1, and nothing else.' }, 400);
+  const prefix = rawPrefix.toUpperCase();
+
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const wait = pwnedLimited(ip, Date.now());
+  if (wait) return json({ error: `Too many breach checks. Try again in ${wait} seconds.` }, 429, { 'Retry-After': String(wait) });
+
+  const key = new Request(`https://gruntkit.com/api/pwned/${prefix}`);
+  const cache = globalThis.caches?.default;
+  const hit = await cache?.match(key);
+  if (hit) return text(await hit.text(), { 'X-Cache': 'HIT' });
+
+  let body;
+  try {
+    const upstream = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, { headers: { 'Add-Padding': 'true', 'User-Agent': PWNED_USER_AGENT } });
+    if (!upstream.ok) return json({ error: `Have I Been Pwned answered ${upstream.status}. Try again later.` }, 502);
+    body = await upstream.text();
+  } catch {
+    return json({ error: 'Have I Been Pwned could not be reached. Try again later.' }, 502);
+  }
+  if (!isRange(body)) return json({ error: 'Have I Been Pwned sent an answer that is not a list of hashes. Try again later.' }, 502);
+  if (cache) {
+    const put = cache.put(key, text(body, { 'Cache-Control': `public, max-age=${CACHE_SECONDS}` }));
+    if (ctx?.waitUntil) ctx.waitUntil(put);
+    else await put;
+  }
+  return text(body, { 'X-Cache': 'MISS' });
+}
+
 export default {
   fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -142,6 +197,8 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
     if (url.pathname === '/api/search') return search(request, env, ctx);
+    const range = PWNED_PATH.exec(url.pathname);
+    if (range) return pwned(request, ctx, range[1]);
     const media = VENDOR.exec(url.pathname);
     if (media) return vendor(request, env, media[1], media[2]);
     return env.ASSETS.fetch(request);

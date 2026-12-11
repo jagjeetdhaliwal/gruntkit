@@ -317,6 +317,16 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .tile-value { font: 600 30px var(--head); }
 .tile-label { font-size: 13px; color: var(--dim); }
 .handed { margin: 0; padding: 10px 12px; background: var(--tint); font-size: 14px; }
+.tool-extras:empty { display: none; }
+.breach-check { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.breach-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.breach-row .btn { flex: none; }
+.breach-note { margin: 0; flex: 1 1 240px; font-size: 13px; color: var(--text-2); }
+.breach-result { margin: 0; font-size: 15px; font-weight: 600; }
+.breach-result:empty { display: none; }
+.breach-result[data-state="found"], .breach-result[data-state="error"] { color: var(--bad); }
+.breach-result[data-state="clear"] { color: var(--ok); }
+.breach-credit { margin: 0; font-size: 12px; color: var(--dim); }
 .downloads { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .downloads:empty { display: none; }
 .downloads li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

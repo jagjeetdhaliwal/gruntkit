@@ -3,6 +3,7 @@
 import { fileURLToPath } from 'node:url';
 import { ToolError } from '../errors.ts';
 import type { Graphics, PdfAssets, PdfReader, Platform, Surface } from '../platform.ts';
+import { fetchPwnedRange } from '../engines/convert/pwned.ts';
 import { nodeMedia } from './media.ts';
 
 async function loadGraphics(): Promise<Graphics | undefined> {
@@ -66,7 +67,9 @@ export function nodePlatform(): Promise<Platform> {
     // Rendering needs both a canvas and the pdf.js data files; pdf.js creates its own canvases from @napi-rs/canvas.
     // Media tools use the system ffmpeg; when it is missing they say how to install it.
     const media = nodeMedia();
-    return graphics ? { graphics, pdfReader, media, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media };
+    // Breach checks go straight to Have I Been Pwned, with padding, and only when asked for.
+    const pwnedRange = (prefix: string) => fetchPwnedRange(prefix);
+    return graphics ? { graphics, pdfReader, media, pwnedRange, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange };
   });
   return cached;
 }

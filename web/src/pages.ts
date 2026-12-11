@@ -3,6 +3,7 @@ import { copyText, h } from './dom.ts';
 import { lookup } from './entries.ts';
 import { when } from './home.ts';
 import { ffmpegNotice } from './tool-page.ts';
+import { LEAVES } from './views.ts';
 import { CHANGED, KEYS, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
 
 const MCP_CONFIG = `{
@@ -114,10 +115,7 @@ export function renderYourData(main: HTMLElement): () => void {
     intro('Your data', 'There are no accounts, and the tools run on your device, so no server ever sees your files or what you type into a tool. This browser keeps a few small things so the site remembers you. This is all of it.'),
     h('section', { className: 'block' }, h('h2', { textContent: 'Kept in this browser' }), rows),
     h('section', { className: 'block' }, h('h2', { textContent: 'What leaves your device' }),
-      h('ul', { className: 'leaves' },
-        h('li', {}, h('strong', { textContent: 'Search suggestions.' }), ' When you describe a job in a few words that match no tool well, or choose “Describe it, and we’ll find the tool”, the words you typed go to our search service so it can suggest tools. Short searches stay on your device, and files are never sent. Our search service runs on Cloudflare, which hosts this site.'),
-        h('li', {}, h('strong', { textContent: 'Requests you send with the HTTP client.' }), ' They go to the address you enter, as you wrote them.'),
-        h('li', {}, h('strong', { textContent: 'Page requests.' }), ' Like any web host, Cloudflare sees which pages are loaded.'))),
+      h('ul', { className: 'leaves' }, ...LEAVES.map(([title, text]) => h('li', {}, h('strong', { textContent: title }), ` ${text}`)))),
     h('section', { className: 'erase-box' },
       h('div', {}, h('h2', { textContent: 'Erase everything' }),
         h('p', {}, total, ' stored here. Erasing resets the theme and sidebar and removes your history and favourites.'), done),
