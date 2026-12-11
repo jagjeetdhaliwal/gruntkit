@@ -31,6 +31,12 @@ const inch = (name: string, columns: number, rows: number, width: number, height
 // gLabels (templates/avery-iso-templates.xml, https://github.com/jimevins/glabels-qt) and against the
 // sheet itself: every L-sheet here has a 2.54 mm gap between columns, none between rows, and is centred
 // on the page, so top = (297 - rows x height) / 2 and left = (210 - (columns - 1) x pitch - width) / 2.
+// Avery UK's own Word templates (avery.co.uk/template-<code>, "Download Word Template", read in
+// December 2026 for every L-code here) agree: the same label sizes, a 2.54 mm spacer column, no row
+// gap, and top margins within 0.07 mm (L7160 15.13, L7159 13.05, L7161 8.82, L7162 13.02, L7163 15.13,
+// L7165 12.97, L7173 6.00, L7651 10.88). Their grids sit about 0.17 mm right of centre (left 7.39 and
+// 4.83 mm, right 7.06 and 4.50 mm), which is Word margin rounding rather than the sheet, so the centred
+// values are kept; the difference is well inside any printer's feed tolerance.
 // US Letter: Avery's own blank PDF and Word templates from avery.com/templates/<code> (label outlines
 // read from the PDF), cross-checked with Microsoft KB Q146892 (Avery label pitch table,
 // https://techshelps.github.io/MSDN/KB/Source/word/q146892.htm) and gLabels templates/avery-us-templates.xml.
