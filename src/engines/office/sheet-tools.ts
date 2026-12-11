@@ -68,7 +68,7 @@ function keepLongNumbers(source: string): string {
   });
 }
 
-type Scalar = string | number | boolean | null;
+export type Scalar = string | number | boolean | null;
 
 /** Flatten one record: nested objects become "a.b" columns, arrays of plain values are joined with "; ", other arrays kept as JSON. */
 function flatten(value: unknown, prefix: string, out: Map<string, Scalar>): void {
@@ -105,7 +105,7 @@ const localName = (name: string) => name.replace(/^[^:]*:/, '');
 const xmlText = (el: XmlEl): string => el.children.map((node) => (isEl(node) ? xmlText(node) : node)).join('');
 
 /** The element whose children repeat most often under one name: those children are the records. */
-function findRecords(root: XmlEl, wanted: string): XmlEl[] {
+export function findRecords(root: XmlEl, wanted: string): XmlEl[] {
   let best: XmlEl[] = [];
   let bestDepth = Infinity;
   const visit = (el: XmlEl, depth: number) => {
@@ -128,7 +128,7 @@ function findRecords(root: XmlEl, wanted: string): XmlEl[] {
 }
 
 /** One XML record as columns: attributes, then child elements by name ("a.b" when nested), repeated names joined with "; ". */
-function xmlRecord(el: XmlEl): Map<string, Scalar> {
+export function xmlRecord(el: XmlEl): Map<string, Scalar> {
   const out = new Map<string, Scalar>();
   const add = (key: string, value: string) => {
     const before = out.get(key);

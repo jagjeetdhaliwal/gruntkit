@@ -17,11 +17,11 @@ const SPACE = ' \t\n\r';
 const EXTERNAL_ID = /SYSTEM[ \t\r\n]+(?:"[^"]*"|'[^']*')|PUBLIC[ \t\r\n]+(?:"[-'()+,.\/:=?;!*#@$_% \r\na-zA-Z0-9]*"|'[-()+,.\/:=?;!*#@$_% \r\na-zA-Z0-9]*')[ \t\r\n]+(?:"[^"]*"|'[^']*')/y;
 const PREDEFINED = ['lt', 'gt', 'amp', 'apos', 'quot'];
 
-interface Attribute { name: string; quote: string; value: string }
-interface Element { type: 'element'; name: string; attributes: Attribute[]; selfClosing: boolean; children: Node[] }
+export interface Attribute { name: string; quote: string; value: string }
+export interface Element { type: 'element'; name: string; attributes: Attribute[]; selfClosing: boolean; children: Node[] }
 /** Anything that is copied through unchanged: text, CDATA, comments, PIs, the declaration, the DOCTYPE. */
-interface Raw { type: 'text' | 'cdata' | 'comment' | 'pi' | 'declaration' | 'doctype'; raw: string }
-type Node = Element | Raw;
+export interface Raw { type: 'text' | 'cdata' | 'comment' | 'pi' | 'declaration' | 'doctype'; raw: string }
+export type Node = Element | Raw;
 
 class XmlError extends Error {
   position: number;
@@ -213,6 +213,19 @@ function parseXml(input: string): Node[] {
   }
   if (!root) fail('the document has no root element');
   return nodes;
+}
+
+/** Parse a whole document, throwing a ToolError with the line and column of the first problem. */
+export function readXml(input: string): { nodes: Node[]; root: Element } {
+  const source = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  try {
+    const nodes = parseXml(source);
+    return { nodes, root: nodes.find((node): node is Element => node.type === 'element')! };
+  } catch (error) {
+    if (!(error instanceof XmlError)) throw error;
+    const where = locate(source, error.position);
+    throw new ToolError(`Invalid XML at line ${where.line}, column ${where.column}: ${error.message}`);
+  }
 }
 
 // ----------------------------------------------------------------- format

@@ -459,6 +459,15 @@ export const aliases: Alias[] = [
   { id: 'mortgage-payoff-calculator', name: 'Mortgage Payoff Calculator', target: 'extra-mortgage-payment', blurb: 'See how much sooner the mortgage is paid off, and the interest saved, with extra monthly, yearly or one-off payments.', keywords: ['pay off mortgage early', 'mortgage payoff', 'early payoff'] },
   { id: 'time-and-a-half-calculator', name: 'Time and a Half Calculator', target: 'overtime-calculator', blurb: 'Work out time-and-a-half pay: the overtime rate, the overtime pay and the week\'s total.', keywords: ['time and a half', '1.5x pay', 'overtime rate'] },
   { id: 'salary-increase-calculator', name: 'Salary Increase Calculator', target: 'pay-raise-calculator', blurb: 'See a new salary after a percentage increase, or the percentage from an old and a new salary.', keywords: ['salary increase', 'percentage raise', 'pay increase'] },
+
+  // Site files, config formats and source code
+  { id: 'crontab-generator', name: 'Crontab Generator', target: 'cron-helper', blurb: 'Write a crontab schedule and check it: see it in words and the next times it will run.', keywords: ['crontab', 'cron schedule', 'cron builder', 'cron expression'] },
+  { id: 'jsonc-to-json', name: 'JSONC to JSON', target: 'json5-to-json', blurb: 'Strip the comments and trailing commas from JSON with comments, such as tsconfig.json, to get strict JSON.', keywords: ['json with comments', 'remove comments from json', 'tsconfig'] },
+  { id: 'ndjson-to-json', name: 'NDJSON to JSON', target: 'jsonl-to-json', blurb: 'Turn newline-delimited JSON (one value per line) into a single JSON array.', keywords: ['ndjson', 'newline delimited json'] },
+  { id: 'terraform-to-json', name: 'Terraform to JSON', target: 'hcl-to-json', blurb: 'Convert a Terraform .tf or .tfvars file to Terraform\'s JSON syntax.', keywords: ['tf to json', 'terraform json'] },
+  { id: 'swagger-viewer', name: 'Swagger Viewer', target: 'openapi-viewer', blurb: 'List every endpoint in a Swagger or OpenAPI spec and check it for common mistakes.', keywords: ['swagger editor', 'swagger validator', 'openapi validator'] },
+  { id: 'js-unminify', name: 'JavaScript Unminifier', target: 'js-beautifier', blurb: 'Lay minified JavaScript out over readable lines, with only whitespace changed.', keywords: ['unminify', 'deminify', 'readable js'] },
+  { id: 'jsx-converter', name: 'HTML to React JSX Converter', target: 'html-to-jsx', blurb: 'Paste HTML and get JSX ready for a React component, with className, htmlFor and style objects.', keywords: ['html to react', 'convert html to jsx'] },
 ];
 
 const byId = new Map(aliases.map((alias) => [alias.id, alias]));

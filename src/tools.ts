@@ -27,6 +27,9 @@ import { hashingTools } from './tools/hashing.ts';
 import { authTools } from './tools/auth.ts';
 import { mathsTools } from './tools/maths.ts';
 import { imageFormatsTools } from './tools/image-formats.ts';
+import { configFormatsTools } from './tools/config-formats.ts';
+import { siteFilesTools } from './tools/site-files.ts';
+import { sourceCodeTools } from './tools/source-code.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -41,6 +44,7 @@ export const groups: Record<string, Tool[]> = {
   codecs: codecsTools, hashing: hashingTools, auth: authTools,
   maths: mathsTools,
   'image-formats': imageFormatsTools,
+  'config-formats': configFormatsTools, 'site-files': siteFilesTools, 'source-code': sourceCodeTools,
 };
 
 /** Every tool, in one list. */
