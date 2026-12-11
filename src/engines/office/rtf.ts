@@ -1,17 +1,25 @@
 // Reading RTF: the original HTML or plain text that Outlook encapsulated in it ([MS-OXRTFEX]
-// section 2.2.3), or, for ordinary RTF, simple HTML and text (paragraphs, line breaks, bold,
-// italic, underline, strikethrough, links and PNG/JPEG pictures). Text is decoded in the code page
-// of the current font, or the document's \ansicpg.
+// section 2.2.3), or, for ordinary RTF, HTML and text with its paragraphs, lists, tables, fonts,
+// colours, headers, footers, footnotes, links and PNG/JPEG pictures (rtf-doc.ts writes them out).
+// Text is decoded in the code page of the current font, or the document's \ansicpg.
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { htmlToText } from '../text/html.ts';
 import { decompressRtf, isCompressedRtf, type CompressedRtfInfo } from './rtf-compressed.ts';
+import {
+  RtfDocument, borderStyle, escapeHtml, isHeaderFooter, listKind, newCellDef,
+  type Border, type CharFormat, type ListDef, type ListLevel, type ParaFormat, type PnDef, type RowDef, type Story,
+} from './rtf-doc.ts';
 
 export type RtfKind = 'html' | 'text' | 'rtf';
 
 export interface RtfResult {
   /** html: HTML encapsulated with \fromhtml1; text: plain text encapsulated with \fromtext; rtf: ordinary RTF, converted. */
   kind: RtfKind;
-  /** The recovered HTML (kind html) or the converted HTML (kind rtf). Converted HTML holds only p, br, b, i, u, s, a (http, https, mailto) and img (data: PNG or JPEG). */
+  /**
+   * The recovered HTML (kind html) or the converted HTML (kind rtf). Converted HTML holds only p, h1-h6, br, hr, b, i, u, s, sup, sub,
+   * span, ul, ol, li, table, colgroup, col, tr, td, a (http, https, mailto) and img (data: PNG or JPEG), with style attributes built
+   * from a fixed list of properties.
+   */
   html?: string;
   /** The text: recovered (kind text) or converted (kind rtf). Not set for kind html. */
   text?: string;
@@ -19,6 +27,8 @@ export interface RtfResult {
   codepage: number;
   /** Pictures kept as data: URLs (kind rtf). */
   images: number;
+  /** Tables written (kind rtf), nested ones included. */
+  tables: number;
   /** Remarks about what was left out. */
   notes: string[];
 }
@@ -143,6 +153,7 @@ export function encapsulation(bytes: Uint8Array): RtfKind {
 // ---------------------------------------------------------------------------
 // The reader
 
+
 /** Destinations whose text is never shown. */
 const SKIP = new Set([
   'colortbl', 'stylesheet', 'info', 'header', 'headerl', 'headerr', 'headerf', 'footer', 'footerl', 'footerr', 'footerf', 'footnote', 'annotation',
@@ -152,6 +163,10 @@ const SKIP = new Set([
   'bkmkstart', 'bkmkend', 'atnid', 'atnauthor', 'atndate', 'atnref', 'atrfstart', 'atrfend', 'pnseclvl', 'fldtype', 'blipuid', 'wgrffmtfilter',
   'defchp', 'defpap', 'pgptbl', 'protusertbl', 'ftnsep', 'ftnsepc', 'ftncn', 'aftnsep', 'aftnsepc', 'aftncn', 'shpinst', 'sp', 'sn', 'sv', 'picprop',
 ]);
+/** Read in ordinary RTF rather than skipped. */
+const NATIVE_READ = new Set(['colortbl', 'stylesheet', 'listtable', 'listoverridetable', 'footnote', 'header', 'headerl', 'headerr', 'headerf', 'footer', 'footerl', 'footerr', 'footerf']);
+/** Skipped in ordinary RTF: list markers repeated for old readers, and the plain-text stand-in for nested tables. */
+const NATIVE_SKIP = new Set(['pntext', 'listtext', 'nonesttables']);
 
 /** Control words that stand for a character. */
 const CHARS: Record<string, string> = {
@@ -161,8 +176,9 @@ const CHARS: Record<string, string> = {
 
 interface Field { inst: string; url?: string }
 interface Pict { type: string; hex: string; binary?: Uint8Array; width?: number; height?: number }
+interface StyleDef { name: string; outline: number }
 
-interface State {
+interface State extends CharFormat {
   /** Inside a destination whose content is dropped. */
   skip: boolean;
   /** Inside \*\htmltag (de-encapsulation). */
@@ -171,19 +187,40 @@ interface State {
   htmlrtf: boolean;
   fonttbl: boolean;
   uc: number;
-  font: number | undefined;
-  bold: boolean;
-  italic: boolean;
-  underline: boolean;
-  strike: boolean;
   hidden: boolean;
   field?: Field;
   inst: boolean;
   result: boolean;
   pict?: Pict;
+  // Paragraph formatting (ordinary RTF).
+  align: ParaFormat['align'];
+  li: number; ri: number; fi: number; sb: number; sa: number; sl: number; slmult: boolean;
+  intbl: boolean;
+  itap: number;
+  ls: number;
+  ilvl: number;
+  style: number;
+  outline: number;
+  pn?: PnDef;
+  rule: boolean;
+  // Tables of the header, read rather than shown.
+  colortbl: boolean;
+  stylesheet: boolean;
+  styleDef?: StyleDef;
+  listTable: boolean;
+  listDef?: ListDef;
+  levelDef?: ListLevel;
+  override?: { listId: number; ls: number };
+  pnDef?: PnDef;
+  nestProps: boolean;
+  /** Inside \*\defchp: the document's default character formatting. */
+  defchp: boolean;
+  /** Set on the group that began a header, footer or footnote: the story to go back to. */
+  storyOuter?: Story;
 }
 
-const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const CHAR_RESET = { bold: false, italic: false, underline: false, strike: false, hidden: false, script: undefined, fs: 24, cf: 0, bg: 0, smallCaps: false, caps: false } as const;
+const PARA_RESET = { align: 'left', li: 0, ri: 0, fi: 0, sb: 0, sa: 0, sl: 0, slmult: false, intbl: false, itap: 0, ls: 0, ilvl: 0, style: 0, outline: -1, pn: undefined, rule: false } as const;
 
 /** A HYPERLINK field instruction's address, when it is http, https or mailto. */
 function hyperlink(inst: string): string | undefined {
@@ -198,6 +235,9 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+const FAMILY: Record<string, string> = { froman: 'serif', fswiss: 'sans-serif', fmodern: 'monospace', fscript: 'cursive', fdecor: 'fantasy' };
+const hex2 = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+
 /**
  * Read RTF bytes. `mode` forces a reading: 'auto' de-encapsulates when the header says so
  * ([MS-OXRTFEX] 2.2.3.1), 'rtf' always converts.
@@ -209,25 +249,30 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
     throw new ToolError('This is not RTF: it does not start with "{\\rtf"');
   }
   const kind: RtfKind = mode === 'rtf' ? 'rtf' : encapsulation(bytes.subarray(start));
+  const native = kind === 'rtf';
   const notes = new Set<string>();
+  const doc = new RtfDocument();
+  const fonts = doc.fonts;
 
   let codepage = 1252;
-  let deff: number | undefined;
-  const fonts = new Map<number, number>();
   let tableFont: number | undefined;
+  const namedFonts = new Set<number>();
+  let color: { r: number; g: number; b: number; set: boolean } = { r: 0, g: 0, b: 0, set: false };
+  const styles = new Map<number, StyleDef>();
+  const listDefs: ListDef[] = [];
+  const overrides: { listId: number; ls: number }[] = [];
+  const rowDefs: RowDef[] = [];
+  let rowDef: RowDef | undefined;
+  let cellDef = newCellDef();
+  /** Where border words go: a side of the cell being defined, the paragraph, or nowhere (row borders). */
+  let borderTarget: Border | 'para' | undefined;
 
-  // Output: text bytes wait in `pending` until something else is written, then are decoded together
-  // (so a double-byte character written as two \'hh escapes stays whole).
+  // Encapsulated output: text bytes wait in `pending` until something else is written, then are decoded
+  // together (so a double-byte character written as two \'hh escapes stays whole).
   let out = '';
-  let text = '';
-  let paragraph = '';
-  const paragraphs: string[] = [];
-  let open = { bold: false, italic: false, underline: false, strike: false };
   let pending: number[] = [];
   let pendingPage = 0;
   let pendingState: State | undefined;
-  let images = 0;
-  let link: string | undefined;
 
   const decode = (list: number[], page: number): string => {
     const decoder = decoderFor(page);
@@ -235,42 +280,12 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
     return (decoder ?? decoderFor(1252)!).decode(Uint8Array.from(list));
   };
 
-  // Ordinary RTF: inline formatting as nested b, i, u, s, reopened when it changes.
-  const closeInline = () => {
-    if (open.strike) paragraph += '</s>';
-    if (open.underline) paragraph += '</u>';
-    if (open.italic) paragraph += '</i>';
-    if (open.bold) paragraph += '</b>';
-    open = { bold: false, italic: false, underline: false, strike: false };
-  };
-  const syncInline = (state: State) => {
-    if (open.bold === state.bold && open.italic === state.italic && open.underline === state.underline && open.strike === state.strike) return;
-    closeInline();
-    if (state.bold) paragraph += '<b>';
-    if (state.italic) paragraph += '<i>';
-    if (state.underline) paragraph += '<u>';
-    if (state.strike) paragraph += '<s>';
-    open = { bold: state.bold, italic: state.italic, underline: state.underline, strike: state.strike };
-  };
-  const endParagraph = () => {
-    if (link !== undefined) { closeInline(); paragraph += '</a>'; }
-    closeInline();
-    paragraphs.push(paragraph === '' ? '<p><br></p>' : `<p>${paragraph}</p>`);
-    paragraph = '';
-    if (link !== undefined) paragraph += `<a href="${escapeHtml(link)}">`;
-  };
-
   /** Write decoded characters. */
   const write = (chars: string, state: State) => {
     if (chars === '') return;
-    if (kind === 'rtf') {
-      if (state.inst && state.field) { state.field.inst += chars; return; }
-      syncInline(state);
-      paragraph += escapeHtml(chars).replace(/\t/g, '&nbsp;&nbsp;&nbsp;&nbsp;');
-      text += chars;
-    } else {
-      out += chars;
-    }
+    if (!native) { out += chars; return; }
+    if (state.inst && state.field) { state.field.inst += chars; return; }
+    doc.write(chars, state);
   };
   const flush = () => {
     if (pending.length && pendingState) write(decode(pending, pendingPage), pendingState);
@@ -278,23 +293,34 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
     pendingState = undefined;
   };
   const writeByte = (byte: number, state: State) => {
-    const page = state.htmltag ? codepage : fonts.get(state.font ?? deff ?? -1) ?? codepage;
+    const page = state.htmltag ? codepage : fonts.get(state.font ?? doc.deff ?? -1)?.codepage ?? codepage;
     if (pending.length && page !== pendingPage) flush();
     pending.push(byte);
     pendingPage = page;
     pendingState = state;
   };
-  const lineBreak = (state: State, paragraphEnd: boolean) => {
-    if (kind === 'rtf') {
-      if (paragraphEnd) endParagraph();
-      else { syncInline(state); paragraph += '<br>'; }
-      text += '\n';
-    } else {
-      out += '\r\n';
+
+  const depthOf = (state: State) => (state.itap > 0 ? state.itap : state.intbl ? 1 : 0);
+  const paraFormat = (state: State): ParaFormat => {
+    const def = styles.get(state.style);
+    const named = def && /^heading\s*([1-6])$/i.exec(def.name.trim());
+    let heading = named ? Number(named[1]) : def && def.outline >= 0 && def.outline <= 5 ? def.outline + 1 : undefined;
+    if (state.outline >= 0 && state.outline <= 5) heading = state.outline + 1;
+    let list: ParaFormat['list'];
+    if (state.ls > 0) {
+      const override = overrides.find((item) => item.ls === state.ls);
+      const level = listDefs.find((item) => override && item.id === override.listId)?.levels[state.ilvl];
+      list = { key: `ls${state.ls}`, level: Math.min(Math.max(state.ilvl, 0), 8), kind: level ? listKind(level.nfc) : 'bullet', start: level?.start ?? 1 };
+    } else if (state.pn) {
+      list = { key: `pn:${state.pn.kind}`, level: Math.min(Math.max(state.pn.level - 1, 0), 8), kind: state.pn.kind, start: state.pn.start };
     }
+    return { align: state.align, li: state.li, ri: state.ri, fi: state.fi, sb: state.sb, sa: state.sa, sl: state.sl, slmult: state.slmult, heading: list ? undefined : heading, list, rule: state.rule };
   };
 
-  let state: State = { skip: false, htmltag: false, htmlrtf: false, fonttbl: false, uc: 1, font: undefined, bold: false, italic: false, underline: false, strike: false, hidden: false, inst: false, result: false };
+  let state: State = {
+    skip: false, htmltag: false, htmlrtf: false, fonttbl: false, uc: 1, font: undefined, inst: false, result: false,
+    ...CHAR_RESET, ...PARA_RESET, colortbl: false, stylesheet: false, listTable: false, nestProps: false, defchp: false,
+  };
   const stack: State[] = [];
   /** Characters still to skip after a \uN (its ANSI stand-in). */
   let skipChars = 0;
@@ -305,13 +331,34 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
   let depth = 0;
 
   /** Not copied to the output (still read for state). */
-  const hidden = () => state.skip || state.fonttbl || (kind === 'html' && state.htmlrtf && !state.htmltag) || (kind === 'rtf' && state.hidden) || state.pict !== undefined;
+  const hidden = () => state.skip || state.fonttbl || state.pict !== undefined
+    || (kind === 'html' && state.htmlrtf && !state.htmltag)
+    || (native && (state.hidden || state.colortbl || state.stylesheet || state.listTable || state.pnDef !== undefined || state.defchp));
 
   for (const token of tokens(bytes.subarray(start))) {
     if (token.t === 'byte') {
       if (skipChars > 0) { skipChars--; continue; }
       if (state.pict) { if (!token.escaped) state.pict.hex += String.fromCharCode(token.byte); continue; }
-      if (state.fonttbl && !state.skip) continue;
+      if (state.skip) continue;
+      if (native && state.colortbl) {
+        if (token.byte === 0x3b && !token.escaped) {
+          doc.colors.push(color.set ? `#${hex2(color.r)}${hex2(color.g)}${hex2(color.b)}` : undefined);
+          color = { r: 0, g: 0, b: 0, set: false };
+        }
+        continue;
+      }
+      if (state.fonttbl) {
+        if (native && tableFont !== undefined && !namedFonts.has(tableFont)) {
+          const font = fonts.get(tableFont);
+          if (font && token.byte === 0x3b) namedFonts.add(tableFont);
+          else if (font && token.byte >= 0x20) font.name += String.fromCharCode(token.byte);
+        }
+        continue;
+      }
+      if (native && state.styleDef && !state.skip) {
+        if (token.byte !== 0x3b) state.styleDef.name += String.fromCharCode(token.byte);
+        continue;
+      }
       if (hidden()) continue;
       if (!token.escaped && token.byte === 0x09) { flush(); write('\t', state); continue; }
       writeByte(token.byte, state);
@@ -328,6 +375,8 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
       skipChars = 0;
       stack.push(state);
       state = { ...state };
+      // Each group in the style sheet defines one style.
+      if (native && state.stylesheet && !state.styleDef) state.styleDef = { name: '', outline: -1 };
       depth++;
       groupStart = true;
       starred = false;
@@ -339,9 +388,14 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
       const parent = stack.pop();
       depth--;
       if (!parent) break;
-      if (closing.pict && closing.pict !== parent.pict && !parent.skip && kind === 'rtf') emitPicture(closing.pict, parent);
-      if (closing.result && !parent.result && closing.field && link !== undefined) { closeInline(); paragraph += '</a>'; link = undefined; }
-      if (closing.inst && !parent.inst && closing.field) closing.field.url = hyperlink(closing.field.inst);
+      if (closing.pict && closing.pict !== parent.pict && !parent.skip && native) emitPicture(closing.pict, parent);
+      if (closing.result && !parent.result && closing.field && native) doc.linkEnd();
+      if (closing.inst && !parent.inst && closing.field) {
+        closing.field.url = hyperlink(closing.field.inst);
+        const linked = /INCLUDEPICTURE\s+(?:\\d\s+)?"([^"]*)"/i.exec(closing.field.inst);
+        if (linked) notes.add(`a linked picture (${linked[1]!.slice(0, 120)}) is not fetched; only a copy stored in the document is shown`);
+      }
+      if (closing.storyOuter && closing.storyOuter !== parent.storyOuter) doc.end(closing.storyOuter);
       state = parent;
       groupStart = false;
       starred = false;
@@ -357,12 +411,12 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
     if (token.t === 'symbol') {
       if (token.ch === '*') { starred = groupStart; continue; }
       groupStart = false;
-      if (hidden() || (state.inst && kind !== 'rtf')) continue;
+      if (hidden() || (state.inst && !native)) continue;
       const ch = token.ch;
       if (ch === '\\' || ch === '{' || ch === '}') { writeByte(ch.charCodeAt(0), state); continue; }
       if (ch === '~') write(' ', state);
-      else if (ch === '_') write(kind === 'rtf' ? '-' : '­', state);
-      else if (ch === '-') write(kind === 'rtf' ? '' : '­', state);
+      else if (ch === '_') write(native ? '-' : '­', state);
+      else if (ch === '-') write(native ? '' : '­', state);
       continue;
     }
 
@@ -372,28 +426,55 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
     groupStart = false;
     const star = starred;
     starred = false;
+    const on = param !== 0;
 
     if (destination) {
       if (name === 'htmltag' && star && kind === 'html') { state.htmltag = true; continue; }
       if (name === 'fonttbl') { state.fonttbl = true; continue; }
       if (name === 'shppict' && star) continue;
-      if (name === 'fldinst' && kind === 'rtf' && state.field) { state.inst = true; state.field.inst = ''; continue; }
-      if (name === 'fldrslt' && kind === 'rtf' && state.field) {
-        state.result = true;
-        if (state.field.url && link === undefined && !hidden()) { syncInline(state); closeInline(); link = state.field.url; paragraph += `<a href="${escapeHtml(link)}">`; }
-        continue;
+      if (native) {
+        if (name === 'colortbl') { state.colortbl = true; color = { r: 0, g: 0, b: 0, set: false }; continue; }
+        if (name === 'stylesheet') { state.stylesheet = true; continue; }
+        if (name === 'listtable' || name === 'listoverridetable') { state.listTable = true; continue; }
+        if (state.listTable && name === 'list') { state.listDef = { id: 0, levels: [] }; listDefs.push(state.listDef); continue; }
+        if (state.listTable && name === 'listlevel' && state.listDef) { state.levelDef = { nfc: 0, start: 1 }; state.listDef.levels.push(state.levelDef); continue; }
+        if (state.listTable && name === 'listoverride') { state.override = { listId: 0, ls: 0 }; overrides.push(state.override); continue; }
+        if (name === 'pn' && !state.skip) {
+          state.pnDef = { kind: 'decimal', level: 1, start: 1 };
+          stack[stack.length - 1]!.pn = state.pnDef;
+          continue;
+        }
+        if (name === 'nesttableprops' && star) { state.nestProps = true; continue; }
+        if (name === 'defchp' && star) { state.defchp = true; continue; }
+        if ((name === 'footnote' || isHeaderFooter(name)) && !state.skip && !hidden()) { state.storyOuter = doc.begin(name); continue; }
+        if (name === 'fldinst' && state.field) { state.inst = true; state.field.inst = ''; continue; }
+        if (name === 'fldrslt' && state.field) {
+          state.result = true;
+          if (state.field.url && !hidden()) doc.linkStart(state.field.url);
+          continue;
+        }
+        if (name === 'field') { state.field = { inst: '' }; continue; }
+        if (name === 'pict') { state.pict = { type: '', hex: '' }; continue; }
+        if (star || (SKIP.has(name) && !NATIVE_READ.has(name)) || NATIVE_SKIP.has(name) || name === 'fldinst') { state.skip = true; continue; }
+      } else {
+        if (name === 'field') { state.field = { inst: '' }; continue; }
+        if (name === 'pict') { state.pict = { type: '', hex: '' }; continue; }
+        if (star || SKIP.has(name) || name === 'fldinst' || name === 'mhtmltag') { state.skip = true; continue; }
       }
-      if (name === 'field') { state.field = { inst: '' }; continue; }
-      if (name === 'pict') { state.pict = { type: '', hex: '' }; continue; }
-      if (star || SKIP.has(name) || name === 'fldinst' || name === 'mhtmltag') { state.skip = true; continue; }
     }
 
     if (state.fonttbl) {
-      if (name === 'f' && param !== undefined) tableFont = param;
-      else if (name === 'fcharset' && param !== undefined && tableFont !== undefined) {
-        const page = CHARSET_CODEPAGE[param];
-        if (page !== undefined && !fonts.has(tableFont)) fonts.set(tableFont, page);
-      } else if (name === 'cpg' && param !== undefined && tableFont !== undefined) fonts.set(tableFont, param);
+      if (name === 'f' && param !== undefined) {
+        tableFont = param;
+        if (!fonts.has(param)) fonts.set(param, { name: '' });
+      } else if (tableFont !== undefined && fonts.has(tableFont)) {
+        const font = fonts.get(tableFont)!;
+        if (name === 'fcharset' && param !== undefined) {
+          const page = CHARSET_CODEPAGE[param];
+          if (page !== undefined && font.codepage === undefined) font.codepage = page;
+        } else if (name === 'cpg' && param !== undefined) font.codepage = param;
+        else if (Object.hasOwn(FAMILY, name)) font.family = FAMILY[name];
+      }
       continue;
     }
     if (state.pict) {
@@ -404,6 +485,39 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
       else if (name === 'pichgoal' && param) state.pict.height = Math.round(param / 15);
       continue;
     }
+    if (native) {
+      if (state.defchp) {
+        if (name === 'f' && param !== undefined) doc.baseFont = param;
+        else if (name === 'fs' && param !== undefined && param > 0) doc.baseFs = param;
+        continue;
+      }
+      if (state.colortbl) {
+        if ((name === 'red' || name === 'green' || name === 'blue') && param !== undefined) { color[name === 'red' ? 'r' : name === 'green' ? 'g' : 'b'] = param; color.set = true; }
+        continue;
+      }
+      if (state.stylesheet) {
+        if (state.styleDef && !state.skip) {
+          if (name === 's' && param !== undefined) styles.set(param, state.styleDef);
+          else if (name === 'outlinelevel' && param !== undefined) state.styleDef.outline = param;
+        }
+        continue;
+      }
+      if (state.listTable) {
+        if (name === 'listid' && param !== undefined) { if (state.override) state.override.listId = param; else if (state.listDef && !state.levelDef) state.listDef.id = param; }
+        else if (name === 'ls' && param !== undefined && state.override) state.override.ls = param;
+        else if ((name === 'levelnfc' || name === 'levelnfcn') && param !== undefined && state.levelDef) state.levelDef.nfc = param;
+        else if (name === 'levelstartat' && param !== undefined && state.levelDef) state.levelDef.start = param;
+        continue;
+      }
+      if (state.pnDef) {
+        const pn = state.pnDef;
+        const kinds: Record<string, PnDef['kind']> = { pndec: 'decimal', pnucltr: 'upperLetter', pnlcltr: 'lowerLetter', pnucrm: 'upperRoman', pnlcrm: 'lowerRoman', pnlvlblt: 'bullet' };
+        if (Object.hasOwn(kinds, name)) pn.kind = kinds[name]!;
+        else if (name === 'pnlvl' && param !== undefined) pn.level = Math.min(Math.max(param, 1), 9);
+        else if (name === 'pnstart' && param !== undefined) pn.start = param;
+        continue;
+      }
+    }
 
     switch (name) {
       // Header and state words: tracked whatever \htmlrtf says.
@@ -412,17 +526,17 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
       case 'mac': codepage = 10000; continue;
       case 'pc': codepage = 437; continue;
       case 'pca': codepage = 850; continue;
-      case 'deff': deff = param; continue;
+      case 'deff': doc.deff = param; if (state.font === undefined) state.font = param; continue;
       case 'f': state.font = param; continue;
       case 'uc': if (param !== undefined && param >= 0) state.uc = param; continue;
-      case 'htmlrtf': state.htmlrtf = param !== 0; continue;
-      case 'plain': state.bold = state.italic = state.underline = state.strike = state.hidden = false; continue;
-      case 'b': state.bold = param !== 0; continue;
-      case 'i': state.italic = param !== 0; continue;
-      case 'ul': case 'uld': case 'uldb': case 'uldash': case 'ulw': case 'ulwave': case 'ulth': state.underline = param !== 0; continue;
+      case 'htmlrtf': state.htmlrtf = on; continue;
+      case 'plain': Object.assign(state, CHAR_RESET); state.font = doc.deff; continue;
+      case 'b': state.bold = on; continue;
+      case 'i': state.italic = on; continue;
+      case 'ul': case 'uld': case 'uldb': case 'uldash': case 'ulw': case 'ulwave': case 'ulth': state.underline = on; continue;
       case 'ulnone': state.underline = false; continue;
-      case 'strike': case 'striked': state.strike = param !== 0; continue;
-      case 'v': state.hidden = param !== 0; continue;
+      case 'strike': case 'striked': state.strike = on; continue;
+      case 'v': state.hidden = on; continue;
       case 'u': {
         if (param === undefined) continue;
         skipChars = state.uc;
@@ -433,12 +547,97 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
         continue;
       }
     }
+    if (native) {
+      switch (name) {
+        // Characters.
+        case 'fs': if (param !== undefined && param > 0) state.fs = Math.min(param, 3276); continue;
+        case 'cf': state.cf = param ?? 0; continue;
+        case 'cb': case 'highlight': case 'chcbpat': state.bg = param ?? 0; continue;
+        case 'super': state.script = on ? 'super' : undefined; continue;
+        case 'sub': state.script = on ? 'sub' : undefined; continue;
+        case 'nosupersub': state.script = undefined; continue;
+        case 'scaps': state.smallCaps = on; continue;
+        case 'caps': state.caps = on; continue;
+        // Paragraphs.
+        case 'pard': Object.assign(state, PARA_RESET); continue;
+        case 'ql': state.align = 'left'; continue;
+        case 'qc': state.align = 'center'; continue;
+        case 'qr': state.align = 'right'; continue;
+        case 'qj': case 'qd': state.align = 'justify'; continue;
+        case 'li': case 'lin': state.li = param ?? 0; continue;
+        case 'ri': case 'rin': state.ri = param ?? 0; continue;
+        case 'fi': state.fi = param ?? 0; continue;
+        case 'sb': state.sb = param ?? 0; continue;
+        case 'sa': state.sa = param ?? 0; continue;
+        case 'sl': state.sl = param ?? 0; continue;
+        case 'slmult': state.slmult = param === 1; continue;
+        case 'intbl': state.intbl = true; continue;
+        case 'itap': state.itap = Math.min(Math.max(param ?? 0, 0), 32); continue;
+        case 'ls': state.ls = param ?? 0; continue;
+        case 'ilvl': state.ilvl = param ?? 0; continue;
+        case 's': state.style = param ?? 0; continue;
+        case 'outlinelevel': state.outline = param ?? -1; continue;
+        // Borders: of the cell being defined, or of the paragraph (an empty paragraph with one is a rule).
+        case 'brdrt': case 'brdrb': case 'box': borderTarget = 'para'; continue;
+        case 'brdrl': case 'brdrr': case 'trbrdrt': case 'trbrdrb': case 'trbrdrl': case 'trbrdrr': case 'trbrdrh': case 'trbrdrv': borderTarget = undefined; continue;
+        case 'clbrdrt': borderTarget = cellDef.borders.top = {}; continue;
+        case 'clbrdrl': borderTarget = cellDef.borders.left = {}; continue;
+        case 'clbrdrb': borderTarget = cellDef.borders.bottom = {}; continue;
+        case 'clbrdrr': borderTarget = cellDef.borders.right = {}; continue;
+        case 'brdrw': if (borderTarget && borderTarget !== 'para' && param !== undefined) borderTarget.width = param; continue;
+        case 'brdrcf': if (borderTarget && borderTarget !== 'para' && param !== undefined) borderTarget.color = param; continue;
+        // Table rows: \trowd starts a row definition, \cellx ends each cell's.
+        case 'trowd': {
+          const level = state.nestProps ? Math.max(2, depthOf(state)) : 1;
+          rowDef = rowDefs[level] = { left: 0, align: 'left', cells: [] };
+          cellDef = newCellDef();
+          borderTarget = undefined;
+          continue;
+        }
+        case 'trleft': if (rowDef) rowDef.left = param ?? 0; continue;
+        case 'trql': if (rowDef) rowDef.align = 'left'; continue;
+        case 'trqc': if (rowDef) rowDef.align = 'center'; continue;
+        case 'trqr': if (rowDef) rowDef.align = 'right'; continue;
+        case 'clmgf': cellDef.hmerge = 1; continue;
+        case 'clmrg': cellDef.hmerge = 2; continue;
+        case 'clvmgf': cellDef.vmerge = 1; continue;
+        case 'clvmrg': cellDef.vmerge = 2; continue;
+        case 'clcbpat': cellDef.shade = param ?? 0; continue;
+        case 'cellx': {
+          if (rowDef) rowDef.cells.push({ ...cellDef, right: param ?? 0 });
+          cellDef = newCellDef();
+          borderTarget = undefined;
+          continue;
+        }
+      }
+      const style = borderStyle(name);
+      if (style && borderTarget) {
+        if (borderTarget === 'para') state.rule = style !== 'none';
+        else borderTarget.style = style;
+        continue;
+      }
+    }
     if (hidden()) continue;
-    if (state.inst && kind !== 'rtf') continue;
+    if (state.inst && !native) continue;
+    if (!native) {
+      switch (name) {
+        case 'par': case 'line': out += '\r\n'; continue;
+        case 'tab': case 'cell': case 'nestcell': write('\t', state); continue;
+      }
+      if (Object.hasOwn(CHARS, name)) write(CHARS[name]!, state);
+      continue;
+    }
     switch (name) {
-      case 'par': case 'line': lineBreak(state, name === 'par'); continue;
-      case 'sect': case 'page': case 'row': if (kind === 'rtf') lineBreak(state, true); continue;
-      case 'tab': case 'cell': case 'nestcell': write('\t', state); continue;
+      case 'par': doc.paragraph(paraFormat(state), depthOf(state)); continue;
+      case 'line': doc.lineBreak(state); continue;
+      case 'sect': if (doc.hasText) doc.paragraph(paraFormat(state), depthOf(state)); continue;
+      case 'page': if (doc.hasText) doc.paragraph(paraFormat(state), depthOf(state)); doc.pageBreak(); continue;
+      case 'tab': write('\t', state); continue;
+      case 'cell': doc.cell(1, paraFormat(state)); continue;
+      case 'nestcell': doc.cell(Math.max(2, depthOf(state)), paraFormat(state)); continue;
+      case 'row': doc.row(1, rowDefs[1] ?? { left: 0, align: 'left', cells: [] }, paraFormat(state)); continue;
+      case 'nestrow': { const level = Math.max(2, depthOf(state)); doc.row(level, rowDefs[level] ?? { left: 0, align: 'left', cells: [] }, paraFormat(state)); continue; }
+      case 'chftn': if (!doc.inFootnote) write(String(doc.footnoteCount + 1), state); continue;
     }
     if (Object.hasOwn(CHARS, name)) write(CHARS[name]!, state);
   }
@@ -456,20 +655,16 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
       for (let i = 0; i < data.length; i++) data[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
     }
     if (data.length === 0) return;
-    images++;
-    syncInline(parent);
     const size = (pict.width ? ` width="${pict.width}"` : '') + (pict.height ? ` height="${pict.height}"` : '');
-    paragraph += `<img src="data:image/${pict.type};base64,${base64(data)}" alt="picture ${images}"${size}>`;
+    doc.image(`<img src="data:image/${pict.type};base64,${base64(data)}" alt="picture ${doc.images + 1}"${size}>`, parent);
   }
 
-  if (kind === 'html') return { kind, html: out, codepage, images: 0, notes: [...notes] };
-  if (kind === 'text') return { kind, text: out, codepage, images: 0, notes: [...notes] };
-  if (link !== undefined) { closeInline(); paragraph += '</a>'; }
-  closeInline();
-  if (paragraph !== '') paragraphs.push(`<p>${paragraph}</p>`);
-  while (paragraphs.length && paragraphs[paragraphs.length - 1] === '<p><br></p>') paragraphs.pop();
-  return { kind, html: paragraphs.join('\n'), text: text.replace(/[ \t]+$/gm, '').replace(/\n+$/, ''), codepage, images, notes: [...notes] };
+  if (kind === 'html') return { kind, html: out, codepage, images: 0, tables: 0, notes: [...notes] };
+  if (kind === 'text') return { kind, text: out, codepage, images: 0, tables: 0, notes: [...notes] };
+  const result = doc.finish();
+  return { kind, html: result.html, text: result.text, codepage, images: doc.images, tables: doc.tableCount, notes: [...notes] };
 }
+
 
 // ---------------------------------------------------------------------------
 // The rtf-to-html and rtf-to-text tools
@@ -511,7 +706,7 @@ export const rtfConvert: Engine = {
     return {
       text: output,
       data: {
-        source: result.kind, summary, codepage: result.codepage, images: result.images, characters: output.length, notes: result.notes,
+        source: result.kind, summary, codepage: result.codepage, images: result.images, tables: result.tables, characters: output.length, notes: result.notes,
         ...(compressed ? { compressed: { type: compressed.type, compressedBytes: compressed.compSize + 4, rawBytes: compressed.rawSize, crc: `0x${compressed.crc.toString(16).padStart(8, '0')}` } } : {}),
       },
       files,
