@@ -167,7 +167,7 @@ ${ICONS.upload}
 </div>
 </section>
 <section class="cards">
-<div class="card"><div class="card-head"><h2>Recently used</h2><button type="button" class="link-btn" id="recent-clear" hidden>Clear</button></div><ul class="card-list" id="recent-list"><li class="empty-row">Tools you open appear here.</li></ul><p class="small">Kept in this browser only.</p></div>
+<div class="card"><div class="card-head"><h2>Recently visited</h2><button type="button" class="link-btn" id="recent-clear" hidden>Clear</button></div><ul class="card-list" id="recent-list"><li class="empty-row">Tools you open appear here.</li></ul><p class="small">Kept in this browser only.</p></div>
 <div class="card"><div class="card-head"><h2>Your favourites</h2><a href="/favourites" class="small-link">Manage →</a></div><ul class="card-list" id="fav-list"><li class="empty-row">No favourites yet.</li></ul><p class="small">Star a tool from its page to pin it here and in the sidebar.</p></div>
 </section>
 <ul class="proofs" aria-label="Privacy at a glance">${PROOFS.map(([icon, title, text]) => `<li class="proof">${icon}<span><strong>${esc(title)}</strong> <span class="proof-text">${esc(text)}</span></span></li>`).join('')}</ul>

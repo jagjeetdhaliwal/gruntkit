@@ -229,7 +229,7 @@ add({
 });
 add({
   path: 'your-data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.', trail: [['Your data']],
-  body: prose('Your data', 'There are no accounts, and the tools run on your device, so no server ever sees your files or what you type into a tool. This browser keeps a few small things so the site remembers you: your theme, whether the sidebar is collapsed, your recently used tools and your favourites.',
+  body: prose('Your data', 'There are no accounts, and the tools run on your device, so no server ever sees your files or what you type into a tool. This browser keeps a few small things so the site remembers you: your theme, whether the sidebar is collapsed, your recently visited tools and your favourites.',
     `<section class="block"><h2>What leaves your device</h2><ul class="leaves">${LEAVES.map(([title, text]) => `<li><strong>${esc(title)}</strong> ${esc(text)}</li>`).join('')}</ul></section>`),
 });
 // Personal lists: they exist only in the visitor's browser, so they are not for search engines.

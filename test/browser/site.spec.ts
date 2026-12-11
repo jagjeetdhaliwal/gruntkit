@@ -413,7 +413,7 @@ test('Your data lists what is stored with its real size, and erases it after ask
   const row = (name: string) => page.locator('.kept-row').filter({ has: page.locator('.kept-name', { hasText: new RegExp(`^${name}$`) }) });
   await expect(row('Favourites').locator('.kept-size')).toHaveText(`${favourites} bytes`);
   await expect(row('Theme').locator('.kept-size')).toHaveText(`${theme} bytes`);
-  await expect(row('Recently used tools').locator('.kept-size')).toHaveText('Not stored');
+  await expect(row('Recently visited tools').locator('.kept-size')).toHaveText('Not stored');
   await expect(page.locator('.erase-box')).toContainText(`${favourites + theme} bytes are stored here.`);
 
   await page.getByRole('button', { name: 'Erase all' }).click();
