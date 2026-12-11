@@ -1,0 +1,507 @@
+// vCard contacts (.vcf) to and from CSV. Reads vCard 2.1, 3.0 and 4.0: folded lines, grouped
+// properties, TYPE parameters in all their spellings, quoted-printable and character sets.
+import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { readTable, resolveDelimiter, writeCsv } from './csv.ts';
+
+export interface Address { type: string; poBox: string; extended: string; street: string; city: string; region: string; postalCode: string; country: string }
+export interface Typed { type: string; value: string }
+export interface Contact {
+  fullName: string;
+  family: string; given: string; additional: string; prefix: string; suffix: string;
+  nickname: string;
+  organization: string; department: string; title: string;
+  emails: Typed[]; phones: Typed[]; addresses: Address[]; urls: Typed[];
+  birthday: string;
+  note: string;
+}
+
+const blank = (): Contact => ({ fullName: '', family: '', given: '', additional: '', prefix: '', suffix: '', nickname: '', organization: '', department: '', title: '', emails: [], phones: [], addresses: [], urls: [], birthday: '', note: '' });
+
+interface Property { name: string; params: Map<string, string[]>; value: string }
+
+/** Split on a separator that is not escaped with a backslash. */
+function splitUnescaped(text: string, separator: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (ch === '\\' && i + 1 < text.length) { current += ch + text[i + 1]; i++; }
+    else if (ch === separator) { parts.push(current); current = ''; }
+    else current += ch;
+  }
+  parts.push(current);
+  return parts;
+}
+
+const unescapeText = (text: string): string => text.replace(/\\([nN,;:\\])/g, (_, ch: string) => (ch === 'n' || ch === 'N' ? '\n' : ch));
+
+function decodeBytes(bytes: Uint8Array, charset: string): string {
+  try {
+    return new TextDecoder(charset || 'utf-8').decode(bytes);
+  } catch {
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+}
+
+function quotedPrintable(text: string, charset: string): string {
+  const bytes: number[] = [];
+  const raw = new TextEncoder().encode(text.replace(/=\r?\n/g, ''));
+  for (let i = 0; i < raw.length; i++) {
+    const hex = raw[i] === 0x3d ? String.fromCharCode(raw[i + 1] ?? 0, raw[i + 2] ?? 0) : '';
+    if (hex && /^[0-9A-Fa-f]{2}$/.test(hex)) { bytes.push(Number.parseInt(hex, 16)); i += 2; }
+    else bytes.push(raw[i]!);
+  }
+  return decodeBytes(Uint8Array.from(bytes), charset);
+}
+
+const isQuotedPrintable = (params: string): boolean => /;\s*(ENCODING\s*=\s*)?QUOTED-PRINTABLE\b/i.test(params);
+
+/** Join folded lines: a line starting with a space or tab continues the one before; in 2.1, so does a quoted-printable line ending in "=". */
+function unfold(text: string): string[] {
+  const lines: string[] = [];
+  for (const line of text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/)) {
+    const last = lines.length - 1;
+    if (last >= 0 && /^[ \t]/.test(line)) lines[last] += line.slice(1);
+    else if (last >= 0 && lines[last]!.endsWith('=') && isQuotedPrintable(lines[last]!.slice(0, lines[last]!.indexOf(':')))) lines[last] = lines[last]!.slice(0, -1) + line.replace(/^[ \t]+/, '');
+    else lines.push(line);
+  }
+  return lines;
+}
+
+/** One content line: [group.]NAME;param=value;...:value */
+function parseLine(line: string): Property | undefined {
+  let colon = -1;
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '"') quoted = !quoted;
+    else if (line[i] === ':' && !quoted) { colon = i; break; }
+  }
+  if (colon < 0) return undefined;
+  const head = line.slice(0, colon);
+  let value = line.slice(colon + 1);
+  const pieces = head.match(/(?:[^;"]|"[^"]*")+/g) ?? [];
+  const name = (pieces.shift() ?? '').replace(/^.*\./, '').trim().toUpperCase();
+  const params = new Map<string, string[]>();
+  const add = (key: string, values: string[]) => params.set(key, [...(params.get(key) ?? []), ...values]);
+  for (const piece of pieces) {
+    const eq = piece.indexOf('=');
+    if (eq < 0) {
+      // vCard 2.1 writes bare values: TEL;HOME;VOICE or EMAIL;QUOTED-PRINTABLE.
+      const bare = piece.trim().toUpperCase();
+      if (bare === 'QUOTED-PRINTABLE' || bare === 'BASE64' || bare === 'B') add('ENCODING', [bare]);
+      else add('TYPE', [bare]);
+      continue;
+    }
+    const key = piece.slice(0, eq).trim().toUpperCase();
+    const values = piece.slice(eq + 1).split(',').map((v) => v.trim().replace(/^"|"$/g, ''));
+    add(key, key === 'TYPE' ? values.flatMap((v) => v.split(',')).map((v) => v.toUpperCase()) : values);
+  }
+  const encoding = (params.get('ENCODING')?.[0] ?? '').toUpperCase();
+  const charset = params.get('CHARSET')?.[0] ?? 'utf-8';
+  if (encoding === 'QUOTED-PRINTABLE') value = quotedPrintable(value, charset);
+  else if (encoding === 'B' || encoding === 'BASE64') value = '';
+  return { name, params, value };
+}
+
+const LABELS: Record<string, string> = { CELL: 'Mobile', MOBILE: 'Mobile', IPHONE: 'Mobile', HOME: 'Home', WORK: 'Work', MAIN: 'Main', PAGER: 'Pager', OTHER: 'Other' };
+
+/** A short label such as Mobile, Work or Home Fax from TYPE values. */
+function typeLabel(property: Property): string {
+  const types = property.params.get('TYPE') ?? [];
+  const fax = types.includes('FAX');
+  const words = types.map((type) => LABELS[type]).filter((label): label is string => !!label);
+  const main = words.find((word) => word !== 'Home' && word !== 'Work') ?? words[0] ?? '';
+  if (fax) return main && main !== 'Other' ? `${main} Fax` : 'Fax';
+  return main;
+}
+
+function isoBirthday(value: string): string {
+  const text = value.trim();
+  const compact = /^(\d{4})(\d{2})(\d{2})$/.exec(text);
+  if (compact) return `${compact[1]}-${compact[2]}-${compact[3]}`;
+  const yearless = /^--(\d{2})-?(\d{2})$/.exec(text);
+  if (yearless) return `--${yearless[1]}-${yearless[2]}`;
+  const dated = /^(\d{4}-\d{2}-\d{2})(?:T.*)?$/.exec(text);
+  return dated ? dated[1]! : text;
+}
+
+/** Every contact in vCard text, in order. */
+export function parseVcards(text: string): Contact[] {
+  const contacts: Contact[] = [];
+  let current: Contact | undefined;
+  let depth = 0;
+  for (const line of unfold(text)) {
+    if (line.trim() === '') continue;
+    const property = parseLine(line);
+    if (!property) continue;
+    const upper = property.value.trim().toUpperCase();
+    if (property.name === 'BEGIN' && upper === 'VCARD') {
+      // An AGENT property can nest a whole vCard; only the outer one is a contact.
+      if (depth++ === 0) current = blank();
+      continue;
+    }
+    if (property.name === 'END' && upper === 'VCARD') {
+      if (--depth === 0 && current) contacts.push(current);
+      if (depth < 0) depth = 0;
+      continue;
+    }
+    if (!current || depth !== 1) continue;
+    const { name, value } = property;
+    const text1 = () => unescapeText(value).trim();
+    const parts = () => splitUnescaped(value, ';').map((part) => unescapeText(part).trim());
+    switch (name) {
+      case 'FN': current.fullName = text1(); break;
+      case 'N': {
+        const [family = '', given = '', additional = '', prefix = '', suffix = ''] = parts();
+        Object.assign(current, { family, given, additional, prefix, suffix });
+        break;
+      }
+      case 'NICKNAME': current.nickname = text1(); break;
+      case 'ORG': {
+        const [organization = '', ...units] = parts();
+        current.organization = organization;
+        current.department = units.filter(Boolean).join(', ');
+        break;
+      }
+      case 'TITLE': current.title = text1(); break;
+      case 'EMAIL': if (text1()) current.emails.push({ type: typeLabel(property), value: text1() }); break;
+      case 'TEL': {
+        const number = text1().replace(/^tel:/i, '');
+        if (number) current.phones.push({ type: typeLabel(property), value: number });
+        break;
+      }
+      case 'ADR': {
+        const [poBox = '', extended = '', street = '', city = '', region = '', postalCode = '', country = ''] = parts();
+        if ([poBox, extended, street, city, region, postalCode, country].some(Boolean)) current.addresses.push({ type: typeLabel(property), poBox, extended, street, city, region, postalCode, country });
+        break;
+      }
+      case 'URL': if (text1()) current.urls.push({ type: typeLabel(property), value: text1() }); break;
+      case 'BDAY': current.birthday = isoBirthday(text1()); break;
+      case 'NOTE': current.note = current.note ? `${current.note}\n${text1()}` : text1(); break;
+    }
+  }
+  return contacts;
+}
+
+/** The name to show for a contact: FN, else the parts of N, else the organisation, email or phone. */
+export function displayName(contact: Contact): string {
+  return contact.fullName
+    || [contact.prefix, contact.given, contact.additional, contact.family, contact.suffix].filter(Boolean).join(' ')
+    || contact.organization || contact.emails[0]?.value || contact.phones[0]?.value || '';
+}
+
+const formatAddress = (a: Address): string => [a.poBox, a.extended, a.street, a.city, [a.region, a.postalCode].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ');
+
+// ---------------------------------------------------------------- to CSV
+
+type Layout = 'google' | 'outlook' | 'simple';
+
+function googleTable(contacts: Contact[]): string[][] {
+  const most = (pick: (c: Contact) => unknown[]) => Math.max(0, ...contacts.map((c) => pick(c).length));
+  const emails = Math.max(1, most((c) => c.emails));
+  const phones = Math.max(1, most((c) => c.phones));
+  const addresses = most((c) => c.addresses);
+  const urls = most((c) => c.urls);
+  const header = ['Name', 'Given Name', 'Additional Name', 'Family Name', 'Name Prefix', 'Name Suffix', 'Nickname', 'Birthday', 'Notes', 'Organization 1 - Name', 'Organization 1 - Title', 'Organization 1 - Department'];
+  for (let i = 1; i <= emails; i++) header.push(`E-mail ${i} - Type`, `E-mail ${i} - Value`);
+  for (let i = 1; i <= phones; i++) header.push(`Phone ${i} - Type`, `Phone ${i} - Value`);
+  for (let i = 1; i <= addresses; i++) header.push(...['Type', 'Formatted', 'Street', 'City', 'PO Box', 'Region', 'Postal Code', 'Country', 'Extended Address'].map((part) => `Address ${i} - ${part}`));
+  for (let i = 1; i <= urls; i++) header.push(`Website ${i} - Type`, `Website ${i} - Value`);
+  const rows = contacts.map((c) => {
+    const row = [displayName(c), c.given, c.additional, c.family, c.prefix, c.suffix, c.nickname, c.birthday, c.note, c.organization, c.title, c.department];
+    for (let i = 0; i < emails; i++) row.push(c.emails[i]?.type ?? '', c.emails[i]?.value ?? '');
+    for (let i = 0; i < phones; i++) row.push(c.phones[i]?.type ?? '', c.phones[i]?.value ?? '');
+    for (let i = 0; i < addresses; i++) {
+      const a = c.addresses[i];
+      row.push(...(a ? [a.type, formatAddress(a), a.street, a.city, a.poBox, a.region, a.postalCode, a.country, a.extended] : Array<string>(9).fill('')));
+    }
+    for (let i = 0; i < urls; i++) row.push(c.urls[i]?.type ?? '', c.urls[i]?.value ?? '');
+    return row;
+  });
+  return [header, ...rows];
+}
+
+const OUTLOOK_PHONES: [string, (type: string) => boolean][] = [
+  ['Business Phone', (t) => t === 'Work'], ['Business Phone 2', (t) => t === 'Work'],
+  ['Home Phone', (t) => t === 'Home'], ['Home Phone 2', (t) => t === 'Home'],
+  ['Mobile Phone', (t) => t === 'Mobile'], ['Business Fax', (t) => t === 'Work Fax' || t === 'Fax'], ['Home Fax', (t) => t === 'Home Fax'],
+  ['Pager', (t) => t === 'Pager'], ['Other Phone', () => true],
+];
+const OUTLOOK_PLACES = ['Home', 'Business', 'Other'] as const;
+
+function outlookTable(contacts: Contact[], dropped: { emails: number; phones: number; addresses: number }): string[][] {
+  const header = ['First Name', 'Middle Name', 'Last Name', 'Title', 'Suffix', 'Nickname', 'Company', 'Department', 'Job Title',
+    'E-mail Address', 'E-mail 2 Address', 'E-mail 3 Address', ...OUTLOOK_PHONES.map(([name]) => name)];
+  for (const place of OUTLOOK_PLACES) header.push(`${place} Street`, `${place} City`, `${place} State`, `${place} Postal Code`, `${place} Country/Region`);
+  header.push('Web Page', 'Birthday', 'Notes');
+  const rows = contacts.map((c) => {
+    // Without parts of the name, the full name goes in First Name so the contact is not nameless.
+    const first = c.given || (!c.family && !c.additional ? displayName(c) : '');
+    const row = [first, c.additional, c.family, c.prefix, c.suffix, c.nickname, c.organization, c.department, c.title];
+    row.push(...[0, 1, 2].map((i) => c.emails[i]?.value ?? ''));
+    dropped.emails += Math.max(0, c.emails.length - 3);
+    const slots: string[] = OUTLOOK_PHONES.map(() => '');
+    for (const phone of c.phones) {
+      const at = OUTLOOK_PHONES.findIndex(([, fits], i) => slots[i] === '' && fits(phone.type));
+      if (at < 0) dropped.phones++; else slots[at] = phone.value;
+    }
+    row.push(...slots);
+    const places = new Map<string, Address>();
+    for (const address of c.addresses) {
+      const wanted = address.type === 'Home' ? 'Home' : address.type === 'Work' ? 'Business' : 'Other';
+      const place = places.has(wanted) ? OUTLOOK_PLACES.find((p) => !places.has(p)) : wanted;
+      if (place) places.set(place, address); else dropped.addresses++;
+    }
+    for (const place of OUTLOOK_PLACES) {
+      const a = places.get(place);
+      row.push(a ? [a.poBox, a.extended, a.street].filter(Boolean).join(', ') : '', a?.city ?? '', a?.region ?? '', a?.postalCode ?? '', a?.country ?? '');
+    }
+    row.push(c.urls[0]?.value ?? '', c.birthday, c.note);
+    return row;
+  });
+  return [header, ...rows];
+}
+
+function simpleTable(contacts: Contact[]): string[][] {
+  const join = (list: Typed[]) => list.map((item) => (item.type ? `${item.value} (${item.type})` : item.value)).join('; ');
+  return [
+    ['Name', 'First Name', 'Last Name', 'Organization', 'Job Title', 'Email', 'Phone', 'Address', 'Website', 'Birthday', 'Notes'],
+    ...contacts.map((c) => [displayName(c), c.given, c.family, c.organization, c.title, c.emails.map((e) => e.value).join('; '), join(c.phones),
+      c.addresses.map(formatAddress).join('; '), c.urls.map((u) => u.value).join('; '), c.birthday, c.note]),
+  ];
+}
+
+const stemOf = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'contacts';
+
+export const vcfToCsv: Engine = {
+  id: 'vcf-to-csv',
+  outputsFiles: true,
+  params: {
+    input: { type: 'file', required: true, accept: ['.vcf', '.vcard', 'text/vcard', 'text/x-vcard'], description: 'A .vcf file holding one or more contacts (vCard 2.1, 3.0 or 4.0).' },
+    layout: { type: 'enum', values: ['google', 'outlook', 'simple'], default: 'google', description: 'Column headings: google (as Google Contacts imports: E-mail 1 - Type, E-mail 1 - Value, ...), outlook (First Name, E-mail Address, Mobile Phone, Business Street, ...) or simple (one column per field, several values joined with "; ").' },
+    delimiter: { type: 'string', default: ',', description: 'Field separator, one character (use \\t for tab, ; for Excel in many European locales).' },
+  },
+  run({ input, layout, delimiter }) {
+    const file = input as FileData;
+    const sep = resolveDelimiter(delimiter);
+    const bytes = file.bytes;
+    // UTF-16 files (some Windows exports) start with a byte order mark.
+    const text = bytes[0] === 0xff && bytes[1] === 0xfe ? new TextDecoder('utf-16le').decode(bytes) : bytes[0] === 0xfe && bytes[1] === 0xff ? new TextDecoder('utf-16be').decode(bytes) : new TextDecoder('utf-8').decode(bytes);
+    const contacts = parseVcards(text);
+    if (contacts.length === 0) throw new ToolError(`${file.name} holds no vCard (no BEGIN:VCARD ... END:VCARD block)`);
+    const dropped = { emails: 0, phones: 0, addresses: 0 };
+    const table = (layout as Layout) === 'outlook' ? outlookTable(contacts, dropped) : layout === 'simple' ? simpleTable(contacts) : googleTable(contacts);
+    const csv = writeCsv(table, sep);
+    const lost = Object.entries(dropped).filter(([, n]) => n > 0).map(([what, n]) => `${n} ${what.replace(/s$/, n === 1 ? '' : 's')}`);
+    const note = lost.length ? `The Outlook layout has no column for ${lost.join(', ')}; they were left out.` : '';
+    return {
+      text: csv,
+      data: { contacts: contacts.length, columns: table[0]!.length, layout, dropped, note },
+      files: [{ name: `${stemOf(file.name)}.csv`, type: 'text/csv', bytes: new TextEncoder().encode(`${csv}\n`) }],
+    };
+  },
+};
+
+// ---------------------------------------------------------------- from CSV
+
+type Field = 'fullName' | 'given' | 'additional' | 'family' | 'prefix' | 'suffix' | 'nickname' | 'organization' | 'department' | 'title' | 'birthday' | 'note';
+type Role =
+  | { kind: 'field'; field: Field }
+  | { kind: 'email' | 'phone' | 'url'; type: string; slot?: number }
+  | { kind: 'typeOf'; of: 'email' | 'phone' | 'url' | 'address'; slot: number }
+  | { kind: 'address'; part: keyof Address | 'formatted'; type: string; slot: number };
+
+const FIELD_NAMES: Record<string, Field> = {
+  'name': 'fullName', 'full name': 'fullName', 'display name': 'fullName', 'fn': 'fullName', 'contact name': 'fullName', 'contact': 'fullName',
+  'given name': 'given', 'first name': 'given', 'first': 'given', 'firstname': 'given', 'forename': 'given',
+  'additional name': 'additional', 'middle name': 'additional', 'middle': 'additional',
+  'family name': 'family', 'last name': 'family', 'surname': 'family', 'last': 'family', 'lastname': 'family',
+  'name prefix': 'prefix', 'prefix': 'prefix', 'name suffix': 'suffix', 'suffix': 'suffix',
+  'nickname': 'nickname', 'nick name': 'nickname',
+  'organization': 'organization', 'organisation': 'organization', 'company': 'organization', 'company name': 'organization', 'org': 'organization', 'organization 1 - name': 'organization', 'organization name': 'organization',
+  'department': 'department', 'organization 1 - department': 'department', 'organization department': 'department',
+  'job title': 'title', 'organization 1 - title': 'title', 'position': 'title', 'role': 'title', 'organization title': 'title',
+  'birthday': 'birthday', 'bday': 'birthday', 'date of birth': 'birthday', 'dob': 'birthday', 'birth date': 'birthday',
+  'notes': 'note', 'note': 'note', 'comments': 'note',
+};
+
+/** Home, Work, Mobile and so on, read from the words of a column heading. */
+function typeFromHeading(heading: string): string {
+  if (/\b(mobile|cell|cellular)\b/.test(heading)) return 'Mobile';
+  const fax = /\bfax\b/.test(heading);
+  const where = /\b(business|work|office)\b/.test(heading) ? 'Work' : /\b(home|personal|private)\b/.test(heading) ? 'Home' : /\bpager\b/.test(heading) ? 'Pager' : /\bother\b/.test(heading) ? 'Other' : '';
+  return fax ? (where ? `${where} Fax` : 'Fax') : where;
+}
+
+const ADDRESS_PARTS: [RegExp, keyof Address | 'formatted'][] = [
+  [/street|address line 1|address 1$/, 'street'], [/city|town/, 'city'], [/country/, 'country'], [/state|region|province|county/, 'region'],
+  [/postal code|postcode|zip/, 'postalCode'], [/po box|p\.o\. box/, 'poBox'], [/extended|address line 2/, 'extended'], [/formatted/, 'formatted'],
+];
+
+function roleOf(raw: string, header: string[]): Role | undefined {
+  const heading = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+  // Outlook's "Title" is the name prefix (Mr, Dr) when the sheet also has a "Job Title" column.
+  if (heading === 'title') return header.some((h) => h.trim().toLowerCase() === 'job title') ? { kind: 'field', field: 'prefix' } : { kind: 'field', field: 'title' };
+  if (FIELD_NAMES[heading]) return { kind: 'field', field: FIELD_NAMES[heading] };
+  let m = /^(e-?mail|phone|website|address) (\d+) - (type|label|value|formatted|street|city|po box|region|postal code|country|extended address)$/.exec(heading);
+  if (m) {
+    const slot = Number(m[2]);
+    const of = m[1]!.startsWith('e') ? 'email' : m[1] === 'phone' ? 'phone' : m[1] === 'website' ? 'url' : 'address';
+    if (m[3] === 'type' || m[3] === 'label') return { kind: 'typeOf', of, slot };
+    if (of === 'address') return { kind: 'address', part: ADDRESS_PARTS.find(([pattern]) => pattern.test(m![3]!))?.[1] ?? 'formatted', type: '', slot };
+    return { kind: of, type: '', slot };
+  }
+  if (/\be-?mail\b/.test(heading)) return { kind: 'email', type: typeFromHeading(heading) };
+  if (/\b(phone|telephone|tel|mobile|cell|fax|pager)\b/.test(heading)) return { kind: 'phone', type: typeFromHeading(heading) };
+  if (/\b(website|web page|web site|url|homepage)\b/.test(heading)) return { kind: 'url', type: typeFromHeading(heading) };
+  m = /^(home|business|work|other)? ?(street|address|city|state|region|postal code|postcode|zip|zip code|country|country\/region|po box)$/.exec(heading);
+  if (m) {
+    const part = m[2] === 'address' ? 'formatted' : ADDRESS_PARTS.find(([pattern]) => pattern.test(m![2]!))?.[1] ?? 'formatted';
+    const type = m[1] === 'home' ? 'Home' : m[1] === 'business' || m[1] === 'work' ? 'Work' : m[1] === 'other' ? 'Other' : '';
+    // Outlook's three address blocks each become one address; a plain "City" joins the first.
+    const slot = { home: 101, business: 102, work: 102, other: 103 }[m[1] ?? ''] ?? 1;
+    return { kind: 'address', part, type, slot };
+  }
+  return undefined;
+}
+
+const escapeValue = (text: string) => text.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\r\n|\r|\n/g, '\\n');
+
+/** Fold a content line to at most 75 octets per line, never inside a UTF-8 character. */
+function fold(line: string): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(line).length <= 75) return line;
+  const out: string[] = [];
+  let current = '';
+  let size = 0;
+  for (const ch of line) {
+    const n = encoder.encode(ch).length;
+    const limit = out.length === 0 ? 75 : 74; // Continuation lines start with a space.
+    if (size + n > limit) { out.push(current); current = ''; size = 0; }
+    current += ch;
+    size += n;
+  }
+  out.push(current);
+  return out.join('\r\n ');
+}
+
+/** Quoted-printable for vCard 2.1, with soft line breaks so no line passes 76 characters. */
+function encodeQuotedPrintable(text: string, start: number): string {
+  let out = '';
+  let width = start;
+  for (const byte of new TextEncoder().encode(text)) {
+    const piece = (byte >= 33 && byte <= 126 && byte !== 61) || byte === 32 ? String.fromCharCode(byte) : `=${byte.toString(16).toUpperCase().padStart(2, '0')}`;
+    if (width + piece.length > 75) { out += '=\r\n'; width = 0; }
+    out += piece;
+    width += piece.length;
+  }
+  return out;
+}
+
+type Version = '2.1' | '3.0' | '4.0';
+
+function writeVcard(c: Contact, version: Version): string {
+  const lines: string[] = ['BEGIN:VCARD', `VERSION:${version}`];
+  const put = (name: string, params: string[], value: string) => {
+    if (version === '2.1' && /[^\x20-\x7e]/.test(value)) {
+      const head = `${name}${params.map((p) => `;${p}`).join('')};CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:`;
+      lines.push(head + encodeQuotedPrintable(value.replace(/\r\n|\r|\n/g, '\r\n'), head.length));
+    } else lines.push(fold(`${name}${params.map((p) => `;${p}`).join('')}:${value}`));
+  };
+  const types = (label: string, extra: string[] = []): string[] => {
+    const words = [...extra];
+    if (/Mobile/.test(label)) words.push('CELL');
+    if (/Home/.test(label)) words.push('HOME');
+    if (/Work/.test(label)) words.push('WORK');
+    if (/Fax/.test(label)) words.push('FAX');
+    if (/Pager/.test(label)) words.push('PAGER');
+    if (label === 'Main') words.push(version === '4.0' ? 'VOICE' : 'PREF');
+    if (label === 'Other' && version !== '2.1') words.push(version === '4.0' ? 'other' : 'OTHER');
+    if (words.length === 0) return [];
+    if (version === '2.1') return words;
+    return [`TYPE=${(version === '4.0' ? words.map((w) => w.toLowerCase()) : words).join(',')}`];
+  };
+  put('N', [], [c.family, c.given, c.additional, c.prefix, c.suffix].map(escapeValue).join(';'));
+  put('FN', [], escapeValue(displayName(c)));
+  if (c.nickname) put('NICKNAME', [], escapeValue(c.nickname));
+  if (c.organization || c.department) put('ORG', [], [c.organization, c.department].filter((part, i) => i === 0 || part).map(escapeValue).join(';'));
+  if (c.title) put('TITLE', [], escapeValue(c.title));
+  for (const email of c.emails) put('EMAIL', types(email.type, version === '4.0' ? [] : ['INTERNET']), version === '2.1' ? email.value : escapeValue(email.value));
+  for (const phone of c.phones) put('TEL', types(phone.type), phone.value);
+  for (const a of c.addresses) put('ADR', types(a.type), [a.poBox, a.extended, a.street, a.city, a.region, a.postalCode, a.country].map(escapeValue).join(';'));
+  for (const url of c.urls) put('URL', types(url.type), url.value);
+  if (c.birthday) put('BDAY', [], c.birthday);
+  if (c.note) put('NOTE', [], escapeValue(c.note));
+  lines.push('END:VCARD');
+  return lines.join('\r\n');
+}
+
+const MAX_SLOTS = 50;
+
+export const csvToVcf: Engine = {
+  id: 'csv-to-vcf',
+  outputsFiles: true,
+  params: {
+    input: { type: 'text', required: true, description: 'CSV with a header row, one contact per row. Headings are recognised by name: Google and Outlook exports work as they are, as do plain headings such as Name, First Name, Last Name, Email, Phone, Mobile, Company, Job Title, Address, City, Birthday and Notes.' },
+    delimiter: { type: 'string', default: ',', description: 'Field separator, one character (use \\t for tab).' },
+    version: { type: 'enum', values: ['3.0', '4.0', '2.1'], default: '3.0', description: 'vCard version to write: 3.0 suits almost every phone and address book; 4.0 is the current standard; 2.1 is for old phones (non-ASCII text is written as quoted-printable UTF-8).' },
+    name: { type: 'string', default: 'contacts', description: 'Name of the .vcf file, without the extension.' },
+  },
+  run({ input, delimiter, version, name }) {
+    const sep = resolveDelimiter(delimiter);
+    const { header, rows } = readTable(input, sep);
+    const roles = header.map((heading) => roleOf(heading, header));
+    const ignored = header.filter((_, i) => !roles[i]);
+    if (roles.every((role) => !role)) throw new ToolError(`None of the column headings is one this tool knows (${header.join(', ')}); use headings such as Name, Email and Phone`);
+    const contacts: Contact[] = [];
+    let skipped = 0;
+    for (const row of rows) {
+      const c = blank();
+      const typed = new Map<string, string>();
+      roles.forEach((role, i) => { if (role?.kind === 'typeOf') typed.set(`${role.of}${role.slot}`, row[i]!.trim()); });
+      const addresses = new Map<number, Address>();
+      roles.forEach((role, i) => {
+        const value = row[i]!.trim();
+        if (!role || value === '') return;
+        if (role.kind === 'field') {
+          c[role.field] = role.field === 'birthday' ? isoBirthday(value) : value;
+        } else if (role.kind === 'email' || role.kind === 'phone' || role.kind === 'url') {
+          const type = role.slot !== undefined ? cleanType(typed.get(`${role.kind}${role.slot}`) ?? '') : role.type;
+          const list = role.kind === 'email' ? c.emails : role.kind === 'phone' ? c.phones : c.urls;
+          // Google puts several values of one field in a cell, separated by " ::: ".
+          for (const part of value.split(' ::: ').map((v) => v.trim()).filter(Boolean)) if (list.length < MAX_SLOTS) list.push({ type, value: part });
+        } else if (role.kind === 'address') {
+          let address = addresses.get(role.slot);
+          if (!address) addresses.set(role.slot, (address = { type: role.type || cleanType(typed.get(`address${role.slot}`) ?? ''), poBox: '', extended: '', street: '', city: '', region: '', postalCode: '', country: '' }));
+          if (role.part === 'formatted') {
+            if (!address.street) address.street = value.replace(/\s*\r?\n\s*/g, ', ');
+          } else address[role.part] = value;
+        }
+      });
+      // A formatted address is only used when the row gives no street of its own.
+      c.addresses = [...addresses.entries()].sort(([a], [b]) => a - b).map(([, a]) => a).filter((a) => a.street || a.city || a.region || a.postalCode || a.country || a.poBox);
+      if (!displayName(c)) { skipped++; continue; }
+      // Phones list contacts by the parts of the name, so a lone full name is split at its last space.
+      if (c.fullName && !c.given && !c.family && !c.additional) {
+        const words = c.fullName.split(/\s+/);
+        if (words.length > 1) { c.family = words.pop()!; c.given = words.join(' '); } else c.given = c.fullName;
+      }
+      contacts.push(c);
+    }
+    if (contacts.length === 0) throw new ToolError('No row has a name, organisation, email or phone number, so there are no contacts to write');
+    const text = `${contacts.map((c) => writeVcard(c, version as Version)).join('\r\n')}\r\n`;
+    const fileName = `${String(name).replace(/^.*[\\/]/, '').replace(/\.vcf$/i, '').replace(/[\u0000-\u001f<>:"|?*]/g, '_').trim() || 'contacts'}.vcf`;
+    return {
+      text,
+      data: { contacts: contacts.length, skippedRows: skipped, version, ignoredColumns: ignored },
+      files: [{ name: fileName, type: 'text/vcard', bytes: new TextEncoder().encode(text) }],
+    };
+  },
+};
+
+/** "* Mobile" or "mobile" from a Google type column becomes Mobile. */
+function cleanType(value: string): string {
+  const text = value.replace(/^\*\s*/, '').trim().toLowerCase();
+  if (!text) return '';
+  return typeFromHeading(text) || text.replace(/\b\w/g, (ch) => ch.toUpperCase());
+}

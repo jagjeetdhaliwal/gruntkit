@@ -331,6 +331,21 @@ test('chart alias pages start with their own kind of chart', async ({ page }) =>
   await expect(page.locator('.wa-chart svg circle')).toHaveCount(8);
 });
 
+test('pie, donut and histogram pages draw slices and bins', async ({ page }) => {
+  await openPage(page, '/pie-chart-maker');
+  await expect(page.getByLabel('Chart', { exact: true })).toHaveValue('pie');
+  // Orders per month, summed over the two regions: 215 + 235 + 238 + 273 = 961.
+  await expect(page.locator('.wa-chart svg path title')).toHaveText(['Jan: 215 (22.4%)', 'Feb: 235 (24.5%)', 'Mar: 238 (24.8%)', 'Apr: 273 (28.4%)']);
+  await openPage(page, '/donut-chart-maker');
+  await expect(page.locator('.wa-chart svg path')).toHaveCount(4);
+  await expect(page.locator('.wa-chart svg')).toContainText('961');
+  await openPage(page, '/histogram-maker');
+  await expect(page.getByLabel('Across (X)')).toBeDisabled();
+  // Eight order counts from 88 to 161 in Sturges' 4 bins.
+  await expect(page.locator('.wa-chart svg rect title')).toHaveText(['88–106.3: 3', '106.3–124.5: 2', '124.5–142.8: 1', '142.8–161: 2']);
+  await expect(page.locator('.app [role=status]').last()).toHaveText('4 bins of orders drawn.');
+});
+
 test('pomodoro-timer moves from focus to a break by itself', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
   await openPage(page, '/pomodoro-timer');

@@ -26,7 +26,7 @@ export function writeCsv(rows: readonly (readonly string[])[], delimiter: string
   return lines.join('\n') + (last && last.length === 1 && last[0] === '' ? '\n' : '');
 }
 
-const stripBom = (input: string) => (input.charCodeAt(0) === 0xfeff ? input.slice(1) : input);
+export const stripBom = (input: string) => (input.charCodeAt(0) === 0xfeff ? input.slice(1) : input);
 
 const isBlankLine = (row: readonly string[], width: number) => width !== 1 && row.length === 1 && row[0] === '';
 
@@ -49,7 +49,7 @@ export function readTable(input: string, delimiter: string): Table {
   return { header, rows };
 }
 
-function columnIndex(header: readonly string[], name: string): number {
+export function columnIndex(header: readonly string[], name: string): number {
   let matches = header.flatMap((column, i) => (column === name ? [i] : []));
   if (matches.length === 0) matches = header.flatMap((column, i) => (column.trim() === name.trim() ? [i] : []));
   if (matches.length === 0) throw new ToolError(`No column named "${name}" (columns: ${header.join(', ')})`);
@@ -58,7 +58,7 @@ function columnIndex(header: readonly string[], name: string): number {
 }
 
 /** A comma-separated list of column names; a name holding a comma can be double-quoted. */
-function columnList(header: readonly string[], list: string): number[] {
+export function columnList(header: readonly string[], list: string): number[] {
   const names = parseCsv(list, ',')[0] ?? [];
   const indexes = names.map((name) => columnIndex(header, name));
   if (new Set(indexes).size !== indexes.length) throw new ToolError('A column is listed more than once');

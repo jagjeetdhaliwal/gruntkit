@@ -1,25 +1,13 @@
 // CSV workbench: a sortable, filterable table, per-column facts, and a chart.
 // Parsing uses the same RFC 4180 parser as the csv-* tools.
 import { parseCsv } from '../../../src/engines/json-csv.ts';
+import { buildChart, chartSvg, detectDelimiter, tidy, type ChartKind, type ChartSpec, type Combine } from '../../../src/engines/data/chart.ts';
 import type { WebApp } from './types.ts';
 import { Scope, button, check, copyButton, cssVar, field, filePicker, h, note, row, saveBlob, select, setStatus, statusLine, tabs } from './dom.ts';
 
 const SAMPLE = 'month,region,orders,revenue\nJan,North,120,8400.50\nJan,South,95,6100\nFeb,North,134,9120.25\nFeb,South,101,6650\nMar,North,150,10400\nMar,South,88,5900.75\nApr,North,161,11250\nApr,South,112,7300';
 const DELIMITERS = [['auto', 'Detect'], [',', 'Comma'], [';', 'Semicolon'], ['\t', 'Tab'], ['|', 'Pipe']] as const;
 const PAGE = 250;
-
-/** Pick the candidate that splits the first line into the most fields, ignoring quoted text. */
-function detectDelimiter(text: string): string {
-  const line = text.split(/\r?\n/).find((l) => l.trim() !== '') ?? '';
-  const bare = line.replace(/"(?:[^"]|"")*"/g, '');
-  let best = ',';
-  let most = 0;
-  for (const candidate of [',', ';', '\t', '|']) {
-    const count = bare.split(candidate).length - 1;
-    if (count > most) { most = count; best = candidate; }
-  }
-  return best;
-}
 
 const toNumber = (text: string): number | undefined => {
   const trimmed = text.trim();
@@ -29,97 +17,12 @@ const toNumber = (text: string): number | undefined => {
 };
 
 const quote = (text: string, delimiter: string) => (text.includes('"') || text.includes(delimiter) || /[\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
-const tidy = (value: number) => (Math.abs(value) >= 1e9 || (value !== 0 && Math.abs(value) < 1e-4) ? value.toExponential(3) : String(+value.toPrecision(7)));
 
-function niceTicks(min: number, max: number, target = 5): number[] {
-  if (min === max) { min -= 1; max += 1; }
-  const raw = (max - min) / target;
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const unit = raw / magnitude;
-  const step = (unit < 1.5 ? 1 : unit < 3 ? 2 : unit < 7 ? 5 : 10) * magnitude;
-  const ticks: number[] = [];
-  for (let v = Math.floor(min / step) * step; v <= max + step * 0.5; v += step) ticks.push(+v.toPrecision(12));
-  return ticks;
-}
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
-function s(tag: string, attrs: Record<string, string | number>, ...children: (Node | string)[]): SVGElement {
-  const el = document.createElementNS(SVG_NS, tag);
-  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(value));
-  el.append(...children);
-  return el;
-}
-
-interface ChartSpec {
-  kind: 'bar' | 'line' | 'scatter';
-  xLabel: string;
-  yLabel: string;
-  /** Bar and line: one label per value. */
-  labels?: string[];
-  /** Scatter: one x per value. */
-  xs?: number[];
-  ys: number[];
-}
-
-/** Draw a chart as a standalone SVG. Colours are resolved now so a saved file looks the same. */
+/** Draw a chart as an SVG element. Colours are resolved now so a saved file looks the same. */
 function drawChart(spec: ChartSpec): SVGElement {
-  const W = 760, H = 430, left = 70, right = 18, top = 18, bottom = 92;
-  const plotW = W - left - right;
-  const plotH = H - top - bottom;
-  const ink = cssVar('--text'), dim = cssVar('--dim'), line = cssVar('--line'), accent = cssVar('--accent'), panel = cssVar('--panel');
-  const font = 'ui-monospace, Menlo, Consolas, monospace';
-  const svg = s('svg', { xmlns: SVG_NS, viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'font-family': font, 'font-size': 11 });
-  svg.append(s('title', {}, `${spec.kind} chart of ${spec.yLabel} by ${spec.xLabel}, ${spec.ys.length} values`), s('rect', { width: W, height: H, fill: panel }));
-
-  let lo = Math.min(...spec.ys), hi = Math.max(...spec.ys);
-  if (spec.kind === 'bar') { lo = Math.min(0, lo); hi = Math.max(0, hi); }
-  const yTicks = niceTicks(lo, hi);
-  const y0 = yTicks[0]!, y1 = yTicks.at(-1)!;
-  const y = (v: number) => top + plotH - ((v - y0) / (y1 - y0)) * plotH;
-  for (const tick of yTicks) {
-    svg.append(
-      s('line', { x1: left, x2: left + plotW, y1: y(tick), y2: y(tick), stroke: line, 'stroke-width': 1 }),
-      s('text', { x: left - 8, y: y(tick) + 4, 'text-anchor': 'end', fill: dim }, tidy(tick)));
-  }
-  const n = spec.ys.length;
-  if (spec.kind === 'scatter') {
-    const xs = spec.xs!;
-    const xTicks = niceTicks(Math.min(...xs), Math.max(...xs), 6);
-    const x0 = xTicks[0]!, x1 = xTicks.at(-1)!;
-    const x = (v: number) => left + ((v - x0) / (x1 - x0)) * plotW;
-    for (const tick of xTicks) {
-      svg.append(
-        s('line', { x1: x(tick), x2: x(tick), y1: top, y2: top + plotH, stroke: line, 'stroke-width': 1 }),
-        s('text', { x: x(tick), y: top + plotH + 18, 'text-anchor': 'middle', fill: dim }, tidy(tick)));
-    }
-    xs.forEach((value, i) => svg.append(s('circle', { cx: x(value), cy: y(spec.ys[i]!), r: 3.5, fill: accent, 'fill-opacity': 0.75 }, s('title', {}, `${tidy(value)}, ${tidy(spec.ys[i]!)}`))));
-  } else {
-    const labels = spec.labels!;
-    const band = plotW / n;
-    const centre = (i: number) => left + band * (i + 0.5);
-    if (spec.kind === 'bar') {
-      spec.ys.forEach((value, i) => {
-        const a = y(Math.max(0, value)), b = y(Math.min(0, value));
-        svg.append(s('rect', { x: centre(i) - band * 0.38, y: a, width: Math.max(1, band * 0.76), height: Math.max(1, b - a), fill: accent }, s('title', {}, `${labels[i]}: ${tidy(value)}`)));
-      });
-    } else {
-      svg.append(s('polyline', { points: spec.ys.map((value, i) => `${centre(i).toFixed(1)},${y(value).toFixed(1)}`).join(' '), fill: 'none', stroke: accent, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-      if (n <= 80) spec.ys.forEach((value, i) => svg.append(s('circle', { cx: centre(i), cy: y(value), r: 3, fill: accent }, s('title', {}, `${labels[i]}: ${tidy(value)}`))));
-    }
-    const every = Math.ceil(n / 26);
-    labels.forEach((label, i) => {
-      if (i % every !== 0) return;
-      const text = label.length > 16 ? `${label.slice(0, 15)}…` : label;
-      svg.append(s('text', { x: centre(i), y: top + plotH + 14, 'text-anchor': 'end', fill: dim, transform: `rotate(-40 ${centre(i)} ${top + plotH + 14})` }, text));
-    });
-    if (y0 < 0 && y1 > 0) svg.append(s('line', { x1: left, x2: left + plotW, y1: y(0), y2: y(0), stroke: dim, 'stroke-width': 1 }));
-  }
-  svg.append(
-    s('line', { x1: left, x2: left, y1: top, y2: top + plotH, stroke: dim, 'stroke-width': 1 }),
-    s('line', { x1: left, x2: left + plotW, y1: top + plotH, y2: top + plotH, stroke: dim, 'stroke-width': 1 }),
-    s('text', { x: left + plotW / 2, y: H - 10, 'text-anchor': 'middle', fill: ink, 'font-weight': 700 }, spec.xLabel),
-    s('text', { x: 16, y: top + plotH / 2, 'text-anchor': 'middle', fill: ink, 'font-weight': 700, transform: `rotate(-90 16 ${top + plotH / 2})` }, spec.yLabel));
-  return svg;
+  const theme = { ink: cssVar('--text'), dim: cssVar('--dim'), line: cssVar('--line'), accent: cssVar('--accent'), panel: cssVar('--panel') };
+  const parsed = new DOMParser().parseFromString(chartSvg(spec, theme), 'image/svg+xml');
+  return document.importNode(parsed.documentElement, true) as unknown as SVGElement;
 }
 
 type Tab = 'table' | 'columns' | 'chart';
@@ -219,7 +122,8 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
 
       // --- chart
       // An alias page such as /line-graph-maker starts with its own kind of chart.
-      const kind = select([['bar', 'Bars'], ['line', 'Line'], ['scatter', 'Scatter']], preset.kind === 'line' || preset.kind === 'scatter' ? preset.kind : 'bar');
+      const KINDS = [['bar', 'Bars'], ['line', 'Line'], ['scatter', 'Scatter'], ['pie', 'Pie'], ['donut', 'Donut'], ['histogram', 'Histogram']] as const;
+      const kind = select(KINDS, KINDS.some(([value]) => value === preset.kind) ? String(preset.kind) : 'bar');
       const xColumn = select([]);
       const yColumn = select([]);
       const combine = select([['sum', 'Sum'], ['mean', 'Mean'], ['count', 'Count of rows'], ['min', 'Smallest'], ['max', 'Largest']], 'sum');
@@ -231,42 +135,19 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         chartBox.replaceChildren();
         const xi = xColumn.selectedIndex, yi = yColumn.selectedIndex;
         if (xi < 0 || yi < 0 || rows.length === 0) return setStatus(chartStatus, 'Load some rows to draw a chart.');
-        const xName = header[xi]!, yName = header[yi]!;
-        const scatter = kind.value === 'scatter';
-        combine.disabled = scatter;
-        let spec: ChartSpec;
-        let skipped = 0;
-        let cut = '';
-        if (scatter) {
-          const xs: number[] = [], ys: number[] = [];
-          for (const r of rows) {
-            const x = toNumber(r[xi] ?? ''), y = toNumber(r[yi] ?? '');
-            if (x === undefined || y === undefined) skipped++;
-            else if (xs.length < 5000) { xs.push(x); ys.push(y); }
-            else cut = ' Only the first 5000 points are drawn.';
-          }
-          spec = { kind: 'scatter', xLabel: xName, yLabel: yName, xs, ys };
-        } else {
-          const how = combine.value;
-          const groups = new Map<string, number[]>();
-          for (const r of rows) {
-            const value = how === 'count' ? 1 : toNumber(r[yi] ?? '');
-            if (value === undefined) { skipped++; continue; }
-            const key = r[xi] ?? '';
-            const list = groups.get(key);
-            if (list) list.push(value); else groups.set(key, [value]);
-          }
-          const limit = kind.value === 'bar' ? 60 : 600;
-          const entries = [...groups].slice(0, limit);
-          if (groups.size > limit) cut = ` Only the first ${limit} of ${groups.size} groups are drawn.`;
-          const fold = (list: number[]) => how === 'count' ? list.length : how === 'min' ? Math.min(...list) : how === 'max' ? Math.max(...list) : list.reduce((a, b) => a + b, 0) / (how === 'mean' ? list.length : 1);
-          const label = how === 'count' ? 'rows' : groups.size === rows.length - skipped ? yName : `${how} of ${yName}`;
-          spec = { kind: kind.value as 'bar' | 'line', xLabel: xName, yLabel: label, labels: entries.map(([key]) => key || '(empty)'), ys: entries.map(([, list]) => fold(list)) };
-        }
+        const chosen = kind.value as ChartKind;
+        const scatter = chosen === 'scatter', histogram = chosen === 'histogram';
+        combine.disabled = scatter || histogram;
+        xColumn.disabled = histogram;
+        const { spec, skipped, cut } = buildChart({ header, rows }, chosen, xi, yi, combine.value as Combine);
+        const yName = header[yi]!, xName = header[xi]!;
         if (spec.ys.length === 0) return setStatus(chartStatus, `Nothing to draw: "${yName}"${scatter ? ` and "${xName}" need` : ' needs'} numbers.`, 'error');
+        if ((chosen === 'pie' || chosen === 'donut') && spec.ys.some((value) => value < 0)) return setStatus(chartStatus, `A ${chosen} chart cannot show negative values; choose bars or a line for "${yName}".`, 'error');
+        if ((chosen === 'pie' || chosen === 'donut') && spec.ys.every((value) => value === 0)) return setStatus(chartStatus, `Every value is 0, so a ${chosen} chart has nothing to show.`, 'error');
         chart = drawChart(spec);
         chartBox.append(chart);
-        setStatus(chartStatus, `${spec.ys.length} ${scatter ? 'points' : 'values'} drawn.${skipped ? ` ${skipped} rows without a number were left out.` : ''}${cut}`, 'ok');
+        const what = scatter ? 'points' : histogram ? `bins of ${yName}` : 'values';
+        setStatus(chartStatus, `${spec.ys.length} ${what} drawn.${skipped ? ` ${skipped} rows without a number were left out.` : ''}${cut ? ` ${cut}` : ''}`, 'ok');
       };
       for (const control of [kind, xColumn, yColumn, combine]) control.addEventListener('change', renderChart);
       const svgText = () => (chart ? new XMLSerializer().serializeToString(chart) : '');
@@ -287,7 +168,7 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         h('div', { className: 'wa-row end' }, field('Chart', kind), field('Across (X)', xColumn), field('Up (Y)', yColumn), field('Rows sharing an X value', combine)),
         chartBox, chartStatus,
         row(button('Download SVG', () => { if (chart) saveBlob(new Blob([svgText()], { type: 'image/svg+xml' }), 'chart.svg'); }), button('Download PNG', savePng)),
-        note('The chart is a picture of the numbers in the table view; hover a bar or point for its value. The Columns view gives the same figures as text.'));
+        note('The chart is a picture of the numbers in the table view; hover a bar, slice or point for its value. The Columns view gives the same figures as text.'));
 
       // --- loading
       const panels: Record<Tab, HTMLElement> = { table: tablePanel, columns: columnsPanel, chart: chartPanel };
@@ -369,6 +250,6 @@ export const csvStudio = csvApp('table', {
 export const csvChart = csvApp('chart', {
   id: 'csv-chart',
   name: 'CSV Chart',
-  description: 'Turn columns of a CSV file into a bar chart, line chart or scatter plot, and save it as SVG or PNG.',
-  keywords: ['plot csv', 'graph', 'bar chart', 'line chart', 'scatter plot', 'visualize data'],
+  description: 'Turn columns of a CSV file into a bar, line, pie or donut chart, a scatter plot or a histogram, and save it as SVG or PNG.',
+  keywords: ['plot csv', 'graph', 'bar chart', 'line chart', 'scatter plot', 'pie chart', 'donut chart', 'histogram', 'visualize data'],
 });

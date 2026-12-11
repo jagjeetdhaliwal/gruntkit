@@ -15,6 +15,8 @@ import { pdfSecurityTools } from './tools/pdf-security.ts';
 import { pdfOfficeTools } from './tools/pdf-office.ts';
 import { formatTools } from './tools/format.ts';
 import { mediaTools } from './tools/media.ts';
+import { sheetsTools } from './tools/sheets.ts';
+import { documentsTools } from './tools/documents.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -22,7 +24,7 @@ import { aliases, getAlias, type Alias } from './aliases.ts';
 export const groups: Record<string, Tool[]> = {
   core: coreTools, data: dataTools, developer: developerTools, text: textTools, calc: calcTools, convert: convertTools,
   design: designTools, pdf: pdfTools, files: filesTools, images: imagesTools, compose: composeTools, 'pdf-render': pdfRenderTools, 'pdf-security': pdfSecurityTools, 'pdf-office': pdfOfficeTools, format: formatTools,
-  media: mediaTools,
+  media: mediaTools, sheets: sheetsTools, documents: documentsTools,
 };
 
 /** Every tool, in one list. */

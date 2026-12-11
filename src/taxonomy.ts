@@ -76,9 +76,9 @@ export const SECTIONS: Section[] = [
     verbs: 'Merge · split · reorder · sign · redact · to images',
     featured: [{ id: 'pdf-organizer', kicker: 'Editor · in your browser' }, { id: 'pdf-merge', kicker: 'Most used' }],
     groups: [
-      group('pages', 'Organise pages', 'pdf-organizer=Page organiser, pdf-merge=Merge, pdf-split=Split, pdf-extract=Extract pages, pdf-delete-pages=Delete pages, pdf-extract-odd-even=Odd or even pages, pdf-reorder=Reorder, pdf-reverse=Reverse, pdf-duplicate=Duplicate pages, pdf-rotate=Rotate, pdf-interleave=Interleave two'),
+      group('pages', 'Organise pages', 'pdf-organizer=Page organiser, pdf-merge=Merge, pdf-split=Split, pdf-extract=Extract pages, pdf-delete-pages=Delete pages, pdf-extract-odd-even=Odd or even pages, pdf-reorder=Reorder, pdf-reverse=Reverse, pdf-duplicate=Duplicate pages, pdf-rotate=Rotate, pdf-interleave=Interleave two, pdf-split-by-size=Split by size'),
       group('edit', 'Edit & stamp', 'pdf-editor=PDF editor, pdf-annotate=Annotate, pdf-studio=PDF studio, pdf-sign=Sign, pdf-page-numbers=Page numbers, pdf-header-footer=Header and footer, pdf-add-date=Add a date, pdf-bates=Bates numbers, pdf-watermark=Watermark'),
-      group('convert', 'Convert', 'pdf-to-images=To images, pdf-to-png=To PNG, pdf-to-jpg=To JPG, pdf-to-webp=To WebP, pdf-to-text=To text, pdf-to-html=To HTML, images-to-pdf=Images to PDF, text-to-pdf=Text to PDF, markdown-to-pdf=Markdown to PDF, html-to-pdf=HTML to PDF, docx-to-pdf=Word to PDF, xlsx-to-pdf=Excel to PDF, pptx-to-pdf=PowerPoint to PDF'),
+      group('convert', 'Convert', 'pdf-to-images=To images, pdf-to-png=To PNG, pdf-to-jpg=To JPG, pdf-to-webp=To WebP, pdf-to-text=To text, pdf-to-html=To HTML, images-to-pdf=Images to PDF, text-to-pdf=Text to PDF, markdown-to-pdf=Markdown to PDF, html-to-pdf=HTML to PDF, docx-to-pdf=Word to PDF, xlsx-to-pdf=Excel to PDF, pptx-to-pdf=PowerPoint to PDF, pdf-to-pptx=To PowerPoint, eml-to-pdf=Email to PDF'),
       group('layout', 'Layout', 'pdf-n-up=N-up, pdf-booklet=Booklet, pdf-crop=Crop, pdf-margins=Margins, pdf-resize=Resize pages'),
       group('read', 'Read & inspect', 'pdf-viewer=Viewer, pdf-presentation=Present, pdf-word-counter=Word count, pdf-compare=Compare text, pdf-inspector=Metadata, pdf-structure=Structure, pdf-page-counter=Page count, pdf-page-dimensions=Page sizes, pdf-version=Version, pdf-fonts=Fonts, pdf-color-space=Colour spaces, pdf-size-analyzer=Size breakdown'),
       group('clean', 'Shrink & clean', 'pdf-compress=Compress, pdf-repack=Re-pack losslessly, pdf-remove-metadata=Remove metadata, pdf-flatten=Flatten form, pdf-attachments=Extract attachments, pdf-images=Extract images'),
@@ -124,8 +124,10 @@ export const SECTIONS: Section[] = [
     featured: [{ id: 'csv-studio', kicker: 'Workbench · in your browser' }, { id: 'json-format', kicker: 'Most used' }],
     groups: [
       group('json', 'JSON', 'json-format=Format, json-validate=Validate, json-minify=Minify, json-diff=Compare, json-schema=Schema, json-studio=JSON workbench, json-viewer=Tree viewer'),
-      group('csv', 'CSV', 'csv-studio=CSV workbench, csv-chart=Chart, csv-validator=Validate, csv-analyzer=Analyse columns, csv-cleaner=Clean, csv-duplicates=Duplicate rows, csv-split-column=Split a column, csv-merge-columns=Merge columns, csv-sort-filter=Sort and filter'),
-      group('convert', 'Convert', 'csv-to-json=CSV to JSON, json-to-csv=JSON to CSV, csv-delimiter-converter=Change delimiter, tsv-to-csv=TSV to CSV, csv-to-tsv=CSV to TSV, excel-to-csv=Excel to CSV, excel-to-json=Excel to JSON'),
+      group('csv', 'CSV', 'csv-studio=CSV workbench, csv-validator=Validate, csv-analyzer=Analyse columns, csv-cleaner=Clean, csv-duplicates=Duplicate rows, csv-split-column=Split a column, csv-merge-columns=Merge columns, csv-sort-filter=Sort and filter, csv-split=Split into files, csv-combine=Combine files, csv-join=Join two (VLOOKUP)'),
+      group('charts', 'Charts', 'chart-maker=Chart maker, csv-chart=Chart a CSV'),
+      group('convert', 'Convert', 'csv-to-json=CSV to JSON, json-to-csv=JSON to CSV, csv-delimiter-converter=Change delimiter, tsv-to-csv=TSV to CSV, csv-to-tsv=CSV to TSV, excel-to-csv=Excel to CSV, excel-to-json=Excel to JSON, excel-merge=Merge Excel files'),
+      group('contacts', 'Contacts', 'vcf-to-csv=VCF to CSV, csv-to-vcf=CSV to VCF'),
       group('statistics', 'Statistics', 'statistics-calculator=Statistics, percentile-calculator=Percentiles'),
     ],
   },
@@ -178,6 +180,7 @@ export const SECTIONS: Section[] = [
       group('archives', 'Archives', 'zip-create=Make a ZIP, zip-extract=Unzip, zip-browser=List a ZIP'),
       group('inspect', 'Inspect', 'file-inspector=Inspect, file-type-detector=Detect the type, file-size-analyzer=Sizes, folder-inspector=Files by type, hex-dump=Hex view'),
       group('compare', 'Compare & rename', 'file-compare=Compare, duplicate-files=Find duplicates, batch-rename=Rename many'),
+      group('email', 'Email files', 'msg-viewer=Open an Outlook .msg'),
     ],
   },
   {
