@@ -1,8 +1,12 @@
 // SCSS, Less and TypeScript compilers, and WOFF2 in and out: the on-demand libraries
 // (sass, less, sucrase, wawoff2) behind them.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { strToU8, zipSync } from 'fflate';
 import { LESS_LIBRARY, SASS_LIBRARY } from '../src/engines/cssgen/preprocess.ts';
 import { SUCRASE_LIBRARY } from '../src/engines/source/ts-strip.ts';
 import { WOFF2_LIBRARY, isWoff2, sfntToWoff2, woff2ToSfnt } from '../src/engines/files/woff2.ts';
@@ -17,6 +21,8 @@ const run = async (id: string, args: Record<string, unknown>) => {
 };
 const text = async (id: string, args: Record<string, unknown>) => (await run(id, args)).text;
 const file = (name: string, bytes: Uint8Array) => ({ name, type: 'application/octet-stream', bytes });
+const src = (name: string, body: string) => file(name, new TextEncoder().encode(body));
+const zip = (files: Record<string, string>) => file('project.zip', zipSync(Object.fromEntries(Object.entries(files).map(([path, body]) => [path, strToU8(body)]))));
 
 test('the compiler versions are pinned to the ones the examples were written against', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { dependencies: Record<string, string> };
@@ -41,13 +47,80 @@ test('scss-to-css: nesting, @each over a map, placeholders and @extend', async (
   assert.equal(await text('scss-minifier', { input: '.a { .b { color: red; } }' }), '.a .b{color:red}');
 });
 
-test('scss-to-css never reads files: @use, @import and @forward of a file are refused, built-in modules work', async () => {
-  for (const rule of ['@use "colors";', '@import "colors";', '@forward "colors";', '@use "../../etc/passwd";']) {
-    await assert.rejects(run('scss-to-css', { input: `${rule}\n.a { b: c }` }), /other files are not supported/, rule);
+test('scss-to-css never reads files of its own: a load not among the files given is refused, built-in modules work', async () => {
+  for (const rule of ['@use "colors";', '@import "colors";', '@forward "colors";']) {
+    await assert.rejects(run('scss-to-css', { input: `${rule}\n.a { b: c }` }), /Can't find "colors" among the files given: looked in the top folder for colors or _colors .*No files were given/, rule);
+  }
+  // Real files are never reached, whatever the path.
+  for (const rule of ['@use "../../etc/passwd";', '@use "/etc/passwd";', '@use "file:///etc/passwd";', '@use "http://example.com/a";']) {
+    await assert.rejects(run('scss-to-css', { input: rule, files: [src('_a.scss', '')] }), /climbs out of the project's top folder|is a URL, and this tool never fetches anything/, rule);
   }
   assert.equal(await text('scss-to-css', { input: '@use "sass:list";\n.a { b: list.length(1px 2px 3px); }' }), '.a {\n  b: 3;\n}');
   // A plain CSS import is not a Sass import and passes through.
   assert.equal(await text('scss-to-css', { input: '@import url("https://example.com/a.css");\n.a { b: c }' }), '@import url("https://example.com/a.css");\n.a {\n  b: c;\n}');
+  assert.equal(await text('scss-to-css', { input: '@import "https://example.com/a.css";\n.a { b: c }', files: [src('_a.scss', '')] }), '@import "https://example.com/a.css";\n.a {\n  b: c;\n}');
+});
+
+test('scss-to-css: Sass\'s rules for finding a file, relative to the importing file', async () => {
+  const project = zip({
+    'app/main.scss': '@use "a";\n@use "b.scss";\n@use "lib";\n@use "deep/c";\n@use "plain";\n@import "old";',
+    'app/_a.scss': '.a { from: partial; }',
+    'app/b.scss': '.b { from: explicit-extension; }',
+    'app/lib/index.sass': '.lib\n  from: index',
+    'app/deep/_c.scss': '@use "../shared/d";\n.c { from: deep; }',
+    'app/shared/_d.scss': '.d { from: up-one; }',
+    'app/_old.scss': '.old { from: plain; }',
+    'app/_old.import.scss': '.old { from: import-only; }',
+    'app/plain.css': '.plain { from: css; }',
+  });
+  const result = await run('scss-to-css', { files: [project], style: 'compressed' });
+  assert.equal((result.data as { css: string }).css, '.a{from:partial}.b{from:explicit-extension}.lib{from:index}.d{from:up-one}.c{from:deep}.plain{from:css}.old{from:import-only}');
+  assert.deepEqual((result.data as { entry: string }).entry, 'main.scss');
+  // Two files that both match are an error, as in Sass.
+  await assert.rejects(run('scss-to-css', { input: '@use "x";', files: [src('_x.scss', ''), src('x.scss', '')] }), /It is not clear which file to load: x.scss and _x.scss both match/);
+  // A missing file names itself, the folder searched and the file that asked for it.
+  await assert.rejects(run('scss-to-css', { files: [zip({ 'main.scss': '@use "parts/btn";', 'parts/_card.scss': '@use "../theme/missing";' })], entry: 'parts/_card.scss' }),
+    /Sass error in parts\/_card\.scss on line 1, column 1: Can't find "theme\/missing" among the files given: looked in the folder theme\/ for missing or _missing/);
+  // An error inside an imported file names that file.
+  await assert.rejects(run('scss-to-css', { input: '@use "broken";', files: [src('_broken.scss', '.a {\n  b: ;\n}')] }), /Sass error in _broken\.scss on line 2, column 6: Expected expression\./);
+});
+
+test('scss-to-css: choosing the entry, and reading the files', async () => {
+  // A partial is never the default entry, nor a file another file imports.
+  const loose = [src('_vars.scss', '$c: red;'), src('helpers.scss', '@use "vars";\n.h { c: vars.$c; }'), src('site.scss', '@use "helpers";\n.s { d: e; }')];
+  assert.equal(((await run('scss-to-css', { files: loose })).data as { entry: string }).entry, 'site.scss');
+  assert.equal(await text('scss-to-css', { files: loose, entry: 'helpers', style: 'compressed' }), '.h{c:red}');
+  await assert.rejects(run('scss-to-css', { files: loose, entry: 'nope' }), /No file is named "nope"\. The files given are: _vars\.scss, helpers\.scss, site\.scss/);
+  await assert.rejects(run('scss-to-css', { files: [src('_only.scss', '')] }), /Every file given is a partial/);
+  await assert.rejects(run('scss-to-css', { files: loose, entry: 'site', input: '.a { b: c }' }), /Give either pasted text or an entry file name, not both/);
+  await assert.rejects(run('scss-to-css', { files: [src('a.scss', ''), src('a.scss', '')] }), /Two files are named a\.scss/);
+  await assert.rejects(run('scss-to-css', { files: [src('logo.png', '')] }), /logo\.png is not a stylesheet/);
+  await assert.rejects(run('scss-to-css', { files: [zip({ 'a.scss': '' }), src('b.scss', '')] }), /Give either one \.zip of the project folder or the .* files themselves, not both/);
+  await assert.rejects(run('scss-to-css', { files: [file('x.zip', new Uint8Array([1, 2, 3]))] }), /x\.zip is not a readable ZIP archive/);
+  // In a .zip: one top folder is dropped; hidden files, macOS metadata, other kinds and entries climbing with ".." are left out.
+  const result = await run('scss-to-css', { files: [zip({ 'proj/main.scss': '@use "x";', 'proj/_x.scss': '.x { y: z; }', 'proj/.hidden.scss': '!', '__MACOSX/proj/._main.scss': '!', 'proj/notes.txt': '!', 'proj/../evil.scss': '!' })], style: 'compressed' });
+  assert.equal(result.text, '.x{y:z}');
+  assert.deepEqual((result.data as { loaded: string[] }).loaded, ['_x.scss']);
+});
+
+test('the CLI takes files with a repeated --files, and pipes text into input', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gruntkit-scss-'));
+  try {
+    writeFileSync(join(dir, '_colors.scss'), '$brand: #0a66c2;');
+    writeFileSync(join(dir, 'theme.less'), '@ink: #111;');
+    const cli = (args: string[], input: string) => {
+      try {
+        return execFileSync(process.execPath, ['src/cli.ts', ...args], { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] });
+      } catch (error) {
+        return (error as { stdout: string }).stdout;
+      }
+    };
+    assert.equal(cli(['scss-to-css', '--files', join(dir, '_colors.scss'), '--style', 'compressed'], '@use "colors";\na { b: colors.$brand; }'), 'a{b:#0a66c2}\n');
+    assert.equal(cli(['less-to-css', '--files', join(dir, 'theme.less'), '--files', join(dir, '_colors.scss'), '--json'], ''), '{"ok":false,"tool":"less-to-css","error":"_colors.scss is not a stylesheet: give .less or .css files, or one .zip of the project folder."}\n');
+    assert.equal(cli(['less-to-css', '--files', join(dir, 'theme.less')], '@import "theme";\n.a { color: @ink; }'), '.a {\n  color: #111;\n}\n');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('scss-to-css: @warn and @debug are reported after the CSS as a comment, and in data', async () => {
@@ -57,15 +130,39 @@ test('scss-to-css: @warn and @debug are reported after the CSS as a comment, and
   await assert.rejects(run('scss-to-css', { input: '   ' }), /Paste a stylesheet/);
 });
 
-test('less-to-css: no file or network access, and no JavaScript', async () => {
-  await assert.rejects(run('less-to-css', { input: '@import (reference) "mixins.less";' }), /@import of other \.less files is not supported/);
-  await assert.rejects(run('less-to-css', { input: '@import "https://example.com/x.less";' }), /not supported/);
+test('less-to-css: no file or network access beyond the files given, and no JavaScript', async () => {
+  await assert.rejects(run('less-to-css', { input: '@import (reference) "mixins.less";' }), /Can't find "mixins\.less" among the files given: looked in the top folder for mixins\.less\. No files were given/);
+  await assert.rejects(run('less-to-css', { input: '@import "https://example.com/x.less";' }), /not supported: this tool never fetches anything/);
+  for (const path of ['../../etc/passwd', '/etc/passwd', 'sub/../../x']) {
+    await assert.rejects(run('less-to-css', { input: `@import "${path}";`, files: [src('a.less', '')] }), /climbs out of the project's top folder/, path);
+  }
   await assert.rejects(run('less-to-css', { input: '@plugin "plugin";\n.a { b: c }' }), /@plugin is not supported/);
+  await assert.rejects(run('less-to-css', { input: '@plugin "a";', files: [src('a.less', '')] }), /@plugin is not supported/);
   await assert.rejects(run('less-to-css', { input: '@x: `process.exit()`;\n.a { b: @x }' }), /Inline JavaScript is not enabled/);
-  // data-uri() would read a file; with no file manager the url is left as written.
+  await assert.rejects(run('less-to-css', { input: '@import "js";', files: [src('js.less', '.a { b: `1 + 1`; }')] }), /Less error in js\.less on line 1, column 9: Inline JavaScript is not enabled/);
+  // data-uri() would read a file; it never does, even when a file of that name is given.
   assert.equal(await text('less-to-css', { input: '.a { b: data-uri("x.png"); }' }), '.a {\n  b: url("x.png");\n}');
+  assert.equal(await text('less-to-css', { input: '.a { b: data-uri("x.css"); }', files: [src('x.css', '.q{}')] }), '.a {\n  b: url("x.css");\n}');
   // A plain CSS import is kept.
   assert.equal(await text('less-to-css', { input: '@import url(a.css);\n.a { b: c }' }), '@import url(a.css);\n.a {\n  b: c;\n}');
+});
+
+test('less-to-css: imports from the files given, relative to each file', async () => {
+  const project = zip({
+    'less/site.less': '@import "base/reset";\n@import (reference) "lib/buttons";\n@import (optional) "missing";\n@import (less) "plain.css";\n.go { .btn(); }',
+    'less/base/reset.less': '@import "../lib/vars";\n* { margin: @zero; }',
+    'less/lib/vars.less': '@zero: 0;',
+    'less/lib/buttons.less': '.btn() { padding: 4px; }\n.unused { a: b; }',
+    'less/plain.css': '.plain { c: d; }',
+  });
+  const result = await run('less-to-css', { files: [project], style: 'compressed' });
+  assert.equal(result.text, '*{margin:0}.plain{c:d}.go{padding:4px}');
+  assert.deepEqual(result.data, { css: result.text, entry: 'site.less', loaded: ['base/reset.less', 'lib/buttons.less', 'plain.css', 'lib/vars.less'], style: 'compressed', compiler: LESS_LIBRARY });
+  // A missing file names itself, the folder searched and the file that asked for it.
+  await assert.rejects(run('less-to-css', { files: [zip({ 'main.less': '@import "parts/card";', 'parts/card.less': '.c { d: e; }\n@import "../theme/missing";' })] }),
+    /Less error in parts\/card\.less on line 2, column 1: Can't find "\.\.\/theme\/missing" among the files given: looked in the folder theme\/ for missing\.less\./);
+  // An error inside an imported file names that file.
+  await assert.rejects(run('less-to-css', { input: '@import "bad";', files: [src('bad.less', '.q {\n  c: @nope;\n}')] }), /Less error in bad\.less on line 2, column 6: variable @nope is undefined/);
 });
 
 test('less-to-css: maps, each() and math', async () => {

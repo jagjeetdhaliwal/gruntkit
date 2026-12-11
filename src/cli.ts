@@ -25,9 +25,13 @@ const camel = (flag: string) => flag.replace(/-([a-z])/g, (_, ch: string) => ch.
 
 const isText = (tool: Tool, key: string) => ['text', 'string'].includes(tool.params[key]?.type ?? '');
 
-/** The parameter piped stdin fills: the first required text one. */
+/**
+ * The parameter piped stdin fills: the first required text one, or else an optional `input`
+ * text that can be left empty when files are given instead (scss-to-css, text-to-epub).
+ */
 function stdinParam(tool: Tool): string | undefined {
-  return Object.keys(tool.params).find((key) => tool.params[key]!.required && isText(tool, key));
+  return Object.keys(tool.params).find((key) => tool.params[key]!.required && isText(tool, key))
+    ?? (isText(tool, 'input') && tool.params.input!.default === '' && Object.values(tool.params).some((param) => param.type === 'file') ? 'input' : undefined);
 }
 
 const fileParam = (tool: Tool) => Object.keys(tool.params).find((key) => tool.params[key]!.type === 'file' && tool.params[key]!.required);

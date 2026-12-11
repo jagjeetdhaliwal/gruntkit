@@ -1,3 +1,4 @@
+import { strToU8, zipSync } from 'fflate';
 import { addFixture } from './fixtures.ts';
 import type { Examples } from './types.ts';
 
@@ -14,7 +15,33 @@ addFixture('cssgen-icon-ring', async () => ({ name: 'ring icon.svg', type: 'imag
 // SCSS and Less output is that of the pinned compilers (Dart Sass 1.109.0, Less 4.9.1); the
 // arithmetic and colours were checked by hand.
 const SCSS_CARD = "@use \"sass:math\";\n\n$gap: 24px;\n$brand: #0a66c2;\n\n@mixin stack($space) {\n  display: flex;\n  flex-direction: column;\n  gap: $space;\n}\n\n.card {\n  @include stack(math.div($gap, 2));\n  border: 1px solid $brand;\n  &:hover { border-color: black; }\n  .title { font-size: 1.25rem; }\n}\n";
-const LESS_BUTTON = "@brand: #0a66c2;\n@radius: 6px;\n\n.rounded(@r: @radius) {\n  border-radius: @r;\n}\n\n.button {\n  color: @brand;\n  .rounded();\n  padding: (@radius * 2) @radius;\n  &:hover { color: darken(@brand, 10%); }\n}\n";
+// Small projects for the importers: loose files, and a .zip of a folder (whose top folder is
+// dropped, and whose README is ignored).
+const at1980 = { mtime: new Date(1980, 0, 1) };
+const SCSS_PROJECT: Record<string, string> = {
+  'site/main.scss': '@use "base/reset";\n@use "abstracts" as theme;\n@use "components/button";\n\nbody {\n  color: theme.$ink;\n  margin: theme.space(3);\n}\n',
+  'site/abstracts/_index.scss': '@forward "colors";\n@forward "spacing";\n',
+  'site/abstracts/_colors.scss': '$brand: #0a66c2 !default;\n$ink: #1b1f24;\n',
+  'site/abstracts/_spacing.scss': '$unit: 8px;\n\n@function space($n) {\n  @return $unit * $n;\n}\n',
+  'site/components/_button.scss': '@use "../abstracts" as a;\n\n.button {\n  padding: a.space(1) a.space(2);\n  background: a.$brand;\n}\n',
+  'site/base/_reset.sass': '*\n  box-sizing: border-box\n',
+  'site/README.md': '# Site styles\n',
+};
+const LESS_PROJECT: Record<string, string> = {
+  'styles/main.less': '@import "theme/mixins";\n@import "print.css";\n\n.button {\n  .rounded();\n  color: @brand;\n}\n',
+  'styles/theme/mixins.less': '@import "variables";\n\n.rounded(@r: @radius) {\n  border-radius: @r;\n}\n',
+  'styles/theme/variables.less': '@brand: #0a66c2;\n@radius: 4px;\n',
+};
+const zipOf = (files: Record<string, string>) => zipSync(Object.fromEntries(Object.entries(files).map(([path, body]) => [path, strToU8(body)])), at1980);
+addFixture('scss-project-zip', async () => ({ name: 'site.zip', type: 'application/zip', bytes: zipOf(SCSS_PROJECT) }));
+addFixture('less-project-zip', async () => ({ name: 'styles.zip', type: 'application/zip', bytes: zipOf(LESS_PROJECT) }));
+addFixture('scss-colors', async () => ({ name: '_colors.scss', type: 'text/x-scss', bytes: bytes('$brand: #0a66c2;\n$ink: #1b1f24;\n') }));
+addFixture('scss-card', async () => ({ name: 'card.scss', type: 'text/x-scss', bytes: bytes('@use "colors" as c;\n\n.card {\n  color: c.$ink;\n  border: 1px solid c.$brand;\n}\n') }));
+addFixture('less-variables', async () => ({ name: 'variables.less', type: 'text/x-less', bytes: bytes('@brand: #0a66c2;\n@radius: 4px;\n') }));
+addFixture('less-mixins', async () => ({ name: 'mixins.less', type: 'text/x-less', bytes: bytes('@import "variables";\n\n.rounded(@r: @radius) {\n  border-radius: @r;\n}\n') }));
+addFixture('less-card', async () => ({ name: 'card.less', type: 'text/x-less', bytes: bytes('@import "mixins";\n\n.card {\n  .rounded(8px);\n  border: 1px solid @brand;\n}\n') }));
+
+const LESS_BUTTON ="@brand: #0a66c2;\n@radius: 6px;\n\n.rounded(@r: @radius) {\n  border-radius: @r;\n}\n\n.button {\n  color: @brand;\n  .rounded();\n  padding: (@radius * 2) @radius;\n  &:hover { color: darken(@brand, 10%); }\n}\n";
 
 export const cssgenExamples: Examples = {
   'scss-to-css': [
@@ -22,14 +49,36 @@ export const cssgenExamples: Examples = {
     { title: 'the same, compressed', args: { input: SCSS_CARD, style: 'compressed' }, expect: { text: ".card{display:flex;flex-direction:column;gap:12px;border:1px solid #0a66c2}.card:hover{border-color:#000}.card .title{font-size:1.25rem}" }, source: 'Dart Sass 1.109.0; compressed output writes black as #000' },
     { title: 'the indented syntax, with a map and @each', args: { input: "$sizes: (sm: 4px, md: 8px)\n\n@each $name, $size in $sizes\n  .pad-#{$name}\n    padding: $size\n", syntax: 'sass' }, expect: { text: ".pad-sm {\n  padding: 4px;\n}\n\n.pad-md {\n  padding: 8px;\n}" } },
     { title: 'deprecated functions still compile, with the warnings after the CSS', args: { input: "@use \"sass:color\";\n.link {\n  color: color.adjust(#0a66c2, $lightness: -10%);\n  background: lighten(#eee, 5%);\n}" }, expect: { contains: [".link {\n  color: rgb(2.9411764706%, 30%, 57.0588235294%);\n  background: rgb(98.3333333333%, 98.3333333333%, 98.3333333333%);\n}\n\n/* Sass warnings:", 'deprecated: line 4: lighten() is deprecated. Suggestions: color.scale($color, $lightness: 75%) or color.adjust($color, $lightness: 5%)'] }, source: 'HSL of #0a66c2 is 210deg, 90.2%, 40%; 30% lightness gives rgb(2.94%, 30%, 57.06%) (Python colorsys); #eee at 98.33% lightness' },
-    { title: 'other files cannot be imported', args: { input: "@use \"variables\";\n.a { color: variables.$brand; }" }, expect: { error: '@use, @forward and @import of other files are not supported' } },
+    {
+      title: 'a project as a .zip: partials, @use ... as, @forward, an index file and a .sass file',
+      args: { files: [{ fixture: 'scss-project-zip' }] },
+      expect: {
+        text: '* {\n  box-sizing: border-box;\n}\n\n.button {\n  padding: 8px 16px;\n  background: #0a66c2;\n}\n\nbody {\n  color: #1b1f24;\n  margin: 24px;\n}',
+        data: { entry: 'main.scss', loaded: ['base/_reset.sass', 'abstracts/_index.scss', 'abstracts/_colors.scss', 'abstracts/_spacing.scss', 'components/_button.scss'] },
+      },
+      source: 'worked out by hand: "abstracts" finds abstracts/_index.scss, which forwards $brand, $ink and space(); space(1) = 8px, space(2) = 16px, space(3) = 24px; each module\'s CSS comes once, in the order first used',
+    },
+    { title: 'loose files: the one that is not a partial is compiled', args: { files: [{ fixture: 'scss-colors' }, { fixture: 'scss-card' }] }, expect: { text: '.card {\n  color: #1b1f24;\n  border: 1px solid #0a66c2;\n}', data: { entry: 'card.scss', loaded: ['_colors.scss'] } } },
+    { title: 'pasted text that uses a file given', args: { input: '@use "colors";\n\na {\n  color: colors.$brand;\n}', files: [{ fixture: 'scss-colors' }] }, expect: { text: 'a {\n  color: #0a66c2;\n}', data: { entry: null } } },
+    { title: 'a chosen entry inside the .zip', args: { files: [{ fixture: 'scss-project-zip' }], entry: 'components/_button' }, expect: { text: '.button {\n  padding: 8px 16px;\n  background: #0a66c2;\n}', data: { entry: 'components/_button.scss' } } },
+    { title: 'an import that is not among the files', args: { input: "@use \"variables\";\n.a { color: variables.$brand; }" }, expect: { error: 'Sass error on line 1, column 1: Can\'t find "variables" among the files given: looked in the top folder for variables or _variables' } },
+    { title: 'a path cannot climb out of the project', args: { input: '@use "../../secrets";', files: [{ fixture: 'scss-project-zip' }] }, expect: { error: 'climbs out of the project\'s top folder' } },
     { title: 'a syntax error gives its line and column', args: { input: ".a {\n  color: ;\n}" }, expect: { error: 'Sass error on line 2, column 10: Expected expression.' } },
   ],
   'less-to-css': [
     { title: 'variables, a mixin with a default, operations and darken()', args: { input: LESS_BUTTON }, expect: { text: ".button {\n  color: #0a66c2;\n  border-radius: 6px;\n  padding: 12px 6px;\n}\n.button:hover {\n  color: #084c91;\n}" }, source: 'darken(#0a66c2, 10%): HSL lightness 40% to 30% gives #084c91 (Python colorsys); 6px x 2 = 12px' },
     { title: 'the same, compressed', args: { input: LESS_BUTTON, style: 'compressed' }, expect: { text: ".button{color:#0a66c2;border-radius:6px;padding:12px 6px}.button:hover{color:#084c91}" } },
     { title: 'guarded mixins pick a text colour for the background', args: { input: ".text(@bg) when (lightness(@bg) >= 50%) { color: black; }\n.text(@bg) when (lightness(@bg) < 50%) { color: white; }\n.light { .text(#f5f5f5); }\n.dark { .text(#222); }" }, expect: { text: ".light {\n  color: black;\n}\n.dark {\n  color: white;\n}" } },
-    { title: 'other .less files cannot be imported', args: { input: "@import \"theme.less\";\n.a { color: @brand; }" }, expect: { error: '@import of other .less files is not supported' } },
+    {
+      title: 'a project as a .zip: @import with paths relative to each file; a .css import is kept',
+      args: { files: [{ fixture: 'less-project-zip' }] },
+      expect: { text: '@import "print.css";\n.button {\n  border-radius: 4px;\n  color: #0a66c2;\n}', data: { entry: 'main.less', loaded: ['theme/mixins.less', 'theme/variables.less'] } },
+      source: 'worked out by hand: "variables" in theme/mixins.less is theme/variables.less; .rounded() takes the default @radius of 4px; a .css import stays a CSS @import',
+    },
+    { title: 'loose files: the one no other file imports is compiled', args: { files: [{ fixture: 'less-variables' }, { fixture: 'less-mixins' }, { fixture: 'less-card' }] }, expect: { text: '.card {\n  border-radius: 8px;\n  border: 1px solid #0a66c2;\n}', data: { entry: 'card.less', loaded: ['mixins.less', 'variables.less'] } } },
+    { title: 'pasted text that imports a file given', args: { input: '@import "variables";\n\n.link {\n  color: @brand;\n}', files: [{ fixture: 'less-variables' }] }, expect: { text: '.link {\n  color: #0a66c2;\n}', data: { entry: null } } },
+    { title: 'an import that is not among the files', args: { input: "@import \"theme.less\";\n.a { color: @brand; }" }, expect: { error: 'Less error on line 1, column 1: Can\'t find "theme.less" among the files given: looked in the top folder for theme.less' } },
+    { title: 'a path cannot climb out of the project', args: { input: '@import "../../secrets";', files: [{ fixture: 'less-project-zip' }] }, expect: { error: '"../../secrets" climbs out of the project\'s top folder' } },
     { title: 'an undefined variable', args: { input: ".a {\n  color: @brand;\n}" }, expect: { error: 'Less error on line 2, column 10: variable @brand is undefined' } },
     { title: 'inline JavaScript is never run', args: { input: ".a { width: `1 + 1`; }" }, expect: { error: 'Inline JavaScript is not enabled' } },
   ],
