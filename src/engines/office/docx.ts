@@ -190,13 +190,13 @@ const EMU_PER_POINT = 12700;
 
 interface Field { instruction: string; inResult: boolean }
 
-interface Counts {
+export interface DocxCounts {
   paragraphs: number; headings: number; listItems: number; tables: number; notes: number;
   deletedRuns: number; textBoxes: number; equations: number; hiddenRuns: number; otherDrawings: number; linkedImages: number;
 }
 
 class Reader {
-  readonly counts: Counts = { paragraphs: 0, headings: 0, listItems: 0, tables: 0, notes: 0, deletedRuns: 0, textBoxes: 0, equations: 0, hiddenRuns: 0, otherDrawings: 0, linkedImages: 0 };
+  readonly counts: DocxCounts = { paragraphs: 0, headings: 0, listItems: 0, tables: 0, notes: 0, deletedRuns: 0, textBoxes: 0, equations: 0, hiddenRuns: 0, otherDrawings: 0, linkedImages: 0 };
   /** Footnotes and endnotes in the order they are first referred to. */
   readonly noteOrder: { kind: 'footnote' | 'endnote'; id: string }[] = [];
   private readonly pkg: OfficePackage;
@@ -455,6 +455,36 @@ const DROPPED = 'Dropped: fonts, font sizes, colours and highlighting, tabs and 
   + 'equations (shown as "[equation]"), comments, hidden text, and fields as live fields (the result text stored in the file is printed, so a table of contents shows the page numbers Word last computed). '
   + 'Tracked changes are printed as if all were accepted: inserted text is kept and deleted text is left out. A table inside a table cell is laid out as a table in that cell, up to 8 levels deep (deeper ones are reduced to one line per row).';
 
+/** The blocks of a Word document, with its footnotes and endnotes as a numbered list at the end, and what was found. */
+export function readDocx(file: FileData): { blocks: Block[]; counts: DocxCounts } {
+  const pkg = new OfficePackage(file, '.docx', 'Word');
+  const main = pkg.main('word/document.xml', 'w:document', '.docx');
+  const rels = pkg.rels(main.path);
+  const part = (suffix: string): string | undefined => { const rel = relOfType(rels, suffix); return rel && !rel.external ? rel.target : undefined; };
+  const stylesPath = part('styles');
+  const numberingPath = part('numbering');
+  const reader = new Reader(pkg, new Styles(stylesPath ? pkg.xml(stylesPath) : undefined), new Numbering(numberingPath ? pkg.xml(numberingPath) : undefined), rels);
+  const body = child(main.root, 'w:body');
+  const blocks = body ? reader.blocks(body) : [];
+
+  // Notes are listed at the end, numbered in the order they are referred to. A note can refer to further notes.
+  const noteBlocks: Block[] = [];
+  for (let i = 0; i < reader.noteOrder.length && i < 5000; i++) {
+    const note = reader.noteOrder[i]!;
+    const path = part(note.kind === 'footnote' ? 'footnotes' : 'endnotes');
+    const element = path ? elements(pkg.xml(path), note.kind === 'footnote' ? 'w:footnote' : 'w:endnote').find((el) => el.attrs['w:id'] === note.id) : undefined;
+    const content = element && path ? reader.withRels(pkg.rels(path), () => reader.blocks(element)) : [];
+    const label = `[${i + 1}]`;
+    const firstText = content.find((block): block is TextBlock => block.kind === 'text');
+    if (firstText && firstText.marker === undefined) { firstText.marker = label; firstText.indent = 30; } else content.unshift({ kind: 'text', spans: [{ text: ' ' }], marker: label, indent: 30 });
+    for (const block of content) if (block.kind === 'text' && block !== firstText) block.indent = Math.max(block.indent ?? 0, 30);
+    noteBlocks.push(...content);
+  }
+  if (noteBlocks.length > 0) blocks.push({ kind: 'rule' }, { kind: 'text', spans: [{ text: 'Notes' }], heading: 3 }, ...noteBlocks);
+  reader.counts.notes = reader.noteOrder.length;
+  return { blocks, counts: reader.counts };
+}
+
 export const docxToPdf: Engine = {
   id: 'docx-to-pdf',
   outputsFiles: true,
@@ -466,32 +496,7 @@ export const docxToPdf: Engine = {
     const file = args.input as FileData;
     checkPage(args);
     const size = pageSize(args.pageSize, args.orientation === 'landscape', args.margin);
-    const pkg = new OfficePackage(file, '.docx', 'Word');
-    const main = pkg.main('word/document.xml', 'w:document', '.docx');
-    const rels = pkg.rels(main.path);
-    const part = (suffix: string): string | undefined => { const rel = relOfType(rels, suffix); return rel && !rel.external ? rel.target : undefined; };
-    const stylesPath = part('styles');
-    const numberingPath = part('numbering');
-    const reader = new Reader(pkg, new Styles(stylesPath ? pkg.xml(stylesPath) : undefined), new Numbering(numberingPath ? pkg.xml(numberingPath) : undefined), rels);
-    const body = child(main.root, 'w:body');
-    const blocks = body ? reader.blocks(body) : [];
-
-    // Notes are listed at the end, numbered in the order they are referred to. A note can refer to further notes.
-    const noteBlocks: Block[] = [];
-    for (let i = 0; i < reader.noteOrder.length && i < 5000; i++) {
-      const note = reader.noteOrder[i]!;
-      const path = part(note.kind === 'footnote' ? 'footnotes' : 'endnotes');
-      const element = path ? elements(pkg.xml(path), note.kind === 'footnote' ? 'w:footnote' : 'w:endnote').find((el) => el.attrs['w:id'] === note.id) : undefined;
-      const content = element && path ? reader.withRels(pkg.rels(path), () => reader.blocks(element)) : [];
-      const label = `[${i + 1}]`;
-      const firstText = content.find((block): block is TextBlock => block.kind === 'text');
-      if (firstText && firstText.marker === undefined) { firstText.marker = label; firstText.indent = 30; } else content.unshift({ kind: 'text', spans: [{ text: ' ' }], marker: label, indent: 30 });
-      for (const block of content) if (block.kind === 'text' && block !== firstText) block.indent = Math.max(block.indent ?? 0, 30);
-      noteBlocks.push(...content);
-    }
-    if (noteBlocks.length > 0) blocks.push({ kind: 'rule' }, { kind: 'text', spans: [{ text: 'Notes' }], heading: 3 }, ...noteBlocks);
-    reader.counts.notes = reader.noteOrder.length;
-
+    const { blocks, counts: c } = readDocx(file);
     const doc = await newPdf();
     const style = makeStyle(doc, args);
     cleanBlocks(blocks, style.guard);
@@ -499,7 +504,6 @@ export const docxToPdf: Engine = {
     await resolveImages(blocks, doc, platform, images);
     renderBlocks(doc, size, args.margin, style, blocks);
 
-    const c = reader.counts;
     const dropped = [
       c.deletedRuns ? `${plural(c.deletedRuns, 'tracked deletion')} left out` : '', c.textBoxes ? `${plural(c.textBoxes, 'text box')} dropped` : '',
       c.otherDrawings ? `${plural(c.otherDrawings, 'shape or chart')} dropped` : '', c.equations ? `${plural(c.equations, 'equation')} not shown` : '',

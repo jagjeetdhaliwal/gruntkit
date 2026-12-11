@@ -290,6 +290,21 @@ function openOdf(file: FileData, extension: string, mime: string): OfficePackage
   return pkg;
 }
 
+/** An OpenDocument text file as the HTML subset html-to-pdf lays out, with its title and what was found. */
+export function readOdt(file: FileData): { html: string; title: string; counts: OdtWriter['counts']; notes: number } {
+  const pkg = openOdf(file, '.odt', 'application/vnd.oasis.opendocument.text');
+  const content = pkg.xml('content.xml')!;
+  const text = elements(elements(content, 'office:body')[0], 'office:text')[0];
+  if (!text) throw new ToolError(`${file.name} has no text body; is it a spreadsheet or presentation saved as .odt?`);
+  const writer = new OdtWriter(pkg, new Styles(pkg.xml('styles.xml'), content));
+  let html = elements(text).map((el) => writer.block(el)).filter(Boolean).join('\n');
+  if (writer.notes.length) html += `\n<hr>\n<ol>${writer.notes.map((n) => `<li>${n}</li>`).join('')}</ol>`;
+  const meta = pkg.xml('meta.xml');
+  const titleEl = meta ? findDeep(meta, 'dc:title') ?? findDeep(meta, '_:title') : undefined;
+  const title = titleEl ? textDeep(titleEl).trim() : '';
+  return { html, title, counts: writer.counts, notes: writer.notes.length };
+}
+
 export const odtToPdf: Engine = {
   id: 'odt-to-pdf',
   outputsFiles: true,
@@ -299,20 +314,10 @@ export const odtToPdf: Engine = {
   },
   async run(args, platform) {
     const file = args.input as FileData;
-    const pkg = openOdf(file, '.odt', 'application/vnd.oasis.opendocument.text');
-    const content = pkg.xml('content.xml')!;
-    const text = elements(elements(content, 'office:body')[0], 'office:text')[0];
-    if (!text) throw new ToolError(`${file.name} has no text body; is it a spreadsheet or presentation saved as .odt?`);
-    const writer = new OdtWriter(pkg, new Styles(pkg.xml('styles.xml'), content));
-    let html = elements(text).map((el) => writer.block(el)).filter(Boolean).join('\n');
-    if (writer.notes.length) html += `\n<hr>\n<ol>${writer.notes.map((n) => `<li>${n}</li>`).join('')}</ol>`;
-    const meta = pkg.xml('meta.xml');
-    const titleEl = meta ? findDeep(meta, 'dc:title') ?? findDeep(meta, '_:title') : undefined;
-    const title = titleEl ? textDeep(titleEl).trim() : '';
-    const c = writer.counts;
+    const { html, title, counts: c, notes } = readOdt(file);
     return layout(html || '<p></p>', args, stemOf(file.name), title, platform,
-      `${plural(c.headings, 'heading')}, ${plural(c.paragraphs, 'paragraph')}, ${plural(c.lists, 'list')}, ${plural(c.tables, 'table')}, ${plural(c.images, 'picture')}${c.imagesSkipped ? ` (${c.imagesSkipped} in other formats left out)` : ''}${writer.notes.length ? `, ${plural(writer.notes.length, 'note')} as endnotes` : ''}. The layout is this tool's own: page styles, fonts, headers and footers, and text boxes positioned on the page are not reproduced.`,
-      { ...c, notes: writer.notes.length });
+      `${plural(c.headings, 'heading')}, ${plural(c.paragraphs, 'paragraph')}, ${plural(c.lists, 'list')}, ${plural(c.tables, 'table')}, ${plural(c.images, 'picture')}${c.imagesSkipped ? ` (${c.imagesSkipped} in other formats left out)` : ''}${notes ? `, ${plural(notes, 'note')} as endnotes` : ''}. The layout is this tool's own: page styles, fonts, headers and footers, and text boxes positioned on the page are not reproduced.`,
+      { ...c, notes });
   },
 };
 

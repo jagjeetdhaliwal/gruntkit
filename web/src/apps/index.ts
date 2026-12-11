@@ -1,5 +1,6 @@
 import { alarmClockMeta, eventCountdownMeta, fullscreenClockMeta, intervalTimerMeta } from './clocks-meta.ts';
 import { binauralBeats, dtmfGenerator, frequencySweep, metronome, noiseGenerator, toneGenerator } from './audio.ts';
+import { breathingMeta, deadPixelMeta, gamepadTesterMeta, mouseTestMeta, photoBoothMeta, reactionTimeMeta, refreshRateMeta } from './checks-meta.ts';
 import { csvChart, csvStudio } from './csv.ts';
 import { clickSpeedMeta, flashcardsMeta, periodicTableMeta, symbolsMeta, typingTestMeta } from './everyday-meta.ts';
 import { comicReaderMeta, epubReaderMeta, modelViewerMeta } from './files-meta.ts';
@@ -13,6 +14,7 @@ import { protractorMeta, readingRulerMeta, responsiveTesterMeta, rulerMeta } fro
 import { drumMachineMeta, earTrainerMeta, hearingTestMeta, soundMeterMeta, speakerTestMeta, spectrumAnalyzerMeta, subtitleEditorMeta, virtualPianoMeta } from './music-meta.ts';
 import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta } from './meta.ts';
 import { pivotTableApp } from './pivot.ts';
+import { habitTrackerMeta, kanbanBoardMeta, markdownSlidesMeta, mindMapMeta, teleprompterMeta, todoListMeta } from './planner-meta.ts';
 import { timesTablePracticeMeta } from './practice-meta.ts';
 import { pdfPresentation, pdfReadAloud, pdfViewer } from './pdf.ts';
 import { cssPlayground, htmlPlayground, javascriptPlayground } from './playground.ts';
@@ -69,4 +71,17 @@ export const apps: WebApp[] = [
   lazyApp(virtualPianoMeta, async () => (await import('./music.ts')).virtualPiano),
   lazyApp(drumMachineMeta, async () => (await import('./music.ts')).drumMachine),
   lazyApp(earTrainerMeta, async () => (await import('./music.ts')).earTrainer),
+  lazyApp(todoListMeta, async () => (await import('./planner.ts')).todoList),
+  lazyApp(kanbanBoardMeta, async () => (await import('./planner.ts')).kanbanBoard),
+  lazyApp(habitTrackerMeta, async () => (await import('./planner.ts')).habitTracker),
+  lazyApp(mindMapMeta, async () => (await import('./planner.ts')).mindMap),
+  lazyApp(teleprompterMeta, async () => (await import('./present.ts')).teleprompter),
+  lazyApp(markdownSlidesMeta, async () => (await import('./present.ts')).markdownSlides),
+  lazyApp(reactionTimeMeta, async () => (await import('./checks.ts')).reactionTimeTest),
+  lazyApp(deadPixelMeta, async () => (await import('./checks.ts')).deadPixelTest),
+  lazyApp(refreshRateMeta, async () => (await import('./checks.ts')).refreshRateTest),
+  lazyApp(mouseTestMeta, async () => (await import('./checks.ts')).mouseTest),
+  lazyApp(gamepadTesterMeta, async () => (await import('./checks.ts')).gamepadTester),
+  lazyApp(breathingMeta, async () => (await import('./checks.ts')).breathingExercise),
+  lazyApp(photoBoothMeta, async () => (await import('./checks.ts')).photoBooth),
 ];

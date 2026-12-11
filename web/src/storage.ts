@@ -13,6 +13,12 @@ export const KEYS = {
   tally: `${PREFIX}tally`,
   scoreboard: `${PREFIX}scoreboard`,
   ruler: `${PREFIX}ruler`,
+  todo: `${PREFIX}todo`,
+  kanban: `${PREFIX}kanban`,
+  habits: `${PREFIX}habits`,
+  mindMap: `${PREFIX}mind-map`,
+  teleprompter: `${PREFIX}teleprompter`,
+  slides: `${PREFIX}slides`,
 } as const;
 
 export const RECENT_LIMIT = 20;

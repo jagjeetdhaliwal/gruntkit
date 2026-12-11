@@ -92,3 +92,23 @@ test('webcam-photo takes a PNG at the camera\'s size', async ({ page, browserNam
   await page.getByRole('button', { name: 'Turn off camera' }).click();
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeDisabled();
 });
+
+test('photo-booth takes a strip of photos after a countdown', async ({ page }) => {
+  await openPage(page, '/photo-booth');
+  const status = page.locator('.app [role=status]').first();
+  await page.getByRole('button', { name: 'Turn on camera' }).click();
+  await expect(status).toHaveText('Camera on.');
+  await page.getByLabel('Photos').selectOption('3');
+  await page.getByLabel('Layout').selectOption('grid');
+  await page.getByLabel('Caption').fill('Test');
+  await page.getByRole('button', { name: 'Take photos' }).click();
+  await expect(status).toHaveText('Strip 1 ready. Download it to keep it.', { timeout: 20_000 });
+  // Two columns of 640 px with three 24 px gaps; two rows of 480 px, their gaps and a caption band.
+  const strip = page.getByRole('img', { name: 'Photo strip 1' });
+  expect(await strip.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual([1352, 2 * 480 + 2 * 24 + 70]);
+  const { name, bytes } = await download(page, () => page.locator('.wa-takes a[download]').first().click());
+  expect(name).toMatch(/^gruntkit-photo-strip-\d{8}-\d{6}-1\.jpg$/);
+  expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8]);
+  await page.getByRole('button', { name: 'Turn off camera' }).click();
+  await expect(page.getByRole('button', { name: 'Take photos' })).toBeDisabled();
+});

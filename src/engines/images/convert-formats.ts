@@ -211,7 +211,7 @@ export const aiConvert: Engine = {
 const ANIMATION_MIME: Record<string, string> = { gif: 'image/gif', webp: 'image/webp', apng: 'image/png' };
 const EXT: Record<string, string> = { gif: 'gif', webp: 'webp', apng: 'png' };
 
-async function writeAnimation(graphics: Graphics, format: string, width: number, height: number, frames: Frame[], loops: number, quality: number): Promise<{ bytes: Uint8Array; notes: string[] }> {
+export async function writeAnimation(graphics: Graphics, format: string, width: number, height: number, frames: Frame[], loops: number, quality: number): Promise<{ bytes: Uint8Array; notes: string[] }> {
   if (format === 'gif') {
     const { bytes, reduced } = encodeGifAnimation(width, height, frames, loops);
     const notes = [reduced ? `${reduced} frame${reduced === 1 ? ' was' : 's were'} reduced to 256 colours (median cut, no dithering), and GIF pixels are either fully clear or fully opaque` : 'All colours were kept exactly'];
@@ -222,7 +222,7 @@ async function writeAnimation(graphics: Graphics, format: string, width: number,
   return { bytes: await encodeWebpAnimation(width, height, frames, loops, quality / 100, graphics), notes: [`Each frame was encoded as WebP at quality ${quality}`] };
 }
 
-const loopText = (loops: number) => (loops === 0 ? 'loops forever' : loops === 1 ? 'plays once' : `plays ${loops} times`);
+export const loopText = (loops: number) => (loops === 0 ? 'loops forever' : loops === 1 ? 'plays once' : `plays ${loops} times`);
 
 export const animationConvert: Engine = {
   id: 'animation-convert',
@@ -253,52 +253,68 @@ export const animationConvert: Engine = {
   },
 };
 
-export const apngMaker: Engine = {
-  id: 'apng-make',
-  outputsFiles: true,
-  params: {
-    inputs: { type: 'file', multiple: true, required: true, accept: ['image/*'], description: 'Frames in playing order (1-500 images). The first sets the size; others are scaled to fit inside it and centred' },
-    delay: { type: 'number', default: 100, description: 'Time each frame is shown, in milliseconds (10-65535)' },
-    loop: { type: 'boolean', default: true, description: 'Repeat forever; when false the animation plays once' },
-    width: { type: 'number', default: 0, description: 'Output width in pixels (1-4000); the height follows the first frame. 0 keeps the first frame\'s size' },
-  },
-  async run(args, platform) {
-    const graphics = need(platform, 'graphics');
-    const files = args.inputs as FileData[];
-    if (files.length > 500) throw new ToolError('At most 500 frames can go into one APNG');
-    if (!Number.isInteger(args.delay) || args.delay < 10 || args.delay > 65535) throw new ToolError('"delay" must be a whole number of milliseconds from 10 to 65535');
-    if (!Number.isInteger(args.width) || args.width < 0 || args.width > 4000) throw new ToolError('"width" must be a whole number from 0 to 4000');
-    const first = await loadImage(files[0]!, graphics);
-    const width = args.width || first.surface.width;
-    const height = args.width ? Math.max(1, Math.round((first.surface.height * args.width) / first.surface.width)) : first.surface.height;
-    checkSize(width, height, 'The APNG');
-    if (width * height * files.length > 200_000_000) throw new ToolError(`${files.length} frames of ${width} x ${height} are too much to encode at once; use fewer frames or a smaller width`);
-    const frames: Frame[] = [];
-    for (let i = 0; i < files.length; i++) {
-      const image = i === 0 ? first : await loadImage(files[i]!, graphics);
-      const { width: w, height: h } = image.surface;
-      let raster: Raster;
-      if (w === width && h === height) raster = rasterOf(image.surface);
-      else {
-        // Fit inside the frame keeping the aspect ratio, centred, on transparency.
-        const scale = Math.min(width / w, height / h);
-        const [dw, dh] = [Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale))];
-        const canvas = graphics.create(width, height);
-        canvas.context.imageSmoothingEnabled = true;
-        canvas.context.imageSmoothingQuality = 'high';
-        canvas.context.drawImage(image.surface.source, Math.floor((width - dw) / 2), Math.floor((height - dh) / 2), dw, dh);
-        raster = rasterOf(canvas);
+/** Animated PNG or animated WebP from still frames. */
+function animationMaker(id: string, format: 'apng' | 'webp'): Engine {
+  return {
+    id,
+    outputsFiles: true,
+    params: {
+      inputs: { type: 'file', multiple: true, required: true, accept: ['image/*'], description: 'Frames in playing order (1-500 images). The first sets the size; others are scaled to fit inside it and centred' },
+      delay: { type: 'number', default: 100, description: 'Time each frame is shown, in milliseconds (10-65535)' },
+      loop: { type: 'boolean', default: true, description: 'Repeat forever; when false the animation plays once' },
+      width: { type: 'number', default: 0, description: 'Output width in pixels (1-4000); the height follows the first frame. 0 keeps the first frame\'s size' },
+      ...(format === 'webp' ? { quality: { type: 'number', default: 80, description: 'WebP quality 1-100: lower is smaller, 100 is near lossless' } } as Record<string, Param> : {}),
+    },
+    async run(args, platform) {
+      const graphics = need(platform, 'graphics');
+      const files = args.inputs as FileData[];
+      const label = format === 'webp' ? 'animated WebP' : 'APNG';
+      if (files.length > 500) throw new ToolError(`At most 500 frames can go into one ${label}`);
+      if (format === 'webp' && !(args.quality >= 1 && args.quality <= 100)) throw new ToolError('"quality" must be between 1 and 100');
+      if (!Number.isInteger(args.delay) || args.delay < 10 || args.delay > 65535) throw new ToolError('"delay" must be a whole number of milliseconds from 10 to 65535');
+      if (!Number.isInteger(args.width) || args.width < 0 || args.width > 4000) throw new ToolError('"width" must be a whole number from 0 to 4000');
+      const first = await loadImage(files[0]!, graphics);
+      const width = args.width || first.surface.width;
+      const height = args.width ? Math.max(1, Math.round((first.surface.height * args.width) / first.surface.width)) : first.surface.height;
+      checkSize(width, height, `The ${label}`);
+      if (width * height * files.length > 200_000_000) throw new ToolError(`${files.length} frames of ${width} x ${height} are too much to encode at once; use fewer frames or a smaller width`);
+      const frames: Frame[] = [];
+      for (let i = 0; i < files.length; i++) {
+        const image = i === 0 ? first : await loadImage(files[i]!, graphics);
+        const { width: w, height: h } = image.surface;
+        let raster: Raster;
+        if (w === width && h === height) raster = rasterOf(image.surface);
+        else {
+          // Fit inside the frame keeping the aspect ratio, centred, on transparency.
+          const scale = Math.min(width / w, height / h);
+          const [dw, dh] = [Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale))];
+          const canvas = graphics.create(width, height);
+          canvas.context.imageSmoothingEnabled = true;
+          canvas.context.imageSmoothingQuality = 'high';
+          canvas.context.drawImage(image.surface.source, Math.floor((width - dw) / 2), Math.floor((height - dh) / 2), dw, dh);
+          raster = rasterOf(canvas);
+        }
+        frames.push({ raster: raster.width === width ? raster : newRaster(width, height), delay: args.delay });
       }
-      frames.push({ raster: raster.width === width ? raster : newRaster(width, height), delay: args.delay });
-    }
-    const loops = args.loop ? 0 : 1;
-    const bytes = encodeApng(width, height, frames, loops);
-    const base = (files[0]!.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'animation');
-    const name = `${base}-animated.png`;
-    return {
-      text: `${name}: APNG, ${width} x ${height}, ${frames.length} frame${frames.length === 1 ? '' : 's'}, ${args.delay} ms each, ${files.length > 1 ? loopText(loops) : 'still'}, ${bytes.length} bytes. Lossless, with full transparency; programs that do not know APNG show the first frame.`,
-      data: { name, width, height, frames: frames.length, delayMs: args.delay, loops, bytes: bytes.length },
-      files: [{ name, type: 'image/png', bytes }],
-    };
-  },
-};
+      const loops = args.loop ? 0 : 1;
+      const bytes = format === 'webp' ? await encodeWebpAnimation(width, height, frames, loops, args.quality / 100, graphics) : encodeApng(width, height, frames, loops);
+      const base = (files[0]!.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'animation');
+      const name = `${base}-animated.${format === 'webp' ? 'webp' : 'png'}`;
+      if (format === 'webp') {
+        return {
+          text: `${name}: animated WebP, ${width} x ${height}, ${frames.length} frame${frames.length === 1 ? '' : 's'}, ${args.delay} ms each, ${files.length > 1 ? loopText(loops) : 'still'}, ${bytes.length} bytes. Each frame was encoded at quality ${args.quality}, with full transparency; usually much smaller than a GIF of the same frames.`,
+          data: { name, width, height, frames: frames.length, delayMs: args.delay, loops, quality: args.quality, bytes: bytes.length },
+          files: [{ name, type: 'image/webp', bytes }],
+        };
+      }
+      return {
+        text: `${name}: APNG, ${width} x ${height}, ${frames.length} frame${frames.length === 1 ? '' : 's'}, ${args.delay} ms each, ${files.length > 1 ? loopText(loops) : 'still'}, ${bytes.length} bytes. Lossless, with full transparency; programs that do not know APNG show the first frame.`,
+        data: { name, width, height, frames: frames.length, delayMs: args.delay, loops, bytes: bytes.length },
+        files: [{ name, type: 'image/png', bytes }],
+      };
+    },
+  };
+}
+
+export const apngMaker = animationMaker('apng-make', 'apng');
+export const webpMaker = animationMaker('webp-make', 'webp');
