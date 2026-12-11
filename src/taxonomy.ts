@@ -151,7 +151,7 @@ export const SECTIONS: Section[] = [
     verbs: 'Hashes · passwords · keys · tokens',
     featured: [{ id: 'password-generator', kicker: 'Most used' }, { id: 'hash-sha256', kicker: 'Exact hashes' }],
     groups: [
-      group('passwords', 'Passwords & secrets', 'password-generate=Password, passphrase-generator=Passphrase, pin-generator=PIN, secret-generator=Secret key, random-string=Random string, random-hex=Random hex, random-base64=Random Base64, uuid-generate=UUID, totp-generator=TOTP code'),
+      group('passwords', 'Passwords & secrets', 'password-strength-checker=Check a password, password-generate=Password, passphrase-generator=Passphrase, pin-generator=PIN, secret-generator=Secret key, random-string=Random string, random-hex=Random hex, random-base64=Random Base64, uuid-generate=UUID, totp-generator=TOTP code'),
       group('hashes', 'Hashes', 'hash-sha256=SHA-256, hash-sha512=SHA-512, hash-sha1=SHA-1, hash-md5=MD5, file-hash=Hash a file'),
       group('keys', 'Keys & tokens', 'key-pair-generator=Key pair, rsa-key-generator=RSA key, ssh-key-generator=SSH key, jwt-decode=Decode a JWT'),
       group('encrypt', 'Encrypt & hide', 'encrypt-text=Encrypt text, decrypt-text=Decrypt text, encrypt-file=Encrypt a file, decrypt-file=Decrypt a file, text-redactor=Redact text, exif-viewer=Read photo EXIF'),

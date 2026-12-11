@@ -51,6 +51,18 @@ function field(key: string, declared: Param, preset?: unknown): Field {
     input.setAttribute('aria-describedby', hint.id);
     return { key, param, control: input, el: h('div', { className: 'field check' }, input, h('div', {}, h('label', { htmlFor: id, textContent: key }), hint)), read: () => input.checked };
   }
+  if (param.secret) {
+    // A secret is typed into a masked box, never saved, and only shown on request.
+    const input = h('input', { id, type: 'password', autocomplete: 'off', spellcheck: false });
+    input.setAttribute('autocapitalize', 'off');
+    input.setAttribute('aria-describedby', hint.id);
+    if (param.required) input.required = true;
+    const show = h('input', { type: 'checkbox', id: `${id}-show` });
+    show.addEventListener('change', () => { input.type = show.checked ? 'text' : 'password'; });
+    const toggle = h('label', { className: 'secret-show', htmlFor: show.id }, show, ' Show');
+    const read = () => (input.value === '' && !param.required ? undefined : input.value);
+    return { key, param, control: input, el: h('div', { className: 'field wide' }, h('label', { htmlFor: id, textContent: labelText }), input, toggle, hint), read };
+  }
   let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
   if (param.type === 'enum') input = h('select', { id }, ...param.values!.map((value) => h('option', { value, textContent: value, selected: value === param.default })));
   else if (param.type === 'text') input = h('textarea', { id, spellcheck: false });
@@ -68,7 +80,8 @@ export function cliCommand(tool: Tool, args: Args): string {
   const parts = ['npx -y gruntkit', tool.id];
   for (const [key, value] of Object.entries(args)) {
     const flag = `--${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
-    if (tool.params[key]?.type === 'file') { for (const file of [value].flat() as FileData[]) parts.push(flag, shellQuote(file.name)); }
+    if (tool.params[key]?.secret) parts.push(flag, "'<your password>'");
+    else if (tool.params[key]?.type === 'file') { for (const file of [value].flat() as FileData[]) parts.push(flag, shellQuote(file.name)); }
     else if (typeof value === 'boolean') { if (value !== (tool.params[key]?.default ?? false)) parts.push(value ? flag : flag.replace('--', '--no-')); }
     else if (String(value) !== String(tool.params[key]?.default ?? '\u0000')) parts.push(flag, shellQuote(String(value)));
   }
@@ -258,7 +271,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       textField.control.dispatchEvent(new Event('input', { bubbles: true }));
       textField.control.focus();
     });
-    inputTools.push(open, clear, picker);
+    // Opening a file into a password box makes no sense; Clear still helps.
+    if (textField.param.secret) inputTools.push(clear);
+    else inputTools.push(open, clear, picker);
   }
 
   // A file chosen on the home page arrives here, already loaded.

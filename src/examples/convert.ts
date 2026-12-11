@@ -153,6 +153,12 @@ export const convertExamples: Examples = {
     { args: { input: '70.5', currency: 'euros' }, expect: { text: 'Seventy and 50/100 euros' } },
     { title: 'more than two decimals is an error', args: { input: '1.005' }, expect: { error: 'at most two decimal places' } },
   ],
+  'password-strength-checker': [
+    { title: 'a famous common password is very weak', args: { password: 'P@ssw0rd' }, expect: { data: { score: 0, verdict: 'very weak', estimate: true }, contains: ['the common password "P@ssw0rd" (with look-alike swaps)', 'This is an estimate.'] }, source: 'zxcvbn-ts 4.3 with the common and English word lists' },
+    { title: 'a birthday is guessed early', args: { password: '14031995' }, expect: { data: { score: 1, patterns: [{ type: 'date', text: 'the date "14031995"' }] } } },
+    { title: 'five random words are very strong', args: { password: 'river-candle-orbit-maple-violet' }, expect: { data: { score: 4, verdict: 'very strong', length: 31 } } },
+    { title: 'an empty password is an error', args: { password: '' }, expect: { error: 'password is empty' } },
+  ],
   'passphrase-generator': [
     { title: 'random: checks shape only', args: { words: 4 }, expect: { matches: '^[a-z]+(-[a-z]+){3}$', data: { wordlistSize: 1024, entropyBits: 40 } }, source: 'log2(1024) x 4' },
     { args: { words: 3, separator: ' ', capitalize: true }, expect: { matches: '^[A-Z][a-z]* [A-Z][a-z]* [A-Z][a-z]*$' } },

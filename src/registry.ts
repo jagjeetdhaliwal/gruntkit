@@ -21,6 +21,8 @@ export interface Param {
   multiple?: boolean;
   /** For `file`: accepted kinds, as extensions or MIME patterns (".pdf", "image/*"). */
   accept?: readonly string[];
+  /** A password or other secret: masked on the website and never repeated in example commands. */
+  secret?: boolean;
 }
 
 /** A file handed to or returned by a tool. Adapters turn paths and uploads into this. */
@@ -152,6 +154,7 @@ export function inputSchema(tool: Tool) {
       description: param.description + fileNote,
       ...(param.type === 'enum' ? { enum: param.values } : {}),
       ...(param.default !== undefined ? { default: param.default } : {}),
+      ...(param.secret ? { writeOnly: true } : {}),
     };
     if (param.required) required.push(key);
   }

@@ -91,6 +91,7 @@ export const aliases: Alias[] = [
 
   // Audio and video
   { id: 'gif-maker-media', name: 'Images to GIF', target: 'gif-maker', blurb: 'Turn a set of still images into one animated GIF with a frame delay and looping.', keywords: ['images to gif', 'photos to gif', 'animated gif'] },
+  { id: 'password-checker', name: 'Password Checker', target: 'password-strength-checker', blurb: 'Check how strong a password is, and what makes it easy to guess, without sending it anywhere.', keywords: ['check my password', 'password test', 'how secure is my password'] },
   { id: 'mp3-cutter', name: 'MP3 Cutter', target: 'audio-trimmer', preset: { format: 'mp3' }, blurb: 'Cut a section out of an MP3 (or any audio) by start and end time and save it as MP3.', keywords: ['cut mp3', 'trim mp3', 'ringtone maker'] },
   { id: 'video-to-mp3', name: 'Video to MP3', target: 'extract-audio', preset: { format: 'mp3' }, blurb: 'Save the soundtrack of a video as an MP3 file.', keywords: ['mp4 to mp3', 'mov to mp3', 'youtube video to mp3'] },
   { id: 'wav-to-mp3', name: 'WAV to MP3 Converter', target: 'audio-converter', preset: { format: 'mp3' }, blurb: 'Convert a WAV recording (or any audio) to MP3 at the bit rate you choose.', keywords: ['convert wav to mp3'] },

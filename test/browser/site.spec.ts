@@ -472,3 +472,16 @@ test('fonts are served from this site and pages make no third-party requests', a
   // The licence travels with the files.
   expect(await readFile(new URL('../../web/public/fonts/LICENSE-inter.txt', import.meta.url), 'utf8')).toContain('SIL Open Font License');
 });
+
+test('a password is typed into a masked box and never shown in the agent example', async ({ page }) => {
+  await page.goto('/password-strength-checker');
+  const box = page.getByLabel('password (required)');
+  await expect(box).toHaveAttribute('type', 'password');
+  await box.fill('Summer2024!');
+  await expect(page.getByText('Strength: fair (2 of 4). This is an estimate.').first()).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel('Show').check();
+  await expect(box).toHaveAttribute('type', 'text');
+  await expect(page.getByText("npx -y gruntkit password-strength-checker --password '<your password>'")).toBeVisible();
+  expect(await page.locator('main').innerText()).not.toContain('Summer2024!');
+  await expect(page.getByRole('button', { name: 'Open file' })).toHaveCount(0);
+});
