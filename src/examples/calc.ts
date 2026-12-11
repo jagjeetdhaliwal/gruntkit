@@ -187,6 +187,7 @@ export const calcExamples: Examples = {
   'fuel-cost-calculator': [
     { args: { distance: 450, efficiency: 6.5, fuelPrice: 1.8 }, expect: { data: { cost: 52.65, fuelUsed: 29.25, fuelUnit: 'litres', costPerDistanceUnit: 0.117 } }, source: HAND },
     { title: 'miles per gallon', args: { distance: 300, efficiency: 30, fuelPrice: 3.5, efficiencyUnit: 'mpg' }, expect: { data: { cost: 35, fuelUsed: 10, fuelUnit: 'gallons' } }, source: HAND },
+    { title: 'split between four, with tolls', args: { distance: 600, efficiency: 6.5, fuelPrice: 1.8, otherCosts: 40, people: 4 }, expect: { data: { cost: 70.2, totalCost: 110.2, perPerson: 27.55 } }, source: '(39 L × 1.8 + 40) / 4' },
   ],
   'electricity-cost-calculator': [{ args: { powerWatts: 1500, hoursPerDay: 2, pricePerKwh: 0.15 }, expect: { data: { cost: 13.5, energyKwh: 90, costPerDay: 0.45, costPerYear: 164.25 } }, source: HAND }],
 

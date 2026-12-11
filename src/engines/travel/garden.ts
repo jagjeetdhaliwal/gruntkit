@@ -1,0 +1,46 @@
+// How many plants fit in a bed at a given spacing, on a square grid or staggered rows.
+import type { Engine } from '../../registry.ts';
+import { need, num, out, positive, roundTo } from '../calc/util.ts';
+
+const TO_CM: Record<string, number> = { cm: 1, m: 100, in: 2.54, ft: 30.48 };
+
+export const plantSpacing: Engine = {
+  id: 'garden-plant-spacing',
+  params: {
+    length: num('Length of the bed.'),
+    width: num('Width of the bed.'),
+    bedUnit: { type: 'enum', values: Object.keys(TO_CM), default: 'cm', description: 'Unit of the bed length and width.' },
+    spacing: num('Distance between plants, as on the seed packet.'),
+    spacingUnit: { type: 'enum', values: Object.keys(TO_CM), default: 'cm', description: 'Unit of the spacing.' },
+    layout: { type: 'enum', values: ['square', 'triangular'], default: 'square', description: 'square: rows and columns; triangular: every other row shifted half a space, as in staggered planting.' },
+  },
+  run({ length, width, bedUnit, spacing, spacingUnit, layout }) {
+    positive('length', length);
+    positive('width', width);
+    positive('spacing', spacing);
+    // Plants keep half a space from each edge; the rest is shared out on the grid.
+    const L = length * TO_CM[bedUnit]!, W = width * TO_CM[bedUnit]!, s = spacing * TO_CM[spacingUnit]!;
+    need(s <= Math.min(L, W), 'The spacing is larger than the bed; no plant fits with half a space to each edge');
+    const across = (span: number, step: number) => Math.floor((span - s) / step + 1e-9) + 1;
+    let rows: number, plants: number, perRow: string;
+    if (layout === 'square') {
+      rows = across(W, s);
+      const cols = across(L, s);
+      plants = rows * cols;
+      perRow = `${cols}`;
+    } else {
+      rows = across(W, (s * Math.sqrt(3)) / 2);
+      const even = across(L, s);
+      const odd = L - s - s / 2 >= -1e-9 ? Math.floor((L - s - s / 2) / s + 1e-9) + 1 : 0;
+      plants = Math.ceil(rows / 2) * even + Math.floor(rows / 2) * odd;
+      perRow = odd === even ? `${even}` : `${even} and ${odd} alternately`;
+    }
+    const areaM2 = (L * W) / 10_000;
+    return out({
+      plants, rows, perRow, layout,
+      bedArea: `${roundTo(areaM2, 2)} m² (${roundTo(areaM2 * 10.7639104167, 2)} sq ft)`,
+      perSquareMetre: roundTo(plants / areaM2, 2),
+      rowGap: `${roundTo(layout === 'square' ? s : (s * Math.sqrt(3)) / 2, 1)} cm`,
+    });
+  },
+};
