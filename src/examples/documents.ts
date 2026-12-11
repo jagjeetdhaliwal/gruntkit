@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { writeCfb, type CfbInput } from '../engines/files/cfb.ts';
+import { compressRtf } from '../engines/office/rtf-compressed.ts';
 import { addFixture } from './fixtures.ts';
 import type { Examples } from './types.ts';
 
@@ -91,6 +92,54 @@ const MSG: CfbInput = {
 };
 addFixture('msg', async () => ({ name: 'lunch.msg', type: 'application/vnd.ms-outlook', bytes: writeCfb(MSG) }));
 
+// RTF samples. Byte strings: one character per byte, so \'hh escapes and 8-bit text stay as written.
+const latin1 = (text: string) => Uint8Array.from(text, (ch) => ch.charCodeAt(0) & 0xff);
+
+/** HTML encapsulated in RTF the way Outlook writes it ([MS-OXRTFEX] 2.1.3.1): \fromhtml1, \*\htmltag groups and \htmlrtf. */
+export const RTF_FROM_HTML = [
+  '{\\rtf1\\ansi\\ansicpg1252\\fromhtml1 \\deff0{\\fonttbl{\\f0\\fswiss\\fcharset0 Arial;}{\\f1\\fmodern Courier New;}}',
+  '{\\colortbl\\red0\\green0\\blue0;}',
+  '{\\*\\htmltag19 <html>}{\\*\\htmltag34 <head>}{\\*\\htmltag177 <title>ignored</title>}{\\*\\htmltag241 <style>p \\{ color: red \\}</style>}{\\*\\htmltag41 </head>}',
+  '{\\*\\htmltag50 <body>}\\htmlrtf {\\htmlrtf0',
+  "{\\*\\htmltag64 <p>}\\htmlrtf {\\htmlrtf0 Hello {\\*\\htmltag84 <b>}\\htmlrtf {\\b \\htmlrtf0 Ada\\htmlrtf }\\htmlrtf0 {\\*\\htmltag92 </b>}, the caf\\'e9 budget is \\u8364?120.\\htmlrtf\\par}\\htmlrtf0",
+  '{\\*\\htmltag72 </p>}',
+  '{\\*\\htmltag64 <p>}\\htmlrtf {\\htmlrtf0 See {\\*\\htmltag84 <a href="https://example.com/budget">}\\htmlrtf {\\htmlrtf0 the sheet\\htmlrtf }\\htmlrtf0 {\\*\\htmltag92 </a>}.\\htmlrtf\\par}\\htmlrtf0',
+  '{\\*\\htmltag72 </p>}{\\*\\htmltag84 <script>alert(1)</script>}',
+  '\\htmlrtf }\\htmlrtf0 {\\*\\htmltag58 </body>}{\\*\\htmltag27 </html>}}',
+].join('\r\n');
+
+/** Ordinary RTF: Windows-1252 and Windows-1250 escapes, \u escapes (one a surrogate pair), bold, italic, underline, a link field, a tab and a line break. */
+export const RTF_NATIVE = [
+  '{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fswiss\\fcharset0 Arial;}{\\f1\\fswiss\\fcharset238 Arial CE;}}{\\colortbl;\\red255\\green0\\blue0;}',
+  '{\\info{\\title Hidden title}}{\\*\\generator Sample 1.0;}',
+  "\\pard\\f0 Caf\\'e9 for \\'805, {\\b bold}, {\\i italic} and {\\ul underlined}.\\par",
+  "{\\f1 Za\\'bf\\'f3\\'b3\\'e6} \\u8364? \\u-10179?\\u-8704? \\line second line\\tab tabbed\\par",
+  '{\\field{\\*\\fldinst HYPERLINK "https://example.com/?a=1&b=2"}{\\fldrslt example}} <not a tag>\\par}',
+].join('\r\n');
+
+/** [MS-OXRTFCP] section 3.1.1: "{\rtf1\ansi\ansicpg1252\pard hello world}" CR LF, compressed. */
+export const LZFU_EXAMPLE = '2d 00 00 00 2b 00 00 00 4c 5a 46 75 f1 c5 c7 a7 03 00 0a 00 72 63 70 67 31 32 35 42 32 0a f3 20 68 65 6c 09 00 20 62 77 05 b0 6c 64 7d 0a 80 0f a0';
+const fromHex = (hex: string) => Uint8Array.from(hex.split(' '), (h) => parseInt(h, 16));
+
+addFixture('rtf', async () => ({ name: 'sample.rtf', type: 'application/rtf', bytes: latin1(RTF_NATIVE) }));
+addFixture('rtf-html', async () => ({ name: 'encapsulated.rtf', type: 'application/rtf', bytes: latin1(RTF_FROM_HTML) }));
+addFixture('rtf-compressed', async () => ({ name: 'body.bin', type: 'application/octet-stream', bytes: fromHex(LZFU_EXAMPLE) }));
+addFixture('rtf-bad-crc', async () => {
+  const bytes = fromHex(LZFU_EXAMPLE);
+  bytes[40] = bytes[40]! ^ 0x01;
+  return { name: 'damaged.bin', type: 'application/octet-stream', bytes };
+});
+
+/** An Outlook message whose only body is PR_RTF_COMPRESSED (0x1009): no PR_BODY, no PR_HTML. */
+const rtfOnlyMsg = (rtf: string): CfbInput => ({
+  ...Object.fromEntries([s('0037', 'Budget review'), s('0C1A', 'Grace Hopper'), s('5D01', 'grace@example.com'), s('0E04', 'Ada Lovelace')]),
+  '__substg1.0_10090102': compressRtf(latin1(rtf)),
+  '__properties_version1.0': properties(32, [[0x0040, 0x0039, fileTime('2024-03-04T09:15:00Z')]]),
+  '__recip_version1.0_#00000000': { ...Object.fromEntries([s('3001', 'Ada Lovelace'), s('39FE', 'ada@example.com')]), '__properties_version1.0': properties(8, [[0x0003, 0x0c15, 1n]]) },
+});
+addFixture('msg-rtf', async () => ({ name: 'budget.msg', type: 'application/vnd.ms-outlook', bytes: writeCfb(rtfOnlyMsg(RTF_FROM_HTML)) }));
+addFixture('msg-rtf-native', async () => ({ name: 'notes.msg', type: 'application/vnd.ms-outlook', bytes: writeCfb(rtfOnlyMsg(RTF_NATIVE)) }));
+
 // Five pages of dense text, each about 4 kB saved on its own, for splitting by size.
 addFixture('pdf-dense', async () => {
   const doc = await PDFDocument.create();
@@ -134,6 +183,16 @@ export const documentsExamples: Examples = {
       args: { input: { fixture: 'msg' } },
       expect: { contains: ['Subject: Lunch on Friday', 'Body: plain text'], files: { count: 1, type: 'application/pdf', pdfText: ['Lunch on Friday', 'Grace Hopper <grace@example.com>', 'Shall we meet at noon?', '2 attachments', 'menu.txt'] } },
     },
+    {
+      title: 'an Outlook .msg with only a compressed RTF body',
+      args: { input: { fixture: 'msg-rtf' } },
+      expect: {
+        contains: ['Subject: Budget review\nBody: HTML, recovered from the compressed RTF body'],
+        data: { body: 'html', bodySource: 'rtf-html' },
+        files: { count: 1, type: 'application/pdf', pdfText: ['Budget review', 'Hello', 'Ada', 'café budget is €120.', 'See', 'the sheet'], pdfTextAbsent: ['alert(1)', 'color: red', 'ignored', 'htmltag', 'htmlrtf'] },
+      },
+      source: 'MS-OXRTFCP and MS-OXRTFEX; the HTML then takes the same path as any email HTML (no scripts, no CSS, nothing fetched)',
+    },
   ],
   'msg-viewer': [
     {
@@ -141,16 +200,88 @@ export const documentsExamples: Examples = {
       args: { input: { fixture: 'msg' } },
       expect: {
         text: 'From: Grace Hopper <grace@example.com>\nTo: Ada Lovelace <ada@example.com>\nCc: Alan Turing <alan@example.com>\nDate: 2024-03-01T12:00:00Z\nSubject: Lunch on Friday\n'
-          + 'Attachments: menu.txt (text/plain, 11 bytes), big.bin (application/octet-stream, 4.9 KB)\n\nShall we meet at noon?\nGrace',
-        data: { hasHtml: false, attachments: [{ name: 'menu.txt', bytes: 11 }, { name: 'big.bin', bytes: 5000 }] },
+          + 'Attachments: menu.txt (text/plain, 11 bytes), big.bin (application/octet-stream, 4.9 KB)\nBody: plain text\n\nShall we meet at noon?\nGrace',
+        data: { hasHtml: false, bodySource: 'text', attachments: [{ name: 'menu.txt', bytes: 11 }, { name: 'big.bin', bytes: 5000 }] },
         files: { count: 2 },
       },
       source: 'MS-OXMSG and MS-CFB; the file is built in memory with a 5000-byte stream outside the mini stream',
     },
     {
+      title: 'a message whose only body is compressed RTF holding encapsulated HTML',
+      args: { input: { fixture: 'msg-rtf' }, saveBody: true },
+      expect: {
+        text: 'From: Grace Hopper <grace@example.com>\nTo: Ada Lovelace <ada@example.com>\nDate: 2024-03-04T09:15:00Z\nSubject: Budget review\nAttachments: none\n'
+          + 'Body: the text of the HTML, recovered from the compressed RTF body\n\nHello Ada, the café budget is €120.\n\nSee the sheet.',
+        data: { hasHtml: true, hasText: false, bodySource: 'rtf-html', htmlSource: 'rtf-html' },
+        files: { count: 1, type: 'text/html', contains: ['<p>Hello <b>Ada</b>, the café budget is €120.</p><p>See <a href="https://example.com/budget">the sheet</a>.</p>'] },
+      },
+      source: 'PR_RTF_COMPRESSED decompressed by MS-OXRTFCP and de-encapsulated by MS-OXRTFEX 2.2.3.2; the sample is written by hand',
+    },
+    {
+      title: 'a message whose only body is ordinary RTF',
+      args: { input: { fixture: 'msg-rtf-native' } },
+      expect: {
+        contains: ['Body: plain text, from the compressed RTF body; formatted body: HTML, converted from the compressed RTF body\n\nCafé for €5, bold, italic and underlined.\nZażółć € 😀\nsecond line\ttabbed\nexample <not a tag>'],
+        data: { bodySource: 'rtf-text', htmlSource: 'rtf' },
+      },
+    },
+    {
       title: 'an .eml, with the body saved as a file',
       args: { input: { fixture: 'eml' }, attachments: false, saveBody: true },
       expect: { contains: ['Subject: Quarterly report – draft', 'Attachments: q1–figures.csv (text/csv, 23 bytes)', 'The figures are attached. Café at 10?'], files: { count: 1, type: 'text/html', contains: ['cid:logo@example.org'] } },
+    },
+  ],
+  'rtf-to-html': [
+    {
+      title: 'ordinary RTF: code pages 1252 and 1250, \\u escapes, bold, italic, underline, a link, a tab and a line break',
+      args: { input: { fixture: 'rtf' } },
+      expect: {
+        text: '<p>Café for €5, <b>bold</b>, <i>italic</i> and <u>underlined</u>.</p>\n<p>Zażółć € 😀 <br>second line&nbsp;&nbsp;&nbsp;&nbsp;tabbed</p>\n'
+          + '<p><a href="https://example.com/?a=1&amp;b=2">example</a> &lt;not a tag&gt;</p>',
+        data: { source: 'rtf', codepage: 1252, images: 0 },
+      },
+      source: "Windows-1252 0xE9 = é and 0x80 = €; Windows-1250 (\\fcharset238) 0xBF 0xF3 0xB3 0xE6 = żółć; \\u-10179 \\u-8704 = U+D83D U+DE00 = 😀",
+    },
+    {
+      title: 'HTML that Outlook encapsulated (\\fromhtml1) comes back as it was',
+      args: { input: { fixture: 'rtf-html' } },
+      expect: {
+        text: '<html><head><title>ignored</title><style>p { color: red }</style></head><body><p>Hello <b>Ada</b>, the café budget is €120.</p>'
+          + '<p>See <a href="https://example.com/budget">the sheet</a>.</p><script>alert(1)</script></body></html>',
+        data: { source: 'html' },
+      },
+      source: 'MS-OXRTFEX 2.2.3.2: \\*\\htmltag content copied, \\htmlrtf regions skipped',
+    },
+    {
+      title: 'the same RTF converted as RTF, ignoring the encapsulated HTML',
+      args: { input: { fixture: 'rtf-html' }, encapsulated: false },
+      expect: { text: '<p>Hello <b>Ada</b>, the café budget is €120.</p>\n<p>See the sheet.</p>', data: { source: 'rtf' } },
+    },
+    {
+      title: 'a compressed RTF body: the worked example of MS-OXRTFCP section 3.1.1',
+      args: { input: { fixture: 'rtf-compressed' }, save: true },
+      expect: {
+        text: '<p>hello world</p>',
+        data: { compressed: { type: 'LZFu', compressedBytes: 49, rawBytes: 43, crc: '0xa7c7c5f1' } },
+        files: { count: 1, type: 'text/html', contains: ['<p>hello world</p>'] },
+      },
+      source: 'MS-OXRTFCP 3.1.1, whose compressed bytes decompress to "{\\rtf1\\ansi\\ansicpg1252\\pard hello world}" CR LF',
+    },
+    {
+      title: 'a damaged compressed body is refused',
+      args: { input: { fixture: 'rtf-bad-crc' } },
+      expect: { error: 'The compressed RTF is corrupt: its CRC is 0xa7c7c5f1 but the data gives 0xb0bcd1b2' },
+    },
+  ],
+  'rtf-to-text': [
+    {
+      args: { input: { fixture: 'rtf' } },
+      expect: { text: 'Café for €5, bold, italic and underlined.\nZażółć € 😀\nsecond line\ttabbed\nexample <not a tag>', data: { source: 'rtf' } },
+    },
+    {
+      title: 'the text of HTML that Outlook encapsulated',
+      args: { input: { fixture: 'rtf-html' } },
+      expect: { text: 'Hello Ada, the café budget is €120.\n\nSee the sheet.', data: { source: 'html' } },
     },
   ],
   'pdf-to-pptx': [

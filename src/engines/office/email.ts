@@ -50,6 +50,18 @@ function chooseBody(message: Message, choice: BodyChoice): { kind: 'html' | 'tex
   return { kind: 'none', html: '<p>(This message has no body.)</p>' };
 }
 
+/** Which body was used, for the summary: "HTML", "plain text", or where an Outlook message's formatted body came from. */
+export function bodySource(message: Message, kind: 'html' | 'text' | 'none'): { source: string; label: string } {
+  if (kind === 'none') return { source: 'none', label: 'none' };
+  if (kind === 'html') {
+    if (message.htmlSource === 'rtf-html') return { source: 'rtf-html', label: 'HTML, recovered from the compressed RTF body' };
+    if (message.htmlSource === 'rtf') return { source: 'rtf', label: 'HTML, converted from the compressed RTF body' };
+    return { source: 'html', label: 'HTML' };
+  }
+  if (message.text === undefined) return { source: 'html-text', label: 'plain text, from the HTML' };
+  return message.textFromRtf ? { source: 'rtf-text', label: 'plain text, from the compressed RTF body' } : { source: 'text', label: 'plain text' };
+}
+
 const listed = (message: Message) => message.attachments.filter((item) => !item.inline);
 
 function headerLines(message: Message): [string, string][] {
@@ -75,6 +87,7 @@ export const emailToPdf: Engine = {
     const file = args.input as FileData;
     const message = readMessage(file);
     const body = chooseBody(message, args.body as BodyChoice);
+    const source = bodySource(message, body.kind);
     const files = listed(message);
     const rows = headerLines(message).filter(([key]) => key !== 'Subject').map(([key, value]) => `<tr><th>${key}</th><td>${escapeHtml(value)}</td></tr>`).join('');
     const list = files.length
@@ -85,13 +98,13 @@ export const emailToPdf: Engine = {
       input: html, pageSize: args.pageSize, orientation: args.orientation, margin: args.margin, fontSize: args.fontSize, lineHeight: args.lineHeight,
       font: args.font, replaceUnsupported: args.replaceUnsupported, title: message.subject, name: stemOf(file.name),
     }, platform);
-    const summary = [...headerLines(message).map(([key, value]) => `${key}: ${value}`), `Body: ${body.kind === 'none' ? 'none' : body.kind === 'html' ? 'HTML' : 'plain text'}`,
+    const summary = [...headerLines(message).map(([key, value]) => `${key}: ${value}`), `Body: ${source.label}`,
       files.length ? `Attachments: ${files.map((item) => `${item.name} (${sizeLabel(item.bytes.length)})`).join(', ')}` : 'Attachments: none',
       ...message.notes.map((note) => `Note: ${note}`)];
     const data = result.data as Record<string, unknown>;
     return {
       text: `${summary.join('\n')}\n${result.text}`,
-      data: { ...data, subject: message.subject, from: message.from, to: message.to, date: message.date, body: body.kind, attachments: files.map((item) => ({ name: item.name, type: item.type, bytes: item.bytes.length })), notes: message.notes },
+      data: { ...data, subject: message.subject, from: message.from, to: message.to, date: message.date, body: body.kind, bodySource: source.source, attachments: files.map((item) => ({ name: item.name, type: item.type, bytes: item.bytes.length })), notes: message.notes },
       files: [...(result.files ?? []), ...(args.attachments ? files.map(({ name, type, bytes }) => ({ name, type, bytes })) : [])],
     };
   },
@@ -111,10 +124,13 @@ export const emailView: Engine = {
     const message = readMessage(file);
     if (!message.subject && !message.from && !message.to && message.text === undefined && message.html === undefined) throw new ToolError(`${file.name} holds no message headers or body`);
     const text = message.text ?? (message.html ? htmlToText(message.html) : '');
+    const source = bodySource(message, message.text !== undefined ? 'text' : message.html !== undefined ? 'html' : 'none');
+    const formatted = message.html !== undefined ? bodySource(message, 'html') : undefined;
     const shown = args.inline ? message.attachments : listed(message);
     const lines = [
       ...headerLines(message).map(([key, value]) => `${key}: ${value}`),
       `Attachments: ${listed(message).length ? listed(message).map((item) => `${item.name} (${item.type}, ${sizeLabel(item.bytes.length)})`).join(', ') : 'none'}`,
+      `Body: ${source.source === 'html' || source.source === 'rtf-html' || source.source === 'rtf' ? `the text of the ${source.label}` : source.label}${formatted && formatted.source !== source.source ? `; formatted body: ${formatted.label}` : ''}`,
       ...message.notes.map((note) => `Note: ${note}`),
       '',
       text.replace(/\r\n?/g, '\n').trim(),
@@ -137,6 +153,7 @@ export const emailView: Engine = {
       data: {
         subject: message.subject, from: message.from, to: message.to, cc: message.cc, bcc: message.bcc, date: message.date,
         hasHtml: message.html !== undefined, hasText: message.text !== undefined,
+        bodySource: source.source, ...(formatted ? { htmlSource: formatted.source } : {}),
         attachments: message.attachments.map((item) => ({ name: item.name, type: item.type, bytes: item.bytes.length, inline: item.inline === true })),
         notes: message.notes,
       },

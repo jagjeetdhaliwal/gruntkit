@@ -3,6 +3,8 @@
 import { ToolError, type FileData } from '../../registry.ts';
 import { readCfb, type CfbEntry } from '../files/cfb.ts';
 import { decodeCharset, decodeWords, type Attachment, type Message } from './mime.ts';
+import { readRtf } from './rtf.ts';
+import { decompressRtf } from './rtf-compressed.ts';
 
 // MAPI property ids used here.
 const P = {
@@ -104,12 +106,30 @@ export function parseMsg(file: FileData): Message {
     attachments: [],
     notes,
   };
+  // The body: the HTML property first, else the compressed RTF body (the HTML encapsulated in it, or
+  // the RTF converted), else the plain text.
   const text = props.text(P.body);
   if (text) message.text = text;
   const htmlBytes = props.binary(P.html);
   const htmlText = htmlBytes ? decodeCharset(htmlBytes, charsetOf(codepage)) : props.text(P.html);
-  if (htmlText) message.html = htmlText.replace(/\0+$/, '');
-  if (!message.html && props.binary(P.rtfCompressed)) notes.push('the formatted (RTF) body is not read; the plain-text body is shown');
+  if (htmlText) { message.html = htmlText.replace(/\0+$/, ''); message.htmlSource = 'html'; }
+  const rtfCompressed = props.binary(P.rtfCompressed);
+  if (!message.html && rtfCompressed) {
+    try {
+      const rtf = readRtf(decompressRtf(rtfCompressed).rtf);
+      for (const note of rtf.notes) notes.push(`RTF body: ${note}`);
+      if (rtf.kind === 'text') {
+        if (message.text === undefined && rtf.text) { message.text = rtf.text; message.textFromRtf = true; }
+      } else if (rtf.html) {
+        message.html = rtf.html;
+        message.htmlSource = rtf.kind === 'html' ? 'rtf-html' : 'rtf';
+        if (rtf.kind === 'rtf' && message.text === undefined && rtf.text) { message.text = rtf.text; message.textFromRtf = true; }
+      }
+    } catch (error) {
+      if (!(error instanceof ToolError)) throw error;
+      notes.push(`the formatted (RTF) body could not be read (${error.message.replace(/^./, (c) => c.toLowerCase())})${message.text === undefined ? '' : '; the plain-text body is shown'}`);
+    }
+  }
 
   let unnamed = 0;
   for (const storage of has(root, '__attach_version1.0_')) {

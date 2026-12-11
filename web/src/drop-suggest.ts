@@ -27,6 +27,8 @@ function picks(kind: Kind, name: string): Pick[] {
   if (has('docx')) return [['docx-to-pdf', 'Convert to PDF']];
   if (has('xlsx', 'xlsm')) return [['xlsx-to-pdf', 'Convert to PDF']];
   if (has('pptx', 'ppsx')) return [['pptx-to-pdf', 'Convert to PDF']];
+  if (mime === 'application/rtf') return [['rtf-to-text', 'Get the text'], ['rtf-to-html', 'Convert to HTML']];
+  if (ext === 'msg' || ext === 'eml') return [['msg-viewer', 'Open the message'], ['eml-to-pdf', 'Save as PDF']];
   if (mime === 'application/zip') return [['zip-extract', 'Unzip'], ['zip-browser', 'List what is inside']];
   if (has('ttf', 'otf', 'woff', 'woff2', 'ttc', 'otc')) return [['font-inspector', 'Inspect the font']];
   if (mime === 'application/json') return [['json-format', 'Format'], ['json-validate', 'Validate'], ['json-to-csv', 'To CSV'], ['json-to-yaml', 'To YAML']];

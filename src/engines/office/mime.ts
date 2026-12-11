@@ -20,6 +20,13 @@ export interface Message {
   html?: string;
   /** The plain-text body, when the message has one. */
   text?: string;
+  /**
+   * Where an Outlook message's formatted body came from: its HTML property, HTML recovered from its
+   * compressed RTF body, or that RTF converted to HTML. Not set for .eml files.
+   */
+  htmlSource?: 'html' | 'rtf-html' | 'rtf';
+  /** Set when an Outlook message's plain text came from its RTF body (\fromtext, or RTF converted) rather than its text property. */
+  textFromRtf?: boolean;
   attachments: Attachment[];
   /** Remarks about what could not be read. */
   notes: string[];
