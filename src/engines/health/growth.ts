@@ -1,0 +1,88 @@
+// Child growth percentiles from the CDC growth charts (2000): weight, length or height, head
+// circumference and BMI for age, by the LMS method. The CDC data are public domain.
+import type { Engine } from '../../registry.ts';
+import { normalCdf } from '../calc/probability.ts';
+import { need, optNum, out, roundTo } from '../calc/util.ts';
+import { CDC_LMS } from './growth-data.ts';
+
+type Row = [number, number, number, number];
+const parsed = new Map<string, Row[]>();
+
+function table(name: string, sex: 'male' | 'female'): Row[] {
+  const key = `${name}-${sex}`;
+  let rows = parsed.get(key);
+  if (!rows) {
+    rows = CDC_LMS[name]![sex].split(';').map((row) => row.split(' ').map(Number) as Row);
+    parsed.set(key, rows);
+  }
+  return rows;
+}
+
+/** L, M and S at an age in months, interpolated linearly between table rows. */
+function lms(name: string, sex: 'male' | 'female', months: number): [number, number, number] | undefined {
+  const rows = table(name, sex);
+  if (months < rows[0]![0] || months > rows[rows.length - 1]![0]) return undefined;
+  const i = Math.max(1, rows.findIndex((r) => r[0] >= months));
+  const a = rows[i - 1]!;
+  const b = rows[i]!;
+  const t = b[0] === a[0] ? 0 : (months - a[0]) / (b[0] - a[0]);
+  return [1, 2, 3].map((k) => a[k]! + t * (b[k]! - a[k]!)) as [number, number, number];
+}
+
+function zScore(x: number, [L, M, S]: [number, number, number]): number {
+  return Math.abs(L) < 1e-9 ? Math.log(x / M) / S : ((x / M) ** L - 1) / (L * S);
+}
+
+const pct = (z: number) => {
+  const p = normalCdf(z) * 100;
+  return p < 0.1 ? '< 0.1' : p > 99.9 ? '> 99.9' : roundTo(p, 1);
+};
+
+export const growthPercentile: Engine = {
+  id: 'health-growth-percentile',
+  params: {
+    sex: { type: 'enum', values: ['male', 'female'], required: true, description: 'The child\'s sex: boys and girls have separate charts.' },
+    ageMonths: optNum('Age in months (decimals allowed); birth to 240 months (20 years).'),
+    ageYears: optNum('Or age in years, from 2 to 20.'),
+    weight: optNum('Weight.'),
+    height: optNum('Length (lying down, under 2 years) or height (standing, 2 years and over).'),
+    head: optNum('Head circumference (birth to 36 months).'),
+    units: { type: 'enum', values: ['metric', 'imperial'], default: 'metric', description: 'metric: kg and cm; imperial: lb and inches.' },
+  },
+  run({ sex, ageMonths, ageYears, weight, height, head, units }) {
+    need((ageMonths === undefined) !== (ageYears === undefined), 'Give the age as either "ageMonths" or "ageYears"');
+    const months = ageMonths ?? ageYears! * 12;
+    need(months >= 0 && months <= 240, 'The CDC charts cover birth to 20 years (240 months)');
+    need(weight !== undefined || height !== undefined || head !== undefined, 'Give at least one of "weight", "height" and "head"');
+    const imperial = units === 'imperial';
+    const kg = weight === undefined ? undefined : imperial ? weight * 0.45359237 : weight;
+    const cm = height === undefined ? undefined : imperial ? height * 2.54 : height;
+    const headCm = head === undefined ? undefined : imperial ? head * 2.54 : head;
+    for (const [name, v] of Object.entries({ weight: kg, height: cm, head: headCm })) if (v !== undefined) need(v > 0, `"${name}" must be greater than 0`);
+    const s = sex as 'male' | 'female';
+    const infant = months < 24;
+    const result: Record<string, unknown> = {};
+    const add = (label: string, x: number | undefined, tableName: string) => {
+      if (x === undefined) return;
+      const params = lms(tableName, s, months);
+      need(params, `No CDC ${label} chart covers ${roundTo(months, 1)} months`);
+      const z = zScore(x, params);
+      result[label] = { percentile: pct(z), z: roundTo(z, 2), median: roundTo(params[1], 2) };
+    };
+    add('weightForAge', kg, infant ? 'weightInfant' : 'weight');
+    add(infant ? 'lengthForAge' : 'heightForAge', cm, infant ? 'lengthInfant' : 'stature');
+    if (headCm !== undefined) need(months <= 36, 'The head circumference chart runs to 36 months');
+    add('headForAge', headCm, 'headInfant');
+    if (kg !== undefined && cm !== undefined && !infant) {
+      const bmi = kg / (cm / 100) ** 2;
+      add('bmiForAge', bmi, 'bmi');
+      const entry = result.bmiForAge as { percentile: number | string; z: number };
+      const p = normalCdf(entry.z) * 100;
+      result.bmi = roundTo(bmi, 1);
+      result.bmiCategory = p < 5 ? 'underweight (below the 5th percentile)' : p < 85 ? 'healthy weight (5th to under 85th)' : p < 95 ? 'overweight (85th to under 95th)' : 'obesity (95th percentile or above)';
+    }
+    result.medianUnits = 'kg, cm and kg/m2';
+    result.note = `CDC growth charts (2000), LMS method: z = ((x / M)^L − 1) / (L × S). ${infant ? 'Under 2 years the CDC recommends the WHO standards, which can differ a little. ' : ''}BMI categories are the CDC's for ages 2 to 20; above the 97th percentile the 2000 charts are less precise. A single reading says little: doctors watch the trend. Not medical advice.`;
+    return out(result);
+  },
+};

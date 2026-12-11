@@ -178,6 +178,8 @@ export const calcExamples: Examples = {
   'calorie-calculator': [
     { args: { sex: 'male', weightKg: 70, heightCm: 175, age: 30, activity: 'moderate' }, expect: { data: { bmr: 1648.75, tdee: 2555.5625, activityFactor: 1.55 } }, source: 'Mifflin-St Jeor by hand' },
     { args: { sex: 'female', weightKg: 60, heightCm: 165, age: 25 }, expect: { data: { bmr: 1345.25, tdee: 1614.3 } }, source: 'Mifflin-St Jeor by hand' },
+    { title: 'a calorie target to lose 0.5 kg a week', args: { sex: 'female', weightKg: 70, heightCm: 165, age: 35, activity: 'light', goalKgPerWeek: -0.5 }, expect: { data: { tdee: 1918.46875, dailyChange: -550, dailyTarget: 1368 } }, source: 'by hand: 0.5 × 7700 / 7 = 550; 1918.5 - 550' },
+    { title: 'too fast a change', args: { sex: 'male', weightKg: 90, heightCm: 180, age: 40, goalKgPerWeek: -2 }, expect: { error: 'must be from -1 to 1' } },
   ],
   'pace-calculator': [
     { title: '10 km in 50 minutes', args: { distance: 10, time: '50:00' }, expect: { data: { pacePerKm: '5:00', pacePerMile: '8:03', speedKmh: 12, speedMph: 7.45645430685, totalSeconds: 3000 } }, source: 'Python with 1 mi = 1.609344 km' },

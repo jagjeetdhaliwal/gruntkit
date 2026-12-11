@@ -462,6 +462,21 @@ test('a quick text tool runs as you type; a heavy one waits for Run', async ({ p
   await expect(page.getByLabel('Output')).toHaveText('');
 });
 
+test('health tools run in the page: due dates and CDC growth percentiles', async ({ page }) => {
+  await openPage(page, '/pregnancy-week');
+  await page.getByLabel('date (required)').fill('2026-03-01');
+  await page.getByLabel('asOf').fill('2026-06-15');
+  await expect(page.getByLabel('Output')).toContainText('due date: 2026-12-06');
+  await expect(page.getByLabel('Output')).toContainText('15 weeks 1 day (week 16), second trimester');
+
+  await openPage(page, '/bmi-child');
+  await page.getByLabel('sex (required)').selectOption('female');
+  await page.getByLabel('ageYears').fill('10');
+  await page.getByLabel('weight', { exact: true }).fill('40');
+  await page.getByLabel('height', { exact: true }).fill('140');
+  await expect(page.getByLabel('Output')).toContainText('bmiCategory: overweight (85th to under 95th)');
+});
+
 test('fonts are served from this site and pages make no third-party requests', async ({ page }) => {
   const outside: string[] = [];
   page.on('request', (request) => { if (new URL(request.url()).hostname !== 'localhost') outside.push(request.url()); });

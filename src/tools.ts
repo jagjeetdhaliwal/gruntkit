@@ -36,6 +36,8 @@ import { sourceCodeTools } from './tools/source-code.ts';
 import { payloadsTools } from './tools/payloads.ts';
 import { webdevTools } from './tools/webdev.ts';
 import { cssgenTools } from './tools/cssgen.ts';
+import { homeTools } from './tools/home.ts';
+import { healthTools } from './tools/health.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -53,6 +55,7 @@ export const groups: Record<string, Tool[]> = {
   stats: statsTools, science: scienceTools, geo: geoTools,
   'config-formats': configFormatsTools, 'site-files': siteFilesTools, 'source-code': sourceCodeTools,
   payloads: payloadsTools, webdev: webdevTools, cssgen: cssgenTools,
+  home: homeTools, health: healthTools,
 };
 
 /** Every tool, in one list. */
