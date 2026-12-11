@@ -126,8 +126,8 @@ export const dataTools: Tool[] = [
 
   // Statistics
   defineTool(statistics, { id: 'statistics-calculator', name: 'Statistics Calculator', category: 'data',
-    description: 'Summarise a list of numbers: count, sum, mean, median, mode, min, max, range, quartiles (linear interpolation, as Excel QUARTILE.INC), IQR, and both population (divide by n) and sample (divide by n-1) variance and standard deviation. Results are rounded to 12 significant digits.',
-    keywords: ['mean', 'median', 'standard deviation', 'variance', 'average', 'stddev', 'quartile'] }),
+    description: 'Summarise a list of numbers: count, sum, mean, median, mode, min, max, range, quartiles (linear interpolation, as Excel QUARTILE.INC), IQR, outliers beyond Tukey\'s 1.5 × IQR fences, and both population (divide by n) and sample (divide by n-1) variance and standard deviation. Results are rounded to 12 significant digits.',
+    keywords: ['mean', 'median', 'standard deviation', 'variance', 'average', 'stddev', 'quartile', 'outliers'] }),
   defineTool(percentile, { id: 'percentile-calculator', name: 'Percentile Calculator', category: 'data',
     description: 'Find the p-th percentile of a list of numbers by linear interpolation (Excel PERCENTILE.INC by default; PERCENTILE.EXC and nearest-rank also available); returns the value rounded to 12 significant digits.',
     keywords: ['quantile', 'p95', 'p99', 'median', 'rank'] }),

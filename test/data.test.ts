@@ -537,7 +537,7 @@ test('mock-data-generator respects its field spec', async () => {
 
 test('statistics-calculator known answers', async () => {
   assert.deepEqual(await data('statistics-calculator', { input: '2, 4, 4, 4, 5, 5, 7, 9' }), {
-    count: 8, sum: 40, mean: 5, median: 4.5, mode: [4], min: 2, max: 9, range: 7, q1: 4, q3: 5.5, iqr: 1.5,
+    count: 8, sum: 40, mean: 5, median: 4.5, mode: [4], min: 2, max: 9, range: 7, q1: 4, q3: 5.5, iqr: 1.5, lowerFence: 1.75, upperFence: 7.75, outliers: [9],
     populationVariance: 4, populationStdDev: 2, sampleVariance: 4.57142857143, sampleStdDev: 2.1380899353,
   });
   const noisy = await data('statistics-calculator', { input: '0.1\n0.2\n0.3' });

@@ -151,6 +151,18 @@ test('json-viewer opens a file as a tree and finds paths', async ({ page }) => {
   await expect(tree.locator('details[open]')).toHaveCount(0);
 });
 
+test('jsonl-viewer reads JSON Lines as one array', async ({ page }) => {
+  await openPage(page, '/jsonl-viewer');
+  const lines = '{"id": 1, "event": "open"}\n\n{"id": 2, "event": "close", "ms": 40}\n';
+  await page.getByLabel('Open a JSON file').setInputFiles({ name: 'events.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(lines) });
+  await expect(status(page)).toHaveText('JSON Lines: 2 records, shown as one array.');
+  await page.getByRole('button', { name: 'Open all' }).click();
+  await page.getByRole('region', { name: 'JSON tree' }).getByText('"close"').click();
+  await expect(page.getByLabel('Path of the selected node')).toHaveValue('$[1].event');
+  await page.getByLabel('JSON text').fill('{"id": 1}\n{"id": }');
+  await expect(status(page)).toHaveText(/^Not valid JSON: /);
+});
+
 // ----- developer -----
 
 test('browser-info reports this browser and follows the window size', async ({ page, browserName }) => {

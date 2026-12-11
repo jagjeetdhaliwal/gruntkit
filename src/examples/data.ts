@@ -425,7 +425,7 @@ export const dataExamples: Examples = {
     {
       args: { input: '2, 4, 4, 4, 5, 5, 7, 9' },
       expect: {
-        data: { count: 8, sum: 40, mean: 5, median: 4.5, mode: [4], min: 2, max: 9, range: 7, q1: 4, q3: 5.5, iqr: 1.5, populationVariance: 4, populationStdDev: 2, sampleVariance: 4.57142857143, sampleStdDev: 2.1380899353 },
+        data: { count: 8, sum: 40, mean: 5, median: 4.5, mode: [4], min: 2, max: 9, range: 7, q1: 4, q3: 5.5, iqr: 1.5, lowerFence: 1.75, upperFence: 7.75, outliers: [9], populationVariance: 4, populationStdDev: 2, sampleVariance: 4.57142857143, sampleStdDev: 2.1380899353 },
       },
       source: 'Python statistics: pvariance, variance, stdev, quantiles(method="inclusive")',
     },

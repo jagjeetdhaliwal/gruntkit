@@ -61,6 +61,10 @@ export const statistics: Engine = {
       q1: round12(q1),
       q3: round12(q3),
       iqr: round12(q3 - q1),
+      // Tukey's fences: values more than 1.5 IQR beyond the quartiles are outliers.
+      lowerFence: round12(q1 - 1.5 * (q3 - q1)),
+      upperFence: round12(q3 + 1.5 * (q3 - q1)),
+      outliers: values.filter((value) => value < q1 - 1.5 * (q3 - q1) || value > q3 + 1.5 * (q3 - q1)),
       populationVariance: round12(squares / n),
       populationStdDev: round12(Math.sqrt(squares / n)),
       sampleVariance: n > 1 ? round12(squares / (n - 1)) : null,

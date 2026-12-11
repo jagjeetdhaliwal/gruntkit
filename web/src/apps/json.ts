@@ -14,6 +14,17 @@ const entriesOf = (value: object): [string | number, unknown][] => (Array.isArra
 const summaryOf = (value: object) => (Array.isArray(value) ? `[ ${value.length} ${value.length === 1 ? 'item' : 'items'} ]` : `{ ${Object.keys(value).length} ${Object.keys(value).length === 1 ? 'key' : 'keys'} }`);
 const typeOf = (value: unknown) => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);
 
+/** JSON Lines (one JSON value per line, also called NDJSON) as an array, or null when it is not that. */
+function jsonLines(text: string): unknown[] | null {
+  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '');
+  if (lines.length < 2) return null;
+  try {
+    return lines.map((line) => JSON.parse(line) as unknown);
+  } catch {
+    return null;
+  }
+}
+
 function keyLabel(key: string | number | null): HTMLElement | null {
   return key === null ? null : h('span', { className: 'k', textContent: typeof key === 'number' ? `${key}: ` : `${JSON.stringify(key)}: ` });
 }
@@ -196,9 +207,17 @@ function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description'
             tree.replaceChildren(buildNode(null, data, '$', 0));
             setStatus(status, `Valid JSON: ${isBranch(data) ? summaryOf(data) : typeOf(data)}.`, 'ok');
           } catch (error) {
-            valid = false;
-            tree.replaceChildren();
-            setStatus(status, `Not valid JSON: ${(error as Error).message}`, 'error');
+            const records = jsonLines(text);
+            if (records) {
+              data = records;
+              valid = true;
+              tree.replaceChildren(buildNode(null, data, '$', 0));
+              setStatus(status, `JSON Lines: ${records.length} records, shown as one array.`, 'ok');
+            } else {
+              valid = false;
+              tree.replaceChildren();
+              setStatus(status, `Not valid JSON: ${(error as Error).message}`, 'error');
+            }
           }
         }
         runSearch();
@@ -210,7 +229,7 @@ function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description'
         clearTimeout(pending);
         pending = window.setTimeout(load, 400);
       });
-      const picker = filePicker('Open a JSON file', '.json,.jsonc,.geojson,.txt,application/json', async (file) => {
+      const picker = filePicker('Open a JSON file', '.json,.jsonc,.jsonl,.ndjson,.geojson,.txt,application/json', async (file) => {
         const text = await file.text();
         if (scope.done) return;
         source.value = text;

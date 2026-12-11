@@ -1,0 +1,54 @@
+// A test score as a percentage and a letter grade (17/20 = 85% = B), with an optional
+// grading table for every score on the test, like a teacher's grade chart.
+import type { Engine } from '../../registry.ts';
+import { clean, need, num } from './util.ts';
+import { q, qDiv, qFromNumber, qMul, qNumber, qSub, type Q } from './exact.ts';
+
+// Lower bound of each letter, in percent. The first scale is the common US plus/minus one.
+const SCALES: Record<string, [string, number][]> = {
+  'us-plus-minus': [['A+', 97], ['A', 93], ['A-', 90], ['B+', 87], ['B', 83], ['B-', 80], ['C+', 77], ['C', 73], ['C-', 70], ['D+', 67], ['D', 63], ['D-', 60], ['F', 0]],
+  us: [['A', 90], ['B', 80], ['C', 70], ['D', 60], ['F', 0]],
+  'uk-gcse': [['9', 90], ['8', 80], ['7', 70], ['6', 60], ['5', 50], ['4', 40], ['3', 30], ['2', 20], ['1', 10], ['U', 0]],
+  none: [],
+};
+
+/** fraction ≥ percent / 100, exactly. */
+const atLeast = (a: Q, percent: number) => a.n * 100n >= BigInt(percent) * a.d;
+
+function letter(fraction: Q, scale: string): string {
+  for (const [name, cut] of SCALES[scale]!) if (atLeast(fraction, cut)) return name;
+  return '';
+}
+
+export const testGrade: Engine = {
+  id: 'calc-test-grade',
+  params: {
+    score: num('Points scored (or questions right).'),
+    total: num('Points possible (or number of questions).', 100),
+    scale: { type: 'enum', values: Object.keys(SCALES), default: 'us-plus-minus', description: 'Letter scale: us-plus-minus (A+ 97, A 93, A- 90, B+ 87 ... F below 60), us (A 90, B 80, C 70, D 60), uk-gcse (an even 10-point split, 9 to 1, not an exam board\'s boundaries) or none.' },
+    table: { type: 'boolean', default: false, description: 'Also list every whole score from the total down to 0 with its percentage and grade (a grading chart).' },
+  },
+  run({ score, total, scale, table }) {
+    need(total > 0, '"total" must be greater than 0');
+    need(score >= 0, '"score" must be 0 or more');
+    const s = qFromNumber(score), t = qFromNumber(total);
+    const fraction = qDiv(s, t);
+    const pct = qNumber(qMul(fraction, q(100n)));
+    const grade = scale === 'none' ? '' : letter(fraction, scale);
+    const wrong = qNumber(qSub(t, s));
+    const lines = [`${score}/${total} = ${pct}%${grade ? ` = ${grade}` : ''}`, `missed: ${clean(wrong)}`];
+    const data: Record<string, unknown> = { percent: pct, grade, missed: clean(wrong) };
+    if (score > total) lines.push('note: the score is above the total (extra credit)');
+    if (table) {
+      need(Number.isInteger(total) && total <= 1000, 'A grading table needs a whole-number total of at most 1000');
+      const rows: [number, number, string][] = [];
+      for (let k = total; k >= 0; k--) {
+        const f = qDiv(q(BigInt(k)), t);
+        rows.push([k, clean(qNumber(qMul(f, q(100n)))), scale === 'none' ? '' : letter(f, scale)]);
+      }
+      lines.push('', 'score  percent  grade', ...rows.map(([k, p, g]) => `${String(k).padStart(5)}  ${`${p}%`.padStart(7)}  ${g}`.trimEnd()));
+      data.table = rows.map(([k, p, g]) => ({ score: k, percent: p, grade: g }));
+    }
+    return { text: lines.join('\n'), data };
+  },
+};

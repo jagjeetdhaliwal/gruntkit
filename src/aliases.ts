@@ -459,6 +459,12 @@ export const aliases: Alias[] = [
   { id: 'mortgage-payoff-calculator', name: 'Mortgage Payoff Calculator', target: 'extra-mortgage-payment', blurb: 'See how much sooner the mortgage is paid off, and the interest saved, with extra monthly, yearly or one-off payments.', keywords: ['pay off mortgage early', 'mortgage payoff', 'early payoff'] },
   { id: 'time-and-a-half-calculator', name: 'Time and a Half Calculator', target: 'overtime-calculator', blurb: 'Work out time-and-a-half pay: the overtime rate, the overtime pay and the week\'s total.', keywords: ['time and a half', '1.5x pay', 'overtime rate'] },
   { id: 'salary-increase-calculator', name: 'Salary Increase Calculator', target: 'pay-raise-calculator', blurb: 'See a new salary after a percentage increase, or the percentage from an old and a new salary.', keywords: ['salary increase', 'percentage raise', 'pay increase'] },
+
+  // Statistics, science and maps
+  { id: 'outlier-finder', name: 'Outlier Finder (IQR Method)', target: 'statistics-calculator', blurb: 'Paste a list of numbers to find the outliers outside Q1 - 1.5 × IQR and Q3 + 1.5 × IQR, with the fences, quartiles and the usual statistics.', keywords: ['find outliers', 'iqr outliers', 'tukey fences', 'outlier calculator', 'interquartile range'] },
+  { id: 'gpx-to-geojson', name: 'GPX to GeoJSON Converter', target: 'kml-to-geojson', preset: { to: 'geojson' }, blurb: 'Turn a GPX track, route or waypoints into GeoJSON for a web map, or GeoJSON back into GPX, with track times kept.', keywords: ['gpx to geojson', 'geojson to gpx', 'gps track to geojson', 'gpx for leaflet'] },
+  { id: 'kmz-to-kml', name: 'KMZ to KML Converter', target: 'kml-to-geojson', preset: { to: 'kml' }, blurb: 'Unpack a KMZ from Google Earth into plain KML text, or open any KML, GPX or GeoJSON file as KML.', keywords: ['kmz to kml', 'unzip kmz', 'open kmz', 'extract kml'] },
+  { id: 'jsonl-viewer', name: 'JSON Lines Viewer', target: 'json-studio', app: true, blurb: 'Open a JSON Lines (.jsonl or NDJSON) file, one record per line, and browse the records as a tree, search them and copy paths.', keywords: ['jsonl viewer', 'ndjson viewer', 'json lines', 'open jsonl file', 'jsonl to json'] },
 ];
 
 const byId = new Map(aliases.map((alias) => [alias.id, alias]));
