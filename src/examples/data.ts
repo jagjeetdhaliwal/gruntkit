@@ -180,6 +180,20 @@ export const dataExamples: Examples = {
     { title: 'surrounding quotes are allowed', args: { input: '"quoted\\u0021"' }, expect: { text: 'quoted!' }, source: 'U+0021 is "!"' },
     { title: 'an escape JSON lacks is an error', args: { input: 'bad \\x escape' }, expect: { error: 'Not a valid JSON string body' } },
   ],
+  'jq-filter': [
+    {
+      title: 'select and pick a field',
+      args: { filter: '.items[] | select(.price > 10) | .name', input: '{"items":[{"name":"tea","price":4},{"name":"cake","price":12},{"name":"pie","price":15}]}' },
+      expect: { text: '"cake"\n"pie"', data: { results: ['cake', 'pie'], count: 2, jq: 'jq-1.8.2' } },
+      source: 'jq 1.8 command line',
+    },
+    { title: 'raw output with a variable', args: { filter: '.items[] | select(.price > $min) | .name', input: '{"items":[{"name":"tea","price":4},{"name":"cake","price":12}]}', raw: true, variables: '{"min": 10}' }, expect: { text: 'cake' }, source: 'jq -r --argjson min 10' },
+    { title: 'slurp JSON Lines into one array', args: { filter: 'map(.a) | add', input: '{"a":1}\n{"a":2}', slurp: true }, expect: { text: '3' }, source: 'jq -s' },
+    { title: 'sorted keys', args: { filter: '.', input: '{"b":1,"a":{"d":2,"c":3}}', sortKeys: true, compact: true }, expect: { text: '{"a":{"c":3,"d":2},"b":1}' }, source: 'jq -S -c' },
+    { title: 'no input needed', args: { filter: '[range(5)] | map(. * .)', nullInput: true, compact: true }, expect: { text: '[0,1,4,9,16]' }, source: 'jq -n -c' },
+    { title: 'a runtime error is reported as jq words it', args: { filter: '.a.b', input: '[1]' }, expect: { error: 'Cannot index array with string ("a")' } },
+    { title: 'an unknown function', args: { filter: '.a | foo', input: '{}' }, expect: { error: 'foo/0 is not defined' } },
+  ],
   'json-path': [
     {
       args: { input: BOOKS, path: '$.store.book[*].title' },
@@ -361,6 +375,24 @@ export const dataExamples: Examples = {
   ],
 
   // ------------------------------------------------------------------ SQL
+  'sql-query': [
+    {
+      title: 'group pasted CSV; an empty field is NULL',
+      args: { query: 'SELECT region, sum(amount) AS total, count(*) AS n FROM data GROUP BY region ORDER BY total DESC', data: 'region,rep,amount\nNorth,Ada,120\nSouth,Bob,80.5\nNorth,Cy,95\nEast,Dee,' },
+      expect: { text: 'region  total  n\n------  -----  -\nNorth     215  2\nSouth    80.5  1\nEast     NULL  1\n(3 rows)', data: { loaded: ['the pasted data: table data (4 rows; region, rep, amount)'] } },
+      source: 'sqlite3 with the same table',
+    },
+    {
+      title: 'join two tables of a SQLite file and read a view',
+      args: { query: 'SELECT b.title, t.tag FROM books b JOIN tags t ON t.book = b.id ORDER BY b.id; SELECT * FROM recent', files: [{ fixture: 'sqlite-books' }] },
+      expect: { text: 'title    tag\n-------  ---------\nEmma     novel\nUlysses  modernist\n(2 rows)\n\nid  title    year  price\n--  -------  ----  -----\n 3  Ulysses  1922   12.5\n(1 row)', data: { tables: ['books', 'tags', 'recent'] } },
+      source: 'sqlite3 books.db',
+    },
+    { title: 'SQL text runs first, then the query, as CSV', args: { query: 'INSERT INTO t VALUES (3); SELECT x, x * x AS square FROM t', data: 'CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1), (2);', output: 'csv' }, expect: { text: 'x,square\n1,1\n2,4\n3,9' }, source: 'by hand' },
+    { title: 'numbers in CSV are stored as numbers', args: { query: 'SELECT a, typeof(amount) AS type, amount FROM data', data: 'a,amount\nx,1\ny,2.5', output: 'json' }, expect: { data: { results: [{ columns: ['a', 'type', 'amount'], rows: [['x', 'real', 1], ['y', 'real', 2.5]] }] } } },
+    { title: 'statements that return no rows', args: { query: 'UPDATE data SET n = n + 1', data: 'n\n1\n2' }, expect: { text: 'Done. 2 rows changed by the last statement; no statement returned rows.' } },
+    { args: { query: 'SELEC 1' }, expect: { error: 'near "SELEC": syntax error' } },
+  ],
   'csv-to-sql': [
     {
       args: { input: 'id,name,zip,note\n1,O\'Brien,0123,\n2,Ada,10001,hi', table: 'public.users' },

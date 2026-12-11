@@ -5,6 +5,8 @@ import { qText } from '../src/engines/calc/exact.ts';
 import { factorise } from '../src/engines/calc/numeric.ts';
 import { normalCdf, normalQuantile, normalSf } from '../src/engines/calc/probability.ts';
 import { getTool, runTool, ToolError } from '../src/index.ts';
+import { normalise, quadrature } from '../src/engines/calc/cas.ts';
+import { nodeSymbolic } from '../src/node/symbolic.ts';
 
 const data = async (id: string, args: Record<string, unknown>) => (await runTool(getTool(id)!, args)).data as Record<string, any>;
 const rejects = (id: string, args: Record<string, unknown>) => assert.rejects(runTool(getTool(id)!, args), ToolError, `${id} ${JSON.stringify(args)}`);
@@ -123,4 +125,28 @@ test('binary-calculator and big numbers stay exact at any length', async () => {
   assert.equal((await data('binary-calculator', { a: ones, b: '1' })).result, `1${'0'.repeat(200)}`);
   assert.equal((await data('big-number-calculator', { input: '(10^50 + 1)^2' })).result, `1${'0'.repeat(49)}2${'0'.repeat(49)}1`);
   assert.equal((await data('big-number-calculator', { input: '1/3', decimals: 5 })).decimal, '0.33333');
+});
+
+test('symbolic maths: input is normalised and anything outside algebra is refused', () => {
+  assert.equal(normalise('2π·x² + ln(x)'), '2pi*x^2 + log(x)');
+  assert.equal(normalise('arctan(x)**3'), 'atan(x)^3');
+  assert.throws(() => normalise('x; drop'), ToolError);
+  assert.throws(() => normalise('setVar(x)'), /not a function/);
+  assert.throws(() => normalise('f(1,2)'), ToolError);
+});
+
+test('symbolic maths: the quadrature check is accurate and refuses what does not settle', () => {
+  assert.ok(Math.abs(quadrature((x) => x ** 20, 0, 1)!.value - 1 / 21) < 1e-13);
+  assert.ok(Math.abs(quadrature((x) => Math.exp(-x * x), 0, 1)!.value - 0.746824132812427) < 1e-13);
+  assert.equal(quadrature((x) => 1 / x, -1, 1), undefined);
+});
+
+test('symbolic maths: a job that runs away is stopped in its worker, with no answer', async () => {
+  // nerdamer's two-sided search wrongly finds 0 here (the limit is 1/30); the numerical check refuses
+  // that, and the one-sided searches then run on and on.
+  const started = Date.now();
+  await assert.rejects(nodeSymbolic('limit', { expression: '(sin(tan(x))-tan(sin(x)))/x^7', variable: 'x', approaches: '0', direction: 'both' }), /stopped and no answer is given/);
+  assert.ok(Date.now() - started < 15_000);
+  // A normal job through the same worker path.
+  assert.equal(((await nodeSymbolic('derivative', { expression: 'x^2', variable: 'x', order: 1, at: '' })).data as { result: string }).result, '2*x');
 });

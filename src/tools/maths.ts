@@ -6,6 +6,7 @@ import { complexCalculator, matrixCalculator, polynomialRoots, sequenceCalculato
 import { normalDistribution, probabilityCalculator, zScore } from '../engines/calc/probability.ts';
 import { mathWorksheet, multiplicationTable } from '../engines/calc/teach.ts';
 import { area, distanceMidpoint, pythagorean, slope, solid, triangle } from '../engines/calc/geometry.ts';
+import { derivative, integral, limit, rewrite } from '../engines/calc/cas.ts';
 
 // Maths for school and work: numbers, geometry, algebra, statistics and practice sheets.
 export const mathsTools: Tool[] = [
@@ -77,6 +78,20 @@ export const mathsTools: Tool[] = [
   defineTool(sequenceCalculator, { id: 'sequence-calculator', name: 'Arithmetic and Geometric Sequence Calculator', category: 'utilities',
     description: 'From the first few terms, or the first term and the difference or ratio, find the nth-term formula, any term, the sum of the first n terms and the sum to infinity, exactly in fractions.',
     keywords: ['arithmetic sequence', 'geometric sequence', 'nth term', 'arithmetic series', 'geometric series', 'common difference', 'common ratio'] }),
+
+  // Calculus and symbolic algebra
+  defineTool(derivative, { id: 'derivative-calculator', name: 'Derivative Calculator', category: 'utilities',
+    description: 'Differentiate an expression such as x^3*sin(x) exactly, to any order up to 10, as plain text and LaTeX, optionally at a point; each answer is checked against a numerical derivative.',
+    keywords: ['differentiate', 'derivative', 'd/dx', 'differentiation calculator', 'second derivative', 'calculus', 'slope of a curve'] }),
+  defineTool(integral, { id: 'integral-calculator', name: 'Integral Calculator', category: 'utilities',
+    description: 'Antiderivative or definite integral of an expression, exactly, as plain text and LaTeX, checked numerically. Says plainly when no closed form is found instead of guessing.',
+    keywords: ['integrate', 'antiderivative', 'definite integral', 'indefinite integral', 'area under a curve', 'calculus', 'integration calculator'] }),
+  defineTool(limit, { id: 'limit-calculator', name: 'Limit Calculator', category: 'utilities',
+    description: 'The limit of an expression as x approaches a number or infinity, two-sided or from one side, exactly as plain text and LaTeX. Reports a limit that does not exist or cannot be found.',
+    keywords: ['limits', 'lim', 'one-sided limit', 'limit at infinity', "l'hopital", 'calculus', 'evaluate the limit'] }),
+  defineTool(rewrite, { id: 'simplify-expression', name: 'Simplify, Expand or Factor an Expression', category: 'utilities',
+    description: 'Simplify an algebraic expression, expand its brackets or factor a polynomial, exactly, as plain text and LaTeX; the result is checked against the original at sample points.',
+    keywords: ['simplify', 'expand brackets', 'factorise', 'factor polynomial', 'algebra calculator', 'simplify fractions with x', 'cas'] }),
 
   // Practice sheets
   defineTool(multiplicationTable, { id: 'multiplication-table', name: 'Multiplication Table', category: 'utilities',

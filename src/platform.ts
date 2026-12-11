@@ -4,6 +4,9 @@
 // needs one calls `need()` and the caller gets a clear error when it is absent.
 
 import { UnsupportedError } from './errors.ts';
+import type { Args, ToolResult } from './registry.ts';
+import type { SymbolicKind } from './engines/calc/cas.ts';
+import type { Jq } from 'jq-wasm';
 
 export type ImageFormat = 'png' | 'jpeg' | 'webp' | 'avif';
 
@@ -93,6 +96,29 @@ export interface Platform {
    * use with only the lib files the options need. Both report diagnostics the same way.
    */
   typescriptCheck?: (job: TypeScriptJob) => Promise<TypeScriptRun>;
+  /**
+   * Runs a symbolic-maths job (engines/calc/cas.ts) in a worker and stops it after a time limit, as some
+   * inputs send the algebra into a search that would otherwise never end. Without it, jobs run in-thread.
+   */
+  symbolic?: (kind: SymbolicKind, args: Args) => Promise<ToolResult>;
+  /** SQLite compiled to WebAssembly by sql.js (MIT), loaded on first use: from disk in Node, its .wasm fetched in browsers. */
+  sqlite?: () => Promise<SqlJs>;
+  /** jq 1.8 compiled to WebAssembly by jq-wasm (MIT), loaded on first use: from disk in Node, its .wasm fetched in browsers. */
+  jq?: () => Promise<Jq>;
+}
+
+/** The parts of sql.js the SQL tools use. */
+export interface SqlJs {
+  Database: new (data?: Uint8Array) => SqlDatabase;
+}
+export type SqlValue = number | string | Uint8Array | null;
+export interface SqlDatabase {
+  exec(sql: string): { columns: string[]; values: SqlValue[][] }[];
+  run(sql: string, params?: SqlValue[]): unknown;
+  prepare(sql: string): { run(params?: SqlValue[]): void; free(): boolean };
+  export(): Uint8Array;
+  getRowsModified(): number;
+  close(): void;
 }
 
 /** A TypeScript project to check: source files with paths relative to its top folder, and the options a tsconfig.json would hold. */

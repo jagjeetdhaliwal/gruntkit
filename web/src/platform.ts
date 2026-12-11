@@ -2,7 +2,7 @@
 // browser's own image decoders and encoders.
 import { ToolError } from '../../src/errors.ts';
 import { cachedRates, fetchRates, RATES_PATH } from '../../src/engines/money/rates-fetch.ts';
-import type { Graphics, OpenPgp, PdfAssets, PdfReader, Platform, Surface } from '../../src/platform.ts';
+import type { Graphics, OpenPgp, PdfAssets, PdfReader, Platform, SqlJs, Surface } from '../../src/platform.ts';
 
 function create(width: number, height: number): Surface {
   const canvas = new OffscreenCanvas(width, height);
@@ -146,4 +146,17 @@ async function pronunciations(): Promise<string> {
 // TypeScript 5.9 for type-checking (about 9 MB of JavaScript), a chunk of its own imported when a check first runs (see typescript.ts).
 const typescriptCheck: NonNullable<Platform['typescriptCheck']> = async (job) => (await import('./typescript.ts')).typescriptCheck(job);
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };
+// Symbolic maths (nerdamer, about 680 KB) runs in a worker that can be stopped (see symbolic.ts).
+const symbolic: NonNullable<Platform['symbolic']> = async (kind, args) => (await import('./symbolic.ts')).browserSymbolic(kind, args);
+
+// SQLite compiled to WebAssembly by sql.js (MIT; about 50 KB of JavaScript and a 690 KB .wasm file), loaded when a SQL tool first runs.
+let sql: Promise<SqlJs> | undefined;
+const sqlite = () => (sql ??= Promise.all([import('sql.js'), import('sql.js/dist/sql-wasm-browser.wasm?url')])
+  .then(([mod, wasm]) => mod.default({ locateFile: () => wasm.default }))
+  .catch((error: unknown) => { sql = undefined; throw error; }));
+// jq 1.8 compiled to WebAssembly by jq-wasm (MIT; a 930 KB .wasm file), loaded when a jq tool first runs.
+let jqLoaded: ReturnType<NonNullable<Platform['jq']>> | undefined;
+const jq = () => (jqLoaded ??= Promise.all([import('jq-wasm'), import('jq-wasm/jq.wasm?url')])
+  .then(([mod, wasm]) => mod.loadJq({ wasmURL: new URL(wasm.default, location.href) }))
+  .catch((error: unknown) => { jqLoaded = undefined; throw error; }));
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq };

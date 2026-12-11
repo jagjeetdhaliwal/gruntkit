@@ -3,12 +3,13 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { ToolError } from '../errors.ts';
-import type { Graphics, PdfAssets, PdfReader, Platform, Surface } from '../platform.ts';
+import type { Graphics, PdfAssets, PdfReader, Platform, SqlJs, Surface } from '../platform.ts';
 import { fetchPwnedRange } from '../engines/convert/pwned.ts';
 import { cachedRates, fetchRates } from '../engines/money/rates-fetch.ts';
 import { nodeMedia } from './media.ts';
 import { nodePandoc } from './pandoc.ts';
 import { typescriptCheck } from './typescript.ts';
+import { nodeSymbolic } from './symbolic.ts';
 
 async function loadGraphics(): Promise<Graphics | undefined> {
   let canvasKit: typeof import('@napi-rs/canvas');
@@ -86,7 +87,12 @@ export function nodePlatform(): Promise<Platform> {
     const openpgp = () => import('openpgp');
     const pronunciations = () => readFile(new URL('../data/cmudict-rhymes.txt', import.meta.url), 'utf8');
     // The native TypeScript compiler, started only when a check runs (see typescript.ts).
-    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };
+    // sql.js and jq-wasm find their .wasm files beside their own scripts in node_modules.
+    let sql: Promise<SqlJs> | undefined;
+    const sqlite = () => (sql ??= import('sql.js').then((mod) => mod.default()));
+    let jqLoaded: ReturnType<NonNullable<Platform['jq']>> | undefined;
+    const jq = () => (jqLoaded ??= import('jq-wasm').then((mod) => mod.loadJq()));
+    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;

@@ -3,9 +3,11 @@ import { csvAnalyze, csvClean, csvConvert, csvDuplicates, csvMergeColumns, csvSo
 import { jsonToCode } from '../engines/data/json-code.ts';
 import { jsonSchema, jsonToTypescript } from '../engines/data/json-infer.ts';
 import { jsonPath } from '../engines/data/json-path.ts';
+import { jqFilter } from '../engines/data/jq.ts';
 import { jsonDiff, jsonFlatten, jsonString } from '../engines/data/json-tools.ts';
 import { mockData } from '../engines/data/mock.ts';
 import { sqlInClause, sqlInsert } from '../engines/data/sql.ts';
+import { sqlQuery } from '../engines/data/sql-query.ts';
 import { percentile, statistics } from '../engines/data/stats.ts';
 import { xml } from '../engines/data/xml.ts';
 import { yaml } from '../engines/data/yaml.ts';
@@ -77,6 +79,9 @@ export const dataTools: Tool[] = [
   defineTool(jsonString, { id: 'json-unescape', name: 'JSON Unescape', category: 'developer', preset: { op: 'unescape', quotes: false },
     description: 'Decode the body of a JSON string (with or without its surrounding quotes) back to the original text, resolving \\n, \\", \\uXXXX and the other JSON escapes.',
     keywords: ['unstringify', 'string literal', 'decode'] }),
+  defineTool(jqFilter, { id: 'jq-filter', name: 'jq Filter for JSON', category: 'developer',
+    description: 'Run a jq filter over JSON with jq 1.8 itself (compiled to WebAssembly), with -r, -c, -s, -n and -S, and variables; select, map, reshape and count JSON on your device.',
+    keywords: ['jq', 'jq online', 'jq filter', 'jq query', 'json query', 'select', 'map', 'json lines', 'jq -r'] }),
   defineTool(jsonPath, { id: 'json-path', name: 'JSONPath Query', category: 'developer',
     description: 'Run an RFC 9535 JSONPath query (names, indexes, wildcards, slices, unions, recursive descent ..; filter expressions ?() are not supported) and return a JSON array of the matched values, with their normalized paths in data.',
     keywords: ['jsonpath', 'query', 'extract', 'select', 'jq'] }),
@@ -109,6 +114,9 @@ export const dataTools: Tool[] = [
     keywords: ['well-formed', 'lint', 'check', 'syntax'] }),
 
   // SQL
+  defineTool(sqlQuery, { id: 'sql-query', name: 'Run SQL on CSV or SQLite', category: 'data',
+    description: 'Run SQLite queries over CSV you paste, CSV files, .sql scripts or a SQLite database file, in memory on your device, and get the rows as a table, CSV or JSON.',
+    keywords: ['sql on csv', 'query csv with sql', 'sqlite online', 'run sql', 'sql query', 'group by', 'join csv files', 'sql.js'] }),
   defineTool(sqlInsert, { id: 'csv-to-sql', name: 'CSV to SQL INSERT', category: 'developer', preset: { from: 'csv' },
     description: 'Turn CSV rows into SQL INSERT statements for a table, using the header as column names; plain decimals become numbers, empty fields NULL, and everything else safely quoted text for the chosen dialect.',
     keywords: ['insert', 'import', 'seed', 'generate'] }),
