@@ -5,6 +5,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.PW_PORT ?? 4319);
+// Test browsers make no sound: tones, chimes and alarms play into a muted output. The audio tests
+// record what reaches the AudioContext (test/browser/audio-tap.ts), which muting the output leaves alone.
+const MUTE_CHROMIUM = ['--mute-audio'];
+const MUTE_FIREFOX = { 'media.volume_scale': '0.0' };
 const DESKTOP = ['selftest', 'apps', 'audio', 'recorders', 'pages', 'site'].map((name) => `${name}.spec.ts`);
 
 export default defineConfig({
@@ -12,6 +16,8 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
+  // PW_WORKERS caps parallel browsers (e.g. PW_WORKERS=2 on a laptop that is busy with other work).
+  workers: process.env.PW_WORKERS ? Number(process.env.PW_WORKERS) : undefined,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   reporter: [['list'], ['./test/browser/skip-reporter.ts']],
@@ -37,6 +43,7 @@ export default defineConfig({
         permissions: ['camera', 'microphone'],
         launchOptions: {
           args: [
+            ...MUTE_CHROMIUM,
             '--use-fake-device-for-media-stream',
             '--use-fake-ui-for-media-stream',
             // getDisplayMedia picks the whole screen by itself (headless Chromium offers one fake screen).
@@ -56,6 +63,7 @@ export default defineConfig({
             'media.navigator.streams.fake': true,
             'media.navigator.permission.disabled': true,
             'media.autoplay.default': 0,
+            ...MUTE_FIREFOX,
           },
         },
       },
@@ -71,7 +79,10 @@ export default defineConfig({
     // WebKit's fake microphone, so it waits until the desktop projects are done.
     ...(['chromium', 'firefox', 'webkit'] as const).map((engine) => ({
       name: `media-${engine}`, testMatch: 'media.spec.ts', dependencies: ['chromium', 'firefox', 'webkit'],
-      use: { ...devices[engine === 'chromium' ? 'Desktop Chrome' : engine === 'firefox' ? 'Desktop Firefox' : 'Desktop Safari'] },
+      use: {
+        ...devices[engine === 'chromium' ? 'Desktop Chrome' : engine === 'firefox' ? 'Desktop Firefox' : 'Desktop Safari'],
+        ...(engine === 'chromium' ? { launchOptions: { args: MUTE_CHROMIUM } } : engine === 'firefox' ? { launchOptions: { firefoxUserPrefs: MUTE_FIREFOX } } : {}),
+      },
     })),
   ],
 });
