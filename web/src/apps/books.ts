@@ -1,0 +1,200 @@
+// An EPUB reader and a CBZ comic reader. Books are unpacked in the page; each
+// chapter is shown in a sandboxed frame that runs no scripts, with its pictures
+// and stylesheets served from blob URLs, so nothing is fetched from the web.
+import { comicPages } from '../../../src/engines/ebooks/comic.ts';
+import { epubFile, readEpub, resolvePath, type Epub } from '../../../src/engines/ebooks/epub.ts';
+import { Scope, button, check, filePicker, h, select, setStatus, statusLine } from './dom.ts';
+import type { WebApp } from './types.ts';
+import { comicReaderMeta, epubReaderMeta } from './files-meta.ts';
+
+const THEMES = { light: ['#ffffff', '#1d1d1d'], sepia: ['#f6efdf', '#3b2f20'], dark: ['#161616', '#e6e1d6'] } as const;
+const MIME: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp', css: 'text/css', otf: 'font/otf', ttf: 'font/ttf', woff: 'font/woff', woff2: 'font/woff2' };
+
+async function fileBytes(file: File): Promise<Uint8Array> { return new Uint8Array(await file.arrayBuffer()); }
+
+export const epubReader: WebApp = {
+  ...epubReaderMeta,
+  mount(root) {
+    const scope = new Scope();
+    const status = statusLine('Open a DRM-free EPUB. It is read in this page and not uploaded.');
+    const frame = h('iframe', { className: 'wa-frame', title: 'Book page', attrs: { sandbox: 'allow-same-origin' } });
+    frame.style.width = '100%';
+    frame.style.height = '70vh';
+    frame.style.border = '1px solid var(--line, #ccc)';
+    frame.hidden = true;
+    const chapters = select([]);
+    chapters.setAttribute('aria-label', 'Chapter');
+    const theme = select([['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']], 'light');
+    theme.setAttribute('aria-label', 'Page colours');
+    const position = h('span', { className: 'wa-note' });
+    let fontSize = 100;
+    let book: Epub | undefined;
+    let index = 0;
+    const urls = new Map<string, string>();
+
+    const urlFor = (path: string): string | undefined => {
+      if (!book?.entries.has(path)) return undefined;
+      let url = urls.get(path);
+      if (!url) {
+        const ext = path.split('.').pop()!.toLowerCase();
+        let bytes: Uint8Array = epubFile(book, path);
+        if (ext === 'css') {
+          // Pictures and fonts named in the stylesheet are pointed at their blob URLs too.
+          const css = new TextDecoder().decode(bytes).replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (whole, _q: string, ref: string) => {
+            const target = /^[a-z]+:/i.test(ref) ? undefined : urlFor(resolvePath(path, ref));
+            return target ? `url("${target}")` : /^data:/i.test(ref) ? whole : 'none';
+          });
+          bytes = new TextEncoder().encode(css);
+        }
+        url = scope.url(new Blob([bytes as BlobPart], { type: MIME[ext] ?? 'application/octet-stream' }));
+        urls.set(path, url);
+      }
+      return url;
+    };
+
+    const show = (n: number, anchor = '') => {
+      if (!book) return;
+      index = Math.max(0, Math.min(book.spine.length - 1, n));
+      const item = book.spine[index]!;
+      const doc = new DOMParser().parseFromString(new TextDecoder().decode(epubFile(book, item.path)), /xhtml|xml/.test(item.type) ? 'application/xhtml+xml' : 'text/html');
+      const html = doc.querySelector('parsererror') ? new DOMParser().parseFromString(new TextDecoder().decode(epubFile(book, item.path)), 'text/html') : doc;
+      html.querySelectorAll('script, iframe, object, embed, form, base, meta[http-equiv]').forEach((el) => el.remove());
+      for (const el of html.querySelectorAll('*')) for (const attr of [...el.attributes]) if (/^on/i.test(attr.name)) el.removeAttribute(attr.name);
+      // Pictures (img src, SVG image href) and stylesheets come from the book; anything outside it is dropped.
+      for (const el of html.querySelectorAll('img[src], image, link[rel~="stylesheet"]')) {
+        const attr = el.localName === 'img' ? 'src' : el.localName === 'link' ? 'href' : el.hasAttribute('href') ? 'href' : 'xlink:href';
+        const value = el.getAttribute(attr) ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ?? '';
+        const url = /^data:image\//i.test(value) ? value : urlFor(resolvePath(item.path, value));
+        if (url) { el.setAttribute(attr === 'xlink:href' ? 'href' : attr, url); } else el.remove();
+      }
+      const [bg, fg] = THEMES[theme.value as keyof typeof THEMES];
+      const style = html.createElementNS('http://www.w3.org/1999/xhtml', 'style');
+      style.textContent = `html { background: ${bg} !important; color: ${fg} !important; font-size: ${fontSize}% !important; } body { max-width: 40em; margin: 1em auto !important; padding: 0 1em; line-height: 1.55; } img, svg { max-width: 100%; height: auto; } a { color: inherit; }`;
+      (html.head ?? html.documentElement).append(style);
+      frame.srcdoc = new XMLSerializer().serializeToString(html.documentElement).replace(/^<html/, '<!DOCTYPE html>\n<html');
+      frame.onload = () => {
+        const inner = frame.contentDocument;
+        if (!inner) return;
+        if (anchor) inner.getElementById(anchor)?.scrollIntoView();
+        // Links inside the book move between chapters here instead of navigating the frame away.
+        inner.addEventListener('click', (event) => {
+          const link = (event.target as Element).closest?.('a[href]');
+          if (!link) return;
+          event.preventDefault();
+          const href = link.getAttribute('href')!;
+          if (/^[a-z]+:/i.test(href)) { setStatus(status, `Links out of the book are not opened here: ${href}`); return; }
+          const [file, hash = ''] = href.split('#');
+          const target = file ? resolvePath(item.path, file) : item.path;
+          const n = book!.spine.findIndex((s) => s.path === target);
+          if (n === index && hash) inner.getElementById(hash)?.scrollIntoView();
+          else if (n >= 0) show(n, hash);
+        });
+        inner.addEventListener('keydown', keys);
+      };
+      chapters.value = String(index);
+      position.textContent = `Section ${index + 1} of ${book.spine.length}`;
+    };
+
+    const keys = (event: KeyboardEvent) => {
+      if (!book || (event.target as HTMLElement).closest?.('input, select, textarea')) return;
+      if (event.key === 'ArrowRight' || event.key === 'PageDown') { show(index + 1); event.preventDefault(); }
+      if (event.key === 'ArrowLeft' || event.key === 'PageUp') { show(index - 1); event.preventDefault(); }
+    };
+    scope.on(document, 'keydown', keys);
+
+    const open = async (file: File) => {
+      try {
+        const next = readEpub(await fileBytes(file));
+        if (scope.done) return;
+        if (next.spine.length === 0) throw new Error('The book has no chapters to show');
+        for (const url of urls.values()) URL.revokeObjectURL(url);
+        urls.clear();
+        book = next;
+        const titles = new Map(book.toc.map((t) => [t.path.split('#')[0]!, t.title]));
+        chapters.replaceChildren(...book.spine.map((item, i) => h('option', { value: String(i), textContent: titles.get(item.path) ?? `Section ${i + 1}` })));
+        frame.hidden = false;
+        controls.hidden = false;
+        show(0);
+        const m = book.metadata;
+        setStatus(status, `${m.title || file.name}${m.creators.length ? ` by ${m.creators.join(', ')}` : ''}: ${book.spine.length} sections.`, 'ok');
+      } catch (error) {
+        setStatus(status, `${file.name}: ${(error as Error).message}`, 'error');
+      }
+    };
+
+    chapters.addEventListener('change', () => show(Number(chapters.value)));
+    theme.addEventListener('change', () => show(index));
+    const controls = h('div', { className: 'wa-row', hidden: true },
+      button('Previous', () => show(index - 1)), button('Next', () => show(index + 1)), chapters,
+      button('Smaller text', () => { fontSize = Math.max(60, fontSize - 10); show(index); }), button('Larger text', () => { fontSize = Math.min(240, fontSize + 10); show(index); }),
+      theme, position);
+    root.append(filePicker('EPUB file', '.epub,application/epub+zip', (file) => void open(file), root, 'EPUB 2 or 3 without DRM. Arrow keys turn the sections.'), status, controls, frame);
+    return scope.dispose;
+  },
+};
+
+export const comicReader: WebApp = {
+  ...comicReaderMeta,
+  mount(root, preset) {
+    const scope = new Scope();
+    const status = statusLine('Open a CBZ comic. It is read in this page and not uploaded.');
+    const left = h('img', { alt: '' });
+    const right = h('img', { alt: '' });
+    for (const img of [left, right]) { img.style.maxWidth = '100%'; img.style.maxHeight = '80vh'; img.style.objectFit = 'contain'; }
+    const stage = h('div', { className: 'wa-stage', tabIndex: 0, hidden: true, attrs: { role: 'region', 'aria-label': 'Comic page', 'data-bg': 'dark' } }, left, right);
+    stage.style.display = 'flex';
+    stage.style.justifyContent = 'center';
+    const pageSelect = select([]);
+    pageSelect.setAttribute('aria-label', 'Page');
+    const spread = check('Two pages side by side');
+    const manga = check('Right to left (manga)', preset?.manga === true);
+    const position = h('span', { className: 'wa-note' });
+    let pages: { name: string; url: string }[] = [];
+    let index = 0;
+
+    const show = (n: number) => {
+      if (!pages.length) return;
+      index = Math.max(0, Math.min(pages.length - 1, n));
+      // In two-page view the cover stands alone and later pages pair up (2-3, 4-5 ...), as printed books do.
+      if (spread.input.checked && index > 0 && index % 2 === 0) index -= 1;
+      const pair = spread.input.checked && index > 0 && index + 1 < pages.length ? [pages[index]!, pages[index + 1]!] : [pages[index]!];
+      const [first, second] = manga.input.checked ? [...pair].reverse() : pair;
+      left.src = first!.url; left.alt = first!.name;
+      right.hidden = !second;
+      if (second) { right.src = second.url; right.alt = second.name; }
+      pageSelect.value = String(index);
+      position.textContent = pair.length === 2 ? `Pages ${index + 1}-${index + 2} of ${pages.length}` : `Page ${index + 1} of ${pages.length}`;
+    };
+    const forward = () => show(spread.input.checked ? (index === 0 ? 1 : index + 2) : index + 1);
+    const back = () => show(spread.input.checked ? (index <= 1 ? 0 : index - 2) : index - 1);
+    scope.on(document, 'keydown', (event: KeyboardEvent) => {
+      if (!pages.length || (event.target as HTMLElement).closest?.('input, select, textarea')) return;
+      const next = manga.input.checked ? 'ArrowLeft' : 'ArrowRight';
+      const prev = manga.input.checked ? 'ArrowRight' : 'ArrowLeft';
+      if (event.key === next || event.key === ' ') { forward(); event.preventDefault(); }
+      if (event.key === prev) { back(); event.preventDefault(); }
+    });
+
+    const open = async (file: File) => {
+      try {
+        const found = comicPages({ name: file.name, type: file.type, bytes: await fileBytes(file) });
+        if (scope.done) return;
+        for (const p of pages) URL.revokeObjectURL(p.url);
+        pages = found.map((p) => ({ name: p.name, url: URL.createObjectURL(new Blob([p.bytes as BlobPart], { type: p.type })) }));
+        pageSelect.replaceChildren(...pages.map((p, i) => h('option', { value: String(i), textContent: `${i + 1}: ${p.name}` })));
+        stage.hidden = controls.hidden = false;
+        show(0);
+        setStatus(status, `${file.name}: ${pages.length} pages.`, 'ok');
+      } catch (error) {
+        setStatus(status, `${file.name}: ${(error as Error).message}`, 'error');
+      }
+    };
+    scope.add(() => { for (const p of pages) URL.revokeObjectURL(p.url); });
+    pageSelect.addEventListener('change', () => show(Number(pageSelect.value)));
+    spread.input.addEventListener('change', () => show(index));
+    manga.input.addEventListener('change', () => show(index));
+    const controls = h('div', { className: 'wa-row', hidden: true }, button('Previous page', back), button('Next page', forward), pageSelect, spread.el, manga.el, position);
+    root.append(filePicker('Comic file', '.cbz,.zip,application/vnd.comicbook+zip', (file) => void open(file), root, 'CBZ (a ZIP of page pictures). CBR (RAR) cannot be opened here.'), status, controls, stage);
+    return scope.dispose;
+  },
+};

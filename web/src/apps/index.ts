@@ -2,6 +2,7 @@ import { alarmClockMeta, eventCountdownMeta, fullscreenClockMeta, intervalTimerM
 import { binauralBeats, dtmfGenerator, frequencySweep, metronome, noiseGenerator, toneGenerator } from './audio.ts';
 import { csvChart, csvStudio } from './csv.ts';
 import { clickSpeedMeta, flashcardsMeta, periodicTableMeta, symbolsMeta, typingTestMeta } from './everyday-meta.ts';
+import { comicReaderMeta, epubReaderMeta, modelViewerMeta } from './files-meta.ts';
 import { fontPairing } from './fonts.ts';
 import { httpClient } from './http.ts';
 import { browserInfo, keyboardTester } from './inspect.ts';
@@ -46,4 +47,7 @@ export const apps: WebApp[] = [
   lazyApp(fullscreenClockMeta, async () => (await import('./clocks.ts')).fullscreenClock),
   lazyApp(eventCountdownMeta, async () => (await import('./clocks.ts')).eventCountdown),
   lazyApp(timesTablePracticeMeta, async () => (await import('./practice.ts')).timesTablePractice),
+  lazyApp(epubReaderMeta, async () => (await import('./books.ts')).epubReader),
+  lazyApp(comicReaderMeta, async () => (await import('./books.ts')).comicReader),
+  lazyApp(modelViewerMeta, async () => (await import('./model-viewer.ts')).modelViewer),
 ];

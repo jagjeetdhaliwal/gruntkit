@@ -36,6 +36,11 @@ import { sourceCodeTools } from './tools/source-code.ts';
 import { payloadsTools } from './tools/payloads.ts';
 import { webdevTools } from './tools/webdev.ts';
 import { cssgenTools } from './tools/cssgen.ts';
+import { ciphersTools } from './tools/ciphers.ts';
+import { archivesTools } from './tools/archives.ts';
+import { textfixTools } from './tools/textfix.ts';
+import { ebooksTools } from './tools/ebooks.ts';
+import { cadTools } from './tools/cad.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -53,6 +58,7 @@ export const groups: Record<string, Tool[]> = {
   stats: statsTools, science: scienceTools, geo: geoTools,
   'config-formats': configFormatsTools, 'site-files': siteFilesTools, 'source-code': sourceCodeTools,
   payloads: payloadsTools, webdev: webdevTools, cssgen: cssgenTools,
+  ciphers: ciphersTools, archives: archivesTools, textfix: textfixTools, ebooks: ebooksTools, cad: cadTools,
 };
 
 /** Every tool, in one list. */

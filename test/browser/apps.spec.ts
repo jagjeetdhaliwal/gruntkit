@@ -1,6 +1,7 @@
 // Each browser app doing its job the way a person would use it. The sound apps
 // and the recorders have their own files (audio.spec.ts, recorders.spec.ts).
 import type { Locator, Page } from '@playwright/test';
+import { strToU8, zipSync } from 'fflate';
 import { PDFDocument, degrees } from 'pdf-lib';
 import { SVG, download, expect, makePdf, makePng, onPage, openPage, pngPixel, pngSize, test, wholePage } from './helpers.ts';
 import { pdfColours, pdfText } from './pdf-read.ts';
@@ -1265,4 +1266,93 @@ test('sunrise-sunset takes a city, or the visitor\'s location after a button pre
   await page.getByRole('button', { name: 'Use my location' }).click();
   await expect(page.locator('#f-place')).toHaveValue('40.7128, -74.0060');
   await expect(page.getByLabel('Output')).toContainText('sunrise: 05:25');
+});
+
+// ----- e-books, comics and 3D -----
+
+function makeEpub(): Buffer {
+  const page = (body: string) => strToU8(`<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title><link rel="stylesheet" href="../book.css"/></head><body>${body}</body></html>`);
+  return Buffer.from(zipSync({
+    mimetype: strToU8('application/epub+zip'),
+    'META-INF/container.xml': strToU8('<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OPS/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'),
+    'OPS/book.opf': strToU8('<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">x</dc:identifier><dc:title>Tide Tables</dc:title><dc:creator>Rhea Moss</dc:creator><dc:language>en</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="a" href="text/a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="text/b.xhtml" media-type="application/xhtml+xml"/><item id="css" href="book.css" media-type="text/css"/><item id="pic" href="img/dot.png" media-type="image/png"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>'),
+    'OPS/nav.xhtml': strToU8('<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol><li><a href="text/a.xhtml">High water</a></li><li><a href="text/b.xhtml">Low water</a></li></ol></nav></body></html>'),
+    'OPS/book.css': strToU8('p { margin: 0 }'),
+    'OPS/img/dot.png': new Uint8Array(makePng(8, 8)),
+    'OPS/text/a.xhtml': page('<h1>High water</h1><p>The sea came in.</p><img src="../img/dot.png" alt="dot"/><p><a href="b.xhtml#ebb">Go to the ebb</a></p><script>document.title = "ran"</script>'),
+    'OPS/text/b.xhtml': page('<h1>Low water</h1><p id="ebb">The sea went out.</p>'),
+  }));
+}
+
+test('epub-reader shows a book, follows its links and keeps scripts out', async ({ page, problems }) => {
+  // The book frame is sandboxed without scripts; Chromium logs that when the test inspects the frame.
+  problems.allow.push(/Blocked script execution in 'about:(blank|srcdoc)'/);
+  await openPage(page, '/epub-reader');
+  await page.getByLabel('EPUB file').setInputFiles({ name: 'tides.epub', mimeType: 'application/epub+zip', buffer: makeEpub() });
+  await expect(status(page)).toHaveText('Tide Tables by Rhea Moss: 2 sections.');
+  const book = page.frameLocator('iframe[title="Book page"]');
+  await expect(book.getByRole('heading', { name: 'High water' })).toBeVisible();
+  await expect(page.getByLabel('Chapter')).toHaveValue('0');
+  await expect(page.getByText('Section 1 of 2')).toBeVisible();
+  // The picture is served from the book itself.
+  await expect(book.getByRole('img', { name: 'dot' })).toHaveAttribute('src', /^blob:/);
+  expect(await book.locator('script').count()).toBe(0);
+  await book.getByRole('link', { name: 'Go to the ebb' }).click();
+  await expect(book.getByText('The sea went out.')).toBeVisible();
+  await expect(page.getByText('Section 2 of 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Previous' }).click();
+  await expect(book.getByRole('heading', { name: 'High water' })).toBeVisible();
+  await page.getByLabel('Page colours').selectOption('dark');
+  await expect(book.locator('html')).toHaveCSS('background-color', 'rgb(22, 22, 22)');
+  await page.getByLabel('EPUB file').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('plain') });
+  await expect(status(page)).toHaveText('notes.txt: This is not an EPUB: it is not a ZIP archive');
+});
+
+test('comic-reader pages through a CBZ in natural order, singly and as spreads', async ({ page }) => {
+  await openPage(page, '/comic-reader');
+  const png = () => new Uint8Array(makePng(30, 40));
+  const cbz = Buffer.from(zipSync({ 'p10.png': png(), 'p2.png': png(), 'p1.png': png(), 'p3.png': png() }));
+  await page.getByLabel('Comic file').setInputFiles({ name: 'issue.cbz', mimeType: 'application/zip', buffer: cbz });
+  await expect(status(page)).toHaveText('issue.cbz: 4 pages.');
+  const comic = page.getByRole('region', { name: 'Comic page' });
+  await expect(comic.getByRole('img', { name: 'p1.png' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(comic.getByRole('img', { name: 'p2.png' })).toBeVisible();
+  await expect(page.getByText('Page 2 of 4')).toBeVisible();
+  await page.getByLabel('Two pages side by side').check();
+  await expect(page.getByText('Pages 2-3 of 4')).toBeVisible();
+  await page.getByLabel('Right to left (manga)').check();
+  await expect(comic.getByRole('img').first()).toHaveAttribute('alt', 'p3.png');
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(page.getByText('Page 4 of 4')).toBeVisible();
+  await expect(comic.getByRole('img', { name: 'p10.png' })).toBeVisible();
+});
+
+test('manga-reader opens the comic reader reading right to left', async ({ page }) => {
+  await openPage(page, '/manga-reader');
+  await expect(page.getByLabel('Right to left (manga)')).toBeChecked();
+});
+
+test('model-viewer-3d reads an STL, measures it and draws it', async ({ page }) => {
+  await openPage(page, '/model-viewer-3d');
+  const v = [[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]];
+  const faces = [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]];
+  const stl = `solid t\n${faces.map((f) => `facet normal 0 0 0\nouter loop\n${f.map((i) => `vertex ${v[i]!.join(' ')}`).join('\n')}\nendloop\nendfacet`).join('\n')}\nendsolid t\n`;
+  await page.getByLabel('Model file').setInputFiles({ name: 'tetra.stl', mimeType: 'model/stl', buffer: Buffer.from(stl) });
+  await expect(status(page)).toHaveText('tetra.stl (ASCII STL): 4 triangles.');
+  await expect(cell(page, 'Size')).toHaveText('10 × 10 × 10 units (mm for most 3D-printing files)');
+  await expect(cell(page, 'Volume')).toHaveText('166.67 cubic units');
+  await expect(cell(page, 'Closed surface')).toHaveText('yes');
+  // A good number of pixels differ from the background colour, so the model was drawn.
+  const shot = await page.getByRole('img', { name: '3D model view' }).screenshot();
+  const { width, height } = pngSize(shot);
+  let drawn = 0;
+  for (let y = 10; y < height; y += 40) for (let x = 10; x < width; x += 40) {
+    const [r, g, b] = pngPixel(shot, x, y);
+    if (Math.abs(r! - 32) + Math.abs(g! - 36) + Math.abs(b! - 42) > 30) drawn++;
+  }
+  expect(drawn).toBeGreaterThan(5);
+  await page.getByLabel('Wireframe').check();
+  await page.getByLabel('Model file').setInputFiles({ name: 'broken.stl', mimeType: 'model/stl', buffer: Buffer.from('solid x\nfacet\nvertex 1 2\nendsolid') });
+  await expect(status(page)).toHaveText('broken.stl: The ASCII STL is malformed (a facet does not have three numeric vertices)');
 });
