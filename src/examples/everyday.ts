@@ -1,0 +1,111 @@
+import type { Examples } from './types.ts';
+
+// Seeded draws were checked by hand against their rules (nobody draws themselves,
+// exclusions are kept, team sizes differ by at most one, every pairing happens once).
+
+const HAND = 'worked by hand';
+const SANTA = 'Ada\nBob\nCy\nDee';
+
+export const everydayExamples: Examples = {
+  'glitch-text': [
+    {
+      title: 'seeded, so the same marks every time',
+      args: { input: 'Hi you', intensity: 2, seed: 'demo' },
+      expect: { text: 'Ḣ̡̂îͯ ỳ͔̦͂o̻u͖ͥ', data: { marksAdded: 12 } },
+      source: 'seeded output; stripping the marks gives back "Hi you", and no letter has more than 2 above or 2 below',
+    },
+    { title: 'random: spaces stay unmarked', args: { input: 'a b', intensity: 3 }, expect: { matches: '^a[\\u0300-\\u036f]* b[\\u0300-\\u036f]*$' } },
+    { title: 'intensity is 1 to 20', args: { input: 'x', intensity: 0 }, expect: { error: 'intensity' } },
+  ],
+  'glitch-text-remover': [
+    { args: { input: 'H̷̢i̓ café' }, expect: { text: 'Hi café', data: { removed: 3 } }, source: 'by hand: é here is one precomposed character, U+00E9' },
+  ],
+  'symbol-search': [
+    { args: { query: 'euro' }, expect: { text: '€\tU+20AC\teuro sign', data: { count: 1 } }, source: 'Unicode: EURO SIGN' },
+    { title: 'a symbol gives its name', args: { query: '§' }, expect: { text: '§\tU+00A7\tsection sign' }, source: 'Unicode: SECTION SIGN' },
+    { title: 'every word must match', args: { query: 'heavy check' }, expect: { text: '✔\tU+2714\theavy check mark\n✅\tU+2705\twhite heavy check mark' }, source: 'Unicode: HEAVY CHECK MARK, WHITE HEAVY CHECK MARK' },
+    { title: 'nothing found', args: { query: 'zebra' }, expect: { text: 'No symbols match "zebra".', data: { count: 0 } } },
+  ],
+  'remove-line-breaks': [
+    { args: { input: 'Text copied from\na PDF breaks\nevery line.\n\nA second\nparagraph.' }, expect: { text: 'Text copied from a PDF breaks every line.\n\nA second paragraph.', data: { paragraphs: 2 } }, source: HAND },
+    { title: 'one line, hyphenated words rejoined', args: { input: 'An exam-\nple of\n\nwrapped text.', keepParagraphs: false, joinHyphens: true }, expect: { text: 'An example of wrapped text.' }, source: HAND },
+  ],
+  'list-to-comma': [
+    { args: { input: 'red\ngreen\n\n blue \n' }, expect: { text: 'red, green, blue', data: { items: 3 } }, source: HAND },
+    { title: 'single quotes, repeats dropped; a quote inside is doubled', args: { input: "apple\nO'Neil\napple", quote: 'single', unique: true, separator: ',' }, expect: { text: "'apple','O''Neil'" }, source: HAND },
+    { title: 'tab-separated', args: { input: 'a\nb', separator: '\\t' }, expect: { text: 'a\tb' }, source: HAND },
+  ],
+  'comma-to-list': [
+    { args: { input: 'red, green,blue , ,' }, expect: { text: 'red\ngreen\nblue', data: { items: 3 } }, source: HAND },
+    { title: 'quoted items keep their commas', args: { input: '"a, b", c, "say ""hi"""', quote: 'double' }, expect: { text: 'a, b\nc\nsay "hi"' }, source: HAND },
+    { title: 'semicolons', args: { input: 'x;y;z', separator: ';' }, expect: { text: 'x\ny\nz' }, source: HAND },
+  ],
+  'citation-generator': [
+    {
+      title: 'APA 7 book',
+      args: { authors: 'Smith, John Robert\nJones, Kate', title: 'Learning to Code', publisher: 'Acme Press', date: '2020', edition: 2, format: 'markdown' },
+      expect: { text: 'Smith, J. R., & Jones, K. (2020). *Learning to Code* (2nd ed.). Acme Press.\n\nIn text: (Smith & Jones, 2020)' },
+      source: 'APA Publication Manual, 7th ed., book reference pattern',
+    },
+    {
+      title: 'MLA 9 journal article',
+      args: { style: 'mla', type: 'journal', authors: 'Lee, Ann\nKhan, Omar\nBrown, Pat', title: 'Sleep and memory', container: 'Journal of Sleep', volume: '12', issue: '3', pages: '45-67', date: '2021', doi: '10.1000/xyz123' },
+      expect: { text: 'Lee, Ann, et al. “Sleep and memory.” Journal of Sleep, vol. 12, no. 3, 2021, pp. 45-67, https://doi.org/10.1000/xyz123.\n\nIn text: (Lee et al.)' },
+      source: 'MLA Handbook, 9th ed., journal article pattern (three or more authors: et al.)',
+    },
+    {
+      title: 'Chicago journal article',
+      args: { style: 'chicago', type: 'journal', authors: 'Lee, Ann\nKhan, Omar\nBrown, Pat', title: 'Sleep and memory', container: 'Journal of Sleep', volume: '12', issue: '3', pages: '45-67', date: '2021', format: 'html' },
+      expect: { text: 'Lee, Ann, Omar Khan, and Pat Brown. “Sleep and memory.” <i>Journal of Sleep</i> 12, no. 3 (2021): 45–67.\n\nShort note: Lee, Khan, and Brown, “Sleep and memory.”' },
+      source: 'Chicago Manual of Style, bibliography entry pattern',
+    },
+    {
+      title: 'Harvard web page by an organisation',
+      args: { style: 'harvard', type: 'website', authors: 'World Health Organization', title: 'Healthy diet', date: '2020-04-29', url: 'https://www.who.int/diet', accessed: '2026-12-11' },
+      expect: { text: 'World Health Organization (2020) Healthy diet. Available at: https://www.who.int/diet (Accessed: 11 December 2026).\n\nIn text: (World Health Organization, 2020)' },
+      source: 'Harvard (Cite Them Right pattern) for web pages',
+    },
+    { title: 'no author and no date', args: { title: 'Anonymous Tales', publisher: 'Old House' }, expect: { text: 'Anonymous Tales. (n.d.). Old House.\n\nIn text: (Anonymous Tales, n.d.)' }, source: 'APA 7: title moves to the author position' },
+    { title: 'a date must be YYYY, YYYY-MM or YYYY-MM-DD', args: { title: 'X', date: '2020-02-30' }, expect: { error: 'no day 30' } },
+  ],
+  'secret-santa': [
+    { args: { names: SANTA, seed: 'xmas' }, expect: { text: 'Ada → Bob\nBob → Cy\nCy → Dee\nDee → Ada\n\nSeed: xmas' }, source: 'seeded draw; checked: nobody draws themselves' },
+    { title: 'partners excluded, one loop', args: { names: SANTA, exclusions: 'Ada: Bob', oneCircle: true, seed: 'xmas' }, expect: { text: 'Ada → Cy\nBob → Dee\nCy → Bob\nDee → Ada\n\nSeed: xmas' }, source: 'seeded draw; checked: Ada and Bob never draw each other, one loop Ada-Cy-Bob-Dee' },
+    { title: 'random: shape only', args: { names: 'Ada\nBob' }, expect: { matches: '^Ada → Bob\\nBob → Ada\\n\\nSeed: [a-z2-9]{8}$' } },
+    { title: 'impossible exclusions are an error', args: { names: 'Ada\nBob', exclusions: 'Ada: Bob' }, expect: { error: 'No draw fits' } },
+    { title: 'unknown names in exclusions are an error', args: { names: SANTA, exclusions: 'Ada: Zed' }, expect: { error: '"Zed"' } },
+  ],
+  'team-generator': [
+    { args: { names: 'Ada\nBob\nCy\nDee\nEve', seed: 'gym' }, expect: { text: 'Team 1 (3): Eve, Cy, Ada\nTeam 2 (2): Bob, Dee\n\nSeed: gym' }, source: 'seeded draw; checked: sizes 3 and 2' },
+    {
+      title: 'balanced by rating',
+      args: { names: 'Ada, 9\nBob, 7\nCy, 6\nDee, 5\nEve, 3\nFay, 2', ratings: true, seed: 'gym' },
+      expect: { text: 'Team 1 (3, total 16): Ada, Dee, Fay\nTeam 2 (3, total 16): Bob, Cy, Eve\n\nSeed: gym', data: { teams: [{ team: 1, total: 16 }, { team: 2, total: 16 }] } },
+      source: 'by hand: 9 to team 1; 7, 6 to team 2 (13); 5 to team 1 (14); 3 to team 2 (16); 2 to team 1 (16)',
+    },
+    { title: 'more teams than people is an error', args: { names: 'Ada\nBob', teams: 3 }, expect: { error: 'Cannot make 3 teams' } },
+  ],
+  'tournament-bracket': [
+    {
+      title: 'six teams: the top two seeds get byes',
+      args: { teams: 'Ada\nBob\nCy\nDee\nEve\nFay' },
+      expect: { text: 'Quarter-finals\nAda (1) has a bye\nMatch 1: Dee (4) v Eve (5)\nBob (2) has a bye\nMatch 2: Cy (3) v Fay (6)\n\nSemi-finals\nMatch 3: Ada (1) v Winner of match 1\nMatch 4: Bob (2) v Winner of match 2\n\nFinal\nMatch 5: Winner of match 3 v Winner of match 4', data: { matches: 5 } },
+      source: 'standard 8-place seeding 1-8, 4-5, 2-7, 3-6; seeds 7 and 8 are byes',
+    },
+    {
+      title: 'round robin, odd count: one team rests each round',
+      args: { teams: 'Ada\nBob\nCy', type: 'round-robin' },
+      expect: { text: 'Round 1\nMatch 1: Bob v Cy\nAda rests\n\nRound 2\nMatch 2: Cy v Ada\nBob rests\n\nRound 3\nMatch 3: Ada v Bob\nCy rests', data: { matches: 3 } },
+      source: 'circle method by hand: every pair meets once',
+    },
+    { title: 'SVG drawing', args: { teams: 'Ada\nBob', output: 'svg' }, expect: { matches: '^<svg xmlns="http://www.w3.org/2000/svg"[^>]*>.*<text[^>]*>Final</text>.*Ada \\(1\\).*Bob \\(2\\).*</svg>$' } },
+    { title: 'names must differ', args: { teams: 'Ada\nada' }, expect: { error: 'different name' } },
+  ],
+  'element-lookup': [
+    { args: { query: 'Fe' }, expect: { text: 'Iron (Fe)\nAtomic number: 26\nAtomic mass: 55.845\nCategory: transition metal\nGroup: 8, period: 4, block: d\nElectron configuration: [Ar] 3d6 4s2\nState at 20 °C: solid' }, source: 'IUPAC standard atomic weight; NIST ground-state configuration' },
+    { title: 'by number: copper breaks the filling order', args: { query: '29' }, expect: { data: { symbol: 'Cu', name: 'Copper', mass: 63.546, configuration: '[Ar] 3d10 4s1', group: 11 } }, source: 'NIST ground-state configuration' },
+    { title: 'American spelling', args: { query: 'cesium' }, expect: { data: { symbol: 'Cs', number: 55, category: 'alkali metal' } }, source: 'IUPAC' },
+    { title: 'no stable isotope: mass number in brackets', args: { query: 'Tc' }, expect: { contains: ['Atomic mass: [97] (mass number of the longest-lived isotope)'] }, source: 'IUPAC' },
+    { title: 'unknown element', args: { query: 'Xy' }, expect: { error: 'No element matches' } },
+  ],
+};

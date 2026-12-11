@@ -1,0 +1,54 @@
+// "Glitch" (zalgo) text: Unicode combining marks stacked on each character, and
+// the reverse, which strips them again.
+import { ToolError, type Engine } from '../../registry.ts';
+import { randomSource } from '../design/util.ts';
+
+const span = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+// Combining Diacritical Marks (U+0300-U+036F), sorted by where they sit on the letter.
+const ABOVE = [...span(0x0300, 0x0315), ...span(0x033d, 0x0344), 0x0346, ...span(0x034a, 0x034c), ...span(0x0350, 0x0352), 0x0357, 0x035b, ...span(0x0363, 0x036f)];
+const BELOW = [...span(0x0316, 0x0319), ...span(0x031c, 0x0333), ...span(0x0339, 0x033c), 0x0345, ...span(0x0347, 0x0349), 0x034d, 0x034e, ...span(0x0353, 0x0356), 0x0359, 0x035a];
+const MIDDLE = span(0x0334, 0x0338);
+
+/** Combining marks from the blocks that glitch text draws on (and the remover strips). */
+const COMBINING = /[̀-ͯ҃-҉᪰-᫿᷀-᷿⃐-⃿︠-︯]/gu;
+
+export const glitchText: Engine = {
+  id: 'glitch-text',
+  params: {
+    input: { type: 'text', description: 'The text.', required: true },
+    mode: { type: 'enum', values: ['add', 'remove'], description: 'add: stack combining marks on every letter, digit and symbol; remove: delete combining marks.', default: 'add' },
+    intensity: { type: 'number', description: 'With add: the most marks put above (and below) each character, 1 to 20. Each character gets a random number from 0 up to this.', default: 4 },
+    above: { type: 'boolean', description: 'With add: put marks above the characters.', default: true },
+    middle: { type: 'boolean', description: 'With add: also strike through some characters with overlay marks.', default: false },
+    below: { type: 'boolean', description: 'With add: put marks below the characters.', default: true },
+    seed: { type: 'string', description: 'Any text; the same seed gives the same result. Empty for a different result each time.', default: '' },
+  },
+  run({ input, mode, intensity, above, middle, below, seed }) {
+    const text = String(input);
+    if (mode === 'remove') {
+      let removed = 0;
+      const out = text.replace(COMBINING, () => { removed++; return ''; });
+      return { text: out, data: { removed } };
+    }
+    if (!Number.isInteger(intensity) || intensity < 1 || intensity > 20) throw new ToolError('"intensity" must be a whole number from 1 to 20');
+    if (!above && !middle && !below) throw new ToolError('Turn on at least one of above, middle and below');
+    const random = randomSource(seed);
+    const pick = (list: number[]) => String.fromCodePoint(list[Math.floor(random() * list.length)]!);
+    let added = 0;
+    let out = '';
+    for (const char of text) {
+      out += char;
+      // Whitespace and existing marks are left alone, so words stay apart and accents stay put.
+      if (/\s/u.test(char) || /\p{M}/u.test(char)) continue;
+      const stacks: [boolean, number[], number][] = [[above, ABOVE, intensity], [middle, MIDDLE, 1], [below, BELOW, intensity]];
+      for (const [on, list, most] of stacks) {
+        if (!on) continue;
+        const count = Math.floor(random() * (most + 1));
+        for (let i = 0; i < count; i++) out += pick(list);
+        added += count;
+      }
+    }
+    return { text: out, data: { marksAdded: added } };
+  },
+};

@@ -8,6 +8,7 @@ export const KEYS = {
   sidebar: `${PREFIX}sidebar`,
   recent: `${PREFIX}recent`,
   favourites: `${PREFIX}favourites`,
+  flashcards: `${PREFIX}flashcards`,
 } as const;
 
 export const RECENT_LIMIT = 20;

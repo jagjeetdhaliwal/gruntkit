@@ -133,7 +133,7 @@ test('document aliases print the heading their name promises', async () => {
 
 test('app aliases preset only settings their app reads', () => {
   // Apps are browser-only, so the keys each one reads are listed here; test/browser checks the pages.
-  const reads: Record<string, string[]> = { timer: ['hours', 'minutes', 'seconds'], 'csv-chart': ['kind'] };
+  const reads: Record<string, string[]> = { timer: ['hours', 'minutes', 'seconds'], 'csv-chart': ['kind'], 'symbols-copy-paste': ['group'] };
   for (const alias of aliases.filter((entry) => entry.app && entry.preset)) {
     assert.ok(reads[alias.target], `${alias.id}: ${alias.target} does not read presets`);
     for (const key of Object.keys(alias.preset!)) assert.ok(reads[alias.target]!.includes(key), `${alias.id}: ${alias.target} ignores "${key}"`);

@@ -19,6 +19,7 @@ export const APP_IDS = [
   'pdf-viewer', 'pdf-presentation', 'pdf-organizer', 'pdf-editor', 'pdf-annotate', 'pdf-studio',
   'tone-generator', 'noise-generator', 'frequency-sweep', 'binaural-beats', 'dtmf-generator', 'metronome',
   'voice-recorder', 'webcam-recorder', 'screen-recorder', 'webcam-photo',
+  'symbols-copy-paste', 'typing-test', 'click-speed-test', 'flashcards', 'periodic-table',
 ];
 
 const unescape = (text: string) => text.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');

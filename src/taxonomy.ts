@@ -98,6 +98,9 @@ export const SECTIONS: Section[] = [
       group('extract', 'Extract', 'extract-emails=Emails, extract-urls=URLs, extract-phone-numbers=Phone numbers, extract-numbers=Numbers, extract-hashtags=Hashtags, extract-mentions=Mentions, markdown-link-extractor=Markdown links'),
       group('markdown', 'Markdown & documents', 'markdown-to-html=Markdown to HTML, html-to-markdown=HTML to Markdown, markdown-toc=Table of contents, markdown-formatter=Format Markdown, latex-editor=LaTeX editor, lorem-ipsum=Lorem ipsum'),
       group('fancy', 'Fancy text', 'fancy-text-generator=Fancy text, bold-text-generator=Bold, italic-text-generator=Italic, cursive-text-generator=Cursive, strikethrough-text=Strikethrough, upside-down-text=Upside down, small-caps-text=Small caps, bubble-text=Bubble'),
+      group('symbols', 'Symbols & glitch text', 'symbols-copy-paste=Symbols to copy, symbol-search=Find a symbol, glitch-text=Glitch text, glitch-text-remover=Remove glitch text'),
+      group('lists', 'Lists & line breaks', 'remove-line-breaks=Remove line breaks, list-to-comma=List to commas, comma-to-list=Commas to list'),
+      group('study', 'Study & practice', 'citation-generator=Citation, flashcards=Flashcards, typing-test=Typing test'),
     ],
   },
   {
@@ -143,6 +146,8 @@ export const SECTIONS: Section[] = [
       group('formats', 'Number formats', 'number-base-converter=Number bases, roman-numerals=Roman numerals, number-to-words=Number to words, amount-in-words=Amount in words'),
       group('random', 'Random', 'random-number=Number, random-picker=Pick from a list, dice-roller=Dice, coin-flip=Coin flip, random-name=Name, random-color=Colour'),
       group('codes', 'QR & barcodes', 'qr-generator=QR code, wifi-qr=Wi-Fi QR, vcard-qr=Contact QR, qr-scanner=Read a QR code, barcode-generator=Barcode, ean-barcode=EAN-13, upc-barcode=UPC-A'),
+      group('games', 'Games & draws', 'secret-santa=Secret Santa, team-generator=Teams, tournament-bracket=Tournament bracket, click-speed-test=Click speed'),
+      group('science', 'Science', 'periodic-table=Periodic table, element-lookup=Element lookup'),
     ],
   },
   {
