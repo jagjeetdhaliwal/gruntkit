@@ -4,6 +4,7 @@ import { ToolError, type Engine } from '../../registry.ts';
 import { countSentences } from '../text/analyze.ts';
 import { splitLines } from '../text/shared.ts';
 import { graphemes } from './transform.ts';
+import { CMU_CREDIT, loadPronunciations } from '../everyday/pronounce.ts';
 
 const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
 export const wordsOf = (text: string): string[] => text.match(WORD) ?? [];
@@ -185,19 +186,41 @@ export function syllables(word: string): number {
 export const syllableCounter: Engine = {
   id: 'syllable-counter',
   params: {
-    input: { type: 'text', description: 'The words or lines to count. Counts are estimates from English spelling rules.', required: true },
+    input: { type: 'text', description: 'The words or lines to count. Words the CMU Pronouncing Dictionary does not have are estimated from spelling rules.', required: true },
     pattern: { type: 'string', description: 'Optional syllables each line should have, separated by commas, such as 5,7,5 for a haiku; empty lines are skipped.', default: '' },
     showWords: { type: 'boolean', description: 'List every word with its count.', default: false },
   },
-  run({ input, pattern, showWords }) {
+  async run({ input, pattern, showWords }, platform) {
     const lines = splitLines(input).lines.filter((line) => line.trim() !== '');
     if (lines.length === 0) throw new ToolError('Type some words to count');
+    const { byWord } = await loadPronunciations(platform);
+    const estimated = new Set<string>();
+    // The dictionary's count, the fewest of its pronunciations (fire, every), with any others it lists;
+    // the spelling rules for words it lacks.
+    const count = (part: string): { syllables: number; also?: number[] } => {
+      const sounds = byWord.get(part);
+      if (sounds) {
+        const counts = [...new Set(sounds.map((s) => s.syllables))].sort((a, b) => a - b);
+        return counts.length > 1 ? { syllables: counts[0]!, also: counts.slice(1) } : { syllables: counts[0]! };
+      }
+      // A contraction the dictionary lacks counts as its first part (would've as would).
+      const apostrophe = part.indexOf("'");
+      if (apostrophe > 0) return count(part.slice(0, apostrophe));
+      const n = syllables(part);
+      if (n > 0) estimated.add(part);
+      return { syllables: n };
+    };
     const rows = lines.map((line) => {
-      const words = wordsOf(line).map((word) => ({ word, syllables: word.split(/['’-]/).reduce((sum, part) => sum + syllables(part), 0) }));
+      const words = wordsOf(line).map((word) => {
+        const parts = word.toLowerCase().replace(/’/g, "'").split('-').map((part) => part.replace(/^'+|'+$/g, '')).filter(Boolean).map(count);
+        const also = parts.length === 1 && parts[0]!.also ? { also: parts[0]!.also } : {};
+        return { word, syllables: parts.reduce((sum, p) => sum + p.syllables, 0), ...also };
+      });
       return { line, syllables: words.reduce((sum, w) => sum + w.syllables, 0), words };
     });
     const total = rows.reduce((sum, r) => sum + r.syllables, 0);
-    const out = rows.map((r) => `${r.syllables}\t${r.line.trim()}${showWords ? `\n\t${r.words.map((w) => `${w.word} ${w.syllables}`).join(', ')}` : ''}`);
+    const shown = (w: { word: string; syllables: number; also?: number[] }) => `${w.word} ${w.syllables}${w.also ? ` (or ${w.also.join(' or ')})` : ''}`;
+    const out = rows.map((r) => `${r.syllables}\t${r.line.trim()}${showWords ? `\n\t${r.words.map(shown).join(', ')}` : ''}`);
     const data: Record<string, unknown> = { total, lines: rows.map(({ line, syllables: s, words }) => ({ line: line.trim(), syllables: s, words })) };
     let verdict = '';
     if (String(pattern).trim() !== '') {
@@ -210,7 +233,10 @@ export const syllableCounter: Engine = {
       data.pattern = want;
       verdict = problems.length === 0 ? `\n\nFits the ${want.join('-')} pattern.` : `\n\nDoes not fit the ${want.join('-')} pattern: ${problems.join('; ')}.`;
     }
-    return { text: `${out.join('\n')}\n\nTotal: ${total} syllable${total === 1 ? '' : 's'}${verdict}`, data };
+    const guesses = [...estimated];
+    data.estimated = guesses;
+    const note = guesses.length ? `\n\nEstimated from spelling, not in the ${CMU_CREDIT}: ${guesses.join(', ')}.` : '';
+    return { text: `${out.join('\n')}\n\nTotal: ${total} syllable${total === 1 ? '' : 's'}${verdict}${note}`, data };
   },
 };
 

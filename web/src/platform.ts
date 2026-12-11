@@ -116,3 +116,11 @@ const openpgp = () => (pgp ??= import('../../node_modules/openpgp/dist/openpgp.m
   .catch((error: unknown) => { pgp = undefined; throw error; }));
 
 export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange, wordList, babyNames, icons, openpgp };
+// The CMU Pronouncing Dictionary rhyme data (about 1.7 MB, 620 KB gzipped) is a separate file, fetched only when a rhyme or syllable tool runs.
+async function pronunciations(): Promise<string> {
+  const url = (await import('../../src/data/cmudict-rhymes.txt?url')).default;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`the pronunciation data could not be loaded (${response.status})`);
+  return response.text();
+}
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange, wordList, babyNames, icons, pronunciations };

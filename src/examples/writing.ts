@@ -175,6 +175,12 @@ export const writingExamples: Examples = {
       expect: { text: '5\tAn old silent pond\n7\tA frog jumps into the pond\n5\tSplash! Silence again.\n\nTotal: 17 syllables\n\nFits the 5-7-5 pattern.', data: { matches: true } },
       source: 'dictionary syllable counts',
     },
+    {
+      title: 'words said more than one way, and one the dictionary lacks',
+      args: { input: 'Our fire burned for every hour\nFlimbrous clouds drift by', showWords: true },
+      expect: { text: '7\tOur fire burned for every hour\n\tOur 1 (or 2), fire 1 (or 2), burned 1, for 1, every 2 (or 3), hour 1 (or 2)\n5\tFlimbrous clouds drift by\n\tFlimbrous 2, clouds 1, drift 1, by 1\n\nTotal: 12 syllables\n\nEstimated from spelling, not in the CMU Pronouncing Dictionary (BSD): flimbrous.', data: { estimated: ['flimbrous'] } },
+      source: 'CMU Pronouncing Dictionary: fire F AY1 ER0 and F AY1 R; the fewest syllables is given first',
+    },
     { title: 'a line that does not fit', args: { input: 'One two\nthree', pattern: '5,7,5' }, expect: { contains: ['Does not fit the 5-7-5 pattern: 2 lines, expected 3; line 1 has 2, expected 5; line 2 has 1, expected 7.'], data: { matches: false } }, source: HAND },
   ],
   'palindrome-checker': [

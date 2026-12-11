@@ -491,6 +491,22 @@ test('the baby-name data is fetched only when the baby-name tool runs, and its e
   await expect(page.getByLabel('Output')).toContainText('Best rank: 1, in 2019-2025');
 });
 
+test('the CMU rhyme data is fetched only when a rhyme or syllable tool runs, and their examples pass', async ({ page }) => {
+  const fetched: string[] = [];
+  page.on('request', (request) => { if (/\/assets\/cmudict-rhymes-[\w-]+\.txt$/.test(new URL(request.url()).pathname)) fetched.push(request.url()); });
+  await openPage(page, '/word-counter');
+  expect(fetched).toEqual([]);
+  await page.goto('/selftest/rhyme-finder');
+  await expect(page.getByRole('status')).toContainText(/\b5 passed, 0 failed/, { timeout: 30_000 });
+  expect(fetched).toHaveLength(1);
+  await page.goto('/selftest/syllable-counter');
+  await expect(page.getByRole('status')).toContainText(/\b4 passed, 0 failed/, { timeout: 30_000 });
+
+  await openPage(page, '/rhyme-finder');
+  await page.getByLabel('word (required)').fill('blue');
+  await expect(page.getByLabel('Output')).toContainText('through');
+});
+
 test('the icon set is fetched only when icon-finder runs, and the brand and social examples pass in the browser', async ({ page }) => {
   const fetched: string[] = [];
   page.on('request', (request) => { if (/\/assets\/lucide-icons-[\w-]+\.txt$/.test(new URL(request.url()).pathname)) fetched.push(request.url()); });

@@ -71,6 +71,8 @@ export interface Platform {
   openpgp?: () => Promise<OpenPgp>;
   /** The Lucide icon set in compact text form (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
   icons?: () => Promise<string>;
+  /** Rhyme sounds and syllable counts from the CMU Pronouncing Dictionary (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
+  pronunciations?: () => Promise<string>;
 }
 
 /** A file in a media job's working directory. */
