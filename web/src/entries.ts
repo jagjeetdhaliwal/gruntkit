@@ -44,6 +44,9 @@ export const loaders: Record<string, () => Promise<Record<string, unknown>>> = {
   sheets: () => import('../../src/tools/sheets.ts'),
   documents: () => import('../../src/tools/documents.ts'),
   everyday: () => import('../../src/tools/everyday.ts'),
+  codecs: () => import('../../src/tools/codecs.ts'),
+  hashing: () => import('../../src/tools/hashing.ts'),
+  auth: () => import('../../src/tools/auth.ts'),
 };
 
 export async function loadTool(id: string): Promise<Tool | undefined> {

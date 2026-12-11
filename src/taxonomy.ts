@@ -109,7 +109,10 @@ export const SECTIONS: Section[] = [
     verbs: 'Format · minify · encode · decode · generate',
     featured: [{ id: 'html-playground', kicker: 'Playground · in your browser' }, { id: 'base64-encode', kicker: 'Most used' }],
     groups: [
-      group('encode', 'Encode & decode', 'base64-encode=Base64 encode, base64-decode=Base64 decode, url-encode=URL encode, url-decode=URL decode, html-entities=HTML encode, html-decode=HTML decode, json-escape=JSON escape, json-unescape=JSON unescape, hex-encoder=Hex encode, hex-decoder=Hex decode, base32-encoder=Base32, binary-converter=To binary, ascii-converter=To ASCII codes, octal-converter=To octal, unicode-converter=Unicode escape, code-point-converter=Code points, unicode-inspector=Inspect Unicode, rot13=ROT13, morse-code=Morse code'),
+      group('encode', 'Encode & decode', 'base64-encode=Base64 encode, base64-decode=Base64 decode, url-encode=URL encode, url-decode=URL decode, html-entities=HTML encode, html-decode=HTML decode, json-escape=JSON escape, json-unescape=JSON unescape, hex-encoder=Hex encode, hex-decoder=Hex decode, base32-encoder=Base32, binary-converter=To binary, ascii-converter=To ASCII codes, octal-converter=To octal, unicode-converter=Unicode escape, code-point-converter=Code points, unicode-inspector=Inspect Unicode, rot13=ROT13, morse-code=Morse code, base58-encoder=Base58, base85-encoder=Base85 / Ascii85, base45-encoder=Base45, quoted-printable=Quoted-printable, punycode-converter=Punycode, string-escape=Escape for code'),
+      group('hashes', 'Hashes & checksums', 'hash-blake3=BLAKE3 / BLAKE2, crc32-checksum=CRC and Adler-32, sri-hash=SRI hash, argon2-hash=Argon2, scrypt-hash=scrypt, pbkdf2-hash=PBKDF2, htpasswd-generator=.htpasswd'),
+      group('certs', 'Certificates & keys', 'x509-decoder=Decode a certificate, csr-generator=Make a CSR, self-signed-cert=Self-signed certificate, pem-jwk-converter=PEM and JWK, ssh-key-fingerprint=SSH fingerprint, jwt-verify=Verify a JWT'),
+      group('auth', 'Auth & security headers', 'pkce-generator=PKCE, oauth-url-builder=OAuth URL, saml-decoder=Decode SAML, basic-auth-header=Basic auth header, cookie-parser=Parse cookies, csp-builder=CSP'),
       group('format', 'Format & minify', 'css-formatter=Format CSS, css-minifier=Minify CSS, html-formatter=Format HTML, html-minifier=Minify HTML, sql-formatter=Format SQL, sql-minifier=Minify SQL, xml-formatter=Format XML, xml-validator=Validate XML, yaml-formatter=Format YAML, code-to-image=Code to image'),
       group('json', 'JSON & YAML', 'json-path=JSONPath, json-flatten=Flatten JSON, json-unflatten=Unflatten JSON, json-to-typescript=To TypeScript, json-to-go=To Go, json-to-rust=To Rust, json-to-python=To Python, json-to-pydantic=To Pydantic, json-to-java=To Java, json-to-kotlin=To Kotlin, json-to-csharp=To C#, json-to-swift=To Swift, json-to-dart=To Dart, json-to-zod=To Zod, json-to-php=To PHP, yaml-to-json=YAML to JSON, json-to-yaml=JSON to YAML'),
       group('generate', 'Generate', 'mock-data-generator=Mock data, csv-to-sql=CSV to SQL, json-to-sql=JSON to SQL, sql-in-clause=SQL IN list, hash-generator=Hashes, nanoid-generator=Nano ID, jwt-generator=Sign a JWT, gitignore-generator=.gitignore, docker-run-to-compose=docker run to Compose'),
@@ -249,6 +252,7 @@ export const COMMON_JOBS: { title: string; blurb: string; id: string }[] = [
 export const HEAVY = new Set([
   'rsa-key-generator', 'ssh-key-generator', 'key-pair-generator', 'encrypt-text', 'decrypt-text',
   'text-to-pdf', 'markdown-to-pdf', 'html-to-pdf', 'code-to-image', 'jwt-generator',
+  'argon2-hash', 'scrypt-hash', 'pbkdf2-hash', 'htpasswd-generator', 'csr-generator', 'self-signed-cert',
 ]);
 
 interface Placement { section: Section; group: JobGroup; label: string }

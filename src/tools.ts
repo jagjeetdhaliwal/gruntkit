@@ -19,6 +19,9 @@ import { numbersTools } from './tools/numbers.ts';
 import { sheetsTools } from './tools/sheets.ts';
 import { documentsTools } from './tools/documents.ts';
 import { everydayTools } from './tools/everyday.ts';
+import { codecsTools } from './tools/codecs.ts';
+import { hashingTools } from './tools/hashing.ts';
+import { authTools } from './tools/auth.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -27,7 +30,7 @@ export const groups: Record<string, Tool[]> = {
   core: coreTools, data: dataTools, developer: developerTools, text: textTools, calc: calcTools, convert: convertTools,
   design: designTools, pdf: pdfTools, files: filesTools, images: imagesTools, compose: composeTools, 'pdf-render': pdfRenderTools, 'pdf-security': pdfSecurityTools, 'pdf-office': pdfOfficeTools, format: formatTools,
   media: mediaTools, numbers: numbersTools, sheets: sheetsTools, documents: documentsTools,
-  everyday: everydayTools,
+  everyday: everydayTools, codecs: codecsTools, hashing: hashingTools, auth: authTools,
 };
 
 /** Every tool, in one list. */
