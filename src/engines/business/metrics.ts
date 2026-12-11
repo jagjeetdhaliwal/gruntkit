@@ -1,0 +1,543 @@
+// Business metrics: SaaS unit economics, runway, cap tables, stock and cash cycles, survey scores, team costs.
+import type { Engine } from '../../registry.ts';
+import { normalQuantile } from '../calc/probability.ts';
+import { clean, need, num as numParam, optNum, out, roundTo } from '../calc/util.ts';
+import {
+  ONE, cents, div, fromCents, fx, money, mul, num, round, share, table, toCents,
+} from '../money/fixed.ts';
+import { amountText, fields, lines } from './shared.ts';
+
+const r2 = (x: number) => roundTo(x, 2);
+
+// ----- LTV and CAC -----
+
+export const ltvCac: Engine = {
+  id: 'business-ltv-cac',
+  params: {
+    monthlyRevenuePerCustomer: numParam('Average revenue per customer (or account) per month (ARPA).'),
+    grossMarginPercent: numParam('Gross margin in percent: the share of revenue left after the cost of serving the customer.', 100),
+    monthlyChurnPercent: numParam('Share of customers lost each month, in percent.'),
+    cac: numParam('Customer acquisition cost: sales and marketing spend divided by new customers won.'),
+  },
+  run({ monthlyRevenuePerCustomer, grossMarginPercent, monthlyChurnPercent, cac }) {
+    need(monthlyRevenuePerCustomer > 0, '"monthlyRevenuePerCustomer" must be greater than 0');
+    need(grossMarginPercent > 0 && grossMarginPercent <= 100, '"grossMarginPercent" must be above 0 and at most 100');
+    need(monthlyChurnPercent > 0 && monthlyChurnPercent <= 100, '"monthlyChurnPercent" must be above 0 and at most 100');
+    need(cac >= 0, '"cac" must be 0 or greater');
+    const margin = fx(monthlyRevenuePerCustomer) * fx(grossMarginPercent) / (100n * ONE);
+    const churn = fx(monthlyChurnPercent) / 100n;
+    const ltv = div(margin, churn);
+    const ratio = cac > 0 ? round(div(ltv, fx(cac)), 2) : undefined;
+    return out({
+      customerLifetimeMonths: round(div(ONE, churn), 2),
+      grossProfitPerMonth: round(margin, 2),
+      ltv: round(ltv, 2),
+      ltvToCac: ratio,
+      cacPaybackMonths: round(div(fx(cac), margin), 2),
+      verdict: ratio === undefined ? undefined : ratio >= 3 ? 'healthy: LTV is at least 3 times CAC' : ratio >= 1 ? 'thin: LTV is below 3 times CAC' : 'losing money: each customer costs more to win than they bring in',
+    });
+  },
+};
+
+// ----- churn and retention -----
+
+export const churnRate: Engine = {
+  id: 'business-churn',
+  params: {
+    customersAtStart: numParam('Customers at the start of the period.'),
+    customersLost: optNum('Customers who left during the period. Give this, or customersAtEnd and newCustomers.'),
+    customersAtEnd: optNum('Customers at the end of the period.'),
+    newCustomers: numParam('Customers won during the period (used with customersAtEnd).', 0),
+    periodMonths: numParam('Length of the period in months, to convert to a monthly and a yearly rate.', 1),
+    startingMrr: optNum('Recurring revenue at the start of the period, for revenue retention.'),
+    expansionMrr: numParam('Recurring revenue added by existing customers (upgrades).', 0),
+    contractionMrr: numParam('Recurring revenue lost to downgrades.', 0),
+    churnedMrr: numParam('Recurring revenue lost to customers who left.', 0),
+  },
+  run({ customersAtStart, customersLost, customersAtEnd, newCustomers, periodMonths, startingMrr, expansionMrr, contractionMrr, churnedMrr }) {
+    need(Number.isInteger(customersAtStart) && customersAtStart > 0, '"customersAtStart" must be a whole number above 0');
+    need(Number.isInteger(periodMonths) && periodMonths >= 1 && periodMonths <= 120, '"periodMonths" must be a whole number from 1 to 120');
+    let lost = customersLost;
+    if (lost === undefined) {
+      need(customersAtEnd !== undefined, 'Give customersLost, or customersAtEnd (with newCustomers)');
+      lost = customersAtStart + newCustomers - customersAtEnd;
+    }
+    need(Number.isInteger(lost) && lost >= 0 && lost <= customersAtStart, `Customers lost (${lost}) must be a whole number from 0 to customersAtStart`);
+    const rate = lost / customersAtStart;
+    const monthly = periodMonths === 1 ? rate : 1 - Math.pow(1 - rate, 1 / periodMonths);
+    const result: Record<string, unknown> = {
+      customersLost: lost,
+      churnPercent: r2(rate * 100),
+      retentionPercent: r2(100 - rate * 100),
+      monthlyChurnPercent: periodMonths === 1 ? undefined : r2(monthly * 100),
+      annualChurnPercent: r2((1 - Math.pow(1 - monthly, 12)) * 100),
+      averageLifetimeMonths: monthly > 0 ? r2(1 / monthly) : undefined,
+    };
+    if (startingMrr !== undefined) {
+      const start = cents(startingMrr, 'startingMrr');
+      need(start > 0n, '"startingMrr" must be greater than 0');
+      const kept = start - cents(contractionMrr, 'contractionMrr') - cents(churnedMrr, 'churnedMrr');
+      need(kept >= 0n, 'Contraction and churned revenue cannot be more than startingMrr');
+      const net = kept + cents(expansionMrr, 'expansionMrr');
+      Object.assign(result, {
+        grossRevenueRetentionPercent: round(div(fromCents(kept) * 100n, fromCents(start)), 2),
+        netRevenueRetentionPercent: round(div(fromCents(net) * 100n, fromCents(start)), 2),
+        endingMrrFromExisting: num(net),
+      });
+    }
+    return out(result);
+  },
+};
+
+// ----- MRR and ARR -----
+
+const INTERVALS: Record<string, number> = { weekly: 52, monthly: 12, month: 12, quarterly: 4, quarter: 4, 'half-yearly': 2, annual: 1, annually: 1, yearly: 1, year: 1 };
+
+export const mrrArr: Engine = {
+  id: 'business-mrr',
+  params: {
+    subscriptions: { type: 'text', required: true, description: 'One plan per line: "name, price, billing interval, customers", such as "Pro, 290, annual, 40". Intervals: weekly, monthly, quarterly, half-yearly, annual. Customers defaults to 1.' },
+  },
+  run({ subscriptions }) {
+    const rows = lines(subscriptions);
+    need(rows.length > 0, 'List at least one plan, such as "Basic, 10, monthly, 120"');
+    let annual = 0n;
+    let count = 0;
+    const body: string[][] = [];
+    const plans = rows.map(({ line, at }) => {
+      const parts = fields(line);
+      need(parts.length >= 3 && parts.length <= 4, `Line ${at} ("${line.slice(0, 40)}") must be "name, price, interval, customers"`);
+      const price = cents(amountText(parts[1]!, `Line ${at} price`), `Line ${at} price`);
+      const per = INTERVALS[parts[2]!.toLowerCase()];
+      need(per, `Line ${at}: the interval must be weekly, monthly, quarterly, half-yearly or annual (got "${parts[2]}")`);
+      const customers = parts[3] === undefined ? 1 : amountText(parts[3], `Line ${at} customers`);
+      need(Number.isInteger(customers) && customers >= 0, `Line ${at}: customers must be a whole number`);
+      const yearly = price * BigInt(per) * BigInt(customers);
+      annual += yearly;
+      count += customers;
+      const mrr = toCents(fromCents(yearly) / 12n);
+      body.push([parts[0]!, String(customers), money(mrr), money(yearly)]);
+      return { name: parts[0]!, customers, mrr: num(mrr), arr: num(yearly) };
+    });
+    const mrr = toCents(fromCents(annual) / 12n);
+    const arpa = count ? toCents(fromCents(annual) / BigInt(12 * count)) : undefined;
+    const head = [`MRR: ${money(mrr)}`, `ARR: ${money(annual)}`, `customers: ${count}`, ...(arpa === undefined ? [] : [`ARPA per month: ${money(arpa)}`])];
+    return {
+      text: [...head, '', table(['plan', 'customers', 'MRR', 'ARR'], body)].join('\n'),
+      data: { mrr: num(mrr), arr: num(annual), customers: count, arpa: arpa === undefined ? undefined : num(arpa), plans },
+    };
+  },
+};
+
+// ----- burn and runway -----
+
+function addMonths(start: string, months: number): string {
+  const [y, m] = start.split('-').map(Number) as [number, number];
+  const index = y * 12 + (m - 1) + months;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+}
+
+export const burnRunway: Engine = {
+  id: 'business-runway',
+  params: {
+    cash: numParam('Cash in the bank now.'),
+    monthlyExpenses: numParam('Spending per month: payroll, rent, tools and everything else.'),
+    monthlyRevenue: numParam('Revenue collected per month.', 0),
+    revenueGrowthPercent: numParam('Monthly growth of revenue in percent.', 0),
+    expenseGrowthPercent: numParam('Monthly growth of spending in percent.', 0),
+    startMonth: { type: 'string', description: 'The first month of the forecast, YYYY-MM, to name the month the cash runs out.', default: '' },
+  },
+  run({ cash, monthlyExpenses, monthlyRevenue, revenueGrowthPercent, expenseGrowthPercent, startMonth }) {
+    let balance = cents(cash, 'cash');
+    let spend = fromCents(cents(monthlyExpenses, 'monthlyExpenses'));
+    let income = fromCents(cents(monthlyRevenue, 'monthlyRevenue'));
+    const start = String(startMonth ?? '').trim();
+    need(!start || /^\d{4}-(0[1-9]|1[0-2])$/.test(start), '"startMonth" must be YYYY-MM, such as 2027-01');
+    need(Math.abs(revenueGrowthPercent) <= 100 && Math.abs(expenseGrowthPercent) <= 100, 'Growth rates must be from -100 to 100 percent');
+    const firstBurn = toCents(spend - income);
+    const growRevenue = ONE + fx(revenueGrowthPercent) / 100n;
+    const growSpend = ONE + fx(expenseGrowthPercent) / 100n;
+    const result: Record<string, unknown> = { netBurnFirstMonth: num(firstBurn), grossBurnFirstMonth: num(toCents(spend)) };
+    let months = 0;
+    let runway: number | undefined;
+    while (months < 600) {
+      const net = toCents(income - spend);
+      if (balance + net < 0n) {
+        // Part of this month is covered.
+        runway = months + Number(balance * 100n / -net) / 100;
+        break;
+      }
+      balance += net;
+      months++;
+      if (balance === 0n) { runway = months; break; }
+      income = mul(income, growRevenue);
+      spend = mul(spend, growSpend);
+    }
+    if (runway === undefined) {
+      Object.assign(result, { runwayMonths: null, outlook: 'The cash does not run out within 50 years at these figures.' });
+    } else {
+      Object.assign(result, {
+        runwayMonths: runway,
+        fullMonthsCovered: Math.floor(runway),
+        lastFundedMonth: start && runway >= 1 ? addMonths(start, Math.floor(runway) - 1) : undefined,
+        cashRunsOutIn: start ? addMonths(start, Math.floor(runway)) : undefined,
+      });
+    }
+    return out(result);
+  },
+};
+
+// ----- cap table -----
+
+interface Holder { name: string; shares: bigint }
+
+const pctOf = (part: bigint, whole: bigint): number => round(div(BigInt(part) * 100n * ONE, BigInt(whole) * ONE), 4);
+
+export const capTable: Engine = {
+  id: 'business-cap-table',
+  params: {
+    holders: { type: 'text', required: true, description: 'Shareholders now, one per line: "name, shares", such as "Asha, 6000000". Include an existing option pool under the pool name.' },
+    rounds: { type: 'text', default: '', description: 'Priced rounds in order, one per line: "name, investment, pre-money valuation, option pool %", such as "Seed, 1000000, 4000000, 10". The pool % is the target share of the post-money total, topped up before the round (it dilutes existing holders only); leave it out to add no pool.' },
+    poolName: { type: 'string', description: 'The holder line that is the option pool.', default: 'Option pool' },
+  },
+  run({ holders, rounds, poolName }) {
+    const pool = String(poolName).trim() || 'Option pool';
+    const cap: Holder[] = [];
+    for (const { line, at } of lines(holders)) {
+      const parts = fields(line);
+      need(parts.length === 2, `Holder line ${at} ("${line.slice(0, 40)}") must be "name, shares"`);
+      const shares = amountText(parts[1]!, `Holder line ${at} shares`);
+      need(Number.isSafeInteger(shares) && shares >= 0, `Holder line ${at}: shares must be a whole number`);
+      need(!cap.some((h) => h.name === parts[0]), `Holder "${parts[0]}" is listed twice`);
+      cap.push({ name: parts[0]!, shares: BigInt(shares) });
+    }
+    need(cap.length > 0, 'List at least one shareholder, such as "Founder, 1000000"');
+    const total = () => cap.reduce((sum, h) => sum + h.shares, 0n);
+    need(total() > 0n, 'The shareholders must hold at least one share');
+    const history: Record<string, unknown>[] = [];
+    const text: string[] = [];
+    const snapshot = () => cap.map((h) => ({ name: h.name, shares: Number(h.shares), percent: pctOf(h.shares, total()) }));
+    const show = (title: string) => {
+      const t = total();
+      text.push(title, table(['holder', 'shares', 'percent'], [...cap.map((h) => [h.name, h.shares.toLocaleString('en-US'), pctOf(h.shares, t).toFixed(4)]), ['total', t.toLocaleString('en-US'), '100.0000']]), '');
+    };
+    show('Before any round');
+    for (const { line, at } of lines(rounds)) {
+      const parts = fields(line);
+      need(parts.length === 3 || parts.length === 4, `Round line ${at} ("${line.slice(0, 40)}") must be "name, investment, pre-money, pool %"`);
+      const invest = cents(amountText(parts[1]!, `Round line ${at} investment`), 'investment');
+      const pre = cents(amountText(parts[2]!, `Round line ${at} pre-money`), 'pre-money');
+      need(invest > 0n && pre > 0n, `Round line ${at}: investment and pre-money must be above 0`);
+      const poolPercent = parts[3] === undefined ? undefined : amountText(parts[3].replace(/%$/, ''), `Round line ${at} pool %`);
+      const before = total();
+      let poolRow = cap.find((h) => h.name === pool);
+      let added = 0n;
+      if (poolPercent !== undefined) {
+        // Investor share f = I / (pre + I). New pool X makes (P + X) / post = p, where post = (S + X) / (1 - f):
+        // X = (p S - P (1 - f)) / (1 - f - p), in exact rationals and rounded up to whole shares.
+        const p = fx(poolPercent) / 100n;
+        const keep = div(fromCents(pre), fromCents(pre + invest));
+        need(p >= 0n && p < keep, `Round line ${at}: the pool % must be below the share left after the round (${round(keep * 100n, 2)}%)`);
+        const held = poolRow?.shares ?? 0n;
+        const numer = mul(p, before * ONE) - mul(keep, held * ONE);
+        if (numer > 0n) {
+          const denom = keep - p;
+          added = (numer + denom - 1n) / denom;
+          if (!poolRow) { poolRow = { name: pool, shares: 0n }; cap.push(poolRow); }
+          poolRow.shares += added;
+        }
+      }
+      const fullyDiluted = total();
+      // Price = pre-money / fully diluted shares before the money; investor shares rounded down.
+      const bought = (invest * fullyDiluted) / pre;
+      const name = parts[0]!;
+      const investor = cap.find((h) => h.name === name);
+      if (investor) investor.shares += bought; else cap.push({ name, shares: bought });
+      const price = round(div(fromCents(pre), fullyDiluted * ONE), 6);
+      history.push({ round: name, pricePerShare: price, newShares: Number(bought), poolSharesAdded: Number(added), postMoney: num(pre + invest), sharesAfter: Number(total()) });
+      show(`After ${name}: ${money(invest)} at ${money(pre)} pre-money, ${price} a share${added ? `, ${added.toLocaleString('en-US')} pool shares added first` : ''}`);
+    }
+    return { text: text.join('\n').trimEnd(), data: { rounds: history, holders: snapshot(), totalShares: Number(total()) } };
+  },
+};
+
+// ----- founder equity split -----
+
+export const equitySplit: Engine = {
+  id: 'business-equity-split',
+  params: {
+    factors: { type: 'text', required: true, description: 'What counts, one per line with its weight: "factor, weight", such as "Full-time commitment, 40". Weights are relative.' },
+    scores: { type: 'text', required: true, description: 'One founder per line: "name: score, score, ..." with one score (0-10) per factor, in the order of the factors.' },
+  },
+  run({ factors, scores }) {
+    const list = lines(factors).map(({ line, at }) => {
+      const parts = fields(line);
+      need(parts.length === 2, `Factor line ${at} ("${line.slice(0, 40)}") must be "factor, weight"`);
+      const weight = amountText(parts[1]!, `Factor line ${at} weight`);
+      need(weight >= 0, `Factor line ${at}: the weight must be 0 or more`);
+      return { name: parts[0]!, weight: fx(weight) };
+    });
+    need(list.length > 0, 'List at least one factor');
+    const founders = lines(scores).map(({ line, at }) => {
+      const match = /^(.+?)\s*[:=]\s*(.+)$/.exec(line);
+      need(match, `Score line ${at} ("${line.slice(0, 40)}") must be "name: score, score, ..."`);
+      const values = match[2]!.split(/[\s,;]+/).filter(Boolean).map((v) => amountText(v, `Score line ${at}`));
+      need(values.length === list.length, `Score line ${at} has ${values.length} scores; give one for each of the ${list.length} factors`);
+      need(values.every((v) => v >= 0 && v <= 10), `Score line ${at}: scores must be from 0 to 10`);
+      return { name: match[1]!.trim(), scores: values.map(fx) };
+    });
+    need(founders.length >= 2, 'List at least two founders');
+    const weights = founders.map(() => 0n);
+    list.forEach((factor, k) => {
+      const sum = founders.reduce((acc, f) => acc + f.scores[k]!, 0n);
+      if (sum === 0n) return;
+      founders.forEach((f, i) => { weights[i]! += div(mul(factor.weight, f.scores[k]!), sum); });
+    });
+    need(weights.some((w) => w > 0n), 'Every score is 0; nothing to split');
+    // Basis points that add up to exactly 100.00%.
+    const parts = share(10000n, weights);
+    const result = founders.map((f, i) => ({ name: f.name, percent: Number(parts[i]!) / 100 }));
+    return {
+      text: table(['founder', 'percent'], result.map((r) => [r.name, r.percent.toFixed(2)])),
+      data: { split: result, factors: list.map((f) => f.name) },
+    };
+  },
+};
+
+// ----- inventory turnover -----
+
+export const inventoryTurnover: Engine = {
+  id: 'business-inventory-turnover',
+  params: {
+    costOfGoodsSold: numParam('Cost of goods sold over the period.'),
+    beginningInventory: optNum('Stock value at the start of the period (at cost).'),
+    endingInventory: optNum('Stock value at the end of the period (at cost).'),
+    averageInventory: optNum('Average stock value, instead of the start and end values.'),
+    periodDays: numParam('Days in the period.', 365),
+  },
+  run({ costOfGoodsSold, beginningInventory, endingInventory, averageInventory, periodDays }) {
+    need(costOfGoodsSold > 0, '"costOfGoodsSold" must be greater than 0');
+    need(periodDays > 0, '"periodDays" must be greater than 0');
+    let average = averageInventory;
+    if (average === undefined) {
+      need(beginningInventory !== undefined && endingInventory !== undefined, 'Give beginningInventory and endingInventory, or averageInventory');
+      average = (beginningInventory + endingInventory) / 2;
+    }
+    need(average > 0, 'The average inventory must be greater than 0');
+    const turns = costOfGoodsSold / average;
+    return out({ averageInventory: clean(average), inventoryTurnover: r2(turns), daysInventoryOutstanding: r2(periodDays / turns) });
+  },
+};
+
+// ----- reorder point and EOQ -----
+
+export const reorderPoint: Engine = {
+  id: 'business-reorder-point',
+  params: {
+    dailyDemand: numParam('Average units sold or used per day.'),
+    leadTimeDays: numParam('Days from placing an order to having the stock.'),
+    safetyStock: optNum('Extra units kept for surprises. Leave out to work it out from demandStdDev and serviceLevelPercent.'),
+    demandStdDev: optNum('Standard deviation of daily demand, in units.'),
+    serviceLevelPercent: numParam('Chance of not running out during the lead time, in percent.', 95),
+    annualDemand: optNum('Units needed per year, for the economic order quantity (EOQ).'),
+    orderCost: optNum('Fixed cost of placing one order, for EOQ.'),
+    holdingCostPerUnit: optNum('Cost of holding one unit for a year, for EOQ.'),
+  },
+  run({ dailyDemand, leadTimeDays, safetyStock, demandStdDev, serviceLevelPercent, annualDemand, orderCost, holdingCostPerUnit }) {
+    need(dailyDemand >= 0 && leadTimeDays >= 0, 'Demand and lead time must be 0 or more');
+    let safety = safetyStock ?? 0;
+    let z: number | undefined;
+    if (safetyStock === undefined && demandStdDev !== undefined) {
+      need(serviceLevelPercent > 50 && serviceLevelPercent < 100, '"serviceLevelPercent" must be above 50 and below 100');
+      z = normalQuantile(serviceLevelPercent / 100);
+      safety = Math.ceil(clean(z * demandStdDev * Math.sqrt(leadTimeDays)));
+    }
+    need(safety >= 0, '"safetyStock" must be 0 or more');
+    const leadDemand = clean(dailyDemand * leadTimeDays);
+    const result: Record<string, unknown> = {
+      leadTimeDemand: leadDemand, safetyStock: safety, reorderPoint: clean(leadDemand + safety),
+      zScore: z === undefined ? undefined : roundTo(z, 4),
+    };
+    if (annualDemand !== undefined || orderCost !== undefined || holdingCostPerUnit !== undefined) {
+      need(annualDemand !== undefined && orderCost !== undefined && holdingCostPerUnit !== undefined, 'For EOQ give annualDemand, orderCost and holdingCostPerUnit');
+      need(annualDemand > 0 && orderCost > 0 && holdingCostPerUnit > 0, 'annualDemand, orderCost and holdingCostPerUnit must be above 0');
+      const eoq = Math.sqrt((2 * annualDemand * orderCost) / holdingCostPerUnit);
+      const units = Math.max(1, Math.round(eoq));
+      Object.assign(result, {
+        economicOrderQuantity: r2(eoq), orderQuantity: units, ordersPerYear: r2(annualDemand / units),
+        yearlyOrderingAndHoldingCost: r2((annualDemand / units) * orderCost + (units / 2) * holdingCostPerUnit),
+      });
+    }
+    return out(result);
+  },
+};
+
+// ----- DSO and the cash conversion cycle -----
+
+export const dso: Engine = {
+  id: 'business-dso',
+  params: {
+    accountsReceivable: numParam('Money customers owe you at the end of the period.'),
+    creditSales: numParam('Sales made on credit during the period.'),
+    periodDays: numParam('Days in the period.', 365),
+    inventory: optNum('Stock at cost, for days inventory outstanding (DIO).'),
+    accountsPayable: optNum('Money you owe suppliers, for days payable outstanding (DPO).'),
+    costOfGoodsSold: optNum('Cost of goods sold in the period, for DIO and DPO.'),
+  },
+  run({ accountsReceivable, creditSales, periodDays, inventory, accountsPayable, costOfGoodsSold }) {
+    need(creditSales > 0, '"creditSales" must be greater than 0');
+    need(accountsReceivable >= 0 && periodDays > 0, 'Receivables must be 0 or more and periodDays above 0');
+    const days = (accountsReceivable / creditSales) * periodDays;
+    const result: Record<string, unknown> = { dsoDays: r2(days), receivablesTurnover: r2(creditSales / accountsReceivable || 0) };
+    if (accountsReceivable === 0) delete result.receivablesTurnover;
+    if (inventory !== undefined || accountsPayable !== undefined) {
+      need(costOfGoodsSold !== undefined && costOfGoodsSold > 0, 'Give costOfGoodsSold (above 0) with inventory or accountsPayable');
+      const dio = inventory === undefined ? undefined : (inventory / costOfGoodsSold) * periodDays;
+      const dpo = accountsPayable === undefined ? undefined : (accountsPayable / costOfGoodsSold) * periodDays;
+      Object.assign(result, {
+        dioDays: dio === undefined ? undefined : r2(dio),
+        dpoDays: dpo === undefined ? undefined : r2(dpo),
+        cashConversionCycleDays: dio !== undefined && dpo !== undefined ? r2(days + dio - dpo) : undefined,
+      });
+    }
+    return out(result);
+  },
+};
+
+// ----- Net Promoter Score -----
+
+export const nps: Engine = {
+  id: 'business-nps',
+  params: {
+    scores: { type: 'text', default: '', description: 'Answers to "how likely are you to recommend us?" (0-10), separated by spaces, commas or new lines.' },
+    promoters: optNum('Number answering 9 or 10, instead of listing scores.'),
+    passives: optNum('Number answering 7 or 8.'),
+    detractors: optNum('Number answering 0 to 6.'),
+  },
+  run({ scores, promoters, passives, detractors }) {
+    let p = promoters ?? 0;
+    let m = passives ?? 0;
+    let d = detractors ?? 0;
+    const listed = String(scores ?? '').split(/[\s,;]+/).filter(Boolean);
+    if (listed.length) {
+      need(promoters === undefined && passives === undefined && detractors === undefined, 'Give either scores or the three counts, not both');
+      p = 0; m = 0; d = 0;
+      for (const token of listed) {
+        const value = Number(token);
+        need(/^\d+$/.test(token) && value <= 10, `"${token}" is not a score from 0 to 10`);
+        if (value >= 9) p++; else if (value >= 7) m++; else d++;
+      }
+    }
+    for (const [name, value] of [['promoters', p], ['passives', m], ['detractors', d]] as const) need(Number.isInteger(value) && value >= 0, `"${name}" must be a whole number`);
+    const n = p + m + d;
+    need(n > 0, 'Give some scores, or the numbers of promoters, passives and detractors');
+    const pp = p / n;
+    const dd = d / n;
+    const moe = 1.96 * Math.sqrt((pp + dd - (pp - dd) ** 2) / n) * 100;
+    return out({
+      nps: r2((pp - dd) * 100), responses: n, promoters: p, passives: m, detractors: d,
+      promoterPercent: r2(pp * 100), detractorPercent: r2(dd * 100),
+      marginOfError95: r2(moe),
+    });
+  },
+};
+
+// ----- meeting cost -----
+
+export const meetingCost: Engine = {
+  id: 'business-meeting-cost',
+  params: {
+    attendees: { type: 'text', required: true, description: 'One line per person or group: "label, pay, how many", such as "Engineers, 60, 4". Pay is hourly or yearly, as set below; how many defaults to 1.' },
+    payIs: { type: 'enum', values: ['hourly', 'annual'], default: 'hourly', description: 'Whether the pay figures are hourly rates or yearly salaries.' },
+    minutes: numParam('Length of the meeting in minutes.'),
+    hoursPerYear: numParam('Paid working hours in a year, to turn salaries into hourly rates.', 2080),
+    overheadPercent: numParam('Employer costs on top of pay (taxes, pension, benefits) in percent.', 0),
+    meetingsPerYear: optNum('How often it happens in a year (52 for weekly), for the yearly cost.'),
+  },
+  run({ attendees, payIs, minutes, hoursPerYear, overheadPercent, meetingsPerYear }) {
+    need(minutes > 0 && minutes <= 24 * 60, '"minutes" must be above 0 and at most 1440');
+    need(hoursPerYear > 0, '"hoursPerYear" must be greater than 0');
+    need(overheadPercent >= 0 && overheadPercent <= 500, '"overheadPercent" must be from 0 to 500');
+    let people = 0;
+    let costFx = 0n;
+    const body: string[][] = [];
+    for (const { line, at } of lines(attendees)) {
+      const parts = fields(line);
+      need(parts.length >= 2 && parts.length <= 3, `Line ${at} ("${line.slice(0, 40)}") must be "label, pay, how many"`);
+      const pay = amountText(parts[1]!, `Line ${at} pay`);
+      const count = parts[2] === undefined ? 1 : amountText(parts[2], `Line ${at} count`);
+      need(pay >= 0 && Number.isInteger(count) && count > 0, `Line ${at}: pay must be 0 or more and the count a whole number above 0`);
+      const hourly = payIs === 'annual' ? div(fx(pay), fx(hoursPerYear)) : fx(pay);
+      const loaded = mul(hourly, ONE + fx(overheadPercent) / 100n);
+      const cost = mul(loaded, fx(minutes) / 60n) * BigInt(count);
+      costFx += cost;
+      people += count;
+      body.push([parts[0]!, String(count), money(toCents(loaded)), money(toCents(cost))]);
+    }
+    need(people > 0, 'List at least one attendee, such as "Team, 45, 6"');
+    const each = toCents(costFx);
+    const result = {
+      costPerMeeting: num(each), people, personHours: clean((people * minutes) / 60),
+      costPerMinute: num(toCents(div(costFx, fx(minutes)))),
+      costPerYear: meetingsPerYear === undefined ? undefined : num(toCents(mul(costFx, fx(meetingsPerYear)))),
+    };
+    const base = out(result);
+    return { text: `${base.text}\n\n${table(['who', 'people', 'hourly cost', 'meeting cost'], body)}`, data: base.data };
+  },
+};
+
+// ----- FTE -----
+
+export const fte: Engine = {
+  id: 'business-fte',
+  params: {
+    hours: { type: 'text', required: true, description: 'Hours each person works per week, one per line: "name, hours" or just the hours.' },
+    fullTimeHours: numParam('Hours in a full-time week.', 40),
+  },
+  run({ hours, fullTimeHours }) {
+    need(fullTimeHours > 0 && fullTimeHours <= 168, '"fullTimeHours" must be above 0 and at most 168');
+    const body: string[][] = [];
+    let total = 0n;
+    const people = lines(hours).map(({ line, at }, index) => {
+      const parts = fields(line);
+      need(parts.length <= 2, `Line ${at} ("${line.slice(0, 40)}") must be "name, hours"`);
+      const h = amountText(parts.at(-1)!, `Line ${at} hours`);
+      need(h >= 0 && h <= 168, `Line ${at}: hours must be from 0 to 168`);
+      const value = div(fx(h), fx(fullTimeHours));
+      total += value;
+      const name = parts.length === 2 ? parts[0]! : `person ${index + 1}`;
+      body.push([name, String(h), round(value, 4).toString()]);
+      return { name, hours: h, fte: round(value, 4) };
+    });
+    need(people.length > 0, 'List the weekly hours of at least one person');
+    const totalHours = people.reduce((sum, p) => sum + p.hours, 0);
+    return {
+      text: [`FTE: ${round(total, 4)}`, `headcount: ${people.length}`, `total hours: ${clean(totalHours)}`, '', table(['person', 'hours', 'FTE'], body)].join('\n'),
+      data: { fte: round(total, 4), headcount: people.length, totalHours: clean(totalHours), people },
+    };
+  },
+};
+
+// ----- CPA and CPL -----
+
+export const cpa: Engine = {
+  id: 'business-cpa',
+  params: {
+    cost: numParam('Total spent on the campaign.'),
+    conversions: numParam('Sales, sign-ups or other actions you paid for.'),
+    leads: optNum('Leads (enquiries) the campaign brought, for cost per lead and the lead-to-sale rate.'),
+    clicks: optNum('Clicks, for the click-to-conversion rate.'),
+  },
+  run({ cost, conversions, leads, clicks }) {
+    need(cost >= 0, '"cost" must be 0 or more');
+    need(conversions > 0, '"conversions" must be greater than 0');
+    const spend = fx(cost);
+    return out({
+      cpa: round(div(spend, fx(conversions)), 2),
+      cpl: leads ? round(div(spend, fx(leads)), 2) : undefined,
+      leadToConversionPercent: leads ? r2((conversions / leads) * 100) : undefined,
+      conversionRatePercent: clicks ? r2((conversions / clicks) * 100) : undefined,
+    });
+  },
+};
+

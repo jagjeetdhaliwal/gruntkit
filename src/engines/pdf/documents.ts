@@ -64,6 +64,7 @@ const KINDS: Record<string, Kind> = {
   proforma: { title: 'PRO FORMA INVOICE', from: 'From', to: 'Bill to', number: 'Pro forma no.', due: 'Valid until', total: 'Total', table: 'priced' },
   purchase: { title: 'PURCHASE ORDER', from: 'Buyer', to: 'Supplier', number: 'PO no.', due: 'Deliver by', total: 'Total', table: 'priced' },
   quote: { title: 'QUOTE', from: 'From', to: 'Quote for', number: 'Quote no.', due: 'Valid until', total: 'Total', table: 'priced' },
+  work: { title: 'WORK ORDER', from: 'From', to: 'Customer', number: 'Work order no.', due: 'Complete by', total: 'Total', table: 'priced' },
   receipt: { title: 'RECEIPT', from: 'From', to: 'Received from', number: 'Receipt no.', due: 'Paid on', total: 'Total paid', table: 'priced' },
   packing: { title: 'PACKING SLIP', from: 'From', to: 'Ship to', number: 'Order no.', due: 'Ship date', total: 'Total quantity', table: 'packing' },
   expense: { title: 'EXPENSE REPORT', from: 'Employee', to: 'Submitted to', number: 'Report no.', due: 'Period', total: 'Total', table: 'expense' },
@@ -319,7 +320,7 @@ export const documentGenerator: Engine = {
     }
 
     const slug = String(args.number).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
-    const fileKind = args.kind === 'hours' ? 'invoice' : args.kind === 'credit' ? 'credit-note' : args.kind === 'packing' ? 'packing-slip' : args.kind === 'purchase' ? 'purchase-order' : args.kind === 'expense' ? 'expense-report' : args.kind;
+    const fileKind = args.kind === 'hours' ? 'invoice' : args.kind === 'credit' ? 'credit-note' : args.kind === 'packing' ? 'packing-slip' : args.kind === 'purchase' ? 'purchase-order' : args.kind === 'expense' ? 'expense-report' : args.kind === 'work' ? 'work-order' : args.kind;
     const data = kind.table === 'packing'
       ? { kind: args.kind, number: args.number, items: dataItems, totalQuantity: formatDec(quantityTotal) }
       : {
