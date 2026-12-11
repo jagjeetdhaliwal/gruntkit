@@ -1,3 +1,4 @@
+import { alarmClockMeta, eventCountdownMeta, fullscreenClockMeta, intervalTimerMeta } from './clocks-meta.ts';
 import { binauralBeats, dtmfGenerator, frequencySweep, metronome, noiseGenerator, toneGenerator } from './audio.ts';
 import { csvChart, csvStudio } from './csv.ts';
 import { clickSpeedMeta, flashcardsMeta, periodicTableMeta, symbolsMeta, typingTestMeta } from './everyday-meta.ts';
@@ -37,4 +38,8 @@ export const apps: WebApp[] = [
   lazyApp(clickSpeedMeta, async () => (await import('./everyday.ts')).clickSpeedTest),
   lazyApp(flashcardsMeta, async () => (await import('./everyday.ts')).flashcards),
   lazyApp(periodicTableMeta, async () => (await import('./periodic.ts')).periodicTable),
+  lazyApp(alarmClockMeta, async () => (await import('./clocks.ts')).alarmClock),
+  lazyApp(intervalTimerMeta, async () => (await import('./clocks.ts')).intervalTimer),
+  lazyApp(fullscreenClockMeta, async () => (await import('./clocks.ts')).fullscreenClock),
+  lazyApp(eventCountdownMeta, async () => (await import('./clocks.ts')).eventCountdown),
 ];
