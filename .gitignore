@@ -6,6 +6,7 @@ web/public/llms.txt
 web/src/generated
 .wrangler
 web/public/pdfjs
+web/public/typescript-lib
 test-results
 playwright-report
 .cache

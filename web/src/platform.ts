@@ -122,4 +122,7 @@ async function pronunciations(): Promise<string> {
   if (!response.ok) throw new Error(`the pronunciation data could not be loaded (${response.status})`);
   return response.text();
 }
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange, wordList, babyNames, icons, openpgp, pronunciations };
+// TypeScript 5.9 for type-checking (about 9 MB of JavaScript), a chunk of its own imported when a check first runs (see typescript.ts).
+const typescriptCheck: NonNullable<Platform['typescriptCheck']> = async (job) => (await import('./typescript.ts')).typescriptCheck(job);
+
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };

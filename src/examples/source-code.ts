@@ -1,4 +1,20 @@
+import { strToU8, zipSync } from 'fflate';
+import { addFixture } from './fixtures.ts';
 import type { Examples } from './types.ts';
+
+// typescript-check: the website checks with TypeScript 5.9.3 and the command line with 7.0.2 (the versions
+// package.json pins). Each example's codes, positions and messages were checked to be the same in both; other versions may word messages differently.
+const TS_PROJECT: Record<string, string> = {
+  'shop/tsconfig.json': '{ "compilerOptions": { "strict": false } }\n',
+  'shop/src/main.ts': "import { total } from './cart';\nimport { formatPrice } from './format';\n\nconsole.log(formatPrice(total([{ price: 250, quantity: 2 }])));\n",
+  'shop/src/cart.ts': "export interface Line {\n  price: number;\n  quantity: number;\n}\n\nexport const total = (lines: Line[]): number => lines.reduce((sum, line) => sum + line.price * line.quantity, 0);\n",
+};
+addFixture('ts-project-zip', async () => ({ name: 'shop.zip', type: 'application/zip', bytes: zipSync(Object.fromEntries(Object.entries(TS_PROJECT).map(([path, body]) => [path, strToU8(body)])), { mtime: new Date(1980, 0, 1) }) }));
+addFixture('ts-cart', async () => ({ name: 'cart.ts', type: 'text/plain', bytes: strToU8(TS_PROJECT['shop/src/cart.ts']!) }));
+const TS_LOOSE = "function size(list) {\n  return list.length;\n}\n\nlet count: number = null;\n";
+/** The whole text, with either compiler's version: the website runs TypeScript 5.9.3, the command line 7.0.2. */
+const tsText = (text: string) => ({ matches: '^' + text.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&').replace('VERSION', '(5\\.9\\.3|7\\.0\\.2)') + '$' });
+const TS_SOURCE = 'TypeScript 7.0.2 (tsc --noEmit) and 5.9.3 (the website) give these same codes, positions and messages; the wording can change in other versions';
 
 // Expected outputs were checked by hand against the format specs (TOML 1.0, RFC 9309,
 // the sitemaps protocol, RFC 9116, JSON Schema 2020-12, OpenAPI 3.0).
@@ -15,6 +31,17 @@ export const sourceCodeExamples: Examples = {
     { title: "or kept", args: { input: "import { Logger, format } from './log';\n\nlet log: Logger;\n", keepUnusedImports: true }, expect: { text: "import { Logger, format } from './log';\n\nlet log;" } },
     { title: "A namespace holding values is refused, not dropped", args: { input: "export namespace Config {\n  export const retries = 3;\n}\n" }, expect: { error: "Line 1: a namespace that holds values is not supported" } },
     { title: "A syntax error", args: { input: "const total = (a: number, b: number => a + b;\n" }, expect: { error: "Line 1, column 38: Unexpected token" } },
+  ],
+  "typescript-check": [
+    { title: "Clean code: no errors", args: { input: "interface User {\n  id: number;\n  name?: string;\n}\n\nexport function greet(user: User): string {\n  return `Hello, ${user.name ?? 'guest'}`;\n}\n" }, expect: { ...tsText("No errors in 1 file (TypeScript VERSION, strict)"), data: { ok: true, errors: 0, diagnostics: [], files: ['input.ts'] } }, source: TS_SOURCE },
+    { title: "A type error: TS2322", args: { input: "const port: number = '8080';\n" }, expect: { ...tsText("1 error in 1 file (TypeScript VERSION, strict)\n\ninput.ts:1:7 error TS2322: Type 'string' is not assignable to type 'number'."), data: { ok: false, errors: 1, diagnostics: [{ file: 'input.ts', line: 1, column: 7, code: 'TS2322', category: 'error', message: "Type 'string' is not assignable to type 'number'." }] } }, source: TS_SOURCE },
+    { title: "Strict: implicit any and null are errors", args: { input: TS_LOOSE }, expect: tsText("2 errors in 1 file (TypeScript VERSION, strict)\n\ninput.ts:1:15 error TS7006: Parameter 'list' implicitly has an 'any' type.\ninput.ts:5:5 error TS2322: Type 'null' is not assignable to type 'number'."), source: TS_SOURCE },
+    { title: "The same code with strict off", args: { input: TS_LOOSE, strict: false }, expect: tsText("No errors in 1 file (TypeScript VERSION, not strict)"), source: TS_SOURCE },
+    { title: "A project as a .zip, with an import that is missing (its tsconfig.json is not read)", args: { files: [{ fixture: 'ts-project-zip' }] }, expect: { ...tsText("1 error in 1 file (TypeScript VERSION, strict)\n\nsrc/main.ts:2:29 error TS2307: Cannot find module './format' or its corresponding type declarations."), data: { files: ['src/main.ts', 'src/cart.ts'] } }, source: TS_SOURCE },
+    { title: "Pasted code that imports a file given", args: { input: "import { total, type Line } from './cart';\n\nconst lines: Line[] = [{ price: 3, quantity: '2' }];\nexport const sum = total(lines);\n", files: [{ fixture: 'ts-cart' }] }, expect: { ...tsText("1 error in 1 file (TypeScript VERSION, strict)\n\ninput.ts:3:36 error TS2322: Type 'string' is not assignable to type 'number'."), data: { files: ['input.ts', 'cart.ts'] } }, source: TS_SOURCE },
+    { title: "Without the DOM library, document is unknown", args: { input: "document.title = 'Report';\n", lib: 'es2022' }, expect: tsText("1 error in 1 file (TypeScript VERSION, strict)\n\ninput.ts:1:1 error TS2584: Cannot find name 'document'. Do you need to change your target library? Try changing the 'lib' compiler option to include 'dom'."), source: TS_SOURCE },
+    { title: "TSX, with JSX types declared in the file itself", args: { input: "declare global {\n  namespace JSX {\n    interface IntrinsicElements {\n      button: { onClick?: () => void; disabled?: boolean };\n    }\n  }\n}\n\nexport const Save = () => <button disabled=\"yes\">Save</button>;\n", jsx: 'preserve' }, expect: { ...tsText("1 error in 1 file (TypeScript VERSION, strict)\n\ninput.tsx:9:35 error TS2322: Type 'string' is not assignable to type 'boolean | undefined'."), data: { options: { jsx: 'preserve' } } }, source: TS_SOURCE },
+    { title: "Nothing to check", args: { input: "  " }, expect: { error: "Paste some TypeScript, or give .ts files or one .zip of the project folder." } },
   ],
   "json-schema-validator": [
     { title: "Two problems found", args: {"schema":"{\"type\":\"object\",\"required\":[\"name\",\"age\"],\"properties\":{\"name\":{\"type\":\"string\"},\"age\":{\"type\":\"integer\",\"minimum\":0},\"email\":{\"type\":\"string\",\"format\":\"email\"}}}","input":"{\"name\":\"Ana\",\"age\":-3,\"email\":\"not-an-email\"}"}, expect: { text: "invalid: 2 problems\nage: must be at least 0 (#/properties/age/minimum)\nemail: is not a valid email (#/properties/email/format)" } },

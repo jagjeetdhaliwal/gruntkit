@@ -1,6 +1,6 @@
-// The set of stylesheets the SCSS and Less compilers may import from: files given one by one,
-// or one .zip of a project folder, held in memory. Imports are resolved against this set
-// only; nothing here reads the file system or the network.
+// The set of stylesheets the SCSS and Less compilers may import from (and the source files the
+// TypeScript checker reads): files given one by one, or one .zip of a project folder, held in
+// memory. Imports are resolved against this set only; nothing here reads the file system or the network.
 import { unzipSync } from 'fflate';
 import { ToolError, type FileData } from '../../registry.ts';
 
@@ -44,12 +44,16 @@ const isZip = (file: FileData): boolean =>
 
 const decode = (bytes: Uint8Array): string => new TextDecoder().decode(bytes).replace(/^﻿/, '');
 
+/** What the files are called in messages. */
+export interface FileNoun { one: string; many: string }
+const STYLESHEET: FileNoun = { one: 'a stylesheet', many: 'stylesheets' };
+
 /**
  * Read the given files into a set. `kinds` are the extensions kept (".scss", ".less"...).
  * A .zip is unpacked; its other files, hidden files and macOS metadata are skipped, and a
  * single folder holding everything is taken as the top folder.
  */
-export function readFileSet(files: FileData[] | undefined, kinds: readonly string[]): FileSet {
+export function readFileSet(files: FileData[] | undefined, kinds: readonly string[], noun: FileNoun = STYLESHEET): FileSet {
   const set: FileSet = new Map();
   const list = files ?? [];
   if (!list.length) return set;
@@ -59,8 +63,8 @@ export function readFileSet(files: FileData[] | undefined, kinds: readonly strin
   let total = 0;
   const add = (path: string, text: string) => {
     total += text.length;
-    if (total > MAX_TEXT) throw new ToolError('The stylesheets are too long together: keep them under 10,000,000 characters.');
-    if (set.size >= MAX_FILES) throw new ToolError(`Too many stylesheets: give at most ${MAX_FILES}.`);
+    if (total > MAX_TEXT) throw new ToolError(`The ${noun.many} are too long together: keep them under 10,000,000 characters.`);
+    if (set.size >= MAX_FILES) throw new ToolError(`Too many ${noun.many}: give at most ${MAX_FILES}.`);
     set.set(path, text);
   };
   if (zips.length) {
@@ -73,7 +77,7 @@ export function readFileSet(files: FileData[] | undefined, kinds: readonly strin
           const path = entry.name.replaceAll('\\', '/');
           const keep = !path.endsWith('/') && kinds.includes(extension(path)) && !path.split('/').some((part) => part.startsWith('.') || part === '__MACOSX');
           if (keep) unpacked += entry.originalSize;
-          if (unpacked > MAX_UNPACKED) throw new ToolError(`${zip.name} holds more than 50 MB of stylesheets, which is too much to compile.`);
+          if (unpacked > MAX_UNPACKED) throw new ToolError(`${zip.name} holds more than 50 MB of ${noun.many}, which is too much to read.`);
           return keep;
         },
       });
@@ -91,7 +95,7 @@ export function readFileSet(files: FileData[] | undefined, kinds: readonly strin
   }
   for (const file of list) {
     const name = baseName(file.name.replaceAll('\\', '/'));
-    if (!kinds.includes(extension(name))) throw new ToolError(`${file.name} is not a stylesheet: give ${named} files, or one .zip of the project folder.`);
+    if (!kinds.includes(extension(name))) throw new ToolError(`${file.name} is not ${noun.one}: give ${named} files, or one .zip of the project folder.`);
     if (set.has(name)) throw new ToolError(`Two files are named ${name}; to keep files of the same name in different folders, give the project as a .zip.`);
     add(name, decode(file.bytes));
   }

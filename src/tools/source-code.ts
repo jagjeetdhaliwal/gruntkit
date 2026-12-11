@@ -5,6 +5,7 @@ import { cssToJs, htmlToJsx, svgToJsx } from '../engines/source/jsx.ts';
 import { jsFormat } from '../engines/source/js-format.ts';
 import { jsMinify } from '../engines/source/js-minify.ts';
 import { tsToJs } from '../engines/source/ts-strip.ts';
+import { typescriptCheck } from '../engines/source/ts-check.ts';
 import { syntaxHighlight } from '../engines/source/highlight.ts';
 import { regexDiagram } from '../engines/source/regex-diagram.ts';
 import { graphqlFormat, graphqlToTs } from '../engines/source/graphql.ts';
@@ -66,4 +67,7 @@ export const sourceCodeTools: Tool[] = [
   defineTool(tsToJs, { id: 'ts-to-js', name: 'TypeScript to JavaScript', category: 'developer',
     description: 'Turn TypeScript or TSX into JavaScript with Sucrase: types are stripped and JSX compiled. It does not type-check, so code with type errors converts all the same.',
     keywords: ['typescript to javascript', 'ts to js', 'tsx to jsx', 'strip types', 'remove typescript types', 'sucrase', 'transpile typescript'] }),
+  defineTool(typescriptCheck, { id: 'typescript-check', name: 'TypeScript Type Checker', category: 'developer',
+    description: 'Type-check TypeScript or TSX: each error with its file, line, column, code (TS2322...) and message, from pasted code, files or a .zip. The website runs TypeScript 5.9 and the command line TypeScript 7, so results may occasionally differ.',
+    keywords: ['tsc', 'type check', 'typecheck', 'type errors', 'tsc --noEmit', 'ts2322', 'typescript compiler', 'tsgo'] }),
 ];

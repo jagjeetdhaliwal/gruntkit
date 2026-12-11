@@ -73,6 +73,39 @@ export interface Platform {
   icons?: () => Promise<string>;
   /** Rhyme sounds and syllable counts from the CMU Pronouncing Dictionary (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
   pronunciations?: () => Promise<string>;
+  /**
+   * Type-checks a TypeScript project. Node runs the native TypeScript 7 compiler (`tsc --noEmit`) on a
+   * temporary copy of the files; browsers run TypeScript 5.9, the last JavaScript release, loaded on first
+   * use with only the lib files the options need. Both report diagnostics the same way.
+   */
+  typescriptCheck?: (job: TypeScriptJob) => Promise<TypeScriptRun>;
+}
+
+/** A TypeScript project to check: source files with paths relative to its top folder, and the options a tsconfig.json would hold. */
+export interface TypeScriptJob {
+  /** Paths use "/" and stay inside the top folder, such as "src/app.ts". */
+  files: { path: string; text: string }[];
+  /** As written in tsconfig.json: { "target": "es2022", "lib": ["dom"] ... }. */
+  compilerOptions: Record<string, unknown>;
+}
+
+export interface TypeScriptDiagnostic {
+  /** Path relative to the project's top folder, "tsconfig.json" for a problem with the options, or null for one that belongs to no file. */
+  file: string | null;
+  /** 1-based; null when file is null. */
+  line: number | null;
+  column: number | null;
+  /** Such as "TS2322". */
+  code: string;
+  category: 'error' | 'warning' | 'message';
+  /** The compiler's message; a chain of reasons follows on new lines, indented two spaces per level as tsc prints it. */
+  message: string;
+}
+
+export interface TypeScriptRun {
+  /** The compiler's version, such as "7.0.2" or "5.9.3". */
+  version: string;
+  diagnostics: TypeScriptDiagnostic[];
 }
 
 /** A file in a media job's working directory. */

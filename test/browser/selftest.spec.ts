@@ -25,6 +25,36 @@ test('every worked example passes in this browser', async ({ page }, info) => {
   await expect(page.getByRole('status')).toContainText(/\d+ passed, 0 failed/);
 });
 
+test('typescript-check passes its worked examples with TypeScript 5.9, fetching only from this site', async ({ page, baseURL }) => {
+  test.setTimeout(120_000);
+  const elsewhere: string[] = [];
+  const libs: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.protocol.startsWith('http') && url.origin !== new URL(baseURL!).origin) elsewhere.push(request.url());
+    if (url.pathname.startsWith('/typescript-lib/')) libs.push(url.pathname.split('/').pop()!);
+  });
+  await page.goto('/selftest/typescript-check');
+  await page.waitForFunction(() => window.gruntkitSelftest?.done === true, null, { timeout: 110_000, polling: 250 });
+  const results = await page.evaluate(() => window.gruntkitSelftest!.results as CaseResult[]);
+  expect(results.length).toBeGreaterThan(5);
+  expect(results.filter((r) => !r.ok).map((r) => `#${r.index} (${r.title}): ${r.problem}`)).toEqual([]);
+  expect(elsewhere).toEqual([]);
+  // Only the lib files the options call for, each fetched once: never the whole set.
+  expect(libs).toContain('lib.es2022.full.d.ts');
+  expect(libs).toContain('lib.dom.d.ts');
+  expect(new Set(libs).size).toBe(libs.length);
+  expect(libs.length).toBeLessThan(90);
+});
+
+test('the typescript-check page runs TypeScript 5.9 and says so', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/typescript-check');
+  await page.getByLabel('input', { exact: true }).fill("const port: number = '8080';\n");
+  await page.getByRole('button', { name: 'Run typescript-check' }).click();
+  await expect(page.getByLabel('Output')).toHaveText("1 error in 1 file (TypeScript 5.9.3, strict)\n\ninput.ts:1:7 error TS2322: Type 'string' is not assignable to type 'number'.", { timeout: 45_000 });
+});
+
 declare global {
   interface Window { gruntkitSelftest?: { done: boolean; results: unknown[] } }
 }
