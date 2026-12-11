@@ -272,6 +272,48 @@ test('http-client fetches this site\'s catalog and shows the response', async ({
   await expect(status(page)).toHaveText('Header line 1 needs the form "Name: value".');
 });
 
+test('websocket-tester connects, sends text and JSON, and logs the replies', async ({ page }) => {
+  // A stand-in server inside the test: Playwright answers the socket, so nothing leaves the machine.
+  await page.routeWebSocket('wss://echo.test/socket', (ws) => {
+    ws.onMessage((message) => {
+      if (message === 'bye') ws.close({ code: 4000, reason: 'asked to' });
+      else ws.send(`echo: ${String(message)}`);
+    });
+  });
+  await openPage(page, '/websocket-tester');
+  await page.getByLabel('Address').fill('ftp://echo.test/socket');
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(status(page)).toHaveText('Enter a full address starting with ws:// or wss://.');
+
+  await page.getByLabel('Address').fill('wss://echo.test/socket');
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(status(page)).toHaveText('Connected to echo.test.');
+  const log = page.getByRole('list', { name: 'Message log' });
+  await page.getByLabel('Message', { exact: true }).fill('hello');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(log.locator('li').filter({ hasText: '↓ received' }).locator('pre')).toHaveText('echo: hello');
+
+  await page.getByLabel('Send as').selectOption('json');
+  await page.getByLabel('Message', { exact: true }).fill('{ "a": [1, 2] }');
+  await page.getByLabel('Message', { exact: true }).press('Control+Enter');
+  await expect(log.locator('li').filter({ hasText: '↑ sent' }).nth(1).locator('pre')).toHaveText('{\n  "a": [\n    1,\n    2\n  ]\n}');
+  await expect(log.locator('li').filter({ hasText: '↓ received' })).toHaveCount(2);
+  await expect(page.getByText(/^2 sent \(\d+ B\), 2 received/)).toBeVisible();
+
+  await page.getByLabel('Message', { exact: true }).fill('{oops');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(status(page)).toHaveText(/^Not valid JSON: /);
+
+  await page.getByLabel('Send as').selectOption('text');
+  await page.getByLabel('Message', { exact: true }).fill('bye');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(status(page)).toHaveText('Closed (4000: asked to).');
+  await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeEnabled();
+  const saved = await download(page, () => page.getByRole('button', { name: 'Download log' }).click());
+  expect(saved.name).toBe('websocket-log.txt');
+  expect(saved.bytes.toString()).toContain('received 11B\techo: hello');
+});
+
 // ----- timers, on a fake clock -----
 
 // The fake clock is paused once the page has loaded, so it moves only when the test moves it.

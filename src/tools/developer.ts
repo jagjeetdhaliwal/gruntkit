@@ -154,6 +154,6 @@ export const developerTools: Tool[] = [
     description: 'Validate an IPv6 address and return its RFC 5952 compressed form, full expanded form, address type and reverse-DNS name, plus network, first and last address and size when a prefix is given.', keywords: ['ipv6', 'expand', 'compress', 'prefix'] }),
   defineTool(ipConvert, { id: 'ip-converter', name: 'IP Address Convert', category: 'developer',
     description: 'Convert an IPv4 address between dotted decimal, 32-bit integer, hex, binary and octal, with its IPv4-mapped IPv6 form and reverse-DNS name.', keywords: ['ipv4', 'integer', 'inet_aton', 'long'] }),
-  defineTool(chmod, { id: 'chmod-calculator', name: 'chmod Calculate', category: 'developer',
+  defineTool(chmod, { id: 'chmod-calculator', name: 'chmod Calculate', category: 'developer', preset: { mode: 'permissions' },
     description: 'Convert Unix file permissions between octal (755) and symbolic (rwxr-xr-x) form, including setuid, setgid and sticky bits, and explain who may read, write and execute.', keywords: ['permissions', 'unix', 'octal', 'rwx'] }),
 ];

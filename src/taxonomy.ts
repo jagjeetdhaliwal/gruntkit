@@ -126,6 +126,13 @@ export const SECTIONS: Section[] = [
       group('git', 'Git & versions', 'git-commands=Git commands, conventional-commit=Commit message, git-branch-name=Branch name, github-url-parser=GitHub URL, semver-parser=Parse a version, semver-calculator=Bump a version, semver-compare=Compare versions, semver-sort=Sort versions, cron-helper=Explain cron'),
       group('network', 'Network & system', 'subnet-calculator=Subnet, cidr-splitter=Split CIDR, ip-range-to-cidr=Range to CIDR, ipv6-calculator=IPv6, ip-converter=IP formats, chmod-calculator=chmod, ascii-table=ASCII table'),
       group('playgrounds', 'Playgrounds', 'html-playground=HTML + CSS + JS, css-playground=CSS, javascript-playground=JavaScript, browser-info=Browser info, keyboard-tester=Keyboard tester'),
+      group('ids', 'IDs & test data', 'uuid-decoder=Decode a UUID, ulid-generator=ULID / KSUID / UUIDv7, snowflake-decoder=Snowflake ID, objectid-to-date=ObjectId date, random-mac-address=MAC address, random-ip-address=Random IP'),
+      group('payloads', 'Payloads & logs', 'protobuf-decoder=Protobuf, msgpack-decoder=MessagePack / CBOR / BSON, base64-to-image=Base64 to image, base64-to-file=Base64 to file, har-viewer=HAR file, log-parser=Access logs'),
+      group('sockets', 'Sockets, ports & permissions', 'websocket-tester=WebSocket tester, port-reference=Port numbers, umask-calculator=umask'),
+      group('markup', 'XML & HTML snippets', 'xpath-tester=XPath, xslt-transformer=XSLT, html-table-generator=HTML table, markdown-table-generator=Markdown table, html-accessibility-check=Accessibility check, mailto-generator=mailto: link, youtube-embed-generator=YouTube embed'),
+      group('css-gen', 'CSS generators', 'css-grid-generator=Grid, flexbox-generator=Flexbox, clip-path-generator=clip-path, css-animation-generator=Keyframes, cubic-bezier-editor=Easing curve, css-loader-generator=Spinner, css-gradient-text=Gradient text, css-filter-generator=Filters, css-scrollbar-generator=Scrollbars, css-toggle-generator=Toggle switch, css-triangle=Triangle, css-specificity=Specificity, font-face-generator=@font-face, design-tokens-converter=Design tokens'),
+      group('svg-code', 'SVG for the web', 'svg-to-data-uri=SVG data URI, svg-sprite-generator=SVG sprite, svg-path-editor=Path editor'),
+      group('project', 'Project files', 'git-diff-viewer=Patch viewer, license-generator=Licence, badge-generator=README badge, semver-range-checker=npm version range'),
     ],
   },
   {

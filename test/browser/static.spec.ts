@@ -14,7 +14,7 @@ const read = (name: string) => readFileSync(new URL(name, dist), 'utf8');
 /** Every browser app. apps.spec.ts, audio.spec.ts and recorders.spec.ts test each one. */
 export const APP_IDS = [
   'csv-studio', 'csv-chart', 'pivot-table', 'json-studio', 'json-viewer',
-  'browser-info', 'keyboard-tester', 'html-playground', 'css-playground', 'javascript-playground', 'http-client',
+  'browser-info', 'keyboard-tester', 'html-playground', 'css-playground', 'javascript-playground', 'http-client', 'websocket-tester',
   'stopwatch', 'timer', 'pomodoro-timer', 'font-pairing', 'svg-tools', 'image-viewer', 'photo-editor', 'latex-editor',
   'pdf-viewer', 'pdf-presentation', 'pdf-read-aloud', 'pdf-organizer', 'pdf-editor', 'pdf-annotate', 'pdf-studio', 'whiteboard',
   'tone-generator', 'noise-generator', 'frequency-sweep', 'binaural-beats', 'dtmf-generator', 'metronome', 'guitar-tuner',

@@ -17,10 +17,11 @@ import { pomodoroTimer, stopwatch, timer } from './timers.ts';
 import { guitarTuner } from './tuner.ts';
 import type { WebApp } from './types.ts';
 import { imageViewer, svgViewer } from './viewers.ts';
+import { websocketTester } from './websocket.ts';
 
 export const apps: WebApp[] = [
   csvStudio, csvChart, pivotTableApp, jsonStudio, jsonViewer,
-  browserInfo, keyboardTester, htmlPlayground, cssPlayground, javascriptPlayground, httpClient,
+  browserInfo, keyboardTester, htmlPlayground, cssPlayground, javascriptPlayground, httpClient, websocketTester,
   stopwatch, timer, pomodoroTimer,
   lazyApp(graphingCalculatorMeta, async () => (await import('./graph.ts')).graphingCalculator),
   fontPairing, svgViewer,
