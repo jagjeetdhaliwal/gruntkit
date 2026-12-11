@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { zlibSync } from 'fflate';
-import { PDFDict, PDFDocument, PDFHexString, PDFName, StandardFonts, degrees } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, type PDFRawStream, StandardFonts, decodePDFRawStream, degrees } from 'pdf-lib';
 import { getTool, runTool, tools, ToolError, type FileData } from '../src/index.ts';
 import { nodePlatform } from '../src/node/platform.ts';
+import { LABEL_TEMPLATES } from '../src/engines/pdf/labels.ts';
 
 const platform = await nodePlatform();
 const call = async (id: string, args: Record<string, unknown> = {}) => {
@@ -663,6 +664,74 @@ test('label-maker puts each label where the sheet maker says it goes', async () 
   assert.equal(letter.sheets, 2);
   await rejects('label-maker', { input: '\n\n' }, /no labels/);
   await rejects('label-maker', { input: 'A'.repeat(400), template: 'avery-5167' }, /too much text/);
+});
+
+test('label-maker sheet templates match the published Avery geometry and fit the page', () => {
+  // [columns, rows, width, height, top, left, stepX, stepY], in mm for A4 and inches for Letter.
+  // Sources are listed beside each template in src/engines/pdf/labels.ts.
+  const verified: Record<string, number[]> = {
+    'avery-l7160': [3, 7, 63.5, 38.1, 15.15, 7.21, 66.04, 38.1],
+    'avery-l7159': [3, 8, 63.5, 33.86, 13.06, 7.21, 66.04, 33.86],
+    'avery-l7161': [3, 6, 63.5, 46.56, 8.82, 7.21, 66.04, 46.56],
+    'avery-l7162': [2, 8, 99.06, 33.87, 13.02, 4.67, 101.6, 33.87],
+    'avery-l7163': [2, 7, 99.06, 38.1, 15.15, 4.67, 101.6, 38.1],
+    'avery-l7165': [2, 4, 99.06, 67.73, 13.04, 4.67, 101.6, 67.73],
+    'avery-l7173': [2, 5, 99.06, 57, 6, 4.67, 101.6, 57],
+    'avery-l7651': [5, 13, 38.1, 21.17, 10.9, 4.67, 40.64, 21.17],
+    'avery-5160': [3, 10, 2.625, 1, 0.5, 0.1875, 2.75, 1],
+    'avery-5161': [2, 10, 4, 1, 0.5, 1 / 6, 4.1875, 1],
+    'avery-5162': [2, 7, 4, 4 / 3, 5 / 6, 0.15625, 4.1875, 4 / 3],
+    'avery-5163': [2, 5, 4, 2, 0.5, 0.15625, 4.1875, 2],
+    'avery-5164': [2, 3, 4, 10 / 3, 0.5, 0.15625, 4.1875, 10 / 3],
+    'avery-5167': [4, 20, 1.75, 0.5, 0.5, 0.3, 2.05, 0.5],
+  };
+  assert.deepEqual(Object.keys(LABEL_TEMPLATES).sort(), Object.keys(verified).sort());
+  for (const [id, t] of Object.entries(LABEL_TEMPLATES)) {
+    assert.deepEqual([t.columns, t.rows, t.width, t.height, t.top, t.left, t.stepX, t.stepY], verified[id], id);
+    assert.equal(t.paper, id.startsWith('avery-l') ? 'a4' : 'letter', id);
+    const [pageW, pageH] = t.unit === 'mm' ? [210, 297] : [8.5, 11];
+    assert.ok(t.stepX >= t.width && t.stepY >= t.height, `${id}: pitch smaller than the label`);
+    const right = pageW - (t.left + (t.columns - 1) * t.stepX + t.width);
+    const bottom = pageH - (t.top + (t.rows - 1) * t.stepY + t.height);
+    assert.ok(t.left >= 0 && t.top >= 0 && right >= 0 && bottom >= 0, `${id}: labels run off the page`);
+    // The sheets are laid out centred on the page, except that Avery's own 5161 template puts the
+    // labels 1/6 in from the left edge, leaving 0.146 in on the right.
+    const tolerance = t.unit === 'mm' ? 0.05 : id === 'avery-5161' ? 0.025 : 0.001;
+    assert.ok(Math.abs(right - t.left) <= tolerance && Math.abs(bottom - t.top) <= tolerance, `${id}: not centred (${right} vs ${t.left}, ${bottom} vs ${t.top})`);
+  }
+});
+
+test('label-maker outlines land where the L7160 and 5160 specs put them', async () => {
+  const rectangles = async (template: string) => {
+    const file = await fileOf('label-maker', { input: 'A', template, outline: true });
+    const doc = await load(file);
+    const contents = doc.getPage(0).node.Contents()!;
+    const streams = contents instanceof PDFArray ? contents.asArray().map((ref) => doc.context.lookup(ref)) : [contents];
+    const text = streams.map((stream) => new TextDecoder('latin1').decode(decodePDFRawStream(stream as PDFRawStream).decode())).join('\n');
+    // Each outline is a translate to the label's bottom-left corner, then a closed path round the label, stroked.
+    const num = '(-?[\\d.]+)';
+    const outline = new RegExp(`1 0 0 1 ${num} ${num} cm\\n(?:1 0 0 1 0 0 cm\\n)*0 0 m\\n0 ${num} l\\n${num} ${num} l\\n${num} 0 l\\nh\\nS`, 'g');
+    return [...text.matchAll(outline)].map((m) => ({ x: Number(m[1]), y: Number(m[2]), width: Number(m[4]), height: Number(m[3]) }));
+  };
+  const mmPt = (mm: number) => (mm * 72) / 25.4;
+  const a4 = await rectangles('avery-l7160');
+  assert.equal(a4.length, 21);
+  for (let i = 0; i < 21; i++) {
+    const column = i % 3, row = Math.floor(i / 3);
+    assert.ok(Math.abs(a4[i]!.x - mmPt(7.21 + column * 66.04)) < 0.01, `L7160 label ${i} x`);
+    assert.ok(Math.abs(a4[i]!.y - (841.89 - mmPt(15.15 + row * 38.1 + 38.1))) < 0.01, `L7160 label ${i} y`);
+    assert.ok(Math.abs(a4[i]!.width - mmPt(63.5)) < 0.01 && Math.abs(a4[i]!.height - mmPt(38.1)) < 0.01, `L7160 label ${i} size`);
+  }
+  // The last row ends 15.15 mm above the bottom edge, the last column 7.21 mm from the right edge.
+  assert.ok(Math.abs(a4[20]!.y - mmPt(15.15)) < 0.01 && Math.abs(595.28 - (a4[20]!.x + a4[20]!.width) - mmPt(7.21)) < 0.01);
+  const letter = await rectangles('avery-5160');
+  assert.equal(letter.length, 30);
+  for (let i = 0; i < 30; i++) {
+    const column = i % 3, row = Math.floor(i / 3);
+    assert.ok(Math.abs(letter[i]!.x - (13.5 + column * 198)) < 0.01, `5160 label ${i} x`);
+    assert.ok(Math.abs(letter[i]!.y - (792 - 36 - (row + 1) * 72)) < 0.01, `5160 label ${i} y`);
+    assert.ok(Math.abs(letter[i]!.width - 189) < 0.01 && Math.abs(letter[i]!.height - 72) < 0.01, `5160 label ${i} size`);
+  }
 });
 
 test('payslip-generator adds up exactly and keeps the figures it was given', async () => {
