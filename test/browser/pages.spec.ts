@@ -3,11 +3,11 @@
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
 import { aliases } from '../../src/aliases.ts';
-import { homeTitle } from '../../web/src/views.ts';
+import { homeTitle, snippet } from '../../web/src/views.ts';
 import { download, expect, makePng, openPage, test } from './helpers.ts';
 
 const SITE = 'https://gruntkit.com';
-const HOME_DESCRIPTION = 'Free tools for images, PDFs, audio, video, text, data and code that run in your browser. Your files never leave your device: no upload, no sign-up, no watermark. Your AI agent can use the very same tools.';
+const HOME_DESCRIPTION = 'Free tools for images, PDFs, audio, video, text and code that run in your browser. Your files never leave your device: no upload, no sign-up, no watermark.';
 
 interface Catalog { tools: { id: string; name: string; description: string }[] }
 const alias = (id: string) => aliases.find((entry) => entry.id === id)!;
@@ -64,7 +64,7 @@ test('each kind of page, loaded directly, has the right heading, title, descript
   ];
   for (const entry of cases) {
     await openPage(page, entry.path);
-    await expect.poll(() => head(page), entry.path).toEqual({ title: entry.title, description: entry.description, canonical: `${SITE}${entry.path}`, h1: entry.h1, h1s: 1 });
+    await expect.poll(() => head(page), entry.path).toEqual({ title: entry.title, description: snippet(entry.description), canonical: `${SITE}${entry.path}`, h1: entry.h1, h1s: 1 });
     await entry.then?.();
   }
   // The home page: only what will survive its redesign.

@@ -196,6 +196,11 @@ export default {
       url.hostname = 'gruntkit.com';
       return Response.redirect(url.toString(), 301);
     }
+    // One address per page: /tool/ moves permanently to /tool (the static assets would answer 307).
+    if (url.pathname.length > 1 && url.pathname.endsWith('/')) {
+      url.pathname = url.pathname.replace(/\/+$/, '') || '/';
+      return Response.redirect(url.toString(), 301);
+    }
     if (url.pathname === '/api/search') return search(request, env, ctx);
     const range = PWNED_PATH.exec(url.pathname);
     if (range) return pwned(request, ctx, range[1]);

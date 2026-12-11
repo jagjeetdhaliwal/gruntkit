@@ -8,3 +8,4 @@ web/src/generated
 web/public/pdfjs
 test-results
 playwright-report
+.cache
