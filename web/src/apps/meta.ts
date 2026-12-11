@@ -67,3 +67,11 @@ export const whiteboardMeta: AppMeta = {
   category: 'images',
   keywords: ['whiteboard', 'online whiteboard', 'drawing board', 'sketch', 'draw', 'diagram', 'doodle', 'paint', 'blackboard', 'svg'],
 };
+
+export const diagramEditorMeta: AppMeta = {
+  id: 'diagram-editor',
+  name: 'Diagram Editor',
+  description: 'Type a diagram in Mermaid syntax and watch it drawn beside the text: flowcharts, sequence, class, state and ER diagrams, Gantt charts and more. Save it as SVG or PNG.',
+  category: 'utilities',
+  keywords: ['mermaid', 'mermaid editor', 'diagram as code', 'flowchart', 'sequence diagram', 'gantt chart', 'er diagram', 'uml', 'org chart', 'text to diagram'],
+};

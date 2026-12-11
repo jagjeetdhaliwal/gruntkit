@@ -1606,6 +1606,64 @@ test('mind-map draws the outline and saves it as SVG', async ({ page }) => {
   expect(bytes.toString()).toContain('>Beans</text>');
 });
 
+test('diagram-editor loads mermaid only when opened, draws every template safely and saves SVG and PNG', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('request', (request) => { if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname); });
+  const mermaid = () => scripts.filter((path) => /\/assets\/mermaid\.core-[\w-]+\.js$/.test(path));
+  await openPage(page, '/mind-map');
+  expect(mermaid()).toEqual([]);
+  await openPage(page, '/diagram-editor');
+  await expect(status(page)).toHaveText('Drawn as a flowchart.', { timeout: 20_000 });
+  expect(mermaid()).toHaveLength(1);
+  // Flowcharts are laid out with dagre; the much larger ELK layout is not fetched.
+  expect(scripts.filter((path) => /\/assets\/elk-[\w-]+\.js$/.test(path))).toEqual([]);
+  const preview = page.locator('.wa-diagram');
+  await expect(preview.locator('svg text').filter({ hasText: 'In stock?' })).toHaveCount(1);
+
+  // Every starter template draws, with labels as plain SVG text (no HTML inside the drawing).
+  const kinds: Record<string, string> = { flowchart: 'flowchart', sequence: 'sequence diagram', class: 'class diagram', state: 'state diagram', er: 'ER diagram', gantt: 'Gantt chart', 'org-chart': 'flowchart', mindmap: 'mind map', pie: 'pie chart', timeline: 'timeline' };
+  for (const [id, kind] of Object.entries(kinds)) {
+    await page.getByLabel('Template').selectOption(id);
+    await expect(status(page), id).toHaveText(`Drawn as a ${kind}.`, { timeout: 10_000 });
+    await expect(preview.locator('foreignObject')).toHaveCount(0);
+    // Line breaks in an org-chart box become separate lines of SVG text.
+    if (id === 'org-chart') await expect(preview.locator('svg text tspan.row').filter({ hasText: /^Head teacher$/ })).toHaveCount(1);
+  }
+
+  // HTML in a label and click actions do nothing; a mistake leaves the last drawing in place.
+  const area = page.getByLabel('Mermaid text');
+  await area.fill('flowchart LR\n  a["<img src=x onerror=window.hit=1>"] --> b[Next]\n  click a call alert("x")\n  click b href "javascript:window.hit=2"');
+  await expect(status(page)).toHaveText('Drawn as a flowchart.');
+  await expect(preview.locator('img, script, [onclick]')).toHaveCount(0);
+  await expect(preview.locator('[href^="javascript"]')).toHaveCount(0);
+  await preview.locator('svg g.node').first().click();
+  expect(await page.evaluate(() => (window as unknown as { hit?: number }).hit)).toBeUndefined();
+  await area.fill('flowchart TD\n  Kettle --> Tea\n  Tea --> ');
+  await expect(status(page)).toHaveText(/^Not drawn yet: /);
+  await expect(preview.locator('svg')).toHaveCount(1);
+  await area.fill('flowchart TD\n  Kettle --> Tea');
+  await expect(status(page)).toHaveText('Drawn as a flowchart.');
+
+  const svg = await download(page, () => page.getByRole('button', { name: 'Save SVG' }).click());
+  expect(svg.name).toBe('flowchart.svg');
+  const saved = svg.bytes.toString();
+  expect(saved).toMatch(/^<\?xml[^>]*>\n<svg [^>]*\bwidth="\d+"/);
+  expect(saved).toMatch(/^<\?xml[^>]*>\n<svg [^>]*\bheight="\d+"/);
+  expect(saved).toContain('>Kettle</tspan>');
+  const png = await download(page, () => page.getByRole('button', { name: 'Save PNG' }).click());
+  expect(png.name).toBe('flowchart.png');
+  expect(pngSize(png.bytes).width).toBeGreaterThan(50);
+
+  // The diagram is kept; alias pages open on their own template.
+  await page.reload();
+  await expect(page.getByLabel('Mermaid text')).toHaveValue('flowchart TD\n  Kettle --> Tea');
+  await openPage(page, '/gantt-chart-maker');
+  await expect(page.getByLabel('Mermaid text')).toHaveValue(/^gantt\n  title Garden shed build/);
+  await expect(status(page)).toHaveText('Drawn as a Gantt chart.', { timeout: 20_000 });
+  await openPage(page, '/org-chart-maker');
+  await expect(page.getByLabel('Mermaid text')).toHaveValue(/^flowchart TD\n  head\[Priya Shah<br\/>Head teacher\]/);
+});
+
 test('teleprompter counts the script and scrolls it once started', async ({ page }) => {
   await openPage(page, '/teleprompter');
   await page.getByLabel('Script', { exact: true }).fill('one two three four five six seven eight nine ten '.repeat(13));
