@@ -409,7 +409,8 @@ class Reader {
         const span = Math.max(Number(child(tcPr, 'w:gridSpan')?.attrs['w:val'] ?? 1) || 1, 1);
         const merge = child(tcPr, 'w:vMerge');
         const mergeUp = merge !== undefined && (merge.attrs['w:val'] ?? 'continue') === 'continue';
-        row.push({ content: mergeUp ? [] : cellContent(this.blocks(tc), this.tableDepth < MAX_NESTED_TABLES), span, mergeUp });
+        const valign = child(tcPr, 'w:vAlign')?.attrs['w:val'];
+        row.push({ content: mergeUp ? [] : cellContent(this.blocks(tc), this.tableDepth < MAX_NESTED_TABLES), span, mergeUp, ...(valign === 'center' ? { valign: 'middle' as const } : valign === 'bottom' ? { valign: 'bottom' as const } : {}) });
       };
       const walk = (parent: XmlEl) => {
         for (const node of elements(parent)) {
@@ -432,6 +433,14 @@ class Reader {
     };
     walkRows(tbl);
     this.tableDepth--;
+    // A vertically merged cell covers the rows below it that continue it in the same column, so that its content is laid out across them.
+    const starts = rows.map((row) => { let col = 0; return row.map((cell) => { const at = col; col += cell.span ?? 1; return at; }); });
+    rows.forEach((row, r) => row.forEach((cell, i) => {
+      if (cell.mergeUp) return;
+      let n = 1;
+      while (r + n < rows.length && rows[r + n]!.some((below, j) => below.mergeUp && starts[r + n]![j] === starts[r]![i])) n++;
+      if (n > 1) cell.rowSpan = n;
+    }));
     return { kind: 'table', rows, headerRows };
   }
 }
@@ -440,7 +449,7 @@ class Reader {
 const MAX_NESTED_TABLES = 8;
 
 const KEPT = 'Carried over: paragraphs, heading styles (as six heading sizes), bold, italic, underline, strikethrough, superscript and subscript, all-caps, centred and right-aligned paragraphs, '
-  + 'bulleted and numbered lists with their numbering (decimal, letters, roman; every bullet is drawn as a round bullet), tables with merged cells and repeated header rows, manual page breaks and section breaks, '
+  + 'bulleted and numbered lists with their numbering (decimal, letters, roman; every bullet is drawn as a round bullet), tables with merged cells (a vertically merged cell laid out across its rows, with its vertical alignment) and repeated header rows, manual page breaks and section breaks, '
   + 'hyperlinks as their text followed by the address in brackets, footnotes and endnotes as a numbered "Notes" list at the end, and embedded images (PNG and JPEG as they are, other formats if this environment can decode them), each on its own line.';
 const DROPPED = 'Dropped: fonts, font sizes, colours and highlighting, tabs and indents (a tab becomes a space), columns, headers and footers, page size and margins of the source, text boxes, shapes, charts and SmartArt, '
   + 'equations (shown as "[equation]"), comments, hidden text, and fields as live fields (the result text stored in the file is printed, so a table of contents shows the page numbers Word last computed). '
