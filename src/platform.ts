@@ -59,6 +59,8 @@ export interface Platform {
   pwnedRange?: (prefix: string) => Promise<string>;
   /** The ENABLE word list in its front-coded form (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
   wordList?: () => Promise<string>;
+  /** US baby-name counts from the SSA in compact text form (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
+  babyNames?: () => Promise<string>;
 }
 
 /** A file in a media job's working directory. */

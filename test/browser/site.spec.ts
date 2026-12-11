@@ -477,6 +477,20 @@ test('health tools run in the page: due dates and CDC growth percentiles', async
   await expect(page.getByLabel('Output')).toContainText('bmiCategory: overweight (85th to under 95th)');
 });
 
+test('the baby-name data is fetched only when the baby-name tool runs, and its examples pass', async ({ page }) => {
+  const fetched: string[] = [];
+  page.on('request', (request) => { if (/\/assets\/baby-names-[\w-]+\.txt$/.test(new URL(request.url()).pathname)) fetched.push(request.url()); });
+  await openPage(page, '/word-counter');
+  expect(fetched).toEqual([]);
+  await page.goto('/selftest/baby-name-explorer');
+  await expect(page.getByRole('status')).toContainText(/\b8 passed, 0 failed/, { timeout: 30_000 });
+  expect(fetched).toHaveLength(1);
+
+  await openPage(page, '/name-popularity');
+  await page.getByLabel('name', { exact: true }).fill('Olivia');
+  await expect(page.getByLabel('Output')).toContainText('Best rank: 1, in 2019-2025');
+});
+
 test('fonts are served from this site and pages make no third-party requests', async ({ page }) => {
   const outside: string[] = [];
   page.on('request', (request) => { if (new URL(request.url()).hostname !== 'localhost') outside.push(request.url()); });

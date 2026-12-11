@@ -103,3 +103,47 @@ test('the ENABLE word list decodes to 172,823 sorted lower-case words', async ()
   assert.equal(words[words.length - 1], 'zyzzyvas');
   assert.ok(words.every((w, i) => /^[a-z]+$/.test(w) && (i === 0 || words[i - 1]! < w)));
 });
+
+test('the baby-name data reads back whole and consistent', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { parseBabyNames } = await import('../src/engines/everyday/baby-names.ts');
+  const data = parseBabyNames(await readFile(new URL('../src/data/baby-names.txt', import.meta.url), 'utf8'));
+  assert.deepEqual([data.first, data.last, data.minTotal, data.top, data.records.length], [1880, 2025, 1000, 1000, 13_635]);
+  const span = data.last - data.first + 1;
+  for (const sex of ['F', 'M'] as const) {
+    assert.equal(data.births[sex].length, span);
+    for (let i = 0; i < span; i++) {
+      const counts = data.records.filter((r) => r.sex === sex).map((r) => r.counts[i]!).filter((n) => n > 0);
+      // The kept names never add up to more births than the year had, and a year always has some.
+      const kept = counts.reduce((a, b) => a + b, 0);
+      assert.ok(kept > 0 && kept <= data.births[sex][i]!, `${sex} ${data.first + i}`);
+    }
+  }
+  for (const record of data.records) {
+    assert.match(record.name, /^[A-Z][a-z]+$/);
+    assert.equal(record.counts.reduce((a, b) => a + b, 0), record.total);
+  }
+  assert.equal(data.byName.get('mary')![0]!.total, 4_141_481);
+});
+
+test('the baby-name explorer ranks with ties sharing a rank and filters by letters, length and trend', async () => {
+  const { babyNames, parseBabyNames } = await import('../src/engines/everyday/baby-names.ts');
+  // A tiny made-up data set in the same format: 2000 to 2010, two thresholds of 2.
+  const b = (n: number) => n.toString(36);
+  const text = [
+    '@years 2000 2010 2 2',
+    `@births F ${Array(11).fill(b(100)).join(',')}`,
+    `@births M ${Array(11).fill(b(100)).join(',')}`,
+    `Ada|F|0|${b(10)},,,,,,,,,,${b(30)}`,
+    `Bea|F|0|${b(20)},,,,,,,,,,${b(30)}`,
+    `Cy|F|0|${b(40)},,,,,,,,,,${b(5)}`,
+    `Dot|F|a|${b(5)}`,
+  ].join('\n');
+  const parsed = parseBabyNames(text);
+  assert.equal(parsed.records.length, 4);
+  const run = (args: Record<string, unknown>) => babyNames.run({ name: '', sex: 'female', year: 2010, startsWith: '', length: 0, trend: 'any', limit: 10, ...args }, { babyNames: async () => text });
+  const all = await run({});
+  assert.equal(all.text, "Top girls' names, 2010\n1  Ada  30\n1  Bea  30\n-  Cy    5\n-  Dot   5\n\nA rank of \"-\" is below the top 2; there the list holds only names with at least 2 births in all.");
+  assert.equal((await run({ trend: 'falling' })).text, "Girls' names falling since 2000, 2010\n-  Cy  5  -88%\n\nA rank of \"-\" is below the top 2; there the list holds only names with at least 2 births in all.");
+  assert.equal((await run({ trend: 'rising', length: 3, startsWith: 'd' })).text, "Girls' names starting with \"D\", 3 letters, rising since 2000, 2010\n-  Dot  5  new\n\nA rank of \"-\" is below the top 2; there the list holds only names with at least 2 births in all.");
+});
