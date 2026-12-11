@@ -38,10 +38,16 @@
     "@zxcvbn-ts/language-common": "^4.2.0",
     "@zxcvbn-ts/language-en": "^4.1.2",
     "fflate": "^0.8.4",
+    "less": "4.9.1",
+    "libarchive.js": "2.0.2",
     "libphonenumber-js": "1.13.18",
     "node-forge": "^1.4.4",
+    "openpgp": "6.3.3",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "sass": "1.109.0",
+    "sucrase": "3.35.1",
+    "wawoff2": "2.0.1"
   },
   "devDependencies": {
     "@ffmpeg/core": "0.12.10",
