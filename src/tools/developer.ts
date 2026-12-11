@@ -48,7 +48,7 @@ export const developerTools: Tool[] = [
 
   // Hashes, ids, tokens
   defineTool(multiHash, { id: 'hash-generator', name: 'Hash Generator', category: 'developer', preset: {},
-    description: 'Compute MD5, SHA-1, SHA-256, SHA-384 and SHA-512 digests of text (UTF-8 bytes) as lowercase hex, all at once or one algorithm.', keywords: ['checksum', 'digest', 'md5', 'sha'] }),
+    description: 'Compute MD5, SHA-1, SHA-256, SHA-384 and SHA-512 digests of text (UTF-8 bytes) as lowercase hex, all at once, or one algorithm, including SHA-3, Keccak-256 and RIPEMD-160.', keywords: ['checksum', 'digest', 'md5', 'sha', 'sha3', 'keccak', 'ripemd160'] }),
   defineTool(multiHash, { id: 'hash-md5', name: 'MD5 Hash', category: 'security', preset: { algorithm: 'MD5' },
     description: 'Compute the MD5 digest of text, as hex. For checksums and legacy systems only; MD5 is broken for security use.', keywords: ['checksum', 'digest'] }),
   defineTool(nanoid, { id: 'nanoid-generator', name: 'Nano ID Generate', category: 'developer',

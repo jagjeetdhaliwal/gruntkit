@@ -1,4 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { keccak256, sha3 } from '../hashing/keccak.ts';
+import { ripemd160 } from '../hashing/ripemd160.ts';
 import { randomIndex, toBase64Url, toHex, utf8, wholeNumber } from './util.ts';
 
 // MD5 (RFC 1321). K[i] = floor(2^32 * abs(sin(i + 1))).
@@ -48,8 +50,14 @@ export function md5(message: Uint8Array): Uint8Array {
 }
 
 const ALGORITHMS = ['MD5', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'] as const;
+// Hashes Web Crypto lacks, written from their specifications (FIPS 202, and the RIPEMD-160 paper).
+const EXTRA: Record<string, (bytes: Uint8Array) => Uint8Array> = {
+  'SHA3-224': (b) => sha3(b, 224), 'SHA3-256': (b) => sha3(b, 256), 'SHA3-384': (b) => sha3(b, 384), 'SHA3-512': (b) => sha3(b, 512),
+  'Keccak-256': keccak256, 'RIPEMD-160': ripemd160,
+};
 
 async function digest(algorithm: string, bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  if (EXTRA[algorithm]) return toHex(EXTRA[algorithm](bytes));
   return toHex(algorithm === 'MD5' ? md5(bytes) : new Uint8Array(await crypto.subtle.digest(algorithm, bytes)));
 }
 
@@ -57,7 +65,7 @@ export const multiHash: Engine = {
   id: 'multi-hash',
   params: {
     input: { type: 'text', description: 'Text to hash (as UTF-8 bytes).', required: true },
-    algorithm: { type: 'enum', values: ['all', ...ALGORITHMS], description: 'One algorithm, or all of them.', default: 'all' },
+    algorithm: { type: 'enum', values: ['all', ...ALGORITHMS, ...Object.keys(EXTRA)], description: 'One algorithm, or all for MD5, SHA-1, SHA-256, SHA-384 and SHA-512 together. Keccak-256 is the original Keccak padding that Ethereum uses, not SHA3-256.', default: 'all' },
   },
   async run({ input, algorithm }) {
     const bytes = utf8(input);

@@ -67,6 +67,9 @@ export const developerExamples: Examples = {
   'hash-generator': [
     { args: { input: 'abc' }, expect: { data: { hashes: { MD5: '900150983cd24fb0d6963f7d28e17f72', 'SHA-1': 'a9993e364706816aba3e25717850c26c9cd0d89d', 'SHA-256': 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'SHA-384': ABC_SHA384, 'SHA-512': 'ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f' } } }, source: 'openssl dgst; FIPS 180 "abc" vectors' },
     { title: 'one algorithm', args: { input: 'abc', algorithm: 'SHA-384' }, expect: { text: ABC_SHA384 }, source: 'openssl dgst -sha384' },
+    { title: 'SHA3-256', args: { input: 'abc', algorithm: 'SHA3-256' }, expect: { text: '3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532' }, source: 'FIPS 202 "abc" example; Python hashlib.sha3_256' },
+    { title: 'Keccak-256 (Ethereum), which pads differently from SHA3-256', args: { input: '', algorithm: 'Keccak-256' }, expect: { text: 'c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470' }, source: 'Ethereum Yellow Paper, KEC of the empty string' },
+    { title: 'RIPEMD-160', args: { input: 'abc', algorithm: 'RIPEMD-160' }, expect: { text: '8eb208f7e05d987a9b044a8e98c6b087f15a0bfc' }, source: 'RIPEMD-160 reference test vectors' },
   ],
   'hash-md5': [
     { args: { input: 'The quick brown fox jumps over the lazy dog' }, expect: { text: '9e107d9d372bb6826bd81d3542a419d6' }, source: 'md5(1)' },
