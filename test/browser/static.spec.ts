@@ -42,7 +42,7 @@ function expectPage(id: string, name: string, description: string, original = id
   const file = `${id}.html`;
   expect(existsSync(new URL(file, dist)), file).toBe(true);
   const html = read(file);
-  expect(headOf(html), file).toEqual({ title: `${name} · Gruntkit`, description: snippet(description), canonical: `${SITE}/${original}`, h1: name, noindex: false, image: `${SITE}/og.png` });
+  expect(headOf(html), file).toEqual({ title: `${name} · Gruntkit`, description: snippet(description), canonical: `${SITE}/${original}`, h1: name, noindex: false, image: `${SITE}/preview.png` });
   // The heading sits in the page's own HTML, ahead of any script.
   expect(html, file).toMatch(/<div class="prerendered">[\s\S]*?<h1 class="tool-title">/);
 }
@@ -111,7 +111,7 @@ test('every page in the sitemap has a preview picture, a large-image card, a sho
     expect(html, file).toMatch(/<meta property="og:image:alt" content="[^"]{10,}">/);
   }
   // A preview picture is a 1200×630 PNG.
-  const png = readFileSync(new URL('og.png', dist));
+  const png = readFileSync(new URL('preview.png', dist));
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   for (const file of ['favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'site.webmanifest']) expect(existsSync(new URL(file, dist)), file).toBe(true);
 });

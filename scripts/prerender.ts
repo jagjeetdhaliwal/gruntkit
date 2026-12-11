@@ -60,7 +60,7 @@ interface Page {
 }
 
 /** Every page shares one preview picture: the logo. */
-const image = `${SITE}/og.png`;
+const image = `${SITE}/preview.png`;
 
 
 const sidebar = sidebarHtml();
