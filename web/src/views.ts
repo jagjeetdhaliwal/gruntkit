@@ -154,7 +154,7 @@ export function homeHtml(lookup: Lookup): string {
 <label for="ask" class="eyebrow">Type a tool, or describe the job</label>
 <div class="ask-field"><div class="ask-box"><span class="prompt" aria-hidden="true">❯</span><input id="ask" name="q" type="text" spellcheck="false" placeholder="compress, merge pdf, word count…"><kbd aria-hidden="true">⌘K</kbd><button type="submit" class="go">Go</button></div>
 <div class="ask-results" id="ask-results" hidden><ul class="results" id="ask-list" role="listbox" aria-label="Matching tools"></ul></div></div>
-<p class="ask-note">Matches appear as you type, on your device. Describe a job in a few words and our search service suggests tools too. Only your words are sent, never your files.</p>
+<p class="ask-note">Tool names are matched on your device as you type. If you describe a job instead, the text in this box goes to our search service to suggest tools.</p>
 </form>
 </div>
 <div class="drop" id="drop">
