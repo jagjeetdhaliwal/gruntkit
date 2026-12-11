@@ -706,13 +706,58 @@ test('json-to-* accept numbers a double cannot hold, and type integers beyond 64
   assert.match(await text('json-to-python', { input }), /id: int\n {4}max: int/);
   assert.match(await text('json-to-pydantic', { input }), /ids: list\[int\]/);
   assert.doesNotMatch(await text('json-to-pydantic', { input }), /Note/);
-  assert.match(await text('json-to-swift', { input }), /^\/\/ Note: "id", "ids" hold integers beyond 64 bits; Int cannot hold them, so JSONDecoder rejects them\.\n/);
-  assert.match(await text('json-to-dart', { input }), /^\/\/ Note: "id", "ids" hold integers beyond 64 bits; int cannot hold them, and jsonDecode reads them as double\.\n/);
-  assert.match(await text('json-to-zod', { input: '[12345678901234567890]' }), /^\/\/ Note: the root holds integers beyond 64 bits; JSON\.parse rounds them/);
-  assert.match(await text('json-to-php', { input }), /^<\?php\n\ndeclare\(strict_types=1\);\n\n\/\/ Note: "id", "ids" hold integers beyond 64 bits; json_decode\(\) reads them as float unless given JSON_BIGINT_AS_STRING\.\n/);
+  assert.match(await text('json-to-swift', { input }), /^\/\/ Integers beyond 64 bits in "id", "ids" are kept exact as JSONBigInt: decode with JSONBigInt\.decode\(Root\.self, from: data\) and encode with JSONBigInt\.encode\(value\)\.\n/);
+  assert.match(await text('json-to-dart', { input }), /^\/\/ Integers beyond 64 bits in "id", "ids" are kept exact as BigInt: decode with jsonDecodeExact\(text\) and encode with jsonEncodeExact\(value\)\.\n/);
+  assert.match(await text('json-to-zod', { input: '[12345678901234567890]' }), /^\/\/ Integers beyond 64 bits in the root are read exactly as bigint: parse with parseJson\(text\) before validating, and write with stringifyJson\(value\)\.\n/);
+  assert.match(await text('json-to-php', { input }), /^<\?php\n\ndeclare\(strict_types=1\);\n\n\/\/ Integers beyond 64 bits in "id", "ids" are kept exact as numeric strings: decode with JsonBigInt::decode\(\$json\) and encode with JsonBigInt::encode\(\$value\)\.\n/);
   // A fraction anywhere makes it a float, however large the integers.
   assert.match(await text('json-to-kotlin', { input: '{"x":[12345678901234567890,1.5]}' }), /val x: List<Double>,/);
   await assert.rejects(call('json-to-kotlin', { input: '{"a":' }), /Invalid JSON/);
+});
+
+test('json-to-swift, -dart, -zod and -php keep integers beyond 64 bits exact', async () => {
+  const input = '{"id":12345678901234567890,"n":1,"ids":[1,-9223372036854775809,null],"rows":[{"big":[[18446744073709551616]],"x":[1.5,12345678901234567890]},{}],"weird\\"key":123456789012345678901234567890}';
+  // Swift: the decoder quotes only the integers at the paths the sample had big ones at, so other numbers stay numbers.
+  const swift = await text('json-to-swift', { input });
+  assert.match(swift, /^\/\/ [^\n]+\n\nimport Foundation\n\nstruct Root: Codable \{\n {4}let id: JSONBigInt\n {4}let n: Int\n {4}let ids: \[JSONBigInt\?\]\n/);
+  assert.match(swift, /let big: \[\[JSONBigInt\]\]\?\n {4}let x: \[Double\]\?/);
+  assert.match(swift, /static let paths: \[\[String\?\]\] = \[\n {8}\["id"\],\n {8}\["ids", nil\],\n {8}\["rows", nil, "big", nil, nil\],\n {8}\["weird\\"key"\],\n {4}\]/);
+  assert.match(swift, /private static func quoteIntegers\(in data: Data, mark: String\) -> Data/);
+  assert.match(await text('json-to-swift', { input: '123456789012345678901234567890' }), /typealias Root = JSONBigInt\n[^]*static let paths: \[\[String\?\]\] = \[\n {8}\[\],\n {4}\]/);
+  // Dart: BigInt fields, read through a helper that also takes a small int; a big integer among fractions becomes a double.
+  const dart = await text('json-to-dart', { input });
+  assert.match(dart, /^\/\/ [^\n]+\n\nimport 'dart:convert';\nimport 'dart:math';\n\nclass Root \{\n {2}final BigInt id;\n {2}final int n;\n {2}final List<BigInt\?> ids;/);
+  assert.match(dart, /id: _bigIntFromJson\(json\['id'\]\),/);
+  assert.match(dart, /ids: \(json\['ids'\] as List<dynamic>\)\.map\(\(v\) => v == null \? null : _bigIntFromJson\(v\)\)\.toList\(\),/);
+  assert.match(dart, /x: json\['x'\] == null \? null : \(json\['x'\] as List<dynamic>\)\.map\(\(v\) => _doubleFromJson\(v\)\)\.toList\(\),/);
+  assert.match(dart, /\ndynamic jsonDecodeExact\(String source\) \{[^]*\nString jsonEncodeExact\(Object\? value, \{String\? indent\}\) \{[^]*\nBigInt _bigIntFromJson\(Object\? value\)[^]*\ndouble _doubleFromJson\(Object\? value\)/);
+  assert.doesNotMatch(await text('json-to-dart', { input: '{"id":12345678901234567890}' }), /_doubleFromJson/);
+  // Zod: one shared schema that yields bigint; parseJson and stringifyJson come first.
+  const zod = await text('json-to-zod', { input });
+  assert.match(zod, /^\/\/ [^\n]+\n\nimport \{ z \} from 'zod';\n\n\/\*\* JSON\.parse, except[^]*export function parseJson\(text: string\): unknown \{[^]*export function stringifyJson\(value: unknown, space\?: string \| number\): string \{[^]*export const JsonBigInt = z\.union\(\[z\.bigint\(\), z\.number\(\)\.int\(\)\.transform\(\(value\) => BigInt\(value\)\)\]\);\n\nexport const RowsItem/);
+  assert.match(zod, /big: z\.array\(z\.array\(JsonBigInt\)\)\.optional\(\),\n {2}x: z\.array\(z\.union\(\[z\.number\(\), z\.bigint\(\)\.transform\(Number\)\]\)\)\.optional\(\),/);
+  assert.match(zod, /id: JsonBigInt,\n {2}n: z\.number\(\)\.int\(\),\n {2}ids: z\.array\(JsonBigInt\.nullable\(\)\),/);
+  assert.match(await text('json-to-zod', { input: '{"v":[1,"a",12345678901234567890]}' }), /v: z\.array\(z\.union\(\[z\.string\(\), JsonBigInt\]\)\),/);
+  // PHP: numeric strings, converted on the way in and wrapped on the way out.
+  const php = await text('json-to-php', { input });
+  assert.match(php, /final class Root implements \\JsonSerializable\n\{\n {4}\/\*\*\n {5}\* @param numeric-string \$id\n {5}\* @param list<numeric-string\|null> \$ids\n/);
+  assert.match(php, /public string \$id,\n {8}public int \$n,\n {8}public array \$ids,/);
+  assert.match(php, /id: JsonBigInt::read\(\$data\['id'\]\),\n {12}n: \$data\['n'\],\n {12}ids: array_map\(JsonBigInt::read\(\.\.\.\), \$data\['ids'\]\),/);
+  assert.match(php, /big: isset\(\$data\['big'\]\) \? array_map\(static fn \(array \$v\): array => array_map\(JsonBigInt::read\(\.\.\.\), \$v\), \$data\['big'\]\) : null,\n {12}x: isset\(\$data\['x'\]\) \? array_map\(JsonBigInt::toFloat\(\.\.\.\), \$data\['x'\]\) : null,/);
+  assert.match(php, /\$data = \[\n {12}'id' => JsonBigInt::write\(\$this->id\),\n {12}'n' => \$this->n,\n {12}'ids' => array_map\(JsonBigInt::write\(\.\.\.\), \$this->ids\),\n {12}'rows' => \$this->rows,\n {12}'weird"key' => JsonBigInt::write\(\$this->weirdKey\),\n {8}\];\n {8}return \(object\) \$data;/);
+  assert.match(php, /\$data = \[\];\n {8}if \(\$this->big !== null\) \{\n {12}\$data\['big'\] = array_map\(static fn \(array \$v\): array => array_map\(JsonBigInt::write\(\.\.\.\), \$v\), \$this->big\);\n {8}\}/);
+  assert.match(php, /public function toJson\(int \$flags = 0\): string\n {4}\{\n {8}return JsonBigInt::encode\(\$this, \$flags\);/);
+  assert.match(php, /final class JsonBigInt implements \\JsonSerializable[^]*JSON_BIGINT_AS_STRING[^]*public static function toFloat/);
+  assert.doesNotMatch(await text('json-to-php', { input: '{"id":12345678901234567890}' }), /toFloat/);
+  // The helper's name is taken only when the output has it.
+  assert.match(await text('json-to-swift', { input: '{"JSONBigInt":{"a":12345678901234567890}}' }), /let jsonBigInt: JsonBigInt2\n[^]*struct JsonBigInt2: Codable \{\n {4}let a: JSONBigInt\n/);
+  assert.match(await text('json-to-swift', { input: '{"JSONBigInt":{"a":1}}' }), /let jsonBigInt: JsonBigInt\n/);
+  await assert.rejects(call('json-to-php', { input: '{"a":12345678901234567890}', rootName: 'JsonBigInt' }), /clashes with JsonBigInt/);
+  assert.match(await text('json-to-php', { input: '{"a":1}', rootName: 'JsonBigInt' }), /final class JsonBigInt\n/);
+  // Normal-size integers, and big integers only among fractions, change nothing.
+  for (const language of ['swift', 'dart', 'zod', 'php']) {
+    assert.doesNotMatch(await text(`json-to-${language}`, { input: '{"max":9223372036854775807,"min":-9223372036854775808,"x":[12345678901234567890,1.5]}' }), /BigInt|bigint|beyond 64 bits/);
+  }
 });
 
 test('json-to-kotlin and json-to-csharp keepNulls write optional fields back as null', async () => {
