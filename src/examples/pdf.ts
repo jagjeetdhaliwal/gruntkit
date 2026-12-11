@@ -285,6 +285,8 @@ export const pdfExamples: Examples = {
   ],
   'packing-slip': [
     { args: { input: '[{"description": "Widget", "quantity": 2, "sku": "W-1"}, {"description": "Cable", "quantity": "1.5"}]' }, expect: { contains: ['packing-slip.pdf (1 page, ', 'PACKING SLIP: 2 lines, total quantity 3.5'], data: { totalQuantity: '3.5', items: [{ sku: 'W-1', quantity: '2' }, { sku: '', quantity: '1.5' }] } } },
+    { title: 'a heading of your own, such as DELIVERY NOTE', args: { input: '[{"description": "Widget", "quantity": 2}]', title: 'Delivery note' }, expect: { contains: ['Delivery note: 1 lines, total quantity 2'] } },
+    { title: 'a heading longer than 40 characters is refused', args: { input: '[{"description": "Widget", "quantity": 2}]', title: 'x'.repeat(41) }, expect: { error: '40 characters or fewer' } },
     { title: 'prices are not part of a packing slip', args: { input: '[{"description": "Widget", "quantity": 2, "unitPrice": "1"}]' }, expect: { error: 'unknown field "unitPrice"' } },
   ],
   'expense-report': [

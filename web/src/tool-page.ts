@@ -353,7 +353,7 @@ export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | u
     staticDetails(pageId),
   );
   try {
-    const cleanup = await app.mount(root);
+    const cleanup = await app.mount(root, alias?.preset);
     // If the visitor left while the app was loading, stop it straight away.
     if (!current()) { cleanup?.(); return; }
     return cleanup;

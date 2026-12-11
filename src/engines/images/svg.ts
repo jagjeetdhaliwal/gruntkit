@@ -3,7 +3,7 @@
 // that size rather than scaled up from a small bitmap.
 import { need } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
-import { checkSize, opaqueColor, outputName } from './io.ts';
+import { checkSize, encode, opaqueColor, outputName } from './io.ts';
 
 interface Root { start: number; end: number; tag: string; attrs: Map<string, string> }
 
@@ -61,7 +61,9 @@ export const svgToPng: Engine = {
     width: { type: 'number', description: 'Output width in pixels; with no height, the height follows the SVG\'s aspect ratio' },
     height: { type: 'number', description: 'Output height in pixels; with no width, the width follows the SVG\'s aspect ratio' },
     scale: { type: 'number', default: 1, description: 'Multiplier on the SVG\'s own size, used when neither width nor height is given (2 gives a double-density PNG)' },
-    background: { type: 'string', default: '', description: 'Colour to fill behind the drawing; empty keeps the background transparent' },
+    background: { type: 'string', default: '', description: 'Colour to fill behind the drawing; empty keeps the background transparent (JPEG, which has no transparency, uses white)' },
+    format: { type: 'enum', values: ['png', 'jpeg', 'webp'], default: 'png', description: 'Output format: png, jpeg or webp' },
+    quality: { type: 'number', default: 90, description: 'Quality for JPEG and WebP output, 1-100' },
   },
   async run(args, platform) {
     const graphics = need(platform, 'graphics');
@@ -113,12 +115,14 @@ export const svgToPng: Engine = {
       surface.context.fillRect(0, 0, width, height);
     }
     surface.context.drawImage(drawing.source, 0, 0, drawing.width, drawing.height, 0, 0, width, height);
-    const bytes = await graphics.encode(surface, 'png');
-    const name = outputName(file.name, '', 'png');
+    const format = args.format as 'png' | 'jpeg' | 'webp';
+    const bytes = format === 'png' ? await graphics.encode(surface, 'png') : await encode(graphics, surface, format, args.quality, args.background || '#ffffff');
+    const name = outputName(file.name, '', format);
+    const backdrop = args.background ? `, on ${args.background}` : format === 'jpeg' ? ', on white' : ', transparent background';
     return {
-      text: `${name}: ${width} x ${height} PNG, ${bytes.length} bytes (SVG size ${Number(ownWidth.toFixed(3))} x ${Number(ownHeight.toFixed(3))}${args.background ? `, on ${args.background}` : ', transparent background'}). Any text is drawn with this machine's fonts.`,
-      data: { name, width, height, bytes: bytes.length, svgWidth: ownWidth, svgHeight: ownHeight },
-      files: [{ name, type: 'image/png', bytes }],
+      text: `${name}: ${width} x ${height} ${format === 'jpeg' ? 'JPEG' : format === 'webp' ? 'WebP' : 'PNG'}, ${bytes.length} bytes (SVG size ${Number(ownWidth.toFixed(3))} x ${Number(ownHeight.toFixed(3))}${backdrop}). Any text is drawn with this machine's fonts.`,
+      data: { name, format, width, height, bytes: bytes.length, svgWidth: ownWidth, svgHeight: ownHeight },
+      files: [{ name, type: `image/${format}`, bytes }],
     };
   },
 };

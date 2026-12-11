@@ -4,7 +4,9 @@ import test from 'node:test';
 import { aliases } from '../src/aliases.ts';
 import { searchTools } from '../src/search.ts';
 import { getTool, resolveTool, tools } from '../src/tools.ts';
+import { nodePlatform } from '../src/node/platform.ts';
 import { runOnNode } from '../src/node/run.ts';
+import { runTool } from '../src/registry.ts';
 
 // Browser apps are not importable in Node, so their ids are read from source.
 const appDir = new URL('../web/src/apps/', import.meta.url);
@@ -59,6 +61,83 @@ test('unit, date and money aliases give the answer their name promises', async (
   const ninety = new Date(Date.parse(`${today}T00:00:00Z`) + 90 * 86_400_000).toISOString().slice(0, 10);
   assert.equal(((await run('90-days-from-today', {})).data as { date: string }).date, ninety);
   assert.match((await run('pst-to-est', { input: '2026-07-01T09:00' })).text, /America\/New_York\s+2026-07-01T12:00:00-04:00/);
+});
+
+test('wave-1 presets give the answer their name promises', async () => {
+  const run = async (id: string, args: Record<string, unknown>) => {
+    const found = resolveTool(id)!;
+    return runOnNode(found.tool, { ...found.preset, ...args });
+  };
+  const data = async (id: string, args: Record<string, unknown>) => (await run(id, args)).data as Record<string, unknown>;
+  assert.match((await run('mm-to-inches', { value: 25.4 })).text, /= 1 in/);
+  assert.match((await run('inches-to-feet', { value: 18 })).text, /= 1\.5 ft/);
+  assert.match((await run('feet-to-meters', { value: 1 })).text, /= 0\.3048 m/);
+  assert.match((await run('miles-to-km', { value: 1 })).text, /= 1\.609344 km/);
+  assert.match((await run('oz-to-grams', { value: 1 })).text, /= 28\.349523125 g/);
+  assert.match((await run('stone-to-kg', { value: 1 })).text, /= 6\.35029318 kg/);
+  assert.match((await run('mph-to-kmh', { value: 1 })).text, /= 1\.609344 km\/h/);
+  assert.match((await run('sqft-to-sqm', { value: 1 })).text, /= 0\.09290304 m2/);
+  assert.match((await run('acres-to-hectares', { value: 1 })).text, /= 0\.40468564224 ha/);
+  assert.match((await run('liters-to-gallons', { value: 3.785411784 })).text, /= 1 gal/);
+  assert.match((await run('cups-to-ml', { value: 1 })).text, /= 236\.5882365 mL/);
+  assert.match((await run('pressure-converter', { value: 1 })).text, /psi .*= 0\.0689475729317 bar/);
+  assert.match((await run('energy-converter', { value: 1 })).text, /kWh .*= 3412\.14163313 BTU/);
+  assert.equal((await run('hex-to-decimal', { input: 'ff' })).text, '255');
+  assert.equal((await run('decimal-to-hex', { input: '255' })).text, 'ff');
+  assert.equal((await run('decimal-to-binary', { input: '10' })).text, '1010');
+  assert.equal((await run('binary-to-decimal', { input: '1010' })).text, '10');
+  assert.equal((await run('base36-converter', { input: '35' })).text, 'z');
+  assert.equal((await run('text-to-binary', { input: 'Hi' })).text, '01001000 01101001');
+  assert.equal((await run('hex-to-text', { input: '48 69' })).text, 'Hi');
+  assert.equal((await run('xml-escape', { input: `<a b="c">'&'</a>` })).text, '&lt;a b=&quot;c&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
+  assert.equal((await run('vaporwave-text', { input: 'abc' })).text, 'ａｂｃ');
+  assert.match((await run('hash-sha384', { input: 'abc' })).text, /cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7/);
+  assert.equal((await data('marks-percentage', { x: 450, y: 500 })).percent, 90);
+  assert.equal((await data('reverse-sales-tax', { amount: 108, ratePercent: 8 })).net, 100);
+  assert.equal((await data('salary-to-hourly', { amount: 52000 })).hourly, 25);
+  // Quarterly compounding: 100000 x (1 + 0.07/4)^4.
+  assert.equal((await data('fd-calculator', { principal: 100000, annualRatePercent: 7, years: 1 })).finalAmount, 107185.9);
+  assert.deepEqual(Object.keys(await data('mean-median-mode', { input: '1 2 2 3' })).filter((key) => ['mean', 'median', 'mode'].includes(key)), ['mean', 'median', 'mode']);
+  const lottery = (await data('lottery-numbers', {})).numbers as number[];
+  assert.equal(lottery.length, 6);
+  assert.equal(new Set(lottery).size, 6);
+  assert.ok(lottery.every((n) => n >= 1 && n <= 49));
+  assert.match((await run('d20-roller', {})).text, /^1d20 \[\d+\] = \d+$/);
+  assert.match((await run('est-to-ist', { input: '2026-07-01T09:00' })).text, /Asia\/Kolkata\s+2026-07-01T18:30:00\+05:30/);
+  assert.match((await run('pst-to-ist', { input: '2026-01-15T09:00' })).text, /Asia\/Kolkata\s+2026-01-15T22:30:00\+05:30/);
+  assert.match((await run('cst-to-est', { input: '2026-07-01T09:00' })).text, /America\/New_York\s+2026-07-01T10:00:00-04:00/);
+  assert.match((await run('utc-to-est', { input: '2026-01-15T12:00' })).text, /America\/New_York\s+2026-01-15T07:00:00-05:00/);
+  assert.match((await run('gmt-to-ist', { input: '2026-07-01T12:00' })).text, /Asia\/Kolkata\s+2026-07-01T17:30:00\+05:30/);
+  const today = new Date().toISOString().slice(0, 10);
+  const later = new Date(Date.parse(`${today}T00:00:00Z`) + 180 * 86_400_000).toISOString().slice(0, 10);
+  assert.equal((await data('180-days-from-today', {})).date, later);
+  assert.equal((await data('days-from-today', { amount: 180 })).date, later);
+  const codes = (await run('backup-codes', {})).text.split('\n').filter((line) => /^[A-Z2-7]{10}$/.test(line));
+  assert.equal(codes.length, 10);
+});
+
+test('document aliases print the heading their name promises', async () => {
+  const platform = await nodePlatform();
+  const make = async (id: string, args: Record<string, unknown>) => {
+    const found = resolveTool(id)!;
+    return runTool(found.tool, { ...found.preset, ...args }, platform);
+  };
+  assert.match((await make('gst-invoice', { input: '[{"description": "Chair", "unitPrice": "100"}]' })).text, /^TAX INVOICE: 1 lines, .*GST \(18%\) 18\.00, Total due \(USD\) 118\.00/m);
+  assert.match((await make('delivery-note', { input: '[{"description": "Chair", "quantity": 2}]' })).text, /^DELIVERY NOTE: 1 lines, total quantity 2/m);
+  assert.match((await make('estimate-generator', { input: '[{"description": "Paint", "unitPrice": "10"}]' })).text, /^ESTIMATE: /m);
+  assert.match((await make('cash-memo', { input: '[{"description": "Rice", "unitPrice": "10"}]' })).text, /^CASH MEMO: /m);
+  assert.match((await make('donation-receipt', { input: '[{"description": "Gift", "unitPrice": "50"}]' })).text, /^DONATION RECEIPT: /m);
+  // The heading can still be changed, and the usual one comes back when it is cleared.
+  assert.match((await make('delivery-note', { input: '[{"description": "Chair", "quantity": 2}]', title: '' })).text, /^PACKING SLIP: /m);
+});
+
+test('app aliases preset only settings their app reads', () => {
+  // Apps are browser-only, so the keys each one reads are listed here; test/browser checks the pages.
+  const reads: Record<string, string[]> = { timer: ['hours', 'minutes', 'seconds'], 'csv-chart': ['kind'] };
+  for (const alias of aliases.filter((entry) => entry.app && entry.preset)) {
+    assert.ok(reads[alias.target], `${alias.id}: ${alias.target} does not read presets`);
+    for (const key of Object.keys(alias.preset!)) assert.ok(reads[alias.target]!.includes(key), `${alias.id}: ${alias.target} ignores "${key}"`);
+  }
 });
 
 test('searching by an alias name finds the tool', () => {

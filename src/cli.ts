@@ -103,7 +103,11 @@ async function run(tool: Tool, argv: string[], preset: Args = {}): Promise<numbe
   try {
     const { args, asJson } = parseArgs(tool, argv);
     const primary = stdinParam(tool);
-    if (primary && !(primary in args) && !process.stdin.isTTY) args[primary] = await readStdin();
+    if (primary && !(primary in args) && !process.stdin.isTTY) {
+      // Empty standard input (as under a script or agent) must not wipe an alias preset such as input "today".
+      const piped = await readStdin();
+      if (piped !== '' || !(primary in preset)) args[primary] = piped;
+    }
     const result = await runOnNode(tool, { ...preset, ...args });
     const files = result.saved.length > 0 ? { files: result.saved } : {};
     console.log(asJson ? JSON.stringify({ ok: true, tool: tool.id, text: result.text, data: result.data, ...files }) : result.text);
