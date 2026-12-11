@@ -50,6 +50,8 @@ interface Plan {
   format: VideoFormat;
   crf?: number;
   audioKbps?: number;
+  /** Encoder options to use instead of the CRF ones (a target bit rate). */
+  encode?: string[];
 }
 
 /** Re-encode the first video stream (and first audio stream, unless muted) through a plan. */
@@ -63,7 +65,7 @@ async function render(platform: Platform, src: Loaded, plan: Plan): Promise<Uint
     '-map', '0:v:0', ...(audio ? ['-map', '0:a:0'] : ['-an']), '-sn', '-dn',
     ...(plan.vf?.length ? ['-vf', plan.vf.join(',')] : []),
     ...(audio && plan.af?.length ? ['-af', plan.af.join(',')] : []),
-    ...encoder(plan.format, plan.crf, plan.audioKbps), ...CLEAN, out,
+    ...(plan.encode ?? encoder(plan.format, plan.crf, plan.audioKbps)), ...CLEAN, out,
   ];
   return only(await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [args]), out);
 }
@@ -196,6 +198,94 @@ export const videoCompress: Engine = {
       `${size(src.file.bytes.length)} became ${size(bytes.length)} (${num(Math.round(ratio * 1000) / 10)}% of the original) at CRF ${num(args.crf)}, ${dims(w, h)}, audio ${audioKbps} kbit/s.`,
       ...(ratio >= 1 ? ['The result is not smaller: the input was already compressed harder than these settings. Raise crf or lower maxSide.'] : []),
     ], { width: w, height: h, before: src.file.bytes.length, after: bytes.length });
+  },
+};
+
+// Compress to a size
+
+/** A megabyte here is 1,000,000 bytes, the smaller of the two readings, so the result fits either way a service counts. */
+export const MB = 1_000_000;
+/** Bit rate kept back for the container and for the encoder missing its average. */
+const MARGIN = 0.95;
+/** Longer sides tried when choosing the size by bit rate. */
+const SIDES = [1920, 1280, 960, 854, 640, 480, 426, 320, 240];
+/** Bits per pixel per frame below which a size looks smeared at H.264 or VP8. */
+const MIN_BPP = 0.05;
+
+/** Encoder options for an average bit rate in one pass, with a buffer that keeps peaks near it. */
+function rateEncoder(format: VideoFormat, videoKbps: number, audioKbps: number): string[] {
+  const audio = audioKbps > 0 ? (format === 'mp4' ? ['-c:a', 'aac', '-b:a', `${audioKbps}k`] : ['-c:a', 'libopus', '-b:a', `${audioKbps}k`]) : [];
+  const rate = ['-b:v', `${videoKbps}k`, '-maxrate', `${Math.round(videoKbps * 1.5)}k`, '-bufsize', `${videoKbps * 2}k`];
+  return format === 'mp4'
+    ? ['-c:v', 'libx264', '-preset', 'medium', ...rate, '-pix_fmt', 'yuv420p', ...audio, '-movflags', '+faststart']
+    : ['-c:v', 'libvpx', ...rate, '-deadline', 'good', '-cpu-used', '4', '-pix_fmt', 'yuv420p', ...audio];
+}
+
+export const videoCompressToSize: Engine = {
+  id: 'video-compress-to-size',
+  outputsFiles: true,
+  params: {
+    input: inputParam,
+    targetMb: { type: 'number', required: true, description: 'Largest file size wanted, in MB (1,000,000 bytes each, so the file also fits a limit counted in 1,048,576-byte megabytes).' },
+    audioKbps: { type: 'number', default: 96, description: 'Audio bit rate in kbit/s (32 to 320), or 0 to drop the sound. Lowered to 32 when the target leaves too little for the picture.' },
+    maxSide: { type: 'number', default: 0, description: 'Longest side in pixels; 0 chooses it from the bit rate the target allows (the largest of 1920, 1280, 960, 854, 640, 480... that keeps enough detail per pixel). Never enlarged.' },
+    format: formatParam,
+  },
+  async run(args, platform) {
+    const target = Number(args.targetMb);
+    if (!(target > 0 && target <= 100_000)) throw new ToolError('targetMb must be more than 0 and at most 100000');
+    const targetBytes = Math.floor(target * MB);
+    const src = await load(platform, args.input);
+    const format = args.format as VideoFormat;
+    const duration = src.duration;
+    if (!(duration > 0)) throw new ToolError(`${src.file.name}: its length is not known, so a bit rate cannot be worked out`);
+    const W = src.video.displayWidth, H = src.video.displayHeight;
+    const maxSide = checkNumber(args.maxSide, 0, 7680, 'maxSide');
+    const askedAudio = args.audioKbps === 0 ? 0 : Math.round(checkNumber(args.audioKbps, 32, 320, 'audioKbps'));
+    let audioKbps = src.info.audio ? askedAudio : 0;
+
+    // The whole budget, less the margin, spread over the length; the sound takes its share first.
+    const totalKbps = (targetBytes * 8 * MARGIN) / duration / 1000;
+    let videoKbps = Math.floor(totalKbps - audioKbps);
+    let audioLowered = false;
+    if (videoKbps < 64 && audioKbps > 32) { audioKbps = 32; audioLowered = true; videoKbps = Math.floor(totalKbps - audioKbps); }
+    if (videoKbps < 16) {
+      const needed = ((16 + audioKbps) * 1000 * duration) / 8 / MARGIN / MB;
+      throw new ToolError(`${target} MB is too small for ${num(round3(duration))} s of video: that leaves ${Math.max(0, videoKbps)} kbit/s for the picture. Aim for at least ${Math.ceil(needed * 100) / 100} MB${audioKbps ? ', or set audioKbps to 0' : ''}`);
+    }
+
+    // The picture size: the one asked for, or the largest that keeps enough bits per pixel.
+    const fps = src.video.frameRate && src.video.frameRate > 0 ? src.video.frameRate : 30;
+    const longer = Math.max(W, H);
+    let side = maxSide && maxSide < longer ? maxSide : longer;
+    if (!maxSide) {
+      const fitsRate = (s: number) => { const [w, h] = fitInside(W, H, s, s); return (videoKbps * 1000) / (w * h * fps) >= MIN_BPP; };
+      side = SIDES.filter((s) => s < longer).find(fitsRate) ?? SIDES.filter((s) => s < longer).at(-1) ?? longer;
+      if (fitsRate(longer)) side = longer;
+    }
+    const [w, h] = side >= longer ? [W - (W % 2), H - (H % 2)] : fitInside(W, H, side, side);
+    const vf = w === W && h === H ? [] : w === W - (W % 2) && h === H - (H % 2) ? evenCrop(W, H) : [`scale=${w}:${h}:flags=lanczos`, 'setsar=1'];
+
+    const encodeAt = (kbps: number) => render(platform, src, { vf, format, mute: audioKbps === 0, encode: rateEncoder(format, kbps, audioKbps) });
+    let bytes = await encodeAt(videoKbps);
+    let tries = 1;
+    if (bytes.length > targetBytes) {
+      // Over: try once more with the rate cut by how far it missed, and a further 10%.
+      videoKbps = Math.max(16, Math.floor(videoKbps * (targetBytes / bytes.length) * 0.9));
+      bytes = await encodeAt(videoKbps);
+      tries = 2;
+    }
+    if (bytes.length > targetBytes) {
+      throw new ToolError(`Could not get ${src.file.name} under ${target} MB: the second try at ${videoKbps} kbit/s came to ${size(bytes.length)} (${bytes.length} bytes). Set a smaller maxSide${audioKbps ? ' or audioKbps' : ''}, or a larger target`);
+    }
+    const lines = [
+      `${size(src.file.bytes.length)} became ${size(bytes.length)} (${bytes.length} bytes), within the ${target} MB target (${targetBytes} bytes).`,
+      `${num(round3(duration))} s at ${videoKbps} kbit/s video${audioKbps ? ` and ${audioKbps} kbit/s audio` : src.info.audio ? ', sound removed' : ', no sound'}, ${dims(w, h)}${w !== W || h !== H ? ` (from ${dims(W, H)})` : ''}${tries > 1 ? '; encoded twice, the first try was over' : ''}.`,
+      ...(audioLowered ? ['The audio was lowered to 32 kbit/s to leave room for the picture.'] : []),
+    ];
+    return done(src, `${num(target)}mb`, format, bytes, lines, {
+      width: w, height: h, before: src.file.bytes.length, after: bytes.length, targetBytes, fits: true, videoKbps, audioKbps, tries, duration: round3(duration), ...(audioKbps === 0 && src.info.audio ? { mute: true } : {}),
+    });
   },
 };
 

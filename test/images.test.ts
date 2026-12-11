@@ -779,3 +779,31 @@ test('examples fixture: exact pixels of the 64x48 red/blue/white picture after e
   assert.ok(upright.rgb(0, 0)[0]! > 200 && upright.rgb(0, 0)[2]! < 50, 'top-left is red');
   assert.ok(upright.rgb(0, 63)[2]! > 200 && upright.rgb(0, 63)[0]! < 50, 'bottom-left is blue');
 });
+
+test('image-compress-to-size steps the picture down 10% at a time when quality 30 is not enough', async () => {
+  // Noise does not compress, so a 400 x 300 JPEG of it is far over 8 KB even at quality 30.
+  const surface = graphics.create(400, 300);
+  const image = surface.context.createImageData(400, 300);
+  let seed = 7;
+  for (let i = 0; i < image.data.length; i++) image.data[i] = i % 4 === 3 ? 255 : (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) >>> 23;
+  surface.context.putImageData(image, 0, 0);
+  const noisy = file('noise.jpg', await graphics.encode(surface, 'jpeg', 0.9));
+  const result = await call('image-compress-to-size', { input: noisy, maxKb: 8 });
+  const data = result.data as { bytes: number; width: number; height: number; quality: number; resized: boolean; inRange: boolean };
+  assert.ok(data.bytes <= 8000, `${data.bytes} bytes`);
+  assert.equal(data.resized, true);
+  assert.equal(data.inRange, true);
+  // Every step keeps 90% of each side, rounded: 400 x 0.9^n.
+  const steps = Math.round(Math.log(data.width / 400) / Math.log(0.9));
+  assert.equal(data.width, Math.round(400 * 0.9 ** steps));
+  assert.equal(data.height, Math.round(300 * 0.9 ** steps));
+  // One step bigger would not have fitted at quality 30.
+  const bigger = graphics.create(Math.round(400 * 0.9 ** (steps - 1)), Math.round(300 * 0.9 ** (steps - 1)));
+  bigger.context.imageSmoothingEnabled = true;
+  bigger.context.imageSmoothingQuality = 'high';
+  bigger.context.drawImage((await graphics.decode(noisy.bytes)).source, 0, 0, bigger.width, bigger.height);
+  assert.ok((await graphics.encode(bigger, 'jpeg', 0.3)).length > 8000);
+  assert.match(result.text, new RegExp(`Resized from 400 x 300 \\(${steps} steps? down\\) to fit`));
+  // maxKb counts 1000 bytes, minKb 1024: a range of 1 to 1 KB is empty and rejected.
+  await assert.rejects(call('image-compress-to-size', { input: noisy, maxKb: 1, minKb: 1 }), ToolError);
+});

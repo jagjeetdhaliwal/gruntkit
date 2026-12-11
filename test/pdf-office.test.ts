@@ -357,3 +357,16 @@ test('descriptions say what is not reproduced', () => {
     assert.match(tool.description, /Dropped|Ignored/);
   }
 });
+
+test('Excel date serials become ISO 8601 in both date systems, with the 1900 leap-year bug', async () => {
+  const { serialToIso } = await import('../src/engines/office/xlsx-data.ts');
+  assert.equal(serialToIso(1, false), '1900-01-01');
+  assert.equal(serialToIso(59, false), '1900-02-28');
+  assert.equal(serialToIso(60, false), undefined); // 29 February 1900, which Excel counts but never was.
+  assert.equal(serialToIso(61, false), '1900-03-01');
+  assert.equal(serialToIso(45658, false), '2025-01-01');
+  assert.equal(serialToIso(0.75, false), '18:00:00');
+  assert.equal(serialToIso(45658.999999, false), '2025-01-02');
+  assert.equal(serialToIso(0, true), '1904-01-01');
+  assert.equal(serialToIso(44196, true), '2025-01-01'); // 1462 days fewer than the 1900 system.
+});

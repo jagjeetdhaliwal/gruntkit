@@ -143,3 +143,20 @@ test('the probe reads rotation from a display matrix', () => {
   const info = normalise({ format: { format_name: 'mov,mp4', duration: '2.5' }, streams: [{ index: 0, codec_type: 'video', codec_name: 'h264', width: 1920, height: 1080, avg_frame_rate: '30000/1001', side_data_list: [{ side_data_type: 'Display Matrix', rotation: -90 }] }] }, 10);
   assert.deepEqual([info.video?.rotation, info.video?.displayWidth, info.video?.displayHeight, info.video?.frameRate, info.duration], [90, 1080, 1920, 29.97, 2.5]);
 });
+
+test('video-compress-to-size: dropping the sound gives the picture the whole budget, on ffmpeg and ffmpeg.wasm', { skip: NO_FFMPEG }, async () => {
+  const clip = await fixtures['media-clip']!(platform);
+  const compress = mediaTools.find((t) => t.id === 'video-compress-to-size')!;
+  for (const target of wasm ? [platform, wasmPlatform] : [platform]) {
+    const result = await runTool(compress, { input: clip, targetMb: 0.05, audioKbps: 0, format: 'webm' }, target);
+    const data = result.data as Record<string, unknown>;
+    // 50,000 bytes x 8 x 0.95 over 1 s = 380 kbit/s, all of it for the picture.
+    assert.equal(data.videoKbps, 380);
+    assert.equal(data.audioKbps, 0);
+    assert.ok((data.after as number) <= 50_000);
+    const info = await probe(target, result.files![0]!);
+    assert.equal(info.audio, null);
+    assert.equal(info.video?.codec, 'vp8');
+  }
+  await assert.rejects(runTool(compress, { input: clip, targetMb: 1, audioKbps: 20 }, platform), /audioKbps must be between 32 and 320/);
+});

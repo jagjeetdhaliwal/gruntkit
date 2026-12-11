@@ -8,6 +8,7 @@ import { sqlInClause, sqlInsert } from '../engines/data/sql.ts';
 import { percentile, statistics } from '../engines/data/stats.ts';
 import { xml } from '../engines/data/xml.ts';
 import { yaml } from '../engines/data/yaml.ts';
+import { xlsxToData } from '../engines/office/xlsx-data.ts';
 
 export const dataTools: Tool[] = [
   // CSV
@@ -108,4 +109,12 @@ export const dataTools: Tool[] = [
   defineTool(percentile, { id: 'percentile-calculator', name: 'Percentile Calculator', category: 'data',
     description: 'Find the p-th percentile of a list of numbers by linear interpolation (Excel PERCENTILE.INC by default; PERCENTILE.EXC and nearest-rank also available); returns the value rounded to 12 significant digits.',
     keywords: ['quantile', 'p95', 'p99', 'median', 'rank'] }),
+
+  // Spreadsheets
+  defineTool(xlsxToData, { id: 'excel-to-csv', name: 'Excel to CSV', category: 'data', preset: { output: 'csv', headerRow: true },
+    description: 'Turn one sheet of an Excel .xlsx workbook into CSV, from its first to its last used cell: the values stored in the cells (numbers in full, dates and times in date-formatted cells as ISO 8601, TRUE and FALSE), or with "values" set to formatted, the text Excel shows. Fields with the delimiter, quotes or line breaks are quoted (RFC 4180). Formulas are never recalculated: their stored results are used, and one without a stored result is left empty. Merged cells keep their value in the first cell. Returns the CSV as text and as a file.',
+    keywords: ['xlsx to csv', 'excel', 'spreadsheet to csv', 'export sheet', 'convert excel', 'workbook'] }),
+  defineTool(xlsxToData, { id: 'excel-to-json', name: 'Excel to JSON', category: 'data', preset: { output: 'json', delimiter: ',' },
+    description: 'Turn one sheet of an Excel .xlsx workbook into JSON: an array of objects keyed by the first used row (a blank or repeated header gets its column letter), or an array of arrays with "headerRow" off. Numbers stay numbers, booleans booleans, empty cells null, and date-formatted cells become ISO 8601 text; "values" set to formatted gives the text Excel shows instead. Formulas are never recalculated: their stored results are used. Returns the JSON as text and as a file.',
+    keywords: ['xlsx to json', 'excel', 'spreadsheet to json', 'sheet to json', 'convert excel', 'workbook'] }),
 ];

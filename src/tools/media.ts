@@ -4,7 +4,7 @@ import {
 } from '../engines/media/audio.ts';
 import { mediaInspect } from '../engines/media/inspect.ts';
 import {
-  gifFrames, videoCompress, videoConvert, videoCrop, videoFrames, videoMute, videoResize, videoRotate, videoSpeed, videoThumbnails, videoToGif, videoTrim,
+  gifFrames, videoCompress, videoCompressToSize, videoConvert, videoCrop, videoFrames, videoMute, videoResize, videoRotate, videoSpeed, videoThumbnails, videoToGif, videoTrim,
 } from '../engines/media/video.ts';
 
 // Every tool here runs FFmpeg: the system ffmpeg and ffprobe from the command line
@@ -81,6 +81,9 @@ export const mediaTools: Tool[] = [
   defineTool(videoCompress, { id: 'video-compress', name: 'Video Compress', category: 'media',
     description: `Make a video file smaller by re-encoding at a quality level (CRF) and limiting its longer side, and report the sizes before and after. ${FFMPEG}`,
     keywords: ['compress video', 'reduce video size', 'smaller video', 'shrink', 'crf'] }),
+  defineTool(videoCompressToSize, { id: 'video-compress-to-size', name: 'Compress Video to a Size', category: 'media',
+    description: 'Make a video fit a file-size limit in MB, such as an email attachment or a chat app’s upload limit: works out the video bit rate from the target, the length and the audio bit rate (keeping 5% in reserve), picks a picture size that bit rate can carry (or the one given), encodes once at that average rate, checks the result and, if it is still over, encodes once more at a rate cut to match. MB means 1,000,000 bytes, so the file also fits a limit counted in 1,048,576-byte megabytes. Fails with the size reached when the target cannot be met. Needs FFmpeg (the CLI uses the one installed on the system).',
+    keywords: ['compress video to size', 'video under 25mb', 'video for email', 'discord video', 'whatsapp video', 'target size', 'bitrate', 'reduce video size'] }),
   defineTool(videoResize, { id: 'video-resize', name: 'Video Resize', category: 'media',
     description: `Scale a video to a width, a height or into a box, keeping its shape (sizes rounded to even numbers), never enlarging unless asked. ${FFMPEG}`,
     keywords: ['resize video', 'scale video', '720p', '1080p', 'resolution', 'downscale'] }),

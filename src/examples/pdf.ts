@@ -54,6 +54,20 @@ addFixture('pdf-image', async () => {
   return { name: 'pictures.pdf', type: 'application/pdf', bytes: await save(doc) };
 });
 
+// A one-page "scan": a 400 x 300 RGB Flate image of noise drawn 1 inch wide (72 x 54 pt) under a line of text.
+addFixture('pdf-scan', async () => {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const pixels = new Uint8Array(400 * 300 * 3);
+  let s = 1;
+  for (let i = 0; i < pixels.length; i++) pixels[i] = (s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff) >>> 23;
+  const image = doc.context.register(doc.context.flateStream(pixels, { Type: 'XObject', Subtype: 'Image', Width: 400, Height: 300, ColorSpace: 'DeviceRGB', BitsPerComponent: 8 }));
+  const page = doc.addPage([612, 792]);
+  page.drawText('Scanned page', { x: 72, y: 700, size: 18, font: await doc.embedFont(StandardFonts.Helvetica) });
+  page.node.setXObject(PDFName.of('Scan'), image);
+  page.node.addContentStream(doc.context.register(doc.context.flateStream('q 72 0 0 54 72 600 cm /Scan Do Q')));
+  return { name: 'scan.pdf', type: 'application/pdf', bytes: await doc.save({ useObjectStreams: false }) };
+});
+
 const PDF = { fixture: 'pdf' };
 const PDF_B = { fixture: 'pdf-b' };
 const ONE_PDF = { count: 1, type: 'application/pdf' };
@@ -212,8 +226,16 @@ export const pdfExamples: Examples = {
     { args: { input: { fixture: 'pdf-form' } }, expect: { contains: ['Flattened 1 form field into page content'], data: { fields: ['name'], pages: 1 }, files: { ...ONE_PDF, pdfPages: 1 } }, source: 'pdfinfo: Form AcroForm before, none after; pdftotext shows "Ada"' },
     { title: 'a PDF without a form', args: { input: PDF }, expect: { error: 'has no form' } },
   ],
-  'pdf-compress': [
+  'pdf-repack': [
     { title: 'a file saved without object streams gets smaller', args: { input: PDF }, expect: { contains: ['% smaller)'], data: { file: 'sample-compressed.pdf', pages: 3, changed: true }, files: { ...ONE_PDF, pdfPages: 3 } } },
+  ],
+  'pdf-compress': [
+    { title: 'a picture drawn 1 inch wide is cut to 150 pixels per inch and re-encoded as JPEG; the text stays text',
+      args: { input: { fixture: 'pdf-scan' } },
+      expect: { contains: ['Pictures: 1 of 1 re-encoded as JPEG quality 70 at up to 150 pixels per inch', 'not turned into pictures'], data: { file: 'scan-compressed.pdf', pages: 1, level: 'balanced', imagesFound: 1, imagesChanged: 1, changed: true, dpi: 150, quality: 70 }, files: { ...ONE_PDF, pdfPages: 1, pdfText: ['Scanned page'] } },
+      source: '400 x 300 px drawn 72 x 54 pt is 400 ppi; at 150 ppi it needs 150 x 113 px (pdfimages -list); 360,000 bytes of noise as Flate cannot beat a JPEG of 17,000 pixels' },
+    { title: 'lossless only re-packs the structure', args: { input: PDF, level: 'lossless' }, expect: { contains: ['Lossless: the file structure was re-packed'], data: { level: 'lossless', imagesFound: 0, changed: true }, files: { ...ONE_PDF, pdfPages: 3 } } },
+    { title: 'a target needs pictures to change', args: { input: PDF, level: 'lossless', targetKb: 10 }, expect: { error: 'needs pictures to be recompressed' } },
   ],
 
   // ---------------------------------------------------------------- creating

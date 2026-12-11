@@ -36,11 +36,20 @@ function stringItem(item: XmlEl | undefined): string {
   return out.replace(/_x([0-9A-Fa-f]{4})_/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
 }
 
-interface Shown { text: string; numeric: boolean }
-interface SheetData { name: string; rows: Map<number, Map<number, Shown>>; minRow: number; maxRow: number; minCol: number; maxCol: number; merged: number; hasDrawing: boolean }
-interface Notes { storedValues: number; uncachedFormulas: number }
+/** A cell: the text Excel shows, and the value stored in the file. */
+export interface Shown {
+  text: string;
+  numeric: boolean;
+  value: number | string | boolean;
+  /** Stored type: number, text, boolean, error, or an ISO date ("d" cells). */
+  kind: 'number' | 'string' | 'boolean' | 'error' | 'date';
+  /** The number format code, when the cell has one Excel can name. */
+  format?: string;
+}
+export interface SheetData { name: string; rows: Map<number, Map<number, Shown>>; minRow: number; maxRow: number; minCol: number; maxCol: number; merged: number; hasDrawing: boolean }
+export interface Notes { storedValues: number; uncachedFormulas: number }
 
-function readSheet(root: XmlEl, name: string, shared: string[], formats: (string | undefined)[], date1904: boolean, notes: Notes): SheetData {
+export function readSheet(root: XmlEl, name: string, shared: string[], formats: (string | undefined)[], date1904: boolean, notes: Notes): SheetData {
   const sheet: SheetData = { name, rows: new Map(), minRow: Infinity, maxRow: -1, minCol: Infinity, maxCol: -1, merged: elements(child(root, 'x:mergeCells'), 'x:mergeCell').length, hasDrawing: !!child(root, 'x:drawing') };
   let nextRow = 0;
   for (const row of elements(child(root, 'x:sheetData'), 'x:row')) {
@@ -56,19 +65,19 @@ function readSheet(root: XmlEl, name: string, shared: string[], formats: (string
       const raw = valueEl ? textOf(valueEl) : undefined;
       const code = formats[Number(cell.attrs.s ?? 0)] ?? (cell.attrs.s === undefined ? 'General' : undefined);
       let shown: Shown | undefined;
-      const asText = (text: string): Shown => ({ text: (code !== undefined && code !== 'General' && formatText(text, code)) || text, numeric: false });
+      const asText = (text: string): Shown => ({ text: (code !== undefined && code !== 'General' && formatText(text, code)) || text, numeric: false, value: text, kind: 'string' });
       if (type === 's') shown = raw === undefined ? undefined : asText(shared[Number(raw)] ?? '');
       else if (type === 'inlineStr') shown = asText(stringItem(child(cell, 'x:is')));
       else if (type === 'str') shown = raw === undefined ? undefined : asText(raw);
-      else if (type === 'b') shown = raw === undefined ? undefined : { text: raw === '1' || raw === 'true' ? 'TRUE' : 'FALSE', numeric: false };
-      else if (type === 'e' || type === 'd') shown = raw === undefined ? undefined : { text: raw, numeric: type === 'd' };
+      else if (type === 'b') shown = raw === undefined ? undefined : { text: raw === '1' || raw === 'true' ? 'TRUE' : 'FALSE', numeric: false, value: raw === '1' || raw === 'true', kind: 'boolean' };
+      else if (type === 'e' || type === 'd') shown = raw === undefined ? undefined : { text: raw, numeric: type === 'd', value: raw, kind: type === 'd' ? 'date' : 'error' };
       else if (raw !== undefined && raw.trim() !== '') {
         const value = Number(raw);
-        if (!Number.isFinite(value)) shown = { text: raw, numeric: false };
+        if (!Number.isFinite(value)) shown = { text: raw, numeric: false, value: raw, kind: 'string' };
         else {
           const formatted = code === undefined ? undefined : formatNumber(value, code, { date1904 });
           if (formatted === undefined) notes.storedValues++;
-          shown = { text: (formatted ?? formatGeneral(value)).trim(), numeric: true };
+          shown = { text: (formatted ?? formatGeneral(value)).trim(), numeric: true, value, kind: 'number', ...(code !== undefined ? { format: code } : {}) };
         }
       }
       if (shown === undefined && child(cell, 'x:f')) notes.uncachedFormulas++;
@@ -84,6 +93,53 @@ function readSheet(root: XmlEl, name: string, shared: string[], formats: (string
     }
   }
   return sheet;
+}
+
+
+export interface ListedSheet { name: string; hidden: boolean; path: string | undefined; chart: boolean }
+export interface Workbook { pkg: OfficePackage; shared: string[]; formats: (string | undefined)[]; date1904: boolean; listed: ListedSheet[] }
+
+/** Open an .xlsx package: its shared strings, cell formats and sheet list. */
+export function openWorkbook(file: FileData): Workbook {
+  const pkg = new OfficePackage(file, '.xlsx', 'Excel');
+  const main = pkg.main('xl/workbook.xml', 'x:workbook', '.xlsx');
+  const rels = pkg.rels(main.path);
+  const date1904 = ['1', 'true'].includes(child(main.root, 'x:workbookPr')?.attrs.date1904 ?? '');
+
+  const sharedPath = relOfType(rels, 'sharedStrings')?.target;
+  const shared = elements(sharedPath ? pkg.xml(sharedPath) : undefined, 'x:si').map(stringItem);
+  // The format code of each cell style; undefined for a built-in format that depends on the locale.
+  const stylesPath = relOfType(rels, 'styles')?.target;
+  const stylesRoot = stylesPath ? pkg.xml(stylesPath) : undefined;
+  const custom = new Map<number, string>();
+  for (const numFmt of elements(child(stylesRoot, 'x:numFmts'), 'x:numFmt')) custom.set(Number(numFmt.attrs.numFmtId), numFmt.attrs.formatCode ?? '');
+  const formats = elements(child(stylesRoot, 'x:cellXfs'), 'x:xf').map((xf) => {
+    const id = Number(xf.attrs.numFmtId ?? 0);
+    return custom.get(id) ?? BUILTIN_FORMATS[id];
+  });
+
+  const listed = elements(child(main.root, 'x:sheets'), 'x:sheet').map((sheet, index): ListedSheet => {
+    const rel = rels.get(sheet.attrs['r:id'] ?? '');
+    return { name: sheet.attrs.name ?? `Sheet${index + 1}`, hidden: (sheet.attrs.state ?? 'visible') !== 'visible', path: rel && !rel.external ? rel.target : undefined, chart: rel?.type.endsWith('/chartsheet') === true };
+  });
+  if (listed.length === 0) throw new ToolError(`${file.name} has no sheets`);
+  return { pkg, shared, formats, date1904, listed };
+}
+
+/** A sheet by name (exact, then any case) or 1-based position. */
+export function findSheet(listed: ListedSheet[], want: string, param: string): ListedSheet {
+  const byName = listed.find((sheet) => sheet.name === want) ?? listed.find((sheet) => sheet.name.toLowerCase() === want.toLowerCase());
+  const byPosition = /^\d+$/.test(want) ? listed[Number(want) - 1] : undefined;
+  const sheet = byName ?? byPosition;
+  if (!sheet) throw new ToolError(`"${param}": there is no sheet "${want}"; this workbook has ${listed.map((s, i) => `${i + 1}: ${s.name}`).join(', ')}`);
+  return sheet;
+}
+
+/** Read one listed worksheet's cells. */
+export function loadSheet(file: FileData, book: Workbook, entry: ListedSheet, notes: Notes, name = entry.name): SheetData {
+  const root = entry.path ? book.pkg.xml(entry.path) : undefined;
+  if (!root || root.name !== 'x:worksheet') throw new ToolError(`${file.name}: the sheet "${entry.name}" is missing from the package or is not a worksheet`);
+  return readSheet(root, name, book.shared, book.formats, book.date1904, notes);
 }
 
 const params: Record<string, Param> = {
@@ -109,39 +165,10 @@ export const xlsxToPdf: Engine = {
     checkNumber(args.margin, 'margin', 0, 400);
     const portrait = pageSize(args.pageSize, false, args.margin);
     const landscape = pageSize(args.pageSize, true, args.margin);
-    const pkg = new OfficePackage(file, '.xlsx', 'Excel');
-    const main = pkg.main('xl/workbook.xml', 'x:workbook', '.xlsx');
-    const rels = pkg.rels(main.path);
-    const date1904 = ['1', 'true'].includes(child(main.root, 'x:workbookPr')?.attrs.date1904 ?? '');
-
-    const sharedPath = relOfType(rels, 'sharedStrings')?.target;
-    const shared = elements(sharedPath ? pkg.xml(sharedPath) : undefined, 'x:si').map(stringItem);
-    // The format code of each cell style; undefined for a built-in format that depends on the locale.
-    const stylesPath = relOfType(rels, 'styles')?.target;
-    const stylesRoot = stylesPath ? pkg.xml(stylesPath) : undefined;
-    const custom = new Map<number, string>();
-    for (const numFmt of elements(child(stylesRoot, 'x:numFmts'), 'x:numFmt')) custom.set(Number(numFmt.attrs.numFmtId), numFmt.attrs.formatCode ?? '');
-    const formats = elements(child(stylesRoot, 'x:cellXfs'), 'x:xf').map((xf) => {
-      const id = Number(xf.attrs.numFmtId ?? 0);
-      return custom.get(id) ?? BUILTIN_FORMATS[id];
-    });
-
-    const listed = elements(child(main.root, 'x:sheets'), 'x:sheet').map((sheet, index) => {
-      const rel = rels.get(sheet.attrs['r:id'] ?? '');
-      return { name: sheet.attrs.name ?? `Sheet${index + 1}`, hidden: (sheet.attrs.state ?? 'visible') !== 'visible', path: rel && !rel.external ? rel.target : undefined, chart: rel?.type.endsWith('/chartsheet') === true };
-    });
-    if (listed.length === 0) throw new ToolError(`${file.name} has no sheets`);
-    let chosen = listed.filter((sheet) => !sheet.hidden);
+    const book = openWorkbook(file);
+    const { listed } = book;
     const wanted = String(args.sheets).split(',').map((part) => part.trim()).filter(Boolean);
-    if (wanted.length > 0) {
-      chosen = wanted.map((want) => {
-        const byName = listed.find((sheet) => sheet.name === want) ?? listed.find((sheet) => sheet.name.toLowerCase() === want.toLowerCase());
-        const byPosition = /^\d+$/.test(want) ? listed[Number(want) - 1] : undefined;
-        const sheet = byName ?? byPosition;
-        if (!sheet) throw new ToolError(`"sheets": there is no sheet "${want}"; this workbook has ${listed.map((s, i) => `${i + 1}: ${s.name}`).join(', ')}`);
-        return sheet;
-      });
-    }
+    let chosen = wanted.length > 0 ? wanted.map((want) => findSheet(listed, want, 'sheets')) : listed.filter((sheet) => !sheet.hidden);
     const hiddenSkipped = wanted.length > 0 ? 0 : listed.length - chosen.length;
     const chartSheets = chosen.filter((sheet) => sheet.chart).length;
     chosen = chosen.filter((sheet) => !sheet.chart);
@@ -156,9 +183,7 @@ export const xlsxToPdf: Engine = {
     let drawings = 0;
 
     for (const entry of chosen) {
-      const root = entry.path ? pkg.xml(entry.path) : undefined;
-      if (!root || root.name !== 'x:worksheet') throw new ToolError(`${file.name}: the sheet "${entry.name}" is missing from the package or is not a worksheet`);
-      const sheet = readSheet(root, style.guard.clean(entry.name), shared, formats, date1904, notes);
+      const sheet = loadSheet(file, book, entry, notes, style.guard.clean(entry.name));
       // Text is checked once here, in sheet order, so that replaced characters are counted once.
       for (const cells of sheet.rows.values()) for (const shown of cells.values()) shown.text = style.guard.clean(shown.text);
       merged += sheet.merged;

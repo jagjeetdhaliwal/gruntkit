@@ -1,5 +1,6 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { imagesToPdf, markdownToPdf, textToPdf } from '../engines/pdf/create.ts';
+import { pdfCompress } from '../engines/pdf/compress.ts';
 import { ITEM_SHAPES, documentGenerator } from '../engines/pdf/documents.ts';
 import { pdfAttachments, pdfFlatten, pdfImages, pdfMetadata, pdfReport, pdfResave, pdfSize, pdfStripMetadata } from '../engines/pdf/inspect.ts';
 import { pdfBooklet, pdfBoxes, pdfNup, pdfResize } from '../engines/pdf/layout.ts';
@@ -142,9 +143,12 @@ export const pdfTools: Tool[] = [
   defineTool(pdfFlatten, { id: 'pdf-flatten', name: 'Flatten PDF Form', category: 'pdf',
     description: 'Turn the fillable form fields of a PDF into ordinary page content showing their current values, so they can no longer be edited; other annotations are left as they are.',
     keywords: ['acroform', 'form fields', 'lock form', 'make uneditable'] }),
-  defineTool(pdfResave, { id: 'pdf-compress', name: 'Re-pack PDF', category: 'pdf',
-    description: 'Re-save a PDF with object streams and a compressed cross-reference table, dropping unused space left by earlier edits; it does not recompress images or fonts, and returns the original bytes unchanged if the result is not smaller.',
-    keywords: ['compress', 'reduce size', 'optimise', 'shrink', 'object streams'] }),
+  defineTool(pdfCompress, { id: 'pdf-compress', name: 'Compress PDF', category: 'pdf',
+    description: 'Make a PDF smaller by shrinking its pictures, which is where scanned and photo-heavy PDFs keep their size: each JPEG or Flate image is decoded, scaled down to a resolution (150 pixels per inch at "balanced", 100 at "strong") for the largest size it is drawn on any page, re-encoded as JPEG (quality 70 or 50) and swapped in only if smaller. Text, fonts and vector drawings are kept as they are; pages are never turned into pictures. With "targetKb", quality and resolution step down until the file fits, or the result says how close it got. "lossless" only re-packs the file structure. Skipped: masks, colour-keyed, CMYK, JPEG 2000, JBIG2 and CCITT images. Returns the sizes before and after and how many images changed.',
+    keywords: ['compress', 'reduce size', 'shrink', 'smaller pdf', 'downsample', 'scanned pdf', 'optimise', 'file size'] }),
+  defineTool(pdfResave, { id: 'pdf-repack', name: 'Re-pack PDF', category: 'pdf',
+    description: 'Re-save a PDF with object streams and a compressed cross-reference table, dropping unused space left by earlier edits; lossless: it does not recompress images or fonts, and returns the original bytes unchanged if the result is not smaller. For smaller pictures, use pdf-compress.',
+    keywords: ['lossless', 'object streams', 'optimise', 're-save', 'rebuild xref'] }),
 
   // Creating
   defineTool(imagesToPdf, { id: 'images-to-pdf', name: 'Images to PDF', category: 'pdf',

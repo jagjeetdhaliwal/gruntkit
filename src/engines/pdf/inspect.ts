@@ -148,7 +148,7 @@ interface ImageRow {
   usedAsMask: boolean;
 }
 
-function colorSpaceOf(doc: PDFDocument, object: PDFObject | undefined): { name: string; components: number | undefined } {
+export function colorSpaceOf(doc: PDFDocument, object: PDFObject | undefined): { name: string; components: number | undefined } {
   const value = resolve(doc, object);
   if (value instanceof PDFName) {
     const name = value.decodeText();
@@ -171,7 +171,7 @@ function colorSpaceOf(doc: PDFDocument, object: PDFObject | undefined): { name: 
   return { name: 'none', components: undefined };
 }
 
-const filtersOf = (doc: PDFDocument, dict: PDFDict): string[] => {
+export const filtersOf = (doc: PDFDocument, dict: PDFDict): string[] => {
   const filter = resolve(doc, dict.get(key('Filter')));
   if (filter instanceof PDFName) return [filter.decodeText()];
   if (filter instanceof PDFArray) return Array.from({ length: filter.size() }, (_, i) => nameOf(doc, filter.get(i)) ?? '?');
@@ -533,7 +533,7 @@ function encodePng(spec: PngSpec): Uint8Array {
 }
 
 /** Undo the PNG row filters that a Flate or LZW stream with /Predictor 10-15 carries. */
-function unpredict(data: Uint8Array, rowBytes: number, bytesPerPixel: number, height: number): Uint8Array | undefined {
+export function unpredict(data: Uint8Array, rowBytes: number, bytesPerPixel: number, height: number): Uint8Array | undefined {
   if (data.length < (rowBytes + 1) * height) return undefined;
   const out = new Uint8Array(rowBytes * height);
   for (let y = 0; y < height; y++) {
@@ -578,7 +578,7 @@ function sampleRows(doc: PDFDocument, stream: PDFStream, rowBytes: number, bytes
   return data.length >= rowBytes * height ? data.subarray(0, rowBytes * height) : 'image data is shorter than its dimensions require';
 }
 
-function isDefaultDecode(doc: PDFDocument, dict: PDFDict, components: number, indexed: boolean, bits: number): boolean {
+export function isDefaultDecode(doc: PDFDocument, dict: PDFDict, components: number, indexed: boolean, bits: number): boolean {
   const decode = resolve(doc, dict.get(key('Decode')));
   if (!(decode instanceof PDFArray)) return true;
   for (let i = 0; i < components; i++) {

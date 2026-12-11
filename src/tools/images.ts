@@ -2,6 +2,7 @@ import { defineTool, type Tool } from '../registry.ts';
 import { effectChain, effectEngines } from '../engines/images/effects.ts';
 import { imageMetadata, removeMetadata } from '../engines/images/metadata.ts';
 import { svgToPng } from '../engines/images/svg.ts';
+import { imageCompressToSize } from '../engines/images/to-size.ts';
 import {
   batchCompress, batchConvert, batchCrop, batchResize, batchRotate, circleCrop, imageBorder, imageCompress, imageConvert, imageCrop, imageFlip,
   imageResize, imageRotate, roundedCorners,
@@ -33,6 +34,9 @@ export const imagesTools: Tool[] = [
   defineTool(imageCompress, { id: 'image-compress', name: 'Image Compress', category: 'images',
     description: 'Shrink an image file by re-encoding it at a quality setting (JPEG, WebP, AVIF), optionally limiting its longer side, and report the original and new byte sizes; PNG output is a lossless re-encode that may not get smaller.',
     keywords: ['compress', 'reduce file size', 'quality', 'smaller', 'optimize'] }),
+  defineTool(imageCompressToSize, { id: 'image-compress-to-size', name: 'Compress Image to a Size (KB)', category: 'images',
+    description: `Make an image fit a file-size limit in KB, such as an upload form's "20 to 50 KB": finds the highest JPEG or WebP quality (30 to 95) that fits, and when even quality 30 is too big makes the picture smaller in steps of at least 10% until it fits; never enlarges. Reports the final size, quality and dimensions and whether a minimum was also met, and fails with the smallest size reached when the limit cannot be met. The maximum is counted in thousands of bytes and the minimum in 1024s, so the result fits either way a form counts. ${READS}`,
+    keywords: ['resize image to kb', 'reduce image size in kb', 'compress to 50kb', 'compress to 100kb', 'photo size in kb', 'exam form photo', 'file size limit', 'target size'] }),
   defineTool(imageCompress, { id: 'image-optimizer', name: 'Image Optimize for Web', category: 'images', preset: { format: 'webp', quality: 80, maxSide: 2560 },
     description: 'Prepare an image for the web with fixed settings: longer side reduced to at most 2560 px (never enlarged) and re-encoded as WebP at quality 80; reports the original and new byte sizes.',
     keywords: ['optimize', 'web', 'webp', 'compress', 'page speed'] }),

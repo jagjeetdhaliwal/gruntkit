@@ -402,13 +402,15 @@ test('remove metadata, flatten, re-pack', async () => {
   assert.ok((await pageTexts(flat.files![0]!))[0]!.includes('Ada Lovelace'));
   await rejects('pdf-flatten', { input: await fixture(1) }, /no form/);
 
-  const packed = await call('pdf-compress', { input });
+  const packed = await call('pdf-repack', { input });
   const info = packed.data as any;
   assert.equal(info.originalBytes, input.bytes.length);
   assert.ok(info.bytes < info.originalBytes && info.changed);
   assert.equal((await load(packed.files![0]!)).getTitle(), 'Secret title');
   // A file that is already packed comes back unchanged.
-  const again = await call('pdf-compress', { input: asFile('p.pdf', packed.files![0]!.bytes) });
+  const again = await call('pdf-repack', { input: asFile('p.pdf', packed.files![0]!.bytes) });
+  // pdf-compress at its lossless level does the same.
+  assert.deepEqual((await call('pdf-compress', { input, level: 'lossless' })).files![0]!.bytes, packed.files![0]!.bytes);
   assert.equal((again.data as any).changed, false);
   assert.deepEqual(again.files![0]!.bytes, packed.files![0]!.bytes);
 });
@@ -566,4 +568,81 @@ test('document generators compute exact totals', async () => {
   await rejects('invoice-generator', { input: '[{"description":"商品","unitPrice":1}]' }, /WinAnsi/);
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1}]', discountPercent: 101 });
   await rejects('expense-report', { input: '[{"description":"a","amount":"1.005"}]' }, /more than 2 decimal places/);
+});
+
+/** Noise that no image codec can shrink much: width x height x channels bytes. */
+function noise(width: number, height: number, channels: number, seed = 3): Uint8Array {
+  const out = new Uint8Array(width * height * channels);
+  let s = seed;
+  for (let i = 0; i < out.length; i++) out[i] = (s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff) >>> 23;
+  return out;
+}
+
+test('pdf-compress shrinks pictures to the size they are drawn at, and leaves text alone', async () => {
+  const doc = await PDFDocument.create();
+  const font = doc.embedStandardFont(StandardFonts.Helvetica);
+  // An RGB Flate image of 400 x 300 drawn 1 inch wide (72 x 54 pt): at 150 ppi it needs 150 x 113 pixels.
+  const rgb = doc.context.register(doc.context.flateStream(noise(400, 300, 3), { Type: 'XObject', Subtype: 'Image', Width: 400, Height: 300, ColorSpace: 'DeviceRGB', BitsPerComponent: 8 }));
+  // A grey Flate image of 300 x 300 drawn 2 inches square inside a form XObject scaled by one half: 1 inch, 150 x 150 pixels.
+  const grey = doc.context.register(doc.context.flateStream(noise(300, 300, 1, 9), { Type: 'XObject', Subtype: 'Image', Width: 300, Height: 300, ColorSpace: 'DeviceGray', BitsPerComponent: 8 }));
+  const formContent = doc.context.flateStream('q 144 0 0 144 0 0 cm /G Do Q', { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 144, 144], Matrix: [0.5, 0, 0, 0.5, 0, 0], Resources: { XObject: { G: grey } } });
+  const form = doc.context.register(formContent);
+  // An image drawn nowhere is capped at 11 inches: 3000 px would become 1650 px at 150 ppi.
+  const page = doc.addPage([612, 792]);
+  page.drawText('Keep this text (and these) [brackets] <here>', { x: 72, y: 700, size: 14, font });
+  page.node.setXObject(PDFName.of('Im1'), rgb);
+  page.node.setXObject(PDFName.of('Fm1'), form);
+  page.node.addContentStream(doc.context.register(doc.context.flateStream('q 72 0 0 54 100 500 cm /Im1 Do Q\nq 1 0 0 1 300 300 cm /Fm1 Do Q\nBT /F 12 Tf (not a Do: /Im1 Do) Tj ET')));
+  const input = asFile('scan.pdf', await doc.save());
+  const textBefore = await pageTexts(input);
+
+  const result = await call('pdf-compress', { input });
+  const info = result.data as any;
+  assert.equal(info.imagesFound, 2);
+  assert.equal(info.imagesChanged, 2);
+  assert.ok(info.bytes < info.originalBytes);
+  assert.equal(info.dpi, 150);
+  const out = await load(result.files![0]!);
+  const dims = (ref: any) => {
+    const dict = (out.context.lookup(ref) as any).dict as PDFDict;
+    return [dict.get(PDFName.of('Width'))!.toString(), dict.get(PDFName.of('Height'))!.toString(), dict.get(PDFName.of('Filter'))!.toString(), dict.get(PDFName.of('ColorSpace'))!.toString()];
+  };
+  assert.deepEqual(dims(rgb), ['150', '113', '/DCTDecode', '/DeviceRGB']);
+  assert.deepEqual(dims(grey), ['150', '150', '/DCTDecode', '/DeviceRGB']);
+  assert.deepEqual(await pageTexts(result.files![0]!), textBefore);
+
+  // Strong: 100 ppi, quality 50.
+  const strong = (await call('pdf-compress', { input, level: 'strong' })).data as any;
+  assert.equal(strong.dpi, 100);
+  assert.ok(strong.bytes < info.bytes);
+
+  // A target steps down until it fits; an impossible one says how close it got.
+  const fit = (await call('pdf-compress', { input, targetKb: Math.ceil(strong.bytes / 1000) })).data as any;
+  assert.equal(fit.fits, true);
+  assert.ok(fit.bytes <= fit.targetBytes);
+  const tiny = await call('pdf-compress', { input, targetKb: 0.5 });
+  assert.equal((tiny.data as any).fits, false);
+  assert.match(tiny.text, /Could not reach the target of 0.5 KB/);
+  await rejects('pdf-compress', { input, level: 'lossless', targetKb: 100 }, /needs pictures to be recompressed/);
+});
+
+test('pdf-compress leaves alone what it cannot safely re-encode, and a text-only PDF stays text', async () => {
+  const doc = await PDFDocument.create();
+  const masked = doc.context.register(doc.context.flateStream(noise(200, 200, 3), { Type: 'XObject', Subtype: 'Image', Width: 200, Height: 200, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Mask: [0, 10, 0, 10, 0, 10] }));
+  const cmyk = doc.context.register(doc.context.flateStream(noise(200, 200, 4), { Type: 'XObject', Subtype: 'Image', Width: 200, Height: 200, ColorSpace: 'DeviceCMYK', BitsPerComponent: 8 }));
+  const page = doc.addPage([300, 300]);
+  page.node.setXObject(PDFName.of('A'), masked);
+  page.node.setXObject(PDFName.of('B'), cmyk);
+  page.node.set(PDFName.of('Contents'), doc.context.register(doc.context.flateStream('q 10 0 0 10 0 0 cm /A Do Q q 10 0 0 10 50 50 cm /B Do Q')));
+  const result = await call('pdf-compress', { input: asFile('odd.pdf', await doc.save()) });
+  const info = result.data as any;
+  assert.equal(info.imagesFound, 2);
+  assert.equal(info.imagesChanged, 0);
+  assert.match(result.text, /colour-key masking/);
+  assert.match(result.text, /colour space DeviceCMYK is not re-encoded/);
+
+  const plain = await fixture(2, { label: 'Text page ' });
+  const text = await call('pdf-compress', { input: plain });
+  assert.equal((text.data as any).imagesFound, 0);
+  assert.deepEqual(await pageTexts(text.files![0]!), await pageTexts(plain));
 });

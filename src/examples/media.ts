@@ -230,6 +230,13 @@ export const mediaExamples: Examples = {
   'video-compress': [
     { args: { input: clip, maxSide: 32 }, expect: { ...mp4Out({ width: 32, height: 24, frames: 10 }), data: { width: 32, height: 24 } } },
   ],
+  'video-compress-to-size': [
+    { title: 'a 1 s clip under 0.05 MB', args: { input: clip, targetMb: 0.05 },
+      expect: { ...mp4Out({ width: 64, height: 48, frames: 10, audioCodec: 'aac' }), data: { name: 'clip-0.05mb.mp4', targetBytes: 50000, fits: true, audioKbps: 96, videoKbps: 284, width: 64, height: 48 } },
+      source: '50,000 bytes x 8 x 0.95 over 1 s is 380 kbit/s; less 96 for the audio leaves 284 for the picture; 64 x 48 at 10 fps has far more than 0.05 bits per pixel, so the size is kept' },
+    { title: 'a target too small for the length', args: { input: clip, targetMb: 0.002 }, expect: { error: 'is too small for 1 s of video' },
+      source: '2,000 bytes is 15.2 kbit/s for 1 s, less than the 16 kbit/s floor even with the audio lowered to 32' },
+  ],
   'video-resize': [
     { args: { input: clip, width: 32 }, expect: { ...mp4Out({ width: 32, height: 24 }), data: { width: 32, height: 24, limitedBySource: false } } },
     { title: 'not enlarged unless asked', args: { input: clip, width: 128 }, expect: { ...mp4Out({ width: 64, height: 48 }), data: { limitedBySource: true } } },

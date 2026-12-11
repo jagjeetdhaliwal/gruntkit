@@ -73,6 +73,17 @@ export const imagesExamples: Examples = {
     { args: { input: { fixture: 'jpeg' }, quality: 60, maxSide: 32 }, expect: { ...sized(32, 24, 'image/jpeg'), data: { name: 'sample-compressed.jpg', width: 32, height: 24 } }, source: HAND },
     { title: 'PNG is lossless, so quality has no effect', args: { input: png }, expect: { ...sized(64, 48), contains: ['PNG output is a lossless re-encode'] } },
   ],
+  'image-compress-to-size': [
+    { title: 'a small picture already fits at the highest quality searched, full size', args: { input: { fixture: 'jpeg' }, maxKb: 5 },
+      expect: { ...sized(64, 48, 'image/jpeg'), data: { name: 'sample-compressed.jpg', format: 'jpeg', quality: 95, width: 64, height: 48, resized: false, inRange: true, maxBytes: 5000 } },
+      source: 'a 64x48 JPEG of three flat colours is 1-3 KB at quality 95 in every encoder (headers and Huffman tables are about 600 bytes), so the binary search ends at its top, 95; the limit is 5 x 1000 bytes' },
+    { title: 'WebP output', args: { input: { fixture: 'png' }, maxKb: 5, format: 'webp' }, expect: { ...sized(64, 48, 'image/webp'), data: { format: 'webp', quality: 95, inRange: true } }, source: 'as above: flat colours make a WebP far under 5000 bytes' },
+    { title: 'a range it cannot reach without enlarging is reported, not padded', args: { input: { fixture: 'jpeg' }, maxKb: 50, minKb: 20 },
+      expect: { contains: ['Outside the limit of 20 to 50 KB (20480 to 50000 bytes)', 'below the 20 KB minimum'], data: { quality: 95, width: 64, height: 48, inRange: false, minBytes: 20480 } },
+      source: 'the minimum counts 1024 bytes per KB (20 x 1024 = 20480); the picture is a few KB at most at quality 95' },
+    { title: 'a limit below what any JPEG can be', args: { input: { fixture: 'jpeg' }, maxKb: 0.2 }, expect: { error: 'cannot be made as small as 0.2 KB' },
+      source: 'a baseline JPEG needs its quantisation and Huffman tables, several hundred bytes, before any picture data' },
+  ],
   'image-optimizer': [{ title: 'never enlarged: 64x48 stays 64x48', args: { input: png }, expect: { ...sized(64, 48, 'image/webp'), data: { name: 'sample-compressed.webp', format: 'webp' } } }],
   'image-resize': [
     { args: { input: png, width: 32 }, expect: { ...sized(32, 24), data: { width: 32, height: 24, limitedBySource: false } }, source: HAND },
