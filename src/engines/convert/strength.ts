@@ -127,10 +127,12 @@ export const passwordStrength: Engine = {
     if (score >= 3) tips.push('Use it for one account only, and keep it in a password manager.');
     else tips.push('A password manager can make and remember a long random one for you.');
 
+    // Entropy as attackers meet it: log2 of the guesses the estimate needs, not the length times log2 of the alphabet.
+    const entropyBits = Math.round(result.guessesLog10 * Math.log2(10) * 10) / 10;
     const lines = [
       `Strength: ${verdict} (${score} of 4). This is an estimate.`,
       ...(breaches === undefined ? [] : [`Known breaches: ${breachVerdict(breaches)} (checked with ${PWNED_SOURCE}; only the first 5 characters of its SHA-1 were sent)`]),
-      `Guesses needed: about 10^${result.guessesLog10.toFixed(1)}`,
+      `Guesses needed: about 10^${result.guessesLog10.toFixed(1)}, which is ${entropyBits.toFixed(1)} bits of entropy`,
       `Length: ${length}, character sets: ${Object.entries(sets).filter(([, on]) => on).map(([name]) => name).join(', ')}`,
       ...(patterns.length ? ['Found:', ...patterns.map((found) => `- ${found.text}`)] : []),
       'Time to crack:',
@@ -143,6 +145,7 @@ export const passwordStrength: Engine = {
       data: {
         score, verdict, estimate: true,
         guessesLog10: Math.round(result.guessesLog10 * 10) / 10,
+        entropyBits,
         length, characterSets: sets,
         patterns, crackTimes, tips,
         ...(breaches === undefined ? {} : { breaches }),

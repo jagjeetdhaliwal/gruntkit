@@ -204,4 +204,59 @@ export const mathsExamples: Examples = {
     { title: 'at least one six in four rolls', args: { pA: '1/6', trials: 4 }, expect: { contains: ['P(A at least once in 4 tries) = 671/1296'] }, source: 'Python: 1 - Fraction(5, 6)**4' },
     { title: 'probabilities stay between 0 and 1', args: { pA: '1.5' }, expect: { error: 'from 0 to 1' } },
   ],
+
+  // Calculus and symbolic algebra: every expected answer below is a standard textbook result.
+  'derivative-calculator': [
+    {
+      title: 'the product rule',
+      args: { expression: 'x^3*sin(x)' },
+      expect: { text: 'd/dx [x^3*sin(x)] = 3*x^2*sin(x)+x^3*cos(x)\nLaTeX: \\frac{d}{dx}\\left[x^{3} \\cdot \\sin\\left(x\\right)\\right] = x^{3} \\cdot \\cos\\left(x\\right)+3 \\cdot x^{2} \\cdot \\sin\\left(x\\right)\nExact, by nerdamer, and checked numerically at 10 points.' },
+      source: HAND,
+    },
+    { title: 'a second derivative at a point', args: { expression: 'x^4', order: 2, at: '3' }, expect: { data: { result: '12*x^2', value: '108' } }, source: HAND },
+    { title: 'the slope of sin x at pi/3', args: { expression: 'sin(x)', at: 'pi/3' }, expect: { data: { result: 'cos(x)', value: '1/2' } }, source: 'cos(π/3) = 1/2' },
+    { title: 'ln is the natural logarithm', args: { expression: 'e^(2x)*ln(x)' }, expect: { data: { result: '2*e^(2*x)*ln(x)+x^-1*e^(2*x)' } }, source: HAND },
+    { title: 'other letters are constants', args: { expression: 'a*x^2+b*x' }, expect: { data: { result: 'b+2*x*a', latex: 'b+2 \\cdot a \\cdot x' } }, source: HAND },
+    { title: 'unknown functions are refused', args: { expression: 'foo(x)' }, expect: { error: '"foo" is not a function' } },
+  ],
+  'integral-calculator': [
+    {
+      title: 'integration by parts',
+      args: { expression: 'x*e^x' },
+      expect: { text: '∫ x*e^x dx = e^x*(-1+x) + C\nLaTeX: \\int e^{x} \\cdot x\\, dx = e^{x} \\cdot \\left(x-1\\right) + C\nExact, by nerdamer, and checked numerically.' },
+      source: HAND,
+    },
+    { title: 'partial fractions', args: { expression: '1/(x^2-1)' }, expect: { data: { found: true, result: '(-1/2)*ln(1+x)+(1/2)*ln(-1+x)' } }, source: '1/(x^2-1) = 1/(2(x-1)) - 1/(2(x+1))' },
+    { title: 'a definite integral', args: { expression: 'x^2', lower: '0', upper: '3' }, expect: { data: { result: '9', antiderivative: '(1/3)*x^3' } }, source: '3^3/3 = 9' },
+    { title: 'over the whole real line', args: { expression: '1/(1+x^2)', lower: '-infinity', upper: 'infinity' }, expect: { data: { result: 'pi', decimal: 3.14159265359 } }, source: 'arctan(∞) - arctan(-∞) = π' },
+    { title: 'an improper integral at 0', args: { expression: 'ln(x)', lower: '0', upper: '1' }, expect: { data: { result: '-1' } }, source: 'lim x→0⁺ (x ln x - x) = 0' },
+    { title: 'logarithms are combined', args: { expression: '1/(x^2-1)', lower: '2', upper: '3' }, expect: { data: { result: '(1/2)*ln(3/2)' } }, source: HAND },
+    { title: 'no elementary antiderivative: said plainly', args: { expression: 'e^(x^2)' }, expect: { data: { found: false }, contains: ['no closed form found'] }, source: 'Liouville: e^(x^2) has no elementary antiderivative' },
+    { title: 'no closed form, so only a labelled numerical value', args: { expression: 'e^(-x^2)', lower: '0', upper: '1' }, expect: { data: { found: false, decimal: 0.7468241328 }, contains: ['no exact value found', '(numerical, not exact)'] }, source: '(√π/2)·erf(1) = 0.746824132812427' },
+    { title: 'a divergent integral gets no value', args: { expression: '1/x', lower: '-1', upper: '1' }, expect: { error: 'probably diverges' } },
+  ],
+  'limit-calculator': [
+    {
+      args: { expression: 'sin(x)/x', approaches: '0' },
+      expect: { text: 'lim (x → 0) sin(x)/x = 1\nLaTeX: \\lim_{x \\to 0} \\frac{\\sin\\left(x\\right)}{x} = 1\nExact, by nerdamer, and checked numerically.' },
+      source: 'the standard limit',
+    },
+    { title: 'the definition of e', args: { expression: '(1+1/x)^x', approaches: 'infinity' }, expect: { data: { result: 'e', decimal: 2.71828182846 } }, source: 'the standard limit' },
+    { title: 'a quotient that cancels', args: { expression: '(1-cos(x))/x^2', approaches: '0' }, expect: { data: { result: '1/2' } }, source: '1 - cos x ≈ x²/2' },
+    { title: 'one-sided limits that differ', args: { expression: 'abs(x)/x', approaches: '0' }, expect: { data: { exists: false, left: '-1', right: '1' } }, source: HAND },
+    { title: 'a one-sided infinite limit', args: { expression: '1/x', approaches: '0', direction: 'right' }, expect: { data: { result: 'Infinity' } }, source: HAND },
+    { title: 'an oscillating function: no answer is guessed', args: { expression: 'sin(1/x)', approaches: '0' }, expect: { data: { found: false }, contains: ['no limit found'] }, source: 'sin(1/x) oscillates between -1 and 1 near 0' },
+  ],
+  'simplify-expression': [
+    {
+      args: { expression: '(x^2-1)/(x-1)' },
+      expect: { text: '(x^2-1)/(x-1) = 1+x\nLaTeX: x+1\nThe two are equal wherever the original is defined.\nExact, by nerdamer, and checked numerically at 10 points.' },
+      source: 'x^2 - 1 = (x - 1)(x + 1)',
+    },
+    { title: 'a trigonometric identity', args: { expression: 'sin(x)^2+cos(x)^2' }, expect: { data: { result: '1' } }, source: 'Pythagorean identity' },
+    { title: 'expand', args: { expression: '(x+1)^3', operation: 'expand' }, expect: { data: { result: '1+3*x+3*x^2+x^3', latex: 'x^{3}+3 \\cdot x^{2}+3 \\cdot x+1' } }, source: 'binomial theorem' },
+    { title: 'factor', args: { expression: 'x^2-5x+6', operation: 'factor' }, expect: { data: { result: '(-3+x)*(-2+x)', latex: '\\left(x-2\\right) \\cdot \\left(x-3\\right)' } }, source: HAND },
+    { title: 'factor with two letters', args: { expression: 'x^2*y-y', operation: 'factor' }, expect: { data: { result: '(1+x)*(-1+x)*y' } }, source: HAND },
+    { title: 'irreducible over the rationals', args: { expression: 'x^2-2', operation: 'factor' }, expect: { data: { unchanged: true }, contains: ['does not factor over the rationals'] }, source: '√2 is irrational' },
+  ],
 };

@@ -134,6 +134,46 @@ other archives (`src/engines/archives/libarchive.ts`). ZIP and TAR are still rea
 - The example RAR files are written byte by byte in `src/examples/rar-samples.ts` from the
   published RAR 4 and RAR 5 format descriptions (files stored, not compressed), as there is no
   `rar` program here; bsdtar (libarchive 3.7.4) lists and extracts them.
+## nerdamer 2.1.0 (Apache-2.0)
+
+Used by `derivative-calculator`, `integral-calculator`, `limit-calculator` and `simplify-expression`
+(`src/engines/calc/cas.ts`) for the symbolic algebra.
+- Source: https://github.com/jiggzson/nerdamer (v2.1.0); npm package `nerdamer` 2.1.0, its
+  pre-built `dist/bundle.js` (about 680 KB of JavaScript, no dependencies). Pure JavaScript, so the
+  same code runs in Node and in browsers.
+- Licence: Apache-2.0 (`nerdamer-LICENSE.txt` beside this file, copied unchanged).
+- How it is loaded: imported on first use. Each job runs in a worker (a worker thread in Node, a Web
+  Worker on the website; `src/node/symbolic.ts`, `web/src/symbolic.ts`) that is stopped after 10
+  seconds, because some inputs send nerdamer's limit search into a very long run.
+- Why nerdamer: it reads plain-text input, does derivatives, integrals (with partial fractions),
+  one- and two-sided symbolic limits, simplify, expand and factor, and is small. The Cortex Compute
+  Engine (MIT) was also tried: its integrals read well, but it is about 9 MB, parses LaTeX rather
+  than plain text, releases daily, and could not find lim x→0⁺ x ln x.
+  nerdamer-prime 1.5.0, an MIT fork of nerdamer 1.x, was tried too: it missed lim (1+1/x)^x as
+  x→∞ and gave ∞ for the two-sided limit of 1/x at 0.
+- Trust: nerdamer can be wrong (it gave 0 for the two-sided limit of |x|/x and for a 1/30 limit,
+  and 0 for the divergent integral of 1/x over [-1, 1]), so every answer is checked numerically
+  before it is shown, and the tools say "not found" instead of guessing.
+
+## sql.js 1.16.0 (MIT)
+
+Used by `sql-query` and the `sql-playground` app (`src/engines/data/sql-query.ts`): SQLite 3
+compiled to WebAssembly.
+- Source: https://github.com/sql-js/sql.js (v1.16.0); npm package `sql.js` 1.16.0. Node loads
+  `dist/sql-wasm.js`, which reads `sql-wasm.wasm` from the package folder; the website loads
+  `dist/sql-wasm-browser.js` and Vite emits `sql-wasm-browser.wasm` (about 690 KB) as its own file.
+- Licence: MIT (`sql.js-LICENSE.txt` beside this file, copied unchanged); SQLite is public domain.
+- `sqlite-to-csv` still reads database files with Gruntkit's own reader (`sqlite.ts`).
+
+## jq-wasm 3.0.0-jq-1.8.2 (MIT), with jq 1.8.2 (MIT)
+
+Used by `jq-filter` and the `jq-playground` app (`src/engines/data/jq.ts`).
+- Source: https://github.com/owenthereal/jq-wasm; npm package `jq-wasm` 3.0.0-jq-1.8.2, which is
+  jq 1.8.2 (https://github.com/jqlang/jq, MIT; with Oniguruma, BSD-2-Clause) compiled with
+  Emscripten. Node reads `jq.wasm` from the package; the website emits it (about 930 KB) as its own file.
+- Licence: MIT (`jq-wasm-LICENSE.txt` beside this file, copied unchanged).
+- jq runs in an Emscripten sandbox: no real files, and `$ENV` holds only Emscripten's placeholders.
+
 # cmudict-rhymes.txt: rhyme sounds from the CMU Pronouncing Dictionary
 `cmudict-rhymes.txt` feeds the `rhyme-finder` and `syllable-counter` tools. It is built by
 `node scripts/build-rhymes.ts <cmudict.dict>` from the CMU Pronouncing Dictionary.

@@ -21,6 +21,13 @@ export const convertExamples: Examples = {
     { args: { value: 12, from: 'in', to: 'cm' }, expect: { text: '12 in (inch) = 30.48 cm (centimetre)' }, source: 'inch = 2.54 cm exactly' },
     { title: 'a mass unit is not a length', args: { value: 1, from: 'kg', to: 'm' }, expect: { error: 'Unknown length unit "kg"' } },
   ],
+  'feet-inches-to-cm': [
+    { args: { feet: 5, inches: 10 }, expect: { text: '5 ft 10 in = 177.8 cm\n= 1.778 m\n= 70 in' }, source: '70 × 2.54 = 177.8' },
+    { title: 'half an inch', args: { feet: 6, inches: 0.5 }, expect: { data: { cm: '184.15', m: '1.8415', totalInches: '72.5' } }, source: '72.5 × 2.54 = 184.15' },
+    { title: 'centimetres back to feet and inches', args: { cm: 180 }, expect: { text: '180 cm = 5 ft 10.9 in\n= 5 ft 10.8661417323 in\n= 70.8661417323 in' }, source: '180 / 2.54 = 70.866141732...' },
+    { title: 'rounding carries into the next foot', args: { cm: 182.8 }, expect: { data: { rounded: '6 ft 0 in', feet: 5, inches: '11.968503937' } }, source: '182.8 / 2.54 = 71.9685...' },
+    { title: 'a height is needed', args: {}, expect: { error: 'Give a height' } },
+  ],
   'weight-converter': [
     { args: { value: 1, from: 'lb', to: 'g' }, expect: { text: '1 lb (pound) = 453.59237 g (gram)' }, source: 'pound = 0.45359237 kg exactly' },
     { args: { value: 1, from: 'stone', to: 'kg' }, expect: { data: { result: '6.35029318', exact: true } }, source: '14 x 0.45359237 (Python Fraction)' },
@@ -162,6 +169,7 @@ export const convertExamples: Examples = {
     { title: 'a famous common password is very weak', args: { password: 'P@ssw0rd' }, expect: { data: { score: 0, verdict: 'very weak', estimate: true }, contains: ['the common password "P@ssw0rd" (with look-alike swaps)', 'This is an estimate.'] }, source: 'zxcvbn-ts 4.3 with the common and English word lists' },
     { title: 'a birthday is guessed early', args: { password: '14031995' }, expect: { data: { score: 1, patterns: [{ type: 'date', text: 'the date "14031995"' }] } } },
     { title: 'five random words are very strong', args: { password: 'river-candle-orbit-maple-violet' }, expect: { data: { score: 4, verdict: 'very strong', length: 31 } } },
+    { title: 'entropy in bits is log2 of the guesses', args: { password: 'Tr0ub4dor&3' }, expect: { contains: ['Guesses needed: about 10^11.0, which is 36.5 bits of entropy'] } },
     { title: 'an empty password is an error', args: { password: '' }, expect: { error: 'password is empty' } },
   ],
   'passphrase-generator': [

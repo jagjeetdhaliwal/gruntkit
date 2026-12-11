@@ -31,6 +31,60 @@ const withTable = (result: ToolResult, title: string, body: string): ToolResult 
 const yearTable = (run: Run): string => table(['year', 'paid', 'interest', 'principal', 'balance'],
   yearly(run.rows).map((y) => [y.year, y.paid.toFixed(2), y.interest.toFixed(2), y.principal.toFixed(2), y.balance.toFixed(2)]));
 
+// ----- amortisation schedule -----
+
+export const amortizationSchedule: Engine = {
+  id: 'money-amortization-schedule',
+  outputsFiles: true,
+  params: {
+    principal: numParam('Amount borrowed.'),
+    annualRatePercent: numParam('Nominal annual interest rate in percent; each month is charged a twelfth of it.'),
+    months: numParam('Number of monthly payments, such as 360 for 30 years.'),
+    extraMonthly: numParam('Extra paid off the principal with every payment.', 0),
+    firstPayment: { type: 'string', default: '', description: 'Month of the first payment as YYYY-MM, to date each row; empty numbers the rows only.' },
+  },
+  run({ principal, annualRatePercent, months, extraMonthly, firstPayment }) {
+    const owed = cents(principal, 'principal');
+    need(owed > 0n, '"principal" must be greater than 0');
+    ratePercent('annualRatePercent', annualRatePercent);
+    wholeMonths('months', months);
+    const extra = cents(extraMonthly, 'extraMonthly');
+    const start = String(firstPayment).trim();
+    const match = /^(\d{4})-(\d{2})$/.exec(start);
+    need(start === '' || (match && Number(match[2]) >= 1 && Number(match[2]) <= 12), '"firstPayment" must be a month written as YYYY-MM, such as 2026-01');
+    const rate = monthlyRate(annualRatePercent);
+    const payment = paymentFor(owed, rate, months);
+    // The last scheduled payment absorbs the rounding of the level payment; extra payments end it sooner.
+    const run = repay({ balance: owed, rate, payment: () => payment + extra, term: months });
+    const label = (month: number): string => {
+      if (!match) return String(month);
+      const index = Number(match[1]) * 12 + Number(match[2]) - 1 + month - 1;
+      return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+    };
+    const rows = run.rows.map((row) => ({
+      ...(match ? { date: label(row.month) } : {}), month: row.month,
+      payment: num(row.payment), interest: num(row.interest), principal: num(row.principal), balance: num(row.balance),
+    }));
+    const header = [...(match ? ['date'] : []), 'month', 'payment', 'interest', 'principal', 'balance'];
+    const cells = rows.map((r) => [...(match ? [r.date!] : []), r.month, r.payment.toFixed(2), r.interest.toFixed(2), r.principal.toFixed(2), r.balance.toFixed(2)]);
+    const csv = [header, ...cells].map((r) => r.join(',')).join('\n') + '\n';
+    const summary = [
+      `monthly payment: ${money(payment)}${extra > 0n ? ` + ${money(extra)} extra` : ''}`,
+      `payments: ${run.months} (${span(run.months)})${run.months < months ? `, ${months - run.months} fewer than the ${months} scheduled` : ''}`,
+      run.finalPayment === payment + extra ? undefined : `final payment: ${money(run.finalPayment)}`,
+      `total paid: ${money(run.totalPaid)}`,
+      `total interest: ${money(run.totalInterest)}`,
+    ].filter(Boolean).join('\n');
+    return {
+      text: `${summary}\n\n${table(header, cells)}\n\nEach month's interest is the balance times the monthly rate, rounded to the cent.`,
+      data: {
+        monthlyPayment: num(payment), payments: run.months, finalPayment: num(run.finalPayment), totalPaid: num(run.totalPaid), totalInterest: num(run.totalInterest), schedule: rows,
+      },
+      files: [{ name: 'amortization-schedule.csv', type: 'text/csv', bytes: new TextEncoder().encode(csv) }],
+    };
+  },
+};
+
 // ----- APR with fees -----
 
 export const aprCalculator: Engine = {

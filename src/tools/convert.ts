@@ -9,6 +9,7 @@ import { passwordStrength } from '../engines/convert/strength.ts';
 import { timezoneConvert, worldClock } from '../engines/convert/timezone.ts';
 import { totp } from '../engines/convert/totp.ts';
 import { unitConvert } from '../engines/convert/units.ts';
+import { heightConvert } from '../engines/convert/height.ts';
 
 const EXACT = 'computed with exact fractions from the units\' definitions and rounded only at the end';
 
@@ -19,6 +20,9 @@ export const convertTools: Tool[] = [
   defineTool(unitConvert, { id: 'length-converter', name: 'Length Converter', category: 'utilities', preset: { category: 'length' },
     description: `Convert a length between m, km, cm, mm, um, nm, in, ft, yd, mi and nmi (inch = 25.4 mm exactly), ${EXACT}.`,
     keywords: ['distance', 'inches', 'feet', 'miles', 'metres'] }),
+  defineTool(heightConvert, { id: 'feet-inches-to-cm', name: 'Feet and Inches to cm Converter', category: 'utilities',
+    description: 'Turn a height in feet and inches, such as 5 ft 10 in, into centimetres and metres exactly (an inch is 2.54 cm), or a height in cm back into feet and inches.',
+    keywords: ['height converter', 'feet to cm', '5 ft 10 in in cm', 'cm to feet and inches', 'height in cm', 'ft in to cm'] }),
   defineTool(unitConvert, { id: 'weight-converter', name: 'Weight Converter', category: 'utilities', preset: { category: 'mass' },
     description: `Convert a mass between kg, g, mg, ug, t (tonne), lb, oz, st, ton (short ton) and lton (long ton) (pound = 0.45359237 kg exactly), ${EXACT}.`,
     keywords: ['mass', 'pounds', 'kilograms', 'ounces'] }),

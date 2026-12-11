@@ -14,6 +14,7 @@ import { protractorMeta, readingRulerMeta, responsiveTesterMeta, rulerMeta } fro
 import { drumMachineMeta, earTrainerMeta, hearingTestMeta, soundMeterMeta, speakerTestMeta, spectrumAnalyzerMeta, subtitleEditorMeta, virtualPianoMeta } from './music-meta.ts';
 import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta, diagramEditorMeta } from './meta.ts';
 import { pivotTableApp } from './pivot.ts';
+import { jqPlaygroundMeta, sqlPlaygroundMeta } from './query-meta.ts';
 import { habitTrackerMeta, kanbanBoardMeta, markdownSlidesMeta, mindMapMeta, teleprompterMeta, todoListMeta } from './planner-meta.ts';
 import { timesTablePracticeMeta } from './practice-meta.ts';
 import { pdfPresentation, pdfReadAloud, pdfViewer } from './pdf.ts';
@@ -27,6 +28,8 @@ import { websocketTester } from './websocket.ts';
 
 export const apps: WebApp[] = [
   csvStudio, csvChart, pivotTableApp, jsonStudio, jsonViewer,
+  lazyApp(sqlPlaygroundMeta, async () => (await import('./query.ts')).sqlPlayground),
+  lazyApp(jqPlaygroundMeta, async () => (await import('./query.ts')).jqPlayground),
   browserInfo, keyboardTester, htmlPlayground, cssPlayground, javascriptPlayground, httpClient, websocketTester,
   stopwatch, timer, pomodoroTimer,
   lazyApp(graphingCalculatorMeta, async () => (await import('./graph.ts')).graphingCalculator),

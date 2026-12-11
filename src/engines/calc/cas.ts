@@ -1,0 +1,530 @@
+// Symbolic maths: derivatives, integrals, limits and simplifying. The algebra is done by
+// nerdamer (Apache-2.0, pure JavaScript), loaded on first use. A computer algebra system
+// can be wrong or can give up, so every answer here is checked numerically before it is
+// shown: a derivative against finite differences, an antiderivative by differentiating it
+// back, a limit against values close to the point, a definite integral against adaptive
+// Gauss-Kronrod quadrature, and a rewrite against the original at sample points. When the
+// check fails, or nerdamer finds nothing, the tool says so instead of guessing.
+import { ToolError, type Args, type Engine, type Param, type ToolResult } from '../../registry.ts';
+
+interface Expr {
+  toString(): string;
+  toTeX(): string;
+  buildFunction(args?: string[]): (...args: number[]) => number;
+  variables(): string[];
+  hasDecimal(): boolean;
+}
+type Nerdamer = ((input: string, subs?: Record<string, string>) => Expr) & { version(): string };
+
+let loading: Promise<Nerdamer> | undefined;
+function cas(): Promise<Nerdamer> {
+  loading ??= import('nerdamer').then((mod) => ((mod as { default?: unknown }).default ?? mod) as Nerdamer).catch((error: unknown) => {
+    loading = undefined;
+    throw new ToolError(`The algebra engine (nerdamer) could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
+  });
+  return loading;
+}
+
+// ----- input -----
+
+const FUNCTIONS = new Set([
+  'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'asin', 'acos', 'atan', 'asec', 'acsc', 'acot',
+  'sinh', 'cosh', 'tanh', 'sech', 'csch', 'coth', 'asinh', 'acosh', 'atanh',
+  'log', 'log10', 'exp', 'sqrt', 'cbrt', 'abs',
+]);
+const RENAMED: Record<string, string> = { ln: 'log', arcsin: 'asin', arccos: 'acos', arctan: 'atan', arsinh: 'asinh', arcosh: 'acosh', artanh: 'atanh' };
+const CONSTANTS = new Set(['e', 'pi']);
+
+/** Turn what people type into nerdamer's syntax, refusing anything outside plain algebra. */
+export function normalise(input: string, what = 'expression'): string {
+  let text = String(input).trim()
+    .replace(/[π]/g, 'pi').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-')
+    .replace(/²/g, '^2').replace(/³/g, '^3').replace(/\*\*/g, '^').replace(/√\s*\(/g, 'sqrt(');
+  if (!text) throw new ToolError(`The ${what} is empty`);
+  if (text.length > 2000) throw new ToolError(`The ${what} is longer than 2,000 characters`);
+  const bad = text.match(/[^0-9A-Za-z_\s+\-*/^().,!]/);
+  if (bad) throw new ToolError(`The ${what} contains "${bad[0]}", which is not part of an algebraic expression (use + - * / ^ and brackets)`);
+  if (text.includes(',')) throw new ToolError(`The ${what} contains a comma; write decimals with a point and give one expression`);
+  text = text.replace(/[A-Za-z_]\w*/g, (name) => RENAMED[name] ?? name);
+  for (const match of text.matchAll(/([A-Za-z_]\w*)\s*\(/g)) {
+    const name = match[1]!;
+    if (!FUNCTIONS.has(name) && !CONSTANTS.has(name) && name.length > 1) {
+      throw new ToolError(`"${name}" is not a function this tool knows. Use sin, cos, tan, sec, csc, cot, their inverses (asin ...), sinh and the other hyperbolic functions, ln or log (natural), log10, exp, sqrt, cbrt or abs`);
+    }
+  }
+  return text;
+}
+
+function variableName(name: string): string {
+  const v = String(name).trim();
+  if (!/^[A-Za-z]\w*$/.test(v)) throw new ToolError(`The variable must be a name such as x or t, not "${name}"`);
+  if (CONSTANTS.has(v) || v === 'i' || FUNCTIONS.has(v)) throw new ToolError(`"${v}" is a constant or function name; choose another variable`);
+  return v;
+}
+
+/** A point to approach or a bound: a number, a constant expression, or ±infinity. */
+function point(text: string, what: string): string {
+  const t = String(text).trim().toLowerCase().replace(/\s+/g, '');
+  if (['inf', 'infinity', '+inf', '+infinity', '∞', '+∞', 'oo'].includes(t)) return 'Infinity';
+  if (['-inf', '-infinity', '-∞', '-oo'].includes(t)) return '-Infinity';
+  return normalise(text, what);
+}
+
+// ----- output -----
+
+/** Plain text: nerdamer's form with ln for the natural log and ∞ spelled out. */
+const plain = (e: Expr): string => e.toString().replace(/\blog\(/g, 'ln(').replace(/\bInf\b/g, 'Infinity');
+const latex = (e: Expr): string => e.toTeX().replace(/\\mathrm\{log\}/g, '\\ln').replace(/\\operatorname\{arsinh\}/g, '\\operatorname{arsinh}');
+/** The input as typed (after normalising), with ln for the natural log. */
+const shown = (text: string): string => text.replace(/\s+/g, '').replace(/\blog\(/g, 'ln(');
+const unevaluated = (e: Expr, fn: string): boolean => new RegExp(`\\b${fn}\\(`).test(e.toString());
+const isInfinite = (e: Expr): 1 | -1 | 0 => { const s = e.toString(); return s === 'Inf' || s === 'Infinity' ? 1 : s === '-Inf' || s === '-Infinity' ? -1 : 0; };
+
+// ----- numerical checks -----
+
+const SAMPLES = [0.3, 0.7, 1.1, 1.7, 2.3, -0.4, -1.3, 3.1, 0.05, 4.7];
+const OTHERS = [0.61, 1.37, 0.83, 1.91, 0.47];
+
+/** A real function of the variable, with any other symbols held at fixed sample values. */
+function numeric(e: Expr, variable: string, extra: string[]): (x: number) => number {
+  const others = extra.filter((v) => v !== variable);
+  let fn: (...args: number[]) => number;
+  try {
+    fn = e.buildFunction([variable, ...others]);
+  } catch {
+    return () => NaN;
+  }
+  const fixed = others.map((_, i) => OTHERS[i % OTHERS.length]!);
+  return (x: number) => {
+    try {
+      const value = fn(x, ...fixed);
+      return typeof value === 'number' ? value : NaN;
+    } catch {
+      return NaN;
+    }
+  };
+}
+
+const close = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+
+/** Check that g is the derivative of f at sample points, by central differences. Returns how many points agreed, or -1 on a disagreement. */
+function derivativeAgrees(f: (x: number) => number, g: (x: number) => number): number {
+  let agreed = 0;
+  for (const x of SAMPLES) {
+    const h = 1e-5 * Math.max(1, Math.abs(x));
+    const [a, b, d] = [f(x - h), f(x + h), g(x)];
+    if (![a, b, d].every(Number.isFinite)) continue;
+    const estimate = (b - a) / (2 * h);
+    // Richardson step with half the spacing, for a sharper estimate before declaring a mismatch.
+    const [a2, b2] = [f(x - h / 2), f(x + h / 2)];
+    const better = (4 * ((b2 - a2) / h) - estimate) / 3;
+    if (close(estimate, d, 1e-4) || close(better, d, 1e-5)) agreed++;
+    else return -1;
+  }
+  return agreed;
+}
+
+/** Check that f and g agree at sample points. Returns how many agreed, or -1 on a disagreement. */
+function sameFunction(f: (x: number) => number, g: (x: number) => number): number {
+  let agreed = 0;
+  for (const x of SAMPLES) {
+    const [a, b] = [f(x), g(x)];
+    if (!Number.isFinite(a) && !Number.isFinite(b)) continue;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+    if (close(a, b, 1e-9)) agreed++;
+    else return -1;
+  }
+  return agreed;
+}
+
+// Gauss-Kronrod 7-15 nodes and weights (as in QUADPACK's qk15).
+const XGK = [0.991455371120812639206854697526329, 0.949107912342758524526189684047851, 0.864864423359769072789712788640926, 0.741531185599394439863864773280788, 0.586087235467691130294144845693013, 0.405845151377397166906606412076961, 0.207784955007898467600689403773245, 0];
+const WGK = [0.02293532201052922496373200805897, 0.063092092629978553290700663189204, 0.104790010322250183839876322541518, 0.140653259715525918745189590510238, 0.16900472663926790282658342659855, 0.190350578064785409913256402421014, 0.204432940075298892414161999234649, 0.209482141084727828012999174891714];
+const WG = [0.129484966168869693270611432679082, 0.27970539148927666790146777142378, 0.381830050505118944950369775488975, 0.417959183673469387755102040816327];
+
+function kronrod(f: (x: number) => number, a: number, b: number): { value: number; error: number } {
+  const c = (a + b) / 2;
+  const half = (b - a) / 2;
+  const fc = f(c);
+  let k = fc * WGK[7]!;
+  let g = fc * WG[3]!;
+  for (let j = 0; j < 7; j++) {
+    const dx = half * XGK[j]!;
+    const sum = f(c - dx) + f(c + dx);
+    k += WGK[j]! * sum;
+    if (j % 2 === 1) g += WG[(j - 1) / 2]! * sum;
+  }
+  return { value: k * half, error: Math.abs((k - g) * half) };
+}
+
+/** Adaptive quadrature on a finite interval; undefined when it does not settle (a divergent or badly behaved integral). */
+export function quadrature(f: (x: number) => number, a: number, b: number): { value: number; error: number } | undefined {
+  type Piece = { a: number; b: number; value: number; error: number };
+  const first = kronrod(f, a, b);
+  const pieces: Piece[] = [{ a, b, ...first }];
+  for (let round = 0; round < 4000; round++) {
+    let total = 0;
+    let error = 0;
+    let worst = 0;
+    for (let i = 0; i < pieces.length; i++) {
+      total += pieces[i]!.value;
+      error += pieces[i]!.error;
+      if (pieces[i]!.error > pieces[worst]!.error) worst = i;
+    }
+    if (!Number.isFinite(total) || !Number.isFinite(error)) return undefined;
+    if (error <= Math.max(1e-13, 1e-11 * Math.abs(total))) return { value: total, error };
+    const piece = pieces[worst]!;
+    const mid = (piece.a + piece.b) / 2;
+    if (!(mid > piece.a && mid < piece.b)) return undefined;
+    pieces.splice(worst, 1, { a: piece.a, b: mid, ...kronrod(f, piece.a, mid) }, { a: mid, b: piece.b, ...kronrod(f, mid, piece.b) });
+  }
+  return undefined;
+}
+
+/** Quadrature over any interval, mapping infinite ends onto a finite one. */
+function integrateNumerically(f: (x: number) => number, lo: number, hi: number): { value: number; error: number } | undefined {
+  if (Number.isFinite(lo) && Number.isFinite(hi)) return quadrature(f, lo, hi);
+  if (Number.isFinite(lo)) return quadrature((t) => f(lo + t / (1 - t)) / ((1 - t) * (1 - t)), 0, 1);
+  if (Number.isFinite(hi)) return quadrature((t) => f(hi - t / (1 - t)) / ((1 - t) * (1 - t)), 0, 1);
+  return quadrature((t) => f(t / (1 - t * t)) * (1 + t * t) / ((1 - t * t) * (1 - t * t)), -1, 1);
+}
+
+/** Values of f approaching a point from one side (or out towards ±infinity). */
+function approach(f: (x: number) => number, at: number, side: 1 | -1): number[] {
+  if (!Number.isFinite(at)) return [1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7].map((x) => f(Math.sign(at) * x));
+  const scale = Math.max(1, Math.abs(at));
+  return [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6].map((h) => f(at + side * h * scale));
+}
+
+/**
+ * Do the values near the point support the limit L? 'yes', 'no' or 'unclear' (not real there).
+ * Floating point loses digits close to the point (sin(tan x) - tan(sin x) is exactly 0 in doubles for
+ * small x), so the values must close in on L steadily from the coarse end, not only touch it at the
+ * fine end where rounding can make anything look right.
+ */
+function limitAgrees(values: number[], limit: number): 'yes' | 'no' | 'unclear' {
+  const real = values.filter((v) => !Number.isNaN(v));
+  if (real.length < 4) return 'unclear';
+  if (!Number.isFinite(limit)) {
+    if (!real.every((v) => Math.sign(v) === Math.sign(limit))) return 'no';
+    const sizes = real.map(Math.abs);
+    const growing = sizes.slice(0, 4).every((v, i) => i === 0 || v > sizes[i - 1]! * 1.2);
+    return growing && sizes[3]! > 5 ? 'yes' : 'no';
+  }
+  const tolerance = 2e-3 * Math.max(1, Math.abs(limit));
+  const errors = real.map((v) => Math.abs(v - limit));
+  const reached = errors.findIndex((e) => e <= tolerance);
+  if (reached < 0) return 'no';
+  // Until the values are within the tolerance, each step closer to the point must bring them closer to L.
+  for (let k = 1; k <= reached; k++) if (!(errors[k]! <= 0.8 * errors[k - 1]!)) return 'no';
+  // And they must stay close once there, give or take rounding.
+  return errors.slice(reached, reached + 2).every((e) => e <= tolerance) ? 'yes' : 'no';
+}
+
+const toNumber = (N: Nerdamer, text: string): number => {
+  if (text === 'Infinity' || text === 'Inf') return Infinity;
+  if (text === '-Infinity' || text === '-Inf') return -Infinity;
+  try {
+    const value = N(text).buildFunction([])();
+    return typeof value === 'number' ? value : NaN;
+  } catch {
+    return NaN;
+  }
+};
+
+const describe = (values: number[]): string => values.filter((v) => !Number.isNaN(v)).slice(-3).map((v) => (Number.isFinite(v) ? Number(v.toPrecision(6)) : v > 0 ? 'huge' : '-huge')).join(', ');
+
+// ----- params -----
+
+const expression: Param = { type: 'text', required: true, description: 'The expression, such as x^3*sin(x) or (x^2-1)/(x-1). Use * for products (2x also works), ^ for powers, ln or log for the natural log, log10, exp, sqrt, abs, trig and hyperbolic functions, pi and e.' };
+const variable: Param = { type: 'string', default: 'x', description: 'The variable; other letters are treated as constants.' };
+
+const exactNote = 'Exact, by nerdamer, and checked numerically.';
+
+// ----- derivative -----
+
+const derivativeInline: Engine = {
+  id: 'cas-derivative',
+  params: {
+    expression,
+    variable,
+    order: { type: 'number', default: 1, description: 'Which derivative: 1 for the first, 2 for the second, up to 10.' },
+    at: { type: 'string', default: '', description: 'Optionally, a value of the variable to evaluate the derivative at, such as 2, 1/3 or pi/4.' },
+  },
+  async run({ expression: input, variable: name, order, at }): Promise<ToolResult> {
+    if (!Number.isInteger(order) || order < 1 || order > 10) throw new ToolError('order must be a whole number from 1 to 10');
+    const v = variableName(name);
+    const text = normalise(input);
+    const N = await cas();
+    const f = N(text);
+    const others = f.variables();
+    let current = f;
+    let checked = 0;
+    for (let k = 1; k <= order; k++) {
+      const next = N(`diff(${current.toString()},${v})`);
+      if (unevaluated(next, 'diff')) throw new ToolError(`No derivative found for ${plain(current)}`);
+      const agreed = derivativeAgrees(numeric(current, v, others), numeric(next, v, others));
+      if (agreed < 0) throw new ToolError(`The derivative nerdamer gave, ${plain(next)}, did not match a numerical derivative, so no answer is given`);
+      checked = k === 1 ? agreed : Math.min(checked, agreed);
+      current = next;
+    }
+    const head = order === 1 ? `d/d${v}` : `d^${order}/d${v}^${order}`;
+    const texHead = order === 1 ? `\\frac{d}{d${v}}` : `\\frac{d^{${order}}}{d${v}^{${order}}}`;
+    const lines = [`${head} [${shown(text)}] = ${plain(current)}`, `LaTeX: ${texHead}\\left[${latex(f)}\\right] = ${latex(current)}`];
+    const data: Record<string, unknown> = { input: shown(text), variable: v, order, result: plain(current), latex: latex(current), checkedPoints: checked };
+    if (String(at).trim()) {
+      const where = point(at, 'point');
+      const value = N(current.toString(), { [v]: where });
+      const decimal = toNumber(N, value.toString());
+      lines.push(`at ${v} = ${shown(where)}: ${plain(value)}${Number.isFinite(decimal) && !/^-?\d+(\/\d+)?$/.test(value.toString()) ? ` ≈ ${Number(decimal.toPrecision(12))}` : ''}`);
+      data.at = shown(where);
+      data.value = plain(value);
+      if (Number.isFinite(decimal)) data.decimal = Number(decimal.toPrecision(12));
+    }
+    lines.push(checked > 0 ? `${exactNote.slice(0, -1)} at ${checked} points.` : 'Exact, by nerdamer; not checked numerically (the expression is not real at the sample points).');
+    return { text: lines.join('\n'), data };
+  },
+};
+
+// ----- integral -----
+
+const integralInline: Engine = {
+  id: 'cas-integral',
+  params: {
+    expression,
+    variable,
+    lower: { type: 'string', default: '', description: 'Lower limit for a definite integral, such as 0, -1/2, pi or -infinity. Leave both limits empty for the antiderivative.' },
+    upper: { type: 'string', default: '', description: 'Upper limit for a definite integral, such as 1, pi/2 or infinity.' },
+  },
+  async run({ expression: input, variable: name, lower, upper }): Promise<ToolResult> {
+    const v = variableName(name);
+    const text = normalise(input);
+    const definite = String(lower).trim() !== '' || String(upper).trim() !== '';
+    if (definite && (String(lower).trim() === '' || String(upper).trim() === '')) throw new ToolError('Give both limits for a definite integral, or neither for the antiderivative');
+    const N = await cas();
+    const f = N(text);
+    const others = f.variables();
+    const fx = numeric(f, v, others);
+
+    // The antiderivative, checked by differentiating it back.
+    let F: Expr | undefined = N(`integrate(${f.toString()},${v})`);
+    const noForm = (e: Expr) => unevaluated(e, 'integrate') || (/\bi\b/.test(e.toString()) && !/\bi\b/.test(f.toString()));
+    if (noForm(F)) {
+      // A rational function may integrate in real terms once split into partial fractions.
+      const split = N(`integrate(partfrac(${f.toString()},${v}),${v})`);
+      F = noForm(split) ? undefined : split;
+    }
+    if (F && derivativeAgrees(numeric(F, v, others), fx) < 0) {
+      throw new ToolError(`The antiderivative nerdamer gave, ${plain(F)}, did not differentiate back to the integrand, so no answer is given`);
+    }
+
+    if (!definite) {
+      if (!F) {
+        return {
+          text: `∫ ${shown(text)} d${v}: no closed form found.\nNerdamer could not integrate this in terms of standard functions. Many integrals, such as ∫ e^(x^2) dx, have no elementary antiderivative; this one may be one of them, or may simply be beyond the engine.`,
+          data: { input: shown(text), variable: v, found: false },
+        };
+      }
+      return {
+        text: `∫ ${shown(text)} d${v} = ${plain(F)} + C\nLaTeX: \\int ${latex(f)}\\, d${v} = ${latex(F)} + C\n${exactNote}`,
+        data: { input: shown(text), variable: v, found: true, result: plain(F), latex: latex(F) },
+      };
+    }
+
+    const [a, b] = [point(lower, 'lower limit'), point(upper, 'upper limit')];
+    const [lo, hi] = [toNumber(N, a), toNumber(N, b)];
+    if (others.some((o) => o !== v)) throw new ToolError(`A definite integral needs an expression in ${v} alone; it also has ${others.filter((o) => o !== v).join(', ')}`);
+    if (Number.isNaN(lo) || Number.isNaN(hi)) throw new ToolError('The limits must be real numbers or ±infinity');
+    if (lo === hi) return { text: `∫ from ${shown(a)} to ${shown(b)} of ${shown(text)} d${v} = 0`, data: { input: shown(text), found: true, result: '0', latex: '0', decimal: 0 } };
+    const [from, to] = lo < hi ? [lo, hi] : [hi, lo];
+    const sign = lo < hi ? 1 : -1;
+    const approx = integrateNumerically(fx, from, to);
+    const head = `∫ from ${shown(a)} to ${shown(b)} of ${shown(text)} d${v}`;
+    const texHead = `\\int_{${latex(N(a))}}^{${latex(N(b))}} ${latex(f)}\\, d${v}`;
+    const numericLine = approx ? `≈ ${Number((sign * approx.value).toPrecision(10))} (numerical, not exact)` : '';
+    if (!approx) {
+      throw new ToolError(`${head}: numerical integration does not settle, so the integral probably diverges (or the integrand is not real on the interval). No value is given`);
+    }
+    const fail = (why: string): ToolResult => ({
+      text: `${head}: no exact value found.\n${why}\n${numericLine}`,
+      data: { input: shown(text), variable: v, found: false, decimal: Number((sign * approx.value).toPrecision(10)) },
+    });
+    if (!F) return fail('Nerdamer found no antiderivative in closed form.');
+    // The antiderivative must be real and finite all the way across the interval.
+    const Fx = numeric(F, v, others);
+    const inside = Array.from({ length: 63 }, (_, k) => (Number.isFinite(from) && Number.isFinite(to) ? from + ((to - from) * (k + 1)) / 64 : Number.isFinite(from) ? from + 2 ** (k / 4) - 1 + 1e-3 : Number.isFinite(to) ? to - (2 ** (k / 4) - 1) - 1e-3 : (k - 31) * 0.37));
+    if (!inside.every((x) => Number.isFinite(Fx(x)))) return fail(`The antiderivative ${plain(F)} is not finite and real across the whole interval, so it cannot be used directly.`);
+    const edge = (at: string, side: 'left' | 'right'): Expr | undefined => {
+      // Where the antiderivative is finite at the limit, substitute; otherwise take its one-sided limit.
+      if (at !== 'Infinity' && at !== '-Infinity') {
+        try {
+          const direct = N(F!.toString(), { [v]: at });
+          if (!direct.hasDecimal() && isInfinite(direct) === 0 && Number.isFinite(toNumber(N, direct.toString()))) return direct;
+        } catch {
+          // fall through to the limit
+        }
+      }
+      const value = N(`limit(${F!.toString()},${v},${at},${side})`);
+      if (unevaluated(value, 'limit') || isInfinite(value) !== 0 || value.hasDecimal()) return undefined;
+      return value;
+    };
+    const top = edge(lo < hi ? b : a, 'left');
+    const bottom = edge(lo < hi ? a : b, 'right');
+    if (!top || !bottom) return fail('The antiderivative has no finite exact value at a limit.');
+    let result = N(`(${top.toString()})-(${bottom.toString()})`);
+    if (sign < 0) result = N(`-(${result.toString()})`);
+    if (result.hasDecimal()) return fail('Nerdamer gave only a decimal value at a limit.');
+    try {
+      // ln(2)/2 + ln(3)/2 - ln(4)/2 reads better as ln(3/2)/2; keep the shorter form only if it is the same number.
+      const simpler = N(`simplify(${result.toString()})`);
+      if (!unevaluated(simpler, 'simplify') && !simpler.hasDecimal() && simpler.toString().length < result.toString().length
+        && close(toNumber(N, simpler.toString()), toNumber(N, result.toString()), 1e-12)) result = simpler;
+    } catch {
+      // keep the form we have
+    }
+    const exactValue = toNumber(N, result.toString());
+    if (!close(exactValue, sign * approx.value, 1e-7)) {
+      return fail(`The value from the antiderivative, ${plain(result)}, disagreed with numerical integration, so it is not given.`);
+    }
+    const decimal = Number(exactValue.toPrecision(12));
+    const exactText = plain(result);
+    return {
+      text: `${head} = ${exactText}${/^-?\d+$/.test(exactText) ? '' : ` ≈ ${decimal}`}\nLaTeX: ${texHead} = ${latex(result)}\nantiderivative: ${plain(F)}\n${exactNote}`,
+      data: { input: shown(text), variable: v, found: true, result: exactText, latex: latex(result), decimal, antiderivative: plain(F) },
+    };
+  },
+};
+
+// ----- limit -----
+
+const limitInline: Engine = {
+  id: 'cas-limit',
+  params: {
+    expression,
+    variable,
+    approaches: { type: 'string', required: true, description: 'The value the variable approaches: a number, a constant such as pi/2, infinity or -infinity.' },
+    direction: { type: 'enum', values: ['both', 'left', 'right'], default: 'both', description: 'both for the two-sided limit; left (from below) or right (from above) for a one-sided limit.' },
+  },
+  async run({ expression: input, variable: name, approaches, direction }): Promise<ToolResult> {
+    const v = variableName(name);
+    const text = normalise(input);
+    const at = point(approaches, 'point');
+    const N = await cas();
+    const f = N(text);
+    const others = f.variables().filter((o) => o !== v);
+    if (others.length) throw new ToolError(`A limit needs an expression in ${v} alone; it also has ${others.join(', ')}`);
+    const atValue = toNumber(N, at);
+    if (Number.isNaN(atValue)) throw new ToolError('The point must be a real number or ±infinity');
+    const fx = numeric(f, v, []);
+    const infinite = !Number.isFinite(atValue);
+    const where = infinite ? (atValue > 0 ? 'Infinity' : '-Infinity') : shown(at);
+    const arrow = `${v} → ${where}${infinite || direction === 'both' ? '' : direction === 'left' ? '⁻' : '⁺'}`;
+    const head = `lim (${arrow}) ${shown(text)}`;
+    const texHead = `\\lim_{${v} \\to ${infinite ? (atValue > 0 ? '\\infty' : '-\\infty') : latex(N(at))}${infinite || direction === 'both' ? '' : direction === 'left' ? '^-' : '^+'}} ${latex(f)}`;
+
+    /** One side's limit, checked; a string explains why there is none. */
+    const side = (dir: 'left' | 'right' | 'both'): Expr | string => {
+      const value = N(`limit(${f.toString()},${v},${at},${dir})`);
+      if (unevaluated(value, 'limit')) return 'nerdamer found none';
+      let result = value;
+      if (value.hasDecimal()) {
+        // nerdamer sometimes writes a whole number as 1.0; anything else is not exact.
+        if (!/^-?\d+\.0+$/.test(value.toString())) return 'not exact';
+        result = N(value.toString().replace(/\.0+$/, ''));
+      }
+      const inf = isInfinite(result);
+      const target = inf ? inf * Infinity : toNumber(N, result.toString());
+      const sides: (1 | -1)[] = infinite ? [atValue > 0 ? -1 : 1] : dir === 'both' ? [-1, 1] : [dir === 'left' ? -1 : 1];
+      for (const s of sides) {
+        const values = approach(fx, atValue, s);
+        const agrees = limitAgrees(values, target);
+        if (agrees === 'unclear') return `the expression is not real ${infinite ? 'there' : `on the ${s < 0 ? 'left' : 'right'} of ${where}`}`;
+        if (agrees === 'no') return `nerdamer gave ${plain(result)}, but values close to ${where} (${describe(values)}) do not support it`;
+      }
+      return result;
+    };
+
+    function found(answer: Expr): ToolResult {
+      const value = plain(answer);
+      const decimal = toNumber(N, answer.toString());
+      return {
+        text: `${head} = ${value}${Number.isFinite(decimal) && !/^-?\d+$/.test(value) ? ` ≈ ${Number(decimal.toPrecision(12))}` : ''}\nLaTeX: ${texHead} = ${latex(answer)}\n${exactNote}`,
+        data: { input: shown(text), variable: v, approaches: where, direction, found: true, exists: true, result: value, latex: latex(answer), ...(Number.isFinite(decimal) ? { decimal: Number(decimal.toPrecision(12)) } : {}) },
+      };
+    }
+
+    let answer: Expr | string;
+    if (infinite || direction !== 'both') {
+      answer = side(infinite ? 'both' : direction);
+    } else {
+      // The two-sided search first, checked from both sides; failing that, each side on its own.
+      const both = side('both');
+      if (typeof both !== 'string') return found(both);
+      const left = side('left');
+      const right = side('right');
+      if (typeof left !== 'string' && typeof right !== 'string' && left.toString() !== right.toString()) {
+        return {
+          text: `${head} does not exist: the limit from the left is ${plain(left)} and from the right is ${plain(right)}.\nExact one-sided limits by nerdamer, each checked numerically.`,
+          data: { input: shown(text), variable: v, approaches: where, direction, exists: false, left: plain(left), right: plain(right) },
+        };
+      }
+      answer = typeof left === 'string' ? left : typeof right === 'string' ? right : left;
+    }
+    if (typeof answer !== 'string') return found(answer);
+    return {
+      text: `${head}: no limit found (${answer}).\nNo answer is given rather than a guess. The limit may not exist (it may oscillate), or it may be beyond the engine.`,
+      data: { input: shown(text), variable: v, approaches: where, direction, found: false, reason: answer },
+    };
+  },
+};
+
+// ----- simplify, expand, factor -----
+
+const rewriteInline: Engine = {
+  id: 'cas-rewrite',
+  params: {
+    expression: { ...expression, description: 'The expression to rewrite, such as (x^2-1)/(x-1), (x+1)^3 or x^2-5x+6. Use * for products (2x also works), ^ for powers, ln for the natural log, sqrt, abs, trig functions, pi and e.' },
+    operation: { type: 'enum', values: ['simplify', 'expand', 'factor'], default: 'simplify', description: 'simplify combines and cancels; expand multiplies out brackets and powers; factor writes a polynomial as a product of factors over the rationals.' },
+  },
+  async run({ expression: input, operation }): Promise<ToolResult> {
+    const text = normalise(input);
+    const N = await cas();
+    const f = N(text);
+    const result = N(`${operation}(${f.toString()})`);
+    if (unevaluated(result, operation)) throw new ToolError(`nerdamer could not ${operation} this expression`);
+    const vars = f.variables();
+    const v = vars[0] ?? 'x';
+    const agreed = sameFunction(numeric(f, v, vars), numeric(result, v, vars));
+    if (agreed < 0) throw new ToolError(`The ${operation}d form nerdamer gave, ${plain(result)}, does not equal the original at sample points, so no answer is given`);
+    const unchanged = result.toString() === f.toString();
+    const note = operation === 'factor' && unchanged ? 'It does not factor over the rationals.'
+      : operation === 'simplify' ? (unchanged ? 'nerdamer found no simpler form.' : 'The two are equal wherever the original is defined.') : '';
+    return {
+      text: [`${shown(text)} = ${plain(result)}`, `LaTeX: ${latex(result)}`, note, agreed > 0 ? `${exactNote.slice(0, -1)} at ${agreed} points.` : 'Exact, by nerdamer.'].filter(Boolean).join('\n'),
+      data: { input: shown(text), operation, result: plain(result), latex: latex(result), unchanged },
+    };
+  },
+};
+
+// ----- running, with a time limit where the platform offers one -----
+
+const inline = { derivative: derivativeInline, integral: integralInline, limit: limitInline, rewrite: rewriteInline };
+export type SymbolicKind = keyof typeof inline;
+export const SYMBOLIC_KINDS = Object.keys(inline) as SymbolicKind[];
+
+/** Run a symbolic job here, in this thread. Platforms call this from a worker they can stop. */
+export function symbolicJob(kind: SymbolicKind, args: Args): Promise<ToolResult> {
+  return Promise.resolve(inline[kind].run(args, {}));
+}
+
+// Some inputs send the algebra into a very long search (a limit by repeated l'Hopital steps on
+// a large expression). Where the platform can run the job in a worker, it stops it after a time.
+const wrap = (kind: SymbolicKind, engine: Engine): Engine => ({
+  ...engine,
+  run: (args, platform) => (platform.symbolic ? platform.symbolic(kind, args) : symbolicJob(kind, args)),
+});
+
+export const derivative = wrap('derivative', derivativeInline);
+export const integral = wrap('integral', integralInline);
+export const limit = wrap('limit', limitInline);
+export const rewrite = wrap('rewrite', rewriteInline);

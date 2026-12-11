@@ -1,6 +1,6 @@
 import { defineTool, type Tool } from '../registry.ts';
 import {
-  aprCalculator, carLease, creditCardPayoff, debtPayoff, debtToIncome, downPaymentCalc, extraPayment, houseAffordability, refinance, rentVsBuy, studentLoan,
+  amortizationSchedule, aprCalculator, carLease, creditCardPayoff, debtPayoff, debtToIncome, downPaymentCalc, extraPayment, houseAffordability, refinance, rentVsBuy, studentLoan,
 } from '../engines/money/loans.ts';
 import {
   annuityCalculator, averageCost, bondYield, cdCalculator, dividendYield, investmentCalculator, npvIrr, optionsProfit, positionSize, retirement,
@@ -11,6 +11,9 @@ import { budgetCalculator, emergencyFund, netWorth, overtime, payRaise } from '.
 // Money calculators. Amounts are exact decimals in whole cents; see src/engines/money/fixed.ts.
 export const moneyTools: Tool[] = [
   // Loans and debt
+  defineTool(amortizationSchedule, { id: 'amortization-schedule', name: 'Loan Amortisation Schedule', category: 'utilities',
+    description: 'Every monthly payment of a loan or mortgage in a table: interest, principal and balance left, in exact cents, with optional extra payments and dates, as text and CSV.',
+    keywords: ['amortization schedule', 'amortization table', 'loan schedule', 'mortgage schedule', 'payment schedule', 'principal and interest', 'repayment table'] }),
   defineTool(aprCalculator, { id: 'apr-calculator', name: 'APR Calculator', category: 'utilities',
     description: 'The true yearly cost of a loan with fees: the APR at which the monthly payments are worth the cash you actually receive, next to the quoted rate, with total interest and cost of credit.',
     keywords: ['annual percentage rate', 'loan fees', 'origination fee', 'true cost of loan', 'aprc', 'apr vs interest rate'] }),

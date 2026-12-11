@@ -165,6 +165,51 @@ test('jsonl-viewer reads JSON Lines as one array', async ({ page }) => {
   await expect(status(page)).toHaveText(/^Not valid JSON: /);
 });
 
+test('sql-playground queries pasted CSV and opened SQL, then saves the result and the database', async ({ page }) => {
+  await openPage(page, '/sql-playground');
+  const results = page.getByRole('region', { name: 'Query results' });
+  const tables = page.getByRole('list', { name: 'Tables' });
+  const query = page.getByLabel('Query', { exact: true });
+  // The sample: deals by region.
+  await expect(results.locator('thead th')).toHaveText(['region', 'deals', 'total']);
+  await expect(results.locator('tbody tr').first().locator('td')).toHaveText(['North', '2', '215']);
+  await expect(tables).toContainText('data 5 rows: id, region, rep, amount');
+
+  await query.fill('SELECT rep FROM data WHERE amount > 90 ORDER BY rep;');
+  await query.press('Control+Enter');
+  await expect(results.locator('tbody td')).toHaveText(['Ada', 'Cy']);
+
+  await page.getByLabel(/Or open files/).setInputFiles({ name: 'shop.sql', mimeType: 'application/sql', buffer: Buffer.from("CREATE TABLE fruit(name TEXT, kg REAL); INSERT INTO fruit VALUES ('apple', 1.5), ('pear', 2);") });
+  await expect(tables).toContainText('fruit 2 rows: name, kg');
+  await query.fill("INSERT INTO fruit VALUES ('plum', 0.5); SELECT name, kg FROM fruit ORDER BY kg");
+  await page.getByRole('button', { name: 'Run query' }).click();
+  await expect(results.locator('tbody tr').first().locator('td')).toHaveText(['plum', '0.5']);
+  await expect(tables).toContainText('fruit 3 rows: name, kg');
+  const csv = await download(page, () => page.getByRole('button', { name: 'Download CSV' }).click());
+  expect(csv.name).toBe('query.csv');
+  expect(csv.bytes.toString()).toBe('name,kg\nplum,0.5\napple,1.5\npear,2');
+  const db = await download(page, () => page.getByRole('button', { name: 'Download database' }).click());
+  expect(db.bytes.subarray(0, 16).toString('latin1')).toBe('SQLite format 3\u0000');
+
+  await query.fill('SELEC 1');
+  await page.getByRole('button', { name: 'Run query' }).click();
+  await expect(page.locator('.app [role=status]').nth(1)).toHaveText('SQL error: near "SELEC": syntax error');
+});
+
+test('jq-playground filters JSON as you type, with raw output and errors', async ({ page }) => {
+  await openPage(page, '/jq-playground');
+  const output = page.getByRole('region', { name: 'jq output' });
+  await expect(output).toHaveText('{\n  "name": "cake",\n  "price": 12\n}\n{\n  "name": "pie",\n  "price": 15\n}');
+  await page.getByLabel('Filter', { exact: true }).fill('.items[] | select(.tags | index("hot")) | .name');
+  await page.getByText('Raw strings (-r)').click();
+  await expect(output).toHaveText('tea\npie');
+  await page.getByLabel('Filter', { exact: true }).fill('[.items[].price] | add');
+  await expect(output).toHaveText('31');
+  await page.getByLabel('Filter', { exact: true }).fill('.items | foo');
+  await expect(status(page)).toContainText('foo/0 is not defined');
+  await expect(output).toHaveText('');
+});
+
 // ----- developer -----
 
 test('browser-info reports this browser and follows the window size', async ({ page, browserName }) => {

@@ -5,6 +5,28 @@ const PY = 'Python decimal, month-by-month schedule rounded to the cent';
 
 export const moneyExamples: Examples = {
   // Loans and debt
+  'amortization-schedule': [
+    {
+      title: '1,000 at 12% over six months, dated',
+      args: { principal: 1000, annualRatePercent: 12, months: 6, firstPayment: '2026-11' },
+      expect: {
+        text: 'monthly payment: 172.55\npayments: 6 (6 months)\nfinal payment: 172.53\ntotal paid: 1,035.28\ntotal interest: 35.28\n\n'
+          + 'date     month  payment  interest  principal  balance\n'
+          + '2026-11      1   172.55     10.00     162.55   837.45\n'
+          + '2026-12      2   172.55      8.37     164.18   673.27\n'
+          + '2027-01      3   172.55      6.73     165.82   507.45\n'
+          + '2027-02      4   172.55      5.07     167.48   339.97\n'
+          + '2027-03      5   172.55      3.40     169.15   170.82\n'
+          + '2027-04      6   172.53      1.71     170.82     0.00\n\n'
+          + "Each month's interest is the balance times the monthly rate, rounded to the cent.",
+        files: { count: 1, type: 'text/csv', contains: ['date,month,payment,interest,principal,balance\n2026-11,1,172.55,10.00,162.55,837.45\n'] },
+      },
+      source: PY,
+    },
+    { title: '200,000 at 6% over 30 years', args: { principal: 200000, annualRatePercent: 6, months: 360 }, expect: { data: { monthlyPayment: 1199.1, payments: 360, finalPayment: 1200.14, totalInterest: 231677.04 } }, source: PY },
+    { title: '100 extra a month ends it sooner', args: { principal: 1000, annualRatePercent: 12, months: 6, extraMonthly: 100 }, expect: { data: { payments: 4, finalPayment: 206.48, totalInterest: 24.13 } }, source: PY },
+    { title: 'the first payment month is checked', args: { principal: 1000, annualRatePercent: 5, months: 12, firstPayment: '2026-13' }, expect: { error: 'YYYY-MM' } },
+  ],
   'apr-calculator': [
     { title: '10,000 at 6% for 36 months with 300 of fees', args: { loanAmount: 10000, annualRatePercent: 6, months: 36, fees: 300 },
       expect: { data: { aprPercent: 8.057, effectiveAprPercent: 8.362, monthlyPayment: 304.22, finalPayment: 304.18, amountReceived: 9700, totalInterest: 951.88, totalCostOfCredit: 1251.88 } },

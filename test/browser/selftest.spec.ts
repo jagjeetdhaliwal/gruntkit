@@ -58,3 +58,13 @@ test('the typescript-check page runs TypeScript 5.9 and says so', async ({ page 
 declare global {
   interface Window { gruntkitSelftest?: { done: boolean; results: unknown[] } }
 }
+
+test('the symbolic maths, SQL and jq tools pass their worked examples here, in workers and WebAssembly', async ({ page }) => {
+  test.setTimeout(120_000);
+  const ids = ['derivative-calculator', 'integral-calculator', 'limit-calculator', 'simplify-expression', 'sql-query', 'jq-filter', 'amortization-schedule', 'feet-inches-to-cm'];
+  await page.goto(`/selftest/${ids.join(',')}`);
+  await page.waitForFunction(() => window.gruntkitSelftest?.done === true, null, { timeout: 110_000, polling: 250 });
+  const results = await page.evaluate(() => window.gruntkitSelftest!.results as CaseResult[]);
+  expect(new Set(results.map((r) => r.tool))).toEqual(new Set(ids));
+  expect(results.filter((r) => !r.ok).map((r) => `${r.tool}#${r.index}: ${r.problem}`)).toEqual([]);
+});
