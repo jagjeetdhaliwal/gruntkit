@@ -1,9 +1,10 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { toHex } from '../convert/bytes.ts';
+import { fromBase64Url, toHex } from '../convert/bytes.ts';
 import {
   Asn1Error, bitString, bool, child, concat, content, explicit, formatName, integerHex, namesSelfIssued, NULL, octets, octetString, oid,
   parseDer, raw, readCertificate, readName, readOid, sameBytes, seq, setOf, smallInt, time, tlv, uint, type Asn1,
 } from '../pdf/der.ts';
+import { ed25519Sign } from './ed25519.ts';
 import { importJwk, importParsed, keyKind, normaliseBlock, parsePem, wrapPem, type KeyKind } from './keys.ts';
 
 // X.509 certificates and PKCS #10 certificate requests (RFC 5280, RFC 2986): read them, and make
@@ -375,7 +376,9 @@ async function sign(signer: Signer, data: Uint8Array): Promise<Uint8Array> {
     const hash = kind.curve === 'P-256' ? 'SHA-256' : kind.curve === 'P-384' ? 'SHA-384' : 'SHA-512';
     return rawToDer(new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash }, privateKey, bytes)));
   }
-  return new Uint8Array(await crypto.subtle.sign('Ed25519', privateKey, bytes));
+  // Our own RFC 8032 signer, not Web Crypto's: Safari's Ed25519 signatures are randomised.
+  const { d } = await crypto.subtle.exportKey('jwk', privateKey);
+  return ed25519Sign(fromBase64Url(d!)!, bytes);
 }
 
 // Name attributes in the conventional order, most general first.

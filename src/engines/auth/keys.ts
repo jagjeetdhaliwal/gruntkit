@@ -97,7 +97,10 @@ export function normaliseBlock(block: PemBlock): ParsedKey {
     if (!params) throw new ToolError('The EC PRIVATE KEY does not name its curve');
     const curveOid = readOid(child(params, 0, 'EC curve'));
     if (!CURVES[curveOid]) throw new ToolError(`The EC curve ${curveOid} is not supported`);
-    const der = seq(smallInt(0), seq(oid(OID_EC), oid(curveOid)), tlv(0x04, block.der));
+    // PKCS #8 names the curve once, outside; WebKit rejects the key if the inner ECPrivateKey
+    // repeats it in its [0] field, so that field is dropped (as openssl pkcs8 -topk8 does).
+    const inner = seq(...node.children.filter((c) => c.tag !== 0xa0).map((c) => raw(c)));
+    const der = seq(smallInt(0), seq(oid(OID_EC), oid(curveOid)), tlv(0x04, inner));
     return { kind: { type: 'EC', curve: CURVES[curveOid], name: `EC ${CURVES[curveOid]}` }, isPrivate: true, der: Uint8Array.from(der), format: 'pkcs8', source: 'SEC 1' };
   }
   if (label === 'ENCRYPTED PRIVATE KEY') throw new ToolError('The private key is encrypted with a passphrase; decrypt it first (openssl pkey -in key.pem -out plain.pem)');

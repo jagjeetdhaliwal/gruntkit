@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { getTool, runTool } from '../src/index.ts';
 import { base58Decode, base58Encode } from '../src/engines/developer/basen.ts';
 import { punyDecode, punyEncode } from '../src/engines/developer/punycode.ts';
+import { ed25519PublicKey, ed25519Sign } from '../src/engines/auth/ed25519.ts';
 
 const call = async (id: string, args: Record<string, unknown> = {}) => runTool(getTool(id)!, args);
 const text = async (id: string, args: Record<string, unknown> = {}) => (await call(id, args)).text;
@@ -96,4 +97,28 @@ test('PKCE challenge is the Base64url SHA-256 of the verifier', async () => {
   const result = await call('pkce-generator', {});
   const { codeVerifier, codeChallenge } = result.data as { codeVerifier: string; codeChallenge: string };
   assert.equal(codeChallenge, createHash('sha256').update(codeVerifier).digest('base64url'));
+});
+
+test('Ed25519 signing matches RFC 8032 and Node', async () => {
+  const h = (hex: string) => Uint8Array.from(Buffer.from(hex, 'hex'));
+  const seed1 = h('9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60');
+  assert.equal(Buffer.from(await ed25519PublicKey(seed1)).toString('hex'), 'd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a');
+  assert.equal(Buffer.from(await ed25519Sign(seed1, new Uint8Array())).toString('hex'), 'e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b');
+  assert.equal(Buffer.from(await ed25519Sign(h('4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb'), h('72'))).toString('hex'), '92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00');
+  for (let i = 0; i < 5; i++) {
+    const { privateKey } = generateKeyPairSync('ed25519');
+    const seed = Buffer.from(privateKey.export({ format: 'jwk' }).d!, 'base64url');
+    const message = Buffer.from(`message ${i}`.repeat(i * 40));
+    assert.equal(Buffer.from(await ed25519Sign(seed, message)).toString('hex'), sign(null, message, privateKey).toString('hex'));
+  }
+});
+
+test('a SEC 1 EC private key becomes PKCS #8 without the repeated curve, as openssl writes it', async () => {
+  const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const sec1 = privateKey.export({ type: 'sec1', format: 'pem' }) as string;
+  const jwk = JSON.parse(await text('pem-jwk-converter', { input: sec1, kid: false }));
+  assert.deepEqual(jwk, privateKey.export({ format: 'jwk' }));
+  const result = await call('self-signed-cert', { commonName: 'x', privateKey: sec1 });
+  const cert = new X509Certificate((result.data as { certificate: string }).certificate);
+  assert.ok(cert.checkPrivateKey(privateKey));
 });
