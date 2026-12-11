@@ -1,0 +1,682 @@
+// Loans, debt and homes. Every schedule runs month by month in whole cents (see fixed.ts):
+// each month's interest is the balance times the monthly rate, rounded to the cent.
+import type { Engine, ToolResult } from '../../registry.ts';
+import { need, num as numParam, optNum, out } from '../calc/util.ts';
+import {
+  NOT_ADVICE, ONE, bisect, ceilCents, cents, centsTimes, div, floorCents, fromCents, fx, fxInt, levelPayment, money, monthsOf, mul, num,
+  pct, pow, repay, round, span, table, toCents, yearly, type Cents, type Fx, type Run,
+} from './fixed.ts';
+
+const monthlyRate = (annualPercent: number): Fx => pct(annualPercent) / 12n;
+
+function ratePercent(name: string, value: number): void {
+  need(value >= 0 && value <= 100, `"${name}" must be between 0 and 100`);
+}
+
+function wholeMonths(name: string, value: number): void {
+  need(Number.isInteger(value) && value >= 1 && value <= 1200, `"${name}" must be a whole number of months from 1 to 1200`);
+}
+
+/** The level monthly payment, rounded to the cent, for a balance over a term. */
+const paymentFor = (balance: Cents, rate: Fx, months: number): Cents => toCents(levelPayment(fromCents(balance), rate, months));
+
+/** A fixed-term loan at its level payment; the last payment absorbs the rounding. */
+const termLoan = (balance: Cents, rate: Fx, months: number): { payment: Cents; run: Run } => {
+  const payment = paymentFor(balance, rate, months);
+  return { payment, run: repay({ balance, rate, payment: () => payment, term: months }) };
+};
+
+const withTable = (result: ToolResult, title: string, body: string): ToolResult => ({ ...result, text: `${result.text}\n\n${title}\n${body}` });
+
+const yearTable = (run: Run): string => table(['year', 'paid', 'interest', 'principal', 'balance'],
+  yearly(run.rows).map((y) => [y.year, y.paid.toFixed(2), y.interest.toFixed(2), y.principal.toFixed(2), y.balance.toFixed(2)]));
+
+// ----- APR with fees -----
+
+export const aprCalculator: Engine = {
+  id: 'money-apr',
+  params: {
+    loanAmount: numParam('Amount borrowed, before fees.'),
+    annualRatePercent: numParam('The quoted (nominal) annual interest rate in percent.'),
+    months: numParam('Number of monthly payments.'),
+    fees: numParam('Up-front fees and charges: arrangement, origination, broker and similar.', 0),
+    feesFinanced: { type: 'boolean', default: false, description: 'True when the fees are added to the loan; false when they are paid at the start (or taken off the money you receive).' },
+  },
+  run({ loanAmount, annualRatePercent, months, fees, feesFinanced }) {
+    const amount = cents(loanAmount, 'loanAmount');
+    const feeCents = cents(fees, 'fees');
+    need(amount > 0n, '"loanAmount" must be greater than 0');
+    ratePercent('annualRatePercent', annualRatePercent);
+    wholeMonths('months', months);
+    const principal = feesFinanced ? amount + feeCents : amount;
+    const received = feesFinanced ? amount : amount - feeCents;
+    need(received > 0n, '"fees" must be less than "loanAmount"');
+    const { payment, run } = termLoan(principal, monthlyRate(annualRatePercent), months);
+    const payments = run.rows.map((row) => Number(row.payment) / 100);
+    const target = Number(received) / 100;
+    // The APR is 12 x the monthly rate at which the payments are worth exactly what you received.
+    const presentValue = (r: number) => payments.reduce((sum, p, k) => sum + p / Math.pow(1 + r, k + 1), 0) - target;
+    const monthly = bisect(presentValue, 0, 1) ?? 0;
+    const totalCost = run.totalPaid - received;
+    return out({
+      aprPercent: Number((monthly * 1200).toFixed(3)),
+      effectiveAprPercent: Number(((Math.pow(1 + monthly, 12) - 1) * 100).toFixed(3)),
+      quotedRatePercent: annualRatePercent,
+      monthlyPayment: num(payment),
+      finalPayment: run.finalPayment === payment ? undefined : num(run.finalPayment),
+      amountReceived: num(received),
+      totalPaid: num(run.totalPaid),
+      totalInterest: num(run.totalInterest),
+      fees: num(feeCents),
+      totalCostOfCredit: num(totalCost),
+      method: 'APR = 12 × the monthly rate at which the payments are worth the amount received (actuarial method, as US Regulation Z); effective APR = (1 + monthly rate)^12 - 1, the annualised form used for the UK and EU APRC',
+    });
+  },
+};
+
+// ----- credit card payoff -----
+
+export const creditCardPayoff: Engine = {
+  id: 'money-credit-card-payoff',
+  params: {
+    balance: numParam('Balance owed on the card now.'),
+    aprPercent: numParam('The card\'s purchase APR in percent.'),
+    monthlyPayment: optNum('A fixed amount you pay each month. Give this, months, or minimumPercent.'),
+    months: optNum('Clear the card in this many months instead: the payment needed is worked out.'),
+    minimumPercent: optNum('Pay only the minimum each month: this percent of the balance after interest (for example 2 or 3).'),
+    minimumFloor: numParam('With minimumPercent: the smallest minimum payment the card asks for.', 25),
+  },
+  run({ balance, aprPercent, monthlyPayment, months, minimumPercent, minimumFloor }) {
+    const start = cents(balance, 'balance');
+    need(start > 0n, '"balance" must be greater than 0');
+    ratePercent('aprPercent', aprPercent);
+    const given = [monthlyPayment, months, minimumPercent].filter((v) => v !== undefined).length;
+    need(given === 1, 'Give exactly one of "monthlyPayment", "months" or "minimumPercent"');
+    const rate = monthlyRate(aprPercent);
+    let run: Run;
+    let payment: Cents | undefined;
+    let mode: string;
+    if (months !== undefined) {
+      wholeMonths('months', months);
+      // Round up so the card is clear within the months asked for.
+      payment = ceilCents(levelPayment(fromCents(start), rate, months));
+      run = repay({ balance: start, rate, payment: () => payment! });
+      mode = `fixed payment to clear it in ${months} months`;
+    } else if (monthlyPayment !== undefined) {
+      payment = cents(monthlyPayment, 'monthlyPayment');
+      need(payment > 0n, '"monthlyPayment" must be greater than 0');
+      run = repay({ balance: start, rate, payment: () => payment! });
+      mode = 'fixed payment';
+    } else {
+      need(minimumPercent! > 0 && minimumPercent! <= 100, '"minimumPercent" must be above 0 and at most 100');
+      const floor = cents(minimumFloor, 'minimumFloor');
+      const share = pct(minimumPercent!);
+      run = repay({ balance: start, rate, payment: (_, owing) => {
+        const owed = owing + centsTimes(owing, rate);
+        const minimum = centsTimes(owed, share);
+        return minimum > floor ? minimum : floor;
+      } });
+      mode = `minimum payment of ${minimumPercent}% of the balance (at least ${money(floor)})`;
+    }
+    const result = out({
+      monthsToPayOff: run.months,
+      timeToPayOff: span(run.months),
+      monthlyPayment: payment === undefined ? undefined : num(payment),
+      firstPayment: payment === undefined ? num(run.rows[0]!.payment) : undefined,
+      finalPayment: num(run.finalPayment),
+      totalInterest: num(run.totalInterest),
+      totalPaid: num(run.totalPaid),
+      mode,
+      assumption: 'Each month, interest of balance × APR / 12 (rounded to the cent) is added, then the payment is made; no new spending. Cards that charge daily interest on the average balance will differ slightly.',
+    });
+    return withTable(result, 'By year:', yearTable(run));
+  },
+};
+
+// ----- debt snowball and avalanche -----
+
+interface Debt { name: string; balance: Cents; rate: Fx; apr: number; minimum: Cents }
+
+function parseDebts(input: string): Debt[] {
+  const debts: Debt[] = [];
+  input.split(/\r?\n/).forEach((raw, index) => {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) return;
+    const parts = line.split(/\s*[,;\t|]\s*/);
+    need(parts.length === 4, `Debt line ${index + 1} ("${line.slice(0, 40)}") must be "name, balance, APR %, minimum payment"`);
+    const [name, ...numbers] = parts as [string, string, string, string];
+    const values = numbers.map((text) => Number(text.replace(/[$£€₹¥%\s]/g, '')));
+    need(values.every((v) => Number.isFinite(v)), `Debt line ${index + 1}: balance, APR and minimum must be plain numbers`);
+    const [balance, apr, minimum] = values as [number, number, number];
+    ratePercent(`APR on line ${index + 1}`, apr);
+    debts.push({ name: name || `debt ${debts.length + 1}`, balance: cents(balance, `balance on line ${index + 1}`), rate: monthlyRate(apr), apr, minimum: cents(minimum, `minimum on line ${index + 1}`) });
+  });
+  need(debts.length > 0, 'List at least one debt, one per line: name, balance, APR %, minimum payment');
+  need(debts.length <= 50, 'At most 50 debts');
+  return debts;
+}
+
+interface Plan { months: number; totalInterest: Cents; totalPaid: Cents; order: { name: string; paidOffMonth: number }[] }
+
+function plan(debts: Debt[], budget: Cents, order: number[]): Plan {
+  const balances = debts.map((debt) => debt.balance);
+  const done: { name: string; paidOffMonth: number }[] = [];
+  const cleared = new Set<number>(balances.flatMap((b, i) => (b === 0n ? [i] : [])));
+  let totalInterest = 0n;
+  let totalPaid = 0n;
+  let month = 0;
+  while (cleared.size < debts.length) {
+    month++;
+    need(month <= 1200, 'The debts are not paid off within 100 years at this budget; raise the monthly budget');
+    let left = budget;
+    const owed = balances.map((balance, i) => {
+      if (balance === 0n) return 0n;
+      const interest = centsTimes(balance, debts[i]!.rate);
+      totalInterest += interest;
+      return balance + interest;
+    });
+    // Minimums first, then everything left goes to the first debt in the order.
+    owed.forEach((amount, i) => {
+      const pay = amount < debts[i]!.minimum ? amount : debts[i]!.minimum;
+      owed[i] = amount - pay;
+      left -= pay;
+    });
+    for (const i of order) {
+      if (left <= 0n) break;
+      const pay = owed[i]! < left ? owed[i]! : left;
+      owed[i] = owed[i]! - pay;
+      left -= pay;
+    }
+    totalPaid += budget - left;
+    owed.forEach((amount, i) => {
+      balances[i] = amount;
+      if (amount === 0n && !cleared.has(i)) {
+        cleared.add(i);
+        done.push({ name: debts[i]!.name, paidOffMonth: month });
+      }
+    });
+  }
+  return { months: month, totalInterest, totalPaid, order: done };
+}
+
+export const debtPayoff: Engine = {
+  id: 'money-debt-payoff',
+  params: {
+    debts: { type: 'text', required: true, description: 'One debt per line: name, balance, APR %, minimum monthly payment. For example "Visa, 4200, 22.9, 120".' },
+    monthlyBudget: numParam('Total you can pay towards all the debts each month; must cover every minimum.'),
+    strategy: { type: 'enum', values: ['compare', 'avalanche', 'snowball'], default: 'compare', description: 'Avalanche puts extra money on the highest APR first; snowball on the smallest balance first; compare shows both.' },
+  },
+  run({ debts: input, monthlyBudget, strategy }) {
+    const debts = parseDebts(input);
+    const budget = cents(monthlyBudget, 'monthlyBudget');
+    const minimums = debts.reduce((sum, debt) => sum + debt.minimum, 0n);
+    need(budget >= minimums, `"monthlyBudget" (${money(budget)}) must cover the minimum payments, which add up to ${money(minimums)}`);
+    const indexes = debts.map((_, i) => i);
+    const avalancheOrder = [...indexes].sort((a, b) => debts[b]!.apr - debts[a]!.apr || Number(debts[a]!.balance - debts[b]!.balance) || a - b);
+    const snowballOrder = [...indexes].sort((a, b) => Number(debts[a]!.balance - debts[b]!.balance) || debts[b]!.apr - debts[a]!.apr || a - b);
+    const shown = strategy === 'compare' ? ['avalanche', 'snowball'] : [strategy];
+    const plans: Record<string, Plan> = {};
+    for (const name of shown) plans[name] = plan(debts, budget, name === 'avalanche' ? avalancheOrder : snowballOrder);
+    const summary = (p: Plan) => ({ months: p.months, time: span(p.months), totalInterest: num(p.totalInterest), totalPaid: num(p.totalPaid), payoffOrder: p.order });
+    const data: Record<string, unknown> = {
+      totalDebt: num(debts.reduce((sum, debt) => sum + debt.balance, 0n)),
+      minimumPayments: num(minimums),
+      extraEachMonth: num(budget - minimums),
+    };
+    for (const name of shown) data[name] = summary(plans[name]!);
+    const lines = [`total debt: ${money(debts.reduce((sum, debt) => sum + debt.balance, 0n))}`, `minimum payments: ${money(minimums)} a month, extra: ${money(budget - minimums)}`];
+    for (const name of shown) {
+      const p = plans[name]!;
+      lines.push('', `${name}: debt-free in ${span(p.months)} (${p.months} months), interest ${money(p.totalInterest)}, total paid ${money(p.totalPaid)}`);
+      for (const step of p.order) lines.push(`  month ${step.paidOffMonth}: ${step.name} paid off`);
+    }
+    if (strategy === 'compare') {
+      const saved = plans.snowball!.totalInterest - plans.avalanche!.totalInterest;
+      data.avalancheSaves = num(saved);
+      lines.push('', saved > 0n ? `The avalanche saves ${money(saved)} in interest; the snowball clears single debts sooner, which some people find easier to keep up.` : saved < 0n ? `The snowball costs ${money(-saved)} less in interest here.` : 'Both orders cost the same interest here.');
+    }
+    data.assumption = 'Interest is added monthly at APR / 12 on each balance (rounded to the cent); minimums are paid first, the rest of the budget goes to one debt at a time, and money freed by a cleared debt rolls on to the next.';
+    lines.push(`assumption: ${data.assumption}`);
+    return { text: lines.join('\n'), data };
+  },
+};
+
+// ----- debt-to-income -----
+
+export const debtToIncome: Engine = {
+  id: 'money-debt-to-income',
+  params: {
+    grossMonthlyIncome: numParam('Income before tax per month.'),
+    monthlyDebtPayments: numParam('Monthly payments on other debts: cards, car, student and personal loans, support. Leave out rent or the mortgage; put that in housingPayment.'),
+    housingPayment: numParam('Monthly housing cost: rent, or the mortgage with property tax, insurance and HOA.', 0),
+    targetPercent: numParam('A debt-to-income limit to compare with, in percent.', 36),
+  },
+  run({ grossMonthlyIncome, monthlyDebtPayments, housingPayment, targetPercent }) {
+    const income = cents(grossMonthlyIncome, 'grossMonthlyIncome');
+    need(income > 0n, '"grossMonthlyIncome" must be greater than 0');
+    const debts = cents(monthlyDebtPayments, 'monthlyDebtPayments');
+    const housing = cents(housingPayment, 'housingPayment');
+    need(targetPercent > 0 && targetPercent <= 100, '"targetPercent" must be above 0 and at most 100');
+    const total = debts + housing;
+    const ratio = (part: Cents) => round(div(fromCents(part) * 100n, fromCents(income)), 2);
+    const limit = centsTimes(income, pct(targetPercent));
+    return out({
+      debtToIncomePercent: ratio(total),
+      housingRatioPercent: housing > 0n ? ratio(housing) : undefined,
+      totalMonthlyDebt: num(total),
+      withinTarget: total <= limit,
+      roomAtTarget: num(limit - total),
+      formula: 'DTI = (housing + other debt payments) / gross monthly income × 100; the housing (front-end) ratio is housing alone / income',
+      note: 'Lenders set their own limits; 28% for housing and 36% overall are common reference points, and some allow 43% or more.',
+    });
+  },
+};
+
+// ----- car lease -----
+
+export const carLease: Engine = {
+  id: 'money-car-lease',
+  params: {
+    price: numParam('Agreed price of the car (the capitalised cost before fees and reductions).'),
+    msrp: optNum('List price (MSRP) the residual percent is taken from; defaults to price.'),
+    residualPercent: optNum('Residual value as a percent of the list price, from the leasing company. Give this or residualValue.'),
+    residualValue: optNum('Residual value as an amount. Give this or residualPercent.'),
+    months: numParam('Lease term in months.', 36),
+    moneyFactor: optNum('The lease rate as a money factor, such as 0.00125. Give this or aprPercent.'),
+    aprPercent: optNum('The lease rate as an APR in percent; money factor = APR / 2400.'),
+    downPayment: numParam('Cash paid at the start to lower the capitalised cost.', 0),
+    tradeIn: numParam('Trade-in equity that lowers the capitalised cost.', 0),
+    fees: numParam('Fees added to the capitalised cost, such as an acquisition fee.', 0),
+    salesTaxPercent: numParam('Sales tax on each monthly payment, in percent.', 0),
+  },
+  run({ price, msrp, residualPercent, residualValue, months, moneyFactor, aprPercent, downPayment, tradeIn, fees, salesTaxPercent }) {
+    const cap = cents(price, 'price');
+    need(cap > 0n, '"price" must be greater than 0');
+    wholeMonths('months', months);
+    need((residualPercent === undefined) !== (residualValue === undefined), 'Give exactly one of "residualPercent" or "residualValue"');
+    need((moneyFactor === undefined) !== (aprPercent === undefined), 'Give exactly one of "moneyFactor" or "aprPercent"');
+    const list = msrp === undefined ? cap : cents(msrp, 'msrp');
+    let residual: Cents;
+    if (residualPercent !== undefined) {
+      need(residualPercent > 0 && residualPercent < 100, '"residualPercent" must be between 0 and 100');
+      residual = centsTimes(list, pct(residualPercent));
+    } else residual = cents(residualValue!, 'residualValue');
+    let factor: Fx;
+    if (moneyFactor !== undefined) {
+      need(moneyFactor >= 0 && moneyFactor < 1, '"moneyFactor" must be from 0 to 1, such as 0.00125');
+      factor = fx(moneyFactor);
+    } else {
+      ratePercent('aprPercent', aprPercent!);
+      factor = div(fx(aprPercent!), fxInt(2400));
+    }
+    ratePercent('salesTaxPercent', salesTaxPercent);
+    const gross = cap + cents(fees, 'fees');
+    const reduction = cents(downPayment, 'downPayment') + cents(tradeIn, 'tradeIn');
+    const adjusted = gross - reduction;
+    need(adjusted > residual, 'The capitalised cost after the down payment and trade-in must be more than the residual value');
+    const n = BigInt(months);
+    // Depreciation spreads the lost value over the term; the rent charge is (cap + residual) × money factor.
+    const depreciation = div(fromCents(adjusted - residual), fxInt(n));
+    const rent = mul(fromCents(adjusted + residual), factor);
+    const base = toCents(depreciation + rent);
+    const tax = centsTimes(base, pct(salesTaxPercent));
+    const monthly = base + tax;
+    const payments = monthly * n;
+    return out({
+      monthlyPayment: num(monthly),
+      basePayment: num(base),
+      monthlyTax: num(tax),
+      depreciationPart: num(toCents(depreciation)),
+      rentChargePart: num(toCents(rent)),
+      grossCapitalizedCost: num(gross),
+      adjustedCapitalizedCost: num(adjusted),
+      residualValue: num(residual),
+      moneyFactor: Number(round(factor, 8)),
+      equivalentAprPercent: round(factor * 2400n, 4),
+      totalOfPayments: num(payments),
+      totalLeaseCost: num(payments + reduction),
+      formula: 'payment = (adjusted cap cost - residual) / months + (adjusted cap cost + residual) × money factor, plus sales tax on the payment',
+    });
+  },
+};
+
+// ----- refinance -----
+
+export const refinance: Engine = {
+  id: 'money-refinance',
+  params: {
+    balance: numParam('What you still owe on the current loan.'),
+    currentRatePercent: numParam('Interest rate on the current loan, in percent.'),
+    monthsLeft: numParam('Monthly payments left on the current loan.'),
+    newRatePercent: numParam('Interest rate on the new loan, in percent.'),
+    newMonths: numParam('Term of the new loan in months (360 for 30 years).'),
+    closingCosts: numParam('Fees and costs of refinancing.', 0),
+    financeCosts: { type: 'boolean', default: false, description: 'True to add the closing costs to the new loan instead of paying them up front.' },
+    currentPayment: optNum('Your current monthly principal-and-interest payment, if you know it; otherwise it is worked out.'),
+  },
+  run({ balance, currentRatePercent, monthsLeft, newRatePercent, newMonths, closingCosts, financeCosts, currentPayment }) {
+    const owed = cents(balance, 'balance');
+    need(owed > 0n, '"balance" must be greater than 0');
+    ratePercent('currentRatePercent', currentRatePercent);
+    ratePercent('newRatePercent', newRatePercent);
+    wholeMonths('monthsLeft', monthsLeft);
+    wholeMonths('newMonths', newMonths);
+    const costs = cents(closingCosts, 'closingCosts');
+    const oldRate = monthlyRate(currentRatePercent);
+    let oldPayment: Cents;
+    let oldRun: Run;
+    if (currentPayment !== undefined) {
+      oldPayment = cents(currentPayment, 'currentPayment');
+      oldRun = repay({ balance: owed, rate: oldRate, payment: () => oldPayment });
+    } else ({ payment: oldPayment, run: oldRun } = termLoan(owed, oldRate, monthsLeft));
+    const { payment: newPayment, run: newRun } = termLoan(financeCosts ? owed + costs : owed, monthlyRate(newRatePercent), newMonths);
+    const saving = oldPayment - newPayment;
+    const newTotal = newRun.totalPaid + (financeCosts ? 0n : costs);
+    const lifetime = oldRun.totalPaid - newTotal;
+    const breakEven = saving > 0n && costs > 0n ? Number((costs + saving - 1n) / saving) : saving > 0n ? 0 : undefined;
+    return out({
+      currentPayment: num(oldPayment),
+      newPayment: num(newPayment),
+      monthlySaving: num(saving),
+      breakEvenMonths: breakEven,
+      currentRemainingCost: num(oldRun.totalPaid),
+      newTotalCost: num(newTotal),
+      lifetimeSaving: num(lifetime),
+      currentInterestLeft: num(oldRun.totalInterest),
+      newInterest: num(newRun.totalInterest),
+      verdict: lifetime > 0n
+        ? `Refinancing costs ${money(lifetime)} less over the life of the loans${breakEven ? `, and the monthly saving covers the costs after ${breakEven} months` : ''}.`
+        : `Refinancing costs ${money(-lifetime)} more in total${saving > 0n ? ', even though the monthly payment is lower: the longer term adds interest' : ''}.`,
+      formula: 'break-even months = closing costs / monthly saving, rounded up; total cost = every remaining payment, plus closing costs when paid up front',
+      note: NOT_ADVICE,
+    });
+  },
+};
+
+// ----- house affordability -----
+
+export const houseAffordability: Engine = {
+  id: 'money-house-affordability',
+  params: {
+    grossAnnualIncome: numParam('Household income before tax, per year.'),
+    monthlyDebts: numParam('Monthly payments on other debts (cards, car, student loans).', 0),
+    downPayment: numParam('Cash you will put down.', 0),
+    annualRatePercent: numParam('Mortgage interest rate in percent.'),
+    years: numParam('Mortgage term in years.', 30),
+    propertyTaxPercent: numParam('Property tax per year as a percent of the price.', 0),
+    insurancePerYear: numParam('Home insurance per year.', 0),
+    hoaPerMonth: numParam('HOA, service or strata fees per month.', 0),
+    housingRatioPercent: numParam('Most of gross monthly income to spend on housing, in percent (the front-end ratio).', 28),
+    debtRatioPercent: numParam('Most of gross monthly income for housing plus other debts, in percent (the back-end ratio).', 36),
+  },
+  run({ grossAnnualIncome, monthlyDebts, downPayment, annualRatePercent, years, propertyTaxPercent, insurancePerYear, hoaPerMonth, housingRatioPercent, debtRatioPercent }) {
+    const income = cents(grossAnnualIncome, 'grossAnnualIncome');
+    need(income > 0n, '"grossAnnualIncome" must be greater than 0');
+    ratePercent('annualRatePercent', annualRatePercent);
+    ratePercent('propertyTaxPercent', propertyTaxPercent);
+    need(housingRatioPercent > 0 && housingRatioPercent <= 100, '"housingRatioPercent" must be above 0 and at most 100');
+    need(debtRatioPercent > 0 && debtRatioPercent <= 100, '"debtRatioPercent" must be above 0 and at most 100');
+    const months = monthsOf(years);
+    const monthlyIncome = div(fromCents(income), fxInt(12));
+    const byHousing = mul(monthlyIncome, pct(housingRatioPercent));
+    const byDebt = mul(monthlyIncome, pct(debtRatioPercent)) - fromCents(cents(monthlyDebts, 'monthlyDebts'));
+    const budget = byHousing < byDebt ? byHousing : byDebt;
+    const fixedCosts = div(fromCents(cents(insurancePerYear, 'insurancePerYear')), fxInt(12)) + fromCents(cents(hoaPerMonth, 'hoaPerMonth'));
+    const room = budget - fixedCosts;
+    need(room > 0n, 'At these ratios, income, debts and fees there is nothing left for a mortgage payment');
+    const down = fromCents(cents(downPayment, 'downPayment'));
+    const perUnit = levelPayment(ONE, monthlyRate(annualRatePercent), months);
+    const taxRate = pct(propertyTaxPercent) / 12n;
+    // budget = (price - down) × perUnit + price × taxRate + fixed costs, solved for price.
+    let price = div(room + mul(down, perUnit), perUnit + taxRate);
+    if (price < down) price = taxRate > 0n ? div(room, taxRate) : down;
+    const maxPrice = floorCents(price);
+    const loan = maxPrice - cents(downPayment, 'downPayment') > 0n ? maxPrice - cents(downPayment, 'downPayment') : 0n;
+    const principalInterest = toCents(mul(fromCents(loan), perUnit));
+    const tax = centsTimes(maxPrice, taxRate);
+    const insurance = toCents(div(fromCents(cents(insurancePerYear, 'insurancePerYear')), fxInt(12)));
+    const hoa = cents(hoaPerMonth, 'hoaPerMonth');
+    return out({
+      maxHomePrice: num(maxPrice),
+      loanAmount: num(loan),
+      downPayment: num(cents(downPayment, 'downPayment')),
+      monthlyPrincipalInterest: num(principalInterest),
+      monthlyPropertyTax: num(tax),
+      monthlyInsurance: num(insurance),
+      monthlyHoa: num(hoa),
+      monthlyHousingTotal: num(principalInterest + tax + insurance + hoa),
+      maxHousingBudget: num(toCents(budget)),
+      limitedBy: byHousing < byDebt ? `housing ratio (${housingRatioPercent}%)` : `debt ratio (${debtRatioPercent}%)`,
+      rule: `Housing (principal, interest, tax, insurance and fees) at most ${housingRatioPercent}% of gross monthly income, and housing plus other debts at most ${debtRatioPercent}%`,
+      note: NOT_ADVICE,
+    });
+  },
+};
+
+// ----- rent vs buy -----
+
+export const rentVsBuy: Engine = {
+  id: 'money-rent-vs-buy',
+  params: {
+    homePrice: numParam('Price of the home.'),
+    downPayment: numParam('Cash put down.'),
+    annualRatePercent: numParam('Mortgage interest rate in percent.'),
+    loanYears: numParam('Mortgage term in years.', 30),
+    years: numParam('How many years you expect to stay; a whole number.', 10),
+    monthlyRent: numParam('Rent now for a comparable home, per month.'),
+    rentIncreasePercent: numParam('Yearly rent increase in percent.', 3),
+    homeGrowthPercent: numParam('Yearly change in the home\'s value in percent.', 3),
+    propertyTaxPercent: numParam('Property tax per year, as a percent of the home\'s value.', 1),
+    maintenancePercent: numParam('Upkeep per year, as a percent of the home\'s value.', 1),
+    insurancePerYear: numParam('Home insurance per year (renter\'s insurance is left out).', 0),
+    buyingCostsPercent: numParam('Costs of buying (closing costs, taxes, fees), as a percent of the price.', 3),
+    sellingCostsPercent: numParam('Costs of selling at the end, as a percent of the sale price.', 6),
+    investmentReturnPercent: numParam('Yearly return on money not tied up in the home, in percent.', 5),
+  },
+  run(args) {
+    const price = cents(args.homePrice, 'homePrice');
+    const down = cents(args.downPayment, 'downPayment');
+    need(price > 0n, '"homePrice" must be greater than 0');
+    need(down <= price, '"downPayment" must not be more than "homePrice"');
+    for (const key of ['annualRatePercent', 'propertyTaxPercent', 'maintenancePercent', 'buyingCostsPercent', 'sellingCostsPercent']) ratePercent(key, args[key]);
+    for (const key of ['rentIncreasePercent', 'homeGrowthPercent', 'investmentReturnPercent']) need(args[key] > -50 && args[key] <= 100, `"${key}" must be above -50 and at most 100`);
+    need(Number.isInteger(args.years) && args.years >= 1 && args.years <= 50, '"years" must be a whole number from 1 to 50');
+    const loanMonths = monthsOf(args.loanYears, 'loanYears');
+    const months = args.years * 12;
+    const loan = price - down;
+    const mortgage = loan > 0n ? termLoan(loan, monthlyRate(args.annualRatePercent), loanMonths) : undefined;
+    const buyingCosts = centsTimes(price, pct(args.buyingCostsPercent));
+    const growth = ONE + pct(args.homeGrowthPercent);
+    const rentGrowth = ONE + pct(args.rentIncreasePercent);
+    const invest = monthlyRate(args.investmentReturnPercent);
+    const insurance = toCents(div(fromCents(cents(args.insurancePerYear, 'insurancePerYear')), fxInt(12)));
+    const rent0 = cents(args.monthlyRent, 'monthlyRent');
+    // Each side starts with the same cash. The renter invests what the buyer spends up front; after
+    // that, whoever pays less in a month invests the difference.
+    let renterPot = down + buyingCosts;
+    let buyerPot = 0n;
+    let paidBuying = down + buyingCosts;
+    let paidRenting = 0n;
+    let value: Cents = price;
+    let rent: Cents = rent0;
+    for (let m = 1; m <= months; m++) {
+      const year = Math.floor((m - 1) / 12);
+      if ((m - 1) % 12 === 0) {
+        value = toCents(mul(fromCents(price), pow(growth, year)));
+        rent = toCents(mul(fromCents(rent0), pow(rentGrowth, year)));
+      }
+      const mortgagePayment = mortgage?.run.rows[m - 1]?.payment ?? 0n;
+      const owning = mortgagePayment + centsTimes(value, pct(args.propertyTaxPercent) / 12n) + centsTimes(value, pct(args.maintenancePercent) / 12n) + insurance;
+      renterPot += centsTimes(renterPot, invest);
+      buyerPot += centsTimes(buyerPot, invest);
+      if (owning > rent) renterPot += owning - rent;
+      else buyerPot += rent - owning;
+      paidBuying += owning;
+      paidRenting += rent;
+    }
+    const saleValue = toCents(mul(fromCents(price), pow(growth, args.years)));
+    const sellingCosts = centsTimes(saleValue, pct(args.sellingCostsPercent));
+    const loanLeft = mortgage && months < mortgage.run.rows.length ? mortgage.run.rows[months - 1]!.balance : 0n;
+    const equity = saleValue - sellingCosts - loanLeft;
+    const buyerWorth = equity + buyerPot;
+    const difference = buyerWorth - renterPot;
+    return out({
+      better: difference > 0n ? 'buying' : difference < 0n ? 'renting' : 'neither',
+      advantage: num(difference < 0n ? -difference : difference),
+      buyerNetWorth: num(buyerWorth),
+      renterNetWorth: num(renterPot),
+      homeValueAtEnd: num(saleValue),
+      loanBalanceAtEnd: num(loanLeft),
+      equityAfterSale: num(equity),
+      buyerInvestments: num(buyerPot),
+      totalSpentBuying: num(paidBuying),
+      totalRentPaid: num(paidRenting),
+      monthlyMortgagePayment: mortgage ? num(mortgage.payment) : 0,
+      method: `Over ${args.years} years: the buyer pays the down payment, buying costs, mortgage, property tax, upkeep and insurance, then sells; the renter invests the up-front cash, and each month whoever pays less invests the difference at ${args.investmentReturnPercent}% a year (compounded monthly). Values and rent change once a year. Tax effects are left out.`,
+      note: NOT_ADVICE,
+    });
+  },
+};
+
+// ----- extra mortgage payments -----
+
+export const extraPayment: Engine = {
+  id: 'money-extra-payment',
+  params: {
+    balance: numParam('What you owe on the mortgage now.'),
+    annualRatePercent: numParam('Interest rate in percent.'),
+    years: numParam('Years left on the mortgage (12.5 is 150 months).'),
+    extraMonthly: numParam('Extra paid every month on top of the normal payment.', 0),
+    extraYearly: numParam('Extra paid once a year, every 12th payment.', 0),
+    lumpSum: numParam('One-off overpayment made now.', 0),
+    payment: optNum('Your normal monthly payment, if you know it; otherwise it is worked out from the balance, rate and years left.'),
+  },
+  run({ balance, annualRatePercent, years, extraMonthly, extraYearly, lumpSum, payment }) {
+    const owed = cents(balance, 'balance');
+    need(owed > 0n, '"balance" must be greater than 0');
+    ratePercent('annualRatePercent', annualRatePercent);
+    const months = monthsOf(years);
+    const rate = monthlyRate(annualRatePercent);
+    const normal = payment === undefined ? paymentFor(owed, rate, months) : cents(payment, 'payment');
+    const before = payment === undefined ? termLoan(owed, rate, months).run : repay({ balance: owed, rate, payment: () => normal });
+    const lump = cents(lumpSum, 'lumpSum');
+    const monthly = cents(extraMonthly, 'extraMonthly');
+    const yearlyExtra = cents(extraYearly, 'extraYearly');
+    const remaining = owed > lump ? owed - lump : 0n;
+    const after = remaining === 0n
+      ? { months: 0, totalPaid: 0n, totalInterest: 0n, finalPayment: 0n, rows: [] }
+      // On the original term, the last payment absorbs the rounding of the normal payment, as before.
+      : repay({ balance: remaining, rate, payment: (m) => normal + monthly + (m % 12 === 0 ? yearlyExtra : 0n), term: payment === undefined ? months : undefined });
+    const saved = before.months - after.months;
+    return out({
+      normalPayment: num(normal),
+      paymentWithExtra: num(normal + monthly),
+      monthsBefore: before.months,
+      monthsAfter: after.months,
+      monthsSaved: saved,
+      timeSaved: span(saved),
+      payoffTimeAfter: span(after.months),
+      interestBefore: num(before.totalInterest),
+      interestAfter: num(after.totalInterest),
+      interestSaved: num(before.totalInterest - after.totalInterest),
+      totalPaidAfter: num(after.totalPaid + (owed > lump ? lump : owed)),
+      note: 'Overpayments go straight to the principal. Check your lender\'s limits and any early-repayment charges.',
+    });
+  },
+};
+
+// ----- down payment -----
+
+export const downPaymentCalc: Engine = {
+  id: 'money-down-payment',
+  params: {
+    homePrice: numParam('Price of the home you are saving for.'),
+    downPaymentPercent: numParam('Down payment as a percent of the price.', 20),
+    closingCostsPercent: numParam('Buying costs to save for as well, as a percent of the price.', 0),
+    currentSavings: numParam('What you have saved already.', 0),
+    monthlySaving: optNum('What you can save each month; gives the months it takes. Or give months.'),
+    months: optNum('When you want to buy, in months; gives the monthly saving needed.'),
+    annualRatePercent: numParam('Interest on your savings in percent, compounded monthly.', 0),
+  },
+  run({ homePrice, downPaymentPercent, closingCostsPercent, currentSavings, monthlySaving, months, annualRatePercent }) {
+    const price = cents(homePrice, 'homePrice');
+    need(price > 0n, '"homePrice" must be greater than 0');
+    need(downPaymentPercent >= 0 && downPaymentPercent <= 100, '"downPaymentPercent" must be from 0 to 100');
+    ratePercent('closingCostsPercent', closingCostsPercent);
+    ratePercent('annualRatePercent', annualRatePercent);
+    need(monthlySaving === undefined || months === undefined, 'Give "monthlySaving" or "months", not both');
+    const down = centsTimes(price, pct(downPaymentPercent));
+    const closing = centsTimes(price, pct(closingCostsPercent));
+    const needed = down + closing;
+    const saved = cents(currentSavings, 'currentSavings');
+    const rate = monthlyRate(annualRatePercent);
+    const result: Record<string, unknown> = {
+      downPayment: num(down), closingCosts: num(closing), cashNeeded: num(needed), loanAmount: num(price - down),
+      stillToSave: num(needed > saved ? needed - saved : 0n),
+    };
+    if (monthlySaving !== undefined && saved < needed) {
+      const each = cents(monthlySaving, 'monthlySaving');
+      need(each > 0n || rate > 0n, '"monthlySaving" must be greater than 0');
+      let pot = saved;
+      let m = 0;
+      while (pot < needed) {
+        m++;
+        need(m <= 1200, 'The target is not reached within 100 years at this rate of saving');
+        pot += centsTimes(pot, rate) + each;
+      }
+      Object.assign(result, { monthsToSave: m, timeToSave: span(m), interestEarned: num(pot - saved - each * BigInt(m)) });
+    }
+    if (months !== undefined && saved < needed) {
+      wholeMonths('months', months);
+      const growth = pow(ONE + rate, months);
+      const gap = fromCents(needed) - mul(fromCents(saved), growth);
+      const each = gap <= 0n ? 0n : ceilCents(rate === 0n ? gap / BigInt(months) : div(mul(gap, rate), growth - ONE));
+      Object.assign(result, { monthlySavingNeeded: num(each) });
+    }
+    if (downPaymentPercent < 20) result.note = 'With less than 20% down, many lenders add mortgage insurance or charge a higher rate.';
+    return out(result);
+  },
+};
+
+// ----- student loan -----
+
+export const studentLoan: Engine = {
+  id: 'money-student-loan',
+  params: {
+    balance: numParam('Amount owed.'),
+    annualRatePercent: numParam('Interest rate in percent.'),
+    years: numParam('Repayment term in years.', 10),
+    graceMonths: numParam('Months before repayment starts, during which interest builds up and is then added to the balance.', 0),
+    extraMonthly: numParam('Extra paid each month on top of the standard payment.', 0),
+  },
+  run({ balance, annualRatePercent, years, graceMonths, extraMonthly }) {
+    const owed = cents(balance, 'balance');
+    need(owed > 0n, '"balance" must be greater than 0');
+    ratePercent('annualRatePercent', annualRatePercent);
+    need(Number.isInteger(graceMonths) && graceMonths >= 0 && graceMonths <= 120, '"graceMonths" must be a whole number from 0 to 120');
+    const months = monthsOf(years);
+    const rate = monthlyRate(annualRatePercent);
+    // Simple interest during the grace period, capitalised when repayment starts.
+    const graceInterest = centsTimes(owed, rate) * BigInt(graceMonths);
+    const start = owed + graceInterest;
+    const { payment, run: standard } = termLoan(start, rate, months);
+    const extra = cents(extraMonthly, 'extraMonthly');
+    const faster = extra > 0n ? repay({ balance: start, rate, payment: () => payment + extra }) : undefined;
+    const used = faster ?? standard;
+    return out({
+      monthlyPayment: num(payment + extra),
+      standardPayment: extra > 0n ? num(payment) : undefined,
+      interestDuringGrace: graceMonths ? num(graceInterest) : undefined,
+      balanceAtRepayment: num(start),
+      months: used.months,
+      payoffTime: span(used.months),
+      totalInterest: num(used.totalInterest + graceInterest),
+      totalPaid: num(used.totalPaid),
+      monthsSaved: faster ? standard.months - faster.months : undefined,
+      interestSaved: faster ? num(standard.totalInterest - faster.totalInterest) : undefined,
+      note: 'A standard fixed-payment plan. Income-driven plans, subsidies, forgiveness and rate changes are not modelled.',
+    });
+  },
+};
+
+export { yearTable };

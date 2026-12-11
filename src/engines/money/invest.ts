@@ -1,0 +1,828 @@
+// Saving, investing and markets. Money is exact decimal (see fixed.ts); a rate that has to be
+// found from prices or payments (an IRR, a yield) is solved numerically in floating point.
+import type { Engine } from '../../registry.ts';
+import { dayNumber, parseDate } from '../convert/time-core.ts';
+import { clean, need, num as numParam, optNum, out, parseNumbers } from '../calc/util.ts';
+import {
+  ONE, bisect, ceilCents, cents, centsTimes, div, floorDiv, fromCents, fromFloat, fx, fxInt, money, mul, num, pct, pow, powReal,
+  round, roots, share, span, table, toCents, toNumber, toPercent, type Cents, type Fx,
+} from './fixed.ts';
+
+const FREQUENCY: Record<string, number> = { annually: 1, semiannually: 2, quarterly: 4, monthly: 12, weekly: 52, daily: 365 };
+const frequencyParam = (description: string, def: string, values = Object.keys(FREQUENCY)) => ({ type: 'enum' as const, values, default: def, description });
+
+function percentIn(name: string, value: number, low: number, high: number): void {
+  need(value > low && value <= high, `"${name}" must be above ${low} and at most ${high}`);
+}
+
+// ----- CD and term deposits -----
+
+export const cdCalculator: Engine = {
+  id: 'money-cd',
+  params: {
+    deposit: numParam('Amount deposited at the start.'),
+    ratePercent: numParam('The rate in percent, as the bank quotes it.'),
+    rateType: { type: 'enum', values: ['apy', 'nominal'], default: 'apy', description: 'apy when the rate already includes compounding (the usual US CD quote); nominal for a rate compounded as set in compounding.' },
+    compounding: frequencyParam('With a nominal rate: how often interest is added.', 'daily'),
+    termMonths: numParam('Term in months.'),
+    termDays: optNum('Term in days instead of months, for daily compounding (a year is 365 days).'),
+  },
+  run({ deposit, ratePercent, rateType, compounding, termMonths, termDays }) {
+    const start = cents(deposit, 'deposit');
+    need(start > 0n, '"deposit" must be greater than 0');
+    percentIn('ratePercent', ratePercent, -100, 100);
+    need(Number.isInteger(termMonths) && termMonths >= 1 && termMonths <= 1200, '"termMonths" must be a whole number from 1 to 1200');
+    if (termDays !== undefined) need(Number.isInteger(termDays) && termDays >= 1 && termDays <= 36500, '"termDays" must be a whole number of days');
+    const years = termDays !== undefined ? termDays / 365 : termMonths / 12;
+    const rate = pct(ratePercent);
+    let factor: Fx;
+    let apy: Fx;
+    let formula: string;
+    if (rateType === 'apy') {
+      factor = powReal(ONE + rate, years);
+      apy = rate;
+      formula = `maturity = deposit × (1 + APY)^years, with years = ${termDays !== undefined ? `${termDays} / 365` : `${termMonths} / 12`}`;
+    } else {
+      const n = FREQUENCY[compounding]!;
+      const periodic = rate / BigInt(n);
+      const periods = termDays !== undefined && n === 365 ? termDays : Number((years * n).toPrecision(12));
+      factor = powReal(ONE + periodic, periods);
+      apy = pow(ONE + periodic, n) - ONE;
+      formula = `maturity = deposit × (1 + rate/${n})^(${n} × years), ${clean(periods)} periods`;
+    }
+    const maturity = toCents(mul(fromCents(start), factor));
+    return out({
+      maturityValue: num(maturity),
+      interestEarned: num(maturity - start),
+      apyPercent: toPercent(apy),
+      termYears: clean(years),
+      formula,
+      note: 'Before tax, and assumes nothing is withdrawn early (early withdrawal usually costs a penalty).',
+    });
+  },
+};
+
+// ----- investment growth with contributions -----
+
+export const investmentCalculator: Engine = {
+  id: 'money-investment',
+  params: {
+    initialAmount: numParam('Amount invested at the start.', 0),
+    contribution: numParam('Amount added each period.', 0),
+    contributionFrequency: { type: 'enum', values: ['monthly', 'yearly'], default: 'monthly', description: 'How often the contribution is added.' },
+    contributionTiming: { type: 'enum', values: ['end', 'start'], default: 'end', description: 'Whether contributions go in at the start or the end of each period.' },
+    annualReturnPercent: numParam('Assumed yearly return in percent, compounded monthly.'),
+    years: numParam('Years invested; a whole number.'),
+    contributionIncreasePercent: numParam('Raise the contribution by this percent each year.', 0),
+  },
+  run({ initialAmount, contribution, contributionFrequency, contributionTiming, annualReturnPercent, years, contributionIncreasePercent }) {
+    const initial = cents(initialAmount, 'initialAmount');
+    let each = cents(contribution, 'contribution');
+    percentIn('annualReturnPercent', annualReturnPercent, -100, 100);
+    percentIn('contributionIncreasePercent', contributionIncreasePercent, -100, 100);
+    need(Number.isInteger(years) && years >= 1 && years <= 100, '"years" must be a whole number from 1 to 100');
+    need(initial > 0n || each > 0n, 'Give an initial amount, a contribution, or both');
+    const rate = pct(annualReturnPercent) / 12n;
+    const raise = ONE + pct(contributionIncreasePercent);
+    const base = each;
+    let balance: Fx = fromCents(initial);
+    let contributed = initial;
+    const rows: (string | number)[][] = [];
+    const byYear: { year: number; contributions: number; growth: number; balance: number }[] = [];
+    for (let year = 1; year <= years; year++) {
+      if (year > 1) each = toCents(mul(fromCents(base), pow(raise, year - 1)));
+      const startBalance = balance;
+      let added = 0n;
+      for (let month = 1; month <= 12; month++) {
+        const due = contributionFrequency === 'monthly' || (contributionTiming === 'start' ? month === 1 : month === 12);
+        if (due && contributionTiming === 'start') { balance += fromCents(each); added += each; }
+        balance += mul(balance, rate);
+        if (due && contributionTiming === 'end') { balance += fromCents(each); added += each; }
+      }
+      contributed += added;
+      const growth = toCents(balance - startBalance) - added;
+      byYear.push({ year, contributions: num(added), growth: num(growth), balance: round(balance, 2) });
+      rows.push([year, money(added), money(growth), money(toCents(balance))]);
+    }
+    const final = toCents(balance);
+    const { text, data } = out({
+      finalValue: num(final),
+      totalContributions: num(contributed),
+      totalGrowth: num(final - contributed),
+      byYear,
+    });
+    return {
+      text: `${text.split('\n').filter((line) => !line.startsWith('byYear')).join('\n')}\nassumption: ${annualReturnPercent}% a year compounded monthly (rate / 12 each month); returns are not guaranteed, and fees and tax are left out\n\n${table(['year', 'added', 'growth', 'balance'], rows)}`,
+      data,
+    };
+  },
+};
+
+// ----- time value of money -----
+
+const SOLVE = ['presentValue', 'futureValue', 'payment', 'periods', 'ratePercent'] as const;
+
+export const timeValue: Engine = {
+  id: 'money-time-value',
+  params: {
+    solveFor: { type: 'enum', values: SOLVE, default: 'presentValue', description: 'The value to find; give the other four.' },
+    ratePercent: optNum('Interest rate per period, in percent.'),
+    periods: optNum('Number of periods.'),
+    payment: optNum('Payment each period (0 for none). Money paid out is negative, money received positive.'),
+    presentValue: optNum('Value now. Money paid out is negative, money received positive.'),
+    futureValue: optNum('Value at the end. Money paid out is negative, money received positive.'),
+    timing: { type: 'enum', values: ['end', 'start'], default: 'end', description: 'Whether payments fall at the end of each period (ordinary annuity) or the start (annuity due).' },
+  },
+  run(args) {
+    const solveFor = args.solveFor as (typeof SOLVE)[number];
+    const given = Object.fromEntries(SOLVE.filter((key) => key !== solveFor).map((key) => [key, args[key] ?? (key === 'payment' || key === 'futureValue' || key === 'presentValue' ? 0 : undefined)]));
+    for (const key of ['ratePercent', 'periods'] as const) if (key !== solveFor) need(given[key] !== undefined, `Give "${key}" to find ${solveFor}`);
+    need(args[solveFor] === undefined, `Leave "${solveFor}" out: it is the value being found`);
+    const due = args.timing === 'start' ? 1 : 0;
+    const values: Record<string, number> = {};
+    if (solveFor === 'ratePercent' || solveFor === 'periods') {
+      const pv = given.presentValue as number;
+      const pmt = given.payment as number;
+      const fv = given.futureValue as number;
+      if (solveFor === 'periods') {
+        const r = given.ratePercent! / 100;
+        need(r > -1, '"ratePercent" must be above -100');
+        let n: number;
+        if (r === 0) {
+          need(pmt !== 0, 'With no interest and no payment, the value never changes');
+          n = -(pv + fv) / pmt;
+        } else {
+          const top = pmt * (1 + r * due) - fv * r;
+          const bottom = pmt * (1 + r * due) + pv * r;
+          need(bottom !== 0 && top / bottom > 0, 'No number of periods gets from the present value to the future value with these figures; check the signs (money paid out is negative)');
+          n = Math.log(top / bottom) / Math.log(1 + r);
+        }
+        need(Number.isFinite(n) && n >= 0, 'No number of periods gets from the present value to the future value with these figures; check the signs (money paid out is negative)');
+        values.periods = Number(n.toFixed(6));
+      } else {
+        const n = given.periods!;
+        need(n > 0, '"periods" must be greater than 0');
+        const f = (r: number) => (Math.abs(r) < 1e-12
+          ? pv + pmt * n + fv
+          : pv * Math.pow(1 + r, n) + pmt * (1 + r * due) * (Math.pow(1 + r, n) - 1) / r + fv);
+        const found = roots(f, -0.99, 10, 4000);
+        need(found.length > 0, 'No interest rate fits these figures; check the signs (money paid out is negative, money received positive)');
+        const r = found.reduce((best, x) => (Math.abs(x) < Math.abs(best) ? x : best));
+        values.ratePercent = clean(Number((r * 100).toPrecision(10)));
+      }
+    } else {
+      const r = pct(given.ratePercent!);
+      need(r > -ONE, '"ratePercent" must be above -100');
+      const n = given.periods!;
+      need(n > 0 && n <= 100000, '"periods" must be above 0 and at most 100000');
+      const g = powReal(ONE + r, n);
+      // Spreadsheet convention: pv × (1+r)^n + pmt × (1 + r × timing) × ((1+r)^n - 1) / r + fv = 0.
+      const annuity = r === 0n ? fromFloat(n) : mul(ONE + r * BigInt(due), div(g - ONE, r));
+      const pv = given.presentValue === undefined ? 0n : fx(given.presentValue);
+      const pmt = given.payment === undefined ? 0n : fx(given.payment);
+      const fv = given.futureValue === undefined ? 0n : fx(given.futureValue);
+      let result: Fx;
+      if (solveFor === 'futureValue') result = -(mul(pv, g) + mul(pmt, annuity));
+      else if (solveFor === 'presentValue') result = -div(fv + mul(pmt, annuity), g);
+      else result = -div(fv + mul(pv, g), annuity);
+      values[solveFor] = round(result, 2);
+    }
+    const all = { ...given, ...values } as Record<string, number>;
+    return out({
+      [solveFor]: values[solveFor],
+      presentValue: all.presentValue, futureValue: all.futureValue, payment: all.payment, periods: all.periods, ratePercent: all.ratePercent,
+      timing: args.timing,
+      convention: 'pv × (1 + r)^n + pmt × (1 + r × [1 if payments are at the start]) × ((1 + r)^n - 1) / r + fv = 0, as in spreadsheet PV and FV: money paid out is negative, money received positive',
+    });
+  },
+};
+
+// ----- NPV and IRR -----
+
+export const npvIrr: Engine = {
+  id: 'money-npv-irr',
+  params: {
+    cashFlows: { type: 'text', required: true, description: 'Cash flows one per period, starting with period 0 (usually the negative investment), separated by newlines, commas or spaces; no thousands separators.' },
+    discountRatePercent: optNum('Discount rate per period in percent, for NPV, the discounted payback and the profitability index.'),
+    financeRatePercent: optNum('Rate paid on money borrowed, for MIRR. Give with reinvestRatePercent.'),
+    reinvestRatePercent: optNum('Rate earned on money reinvested, for MIRR.'),
+  },
+  run({ cashFlows, discountRatePercent, financeRatePercent, reinvestRatePercent }) {
+    const flows = parseNumbers(cashFlows);
+    need(flows.length >= 2 && flows.length <= 1000, 'Give from 2 to 1000 cash flows');
+    const exact = flows.map((value) => fx(value));
+    const result: Record<string, unknown> = { periods: flows.length - 1 };
+    // IRR: every rate between -99% and 1000% that makes the NPV zero.
+    const npvAt = (r: number) => flows.reduce((sum, cf, t) => sum + cf / Math.pow(1 + r, t), 0);
+    const hasIn = flows.some((v) => v > 0);
+    const hasOut = flows.some((v) => v < 0);
+    const irrs = hasIn && hasOut ? roots(npvAt, -0.99, 10, 20000) : [];
+    if (irrs.length === 1) result.irrPercent = clean(Number((irrs[0]! * 100).toPrecision(10)));
+    else if (irrs.length > 1) {
+      result.irrPercent = irrs.map((r) => clean(Number((r * 100).toPrecision(10))));
+      result.irrNote = 'The cash flows change sign more than once, so there is more than one IRR; use NPV or MIRR to decide.';
+    } else result.irrNote = hasIn && hasOut ? 'No IRR between -99% and 1000%' : 'An IRR needs at least one negative and one positive cash flow';
+    // Payback: the period in which the running total turns non-negative, interpolated within it.
+    const payback = (list: Fx[]): number | undefined => {
+      let running = 0n;
+      for (let t = 0; t < list.length; t++) {
+        const before = running;
+        running += list[t]!;
+        if (t > 0 && running >= 0n && before < 0n) return Number((t - 1 + toNumber(div(-before, list[t]!))).toFixed(4));
+      }
+      return undefined;
+    };
+    result.paybackPeriods = payback(exact);
+    if (discountRatePercent !== undefined) {
+      percentIn('discountRatePercent', discountRatePercent, -100, 1000);
+      const growth = ONE + pct(discountRatePercent);
+      const discounted = exact.map((cf, t) => div(cf, pow(growth, t)));
+      const npv = discounted.reduce((a, b) => a + b, 0n);
+      result.npv = round(npv, 2);
+      result.discountedPaybackPeriods = payback(discounted);
+      if (exact[0]! < 0n) result.profitabilityIndex = Number(toNumber(div(npv - discounted[0]!, -discounted[0]!)).toFixed(4));
+    }
+    if (financeRatePercent !== undefined || reinvestRatePercent !== undefined) {
+      need(financeRatePercent !== undefined && reinvestRatePercent !== undefined, 'MIRR needs both "financeRatePercent" and "reinvestRatePercent"');
+      percentIn('financeRatePercent', financeRatePercent, -100, 1000);
+      percentIn('reinvestRatePercent', reinvestRatePercent, -100, 1000);
+      const n = flows.length - 1;
+      const fin = ONE + pct(financeRatePercent);
+      const re = ONE + pct(reinvestRatePercent);
+      const negatives = exact.reduce((sum, cf, t) => (cf < 0n ? sum + div(cf, pow(fin, t)) : sum), 0n);
+      const positives = exact.reduce((sum, cf, t) => (cf > 0n ? sum + mul(cf, pow(re, n - t)) : sum), 0n);
+      need(negatives < 0n && positives > 0n, 'MIRR needs at least one negative and one positive cash flow');
+      result.mirrPercent = clean(Number(((Math.pow(toNumber(div(positives, -negatives)), 1 / n) - 1) * 100).toPrecision(10)));
+    }
+    result.formula = 'NPV = Σ CF_t / (1 + r)^t from t = 0; IRR is the r that makes NPV zero (solved numerically); MIRR = (FV of inflows at the reinvestment rate / PV of outflows at the finance rate)^(1/n) - 1';
+    return out(result);
+  },
+};
+
+// ----- annuity payouts -----
+
+export const annuityCalculator: Engine = {
+  id: 'money-annuity',
+  params: {
+    solveFor: { type: 'enum', values: ['payment', 'years', 'balance'], default: 'payment', description: 'payment: the income a balance pays; years: how long it lasts; balance: the sum needed for an income.' },
+    balance: optNum('Amount at the start.'),
+    payment: optNum('Income taken each period.'),
+    years: optNum('How long the payments last, in years.'),
+    annualRatePercent: numParam('Yearly return or interest rate in percent, compounded each payment period.'),
+    frequency: frequencyParam('How often a payment is made.', 'monthly', ['annually', 'semiannually', 'quarterly', 'monthly']),
+    timing: { type: 'enum', values: ['end', 'start'], default: 'end', description: 'Whether each payment comes at the end or the start of its period.' },
+  },
+  run({ solveFor, balance, payment, years, annualRatePercent, frequency, timing }) {
+    percentIn('annualRatePercent', annualRatePercent, -100, 100);
+    const f = FREQUENCY[frequency]!;
+    const i = pct(annualRatePercent) / BigInt(f);
+    const due = timing === 'start' ? ONE + i : ONE;
+    // Value of one unit paid each period for n periods.
+    const factor = (n: number): Fx => mul(due, i === 0n ? fxInt(n) : div(ONE - div(ONE, pow(ONE + i, n)), i));
+    const periodsOf = (y: number) => {
+      const n = Number((y * f).toPrecision(12));
+      need(Number.isInteger(n) && n >= 1 && n <= 12000, '"years" must give a whole number of payments');
+      return n;
+    };
+    let start: Cents;
+    let each: Cents;
+    let n: number;
+    let totalPaid: Cents | undefined;
+    if (solveFor === 'payment') {
+      need(balance !== undefined && years !== undefined, 'Give "balance" and "years" to find the payment');
+      start = cents(balance, 'balance');
+      n = periodsOf(years);
+      each = toCents(div(fromCents(start), factor(n)));
+    } else if (solveFor === 'balance') {
+      need(payment !== undefined && years !== undefined, 'Give "payment" and "years" to find the balance');
+      each = cents(payment, 'payment');
+      n = periodsOf(years);
+      start = toCents(mul(fromCents(each), factor(n)));
+    } else {
+      need(balance !== undefined && payment !== undefined, 'Give "balance" and "payment" to find how long it lasts');
+      start = cents(balance, 'balance');
+      each = cents(payment, 'payment');
+      need(each > 0n, '"payment" must be greater than 0');
+      // Run it down payment by payment; interest is added each period.
+      const firstInterest = centsTimes(timing === 'start' ? (start > each ? start - each : 0n) : start, i);
+      need(firstInterest < each, 'The interest covers every payment, so the balance never runs out');
+      let left = start;
+      let paid = 0n;
+      n = 0;
+      while (left > 0n) {
+        n++;
+        need(n <= 12000, 'The balance lasts more than 1000 years');
+        if (timing === 'start') { const take = left < each ? left : each; left -= take; paid += take; }
+        left += centsTimes(left, i);
+        if (timing === 'end') { const take = left < each ? left : each; left -= take; paid += take; }
+      }
+      totalPaid = paid;
+    }
+    const total = totalPaid ?? each * BigInt(n);
+    return out({
+      payment: num(each), balance: num(start), payments: n, years: clean(n / f),
+      duration: span(Math.round((n * 12) / f)),
+      totalPaidOut: num(total), interestEarned: num(total - start),
+      formula: `balance = payment × (1 - (1 + i)^-n) / i${timing === 'start' ? ' × (1 + i)' : ''}, with i = annual rate / ${f}`,
+      note: solveFor === 'years' ? 'The last payment may be smaller than the others.' : 'Before tax and fees; an insurer\'s annuity rates also price in life expectancy.',
+    });
+  },
+};
+
+// ----- bond price and yield -----
+
+export const bondYield: Engine = {
+  id: 'money-bond-yield',
+  params: {
+    faceValue: numParam('Face (par) value repaid at maturity.', 1000),
+    couponRatePercent: numParam('Yearly coupon as a percent of face value.'),
+    years: numParam('Years to maturity.'),
+    frequency: frequencyParam('Coupons per year.', 'semiannually', ['annually', 'semiannually', 'quarterly', 'monthly']),
+    price: optNum('Price paid (clean price, on a coupon date). Give this to find the yield, or give yieldPercent.'),
+    yieldPercent: optNum('Yield to maturity in percent, to find the price.'),
+  },
+  run({ faceValue, couponRatePercent, years, frequency, price, yieldPercent }) {
+    const face = fx(faceValue);
+    need(face > 0n, '"faceValue" must be greater than 0');
+    percentIn('couponRatePercent', couponRatePercent, -0.0001, 100);
+    need((price === undefined) !== (yieldPercent === undefined), 'Give exactly one of "price" or "yieldPercent"');
+    const f = FREQUENCY[frequency]!;
+    const n = Number((years * f).toPrecision(12));
+    need(Number.isInteger(n) && n >= 1 && n <= 1200, '"years" must give a whole number of coupon periods (for example 10 or 7.5 with semiannual coupons)');
+    const coupon = mul(face, pct(couponRatePercent)) / BigInt(f);
+    const priceAt = (j: Fx): Fx => {
+      const growth = pow(ONE + j, n);
+      const annuity = j === 0n ? fxInt(n) : div(ONE - div(ONE, growth), j);
+      return mul(coupon, annuity) + div(face, growth);
+    };
+    let j: Fx;
+    let value: Fx;
+    if (price !== undefined) {
+      value = fx(price);
+      need(value > 0n, '"price" must be greater than 0');
+      const c = toNumber(coupon);
+      const fv = toNumber(face);
+      const p = toNumber(value);
+      const at = (y: number) => (Math.abs(y) < 1e-12 ? c * n + fv : c * (1 - Math.pow(1 + y, -n)) / y + fv * Math.pow(1 + y, -n)) - p;
+      const found = bisect(at, -0.99, 10);
+      need(found !== undefined, 'No yield between -99% and 1000% gives that price');
+      j = fromFloat(found);
+    } else {
+      percentIn('yieldPercent', yieldPercent!, -100, 1000);
+      j = pct(yieldPercent!) / BigInt(f);
+      value = priceAt(j);
+    }
+    // Macaulay duration: the present-value-weighted average time to each payment.
+    const jf = toNumber(j);
+    const c = toNumber(coupon);
+    const fv = toNumber(face);
+    let weighted = 0;
+    let pvSum = 0;
+    for (let k = 1; k <= n; k++) {
+      const cash = c + (k === n ? fv : 0);
+      const pv = cash / Math.pow(1 + jf, k);
+      weighted += k * pv;
+      pvSum += pv;
+    }
+    const macaulay = weighted / pvSum / f;
+    const annualCoupon = coupon * BigInt(f);
+    return out({
+      price: round(value, 2),
+      yieldToMaturityPercent: Number((toNumber(j * BigInt(f)) * 100).toFixed(6)),
+      currentYieldPercent: Number((toNumber(div(annualCoupon, value)) * 100).toFixed(6)),
+      couponPayment: round(coupon, 2),
+      annualCoupon: round(annualCoupon, 2),
+      payments: n,
+      tradesAt: value > face ? 'premium' : value < face ? 'discount' : 'par',
+      macaulayDurationYears: Number(macaulay.toFixed(4)),
+      modifiedDuration: Number((macaulay / (1 + jf)).toFixed(4)),
+      formula: 'price = C × (1 - (1 + y/f)^-n) / (y/f) + face / (1 + y/f)^n; yield to maturity is the nominal yearly y (bond-equivalent), solved numerically from a price',
+      assumption: 'Priced on a coupon date, so there is no accrued interest; no default and coupons paid in full.',
+    });
+  },
+};
+
+// ----- dividend yield and reinvestment -----
+
+export const dividendYield: Engine = {
+  id: 'money-dividend-yield',
+  params: {
+    sharePrice: numParam('Price of one share now.'),
+    annualDividend: numParam('Dividends per share over a year.'),
+    shares: optNum('Shares you hold. Give this or investment.'),
+    investment: optNum('Amount invested instead of a share count.'),
+    years: numParam('Years to project with reinvestment (DRIP); 0 for the yield only.', 0),
+    paymentsPerYear: numParam('Dividend payments per year.', 4),
+    dividendGrowthPercent: numParam('Yearly growth of the dividend per share, in percent.', 0),
+    priceGrowthPercent: numParam('Yearly change in the share price, in percent.', 0),
+    reinvest: { type: 'boolean', default: true, description: 'Buy more shares with each dividend (DRIP), in fractions of a share.' },
+  },
+  run({ sharePrice, annualDividend, shares, investment, years, paymentsPerYear, dividendGrowthPercent, priceGrowthPercent, reinvest }) {
+    const price0 = fx(sharePrice);
+    need(price0 > 0n, '"sharePrice" must be greater than 0');
+    const dividend0 = fx(annualDividend);
+    need(dividend0 >= 0n, '"annualDividend" must be 0 or greater');
+    need(!(shares !== undefined && investment !== undefined), 'Give "shares" or "investment", not both');
+    need(Number.isInteger(years) && years >= 0 && years <= 100, '"years" must be a whole number from 0 to 100');
+    need([1, 2, 4, 12].includes(paymentsPerYear), '"paymentsPerYear" must be 1, 2, 4 or 12');
+    percentIn('dividendGrowthPercent', dividendGrowthPercent, -100, 100);
+    percentIn('priceGrowthPercent', priceGrowthPercent, -100, 100);
+    let held: Fx = shares !== undefined ? fx(shares) : investment !== undefined ? div(fromCents(cents(investment, 'investment')), price0) : ONE;
+    const yieldFraction = div(dividend0, price0);
+    const result: Record<string, unknown> = {
+      dividendYieldPercent: Number((toNumber(yieldFraction) * 100).toFixed(4)),
+      shares: Number(toNumber(held).toFixed(6)),
+      annualIncome: round(mul(held, dividend0), 2),
+      incomePerPayment: round(mul(held, dividend0) / BigInt(paymentsPerYear), 2),
+    };
+    let text = '';
+    if (years > 0) {
+      const rows: (string | number)[][] = [];
+      const byYear: { year: number; shares: number; dividends: number; value: number }[] = [];
+      let total: Cents = 0n;
+      for (let year = 1; year <= years; year++) {
+        const price = mul(price0, pow(ONE + pct(priceGrowthPercent), year - 1));
+        const perPayment = mul(dividend0, pow(ONE + pct(dividendGrowthPercent), year - 1)) / BigInt(paymentsPerYear);
+        let paid: Cents = 0n;
+        for (let k = 0; k < paymentsPerYear; k++) {
+          const amount = toCents(mul(held, perPayment));
+          paid += amount;
+          if (reinvest) held += div(fromCents(amount), price);
+        }
+        total += paid;
+        const value = toCents(mul(held, price));
+        byYear.push({ year, shares: Number(toNumber(held).toFixed(6)), dividends: num(paid), value: num(value) });
+        rows.push([year, toNumber(held).toFixed(4), money(paid), money(value)]);
+      }
+      Object.assign(result, {
+        finalShares: Number(toNumber(held).toFixed(6)), totalDividends: num(total), byYear,
+        assumption: `Dividends paid ${paymentsPerYear} times a year${reinvest ? ' and reinvested at that year\'s price' : ''}; the price and dividend change once a year; before tax and fees.`,
+      });
+      text = `\n\n${table(['year', 'shares', 'dividends', 'value'], rows)}`;
+    }
+    const base = out(result);
+    return { text: base.text.split('\n').filter((line) => !line.startsWith('byYear')).join('\n') + text, data: base.data };
+  },
+};
+
+// ----- stock return -----
+
+export const stockReturn: Engine = {
+  id: 'money-stock-return',
+  params: {
+    buyPrice: numParam('Price per share when bought.'),
+    sellPrice: numParam('Price per share when sold (or now).'),
+    shares: numParam('Number of shares.'),
+    buyFees: numParam('Commission and fees paid to buy.', 0),
+    sellFees: numParam('Commission and fees paid to sell.', 0),
+    dividends: numParam('Dividends received while holding.', 0),
+    buyDate: { type: 'string', description: 'Date bought, YYYY-MM-DD, for the annualised return.' },
+    sellDate: { type: 'string', description: 'Date sold, YYYY-MM-DD.' },
+    years: optNum('Holding period in years, instead of the dates.'),
+  },
+  run({ buyPrice, sellPrice, shares, buyFees, sellFees, dividends, buyDate, sellDate, years }) {
+    const qty = fx(shares);
+    need(qty > 0n, '"shares" must be greater than 0');
+    const cost = toCents(mul(fx(buyPrice), qty)) + cents(buyFees, 'buyFees');
+    need(cost > 0n, '"buyPrice" must be greater than 0');
+    const proceeds = toCents(mul(fx(sellPrice), qty)) - cents(sellFees, 'sellFees');
+    const income = cents(dividends, 'dividends');
+    const gain = proceeds + income - cost;
+    let held: number | undefined = years;
+    need(!(years !== undefined && (buyDate || sellDate)), 'Give "years" or the two dates, not both');
+    if (buyDate || sellDate) {
+      need(buyDate && sellDate, 'Give both "buyDate" and "sellDate"');
+      const days = dayNumber(parseDate(sellDate, 'sellDate')) - dayNumber(parseDate(buyDate, 'buyDate'));
+      need(days > 0, '"sellDate" must be after "buyDate"');
+      held = days / 365;
+    }
+    const ratio = toNumber(div(fromCents(proceeds + income), fromCents(cost)));
+    return out({
+      gain: num(gain),
+      returnPercent: round(div(fromCents(gain) * 100n, fromCents(cost)), 4),
+      annualisedReturnPercent: held !== undefined && held > 0 && ratio > 0 ? Number(((Math.pow(ratio, 1 / held) - 1) * 100).toFixed(4)) : undefined,
+      costBasis: num(cost),
+      proceeds: num(proceeds),
+      dividends: income > 0n ? num(income) : undefined,
+      breakEvenSellPrice: round(div(fromCents(cost + cents(sellFees, 'sellFees') - income), qty), 4),
+      holdingYears: held !== undefined ? clean(held) : undefined,
+      formula: 'gain = (sell price × shares - sell fees) + dividends - (buy price × shares + buy fees); annualised = (1 + return)^(1 / years) - 1, with years = days / 365',
+      note: 'Before tax.',
+    });
+  },
+};
+
+// ----- average cost and averaging down -----
+
+function parseLots(input: string): { shares: Fx; price: Fx; fees: Cents }[] {
+  const lots: { shares: Fx; price: Fx; fees: Cents }[] = [];
+  input.split(/\r?\n/).forEach((raw, index) => {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) return;
+    const parts = line.replace(/[$£€₹¥]/g, '').split(/\s*(?:[,;\t|]|@|\bat\b|\s)\s*/i).filter(Boolean).map(Number);
+    need(parts.length >= 2 && parts.length <= 3 && parts.every(Number.isFinite), `Purchase line ${index + 1} ("${line.slice(0, 40)}") must be "shares, price" with optional fees, such as "10 @ 152.30"`);
+    need(parts[0]! > 0 && parts[1]! >= 0, `Purchase line ${index + 1}: shares must be above 0 and the price 0 or more`);
+    lots.push({ shares: fx(parts[0]!), price: fx(parts[1]!), fees: cents(parts[2] ?? 0, `fees on line ${index + 1}`) });
+  });
+  need(lots.length > 0, 'List at least one purchase, one per line: shares, price');
+  return lots;
+}
+
+export const averageCost: Engine = {
+  id: 'money-average-cost',
+  params: {
+    purchases: { type: 'text', required: true, description: 'One purchase per line: shares, price, and optionally fees, such as "10 @ 152.30" or "5, 140, 1.50".' },
+    nextPrice: optNum('Price of a planned purchase, to see how many shares bring the average to targetAverage.'),
+    targetAverage: optNum('The average cost you want after the planned purchase.'),
+  },
+  run({ purchases, nextPrice, targetAverage }) {
+    const lots = parseLots(purchases);
+    const totalShares = lots.reduce((sum, lot) => sum + lot.shares, 0n);
+    const totalCost = lots.reduce((sum, lot) => sum + mul(lot.shares, lot.price) + fromCents(lot.fees), 0n);
+    const average = div(totalCost, totalShares);
+    const result: Record<string, unknown> = {
+      totalShares: clean(toNumber(totalShares)),
+      totalCost: round(totalCost, 2),
+      averageCost: round(average, 4),
+      formula: 'average = (Σ shares × price + fees) / Σ shares',
+    };
+    if (nextPrice !== undefined || targetAverage !== undefined) {
+      need(nextPrice !== undefined && targetAverage !== undefined, 'Give both "nextPrice" and "targetAverage"');
+      const next = fx(nextPrice);
+      const target = fx(targetAverage);
+      const between = (target < average && target > next) || (target > average && target < next);
+      need(between, `"targetAverage" must lie between the next price (${nextPrice}) and the current average (${round(average, 4)})`);
+      // (cost + x × next) / (shares + x) = target, so x = (cost - target × shares) / (target - next).
+      const exact = div(totalCost - mul(target, totalShares), target - next);
+      const whole = floorDiv(exact + ONE - 1n, ONE);
+      Object.assign(result, {
+        sharesToBuy: Number(toNumber(exact).toFixed(6)),
+        wholeSharesToBuy: Number(whole),
+        costOfPurchase: round(mul(fxInt(whole), next), 2),
+        newAverage: round(div(totalCost + mul(fxInt(whole), next), totalShares + fxInt(whole)), 4),
+      });
+    }
+    return out(result);
+  },
+};
+
+// ----- position size -----
+
+export const positionSize: Engine = {
+  id: 'money-position-size',
+  params: {
+    accountSize: numParam('Value of the trading account.'),
+    riskPercent: numParam('Most of the account to lose if the stop is hit, in percent.', 1),
+    entryPrice: numParam('Price you plan to buy (or short) at.'),
+    stopPrice: numParam('Stop-loss price; below the entry for a long trade, above it for a short.'),
+    targetPrice: optNum('Profit target, for the reward-to-risk ratio.'),
+    wholeUnits: { type: 'boolean', default: true, description: 'Round the size down to whole shares or units; false allows fractions.' },
+  },
+  run({ accountSize, riskPercent, entryPrice, stopPrice, targetPrice, wholeUnits }) {
+    const account = cents(accountSize, 'accountSize');
+    need(account > 0n, '"accountSize" must be greater than 0');
+    need(riskPercent > 0 && riskPercent <= 100, '"riskPercent" must be above 0 and at most 100');
+    const entry = fx(entryPrice);
+    const stop = fx(stopPrice);
+    need(entry > 0n && stop >= 0n, 'Prices must be positive');
+    need(entry !== stop, '"stopPrice" must differ from "entryPrice"');
+    const long = stop < entry;
+    const perUnit = long ? entry - stop : stop - entry;
+    const risk = centsTimes(account, pct(riskPercent));
+    const exact = div(fromCents(risk), perUnit);
+    const size = wholeUnits ? (exact / ONE) * ONE : exact;
+    need(size > 0n, 'The risk allowed is smaller than the loss on one unit; risk more, or use a closer stop');
+    const position = mul(size, entry);
+    const result: Record<string, unknown> = {
+      direction: long ? 'long' : 'short',
+      units: wholeUnits ? Number(size / ONE) : Number(toNumber(size).toFixed(6)),
+      riskAmount: num(risk),
+      riskPerUnit: round(perUnit, 4),
+      actualRisk: round(mul(size, perUnit), 2),
+      positionValue: round(position, 2),
+      positionPercentOfAccount: round(div(position * 100n, fromCents(account)), 2),
+    };
+    if (targetPrice !== undefined) {
+      const target = fx(targetPrice);
+      const reward = long ? target - entry : entry - target;
+      need(reward > 0n, `"targetPrice" must be ${long ? 'above' : 'below'} the entry for a ${long ? 'long' : 'short'} trade`);
+      result.rewardToRisk = round(div(reward, perUnit), 2);
+      result.potentialProfit = round(mul(size, reward), 2);
+    }
+    if (toNumber(position) > toNumber(fromCents(account))) result.warning = 'The position is bigger than the account, so it needs leverage or margin.';
+    result.formula = 'units = account × risk% / |entry - stop|';
+    result.note = 'Leaves out fees, slippage and price gaps past the stop. A calculator, not trading advice.';
+    return out(result);
+  },
+};
+
+// ----- options profit at expiry -----
+
+interface Leg { side: 1n | -1n; kind: 'call' | 'put' | 'stock'; strike: Fx; premium: Fx; qty: Fx; text: string }
+
+function parseLegs(input: string, multiplier: Fx): Leg[] {
+  const legs: Leg[] = [];
+  input.split(/\r?\n/).forEach((raw, index) => {
+    const line = raw.trim().toLowerCase();
+    if (!line || line.startsWith('#')) return;
+    const words = line.replace(/[$,@]/g, ' ').split(/\s+/).filter(Boolean);
+    const where = `Leg ${index + 1} ("${raw.trim().slice(0, 40)}")`;
+    need(words.length >= 3, `${where} must be like "long call 100 2.50" or "short put 95 1.20 2" (side, type, strike, premium, contracts) or "long stock 98 100" (price, shares)`);
+    const side = ['long', 'buy', 'bought'].includes(words[0]!) ? 1n : ['short', 'sell', 'sold', 'write', 'wrote'].includes(words[0]!) ? -1n : undefined;
+    need(side, `${where}: start with long or short (buy or sell)`);
+    const kind = words[1]!.replace(/s$/, '');
+    need(kind === 'call' || kind === 'put' || kind === 'stock' || kind === 'share', `${where}: the second word must be call, put or stock`);
+    const numbers = words.slice(2).map(Number);
+    need(numbers.every((n) => Number.isFinite(n) && n >= 0), `${where}: strike, premium and quantity must be plain numbers`);
+    if (kind === 'stock' || kind === 'share') {
+      need(numbers.length >= 1 && numbers.length <= 2, `${where}: a stock leg is "long stock <price> [shares]"`);
+      legs.push({ side, kind: 'stock', strike: fx(numbers[0]!), premium: 0n, qty: fx(numbers[1] ?? 100), text: raw.trim() });
+    } else {
+      need(numbers.length >= 2 && numbers.length <= 3, `${where}: an option leg is "<side> ${kind} <strike> <premium> [contracts]"`);
+      legs.push({ side, kind, strike: fx(numbers[0]!), premium: fx(numbers[1]!), qty: mul(fx(numbers[2] ?? 1), multiplier), text: raw.trim() });
+    }
+  });
+  need(legs.length > 0 && legs.length <= 20, 'Give from 1 to 20 legs, one per line');
+  return legs;
+}
+
+/** Profit of all legs at expiry if the underlying is at `s`. */
+function payoff(legs: Leg[], s: Fx): Fx {
+  let total = 0n;
+  for (const leg of legs) {
+    const intrinsic = leg.kind === 'stock' ? s - leg.strike
+      : leg.kind === 'call' ? (s > leg.strike ? s - leg.strike : 0n) : (s < leg.strike ? leg.strike - s : 0n);
+    total += leg.side * mul(intrinsic - leg.premium, leg.qty);
+  }
+  return total;
+}
+
+export const optionsProfit: Engine = {
+  id: 'money-options-profit',
+  params: {
+    legs: { type: 'text', required: true, description: 'One leg per line: "long call 100 2.50" (side, call or put, strike, premium per share, contracts, default 1), or "long stock 98 100" (price, shares).' },
+    priceAtExpiry: optNum('Underlying price at expiry to price the position at.'),
+    multiplier: numParam('Shares per contract.', 100),
+  },
+  run({ legs: input, priceAtExpiry, multiplier }) {
+    need(multiplier > 0, '"multiplier" must be greater than 0');
+    const legs = parseLegs(input, fx(multiplier));
+    const strikes = [...new Set(legs.map((leg) => leg.strike))].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    // The payoff is a straight line between strikes; its slope above the top strike decides "unlimited".
+    const top = strikes.at(-1)!;
+    const upSlope = payoff(legs, top + ONE) - payoff(legs, top);
+    const points = [0n, ...strikes];
+    const values = points.map((s) => payoff(legs, s));
+    const maxAt = values.reduce((a, b) => (b > a ? b : a));
+    const minAt = values.reduce((a, b) => (b < a ? b : a));
+    const breakevens: number[] = [];
+    for (let k = 0; k < points.length - 1; k++) {
+      const [a, b] = [values[k]!, values[k + 1]!];
+      if (a === 0n && k > 0) breakevens.push(round(points[k]!, 4));
+      if ((a < 0n && b > 0n) || (a > 0n && b < 0n)) breakevens.push(round(points[k]! + div(mul(-a, points[k + 1]! - points[k]!), b - a), 4));
+    }
+    const last = values.at(-1)!;
+    if (last === 0n) breakevens.push(round(top, 4));
+    else if (upSlope !== 0n && (last < 0n) === (upSlope > 0n)) breakevens.push(round(top + div(-last, upSlope), 4));
+    const net = legs.reduce((sum, leg) => sum + (leg.kind === 'stock' ? -leg.side * mul(leg.strike, leg.qty) : -leg.side * mul(leg.premium, leg.qty)), 0n);
+    const result: Record<string, unknown> = {
+      profitAtExpiry: priceAtExpiry === undefined ? undefined : round(payoff(legs, fx(priceAtExpiry)), 2),
+      maxProfit: upSlope > 0n ? 'unlimited' : round(maxAt > last ? maxAt : last, 2),
+      maxLoss: upSlope < 0n ? 'unlimited' : round(minAt < last ? minAt : last, 2),
+      breakevens: [...new Set(breakevens)],
+      netCashAtOpen: round(net, 2),
+      opening: net < 0n ? 'debit (you pay)' : net > 0n ? 'credit (you receive)' : 'even',
+    };
+    // A small table: zero, each strike, the break-evens, and 20% either side.
+    const grid = new Set<string>([...strikes.map((s) => toNumber(s)), ...breakevens, toNumber(strikes[0]!) * 0.8, toNumber(top) * 1.2, ...(priceAtExpiry === undefined ? [] : [priceAtExpiry])].map((v) => v.toFixed(2)));
+    const points2 = [...grid].map(Number).sort((a, b) => a - b).map((s) => ({ price: s, profit: round(payoff(legs, fx(s)), 2) }));
+    const rows = points2.map((row) => [row.price.toFixed(2), row.profit.toFixed(2)]);
+    result.formula = 'at expiry: call = max(S - K, 0), put = max(K - S, 0); profit = side × (value - premium) × contracts × multiplier, summed over legs';
+    result.note = 'At expiry only, before fees; early exercise and the value of time before expiry are not modelled. A calculator, not trading advice.';
+    const base = out(result);
+    return { text: `${base.text}\n\n${table(['price', 'profit'], rows)}`, data: { ...base.data as object, table: points2 } };
+  },
+};
+
+// ----- retirement and FIRE -----
+
+export const retirement: Engine = {
+  id: 'money-retirement',
+  params: {
+    currentAge: numParam('Your age now.'),
+    retirementAge: numParam('The age you want to stop working.', 65),
+    currentSavings: numParam('Invested for retirement so far.', 0),
+    monthlyContribution: numParam('Added each month until retirement.', 0),
+    annualSpending: numParam('Yearly spending you want in retirement, in today\'s money.'),
+    annualReturnPercent: numParam('Assumed yearly investment return in percent, before inflation.'),
+    inflationPercent: numParam('Assumed yearly inflation in percent; results are in today\'s money.', 0),
+    withdrawalRatePercent: numParam('Share of the pot you plan to spend each year, in percent (the "4% rule").', 4),
+  },
+  run({ currentAge, retirementAge, currentSavings, monthlyContribution, annualSpending, annualReturnPercent, inflationPercent, withdrawalRatePercent }) {
+    need(Number.isInteger(currentAge) && currentAge >= 0 && currentAge < 120, '"currentAge" must be a whole number of years under 120');
+    need(Number.isInteger(retirementAge) && retirementAge > currentAge && retirementAge <= 120, '"retirementAge" must be a whole number above "currentAge" and at most 120');
+    percentIn('annualReturnPercent', annualReturnPercent, -100, 100);
+    percentIn('inflationPercent', inflationPercent, -100, 100);
+    need(withdrawalRatePercent > 0 && withdrawalRatePercent <= 100, '"withdrawalRatePercent" must be above 0 and at most 100');
+    const spending = cents(annualSpending, 'annualSpending');
+    need(spending > 0n, '"annualSpending" must be greater than 0');
+    const saved = cents(currentSavings, 'currentSavings');
+    const each = cents(monthlyContribution, 'monthlyContribution');
+    // Work in today's money: the monthly real rate is (1 + r/12) / (1 + inflation/12) - 1.
+    const real = div(ONE + pct(annualReturnPercent) / 12n, ONE + pct(inflationPercent) / 12n) - ONE;
+    const target = toCents(div(fromCents(spending), pct(withdrawalRatePercent)));
+    const months = (retirementAge - currentAge) * 12;
+    let pot: Fx = fromCents(saved);
+    let fiMonth: number | undefined = pot >= fromCents(target) ? 0 : undefined;
+    let atRetirement: Fx = 0n;
+    for (let m = 1; m <= Math.max(months, 1200); m++) {
+      pot += mul(pot, real) + fromCents(each);
+      if (m === months) atRetirement = pot;
+      if (fiMonth === undefined && pot >= fromCents(target)) fiMonth = m;
+      if (m >= months && fiMonth !== undefined) break;
+    }
+    const growth = pow(ONE + real, months);
+    const gap = fromCents(target) - mul(fromCents(saved), growth);
+    const needed = gap <= 0n ? 0n : ceilCents(real === 0n ? gap / BigInt(months) : div(mul(gap, real), growth - ONE));
+    const projected = toCents(atRetirement);
+    return out({
+      targetNestEgg: num(target),
+      projectedAtRetirement: num(projected),
+      onTrack: projected >= target,
+      surplusOrShortfall: num(projected - target),
+      monthlyContributionNeeded: num(needed),
+      financialIndependenceAge: fiMonth === undefined ? undefined : clean(currentAge + fiMonth / 12),
+      yearsToFinancialIndependence: fiMonth === undefined ? undefined : span(fiMonth),
+      sustainableAnnualSpending: num(centsTimes(projected, pct(withdrawalRatePercent))),
+      formula: `target = yearly spending / ${withdrawalRatePercent}%; savings grow at the real rate (1 + ${annualReturnPercent}%/12) / (1 + ${inflationPercent}%/12) - 1 a month with contributions at each month's end`,
+      note: 'The 4% rule is a rule of thumb from past US market returns, not a promise. Tax, fees and pensions are left out. A calculator, not financial advice.',
+    });
+  },
+};
+
+// ----- 401(k) and IRA -----
+
+export const retirementAccount: Engine = {
+  id: 'money-401k',
+  params: {
+    currentAge: numParam('Your age now.'),
+    retirementAge: numParam('Age you will stop contributing and retire.', 65),
+    currentBalance: numParam('Balance in the account now.', 0),
+    salary: optNum('Yearly salary, needed for contributionPercent and an employer match.'),
+    contributionPercent: optNum('Your contribution as a percent of salary. Give this or annualContribution.'),
+    annualContribution: optNum('Your contribution as a fixed amount per year.'),
+    employerMatchPercent: numParam('The employer adds this percent of what you put in (50 means 50 cents per dollar).', 0),
+    matchLimitPercent: optNum('The employer matches only up to this percent of your salary (often 6).'),
+    contributionLimit: optNum('Most you may contribute in a year (type this year\'s legal limit).'),
+    salaryIncreasePercent: numParam('Yearly pay rise in percent; a percent contribution rises with it.', 0),
+    annualReturnPercent: numParam('Assumed yearly return in percent, compounded monthly.'),
+  },
+  run(args) {
+    const { currentAge, retirementAge, employerMatchPercent, salaryIncreasePercent, annualReturnPercent, contributionPercent, annualContribution, matchLimitPercent, contributionLimit } = args;
+    need(Number.isInteger(currentAge) && currentAge >= 0 && currentAge < 120, '"currentAge" must be a whole number of years under 120');
+    need(Number.isInteger(retirementAge) && retirementAge > currentAge && retirementAge <= 120, '"retirementAge" must be a whole number above "currentAge" and at most 120');
+    need((contributionPercent === undefined) !== (annualContribution === undefined), 'Give exactly one of "contributionPercent" or "annualContribution"');
+    need(contributionPercent === undefined || args.salary !== undefined, '"contributionPercent" needs "salary"');
+    need(matchLimitPercent === undefined || args.salary !== undefined, '"matchLimitPercent" needs "salary"');
+    if (contributionPercent !== undefined) need(contributionPercent >= 0 && contributionPercent <= 100, '"contributionPercent" must be from 0 to 100');
+    need(employerMatchPercent >= 0 && employerMatchPercent <= 1000, '"employerMatchPercent" must be from 0 to 1000');
+    percentIn('salaryIncreasePercent', salaryIncreasePercent, -100, 100);
+    percentIn('annualReturnPercent', annualReturnPercent, -100, 100);
+    const limit = contributionLimit === undefined ? undefined : cents(contributionLimit, 'contributionLimit');
+    let salary = args.salary === undefined ? 0n : cents(args.salary, 'salary');
+    const rate = pct(annualReturnPercent) / 12n;
+    let balance: Fx = fromCents(cents(args.currentBalance, 'currentBalance'));
+    let yours: Cents = 0n;
+    let theirs: Cents = 0n;
+    const rows: (string | number)[][] = [];
+    const byYear: { age: number; salary?: number; yourContribution: number; employerContribution: number; balance: number }[] = [];
+    for (let age = currentAge; age < retirementAge; age++) {
+      if (age > currentAge) salary = centsTimes(salary, ONE + pct(salaryIncreasePercent));
+      let own = contributionPercent !== undefined ? centsTimes(salary, pct(contributionPercent)) : cents(annualContribution, 'annualContribution');
+      if (limit !== undefined && own > limit) own = limit;
+      const matchable = matchLimitPercent === undefined ? own : (() => { const cap = centsTimes(salary, pct(matchLimitPercent)); return own < cap ? own : cap; })();
+      const match = centsTimes(matchable, pct(employerMatchPercent));
+      // Paid in twelve equal monthly parts (to the cent), each at the end of its month.
+      const ownParts = share(own, Array(12).fill(ONE));
+      const matchParts = share(match, Array(12).fill(ONE));
+      for (let m = 0; m < 12; m++) balance += mul(balance, rate) + fromCents(ownParts[m]! + matchParts[m]!);
+      yours += own;
+      theirs += match;
+      byYear.push({ age: age + 1, salary: args.salary === undefined ? undefined : num(salary), yourContribution: num(own), employerContribution: num(match), balance: round(balance, 2) });
+      rows.push([age + 1, money(own), money(match), money(toCents(balance))]);
+    }
+    const final = toCents(balance);
+    const start = cents(args.currentBalance, 'currentBalance');
+    const base = out({
+      balanceAtRetirement: num(final),
+      yourContributions: num(yours),
+      employerContributions: num(theirs),
+      investmentGrowth: num(final - start - yours - theirs),
+      years: retirementAge - currentAge,
+      byYear,
+      note: 'Amounts are not adjusted for inflation; tax, fees and catch-up contributions are left out, and returns are not guaranteed. A calculator, not financial advice.',
+    });
+    return { text: `${base.text.split('\n').filter((line) => !line.startsWith('byYear')).join('\n')}\n\n${table(['age', 'you', 'employer', 'balance'], rows)}`, data: base.data };
+  },
+};
+

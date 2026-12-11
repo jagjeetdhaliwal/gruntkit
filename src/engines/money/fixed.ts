@@ -1,0 +1,296 @@
+// Exact decimal arithmetic for the money calculators. Amounts that change hands are whole
+// cents (BigInt). Rates and growth factors are fixed-point decimals with 30 places, rounded
+// half away from zero at each step, so a cent is never lost to binary floating point.
+import { need } from '../calc/util.ts';
+
+/** A fixed-point decimal: value * 10^30. */
+export type Fx = bigint;
+
+const PLACES = 30;
+export const ONE: Fx = 10n ** BigInt(PLACES);
+const PER_CENT = 10n ** BigInt(PLACES - 2);
+
+/** Divide, rounding half away from zero. */
+export function roundDiv(numerator: bigint, denominator: bigint): bigint {
+  if (denominator < 0n) { numerator = -numerator; denominator = -denominator; }
+  const negative = numerator < 0n;
+  const n = negative ? -numerator : numerator;
+  const q = (2n * n + denominator) / (2n * denominator);
+  return negative ? -q : q;
+}
+
+/** Divide, rounding towards plus infinity (for "at least this much" amounts). */
+export function ceilDiv(numerator: bigint, denominator: bigint): bigint {
+  if (denominator < 0n) { numerator = -numerator; denominator = -denominator; }
+  const q = numerator / denominator;
+  return numerator % denominator > 0n ? q + 1n : q;
+}
+
+/** Divide, rounding towards minus infinity. */
+export function floorDiv(numerator: bigint, denominator: bigint): bigint {
+  if (denominator < 0n) { numerator = -numerator; denominator = -denominator; }
+  const q = numerator / denominator;
+  return numerator % denominator < 0n ? q - 1n : q;
+}
+
+/** A number as typed (its shortest decimal form, so 0.1 is exactly one tenth) as a fixed-point value. */
+export function fx(value: number): Fx {
+  need(Number.isFinite(value), 'Numbers must be finite');
+  const match = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(value));
+  need(match, `${value} is not a plain number`);
+  const [, sign, whole, fraction = '', exponent = '0'] = match;
+  const places = fraction.length - Number(exponent);
+  let units = BigInt(whole! + fraction);
+  if (places <= PLACES) units *= 10n ** BigInt(PLACES - places);
+  else units = roundDiv(units, 10n ** BigInt(places - PLACES));
+  return sign ? -units : units;
+}
+
+export const fxInt = (n: number | bigint): Fx => BigInt(n) * ONE;
+export const mul = (a: Fx, b: Fx): Fx => roundDiv(a * b, ONE);
+export const div = (a: Fx, b: Fx): Fx => {
+  need(b !== 0n, 'Division by zero');
+  return roundDiv(a * ONE, b);
+};
+/** A percentage as a fraction: 6.5 becomes 0.065. */
+export const pct = (percent: number): Fx => fx(percent) / 100n;
+
+/** a^n for a whole n >= 0, by repeated squaring. */
+export function pow(a: Fx, n: number): Fx {
+  need(Number.isSafeInteger(n) && n >= 0, 'Internal: pow needs a whole exponent');
+  let result = ONE;
+  let base = a;
+  let e = n;
+  while (e > 0) {
+    if (e & 1) result = mul(result, base);
+    e = Math.floor(e / 2);
+    if (e > 0) base = mul(base, base);
+  }
+  return result;
+}
+
+/** a^x for any real x: the whole part exactly, the fraction in floating point. */
+export function powReal(a: Fx, x: number): Fx {
+  const whole = Math.floor(x);
+  const rest = x - whole;
+  const exact = pow(a, whole);
+  return rest === 0 ? exact : mul(exact, fromFloat(Math.pow(toNumber(a), rest)));
+}
+
+export const fromFloat = (x: number): Fx => {
+  need(Number.isFinite(x), 'The result is not a finite number; check that the inputs are in a sensible range');
+  return fx(Number(x.toPrecision(17)));
+};
+
+/** The nearest double, to 12 significant digits. */
+export function toNumber(a: Fx): number {
+  const whole = a / ONE;
+  const rest = a - whole * ONE;
+  const value = Number(whole) + Number(rest) / Number(ONE);
+  return Number(value.toPrecision(12)) + 0;
+}
+
+/** Round to `dp` decimal places, as a number. */
+export function round(a: Fx, dp: number): number {
+  const unit = 10n ** BigInt(PLACES - dp);
+  const scaled = roundDiv(a, unit);
+  return Number(scaled) / 10 ** dp + 0;
+}
+
+/** A fraction as a percentage number with 12 significant digits. */
+export const toPercent = (a: Fx): number => toNumber(a * 100n);
+
+// ----- cents -----
+
+export type Cents = bigint;
+
+/** A money amount as typed, in whole cents (amounts with more than 2 decimals are rounded half away from zero). */
+export function cents(value: number, name: string, options: { allowNegative?: boolean } = {}): Cents {
+  need(Number.isFinite(value), `"${name}" must be a number`);
+  need(Math.abs(value) < 1e13, `"${name}" is too large; amounts up to 1e13 are supported`);
+  const c = toCents(fx(value));
+  need(options.allowNegative || c >= 0n, `"${name}" must be 0 or greater`);
+  return c;
+}
+
+export const toCents = (a: Fx): Cents => roundDiv(a, PER_CENT);
+export const ceilCents = (a: Fx): Cents => ceilDiv(a, PER_CENT);
+export const floorCents = (a: Fx): Cents => floorDiv(a, PER_CENT);
+export const fromCents = (c: Cents): Fx => c * PER_CENT;
+/** Cents as a number of currency units: 119910 becomes 1199.1. */
+export const num = (c: Cents): number => Number(c) / 100 + 0;
+/** Cents times a rate, rounded to the cent. */
+export const centsTimes = (c: Cents, rate: Fx): Cents => roundDiv(c * rate, ONE);
+
+/** "1,199.10". */
+export function money(c: Cents): string {
+  const negative = c < 0n;
+  const abs = negative ? -c : c;
+  const whole = (abs / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${negative ? '-' : ''}${whole}.${(abs % 100n).toString().padStart(2, '0')}`;
+}
+
+/** Split `total` cents into parts proportional to `weights`, so the parts add up exactly (largest remainder). */
+export function share(total: Cents, weights: Fx[]): Cents[] {
+  const sum = weights.reduce((a, b) => a + b, 0n);
+  need(sum > 0n, 'The shares must add up to more than 0');
+  const exact = weights.map((w) => total * w);
+  const parts = exact.map((e) => floorDiv(e, sum));
+  let left = total - parts.reduce((a, b) => a + b, 0n);
+  const order = exact.map((e, i) => ({ i, rest: e - parts[i]! * sum })).sort((a, b) => (b.rest > a.rest ? 1 : b.rest < a.rest ? -1 : a.i - b.i));
+  for (const { i } of order) {
+    if (left <= 0n) break;
+    parts[i]! += 1n;
+    left -= 1n;
+  }
+  return parts;
+}
+
+// ----- loans -----
+
+/** The level payment, unrounded, that repays `principal` over `periods` at periodic rate `i`. */
+export function levelPayment(principal: Fx, i: Fx, periods: number): Fx {
+  if (i === 0n) return principal / BigInt(periods);
+  const growth = pow(ONE + i, periods);
+  return div(mul(mul(principal, i), growth), growth - ONE);
+}
+
+/** Present value of `periods` level payments of `payment` at periodic rate `i`, paid at the end of each period. */
+export function annuityValue(payment: Fx, i: Fx, periods: number): Fx {
+  if (i === 0n) return payment * BigInt(periods);
+  return div(mul(payment, ONE - div(ONE, pow(ONE + i, periods))), i);
+}
+
+export interface Row { month: number; payment: Cents; interest: Cents; principal: Cents; balance: Cents }
+
+export interface Run {
+  months: number;
+  totalPaid: Cents;
+  totalInterest: Cents;
+  finalPayment: Cents;
+  rows: Row[];
+}
+
+/**
+ * Repay a balance month by month in whole cents: each month the interest, balance x rate rounded
+ * to the cent, is added, then the payment (plus any extra) comes off. The last payment is whatever
+ * clears the balance. With `term`, the payment in month `term` clears it whatever its size.
+ */
+export function repay(options: {
+  balance: Cents; rate: Fx; payment: (month: number, balance: Cents) => Cents; term?: number; maxMonths?: number;
+}): Run {
+  const { rate, term, maxMonths = 1200 } = options;
+  let balance = options.balance;
+  let totalPaid = 0n;
+  let totalInterest = 0n;
+  let finalPayment = 0n;
+  const rows: Row[] = [];
+  let month = 0;
+  while (balance > 0n) {
+    month++;
+    need(month <= maxMonths, `The balance is not paid off within ${maxMonths / 12} years; pay more each month`);
+    const interest = centsTimes(balance, rate);
+    const owed = balance + interest;
+    let payment = options.payment(month, balance);
+    if (payment >= owed || month === term) payment = owed;
+    need(payment > interest || payment === owed, `A payment of ${money(payment)} does not cover the month's interest of ${money(interest)}, so the balance never goes down`);
+    balance = owed - payment;
+    totalPaid += payment;
+    totalInterest += interest;
+    finalPayment = payment;
+    rows.push({ month, payment, interest, principal: payment - interest, balance });
+  }
+  return { months: month, totalPaid, totalInterest, finalPayment, rows };
+}
+
+/** Years and months: "4 years 2 months". */
+export function span(months: number): string {
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  const parts = [];
+  if (years) parts.push(`${years} year${years === 1 ? '' : 's'}`);
+  if (rest || !years) parts.push(`${rest} month${rest === 1 ? '' : 's'}`);
+  return parts.join(' ');
+}
+
+/** Year-by-year totals of a schedule. */
+export function yearly(rows: Row[]): { year: number; paid: number; interest: number; principal: number; balance: number }[] {
+  const years: { year: number; paid: number; interest: number; principal: number; balance: number }[] = [];
+  for (let start = 0; start < rows.length; start += 12) {
+    const chunk = rows.slice(start, start + 12);
+    const sum = (key: 'payment' | 'interest' | 'principal') => num(chunk.reduce((a, row) => a + row[key], 0n));
+    years.push({ year: start / 12 + 1, paid: sum('payment'), interest: sum('interest'), principal: sum('principal'), balance: num(chunk.at(-1)!.balance) });
+  }
+  return years;
+}
+
+/** A plain text table with right-aligned columns after the first. */
+export function table(header: string[], rows: (string | number)[][]): string {
+  const cells = [header, ...rows.map((row) => row.map(String))];
+  const widths = header.map((_, c) => Math.max(...cells.map((row) => row[c]!.length)));
+  return cells.map((row) => row.map((cell, c) => (c === 0 ? cell.padEnd(widths[c]!) : cell.padStart(widths[c]!))).join('  ').trimEnd()).join('\n');
+}
+
+/** Whole months from years, which may be fractional (12.5 years is 150 months). */
+export function monthsOf(years: number, name = 'years'): number {
+  const months = Number((years * 12).toPrecision(12));
+  need(Number.isInteger(months) && months > 0 && months <= 1200, `"${name}" must give a whole number of months from 1 to 1200 (for example 15, 30 or 12.5)`);
+  return months;
+}
+
+/**
+ * A root of f between lo and hi, where f(lo) and f(hi) differ in sign, by bisection in floating point.
+ * Used only where no closed form exists (an interest rate from payments, a yield from a price).
+ */
+export function bisect(f: (x: number) => number, lo: number, hi: number): number | undefined {
+  let flo = f(lo);
+  const fhi = f(hi);
+  if (flo === 0) return lo;
+  if (fhi === 0) return hi;
+  if (!(Math.sign(flo) * Math.sign(fhi) < 0)) return undefined;
+  for (let k = 0; k < 300 && hi - lo > 1e-15 * Math.max(1, Math.abs(lo)); k++) {
+    const mid = (lo + hi) / 2;
+    const fmid = f(mid);
+    if (fmid === 0) return mid;
+    if (Math.sign(fmid) === Math.sign(flo)) { lo = mid; flo = fmid; } else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/** Every root of f on [lo, hi], found by scanning `steps` sub-intervals for a sign change and bisecting each. */
+export function roots(f: (x: number) => number, lo: number, hi: number, steps: number): number[] {
+  const found: number[] = [];
+  let a = lo;
+  let fa = f(a);
+  for (let k = 1; k <= steps; k++) {
+    const b = lo + ((hi - lo) * k) / steps;
+    const fb = f(b);
+    if (fa === 0) found.push(a);
+    else if (Math.sign(fa) * Math.sign(fb) < 0) found.push(bisect(f, a, b)!);
+    a = b;
+    fa = fb;
+  }
+  if (fa === 0) found.push(a);
+  return found;
+}
+
+const AMOUNT = /^(.*?)[\s,:=;|]*[$£€₹¥]?\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|-?\.\d+)\s*$/;
+
+/**
+ * Lines of "label, amount" (or "label: amount", "label 1,250.50"): the amount is the last number
+ * on the line and may have thousands commas and a currency sign. Blank lines and # comments are skipped.
+ */
+export function labelledAmounts(input: string, what: string, options: { allowNegative?: boolean } = {}): { label: string; amount: Cents }[] {
+  const items: { label: string; amount: Cents }[] = [];
+  input.split(/\r?\n/).forEach((raw, index) => {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) return;
+    const match = AMOUNT.exec(line);
+    need(match, `${what} line ${index + 1} ("${line.slice(0, 40)}") does not end with an amount such as 1200 or 1,200.50`);
+    const value = Number(match[2]!.replace(/,/g, ''));
+    items.push({ label: match[1]!.trim() || `item ${items.length + 1}`, amount: cents(value, `${what} line ${index + 1}`, options) });
+  });
+  return items;
+}
+
+export const NOT_ADVICE = 'A calculator, not financial advice: check the figures with your lender or adviser before you decide.';
