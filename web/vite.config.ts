@@ -3,7 +3,7 @@
 // In production web/worker.js serves it from an R2 bucket at
 // /vendor/ffmpeg/<version>/; under `vite dev` and `vite preview` (and so the
 // Playwright tests) the same paths are served from node_modules here.
-import { createReadStream, readFileSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
@@ -32,6 +32,40 @@ function ffmpegVendor(): Plugin {
   };
 }
 
+// The GPX viewer's basemap (about 45 MB, not in the repository) is served the same way from
+// vendor-build/protomaps/<version>/ when it has been built there (see scripts/upload-vendor.ts),
+// with range requests as R2 answers them; otherwise it is a 404 and the viewer draws the track
+// on a plain background.
+function basemapVendor(): Plugin {
+  const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const match = /^\/vendor\/protomaps\/(\d{8})\/(world-z6\.pmtiles)(?:\?.*)?$/.exec(req.url ?? '');
+    if (!match) return next();
+    const path = fileURLToPath(new URL(`../vendor-build/protomaps/${match[1]}/${match[2]}`, import.meta.url));
+    if (!existsSync(path)) { res.statusCode = 404; res.end('Not found'); return; }
+    const size = statSync(path).size;
+    res.setHeader('Content-Type', 'application/vnd.pmtiles');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'no-cache');
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+    let start = 0, end = size - 1;
+    if (range) {
+      if (range[1] === '') start = Math.max(0, size - Number(range[2]));
+      else { start = Number(range[1]); if (range[2] !== '') end = Math.min(end, Number(range[2])); }
+      if (start > end) { res.statusCode = 416; res.setHeader('Content-Range', `bytes */${size}`); res.end(); return; }
+      res.statusCode = 206;
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+    }
+    res.setHeader('Content-Length', String(end - start + 1));
+    if (req.method === 'HEAD') { res.end(); return; }
+    createReadStream(path, { start, end }).pipe(res);
+  };
+  return {
+    name: 'gruntkit-basemap-vendor',
+    configureServer: (server) => { server.middlewares.use(serve); },
+    configurePreviewServer: (server) => { server.middlewares.use(serve); },
+  };
+}
+
 // Second, wawoff2's two Emscripten bindings (WOFF2 decoder and encoder, WebAssembly inlined as
 // base64) export their module only when they run under Node. In the browser build, export it
 // too, so src/engines/files/woff2.ts can wait for it to start. They are loaded on demand, as
@@ -49,6 +83,6 @@ function wawoff2Export(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [ffmpegVendor(), wawoff2Export()],
+  plugins: [ffmpegVendor(), basemapVendor(), wawoff2Export()],
   define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version) },
 });

@@ -1,0 +1,65 @@
+// Uploads large vendor files to the R2 bucket that web/worker.js serves
+// /vendor/<name>/<version>/<file> from (each is over the 25 MiB static-asset limit, or
+// read in pieces with range requests). The worker only serves what its VENDOR_FILES
+// allow-list names; keep the two in step.
+//
+//   npx wrangler r2 bucket create gruntkit-media     (once)
+//   node scripts/upload-vendor.ts ffmpeg             (each time @ffmpeg/core changes)
+//   node scripts/upload-vendor.ts protomaps          (each time the basemap is rebuilt; see below)
+//   node scripts/upload-vendor.ts <name> --dry-run   (print the commands only)
+//
+// ffmpeg: the ffmpeg.wasm core from node_modules/@ffmpeg/core.
+// protomaps: the GPX viewer's world basemap, a low-zoom extract of a Protomaps daily build
+// (OpenStreetMap data, ODbL), made with the pmtiles CLI (https://github.com/protomaps/go-pmtiles):
+//   pmtiles extract https://build.protomaps.com/<YYYYMMDD>.pmtiles vendor-build/protomaps/<YYYYMMDD>/world-z6.pmtiles --maxzoom=6
+// The newest folder under vendor-build/protomaps/ is uploaded; its name must match
+// BASEMAP_VERSION in web/src/apps/gpx-viewer.ts.
+//
+// It runs `npx wrangler r2 object put` for each file, with its content type and a
+// year-long immutable cache header (the version is in the path).
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const BUCKET = 'gruntkit-media';
+interface Upload { key: string; path: string; type: string }
+
+function ffmpeg(): Upload[] {
+  const core = new URL('../node_modules/@ffmpeg/core/', import.meta.url);
+  const { version } = JSON.parse(readFileSync(new URL('package.json', core), 'utf8')) as { version: string };
+  return [
+    { name: 'ffmpeg-core.js', type: 'text/javascript; charset=utf-8' },
+    { name: 'ffmpeg-core.wasm', type: 'application/wasm' },
+  ].map(({ name, type }) => ({ key: `ffmpeg/${version}/${name}`, path: fileURLToPath(new URL(`dist/esm/${name}`, core)), type }));
+}
+
+function protomaps(): Upload[] {
+  const root = fileURLToPath(new URL('../vendor-build/protomaps/', import.meta.url));
+  const versions = existsSync(root) ? readdirSync(root).filter((name) => /^\d{8}$/.test(name)).sort() : [];
+  const version = versions.at(-1);
+  if (!version) throw new Error(`No basemap build in ${root}; make one with the pmtiles command at the top of this script`);
+  const path = `${root}${version}/world-z6.pmtiles`;
+  if (!existsSync(path)) throw new Error(`${path} is missing`);
+  return [{ key: `protomaps/${version}/world-z6.pmtiles`, path, type: 'application/vnd.pmtiles' }];
+}
+
+const SETS: Record<string, () => Upload[]> = { ffmpeg, protomaps };
+const name = process.argv[2];
+const dryRun = process.argv.includes('--dry-run');
+const set = name ? SETS[name] : undefined;
+if (!set) {
+  console.error(`Usage: node scripts/upload-vendor.ts <${Object.keys(SETS).join('|')}> [--dry-run]`);
+  process.exit(1);
+}
+
+for (const { key, path, type } of set()) {
+  const args = [
+    'wrangler', 'r2', 'object', 'put', `${BUCKET}/${key}`, '--remote',
+    '--file', path, '--content-type', type, '--cache-control', 'public, max-age=31536000, immutable',
+  ];
+  console.log(`${(statSync(path).size / 1024 / 1024).toFixed(1)} MB  npx ${args.join(' ')}`);
+  if (dryRun) continue;
+  const result = spawnSync('npx', args, { stdio: 'inherit', shell: process.platform === 'win32' });
+  if (result.status !== 0) process.exit(result.status ?? 1);
+}
+console.log(dryRun ? 'Dry run: nothing uploaded.' : `Uploaded ${name} to ${BUCKET}.`);

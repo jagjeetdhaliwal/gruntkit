@@ -7,7 +7,7 @@
   "assets": { "directory": "./web/dist", "binding": "ASSETS", "run_worker_first": true, "html_handling": "drop-trailing-slash", "not_found_handling": "404-page" },
   // The ffmpeg.wasm core for the media tools (ffmpeg-core.wasm is about 32 MB, over the 25 MiB
   // static-asset limit). web/worker.js serves it at /vendor/ffmpeg/<version>/. The bucket must
-  // exist before deploying: create it once and upload the files with scripts/upload-ffmpeg.ts.
+  // exist before deploying: create it once and upload the files with scripts/upload-vendor.ts.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "gruntkit-media" }],
   // The search service behind search suggestions (/api/search in web/worker.js): an AI Search instance that
   // crawls this site's sitemap. See "AI search (one-time setup)" in README.md. Without

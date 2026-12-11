@@ -1,0 +1,173 @@
+// Distance, climb, duration and bounds of the tracks in a GPX, KML, KMZ or GeoJSON file, and an
+// elevation profile. Shared by the gpx-track-stats tool and the gpx-viewer app; all local.
+import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { chartSvg, LIGHT_THEME, type ChartTheme } from '../data/chart.ts';
+import { haversine, vincenty } from './coords.ts';
+import { readGeoFile, type FeatureCollection, type Geometry, type Position } from './formats.ts';
+
+export interface Bounds { south: number; west: number; north: number; east: number }
+
+export interface TrackLine {
+  name: string;
+  /** Each part (a segment) as [lon, lat, ele?] positions. */
+  parts: Position[][];
+  /** ISO times per part, where the file has them. */
+  times?: (string | undefined)[][];
+}
+
+export interface TrackStats {
+  lines: { name: string; points: number; metres: number; gain: number; loss: number; seconds?: number }[];
+  metres: number;
+  points: number;
+  /** Total climb and descent in metres, from consecutive elevations (none when the file has no elevations). */
+  gain: number;
+  loss: number;
+  minEle?: number;
+  maxEle?: number;
+  seconds?: number;
+  start?: string;
+  end?: string;
+  bounds?: Bounds;
+  waypoints: number;
+  /** Distance along the way (m) and elevation (m) at each point that has one, for a profile. */
+  profile: { metres: number; ele: number }[];
+}
+
+/** Metres between two [lon, lat] positions on WGS 84 (Vincenty, or the great circle when it does not converge). */
+export const stepMetres = (a: Position, b: Position): number => {
+  const p = { lat: a[1]!, lon: a[0]! }, q = { lat: b[1]!, lon: b[0]! };
+  return vincenty(p, q)?.distance ?? haversine(p, q);
+};
+
+/** Lines (tracks, routes, LineStrings) and point count of a feature collection. */
+export function trackLines(fc: FeatureCollection): { lines: TrackLine[]; waypoints: number } {
+  const lines: TrackLine[] = [];
+  let waypoints = 0;
+  const visit = (geometry: Geometry | null, name: string, times: unknown) => {
+    if (!geometry) return;
+    if (geometry.type === 'Point') waypoints++;
+    else if (geometry.type === 'MultiPoint') waypoints += geometry.coordinates.length;
+    else if (geometry.type === 'LineString') lines.push({ name, parts: [geometry.coordinates], times: Array.isArray(times) && !Array.isArray(times[0]) ? [times as string[]] : undefined });
+    else if (geometry.type === 'MultiLineString') lines.push({ name, parts: geometry.coordinates, times: Array.isArray(times) && Array.isArray(times[0]) ? times as string[][] : undefined });
+    else if (geometry.type === 'GeometryCollection') geometry.geometries.forEach((g) => visit(g, name, undefined));
+  };
+  fc.features.forEach((f, i) => {
+    const props = f.properties ?? {};
+    visit(f.geometry, typeof props.name === 'string' && props.name ? props.name : `Line ${i + 1}`, props.times);
+  });
+  return { lines: lines.filter((line) => line.parts.some((part) => part.length > 0)), waypoints };
+}
+
+export function trackStats(fc: FeatureCollection): TrackStats {
+  const { lines, waypoints } = trackLines(fc);
+  const stats: TrackStats = { lines: [], metres: 0, points: 0, gain: 0, loss: 0, waypoints, profile: [] };
+  let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
+  const allTimes: number[] = [];
+  const widen = (p: Position) => { south = Math.min(south, p[1]!); north = Math.max(north, p[1]!); west = Math.min(west, p[0]!); east = Math.max(east, p[0]!); };
+  for (const point of fc.features.filter((f) => f.geometry?.type === 'Point')) widen((point.geometry as { coordinates: Position }).coordinates);
+  for (const line of lines) {
+    let metres = 0, gain = 0, loss = 0, points = 0, seconds = 0, timed = false;
+    line.parts.forEach((part, k) => {
+      let lastEle: number | undefined;
+      let lastTime: number | undefined;
+      part.forEach((p, i) => {
+        widen(p);
+        points++;
+        if (i > 0) metres += stepMetres(part[i - 1]!, p);
+        const ele = p[2];
+        if (typeof ele === 'number' && Number.isFinite(ele)) {
+          if (lastEle !== undefined) { if (ele > lastEle) gain += ele - lastEle; else loss += lastEle - ele; }
+          lastEle = ele;
+          stats.minEle = Math.min(stats.minEle ?? ele, ele);
+          stats.maxEle = Math.max(stats.maxEle ?? ele, ele);
+          stats.profile.push({ metres: stats.metres + metres, ele });
+        }
+        const t = Date.parse(line.times?.[k]?.[i] ?? '');
+        if (Number.isFinite(t)) {
+          allTimes.push(t);
+          // Moving between segments (a pause) is not counted; within a segment it is.
+          if (lastTime !== undefined && t > lastTime) { seconds += (t - lastTime) / 1000; timed = true; }
+          lastTime = t;
+        }
+      });
+    });
+    stats.lines.push({ name: line.name, points, metres, gain, loss, ...(timed ? { seconds } : {}) });
+    stats.metres += metres;
+    stats.points += points;
+    stats.gain += gain;
+    stats.loss += loss;
+  }
+  if (allTimes.length > 1) {
+    const first = Math.min(...allTimes), last = Math.max(...allTimes);
+    stats.start = new Date(first).toISOString().replace('.000Z', 'Z');
+    stats.end = new Date(last).toISOString().replace('.000Z', 'Z');
+    stats.seconds = (last - first) / 1000;
+  }
+  if (Number.isFinite(south)) stats.bounds = { south, west, north, east };
+  return stats;
+}
+
+const round = (n: number, places: number) => Number(n.toFixed(places));
+export const distanceText = (metres: number, units: 'metric' | 'imperial') => (units === 'imperial' ? `${(metres / 1609.344).toFixed(2)} mi` : `${(metres / 1000).toFixed(2)} km`);
+export const heightText = (metres: number, units: 'metric' | 'imperial') => (units === 'imperial' ? `${Math.round(metres / 0.3048)} ft` : `${Math.round(metres)} m`);
+export function durationText(seconds: number): string {
+  const s = Math.round(seconds);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h ? `${h} h ${String(m).padStart(2, '0')} min` : m ? `${m} min ${String(r).padStart(2, '0')} s` : `${r} s`;
+}
+
+/** The elevation profile as an SVG line chart, at most `max` points (evenly picked, keeping the ends). */
+export function profileSvg(stats: TrackStats, units: 'metric' | 'imperial', max = 120, theme: ChartTheme = LIGHT_THEME): string | undefined {
+  const all = stats.profile;
+  if (all.length < 2) return undefined;
+  const step = Math.max(1, (all.length - 1) / (max - 1));
+  const picked = all.length <= max ? all : Array.from({ length: max }, (_, i) => all[Math.round(i * step)]!);
+  const across = (m: number) => (units === 'imperial' ? `${(m / 1609.344).toFixed(1)} mi` : `${(m / 1000).toFixed(1)} km`);
+  return chartSvg({
+    kind: 'line', title: 'Elevation profile', xLabel: 'Distance', yLabel: units === 'imperial' ? 'Elevation (ft)' : 'Elevation (m)',
+    labels: picked.map((p) => across(p.metres)), ys: picked.map((p) => round(units === 'imperial' ? p.ele / 0.3048 : p.ele, 1)),
+  }, theme);
+}
+
+export function statsText(stats: TrackStats, units: 'metric' | 'imperial'): string {
+  const lines = [`Distance: ${distanceText(stats.metres, units)} over ${stats.points} point${stats.points === 1 ? '' : 's'} in ${stats.lines.length} line${stats.lines.length === 1 ? '' : 's'}`];
+  if (stats.minEle !== undefined) {
+    lines.push(`Climb: ${heightText(stats.gain, units)} up, ${heightText(stats.loss, units)} down`);
+    lines.push(`Elevation: ${heightText(stats.minEle, units)} to ${heightText(stats.maxEle!, units)}`);
+  } else lines.push('Elevation: none in the file');
+  if (stats.seconds !== undefined) lines.push(`Time: ${durationText(stats.seconds)}, ${stats.start} to ${stats.end}`);
+  if (stats.bounds) {
+    const b = stats.bounds;
+    lines.push(`Bounds: ${b.south.toFixed(5)}, ${b.west.toFixed(5)} to ${b.north.toFixed(5)}, ${b.east.toFixed(5)} (south-west to north-east)`);
+  }
+  if (stats.waypoints) lines.push(`Waypoints: ${stats.waypoints}`);
+  if (stats.lines.length > 1) {
+    lines.push('', 'By line:');
+    for (const line of stats.lines) lines.push(`  ${line.name}: ${distanceText(line.metres, units)}${line.gain || line.loss ? `, ${heightText(line.gain, units)} up` : ''}${line.seconds !== undefined ? `, ${durationText(line.seconds)}` : ''}`);
+  }
+  return lines.join('\n');
+}
+
+export const gpxTrackStats: Engine = {
+  id: 'geo-track-stats',
+  params: {
+    input: { type: 'file', required: true, accept: ['.gpx', '.kml', '.kmz', '.geojson', '.json'], description: 'A GPX, KML, KMZ or GeoJSON file with one or more tracks or lines.' },
+    units: { type: 'enum', values: ['metric', 'imperial'], default: 'metric', description: 'Kilometres and metres, or miles and feet.' },
+  },
+  run({ input, units }) {
+    const read = readGeoFile(input as FileData);
+    const stats = trackStats(read.fc);
+    if (stats.lines.length === 0) throw new ToolError(`${(input as FileData).name} has no tracks or lines, only ${stats.waypoints} point${stats.waypoints === 1 ? '' : 's'}`);
+    const u = units as 'metric' | 'imperial';
+    const svg = profileSvg(stats, u);
+    return {
+      text: statsText(stats, u),
+      data: {
+        format: read.format, lines: stats.lines.length, points: stats.points, metres: round(stats.metres, 1), gainMetres: round(stats.gain, 1), lossMetres: round(stats.loss, 1),
+        ...(stats.minEle !== undefined ? { minElevation: stats.minEle, maxElevation: stats.maxEle } : {}),
+        ...(stats.seconds !== undefined ? { seconds: stats.seconds, start: stats.start, end: stats.end } : {}),
+        bounds: stats.bounds, waypoints: stats.waypoints, ...(svg ? { svg } : {}),
+      },
+    };
+  },
+};

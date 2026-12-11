@@ -175,8 +175,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   const name = alias?.name ?? tool.name;
   const live = runsLive(tool);
   // Options that send something over the network are not on the form, which runs as you type;
-  // the page offers them as a button of their own (see extras below).
-  const fields = Object.entries(tool.params).filter(([, param]) => !param.online).map(([key, param]) => field(key, param, alias?.preset?.[key]));
+  // the page offers them as a button of their own (see extras below). Options for agents only stay off too.
+  const fields = Object.entries(tool.params).filter(([, param]) => !param.online && !param.agentOnly).map(([key, param]) => field(key, param, alias?.preset?.[key]));
 
   const status = h('span', { className: 'status', textContent: live ? 'Type to see the result' : 'No output yet', attrs: { role: 'status' } });
   const bar = h('div', { className: 'pane-head bar' }, h('span', { className: 'eyebrow', textContent: 'Result' }), status);

@@ -3,6 +3,7 @@ import { coordinateConverter, distanceBetween, geohash, polylineCodec } from '..
 import { csvGeoJson, geoConverter, geojsonValidator, gpxMergeSplit, wktConvert } from '../engines/geo/formats.ts';
 import { shapefileConvert } from '../engines/geo/shapefile.ts';
 import { fitToGpx } from '../engines/geo/fit.ts';
+import { gpxTrackStats } from '../engines/geo/track.ts';
 
 // Maps and GPS: coordinates, distances and the common map file formats, all worked out
 // locally. No map tiles are loaded and nothing is looked up online.
@@ -22,6 +23,9 @@ export const geoTools: Tool[] = [
   defineTool(fitToGpx, { id: 'fit-to-gpx', name: 'FIT and TCX to GPX Converter', category: 'data',
     description: 'Turn a Garmin, Wahoo or Zwift .fit activity, or a .tcx file, into GPX with times, elevation, heart rate, cadence and power, to move a ride or run.',
     keywords: ['fit to gpx', 'tcx to gpx', 'garmin fit file', 'strava export', 'convert fit file', 'zwift'] }),
+  defineTool(gpxTrackStats, { id: 'gpx-track-stats', name: 'GPX Track Distance and Elevation', category: 'data',
+    description: 'Distance, climb and descent, elevation range, moving time and bounds of the tracks in a GPX, KML or GeoJSON file, with an elevation profile chart.',
+    keywords: ['gpx distance', 'elevation gain', 'gpx elevation profile', 'track length', 'total ascent', 'gpx analyzer', 'route stats'] }),
   defineTool(gpxMergeSplit, { id: 'gpx-merge-split', name: 'GPX Merge and Split', category: 'data',
     description: 'Join several GPX files into one track (in time order), or split one into a file per track, per segment, per day or into equal parts.',
     keywords: ['merge gpx files', 'join gpx', 'combine gpx tracks', 'split gpx', 'gpx joiner', 'cut gpx'] }),

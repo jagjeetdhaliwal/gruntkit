@@ -255,3 +255,142 @@ test('Have I Been Pwned failing, unreachable or answering nonsense gives a 502 i
     }
   }
 });
+
+// ----- /api/rates -----
+
+const CURRENCIES = [
+  { iso_code: 'EUR', name: 'Euro', type: 'currency' },
+  { iso_code: 'USD', name: 'United States Dollar', type: 'currency' },
+  { iso_code: 'GBP', name: 'British Pound', type: 'currency' },
+  { iso_code: 'BTC', name: 'Bitcoin', type: 'crypto' },
+  ...Array.from({ length: 20 }, (_, i) => ({ iso_code: `X${String.fromCharCode(65 + i)}A`, name: `Filler ${i}`, type: 'currency' })),
+];
+const LATEST = [
+  { date: '2026-12-11', base: 'EUR', quote: 'EUR', rate: 1 },
+  { date: '2026-12-11', base: 'EUR', quote: 'USD', rate: 1.17 },
+  { date: '2026-12-10', base: 'EUR', quote: 'GBP', rate: 0.87 },
+  { date: '2026-12-11', base: 'EUR', quote: 'BTC', rate: 0.00001 },
+];
+function fakeFrankfurter(answer: (url: string) => unknown = () => LATEST) {
+  const calls: Upstream[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({ url, headers: new Headers(init?.headers) });
+    return Response.json(url.endsWith('/currencies') ? CURRENCIES : answer(url));
+  }) as typeof fetch;
+  return { calls, restore: () => { globalThis.fetch = original; } };
+}
+const rates = (path = '', address = `192.0.2.${++ip % 250}`) => new Request(`https://gruntkit.com/api/rates${path}`, { headers: { 'CF-Connecting-IP': address } });
+
+test('the latest rate table is a compact euro table of national currencies, cached at the edge', async () => {
+  const upstream = fakeFrankfurter();
+  try {
+    const response = await call(rates(), env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('X-Cache'), 'MISS');
+    assert.deepEqual(await response.json(), {
+      source: 'Frankfurter', url: 'https://frankfurter.dev', base: 'EUR', date: '2026-12-11',
+      rates: { EUR: 1, GBP: 0.87, USD: 1.17 }, dates: { GBP: '2026-12-10' },
+      names: { EUR: 'Euro', GBP: 'British Pound', USD: 'United States Dollar' },
+    });
+    assert.deepEqual(upstream.calls.map((c) => c.url), ['https://api.frankfurter.dev/v2/currencies', 'https://api.frankfurter.dev/v2/rates?base=EUR']);
+    assert.match(upstream.calls[1]!.headers.get('User-Agent')!, /gruntkit\.com/);
+    assert.equal(store.get('https://gruntkit.com/api/rates')?.headers.get('Cache-Control'), 'public, max-age=10800');
+    const again = await call(rates(), env);
+    assert.equal(again.headers.get('X-Cache'), 'HIT');
+    assert.equal(upstream.calls.length, 2);
+  } finally {
+    upstream.restore();
+  }
+});
+
+test('a past day is asked for by date and kept for 30 days; impossible dates are refused without asking', async () => {
+  const upstream = fakeFrankfurter((url) => (url.includes('date=2024-01-02') ? LATEST.map((row) => ({ ...row, date: '2024-01-02' })) : []));
+  try {
+    const response = await call(rates('/2024-01-02'), env);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json() as { date: string }).date, '2024-01-02');
+    assert.ok(upstream.calls.some((c) => c.url === 'https://api.frankfurter.dev/v2/rates?base=EUR&date=2024-01-02'));
+    assert.equal(store.get('https://gruntkit.com/api/rates/2024-01-02')?.headers.get('Cache-Control'), 'public, max-age=2592000');
+    const before = upstream.calls.length;
+    for (const day of ['/1998-12-31', '/2024-02-30', '/2999-01-01']) assert.equal((await call(rates(day), env)).status, 400, day);
+    assert.equal(await (await call(rates('/2024-01-0x'), env)).text(), 'asset', 'not a rates path: served as an asset');
+    assert.equal(upstream.calls.length, before);
+    assert.equal((await call(rates('/2000-01-01'), env)).status, 404, 'no rows for that day');
+  } finally {
+    upstream.restore();
+  }
+});
+
+test('a series names only a listed base and range, and comes back as columns', async () => {
+  const rows = [
+    { date: '2026-11-01', base: 'USD', quote: 'EUR', rate: 0.9 }, { date: '2026-11-01', base: 'USD', quote: 'GBP', rate: 0.8 },
+    { date: '2026-12-01', base: 'USD', quote: 'EUR', rate: 0.88 }, { date: '2026-12-01', base: 'USD', quote: 'BTC', rate: 0.00001 },
+  ];
+  const upstream = fakeFrankfurter(() => rows);
+  try {
+    const response = await call(rates('/series/usd/1y'), env);
+    assert.equal(response.status, 200);
+    const body = await response.json() as { base: string; group: string; dates: string[]; rates: Record<string, (number | null)[]> };
+    assert.equal(body.base, 'USD');
+    assert.equal(body.group, 'week');
+    assert.deepEqual(body.dates, ['2026-11-01', '2026-12-01']);
+    assert.deepEqual(body.rates, { EUR: [0.9, 0.88], GBP: [0.8, null], USD: [1, 1] });
+    const asked = upstream.calls.find((c) => c.url.includes('/rates?'))!.url;
+    assert.match(asked, /^https:\/\/api\.frankfurter\.dev\/v2\/rates\?base=USD&from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}&group=week$/);
+    const before = upstream.calls.length;
+    assert.equal((await call(rates('/series/XYZ/1y'), env)).status, 400);
+    assert.equal((await call(rates('/series/USD/2y'), env)).status, 400);
+    assert.equal(upstream.calls.length, before);
+  } finally {
+    upstream.restore();
+  }
+});
+
+test('Frankfurter failing or sending nonsense gives a 502, and nothing is cached', async () => {
+  for (const answer of [() => { throw new TypeError('fetch failed'); }, () => ({ not: 'a list' })]) {
+    const upstream = fakeFrankfurter(answer as () => unknown);
+    try {
+      const response = await call(rates(), env);
+      assert.equal(response.status, 502);
+      assert.ok(!store.has('https://gruntkit.com/api/rates'));
+    } finally {
+      upstream.restore();
+    }
+  }
+  const post = await call(new Request('https://gruntkit.com/api/rates', { method: 'POST' }), env);
+  assert.equal(post.status, 405);
+});
+
+// ----- /vendor/ -----
+
+test('vendor files come only from the allow-list, and the basemap answers range requests', async () => {
+  const bytes = new TextEncoder().encode('PMTiles0123456789');
+  const asked: string[] = [];
+  const media = {
+    get: async (key: string, options: { range?: Headers }) => {
+      asked.push(key);
+      if (key !== 'protomaps/20261210/world-z6.pmtiles') return null;
+      const header = options.range?.get('Range');
+      const m = header ? /bytes=(\d+)-(\d+)/.exec(header) : null;
+      const [start, end] = m ? [Number(m[1]), Number(m[2])] : [0, bytes.length - 1];
+      return { body: new Blob([bytes.slice(start, end + 1)]).stream(), size: bytes.length, httpEtag: '"p1"', range: m ? { offset: start, length: end - start + 1 } : undefined };
+    },
+  };
+  const withMedia = { ...env, MEDIA: media };
+  const part = await worker.fetch(new Request('https://gruntkit.com/vendor/protomaps/20261210/world-z6.pmtiles', { headers: { Range: 'bytes=0-6' } }), withMedia, ctx);
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('Content-Range'), `bytes 0-6/${bytes.length}`);
+  assert.equal(part.headers.get('Content-Length'), '7');
+  assert.equal(part.headers.get('Accept-Ranges'), 'bytes');
+  assert.equal(part.headers.get('Content-Type'), 'application/vnd.pmtiles');
+  assert.equal(await part.text(), 'PMTiles');
+  const whole = await worker.fetch(new Request('https://gruntkit.com/vendor/protomaps/20261210/world-z6.pmtiles'), withMedia, ctx);
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get('Content-Length'), String(bytes.length));
+  for (const path of ['/vendor/protomaps/latest/world-z6.pmtiles', '/vendor/protomaps/20261210/other.pmtiles', '/vendor/secrets/1.0.0/key.txt', '/vendor/ffmpeg/0.12.10/ffmpeg-core.exe']) {
+    assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), withMedia, ctx)).status, 404, path);
+  }
+  assert.deepEqual(asked, ['protomaps/20261210/world-z6.pmtiles', 'protomaps/20261210/world-z6.pmtiles']);
+});

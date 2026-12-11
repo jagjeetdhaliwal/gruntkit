@@ -159,3 +159,31 @@ is not a dictionary word starts with a capital (`Abreu2`, `Couldn't2`). A `~` be
 a pronunciation other than the word's first (main) one in the dictionary (`read~1` under `IY D`);
 one with the same sound and count as the main one is left out. `parsePronunciations` in
 `src/engines/everyday/pronounce.ts` reads it back.
+
+# cpi-inflation.txt: yearly consumer-price inflation from the World Bank
+`cpi-inflation.txt` feeds the `inflation-by-country` tool. It is built by
+`node scripts/build-inflation.ts cpi.json countries.json` from two World Bank API downloads (the
+commands are at the top of the script).
+- Source: World Bank, World Development Indicators, indicator FP.CPI.TOTL.ZG, "Inflation, consumer
+  prices (annual %)", https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG; last updated 2026-11-11,
+  downloaded 2026-12-11 (SHA-256 of cpi.json `515845767eafdfdf3ddcdd39ba802729e2d9a3c05621165fae835155bb1658fd`,
+  of countries.json `c9acf3932785191a649cbc04c3056af4cf64a236e5c3b49d49be25ddb0440bce`).
+- Licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  Attribution: The World Bank. Values are rounded to 4 decimal places; nothing else is changed.
+- Coverage: 237 economies (countries and the World Bank's groups such as World), 1960-2025; each
+  economy's own years vary, and a few have gaps.
+- Size: 88,500 bytes, 40,463 gzipped. Node reads it from disk and the website fetches it as a
+  separate file, both only when the tool runs.
+## Encoding
+Lines starting with `#` are comments. `@years FIRST LAST` and `@updated DATE` describe the whole
+file. Each other line is `ISO3|ISO2|name|kind|start|values`: kind is `c` for a country or `a` for a
+group; values are the percent for each year from `start`, separated by commas, empty for a year
+without a figure.
+
+# The GPX viewer's basemap (not in this repository)
+The `gpx-viewer` app draws tracks over a world map from a Protomaps build
+(https://docs.protomaps.com/basemaps/downloads) cut to zoom 0-6 with the pmtiles CLI, about 45 MB.
+It is served from the R2 bucket at `/vendor/protomaps/<build date>/world-z6.pmtiles` (see
+`scripts/upload-vendor.ts`) and never from a third-party tile server. Map data © OpenStreetMap
+contributors, under the Open Database Licence (https://www.openstreetmap.org/copyright); the map
+says so in its corner.

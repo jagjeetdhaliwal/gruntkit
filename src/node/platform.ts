@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { ToolError } from '../errors.ts';
 import type { Graphics, PdfAssets, PdfReader, Platform, Surface } from '../platform.ts';
 import { fetchPwnedRange } from '../engines/convert/pwned.ts';
+import { cachedRates, fetchRates } from '../engines/money/rates-fetch.ts';
 import { nodeMedia } from './media.ts';
 import { typescriptCheck } from './typescript.ts';
 
@@ -73,13 +74,16 @@ export function nodePlatform(): Promise<Platform> {
     const pwnedRange = (prefix: string) => fetchPwnedRange(prefix);
     // The word list sits in src/data (dist/data once built) beside this file's folder.
     const wordList = () => readFile(new URL('../data/words.txt', import.meta.url), 'utf8');
+    // Exchange-rate tables come from gruntkit.com/api/rates (whole tables only), when a currency tool runs without --rates.
+    const exchangeRates = cachedRates((path) => fetchRates(path));
+    const cpiInflation = () => readFile(new URL('../data/cpi-inflation.txt', import.meta.url), 'utf8');
     const babyNames = () => readFile(new URL('../data/baby-names.txt', import.meta.url), 'utf8');
     const icons = () => readFile(new URL('../data/lucide-icons.txt', import.meta.url), 'utf8');
     // OpenPGP.js as published (dist/node/openpgp.mjs), read only when a PGP tool runs.
     const openpgp = () => import('openpgp');
     const pronunciations = () => readFile(new URL('../data/cmudict-rhymes.txt', import.meta.url), 'utf8');
     // The native TypeScript compiler, started only when a check runs (see typescript.ts).
-    const shared = { pdfReader, media, pwnedRange, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };
+    const shared = { pdfReader, media, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;

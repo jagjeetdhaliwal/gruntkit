@@ -76,7 +76,8 @@ The audio and video tools load the ffmpeg.wasm core from `/vendor/ffmpeg/<versio
 
 ```sh
 npx wrangler r2 bucket create gruntkit-media   # first time only
-node scripts/upload-ffmpeg.ts                  # uploads ffmpeg-core.js and ffmpeg-core.wasm (--dry-run prints the commands)
+node scripts/upload-vendor.ts ffmpeg           # uploads ffmpeg-core.js and ffmpeg-core.wasm (--dry-run prints the commands)
+node scripts/upload-vendor.ts protomaps        # uploads the GPX viewer's world basemap from vendor-build/ (see the script)
 ```
 
 `vite dev`, `vite preview` and the browser tests serve the same paths from `node_modules` (see `web/vite.config.ts`).
@@ -99,6 +100,10 @@ Create it in the dashboard (AI → AI Search → Create, namespace `default`). `
 Leave the instance's public endpoint off. Its widgets search as the visitor types, which would send every keystroke to Cloudflare and load a third-party script, and its `/mcp` only searches page text; `gruntkit mcp` already finds tools on the agent's own machine and runs them.
 
 Wrangler's `r2` and `ai-search` commands do not read `account_id` from `wrangler.jsonc`; when the login can see several accounts, set `CLOUDFLARE_ACCOUNT_ID` to the one in that file.
+
+### Exchange rates
+
+The currency tools (`currency-converter`, `historical-exchange-rates`, `currency-chart` and the pair pages such as `/usd-to-inr`) read whole rate tables from `/api/rates`, which `web/worker.js` builds from [Frankfurter](https://frankfurter.dev) (reference rates from central banks; free, no key, caching encouraged) and caches at the edge: the latest table for 3 hours, a past day (`/api/rates/<YYYY-MM-DD>`) for 30 days, and a series (`/api/rates/series/<BASE>/<RANGE>`, for a fixed list of bases and ranges) for 6 hours. Only national currencies are passed on; Frankfurter's crypto and metal quotes are dropped. A request names only which table, never an amount or anything else typed. The CLI and MCP server ask `https://gruntkit.com/api/rates`, or take a table with `--rates`; the engines are pure functions over the table, so their examples and tests run offline. No setup is needed.
 
 ## Browser tests
 

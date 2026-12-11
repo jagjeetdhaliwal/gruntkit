@@ -25,7 +25,7 @@ export const APP_IDS = [
   'times-table-practice',
   'tally-counter', 'scoreboard', 'chess-clock', 'bingo-caller',
   'ruler', 'protractor', 'reading-ruler', 'responsive-tester',
-  'epub-reader', 'comic-reader', 'model-viewer-3d',
+  'epub-reader', 'comic-reader', 'model-viewer-3d', 'gpx-viewer',
   'subtitle-editor', 'speaker-test', 'sound-meter', 'hearing-test', 'spectrum-analyzer', 'virtual-piano', 'drum-machine', 'ear-trainer',
   'todo-list', 'kanban-board', 'habit-tracker', 'mind-map', 'diagram-editor', 'teleprompter', 'markdown-slides',
   'reaction-time-test', 'dead-pixel-test', 'refresh-rate-test', 'mouse-test', 'gamepad-tester', 'breathing-exercise', 'photo-booth',

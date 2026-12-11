@@ -10,3 +10,5 @@ web/public/typescript-lib
 test-results
 playwright-report
 .cache
+# Large vendor files built locally for R2 (see scripts/upload-vendor.ts)
+vendor-build
