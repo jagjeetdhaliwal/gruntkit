@@ -390,8 +390,12 @@ class Reader {
     sink.image({ kind: 'imageSource', file, ...(width > 0 && height > 0 ? { width, height } : {}) });
   }
 
+  /** Tables being converted, for the nesting limit. */
+  private tableDepth = 0;
+
   private table(tbl: XmlEl): TableBlock {
     this.counts.tables++;
+    this.tableDepth++;
     const rows: TableCell[][] = [];
     let headerRows = 0;
     const addRow = (tr: XmlEl) => {
@@ -405,7 +409,7 @@ class Reader {
         const span = Math.max(Number(child(tcPr, 'w:gridSpan')?.attrs['w:val'] ?? 1) || 1, 1);
         const merge = child(tcPr, 'w:vMerge');
         const mergeUp = merge !== undefined && (merge.attrs['w:val'] ?? 'continue') === 'continue';
-        row.push({ content: mergeUp ? [] : cellContent(this.blocks(tc)), span, mergeUp });
+        row.push({ content: mergeUp ? [] : cellContent(this.blocks(tc), this.tableDepth < MAX_NESTED_TABLES), span, mergeUp });
       };
       const walk = (parent: XmlEl) => {
         for (const node of elements(parent)) {
@@ -427,16 +431,20 @@ class Reader {
       }
     };
     walkRows(tbl);
+    this.tableDepth--;
     return { kind: 'table', rows, headerRows };
   }
 }
+
+/** Tables nested deeper than this become text, one line per row. */
+const MAX_NESTED_TABLES = 8;
 
 const KEPT = 'Carried over: paragraphs, heading styles (as six heading sizes), bold, italic, underline, strikethrough, superscript and subscript, all-caps, centred and right-aligned paragraphs, '
   + 'bulleted and numbered lists with their numbering (decimal, letters, roman; every bullet is drawn as a round bullet), tables with merged cells and repeated header rows, manual page breaks and section breaks, '
   + 'hyperlinks as their text followed by the address in brackets, footnotes and endnotes as a numbered "Notes" list at the end, and embedded images (PNG and JPEG as they are, other formats if this environment can decode them), each on its own line.';
 const DROPPED = 'Dropped: fonts, font sizes, colours and highlighting, tabs and indents (a tab becomes a space), columns, headers and footers, page size and margins of the source, text boxes, shapes, charts and SmartArt, '
   + 'equations (shown as "[equation]"), comments, hidden text, and fields as live fields (the result text stored in the file is printed, so a table of contents shows the page numbers Word last computed). '
-  + 'Tracked changes are printed as if all were accepted: inserted text is kept and deleted text is left out. A table inside a table cell is reduced to one line per row.';
+  + 'Tracked changes are printed as if all were accepted: inserted text is kept and deleted text is left out. A table inside a table cell is laid out as a table in that cell, up to 8 levels deep (deeper ones are reduced to one line per row).';
 
 export const docxToPdf: Engine = {
   id: 'docx-to-pdf',

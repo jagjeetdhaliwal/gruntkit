@@ -4,6 +4,7 @@ import type { El, Node } from '../text/html.ts';
 import { newPdf, pdfResult, plural } from '../pdf/util.ts';
 import { cellContent, checkPage, cleanBlocks, formatCounter, makeStyle, pageParams, pageSize, renderBlocks, replacedNote, resolveImages, spansText } from './layout.ts';
 import type { Align, Block, CounterKind, Rgb, Span, TableBlock, TableCell, TextBlock } from './layout.ts';
+import { SIDES, type BorderSide, type BorderStyle, type Borders, type Side } from './borders.ts';
 
 // HTML as a document: a stated subset of elements laid out as headings, paragraphs, lists, tables
 // and images. There is no CSS and nothing is fetched.
@@ -226,6 +227,12 @@ interface Css {
   tableAlign?: 'center' | 'right';
   background?: Rgb;
   width?: number;
+  /** Border declarations (border, border-top, border-width and the rest), in the order given. */
+  borders?: [string, string][];
+  /** border-collapse: true for collapse, false for separate. */
+  collapse?: boolean;
+  /** border-spacing, horizontal and vertical, in points. */
+  spacing?: [number, number];
 }
 
 function readCss(el: El): Css {
@@ -274,11 +281,116 @@ function readCss(el: El): Css {
       case 'page-break-before': case 'break-before': if (v === 'always' || v === 'page') css.breakBefore = true; break;
       case 'page-break-after': case 'break-after': if (v === 'always' || v === 'page') css.breakAfter = true; break;
       case 'width': { const n = parseLength(v); if (n !== undefined && n > 0) css.width = n; break; }
+      case 'border-collapse': if (v === 'collapse') css.collapse = true; else if (v === 'separate') css.collapse = false; break;
+      case 'border-spacing': {
+        const parts = v.split(/\s+/).map(borderLength);
+        if (parts.length <= 2 && parts.every((n) => n !== undefined)) css.spacing = [Math.min(parts[0]!, 30), Math.min(parts[1] ?? parts[0]!, 30)];
+        break;
+      }
+      default: if (property.startsWith('border')) (css.borders ??= []).push([property, v]);
     }
   }
   if (el.name === 'table' && declared.get('margin-left') === 'auto') css.tableAlign = declared.get('margin-right') === 'auto' ? 'center' : 'right';
   return css;
 }
+
+// ---------------------------------------------------------------------------
+// Table borders: the border shorthands and longhands, the old border, bordercolor and cellspacing
+// attributes, and border-collapse. Only widths in px or pt (and thin, medium, thick), the styles
+// below and colours parseColor accepts are taken; a declaration with anything else is ignored whole.
+
+/** A border as declared so far: what is not given stays at the CSS initial value (medium, none, the text colour). */
+interface BorderDraft { width?: number; style?: BorderStyle; color?: Rgb }
+type BorderDrafts = Partial<Record<Side, BorderDraft>>;
+
+const BORDER_KEYWORDS: Record<string, number> = { thin: 0.75, medium: 2.25, thick: 3.75 };
+const MAX_BORDER = 9;
+
+/** A border width or spacing in points: px (also a bare number) or pt, at most 9 pt. */
+function borderLength(value: string): number | undefined {
+  if (Object.hasOwn(BORDER_KEYWORDS, value)) return BORDER_KEYWORDS[value];
+  const m = /^(\d+(?:\.\d+)?|\.\d+)(px|pt)?$/.exec(value);
+  if (!m) return undefined;
+  const n = Number(m[1]) * (m[2] === 'pt' ? 1 : 0.75);
+  return Math.min(n, MAX_BORDER);
+}
+
+function borderStyleWord(value: string): BorderStyle | undefined {
+  if (value === 'none' || value === 'hidden' || value === 'solid' || value === 'dashed' || value === 'dotted' || value === 'double') return value;
+  // The 3-D styles are drawn as solid lines.
+  if (value === 'groove' || value === 'ridge' || value === 'inset' || value === 'outset') return 'solid';
+  return undefined;
+}
+
+const borderTokens = (value: string): string[] => value.match(/rgba?\([^)]*\)|[^\s]+/g) ?? [];
+
+/** A border shorthand ("1px solid red" in any order); undefined when any part is not understood. */
+function borderShorthand(value: string): BorderDraft | undefined {
+  const draft: BorderDraft = {};
+  for (const token of borderTokens(value)) {
+    const width = borderLength(token);
+    const style = borderStyleWord(token);
+    const color = token === 'currentcolor' ? undefined : parseColor(token);
+    if (width !== undefined && draft.width === undefined) draft.width = width;
+    else if (style !== undefined && draft.style === undefined) draft.style = style;
+    else if ((color !== undefined || token === 'currentcolor') && !('color' in draft)) draft.color = color;
+    else return undefined;
+  }
+  // A shorthand resets what it leaves out.
+  return { width: draft.width, style: draft.style ?? 'none', color: draft.color };
+}
+
+/** One to four values for top, right, bottom and left, as CSS repeats them. */
+function fourSides<T>(values: T[]): Record<Side, T> | undefined {
+  if (values.length < 1 || values.length > 4) return undefined;
+  const [top, right = top, bottom = top, left = right] = values;
+  return { top: top!, right: right!, bottom: bottom!, left: left! };
+}
+
+/** Apply border declarations, in order, to the drafts of the four sides. */
+function applyBorders(drafts: BorderDrafts, declarations: readonly [string, string][]): void {
+  const set = (side: Side, part: keyof BorderDraft, value: unknown) => { drafts[side] = { ...drafts[side], [part]: value }; };
+  for (const [property, value] of declarations) {
+    if (property === 'border') {
+      const draft = borderShorthand(value);
+      if (draft) for (const side of SIDES) drafts[side] = { ...draft };
+      continue;
+    }
+    const m = /^border(?:-(top|right|bottom|left))?(?:-(width|style|color))?$/.exec(property);
+    if (!m) continue;
+    const side = m[1] as Side | undefined;
+    const part = m[2] as 'width' | 'style' | 'color' | undefined;
+    if (side && !part) {
+      const draft = borderShorthand(value);
+      if (draft) drafts[side] = draft;
+      continue;
+    }
+    if (!part) continue;
+    const parse = (token: string): unknown => (part === 'width' ? borderLength(token) : part === 'style' ? borderStyleWord(token) : token === 'currentcolor' ? null : parseColor(token));
+    const values = (side ? [value] : borderTokens(value)).map(parse);
+    if (values.some((one) => one === undefined)) continue;
+    if (side) { set(side, part, values[0] ?? undefined); continue; }
+    const all = fourSides(values);
+    if (all) for (const each of SIDES) set(each, part, all[each] ?? undefined);
+  }
+}
+
+/** The borders the drafts describe; a side with no style, "none" or no width has none. */
+function finishBorders(drafts: BorderDrafts, textColor: Rgb): Borders {
+  const out: Borders = {};
+  for (const side of SIDES) {
+    const draft = drafts[side];
+    if (!draft?.style || draft.style === 'none') continue;
+    const border: BorderSide = { width: draft.width ?? BORDER_KEYWORDS.medium!, style: draft.style, color: draft.color ?? textColor };
+    if (border.width > 0 || border.style === 'hidden') out[side] = border;
+  }
+  return out;
+}
+
+const BLACK: Rgb = [0, 0, 0];
+const ATTRIBUTE_GREY: Rgb = [0.5, 0.5, 0.5];
+/** Tables nested deeper than this become text, one line per row. */
+const MAX_NESTED_TABLES = 8;
 
 /** Elements whose alignment, indent and page breaks apply to the paragraphs inside them. */
 const ALIGNABLE = new Set([...BLOCKS, 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'ul', 'ol', 'blockquote', 'dl', 'dd', 'dt', 'pre']);
@@ -325,6 +437,8 @@ class Converter {
   private heading: number | undefined;
   private align: Align | undefined;
   private depth = 0;
+  /** For each table being converted, outermost first: whether it uses the CSS border model. */
+  private tables: boolean[] = [];
 
   /** Convert nodes into blocks with a fresh output list (used for the document and for each table cell). */
   convert(nodes: readonly Node[]): Block[] {
@@ -551,6 +665,28 @@ class Converter {
     const block: TableBlock = { kind: 'table', rows: [], headerRows: 0 };
     const tableCss = readCss(table);
     if (tableCss.tableAlign) block.align = tableCss.tableAlign;
+    // The CSS border model applies once the table, a row or a cell says anything about borders, and
+    // to every table nested in one that does; other tables get the usual light grid.
+    const attrs = table.attrs;
+    const rowCss = ordered.map((row) => (row.el.attrs.style ? readCss(row.el) : undefined));
+    const cellEls = ordered.map((row) => row.el.children.filter((node): node is El => isEl(node) && (node.name === 'td' || node.name === 'th')));
+    const cellCss = cellEls.map((cells) => cells.map(readCss));
+    const own = 'border' in attrs || tableCss.borders !== undefined || tableCss.collapse !== undefined
+      || rowCss.some((css) => css?.borders) || cellCss.some((row) => row.some((css) => css.borders));
+    const explicit = own || this.tables.some(Boolean);
+    // The border attribute: a frame of that many pixels and one-pixel lines round every cell.
+    const attrBorder = 'border' in attrs ? Math.min(Math.max(Number.parseInt(attrs.border!, 10), 0), 12) : 0;
+    const frameWidth = 'border' in attrs && Number.isNaN(Number.parseInt(attrs.border!, 10)) ? 1 : attrBorder;
+    const borderColor = parseColor(attrs.bordercolor) ?? ATTRIBUTE_GREY;
+    const textColor = tableCss.span.color ?? BLACK;
+    const cellBase = (): BorderDrafts => (frameWidth > 0 ? Object.fromEntries(SIDES.map((side) => [side, { width: 0.75, style: 'solid', color: borderColor }])) : {});
+    if (explicit) {
+      const drafts: BorderDrafts = frameWidth > 0 ? Object.fromEntries(SIDES.map((side) => [side, { width: frameWidth * 0.75, style: 'solid', color: borderColor }])) : {};
+      applyBorders(drafts, tableCss.borders ?? []);
+      const spacingAttr = attrs.cellspacing !== undefined ? borderLength(attrs.cellspacing.trim().toLowerCase()) : undefined;
+      const spacing = tableCss.spacing ?? (spacingAttr !== undefined ? [Math.min(spacingAttr, 30), Math.min(spacingAttr, 30)] as [number, number] : [1.5, 1.5] as [number, number]);
+      block.frame = { borders: finishBorders(drafts, textColor), collapse: tableCss.collapse === true, spacing };
+    }
     // Column widths from <col> elements (with span), used when every column has one.
     const widths: number[] = [];
     for (const node of table.children) {
@@ -562,9 +698,12 @@ class Converter {
       }
     }
     if (widths.length && widths.every((width) => width > 0)) block.columnWidths = widths;
-    // Cells that span rows hold their columns in the rows below (with the shading of the cell they continue).
+    // Cells that span rows hold their columns in the rows below (with the shading and borders of the cell they continue).
     const held: number[] = [];
     const heldShade: (Rgb | undefined)[] = [];
+    const heldBorders: (Borders | undefined)[] = [];
+    this.tables.push(explicit);
+    const keepTables = this.tables.length < MAX_NESTED_TABLES;
     for (const [index, row] of ordered.entries()) {
       const cells: TableCell[] = [];
       let column = 0;
@@ -572,32 +711,55 @@ class Converter {
         while ((held[column] ?? 0) > 0) {
           held[column]!--;
           const shade = heldShade[column];
-          cells.push({ content: [], mergeUp: true, ...(shade ? { shade } : {}) });
+          const borders = heldBorders[column];
+          cells.push({ content: [], mergeUp: true, ...(shade ? { shade } : {}), ...(borders ? { borders } : {}) });
           column++;
         }
       };
-      const cellEls = row.el.children.filter((node): node is El => isEl(node) && (node.name === 'td' || node.name === 'th'));
-      for (const cell of cellEls) {
+      const rowDrafts: BorderDrafts = {};
+      if (explicit && rowCss[index]?.borders) applyBorders(rowDrafts, rowCss[index]!.borders!);
+      const rowBorders = finishBorders(rowDrafts, rowCss[index]?.span.color ?? textColor);
+      const els = cellEls[index]!;
+      els.forEach((cell, c) => {
         fillHeld();
         const span = Math.min(Math.max(Number.parseInt(cell.attrs.colspan ?? '1', 10) || 1, 1), 1000);
         const down = Math.min(Math.max(Number.parseInt(cell.attrs.rowspan ?? '1', 10) || 1, 1), 65534);
-        const css = readCss(cell);
-        const content = cellContent(this.convert(cell.children));
+        const css = cellCss[index]![c]!;
+        const content = cellContent(this.convert(cell.children), keepTables);
         const item: TableCell = { content, span, header: cell.name === 'th' };
         if (css.background) item.shade = css.background;
         if (css.align === 'center' || css.align === 'right') item.align = css.align;
+        let borders: Borders | undefined;
+        if (explicit) {
+          const drafts = cellBase();
+          applyBorders(drafts, css.borders ?? []);
+          borders = finishBorders(drafts, css.span.color ?? rowCss[index]?.span.color ?? textColor);
+          // A row's borders reach its cells: top and bottom of each, left of the first and right of the last.
+          for (const side of SIDES) {
+            const border = rowBorders[side];
+            if (!border) continue;
+            if ((side === 'left' && c > 0) || (side === 'right' && c < els.length - 1)) continue;
+            if (!borders[side]) borders[side] = border;
+          }
+          item.borders = borders;
+        }
         cells.push(item);
         if (down > 1) {
           // A spanning cell is held as single columns below; the first carries the width.
-          for (let k = 0; k < span; k++) { held[column + k] = down - 1; heldShade[column + k] = css.background; }
+          for (let k = 0; k < span; k++) {
+            held[column + k] = down - 1;
+            heldShade[column + k] = css.background;
+            heldBorders[column + k] = borders ? { ...borders, ...(k > 0 ? { left: undefined } : {}), ...(k < span - 1 ? { right: undefined } : {}) } : undefined;
+          }
         }
         column += span;
-      }
+      });
       fillHeld();
-      const allHead = cellEls.length > 0 && cellEls.every((cell) => cell.name === 'th');
+      const allHead = els.length > 0 && els.every((cell) => cell.name === 'th');
       if ((row.head || allHead) && block.headerRows === index) block.headerRows = index + 1;
       block.rows.push(cells);
     }
+    this.tables.pop();
     if (block.headerRows === block.rows.length) block.headerRows = 0; // A table of header cells only has nothing to repeat them over.
     this.counts.tables++;
     this.out.push(block);

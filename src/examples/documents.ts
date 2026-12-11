@@ -2,7 +2,7 @@ import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { writeCfb, type CfbInput } from '../engines/files/cfb.ts';
 import { compressRtf } from '../engines/office/rtf-compressed.ts';
 import { addFixture } from './fixtures.ts';
-import { RTF_TABLE } from './rtf-samples.ts';
+import { RTF_NESTED, RTF_TABLE } from './rtf-samples.ts';
 import type { Examples } from './types.ts';
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
@@ -141,6 +141,7 @@ const rtfOnlyMsg = (rtf: string): CfbInput => ({
 addFixture('msg-rtf', async () => ({ name: 'budget.msg', type: 'application/vnd.ms-outlook', bytes: writeCfb(rtfOnlyMsg(RTF_FROM_HTML)) }));
 addFixture('msg-rtf-native', async () => ({ name: 'notes.msg', type: 'application/vnd.ms-outlook', bytes: writeCfb(rtfOnlyMsg(RTF_NATIVE)) }));
 addFixture('msg-rtf-table', async () => ({ name: 'sales.msg', type: 'application/vnd.ms-outlook', bytes: writeCfb(rtfOnlyMsg(RTF_TABLE)) }));
+addFixture('msg-rtf-nested', async () => ({ name: 'status.msg', type: 'application/vnd.ms-outlook', bytes: writeCfb(rtfOnlyMsg(RTF_NESTED)) }));
 
 const TABLE_HTML = `<p>Sales by region:</p>
 <table style="border-collapse:collapse;margin-left:auto;margin-right:auto">
@@ -213,6 +214,16 @@ export const documentsExamples: Examples = {
         files: { count: 1, type: 'application/pdf', pdfText: ['Sales by region:', 'Quarter', 'Sales', 'North', 'South', 'Q1', '120', '95', 'Totals follow.'] },
       },
       source: 'the table is laid out with its column widths, colspan, rowspan, shading and centring; checked by rendering the page',
+    },
+    {
+      title: 'an Outlook .msg whose RTF body (from Word) has a table nested in a table cell, with its own borders',
+      args: { input: { fixture: 'msg-rtf-nested' } },
+      expect: {
+        contains: ['Body: HTML, converted from the compressed RTF body'],
+        data: { body: 'html', bodySource: 'rtf' },
+        files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Project status, week 12', 'Team', 'Work in progress', 'Platform', 'Item', 'Owner', 'Due', 'Login page', 'Ada', '14 March', 'Search', 'Grace', 'overdue', 'Two items left this week.', 'Design', 'Next review on Friday.'] },
+      },
+      source: 'the inner table is laid out inside the outer cell with its 0.5pt blue lines, the 1.5pt double line under its header and dotted lines between its rows; checked by rendering the page and in test/table-borders.test.ts',
     },
   ],
   'msg-viewer': [
@@ -302,6 +313,20 @@ export const documentsExamples: Examples = {
       args: { input: { fixture: 'rtf-table' } },
       expect: { text: TABLE_HTML, data: { source: 'rtf', tables: 1 } },
       source: '\\cellx1440 = 1 inch = 72pt; \\clcbpat2 = colour 2 of \\colortbl = #ddebf7; \\brdrw15 = 15 twips = 0.75pt',
+    },
+    {
+      title: 'a table nested in a table cell, saved by Word: \\itap2 cells with \\nestcell, row definitions in \\*\\nesttableprops, coloured double and dotted borders',
+      args: { input: { fixture: 'rtf-nested' } },
+      expect: {
+        contains: [
+          '<td style="border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;border-left:0.5pt solid #000000"><table style="border-collapse:collapse">\n<colgroup><col style="width:130pt"><col style="width:105pt"><col style="width:85pt"></colgroup>',
+          'border-bottom:1.5pt double #4472c4;border-left:0.5pt solid #4472c4;background-color:#d9e2f3"><b>Item</b></td>',
+          'border-bottom:0.5pt dotted #4472c4;border-left:0.5pt solid #4472c4">Login page</td>',
+          '</table>\n<p>Two items left this week.</p></td></tr>',
+        ],
+        data: { source: 'rtf', tables: 2 },
+      },
+      source: '\\brdrw10 = 0.5pt, \\brdrdb\\brdrw30 = a 1.5pt double line, \\brdrdot = dotted; \\cellx2600 to \\cellx4700 = 105pt; \\red68\\green114\\blue196 = #4472c4',
     },
     {
       title: 'nested lists from \\listtable: bullets around a lettered sub-list, then numbers from 3, with the \\listtext markers dropped',

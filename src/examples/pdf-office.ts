@@ -101,6 +101,27 @@ export const pdfOfficeExamples: Examples = {
   'html-to-pdf': [
     { args: { input: '<h1>Invoice</h1><p>Total: <b>€42.00</b></p><ul><li>Design<li>Build</ul><table><tr><th>Item<th>Qty<tr><td>Hours<td>6</table>' },
       expect: { files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Invoice', 'Total: €42.00', 'Design', 'Build', 'Item', 'Qty', 'Hours', '6'] } }, source: 'read back with pdf.js' },
+    {
+      title: 'table borders as CSS gives them: a double frame, dashed inner lines and a red line under one row, collapsed onto shared lines',
+      args: {
+        input: '<table style="border-collapse:collapse;border:4px double #000"><tr><th style="border:1px dashed #888">Item<th style="border:1px dashed #888">Qty</tr>'
+          + '<tr><td style="border:1px dashed #888;border-bottom:3px solid #c00000">Pears<td style="border:1px dashed #888;border-bottom:3px solid #c00000">5</tr>'
+          + '<tr><td style="border:1px dashed #888">Total<td style="border:1px dashed #888">5</tr></table>',
+      },
+      expect: { files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Item', 'Qty', 'Pears', '5', 'Total'] } },
+      source: 'CSS 2.1 section 17.6.2: on a shared line the wider border wins (the 3px red line over the 1px dashed one), double before solid, dashed and dotted; the strokes are checked in test/table-borders.test.ts',
+    },
+    {
+      title: 'tables nested three deep, with colspan and rowspan at each level',
+      args: {
+        input: '<table border=1 style="border-collapse:collapse"><tr><th colspan=2>Plan</th></tr><tr><td rowspan=2>Q1</td><td>Teams:'
+          + '<table style="border-collapse:collapse;border:2px solid #336"><tr><td colspan=2 style="border:1px solid #336">Platform</td></tr>'
+          + '<tr><td style="border:1px solid #336">Ada</td><td style="border:1px solid #336">Tasks:<table border=1 cellspacing=0><tr><td rowspan=2>Login</td><td>design</td></tr><tr><td>build</td></tr></table></td></tr></table>'
+          + '</td></tr><tr><td>Budget agreed</td></tr></table>',
+      },
+      expect: { files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Plan', 'Q1', 'Teams:', 'Platform', 'Ada', 'Tasks:', 'Login', 'design', 'build', 'Budget agreed'] } },
+      source: 'each inner table is laid out in the width of its cell and the row grows to hold it; positions are checked in test/table-borders.test.ts',
+    },
     { title: 'characters outside the built-in fonts are refused unless replaced', args: { input: '<p>π ≈ 3.14</p>' }, expect: { error: 'U+03C0' } },
   ],
 };
