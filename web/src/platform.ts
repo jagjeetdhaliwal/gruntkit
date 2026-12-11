@@ -76,6 +76,11 @@ const media: NonNullable<Platform['media']> = {
   probe: async (file, options) => (await import('./media.ts')).browserMedia.probe(file, options),
 };
 
+// Pandoc (the official pandoc.wasm) in a worker; its code loads only when a document converter runs (see pandoc.ts).
+const pandoc: NonNullable<Platform['pandoc']> = {
+  convert: async (job) => (await import('./pandoc.ts')).browserPandoc.convert(job),
+};
+
 // Breach checks ask this site's /api/pwned/<prefix> (web/worker.js), which asks Have I Been Pwned
 // with padding and caches the answer. Only the 5-character hash prefix is in the request.
 async function pwnedRange(prefix: string): Promise<string> {
@@ -125,4 +130,4 @@ async function pronunciations(): Promise<string> {
 // TypeScript 5.9 for type-checking (about 9 MB of JavaScript), a chunk of its own imported when a check first runs (see typescript.ts).
 const typescriptCheck: NonNullable<Platform['typescriptCheck']> = async (job) => (await import('./typescript.ts')).typescriptCheck(job);
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };

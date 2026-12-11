@@ -1,21 +1,35 @@
 // Runs in front of the static site. It sends www to the root domain so the site
-// has one address, serves the ffmpeg.wasm core from the MEDIA R2 bucket (the .wasm
-// is over the 25 MiB limit for static assets), answers /api/search, the
-// site's search service (suggestions for a described job), with Cloudflare AI
-// Search, and answers /api/pwned/<prefix> for the password checker's breach check
-// from Have I Been Pwned. Everything else is served from assets.
+// has one address, serves the GPL engines that are separate files (the ffmpeg.wasm
+// core and pandoc.wasm) from the MEDIA R2 bucket (they are over, or close to, the
+// 25 MiB limit for static assets), answers /api/search, the site's search service
+// (suggestions for a described job), with Cloudflare AI Search, and answers
+// /api/pwned/<prefix> for the password checker's breach check from Have I Been
+// Pwned. Everything else is served from assets.
 
-// /vendor/ffmpeg/<version>/<file>, stored in the bucket as ffmpeg/<version>/<file>.
-const VENDOR = /^\/vendor\/ffmpeg\/(\d+\.\d+\.\d+)\/(ffmpeg-core\.(?:js|wasm))$/;
-const TYPES = { js: 'text/javascript; charset=utf-8', wasm: 'application/wasm' };
+// /vendor/<name>/<version>/<file>, stored in the bucket as <name>/<version>/<file>. Only the
+// names, version forms and files listed here are served; scripts/upload-vendor.ts uploads them.
+// pandoc.wasm is stored gzipped and served as application/gzip: the browser unpacks it with
+// DecompressionStream, so its download progress counts the bytes that really travel.
+export const VENDOR = {
+  ffmpeg: { version: /^\d+\.\d+\.\d+$/, files: { 'ffmpeg-core.js': 'text/javascript; charset=utf-8', 'ffmpeg-core.wasm': 'application/wasm' } },
+  pandoc: { version: /^\d+(?:\.\d+){1,3}$/, files: { 'pandoc.wasm.gz': 'application/gzip' } },
+};
+const VENDOR_PATH = /^\/vendor\/([a-z]+)\/([^/]+)\/([^/]+)$/;
 
-async function vendor(request, env, version, file) {
+/** The content type of an allowed vendor path, or undefined. */
+export function vendorType(name, version, file) {
+  const entry = Object.hasOwn(VENDOR, name) ? VENDOR[name] : undefined;
+  if (!entry || !entry.version.test(version) || !Object.hasOwn(entry.files, file)) return undefined;
+  return entry.files[file];
+}
+
+async function vendor(request, env, name, version, file, type) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
   if (!env.MEDIA) return new Response('Not found', { status: 404 });
-  const object = await env.MEDIA.get(`ffmpeg/${version}/${file}`, { onlyIf: request.headers });
+  const object = await env.MEDIA.get(`${name}/${version}/${file}`, { onlyIf: request.headers });
   if (!object) return new Response('Not found', { status: 404 });
   const headers = new Headers({
-    'Content-Type': TYPES[file.slice(file.lastIndexOf('.') + 1)],
+    'Content-Type': type,
     // The version is in the path, so a file never changes.
     'Cache-Control': 'public, max-age=31536000, immutable',
     'Cross-Origin-Resource-Policy': 'same-origin',
@@ -204,8 +218,9 @@ export default {
     if (url.pathname === '/api/search') return search(request, env, ctx);
     const range = PWNED_PATH.exec(url.pathname);
     if (range) return pwned(request, ctx, range[1]);
-    const media = VENDOR.exec(url.pathname);
-    if (media) return vendor(request, env, media[1], media[2]);
+    const vendored = VENDOR_PATH.exec(url.pathname);
+    const type = vendored && vendorType(vendored[1], vendored[2], vendored[3]);
+    if (type) return vendor(request, env, vendored[1], vendored[2], vendored[3], type);
     return env.ASSETS.fetch(request);
   },
 };

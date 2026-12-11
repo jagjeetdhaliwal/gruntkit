@@ -10,3 +10,6 @@ web/public/typescript-lib
 test-results
 playwright-report
 .cache
+
+# Third-party engines fetched by scripts/fetch-pandoc.ts (GPL; never committed or bundled)
+vendor

@@ -2,7 +2,7 @@
 import { copyText, h } from './dom.ts';
 import { lookup } from './entries.ts';
 import { when } from './home.ts';
-import { ffmpegNotice } from './tool-page.ts';
+import { ffmpegNotice, pandocNotice } from './tool-page.ts';
 import { LEAVES } from './views.ts';
 import { CHANGED, KEYS, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
 
@@ -37,6 +37,9 @@ export function renderAgents(main: HTMLElement): void {
     h('h2', { textContent: 'Audio and video' }),
     h('p', { className: 'note', textContent: 'The media tools need FFmpeg. The command line and MCP server use the ffmpeg and ffprobe on your PATH (brew install ffmpeg, apt install ffmpeg, or ffmpeg.org); Gruntkit does not ship them.' }),
     ffmpegNotice(),
+    h('h2', { textContent: 'Document conversion' }),
+    h('p', { className: 'note', textContent: 'The document converters need pandoc. The command line and MCP server use a pandoc on your PATH (brew install pandoc, winget install pandoc, or pandoc.org), or the official pandoc.wasm saved as ~/.cache/gruntkit/pandoc/pandoc.wasm or named by GRUNTKIT_PANDOC_WASM; Gruntkit does not ship it.' }),
+    pandocNotice(),
   ));
 }
 

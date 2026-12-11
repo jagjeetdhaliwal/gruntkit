@@ -1,11 +1,15 @@
 // Every tool's worked examples, run in this browser by the /selftest page.
+import { existsSync } from 'node:fs';
+import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../../src/engines/pandoc/version.ts';
 import { expect, test } from './helpers.ts';
 
 interface CaseResult { tool: string; index: number; title?: string; ok: boolean; problem?: string }
 
 // What a browser engine genuinely cannot do. Anything else that skips is a failure.
 // (None today: WebP and AVIF that a canvas cannot write go to the WebAssembly encoders in web/src/wasm-encode.ts.)
-const ENGINE_LIMITS: RegExp[] = [];
+// The document converters skip when pandoc.wasm has not been fetched into vendor/ (node scripts/fetch-pandoc.ts),
+// which is where vite preview serves it from.
+const ENGINE_LIMITS: RegExp[] = existsSync(new URL(`../../vendor/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, import.meta.url)) ? [] : [/needs pandoc/];
 
 test('every worked example passes in this browser', async ({ page }, info) => {
   test.setTimeout(240_000);

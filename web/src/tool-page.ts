@@ -8,6 +8,7 @@ import type { WebApp } from './apps/types.ts';
 import { copyText, h, takeHandoff, type Child } from './dom.ts';
 import { lookup } from './entries.ts';
 import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION } from './media-info.ts';
+import { PANDOC_SOURCE, PANDOC_VERSION } from '../../src/engines/pandoc/version.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
 import { ICONS } from './views.ts';
@@ -19,6 +20,17 @@ export function ffmpegNotice(): HTMLElement {
     h('a', { href: FFMPEG_CORE_SOURCE, textContent: 'ffmpeg.wasm' }), ', ', h('a', { href: FFMPEG_SOURCE, textContent: `FFmpeg ${FFMPEG_VERSION}` }),
     '. The command line and MCP server use the FFmpeg installed on your system instead.');
 }
+
+/** The licence note for the document converters: pandoc runs here as the official pandoc.wasm, a separate GPL file. */
+export function pandocNotice(): HTMLElement {
+  return h('p', { className: 'note' },
+    `In the browser, the document converters run pandoc ${PANDOC_VERSION} compiled to WebAssembly (the official pandoc.wasm, GPL-2.0-or-later), downloaded once from this site as a separate file of about 16 MB when a converter first runs. Your files stay on your device. Source: `,
+    h('a', { href: PANDOC_SOURCE, textContent: `pandoc ${PANDOC_VERSION}` }),
+    '. The command line and MCP server use a pandoc or pandoc.wasm on your system instead.');
+}
+
+/** True for the tools that run pandoc (the document converter and its presets). */
+const usesPandoc = (tool: Tool): boolean => tool.engine.id === 'document-convert' || tool.engine.id.startsWith('document-convert-');
 
 // Pages built ahead of time (scripts/prerender.ts) carry a section of worked examples
 // and options. It is kept when the live page takes over, for the page it was built for.
@@ -365,7 +377,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         h('h2', { textContent: 'Use it from an AI agent' }),
         h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
         h('pre', { className: 'cli agent-cli' }, agentCode),
-        tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : ''),
+        tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : '',
+        usesPandoc(tool) ? pandocNotice() : ''),
       related(pageId, tool.id)),
     staticDetails(pageId),
   );

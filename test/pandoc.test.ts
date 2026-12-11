@@ -1,0 +1,167 @@
+// The document converters (pandoc): how formats are recognised, that every way of
+// running pandoc keeps its sandbox on, how a missing pandoc is reported, a pandoc
+// program on PATH (a stand-in script here), and the real pandoc.wasm run both with
+// node:wasi and with the in-memory WASI layer the website uses. Tests that need
+// pandoc.wasm are skipped, not failed, when it has not been fetched.
+import assert from 'node:assert/strict';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { gunzipSync } from 'node:zlib';
+import { unzipSync } from 'fflate';
+import { formatOfName, formatOfText, FORMATS, INPUT_FORMATS, OUTPUT_FORMATS } from '../src/engines/pandoc/formats.ts';
+import { PANDOC_VERSION, PANDOC_WASM_ZIP } from '../src/engines/pandoc/version.ts';
+import { jobOptions, programArgs } from '../src/engines/pandoc/wasm.ts';
+import { examples } from '../src/examples/index.ts';
+import { findPandoc, pandocCacheDir, resetPandoc } from '../src/node/pandoc.ts';
+import { nodePlatform } from '../src/node/platform.ts';
+import type { PandocJob, Platform } from '../src/platform.ts';
+import { runTool, ToolError, UnsupportedError, type FileData } from '../src/registry.ts';
+import { selftest } from '../src/selftest.ts';
+import { docConvertTools } from '../src/tools/doc-convert.ts';
+import { shimPandoc } from '../web/src/pandoc-core.ts';
+
+const platform = await nodePlatform();
+const tool = (id: string) => docConvertTools.find((t) => t.id === id)!;
+const file = (name: string, text: string): FileData => ({ name, type: 'application/octet-stream', bytes: new TextEncoder().encode(text) });
+
+/** Runs `work` with these environment variables set, then puts them back. */
+async function withEnv<T>(vars: Record<string, string | undefined>, work: () => Promise<T>): Promise<T> {
+  const saved = Object.fromEntries(Object.keys(vars).map((key) => [key, process.env[key]]));
+  for (const [key, value] of Object.entries(vars)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+  try {
+    return await work();
+  } finally {
+    for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    resetPandoc();
+  }
+}
+
+// pandoc.wasm, if it is where Node looks for it (scripts/fetch-pandoc.ts puts it in vendor/).
+const found = (() => { try { return findPandoc({}); } catch { return undefined; } })();
+const wasmPath = found?.kind === 'wasm' ? found.path : undefined;
+const NO_WASM = wasmPath ? false : `pandoc.wasm was not found (node scripts/fetch-pandoc.ts fetches it into vendor/pandoc/${PANDOC_VERSION}/)`;
+
+const scratch = mkdtempSync(join(tmpdir(), 'gruntkit-pandoc-test-'));
+after(() => rmSync(scratch, { recursive: true, force: true }));
+
+test('formats are recognised from file names and pasted text', () => {
+  assert.equal(formatOfName('notes.MD'), 'markdown');
+  assert.equal(formatOfName('paper.tex'), 'latex');
+  assert.equal(formatOfName('guide.rst'), 'rst');
+  assert.equal(formatOfName('todo.org'), 'org');
+  assert.equal(formatOfName('report.docx'), 'docx');
+  assert.equal(formatOfName('book.epub'), 'epub');
+  assert.equal(formatOfName('readme.txt'), 'markdown');
+  assert.equal(formatOfName('README'), undefined);
+  assert.equal(formatOfName('data.bin'), undefined);
+  assert.equal(formatOfText('<!DOCTYPE html><p>x</p>'), 'html');
+  assert.equal(formatOfText('  <h1>Hi</h1>'), 'html');
+  assert.equal(formatOfText('\\documentclass{article}'), 'latex');
+  assert.equal(formatOfText('\\section{Intro} text'), 'latex');
+  assert.equal(formatOfText('# Title\n\n<b>bold</b> inline'), 'markdown');
+  for (const id of [...INPUT_FORMATS, ...OUTPUT_FORMATS]) assert.ok(FORMATS[id], id);
+});
+
+test('every way of running pandoc keeps its sandbox on, and caller text never becomes an option', () => {
+  const job: PandocJob = { from: 'markdown', to: 'docx', input: { name: 'input.md', bytes: new Uint8Array() }, output: 'output.docx', standalone: true, toc: true, wrap: 'none', title: '--lua-filter=x.lua' };
+  assert.deepEqual(jobOptions(job, 'input.md'), {
+    from: 'markdown', to: 'docx', 'input-files': ['input.md'], 'output-file': 'output.docx', standalone: true, 'table-of-contents': true, wrap: 'none', sandbox: true, metadata: { title: '--lua-filter=x.lua' },
+  });
+  const args = programArgs(job, 'input.md');
+  assert.ok(args.includes('--sandbox'));
+  // The title is one argument, the value of --metadata, and the input comes after "--".
+  assert.ok(args.includes('--metadata=title:--lua-filter=x.lua'));
+  assert.deepEqual(args.slice(-2), ['--', 'input.md']);
+  assert.ok(!args.includes('--lua-filter=x.lua'));
+});
+
+test('without pandoc, the converters say how to get it, and their examples skip', async () => {
+  await withEnv({ GRUNTKIT_PANDOC: '/nonexistent/gruntkit-test/pandoc', GRUNTKIT_PANDOC_WASM: undefined }, async () => {
+    await assert.rejects(runTool(tool('markdown-to-latex'), { input: '# Hi' }, platform),
+      (error: unknown) => error instanceof UnsupportedError && error.message.includes('needs pandoc') && error.message.includes('brew install pandoc')
+        && error.message.includes(PANDOC_WASM_ZIP) && error.message.includes(pandocCacheDir()) && error.message.includes('GRUNTKIT_PANDOC_WASM'));
+    const results = await selftest([tool('rst-to-markdown')], platform);
+    assert.ok(results.every((r) => !r.ok && r.problem?.startsWith('skipped:') && r.problem.includes('needs pandoc')), JSON.stringify(results));
+  });
+  await withEnv({ GRUNTKIT_PANDOC_WASM: '/nonexistent/gruntkit-test/pandoc.wasm' }, async () => {
+    await assert.rejects(runTool(tool('markdown-to-latex'), { input: '# Hi' }, platform), (error: unknown) => error instanceof UnsupportedError && /GRUNTKIT_PANDOC_WASM names .*does not exist/.test(error.message));
+  });
+});
+
+test('input mistakes are caught before pandoc runs', async () => {
+  const none: Platform = {}; // No pandoc at all: these must fail on the input, not on the missing engine.
+  const hub = tool('document-converter');
+  await assert.rejects(runTool(hub, { to: 'html' }, none), /Paste the document as text, or give it as a file/);
+  await assert.rejects(runTool(hub, { input: '# x', file: file('a.md', '# y'), to: 'html' }, none), /not both/);
+  await assert.rejects(runTool(hub, { input: 'x', from: 'odt', to: 'html' }, none), /must be given as a file \(\.odt\)/);
+  await assert.rejects(runTool(hub, { file: file('a.docx', 'plain text'), to: 'html' }, none), /a\.docx is not a Word file/);
+  await assert.rejects(runTool(hub, { file: { name: 'mystery', type: '', bytes: new Uint8Array([0x50, 0x4b, 3, 4, 0]) }, to: 'html' }, none), /not clear from its name: set "from"/);
+  await assert.rejects(runTool(tool('docx-to-odt'), {}, none), /missing required parameter "file"/);
+  await assert.rejects(runTool(hub, { input: '# x', to: 'html' }, none), (error: unknown) => error instanceof UnsupportedError && /"pandoc"/.test(error.message));
+});
+
+test('a pandoc program on PATH is run with --sandbox in a private folder, and its output and warnings come back', async () => {
+  // A stand-in for pandoc: it answers --version, records its arguments, and writes the output file and a JSON log.
+  const fake = join(scratch, 'fake-pandoc');
+  writeFileSync(fake, `#!${process.execPath}
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+if (args[0] === '--version') { console.log('pandoc 3.1.9\\nFeatures: +server'); process.exit(0); }
+if (args.some((a) => a.includes('bad'))) { console.error('Unknown input format bad'); process.exit(21); }
+const out = args.find((a) => a.startsWith('--output='));
+const log = args.find((a) => a.startsWith('--log='));
+if (log) fs.writeFileSync(log.slice(6), JSON.stringify([{ verbosity: 'WARNING', pretty: 'Could not fetch resource x.png' }, { verbosity: 'INFO', pretty: 'Loaded' }]));
+if (out) fs.writeFileSync(out.slice(9), 'PK\\u0003\\u0004 fake docx');
+else process.stdout.write(JSON.stringify({ args, cwd: process.cwd(), input: fs.readFileSync(args.at(-1), 'utf8') }));
+`);
+  chmodSync(fake, 0o755);
+  await withEnv({ GRUNTKIT_PANDOC: fake, GRUNTKIT_PANDOC_WASM: undefined }, async () => {
+    const text = await runTool(tool('rst-to-markdown'), { input: 'Title\n=====\n' }, platform);
+    const seen = JSON.parse(text.text) as { args: string[]; cwd: string; input: string };
+    assert.deepEqual(seen.args, ['--from=rst', '--to=gfm', '--wrap=none', '--sandbox', '--log=warnings.json', '--quiet', '--', 'input.rst']);
+    assert.equal(seen.input, 'Title\n=====\n');
+    assert.ok(seen.cwd.includes('gruntkit-pandoc-'), seen.cwd);
+    assert.deepEqual(text.data, { from: 'rst', to: 'gfm', name: 'document.md', pandoc: '3.1.9', warnings: ['Could not fetch resource x.png'], characters: text.text.length, images: 0 });
+
+    const docx = await runTool(tool('markdown-to-docx'), { file: file('notes.md', '# Notes') }, platform);
+    assert.equal(docx.files?.[0]?.name, 'notes.docx');
+    assert.equal(new TextDecoder().decode(docx.files?.[0]?.bytes), 'PK\u0003\u0004 fake docx');
+    assert.match(docx.text, /^Markdown \(Pandoc\) to Word: notes\.docx, 14 bytes\nWarning: Could not fetch resource x\.png$/);
+  });
+});
+
+test('pandoc.wasm passes every converter example under node:wasi', { skip: NO_WASM }, async () => {
+  await withEnv({ GRUNTKIT_PANDOC_WASM: wasmPath, GRUNTKIT_PANDOC: undefined }, async () => {
+    const results = await selftest(docConvertTools, platform);
+    assert.deepEqual(results.filter((r) => !r.ok).map((r) => `${r.tool}#${r.index}: ${r.problem}`), []);
+    assert.ok(results.length >= docConvertTools.length);
+  });
+});
+
+test('the in-memory WASI layer the website uses gives the same results as node:wasi', { skip: NO_WASM }, async () => {
+  const bytes = readFileSync(wasmPath!);
+  const module = await WebAssembly.compile(wasmPath!.endsWith('.gz') ? gunzipSync(bytes) : bytes);
+  const shim: Platform = { ...platform, pandoc: await shimPandoc(module) };
+  const results = await selftest(docConvertTools, shim);
+  assert.deepEqual(results.filter((r) => !r.ok).map((r) => `${r.tool}#${r.index}: ${r.problem}`), []);
+  assert.equal(results.length, docConvertTools.reduce((sum, t) => sum + (examples[t.id]?.length ?? 0), 0));
+});
+
+test('a Word file with a picture round-trips, and the picture comes back beside the Markdown', { skip: NO_WASM }, async () => {
+  await withEnv({ GRUNTKIT_PANDOC_WASM: wasmPath }, async () => {
+    const dot = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const docx = await runTool(tool('markdown-to-docx'), { input: `# Map\n\n![A dot](data:image/png;base64,${dot})\n\nThe end.\n` }, platform);
+    const parts = unzipSync(docx.files![0]!.bytes);
+    assert.ok(Object.keys(parts).some((name) => name.startsWith('word/media/')), Object.keys(parts).join(', '));
+    const back = await runTool(tool('document-converter'), { file: { ...docx.files![0]!, name: 'map.docx' }, to: 'gfm' }, platform);
+    assert.match(back.text, /^# Map\n\n<figure>\n<img src="\.\/media\/[^"]+\.png" alt="A dot" \/>/);
+    assert.equal(back.files?.length, 1);
+    assert.match(back.files![0]!.name, /^media\/.+\.png$/);
+    assert.deepEqual([...back.files![0]!.bytes.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+    // Pandoc's own errors come back as ToolErrors, and the next conversion still works.
+    await assert.rejects(runTool(tool('document-converter'), { input: '\\begin{x}', from: 'latex', to: 'html' }, platform), (error: unknown) => error instanceof ToolError && !(error instanceof UnsupportedError));
+    assert.equal((await runTool(tool('document-converter'), { input: '*x*', to: 'html' }, platform)).text, '<p><em>x</em></p>\n');
+  });
+});

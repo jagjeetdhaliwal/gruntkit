@@ -156,6 +156,29 @@ test('the ffmpeg core is still served from R2, and other paths from assets', asy
   assert.equal(await (await worker.fetch(new Request('https://gruntkit.com/'), env, ctx)).text(), 'asset /');
 });
 
+test('pandoc.wasm is served gzipped from R2 under /vendor/pandoc/, and only listed files are', async () => {
+  const gz = new Uint8Array([0x1f, 0x8b, 8, 0]);
+  const keys: string[] = [];
+  const env = {
+    ASSETS: { fetch: async (request: Request) => new Response(`asset ${new URL(request.url).pathname}`, { status: 404 }) },
+    MEDIA: { get: async (key: string) => { keys.push(key); return key === 'pandoc/3.14/pandoc.wasm.gz' ? { body: new Blob([gz]).stream(), size: gz.length, httpEtag: '"p1"' } : null; } },
+  };
+  const ok = await worker.fetch(new Request('https://gruntkit.com/vendor/pandoc/3.14/pandoc.wasm.gz'), env, ctx);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('Content-Type'), 'application/gzip');
+  assert.equal(ok.headers.get('Content-Length'), '4');
+  assert.equal(ok.headers.get('Content-Encoding'), null, 'the browser unpacks it itself');
+  assert.deepEqual(new Uint8Array(await ok.arrayBuffer()), gz);
+  // Four-part versions (3.9.0.2) are allowed; a version that is not one is not.
+  assert.equal((await worker.fetch(new Request('https://gruntkit.com/vendor/pandoc/3.9.0.2/pandoc.wasm.gz'), env, ctx)).status, 404);
+  assert.deepEqual(keys, ['pandoc/3.14/pandoc.wasm.gz', 'pandoc/3.9.0.2/pandoc.wasm.gz']);
+  for (const path of ['/vendor/pandoc/3.14/pandoc.wasm', '/vendor/pandoc/latest/pandoc.wasm.gz', '/vendor/pandoc/3.14/../x', '/vendor/other/1.0.0/pandoc.wasm.gz', '/vendor/pandoc/3.14/ffmpeg-core.wasm', '/vendor/constructor/1.0.0/x']) {
+    const response = await worker.fetch(new Request(`https://gruntkit.com${path}`), env, ctx);
+    assert.equal(await response.text(), `asset ${new URL(`https://gruntkit.com${path}`).pathname}`, path);
+  }
+  assert.equal(keys.length, 2, 'paths that are not listed never reach the bucket');
+});
+
 // ----- /api/pwned -----
 
 // Two real suffixes under 5BAA6 (the SHA-1 of "password" is 5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8)

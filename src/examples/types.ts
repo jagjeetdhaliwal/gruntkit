@@ -27,6 +27,8 @@ export interface FileExpect {
   pdfLocked?: boolean;
   /** Each returned file's text (UTF-8) contains these. */
   contains?: string[];
+  /** Each returned file is a zip package (Word, ODT, EPUB) with these entries, each containing these strings (UTF-8). */
+  zip?: Record<string, string[]>;
   /** Each returned file, read with ffprobe: streams, size, duration, frame count. */
   media?: MediaExpect;
   /** Each returned file's audio, decoded and measured: peak, loudness, pitch, first and last samples. */

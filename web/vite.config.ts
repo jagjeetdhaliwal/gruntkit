@@ -1,32 +1,50 @@
 // Vite settings for the website. Two additions to the defaults. First, the
-// ffmpeg.wasm core (about 32 MB, GPL-2.0-or-later) is not part of the build.
-// In production web/worker.js serves it from an R2 bucket at
-// /vendor/ffmpeg/<version>/; under `vite dev` and `vite preview` (and so the
-// Playwright tests) the same paths are served from node_modules here.
-import { createReadStream, readFileSync, statSync } from 'node:fs';
+// GPL engines that are separate files are not part of the build: the ffmpeg.wasm
+// core (about 32 MB) and pandoc.wasm (about 16 MB gzipped). In production
+// web/worker.js serves them from an R2 bucket at /vendor/<name>/<version>/; under
+// `vite dev` and `vite preview` (and so the Playwright tests) the same paths are
+// served here, ffmpeg from node_modules and pandoc from vendor/ (put there by
+// scripts/fetch-pandoc.ts; without it the document converters say pandoc is missing).
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
 
 const core = new URL('../node_modules/@ffmpeg/core/', import.meta.url);
 const version: string = JSON.parse(readFileSync(new URL('package.json', core), 'utf8')).version;
-const FILES: Record<string, string> = { 'ffmpeg-core.js': 'text/javascript; charset=utf-8', 'ffmpeg-core.wasm': 'application/wasm' };
 
-function ffmpegVendor(): Plugin {
+interface Vendored { version: string; files: Record<string, { type: string; path: URL }> }
+const VENDOR: Record<string, Vendored> = {
+  ffmpeg: {
+    version,
+    files: {
+      'ffmpeg-core.js': { type: 'text/javascript; charset=utf-8', path: new URL('dist/esm/ffmpeg-core.js', core) },
+      'ffmpeg-core.wasm': { type: 'application/wasm', path: new URL('dist/esm/ffmpeg-core.wasm', core) },
+    },
+  },
+  pandoc: {
+    version: PANDOC_VERSION,
+    files: { [PANDOC_WASM_FILE]: { type: 'application/gzip', path: new URL(`../vendor/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, import.meta.url) } },
+  },
+};
+
+function vendorFiles(): Plugin {
   const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
-    const match = /^\/vendor\/ffmpeg\/([^/]+)\/([^/?]+)(?:\?.*)?$/.exec(req.url ?? '');
+    const match = /^\/vendor\/([a-z]+)\/([^/]+)\/([^/?]+)(?:\?.*)?$/.exec(req.url ?? '');
     if (!match) return next();
-    const type = FILES[match[2]!];
-    if (match[1] !== version || !type) { res.statusCode = 404; res.end('Not found'); return; }
-    const path = fileURLToPath(new URL(`dist/esm/${match[2]}`, core));
-    res.setHeader('Content-Type', type);
+    const entry = VENDOR[match[1]!];
+    const file = entry?.version === match[2] ? entry.files[match[3]!] : undefined;
+    const path = file && fileURLToPath(file.path);
+    if (!file || !path || !existsSync(path)) { res.statusCode = 404; res.end('Not found'); return; }
+    res.setHeader('Content-Type', file.type);
     res.setHeader('Content-Length', String(statSync(path).size));
     res.setHeader('Cache-Control', 'no-cache');
     if (req.method === 'HEAD') { res.end(); return; }
     createReadStream(path).pipe(res);
   };
   return {
-    name: 'gruntkit-ffmpeg-vendor',
+    name: 'gruntkit-vendor-files',
     configureServer: (server) => { server.middlewares.use(serve); },
     configurePreviewServer: (server) => { server.middlewares.use(serve); },
   };
@@ -49,6 +67,6 @@ function wawoff2Export(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [ffmpegVendor(), wawoff2Export()],
+  plugins: [vendorFiles(), wawoff2Export()],
   define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version) },
 });

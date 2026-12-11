@@ -6,6 +6,7 @@ import { ToolError } from '../errors.ts';
 import type { Graphics, PdfAssets, PdfReader, Platform, Surface } from '../platform.ts';
 import { fetchPwnedRange } from '../engines/convert/pwned.ts';
 import { nodeMedia } from './media.ts';
+import { nodePandoc } from './pandoc.ts';
 import { typescriptCheck } from './typescript.ts';
 
 async function loadGraphics(): Promise<Graphics | undefined> {
@@ -69,6 +70,8 @@ export function nodePlatform(): Promise<Platform> {
     // Rendering needs both a canvas and the pdf.js data files; pdf.js creates its own canvases from @napi-rs/canvas.
     // Media tools use the system ffmpeg; when it is missing they say how to install it.
     const media = nodeMedia();
+    // Document conversion uses a pandoc.wasm or pandoc program found on this system; when neither is there it says how to get one.
+    const pandoc = nodePandoc();
     // Breach checks go straight to Have I Been Pwned, with padding, and only when asked for.
     const pwnedRange = (prefix: string) => fetchPwnedRange(prefix);
     // The word list sits in src/data (dist/data once built) beside this file's folder.
@@ -79,7 +82,7 @@ export function nodePlatform(): Promise<Platform> {
     const openpgp = () => import('openpgp');
     const pronunciations = () => readFile(new URL('../data/cmudict-rhymes.txt', import.meta.url), 'utf8');
     // The native TypeScript compiler, started only when a check runs (see typescript.ts).
-    const shared = { pdfReader, media, pwnedRange, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };
+    const shared = { pdfReader, media, pandoc, pwnedRange, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;

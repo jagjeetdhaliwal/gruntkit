@@ -1,5 +1,6 @@
 // Runs every tool's examples and checks the results. Platform-neutral: the CLI
 // runs it in Node and the website runs it in the browser.
+import { unzipSync } from 'fflate';
 import { examples } from './examples/index.ts';
 import { fixtures } from './examples/fixtures.ts';
 import type { Example, FixtureRef } from './examples/types.ts';
@@ -75,6 +76,20 @@ async function checkFiles(files: FileData[], expect: NonNullable<Example['expect
     }
     for (const part of expect.contains ?? []) {
       if (!new TextDecoder().decode(file.bytes).includes(part)) return `${file.name} does not contain ${JSON.stringify(part)}`;
+    }
+    if (expect.zip) {
+      let entries: Record<string, Uint8Array>;
+      try {
+        entries = unzipSync(file.bytes);
+      } catch {
+        return `${file.name} is not a zip package`;
+      }
+      for (const [path, parts] of Object.entries(expect.zip)) {
+        const entry = entries[path];
+        if (!entry) return `${file.name} has no ${path}: ${short(Object.keys(entries).join(', '))}`;
+        const text = new TextDecoder().decode(entry);
+        for (const part of parts) if (!text.includes(part)) return `${file.name}: ${path} does not contain ${JSON.stringify(part)}: ${JSON.stringify(short(text))}`;
+      }
     }
     if (expect.media || expect.audio) {
       if (!platform.media) return 'skipped: no media support to check the output';

@@ -55,6 +55,11 @@ export interface Platform {
   /** FFmpeg: the system binaries in Node, ffmpeg.wasm in browsers (see engines/media/). */
   media?: Media;
   /**
+   * Pandoc, for document conversion (see engines/pandoc/): in browsers, the official pandoc.wasm in a worker,
+   * downloaded when a conversion first runs; in Node, a pandoc.wasm run with node:wasi or a pandoc program.
+   */
+  pandoc?: Pandoc;
+  /**
    * Have I Been Pwned's Pwned Passwords range for a 5-character upper-case SHA-1 prefix: lines of
    * "SUFFIX:COUNT", padded with count-0 lines. Node asks api.pwnedpasswords.com; browsers ask this
    * site's /api/pwned/<prefix>, which asks it for them (see engines/convert/pwned.ts).
@@ -126,6 +131,40 @@ export interface Media {
   run(job: MediaJob): Promise<MediaFile[]>;
   /** `ffprobe -show_format -show_streams` as parsed JSON; `countFrames` adds nb_read_frames to each stream. */
   probe(file: MediaFile, options?: { countFrames?: boolean }): Promise<unknown>;
+}
+
+/** One document conversion. Every field has been checked by the engine (formats from a fixed list). */
+export interface PandocJob {
+  /** Pandoc's names for the formats, such as "markdown" and "docx". */
+  from: string;
+  to: string;
+  /** The document. Its name is chosen by the engine and is the name pandoc sees. */
+  input: MediaFile;
+  /** A file for pandoc to write instead of standard output (always, for Word, ODT, EPUB and PowerPoint). */
+  output?: string;
+  /** A zip to collect the pictures of a Word, ODT or EPUB input into; references in the output point into it. */
+  extractMedia?: string;
+  standalone: boolean;
+  toc: boolean;
+  wrap: 'auto' | 'none' | 'preserve';
+  /** The document's title metadata; empty leaves it out. */
+  title: string;
+}
+
+export interface PandocRun {
+  /** What pandoc wrote to standard output: the result when no output file was asked for. */
+  text: string;
+  /** The output file and the media zip, when pandoc wrote them. */
+  files: MediaFile[];
+  /** pandoc's warnings, one line each. */
+  warnings: string[];
+  /** The pandoc that ran, such as "3.14". */
+  version: string;
+}
+
+export interface Pandoc {
+  /** Runs one conversion. Throws ToolError when pandoc rejects the input, UnsupportedError when pandoc is not available. */
+  convert(job: PandocJob): Promise<PandocRun>;
 }
 
 /** Largest surface engines should create, in pixels, to stay inside browser canvas limits. */

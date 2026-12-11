@@ -51,6 +51,7 @@ import { businessTools } from './tools/business.ts';
 import { wordplayTools } from './tools/wordplay.ts';
 import { imageLabTools } from './tools/image-lab.ts';
 import { officeTextTools } from './tools/office-text.ts';
+import { docConvertTools } from './tools/doc-convert.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -74,6 +75,7 @@ export const groups: Record<string, Tool[]> = {
   ciphers: ciphersTools, archives: archivesTools, textfix: textfixTools, ebooks: ebooksTools, cad: cadTools,
   business: businessTools,
   wordplay: wordplayTools, 'image-lab': imageLabTools, 'office-text': officeTextTools,
+  'doc-convert': docConvertTools,
 };
 
 /** Every tool, in one list. */
