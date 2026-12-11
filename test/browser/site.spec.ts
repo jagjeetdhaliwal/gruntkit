@@ -29,8 +29,8 @@ test('the palette opens with Ctrl+K and "/", ranks as you type and works with th
   await expect(options.first()).toHaveAttribute('aria-selected', 'true');
   await expect(input).toHaveAttribute('aria-expanded', 'true');
   await expect(input).toHaveAttribute('aria-activedescendant', (await options.first().getAttribute('id'))!);
-  // The last option is always "Ask AI".
-  await expect(options.last()).toHaveText(/Ask AI to pick a tool/);
+  // The last option always asks our search service on purpose.
+  await expect(options.last()).toHaveText(/Describe it, and we’ll find the tool.*your words go to our search service, never your files/);
 
   await page.keyboard.press('ArrowDown');
   await expect(options.first()).toHaveAttribute('aria-selected', 'false');
@@ -66,43 +66,199 @@ test('the palette opens with Ctrl+K and "/", ranks as you type and works with th
   expect(calls, 'typing never calls AI search').toEqual([]);
 });
 
-test('AI search runs only when chosen, shows the best match, and falls back to local results on failure', async ({ page, problems }) => {
-  problems.allow.push(/503/);
-  const calls = watchSearch(page);
-  let fail = false;
-  await page.route('**/api/search', (route) => fail
-    ? route.fulfill({ status: 503, json: { error: 'AI search is not set up on this site yet.' } })
-    : route.fulfill({ json: { query: 'x', results: [{ id: 'image-compress', score: 0.9 }, { id: 'no-such-tool', score: 0.8 }, { id: 'image-resize', score: 0.7 }, { id: 'exif-remover', score: 0.6 }] } }));
-  await openPage(page, '/');
-  // From the hero box: typing ranks locally; choosing "Ask AI" asks.
-  const hero = page.getByRole('combobox', { name: 'Type a tool, or describe the job' });
-  await hero.fill('my holiday photo is too big to email');
-  await expect(page.locator('#ask-list').getByRole('option').last()).toHaveText(/Ask AI/);
-  expect(calls).toEqual([]);
-  await page.locator('#ask-list').getByRole('option', { name: /Ask AI/ }).click();
-  await expect(palette(page)).toBeVisible();
-  await expect(palette(page).getByText('Best match')).toBeVisible();
-  expect(calls).toHaveLength(1);
-  expect(calls[0]!.method()).toBe('POST');
-  expect(calls[0]!.postDataJSON()).toEqual({ query: 'my holiday photo is too big to email' });
-  const best = palette(page).locator('.ai-best');
-  await expect(best).toContainText('Image Compress');
-  await expect(best).toContainText('image-compress');
-  // Unknown ids are dropped; the rest are "Also useful".
-  await expect(palette(page).locator('.ai-more')).toHaveText([/Image Resize.*image-resize/, /EXIF Remover.*exif-remover/]);
-  await best.click();
-  await expect(page).toHaveURL('/image-compress');
-  await expect(palette(page)).toBeHidden();
+// ----- suggestions from our search service (/api/search, mocked) -----
 
-  // A failure is reported, and the local matches stay.
-  fail = true;
+const hero = (page: Page) => page.getByRole('combobox', { name: 'Type a tool, or describe the job' });
+const suggestions = (page: Page) => page.getByRole('group', { name: 'Suggested by our search service' });
+const answer = (...ids: string[]) => ({ json: { query: 'x', results: ids.map((id, i) => ({ id, score: 0.9 - i / 10 })) } });
+/** Longer than the pause before a query is sent (700 ms), to show that none was. */
+const PAST_PAUSE = 1200;
+
+test('short queries, and longer ones with strong local matches, never leave the device', async ({ page }) => {
+  const calls = watchSearch(page);
+  await page.route('**/api/search', (route) => route.fulfill(answer('image-compress')));
+  await openPage(page, '/');
+  for (const query of ['resize', 'merge pdf', 'make it smaller', 'webp to png', 'json to csv']) {
+    await hero(page).fill(query);
+    await expect(page.locator('#ask-list').getByRole('option').last()).toHaveText(/Describe it/);
+    await page.waitForTimeout(PAST_PAUSE);
+    if (query === 'make it smaller') {
+      // Three words that match no tool well: these are sent. Reset for the rest.
+      await expect(suggestions(page)).toBeVisible();
+      expect(calls).toHaveLength(1);
+      calls.length = 0;
+      continue;
+    }
+    expect(calls, query).toEqual([]);
+    await expect(suggestions(page), query).toHaveCount(0);
+  }
+});
+
+test('a described job asks once after a pause, and shows suggestions under the local matches', async ({ page }) => {
+  const calls = watchSearch(page);
+  await page.route('**/api/search', (route) => route.fulfill(answer('image-compress', 'no-such-tool', 'image-resize', 'exif-remover')));
+  await openPage(page, '/');
+  const query = 'my holiday photo is too big to email';
+  await hero(page).fill(query);
+  await page.waitForTimeout(300);
+  expect(calls, 'nothing is sent before the pause').toEqual([]);
+  await expect(suggestions(page)).toBeVisible();
+  await expect.poll(() => calls.length).toBe(1);
+  expect(calls[0]!.method()).toBe('POST');
+  expect(calls[0]!.postDataJSON()).toEqual({ query });
+  // Best match first; unknown ids are dropped.
+  await expect(suggestions(page).getByRole('option')).toHaveText([/Image Compress\s*Best match.*image-compress/, /Image Resize.*image-resize/, /EXIF Remover.*exif-remover/]);
+  await expect(page.getByRole('status').filter({ hasText: 'suggestions' })).toHaveText('3 suggestions from our search service.');
+  // The "describe it" row stays last.
+  await expect(page.locator('#ask-list').getByRole('option').last()).toHaveText(/Describe it/);
+
+  // The same words again (in any case or spacing) are not sent twice.
+  await hero(page).fill('');
+  await hero(page).fill('My holiday  photo is too big to EMAIL');
+  await expect(suggestions(page).getByRole('option')).toHaveCount(3);
+  await page.waitForTimeout(300);
+  expect(calls).toHaveLength(1);
+
+  await suggestions(page).getByRole('option', { name: /Image Compress/ }).click();
+  await expect(page).toHaveURL('/image-compress');
+});
+
+test('of up to 8 ids from the search service, pages that are not tools are dropped and at most 5 tools show, in order', async ({ page }) => {
+  // Section pages (images, security, pdf) come back from the service as well.
+  await page.route('**/api/search', (route) => route.fulfill(answer('image-compress', 'images', 'image-resize', 'security', 'exif-remover', 'pdf', 'image-to-webp', 'remove-metadata')));
+  await openPage(page, '/');
+  await hero(page).fill('my holiday photo is too big to email');
+  await expect(suggestions(page).getByRole('option')).toHaveText([
+    /Image Compress\s*Best match.*image-compress/, /Image Resize.*image-resize/, /EXIF Remover.*exif-remover/, /Image to WebP.*image-to-webp/, /Remove Metadata.*remove-metadata/,
+  ]);
+  // Only five even when more tools come back.
+  await page.unroute('**/api/search');
+  await page.route('**/api/search', (route) => route.fulfill(answer('images', 'image-crop', 'image-rotate', 'pdf', 'image-flip', 'image-to-png', 'image-to-jpg', 'image-resize')));
+  await hero(page).fill('my holiday picture is far too large');
+  const ids = page.locator('#ask-list [role="group"] [role="option"]');
+  await expect(ids).toHaveCount(5);
+  expect(await ids.evaluateAll((els) => els.map((el) => el.getAttribute('data-id')))).toEqual(['image-crop', 'image-rotate', 'image-flip', 'image-to-png', 'image-to-jpg']);
+});
+
+test('only the latest query’s suggestions are shown', async ({ page }) => {
+  const calls = watchSearch(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/search', async (route) => {
+    const { query } = route.request().postDataJSON() as { query: string };
+    if (query.startsWith('first')) {
+      await held;
+      // The page gave up on this request; answering it may fail.
+      await route.fulfill(answer('pdf-merge', 'pdf-split')).catch(() => {});
+    } else await route.fulfill(answer('image-crop'));
+  });
+  await openPage(page, '/');
   await page.keyboard.press('Control+k');
-  await paletteInput(page).fill('compress a photo');
-  await paletteInput(page).press('ArrowUp'); // To "Ask AI", the last option.
-  await paletteInput(page).press('Enter');
-  await expect(palette(page).getByRole('alert')).toContainText('AI search is not available right now. AI search is not set up on this site yet.');
-  await expect(palette(page).getByRole('option').first()).toBeVisible();
+  await paletteInput(page).fill('first slow question about nothing');
+  await expect.poll(() => calls.length).toBe(1);
+  await expect(palette(page).getByText('Searching…')).toBeVisible();
+  await paletteInput(page).fill('second quick question about nothing');
+  await expect(suggestions(page).getByRole('option')).toHaveText([/Image Crop/]);
+  release();
+  await page.waitForTimeout(500);
+  await expect(suggestions(page).getByRole('option')).toHaveText([/Image Crop/]);
   expect(calls).toHaveLength(2);
+});
+
+test('when the search service fails, one quiet line says so and the local matches stay', async ({ page, problems }) => {
+  problems.allow.push(/503|429|Failed to load resource|NetworkError|net::/);
+  const calls = watchSearch(page);
+  const failures = [
+    (route: import('@playwright/test').Route) => route.fulfill({ status: 503, json: { error: 'AI search is not set up on this site yet.' } }),
+    (route: import('@playwright/test').Route) => route.fulfill({ status: 429, headers: { 'Retry-After': '30' }, json: { error: 'Too many searches. Try again in 30 seconds.' } }),
+    (route: import('@playwright/test').Route) => route.abort('failed'),
+  ];
+  let next = 0;
+  await page.route('**/api/search', (route) => failures[next++ % failures.length]!(route));
+  await openPage(page, '/');
+  await page.keyboard.press('Control+k');
+  for (const [i, query] of ['compress a photo', 'shrink a pdf', 'count words in text'].entries()) {
+    await paletteInput(page).fill(query);
+    await expect(suggestions(page).getByText('Suggestions are unavailable right now.')).toBeVisible();
+    expect(calls).toHaveLength(i + 1);
+    await expect(palette(page).getByRole('status').filter({ hasText: 'unavailable' })).toHaveText('Suggestions are unavailable right now.');
+    await expect(palette(page).getByRole('alert')).toHaveCount(0);
+    await expect(palette(page).getByRole('option').first()).not.toHaveText(/Describe it/);
+  }
+  // Asking on purpose tries a failed query again.
+  await paletteInput(page).press('ArrowUp');
+  await paletteInput(page).press('Enter');
+  await expect.poll(() => calls.length).toBe(4);
+});
+
+test('choosing “Describe it” asks at once, for a query of any length, and keeps the active option', async ({ page }) => {
+  const calls = watchSearch(page);
+  await page.route('**/api/search', (route) => route.fulfill(answer('image-resize', 'image-crop', 'image-compress')));
+  await openPage(page, '/');
+  await page.keyboard.press('Control+k');
+  await paletteInput(page).fill('resize');
+  const options = palette(page).getByRole('option');
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+  const local = await palette(page).locator('#palette-list > [role="option"]').evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.id));
+  expect(local).toContain('image-resize');
+  await paletteInput(page).press('ArrowUp'); // To the last option.
+  const ask = options.last();
+  await expect(ask).toHaveAttribute('aria-selected', 'true');
+  await paletteInput(page).press('Enter');
+  await expect(suggestions(page).getByRole('option').first()).toBeVisible();
+  expect(calls).toHaveLength(1);
+  expect(calls[0]!.postDataJSON()).toEqual({ query: 'resize' });
+  // Tools already among the local matches are not repeated.
+  // A CSS locator: evaluateAll on the role-based one crashes Playwright's Firefox page.
+  const shown = await palette(page).locator('[role="group"] [role="option"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-id')));
+  expect(shown.every((id) => !local.includes(id))).toBe(true);
+  expect(shown).toContain('image-crop');
+  // The answer did not move the active option.
+  await expect(ask).toHaveAttribute('aria-selected', 'true');
+  await expect(paletteInput(page)).toHaveAttribute('aria-activedescendant', (await ask.getAttribute('id'))!);
+
+  // From the hero box too, shown in its own list.
+  await page.keyboard.press('Escape');
+  await hero(page).fill('crop');
+  await page.locator('#ask-list').getByRole('option', { name: /Describe it/ }).click();
+  await expect(page.locator('#ask-list').getByRole('group', { name: 'Suggested by our search service' }).getByRole('option').first()).toBeVisible();
+  expect(calls).toHaveLength(2);
+  await expect(palette(page)).toBeHidden();
+});
+
+test('the arrow keys move through local matches and suggestions as one list', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/search', async (route) => { await held; await route.fulfill(answer('image-compress', 'image-resize')); });
+  await openPage(page, '/');
+  await page.keyboard.press('Control+k');
+  const input = paletteInput(page);
+  await input.fill('count words in text');
+  await expect(palette(page).getByText('Searching…')).toBeVisible();
+  const local = palette(page).locator('#palette-list > [role="option"]:not([data-id="__ask"])');
+  const count = await local.count();
+  expect(count).toBeGreaterThan(1);
+  await input.press('ArrowDown');
+  await expect(local.nth(1)).toHaveAttribute('aria-selected', 'true');
+  release();
+  await expect(suggestions(page).getByRole('option')).toHaveCount(2);
+  // Arriving suggestions did not steal or reset the active option.
+  await expect(local.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect(input).toHaveAttribute('aria-activedescendant', (await local.nth(1).getAttribute('id'))!);
+  // On down past the local matches, into the suggestions, then the last row.
+  for (let i = 1; i < count; i++) await input.press('ArrowDown');
+  const ai = suggestions(page).getByRole('option');
+  await expect(ai.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(input).toHaveAttribute('aria-activedescendant', (await ai.first().getAttribute('id'))!);
+  await input.press('ArrowDown');
+  await expect(ai.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await input.press('ArrowDown');
+  await expect(palette(page).getByRole('option').last()).toHaveAttribute('aria-selected', 'true');
+  await input.press('ArrowUp');
+  await expect(ai.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await input.press('Enter');
+  await expect(page).toHaveURL('/image-resize');
+  await expect(palette(page)).toBeHidden();
 });
 
 test('the drop box suggests tools for a PNG and opens one with the file loaded', async ({ page }) => {

@@ -13,9 +13,9 @@ import { initPalette } from './palette.ts';
 import { afterRoute, initShell } from './shell.ts';
 import { addRecent } from './storage.ts';
 import { initTheme } from './theme.ts';
+import { homeTitle } from './views.ts';
 
 const main = document.getElementById('main')!;
-const HOME_TITLE = 'Gruntkit: exact utilities for AI agents';
 const HOME_DESCRIPTION = document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
 
 /** Keep the title, description and canonical address in step with the page shown. */
@@ -120,7 +120,7 @@ async function route() {
     cleanup = renderYourData(main);
     trail = [['Your data']];
   } else if (path === '') {
-    setMeta(HOME_TITLE, HOME_DESCRIPTION, '/');
+    setMeta(homeTitle(), HOME_DESCRIPTION, '/');
     cleanup = renderHome(main);
   } else return renderNotFoundPage(path);
   afterRoute(path, trail);

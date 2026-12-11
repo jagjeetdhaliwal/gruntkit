@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 // @ts-expect-error The worker is plain JavaScript without type declarations.
-import worker, { MAX_QUERY, RATE_LIMIT, toolIdOf } from '../web/worker.js';
+import worker, { MAX_QUERY, MAX_RESULTS, RATE_LIMIT, toolIdOf } from '../web/worker.js';
 
 // The Cache API, as Workers provide it on `caches.default`.
 const store = new Map<string, Response>();
@@ -71,11 +71,12 @@ test('page addresses in any form map to tool ids', () => {
   ] as const) assert.equal(toolIdOf({ item: { key } }), id, String(key));
 });
 
-test('at most five tools come back', async () => {
+test('at most eight pages come back, leaving room for five tools once sections are dropped', async () => {
   const many = Array.from({ length: 12 }, (_, i) => ({ score: 1 - i / 100, item: { key: `https://gruntkit.com/tool-${i}` } }));
+  assert.equal(MAX_RESULTS, 8);
   const { env } = fakeSearch(many);
   const { results } = await (await call(post({ query: 'anything at all' }), env)).json() as { results: { id: string }[] };
-  assert.deepEqual(results.map((result) => result.id), ['tool-0', 'tool-1', 'tool-2', 'tool-3', 'tool-4']);
+  assert.deepEqual(results.map((result) => result.id), ['tool-0', 'tool-1', 'tool-2', 'tool-3', 'tool-4', 'tool-5', 'tool-6', 'tool-7']);
 });
 
 test('the same question, however it is spaced or capitalised, is answered from the cache', async () => {

@@ -9,7 +9,7 @@
   // static-asset limit). web/worker.js serves it at /vendor/ffmpeg/<version>/. The bucket must
   // exist before deploying: create it once and upload the files with scripts/upload-ffmpeg.ts.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "gruntkit-media" }],
-  // "Ask AI to pick a tool" (/api/search in web/worker.js): an AI Search instance that
+  // The search service behind search suggestions (/api/search in web/worker.js): an AI Search instance that
   // crawls this site's sitemap. See "AI search (one-time setup)" in README.md. Without
   // the binding the endpoint answers 503 and the rest of the site is unaffected.
   "ai_search": [{ "binding": "AI_SEARCH", "instance_name": "gruntkit-tools" }],

@@ -2,7 +2,14 @@
 // ⌘K palette. It follows the ARIA combobox pattern: the input keeps focus, the
 // arrow keys move the active option (aria-activedescendant), Enter opens it.
 // Ranking is src/search.ts, the same as the CLI's, with recently used tools nudged up.
-import { searchTools } from '../../src/search.ts';
+//
+// Local matches appear on every keystroke and never leave the device. When a query
+// has AI_WORDS words or more and the local matches are weak (weakMatches in
+// src/search.ts), the words are sent to our search service (palette-ai.ts) once the
+// visitor pauses for AI_PAUSE ms, and its suggestions appear in a group under the
+// local matches, in the same listbox. The last option, "Describe it, and we'll find
+// the tool", asks at once for any query.
+import { searchScored, typedWords, weakMatches, type Match } from '../../src/search.ts';
 import { COMMON_JOBS, placeOf } from '../../src/taxonomy.ts';
 import { h, navigate } from './dom.ts';
 import { entries, lookup } from './entries.ts';
@@ -10,6 +17,16 @@ import { RECENT_LIMIT, recent } from './storage.ts';
 import type { Entry } from './views.ts';
 
 export const ASK_ID = '__ask';
+/** Queries shorter than this never leave the device on their own. */
+export const AI_WORDS = 3;
+/** How long the visitor must stop typing before a query is sent. */
+export const AI_PAUSE = 700;
+/** The search service's best match, then up to this many more. */
+const AI_MORE = 4;
+
+export const AI_HEADING = 'Suggested by our search service';
+export const ASK_TITLE = 'Describe it, and we’ll find the tool';
+export const ASK_NOTE = 'your words go to our search service, never your files';
 
 export interface BoxOptions {
   input: HTMLInputElement;
@@ -19,22 +36,19 @@ export interface BoxOptions {
   limit: number;
   /** What to show for an empty query; nothing when absent. */
   empty?: () => Entry[];
-  /** The visitor chose "Ask AI". */
-  onAsk: (query: string) => void;
   /** Called after a tool is opened. */
   onOpen?: () => void;
 }
 
-export function rank(query: string, limit: number): Entry[] {
+const boost = () => {
   const order = new Map(recent().map((item, i) => [item.id, i]));
-  return searchTools(entries, query, {
-    limit,
-    boost: (id) => {
-      const at = order.get(id);
-      return at === undefined ? 0 : 1.5 * (1 - at / RECENT_LIMIT);
-    },
-  });
-}
+  return (id: string) => {
+    const at = order.get(id);
+    return at === undefined ? 0 : 1.5 * (1 - at / RECENT_LIMIT);
+  };
+};
+
+export const rankScored = (query: string, limit: number): Match<Entry>[] => searchScored(entries, query, { limit, boost: boost() });
 
 /** Recently used pages, else the common jobs: what a palette shows before typing. */
 export const starters = (): Entry[] => {
@@ -43,6 +57,14 @@ export const starters = (): Entry[] => {
 };
 
 const glyphOf = (entry: Entry) => placeOf(entry.target ?? entry.id)?.section.glyph ?? '';
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/** What the search service has to show for the current query. */
+type Suggestions =
+  | { state: 'off' }
+  | { state: 'loading' }
+  | { state: 'failed' }
+  | { state: 'done'; found: Entry[] };
 
 let boxes = 0;
 
@@ -51,7 +73,12 @@ export function searchBox(options: BoxOptions) {
   const prefix = `sb${++boxes}`;
   let items: Entry[] = [];
   let active = -1;
-  const announce = h('div', { className: 'vh', attrs: { 'aria-live': 'polite' } });
+  let ai: Suggestions = { state: 'off' };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let request: AbortController | undefined;
+  // Bumped whenever the query changes, so a late answer to an old query is dropped.
+  let turn = 0;
+  const announce = h('div', { className: 'vh', attrs: { role: 'status', 'aria-live': 'polite' } });
   list.after(announce);
 
   input.setAttribute('role', 'combobox');
@@ -64,7 +91,7 @@ export function searchBox(options: BoxOptions) {
 
   function setActive(index: number) {
     const all = options_();
-    active = all.length === 0 ? -1 : (index + all.length) % all.length;
+    active = all.length === 0 || index < 0 ? -1 : index % all.length;
     all.forEach((el, i) => el.setAttribute('aria-selected', String(i === active)));
     const current = all[active];
     if (current) {
@@ -72,28 +99,119 @@ export function searchBox(options: BoxOptions) {
       current.scrollIntoView({ block: 'nearest' });
     } else input.removeAttribute('aria-activedescendant');
   }
+  const move = (by: number) => {
+    const count = options_().length;
+    setActive(active < 0 ? (by > 0 ? 0 : count - 1) : (active + by + count) % count);
+  };
 
-  function render() {
-    const query = input.value.trim();
-    items = query ? rank(query, limit) : (options.empty?.() ?? []);
-    const rows = items.map((entry, i) => h('li', { id: `${prefix}-${i}`, className: 'result', attrs: { role: 'option', 'aria-selected': 'false' }, dataset: { id: entry.id } },
+  const row = (id: string, entry: Entry, extra = '', tag?: string) =>
+    h('li', { id, className: `result${extra}`, attrs: { role: 'option', 'aria-selected': 'false' }, dataset: { id: entry.id } },
       h('span', { className: 'r-glyph', textContent: glyphOf(entry), attrs: { 'aria-hidden': 'true' } }),
-      h('span', { className: 'r-text' }, h('span', { className: 'r-name', textContent: entry.name }), h('span', { className: 'r-desc', textContent: ` ${entry.description}` })),
-      h('span', { className: 'tid', textContent: entry.id }),
-    ));
+      h('span', { className: 'r-text' },
+        h('span', { className: 'r-name', textContent: entry.name }),
+        tag ? h('span', { className: 'ai-tag', textContent: ` ${tag}` }) : '',
+        h('span', { className: 'r-desc', textContent: ` ${entry.description}` })),
+      h('span', { className: 'tid', textContent: entry.id }));
+
+  function aiGroup(): HTMLElement | undefined {
+    const status = (text: string) => h('li', { className: 'ai-status', attrs: { role: 'presentation' }, textContent: text });
+    let body: HTMLElement[];
+    if (ai.state === 'loading') body = [status('Searching…')];
+    else if (ai.state === 'failed') body = [status('Suggestions are unavailable right now.')];
+    else if (ai.state === 'done') {
+      body = ai.found.length
+        ? ai.found.map((entry, i) => row(`${prefix}-ai-${i}`, entry, i === 0 ? ' ai-row ai-first' : ' ai-row', i === 0 ? 'Best match' : undefined))
+        : [status('Our search service has nothing to add to the matches above.')];
+    } else return undefined;
+    const heading = `${prefix}-ai-h`;
+    return h('li', { className: 'ai-group', attrs: { role: 'none' } },
+      h('ul', { attrs: { role: 'group', 'aria-labelledby': heading } },
+        h('li', { id: heading, className: 'ai-head', attrs: { role: 'presentation' }, textContent: AI_HEADING }),
+        ...body));
+  }
+
+  /** Fill the list. The active option stays the same one, wherever it ends up. */
+  function draw(keep: boolean) {
+    const was = keep ? options_()[active]?.id : undefined;
+    const query = input.value.trim();
+    const rows: HTMLElement[] = items.map((entry, i) => row(`${prefix}-${i}`, entry));
+    const group = query ? aiGroup() : undefined;
+    if (group) rows.push(group);
     if (query) {
       rows.push(h('li', { id: `${prefix}-ask`, className: 'result ask-row', attrs: { role: 'option', 'aria-selected': 'false' }, dataset: { id: ASK_ID } },
         h('span', { className: 'r-glyph accent', textContent: '✦', attrs: { 'aria-hidden': 'true' } }),
-        h('span', { className: 'r-text' }, h('span', { className: 'r-name', textContent: 'Ask AI to pick a tool' })),
-        h('span', { className: 'r-note', textContent: 'sends your words to Cloudflare, never files' }),
+        h('span', { className: 'r-text' }, h('span', { className: 'r-name', textContent: ASK_TITLE })),
+        h('span', { className: 'r-note', textContent: ASK_NOTE }),
       ));
     }
     list.replaceChildren(...rows);
     const open = rows.length > 0;
     input.setAttribute('aria-expanded', String(open));
     if (panel) panel.hidden = !open;
+    if (keep) setActive(was ? options_().findIndex((el) => el.id === was) : -1);
+  }
+
+  /** Forget the service's answer for the last query and any request still running. */
+  function stop() {
+    clearTimeout(timer);
+    timer = undefined;
+    request?.abort();
+    request = undefined;
+    turn++;
+    ai = { state: 'off' };
+  }
+
+  function render() {
+    stop();
+    const query = input.value.trim();
+    const matches = query ? rankScored(query, limit) : [];
+    items = query ? matches.map((match) => match.entry) : (options.empty?.() ?? []);
+    draw(false);
     setActive(query && items.length ? 0 : -1);
-    announce.textContent = query ? (items.length ? `${items.length} matching tool${items.length === 1 ? '' : 's'}.` : 'No tool matches. Ask AI is the only option.') : '';
+    announce.textContent = query ? (items.length ? `${plural(items.length, 'matching tool')}.` : 'No tool matches on this device.') : '';
+    if (query && typedWords(query) >= AI_WORDS && weakMatches(matches, query)) timer = setTimeout(() => void ask(query, false), AI_PAUSE);
+  }
+
+  /** Ask the search service about `query`: after a pause, or at once when the visitor chose to. */
+  async function ask(query: string, onPurpose: boolean) {
+    stop();
+    const mine = turn;
+    const controller = new AbortController();
+    request = controller;
+    ai = { state: 'loading' };
+    draw(true);
+    let ids: string[];
+    try {
+      const { suggest } = await import('./palette-ai.ts');
+      ids = await suggest(query, controller.signal, onPurpose);
+    } catch {
+      if (mine !== turn) return;
+      ai = { state: 'failed' };
+      draw(true);
+      announce.textContent = 'Suggestions are unavailable right now.';
+      return;
+    } finally {
+      if (request === controller) request = undefined;
+    }
+    if (mine !== turn) return;
+    // Leave out what the local matches already show, by id or by the page an alias opens.
+    const shown = new Set(items.flatMap((entry) => [entry.id, entry.target ?? entry.id]));
+    const found: Entry[] = [];
+    for (const id of ids) {
+      const entry = lookup(id);
+      if (!entry || shown.has(entry.id) || shown.has(entry.target ?? entry.id)) continue;
+      shown.add(entry.id);
+      found.push(entry);
+      if (found.length > AI_MORE) break;
+    }
+    if (!found.length && !onPurpose) {
+      ai = { state: 'off' };
+      draw(true);
+      return;
+    }
+    ai = { state: 'done', found };
+    draw(true);
+    announce.textContent = found.length ? `${plural(found.length, 'suggestion')} from our search service.` : 'Our search service has nothing to add.';
   }
 
   function choose(index: number) {
@@ -101,9 +219,11 @@ export function searchBox(options: BoxOptions) {
     const id = el?.dataset.id;
     if (!id) return;
     if (id === ASK_ID) {
-      options.onAsk(input.value.trim());
+      const query = input.value.trim();
+      if (query) void ask(query, true);
       return;
     }
+    stop();
     options.onOpen?.();
     navigate(`/${id}`);
   }
@@ -111,15 +231,15 @@ export function searchBox(options: BoxOptions) {
   input.addEventListener('input', render);
   input.addEventListener('keydown', (event) => {
     const count = options_().length;
-    if (event.key === 'ArrowDown' && count) { event.preventDefault(); setActive(active + 1); }
-    else if (event.key === 'ArrowUp' && count) { event.preventDefault(); setActive(active - 1); }
+    if (event.key === 'ArrowDown' && count) { event.preventDefault(); move(1); }
+    else if (event.key === 'ArrowUp' && count) { event.preventDefault(); move(-1); }
     else if (event.key === 'Home' && count && event.ctrlKey) { event.preventDefault(); setActive(0); }
     else if (event.key === 'End' && count && event.ctrlKey) { event.preventDefault(); setActive(count - 1); }
     else if (event.key === 'Enter') {
       event.preventDefault();
       if (event.isComposing) return;
       if (active >= 0) choose(active);
-      else if (input.value.trim()) choose(count - 1); // Only "Ask AI" is left.
+      else if (input.value.trim()) choose(count - 1); // The "describe it" row, always last.
     }
   });
   // Clicking an option must not take focus away from the input first.
@@ -136,6 +256,13 @@ export function searchBox(options: BoxOptions) {
 
   return {
     render,
+    /** Ask the search service about the current query now. */
+    ask: () => {
+      const query = input.value.trim();
+      if (query) void ask(query, true);
+    },
+    /** Stop waiting for suggestions (the box was closed or left). */
+    stop,
     /** Open the active option (the hero's Go button). */
     submit: () => {
       if (active >= 0) choose(active);

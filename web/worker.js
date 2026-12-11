@@ -1,8 +1,8 @@
 // Runs in front of the static site. It sends www to the root domain so the site
 // has one address, serves the ffmpeg.wasm core from the MEDIA R2 bucket (the .wasm
 // is over the 25 MiB limit for static assets), and answers /api/search, the
-// "Ask AI to pick a tool" search, with Cloudflare AI Search. Everything else is
-// served from assets.
+// site's search service (suggestions for a described job), with Cloudflare AI
+// Search. Everything else is served from assets.
 
 // /vendor/ffmpeg/<version>/<file>, stored in the bucket as ffmpeg/<version>/<file>.
 const VENDOR = /^\/vendor\/ffmpeg\/(\d+\.\d+\.\d+)\/(ffmpeg-core\.(?:js|wasm))$/;
@@ -34,7 +34,9 @@ async function vendor(request, env, version, file) {
 // The answer is a list of tool ids; the page has the names and descriptions.
 
 export const MAX_QUERY = 300;
-export const MAX_RESULTS = 5; // distinct tools per answer
+// Distinct pages per answer. Section pages (/images, /security...) come back too and
+// the browser drops them, so this leaves room for five tools after that.
+export const MAX_RESULTS = 8;
 export const RATE_LIMIT = 20; // requests per window, per IP address
 export const RATE_WINDOW = 60_000; // ms
 const CACHE_SECONDS = 86_400;

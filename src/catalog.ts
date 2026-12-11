@@ -29,7 +29,7 @@ export function buildLlmsTxt(): string {
   const lines = [
     '# Gruntkit',
     '',
-    '> Small, exact utilities for AI agents. Every tool is deterministic, runs locally, and is callable over MCP, the command line, or the web.',
+    '> Exact utilities for AI agents. Every tool is deterministic, runs locally, and is callable over MCP, the command line, or the web.',
     '',
     '## Use it',
     '',

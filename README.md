@@ -83,7 +83,7 @@ node scripts/upload-ffmpeg.ts                  # uploads ffmpeg-core.js and ffmp
 
 ### AI search (one-time setup)
 
-The ⌘K palette ranks tools on the visitor's device. Its last row, “Ask AI to pick a tool”, sends only the typed words to `/api/search`, which `web/worker.js` answers with [Cloudflare AI Search](https://developers.cloudflare.com/ai-search/) (search-only retrieval), caches per normalised query for a day, and limits to 20 requests a minute per IP address. Until the binding exists the endpoint answers 503 and the palette says AI search is unavailable; everything else works.
+The home search box and the ⌘K palette rank tools on the visitor's device as they type. When a query has three or more words and the local matches are weak (`weakMatches` in `src/search.ts`), the box waits for a 700 ms pause and sends only the typed words to `/api/search`, at most once per normalised query per page session; the last row, “Describe it, and we’ll find the tool”, sends any query at once (`web/src/search-box.ts`, `web/src/palette-ai.ts`). `web/worker.js` answers with [Cloudflare AI Search](https://developers.cloudflare.com/ai-search/) (search-only retrieval), caches per normalised query for a day, and limits to 20 requests a minute per IP address. Until the binding exists the endpoint answers 503 and the box shows one quiet line, “Suggestions are unavailable right now.”; everything else works.
 
 The AI Search instance crawls gruntkit.com from its sitemap. Every tool, app and alias has a pre-built page whose address is its id, so a result's page is the tool; results from other pages (home, sections) are dropped. It picks up new tools when it re-crawls; nothing is uploaded by hand.
 

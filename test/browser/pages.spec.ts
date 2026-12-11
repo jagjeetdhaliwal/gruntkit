@@ -3,10 +3,11 @@
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
 import { aliases } from '../../src/aliases.ts';
+import { homeTitle } from '../../web/src/views.ts';
 import { download, expect, makePng, openPage, test } from './helpers.ts';
 
 const SITE = 'https://gruntkit.com';
-const HOME_DESCRIPTION = 'Small, exact tools your agent can call instead of guessing: hashes, JSON, CSV, text, maths, PDFs and images. Over MCP, the command line, or right here in the browser.';
+const HOME_DESCRIPTION = 'Free tools for images, PDFs, audio, video, text, data and code that run in your browser. Your files never leave your device: no upload, no sign-up, no watermark. Your AI agent can use the very same tools.';
 
 interface Catalog { tools: { id: string; name: string; description: string }[] }
 const alias = (id: string) => aliases.find((entry) => entry.id === id)!;
@@ -68,7 +69,7 @@ test('each kind of page, loaded directly, has the right heading, title, descript
   }
   // The home page: only what will survive its redesign.
   await openPage(page, '/');
-  await expect(page).toHaveTitle('Gruntkit: exact utilities for AI agents');
+  await expect(page).toHaveTitle(homeTitle());
   await expect.poll(async () => (await head(page)).canonical).toBe(`${SITE}/`);
 });
 
@@ -125,10 +126,10 @@ test('an app left for another page stops what it was doing', async ({ page }) =>
   await page.clock.runFor(2_000);
   await expect(page).toHaveTitle(/^00:5\d · Countdown Timer · Gruntkit$/);
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Home' }).click();
-  await expect(page).toHaveTitle('Gruntkit: exact utilities for AI agents');
+  await expect(page).toHaveTitle(homeTitle());
   await page.clock.runFor(70_000);
   // The countdown was stopped: it does not write its time into the new page's title.
-  await expect(page).toHaveTitle('Gruntkit: exact utilities for AI agents');
+  await expect(page).toHaveTitle(homeTitle());
 });
 
 test('old #/ addresses move to the real ones', async ({ page }) => {

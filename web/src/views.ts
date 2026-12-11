@@ -26,6 +26,7 @@ export const ICONS = {
   star: '<svg aria-hidden="true" class="star" width="14" height="14" viewBox="0 0 24 24" stroke-width="1.5"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>',
   upload: '<svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>',
   panel: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16"/><path d="M9 4v16M15 10l-2 2 2 2"/></svg>',
+  lock: '<svg aria-hidden="true" class="lock" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="1"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><path d="M12 14.5v2.5"/></svg>',
   menu: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
 };
 
@@ -69,6 +70,40 @@ export function crumbHtml(parts: [label: string, href?: string][]): string {
 
 // ----- home -----
 
+/**
+ * The home page's headline, used by the live page and the pre-built one, with the
+ * real number of tools (the same as "Search N tools"). A line break ("\n") becomes
+ * <br>. Change it here and nowhere else.
+ */
+export const headline = (total = totalCount()): string => `${total} free tools.\nAll in your browser.`;
+
+/** The home page's <title>, used by main.ts and scripts/prerender.ts. */
+export const homeTitle = (total = totalCount()): string => `Gruntkit: ${total} free tools in your browser, nothing uploaded`;
+
+// The description under the headline. The middle sentence is the privacy promise,
+// set in bold with a lock. Each part was checked: no tool uploads a file; there are
+// no accounts; the image, PDF and video tools add no mark of their own (PDFs keep
+// their metadata, ffmpeg runs with -map_metadata -1 and +bitexact), only the
+// watermark and stamp text a visitor asks for.
+const LEDE = ['Images, PDFs, audio, video, text, data and code.', 'Your files never leave this device: no upload, no sign-up, no watermark.', 'Your AI agent can use the very same tools.'] as const;
+
+const PROOF_ICONS = {
+  device: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12"/><path d="M8.5 20h7M12 16.5V20"/></svg>',
+  free: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20.5a7 7 0 0 1 14 0"/><path d="m4 4 16 16"/></svg>',
+  track: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 4 16 16"/></svg>',
+};
+
+// Each one checked: tools run in the page (no uploads); there are no accounts or
+// sign-up; the site loads no analytics, ad or other third-party scripts and sets no
+// cookies (test/browser/site.spec.ts checks for third-party requests). "Works offline"
+// is not claimed: there is no service worker, and many tools fetch their code when
+// opened or run.
+const PROOFS: [icon: string, title: string, text: string][] = [
+  [PROOF_ICONS.device, 'Runs on your device', 'Tools work right here, in this browser tab.'],
+  [PROOF_ICONS.free, 'Free, no account', 'Nothing to sign up for and nothing to install.'],
+  [PROOF_ICONS.track, 'No tracking', 'No analytics, no ads and no cookies.'],
+];
+
 const DROP_EXAMPLE: [string, string][] = [['image-compress', 'Make it smaller'], ['image-to-jpg', 'Convert to JPG'], ['remove-metadata', 'Remove location data'], ['image-crop', 'Crop']];
 
 export function homeHtml(lookup: Lookup): string {
@@ -80,13 +115,13 @@ export function homeHtml(lookup: Lookup): string {
   return `<div class="home">
 <section class="hero">
 <div class="hero-main">
-<h1>Grunt work,<br>done exactly.</h1>
-<p class="lede">Small tools for images, PDFs, text, data and code. Use them here, or let your AI agent call the same tools.</p>
+<h1>${headline(total).split('\n').map(esc).join('<br>')}</h1>
+<p class="lede">${esc(LEDE[0])} <strong class="lede-privacy">${ICONS.lock}${esc(LEDE[1])}</strong> ${esc(LEDE[2])}</p>
 <form class="ask" id="ask-form" role="search" action="/" autocomplete="off">
 <label for="ask" class="eyebrow">Type a tool, or describe the job</label>
-<div class="ask-box"><span class="prompt" aria-hidden="true">❯</span><input id="ask" name="q" type="text" spellcheck="false" placeholder="compress, merge pdf, word count…"><kbd aria-hidden="true">⌘K</kbd><button type="submit" class="go">Go</button></div>
-<div class="ask-results" id="ask-results" hidden><ul class="results" id="ask-list" role="listbox" aria-label="Matching tools"></ul></div>
-<p class="ask-note">Matches appear as you type, on your device. Choose “Ask AI” to describe a job in your own words.</p>
+<div class="ask-field"><div class="ask-box"><span class="prompt" aria-hidden="true">❯</span><input id="ask" name="q" type="text" spellcheck="false" placeholder="compress, merge pdf, word count…"><kbd aria-hidden="true">⌘K</kbd><button type="submit" class="go">Go</button></div>
+<div class="ask-results" id="ask-results" hidden><ul class="results" id="ask-list" role="listbox" aria-label="Matching tools"></ul></div></div>
+<p class="ask-note">Matches appear as you type, on your device. Describe a job in a few words and our search service suggests tools too. Only your words are sent, never your files.</p>
 </form>
 </div>
 <div class="drop" id="drop">
@@ -102,10 +137,11 @@ ${ICONS.upload}
 <div class="card"><div class="card-head"><h2>Recently used</h2><button type="button" class="link-btn" id="recent-clear" hidden>Clear</button></div><ul class="card-list" id="recent-list"><li class="empty-row">Tools you open appear here.</li></ul><p class="small">Kept in this browser only.</p></div>
 <div class="card"><div class="card-head"><h2>Your favourites</h2><a href="/favourites" class="small-link">Manage →</a></div><ul class="card-list" id="fav-list"><li class="empty-row">No favourites yet.</li></ul><p class="small">Star a tool from its page to pin it here and in the sidebar.</p></div>
 </section>
+<ul class="proofs" aria-label="Privacy at a glance">${PROOFS.map(([icon, title, text]) => `<li class="proof">${icon}<span><strong>${esc(title)}</strong> <span class="proof-text">${esc(text)}</span></span></li>`).join('')}</ul>
 <section class="block"><div class="sec-head"><h2>Common jobs</h2><a href="#browse" class="small-link">All ${total} tools →</a></div><div class="job-grid">${jobs}</div></section>
 <section class="block" id="browse"><div class="sec-head"><h2>Browse by what you have</h2></div><div class="cat-grid">${sections}</div></section>
 <section class="agents-band">
-<div><h2>Give your agent the same tools</h2><p>Models guess at counting, hashing and converting. Gruntkit gives them exact answers over MCP or the command line.</p><a href="/agents">Set up for agents →</a></div>
+<div><h2>Give your agent the same tools</h2><p>Language models guess when they count, hash or convert, and a near miss is still wrong. Gruntkit gives them exact answers, over MCP or the command line.</p><a href="/agents">Set up for agents →</a></div>
 <pre><code>claude mcp add gruntkit -- npx -y gruntkit mcp
 
 npx -y gruntkit word-counter "one two three"</code></pre>

@@ -10,7 +10,7 @@ import type { Args, Tool } from '../src/registry.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
-import { categoryHtml, crumbHtml, esc, homeHtml, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
+import { categoryHtml, crumbHtml, esc, homeHtml, homeTitle, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
 const dist = new URL('../web/dist/', import.meta.url);
@@ -192,7 +192,7 @@ for (const section of SECTIONS) {
 
 const homeDescription = template.match(/<meta name="description" content="([^"]*)">/)![1]!;
 writeFileSync(new URL('index.html', dist), page({
-  path: '', title: 'Gruntkit: exact utilities for AI agents', description: homeDescription, body: homeHtml(lookup),
+  path: '', title: homeTitle(), description: homeDescription, body: homeHtml(lookup),
   ld: { '@type': 'WebSite', name: 'Gruntkit', description: homeDescription },
 }));
 const prose = (title: string, lede: string, rest = '') => `<div class="prose"><header class="page-head"><h1 class="tool-title">${esc(title)}</h1><p class="lede">${esc(lede)}</p></header>${rest}</div>`;

@@ -195,7 +195,10 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .hero-main { flex: 3 1 460px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .hero h1 { margin: 0; font: 700 clamp(44px, 6.4vw, 64px)/1.0 var(--head); letter-spacing: -0.03em; }
 .lede + .ask { margin-top: 4px; }
+.lede-privacy { font-weight: 700; color: var(--text); }
+.lede-privacy .lock { display: inline-block; vertical-align: -3px; margin-right: 6px; color: var(--accent); }
 .ask { display: flex; flex-direction: column; }
+.ask-field { position: relative; }
 .ask label { margin-bottom: 10px; }
 .ask-box { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 2px solid var(--text); padding-left: 18px; }
 .ask-box:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -203,7 +206,10 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .ask-box input { flex: 1; min-width: 0; border: 0; padding: 16px 0; font: 17px var(--mono); background: transparent; outline: none; }
 .ask-box .go { border: 0; background: var(--fill); color: var(--fill-ink); font: 600 15px var(--sans); padding: 0 22px; min-height: 54px; align-self: stretch; }
 .ask-box .go:hover { color: var(--fill-ink); box-shadow: inset 0 0 0 2px var(--text); }
-.ask-results { background: var(--panel); border: 2px solid var(--text); border-top: 0; max-height: 360px; overflow-y: auto; }
+/* The list opens over the page below it, so the drop box beside the search keeps its size. */
+.ask-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 30; background: var(--panel); border: 2px solid var(--text); border-top: 0; max-height: 420px; overflow-y: auto; box-shadow: 0 12px 24px rgb(0 0 0 / 0.12); }
+/* "Tools" heads the on-device matches; with none, the list starts with suggestions or the ask row. */
+.pal-body .eyebrow:has(+ .results > li:first-child:is(.ai-group, .ai-status, .ask-row)) { display: none; }
 .ask-note { margin: 10px 0 0; font-size: 12px; color: var(--dim); }
 .results { list-style: none; margin: 0; padding: 0; }
 .result { display: flex; gap: 14px; align-items: center; padding: 10px 18px; border-top: 1px solid var(--line-soft); cursor: pointer; }
@@ -216,6 +222,16 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .r-desc { color: var(--dim); }
 .result .tid { flex: none; max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .r-note { font-size: 12px; color: var(--dim); text-align: right; }
+/* Suggestions from the search service: a group in the same list, under the local matches. */
+.ai-group > ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.ai-head { padding: 12px 18px 6px; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
+.ai-status { padding: 8px 18px 12px 62px; font-size: 13px; color: var(--dim); }
+.ai-head + .result { border-top: 0; }
+.ai-tag { margin-left: 4px; font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+.proofs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.proof { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line); background: var(--panel-2); font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.proof svg { flex: none; color: var(--text); }
+.proof strong { display: block; color: var(--text); }
 .drop { flex: 2 1 300px; border: 2px dashed var(--dash); background: var(--panel-2); padding: 28px; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; }
 .drop.over { border-color: var(--fill); background: var(--tint); }
 .drop h2 { margin: 0; font: 600 24px var(--head); }
@@ -361,18 +377,9 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .pal-body .eyebrow { margin: 8px 10px; font-size: 11px; }
 .pal-body .result { padding: 11px 10px; border-top: 0; }
 .pal-body .ask-row { border-top: 1px solid var(--line); margin-top: 4px; }
-.pal-ai { padding: 18px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; border-bottom: 1px solid var(--line); }
-.pal-ai > div { display: flex; flex-direction: column; gap: 12px; }
-.ai-best { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 2px solid var(--text); text-decoration: none; }
-.ai-best:hover { color: var(--text); background: var(--panel-2); }
-.ai-best-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.ai-best-name { font: 600 20px var(--head); }
-.ai-why { font-size: 14px; color: var(--text-2); line-height: 1.5; }
-.ai-best .btn-fill { align-self: flex-start; padding: 10px 16px; font-size: 14px; }
-.ai-list { list-style: none; margin: 0; padding: 0; }
-.ai-more { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); text-decoration: none; font-size: 14px; }
-.ai-more .tid { flex: none; white-space: nowrap; }
-.ai-error { margin: 0; padding: 10px 12px; border-left: 3px solid var(--bad); background: var(--panel-2); font-size: 14px; }
+.pal-body .ai-group > ul { margin-top: 4px; }
+.pal-body .ai-head { padding: 12px 10px 4px; }
+.pal-body .ai-status { padding: 8px 10px 12px 54px; }
 .pal-foot { display: flex; gap: 16px; padding: 10px 18px; border-top: 1px solid var(--line); font: 11px var(--mono); color: var(--dim); }
 
 /* ----- narrower screens ----- */

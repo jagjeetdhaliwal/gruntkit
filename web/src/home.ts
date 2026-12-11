@@ -4,7 +4,6 @@
 import { h } from './dom.ts';
 import { initDrop } from './drop.ts';
 import { lookup } from './entries.ts';
-import { openPalette } from './palette.ts';
 import { searchBox } from './search-box.ts';
 import { CHANGED, clearRecent, favourites, recent, removeRecent } from './storage.ts';
 import { homeHtml } from './views.ts';
@@ -58,7 +57,6 @@ export function renderHome(main: HTMLElement): () => void {
     list: main.querySelector<HTMLUListElement>('#ask-list')!,
     panel: main.querySelector<HTMLElement>('#ask-results')!,
     limit: 5,
-    onAsk: (query) => openPalette(query, true),
   });
   main.querySelector('#ask-form')!.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -67,6 +65,18 @@ export function renderHome(main: HTMLElement): () => void {
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && input.value) { input.value = ''; box.render(); }
   });
+  // The list closes when focus leaves the search (another field, the ⌘K palette, a
+  // click elsewhere) and comes back with the same matches on return. Pressing on the
+  // list keeps focus in the box, so choosing a row with the mouse still works.
+  const form = main.querySelector<HTMLFormElement>('#ask-form')!;
+  const panel = main.querySelector<HTMLElement>('#ask-results')!;
+  panel.addEventListener('mousedown', (event) => event.preventDefault());
+  form.addEventListener('focusout', (event) => {
+    if (event.relatedTarget instanceof Node && form.contains(event.relatedTarget)) return;
+    panel.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+  });
+  input.addEventListener('focus', () => { if (input.value.trim()) box.render(); });
 
   const stopDrop = initDrop(main.querySelector<HTMLElement>('#drop')!);
 
@@ -82,6 +92,7 @@ export function renderHome(main: HTMLElement): () => void {
   addEventListener(CHANGED, redraw);
   return () => {
     removeEventListener(CHANGED, redraw);
+    box.stop();
     stopDrop();
   };
 }

@@ -48,18 +48,50 @@ export interface SearchOptions {
   boost?: (id: string) => number;
 }
 
-export function searchTools<T extends Searchable>(entries: readonly T[], query: string, options: SearchOptions = {}): T[] {
+export interface Match<T> {
+  entry: T;
+  /** scoreEntry's points, without any boost. */
+  score: number;
+}
+
+/** Like searchTools, with each entry's score kept. */
+export function searchScored<T extends Searchable>(entries: readonly T[], query: string, options: SearchOptions = {}): Match<T>[] {
   const pool = options.category ? entries.filter((entry) => entry.category === options.category) : entries;
   const terms = words(query);
   const ranked = terms.length === 0
-    ? [...pool]
+    ? pool.map((entry) => ({ entry, score: 0 }))
     : pool
       .map((entry) => {
-        const value = scoreEntry(entry, terms);
-        return { entry, value: value > 0 ? value + (options.boost?.(entry.id) ?? 0) : 0 };
+        const score = scoreEntry(entry, terms);
+        return { entry, score, value: score > 0 ? score + (options.boost?.(entry.id) ?? 0) : 0 };
       })
       .filter((scored) => scored.value > 0)
       .sort((a, b) => b.value - a.value || a.entry.id.localeCompare(b.entry.id))
-      .map((scored) => scored.entry);
+      .map(({ entry, score }) => ({ entry, score }));
   return ranked.slice(0, options.limit ?? 15);
+}
+
+export function searchTools<T extends Searchable>(entries: readonly T[], query: string, options: SearchOptions = {}): T[] {
+  return searchScored(entries, query, options).map((match) => match.entry);
+}
+
+/** Words as people type them, split on spaces: "webp to png" is three, "webp-to-png" one. */
+export const typedWords = (query: string): number => query.trim().split(/\s+/).filter(Boolean).length;
+
+/** The points per query word a match must average to count as a strong match. */
+export const STRONG_PER_WORD = 3;
+
+/**
+ * Whether the local matches for a query are weak, so the website may ask its search
+ * service for suggestions as well. Each query word scores 5 for an exact hit on the
+ * id, 4 on the name, 3 on a keyword and 1 on the description (partial hits score
+ * less), so the best match is strong when its words average at least an exact
+ * keyword hit (3 points). Below that, the words mostly landed in descriptions or
+ * only partly matched ("compress a photo" finds remove-metadata first), and with no
+ * match at all the result is weak too. The recently-used boost is not counted.
+ */
+export function weakMatches(matches: readonly Match<unknown>[], query: string): boolean {
+  const best = matches.reduce((top, match) => Math.max(top, match.score), 0);
+  const terms = words(query).length;
+  return terms === 0 || best / terms < STRONG_PER_WORD;
 }

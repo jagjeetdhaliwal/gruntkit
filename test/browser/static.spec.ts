@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { aliases } from '../../src/aliases.ts';
 import { SECTIONS } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
+import { homeTitle, totalCount } from '../../web/src/views.ts';
 import { expect, test } from '@playwright/test';
 
 const SITE = 'https://gruntkit.com';
@@ -129,4 +130,21 @@ test('every pre-built page carries the site frame: sidebar with sections, breadc
   expect(tool).toMatch(/<pre class="cli agent-cli"><code>\$ npx -y gruntkit json-format --input /);
   expect(tool).toContain('<h2>Related</h2>');
   for (const page of ['recent.html', 'favourites.html']) expect(headOf(read(page)).noindex, page).toBe(true);
+});
+
+test('the pre-built home page leads with the count and the privacy promise, with three proof points', () => {
+  const html = read('index.html');
+  const total = totalCount();
+  expect(total).toBeGreaterThan(500);
+  expect(html).toContain(`<span class="search-label">Search ${total} tools</span>`);
+  expect(html).toContain(`<h1>${total} free tools.<br>All in your browser.</h1>`);
+  expect(headOf(html).title).toBe(homeTitle());
+  expect(homeTitle()).toBe(`Gruntkit: ${total} free tools in your browser, nothing uploaded`);
+  expect(headOf(html).description).toContain('Your files never leave your device');
+  // The privacy promise is in the description, in bold with a lock drawn as SVG.
+  expect(html).toMatch(/<p class="lede">Images, PDFs, audio, video, text, data and code\. <strong class="lede-privacy"><svg aria-hidden="true" class="lock"[^>]*>[\s\S]*?<\/svg>Your files never leave this device: no upload, no sign-up, no watermark\.<\/strong> Your AI agent can use the very same tools\.<\/p>/);
+  const proofs = html.match(/<ul class="proofs" aria-label="Privacy at a glance">([\s\S]*?)<\/ul>/)?.[1] ?? '';
+  expect([...proofs.matchAll(/<li class="proof"><svg[\s\S]*?<\/svg><span><strong>([^<]*)<\/strong>/g)].map((m) => m[1])).toEqual(['Runs on your device', 'Free, no account', 'No tracking']);
+  expect(html).toContain('our search service suggests tools too');
+  expect(html).not.toMatch(/small tools|Ask AI|to Cloudflare/i);
 });
