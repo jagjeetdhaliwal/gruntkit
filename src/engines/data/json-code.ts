@@ -1,6 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { empty, observe, parseWithFloats, type Shape } from './json-infer.ts';
-import { parseJson } from './json-tools.ts';
+import { empty, observe, parseWithLiterals, type Shape } from './json-infer.ts';
 
 // Types for other languages from a sample JSON document. The shape inference is the one
 // json-to-typescript uses; here it becomes a small model (objects, fields, type references)
@@ -11,6 +10,8 @@ type Language = (typeof CODE_LANGUAGES)[number];
 
 type Base =
   | { k: 'string' } | { k: 'int' } | { k: 'float' } | { k: 'bool' }
+  /** Integers beyond the signed 64-bit range, with the smallest and largest seen. */
+  | { k: 'bigint'; min: bigint; max: bigint }
   /** Nothing known, or several kinds of value; `options` lists them when the language can say "one of". */
   | { k: 'any'; options: TypeRef[] }
   | { k: 'object'; name: string }
@@ -54,7 +55,13 @@ const camel = (key: string) => words(key).map((word, index) => (index === 0 ? wo
 const snake = (key: string) => words(key).join('_');
 
 const GO_INITIALISMS = new Set('ACL API ASCII CPU CSS DNS EOF GUID HTML HTTP HTTPS ID IP JSON LHS QPS RAM RHS RPC SLA SMTP SQL SSH TCP TLS TTL UDP UI UID UUID URI URL UTF8 VM XML XMPP XSRF XSS'.split(' '));
-const goName = (key: string) => words(key).map((word) => (GO_INITIALISMS.has(word.toUpperCase()) ? word.toUpperCase() : cap(word))).join('');
+const goName = (key: string) => {
+  const name = words(key).map((word) => (GO_INITIALISMS.has(word.toUpperCase()) ? word.toUpperCase() : cap(word))).join('');
+  // Only a name starting with an upper-case letter is exported, and encoding/json skips the rest (名前 has no upper case).
+  return /^\p{Lu}/u.test(name) ? name : `X${name}`;
+};
+/** The keys encoding/json accepts as a tag name (its isValidTag); others fall back to the field name. */
+const GO_TAG = /^[\p{L}\p{Nd}!#$%&()*+\-./:;<=>?@[\]^_{|}~ ]+$/u;
 
 const PLAIN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const set = (list: string) => new Set(list.split(' '));
@@ -89,12 +96,12 @@ interface Spec {
 const SPECS: Record<Language, Spec> = {
   go: { field: goName, type: goName, reserved: ['Any', 'String', 'Int', 'Float64', 'Bool', 'Error'] },
   rust: { field: snake, keywords: RUST_KEYWORDS, type: pascal, reserved: ['Value', 'Option', 'Vec', 'String', 'Serialize', 'Deserialize', 'Self'] },
-  python: { field: (key) => (PLAIN.test(key) ? key : snake(key)), keywords: PYTHON_KEYWORDS, type: pascal, reserved: ['Any', 'Optional', 'List', 'Dict', 'dataclass', 'None', 'True', 'False'] },
+  python: { field: (key) => (PLAIN.test(key) ? key : snake(key)), keywords: set([...PYTHON_KEYWORDS, ...'str int float bool list dict Any Optional dataclass from_dict to_dict'.split(' ')].join(' ')), type: pascal, reserved: ['Any', 'Optional', 'List', 'Dict', 'dataclass', 'None', 'True', 'False'] },
   pydantic: { field: (key) => (PLAIN.test(key) && !key.startsWith('_') ? key : snake(key)), keywords: set([...PYTHON_KEYWORDS, ...PYDANTIC_TAKEN].join(' ')), type: pascal, reserved: ['Any', 'Optional', 'BaseModel', 'Field', 'ConfigDict', 'None', 'True', 'False'] },
-  java: { field: camel, keywords: JAVA_KEYWORDS, type: pascal, reserved: ['List', 'String', 'Object', 'Long', 'Double', 'Boolean', 'JsonProperty', 'Record'] },
-  kotlin: { field: camel, keywords: KOTLIN_KEYWORDS, type: pascal, reserved: ['List', 'String', 'Long', 'Double', 'Boolean', 'Any', 'JsonElement', 'Serializable', 'SerialName'] },
+  java: { field: camel, keywords: JAVA_KEYWORDS, type: pascal, reserved: ['List', 'String', 'Object', 'Long', 'Double', 'Boolean', 'JsonProperty', 'Record', 'BigInteger'] },
+  kotlin: { field: camel, keywords: KOTLIN_KEYWORDS, type: pascal, reserved: ['List', 'String', 'Long', 'Double', 'Boolean', 'Any', 'JsonElement', 'Serializable', 'SerialName', 'BigInteger', 'BigIntegerSerializer', 'EncodeDefault', 'ExperimentalSerializationApi', 'UseSerializers'] },
   // Properties named after object's own members would hide them (warning CS0108).
-  csharp: { field: pascal, keywords: set('Equals GetHashCode GetType MemberwiseClone ReferenceEquals ToString'), suffix: 'Value', type: pascal, reserved: ['List', 'String', 'Object', 'JsonPropertyName', 'JsonIgnore', 'JsonIgnoreCondition'] },
+  csharp: { field: pascal, keywords: set('Equals GetHashCode GetType MemberwiseClone ReferenceEquals ToString'), suffix: 'Value', type: pascal, reserved: ['List', 'String', 'Object', 'JsonPropertyName', 'JsonIgnore', 'JsonIgnoreCondition', 'JsonConverter', 'BigInteger', 'BigIntegerConverter'] },
   swift: { field: camel, keywords: SWIFT_KEYWORDS, type: pascal, reserved: ['String', 'Int', 'Double', 'Bool', 'JSONValue', 'CodingKeys', 'Codable'] },
   dart: { field: camel, keywords: DART_KEYWORDS, type: pascal, reserved: ['List', 'Map', 'String', 'Object', 'Function', 'Type', 'Null', 'Never'] },
   zod: { field: (key) => key, type: pascal, reserved: ['z'], unions: true },
@@ -116,6 +123,7 @@ function buildModel(shape: Shape, rootName: string, spec: Spec): Model {
     const kinds: Base[] = [];
     if (here.string) kinds.push({ k: 'string' });
     if (here.fraction) kinds.push({ k: 'float' });
+    else if (here.big) kinds.push({ k: 'bigint', ...here.big });
     else if (here.integer) kinds.push({ k: 'int' });
     if (here.boolean) kinds.push({ k: 'bool' });
     const several = [here.string, here.integer || here.fraction, here.boolean, here.object, here.items].filter(Boolean).length > 1;
@@ -173,6 +181,22 @@ const usesType = (model: Model, test: (type: TypeRef) => boolean): boolean => {
   const walk = (type: TypeRef): boolean => test(type) || (type.base.k === 'array' && walk(type.base.item)) || (type.base.k === 'any' && type.base.options.some(walk));
   return walk(model.root) || model.objects.some((object) => object.fields.some((field) => walk(field.type)));
 };
+const mapTypes = (model: Model, change: (base: Base) => Base): Model => {
+  const fix = (type: TypeRef): TypeRef => {
+    const b = type.base;
+    const base = b.k === 'array' ? { k: 'array' as const, item: fix(b.item) } : b.k === 'any' ? { k: 'any' as const, options: b.options.map(fix) } : change(b);
+    return { ...type, base };
+  };
+  return { objects: model.objects.map((object) => ({ ...object, fields: object.fields.map((field) => ({ ...field, type: fix(field.type) })) })), root: fix(model.root) };
+};
+const isBig = (type: TypeRef) => type.base.k === 'bigint';
+/** The JSON keys whose values include integers beyond 64 bits ("the root" for a root value). */
+function bigKeys(model: Model): string[] {
+  const has = (type: TypeRef): boolean => isBig(type) || (type.base.k === 'array' && has(type.base.item)) || (type.base.k === 'any' && type.base.options.some(has));
+  const keys = model.objects.flatMap((object) => object.fields.filter((field) => has(field.type)).map((field) => quote(field.key)));
+  if (has(model.root)) keys.push('the root');
+  return [...new Set(keys)];
+}
 /** The root is a plain object, so no alias for it is needed. */
 const rootIsObject = (model: Model, rootName: string) => model.root.base.k === 'object' && model.root.base.name === rootName && !model.root.nullable;
 
@@ -183,28 +207,50 @@ function toGo(model: Model, rootName: string): string {
     const b = type.base;
     if (b.k === 'any') return 'any';
     if (b.k === 'array') return `[]${goType(b.item)}`;
+    // *big.Int reads and writes bare JSON numbers of any size, and nil stands for null.
+    if (b.k === 'bigint') return '*big.Int';
     const name = b.k === 'string' ? 'string' : b.k === 'int' ? 'int' : b.k === 'float' ? 'float64' : b.k === 'bool' ? 'bool' : b.name;
     return type.nullable ? `*${name}` : name;
   };
   const width = (text: string) => [...text].length;
   const pad = (text: string, size: number) => text + ' '.repeat(size - width(text));
+  const untaggable: string[] = [];
   const blocks = model.objects.map((object) => {
     if (object.fields.length === 0) return `type ${object.name} struct{}`;
-    const rows = object.fields.map((field) => [field.name, goType(field.type), `\`json:${quote(field.key + (field.optional ? ',omitempty' : ''))}\``] as const);
+    const rows = object.fields.map((field) => {
+      let type = goType(field.type);
+      // omitempty never leaves out a struct, and leaves out a present 0, "" or false: a pointer keeps "missing" apart.
+      if (field.optional && !type.startsWith('*') && !type.startsWith('[]') && type !== 'any') type = `*${type}`;
+      if (!GO_TAG.test(field.key)) untaggable.push(quote(field.key));
+      return [field.name, type, `\`json:${quote(field.key + (field.optional ? ',omitempty' : ''))}\``] as const;
+    });
     const nameWidth = Math.max(...rows.map(([name]) => width(name)));
     const typeWidth = Math.max(...rows.map(([, type]) => width(type)));
     return `type ${object.name} struct {\n${rows.map(([name, type, tag]) => `\t${pad(name, nameWidth)} ${pad(type, typeWidth)} ${tag}`).join('\n')}\n}`;
   });
   if (!rootIsObject(model, rootName)) blocks.unshift(`type ${rootName} ${goType(model.root)}`);
+  if (usesType(model, isBig)) blocks.unshift('import "math/big"');
+  if (untaggable.length) blocks.unshift(`// Note: encoding/json cannot match the key${untaggable.length > 1 ? 's' : ''} ${[...new Set(untaggable)].join(', ')} by tag, so ${untaggable.length > 1 ? 'those fields fall' : 'that field falls'} back to the Go field name.`);
   return blocks.join('\n\n');
 }
 
 // ------------------------------------------------------------- Rust
 
+/** i128 or u128 when every value seen fits, as serde_json reads both exactly; otherwise its Number. */
+function rustBig({ min, max }: { min: bigint; max: bigint }): string {
+  if (min >= -(2n ** 127n) && max < 2n ** 127n) return 'i128';
+  if (min >= 0n && max < 2n ** 128n) return 'u128';
+  return 'serde_json::Number';
+}
+
 function toRust(model: Model, rootName: string): string {
   const rustType = (type: TypeRef): string => {
     const b = type.base;
     if (b.k === 'any') return 'serde_json::Value';
+    if (b.k === 'bigint') {
+      const name = rustBig(b);
+      return type.nullable ? `Option<${name}>` : name;
+    }
     const name = b.k === 'string' ? 'String' : b.k === 'int' ? 'i64' : b.k === 'float' ? 'f64' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `Vec<${rustType(b.item)}>`;
     return type.nullable ? `Option<${name}>` : name;
   };
@@ -222,7 +268,10 @@ function toRust(model: Model, rootName: string): string {
     return `#[derive(Debug, Clone, Serialize, Deserialize)]\npub struct ${object.name} {${lines.length ? `\n${lines.join('\n')}\n` : ''}}`;
   });
   if (!rootIsObject(model, rootName)) blocks.unshift(`pub type ${rootName} = ${rustType(model.root)};`);
-  return ['use serde::{Deserialize, Serialize};', ...blocks].join('\n\n');
+  const huge = usesType(model, (type) => type.base.k === 'bigint' && rustBig(type.base) === 'serde_json::Number');
+  const note = huge ? ['// serde_json::Number keeps integers beyond 128 bits exactly only with serde_json\'s "arbitrary_precision" feature.'] : [];
+  // With no struct to derive for, the import would only draw an unused-import warning.
+  return [...note, ...(model.objects.length ? ['use serde::{Deserialize, Serialize};'] : []), ...blocks].join('\n\n');
 }
 
 // ------------------------------------------------------------- Python
@@ -233,30 +282,44 @@ function toPython(model: Model, rootName: string, pydantic: boolean): string {
   const pyType = (type: TypeRef): string => {
     const b = type.base;
     if (b.k === 'any') { any = true; return 'Any'; }
-    const name = b.k === 'string' ? 'str' : b.k === 'int' ? 'int' : b.k === 'float' ? 'float' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `list[${pyType(b.item)}]`;
+    const name = b.k === 'string' ? 'str' : b.k === 'int' || b.k === 'bigint' ? 'int' : b.k === 'float' ? 'float' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `list[${pyType(b.item)}]`;
     if (!type.nullable) return name;
     optional = true;
     return `Optional[${name}]`;
   };
+  // A dataclass converts to and from the JSON keys itself; the helpers build each value by type.
+  const convert = (type: TypeRef, value: string, depth: number, method: (value: string, name: string) => string): string => {
+    const b = type.base;
+    let inner: string;
+    if (b.k === 'object') inner = method(value, b.name);
+    else if (b.k === 'array' && hasObject(b.item)) {
+      const v = depth ? `v${depth}` : 'v';
+      inner = `[${convert(b.item, v, depth + 1, method)} for ${v} in ${value}]`;
+    } else return value;
+    return type.nullable ? `None if ${value} is None else ${inner}` : inner;
+  };
+  const fromDict = (value: string, name: string) => `${name}.from_dict(${value})`;
+  const toDict = (value: string) => `${value}.to_dict()`;
   let aliases = false;
   let config = false;
   const types = new Set(model.objects.map((object) => object.name));
   const blocks = postOrder(model).map((object) => {
-    let fields = pydantic ? object.fields : [...object.fields.filter((field) => !field.optional), ...object.fields.filter((field) => field.optional)];
-    if (pydantic) {
-      // A field named after one of the classes would rebind that name for the annotations after it.
-      const taken = new Set(fields.map((field) => field.name));
-      fields = fields.map((field) => {
-        if (!types.has(field.name)) return field;
-        let name = `${field.name}_`;
-        for (let n = 2; taken.has(name); n++) name = `${field.name}_${n}`;
-        taken.add(name);
-        return { ...field, name };
-      });
-    }
+    // A field named after one of the classes would rebind that name for the annotations after it.
+    const taken = new Set(object.fields.map((field) => field.name));
+    const renamedFields = object.fields.map((field) => {
+      if (!types.has(field.name)) return field;
+      let name = `${field.name}_`;
+      for (let n = 2; taken.has(name); n++) name = `${field.name}_${n}`;
+      taken.add(name);
+      return { ...field, name };
+    });
+    const fields = pydantic ? renamedFields : [...renamedFields.filter((field) => !field.optional), ...renamedFields.filter((field) => field.optional)];
+    const settings: string[] = [];
+    // Without it a model with aliases can be built only by alias, not by its field names.
+    if (pydantic && fields.some((field) => field.name !== field.key)) settings.push('populate_by_name=True');
     // Pydantic before 2.10 warns about any field starting with model_ unless told otherwise.
-    const modelPrefix = pydantic && fields.some((field) => field.name.startsWith('model_'));
-    if (modelPrefix) config = true;
+    if (pydantic && fields.some((field) => field.name.startsWith('model_'))) settings.push('protected_namespaces=()');
+    if (settings.length) config = true;
     const lines = fields.map((field) => {
       let type = pyType(field.type);
       if (field.optional && type !== 'Any' && !type.startsWith('Optional[')) { optional = true; type = `Optional[${type}]`; }
@@ -267,28 +330,56 @@ function toPython(model: Model, rootName: string, pydantic: boolean): string {
       }
       return `    ${field.name}: ${type}${field.optional ? ' = None' : ''}${renamed ? `  # JSON key ${quote(field.key)}` : ''}`;
     });
-    if (modelPrefix) lines.unshift('    model_config = ConfigDict(protected_namespaces=())', '');
-    return `${pydantic ? '' : '@dataclass\n'}class ${object.name}${pydantic ? '(BaseModel)' : ''}:\n${lines.length ? lines.join('\n') : '    pass'}`;
+    if (settings.length) lines.unshift(`    model_config = ConfigDict(${settings.join(', ')})`, '');
+    if (pydantic) return `class ${object.name}(BaseModel):\n${lines.length ? lines.join('\n') : '    pass'}`;
+    const reads = fields.map((field) => {
+      const source = field.optional ? `data.get(${quote(field.key)})` : `data[${quote(field.key)}]`;
+      return `            ${field.name}=${convert(field.optional ? { ...field.type, nullable: true } : field.type, source, 0, fromDict)},`;
+    });
+    const required = fields.filter((field) => !field.optional).map((field) => `            ${quote(field.key)}: ${convert(field.type, `self.${field.name}`, 0, toDict)},`);
+    const optionalWrites = fields.filter((field) => field.optional).map((field) =>
+      `        if self.${field.name} is not None:\n            data[${quote(field.key)}] = ${convert({ ...field.type, nullable: false }, `self.${field.name}`, 0, toDict)}\n`);
+    const methods = [
+      `    @classmethod\n    def from_dict(cls, data: dict[str, Any]) -> ${object.name}:\n        return cls(${reads.length ? `\n${reads.join('\n')}\n        ` : ''})`,
+      optionalWrites.length
+        ? `    def to_dict(self) -> dict[str, Any]:\n        data: dict[str, Any] = {${required.length ? `\n${required.join('\n')}\n        ` : ''}}\n${optionalWrites.join('')}        return data`
+        : `    def to_dict(self) -> dict[str, Any]:\n        return {${required.length ? `\n${required.join('\n')}\n        ` : ''}}`,
+    ];
+    return `@dataclass\nclass ${object.name}:\n${lines.length ? `${lines.join('\n')}\n\n` : ''}${methods.join('\n\n')}`;
   });
-  if (!rootIsObject(model, rootName)) blocks.push(`${rootName} = ${pyType(model.root)}`);
+  if (!rootIsObject(model, rootName)) {
+    blocks.push(`${rootName} = ${pyType(model.root)}`);
+    if (!pydantic && hasObject(model.root)) {
+      const name = snake(rootName);
+      blocks.push(`def ${name}_from_dict(data: Any) -> ${rootName}:\n    return ${convert(model.root, 'data', 0, fromDict)}`);
+      blocks.push(`def ${name}_to_dict(value: ${rootName}) -> Any:\n    return ${convert(model.root, 'value', 0, toDict)}`);
+    }
+  }
+  if (!pydantic && (model.objects.length || hasObject(model.root))) any = true;
   const typing = [any && 'Any', optional && 'Optional'].filter(Boolean);
-  const head = ['from __future__ import annotations'];
+  const head = [
+    ...(pydantic ? ['# Dump with model_dump(by_alias=True, exclude_unset=True) to reproduce the original JSON.'] : []),
+    'from __future__ import annotations',
+  ].join('\n');
+  const imports = [head];
   const stdlib = [...(pydantic ? [] : ['from dataclasses import dataclass']), ...(typing.length ? [`from typing import ${typing.join(', ')}`] : [])];
-  if (stdlib.length) head.push(stdlib.join('\n'));
-  if (pydantic) head.push(`from pydantic import ${['BaseModel', config && 'ConfigDict', aliases && 'Field'].filter(Boolean).join(', ')}`);
-  return `${head.join('\n\n')}\n\n\n${blocks.join('\n\n\n')}`;
+  if (stdlib.length) imports.push(stdlib.join('\n'));
+  if (pydantic) imports.push(`from pydantic import ${['BaseModel', config && 'ConfigDict', aliases && 'Field'].filter(Boolean).join(', ')}`);
+  return `${imports.join('\n\n')}\n\n\n${blocks.join('\n\n\n')}`;
 }
 
 // ------------------------------------------------------------- Java
 
 function toJava(model: Model, rootName: string): string {
   let list = false;
+  let bigInteger = false;
   const javaType = (type: TypeRef, boxed: boolean): string => {
     const b = type.base;
     const box = boxed || type.nullable;
     if (b.k === 'any') return 'Object';
     if (b.k === 'string') return 'String';
     if (b.k === 'int') return box ? 'Long' : 'long';
+    if (b.k === 'bigint') { bigInteger = true; return 'BigInteger'; }
     if (b.k === 'float') return box ? 'Double' : 'double';
     if (b.k === 'bool') return box ? 'Boolean' : 'boolean';
     if (b.k === 'object') return b.name;
@@ -307,19 +398,34 @@ function toJava(model: Model, rootName: string): string {
     return `${modifier}record ${object.name}(\n${params.join(',\n')}\n) {}`;
   });
   if (!rootIsObject(model, rootName)) blocks.unshift(`// ${rootName}: ${javaType(model.root, true)}`);
-  const imports = [annotated && 'import com.fasterxml.jackson.annotation.JsonProperty;', list && 'import java.util.List;'].filter(Boolean);
+  const imports = [annotated && 'import com.fasterxml.jackson.annotation.JsonProperty;', bigInteger && 'import java.math.BigInteger;', list && 'import java.util.List;'].filter(Boolean);
   return [...(imports.length ? [imports.join('\n')] : []), ...blocks].join('\n\n');
 }
 
 // ------------------------------------------------------------- Kotlin
 
-function toKotlin(model: Model, rootName: string): string {
+const KOTLIN_BIG_INTEGER = `/** Reads and writes integers beyond 64 bits as bare JSON numbers. */
+object BigIntegerSerializer : kotlinx.serialization.KSerializer<BigInteger> {
+    override val descriptor = kotlinx.serialization.descriptors.PrimitiveSerialDescriptor("java.math.BigInteger", kotlinx.serialization.descriptors.PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): BigInteger =
+        BigInteger((decoder as kotlinx.serialization.json.JsonDecoder).decodeJsonElement().jsonPrimitive.content)
+
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: BigInteger) =
+        (encoder as kotlinx.serialization.json.JsonEncoder).encodeJsonElement(kotlinx.serialization.json.JsonUnquotedLiteral(value.toString()))
+}`;
+
+function toKotlin(model: Model, rootName: string, keepNulls: boolean): string {
   let element = false;
   let renamed = false;
+  let big = false;
+  let encodeDefault = false;
   const ktType = (type: TypeRef): string => {
     const b = type.base;
     if (b.k === 'any') element = true;
-    const name = b.k === 'any' ? 'JsonElement' : b.k === 'string' ? 'String' : b.k === 'int' ? 'Long' : b.k === 'float' ? 'Double' : b.k === 'bool' ? 'Boolean' : b.k === 'object' ? b.name : `List<${ktType(b.item)}>`;
+    if (b.k === 'bigint') big = true;
+    const name = b.k === 'any' ? 'JsonElement' : b.k === 'string' ? 'String' : b.k === 'int' ? 'Long' : b.k === 'bigint' ? 'BigInteger' : b.k === 'float' ? 'Double' : b.k === 'bool' ? 'Boolean' : b.k === 'object' ? b.name : `List<${ktType(b.item)}>`;
     return type.nullable ? `${name}?` : name;
   };
   const blocks = model.objects.map((object) => {
@@ -330,41 +436,95 @@ function toKotlin(model: Model, rootName: string): string {
       const lines: string[] = [];
       // A Kotlin string template starts at "$", so the key's own dollar signs are escaped.
       if (field.name !== field.key) { renamed = true; lines.push(`    @SerialName(${quote(field.key).replaceAll('$', '\\$')})`); }
+      // Without it the null default is left out on the way back, the same as a missing key.
+      if (field.optional && keepNulls) { encodeDefault = true; lines.push('    @EncodeDefault'); }
       lines.push(`    val ${field.name}: ${type}${field.optional ? ' = null' : ''},`);
       return lines;
     });
     return `@Serializable\ndata class ${object.name}(\n${params.join('\n')}\n)`;
   });
   if (!rootIsObject(model, rootName)) blocks.unshift(`typealias ${rootName} = ${ktType(model.root)}`);
-  const imports = [renamed && 'import kotlinx.serialization.SerialName', 'import kotlinx.serialization.Serializable', element && 'import kotlinx.serialization.json.JsonElement'].filter(Boolean);
-  return [imports.join('\n'), ...blocks].join('\n\n');
+  // A typealias cannot carry a custom serializer, so a root holding big integers gets one spelled out.
+  let nullableImport = false;
+  let serializerImport = false;
+  if (big && !rootIsObject(model, rootName) && usesType({ objects: [], root: model.root }, isBig)) {
+    const serializer = (type: TypeRef): string => {
+      const b = type.base;
+      let plain: string;
+      if (b.k === 'bigint') plain = 'BigIntegerSerializer';
+      else if (b.k === 'array') plain = `kotlinx.serialization.builtins.ListSerializer(${serializer(b.item)})`;
+      else if (b.k === 'object') plain = `${b.name}.serializer()`;
+      else if (b.k === 'any') plain = 'JsonElement.serializer()';
+      else {
+        serializerImport = true;
+        plain = `${b.k === 'string' ? 'String' : b.k === 'int' ? 'Long' : b.k === 'float' ? 'Double' : 'Boolean'}.serializer()`;
+      }
+      if (type.nullable) nullableImport = true;
+      return type.nullable ? `${plain}.nullable` : plain;
+    };
+    blocks.splice(1, 0, `/** Decode with Json.decodeFromString(${rootName}Serializer, text): a typealias cannot carry BigIntegerSerializer. */\nval ${rootName}Serializer: kotlinx.serialization.KSerializer<${rootName}> = ${serializer(model.root)}`);
+  }
+  if (big) blocks.push(KOTLIN_BIG_INTEGER);
+  const file = [encodeDefault && '@file:OptIn(ExperimentalSerializationApi::class)', big && '@file:UseSerializers(BigIntegerSerializer::class)'].filter(Boolean);
+  const imports = [
+    big && 'import java.math.BigInteger',
+    encodeDefault && 'import kotlinx.serialization.EncodeDefault',
+    encodeDefault && 'import kotlinx.serialization.ExperimentalSerializationApi',
+    renamed && 'import kotlinx.serialization.SerialName',
+    'import kotlinx.serialization.Serializable',
+    big && 'import kotlinx.serialization.UseSerializers',
+    nullableImport && 'import kotlinx.serialization.builtins.nullable',
+    serializerImport && 'import kotlinx.serialization.builtins.serializer',
+    element && 'import kotlinx.serialization.json.JsonElement',
+    big && 'import kotlinx.serialization.json.jsonPrimitive',
+  ].filter(Boolean);
+  return [...(file.length ? [file.join('\n')] : []), imports.join('\n'), ...blocks].join('\n\n');
 }
 
 // ------------------------------------------------------------- C#
 
-function toCsharp(model: Model, rootName: string): string {
+const CSHARP_BIG_INTEGER = `/// <summary>Reads and writes integers beyond 64 bits as bare JSON numbers.</summary>
+public sealed class BigIntegerConverter : JsonConverter<BigInteger>
+{
+    public override BigInteger Read(ref global::System.Text.Json.Utf8JsonReader reader, global::System.Type typeToConvert, global::System.Text.Json.JsonSerializerOptions options)
+    {
+        using var document = global::System.Text.Json.JsonDocument.ParseValue(ref reader);
+        return BigInteger.Parse(document.RootElement.GetRawText(), global::System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public override void Write(global::System.Text.Json.Utf8JsonWriter writer, BigInteger value, global::System.Text.Json.JsonSerializerOptions options) =>
+        writer.WriteRawValue(value.ToString(global::System.Globalization.CultureInfo.InvariantCulture));
+}`;
+
+function toCsharp(model: Model, rootName: string, keepNulls: boolean): string {
   let list = false;
   const csType = (type: TypeRef): string => {
     const b = type.base;
     if (b.k === 'array') list = true;
-    const name = b.k === 'any' ? 'object' : b.k === 'string' ? 'string' : b.k === 'int' ? 'long' : b.k === 'float' ? 'double' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `List<${csType(b.item)}>`;
+    const name = b.k === 'any' ? 'object' : b.k === 'string' ? 'string' : b.k === 'int' ? 'long' : b.k === 'bigint' ? 'BigInteger' : b.k === 'float' ? 'double' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `List<${csType(b.item)}>`;
     return type.nullable ? `${name}?` : name;
   };
   const blocks = model.objects.map((object) => {
     const props = object.fields.map((field) => {
       let type = csType(field.type);
       if (field.optional && !type.endsWith('?')) type += '?';
-      // Under #nullable enable a non-null reference property needs an initialiser; the deserialiser fills it.
-      const reference = !type.endsWith('?') && !['long', 'double', 'bool'].includes(type);
+      const attributes = [`[JsonPropertyName(${quote(field.key)})]`];
       // A key missing from some samples is left out again on the way back, as Go's omitempty does.
-      const omit = field.optional ? '\n    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]' : '';
-      return `    [JsonPropertyName(${quote(field.key)})]${omit}\n    public ${type} ${field.name} { get; set; }${reference ? ' = default!;' : ''}`;
+      if (field.optional && !keepNulls) attributes.push('[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]');
+      if (isBig(field.type)) attributes.push('[JsonConverter(typeof(BigIntegerConverter))]');
+      // Under #nullable enable a non-null reference property needs an initialiser; the deserialiser fills it.
+      const reference = !type.endsWith('?') && !['long', 'double', 'bool', 'BigInteger'].includes(type);
+      return `${attributes.map((attribute) => `    ${attribute}\n`).join('')}    public ${type} ${field.name} { get; set; }${reference ? ' = default!;' : ''}`;
     });
     return `public class ${object.name}\n{\n${props.join('\n\n')}${props.length ? '\n' : ''}}`;
   });
   if (!rootIsObject(model, rootName)) blocks.unshift(`// ${rootName}: ${csType(model.root)}`);
+  const big = usesType(model, isBig);
+  // The attribute covers a BigInteger property; inside a list (or at the root) only options can reach it.
+  const nested = model.objects.some((object) => object.fields.some((field) => !isBig(field.type) && usesType({ objects: [], root: field.type }, isBig))) || usesType({ objects: [], root: model.root }, isBig);
+  if (big) blocks.push(`${nested ? '// A BigInteger in a list or at the root also needs new JsonSerializerOptions { Converters = { new BigIntegerConverter() } }.\n' : ''}${CSHARP_BIG_INTEGER}`);
   const properties = model.objects.some((object) => object.fields.length > 0);
-  const usings = [list && 'using System.Collections.Generic;', properties && 'using System.Text.Json.Serialization;'].filter(Boolean);
+  const usings = [list && 'using System.Collections.Generic;', big && 'using System.Numerics;', (properties || big) && 'using System.Text.Json.Serialization;'].filter(Boolean);
   // The ? on reference types means something only in a nullable context, so the file sets one itself.
   return [...(properties ? ['#nullable enable'] : []), ...(usings.length ? [usings.join('\n')] : []), ...blocks].join('\n\n');
 }
@@ -414,7 +574,7 @@ function toSwift(model: Model, rootName: string): string {
   const swType = (type: TypeRef): string => {
     const b = type.base;
     if (b.k === 'any') anyUsed = true;
-    const name = b.k === 'any' ? 'JSONValue' : b.k === 'string' ? 'String' : b.k === 'int' ? 'Int' : b.k === 'float' ? 'Double' : b.k === 'bool' ? 'Bool' : b.k === 'object' ? b.name : `[${swType(b.item)}]`;
+    const name = b.k === 'any' ? 'JSONValue' : b.k === 'string' ? 'String' : b.k === 'int' || b.k === 'bigint' ? 'Int' : b.k === 'float' ? 'Double' : b.k === 'bool' ? 'Bool' : b.k === 'object' ? b.name : `[${swType(b.item)}]`;
     return type.nullable ? `${name}?` : name;
   };
   const blocks = model.objects.map((object) => {
@@ -441,7 +601,7 @@ function toDart(model: Model, rootName: string): string {
   const dartType = (type: TypeRef): string => {
     const b = type.base;
     if (b.k === 'any') return 'dynamic';
-    const name = b.k === 'string' ? 'String' : b.k === 'int' ? 'int' : b.k === 'float' ? 'double' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `List<${dartType(b.item)}>`;
+    const name = b.k === 'string' ? 'String' : b.k === 'int' || b.k === 'bigint' ? 'int' : b.k === 'float' ? 'double' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `List<${dartType(b.item)}>`;
     return type.nullable ? `${name}?` : name;
   };
   const literal = (text: string) => `'${text.replace(/[\\'$]/g, '\\$&').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}'`;
@@ -450,7 +610,7 @@ function toDart(model: Model, rootName: string): string {
     let inner: string;
     if (b.k === 'any') return value;
     if (b.k === 'string') inner = `${value} as String`;
-    else if (b.k === 'int') inner = `${value} as int`;
+    else if (b.k === 'int' || b.k === 'bigint') inner = `${value} as int`;
     else if (b.k === 'bool') inner = `${value} as bool`;
     else if (b.k === 'float') inner = `(${value} as num).toDouble()`;
     else if (b.k === 'object') inner = `${b.name}.fromJson(${value} as Map<String, dynamic>)`;
@@ -506,7 +666,7 @@ function toZod(model: Model, rootName: string): string {
       if (b.options.length) text = `z.union([${b.options.map(schema).join(', ')}])`;
       else return type.nullable ? 'z.null()' : 'z.unknown()';
     } else if (b.k === 'string') text = 'z.string()';
-    else if (b.k === 'int') text = 'z.number().int()';
+    else if (b.k === 'int' || b.k === 'bigint') text = 'z.number().int()';
     else if (b.k === 'float') text = 'z.number()';
     else if (b.k === 'bool') text = 'z.boolean()';
     else if (b.k === 'object') text = b.name;
@@ -528,7 +688,7 @@ function toPhp(model: Model, rootName: string): string {
   const phpType = (type: TypeRef): string => {
     const b = type.base;
     if (b.k === 'any') return 'mixed';
-    const name = b.k === 'string' ? 'string' : b.k === 'int' ? 'int' : b.k === 'float' ? 'float' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : 'array';
+    const name = b.k === 'string' ? 'string' : b.k === 'int' || b.k === 'bigint' ? 'int' : b.k === 'float' ? 'float' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : 'array';
     return type.nullable ? `?${name}` : name;
   };
   const docType = (type: TypeRef): string => {
@@ -585,29 +745,54 @@ export const jsonToCode: Engine = {
     input: { type: 'text', description: 'A sample JSON document.', required: true },
     language: { type: 'enum', values: CODE_LANGUAGES, description: 'Language to write the types in.', required: true },
     rootName: { type: 'string', description: 'Name of the top-level type.', default: 'Root' },
+    keepNulls: { type: 'boolean', description: 'Write optional fields back as null instead of leaving them out, so an explicit null survives a round trip (a missing key then comes back as null too). Kotlin and C# only.', default: false },
   },
-  run({ input, language, rootName }) {
-    const spec = SPECS[language as Language];
+  run({ input, language, rootName, keepNulls }) {
+    const lang = language as Language;
+    const spec = SPECS[lang];
     if (!PLAIN.test(rootName)) throw new ToolError('rootName must be a plain identifier of letters, digits and underscores, such as Root or ApiResponse');
     if (spec.reserved.some((name) => name.toLowerCase() === rootName.toLowerCase())) throw new ToolError(`rootName "${rootName}" clashes with a name the ${language} output already uses; pick another`);
+    // Numbers keep their source text: 1.0 is a float, since an integer type would reject it on the
+    // way back in, and 12345678901234567890 needs a big-integer type. Neither is an error here.
+    let parsed: unknown;
+    try {
+      parsed = parseWithLiterals(input);
+    } catch (error) {
+      throw new ToolError(`Invalid JSON: ${(error as Error).message}`);
+    }
     const shape = empty();
-    parseJson(input);
-    // 1.0 in the sample means a float: an integer type would reject it on the way back in.
-    observe(shape, parseWithFloats(input));
-    const model = buildModel(shape, rootName, spec);
+    observe(shape, parsed);
+    let model = buildModel(shape, rootName, spec);
+    // Languages without a big-integer mapping keep their integer type and say what it cannot hold.
+    const bigHint = BIG_HINTS[lang];
+    const keys = bigKeys(model);
+    const note = bigHint && keys.length ? `${lang === 'python' || lang === 'pydantic' ? '#' : '//'} Note: ${keys.join(', ')} ${keys.length > 1 ? 'hold' : 'holds'} integers beyond 64 bits; ${bigHint}.` : '';
+    if (bigHint !== undefined) model = mapTypes(model, (base) => (base.k === 'bigint' ? { k: 'int' } : base));
     const printers: Record<Language, () => string> = {
       go: () => toGo(model, rootName),
       rust: () => toRust(model, rootName),
       python: () => toPython(model, rootName, false),
       pydantic: () => toPython(model, rootName, true),
       java: () => toJava(model, rootName),
-      kotlin: () => toKotlin(model, rootName),
-      csharp: () => toCsharp(model, rootName),
+      kotlin: () => toKotlin(model, rootName, keepNulls),
+      csharp: () => toCsharp(model, rootName, keepNulls),
       swift: () => toSwift(model, rootName),
       dart: () => toDart(model, rootName),
       zod: () => toZod(model, rootName),
       php: () => toPhp(model, rootName),
     };
-    return { text: printers[language as Language](), data: { language, types: model.objects.map((object) => object.name) } };
+    let text = printers[lang]();
+    if (note) text = lang === 'php' ? text.replace('declare(strict_types=1);', `declare(strict_types=1);\n\n${note}`) : `${note}\n\n${text}`;
+    return { text, data: { language, types: model.objects.map((object) => object.name) } };
   },
+};
+
+/** Where the language's integer type is used for integers beyond 64 bits: what goes wrong ("" when nothing does). */
+const BIG_HINTS: Partial<Record<Language, string>> = {
+  python: '',
+  pydantic: '',
+  swift: 'Int cannot hold them, so JSONDecoder rejects them',
+  dart: 'int cannot hold them, and jsonDecode reads them as double',
+  zod: 'JSON.parse rounds them to the nearest double before Zod sees them',
+  php: 'json_decode() reads them as float unless given JSON_BIGINT_AS_STRING',
 };

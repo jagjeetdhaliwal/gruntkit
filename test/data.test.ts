@@ -631,7 +631,106 @@ test('json-to-pydantic renames fields that would break or shadow the model', asy
   assert.match(out, /float_: Optional\[float\] = Field\(default=None, alias="float"\)/);
   assert.match(out, /Address_: Optional\[Address\] = Field\(default=None, alias="Address"\)/);
   assert.match(out, /model_dump_: Optional\[int\] = Field\(default=None, alias="model_dump"\)/);
-  assert.match(out, / {4}model_config = ConfigDict\(protected_namespaces=\(\)\)\n\n {4}Field_/);
+  assert.match(out, / {4}model_config = ConfigDict\(populate_by_name=True, protected_namespaces=\(\)\)\n\n {4}Field_/);
   assert.match(out, /model_name: Optional\[str\] = None/);
   assert.match(out, /class None2\(BaseModel\)/);
+});
+
+test('json-to-pydantic models can be built by field name and say how to dump the original JSON', async () => {
+  const out = await text('json-to-pydantic', { input: '{"first name":"Ada","rows":[{"model_x":1,"a b":2}],"plain":{"x":1}}' });
+  assert.match(out, /^# Dump with model_dump\(by_alias=True, exclude_unset=True\) to reproduce the original JSON\.\nfrom __future__ import annotations\n/);
+  assert.match(out, /class RowsItem\(BaseModel\):\n {4}model_config = ConfigDict\(populate_by_name=True, protected_namespaces=\(\)\)\n\n/);
+  assert.match(out, /class Root\(BaseModel\):\n {4}model_config = ConfigDict\(populate_by_name=True\)\n\n/);
+  // No alias, nothing to configure.
+  assert.match(out, /class Plain\(BaseModel\):\n {4}x: int\n/);
+});
+
+test('json-to-python dataclasses read and write the JSON keys, and never rebind a name the annotations use', async () => {
+  const out = await text('json-to-python', { input: '{"float":1.5,"Address":{"k":1},"to_dict":2,"tags":[{"n":1},{}],"maybe":null}' });
+  assert.match(out, /float_: float {2}# JSON key "float"/);
+  assert.match(out, /Address_: Address {2}# JSON key "Address"/);
+  assert.match(out, /to_dict_: int {2}# JSON key "to_dict"/);
+  assert.match(out, /float_=data\["float"\],\n {12}Address_=Address\.from_dict\(data\["Address"\]\),/);
+  assert.match(out, /tags=\[TagsItem\.from_dict\(v\) for v in data\["tags"\]\],/);
+  assert.match(out, /"Address": self\.Address_\.to_dict\(\),/);
+  // An optional key is read with .get and written only when set.
+  assert.match(out, /n=data\.get\("n"\),/);
+  assert.match(out, /if self\.n is not None:\n {12}data\["n"\] = self\.n\n/);
+  const root = await text('json-to-python', { input: '[{"a":1},null]' });
+  assert.match(root, /def root_from_dict\(data: Any\) -> Root:\n {4}return \[None if v is None else RootItem\.from_dict\(v\) for v in data\]/);
+  assert.match(root, /def root_to_dict\(value: Root\) -> Any:\n {4}return \[None if v is None else v\.to_dict\(\) for v in value\]/);
+});
+
+test('number literals: the tokenizer fallback finds what the reviver source finds', async () => {
+  const { numberLiterals, parseWithLiterals, NumberLiteral, observe, empty } = await import('../src/engines/data/json-infer.ts');
+  const input = '{"a":1.0,"s":"1.5 [ ] { } , \\" 2e3","b":[1,2.50,{"c":-3E+2,"d\\"]":7}],"a":4,"__proto__":12345678901234567890,"e":[[],[0.0]]}';
+  const literals = numberLiterals(input);
+  assert.equal(literals.get('["a"]'), '4');
+  assert.equal(literals.get('["b",1]'), '2.50');
+  assert.equal(literals.get('["b",2,"c"]'), '-3E+2');
+  assert.equal(literals.get('["b",2,"d\\"]"]'), '7');
+  assert.equal(literals.get('["__proto__"]'), '12345678901234567890');
+  assert.equal(literals.get('["e",1,0]'), '0.0');
+  assert.equal(literals.size, 7);
+  const viaSource = parseWithLiterals(input, { useSource: true });
+  const viaScan = parseWithLiterals(input, { useSource: false });
+  assert.deepEqual(viaScan, viaSource);
+  const shapes = [viaSource, viaScan].map((value) => { const shape = empty(); observe(shape, value); return shape; });
+  assert.deepEqual(shapes[0], shapes[1]);
+  assert.ok((viaScan as { b: unknown[] }).b[1] instanceof NumberLiteral);
+  assert.equal(Object.getPrototypeOf(viaScan), Object.prototype);
+  assert.equal(((viaScan as Record<string, InstanceType<typeof NumberLiteral>>)['__proto__'])!.source, '12345678901234567890');
+});
+
+test('json-to-* accept numbers a double cannot hold, and type integers beyond 64 bits', async () => {
+  const input = '{"id":12345678901234567890,"max":9223372036854775807,"min":-9223372036854775808,"ids":[1,-9223372036854775809],"pi":3.14159265358979323846264338327950288}';
+  assert.match(await text('json-to-go', { input }), /^import "math\/big"\n[^]*ID +\*big\.Int +`json:"id"`\n\tMax +int +[^]*Min +int +[^]*Ids +\[\]\*big\.Int +[^]*Pi +float64/);
+  const rust = await text('json-to-rust', { input });
+  assert.match(rust, /pub id: i128,\n {4}pub max: i64,\n {4}pub min: i64,\n {4}pub ids: Vec<i128>,\n {4}pub pi: f64,/);
+  assert.doesNotMatch(rust, /arbitrary_precision/);
+  assert.match(await text('json-to-rust', { input: '{"u":200000000000000000000000000000000000000}' }), /pub u: u128,/);
+  assert.match(await text('json-to-rust', { input: '{"h":1234567890123456789012345678901234567890123}' }), /^\/\/ serde_json::Number keeps integers beyond 128 bits exactly only with serde_json's "arbitrary_precision" feature\.\n[^]*pub h: serde_json::Number,/);
+  assert.match(await text('json-to-java', { input }), /import java\.math\.BigInteger;[^]*BigInteger id,\n {4}long max,\n {4}long min,\n {4}List<BigInteger> ids,/);
+  const kotlin = await text('json-to-kotlin', { input });
+  assert.match(kotlin, /^@file:UseSerializers\(BigIntegerSerializer::class\)\n/);
+  assert.match(kotlin, /val id: BigInteger,\n {4}val max: Long,\n {4}val min: Long,\n {4}val ids: List<BigInteger>,/);
+  assert.match(kotlin, /object BigIntegerSerializer : kotlinx\.serialization\.KSerializer<BigInteger>/);
+  // A typealias cannot carry the serializer, so a big-integer root gets one spelled out.
+  assert.match(await text('json-to-kotlin', { input: '[1,123456789012345678901234567890,null]' }), /val RootSerializer: kotlinx\.serialization\.KSerializer<Root> = kotlinx\.serialization\.builtins\.ListSerializer\(BigIntegerSerializer\.nullable\)/);
+  const csharp = await text('json-to-csharp', { input });
+  assert.match(csharp, /using System\.Numerics;/);
+  assert.match(csharp, /\[JsonPropertyName\("id"\)\]\n {4}\[JsonConverter\(typeof\(BigIntegerConverter\)\)\]\n {4}public BigInteger Id \{ get; set; \}\n/);
+  assert.match(csharp, /public List<BigInteger> Ids \{ get; set; \} = default!;/);
+  assert.match(csharp, /\/\/ A BigInteger in a list or at the root also needs new JsonSerializerOptions/);
+  assert.doesNotMatch(await text('json-to-csharp', { input: '{"id":12345678901234567890}' }), /also needs/);
+  assert.match(await text('json-to-python', { input }), /id: int\n {4}max: int/);
+  assert.match(await text('json-to-pydantic', { input }), /ids: list\[int\]/);
+  assert.doesNotMatch(await text('json-to-pydantic', { input }), /Note/);
+  assert.match(await text('json-to-swift', { input }), /^\/\/ Note: "id", "ids" hold integers beyond 64 bits; Int cannot hold them, so JSONDecoder rejects them\.\n/);
+  assert.match(await text('json-to-dart', { input }), /^\/\/ Note: "id", "ids" hold integers beyond 64 bits; int cannot hold them, and jsonDecode reads them as double\.\n/);
+  assert.match(await text('json-to-zod', { input: '[12345678901234567890]' }), /^\/\/ Note: the root holds integers beyond 64 bits; JSON\.parse rounds them/);
+  assert.match(await text('json-to-php', { input }), /^<\?php\n\ndeclare\(strict_types=1\);\n\n\/\/ Note: "id", "ids" hold integers beyond 64 bits; json_decode\(\) reads them as float unless given JSON_BIGINT_AS_STRING\.\n/);
+  // A fraction anywhere makes it a float, however large the integers.
+  assert.match(await text('json-to-kotlin', { input: '{"x":[12345678901234567890,1.5]}' }), /val x: List<Double>,/);
+  await assert.rejects(call('json-to-kotlin', { input: '{"a":' }), /Invalid JSON/);
+});
+
+test('json-to-kotlin and json-to-csharp keepNulls write optional fields back as null', async () => {
+  const input = '{"rows":[{"a":null,"b":1},{"b":2}]}';
+  assert.match(await text('json-to-kotlin', { input }), /val a: JsonElement\? = null,/);
+  const kotlin = await text('json-to-kotlin', { input, keepNulls: true });
+  assert.match(kotlin, /^@file:OptIn\(ExperimentalSerializationApi::class\)\n\nimport kotlinx\.serialization\.EncodeDefault\nimport kotlinx\.serialization\.ExperimentalSerializationApi\n/);
+  assert.match(kotlin, / {4}@EncodeDefault\n {4}val a: JsonElement\? = null,\n {4}val b: Long,/);
+  assert.match(await text('json-to-csharp', { input }), /WhenWritingNull/);
+  assert.doesNotMatch(await text('json-to-csharp', { input, keepNulls: true }), /JsonIgnore/);
+  // The other languages do not offer the option.
+  assert.ok(!('keepNulls' in getTool('json-to-go')!.params));
+  assert.ok('keepNulls' in getTool('json-to-kotlin')!.params);
+});
+
+test('json-to-go exports every field and keeps optional values apart from zero values', async () => {
+  const out = await text('json-to-go', { input: '{"名前":"n","rows":[{"n":0,"o":{"a":1},"t":["x"]},{}],"😀":1}' });
+  assert.match(out, /^\/\/ Note: encoding\/json cannot match the key "😀" by tag, so that field falls back to the Go field name\.\n/);
+  assert.match(out, /\tX名前 +string/);
+  assert.match(out, /\tN \*int +`json:"n,omitempty"`\n\tO \*O +`json:"o,omitempty"`\n\tT \[\]string `json:"t,omitempty"`/);
 });
