@@ -59,10 +59,10 @@ export const cssgenTools: Tool[] = [
 
   // Preprocessors
   defineTool(scssToCss, { id: 'scss-to-css', name: 'SCSS to CSS Compiler', category: 'developer',
-    description: 'Compile SCSS or indented Sass to CSS with Dart Sass, expanded or compressed. One stylesheet at a time: built-in modules work, but @use or @import of other files do not.',
+    description: 'Compile SCSS or indented Sass to CSS with Dart Sass, expanded or compressed. Paste one stylesheet, or give a project\'s files or .zip so @use and @import work.',
     keywords: ['scss to css', 'sass to css', 'sass compiler', 'compile scss', 'dart sass', 'scss compiler online', 'indented sass'] }),
   defineTool(lessToCss, { id: 'less-to-css', name: 'Less to CSS Compiler', category: 'developer',
-    description: 'Compile Less to CSS with the official Less compiler: variables, mixins, guards and functions. One stylesheet at a time: @import of other .less files and @plugin are refused.',
+    description: 'Compile Less to CSS with the official Less compiler: variables, mixins, guards and functions. Give a project\'s .less files or .zip so @import works.',
     keywords: ['less to css', 'less compiler', 'compile less', 'lesscss', 'less online'] }),
 
   // Fonts and tokens

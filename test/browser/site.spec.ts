@@ -636,7 +636,7 @@ test('the SCSS, Less, TypeScript and WOFF2 compilers load only when their tool r
   await openPage(page, '/ttf-to-woff2');
   expect([SASS, LESS, SUCRASE, DECODER, ENCODER].flatMap(loaded)).toEqual([]);
   for (const [ids, count, name] of [
-    ['scss-to-css', 6, SASS], ['less-to-css', 6, LESS], ['ts-to-js', 10, SUCRASE],
+    ['scss-to-css', 11, SASS], ['less-to-css', 10, LESS], ['ts-to-js', 10, SUCRASE],
     ['woff-to-ttf,font-inspector,text-to-svg', 11, DECODER], ['ttf-to-woff2', 4, ENCODER],
   ] as const) {
     await page.goto(`/selftest/${ids}`);
