@@ -161,6 +161,7 @@ export const filesExamples: Examples = {
       },
       source: 'exiftool (name table); other fields from the table bytes as built',
     },
+    { title: 'a WOFF2 font is unpacked first', args: { input: { fixture: 'brand-font-woff2' } }, expect: { contains: ['container: WOFF 2.0', 'outlines: TrueType (glyf)', 'glyphs: 3'], data: { container: 'WOFF 2.0', glyphs: 3, characters: 2, unitsPerEm: 1000, tables: ['cmap', 'glyf', 'head', 'hhea', 'hmtx', 'loca', 'maxp'] } }, source: 'the tiny three-glyph font of the brand examples, packed by wawoff2 2.0.1' },
     { title: 'not a font', args: { input: TXT }, expect: { error: 'not a TrueType, OpenType or WOFF font' } },
   ],
   'file-hash': [

@@ -1,4 +1,4 @@
-// Vite settings for the website. The only addition to the defaults: the
+// Vite settings for the website. Two additions to the defaults. First, the
 // ffmpeg.wasm core (about 32 MB, GPL-2.0-or-later) is not part of the build.
 // In production web/worker.js serves it from an R2 bucket at
 // /vendor/ffmpeg/<version>/; under `vite dev` and `vite preview` (and so the
@@ -32,7 +32,23 @@ function ffmpegVendor(): Plugin {
   };
 }
 
+// Second, wawoff2's two Emscripten bindings (WOFF2 decoder and encoder, WebAssembly inlined as
+// base64) export their module only when they run under Node. In the browser build, export it
+// too, so src/engines/files/woff2.ts can wait for it to start. They are loaded on demand, as
+// chunks of their own.
+function wawoff2Export(): Plugin {
+  return {
+    name: 'gruntkit-wawoff2-export',
+    transform(code, id) {
+      if (!/[\\/]wawoff2[\\/]build[\\/](de)?compress_binding\.js$/.test(id)) return null;
+      // Their require("fs") and require("path") run only under Node; leave them out of the bundle.
+      const browser = code.replace(/require\("(fs|path)"\)/g, 'null');
+      return { code: `${browser}\n;module.exports = Module;\n`, map: null };
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [ffmpegVendor()],
+  plugins: [ffmpegVendor(), wawoff2Export()],
   define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version) },
 });

@@ -11,7 +11,28 @@ const bytes = (text: string) => new TextEncoder().encode(text);
 addFixture('cssgen-icon-star', async () => ({ name: 'Star.svg', type: 'image/svg+xml', bytes: bytes('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><title>Star</title><path fill="#f5b301" d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"/></svg>') }));
 addFixture('cssgen-icon-ring', async () => ({ name: 'ring icon.svg', type: 'image/svg+xml', bytes: bytes('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><defs><linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient></defs><circle cx="8" cy="8" r="6" stroke="url(#g)" fill="none"/></svg>') }));
 
+// SCSS and Less output is that of the pinned compilers (Dart Sass 1.109.0, Less 4.9.1); the
+// arithmetic and colours were checked by hand.
+const SCSS_CARD = "@use \"sass:math\";\n\n$gap: 24px;\n$brand: #0a66c2;\n\n@mixin stack($space) {\n  display: flex;\n  flex-direction: column;\n  gap: $space;\n}\n\n.card {\n  @include stack(math.div($gap, 2));\n  border: 1px solid $brand;\n  &:hover { border-color: black; }\n  .title { font-size: 1.25rem; }\n}\n";
+const LESS_BUTTON = "@brand: #0a66c2;\n@radius: 6px;\n\n.rounded(@r: @radius) {\n  border-radius: @r;\n}\n\n.button {\n  color: @brand;\n  .rounded();\n  padding: (@radius * 2) @radius;\n  &:hover { color: darken(@brand, 10%); }\n}\n";
+
 export const cssgenExamples: Examples = {
+  'scss-to-css': [
+    { title: 'variables, a mixin, nesting and sass:math', args: { input: SCSS_CARD }, expect: { text: ".card {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  border: 1px solid #0a66c2;\n}\n.card:hover {\n  border-color: black;\n}\n.card .title {\n  font-size: 1.25rem;\n}", data: { warnings: [] } }, source: 'worked out by hand: math.div(24px, 2) = 12px, & joins the parent selector; matches Dart Sass 1.109.0' },
+    { title: 'the same, compressed', args: { input: SCSS_CARD, style: 'compressed' }, expect: { text: ".card{display:flex;flex-direction:column;gap:12px;border:1px solid #0a66c2}.card:hover{border-color:#000}.card .title{font-size:1.25rem}" }, source: 'Dart Sass 1.109.0; compressed output writes black as #000' },
+    { title: 'the indented syntax, with a map and @each', args: { input: "$sizes: (sm: 4px, md: 8px)\n\n@each $name, $size in $sizes\n  .pad-#{$name}\n    padding: $size\n", syntax: 'sass' }, expect: { text: ".pad-sm {\n  padding: 4px;\n}\n\n.pad-md {\n  padding: 8px;\n}" } },
+    { title: 'deprecated functions still compile, with the warnings after the CSS', args: { input: "@use \"sass:color\";\n.link {\n  color: color.adjust(#0a66c2, $lightness: -10%);\n  background: lighten(#eee, 5%);\n}" }, expect: { contains: [".link {\n  color: rgb(2.9411764706%, 30%, 57.0588235294%);\n  background: rgb(98.3333333333%, 98.3333333333%, 98.3333333333%);\n}\n\n/* Sass warnings:", 'deprecated: line 4: lighten() is deprecated. Suggestions: color.scale($color, $lightness: 75%) or color.adjust($color, $lightness: 5%)'] }, source: 'HSL of #0a66c2 is 210deg, 90.2%, 40%; 30% lightness gives rgb(2.94%, 30%, 57.06%) (Python colorsys); #eee at 98.33% lightness' },
+    { title: 'other files cannot be imported', args: { input: "@use \"variables\";\n.a { color: variables.$brand; }" }, expect: { error: '@use, @forward and @import of other files are not supported' } },
+    { title: 'a syntax error gives its line and column', args: { input: ".a {\n  color: ;\n}" }, expect: { error: 'Sass error on line 2, column 10: Expected expression.' } },
+  ],
+  'less-to-css': [
+    { title: 'variables, a mixin with a default, operations and darken()', args: { input: LESS_BUTTON }, expect: { text: ".button {\n  color: #0a66c2;\n  border-radius: 6px;\n  padding: 12px 6px;\n}\n.button:hover {\n  color: #084c91;\n}" }, source: 'darken(#0a66c2, 10%): HSL lightness 40% to 30% gives #084c91 (Python colorsys); 6px x 2 = 12px' },
+    { title: 'the same, compressed', args: { input: LESS_BUTTON, style: 'compressed' }, expect: { text: ".button{color:#0a66c2;border-radius:6px;padding:12px 6px}.button:hover{color:#084c91}" } },
+    { title: 'guarded mixins pick a text colour for the background', args: { input: ".text(@bg) when (lightness(@bg) >= 50%) { color: black; }\n.text(@bg) when (lightness(@bg) < 50%) { color: white; }\n.light { .text(#f5f5f5); }\n.dark { .text(#222); }" }, expect: { text: ".light {\n  color: black;\n}\n.dark {\n  color: white;\n}" } },
+    { title: 'other .less files cannot be imported', args: { input: "@import \"theme.less\";\n.a { color: @brand; }" }, expect: { error: '@import of other .less files is not supported' } },
+    { title: 'an undefined variable', args: { input: ".a {\n  color: @brand;\n}" }, expect: { error: 'Less error on line 2, column 10: variable @brand is undefined' } },
+    { title: 'inline JavaScript is never run', args: { input: ".a { width: `1 + 1`; }" }, expect: { error: 'Inline JavaScript is not enabled' } },
+  ],
   'css-grid-generator': [
     {
       title: 'named areas',
@@ -162,6 +183,7 @@ export const cssgenExamples: Examples = {
       },
     },
     { title: 'embedded', args: { inputs: [{ fixture: 'files-font' }], embed: true, family: 'Brand' }, expect: { matches: 'font-family: "Brand";\\n  src: url\\("data:font/ttf;base64,AAEAAA' } },
+    { title: 'a WOFF2 and a TTF of the same face share one rule, WOFF2 first', args: { inputs: [{ fixture: 'brand-font' }, { fixture: 'brand-font-woff2' }] }, expect: { contains: ['src: url("/fonts/Tiny.woff2") format("woff2"),\n       url("/fonts/Tiny.ttf") format("truetype");', '<link rel="preload" href="/fonts/Tiny.woff2" as="font" type="font/woff2" crossorigin>'], data: { faces: [{ family: 'Tiny', weight: '400', style: 'normal', files: ['Tiny.woff2', 'Tiny.ttf'] }] } } },
     { title: 'not a font', args: { inputs: [{ fixture: 'txt' }] }, expect: { error: 'is not a TTF, OTF, WOFF or WOFF2 font' } },
   ],
   'design-tokens-converter': [

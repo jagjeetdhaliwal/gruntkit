@@ -575,7 +575,7 @@ test('font-inspector: variable fonts, WOFF, collections and rejected inputs', as
   assert.equal((await data('font-inspector', { input: file('two.ttc', ttc) })).fontsInFile, 2);
   await assert.rejects(call('font-inspector', { input: file('two.ttc', ttc), index: 2 }), /holds 2 fonts/);
 
-  await assert.rejects(call('font-inspector', { input: file('f.woff2', 'wOF2' + '\0'.repeat(60)) }), /WOFF2.*Brotli/);
+  await assert.rejects(call('font-inspector', { input: file('f.woff2', 'wOF2' + '\0'.repeat(60)) }), /f\.woff2 could not be decoded/);
   await assert.rejects(call('font-inspector', { input: file('f.ttf', '%PDF-1.4 not a font at all') }), /not a TrueType, OpenType or WOFF font/);
   await assert.rejects(call('font-inspector', { input: file('f.ttf', fontA.subarray(0, 200)) }), /truncated or corrupt/);
   await assert.rejects(call('font-inspector', { input: file('f.ttf', fontA), index: 1 }), /index must be 0/);
