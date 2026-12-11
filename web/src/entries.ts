@@ -40,6 +40,7 @@ export const loaders: Record<string, () => Promise<Record<string, unknown>>> = {
   'pdf-office': () => import('../../src/tools/pdf-office.ts'),
   format: () => import('../../src/tools/format.ts'),
   media: () => import('../../src/tools/media.ts'),
+  numbers: () => import('../../src/tools/numbers.ts'),
 };
 
 export async function loadTool(id: string): Promise<Tool | undefined> {

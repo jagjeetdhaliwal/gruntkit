@@ -5,7 +5,7 @@ import { httpClient } from './http.ts';
 import { browserInfo, keyboardTester } from './inspect.ts';
 import { jsonStudio, jsonViewer } from './json.ts';
 import { lazyApp } from './lazy.ts';
-import { latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta } from './meta.ts';
+import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta } from './meta.ts';
 import { pdfPresentation, pdfViewer } from './pdf.ts';
 import { cssPlayground, htmlPlayground, javascriptPlayground } from './playground.ts';
 import { screenRecorder, voiceRecorder, webcamPhoto, webcamRecorder } from './recorders.ts';
@@ -17,6 +17,7 @@ export const apps: WebApp[] = [
   csvStudio, csvChart, jsonStudio, jsonViewer,
   browserInfo, keyboardTester, htmlPlayground, cssPlayground, javascriptPlayground, httpClient,
   stopwatch, timer, pomodoroTimer,
+  lazyApp(graphingCalculatorMeta, async () => (await import('./graph.ts')).graphingCalculator),
   fontPairing, svgViewer,
   imageViewer,
   lazyApp(photoEditorMeta, async () => (await import('./photo.ts')).photoEditor),

@@ -51,3 +51,11 @@ export const pdfStudioMeta: AppMeta = {
   category: 'pdf',
   keywords: ['pdf workspace', 'pdf toolkit', 'organise and edit pdf', 'reorder pages', 'annotate', 'sign pdf', 'merge pdf', ...EDIT_KEYWORDS.slice(0, 2)],
 };
+
+export const graphingCalculatorMeta: AppMeta = {
+  id: 'graphing-calculator',
+  name: 'Graphing Calculator',
+  description: 'Plot one or more functions y = f(x) on a grid you can drag and zoom, read their values at any x, and save the graph as a PNG.',
+  category: 'utilities',
+  keywords: ['graph', 'plot', 'function', 'grapher', 'y = mx + b', 'parabola', 'sine wave', 'desmos'],
+};

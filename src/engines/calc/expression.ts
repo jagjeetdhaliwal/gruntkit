@@ -103,11 +103,40 @@ function functions(degrees: boolean): Record<string, Fn> {
   };
 }
 
-export function evaluate(source: string, degrees = false): number {
+/** How a compiled expression behaves. */
+export interface CompileOptions {
+  /** Trigonometric functions take and return degrees. */
+  degrees?: boolean;
+  /** Names of variables the expression may use, such as ["x"]. They take precedence over constants. */
+  variables?: readonly string[];
+  /** Allow multiplication without "*" before a name or a bracket: 2x, 3(x + 1), 2 sin(x), (x + 1)(x - 1). */
+  implicit?: boolean;
+  /**
+   * Strict (the default) throws on division by zero and other domain errors with their position;
+   * lenient returns NaN instead, which suits plotting, where such points are simply gaps.
+   */
+  lenient?: boolean;
+}
+
+type Node = (scope: Record<string, number>) => number;
+
+/** Parse an expression once and return a function that evaluates it for given variable values. */
+export function compile(source: string, options: CompileOptions = {}): (scope?: Record<string, number>) => number {
   if (source.length > MAX_LENGTH) throw new ToolError(`Expression is too long (limit ${MAX_LENGTH} characters)`);
   const tokens = tokenize(source);
   if (tokens.length === 0) throw new ToolError('Expression is empty; give something like "2 * (3 + 4)"');
-  const fns = functions(degrees);
+  const fns = functions(options.degrees ?? false);
+  const variables = new Set((options.variables ?? []).map((name) => name.toLowerCase()));
+  const lenient = options.lenient ?? false;
+  /** A domain error: thrown in strict mode, NaN in lenient mode. */
+  const fail = (message: string): number => {
+    if (lenient) return NaN;
+    throw new ToolError(message);
+  };
+  const guard = (call: () => number): number => {
+    if (!lenient) return call();
+    try { return call(); } catch (error) { if (error instanceof ToolError) return NaN; throw error; }
+  };
   let index = 0;
   let depth = 0;
 
@@ -122,79 +151,90 @@ export function evaluate(source: string, degrees = false): number {
     if (!isOp(text)) throw new ToolError(`Expected "${text}" ${where(peek())}, found ${describe(peek())}`);
     index++;
   };
-
-  function expr(): number {
+  const nest = (): void => {
     if (++depth > MAX_DEPTH) throw new ToolError('Expression is nested too deeply');
+  };
+  /** True when the next token can start a factor written straight after another (2x, 2(x), x(x + 1)); a bare number cannot. */
+  const startsFactor = (): boolean => {
+    const token = peek();
+    return token !== undefined && (token.kind === 'id' || (token.kind === 'op' && token.text === '('));
+  };
+
+  function expr(): Node {
+    nest();
     let left = term();
     for (;;) {
-      if (isOp('+')) { index++; left += term(); }
-      else if (isOp('-')) { index++; left -= term(); }
+      if (isOp('+')) { index++; const a = left, b = term(); left = (s) => a(s) + b(s); }
+      else if (isOp('-')) { index++; const a = left, b = term(); left = (s) => a(s) - b(s); }
       else break;
     }
     depth--;
     return left;
   }
 
-  function term(): number {
+  function term(): Node {
     let left = unary();
     for (;;) {
-      if (isOp('*')) { index++; left *= unary(); }
+      if (isOp('*')) { index++; const a = left, b = unary(); left = (s) => a(s) * b(s); }
       else if (isOp('/')) {
         const at = peek();
         index++;
-        const right = unary();
-        if (right === 0) throw new ToolError(`Division by zero ${where(at)}`);
-        left /= right;
+        const a = left, b = unary();
+        left = (s) => {
+          const right = b(s);
+          return right === 0 ? fail(`Division by zero ${where(at)}`) : a(s) / right;
+        };
+      } else if (options.implicit && startsFactor()) {
+        const a = left, b = power();
+        left = (s) => a(s) * b(s);
       } else break;
     }
     return left;
   }
 
-  function unary(): number {
-    if (isOp('-')) {
-      if (++depth > MAX_DEPTH) throw new ToolError('Expression is nested too deeply');
+  function unary(): Node {
+    if (isOp('-') || isOp('+')) {
+      const negate = isOp('-');
+      nest();
       index++;
-      const value = -unary();
+      const inner = unary();
       depth--;
-      return value;
-    }
-    if (isOp('+')) {
-      if (++depth > MAX_DEPTH) throw new ToolError('Expression is nested too deeply');
-      index++;
-      const value = unary();
-      depth--;
-      return value;
+      return negate ? (s) => -inner(s) : inner;
     }
     return power();
   }
 
-  function power(): number {
+  function power(): Node {
     const base = postfix();
     if (!isOp('^')) return base;
-    if (++depth > MAX_DEPTH) throw new ToolError('Expression is nested too deeply');
+    nest();
     index++;
-    const value = Math.pow(base, unary());
+    const exponent = unary();
     depth--;
-    return value;
+    return (s) => Math.pow(base(s), exponent(s));
   }
 
-  function postfix(): number {
+  function postfix(): Node {
     let value = primary();
-    while (isOp('!')) { index++; value = factorial(value); }
+    while (isOp('!')) {
+      index++;
+      const inner = value;
+      value = (s) => guard(() => factorial(inner(s)));
+    }
     return value;
   }
 
-  function primary(): number {
+  function primary(): Node {
     const token = peek();
     if (token === undefined) throw new ToolError('Expression ends where a number was expected');
-    if (token.kind === 'num') { index++; return token.value; }
+    if (token.kind === 'num') { index++; const value = token.value; return () => value; }
     if (token.kind === 'id') {
       index++;
-      if (isOp('(')) {
+      if (isOp('(') && !variables.has(token.text)) {
         const fn = fns[token.text];
         if (!fn) throw new ToolError(`Unknown function "${token.text}" ${where(token)}; available: ${Object.keys(fns).join(', ')}`);
         index++;
-        const args: number[] = [];
+        const args: Node[] = [];
         if (!isOp(')')) {
           args.push(expr());
           while (isOp(',')) { index++; args.push(expr()); }
@@ -204,30 +244,40 @@ export function evaluate(source: string, degrees = false): number {
           const wanted = fn.min === fn.max ? `${fn.min}` : fn.max === Infinity ? `at least ${fn.min}` : `${fn.min} to ${fn.max}`;
           throw new ToolError(`${token.text}() takes ${wanted} argument(s), got ${args.length}`);
         }
-        return fn.call(...args);
+        return (s) => guard(() => fn.call(...args.map((arg) => arg(s))));
+      }
+      if (variables.has(token.text)) {
+        const name = token.text;
+        return (s) => s[name] ?? NaN;
       }
       const constant = CONSTANTS[token.text];
       if (constant === undefined) {
         const hint = token.text in fns ? `"${token.text}" is a function; call it with parentheses` : `available constants: ${Object.keys(CONSTANTS).join(', ')}`;
         throw new ToolError(`Unknown name "${token.text}" ${where(token)}; ${hint}`);
       }
-      return constant;
+      return () => constant;
     }
     if (token.text === '(') {
       index++;
-      const value = expr();
+      const inner = expr();
       expect(')');
-      return value;
+      return inner;
     }
     throw new ToolError(`Unexpected ${describe(token)} ${where(token)}`);
   }
 
-  const result = expr();
+  const root = expr();
   const rest = peek();
   if (rest !== undefined) {
     const implicit = rest.kind !== 'op' || rest.text === '(';
     throw new ToolError(`Unexpected ${describe(rest)} ${where(rest)}${implicit ? '; write multiplication explicitly with *' : ''}`);
   }
+  // Keys of the scope are matched in lower case, as names in the expression are.
+  return (scope = {}) => root(Object.fromEntries(Object.entries(scope).map(([key, value]) => [key.toLowerCase(), value])));
+}
+
+export function evaluate(source: string, degrees = false): number {
+  const result = compile(source, { degrees })();
   if (Number.isNaN(result)) throw new ToolError('The result is not a real number (for example the square root or logarithm of a negative number)');
   if (!Number.isFinite(result)) throw new ToolError('The result overflows floating point');
   return result;
