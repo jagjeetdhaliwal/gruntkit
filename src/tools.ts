@@ -56,6 +56,7 @@ import { ratesTools } from './tools/rates.ts';
 import { cameraFormatsTools } from './tools/camera-formats.ts';
 import { visionTools } from './tools/vision.ts';
 import { pdfEngineTools } from './tools/pdf-engines.ts';
+import { languageTools } from './tools/language.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -84,6 +85,7 @@ export const groups: Record<string, Tool[]> = {
   'camera-formats': cameraFormatsTools,
   vision: visionTools,
   'pdf-engines': pdfEngineTools,
+  language: languageTools,
 };
 
 /** Every tool, in one list. */

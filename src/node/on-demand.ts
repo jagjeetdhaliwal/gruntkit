@@ -28,6 +28,9 @@ export const ON_DEMAND: Record<string, Pinned> = {
   'eckey-utils': { version: '0.7.14', integrity: 'sha512-s/mENS+mMnJjDSydy0muBQQHMTWJ1nPe8EiphANZrf+lv/1u35aP9WvWHTWqCBJ21blNIurGF7UoLjtaOpoCFw==', about: 'the PGP library' },
   'nerdamer': { version: '2.1.0', integrity: 'sha512-kZWgNYLxxf++5MrMLtnC41O1XCNlZpEMCBBYDmv0zjaAu/xQXSggB+EUGZfqnVSdGBwVli0pS4Or0ltpJbEw+Q==', needs: ['decimal.js'], about: 'derivatives, integrals, limits and simplifying' },
   'decimal.js': { version: '10.6.0', integrity: 'sha512-YpgQiITW3JXGntzdUmyUR1V812Hn8T1YVXhCu+wO3OpS4eU9l4YdD3qjyiKdV6mvV29zapkMeD390UVEf2lkUg==', about: 'the algebra library' },
+  'harper.js': { version: '3.2.0', integrity: 'sha512-TDsvGAavw1G0tDNzAkzDkv2Q/Z0kRSXgA4cJepdiiqJ9AJH2dr68D40W7W5uKiskZES/u3mjfgIdOEXVZCdhtA==', needs: ['fflate'], about: 'the grammar checker' },
+  'fflate': { version: '0.8.4', integrity: 'sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==', about: 'the grammar checker' },
+  '@browsermt/bergamot-translator': { version: '0.4.9', integrity: 'sha512-bNuuCwM/JnsIYQCKXcYKFT4Qc5vLMoB8Nbvz8ReIgs7xzebK8Sa+R8iEK8mLvNBe/WaZ6zrPaUQilLsRT/ea8Q==', about: 'the offline translator' },
   '@neslinesli93/qpdf-wasm': { version: '0.3.1', integrity: 'sha512-pN6wK7JSq66dtmFpncxPAvuOrILm+sdrm1SI8ZKMCl3TSKKHQeCXoes4p8gXNez8dpEhZ0st+qeN4tLbeCm3kw==', about: 'fast web view PDFs' },
 };
 

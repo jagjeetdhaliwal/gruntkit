@@ -13,6 +13,7 @@ import { typescriptCheck } from './typescript.ts';
 import { nodeSymbolic } from './symbolic.ts';
 import { nodeJq } from './jq.ts';
 import { importOnDemand } from './on-demand.ts';
+import { nodeGrammar, nodeSpellDictionary, nodeTranslator } from './language.ts';
 
 async function loadGraphics(): Promise<Graphics | undefined> {
   let canvasKit: typeof import('@napi-rs/canvas');
@@ -96,7 +97,13 @@ export function nodePlatform(): Promise<Platform> {
     const jq = nodeJq;
     // WebAssembly libraries (libheif, libjxl, OpenJPEG, ImageMagick, OpenCV, qpdf) from node_modules, each started on first use.
     const libraries = nodeLibraries;
-    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries };
+    const wordnet = () => readFile(new URL('../data/wordnet.txt', import.meta.url), 'utf8');
+    // Harper runs when the harper.js package is installed; Hunspell dictionaries come from the dictionary-* packages.
+    const grammar = nodeGrammar();
+    const spellDictionary = nodeSpellDictionary;
+    // Offline translation runs bergamot-translator in a worker thread when the models have been downloaded.
+    const translator = nodeTranslator();
+    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;

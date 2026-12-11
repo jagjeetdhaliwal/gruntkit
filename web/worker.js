@@ -1,7 +1,8 @@
 // Runs in front of the static site. It sends www to the root domain so the site
-// has one address, serves vendor files (the ffmpeg.wasm core, pandoc.wasm, the world
-// basemap, DjVu.js) from the MEDIA R2 bucket (they are over the 25 MiB limit for static
-// assets, or GPL code kept apart from the site's own), answers /api/search, the site's search service (suggestions for a
+// has one address, serves vendor files (the ffmpeg.wasm core, pandoc.wasm, DuckDB-wasm, the
+// world basemap, the translation models, DjVu.js) from the MEDIA R2 bucket (they are over the
+// 25 MiB limit for static assets, downloaded rather than kept in the repository, or GPL code
+// kept apart from the site's own), answers /api/search, the site's search service (suggestions for a
 // described job), with Cloudflare AI Search, answers /api/pwned/<prefix> for the
 // password checker's breach check from Have I Been Pwned, and answers /api/rates
 // with whole exchange-rate tables from Frankfurter. Everything else is served from assets.
@@ -22,6 +23,22 @@ export const VENDOR_FILES = {
   // DjVu.js (GPL-2.0-or-later), loaded by djvu-to-pdf. Small, but kept out of the site's own
   // files and code because of its licence; the page checks its SHA-256 before running it.
   djvujs: { version: /^\d+\.\d+\.\d+$/, files: { 'djvu.js': 'text/javascript; charset=utf-8' } },
+  // DuckDB-wasm (MIT), the exception-handling build used by the SQL and Parquet apps, gzipped
+  // (34 MB unpacked); the browser unpacks it as it arrives.
+  duckdb: { version: /^\d+\.\d+\.\d+$/, files: { 'duckdb-eh.wasm.gz': 'application/gzip', 'parquet.duckdb_extension.wasm': 'application/wasm' } },
+  // Firefox Translations models (MPL-2.0) for the offline translator, gzipped, one set per language
+  // pair (src/engines/language/translate-models.ts lists them; test/worker.test.ts keeps the two in step).
+  'translate-models': {
+    version: /^\d+\.\d+\.\d+$/,
+    files: Object.fromEntries([
+      'model.enes.intgemm.alphas.bin.gz', 'lex.50.50.enes.s2t.bin.gz', 'vocab.esen.spm.gz',
+      'model.esen.intgemm.alphas.bin.gz', 'lex.50.50.esen.s2t.bin.gz',
+      'model.enfr.intgemm.alphas.bin.gz', 'lex.50.50.enfr.s2t.bin.gz', 'vocab.fren.spm.gz',
+      'model.fren.intgemm.alphas.bin.gz', 'lex.50.50.fren.s2t.bin.gz',
+      'model.ende.intgemm.alphas.bin.gz', 'lex.50.50.ende.s2t.bin.gz', 'vocab.deen.spm.gz',
+      'model.deen.intgemm.alphas.bin.gz', 'lex.50.50.deen.s2t.bin.gz',
+    ].map((file) => [file, 'application/gzip'])),
+  },
 };
 const VENDOR = /^\/vendor\/([a-z0-9-]+)\/([0-9A-Za-z.-]+)\/([0-9A-Za-z._-]+)$/;
 

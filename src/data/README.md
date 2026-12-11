@@ -227,3 +227,30 @@ It is served from the R2 bucket at `/vendor/protomaps/<build date>/world-z6.pmti
 `scripts/upload-vendor.ts`) and never from a third-party tile server. Map data © OpenStreetMap
 contributors, under the Open Database Licence (https://www.openstreetmap.org/copyright); the map
 says so in its corner.
+
+# wordnet.txt: the thesaurus, from WordNet 3.1
+`wordnet.txt` feeds the `thesaurus` tool. It is built by `node scripts/build-thesaurus.ts <dict>`
+from the `dict/` folder of WordNet 3.1 (the data.* and index.* files).
+- Source: WordNet 3.1, Princeton University, as packed in the npm tarball `wordnet-db` 3.1.14 (only
+  its data files are used; the package itself is not a dependency). The SHA-256 of the data and
+  index files together is in the file's first line.
+- Licence: the WordNet 3.1 licence (permissive, BSD-like), Copyright 2011 Princeton University. The
+  full text is in `wordnet-LICENSE.txt`, and the tool credits "WordNet 3.1 (Princeton University)".
+- Size: 117,791 synsets; 12,372,014 bytes, 4,262,416 gzipped. Node reads it from disk and the
+  website fetches it as a separate file, only when the thesaurus runs.
+## Encoding
+The first line is a `#` comment naming the source. Each other line is one synset, numbered from 0 in
+file order: `POS<TAB>words<TAB>gloss<TAB>links`. POS is n, v, a (adjectives, satellites included)
+or r. Words are separated by `|`, with spaces kept, each followed by `~rank` when it is not the
+word's first sense in that part of speech (WordNet's sense order, most common first). The gloss is
+WordNet's, examples included. Links are separated by spaces, each a mark and a synset number in base
+36: `!` opposite, `&` similar, `@` broader. `parseWordNet` in `src/engines/language/thesaurus.ts`
+reads it back.
+
+# Spelling dictionaries (npm packages, not in this repository)
+The `spell-checker` tool reads Hunspell dictionaries from the `dictionary-*` npm packages (wooorm),
+each loaded only when its language is chosen. Their licences: en-US, en-GB, en-AU, en-CA (MIT and
+BSD, from SCOWL), fr (MPL-2.0), es (LGPL-3.0 / MPL-1.1 / GPL-3.0, used under LGPL or MPL), nl
+(BSD-3-Clause / CC BY 3.0), sv (LGPL-3.0), da (GPL-2.0 / LGPL-2.1 / MPL-1.1, used under LGPL or
+MPL), ru (BSD-3-Clause), ro (GPL-2.0 / LGPL-2.1 / MPL-1.1, used under LGPL or MPL). The full list,
+with package names, is `SPELL_LANGUAGES` in `src/engines/language/dictionaries.ts`.

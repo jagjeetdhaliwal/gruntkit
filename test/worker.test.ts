@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 // @ts-expect-error The worker is plain JavaScript without type declarations.
+import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import worker, { MAX_QUERY, MAX_RESULTS, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, toolIdOf } from '../web/worker.js';
 
 // The Cache API, as Workers provide it on `caches.default`.
@@ -194,6 +195,28 @@ test('DjVu.js is served from R2 under /vendor/djvujs/, as JavaScript', async () 
     assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), env, ctx)).status, 404, path);
   }
   assert.deepEqual(keys, ['djvujs/0.5.4/djvu.js']);
+});
+
+test('DuckDB-wasm and the translation models are served from R2, and only listed files are', async () => {
+  const keys: string[] = [];
+  const env = {
+    ASSETS: { fetch: async (request: Request) => new Response(`asset ${new URL(request.url).pathname}`, { status: 404 }) },
+    MEDIA: { get: async (key: string) => { keys.push(key); return { body: new Blob([new Uint8Array([0x1f, 0x8b])]).stream(), size: 2, httpEtag: '"x"' }; } },
+  };
+  const duck = await worker.fetch(new Request('https://gruntkit.com/vendor/duckdb/1.32.0/duckdb-eh.wasm.gz'), env, ctx);
+  assert.equal(duck.status, 200);
+  assert.equal(duck.headers.get('Content-Type'), 'application/gzip');
+  const parquet = await worker.fetch(new Request('https://gruntkit.com/vendor/duckdb/1.32.0/parquet.duckdb_extension.wasm'), env, ctx);
+  assert.equal(parquet.headers.get('Content-Type'), 'application/wasm');
+  for (const file of MODEL_FILES) {
+    const response = await worker.fetch(new Request(`https://gruntkit.com/vendor/translate-models/${MODELS_VERSION}/${file}`), env, ctx);
+    assert.equal(response.status, 200, file);
+  }
+  assert.equal(keys.length, 2 + MODEL_FILES.length);
+  for (const path of ['/vendor/duckdb/1.32.0/duckdb-mvp.wasm', '/vendor/duckdb/1.32.0/json.duckdb_extension.wasm', '/vendor/duckdb/latest/duckdb-eh.wasm.gz', `/vendor/translate-models/${MODELS_VERSION}/model.enit.intgemm.alphas.bin.gz`, '/vendor/translate-models/0.3.3/registry.json']) {
+    assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), env, ctx)).status, 404, path);
+  }
+  assert.equal(keys.length, 2 + MODEL_FILES.length, 'paths that are not listed never reach the bucket');
 });
 
 // ----- /api/pwned -----

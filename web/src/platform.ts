@@ -164,4 +164,45 @@ const libraries: Libraries = {
   magick: library('magick'), opencv: library('opencv'), qpdf: library('qpdf'), djvu: library('djvu'),
 };
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq, libraries };
+// Harper (grammar) and bergamot-translator (translation) in workers; their code loads only when those tools run (see language.ts).
+const grammar: NonNullable<Platform['grammar']> = {
+  check: async (text, options) => (await import('./language.ts')).browserGrammar.check(text, options),
+};
+const translator: NonNullable<Platform['translator']> = {
+  translate: async (pair, text) => (await import('./language.ts')).browserTranslator.translate(pair, text),
+};
+
+// Hunspell dictionaries (0.5 to 3.5 MB each) are separate files, fetched only for the language asked for.
+const DICTIONARIES: Record<string, () => Promise<[{ default: string }, { default: string }]>> = {
+  'en-US': () => Promise.all([import('../../node_modules/dictionary-en/index.aff?url'), import('../../node_modules/dictionary-en/index.dic?url')]),
+  'en-GB': () => Promise.all([import('../../node_modules/dictionary-en-gb/index.aff?url'), import('../../node_modules/dictionary-en-gb/index.dic?url')]),
+  'en-AU': () => Promise.all([import('../../node_modules/dictionary-en-au/index.aff?url'), import('../../node_modules/dictionary-en-au/index.dic?url')]),
+  'en-CA': () => Promise.all([import('../../node_modules/dictionary-en-ca/index.aff?url'), import('../../node_modules/dictionary-en-ca/index.dic?url')]),
+  fr: () => Promise.all([import('../../node_modules/dictionary-fr/index.aff?url'), import('../../node_modules/dictionary-fr/index.dic?url')]),
+  es: () => Promise.all([import('../../node_modules/dictionary-es/index.aff?url'), import('../../node_modules/dictionary-es/index.dic?url')]),
+  nl: () => Promise.all([import('../../node_modules/dictionary-nl/index.aff?url'), import('../../node_modules/dictionary-nl/index.dic?url')]),
+  sv: () => Promise.all([import('../../node_modules/dictionary-sv/index.aff?url'), import('../../node_modules/dictionary-sv/index.dic?url')]),
+  da: () => Promise.all([import('../../node_modules/dictionary-da/index.aff?url'), import('../../node_modules/dictionary-da/index.dic?url')]),
+  ru: () => Promise.all([import('../../node_modules/dictionary-ru/index.aff?url'), import('../../node_modules/dictionary-ru/index.dic?url')]),
+  ro: () => Promise.all([import('../../node_modules/dictionary-ro/index.aff?url'), import('../../node_modules/dictionary-ro/index.dic?url')]),
+};
+async function spellDictionary(language: string): Promise<{ aff: Uint8Array; dic: Uint8Array }> {
+  const urls = DICTIONARIES[language];
+  if (!urls) throw new ToolError(`There is no dictionary for "${language}"`);
+  const [aff, dic] = await Promise.all((await urls()).map(async ({ default: url }) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`the dictionary could not be loaded (${response.status})`);
+    return new Uint8Array(await response.arrayBuffer());
+  }));
+  return { aff: aff!, dic: dic! };
+}
+
+// WordNet (about 12 MB, 4.3 MB gzipped) is a separate file, fetched only when the thesaurus runs.
+async function wordnet(): Promise<string> {
+  const url = (await import('../../src/data/wordnet.txt?url')).default;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`the WordNet data could not be loaded (${response.status})`);
+  return response.text();
+}
+
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq, libraries, grammar, translator, spellDictionary, wordnet };

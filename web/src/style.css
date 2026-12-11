@@ -313,6 +313,13 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
 .tiles:empty { display: none; }
 .result-diagram { display: block; max-width: 100%; height: auto; margin: 0 auto 12px; border: 1px solid var(--line); background: #fff; }
+.proofread { margin: 0 0 14px; border: 1px solid var(--line); background: var(--panel-2); padding: 10px 12px; }
+.proofread-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.proofread-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; max-height: 320px; overflow: auto; }
+.proofread-mark { font: inherit; color: inherit; background: var(--tint); border: 0; border-bottom: 2px solid var(--bad); padding: 0 1px; cursor: pointer; }
+.proofread-mark[aria-pressed="true"] { outline: 2px solid var(--focus); outline-offset: 1px; }
+.proofread-fixes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.proofread-fixes .hint { flex-basis: 100%; margin: 0; }
 .tile:last-child:nth-child(odd) { grid-column: span 2; }
 .tile { background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 2px; }
 .tile-value { font: 600 30px var(--head); }

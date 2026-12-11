@@ -81,6 +81,7 @@ export const loaders: Record<string, () => Promise<Record<string, unknown>>> = {
   'camera-formats': () => import('../../src/tools/camera-formats.ts'),
   vision: () => import('../../src/tools/vision.ts'),
   'pdf-engines': () => import('../../src/tools/pdf-engines.ts'),
+  language: () => import('../../src/tools/language.ts'),
 };
 
 export async function loadTool(id: string): Promise<Tool | undefined> {

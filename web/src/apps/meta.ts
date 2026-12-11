@@ -83,3 +83,27 @@ export const diagramEditorMeta: AppMeta = {
   category: 'utilities',
   keywords: ['mermaid', 'mermaid editor', 'diagram as code', 'flowchart', 'sequence diagram', 'gantt chart', 'er diagram', 'uml', 'org chart', 'text to diagram'],
 };
+
+export const pythonPlaygroundMeta: AppMeta = {
+  id: 'python-playground',
+  name: 'Python Playground',
+  description: 'Run Python 3 in your browser with Pyodide, its standard library included, and read the output. A Stop button ends a run that takes too long; nothing is sent anywhere.',
+  category: 'developer',
+  keywords: ['python online', 'run python', 'python interpreter', 'python repl', 'pyodide', 'python sandbox', 'try python', 'python 3'],
+};
+
+export const csvSqlQueryMeta: AppMeta = {
+  id: 'csv-sql-query',
+  name: 'Query CSV with SQL',
+  description: 'Load CSV files as tables and query them with SQL (joins, GROUP BY, window functions) in DuckDB, running in your browser. Download any result as CSV.',
+  category: 'data',
+  keywords: ['sql on csv', 'query csv', 'duckdb', 'csv sql', 'sql editor', 'join csv files', 'group by', 'csv database'],
+};
+
+export const parquetViewerMeta: AppMeta = {
+  id: 'parquet-viewer',
+  name: 'Parquet Viewer',
+  description: 'Open an Apache Parquet file to see its columns, types and rows page by page, and save it as CSV. Read by DuckDB in your browser; the file stays on your device.',
+  category: 'data',
+  keywords: ['parquet viewer', 'open parquet', 'parquet to csv', 'view parquet file', 'parquet reader', 'duckdb', 'columnar', 'arrow'],
+};

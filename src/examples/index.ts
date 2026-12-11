@@ -23,7 +23,7 @@ import { documentsExamples } from './documents.ts';
 import { everydayExamples } from './everyday.ts';
 import { moneyExamples } from './money.ts';
 
-const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples, everydayExamples, moneyExamples, writingExamples, datesExamples, spreadsheetExamples, codecsExamples, hashingExamples, authExamples, mathsExamples, imageFormatsExamples, pdfExtraExamples, statsExamples, scienceExamples, geoExamples, configFormatsExamples, siteFilesExamples, sourceCodeExamples, payloadsExamples, webdevExamples, cssgenExamples, homeExamples, healthExamples, travelExamples, gamesExamples, brandExamples, socialExamples, ciphersExamples, archivesExamples, textfixExamples, ebooksExamples, cadExamples, businessExamples, wordplayExamples, imageLabExamples, officeTextExamples, ratesExamples, docConvertExamples, cameraFormatsExamples, visionExamples, pdfEngineExamples];
+const all: Examples[] = [] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples, everydayExamples, moneyExamples, writingExamples, datesExamples, spreadsheetExamples, codecsExamples, hashingExamples, authExamples, mathsExamples, imageFormatsExamples, pdfExtraExamples, statsExamples, scienceExamples, geoExamples, configFormatsExamples, siteFilesExamples, sourceCodeExamples, payloadsExamples, webdevExamples, cssgenExamples, homeExamples, healthExamples, travelExamples, gamesExamples, brandExamples, socialExamples, ciphersExamples, archivesExamples, textfixExamples, ebooksExamples, cadExamples, businessExamples, wordplayExamples, imageLabExamples, officeTextExamples, ratesExamples, docConvertExamples, cameraFormatsExamples, visionExamples, pdfEngineExamples, languageExamples];
 import { writingExamples } from './writing.ts';
 import { datesExamples } from './dates.ts';
 import { codecsExamples } from './codecs.ts';
@@ -61,6 +61,7 @@ import { ratesExamples } from './rates.ts';
 import { cameraFormatsExamples } from './camera-formats.ts';
 import { visionExamples } from './vision.ts';
 import { pdfEngineExamples } from './pdf-engines.ts';
+import { languageExamples } from './language.ts';
 
 export const examples: Examples = {};
 for (const group of all) {
