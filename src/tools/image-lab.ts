@@ -1,0 +1,51 @@
+import { defineTool, type Tool } from '../registry.ts';
+import { animationCrop, animationResize, animationReverse, animationSpeed, animationText } from '../engines/images/animation-edit.ts';
+import { webpMaker } from '../engines/images/convert-formats.ts';
+import { emojiToImage, errorLevelAnalysis, identicon, jpegQuality, letterAvatar, lithophane, perceptualHash, seamlessTile } from '../engines/images/lab.ts';
+
+// Animated GIF edits, image checks (JPEG quality, error levels, near-duplicates) and image makers.
+export const imageLabTools: Tool[] = [
+  defineTool(animationResize, { id: 'gif-resize', name: 'Resize an Animated GIF', category: 'images',
+    description: 'Resize an animated GIF (or WebP or APNG) to an emoji, avatar or any size, keeping every frame, its timing and the loop.',
+    keywords: ['resize gif', 'gif resizer', 'make gif smaller', 'gif to emoji size', 'shrink gif', 'scale animated gif'] }),
+  defineTool(animationCrop, { id: 'gif-crop', name: 'Crop an Animated GIF', category: 'images',
+    description: 'Cut an animated GIF down to an area in pixels, or to its largest centred square for an avatar, keeping every frame and its timing.',
+    keywords: ['crop gif', 'gif cropper', 'cut gif', 'square gif', 'trim gif edges', 'crop animated gif'] }),
+  defineTool(animationSpeed, { id: 'gif-speed', name: 'Change GIF Speed', category: 'images',
+    description: 'Speed up or slow down an animated GIF from 0.1x to 10x; frames too short for browsers to show are merged instead of being ignored.',
+    keywords: ['gif speed', 'speed up gif', 'slow down gif', 'gif frame delay', 'faster gif', 'slow motion gif'] }),
+  defineTool(animationReverse, { id: 'gif-reverse', name: 'Reverse a GIF', category: 'images',
+    description: 'Play an animated GIF backwards, or forwards then backwards as a seamless boomerang loop, keeping its frame timing.',
+    keywords: ['reverse gif', 'gif backwards', 'rewind gif', 'boomerang gif', 'ping pong gif', 'gif in reverse'] }),
+  defineTool(animationText, { id: 'gif-add-text', name: 'Add Text to a GIF', category: 'images',
+    description: 'Caption a reaction GIF: bold outlined text at the top, middle or bottom of every frame, wrapped to fit, keeping the animation intact.',
+    keywords: ['caption gif', 'add text to gif', 'gif text', 'gif caption maker', 'reaction gif text', 'meme gif'] }),
+  defineTool(webpMaker, { id: 'animated-webp-maker', name: 'Animated WebP Maker', category: 'images',
+    description: 'Make an animated WebP from still images: full transparency, a delay per frame and a loop setting, usually far smaller than the same GIF.',
+    keywords: ['animated webp', 'webp animation maker', 'images to webp', 'gif alternative', 'webp from frames'] }),
+
+  defineTool(jpegQuality, { id: 'jpeg-quality-estimator', name: 'JPEG Quality Estimator', category: 'images',
+    description: 'See how hard a JPEG was compressed: its quality setting from the quantisation tables (exact for libjpeg files), with subsampling and baseline or progressive.',
+    keywords: ['jpeg quality', 'jpg compression level', 'what quality is this jpeg', 'quantization table', 'jpeg analyzer', 'photo compression check'] }),
+  defineTool(errorLevelAnalysis, { id: 'error-level-analysis', name: 'Error Level Analysis (ELA)', category: 'images',
+    description: 'Look for pasted-in or retouched areas in a photo: resave it as JPEG and map how much each part changes. A hint for closer looks, not proof.',
+    keywords: ['ela', 'photo forensics', 'fake photo check', 'image tampering', 'photoshopped detector', 'error level'] }),
+  defineTool(perceptualHash, { id: 'perceptual-image-hash', name: 'Perceptual Hash and Near-Duplicate Finder', category: 'images',
+    description: 'Fingerprint images with pHash and dHash and group near-duplicates, such as resized, recompressed or lightly edited copies of the same photo.',
+    keywords: ['phash', 'dhash', 'image hash', 'duplicate photos', 'similar images', 'near duplicate finder'] }),
+  defineTool(seamlessTile, { id: 'image-tile-pattern', name: 'Seamless Tile Maker', category: 'images',
+    description: 'Turn a texture or photo into a tile that repeats without visible seams, by blending its edges or mirroring it, with a 3 x 3 preview.',
+    keywords: ['seamless texture', 'tileable image', 'repeating background', 'seamless pattern', 'tile maker', 'texture wrap'] }),
+  defineTool(emojiToImage, { id: 'emoji-to-image', name: 'Emoji to SVG or PNG', category: 'images',
+    description: 'Turn one emoji into an SVG (a ready-made favicon line included) or a PNG, on a clear, square, rounded or round background.',
+    keywords: ['emoji favicon', 'emoji to png', 'emoji to svg', 'emoji image', 'emoji icon', 'emoji logo'] }),
+  defineTool(letterAvatar, { id: 'letter-avatar', name: 'Initials Avatar', category: 'images',
+    description: 'Make a placeholder profile picture from a name: its initials on a colour chosen from the name, as a round, rounded or square SVG.',
+    keywords: ['initials avatar', 'letter avatar', 'default profile picture', 'avatar placeholder', 'monogram avatar', 'user icon'] }),
+  defineTool(identicon, { id: 'identicon-generator', name: 'Identicon Generator', category: 'images',
+    description: 'Make a GitHub-style identicon from a username or email: a symmetric pattern and colour taken from its SHA-256, the same every time.',
+    keywords: ['identicon', 'default avatar', 'hash avatar', 'github style avatar', 'pattern avatar', 'unique icon'] }),
+  defineTool(lithophane, { id: 'image-to-stl-lithophane', name: 'Photo to Lithophane STL', category: 'images',
+    description: 'Turn a photo into a lithophane to 3D print: a closed STL plate, thicker where the photo is dark, that shows the picture when lit from behind.',
+    keywords: ['lithophane', 'photo to stl', 'lithophane maker', '3d print photo', 'image to 3d model', 'backlit print'] }),
+];

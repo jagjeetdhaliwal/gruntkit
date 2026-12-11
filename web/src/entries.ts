@@ -72,6 +72,9 @@ export const loaders: Record<string, () => Promise<Record<string, unknown>>> = {
   textfix: () => import('../../src/tools/textfix.ts'),
   ebooks: () => import('../../src/tools/ebooks.ts'),
   cad: () => import('../../src/tools/cad.ts'),
+  wordplay: () => import('../../src/tools/wordplay.ts'),
+  'image-lab': () => import('../../src/tools/image-lab.ts'),
+  'office-text': () => import('../../src/tools/office-text.ts'),
 };
 
 export async function loadTool(id: string): Promise<Tool | undefined> {

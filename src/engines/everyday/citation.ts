@@ -2,12 +2,12 @@
 // Nothing is looked up: titles and names are used as typed (no case changes).
 import { ToolError, type Engine } from '../../registry.ts';
 
-interface Person { family: string; given: string; org: boolean }
+export interface Person { family: string; given: string; org: boolean }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MLA_MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 
-interface When { year: number; month?: number; day?: number }
+export interface When { year: number; month?: number; day?: number }
 
 function readDate(value: string, name: string): When | undefined {
   const text = value.trim();
@@ -54,13 +54,13 @@ const range = (pages: string, dash: string) => pages.trim().replace(/\s*[-–—
 const isRange = (pages: string) => /[-–—,]/.test(pages);
 const doiLink = (doi: string) => (doi.trim() === '' ? '' : /^https?:\/\//i.test(doi.trim()) ? doi.trim() : `https://doi.org/${doi.trim().replace(/^doi:\s*/i, '')}`);
 
-interface Fields {
+export interface Fields {
   style: string; type: string; people: Person[]; title: string; container: string; publisher: string; place: string;
   date?: When; edition: number; volume: string; issue: string; pages: string; doi: string; url: string; accessed?: When;
 }
 
-interface Out { reference: string; inText: string }
-type Italic = (text: string) => string;
+export interface Out { reference: string; inText: string }
+export type Italic = (text: string) => string;
 
 function apa(f: Fields, i: Italic): Out {
   const name = (p: Person) => (p.org ? p.family : `${p.family}, ${initials(p.given)}`);
@@ -194,7 +194,7 @@ function harvard(f: Fields, i: Italic): Out {
   return { reference: out, inText: `(${who}, ${year})` };
 }
 
-const STYLES = { apa, mla, chicago, harvard };
+export const STYLES = { apa, mla, chicago, harvard };
 
 export const citation: Engine = {
   id: 'citation',

@@ -17,11 +17,11 @@ export function decodeWords(encoded: string): string[] {
 }
 
 let list: Promise<string[]> | undefined;
-const loadWords = (platform: Platform) => (list ??= need(platform, 'wordList')().then(decodeWords));
+export const loadWords = (platform: Platform) => (list ??= need(platform, 'wordList')().then(decodeWords));
 
 let ranks: Promise<Map<string, number>> | undefined;
 /** Frequency rank of each word (0 = most used); words in neither list have none. */
-function loadRanks(): Promise<Map<string, number>> {
+export function loadRanks(): Promise<Map<string, number>> {
   ranks ??= import('@zxcvbn-ts/language-en').then(({ dictionary }) => {
     const map = new Map<string, number>();
     const spoken = dictionary['commonWords-en'] as string[];
@@ -35,15 +35,15 @@ function loadRanks(): Promise<Map<string, number>> {
 }
 
 /** A word counts as common when it is among the most used 30,000 in the spoken list. */
-const COMMON = 30_000;
+export const COMMON = 30_000;
 
-function order(words: string[], rank: Map<string, number>): { common: string[]; rarer: string[] } {
+export function order(words: string[], rank: Map<string, number>): { common: string[]; rarer: string[] } {
   const r = (w: string) => rank.get(w) ?? Infinity;
   const sorted = [...words].sort((a, b) => r(a) - r(b) || (a < b ? -1 : a > b ? 1 : 0));
   return { common: sorted.filter((w) => r(w) < COMMON), rarer: sorted.filter((w) => r(w) >= COMMON) };
 }
 
-const lettersOnly = (value: string, name: string) => {
+export const lettersOnly = (value: string, name: string) => {
   const text = String(value).trim().toLowerCase();
   if (!/^[a-z]*$/.test(text)) throw new ToolError(`"${name}" may contain only the letters a to z`);
   return text;
@@ -57,7 +57,7 @@ function readPattern(value: string): RegExp | undefined {
   return new RegExp(`^${text.replace(/[?_.]/g, '[a-z]')}$`);
 }
 
-function line(label: string, words: { common: string[]; rarer: string[] }, limit: number): string {
+export function line(label: string, words: { common: string[]; rarer: string[] }, limit: number): string {
   const all = [...words.common, ...words.rarer];
   const shown = all.slice(0, limit);
   const common = shown.filter((w) => words.common.includes(w));
