@@ -7,6 +7,7 @@ import { glitchText } from '../engines/everyday/glitch.ts';
 import { listJoin, removeLineBreaks } from '../engines/everyday/lists.ts';
 import { symbolSearch } from '../engines/everyday/symbols.ts';
 import { wordleHelp, wordUnscramble } from '../engines/everyday/words.ts';
+import { babyNames } from '../engines/everyday/baby-names.ts';
 
 export const everydayTools: Tool[] = [
   // Text
@@ -50,6 +51,11 @@ export const everydayTools: Tool[] = [
   defineTool(tournament, { id: 'tournament-bracket', name: 'Tournament Bracket Generator', category: 'utilities',
     description: 'Make a single-elimination bracket from a seeded list, with byes for the top seeds, or a round-robin schedule where everyone meets once; as text or an SVG drawing.',
     keywords: ['bracket', 'knockout', 'round robin', 'fixtures', 'schedule', 'seeding'] }),
+
+  // Names
+  defineTool(babyNames, { id: 'baby-name-explorer', name: 'Baby Name Popularity Explorer (US)', category: 'utilities',
+    description: 'How popular a first name has been in the US since 1880: births each year by sex, peak year, rank and total births; or the top names of any year, filtered by first letters, length or trend. Source: US Social Security Administration, national baby-name data (names with at least 5 births), through 2025. Kept: every year\'s count for each name with at least 1,000 births in all or a top-1,000 rank in some year, so ranks are exact down to 1,000.',
+    keywords: ['baby names', 'name popularity', 'popular names', 'name rank', 'ssa names', 'top baby names', 'name trends', 'first names'] }),
 
   // Science
   defineTool(elementLookup, { id: 'element-lookup', name: 'Element Lookup', category: 'utilities',

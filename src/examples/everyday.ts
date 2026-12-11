@@ -99,6 +99,40 @@ export const everydayExamples: Examples = {
     { title: 'simple fields', args: { pattern: '?ight', absent: 'lnrfs' }, expect: { text: 'Candidates (7): might, eight, tight | rarer: wight, bight, dight, hight' }, source: 'ENABLE word list' },
     { title: 'marks must match the word length', args: { guesses: 'crane byg' }, expect: { error: 'crane byg' } },
   ],
+  'baby-name-explorer': [
+    {
+      title: 'look up a name',
+      args: { name: 'liam' },
+      expect: {
+        text: 'Liam (boys)\nTotal births 1880-2025: 358,536\nPeak year: 2024, with 22,252 births\nBest rank: 1, in 2017-2025\nIn 2025: rank 1, 20,818 births (1.22% of boys)\nChange since 2015: +13% (18,410 births then)\nBy decade:\n'
+          + '  1880s          0\n  1890s          0\n  1900s          0\n  1910s          0\n  1920s          0\n  1930s          0\n  1940s          5 ▁\n  1950s        117 ▁\n  1960s        400 ▁\n  1970s        784 ▁\n  1980s      1,527 ▁\n  1990s     11,904 ▁\n  2000s     44,940 ▃\n  2010s    174,017 █\n  2020-25  124,842 ▆',
+        data: { name: 'Liam' },
+      },
+      source: 'SSA yob1880-yob2025 files: Liam,M lines summed with awk (358,536; largest 22,252 in yob2024.txt)',
+    },
+    {
+      title: 'a name given to girls and boys, ranked in a chosen year',
+      args: { name: 'Jordan', year: 1997 },
+      expect: { contains: ['Jordan (boys)\nTotal births 1880-2025: 401,196\nPeak year: 1990, with 16,137 births\nBest rank: 26, in 1997\nIn 1997: rank 26, 14,761 births (0.78% of boys)', 'Jordan (girls)\nTotal births 1880-2025: 135,599\nPeak year: 1997, with 7,167 births\nBest rank: 40, in 1997'] },
+      source: 'SSA national data',
+    },
+    {
+      title: 'top names of the latest year',
+      args: { limit: 5 },
+      expect: { text: 'Top girls\' names, 2025\n1  Olivia     13,544\n2  Charlotte  13,400\n3  Emma       12,754\n4  Amelia     12,699\n5  Sophia     12,561\n… and 5,533 more\n\nTop boys\' names, 2025\n1  Liam      20,818\n2  Noah      20,358\n3  Oliver    14,939\n4  Theodore  13,355\n5  Henry     12,020\n… and 4,434 more' },
+      source: 'SSA yob2025.txt: the first five lines of each sex',
+    },
+    {
+      title: 'rising four-letter boys\' names starting with Z',
+      args: { sex: 'male', startsWith: 'z', length: 4, trend: 'rising', limit: 5 },
+      expect: { text: 'Boys\' names starting with "Z", 4 letters, rising since 2015, 2025\n142  Zion  2,496  +47%\n251  Zayn  1,381  +239%\n567  Zain    522  +51%\n632  Zayd    442  +139%\n675  Zaid    402  +61%\n… and 7 more' },
+      source: 'SSA yob2015.txt and yob2025.txt: Zion 1,694 then 2,496 (line 142 of the boys)',
+    },
+    { title: 'the first year', args: { year: 1880, sex: 'female', limit: 3 }, expect: { text: 'Top girls\' names, 1880\n1  Mary  7,065\n2  Anna  2,604\n3  Emma  2,003\n… and 939 more' }, source: 'SSA yob1880.txt' },
+    { title: 'a name not in the data', args: { name: 'Xyzzy' }, expect: { text: 'No record of "Xyzzy". The data keeps names with at least 1,000 US births since 1880, or a top-1,000 rank in some year.' } },
+    { title: 'years run from 1880 to 2025', args: { year: 1870 }, expect: { error: '"year" must be a whole number from 1880 to 2025' } },
+    { title: 'a trend needs a year 10 years in', args: { year: 1885, trend: 'rising' }, expect: { error: '1890 or later' } },
+  ],
   'secret-santa': [
     { args: { names: SANTA, seed: 'xmas' }, expect: { text: 'Ada → Bob\nBob → Cy\nCy → Dee\nDee → Ada\n\nSeed: xmas' }, source: 'seeded draw; checked: nobody draws themselves' },
     { title: 'partners excluded, one loop', args: { names: SANTA, exclusions: 'Ada: Bob', oneCircle: true, seed: 'xmas' }, expect: { text: 'Ada → Cy\nBob → Dee\nCy → Bob\nDee → Ada\n\nSeed: xmas' }, source: 'seeded draw; checked: Ada and Bob never draw each other, one loop Ada-Cy-Bob-Dee' },

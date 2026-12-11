@@ -72,7 +72,8 @@ export function nodePlatform(): Promise<Platform> {
     const pwnedRange = (prefix: string) => fetchPwnedRange(prefix);
     // The word list sits in src/data (dist/data once built) beside this file's folder.
     const wordList = () => readFile(new URL('../data/words.txt', import.meta.url), 'utf8');
-    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList };
+    const babyNames = () => readFile(new URL('../data/baby-names.txt', import.meta.url), 'utf8');
+    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, babyNames, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList, babyNames };
   });
   return cached;
 }

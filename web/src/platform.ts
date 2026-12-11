@@ -91,4 +91,12 @@ async function pwnedRange(prefix: string): Promise<string> {
 // The word list (about 560 KB, 230 KB gzipped) is its own chunk, fetched only when a word tool runs.
 const wordList = async (): Promise<string> => (await import('../../src/data/words.txt?raw')).default;
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange, wordList };
+// The baby-name data (about 2.9 MB, 1.3 MB gzipped) is a separate file, fetched only when the baby-name tool runs.
+async function babyNames(): Promise<string> {
+  const url = (await import('../../src/data/baby-names.txt?url')).default;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`the baby-name data could not be loaded (${response.status})`);
+  return response.text();
+}
+
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange, wordList, babyNames };
