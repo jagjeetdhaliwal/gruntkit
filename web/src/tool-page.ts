@@ -159,6 +159,17 @@ function tiles(data: unknown): HTMLElement | '' {
     ...pairs.map(([key, value]) => h('div', { className: 'tile' }, h('span', { className: 'tile-value', textContent: (value as number).toLocaleString('en') }), h('span', { className: 'tile-label', textContent: label(key) }))));
 }
 
+/**
+ * A drawing a tool returns as SVG markup in `data.svg` (a plot, a diagram), shown as a picture.
+ * It is loaded as an image, so nothing in it can run.
+ */
+function diagram(data: unknown): HTMLElement | '' {
+  const svg = data && typeof data === 'object' ? (data as { svg?: unknown }).svg : undefined;
+  if (typeof svg !== 'string' || !svg.startsWith('<svg')) return '';
+  const title = /<title>([^<]*)<\/title>/.exec(svg)?.[1] ?? 'Diagram';
+  return h('img', { className: 'result-diagram', src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: title.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') });
+}
+
 export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => void {
   const pageId = alias?.id ?? tool.id;
   const name = alias?.name ?? tool.name;
@@ -218,7 +229,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       if (turn !== runs) return; // A newer run has started.
       last = { text: result.text, data: result.data };
       outputText.textContent = result.text;
-      tileBox.replaceChildren(tiles(result.data));
+      tileBox.replaceChildren(tiles(result.data), diagram(result.data));
       showFiles(result.files ?? []);
       status.textContent = 'Done';
       bar.dataset.state = 'ok';

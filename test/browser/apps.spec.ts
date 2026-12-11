@@ -784,3 +784,56 @@ test('pdf-studio arranges pages, passes them to the editor and saves both steps'
   expect(await pageWidths(final.bytes)).toEqual([{ width: 610, turn: 0 }, { width: 600, turn: 0 }, { width: 620, turn: 270 }]);
   void degrees;
 });
+
+// ----- numbers -----
+
+test('graphing-calculator draws functions, reads values and saves a PNG', async ({ page }) => {
+  await openPage(page, '/graphing-calculator');
+  const state = page.locator('.app [role=status]').first();
+  const values = page.getByRole('status', { name: 'Values at x' });
+  await expect(state).toHaveText('2 functions drawn.');
+  await page.getByLabel('y1 =').fill('2x + 1');
+  await page.getByLabel('Value at x').fill('3');
+  await expect(values).toHaveText('At x = 3: y1 = 7, y2 = 0.1411200081');
+  await page.getByLabel('y2 =').fill('2x +');
+  await expect(state).toHaveText(/^Function 2: /);
+  await expect(page.getByLabel('y2 =')).toHaveAttribute('aria-invalid', 'true');
+  await page.getByRole('button', { name: 'Remove function 2' }).click();
+  await page.getByRole('button', { name: 'Add function' }).click();
+  await page.getByLabel('y2 =').fill('sin(x)');
+  await page.getByLabel('Angles').selectOption('deg');
+  await page.getByLabel('Value at x').fill('30');
+  await expect(values).toHaveText('At x = 30: y1 = 61, y2 = 0.5');
+  await expect(state).toHaveText('2 functions drawn.');
+
+  // Zooming in narrows the visible range around the centre.
+  const range = page.getByText(/^Showing x from/);
+  await expect(range).toContainText('Showing x from -10 to 10');
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(range).toContainText(/Showing x from -4\.44\d* to 4\.44\d*/);
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  await expect(range).toContainText('Showing x from -10 to 10');
+  // The first curve is drawn in its colour.
+  const coloured = await page.locator('.app canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (Math.abs(data[i]! - 0xc2) < 24 && Math.abs(data[i + 1]! - 0x41) < 24 && Math.abs(data[i + 2]! - 0x0c) < 24) count++;
+    return count;
+  });
+  expect(coloured).toBeGreaterThan(200);
+  const png = await download(page, () => page.getByRole('button', { name: 'Save PNG' }).click());
+  expect(png.name).toBe('graph.png');
+  expect(png.bytes.subarray(1, 4).toString()).toBe('PNG');
+});
+
+test('unit-circle and function-table show their drawing beside the result', async ({ page }) => {
+  await openPage(page, '/unit-circle');
+  await page.getByLabel('angle (required)').fill('210');
+  await expect(page.locator('.output-text')).toContainText('sin = -1/2 = -0.5');
+  await expect(page.getByRole('img', { name: 'Unit circle at 210° (7π/6)' })).toBeVisible();
+  await openPage(page, '/function-table');
+  await page.getByLabel('expression (required)').fill('x^2 - 4');
+  await expect(page.locator('.output-text')).toContainText('zeros between -5 and 5: x ≈ -2, x ≈ 2');
+  await expect(page.getByRole('img', { name: 'y = x^2 - 4' })).toBeVisible();
+});

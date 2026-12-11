@@ -1,0 +1,409 @@
+// Everyday estimates: today's date in many forms, kitchen weights and cups, savings
+// rates, a child's adult height, sleep cycles, the fertile window, shoe and ring sizes.
+import { ToolError, type Engine } from '../../registry.ts';
+import {
+  DAY_MS, canonicalZone, dayNumber, formatDate, fromDayNumber, isLeapYear, isoWeekday, pad, parseDate, wallInZone, weekdayName, type CalendarDate,
+} from '../convert/time-core.ts';
+import { clean, need, num, out, positive, roundTo } from './util.ts';
+
+// ----- today's date -----
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+function isoWeekOf(date: CalendarDate): { weekYear: number; week: number; weekday: number } {
+  const weekday = isoWeekday(date);
+  const thursday = fromDayNumber(dayNumber(date) - weekday + 4);
+  const ordinal = dayNumber(thursday) - dayNumber({ year: thursday.year, month: 1, day: 1 });
+  return { weekYear: thursday.year, week: Math.floor(ordinal / 7) + 1, weekday };
+}
+
+const ordinalSuffix = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+
+export const todaysDate: Engine = {
+  id: 'calc-todays-date',
+  params: {
+    date: { type: 'string', default: 'today', description: 'A date as YYYY-MM-DD, or "today".' },
+    timeZone: { type: 'string', default: 'local', description: 'Time zone that decides what "today" is: "local" (this device), UTC, or an IANA name such as Asia/Kolkata.' },
+  },
+  run({ date, timeZone }) {
+    let day: CalendarDate;
+    let zone: string | undefined;
+    if (String(date).trim().toLowerCase() === 'today') {
+      zone = String(timeZone).trim().toLowerCase() === 'local' ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' : canonicalZone(String(timeZone));
+      const { wall } = wallInZone(Date.now(), zone);
+      day = { year: wall.year, month: wall.month, day: wall.day };
+    } else {
+      day = parseDate(String(date), 'date');
+    }
+    const { year, month, day: d } = day;
+    const weekday = weekdayName(day);
+    const monthName = MONTHS[month - 1]!;
+    const dayOfYear = dayNumber(day) - dayNumber({ year, month: 1, day: 1 }) + 1;
+    const daysInYear = isLeapYear(year) ? 366 : 365;
+    const { weekYear, week, weekday: weekdayNumber } = isoWeekOf(day);
+    const data = {
+      iso: formatDate(day),
+      weekday,
+      long: `${weekday}, ${d} ${monthName} ${year}`,
+      usLong: `${weekday}, ${monthName} ${d}, ${year}`,
+      us: `${pad(month)}/${pad(d)}/${year}`,
+      dayMonthYear: `${pad(d)}/${pad(month)}/${year}`,
+      dotted: `${pad(d)}.${pad(month)}.${year}`,
+      compact: `${year}${pad(month)}${pad(d)}`,
+      ordinal: `the ${d}${ordinalSuffix(d)} of ${monthName} ${year}`,
+      isoWeek: `${pad(weekYear, 4)}-W${pad(week)}-${weekdayNumber}`,
+      week,
+      dayOfYear,
+      daysLeftInYear: daysInYear - dayOfYear,
+      quarter: `Q${Math.ceil(month / 3)}`,
+      unixMidnightUtc: (dayNumber(day) * DAY_MS) / 1000,
+      timeZone: zone,
+    };
+    const text = [
+      `${data.long}`,
+      `ISO 8601: ${data.iso}`,
+      `US: ${data.us} (${data.usLong})`,
+      `day/month/year: ${data.dayMonthYear}, ${data.dotted}`,
+      `compact: ${data.compact}`,
+      `ISO week ${week} (${data.isoWeek}), ${data.quarter}`,
+      `day ${dayOfYear} of ${daysInYear}, ${data.daysLeftInYear} left this year`,
+      ...(zone ? [`today in ${zone}`] : []),
+    ].join('\n');
+    return { text, data: out(data).data };
+  },
+};
+
+// ----- grams and cups -----
+
+const US_CUP_ML = 236.5882365; // 8 US fluid ounces, exact by definition
+const VOLUME_ML: Record<string, number> = { cup: US_CUP_ML, 'metric-cup': 250, tbsp: US_CUP_ML / 16, tsp: US_CUP_ML / 48, ml: 1, l: 1000, floz: US_CUP_ML / 8 };
+const MASS_G: Record<string, number> = { g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237 };
+
+// Grams in one level US cup (236.6 mL), spooned and levelled; packed where the name says so.
+// Typical kitchen figures: real ingredients vary with brand, grind, moisture and how they are scooped.
+const GRAMS_PER_CUP: Record<string, number> = {
+  water: 236.6,
+  milk: 245,
+  'all-purpose-flour': 120,
+  'bread-flour': 127,
+  'whole-wheat-flour': 120,
+  'cake-flour': 114,
+  'granulated-sugar': 200,
+  'brown-sugar-packed': 213,
+  'powdered-sugar': 120,
+  butter: 227,
+  'vegetable-oil': 218,
+  honey: 340,
+  'white-rice-uncooked': 185,
+  'rolled-oats': 90,
+  'cocoa-powder': 85,
+  cornstarch: 128,
+  'table-salt': 292,
+  'chocolate-chips': 170,
+  'chopped-nuts': 120,
+  yogurt: 245,
+};
+
+const KITCHEN_UNITS = [...Object.keys(MASS_G), ...Object.keys(VOLUME_ML)];
+
+/** The nearest eighth as kitchen fractions: 1.25 -> "1 1/4". */
+function eighths(value: number): string {
+  const total = Math.round(value * 8);
+  const whole = Math.floor(total / 8);
+  const rest = total % 8;
+  if (rest === 0) return String(whole);
+  const g = rest % 4 === 0 ? 4 : rest % 2 === 0 ? 2 : 1;
+  const fraction = `${rest / g}/${8 / g}`;
+  return whole === 0 ? fraction : `${whole} ${fraction}`;
+}
+
+export const kitchen: Engine = {
+  id: 'calc-kitchen',
+  params: {
+    amount: num('How much you have, in "from" units.'),
+    from: { type: 'enum', values: KITCHEN_UNITS, default: 'g', description: 'Unit of the amount: g, kg, oz, lb (weight) or cup (US), metric-cup (250 mL), tbsp, tsp, ml, l, floz (volume).' },
+    to: { type: 'enum', values: KITCHEN_UNITS, default: 'cup', description: 'Unit to convert to.' },
+    ingredient: { type: 'enum', values: Object.keys(GRAMS_PER_CUP), default: 'all-purpose-flour', description: 'What is being measured; sets how many grams fill a cup.' },
+  },
+  run({ amount, from, to, ingredient }) {
+    positive('amount', amount);
+    const density = GRAMS_PER_CUP[ingredient]! / US_CUP_ML; // grams per mL
+    const grams = from in MASS_G ? amount * MASS_G[from]! : amount * VOLUME_ML[from]! * density;
+    const result = to in MASS_G ? grams / MASS_G[to]! : grams / density / VOLUME_ML[to]!;
+    const crossing = (from in MASS_G) !== (to in MASS_G);
+    const spoonish = to === 'cup' || to === 'metric-cup' || to === 'tbsp' || to === 'tsp';
+    return out({
+      result: roundTo(result, 3), unit: to,
+      kitchenMeasure: spoonish ? `about ${eighths(result)} ${eighths(result) === '1' ? to.replace('metric-cup', 'metric cup') : ({ cup: 'cups', 'metric-cup': 'metric cups' } as Record<string, string>)[to] ?? to}` : undefined,
+      grams: roundTo(grams, 2),
+      gramsPerCup: crossing ? GRAMS_PER_CUP[ingredient] : undefined,
+      note: crossing ? `Uses ${GRAMS_PER_CUP[ingredient]} g per level US cup of ${ingredient.replace(/-/g, ' ')}; weigh it if it matters, as cup weights vary.` : undefined,
+    });
+  },
+};
+
+// ----- APR and APY -----
+
+const COMPOUNDING: Record<string, number> = { annually: 1, semiannually: 2, quarterly: 4, monthly: 12, weekly: 52, daily: 365, continuously: Infinity };
+
+const apyFrom = (apr: number, n: number) => (n === Infinity ? Math.expm1(apr) : Math.expm1(n * Math.log1p(apr / n)));
+const aprFrom = (apy: number, n: number) => (n === Infinity ? Math.log1p(apy) : n * Math.expm1(Math.log1p(apy) / n));
+
+export const apy: Engine = {
+  id: 'calc-apy',
+  params: {
+    ratePercent: num('The rate you know, in percent: the APR (nominal annual rate) or, with direction apy-to-apr, the APY.'),
+    compounding: { type: 'enum', values: Object.keys(COMPOUNDING), default: 'monthly', description: 'How often interest is added.' },
+    direction: { type: 'enum', values: ['apr-to-apy', 'apy-to-apr'], default: 'apr-to-apy', description: 'Which way to convert.' },
+    principal: { type: 'number', description: 'Optional balance, to show the interest earned in one year.' },
+  },
+  run({ ratePercent, compounding, direction, principal }) {
+    need(ratePercent > -100 && ratePercent <= 1000, '"ratePercent" must be above -100 and at most 1000');
+    const n = COMPOUNDING[compounding]!;
+    const r = ratePercent / 100;
+    const aprRate = direction === 'apr-to-apy' ? r : aprFrom(r, n);
+    const apyRate = direction === 'apr-to-apy' ? apyFrom(r, n) : r;
+    const byCompounding = Object.fromEntries(Object.entries(COMPOUNDING).map(([name, m]) => [name, clean(apyFrom(aprRate, m) * 100)]));
+    const { data } = out({
+      aprPercent: clean(aprRate * 100), apyPercent: clean(apyRate * 100), compounding,
+      interestOneYear: principal === undefined ? undefined : roundTo(principal * apyRate, 2),
+      formula: n === Infinity ? 'APY = e^APR - 1' : `APY = (1 + APR/${n})^${n} - 1`,
+      apyByCompounding: byCompounding,
+    }) as { data: Record<string, any> };
+    return {
+      text: [
+        `APY: ${data.apyPercent}%`,
+        `APR: ${data.aprPercent}%, compounded ${compounding}`,
+        ...(data.interestOneYear === undefined ? [] : [`interest in one year on ${principal}: ${data.interestOneYear}`]),
+        `formula: ${data.formula}`,
+        `APY by compounding: ${Object.entries(byCompounding).map(([name, value]) => `${name} ${value}%`).join(', ')}`,
+      ].join('\n'),
+      data,
+    };
+  },
+};
+
+// ----- adult height -----
+
+const CM_PER_IN = 2.54;
+
+const feetInches = (cm: number): string => {
+  const inches = cm / CM_PER_IN;
+  let feet = Math.floor(inches / 12);
+  let rest = Math.round((inches - feet * 12) * 10) / 10;
+  if (rest >= 12) { feet++; rest -= 12; }
+  return `${feet} ft ${rest} in`;
+};
+
+export const childHeight: Engine = {
+  id: 'calc-child-height',
+  params: {
+    motherHeight: num('The mother\'s height, in unit.'),
+    fatherHeight: num('The father\'s height, in unit.'),
+    sex: { type: 'enum', values: ['boy', 'girl'], required: true, description: 'The child\'s sex, which shifts the estimate by 6.5 cm.' },
+    unit: { type: 'enum', values: ['cm', 'in'], default: 'cm', description: 'Unit of the parents\' heights.' },
+  },
+  run({ motherHeight, fatherHeight, sex, unit }) {
+    const toCm = unit === 'in' ? CM_PER_IN : 1;
+    const mother = motherHeight * toCm;
+    const father = fatherHeight * toCm;
+    for (const [name, value] of [['motherHeight', mother], ['fatherHeight', father]] as const) {
+      need(value >= 100 && value <= 250, `"${name}" must be an adult height between 100 and 250 cm (39 to 98 in)`);
+    }
+    const mid = (mother + father + (sex === 'boy' ? 13 : -13)) / 2;
+    const spread = 8.5;
+    return out({
+      predictedCm: roundTo(mid, 1), predictedIn: roundTo(mid / CM_PER_IN, 1), predicted: feetInches(mid),
+      rangeCm: [roundTo(mid - spread, 1), roundTo(mid + spread, 1)],
+      rangeIn: [roundTo((mid - spread) / CM_PER_IN, 1), roundTo((mid + spread) / CM_PER_IN, 1)],
+      method: `Mid-parental height (Tanner): the parents' average, ${sex === 'boy' ? 'plus' : 'minus'} 6.5 cm for a ${sex}. About 95% of children end within 8.5 cm (3.3 in) either side; nutrition, health and puberty timing move it, so treat it as a rough guide.`,
+    });
+  },
+};
+
+// ----- sleep cycles -----
+
+function parseClock(text: string): number {
+  const value = text.trim().toLowerCase().replace(/\s+/g, '');
+  const match = /^(\d{1,2})(?::(\d{2}))?(am|pm)?$/.exec(value);
+  if (!match) throw new ToolError(`"time" must be a clock time such as 07:00, 6:30am or 22:45 (got "${text.trim().slice(0, 20)}")`);
+  let hour = Number(match[1]);
+  const minute = Number(match[2] ?? 0);
+  const half = match[3];
+  if (half) {
+    need(hour >= 1 && hour <= 12, '"time": with am or pm, the hour must be 1 to 12');
+    hour = (hour % 12) + (half === 'pm' ? 12 : 0);
+  }
+  need(hour <= 23 && minute <= 59, '"time" must be between 00:00 and 23:59');
+  return hour * 60 + minute;
+}
+
+const clockText = (minutes: number): string => {
+  const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60);
+  const twelve = `${h % 12 === 0 ? 12 : h % 12}:${pad(m % 60)} ${h < 12 ? 'am' : 'pm'}`;
+  return `${pad(h)}:${pad(m % 60)} (${twelve})`;
+};
+const span = (minutes: number) => `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+
+export const sleep: Engine = {
+  id: 'calc-sleep',
+  params: {
+    time: { type: 'string', required: true, description: 'The time you want to wake up (or, with mode bedtime, the time you go to bed), such as 07:00 or 6:30am.' },
+    mode: { type: 'enum', values: ['wake-up', 'bedtime'], default: 'wake-up', description: 'wake-up: when to go to bed to wake at "time"; bedtime: when to wake if you go to bed at "time".' },
+    fallAsleepMinutes: num('Minutes it takes you to fall asleep.', 15),
+    cycleMinutes: num('Length of one sleep cycle in minutes; 90 is the usual average.', 90),
+  },
+  run({ time, mode, fallAsleepMinutes, cycleMinutes }) {
+    const at = parseClock(String(time));
+    need(fallAsleepMinutes >= 0 && fallAsleepMinutes <= 120, '"fallAsleepMinutes" must be between 0 and 120');
+    need(cycleMinutes >= 60 && cycleMinutes <= 120, '"cycleMinutes" must be between 60 and 120');
+    const counts = mode === 'wake-up' ? [6, 5, 4, 3] : [3, 4, 5, 6];
+    const options = counts.map((cycles) => {
+      const sleepMinutes = cycles * cycleMinutes;
+      const minutes = mode === 'wake-up' ? at - sleepMinutes - fallAsleepMinutes : at + fallAsleepMinutes + sleepMinutes;
+      return { time: clockText(minutes).slice(0, 5), cycles, sleep: span(sleepMinutes), recommended: cycles >= 5, display: clockText(minutes) };
+    });
+    const head = mode === 'wake-up'
+      ? `To wake at ${clockText(at)}, go to bed at one of these times:`
+      : `Going to bed at ${clockText(at)}, wake at one of these times:`;
+    const lines = options.map((o) => `${o.display}: ${o.cycles} cycles, ${o.sleep} asleep${o.recommended ? ' (recommended)' : ''}`);
+    const note = `Allows ${fallAsleepMinutes} minutes to fall asleep and ${cycleMinutes}-minute cycles. Real cycles run from about 70 to 120 minutes and change through the night, so this is a rule of thumb; most adults need 7 to 9 hours.`;
+    return {
+      text: [head, ...lines, note].join('\n'),
+      data: { mode, options: options.map(({ display: _display, ...rest }) => rest), note },
+    };
+  },
+};
+
+// ----- fertile window -----
+
+export const ovulation: Engine = {
+  id: 'calc-ovulation',
+  params: {
+    lastPeriod: { type: 'string', required: true, description: 'First day of the last period, as YYYY-MM-DD.' },
+    cycleLength: num('Usual days from the start of one period to the start of the next, 21 to 45.', 28),
+    lutealDays: num('Days from ovulation to the next period, usually 12 to 16.', 14),
+    cycles: num('How many cycles ahead to show, 1 to 12.', 3),
+  },
+  run({ lastPeriod, cycleLength, lutealDays, cycles }) {
+    const start = parseDate(String(lastPeriod), 'lastPeriod');
+    need(Number.isInteger(cycleLength) && cycleLength >= 21 && cycleLength <= 45, '"cycleLength" must be a whole number of days from 21 to 45');
+    need(Number.isInteger(lutealDays) && lutealDays >= 9 && lutealDays <= 18, '"lutealDays" must be a whole number of days from 9 to 18');
+    need(lutealDays < cycleLength - 4, '"lutealDays" must be well below "cycleLength"');
+    need(Number.isInteger(cycles) && cycles >= 1 && cycles <= 12, '"cycles" must be a whole number from 1 to 12');
+    const at = (offset: number) => formatDate(fromDayNumber(dayNumber(start) + offset));
+    const list = Array.from({ length: cycles }, (_, i) => {
+      const base = i * cycleLength;
+      const ovulationDay = base + cycleLength - lutealDays;
+      return {
+        periodStart: at(base), fertileFrom: at(ovulationDay - 5), fertileTo: at(ovulationDay + 1),
+        ovulation: at(ovulationDay), nextPeriod: at(base + cycleLength),
+      };
+    });
+    const note = 'An estimate from the calendar method: ovulation is taken as the next period minus the luteal phase, and the fertile window as the 5 days before it, the day itself and the day after. Cycles vary, so it is not reliable as contraception and is not medical advice.';
+    const lines = list.map((c, i) => `cycle ${i + 1}: fertile ${c.fertileFrom} to ${c.fertileTo}, ovulation about ${c.ovulation}, next period about ${c.nextPeriod}`);
+    return { text: [...lines, note].join('\n'), data: { cycles: list, note } };
+  },
+};
+
+// ----- shoe sizes -----
+
+// Every size is worked out from the length of the shoe last in centimetres:
+// UK adult = 3 × last (in) - 25, UK child = 3 × last (in) - 12 (barleycorns of 1/3 inch),
+// EU = 1.5 × last (cm) (Paris points of 2/3 cm), and the Japanese and Mondopoint size is
+// the foot length in cm, taken as 1 cm shorter than the last. US sizes are the UK size
+// plus 1 (men), 2 (women) or 1 (children).
+const BARLEYCORN = 2.54 / 3;
+const TOE_ROOM = 1;
+
+type Fit = 'men' | 'women' | 'kids';
+
+function lastFrom(size: number, system: string, fit: Fit): number {
+  const ukOffset = fit === 'kids' ? 12 : 25;
+  const usShift = fit === 'women' ? 2 : 1;
+  switch (system) {
+    case 'uk': return (size + ukOffset) * BARLEYCORN;
+    case 'us': return (size - usShift + ukOffset) * BARLEYCORN;
+    case 'eu': return size / 1.5;
+    default: return size + TOE_ROOM; // jp and foot length in cm
+  }
+}
+
+const half = (x: number) => Math.round(x * 2) / 2;
+
+export const shoeSize: Engine = {
+  id: 'calc-shoe-size',
+  params: {
+    size: num('The size you know.'),
+    from: { type: 'enum', values: ['us', 'uk', 'eu', 'jp', 'foot-cm'], default: 'us', description: 'Sizing system of "size"; jp (and Mondopoint) is the foot length in cm, as is foot-cm.' },
+    fit: { type: 'enum', values: ['men', 'women', 'kids'], default: 'men', description: 'Which size chart: men\'s, women\'s or children\'s.' },
+  },
+  run({ size, from, fit }) {
+    positive('size', size);
+    const last = lastFrom(size, from, fit as Fit);
+    const ukOffset = fit === 'kids' ? 12 : 25;
+    const uk = last / BARLEYCORN - ukOffset;
+    const us = uk + (fit === 'women' ? 2 : 1);
+    need(last > 7 && last < 40, 'That size is outside the range these charts cover');
+    if (fit !== 'kids') need(uk >= 0, 'That is below the adult range; use the kids chart');
+    const foot = last - TOE_ROOM;
+    const { text, data } = out({
+      us: half(us), uk: half(uk), eu: half(last * 1.5), jp: half(foot), footLengthCm: roundTo(foot, 1), footLengthIn: roundTo(foot / CM_PER_IN, 1),
+      note: 'Sizes follow the standard last-length formulas and are rounded to the nearest half size; brands differ by up to a size, so check the maker\'s own chart.',
+    });
+    return { text, data: { ...(data as object), fit, exact: { us: roundTo(us, 2), uk: roundTo(uk, 2), eu: roundTo(last * 1.5, 2), lastCm: roundTo(last, 2) } } };
+  },
+};
+
+// ----- ring sizes -----
+
+// US: inner diameter = 11.63 mm + 0.8128 mm per size (0.458 in + 0.032 in per size).
+// UK and Australia: letters from A = 37.5 mm inner circumference, 1.25 mm a letter.
+// EU (ISO 8653): the inner circumference in mm. Japan: about 40 mm + 1 mm a size of circumference.
+const US_BASE = 11.6332;
+const US_STEP = 0.8128;
+const UK_A = 37.5;
+const UK_STEP = 1.25;
+
+function ukLetter(circumference: number): string | undefined {
+  const index = Math.round(((circumference - UK_A) / UK_STEP) * 2) / 2;
+  if (index < 0 || index > 25) return undefined;
+  const letter = String.fromCharCode(65 + Math.floor(index));
+  return index % 1 ? `${letter}½` : letter;
+}
+
+function circumferenceFromUk(text: string): number {
+  const match = /^([A-Za-z])\s*(½|1\/2|\.5)?$/.exec(text.trim());
+  if (!match) throw new ToolError('A UK ring size is a letter A to Z, optionally with ½, such as "N" or "N½"');
+  return UK_A + (match[1]!.toUpperCase().charCodeAt(0) - 65 + (match[2] ? 0.5 : 0)) * UK_STEP;
+}
+
+export const ringSize: Engine = {
+  id: 'calc-ring-size',
+  params: {
+    size: { type: 'string', required: true, description: 'The size or measurement you know, such as 7, N½, 54 or 17.3.' },
+    from: { type: 'enum', values: ['us', 'uk', 'eu', 'jp', 'diameter-mm', 'circumference-mm'], default: 'us', description: 'What "size" is: a US, UK (letter), EU or Japanese size, or the inside diameter or circumference in mm.' },
+  },
+  run({ size, from }) {
+    const text = String(size).trim();
+    let circumference: number;
+    if (from === 'uk') circumference = circumferenceFromUk(text);
+    else {
+      const value = Number(text.replace(/½$/, '.5'));
+      need(text !== '' && Number.isFinite(value) && value >= 0, `"size" must be a number for ${from} (got "${text.slice(0, 20)}")`);
+      circumference = from === 'us' ? (US_BASE + US_STEP * value) * Math.PI
+        : from === 'eu' || from === 'circumference-mm' ? value
+          : from === 'jp' ? 40 + value
+            : value * Math.PI;
+    }
+    const diameter = circumference / Math.PI;
+    need(diameter >= 11 && diameter <= 26, 'That is outside the range of ring sizes (an inside diameter of 11 to 26 mm)');
+    const us = (diameter - US_BASE) / US_STEP;
+    return out({
+      us: Math.round(us * 4) / 4, uk: ukLetter(circumference), eu: Math.round(circumference), jp: circumference - 40 >= 0.5 ? Math.round(circumference - 40) : undefined,
+      diameterMm: roundTo(diameter, 2), circumferenceMm: roundTo(circumference, 2),
+      note: 'US to the nearest quarter, UK to the nearest half letter, EU and Japanese to the nearest whole size; jewellers\' gauges differ slightly, so measure a ring that fits when you can.',
+    });
+  },
+};
