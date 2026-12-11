@@ -53,6 +53,9 @@ import { imageLabTools } from './tools/image-lab.ts';
 import { officeTextTools } from './tools/office-text.ts';
 import { docConvertTools } from './tools/doc-convert.ts';
 import { ratesTools } from './tools/rates.ts';
+import { cameraFormatsTools } from './tools/camera-formats.ts';
+import { visionTools } from './tools/vision.ts';
+import { pdfEngineTools } from './tools/pdf-engines.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -78,6 +81,9 @@ export const groups: Record<string, Tool[]> = {
   wordplay: wordplayTools, 'image-lab': imageLabTools, 'office-text': officeTextTools,
   'doc-convert': docConvertTools,
   rates: ratesTools,
+  'camera-formats': cameraFormatsTools,
+  vision: visionTools,
+  'pdf-engines': pdfEngineTools,
 };
 
 /** Every tool, in one list. */

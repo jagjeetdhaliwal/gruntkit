@@ -111,6 +111,12 @@ export interface Platform {
   sqlite?: () => Promise<SqlJs>;
   /** Runs jq 1.8 (jq-wasm, MIT) once, off the main thread, stopped after JQ_LIMIT_MS: a worker thread in Node, a Web Worker in browsers. */
   jq?: (input: string, filter: string, flags: string[]) => Promise<JqRun>;
+  /**
+   * WebAssembly builds of image, vision and PDF libraries, each started on first use (see
+   * engines/wasm/): read from node_modules in Node; in browsers, files of this site's own,
+   * downloaded only when a tool that needs one runs.
+   */
+  libraries?: Libraries;
 }
 
 /** The parts of sql.js the SQL tools use. */
@@ -126,6 +132,86 @@ export interface SqlDatabase {
   getRowsModified(): number;
   close(): void;
 }
+
+/** An image decoded to 8-bit RGBA, rows top to bottom. */
+export interface Pixels {
+  width: number;
+  height: number;
+  data: Uint8Array | Uint8ClampedArray;
+}
+
+/** libheif-js: libheif (LGPL-3.0) with the libde265 HEVC decoder. Only what the engines call is typed. */
+export interface HeifLib {
+  HeifDecoder: new () => { decode(bytes: Uint8Array): HeifImageHandle[] };
+}
+export interface HeifImageHandle {
+  get_width(): number;
+  get_height(): number;
+  is_primary(): boolean;
+  has_alpha_channel(): boolean;
+  display(target: { data: Uint8ClampedArray; width: number; height: number }, done: (result: unknown) => void): void;
+}
+
+/** libjxl (BSD-3-Clause) as built by @jsquash/jxl. */
+export interface JxlDecoder {
+  decode(bytes: Uint8Array): { width: number; height: number; data: Uint8ClampedArray } | null;
+}
+export interface JxlEncoder {
+  encode(data: Uint8ClampedArray, width: number, height: number, options: Record<string, unknown>): Uint8Array | null;
+}
+
+/** OpenJPEG's decoder (BSD-2-Clause) as built by @cornerstonejs/codec-openjpeg. */
+export interface OpenJpegLib {
+  J2KDecoder: new () => {
+    getEncodedBuffer(length: number): Uint8Array;
+    decode(): void;
+    getFrameInfo(): { width: number; height: number; bitsPerSample: number; componentCount: number; isSigned: boolean };
+    getDecodedBuffer(): Uint8Array;
+    getColorSpace?(): number;
+    delete(): void;
+  };
+}
+
+/** qpdf (Apache-2.0) compiled with Emscripten: a fresh instance for each command, as its main() runs once. */
+export interface QpdfInstance {
+  FS: { writeFile(path: string, data: Uint8Array): void; readFile(path: string): Uint8Array; unlink(path: string): void };
+  callMain(args: string[]): number;
+  /** What qpdf printed to standard output and standard error, one string per line. */
+  output: string[];
+}
+
+export interface Libraries {
+  heif(): Promise<HeifLib>;
+  jxlDecoder(): Promise<JxlDecoder>;
+  jxlEncoder(): Promise<JxlEncoder>;
+  openjpeg(): Promise<OpenJpegLib>;
+  /** magick-wasm: ImageMagick with LibRaw, OpenEXR and its other format libraries, ready to use. */
+  magick(): Promise<typeof import('@imagemagick/magick-wasm')>;
+  /** OpenCV.js (Apache-2.0), ready to use. Its API is large and untyped here. */
+  opencv(): Promise<OpenCv>;
+  qpdf(): Promise<QpdfInstance>;
+  /**
+   * DjVu.js (GPL-2.0-or-later), which is not bundled: browsers fetch it from this site's
+   * /vendor/djvujs/; Node needs a downloaded copy (see src/node/libraries.ts).
+   */
+  djvu(): Promise<DjVuLib>;
+}
+
+/** The DjVu.js library: only what the engines call is typed. */
+export interface DjVuLib {
+  VERSION: string;
+  Document: new (buffer: ArrayBuffer) => {
+    getPagesQuantity(): number;
+    getPage(number: number): Promise<{
+      getImageData(rotate?: boolean): { width: number; height: number; data: Uint8ClampedArray };
+      getDpi(): number;
+      getText?(): string;
+    }>;
+  };
+}
+
+/** OpenCV.js ships no usable types; engines/images/vision.ts keeps its use of the API in one place. */
+export type OpenCv = any;
 
 /** A TypeScript project to check: source files with paths relative to its top folder, and the options a tsconfig.json would hold. */
 export interface TypeScriptJob {

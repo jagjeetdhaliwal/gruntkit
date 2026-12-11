@@ -6,6 +6,7 @@ import { ToolError } from '../errors.ts';
 import type { Graphics, PdfAssets, PdfReader, Platform, SqlJs, Surface } from '../platform.ts';
 import { fetchPwnedRange } from '../engines/convert/pwned.ts';
 import { cachedRates, fetchRates } from '../engines/money/rates-fetch.ts';
+import { nodeLibraries } from './libraries.ts';
 import { nodeMedia } from './media.ts';
 import { nodePandoc } from './pandoc.ts';
 import { typescriptCheck } from './typescript.ts';
@@ -92,7 +93,9 @@ export function nodePlatform(): Promise<Platform> {
     let sql: Promise<SqlJs> | undefined;
     const sqlite = () => (sql ??= import('sql.js').then((mod) => mod.default()));
     const jq = nodeJq;
-    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq };
+    // WebAssembly libraries (libheif, libjxl, OpenJPEG, ImageMagick, OpenCV, qpdf) from node_modules, each started on first use.
+    const libraries = nodeLibraries;
+    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;

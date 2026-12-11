@@ -78,6 +78,9 @@ export const loaders: Record<string, () => Promise<Record<string, unknown>>> = {
   'office-text': () => import('../../src/tools/office-text.ts'),
   'doc-convert': () => import('../../src/tools/doc-convert.ts'),
   rates: () => import('../../src/tools/rates.ts'),
+  'camera-formats': () => import('../../src/tools/camera-formats.ts'),
+  vision: () => import('../../src/tools/vision.ts'),
+  'pdf-engines': () => import('../../src/tools/pdf-engines.ts'),
 };
 
 export async function loadTool(id: string): Promise<Tool | undefined> {
