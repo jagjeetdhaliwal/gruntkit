@@ -99,4 +99,12 @@ async function babyNames(): Promise<string> {
   return response.text();
 }
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange, wordList, babyNames };
+// The Lucide icon set (about 780 KB, 180 KB gzipped) is a separate file, fetched only when the icon tool runs.
+async function icons(): Promise<string> {
+  const url = (await import('../../src/data/lucide-icons.txt?url')).default;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`the icon set could not be loaded (${response.status})`);
+  return response.text();
+}
+
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange, wordList, babyNames, icons };

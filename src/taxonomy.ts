@@ -105,7 +105,7 @@ export const SECTIONS: Section[] = [
       group('symbols', 'Symbols, emoji & art', 'symbols-copy-paste=Symbols to copy, symbol-search=Find a symbol, emoji-search=Find an emoji, kaomoji=Kaomoji, invisible-text=Invisible character, ascii-art-text=ASCII art text, word-cloud=Word cloud, text-to-handwriting=Handwriting, glitch-text=Glitch text, glitch-text-remover=Remove glitch text'),
       group('lists', 'Lists & tables', 'compare-lists=Compare two lists, text-to-table=Text to table, remove-line-breaks=Remove line breaks, list-to-comma=List to commas, comma-to-list=Commas to list'),
       group('spell', 'Spell it out', 'nato-alphabet=NATO alphabet, braille-translator=Braille'),
-      group('study', 'Study & practice', 'citation-generator=Citation, flashcards=Flashcards, typing-test=Typing test, word-unscrambler=Unscramble words, wordle-helper=Wordle helper'),
+      group('study', 'Study & practice', 'citation-generator=Citation, flashcards=Flashcards, typing-test=Typing test, word-unscrambler=Unscramble words, wordle-helper=Wordle helper, reading-ruler=Reading ruler'),
     ],
   },
   {
@@ -133,7 +133,7 @@ export const SECTIONS: Section[] = [
       group('ids', 'IDs & test data', 'uuid-decoder=Decode a UUID, ulid-generator=ULID / KSUID / UUIDv7, snowflake-decoder=Snowflake ID, objectid-to-date=ObjectId date, random-mac-address=MAC address, random-ip-address=Random IP'),
       group('payloads', 'Payloads & logs', 'protobuf-decoder=Protobuf, msgpack-decoder=MessagePack / CBOR / BSON, base64-to-image=Base64 to image, base64-to-file=Base64 to file, har-viewer=HAR file, log-parser=Access logs'),
       group('sockets', 'Sockets, ports & permissions', 'websocket-tester=WebSocket tester, port-reference=Port numbers, umask-calculator=umask'),
-      group('markup', 'XML & HTML snippets', 'xpath-tester=XPath, xslt-transformer=XSLT, html-table-generator=HTML table, markdown-table-generator=Markdown table, html-accessibility-check=Accessibility check, mailto-generator=mailto: link, youtube-embed-generator=YouTube embed'),
+      group('markup', 'XML & HTML snippets', 'xpath-tester=XPath, xslt-transformer=XSLT, html-table-generator=HTML table, markdown-table-generator=Markdown table, html-accessibility-check=Accessibility check, mailto-generator=mailto: link, youtube-embed-generator=YouTube embed, aria-reference=ARIA roles'),
       group('css-gen', 'CSS generators', 'css-grid-generator=Grid, flexbox-generator=Flexbox, clip-path-generator=clip-path, css-animation-generator=Keyframes, cubic-bezier-editor=Easing curve, css-loader-generator=Spinner, css-gradient-text=Gradient text, css-filter-generator=Filters, css-scrollbar-generator=Scrollbars, css-toggle-generator=Toggle switch, css-triangle=Triangle, css-specificity=Specificity, font-face-generator=@font-face, design-tokens-converter=Design tokens'),
       group('svg-code', 'SVG for the web', 'svg-to-data-uri=SVG data URI, svg-sprite-generator=SVG sprite, svg-path-editor=Path editor'),
       group('project', 'Project files', 'git-diff-viewer=Patch viewer, license-generator=Licence, badge-generator=README badge, semver-range-checker=npm version range'),
@@ -218,10 +218,13 @@ export const SECTIONS: Section[] = [
     verbs: 'Colours · gradients · CSS · fonts · icons',
     featured: [{ id: 'color-convert', kicker: 'Most used' }, { id: 'contrast-checker', kicker: 'Accessibility' }],
     groups: [
-      group('colour', 'Colour', 'color-convert=Convert colours, palette-generator=Palette, contrast-checker=Contrast, gradient-generator=Gradient, mesh-gradient-generator=Mesh gradient, color-blindness-simulator=Colour-blindness'),
+      group('colour', 'Colour', 'color-convert=Convert colours, palette-generator=Palette, contrast-checker=Contrast, gradient-generator=Gradient, mesh-gradient-generator=Mesh gradient, color-blindness-simulator=Colour-blindness, color-name-finder=Name a colour, css-color-names=CSS named colours, color-mixer=Mix two colours, tailwind-palette=50–950 scale, accessible-palette=Accessible pairs'),
       group('css', 'CSS effects', 'css-shadow=Box shadow, border-radius=Border radius, text-shadow-generator=Text shadow, css-button-generator=Button, glassmorphism-generator=Glassmorphism, neumorphism-generator=Neumorphism, neo-brutalism-generator=Neo-brutalism, css-blob-generator=Blob, pattern-generator=Pattern, css-noise-generator=Noise background, noise-texture-generator=Noise texture'),
       group('type', 'Type & spacing', 'type-scale=Type scale, clamp-generator=clamp(), px-to-rem=px to rem, viewport-calculator=Viewport units, spacing-calculator=Spacing scale, golden-ratio=Golden ratio, grid-calculator=Grid snap, font-pairing=Font pairing, font-inspector=Inspect a font'),
-      group('svg', 'SVG', 'svg-tools=SVG viewer, svg-optimizer=Optimise SVG, svg-inspector=Inspect SVG, svg-to-png=SVG to PNG, svg-to-pdf=SVG to PDF'),
+      group('svg', 'SVG', 'svg-tools=SVG viewer, svg-optimizer=Optimise SVG, svg-inspector=Inspect SVG, svg-to-png=SVG to PNG, svg-to-pdf=SVG to PDF, svg-wave-generator=Waves, svg-shape-divider=Section dividers, squircle-generator=Squircle'),
+      group('brand', 'Icons, logos & fonts', 'icon-finder=Free icons, monogram-maker=Monogram, text-to-svg=Text to SVG paths, font-tester=Font tester, woff-to-ttf=WOFF to TTF'),
+      group('screens', 'Screens & measuring', 'screen-size-reference=Device sizes, responsive-tester=Responsive preview, ruler=Screen ruler, protractor=Protractor'),
+      group('print', 'Print & mockups', 'certificate-maker=Certificate, flyer-maker=Flyer or poster, t-shirt-mockup=T-shirt mockup'),
     ],
   },
   {
@@ -258,7 +261,9 @@ export const SECTIONS: Section[] = [
     verbs: 'Character limits · captions · threads · image sizes',
     featured: [{ id: 'social-image-resizer', kicker: 'Most used' }, { id: 'social-character-counter', kicker: 'Before you post' }],
     groups: [
-      group('write', 'Write posts', 'social-character-counter=Character limits, caption-formatter=Caption line breaks, hashtag-formatter=Hashtags, thread-splitter=Split a thread'),
+      group('write', 'Write posts', 'social-character-counter=Character limits, caption-formatter=Caption line breaks, hashtag-formatter=Hashtags, thread-splitter=Split a thread, whatsapp-text-formatter=WhatsApp formatting'),
+      group('links', 'Links & numbers', 'whatsapp-link=WhatsApp link, youtube-timestamp-link=YouTube chapters, engagement-rate=Engagement rate'),
+      group('make', 'Make posts', 'quote-card-maker=Quote card, carousel-maker=Text carousel, instagram-grid-preview=Grid preview, reels-safe-zone=Reels safe zones'),
       group('images', 'Size images', 'social-image-resizer=Any platform, instagram-post-image=Instagram post, instagram-story-image=Instagram story, linkedin-post-image=LinkedIn post, linkedin-banner-image=LinkedIn banner, x-post-image=X post, x-header-image=X header, youtube-thumbnail-image=YouTube thumbnail, youtube-banner-image=YouTube banner, og-image-maker=Open Graph, profile-picture-maker=Profile picture'),
     ],
   },
@@ -268,7 +273,7 @@ export const SECTIONS: Section[] = [
     verbs: 'Invoices · margins · ROI · ad metrics',
     featured: [{ id: 'invoice-generator', kicker: 'Most used' }, { id: 'profit-margin', kicker: 'Pricing' }],
     groups: [
-      group('documents', 'Documents', 'invoice-generator=Invoice, invoice-hours=Timesheet invoice, bill-generator=Bill, proforma-invoice=Pro forma invoice, quote-generator=Quote, purchase-order=Purchase order, receipt-generator=Receipt, credit-note=Credit note, packing-slip=Packing slip, expense-report=Expense report, payslip-generator=Payslip, label-maker=Labels, email-signature-generator=Email signature'),
+      group('documents', 'Documents', 'invoice-generator=Invoice, invoice-hours=Timesheet invoice, bill-generator=Bill, proforma-invoice=Pro forma invoice, quote-generator=Quote, purchase-order=Purchase order, receipt-generator=Receipt, credit-note=Credit note, packing-slip=Packing slip, expense-report=Expense report, payslip-generator=Payslip, label-maker=Labels, email-signature-generator=Email signature, business-card-maker=Business cards'),
       group('pricing', 'Pricing & pay', 'profit-margin=Profit margin, markup-calculator=Markup, break-even-calculator=Break-even, revenue-calculator=Revenue, commission-calculator=Commission, salary-calculator=Salary, freelance-rate-calculator=Freelance rate'),
       group('marketing', 'Marketing', 'roi-calculator=ROI, roas-calculator=ROAS, conversion-rate=Conversion rate, ctr-calculator=CTR, cpc-calculator=CPC, cpm-calculator=CPM'),
     ],

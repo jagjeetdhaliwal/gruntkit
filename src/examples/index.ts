@@ -23,7 +23,7 @@ import { documentsExamples } from './documents.ts';
 import { everydayExamples } from './everyday.ts';
 import { moneyExamples } from './money.ts';
 
-const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples, everydayExamples, moneyExamples, writingExamples, datesExamples, spreadsheetExamples, codecsExamples, hashingExamples, authExamples, mathsExamples, imageFormatsExamples, pdfExtraExamples, statsExamples, scienceExamples, geoExamples, configFormatsExamples, siteFilesExamples, sourceCodeExamples, payloadsExamples, webdevExamples, cssgenExamples, homeExamples, healthExamples, travelExamples, gamesExamples];
+const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples, everydayExamples, moneyExamples, writingExamples, datesExamples, spreadsheetExamples, codecsExamples, hashingExamples, authExamples, mathsExamples, imageFormatsExamples, pdfExtraExamples, statsExamples, scienceExamples, geoExamples, configFormatsExamples, siteFilesExamples, sourceCodeExamples, payloadsExamples, webdevExamples, cssgenExamples, homeExamples, healthExamples, travelExamples, gamesExamples, brandExamples, socialExamples];
 import { writingExamples } from './writing.ts';
 import { datesExamples } from './dates.ts';
 import { codecsExamples } from './codecs.ts';
@@ -45,6 +45,8 @@ import { homeExamples } from './home.ts';
 import { healthExamples } from './health.ts';
 import { travelExamples } from './travel.ts';
 import { gamesExamples } from './games.ts';
+import { brandExamples } from './brand.ts';
+import { socialExamples } from './social.ts';
 
 export const examples: Examples = {};
 for (const group of all) {

@@ -15,7 +15,7 @@ export const designTools: Tool[] = [
     description: 'Build a palette from one base colour by rotating its HSL hue (complementary, analogous, triadic, split-complementary, tetradic, square) or mixing it towards white and black (tints, shades, monochromatic); returns hex colours, one per line.',
     keywords: ['color scheme', 'harmony', 'complementary', 'tints', 'shades'] }),
   defineTool(contrast, { id: 'contrast-checker', name: 'Contrast Checker', category: 'design',
-    description: 'Compute the WCAG 2.x contrast ratio (L1 + 0.05) / (L2 + 0.05) from sRGB relative luminance for a text and background colour, with AA and AAA pass flags decided on the unrounded ratio.',
+    description: 'Compute the WCAG 2.x contrast ratio (L1 + 0.05) / (L2 + 0.05) from sRGB relative luminance for a text and background colour, with AA and AAA pass flags decided on the unrounded ratio; or, with method apca, the APCA lightness contrast (Lc).',
     keywords: ['wcag', 'accessibility', 'a11y', 'luminance', 'color contrast'] }),
 
   defineTool(gradient, { id: 'gradient-generator', name: 'Gradient Generator', category: 'design',

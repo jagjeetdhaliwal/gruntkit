@@ -8,6 +8,7 @@ import { httpClient } from './http.ts';
 import { browserInfo, keyboardTester } from './inspect.ts';
 import { jsonStudio, jsonViewer } from './json.ts';
 import { lazyApp } from './lazy.ts';
+import { protractorMeta, readingRulerMeta, responsiveTesterMeta, rulerMeta } from './measure-meta.ts';
 import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta } from './meta.ts';
 import { pivotTableApp } from './pivot.ts';
 import { timesTablePracticeMeta } from './practice-meta.ts';
@@ -51,4 +52,8 @@ export const apps: WebApp[] = [
   lazyApp(scoreboardMeta, async () => (await import('./games.ts')).scoreboard),
   lazyApp(chessClockMeta, async () => (await import('./games.ts')).chessClock),
   lazyApp(bingoCallerMeta, async () => (await import('./games.ts')).bingoCaller),
+  lazyApp(rulerMeta, async () => (await import('./measure.ts')).ruler),
+  lazyApp(protractorMeta, async () => (await import('./measure.ts')).protractor),
+  lazyApp(readingRulerMeta, async () => (await import('./measure.ts')).readingRuler),
+  lazyApp(responsiveTesterMeta, async () => (await import('./measure.ts')).responsiveTester),
 ];

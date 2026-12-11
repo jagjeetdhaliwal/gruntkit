@@ -1,0 +1,198 @@
+import { ToolError, type Engine } from '../../registry.ts';
+
+// Two small references: screen and viewport sizes with common CSS breakpoints, and the
+// WAI-ARIA 1.2 roles.
+
+// ------------------------------------------------------------------ screen sizes
+
+interface Device { name: string; kind: 'phone' | 'tablet' | 'laptop' | 'desktop'; width: number; height: number; dpr: number }
+
+// CSS-pixel screen sizes in portrait and device pixel ratios, as the makers' specifications give them
+// (cross-checked with the device list Playwright ships for its emulation). Laptops and desktops are the
+// common screen sizes rather than particular models, since their scaling is a user setting.
+const d = (name: string, kind: Device['kind'], width: number, height: number, dpr: number): Device => ({ name, kind, width, height, dpr });
+export const DEVICES: Device[] = [
+  d('iPhone SE (2nd and 3rd gen)', 'phone', 375, 667, 2),
+  d('iPhone 12 mini, 13 mini', 'phone', 375, 812, 3),
+  d('iPhone 12, 13, 14, 16e', 'phone', 390, 844, 3),
+  d('iPhone 14 Plus', 'phone', 428, 926, 3),
+  d('iPhone 14 Pro, 15, 15 Pro, 16', 'phone', 393, 852, 3),
+  d('iPhone 14 Pro Max, 15 Plus, 15 Pro Max, 16 Plus', 'phone', 430, 932, 3),
+  d('iPhone 16 Pro', 'phone', 402, 874, 3),
+  d('iPhone 16 Pro Max', 'phone', 440, 956, 3),
+  d('Pixel 7, 8, 8a', 'phone', 412, 915, 2.625),
+  d('Pixel 9', 'phone', 360, 808, 3),
+  d('Pixel 9 Pro', 'phone', 427, 952, 3),
+  d('Pixel 8 Pro, 9 Pro XL', 'phone', 448, 997, 3),
+  d('Galaxy S24', 'phone', 360, 780, 3),
+  d('iPad mini (6th gen)', 'tablet', 744, 1133, 2),
+  d('iPad (10th gen), iPad Air 11"', 'tablet', 820, 1180, 2),
+  d('iPad Pro 11"', 'tablet', 834, 1194, 2),
+  d('iPad Pro 12.9"', 'tablet', 1024, 1366, 2),
+  d('Galaxy Tab S9', 'tablet', 640, 1024, 2.5),
+  d('Small laptop', 'laptop', 1280, 800, 2),
+  d('Laptop (common Windows)', 'laptop', 1366, 768, 1),
+  d('Laptop (13-14" at 150%)', 'laptop', 1536, 864, 1.25),
+  d('Laptop (MacBook-style)', 'laptop', 1440, 900, 2),
+  d('Full HD monitor', 'desktop', 1920, 1080, 1),
+  d('QHD monitor', 'desktop', 2560, 1440, 1),
+];
+
+export const BREAKPOINTS: Record<string, [string, number][]> = {
+  tailwind: [['sm', 640], ['md', 768], ['lg', 1024], ['xl', 1280], ['2xl', 1536]],
+  bootstrap: [['sm', 576], ['md', 768], ['lg', 992], ['xl', 1200], ['xxl', 1400]],
+  material: [['compact', 0], ['medium', 600], ['expanded', 840], ['large', 1200], ['extra-large', 1600]],
+};
+
+export const screenSizes: Engine = {
+  id: 'screen-sizes',
+  params: {
+    kind: { type: 'enum', values: ['all', 'phone', 'tablet', 'laptop', 'desktop'], description: 'Which devices to list.', default: 'all' },
+    search: { type: 'string', description: 'Only devices whose name contains this, such as "iPhone 15".', default: '' },
+    breakpoints: { type: 'enum', values: Object.keys(BREAKPOINTS), description: 'Breakpoint set to place each device in.', default: 'tailwind' },
+  },
+  run({ kind, search, breakpoints }) {
+    const query = String(search).trim().toLowerCase();
+    const list = DEVICES.filter((x) => (kind === 'all' || x.kind === kind) && (!query || x.name.toLowerCase().includes(query)));
+    const set = BREAKPOINTS[breakpoints]!;
+    const band = (width: number) => set.filter(([, min]) => width >= min).pop()?.[0] ?? (breakpoints === 'material' ? 'compact' : 'base (below sm)');
+    const rows = list.map((x) => ({ ...x, physical: `${Math.round(x.width * x.dpr)}x${Math.round(x.height * x.dpr)}`, breakpoint: band(x.width) }));
+    const lines = [
+      ...(rows.length ? rows.map((r) => `${r.name}: ${r.width}x${r.height} CSS px, ${r.dpr}x (${r.physical} pixels), ${breakpoints} ${r.breakpoint}`) : [`No device matches "${search}".`]),
+      '',
+      `${breakpoints} breakpoints (min-width): ${set.map(([name, min]) => `${name} ${min}px`).join(', ')}`,
+      'Sizes are portrait screens; the visible page is smaller by the browser\'s own bars.',
+    ];
+    return { text: lines.join('\n'), data: { count: rows.length, devices: rows, breakpoints: Object.fromEntries(set) } };
+  },
+};
+
+// ------------------------------------------------------------------ ARIA roles
+
+interface Role { role: string; kind: string; about: string; html?: string; needs?: string; context?: string }
+
+const KINDS = ['landmark', 'widget', 'composite widget', 'document structure', 'live region', 'window'] as const;
+const r = (role: string, kind: typeof KINDS[number], about: string, html?: string, needs?: string, context?: string): Role => ({ role, kind, about, html, needs, context });
+
+// From WAI-ARIA 1.2 (W3C Recommendation, 2023) and HTML-AAM for the native equivalents. The
+// descriptions are short summaries written for this tool.
+export const ROLES: Role[] = [
+  r('banner', 'landmark', 'Site-wide header: logo, site name, main search.', '<header> not inside article, aside, main, nav or section'),
+  r('complementary', 'landmark', 'Supporting content beside the main content, such as a sidebar.', '<aside>'),
+  r('contentinfo', 'landmark', 'Site-wide footer: copyright, contact and legal links.', '<footer> not inside article, aside, main, nav or section'),
+  r('form', 'landmark', 'A form that is a landmark; it needs an accessible name.', '<form> with an accessible name'),
+  r('main', 'landmark', 'The main content of the page; one per page.', '<main>'),
+  r('navigation', 'landmark', 'A set of links for moving around the site or page.', '<nav>'),
+  r('region', 'landmark', 'A section important enough to list among landmarks; it needs an accessible name.', '<section> with an accessible name'),
+  r('search', 'landmark', 'The search area of a page or site.', '<search>'),
+
+  r('button', 'widget', 'Something you press to make something happen.', '<button>, <input type="button">'),
+  r('checkbox', 'widget', 'An on/off (or mixed) choice.', '<input type="checkbox">', 'aria-checked'),
+  r('gridcell', 'widget', 'A cell of an interactive grid.', '<td> in a grid', undefined, 'row'),
+  r('link', 'widget', 'A reference to another page or place; activating it navigates.', '<a href>'),
+  r('menuitem', 'widget', 'A choice in a menu or menubar.', undefined, undefined, 'menu, menubar or group'),
+  r('menuitemcheckbox', 'widget', 'A menu choice that can be ticked.', undefined, 'aria-checked', 'menu, menubar or group'),
+  r('menuitemradio', 'widget', 'A menu choice that is one of a set where only one can be ticked.', undefined, 'aria-checked', 'menu, menubar or group'),
+  r('option', 'widget', 'A choice in a listbox.', '<option>', undefined, 'listbox or group'),
+  r('progressbar', 'widget', 'How far a long task has got.', '<progress>'),
+  r('radio', 'widget', 'One choice of a set where only one can be picked.', '<input type="radio">', 'aria-checked'),
+  r('scrollbar', 'widget', 'Controls how much of a region is scrolled into view.', undefined, 'aria-controls, aria-valuenow'),
+  r('searchbox', 'widget', 'A text box for search terms.', '<input type="search">'),
+  r('separator', 'widget', 'A divider between sections; when it can be focused and moved, it is a widget with a value.', '<hr>', 'aria-valuenow (when focusable)'),
+  r('slider', 'widget', 'Picks a value from a range by moving a thumb.', '<input type="range">', 'aria-valuenow'),
+  r('spinbutton', 'widget', 'A number you step up and down.', '<input type="number">'),
+  r('switch', 'widget', 'An on/off control shown as a switch.', undefined, 'aria-checked'),
+  r('tab', 'widget', 'The label of a tab panel; selecting it shows the panel.', undefined, undefined, 'tablist'),
+  r('tabpanel', 'widget', 'The content shown for a tab.'),
+  r('textbox', 'widget', 'Free text input.', '<input type="text">, <textarea>'),
+  r('treeitem', 'widget', 'An item in a tree, which may have children.', undefined, undefined, 'tree or group'),
+
+  r('combobox', 'composite widget', 'A text box or button that pops up a list of choices.', '<select>, <input list>', 'aria-expanded'),
+  r('grid', 'composite widget', 'A table you move around with the arrow keys.'),
+  r('listbox', 'composite widget', 'A list to pick one or more options from.', '<select multiple>, <datalist>'),
+  r('menu', 'composite widget', 'A list of commands or choices, usually popped up.'),
+  r('menubar', 'composite widget', 'A menu that stays visible, usually across the top.'),
+  r('radiogroup', 'composite widget', 'A set of radio buttons.'),
+  r('tablist', 'composite widget', 'The set of tabs.'),
+  r('tree', 'composite widget', 'A list whose items can be expanded and collapsed.'),
+  r('treegrid', 'composite widget', 'A grid whose rows can be expanded and collapsed.'),
+
+  r('application', 'document structure', 'A region that handles its own keys; use rarely, as it turns off screen-reader reading keys.'),
+  r('article', 'document structure', 'A self-contained piece, such as a post or comment.', '<article>'),
+  r('blockquote', 'document structure', 'A quotation from another source.', '<blockquote>'),
+  r('caption', 'document structure', 'The caption of a table, grid or figure.', '<caption>, <figcaption>'),
+  r('cell', 'document structure', 'A cell of a (non-interactive) table.', '<td>', undefined, 'row'),
+  r('code', 'document structure', 'A piece of computer code.', '<code>'),
+  r('columnheader', 'document structure', 'The header cell of a column.', '<th> heading a column', undefined, 'row'),
+  r('definition', 'document structure', 'The definition of a term.', '<dd>'),
+  r('deletion', 'document structure', 'Content marked as removed.', '<del>'),
+  r('document', 'document structure', 'Content to be read, inside an application.'),
+  r('emphasis', 'document structure', 'Stressed text.', '<em>'),
+  r('feed', 'document structure', 'A scrolling list of articles that loads more as you go.'),
+  r('figure', 'document structure', 'An illustration, diagram or code listing with its caption.', '<figure>'),
+  r('generic', 'document structure', 'A container with no meaning of its own.', '<div>, <span>'),
+  r('group', 'document structure', 'A set of related items not important enough to be a landmark.', '<fieldset>, <details>, <optgroup>'),
+  r('heading', 'document structure', 'A heading for a section.', '<h1> to <h6>', 'aria-level'),
+  r('img', 'document structure', 'An image, or several elements that together form one image; it needs a text alternative.', '<img alt="...">'),
+  r('insertion', 'document structure', 'Content marked as added.', '<ins>'),
+  r('list', 'document structure', 'A list of items.', '<ul>, <ol>, <menu>'),
+  r('listitem', 'document structure', 'An item in a list.', '<li>', undefined, 'list or directory'),
+  r('math', 'document structure', 'A mathematical expression.', '<math>'),
+  r('meter', 'document structure', 'A measurement within a known range, such as disk use.', '<meter>', 'aria-valuenow'),
+  r('none', 'document structure', 'Removes the element\'s own role (same as presentation); its content stays.'),
+  r('note', 'document structure', 'An aside to the main content, such as a tip.'),
+  r('paragraph', 'document structure', 'A paragraph.', '<p>'),
+  r('presentation', 'document structure', 'Removes the element\'s own role (same as none); its content stays.'),
+  r('row', 'document structure', 'A row of cells.', '<tr>', undefined, 'table, grid, treegrid or rowgroup'),
+  r('rowgroup', 'document structure', 'A group of rows.', '<thead>, <tbody>, <tfoot>', undefined, 'table, grid or treegrid'),
+  r('rowheader', 'document structure', 'The header cell of a row.', '<th> heading a row', undefined, 'row'),
+  r('strong', 'document structure', 'Important text.', '<strong>'),
+  r('subscript', 'document structure', 'Text set below the line.', '<sub>'),
+  r('superscript', 'document structure', 'Text set above the line.', '<sup>'),
+  r('table', 'document structure', 'A non-interactive table of rows and columns.', '<table>'),
+  r('term', 'document structure', 'A word or phrase that has a definition.', '<dfn>, <dt>'),
+  r('time', 'document structure', 'A date or time.', '<time>'),
+  r('toolbar', 'document structure', 'A set of controls, such as formatting buttons.'),
+  r('tooltip', 'document structure', 'A small popup describing an element, shown on focus or hover.'),
+
+  r('alert', 'live region', 'An important, usually urgent message read out at once.'),
+  r('log', 'live region', 'New messages added in order, such as a chat history.'),
+  r('marquee', 'live region', 'Changing information that is not essential, such as a ticker.'),
+  r('status', 'live region', 'Advice or a result that is not urgent, read out when the reader is idle.', '<output>'),
+  r('timer', 'live region', 'A counter of time that is counting up or down.'),
+
+  r('alertdialog', 'window', 'A dialog holding an urgent message that needs a response.'),
+  r('dialog', 'window', 'A window over the page that asks for information or a response.', '<dialog>'),
+];
+
+const describe = (x: Role) => [
+  `${x.role} (${x.kind})`,
+  `  ${x.about}`,
+  x.html ? `  Native HTML: ${x.html} (prefer it to the role)` : '  No native HTML element; use the role.',
+  x.needs ? `  Required: ${x.needs}` : '',
+  x.context ? `  Must sit inside: ${x.context}` : '',
+].filter(Boolean).join('\n');
+
+export const ariaRoles: Engine = {
+  id: 'aria-roles',
+  params: {
+    input: { type: 'string', description: 'A role (such as tab), an HTML element (such as nav or <button>) or a word (such as "menu"); empty lists every role by kind.', default: '' },
+    kind: { type: 'enum', values: ['all', ...KINDS], description: 'Only roles of this kind.', default: 'all' },
+  },
+  run({ input, kind }) {
+    const query = String(input).trim().toLowerCase().replace(/^<|\/?>$/g, '').replace(/^role\s*=\s*["']?|["']$/g, '');
+    let list = ROLES.filter((x) => kind === 'all' || x.kind === kind);
+    if (query) {
+      const exact = list.filter((x) => x.role === query);
+      const element = list.filter((x) => x.html && new RegExp(`<${query}[\\s>]`).test(x.html));
+      const pattern = new RegExp(`\\b${query.replace(/[^a-z0-9 ]/g, '')}s?\\b`);
+      const word = list.filter((x) => !exact.includes(x) && !element.includes(x) && (pattern.test(x.role) || pattern.test(x.about.toLowerCase())));
+      list = [...exact, ...element.filter((x) => !exact.includes(x)), ...word];
+      if (!list.length) throw new ToolError(`No ARIA role matches "${input}"`);
+    }
+    const text = query
+      ? list.map(describe).join('\n\n')
+      : KINDS.filter((k) => kind === 'all' || k === kind).map((k) => `${k}: ${ROLES.filter((x) => x.kind === k).map((x) => x.role).join(', ')}`).join('\n');
+    return { text: `${text}\n\nThe first rule of ARIA: when a native HTML element does the job, use it instead of a role.`, data: { count: list.length, roles: list } };
+  },
+};

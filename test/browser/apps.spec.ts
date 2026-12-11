@@ -1352,3 +1352,69 @@ test('bingo-caller calls every number once and marks the board', async ({ page }
   await next.click();
   await expect(status(page)).toHaveText('All 90 numbers have been called.');
 });
+
+// ----- measuring -----
+
+test('ruler draws centimetres or inches and keeps a saved calibration', async ({ page }) => {
+  await openPage(page, '/ruler');
+  await expect(status(page)).toHaveText(/^Not calibrated: 1 cm is drawn as [\d.]+ CSS pixels/);
+  await expect(page.getByRole('img', { name: 'Ruler in centimetres' })).toBeVisible();
+  await page.getByLabel('Units').selectOption('in');
+  await expect(page.getByRole('img', { name: 'Ruler in inches' })).toBeVisible();
+  // A card 428 px wide makes 85.6 mm = 428 px, so 1 cm = 50 px.
+  await page.getByLabel('Card width on screen (CSS pixels)').fill('428');
+  await page.getByRole('button', { name: 'Save calibration' }).click();
+  await expect(status(page)).toHaveText('Saved: 1 cm is 50 CSS pixels on this screen.');
+  await page.reload();
+  await expect(status(page)).toHaveText('Calibrated: 1 cm is 50 CSS pixels on this screen.');
+  await page.getByRole('button', { name: 'Forget calibration' }).click();
+  await expect(status(page)).toHaveText(/^Not calibrated/);
+});
+
+test('protractor reads typed angles and moves with the arrow keys', async ({ page }) => {
+  await openPage(page, '/protractor');
+  const reading = page.locator('.wa-angle');
+  const handle = page.getByRole('slider', { name: 'Angle' });
+  await expect(reading).toHaveText('45°');
+  await page.getByLabel('Angle (degrees)').fill('120');
+  await expect(reading).toHaveText('120°');
+  await handle.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(handle).toHaveAttribute('aria-valuenow', '121');
+  await page.keyboard.press('Shift+ArrowDown');
+  await expect(reading).toHaveText('111°');
+  await page.keyboard.press('End');
+  await expect(reading).toHaveText('180°');
+  await page.getByLabel('Full circle (0-360°)').check();
+  await expect(handle).toHaveAttribute('aria-valuemax', '360');
+  await handle.focus();
+  await page.keyboard.press('End');
+  await expect(reading).toHaveText('360°');
+});
+
+test('reading-ruler shows pasted text and steps the band line by line', async ({ page }) => {
+  await openPage(page, '/reading-ruler');
+  await page.getByLabel('Text to read').fill('One\nTwo\nThree\nFour\nFive');
+  const area = page.getByLabel('Reading area; arrow keys move the band');
+  await expect(area.locator('p')).toHaveText(['One', 'Two', 'Three', 'Four', 'Five']);
+  const band = page.locator('.wa-read-band');
+  await expect(band).toHaveAttribute('data-line', '1');
+  await area.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(band).toHaveAttribute('data-line', '3');
+  await page.keyboard.press('Home');
+  await expect(band).toHaveAttribute('data-line', '1');
+});
+
+test('responsive-tester shows the HTML at each chosen width in sandboxed frames', async ({ page }) => {
+  await openPage(page, '/responsive-tester');
+  await expect(status(page)).toHaveText('Showing 3 widths.');
+  await page.getByLabel('HTML to preview').fill('<!doctype html><meta name="viewport" content="width=device-width"><p id="w"></p><script>w.textContent = innerWidth</script>');
+  const frame = page.getByTitle('Preview at 375 pixels wide');
+  await expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
+  await expect(page.frameLocator('iframe[title="Preview at 375 pixels wide"]').locator('#w')).toHaveText('375');
+  await page.getByLabel('Desktop 1280').uncheck();
+  await expect(status(page)).toHaveText('Showing 2 widths.');
+  await expect(page.getByTitle('Preview at 1280 pixels wide')).toHaveCount(0);
+});

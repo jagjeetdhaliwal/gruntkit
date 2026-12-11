@@ -31,6 +31,8 @@ export const designExamples: Examples = {
     },
     { args: { input: '#000', background: '#fff' }, expect: { data: { ratio: 21, aaaNormalText: true } }, source: '1.05 / 0.05' },
     { title: 'a see-through background is an error', args: { input: '#000', background: '#ffffff80' }, expect: { error: 'background must be opaque' } },
+    { title: 'APCA', args: { input: '#888888', method: 'apca' }, expect: { contains: ['APCA contrast: Lc 63.1 (#888888 on #ffffff), dark text on a light background'], data: { lc: 63.1, passes: { lc60: true, lc75: false } } }, source: 'APCA reference value: #888 on #fff is Lc 63.06' },
+    { title: 'APCA, light on dark is negative', args: { input: '#ffffff', background: '#000000', method: 'apca' }, expect: { data: { lc: -107.9 } }, source: 'APCA reference value: white on black is Lc -107.88' },
   ],
   'gradient-generator': [
     { args: { input: '#ff0080 0%, #7928ca 100%' }, expect: { text: 'background: linear-gradient(90deg, #ff0080 0%, #7928ca 100%);' } },

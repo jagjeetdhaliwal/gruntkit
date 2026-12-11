@@ -61,6 +61,8 @@ export interface Platform {
   wordList?: () => Promise<string>;
   /** US baby-name counts from the SSA in compact text form (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
   babyNames?: () => Promise<string>;
+  /** The Lucide icon set in compact text form (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
+  icons?: () => Promise<string>;
 }
 
 /** A file in a media job's working directory. */

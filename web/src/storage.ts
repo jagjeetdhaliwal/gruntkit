@@ -12,6 +12,7 @@ export const KEYS = {
   flashcards: `${PREFIX}flashcards`,
   tally: `${PREFIX}tally`,
   scoreboard: `${PREFIX}scoreboard`,
+  ruler: `${PREFIX}ruler`,
 } as const;
 
 export const RECENT_LIMIT = 20;

@@ -10,7 +10,7 @@ const tag = (view: DataView, offset: number): string => String.fromCharCode(view
 const viewOf = (bytes: Uint8Array): DataView => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 const fixed = (view: DataView, offset: number): number => view.getInt32(offset) / 65536;
 
-interface OpenedFont {
+export interface OpenedFont {
   container: 'TrueType/OpenType (sfnt)' | 'OpenType collection' | 'WOFF 1.0';
   fontCount: number;
   sfntVersion: string;
@@ -18,7 +18,7 @@ interface OpenedFont {
   table(name: string): DataView | undefined;
 }
 
-function openFont(bytes: Uint8Array, index: number): OpenedFont {
+export function openFont(bytes: Uint8Array, index: number): OpenedFont {
   const view = viewOf(bytes);
   if (bytes.length < 12) throw new ToolError('This file is too short to be a font');
   const signature = tag(view, 0);
@@ -98,7 +98,7 @@ function utf16be(view: DataView, offset: number, length: number): string {
 }
 
 /** Name strings by name ID, preferring Windows US English, then Unicode-platform, other Windows and Macintosh Roman records. */
-function readNames(name: DataView): Map<number, string> {
+export function readNames(name: DataView): Map<number, string> {
   const count = name.getUint16(2);
   const storage = name.getUint16(4);
   const best = new Map<number, { rank: number; text: string }>();

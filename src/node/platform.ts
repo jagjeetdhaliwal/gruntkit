@@ -73,7 +73,8 @@ export function nodePlatform(): Promise<Platform> {
     // The word list sits in src/data (dist/data once built) beside this file's folder.
     const wordList = () => readFile(new URL('../data/words.txt', import.meta.url), 'utf8');
     const babyNames = () => readFile(new URL('../data/baby-names.txt', import.meta.url), 'utf8');
-    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, babyNames, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList, babyNames };
+    const icons = () => readFile(new URL('../data/lucide-icons.txt', import.meta.url), 'utf8');
+    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, babyNames, icons, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList, babyNames, icons };
   });
   return cached;
 }

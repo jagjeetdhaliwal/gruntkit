@@ -40,6 +40,8 @@ import { homeTools } from './tools/home.ts';
 import { healthTools } from './tools/health.ts';
 import { travelTools } from './tools/travel.ts';
 import { gamesTools } from './tools/games.ts';
+import { brandTools } from './tools/brand.ts';
+import { socialTools } from './tools/social.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -59,6 +61,7 @@ export const groups: Record<string, Tool[]> = {
   payloads: payloadsTools, webdev: webdevTools, cssgen: cssgenTools,
   home: homeTools, health: healthTools,
   travel: travelTools, games: gamesTools,
+  brand: brandTools, social: socialTools,
 };
 
 /** Every tool, in one list. */

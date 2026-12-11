@@ -64,3 +64,23 @@ Lines starting with `#` are comments. Numbers are in base 36, and an empty numbe
   years after FIRST; the counts follow, one per year, up to the last year with births. A count of
   0 means fewer than 5, which the SSA does not list.
 `parseBabyNames` in `src/engines/everyday/baby-names.ts` reads it back.
+
+# lucide-icons.txt: the Lucide icon set
+
+`lucide-icons.txt` feeds the `icon-finder` tool. It is built by
+`node scripts/build-icons.ts <folder>` from the unpacked npm package `lucide-static` 1.90.0
+(https://registry.npmjs.org/lucide-static/-/lucide-static-1.90.0.tgz, SHA-256
+`422896fa18fec48d2df0d14e4a90908069355167e4621fe0cd708d77cbdd1346`), using its `icons/*.svg` files
+and the search tags in `tags.json`.
+
+- Licence: ISC, with the parts drawn from Feather under MIT. The full text is in `lucide-LICENSE.txt`
+  and the tool credits "Lucide (lucide.dev), ISC licence" in every result.
+- Size: 2,506 icons. Node reads it from disk and the website fetches it as a separate file, both
+  only when the tool runs.
+
+## Encoding
+
+The first line is a `#` comment naming the source. Each other line is
+`name<TAB>tag,tag,…<TAB>body`, where body is the SVG elements inside the icon's `<svg>` (24 x 24,
+stroke drawn), unchanged apart from removed whitespace. `parseIcons` in
+`src/engines/design/icons.ts` reads it back.
