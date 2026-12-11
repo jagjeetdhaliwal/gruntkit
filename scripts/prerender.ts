@@ -232,7 +232,7 @@ add({
   body: prose('For agents', 'Every tool takes plain arguments and returns plain text, over MCP or the command line.', `<div class="snippet"><span class="label">Claude Code</span><pre><code>claude mcp add gruntkit -- npx -y gruntkit mcp</code></pre></div><p><a href="/catalog.json">catalog.json</a> lists every tool with a JSON Schema for its input. <a href="/llms.txt">llms.txt</a> is the short version.</p>`),
 });
 add({
-  path: 'your-data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts and no uploads.', trail: [['Your data']],
+  path: 'your-data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.', trail: [['Your data']],
   body: prose('Your data', 'There are no accounts, and the tools run on your device, so no server ever sees your files or what you type into a tool. This browser keeps a few small things so the site remembers you: your theme, whether the sidebar is collapsed, your recently used tools and your favourites.',
     `<section class="block"><h2>What leaves your device</h2><ul class="leaves">${LEAVES.map(([title, text]) => `<li><strong>${esc(title)}</strong> ${esc(text)}</li>`).join('')}</ul></section>`),
 });

@@ -58,7 +58,7 @@ test('each kind of page, loaded directly, has the right heading, title, descript
       path: '/images', h1: 'Image tools', title: 'Image tools · Gruntkit', description: 'Convert, shrink, crop and touch up pictures. Everything runs on your device. 81 free tools that run in your browser.',
       then: () => expect(page.locator('main').getByRole('link', { name: /^To PNG/ })).toHaveAttribute('href', '/image-to-png'),
     },
-    { path: '/your-data', h1: 'Your data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts and no uploads.' },
+    { path: '/your-data', h1: 'Your data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.' },
     { path: '/agents', h1: 'For agents', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.' },
     { path: '/no-such-tool', h1: 'No such page', title: 'Not found · Gruntkit', description: HOME_DESCRIPTION, then: () => expect(page.locator('main')).toContainText('There is no tool called “no-such-tool”.') },
   ];

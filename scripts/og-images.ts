@@ -21,7 +21,7 @@ const out = new URL('og/', dist);
 const font = (file: string) => readFileSync(new URL(`web/public/fonts/${file}`, root)).toString('base64');
 
 /** Bump when the picture's design changes, so cached pictures are drawn again. */
-const DESIGN = 4;
+const DESIGN = 5;
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:SG;src:url(data:font/woff2;base64,${font('space-grotesk.woff2')}) format('woff2');font-weight:300 700}
@@ -43,7 +43,7 @@ h1{margin-top:14px;font:700 92px/1.02 SG,sans-serif;letter-spacing:-2px;max-widt
 <div class="brand">gruntkit</div>
 <div class="kicker" id="k"></div>
 <h1 id="t"></h1>
-<div class="foot"><span><b>Free</b></span><span>Runs in your browser</span><span>Nothing uploaded</span></div>
+<div class="foot"><span><b>Free</b></span><span>Runs in your browser</span><span>Your files never leave your device</span></div>
 </div></body></html>`;
 
 const pages = JSON.parse(readFileSync(new URL('og-pages.json', dist), 'utf8')) as OgPage[];

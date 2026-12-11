@@ -25,7 +25,7 @@ export type Lookup = (id: string) => Entry | undefined;
 export function snippet(text: string): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (clean.length <= 160) {
-    const extra = ' Free, runs in your browser, nothing uploaded.';
+    const extra = ' Free, runs in your browser, your files never leave your device.';
     return clean.length < 100 && clean.length + extra.length <= 160 ? (/[.!?:]$/.test(clean) ? clean : `${clean}.`) + extra : clean;
   }
   let kept = '';
@@ -100,7 +100,7 @@ export function crumbHtml(parts: [label: string, href?: string][]): string {
 export const headline = (total = totalCount()): string => `${total} free tools.\nAll in your browser.`;
 
 /** The home page's <title>, used by main.ts and scripts/prerender.ts. */
-export const homeTitle = (total = totalCount()): string => `Gruntkit: ${total} free tools in your browser, nothing uploaded`;
+export const homeTitle = (total = totalCount()): string => `Gruntkit: ${total} free tools that keep your files on your device`;
 
 // The description under the headline. The middle sentence is the privacy promise,
 // set in bold with a lock. Each part was checked: no tool uploads a file; there are

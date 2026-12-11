@@ -117,7 +117,7 @@ async function route() {
     if (!current()) return;
     cleanup = renderManage(main);
   } else if (path === 'your-data') {
-    setMeta('Your data · Gruntkit', 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts and no uploads.', '/your-data');
+    setMeta('Your data · Gruntkit', 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.', '/your-data');
     const { renderYourData } = await import('./pages.ts');
     if (!current()) return;
     cleanup = renderYourData(main);
