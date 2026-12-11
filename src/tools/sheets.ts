@@ -3,6 +3,7 @@ import { chartMaker } from '../engines/data/chart.ts';
 import { csvCombine, csvJoin, csvSplit } from '../engines/data/csv-files.ts';
 import { csvToIcs, icsEvent, icsToCsv, icsViewer } from '../engines/data/ics.ts';
 import { csvToParquet } from '../engines/data/parquet.ts';
+import { phoneFormat } from '../engines/data/phone.ts';
 import { sqliteToCsv } from '../engines/data/sqlite.ts';
 import { csvPivot, csvSample, csvTranspose, dataAnonymizer, emailListCleaner, htmlTableToCsv, sqlInsertToCsv, tableToHtml, tableToMarkdown } from '../engines/data/table-tools.ts';
 import { csvToVcf, vcfTools, vcfToCsv } from '../engines/data/vcard.ts';
@@ -92,6 +93,9 @@ export const sheetsTools: Tool[] = [
   defineTool(vcfTools, { id: 'vcf-merge-split', name: 'Merge, Split and Dedupe VCF', category: 'data',
     description: 'Merge .vcf contact files into one, split one into a file per contact, and remove or combine duplicate contacts (a shared email, phone number or name). Cards that are kept are copied exactly as written.',
     keywords: ['merge vcf', 'split vcf', 'duplicate contacts', 'dedupe contacts', 'combine vcards', 'clean contacts'] }),
+  defineTool(phoneFormat, { id: 'phone-number-formatter', name: 'Phone Number Formatter', category: 'data',
+    description: 'Rewrite phone numbers, one per line, as E.164, international, national and tel: (RFC 3966), with the country, the type (mobile, fixed line, toll free...) and whether each is valid, and why not. Uses Google\'s numbering-plan data.',
+    keywords: ['format phone number', 'e164', 'international format', 'phone number validation', 'libphonenumber', 'normalise phone numbers', 'mobile or landline', 'country code', 'tel uri'] }),
   defineTool(icsToCsv, { id: 'ics-to-csv', name: 'ICS to CSV', category: 'data',
     description: 'Turn an iCalendar (.ics) export into a CSV of its events: title, start and end, all-day flag, zone, place, notes, organiser, attendees and repeat rule, or the columns Google Calendar and Outlook import. Times can be shown in one zone.',
     keywords: ['calendar to csv', 'ics to excel', 'export calendar', 'icalendar', 'google calendar export', 'events to spreadsheet'] }),

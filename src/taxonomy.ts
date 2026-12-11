@@ -139,7 +139,7 @@ export const SECTIONS: Section[] = [
       group('summarise', 'Pivot & charts', 'pivot-table=Pivot table, csv-pivot=Pivot to CSV, chart-maker=Chart maker, csv-chart=Chart a CSV'),
       group('spreadsheets', 'Excel & spreadsheets', 'excel-viewer=View a workbook, spreadsheet-converter=Convert xlsx / xls / ods, excel-to-csv=Excel to CSV, excel-to-json=Excel to JSON, json-to-excel=JSON to Excel, xml-to-excel=XML to Excel, excel-merge=Merge Excel files, excel-split=Split a workbook, excel-compare=Compare two'),
       group('convert', 'Convert', 'csv-to-json=CSV to JSON, json-to-csv=JSON to CSV, csv-delimiter-converter=Change delimiter, tsv-to-csv=TSV to CSV, csv-to-tsv=CSV to TSV, json-to-markdown-table=To a Markdown table, json-to-html-table=To an HTML table, html-table-to-csv=HTML table to CSV, sql-insert-to-csv=SQL INSERTs to CSV, sqlite-to-csv=SQLite to CSV, csv-to-parquet=CSV to Parquet'),
-      group('contacts', 'Contacts & calendars', 'vcf-to-csv=VCF to CSV, csv-to-vcf=CSV to VCF, vcf-merge-split=Merge or split VCF files, ics-viewer=Read an .ics file, ics-to-csv=ICS to CSV, csv-to-ics=CSV to ICS, ics-event-generator=Add-to-calendar file'),
+      group('contacts', 'Contacts & calendars', 'vcf-to-csv=VCF to CSV, csv-to-vcf=CSV to VCF, vcf-merge-split=Merge or split VCF files, phone-number-formatter=Format phone numbers, ics-viewer=Read an .ics file, ics-to-csv=ICS to CSV, csv-to-ics=CSV to ICS, ics-event-generator=Add-to-calendar file'),
       group('statistics', 'Statistics', 'statistics-calculator=Statistics, percentile-calculator=Percentiles'),
     ],
   },

@@ -267,7 +267,9 @@ test('extractors', async () => {
   assert.equal(await text('extract-urls', sample), 'https://ex.com/a_(b)?q=1\nwww.foo.org/x\nhttp://x.y/z');
   assert.equal(await text('extract-hashtags', sample), '#Tag1\n#日本');
   assert.equal(await text('extract-mentions', sample), '@alice\n@bob.c');
-  assert.equal(await text('extract-phone-numbers', sample), '+1 (555) 123-4567\n555.123.4567');
+  // +1 555-123-4567 is the right shape but not an allocated number, so the phone extractor skips it.
+  assert.equal(await text('extract-phone-numbers', sample), '');
+  assert.equal(await text('extract-phone-numbers', sample.replace('555) 123', '212) 555')), '+12125554567');
   assert.deepEqual((await data('extract-numbers', 'Costs -3.5 and 1,234,567.89, x-2, v10')).values, [-3.5, 1, 234, 567.89, 2, 10]);
   assert.deepEqual((await data('extract-numbers', 'Costs -3.5 and 1,234,567.89', { thousands: true })).values, [-3.5, 1234567.89]);
   assert.deepEqual(await call('extract-emails', { input: 'a@b.io A@b.io a@b.io', unique: false }), { text: 'a@b.io\nA@b.io\na@b.io', data: { count: 3, matches: ['a@b.io', 'A@b.io', 'a@b.io'] } });

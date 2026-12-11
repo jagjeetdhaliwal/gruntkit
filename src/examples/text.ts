@@ -4,6 +4,8 @@ import type { Examples } from './types.ts';
 // Python (str.upper, len, unicodedata for the styled code points) where noted.
 
 const HAND = 'worked by hand';
+// Phone matches follow the numbering-plan data of this exact library version (pinned in package.json).
+const PHONE_LIB = 'libphonenumber-js 1.13.18, max metadata; 020 7946 0xxx is an Ofcom drama range, 07400 123456 is the example GB mobile in that metadata';
 const SENTENCES = 'The cat sat. The dog ran!\n\nIt was fun.';
 
 export const textExamples: Examples = {
@@ -137,7 +139,20 @@ export const textExamples: Examples = {
     { title: 'keep repeats', args: { input: '#a #b #a', unique: false }, expect: { text: '#a\n#b\n#a', data: { count: 3 } }, source: HAND },
   ],
   'extract-mentions': [{ title: 'email addresses are not mentions', args: { input: 'Thanks @ada and @bob.smith! Mail me at x@y.com' }, expect: { text: '@ada\n@bob.smith' }, source: HAND }],
-  'extract-phone-numbers': [{ args: { input: 'Call +1 (555) 123-4567 or 020 7946 0958. Ref 12345.' }, expect: { text: '+1 (555) 123-4567\n020 7946 0958' }, source: HAND }],
+  'extract-phone-numbers': [
+    {
+      title: 'national numbers read with the default country; dates, order numbers and an unallocated +1 555 number are skipped',
+      args: { input: 'Call 020 7946 0958 or mobile 07400 123456. New York: +1 (212) 555-0199, not +1 (555) 123-4567. Order 12345678 of 2024-01-02. Again: +44 20 7946 0958.', country: 'GB' },
+      expect: { text: '+442079460958\n+447400123456\n+12125550199', data: { count: 3, numbers: [{ input: '020 7946 0958', index: 5, type: 'fixed line' }, { input: '07400 123456', type: 'mobile' }, { input: '+1 (212) 555-0199', country: 'US' }] } },
+      source: PHONE_LIB,
+    },
+    {
+      title: 'without a default country only numbers with a country code count, here in international format',
+      args: { input: 'Berlin office +49 (0)30 9018 2100, local line 030 901820.', format: 'international' },
+      expect: { text: '+49 30 90182100' },
+      source: PHONE_LIB,
+    },
+  ],
   'extract-numbers': [
     { args: { input: 'Paid -12.50 for 3 items, total 1,234.5' }, expect: { text: '-12.50\n3\n1\n234.5', data: { values: [-12.5, 3, 1, 234.5] } }, source: HAND },
     { title: 'thousands separators', args: { input: 'Paid -12.50 for 3 items, total 1,234.5', thousands: true }, expect: { data: { matches: ['-12.50', '3', '1,234.5'], values: [-12.5, 3, 1234.5] } }, source: HAND },

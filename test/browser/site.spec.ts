@@ -550,3 +550,14 @@ test('the email signature shows a preview and copies as formatted text', async (
   await page.getByLabel('email', { exact: true }).fill('not an address');
   await expect(copy).toBeDisabled();
 });
+
+test('the phone number tools fetch libphonenumber-js only when one runs, and pass their examples', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('request', (request) => { if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname); });
+  const library = () => scripts.filter((path) => /\/assets\/max-[\w-]+\.js$/.test(path));
+  await openPage(page, '/word-counter');
+  expect(library()).toEqual([]);
+  await page.goto('/selftest/phone-number-formatter,extract-phone-numbers');
+  await expect(page.getByRole('status')).toContainText(/\b8 passed, 0 failed/, { timeout: 30_000 });
+  expect(library()).toHaveLength(1);
+});
