@@ -84,3 +84,53 @@ The first line is a `#` comment naming the source. Each other line is
 `name<TAB>tag,tag,…<TAB>body`, where body is the SVG elements inside the icon's `<svg>` (24 x 24,
 stroke drawn), unchanged apart from removed whitespace. `parseIcons` in
 `src/engines/design/icons.ts` reads it back.
+
+# Third-party libraries loaded on demand
+
+These two libraries are npm dependencies at pinned versions. Each is loaded only with a dynamic
+`import()` when a tool that uses it runs, so neither is part of the website's main bundle or of
+the CLI's startup: it is fetched (on the website) or read from disk (in Node) the first time one
+of its tools runs.
+
+## OpenPGP.js 6.3.3 (LGPL-3.0-or-later)
+
+Used by `pgp-encrypt`, `pgp-verify` and `pgp-key-generator` (`src/engines/ciphers/pgp.ts`).
+
+- Source: https://github.com/openpgpjs/openpgpjs (tag v6.3.3); npm package `openpgp` 6.3.3,
+  https://registry.npmjs.org/openpgp/-/openpgp-6.3.3.tgz.
+- Licence: GNU Lesser General Public License, version 3 or (at your option) any later version.
+  The full text is in `openpgp-LICENSE.txt` beside this file (copied unchanged from the package).
+  The LGPL-3.0 builds on the GNU GPL-3.0, whose text is at https://www.gnu.org/licenses/gpl-3.0.txt.
+- How it is shipped: unmodified. The engines get it from the platform (`openpgp` in
+  `src/platform.ts`). Node imports the package's own build (`dist/node/openpgp.mjs`). The website
+  emits the package's browser build (`dist/openpgp.min.mjs`) byte for byte as a file of its own
+  (not bundled with other code or re-minified; `web/src/platform.ts`), and imports it when a PGP
+  tool first runs. Gruntkit's code only calls its public API, so the library can be replaced by
+  another version by changing the pinned version in `package.json` and rebuilding, or on the
+  website by swapping that one file.
+- Each PGP tool's description credits "OpenPGP.js (LGPL-3.0)", and its results carry the same
+  credit in `data.library`.
+
+## libarchive.js 2.0.2 (MIT), with libarchive (BSD-2-Clause)
+
+Used by `7z-extract`, `rar-to-zip`, `cbz-to-pdf` and the `comic-reader` app, for RAR, 7-Zip and
+other archives (`src/engines/archives/libarchive.ts`). ZIP and TAR are still read by Gruntkit's own code.
+
+- Source: https://github.com/nika-begiashvili/libarchivejs (v2.0.2); npm package `libarchive.js`
+  2.0.2. It is libarchive 3.7.2 (https://github.com/libarchive/libarchive) compiled to
+  WebAssembly with Emscripten, with zlib, bzip2 and liblzma for decompression.
+- Licences: libarchive.js is MIT (`libarchive.js-LICENSE.txt` beside this file, copied unchanged).
+  libarchive is BSD-2-Clause (https://github.com/libarchive/libarchive/blob/master/COPYING);
+  zlib uses the zlib licence, bzip2 a BSD-style licence, and liblzma is public domain (0BSD from 5.6).
+- How it is loaded: libarchive.js normally runs libarchive in a Web Worker (in Node, a worker
+  thread) reached through comlink. Gruntkit does not use that wrapper or its worker. It imports
+  the package's Emscripten loader (`src/webworker/wasm-gen/libarchive.js`) and the class naming
+  its C functions (`src/webworker/wasm-module.js`) directly, and calls libarchive in the calling
+  thread. The same code then runs in Node (which reads `libarchive.wasm` from the package folder)
+  and in browsers (where Vite emits `libarchive.wasm` as its own file, found from the loader's
+  `new URL('libarchive.wasm', import.meta.url)`).
+- Limits: libarchive cannot decrypt password-protected RAR or 7-Zip archives, and it does not
+  write RAR; `rar-to-zip` writes its ZIP with fflate.
+- The example RAR files are written byte by byte in `src/examples/rar-samples.ts` from the
+  published RAR 4 and RAR 5 format descriptions (files stored, not compressed), as there is no
+  `rar` program here; bsdtar (libarchive 3.7.4) lists and extracts them.

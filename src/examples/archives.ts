@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { addFixture } from './fixtures.ts';
+import { rar4, rar5 } from './rar-samples.ts';
 import type { Examples } from './types.ts';
 
 // The TAR fixture was made by bsdtar (libarchive), the ZipCrypto one by Info-ZIP
@@ -122,7 +123,36 @@ addFixture('ipa', async () => ({
   }, at1980),
 }));
 
+// RAR archives are written in memory from the format descriptions (rar-samples.ts); they were
+// checked with bsdtar 3.7.4 (the system libarchive), which lists and extracts them. The 7-Zip one
+// was made by bsdtar --format 7zip (LZMA-compressed).
+const RAR_ITEMS = () => [
+  { path: 'docs/hello.txt', bytes: strToU8('Hello, RAR!\n') },
+  { path: 'docs/notes/todo.txt', bytes: strToU8('buy milk') },
+  { path: 'readme.md', bytes: strToU8('# Sample') },
+];
+addFixture('rar4', async () => ({ name: 'old.rar', type: 'application/vnd.rar', bytes: rar4(RAR_ITEMS()) }));
+addFixture('rar5', async () => ({ name: 'bundle.rar', type: 'application/vnd.rar', bytes: rar5(RAR_ITEMS()) }));
+addFixture('rar-damaged', async () => {
+  const bytes = rar5(RAR_ITEMS());
+  bytes[24] = bytes[24]! ^ 0xff; // inside the first file header, so its CRC no longer matches
+  return { name: 'damaged.rar', type: 'application/vnd.rar', bytes };
+});
+addFixture('7z', file('notes.7z', 'application/x-7z-compressed', 'N3q8ryccAAMeiDGfuQAAAAAAAAAiAAAAAAAAAFaz8sMAKZlKxmdlHRE8tqZszH+1BdjRNQWZ+/Orndvd8Lj9qnsbMUb//WIAAAAAgTMHrg/QluR8nz9HQVjW/gJqJajogIV6AgzI9eo64AezU8s1M7mQHf9kRDh+tR3RcE/TCfSqCcZseaTaukeqKvVHXRp6uyQifRxBeuCHM3o/rWCYA7eNHN4ybtyD7CIovNfJpQn7i3A76itpU4JOD6gXjgRS092Y8r0Z9i0CcfFSB5jo1RJlWZ//ongAABcGKQEJgJAABwsBAAEjAwEBBV0AAIAADIDZCgGETHGbAAA='));
+
 export const archivesExamples: Examples = {
+  '7z-extract': [
+    { title: 'a 7-Zip archive', args: { input: { fixture: '7z' } }, expect: { text: 'notes.7z: 7-Zip archive, 2 files, 1 other entry, 30 bytes\nreadme.txt  19 bytes\nnotes/list.txt -> list.txt  11 bytes', files: { count: 2 } }, source: 'bsdtar -tvf' },
+    { title: 'list a RAR 4 archive', args: { input: { fixture: 'rar4' }, mode: 'list' }, expect: { text: 'old.rar: RAR 4 archive, 3 files, 0 other entries, 28 bytes\n  12  docs/hello.txt\n   8  docs/notes/todo.txt\n   8  readme.md' }, source: 'bsdtar -tvf' },
+    { title: 'one folder of a RAR 5 archive', args: { input: { fixture: 'rar5' }, filter: 'docs/*' }, expect: { text: 'bundle.rar: RAR 5 archive, 2 files, 0 other entries, 20 bytes\ndocs/hello.txt -> hello.txt  12 bytes\ndocs/notes/todo.txt -> todo.txt  8 bytes', files: { count: 2 } } },
+    { title: 'a damaged RAR', args: { input: { fixture: 'rar-damaged' } }, expect: { error: 'Header CRC error' } },
+    { title: 'not an archive', args: { input: { fixture: 'txt' } }, expect: { error: 'is not an archive this tool reads' } },
+  ],
+  'rar-to-zip': [
+    { args: { input: { fixture: 'rar5' }, level: 0 }, expect: { text: 'bundle.rar (RAR 5) -> bundle.zip: 3 files, 28 bytes -> 362 bytes\ndocs/hello.txt  12 bytes\ndocs/notes/todo.txt  8 bytes\nreadme.md  8 bytes', files: { count: 1, type: 'application/zip', contains: ['docs/notes/todo.txt', 'Hello, RAR!'] } } },
+    { title: 'a 7-Zip archive', args: { input: { fixture: '7z' } }, expect: { matches: '^notes\\.7z \\(7-Zip\\) -> notes\\.zip: 2 files, 30 bytes -> ', data: { paths: ['readme.txt', 'notes/list.txt'] } } },
+    { title: 'a CBR comic becomes a CBZ', args: { input: { fixture: 'cbr' } }, expect: { data: { name: 'issue-2.cbz', files: 4 }, files: { count: 1, type: 'application/vnd.comicbook+zip' } } },
+  ],
   'tar-extract': [
     {
       title: 'list a .tar.gz made by bsdtar',

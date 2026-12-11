@@ -103,7 +103,7 @@ const isoTime = (seconds: number) => {
 const modeString = (mode: number, type: string) => (type === 'directory' ? 'd' : type === 'symlink' ? 'l' : '-')
   + [6, 3, 0].map((shift) => `${mode >> shift & 4 ? 'r' : '-'}${mode >> shift & 2 ? 'w' : '-'}${mode >> shift & 1 ? 'x' : '-'}`).join('');
 
-function globToRegExp(glob: string): RegExp {
+export function globToRegExp(glob: string): RegExp {
   return new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*').replaceAll('?', '.')}$`, 's');
 }
 

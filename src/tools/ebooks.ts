@@ -14,7 +14,7 @@ export const ebooksTools: Tool[] = [
   defineTool(ebookConvert, { id: 'ebook-converter', name: 'MOBI and FB2 to EPUB', category: 'files',
     description: 'Convert DRM-free MOBI, PRC and FictionBook (FB2) e-books to EPUB, keeping chapters, pictures, the cover and the details.',
     keywords: ['mobi to epub', 'fb2 to epub', 'prc', 'azw', 'kindle', 'fictionbook', 'convert ebook'] }),
-  defineTool(cbzToPdf, { id: 'cbz-to-pdf', name: 'CBZ Comic to PDF', category: 'files',
-    description: 'Turn a CBZ comic into a PDF with one page per picture, in natural page order, for e-readers and tablets.',
-    keywords: ['cbz to pdf', 'comic to pdf', 'comic book', 'manga', 'cbz', 'e-reader'] }),
+  defineTool(cbzToPdf, { id: 'cbz-to-pdf', name: 'Comic to PDF (CBZ, CBR, CB7)', category: 'files',
+    description: 'Turn a CBZ, CBR or CB7 comic into a PDF with one page per picture, in natural page order, for e-readers and tablets.',
+    keywords: ['cbz to pdf', 'cbr to pdf', 'comic to pdf', 'comic book', 'manga', 'cbz', 'cbr', 'e-reader'] }),
 ];

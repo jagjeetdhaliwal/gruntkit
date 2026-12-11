@@ -264,13 +264,13 @@ export const cbzToPdf: Engine = {
   id: 'cbz-to-pdf',
   outputsFiles: true,
   params: {
-    input: { type: 'file', description: 'A CBZ comic (a ZIP of page pictures). CBR (RAR) is not supported.', required: true, accept: ['.cbz', '.zip', 'application/vnd.comicbook+zip', 'application/x-cbz'] },
+    input: { type: 'file', description: 'A comic book archive: CBZ (ZIP), CBR (RAR 4 or 5) or CB7 (7-Zip) of page pictures.', required: true, accept: ['.cbz', '.cbr', '.cb7', '.zip', '.rar', '.7z', 'application/vnd.comicbook+zip', 'application/vnd.comicbook-rar', 'application/x-cbz', 'application/x-cbr'] },
     pageSize: { type: 'enum', values: ['fit', 'a4', 'letter', 'a5'], description: 'fit makes each page the size of its picture; a paper size scales pictures onto it.', default: 'fit' },
     dpi: { type: 'number', description: 'For fit: pixels per inch of the pictures, which sets the page size in the PDF.', default: 150 },
   },
   async run({ input, pageSize, dpi }, platform) {
     const file = input as FileData;
-    const pages = comicPages(file);
+    const pages = await comicPages(file);
     const result = await imagesToPdf.run({ inputs: pages, pageSize, orientation: 'auto', margin: 0, dpi }, platform);
     const name = `${stem(file.name)}.pdf`;
     const pdf = result.files![0]!;

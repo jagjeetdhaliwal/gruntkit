@@ -1,5 +1,6 @@
 import { steganography } from '../engines/ciphers/stego.ts';
 import { addFixture, fixtures } from './fixtures.ts';
+import { ADA_FINGERPRINT, ADA_PRIVATE, ADA_PUBLIC, GPG_CLEARSIGNED, GPG_DETACHED, GPG_MESSAGE, GPG_SYMMETRIC } from './pgp-keys.ts';
 import { RSA_CIPHERTEXT, RSA_PRIVATE, RSA_PUBLIC, RSA_SIGNATURE } from './rsa-keys.ts';
 import type { Examples } from './types.ts';
 
@@ -106,6 +107,74 @@ export const ciphersExamples: Examples = {
     { title: 'a changed message fails', args: { action: 'verify', input: 'hullo', key: RSA_PUBLIC, signature: RSA_SIGNATURE }, expect: { data: { valid: false } } },
     { title: 'encrypt (randomised, so only its shape is fixed)', args: { action: 'encrypt', input: 'hi', key: RSA_PUBLIC }, expect: { matches: '^[A-Za-z0-9+/]{342}==$', data: { keyBits: 2048, bytes: 256 } } },
     { title: 'signing needs the private key', args: { action: 'sign', input: 'hi', key: RSA_PUBLIC }, expect: { error: 'you need the private key' } },
+  ],
+  'pgp-encrypt': [
+    { title: 'decrypt a message GnuPG encrypted to the key', args: { action: 'decrypt', input: GPG_MESSAGE, privateKey: ADA_PRIVATE, passphrase: 'correct horse' }, expect: { text: 'Meet at noon.' }, source: 'gpg --encrypt' },
+    { title: 'decrypt a password-protected message', args: { action: 'decrypt', input: GPG_SYMMETRIC, password: 'open sesame' }, expect: { text: 'Password only.' }, source: 'gpg --symmetric' },
+    {
+      title: 'encrypt to a public key (random each time), then decrypt it again',
+      args: { input: 'Meet at noon.', publicKey: ADA_PUBLIC },
+      expect: { matches: '^-----BEGIN PGP MESSAGE-----\\n', data: { recipients: [{ userId: 'Ada Example <ada@example.com>', fingerprint: ADA_FINGERPRINT }], password: false, signed: false } },
+      then: { args: { action: 'decrypt', privateKey: ADA_PRIVATE, passphrase: 'correct horse' }, into: 'input', expect: { text: 'Meet at noon.' } },
+    },
+    {
+      title: 'encrypt and sign, then decrypt and check the signature',
+      args: { input: 'Signed and sealed.', publicKey: ADA_PUBLIC, privateKey: ADA_PRIVATE, passphrase: 'correct horse' },
+      expect: { data: { signed: true } },
+      then: { args: { action: 'decrypt', privateKey: ADA_PRIVATE, passphrase: 'correct horse', publicKey: ADA_PUBLIC }, into: 'input', expect: { text: 'Signed and sealed.', data: { signedBy: ['93DABBEDB5B89F25'], signatures: [{ valid: true, userId: 'Ada Example <ada@example.com>' }] } } },
+    },
+    {
+      title: 'encrypt with a password, then decrypt',
+      args: { input: 'Under the mat.', password: 'tulip' },
+      expect: { data: { password: true, recipients: [] } },
+      then: { args: { action: 'decrypt', password: 'tulip' }, into: 'input', expect: { text: 'Under the mat.' } },
+    },
+    { title: 'the wrong password', args: { action: 'decrypt', input: GPG_SYMMETRIC, password: 'open sesame!' }, expect: { error: 'could not be decrypted' } },
+    { title: 'the wrong passphrase', args: { action: 'decrypt', input: GPG_MESSAGE, privateKey: ADA_PRIVATE, passphrase: 'wrong' }, expect: { error: 'The passphrase does not unlock this private key' } },
+    { title: 'decrypting needs the private key, not the public one', args: { action: 'decrypt', input: GPG_MESSAGE, privateKey: ADA_PUBLIC }, expect: { error: 'This is a public key' } },
+  ],
+  'pgp-verify': [
+    {
+      title: 'a clear-signed message from GnuPG',
+      args: { input: GPG_CLEARSIGNED, publicKey: ADA_PUBLIC },
+      expect: { text: `Good signature from Ada Example <ada@example.com>\nKey fingerprint: ${ADA_FINGERPRINT} (key ID 93DABBEDB5B89F25)\nMade: 2026-01-03 00:00:00 UTC`, data: { valid: true, signedText: 'I agree to the terms.' } },
+      source: 'gpg --clearsign; gpg --verify agrees',
+    },
+    {
+      title: 'a detached signature',
+      args: { input: 'release-1.0.tar.gz', signature: GPG_DETACHED, publicKey: ADA_PUBLIC },
+      expect: { data: { valid: true, signatures: [{ keyId: '93DABBEDB5B89F25', created: '2026-01-03 00:00:00 UTC' }] } },
+      source: 'gpg --detach-sign',
+    },
+    { title: 'a changed text fails', args: { input: GPG_CLEARSIGNED.replace('agree', 'refuse'), publicKey: ADA_PUBLIC }, expect: { contains: ['BAD signature: the signature does not match the text'], data: { valid: false } } },
+    { title: 'the wrong file for a detached signature', args: { input: 'release-1.1.tar.gz', signature: GPG_DETACHED, publicKey: ADA_PUBLIC }, expect: { data: { valid: false } } },
+    {
+      title: 'sign (each signature carries a random salt), then verify it',
+      args: { action: 'sign', input: 'I agree to the terms.', privateKey: ADA_PRIVATE, passphrase: 'correct horse' },
+      expect: { matches: '^-----BEGIN PGP SIGNED MESSAGE-----\\nHash: SHA512\\n\\nI agree to the terms\\.\\n-----BEGIN PGP SIGNATURE-----\\n', data: { signer: { fingerprint: ADA_FINGERPRINT } } },
+      then: { args: { publicKey: ADA_PUBLIC }, into: 'input', expect: { contains: ['Good signature from Ada Example <ada@example.com>'], data: { valid: true } } },
+    },
+    {
+      title: 'a detached signature, checked against the text',
+      args: { action: 'sign', input: 'release-2.0.tar.gz', format: 'detached', privateKey: ADA_PRIVATE, passphrase: 'correct horse' },
+      expect: { matches: '^-----BEGIN PGP SIGNATURE-----\\n' },
+      then: { args: { input: 'release-2.0.tar.gz', publicKey: ADA_PUBLIC }, into: 'signature', expect: { data: { valid: true } } },
+    },
+    { title: 'signing needs the passphrase', args: { action: 'sign', input: 'hi', privateKey: ADA_PRIVATE }, expect: { error: 'This private key is protected' } },
+  ],
+  'pgp-key-generator': [
+    {
+      title: 'a Curve25519 key (random, so only its form is fixed)',
+      args: { name: 'Grace Hopper', email: 'grace@example.com', passphrase: 'cobol 1959' },
+      expect: {
+        matches: '^User ID: Grace Hopper <grace@example\\.com>\\nFingerprint: ([0-9A-F]{4} ){4}[0-9A-F]{4}  ([0-9A-F]{4} ){4}[0-9A-F]{4}\\nAlgorithm: EdDSA \\(Ed25519\\) with a Curve25519 \\(ECDH\\) encryption subkey\\nExpires: never\\nPrivate key: protected by the passphrase\\n\\n-----BEGIN PGP PUBLIC KEY BLOCK-----',
+        contains: ['-----BEGIN PGP PRIVATE KEY BLOCK-----', '-----BEGIN PGP PUBLIC KEY BLOCK-----\nComment: This is a revocation certificate'],
+        data: { userId: 'Grace Hopper <grace@example.com>', protected: true },
+      },
+    },
+    { title: 'an email address only, expiring in a year', args: { email: 'ops@example.com', expires: 365 }, expect: { contains: ['User ID: <ops@example.com>', 'Private key: NOT protected by a passphrase'], matches: 'Expires: \\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d UTC' } },
+    { title: 'a name or email is needed', args: {}, expect: { error: 'Give a name or an email address' } },
+    { title: 'not an email address', args: { email: 'grace at example' }, expect: { error: 'does not look like an email address' } },
   ],
   'shamir-secret-sharing': [
     {

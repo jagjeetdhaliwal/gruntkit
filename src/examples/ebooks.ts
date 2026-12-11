@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { addFixture } from './fixtures.ts';
+import { rar4 } from './rar-samples.ts';
 import type { Examples } from './types.ts';
 
 // The fixtures are written by hand from the format specifications (EPUB 2 OPF
@@ -123,6 +124,12 @@ addFixture('cbz', async () => ({
   bytes: zipSync({ 'issue-1/page10.png': fromBase64(BLUE_PNG), 'issue-1/page2.png': fromBase64(RED_PNG), 'issue-1/page1.png': fromBase64(RED_PNG), 'issue-1/ComicInfo.xml': strToU8('<ComicInfo/>') }, at1980),
 }));
 
+// A CBR is a RAR of pictures; this one is written in memory (stored, RAR 4), see rar-samples.ts.
+addFixture('cbr', async () => ({
+  name: 'issue-2.cbr', type: 'application/vnd.comicbook-rar',
+  bytes: rar4([{ path: 'p10.png', bytes: fromBase64(BLUE_PNG) }, { path: 'p9.png', bytes: fromBase64(RED_PNG) }, { path: 'p1.png', bytes: fromBase64(RED_PNG) }, { path: 'credits.txt', bytes: strToU8('Thanks') }]),
+}));
+
 export const ebooksExamples: Examples = {
   'epub-to-text': [
     {
@@ -167,6 +174,7 @@ export const ebooksExamples: Examples = {
   'cbz-to-pdf': [
     { args: { input: { fixture: 'cbz' } }, expect: { matches: '^issue-1\\.cbz: 3 pages -> issue-1\\.pdf', data: { pages: 3, order: ['page1.png', 'page2.png', 'page10.png'] }, files: { count: 1, type: 'application/pdf' } } },
     { title: 'on A4 paper', args: { input: { fixture: 'cbz' }, pageSize: 'a4' }, expect: { data: { pages: 3 } } },
-    { title: 'not a comic', args: { input: { fixture: 'txt' } }, expect: { error: 'not a CBZ comic' } },
+    { title: 'a CBR (RAR) comic', args: { input: { fixture: 'cbr' } }, expect: { matches: '^issue-2\\.cbr: 3 pages -> issue-2\\.pdf', data: { pages: 3, order: ['p1.png', 'p9.png', 'p10.png'] }, files: { count: 1, type: 'application/pdf', pdfPages: 3 } } },
+    { title: 'not a comic', args: { input: { fixture: 'txt' } }, expect: { error: 'not a comic book archive' } },
   ],
 };

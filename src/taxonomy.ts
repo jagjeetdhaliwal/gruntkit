@@ -210,8 +210,8 @@ export const SECTIONS: Section[] = [
     groups: [
       group('passwords', 'Passwords & secrets', 'password-strength-checker=Check a password, password-generate=Password, passphrase-generator=Passphrase, pin-generator=PIN, secret-generator=Secret key, random-string=Random string, random-hex=Random hex, random-base64=Random Base64, uuid-generate=UUID, totp-generator=TOTP code'),
       group('hashes', 'Hashes', 'hash-sha256=SHA-256, hash-sha512=SHA-512, hash-sha1=SHA-1, hash-md5=MD5, file-hash=Hash a file, sha256sums=SHA256SUMS lists'),
-      group('keys', 'Keys & tokens', 'key-pair-generator=Key pair, rsa-key-generator=RSA key, ssh-key-generator=SSH key, jwt-decode=Decode a JWT, otpauth-qr=2FA QR code'),
-      group('encrypt', 'Encrypt & hide', 'encrypt-text=Encrypt text, decrypt-text=Decrypt text, encrypt-file=Encrypt a file, decrypt-file=Decrypt a file, text-redactor=Redact text, exif-viewer=Read photo EXIF, rsa-encrypt=RSA encrypt and sign, shamir-secret-sharing=Split a secret, steganography=Hide text in a picture'),
+      group('keys', 'Keys & tokens', 'key-pair-generator=Key pair, rsa-key-generator=RSA key, ssh-key-generator=SSH key, pgp-key-generator=PGP key, jwt-decode=Decode a JWT, otpauth-qr=2FA QR code'),
+      group('encrypt', 'Encrypt & hide', 'encrypt-text=Encrypt text, decrypt-text=Decrypt text, encrypt-file=Encrypt a file, decrypt-file=Decrypt a file, text-redactor=Redact text, exif-viewer=Read photo EXIF, rsa-encrypt=RSA encrypt and sign, pgp-encrypt=PGP encrypt, pgp-verify=PGP sign and verify, shamir-secret-sharing=Split a secret, steganography=Hide text in a picture'),
       group('phishing', 'Spot phishing', 'email-header-analyzer=Email headers, homoglyph-detector=Look-alike domains'),
       group('ciphers', 'Ciphers & puzzles', 'caesar-cipher=Caesar, vigenere-cipher=Vigenère, atbash-cipher=Atbash and substitution, xor-cipher=XOR, enigma-machine=Enigma machine, cipher-identifier=Which cipher?'),
     ],
@@ -237,12 +237,12 @@ export const SECTIONS: Section[] = [
     verbs: 'Zip · unzip · checksums · hex view',
     featured: [{ id: 'file-inspector', kicker: 'Most used' }, { id: 'zip-extract', kicker: 'Archives' }],
     groups: [
-      group('archives', 'Archives', 'zip-create=Make a ZIP, zip-extract=Unzip, zip-browser=List a ZIP, zip-password=Password ZIP, tar-extract=Open TAR.GZ, tar-create=Make TAR.GZ, gzip-tool=Gzip'),
+      group('archives', 'Archives', 'zip-create=Make a ZIP, zip-extract=Unzip, zip-browser=List a ZIP, zip-password=Password ZIP, tar-extract=Open TAR.GZ, tar-create=Make TAR.GZ, gzip-tool=Gzip, 7z-extract=Open 7Z or RAR, rar-to-zip=RAR to ZIP'),
       group('split', 'Split, join & test files', 'file-splitter=Split a file, file-joiner=Join pieces, dummy-file-generator=Dummy file, file-to-base64=File to Base64'),
       group('inspect', 'Inspect', 'file-inspector=Inspect, file-type-detector=Detect the type, file-size-analyzer=Sizes, folder-inspector=Files by type, hex-dump=Hex view, apk-inspector=Inspect an app package'),
       group('compare', 'Compare & rename', 'file-compare=Compare, duplicate-files=Find duplicates, batch-rename=Rename many'),
       group('email', 'Email files', 'msg-viewer=Open an Outlook .msg, mbox-viewer=Open an MBOX'),
-      group('ebooks', 'E-books & comics', 'epub-reader=Read an EPUB, epub-to-text=EPUB to text, txt-to-epub=Make an EPUB, epub-metadata-editor=Edit EPUB details, ebook-converter=MOBI and FB2 to EPUB, comic-reader=Read a comic, cbz-to-pdf=CBZ to PDF'),
+      group('ebooks', 'E-books & comics', 'epub-reader=Read an EPUB, epub-to-text=EPUB to text, txt-to-epub=Make an EPUB, epub-metadata-editor=Edit EPUB details, ebook-converter=MOBI and FB2 to EPUB, comic-reader=Read a comic, cbz-to-pdf=Comic to PDF'),
       group('3d', '3D & CAD', 'model-viewer-3d=3D viewer, stl-to-obj=STL to OBJ, gltf-to-glb=glTF and GLB, stl-print-cost=Print cost, gcode-viewer=G-code, dxf-viewer=DXF to SVG, svg-to-dxf=SVG to DXF, svg-to-stl=SVG to STL'),
     ],
   },
@@ -316,7 +316,7 @@ export const COMMON_JOBS: { title: string; blurb: string; id: string }[] = [
 export const HEAVY = new Set([
   'rsa-key-generator', 'ssh-key-generator', 'key-pair-generator', 'encrypt-text', 'decrypt-text',
   'text-to-pdf', 'markdown-to-pdf', 'html-to-pdf', 'code-to-image', 'jwt-generator',
-  'rsa-encrypt', 'argon2-hash', 'scrypt-hash', 'pbkdf2-hash', 'htpasswd-generator', 'csr-generator', 'self-signed-cert',
+  'rsa-encrypt', 'pgp-encrypt', 'pgp-verify', 'pgp-key-generator', 'argon2-hash', 'scrypt-hash', 'pbkdf2-hash', 'htpasswd-generator', 'csr-generator', 'self-signed-cert',
 ]);
 
 interface Placement { section: Section; group: JobGroup; label: string }

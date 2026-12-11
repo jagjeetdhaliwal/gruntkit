@@ -74,7 +74,9 @@ export function nodePlatform(): Promise<Platform> {
     const wordList = () => readFile(new URL('../data/words.txt', import.meta.url), 'utf8');
     const babyNames = () => readFile(new URL('../data/baby-names.txt', import.meta.url), 'utf8');
     const icons = () => readFile(new URL('../data/lucide-icons.txt', import.meta.url), 'utf8');
-    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, babyNames, icons, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList, babyNames, icons };
+    // OpenPGP.js as published (dist/node/openpgp.mjs), read only when a PGP tool runs.
+    const openpgp = () => import('openpgp');
+    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, babyNames, icons, openpgp, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList, babyNames, icons, openpgp };
   });
   return cached;
 }

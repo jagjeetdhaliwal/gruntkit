@@ -1,6 +1,7 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { appInspect } from '../engines/archives/apk.ts';
 import { fileBase64 } from '../engines/archives/base64.ts';
+import { archiveExtract, archiveToZip } from '../engines/archives/extract.ts';
 import { mboxView } from '../engines/archives/mbox.ts';
 import { dummyFile, fileJoin, fileSplit } from '../engines/archives/split.ts';
 import { gzipTool, tarCreate, tarRead } from '../engines/archives/tar.ts';
@@ -17,6 +18,12 @@ export const archivesTools: Tool[] = [
   defineTool(gzipTool, { id: 'gzip-tool', name: 'Gzip Compress and Decompress', category: 'files',
     description: 'Compress a file to .gz or decompress a .gz file back to the original, keeping the file name stored inside; shows the sizes before and after.',
     keywords: ['gzip', 'gunzip', '.gz', 'compress', 'decompress', 'deflate'] }),
+  defineTool(archiveExtract, { id: '7z-extract', name: 'Open 7Z and RAR Files', category: 'files',
+    description: 'List or extract the files in a .7z or .rar (RAR 4 and 5) archive, or a .cab, .iso, .xar or .lzh one, using libarchive. Password-protected ones are not supported.',
+    keywords: ['7z', '7-zip', 'rar', 'unrar', 'extract rar', 'open 7z', 'cab', 'iso', 'unarchive'] }),
+  defineTool(archiveToZip, { id: 'rar-to-zip', name: 'RAR to ZIP Converter', category: 'files',
+    description: 'Repack a RAR (versions 4 and 5) or 7Z archive as a ZIP that every system opens, keeping folders and paths; a .cbr or .cb7 comic becomes a .cbz.',
+    keywords: ['rar to zip', '7z to zip', 'convert rar', 'cbr to cbz', 'repack archive', 'unrar', 'winrar'] }),
   defineTool(zipPassword, { id: 'zip-password', name: 'Password-Protected ZIP', category: 'files',
     description: 'Make a ZIP that needs a password to open, encrypted with AES-256 (or ZipCrypto, which opens everywhere but is weak), or open a password-protected ZIP.',
     keywords: ['zip password', 'encrypted zip', 'aes zip', 'password protect zip', 'unzip with password', 'zipcrypto', '7-zip'] }),

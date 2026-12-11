@@ -111,7 +111,14 @@ export async function runExample(tool: Tool, example: Example, platform: Platfor
   for (const part of expect.contains ?? []) if (!result.text.includes(part)) return `text does not contain ${JSON.stringify(part)}: ${JSON.stringify(short(result.text))}`;
   if (expect.matches !== undefined && !new RegExp(expect.matches).test(result.text)) return `text does not match /${expect.matches}/: ${JSON.stringify(short(result.text))}`;
   if (expect.data !== undefined && !matches(result.data, expect.data)) return `data ${short(JSON.stringify(result.data))} does not match ${short(JSON.stringify(expect.data))}`;
-  if (expect.files) return checkFiles(result.files ?? [], expect.files, platform);
+  if (expect.files) {
+    const problem = await checkFiles(result.files ?? [], expect.files, platform);
+    if (problem) return problem;
+  }
+  if (example.then) {
+    const problem = await runExample(tool, { args: { ...example.then.args, [example.then.into]: result.text }, expect: example.then.expect }, platform);
+    if (problem) return `then: ${problem}`;
+  }
   return undefined;
 }
 

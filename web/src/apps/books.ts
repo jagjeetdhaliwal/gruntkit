@@ -1,4 +1,4 @@
-// An EPUB reader and a CBZ comic reader. Books are unpacked in the page; each
+// An EPUB reader and a comic reader (CBZ, CBR, CB7). Books are unpacked in the page; each
 // chapter is shown in a sandboxed frame that runs no scripts, with its pictures
 // and stylesheets served from blob URLs, so nothing is fetched from the web.
 import { comicPages } from '../../../src/engines/ebooks/comic.ts';
@@ -137,7 +137,7 @@ export const comicReader: WebApp = {
   ...comicReaderMeta,
   mount(root, preset) {
     const scope = new Scope();
-    const status = statusLine('Open a CBZ comic. It is read in this page and not uploaded.');
+    const status = statusLine('Open a CBZ, CBR or CB7 comic. It is read in this page and not uploaded.');
     const left = h('img', { alt: '' });
     const right = h('img', { alt: '' });
     for (const img of [left, right]) { img.style.maxWidth = '100%'; img.style.maxHeight = '80vh'; img.style.objectFit = 'contain'; }
@@ -177,7 +177,7 @@ export const comicReader: WebApp = {
 
     const open = async (file: File) => {
       try {
-        const found = comicPages({ name: file.name, type: file.type, bytes: await fileBytes(file) });
+        const found = await comicPages({ name: file.name, type: file.type, bytes: await fileBytes(file) });
         if (scope.done) return;
         for (const p of pages) URL.revokeObjectURL(p.url);
         pages = found.map((p) => ({ name: p.name, url: URL.createObjectURL(new Blob([p.bytes as BlobPart], { type: p.type })) }));
@@ -194,7 +194,7 @@ export const comicReader: WebApp = {
     spread.input.addEventListener('change', () => show(index));
     manga.input.addEventListener('change', () => show(index));
     const controls = h('div', { className: 'wa-row', hidden: true }, button('Previous page', back), button('Next page', forward), pageSelect, spread.el, manga.el, position);
-    root.append(filePicker('Comic file', '.cbz,.zip,application/vnd.comicbook+zip', (file) => void open(file), root, 'CBZ (a ZIP of page pictures). CBR (RAR) cannot be opened here.'), status, controls, stage);
+    root.append(filePicker('Comic file', '.cbz,.cbr,.cb7,.zip,.rar,.7z,application/vnd.comicbook+zip,application/vnd.comicbook-rar', (file) => void open(file), root, 'CBZ, CBR or CB7: a ZIP, RAR or 7-Zip archive of page pictures.'), status, controls, stage);
     return scope.dispose;
   },
 };

@@ -1,7 +1,7 @@
 // The browser implementation of the platform layer: an OffscreenCanvas and the
 // browser's own image decoders and encoders.
 import { ToolError } from '../../src/errors.ts';
-import type { Graphics, PdfAssets, PdfReader, Platform, Surface } from '../../src/platform.ts';
+import type { Graphics, OpenPgp, PdfAssets, PdfReader, Platform, Surface } from '../../src/platform.ts';
 
 function create(width: number, height: number): Surface {
   const canvas = new OffscreenCanvas(width, height);
@@ -107,4 +107,12 @@ async function icons(): Promise<string> {
   return response.text();
 }
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange, wordList, babyNames, icons };
+// OpenPGP.js (LGPL-3.0-or-later; about 395 KB, 130 KB gzipped): the package's own browser build, emitted
+// byte for byte as a file of its own (not bundled or re-minified) and imported when a PGP tool first runs.
+// The path is relative because the package's exports map does not list its dist files.
+let pgp: Promise<OpenPgp> | undefined;
+const openpgp = () => (pgp ??= import('../../node_modules/openpgp/dist/openpgp.min.mjs?url')
+  .then((url) => import(/* @vite-ignore */ url.default) as Promise<OpenPgp>)
+  .catch((error: unknown) => { pgp = undefined; throw error; }));
+
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pwnedRange, wordList, babyNames, icons, openpgp };

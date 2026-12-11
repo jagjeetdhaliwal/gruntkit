@@ -5,6 +5,7 @@ import { strToU8, zipSync } from 'fflate';
 import { PDFDocument, degrees } from 'pdf-lib';
 import { SVG, download, expect, makePdf, makePng, onPage, openPage, pngPixel, pngSize, test, wholePage } from './helpers.ts';
 import { pdfColours, pdfText } from './pdf-read.ts';
+import { rar5 } from '../../src/examples/rar-samples.ts';
 
 const status = (page: Page): Locator => page.locator('.app [role=status]').first();
 /** The value cell of the table row headed `label`. */
@@ -1478,6 +1479,28 @@ test('comic-reader pages through a CBZ in natural order, singly and as spreads',
   await page.getByRole('button', { name: 'Next page' }).click();
   await expect(page.getByText('Page 4 of 4')).toBeVisible();
   await expect(comic.getByRole('img', { name: 'p10.png' })).toBeVisible();
+});
+
+test('comic-reader opens a CBR (RAR) comic with libarchive', async ({ page }) => {
+  await openPage(page, '/comic-reader');
+  const png = () => new Uint8Array(makePng(30, 40));
+  const wasm = page.waitForResponse((response) => /\.wasm$/.test(new URL(response.url()).pathname));
+  const cbr = Buffer.from(rar5([{ path: 'b/p2.png', bytes: png() }, { path: 'b/p1.png', bytes: png() }, { path: 'b/notes.txt', bytes: strToU8('hi') }]));
+  await page.getByLabel('Comic file').setInputFiles({ name: 'issue.cbr', mimeType: 'application/vnd.comicbook-rar', buffer: cbr });
+  await expect(status(page)).toHaveText('issue.cbr: 2 pages.');
+  expect((await wasm).ok()).toBe(true);
+  await expect(page.getByRole('region', { name: 'Comic page' }).getByRole('img', { name: 'p1.png' })).toBeVisible();
+  await page.getByLabel('Comic file').setInputFiles({ name: 'bad.cbr', mimeType: 'application/vnd.comicbook-rar', buffer: Buffer.from('Rar!\x1a\x07\x00broken') });
+  await expect(status(page)).toHaveText(/^bad\.cbr: bad\.cbr .*(damaged|could not be read)/);
+});
+
+test('the RAR, 7-Zip and PGP examples pass in the browser, each library loaded on its own', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('response', (response) => { if (/\.(js|wasm)$/.test(new URL(response.url()).pathname)) scripts.push(new URL(response.url()).pathname); });
+  await page.goto('/selftest/7z-extract,rar-to-zip,cbz-to-pdf,pgp-encrypt,pgp-verify,pgp-key-generator');
+  await expect(page.getByRole('status')).toContainText(/\d+ passed, 0 failed/, { timeout: 60_000 });
+  expect(scripts.some((path) => /openpgp/.test(path))).toBe(true);
+  expect(scripts.some((path) => /libarchive.*\.wasm$/.test(path))).toBe(true);
 });
 
 test('manga-reader opens the comic reader reading right to left', async ({ page }) => {

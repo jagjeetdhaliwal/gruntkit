@@ -10,10 +10,10 @@ export const epubReaderMeta: AppMeta = {
 
 export const comicReaderMeta: AppMeta = {
   id: 'comic-reader',
-  name: 'Comic Reader (CBZ)',
-  description: 'Read CBZ comics page by page or as two-page spreads, with right-to-left order for manga and arrow-key page turns.',
+  name: 'Comic Reader (CBZ, CBR)',
+  description: 'Read CBZ, CBR and CB7 comics page by page or as two-page spreads, with right-to-left order for manga and arrow-key page turns.',
   category: 'files',
-  keywords: ['cbz reader', 'comic reader', 'manga reader', 'open cbz', 'comic book viewer', 'cbz viewer'],
+  keywords: ['cbz reader', 'cbr reader', 'comic reader', 'manga reader', 'open cbz', 'open cbr', 'comic book viewer', 'cb7'],
 };
 
 export const modelViewerMeta: AppMeta = {

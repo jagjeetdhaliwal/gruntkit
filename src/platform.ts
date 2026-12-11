@@ -25,6 +25,9 @@ export interface Graphics {
   encode(surface: Surface, format: ImageFormat, quality?: number): Promise<Uint8Array>;
 }
 
+/** OpenPGP.js (LGPL-3.0-or-later), loaded unmodified; see src/data/README.md. */
+export type OpenPgp = typeof import('openpgp');
+
 /** The pdf.js library, which reads and renders PDFs. Each platform loads its own build. */
 export type PdfReader = typeof import('pdfjs-dist');
 
@@ -61,6 +64,11 @@ export interface Platform {
   wordList?: () => Promise<string>;
   /** US baby-name counts from the SSA in compact text form (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
   babyNames?: () => Promise<string>;
+  /**
+   * OpenPGP.js, loaded on first use: the package's own Node build in Node; on the website, the package's
+   * browser build served byte for byte as a separate file.
+   */
+  openpgp?: () => Promise<OpenPgp>;
   /** The Lucide icon set in compact text form (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
   icons?: () => Promise<string>;
 }

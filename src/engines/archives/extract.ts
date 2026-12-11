@@ -1,0 +1,89 @@
+// Open RAR and 7-Zip archives (and the other formats libarchive reads), and repack
+// them as ZIP. The reading is done by libarchive; see libarchive.ts.
+import { zipSync, type Zippable } from 'fflate';
+import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { describeSize, splitName, wholeNumber } from '../files/util.ts';
+import { archiveKind, readArchive, type ArchiveItem } from './libarchive.ts';
+import { flatNames, globToRegExp, safePath } from './tar.ts';
+
+export const ARCHIVE_ACCEPT = ['.rar', '.7z', '.cbr', '.cb7', '.cab', '.iso', '.xar', '.lzh', '.lha', 'application/vnd.rar', 'application/x-rar-compressed', 'application/x-7z-compressed'];
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function summary(file: FileData, items: ArchiveItem[]): string {
+  const files = items.filter((i) => i.type === 'file');
+  const total = files.reduce((s, i) => s + i.size, 0);
+  return `${file.name}: ${archiveKind(file.bytes)} archive, ${count(files.length, 'file', 'files')}, ${count(items.length - files.length, 'other entry', 'other entries')}, ${describeSize(total)}`;
+}
+
+export const archiveExtract: Engine = {
+  id: 'archive-extract',
+  outputsFiles: true,
+  params: {
+    input: { type: 'file', description: 'A .rar (RAR 4 or 5), .7z, .cab, .iso, .xar or .lzh archive. Password-protected RAR and 7-Zip archives are not supported.', required: true, accept: ARCHIVE_ACCEPT },
+    mode: { type: 'enum', values: ['list', 'extract'], description: 'List the entries or extract the files.', default: 'extract' },
+    filter: { type: 'string', description: 'Only entries whose path matches this pattern (* any characters, ? one), such as "*.txt" or "docs/*". Empty = all.', default: '' },
+  },
+  async run({ input, mode, filter }) {
+    const file = input as FileData;
+    const pattern = filter ? globToRegExp(filter) : null;
+    const all = await readArchive(file, { extract: mode === 'extract', want: (path) => !pattern || pattern.test(path) });
+    const chosen = pattern ? all.filter((i) => pattern.test(i.path)) : all;
+    if (pattern && chosen.length === 0) throw new ToolError(`No entry matches "${filter}"`);
+    const head = summary(file, chosen);
+    const kind = archiveKind(file.bytes);
+    if (mode === 'list') {
+      const width = Math.max(4, ...chosen.map((i) => String(i.size).length));
+      return {
+        text: [head, ...chosen.map((i) => `${String(i.size).padStart(width)}  ${i.path}`)].join('\n'),
+        data: { format: kind, entries: chosen.map(({ path, type, size }) => ({ path, type, size })) },
+      };
+    }
+    const files = chosen.filter((i) => i.type === 'file');
+    if (files.length === 0) throw new ToolError('There are no files to extract (only folders or links)');
+    const names = flatNames(files.map((i) => i.path));
+    return {
+      text: [head, ...files.map((i, n) => `${i.path}${names[n] === i.path ? '' : ` -> ${names[n]}`}  ${i.size} bytes`)].join('\n'),
+      data: { format: kind, files: files.map((i, n) => ({ path: i.path, name: names[n], size: i.size })) },
+      files: files.map((i, n) => ({ name: names[n]!, type: 'application/octet-stream', bytes: i.bytes! })),
+    };
+  },
+};
+
+export const archiveToZip: Engine = {
+  id: 'archive-to-zip',
+  outputsFiles: true,
+  params: {
+    input: { type: 'file', description: 'A .rar (RAR 4 or 5) or .7z archive, or a .cbr or .cb7 comic. Password-protected archives are not supported.', required: true, accept: ARCHIVE_ACCEPT },
+    level: { type: 'number', description: 'Deflate level for the ZIP: 0 stores without compressing, 9 is smallest and slowest.', default: 6 },
+  },
+  async run({ input, level }) {
+    const file = input as FileData;
+    wholeNumber(level, 'level', 0, 9);
+    const items = await readArchive(file, { extract: true });
+    const files = items.filter((i) => i.type === 'file');
+    if (files.length === 0) throw new ToolError(`${file.name} holds no files to repack`);
+    // Folders and paths are kept; a fixed date (the earliest ZIP can hold) makes the same input give the same ZIP.
+    const mtime = new Date(1980, 0, 1, 0, 0, 0);
+    const tree: Zippable = {};
+    const taken = new Set<string>();
+    const paths = files.map((i) => {
+      let path = safePath(i.path);
+      const [stem, ext] = splitName(path);
+      for (let n = 2; taken.has(path); n++) path = `${stem}-${n}${ext}`;
+      taken.add(path);
+      tree[path] = [i.bytes!, { level: level as 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9, mtime }];
+      return path;
+    });
+    const bytes = zipSync(tree);
+    const [stem, ext] = splitName(file.name);
+    const comic = /^\.cb[r7]$/i.test(ext);
+    const name = `${stem}.${comic ? 'cbz' : 'zip'}`;
+    const total = files.reduce((s, i) => s + i.size, 0);
+    return {
+      text: [`${file.name} (${archiveKind(file.bytes)}) -> ${name}: ${count(files.length, 'file', 'files')}, ${describeSize(total)} -> ${describeSize(bytes.length)}`, ...paths.map((p, n) => `${p}  ${files[n]!.size} bytes`)].join('\n'),
+      data: { format: archiveKind(file.bytes), name, files: files.length, size: bytes.length, uncompressedSize: total, paths },
+      files: [{ name, type: comic ? 'application/vnd.comicbook+zip' : 'application/zip', bytes }],
+    };
+  },
+};

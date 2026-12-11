@@ -5,6 +5,7 @@ import { enigma } from '../engines/ciphers/enigma.ts';
 import { homoglyphDetector } from '../engines/ciphers/homoglyph.ts';
 import { cipherIdentifier } from '../engines/ciphers/identify.ts';
 import { otpauthQr } from '../engines/ciphers/otpauth.ts';
+import { pgpEncrypt, pgpKeyGen, pgpSignVerify } from '../engines/ciphers/pgp.ts';
 import { rsaTool } from '../engines/ciphers/rsa.ts';
 import { shamir } from '../engines/ciphers/shamir.ts';
 import { steganography } from '../engines/ciphers/stego.ts';
@@ -35,6 +36,15 @@ export const ciphersTools: Tool[] = [
   defineTool(rsaTool, { id: 'rsa-encrypt', name: 'RSA Encrypt, Decrypt, Sign and Verify', category: 'security',
     description: 'Encrypt a short message with an RSA public key (OAEP) and decrypt it with the private key, or sign text and verify signatures with PKCS #1 v1.5 or PSS. Keys are PEM.',
     keywords: ['rsa', 'rsa encryption', 'oaep', 'rsa signature', 'public key encryption', 'pem', 'verify signature'] }),
+  defineTool(pgpEncrypt, { id: 'pgp-encrypt', name: 'PGP Encrypt and Decrypt', category: 'security',
+    description: 'Encrypt a message to someone\'s OpenPGP public key or with a password, or decrypt one with your private key, compatible with GnuPG. Uses OpenPGP.js (LGPL-3.0).',
+    keywords: ['pgp', 'gpg', 'openpgp', 'pgp encrypt', 'pgp decrypt', 'gnupg', 'encrypt email', 'public key encryption'] }),
+  defineTool(pgpSignVerify, { id: 'pgp-verify', name: 'PGP Sign and Verify', category: 'security',
+    description: 'Check a PGP signature (clear-signed, detached or inside a message) against the signer\'s public key, or sign text with your private key. Uses OpenPGP.js (LGPL-3.0).',
+    keywords: ['pgp signature', 'gpg verify', 'verify signature', 'clearsign', 'detached signature', 'pgp sign', 'openpgp'] }),
+  defineTool(pgpKeyGen, { id: 'pgp-key-generator', name: 'PGP Key Generator', category: 'security',
+    description: 'Make an OpenPGP key pair for GnuPG, email and Git signing: Curve25519 or RSA, with a passphrase and a revocation certificate. Uses OpenPGP.js (LGPL-3.0).',
+    keywords: ['pgp key', 'gpg key', 'generate pgp key', 'openpgp key pair', 'gpg --gen-key', 'public key', 'revocation certificate'] }),
   defineTool(shamir, { id: 'shamir-secret-sharing', name: 'Shamir Secret Sharing', category: 'security',
     description: 'Split a secret, such as a recovery phrase or key, into shares so that any chosen number of them (3 of 5, say) recover it and fewer reveal nothing; or combine shares to get it back.',
     keywords: ['shamir', 'secret sharing', 'sss', 'split secret', 'threshold', 'key backup', 'seed phrase backup'] }),

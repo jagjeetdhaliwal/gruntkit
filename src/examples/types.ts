@@ -53,6 +53,11 @@ export interface Example {
   /** Arguments; a file argument is `{ fixture: name }` or an array of them. */
   args: Record<string, unknown>;
   expect: Expect;
+  /**
+   * Run the same tool again on this result's text, put into argument `into`, and check that result too.
+   * For output that is random by nature, such as encryption: the round trip is what gets checked.
+   */
+  then?: { args: Record<string, unknown>; into: string; expect: Expect };
   /** Where the expected value comes from when it was checked against something independent (e.g. "RFC 6238 vector", "shasum"). */
   source?: string;
 }
