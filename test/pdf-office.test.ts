@@ -4,7 +4,8 @@ import { strToU8, zipSync } from 'fflate';
 import { PDFDocument } from 'pdf-lib';
 import { extractText } from '../src/engines/pdf/text.ts';
 import { formatNumber } from '../src/engines/office/numfmt.ts';
-import { parseDocument } from '../src/engines/office/html.ts';
+import { parseColor, parseDocument } from '../src/engines/office/html.ts';
+import { need } from '../src/platform.ts';
 import { nodePlatform } from '../src/node/platform.ts';
 import { ToolError, runTool, type FileData } from '../src/registry.ts';
 import { pdfOfficeTools } from '../src/tools/pdf-office.ts';
@@ -339,6 +340,66 @@ test('html-to-pdf: the stated subset', async () => {
   assert.equal(data.externalImages, 1);
   assert.equal(data.tables, 1);
   assert.equal(doc.getTitle(), 'Guide & Notes');
+});
+
+/** Each text item of each page: its text, left x, size and font family (from pdf.js). */
+async function items(pdf: FileData): Promise<{ str: string; x: number; y: number; width: number; size: number; family: string }[][]> {
+  const pdfjs = await need(platform, 'pdfReader')();
+  const task = pdfjs.getDocument({ data: pdf.bytes.slice(), verbosity: 0, useSystemFonts: false, disableFontFace: true });
+  const doc = await task.promise;
+  const pages = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const content = await (await doc.getPage(n)).getTextContent();
+    const styles = content.styles as Record<string, { fontFamily: string }>;
+    pages.push((content.items as { str: string; transform: number[]; width: number; fontName: string }[])
+      .filter((item) => item.str.trim() !== '')
+      .map((item) => ({ str: item.str, x: item.transform[4]!, y: item.transform[5]!, width: item.width, size: Math.hypot(item.transform[2]!, item.transform[3]!), family: styles[item.fontName]?.fontFamily ?? '' })));
+  }
+  await task.destroy();
+  return pages;
+}
+
+test('html-to-pdf: inline styles for alignment, size, family, colour, table widths and centring, and page breaks', async () => {
+  const html = `<p style="text-align:center">Mid</p><p style="text-align:right">Right</p><p>Left</p>
+    <p><span style="font-size:22pt">Big</span> <span style="font-family:'Times New Roman',serif">Serif</span> <span style="color:#c00000;background:url(http://example.com/x)">Red</span></p>
+    <p style="text-align:justify">${'word '.repeat(60)}end</p>
+    <table style="margin-left:auto;margin-right:auto"><colgroup><col style="width:100pt"><col style="width:50pt"></colgroup>
+    <tr><td colspan="2" style="background-color:#ddebf7">Wide</td></tr><tr><td>Cola</td><td>Colb</td></tr></table>
+    <hr style="page-break-after:always"><p>Next page</p>`;
+  const { pdf, pages, data } = await convert('html-to-pdf', { input: html });
+  assert.equal(pages.length, 2, 'the page break starts a new page');
+  assert.equal(pages[1], 'Next page');
+  assert.equal(data.tables, 1);
+  const [page] = await items(pdf);
+  const find = (str: string) => page!.find((item) => item.str.startsWith(str))!;
+  const width = 595.28, margin = 54;
+  const mid = find('Mid');
+  assert.ok(Math.abs(mid.x + mid.width / 2 - width / 2) < 1, `centred: ${mid.x}`);
+  const right = find('Right');
+  assert.ok(Math.abs(right.x + right.width - (width - margin)) < 1, `right-aligned: ${right.x + right.width}`);
+  assert.ok(Math.abs(find('Left').x - margin) < 0.5);
+  assert.ok(Math.abs(find('Big').size - 22) < 0.1, `22pt: ${find('Big').size}`);
+  assert.ok(Math.abs(find('Red').size - 11) < 0.1);
+  assert.match(find('Serif').family, /serif/i);
+  assert.doesNotMatch(find('Red').family, /^serif$/i);
+  // Justified: the first line of the long paragraph reaches the right margin; its last line does not.
+  const lines = page!.filter((item) => item.str.startsWith('word'));
+  assert.ok(lines.length >= 3);
+  for (const line of lines.slice(0, -1)) assert.ok(Math.abs(line.x + line.width - (width - margin)) < 1.5, `justified line ends at ${line.x + line.width}`);
+  const end = lines.at(-1)!;
+  assert.ok(end.str.endsWith('end') && end.x + end.width < width - margin - 20);
+  // The table is 150pt wide and centred, with the given column widths.
+  const cola = find('Cola'), colb = find('Colb');
+  assert.ok(Math.abs(colb.x - cola.x - 100) < 1, `col widths: ${colb.x - cola.x}`);
+  assert.ok(Math.abs(cola.x - (width - 150) / 2) < 8, `centred table starts near ${(width - 150) / 2}: ${cola.x}`);
+});
+
+test('html-to-pdf: colours are read from a fixed set of forms only', () => {
+  assert.deepEqual(parseColor('#c00000'), [192 / 255, 0, 0]);
+  assert.deepEqual(parseColor('#0f0'), [0, 1, 0]);
+  assert.deepEqual(parseColor('rgb(255, 0, 0)'), [1, 0, 0]);
+  assert.deepEqual(parseColor('Red'), [1, 0, 0]);
+  for (const bad of ['url(http://example.com/x)', 'expression(alert(1))', '#12345', 'rgb(1,2)', 'var(--x)', '', undefined]) assert.equal(parseColor(bad), undefined, String(bad));
 });
 
 test('html-to-pdf: unsupported characters', async () => {

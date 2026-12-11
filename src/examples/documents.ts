@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { writeCfb, type CfbInput } from '../engines/files/cfb.ts';
 import { compressRtf } from '../engines/office/rtf-compressed.ts';
 import { addFixture } from './fixtures.ts';
+import { RTF_TABLE } from './rtf-samples.ts';
 import type { Examples } from './types.ts';
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
@@ -139,6 +140,16 @@ const rtfOnlyMsg = (rtf: string): CfbInput => ({
 });
 addFixture('msg-rtf', async () => ({ name: 'budget.msg', type: 'application/vnd.ms-outlook', bytes: writeCfb(rtfOnlyMsg(RTF_FROM_HTML)) }));
 addFixture('msg-rtf-native', async () => ({ name: 'notes.msg', type: 'application/vnd.ms-outlook', bytes: writeCfb(rtfOnlyMsg(RTF_NATIVE)) }));
+addFixture('msg-rtf-table', async () => ({ name: 'sales.msg', type: 'application/vnd.ms-outlook', bytes: writeCfb(rtfOnlyMsg(RTF_TABLE)) }));
+
+const TABLE_HTML = `<p>Sales by region:</p>
+<table style="border-collapse:collapse;margin-left:auto;margin-right:auto">
+<colgroup><col style="width:72pt"><col style="width:72pt"><col style="width:72pt"></colgroup>
+<tr><td rowspan="2" style="background-color:#ddebf7;text-align:center"><b>Quarter</b></td><td colspan="2" style="background-color:#ddebf7;text-align:center"><b>Sales</b></td></tr>
+<tr><td style="background-color:#ddebf7;text-align:center">North</td><td style="background-color:#ddebf7;text-align:center">South</td></tr>
+<tr><td style="border-bottom:0.75pt double #000000">Q1</td><td style="border-bottom:0.75pt double #000000;text-align:right">120</td><td style="border-bottom:0.75pt double #000000;text-align:right">95</td></tr>
+</table>
+<p>Totals follow.</p>`;
 
 // Five pages of dense text, each about 4 kB saved on its own, for splitting by size.
 addFixture('pdf-dense', async () => {
@@ -193,6 +204,16 @@ export const documentsExamples: Examples = {
       },
       source: 'MS-OXRTFCP and MS-OXRTFEX; the HTML then takes the same path as any email HTML (no scripts, no CSS, nothing fetched)',
     },
+    {
+      title: 'an Outlook .msg whose RTF body is a table with merged and shaded cells',
+      args: { input: { fixture: 'msg-rtf-table' } },
+      expect: {
+        contains: ['Body: HTML, converted from the compressed RTF body'],
+        data: { body: 'html', bodySource: 'rtf' },
+        files: { count: 1, type: 'application/pdf', pdfText: ['Sales by region:', 'Quarter', 'Sales', 'North', 'South', 'Q1', '120', '95', 'Totals follow.'] },
+      },
+      source: 'the table is laid out with its column widths, colspan, rowspan, shading and centring; checked by rendering the page',
+    },
   ],
   'msg-viewer': [
     {
@@ -226,6 +247,15 @@ export const documentsExamples: Examples = {
       },
     },
     {
+      title: 'a message whose RTF body is a table: tab-separated in the text, a real table in the saved HTML',
+      args: { input: { fixture: 'msg-rtf-table' }, saveBody: true },
+      expect: {
+        contains: ['\n\nSales by region:\nQuarter\tSales\n\tNorth\tSouth\nQ1\t120\t95\nTotals follow.'],
+        data: { bodySource: 'rtf-text', htmlSource: 'rtf' },
+        files: { count: 1, type: 'text/html', contains: [TABLE_HTML] },
+      },
+    },
+    {
       title: 'an .eml, with the body saved as a file',
       args: { input: { fixture: 'eml' }, attachments: false, saveBody: true },
       expect: { contains: ['Subject: Quarterly report – draft', 'Attachments: q1–figures.csv (text/csv, 23 bytes)', 'The figures are attached. Café at 10?'], files: { count: 1, type: 'text/html', contains: ['cid:logo@example.org'] } },
@@ -236,7 +266,7 @@ export const documentsExamples: Examples = {
       title: 'ordinary RTF: code pages 1252 and 1250, \\u escapes, bold, italic, underline, a link, a tab and a line break',
       args: { input: { fixture: 'rtf' } },
       expect: {
-        text: '<p>Café for €5, <b>bold</b>, <i>italic</i> and <u>underlined</u>.</p>\n<p>Zażółć € 😀 <br>second line&nbsp;&nbsp;&nbsp;&nbsp;tabbed</p>\n'
+        text: '<p>Café for €5, <b>bold</b>, <i>italic</i> and <u>underlined</u>.</p>\n<p><span style="font-family:\'Arial CE\',sans-serif">Zażółć</span> € 😀 <br>second line&nbsp;&nbsp;&nbsp;&nbsp;tabbed</p>\n'
           + '<p><a href="https://example.com/?a=1&amp;b=2">example</a> &lt;not a tag&gt;</p>',
         data: { source: 'rtf', codepage: 1252, images: 0 },
       },
@@ -266,6 +296,78 @@ export const documentsExamples: Examples = {
         files: { count: 1, type: 'text/html', contains: ['<p>hello world</p>'] },
       },
       source: 'MS-OXRTFCP 3.1.1, whose compressed bytes decompress to "{\\rtf1\\ansi\\ansicpg1252\\pard hello world}" CR LF',
+    },
+    {
+      title: 'a table with cells merged across (\\clmgf, \\clmrg) and down (\\clvmgf, \\clvmrg), shading, a double bottom border and a centred row',
+      args: { input: { fixture: 'rtf-table' } },
+      expect: { text: TABLE_HTML, data: { source: 'rtf', tables: 1 } },
+      source: '\\cellx1440 = 1 inch = 72pt; \\clcbpat2 = colour 2 of \\colortbl = #ddebf7; \\brdrw15 = 15 twips = 0.75pt',
+    },
+    {
+      title: 'nested lists from \\listtable: bullets around a lettered sub-list, then numbers from 3, with the \\listtext markers dropped',
+      args: { input: { fixture: 'rtf-lists' } },
+      expect: {
+        text: '<ul><li>Fruit<ol type="a"><li>Apples</li><li>Pears</li></ol></li><li>Vegetables</li></ul>\n<p>Steps:</p>\n<ol start="3"><li>Wash</li><li>Cut</li></ol>',
+      },
+      source: '\\levelnfc23 = bullet, \\levelnfc4 = lower-case letter, \\levelnfc0 = decimal; \\levelstartat3',
+    },
+    {
+      title: 'fonts, sizes and colours: serif and monospaced runs, red, highlighted and big blue text, superscript, subscript, small caps and capitals',
+      args: { input: { fixture: 'rtf-fonts' } },
+      expect: {
+        text: `<p>Plain, <span style="font-family:'Times New Roman',serif">serif</span>, <span style="font-family:'Courier New',monospace;font-size:10pt">code</span>, `
+          + '<span style="color:#c00000">red</span>, <span style="background-color:#ffff00">marked</span>, <span style="font-size:16pt;color:#0070c0"><b>big blue</b></span>, '
+          + 'x<sup>2</sup> H<sub>2</sub>O, <span style="font-variant:small-caps">Small Caps</span> and <span style="text-transform:uppercase">loud</span>.</p>',
+      },
+      source: '\\fs20 = 10pt and \\fs32 = 16pt (half-points); \\red192\\green0\\blue0 = #c00000',
+    },
+    {
+      title: 'centred, justified and right-aligned paragraphs with indents and spacing',
+      args: { input: { fixture: 'rtf-align' } },
+      expect: {
+        text: '<p style="text-align:center;margin-bottom:12pt">A centred title</p>\n'
+          + '<p style="text-align:justify;margin-left:36pt;margin-right:36pt;text-indent:18pt">Justified text fills each line to both margins, except the last line of the paragraph, which stays at the left as usual.</p>\n'
+          + '<p style="text-align:right;line-height:1.5">Right, at one and a half lines</p>',
+      },
+      source: '\\sa240 = 12pt, \\li720 = 36pt, \\fi360 = 18pt; \\sl360\\slmult1 = 360/240 lines',
+    },
+    {
+      title: 'a header, a footer, two footnotes (numbered notes at the end), a page break and a rule',
+      args: { input: { fixture: 'rtf-notes' } },
+      expect: {
+        text: '<p><b>Header:</b></p>\n<p style="text-align:right">Draft</p>\n<hr>\n<p>The sky is blue.<sup>1</sup></p>\n<p>Water is wet.<sup>2</sup></p>\n'
+          + '<hr style="page-break-after:always">\n<p>After the break.</p>\n<hr>\n<p>End.</p>\n<hr>\n<p><b>Footer:</b></p>\n<p style="text-align:center">Page 1</p>\n'
+          + '<hr>\n<ol><li>Rayleigh scattering.</li><li>Mostly.</li></ol>',
+      },
+    },
+    {
+      title: 'a report saved by Word: style sheet headings, a \\listtable list, a header, a bordered table and a mailto link',
+      args: { input: { fixture: 'rtf-word' } },
+      expect: {
+        contains: [
+          `<p><b>Header:</b></p>\n<p style="text-align:right">Confidential</p>\n<hr>\n<h1 style="margin-top:12pt"><span style="font-family:'Calibri Light',sans-serif;font-size:16pt;color:#2f5496">Quarterly plan</span></h1>`,
+          '<ul><li style="margin-bottom:8pt;line-height:1.08">Ship the reader<ol type="a"><li style="margin-bottom:8pt;line-height:1.08">Write the tests <b>first</b></li></ol></li><li style="margin-bottom:8pt;line-height:1.08">Hire two people</li></ul>',
+          `<h2 style="margin-top:2pt"><span style="font-family:'Calibri Light',sans-serif;font-size:13pt;color:#2f5496">Owners</span></h2>`,
+          '<td style="border-top:0.25pt solid #000000;border-right:0.25pt solid #000000;border-bottom:0.25pt solid #000000;border-left:0.25pt solid #000000;background-color:#f2f2f2"><b>Task</b></td>',
+          '<p style="margin-bottom:8pt;line-height:1.08">Questions to <a href="mailto:ada@example.com"><span style="color:#0000ff"><u>Ada</u></span></a>.</p>',
+        ],
+        matches: '^(?![\\s\\S]*(Ada Lovelace|Normal|heading 1|Symbol|504b03|wordml|\uf0b7))',
+        data: { source: 'rtf', tables: 1, images: 0 },
+      },
+      source: 'Written by hand after the RTF 1.9.1 specification and the way Word 2016 lays out its files; \\*\\defchp sets Calibri 11pt as the base, so only other runs carry a font',
+    },
+    {
+      title: 'a note saved by WordPad: \\pn bullets and numbers, colours and a centred title',
+      args: { input: { fixture: 'rtf-wordpad' } },
+      expect: {
+        contains: [
+          '<p style="text-align:center;margin-bottom:10pt;line-height:1.15"><span style="font-size:16pt"><b>Meeting notes</b></span></p>',
+          '<span style="font-size:11pt;color:#ff0000">Alan</span>',
+          '<ul><li style="margin-bottom:10pt;line-height:1.15"><span style="font-size:11pt">Budget approved</span></li>',
+          '<ol><li style="margin-bottom:10pt;line-height:1.15"><span style="font-size:11pt">Send the minutes</span></li>',
+        ],
+        matches: '^(?![\\s\\S]*(·|Riched20))',
+      },
     },
     {
       title: 'a damaged compressed body is refused',

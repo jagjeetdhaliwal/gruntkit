@@ -194,3 +194,59 @@ test('rtf-to-text reads a MELA (uncompressed) body and an .rtf file with \\fromh
   assert.equal(result.files![0]!.name, 'body.txt');
   assert.deepEqual((result.data as { compressed: unknown }).compressed, { type: 'MELA', compressedBytes: stored.length, rawBytes: 35, crc: '0x00000000' });
 });
+
+const html = (rtf: string) => readRtf(bytes(rtf)).html;
+
+test('ordinary RTF: nested tables, merges that cross rows, rows left open, and a footnote in a cell', () => {
+  // \itap2 with \nestcell and \nestrow (row properties in \*\nesttableprops); \nonesttables is the stand-in for old readers.
+  assert.equal(html('{\\rtf1\\ansi\\trowd\\cellx2000\\cellx4000\\pard\\intbl A\\cell \\pard\\intbl\\itap2 x\\nestcell y\\nestcell'
+    + '{\\*\\nesttableprops\\trowd\\cellx1000\\cellx2000\\nestrow}{\\nonesttables\\par}\\pard\\intbl after\\cell\\row}'),
+  '<table style="border-collapse:collapse">\n<colgroup><col style="width:100pt"><col style="width:100pt"></colgroup>\n<tr><td>A</td><td>'
+    + '<table style="border-collapse:collapse">\n<colgroup><col style="width:50pt"><col style="width:50pt"></colgroup>\n<tr><td>x</td><td>y</td></tr>\n</table>\n'
+    + '<p>after</p></td></tr>\n</table>');
+  // A cell merged down; the merged cell's text (empty) is dropped.
+  assert.equal(html('{\\rtf1\\ansi\\trowd\\clvmgf\\cellx1000\\cellx2000\\intbl a\\cell b\\cell\\row\\trowd\\clvmrg\\cellx1000\\cellx2000\\intbl\\cell c\\cell\\row}'),
+    '<table style="border-collapse:collapse">\n<colgroup><col style="width:50pt"><col style="width:50pt"></colgroup>\n'
+    + '<tr><td rowspan="2">a</td><td>b</td></tr>\n<tr><td>c</td></tr>\n</table>');
+  // A document that ends without \row still shows its cells.
+  assert.match(html('{\\rtf1\\ansi\\trowd\\cellx1000\\cellx2000\\intbl a\\cell b\\cell}')!, /<tr><td>a<\/td><td>b<\/td><\/tr>/);
+  // Cells with no \trowd at all still make a row.
+  assert.match(html('{\\rtf1\\ansi\\intbl a\\cell b\\cell\\row}')!, /<tr><td>a<\/td><td>b<\/td><\/tr>/);
+  const notes = readRtf(bytes('{\\rtf1\\ansi\\trowd\\cellx1000\\intbl a{\\super\\chftn}{\\footnote{\\super\\chftn} note}\\cell\\row}'));
+  assert.match(notes.html!, /<td>a<sup>1<\/sup><\/td>[\s\S]*<hr>\n<ol><li>note<\/li><\/ol>$/);
+  assert.equal(notes.text, 'a1\n[1] note');
+  assert.equal(notes.tables, 1);
+});
+
+test('ordinary RTF: values from the document never reach a style attribute unchecked', () => {
+  // A font name with quotes and markup, colours out of range (clamped), indexes past the colour table (no colour) and a huge size.
+  const out = html("{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Arial;}{\\f1 Ev\\'27il\" x:url(a)</style><script>;}}{\\colortbl;\\red999\\green-5\\blue128;}"
+    + '\\f1\\fs99999\\cf1 a<b>{\\cf7 c}{\\cf0\\highlight9 d}\\par}');
+  assert.equal(out, '<p><span style="font-family:\'Evil xurlastylescript\';font-size:1638pt;color:#ff0080">a&lt;b&gt;</span>'
+    + '<span style="font-family:\'Evil xurlastylescript\';font-size:1638pt">cd</span></p>');
+  // Hidden text, field instructions and the \listtext and \pntext stand-ins are not shown.
+  assert.equal(readRtf(bytes('{\\rtf1\\ansi a{\\v secret}b{\\listtext 1.\\tab}{\\pntext 2.\\tab}\\par}')).text, 'ab');
+});
+
+test('ordinary RTF: \\pn lists, headings from the style sheet or \\outlinelevel, rules and linked pictures', () => {
+  assert.equal(html('{\\rtf1\\ansi{\\pntext IV.\\tab}{\\*\\pn\\pnlvlbody\\pnucrm\\pnstart4{\\pntxta .}}one\\par{\\pntext V.\\tab}two\\par\\pard after\\par}'),
+    '<ol start="4" type="I"><li>one</li><li>two</li></ol>\n<p>after</p>');
+  assert.equal(readRtf(bytes('{\\rtf1\\ansi{\\*\\pn\\pnlvlbody\\pnucrm\\pnstart4}one\\par}')).text, 'IV. one');
+  assert.equal(html('{\\rtf1\\ansi{\\stylesheet{\\s0 Normal;}{\\s3\\outlinelevel2 Custom;}{\\s4 Heading 4;}}\\pard\\s3 Three\\par\\pard\\s4 Four\\par\\pard\\outlinelevel0 One\\par\\pard\\outlinelevel9 Body\\par}'),
+    '<h3>Three</h3>\n<h4>Four</h4>\n<h1>One</h1>\n<p>Body</p>');
+  assert.equal(html('{\\rtf1\\ansi x\\par\\pard\\brdrb\\brdrs\\brdrw10\\par y\\par}'), '<p>x</p>\n<hr>\n<p>y</p>');
+  // A linked picture is only mentioned: no img, and its address does not appear in the HTML.
+  const linked = readRtf(bytes('{\\rtf1\\ansi before {\\field{\\*\\fldinst INCLUDEPICTURE "http://example.com/track.png" \\\\d}{\\fldrslt }} after\\par}'));
+  assert.equal(linked.html, '<p>before  after</p>');
+  assert.deepEqual(linked.notes, ['a linked picture (http://example.com/track.png) is not fetched; only a copy stored in the document is shown']);
+  // A link to anything but http, https or mailto keeps only its text.
+  assert.equal(html('{\\rtf1\\ansi{\\field{\\*\\fldinst HYPERLINK "javascript:alert(1)"}{\\fldrslt click}}\\par}'), '<p>click</p>');
+});
+
+test('ordinary RTF: list numbering continues across other paragraphs and restarts per list', () => {
+  const lists = '{\\*\\listtable{\\list{\\listlevel\\levelnfc0\\levelstartat1}\\listid1}{\\list{\\listlevel\\levelnfc2\\levelstartat1}\\listid2}}'
+    + '{\\*\\listoverridetable{\\listoverride\\listid1\\ls1}{\\listoverride\\listid2\\ls2}}';
+  const result = readRtf(bytes(`{\\rtf1\\ansi${lists}\\pard\\ls1 a\\par b\\par\\pard note\\par\\pard\\ls1 c\\par\\pard\\ls2 i\\par\\pard\\ls9 unknown\\par}`));
+  assert.equal(result.html, '<ol><li>a</li><li>b</li></ol>\n<p>note</p>\n<ol start="3"><li>c</li></ol>\n<ol type="i"><li>i</li></ol>\n<ul><li>unknown</li></ul>');
+  assert.equal(result.text, '1. a\n2. b\nnote\n3. c\ni. i\n• unknown');
+});

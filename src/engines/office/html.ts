@@ -3,7 +3,7 @@ import { decodeEntity } from '../text/html.ts';
 import type { El, Node } from '../text/html.ts';
 import { newPdf, pdfResult, plural } from '../pdf/util.ts';
 import { cellContent, checkPage, cleanBlocks, formatCounter, makeStyle, pageParams, pageSize, renderBlocks, replacedNote, resolveImages, spansText } from './layout.ts';
-import type { Block, CounterKind, Span, TableBlock, TableCell, TextBlock } from './layout.ts';
+import type { Align, Block, CounterKind, Rgb, Span, TableBlock, TableCell, TextBlock } from './layout.ts';
 
 // HTML as a document: a stated subset of elements laid out as headings, paragraphs, lists, tables
 // and images. There is no CSS and nothing is fetched.
@@ -174,6 +174,115 @@ const INLINE_STYLES: Record<string, Partial<Span>> = {
 };
 const LIST_KINDS: Record<string, CounterKind> = { a: 'lowerLetter', A: 'upperLetter', i: 'lowerRoman', I: 'upperRoman', '1': 'decimal' };
 
+// ---------------------------------------------------------------------------
+// Inline styles: a fixed set of properties read from style attributes (and the old font, align and
+// bgcolor attributes). Values are parsed into numbers and enumerations here; nothing else is used.
+
+const NAMED_COLORS: Record<string, string> = {
+  black: '000000', white: 'ffffff', red: 'ff0000', green: '008000', blue: '0000ff', yellow: 'ffff00', gray: '808080', grey: '808080', silver: 'c0c0c0',
+  maroon: '800000', navy: '000080', purple: '800080', teal: '008080', olive: '808000', orange: 'ffa500', lime: '00ff00', aqua: '00ffff', cyan: '00ffff',
+  fuchsia: 'ff00ff', magenta: 'ff00ff', darkred: '8b0000', darkblue: '00008b', darkgreen: '006400', lightgray: 'd3d3d3', lightgrey: 'd3d3d3',
+};
+
+/** A CSS colour (#rgb, #rrggbb, rgb(), a few names) as channels 0-1; transparent and anything else gives undefined. */
+export function parseColor(value: string | undefined): Rgb | undefined {
+  if (!value) return undefined;
+  const v = value.trim().toLowerCase();
+  let hex = NAMED_COLORS[v] ?? (/^#?([0-9a-f]{6})$/.exec(v)?.[1]);
+  const short = /^#([0-9a-f]{3})$/.exec(v)?.[1];
+  if (short) hex = short.split('').map((c) => c + c).join('');
+  if (hex) return [parseInt(hex.slice(0, 2), 16) / 255, parseInt(hex.slice(2, 4), 16) / 255, parseInt(hex.slice(4, 6), 16) / 255];
+  const fn = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(v);
+  if (fn && (fn[4] === undefined || Number(fn[4]) > 0)) return [Math.min(Number(fn[1]), 255) / 255, Math.min(Number(fn[2]), 255) / 255, Math.min(Number(fn[3]), 255) / 255];
+  return undefined;
+}
+
+/** A CSS length in points (pt, px, in, cm, mm; a bare number is pixels); undefined for anything else. */
+function parseLength(value: string | undefined): number | undefined {
+  const m = value ? /^\s*(-?\d+(?:\.\d+)?)\s*(pt|px|in|cm|mm)?\s*$/i.exec(value) : null;
+  if (!m) return undefined;
+  const n = Number(m[1]);
+  const unit = (m[2] ?? 'px').toLowerCase();
+  return unit === 'pt' ? n : unit === 'px' ? n * 0.75 : unit === 'in' ? n * 72 : unit === 'cm' ? (n * 72) / 2.54 : (n * 72) / 25.4;
+}
+
+const FONT_TAG_SIZES = [0, 7.5, 10, 12, 13.5, 18, 24, 36];
+
+function familyOf(value: string): Span['family'] | undefined {
+  const first = value.toLowerCase();
+  if (/mono|courier|consolas|menlo|lucida console/.test(first)) return 'mono';
+  if (/sans-serif|arial|helvetica|verdana|calibri|tahoma|segoe|trebuchet|aptos/.test(first)) return 'sans';
+  if (/serif|times|georgia|garamond|cambria|palatino|book antiqua/.test(first)) return 'serif';
+  return undefined;
+}
+
+interface Css {
+  span: Partial<Span>;
+  align?: Align;
+  indent?: number;
+  breakBefore?: boolean;
+  breakAfter?: boolean;
+  /** For a table: margin-left and margin-right auto. */
+  tableAlign?: 'center' | 'right';
+  background?: Rgb;
+  width?: number;
+}
+
+function readCss(el: El): Css {
+  const css: Css = { span: {} };
+  const span = css.span;
+  const attrs = el.attrs;
+  if (el.name === 'font') {
+    const color = parseColor(attrs.color);
+    if (color) span.color = color;
+    const size = Number.parseInt(attrs.size ?? '', 10);
+    if (size >= 1 && size <= 7) span.size = FONT_TAG_SIZES[size];
+    const family = attrs.face ? familyOf(attrs.face) : undefined;
+    if (family) span.family = family;
+  }
+  const align = (attrs.align ?? '').toLowerCase();
+  if (align === 'left' || align === 'center' || align === 'right' || align === 'justify') css.align = align;
+  if (el.name === 'center') css.align = 'center';
+  if (el.name === 'table' && (align === 'center' || align === 'right')) css.tableAlign = align;
+  const bg = parseColor(attrs.bgcolor);
+  if (bg) css.background = bg;
+  if (attrs.width) css.width = parseLength(attrs.width);
+  const declared = new Map<string, string>();
+  for (const part of (attrs.style ?? '').split(';')) {
+    const colon = part.indexOf(':');
+    if (colon > 0) declared.set(part.slice(0, colon).trim().toLowerCase(), part.slice(colon + 1).replace(/!important/i, '').trim());
+  }
+  for (const [property, value] of declared) {
+    const v = value.toLowerCase();
+    switch (property) {
+      case 'color': { const c = parseColor(v); if (c) span.color = c; break; }
+      case 'background-color': case 'background': { const c = parseColor(v); if (c) { span.background = c; css.background = c; } break; }
+      case 'font-size': { const n = parseLength(v); if (n !== undefined && n > 0) span.size = Math.min(n, 96); break; }
+      case 'font-family': { const f = familyOf(v); if (f) span.family = f; break; }
+      case 'font-weight': if (/^(bold|bolder|[6-9]00)$/.test(v)) span.bold = true; else if (/^(normal|lighter|[1-4]00)$/.test(v)) span.bold = false; break;
+      case 'font-style': if (v === 'italic' || v === 'oblique') span.italic = true; else if (v === 'normal') span.italic = false; break;
+      case 'text-decoration': case 'text-decoration-line':
+        if (v.includes('underline')) span.underline = true;
+        if (v.includes('line-through')) span.strike = true;
+        if (v === 'none') { span.underline = false; span.strike = false; }
+        break;
+      case 'vertical-align': if (v === 'super') span.script = 'super'; else if (v === 'sub') span.script = 'sub'; break;
+      case 'font-variant': if (v === 'small-caps') span.smallCaps = true; break;
+      case 'text-transform': if (v === 'uppercase') span.caps = true; break;
+      case 'text-align': if (v === 'left' || v === 'center' || v === 'right' || v === 'justify') css.align = v; break;
+      case 'margin-left': case 'padding-left': { const n = parseLength(v); if (n !== undefined && n > 0) css.indent = (css.indent ?? 0) + Math.min(n, 300); break; }
+      case 'page-break-before': case 'break-before': if (v === 'always' || v === 'page') css.breakBefore = true; break;
+      case 'page-break-after': case 'break-after': if (v === 'always' || v === 'page') css.breakAfter = true; break;
+      case 'width': { const n = parseLength(v); if (n !== undefined && n > 0) css.width = n; break; }
+    }
+  }
+  if (el.name === 'table' && declared.get('margin-left') === 'auto') css.tableAlign = declared.get('margin-right') === 'auto' ? 'center' : 'right';
+  return css;
+}
+
+/** Elements whose alignment, indent and page breaks apply to the paragraphs inside them. */
+const ALIGNABLE = new Set([...BLOCKS, 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'ul', 'ol', 'blockquote', 'dl', 'dd', 'dt', 'pre']);
+
 /** Raw text of an element, with character references decoded and <br> as a newline. */
 function rawText(node: Node): string {
   if (!isEl(node)) return decode(node);
@@ -214,11 +323,12 @@ class Converter {
   private lists: ListState[] = [];
   private marker: string | undefined;
   private heading: number | undefined;
+  private align: Align | undefined;
   private depth = 0;
 
   /** Convert nodes into blocks with a fresh output list (used for the document and for each table cell). */
   convert(nodes: readonly Node[]): Block[] {
-    const saved = { out: this.out, spans: this.spans, indent: this.indent, bars: this.bars, lists: this.lists, marker: this.marker, heading: this.heading };
+    const saved = { out: this.out, spans: this.spans, indent: this.indent, bars: this.bars, lists: this.lists, marker: this.marker, heading: this.heading, align: this.align };
     this.out = [];
     this.spans = [];
     this.indent = 0;
@@ -226,6 +336,7 @@ class Converter {
     this.lists = [];
     this.marker = undefined;
     this.heading = undefined;
+    this.align = undefined;
     for (const node of nodes) this.walk(node, {});
     this.flush();
     const result = this.out;
@@ -244,6 +355,7 @@ class Converter {
     const block: TextBlock = { kind: 'text', spans };
     if (this.indent > 0) block.indent = this.indent;
     if (this.bars.length > 0) block.bars = [...this.bars];
+    if (this.align && this.align !== 'left') block.align = this.align;
     if (this.heading !== undefined) { block.heading = this.heading; this.counts.headings++; }
     else if (this.marker !== undefined) { block.marker = this.marker; this.marker = undefined; }
     else this.counts.paragraphs++;
@@ -273,6 +385,26 @@ class Converter {
     if ('hidden' in node.attrs) return;
     if (name === 'svg' || name === 'math') { this.counts.svgDropped++; return; }
     if (DROPPED.has(name)) return;
+    if (!node.attrs.style && !node.attrs.align && name !== 'font' && name !== 'center') { this.element(node, style); return; }
+    const css = readCss(node);
+    const inner = Object.keys(css.span).length ? { ...style, ...css.span } : style;
+    if (name === 'hr' && (css.breakBefore || css.breakAfter)) { this.flush(); this.out.push({ kind: 'pageBreak' }); return; }
+    if (!ALIGNABLE.has(name) && name !== 'center') { this.element(node, inner); return; }
+    // A block with its own alignment, indent or page breaks: they apply to the paragraphs inside it.
+    this.flush();
+    if (css.breakBefore) this.out.push({ kind: 'pageBreak' });
+    const saved = { align: this.align, indent: this.indent };
+    if (css.align) this.align = css.align;
+    if (css.indent) this.indent += css.indent;
+    this.element(node, inner);
+    this.flush();
+    this.align = saved.align;
+    this.indent = saved.indent;
+    if (css.breakAfter) this.out.push({ kind: 'pageBreak' });
+  }
+
+  private element(node: El, style: Partial<Span>): void {
+    const name = node.name;
     const inline = INLINE_STYLES[name];
     if (inline) { this.children(node, { ...style, ...inline }); return; }
     switch (name) {
@@ -417,24 +549,47 @@ class Converter {
     if (ordered.length === 0) return;
 
     const block: TableBlock = { kind: 'table', rows: [], headerRows: 0 };
-    // Cells that span rows hold their columns in the rows below.
+    const tableCss = readCss(table);
+    if (tableCss.tableAlign) block.align = tableCss.tableAlign;
+    // Column widths from <col> elements (with span), used when every column has one.
+    const widths: number[] = [];
+    for (const node of table.children) {
+      if (!isEl(node) || (node.name !== 'colgroup' && node.name !== 'col')) continue;
+      for (const col of node.name === 'col' ? [node] : node.children.filter((child): child is El => isEl(child) && child.name === 'col')) {
+        const span = Math.min(Math.max(Number.parseInt(col.attrs.span ?? '1', 10) || 1, 1), 1000);
+        const width = readCss(col).width ?? 0;
+        for (let k = 0; k < span; k++) widths.push(width);
+      }
+    }
+    if (widths.length && widths.every((width) => width > 0)) block.columnWidths = widths;
+    // Cells that span rows hold their columns in the rows below (with the shading of the cell they continue).
     const held: number[] = [];
+    const heldShade: (Rgb | undefined)[] = [];
     for (const [index, row] of ordered.entries()) {
       const cells: TableCell[] = [];
       let column = 0;
       const fillHeld = () => {
-        while ((held[column] ?? 0) > 0) { held[column]!--; cells.push({ content: [], mergeUp: true }); column++; }
+        while ((held[column] ?? 0) > 0) {
+          held[column]!--;
+          const shade = heldShade[column];
+          cells.push({ content: [], mergeUp: true, ...(shade ? { shade } : {}) });
+          column++;
+        }
       };
       const cellEls = row.el.children.filter((node): node is El => isEl(node) && (node.name === 'td' || node.name === 'th'));
       for (const cell of cellEls) {
         fillHeld();
         const span = Math.min(Math.max(Number.parseInt(cell.attrs.colspan ?? '1', 10) || 1, 1), 1000);
         const down = Math.min(Math.max(Number.parseInt(cell.attrs.rowspan ?? '1', 10) || 1, 1), 65534);
+        const css = readCss(cell);
         const content = cellContent(this.convert(cell.children));
-        cells.push({ content, span, header: cell.name === 'th' });
+        const item: TableCell = { content, span, header: cell.name === 'th' };
+        if (css.background) item.shade = css.background;
+        if (css.align === 'center' || css.align === 'right') item.align = css.align;
+        cells.push(item);
         if (down > 1) {
           // A spanning cell is held as single columns below; the first carries the width.
-          for (let k = 0; k < span; k++) held[column + k] = down - 1;
+          for (let k = 0; k < span; k++) { held[column + k] = down - 1; heldShade[column + k] = css.background; }
         }
         column += span;
       }
@@ -493,7 +648,7 @@ export const htmlToPdf: Engine = {
       c.svgDropped ? `${plural(c.svgDropped, 'inline SVG or MathML element')} dropped` : '', replacedNote(style.guard),
     ].filter(Boolean);
     const note = `${plural(c.headings, 'heading')}, ${plural(c.paragraphs, 'paragraph')}, ${plural(c.listItems, 'list item')}, ${plural(c.tables, 'table')}, ${plural(c.codeBlocks, 'preformatted block')}, ${plural(images.images, 'image')}`
-      + `\nA document layout of the content; CSS, scripts and the page's own layout are not applied.${remarks.length ? `\n${remarks.join('; ')}` : ''}`;
+      + `\nA document layout of the content; style sheets, classes and scripts are not applied, only a fixed set of inline styles (colour, size, font family, alignment, indent).${remarks.length ? `\n${remarks.join('; ')}` : ''}`;
     return pdfResult(doc, `${name}.pdf`, { ...c, ...images, title, replacedCharacters: style.guard.replaced }, note);
   },
 };

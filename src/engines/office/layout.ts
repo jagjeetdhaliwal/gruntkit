@@ -1,9 +1,9 @@
 import { rgb } from 'pdf-lib';
-import type { PDFDocument, PDFFont, PDFImage } from 'pdf-lib';
+import type { PDFDocument, PDFFont, PDFImage, RGB } from 'pdf-lib';
 import type { Platform } from '../../platform.ts';
 import { ToolError, type FileData, type Param } from '../../registry.ts';
 import { Flow, wrapRuns, type Run } from '../pdf/flow.ts';
-import { PAPER, PAPER_NAMES, checkNumber, embedFamily, embedImage, type FontSet } from '../pdf/util.ts';
+import { PAPER, PAPER_NAMES, checkNumber, embedFamily, embedImage, type FontFamily, type FontSet } from '../pdf/util.ts';
 
 // Block layout shared by the document converters: styled paragraphs with list markers, tables that
 // split across pages, images, rules and page breaks, drawn with the built-in PDF fonts. Page
@@ -18,9 +18,23 @@ export interface Span {
   strike?: boolean;
   code?: boolean;
   script?: 'super' | 'sub';
+  /** Text colour, each channel 0-1. */
+  color?: Rgb;
+  /** Highlight behind the text, each channel 0-1. */
+  background?: Rgb;
+  /** Font size in points, as the document gives it (kept between 0.3 and 4 times the body size). */
+  size?: number;
+  /** A family other than the body font: Times for serif, Helvetica for sans-serif, Courier for monospace. */
+  family?: 'serif' | 'sans' | 'mono';
+  /** Lower-case letters drawn as smaller capitals. */
+  smallCaps?: boolean;
+  /** Drawn in capitals. */
+  caps?: boolean;
 }
 
-export type Align = 'left' | 'center' | 'right';
+export type Rgb = readonly [number, number, number];
+
+export type Align = 'left' | 'center' | 'right' | 'justify';
 
 export interface TextBlock {
   kind: 'text';
@@ -52,6 +66,8 @@ export interface TableCell {
   mergeUp?: boolean;
   header?: boolean;
   align?: Align;
+  /** Background fill, each channel 0-1. */
+  shade?: Rgb;
 }
 
 export interface TableBlock {
@@ -63,6 +79,10 @@ export interface TableBlock {
   fontSize?: number;
   /** When the table is too wide at `fontSize`, shrink the text down to this size before wrapping it. */
   minFontSize?: number;
+  /** Column widths in points as the document gives them; scaled down together when they are wider than the page. */
+  columnWidths?: number[];
+  /** Where a table narrower than the page sits. */
+  align?: 'left' | 'center' | 'right';
 }
 
 export type Block = TextBlock | ImageSource | ImageBlock | TableBlock | { kind: 'rule' } | { kind: 'pageBreak' };
@@ -148,11 +168,18 @@ export interface Style {
   base: number;
   leading: number;
   guard: TextGuard;
+  /** For spans in another family: the document, the body family's name and the sets embedded so far (on first use). */
+  doc?: PDFDocument;
+  family?: FontFamily;
+  others?: Map<FontFamily, FontSet>;
 }
 
 export function makeStyle(doc: PDFDocument, args: Record<string, any>): Style {
   const body = embedFamily(doc, args.font);
-  return { body, code: embedFamily(doc, 'courier'), base: args.fontSize, leading: args.lineHeight, guard: new TextGuard(body.regular, args.replaceUnsupported === true) };
+  return {
+    body, code: embedFamily(doc, 'courier'), base: args.fontSize, leading: args.lineHeight, guard: new TextGuard(body.regular, args.replaceUnsupported === true),
+    doc, family: args.font, others: new Map(),
+  };
 }
 
 /**
@@ -289,7 +316,7 @@ export const spansText = (spans: readonly Span[]): string => spans.map((span) =>
 // ---------------------------------------------------------------------------
 // Drawing
 
-interface StyledRun extends Run { underline?: boolean; strike?: boolean; rise?: number }
+interface StyledRun extends Run { underline?: boolean; strike?: boolean; rise?: number; background?: RGB }
 type Atom = StyledRun & { width: number; space: boolean };
 
 const HEADING_SCALE = [2.2, 2, 1.6, 1.3, 1.15, 1, 0.9];
@@ -338,8 +365,19 @@ export class Renderer {
     }
   }
 
+  /** The font set for a span: Courier for code and monospace, else the body family or, for a span in the other family, that one (embedded on first use). */
+  private fontSet(span: Span): FontSet {
+    const { style } = this;
+    if (span.code || span.family === 'mono') return style.code;
+    const wanted: FontFamily | undefined = span.family === 'serif' ? 'times' : span.family === 'sans' ? 'helvetica' : undefined;
+    if (!wanted || !style.doc || !style.others || wanted === style.family) return style.body;
+    let set = style.others.get(wanted);
+    if (!set) { set = embedFamily(style.doc, wanted); style.others.set(wanted, set); }
+    return set;
+  }
+
   private font(span: Span, forceBold: boolean): PDFFont {
-    const set = span.code ? this.style.code : this.style.body;
+    const set = this.fontSet(span);
     const bold = forceBold || span.bold === true;
     return bold ? (span.italic ? set.boldItalic : set.bold) : span.italic ? set.italic : set.regular;
   }
@@ -349,11 +387,23 @@ export class Renderer {
     const segments: StyledRun[][] = [[]];
     for (const span of spans) {
       const font = this.font(span, forceBold);
-      const scaled = span.script ? size * 0.68 : span.code ? size * 0.92 : size;
-      const rise = span.script === 'super' ? size * 0.36 : span.script === 'sub' ? -size * 0.14 : undefined;
-      this.style.guard.clean(span.text).split('\n').forEach((piece, index) => {
+      // A span's own size is the size the document asked for (kept between 0.3 and 4 times the body size).
+      const at = span.size && span.size > 0 ? Math.min(Math.max(span.size, this.style.base * 0.3), this.style.base * 4) : size;
+      const scaled = span.script ? at * 0.68 : span.code ? at * 0.92 : at;
+      const rise = span.script === 'super' ? at * 0.36 : span.script === 'sub' ? -at * 0.14 : undefined;
+      const color = span.color ? rgb(...span.color) : undefined;
+      const background = span.background ? rgb(...span.background) : undefined;
+      this.style.guard.clean(span.caps ? span.text.toUpperCase() : span.text).split('\n').forEach((piece, index) => {
         if (index > 0) segments.push([]);
-        if (piece !== '') segments[segments.length - 1]!.push({ text: piece, font, size: scaled, underline: span.underline, strike: span.strike, rise });
+        if (piece === '') return;
+        const base = { font, underline: span.underline, strike: span.strike, rise, color, background };
+        if (!span.smallCaps) { segments[segments.length - 1]!.push({ ...base, text: piece, size: scaled }); return; }
+        // Small capitals: lower-case letters as capitals at 80 %.
+        for (const part of piece.split(/(\p{Ll}+)/u)) {
+          if (part === '') continue;
+          const lower = /^\p{Ll}/u.test(part);
+          segments[segments.length - 1]!.push({ ...base, text: lower ? this.style.guard.clean(part.toUpperCase()) : part, size: lower ? scaled * 0.8 : scaled });
+        }
       });
     }
     return segments;
@@ -363,26 +413,30 @@ export class Renderer {
     return segments.flatMap((segment) => wrapRuns(segment, Math.max(width, 1), preserve) as Atom[][]);
   }
 
-  /** Draw one wrapped line with its left edge at `x` and its baseline at `baseline`. */
-  private drawLine(line: readonly Atom[], x: number, baseline: number): void {
+  /** Draw one wrapped line with its left edge at `x` and its baseline at `baseline`; `stretch` widens each space (justified text). */
+  private drawLine(line: readonly Atom[], x: number, baseline: number, stretch = 0): void {
     if (this.dry) return;
     const page = this.flow.page;
     let cursor = x;
+    const same = (a: Atom, b: Atom) => a.font === b.font && a.size === b.size && a.underline === b.underline && a.strike === b.strike && a.rise === b.rise
+      && a.color === b.color && a.background === b.background;
     for (let i = 0; i < line.length;) {
       const first = line[i]!;
       let text = '';
       let width = 0;
-      while (i < line.length && line[i]!.font === first.font && line[i]!.size === first.size && line[i]!.underline === first.underline
-        && line[i]!.strike === first.strike && line[i]!.rise === first.rise) {
+      // With stretched spaces every atom is placed on its own.
+      while (i < line.length && same(line[i]!, first) && (stretch === 0 || text === '')) {
         text += line[i]!.text;
-        width += line[i]!.width;
+        width += line[i]!.width + (stretch && line[i]!.space ? stretch : 0);
         i++;
       }
       const y = baseline + (first.rise ?? 0);
-      if (text.trim() !== '') page.drawText(text, { x: cursor, y, font: first.font, size: first.size });
+      if (first.background) page.drawRectangle({ x: cursor, y: y - first.size * 0.24, width, height: first.size * 1.12, color: first.background });
+      if (text.trim() !== '') page.drawText(text, { x: cursor, y, font: first.font, size: first.size, ...(first.color ? { color: first.color } : {}) });
       const thickness = Math.max(first.size * 0.055, 0.4);
-      if (first.underline) page.drawLine({ start: { x: cursor, y: y - first.size * 0.13 }, end: { x: cursor + width, y: y - first.size * 0.13 }, thickness });
-      if (first.strike) page.drawLine({ start: { x: cursor, y: y + first.size * 0.27 }, end: { x: cursor + width, y: y + first.size * 0.27 }, thickness });
+      const ink = first.color ? { color: first.color } : {};
+      if (first.underline) page.drawLine({ start: { x: cursor, y: y - first.size * 0.13 }, end: { x: cursor + width, y: y - first.size * 0.13 }, thickness, ...ink });
+      if (first.strike) page.drawLine({ start: { x: cursor, y: y + first.size * 0.27 }, end: { x: cursor + width, y: y + first.size * 0.27 }, thickness, ...ink });
       cursor += width;
     }
   }
@@ -402,9 +456,16 @@ export class Renderer {
     if (marker && markerWidth + 5 > indent) indent = Math.min(markerWidth + 5, flow.width * 0.6);
     if (block.pre) indent += 6;
     const width = flow.width - indent;
-    const lines = this.wrap(this.runs(spans, block.pre ? style.base : size, heading !== undefined).map((segment) =>
+    const segments = this.runs(spans, block.pre ? style.base : size, heading !== undefined).map((segment) =>
       // An empty preformatted line still takes its place.
-      (block.pre && segment.length === 0 ? [{ text: ' ', font: fallbackFont, size }] : segment)), width, block.pre);
+      (block.pre && segment.length === 0 ? [{ text: ' ', font: fallbackFont, size }] : segment));
+    // Justified text stretches every line but the last of each paragraph or forced break.
+    const lastLines = new Set<Atom[]>();
+    const lines = segments.flatMap((segment) => {
+      const wrapped = wrapRuns(segment, Math.max(width, 1), block.pre) as Atom[][];
+      if (wrapped.length) lastLines.add(wrapped[wrapped.length - 1]!);
+      return wrapped;
+    });
 
     const gap = heading !== undefined ? size * 0.8 : block.marker !== undefined ? style.base * 0.25 : style.base * 0.6;
     flow.gap(gap);
@@ -427,7 +488,9 @@ export class Renderer {
       }
       const free = width - Renderer.widthOf(line);
       const shift = block.align === 'center' ? free / 2 : block.align === 'right' ? free : 0;
-      this.drawLine(line, flow.margin + indent + Math.max(shift, 0), baseline);
+      const spaces = line.filter((atom) => atom.space).length;
+      const stretch = block.align === 'justify' && !lastLines.has(line) && spaces > 0 && free > 0 ? free / spaces : 0;
+      this.drawLine(line, flow.margin + indent + Math.max(shift, 0), baseline, stretch);
       flow.y -= box;
     });
     flow.gap(heading !== undefined ? size * 0.35 : gap);
@@ -523,6 +586,13 @@ export class Renderer {
     const { columns, natural, word, fixed, spanning } = measured;
     const pad = 2 * CELL_PAD;
     let fontSize = block.fontSize ?? this.style.base * 0.92;
+    // Widths the document states are kept, scaled down together when they do not fit.
+    const given = block.columnWidths;
+    if (given && given.length === columns && given.every((width) => Number.isFinite(width) && width > 0)) {
+      const sum = given.reduce((total, width) => total + width, 0);
+      const scale = Math.min(1, available / sum);
+      return { widths: given.map((width) => width * scale), fontSize };
+    }
     const total = (size: number) => natural.reduce((sum, width, i) => sum + Math.max(width * size, fixed[i]!) + pad, 0);
     if (block.minFontSize !== undefined && total(fontSize) > available) {
       const text = natural.reduce((sum, width) => sum + width, 0);
@@ -588,7 +658,8 @@ export class Renderer {
     const { flow, style } = this;
     const { widths, fontSize } = this.columnWidths(block);
     const tableWidth = widths.reduce((sum, width) => sum + width, 0);
-    const left = flow.margin;
+    const spare = Math.max(flow.width - tableWidth, 0);
+    const left = flow.margin + (block.align === 'center' ? spare / 2 : block.align === 'right' ? spare : 0);
     const maxImageHeight = this.bodyHeight * 0.6;
     const rows = block.rows.map((row) => this.layoutRow(row, widths, fontSize, maxImageHeight));
     const heightOf = (row: CellLayout[]) => Math.max(fontSize * TABLE_LEADING, ...row.map((cell) => cell.items.reduce((sum, item) => sum + item.height, 0))) + 2 * CELL_PAD;
@@ -608,7 +679,8 @@ export class Renderer {
       row.forEach((cell, i) => {
         const x = left + cell.x;
         if (!this.dry) {
-          if (shaded || cell.cell.header) flow.page.drawRectangle({ x, y: top - height, width: cell.width, height, color: HEADER_SHADE });
+          if (cell.cell.shade) flow.page.drawRectangle({ x, y: top - height, width: cell.width, height, color: rgb(...cell.cell.shade) });
+          else if (shaded || cell.cell.header) flow.page.drawRectangle({ x, y: top - height, width: cell.width, height, color: HEADER_SHADE });
           flow.page.drawLine({ start: { x, y: top }, end: { x, y: top - height }, thickness: 0.5, color: LINE });
           if (i === row.length - 1) flow.page.drawLine({ start: { x: x + cell.width, y: top }, end: { x: x + cell.width, y: top - height }, thickness: 0.5, color: LINE });
         }
