@@ -7,6 +7,8 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import { gzipSync } from 'node:zlib';
+import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
 
 const core = new URL('../node_modules/@ffmpeg/core/', import.meta.url);
@@ -89,6 +91,51 @@ function pandocVendor(): Plugin {
   };
 }
 
+// The offline translator's models (gzipped, about 90 MB for six pairs) are served the same way from
+// vendor-build/translate-models/<version>/ when scripts/fetch-translation-models.ts has put them
+// there; otherwise they are a 404 and the translator says the model could not be downloaded.
+function translateModelsVendor(): Plugin {
+  const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const match = /^\/vendor\/translate-models\/([^/]+)\/([^/?]+)(?:\?.*)?$/.exec(req.url ?? '');
+    if (!match) return next();
+    const path = fileURLToPath(new URL(`../vendor-build/translate-models/${MODELS_VERSION}/${match[2]}`, import.meta.url));
+    if (match[1] !== MODELS_VERSION || !MODEL_FILES.includes(match[2]!) || !existsSync(path)) { res.statusCode = 404; res.end('Not found'); return; }
+    res.setHeader('Content-Type', 'application/gzip');
+    res.setHeader('Content-Length', String(statSync(path).size));
+    res.setHeader('Cache-Control', 'no-cache');
+    if (req.method === 'HEAD') { res.end(); return; }
+    createReadStream(path).pipe(res);
+  };
+  return {
+    name: 'gruntkit-translate-models-vendor',
+    configureServer: (server) => { server.middlewares.use(serve); },
+    configurePreviewServer: (server) => { server.middlewares.use(serve); },
+  };
+}
+
+// DuckDB-wasm's exception-handling build (34 MB, MIT) is served from R2 in production as
+// /vendor/duckdb/<version>/duckdb-eh.wasm.gz; here it is gzipped from node_modules on first request.
+const duckdbPkg = new URL('../node_modules/@duckdb/duckdb-wasm/', import.meta.url);
+const duckdbVersion: string = JSON.parse(readFileSync(new URL('package.json', duckdbPkg), 'utf8')).version;
+function duckdbVendor(): Plugin {
+  let packed: Buffer | undefined;
+  const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const match = /^\/vendor\/duckdb\/([^/]+)\/([^/?]+)(?:\?.*)?$/.exec(req.url ?? '');
+    if (!match) return next();
+    if (match[1] !== duckdbVersion || match[2] !== 'duckdb-eh.wasm.gz') { res.statusCode = 404; res.end('Not found'); return; }
+    packed ??= gzipSync(readFileSync(new URL('dist/duckdb-eh.wasm', duckdbPkg)), { level: 1 });
+    res.setHeader('Content-Type', 'application/gzip');
+    res.setHeader('Content-Length', String(packed.length));
+    res.setHeader('Cache-Control', 'no-cache');
+    res.end(req.method === 'HEAD' ? undefined : packed);
+  };
+  return {
+    name: 'gruntkit-duckdb-vendor',
+    configureServer: (server) => { server.middlewares.use(serve); },
+    configurePreviewServer: (server) => { server.middlewares.use(serve); },
+  };
+}
+
 // Second, wawoff2's two Emscripten bindings (WOFF2 decoder and encoder, WebAssembly inlined as
 // base64) export their module only when they run under Node. In the browser build, export it
 // too, so src/engines/files/woff2.ts can wait for it to start. They are loaded on demand, as
@@ -106,6 +153,6 @@ function wawoff2Export(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), wawoff2Export()],
-  define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version) },
+  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), translateModelsVendor(), duckdbVendor(), wawoff2Export()],
+  define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version), __DUCKDB_VERSION__: JSON.stringify(duckdbVersion) },
 });

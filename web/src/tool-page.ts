@@ -239,6 +239,17 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       view.update(last?.data);
     });
   }
+  // The grammar and spell checkers mark each problem in the text, with buttons that fix it.
+  const proofreadInput = fields.find((f) => f.key === 'input')?.control;
+  if ((tool.id === 'grammar-checker' || tool.id === 'spell-checker') && proofreadInput instanceof HTMLTextAreaElement) {
+    void import('./proofread.ts').then(({ proofreadView }) => {
+      // Typing re-runs live tools; the grammar checker has a Run button, so it is run here.
+      const view = proofreadView(proofreadInput, () => { if (!live) void run(); });
+      preview.replaceChildren(view.el);
+      showPreview = view.update;
+      view.update(last?.data);
+    });
+  }
 
   let runs = 0;
   async function run() {

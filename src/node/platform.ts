@@ -9,6 +9,7 @@ import { cachedRates, fetchRates } from '../engines/money/rates-fetch.ts';
 import { nodeMedia } from './media.ts';
 import { nodePandoc } from './pandoc.ts';
 import { typescriptCheck } from './typescript.ts';
+import { nodeGrammar, nodeSpellDictionary, nodeTranslator } from './language.ts';
 
 async function loadGraphics(): Promise<Graphics | undefined> {
   let canvasKit: typeof import('@napi-rs/canvas');
@@ -86,7 +87,13 @@ export function nodePlatform(): Promise<Platform> {
     const openpgp = () => import('openpgp');
     const pronunciations = () => readFile(new URL('../data/cmudict-rhymes.txt', import.meta.url), 'utf8');
     // The native TypeScript compiler, started only when a check runs (see typescript.ts).
-    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };
+    const wordnet = () => readFile(new URL('../data/wordnet.txt', import.meta.url), 'utf8');
+    // Harper runs when the harper.js package is installed; Hunspell dictionaries come from the dictionary-* packages.
+    const grammar = nodeGrammar();
+    const spellDictionary = nodeSpellDictionary;
+    // Offline translation runs bergamot-translator in a worker thread when the models have been downloaded.
+    const translator = nodeTranslator();
+    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, wordnet, grammar, spellDictionary, translator };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;

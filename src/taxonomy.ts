@@ -106,6 +106,7 @@ export const SECTIONS: Section[] = [
       group('symbols', 'Symbols, emoji & art', 'symbols-copy-paste=Symbols to copy, symbol-search=Find a symbol, emoji-search=Find an emoji, kaomoji=Kaomoji, invisible-text=Invisible character, ascii-art-text=ASCII art text, word-cloud=Word cloud, text-to-handwriting=Handwriting, glitch-text=Glitch text, glitch-text-remover=Remove glitch text'),
       group('lists', 'Lists & tables', 'compare-lists=Compare two lists, text-to-table=Text to table, remove-line-breaks=Remove line breaks, list-to-comma=List to commas, comma-to-list=Commas to list'),
       group('fix', 'Encodings & layout', 'encoding-converter=Encoding to UTF-8, mojibake-fixer=Fix garbled text, line-ending-converter=Line endings, tabs-to-spaces=Tabs and spaces, folder-tree=Folder tree'),
+      group('proofread', 'Proofread & translate', 'grammar-checker=Grammar check, spell-checker=Spell check, thesaurus=Thesaurus, translator-offline=Translate offline'),
       group('spell', 'Spell it out', 'nato-alphabet=NATO alphabet, braille-translator=Braille'),
       group('study', 'Study & practice', 'citation-generator=Citation, flashcards=Flashcards, typing-test=Typing test, word-unscrambler=Unscramble words, wordle-helper=Wordle helper, reading-ruler=Reading ruler, bibtex-formatter=BibTeX, crossword-helper=Crossword helper, rhyme-finder=Rhymes'),
     ],
@@ -318,6 +319,7 @@ export const HEAVY = new Set([
   'rsa-key-generator', 'ssh-key-generator', 'key-pair-generator', 'encrypt-text', 'decrypt-text',
   'text-to-pdf', 'markdown-to-pdf', 'html-to-pdf', 'code-to-image', 'jwt-generator',
   'rsa-encrypt', 'pgp-encrypt', 'pgp-verify', 'pgp-key-generator', 'argon2-hash', 'scrypt-hash', 'pbkdf2-hash', 'htpasswd-generator', 'csr-generator', 'self-signed-cert',
+  'grammar-checker', 'translator-offline',
 ]);
 
 interface Placement { section: Section; group: JobGroup; label: string }

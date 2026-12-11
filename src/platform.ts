@@ -93,6 +93,36 @@ export interface Platform {
    * use with only the lib files the options need. Both report diagnostics the same way.
    */
   typescriptCheck?: (job: TypeScriptJob) => Promise<TypeScriptRun>;
+  /**
+   * Harper (harper.js, Apache-2.0), the English grammar checker, loaded on first use: in browsers its
+   * WebAssembly runs in a worker; in Node, the harper.js package when it is installed.
+   */
+  grammar?: Grammar;
+  /** A Hunspell dictionary (.aff and .dic) for a language code from engines/language/dictionaries.ts, loaded on first use. */
+  spellDictionary?: (language: string) => Promise<{ aff: Uint8Array; dic: Uint8Array }>;
+  /** WordNet 3.1 in the compact form built by scripts/build-thesaurus.ts (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
+  wordnet?: () => Promise<string>;
+  /** Offline machine translation with the Firefox Translations models (browsers only; see engines/language/translate.ts). */
+  translator?: Translator;
+}
+
+/** One problem Harper found. Offsets count UTF-16 code units, as JavaScript strings do. */
+export interface GrammarLint {
+  start: number;
+  end: number;
+  /** Harper's category, such as "Spelling" or "Agreement". */
+  kind: string;
+  message: string;
+  suggestions: { kind: 'replace' | 'remove' | 'insert-after'; text: string }[];
+}
+
+export interface Grammar {
+  check(text: string, options: { dialect: 'american' | 'british' | 'australian' | 'canadian' | 'indian'; markdown: boolean }): Promise<GrammarLint[]>;
+}
+
+export interface Translator {
+  /** Translates plain text with one model pair, such as "enes". Throws UnsupportedError when the models cannot be loaded. */
+  translate(pair: string, text: string): Promise<string>;
 }
 
 /** A TypeScript project to check: source files with paths relative to its top folder, and the options a tsconfig.json would hold. */

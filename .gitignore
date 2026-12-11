@@ -7,6 +7,8 @@ web/src/generated
 .wrangler
 web/public/pdfjs
 web/public/typescript-lib
+web/public/bergamot
+web/public/pyodide
 test-results
 playwright-report
 .cache

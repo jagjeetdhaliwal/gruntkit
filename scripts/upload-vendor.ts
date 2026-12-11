@@ -7,6 +7,8 @@
 //   node scripts/upload-vendor.ts ffmpeg             (each time @ffmpeg/core changes)
 //   node scripts/upload-vendor.ts protomaps          (each time the basemap is rebuilt; see below)
 //   node scripts/upload-vendor.ts pandoc             (each time PANDOC_VERSION changes, after node scripts/fetch-pandoc.ts)
+//   node scripts/upload-vendor.ts duckdb             (each time @duckdb/duckdb-wasm changes)
+//   node scripts/upload-vendor.ts translate-models   (each time the model list changes, after node scripts/fetch-translation-models.ts)
 //   node scripts/upload-vendor.ts <name> --dry-run   (print the commands only)
 //
 // ffmpeg: the ffmpeg.wasm core from node_modules/@ffmpeg/core.
@@ -18,11 +20,18 @@
 // pandoc: the official pandoc.wasm (GPL-2.0-or-later), gzipped, from vendor-build/pandoc/<PANDOC_VERSION>/,
 // where scripts/fetch-pandoc.ts downloads, checks and compresses it.
 //
+// duckdb: DuckDB-wasm's exception-handling build (MIT) from node_modules/@duckdb/duckdb-wasm, gzipped
+// into vendor-build/duckdb/<version>/ first (34 MB unpacked, about 8 MB gzipped).
+// translate-models: the Firefox Translations models (MPL-2.0), gzipped, from
+// vendor-build/translate-models/<version>/, where scripts/fetch-translation-models.ts puts them.
+//
 // It runs `npx wrangler r2 object put` for each file, with its content type and a
 // year-long immutable cache header (the version is in the path).
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { constants, gzipSync } from 'node:zlib';
+import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
 
 const BUCKET = 'gruntkit-media';
@@ -53,7 +62,28 @@ function pandoc(): Upload[] {
   return [{ key: `pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, path, type: 'application/gzip' }];
 }
 
-const SETS: Record<string, () => Upload[]> = { ffmpeg, protomaps, pandoc };
+function duckdb(): Upload[] {
+  const pkg = new URL('../node_modules/@duckdb/duckdb-wasm/', import.meta.url);
+  const { version } = JSON.parse(readFileSync(new URL('package.json', pkg), 'utf8')) as { version: string };
+  const dir = fileURLToPath(new URL(`../vendor-build/duckdb/${version}/`, import.meta.url));
+  const path = `${dir}duckdb-eh.wasm.gz`;
+  if (!existsSync(path)) {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path, gzipSync(readFileSync(new URL('dist/duckdb-eh.wasm', pkg)), { level: constants.Z_BEST_COMPRESSION }));
+  }
+  return [{ key: `duckdb/${version}/duckdb-eh.wasm.gz`, path, type: 'application/gzip' }];
+}
+
+function translateModels(): Upload[] {
+  const dir = fileURLToPath(new URL(`../vendor-build/translate-models/${MODELS_VERSION}/`, import.meta.url));
+  return MODEL_FILES.map((file) => {
+    const path = `${dir}${file}`;
+    if (!existsSync(path)) throw new Error(`${path} is missing; run node scripts/fetch-translation-models.ts first`);
+    return { key: `translate-models/${MODELS_VERSION}/${file}`, path, type: 'application/gzip' };
+  });
+}
+
+const SETS: Record<string, () => Upload[]> = { ffmpeg, protomaps, pandoc, duckdb, 'translate-models': translateModels };
 const name = process.argv[2];
 const dryRun = process.argv.includes('--dry-run');
 const set = name ? SETS[name] : undefined;
