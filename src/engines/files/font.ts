@@ -1,10 +1,11 @@
 import { unzlibSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { wholeNumber } from './util.ts';
+import { unwrapWoff2 } from './woff2.ts';
 
 // Reads the sfnt container shared by TrueType and OpenType fonts (and WOFF 1.0,
 // which wraps the same tables in zlib). Field offsets follow the OpenType
-// specification.
+// specification. WOFF2 is unpacked to sfnt first (see woff2.ts).
 
 const tag = (view: DataView, offset: number): string => String.fromCharCode(view.getUint8(offset), view.getUint8(offset + 1), view.getUint8(offset + 2), view.getUint8(offset + 3));
 const viewOf = (bytes: Uint8Array): DataView => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -22,7 +23,7 @@ export function openFont(bytes: Uint8Array, index: number): OpenedFont {
   const view = viewOf(bytes);
   if (bytes.length < 12) throw new ToolError('This file is too short to be a font');
   const signature = tag(view, 0);
-  if (signature === 'wOF2') throw new ToolError('WOFF2 fonts are Brotli-compressed, which this tool cannot decode. Convert the font to TTF, OTF or WOFF first');
+  if (signature === 'wOF2') throw new ToolError('WOFF2 fonts must be unpacked first (unwrapWoff2)');
 
   if (signature === 'wOFF') {
     if (index !== 0) throw new ToolError('A WOFF file holds one font; index must be 0');
@@ -194,14 +195,15 @@ function fontDate(view: DataView, offset: number): string | null {
 
 const round = (value: number, digits = 3): number => Number(value.toFixed(digits));
 
-function inspect(font: OpenedFont, file: FileData): { text: string; data: Record<string, unknown> } {
+function inspect(font: OpenedFont, file: FileData, woff2: boolean): { text: string; data: Record<string, unknown> } {
   const head = font.table('head');
   const maxp = font.table('maxp');
   if (!head || head.byteLength < 54 || !maxp) throw new ToolError('The font has no usable head or maxp table; it is incomplete or not a font');
   const outlines = font.tags.includes('glyf') ? 'TrueType (glyf)' : font.tags.includes('CFF2') ? 'CFF2' : font.tags.includes('CFF ') ? 'CFF (PostScript)' : font.tags.includes('SVG ') ? 'SVG' : font.tags.includes('CBDT') || font.tags.includes('sbix') ? 'bitmap' : 'none found';
 
-  const data: Record<string, unknown> = { file: file.name, container: font.container, fontsInFile: font.fontCount, outlines };
-  const lines: string[] = [`file: ${file.name}`, `container: ${font.container}${font.fontCount > 1 ? ` (${font.fontCount} fonts)` : ''}`, `outlines: ${outlines}`];
+  const container = woff2 ? 'WOFF 2.0' : font.container;
+  const data: Record<string, unknown> = { file: file.name, container, fontsInFile: font.fontCount, outlines };
+  const lines: string[] = [`file: ${file.name}`, `container: ${container}${font.fontCount > 1 ? ` (${font.fontCount} fonts)` : ''}`, `outlines: ${outlines}`];
   const add = (key: string, label: string, value: unknown, shown: string = String(value)) => {
     data[key] = value;
     lines.push(`${label}: ${shown}`);
@@ -292,14 +294,16 @@ function inspect(font: OpenedFont, file: FileData): { text: string; data: Record
 export const fontInspect: Engine = {
   id: 'font-inspect',
   params: {
-    input: { type: 'file', description: 'A TTF, OTF, TTC or WOFF font. WOFF2 is not supported.', required: true, accept: ['.ttf', '.otf', '.ttc', '.otc', '.woff', 'font/*'] },
+    input: { type: 'file', description: 'A TTF, OTF, TTC, WOFF or WOFF2 font.', required: true, accept: ['.ttf', '.otf', '.ttc', '.otc', '.woff', '.woff2', 'font/*'] },
     index: { type: 'number', description: 'Which font to read from a collection (.ttc), counting from 0.', default: 0 },
   },
-  run({ input, index }) {
-    const file = input as FileData;
+  async run({ input, index }) {
+    const original = input as FileData;
     wholeNumber(index, 'index', 0, 65535);
+    const { file, woff2 } = await unwrapWoff2(original);
+    if (woff2 && index !== 0) throw new ToolError('A WOFF2 file holds one font; index must be 0');
     try {
-      return inspect(openFont(file.bytes, index), file);
+      return inspect(openFont(file.bytes, index), file, woff2);
     } catch (error) {
       // Out-of-range reads (RangeError) and failed zlib streams (fflate errors carry a code) both mean
       // the tables are not where the directory says.

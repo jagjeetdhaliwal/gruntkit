@@ -30,7 +30,9 @@ function picks(kind: Kind, name: string): Pick[] {
   if (mime === 'application/rtf') return [['rtf-to-text', 'Get the text'], ['rtf-to-html', 'Convert to HTML']];
   if (ext === 'msg' || ext === 'eml') return [['msg-viewer', 'Open the message'], ['eml-to-pdf', 'Save as PDF']];
   if (mime === 'application/zip') return [['zip-extract', 'Unzip'], ['zip-browser', 'List what is inside']];
-  if (has('ttf', 'otf', 'woff', 'woff2', 'ttc', 'otc')) return [['font-inspector', 'Inspect the font']];
+  if (has('woff', 'woff2')) return [['font-inspector', 'Inspect the font'], ['woff-to-ttf', 'Convert to TTF'], ['font-tester', 'Preview the font']];
+  if (has('ttf', 'otf')) return [['font-inspector', 'Inspect the font'], ['ttf-to-woff2', 'Convert to WOFF2'], ['font-tester', 'Preview the font']];
+  if (has('ttc', 'otc')) return [['font-inspector', 'Inspect the font']];
   if (mime === 'application/json') return [['json-format', 'Format'], ['json-validate', 'Validate'], ['json-to-csv', 'To CSV'], ['json-to-yaml', 'To YAML']];
   if (mime === 'text/html') return [['html-to-markdown', 'To Markdown'], ['html-formatter', 'Format'], ['strip-html-tags', 'Plain text']];
   if (mime.startsWith('text/') && has('csv')) return [['csv-to-json', 'To JSON'], ['csv-analyzer', 'Check the columns'], ['csv-cleaner', 'Clean up']];

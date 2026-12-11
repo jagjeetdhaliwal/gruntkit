@@ -1,6 +1,6 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { accessiblePairs, colorMix, colorName, colorScale, cssColorNames } from '../engines/design/colorkit.ts';
-import { fontTester, textToSvg, woffToSfnt } from '../engines/design/glyphs.ts';
+import { fontTester, sfntToWoff2Engine, textToSvg, woffToSfnt } from '../engines/design/glyphs.ts';
 import { iconSearch } from '../engines/design/icons.ts';
 import { merchMockup } from '../engines/design/mockup.ts';
 import { businessCards, certificate, flyer } from '../engines/design/print.ts';
@@ -44,14 +44,17 @@ export const brandTools: Tool[] = [
     description: 'Make a monogram or initials logo as SVG: one to three letters in a circle, square, diamond or hexagon, in a classic first-LAST-middle order if you like.',
     keywords: ['monogram', 'initials logo', 'letter logo', 'wedding monogram', 'text logo'] }),
   defineTool(textToSvg, { id: 'text-to-svg', name: 'Text to SVG Paths', category: 'design',
-    description: 'Turn text into SVG outlines with your own TrueType font, so it looks the same everywhere and can go to a cutting machine or laser, with no font needed.',
+    description: 'Turn text into SVG outlines with your own TrueType font (TTF, WOFF or WOFF2), so it looks the same everywhere and can go to a cutting machine or laser, with no font needed.',
     keywords: ['text to path', 'font to svg', 'outline text', 'cricut text', 'laser cut text', 'convert text to vector'] }),
   defineTool(fontTester, { id: 'font-tester', name: 'Font Tester', category: 'design',
     description: 'Preview a font file in a waterfall of sizes with your own sample text, and check which accents, symbols, Greek and Cyrillic letters it covers.',
     keywords: ['font preview', 'test a font', 'font waterfall', 'character coverage', 'type specimen'] }),
-  defineTool(woffToSfnt, { id: 'woff-to-ttf', name: 'WOFF to TTF', category: 'design',
-    description: 'Unpack a WOFF 1.0 web font back into the TTF or OTF it wraps, table for table; WOFF2 is refused. Convert only fonts your licence lets you.',
-    keywords: ['woff to ttf', 'woff to otf', 'web font converter', 'unpack woff', 'font converter'] }),
+  defineTool(woffToSfnt, { id: 'woff-to-ttf', name: 'WOFF and WOFF2 to TTF', category: 'design',
+    description: 'Unpack a WOFF or WOFF2 web font back into the TTF or OTF it holds, table for table, in your browser. Convert only fonts your licence lets you.',
+    keywords: ['woff to ttf', 'woff2 to ttf', 'woff to otf', 'woff2 to otf', 'web font converter', 'unpack woff', 'font converter'] }),
+  defineTool(sfntToWoff2Engine, { id: 'ttf-to-woff2', name: 'TTF to WOFF2', category: 'design',
+    description: 'Pack a TTF or OTF font (or a WOFF) as WOFF2, the Brotli-compressed web font format every current browser loads, with Google\'s reference encoder.',
+    keywords: ['ttf to woff2', 'otf to woff2', 'woff to woff2', 'compress font', 'web font', 'font converter', 'self-host fonts'] }),
 
   // Screens
   defineTool(screenSizes, { id: 'screen-size-reference', name: 'Device Screen Sizes', category: 'design',

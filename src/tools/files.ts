@@ -47,8 +47,8 @@ export const filesTools: Tool[] = [
     keywords: ['hex viewer', 'xxd', 'hexdump', 'bytes', 'binary'] }),
 
   defineTool(fontInspect, { id: 'font-inspector', name: 'Font Inspector', category: 'design',
-    description: 'Read the metadata of a TTF, OTF, TTC or WOFF font from its tables: family, style and version names, glyph count, number of mapped characters, units per em, ascender/descender metrics, weight and width class, bold/italic/monospaced flags, embedding permission and variation axes. WOFF2 is rejected.',
-    keywords: ['font metadata', 'ttf', 'otf', 'woff', 'glyphs', 'typeface', 'opentype'] }),
+    description: 'Read the metadata of a TTF, OTF, TTC, WOFF or WOFF2 font from its tables: family, style and version names, glyph count, number of mapped characters, units per em, ascender/descender metrics, weight and width class, bold/italic/monospaced flags, embedding permission and variation axes.',
+    keywords: ['font metadata', 'ttf', 'otf', 'woff', 'woff2', 'glyphs', 'typeface', 'opentype'] }),
   defineTool(fileHash, { id: 'file-hash', name: 'File Hash', category: 'security',
     description: 'Compute the MD5, SHA-1, SHA-256, SHA-384, SHA-512 or CRC-32 checksum of one or more files as lower-case hex in the "<checksum>  <name>" layout of sha256sum, and optionally verify it against an expected value.',
     keywords: ['checksum', 'sha256sum', 'md5sum', 'crc32', 'verify download', 'integrity'] }),

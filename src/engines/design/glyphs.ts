@@ -1,14 +1,16 @@
 import { unzlibSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { openFont, readNames, type OpenedFont } from '../files/font.ts';
+import { isWoff2, sfntToWoff2, unwrapWoff2, woff2ToSfnt } from '../files/woff2.ts';
 import { readColor } from './colorkit.ts';
 import { escapeXml, inRange, num, toHex } from './util.ts';
 
 // Text turned into outlines read straight from a TrueType font's glyf table (OpenType
 // specification: cmap formats 4 and 12, loca, glyf simple and composite glyphs, hmtx, and
 // pair kerning from a version 0 kern table). Fonts with CFF outlines are refused.
+// WOFF 1.0 is read in place; WOFF2 is unpacked to TrueType first (files/woff2.ts).
 
-const FONT_ACCEPT = ['.ttf', '.otf', '.woff', 'font/*'];
+const FONT_ACCEPT = ['.ttf', '.otf', '.woff', '.woff2', 'font/*'];
 
 interface Glyph { advance: number; contours: { x: number; y: number; on: boolean }[][] }
 
@@ -91,7 +93,8 @@ function kernTable(kern: DataView | undefined): Map<number, number> {
   return pairs;
 }
 
-export function loadFont(file: FileData): LoadedFont {
+export async function loadFont(input: FileData): Promise<LoadedFont> {
+  const { file } = await unwrapWoff2(input);
   let font: OpenedFont;
   try {
     font = openFont(file.bytes, 0);
@@ -261,7 +264,7 @@ export function layoutText(font: LoadedFont, text: string, options: { size: numb
   return { d, width, height, missing: [...missing] };
 }
 
-const fontParam = { type: 'file', required: true, accept: FONT_ACCEPT, description: 'A TrueType font (.ttf, or a .woff holding one). Use only fonts whose licence allows it.' } as const;
+const fontParam = { type: 'file', required: true, accept: FONT_ACCEPT, description: 'A TrueType font (.ttf, or a .woff or .woff2 holding one). Use only fonts whose licence allows it.' } as const;
 
 export const textToSvg: Engine = {
   id: 'text-to-svg',
@@ -275,14 +278,14 @@ export const textToSvg: Engine = {
     align: { type: 'enum', values: ['left', 'center', 'right'], description: 'Alignment of lines of different widths.', default: 'left' },
     padding: { type: 'number', description: 'Space around the text in pixels.', default: 0 },
   },
-  run(args) {
+  async run(args) {
     const size = inRange('size', args.size, 4, 1000);
     const lineHeight = inRange('lineHeight', args.lineHeight, 0.5, 3);
     const padding = inRange('padding', args.padding, 0, 1000);
     const text = String(args.input);
     if (!text.trim()) throw new ToolError('Give some text');
     if ([...text].length > 5000) throw new ToolError('The text is too long: keep it under 5,000 characters');
-    const font = loadFont(args.font);
+    const font = await loadFont(args.font);
     const fill = toHex({ ...readColor(args.color, 'color'), a: 1 });
     const layout = layoutText(font, text, { size, letterSpacing: args.letterSpacing, lineHeight, align: args.align, top: padding, left: padding });
     const width = Math.ceil(layout.width + 2 * padding);
@@ -312,11 +315,11 @@ export const fontTester: Engine = {
     sizes: { type: 'string', description: 'Sizes in pixels for the waterfall, separated by commas (4-200 each, up to 10).', default: '12, 16, 24, 36, 48, 72' },
     color: { type: 'string', description: 'Text colour.', default: '#111827' },
   },
-  run(args) {
+  async run(args) {
     const sizes = String(args.sizes).split(/[\s,]+/).filter(Boolean).map(Number);
     if (!sizes.length || sizes.length > 10 || sizes.some((s) => !(s >= 4 && s <= 200))) throw new ToolError('sizes must be 1 to 10 numbers from 4 to 200, separated by commas');
     const sample = String(args.input).replace(/\s*\n\s*/g, ' ').trim() || 'The quick brown fox jumps over the lazy dog';
-    const font = loadFont(args.font);
+    const font = await loadFont(args.font);
     const fill = toHex({ ...readColor(args.color, 'color'), a: 1 });
     let y = 16;
     const rows: string[] = [];
@@ -348,70 +351,119 @@ export const fontTester: Engine = {
   },
 };
 
-// ------------------------------------------------------------------ WOFF to TTF
+// ------------------------------------------------------------------ WOFF and WOFF2 to TTF, and back
+
+interface Unpacked { bytes: Uint8Array; tables: number; cff: boolean }
+
+/** The sfnt a WOFF 1.0 file wraps: each table inflated (when stored compressed) and laid out again in tag order. */
+function unpackWoff(file: FileData): Unpacked {
+  const bytes = file.bytes;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 44) throw new ToolError(`${file.name} is too short to be a WOFF font`);
+  const flavor = view.getUint32(4);
+  const count = view.getUint16(12);
+  const tables: { tag: string; checksum: number; data: Uint8Array }[] = [];
+  for (let i = 0; i < count; i++) {
+    const at = 44 + i * 20;
+    if (at + 20 > bytes.length) throw new ToolError(`${file.name} is cut short: its table directory runs past the end`);
+    const tag = String.fromCharCode(...bytes.subarray(at, at + 4));
+    const [offset, packed, length, checksum] = [view.getUint32(at + 4), view.getUint32(at + 8), view.getUint32(at + 12), view.getUint32(at + 16)];
+    if (offset + packed > bytes.length) throw new ToolError(`${file.name} is cut short: table ${tag.trim()} runs past the end`);
+    const stored = bytes.subarray(offset, offset + packed);
+    let data: Uint8Array;
+    try {
+      data = packed < length ? unzlibSync(stored, { out: new Uint8Array(length) }) : stored.slice();
+    } catch {
+      throw new ToolError(`Table ${tag.trim()} of ${file.name} could not be decompressed`);
+    }
+    if (data.length !== length) throw new ToolError(`Table ${tag.trim()} of ${file.name} decompressed to the wrong length`);
+    tables.push({ tag, checksum, data });
+  }
+  tables.sort((a, b) => (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
+  const pad = (n: number) => (n + 3) & ~3;
+  const headerSize = 12 + 16 * count;
+  const total = headerSize + tables.reduce((sum, t) => sum + pad(t.data.length), 0);
+  const out = new Uint8Array(total);
+  const w = new DataView(out.buffer);
+  const entrySelector = Math.floor(Math.log2(count));
+  const searchRange = 2 ** entrySelector * 16;
+  w.setUint32(0, flavor);
+  w.setUint16(4, count);
+  w.setUint16(6, searchRange);
+  w.setUint16(8, entrySelector);
+  w.setUint16(10, count * 16 - searchRange);
+  let offset = headerSize;
+  tables.forEach((t, i) => {
+    const at = 12 + i * 16;
+    for (let k = 0; k < 4; k++) out[at + k] = t.tag.charCodeAt(k);
+    w.setUint32(at + 4, t.checksum);
+    w.setUint32(at + 8, offset);
+    w.setUint32(at + 12, t.data.length);
+    out.set(t.data, offset);
+    offset += pad(t.data.length);
+  });
+  return { bytes: out, tables: count, cff: flavor === 0x4f54544f };
+}
+
+const sfntTables = (bytes: Uint8Array): number => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint16(4);
+const isCff = (bytes: Uint8Array): boolean => bytes[0] === 0x4f && bytes[1] === 0x54 && bytes[2] === 0x54 && bytes[3] === 0x4f;
 
 export const woffToSfnt: Engine = {
   id: 'woff-to-sfnt',
   outputsFiles: true,
   params: {
-    input: { type: 'file', required: true, accept: ['.woff', 'font/woff'], description: 'A WOFF 1.0 font file. Convert only fonts whose licence allows it.' },
+    input: { type: 'file', required: true, accept: ['.woff', '.woff2', 'font/woff', 'font/woff2'], description: 'A WOFF or WOFF2 font file. Convert only fonts whose licence allows it.' },
   },
-  run({ input }) {
+  async run({ input }) {
     const file = input as FileData;
     const bytes = file.bytes;
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const signature = String.fromCharCode(...bytes.subarray(0, 4));
-    if (signature === 'wOF2') throw new ToolError('This is a WOFF2 font. WOFF2 needs Brotli decompression and glyph-table reconstruction, which this tool does not do; it converts WOFF 1.0 only');
-    if (signature !== 'wOFF') throw new ToolError(`${file.name} is not a WOFF font (it should start with "wOFF")`);
-    if (bytes.length < 44) throw new ToolError(`${file.name} is too short to be a WOFF font`);
-    const flavor = view.getUint32(4);
-    const count = view.getUint16(12);
-    const tables: { tag: string; checksum: number; data: Uint8Array }[] = [];
-    for (let i = 0; i < count; i++) {
-      const at = 44 + i * 20;
-      if (at + 20 > bytes.length) throw new ToolError(`${file.name} is cut short: its table directory runs past the end`);
-      const tag = String.fromCharCode(...bytes.subarray(at, at + 4));
-      const [offset, packed, length, checksum] = [view.getUint32(at + 4), view.getUint32(at + 8), view.getUint32(at + 12), view.getUint32(at + 16)];
-      if (offset + packed > bytes.length) throw new ToolError(`${file.name} is cut short: table ${tag.trim()} runs past the end`);
-      const stored = bytes.subarray(offset, offset + packed);
-      let data: Uint8Array;
-      try {
-        data = packed < length ? unzlibSync(stored, { out: new Uint8Array(length) }) : stored.slice();
-      } catch {
-        throw new ToolError(`Table ${tag.trim()} of ${file.name} could not be decompressed`);
-      }
-      if (data.length !== length) throw new ToolError(`Table ${tag.trim()} of ${file.name} decompressed to the wrong length`);
-      tables.push({ tag, checksum, data });
+    let unpacked: Unpacked;
+    if (signature === 'wOF2') {
+      const out = await woff2ToSfnt(bytes, file.name);
+      unpacked = { bytes: out, tables: sfntTables(out), cff: isCff(out) };
+    } else if (signature === 'wOFF') {
+      unpacked = unpackWoff(file);
+    } else {
+      throw new ToolError(`${file.name} is not a WOFF or WOFF2 font (it should start with "wOFF" or "wOF2")`);
     }
-    tables.sort((a, b) => (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
-    const pad = (n: number) => (n + 3) & ~3;
-    const headerSize = 12 + 16 * count;
-    const total = headerSize + tables.reduce((sum, t) => sum + pad(t.data.length), 0);
-    const out = new Uint8Array(total);
-    const w = new DataView(out.buffer);
-    const entrySelector = Math.floor(Math.log2(count));
-    const searchRange = 2 ** entrySelector * 16;
-    w.setUint32(0, flavor);
-    w.setUint16(4, count);
-    w.setUint16(6, searchRange);
-    w.setUint16(8, entrySelector);
-    w.setUint16(10, count * 16 - searchRange);
-    let offset = headerSize;
-    tables.forEach((t, i) => {
-      const at = 12 + i * 16;
-      for (let k = 0; k < 4; k++) out[at + k] = t.tag.charCodeAt(k);
-      w.setUint32(at + 4, t.checksum);
-      w.setUint32(at + 8, offset);
-      w.setUint32(at + 12, t.data.length);
-      out.set(t.data, offset);
-      offset += pad(t.data.length);
-    });
-    const cff = flavor === 0x4f54544f;
-    const name = `${file.name.replace(/\.woff$/i, '')}.${cff ? 'otf' : 'ttf'}`;
+    const { bytes: out, tables: count, cff } = unpacked;
+    const kind = signature === 'wOF2' ? 'WOFF2' : 'WOFF';
+    const name = `${file.name.replace(/\.woff2?$/i, '')}.${cff ? 'otf' : 'ttf'}`;
     return {
-      text: `${name}: ${count} tables, ${out.length} bytes (${cff ? 'OpenType with CFF outlines' : 'TrueType outlines'}), from ${bytes.length} bytes of WOFF.`,
-      data: { name, tables: count, bytes: out.length, outlines: cff ? 'CFF' : 'TrueType' },
+      text: `${name}: ${count} tables, ${out.length} bytes (${cff ? 'OpenType with CFF outlines' : 'TrueType outlines'}), from ${bytes.length} bytes of ${kind}.`,
+      data: { name, from: kind, tables: count, bytes: out.length, outlines: cff ? 'CFF' : 'TrueType' },
       files: [{ name, type: cff ? 'font/otf' : 'font/ttf', bytes: out }],
+    };
+  },
+};
+
+const SFNT_VERSIONS = new Set([0x00010000, 0x4f54544f, 0x74727565]);
+
+export const sfntToWoff2Engine: Engine = {
+  id: 'sfnt-to-woff2',
+  outputsFiles: true,
+  params: {
+    input: { type: 'file', required: true, accept: ['.ttf', '.otf', '.woff', 'font/ttf', 'font/otf', 'font/woff'], description: 'A TTF or OTF font (a WOFF 1.0 file is unpacked first). Convert only fonts whose licence allows it.' },
+  },
+  async run({ input }) {
+    const file = input as FileData;
+    if (isWoff2(file.bytes)) throw new ToolError(`${file.name} is already a WOFF2 font`);
+    const signature = String.fromCharCode(...file.bytes.subarray(0, 4));
+    let source = file.bytes;
+    if (signature === 'wOFF') source = unpackWoff(file).bytes;
+    else if (signature === 'ttcf') throw new ToolError(`${file.name} is a font collection (.ttc); give one TTF or OTF font`);
+    else if (file.bytes.length < 12 || !SFNT_VERSIONS.has(new DataView(file.bytes.buffer, file.bytes.byteOffset, 4).getUint32(0))) {
+      throw new ToolError(`${file.name} is not a TrueType or OpenType font (unrecognised signature)`);
+    }
+    const out = await sfntToWoff2(source, file.name);
+    const name = `${file.name.replace(/\.(ttf|otf|woff)$/i, '')}.woff2`;
+    const saved = file.bytes.length - out.length;
+    const percent = Math.round((saved / file.bytes.length) * 1000) / 10;
+    return {
+      text: `${name}: ${out.length} bytes, from ${file.bytes.length} bytes of ${signature === 'wOFF' ? 'WOFF' : isCff(source) ? 'OTF' : 'TTF'} (${saved >= 0 ? `${percent}% smaller` : `${-percent}% larger`}).`,
+      data: { name, bytes: out.length, from: file.bytes.length, saved, outlines: isCff(source) ? 'CFF' : 'TrueType' },
+      files: [{ name, type: 'font/woff2', bytes: out }],
     };
   },
 };

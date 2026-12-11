@@ -500,7 +500,7 @@ test('the icon set is fetched only when icon-finder runs, and the brand and soci
   await expect(page.getByRole('status')).toContainText(/\b3 passed, 0 failed/, { timeout: 30_000 });
   expect(fetched).toHaveLength(1);
   // Canvas drawing (quote cards, carousels, grids) and font parsing work in the page too.
-  for (const [id, count] of [['quote-card-maker', 3], ['carousel-maker', 3], ['instagram-grid-preview', 2], ['text-to-svg', 3], ['woff-to-ttf', 2]] as const) {
+  for (const [id, count] of [['quote-card-maker', 3], ['carousel-maker', 3], ['instagram-grid-preview', 2], ['text-to-svg', 4], ['woff-to-ttf', 4]] as const) {
     await page.goto(`/selftest/${id}`);
     await expect(page.getByRole('status'), id).toContainText(new RegExp(`\\b${count} passed, 0 failed`), { timeout: 30_000 });
   }
@@ -604,4 +604,27 @@ test('the phone number tools fetch libphonenumber-js only when one runs, and pas
   await page.goto('/selftest/phone-number-formatter,extract-phone-numbers');
   await expect(page.getByRole('status')).toContainText(/\b8 passed, 0 failed/, { timeout: 30_000 });
   expect(library()).toHaveLength(1);
+});
+
+test('the SCSS, Less, TypeScript and WOFF2 compilers load only when their tool runs, and pass their examples', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('request', (request) => { if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname); });
+  const loaded = (name: RegExp) => scripts.filter((path) => name.test(path));
+  const SASS = /\/assets\/sass\.default-[\w-]+\.js$/;
+  const LESS = /\/assets\/less-[\w-]+\.js$/;
+  const SUCRASE = /\/assets\/esm-[\w-]+\.js$/;
+  const DECODER = /\/assets\/decompress_binding-[\w-]+\.js$/;
+  const ENCODER = /\/assets\/compress_binding-[\w-]+\.js$/;
+  // Opening their pages loads none of them.
+  await openPage(page, '/scss-to-css');
+  await openPage(page, '/ttf-to-woff2');
+  expect([SASS, LESS, SUCRASE, DECODER, ENCODER].flatMap(loaded)).toEqual([]);
+  for (const [ids, count, name] of [
+    ['scss-to-css', 6, SASS], ['less-to-css', 6, LESS], ['ts-to-js', 10, SUCRASE],
+    ['woff-to-ttf,font-inspector,text-to-svg', 11, DECODER], ['ttf-to-woff2', 4, ENCODER],
+  ] as const) {
+    await page.goto(`/selftest/${ids}`);
+    await expect(page.getByRole('status'), ids).toContainText(new RegExp(`\\b${count} passed, 0 failed`), { timeout: 60_000 });
+    expect(loaded(name), ids).toHaveLength(1);
+  }
 });

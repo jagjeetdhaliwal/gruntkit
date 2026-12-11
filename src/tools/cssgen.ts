@@ -2,6 +2,7 @@ import { defineTool, type Tool } from '../registry.ts';
 import { designTokens, fontFace } from '../engines/cssgen/assets.ts';
 import { clipPath, cssAnimation, cssFilter, cssLoader, cssScrollbar, cssSpecificity, cssToggle, cssTriangle, cubicBezier, gradientText } from '../engines/cssgen/effects.ts';
 import { cssFlex, cssGrid } from '../engines/cssgen/layout.ts';
+import { lessToCss, scssToCss } from '../engines/cssgen/preprocess.ts';
 import { svgPathEdit, svgSprite, svgToDataUri } from '../engines/cssgen/svg.ts';
 
 export const cssgenTools: Tool[] = [
@@ -55,6 +56,14 @@ export const cssgenTools: Tool[] = [
   defineTool(svgPathEdit, { id: 'svg-path-editor', name: 'SVG Path Editor', category: 'developer',
     description: 'Rewrite SVG path data: absolute or relative commands, move, scale, flip, fit to a box and round numbers, with its bounding box and a preview.',
     keywords: ['svg path', 'path d attribute', 'path data', 'relative to absolute', 'svg path scale', 'bounding box'] }),
+
+  // Preprocessors
+  defineTool(scssToCss, { id: 'scss-to-css', name: 'SCSS to CSS Compiler', category: 'developer',
+    description: 'Compile SCSS or indented Sass to CSS with Dart Sass, expanded or compressed. One stylesheet at a time: built-in modules work, but @use or @import of other files do not.',
+    keywords: ['scss to css', 'sass to css', 'sass compiler', 'compile scss', 'dart sass', 'scss compiler online', 'indented sass'] }),
+  defineTool(lessToCss, { id: 'less-to-css', name: 'Less to CSS Compiler', category: 'developer',
+    description: 'Compile Less to CSS with the official Less compiler: variables, mixins, guards and functions. One stylesheet at a time: @import of other .less files and @plugin are refused.',
+    keywords: ['less to css', 'less compiler', 'compile less', 'lesscss', 'less online'] }),
 
   // Fonts and tokens
   defineTool(fontFace, { id: 'font-face-generator', name: '@font-face Generator', category: 'developer',

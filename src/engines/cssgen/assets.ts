@@ -13,19 +13,19 @@ const STYLE_WORDS: [RegExp, number][] = [[/thin|hairline/i, 100], [/extra.?light
 
 interface FaceInfo { family: string; weight: string; style: string; format: string; file: FileData }
 
-function readFace(file: FileData, platform: unknown): FaceInfo {
+async function readFace(file: FileData, platform: unknown): Promise<FaceInfo> {
   const head = String.fromCharCode(...file.bytes.slice(0, 4));
   const kind = FORMATS[head];
   if (!kind) throw new ToolError(`${file.name} is not a TTF, OTF, WOFF or WOFF2 font`);
   const base = file.name.replace(/\.[^.]+$/, '');
   const guessWeight = () => STYLE_WORDS.find(([re]) => re.test(base))?.[1] ?? 400;
-  if (kind[0] === 'woff2' || kind[0] === 'collection') {
-    // WOFF2 tables are Brotli-compressed and are not read here; the file name gives the style.
+  if (kind[0] === 'collection') {
+    // A collection holds several faces; the file name gives the style.
     const family = base.replace(/[-_ ]?(thin|hairline|extra.?light|ultra.?light|light|regular|book|medium|semi.?bold|demi.?bold|extra.?bold|ultra.?bold|bold|black|heavy|italic|oblique)+$/gi, '').replace(/[-_]+/g, ' ').trim() || base;
     return { family, weight: String(guessWeight()), style: /italic|oblique/i.test(base) ? 'italic' : 'normal', format: kind[0], file };
   }
-  const info = fontInspect.run({ input: file, index: 0 }, platform as never) as { data: Record<string, unknown> };
-  const data = info.data;
+  const info = await fontInspect.run({ input: file, index: 0 }, platform as never);
+  const data = info.data as Record<string, unknown>;
   const names = (data.names ?? {}) as Record<string, string>;
   const family = names.typographicFamily ?? names.family ?? base;
   const axes = (data.axes ?? []) as { tag: string; min: number; max: number }[];
@@ -50,13 +50,13 @@ export const fontFace: Engine = {
     embed: { type: 'boolean', description: 'Put the font in the CSS as a Base64 data URI instead of a url() to a file. Makes the CSS much bigger.', default: false },
     preload: { type: 'boolean', description: 'Also give <link rel="preload"> tags for the head of the page.', default: true },
   },
-  run({ inputs, path, display, family, embed, preload }, platform) {
+  async run({ inputs, path, display, family, embed, preload }, platform) {
     const files = inputs as FileData[];
     if (!files.length) throw new ToolError('Add at least one font file');
     const folder = String(path).trim();
     if (/["'()\\\s]/.test(folder)) throw new ToolError('path must not contain quotes, brackets, backslashes or spaces');
     const prefix = folder === '' || folder.endsWith('/') ? folder : `${folder}/`;
-    const faces = files.map((file) => readFace(file, platform));
+    const faces = await Promise.all(files.map((file) => readFace(file, platform)));
     const override = String(family).trim();
     if (override && /["\\;{}]/.test(override)) throw new ToolError('family must not contain quotes, backslashes, ; or braces');
     const groups = new Map<string, FaceInfo[]>();

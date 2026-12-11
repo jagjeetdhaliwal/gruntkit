@@ -88,6 +88,10 @@ function woff(tables: [string, Uint8Array][]): Uint8Array {
 addFixture('brand-font', async () => ({ name: 'Tiny.ttf', type: 'font/ttf', bytes: sfnt(tinyFontTables()) }));
 addFixture('brand-font-woff', async () => ({ name: 'Tiny.woff', type: 'font/woff', bytes: woff(tinyFontTables()) }));
 addFixture('brand-woff2', async () => ({ name: 'Web.woff2', type: 'font/woff2', bytes: new TextEncoder().encode('wOF2\0\x01\0\0 not a real font body') }));
+// Tiny.ttf above packed by wawoff2 2.0.1 (Google's woff2 encoder): 180 bytes, Brotli with the glyf
+// and loca tables transformed. Kept as bytes so the examples do not depend on the encoder.
+const TINY_WOFF2 = 'd09GMgABAAAAAAC0AAcAAAAAAVAAAAB0AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwKMEILCAABNgIkAwwEBhvZAMieB3bDxw3DmsCmTnwgEgvx/D83vK//K6iBR7oBDQcbEBX5dMeTYI2Aw+Ok/wHqgecD0BdswAFLEHHAK+gVQDwgogSrtqG14EHcMQFQYMKAGQugAZGujLfO9+M4D6792oEA//eto36CoTbaysnwop4p';
+addFixture('brand-font-woff2', async () => ({ name: 'Tiny.woff2', type: 'font/woff2', bytes: Uint8Array.from(atob(TINY_WOFF2), (c) => c.charCodeAt(0)) }));
 
 const FONT = { fixture: 'brand-font' };
 const HAND = 'worked out by hand';
@@ -159,15 +163,25 @@ export const brandExamples: Examples = {
       source: `${HAND}: 0.1 px per unit, baseline at 800 x 0.1 = 80; B starts at A's advance, 60`,
     },
     { title: 'the same font as WOFF, centred, with a missing letter', args: { input: 'A\nAC', font: { fixture: 'brand-font-woff' }, size: 10, align: 'center' }, expect: { data: { width: 11, height: 20, missing: ['C'], path: 'M2.5 8L2.5 1L7.5 1L7.5 8ZM0 18L0 11L5 11L5 18Z' }, contains: ['Not in the font'] }, source: `${HAND}: line 2 is A (6 px) and the missing-glyph advance (5 px), so line 1 sits 2.5 px in` },
+    { title: 'the same font as WOFF2', args: { input: 'AB', font: { fixture: 'brand-font-woff2' }, size: 100 }, expect: { data: { font: 'Tiny.woff2', width: 120, height: 100, path: 'M0 80L0 10L50 10L50 80ZM60 80Q85 10 110 80Z' } }, source: 'the outlines rebuilt from WOFF2 match those of Tiny.ttf' },
     { title: 'not a font', args: { input: 'A', font: { fixture: 'txt' } }, expect: { error: 'not' } },
   ],
   'font-tester': [
     { args: { font: FONT, input: 'ABBA', sizes: '10, 20' }, expect: { contains: ['Tiny.ttf: 3 glyphs, 1000 units per em.', 'Every character of the sample is in the font.', 'Basic Latin letters and digits: 2/62'], data: { glyphs: 3 } } },
+    { title: 'a WOFF2 font', args: { font: { fixture: 'brand-font-woff2' }, input: 'ABC', sizes: '12' }, expect: { contains: ['Tiny.woff2: 3 glyphs, 1000 units per em.', 'The sample uses characters the font lacks: C'], data: { glyphs: 3, sampleMissing: ['C'] } } },
     { title: 'bad sizes', args: { font: FONT, sizes: '2' }, expect: { error: 'sizes must be' } },
   ],
   'woff-to-ttf': [
     { args: { input: { fixture: 'brand-font-woff' } }, expect: { text: 'Tiny.ttf: 7 tables, 352 bytes (TrueType outlines), from 412 bytes of WOFF.', files: { count: 1, type: 'font/ttf' } }, source: '12 + 7 x 16 = 124 bytes of header, then tables padded to 4 bytes: 44 + 64 + 56 + 36 + 12 + 8 + 8 = 228; the WOFF has a 44 + 7 x 20 = 184-byte header' },
-    { title: 'WOFF2 is refused', args: { input: { fixture: 'brand-woff2' } }, expect: { error: 'WOFF2' } },
+    { title: 'a WOFF2 font, unpacked with Google\'s decoder', args: { input: { fixture: 'brand-font-woff2' } }, expect: { text: 'Tiny.ttf: 7 tables, 336 bytes (TrueType outlines), from 180 bytes of WOFF2.', data: { from: 'WOFF2', outlines: 'TrueType' }, files: { count: 1, type: 'font/ttf' } }, source: 'wawoff2 2.0.1; 16 bytes fewer than Tiny.ttf because the decoder rebuilds glyf (48 bytes against 64) with the compact point encoding' },
+    { title: 'a broken WOFF2 file', args: { input: { fixture: 'brand-woff2' } }, expect: { error: 'too short to be a WOFF2 font' } },
+    { title: 'a TTF is not a web font', args: { input: FONT }, expect: { error: 'is not a WOFF or WOFF2 font' } },
+  ],
+  'ttf-to-woff2': [
+    { args: { input: FONT }, expect: { text: 'Tiny.woff2: 180 bytes, from 352 bytes of TTF (48.9% smaller).', data: { bytes: 180, saved: 172 }, files: { count: 1, type: 'font/woff2' } }, source: 'wawoff2 2.0.1 (Google woff2 encoder); 172 / 352 = 48.86%' },
+    { title: 'a WOFF is unpacked, then packed as WOFF2', args: { input: { fixture: 'brand-font-woff' } }, expect: { text: 'Tiny.woff2: 180 bytes, from 412 bytes of WOFF (56.3% smaller).', files: { count: 1, type: 'font/woff2' } }, source: 'the same tables as Tiny.ttf, so the same 180 bytes; 232 / 412 = 56.31%' },
+    { title: 'already WOFF2', args: { input: { fixture: 'brand-font-woff2' } }, expect: { error: 'already a WOFF2 font' } },
+    { title: 'not a font', args: { input: { fixture: 'txt' } }, expect: { error: 'not a TrueType or OpenType font' } },
   ],
   'screen-size-reference': [
     { args: { search: 'iPhone 16 Pro' }, expect: { contains: ['iPhone 16 Pro: 402x874 CSS px, 3x (1206x2622 pixels), tailwind base (below sm)', 'iPhone 16 Pro Max: 440x956 CSS px, 3x (1320x2868 pixels)'] }, source: 'Apple specifications; Playwright device list' },

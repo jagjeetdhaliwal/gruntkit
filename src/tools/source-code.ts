@@ -4,6 +4,7 @@ import { jsonSchemaToTs } from '../engines/source/schema-ts.ts';
 import { cssToJs, htmlToJsx, svgToJsx } from '../engines/source/jsx.ts';
 import { jsFormat } from '../engines/source/js-format.ts';
 import { jsMinify } from '../engines/source/js-minify.ts';
+import { tsToJs } from '../engines/source/ts-strip.ts';
 import { syntaxHighlight } from '../engines/source/highlight.ts';
 import { regexDiagram } from '../engines/source/regex-diagram.ts';
 import { graphqlFormat, graphqlToTs } from '../engines/source/graphql.ts';
@@ -62,4 +63,7 @@ export const sourceCodeTools: Tool[] = [
   defineTool(jsMinify, { id: 'js-minifier', name: 'JavaScript Minifier', category: 'developer',
     description: 'Shrink JavaScript by removing comments and whitespace (licence comments kept if wanted), without renaming anything. A line break stays wherever automatic semicolon insertion could depend on it, and the result is lexed again to prove the tokens are unchanged.',
     keywords: ['minify js', 'compress javascript', 'uglify', 'strip comments', 'terser'] }),
+  defineTool(tsToJs, { id: 'ts-to-js', name: 'TypeScript to JavaScript', category: 'developer',
+    description: 'Turn TypeScript or TSX into JavaScript with Sucrase: types are stripped and JSX compiled. It does not type-check, so code with type errors converts all the same.',
+    keywords: ['typescript to javascript', 'ts to js', 'tsx to jsx', 'strip types', 'remove typescript types', 'sucrase', 'transpile typescript'] }),
 ];
