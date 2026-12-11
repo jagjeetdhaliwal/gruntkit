@@ -84,3 +84,35 @@ The first line is a `#` comment naming the source. Each other line is
 `name<TAB>tag,tag,…<TAB>body`, where body is the SVG elements inside the icon's `<svg>` (24 x 24,
 stroke drawn), unchanged apart from removed whitespace. `parseIcons` in
 `src/engines/design/icons.ts` reads it back.
+
+# cmudict-rhymes.txt: rhyme sounds from the CMU Pronouncing Dictionary
+
+`cmudict-rhymes.txt` feeds the `rhyme-finder` and `syllable-counter` tools. It is built by
+`node scripts/build-rhymes.ts <cmudict.dict>` from the CMU Pronouncing Dictionary.
+
+- Source: https://github.com/cmusphinx/cmudict, master branch, file `cmudict.dict` (135,166 lines;
+  SHA-256 `81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22`), downloaded 2026-12-11.
+- Licence: BSD (2-clause style), Copyright (C) 1993-2015 Carnegie Mellon University. The full text
+  is in `cmudict-LICENSE.txt`, and the tools credit "CMU Pronouncing Dictionary (BSD)".
+- Size: 124,904 words in 34,063 rhyme sounds; 1,701,286 bytes, 615,415 gzipped (the source is
+  3.6 MB). Node reads it from disk and the website fetches it as a separate file, both only when
+  one of the tools runs.
+
+## What is kept
+
+For each pronunciation only its rhyme sound (the ARPAbet phonemes from the last vowel with primary
+or secondary stress to the end, stress marks removed; from the last vowel when none is stressed)
+and its number of syllables (vowels). Words written with anything but the letters a to z and inner
+apostrophes (abbreviations with dots, numbers, hyphenated entries, 'cause) and entries without a
+vowel are dropped, along with the dictionary's comments. Words in the ENABLE list above, plus "a"
+and "i", count as dictionary words; the rest are mostly names, abbreviations and contractions.
+
+## Encoding
+
+The first line is a `#` comment naming the source and its SHA-256. Each other line is
+`SOUND<TAB>token token …`, with the sound's phonemes separated by spaces and its tokens in
+alphabetical order. A token is a word followed by its syllable count, such as `blue1`. A word that
+is not a dictionary word starts with a capital (`Abreu2`, `Couldn't2`). A `~` before the count marks
+a pronunciation other than the word's first (main) one in the dictionary (`read~1` under `IY D`);
+one with the same sound and count as the main one is left out. `parsePronunciations` in
+`src/engines/everyday/pronounce.ts` reads it back.

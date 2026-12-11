@@ -74,7 +74,8 @@ export function nodePlatform(): Promise<Platform> {
     const wordList = () => readFile(new URL('../data/words.txt', import.meta.url), 'utf8');
     const babyNames = () => readFile(new URL('../data/baby-names.txt', import.meta.url), 'utf8');
     const icons = () => readFile(new URL('../data/lucide-icons.txt', import.meta.url), 'utf8');
-    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, babyNames, icons, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList, babyNames, icons };
+    const pronunciations = () => readFile(new URL('../data/cmudict-rhymes.txt', import.meta.url), 'utf8');
+    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, babyNames, icons, pronunciations, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList, babyNames, icons, pronunciations };
   });
   return cached;
 }

@@ -20,8 +20,8 @@ export const wordplayTools: Tool[] = [
   defineTool(crosswordHelp, { id: 'crossword-helper', name: 'Crossword Helper', category: 'text',
     description: 'Find words that fit the squares you have, such as c?t or ?a??le, with letters to include or rule out; common words first, from the 172,823-word ENABLE list.',
     keywords: ['crossword solver', 'missing letters', 'word pattern', 'fill in the blanks', 'crossword answer', 'letter pattern finder'] }),
-  defineTool(rhymeFind, { id: 'rhyme-finder', name: 'Rhyme Finder (by Spelling)', category: 'text',
-    description: 'Find words that rhyme by spelling: words ending the same way from the last vowel (light, night, fright), common ones first. Sound-alike spellings are not matched.',
+  defineTool(rhymeFind, { id: 'rhyme-finder', name: 'Rhyme Finder', category: 'text',
+    description: 'Find perfect and near rhymes by sound (blue, through; cough, off), grouped by syllables, common words first. Sounds from the CMU Pronouncing Dictionary (BSD).',
     keywords: ['rhyming words', 'words that rhyme', 'rhyme dictionary', 'rhymes for', 'poem rhymes', 'song lyrics rhyme'] }),
 
   defineTool(randomWord, { id: 'random-word', name: 'Random Word Generator', category: 'utilities',

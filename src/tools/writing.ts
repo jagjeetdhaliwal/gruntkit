@@ -80,7 +80,7 @@ export const writingTools: Tool[] = [
     description: 'Flag phrases that look like the passive voice ("was written", "is being built") and sentences longer than a word limit, each with its line number, to help tighten writing.',
     keywords: ['passive voice', 'long sentences', 'writing style', 'editing', 'proofread'] }),
   defineTool(syllableCounter, { id: 'syllable-counter', name: 'Syllable Counter', category: 'text',
-    description: 'Count the syllables in each line of English text and in total, estimated from spelling rules; optionally check the lines against a pattern such as 5-7-5.',
+    description: 'Count the syllables in each line of English text and in total, from the CMU Pronouncing Dictionary (BSD); optionally check lines against a pattern such as 5-7-5.',
     keywords: ['syllables', 'poetry', 'meter', 'haiku', 'count syllables'] }),
   defineTool(palindromeCheck, { id: 'palindrome-checker', name: 'Palindrome Checker', category: 'text',
     description: 'Check whether a word, phrase or number reads the same backwards, ignoring spaces, punctuation, accents and case unless told otherwise; can check each line separately.',
