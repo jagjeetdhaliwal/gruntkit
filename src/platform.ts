@@ -57,6 +57,8 @@ export interface Platform {
    * site's /api/pwned/<prefix>, which asks it for them (see engines/convert/pwned.ts).
    */
   pwnedRange?: (prefix: string) => Promise<string>;
+  /** The ENABLE word list in its front-coded form (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
+  wordList?: () => Promise<string>;
 }
 
 /** A file in a media job's working directory. */

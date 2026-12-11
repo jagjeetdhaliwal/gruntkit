@@ -20,6 +20,7 @@ export const APP_IDS = [
   'tone-generator', 'noise-generator', 'frequency-sweep', 'binaural-beats', 'dtmf-generator', 'metronome', 'guitar-tuner',
   'voice-recorder', 'webcam-recorder', 'screen-recorder', 'webcam-photo',
   'graphing-calculator',
+  'symbols-copy-paste', 'typing-test', 'click-speed-test', 'flashcards', 'periodic-table',
 ];
 
 const unescape = (text: string) => text.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');

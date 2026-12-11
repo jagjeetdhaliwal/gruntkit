@@ -1,0 +1,36 @@
+/* Styles for the symbol picker (.sy-), typing and click tests (.tt-, .ck-), flashcards (.fc-) and the periodic table (.pt-). Scoped under .app; uses the site's variables. */
+
+/* Symbols: a grid of one-character buttons. */
+.sy-grid { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
+.sy-grid button { width: 100%; aspect-ratio: 1; padding: 0; font: 26px/1 var(--sans); display: grid; place-items: center; }
+.sy-grid button:hover, .sy-grid button:focus-visible { border-color: var(--accent); color: var(--accent); }
+.sy-picked { font-size: 20px; }
+
+/* Typing test: the passage, with each character marked as it is typed. */
+.tt-passage { font: 20px/1.7 var(--mono); padding: 16px; border: 1px solid var(--line); background: var(--panel); margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: none; -webkit-user-select: none; }
+.tt-passage .ok { color: var(--ok); }
+.tt-passage .bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, transparent); }
+.tt-passage .at { border-left: 2px solid var(--accent); margin-left: -2px; }
+.app textarea.tt-input { width: 100%; min-height: 96px; font: 18px/1.5 var(--mono); }
+
+/* Click speed test: one large target. */
+.ck-pad { display: grid; place-items: center; width: 100%; min-height: 240px; margin: 0 0 14px; font: 700 22px var(--mono); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.ck-pad[data-state="running"] { border-color: var(--accent); color: var(--accent); }
+
+/* Flashcards: one card that turns over. */
+.fc-card { display: grid; place-items: center; text-align: center; width: 100%; min-height: 220px; margin: 0 0 14px; padding: 24px; font: 600 24px/1.4 var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; }
+.fc-card[data-side="back"] { border-color: var(--accent); font-weight: 400; }
+.app textarea.fc-source { width: 100%; min-height: 160px; font: 14px/1.5 var(--mono); }
+
+/* Periodic table: 18 columns, with the f-block in two rows underneath. */
+.pt-wrap { overflow-x: auto; margin: 0 0 16px; }
+.pt-grid { display: grid; grid-template-columns: repeat(18, minmax(44px, 1fr)); gap: 3px; min-width: 860px; }
+.pt-grid button { display: grid; grid-template-rows: auto 1fr auto; padding: 3px 4px; min-height: 58px; text-align: left; font: 11px/1.2 var(--mono); background: color-mix(in srgb, var(--cat, var(--line)) 26%, var(--panel)); border: 1px solid color-mix(in srgb, var(--cat, var(--line)) 60%, var(--panel)); }
+.pt-grid button b { font: 700 18px/1.1 var(--sans); }
+.pt-grid button span:last-child { font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-grid button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pt-grid button.dim { opacity: 0.22; }
+.pt-grid .pt-label { font: 11px var(--mono); color: var(--dim); align-self: center; }
+.pt-gap { height: 10px; }
+.pt-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; padding: 0; margin: 0 0 14px; font: 12px var(--mono); }
+.pt-legend li::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; background: color-mix(in srgb, var(--cat) 26%, var(--panel)); border: 1px solid var(--cat); }

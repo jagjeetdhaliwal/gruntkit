@@ -19,8 +19,9 @@ import { mediaExamples } from './media.ts';
 import { numbersExamples } from './numbers.ts';
 import { sheetsExamples } from './sheets.ts';
 import { documentsExamples } from './documents.ts';
+import { everydayExamples } from './everyday.ts';
 
-const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples];
+const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples, everydayExamples];
 
 export const examples: Examples = {};
 for (const group of all) {

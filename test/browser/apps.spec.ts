@@ -939,3 +939,98 @@ test('unit-circle and function-table show their drawing beside the result', asyn
   await expect(page.locator('.output-text')).toContainText('zeros between -5 and 5: x ≈ -2, x ≈ 2');
   await expect(page.getByRole('img', { name: 'y = x^2 - 4' })).toBeVisible();
 });
+
+// ----- symbols, speed tests, flashcards, periodic table -----
+
+/** The value shown under a heading in a .wa-facts list. */
+const fact = (page: Page, label: string): Locator => page.locator('.wa-facts div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd');
+
+test('symbols-copy-paste finds a symbol by name and collects the ones picked', async ({ page }) => {
+  await openPage(page, '/symbols-copy-paste');
+  await page.getByLabel('Search symbols').fill('euro');
+  const grid = page.getByRole('list', { name: 'Symbols' }).getByRole('button');
+  await expect(grid).toHaveText(['€']);
+  await grid.first().click();
+  await expect(status(page)).toHaveText(/(Copied|Added) € \(euro sign\)/);
+  await page.getByLabel('Search symbols').fill('heavy check');
+  await expect(grid).toHaveText(['✔', '✅']);
+  await grid.first().click();
+  await expect(page.getByLabel('Your symbols')).toHaveValue('€✔');
+  // An alias page opens the app on its group.
+  await openPage(page, '/star-symbols');
+  await expect(page.getByLabel('Group')).toHaveValue('stars');
+  await expect(grid.first()).toHaveText('★');
+});
+
+test('typing-test scores a timed run on a fake clock', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
+  await openPage(page, '/typing-test');
+  await page.clock.pauseAt(new Date('2026-03-01T10:00:00Z'));
+  await page.getByLabel('Time limit').selectOption('30');
+  const passage = (await page.getByLabel('Passage to type').textContent())!;
+  // Fifty characters, the last of them wrong.
+  await page.getByLabel('Type here').pressSequentially(`${passage.slice(0, 49)}#`);
+  await expect(page.locator('.tt-passage .bad')).toHaveCount(1);
+  await page.clock.runFor(30_000);
+  await expect(status(page)).toHaveText('Time is up: 20 words per minute at 98% accuracy (20 raw, 1 error).');
+  await expect(fact(page, 'Words per minute')).toHaveText('20');
+  await expect(page.getByLabel('Type here')).toHaveJSProperty('readOnly', true);
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await expect(page.getByLabel('Type here')).toHaveValue('');
+  await expect(fact(page, 'Words per minute')).toHaveText('–');
+});
+
+test('click-speed-test counts clicks per second on a fake clock', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
+  await openPage(page, '/click-speed-test');
+  await page.clock.pauseAt(new Date('2026-03-01T10:00:00Z'));
+  await page.getByLabel('Length').selectOption('5');
+  const pad = page.locator('.ck-pad');
+  for (let i = 0; i < 20; i++) await pad.click();
+  await page.clock.runFor(5_100);
+  await expect(status(page)).toHaveText('20 clicks in 5 seconds: 4.00 clicks per second.');
+  await expect(fact(page, 'Best')).toHaveText('4.00');
+  // A click straight after the end does not start a new round.
+  await pad.click();
+  await expect(fact(page, 'Clicks')).toHaveText('20');
+  await page.clock.runFor(1_000);
+  await pad.click();
+  await expect(fact(page, 'Clicks')).toHaveText('1');
+});
+
+test('flashcards turn over, mark known cards and remember them after a reload', async ({ page }) => {
+  await openPage(page, '/flashcards');
+  await page.getByLabel(/^Cards, one per line/).fill('cat, a small animal\ndog, a loyal animal, often\nno separator here');
+  await page.getByRole('button', { name: 'Make deck' }).click();
+  const card = page.locator('.fc-card');
+  await expect(card).toHaveText('cat');
+  await card.click();
+  await expect(card).toHaveText('a small animal');
+  await page.getByRole('button', { name: 'I knew it' }).click();
+  await expect(card).toHaveText('dog');
+  await expect(status(page)).toHaveText('Card 1 of 1 to go; 1 of 2 known.');
+  await page.reload();
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await expect(card).toHaveText('dog');
+  await page.getByRole('button', { name: 'Turn over', exact: true }).click();
+  await expect(card).toHaveText('a loyal animal, often');
+  await page.getByRole('button', { name: 'I knew it' }).click();
+  await expect(status(page)).toHaveText('2 of 2 known. Press Start over to go again.');
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await expect(card).toHaveText('cat');
+});
+
+test('periodic-table shows an element and finds others by name or category', async ({ page }) => {
+  await openPage(page, '/periodic-table');
+  await expect(page.getByRole('group', { name: 'Periodic table' }).getByRole('button')).toHaveCount(118);
+  await page.getByRole('button', { name: '26 Iron (Fe)' }).click();
+  await expect(fact(page, 'Element')).toHaveText('Iron (Fe)');
+  await expect(fact(page, 'Electron configuration')).toHaveText('[Ar] 3d6 4s2');
+  await expect(fact(page, 'Group, period, block')).toHaveText('8, 4, d');
+  await page.getByLabel('Find an element').fill('au');
+  await expect(fact(page, 'Element')).toHaveText('Gold (Au)');
+  await expect(page.getByRole('button', { name: '79 Gold (Au)' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Find an element').fill('halogen');
+  await expect(status(page)).toHaveText('6 elements match.');
+  await expect(page.locator('.pt-grid button:not(.dim)')).toHaveCount(6);
+});

@@ -1,5 +1,6 @@
 import { binauralBeats, dtmfGenerator, frequencySweep, metronome, noiseGenerator, toneGenerator } from './audio.ts';
 import { csvChart, csvStudio } from './csv.ts';
+import { clickSpeedMeta, flashcardsMeta, periodicTableMeta, symbolsMeta, typingTestMeta } from './everyday-meta.ts';
 import { fontPairing } from './fonts.ts';
 import { httpClient } from './http.ts';
 import { browserInfo, keyboardTester } from './inspect.ts';
@@ -31,4 +32,9 @@ export const apps: WebApp[] = [
   lazyApp(pdfStudioMeta, async () => (await import('./pdf-edit.ts')).pdfStudio),
   screenRecorder, webcamRecorder, voiceRecorder, webcamPhoto,
   toneGenerator, noiseGenerator, frequencySweep, binauralBeats, dtmfGenerator, metronome, guitarTuner,
+  lazyApp(symbolsMeta, async () => (await import('./everyday.ts')).symbolsCopyPaste),
+  lazyApp(typingTestMeta, async () => (await import('./everyday.ts')).typingTest),
+  lazyApp(clickSpeedMeta, async () => (await import('./everyday.ts')).clickSpeedTest),
+  lazyApp(flashcardsMeta, async () => (await import('./everyday.ts')).flashcards),
+  lazyApp(periodicTableMeta, async () => (await import('./periodic.ts')).periodicTable),
 ];
