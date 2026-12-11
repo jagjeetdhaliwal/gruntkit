@@ -1,10 +1,10 @@
 import { rgb } from 'pdf-lib';
-import type { PDFDocument, PDFFont, PDFImage, RGB } from 'pdf-lib';
+import type { PDFDocument, PDFFont, PDFImage, PDFPage, RGB } from 'pdf-lib';
 import type { Platform } from '../../platform.ts';
 import { ToolError, type FileData, type Param } from '../../registry.ts';
 import { Flow, wrapRuns, type Run } from '../pdf/flow.ts';
 import { PAPER, PAPER_NAMES, checkNumber, embedFamily, embedImage, type FontFamily, type FontSet } from '../pdf/util.ts';
-import { NO_REACH, reach, resolveBorder, runsThrough, sameBorder, strokeEdge, visible, type BorderSide, type Borders, type Joint, type Reach } from './borders.ts';
+import { NO_REACH, reach, resolveBorder, runsThrough, sameBorder, strokeEdge, visible, type BorderSide, type Borders, type Joint, type Reach, type Side } from './borders.ts';
 
 // Block layout shared by the document converters: styled paragraphs with list markers, tables that
 // split across pages, images, rules and page breaks, drawn with the built-in PDF fonts. Page
@@ -71,7 +71,19 @@ export interface TableCell {
   shade?: Rgb;
   /** The cell's own borders, used when its table has a frame (the CSS border model). A cell that continues one above carries that cell's borders. */
   borders?: Borders;
+  /** Room between the cell's box (inside its borders) and its content in points, top, right, bottom and left; 3.5 on every side when left out. */
+  padding?: readonly [number, number, number, number];
+  /** Where the content sits in a cell taller than it; top when left out. */
+  valign?: VAlign;
+  /** Rows the cell covers, counting its own; the cells it covers below are given as `mergeUp`. Its content is laid out across them all. */
+  rowSpan?: number;
+  /** The width the document states for the cell's content, or for its column as a percentage of the table. */
+  width?: Length;
 }
+
+export type VAlign = 'top' | 'middle' | 'bottom';
+/** A stated width: in points, or as a percentage of the width there is. */
+export type Length = { pt: number } | { pct: number };
 
 /** Borders as CSS draws them. A table without one is drawn as a light grid of thin grey lines. */
 export interface TableFrame {
@@ -97,6 +109,12 @@ export interface TableBlock {
   /** Where a table narrower than the page sits. */
   align?: 'left' | 'center' | 'right';
   frame?: TableFrame;
+  /** The width the document states for the table: in points, or a percentage of the width there is. */
+  width?: Length;
+  /** Widths stated for some columns (in points, or percentages of the table's width), used with `width` and the cells' own widths when `columnWidths` does not apply. */
+  columnSpecs?: (Length | undefined)[];
+  /** Background behind the whole table, under the rows and cells. */
+  background?: Rgb;
 }
 
 export type Block = TextBlock | ImageSource | ImageBlock | TableBlock | { kind: 'rule' } | { kind: 'pageBreak' };
@@ -389,7 +407,15 @@ interface CellLayout {
   padRight: number;
   insetTop: number;
   insetBottom: number;
+  /** The padding above and below the content. */
+  padTop: number;
+  padBottom: number;
+  /** For a cell across rows whose content is laid out across them all: the last of those rows, and what the border under it takes. */
+  spread?: number;
+  spreadInsetBottom?: number;
 }
+
+const DEFAULT_PADDING = [CELL_PAD, CELL_PAD, CELL_PAD, CELL_PAD] as const;
 
 export interface RenderOptions {
   /** Lay out without drawing, to count pages. */
@@ -635,25 +661,35 @@ export class Renderer {
     const fixed = new Array<number>(columns).fill(0);
     const nested = new Array<number>(columns).fill(0);
     const nestedMin = new Array<number>(columns).fill(0);
-    const spanning: { from: number; span: number; natural: number; nested: number }[] = [];
+    /** Horizontal padding beyond the usual, per column. */
+    const padMax = new Array<number>(columns).fill(-Infinity);
+    /** Widths the cells state, per column: the largest in points (content) and in percent. */
+    const cellPt = new Array<number>(columns).fill(0);
+    const cellPct = new Array<number>(columns).fill(0);
+    const spanning: { from: number; span: number; natural: number; nested: number; word: number; nestedMin: number; padExtra: number }[] = [];
     for (const row of block.rows) {
       let column = 0;
       for (const cell of row) {
         const span = Math.max(cell.span ?? 1, 1);
         const measured = this.measureCell(cell, fontSize);
+        const extra = cell.padding ? Math.max(cell.padding[1] + cell.padding[3] - 2 * CELL_PAD, -2 * CELL_PAD) : 0;
         if (span === 1) {
           natural[column] = Math.max(natural[column]!, measured.natural);
           word[column] = Math.max(word[column]!, measured.word);
           fixed[column] = Math.max(fixed[column]!, measured.fixed);
           nested[column] = Math.max(nested[column]!, measured.nested);
           nestedMin[column] = Math.max(nestedMin[column]!, measured.nestedMin);
-        } else {
-          spanning.push({ from: column, span, natural: measured.natural, nested: measured.nested });
+          if (!cell.mergeUp) padMax[column] = Math.max(padMax[column]!, extra);
+          if (cell.width && 'pt' in cell.width) cellPt[column] = Math.max(cellPt[column]!, cell.width.pt);
+          if (cell.width && 'pct' in cell.width) cellPct[column] = Math.max(cellPct[column]!, cell.width.pct);
+        } else if (!cell.mergeUp) {
+          spanning.push({ from: column, span, natural: measured.natural, nested: measured.nested, word: measured.word, nestedMin: measured.nestedMin, padExtra: extra });
         }
         column += span;
       }
     }
-    return { columns, natural, word, fixed, nested, nestedMin, spanning };
+    const padExtra = padMax.map((value) => (Number.isFinite(value) ? value : 0));
+    return { columns, natural, word, fixed, nested, nestedMin, spanning, padExtra, cellPt, cellPct };
   }
 
   /** The width a table would take with every cell on one line, at the given font size. */
@@ -670,8 +706,8 @@ export class Renderer {
     const known = sizes?.get(fontSize);
     if (known) return known;
     const { block, extraPad, extraWidth } = this.prepare(source, true);
-    const { columns, natural, word, fixed, nested, nestedMin } = this.measureColumns(block, fontSize);
-    const pad = (i: number) => 2 * CELL_PAD + (extraPad?.[i] ?? 0);
+    const { columns, natural, word, fixed, nested, nestedMin, padExtra } = this.measureColumns(block, fontSize);
+    const pad = (i: number) => 2 * CELL_PAD + (extraPad?.[i] ?? 0) + padExtra[i]!;
     let wide = 0;
     let narrow = 0;
     for (let i = 0; i < columns; i++) {
@@ -689,13 +725,19 @@ export class Renderer {
   private columnWidths(block: TableBlock, available: number, extraPad?: readonly number[], inherited?: number): { widths: number[]; fontSize: number } {
     let fontSize = block.fontSize ?? inherited ?? this.style.base * 0.92;
     const measured = this.measureColumns(block, fontSize);
-    const { columns, natural, word, fixed, nested, nestedMin, spanning } = measured;
+    const { columns, natural, word, fixed, nested, nestedMin, spanning, padExtra } = measured;
     const pad = 2 * CELL_PAD;
-    // Extra room per column for the borders of the border model.
-    const padOf = (i: number) => (extraPad ? pad + extraPad[i]! : pad);
-    // Widths the document states are kept, scaled down together when they do not fit.
+    // Extra room per column for the borders of the border model, and for padding beyond the usual.
+    const padOf = (i: number) => {
+      const base = extraPad ? pad + extraPad[i]! : pad;
+      return padExtra[i] ? base + padExtra[i]! : base;
+    };
+    const specs = this.columnSpecs(block, measured, padOf);
+    // Widths stated beyond a full set of column widths: the table's own, some columns', or the cells'.
+    const stated = block.width !== undefined || specs.some((spec, i) => spec && spec !== fromGiven(block, i));
+    // Widths the document states for every column are kept, scaled down together when they do not fit.
     const given = block.columnWidths;
-    if (given && given.length === columns && given.every((width) => Number.isFinite(width) && width > 0)) {
+    if (!stated && given && given.length === columns && given.every((width) => Number.isFinite(width) && width > 0)) {
       const sum = given.reduce((total, width) => total + width, 0);
       const scale = Math.min(1, available / sum);
       return { widths: given.map((width) => width * scale), fontSize };
@@ -703,28 +745,40 @@ export class Renderer {
     const total = (size: number) => natural.reduce((sum, width, i) => sum + Math.max(width * size, fixed[i]!) + padOf(i), 0);
     if (block.minFontSize !== undefined && total(fontSize) > available) {
       const text = natural.reduce((sum, width) => sum + width, 0);
-      const pads = extraPad ? natural.reduce((sum, _, i) => sum + padOf(i), 0) : columns * pad;
+      const pads = natural.reduce((sum, _, i) => sum + padOf(i), 0);
       const fitting = text > 0 ? (available - pads - fixed.reduce((sum, width) => sum + width, 0)) / text : fontSize;
       fontSize = Math.min(fontSize, Math.max(block.minFontSize, Math.floor(fitting * 20) / 20));
     }
+    // The max-content width of each column (every paragraph on one line) and its min-content width
+    // (its longest word, the narrowest an image may shrink to, the narrowest of its nested tables).
     const wide = natural.map((width, i) => Math.max(width * fontSize, fixed[i]!, nested[i]!, 4) + padOf(i));
-    // A cell across several columns may need more room than they have on their own.
-    for (const cell of spanning) {
-      const have = wide.slice(cell.from, cell.from + cell.span).reduce((sum, width) => sum + width, 0);
-      const want = Math.max(cell.natural * fontSize, cell.nested) + padOf(Math.min(cell.from, columns - 1));
-      if (want > have) for (let i = cell.from; i < cell.from + cell.span && i < columns; i++) wide[i]! += (want - have) / cell.span;
+    const least = word.map((width, i) => Math.max(width * fontSize, Math.min(fixed[i]!, 36), nestedMin[i]!, 4) + padOf(i));
+    // A cell across several columns may need more room than they have on their own: the shortfall is
+    // shared out evenly.
+    const share = (list: number[], from: number, span: number, want: number) => {
+      const have = list.slice(from, from + span).reduce((sum, width) => sum + width, 0);
+      if (want > have) for (let i = from; i < from + span && i < columns; i++) list[i]! += (want - have) / span;
+    };
+    for (const cell of spanning) share(wide, cell.from, cell.span, Math.max(cell.natural * fontSize, cell.nested) + padOf(Math.min(cell.from, columns - 1)));
+    if (!stated && wide.reduce((sum, width) => sum + width, 0) <= available) return { widths: wide, fontSize };
+    const narrow = least.map((width, i) => Math.min(width, wide[i]!));
+    for (const cell of spanning) share(narrow, cell.from, cell.span, Math.max(cell.word * fontSize, cell.nestedMin, 4) + padOf(Math.min(cell.from, columns - 1)) + cell.padExtra);
+    for (let i = 0; i < columns; i++) wide[i] = Math.max(wide[i]!, narrow[i]!);
+    if (stated) return { widths: statedWidths(block, available, specs, narrow, wide), fontSize };
+    return { widths: fitWidths(available, narrow, wide, Math.max(available / columns, 30)), fontSize };
+  }
+
+  /** The width stated for each column, in points (its whole width) or percent: from <col> where given, else the largest its cells state. */
+  private columnSpecs(block: TableBlock, measured: { columns: number; cellPt: number[]; cellPct: number[] }, padOf: (i: number) => number): (Length | undefined)[] {
+    const out: (Length | undefined)[] = [];
+    for (let i = 0; i < measured.columns; i++) {
+      const own = block.columnSpecs?.[i] ?? fromGiven(block, i);
+      if (own) out.push(own);
+      else if (measured.cellPct[i]! > 0) out.push({ pct: measured.cellPct[i]! });
+      else if (measured.cellPt[i]! > 0) out.push({ pt: measured.cellPt[i]! + padOf(i) });
+      else out.push(undefined);
     }
-    const wideTotal = wide.reduce((sum, width) => sum + width, 0);
-    if (wideTotal <= available) return { widths: wide, fontSize };
-    // Too wide: every column keeps room for its longest word where possible, and the rest is shared
-    // in proportion to how much more each column would like.
-    const cap = Math.max(available / columns, 30);
-    const narrow = word.map((width, i) => Math.min(Math.max(width * fontSize, Math.min(fixed[i]!, 36), nestedMin[i]!, 4) + padOf(i), cap, wide[i]!));
-    const narrowTotal = narrow.reduce((sum, width) => sum + width, 0);
-    if (narrowTotal >= available) return { widths: narrow.map((width) => (width * available) / narrowTotal), fontSize };
-    const wanted = wide.map((width, i) => width - narrow[i]!);
-    const wantedTotal = wanted.reduce((sum, width) => sum + width, 0);
-    return { widths: narrow.map((width, i) => width + ((available - narrowTotal) * wanted[i]!) / wantedTotal), fontSize };
+    return out;
   }
 
   private readonly prepared = new WeakMap<TableBlock, Prepared>();
@@ -800,13 +854,82 @@ export class Renderer {
     const width = separated ? sum + prepared.extraWidth : sum;
     const maxImageHeight = this.bodyHeight * 0.6;
     const layout: TableLayout = {
-      block, prepared, widths, fontSize, width, colX, rows: [], boxes: [], slots: [], grid, gapY, topExtra: prepared.topExtra, bottomExtra: prepared.bottomExtra,
+      block, prepared, widths, fontSize, width, colX, rows: [], boxes: [], slots: [], grid, gapY, topExtra: prepared.topExtra, bottomExtra: prepared.bottomExtra, linked: [],
       metrics: { ascent: this.style.body.regular.heightAtSize(fontSize, { descender: false }), height: this.style.body.regular.heightAtSize(fontSize) },
     };
     layout.rows = prepared.placed.map((cells, r) => this.layoutRow(layout, r, cells, maxImageHeight));
-    layout.boxes = layout.rows.map((row) => this.boxHeight(layout, row, undefined, undefined));
+    this.spreadRows(layout, nested);
     layout.slots = layout.boxes.map((box) => (gapY ? gapY + box : box));
+    if (nested) {
+      // A nested table's header rows are repeated above the rest of it on each page it runs onto, as they are for a table in the document.
+      const count = Math.min(Math.max(block.headerRows ?? 0, 0), layout.rows.length);
+      const items = layout.slots.slice(0, count).map((slot, row): CellLine => ({ height: slot + (row === 0 ? layout.topExtra : 0), table: layout, row, width: layout.width }));
+      if (count > 0 && count < layout.rows.length && items.reduce((sum, item) => sum + item.height, 0) <= this.bodyHeight * 0.35) layout.headItems = items;
+    }
     return layout;
+  }
+
+  /**
+   * Row heights, with the content of a cell across several rows laid out across them all: the rows
+   * are sized without it, and grown (in proportion to their heights) when it needs more. Those rows
+   * are then kept on one page. A group of rows taller than a good part of a page is left as before:
+   * the cell's content in its first row, which grows to hold it, so that the rows can still split.
+   */
+  private spreadRows(t: TableLayout, nested: boolean): void {
+    const { placed } = t.prepared;
+    const rows = t.rows.length;
+    const head = t.block.headerRows ?? 0;
+    const spans: { r: number; i: number; end: number }[] = [];
+    placed.forEach((cells, r) => cells.forEach((p, i) => {
+      const n = p.cell.rowSpan ?? 1;
+      if (n < 2 || p.cell.mergeUp) return;
+      const end = Math.min(r + n - 1, rows - 1);
+      if (end <= r || (r < head && end >= head)) return;
+      for (let k = r + 1; k <= end; k++) if (!placed[k]?.find((q) => q.col === p.col)?.cell.mergeUp) return;
+      spans.push({ r, i, end });
+    }));
+    const limit = this.bodyHeight * (nested ? 0.4 : 0.6);
+    const group = (r: number, end: number) => {
+      let sum = t.boxes[r]!;
+      for (let k = r + 1; k <= end; k++) sum += t.gapY + t.boxes[k]!;
+      return sum;
+    };
+    let active = spans;
+    for (;;) {
+      for (const span of spans) {
+        const cell = t.rows[span.r]![span.i]!;
+        cell.spread = active.includes(span) ? span.end : undefined;
+        cell.spreadInsetBottom = t.grid ? t.grid.hHalf[span.end + 1]! : cell.insetBottom;
+      }
+      t.boxes = t.rows.map((row) => this.boxHeight(t, row, undefined, undefined));
+      // Shorter spans first, as browsers do, so that a longer one sees the rows the shorter ones grew.
+      for (const span of [...active].sort((a, b) => a.end - a.r - (b.end - b.r))) {
+        const need = this.spreadNeed(t, t.rows[span.r]![span.i]!);
+        const have = group(span.r, span.end);
+        if (need <= have + 1e-9) continue;
+        const heights = t.boxes.slice(span.r, span.end + 1);
+        const sum = heights.reduce((total, box) => total + box, 0);
+        for (let k = span.r; k <= span.end; k++) t.boxes[k]! += ((need - have) * t.boxes[k]!) / sum;
+      }
+      const over = active.filter((span) => group(span.r, span.end) > limit);
+      if (over.length === 0) break;
+      active = active.filter((span) => !over.includes(span));
+    }
+    t.linked = new Array<boolean>(rows).fill(false);
+    for (const span of active) for (let k = span.r; k < span.end; k++) t.linked[k] = true;
+  }
+
+  /** The height a cell laid out across rows needs: its content, padding and what its borders take. */
+  private spreadNeed(t: TableLayout, cell: CellLayout): number {
+    const content = Math.max(t.fontSize * TABLE_LEADING, this.takenOf(cell, START, { k: cell.items.length }));
+    return content + (t.block.frame ? cell.insetTop + cell.spreadInsetBottom! : 0) + (cell.padTop + cell.padBottom);
+  }
+
+  /** The height of rows `r` to `end` of a table, the spacing between them included. */
+  private static groupHeight(t: TableLayout, r: number, end: number): number {
+    let sum = t.boxes[r]!;
+    for (let k = r + 1; k <= end; k++) sum += t.slots[k]!;
+    return sum;
   }
 
   private layoutRow(t: TableLayout, r: number, placed: readonly Placed[], maxImageHeight: number): CellLayout[] {
@@ -819,11 +942,12 @@ export class Renderer {
       let width = widths.slice(col, col + span).reduce((sum, w) => sum + w, 0);
       if (separated) width += prepared.gapX * (Math.min(col + span, widths.length) - col - 1);
       const own = (side: 'top' | 'right' | 'bottom' | 'left') => { const b = cell.borders?.[side]; return visible(b) ? b.width : 0; };
-      const padLeft = CELL_PAD + (grid ? grid.vHalf[col]! : separated ? own('left') : 0);
-      const padRight = CELL_PAD + (grid ? grid.vHalf[Math.min(col + span, widths.length)]! : separated ? own('right') : 0);
+      const [padTop, padR, padBottom, padL] = cell.padding ?? DEFAULT_PADDING;
+      const padLeft = padL + (grid ? grid.vHalf[col]! : separated ? own('left') : 0);
+      const padRight = padR + (grid ? grid.vHalf[Math.min(col + span, widths.length)]! : separated ? own('right') : 0);
       const insetTop = grid ? grid.hHalf[r]! : separated ? own('top') : 0;
       const insetBottom = grid ? grid.hHalf[r + 1]! : separated ? own('bottom') : 0;
-      const inner = t.block.frame ? Math.max(width - padLeft - padRight, 1) : Math.max(width - 2 * CELL_PAD, 1);
+      const inner = t.block.frame ? Math.max(width - padLeft - padRight, 1) : Math.max(width - (padL + padR), 1);
       const items: CellLine[] = [];
       // A little space separates a nested table from what comes before and after it in the cell.
       let afterTable = false;
@@ -853,7 +977,7 @@ export class Renderer {
           }
         }
       }
-      cells.push({ cell, x, width, items, col, span, padLeft, padRight, insetTop, insetBottom });
+      cells.push({ cell, x, width, items, col, span, padLeft, padRight, insetTop, insetBottom, padTop, padBottom });
       x += width + (separated ? prepared.gapX : 0);
     }
     return cells;
@@ -862,14 +986,29 @@ export class Renderer {
   /** Height of a row's box from the given positions in its cells to the given ones (the whole row when they are left out). */
   private boxHeight(t: TableLayout, row: readonly CellLayout[], from: readonly Pos[] | undefined, to: readonly Pos[] | undefined): number {
     const line = t.fontSize * TABLE_LEADING;
-    const taken = row.map((cell, i) => this.takenOf(cell, from?.[i] ?? START, to?.[i] ?? { k: cell.items.length }));
-    if (!t.block.frame) return Math.max(line, ...taken) + 2 * CELL_PAD;
-    return Math.max(...row.map((cell, i) => Math.max(line, taken[i]!) + cell.insetTop + cell.insetBottom)) + 2 * CELL_PAD;
+    // A cell laid out across rows takes no height of its own in its first row.
+    const taken = row.map((cell, i) => (cell.spread !== undefined ? 0 : this.takenOf(cell, from?.[i] ?? START, to?.[i] ?? { k: cell.items.length })));
+    if (!t.block.frame) return Math.max(...row.map((cell, i) => Math.max(line, taken[i]!) + (cell.padTop + cell.padBottom)));
+    return Math.max(...row.map((cell, i) => Math.max(line, taken[i]!) + cell.insetTop + cell.insetBottom + (cell.padTop + cell.padBottom)));
   }
+
+  /**
+   * The nested table whose header rows are repeated above a cell's content from `from` on: when that
+   * position continues one of its rows past the header onto a new page.
+   */
+  private repeatedHead(cell: CellLayout, from: Pos, to: Pos): TableLayout | undefined {
+    const item = cell.items[from.k];
+    const t = item?.table;
+    if (!t?.headItems || item!.row! < t.headItems.length || samePos(from, to)) return undefined;
+    return from.sub !== undefined || (from.k > 0 && cell.items[from.k - 1]?.table === t) ? t : undefined;
+  }
+
+  private static headHeight(t: TableLayout): number { return t.headItems!.reduce((sum, item) => sum + item.height, 0); }
 
   /** Height of a cell's items between two positions. */
   private takenOf(cell: CellLayout, from: Pos, to: Pos): number {
-    let sum = 0;
+    const head = this.repeatedHead(cell, from, to);
+    let sum = head ? Renderer.headHeight(head) : 0;
     for (let k = from.k; k < to.k || (k === to.k && to.sub); k++) {
       const item = cell.items[k];
       if (!item) break;
@@ -897,6 +1036,12 @@ export class Renderer {
   private fitCell(cell: CellLayout, from: Pos, limit: number, full: number): Pos {
     let k = from.k;
     let used = 0;
+    const item = cell.items[k];
+    if (item?.table?.headItems && item.row! >= item.table.headItems.length && (from.sub !== undefined || (k > 0 && cell.items[k - 1]?.table === item.table))) {
+      const head = Renderer.headHeight(item.table);
+      limit -= head;
+      full -= head;
+    }
     if (from.sub) {
       const item = cell.items[k]!;
       const piece = this.fitPiece(item, from.sub, limit, full);
@@ -907,6 +1052,14 @@ export class Renderer {
     }
     while (k < cell.items.length) {
       const item = cell.items[k]!;
+      // Rows of a nested table that a cell across them ties together are taken together.
+      let last = k;
+      while (item.table?.linked[cell.items[last]!.row!] && cell.items[last + 1]?.table === item.table) last++;
+      if (last > k) {
+        const height = cell.items.slice(k, last + 1).reduce((sum, one) => sum + one.height, 0);
+        if (used + height <= limit + 1e-6) { used += height; k = last + 1; continue; }
+        if (height <= full + 1e-6) break;
+      }
       if (used + item.height <= limit + 1e-6) { used += item.height; k++; continue; }
       if (item.table && item.height > full + 1e-6) {
         const piece = this.fitPiece(item, undefined, limit - used, full);
@@ -921,9 +1074,10 @@ export class Renderer {
     const t = item.table!;
     const r = item.row!;
     const row = t.rows[r]!;
-    const over = (start ? 0 : (r === 0 ? t.topExtra : 0) + t.gapY) + 2 * CELL_PAD + (r === t.rows.length - 1 ? t.bottomExtra : 0);
+    const over = (start ? 0 : (r === 0 ? t.topExtra : 0) + t.gapY) + (r === t.rows.length - 1 ? t.bottomExtra : 0);
     const from = start ?? row.map(() => START);
-    const to = row.map((cell, i) => this.fitCell(cell, from[i]!, limit - over - cell.insetTop - cell.insetBottom, full - over - cell.insetTop - cell.insetBottom));
+    const room = (cell: CellLayout) => over + cell.insetTop + cell.insetBottom + cell.padTop + cell.padBottom;
+    const to = row.map((cell, i) => this.fitCell(cell, from[i]!, limit - room(cell), full - room(cell)));
     return { to, progress: to.some((pos, i) => !samePos(pos, from[i]!)), done: row.every((cell, i) => to[i]!.k >= cell.items.length && !to[i]!.sub) };
   }
 
@@ -931,15 +1085,27 @@ export class Renderer {
   private drawItems(t: TableLayout, cell: CellLayout, from: Pos, to: Pos, x: number, top: number): void {
     const { metrics } = t;
     let y = top;
+    const xOf = (item: CellLine) => {
+      const free = (t.block.frame ? cell.width - cell.padLeft - cell.padRight : cell.width - (cell.padLeft + cell.padRight)) - (item.width ?? 0);
+      const align = item.table ? item.table.block.align ?? cell.cell.align : cell.cell.align;
+      const shift = align === 'right' ? free : align === 'center' ? free / 2 : 0;
+      return x + cell.padLeft + Math.max(shift, 0);
+    };
+    // A nested table continued from the page before shows its header rows again first.
+    const head = this.repeatedHead(cell, from, to);
+    if (head) {
+      const items = head.headItems!;
+      items.forEach((item, i) => {
+        this.drawNestedRow(item, xOf(item), y, undefined, undefined, i - 1, i + 1 < items.length ? i + 1 : cell.items[from.k]!.row!);
+        y -= item.height;
+      });
+    }
     for (let k = from.k; k < to.k || (k === to.k && to.sub); k++) {
       const item = cell.items[k];
       if (!item) break;
       const start = k === from.k ? from.sub : undefined;
       const end = k === to.k ? to.sub : undefined;
-      const free = (t.block.frame ? cell.width - cell.padLeft - cell.padRight : cell.width - 2 * CELL_PAD) - (item.width ?? 0);
-      const align = item.table ? item.table.block.align ?? cell.cell.align : cell.cell.align;
-      const shift = align === 'right' ? free : align === 'center' ? free / 2 : 0;
-      const itemX = x + cell.padLeft + Math.max(shift, 0);
+      const itemX = xOf(item);
       if (item.atoms) {
         const baseline = y - (item.height - metrics.height) / 2 - metrics.ascent;
         this.drawLine(item.atoms, itemX, baseline);
@@ -949,7 +1115,7 @@ export class Renderer {
         // Neighbouring rows of the same nested table drawn in this segment are joined to this one.
         const before = cell.items[k - 1];
         const after = cell.items[k + 1];
-        const prev = k > from.k && before?.table === item.table ? before.row! : -1;
+        const prev = k > from.k && before?.table === item.table ? before.row! : k === from.k && head === item.table ? head.headItems!.length - 1 : -1;
         const next = !end && (k + 1 < to.k || (k + 1 === to.k && to.sub !== undefined)) && after?.table === item.table ? after.row! : -1;
         this.drawNestedRow(item, itemX, y, start, end, prev, next);
       }
@@ -965,7 +1131,7 @@ export class Renderer {
     const last = r === t.rows.length - 1;
     const from = start ?? row.map(() => START);
     const to = end ?? row.map((cell) => ({ k: cell.items.length }));
-    const box = this.boxHeight(t, row, start, end);
+    const box = !start && !end ? t.boxes[r]! : this.boxHeight(t, row, start, end);
     const slotTop = top - (!start && r === 0 ? t.topExtra : 0);
     const job = this.drawRow(t, r, left, slotTop, from, to, box, { prev, shaded: false, firstOnPage: prev < 0 });
     if (!job || this.dry) return;
@@ -976,6 +1142,7 @@ export class Renderer {
       if (next < 0) {
         const open = this.frames.get(t);
         const bottom = job.boxBottom - (!end && last ? t.bottomExtra : 0);
+        if (t.block.background && bottom < job.boxBottom) this.flow.page.drawRectangle({ x: left, y: bottom, width: t.width, height: job.boxBottom - bottom, color: rgb(...t.block.background) });
         if (open) this.drawBox(t.block.frame.borders, left, left + t.width, bottom, open.top, open.withTop, !end && last);
         this.frames.delete(t);
       }
@@ -994,6 +1161,33 @@ export class Renderer {
     const row = t.rows[r]!;
     const continued = from.some((pos) => pos.k > 0 || pos.sub !== undefined);
     const split = row.some((cell, i) => to[i]!.k < cell.items.length || to[i]!.sub !== undefined);
+    const background = t.block.background;
+    if (background && !this.dry) {
+      // The table's background, under its rows and cells (and the spacing between them).
+      const slotBottom = t.block.frame ? top - (continued ? 0 : t.gapY) - box : top - box;
+      const extra = r === 0 && !continued && t.block.frame && !t.grid ? t.topExtra : 0;
+      flow.page.drawRectangle({ x: left, y: slotBottom, width: t.width, height: top + extra - slotBottom, color: rgb(...background) });
+    }
+    /** How far down the content starts: room left over in a cell aligned to the middle or bottom of an unbroken row. */
+    const drop = (cell: CellLayout, i: number, height: number, inset: number) => {
+      const valign = cell.cell.valign;
+      if (!valign || valign === 'top') return 0;
+      const free = height - inset - (cell.padTop + cell.padBottom) - this.takenOf(cell, from[i]!, to[i]!);
+      return free > 0 ? (valign === 'middle' ? free / 2 : free) : 0;
+    };
+    /** Content of a cell laid out across rows: drawn once the last of them is, over their shading. */
+    const spread = (cell: CellLayout, x: number, cellTop: number, inset: number) => {
+      if (this.dry) return;
+      const height = Renderer.groupHeight(t, r, cell.spread!);
+      const valign = cell.cell.valign;
+      const free = height - inset - (cell.padTop + cell.padBottom) - this.takenOf(cell, START, { k: cell.items.length });
+      const down = free > 0 && valign === 'middle' ? free / 2 : free > 0 && valign === 'bottom' ? free : 0;
+      const page = flow.page;
+      const list = this.deferred.get(t) ?? [];
+      list.push({ end: cell.spread!, page, draw: () => this.drawItems(t, cell, START, { k: cell.items.length }, x, cellTop - down) });
+      this.deferred.set(t, list);
+    };
+    const whole = !continued && !split;
     if (!t.block.frame) {
       const hline = (y: number, a: number, b: number) => {
         if (!this.dry) flow.page.drawLine({ start: { x: a, y }, end: { x: b, y }, thickness: 0.5, color: LINE });
@@ -1002,14 +1196,16 @@ export class Renderer {
         const x = left + cell.x;
         if (!this.dry) {
           if (cell.cell.shade) flow.page.drawRectangle({ x, y: top - box, width: cell.width, height: box, color: rgb(...cell.cell.shade) });
-          else if (ctx.shaded || cell.cell.header) flow.page.drawRectangle({ x, y: top - box, width: cell.width, height: box, color: HEADER_SHADE });
+          else if ((ctx.shaded || cell.cell.header) && !background) flow.page.drawRectangle({ x, y: top - box, width: cell.width, height: box, color: HEADER_SHADE });
           flow.page.drawLine({ start: { x, y: top }, end: { x, y: top - box }, thickness: 0.5, color: LINE });
           if (i === row.length - 1) flow.page.drawLine({ start: { x: x + cell.width, y: top }, end: { x: x + cell.width, y: top - box }, thickness: 0.5, color: LINE });
         }
         // A cell that continues the one above has no line over it, except where a page starts.
         if (!cell.cell.mergeUp || ctx.firstOnPage || from[i]!.k > 0 || from[i]!.sub) hline(top, x, x + cell.width);
-        this.drawItems(t, cell, from[i]!, to[i]!, x, top - CELL_PAD);
+        if (cell.spread !== undefined && whole) spread(cell, x, top - cell.padTop, 0);
+        else this.drawItems(t, cell, from[i]!, to[i]!, x, top - cell.padTop - (whole ? drop(cell, i, box, 0) : 0));
       });
+      this.drawDeferred(t, r);
       return undefined;
     }
     const boxTop = top - (continued ? 0 : t.gapY);
@@ -1018,7 +1214,7 @@ export class Renderer {
     row.forEach((cell, i) => {
       const x = left + cell.x;
       const joined = separated && cell.cell.mergeUp && ctx.prev === r - 1 && !continued;
-      const fill = cell.cell.shade ? rgb(...cell.cell.shade) : ctx.shaded || cell.cell.header ? HEADER_SHADE : undefined;
+      const fill = cell.cell.shade ? rgb(...cell.cell.shade) : (ctx.shaded || cell.cell.header) && !background ? HEADER_SHADE : undefined;
       if (fill && !this.dry) {
         // In a collapsed table the shading stops at the inner edge of a double line, so that the gap between its strokes stays clear.
         const grid = t.grid;
@@ -1030,9 +1226,29 @@ export class Renderer {
         const b = grid && !split ? Math.max(0, ...span.map((j) => inset(grid.h[r + 1]![j]))) : 0;
         flow.page.drawRectangle({ x: x + l, y: boxBottom + b, width: cell.width - l - rr, height: boxTop - boxBottom + (joined ? t.gapY : 0) - tt - b, color: fill });
       }
-      this.drawItems(t, cell, from[i]!, to[i]!, x, boxTop - cell.insetTop - CELL_PAD);
+      if (cell.spread !== undefined && whole) spread(cell, x, boxTop - cell.insetTop - cell.padTop, cell.insetTop + cell.spreadInsetBottom!);
+      else this.drawItems(t, cell, from[i]!, to[i]!, x, boxTop - cell.insetTop - cell.padTop - (whole ? drop(cell, i, box, cell.insetTop + cell.insetBottom) : 0));
     });
+    this.drawDeferred(t, r);
     return { t, r, left, boxTop, boxBottom, prev: ctx.prev, continued, split };
+  }
+
+  /** Content of cells across rows, waiting for the last of their rows to be drawn. */
+  private readonly deferred = new Map<TableLayout, { end: number; page: PDFPage; draw: () => void }[]>();
+
+  /** Draw the content of cells across rows whose last row is `r` (or before), on the page their first row is on. */
+  private drawDeferred(t: TableLayout, r: number): void {
+    const list = this.deferred.get(t);
+    if (!list) return;
+    const ready = list.filter((job) => job.end <= r);
+    const rest = list.filter((job) => job.end > r);
+    if (rest.length) this.deferred.set(t, rest); else this.deferred.delete(t);
+    const current = this.flow.page;
+    for (const job of ready) {
+      this.flow.page = job.page;
+      job.draw();
+    }
+    this.flow.page = current;
   }
 
   /** The line over row `r` when the row drawn above it on the page is `prev`. */
@@ -1044,6 +1260,19 @@ export class Renderer {
     return placed?.cell.mergeUp ? resolveBorder(placed.cell.borders?.top, undefined) : grid.h[r]![j];
   }
 
+  /**
+   * The line under row `r` where nothing follows it on the page: the line it shares with the row
+   * below, or, where a cell continues into that row, that cell's own bottom border, so that a table
+   * broken between pages is closed at the break.
+   */
+  private closeLine(t: TableLayout, r: number, j: number): BorderSide | undefined {
+    const grid = t.grid!;
+    const below = t.prepared.placed[r + 1]?.[grid.owner[r + 1]![j]!];
+    if (!below?.cell.mergeUp) return grid.h[r + 1]![j];
+    const placed = t.prepared.placed[r]![grid.owner[r]![j]!];
+    return resolveBorder(placed?.cell.borders?.bottom, undefined);
+  }
+
   /** Draw the borders of a row once it is known which row (if any) follows it on the page. */
   private finishBorders(job: BorderJob, next: number): void {
     if (this.dry) return;
@@ -1052,34 +1281,36 @@ export class Renderer {
     const row = t.rows[r]!;
     if (!t.grid) {
       // Separated: every cell is its own box; one that continues into the row below is open at the bottom.
+      // A row broken between pages is closed at the bottom of one part and opened at the top of the next.
       for (const cell of row) {
         const joined = cell.cell.mergeUp && prev === r - 1 && !continued;
-        const below = next === r + 1 ? t.prepared.placed[r + 1]?.find((other) => other.col === cell.col) : undefined;
-        this.drawBox(cell.cell.borders ?? {}, left + cell.x, left + cell.x + cell.width, boxBottom, boxTop + (joined ? t.gapY : 0), !continued && !joined, !split && !below?.cell.mergeUp);
+        const below = next === r + 1 && !split ? t.prepared.placed[r + 1]?.find((other) => other.col === cell.col) : undefined;
+        this.drawBox(cell.cell.borders ?? {}, left + cell.x, left + cell.x + cell.width, boxBottom, boxTop + (joined ? t.gapY : 0), !joined, !below?.cell.mergeUp);
       }
       return;
     }
     const { v } = t.grid;
     const columns = t.widths.length;
     const x = (k: number) => left + t.colX[k]!;
-    const top = continued ? undefined : (j: number) => this.topLine(t, r, prev, j);
-    const bottom = split ? undefined : next >= 0 ? (j: number) => this.topLine(t, next, r, j) : (j: number) => t.grid!.h[r + 1]![j];
-    const up = !continued && prev >= 0 ? v[prev] : undefined;
+    // A row broken between pages gets its top line again where it continues, and a closing line where it breaks.
+    const top = (j: number) => this.topLine(t, r, prev, j);
+    const bottom = !split && next >= 0 ? (j: number) => this.topLine(t, next, r, j) : (j: number) => this.closeLine(t, r, j);
+    const up = prev >= 0 ? v[prev] : undefined;
     const down = !split && next >= 0 ? v[next] : undefined;
-    const jointTop = (k: number): Joint => ({ left: k > 0 ? top?.(k - 1) : undefined, right: k < columns ? top?.(k) : undefined, up: up?.[k], down: v[r]![k] });
-    const jointBottom = (k: number): Joint => ({ left: k > 0 ? bottom?.(k - 1) : undefined, right: k < columns ? bottom?.(k) : undefined, up: v[r]![k], down: down?.[k] });
+    const jointTop = (k: number): Joint => ({ left: k > 0 ? top(k - 1) : undefined, right: k < columns ? top(k) : undefined, up: up?.[k], down: v[r]![k] });
+    const jointBottom = (k: number): Joint => ({ left: k > 0 ? bottom(k - 1) : undefined, right: k < columns ? bottom(k) : undefined, up: v[r]![k], down: down?.[k] });
     // A horizontal line: neighbouring columns with the same border are one stroke.
-    const across = (line: (j: number) => BorderSide | undefined, y: number, joint: (k: number) => Joint) => {
+    const across = (line: (j: number) => BorderSide | undefined, y: number, joint: (k: number) => Joint, side: Side) => {
       for (let j = 0; j < columns;) {
         const border = line(j);
         if (!visible(border)) { j++; continue; }
         let end = j + 1;
         while (end < columns && sameBorder(line(end), border) && runsThrough(joint(end), 'right')) end++;
-        strokeEdge(page, border, true, y, x(j), x(end), reach(joint(j), 'right'), reach(joint(end), 'left'));
+        strokeEdge(page, collapsed3d(border), true, y, x(j), x(end), reach(joint(j), 'right'), reach(joint(end), 'left'), side);
         j = end;
       }
     };
-    if (top) across(top, boxTop, jointTop);
+    across(top, boxTop, jointTop, 'top');
     // Vertical lines: one that runs on unchanged into the next row is left open and finished there.
     let open = this.openLines.get(t);
     if (!open) { open = new Map(); this.openLines.set(t, open); }
@@ -1088,15 +1319,15 @@ export class Renderer {
       const above = open.get(k);
       open.delete(k);
       if (!visible(border)) continue;
-      const topY = above && !continued ? above.top : boxTop;
-      const topReach = above && !continued ? above.reach : top ? reach(jointTop(k), 'down') : NO_REACH;
+      const topY = above ? above.top : boxTop;
+      const topReach = above ? above.reach : reach(jointTop(k), 'down');
       const joint = jointBottom(k);
       if (down && sameBorder(down[k], border) && runsThrough(joint, 'up')) { open.set(k, { top: topY, reach: topReach }); continue; }
-      strokeEdge(page, border, false, x(k), boxBottom, topY, reach(joint, 'up'), topReach);
+      strokeEdge(page, collapsed3d(border), false, x(k), boxBottom, topY, reach(joint, 'up'), topReach, k === columns ? 'right' : 'left');
     }
-    if (next < 0) this.openLines.delete(t);
+    if (next < 0 || split) this.openLines.delete(t);
     // The line under the row is drawn here only when no row follows on this page.
-    if (bottom && next < 0) across(bottom, boxBottom, jointBottom);
+    if (next < 0 || split) across(bottom, boxBottom, jointBottom, 'bottom');
   }
 
   /** Vertical lines of a collapsed table still running into the row below, by column edge. */
@@ -1119,10 +1350,10 @@ export class Renderer {
       joint[h === 'top' ? 'down' : 'up'] = b[v];
       return joint;
     };
-    if (visible(b.top)) strokeEdge(page, b.top, true, top, leftX, rightX, reach(corner('top', 'left'), 'right'), reach(corner('top', 'right'), 'left'));
-    if (visible(b.bottom)) strokeEdge(page, b.bottom, true, bottom, leftX, rightX, reach(corner('bottom', 'left'), 'right'), reach(corner('bottom', 'right'), 'left'));
-    if (visible(b.left)) strokeEdge(page, b.left, false, leftX, bottom, top, reach(corner('bottom', 'left'), 'up'), reach(corner('top', 'left'), 'down'));
-    if (visible(b.right)) strokeEdge(page, b.right, false, rightX, bottom, top, reach(corner('bottom', 'right'), 'up'), reach(corner('top', 'right'), 'down'));
+    if (visible(b.top)) strokeEdge(page, b.top, true, top, leftX, rightX, reach(corner('top', 'left'), 'right'), reach(corner('top', 'right'), 'left'), 'top');
+    if (visible(b.bottom)) strokeEdge(page, b.bottom, true, bottom, leftX, rightX, reach(corner('bottom', 'left'), 'right'), reach(corner('bottom', 'right'), 'left'), 'bottom');
+    if (visible(b.left)) strokeEdge(page, b.left, false, leftX, bottom, top, reach(corner('bottom', 'left'), 'up'), reach(corner('top', 'left'), 'down'), 'left');
+    if (visible(b.right)) strokeEdge(page, b.right, false, rightX, bottom, top, reach(corner('bottom', 'right'), 'up'), reach(corner('top', 'right'), 'down'), 'right');
   }
 
   private table(source: TableBlock): void {
@@ -1150,6 +1381,7 @@ export class Renderer {
     const openFragment = () => { fragmentTop = flow.y; flow.y -= t.topExtra; prevRow = -1; };
     const closeFragment = () => {
       settle(-1);
+      if (block.background && t.bottomExtra > 0 && !this.dry) flow.page.drawRectangle({ x: left, y: flow.y - t.bottomExtra, width: tableWidth, height: t.bottomExtra, color: rgb(...block.background) });
       if (explicit && !t.grid) this.drawBox(block.frame!.borders, left, left + tableWidth, flow.y - t.bottomExtra, fragmentTop, true, true);
       flow.y -= t.bottomExtra;
     };
@@ -1193,7 +1425,10 @@ export class Renderer {
       const row = rows[index]!;
       const height = heightOf(index);
       const shaded = !repeat && index < (block.headerRows ?? 0);
-      if (height > room() + 1e-6 && height <= pageRoom + 1e-6 && !emptyPage) turn();
+      // Rows tied together by a cell across them start on a page they fit on together.
+      let keep = height;
+      if (!(index > headerCount && t.linked[index - 1])) for (let k = index; t.linked[k]; k++) keep += heightOf(k + 1);
+      if (keep > room() + 1e-6 && keep <= pageRoom + 1e-6 && !emptyPage) turn();
       if (height <= room() + 1e-6) {
         whole(index, fresh, shaded);
         fresh = false;
@@ -1204,9 +1439,10 @@ export class Renderer {
       const from: Pos[] = row.map(() => START);
       for (;;) {
         const gap = from.every((pos) => pos.k === 0 && !pos.sub) ? t.gapY : 0;
-        const limit = explicit ? room() - gap - 2 * CELL_PAD : room() - 2 * CELL_PAD;
-        const full = pageRoom - t.gapY - 2 * CELL_PAD;
-        const to = row.map((cell, i) => this.fitCell(cell, from[i]!, limit - cell.insetTop - cell.insetBottom, full - cell.insetTop - cell.insetBottom));
+        const limit = explicit ? room() - gap : room();
+        const full = pageRoom - t.gapY;
+        const pads = (cell: CellLayout) => cell.insetTop + cell.insetBottom + (cell.padTop + cell.padBottom);
+        const to = row.map((cell, i) => this.fitCell(cell, from[i]!, limit - pads(cell), full - pads(cell)));
         const stuck = row.some((cell, i) => samePos(to[i]!, from[i]!) && (from[i]!.k < cell.items.length || from[i]!.sub !== undefined));
         if (stuck && !emptyPage) { turn(); continue; }
         // On an empty page take at least one item from every unfinished cell, so that the loop always advances.
@@ -1231,6 +1467,75 @@ const samePos = (a: Pos, b: Pos): boolean =>
   a.k === b.k && (a.sub === undefined ? b.sub === undefined : b.sub !== undefined && a.sub.length === b.sub.length && a.sub.every((pos, i) => samePos(pos, b.sub![i]!)));
 
 interface Placed { cell: TableCell; col: number; span: number }
+
+const givenWidths = new WeakMap<TableBlock, (Length | undefined)[]>();
+
+/** Column i's width from a full set of column widths, as a stated width (the same object each time). */
+function fromGiven(block: TableBlock, i: number): Length | undefined {
+  const given = block.columnWidths;
+  if (!given || given.length !== columnCount(block) || !given.every((width) => Number.isFinite(width) && width > 0)) return undefined;
+  let list = givenWidths.get(block);
+  if (!list) { list = given.map((pt) => ({ pt })); givenWidths.set(block, list); }
+  return list[i];
+}
+
+const total = (list: readonly number[]): number => list.reduce((sum, width) => sum + width, 0);
+
+/**
+ * Column widths between each column's narrowest and widest for a table wider than `available`: every
+ * column keeps its narrowest where they all fit, and the rest is shared in proportion to how much more
+ * each would like (as browsers size an automatic table). When even the narrowest widths do not fit,
+ * each is first held to `cap` and then, if need be, all are scaled down together.
+ */
+function fitWidths(available: number, narrow: readonly number[], wide: readonly number[], cap: number): number[] {
+  let least = [...narrow];
+  if (total(least) > available) least = least.map((width) => Math.min(width, cap));
+  const leastTotal = total(least);
+  if (leastTotal >= available) return least.map((width) => (width * available) / leastTotal);
+  const wanted = wide.map((width, i) => width - least[i]!);
+  const wantedTotal = total(wanted);
+  return least.map((width, i) => width + ((available - leastTotal) * wanted[i]!) / wantedTotal);
+}
+
+/**
+ * Column widths for a table that states its width or some of its columns'. Stated columns ask for
+ * their width (a percentage is of the table's width), never below their narrowest; the others range
+ * from their narrowest to their widest. A table without a width of its own is as wide as its columns
+ * want; one with a width gets it, and what the columns leave over goes to the columns without a stated
+ * width (or, when every column has one, to all of them). Nothing is wider than `available`; when even
+ * the narrowest widths do not fit, they are scaled down together.
+ */
+function statedWidths(block: TableBlock, available: number, specs: readonly (Length | undefined)[], narrow: readonly number[], wide: readonly number[]): number[] {
+  const resolve = (length: Length, of: number) => ('pt' in length ? length.pt : (length.pct / 100) * of);
+  const tableWidth = block.width ? Math.min(resolve(block.width, available), available) : undefined;
+  const basis = tableWidth ?? available;
+  const target = specs.map((spec, i) => (spec ? Math.max(resolve(spec, basis), narrow[i]!) : undefined));
+  const auto = target.map((width) => width === undefined);
+  const statedTotal = total(target.map((width) => width ?? 0));
+  const statedNarrow = total(narrow.map((width, i) => (auto[i] ? 0 : width)));
+  const autoNarrow = total(narrow.map((width, i) => (auto[i] ? width : 0)));
+  const autoWide = total(wide.map((width, i) => (auto[i] ? width : 0)));
+  const narrowTotal = total(narrow);
+  const room = Math.min(tableWidth !== undefined ? Math.max(tableWidth, narrowTotal) : statedTotal + autoWide, available);
+  if (narrowTotal >= room) return narrow.map((width) => (width * room) / narrowTotal);
+  if (statedTotal + autoNarrow > room) {
+    // The stated columns give up room, down to their narrowest, so that the others keep theirs.
+    const t = (room - autoNarrow - statedNarrow) / (statedTotal - statedNarrow);
+    return narrow.map((width, i) => (auto[i] ? width : width + (target[i]! - width) * t));
+  }
+  const left = room - statedTotal;
+  if (left <= autoWide && auto.some(Boolean)) {
+    // The others share what is left between their narrowest and widest.
+    const t = autoWide > autoNarrow ? (left - autoNarrow) / (autoWide - autoNarrow) : 0;
+    return narrow.map((width, i) => (auto[i] ? width + (wide[i]! - width) * t : target[i]!));
+  }
+  // Room to spare: the columns without a stated width take it in proportion to their widest, or all of them when every one has a width.
+  const base = narrow.map((width, i) => (auto[i] ? wide[i]! : target[i]!));
+  const takers = auto.some(Boolean) ? auto : auto.map(() => true);
+  const weight = total(base.map((width, i) => (takers[i] ? width : 0)));
+  const extra = room - total(base);
+  return base.map((width, i) => (takers[i] && weight > 0 ? width + (extra * width) / weight : width));
+}
 
 /** The columns a table has: the most any row covers. */
 const columnCount = (block: TableBlock): number => Math.max(1, ...block.rows.map((row) => row.reduce((sum, cell) => sum + Math.max(cell.span ?? 1, 1), 0)));
@@ -1301,7 +1606,15 @@ interface TableLayout {
   topExtra: number;
   bottomExtra: number;
   metrics: { ascent: number; height: number };
+  /** Rows kept on one page with the row after them, because a cell across them lays out its content over both. */
+  linked: boolean[];
+  /** For a nested table: its header rows as cell items, repeated above the rest of it on each later page. */
+  headItems?: CellLine[];
 }
+
+/** In the collapsing border model inset is drawn as ridge and outset as groove (CSS 2.1, 17.6.2). */
+const collapsed3d = (border: BorderSide): BorderSide =>
+  (border.style === 'inset' ? { ...border, style: 'ridge' } : border.style === 'outset' ? { ...border, style: 'groove' } : border);
 
 interface BorderJob { t: TableLayout; r: number; left: number; boxTop: number; boxBottom: number; prev: number; continued: boolean; split: boolean }
 

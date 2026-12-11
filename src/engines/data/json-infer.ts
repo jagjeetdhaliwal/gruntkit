@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { isObject, parseJson, setOwn } from './json-tools.ts';
+import { assertExactNumbers } from '../json-number.ts';
+import { isObject, setOwn } from './json-tools.ts';
 
 // One description of "what values were seen here", built by merging every
 // sample at a position; TypeScript and JSON Schema are two printings of it.
@@ -17,6 +18,10 @@ export interface Shape {
   object?: { seen: number; props: Map<string, { shape: Shape; seen: number }> };
   /** Integers outside the signed 64-bit range were seen (only from parseWithLiterals); `integer` is set too. */
   big?: { min: bigint; max: bigint };
+  /** Integers beyond Number.MAX_SAFE_INTEGER (either sign), which JSON.parse rounds, were seen (only from number literals); `integer` is set too. */
+  unsafe?: { min: bigint; max: bigint };
+  /** An integer within Number.MAX_SAFE_INTEGER was seen. */
+  safeInteger?: boolean;
 }
 
 export const empty = (): Shape => ({ null: false, boolean: false, integer: false, fraction: false, string: false });
@@ -36,6 +41,10 @@ export class NumberLiteral {
 
 const INT64_MIN = -(2n ** 63n);
 const INT64_MAX = 2n ** 63n - 1n;
+const SAFE_MAX = BigInt(Number.MAX_SAFE_INTEGER);
+
+const widen = (range: { min: bigint; max: bigint } | undefined, n: bigint) =>
+  (range ? { min: n < range.min ? n : range.min, max: n > range.max ? n : range.max } : { min: n, max: n });
 
 /** Whether this runtime's JSON.parse hands a reviver each number's source text (ES2025; Node 21+, Chrome 114+, Firefox 135+, Safari 18.4+). */
 const REVIVER_SOURCE = (() => {
@@ -115,6 +124,48 @@ export function parseWithLiterals(input: string, { useSource = REVIVER_SOURCE }:
   return wrap(value, []);
 }
 
+/**
+ * JSON for json-to-typescript and json-schema: numbers are plain numbers as JSON.parse gives them (so 1.0
+ * is an integer, as it always was here), except integers written as bare digits beyond
+ * Number.MAX_SAFE_INTEGER, which stay NumberLiterals with their exact digits. Any other number that a
+ * double cannot hold exactly is refused, as before.
+ */
+export function parseSample(input: string): unknown {
+  let parsed: unknown;
+  try {
+    parsed = parseWithLiterals(input);
+  } catch (error) {
+    throw new ToolError(`Invalid JSON: ${(error as Error).message}`);
+  }
+  const unwrap = (here: unknown): unknown => {
+    if (here instanceof NumberLiteral) {
+      if (/^-?\d+$/.test(here.source) && !Number.isSafeInteger(here.value)) return here;
+      assertExactNumbers(here.source);
+      return here.value;
+    }
+    if (Array.isArray(here)) return here.map(unwrap);
+    if (isObject(here)) {
+      const out = {};
+      for (const [key, child] of Object.entries(here)) setOwn(out, key, unwrap(child));
+      return out;
+    }
+    return here;
+  };
+  return unwrap(parsed);
+}
+
+/** The JSON keys whose values include integers beyond Number.MAX_SAFE_INTEGER ("the root" for a root value). */
+export function unsafeKeys(root: Shape): string[] {
+  const keys = new Set<string>();
+  const walk = (shape: Shape, label: string) => {
+    if (shape.unsafe) keys.add(label);
+    if (shape.items) walk(shape.items, label);
+    for (const [key, prop] of shape.object?.props ?? []) walk(prop.shape, JSON.stringify(key));
+  };
+  walk(root, 'the root');
+  return [...keys];
+}
+
 export function observe(shape: Shape, value: unknown): void {
   if (value === null) shape.null = true;
   else if (value instanceof NumberLiteral) {
@@ -122,14 +173,14 @@ export function observe(shape: Shape, value: unknown): void {
     else {
       shape.integer = true;
       const n = BigInt(value.source);
-      if (n < INT64_MIN || n > INT64_MAX) {
-        shape.big = shape.big ? { min: n < shape.big.min ? n : shape.big.min, max: n > shape.big.max ? n : shape.big.max } : { min: n, max: n };
-      }
+      if (n < INT64_MIN || n > INT64_MAX) shape.big = widen(shape.big, n);
+      if (n < -SAFE_MAX || n > SAFE_MAX) shape.unsafe = widen(shape.unsafe, n);
+      else shape.safeInteger = true;
     }
   }
   else if (typeof value === 'boolean') shape.boolean = true;
   else if (typeof value === 'number') {
-    if (Number.isInteger(value)) shape.integer = true;
+    if (Number.isInteger(value)) { shape.integer = true; shape.safeInteger = true; }
     else shape.fraction = true;
   } else if (typeof value === 'string') shape.string = true;
   else if (Array.isArray(value)) {
@@ -171,7 +222,9 @@ function toTypeScript(root: Shape, rootName: string): string {
   const typeOf = (shape: Shape, hint: string): string => {
     const parts: string[] = [];
     if (shape.string) parts.push('string');
-    if (shape.integer || shape.fraction) parts.push('number');
+    // A reader that keeps them exact hands over integers beyond Number.MAX_SAFE_INTEGER as bigint, and the rest as numbers.
+    if (shape.unsafe) parts.push(shape.fraction || shape.safeInteger ? 'number | bigint' : 'bigint');
+    else if (shape.integer || shape.fraction) parts.push('number');
     if (shape.boolean) parts.push('boolean');
     if (shape.object) parts.push(declare(shape.object, hint));
     if (shape.items) {
@@ -210,8 +263,15 @@ export const jsonToTypescript: Engine = {
   run({ input, rootName }) {
     if (!IDENTIFIER.test(rootName)) throw new ToolError('rootName must be a valid identifier, such as Root or ApiResponse');
     const shape = empty();
-    observe(shape, parseJson(input));
-    return { text: toTypeScript(shape, rootName) };
+    observe(shape, parseSample(input));
+    const text = toTypeScript(shape, rootName);
+    const keys = unsafeKeys(shape);
+    if (keys.length === 0) return { text };
+    // JSON.parse rounds them before any reviver runs, but the reviver's context carries the source text (Node 21+, current browsers).
+    const note = `// Integers beyond Number.MAX_SAFE_INTEGER in ${keys.join(', ')} are typed bigint, since JSON.parse would round them. Read them exactly with\n`
+      + '// JSON.parse(text, (_key, value, context) => (Number.isInteger(value) && !Number.isSafeInteger(value) && /^-?\\d+$/.test(context?.source) ? BigInt(context.source) : value))\n'
+      + '// and write them with JSON.stringify(value, (_key, item) => (typeof item === \'bigint\' ? JSON.rawJSON(item.toString()) : item)).';
+    return { text: `${note}\n\n${text}` };
   },
 };
 
@@ -246,7 +306,7 @@ export const jsonSchema: Engine = {
   },
   run({ input }) {
     const shape = empty();
-    observe(shape, parseJson(input));
+    observe(shape, parseSample(input));
     const schema = { $schema: 'https://json-schema.org/draft/2020-12/schema', ...toSchema(shape) };
     return { text: JSON.stringify(schema, null, 2), data: schema };
   },

@@ -3,7 +3,7 @@ import { decodeEntity } from '../text/html.ts';
 import type { El, Node } from '../text/html.ts';
 import { newPdf, pdfResult, plural } from '../pdf/util.ts';
 import { cellContent, checkPage, cleanBlocks, formatCounter, makeStyle, pageParams, pageSize, renderBlocks, replacedNote, resolveImages, spansText } from './layout.ts';
-import type { Align, Block, CounterKind, Rgb, Span, TableBlock, TableCell, TextBlock } from './layout.ts';
+import type { Align, Block, CounterKind, Length, Rgb, Span, TableBlock, TableCell, TextBlock, VAlign } from './layout.ts';
 import { SIDES, type BorderSide, type BorderStyle, type Borders, type Side } from './borders.ts';
 
 // HTML as a document: a stated subset of elements laid out as headings, paragraphs, lists, tables
@@ -207,6 +207,24 @@ function parseLength(value: string | undefined): number | undefined {
   return unit === 'pt' ? n : unit === 'px' ? n * 0.75 : unit === 'in' ? n * 72 : unit === 'cm' ? (n * 72) / 2.54 : (n * 72) / 25.4;
 }
 
+/** A table or cell size: px (also a bare number), pt or a percentage; anything else, zero or less gives undefined. Points stop at 2000 and percentages at 100. */
+export function parseSize(value: string | undefined): Length | undefined {
+  const m = value ? /^\s*(\d+(?:\.\d+)?|\.\d+)\s*(px|pt|%)?\s*$/i.exec(value) : null;
+  if (!m) return undefined;
+  const n = Number(m[1]);
+  if (!(n > 0)) return undefined;
+  const unit = (m[2] ?? 'px').toLowerCase();
+  return unit === '%' ? { pct: Math.min(n, 100) } : { pt: Math.min(unit === 'pt' ? n : n * 0.75, 2000) };
+}
+
+const MAX_PADDING = 36;
+
+/** A padding in points: px (also a bare number) or pt, at most 36 pt. */
+function paddingLength(value: string): number | undefined {
+  const m = /^(\d+(?:\.\d+)?|\.\d+)(px|pt)?$/.exec(value);
+  return m ? Math.min(Number(m[1]) * (m[2] === 'pt' ? 1 : 0.75), MAX_PADDING) : undefined;
+}
+
 const FONT_TAG_SIZES = [0, 7.5, 10, 12, 13.5, 18, 24, 36];
 
 function familyOf(value: string): Span['family'] | undefined {
@@ -227,6 +245,12 @@ interface Css {
   tableAlign?: 'center' | 'right';
   background?: Rgb;
   width?: number;
+  /** The width as a table or cell states it (px, pt or %). */
+  size?: Length;
+  /** Padding per side in points, from padding and padding-top and the rest. */
+  padding?: Partial<Record<Side, number>>;
+  /** vertical-align (or the valign attribute) for a table cell or row. */
+  valign?: VAlign;
   /** Border declarations (border, border-top, border-width and the rest), in the order given. */
   borders?: [string, string][];
   /** border-collapse: true for collapse, false for separate. */
@@ -253,7 +277,11 @@ function readCss(el: El): Css {
   if (el.name === 'table' && (align === 'center' || align === 'right')) css.tableAlign = align;
   const bg = parseColor(attrs.bgcolor);
   if (bg) css.background = bg;
-  if (attrs.width) css.width = parseLength(attrs.width);
+  if (attrs.width) { css.width = parseLength(attrs.width); css.size = parseSize(attrs.width); }
+  const valign = (attrs.valign ?? '').toLowerCase();
+  if (valign === 'top' || valign === 'middle' || valign === 'bottom') css.valign = valign;
+  else if (valign === 'center') css.valign = 'middle';
+  else if (valign === 'baseline') css.valign = 'top';
   const declared = new Map<string, string>();
   for (const part of (attrs.style ?? '').split(';')) {
     const colon = part.indexOf(':');
@@ -273,14 +301,29 @@ function readCss(el: El): Css {
         if (v.includes('line-through')) span.strike = true;
         if (v === 'none') { span.underline = false; span.strike = false; }
         break;
-      case 'vertical-align': if (v === 'super') span.script = 'super'; else if (v === 'sub') span.script = 'sub'; break;
+      case 'vertical-align':
+        if (v === 'super') span.script = 'super'; else if (v === 'sub') span.script = 'sub';
+        else if (v === 'top' || v === 'middle' || v === 'bottom') css.valign = v;
+        else if (v === 'baseline') css.valign = 'top';
+        break;
       case 'font-variant': if (v === 'small-caps') span.smallCaps = true; break;
       case 'text-transform': if (v === 'uppercase') span.caps = true; break;
       case 'text-align': if (v === 'left' || v === 'center' || v === 'right' || v === 'justify') css.align = v; break;
-      case 'margin-left': case 'padding-left': { const n = parseLength(v); if (n !== undefined && n > 0) css.indent = (css.indent ?? 0) + Math.min(n, 300); break; }
+      case 'margin-left': case 'padding-left': {
+        const n = parseLength(v);
+        if (n !== undefined && n > 0) css.indent = (css.indent ?? 0) + Math.min(n, 300);
+        if (property === 'padding-left') { const p = paddingLength(v); if (p !== undefined) (css.padding ??= {}).left = p; }
+        break;
+      }
+      case 'padding-top': case 'padding-right': case 'padding-bottom': { const p = paddingLength(v); if (p !== undefined) (css.padding ??= {})[property.slice(8) as Side] = p; break; }
+      case 'padding': {
+        const all = fourSides(v.split(/\s+/).map(paddingLength));
+        if (all && SIDES.every((side) => all[side] !== undefined)) css.padding = { ...all } as Record<Side, number>;
+        break;
+      }
       case 'page-break-before': case 'break-before': if (v === 'always' || v === 'page') css.breakBefore = true; break;
       case 'page-break-after': case 'break-after': if (v === 'always' || v === 'page') css.breakAfter = true; break;
-      case 'width': { const n = parseLength(v); if (n !== undefined && n > 0) css.width = n; break; }
+      case 'width': { const n = parseLength(v); if (n !== undefined && n > 0) css.width = n; const size = parseSize(v); if (size) css.size = size; break; }
       case 'border-collapse': if (v === 'collapse') css.collapse = true; else if (v === 'separate') css.collapse = false; break;
       case 'border-spacing': {
         const parts = v.split(/\s+/).map(borderLength);
@@ -316,9 +359,8 @@ function borderLength(value: string): number | undefined {
 }
 
 function borderStyleWord(value: string): BorderStyle | undefined {
-  if (value === 'none' || value === 'hidden' || value === 'solid' || value === 'dashed' || value === 'dotted' || value === 'double') return value;
-  // The 3-D styles are drawn as solid lines.
-  if (value === 'groove' || value === 'ridge' || value === 'inset' || value === 'outset') return 'solid';
+  if (value === 'none' || value === 'hidden' || value === 'solid' || value === 'dashed' || value === 'dotted' || value === 'double'
+    || value === 'groove' || value === 'ridge' || value === 'inset' || value === 'outset') return value;
   return undefined;
 }
 
@@ -388,6 +430,8 @@ function finishBorders(drafts: BorderDrafts, textColor: Rgb): Borders {
 }
 
 const BLACK: Rgb = [0, 0, 0];
+/** The padding the layout gives a cell that states none, in points. */
+const CELL_PADDING = 3.5;
 const ATTRIBUTE_GREY: Rgb = [0.5, 0.5, 0.5];
 /** Tables nested deeper than this become text, one line per row. */
 const MAX_NESTED_TABLES = 8;
@@ -668,7 +712,7 @@ class Converter {
     // The CSS border model applies once the table, a row or a cell says anything about borders, and
     // to every table nested in one that does; other tables get the usual light grid.
     const attrs = table.attrs;
-    const rowCss = ordered.map((row) => (row.el.attrs.style ? readCss(row.el) : undefined));
+    const rowCss = ordered.map((row) => (row.el.attrs.style || row.el.attrs.bgcolor || row.el.attrs.valign ? readCss(row.el) : undefined));
     const cellEls = ordered.map((row) => row.el.children.filter((node): node is El => isEl(node) && (node.name === 'td' || node.name === 'th')));
     const cellCss = cellEls.map((cells) => cells.map(readCss));
     const own = 'border' in attrs || tableCss.borders !== undefined || tableCss.collapse !== undefined
@@ -687,17 +731,23 @@ class Converter {
       const spacing = tableCss.spacing ?? (spacingAttr !== undefined ? [Math.min(spacingAttr, 30), Math.min(spacingAttr, 30)] as [number, number] : [1.5, 1.5] as [number, number]);
       block.frame = { borders: finishBorders(drafts, textColor), collapse: tableCss.collapse === true, spacing };
     }
-    // Column widths from <col> elements (with span), used when every column has one.
+    // Column widths from <col> elements (with span): in points when every column has one, else as given (points or percentages).
     const widths: number[] = [];
+    const specs: (Length | undefined)[] = [];
     for (const node of table.children) {
       if (!isEl(node) || (node.name !== 'colgroup' && node.name !== 'col')) continue;
       for (const col of node.name === 'col' ? [node] : node.children.filter((child): child is El => isEl(child) && child.name === 'col')) {
         const span = Math.min(Math.max(Number.parseInt(col.attrs.span ?? '1', 10) || 1, 1), 1000);
-        const width = readCss(col).width ?? 0;
-        for (let k = 0; k < span; k++) widths.push(width);
+        const css = readCss(col);
+        for (let k = 0; k < span; k++) { widths.push(css.width ?? 0); specs.push(css.size); }
       }
     }
     if (widths.length && widths.every((width) => width > 0)) block.columnWidths = widths;
+    if (specs.some((spec) => spec && 'pct' in spec) || (specs.some(Boolean) && !block.columnWidths)) block.columnSpecs = specs;
+    if (tableCss.size) block.width = tableCss.size;
+    if (tableCss.background) block.background = tableCss.background;
+    // cellpadding: the same padding on every side of every cell, which a cell's own padding overrides side by side.
+    const cellpadding = attrs.cellpadding !== undefined ? paddingLength(attrs.cellpadding.trim().toLowerCase()) : undefined;
     // Cells that span rows hold their columns in the rows below (with the shading and borders of the cell they continue).
     const held: number[] = [];
     const heldShade: (Rgb | undefined)[] = [];
@@ -727,8 +777,18 @@ class Converter {
         const css = cellCss[index]![c]!;
         const content = cellContent(this.convert(cell.children), keepTables);
         const item: TableCell = { content, span, header: cell.name === 'th' };
-        if (css.background) item.shade = css.background;
+        // A cell without a background of its own shows its row's.
+        const shade = css.background ?? rowCss[index]?.background;
+        if (shade) item.shade = shade;
         if (css.align === 'center' || css.align === 'right') item.align = css.align;
+        const valign = css.valign ?? rowCss[index]?.valign;
+        if (valign && valign !== 'top') item.valign = valign;
+        if (cellpadding !== undefined || css.padding) {
+          const base = cellpadding ?? CELL_PADDING;
+          item.padding = [css.padding?.top ?? base, css.padding?.right ?? base, css.padding?.bottom ?? base, css.padding?.left ?? base];
+        }
+        if (css.size) item.width = css.size;
+        if (down > 1) item.rowSpan = Math.min(down, ordered.length - index);
         let borders: Borders | undefined;
         if (explicit) {
           const drafts = cellBase();
@@ -748,7 +808,7 @@ class Converter {
           // A spanning cell is held as single columns below; the first carries the width.
           for (let k = 0; k < span; k++) {
             held[column + k] = down - 1;
-            heldShade[column + k] = css.background;
+            heldShade[column + k] = shade;
             heldBorders[column + k] = borders ? { ...borders, ...(k > 0 ? { left: undefined } : {}), ...(k < span - 1 ? { right: undefined } : {}) } : undefined;
           }
         }

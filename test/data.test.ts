@@ -708,7 +708,7 @@ test('json-to-* accept numbers a double cannot hold, and type integers beyond 64
   assert.doesNotMatch(await text('json-to-pydantic', { input }), /Note/);
   assert.match(await text('json-to-swift', { input }), /^\/\/ Integers beyond 64 bits in "id", "ids" are kept exact as JSONBigInt: decode with JSONBigInt\.decode\(Root\.self, from: data\) and encode with JSONBigInt\.encode\(value\)\.\n/);
   assert.match(await text('json-to-dart', { input }), /^\/\/ Integers beyond 64 bits in "id", "ids" are kept exact as BigInt: decode with jsonDecodeExact\(text\) and encode with jsonEncodeExact\(value\)\.\n/);
-  assert.match(await text('json-to-zod', { input: '[12345678901234567890]' }), /^\/\/ Integers beyond 64 bits in the root are read exactly as bigint: parse with parseJson\(text\) before validating, and write with stringifyJson\(value\)\.\n/);
+  assert.match(await text('json-to-zod', { input: '[12345678901234567890]' }), /^\/\/ Integers beyond Number\.MAX_SAFE_INTEGER in the root are read exactly as bigint: parse with parseJson\(text\) before validating, and write with stringifyJson\(value\)\.\n/);
   assert.match(await text('json-to-php', { input }), /^<\?php\n\ndeclare\(strict_types=1\);\n\n\/\/ Integers beyond 64 bits in "id", "ids" are kept exact as numeric strings: decode with JsonBigInt::decode\(\$json\) and encode with JsonBigInt::encode\(\$value\)\.\n/);
   // A fraction anywhere makes it a float, however large the integers.
   assert.match(await text('json-to-kotlin', { input: '{"x":[12345678901234567890,1.5]}' }), /val x: List<Double>,/);
@@ -755,9 +755,32 @@ test('json-to-swift, -dart, -zod and -php keep integers beyond 64 bits exact', a
   await assert.rejects(call('json-to-php', { input: '{"a":12345678901234567890}', rootName: 'JsonBigInt' }), /clashes with JsonBigInt/);
   assert.match(await text('json-to-php', { input: '{"a":1}', rootName: 'JsonBigInt' }), /final class JsonBigInt\n/);
   // Normal-size integers, and big integers only among fractions, change nothing.
-  for (const language of ['swift', 'dart', 'zod', 'php']) {
+  for (const language of ['swift', 'dart', 'php']) {
     assert.doesNotMatch(await text(`json-to-${language}`, { input: '{"max":9223372036854775807,"min":-9223372036854775808,"x":[12345678901234567890,1.5]}' }), /BigInt|bigint|beyond 64 bits/);
   }
+});
+
+test('json-to-zod and json-to-typescript take integers beyond Number.MAX_SAFE_INTEGER as bigint', async () => {
+  // JavaScript numbers are doubles: 2^53+1, 2^63-1 and -2^63 need bigint even though they fit in 64 bits.
+  const input = '{"a":9007199254740993,"b":9223372036854775807,"c":-9223372036854775808,"safe":9007199254740991,"mixed":[1,9007199254740993],"x":[1.5,9007199254740993]}';
+  const zod = await text('json-to-zod', { input });
+  assert.match(zod, /^\/\/ Integers beyond Number\.MAX_SAFE_INTEGER in "a", "b", "c", "mixed" are read exactly as bigint/);
+  assert.match(zod, /a: JsonBigInt,\n {2}b: JsonBigInt,\n {2}c: JsonBigInt,\n {2}safe: z\.number\(\)\.int\(\),\n {2}mixed: z\.array\(JsonBigInt\),\n {2}x: z\.array\(z\.union\(\[z\.number\(\), z\.bigint\(\)\.transform\(Number\)\]\)\),/);
+  const ts = await text('json-to-typescript', { input });
+  assert.match(ts, /^\/\/ Integers beyond Number\.MAX_SAFE_INTEGER in "a", "b", "c", "mixed", "x" are typed bigint/);
+  assert.match(ts, /a: bigint;\n {2}b: bigint;\n {2}c: bigint;\n {2}safe: number;\n {2}mixed: \(number \| bigint\)\[\];\n {2}x: \(number \| bigint\)\[\];/);
+  // The reviver and replacer the note gives read and write every digit.
+  const reviver = new Function(`return ${/JSON\.parse\(text, (.*)\)\n/.exec(ts)![1]}`)();
+  const parsed = JSON.parse(input, reviver);
+  assert.equal(parsed.b, 9223372036854775807n);
+  assert.equal(parsed.c, -9223372036854775808n);
+  assert.equal(parsed.safe, 9007199254740991);
+  assert.equal(JSON.stringify(parsed, (_key, item) => (typeof item === 'bigint' ? (JSON as unknown as { rawJSON(text: string): unknown }).rawJSON(item.toString()) : item)), input);
+  // Safe integers, 1.0 and fractions print as before; json-schema keeps "integer" and now takes the big ones too.
+  assert.equal(await text('json-to-typescript', { input: '{"a":1.0,"b":9007199254740991,"c":-0.5}' }), 'export interface Root {\n  a: number;\n  b: number;\n  c: number;\n}');
+  assert.match(await text('json-to-zod', { input: '{"a":9007199254740991,"b":-9007199254740991}' }), /^import \{ z \} from 'zod';\n\nexport const Root = z\.object\(\{\n {2}a: z\.number\(\)\.int\(\),\n {2}b: z\.number\(\)\.int\(\),\n\}\);/);
+  assert.match(await text('json-schema', { input: '{"a":9007199254740993,"b":1.0}' }), /"a": \{\n {6}"type": "integer"\n {4}\},\n {4}"b": \{\n {6}"type": "integer"\n {4}\}/);
+  await assert.rejects(call('json-to-typescript', { input: '{"a":0.12345678901234567890}' }), /cannot be represented exactly/);
 });
 
 test('json-to-kotlin and json-to-csharp keepNulls write optional fields back as null', async () => {

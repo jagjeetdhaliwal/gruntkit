@@ -93,6 +93,8 @@ interface Spec {
   suffix?: string;
   /** Keep "one of several kinds" as a union instead of the any type. */
   unions?: boolean;
+  /** Integers beyond Number.MAX_SAFE_INTEGER, and not only those beyond 64 bits, need the big-integer type (JavaScript's number is a double). */
+  doubles?: boolean;
 }
 
 const SPECS: Record<Language, Spec> = {
@@ -106,7 +108,7 @@ const SPECS: Record<Language, Spec> = {
   csharp: { field: pascal, keywords: set('Equals GetHashCode GetType MemberwiseClone ReferenceEquals ToString'), suffix: 'Value', type: pascal, reserved: ['List', 'String', 'Object', 'JsonPropertyName', 'JsonIgnore', 'JsonIgnoreCondition', 'JsonConverter', 'BigInteger', 'BigIntegerConverter'] },
   swift: { field: camel, keywords: SWIFT_KEYWORDS, type: pascal, reserved: ['String', 'Int', 'Double', 'Bool', 'JSONValue', 'CodingKeys', 'Codable'] },
   dart: { field: camel, keywords: DART_KEYWORDS, type: pascal, reserved: ['List', 'Map', 'String', 'Object', 'Function', 'Type', 'Null', 'Never'] },
-  zod: { field: (key) => key, type: pascal, reserved: ['z'], unions: true },
+  zod: { field: (key) => key, type: pascal, reserved: ['z'], unions: true, doubles: true },
   php: { field: (key) => (PLAIN.test(key) ? key : camel(key)), keywords: set('this'), type: pascal, reserved: 'Array List Self Parent Static Object String Int Float Bool Mixed Iterable Callable Void Null True False Never Match Enum Class Interface Trait Fn Function Namespace Use New Readonly Resource Numeric Exception Empty Isset Unset Eval Exit Die Echo Print Include Require Global Abstract Final Const Clone Declare Default Do Else For Foreach If Switch Case While Var Goto Instanceof Insteadof Or And Xor Catch Try Throw Return Break Continue Extends Implements Private Protected Public Yield Finally Abstract List'.split(' ') },
 };
 
@@ -123,9 +125,10 @@ function buildModel(shape: Shape, rootName: string, spec: Spec): Model {
 
   const typeOf = (here: Shape, hint: string, parent: ObjectType | undefined): TypeRef => {
     const kinds: Base[] = [];
+    const big = spec.doubles ? here.unsafe : here.big;
     if (here.string) kinds.push({ k: 'string' });
-    if (here.fraction) kinds.push(here.big ? { k: 'float', big: true } : { k: 'float' });
-    else if (here.big) kinds.push({ k: 'bigint', ...here.big });
+    if (here.fraction) kinds.push(big ? { k: 'float', big: true } : { k: 'float' });
+    else if (big) kinds.push({ k: 'bigint', ...big });
     else if (here.integer) kinds.push({ k: 'int' });
     if (here.boolean) kinds.push({ k: 'bool' });
     const several = [here.string, here.integer || here.fraction, here.boolean, here.object, here.items].filter(Boolean).length > 1;
@@ -192,7 +195,7 @@ const mapTypes = (model: Model, change: (base: Base) => Base): Model => {
   return { objects: model.objects.map((object) => ({ ...object, fields: object.fields.map((field) => ({ ...field, type: fix(field.type) })) })), root: fix(model.root) };
 };
 const isBig = (type: TypeRef) => type.base.k === 'bigint';
-/** The JSON keys whose values include integers beyond 64 bits ("the root" for a root value). */
+/** The JSON keys whose values include integers that need the big-integer type ("the root" for a root value). */
 function bigKeys(model: Model): string[] {
   const has = (type: TypeRef): boolean => isBig(type) || (type.base.k === 'array' && has(type.base.item)) || (type.base.k === 'any' && type.base.options.some(has));
   const keys = model.objects.flatMap((object) => object.fields.filter((field) => has(field.type)).map((field) => quote(field.key)));
@@ -1158,13 +1161,14 @@ export const jsonToCode: Engine = {
     observe(shape, parsed);
     let model = buildModel(shape, rootName, spec);
     const keys = bigKeys(model);
+    const limit = spec.doubles ? 'Number.MAX_SAFE_INTEGER' : '64 bits';
     // The helper written out for big integers takes a name, which the rest of the output then cannot use.
     const helper = BIG_HELPERS[lang];
     if (helper && keys.length) {
-      if (rootName.toLowerCase() === helper.name.toLowerCase()) throw new ToolError(`rootName "${rootName}" clashes with ${helper.name}, which the ${language} output uses for integers beyond 64 bits; pick another`);
+      if (rootName.toLowerCase() === helper.name.toLowerCase()) throw new ToolError(`rootName "${rootName}" clashes with ${helper.name}, which the ${language} output uses for integers beyond ${limit}; pick another`);
       model = buildModel(shape, rootName, { ...spec, reserved: [...spec.reserved, helper.name] });
     }
-    const note = helper && keys.length ? `// Integers beyond 64 bits in ${keys.join(', ')} ${helper.note(rootName)}.` : '';
+    const note = helper && keys.length ? `// Integers beyond ${limit} in ${keys.join(', ')} ${helper.note(rootName)}.` : '';
     // Python's int has no limit, so it needs neither a big-integer type nor a note.
     if (lang === 'python' || lang === 'pydantic') model = mapTypes(model, (base) => (base.k === 'bigint' ? { k: 'int' } : base));
     const printers: Record<Language, () => string> = {

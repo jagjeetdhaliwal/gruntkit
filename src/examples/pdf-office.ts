@@ -122,6 +122,33 @@ export const pdfOfficeExamples: Examples = {
       expect: { files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Plan', 'Q1', 'Teams:', 'Platform', 'Ada', 'Tasks:', 'Login', 'design', 'build', 'Budget agreed'] } },
       source: 'each inner table is laid out in the width of its cell and the row grows to hold it; positions are checked in test/table-borders.test.ts',
     },
+    {
+      title: 'cell padding, a table half the page wide with a 30% column, and table, row and cell backgrounds',
+      args: {
+        input: '<table width="50%" cellpadding=8 border=1 cellspacing=0 bgcolor="#eef2ff"><tr style="background-color:#dde4ff"><th>Item</th><th width="30%">Qty</th></tr>'
+          + '<tr><td style="padding-left:20px">Pears</td><td style="background:#fff3c0">5</td></tr></table>',
+      },
+      expect: { files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Item', 'Qty', 'Pears', '5'] } },
+      source: 'HTML 4.01 cellpadding and width; CSS 2.1 sections 10.2, 14.2 and 17.5.1 (table, then row, then cell backgrounds); positions are checked in test/table-layout.test.ts',
+    },
+    {
+      title: 'a cell across three rows laid out over them and centred vertically, with groove and inset borders drawn in two tones',
+      args: {
+        input: '<table style="border:6px groove #888"><tr><td rowspan=3 style="vertical-align:middle;border:3px inset #08c">Spans three rows</td><td>one</td></tr>'
+          + '<tr><td>two</td></tr><tr><td valign=bottom>three</td></tr></table>',
+      },
+      expect: { files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Spans three rows', 'one', 'two', 'three'] } },
+      source: 'CSS 2.1 sections 17.5.3 (vertical-align in cells) and 17.6.3 (border styles); the two tones follow the darkening browsers use; checked in test/table-layout.test.ts',
+    },
+    {
+      title: 'a nested table that runs onto a second page repeats its header there',
+      args: {
+        input: `<table border=1 style="border-collapse:collapse"><tr><th>Group</th><th>Detail</th></tr><tr><td>Fruit</td><td>Stock:<table border=1 style="border-collapse:collapse"><thead><tr><th>Item</th><th>Count</th></tr></thead><tbody>${
+          Array.from({ length: 60 }, (_, i) => `<tr><td>item ${i + 1}</td><td>${(i + 1) * 3}</td></tr>`).join('')}</tbody></table></td></tr></table>`,
+      },
+      expect: { files: { count: 1, type: 'application/pdf', pdfPages: 2, pdfText: ['Group', 'Item', 'Count', 'item 1', 'item 60', '180'] } },
+      source: 'CSS 2.1 section 17.2 (table-header-group repeated on each page); the header position on page 2 is checked in test/table-layout.test.ts',
+    },
     { title: 'characters outside the built-in fonts are refused unless replaced', args: { input: '<p>π ≈ 3.14</p>' }, expect: { error: 'U+03C0' } },
   ],
 };

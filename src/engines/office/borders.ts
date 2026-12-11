@@ -4,7 +4,7 @@ import { LineCapStyle, rgb, type PDFPage } from 'pdf-lib';
 // style and a colour; how two borders that meet on one line are resolved in the collapsing model;
 // and how the strokes of borders that meet at a corner are trimmed or extended so that they join.
 
-export type BorderStyle = 'solid' | 'dashed' | 'dotted' | 'double' | 'hidden' | 'none';
+export type BorderStyle = 'solid' | 'dashed' | 'dotted' | 'double' | 'groove' | 'ridge' | 'inset' | 'outset' | 'hidden' | 'none';
 export type Side = 'top' | 'right' | 'bottom' | 'left';
 export const SIDES: readonly Side[] = ['top', 'right', 'bottom', 'left'];
 
@@ -16,9 +16,9 @@ export type Borders = Partial<Record<Side, BorderSide>>;
 export const visible = (border: BorderSide | undefined): border is BorderSide =>
   border !== undefined && border.width > 0 && border.style !== 'none' && border.style !== 'hidden';
 
-const STYLE_RANK: Record<BorderStyle, number> = { double: 4, solid: 3, dashed: 2, dotted: 1, hidden: 0, none: 0 };
+const STYLE_RANK: Record<BorderStyle, number> = { double: 8, solid: 7, dashed: 6, dotted: 5, ridge: 4, outset: 3, groove: 2, inset: 1, hidden: 0, none: 0 };
 
-/** Positive when `a` wins over `b`: the wider border, then double, solid, dashed, dotted in that order. */
+/** Positive when `a` wins over `b`: the wider border, then double, solid, dashed, dotted, ridge, outset, groove, inset in that order. */
 export function compareBorders(a: BorderSide, b: BorderSide): number {
   if (Math.abs(a.width - b.width) > 1e-6) return a.width - b.width;
   return STYLE_RANK[a.style] - STYLE_RANK[b.style];
@@ -107,11 +107,45 @@ export type Reach = ReturnType<typeof reach>;
 export const NO_REACH: Reach = { single: 0, double: [0, 0] };
 
 /**
+ * The darker of the two tones of a 3-D border, as browsers make it: each channel scaled down so that
+ * the brightest loses a third of full brightness; black becomes dark grey and white light grey, so
+ * that the two tones still differ.
+ */
+export function darkTone(color: readonly [number, number, number]): [number, number, number] {
+  const [r, g, b] = color;
+  if (r === 0 && g === 0 && b === 0) return [0x54 / 255, 0x54 / 255, 0x54 / 255];
+  if (r === 1 && g === 1 && b === 1) return [0xab / 255, 0xab / 255, 0xab / 255];
+  const v = Math.max(r, g, b);
+  const k = Math.max(0, (v - 0.33) / v);
+  return [r * k, g * k, b * k];
+}
+
+/**
+ * The two tones of a 3-D border on one side: the outer half first, then the inner half. Inset and
+ * outset are one tone across the whole width. Top and left sides of an inset or groove border are
+ * the darker tone (light falls from the top left); outset and ridge are the reverse.
+ */
+export function threeDTones(border: BorderSide, side: Side): [[number, number, number], [number, number, number]] | undefined {
+  const light: [number, number, number] = [border.color[0], border.color[1], border.color[2]];
+  const dark = darkTone(border.color);
+  const topLeft = side === 'top' || side === 'left';
+  switch (border.style) {
+    case 'inset': return topLeft ? [dark, dark] : [light, light];
+    case 'outset': return topLeft ? [light, light] : [dark, dark];
+    case 'groove': return topLeft ? [dark, light] : [light, dark];
+    case 'ridge': return topLeft ? [light, dark] : [dark, light];
+    default: return undefined;
+  }
+}
+
+/**
  * Draw one border along a straight edge. A horizontal edge runs from x = `from` to x = `to` at
  * y = `at`; a vertical one from y = `from` (bottom) to y = `to` (top) at x = `at`. `start` and `end`
- * are the reaches at the two ends (left or bottom first).
+ * are the reaches at the two ends (left or bottom first). `side` is the side of the box the border
+ * belongs to, which sets the tones of a 3-D style; without it a horizontal edge counts as a top and
+ * a vertical one as a left.
  */
-export function strokeEdge(page: PDFPage, border: BorderSide, horizontal: boolean, at: number, from: number, to: number, start: Reach, end: Reach): void {
+export function strokeEdge(page: PDFPage, border: BorderSide, horizontal: boolean, at: number, from: number, to: number, start: Reach, end: Reach, side?: Side): void {
   if (!visible(border)) return;
   const color = rgb(border.color[0], border.color[1], border.color[2]);
   const line = (offset: number, a: number, b: number, thickness: number, extra: Record<string, unknown> = {}) => {
@@ -120,6 +154,18 @@ export function strokeEdge(page: PDFPage, border: BorderSide, horizontal: boolea
     page.drawLine({ start: horizontal ? { x: a, y: c } : { x: c, y: a }, end: horizontal ? { x: b, y: c } : { x: c, y: b }, thickness, color, ...extra });
   };
   const w = border.width;
+  const tones = threeDTones(border, side ?? (horizontal ? 'top' : 'left'));
+  if (tones) {
+    // Two strokes of half the width each, the outer half first: away from the box on its side.
+    const s = side ?? (horizontal ? 'top' : 'left');
+    const outward = s === 'top' || s === 'right' ? 1 : -1;
+    const a = from - start.single;
+    const b = to + end.single;
+    const [outer, inner] = tones.map((tone) => rgb(tone[0], tone[1], tone[2]));
+    line((outward * w) / 4, a, b, w / 2, { color: outer });
+    line((-outward * w) / 4, a, b, w / 2, { color: inner });
+    return;
+  }
   if (border.style === 'double') {
     // Two strokes of a third of the width each, a third apart: up/left first.
     const sign = horizontal ? 1 : -1;

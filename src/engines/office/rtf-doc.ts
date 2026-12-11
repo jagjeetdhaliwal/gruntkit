@@ -77,7 +77,8 @@ export class Story {
 
 const NFC: Record<number, CounterKind | 'bullet'> = { 0: 'decimal', 1: 'upperRoman', 2: 'lowerRoman', 3: 'upperLetter', 4: 'lowerLetter', 22: 'decimal', 23: 'bullet', 255: 'bullet' };
 const OL_TYPE: Partial<Record<CounterKind, string>> = { lowerLetter: 'a', upperLetter: 'A', lowerRoman: 'i', upperRoman: 'I' };
-const BORDER_STYLE: Record<string, string> = { brdrs: 'solid', brdrth: 'solid', brdrsh: 'solid', brdrdb: 'double', brdrdot: 'dotted', brdrdash: 'dashed', brdrdashsm: 'dashed', brdrdashd: 'dashed', brdrdashdd: 'dashed', brdrhair: 'solid' };
+const BORDER_STYLE: Record<string, string> = { brdrs: 'solid', brdrth: 'solid', brdrsh: 'solid', brdrdb: 'double', brdrdot: 'dotted', brdrdash: 'dashed', brdrdashsm: 'dashed', brdrdashd: 'dashed', brdrdashdd: 'dashed', brdrhair: 'solid',
+  brdrinset: 'inset', brdroutset: 'outset', brdremboss: 'ridge', brdrengrave: 'groove' };
 export const borderStyle = (word: string): string | undefined => (word === 'brdrnone' || word === 'brdrnil' || word === 'brdrtbl' ? 'none' : BORDER_STYLE[word] ?? (word.startsWith('brdr') ? 'solid' : undefined));
 
 const LABELS: Record<string, string> = {
