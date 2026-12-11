@@ -130,6 +130,13 @@ export const SECTIONS: Section[] = [
       group('devops', 'DevOps & APIs', 'compose-validator=Check a Compose file, k8s-yaml-validator=Check Kubernetes YAML, k8s-manifest-generator=Kubernetes manifest, github-actions-validator=Check a workflow, openapi-viewer=OpenAPI viewer'),
       group('source', 'Source code', 'js-beautifier=Format JavaScript, typescript-formatter=Format TypeScript, js-minifier=Minify JavaScript, html-to-jsx=HTML to JSX, svg-to-jsx=SVG to React, css-to-js-object=CSS to JS object, json-schema-to-typescript=JSON Schema to TypeScript, graphql-to-typescript=GraphQL to TypeScript, graphql-formatter=Format GraphQL, syntax-highlighter=Highlight code, regex-visualizer=Regex diagram'),
       group('playgrounds', 'Playgrounds', 'html-playground=HTML + CSS + JS, css-playground=CSS, javascript-playground=JavaScript, browser-info=Browser info, keyboard-tester=Keyboard tester'),
+      group('ids', 'IDs & test data', 'uuid-decoder=Decode a UUID, ulid-generator=ULID / KSUID / UUIDv7, snowflake-decoder=Snowflake ID, objectid-to-date=ObjectId date, random-mac-address=MAC address, random-ip-address=Random IP'),
+      group('payloads', 'Payloads & logs', 'protobuf-decoder=Protobuf, msgpack-decoder=MessagePack / CBOR / BSON, base64-to-image=Base64 to image, base64-to-file=Base64 to file, har-viewer=HAR file, log-parser=Access logs'),
+      group('sockets', 'Sockets, ports & permissions', 'websocket-tester=WebSocket tester, port-reference=Port numbers, umask-calculator=umask'),
+      group('markup', 'XML & HTML snippets', 'xpath-tester=XPath, xslt-transformer=XSLT, html-table-generator=HTML table, markdown-table-generator=Markdown table, html-accessibility-check=Accessibility check, mailto-generator=mailto: link, youtube-embed-generator=YouTube embed'),
+      group('css-gen', 'CSS generators', 'css-grid-generator=Grid, flexbox-generator=Flexbox, clip-path-generator=clip-path, css-animation-generator=Keyframes, cubic-bezier-editor=Easing curve, css-loader-generator=Spinner, css-gradient-text=Gradient text, css-filter-generator=Filters, css-scrollbar-generator=Scrollbars, css-toggle-generator=Toggle switch, css-triangle=Triangle, css-specificity=Specificity, font-face-generator=@font-face, design-tokens-converter=Design tokens'),
+      group('svg-code', 'SVG for the web', 'svg-to-data-uri=SVG data URI, svg-sprite-generator=SVG sprite, svg-path-editor=Path editor'),
+      group('project', 'Project files', 'git-diff-viewer=Patch viewer, license-generator=Licence, badge-generator=README badge, semver-range-checker=npm version range'),
     ],
   },
   {

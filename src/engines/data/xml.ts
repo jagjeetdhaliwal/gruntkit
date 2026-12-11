@@ -285,3 +285,7 @@ export const xml: Engine = {
     return { text: lines.join('\n') };
   },
 };
+
+// The parser, for tools that read the tree (XPath, XSLT).
+export { parseXml, XmlError, locate };
+export type { Node as XmlNode, Element as XmlElement };

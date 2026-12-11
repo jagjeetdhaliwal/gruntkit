@@ -1,0 +1,234 @@
+import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { fontInspect } from '../files/font.ts';
+
+// @font-face rules from font files, and design tokens in CSS, Sass, JS or Tailwind form.
+
+// ------------------------------------------------------------------ @font-face
+
+const FORMATS: Record<string, [string, string]> = {
+  wOF2: ['woff2', 'woff2'], wOFF: ['woff', 'woff'], OTTO: ['opentype', 'otf'], '\0\x01\0\0': ['truetype', 'ttf'], true: ['truetype', 'ttf'], ttcf: ['collection', 'ttc'],
+};
+const ORDER = ['woff2', 'woff', 'opentype', 'truetype', 'collection'];
+const STYLE_WORDS: [RegExp, number][] = [[/thin|hairline/i, 100], [/extra.?light|ultra.?light/i, 200], [/light/i, 300], [/medium/i, 500], [/semi.?bold|demi.?bold/i, 600], [/extra.?bold|ultra.?bold/i, 800], [/black|heavy/i, 900], [/bold/i, 700]];
+
+interface FaceInfo { family: string; weight: string; style: string; format: string; file: FileData }
+
+function readFace(file: FileData, platform: unknown): FaceInfo {
+  const head = String.fromCharCode(...file.bytes.slice(0, 4));
+  const kind = FORMATS[head];
+  if (!kind) throw new ToolError(`${file.name} is not a TTF, OTF, WOFF or WOFF2 font`);
+  const base = file.name.replace(/\.[^.]+$/, '');
+  const guessWeight = () => STYLE_WORDS.find(([re]) => re.test(base))?.[1] ?? 400;
+  if (kind[0] === 'woff2' || kind[0] === 'collection') {
+    // WOFF2 tables are Brotli-compressed and are not read here; the file name gives the style.
+    const family = base.replace(/[-_ ]?(thin|hairline|extra.?light|ultra.?light|light|regular|book|medium|semi.?bold|demi.?bold|extra.?bold|ultra.?bold|bold|black|heavy|italic|oblique)+$/gi, '').replace(/[-_]+/g, ' ').trim() || base;
+    return { family, weight: String(guessWeight()), style: /italic|oblique/i.test(base) ? 'italic' : 'normal', format: kind[0], file };
+  }
+  const info = fontInspect.run({ input: file, index: 0 }, platform as never) as { data: Record<string, unknown> };
+  const data = info.data;
+  const names = (data.names ?? {}) as Record<string, string>;
+  const family = names.typographicFamily ?? names.family ?? base;
+  const axes = (data.axes ?? []) as { tag: string; min: number; max: number }[];
+  const wght = axes.find((a) => a.tag === 'wght');
+  const weight = wght ? `${wght.min} ${wght.max}` : String((data.weightClass as number | undefined) ?? guessWeight());
+  return { family, weight, style: data.italic ? 'italic' : 'normal', format: kind[0], file };
+}
+
+const toBase64 = (bytes: Uint8Array) => {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(out);
+};
+
+export const fontFace: Engine = {
+  id: 'font-face',
+  params: {
+    inputs: { type: 'file', multiple: true, required: true, accept: ['.woff2', '.woff', '.ttf', '.otf', 'font/*'], description: 'Font files. Files of the same family, weight and style (such as a .woff2 and a .ttf) are combined into one rule.' },
+    path: { type: 'string', description: 'The folder the fonts will be served from, as used in url().', default: '/fonts/' },
+    display: { type: 'enum', values: ['swap', 'fallback', 'optional', 'block', 'auto'], description: 'font-display: swap shows fallback text at once and swaps when the font arrives.', default: 'swap' },
+    family: { type: 'string', description: 'Family name to use in CSS. Empty takes it from the font.', default: '' },
+    embed: { type: 'boolean', description: 'Put the font in the CSS as a Base64 data URI instead of a url() to a file. Makes the CSS much bigger.', default: false },
+    preload: { type: 'boolean', description: 'Also give <link rel="preload"> tags for the head of the page.', default: true },
+  },
+  run({ inputs, path, display, family, embed, preload }, platform) {
+    const files = inputs as FileData[];
+    if (!files.length) throw new ToolError('Add at least one font file');
+    const folder = String(path).trim();
+    if (/["'()\\\s]/.test(folder)) throw new ToolError('path must not contain quotes, brackets, backslashes or spaces');
+    const prefix = folder === '' || folder.endsWith('/') ? folder : `${folder}/`;
+    const faces = files.map((file) => readFace(file, platform));
+    const override = String(family).trim();
+    if (override && /["\\;{}]/.test(override)) throw new ToolError('family must not contain quotes, backslashes, ; or braces');
+    const groups = new Map<string, FaceInfo[]>();
+    for (const face of faces) {
+      const name = override || face.family;
+      const key = `${name}|${face.weight}|${face.style}`;
+      groups.set(key, [...(groups.get(key) ?? []), { ...face, family: name }]);
+    }
+    const rules = [...groups.values()].map((group) => {
+      group.sort((a, b) => ORDER.indexOf(a.format) - ORDER.indexOf(b.format));
+      const sources = group.map((face) => {
+        const url = embed ? `data:font/${face.format === 'opentype' ? 'otf' : face.format === 'truetype' ? 'ttf' : face.format};base64,${toBase64(face.file.bytes)}` : `${prefix}${encodeURI(face.file.name)}`;
+        return `url("${url}") format("${face.format}")`;
+      });
+      const { family: name, weight, style } = group[0]!;
+      return `@font-face {\n  font-family: "${name}";\n  src: ${sources.join(',\n       ')};\n  font-weight: ${weight};\n  font-style: ${style};\n  font-display: ${display};\n}`;
+    });
+    const css = rules.join('\n\n');
+    const links = embed || !preload ? [] : [...groups.values()].map((group) => {
+      const best = [...group].sort((a, b) => ORDER.indexOf(a.format) - ORDER.indexOf(b.format))[0]!;
+      return `<link rel="preload" href="${prefix}${encodeURI(best.file.name)}" as="font" type="font/${best.format === 'opentype' ? 'otf' : best.format === 'truetype' ? 'ttf' : best.format}" crossorigin>`;
+    });
+    const families = [...new Set([...groups.values()].map((g) => g[0]!.family))];
+    const usage = families.map((name) => `font-family: "${name}", system-ui, sans-serif;`).join('\n');
+    const text = [css, ...(links.length ? ['', 'In <head>, for the fonts used above the fold:', ...links] : []), '', 'Then use:', usage].join('\n');
+    return { text, data: { css, preload: links, faces: [...groups.values()].map((g) => ({ family: g[0]!.family, weight: g[0]!.weight, style: g[0]!.style, files: g.map((f) => f.file.name) })) } };
+  },
+};
+
+// ------------------------------------------------------------------ design tokens
+
+interface Token { path: string[]; value: unknown; type?: string; description?: string }
+
+function collect(node: unknown, path: string[], inheritedType: string | undefined, out: Token[]): void {
+  if (node === null || typeof node !== 'object' || Array.isArray(node)) {
+    out.push({ path, value: node, type: inheritedType });
+    return;
+  }
+  const obj = node as Record<string, unknown>;
+  const type = (obj.$type as string | undefined) ?? inheritedType;
+  if ('$value' in obj) { out.push({ path, value: obj.$value, type, description: obj.$description as string | undefined }); return; }
+  // Tokens Studio style: { value, type } leaves.
+  if ('value' in obj && (typeof obj.type === 'string' || Object.keys(obj).every((k) => ['value', 'type', 'description'].includes(k)))) {
+    out.push({ path, value: obj.value, type: (obj.type as string | undefined) ?? type, description: obj.description as string | undefined });
+    return;
+  }
+  for (const [key, child] of Object.entries(obj)) {
+    if (key.startsWith('$')) continue;
+    collect(child, [...path, key], type, out);
+  }
+}
+
+const REF = /\{([^{}]+)\}/g;
+
+function resolveAll(tokens: Token[]): Map<string, unknown> {
+  const byPath = new Map(tokens.map((t) => [t.path.join('.'), t]));
+  const done = new Map<string, unknown>();
+  const resolving = new Set<string>();
+  const resolve = (key: string): unknown => {
+    if (done.has(key)) return done.get(key);
+    const token = byPath.get(key);
+    if (!token) throw new ToolError(`The reference {${key}} points at no token`);
+    if (resolving.has(key)) throw new ToolError(`Token ${key} refers back to itself`);
+    resolving.add(key);
+    const deep = (value: unknown): unknown => {
+      if (typeof value === 'string') {
+        const whole = /^\{([^{}]+)\}$/.exec(value.trim());
+        if (whole) return resolve(whole[1]!);
+        return value.replace(REF, (_, ref: string) => String(format(resolve(ref), byPath.get(ref)?.type)));
+      }
+      if (Array.isArray(value)) return value.map(deep);
+      if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, deep(v)]));
+      return value;
+    };
+    const value = deep(token.value);
+    resolving.delete(key);
+    done.set(key, value);
+    return value;
+  };
+  for (const key of byPath.keys()) resolve(key);
+  return done;
+}
+
+const dim = (v: unknown): string => (v && typeof v === 'object' && 'value' in v && 'unit' in v ? `${(v as { value: number }).value}${(v as { unit: string }).unit}` : String(v));
+
+/** A token value as a CSS value, following the DTCG composite types. */
+function format(value: unknown, type?: string): string {
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return typeof value === 'number' && type === 'dimension' ? `${value}px` : String(value);
+  }
+  if (Array.isArray(value)) {
+    if (type === 'cubicBezier' && value.length === 4 && value.every((n) => typeof n === 'number')) return `cubic-bezier(${value.join(', ')})`;
+    if (type === 'fontFamily' || value.every((v) => typeof v === 'string')) return value.map((f) => (/\s/.test(String(f)) && !/^["']/.test(String(f)) ? `"${f}"` : String(f))).join(', ');
+    if (type === 'shadow' || value.every((v) => v && typeof v === 'object')) return value.map((v) => format(v, type === 'shadow' ? 'shadow' : undefined)).join(', ');
+    return value.map((v) => format(v)).join(' ');
+  }
+  if (value && typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    if ('value' in o && 'unit' in o) return dim(o);
+    if (type === 'shadow' || ('offsetX' in o && 'offsetY' in o)) return `${o.inset ? 'inset ' : ''}${dim(o.offsetX ?? 0)} ${dim(o.offsetY ?? 0)} ${dim(o.blur ?? 0)} ${dim(o.spread ?? 0)} ${format(o.color ?? 'currentColor')}`;
+    if (type === 'border' || ('width' in o && 'style' in o)) return `${dim(o.width)} ${typeof o.style === 'string' ? o.style : 'solid'} ${format(o.color)}`;
+    if (type === 'typography' || 'fontFamily' in o) {
+      const fam = format(o.fontFamily, 'fontFamily');
+      return `${o.fontStyle ? `${o.fontStyle} ` : ''}${o.fontWeight ?? 400} ${dim(o.fontSize ?? '1rem')}${o.lineHeight !== undefined ? `/${dim(o.lineHeight)}` : ''} ${fam}`;
+    }
+    if (type === 'transition' || 'duration' in o) return `${dim(o.duration)} ${format(o.timingFunction ?? 'ease', 'cubicBezier')} ${dim(o.delay ?? '0ms')}`;
+    if (type === 'gradient' && Array.isArray(value)) return '';
+    return JSON.stringify(value);
+  }
+  return String(value);
+}
+
+const kebab = (parts: string[]) => parts.map((p) => p.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase()).join('-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+const camel = (parts: string[]) => kebab(parts).replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+
+export const designTokens: Engine = {
+  id: 'design-tokens',
+  params: {
+    input: { type: 'text', description: 'Design tokens as JSON: the W3C Design Tokens format ($value, $type), Tokens Studio ({ value, type }), or plain nested values. {group.name} references are resolved.', required: true },
+    format: { type: 'enum', values: ['css', 'scss', 'js', 'tailwind', 'json'], description: 'CSS custom properties, Sass variables, a JavaScript module, a Tailwind theme.extend object, or flat resolved JSON.', default: 'css' },
+    prefix: { type: 'string', description: 'Text put before every variable name, such as ds.', default: '' },
+    selector: { type: 'string', description: 'For css: the selector that holds the custom properties.', default: ':root' },
+    references: { type: 'boolean', description: 'For css and scss: keep references as var(--x) or $x instead of copying the value.', default: true },
+  },
+  run({ input, format: outputFormat, prefix, selector, references }) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(String(input)); } catch (error) { throw new ToolError(`The input is not valid JSON: ${(error as Error).message}`); }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new ToolError('The tokens must be a JSON object of groups and tokens');
+    const tokens: Token[] = [];
+    collect(parsed, [], undefined, tokens);
+    if (!tokens.length) throw new ToolError('No tokens found');
+    const resolved = resolveAll(tokens);
+    const pre = String(prefix).trim() ? [String(prefix).trim()] : [];
+    const name = (path: string[]) => kebab([...pre, ...path]);
+    const keyOf = (t: Token) => t.path.join('.');
+    const refOnly = (t: Token) => (typeof t.value === 'string' ? /^\{([^{}]+)\}$/.exec(t.value.trim())?.[1] : undefined);
+    let text: string;
+    if (outputFormat === 'css' || outputFormat === 'scss') {
+      const lines = tokens.map((t) => {
+        const ref = references ? refOnly(t) : undefined;
+        const varName = outputFormat === 'css' ? `--${name(t.path)}` : `$${name(t.path)}`;
+        const value = ref ? (outputFormat === 'css' ? `var(--${name(ref.split('.'))})` : `$${name(ref.split('.'))}`) : format(resolved.get(keyOf(t)), t.type);
+        const comment = t.description ? ` /* ${t.description.replace(/\*\//g, '')} */` : '';
+        return outputFormat === 'css' ? `  ${varName}: ${value};${comment}` : `${varName}: ${value};${t.description ? ` // ${t.description}` : ''}`;
+      });
+      const sel = String(selector).trim() || ':root';
+      if (/[{};]/.test(sel)) throw new ToolError('selector must be a plain selector such as :root or [data-theme="dark"]');
+      text = outputFormat === 'css' ? `${sel} {\n${lines.join('\n')}\n}` : lines.join('\n');
+    } else if (outputFormat === 'json') {
+      text = JSON.stringify(Object.fromEntries(tokens.map((t) => [name(t.path), format(resolved.get(keyOf(t)), t.type)])), null, 2);
+    } else {
+      // Nested object, keyed as in the input.
+      const tree: Record<string, unknown> = {};
+      for (const t of tokens) {
+        let node = tree;
+        const path = outputFormat === 'tailwind' ? t.path.map((p, i) => (i === 0 ? tailwindKey(p, t.type) : p)) : t.path.map((p) => camel([p]));
+        path.slice(0, -1).forEach((part) => { node = (node[part] ??= {}) as Record<string, unknown>; });
+        node[path[path.length - 1]!] = format(resolved.get(keyOf(t)), t.type);
+      }
+      text = outputFormat === 'js'
+        ? `export const tokens = ${JSON.stringify(tree, null, 2)};\n`
+        : `// tailwind.config.js\nexport default {\n  theme: {\n    extend: ${JSON.stringify(tree, null, 2).replace(/\n/g, '\n    ')},\n  },\n};\n`;
+    }
+    return { text, data: { count: tokens.length, tokens: tokens.map((t) => ({ name: name(t.path), path: keyOf(t), type: t.type ?? null, value: format(resolved.get(keyOf(t)), t.type) })) } };
+  },
+};
+
+/** Tailwind theme keys for common top-level token groups. */
+function tailwindKey(group: string, type?: string): string {
+  const g = group.toLowerCase();
+  const map: Record<string, string> = { color: 'colors', colors: 'colors', colour: 'colors', colours: 'colors', spacing: 'spacing', space: 'spacing', size: 'spacing', sizes: 'spacing', radius: 'borderRadius', radii: 'borderRadius', borderradius: 'borderRadius', shadow: 'boxShadow', shadows: 'boxShadow', font: 'fontFamily', fonts: 'fontFamily', fontfamily: 'fontFamily', fontsize: 'fontSize', fontsizes: 'fontSize', fontweight: 'fontWeight', fontweights: 'fontWeight', duration: 'transitionDuration', easing: 'transitionTimingFunction', breakpoint: 'screens', breakpoints: 'screens', zindex: 'zIndex' };
+  if (map[g.replace(/[-_]/g, '')]) return map[g.replace(/[-_]/g, '')]!;
+  const byType: Record<string, string> = { color: 'colors', dimension: 'spacing', shadow: 'boxShadow', fontFamily: 'fontFamily', fontWeight: 'fontWeight', duration: 'transitionDuration', cubicBezier: 'transitionTimingFunction' };
+  return (type && byType[type]) || group;
+}

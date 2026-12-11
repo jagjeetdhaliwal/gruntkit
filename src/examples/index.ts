@@ -23,7 +23,7 @@ import { documentsExamples } from './documents.ts';
 import { everydayExamples } from './everyday.ts';
 import { moneyExamples } from './money.ts';
 
-const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples, everydayExamples, moneyExamples, writingExamples, datesExamples, spreadsheetExamples, codecsExamples, hashingExamples, authExamples, mathsExamples, imageFormatsExamples, pdfExtraExamples, statsExamples, scienceExamples, geoExamples, configFormatsExamples, siteFilesExamples, sourceCodeExamples];
+const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples, everydayExamples, moneyExamples, writingExamples, datesExamples, spreadsheetExamples, codecsExamples, hashingExamples, authExamples, mathsExamples, imageFormatsExamples, pdfExtraExamples, statsExamples, scienceExamples, geoExamples, configFormatsExamples, siteFilesExamples, sourceCodeExamples, payloadsExamples, webdevExamples, cssgenExamples];
 import { writingExamples } from './writing.ts';
 import { datesExamples } from './dates.ts';
 import { codecsExamples } from './codecs.ts';
@@ -38,6 +38,9 @@ import { pdfExtraExamples } from './pdf-extra.ts';
 import { statsExamples } from './stats.ts';
 import { scienceExamples } from './science.ts';
 import { geoExamples } from './geo.ts';
+import { payloadsExamples } from './payloads.ts';
+import { webdevExamples } from './webdev.ts';
+import { cssgenExamples } from './cssgen.ts';
 
 export const examples: Examples = {};
 for (const group of all) {

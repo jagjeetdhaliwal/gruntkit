@@ -22,12 +22,34 @@ function fromSymbolic(text: string): number {
   return mode;
 }
 
+/** What a umask leaves: files start from 666 and directories from 777, minus the masked bits. */
+function umask(text: string) {
+  let mask: number;
+  if (/^[0-7]{1,4}$/.test(text)) mask = parseInt(text, 8) & 0o777;
+  else if (/^u=[rwx]*,g=[rwx]*,o=[rwx]*$/.test(text)) {
+    // umask -S lists what is allowed; the mask is the rest.
+    const allowed = text.split(',').reduce((bits, part, i) => bits | ([...part.slice(2)].reduce((b, ch) => b | ({ r: 4, w: 2, x: 1 } as Record<string, number>)[ch]!, 0) << (6 - i * 3)), 0);
+    mask = 0o777 & ~allowed;
+  } else throw new ToolError('A umask is 1 to 4 octal digits (such as 022 or 0027) or the umask -S form u=rwx,g=rx,o=rx');
+  const rwx = (bits: number) => triad((bits >> 6) & 7, false, 's') + triad((bits >> 3) & 7, false, 's') + triad(bits & 7, false, 't');
+  const octal = (bits: number) => bits.toString(8).padStart(3, '0');
+  const file = 0o666 & ~mask;
+  const dir = 0o777 & ~mask;
+  const allowed = 0o777 & ~mask;
+  const symbolic = ['u', 'g', 'o'].map((who, i) => `${who}=${['r', 'w', 'x'].filter((_, j) => (allowed >> (6 - i * 3)) & (4 >> j)).join('')}`).join(',');
+  const data = { umask: `0${octal(mask)}`, symbolic, files: { octal: octal(file), symbolic: rwx(file) }, directories: { octal: octal(dir), symbolic: rwx(dir) }, command: `umask 0${octal(mask)}` };
+  const out = [`umask: ${data.umask} (umask -S: ${symbolic})`, `new files: ${octal(file)} (${rwx(file)})`, `new directories: ${octal(dir)} (${rwx(dir)})`, `command: ${data.command}`];
+  return { text: out.join('\n'), data };
+}
+
 export const chmod: Engine = {
   id: 'chmod',
   params: {
-    input: { type: 'text', description: 'A mode as octal (755, 0644, 4755) or as an ls-style string (rwxr-xr-x, or -rwxr-xr-x with the file-type character).', required: true },
+    input: { type: 'text', description: 'A mode as octal (755, 0644, 4755) or as an ls-style string (rwxr-xr-x, or -rwxr-xr-x with the file-type character). For a umask: octal (022) or the umask -S form (u=rwx,g=rx,o=rx).', required: true },
+    mode: { type: 'enum', values: ['permissions', 'umask'], description: 'permissions explains a file mode; umask works out the modes new files and directories get.', default: 'permissions' },
   },
-  run({ input }) {
+  run({ input, mode: kind }) {
+    if (kind === 'umask') return umask((input as string).trim());
     const text = (input as string).trim();
     let mode: number;
     if (/^[0-7]{3,4}$/.test(text)) mode = parseInt(text, 8);

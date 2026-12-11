@@ -86,9 +86,9 @@ function branch(args: Record<string, any>) {
 
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
 
-interface Version { major: bigint; minor: bigint; patch: bigint; prerelease: string[]; build: string[] }
+export interface Version { major: bigint; minor: bigint; patch: bigint; prerelease: string[]; build: string[] }
 
-function parseVersion(text: string): Version {
+export function parseVersion(text: string): Version {
   const trimmed = text.trim();
   const match = SEMVER.exec(trimmed.replace(/^v/, ''));
   if (!match) throw new ToolError(`"${trimmed}" is not a SemVer 2.0.0 version; expected MAJOR.MINOR.PATCH with optional -prerelease and +build, and no leading zeros (for example 1.4.0-rc.1)`);
@@ -99,7 +99,7 @@ const format = (v: Version) => `${v.major}.${v.minor}.${v.patch}${v.prerelease.l
 const sign = (a: bigint, b: bigint) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Precedence as defined in SemVer 2.0.0 section 11. Build metadata is ignored. */
-function compareVersions(a: Version, b: Version): number {
+export function compareVersions(a: Version, b: Version): number {
   const core = sign(a.major, b.major) || sign(a.minor, b.minor) || sign(a.patch, b.patch);
   if (core !== 0) return core;
   if (a.prerelease.length === 0 || b.prerelease.length === 0) return a.prerelease.length === b.prerelease.length ? 0 : a.prerelease.length === 0 ? 1 : -1;
