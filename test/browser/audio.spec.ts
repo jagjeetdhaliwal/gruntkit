@@ -179,3 +179,68 @@ test('metronome clicks at the set tempo with the first beat of each bar accented
   expect(first).toBeGreaterThanOrEqual(0);
   accented.forEach((strong, i) => expect(strong, `click ${i}`).toBe((i - first) % 3 === 0));
 });
+
+/** Stand in for the microphone: getUserMedia gives a stream from an oscillator the test can retune. */
+async function fakeMicrophone(page: Page, hz: number): Promise<void> {
+  await page.addInitScript((start) => {
+    const state = { hz: start, osc: undefined as OscillatorNode | undefined };
+    (window as unknown as { setTone: (hz: number) => void }).setTone = (value) => {
+      state.hz = value;
+      if (state.osc) state.osc.frequency.value = value;
+    };
+    // Replaced on the prototype: WebKit ignores an assignment to the instance and keeps its own mock microphone.
+    Object.defineProperty(MediaDevices.prototype, 'getUserMedia', { configurable: true, writable: true, value: async () => {
+      const ctx = new AudioContext();
+      await ctx.resume().catch(() => {});
+      // A sawtooth has every harmonic, as a plucked string does, so octave mistakes would show.
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.value = state.hz;
+      const out = ctx.createMediaStreamDestination();
+      const gain = ctx.createGain();
+      gain.gain.value = 0.3;
+      osc.connect(gain).connect(out);
+      osc.start();
+      state.osc = osc;
+      return out.stream;
+    } });
+  }, hz);
+}
+
+const setTone = (page: Page, hz: number) => page.evaluate((value) => (window as unknown as { setTone: (hz: number) => void }).setTone(value), hz);
+
+test('guitar-tuner names the string it hears and says which way to turn the peg', async ({ page }) => {
+  await fakeMicrophone(page, 110);
+  await openPage(page, '/guitar-tuner');
+  await expect(page.getByLabel('Tuning')).toHaveValue('guitar-standard');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.wa-status')).toHaveText('Listening. Play one string at a time and let it ring.');
+  await expect(page.getByLabel('Note', { exact: true })).toHaveText('A2');
+  await expect(page.getByLabel('Advice')).toHaveText('In tune');
+  await expect(page.getByRole('button', { name: 'A2 110.0 Hz' })).toHaveClass(/wa-tuner-on/);
+
+  // 113 Hz is 1200 x log2(113 / 110) = 46.6 cents above A2.
+  await setTone(page, 113);
+  await expect(page.getByLabel('Advice')).toHaveText('Tune down');
+  await expect(page.getByLabel('Cents', { exact: true })).toHaveText(/^\+4[5-8] cents$/);
+  await setTone(page, 80);
+  await expect(page.getByLabel('Note', { exact: true })).toHaveText('E2');
+  await expect(page.getByLabel('Advice')).toHaveText('Tune up');
+
+  // Any note: middle C.
+  await page.getByLabel('Tuning').selectOption('chromatic');
+  await setTone(page, 261.63);
+  await expect(page.getByLabel('Note', { exact: true })).toHaveText('C4');
+  await expect(page.getByLabel('Advice')).toHaveText('In tune');
+
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.locator('.wa-status')).toHaveText('Stopped. The microphone is off.');
+});
+
+test('bass-tuner and ukulele-tuner start with their own tuning', async ({ page }) => {
+  await openPage(page, '/bass-tuner');
+  await expect(page.getByLabel('Tuning')).toHaveValue('bass-standard');
+  await expect(page.getByRole('group', { name: 'Strings' }).getByRole('button')).toHaveText(['E1 41.2 Hz', 'A1 55.0 Hz', 'D2 73.4 Hz', 'G2 98.0 Hz']);
+  await openPage(page, '/ukulele-tuner');
+  await expect(page.getByLabel('Tuning')).toHaveValue('ukulele-standard');
+});

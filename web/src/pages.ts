@@ -68,6 +68,7 @@ const KEPT: { key: string; what: string; why: string; where: string }[] = [
   { key: KEYS.sidebar, what: 'Sidebar size', why: 'Whether you collapsed the sidebar.', where: 'Sidebar button' },
   { key: KEYS.recent, what: 'Recently used tools', why: 'The last 20 tools you opened and when. Shown on the home page and used to order search results.', where: 'Clear on the home page' },
   { key: KEYS.favourites, what: 'Favourites', why: 'The tools you starred. Export them to move to another browser.', where: 'Manage on the favourites page' },
+  { key: KEYS.whiteboard, what: 'Whiteboard drawing', why: 'What you drew on the whiteboard, so it is still there next time.', where: 'Clear on the whiteboard' },
 ];
 
 export function renderYourData(main: HTMLElement): () => void {

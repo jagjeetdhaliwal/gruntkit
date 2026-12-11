@@ -1,11 +1,13 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { chromaKey, inkExtract, removeBackground, removeEverywhere } from '../engines/compose/background.ts';
 import { colorBlindness, colorExtract, compare, paletteImage } from '../engines/compose/color.ts';
+import { collage, squareImage } from '../engines/compose/collage.ts';
 import { filters } from '../engines/compose/edit.ts';
 import { screenshotFrame } from '../engines/compose/frame.ts';
 import { gifMaker } from '../engines/compose/gif.ts';
 import { iconSet, textFavicon } from '../engines/compose/icon.ts';
 import { combine, contactSheet, split, spriteSheet } from '../engines/compose/layout.ts';
+import { pixelColor } from '../engines/compose/pick.ts';
 import { qrScan } from '../engines/compose/qr-scan.ts';
 import { redact } from '../engines/compose/redact.ts';
 import { SOCIAL_SIZES, socialImage } from '../engines/compose/social.ts';
@@ -46,6 +48,9 @@ export const composeTools: Tool[] = [
   defineTool(combine, { id: 'screenshot-stitch-horizontal', name: 'Stitch Images Side by Side', category: 'images', preset: { direction: 'horizontal' },
     description: 'Place images left to right in one wide image, in the order given, for example a before and after pair. Returns the stitched file.',
     keywords: ['stitch', 'side by side', 'horizontal', 'before after', 'append'] }),
+  defineTool(collage, { id: 'image-collage-maker', name: 'Photo Collage Maker', category: 'images',
+    description: 'Lay out 2 to 9 photos on a collage template (balanced rows, grid, one row or column, or one big photo with the rest beside or below) at a chosen aspect such as 1:1, 4:5 or 9:16, with gaps, a border and a background colour; returns the image and each photo\'s cell.',
+    keywords: ['collage', 'photo collage', 'photo grid', 'layout', 'template', 'instagram', 'story', 'picture collage'] }),
   defineTool(contactSheet, { id: 'contact-sheet', name: 'Contact Sheet', category: 'images',
     description: 'Lay out many images as a grid of thumbnails on one sheet, optionally with file-name labels and a title; returns the sheet image and the cell positions.',
     keywords: ['thumbnails', 'overview', 'index sheet', 'proof sheet', 'grid', 'montage'] }),
@@ -60,6 +65,9 @@ export const composeTools: Tool[] = [
   defineTool(paletteImage, { id: 'image-palette', name: 'Palette from Image', category: 'images',
     description: 'Build a colour palette from an image by median-cut quantisation and return it as hex values with shares plus a PNG strip of swatches, most common first.',
     keywords: ['palette', 'swatches', 'color scheme', 'dominant color', 'median cut'] }),
+  defineTool(pixelColor, { id: 'image-color-picker', name: 'Image Colour Picker', category: 'images',
+    description: 'Read the colour of one pixel of an image (or the mean of a small square around it) as hex, RGB and HSL with its alpha, and list the image\'s dominant colours by median cut. On the website, click the picture to pick.',
+    keywords: ['color picker', 'colour picker', 'eyedropper', 'pick color from image', 'pixel color', 'hex from image', 'rgb', 'hsl'] }),
   defineTool(compare, { id: 'image-compare', name: 'Compare Images', category: 'images',
     description: 'Compare two same-sized images pixel by pixel: reports how many pixels differ beyond a tolerance, the largest channel difference, mean absolute error, RMSE and the bounding box of changes, and returns a diff image with differences highlighted.',
     keywords: ['diff', 'difference', 'visual regression', 'pixel match', 'identical', 'before after'] }),
@@ -89,6 +97,11 @@ export const composeTools: Tool[] = [
   defineTool(ascii, { id: 'image-to-ascii', name: 'Image to ASCII Art', category: 'images',
     description: 'Convert an image to ASCII art text: each character cell is the mean brightness of its pixels mapped onto a ramp of characters; returns the text lines.',
     keywords: ['ascii art', 'text art', 'terminal', 'characters'] }),
+
+  // Making an image square without cropping it.
+  defineTool(squareImage, { id: 'square-image-no-crop', name: 'Square Image Without Cropping', category: 'images',
+    description: 'Fit a whole image into a square without cutting anything off: the free space is filled with a blurred copy of the picture, a solid colour or transparency, at the image\'s own size or a chosen side length.',
+    keywords: ['no crop', 'square', 'fit to square', 'pad', 'blur background', 'instagram no crop', 'whatsapp dp', 'profile picture'] }),
 
   // Screenshot presentation.
   defineTool(screenshotFrame, { id: 'screenshot-studio', name: 'Screenshot Backdrop and Frame', category: 'images',

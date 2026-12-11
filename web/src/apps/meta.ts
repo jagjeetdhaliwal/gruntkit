@@ -51,3 +51,11 @@ export const pdfStudioMeta: AppMeta = {
   category: 'pdf',
   keywords: ['pdf workspace', 'pdf toolkit', 'organise and edit pdf', 'reorder pages', 'annotate', 'sign pdf', 'merge pdf', ...EDIT_KEYWORDS.slice(0, 2)],
 };
+
+export const whiteboardMeta: AppMeta = {
+  id: 'whiteboard',
+  name: 'Whiteboard',
+  description: 'Sketch ideas on a blank board with a pen, lines, arrows, boxes, ellipses and text; erase, undo and redo, then save it as PNG or SVG. The drawing stays in your browser.',
+  category: 'images',
+  keywords: ['whiteboard', 'online whiteboard', 'drawing board', 'sketch', 'draw', 'diagram', 'doodle', 'paint', 'blackboard', 'svg'],
+};

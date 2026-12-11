@@ -2,7 +2,9 @@ import { defineTool, type Tool } from '../registry.ts';
 import {
   audioChannels, audioConvert, audioEdit, audioJoin, audioNormalize, audioPitch, audioReverse, audioSilence, audioSpectrogram, audioSpeed, audioTempo, audioWaveform,
 } from '../engines/media/audio.ts';
+import { audioToVideo, slideshow, videoToVertical } from '../engines/media/assemble.ts';
 import { mediaInspect } from '../engines/media/inspect.ts';
+import { frequencyToNote } from '../engines/media/notes.ts';
 import {
   gifFrames, videoCompress, videoCompressToSize, videoConvert, videoCrop, videoFrames, videoMute, videoResize, videoRotate, videoSpeed, videoThumbnails, videoToGif, videoTrim,
 } from '../engines/media/video.ts';
@@ -100,6 +102,18 @@ export const mediaTools: Tool[] = [
     description: `Convert a video (MOV, MKV, AVI, WebM, GIF, ...) to MP4 (H.264 and AAC) or WebM (VP8 and Opus) at a chosen quality. ${FFMPEG}`,
     keywords: ['convert video', 'mov to mp4', 'webm to mp4', 'mp4 to webm', 'mkv to mp4', 'gif to mp4'] }),
 
+  defineTool(videoToVertical, { id: 'video-to-vertical', name: 'Video to Vertical (9:16)', category: 'media',
+    description: `Refit a landscape video to a tall 9:16 frame for Reels, Shorts or TikTok (or 4:5 or 1:1): the whole picture over a blurred copy of itself, on a plain colour, or cropped to fill; MP4 out, sound kept. ${FFMPEG}`,
+    keywords: ['horizontal to vertical', 'landscape to portrait', '16:9 to 9:16', 'reels', 'shorts', 'tiktok', 'blur background', 'vertical video'] }),
+
+  // Making videos
+  defineTool(audioToVideo, { id: 'mp3-to-mp4', name: 'MP3 to MP4 (Audio with a Picture)', category: 'media',
+    description: `Turn an audio file into an MP4 video that shows one still picture (or a plain colour) for its whole length, for uploading a song or podcast to a video site; H.264 and AAC. ${FFMPEG}`,
+    keywords: ['mp3 to mp4', 'audio to video', 'song with picture', 'music video', 'youtube', 'album art', 'wav to mp4', 'podcast video'] }),
+  defineTool(slideshow, { id: 'slideshow-maker', name: 'Slideshow Maker', category: 'media',
+    description: `Make an MP4 slideshow from pictures: each shown for a set time with crossfades or cuts between them, fitted to the frame, with optional music that fades out at the end. ${FFMPEG}`,
+    keywords: ['slideshow', 'photo slideshow', 'pictures to video', 'images to video', 'photo video', 'crossfade', 'music'] }),
+
   // Pictures
   defineTool(videoFrames, { id: 'video-frames', name: 'Video Frame Extractor', category: 'media',
     description: `Save frames from a video as PNG or JPEG, at listed times or every few seconds, optionally scaled; each seek is exact. ${FFMPEG}`,
@@ -113,4 +127,9 @@ export const mediaTools: Tool[] = [
   defineTool(gifFrames, { id: 'gif-frames', name: 'GIF Frame Extractor', category: 'media',
     description: `Split an animated GIF into its frames as PNG or JPEG files, each the full picture as shown at that moment. ${FFMPEG}`,
     keywords: ['gif frames', 'split gif', 'gif to png', 'extract frames', 'animation frames'] }),
+
+  // Notes (no FFmpeg needed)
+  defineTool(frequencyToNote, { id: 'frequency-to-note', name: 'Frequency to Note', category: 'media',
+    description: 'Name the musical note nearest to a frequency in hertz and how many cents sharp or flat it is (equal temperament, A4 = 440 Hz or another reference), and optionally the nearest string of a guitar, bass, ukulele or violin tuning.',
+    keywords: ['frequency to note', 'hz to note', 'cents', 'pitch', 'tuning', 'note name', 'guitar string', 'sharp', 'flat'] }),
 ];

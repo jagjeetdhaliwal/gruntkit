@@ -431,6 +431,93 @@ test('image-viewer opens a picture, zooms and turns it', async ({ page }) => {
   await expect(status(page)).toHaveText('notes.txt: The browser could not display this file.');
 });
 
+test('image-color-picker reads the pixel that is clicked on the picture', async ({ page }) => {
+  await openPage(page, '/image-color-picker');
+  await page.getByLabel('input (required)').setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer: makePng(40, 20) });
+  const picture = page.getByLabel('Picture to pick a colour from: click a point');
+  await expect(page.getByText('40 x 20 pixels. Click a point to pick its colour.')).toBeVisible();
+  // Positions are from the inside of the border; the picture may be shown scaled.
+  const [width, height] = await picture.evaluate((canvas: HTMLCanvasElement) => [canvas.clientWidth, canvas.clientHeight]);
+  // The left half of the sample is rgb(220, 30, 30), the right half rgb(30, 30, 220).
+  await picture.click({ position: { x: (5.5 * width!) / 40, y: (5.5 * height!) / 20 } });
+  // Browsers round the click point to whole screen pixels, so the row can be one either side.
+  await expect(page.getByLabel('x', { exact: true })).toHaveValue('5');
+  await expect(page.getByLabel('y', { exact: true })).toHaveValue(/^[456]$/);
+  const row = await page.getByLabel('y', { exact: true }).inputValue();
+  await expect(page.getByLabel('Output')).toContainText(`Pixel (5, ${row}) of 40x20:\nhex: #dc1e1e\nrgb: rgb(220, 30, 30)\nhsl: hsl(0, 76%, 49%)`);
+  await picture.click({ position: { x: (35.5 * width!) / 40, y: (10.5 * height!) / 20 } });
+  await expect(page.getByLabel('Output')).toContainText(/Pixel \(35, (9|10|11)\) of 40x20:\nhex: #1e1edc/);
+});
+
+test('whiteboard draws, erases, undoes, saves PNG and SVG, and keeps the drawing', async ({ page }) => {
+  // Tall enough that the whole board is on screen, where the mouse can reach every point of it.
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await openPage(page, '/whiteboard');
+  const board = page.getByRole('img', { name: 'Whiteboard drawing area' });
+  const marks = page.locator('.app [role=status]');
+  await expect(marks).toHaveText('0 marks, saved in this browser.');
+  await board.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const box = (await board.boundingBox())!;
+  const at = (x: number, y: number): [number, number] => [box.x + (x * box.width) / 1600, box.y + (y * box.height) / 1000];
+  const drag = async (from: [number, number], to: [number, number]) => {
+    await page.mouse.move(...at(...from));
+    await page.mouse.down();
+    await page.mouse.move(...at(...to), { steps: 8 });
+    await page.mouse.up();
+  };
+
+  await page.getByRole('button', { name: 'Box' }).click();
+  await drag([200, 200], [600, 500]);
+  await expect(marks).toHaveText('1 mark, saved in this browser.');
+  await page.getByRole('button', { name: 'Pen' }).click();
+  await page.getByRole('button', { name: 'Colour #dc2626' }).click();
+  await drag([800, 200], [1200, 600]);
+  await expect(marks).toHaveText('2 marks, saved in this browser.');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(marks).toHaveText('1 mark, saved in this browser.');
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(marks).toHaveText('2 marks, saved in this browser.');
+
+  await page.getByRole('button', { name: 'Text' }).click();
+  await page.getByLabel('Text to place').fill('Hello board');
+  await page.mouse.click(...at(300, 800));
+  await expect(marks).toHaveText('3 marks, saved in this browser.');
+
+  // The eraser takes the pen stroke it crosses, and only that.
+  await page.getByRole('button', { name: 'Eraser' }).click();
+  await drag([990, 380], [1010, 420]);
+  await expect(marks).toHaveText('2 marks, saved in this browser.');
+  await page.keyboard.press('Control+z');
+  await expect(marks).toHaveText('3 marks, saved in this browser.');
+
+  const svg = await download(page, () => page.getByRole('button', { name: 'Save SVG' }).click());
+  expect(svg.name).toBe('whiteboard.svg');
+  const text = svg.bytes.toString();
+  expect(text).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="1600" height="1000"/);
+  // Where the mouse lands is rounded to screen pixels, so the box is within a few board units of 200, 200, 400 x 300.
+  const rect = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="none" stroke="#1f2937"/.exec(text);
+  expect(rect, text).not.toBeNull();
+  near(rect!.slice(1).map(Number), [200, 200, 400, 300], 3);
+  expect(text).toContain('<path d="M');
+  expect(text).toContain('stroke="#dc2626"');
+  expect(text).toContain('>Hello board</tspan>');
+
+  const png = await download(page, () => page.getByRole('button', { name: 'Save PNG' }).click());
+  expect(pngSize(png.bytes)).toEqual({ width: 1600, height: 1000 });
+  // The middle of the box's 4-unit top edge, wherever the mouse put it.
+  near(pngPixel(png.bytes, 400, Math.floor(Number(rect![2]))).slice(0, 3), [0x1f, 0x29, 0x37], 20);
+  expect(pngPixel(png.bytes, 100, 100)).toEqual([255, 255, 255, 255]);
+  near(pngPixel(png.bytes, 1000, 400).slice(0, 3), [0xdc, 0x26, 0x26], 20);
+
+  // Still there after a reload; Clear empties it and the stored copy.
+  await page.reload();
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await expect(marks).toHaveText('3 marks, saved in this browser.');
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(marks).toHaveText('0 marks, saved in this browser.');
+  expect(await page.evaluate(() => localStorage.getItem('gruntkit:v1:whiteboard'))).toBeNull();
+});
+
 test('photo-editor crops, turns and exports at full size', async ({ page }) => {
   await openPage(page, '/photo-editor');
   await page.getByLabel('Image', { exact: true }).setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer: makePng(400, 300) });

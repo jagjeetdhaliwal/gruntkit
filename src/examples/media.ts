@@ -257,6 +257,29 @@ export const mediaExamples: Examples = {
     { args: { input: clip, format: 'webm' }, expect: { files: { count: 1, type: 'video/webm', media: { container: 'webm', videoCodec: 'vp8', audioCodec: 'opus', width: 64, height: 48, frames: 10 } }, data: { name: 'clip-converted.webm' } } },
     { title: 'a GIF to MP4', args: { input: { fixture: 'media-gif' }, format: 'mp4' }, expect: mp4Out({ width: 32, height: 24, audio: false }) },
   ],
+  'video-to-vertical': [
+    { args: { input: clip, width: 36 }, expect: { ...mp4Out({ width: 36, height: 64, frames: 10, audioCodec: 'aac' }), data: { name: 'clip-vertical.mp4', width: 36, height: 64, aspect: '9:16', fill: 'blur' } }, source: '36 x 16 / 9 = 64' },
+    { title: 'square on a colour, at the video\'s shorter side', args: { input: clip, aspect: '1:1', fill: 'color', color: '#ffffff', width: 0 }, expect: { ...mp4Out({ width: 48, height: 48 }), data: { width: 48, height: 48 } } },
+    { title: 'cropped to 4:5', args: { input: clip, aspect: '4:5', fill: 'crop', width: 32 }, expect: { ...mp4Out({ width: 32, height: 40, frames: 10 }), contains: ['cropped to 38 x 48 at (13, 0)'] }, source: '48 x 4 / 5 = 38.4, made even: 38, centred at (64 - 38) / 2 = 13' },
+    { title: 'colours are #rrggbb only', args: { input: clip, fill: 'color', color: 'white' }, expect: { error: 'color must be #rrggbb' } },
+  ],
+  'mp3-to-mp4': [
+    { title: 'a plain colour', args: { audio: tone, width: 128, height: 72, background: '#336699' },
+      expect: { files: { count: 1, type: 'video/mp4', media: { container: 'mp4', videoCodec: 'h264', audioCodec: 'aac', width: 128, height: 72, duration: [0.95, 1.1] }, audio: { dominantHz: [A440] } }, data: { name: 'tone.mp4', width: 128, height: 72, fps: 2, image: null } },
+      source: 'the 1 s, 440 Hz tone keeps its length and pitch' },
+    { title: 'a picture at its own size', args: { audio: tone, image: { fixture: 'png' }, fit: 'contain', width: 0, height: 0 }, expect: { ...mp4Out({ width: 64, height: 48, audioCodec: 'aac', duration: [0.95, 1.1] }), data: { image: 'sample.png', fit: 'contain' } } },
+    { title: 'a picture on a blurred copy of itself', args: { audio: tone, image: { fixture: 'jpeg' }, width: 96, height: 96 }, expect: mp4Out({ width: 96, height: 96 }) },
+    { title: 'no picture and no size', args: { audio: tone, width: 0, height: 0 }, expect: { error: 'Without an image' } },
+  ],
+  'slideshow-maker': [
+    { title: 'two pictures with a crossfade', args: { images: [{ fixture: 'png' }, { fixture: 'jpeg' }], seconds: 1, transition: 0.5, width: 64, height: 48 },
+      expect: { ...mp4Out({ width: 64, height: 48, audio: false, duration: [1.45, 1.55] }), data: { name: 'sample-slideshow.mp4', duration: 1.5, slides: 2, transition: 0.5, fps: 25 } },
+      source: '2 x 1 s less the 0.5 s overlap' },
+    { title: 'hard cuts with music', args: { images: [{ fixture: 'png' }, { fixture: 'png' }], audio: tone, seconds: 1, transition: 0, fps: 10, width: 32, height: 32, fit: 'cover' },
+      expect: { ...mp4Out({ width: 32, height: 32, frames: 20, audioCodec: 'aac', duration: [1.95, 2.1] }), data: { duration: 2, audio: true } },
+      source: '2 x 1 s at 10 fps is 20 frames; the 1 s tone is followed by silence' },
+    { title: 'a crossfade as long as a slide', args: { images: [{ fixture: 'png' }, { fixture: 'png' }], seconds: 1, transition: 1 }, expect: { error: 'must be shorter than seconds' } },
+  ],
   'video-frames': [
     { args: { input: clip, times: '0, 0.5' }, expect: { files: { count: 2, type: 'image/png', media: { width: 64, height: 48 } }, data: { frames: [{ name: 'clip-0s.png', time: 0 }, { name: 'clip-0_5s.png', time: 0.5 }] } } },
     { title: 'every 0.25 s, as small JPEGs', args: { input: clip, every: 0.25, format: 'jpeg', width: 32 }, expect: { files: { count: 4, type: 'image/jpeg', media: { width: 32, height: 24 } } } },
@@ -270,5 +293,16 @@ export const mediaExamples: Examples = {
   ],
   'gif-frames': [
     { args: { input: { fixture: 'media-gif' } }, expect: { files: { count: 3, type: 'image/png', media: { width: 32, height: 24 } }, data: { frames: 3, files: ['anim-frame-001.png', 'anim-frame-002.png', 'anim-frame-003.png'] } } },
+  ],
+  'frequency-to-note': [
+    { args: { hz: 440 }, expect: { text: '440 Hz is nearest A4, MIDI note 69: in tune.\nA4 is 440 Hz with A4 = 440 Hz; the difference is 0.00 Hz (0.00 cents).', data: { note: 'A4', midi: 69, octave: 4, cents: 0, targetHz: 440 } } },
+    { title: 'a little sharp', args: { hz: 445 }, expect: { data: { note: 'A4', cents: 19.56, targetHz: 440 }, contains: ['19.56 cents sharp'] }, source: '1200 x log2(445 / 440) = 19.56' },
+    { title: 'the low E string of a guitar, slightly flat', args: { hz: 82, tuning: 'guitar-standard' }, expect: {
+      data: { note: 'E2', midi: 40, targetHz: 82.41, cents: -8.57, string: { number: 6, note: 'E2', targetHz: 82.41, cents: -8.57 } },
+      contains: ['string 6 (E2, 82.41 Hz), 8.57 cents flat: tune up'],
+    }, source: 'E2 is 440 x 2^(-29/12) = 82.4069 Hz; 1200 x log2(82 / 82.4069) = -8.57' },
+    { title: 'a sharp note also named with its flat', args: { hz: 466.16 }, expect: { data: { note: 'A#4', flat: 'Bb4', midi: 70 }, contains: ['nearest A#4 (Bb4)'] } },
+    { title: 'with A4 at 432 Hz', args: { hz: 432, a4: 432 }, expect: { data: { note: 'A4', cents: 0, targetHz: 432 } } },
+    { title: 'out of range', args: { hz: 0 }, expect: { error: 'hz must be a number from 8 to 20000' } },
   ],
 };
