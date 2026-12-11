@@ -100,7 +100,9 @@ export function crumbHtml(parts: [label: string, href?: string][]): string {
 export const headline = (total = totalCount()): string => `${total} free tools.\nAll in your browser.`;
 
 /** The home page's <title>, used by main.ts and scripts/prerender.ts. */
-export const homeTitle = (total = totalCount()): string => `Gruntkit: ${total} free tools that keep your files on your device`;
+/** Whole hundreds, so the title reads "1,000+" and stays the same between small releases. */
+export const roundedCount = (total = totalCount()): string => `${(Math.floor(total / 100) * 100).toLocaleString('en-US')}+`;
+export const homeTitle = (total = totalCount()): string => `Gruntkit: ${roundedCount(total)} free online tools for PDFs, images, video and code`;
 
 // The description under the headline. The middle sentence is the privacy promise,
 // set in bold with a lock. Each part was checked: no tool uploads a file; there are

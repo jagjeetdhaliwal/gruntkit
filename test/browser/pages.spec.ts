@@ -7,7 +7,7 @@ import { homeTitle, snippet } from '../../web/src/views.ts';
 import { download, expect, makePng, openPage, test } from './helpers.ts';
 
 const SITE = 'https://gruntkit.com';
-const HOME_DESCRIPTION = 'Free tools for images, PDFs, audio, video, text and code that run in your browser. Your files never leave your device: no upload, no sign-up, no watermark.';
+const HOME_DESCRIPTION = 'Free online tools for PDFs, images, video, text and code. They run in your browser, so your files never reach our servers. AI agents can use them too.';
 
 interface Catalog { tools: { id: string; name: string; description: string }[] }
 const alias = (id: string) => aliases.find((entry) => entry.id === id)!;

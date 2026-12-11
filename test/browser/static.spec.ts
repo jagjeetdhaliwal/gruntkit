@@ -176,8 +176,8 @@ test('the pre-built home page leads with the count and the privacy promise, with
   expect(html).toContain(`<span class="search-label">Search ${total} tools</span>`);
   expect(html).toContain(`<h1>${total} free tools.<br>All in your browser.</h1>`);
   expect(headOf(html).title).toBe(homeTitle());
-  expect(homeTitle()).toBe(`Gruntkit: ${total} free tools that keep your files on your device`);
-  expect(headOf(html).description).toContain('Your files never leave your device');
+  expect(homeTitle()).toBe(`Gruntkit: ${(Math.floor(total / 100) * 100).toLocaleString('en-US')}+ free online tools for PDFs, images, video and code`);
+  expect(headOf(html).description).toBe('Free online tools for PDFs, images, video, text and code. They run in your browser, so your files never reach our servers. AI agents can use them too.');
   // The privacy promise is in the description, in bold with a lock drawn as SVG.
   expect(html).toMatch(/<p class="lede">Images, PDFs, audio, video, text, data and code\. <strong class="lede-privacy"><svg aria-hidden="true" class="lock"[^>]*>[\s\S]*?<\/svg>Your files never leave this device: no upload, no sign-up, no watermark\.<\/strong> Your AI agent can use the very same tools\.<\/p>/);
   const proofs = html.match(/<ul class="proofs" aria-label="Privacy at a glance">([\s\S]*?)<\/ul>/)?.[1] ?? '';
