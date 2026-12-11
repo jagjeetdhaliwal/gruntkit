@@ -4,6 +4,7 @@
 // node:wasi and with the in-memory WASI layer the website uses. Tests that need
 // pandoc.wasm are skipped, not failed, when it has not been fetched.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -163,5 +164,48 @@ test('a Word file with a picture round-trips, and the picture comes back beside 
     // Pandoc's own errors come back as ToolErrors, and the next conversion still works.
     await assert.rejects(runTool(tool('document-converter'), { input: '\\begin{x}', from: 'latex', to: 'html' }, platform), (error: unknown) => error instanceof ToolError && !(error instanceof UnsupportedError));
     assert.equal((await runTool(tool('document-converter'), { input: '*x*', to: 'html' }, platform)).text, '<p><em>x</em></p>\n');
+  });
+});
+
+test('a long pandoc.wasm conversion runs on its own thread and never stalls the main one', { skip: NO_WASM }, async () => {
+  await withEnv({ GRUNTKIT_PANDOC_WASM: wasmPath, GRUNTKIT_PANDOC: undefined }, async () => {
+    await runTool(tool('markdown-to-latex'), { input: '# Warm up\n' }, platform); // Starts the thread and pandoc.
+    const long = Array.from({ length: 20_000 }, (_, i) => `## Part ${i}\n\nSome *text* with a [link](https://example.com/${i}) and \`code\`.\n`).join('\n');
+    let ticks = 0;
+    let worstGap = 0;
+    let last = performance.now();
+    const timer = setInterval(() => { const now = performance.now(); worstGap = Math.max(worstGap, now - last); last = now; ticks++; }, 5);
+    const started = performance.now();
+    const result = await runTool(tool('markdown-to-latex'), { input: long }, platform);
+    const took = performance.now() - started;
+    clearInterval(timer);
+    assert.match(result.text, /\\subsection\{Part 19999\}/);
+    // The conversion takes a while, and timers kept firing on the main thread the whole time.
+    assert.ok(took > 200, `the conversion took only ${took.toFixed(0)} ms, too short to show anything`);
+    assert.ok(ticks > took / 50, `only ${ticks} timer ticks in ${took.toFixed(0)} ms`);
+    assert.ok(worstGap < 150, `the main thread stalled for ${worstGap.toFixed(0)} ms`);
+  });
+});
+
+// A real pandoc program: the one GRUNTKIT_TEST_PANDOC names, or else pandoc on PATH.
+const realProgram = (() => {
+  const named = process.env.GRUNTKIT_TEST_PANDOC;
+  if (named) return named;
+  try { return execFileSync('pandoc', ['--version'], { encoding: 'utf8' }).startsWith('pandoc') ? 'pandoc' : undefined; } catch { return undefined; }
+})();
+const programVersion = realProgram ? /pandoc(?:\.exe)?\s+([\d.]+)/.exec(execFileSync(realProgram, ['--version'], { encoding: 'utf8' }))?.[1] : undefined;
+const NO_PROGRAM = !realProgram ? 'no pandoc program (set GRUNTKIT_TEST_PANDOC, or put pandoc on PATH)'
+  : programVersion !== PANDOC_VERSION ? `pandoc ${programVersion} is installed; the worked examples are written for ${PANDOC_VERSION}` : false;
+
+test('a real pandoc program passes every converter example', { skip: NO_PROGRAM }, async () => {
+  await withEnv({ GRUNTKIT_PANDOC_WASM: undefined, GRUNTKIT_PANDOC: realProgram }, async () => {
+    const results = await selftest(docConvertTools, platform);
+    assert.deepEqual(results.filter((r) => !r.ok).map((r) => `${r.tool}#${r.index}: ${r.problem}`), []);
+    assert.ok(results.length >= docConvertTools.length);
+    // A Word file with a picture round-trips through the program too.
+    const dot = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const docx = await runTool(tool('markdown-to-docx'), { input: `# Map\n\n![A dot](data:image/png;base64,${dot})\n` }, platform);
+    const back = await runTool(tool('document-converter'), { file: { ...docx.files![0]!, name: 'map.docx' }, to: 'gfm' }, platform);
+    assert.match(back.files![0]!.name, /^media\/.+\.png$/);
   });
 });

@@ -8,19 +8,21 @@
 //   4. in a checkout of Gruntkit, vendor-build/pandoc/<version>/ (scripts/fetch-pandoc.ts puts it there);
 //   5. a pandoc program on PATH.
 //
-// pandoc.wasm sees only a private temporary folder (preopened as "/"), runs with
-// pandoc's sandbox on, and is started once per process. A pandoc program runs in a
+// pandoc.wasm runs on its own thread (pandoc-worker.ts), so a long conversion never stalls
+// the MCP server; it sees only a private temporary folder (preopened as "/"), runs with
+// pandoc's sandbox on, is started once per process and is stopped after the time limit. A pandoc program runs in a
 // fresh temporary folder each time, with --sandbox, no shell and a time limit.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gunzipSync } from 'node:zlib';
+import { Worker } from 'node:worker_threads';
 import { ToolError, UnsupportedError } from '../errors.ts';
 import { PANDOC_VERSION, PANDOC_WASM_ZIP } from '../engines/pandoc/version.ts';
-import { callPandoc, IO_FILES, jobOptions, pandocFailure, programArgs, startPandoc, warningLines, type PandocExports } from '../engines/pandoc/wasm.ts';
+import { pandocFailure, programArgs, warningLines } from '../engines/pandoc/wasm.ts';
+import type { WorkerReply } from './pandoc-worker.ts';
 import type { MediaFile, Pandoc, PandocJob, PandocRun } from '../platform.ts';
 
 /** Longest a pandoc program may run on one document. */
@@ -58,98 +60,69 @@ export function findPandoc(env: NodeJS.ProcessEnv = process.env): Found {
   return { kind: 'program', path: 'pandoc' };
 }
 
-// ----- pandoc.wasm with node:wasi
+// ----- pandoc.wasm with node:wasi, on its own thread (src/node/pandoc-worker.ts)
 
-interface Instance { ex: PandocExports; dir: string; version: string; path: string }
-let starting: Promise<Instance> | undefined;
-let live: Instance | undefined;
+let thread: Worker | undefined;
+let nextId = 0;
+const waiting = new Map<number, { owner: Worker; resolve: (reply: WorkerReply) => void; reject: (error: Error) => void }>();
+/** Jobs run one at a time, so a time limit measures one conversion, not a queue. */
+let queue: Promise<unknown> = Promise.resolve();
 
-/** Runs `work` without the "WASI is an experimental feature" warning, so the command line's output stays clean. */
-async function quietly<T>(work: () => T | Promise<T>): Promise<T> {
-  const emit = process.emitWarning;
-  process.emitWarning = ((warning: string | Error, ...rest: unknown[]) => {
-    if (String(typeof warning === 'string' ? warning : warning.message).includes('WASI')) return;
-    (emit as (...args: unknown[]) => void).call(process, warning, ...rest);
-  }) as typeof process.emitWarning;
-  try {
-    return await work();
-  } finally {
-    process.emitWarning = emit;
-  }
+function stopThread(): void {
+  const old = thread;
+  thread = undefined;
+  if (old) void old.terminate();
 }
 
-async function startInstance(path: string): Promise<Instance> {
-  let module: WebAssembly.Module;
-  try {
-    const bytes = await readFile(path);
-    module = await WebAssembly.compile(path.endsWith('.gz') ? gunzipSync(bytes) : bytes);
-  } catch (error) {
-    throw new UnsupportedError(`${path} could not be loaded as pandoc.wasm: ${(error as Error).message}. ${missingPandoc()}`);
-  }
-  const { WASI } = await quietly(() => import('node:wasi'));
-  const dir = mkdtempSync(join(tmpdir(), 'gruntkit-pandoc-'));
-  const wasi = await quietly(() => new WASI({ version: 'preview1', args: [], env: {}, preopens: { '/': dir }, returnOnExit: true }));
-  const created = await WebAssembly.instantiate(module, { wasi_snapshot_preview1: wasi.wasiImport as WebAssembly.ModuleImports });
-  const ex = created.exports as unknown as PandocExports;
-  // initialize() refuses a module that exports _start, which pandoc.wasm does but is not called here.
-  wasi.initialize({ exports: { memory: ex.memory } });
-  startPandoc(ex);
-  const started: Instance = { ex, dir, version: '', path };
-  started.version = String(JSON.parse(query(started, { query: 'version' }) || '""'));
-  return started;
+function worker(): Worker {
+  if (thread) return thread;
+  // Under node src/cli.ts this file is .ts; in the published package it is .js.
+  const file = new URL(`./pandoc-worker${import.meta.url.endsWith('.ts') ? '.ts' : '.js'}`, import.meta.url);
+  const created = new Worker(file);
+  created.on('message', ({ id, reply }: { id: number; reply: WorkerReply }) => {
+    waiting.get(id)?.resolve(reply);
+    waiting.delete(id);
+    if (![...waiting.values()].some((job) => job.owner === created)) created.unref(); // An idle thread never keeps the process alive.
+  });
+  const fail = (error: Error) => {
+    if (thread === created) thread = undefined;
+    // Only this thread's jobs: a thread stopped earlier may report its exit after a new one has started.
+    for (const [id, job] of waiting) if (job.owner === created) { job.reject(error); waiting.delete(id); }
+  };
+  created.on('error', fail);
+  created.on('exit', (code) => fail(new ToolError(`pandoc's thread stopped unexpectedly (exit code ${code})`)));
+  created.unref();
+  thread = created;
+  return created;
 }
 
-/** The running instance for this pandoc.wasm, started on first use: one at a time, however many calls wait for it. */
-async function instance(path: string): Promise<Instance> {
-  if (live?.path === path) return live;
-  if (live) dropInstance();
-  starting ??= startInstance(path).finally(() => { starting = undefined; });
-  const started = await starting;
-  if (started.path !== path) return instance(path);
-  live = started;
-  return started;
+function ask(path: string, job: PandocJob): Promise<WorkerReply> {
+  const run = queue.then(() => new Promise<WorkerReply>((resolve, reject) => {
+    const target = worker();
+    const id = nextId++;
+    const timer = setTimeout(() => {
+      waiting.delete(id);
+      stopThread(); // A runaway conversion is stopped; the next one starts a fresh thread.
+      reject(new ToolError(`pandoc took longer than ${PROGRAM_TIMEOUT_MS / 60_000} minutes and was stopped`));
+    }, PROGRAM_TIMEOUT_MS);
+    timer.unref();
+    waiting.set(id, {
+      owner: target,
+      resolve: (reply) => { clearTimeout(timer); resolve(reply); },
+      reject: (error) => { clearTimeout(timer); reject(error); },
+    });
+    target.ref();
+    target.postMessage({ id, path, job });
+  }));
+  queue = run.catch(() => undefined);
+  return run;
 }
-
-function reset(dir: string): void {
-  for (const name of readdirSync(dir)) rmSync(join(dir, name), { recursive: true, force: true });
-  for (const name of IO_FILES) writeFileSync(join(dir, name), '');
-}
-
-function query(target: Instance, options: object): string {
-  reset(target.dir);
-  callPandoc(target.ex, 'query', options);
-  return readFileSync(join(target.dir, 'stdout'), 'utf8');
-}
-
-function dropInstance(): void {
-  if (live) rmSync(live.dir, { recursive: true, force: true });
-  live = undefined;
-}
-process.once('exit', dropInstance);
 
 async function runWasm(path: string, job: PandocJob): Promise<PandocRun> {
-  const target = await instance(path);
-  const { dir } = target;
-  reset(dir);
-  writeFileSync(join(dir, job.input.name), job.input.bytes);
-  try {
-    callPandoc(target.ex, 'convert', jobOptions(job, job.input.name));
-  } catch (error) {
-    // A trap leaves the runtime in an unknown state: the next conversion starts a new instance.
-    dropInstance();
-    throw new ToolError(`pandoc stopped while converting this document: ${(error as Error).message}`);
-  }
-  const read = (name: string) => (existsSync(join(dir, name)) && statSync(join(dir, name)).isFile() ? new Uint8Array(readFileSync(join(dir, name))) : undefined);
-  const stderr = new TextDecoder().decode(read('stderr'));
-  const text = new TextDecoder().decode(read('stdout'));
-  const files = [job.output, job.extractMedia].flatMap((name) => {
-    const bytes = name ? read(name) : undefined;
-    return name && bytes?.length ? [{ name, bytes }] : [];
-  });
-  const warnings = warningLines(new TextDecoder().decode(read('warnings')));
-  reset(dir); // The document does not stay on disk between conversions.
-  if (stderr.trim() && !text && files.length === 0) throw pandocFailure(stderr);
-  return { text, files, warnings, version: target.version };
+  const reply = await ask(path, job);
+  if (!reply.ok) throw reply.kind === 'unsupported' ? new UnsupportedError(`${reply.message} ${missingPandoc()}`) : new ToolError(reply.message);
+  if (reply.stderr.trim() && !reply.text && reply.files.length === 0) throw pandocFailure(reply.stderr);
+  return { text: reply.text, files: reply.files, warnings: reply.warnings, version: reply.version };
 }
 
 // ----- a pandoc program
@@ -219,7 +192,7 @@ export function nodePandoc(): Pandoc {
   };
 }
 
-/** For tests: forget the started pandoc.wasm. */
+/** For tests: stop pandoc's thread, so the next conversion starts afresh. */
 export function resetPandoc(): void {
-  dropInstance();
+  stopThread();
 }
