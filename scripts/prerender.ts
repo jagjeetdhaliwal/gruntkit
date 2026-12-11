@@ -10,7 +10,7 @@ import type { Args, Tool } from '../src/registry.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
-import { categoryHtml, crumbHtml, esc, headline, homeHtml, homeTitle, snippet, LEAVES, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
+import { categoryHtml, crumbHtml, esc, homeHtml, homeTitle, snippet, LEAVES, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
 const dist = new URL('../web/dist/', import.meta.url);
@@ -59,9 +59,8 @@ interface Page {
   canonical?: string;
 }
 
-/** The preview pictures to draw (scripts/og-images.ts). */
-const ogPages: { slug: string; title: string; kicker: string }[] = [];
-const ogSlug = (path: string) => path || 'home';
+/** Every page shares one preview picture: the logo. */
+const image = `${SITE}/og.png`;
 
 
 const sidebar = sidebarHtml();
@@ -70,9 +69,6 @@ function page({ path, title, description, body, trail = [], index = true, app, l
   const url = `${SITE}/${path}`;
   const short = snippet(description);
   const name = title.replace(/ · Gruntkit$/, '');
-  // A page that repeats another shares its picture.
-  const image = `${SITE}/og/${ogSlug(canonical ? canonical.slice(SITE.length + 1) : path)}.png`;
-  if (index && !canonical) ogPages.push({ slug: ogSlug(path), title: path ? name : headline(), kicker: trail.length > 1 ? trail[0]![0] : path ? 'Free tool' : 'gruntkit.com' });
   const crumbs = trail.length && index ? {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: [['Home', '/'] as [string, string?], ...trail].map(([label, href], i, all) => ({
@@ -91,7 +87,7 @@ function page({ path, title, description, body, trail = [], index = true, app, l
       `<meta property="og:image:type" content="image/png">`,
       `<meta property="og:image:width" content="1200">`,
       `<meta property="og:image:height" content="630">`,
-      `<meta property="og:image:alt" content="${esc(`${name}: a free tool on Gruntkit that runs in your browser`)}">`,
+      `<meta property="og:image:alt" content="The Gruntkit logo">`,
       `<meta name="twitter:card" content="summary_large_image">`,
       `<meta name="twitter:image" content="${image}">`,
     ] : [`<meta name="twitter:card" content="summary">`]),
@@ -245,7 +241,6 @@ for (const entry of pages.values()) writeFileSync(new URL(`${entry.path}.html`, 
 writeFileSync(new URL('404.html', dist), page({ path: '404', title: 'Not found · Gruntkit', description: homeDescription, index: false, trail: [['Not found']], body: prose('No such page', 'There is no page at this address.', '<p><a href="/">See every tool</a>.</p>') }));
 
 const indexed = ['', ...[...pages.values()].filter((entry) => entry.index !== false && !entry.canonical).map((entry) => entry.path)];
-writeFileSync(new URL('og-pages.json', dist), JSON.stringify(ogPages));
 // Every page carries a title and a search snippet of its own.
 const seen = new Map<string, string>();
 for (const entry of [...pages.values()].filter((p) => p.index !== false && !p.canonical)) {
