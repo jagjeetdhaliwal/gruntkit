@@ -27,7 +27,7 @@
     "test:browser": "playwright test",
     "typecheck": "npm run catalog && tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
     "dev": "npm run catalog && vite web",
-    "build:web": "npm run catalog && vite build web && node scripts/prerender.ts",
+    "build:web": "npm run catalog && vite build web && node scripts/prerender.ts && node scripts/og-images.ts",
     "cli": "node src/cli.ts",
     "mcp": "node src/cli.ts mcp",
     "prepublishOnly": "npm run typecheck && npm test && npm run build"

@@ -13,16 +13,16 @@ import { initPalette } from './palette.ts';
 import { afterRoute, initShell } from './shell.ts';
 import { addRecent } from './storage.ts';
 import { initTheme } from './theme.ts';
-import { homeTitle } from './views.ts';
+import { homeTitle, snippet } from './views.ts';
 
 const main = document.getElementById('main')!;
 const HOME_DESCRIPTION = document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
 
 /** Keep the title, description and canonical address in step with the page shown. */
-function setMeta(title: string, description: string, path: string) {
+function setMeta(title: string, description: string, path: string, canonical = path) {
   document.title = title;
-  document.querySelector('meta[name="description"]')?.setAttribute('content', description);
-  document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://gruntkit.com${path}`);
+  document.querySelector('meta[name="description"]')?.setAttribute('content', snippet(description));
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://gruntkit.com${canonical}`);
 }
 
 /** Breadcrumb for a tool, app or alias: its section, then its name. */
@@ -61,12 +61,15 @@ async function route() {
     }
     if (!current()) return; // The visitor moved on while it loaded.
     if (!tool) return renderNotFoundPage(path);
-    setMeta(`${alias?.name ?? tool.name} · Gruntkit`, alias?.blurb ?? tool.description, `/${path}`);
+    // An alias with its target's name and no preset is the same page (as scripts/prerender.ts says).
+    const same = alias && !alias.preset && alias.name === tool.name;
+    setMeta(`${alias?.name ?? tool.name} · Gruntkit`, alias?.blurb ?? tool.description, `/${path}`, same ? `/${tool.id}` : `/${path}`);
     cleanup = page.renderTool(main, tool, alias);
     trail = trailFor(tool.id, alias?.name ?? tool.name);
     addRecent(path);
   } else if (app) {
-    setMeta(`${alias?.name ?? app.name} · Gruntkit`, alias?.blurb ?? app.description, `/${path}`);
+    const same = alias && !alias.preset && alias.name === app.name;
+    setMeta(`${alias?.name ?? app.name} · Gruntkit`, alias?.blurb ?? app.description, `/${path}`, same ? `/${app.id}` : `/${path}`);
     trail = trailFor(app.id, alias?.name ?? app.name);
     afterRoute(path, trail);
     addRecent(path);

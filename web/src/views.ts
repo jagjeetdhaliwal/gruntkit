@@ -18,6 +18,28 @@ export interface Entry {
 
 export type Lookup = (id: string) => Entry | undefined;
 
+/**
+ * A description that fits a search result or a link preview: about 160 characters at most.
+ * Long ones keep whole sentences where they can; short ones say what every page offers.
+ */
+export function snippet(text: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= 160) {
+    const extra = ' Free, runs in your browser, nothing uploaded.';
+    return clean.length < 100 && clean.length + extra.length <= 160 ? (/[.!?:]$/.test(clean) ? clean : `${clean}.`) + extra : clean;
+  }
+  let kept = '';
+  for (const part of clean.match(/[^.!?]+[.!?]+(\s|$)/g) ?? []) {
+    if ((kept + part).trim().length > 158) break;
+    kept += part;
+  }
+  if (kept.trim().length >= 70) return kept.trim();
+  const cut = clean.slice(0, 156);
+  const at = Math.max(cut.lastIndexOf('; '), cut.lastIndexOf(', '), cut.lastIndexOf(': '));
+  const end = at > 90 ? at : cut.lastIndexOf(' ');
+  return `${cut.slice(0, end).replace(/[,;:\s]+$/, '')}…`;
+}
+
 export const esc = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

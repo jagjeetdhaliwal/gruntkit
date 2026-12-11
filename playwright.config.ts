@@ -4,7 +4,7 @@
 // pages are checked once, from the files on disk, by the "static" project.
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4319;
+const PORT = Number(process.env.PW_PORT ?? 4319);
 const DESKTOP = ['selftest', 'apps', 'audio', 'recorders', 'pages', 'site'].map((name) => `${name}.spec.ts`);
 
 export default defineConfig({

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { aliases } from '../../src/aliases.ts';
 import { SECTIONS } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
-import { homeTitle, totalCount } from '../../web/src/views.ts';
+import { homeTitle, snippet, totalCount } from '../../web/src/views.ts';
 import { expect, test } from '@playwright/test';
 
 const SITE = 'https://gruntkit.com';
@@ -34,14 +34,15 @@ function headOf(html: string) {
     canonical: one(/<link rel="canonical" href="([^"]*)">/),
     h1: one(/<h1[^>]*>([^<]*)<\/h1>/),
     noindex: html.includes('<meta name="robots" content="noindex">'),
+    image: one(/<meta property="og:image" content="([^"]*)">/),
   };
 }
 
-function expectPage(id: string, name: string, description: string) {
+function expectPage(id: string, name: string, description: string, original = id) {
   const file = `${id}.html`;
   expect(existsSync(new URL(file, dist)), file).toBe(true);
   const html = read(file);
-  expect(headOf(html), file).toEqual({ title: `${name} · Gruntkit`, description, canonical: `${SITE}/${id}`, h1: name, noindex: false });
+  expect(headOf(html), file).toEqual({ title: `${name} · Gruntkit`, description: snippet(description), canonical: `${SITE}/${original}`, h1: name, noindex: false, image: `${SITE}/og/${original}.png` });
   // The heading sits in the page's own HTML, ahead of any script.
   expect(html, file).toMatch(/<div class="prerendered">[\s\S]*?<h1 class="tool-title">/);
 }
@@ -53,11 +54,15 @@ test('every tool has a pre-built page with its title, description, canonical and
 
 test('every alias has a pre-built page under its own name', () => {
   for (const alias of aliases) {
-    expectPage(alias.id, alias.name, alias.blurb);
+    expectPage(alias.id, alias.name, alias.blurb, sameAsTarget(alias) ? alias.target : alias.id);
     // The page links to the tool or app that does the work.
     expect(read(`${alias.id}.html`), alias.id).toContain(`href="/${alias.target}"`);
   }
 });
+
+/** An alias with its target's name and no preset repeats the target's page, so it points search engines there. */
+const targetName = (id: string) => tools.find((tool) => tool.id === id)?.name ?? read(`${id}.html`).match(/<h1 class="tool-title">([^<]*)/)?.[1];
+const sameAsTarget = (alias: (typeof aliases)[number]) => !alias.preset && alias.name === targetName(alias.target);
 
 /** The tools and apps a pre-built section page lists in its job groups. */
 const listedOn = (html: string) => [...html.matchAll(/<ul class="tool-grid">([\s\S]*?)<\/ul>/g)].flatMap((m) => [...m[1]!.matchAll(/<a href="\/([^"]+)"/g)].map((link) => link[1]!));
@@ -78,13 +83,37 @@ test('every browser app has a pre-built page, and every app is covered by a test
 
 test('the sitemap lists exactly the pages to index, and robots.txt points at it', () => {
   const sitemap = [...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]!);
-  const expected = ['', ...tools.map((t) => t.id), ...APP_IDS, ...aliases.map((a) => a.id), ...SECTIONS.map((s) => s.slug), 'agents', 'your-data'].map((path) => `${SITE}/${path}`);
+  const expected = ['', ...tools.map((t) => t.id), ...APP_IDS, ...aliases.filter((a) => !sameAsTarget(a)).map((a) => a.id), ...SECTIONS.map((s) => s.slug), 'agents', 'your-data'].map((path) => `${SITE}/${path}`);
   expect(new Set(sitemap).size, 'no address twice').toBe(sitemap.length);
   expect([...sitemap].sort()).toEqual([...expected].sort());
   const robots = read('robots.txt');
   expect(robots).toMatch(/^User-agent: \*$/m);
   expect(robots).toMatch(/^Disallow: \/selftest$/m);
   expect(robots).toMatch(new RegExp(`^Sitemap: ${SITE}/sitemap.xml$`, 'm'));
+});
+
+test('every page in the sitemap has a preview picture, a large-image card, a short description and a unique title', () => {
+  const titles = new Set<string>();
+  for (const loc of [...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]!)) {
+    const file = `${loc.slice(SITE.length + 1) || 'index'}.html`;
+    const html = read(file);
+    const head = headOf(html);
+    expect(head.canonical, file).toBe(loc);
+    expect(head.description.length, file).toBeLessThanOrEqual(160);
+    expect(head.description.length, file).toBeGreaterThanOrEqual(50);
+    expect(titles.has(head.title), `${file} title is unique`).toBe(false);
+    titles.add(head.title);
+    const picture = head.image.slice(SITE.length + 1);
+    expect(existsSync(new URL(picture, dist)), `${file}: ${picture}`).toBe(true);
+    for (const tag of ['<meta name="twitter:card" content="summary_large_image">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">', '<meta property="og:locale" content="en_GB">', 'max-image-preview:large']) {
+      expect(html, `${file}: ${tag}`).toContain(tag);
+    }
+    expect(html, file).toMatch(/<meta property="og:image:alt" content="[^"]{10,}">/);
+  }
+  // A preview picture is a 1200×630 PNG.
+  const png = readFileSync(new URL('og/home.png', dist));
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  for (const file of ['favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'site.webmanifest']) expect(existsSync(new URL(file, dist)), file).toBe(true);
 });
 
 test('the 404 page and the self-test are kept out of search results', () => {

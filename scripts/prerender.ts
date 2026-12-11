@@ -10,7 +10,7 @@ import type { Args, Tool } from '../src/registry.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
-import { categoryHtml, crumbHtml, esc, homeHtml, homeTitle, LEAVES, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
+import { categoryHtml, crumbHtml, esc, headline, homeHtml, homeTitle, snippet, LEAVES, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
 const dist = new URL('../web/dist/', import.meta.url);
@@ -55,20 +55,48 @@ interface Page {
   app?: boolean;
   /** Structured data other than the WebApplication of a tool or app page. */
   ld?: object;
+  /** The address search engines should treat as the original, when this page repeats another. */
+  canonical?: string;
 }
+
+/** The preview pictures to draw (scripts/og-images.ts). */
+const ogPages: { slug: string; title: string; kicker: string }[] = [];
+const ogSlug = (path: string) => path || 'home';
+
 
 const sidebar = sidebarHtml();
 
-function page({ path, title, description, body, trail = [], index = true, app, ld }: Page): string {
+function page({ path, title, description, body, trail = [], index = true, app, ld, canonical }: Page): string {
   const url = `${SITE}/${path}`;
+  const short = snippet(description);
+  const name = title.replace(/ · Gruntkit$/, '');
+  // A page that repeats another shares its picture.
+  const image = `${SITE}/og/${ogSlug(canonical ? canonical.slice(SITE.length + 1) : path)}.png`;
+  if (index && !canonical) ogPages.push({ slug: ogSlug(path), title: path ? name : headline(), kicker: trail.length > 1 ? trail[0]![0] : path ? 'Free tool' : 'gruntkit.com' });
+  const crumbs = trail.length && index ? {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [['Home', '/'] as [string, string?], ...trail].map(([label, href], i, all) => ({
+      '@type': 'ListItem', position: i + 1, name: label, item: i === all.length - 1 ? url : `${SITE}${href}`,
+    })),
+  } : undefined;
   const head = [
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="Gruntkit">`,
-    `<meta property="og:title" content="${esc(title)}">`,
-    `<meta property="og:description" content="${esc(description)}">`,
-    `<meta property="og:url" content="${esc(url)}">`,
-    `<meta name="twitter:card" content="summary">`,
-    index ? '' : `<meta name="robots" content="noindex">`,
+    `<meta property="og:locale" content="en_GB">`,
+    `<meta property="og:title" content="${esc(path ? name : title)}">`,
+    `<meta property="og:description" content="${esc(short)}">`,
+    `<meta property="og:url" content="${esc(canonical ?? url)}">`,
+    ...(index ? [
+      `<meta property="og:image" content="${image}">`,
+      `<meta property="og:image:type" content="image/png">`,
+      `<meta property="og:image:width" content="1200">`,
+      `<meta property="og:image:height" content="630">`,
+      `<meta property="og:image:alt" content="${esc(`${name}: a free tool on Gruntkit that runs in your browser`)}">`,
+      `<meta name="twitter:card" content="summary_large_image">`,
+      `<meta name="twitter:image" content="${image}">`,
+    ] : [`<meta name="twitter:card" content="summary">`]),
+    `<meta name="robots" content="${index ? 'index, follow, max-image-preview:large, max-snippet:-1' : 'noindex'}">`,
+    crumbs ? `<script type="application/ld+json">${JSON.stringify(crumbs).replace(/</g, '\\u003c')}</script>` : '',
     app === undefined ? '' : `<script type="application/ld+json">${JSON.stringify({
       '@context': 'https://schema.org', '@type': 'WebApplication', name: title.replace(/ · Gruntkit$/, ''), description, url,
       applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', isAccessibleForFree: true,
@@ -78,8 +106,8 @@ function page({ path, title, description, body, trail = [], index = true, app, l
   ].filter(Boolean).join('\n  ');
   const swaps: [RegExp, string][] = [
     [/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`],
-    [/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(description)}">`],
-    [/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${esc(url)}">\n  ${head}`],
+    [/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(short)}">`],
+    [/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${esc(canonical ?? url)}">\n  ${head}`],
     [/<nav class="side-nav" id="side-nav" aria-label="Main"><\/nav>/, `<nav class="side-nav" id="side-nav" aria-label="Main">${sidebar}</nav>`],
     [/<nav class="crumb" id="crumb" aria-label="Breadcrumb"><\/nav>/, `<nav class="crumb" id="crumb" aria-label="Breadcrumb">${crumbHtml(trail)}</nav>`],
     [/<span class="search-label">Search tools<\/span>/, `<span class="search-label">Search ${totalCount()} tools</span>`],
@@ -171,8 +199,11 @@ for (const alias of aliases) {
   const note = alias.app
     ? `<p class="note">This opens the <a href="/${esc(target.id)}">${esc(target.name)}</a>.</p>`
     : `<p class="note">This is the <a href="/${esc(target.id)}">${esc(target.id)}</a> tool${alias.preset ? ' with its options set for this job' : ''}.</p>`;
+  // An alias with the same name and no preset is the same page as its target: say so to search engines.
+  const same = !alias.preset && alias.name === target.name;
   add({
     path: alias.id, title: `${alias.name} · Gruntkit`, description: alias.blurb, app: Boolean(alias.app), trail: trailFor(target.id, alias.name),
+    ...(same ? { canonical: `${SITE}/${target.id}` } : {}),
     body: alias.app ? appPage(alias.id, alias.name, alias.blurb, target as WebApp, note) : toolPage(alias.id, alias.name, alias.blurb, target as Tool, alias.preset ? target.id : alias.id, note),
   });
 }
@@ -213,7 +244,17 @@ add({ path: 'selftest', title: 'Self-test · Gruntkit', description: 'Runs every
 for (const entry of pages.values()) writeFileSync(new URL(`${entry.path}.html`, dist), page(entry));
 writeFileSync(new URL('404.html', dist), page({ path: '404', title: 'Not found · Gruntkit', description: homeDescription, index: false, trail: [['Not found']], body: prose('No such page', 'There is no page at this address.', '<p><a href="/">See every tool</a>.</p>') }));
 
-const indexed = ['', ...[...pages.values()].filter((entry) => entry.index !== false).map((entry) => entry.path)];
+const indexed = ['', ...[...pages.values()].filter((entry) => entry.index !== false && !entry.canonical).map((entry) => entry.path)];
+writeFileSync(new URL('og-pages.json', dist), JSON.stringify(ogPages));
+// Every page carries a title and a search snippet of its own.
+const seen = new Map<string, string>();
+for (const entry of [...pages.values()].filter((p) => p.index !== false && !p.canonical)) {
+  const other = seen.get(entry.title);
+  if (other) throw new Error(`prerender: /${entry.path} and /${other} share the title "${entry.title}"`);
+  seen.set(entry.title, entry.path);
+  if (entry.title.length > 70) throw new Error(`prerender: the title of /${entry.path} is over 70 characters`);
+  if (snippet(entry.description).length > 160) throw new Error(`prerender: the description of /${entry.path} is over 160 characters`);
+}
 writeFileSync(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexed.map((path) => `  <url><loc>${SITE}/${path}</loc></url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(new URL('robots.txt', dist), `User-agent: *\nAllow: /\nDisallow: /selftest\n\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`prerender: ${pages.size + 1} pages (${tools.length} tools, ${apps.length} apps, ${aliases.length} aliases, ${SECTIONS.length} sections), sitemap with ${indexed.length} addresses`);

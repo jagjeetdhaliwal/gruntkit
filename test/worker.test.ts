@@ -150,6 +150,10 @@ test('the ffmpeg core is still served from R2, and other paths from assets', asy
   const www = await worker.fetch(new Request('https://www.gruntkit.com/pdf'), env, ctx);
   assert.equal(www.status, 301);
   assert.equal(www.headers.get('Location'), 'https://gruntkit.com/pdf');
+  const slash = await worker.fetch(new Request('https://gruntkit.com/compress-pdf/?x=1'), env, ctx);
+  assert.equal(slash.status, 301);
+  assert.equal(slash.headers.get('Location'), 'https://gruntkit.com/compress-pdf?x=1');
+  assert.equal(await (await worker.fetch(new Request('https://gruntkit.com/'), env, ctx)).text(), 'asset /');
 });
 
 // ----- /api/pwned -----
@@ -203,7 +207,7 @@ test('a breach check takes exactly 5 hex characters, by GET, and nothing else re
   try {
     for (const prefix of ['5BAA', '5BAA61', '5BAG6', '', 'password', '5BAA6%20', '5BAA6/x']) {
       const response = await call(range(prefix), env);
-      assert.ok([400, 404].includes(response.status) || (await response.text()) === 'asset', prefix);
+      assert.ok([301, 400, 404].includes(response.status) || (await response.text()) === 'asset', prefix);
       if (response.status === 400) assert.match((await response.json() as { error: string }).error, /5 hex characters/);
     }
     const post = await call(range('5BAA6', undefined, 'POST'), env);
