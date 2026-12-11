@@ -1,5 +1,6 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { csvAnalyze, csvClean, csvConvert, csvDuplicates, csvMergeColumns, csvSortFilter, csvSplitColumn, csvValidate } from '../engines/data/csv.ts';
+import { jsonToCode } from '../engines/data/json-code.ts';
 import { jsonSchema, jsonToTypescript } from '../engines/data/json-infer.ts';
 import { jsonPath } from '../engines/data/json-path.ts';
 import { jsonDiff, jsonFlatten, jsonString } from '../engines/data/json-tools.ts';
@@ -9,6 +10,24 @@ import { percentile, statistics } from '../engines/data/stats.ts';
 import { xml } from '../engines/data/xml.ts';
 import { yaml } from '../engines/data/yaml.ts';
 import { xlsxToData } from '../engines/office/xlsx-data.ts';
+
+const INFER = 'Array elements are merged into one type, keys missing from some elements become optional, null makes a field nullable, and values of mixed kinds fall back to';
+
+/** One tool per language, all printing the shape json-to-typescript infers. */
+const codeTools = (): Tool[] => [
+  ['go', 'Go', `Infer Go structs with json tags from a sample JSON document, one struct per object shape, with Go-style names (UserID, HTMLURL). ${INFER} any; optional fields get omitempty and nullable ones a pointer.`, ['golang', 'struct', 'json tags']],
+  ['rust', 'Rust', `Infer Rust structs deriving serde Serialize and Deserialize from a sample JSON document, with snake_case fields renamed back to the JSON keys. ${INFER} serde_json::Value; optional and nullable fields become Option.`, ['serde', 'struct', 'derive']],
+  ['python', 'Python', `Infer Python dataclasses from a sample JSON document, children before parents and fields with a default last. ${INFER} Any; optional and nullable fields become Optional.`, ['dataclass', 'type hints', 'typing']],
+  ['pydantic', 'Pydantic', `Infer Pydantic models (BaseModel) from a sample JSON document; a key that is not a valid Python name gets Field(alias=...). ${INFER} Any; optional and nullable fields become Optional.`, ['basemodel', 'python', 'validation', 'fastapi']],
+  ['java', 'Java', `Infer Java records from a sample JSON document, in one file with the root record public; renamed fields get Jackson @JsonProperty. ${INFER} Object; optional and nullable numbers are boxed.`, ['record', 'pojo', 'jackson', 'class']],
+  ['kotlin', 'Kotlin', `Infer Kotlin data classes for kotlinx.serialization from a sample JSON document, with @SerialName where the field name differs from the key. ${INFER} JsonElement; optional fields default to null.`, ['data class', 'kotlinx', 'android', 'serialization']],
+  ['csharp', 'C#', `Infer C# classes for System.Text.Json from a sample JSON document: PascalCase properties, each with [JsonPropertyName]. ${INFER} object; optional and nullable values get a question mark.`, ['c sharp', 'dotnet', 'class', 'poco']],
+  ['swift', 'Swift', `Infer Swift Codable structs from a sample JSON document, with CodingKeys where a property name differs from its key. ${INFER} a JSONValue enum the output includes; optional and nullable values become optionals.`, ['codable', 'struct', 'ios']],
+  ['dart', 'Dart', `Infer Dart classes with fromJson and toJson from a sample JSON document, ready for Flutter without code generation. ${INFER} dynamic; optional and nullable fields become nullable.`, ['flutter', 'class', 'fromjson', 'model']],
+  ['zod', 'Zod', `Infer Zod schemas and their TypeScript types from a sample JSON document, children before parents. Array elements are merged into one schema, keys missing from some elements become .optional(), null adds .nullable(), and mixed values become z.union.`, ['schema', 'typescript', 'validation', 'z.object']],
+  ['php', 'PHP', `Infer PHP 8 classes with promoted constructor properties and a fromArray() factory from a sample JSON document. ${INFER} mixed; optional and nullable values become nullable.`, ['class', 'php 8', 'dto', 'json_decode']],
+].map(([language, label, description, keywords]) =>
+  defineTool(jsonToCode, { id: `json-to-${language}`, name: `JSON to ${label}`, category: 'developer', preset: { language }, description: description as string, keywords: ['types', 'codegen', 'model', ...(keywords as string[])] }));
 
 export const dataTools: Tool[] = [
   // CSV
@@ -62,6 +81,7 @@ export const dataTools: Tool[] = [
   defineTool(jsonToTypescript, { id: 'json-to-typescript', name: 'JSON to TypeScript', category: 'developer',
     description: 'Infer TypeScript interfaces from a sample JSON document: array elements are merged into one type, keys missing from some elements become optional, and mixed values become unions; returns the declarations.',
     keywords: ['types', 'interface', 'typings', 'codegen'] }),
+  ...codeTools(),
   defineTool(jsonSchema, { id: 'json-schema', name: 'JSON Schema Generator', category: 'data',
     description: 'Infer a JSON Schema (draft 2020-12) from a sample JSON document: types, properties, required (keys present in every sample object) and array items; returns the schema.',
     keywords: ['schema', 'infer', 'validate', 'draft 2020-12'] }),

@@ -7,9 +7,9 @@ import { PAPER, assertWinAnsi, embedFamily, newPdf, pdfResult } from './util.ts'
 // Business documents: one engine, one preset per kind. All money is integer cents (BigInt), so totals are exact.
 
 /** A decimal number held exactly: value = units / 10^scale. */
-interface Dec { units: bigint; scale: number }
+export interface Dec { units: bigint; scale: number }
 
-function parseDec(value: unknown, label: string, options: { maxScale?: number; allowNegative?: boolean } = {}): Dec {
+export function parseDec(value: unknown, label: string, options: { maxScale?: number; allowNegative?: boolean } = {}): Dec {
   const { maxScale = 6, allowNegative = false } = options;
   const text = typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : '';
   const match = /^(-)?(\d{1,13})(?:\.(\d+))?$/.exec(text);
@@ -31,8 +31,8 @@ function roundDiv(numerator: bigint, denominator: bigint): bigint {
 
 const pow10 = (n: number): bigint => 10n ** BigInt(n);
 /** quantity x unit price in cents. */
-const lineCents = (quantity: Dec, price: Dec): bigint => roundDiv(quantity.units * price.units * 100n, pow10(quantity.scale + price.scale));
-const toCents = (amount: Dec): bigint => roundDiv(amount.units * 100n, pow10(amount.scale));
+export const lineCents = (quantity: Dec, price: Dec): bigint => roundDiv(quantity.units * price.units * 100n, pow10(quantity.scale + price.scale));
+export const toCents = (amount: Dec): bigint => roundDiv(amount.units * 100n, pow10(amount.scale));
 const percentOf = (cents: bigint, percent: Dec): bigint => roundDiv(cents * percent.units, 100n * pow10(percent.scale));
 
 export function formatCents(cents: bigint): string {
@@ -44,7 +44,7 @@ export function formatCents(cents: bigint): string {
 
 const plainCents = (cents: bigint): string => formatCents(cents).replace(/,/g, '');
 
-function formatDec(value: Dec, minScale = 0): string {
+export function formatDec(value: Dec, minScale = 0): string {
   const negative = value.units < 0n;
   const digits = (negative ? -value.units : value.units).toString().padStart(value.scale + 1, '0');
   const whole = digits.slice(0, digits.length - value.scale);

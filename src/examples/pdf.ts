@@ -292,4 +292,48 @@ export const pdfExamples: Examples = {
   'expense-report': [
     { args: { input: '[{"description": "Train", "amount": "42.50", "date": "2026-03-09", "category": "Travel"}, {"description": "Lunch", "amount": "12.30", "category": "Meals"}, {"description": "Taxi", "amount": "7.25", "category": "Travel"}]' }, expect: { data: { total: '62.05', byCategory: { Travel: '49.75', Meals: '12.30' } } }, source: 'by hand' },
   ],
+  'label-maker': [
+    {
+      args: { input: 'Ada Lovelace\n12 St James Square\nLondon SW1Y 4JH\n\nCharles Babbage\n1 Dorset Street\nLondon W1U 4EG', skip: 2, boldFirstLine: true },
+      expect: {
+        contains: ['labels-avery-l7160.pdf (1 page, ', '2 labels on 1 sheet of Avery L7160 (A4, 21 per sheet, 63.5 x 38.1 mm)'],
+        data: { template: 'avery-l7160', perSheet: 21, labels: 2, sheets: 1, smallestFontSize: 11 },
+        files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Ada Lovelace', 'London W1U 4EG'] },
+      },
+    },
+    {
+      title: 'one label repeated to fill two US Letter sheets',
+      args: { input: 'FRAGILE', template: 'avery-5160', copies: 31, align: 'center' },
+      expect: { contains: ['31 labels on 2 sheets of Avery 5160'], data: { perSheet: 30, sheets: 2 }, files: { pdfPages: 2 } },
+    },
+    { title: 'skipping a whole sheet is refused', args: { input: 'A', skip: 21 }, expect: { error: 'skip must be a whole number from 0 to 20' } },
+  ],
+  'payslip-generator': [
+    {
+      args: {
+        input: '[{"description": "Basic salary", "amount": "3000.00", "ytd": "9000"}, {"description": "Overtime", "hours": "5.5", "rate": "22.125"}]',
+        deductions: '[{"description": "Income tax", "amount": "412.40"}, {"description": "Pension", "amount": 150}]',
+        employer: 'Acme Ltd\n1 Main St', employee: 'Ada Lovelace', details: 'Employee no.: 42\nTax code: 1257L', payPeriod: 'March 2026', payDate: '2026-03-31', currency: 'GBP',
+      },
+      expect: {
+        contains: ['payslip-March-2026.pdf (1 page, ', 'PAYSLIP: gross pay 3,121.69, deductions 562.40, net pay 2,559.29 GBP'],
+        data: { earnings: [{ amount: '3000.00', ytd: '9000.00' }, { hours: '5.5', rate: '22.125', amount: '121.69' }], gross: '3121.69', totalDeductions: '562.40', net: '2559.29' },
+        files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Ada Lovelace', 'Tax code: 1257L', '2,559.29 GBP'] },
+      },
+      source: 'Python decimal, ROUND_HALF_UP (5.5 x 22.125 = 121.6875)',
+    },
+    {
+      title: 'Indian digit grouping',
+      args: { input: '[{"description": "Basic", "amount": "125000"}, {"description": "HRA", "amount": "50000.5"}]', deductions: '[{"description": "TDS", "amount": "18250"}]', currency: 'INR', numberFormat: '1,23,456.78' },
+      expect: { contains: ['PAYSLIP: gross pay 1,75,000.50, deductions 18,250.00, net pay 1,56,750.50 INR'], data: { net: '156750.50' } },
+      source: 'by hand',
+    },
+    {
+      title: 'comma as the decimal mark',
+      args: { input: '[{"description": "Grundgehalt", "amount": "4250.75"}]', deductions: '[{"description": "Lohnsteuer", "amount": "612.3"}]', currency: 'EUR', numberFormat: '1.234,56', title: 'Lohnabrechnung' },
+      expect: { contains: ['Lohnabrechnung: gross pay 4.250,75, deductions 612,30, net pay 3.638,45 EUR'] },
+      source: 'by hand',
+    },
+    { title: 'an amount that disagrees with hours x rate', args: { input: '[{"description": "Overtime", "hours": 2, "rate": "20", "amount": "45"}]' }, expect: { error: 'does not equal hours x rate' } },
+  ],
 };

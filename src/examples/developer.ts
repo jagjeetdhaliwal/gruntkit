@@ -131,6 +131,26 @@ export const developerExamples: Examples = {
     { args: { input: 'https://example.com/landing', source: 'newsletter', medium: 'email', campaign: 'spring sale' }, expect: { text: 'https://example.com/landing?utm_source=newsletter&utm_medium=email&utm_campaign=spring%20sale' }, source: 'Python urllib.parse.quote' },
     { title: 'non-web URL is an error', args: { input: 'ftp://example.com', source: 'x' }, expect: { error: 'http or https' } },
   ],
+  'docker-run-to-compose': [
+    {
+      args: { input: 'docker run -d --name web -p 8080:80 -v ./html:/usr/share/nginx/html:ro -e TZ=Europe/London --restart unless-stopped nginx:1.27' },
+      expect: { text: 'services:\n  web:\n    image: "nginx:1.27"\n    container_name: web\n    restart: unless-stopped\n    ports:\n      - "8080:80"\n    volumes:\n      - "./html:/usr/share/nginx/html:ro"\n    environment:\n      - "TZ=Europe/London"' },
+      source: 'Compose Specification; checked with docker compose config',
+    },
+    {
+      title: 'a named volume and network become external, a command follows the image, and -P is reported',
+      args: { input: 'docker run -it --rm -P -v pgdata:/var/lib/postgresql/data --network backend postgres:16 postgres -c max_connections=200' },
+      expect: { text: '# --publish-all was left out: Compose has no equivalent\nservices:\n  postgres:\n    image: "postgres:16"\n    command:\n      - postgres\n      - "-c"\n      - "max_connections=200"\n    stdin_open: true\n    tty: true\n    volumes:\n      - "pgdata:/var/lib/postgresql/data"\n    networks:\n      - backend\nnetworks:\n  backend:\n    external: true\nvolumes:\n  pgdata:\n    external: true' },
+      source: 'Compose Specification; checked with docker compose config',
+    },
+    {
+      title: '$(pwd) becomes ${PWD} and a literal dollar sign is doubled',
+      args: { input: `docker run -v "$(pwd)":/app -e 'PRICE=$5' node:22` },
+      expect: { data: { compose: { services: { node: { volumes: ['${PWD}:/app'], environment: ['PRICE=$$5'] } } } } },
+      source: 'Compose Specification, interpolation',
+    },
+    { title: 'an option docker run does not have', args: { input: 'docker run --frobnicate x nginx' }, expect: { error: '--frobnicate is not a docker run option' } },
+  ],
   'curl-converter': [
     { args: { input: 'curl -X POST https://api.example.com/v1/items -H \'Content-Type: application/json\' -d \'{"name":"x"}\'' }, expect: { text: 'const response = await fetch("https://api.example.com/v1/items", {\n  method: "POST",\n  headers: {\n    "Content-Type": "application/json"\n  },\n  body: "{\\"name\\":\\"x\\"}"\n});' } },
     { title: '-u becomes a Basic Authorization header', args: { input: 'curl -u user:pass https://example.com/', to: 'json' }, expect: { data: { request: { method: 'GET', url: 'https://example.com/', headers: [['Authorization', 'Basic dXNlcjpwYXNz']], body: null } } }, source: 'base64("user:pass")' },

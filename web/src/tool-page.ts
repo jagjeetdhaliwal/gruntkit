@@ -205,6 +205,18 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     return Object.fromEntries(pairs.filter(([, value]) => value !== undefined));
   };
 
+  // A tool's own view of its result, loaded only on its page: the email signature's preview.
+  const preview = h('div');
+  let showPreview: ((data: unknown) => void) | undefined;
+  if (tool.id === 'email-signature-generator') {
+    void import('./signature-preview.ts').then(({ signaturePreview }) => {
+      const view = signaturePreview();
+      preview.replaceChildren(view.el);
+      showPreview = view.update;
+      view.update(last?.data);
+    });
+  }
+
   let runs = 0;
   async function run() {
     const turn = ++runs;
@@ -220,6 +232,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       outputText.textContent = result.text;
       tileBox.replaceChildren(tiles(result.data));
       showFiles(result.files ?? []);
+      showPreview?.(result.data);
       status.textContent = 'Done';
       bar.dataset.state = 'ok';
       copyResult.disabled = copyJson.disabled = false;
@@ -231,6 +244,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       outputText.textContent = error.message;
       tileBox.replaceChildren();
       showFiles([]);
+      showPreview?.(undefined);
       status.textContent = 'Error';
       bar.dataset.state = 'error';
       copyResult.disabled = copyJson.disabled = true;
@@ -321,7 +335,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         h('div', { className: 'pane-body' }, handedNote, form, extras)),
       h('div', { className: 'pane pane-out' },
         bar,
-        h('div', { className: 'pane-body' }, tileBox, outputText, downloads),
+        h('div', { className: 'pane-body' }, tileBox, preview, outputText, downloads),
         h('div', { className: 'pane-foot' }, copyResult, copyJson))),
     h('section', { className: 'tool-more' },
       h('div', { className: 'agent-box' },

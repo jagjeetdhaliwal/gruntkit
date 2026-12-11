@@ -108,8 +108,8 @@ export const SECTIONS: Section[] = [
     groups: [
       group('encode', 'Encode & decode', 'base64-encode=Base64 encode, base64-decode=Base64 decode, url-encode=URL encode, url-decode=URL decode, html-entities=HTML encode, html-decode=HTML decode, json-escape=JSON escape, json-unescape=JSON unescape, hex-encoder=Hex encode, hex-decoder=Hex decode, base32-encoder=Base32, binary-converter=To binary, ascii-converter=To ASCII codes, octal-converter=To octal, unicode-converter=Unicode escape, code-point-converter=Code points, unicode-inspector=Inspect Unicode, rot13=ROT13, morse-code=Morse code'),
       group('format', 'Format & minify', 'css-formatter=Format CSS, css-minifier=Minify CSS, html-formatter=Format HTML, html-minifier=Minify HTML, sql-formatter=Format SQL, sql-minifier=Minify SQL, xml-formatter=Format XML, xml-validator=Validate XML, yaml-formatter=Format YAML, code-to-image=Code to image'),
-      group('json', 'JSON & YAML', 'json-path=JSONPath, json-flatten=Flatten JSON, json-unflatten=Unflatten JSON, json-to-typescript=To TypeScript, yaml-to-json=YAML to JSON, json-to-yaml=JSON to YAML'),
-      group('generate', 'Generate', 'mock-data-generator=Mock data, csv-to-sql=CSV to SQL, json-to-sql=JSON to SQL, sql-in-clause=SQL IN list, hash-generator=Hashes, nanoid-generator=Nano ID, jwt-generator=Sign a JWT, gitignore-generator=.gitignore'),
+      group('json', 'JSON & YAML', 'json-path=JSONPath, json-flatten=Flatten JSON, json-unflatten=Unflatten JSON, json-to-typescript=To TypeScript, json-to-go=To Go, json-to-rust=To Rust, json-to-python=To Python, json-to-pydantic=To Pydantic, json-to-java=To Java, json-to-kotlin=To Kotlin, json-to-csharp=To C#, json-to-swift=To Swift, json-to-dart=To Dart, json-to-zod=To Zod, json-to-php=To PHP, yaml-to-json=YAML to JSON, json-to-yaml=JSON to YAML'),
+      group('generate', 'Generate', 'mock-data-generator=Mock data, csv-to-sql=CSV to SQL, json-to-sql=JSON to SQL, sql-in-clause=SQL IN list, hash-generator=Hashes, nanoid-generator=Nano ID, jwt-generator=Sign a JWT, gitignore-generator=.gitignore, docker-run-to-compose=docker run to Compose'),
       group('web', 'Web & HTTP', 'http-client=HTTP client, curl-converter=Convert cURL, curl-generator=cURL, fetch-generator=fetch(), axios-generator=Axios, httpie-generator=HTTPie, http-status=Status codes, http-headers-reference=Headers, mime-lookup=MIME types, user-agent=User agent, url-parser=Parse a URL, query-string-parser=Parse a query, query-string-builder=Build a query, url-cleaner=Clean a URL, utm-cleaner=Strip UTM, utm-builder=UTM link'),
       group('regex', 'Regular expressions', 'regex-tester=Test, regex-match-extractor=Extract matches, regex-splitter=Split, regex-escape=Escape, regex-library=Pattern library'),
       group('git', 'Git & versions', 'git-commands=Git commands, conventional-commit=Commit message, git-branch-name=Branch name, github-url-parser=GitHub URL, semver-parser=Parse a version, semver-calculator=Bump a version, semver-compare=Compare versions, semver-sort=Sort versions, cron-helper=Explain cron'),
@@ -142,7 +142,7 @@ export const SECTIONS: Section[] = [
       group('everyday', 'Everyday', 'age-calculator=Age, bmi-calculator=BMI, calorie-calculator=Calories, pace-calculator=Running pace, fuel-cost-calculator=Fuel cost, electricity-cost-calculator=Electricity cost'),
       group('formats', 'Number formats', 'number-base-converter=Number bases, roman-numerals=Roman numerals, number-to-words=Number to words, amount-in-words=Amount in words'),
       group('random', 'Random', 'random-number=Number, random-picker=Pick from a list, dice-roller=Dice, coin-flip=Coin flip, random-name=Name, random-color=Colour'),
-      group('codes', 'QR & barcodes', 'qr-generator=QR code, wifi-qr=Wi-Fi QR, vcard-qr=Contact QR, qr-scanner=Read a QR code, barcode-generator=Barcode, ean-barcode=EAN-13, upc-barcode=UPC-A'),
+      group('codes', 'QR & barcodes', 'qr-generator=QR code, wifi-qr=Wi-Fi QR, vcard-qr=Contact QR, upi-qr=UPI payment QR, qr-scanner=Read a QR code, barcode-generator=Barcode, ean-barcode=EAN-13, upc-barcode=UPC-A'),
     ],
   },
   {
@@ -210,7 +210,7 @@ export const SECTIONS: Section[] = [
     verbs: 'Invoices · margins · ROI · ad metrics',
     featured: [{ id: 'invoice-generator', kicker: 'Most used' }, { id: 'profit-margin', kicker: 'Pricing' }],
     groups: [
-      group('documents', 'Documents', 'invoice-generator=Invoice, invoice-hours=Timesheet invoice, bill-generator=Bill, proforma-invoice=Pro forma invoice, quote-generator=Quote, purchase-order=Purchase order, receipt-generator=Receipt, credit-note=Credit note, packing-slip=Packing slip, expense-report=Expense report'),
+      group('documents', 'Documents', 'invoice-generator=Invoice, invoice-hours=Timesheet invoice, bill-generator=Bill, proforma-invoice=Pro forma invoice, quote-generator=Quote, purchase-order=Purchase order, receipt-generator=Receipt, credit-note=Credit note, packing-slip=Packing slip, expense-report=Expense report, payslip-generator=Payslip, label-maker=Labels, email-signature-generator=Email signature'),
       group('pricing', 'Pricing & pay', 'profit-margin=Profit margin, markup-calculator=Markup, break-even-calculator=Break-even, revenue-calculator=Revenue, commission-calculator=Commission, salary-calculator=Salary, freelance-rate-calculator=Freelance rate'),
       group('marketing', 'Marketing', 'roi-calculator=ROI, roas-calculator=ROAS, conversion-rate=Conversion rate, ctr-calculator=CTR, cpc-calculator=CPC, cpm-calculator=CPM'),
     ],

@@ -492,3 +492,25 @@ test('chmod-calculator', async () => {
   assert.deepEqual([special.octal, special.setuid, special.setgid, special.sticky], ['5754', true, false, true]);
   for (const bad of ['788', '75', 'rwxrwxrwz', 'rwxr-xr', 'rwtr-xr-x', '']) await assert.rejects(call('chmod-calculator', { input: bad }), ToolError, bad);
 });
+
+test('docker-run-to-compose reads bundled flags, = values, variables and several commands', async () => {
+  const one = await data('docker-run-to-compose', { input: 'docker run -dit -p80:80 --env=A=1 --name=App_1 -v "${HOME}/data":/data --restart=on-failure:3 --memory 512m redis:7 redis-server --save 60 1' });
+  assert.deepEqual(one.compose.services.app_1, {
+    image: 'redis:7', container_name: 'App_1', command: ['redis-server', '--save', '60', '1'], restart: 'on-failure:3',
+    stdin_open: true, tty: true, ports: ['80:80'], volumes: ['${HOME}/data:/data'], environment: ['A=1'], mem_limit: '512m',
+  });
+  const many = await data('docker-run-to-compose', { input: 'docker run --net host --privileged nginx\ndocker container run \\\n  --network app --ip 10.0.0.5 --network-alias api nginx\npodman run --cpus 0.5 --log-driver json-file --log-opt max-size=10m alpine' });
+  assert.deepEqual(Object.keys(many.compose.services), ['nginx', 'nginx-2', 'alpine']);
+  assert.equal(many.compose.services.nginx.network_mode, 'host');
+  assert.equal(many.compose.services.nginx.privileged, true);
+  assert.deepEqual(many.compose.services['nginx-2'].networks, { app: { aliases: ['api'], ipv4_address: '10.0.0.5' } });
+  assert.deepEqual(many.compose.networks, { app: { external: true } });
+  assert.deepEqual(many.compose.services.alpine.logging, { driver: 'json-file', options: { 'max-size': '10m' } });
+  assert.equal(many.compose.services.alpine.cpus, 0.5);
+  const odd = await data('docker-run-to-compose', { input: 'docker run --device-read-bps /dev/sda:1mb --rm -q busybox' });
+  assert.deepEqual(odd.warnings, ['--device-read-bps /dev/sda:1mb was left out: Compose has no equivalent']);
+  await assert.rejects(call('docker-run-to-compose', { input: 'docker run -p 80:80' }), /No image found/);
+  await assert.rejects(call('docker-run-to-compose', { input: 'docker ps' }), /No "docker run"/);
+  await assert.rejects(call('docker-run-to-compose', { input: 'docker run -v $(id -u):/x alpine' }), /shell expansion/);
+  await assert.rejects(call('docker-run-to-compose', { input: 'docker run --restart sometimes alpine' }), /--restart must be/);
+});

@@ -181,4 +181,22 @@ export const textExamples: Examples = {
     { title: 'text that fits is not numbered', args: { input: 'Short post.' }, expect: { text: 'Short post.', data: { count: 1 } } },
     { title: 'empty input is an error', args: { input: '  ' }, expect: { error: 'empty' } },
   ],
+  // Email
+  'email-signature-generator': [
+    {
+      args: { input: 'Ada Lovelace', jobTitle: 'Engineer', email: 'ada@example.com', accentColor: '#C00' },
+      expect: { text: '<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#222222;"><tr><td style="padding:0 0 0 12px;vertical-align:top;border-left:2px solid #cc0000;"><table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr><td style="padding:0;font-size:16px;font-weight:bold;color:#cc0000;">Ada Lovelace</td></tr><tr><td style="padding:0;color:#555555;">Engineer</td></tr><tr><td style="padding:0;padding-top:6px;"><a href="mailto:ada@example.com" style="color:#cc0000;text-decoration:none;">ada@example.com</a></td></tr></table></td></tr></table>' },
+      source: 'by hand',
+    },
+    {
+      title: 'a photo, an address and a link, with the plain-text version in data',
+      args: { input: 'Ada Lovelace', company: 'Analytical Engines', mobile: '+44 7700 900123', website: 'https://example.com/', address: '1 Main St\nLondon', links: 'LinkedIn https://linkedin.com/in/ada', photoUrl: 'https://example.com/ada.png' },
+      expect: {
+        contains: ['<img src="https://example.com/ada.png" width="80" height="80" alt="Ada Lovelace"', '<a href="tel:+447700900123"', '1 Main St<br>London'],
+        data: { plainText: '-- \nAda Lovelace\nAnalytical Engines\nMobile: +44 7700 900123\nWeb: example.com\n1 Main St\nLondon\nLinkedIn: https://linkedin.com/in/ada' },
+      },
+    },
+    { title: 'text is escaped as HTML', args: { input: 'Tom <Tim> & Co' }, expect: { contains: ['>Tom &lt;Tim&gt; &amp; Co</td>'] } },
+    { title: 'a photo that is not on the web', args: { input: 'Ada', photoUrl: 'file:///Users/ada/me.png' }, expect: { error: 'http or https' } },
+  ],
 };

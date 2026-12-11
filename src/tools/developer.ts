@@ -3,6 +3,7 @@ import { chmod } from '../engines/developer/chmod.ts';
 import { codec, unicodeInspect } from '../engines/developer/codec.ts';
 import { jwtSign, multiHash, nanoid } from '../engines/developer/crypto.ts';
 import { cron } from '../engines/developer/cron.ts';
+import { dockerRunToCompose } from '../engines/developer/docker.ts';
 import { cssFormat } from '../engines/developer/css.ts';
 import { branchName, conventionalCommit, githubUrl, gitignoreEngine, semverBump, semverCompare, semverParse, semverSort } from '../engines/developer/git-tools.ts';
 import { htmlEntities } from '../engines/developer/html-entities.ts';
@@ -80,6 +81,11 @@ export const developerTools: Tool[] = [
     description: 'Remove only the utm_* campaign parameters from a URL, leaving every other parameter untouched.', keywords: ['utm', 'strip', 'campaign'] }),
   defineTool(utmBuild, { id: 'utm-builder', name: 'UTM Link Build', category: 'developer',
     description: 'Add utm_source, utm_medium, utm_campaign, utm_term, utm_content and utm_id to a URL, replacing any existing values and keeping the rest of the query.', keywords: ['campaign', 'analytics', 'tracking link'] }),
+
+  // Containers
+  defineTool(dockerRunToCompose, { id: 'docker-run-to-compose', name: 'docker run to Compose', category: 'developer',
+    description: 'Convert one or more docker run commands into a compose.yaml service each: ports, volumes and --mount, environment, env files, restart, networks, entrypoint, command, health checks, limits and more. Options Compose cannot express are listed as comments; nothing is guessed.',
+    keywords: ['docker compose', 'composerize', 'docker-compose.yml', 'compose file', 'container'] }),
 
   // Request snippets
   defineTool(curlConvert, { id: 'curl-converter', name: 'cURL Convert', category: 'developer',

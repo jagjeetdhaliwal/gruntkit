@@ -8,6 +8,7 @@ import { fancyText } from '../engines/text/fancy.ts';
 import { dedupeLines, lineOps, sortLines, stripHtml, textCleaner } from '../engines/text/lines.ts';
 import { htmlToMarkdownEngine, markdownLinks, markdownToc, markdownToHtml } from '../engines/text/markdown.ts';
 import { redact } from '../engines/text/redact.ts';
+import { emailSignature } from '../engines/text/signature.ts';
 import { doubledWords, repeatedPhrases } from '../engines/text/repeats.ts';
 import { captionFormat, hashtagFormat, socialCount, threadSplit } from '../engines/text/social.ts';
 
@@ -157,4 +158,9 @@ export const textTools: Tool[] = [
     description: 'Turn a list of words or phrases into hashtags: punctuation and spaces are removed, each phrase becomes one tag, duplicates are dropped; returns the tags and their total length.', keywords: ['tags', 'hashtags', 'camel case'] }),
   defineTool(threadSplit, { id: 'thread-splitter', name: 'Thread Splitter', category: 'social',
     description: 'Split a long text into numbered posts that each fit a character limit you give (default 280 code points), breaking between paragraphs and sentences where possible and inside a word only when the word alone is too long.', keywords: ['thread', 'split posts', 'chunks', 'tweetstorm'] }),
+
+  // Email
+  defineTool(emailSignature, { id: 'email-signature-generator', name: 'Email Signature Generator', category: 'business',
+    description: 'Make an HTML email signature that looks the same in Gmail, Outlook and Apple Mail: a table layout with inline styles only, your name, role, phone, email, website, address, links and an optional photo, plus a plain-text version.',
+    keywords: ['email signature', 'gmail signature', 'outlook signature', 'html signature', 'sign-off', 'footer'] }),
 ];

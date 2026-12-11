@@ -4,7 +4,7 @@ import { isObject, parseJson } from './json-tools.ts';
 // One description of "what values were seen here", built by merging every
 // sample at a position; TypeScript and JSON Schema are two printings of it.
 
-interface Shape {
+export interface Shape {
   null: boolean;
   boolean: boolean;
   integer: boolean;
@@ -17,9 +17,9 @@ interface Shape {
   object?: { seen: number; props: Map<string, { shape: Shape; seen: number }> };
 }
 
-const empty = (): Shape => ({ null: false, boolean: false, integer: false, fraction: false, string: false });
+export const empty = (): Shape => ({ null: false, boolean: false, integer: false, fraction: false, string: false });
 
-function observe(shape: Shape, value: unknown): void {
+export function observe(shape: Shape, value: unknown): void {
   if (value === null) shape.null = true;
   else if (typeof value === 'boolean') shape.boolean = true;
   else if (typeof value === 'number') {
