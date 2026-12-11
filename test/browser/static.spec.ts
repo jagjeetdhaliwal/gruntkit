@@ -22,6 +22,7 @@ export const APP_IDS = [
   'graphing-calculator',
   'symbols-copy-paste', 'typing-test', 'click-speed-test', 'flashcards', 'periodic-table',
   'alarm-clock', 'interval-timer', 'fullscreen-clock', 'event-countdown',
+  'times-table-practice',
 ];
 
 const unescape = (text: string) => text.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');

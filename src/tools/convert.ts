@@ -14,7 +14,7 @@ const EXACT = 'computed with exact fractions from the units\' definitions and ro
 
 export const convertTools: Tool[] = [
   defineTool(unitConvert, { id: 'unit-converter', name: 'Unit Converter', category: 'utilities',
-    description: `Convert a quantity between units of length, mass, area, volume, speed, temperature, data size, time, pressure or energy, ${EXACT}; returns "value from = result to".`,
+    description: `Convert a quantity between units of length, mass, area, volume, speed, temperature, data size, time, pressure, energy or angle, ${EXACT}; returns "value from = result to".`,
     keywords: ['metric', 'imperial', 'measurement', 'convert'] }),
   defineTool(unitConvert, { id: 'length-converter', name: 'Length Converter', category: 'utilities', preset: { category: 'length' },
     description: `Convert a length between m, km, cm, mm, um, nm, in, ft, yd, mi and nmi (inch = 25.4 mm exactly), ${EXACT}.`,
@@ -34,6 +34,9 @@ export const convertTools: Tool[] = [
   defineTool(unitConvert, { id: 'temperature-converter', name: 'Temperature Converter', category: 'utilities', preset: { category: 'temperature' },
     description: 'Convert a temperature between C, F, K and R (Rankine) using F = C x 9/5 + 32 and K = C + 273.15, in exact fractions; rejects values below absolute zero.',
     keywords: ['celsius', 'fahrenheit', 'kelvin'] }),
+  defineTool(unitConvert, { id: 'angle-converter', name: 'Angle Converter', category: 'utilities', preset: { category: 'angle' },
+    description: 'Convert an angle between degrees, radians, gradians, turns, arcminutes, arcseconds and milliradians (a radian is 180/π degrees, with π to 60 digits).',
+    keywords: ['degrees to radians', 'radians to degrees', 'deg to rad', 'gradians', 'arcminutes', 'angle units'] }),
   defineTool(unitConvert, { id: 'bytes-converter', name: 'Bytes Converter', category: 'utilities', preset: { category: 'data' },
     description: 'Convert a data size between bit, B, decimal kB/MB/GB/TB/PB (powers of 1000), binary KiB/MiB/GiB/TiB/PiB (powers of 1024) and kbit/Mbit/Gbit, exactly.',
     keywords: ['file size', 'megabytes', 'gigabytes', 'kibibytes', 'storage'] }),

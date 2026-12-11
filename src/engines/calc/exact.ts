@@ -79,9 +79,9 @@ export function squareFactor(n: bigint, limit = 100_000n): [bigint, bigint] {
 /** Floor of the square root of a non-negative BigInt. */
 export function bigSqrt(n: bigint): bigint {
   if (n < 2n) return n;
-  const digits = n.toString().length;
-  let x = digits > 300 ? 10n ** BigInt(Math.ceil(digits / 2)) : BigInt(Math.floor(Math.sqrt(Number(n)))) + 1n;
-  // Newton steps from the floating-point guess.
+  // Start at or above the root, so Newton's steps fall straight to it: the float guess is
+  // only safe below 2^53, where it is within one of the true root.
+  let x = n <= BigInt(Number.MAX_SAFE_INTEGER) ? BigInt(Math.floor(Math.sqrt(Number(n)))) + 1n : 1n << BigInt(Math.ceil(n.toString(2).length / 2));
   for (;;) {
     const y = (x + n / x) >> 1n;
     if (y >= x) break;

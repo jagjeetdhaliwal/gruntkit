@@ -39,6 +39,11 @@ export const convertExamples: Examples = {
     { args: { value: -40, from: 'C', to: 'F' }, expect: { data: { result: '-40' } }, source: 'the scales cross at -40' },
     { title: 'below absolute zero is an error', args: { value: -300, from: 'C', to: 'K' }, expect: { error: 'below absolute zero' } },
   ],
+  'angle-converter': [
+    { args: { value: 180, from: 'deg', to: 'rad' }, expect: { text: '180 deg (degree) = 3.14159265359 rad (radian)' }, source: 'π to 12 digits' },
+    { title: 'a radian in degrees', args: { value: 1, from: 'rad', to: 'deg' }, expect: { data: { result: '57.2957795131' } }, source: 'Python math.degrees(1)' },
+    { title: 'gradians', args: { value: 90, from: 'degrees', to: 'grad' }, expect: { data: { result: '100', exact: true } }, source: 'by hand: 100 gradians to a right angle' },
+  ],
   'bytes-converter': [
     { args: { value: 1, from: 'GiB', to: 'MB' }, expect: { text: '1 GiB (gibibyte) = 1073.741824 MB (megabyte)' }, source: '2^30 / 10^6' },
     { args: { value: 8, from: 'Mbit', to: 'kB' }, expect: { data: { result: '1000' } }, source: '8,000,000 bits / 8 / 1000' },

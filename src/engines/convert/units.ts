@@ -21,6 +21,7 @@ const POUND = '0.45359237';
 const US_GALLON = '231*0.254*0.254*0.254';
 const IMP_GALLON = '4.54609';
 const GRAVITY = '9.80665';
+const PI_60 = '3.14159265358979323846264338327950288419716939937510582097494';
 
 // Every factor is the unit's legal or SI definition, not a rounded figure.
 const TABLE: Record<string, UnitSpec[]> = {
@@ -127,6 +128,16 @@ const TABLE: Record<string, UnitSpec[]> = {
     u('psi', 'pound-force per square inch', `${POUND}*${GRAVITY}/${INCH}/${INCH}`, 'lbf/in2'),
     u('Torr', 'torr', '101325/760'),
     u('mmHg', 'millimetre of mercury', '133.322387415'),
+  ],
+  // Base unit: the degree. A radian is 180/π degrees, with π to 60 digits, far beyond any digits shown.
+  angle: [
+    u('deg', 'degree', '1', 'degrees'),
+    u('rad', 'radian', `180/${PI_60}`, 'radians'),
+    u('grad', 'gradian', '0.9', 'gon', 'gradians'),
+    u('turn', 'turn', '360', 'turns', 'revolution', 'rev'),
+    u('arcmin', 'minute of arc', '1/60', 'arcminute', 'arcminutes'),
+    u('arcsec', 'second of arc', '1/3600', 'arcsecond', 'arcseconds'),
+    u('mrad', 'milliradian', `0.18/${PI_60}`, 'milliradians', 'mil'),
   ],
   energy: [
     u('J', 'joule', '1'),

@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { qDecimal, qRecurring, readQ } from './exact-expr.ts';
 import { absBig, bigOut, clean, gcdBig, need, num, out, parseBigInt, parseNumber, parseNumbers, positive, scaleDecimals } from './util.ts';
 
 export const percentage: Engine = {
@@ -320,6 +321,11 @@ function reduce(n: bigint, d: bigint): Fraction {
 function parseFraction(text: string, name: string): Fraction {
   const input = text.trim();
   need(input.length <= 2000, `"${name}" is too long`);
+  // A percentage ("37.5%") or a repeating decimal ("0.1(6)") is read exactly too.
+  if (/%$|\(\d+\)$/.test(input)) {
+    const value = readQ(input, name);
+    return { n: value.n, d: value.d };
+  }
   let match = /^([+-]?)\s*(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/.exec(input);
   if (match) {
     const whole = BigInt(match[2] ?? '0');
@@ -343,13 +349,20 @@ function showFraction({ n, d }: Fraction) {
   const rest = absBig(n) % d;
   const mixed = d === 1n || whole === 0n ? fraction : `${n < 0n ? '-' : ''}${whole} ${rest}/${d}`;
   const decimal = Number(n) / Number(d);
-  return { fraction, mixed, numerator: bigOut(n), denominator: bigOut(d), ...(Number.isFinite(decimal) ? { decimal: clean(decimal) } : {}) };
+  const value = { n, d };
+  const exact = qDecimal(value, 20);
+  const percent = qDecimal({ n: n * 100n, d }, 20);
+  return {
+    fraction, mixed, numerator: bigOut(n), denominator: bigOut(d), ...(Number.isFinite(decimal) ? { decimal: clean(decimal) } : {}),
+    ...(exact.exact ? {} : { recurring: qRecurring(value) }),
+    percent: `${percent.exact ? percent.text : qRecurring({ n: n * 100n, d }, 40).replace(/\.\.\.$/, '')}%`,
+  };
 }
 
 export const fraction: Engine = {
   id: 'calc-fraction',
   params: {
-    a: { type: 'string', description: 'First fraction: "3/4", mixed "1 1/2", whole "5" or decimal "0.75".', required: true },
+    a: { type: 'string', description: 'First fraction: "3/4", mixed "1 1/2", whole "5", decimal "0.75", percentage "37.5%" or repeating decimal "0.(3)".', required: true },
     operation: { type: 'enum', values: ['add', 'subtract', 'multiply', 'divide', 'simplify'], required: true, description: 'What to do with a and b; simplify uses only a.' },
     b: { type: 'string', description: 'Second fraction, in the same formats; not used by simplify.' },
   },

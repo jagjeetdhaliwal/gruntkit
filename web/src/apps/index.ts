@@ -10,6 +10,7 @@ import { lazyApp } from './lazy.ts';
 import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta } from './meta.ts';
 import { pdfPresentation, pdfViewer } from './pdf.ts';
 import { pivotTableApp } from './pivot.ts';
+import { timesTablePracticeMeta } from './practice-meta.ts';
 import { cssPlayground, htmlPlayground, javascriptPlayground } from './playground.ts';
 import { screenRecorder, voiceRecorder, webcamPhoto, webcamRecorder } from './recorders.ts';
 import { pomodoroTimer, stopwatch, timer } from './timers.ts';
@@ -43,4 +44,5 @@ export const apps: WebApp[] = [
   lazyApp(intervalTimerMeta, async () => (await import('./clocks.ts')).intervalTimer),
   lazyApp(fullscreenClockMeta, async () => (await import('./clocks.ts')).fullscreenClock),
   lazyApp(eventCountdownMeta, async () => (await import('./clocks.ts')).eventCountdown),
+  lazyApp(timesTablePracticeMeta, async () => (await import('./practice.ts')).timesTablePractice),
 ];

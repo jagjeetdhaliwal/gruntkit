@@ -25,6 +25,7 @@ import { datesTools } from './tools/dates.ts';
 import { codecsTools } from './tools/codecs.ts';
 import { hashingTools } from './tools/hashing.ts';
 import { authTools } from './tools/auth.ts';
+import { mathsTools } from './tools/maths.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -37,6 +38,7 @@ export const groups: Record<string, Tool[]> = {
   writing: writingTools,
   dates: datesTools,
   codecs: codecsTools, hashing: hashingTools, auth: authTools,
+  maths: mathsTools,
 };
 
 /** Every tool, in one list. */
