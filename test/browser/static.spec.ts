@@ -16,7 +16,7 @@ export const APP_IDS = [
   'csv-studio', 'csv-chart', 'pivot-table', 'json-studio', 'json-viewer',
   'browser-info', 'keyboard-tester', 'html-playground', 'css-playground', 'javascript-playground', 'http-client',
   'stopwatch', 'timer', 'pomodoro-timer', 'font-pairing', 'svg-tools', 'image-viewer', 'photo-editor', 'latex-editor',
-  'pdf-viewer', 'pdf-presentation', 'pdf-organizer', 'pdf-editor', 'pdf-annotate', 'pdf-studio', 'whiteboard',
+  'pdf-viewer', 'pdf-presentation', 'pdf-read-aloud', 'pdf-organizer', 'pdf-editor', 'pdf-annotate', 'pdf-studio', 'whiteboard',
   'tone-generator', 'noise-generator', 'frequency-sweep', 'binaural-beats', 'dtmf-generator', 'metronome', 'guitar-tuner',
   'voice-recorder', 'webcam-recorder', 'screen-recorder', 'webcam-photo',
   'graphing-calculator',

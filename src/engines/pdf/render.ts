@@ -1,3 +1,4 @@
+import { zipSync } from 'fflate';
 import { MAX_SURFACE_PIXELS, need, type ImageFormat, type Platform, type Surface } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { checkNumber, inputPdf, pageSet, plural, stem } from './util.ts';
@@ -233,8 +234,9 @@ export const pdfToImages: Engine = {
     dpi: dpiParam(150, 'Resolution'),
     quality: { type: 'number', description: 'Encoder quality 1-100 for JPEG and WebP; ignored for PNG, which is lossless.', default: 90 },
     background: { type: 'string', description: 'Hex colour painted behind the page, or "transparent" (PNG and WebP only) to keep areas the page does not paint see-through.', default: '#ffffff' },
+    bundle: { type: 'enum', values: ['none', 'zip', 'cbz'], description: 'Return the images as separate files, or packed into one ZIP archive, or into a CBZ comic book archive (a ZIP that comic readers open as a book, pages in order).', default: 'none' },
   },
-  async run({ input, format, pages, dpi, quality, background }, platform) {
+  async run({ input, format, pages, dpi, quality, background, bundle }, platform) {
     const file = input as FileData;
     const graphics = need(platform, 'graphics');
     checkDpi(dpi);
@@ -260,8 +262,20 @@ export const pdfToImages: Engine = {
         files.push({ name, type: MIME[format]!, bytes });
         rows.push({ page: index + 1, file: name, width: rendered.surface.width, height: rendered.surface.height, bytes: bytes.length });
       }
+      const head = `${plural(rows.length, 'page')} of ${file.name} rendered at ${dpi} DPI:`;
+      const listing = rows.map((r) => `  ${r.file} (page ${r.page}, ${r.width} x ${r.height} pixels, ${r.bytes} bytes)`);
+      if (bundle === 'zip' || bundle === 'cbz') {
+        // Images are already compressed, so they are stored in the archive as they are.
+        const archive = zipSync(Object.fromEntries(files.map((f) => [f.name, [f.bytes, { level: 0 }]])), { mtime: new Date(1980, 0, 1) });
+        const name = `${stem(file.name)}.${bundle}`;
+        return {
+          text: [`${name} (${archive.length} bytes) holds ${head.charAt(0).toLowerCase()}${head.slice(1)}`, ...listing, ...fontWarning(missing)].join('\n'),
+          data: { file: file.name, pageCount: renderer.pageCount, dpi, format, archive: name, bytes: archive.length, images: rows, missingFonts: missing },
+          files: [{ name, type: bundle === 'cbz' ? 'application/vnd.comicbook+zip' : 'application/zip', bytes: archive }],
+        };
+      }
       return {
-        text: [`${plural(rows.length, 'page')} of ${file.name} rendered at ${dpi} DPI:`, ...rows.map((r) => `  ${r.file} (page ${r.page}, ${r.width} x ${r.height} pixels, ${r.bytes} bytes)`), ...fontWarning(missing)].join('\n'),
+        text: [head, ...listing, ...fontWarning(missing)].join('\n'),
         data: { file: file.name, pageCount: renderer.pageCount, dpi, format, images: rows, missingFonts: missing },
         files,
       };

@@ -9,6 +9,11 @@ import { payslip } from '../engines/pdf/payslip.ts';
 import { pdfDuplicate, pdfInterleave, pdfMerge, pdfParity, pdfReorder, pdfReverse, pdfRotate, pdfSelect, pdfSplit } from '../engines/pdf/pages.ts';
 import { pdfBates, pdfDateStamp, pdfHeaderFooter, pdfPageNumbers, pdfSign, pdfWatermark } from '../engines/pdf/stamp.ts';
 import { pdfCompare, pdfToHtml, pdfToText, pdfWordCount } from '../engines/pdf/text.ts';
+import { pdfAccessibility } from '../engines/pdf/access.ts';
+import { pdfAddBlankPages, pdfEditMetadata, pdfInvert, pdfOverlay, pdfPoster, pdfRemoveAnnotations, pdfSanitize, pdfSplitSpreads } from '../engines/pdf/edit.ts';
+import { pdfAnnotationsExport, pdfFormExport, pdfMailMerge } from '../engines/pdf/forms.ts';
+import { pdfBookmarks, pdfSplitByBookmarks } from '../engines/pdf/outline.ts';
+import { pdfAddQr } from '../engines/pdf/qr-stamp.ts';
 
 const COPIED = 'Pages are copied with their content and annotations; bookmarks, form field definitions and document-level attachments are not carried over.';
 const REDRAWN = 'Page content is redrawn exactly, but links, form fields and other annotations are not carried over.';
@@ -54,6 +59,15 @@ export const pdfTools: Tool[] = [
   defineTool(pdfInterleave, { id: 'pdf-interleave', name: 'Interleave Two PDFs', category: 'pdf',
     description: `Merge a PDF of front sides with a PDF of back sides by alternating their pages (front 1, back 1, front 2...), optionally reading the backs in reverse; leftover pages of the longer file go at the end. ${COPIED}`,
     keywords: ['front and back scans', 'duplex scan', 'alternate', 'collate', 'zip pages'] }),
+  defineTool(pdfSplitSpreads, { id: 'pdf-split-in-half', name: 'Split PDF Pages in Half', category: 'pdf',
+    description: 'Cut each page of a PDF into two pages, down the middle or across it, for books and booklets scanned two pages per sheet; choose which pages to cut and whether the right half comes first. Content is cropped, not redrawn.',
+    keywords: ['split spreads', 'two pages per sheet', 'scanned book', 'cut page in half', 'divide page', 'double page'] }),
+  defineTool(pdfSplitByBookmarks, { id: 'pdf-split-by-bookmarks', name: 'Split PDF by Bookmarks', category: 'pdf',
+    description: `Split a PDF into one file per chapter at its bookmarks (top-level, or down to a deeper level), each named after its bookmark; pages before the first bookmark become a front-matter file. ${COPIED}`,
+    keywords: ['split by chapter', 'split by outline', 'bookmarks', 'chapters', 'table of contents'] }),
+  defineTool(pdfAddBlankPages, { id: 'pdf-add-blank-pages', name: 'Add Blank Pages to PDF', category: 'pdf',
+    description: 'Insert blank pages into a PDF after the pages you list (or before the first), each the size of the page beside it, and optionally pad the end to a multiple of 2 or 4 pages for duplex or booklet printing.',
+    keywords: ['insert blank page', 'empty page', 'pad pages', 'duplex', 'notes pages', 'booklet'] }),
 
   // Page geometry
   defineTool(pdfNup, { id: 'pdf-n-up', name: 'N-up PDF', category: 'pdf',
@@ -71,6 +85,12 @@ export const pdfTools: Tool[] = [
   defineTool(pdfResize, { id: 'pdf-resize', name: 'Resize PDF Pages', category: 'pdf',
     description: `Change PDF pages to a paper size (A3, A4, A5, Letter, Legal, Tabloid) or a custom size in points, scaling the content to fit and centring it. ${REDRAWN}`,
     keywords: ['page size', 'a4', 'letter', 'scale pages', 'paper size'] }),
+  defineTool(pdfPoster, { id: 'pdf-poster-print', name: 'Print PDF as a Poster', category: 'pdf',
+    description: 'Enlarge a PDF page and tile it over several sheets of A4 or Letter with overlapping edges and cut marks, to print a plan, map or poster at home and tape the sheets together.',
+    keywords: ['poster', 'tile', 'large format', 'print big', 'banner', 'rasterbator', 'split page over pages'] }),
+  defineTool(pdfInvert, { id: 'pdf-invert-colors', name: 'Invert PDF Colours', category: 'pdf',
+    description: 'Invert the colours of PDF pages (black to white, white to black) for reading at night or printing dark slides with less ink; text stays selectable because the pages are not turned into pictures.',
+    keywords: ['dark mode', 'invert', 'negative', 'night mode', 'white on black', 'save ink'] }),
 
   // Stamps
   defineTool(pdfPageNumbers, { id: 'pdf-page-numbers', name: 'Add PDF Page Numbers', category: 'pdf',
@@ -88,6 +108,18 @@ export const pdfTools: Tool[] = [
   defineTool(pdfWatermark, { id: 'pdf-watermark', name: 'PDF Text Watermark', category: 'pdf',
     description: `Draw semi-transparent text such as DRAFT or CONFIDENTIAL across the centre of PDF pages at a chosen angle, size, colour and opacity; the text is added on top of the page and remains selectable and removable. ${LATIN}`,
     keywords: ['draft', 'confidential', 'stamp', 'overlay', 'mark'] }),
+  defineTool(pdfOverlay, { id: 'pdf-overlay', name: 'Add Letterhead or Background to PDF', category: 'pdf',
+    description: 'Place the page of another PDF, such as company letterhead or stationery, underneath (or on top of) every page of a PDF, with a separate continuation page if you have one; it stays vector and the text stays selectable.',
+    keywords: ['letterhead', 'background', 'stationery', 'overlay pdf', 'underlay', 'template', 'merge pages on top'] }),
+  defineTool(pdfAddQr, { id: 'pdf-add-qr', name: 'Add QR Code to PDF', category: 'pdf',
+    description: 'Stamp a QR code holding a link or text on the pages of a PDF, in a corner or the centre, drawn as sharp vector squares with an optional caption; {n} in the text gives each page its own code.',
+    keywords: ['qr code', 'stamp qr', 'verification link', 'add link to pdf', 'barcode'] }),
+  defineTool(pdfBookmarks, { id: 'pdf-bookmarks', name: 'Edit PDF Bookmarks', category: 'pdf',
+    description: 'Write a new set of bookmarks (outline) into a PDF from lines of "Title | page", indented for sub-bookmarks, so a long document can be navigated from the sidebar; with no lines it lists the bookmarks it has.',
+    keywords: ['add bookmarks', 'outline', 'table of contents', 'navigation', 'chapters', 'toc'] }),
+  defineTool(pdfEditMetadata, { id: 'pdf-metadata-editor', name: 'Edit PDF Metadata', category: 'pdf',
+    description: 'Change or remove the title, author, subject, keywords, creator, producer and language of a PDF, so it stops showing a title such as "Microsoft Word - draft3"; page content is not touched.',
+    keywords: ['change title', 'edit author', 'pdf properties', 'keywords', 'document title', 'metadata editor'] }),
   defineTool(pdfSign, { id: 'pdf-sign', name: 'Place Signature Image on PDF', category: 'pdf',
     description: 'Place an image of a signature on one page of a PDF at a position and width given in points; this is a visible picture, not a cryptographic digital signature.',
     keywords: ['signature', 'sign', 'stamp image', 'add image', 'logo'] }),
@@ -99,9 +131,21 @@ export const pdfTools: Tool[] = [
   defineTool(pdfToHtml, { id: 'pdf-to-html', name: 'PDF to HTML', category: 'pdf',
     description: 'Convert the text of a PDF to a simple HTML file with one section per page and one paragraph per block of lines; layout, fonts and images are not reproduced.',
     keywords: ['convert', 'web page', 'extract text', 'markup'] }),
-  defineTool(pdfWordCount, { id: 'pdf-word-counter', name: 'PDF Word Count', category: 'pdf',
+  defineTool(pdfWordCount, { id: 'pdf-word-counter', name: 'PDF Word Count', category: 'pdf', preset: { focus: 'counts' },
     description: 'Count the words, characters and text lines in a PDF, in total and per page; a word is a whitespace-separated token containing at least one letter or digit.',
     keywords: ['word count', 'character count', 'length', 'statistics'] }),
+  defineTool(pdfWordCount, { id: 'pdf-reading-time', name: 'PDF Reading Time', category: 'pdf', preset: { focus: 'time' },
+    description: 'Estimate how long a PDF takes to read silently and to read aloud, from its word count and a reading speed (200 and 130 words per minute unless you change them); scanned pages without a text layer count as no words.',
+    keywords: ['reading time', 'how long to read', 'speaking time', 'minutes to read', 'word count'] }),
+  defineTool(pdfAnnotationsExport, { id: 'pdf-extract-annotations', name: 'Export PDF Highlights and Comments', category: 'pdf',
+    description: 'List the highlights, underlines, sticky notes and other comments in a PDF, page by page, with the highlighted text, the comment, its author and date, and save them as Markdown notes, CSV or JSON.',
+    keywords: ['export highlights', 'extract comments', 'annotations', 'notes from pdf', 'kindle style notes', 'review comments'] }),
+  defineTool(pdfFormExport, { id: 'pdf-form-data-export', name: 'Export PDF Form Data', category: 'pdf',
+    description: 'Read the values typed into the form fields of one or more filled-in PDFs and save them as a CSV table (a row per file, a column per field) or as JSON; checkboxes read as true or false.',
+    keywords: ['form data', 'acroform', 'export form fields', 'collect answers', 'pdf form to csv', 'pdf form to excel', 'fdf'] }),
+  defineTool(pdfAccessibility, { id: 'pdf-accessibility-check', name: 'PDF Accessibility Checker', category: 'pdf',
+    description: 'Check a PDF for the accessibility basics a machine can see: tags, language, title, real text rather than scans, embedded fonts, alternative text on figures, headings, table headers, form field and link descriptions, tab order and bookmarks. Not a full PDF/UA audit.',
+    keywords: ['accessibility', 'pdf/ua', 'wcag', 'screen reader', 'tagged pdf', 'alt text', 'a11y', 'section 508'] }),
   defineTool(pdfCompare, { id: 'pdf-compare', name: 'Compare PDF Text', category: 'pdf',
     description: 'Compare the extracted text of two PDFs page by page and return which pages differ with the added and removed lines; it compares text only, not appearance, images or formatting.',
     keywords: ['diff', 'differences', 'changes', 'versions', 'redline'] }),
@@ -145,6 +189,12 @@ export const pdfTools: Tool[] = [
   defineTool(pdfFlatten, { id: 'pdf-flatten', name: 'Flatten PDF Form', category: 'pdf',
     description: 'Turn the fillable form fields of a PDF into ordinary page content showing their current values, so they can no longer be edited; other annotations are left as they are.',
     keywords: ['acroform', 'form fields', 'lock form', 'make uneditable'] }),
+  defineTool(pdfRemoveAnnotations, { id: 'pdf-remove-annotations', name: 'Remove PDF Comments', category: 'pdf',
+    description: 'Remove comments, highlights, sticky notes, drawings and stamps from a PDF to get a clean copy, keeping links and form fields unless you choose otherwise; page content is not changed.',
+    keywords: ['remove comments', 'delete annotations', 'remove highlights', 'clean copy', 'strip markup'] }),
+  defineTool(pdfSanitize, { id: 'pdf-sanitize', name: 'Sanitise PDF', category: 'pdf',
+    description: 'Make an untrusted PDF safer to open: remove JavaScript, automatic actions, launch and submit actions, web links, embedded files and media, and delete the objects left unused, keeping the page content.',
+    keywords: ['remove javascript', 'safe pdf', 'disarm', 'cdr', 'remove links', 'remove embedded files', 'malicious pdf'] }),
   defineTool(pdfCompress, { id: 'pdf-compress', name: 'Compress PDF', category: 'pdf',
     description: 'Make a PDF smaller by shrinking its pictures, which is where scanned and photo-heavy PDFs keep their size: each JPEG or Flate image is decoded, scaled down to a resolution (150 pixels per inch at "balanced", 100 at "strong") for the largest size it is drawn on any page, re-encoded as JPEG (quality 70 or 50) and swapped in only if smaller. Text, fonts and vector drawings are kept as they are; pages are never turned into pictures. With "targetKb", quality and resolution step down until the file fits, or the result says how close it got. "lossless" only re-packs the file structure. Skipped: masks, colour-keyed, CMYK, JPEG 2000, JBIG2 and CCITT images. Returns the sizes before and after and how many images changed.',
     keywords: ['compress', 'reduce size', 'shrink', 'smaller pdf', 'downsample', 'scanned pdf', 'optimise', 'file size'] }),
@@ -162,6 +212,9 @@ export const pdfTools: Tool[] = [
   defineTool(markdownToPdf, { id: 'markdown-to-pdf', name: 'Markdown to PDF', category: 'pdf',
     description: `Lay out Markdown as a PDF with built-in fonts. Supported: # headings, paragraphs, bold, italic, inline code, links (shown as text followed by the URL), bullet and numbered lists with nesting, block quotes, fenced code blocks and horizontal rules; tables, images, HTML and underlined (setext) headings are printed as plain text. ${LATIN}`,
     keywords: ['md to pdf', 'render markdown', 'document', 'export'] }),
+  defineTool(pdfMailMerge, { id: 'pdf-mail-merge', name: 'PDF Mail Merge', category: 'pdf',
+    description: 'Fill a PDF form template once per row of a CSV, matching columns to field names, to make letters, certificates or badges: one combined PDF or a file per row, named from a column if you like.',
+    keywords: ['mail merge', 'bulk fill', 'certificates', 'csv to pdf form', 'batch fill form', 'letters'] }),
 
   // Business documents
   generator('invoice-generator', 'Invoice Generator', 'invoice', 'Create an invoice PDF with issuer, customer, numbered details, line items and totals.', ITEM_SHAPES.priced, ['invoice', 'billing', 'bill customer', 'tax invoice']),

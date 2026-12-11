@@ -11,6 +11,7 @@ import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta
 import { pdfPresentation, pdfViewer } from './pdf.ts';
 import { pivotTableApp } from './pivot.ts';
 import { timesTablePracticeMeta } from './practice-meta.ts';
+import { pdfPresentation, pdfReadAloud, pdfViewer } from './pdf.ts';
 import { cssPlayground, htmlPlayground, javascriptPlayground } from './playground.ts';
 import { screenRecorder, voiceRecorder, webcamPhoto, webcamRecorder } from './recorders.ts';
 import { pomodoroTimer, stopwatch, timer } from './timers.ts';
@@ -28,7 +29,7 @@ export const apps: WebApp[] = [
   lazyApp(photoEditorMeta, async () => (await import('./photo.ts')).photoEditor),
   lazyApp(latexEditorMeta, async () => (await import('./latex.ts')).latexEditor),
   lazyApp(whiteboardMeta, async () => (await import('./whiteboard.ts')).whiteboard),
-  pdfViewer, pdfPresentation,
+  pdfViewer, pdfPresentation, pdfReadAloud,
   lazyApp(pdfOrganizerMeta, async () => (await import('./pdf-organize.ts')).pdfOrganizer),
   lazyApp(pdfEditorMeta, async () => (await import('./pdf-edit.ts')).pdfEditor),
   lazyApp(pdfAnnotateMeta, async () => (await import('./pdf-edit.ts')).pdfAnnotate),
