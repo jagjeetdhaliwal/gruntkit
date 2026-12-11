@@ -7,14 +7,14 @@ import { AUDIO_ACCEPT, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jo
 import { needAudio, probe, type MediaInfo } from './info.ts';
 import { dims, done, even, inputParam, load, render, round3 } from './video.ts';
 
-const IMAGE_ACCEPT = ['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/gif', '.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif'] as const;
+export const IMAGE_ACCEPT = ['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/gif', '.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif'] as const;
 /** File extensions the image2 reader knows each probed picture codec by. */
 const IMAGE_EXT: Record<string, string> = { png: 'png', mjpeg: 'jpg', webp: 'webp', bmp: 'bmp', gif: 'gif' };
 
 const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
 /** "#rrggbb" as ffmpeg's 0xrrggbb. */
-function hexColor(value: unknown, what: string): string {
+export function hexColor(value: unknown, what: string): string {
   const hex = /^#?([0-9a-f]{6})$/i.exec(String(value).trim())?.[1];
   if (!hex) throw new ToolError(`${what} must be #rrggbb, not "${value}"`);
   return `0x${hex.toLowerCase()}`;
@@ -29,7 +29,7 @@ export const FITS = ['blur', 'contain', 'cover'] as const;
  * Filters that turn one picture stream into exactly w x h: contain shows all of it on a colour,
  * blur shows all of it on a blurred, enlarged copy of itself, cover fills the frame and trims the centre.
  */
-function fitChain(fit: string, w: number, h: number, colour: string, tag = ''): string {
+export function fitChain(fit: string, w: number, h: number, colour: string, tag = ''): string {
   const inside = `scale=${w}:${h}:force_original_aspect_ratio=decrease:flags=lanczos`;
   const fill = `scale=${w}:${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${w}:${h}`;
   if (fit === 'cover') return `${fill},setsar=1`;
@@ -38,20 +38,20 @@ function fitChain(fit: string, w: number, h: number, colour: string, tag = ''): 
   return `split[back${tag}][front${tag}];[back${tag}]${fill},boxblur=luma_radius=${r}:luma_power=2[blurred${tag}];[front${tag}]${inside}[fitted${tag}];[blurred${tag}][fitted${tag}]overlay=x=(main_w-overlay_w)/2:y=(main_h-overlay_h)/2,setsar=1`;
 }
 
-interface Picture { file: FileData; name: string; width: number; height: number }
+export interface Picture { file: FileData; name: string; width: number; height: number }
 
 /** Probe a still picture and give it a job name whose extension tells the image reader its codec. */
-async function picture(platform: Platform, file: FileData, index: number): Promise<Picture> {
+export async function picture(platform: Platform, file: FileData, index: number): Promise<Picture> {
   const info = await probe(platform, file);
   const ext = info.video ? IMAGE_EXT[info.video.codec] : undefined;
   if (!info.video || !ext) throw new ToolError(`${file.name} is not a picture FFmpeg can loop; use PNG, JPEG, WebP, BMP or GIF`);
   return { file, name: `in${index}.${ext}`, width: info.video.displayWidth, height: info.video.displayHeight };
 }
 
-const loopInput = (name: string, fps: number, seconds?: number) => input(name, ['-f', 'image2', '-loop', '1', '-framerate', num(fps), ...(seconds === undefined ? [] : ['-t', num(seconds)])]);
+export const loopInput = (name: string, fps: number, seconds?: number) => input(name, ['-f', 'image2', '-loop', '1', '-framerate', num(fps), ...(seconds === undefined ? [] : ['-t', num(seconds)])]);
 
 /** H.264 for pictures that hardly move, with a keyframe every two seconds so players can seek. */
-const stillEncoder = (fps: number, audioKbps: number, audio: boolean) => [
+export const stillEncoder = (fps: number, audioKbps: number, audio: boolean) => [
   '-c:v', 'libx264', '-preset', 'medium', '-tune', 'stillimage', '-crf', '23', '-pix_fmt', 'yuv420p', '-r', num(fps), '-g', num(Math.max(1, Math.round(fps * 2))),
   ...(audio ? ['-c:a', 'aac', '-b:a', `${audioKbps}k`] : ['-an']), '-movflags', '+faststart',
 ];

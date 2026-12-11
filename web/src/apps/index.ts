@@ -10,6 +10,7 @@ import { browserInfo, keyboardTester } from './inspect.ts';
 import { jsonStudio, jsonViewer } from './json.ts';
 import { lazyApp } from './lazy.ts';
 import { protractorMeta, readingRulerMeta, responsiveTesterMeta, rulerMeta } from './measure-meta.ts';
+import { drumMachineMeta, earTrainerMeta, hearingTestMeta, soundMeterMeta, speakerTestMeta, spectrumAnalyzerMeta, subtitleEditorMeta, virtualPianoMeta } from './music-meta.ts';
 import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta } from './meta.ts';
 import { pivotTableApp } from './pivot.ts';
 import { timesTablePracticeMeta } from './practice-meta.ts';
@@ -60,4 +61,12 @@ export const apps: WebApp[] = [
   lazyApp(epubReaderMeta, async () => (await import('./books.ts')).epubReader),
   lazyApp(comicReaderMeta, async () => (await import('./books.ts')).comicReader),
   lazyApp(modelViewerMeta, async () => (await import('./model-viewer.ts')).modelViewer),
+  lazyApp(subtitleEditorMeta, async () => (await import('./subtitle-editor.ts')).subtitleEditor),
+  lazyApp(speakerTestMeta, async () => (await import('./music.ts')).speakerTest),
+  lazyApp(soundMeterMeta, async () => (await import('./music.ts')).soundMeter),
+  lazyApp(hearingTestMeta, async () => (await import('./music.ts')).hearingTest),
+  lazyApp(spectrumAnalyzerMeta, async () => (await import('./music.ts')).spectrumAnalyzer),
+  lazyApp(virtualPianoMeta, async () => (await import('./music.ts')).virtualPiano),
+  lazyApp(drumMachineMeta, async () => (await import('./music.ts')).drumMachine),
+  lazyApp(earTrainerMeta, async () => (await import('./music.ts')).earTrainer),
 ];

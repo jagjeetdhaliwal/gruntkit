@@ -1,0 +1,46 @@
+/* Sound tests, meters, instruments and the subtitle editor. */
+output.wa-big { display: block; font-size: clamp(36px, 10vw, 72px); margin: 4px 0 16px; }
+.wa-mid { display: block; font: 600 22px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.wa-readouts { display: flex; flex-wrap: wrap; gap: 24px; margin: 0 0 14px; }
+.wa-readouts span { display: block; font: 12px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; }
+.wa-readouts output.wa-big { margin: 0; }
+.wa-meter { height: 22px; border: 1px solid var(--line); background: var(--bg); margin: 0 0 8px; overflow: hidden; }
+.wa-meter-fill { height: 100%; width: 0; background: var(--accent); transition: width 0.1s linear; }
+.wa-meter[data-level="loud"] .wa-meter-fill { background: var(--bad); }
+.wa-hint { font-size: 13px; color: var(--dim); min-height: 1.4em; margin: 0 0 14px; }
+.wa-result { font-size: 16px; margin: 0 0 14px; }
+.wa-spectrum { display: block; width: 100%; height: auto; aspect-ratio: 720 / 260; border: 1px solid var(--line); background: var(--bg); margin: 0 0 14px; }
+
+/* Piano: white keys in a row with the black keys drawn over the gaps between them. */
+.wa-piano { display: flex; position: relative; height: 180px; margin: 0 0 14px; user-select: none; touch-action: none; overflow-x: auto; }
+.app .wa-piano button { padding: 0; border-radius: 0 0 4px 4px; display: flex; align-items: flex-end; justify-content: center; font: 11px var(--mono); }
+.app .wa-piano button.white { flex: 1 0 34px; height: 100%; background: #fdfcf8; color: #555; border: 1px solid #999; }
+.app .wa-piano button.black { flex: 0 0 22px; height: 60%; margin: 0 -11px; z-index: 1; background: #1c1c1c; color: #ccc; border: 1px solid #000; }
+.app .wa-piano button span { padding-bottom: 6px; }
+.app .wa-piano button.on { background: var(--accent); color: var(--accent-ink); }
+
+/* Drum machine grid: 16 steps, beats marked. */
+.wa-drums { display: grid; gap: 4px; margin: 0 0 14px; overflow-x: auto; }
+.wa-drum-row { display: grid; grid-template-columns: 70px repeat(16, minmax(22px, 1fr)); gap: 4px; align-items: center; }
+.wa-drum-row span { font: 13px var(--mono); }
+.app .wa-drum-row button { height: 32px; padding: 0; min-width: 0; background: var(--panel); }
+.app .wa-drum-row button.beat { border-color: var(--dim); }
+.app .wa-drum-row button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.app .wa-drum-row button.now { outline: 2px solid var(--text); outline-offset: -2px; }
+
+.wa-answers button { min-width: 120px; }
+.wa-picks { display: flex; flex-wrap: wrap; gap: 10px 18px; border: 1px solid var(--line); padding: 10px 14px; margin: 0 0 14px; }
+.wa-picks legend { font: 13px var(--mono); color: var(--dim); padding: 0 4px; }
+.wa-picks label { display: flex; gap: 6px; align-items: center; }
+
+/* Subtitle editor */
+.wa-subs { width: 100%; border-collapse: collapse; margin: 0 0 14px; }
+.wa-subs th, .wa-subs td { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; vertical-align: top; font-size: 13px; }
+.wa-subs td:first-child { font: 12px var(--mono); color: var(--dim); width: 2.5em; }
+.app .wa-subs input { padding: 5px 6px; font-size: 13px; width: 8.5em; }
+.app .wa-subs textarea { padding: 5px 6px; font-size: 13px; min-height: 2.6em; resize: vertical; }
+.wa-subs tr.now td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.app .wa-subs button { padding: 4px 8px; font-size: 12px; }
+.wa-sub-stage { position: relative; margin: 0 0 14px; }
+.wa-sub-stage video { width: 100%; display: block; }
+.wa-sub-line { position: absolute; left: 5%; right: 5%; bottom: 8%; text-align: center; color: #fff; font: 600 18px/1.3 var(--sans); text-shadow: 0 0 4px #000, 0 0 2px #000; white-space: pre-line; pointer-events: none; }

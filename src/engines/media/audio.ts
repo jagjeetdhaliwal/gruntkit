@@ -12,13 +12,13 @@ import {
   audioCodec, audioOutParams, db, decode, dominantFrequency, encode, frames, loudness, mono, noteOf, peak, type AudioFormat, type AudioOut, type Pcm,
 } from './pcm.ts';
 
-const inputParam = MEDIA_PARAM('Audio file, or a video whose soundtrack to use (WAV, MP3, M4A, FLAC, Ogg, Opus, MP4, MOV, WebM and what else FFmpeg reads).', AUDIO_ACCEPT);
+export const inputParam = MEDIA_PARAM('Audio file, or a video whose soundtrack to use (WAV, MP3, M4A, FLAC, Ogg, Opus, MP4, MOV, WebM and what else FFmpeg reads).', AUDIO_ACCEPT);
 
-const outOf = (args: Record<string, any>): AudioOut => ({ format: args.format as AudioFormat, bitDepth: args.bitDepth, kbps: args.kbps });
+export const outOf = (args: Record<string, any>): AudioOut => ({ format: args.format as AudioFormat, bitDepth: args.bitDepth, kbps: args.kbps });
 
-interface Loaded { file: FileData; info: MediaInfo; name: string; duration: number; rate: number; channels: number }
+export interface Loaded { file: FileData; info: MediaInfo; name: string; duration: number; rate: number; channels: number }
 
-async function load(platform: Platform, file: FileData): Promise<Loaded> {
+export async function load(platform: Platform, file: FileData): Promise<Loaded> {
   checkInputs([file]);
   const info = await probe(platform, file);
   const { audio, duration } = needAudio(info, file.name);
@@ -26,7 +26,7 @@ async function load(platform: Platform, file: FileData): Promise<Loaded> {
 }
 
 /** Run one filter chain over the first audio stream and encode the result. */
-async function filtered(platform: Platform, src: Loaded, filters: string[], out: AudioOut, extra: string[] = []) {
+export async function filtered(platform: Platform, src: Loaded, filters: string[], out: AudioOut, extra: string[] = []) {
   const codec = audioCodec(out);
   const name = `out.${codec.ext}`;
   const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [
@@ -35,15 +35,15 @@ async function filtered(platform: Platform, src: Loaded, filters: string[], out:
   return { bytes: only(files, name), ...codec };
 }
 
-const fileOf = (src: Loaded, suffix: string, made: { bytes: Uint8Array; ext: string; mime: string }): FileData => ({
+export const fileOf = (src: Loaded, suffix: string, made: { bytes: Uint8Array; ext: string; mime: string }): FileData => ({
   name: `${stem(src.file.name)}-${suffix}.${made.ext}`, type: made.mime, bytes: made.bytes,
 });
 
-const describe = (src: Loaded) => `${src.rate} Hz, ${src.channels === 1 ? 'mono' : src.channels === 2 ? 'stereo' : `${src.channels} channels`}`;
+export const describe = (src: Loaded) => `${src.rate} Hz, ${src.channels === 1 ? 'mono' : src.channels === 2 ? 'stereo' : `${src.channels} channels`}`;
 
-const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
+export const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
-function result(file: FileData, label: string, lines: string[], data: Record<string, unknown>): ToolResult {
+export function result(file: FileData, label: string, lines: string[], data: Record<string, unknown>): ToolResult {
   return { text: [`${file.name}: ${label}, ${size(file.bytes.length)}.`, ...lines].join('\n'), data: { name: file.name, ...data }, files: [file] };
 }
 
@@ -107,7 +107,7 @@ export const audioSpeed: Engine = {
   },
 };
 
-const round3 = (value: number) => Math.round(value * 1000) / 1000;
+export const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
 export const audioTempo: Engine = {
   id: 'audio-tempo',

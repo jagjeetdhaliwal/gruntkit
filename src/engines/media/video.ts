@@ -11,8 +11,9 @@ import { needVideo, probe, type MediaInfo, type VideoInfo } from './info.ts';
 export const inputParam = MEDIA_PARAM('Video file (MP4, MOV, WebM, MKV, AVI, animated GIF and what else FFmpeg reads).', VIDEO_ACCEPT);
 
 const VIDEO_FORMATS = ['mp4', 'webm'] as const;
-export type VideoFormat = (typeof VIDEO_FORMATS)[number];
-const MIME: Record<VideoFormat, string> = { mp4: 'video/mp4', webm: 'video/webm' };
+/** MOV is written only by the converter: the same H.264 and AAC as MP4, in a QuickTime file. */
+export type VideoFormat = (typeof VIDEO_FORMATS)[number] | 'mov';
+export const MIME: Record<VideoFormat, string> = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
 
 const formatParam = { type: 'enum', values: VIDEO_FORMATS, default: 'mp4', description: 'Output: mp4 (H.264 video, AAC audio) or webm (VP8 video, Opus audio).' } as const;
 const crfParam = { type: 'number', description: 'Quality as a constant rate factor: lower is better and bigger. H.264 0-51 (default 23), VP8 4-63 (default 10).' } as const;
@@ -30,8 +31,8 @@ export const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
 export const round3 = (value: number) => Math.round(value * 1000) / 1000;
 const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
-function encoder(format: VideoFormat, crf: number | undefined, audioKbps = 128): string[] {
-  if (format === 'mp4') {
+export function encoder(format: VideoFormat, crf: number | undefined, audioKbps = 128): string[] {
+  if (format === 'mp4' || format === 'mov') {
     const q = crf === undefined ? 23 : checkNumber(crf, 0, 51, 'crf');
     return ['-c:v', 'libx264', '-preset', 'medium', '-crf', num(Math.round(q)), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', `${audioKbps}k`, '-movflags', '+faststart'];
   }
@@ -72,7 +73,7 @@ export async function render(platform: Platform, src: Loaded, plan: Plan): Promi
 
 export function done(src: Loaded, suffix: string, format: VideoFormat, bytes: Uint8Array, lines: string[], data: Record<string, unknown>): ToolResult {
   const file: FileData = { name: `${stem(src.file.name)}-${suffix}.${format}`, type: MIME[format], bytes };
-  return { text: [`${file.name}: ${format === 'mp4' ? 'MP4 (H.264' : 'WebM (VP8'}${src.info.audio && data.mute !== true ? (format === 'mp4' ? ', AAC)' : ', Opus)') : ', no audio)'}, ${size(bytes.length)}.`, ...lines].join('\n'), data: { name: file.name, format, ...data }, files: [file] };
+  return { text: [`${file.name}: ${format === 'webm' ? 'WebM (VP8' : `${format.toUpperCase()} (H.264`}${src.info.audio && data.mute !== true ? (format === 'webm' ? ', Opus)' : ', AAC)') : ', no audio)'}, ${size(bytes.length)}.`, ...lines].join('\n'), data: { name: file.name, format, ...data }, files: [file] };
 }
 
 /** Keep the size even (H.264 and VP8 in 4:2:0 need it): crop a pixel off an odd side. */
@@ -294,7 +295,11 @@ export const videoCompressToSize: Engine = {
 export const videoConvert: Engine = {
   id: 'video-convert',
   outputsFiles: true,
-  params: { input: inputParam, format: { ...formatParam, required: true }, crf: crfParam },
+  params: {
+    input: inputParam,
+    format: { type: 'enum', values: [...VIDEO_FORMATS, 'mov'], required: true, description: 'Output: mp4 (H.264 video, AAC audio), webm (VP8 video, Opus audio) or mov (H.264 and AAC in a QuickTime file, for Apple apps and editors).' },
+    crf: crfParam,
+  },
   async run(args, platform) {
     const src = await load(platform, args.input);
     const { displayWidth: w, displayHeight: h } = src.video;
