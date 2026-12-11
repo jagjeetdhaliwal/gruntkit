@@ -1266,3 +1266,89 @@ test('sunrise-sunset takes a city, or the visitor\'s location after a button pre
   await expect(page.locator('#f-place')).toHaveValue('40.7128, -74.0060');
   await expect(page.getByLabel('Output')).toContainText('sunrise: 05:25');
 });
+
+// ----- game night -----
+
+test('tally-counter counts with buttons and keys and keeps the count after a reload', async ({ page }) => {
+  await openPage(page, '/tally-counter');
+  const count = page.locator('.wa-tally');
+  await expect(count).toHaveText('0');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await count.click();
+  await page.keyboard.press('Space');
+  await expect(count).toHaveText('3');
+  await page.keyboard.press('ArrowDown');
+  await expect(count).toHaveText('2');
+  await page.getByLabel('Step').fill('5');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(count).toHaveText('7');
+  await page.reload();
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await expect(count).toHaveText('7');
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(count).toHaveText('0');
+  await expect(status(page)).toHaveText('Count reset to 0.');
+});
+
+test('scoreboard adds points, names the leader and remembers the scores', async ({ page }) => {
+  await openPage(page, '/scoreboard');
+  await expect(status(page)).toHaveText('All level on 0.');
+  await page.getByLabel('Name of player 1').fill('Reds');
+  await page.getByRole('button', { name: 'Add 3 to player 1' }).click();
+  await page.getByRole('button', { name: 'Add 2 to player 2' }).click();
+  await page.getByRole('button', { name: 'Take 1 from player 1' }).click();
+  await expect(status(page)).toHaveText('All level on 2.');
+  await page.getByRole('button', { name: 'Add 1 to player 1' }).click();
+  await expect(status(page)).toHaveText('Reds leads with 3.');
+  await page.getByLabel('Players or teams').selectOption('3');
+  await expect(page.getByLabel('Name of player 3')).toHaveValue('Player 3');
+  await page.reload();
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await expect(page.getByLabel('Score of player 1')).toHaveText('3');
+  await expect(page.getByLabel('Name of player 1')).toHaveValue('Reds');
+  await page.getByRole('button', { name: 'Reset scores' }).click();
+  await expect(page.getByLabel('Score of player 1')).toHaveText('0');
+});
+
+test('chess-clock runs each side in turn, adds the increment and flags at zero', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
+  await openPage(page, '/chess-clock');
+  await page.clock.pauseAt(new Date('2026-03-01T10:00:00Z'));
+  const white = page.getByRole('timer', { name: 'White time' });
+  const black = page.getByRole('timer', { name: 'Black time' });
+  await page.getByLabel('Minutes each').fill('1');
+  await page.getByLabel('Increment (seconds)').fill('2');
+  await expect(white).toHaveText('01:00');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.clock.runFor(10_000);
+  await expect(white).toHaveText('00:50');
+  await page.getByRole('button', { name: 'White: end my move' }).click();
+  await expect(white).toHaveText('00:52');
+  await expect(status(page)).toHaveText('Black to move.');
+  await page.clock.runFor(5_000);
+  await expect(black).toHaveText('00:55');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.clock.runFor(20_000);
+  await expect(black).toHaveText('00:55');
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await page.clock.runFor(56_000);
+  await expect(status(page)).toHaveText('Black is out of time.');
+});
+
+test('bingo-caller calls every number once and marks the board', async ({ page }) => {
+  await openPage(page, '/bingo-caller');
+  await expect(status(page)).toHaveText('0 of 75 called.');
+  const next = page.getByRole('button', { name: 'Call next number' });
+  for (let i = 0; i < 5; i++) await next.click();
+  await expect(status(page)).toHaveText('5 of 75 called.');
+  await expect(page.locator('.wa-bingo-cell[data-called="true"]')).toHaveCount(5);
+  await expect(page.locator('.wa-bingo-now')).toHaveText(/^[BINGO] \d{1,2}$/);
+  await page.getByLabel('Game').selectOption('90');
+  await expect(status(page)).toHaveText('0 of 90 called.');
+  for (let i = 0; i < 90; i++) await next.click();
+  await expect(status(page)).toHaveText('90 of 90 called.');
+  await expect(page.locator('.wa-bingo-cell[data-called="true"]')).toHaveCount(90);
+  await next.click();
+  await expect(status(page)).toHaveText('All 90 numbers have been called.');
+});

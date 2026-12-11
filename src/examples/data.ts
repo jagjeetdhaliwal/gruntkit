@@ -417,6 +417,7 @@ export const dataExamples: Examples = {
       expect: { text: 'id,n,day,e\n1,5,2024-01-01,only one\n2,5,2024-01-01,only one' },
       source: 'ranges of one value make the output deterministic',
     },
+    { title: 'fictional addresses and 555-01xx phone numbers', args: { fields: 'street:street; city:city; zip:zip; phone:phone', count: 2, format: 'csv' }, expect: { matches: '^street,city,zip,phone\\n(\\d+ [A-Za-z ]+ (Street|Avenue|Road|Lane|Drive|Court|Way|Place),[A-Za-z ]+,\\d{5},\\(\\d{3}\\) 555-01\\d\\d\\n?){2}$' } },
     { title: 'an unknown type is an error', args: { fields: 'x:color' }, expect: { error: 'unknown type "color"' } },
   ],
 

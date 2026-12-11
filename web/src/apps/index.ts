@@ -3,6 +3,7 @@ import { binauralBeats, dtmfGenerator, frequencySweep, metronome, noiseGenerator
 import { csvChart, csvStudio } from './csv.ts';
 import { clickSpeedMeta, flashcardsMeta, periodicTableMeta, symbolsMeta, typingTestMeta } from './everyday-meta.ts';
 import { fontPairing } from './fonts.ts';
+import { bingoCallerMeta, chessClockMeta, scoreboardMeta, tallyCounterMeta } from './games-meta.ts';
 import { httpClient } from './http.ts';
 import { browserInfo, keyboardTester } from './inspect.ts';
 import { jsonStudio, jsonViewer } from './json.ts';
@@ -46,4 +47,8 @@ export const apps: WebApp[] = [
   lazyApp(fullscreenClockMeta, async () => (await import('./clocks.ts')).fullscreenClock),
   lazyApp(eventCountdownMeta, async () => (await import('./clocks.ts')).eventCountdown),
   lazyApp(timesTablePracticeMeta, async () => (await import('./practice.ts')).timesTablePractice),
+  lazyApp(tallyCounterMeta, async () => (await import('./games.ts')).tallyCounter),
+  lazyApp(scoreboardMeta, async () => (await import('./games.ts')).scoreboard),
+  lazyApp(chessClockMeta, async () => (await import('./games.ts')).chessClock),
+  lazyApp(bingoCallerMeta, async () => (await import('./games.ts')).bingoCaller),
 ];

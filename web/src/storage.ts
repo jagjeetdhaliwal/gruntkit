@@ -10,6 +10,8 @@ export const KEYS = {
   favourites: `${PREFIX}favourites`,
   whiteboard: `${PREFIX}whiteboard`,
   flashcards: `${PREFIX}flashcards`,
+  tally: `${PREFIX}tally`,
+  scoreboard: `${PREFIX}scoreboard`,
 } as const;
 
 export const RECENT_LIMIT = 20;

@@ -27,6 +27,12 @@ const WORDS = ['lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur', 'adipisc
 // Domains reserved for documentation by RFC 2606, so no generated address is real.
 const DOMAINS = ['example.com', 'example.org', 'example.net'];
 
+// Made-up street and town names for fictional addresses.
+const STREETS = ['Maple', 'Oak', 'Cedar', 'Willow', 'Juniper', 'Larkspur', 'Hollow Pine', 'Brightwater', 'Quarry', 'Orchard', 'Kestrel', 'Lantern', 'Mill', 'Foxglove', 'Harbour', 'Saltmarsh', 'Copperleaf', 'Tinker'];
+const STREET_KINDS = ['Street', 'Avenue', 'Road', 'Lane', 'Drive', 'Court', 'Way', 'Place'];
+const TOWNS = ['Ashvale', 'Brindlemoor', 'Cobbleford', 'Dunmarrow', 'Elderwick', 'Fernhollow', 'Glimmerton', 'Hazelby', 'Ivybridge Falls', 'Juniper Bay', 'Kettlewood', 'Larkhaven', 'Millbrook Crossing', 'Northwold', 'Oakhurst Vale', 'Pebblecombe'];
+const AREA_CODES = ['201', '212', '305', '312', '404', '415', '503', '512', '602', '617', '702', '720', '808', '917'];
+
 type Value = string | number | boolean;
 type Generator = (row: number) => Value;
 
@@ -88,6 +94,11 @@ const types: Record<string, (args: string[], field: string) => Generator> = {
     const days = (end - start) / DAY + 1;
     return () => new Date(start + randomBelow(days) * DAY + randomBelow(86_400) * 1000).toISOString().replace('.000Z', 'Z');
   },
+  'street': () => () => `${1 + randomBelow(9899)} ${pick(STREETS)} ${pick(STREET_KINDS)}`,
+  'city': () => () => pick(TOWNS),
+  'zip': () => () => String(randomBelow(100_000)).padStart(5, '0'),
+  // 555-0100 to 555-0199 is set aside in the North American plan for fiction, so no number rings anyone.
+  'phone': () => () => `(${pick(AREA_CODES)}) 555-01${String(randomBelow(100)).padStart(2, '0')}`,
   'word': () => () => pick(WORDS),
   'sentence': () => () => {
     const words = Array.from({ length: 6 + randomBelow(7) }, () => pick(WORDS)).join(' ');
@@ -99,7 +110,7 @@ const types: Record<string, (args: string[], field: string) => Generator> = {
   },
 };
 
-const TYPE_HELP = 'id(start), uuid, first-name, last-name, full-name, email, username, int(min,max), float(min,max,decimals), boolean, date(from,to), datetime(from,to), word, sentence, enum(a,b,c)';
+const TYPE_HELP = 'id(start), uuid, first-name, last-name, full-name, email, username, street, city, zip, phone, int(min,max), float(min,max,decimals), boolean, date(from,to), datetime(from,to), word, sentence, enum(a,b,c)';
 
 function parseFields(spec: string): { name: string; make: Generator }[] {
   const lines = spec.split(/[\n;]/).map((line) => line.trim()).filter(Boolean);

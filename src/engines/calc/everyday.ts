@@ -181,15 +181,22 @@ export const fuelCost: Engine = {
       type: 'enum', values: ['l-per-100km', 'km-per-l', 'mpg'], default: 'l-per-100km',
       description: 'l-per-100km and km-per-l use kilometres and litres; mpg uses miles and gallons.',
     },
+    otherCosts: num('Other trip costs to share, such as tolls and parking.', 0),
+    people: num('People sharing the cost.', 1),
   },
-  run({ distance, efficiency, fuelPrice, efficiencyUnit }) {
+  run({ distance, efficiency, fuelPrice, efficiencyUnit, otherCosts, people }) {
     nonNegative('distance', distance);
     positive('efficiency', efficiency);
     nonNegative('fuelPrice', fuelPrice);
+    nonNegative('otherCosts', otherCosts);
+    need(Number.isInteger(people) && people >= 1, '"people" must be a whole number, 1 or more');
     const fuel = efficiencyUnit === 'l-per-100km' ? (distance * efficiency) / 100 : distance / efficiency;
+    const total = fuel * fuelPrice + otherCosts;
     return out({
       cost: money(fuel * fuelPrice), fuelUsed: clean(fuel), fuelUnit: efficiencyUnit === 'mpg' ? 'gallons' : 'litres',
       costPerDistanceUnit: distance > 0 ? clean((fuel * fuelPrice) / distance) : undefined,
+      totalCost: otherCosts > 0 ? money(total) : undefined,
+      perPerson: people > 1 ? money(total / people) : undefined,
     });
   },
 };

@@ -484,6 +484,11 @@ export const aliases: Alias[] = [
   { id: 'swagger-viewer', name: 'Swagger Viewer', target: 'openapi-viewer', blurb: 'List every endpoint in a Swagger or OpenAPI spec and check it for common mistakes.', keywords: ['swagger editor', 'swagger validator', 'openapi validator'] },
   { id: 'js-unminify', name: 'JavaScript Unminifier', target: 'js-beautifier', blurb: 'Lay minified JavaScript out over readable lines, with only whitespace changed.', keywords: ['unminify', 'deminify', 'readable js'] },
   { id: 'jsx-converter', name: 'HTML to React JSX Converter', target: 'html-to-jsx', blurb: 'Paste HTML and get JSX ready for a React component, with className, htmlFor and style objects.', keywords: ['html to react', 'convert html to jsx'] },
+  // Travel, sports and games
+  { id: 'trip-cost-split', name: 'Road Trip Cost Splitter', target: 'fuel-cost-calculator', preset: { people: 2 }, blurb: 'Share the fuel, tolls and parking of a road trip between the people in the car, worked out from the distance and fuel use.', keywords: ['split gas money', 'road trip cost', 'fuel cost per person', 'carpool cost', 'split petrol'] },
+  { id: 'random-address', name: 'Random Fictional Address Generator', target: 'mock-data-generator', preset: { fields: 'name:full-name\nstreet:street\ncity:city\nzip:zip', count: 5 }, blurb: 'Make made-up street addresses with invented town names, for test forms and mock-ups; none is meant to be a real place.', keywords: ['fake address', 'random address', 'test address', 'dummy address', 'fictional address'] },
+  { id: 'random-phone-number', name: 'Random Test Phone Number Generator', target: 'mock-data-generator', preset: { fields: 'phone:phone', count: 10, format: 'csv' }, blurb: 'Make US-style phone numbers in the 555-0100 to 555-0199 range, which is set aside for fiction, so no real line rings.', keywords: ['fake phone number', '555 number', 'test phone number', 'dummy phone number', 'fictional phone number'] },
+  { id: 'minecraft-circle', name: 'Circle Generator for Minecraft', target: 'block-circle-generator', blurb: 'Plan round towers and domes block by block: a circle or sphere of any width with the block count for each layer.', keywords: ['minecraft circle', 'minecraft sphere', 'block circle chart', 'round build', 'dome planner'] },
 ];
 
 const byId = new Map(aliases.map((alias) => [alias.id, alias]));
