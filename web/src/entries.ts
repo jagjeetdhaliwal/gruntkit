@@ -55,6 +55,9 @@ export const loaders: Record<string, () => Promise<Record<string, unknown>>> = {
   stats: () => import('../../src/tools/stats.ts'),
   science: () => import('../../src/tools/science.ts'),
   geo: () => import('../../src/tools/geo.ts'),
+  'config-formats': () => import('../../src/tools/config-formats.ts'),
+  'site-files': () => import('../../src/tools/site-files.ts'),
+  'source-code': () => import('../../src/tools/source-code.ts'),
 };
 
 export async function loadTool(id: string): Promise<Tool | undefined> {

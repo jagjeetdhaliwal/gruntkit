@@ -465,6 +465,14 @@ export const aliases: Alias[] = [
   { id: 'gpx-to-geojson', name: 'GPX to GeoJSON Converter', target: 'kml-to-geojson', preset: { to: 'geojson' }, blurb: 'Turn a GPX track, route or waypoints into GeoJSON for a web map, or GeoJSON back into GPX, with track times kept.', keywords: ['gpx to geojson', 'geojson to gpx', 'gps track to geojson', 'gpx for leaflet'] },
   { id: 'kmz-to-kml', name: 'KMZ to KML Converter', target: 'kml-to-geojson', preset: { to: 'kml' }, blurb: 'Unpack a KMZ from Google Earth into plain KML text, or open any KML, GPX or GeoJSON file as KML.', keywords: ['kmz to kml', 'unzip kmz', 'open kmz', 'extract kml'] },
   { id: 'jsonl-viewer', name: 'JSON Lines Viewer', target: 'json-studio', app: true, blurb: 'Open a JSON Lines (.jsonl or NDJSON) file, one record per line, and browse the records as a tree, search them and copy paths.', keywords: ['jsonl viewer', 'ndjson viewer', 'json lines', 'open jsonl file', 'jsonl to json'] },
+  // Site files, config formats and source code
+  { id: 'crontab-generator', name: 'Crontab Generator', target: 'cron-helper', blurb: 'Write a crontab schedule and check it: see it in words and the next times it will run.', keywords: ['crontab', 'cron schedule', 'cron builder', 'cron expression'] },
+  { id: 'jsonc-to-json', name: 'JSONC to JSON', target: 'json5-to-json', blurb: 'Strip the comments and trailing commas from JSON with comments, such as tsconfig.json, to get strict JSON.', keywords: ['json with comments', 'remove comments from json', 'tsconfig'] },
+  { id: 'ndjson-to-json', name: 'NDJSON to JSON', target: 'jsonl-to-json', blurb: 'Turn newline-delimited JSON (one value per line) into a single JSON array.', keywords: ['ndjson', 'newline delimited json'] },
+  { id: 'terraform-to-json', name: 'Terraform to JSON', target: 'hcl-to-json', blurb: 'Convert a Terraform .tf or .tfvars file to Terraform\'s JSON syntax.', keywords: ['tf to json', 'terraform json'] },
+  { id: 'swagger-viewer', name: 'Swagger Viewer', target: 'openapi-viewer', blurb: 'List every endpoint in a Swagger or OpenAPI spec and check it for common mistakes.', keywords: ['swagger editor', 'swagger validator', 'openapi validator'] },
+  { id: 'js-unminify', name: 'JavaScript Unminifier', target: 'js-beautifier', blurb: 'Lay minified JavaScript out over readable lines, with only whitespace changed.', keywords: ['unminify', 'deminify', 'readable js'] },
+  { id: 'jsx-converter', name: 'HTML to React JSX Converter', target: 'html-to-jsx', blurb: 'Paste HTML and get JSX ready for a React component, with className, htmlFor and style objects.', keywords: ['html to react', 'convert html to jsx'] },
 ];
 
 const byId = new Map(aliases.map((alias) => [alias.id, alias]));

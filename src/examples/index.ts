@@ -23,11 +23,14 @@ import { documentsExamples } from './documents.ts';
 import { everydayExamples } from './everyday.ts';
 import { moneyExamples } from './money.ts';
 
-const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples, everydayExamples, moneyExamples, writingExamples, datesExamples, spreadsheetExamples, codecsExamples, hashingExamples, authExamples, mathsExamples, imageFormatsExamples, pdfExtraExamples, statsExamples, scienceExamples, geoExamples];
+const all: Examples[] = [coreExamples, dataExamples, developerExamples, textExamples, calcExamples, convertExamples, designExamples, pdfExamples, filesExamples, imagesExamples, composeExamples, pdfRenderExamples, pdfSecurityExamples, pdfOfficeExamples, formatExamples, mediaExamples, numbersExamples, sheetsExamples, documentsExamples, everydayExamples, moneyExamples, writingExamples, datesExamples, spreadsheetExamples, codecsExamples, hashingExamples, authExamples, mathsExamples, imageFormatsExamples, pdfExtraExamples, statsExamples, scienceExamples, geoExamples, configFormatsExamples, siteFilesExamples, sourceCodeExamples];
 import { writingExamples } from './writing.ts';
 import { datesExamples } from './dates.ts';
 import { codecsExamples } from './codecs.ts';
 import { hashingExamples } from './hashing.ts';
+import { configFormatsExamples } from './config-formats.ts';
+import { siteFilesExamples } from './site-files.ts';
+import { sourceCodeExamples } from './source-code.ts';
 import { authExamples } from './auth.ts';
 import { mathsExamples } from './maths.ts';
 import { imageFormatsExamples } from './image-formats.ts';

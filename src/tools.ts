@@ -30,6 +30,9 @@ import { imageFormatsTools } from './tools/image-formats.ts';
 import { statsTools } from './tools/stats.ts';
 import { scienceTools } from './tools/science.ts';
 import { geoTools } from './tools/geo.ts';
+import { configFormatsTools } from './tools/config-formats.ts';
+import { siteFilesTools } from './tools/site-files.ts';
+import { sourceCodeTools } from './tools/source-code.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -45,6 +48,7 @@ export const groups: Record<string, Tool[]> = {
   maths: mathsTools,
   'image-formats': imageFormatsTools,
   stats: statsTools, science: scienceTools, geo: geoTools,
+  'config-formats': configFormatsTools, 'site-files': siteFilesTools, 'source-code': sourceCodeTools,
 };
 
 /** Every tool, in one list. */

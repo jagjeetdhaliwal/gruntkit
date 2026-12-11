@@ -1,0 +1,32 @@
+import { defineTool, type Tool } from '../registry.ts';
+import { metaTags, redirects, robotsGenerate, robotsTest, schemaMarkup, securityTxt, sharePreview, sitemapGenerate, webManifest } from '../engines/site/files.ts';
+
+export const siteFilesTools: Tool[] = [
+  defineTool(robotsGenerate, { id: 'robots-txt-generator', name: 'robots.txt Generator', category: 'developer',
+    description: 'Write a robots.txt: paths to keep crawlers out of, exceptions, sitemap links, an optional crawl delay, and a group that blocks known AI crawlers such as GPTBot, ClaudeBot, Google-Extended and CCBot.',
+    keywords: ['robots', 'crawler', 'seo', 'ai bots', 'gptbot', 'block ai', 'disallow'] }),
+  defineTool(robotsTest, { id: 'robots-txt-tester', name: 'robots.txt Tester', category: 'developer',
+    description: 'Check whether a crawler may fetch a path under a pasted robots.txt, following RFC 9309: the group naming the crawler wins over *, the longest matching rule decides, Allow wins a tie, and * and $ work as wildcards. Reports the deciding line.',
+    keywords: ['robots', 'blocked', 'crawler', 'seo', 'googlebot', 'disallow', 'rfc 9309'] }),
+  defineTool(sitemapGenerate, { id: 'sitemap-generator', name: 'Sitemap Generator', category: 'developer',
+    description: 'Build a sitemap.xml from a list of page URLs, each with an optional last-modified date; URLs are checked, escaped and de-duplicated, and more than 50,000 is an error, as the protocol allows no more.',
+    keywords: ['sitemap.xml', 'seo', 'xml sitemap', 'search console', 'urls'] }),
+  defineTool(metaTags, { id: 'meta-tag-generator', name: 'Meta Tag Generator', category: 'developer',
+    description: 'Write the <head> tags for a page: title, description, canonical link, Open Graph and X (Twitter) card tags, all escaped; warns when the title or description is longer than search results show.',
+    keywords: ['open graph', 'og tags', 'twitter card', 'seo', 'head', 'meta description'] }),
+  defineTool(sharePreview, { id: 'og-preview', name: 'Link Share Preview', category: 'developer',
+    description: 'Paste a page\'s HTML to see the link card social apps would build from its Open Graph and X tags, with the fallbacks they use, and warnings for a missing image, relative URLs and other gaps.',
+    keywords: ['open graph', 'og preview', 'twitter card', 'link preview', 'facebook', 'linkedin', 'debugger'] }),
+  defineTool(schemaMarkup, { id: 'schema-markup-generator', name: 'Schema Markup Generator', category: 'developer',
+    description: 'Write schema.org JSON-LD for an FAQ, breadcrumb trail, article, product, organisation or local business from simple lines of text, wrapped in a script tag ready for the page head.',
+    keywords: ['json-ld', 'structured data', 'rich results', 'faq schema', 'product schema', 'seo'] }),
+  defineTool(webManifest, { id: 'web-manifest-generator', name: 'Web App Manifest Generator', category: 'developer',
+    description: 'Write a site.webmanifest for an installable web app: names, start URL, display mode, colours and icons with their types and purposes; warns when the 192 and 512 pixel icons are missing.',
+    keywords: ['pwa', 'manifest.json', 'site.webmanifest', 'install', 'home screen', 'icons'] }),
+  defineTool(securityTxt, { id: 'security-txt-generator', name: 'security.txt Generator', category: 'developer',
+    description: 'Write a security.txt (RFC 9116) telling researchers how to report a vulnerability: contacts, the required Expires date, and optional key, policy and acknowledgement links; warns when it expires over a year ahead.',
+    keywords: ['rfc 9116', 'vulnerability disclosure', '.well-known', 'bug bounty', 'security contact'] }),
+  defineTool(redirects, { id: 'htaccess-redirects', name: 'Redirect Rules Generator', category: 'developer',
+    description: 'Turn a list of old and new paths into redirect rules for Apache .htaccess, nginx, Netlify or Cloudflare _redirects, or vercel.json, matching each old path exactly; a path redirected twice is an error.',
+    keywords: ['301 redirect', '.htaccess', 'nginx', 'site move', 'migration', 'netlify', 'vercel'] }),
+];
