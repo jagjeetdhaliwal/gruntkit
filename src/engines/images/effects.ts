@@ -288,7 +288,263 @@ const EFFECTS: Effect[] = [
       mapChannels(raster, (v) => factor * (v - 128) + 128 + shift);
     },
   },
+  {
+    key: 'glitch',
+    params: {
+      shift: { type: 'number', default: 6, description: 'RGB split in pixels, 0-200: red is moved left and blue right by this much' },
+      slices: { type: 'number', default: 10, description: 'Number of horizontal bands, 0-200, that are slid sideways by a random amount (up to 4 x shift, at least 4 pixels)' },
+      seed: { type: 'number', description: 'Whole number seed; the same seed gives the same bands. Random when omitted, and reported in the output' },
+    },
+    apply(raster, args) {
+      const shift = wholeNumber(args.shift, 'shift', 0, 200);
+      const slices = wholeNumber(args.slices, 'slices', 0, 200);
+      const seed = args.seed === undefined ? crypto.getRandomValues(new Uint32Array(1))[0]! : wholeNumber(args.seed, 'seed', 0, 0xffffffff);
+      const random = seededRandom(seed);
+      const { data, width, height } = raster;
+      const src = data.slice();
+      // Channel split: each output pixel takes red from `shift` to its right and blue from `shift` to its left (edges repeated).
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          data[i] = src[(y * width + Math.min(width - 1, x + shift)) * 4]!;
+          data[i + 2] = src[(y * width + Math.max(0, x - shift)) * 4 + 2]!;
+        }
+      }
+      // Bands: a random top, a height of 1-8% of the image, and an offset that wraps round the row.
+      const reach = Math.max(4, 4 * shift);
+      const row = new Uint8ClampedArray(width * 4);
+      for (let n = 0; n < slices; n++) {
+        const top = Math.floor(random() * height);
+        const tall = 1 + Math.floor(random() * Math.max(1, height * 0.08));
+        const offset = Math.round((random() * 2 - 1) * reach);
+        for (let y = top; y < Math.min(height, top + tall); y++) {
+          row.set(data.subarray(y * width * 4, (y + 1) * width * 4));
+          for (let x = 0; x < width; x++) {
+            const from = (((x - offset) % width) + width) % width;
+            data.set(row.subarray(from * 4, from * 4 + 4), (y * width + x) * 4);
+          }
+        }
+      }
+      return `Glitch seed ${seed}`;
+    },
+  },
+  {
+    key: 'oil-paint',
+    params: {
+      radius: { type: 'number', default: 4, description: 'Brush radius in pixels, 1-12: each pixel looks at the square of side 2 x radius + 1 around it' },
+      levels: { type: 'number', default: 20, description: 'Intensity levels, 2-256: fewer gives flatter, broader strokes' },
+    },
+    apply(raster, args) {
+      const radius = wholeNumber(args.radius, 'radius', 1, 12);
+      const levels = wholeNumber(args.levels, 'levels', 2, 256);
+      const { data, width, height } = raster;
+      const src = data.slice();
+      const bin = new Uint8Array(width * height);
+      for (let p = 0, i = 0; p < bin.length; p++, i += 4) bin[p] = Math.min(levels - 1, Math.floor((luma10k(src[i]!, src[i + 1]!, src[i + 2]!) / 2550000) * levels));
+      const count = new Int32Array(levels);
+      const sums = new Float64Array(levels * 3);
+      // Each pixel takes the mean colour of the most common intensity level in its neighbourhood (the lowest level wins a tie).
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          count.fill(0);
+          sums.fill(0);
+          for (let sy = Math.max(0, y - radius); sy <= Math.min(height - 1, y + radius); sy++) {
+            for (let sx = Math.max(0, x - radius); sx <= Math.min(width - 1, x + radius); sx++) {
+              const p = sy * width + sx;
+              const level = bin[p]!;
+              count[level]!++;
+              sums[level * 3]! += src[p * 4]!;
+              sums[level * 3 + 1]! += src[p * 4 + 1]!;
+              sums[level * 3 + 2]! += src[p * 4 + 2]!;
+            }
+          }
+          let best = 0;
+          for (let level = 1; level < levels; level++) if (count[level]! > count[best]!) best = level;
+          const i = (y * width + x) * 4;
+          data[i] = to8(sums[best * 3]! / count[best]!);
+          data[i + 1] = to8(sums[best * 3 + 1]! / count[best]!);
+          data[i + 2] = to8(sums[best * 3 + 2]! / count[best]!);
+        }
+      }
+    },
+  },
+  {
+    key: 'tilt-shift',
+    params: {
+      focus: { type: 'number', default: 55, description: 'Centre of the sharp band, as a percentage of the height from the top (0-100)' },
+      band: { type: 'number', default: 20, description: 'Height of the fully sharp band, as a percentage of the image height (0-100)' },
+      fade: { type: 'number', default: 25, description: 'Distance over which sharp turns fully blurred, as a percentage of the height (1-100)' },
+      blur: { type: 'number', default: 6, description: 'Gaussian sigma of the fully blurred areas, in pixels (0.5-50)' },
+      saturation: { type: 'number', default: 30, description: 'Extra colour saturation in percent (0-100), which adds to the toy-model look' },
+    },
+    apply(raster, args) {
+      const focus = percent(args.focus, 'focus');
+      const band = percent(args.band, 'band');
+      const fade = percent(args.fade, 'fade', 1, 100);
+      const sigma = inRange(args.blur, 'blur', 0.5, 50);
+      const boost = 1 + percent(args.saturation, 'saturation');
+      const { data, width, height } = raster;
+      const blurred: Raster = { data: data.slice(), width, height };
+      gaussianBlur(blurred, sigma);
+      for (let y = 0; y < height; y++) {
+        // Blend weight: 0 inside the band, rising linearly to 1 over the fade distance.
+        const away = Math.abs((y + 0.5) / height - focus) - band / 2;
+        const t = Math.min(1, Math.max(0, away / fade));
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          for (let c = 0; c < 4; c++) data[i + c] = to8(data[i + c]! + (blurred.data[i + c]! - data[i + c]!) * t);
+          const l = luma10k(data[i]!, data[i + 1]!, data[i + 2]!) / 10000;
+          for (let c = 0; c < 3; c++) data[i + c] = to8(l + (data[i + c]! - l) * boost);
+        }
+      }
+    },
+  },
+  {
+    key: 'pixel-sort',
+    params: {
+      direction: { type: 'enum', values: ['horizontal', 'vertical'], default: 'horizontal', description: 'Sort along rows or along columns' },
+      low: { type: 'number', default: 60, description: 'Pixels with Rec. 709 luma from low to high (0-255) are sorted; others stay put and break the runs' },
+      high: { type: 'number', default: 220, description: 'Upper luma limit of the pixels that are sorted (0-255)' },
+      order: { type: 'enum', values: ['ascending', 'descending'], default: 'ascending', description: 'ascending puts dark pixels first (left or top) in each run' },
+    },
+    apply(raster, args) {
+      const low = inRange(args.low, 'low', 0, 255);
+      const high = inRange(args.high, 'high', 0, 255);
+      if (low > high) throw new ToolError('"low" must not be above "high"');
+      const { data, width, height } = raster;
+      const vertical = args.direction === 'vertical';
+      const [lines, length] = vertical ? [width, height] : [height, width];
+      const sign = args.order === 'descending' ? -1 : 1;
+      let runs = 0;
+      for (let line = 0; line < lines; line++) {
+        const index = (k: number) => (vertical ? k * width + line : line * width + k) * 4;
+        let k = 0;
+        while (k < length) {
+          const inRun = (at: number) => { const i = index(at); const l = luma10k(data[i]!, data[i + 1]!, data[i + 2]!) / 10000; return l >= low && l <= high; };
+          if (!inRun(k)) { k++; continue; }
+          let end = k;
+          while (end < length && inRun(end)) end++;
+          if (end - k > 1) {
+            runs++;
+            const pixels = [];
+            for (let at = k; at < end; at++) { const i = index(at); pixels.push({ px: data.slice(i, i + 4), l: luma10k(data[i]!, data[i + 1]!, data[i + 2]!) }); }
+            pixels.sort((a, b) => sign * (a.l - b.l));
+            pixels.forEach((pixel, n) => data.set(pixel.px, index(k + n)));
+          }
+          k = end;
+        }
+      }
+      return `Sorted ${runs} run${runs === 1 ? '' : 's'}`;
+    },
+  },
+  {
+    key: 'chromatic-aberration',
+    params: { amount: { type: 'number', default: 4, description: 'Fringe width at the corners in pixels, 0-100: red is scaled outwards from the centre and blue inwards by this much' } },
+    apply(raster, args) {
+      const amount = inRange(args.amount, 'amount', 0, 100);
+      const { data, width, height } = raster;
+      const src = data.slice();
+      const cx = width / 2;
+      const cy = height / 2;
+      const k = amount / Math.max(1, Math.hypot(cx, cy));
+      // Bilinear sample of one channel at (x, y) in pixel-centre coordinates, edges repeated.
+      const sample = (x: number, y: number, c: number) => {
+        const fx = Math.min(width - 1, Math.max(0, x - 0.5));
+        const fy = Math.min(height - 1, Math.max(0, y - 0.5));
+        const x0 = Math.floor(fx);
+        const y0 = Math.floor(fy);
+        const x1 = Math.min(width - 1, x0 + 1);
+        const y1 = Math.min(height - 1, y0 + 1);
+        const [tx, ty] = [fx - x0, fy - y0];
+        const at = (px: number, py: number) => src[(py * width + px) * 4 + c]!;
+        return (at(x0, y0) * (1 - tx) + at(x1, y0) * tx) * (1 - ty) + (at(x0, y1) * (1 - tx) + at(x1, y1) * tx) * ty;
+      };
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const dx = x + 0.5 - cx;
+          const dy = y + 0.5 - cy;
+          const i = (y * width + x) * 4;
+          data[i] = to8(sample(cx + dx * (1 - k), cy + dy * (1 - k), 0));
+          data[i + 2] = to8(sample(cx + dx * (1 + k), cy + dy * (1 + k), 2));
+        }
+      }
+    },
+  },
+  {
+    key: 'dither',
+    params: {
+      palette: { type: 'string', default: 'bw', description: 'Colours to use: bw (black and white), grey4, grey16, eink7 (black, white, green, blue, red, yellow, orange), or a list of hex colours joined by commas such as #000000,#ffffff,#ff0000' },
+      method: { type: 'enum', values: ['floyd-steinberg', 'atkinson', 'ordered', 'none'], default: 'floyd-steinberg', description: 'floyd-steinberg and atkinson spread each pixel\'s error to later neighbours (left to right, top to bottom); ordered adds a 4x4 Bayer threshold; none picks the nearest colour' },
+    },
+    apply(raster, args) {
+      const palette = ditherPalette(String(args.palette));
+      const { data, width, height } = raster;
+      // Work on the picture as it looks on white, so transparent areas become white and the result is opaque.
+      const work = new Float32Array(width * height * 3);
+      for (let p = 0; p < width * height; p++) {
+        const a = data[p * 4 + 3]! / 255;
+        for (let c = 0; c < 3; c++) work[p * 3 + c] = data[p * 4 + c]! * a + 255 * (1 - a);
+      }
+      const nearest = (r: number, g: number, b: number) => {
+        let best = 0;
+        let bestDistance = Infinity;
+        palette.forEach((colour, n) => {
+          const d = (colour[0] - r) ** 2 + (colour[1] - g) ** 2 + (colour[2] - b) ** 2;
+          if (d < bestDistance) { bestDistance = d; best = n; }
+        });
+        return palette[best]!;
+      };
+      const spread: [number, number, number][] = args.method === 'floyd-steinberg'
+        ? [[1, 0, 7 / 16], [-1, 1, 3 / 16], [0, 1, 5 / 16], [1, 1, 1 / 16]]
+        : args.method === 'atkinson' ? [[1, 0, 1 / 8], [2, 0, 1 / 8], [-1, 1, 1 / 8], [0, 1, 1 / 8], [1, 1, 1 / 8], [0, 2, 1 / 8]] : [];
+      const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+      // Ordered dithering offsets each channel by up to half the typical gap between palette colours:
+      // the mean distance from each colour to its nearest other colour, per channel (divided by sqrt 3).
+      const gap = palette.reduce((sum, a) => sum + Math.min(...palette.filter((b) => b !== a).map((b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]))), 0) / palette.length / Math.sqrt(3);
+      const counts = new Map<string, number>();
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const p = y * width + x;
+          let [r, g, b] = [work[p * 3]!, work[p * 3 + 1]!, work[p * 3 + 2]!];
+          if (args.method === 'ordered') {
+            const offset = ((bayer[(y % 4) * 4 + (x % 4)]! + 0.5) / 16 - 0.5) * gap;
+            r += offset; g += offset; b += offset;
+          }
+          const chosen = nearest(r, g, b);
+          data.set([chosen[0], chosen[1], chosen[2], 255], p * 4);
+          const key = chosen.join(',');
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+          if (spread.length === 0) continue;
+          const error = [work[p * 3]! - chosen[0], work[p * 3 + 1]! - chosen[1], work[p * 3 + 2]! - chosen[2]];
+          for (const [ox, oy, weight] of spread) {
+            const nx = x + ox;
+            const ny = y + oy;
+            if (nx < 0 || nx >= width || ny >= height) continue;
+            const q = (ny * width + nx) * 3;
+            for (let c = 0; c < 3; c++) work[q + c]! += error[c]! * weight;
+          }
+        }
+      }
+      return `Dithered to ${palette.length} colours; ${counts.size} of them used`;
+    },
+  },
 ];
+
+const NAMED_PALETTES: Record<string, string[]> = {
+  bw: ['#000000', '#ffffff'],
+  grey4: ['#000000', '#555555', '#aaaaaa', '#ffffff'],
+  grey16: Array.from({ length: 16 }, (_, n) => `#${(n * 17).toString(16).padStart(2, '0').repeat(3)}`),
+  eink7: ['#000000', '#ffffff', '#00ff00', '#0000ff', '#ff0000', '#ffff00', '#ff8000'],
+};
+
+/** A named palette or a comma-separated list of hex colours. */
+export function ditherPalette(text: string): [number, number, number][] {
+  const named = NAMED_PALETTES[text.trim().toLowerCase()];
+  const list = named ?? text.split(/[,\s]+/).filter(Boolean);
+  if (list.length < 2) throw new ToolError(`Palette "${text}" needs at least two colours; use bw, grey4, grey16, eink7, or hex colours joined by commas`);
+  if (list.length > 256) throw new ToolError('A palette can have at most 256 colours');
+  return list.map((colour) => { const [r, g, b] = rgba(colour, 'palette colour'); return [r, g, b]; });
+}
 
 const byKey = new Map(EFFECTS.map((effect) => [effect.key, effect]));
 

@@ -72,19 +72,23 @@ export function indexFrame(image: ImageData): GifFrame {
   return { palette, indices, transparent, reduced };
 }
 
-export function buildGif(width: number, height: number, frames: readonly GifFrame[], delayMs: number, loop: boolean): Uint8Array {
+/** `delayMs` is one delay for every frame, or one per frame. */
+export function buildGif(width: number, height: number, frames: readonly GifFrame[], delayMs: number | readonly number[], loop: boolean | number): Uint8Array {
+  // `loop` is true (forever), false (once) or a number of plays, 0 meaning forever.
+  const plays = loop === true ? 0 : loop === false ? 1 : loop;
   const out: number[] = [];
   const word = (value: number) => out.push(value & 0xff, (value >> 8) & 0xff);
   for (const ch of 'GIF89a') out.push(ch.charCodeAt(0));
   word(width); word(height);
   out.push(0x70, 0, 0); // no global palette, 8 bits of colour resolution; background index; aspect ratio
-  if (loop && frames.length > 1) {
+  if (plays !== 1 && frames.length > 1) {
     out.push(0x21, 0xff, 11);
     for (const ch of 'NETSCAPE2.0') out.push(ch.charCodeAt(0));
-    out.push(3, 1, 0, 0, 0); // loop count 0 = forever
+    const repeats = plays === 0 ? 0 : Math.min(plays - 1, 65535);
+    out.push(3, 1, repeats & 0xff, repeats >> 8, 0); // repeats after the first play; 0 = forever
   }
-  const delay = Math.round(delayMs / 10);
-  for (const frame of frames) {
+  frames.forEach((frame, index) => {
+    const delay = Math.round((typeof delayMs === 'number' ? delayMs : delayMs[index] ?? 100) / 10);
     const entries = frame.palette.length + (frame.transparent >= 0 ? 1 : 0);
     let bits = 1;
     while ((1 << bits) < entries) bits++;
@@ -108,7 +112,7 @@ export function buildGif(width: number, height: number, frames: readonly GifFram
       for (const byte of chunk) out.push(byte);
     }
     out.push(0);
-  }
+  });
   out.push(0x3b);
   return Uint8Array.from(out);
 }
