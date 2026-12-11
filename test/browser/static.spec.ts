@@ -25,6 +25,7 @@ export const APP_IDS = [
   'times-table-practice',
   'tally-counter', 'scoreboard', 'chess-clock', 'bingo-caller',
   'ruler', 'protractor', 'reading-ruler', 'responsive-tester',
+  'epub-reader', 'comic-reader', 'model-viewer-3d',
 ];
 
 const unescape = (text: string) => text.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
