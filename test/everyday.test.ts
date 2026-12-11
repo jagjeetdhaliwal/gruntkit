@@ -93,3 +93,13 @@ test('glitch text removes back to the input', async () => {
     assert.equal((await runTool(tool('glitch-text-remover'), { input: glitched })).text, input);
   }
 });
+
+test('the ENABLE word list decodes to 172,823 sorted lower-case words', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { decodeWords } = await import('../src/engines/everyday/words.ts');
+  const words = decodeWords(await readFile(new URL('../src/data/words.txt', import.meta.url), 'utf8'));
+  assert.equal(words.length, 172_823);
+  assert.deepEqual(words.slice(0, 3), ['aa', 'aah', 'aahed']);
+  assert.equal(words[words.length - 1], 'zyzzyvas');
+  assert.ok(words.every((w, i) => /^[a-z]+$/.test(w) && (i === 0 || words[i - 1]! < w)));
+});

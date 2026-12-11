@@ -68,6 +68,37 @@ export const everydayExamples: Examples = {
     { title: 'no author and no date', args: { title: 'Anonymous Tales', publisher: 'Old House' }, expect: { text: 'Anonymous Tales. (n.d.). Old House.\n\nIn text: (Anonymous Tales, n.d.)' }, source: 'APA 7: title moves to the author position' },
     { title: 'a date must be YYYY, YYYY-MM or YYYY-MM-DD', args: { title: 'X', date: '2020-02-30' }, expect: { error: 'no day 30' } },
   ],
+  'word-unscrambler': [
+    {
+      title: 'anagrams, common words first',
+      args: { letters: 'listen', useAll: true },
+      expect: { text: '6 letters (6): listen, silent, enlist | rarer: tinsel, inlets, elints', data: { count: 6 } },
+      source: 'ENABLE word list; checked by hand that each uses e, i, l, n, s, t once',
+    },
+    {
+      title: 'a blank tile, words starting with c',
+      args: { letters: 'ca?', length: 3, startsWith: 'c' },
+      expect: { text: '3 letters (9): can, car, cat, cab, cap, cam, cad | rarer: caw, cay' },
+      source: 'ENABLE word list',
+    },
+    { title: 'two-letter words too', args: { letters: 'tea', minLength: 2 }, expect: { text: '3 letters (5): eat, tea, ate, tae, eta\n2 letters (4): at, et, ae, ta' }, source: 'ENABLE word list' },
+    { title: 'only letters and ?', args: { letters: 'ab1' }, expect: { error: '"letters"' } },
+  ],
+  'wordle-helper': [
+    {
+      args: { guesses: 'crane ybbbb\nmoist bgbbb' },
+      expect: { text: 'Candidates (6): vouch, pouch, pooch, hooch | rarer: jocko, pocky', data: { count: 6 } },
+      source: 'ENABLE word list; checked by hand: c in the word but not first, o second, none of r, a, n, e, m, i, s, t',
+    },
+    {
+      title: 'a grey copy of a green letter means only one',
+      args: { guesses: 'speed bbbgb\nabbey bbbgy' },
+      expect: { text: 'Candidates (11): flyer, foyer, fryer | rarer: hymen, yokel, coyer, toyer, tuyer, twyer, wryer, xylem' },
+      source: 'ENABLE word list; checked by hand: one e, fourth; y in the word but not fifth',
+    },
+    { title: 'simple fields', args: { pattern: '?ight', absent: 'lnrfs' }, expect: { text: 'Candidates (7): might, eight, tight | rarer: wight, bight, dight, hight' }, source: 'ENABLE word list' },
+    { title: 'marks must match the word length', args: { guesses: 'crane byg' }, expect: { error: 'crane byg' } },
+  ],
   'secret-santa': [
     { args: { names: SANTA, seed: 'xmas' }, expect: { text: 'Ada → Bob\nBob → Cy\nCy → Dee\nDee → Ada\n\nSeed: xmas' }, source: 'seeded draw; checked: nobody draws themselves' },
     { title: 'partners excluded, one loop', args: { names: SANTA, exclusions: 'Ada: Bob', oneCircle: true, seed: 'xmas' }, expect: { text: 'Ada → Cy\nBob → Dee\nCy → Bob\nDee → Ada\n\nSeed: xmas' }, source: 'seeded draw; checked: Ada and Bob never draw each other, one loop Ada-Cy-Bob-Dee' },

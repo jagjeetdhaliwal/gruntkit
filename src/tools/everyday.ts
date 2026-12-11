@@ -6,6 +6,7 @@ import { elementLookup } from '../engines/everyday/elements.ts';
 import { glitchText } from '../engines/everyday/glitch.ts';
 import { listJoin, removeLineBreaks } from '../engines/everyday/lists.ts';
 import { symbolSearch } from '../engines/everyday/symbols.ts';
+import { wordleHelp, wordUnscramble } from '../engines/everyday/words.ts';
 
 export const everydayTools: Tool[] = [
   // Text
@@ -30,6 +31,14 @@ export const everydayTools: Tool[] = [
   defineTool(citation, { id: 'citation-generator', name: 'Citation Generator', category: 'text',
     description: 'Format a reference for a book, journal article or web page in APA 7, MLA 9, Chicago or Harvard style from the details you type, with the in-text form. Nothing is looked up online.',
     keywords: ['reference', 'bibliography', 'apa', 'mla', 'chicago', 'harvard', 'works cited', 'cite'] }),
+
+  // Word games
+  defineTool(wordUnscramble, { id: 'word-unscrambler', name: 'Word Unscrambler', category: 'text',
+    description: 'List the English words you can make from a set of letters, with ? for a blank, grouped by length and common words first; filter by length, start, end, contents or a pattern. Uses the ENABLE word list.',
+    keywords: ['anagram', 'unscramble', 'scrabble', 'words with friends', 'letters', 'word finder'] }),
+  defineTool(wordleHelp, { id: 'wordle-helper', name: 'Wordle Helper', category: 'text',
+    description: 'List the words that fit your Wordle clues (green, yellow and grey letters), common words first. Candidates come from a general English word list (ENABLE), not Wordle\'s own answer list.',
+    keywords: ['wordle', 'wordle solver', 'five letter words', 'word puzzle', 'hints'] }),
 
   // Draws, teams and tournaments
   defineTool(secretSanta, { id: 'secret-santa', name: 'Secret Santa Generator', category: 'utilities',

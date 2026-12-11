@@ -21,7 +21,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node -e \"require('node:fs').cpSync('src/data', 'dist/data', { recursive: true })\"",
     "catalog": "node scripts/build-catalog.ts",
     "test": "node --test \"test/*.test.ts\"",
     "test:browser": "playwright test",

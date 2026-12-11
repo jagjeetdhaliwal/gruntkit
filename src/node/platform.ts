@@ -1,5 +1,6 @@
 // The Node implementation of the platform layer. Graphics come from
 // @napi-rs/canvas, which implements the Canvas 2D API natively.
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { ToolError } from '../errors.ts';
 import type { Graphics, PdfAssets, PdfReader, Platform, Surface } from '../platform.ts';
@@ -69,7 +70,9 @@ export function nodePlatform(): Promise<Platform> {
     const media = nodeMedia();
     // Breach checks go straight to Have I Been Pwned, with padding, and only when asked for.
     const pwnedRange = (prefix: string) => fetchPwnedRange(prefix);
-    return graphics ? { graphics, pdfReader, media, pwnedRange, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange };
+    // The word list sits in src/data (dist/data once built) beside this file's folder.
+    const wordList = () => readFile(new URL('../data/words.txt', import.meta.url), 'utf8');
+    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList };
   });
   return cached;
 }

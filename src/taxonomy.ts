@@ -100,7 +100,7 @@ export const SECTIONS: Section[] = [
       group('fancy', 'Fancy text', 'fancy-text-generator=Fancy text, bold-text-generator=Bold, italic-text-generator=Italic, cursive-text-generator=Cursive, strikethrough-text=Strikethrough, upside-down-text=Upside down, small-caps-text=Small caps, bubble-text=Bubble'),
       group('symbols', 'Symbols & glitch text', 'symbols-copy-paste=Symbols to copy, symbol-search=Find a symbol, glitch-text=Glitch text, glitch-text-remover=Remove glitch text'),
       group('lists', 'Lists & line breaks', 'remove-line-breaks=Remove line breaks, list-to-comma=List to commas, comma-to-list=Commas to list'),
-      group('study', 'Study & practice', 'citation-generator=Citation, flashcards=Flashcards, typing-test=Typing test'),
+      group('study', 'Study & practice', 'citation-generator=Citation, flashcards=Flashcards, typing-test=Typing test, word-unscrambler=Unscramble words, wordle-helper=Wordle helper'),
     ],
   },
   {
