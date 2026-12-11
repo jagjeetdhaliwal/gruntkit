@@ -44,6 +44,23 @@ test('an alias runs its tool with its preset, and the caller can override it', a
   assert.match((await runOnNode(csv.tool, { ...csv.preset, count: 1 })).text, /^id,name,email\n/);
 });
 
+test('unit, date and money aliases give the answer their name promises', async () => {
+  const run = async (id: string, args: Record<string, unknown>) => {
+    const found = resolveTool(id)!;
+    return runOnNode(found.tool, { ...found.preset, ...args });
+  };
+  assert.match((await run('kg-to-lbs', { value: 1 })).text, /= 2\.20462262185 lb/);
+  assert.match((await run('fahrenheit-to-celsius', { value: 212 })).text, /= 100 C/);
+  assert.match((await run('inches-to-cm', { value: 1 })).text, /= 2\.54 cm/);
+  assert.equal((await run('binary-to-text', { input: '01001000 01101001' })).text, 'Hi');
+  assert.equal((await run('hourly-to-salary', { amount: 25 })).data && ((await run('hourly-to-salary', { amount: 25 })).data as { annual: number }).annual, 52000);
+  // "today" is read in UTC by the engine; the website fills in the visitor's own date instead.
+  const today = new Date().toISOString().slice(0, 10);
+  const ninety = new Date(Date.parse(`${today}T00:00:00Z`) + 90 * 86_400_000).toISOString().slice(0, 10);
+  assert.equal(((await run('90-days-from-today', {})).data as { date: string }).date, ninety);
+  assert.match((await run('pst-to-est', { input: '2026-07-01T09:00' })).text, /America\/New_York\s+2026-07-01T12:00:00-04:00/);
+});
+
 test('searching by an alias name finds the tool', () => {
   assert.equal(searchTools(tools, 'word counter')[0]?.id, 'text-stats');
   assert.equal(searchTools(tools, 'webp to png')[0]?.id, 'image-to-png');

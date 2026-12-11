@@ -76,7 +76,8 @@ const PAST_PAUSE = 1200;
 
 test('short queries, and longer ones with strong local matches, never leave the device', async ({ page }) => {
   const calls = watchSearch(page);
-  await page.route('**/api/search', (route) => route.fulfill(answer('image-compress')));
+  // A tool that is not among the local matches for "make it smaller", so the suggestion is shown.
+  await page.route('**/api/search', (route) => route.fulfill(answer('image-resize')));
   await openPage(page, '/');
   for (const query of ['resize', 'merge pdf', 'make it smaller', 'webp to png', 'json to csv']) {
     await hero(page).fill(query);
@@ -177,7 +178,7 @@ test('when the search service fails, one quiet line says so and the local matche
   await page.route('**/api/search', (route) => failures[next++ % failures.length]!(route));
   await openPage(page, '/');
   await page.keyboard.press('Control+k');
-  for (const [i, query] of ['compress a photo', 'shrink a pdf', 'count words in text'].entries()) {
+  for (const [i, query] of ['make it smaller', 'shrink a pdf', 'count words in text'].entries()) {
     await paletteInput(page).fill(query);
     await expect(suggestions(page).getByText('Suggestions are unavailable right now.')).toBeVisible();
     expect(calls).toHaveLength(i + 1);

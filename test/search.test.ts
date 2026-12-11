@@ -15,11 +15,11 @@ test('searchScored ranks like searchTools and keeps the unboosted score', () => 
 });
 
 test('a query whose best match hits ids, names or keywords is strong', () => {
-  for (const query of ['webp to png', 'merge pdf files', 'json to csv', 'extract audio from video']) assert.equal(weak(query), false, query);
+  for (const query of ['webp to png', 'merge pdf files', 'json to csv', 'extract audio from video', 'compress a photo']) assert.equal(weak(query), false, query);
 });
 
 test('no match, or a best match found mostly in descriptions, is weak', () => {
-  for (const query of ['my holiday photo is too big to email', 'make my picture smaller', 'compress a photo', 'count words in text']) assert.equal(weak(query), true, query);
+  for (const query of ['my holiday photo is too big to email', 'make my picture smaller', 'shrink a picture for my passport form', 'count words in text']) assert.equal(weak(query), true, query);
   assert.equal(weakMatches([], ''), true);
 });
 

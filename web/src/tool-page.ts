@@ -30,8 +30,17 @@ const toFileData = async (file: File): Promise<FileData> => ({ name: file.name, 
 
 interface Field { key: string; param: Param; el: HTMLElement; control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement; read: () => unknown }
 
+/** Today's date where the visitor is, as YYYY-MM-DD. */
+function localToday(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 function field(key: string, declared: Param, preset?: unknown): Field {
   // An alias page starts from the defaults its name implies (json-sort-keys ticks sortKeys).
+  // A preset of "today" is shown as the visitor's own date: the engines read "today" in UTC,
+  // which is already tomorrow in the evening in the Americas.
+  if (preset === 'today' && declared.type === 'string') preset = localToday();
   const param: Param = preset === undefined ? declared : { ...declared, default: preset as Param['default'] };
   const id = `f-${key}`;
   const hint = h('span', { className: 'hint', id: `${id}-hint`, textContent: param.description });
@@ -65,7 +74,7 @@ function field(key: string, declared: Param, preset?: unknown): Field {
   }
   let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
   if (param.type === 'enum') input = h('select', { id }, ...param.values!.map((value) => h('option', { value, textContent: value, selected: value === param.default })));
-  else if (param.type === 'text') input = h('textarea', { id, spellcheck: false });
+  else if (param.type === 'text') input = h('textarea', { id, spellcheck: false, value: preset === undefined ? '' : String(preset) });
   else input = h('input', { id, type: param.type === 'number' ? 'number' : 'text', value: param.default === undefined ? '' : String(param.default) });
   input.setAttribute('aria-describedby', hint.id);
   if (param.required) input.required = true;

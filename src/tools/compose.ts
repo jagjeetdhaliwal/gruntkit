@@ -76,7 +76,7 @@ export const composeTools: Tool[] = [
     keywords: ['watermark', 'logo', 'copyright', 'stamp', 'overlay', 'brand'] }),
   defineTool(meme, { id: 'meme-generator', name: 'Meme Generator', category: 'images',
     description: 'Draw classic meme captions on an image: bold outlined capitals centred at the top and bottom, wrapped and sized to fit; returns the captioned file.',
-    keywords: ['meme', 'top text', 'bottom text', 'caption', 'funny'] }),
+    keywords: ['meme', 'meme maker', 'make a meme', 'top text', 'bottom text', 'caption', 'funny', 'impact font'] }),
   defineTool(caption, { id: 'add-caption', name: 'Add Caption', category: 'images',
     description: 'Add a caption in a band below or above an image, extending the canvas so the picture is not covered; returns the captioned file and the band position.',
     keywords: ['caption', 'label', 'subtitle', 'text below image', 'annotation'] }),

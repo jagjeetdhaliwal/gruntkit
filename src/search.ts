@@ -87,7 +87,7 @@ export const STRONG_PER_WORD = 3;
  * id, 4 on the name, 3 on a keyword and 1 on the description (partial hits score
  * less), so the best match is strong when its words average at least an exact
  * keyword hit (3 points). Below that, the words mostly landed in descriptions or
- * only partly matched ("compress a photo" finds remove-metadata first), and with no
+ * only partly matched ("shrink a pdf" finds pdf-compress through one keyword and a word of its id), and with no
  * match at all the result is weak too. The recently-used boost is not counted.
  */
 export function weakMatches(matches: readonly Match<unknown>[], query: string): boolean {

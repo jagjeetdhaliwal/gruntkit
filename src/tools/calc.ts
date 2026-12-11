@@ -43,7 +43,7 @@ export const calcTools: Tool[] = [
     keywords: ['permutations', 'big integer'] }),
   defineTool(fraction, { id: 'fraction-calculator', name: 'Fraction Calculator', category: 'utilities',
     description: 'Add, subtract, multiply, divide or simplify fractions exactly; returns the result in lowest terms, as a mixed number and as a decimal.',
-    keywords: ['rational', 'numerator', 'denominator', 'mixed number', 'reduce'] }),
+    keywords: ['rational', 'numerator', 'denominator', 'mixed number', 'reduce', 'add fractions', 'simplify fractions', 'fraction to decimal'] }),
   defineTool(gcdLcm, { id: 'gcd-lcm', name: 'GCD and LCM Calculator', category: 'utilities',
     description: 'Greatest common divisor (Euclid) and least common multiple of two or more whole numbers of any size, exactly; values beyond 2^53 are returned as strings.',
     keywords: ['greatest common divisor', 'least common multiple', 'hcf', 'gcf'] }),

@@ -40,7 +40,7 @@ export const convertTools: Tool[] = [
 
   defineTool(timeCalc, { id: 'time-calculator', name: 'Time Calculator', category: 'utilities',
     description: 'Add and subtract durations written as H:MM:SS or with units ("1h 30m + 45m - 20s"); returns the total as hours:minutes:seconds and as total seconds, minutes and hours.',
-    keywords: ['duration', 'hours', 'minutes', 'sum', 'timesheet'] }),
+    keywords: ['duration', 'hours', 'minutes', 'sum', 'timesheet', 'add time', 'hours and minutes calculator', 'add hours'] }),
   defineTool(dateDifference, { id: 'date-difference', name: 'Date Difference', category: 'utilities',
     description: 'Count the time between two calendar dates: total days and weeks, plus years, months and days where whole months are stepped from the earlier date (a day past a month\'s end counts as its last day).',
     keywords: ['days between', 'age', 'interval', 'calendar'] }),
@@ -83,7 +83,7 @@ export const convertTools: Tool[] = [
     keywords: ['choose', 'shuffle', 'winner', 'raffle', 'sample'] }),
   defineTool(dice, { id: 'dice-roller', name: 'Dice Roller', category: 'utilities',
     description: 'Roll fair dice written in dice notation such as "2d6+3" or "d20"; returns every individual roll and the total.',
-    keywords: ['d20', 'd6', 'rpg', 'roll'] }),
+    keywords: ['d20', 'd6', 'rpg', 'roll', 'roll dice', 'roll a die', 'virtual dice', 'dnd dice'] }),
   defineTool(coin, { id: 'coin-flip', name: 'Coin Flip', category: 'utilities',
     description: 'Flip a fair coin one or more times; returns heads or tails for each flip and the counts.',
     keywords: ['heads', 'tails', 'toss'] }),
