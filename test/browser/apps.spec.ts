@@ -1418,7 +1418,10 @@ test('responsive-tester shows the HTML at each chosen width in sandboxed frames'
   await page.getByLabel('Desktop 1280').uncheck();
   await expect(status(page)).toHaveText('Showing 2 widths.');
   await expect(page.getByTitle('Preview at 1280 pixels wide')).toHaveCount(0);
+});
+
 // ----- e-books, comics and 3D -----
+
 function makeEpub(): Buffer {
   const page = (body: string) => strToU8(`<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title><link rel="stylesheet" href="../book.css"/></head><body>${body}</body></html>`);
   return Buffer.from(zipSync({
@@ -1432,6 +1435,7 @@ function makeEpub(): Buffer {
     'OPS/text/b.xhtml': page('<h1>Low water</h1><p id="ebb">The sea went out.</p>'),
   }));
 }
+
 test('epub-reader shows a book, follows its links and keeps scripts out', async ({ page, problems }) => {
   // The book frame is sandboxed without scripts; Chromium logs that when the test inspects the frame.
   problems.allow.push(/Blocked script execution in 'about:(blank|srcdoc)'/);
@@ -1449,10 +1453,13 @@ test('epub-reader shows a book, follows its links and keeps scripts out', async 
   await expect(book.getByText('The sea went out.')).toBeVisible();
   await expect(page.getByText('Section 2 of 2')).toBeVisible();
   await page.getByRole('button', { name: 'Previous' }).click();
+  await expect(book.getByRole('heading', { name: 'High water' })).toBeVisible();
   await page.getByLabel('Page colours').selectOption('dark');
   await expect(book.locator('html')).toHaveCSS('background-color', 'rgb(22, 22, 22)');
   await page.getByLabel('EPUB file').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('plain') });
   await expect(status(page)).toHaveText('notes.txt: This is not an EPUB: it is not a ZIP archive');
+});
+
 test('comic-reader pages through a CBZ in natural order, singly and as spreads', async ({ page }) => {
   await openPage(page, '/comic-reader');
   const png = () => new Uint8Array(makePng(30, 40));
@@ -1468,11 +1475,16 @@ test('comic-reader pages through a CBZ in natural order, singly and as spreads',
   await expect(page.getByText('Pages 2-3 of 4')).toBeVisible();
   await page.getByLabel('Right to left (manga)').check();
   await expect(comic.getByRole('img').first()).toHaveAttribute('alt', 'p3.png');
+  await page.getByRole('button', { name: 'Next page' }).click();
   await expect(page.getByText('Page 4 of 4')).toBeVisible();
   await expect(comic.getByRole('img', { name: 'p10.png' })).toBeVisible();
+});
+
 test('manga-reader opens the comic reader reading right to left', async ({ page }) => {
   await openPage(page, '/manga-reader');
   await expect(page.getByLabel('Right to left (manga)')).toBeChecked();
+});
+
 test('model-viewer-3d reads an STL, measures it and draws it', async ({ page }) => {
   await openPage(page, '/model-viewer-3d');
   const v = [[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]];
@@ -1495,4 +1507,178 @@ test('model-viewer-3d reads an STL, measures it and draws it', async ({ page }) 
   await page.getByLabel('Wireframe').check();
   await page.getByLabel('Model file').setInputFiles({ name: 'broken.stl', mimeType: 'model/stl', buffer: Buffer.from('solid x\nfacet\nvertex 1 2\nendsolid') });
   await expect(status(page)).toHaveText('broken.stl: The ASCII STL is malformed (a facet does not have three numeric vertices)');
+});
+
+// ----- planning and presenting -----
+
+test('todo-list adds, ticks, filters and keeps tasks after a reload', async ({ page }) => {
+  await openPage(page, '/todo-list');
+  await expect(status(page)).toHaveText('Nothing to do yet. Type a task and press Enter.');
+  await page.getByLabel('New task').fill('Buy milk');
+  await page.getByLabel('New task').press('Enter');
+  await page.getByLabel('New task').fill('Post the letter');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(status(page)).toHaveText('2 of 2 left to do.');
+  await page.getByLabel('Done: Buy milk').check();
+  await expect(status(page)).toHaveText('1 of 2 left to do.');
+  await page.getByRole('button', { name: 'To do', exact: true }).click();
+  await expect(page.getByLabel('Task', { exact: true })).toHaveValue('Post the letter');
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByRole('button', { name: 'Move up: Post the letter' }).click();
+  const tasks = page.getByRole('textbox', { name: 'Task', exact: true });
+  await expect(tasks.first()).toHaveValue('Post the letter');
+  await expect(tasks.nth(1)).toHaveValue('Buy milk');
+  await page.reload();
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await expect(status(page)).toHaveText('1 of 2 left to do.');
+  await page.getByRole('button', { name: 'Clear done' }).click();
+  await expect(status(page)).toHaveText('Cleared 1 done task.');
+  await expect(tasks).toHaveCount(1);
+  await expect(tasks).toHaveValue('Post the letter');
+});
+
+test('kanban-board adds a card, moves it along and remembers the board', async ({ page }) => {
+  await openPage(page, '/kanban-board');
+  await page.getByLabel('New card in To do').fill('Write report');
+  await page.getByLabel('New card in To do').press('Enter');
+  const todo = page.getByRole('region', { name: 'To do' });
+  await expect(todo.getByRole('textbox', { name: 'Card: Write report' })).toHaveValue('Write report');
+  await page.getByRole('button', { name: 'Move "Write report" to Doing' }).click();
+  await expect(status(page)).toHaveText('Moved "Write report" to Doing.');
+  await expect(todo.locator('[data-card]')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Doing' }).getByRole('textbox', { name: 'Card: Write report' })).toBeVisible();
+  // Drag it on to Done.
+  await page.locator('[data-card]').first().dragTo(page.getByRole('region', { name: 'Done' }));
+  await expect(page.getByRole('region', { name: 'Done' }).locator('[data-card]')).toHaveCount(1);
+});
+
+test('habit-tracker ticks today, counts the streak and keeps it after a reload', async ({ page }) => {
+  await openPage(page, '/habit-tracker');
+  await expect(status(page)).toHaveText('Add a habit to start, such as "Walk 20 minutes".');
+  await page.getByLabel('New habit').fill('Walk');
+  await page.getByLabel('New habit').press('Enter');
+  const today = await page.evaluate(() => new Date().toDateString());
+  const yesterday = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toDateString(); });
+  await page.getByRole('button', { name: `Walk, ${yesterday}` }).click();
+  await page.getByRole('button', { name: `Walk, ${today}` }).click();
+  await expect(page.getByRole('button', { name: `Walk, ${today}` })).toHaveAttribute('aria-pressed', 'true');
+  await expect(status(page)).toHaveText('1 of 1 done today.');
+  await expect(page.getByRole('cell', { name: '2 days' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: `Walk, ${today}` })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('mind-map draws the outline and saves it as SVG', async ({ page }) => {
+  await openPage(page, '/mind-map');
+  await expect(status(page)).toHaveText('12 ideas around "Trip to Lisbon".');
+  await page.getByRole('textbox', { name: /^Outline/ }).fill('Garden\n  Veg\n    Beans\n    Peas\n  Flowers\n- Pond');
+  await expect(status(page)).toHaveText('5 ideas around "Garden".');
+  const map = page.getByRole('img', { name: 'Mind map of Garden with 5 ideas' });
+  await expect(map.locator('text')).toHaveText(['Garden', 'Veg', 'Beans', 'Peas', 'Flowers', 'Pond']);
+  const { name, bytes } = await download(page, () => page.getByRole('button', { name: 'Save SVG' }).click());
+  expect(name).toBe('mind-map.svg');
+  expect(bytes.toString()).toContain('>Beans</text>');
+});
+
+test('teleprompter counts the script and scrolls it once started', async ({ page }) => {
+  await openPage(page, '/teleprompter');
+  await page.getByLabel('Script', { exact: true }).fill('one two three four five six seven eight nine ten '.repeat(13));
+  await page.getByLabel('Words a minute').fill('130');
+  await expect(status(page)).toHaveText('130 words: about 1 min 0 s at 130 words a minute.');
+  await page.getByLabel('Count down 3 seconds first').uncheck();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(status(page)).toHaveText('Scrolling at 130 words a minute.');
+  const text = page.locator('.wa-prompter-text');
+  await expect.poll(() => text.evaluate((el: HTMLElement) => el.style.transform)).toMatch(/translateY\(-[1-9]/);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Back to the top' }).click();
+  await expect(text).toHaveAttribute('style', /translateY\(0px\)/);
+});
+
+test('markdown-slides previews each slide, strips scripts and saves a deck', async ({ page }) => {
+  await openPage(page, '/markdown-slides');
+  const preview = page.getByRole('region', { name: 'Slide preview' });
+  await expect(preview.getByRole('heading', { level: 1 })).toHaveText('Quarterly update');
+  await page.getByRole('button', { name: 'Next →' }).click();
+  await expect(preview.getByRole('heading', { level: 2 })).toHaveText('What we shipped');
+  await page.getByLabel('Slides in Markdown').fill('# Hello\n\n<img src="x" onerror="window.hit=1">\n\n---\n\n## Two\n\n```\n---\n```\n\n---\n\n## Three');
+  await page.getByRole('button', { name: '← Previous' }).click();
+  await expect(page.getByText('Slide 1 of 3')).toBeVisible();
+  await expect(preview.getByRole('heading', { level: 1 })).toHaveText('Hello');
+  // Raw HTML is shown as text, never run.
+  await expect(preview.locator('img')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { hit?: number }).hit)).toBeUndefined();
+  const { name, bytes } = await download(page, () => page.getByRole('button', { name: 'Save as HTML' }).click());
+  expect(name).toBe('slides.html');
+  const html = bytes.toString();
+  expect(html.match(/<section>/g)).toHaveLength(3);
+  expect(html).toContain('<title>Hello</title>');
+  expect(html).toContain('&lt;img src="x"');
+  expect(html).not.toContain('<img');
+});
+
+// ----- device checks and calm -----
+
+test('reaction-time-test times a press after the panel turns green', async ({ page }) => {
+  await openPage(page, '/reaction-time-test');
+  const pad = page.locator('.wa-react');
+  await pad.click();
+  await expect(pad).toHaveAttribute('data-state', 'wait');
+  await pad.click();
+  await expect(status(page)).toHaveText('That was before the green. This try does not count.');
+  await pad.click();
+  await expect(pad).toHaveAttribute('data-state', 'go', { timeout: 6000 });
+  await pad.click();
+  await expect(page.getByRole('list', { name: 'Times' }).getByRole('listitem')).toHaveCount(1);
+  await expect(status(page)).toHaveText(/^Try 1 of 5: \d+ ms\.$/);
+});
+
+test('dead-pixel-test fills the panel with each colour', async ({ page }) => {
+  await openPage(page, '/dead-pixel-test');
+  await expect(page.getByRole('img', { name: 'Black screen' })).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await page.getByRole('button', { name: 'Red' }).click();
+  await expect(page.getByRole('img', { name: 'Red screen' })).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+  await page.getByRole('img', { name: 'Red screen' }).click();
+  await expect(page.getByText('Green (4 of 9)')).toBeVisible();
+});
+
+test('refresh-rate-test measures frames a second', async ({ page }) => {
+  await openPage(page, '/refresh-rate-test');
+  await expect(status(page)).toHaveText(/^Frames arrive every [\d.]+ ms/);
+  await expect(page.locator('.wa-big')).toHaveText(/^\d+ Hz$/);
+});
+
+test('mouse-test counts buttons and flags presses that come too fast', async ({ page }) => {
+  await openPage(page, '/mouse-test');
+  const pad = page.getByRole('application', { name: 'Test area: click, right-click and scroll here' });
+  await pad.click({ button: 'right' });
+  await expect(status(page)).toHaveText('Right button works.');
+  await expect(page.locator('[data-button="Right"] span')).toHaveText('1 click');
+  // Two presses with no gap look like a bouncing switch.
+  await pad.dblclick({ delay: 0 });
+  await expect(page.locator('[data-button="Left"] span')).toHaveText('2 clicks · 1 too fast');
+  await pad.hover();
+  await page.mouse.wheel(0, 200);
+  await expect(page.locator('.wa-mouse-list li').last()).toContainText('down 1');
+});
+
+test('gamepad-tester waits for a controller', async ({ page }) => {
+  await openPage(page, '/gamepad-tester');
+  await expect(status(page)).toHaveText('Connect a controller and press any button on it.');
+  await page.getByRole('button', { name: 'Test rumble' }).click();
+  await expect(status(page)).toHaveText('No controller that can rumble was found here.');
+});
+
+test('breathing-exercise paces each step and stops', async ({ page }) => {
+  await openPage(page, '/breathing-exercise');
+  await page.getByLabel('Pace').selectOption('478');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.wa-phase')).toHaveText('Breathe in');
+  await expect(page.locator('.wa-breath-circle')).toHaveAttribute('data-size', 'big');
+  await expect(page.locator('.wa-phase')).toHaveText('Hold', { timeout: 6000 });
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(status(page)).toHaveText('Stopped.');
 });
