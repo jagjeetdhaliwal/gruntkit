@@ -8,7 +8,7 @@ const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => v.toSt
 
 export interface Swatch { hex: string; r: number; g: number; b: number; share: number }
 
-function extract(surface: Surface, count: number): { swatches: Swatch[]; sampled: number; transparentShare: number; exact: boolean } {
+export function extract(surface: Surface, count: number): { swatches: Swatch[]; sampled: number; transparentShare: number; exact: boolean } {
   const image = getPixels(surface);
   const step = Math.max(1, Math.ceil(Math.sqrt((image.width * image.height) / 1_000_000)));
   const { colors, counted, skipped, exact } = histogram(image.data, image.width, image.height, step);
@@ -25,7 +25,7 @@ const EXTRACT_PARAMS = {
   count: { type: 'number', description: 'Number of colours to return (1-64). Fewer come back when the image has fewer distinct colours.', default: 8 },
 } as const satisfies Record<string, Param>;
 
-const extractText = (swatches: Swatch[]) => swatches.map((s) => `${s.hex}  ${s.share.toFixed(2)}%  rgb(${s.r}, ${s.g}, ${s.b})`).join('\n');
+export const extractText = (swatches: Swatch[]) => swatches.map((s) => `${s.hex}  ${s.share.toFixed(2)}%  rgb(${s.r}, ${s.g}, ${s.b})`).join('\n');
 
 export const colorExtract: Engine = {
   id: 'compose-color-extract',

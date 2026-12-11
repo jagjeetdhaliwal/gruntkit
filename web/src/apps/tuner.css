@@ -1,0 +1,11 @@
+/* Guitar tuner: the note, a cents gauge and the string buttons. */
+.wa-tuner { text-align: center; }
+.wa-tuner .wa-row { justify-content: center; gap: 18px; margin: 0; }
+.wa-tuner-note { display: block; margin: 4px 0 16px; }
+.wa-tuner-gauge { position: relative; height: 34px; border: 1px solid var(--line); background: var(--bg); margin: 0 0 14px; overflow: hidden; }
+.wa-tuner-zone { position: absolute; top: 0; bottom: 0; left: 45%; width: 10%; background: var(--line); }
+.wa-tuner-gauge[data-state="ok"] .wa-tuner-zone { background: var(--ok); opacity: 0.35; }
+.wa-tuner-needle { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1px; background: var(--accent); transition: left 0.08s linear; }
+.wa-tuner-gauge[data-state="ok"] .wa-tuner-needle { background: var(--ok); }
+.app button.wa-tuner-on { border-color: var(--accent); color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .wa-tuner-needle { transition: none; } }

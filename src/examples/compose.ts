@@ -89,6 +89,23 @@ export const composeExamples: Examples = {
   ],
   'screenshot-stitch-vertical': [{ args: { inputs: [png, { fixture: 'jpeg' }] }, expect: { ...sized(64, 96), data: { direction: 'vertical', placed: [{ y: 0 }, { y: 48 }] } } }],
   'screenshot-stitch-horizontal': [{ args: { inputs: [png, png], gap: 4 }, expect: { ...sized(132, 48), data: { direction: 'horizontal', placed: [{ x: 0 }, { x: 68 }] } } }],
+  'image-collage-maker': [
+    { title: 'four photos, two by two', args: { inputs: [png, { fixture: 'jpeg' }, png, { fixture: 'jpeg' }], width: 400 }, expect: {
+      ...sized(400, 400, 'image/jpeg'),
+      data: { layout: 'auto', width: 400, height: 400, cells: [
+        { name: 'sample.png', x: 10, y: 10, width: 185, height: 185 }, { name: 'sample.jpg', x: 205, y: 10, width: 185, height: 185 },
+        { x: 10, y: 205, width: 185, height: 185 }, { x: 205, y: 205, width: 185, height: 185 }] },
+    }, source: '400 less two 10 px borders is 380; less one 10 px gap, 370 shared by two: 185 each' },
+    { title: 'one big photo on the left, 16:9', args: { inputs: [png, png, png], layout: 'big-left', aspect: '16:9', width: 320, gap: 4, border: 0, format: 'png' }, expect: {
+      ...sized(320, 180),
+      data: { cells: [{ x: 0, y: 0, width: 158, height: 180 }, { x: 162, y: 0, width: 158, height: 88 }, { x: 162, y: 92, width: 158, height: 88 }] },
+    }, source: '(320 - 4) / 2 = 158 wide; the right column (180 - 4) / 2 = 88 high' },
+    { title: 'five photos for a story: two over three', args: { inputs: [png, png, png, png, png], aspect: '9:16', width: 180 }, expect: {
+      ...sized(180, 320, 'image/jpeg'),
+      data: { cells: [{ x: 10, y: 10, width: 75, height: 145 }, { x: 95, y: 10, width: 75, height: 145 }, { x: 10, y: 165, width: 47, height: 145 }, { x: 67, y: 165, width: 46, height: 145 }, { x: 123, y: 165, width: 47, height: 145 }] },
+    }, source: 'height 180 x 16 / 9 = 320; rows (300 - 10) / 2 = 145; the row of three splits 140 px at 0, 47, 93 and 140' },
+    { title: 'one photo is not a collage', args: { inputs: [png] }, expect: { error: 'between 2 and 9 photos' } },
+  ],
   'contact-sheet': [
     { args: { inputs: [png, { fixture: 'jpeg' }, png], columns: 3, cellWidth: 80, cellHeight: 60, gap: 10, margin: 20 }, expect: { ...sized(300, 118), data: { columns: 3, rows: 1, cells: [{ name: 'sample.png', x: 20, y: 20 }, { x: 110, y: 20 }, { x: 200, y: 20 }] } }, source: 'width 2 x 20 + 3 x 90 - 10; height 2 x 20 + 60 + label 18 (font 10 x 1.8)' },
     { title: 'no labels, with a title', args: { inputs: [png, png], columns: 2, cellWidth: 64, cellHeight: 48, gap: 0, margin: 0, labels: false, title: 'Proofs' }, expect: { ...sized(128, 84), data: { cells: [{ x: 0, y: 36 }, { x: 64, y: 36 }] } }, source: 'title band round(20 x 1.8) = 36 above 48' },
@@ -107,6 +124,20 @@ export const composeExamples: Examples = {
       text: '#0000ff  50.00%  rgb(0, 0, 255)\n#ff0000  47.92%  rgb(255, 0, 0)\n#ffffff  2.08%  rgb(255, 255, 255)',
       data: { exact: true, pixelsSampled: 3072, transparentPercent: 0, colors: [{ hex: '#0000ff', share: 50 }, { hex: '#ff0000', share: 47.92 }, { hex: '#ffffff', share: 2.08 }] },
     }, source: 'pixel counts by hand: 1536, 1472 and 64 of 3072' },
+  ],
+  'image-color-picker': [
+    { args: { input: png, x: 4, y: 4, count: 0 }, expect: {
+      text: 'Pixel (4, 4) of 64x48:\nhex: #ffffff\nrgb: rgb(255, 255, 255)\nhsl: hsl(0, 0%, 100%)\nalpha: 255 of 255 (opaque)',
+      data: { x: 4, y: 4, hex: '#ffffff', r: 255, g: 255, b: 255, h: 0, s: 0, l: 100, alpha: 255, sampledPixels: 1 },
+    }, source: 'the white square covers (4, 4) to (11, 11)' },
+    { title: 'a red pixel and the dominant colours', args: { input: png, x: 0, y: 47, count: 3 }, expect: {
+      contains: ['hex: #ff0000', 'hsl: hsl(0, 100%, 50%)', 'Dominant colours:\n#0000ff  50.00%  rgb(0, 0, 255)\n#ff0000  47.92%'],
+      data: { hex: '#ff0000', dominant: [{ hex: '#0000ff', share: 50 }, { hex: '#ff0000', share: 47.92 }, { hex: '#ffffff', share: 2.08 }] },
+    } },
+    { title: 'the mean of a 3 x 3 square across the red-blue edge', args: { input: png, x: 31, y: 20, radius: 1, count: 0 }, expect: {
+      data: { hex: '#aa0055', r: 170, g: 0, b: 85, h: 330, s: 100, l: 33, sampledPixels: 9 }, contains: ['Mean of 9 pixels around (31, 20)'],
+    }, source: 'columns 30 and 31 are red, 32 is blue: 6 x 255 / 9 = 170 red, 3 x 255 / 9 = 85 blue; hue 330, lightness 170 / 255 / 2 = 33%' },
+    { title: 'a point outside the image', args: { input: png, x: 64, y: 0 }, expect: { error: '(64, 0) is outside the 64x48 image' } },
   ],
   'image-palette': [
     { args: { input: png, count: 3, swatchSize: 20 }, expect: { ...sized(60, 20), data: { exact: true, colors: [{ hex: '#0000ff' }, { hex: '#ff0000' }, { hex: '#ffffff' }] }, contains: ['#0000ff  50.00%', 'Swatches left to right in sample-palette.png (60x20'] } },
@@ -156,6 +187,12 @@ export const composeExamples: Examples = {
     { title: 'a one-character ramp is an error', args: { input: png, ramp: '#' }, expect: { error: 'ramp needs at least two characters' } },
   ],
 
+  'square-image-no-crop': [
+    { args: { input: png, background: 'transparent' }, expect: { ...sized(64, 64), data: { size: 64, background: 'transparent', placed: { x: 0, y: 8, width: 64, height: 48 } } }, source: 'the longer side is 64; (64 - 48) / 2 = 8 above and below' },
+    { title: 'blurred background at 128 px', args: { input: png, size: 128 }, expect: { ...sized(128, 128), data: { size: 128, background: 'blur', blur: 6, placed: { x: 0, y: 16, width: 128, height: 96 } } }, source: 'scaled by 2; blur radius round(128 / 20) = 6' },
+    { title: 'black bars with padding, as JPEG', args: { input: png, background: 'color', color: '#000000', size: 100, padding: 10, format: 'jpeg' }, expect: { ...sized(100, 100, 'image/jpeg'), data: { placed: { x: 10, y: 20, width: 80, height: 60 } } }, source: '80 px of room: 64 x 48 scaled by 1.25 is 80 x 60, 20 px from the top' },
+    { title: 'padding that leaves no room', args: { input: png, size: 40, padding: 20 }, expect: { error: 'leaves no room' } },
+  ],
   'screenshot-studio': [
     { args: { input: png, padding: 32 }, expect: { ...sized(128, 112), data: { frame: 'none', screen: { x: 32, y: 32, width: 64, height: 48 } } }, source: HAND },
     { title: 'a laptop on a flat colour', args: { input: png, frame: 'laptop', padding: 32, background: '#ffffff' }, expect: { ...sized(152, 130), data: { screen: { x: 44, y: 38 } } }, source: 'lid 76x60 (bezel 6), overhang 6, base 6' },

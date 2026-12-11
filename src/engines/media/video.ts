@@ -8,26 +8,26 @@ import {
 } from './core.ts';
 import { needVideo, probe, type MediaInfo, type VideoInfo } from './info.ts';
 
-const inputParam = MEDIA_PARAM('Video file (MP4, MOV, WebM, MKV, AVI, animated GIF and what else FFmpeg reads).', VIDEO_ACCEPT);
+export const inputParam = MEDIA_PARAM('Video file (MP4, MOV, WebM, MKV, AVI, animated GIF and what else FFmpeg reads).', VIDEO_ACCEPT);
 
 const VIDEO_FORMATS = ['mp4', 'webm'] as const;
-type VideoFormat = (typeof VIDEO_FORMATS)[number];
+export type VideoFormat = (typeof VIDEO_FORMATS)[number];
 const MIME: Record<VideoFormat, string> = { mp4: 'video/mp4', webm: 'video/webm' };
 
 const formatParam = { type: 'enum', values: VIDEO_FORMATS, default: 'mp4', description: 'Output: mp4 (H.264 video, AAC audio) or webm (VP8 video, Opus audio).' } as const;
 const crfParam = { type: 'number', description: 'Quality as a constant rate factor: lower is better and bigger. H.264 0-51 (default 23), VP8 4-63 (default 10).' } as const;
 
-interface Loaded { file: FileData; info: MediaInfo; video: VideoInfo; name: string; duration: number }
+export interface Loaded { file: FileData; info: MediaInfo; video: VideoInfo; name: string; duration: number }
 
-async function load(platform: Platform, file: FileData): Promise<Loaded> {
+export async function load(platform: Platform, file: FileData): Promise<Loaded> {
   checkInputs([file]);
   const info = await probe(platform, file);
   const { video, duration } = needVideo(info, file.name);
   return { file, info, video, name: jobName(file), duration };
 }
 
-const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
-const round3 = (value: number) => Math.round(value * 1000) / 1000;
+export const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
+export const round3 = (value: number) => Math.round(value * 1000) / 1000;
 const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
 function encoder(format: VideoFormat, crf: number | undefined, audioKbps = 128): string[] {
@@ -55,7 +55,7 @@ interface Plan {
 }
 
 /** Re-encode the first video stream (and first audio stream, unless muted) through a plan. */
-async function render(platform: Platform, src: Loaded, plan: Plan): Promise<Uint8Array> {
+export async function render(platform: Platform, src: Loaded, plan: Plan): Promise<Uint8Array> {
   const seek = plan.start ? ['-ss', num(plan.start)] : [];
   const out = `out.${plan.format}`;
   const audio = Boolean(src.info.audio) && !plan.mute;
@@ -70,7 +70,7 @@ async function render(platform: Platform, src: Loaded, plan: Plan): Promise<Uint
   return only(await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [args]), out);
 }
 
-function done(src: Loaded, suffix: string, format: VideoFormat, bytes: Uint8Array, lines: string[], data: Record<string, unknown>): ToolResult {
+export function done(src: Loaded, suffix: string, format: VideoFormat, bytes: Uint8Array, lines: string[], data: Record<string, unknown>): ToolResult {
   const file: FileData = { name: `${stem(src.file.name)}-${suffix}.${format}`, type: MIME[format], bytes };
   return { text: [`${file.name}: ${format === 'mp4' ? 'MP4 (H.264' : 'WebM (VP8'}${src.info.audio && data.mute !== true ? (format === 'mp4' ? ', AAC)' : ', Opus)') : ', no audio)'}, ${size(bytes.length)}.`, ...lines].join('\n'), data: { name: file.name, format, ...data }, files: [file] };
 }
@@ -78,7 +78,7 @@ function done(src: Loaded, suffix: string, format: VideoFormat, bytes: Uint8Arra
 /** Keep the size even (H.264 and VP8 in 4:2:0 need it): crop a pixel off an odd side. */
 const evenCrop = (w: number, h: number) => (w % 2 || h % 2 ? [`crop=${w - (w % 2)}:${h - (h % 2)}:0:0`] : []);
 
-const dims = (w: number, h: number) => `${w} x ${h}`;
+export const dims = (w: number, h: number) => `${w} x ${h}`;
 
 // Trim
 

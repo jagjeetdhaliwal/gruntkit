@@ -294,6 +294,12 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     const password = fields.find((f) => f.key === 'password');
     void import('./breach-check.ts').then(({ breachCheck }) => extras.replaceChildren(breachCheck(() => password?.control.value ?? '', form)));
   }
+  // The colour picker also takes a click on the picture itself.
+  const control = (key: string) => fields.find((f) => f.key === key)?.control as HTMLInputElement | undefined;
+  const [pickFile, pickX, pickY] = [control('input'), control('x'), control('y')];
+  if (tool.engine.id === 'compose-pixel-color' && pickFile && pickX && pickY) {
+    void import('./color-pick.ts').then(({ pixelPicker }) => extras.replaceChildren(pixelPicker({ file: pickFile, x: pickX, y: pickY, form })));
+  }
 
   // Text tools can take their text from a file, and be cleared in one go.
   const textField = fields.find((f) => f.param.type === 'text');
@@ -353,7 +359,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         h('h2', { textContent: 'Use it from an AI agent' }),
         h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
         h('pre', { className: 'cli agent-cli' }, agentCode),
-        tool.category === 'media' ? ffmpegNotice() : ''),
+        tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : ''),
       related(pageId, tool.id)),
     staticDetails(pageId),
   );

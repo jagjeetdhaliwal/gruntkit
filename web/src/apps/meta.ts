@@ -59,3 +59,11 @@ export const graphingCalculatorMeta: AppMeta = {
   category: 'utilities',
   keywords: ['graph', 'plot', 'function', 'grapher', 'y = mx + b', 'parabola', 'sine wave', 'desmos'],
 };
+
+export const whiteboardMeta: AppMeta = {
+  id: 'whiteboard',
+  name: 'Whiteboard',
+  description: 'Sketch ideas on a blank board with a pen, lines, arrows, boxes, ellipses and text; erase, undo and redo, then save it as PNG or SVG. The drawing stays in your browser.',
+  category: 'images',
+  keywords: ['whiteboard', 'online whiteboard', 'drawing board', 'sketch', 'draw', 'diagram', 'doodle', 'paint', 'blackboard', 'svg'],
+};

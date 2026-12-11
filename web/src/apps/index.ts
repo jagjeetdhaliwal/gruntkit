@@ -5,11 +5,12 @@ import { httpClient } from './http.ts';
 import { browserInfo, keyboardTester } from './inspect.ts';
 import { jsonStudio, jsonViewer } from './json.ts';
 import { lazyApp } from './lazy.ts';
-import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta } from './meta.ts';
+import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta } from './meta.ts';
 import { pdfPresentation, pdfViewer } from './pdf.ts';
 import { cssPlayground, htmlPlayground, javascriptPlayground } from './playground.ts';
 import { screenRecorder, voiceRecorder, webcamPhoto, webcamRecorder } from './recorders.ts';
 import { pomodoroTimer, stopwatch, timer } from './timers.ts';
+import { guitarTuner } from './tuner.ts';
 import type { WebApp } from './types.ts';
 import { imageViewer, svgViewer } from './viewers.ts';
 
@@ -22,11 +23,12 @@ export const apps: WebApp[] = [
   imageViewer,
   lazyApp(photoEditorMeta, async () => (await import('./photo.ts')).photoEditor),
   lazyApp(latexEditorMeta, async () => (await import('./latex.ts')).latexEditor),
+  lazyApp(whiteboardMeta, async () => (await import('./whiteboard.ts')).whiteboard),
   pdfViewer, pdfPresentation,
   lazyApp(pdfOrganizerMeta, async () => (await import('./pdf-organize.ts')).pdfOrganizer),
   lazyApp(pdfEditorMeta, async () => (await import('./pdf-edit.ts')).pdfEditor),
   lazyApp(pdfAnnotateMeta, async () => (await import('./pdf-edit.ts')).pdfAnnotate),
   lazyApp(pdfStudioMeta, async () => (await import('./pdf-edit.ts')).pdfStudio),
   screenRecorder, webcamRecorder, voiceRecorder, webcamPhoto,
-  toneGenerator, noiseGenerator, frequencySweep, binauralBeats, dtmfGenerator, metronome,
+  toneGenerator, noiseGenerator, frequencySweep, binauralBeats, dtmfGenerator, metronome, guitarTuner,
 ];

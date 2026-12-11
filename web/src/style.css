@@ -322,6 +322,8 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .breach-check { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .breach-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .breach-row .btn { flex: none; }
+.pick-box { padding-top: 12px; border-top: 1px solid var(--line); }
+.pick-canvas { display: block; max-width: 100%; height: auto; cursor: crosshair; outline: 1px solid var(--line); image-rendering: pixelated; }
 .breach-note { margin: 0; flex: 1 1 240px; font-size: 13px; color: var(--text-2); }
 .breach-result { margin: 0; font-size: 15px; font-weight: 600; }
 .signature-preview { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
