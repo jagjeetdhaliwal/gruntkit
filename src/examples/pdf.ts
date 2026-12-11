@@ -277,6 +277,9 @@ export const pdfExamples: Examples = {
   'purchase-order': [
     { args: { input: '[{"description": "Screws", "quantity": 100, "unitPrice": "0.07"}, {"description": "Hinges", "quantity": 12, "unitPrice": "3.49"}]', shipping: 15, number: 'PO 12/3' }, expect: { data: { subtotal: '48.88', shipping: '15.00', total: '63.88', number: 'PO 12/3', file: 'purchase-order-PO-12-3.pdf' } }, source: 'Python decimal' },
   ],
+  'work-order': [
+    { args: { input: '[{"description": "Labour", "quantity": 3, "unitPrice": "45"}, {"description": "Hinges", "quantity": 4, "unitPrice": "2.50"}]', number: 'WO-17', taxPercent: 20, taxLabel: 'VAT', dueDate: '2026-12-18' }, expect: { contains: ['WORK ORDER: 2 lines'], data: { kind: 'work', subtotal: '145.00', tax: '29.00', total: '174.00', file: 'work-order-WO-17.pdf' }, files: { count: 1, type: 'application/pdf', pdfText: ['WORK ORDER', 'Work order no.: WO-17', 'Complete by: 2026-12-18'] } }, source: 'by hand: 135 + 10, plus 20%' },
+  ],
   'receipt-generator': [
     { args: { input: '[{"description": "Coffee", "unitPrice": "4.50"}, {"description": "Muffin", "quantity": 2, "unitPrice": "3.25"}]', taxPercent: 7 }, expect: { data: { subtotal: '11.00', tax: '0.77', total: '11.77' } }, source: 'Python decimal, ROUND_HALF_UP' },
   ],
