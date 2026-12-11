@@ -41,6 +41,7 @@
     "less": "4.9.1",
     "libarchive.js": "2.0.2",
     "libphonenumber-js": "1.13.18",
+    "mermaid": "12.4.1",
     "node-forge": "^1.4.4",
     "openpgp": "6.3.3",
     "pdf-lib": "^1.17.1",
