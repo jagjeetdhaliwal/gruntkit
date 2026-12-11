@@ -1,0 +1,300 @@
+// Body and nutrition: blood glucose units, HbA1c, macros, protein, ideal weight, lean body
+// mass, waist measures, water and the money saved by quitting smoking. Each result names
+// its published formula; all are estimates for information, not medical advice.
+import { ToolError, type Engine } from '../../registry.ts';
+import { dayNumber } from '../convert/time-core.ts';
+import { readDay } from '../dates/common.ts';
+import { need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
+
+const LB = 0.45359237;
+const NOT_ADVICE = 'An estimate for information, not medical advice.';
+
+const sexParam = { type: 'enum' as const, values: ['male', 'female'], required: true, description: 'Sex used by the equations.' };
+
+/** Height in cm from a value in cm or inches. */
+const cmOf = (value: number, unit: string) => (unit === 'in' ? value * 2.54 : value);
+const kgOf = (value: number, unit: string) => (unit === 'lb' ? value * LB : value);
+
+// ----- blood glucose -----
+
+// Glucose has a molar mass of 180.156 g/mol, so 1 mmol/L = 18.0156 mg/dL.
+const GLUCOSE = 18.0156;
+
+export const bloodSugar: Engine = {
+  id: 'health-blood-sugar',
+  params: {
+    value: num('The blood glucose reading.'),
+    from: { type: 'enum', values: ['mmol/L', 'mg/dL'], default: 'mmol/L', description: 'Unit of the reading: mmol/L (UK, Europe, Canada, Australia) or mg/dL (US).' },
+  },
+  run({ value, from }) {
+    positive('value', value);
+    const mgdl = from === 'mg/dL' ? value : value * GLUCOSE;
+    need(mgdl <= 2000, 'That reading is beyond any meter\'s range; check the unit');
+    return out({
+      mmolPerL: roundTo(mgdl / GLUCOSE, 2), mgPerDl: roundTo(mgdl, 1),
+      note: `1 mmol/L of glucose = 18.0156 mg/dL (molar mass 180.156 g/mol). For reference, the ADA counts a fasting level under 5.6 mmol/L (100 mg/dL) as normal. ${NOT_ADVICE}`,
+    });
+  },
+};
+
+// ----- HbA1c and average glucose -----
+
+export const a1c: Engine = {
+  id: 'health-a1c',
+  params: {
+    value: num('The figure you have.'),
+    from: { type: 'enum', values: ['percent', 'mmol/mol', 'eag-mg/dL', 'eag-mmol/L'], default: 'percent', description: 'What "value" is: HbA1c in % (NGSP/DCCT) or mmol/mol (IFCC), or an estimated average glucose in mg/dL or mmol/L.' },
+  },
+  run({ value, from }) {
+    positive('value', value);
+    // ADAG study (Nathan et al., Diabetes Care 2008): eAG (mg/dL) = 28.7 × A1C − 46.7.
+    // NGSP–IFCC master equation: NGSP (%) = 0.09148 × IFCC (mmol/mol) + 2.152.
+    const pct = from === 'percent' ? value
+      : from === 'mmol/mol' ? 0.09148 * value + 2.152
+        : from === 'eag-mg/dL' ? (value + 46.7) / 28.7 : (value * GLUCOSE + 46.7) / 28.7;
+    need(pct >= 3 && pct <= 20, 'That works out to an HbA1c outside 3 to 20%; check the unit');
+    const eag = 28.7 * pct - 46.7;
+    const range = pct < 5.7 ? 'below 5.7%: the normal range' : pct < 6.5 ? '5.7 to 6.4%: the prediabetes range' : '6.5% or more: the diabetes range';
+    return out({
+      percent: roundTo(pct, 1), mmolPerMol: roundTo((pct - 2.152) / 0.09148, 0),
+      averageGlucoseMgDl: roundTo(eag, 0), averageGlucoseMmolL: roundTo(eag / GLUCOSE, 1), adaRange: range,
+      note: `eAG = 28.7 × A1C − 46.7 mg/dL (ADAG study, 2008); mmol/mol from the NGSP–IFCC master equation. Ranges are the ADA's diagnostic cut-offs, for reference only. ${NOT_ADVICE}`,
+    });
+  },
+};
+
+// ----- macros -----
+
+// Protein, carbohydrate and fat as percentages of calories.
+const SPLITS: Record<string, [number, number, number]> = {
+  balanced: [20, 50, 30], 'high-protein': [35, 35, 30], 'low-carb': [35, 25, 40], keto: [20, 5, 75], 'low-fat': [20, 60, 20],
+};
+
+export const macros: Engine = {
+  id: 'health-macros',
+  params: {
+    calories: num('Daily calories to split (the calorie calculator gives your TDEE).'),
+    split: { type: 'enum', values: [...Object.keys(SPLITS), 'custom'], default: 'balanced', description: 'Protein / carbs / fat as % of calories: balanced 20/50/30, high-protein 35/35/30, low-carb 35/25/40, keto 20/5/75, low-fat 20/60/20, or custom.' },
+    proteinPercent: optNum('Custom protein, % of calories.'),
+    carbPercent: optNum('Custom carbohydrate, % of calories.'),
+    fatPercent: optNum('Custom fat, % of calories.'),
+    meals: num('Meals a day, to share the grams across.', 3),
+  },
+  run({ calories, split, proteinPercent, carbPercent, fatPercent, meals }) {
+    need(calories >= 500 && calories <= 10000, '"calories" must be from 500 to 10000');
+    need(Number.isInteger(meals) && meals >= 1 && meals <= 10, '"meals" must be a whole number from 1 to 10');
+    let parts: [number, number, number];
+    if (split === 'custom') {
+      need(proteinPercent !== undefined && carbPercent !== undefined && fatPercent !== undefined, 'A custom split needs "proteinPercent", "carbPercent" and "fatPercent"');
+      parts = [proteinPercent, carbPercent, fatPercent];
+      need(parts.every((p) => p >= 0) && Math.abs(parts[0] + parts[1] + parts[2] - 100) < 1e-9, 'The three percentages must add up to 100');
+    } else {
+      need(proteinPercent === undefined && carbPercent === undefined && fatPercent === undefined, 'Percentages are only for split "custom"');
+      parts = SPLITS[split]!;
+    }
+    const [p, c, f] = parts;
+    const grams = { protein: (calories * p) / 100 / 4, carbs: (calories * c) / 100 / 4, fat: (calories * f) / 100 / 9 };
+    const outside = [p < 10 || p > 35 ? 'protein' : '', c < 45 || c > 65 ? 'carbohydrate' : '', f < 20 || f > 35 ? 'fat' : ''].filter(Boolean);
+    return out({
+      proteinGrams: roundTo(grams.protein, 1), carbGrams: roundTo(grams.carbs, 1), fatGrams: roundTo(grams.fat, 1),
+      perMeal: `${roundTo(grams.protein / meals, 1)} g protein, ${roundTo(grams.carbs / meals, 1)} g carbs, ${roundTo(grams.fat / meals, 1)} g fat`,
+      split: `${p}/${c}/${f}`,
+      note: `Grams from 4 kcal per gram of protein and carbohydrate and 9 per gram of fat (Atwater factors). ${outside.length ? `The ${outside.join(' and ')} share is outside the US Acceptable Macronutrient Distribution Ranges (protein 10–35%, carbs 45–65%, fat 20–35%). ` : ''}${NOT_ADVICE}`,
+    });
+  },
+};
+
+// ----- protein -----
+
+const PROTEIN: Record<string, [number, number, string]> = {
+  rda: [0.8, 0.8, 'the adult Recommended Dietary Allowance (US Institute of Medicine, 2005)'],
+  'older-adult': [1.0, 1.2, 'the PROT-AGE study group advice for adults over 65 (2013)'],
+  athlete: [1.2, 2.0, 'the ACSM, Academy of Nutrition and Dietetics and Dietitians of Canada position for athletes (2016)'],
+  'muscle-gain': [1.6, 2.2, 'Morton et al.\'s meta-analysis of resistance training (Br J Sports Med, 2018)'],
+};
+
+export const protein: Engine = {
+  id: 'health-protein',
+  params: {
+    weight: num('Body weight.'),
+    unit: { type: 'enum', values: ['kg', 'lb'], default: 'kg', description: 'Unit of the weight.' },
+    goal: { type: 'enum', values: Object.keys(PROTEIN), default: 'rda', description: 'rda 0.8 g/kg (healthy adults), older-adult 1.0 to 1.2, athlete 1.2 to 2.0, muscle-gain 1.6 to 2.2.' },
+    meals: num('Meals a day, to share it across.', 3),
+  },
+  run({ weight, unit, goal, meals }) {
+    positive('weight', weight);
+    need(Number.isInteger(meals) && meals >= 1 && meals <= 10, '"meals" must be a whole number from 1 to 10');
+    const kg = kgOf(weight, unit);
+    need(kg >= 20 && kg <= 300, 'The weight must be between 20 and 300 kg');
+    const [lo, hi, source] = PROTEIN[goal]!;
+    const range = lo === hi ? `${roundTo(kg * lo, 0)} g` : `${roundTo(kg * lo, 0)} to ${roundTo(kg * hi, 0)} g`;
+    return out({
+      gramsPerDay: range, gramsPerKg: lo === hi ? lo : `${lo} to ${hi}`,
+      perMeal: lo === hi ? `${roundTo((kg * lo) / meals, 0)} g` : `${roundTo((kg * lo) / meals, 0)} to ${roundTo((kg * hi) / meals, 0)} g`,
+      note: `Grams per kg of body weight from ${source}. People with kidney disease should ask their doctor first. ${NOT_ADVICE}`,
+    });
+  },
+};
+
+// ----- ideal weight -----
+
+// Kilograms at 5 ft plus kilograms per inch above 5 ft.
+const IBW: Record<string, { male: [number, number]; female: [number, number]; source: string }> = {
+  devine: { male: [50, 2.3], female: [45.5, 2.3], source: 'Devine (1974)' },
+  robinson: { male: [52, 1.9], female: [49, 1.7], source: 'Robinson (1983)' },
+  miller: { male: [56.2, 1.41], female: [53.1, 1.36], source: 'Miller (1983)' },
+  hamwi: { male: [48, 2.7], female: [45.5, 2.2], source: 'Hamwi (1964)' },
+};
+
+export const idealWeight: Engine = {
+  id: 'health-ideal-weight',
+  params: {
+    sex: sexParam,
+    height: num('Height.'),
+    unit: { type: 'enum', values: ['cm', 'in'], default: 'cm', description: 'Unit of the height.' },
+  },
+  run({ sex, height, unit }) {
+    const cm = cmOf(height, unit);
+    need(cm >= 137 && cm <= 230, 'The formulas are for adults from 137 to 230 cm (4 ft 6 in to 7 ft 6 in)');
+    const over = cm / 2.54 - 60;
+    const results = Object.fromEntries(Object.entries(IBW).map(([name, f]) => {
+      const [base, perInch] = f[sex as 'male'];
+      return [name, roundTo(base + perInch * over, 1)];
+    }));
+    const m = cm / 100;
+    return out({
+      ...results, unit: 'kg', healthyBmiRangeKg: [roundTo(18.5 * m * m, 1), roundTo(24.9 * m * m, 1)],
+      note: `Devine (1974), Robinson (1983), Miller (1983) and Hamwi (1964) each add a fixed amount per inch over 5 feet; below 5 feet they subtract it, which is less reliable. The BMI range is 18.5 to 24.9. ${NOT_ADVICE}`,
+    });
+  },
+};
+
+// ----- lean body mass -----
+
+export const leanBodyMass: Engine = {
+  id: 'health-lean-body-mass',
+  params: {
+    sex: sexParam,
+    weight: num('Body weight.'),
+    height: num('Height.'),
+    units: { type: 'enum', values: ['metric', 'imperial'], default: 'metric', description: 'metric: kg and cm; imperial: lb and inches.' },
+    bodyFatPercent: optNum('Body fat percentage, if you know it (from a scan or callipers); gives the exact lean mass.'),
+  },
+  run({ sex, weight, height, units, bodyFatPercent }) {
+    const kg = units === 'imperial' ? weight * LB : weight;
+    const cm = units === 'imperial' ? height * 2.54 : height;
+    need(kg >= 25 && kg <= 300, 'The weight must be between 25 and 300 kg');
+    need(cm >= 120 && cm <= 230, 'The height must be between 120 and 230 cm');
+    const male = sex === 'male';
+    const boer = male ? 0.407 * kg + 0.267 * cm - 19.2 : 0.252 * kg + 0.473 * cm - 48.3;
+    const james = male ? 1.1 * kg - 128 * (kg / cm) ** 2 : 1.07 * kg - 148 * (kg / cm) ** 2;
+    const hume = male ? 0.3281 * kg + 0.33929 * cm - 29.5336 : 0.29569 * kg + 0.41813 * cm - 43.2933;
+    const show = (lbm: number) => (units === 'imperial' ? roundTo(lbm / LB, 1) : roundTo(lbm, 1));
+    const fat = (lbm: number) => roundTo((1 - lbm / kg) * 100, 1);
+    let measured: Record<string, number> = {};
+    if (bodyFatPercent !== undefined) {
+      need(bodyFatPercent > 0 && bodyFatPercent < 70, '"bodyFatPercent" must be above 0 and below 70');
+      measured = { fromBodyFat: show(kg * (1 - bodyFatPercent / 100)) };
+    }
+    return out({
+      boer: show(boer), james: show(james), hume: show(hume), ...measured, unit: units === 'imperial' ? 'lb' : 'kg',
+      impliedBodyFatPercent: { boer: fat(boer), james: fat(james), hume: fat(hume) },
+      note: `Estimates from height and weight by Boer (1984), James (1976) and Hume (1966). They assume an average build, so they miss muscular or very lean people. ${NOT_ADVICE}`,
+    });
+  },
+};
+
+// ----- waist-to-hip and waist-to-height -----
+
+export const waistRatios: Engine = {
+  id: 'health-waist-ratios',
+  params: {
+    sex: sexParam,
+    waist: num('Waist, measured midway between the lowest rib and the top of the hip bone.'),
+    hip: optNum('Hips, round the widest part of the buttocks.'),
+    height: optNum('Height, for the waist-to-height ratio.'),
+    unit: { type: 'enum', values: ['cm', 'in'], default: 'cm', description: 'Unit of every measurement.' },
+  },
+  run({ sex, waist, hip, height, unit }) {
+    positive('waist', waist);
+    const male = sex === 'male';
+    const waistCm = cmOf(waist, unit);
+    const result: Record<string, unknown> = {};
+    const waistLimits = male ? [94, 102] : [80, 88];
+    result.waistRisk = waistCm >= waistLimits[1]! ? 'substantially increased' : waistCm >= waistLimits[0]! ? 'increased' : 'not increased';
+    if (hip !== undefined) {
+      positive('hip', hip);
+      const whr = waist / hip;
+      result.waistToHip = roundTo(whr, 2);
+      result.waistToHipRisk = whr >= (male ? 0.9 : 0.85) ? 'substantially increased' : 'not increased';
+    }
+    if (height !== undefined) {
+      positive('height', height);
+      const whtr = waist / height;
+      result.waistToHeight = roundTo(whtr, 2);
+      result.waistToHeightBand = whtr < 0.4 ? 'under 0.4: ask whether you are underweight' : whtr < 0.5 ? '0.4 to 0.49: healthy' : whtr < 0.6 ? '0.5 to 0.59: increased health risk' : '0.6 or more: high health risk';
+    }
+    need(hip !== undefined || height !== undefined, 'Give "hip", "height" or both, to work out a ratio');
+    return out({
+      ...result,
+      note: `Waist and waist-to-hip cut-offs are the World Health Organization's (2008 expert consultation: waist ${waistLimits[0]} and ${waistLimits[1]} cm, ratio ${male ? '0.90' : '0.85'} for ${male ? 'men' : 'women'}); waist-to-height bands are NICE's (2022). They flag risk from fat around the middle; they do not diagnose. ${NOT_ADVICE}`,
+    });
+  },
+};
+
+// ----- water intake -----
+
+export const waterIntake: Engine = {
+  id: 'health-water-intake',
+  params: {
+    sex: sexParam,
+    weight: num('Body weight.'),
+    unit: { type: 'enum', values: ['kg', 'lb'], default: 'kg', description: 'Unit of the weight.' },
+    exerciseMinutes: num('Minutes of exercise a day.', 0),
+    hotWeather: { type: 'boolean', default: false, description: 'Hot or humid weather, which adds about half a litre.' },
+  },
+  run({ sex, weight, unit, exerciseMinutes, hotWeather }) {
+    positive('weight', weight);
+    need(exerciseMinutes >= 0 && exerciseMinutes <= 600, '"exerciseMinutes" must be from 0 to 600');
+    const kg = kgOf(weight, unit);
+    need(kg >= 20 && kg <= 300, 'The weight must be between 20 and 300 kg');
+    const efsa = sex === 'male' ? 2.5 : 2.0; // litres a day from all food and drink
+    const byWeight = (kg * 35) / 1000; // a common rule of thumb for total water
+    const extra = (exerciseMinutes / 60) * 0.6 + (hotWeather ? 0.5 : 0);
+    const drinks = efsa * 0.8 + extra; // drinks supply about 80% of the total; food the rest
+    return out({
+      litresFromDrinks: roundTo(drinks, 1), glasses250ml: Math.round(drinks / 0.25), usFluidOunces: roundTo(drinks / 0.0295735295625, 0),
+      totalWaterEfsaLitres: efsa, byWeightTotalLitres: roundTo(byWeight, 1), exerciseAndHeatLitres: roundTo(extra, 1),
+      note: `From the EFSA adequate intake of total water (2.0 L a day for women, 2.5 L for men, 2010), about 80% of it from drinks, plus about 0.6 L per hour of exercise and 0.5 L in hot weather. The 35 mL per kg rule gives a total for comparison. Thirst and pale urine are good guides; people with heart or kidney conditions may be told to drink less. ${NOT_ADVICE}`,
+    });
+  },
+};
+
+// ----- quit-smoking savings -----
+
+export const quitSmoking: Engine = {
+  id: 'health-quit-smoking',
+  params: {
+    perDay: num('Cigarettes you smoked a day.'),
+    packPrice: num('Price of a pack.'),
+    packSize: num('Cigarettes in a pack.', 20),
+    quitDate: { type: 'string', required: true, description: 'The day you stopped (or will stop), as YYYY-MM-DD.' },
+    asOf: { type: 'string', default: 'today', description: 'Count up to this date, as YYYY-MM-DD, or "today".' },
+  },
+  run({ perDay, packPrice, packSize, quitDate, asOf }) {
+    positive('perDay', perDay); positive('packPrice', packPrice);
+    need(Number.isInteger(packSize) && packSize >= 1 && packSize <= 100, '"packSize" must be a whole number from 1 to 100');
+    need(perDay <= 200, '"perDay" must be 200 or fewer');
+    const quit = readDay(String(quitDate), 'quitDate', 'UTC');
+    const now = readDay(String(asOf), 'asOf', 'UTC');
+    const days = dayNumber(now) - dayNumber(quit);
+    if (days < 0) throw new ToolError('The quit date is after the date counted to; savings start from the quit date');
+    const perCigarette = packPrice / packSize;
+    const daily = perDay * perCigarette;
+    return out({
+      daysSmokeFree: days, cigarettesNotSmoked: Math.round(perDay * days), moneySaved: roundTo(daily * days, 2),
+      perWeek: roundTo(daily * 7, 2), perMonth: roundTo((daily * 365.25) / 12, 2), perYear: roundTo(daily * 365.25, 2), perTenYears: roundTo(daily * 3652.5, 2),
+      note: 'Savings at today\'s price, with no price rises or interest. For help to stop, ask a doctor or pharmacist or call your national quitline.',
+    });
+  },
+};

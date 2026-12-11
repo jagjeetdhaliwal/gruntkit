@@ -103,14 +103,25 @@ export const calories: Engine = {
       type: 'enum', values: Object.keys(ACTIVITY), default: 'sedentary',
       description: 'Activity level: sedentary 1.2, light 1.375, moderate 1.55, active 1.725, very-active 1.9.',
     },
+    goalKgPerWeek: { type: 'number', description: 'Weight change you aim for, in kg a week: negative to lose (-0.5 is a common pace), positive to gain. Gives a daily calorie target at about 7,700 kcal per kg.' },
   },
-  run({ sex, weightKg, heightCm, age: years, activity }) {
+  run({ sex, weightKg, heightCm, age: years, activity, goalKgPerWeek }) {
     positive('weightKg', weightKg);
     positive('heightCm', heightCm);
     positive('age', years);
     const bmr = 10 * weightKg + 6.25 * heightCm - 5 * years + (sex === 'male' ? 5 : -161);
     const factor = ACTIVITY[activity as keyof typeof ACTIVITY];
-    return out({ bmr: clean(bmr), tdee: clean(bmr * factor), activityFactor: factor });
+    const tdee = bmr * factor;
+    if (goalKgPerWeek === undefined) return out({ bmr: clean(bmr), tdee: clean(tdee), activityFactor: factor });
+    if (Math.abs(goalKgPerWeek) > 1) throw new ToolError('"goalKgPerWeek" must be from -1 to 1; faster changes are not advised without medical supervision');
+    const change = (goalKgPerWeek * 7700) / 7;
+    const floor = sex === 'male' ? 1500 : 1200;
+    const target = tdee + change;
+    return out({
+      bmr: clean(bmr), tdee: clean(tdee), activityFactor: factor,
+      dailyTarget: Math.round(Math.max(target, floor)), dailyChange: Math.round(change),
+      note: `${change < 0 ? 'A deficit' : 'A surplus'} of ${Math.abs(Math.round(change))} kcal a day, taking about 7,700 kcal per kg of body weight${target < floor ? `; the target is held at ${floor} kcal, a common minimum without medical supervision` : ''}. Weight change slows over time as the body adapts. An estimate, not medical advice.`,
+    });
   },
 };
 
