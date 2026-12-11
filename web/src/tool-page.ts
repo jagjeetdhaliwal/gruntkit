@@ -301,6 +301,12 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     void import('./color-pick.ts').then(({ pixelPicker }) => extras.replaceChildren(pixelPicker({ file: pickFile, x: pickX, y: pickY, form })));
   }
 
+  // The sun tools can fill in the visitor's position, only when they press the button.
+  const placeControl = control('place');
+  if (tool.engine.id === 'sun-times' && placeControl) {
+    void import('./geo-button.ts').then(({ geoButton }) => extras.replaceChildren(geoButton(placeControl)));
+  }
+
   // Text tools can take their text from a file, and be cleared in one go.
   const textField = fields.find((f) => f.param.type === 'text');
   const inputTools: Child[] = [];

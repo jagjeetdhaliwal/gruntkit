@@ -1034,3 +1034,95 @@ test('periodic-table shows an element and finds others by name or category', asy
   await expect(status(page)).toHaveText('6 elements match.');
   await expect(page.locator('.pt-grid button:not(.dim)')).toHaveCount(6);
 });
+
+// ----- clocks, on a fake clock -----
+
+test('alarm-clock rings at its time, snoozes and stops', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
+  await openPage(page, '/alarm-clock');
+  await page.clock.pauseAt(new Date('2026-03-01T10:00:00Z'));
+  await page.getByLabel('Or ring in (minutes)').fill('2');
+  await page.getByRole('button', { name: 'Set', exact: true }).click();
+  await expect(status(page)).toHaveText(/^Alarm set for \d\d:\d\d, in 2 min\.$/);
+  await expect(page.getByRole('button', { name: 'Snooze 5 min' })).toBeHidden();
+  await page.clock.runFor(121_000);
+  await expect(status(page)).toHaveText(/^Ringing: it is \d\d:\d\d\.$/);
+  await expect(page).toHaveTitle('⏰ Wake up · Alarm Clock · Gruntkit');
+  await page.getByRole('button', { name: 'Snooze 5 min' }).click();
+  await expect(status(page)).toHaveText(/in 5 min\.$/);
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(status(page)).toHaveText('Alarm off.');
+  await expect(page).toHaveTitle('Alarm Clock · Gruntkit');
+});
+
+test('interval-timer runs work and rest rounds to the end', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
+  await openPage(page, '/interval-timer');
+  await page.clock.pauseAt(new Date('2026-03-01T10:00:00Z'));
+  await page.getByLabel('Work (seconds)').fill('5');
+  await page.getByLabel('Rest (seconds)').fill('3');
+  await page.getByLabel('Rounds').fill('2');
+  await page.getByLabel('Get ready (seconds)').fill('0');
+  const display = page.getByRole('timer', { name: 'Time left in this phase' });
+  await expect(display).toHaveText('00:05');
+  await expect(page.getByText('Round 1 of 2 · 00:13 left in the workout')).toBeVisible();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.clock.runFor(5_500);
+  await expect(page.locator('.wa-phase')).toHaveText('Rest');
+  await expect(display).toHaveText('00:03');
+  await page.clock.runFor(3_000);
+  await expect(page.locator('.wa-phase')).toHaveText('Work');
+  await expect(status(page)).toHaveText('Work, round 2.');
+  await page.clock.runFor(5_000);
+  await expect(status(page)).toHaveText('Workout finished.');
+  await expect(page.getByRole('button', { name: 'Start again' })).toBeVisible();
+});
+
+test('tabata-timer starts at 20 seconds of work, 10 of rest, 8 rounds', async ({ page }) => {
+  await openPage(page, '/tabata-timer');
+  await expect(page.getByLabel('Work (seconds)')).toHaveValue('20');
+  await expect(page.getByLabel('Rest (seconds)')).toHaveValue('10');
+  await expect(page.getByLabel('Rounds')).toHaveValue('8');
+});
+
+test('fullscreen-clock shows the time in a chosen zone, with and without seconds', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
+  await openPage(page, '/fullscreen-clock');
+  await page.clock.pauseAt(new Date('2026-03-01T10:00:00Z'));
+  await page.getByLabel('Time zone').fill('Asia/Tokyo');
+  const time = page.getByRole('timer', { name: 'Current time' });
+  await expect(time).toHaveText('19:00:00');
+  await expect(page.locator('.wa-clock-date')).toHaveText(/Sunday,? 1 March 2026/);
+  await page.getByLabel('Seconds').uncheck();
+  await page.getByLabel('24-hour').uncheck();
+  await expect(time).toHaveText('07:00 PM');
+  await page.getByLabel('Time zone').fill('Nowhere/Else');
+  await expect(status(page)).toHaveText('Unknown time zone "Nowhere/Else"; showing this device\'s time.');
+});
+
+test('event-countdown reads the event from the link and keeps the link up to date', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
+  await page.goto('/event-countdown#t=2026-03-02T10:00&z=UTC&n=Launch');
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await page.clock.pauseAt(new Date('2026-03-01T10:00:00Z'));
+  await expect(page.locator('.wa-phase')).toHaveText('Launch');
+  await expect(page.getByRole('timer', { name: 'Time left' })).toHaveText('1d 00:00:00');
+  await page.getByLabel('Event').fill('Big launch');
+  await expect(page).toHaveURL(/\/event-countdown#t=2026-03-02T10%3A00&z=UTC&n=Big%20launch$/);
+  await page.clock.fastForward(86_400_000);
+  await expect(status(page)).toHaveText('Big launch is here.');
+});
+
+test('sunrise-sunset takes a city, or the visitor\'s location after a button press', async ({ page, context, browserName }) => {
+  await openPage(page, '/sunrise-sunset');
+  await page.locator('#f-place').fill('London');
+  await page.locator('#f-date').fill('2026-06-21');
+  await expect(page.getByLabel('Output')).toContainText('sunrise: 04:43\nsunset: 21:22');
+  test.skip(browserName !== 'chromium', 'the location permission is granted only in Chromium here');
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 40.7128, longitude: -74.006 });
+  await page.locator('#f-timeZone').fill('America/New_York');
+  await page.getByRole('button', { name: 'Use my location' }).click();
+  await expect(page.locator('#f-place')).toHaveValue('40.7128, -74.0060');
+  await expect(page.getByLabel('Output')).toContainText('sunrise: 05:25');
+});

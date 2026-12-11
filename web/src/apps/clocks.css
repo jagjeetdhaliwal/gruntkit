@@ -1,0 +1,7 @@
+/* The fullscreen clock: a large face that fills the screen when made fullscreen. */
+.wa-clock-face { background: var(--panel); border: 1px solid var(--line); padding: 28px 16px; margin: 0 0 16px; text-align: center; }
+.wa-clock-time { font: 700 clamp(48px, 15vw, 160px)/1 var(--mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.wa-clock-date { font: 600 clamp(14px, 2.4vw, 24px) var(--mono); color: var(--dim); margin-top: 14px; }
+.wa-clock-face:fullscreen { display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--bg); border: 0; }
+.wa-clock-face:fullscreen .wa-clock-time { font-size: 22vw; }
+.wa-clock-face:fullscreen .wa-clock-date { font-size: 3.2vw; }

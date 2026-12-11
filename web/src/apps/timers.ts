@@ -4,7 +4,7 @@ import type { WebApp } from './types.ts';
 import { Scope, button, check, clock, copyButton, field, h, note, numberInput, readNumber, row, setStatus, statusLine } from './dom.ts';
 
 /** A short alarm. `arm` must be called from a button press so the browser allows sound later. */
-function makeChime(scope: Scope) {
+export function makeChime(scope: Scope) {
   let ctx: AudioContext | undefined;
   scope.add(() => { void ctx?.close(); });
   return {
@@ -73,7 +73,7 @@ function makeCountdown(scope: Scope, onTick: (remaining: number) => void, onDone
 }
 
 /** Show the time in the tab title while an app is open, and put the title back afterwards. */
-function titleKeeper(scope: Scope) {
+export function titleKeeper(scope: Scope) {
   const original = document.title;
   scope.add(() => { document.title = original; });
   return (prefix: string | null) => { document.title = prefix === null ? original : `${prefix} · ${original}`; };

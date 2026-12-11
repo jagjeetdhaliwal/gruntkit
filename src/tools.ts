@@ -21,6 +21,7 @@ import { documentsTools } from './tools/documents.ts';
 import { everydayTools } from './tools/everyday.ts';
 import { moneyTools } from './tools/money.ts';
 import { writingTools } from './tools/writing.ts';
+import { datesTools } from './tools/dates.ts';
 
 import { aliases, getAlias, type Alias } from './aliases.ts';
 
@@ -31,6 +32,7 @@ export const groups: Record<string, Tool[]> = {
   media: mediaTools, numbers: numbersTools, sheets: sheetsTools, documents: documentsTools,
   everyday: everydayTools, money: moneyTools,
   writing: writingTools,
+  dates: datesTools,
 };
 
 /** Every tool, in one list. */
