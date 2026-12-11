@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { ToolError } from '../errors.ts';
 import type { Args, ToolResult } from '../registry.ts';
 import type { SymbolicKind } from '../engines/calc/cas.ts';
+import { resolveOnDemand } from './on-demand.ts';
 
 export const SYMBOLIC_LIMIT_MS = 10_000;
 
@@ -15,16 +16,18 @@ const ENGINE = new URL(`../engines/calc/cas${extname(fileURLToPath(import.meta.u
 const CODE = `
 const { parentPort, workerData } = require('node:worker_threads');
 import(workerData.engine)
-  .then((m) => m.symbolicJob(workerData.kind, workerData.args))
+  .then((m) => { m.useNerdamer(() => import(workerData.nerdamer)); return m.symbolicJob(workerData.kind, workerData.args); })
   .then((result) => parentPort.postMessage({ ok: true, result }),
         (error) => parentPort.postMessage({ ok: false, name: error && error.name, message: String(error && error.message || error) }));
 `;
 
 type Reply = { ok: true; result: ToolResult } | { ok: false; name: string; message: string };
 
-export function nodeSymbolic(kind: SymbolicKind, args: Args): Promise<ToolResult> {
+export async function nodeSymbolic(kind: SymbolicKind, args: Args): Promise<ToolResult> {
+  // nerdamer from beside Gruntkit, or downloaded once into the cache (see on-demand.ts); resolved here, as the worker has no folder to resolve from.
+  const nerdamer = (await resolveOnDemand('nerdamer', (s) => import.meta.resolve(s))).url;
   return new Promise((resolve, reject) => {
-    const worker = new Worker(CODE, { eval: true, workerData: { engine: ENGINE, kind, args } });
+    const worker = new Worker(CODE, { eval: true, workerData: { engine: ENGINE, nerdamer, kind, args } });
     const timer = setTimeout(() => {
       void worker.terminate();
       reject(new ToolError(`The algebra engine was still working after ${SYMBOLIC_LIMIT_MS / 1000} seconds, so it was stopped and no answer is given`));

@@ -123,6 +123,10 @@ Gruntkit is MIT. The ffmpeg.wasm core is **GPL-2.0-or-later**. It is not part of
 
 `pdf-digital-sign` reads `.p12`/`.pfx` certificate files with [node-forge](https://github.com/digitalbazaar/forge), which is dual-licensed BSD-3-Clause or GPL-2.0; Gruntkit uses it under BSD-3-Clause. Only its PKCS #12 modules are loaded, with a dynamic `import()` when a certificate file is read, so they are a separate chunk on the site. Everything else in the signing and verifying tools (CMS, X.509, the PDF update) is Gruntkit's own code on Web Crypto (`src/engines/pdf/signature.ts`, `cms.ts`, `der.ts`).
 
+## Libraries downloaded on first use
+
+A few large libraries serve only a handful of tools, so the npm package does not install them: ImageMagick (camera RAW, EXR, XCF), OpenCV (panoramas, perspective), libheif (HEIC), libjxl (JPEG XL), OpenJPEG (JPEG 2000), qpdf (fast web view), sql.js (SQL), OpenPGP.js (PGP) and nerdamer (algebra). The first time the CLI or MCP server runs a tool that needs one, it downloads that library's exact release from the npm registry, checks it against the hash pinned in `src/node/on-demand.ts`, and keeps it in `~/.cache/gruntkit/libraries/` (`$XDG_CACHE_HOME/gruntkit/libraries/`, or `%LOCALAPPDATA%\gruntkit\libraries\` on Windows). A copy installed beside Gruntkit, as in a checkout, is used instead. `gruntkit libraries` shows what is cached; `gruntkit libraries install` fetches them all ahead of time; `GRUNTKIT_NO_DOWNLOAD=1` forbids downloads. The website already loads each one only when a tool runs. When updating one of these packages, update its version and integrity hash there too (from `package-lock.json`).
+
 ## Documents (pandoc)
 
 The document converters (`document-converter` and its presets such as `markdown-to-docx`, `src/engines/pandoc/`) run [pandoc](https://pandoc.org). The engine picks the formats from a fixed list and builds pandoc's options itself; pandoc always runs with `--sandbox`, so it reads only the document it was given and fetches nothing (pictures linked by URL are left out).

@@ -12,6 +12,7 @@ import { nodePandoc } from './pandoc.ts';
 import { typescriptCheck } from './typescript.ts';
 import { nodeSymbolic } from './symbolic.ts';
 import { nodeJq } from './jq.ts';
+import { importOnDemand } from './on-demand.ts';
 
 async function loadGraphics(): Promise<Graphics | undefined> {
   let canvasKit: typeof import('@napi-rs/canvas');
@@ -85,13 +86,13 @@ export function nodePlatform(): Promise<Platform> {
     const cpiInflation = () => readFile(new URL('../data/cpi-inflation.txt', import.meta.url), 'utf8');
     const babyNames = () => readFile(new URL('../data/baby-names.txt', import.meta.url), 'utf8');
     const icons = () => readFile(new URL('../data/lucide-icons.txt', import.meta.url), 'utf8');
-    // OpenPGP.js as published (dist/node/openpgp.mjs), read only when a PGP tool runs.
-    const openpgp = () => import('openpgp');
+    // OpenPGP.js as published (dist/node/openpgp.mjs), loaded only when a PGP tool runs (downloaded then if needed; see on-demand.ts).
+    const openpgp = () => importOnDemand<typeof import('openpgp')>('openpgp');
     const pronunciations = () => readFile(new URL('../data/cmudict-rhymes.txt', import.meta.url), 'utf8');
     // The native TypeScript compiler, started only when a check runs (see typescript.ts).
-    // sql.js and jq-wasm find their .wasm files beside their own scripts in node_modules.
+    // sql.js finds its .wasm file beside its own script; it is downloaded on first use if needed (see on-demand.ts).
     let sql: Promise<SqlJs> | undefined;
-    const sqlite = () => (sql ??= import('sql.js').then((mod) => mod.default()));
+    const sqlite = () => (sql ??= importOnDemand<{ default: () => Promise<SqlJs> }>('sql.js').then((mod) => mod.default()).catch((error: unknown) => { sql = undefined; throw error; }));
     const jq = nodeJq;
     // WebAssembly libraries (libheif, libjxl, OpenJPEG, ImageMagick, OpenCV, qpdf) from node_modules, each started on first use.
     const libraries = nodeLibraries;

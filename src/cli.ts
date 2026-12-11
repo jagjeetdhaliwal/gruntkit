@@ -14,6 +14,7 @@ Usage
   gruntkit catalog                                       print the full catalog as JSON
   gruntkit search <words> [--json]                       find tools by what they do
   gruntkit selftest [tool...] [--json]                   run every tool's worked examples
+  gruntkit libraries [install [name...]]                 list or fetch the large libraries some tools download on first use
   gruntkit mcp [--all | --tools id,id]                   start the MCP server (stdio)
 
 Input can also be piped:  echo '{"a":1}' | gruntkit json-format
@@ -168,6 +169,32 @@ async function main(argv: string[]): Promise<number> {
       if (rest.includes('--json')) console.log(JSON.stringify({ total: results.length, failed: failed.length - skipped.length, skipped: skipped.length, results }));
       else console.log(`${results.length - failed.length} passed, ${failed.length - skipped.length} failed, ${skipped.length} skipped (${chosen.length} tools)`);
       return failed.length > skipped.length ? 1 : 0;
+    }
+    case 'libraries': {
+      // Large libraries a few tools need are downloaded on first use; this lists or fetches them ahead of time.
+      const { ON_DEMAND, fetchLibrary, librariesDir } = await import('./node/on-demand.ts');
+      const { existsSync } = await import('node:fs');
+      const { join } = await import('node:path');
+      const cached = (name: string) => existsSync(join(librariesDir(), 'node_modules', ...name.split('/'), '.gruntkit-integrity'));
+      if (rest[0] === 'install') {
+        const names = rest.slice(1).length ? rest.slice(1) : Object.keys(ON_DEMAND);
+        const unknown = names.filter((name) => !ON_DEMAND[name]);
+        if (unknown.length) { console.error(`error: not a library Gruntkit fetches: ${unknown.join(', ')}`); return 1; }
+        try {
+          for (const name of names) await fetchLibrary(name, (line) => console.log(line));
+        } catch (error) {
+          if (!(error instanceof ToolError)) throw error;
+          console.error(`error: ${error.message}`);
+          return 1;
+        }
+        console.log(`All ${names.length} ready in ${librariesDir()}.`);
+        return 0;
+      }
+      console.log(`Libraries downloaded on first use (cache: ${librariesDir()}):`);
+      const beside = (name: string) => { try { import.meta.resolve(name); return true; } catch { return false; } };
+      for (const [name, pinned] of Object.entries(ON_DEMAND)) console.log(`  ${beside(name) ? 'installed' : cached(name) ? 'cached   ' : 'not yet  '}  ${name} ${pinned.version}: ${pinned.about}`);
+      console.log('Fetch them all now with "gruntkit libraries install"; set GRUNTKIT_NO_DOWNLOAD=1 to forbid downloads.');
+      return 0;
     }
     case 'search': {
       const asJson = rest.includes('--json');

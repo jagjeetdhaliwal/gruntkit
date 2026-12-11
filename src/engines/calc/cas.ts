@@ -17,8 +17,14 @@ interface Expr {
 type Nerdamer = ((input: string, subs?: Record<string, string>) => Expr) & { version(): string };
 
 let loading: Promise<Nerdamer> | undefined;
+let source: () => Promise<unknown> = () => import('nerdamer');
+/** Where nerdamer comes from: in Node it may be a copy downloaded on first use (see node/on-demand.ts). */
+export function useNerdamer(load: () => Promise<unknown>): void {
+  source = load;
+  loading = undefined;
+}
 function cas(): Promise<Nerdamer> {
-  loading ??= import('nerdamer').then((mod) => ((mod as { default?: unknown }).default ?? mod) as Nerdamer).catch((error: unknown) => {
+  loading ??= source().then((mod) => ((mod as { default?: unknown }).default ?? mod) as Nerdamer).catch((error: unknown) => {
     loading = undefined;
     throw new ToolError(`The algebra engine (nerdamer) could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
   });

@@ -1,6 +1,6 @@
-// The Node side of the `libraries` capability: the WebAssembly libraries installed
-// with Gruntkit, read from node_modules when a tool first needs one. When a package
-// is missing (an install without its dependencies), the tool says so.
+// The Node side of the `libraries` capability: WebAssembly libraries started when a tool
+// first needs one. They are not installed with Gruntkit: each is used from a copy beside
+// it if there is one, otherwise downloaded once into the cache (see on-demand.ts).
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -8,6 +8,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { UnsupportedError } from '../errors.ts';
+import { resolveOnDemand } from './on-demand.ts';
 import { startDjvu } from '../engines/djvu/start.ts';
 import { DJVUJS_FILE, DJVUJS_SHA256, DJVUJS_URL, DJVUJS_VERSION } from '../engines/djvu/version.ts';
 import { once, opencvReady, startQpdf, type EmscriptenFactory } from '../engines/wasm/start.ts';
@@ -36,18 +37,13 @@ async function loadDjvu() {
   return startDjvu(code.toString('utf8'));
 }
 
-/** The path of a file inside an installed package. */
-function packageFile(specifier: string): string {
-  try {
-    return fileURLToPath(import.meta.resolve(specifier));
-  } catch {
-    throw new UnsupportedError(`This tool needs the npm package ${specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/')}, which is not installed; reinstall Gruntkit with its dependencies`);
-  }
+/** The path of a file inside a library: installed beside Gruntkit, or fetched on first use (see on-demand.ts). */
+async function packageFile(specifier: string): Promise<string> {
+  return fileURLToPath((await resolveOnDemand(specifier, (s) => import.meta.resolve(s))).url);
 }
 
 async function load<T>(specifier: string): Promise<T> {
-  packageFile(specifier);
-  return (await import(specifier)) as T;
+  return (await (await resolveOnDemand(specifier, (s) => import.meta.resolve(s))).load()) as T;
 }
 
 const factoryOf = (module: { default: unknown }) => module.default as EmscriptenFactory;
@@ -60,19 +56,19 @@ export const nodeLibraries: Libraries = {
   }),
   jxlDecoder: once(async () => {
     const factory = factoryOf(await load('@jsquash/jxl/codec/dec/jxl_dec.js'));
-    return (await factory({ noInitialRun: true, wasmBinary: await readFile(packageFile('@jsquash/jxl/codec/dec/jxl_dec.wasm')), ...quiet })) as JxlDecoder;
+    return (await factory({ noInitialRun: true, wasmBinary: await readFile(await packageFile('@jsquash/jxl/codec/dec/jxl_dec.wasm')), ...quiet })) as JxlDecoder;
   }),
   jxlEncoder: once(async () => {
     const factory = factoryOf(await load('@jsquash/jxl/codec/enc/jxl_enc.js'));
-    return (await factory({ noInitialRun: true, wasmBinary: await readFile(packageFile('@jsquash/jxl/codec/enc/jxl_enc.wasm')), ...quiet })) as JxlEncoder;
+    return (await factory({ noInitialRun: true, wasmBinary: await readFile(await packageFile('@jsquash/jxl/codec/enc/jxl_enc.wasm')), ...quiet })) as JxlEncoder;
   }),
   openjpeg: once(async () => {
     const factory = factoryOf(await load('@cornerstonejs/codec-openjpeg/decodewasmjs'));
-    return (await factory({ wasmBinary: await readFile(packageFile('@cornerstonejs/codec-openjpeg/decodewasm')), ...quiet })) as OpenJpegLib;
+    return (await factory({ wasmBinary: await readFile(await packageFile('@cornerstonejs/codec-openjpeg/decodewasm')), ...quiet })) as OpenJpegLib;
   }),
   magick: once(async () => {
     const magick = await load<typeof import('@imagemagick/magick-wasm')>('@imagemagick/magick-wasm');
-    await magick.initializeImageMagick(await readFile(packageFile('@imagemagick/magick-wasm/magick.wasm')));
+    await magick.initializeImageMagick(await readFile(await packageFile('@imagemagick/magick-wasm/magick.wasm')));
     return magick;
   }),
   // OpenCV.js's Node glue adds process-wide uncaughtException and unhandledRejection handlers as it
@@ -91,6 +87,6 @@ export const nodeLibraries: Libraries = {
   djvu: once(loadDjvu),
   async qpdf() {
     const factory = factoryOf(await load('@neslinesli93/qpdf-wasm'));
-    return startQpdf(factory, packageFile('@neslinesli93/qpdf-wasm/dist/qpdf.wasm'));
+    return startQpdf(factory, await packageFile('@neslinesli93/qpdf-wasm/dist/qpdf.wasm'));
   },
 };
