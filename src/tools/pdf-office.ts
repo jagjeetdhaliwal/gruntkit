@@ -3,6 +3,8 @@ import { DOCX_NOTES, docxToPdf } from '../engines/office/docx.ts';
 import { htmlToPdf } from '../engines/office/html.ts';
 import { pptxToPdf } from '../engines/office/pptx.ts';
 import { xlsxToPdf } from '../engines/office/xlsx.ts';
+import { csvToPdf, odsToPdf, odtToPdf, rtfToPdf } from '../engines/office/odf.ts';
+import { xpsToPdf } from '../engines/office/xps.ts';
 
 // Office documents and HTML to PDF. These tools have no Word, Excel, PowerPoint or browser layout
 // engine behind them: they carry the content and basic structure of a document into a clean PDF
@@ -40,4 +42,19 @@ export const pdfOfficeTools: Tool[] = [
       + 'Ignored: script, style, head, template, form controls, iframe, object, audio, video, canvas, inline SVG and MathML, and elements with the hidden attribute. External resources are never fetched: an img with any other src becomes the text "[image: alt text]". '
       + `${FONTS} Returns the PDF and counts of the blocks laid out.`,
     keywords: ['html', 'web page', 'convert', 'print', 'render', 'document'] }),
+  defineTool(csvToPdf, { id: 'csv-to-pdf', name: 'CSV to PDF', category: 'pdf',
+    description: `Lay out a CSV table as a neat PDF to print: a grid with the header row in bold and repeated on every page, numbers right-aligned, landscape by default, long tables running over pages. ${FONTS}`,
+    keywords: ['csv to pdf', 'print csv', 'table to pdf', 'spreadsheet to pdf', 'tsv to pdf'] }),
+  defineTool(rtfToPdf, { id: 'rtf-to-pdf', name: 'RTF to PDF', category: 'pdf',
+    description: `Turn an RTF document (WordPad, TextEdit, Word) into a PDF: paragraphs, headings, alignment, bold, italic, underline, colours, lists, tables and PNG or JPEG pictures are carried over; the page layout is this tool's own. ${FONTS}`,
+    keywords: ['rtf to pdf', 'wordpad to pdf', 'rich text to pdf', 'textedit', 'convert rtf'] }),
+  defineTool(odtToPdf, { id: 'odt-to-pdf', name: 'ODT to PDF', category: 'pdf',
+    description: `Turn an OpenDocument text file (.odt, from LibreOffice Writer or OpenOffice) into a PDF: headings, paragraphs and alignment, bold, italic, underline and colour, lists, tables, pictures, links and footnotes (as endnotes); the page layout is this tool's own. ${FONTS}`,
+    keywords: ['odt to pdf', 'libreoffice to pdf', 'openoffice', 'writer', 'opendocument', 'convert odt'] }),
+  defineTool(odsToPdf, { id: 'ods-to-pdf', name: 'ODS to PDF', category: 'pdf',
+    description: `Turn an OpenDocument spreadsheet (.ods, from LibreOffice Calc) into a PDF with one table per sheet under its name, using the text each cell shows, numbers right-aligned and merged cells kept; fonts, colours, borders and charts are not reproduced. ${FONTS}`,
+    keywords: ['ods to pdf', 'libreoffice calc', 'spreadsheet to pdf', 'opendocument spreadsheet', 'convert ods'] }),
+  defineTool(xpsToPdf, { id: 'xps-to-pdf', name: 'XPS to PDF', category: 'pdf',
+    description: 'Turn an XPS or OpenXPS file (.xps, .oxps, from the Microsoft XPS Document Writer) into a PDF with the same pages: shapes, lines, colours and PNG or JPEG pictures are redrawn in place, and text is set in Helvetica at its original positions (the embedded fonts are not reused); gradients become an even colour.',
+    keywords: ['xps to pdf', 'oxps to pdf', 'xps viewer', 'microsoft xps document writer', 'convert xps', 'openxps'] }),
 ];

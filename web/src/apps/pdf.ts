@@ -1,4 +1,4 @@
-// PDF viewer and presenter, drawn with pdf.js (already a project dependency).
+// PDF viewer, presenter and read-aloud, drawn with pdf.js (already a project dependency).
 // The library and its worker are loaded only when a file is opened.
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import type { WebApp } from './types.ts';
@@ -318,6 +318,178 @@ export const pdfPresentation: WebApp = {
       filePicker('PDF file', '.pdf,application/pdf', (file) => void open(file), root, 'The file is opened in this page and not uploaded.'),
       status, actions, stage,
       note('Keys while the slide has focus: → ↓ Space Enter for the next slide, ← ↑ Backspace for the previous one, Home and End for the first and last, B to blank the screen, F for full screen, Escape to leave it.'),
+    );
+    return scope.dispose;
+  },
+};
+
+/** Split page text into pieces short enough for every speech engine (some stop after about 200 characters). */
+export function speechChunks(text: string, limit = 220): string[] {
+  const sentences = text.replace(/-\n(?=\p{Ll})/gu, '').split(/(?<=[.!?:;])\s+|\n{2,}/u).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const chunks: string[] = [];
+  for (const sentence of sentences) {
+    let current = '';
+    for (const word of sentence.split(' ')) {
+      if (current && current.length + 1 + word.length > limit) {
+        chunks.push(current);
+        current = word;
+      } else current = current ? `${current} ${word}` : word;
+    }
+    if (current) chunks.push(current);
+  }
+  return chunks;
+}
+
+export const pdfReadAloud: WebApp = {
+  id: 'pdf-read-aloud',
+  name: 'Read PDF Aloud',
+  description: 'Hear a PDF read out loud by a voice installed on your device, from any page and at the speed you choose, with the sentence being read marked on screen.',
+  category: 'pdf',
+  keywords: ['pdf text to speech', 'read pdf aloud', 'pdf reader voice', 'listen to pdf', 'pdf tts', 'speak pdf'],
+  mount(root) {
+    const scope = new Scope();
+    const session = makeSession(scope);
+    const speech = typeof speechSynthesis === 'undefined' ? undefined : speechSynthesis;
+    const status = statusLine(speech ? 'Choose a PDF or drop one here.' : 'This browser cannot speak text, so it cannot read a PDF aloud.');
+    if (!speech) status.dataset.state = 'error';
+    const voiceSelect = select([]);
+    const rate = select([['0.75', 'Slow (0.75×)'], ['1', 'Normal'], ['1.25', '1.25×'], ['1.5', '1.5×'], ['2', 'Fast (2×)']], '1');
+    const startPage = numberInput(1, 1, 1);
+    const pageTotal = h('span', { className: 'wa-note', textContent: 'of 0' });
+    const textView = h('div', { className: 'wa-pre', tabIndex: 0, hidden: true, attrs: { role: 'region', 'aria-label': 'Text being read' } });
+    const playButton = button('Read aloud', () => void play());
+    const pauseButton = button('Pause', () => togglePause());
+    const stopButton = button('Stop', () => stop('Stopped.'));
+    let voices: SpeechSynthesisVoice[] = [];
+    let texts: string[] = [];
+    let run = 0;
+    let playing = false;
+    let paused = false;
+
+    const updateButtons = () => {
+      playButton.disabled = !speech || !voices.length || !texts.length || playing;
+      pauseButton.disabled = stopButton.disabled = !playing;
+      pauseButton.textContent = paused ? 'Resume' : 'Pause';
+    };
+    // Only voices that run on this device: a network voice would send the text to a speech service.
+    const loadVoices = () => {
+      if (!speech) return;
+      const previous = voices[Number(voiceSelect.value)]?.voiceURI;
+      const lang = (navigator.language || 'en').slice(0, 2).toLowerCase();
+      const local = (voice: SpeechSynthesisVoice) => Number(voice.lang.toLowerCase().startsWith(lang));
+      voices = speech.getVoices().filter((voice) => voice.localService)
+        .sort((a, b) => local(b) - local(a) || Number(b.default) - Number(a.default) || a.name.localeCompare(b.name));
+      voiceSelect.replaceChildren(...voices.map((voice, i) => h('option', { value: String(i), textContent: `${voice.name} (${voice.lang})` })));
+      const keep = voices.findIndex((voice) => voice.voiceURI === previous);
+      voiceSelect.value = String(Math.max(0, keep));
+      voiceSelect.disabled = !voices.length;
+      updateButtons();
+    };
+    const showPage = (pageNumber: number, chunks: string[], current = -1) => {
+      textView.replaceChildren(...(chunks.length ? chunks.flatMap((chunk, i) => [i === current ? h('mark', { textContent: chunk }) : chunk, ' ']) : ['No text on this page.']));
+      textView.dataset.page = String(pageNumber);
+      textView.querySelector('mark')?.scrollIntoView({ block: 'nearest' });
+    };
+    const stop = (message?: string) => {
+      run++;
+      playing = paused = false;
+      speech?.cancel();
+      if (message) setStatus(status, message);
+      updateButtons();
+    };
+    const togglePause = () => {
+      if (!speech || !playing) return;
+      paused = !paused;
+      if (paused) speech.pause();
+      else speech.resume();
+      setStatus(status, paused ? 'Paused.' : 'Reading.');
+      updateButtons();
+    };
+    const say = (text: string, voice: SpeechSynthesisVoice, mine: number) => new Promise<void>((resolve, reject) => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+      utterance.rate = Number(rate.value);
+      utterance.onend = () => resolve();
+      utterance.onerror = (event) => (mine !== run || event.error === 'interrupted' || event.error === 'canceled' ? resolve() : reject(new Error(event.error)));
+      speech!.speak(utterance);
+    });
+    async function play() {
+      const voice = voices[Number(voiceSelect.value)];
+      if (!speech || !voice || !texts.length || playing) return;
+      speech.cancel();
+      const mine = ++run;
+      playing = true;
+      paused = false;
+      updateButtons();
+      const first = readNumber(startPage, 1, 1, texts.length);
+      try {
+        for (let p = first; p <= texts.length; p++) {
+          const chunks = speechChunks(texts[p - 1]!);
+          startPage.value = String(p);
+          setStatus(status, `Reading page ${p} of ${texts.length}.`);
+          showPage(p, chunks);
+          for (let i = 0; i < chunks.length; i++) {
+            if (mine !== run || scope.done) return;
+            showPage(p, chunks, i);
+            await say(chunks[i]!, voice, mine);
+          }
+        }
+        if (mine !== run || scope.done) return;
+        stop();
+        showPage(texts.length, speechChunks(texts.at(-1)!));
+        setStatus(status, first === texts.length ? `Finished reading page ${first}.` : `Finished reading pages ${first} to ${texts.length}.`, 'ok');
+      } catch (error) {
+        if (mine !== run || scope.done) return;
+        stop();
+        setStatus(status, `The voice stopped with an error: ${(error as Error).message}.`, 'error');
+      }
+    }
+    const open = async (chosen: File) => {
+      stop();
+      setStatus(status, `Opening ${chosen.name}…`);
+      try {
+        const doc = await session.open(chosen);
+        const pages: string[] = [];
+        for (let p = 1; p <= doc.numPages; p++) pages.push(await session.text(p));
+        if (scope.done) return;
+        const words = pages.join(' ').split(/\s+/).filter(Boolean).length;
+        texts = words ? pages : [];
+        startPage.max = String(pages.length);
+        startPage.value = '1';
+        pageTotal.textContent = `of ${pages.length}`;
+        controls.hidden = textView.hidden = false;
+        showPage(1, speechChunks(pages[0] ?? ''));
+        const size = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}, ${words} ${words === 1 ? 'word' : 'words'}`;
+        if (!words) setStatus(status, 'No text found in this PDF. It may hold scanned pictures of pages, which need text recognition (OCR) first.', 'error');
+        else if (!speech) setStatus(status, `${size}, but this browser cannot speak text.`, 'error');
+        else if (!voices.length) setStatus(status, `${size}, but this device has no speech voices installed.`, 'error');
+        else setStatus(status, `${size}. Choose Read aloud to start.`);
+        updateButtons();
+      } catch (error) {
+        if (!scope.done) setStatus(status, openError(error), 'error');
+      }
+    };
+    startPage.addEventListener('change', () => {
+      const p = readNumber(startPage, 1, 1, Math.max(1, texts.length));
+      startPage.value = String(p);
+      if (!playing && texts.length) showPage(p, speechChunks(texts[p - 1]!));
+    });
+    startPage.setAttribute('aria-label', 'Start at page');
+    startPage.style.width = '90px';
+    if (speech) {
+      loadVoices();
+      scope.on(speech, 'voiceschanged', loadVoices);
+      scope.add(() => speech.cancel());
+    }
+    const controls = h('div', { hidden: true },
+      row(field('Voice', voiceSelect), field('Speed', rate)),
+      row(h('span', { textContent: 'Start at page' }), startPage, pageTotal, playButton, pauseButton, stopButton));
+    updateButtons();
+    root.append(
+      filePicker('PDF file', '.pdf,application/pdf', (chosen) => void open(chosen), root, 'The file is opened in this page and not uploaded.'),
+      status, controls, textView,
+      note('Only voices installed on this device are listed, so the text is never sent to a speech service. Your system settings can add more voices.'),
     );
     return scope.dispose;
   },

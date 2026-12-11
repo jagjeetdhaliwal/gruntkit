@@ -97,9 +97,18 @@ const countWords = (text: string): number => text.split(/\s+/u).filter((token) =
 
 export const pdfWordCount: Engine = {
   id: 'pdf-word-count',
-  params: { input: inputPdf, pages: pagesParam },
-  async run({ input, pages }, platform) {
+  params: {
+    input: inputPdf,
+    pages: pagesParam,
+    focus: { type: 'enum', values: ['counts', 'time'], description: '"counts" lists words, characters and lines; "time" gives the reading and speaking time.', default: 'counts' },
+    wordsPerMinute: { type: 'number', description: 'Silent reading speed used for the reading time.', default: 200 },
+    speakingWordsPerMinute: { type: 'number', description: 'Speaking speed used for the speaking time.', default: 130 },
+  },
+  async run({ input, pages, focus, wordsPerMinute, speakingWordsPerMinute }, platform) {
     const file = input as FileData;
+    for (const [name, value] of [['wordsPerMinute', wordsPerMinute], ['speakingWordsPerMinute', speakingWordsPerMinute]] as const) {
+      if (!(value > 0 && value <= 2000)) throw new ToolError(`"${name}" must be greater than 0 and at most 2000`);
+    }
     const { chosen } = await selected(file, pages, platform);
     const rows = chosen.map((p) => ({
       page: p.page,
@@ -110,11 +119,21 @@ export const pdfWordCount: Engine = {
     }));
     const sum = (pick: (row: (typeof rows)[number]) => number) => rows.reduce((total, row) => total + pick(row), 0);
     const totals = { words: sum((r) => r.words), characters: sum((r) => r.characters), charactersNoSpaces: sum((r) => r.charactersNoSpaces), lines: sum((r) => r.lines) };
+    const readingSeconds = Math.ceil((totals.words / wordsPerMinute) * 60);
+    const speakingSeconds = Math.ceil((totals.words / speakingWordsPerMinute) * 60);
+    const duration = (seconds: number) => (seconds >= 60 ? `${Math.floor(seconds / 60)} min ${seconds % 60} s` : `${seconds} s`);
+    const time = { readingSeconds, speakingSeconds, wordsPerMinute, speakingWordsPerMinute };
+    if (focus === 'time') {
+      return {
+        text: `reading: ${duration(readingSeconds)} (${totals.words} words at ${wordsPerMinute} wpm)\nspeaking: ${duration(speakingSeconds)} (at ${speakingWordsPerMinute} wpm)\npages: ${rows.length}`,
+        data: { file: file.name, words: totals.words, pages: rows.length, ...time },
+      };
+    }
     const lines = [
       `pages: ${rows.length}`, `words: ${totals.words}`, `characters: ${totals.characters}`, `characters without spaces: ${totals.charactersNoSpaces}`, `lines: ${totals.lines}`,
       ...(rows.length > 1 ? ['words per page:', ...rows.map((r) => `  page ${r.page}: ${r.words}`)] : []),
     ];
-    return { text: lines.join('\n'), data: { file: file.name, ...totals, pages: rows } };
+    return { text: lines.join('\n'), data: { file: file.name, ...totals, ...time, pages: rows } };
   },
 };
 

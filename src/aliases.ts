@@ -167,6 +167,7 @@ export const aliases: Alias[] = [
   { id: 'verify-pdf-signature', name: 'Verify PDF Signature', target: 'pdf-verify-signature', blurb: 'Check the digital signatures in a PDF: who signed, when they say they signed, and whether the file changed afterwards.', keywords: ['pdf signature verification', 'is my pdf signed'] },
   { id: 'check-pdf-signature', name: 'Check PDF Signature', target: 'pdf-verify-signature', blurb: 'See whether a signed PDF is intact or was changed after signing, with the signer and certificate of each signature.', keywords: ['check signed pdf', 'pdf signature checker'] },
   { id: 'validate-pdf-signature', name: 'Validate PDF Signature', target: 'pdf-verify-signature', blurb: 'Validate the cryptography of each signature in a PDF (digest and signature value); trust lists and revocation are not checked.', keywords: ['pdf signature validator', 'validate digital signature'] },
+  { id: 'pdf-signature-verify', name: 'PDF Signature Verifier', target: 'pdf-verify-signature', blurb: 'Check whether a signed PDF is unchanged since it was signed, with each signer\'s certificate details and whether the signature value is valid.', keywords: ['pdf signature verifier', 'unchanged since signing', 'signed pdf check'] },
 
   // Audio and video
   { id: 'gif-maker-media', name: 'Images to GIF', target: 'gif-maker', blurb: 'Turn a set of still images into one animated GIF with a frame delay and looping.', keywords: ['images to gif', 'photos to gif', 'animated gif'] },

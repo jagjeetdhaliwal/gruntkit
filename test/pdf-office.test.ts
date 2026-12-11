@@ -411,9 +411,9 @@ test('html-to-pdf: unsupported characters', async () => {
 });
 
 test('descriptions say what is not reproduced', () => {
-  assert.deepEqual(pdfOfficeTools.map((t) => t.id), ['docx-to-pdf', 'xlsx-to-pdf', 'pptx-to-pdf', 'html-to-pdf']);
-  for (const tool of pdfOfficeTools) {
-    assert.equal(tool.category, 'pdf');
+  assert.deepEqual(pdfOfficeTools.map((t) => t.id), ['docx-to-pdf', 'xlsx-to-pdf', 'pptx-to-pdf', 'html-to-pdf', 'csv-to-pdf', 'rtf-to-pdf', 'odt-to-pdf', 'ods-to-pdf', 'xps-to-pdf']);
+  for (const tool of pdfOfficeTools) assert.equal(tool.category, 'pdf');
+  for (const tool of pdfOfficeTools.slice(0, 4)) {
     assert.match(tool.description, /not (a page-faithful|a copy|a picture|a browser)/);
     assert.match(tool.description, /Dropped|Ignored/);
   }

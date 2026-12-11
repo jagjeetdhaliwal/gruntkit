@@ -735,6 +735,44 @@ test('pdf-presentation steps through slides with the keyboard', async ({ page })
   await expect(counter).toHaveText('2 / 3');
 });
 
+test('pdf-read-aloud speaks each page with an on-device voice only', async ({ page }) => {
+  // A stand-in speech engine: headless browsers have no voices. It records what it is asked to say.
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    (window as unknown as { spoken: string[] }).spoken = spoken;
+    const voices = [
+      { name: 'Cloud voice', lang: 'en-GB', localService: false, default: true, voiceURI: 'cloud' },
+      { name: 'Device voice', lang: 'en-GB', localService: true, default: false, voiceURI: 'device' },
+    ];
+    class Utterance extends EventTarget {
+      voice: unknown = null; lang = ''; rate = 1; text: string;
+      onend: (() => void) | null = null; onerror: ((e: unknown) => void) | null = null;
+      constructor(text: string) { super(); this.text = text; }
+    }
+    const engine = Object.assign(new EventTarget(), {
+      getVoices: () => voices,
+      speak: (u: Utterance) => { spoken.push(`${(u.voice as { name: string }).name}@${u.rate}: ${u.text}`); setTimeout(() => u.onend?.(), 20); },
+      cancel: () => {}, pause: () => {}, resume: () => {},
+    });
+    Object.defineProperty(window, 'speechSynthesis', { value: engine, configurable: true });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Utterance, configurable: true });
+  });
+  await openPage(page, '/pdf-read-aloud');
+  await page.getByLabel('PDF file').setInputFiles({ name: 'three.pdf', mimeType: 'application/pdf', buffer: await pages3() });
+  await expect(status(page)).toHaveText('3 pages, 6 words. Choose Read aloud to start.');
+  await expect(page.getByLabel('Voice').locator('option')).toHaveText(['Device voice (en-GB)']);
+  await expect(page.getByRole('region', { name: 'Text being read' })).toHaveText('Page one');
+  await page.getByLabel('Speed').selectOption('1.5');
+  await page.getByLabel('Start at page').fill('2');
+  await page.getByLabel('Start at page').press('Enter');
+  await expect(page.getByRole('region', { name: 'Text being read' })).toHaveText('Page two');
+  await page.getByRole('button', { name: 'Read aloud' }).click();
+  await expect(status(page)).toHaveText('Finished reading pages 2 to 3.');
+  expect(await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)).toEqual(['Device voice@1.5: Page two', 'Device voice@1.5: Page three']);
+  await expect(page.getByRole('button', { name: 'Read aloud' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeDisabled();
+});
+
 /** A PDF whose pages can be told apart by width alone: 600, 610, 620 … points. */
 async function numberedPdf(count: number, first = 600): Promise<Buffer> {
   const doc = await PDFDocument.create();
