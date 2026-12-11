@@ -12,7 +12,7 @@ import { jsonStudio, jsonViewer } from './json.ts';
 import { lazyApp } from './lazy.ts';
 import { protractorMeta, readingRulerMeta, responsiveTesterMeta, rulerMeta } from './measure-meta.ts';
 import { drumMachineMeta, earTrainerMeta, hearingTestMeta, soundMeterMeta, speakerTestMeta, spectrumAnalyzerMeta, subtitleEditorMeta, virtualPianoMeta } from './music-meta.ts';
-import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta } from './meta.ts';
+import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta, diagramEditorMeta } from './meta.ts';
 import { pivotTableApp } from './pivot.ts';
 import { habitTrackerMeta, kanbanBoardMeta, markdownSlidesMeta, mindMapMeta, teleprompterMeta, todoListMeta } from './planner-meta.ts';
 import { timesTablePracticeMeta } from './practice-meta.ts';
@@ -75,6 +75,7 @@ export const apps: WebApp[] = [
   lazyApp(kanbanBoardMeta, async () => (await import('./planner.ts')).kanbanBoard),
   lazyApp(habitTrackerMeta, async () => (await import('./planner.ts')).habitTracker),
   lazyApp(mindMapMeta, async () => (await import('./planner.ts')).mindMap),
+  lazyApp(diagramEditorMeta, async () => (await import('./diagram.ts')).diagramEditor),
   lazyApp(teleprompterMeta, async () => (await import('./present.ts')).teleprompter),
   lazyApp(markdownSlidesMeta, async () => (await import('./present.ts')).markdownSlides),
   lazyApp(reactionTimeMeta, async () => (await import('./checks.ts')).reactionTimeTest),

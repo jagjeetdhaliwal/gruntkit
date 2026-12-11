@@ -19,6 +19,7 @@ export const KEYS = {
   mindMap: `${PREFIX}mind-map`,
   teleprompter: `${PREFIX}teleprompter`,
   slides: `${PREFIX}slides`,
+  diagram: `${PREFIX}diagram`,
 } as const;
 
 export const RECENT_LIMIT = 20;
