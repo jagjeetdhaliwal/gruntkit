@@ -38,10 +38,10 @@ async function withEnv<T>(vars: Record<string, string | undefined>, work: () => 
   }
 }
 
-// pandoc.wasm, if it is where Node looks for it (scripts/fetch-pandoc.ts puts it in vendor/).
+// pandoc.wasm, if it is where Node looks for it (scripts/fetch-pandoc.ts puts it in vendor-build/).
 const found = (() => { try { return findPandoc({}); } catch { return undefined; } })();
 const wasmPath = found?.kind === 'wasm' ? found.path : undefined;
-const NO_WASM = wasmPath ? false : `pandoc.wasm was not found (node scripts/fetch-pandoc.ts fetches it into vendor/pandoc/${PANDOC_VERSION}/)`;
+const NO_WASM = wasmPath ? false : `pandoc.wasm was not found (node scripts/fetch-pandoc.ts fetches it into vendor-build/pandoc/${PANDOC_VERSION}/)`;
 
 const scratch = mkdtempSync(join(tmpdir(), 'gruntkit-pandoc-test-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));

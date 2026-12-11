@@ -1,17 +1,17 @@
 // The document converters: pandoc (the official pandoc.wasm) is fetched only when a
 // converter runs, from this site's /vendor/pandoc/ path, gzipped, with its progress
 // shown; the page carries the GPL notice; a Word result can be downloaded and holds
-// the text, and a text result is shown exactly. Needs vendor/pandoc/ (node
+// the text, and a text result is shown exactly. Needs vendor-build/pandoc/ (node
 // scripts/fetch-pandoc.ts); without it the test is skipped.
 import { existsSync } from 'node:fs';
 import { unzipSync } from 'fflate';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../../src/engines/pandoc/version.ts';
 import { download, expect, openPage, test } from './helpers.ts';
 
-const HAVE_WASM = existsSync(new URL(`../../vendor/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, import.meta.url));
+const HAVE_WASM = existsSync(new URL(`../../vendor-build/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, import.meta.url));
 
 test('a document converter loads pandoc on first run, shows progress, and converts in the browser', async ({ page }) => {
-  test.skip(!HAVE_WASM, `vendor/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE} is missing: run node scripts/fetch-pandoc.ts`);
+  test.skip(!HAVE_WASM, `vendor-build/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE} is missing: run node scripts/fetch-pandoc.ts`);
   test.setTimeout(120_000);
   const vendor: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/vendor/')) vendor.push(new URL(request.url()).pathname); });

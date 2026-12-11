@@ -1,6 +1,7 @@
 // The browser implementation of the platform layer: an OffscreenCanvas and the
 // browser's own image decoders and encoders.
 import { ToolError } from '../../src/errors.ts';
+import { cachedRates, fetchRates, RATES_PATH } from '../../src/engines/money/rates-fetch.ts';
 import type { Graphics, OpenPgp, PdfAssets, PdfReader, Platform, Surface } from '../../src/platform.ts';
 
 function create(width: number, height: number): Surface {
@@ -93,6 +94,21 @@ async function pwnedRange(prefix: string): Promise<string> {
   return response.text();
 }
 
+// Currency tools ask this site's /api/rates (web/worker.js), which asks Frankfurter and caches the
+// answer. The request names only which whole table (latest, a date, or a base and range).
+const exchangeRates = cachedRates(async (path) => {
+  if (!RATES_PATH.test(path)) throw new ToolError(`Not a rate table: "${path}"`);
+  return fetchRates(path, fetch, location.origin);
+});
+
+// The World Bank inflation table (about 100 KB) is a separate file, fetched only when the inflation tool runs.
+async function cpiInflation(): Promise<string> {
+  const url = (await import('../../src/data/cpi-inflation.txt?url')).default;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`the inflation data could not be loaded (${response.status})`);
+  return response.text();
+}
+
 // The word list (about 560 KB, 230 KB gzipped) is its own chunk, fetched only when a word tool runs.
 const wordList = async (): Promise<string> => (await import('../../src/data/words.txt?raw')).default;
 
@@ -130,4 +146,4 @@ async function pronunciations(): Promise<string> {
 // TypeScript 5.9 for type-checking (about 9 MB of JavaScript), a chunk of its own imported when a check first runs (see typescript.ts).
 const typescriptCheck: NonNullable<Platform['typescriptCheck']> = async (job) => (await import('./typescript.ts')).typescriptCheck(job);
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };

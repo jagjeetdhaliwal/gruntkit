@@ -1,5 +1,5 @@
 // Downloads the official pandoc.wasm (GPL-2.0-or-later) for the document
-// converters, checks it, and leaves it in vendor/pandoc/<version>/, which git
+// converters, checks it, and leaves it in vendor-build/pandoc/<version>/, which git
 // ignores:
 //
 //   pandoc.wasm      run by the command line and MCP server in this checkout (node:wasi)
@@ -8,7 +8,7 @@
 //                    scripts/upload-vendor.ts)
 //   COPYING.md, COPYRIGHT   pandoc's licence and notices, from the same archive
 //
-//   node scripts/fetch-pandoc.ts            into vendor/pandoc/<version>/
+//   node scripts/fetch-pandoc.ts            into vendor-build/pandoc/<version>/
 //   node scripts/fetch-pandoc.ts --cache    into the user cache folder instead (~/.cache/gruntkit/pandoc/),
 //                                           where an installed gruntkit finds it
 import { createHash } from 'node:crypto';
@@ -24,7 +24,7 @@ import { pandocCacheDir } from '../src/node/pandoc.ts';
 const ZIP_SHA256 = '84e1023db1892cfdeb9ee518b8d95e6f6c667bbde7c99f24ec889a2099367ee5';
 
 const toCache = process.argv.includes('--cache');
-const dir = toCache ? pandocCacheDir() : fileURLToPath(new URL(`../vendor/pandoc/${PANDOC_VERSION}/`, import.meta.url));
+const dir = toCache ? pandocCacheDir() : fileURLToPath(new URL(`../vendor-build/pandoc/${PANDOC_VERSION}/`, import.meta.url));
 
 console.log(`Downloading ${PANDOC_WASM_ZIP}…`);
 const response = await fetch(PANDOC_WASM_ZIP);

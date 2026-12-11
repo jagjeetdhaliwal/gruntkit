@@ -1,32 +1,48 @@
 // Runs in front of the static site. It sends www to the root domain so the site
-// has one address, serves the GPL engines that are separate files (the ffmpeg.wasm
-// core and pandoc.wasm) from the MEDIA R2 bucket (they are over, or close to, the
-// 25 MiB limit for static assets), answers /api/search, the site's search service
-// (suggestions for a described job), with Cloudflare AI Search, and answers
-// /api/pwned/<prefix> for the password checker's breach check from Have I Been
-// Pwned. Everything else is served from assets.
+// has one address, serves large vendor files (the ffmpeg.wasm core, pandoc.wasm, the
+// world basemap) from the MEDIA R2 bucket (they are over the 25 MiB limit for static
+// assets), answers /api/search, the site's search service (suggestions for a
+// described job), with Cloudflare AI Search, answers /api/pwned/<prefix> for the
+// password checker's breach check from Have I Been Pwned, and answers /api/rates
+// with whole exchange-rate tables from Frankfurter. Everything else is served from assets.
 
-// /vendor/<name>/<version>/<file>, stored in the bucket as <name>/<version>/<file>. Only the
-// names, version forms and files listed here are served; scripts/upload-vendor.ts uploads them.
-// pandoc.wasm is stored gzipped and served as application/gzip: the browser unpacks it with
-// DecompressionStream, so its download progress counts the bytes that really travel.
-export const VENDOR = {
+// ----- /vendor/<name>/<version>/<file> -----
+// Stored in the bucket as <name>/<version>/<file>. Only the names, versions and files
+// listed here are served; scripts/upload-vendor.ts puts them there.
+export const VENDOR_FILES = {
+  // ffmpeg.wasm core (GPL-2.0-or-later), loaded by the media tools.
   ffmpeg: { version: /^\d+\.\d+\.\d+$/, files: { 'ffmpeg-core.js': 'text/javascript; charset=utf-8', 'ffmpeg-core.wasm': 'application/wasm' } },
+  // A low-zoom world basemap for the GPX viewer: a Protomaps build (OpenStreetMap data, ODbL),
+  // versioned by its build date, read in pieces with HTTP range requests.
+  protomaps: { version: /^\d{8}$/, files: { 'world-z6.pmtiles': 'application/vnd.pmtiles' } },
+  // pandoc.wasm (GPL-2.0-or-later), loaded by the document converters. Stored gzipped and served as
+  // application/gzip: the browser unpacks it with DecompressionStream, so its download progress
+  // counts the bytes that really travel. pandoc versions have two to four parts (3.14, 3.9.0.2).
   pandoc: { version: /^\d+(?:\.\d+){1,3}$/, files: { 'pandoc.wasm.gz': 'application/gzip' } },
 };
-const VENDOR_PATH = /^\/vendor\/([a-z]+)\/([^/]+)\/([^/]+)$/;
+const VENDOR = /^\/vendor\/([a-z0-9-]+)\/([0-9A-Za-z.-]+)\/([0-9A-Za-z._-]+)$/;
 
-/** The content type of an allowed vendor path, or undefined. */
-export function vendorType(name, version, file) {
-  const entry = Object.hasOwn(VENDOR, name) ? VENDOR[name] : undefined;
+/** The vendor file a path names, or undefined when the allow-list does not have it. */
+export function vendorFile(pathname) {
+  const match = VENDOR.exec(pathname);
+  if (!match) return undefined;
+  const [, name, version, file] = match;
+  const entry = Object.hasOwn(VENDOR_FILES, name) ? VENDOR_FILES[name] : undefined;
   if (!entry || !entry.version.test(version) || !Object.hasOwn(entry.files, file)) return undefined;
-  return entry.files[file];
+  return { key: `${name}/${version}/${file}`, type: entry.files[file] };
 }
 
-async function vendor(request, env, name, version, file, type) {
+async function vendor(request, env, { key, type }) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
   if (!env.MEDIA) return new Response('Not found', { status: 404 });
-  const object = await env.MEDIA.get(`${name}/${version}/${file}`, { onlyIf: request.headers });
+  const ranged = request.headers.has('Range');
+  let object;
+  try {
+    object = await env.MEDIA.get(key, { onlyIf: request.headers, ...(ranged ? { range: request.headers } : {}) });
+  } catch {
+    // R2 refuses a range it cannot satisfy.
+    return new Response('Range not satisfiable', { status: 416, headers: { 'Content-Range': 'bytes */*' } });
+  }
   if (!object) return new Response('Not found', { status: 404 });
   const headers = new Headers({
     'Content-Type': type,
@@ -34,12 +50,22 @@ async function vendor(request, env, name, version, file, type) {
     'Cache-Control': 'public, max-age=31536000, immutable',
     'Cross-Origin-Resource-Policy': 'same-origin',
     'X-Content-Type-Options': 'nosniff',
+    'Accept-Ranges': 'bytes',
     ETag: object.httpEtag,
   });
   // A matching If-None-Match leaves the body out.
   if (!('body' in object)) return new Response(null, { status: 304, headers });
+  const body = request.method === 'HEAD' ? null : object.body;
+  if (ranged && object.range) {
+    const { offset, length, suffix } = object.range;
+    const start = suffix !== undefined ? Math.max(0, object.size - suffix) : offset ?? 0;
+    const end = suffix !== undefined ? object.size - 1 : Math.min(object.size, start + (length ?? object.size - start)) - 1;
+    headers.set('Content-Range', `bytes ${start}-${end}/${object.size}`);
+    headers.set('Content-Length', String(end - start + 1));
+    return new Response(body, { status: 206, headers });
+  }
   headers.set('Content-Length', String(object.size));
-  return new Response(request.method === 'HEAD' ? null : object.body, { headers });
+  return new Response(body, { headers });
 }
 
 // ----- /api/search -----
@@ -203,6 +229,166 @@ async function pwned(request, ctx, rawPrefix) {
   return text(body, { 'X-Cache': 'MISS' });
 }
 
+// ----- /api/rates -----
+// Whole exchange-rate tables from Frankfurter (https://frankfurter.dev; reference rates
+// from central banks, free, no key, caching encouraged), for the currency tools. A request
+// names at most a date, or a base currency from a fixed list and a range from a fixed list,
+// never an amount or anything else a visitor typed. Only national currencies are passed on
+// (Frankfurter's crypto and metal quotes are dropped). Every answer is one compact JSON
+// table (see src/engines/money/currency.ts, which reads it):
+//   /api/rates                       latest: { source, url, base: "EUR", date, rates: { USD: 1.17, ... }, dates?, names }
+//   /api/rates/<YYYY-MM-DD>          the same for a past day (Frankfurter carries rates over weekends and holidays)
+//   /api/rates/series/<BASE>/<RANGE> { source, url, base, from, to, group, dates: [...], rates: { USD: [..., null, ...] }, names }
+
+export const FRANKFURTER = 'https://api.frankfurter.dev/v2';
+export const RATES_USER_AGENT = 'Gruntkit currency tools (+https://gruntkit.com)';
+export const RATES_RATE_LIMIT = 60; // upstream requests per window, per IP address (cached answers are not counted)
+export const FIRST_RATES_DATE = '1999-01-04';
+/** Base currencies a series can be asked for; any other pair is crossed from these in the browser. */
+export const SERIES_BASES = ['EUR', 'USD', 'GBP', 'JPY', 'INR', 'CAD', 'AUD', 'CHF', 'CNY', 'MXN', 'PHP', 'NZD', 'SGD', 'HKD', 'ZAR', 'BRL', 'SEK', 'KRW'];
+/** Ranges a series can be asked for: how far back from today, and the step between points. */
+export const SERIES_RANGES = {
+  '1m': { months: 1, group: 'day' },
+  '3m': { months: 3, group: 'day' },
+  '1y': { months: 12, group: 'week' },
+  '5y': { months: 60, group: 'month' },
+  '10y': { months: 120, group: 'month' },
+};
+const RATES_SECONDS = { latest: 3 * 3600, series: 6 * 3600, date: 30 * 86_400, currencies: 86_400 };
+const RATES_PATH = /^\/api\/rates(?:\/(\d{4}-\d{2}-\d{2})|\/series\/([A-Za-z]{3})\/([0-9a-z]{2,3}))?$/;
+const CODE = /^[A-Z]{3}$/;
+const ratesLimited = limiter(RATES_RATE_LIMIT);
+
+const utcDay = (date) => date.toISOString().slice(0, 10);
+function monthsBefore(day, months) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() - months);
+  return utcDay(date);
+}
+const validDay = (day) => !Number.isNaN(Date.parse(`${day}T00:00:00Z`)) && utcDay(new Date(`${day}T00:00:00Z`)) === day;
+
+async function upstream(path) {
+  const response = await fetch(`${FRANKFURTER}${path}`, { headers: { Accept: 'application/json', 'User-Agent': RATES_USER_AGENT } });
+  if (!response.ok) throw new Error(`Frankfurter answered ${response.status}`);
+  return response.json();
+}
+
+/** National currencies (Frankfurter's type "currency") and their names, cached for a day. */
+async function currencies(cache, ctx) {
+  const key = new Request('https://gruntkit.com/api/rates/_currencies');
+  const hit = await cache?.match(key);
+  if (hit) return hit.json();
+  const list = await upstream('/currencies');
+  if (!Array.isArray(list)) throw new Error('Frankfurter sent a currency list that is not a list');
+  const names = {};
+  for (const item of list) if (item && item.type === 'currency' && CODE.test(item.iso_code) && typeof item.name === 'string') names[item.iso_code] = item.name.slice(0, 80);
+  if (Object.keys(names).length < 20) throw new Error('Frankfurter sent too few currencies');
+  if (cache) store(cache, ctx, key, JSON.stringify(names), RATES_SECONDS.currencies);
+  return names;
+}
+
+function store(cache, ctx, key, body, seconds) {
+  const put = cache.put(key, new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${seconds}` } }));
+  if (ctx?.waitUntil) ctx.waitUntil(put);
+  return put;
+}
+
+/** Frankfurter's rows ({ date, base, quote, rate }) for national currencies only, checked. */
+function rows(answer, names, base) {
+  if (!Array.isArray(answer)) throw new Error('Frankfurter sent rates that are not a list');
+  return answer.filter((row) => row && row.base === base && Object.hasOwn(names, row.quote) && typeof row.rate === 'number' && Number.isFinite(row.rate) && row.rate > 0 && typeof row.date === 'string' && validDay(row.date));
+}
+
+/** One day's table: the newest date, each rate, and the dates of rates older than that (carried over). */
+export function dayTable(answer, names, base = 'EUR') {
+  const list = rows(answer, names, base);
+  if (list.length === 0) return undefined;
+  const date = list.reduce((max, row) => (row.date > max ? row.date : max), list[0].date);
+  const rates = { [base]: 1 };
+  const dates = {};
+  for (const row of list) {
+    rates[row.quote] = row.rate;
+    if (row.date !== date) dates[row.quote] = row.date;
+  }
+  const codes = Object.keys(rates).sort();
+  return {
+    source: 'Frankfurter', url: 'https://frankfurter.dev', base, date,
+    rates: Object.fromEntries(codes.map((code) => [code, rates[code]])),
+    ...(Object.keys(dates).length ? { dates } : {}),
+    names: Object.fromEntries(codes.filter((code) => names[code]).map((code) => [code, names[code]])),
+  };
+}
+
+/** A run of tables as columns: the dates, then each currency's rate on each (null where it has none). */
+export function seriesTable(answer, names, base, from, to, group) {
+  const list = rows(answer, names, base);
+  if (list.length === 0) return undefined;
+  const dates = [...new Set(list.map((row) => row.date))].sort();
+  const index = new Map(dates.map((date, i) => [date, i]));
+  const rates = { [base]: dates.map(() => 1) };
+  for (const row of list) (rates[row.quote] ??= dates.map(() => null))[index.get(row.date)] = row.rate;
+  const codes = Object.keys(rates).sort();
+  return {
+    source: 'Frankfurter', url: 'https://frankfurter.dev', base, from, to, group, dates,
+    rates: Object.fromEntries(codes.map((code) => [code, rates[code]])),
+    names: Object.fromEntries(codes.filter((code) => names[code]).map((code) => [code, names[code]])),
+  };
+}
+
+async function rates(request, ctx, day, rawBase, range) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'Use GET /api/rates, /api/rates/<YYYY-MM-DD> or /api/rates/series/<BASE>/<RANGE>' }, 405, { Allow: 'GET, HEAD' });
+  const today = utcDay(new Date());
+  let kind = 'latest';
+  let path = '/rates?base=EUR';
+  let key = 'https://gruntkit.com/api/rates';
+  let build;
+  if (day) {
+    if (!validDay(day) || day < FIRST_RATES_DATE || day > today) return json({ error: `Ask for a date from ${FIRST_RATES_DATE} to today, as YYYY-MM-DD.` }, 400);
+    kind = 'date';
+    path = `/rates?base=EUR&date=${day}`;
+    key = `https://gruntkit.com/api/rates/${day}`;
+  } else if (rawBase) {
+    const base = rawBase.toUpperCase();
+    if (!SERIES_BASES.includes(base)) return json({ error: `A series is kept for these base currencies: ${SERIES_BASES.join(', ')}.` }, 400);
+    const spec = Object.hasOwn(SERIES_RANGES, range) ? SERIES_RANGES[range] : undefined;
+    if (!spec) return json({ error: `Ask for one of these ranges: ${Object.keys(SERIES_RANGES).join(', ')}.` }, 400);
+    kind = 'series';
+    const from = monthsBefore(today, spec.months);
+    path = `/rates?base=${base}&from=${from}&to=${today}${spec.group === 'day' ? '' : `&group=${spec.group}`}`;
+    key = `https://gruntkit.com/api/rates/series/${base}/${range}`;
+    build = (answer, names) => seriesTable(answer, names, base, from, today, spec.group);
+  }
+  build ??= (answer, names) => dayTable(answer, names, 'EUR');
+  const browserSeconds = kind === 'date' ? 86_400 : 3600;
+  const reply = (body, cacheState) => new Response(request.method === 'HEAD' ? null : body, {
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${browserSeconds}`, 'X-Content-Type-Options': 'nosniff', 'X-Cache': cacheState },
+  });
+
+  const cache = globalThis.caches?.default;
+  const cacheKey = new Request(key);
+  const hit = await cache?.match(cacheKey);
+  if (hit) return reply(await hit.text(), 'HIT');
+
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const wait = ratesLimited(ip, Date.now());
+  if (wait) return json({ error: `Too many rate requests. Try again in ${wait} seconds.` }, 429, { 'Retry-After': String(wait) });
+
+  let table;
+  try {
+    const names = await currencies(cache, ctx);
+    table = build(await upstream(path), names);
+  } catch {
+    return json({ error: 'Frankfurter could not be reached or sent something unexpected. Try again later.' }, 502);
+  }
+  if (!table) return json({ error: day ? `Frankfurter has no rates for ${day}.` : 'Frankfurter sent no rates.' }, 404);
+  const body = JSON.stringify(table);
+  if (cache) {
+    const put = store(cache, ctx, cacheKey, body, RATES_SECONDS[kind]);
+    if (!ctx?.waitUntil) await put;
+  }
+  return reply(body, 'MISS');
+}
+
 export default {
   fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -218,9 +404,12 @@ export default {
     if (url.pathname === '/api/search') return search(request, env, ctx);
     const range = PWNED_PATH.exec(url.pathname);
     if (range) return pwned(request, ctx, range[1]);
-    const vendored = VENDOR_PATH.exec(url.pathname);
-    const type = vendored && vendorType(vendored[1], vendored[2], vendored[3]);
-    if (type) return vendor(request, env, vendored[1], vendored[2], vendored[3], type);
+    const table = RATES_PATH.exec(url.pathname);
+    if (table) return rates(request, ctx, table[1], table[2], table[3]);
+    if (url.pathname.startsWith('/vendor/')) {
+      const file = vendorFile(url.pathname);
+      return file ? vendor(request, env, file) : new Response('Not found', { status: 404 });
+    }
     return env.ASSETS.fetch(request);
   },
 };

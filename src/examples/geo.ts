@@ -75,6 +75,19 @@ export const geoExamples: Examples = {
     { title: 'a TCX run', args: { input: { fixture: 'geo-tcx' } }, expect: { contains: ['<type>running</type>', '<trkpt lat="48.859" lon="2.295"><ele>36</ele><time>2024-05-02T07:00:10Z</time>'], data: { from: 'TCX', trackPoints: 2, skippedWithoutPosition: 1 } }, source: HAND },
     { title: 'as GeoJSON', args: { input: { fixture: 'geo-fit' }, to: 'geojson' }, expect: { contains: ['"coordinates":[[-0.12,51.5,10],[-0.121,51.501,11],[-0.122,51.502,12.4]]'] }, source: HAND },
   ],
+  'gpx-track-stats': [
+    {
+      title: 'a short ride with elevations and times',
+      args: { input: { fixture: 'geo-gpx' } },
+      expect: {
+        text: 'Distance: 0.26 km over 3 points in 1 line\nClimb: 3 m up, 0 m down\nElevation: 10 m to 13 m\nTime: 20 s, 2024-05-01T08:00:00Z to 2024-05-01T08:00:20Z\nBounds: 51.50000, -0.12460 to 51.50200, -0.12000 (south-west to north-east)\nWaypoints: 1',
+        data: { points: 3, metres: 262.3, gainMetres: 2.5, lossMetres: 0, seconds: 20 },
+      },
+      source: 'two steps of 0.001° north and 0.001° west at 51.5°N, about 131.1 m each on WGS 84 (checked with the distance-between-coordinates tool); climb 10 to 11 to 12.5 m',
+    },
+    { title: 'a KML line, in miles', args: { input: { fixture: 'geo-kml' }, units: 'imperial' }, expect: { contains: ['Distance: 0.44 mi over 2 points in 1 line', 'Elevation: none in the file'], data: { metres: 703.3 } }, source: '0.01° of longitude at 51.5°N is about 694 m, plus 0.001° of latitude' },
+    { title: 'only points', args: { input: { fixture: 'geo-geojson' } }, expect: { error: 'has no tracks or lines' } },
+  ],
   'gpx-merge-split': [
     {
       title: 'two halves joined in time order',

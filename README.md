@@ -72,16 +72,16 @@ Engines must work in both Node and the browser: use web-standard APIs (`crypto.s
 npm run build:web && npx wrangler deploy
 ```
 
-The audio and video tools load the ffmpeg.wasm core from `/vendor/ffmpeg/<version>/`, and the document converters load pandoc.wasm from `/vendor/pandoc/<version>/`. `web/worker.js` serves both from the R2 bucket bound as `MEDIA` (`ffmpeg-core.wasm` is about 31 MiB, over the 25 MiB static-asset limit) and serves only the names and files in its `VENDOR` allow-list. Once, and again whenever `@ffmpeg/core` or `PANDOC_VERSION` (`src/engines/pandoc/version.ts`) changes:
+The audio and video tools load the ffmpeg.wasm core from `/vendor/ffmpeg/<version>/`, which `web/worker.js` serves from the R2 bucket bound as `MEDIA` (the `.wasm` is about 31 MiB, over the 25 MiB static-asset limit). Once, and again whenever `@ffmpeg/core` is upgraded:
 
 ```sh
 npx wrangler r2 bucket create gruntkit-media   # first time only
-node scripts/upload-vendor.ts ffmpeg           # uploads ffmpeg-core.js and ffmpeg-core.wasm
-node scripts/fetch-pandoc.ts                   # downloads pandoc.wasm into vendor/pandoc/<version>/ (git-ignored)
-node scripts/upload-vendor.ts pandoc           # uploads pandoc.wasm.gz (add --dry-run to print the commands)
+node scripts/upload-vendor.ts ffmpeg           # uploads ffmpeg-core.js and ffmpeg-core.wasm (--dry-run prints the commands)
+node scripts/upload-vendor.ts protomaps        # uploads the GPX viewer's world basemap from vendor-build/ (see the script)
+node scripts/fetch-pandoc.ts && node scripts/upload-vendor.ts pandoc   # pandoc.wasm.gz for the document converters, via vendor-build/
 ```
 
-`vite dev`, `vite preview` and the browser tests serve the same paths from `node_modules` and `vendor/` (see `web/vite.config.ts`).
+`vite dev`, `vite preview` and the browser tests serve the same paths from `node_modules` (see `web/vite.config.ts`).
 
 ### AI search (one-time setup)
 
@@ -101,6 +101,10 @@ Create it in the dashboard (AI → AI Search → Create, namespace `default`). `
 Leave the instance's public endpoint off. Its widgets search as the visitor types, which would send every keystroke to Cloudflare and load a third-party script, and its `/mcp` only searches page text; `gruntkit mcp` already finds tools on the agent's own machine and runs them.
 
 Wrangler's `r2` and `ai-search` commands do not read `account_id` from `wrangler.jsonc`; when the login can see several accounts, set `CLOUDFLARE_ACCOUNT_ID` to the one in that file.
+
+### Exchange rates
+
+The currency tools (`currency-converter`, `historical-exchange-rates`, `currency-chart` and the pair pages such as `/usd-to-inr`) read whole rate tables from `/api/rates`, which `web/worker.js` builds from [Frankfurter](https://frankfurter.dev) (reference rates from central banks; free, no key, caching encouraged) and caches at the edge: the latest table for 3 hours, a past day (`/api/rates/<YYYY-MM-DD>`) for 30 days, and a series (`/api/rates/series/<BASE>/<RANGE>`, for a fixed list of bases and ranges) for 6 hours. Only national currencies are passed on; Frankfurter's crypto and metal quotes are dropped. A request names only which table, never an amount or anything else typed. The CLI and MCP server ask `https://gruntkit.com/api/rates`, or take a table with `--rates`; the engines are pure functions over the table, so their examples and tests run offline. No setup is needed.
 
 ## Browser tests
 
@@ -123,7 +127,7 @@ Gruntkit is MIT. The ffmpeg.wasm core is **GPL-2.0-or-later**. It is not part of
 
 The document converters (`document-converter` and its presets such as `markdown-to-docx`, `src/engines/pandoc/`) run [pandoc](https://pandoc.org). The engine picks the formats from a fixed list and builds pandoc's options itself; pandoc always runs with `--sandbox`, so it reads only the document it was given and fetches nothing (pictures linked by URL are left out).
 
-- **CLI and MCP server:** use, in this order, `GRUNTKIT_PANDOC_WASM` (the path of a `pandoc.wasm` or `pandoc.wasm.gz`, run with `node:wasi`), `GRUNTKIT_PANDOC` (the path of a pandoc program), a `pandoc.wasm` in `~/.cache/gruntkit/pandoc/` (`$XDG_CACHE_HOME/gruntkit/pandoc/`, or `%LOCALAPPDATA%\gruntkit\pandoc\` on Windows), one in `vendor/pandoc/<version>/` in a checkout, and finally `pandoc` on `PATH`. Gruntkit does not ship pandoc; without it the converters say how to get it: install pandoc 3 (`brew install pandoc`, `winget install pandoc`, <https://pandoc.org/installing.html>), or download [pandoc-3.14-wasm.zip](https://github.com/jgm/pandoc/releases/tag/3.14) and put its `pandoc.wasm` in the cache folder (`node scripts/fetch-pandoc.ts --cache` does that in a checkout). The worked examples were checked against pandoc 3.14.
+- **CLI and MCP server:** use, in this order, `GRUNTKIT_PANDOC_WASM` (the path of a `pandoc.wasm` or `pandoc.wasm.gz`, run with `node:wasi`), `GRUNTKIT_PANDOC` (the path of a pandoc program), a `pandoc.wasm` in `~/.cache/gruntkit/pandoc/` (`$XDG_CACHE_HOME/gruntkit/pandoc/`, or `%LOCALAPPDATA%\gruntkit\pandoc\` on Windows), one in `vendor-build/pandoc/<version>/` in a checkout, and finally `pandoc` on `PATH`. Gruntkit does not ship pandoc; without it the converters say how to get it: install pandoc 3 (`brew install pandoc`, `winget install pandoc`, <https://pandoc.org/installing.html>), or download [pandoc-3.14-wasm.zip](https://github.com/jgm/pandoc/releases/tag/3.14) and put its `pandoc.wasm` in the cache folder (`node scripts/fetch-pandoc.ts --cache` does that in a checkout). The worked examples were checked against pandoc 3.14.
 - **Website:** runs the official `pandoc.wasm` 3.14 in a web worker through [@bjorn3/browser_wasi_shim](https://github.com/bjorn3/browser_wasi_shim) (MIT or Apache-2.0), with the document in memory. The module is stored gzipped (about 16 MB instead of 60) and unpacked with `DecompressionStream`; it is downloaded only when a converter first runs, with progress shown.
 
 Pandoc is **GPL-2.0-or-later**. It is not part of the npm package and is never bundled into the site's JavaScript: `pandoc.wasm` is a separate file the browser loads at run time. Source: [pandoc 3.14](https://github.com/jgm/pandoc/tree/3.14). The converter pages and `/agents` carry the same notice.

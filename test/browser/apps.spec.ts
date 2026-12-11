@@ -1538,6 +1538,45 @@ test('model-viewer-3d reads an STL, measures it and draws it', async ({ page }) 
   await expect(status(page)).toHaveText('broken.stl: The ASCII STL is malformed (a facet does not have three numeric vertices)');
 });
 
+const TRACK_GPX = `<?xml version="1.0"?>
+<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">
+  <wpt lat="46.0" lon="7.0"><name>Start</name></wpt>
+  <trk><name>Hill</name><trkseg>
+    <trkpt lat="46.0" lon="7.0"><ele>1000</ele><time>2024-06-01T09:00:00Z</time></trkpt>
+    <trkpt lat="46.01" lon="7.0"><ele>1100</ele><time>2024-06-01T09:20:00Z</time></trkpt>
+    <trkpt lat="46.02" lon="7.01"><ele>1050</ele><time>2024-06-01T09:45:00Z</time></trkpt>
+  </trkseg></trk>
+</gpx>`;
+
+test('gpx-viewer draws a track with its facts and profile, asking no other site, without the basemap', async ({ page, problems, baseURL }) => {
+  // The basemap is not here: the viewer must say so and still draw the track.
+  const basemap: (string | null)[] = [];
+  const elsewhere: string[] = [];
+  page.on('request', (request) => { if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== new URL(baseURL!).origin) elsewhere.push(request.url()); });
+  await page.route('**/vendor/protomaps/**', (route) => { basemap.push(route.request().headers().range ?? null); return route.fulfill({ status: 404, body: 'Not found' }); });
+  problems.allow.push(/status of 404/);
+  await openPage(page, '/gpx-viewer');
+  await page.getByLabel('Track file').setInputFiles({ name: 'hill.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(TRACK_GPX) });
+  await expect(status(page)).toHaveText('hill.gpx (GPX): 1 line, 3 points, 1 waypoint.');
+  await expect(cell(page, 'Distance')).toHaveText('2.47 km');
+  await expect(cell(page, 'Climb')).toHaveText('100 m up, 50 m down');
+  await expect(cell(page, 'Elevation')).toHaveText('1000 m to 1100 m');
+  await expect(cell(page, 'Time')).toHaveText('45 min 00 s (2024-06-01T09:00:00Z to 2024-06-01T09:45:00Z)');
+  await expect(cell(page, 'Bounds')).toHaveText('46.00000, 7.00000 to 46.02000, 7.01000');
+  await expect(page.locator('.app .wa-chart svg')).toHaveCount(1);
+  const map = page.getByTestId('gpx-map');
+  await expect(map).toHaveAttribute('data-renderer', /^(webgl|svg)$/, { timeout: 20_000 });
+  await expect(page.locator('.app .note')).toContainText('plain background');
+  expect(basemap).toEqual(['bytes=0-6']);
+  expect(elsewhere).toEqual([]);
+  // Miles and feet on request.
+  await page.getByLabel('Units').selectOption('imperial');
+  await expect(cell(page, 'Distance')).toHaveText('1.53 mi');
+  await expect(cell(page, 'Climb')).toHaveText('328 ft up, 164 ft down');
+  await page.getByLabel('Track file').setInputFiles({ name: 'empty.geojson', mimeType: 'application/geo+json', buffer: Buffer.from('{"type":"FeatureCollection","features":[]}') });
+  await expect(status(page)).toHaveText('empty.geojson: it has no points or lines to show');
+});
+
 // ----- planning and presenting -----
 
 test('todo-list adds, ticks, filters and keeps tasks after a reload', async ({ page }) => {

@@ -5,7 +5,7 @@
 //   2. GRUNTKIT_PANDOC: the path of a pandoc program;
 //   3. pandoc.wasm (or .wasm.gz) in the cache folder: $XDG_CACHE_HOME/gruntkit/pandoc/, or
 //      ~/.cache/gruntkit/pandoc/ (%LOCALAPPDATA%\gruntkit\pandoc\ on Windows);
-//   4. in a checkout of Gruntkit, vendor/pandoc/<version>/ (scripts/fetch-pandoc.ts puts it there);
+//   4. in a checkout of Gruntkit, vendor-build/pandoc/<version>/ (scripts/fetch-pandoc.ts puts it there);
 //   5. a pandoc program on PATH.
 //
 // pandoc.wasm sees only a private temporary folder (preopened as "/"), runs with
@@ -53,7 +53,7 @@ export function findPandoc(env: NodeJS.ProcessEnv = process.env): Found {
   if (env.GRUNTKIT_PANDOC) return { kind: 'program', path: env.GRUNTKIT_PANDOC };
   const cached = wasmIn(pandocCacheDir());
   if (cached) return { kind: 'wasm', path: cached };
-  const vendored = wasmIn(fileURLToPath(new URL(`../../vendor/pandoc/${PANDOC_VERSION}/`, import.meta.url)));
+  const vendored = wasmIn(fileURLToPath(new URL(`../../vendor-build/pandoc/${PANDOC_VERSION}/`, import.meta.url)));
   if (vendored) return { kind: 'wasm', path: vendored };
   return { kind: 'program', path: 'pandoc' };
 }

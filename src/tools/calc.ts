@@ -86,7 +86,7 @@ export const calcTools: Tool[] = [
     description: 'Monthly deposit needed to reach a savings target, PMT = (goal - current(1+i)^n) * i / ((1+i)^n - 1), with monthly compounding and end-of-month deposits; rounded to 2 decimals.',
     keywords: ['target', 'deposit', 'sinking fund', 'budget'] }),
   defineTool(inflation, { id: 'inflation-calculator', name: 'Inflation Calculator', category: 'utilities',
-    description: 'Effect of a constant annual inflation rate you supply: future cost amount * (1 + r)^years and purchasing power amount / (1 + r)^years; uses no historical price data.',
+    description: 'Effect of a constant annual inflation rate you supply: future cost amount * (1 + r)^years and purchasing power amount / (1 + r)^years; uses no historical price data (inflation-by-country uses a country\'s real yearly rates).',
     keywords: ['purchasing power', 'cost of living', 'future value'] }),
   defineTool(discount, { id: 'discount-calculator', name: 'Discount Calculator', category: 'utilities',
     description: 'Price after a percentage discount, price * (1 - discount/100), and the amount saved; rounded to 2 decimals.',

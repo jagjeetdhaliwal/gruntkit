@@ -587,6 +587,32 @@ test('the breach check runs only on its button, sends only 5 characters of the S
   await expect(result).toContainText('Could not check known breaches: Have I Been Pwned could not be reached.');
 });
 
+test('currency pages fetch one whole rate table from this site, credit Frankfurter and convert as you type', async ({ page }) => {
+  // The worker is not running here: /api/rates answers as it would.
+  const asked: string[] = [];
+  await page.route('**/api/rates**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    asked.push(path);
+    if (path === '/api/rates') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ source: 'Frankfurter', base: 'EUR', date: '2026-12-11', rates: { EUR: 1, USD: 1.17, INR: 105.3 } }) });
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ source: 'Frankfurter', base: 'USD', group: 'day', from: '2026-11-11', to: '2026-12-11', dates: ['2026-12-01', '2026-12-02', '2026-12-03'], rates: { INR: [88, 89, 90] } }) });
+  });
+  await page.goto('/usd-to-inr');
+  const output = page.getByLabel('Output');
+  await expect(output).toContainText('1 USD = 90.00 INR');
+  await expect(output).toContainText('Exchange rates: Frankfurter (frankfurter.dev).');
+  await expect(output).toContainText('Rates for 2026-12-11');
+  await expect(page.getByLabel('rates', { exact: true })).toHaveCount(0);
+  await page.getByLabel('amount', { exact: true }).fill('250');
+  await expect(output).toContainText('250 USD = 22,500.00 INR');
+  expect(asked).toEqual(['/api/rates']);
+
+  await page.goto('/currency-chart');
+  await page.getByLabel('to', { exact: true }).fill('INR');
+  await expect(output).toContainText('Change: +2.27%');
+  await expect(page.locator('img.result-diagram')).toHaveCount(1);
+  expect(asked.at(-1)).toBe('/api/rates/series/USD/1y');
+});
+
 test('the email signature shows a preview and copies as formatted text', async ({ page, browserName }) => {
   await page.goto('/email-signature-generator');
   await page.getByLabel('input (required)').fill('Ada <Lovelace>');

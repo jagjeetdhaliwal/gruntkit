@@ -68,6 +68,14 @@ export const whiteboardMeta: AppMeta = {
   keywords: ['whiteboard', 'online whiteboard', 'drawing board', 'sketch', 'draw', 'diagram', 'doodle', 'paint', 'blackboard', 'svg'],
 };
 
+export const gpxViewerMeta: AppMeta = {
+  id: 'gpx-viewer',
+  name: 'GPX Viewer',
+  description: 'See a GPX, KML or GeoJSON track on a world map, with its distance, climb, elevation profile and bounds. The file stays on your device.',
+  category: 'data',
+  keywords: ['gpx viewer', 'view gpx', 'open gpx file', 'gpx map', 'kml viewer', 'geojson viewer', 'track viewer', 'elevation profile', 'route map'],
+};
+
 export const diagramEditorMeta: AppMeta = {
   id: 'diagram-editor',
   name: 'Diagram Editor',

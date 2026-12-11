@@ -31,6 +31,11 @@ export interface Param {
    * (which runs as you type) and offers it as a separate button instead.
    */
   online?: boolean;
+  /**
+   * For agents and the command line only (a data table to use instead of fetching one): the website
+   * leaves it out of the tool's form.
+   */
+  agentOnly?: boolean;
 }
 
 /** A file handed to or returned by a tool. Adapters turn paths and uploads into this. */

@@ -65,6 +65,15 @@ export interface Platform {
    * site's /api/pwned/<prefix>, which asks it for them (see engines/convert/pwned.ts).
    */
   pwnedRange?: (prefix: string) => Promise<string>;
+  /**
+   * A whole exchange-rate table from gruntkit.com/api/rates (web/worker.js, from Frankfurter), as JSON
+   * text. `path` is "" for the latest rates, "YYYY-MM-DD" for a past day, or "series/<BASE>/<RANGE>"
+   * for a run of days (see engines/money/currency.ts). Node asks https://gruntkit.com; browsers ask the
+   * site they are on. Nothing a person typed is sent: only which table.
+   */
+  exchangeRates?: (path: string) => Promise<string>;
+  /** Annual consumer-price inflation by country from the World Bank (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
+  cpiInflation?: () => Promise<string>;
   /** The ENABLE word list in its front-coded form (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
   wordList?: () => Promise<string>;
   /** US baby-name counts from the SSA in compact text form (see src/data/README.md): read from disk in Node, fetched on first use in browsers. */
