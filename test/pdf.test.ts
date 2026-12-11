@@ -646,3 +646,33 @@ test('pdf-compress leaves alone what it cannot safely re-encode, and a text-only
   assert.equal((text.data as any).imagesFound, 0);
   assert.deepEqual(await pageTexts(text.files![0]!), await pageTexts(plain));
 });
+
+test('label-maker puts each label where the sheet maker says it goes', async () => {
+  // Avery L7160: first label 7.21 mm from the left and 15.15 mm from the top, 66.04 mm across, 38.1 mm down.
+  const pt = (mm: number) => (mm * 72) / 25.4;
+  const file = await fileOf('label-maker', { input: 'A\n\nB\n\nC\n\nD', skip: 1, fontSize: 10 });
+  assert.deepEqual(await sizes(file), [[595.28, 841.89]]);
+  const items = await textItems(file);
+  const at = (str: string) => items.find((item) => item.str === str)!.transform;
+  const padX = Math.min(pt(63.5) * 0.06, 9);
+  assert.ok(Math.abs(at('A')[4]! - (pt(7.21 + 66.04) + padX)) < 0.01);
+  assert.ok(Math.abs(at('C')[4]! - (pt(7.21) + padX)) < 0.01);
+  assert.ok(at('C')[5]! < at('A')[5]! - pt(38.1) + 0.01 && at('C')[5]! > at('A')[5]! - pt(38.1) - 0.01);
+  // 5160 on Letter: 30 per sheet, so 31 copies need two pages.
+  const letter = await data('label-maker', { input: 'X', template: 'avery-5160', copies: 31 });
+  assert.equal(letter.sheets, 2);
+  await rejects('label-maker', { input: '\n\n' }, /no labels/);
+  await rejects('label-maker', { input: 'A'.repeat(400), template: 'avery-5167' }, /too much text/);
+});
+
+test('payslip-generator adds up exactly and keeps the figures it was given', async () => {
+  const slip = await data('payslip-generator', {
+    input: '[{"description": "Hours", "hours": "37.5", "rate": "12.21"}, {"description": "Bonus", "amount": 0.1}, {"description": "Bonus 2", "amount": 0.2}]',
+    deductions: '[{"description": "Tax", "amount": "0.3"}]',
+  });
+  assert.equal(slip.gross, '458.18');
+  assert.equal(slip.net, '457.88');
+  await rejects('payslip-generator', { input: '[]' }, /non-empty/);
+  await rejects('payslip-generator', { input: '[{"description": "Pay", "amount": "1.234"}]' }, /decimal places/);
+  await rejects('payslip-generator', { input: '[{"description": "Pay", "amount": "1", "bonus": 2}]' }, /unknown field "bonus"/);
+});

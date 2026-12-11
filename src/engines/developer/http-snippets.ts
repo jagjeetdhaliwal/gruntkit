@@ -17,13 +17,28 @@ const hasHeader = (request: Request, name: string) => request.headers.some(([key
 
 const ANSI_C: Record<string, string> = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', e: '\x1b', E: '\x1b', f: '\f', v: '\v', '\\': '\\', "'": "'", '"': '"', '?': '?' };
 
-/** Split a POSIX shell command into words. Anything that needs a real shell (variables, pipes) is rejected. */
-function shellWords(command: string): string[] {
+/**
+ * Split a POSIX shell command into words. Anything that needs a real shell (variables, pipes) is rejected,
+ * unless `variables` is set: then $NAME and ${NAME} are kept as ${NAME}, $(pwd) becomes ${PWD}, and a literal
+ * dollar sign is doubled, which is how Docker Compose files write them.
+ */
+export function shellWords(command: string, options: { program?: string; variables?: boolean } = {}): string[] {
+  const { program = 'curl', variables = false } = options;
   const words: string[] = [];
   let word: string | null = null;
   let i = 0;
   const needsShell = (what: string): never => {
-    throw new ToolError(`The command uses ${what}, which only a shell can resolve; replace it with its literal value and pass a single curl command`);
+    throw new ToolError(`The command uses ${what}, which only a shell can resolve; replace it with its literal value and pass a single ${program} command`);
+  };
+  const lit = (text: string) => (variables ? text.replaceAll('$', '$$$$') : text);
+  /** A variable at `at` when `variables` is on: its Compose spelling and how many characters it spans. */
+  const variable = (at: number): [string, number] | undefined => {
+    if (!variables) return undefined;
+    const rest = command.slice(at);
+    const match = /^\$\{([A-Za-z_][A-Za-z0-9_]*)\}/.exec(rest) ?? /^\$([A-Za-z_][A-Za-z0-9_]*)/.exec(rest);
+    if (match) return [`\${${match[1]}}`, match[0].length];
+    const pwd = /^(?:\$\(\s*pwd\s*\)|`\s*pwd\s*`)/.exec(rest);
+    return pwd ? ['${PWD}', pwd[0].length] : undefined;
   };
   const expansion = (at: number) => {
     const next = command[at + 1] ?? '';
@@ -43,13 +58,13 @@ function shellWords(command: string): string[] {
       if (next === '\n') i += 2;
       else if (next === '\r' && command[i + 2] === '\n') i += 3;
       else {
-        word = (word ?? '') + next;
+        word = (word ?? '') + lit(next);
         i += 2;
       }
     } else if (ch === "'") {
       const end = command.indexOf("'", i + 1);
       if (end < 0) throw new ToolError('Unterminated single quote in the command');
-      word = (word ?? '') + command.slice(i + 1, end);
+      word = (word ?? '') + lit(command.slice(i + 1, end));
       i = end + 1;
     } else if (ch === '"') {
       word ??= '';
@@ -62,7 +77,7 @@ function shellWords(command: string): string[] {
           const next = command[i + 1]!;
           if (next === '\n') i += 2;
           else if ('"\\$`'.includes(next)) {
-            word += next;
+            word += lit(next);
             i += 2;
           } else {
             word += c;
@@ -70,8 +85,14 @@ function shellWords(command: string): string[] {
           }
           continue;
         }
+        const found = c === '$' || c === '`' ? variable(i) : undefined;
+        if (found) {
+          word += found[0];
+          i += found[1];
+          continue;
+        }
         if (c === '$' || c === '`') expansion(i);
-        word += c;
+        word += lit(c);
         i++;
       }
       i++;
@@ -83,7 +104,7 @@ function shellWords(command: string): string[] {
         if (c === undefined) throw new ToolError("Unterminated $'...' quote in the command");
         if (c === "'") break;
         if (c !== '\\') {
-          word += c;
+          word += lit(c);
           i++;
           continue;
         }
@@ -94,10 +115,10 @@ function shellWords(command: string): string[] {
           if (value > 0x10ffff || (numeric[1] !== undefined && value > 0x7f) || (numeric[4] !== undefined && value > 0x7f)) {
             throw new ToolError(`The $'...' escape \\${numeric[0]} is a raw byte above 0x7F, which cannot be represented as text here`);
           }
-          word += String.fromCodePoint(value);
+          word += lit(String.fromCodePoint(value));
           i += 1 + numeric[0].length;
         } else if (rest[0] !== undefined && ANSI_C[rest[0]] !== undefined) {
-          word += ANSI_C[rest[0]];
+          word += lit(ANSI_C[rest[0]]!);
           i += 2;
         } else {
           word += c;
@@ -106,8 +127,14 @@ function shellWords(command: string): string[] {
       }
       i++;
     } else if (ch === '$' || ch === '`') {
+      const found = variable(i);
+      if (found) {
+        word = (word ?? '') + found[0];
+        i += found[1];
+        continue;
+      }
       expansion(i);
-      word = (word ?? '') + ch;
+      word = (word ?? '') + lit(ch);
       i++;
     } else if ('|&;<>()'.includes(ch)) {
       return needsShell(`the shell operator "${ch}" outside quotes`);

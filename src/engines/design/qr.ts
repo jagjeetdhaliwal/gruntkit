@@ -405,3 +405,45 @@ export const vcardQr: Engine = {
     return render(lines.join('\r\n'), args);
   },
 };
+
+/** A UPI ID (virtual payment address): a handle, "@", then the bank or app's provider name. */
+const VPA = /^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$/;
+
+export const upiQr: Engine = {
+  id: 'qr-upi',
+  params: {
+    input: { type: 'string', description: 'The payee\'s UPI ID, such as shop@okhdfcbank.', required: true },
+    name: { type: 'string', description: 'Payee name shown in the payer\'s app.', required: true },
+    amount: { type: 'string', description: 'Amount in rupees with up to two decimals, such as 250 or 99.50; empty lets the payer type it.', default: '' },
+    note: { type: 'string', description: 'Note shown with the payment (up to 80 characters).', default: '' },
+    reference: { type: 'string', description: 'Your own reference for the payment, such as an order number (up to 35 letters, digits, - or _).', default: '' },
+    ...RENDER_PARAMS,
+  },
+  run(args) {
+    const vpa = String(args.input).trim();
+    if (!VPA.test(vpa)) throw new ToolError(`"${vpa}" is not a UPI ID; it looks like name@bank, such as shop@okhdfcbank`);
+    const name = String(args.name).trim().replace(/\s+/g, ' ');
+    if (name === '') throw new ToolError('The payee name is empty');
+    if (name.length > 99) throw new ToolError('The payee name is longer than 99 characters');
+    const parts = [`pa=${vpa}`, `pn=${encodeURIComponent(name)}`];
+    const amountText = String(args.amount).trim().replace(/,/g, '');
+    let amount = '';
+    if (amountText !== '') {
+      const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(amountText);
+      if (!match) throw new ToolError(`amount must be rupees with up to two decimals, such as 250 or 99.50 (got "${args.amount}")`);
+      amount = `${BigInt(match[1]!)}.${(match[2] ?? '').padEnd(2, '0')}`;
+      if (/^0\.00$/.test(amount)) throw new ToolError('amount must be more than zero');
+      parts.push(`am=${amount}`);
+    }
+    parts.push('cu=INR');
+    const note = String(args.note).trim();
+    if (note.length > 80) throw new ToolError('The note is longer than 80 characters');
+    if (note) parts.push(`tn=${encodeURIComponent(note)}`);
+    const reference = String(args.reference).trim();
+    if (reference && !/^[A-Za-z0-9_-]{1,35}$/.test(reference)) throw new ToolError('reference must be 1 to 35 letters, digits, - or _');
+    if (reference) parts.push(`tr=${reference}`);
+    const link = `upi://pay?${parts.join('&')}`;
+    const result = render(link, args);
+    return { ...result, data: { link, ...(result.data as object) } };
+  },
+};

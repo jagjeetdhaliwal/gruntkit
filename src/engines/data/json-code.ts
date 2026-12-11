@@ -1,0 +1,579 @@
+import { ToolError, type Engine } from '../../registry.ts';
+import { empty, observe, type Shape } from './json-infer.ts';
+import { parseJson } from './json-tools.ts';
+
+// Types for other languages from a sample JSON document. The shape inference is the one
+// json-to-typescript uses; here it becomes a small model (objects, fields, type references)
+// that one printer per language writes out.
+
+export const CODE_LANGUAGES = ['go', 'rust', 'python', 'pydantic', 'java', 'kotlin', 'csharp', 'swift', 'dart', 'zod', 'php'] as const;
+type Language = (typeof CODE_LANGUAGES)[number];
+
+type Base =
+  | { k: 'string' } | { k: 'int' } | { k: 'float' } | { k: 'bool' }
+  /** Nothing known, or several kinds of value; `options` lists them when the language can say "one of". */
+  | { k: 'any'; options: TypeRef[] }
+  | { k: 'object'; name: string }
+  | { k: 'array'; item: TypeRef };
+
+interface TypeRef { base: Base; nullable: boolean }
+
+interface Field {
+  key: string;
+  /** The identifier in the target language. */
+  name: string;
+  type: TypeRef;
+  /** Missing from some of the sample objects. */
+  optional: boolean;
+}
+
+interface ObjectType { name: string; fields: Field[]; children: string[] }
+
+interface Model {
+  /** Every object type, parents before children. */
+  objects: ObjectType[];
+  root: TypeRef;
+}
+
+// ------------------------------------------------------------- names
+
+function words(key: string): string[] {
+  const list = key
+    .replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2')
+    .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .map((word) => word.toLowerCase());
+  if (list.length === 0) return ['field'];
+  return /^\p{N}/u.test(list[0]!) ? ['field', ...list] : list;
+}
+
+const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+const pascal = (key: string) => words(key).map(cap).join('');
+const camel = (key: string) => words(key).map((word, index) => (index === 0 ? word : cap(word))).join('');
+const snake = (key: string) => words(key).join('_');
+
+const GO_INITIALISMS = new Set('ACL API ASCII CPU CSS DNS EOF GUID HTML HTTP HTTPS ID IP JSON LHS QPS RAM RHS RPC SLA SMTP SQL SSH TCP TLS TTL UDP UI UID UUID URI URL UTF8 VM XML XMPP XSRF XSS'.split(' '));
+const goName = (key: string) => words(key).map((word) => (GO_INITIALISMS.has(word.toUpperCase()) ? word.toUpperCase() : cap(word))).join('');
+
+const PLAIN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const set = (list: string) => new Set(list.split(' '));
+
+const RUST_KEYWORDS = set('as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self static struct super trait true type unsafe use where while abstract become box do final macro override priv try typeof unsized virtual yield');
+const PYTHON_KEYWORDS = set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield');
+const JAVA_KEYWORDS = set('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while true false null var record yield');
+const KOTLIN_KEYWORDS = set('as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while');
+const SWIFT_KEYWORDS = set('associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if in repeat return switch where while as Any catch false is nil super self Self throw throws true try');
+const DART_KEYWORDS = set('abstract as assert async await break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for Function get hide if implements import in interface is late library mixin new null on operator part required rethrow return set show static super switch sync this throw true try typedef var void while with yield fromJson toJson hashCode runtimeType toString noSuchMethod');
+
+interface Spec {
+  /** A field's identifier, before keywords and clashes are dealt with. */
+  field(key: string): string;
+  keywords?: Set<string>;
+  /** A type name from a key. */
+  type(key: string): string;
+  /** Type names the output already uses. */
+  reserved: string[];
+  /** Keep "one of several kinds" as a union instead of the any type. */
+  unions?: boolean;
+}
+
+const SPECS: Record<Language, Spec> = {
+  go: { field: goName, type: goName, reserved: ['Any', 'String', 'Int', 'Float64', 'Bool', 'Error'] },
+  rust: { field: snake, keywords: RUST_KEYWORDS, type: pascal, reserved: ['Value', 'Option', 'Vec', 'String', 'Serialize', 'Deserialize', 'Self'] },
+  python: { field: (key) => (PLAIN.test(key) ? key : snake(key)), keywords: PYTHON_KEYWORDS, type: pascal, reserved: ['Any', 'Optional', 'List', 'Dict', 'dataclass'] },
+  pydantic: { field: (key) => (PLAIN.test(key) && !key.startsWith('_') ? key : snake(key)), keywords: set([...PYTHON_KEYWORDS, 'model_config', 'model_fields', 'schema', 'json', 'dict', 'copy'].join(' ')), type: pascal, reserved: ['Any', 'Optional', 'BaseModel', 'Field'] },
+  java: { field: camel, keywords: JAVA_KEYWORDS, type: pascal, reserved: ['List', 'String', 'Object', 'Long', 'Double', 'Boolean', 'JsonProperty', 'Record'] },
+  kotlin: { field: camel, keywords: KOTLIN_KEYWORDS, type: pascal, reserved: ['List', 'String', 'Long', 'Double', 'Boolean', 'Any', 'JsonElement', 'Serializable', 'SerialName'] },
+  csharp: { field: pascal, type: pascal, reserved: ['List', 'String', 'Object', 'JsonPropertyName'] },
+  swift: { field: camel, keywords: SWIFT_KEYWORDS, type: pascal, reserved: ['String', 'Int', 'Double', 'Bool', 'JSONValue', 'CodingKeys', 'Codable'] },
+  dart: { field: camel, keywords: DART_KEYWORDS, type: pascal, reserved: ['List', 'Map', 'String', 'Object', 'Function', 'Type', 'Null', 'Never'] },
+  zod: { field: (key) => key, type: pascal, reserved: ['z'], unions: true },
+  php: { field: (key) => (PLAIN.test(key) ? key : camel(key)), keywords: set('this'), type: pascal, reserved: 'Array List Self Parent Static Object String Int Float Bool Mixed Iterable Callable Void Null True False Never Match Enum Class Interface Trait Fn Function Namespace Use New Readonly Resource Numeric Exception Empty Isset Unset Eval Exit Die Echo Print Include Require Global Abstract Final Const Clone Declare Default Do Else For Foreach If Switch Case While Var Goto Instanceof Insteadof Or And Xor Catch Try Throw Return Break Continue Extends Implements Private Protected Public Yield Finally Abstract List'.split(' ') },
+};
+
+function buildModel(shape: Shape, rootName: string, spec: Spec): Model {
+  const lower = (name: string) => name.toLowerCase();
+  const used = new Set([...spec.reserved, rootName].map(lower));
+  const reserve = (wanted: string): string => {
+    let name = wanted;
+    for (let n = 2; used.has(lower(name)); n++) name = `${wanted}${n}`;
+    used.add(lower(name));
+    return name;
+  };
+  const objects: ObjectType[] = [];
+
+  const typeOf = (here: Shape, hint: string, parent: ObjectType | undefined): TypeRef => {
+    const kinds: Base[] = [];
+    if (here.string) kinds.push({ k: 'string' });
+    if (here.fraction) kinds.push({ k: 'float' });
+    else if (here.integer) kinds.push({ k: 'int' });
+    if (here.boolean) kinds.push({ k: 'bool' });
+    const several = [here.string, here.integer || here.fraction, here.boolean, here.object, here.items].filter(Boolean).length > 1;
+    if (here.object && (!several || spec.unions)) kinds.push({ k: 'object', name: declare(here.object, hint, parent, false) });
+    if (here.items && (!several || spec.unions)) kinds.push({ k: 'array', item: typeOf(here.items, `${hint}Item`, parent) });
+    if (several) return { base: { k: 'any', options: spec.unions ? kinds.map((base) => ({ base, nullable: false })) : [] }, nullable: here.null };
+    return { base: kinds[0] ?? { k: 'any', options: [] }, nullable: here.null };
+  };
+
+  const declare = (object: NonNullable<Shape['object']>, wanted: string, parent: ObjectType | undefined, isRoot: boolean): string => {
+    const name = isRoot ? wanted : reserve(wanted);
+    const declared: ObjectType = { name, fields: [], children: [] };
+    objects.push(declared);
+    parent?.children.push(name);
+    const names = new Set<string>();
+    for (const [key, prop] of object.props) {
+      let field = spec.field(key);
+      if (spec.keywords?.has(field)) field = `${field}_`;
+      if (field === name && spec === SPECS.csharp) field = `${field}Value`;
+      const base = field;
+      for (let n = 2; names.has(field); n++) field = `${base}${n}`;
+      names.add(field);
+      declared.fields.push({ key, name: field, type: typeOf(prop.shape, spec.type(key), declared), optional: prop.seen < object.seen });
+    }
+    return name;
+  };
+
+  const plainObject = shape.object && !(shape.null || shape.boolean || shape.integer || shape.fraction || shape.string || shape.items);
+  if (plainObject) {
+    declare(shape.object!, rootName, undefined, true);
+    return { objects, root: { base: { k: 'object', name: rootName }, nullable: false } };
+  }
+  return { objects, root: typeOf(shape, rootName, undefined) };
+}
+
+/** Children before parents, for languages that need a name defined before it is used. */
+function postOrder(model: Model): ObjectType[] {
+  const byName = new Map(model.objects.map((object) => [object.name, object]));
+  const out: ObjectType[] = [];
+  const seen = new Set<string>();
+  const visit = (object: ObjectType) => {
+    if (seen.has(object.name)) return;
+    seen.add(object.name);
+    for (const child of object.children) visit(byName.get(child)!);
+    out.push(object);
+  };
+  for (const object of model.objects) visit(object);
+  return out;
+}
+
+const isAny = (type: TypeRef) => type.base.k === 'any';
+const hasObject = (type: TypeRef): boolean => type.base.k === 'object' || (type.base.k === 'array' && hasObject(type.base.item));
+const quote = (text: string) => JSON.stringify(text);
+const usesType = (model: Model, test: (type: TypeRef) => boolean): boolean => {
+  const walk = (type: TypeRef): boolean => test(type) || (type.base.k === 'array' && walk(type.base.item)) || (type.base.k === 'any' && type.base.options.some(walk));
+  return walk(model.root) || model.objects.some((object) => object.fields.some((field) => walk(field.type)));
+};
+/** The root is a plain object, so no alias for it is needed. */
+const rootIsObject = (model: Model, rootName: string) => model.root.base.k === 'object' && model.root.base.name === rootName && !model.root.nullable;
+
+// ------------------------------------------------------------- Go
+
+function toGo(model: Model, rootName: string): string {
+  const goType = (type: TypeRef): string => {
+    const b = type.base;
+    if (b.k === 'any') return 'any';
+    if (b.k === 'array') return `[]${goType(b.item)}`;
+    const name = b.k === 'string' ? 'string' : b.k === 'int' ? 'int' : b.k === 'float' ? 'float64' : b.k === 'bool' ? 'bool' : b.name;
+    return type.nullable ? `*${name}` : name;
+  };
+  const width = (text: string) => [...text].length;
+  const pad = (text: string, size: number) => text + ' '.repeat(size - width(text));
+  const blocks = model.objects.map((object) => {
+    if (object.fields.length === 0) return `type ${object.name} struct{}`;
+    const rows = object.fields.map((field) => [field.name, goType(field.type), `\`json:${quote(field.key + (field.optional ? ',omitempty' : ''))}\``] as const);
+    const nameWidth = Math.max(...rows.map(([name]) => width(name)));
+    const typeWidth = Math.max(...rows.map(([, type]) => width(type)));
+    return `type ${object.name} struct {\n${rows.map(([name, type, tag]) => `\t${pad(name, nameWidth)} ${pad(type, typeWidth)} ${tag}`).join('\n')}\n}`;
+  });
+  if (!rootIsObject(model, rootName)) blocks.unshift(`type ${rootName} ${goType(model.root)}`);
+  return blocks.join('\n\n');
+}
+
+// ------------------------------------------------------------- Rust
+
+function toRust(model: Model, rootName: string): string {
+  const rustType = (type: TypeRef): string => {
+    const b = type.base;
+    if (b.k === 'any') return 'serde_json::Value';
+    const name = b.k === 'string' ? 'String' : b.k === 'int' ? 'i64' : b.k === 'float' ? 'f64' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `Vec<${rustType(b.item)}>`;
+    return type.nullable ? `Option<${name}>` : name;
+  };
+  const blocks = model.objects.map((object) => {
+    const lines = object.fields.flatMap((field) => {
+      const attrs: string[] = [];
+      if (field.name !== field.key) attrs.push(`rename = ${quote(field.key)}`);
+      let type = rustType(field.type);
+      if (field.optional) {
+        if (!type.startsWith('Option<')) type = `Option<${type}>`;
+        attrs.push('default', 'skip_serializing_if = "Option::is_none"');
+      }
+      return [...(attrs.length ? [`    #[serde(${attrs.join(', ')})]`] : []), `    pub ${field.name}: ${type},`];
+    });
+    return `#[derive(Debug, Clone, Serialize, Deserialize)]\npub struct ${object.name} {${lines.length ? `\n${lines.join('\n')}\n` : ''}}`;
+  });
+  if (!rootIsObject(model, rootName)) blocks.unshift(`pub type ${rootName} = ${rustType(model.root)};`);
+  return ['use serde::{Deserialize, Serialize};', ...blocks].join('\n\n');
+}
+
+// ------------------------------------------------------------- Python
+
+function toPython(model: Model, rootName: string, pydantic: boolean): string {
+  let any = false;
+  let optional = false;
+  const pyType = (type: TypeRef): string => {
+    const b = type.base;
+    if (b.k === 'any') { any = true; return 'Any'; }
+    const name = b.k === 'string' ? 'str' : b.k === 'int' ? 'int' : b.k === 'float' ? 'float' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `list[${pyType(b.item)}]`;
+    if (!type.nullable) return name;
+    optional = true;
+    return `Optional[${name}]`;
+  };
+  let aliases = false;
+  const blocks = postOrder(model).map((object) => {
+    const fields = pydantic ? object.fields : [...object.fields.filter((field) => !field.optional), ...object.fields.filter((field) => field.optional)];
+    const lines = fields.map((field) => {
+      let type = pyType(field.type);
+      if (field.optional && type !== 'Any' && !type.startsWith('Optional[')) { optional = true; type = `Optional[${type}]`; }
+      const renamed = field.name !== field.key;
+      if (pydantic && renamed) {
+        aliases = true;
+        return `    ${field.name}: ${type} = Field(${field.optional ? 'default=None, ' : ''}alias=${quote(field.key)})`;
+      }
+      return `    ${field.name}: ${type}${field.optional ? ' = None' : ''}${renamed ? `  # JSON key ${quote(field.key)}` : ''}`;
+    });
+    return `${pydantic ? '' : '@dataclass\n'}class ${object.name}${pydantic ? '(BaseModel)' : ''}:\n${lines.length ? lines.join('\n') : '    pass'}`;
+  });
+  if (!rootIsObject(model, rootName)) blocks.push(`${rootName} = ${pyType(model.root)}`);
+  const typing = [any && 'Any', optional && 'Optional'].filter(Boolean);
+  const head = ['from __future__ import annotations'];
+  const stdlib = [...(pydantic ? [] : ['from dataclasses import dataclass']), ...(typing.length ? [`from typing import ${typing.join(', ')}`] : [])];
+  if (stdlib.length) head.push(stdlib.join('\n'));
+  if (pydantic) head.push(`from pydantic import BaseModel${aliases ? ', Field' : ''}`);
+  return `${head.join('\n\n')}\n\n\n${blocks.join('\n\n\n')}`;
+}
+
+// ------------------------------------------------------------- Java
+
+function toJava(model: Model, rootName: string): string {
+  let list = false;
+  const javaType = (type: TypeRef, boxed: boolean): string => {
+    const b = type.base;
+    const box = boxed || type.nullable;
+    if (b.k === 'any') return 'Object';
+    if (b.k === 'string') return 'String';
+    if (b.k === 'int') return box ? 'Long' : 'long';
+    if (b.k === 'float') return box ? 'Double' : 'double';
+    if (b.k === 'bool') return box ? 'Boolean' : 'boolean';
+    if (b.k === 'object') return b.name;
+    list = true;
+    return `List<${javaType(b.item, true)}>`;
+  };
+  let annotated = false;
+  const blocks = model.objects.map((object) => {
+    const modifier = object.name === rootName ? 'public ' : '';
+    if (object.fields.length === 0) return `${modifier}record ${object.name}() {}`;
+    const params = object.fields.map((field) => {
+      const renamed = field.name !== field.key;
+      if (renamed) annotated = true;
+      return `    ${renamed ? `@JsonProperty(${quote(field.key)}) ` : ''}${javaType(field.type, field.optional)} ${field.name}`;
+    });
+    return `${modifier}record ${object.name}(\n${params.join(',\n')}\n) {}`;
+  });
+  if (!rootIsObject(model, rootName)) blocks.unshift(`// ${rootName}: ${javaType(model.root, true)}`);
+  const imports = [annotated && 'import com.fasterxml.jackson.annotation.JsonProperty;', list && 'import java.util.List;'].filter(Boolean);
+  return [...(imports.length ? [imports.join('\n')] : []), ...blocks].join('\n\n');
+}
+
+// ------------------------------------------------------------- Kotlin
+
+function toKotlin(model: Model, rootName: string): string {
+  let element = false;
+  let renamed = false;
+  const ktType = (type: TypeRef): string => {
+    const b = type.base;
+    if (b.k === 'any') element = true;
+    const name = b.k === 'any' ? 'JsonElement' : b.k === 'string' ? 'String' : b.k === 'int' ? 'Long' : b.k === 'float' ? 'Double' : b.k === 'bool' ? 'Boolean' : b.k === 'object' ? b.name : `List<${ktType(b.item)}>`;
+    return type.nullable ? `${name}?` : name;
+  };
+  const blocks = model.objects.map((object) => {
+    if (object.fields.length === 0) return `@Serializable\nclass ${object.name}`;
+    const params = object.fields.flatMap((field) => {
+      let type = ktType(field.type);
+      if (field.optional && !type.endsWith('?')) type += '?';
+      const lines: string[] = [];
+      if (field.name !== field.key) { renamed = true; lines.push(`    @SerialName(${quote(field.key)})`); }
+      lines.push(`    val ${field.name}: ${type}${field.optional ? ' = null' : ''},`);
+      return lines;
+    });
+    return `@Serializable\ndata class ${object.name}(\n${params.join('\n')}\n)`;
+  });
+  if (!rootIsObject(model, rootName)) blocks.unshift(`typealias ${rootName} = ${ktType(model.root)}`);
+  const imports = [renamed && 'import kotlinx.serialization.SerialName', 'import kotlinx.serialization.Serializable', element && 'import kotlinx.serialization.json.JsonElement'].filter(Boolean);
+  return [imports.join('\n'), ...blocks].join('\n\n');
+}
+
+// ------------------------------------------------------------- C#
+
+function toCsharp(model: Model, rootName: string): string {
+  let list = false;
+  const csType = (type: TypeRef): string => {
+    const b = type.base;
+    if (b.k === 'array') list = true;
+    const name = b.k === 'any' ? 'object' : b.k === 'string' ? 'string' : b.k === 'int' ? 'long' : b.k === 'float' ? 'double' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `List<${csType(b.item)}>`;
+    return type.nullable ? `${name}?` : name;
+  };
+  const blocks = model.objects.map((object) => {
+    const props = object.fields.map((field) => {
+      let type = csType(field.type);
+      if (field.optional && !type.endsWith('?')) type += '?';
+      return `    [JsonPropertyName(${quote(field.key)})]\n    public ${type} ${field.name} { get; set; }`;
+    });
+    return `public class ${object.name}\n{\n${props.join('\n\n')}${props.length ? '\n' : ''}}`;
+  });
+  if (!rootIsObject(model, rootName)) blocks.unshift(`// ${rootName}: ${csType(model.root)}`);
+  const properties = model.objects.some((object) => object.fields.length > 0);
+  const usings = [list && 'using System.Collections.Generic;', properties && 'using System.Text.Json.Serialization;'].filter(Boolean);
+  return [...(usings.length ? [usings.join('\n')] : []), ...blocks].join('\n\n');
+}
+
+// ------------------------------------------------------------- Swift
+
+const SWIFT_JSON_VALUE = `enum JSONValue: Codable {
+    case string(String)
+    case number(Double)
+    case bool(Bool)
+    case array([JSONValue])
+    case object([String: JSONValue])
+    case null
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .null
+        } else if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
+        } else if let value = try? container.decode(Double.self) {
+            self = .number(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .string(value)
+        } else if let value = try? container.decode([JSONValue].self) {
+            self = .array(value)
+        } else {
+            self = .object(try container.decode([String: JSONValue].self))
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .string(let value): try container.encode(value)
+        case .number(let value): try container.encode(value)
+        case .bool(let value): try container.encode(value)
+        case .array(let value): try container.encode(value)
+        case .object(let value): try container.encode(value)
+        case .null: try container.encodeNil()
+        }
+    }
+}`;
+
+function toSwift(model: Model, rootName: string): string {
+  let anyUsed = false;
+  const swType = (type: TypeRef): string => {
+    const b = type.base;
+    if (b.k === 'any') anyUsed = true;
+    const name = b.k === 'any' ? 'JSONValue' : b.k === 'string' ? 'String' : b.k === 'int' ? 'Int' : b.k === 'float' ? 'Double' : b.k === 'bool' ? 'Bool' : b.k === 'object' ? b.name : `[${swType(b.item)}]`;
+    return type.nullable ? `${name}?` : name;
+  };
+  const blocks = model.objects.map((object) => {
+    if (object.fields.length === 0) return `struct ${object.name}: Codable {}`;
+    const props = object.fields.map((field) => {
+      let type = swType(field.type);
+      if (field.optional && !type.endsWith('?')) type += '?';
+      return `    let ${field.name}: ${type}`;
+    });
+    let keys = '';
+    if (object.fields.some((field) => field.name !== field.key)) {
+      keys = `\n\n    enum CodingKeys: String, CodingKey {\n${object.fields.map((field) => `        case ${field.name}${field.name === field.key ? '' : ` = ${quote(field.key)}`}`).join('\n')}\n    }`;
+    }
+    return `struct ${object.name}: Codable {\n${props.join('\n')}${keys}\n}`;
+  });
+  if (!rootIsObject(model, rootName)) blocks.unshift(`typealias ${rootName} = ${swType(model.root)}`);
+  if (anyUsed) blocks.push(SWIFT_JSON_VALUE);
+  return blocks.join('\n\n');
+}
+
+// ------------------------------------------------------------- Dart
+
+function toDart(model: Model, rootName: string): string {
+  const dartType = (type: TypeRef): string => {
+    const b = type.base;
+    if (b.k === 'any') return 'dynamic';
+    const name = b.k === 'string' ? 'String' : b.k === 'int' ? 'int' : b.k === 'float' ? 'double' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `List<${dartType(b.item)}>`;
+    return type.nullable ? `${name}?` : name;
+  };
+  const literal = (text: string) => `'${text.replace(/[\\'$]/g, '\\$&').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}'`;
+  const fromJson = (type: TypeRef, value: string, depth: number): string => {
+    const b = type.base;
+    let inner: string;
+    if (b.k === 'any') return value;
+    if (b.k === 'string') inner = `${value} as String`;
+    else if (b.k === 'int') inner = `${value} as int`;
+    else if (b.k === 'bool') inner = `${value} as bool`;
+    else if (b.k === 'float') inner = `(${value} as num).toDouble()`;
+    else if (b.k === 'object') inner = `${b.name}.fromJson(${value} as Map<String, dynamic>)`;
+    else {
+      const v = depth ? `v${depth}` : 'v';
+      const item = fromJson(b.item, v, depth + 1);
+      inner = item === v ? `${value} as List<dynamic>` : `(${value} as List<dynamic>).map((${v}) => ${item}).toList()`;
+    }
+    return type.nullable ? `${value} == null ? null : ${inner}` : inner;
+  };
+  const toJson = (type: TypeRef, value: string, depth: number): string => {
+    const b = type.base;
+    const q = type.nullable ? '?' : '';
+    if (b.k === 'object') return `${value}${q}.toJson()`;
+    if (b.k === 'array' && hasObject(b.item)) {
+      const v = depth ? `v${depth}` : 'v';
+      return `${value}${q}.map((${v}) => ${toJson(b.item, v, depth + 1)}).toList()`;
+    }
+    return value;
+  };
+  const blocks = model.objects.map((object) => {
+    const name = object.name;
+    if (object.fields.length === 0) {
+      return `class ${name} {\n  const ${name}();\n\n  factory ${name}.fromJson(Map<String, dynamic> json) => const ${name}();\n\n  Map<String, dynamic> toJson() => <String, dynamic>{};\n}`;
+    }
+    const typed = object.fields.map((field) => {
+      let type = dartType(field.type);
+      if (field.optional && type !== 'dynamic' && !type.endsWith('?')) type += '?';
+      return { field, type, nullable: type === 'dynamic' || type.endsWith('?') };
+    });
+    const declarations = typed.map(({ field, type }) => `  final ${type} ${field.name};`).join('\n');
+    const constructor = `  const ${name}({\n${typed.map(({ field, nullable }) => `    ${nullable ? '' : 'required '}this.${field.name},`).join('\n')}\n  });`;
+    const reads = typed.map(({ field, nullable }) => {
+      const type = nullable && !isAny(field.type) ? { ...field.type, nullable: true } : field.type;
+      return `        ${field.name}: ${fromJson(type, `json[${literal(field.key)}]`, 0)},`;
+    });
+    const factory = `  factory ${name}.fromJson(Map<String, dynamic> json) => ${name}(\n${reads.join('\n')}\n      );`;
+    const writes = typed.map(({ field, nullable }) => `        ${literal(field.key)}: ${toJson(nullable && !isAny(field.type) ? { ...field.type, nullable: true } : field.type, field.name, 0)},`);
+    const method = `  Map<String, dynamic> toJson() => {\n${writes.join('\n')}\n      };`;
+    return `class ${name} {\n${declarations}\n\n${constructor}\n\n${factory}\n\n${method}\n}`;
+  });
+  if (!rootIsObject(model, rootName)) blocks.unshift(`typedef ${rootName} = ${dartType(model.root)};`);
+  return blocks.join('\n\n');
+}
+
+// ------------------------------------------------------------- Zod
+
+function toZod(model: Model, rootName: string): string {
+  const schema = (type: TypeRef): string => {
+    const b = type.base;
+    let text: string;
+    if (b.k === 'any') {
+      if (b.options.length) text = `z.union([${b.options.map(schema).join(', ')}])`;
+      else return type.nullable ? 'z.null()' : 'z.unknown()';
+    } else if (b.k === 'string') text = 'z.string()';
+    else if (b.k === 'int') text = 'z.number().int()';
+    else if (b.k === 'float') text = 'z.number()';
+    else if (b.k === 'bool') text = 'z.boolean()';
+    else if (b.k === 'object') text = b.name;
+    else text = `z.array(${schema(b.item)})`;
+    return type.nullable ? `${text}.nullable()` : text;
+  };
+  const key = (text: string) => (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(text) ? text : quote(text));
+  const blocks = postOrder(model).map((object) => {
+    const body = object.fields.map((field) => `  ${key(field.key)}: ${schema(field.type)}${field.optional ? '.optional()' : ''},`);
+    return `export const ${object.name} = z.object({${body.length ? `\n${body.join('\n')}\n` : ''}});\nexport type ${object.name} = z.infer<typeof ${object.name}>;`;
+  });
+  if (!rootIsObject(model, rootName)) blocks.push(`export const ${rootName} = ${schema(model.root)};\nexport type ${rootName} = z.infer<typeof ${rootName}>;`);
+  return [`import { z } from 'zod';`, ...blocks].join('\n\n');
+}
+
+// ------------------------------------------------------------- PHP
+
+function toPhp(model: Model, rootName: string): string {
+  const phpType = (type: TypeRef): string => {
+    const b = type.base;
+    if (b.k === 'any') return 'mixed';
+    const name = b.k === 'string' ? 'string' : b.k === 'int' ? 'int' : b.k === 'float' ? 'float' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : 'array';
+    return type.nullable ? `?${name}` : name;
+  };
+  const docType = (type: TypeRef): string => {
+    const b = type.base;
+    const name = b.k === 'any' ? 'mixed' : b.k === 'array' ? `list<${docType(b.item)}>` : phpType({ base: b, nullable: false });
+    return type.nullable && b.k !== 'any' ? `${name}|null` : name;
+  };
+  const read = (type: TypeRef, value: string, depth: number): string => {
+    const b = type.base;
+    let inner: string;
+    if (b.k === 'object') inner = `${b.name}::fromArray(${value})`;
+    else if (b.k === 'array' && hasObject(b.item)) {
+      const v = `$v${depth || ''}`;
+      const q = b.item.nullable ? '?' : '';
+      const returns = b.item.base.k === 'object' ? b.item.base.name : 'array';
+      inner = `array_map(static fn (${q}array ${v}): ${q}${returns} => ${read(b.item, v, depth + 1)}, ${value})`;
+    } else return value;
+    return type.nullable ? `${value} === null ? null : ${inner}` : inner;
+  };
+  const blocks = postOrder(model).map((object) => {
+    const fields = [...object.fields.filter((field) => !field.optional), ...object.fields.filter((field) => field.optional)];
+    if (fields.length === 0) {
+      return `final class ${object.name}\n{\n    public static function fromArray(array $data): self\n    {\n        return new self();\n    }\n}`;
+    }
+    const docs: string[] = [];
+    const params = fields.map((field) => {
+      let type = phpType(field.type);
+      if (field.optional && type !== 'mixed' && !type.startsWith('?')) type = `?${type}`;
+      if (field.type.base.k === 'array') docs.push(`     * @param ${docType(field.optional ? { ...field.type, nullable: true } : field.type)} $${field.name}`);
+      return `        public ${type} $${field.name}${field.optional ? ' = null' : ''},`;
+    });
+    const doc = docs.length ? `    /**\n${docs.join('\n')}\n     */\n` : '';
+    const args = fields.map((field) => {
+      const source = `$data[${phpString(field.key)}]`;
+      if (field.optional) {
+        const type = { ...field.type, nullable: true };
+        return `            ${field.name}: ${hasObject(field.type) ? `isset(${source}) ? ${read({ ...type, nullable: false }, source, 0)} : null` : `${source} ?? null`},`;
+      }
+      return `            ${field.name}: ${read(field.type, source, 0)},`;
+    });
+    return `final class ${object.name}\n{\n${doc}    public function __construct(\n${params.join('\n')}\n    ) {\n    }\n\n    public static function fromArray(array $data): self\n    {\n        return new self(\n${args.join('\n')}\n        );\n    }\n}`;
+  });
+  if (!rootIsObject(model, rootName)) blocks.unshift(`// ${rootName}: ${docType(model.root)}`);
+  return ['<?php', 'declare(strict_types=1);', ...blocks].join('\n\n');
+}
+
+const phpString = (text: string) => `'${text.replace(/[\\']/g, '\\$&')}'`;
+
+// ------------------------------------------------------------- engine
+
+export const jsonToCode: Engine = {
+  id: 'json-to-code',
+  params: {
+    input: { type: 'text', description: 'A sample JSON document.', required: true },
+    language: { type: 'enum', values: CODE_LANGUAGES, description: 'Language to write the types in.', required: true },
+    rootName: { type: 'string', description: 'Name of the top-level type.', default: 'Root' },
+  },
+  run({ input, language, rootName }) {
+    const spec = SPECS[language as Language];
+    if (!PLAIN.test(rootName)) throw new ToolError('rootName must be a plain identifier of letters, digits and underscores, such as Root or ApiResponse');
+    if (spec.reserved.some((name) => name.toLowerCase() === rootName.toLowerCase())) throw new ToolError(`rootName "${rootName}" clashes with a name the ${language} output already uses; pick another`);
+    const shape = empty();
+    observe(shape, parseJson(input));
+    const model = buildModel(shape, rootName, spec);
+    const printers: Record<Language, () => string> = {
+      go: () => toGo(model, rootName),
+      rust: () => toRust(model, rootName),
+      python: () => toPython(model, rootName, false),
+      pydantic: () => toPython(model, rootName, true),
+      java: () => toJava(model, rootName),
+      kotlin: () => toKotlin(model, rootName),
+      csharp: () => toCsharp(model, rootName),
+      swift: () => toSwift(model, rootName),
+      dart: () => toDart(model, rootName),
+      zod: () => toZod(model, rootName),
+      php: () => toPhp(model, rootName),
+    };
+    return { text: printers[language as Language](), data: { language, types: model.objects.map((object) => object.name) } };
+  },
+};

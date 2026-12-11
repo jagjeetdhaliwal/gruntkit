@@ -169,6 +169,16 @@ export const designExamples: Examples = {
     },
     { title: 'an empty name is an error', args: { input: '   ' }, expect: { error: 'contact name is empty' } },
   ],
+  'upi-qr': [
+    {
+      args: { input: 'shop@okhdfcbank', name: 'Asha Stores', amount: '250.5', note: 'Order 42', reference: 'INV-42' },
+      expect: { data: { link: 'upi://pay?pa=shop@okhdfcbank&pn=Asha%20Stores&am=250.50&cu=INR&tn=Order%2042&tr=INV-42' } },
+      source: 'NPCI UPI linking specification (pa, pn, am, cu, tn, tr)',
+    },
+    { title: 'no amount, so the payer types it', args: { input: 'asha@upi', name: 'Asha' }, expect: { data: { link: 'upi://pay?pa=asha@upi&pn=Asha&cu=INR' } } },
+    { title: 'a UPI ID without a provider is an error', args: { input: '9876543210', name: 'Asha' }, expect: { error: 'is not a UPI ID' } },
+    { title: 'more than two decimals is an error', args: { input: 'asha@upi', name: 'Asha', amount: '10.005' }, expect: { error: 'up to two decimals' } },
+  ],
   'barcode-generator': [
     {
       args: { input: '9638507', format: 'ean8' },

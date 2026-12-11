@@ -4,6 +4,8 @@ import { pdfCompress } from '../engines/pdf/compress.ts';
 import { ITEM_SHAPES, documentGenerator } from '../engines/pdf/documents.ts';
 import { pdfAttachments, pdfFlatten, pdfImages, pdfMetadata, pdfReport, pdfResave, pdfSize, pdfStripMetadata } from '../engines/pdf/inspect.ts';
 import { pdfBooklet, pdfBoxes, pdfNup, pdfResize } from '../engines/pdf/layout.ts';
+import { labelMaker } from '../engines/pdf/labels.ts';
+import { payslip } from '../engines/pdf/payslip.ts';
 import { pdfDuplicate, pdfInterleave, pdfMerge, pdfParity, pdfReorder, pdfReverse, pdfRotate, pdfSelect, pdfSplit } from '../engines/pdf/pages.ts';
 import { pdfBates, pdfDateStamp, pdfHeaderFooter, pdfPageNumbers, pdfSign, pdfWatermark } from '../engines/pdf/stamp.ts';
 import { pdfCompare, pdfToHtml, pdfToText, pdfWordCount } from '../engines/pdf/text.ts';
@@ -172,4 +174,10 @@ export const pdfTools: Tool[] = [
   generator('credit-note', 'Credit Note', 'credit', 'Create a credit note PDF for a refund or correction, listing the credited items and the total credit.', ITEM_SHAPES.priced, ['credit memo', 'refund', 'adjustment', 'return']),
   generator('packing-slip', 'Packing Slip', 'packing', 'Create a packing slip PDF listing the items and quantities in a shipment, without prices, and the exact total quantity.', ITEM_SHAPES.packing, ['delivery note', 'shipping list', 'dispatch', 'fulfilment'], { ...NO_SUMS, currency: '' }, false),
   generator('expense-report', 'Expense Report', 'expense', 'Create an expense report PDF listing dated expenses with subtotals per category and an exact total in whole cents.', ITEM_SHAPES.expense, ['expenses', 'reimbursement', 'claim', 'travel costs'], NO_SUMS, false),
+  defineTool(payslip, { id: 'payslip-generator', name: 'Payslip Generator', category: 'business',
+    description: `Create a payslip PDF for your own staff from the earnings and deductions you type in (no tax rules are applied): lines are an amount or hours x rate, with optional year-to-date figures; gross pay, total deductions and net pay are added up exactly in whole cents, in the currency and number style you choose. ${LATIN} Returns the PDF and the figures.`,
+    keywords: ['salary slip', 'pay stub', 'paystub', 'pay slip', 'wage slip', 'payroll', 'earnings statement'] }),
+  defineTool(labelMaker, { id: 'label-maker', name: 'Label Maker', category: 'business',
+    description: `Lay out address or product labels on a standard sticky-label sheet (Avery L7160, L7163, 5160, 5163 and more, A4 or US Letter) as a PDF to print at 100% scale: one label per block of lines, with copies, skipped labels for a part-used sheet, and text shrunk to fit. ${LATIN}`,
+    keywords: ['address labels', 'avery', 'l7160', '5160', 'mailing labels', 'sticker sheet', 'product labels', 'print labels'] }),
 ];

@@ -209,6 +209,43 @@ export const dataExamples: Examples = {
     },
     { title: 'mixed array', args: { input: '[1,"a",null]' }, expect: { text: 'export type Root = (string | number | null)[];' }, source: 'by hand' },
   ],
+  'json-to-go': [
+    { args: { input: PETS, rootName: 'User' }, expect: { text: "type User struct {\n\tID   int        `json:\"id\"`\n\tName string     `json:\"name\"`\n\tTags []string   `json:\"tags\"`\n\tPets []PetsItem `json:\"pets\"`\n}\n\ntype PetsItem struct {\n\tName string `json:\"name\"`\n\tAge  int    `json:\"age,omitempty\"`\n}" }, source: 'by hand; checked with gofmt and go vet' },
+    { title: 'a root array, Go initialisms and a nullable field as a pointer', args: { input: '[{"user_id":7,"avatar_url":"a.png"},{"user_id":8,"avatar_url":null}]' }, expect: { text: "type Root []RootItem\n\ntype RootItem struct {\n\tUserID    int     `json:\"user_id\"`\n\tAvatarURL *string `json:\"avatar_url\"`\n}" }, source: 'by hand; checked with gofmt and go vet' },
+    { title: 'a root name that is not an identifier', args: { input: '{}', rootName: 'my type' }, expect: { error: 'plain identifier' } },
+  ],
+  'json-to-rust': [
+    { args: { input: PETS, rootName: 'User' }, expect: { text: "use serde::{Deserialize, Serialize};\n\n#[derive(Debug, Clone, Serialize, Deserialize)]\npub struct User {\n    pub id: i64,\n    pub name: String,\n    pub tags: Vec<String>,\n    pub pets: Vec<PetsItem>,\n}\n\n#[derive(Debug, Clone, Serialize, Deserialize)]\npub struct PetsItem {\n    pub name: String,\n    #[serde(default, skip_serializing_if = \"Option::is_none\")]\n    pub age: Option<i64>,\n}" }, source: 'by hand; compiled against serde 1.0' },
+    { title: 'keys renamed to snake_case and a keyword', args: { input: '{"userId":1,"type":"cat"}' }, expect: { text: "use serde::{Deserialize, Serialize};\n\n#[derive(Debug, Clone, Serialize, Deserialize)]\npub struct Root {\n    #[serde(rename = \"userId\")]\n    pub user_id: i64,\n    #[serde(rename = \"type\")]\n    pub type_: String,\n}" }, source: 'by hand; compiled against serde 1.0' },
+  ],
+  'json-to-python': [
+    { args: { input: PETS, rootName: 'User' }, expect: { text: "from __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Optional\n\n\n@dataclass\nclass PetsItem:\n    name: str\n    age: Optional[int] = None\n\n\n@dataclass\nclass User:\n    id: int\n    name: str\n    tags: list[str]\n    pets: list[PetsItem]" }, source: 'by hand; run with Python 3.12' },
+  ],
+  'json-to-pydantic': [
+    { title: 'keys that are not Python names get an alias', args: { input: '{"first name":"Ada","class":"A1","score":null}' }, expect: { text: "from __future__ import annotations\n\nfrom typing import Any\n\nfrom pydantic import BaseModel, Field\n\n\nclass Root(BaseModel):\n    first_name: str = Field(alias=\"first name\")\n    class_: str = Field(alias=\"class\")\n    score: Any" }, source: 'by hand' },
+  ],
+  'json-to-java': [
+    { args: { input: PETS, rootName: 'User' }, expect: { text: "import java.util.List;\n\npublic record User(\n    long id,\n    String name,\n    List<String> tags,\n    List<PetsItem> pets\n) {}\n\nrecord PetsItem(\n    String name,\n    Long age\n) {}" }, source: 'by hand; compiled with javac' },
+  ],
+  'json-to-kotlin': [
+    { args: { input: '{"user_id":1,"nick":null,"pets":[{"name":"Rex","age":3},{"name":"Tom"}]}' }, expect: { text: "import kotlinx.serialization.SerialName\nimport kotlinx.serialization.Serializable\nimport kotlinx.serialization.json.JsonElement\n\n@Serializable\ndata class Root(\n    @SerialName(\"user_id\")\n    val userId: Long,\n    val nick: JsonElement?,\n    val pets: List<PetsItem>,\n)\n\n@Serializable\ndata class PetsItem(\n    val name: String,\n    val age: Long? = null,\n)" }, source: 'by hand' },
+  ],
+  'json-to-csharp': [
+    { args: { input: PETS, rootName: 'User' }, expect: { text: "using System.Collections.Generic;\nusing System.Text.Json.Serialization;\n\npublic class User\n{\n    [JsonPropertyName(\"id\")]\n    public long Id { get; set; }\n\n    [JsonPropertyName(\"name\")]\n    public string Name { get; set; }\n\n    [JsonPropertyName(\"tags\")]\n    public List<string> Tags { get; set; }\n\n    [JsonPropertyName(\"pets\")]\n    public List<PetsItem> Pets { get; set; }\n}\n\npublic class PetsItem\n{\n    [JsonPropertyName(\"name\")]\n    public string Name { get; set; }\n\n    [JsonPropertyName(\"age\")]\n    public long? Age { get; set; }\n}" }, source: 'by hand' },
+  ],
+  'json-to-swift': [
+    { args: { input: '{"user_id":1,"name":"Ada","pets":[{"name":"Rex","age":3},{"name":"Tom"}]}' }, expect: { text: "struct Root: Codable {\n    let userId: Int\n    let name: String\n    let pets: [PetsItem]\n\n    enum CodingKeys: String, CodingKey {\n        case userId = \"user_id\"\n        case name\n        case pets\n    }\n}\n\nstruct PetsItem: Codable {\n    let name: String\n    let age: Int?\n}" }, source: 'by hand; type-checked with swiftc' },
+  ],
+  'json-to-dart': [
+    { args: { input: PETS, rootName: 'User' }, expect: { text: "class User {\n  final int id;\n  final String name;\n  final List<String> tags;\n  final List<PetsItem> pets;\n\n  const User({\n    required this.id,\n    required this.name,\n    required this.tags,\n    required this.pets,\n  });\n\n  factory User.fromJson(Map<String, dynamic> json) => User(\n        id: json['id'] as int,\n        name: json['name'] as String,\n        tags: (json['tags'] as List<dynamic>).map((v) => v as String).toList(),\n        pets: (json['pets'] as List<dynamic>).map((v) => PetsItem.fromJson(v as Map<String, dynamic>)).toList(),\n      );\n\n  Map<String, dynamic> toJson() => {\n        'id': id,\n        'name': name,\n        'tags': tags,\n        'pets': pets.map((v) => v.toJson()).toList(),\n      };\n}\n\nclass PetsItem {\n  final String name;\n  final int? age;\n\n  const PetsItem({\n    required this.name,\n    this.age,\n  });\n\n  factory PetsItem.fromJson(Map<String, dynamic> json) => PetsItem(\n        name: json['name'] as String,\n        age: json['age'] == null ? null : json['age'] as int,\n      );\n\n  Map<String, dynamic> toJson() => {\n        'name': name,\n        'age': age,\n      };\n}" }, source: 'by hand; dart analyze reports no issues' },
+  ],
+  'json-to-zod': [
+    { args: { input: PETS, rootName: 'User' }, expect: { text: "import { z } from 'zod';\n\nexport const PetsItem = z.object({\n  name: z.string(),\n  age: z.number().int().optional(),\n});\nexport type PetsItem = z.infer<typeof PetsItem>;\n\nexport const User = z.object({\n  id: z.number().int(),\n  name: z.string(),\n  tags: z.array(z.string()),\n  pets: z.array(PetsItem),\n});\nexport type User = z.infer<typeof User>;" }, source: 'by hand; type-checked with tsc against zod 4' },
+    { title: 'mixed values become a union', args: { input: '{"values":[1,"a",null]}' }, expect: { text: "import { z } from 'zod';\n\nexport const Root = z.object({\n  values: z.array(z.union([z.string(), z.number().int()]).nullable()),\n});\nexport type Root = z.infer<typeof Root>;" }, source: 'by hand; type-checked with tsc against zod 4' },
+  ],
+  'json-to-php': [
+    { args: { input: PETS, rootName: 'User' }, expect: { text: "<?php\n\ndeclare(strict_types=1);\n\nfinal class PetsItem\n{\n    public function __construct(\n        public string $name,\n        public ?int $age = null,\n    ) {\n    }\n\n    public static function fromArray(array $data): self\n    {\n        return new self(\n            name: $data['name'],\n            age: $data['age'] ?? null,\n        );\n    }\n}\n\nfinal class User\n{\n    /**\n     * @param list<string> $tags\n     * @param list<PetsItem> $pets\n     */\n    public function __construct(\n        public int $id,\n        public string $name,\n        public array $tags,\n        public array $pets,\n    ) {\n    }\n\n    public static function fromArray(array $data): self\n    {\n        return new self(\n            id: $data['id'],\n            name: $data['name'],\n            tags: $data['tags'],\n            pets: array_map(static fn (array $v): PetsItem => PetsItem::fromArray($v), $data['pets']),\n        );\n    }\n}" }, source: 'by hand; php -l' },
+  ],
   'json-schema': [
     {
       args: { input: PETS },

@@ -562,3 +562,38 @@ test('percentile-calculator methods', async () => {
   await assert.rejects(call('percentile-calculator', { input, percentile: 5, method: 'exclusive' }), /inclusive method/);
   await assert.rejects(call('percentile-calculator', { input, percentile: 101 }), ToolError);
 });
+
+// ------------------------------------------------------- JSON to other languages
+
+test('json-to-* name fields for each language and keep the JSON key reachable', async () => {
+  const input = '{"user_id":1,"first name":"Ada","class":"x","type":"t","html_url":null}';
+  const go = await text('json-to-go', { input });
+  assert.match(go, /\tUserID +int +`json:"user_id"`/);
+  assert.match(go, /\tFirstName +string +`json:"first name"`/);
+  assert.match(go, /\tHTMLURL +any +`json:"html_url"`/);
+  const rust = await text('json-to-rust', { input });
+  assert.match(rust, /#\[serde\(rename = "first name"\)\]\n {4}pub first_name: String,/);
+  assert.match(rust, /#\[serde\(rename = "type"\)\]\n {4}pub type_: String,/);
+  assert.match(await text('json-to-python', { input }), /class_: str {2}# JSON key "class"/);
+  assert.match(await text('json-to-pydantic', { input }), /first_name: str = Field\(alias="first name"\)/);
+  assert.match(await text('json-to-java', { input }), /@JsonProperty\("class"\) String class_/);
+  assert.match(await text('json-to-kotlin', { input }), /@SerialName\("first name"\)\n {4}val firstName: String,/);
+  assert.match(await text('json-to-csharp', { input }), /\[JsonPropertyName\("first name"\)\]\n {4}public string FirstName \{ get; set; \}/);
+  assert.match(await text('json-to-swift', { input }), /case firstName = "first name"/);
+  assert.match(await text('json-to-dart', { input }), /firstName: json\['first name'\] as String,/);
+  assert.match(await text('json-to-zod', { input }), /"first name": z\.string\(\),/);
+  assert.match(await text('json-to-php', { input }), /firstName: \$data\['first name'\],/);
+});
+
+test('json-to-* type names never clash, and nested arrays and nulls are typed', async () => {
+  const input = '{"a":{"x":1},"b":[{"a":{"y":2}}],"grid":[[1.5,2]],"maybe":[1,null]}';
+  assert.deepEqual((await data('json-to-go', { input })).types, ['Root', 'A', 'BItem', 'A2']);
+  const go = await text('json-to-go', { input });
+  assert.match(go, /Grid +\[\]\[\]float64/);
+  assert.match(go, /Maybe +\[\]\*int/);
+  assert.match(await text('json-to-rust', { input }), /pub maybe: Vec<Option<i64>>,/);
+  // A type name the output itself uses gets a number rather than shadowing it.
+  assert.match(await text('json-to-swift', { input: '{"string":{"a":1}}' }), /let string: String2/);
+  await assert.rejects(call('json-to-kotlin', { input: '{}', rootName: 'List' }), /clashes/);
+  await assert.rejects(call('json-to-go', { input: '{' }), ToolError);
+});

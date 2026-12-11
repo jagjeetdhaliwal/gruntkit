@@ -3,7 +3,7 @@ import { barcode } from '../engines/design/barcode.ts';
 import { colorConvert, colorPalette, contrast } from '../engines/design/color.ts';
 import { blob, borderRadius, boxShadow, button, cssNoise, glass, gradient, neoBrutalism, neumorphism, textShadow } from '../engines/design/css.ts';
 import { meshGradient, noiseTexture, pattern, placeholder } from '../engines/design/pattern.ts';
-import { qr, vcardQr, wifiQr } from '../engines/design/qr.ts';
+import { qr, upiQr, vcardQr, wifiQr } from '../engines/design/qr.ts';
 import { fluidClamp, spacingScale, typeScale } from '../engines/design/scale.ts';
 import { svgInspect, svgOptimize } from '../engines/design/svg.ts';
 
@@ -89,6 +89,9 @@ export const designTools: Tool[] = [
     description: 'Build a vCard 3.0 contact from name, phone, email and other fields and return a QR code SVG that phones can scan to save it.',
     keywords: ['qr', 'vcard', 'contact', 'business card'] }),
 
+  defineTool(upiQr, { id: 'upi-qr', name: 'UPI QR Code', category: 'utilities',
+    description: 'Build a UPI payment link (upi://pay?pa=...&pn=...&am=...&cu=INR) from a UPI ID, payee name and optional amount, note and reference, check each part, and return it as a QR code SVG any UPI app can scan.',
+    keywords: ['upi', 'bhim', 'google pay', 'phonepe', 'paytm', 'india', 'payment qr', 'rupees', 'vpa'] }),
   defineTool(barcode, { id: 'barcode-generator', name: 'Barcode', category: 'utilities',
     description: 'Render an EAN-13, EAN-8, UPC-A, Code 39 or ITF barcode as SVG; GS1 check digits are computed or verified, and the bar pattern is returned in data as a string of 1 (bar) and 0 (space) modules.',
     keywords: ['barcode', 'ean', 'upc', 'code 39', 'itf', 'svg'] }),

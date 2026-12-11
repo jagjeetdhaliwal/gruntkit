@@ -526,3 +526,27 @@ test('the breach check runs only on its button, sends only 5 characters of the S
   await button.click();
   await expect(result).toContainText('Could not check known breaches: Have I Been Pwned could not be reached.');
 });
+
+test('the email signature shows a preview and copies as formatted text', async ({ page, browserName }) => {
+  await page.goto('/email-signature-generator');
+  await page.getByLabel('input (required)').fill('Ada <Lovelace>');
+  await page.getByLabel('email', { exact: true }).fill('ada@example.com');
+  const frame = page.getByRole('region', { name: 'Signature preview' });
+  await expect(frame.getByText('Ada <Lovelace>')).toBeVisible();
+  await expect(frame.getByRole('link', { name: 'ada@example.com' })).toHaveAttribute('href', 'mailto:ada@example.com');
+  const copy = page.locator('.signature-actions .btn-fill');
+  await expect(copy).toBeEnabled();
+  if (browserName === 'chromium') {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await copy.click();
+    await expect(copy).toHaveText('Copied');
+    const html = await page.evaluate(async () => {
+      const [item] = await navigator.clipboard.read();
+      return item!.types.includes('text/html') ? await (await item!.getType('text/html')).text() : '';
+    });
+    expect(html).toContain('Ada &lt;Lovelace&gt;');
+  }
+  // An error clears the preview and turns the buttons off.
+  await page.getByLabel('email', { exact: true }).fill('not an address');
+  await expect(copy).toBeDisabled();
+});
