@@ -26,7 +26,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: `npm run build:web && npx vite preview web --port ${PORT} --strictPort --bypass-lock`,
+    // PW_NO_BUILD=1 serves the existing web/dist instead of rebuilding it (run `npm run build:web` once first).
+    command: `${process.env.PW_NO_BUILD ? '' : 'npm run build:web && '}npx vite preview web --port ${PORT} --strictPort --bypass-lock`,
     url: `http://localhost:${PORT}/agents`,
     timeout: 180_000,
     reuseExistingServer: false,
