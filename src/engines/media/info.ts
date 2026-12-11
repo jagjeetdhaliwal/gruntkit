@@ -45,7 +45,8 @@ export interface MediaInfo {
   tags: Record<string, string>;
   video: VideoInfo | null;
   audio: AudioInfo | null;
-  streams: { index: number; type: string; codec: string }[];
+  /** Every stream, with its language and title tags where it has them (subtitle tracks are told apart by these). */
+  streams: { index: number; type: string; codec: string; language: string | null; title: string | null }[];
 }
 
 type Json = Record<string, unknown>;
@@ -133,7 +134,10 @@ export function normalise(raw: unknown, size: number): MediaInfo {
     tags,
     video,
     audio,
-    streams: streams.map((s) => ({ index: int(s.index) ?? 0, type: String(s.codec_type ?? 'unknown'), codec: String(s.codec_name ?? 'unknown') })),
+    streams: streams.map((s) => {
+      const own = (s.tags ?? {}) as Json;
+      return { index: int(s.index) ?? 0, type: String(s.codec_type ?? 'unknown'), codec: String(s.codec_name ?? 'unknown'), language: str(own.language), title: str(own.title) };
+    }),
   };
 }
 

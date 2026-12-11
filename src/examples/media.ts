@@ -131,6 +131,110 @@ addFixture('media-ramp', async () => wav('ramp.wav', [Array.from({ length: RATE 
 addFixture('media-clip', async () => ({ name: 'clip.mp4', type: 'video/mp4', bytes: base64(CLIP) }));
 addFixture('media-gif', async () => ({ name: 'anim.gif', type: 'image/gif', bytes: base64(GIF) }));
 
+// 1 s, 16 x 16, 1 fps black H.264 video with two SubRip tracks, English ("Hello there",
+// then "<i>Goodbye</i>") and French ("Bonjour", "Au revoir"), at 0.1-0.6 s and 0.6-0.9 s:
+// ffmpeg -f lavfi -i color=c=black:s=16x16:d=1:r=1 -i en.srt -i fr.srt -map 0 -map 1 -map 2
+//   -c:v libx264 -preset veryslow -crf 51 -pix_fmt yuv420p -c:s srt -metadata:s:s:0 language=eng
+//   -metadata:s:s:1 language=fra -map_metadata -1 -fflags +bitexact -flags:v +bitexact subs.mkv
+// 0.2 s, 16 x 16, 10 fps H.264 video tagged like a phone recording (title, location, make, date):
+// ffmpeg -f lavfi -i color=c=red:s=16x16:d=0.2:r=10 -c:v libx264 -preset veryslow -crf 51 -pix_fmt yuv420p
+//   -metadata title=Holiday -metadata location=+51.5007-000.1246/ -metadata com.apple.quicktime.make=Apple
+//   -metadata creation_time=2024-07-01T10:00:00Z -movflags +use_metadata_tags meta.mp4
+// 0.25 s of a 440 Hz tone as a 32 kb/s mono MP3 with no tags:
+// ffmpeg -f lavfi -i sine=frequency=440:sample_rate=16000:duration=0.25 -c:a libmp3lame -b:a 32k -ac 1
+//   -map_metadata -1 -fflags +bitexact -flags:a +bitexact -write_xing 0 -id3v2_version 0 tone.mp3
+const META = 'AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAAt1tZGF0AAACsAYF//+s3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NSBy'
+  + 'MzIyMiBiMzU2MDVhIC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyNSAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQu'
+  + 'aHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTE2IGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDM6MHgxMzMgbWU9dW1oIHN1Ym1lPTEwIHBzeT0xIHBzeV9y'
+  + 'ZD0xLjAwOjAuMDAgbWl4ZWRfcmVmPTEgbWVfcmFuZ2U9MjQgY2hyb21hX21lPTEgdHJlbGxpcz0yIDh4OGRjdD0xIGNxbT0wIGRlYWR6b25lPTIxLDExIGZh'
+  + 'c3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PS0yIHRocmVhZHM9MSBsb29rYWhlYWRfdGhyZWFkcz0xIHNsaWNlZF90aHJlYWRzPTAgbnI9MCBkZWNpbWF0'
+  + 'ZT0xIGludGVybGFjZWQ9MCBibHVyYXlfY29tcGF0PTAgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTggYl9weXJhbWlkPTIgYl9hZGFwdD0yIGJfYmlh'
+  + 'cz0wIGRpcmVjdD0zIHdlaWdodGI9MSBvcGVuX2dvcD0wIHdlaWdodHA9MiBrZXlpbnQ9MjUwIGtleWludF9taW49MTAgc2NlbmVjdXQ9NDAgaW50cmFfcmVm'
+  + 'cmVzaD0wIHJjX2xvb2thaGVhZD02MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTUxLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3Jh'
+  + 'dGlvPTEuNDAgYXE9MToxLjAwAIAAAAAQZYiBAAZ/Fq5f5w/1uEs3wQAAAAlBmggtiF//34AAAAQmbW9vdgAAAGxtdmhkAAAAAOKoLqDiqC6gAAAD6AAAAMgA'
+  + 'AQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAl50cmFrAAAA'
+  + 'XHRraGQAAAAD4qguoOKoLqAAAAABAAAAAAAAAMgAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAA'
+  + 'AAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAADIAAAAAAABAAAAAAHWbWRpYQAAACBtZGhkAAAAAOKoLqDiqC6gAAAoAAAACABVxAAAAAAALWhkbHIAAAAAAAAA'
+  + 'AHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABgW1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwg'
+  + 'AAAAAQAAAUFzdGJsAAAAwXN0c2QAAAAAAAAAAQAAALFhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABDExhdmMgbGlieDI2'
+  + 'NAAAAAAAAAAAAAAAAAAAAAAAAAAAGP//AAAAN2F2Y0MBZAAK/+EAGWdkAAqscgRewEQAAAMABAAAAwBQPEiWEYABAAdo6EOBlLIs/fj4AAAAABBwYXNwAAAA'
+  + 'AQAAAAEAAAAUYnRydAAAAAAAAHFIAAAAAAAAABhzdHRzAAAAAAAAAAEAAAACAAAEAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEA'
+  + 'AAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAACyAAAAA0AAAAUc3RjbwAAAAAAAAABAAAAMAAAAVR1ZHRhAAABKW1ldGEAAAAAAAAAIWhkbHIAAAAAAAAA'
+  + 'AG1kdGEAAAAAAAAAAAAAAAAAAAAAYmtleXMAAAAAAAAABAAAAA1tZHRhdGl0bGUAAAAQbWR0YWxvY2F0aW9uAAAAIG1kdGFjb20uYXBwbGUucXVpY2t0aW1l'
+  + 'Lm1ha2UAAAAVbWR0YWNyZWF0aW9uX3RpbWUAAACaaWxzdAAAAB8AAAABAAAAF2RhdGEAAAABAAAAAEhvbGlkYXkAAAAqAAAAAgAAACJkYXRhAAAAAQAAAAAr'
+  + 'NTEuNTAwNy0wMDAuMTI0Ni8AAAAdAAAAAwAAABVkYXRhAAAAAQAAAABBcHBsZQAAACwAAAAEAAAAJGRhdGEAAAABAAAAADIwMjQtMDctMDFUMTA6MDA6MDBa'
+  + 'AAAAI2xvY2kAAAAAAAAAAP//4BsAM4AtAAAAAGVhcnRoAAA=';
+
+const SUBS = 'GkXfo6NChoEBQveBAULygQRC84EIQoKIbWF0cm9za2FCh4EEQoWBAhhTgGcBAAAAAAAGbRFNm3TAv4RzzLk7TbuLU6uEFUmpZlOsgaFNu4tTq4QWVK5rU6yB'
+  + 'zE27jFOrhBJUw2dTrIIB2E27jFOrhBxTu2tTrIIGAuwBAAAAAAAAUwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+  + 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFUmpZqa/hFqKZDUq17GDD0JATYCETGF2ZldBhExhdmZEiYhAj0AAAAAAABZUrmtBBr+EfG64Q64B'
+  + 'AAAAAAAAiteBAXPFiAAAAAAAAAABnIEAIrWcg3VuZIiBAIaPVl9NUEVHNC9JU08vQVZDg4EBI+ODhDuaygDgkLCBELqBEJqBAlWwhFW5gQFV7oEA7AEAAAAA'
+  + 'AAACAABjoq8BZAAK/+EAGWdkAAqscgRewEQAAAMABAAAAwAIPEiWEYABAAdo6EOBlLIs/fj4AK4BAAAAAAAALNeBAnPFiAAAAAAAAAACnIEAIrWcg2VuZ4aL'
+  + 'U19URVhUL1VURjiDgRFV7oEArgEAAAAAAAAv14EDc8WIAAAAAAAAAAOcgQAitZyDZnJhiIEAhotTX1RFWFQvVVRGOIOBEVXugQASVMNnQPG/hD5TPxlzc85j'
+  + 'wItjxYgAAAAAAAAAAWfImUWjh0VOQ09ERVJEh4xMYXZjIGxpYngyNjRnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAxLjAwMDAwMDAwMABzc8pjwItjxYgAAAAA'
+  + 'AAAAAmfIlUWjh0VOQ09ERVJEh4hMYXZjIHNydGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDAuOTAwMDAwMDAwAHNzymPAi2PFiAAAAAAAAAADZ8iVRaOHRU5D'
+  + 'T0RFUkSHiExhdmMgc3J0Z8ihRaOIRFVSQVRJT05Eh5MwMDowMDowMC45MDAwMDAwMDAAH0O2dUMtv4QUTppr54EAo0LIgQAAgAAAAq8GBf//q9xF6b3m2Ui3'
+  + 'lizYINkj7u94MjY0IC0gY29yZSAxNjUgcjMyMjIgYjM1NjA1YSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjUgLSBodHRw'
+  + 'Oi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0xIHJlZj0xNiBkZWJsb2NrPTE6MDowIGFuYWx5c2U9MHgzOjB4MTMzIG1l'
+  + 'PXVtaCBzdWJtZT0xMCBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTI0IGNocm9tYV9tZT0xIHRyZWxsaXM9MiA4eDhkY3Q9'
+  + 'MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGlj'
+  + 'ZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz04IGJf'
+  + 'cHlyYW1pZD0yIGJfYWRhcHQ9MiBiX2JpYXM9MCBkaXJlY3Q9MyB3ZWlnaHRiPTEgb3Blbl9nb3A9MCB3ZWlnaHRwPTIga2V5aW50PTI1MCBrZXlpbnRfbWlu'
+  + 'PTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD02MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTUxLjAgcWNvbXA9MC42MCBxcG1pbj0w'
+  + 'IHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAANZYiBAAK/Egtb/4SKf6CVoY+CAGQASGVsbG8gdGhlcmWbggH0oJGhi4MA'
+  + 'ZABCb25qb3Vym4IB9KCYoZKCAlgAPGk+R29vZGJ5ZTwvaT6bggEsoJOhjYMCWABBdSByZXZvaXKbggEsHFO7a+a/hNLDOAa7j7OBALeK94EB8YICz/CBCbul'
+  + 's4Fkt4/3gQLxggLP8IIC1LKCAfS3j/eBA/GCAs/wggLrsoIB9Lums4ICWLeP94EC8YICz/CCAv6yggEst4/3gQPxggLP8IIDGLKCASw=';
+
+const MP3 = '//NIxAAYmGaMP08YAAvW27fq9Xq9Xq9Xs79+rE4hioay3ibibjjIQaBoIYrGR4CAPg+D5/KOy5/lHTnT5zl/Ocv7un3ZQEwfPrD4IBiUAYPvkwQOZd/dy4Pg'
+  + '+D4fBAEAQBABg+D4Ph8EAQBByROD6jAcIDCUKsbP+Yfi4YGB/WEIK+YDAKZGI+dFQUYfJkdT//NIxCAj0fZcAZ2oADYmJ5aHzJbgYlQYGShaBiASgYkM4Eh2'
+  + 'OADECIAUDROgGgYDA4EAwKBg2Vf8LIQsJE3Bq4Mjf+MaKBEKjlC5hW3/5DRzRlSaIsOcUf/8ipFTIixFjEul0y///LxeRLpdBoKgqz/5YKhot///6rVTpaqD'
+  + 'EAAF/X7ba/f3//X6/8pVInBC//NIxBMPQGKC/9sIAoKmvBR1YsYOEF2RAAtjitnT06F0K1aP1T+/k1f/7dv9Nv/q/6/9F39P6P//1KlBTCQYyAbM0RzN240K'
+  + 'rMBlBHDAvAi0wdMZUMp0/rjWSyEowYQHhMDVAcDCjA0cwQ8E3MDvASDAUABUwB8AADAA1M5vJJKabf611aGaFw+PQXv/XPQJ//NIxFkj47oEAN/EcL1NR6tU'
+  + 'erX030+PV6tXJkxSdG39Whcm2N66tX4PXapKDQej2eCybp70bav+u2P66/DTqMVvdvqVEAAKbX67a/T56sDyh90EBjfwawELHf9WyNW7Aeec9dqrt/8jo9//'
+  + '1/R/sT+v//Z/uJf1+3bVhBAABn1+22/0ucypzLZWDTMRii93//NIxEwNiF6C/gj2Qt0pIM2K0aV2r+j9V36V//b9//d+3/kV2Jc4p+v/R+pMQU1FNC4xVVVV'
+  + 'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV7AAANt9lllv49/+bzyrRhyFtmAQaYrLpm3vnAAUAg4gIEAOWgpZGLwPr6/oxDsXYXLv/T/0L//67925qtH09'
+  + '//NIxJgNAFqG/gv2Yn/1//8vo97/qSUw5BBDECDA8wVwZHXBoTpg3AXGKMNsYkxgp2bGjGGcksbIDFZkKJyHRyPoBjFOyBh+BGF9gMaRJQDivgSAIBorFgBl'
+  + 'dEyAEHf0z6DAYUQ0gYbQlgDBDAwKgx+6DOwGDkFYBQJwBQLgYIQMgKAX/Z0GdACoBwMCIDQG//NIxMIReGJuX1wIAgBYa8DAOAcBoAf9nZrMH4gYAQAhaeIS'
+  + 'g2uF9xQP/2s2wWhhjMXCGAw5cZEMviAY2f/9tvxAcR+N4QnE7jYFnilxoCzxcY0P////xyxcY0CHjjGQI8cYyBTIOMgWSDjIf/////+YkHHAYk+Mwak+Mwal'
+  + '8Zg8XxmC0bjmFRPRFKOS3f////NIxP8+BBY4AZ6wAP9NVVVT6qq00iFbMzMzICSryaCgz+goKFf0FBn/FBQp/goMd/QUbvwUGCn9BQoKfFBgoK8FCgo7oMFB'
+  + 'X9hBR3+FBT/4FDf+EFP/wob/5BR3/CCv/gUd/5BT/8KCn/wKCv/IKG/8IKO/wobVTEFNRTQuMVVVVVVVVVVVVVVVVVVVVVVV//NIxIocSIa9v8YwA1VVVVVV'
+  + 'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV'
+  + 'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+
+// Clicks of 30 ms at 1 kHz on every beat, for the tempo finder.
+const clicks = (bpm: number, seconds: number) => Array.from({ length: seconds * RATE }, (_, i) => {
+  const t = i / RATE, p = t % (60 / bpm);
+  return p < 0.03 ? 0.8 * Math.sin(2 * Math.PI * 1000 * t) * Math.exp(-p * 150) : 0;
+});
+// Three-note chords of pure tones, one second each, for the key finder.
+const midiHz = (key: number) => 440 * 2 ** ((key - 69) / 12);
+const chords = (list: number[][]) => list.flatMap((keys) => Array.from({ length: RATE }, (_, i) => keys.reduce((sum, key) => sum + 0.25 * Math.sin((2 * Math.PI * midiHz(key) * i) / RATE), 0)));
+
+// A one-track MIDI file at 120 BPM (96 ticks a beat): piano C4, E4, G4 for a beat each, and a kick drum on the first beat.
+function midiFile(): FileData {
+  const events = [
+    0x00, 0xff, 0x51, 0x03, 0x07, 0xa1, 0x20, // tempo 500000 us a beat
+    0x00, 0xff, 0x03, 0x05, ...[...'Scale'].map((c) => c.charCodeAt(0)), // track name
+    0x00, 0xc0, 0x00, // piano
+    0x00, 0x99, 36, 100, // kick on channel 10
+    0x00, 0x90, 60, 100, 0x60, 0x80, 60, 0, 0x00, 0x89, 36, 0,
+    0x00, 0x90, 64, 100, 0x60, 0x80, 64, 0,
+    0x00, 0x90, 67, 100, 0x60, 0x80, 67, 0,
+    0x00, 0xff, 0x2f, 0x00,
+  ];
+  const head = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96];
+  const track = [0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, events.length, ...events];
+  return { name: 'scale.mid', type: 'audio/midi', bytes: Uint8Array.from([...head, ...track]) };
+}
+
+addFixture('media-subs', async () => ({ name: 'subs.mkv', type: 'video/x-matroska', bytes: base64(SUBS) }));
+addFixture('media-tagged', async () => ({ name: 'phone.mp4', type: 'video/mp4', bytes: base64(META) }));
+addFixture('media-mp3', async () => ({ name: 'tone.mp3', type: 'audio/mpeg', bytes: base64(MP3) }));
+addFixture('media-clicks', async () => wav('clicks.wav', [clicks(120, 6)]));
+addFixture('media-c-major', async () => wav('c-major.wav', [chords([[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]])]));
+addFixture('media-a-minor', async () => wav('a-minor.wav', [chords([[57, 60, 64], [62, 65, 69], [64, 68, 71], [57, 60, 64]])]));
+addFixture('media-midi', async () => midiFile());
+
 const tone = { fixture: 'media-tone' };
 const stereo = { fixture: 'media-stereo' };
 const clip = { fixture: 'media-clip' };
@@ -139,6 +243,9 @@ const wavOut = (media: object, audio?: object) => ({ files: { count: 1, type: 'a
 const A440 = { hz: 440, tolerance: 3 };
 const mp4Out = (media: object) => ({ files: { count: 1, type: 'video/mp4', media: { container: 'mp4', videoCodec: 'h264', ...media } } });
 const SINE = 'tone is 0.5 * sin(2 pi 440 t): peak 20 log10(0.5) = -6.02 dBFS';
+const SRT = '1\n00:00:01,000 --> 00:00:02,500\nHello, <i>world</i>\n\n2\n00:00:03,000 --> 00:00:04,000\nSecond line\nsplit in two\n';
+const ASS = '[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
+  + 'Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,{\\an8}Hello, {\\i1}world{\\i0}\\NNew line\n';
 
 export const mediaExamples: Examples = {
   'audio-inspector': [
@@ -256,6 +363,7 @@ export const mediaExamples: Examples = {
   'video-converter': [
     { args: { input: clip, format: 'webm' }, expect: { files: { count: 1, type: 'video/webm', media: { container: 'webm', videoCodec: 'vp8', audioCodec: 'opus', width: 64, height: 48, frames: 10 } }, data: { name: 'clip-converted.webm' } } },
     { title: 'a GIF to MP4', args: { input: { fixture: 'media-gif' }, format: 'mp4' }, expect: mp4Out({ width: 32, height: 24, audio: false }) },
+    { title: 'MP4 to MOV', args: { input: clip, format: 'mov' }, expect: { files: { count: 1, type: 'video/quicktime', media: { container: 'mov', videoCodec: 'h264', audioCodec: 'aac', width: 64, height: 48 } }, data: { name: 'clip-converted.mov', format: 'mov' } } },
   ],
   'video-to-vertical': [
     { args: { input: clip, width: 36 }, expect: { ...mp4Out({ width: 36, height: 64, frames: 10, audioCodec: 'aac' }), data: { name: 'clip-vertical.mp4', width: 36, height: 64, aspect: '9:16', fill: 'blur' } }, source: '36 x 16 / 9 = 64' },
@@ -304,5 +412,173 @@ export const mediaExamples: Examples = {
     { title: 'a sharp note also named with its flat', args: { hz: 466.16 }, expect: { data: { note: 'A#4', flat: 'Bb4', midi: 70 }, contains: ['nearest A#4 (Bb4)'] } },
     { title: 'with A4 at 432 Hz', args: { hz: 432, a4: 432 }, expect: { data: { note: 'A4', cents: 0, targetHz: 432 } } },
     { title: 'out of range', args: { hz: 0 }, expect: { error: 'hz must be a number from 8 to 20000' } },
+  ],
+
+  // Audio effects
+  'audio-equalizer': [
+    { args: { input: tone, preset: 'bass-boost' }, expect: { ...wavOut({ duration: [0.99, 1.01] }, { dominantHz: [A440] }), data: { name: 'tone-eq.wav', bass: 8, mid: 0, treble: 0 } } },
+    { title: 'one band cut by 12 dB', args: { input: tone, preset: 'custom', bands: '440:-12' }, expect: { ...wavOut({ duration: [0.99, 1.01] }, { loudness: [-22.2, -21.2] }), data: { bands: [{ hz: 440, db: -12 }] } },
+      source: 'the tone alone measures about -9.7 LUFS; 12 dB less at the band centre gives about -21.7' },
+    { title: 'a band out of range', args: { input: tone, preset: 'custom', bands: '30000:3' }, expect: { error: 'band frequency must be between 20 and 20000' } },
+  ],
+  'audio-reverb-echo': [
+    { args: { input: tone, effect: 'echo' }, expect: { ...wavOut({ duration: [3.79, 3.81] }), data: { effect: 'echo', delays: [400, 800, 1200, 1600, 2000, 2400, 2800], duration: 3.8 } },
+      source: 'repeats at 400 ms until 0.5^n falls under 0.01 (n = 7), so 2.8 s of tail after the 1 s tone' },
+    { title: 'hall reverb', args: { input: tone, effect: 'hall' }, expect: { ...wavOut({ duration: [2.19, 2.21] }), data: { effect: 'hall', duration: 2.2 } } },
+  ],
+  'voice-changer': [
+    { args: { input: tone, voice: 'chipmunk' }, expect: { ...wavOut({ duration: [0.95, 1.01] }, { dominantHz: [{ hz: 659, tolerance: 8 }] }), data: { voice: 'chipmunk' } },
+      source: '7 semitones up from 440 Hz is 440 x 2^(7/12) = 659.3 Hz' },
+    { title: 'telephone keeps a tone inside 300-3400 Hz', args: { input: tone, voice: 'telephone' }, expect: { ...wavOut({ duration: [0.99, 1.01] }, { dominantHz: [A440] }), data: { voice: 'telephone' } } },
+  ],
+  '8d-audio': [
+    { args: { input: tone }, expect: { ...wavOut({ duration: [0.99, 1.01], channels: 2 }), data: { name: 'tone-8d.wav', seconds: 8, depth: 0.8, channels: 2 } }, source: 'a mono input is made stereo before it is panned' },
+    { title: 'too fast a turn', args: { input: tone, seconds: 0.5 }, expect: { error: 'seconds must be between 1 and 60' } },
+  ],
+  'audio-mix': [
+    { args: { input: tone, background: { fixture: 'media-gaps' } }, expect: { ...wavOut({ duration: [0.99, 1.01], channels: 1 }, { dominantHz: [A440] }), data: { duration: 1, inputDb: 0, backgroundDb: -12 }, contains: ['fading out over the last 0.5 s'] } },
+  ],
+  'audio-split': [
+    { args: { input: { fixture: 'media-gaps' }, every: 1 }, expect: {
+      files: { count: 3, type: 'audio/wav' },
+      data: { parts: [{ name: 'gaps-part01.wav', start: 0, end: 1, duration: 1 }, { name: 'gaps-part02.wav', start: 1, end: 2, duration: 1 }, { name: 'gaps-part03.wav', start: 2, end: 2.5, duration: 0.5 }] },
+    }, source: 'the 2.5 s file in 1 s parts; the last holds what is left' },
+    { title: 'at given times', args: { input: tone, at: '0.25, 0.5' }, expect: { files: { count: 3 }, data: { parts: [{ start: 0, end: 0.25 }, { start: 0.25, end: 0.5 }, { start: 0.5, end: 1 }] } } },
+  ],
+  'audio-metadata-editor': [
+    { args: { input: { fixture: 'media-mp3' }, title: 'Test tone', artist: 'Oscillator', year: '2024', track: '3' }, expect: {
+      files: { count: 1, type: 'audio/mpeg', media: { container: 'mp3', audioCodec: 'mp3' } },
+      data: { name: 'tone.mp3', tags: { title: 'Test tone', artist: 'Oscillator', track: '3', date: '2024' }, cover: false },
+    }, source: 'the tags are read back from the new file' },
+    { title: 'with album art', args: { input: { fixture: 'media-mp3' }, title: 'With art', cover: { fixture: 'png' } }, expect: { data: { tags: { title: 'With art' }, cover: true } } },
+  ],
+
+  // Music
+  'bpm-detector': [
+    { args: { input: { fixture: 'media-clicks' } }, expect: { data: { rounded: 120, seconds: 6 }, matches: '^1(19\\.[5-9]|20\\.[0-5]) BPM' }, source: 'a click every 0.5 s is 120 beats a minute' },
+    { title: 'from taps', args: { taps: '0, 0.5, 1, 1.5, 2' }, expect: { text: '120 BPM from 5 taps (one beat every 0.5 s; the gaps vary by 0 ms).', data: { bpm: 120, taps: 5, beatSeconds: 0.5 } } },
+    { title: 'nothing to measure', args: {}, expect: { error: 'Give an audio file, or tap times' } },
+  ],
+  'key-detector': [
+    { args: { input: { fixture: 'media-c-major' } }, expect: { data: { key: 'C major', camelot: '8B', relative: 'A minor' } }, source: 'C, F, G and C major chords: I-IV-V-I in C' },
+    { title: 'a minor key', args: { input: { fixture: 'media-a-minor' } }, expect: { data: { key: 'A minor', camelot: '8A', relative: 'C major' } }, source: 'A minor, D minor, E major and A minor chords' },
+  ],
+  'chord-finder': [
+    { args: { chord: 'C' }, expect: { data: { notes: ['C', 'E', 'G'], intervals: ['root', 'major 3rd', 'perfect 5th'], shapes: ['x32010', 'x32013', 'x32050'] }, contains: ['C: major.\nNotes: C E G.'] } },
+    { title: 'a slash chord', args: { chord: 'D/F#' }, expect: { data: { notes: ['D', 'F#', 'A'], bass: 'F#', shapes: ['200232', '200235', '254232'] } } },
+    { title: 'on ukulele', args: { chord: 'C', instrument: 'ukulele' }, expect: { data: { instrument: 'ukulele', shapes: ['0003', '0403', '0433'] } } },
+    { title: 'name the chord of some notes', args: { notes: 'A C E G' }, expect: { text: 'A C E G is Am7 (minor seventh).\nAlso: C6/A.' } },
+    { title: 'spelling with flats', args: { chord: 'Bb7sus4' }, expect: { data: { notes: ['Bb', 'Eb', 'F', 'Ab'] } } },
+    { title: 'not a chord', args: { chord: 'H7' }, expect: { error: 'chord' } },
+  ],
+  'midi-to-wav': [
+    { args: { input: { fixture: 'media-midi' } }, expect: {
+      files: { count: 1, type: 'audio/wav', media: { container: 'wav', duration: [2.49, 2.51], sampleRate: 44100, channels: 2 } },
+      data: { name: 'scale.wav', notes: 4, channels: 2, drums: 1, duration: 1.5, format: 0, tracks: 1 },
+    }, source: 'three beats at 120 BPM is 1.5 s, plus 1 s to ring out' },
+    { title: 'twice as fast', args: { input: { fixture: 'media-midi' }, tempo: 2, sampleRate: '22050' }, expect: { files: { media: { duration: [1.74, 1.76], sampleRate: 22050 } }, data: { duration: 0.75 } } },
+    { title: 'not a MIDI file', args: { input: tone }, expect: { error: 'not a MIDI file' } },
+  ],
+  'bitrate-calculator': [
+    { args: { duration: '2:00' }, expect: {
+      text: '25 MB (25000000 bytes) over 120 s is 1666.67 kbit/s in all.\nVideo: 1538.67 kbit/s, with 128 kbit/s for the audio.\nAim a little lower (about 1461 kbit/s) when the encoder\'s average can drift over.',
+      data: { totalKbps: 1666.67, videoKbps: 1538.67 },
+    }, source: '25000000 x 8 / 120 / 1000 = 1666.67; less 128 for the audio' },
+    { title: 'size from bit rates', args: { solve: 'size', duration: '10:00', videoKbps: 5000, audioKbps: 128 }, expect: { data: { bytes: 384600000, mb: 384.6, mib: 366.783 } }, source: '5128 kbit/s x 600 s / 8 = 384,600,000 bytes' },
+  ],
+
+  // Subtitles
+  'subtitle-converter': [
+    { args: { input: SRT, to: 'vtt' }, expect: { text: 'WEBVTT\n\n00:00:01.000 --> 00:00:02.500\nHello, <i>world</i>\n\n00:00:03.000 --> 00:00:04.000\nSecond line\nsplit in two\n', data: { from: 'srt', cues: 2 }, files: { count: 1, contains: ['WEBVTT'] } } },
+    { title: 'ASS to SRT, override tags dropped', args: { input: ASS, to: 'srt' }, expect: { text: '1\n00:00:01,000 --> 00:00:02,500\nHello, <i>world</i>\nNew line\n', data: { from: 'ass' } } },
+    { title: 'YouTube SBV to SRT', args: { input: '0:00:01.000,0:00:02.500\nHello, world\n\n0:00:03.000,0:00:04.000\nSecond\n', to: 'srt' }, expect: { text: '1\n00:00:01,000 --> 00:00:02,500\nHello, world\n\n2\n00:00:03,000 --> 00:00:04,000\nSecond\n', data: { from: 'sbv' } } },
+    { title: 'SRT to Scenarist SCC', args: { input: '1\n00:00:01,000 --> 00:00:02,500\nHello\n', to: 'scc' }, expect: {
+      text: 'Scenarist_SCC V1.0\n\n00:00:00;21\t94ae 94ae 9420 9420 94e0 94e0 c8e5 ecec ef80 942f 942f\n\n00:00:02;15\t942c 942c\n',
+    }, source: 'the caption is loaded early so its doubled end-of-caption code lands on frame 30 (1 s at 29.97 fps); ffmpeg reads it back as "Hello"' },
+    { title: 'TTML to SRT', args: { input: '<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="00:00:01.000" end="00:00:02.000">One<br/>Two</p></div></body></tt>', to: 'srt' }, expect: { text: '1\n00:00:01,000 --> 00:00:02,000\nOne\nTwo\n', data: { from: 'ttml' } } },
+    { title: 'not subtitles', args: { input: 'just some words', to: 'srt' }, expect: { error: 'subtitle' } },
+  ],
+  'subtitle-shift': [
+    { args: { input: SRT, shift: '1.5' }, expect: { text: '2 subtitles moved later by 1.5 s.\n\n1\n00:00:02,500 --> 00:00:04,000\nHello, <i>world</i>\n\n2\n00:00:04,500 --> 00:00:05,500\nSecond line\nsplit in two\n', data: { moved: 2, shiftMs: 1500 } } },
+    { title: '25 fps timings for a 23.976 fps video', args: { input: SRT, fromFps: 25, toFps: 23.976 }, expect: { data: { factor: 1.042709 }, contains: ['00:00:01,043 --> 00:00:02,607'] }, source: '25 / 23.976 = 1.042709; 1000 ms x 1.042709 = 1043 ms' },
+  ],
+  'srt-to-text': [
+    { args: { input: '1\n00:00:01,000 --> 00:00:02,500\nHello, <i>world</i>.\n\n2\n00:00:02,600 --> 00:00:04,000\n[MUSIC]\nHow are you?\n\n3\n00:00:08,000 --> 00:00:09,000\nLater on.\n' }, expect: {
+      text: 'Hello, world. How are you?\n\nLater on.', data: { cues: 3, words: 7 },
+    }, source: 'a gap of 2 s or more starts a new paragraph; [MUSIC] is a sound note' },
+  ],
+  'subtitle-merge': [
+    { args: { first: '1\n00:00:01,000 --> 00:00:02,500\nHello\n', second: '1\n00:00:01,100 --> 00:00:02,400\nBonjour\n', to: 'srt' }, expect: { text: '1\n00:00:01,000 --> 00:00:02,500\nHello\n<i>Bonjour</i>\n', data: { matched: 1, unmatched: 0 } } },
+    { title: 'as ASS, one language at the top', args: { first: SRT, second: '1\n00:00:01,000 --> 00:00:02,000\nBonjour\n', to: 'ass' }, expect: { contains: ['Style: Top', 'Dialogue: 0,0:00:01.00,0:00:02.00,Top,,0,0,0,,Bonjour'], data: { to: 'ass', first: 2, second: 1 } } },
+  ],
+  'extract-subtitles': [
+    { args: { input: { fixture: 'media-subs' } }, expect: {
+      text: 'Saved 2 subtitle tracks from subs.mkv as SubRip (SRT):\nsubs-1-eng.srt: track 1 (eng), subrip, 2 subtitles\nsubs-2-fra.srt: track 2 (fra), subrip, 2 subtitles',
+      files: { count: 2, type: 'application/x-subrip', contains: ['00:00:00,100 --> 00:00:00,600'] },
+    } },
+    { title: 'one track as WebVTT', args: { input: { fixture: 'media-subs' }, track: 1, format: 'vtt' }, expect: { files: { count: 1, contains: ['WEBVTT', '00:00:00.600 --> 00:00:00.900\n<i>Goodbye</i>'] }, data: { tracks: [{ number: 1, language: 'eng', name: 'subs-1-eng.vtt', cues: 2 }] } } },
+    { title: 'a video without subtitles', args: { input: clip }, expect: { error: 'has no subtitle tracks' } },
+  ],
+
+  // More video edits
+  'video-split': [
+    { args: { input: clip, every: 0.5 }, expect: {
+      files: { count: 2, type: 'video/mp4', media: { container: 'mp4', videoCodec: 'h264', frames: 5, duration: [0.45, 0.55] } },
+      data: { parts: [{ name: 'clip-part01.mp4', start: 0, end: 0.5 }, { name: 'clip-part02.mp4', start: 0.5, end: 1 }] },
+    }, source: '1 s at 10 fps in two halves of 5 frames' },
+    { title: 'a part longer than the video', args: { input: clip, every: 5 }, expect: { error: 'no longer than one' } },
+  ],
+  'video-add-text': [
+    { args: { input: clip, text: 'Hello', size: 20 }, expect: { ...mp4Out({ width: 64, height: 48, frames: 10, audioCodec: 'aac' }), data: { name: 'clip-text.mp4', position: 'bottom', start: 0, end: 1 } } },
+    { title: 'empty text', args: { input: clip, text: '  ' }, expect: { error: 'The text is empty' } },
+  ],
+  'video-blur-region': [
+    { args: { input: clip, rect: '10,10,20,20' }, expect: { ...mp4Out({ width: 64, height: 48, frames: 10 }), data: { rect: { x: 10, y: 10, width: 20, height: 20 }, strength: 5 } }, source: 'the blur radius is held to a quarter of the 20-pixel side' },
+    { title: 'pixelate the lower left quarter from 0.5 s', args: { input: clip, rect: '0%,50%,50%,50%', style: 'pixelate', start: '0.5' }, expect: { data: { rect: { x: 0, y: 24, width: 32, height: 24 } }, contains: ['from 0:00.500 to 0:01.000'] } },
+    { title: 'outside the picture', args: { input: clip, rect: '70,10,20,20' }, expect: { error: 'rect' } },
+  ],
+  'video-filters': [
+    { args: { input: clip, look: 'sepia' }, expect: { ...mp4Out({ width: 64, height: 48, frames: 10, audioCodec: 'aac' }), data: { name: 'clip-sepia.mp4', look: 'sepia' } } },
+    { title: 'nothing to change', args: { input: clip, look: 'none' }, expect: { error: 'Pick a look' } },
+  ],
+  'video-fps': [
+    { args: { input: clip, fps: 5 }, expect: { ...mp4Out({ frames: 5, duration: [0.95, 1.1] }), data: { fps: 5, before: 10 } }, source: '1 s at 5 fps' },
+  ],
+  'video-volume': [
+    { args: { input: clip, volumeDb: -6 }, expect: { ...mp4Out({ frames: 10, audioCodec: 'aac' }), data: { name: 'clip-volume.mp4', volumeDb: -6 } } },
+    { title: 'a silent video', args: { input: { fixture: 'media-gif' }, volumeDb: 6 }, expect: { error: 'has no sound' } },
+  ],
+  'audio-sync': [
+    { args: { input: clip, offsetMs: 200 }, expect: { ...mp4Out({ frames: 10, audioCodec: 'aac', duration: [0.95, 1.1] }), data: { name: 'clip-synced.mp4', offsetMs: 200 } } },
+    { title: 'earlier', args: { input: clip, offsetMs: -200 }, expect: { contains: ['200 ms earlier'] } },
+  ],
+  'video-remove-metadata': [
+    { args: { input: { fixture: 'media-tagged' } }, expect: {
+      ...mp4Out({ frames: 2 }),
+      data: { name: 'phone-clean.mp4', left: [], location: true },
+      contains: ['Location data was among them', 'No tags are left.'],
+    }, source: 'title, location, make and date were set on the fixture' },
+  ],
+  'video-collage': [
+    { args: { inputs: [clip, clip] }, expect: { ...mp4Out({ width: 128, height: 48, frames: 10, audioCodec: 'aac' }), data: { width: 128, height: 48 } } },
+    { title: 'three in a grid with gaps', args: { inputs: [clip, clip, clip], layout: 'grid', gap: 2, height: 24 }, expect: { ...mp4Out({ width: 66, height: 50 }), data: { tiles: [{ width: 32, height: 24 }, { width: 32, height: 24 }, { width: 32, height: 24 }] } }, source: '2 x 32 + 2 = 66, 2 x 24 + 2 = 50' },
+    { title: 'only one video', args: { inputs: [clip] }, expect: { error: 'between 2 and 4' } },
+  ],
+  'picture-in-picture': [
+    { args: { input: clip, inset: clip, size: 25, margin: 0, border: 2 }, expect: { ...mp4Out({ width: 64, height: 48, frames: 10 }), data: { inset: { x: 44, y: 32, width: 16, height: 12 } } },
+      source: '25% of 64 is 16 wide (12 high); with a 2-pixel border it sits at 64 - 20, 48 - 16' },
+  ],
+  'boomerang-video': [
+    { args: { input: clip, loops: 1, speed: 1 }, expect: { ...mp4Out({ frames: 19, audio: false }), data: { loops: 1, mute: true } }, source: '10 frames forwards, then 9 back (the turn frame is not repeated)' },
+  ],
+  'video-denoise': [
+    { args: { input: clip, strength: 'light' }, expect: { ...mp4Out({ frames: 10, width: 64, height: 48 }), data: { name: 'clip-denoised.mp4', strength: 'light' } } },
+  ],
+  'video-to-webp': [
+    { args: { input: clip, fps: 5, width: 32 }, expect: { files: { count: 1, type: 'image/webp', image: { width: 32, height: 24 } }, data: { name: 'clip.webp', width: 32, height: 24, frames: 5 } }, source: '1 s at 5 fps' },
+  ],
+  'audiogram-maker': [
+    { args: { audio: tone, shape: 'custom', width: 64, height: 64, fps: 10, title: 'Episode 1' }, expect: { ...mp4Out({ width: 64, height: 64, frames: 10, audioCodec: 'aac', duration: [0.95, 1.1] }), data: { name: 'tone-audiogram.mp4', duration: 1 } } },
+    { title: 'over a picture', args: { audio: tone, image: { fixture: 'png' }, shape: 'custom', width: 64, height: 64, fps: 10, style: 'line' }, expect: mp4Out({ width: 64, height: 64, frames: 10 }) },
   ],
 };
