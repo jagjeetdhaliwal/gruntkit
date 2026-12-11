@@ -122,7 +122,7 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
 
       // --- chart
       // An alias page such as /line-graph-maker starts with its own kind of chart.
-      const KINDS = [['bar', 'Bars'], ['line', 'Line'], ['scatter', 'Scatter'], ['pie', 'Pie'], ['donut', 'Donut'], ['histogram', 'Histogram']] as const;
+      const KINDS = [['bar', 'Bars'], ['line', 'Line'], ['scatter', 'Scatter'], ['pie', 'Pie'], ['donut', 'Donut'], ['histogram', 'Histogram'], ['box', 'Box plot']] as const;
       const kind = select(KINDS, KINDS.some(([value]) => value === preset.kind) ? String(preset.kind) : 'bar');
       const xColumn = select([]);
       const yColumn = select([]);
@@ -136,8 +136,8 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         const xi = xColumn.selectedIndex, yi = yColumn.selectedIndex;
         if (xi < 0 || yi < 0 || rows.length === 0) return setStatus(chartStatus, 'Load some rows to draw a chart.');
         const chosen = kind.value as ChartKind;
-        const scatter = chosen === 'scatter', histogram = chosen === 'histogram';
-        combine.disabled = scatter || histogram;
+        const scatter = chosen === 'scatter', histogram = chosen === 'histogram', box = chosen === 'box';
+        combine.disabled = scatter || histogram || box;
         xColumn.disabled = histogram;
         const { spec, skipped, cut } = buildChart({ header, rows }, chosen, xi, yi, combine.value as Combine);
         const yName = header[yi]!, xName = header[xi]!;
@@ -146,7 +146,7 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         if ((chosen === 'pie' || chosen === 'donut') && spec.ys.every((value) => value === 0)) return setStatus(chartStatus, `Every value is 0, so a ${chosen} chart has nothing to show.`, 'error');
         chart = drawChart(spec);
         chartBox.append(chart);
-        const what = scatter ? 'points' : histogram ? `bins of ${yName}` : 'values';
+        const what = scatter ? 'points' : histogram ? `bins of ${yName}` : box ? `boxes of ${yName}` : 'values';
         setStatus(chartStatus, `${spec.ys.length} ${what} drawn.${skipped ? ` ${skipped} rows without a number were left out.` : ''}${cut ? ` ${cut}` : ''}`, 'ok');
       };
       for (const control of [kind, xColumn, yColumn, combine]) control.addEventListener('change', renderChart);
@@ -250,6 +250,6 @@ export const csvStudio = csvApp('table', {
 export const csvChart = csvApp('chart', {
   id: 'csv-chart',
   name: 'CSV Chart',
-  description: 'Turn columns of a CSV file into a bar, line, pie or donut chart, a scatter plot or a histogram, and save it as SVG or PNG.',
-  keywords: ['plot csv', 'graph', 'bar chart', 'line chart', 'scatter plot', 'pie chart', 'donut chart', 'histogram', 'visualize data'],
+  description: 'Turn columns of a CSV file into a bar, line, pie or donut chart, a scatter plot, a histogram or a box plot, and save it as SVG or PNG.',
+  keywords: ['plot csv', 'graph', 'bar chart', 'line chart', 'scatter plot', 'pie chart', 'donut chart', 'histogram', 'box plot', 'visualize data'],
 });

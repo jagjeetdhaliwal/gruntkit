@@ -21,6 +21,13 @@ const NAMESPACES: readonly (readonly [RegExp, string])[] = [
   [/package\/2006\/relationships$/, 'rel'],
   [/markup-compatibility\/2006$/, 'mc'],
   [/^urn:schemas-microsoft-com:vml$/, 'v'],
+  // OpenDocument (.ods)
+  [/^urn:oasis:names:tc:opendocument:xmlns:office:1\.0$/, 'office'],
+  [/^urn:oasis:names:tc:opendocument:xmlns:table:1\.0$/, 'table'],
+  [/^urn:oasis:names:tc:opendocument:xmlns:text:1\.0$/, 'text'],
+  [/^urn:oasis:names:tc:opendocument:xmlns:style:1\.0$/, 'style'],
+  [/^urn:oasis:names:tc:opendocument:xmlns:datastyle:1\.0$/, 'number'],
+  [/^urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1\.0$/, 'fo'],
 ];
 
 const prefixCache = new Map<string, string>();

@@ -47,6 +47,29 @@ test('csv-studio reads a file, sorts, filters, describes and exports it', async 
   await expect(page.locator('.wa-chart svg rect title')).toHaveText(['red: 10', 'blue: 22']);
 });
 
+test('pivot-table sums the sample, regroups on demand and saves CSV', async ({ page }) => {
+  await openPage(page, '/pivot-table');
+  const table = page.getByRole('region', { name: 'Pivot table' });
+  // The sample: revenue by month (rows) and region (columns).
+  await expect(table.locator('thead th')).toHaveText(['month', 'North', 'South', 'Total']);
+  await expect(table.locator('tbody tr').first().locator('th, td')).toHaveText(['Feb', '36', '82', '118']);
+  await expect(table.locator('tbody tr').last().locator('th, td')).toHaveText(['Total', '162', '150', '312']);
+
+  await page.getByLabel('Columns').selectOption({ label: 'product' });
+  await page.getByLabel('Summarise by').selectOption({ label: 'Count of rows' });
+  await expect(table.locator('thead th')).toHaveText(['month', 'Coffee', 'Tea', 'Total']);
+  await expect(table.locator('tbody tr').last().locator('th, td')).toHaveText(['Total', '3', '5', '8']);
+
+  await page.getByLabel('Open a CSV file').setInputFiles({ name: 'pets.csv', mimeType: 'text/csv', buffer: Buffer.from('pet;owner;age\ncat;Ada;3\ndog;Bob;5\ncat;Cy;7\n') });
+  await expect(page.getByText('3 rows, 3 columns.')).toBeVisible();
+  await page.getByLabel('Columns').selectOption({ label: '(none)' });
+  await page.getByLabel('Summarise by').selectOption({ label: 'Average' });
+  await expect(table.locator('tbody tr').first().locator('th, td')).toHaveText(['cat', '5']);
+  const csv = await download(page, () => page.getByRole('button', { name: 'Download CSV' }).click());
+  expect(csv.name).toBe('pivot.csv');
+  expect(csv.bytes.toString()).toBe('pet;mean of age\ncat;5\ndog;5\nTotal;5');
+});
+
 test('csv-chart draws bars, lines and points, and saves them', async ({ page }) => {
   await openPage(page, '/csv-chart');
   const chart = page.locator('.wa-chart svg');

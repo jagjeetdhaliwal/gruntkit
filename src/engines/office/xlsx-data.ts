@@ -1,9 +1,10 @@
-// One sheet of an Excel workbook as CSV or JSON: the values stored in the cells
+// One sheet of an Excel workbook (or an .xls or .ods one) as CSV or JSON: the values stored in the cells
 // (numbers as numbers, dates as ISO 8601), or the text Excel shows for them.
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { resolveDelimiter, writeCsv } from '../data/csv.ts';
 import { isDateFormat } from './numfmt.ts';
-import { columnName, findSheet, loadSheet, openWorkbook, type Notes, type Shown } from './xlsx.ts';
+import { SHEET_ACCEPT, openSpreadsheet, pickSheet } from './sheet-any.ts';
+import { columnName, type Notes, type Shown } from './xlsx.ts';
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0');
 
@@ -37,7 +38,7 @@ export const xlsxToData: Engine = {
   id: 'xlsx-to-data',
   outputsFiles: true,
   params: {
-    input: { type: 'file', required: true, accept: ['.xlsx', '.xlsm'], description: 'The Excel workbook (.xlsx or .xlsm). Older .xls files and password-protected files are rejected.' },
+    input: { type: 'file', required: true, accept: SHEET_ACCEPT.filter((ext) => ext !== '.csv' && ext !== '.tsv' && ext !== '.txt'), description: 'The workbook: Excel .xlsx or .xlsm, Excel 97-2003 .xls, or OpenDocument .ods. Password-protected files are rejected.' },
     sheet: { type: 'string', default: '', description: 'The sheet to convert, by name or 1-based position; empty means the first visible sheet.' },
     output: { type: 'enum', values: ['csv', 'json'], default: 'csv', description: 'csv: one line per row. json: an array of objects keyed by the header row (or of arrays, with headerRow off).' },
     values: { type: 'enum', values: ['stored', 'formatted'], default: 'stored', description: 'stored: the values in the file (numbers in full, dates and times as ISO 8601, TRUE/FALSE). formatted: the text Excel shows, with each cell’s number format applied.' },
@@ -46,14 +47,12 @@ export const xlsxToData: Engine = {
   },
   async run(args) {
     const file = args.input as FileData;
-    const book = openWorkbook(file);
-    const want = String(args.sheet).trim();
-    const entry = want ? findSheet(book.listed, want, 'sheet') : book.listed.find((sheet) => !sheet.hidden && !sheet.chart);
-    if (!entry) throw new ToolError(`${file.name} has no visible worksheet; name one in "sheet"`);
-    if (entry.chart) throw new ToolError(`"${entry.name}" is a chart sheet, which has no cells`);
+    const book = openSpreadsheet(file);
+    if (book.format === 'csv') throw new ToolError(`${file.name} is not a workbook: pass an .xlsx, .xls or .ods file (for CSV, see csv-to-json)`);
+    const entry = pickSheet(book, String(args.sheet));
     const delimiter = resolveDelimiter(String(args.delimiter));
     const notes: Notes = { storedValues: 0, uncachedFormulas: 0 };
-    const sheet = loadSheet(file, book, entry, notes);
+    const sheet = book.load(entry, notes);
     const sheets = book.listed.map((s) => s.name);
     const stem = file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'workbook';
     const formatted = args.values === 'formatted';
