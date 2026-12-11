@@ -44,10 +44,14 @@ async function checkFiles(files: FileData[], expect: NonNullable<Example['expect
   if (expect.count !== undefined && files.length !== expect.count) return `expected ${expect.count} files, got ${files.length}`;
   for (const file of files) {
     if (expect.type && file.type !== expect.type) return `${file.name}: type ${file.type}, expected ${expect.type}`;
-    if (expect.image) {
+    if (expect.image || expect.pixels) {
       if (!platform.graphics) return 'skipped: no graphics to decode the output';
       const surface = await platform.graphics.decode(file.bytes);
-      if (surface.width !== expect.image.width || surface.height !== expect.image.height) return `${file.name}: ${surface.width}x${surface.height}, expected ${expect.image.width}x${expect.image.height}`;
+      if (expect.image && (surface.width !== expect.image.width || surface.height !== expect.image.height)) return `${file.name}: ${surface.width}x${surface.height}, expected ${expect.image.width}x${expect.image.height}`;
+      for (const { x, y, rgba, tolerance = 0 } of expect.pixels ?? []) {
+        const got = Array.from(surface.context.getImageData(x, y, 1, 1).data);
+        if (got.some((value, i) => Math.abs(value - rgba[i]!) > tolerance)) return `${file.name}: pixel (${x}, ${y}) is rgba(${got.join(', ')}), expected rgba(${rgba.join(', ')})${tolerance ? ` within ${tolerance}` : ''}`;
+      }
     }
     if (expect.pdfPages !== undefined || expect.pdfText || expect.pdfTextAbsent || expect.pdfLocked !== undefined) {
       if (!platform.pdfReader) return 'skipped: no PDF reader to check the output';

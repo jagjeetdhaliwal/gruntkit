@@ -2,7 +2,7 @@
 // browser's own image decoders and encoders.
 import { ToolError } from '../../src/errors.ts';
 import { cachedRates, fetchRates, RATES_PATH } from '../../src/engines/money/rates-fetch.ts';
-import type { Graphics, OpenPgp, PdfAssets, PdfReader, Platform, Surface } from '../../src/platform.ts';
+import type { Graphics, Libraries, OpenPgp, PdfAssets, PdfReader, Platform, Surface } from '../../src/platform.ts';
 
 function create(width: number, height: number): Surface {
   const canvas = new OffscreenCanvas(width, height);
@@ -146,4 +146,11 @@ async function pronunciations(): Promise<string> {
 // TypeScript 5.9 for type-checking (about 9 MB of JavaScript), a chunk of its own imported when a check first runs (see typescript.ts).
 const typescriptCheck: NonNullable<Platform['typescriptCheck']> = async (job) => (await import('./typescript.ts')).typescriptCheck(job);
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };
+// WebAssembly libraries for rarer image formats, OpenCV and qpdf: each is loaded only when a tool that needs it runs (see libraries.ts).
+const library = <K extends keyof Libraries>(name: K) => (async () => (await import('./libraries.ts')).browserLibraries[name]()) as Libraries[K];
+const libraries: Libraries = {
+  heif: library('heif'), jxlDecoder: library('jxlDecoder'), jxlEncoder: library('jxlEncoder'), openjpeg: library('openjpeg'),
+  magick: library('magick'), opencv: library('opencv'), qpdf: library('qpdf'), djvu: library('djvu'),
+};
+
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, libraries };

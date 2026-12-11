@@ -179,6 +179,23 @@ test('pandoc.wasm is served gzipped from R2 under /vendor/pandoc/, and only list
   assert.equal(keys.length, 2, 'paths that are not listed never reach the bucket');
 });
 
+test('DjVu.js is served from R2 under /vendor/djvujs/, as JavaScript', async () => {
+  const code = new TextEncoder().encode('var DjVu = {};');
+  const keys: string[] = [];
+  const env = {
+    ASSETS: { fetch: async (request: Request) => new Response(`asset ${new URL(request.url).pathname}`, { status: 404 }) },
+    MEDIA: { get: async (key: string) => { keys.push(key); return key === 'djvujs/0.5.4/djvu.js' ? { body: new Blob([code]).stream(), size: code.length, httpEtag: '"d1"' } : null; } },
+  };
+  const ok = await worker.fetch(new Request('https://gruntkit.com/vendor/djvujs/0.5.4/djvu.js'), env, ctx);
+  assert.equal(ok.status, 200);
+  assert.match(ok.headers.get('Content-Type') ?? '', /^text\/javascript/);
+  assert.deepEqual(new Uint8Array(await ok.arrayBuffer()), code);
+  for (const path of ['/vendor/djvujs/latest/djvu.js', '/vendor/djvujs/0.5.4/djvu_viewer.js', '/vendor/djvujs/0.5/djvu.js']) {
+    assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), env, ctx)).status, 404, path);
+  }
+  assert.deepEqual(keys, ['djvujs/0.5.4/djvu.js']);
+});
+
 // ----- /api/pwned -----
 
 // Two real suffixes under 5BAA6 (the SHA-1 of "password" is 5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8)

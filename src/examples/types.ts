@@ -15,6 +15,11 @@ export interface FileExpect {
   type?: string;
   /** Each returned image decodes to this size. */
   image?: { width: number; height: number };
+  /**
+   * Each returned image, decoded, has these colours at these pixels: each of red, green, blue and alpha
+   * within `tolerance` (default 0) of the value given. For lossy outputs and decoders that may round differently.
+   */
+  pixels?: { x: number; y: number; rgba: [number, number, number, number]; tolerance?: number }[];
   /** Each returned PDF has this many pages. */
   pdfPages?: number;
   /** Each returned PDF, read with pdf.js (opened with `pdfPassword` if given), has text containing these. */

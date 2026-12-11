@@ -10,7 +10,7 @@ export const PDF_MIME = 'application/pdf';
 
 export const inputPdf: Param = { type: 'file', description: 'The PDF file.', required: true, accept: ['.pdf'] };
 
-const hasPdfHeader = (bytes: Uint8Array): boolean => {
+export const hasPdfHeader = (bytes: Uint8Array): boolean => {
   const limit = Math.min(bytes.length - 4, 1024);
   for (let i = 0; i <= limit; i++) {
     if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46 && bytes[i + 4] === 0x2d) return true;

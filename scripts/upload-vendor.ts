@@ -7,6 +7,7 @@
 //   node scripts/upload-vendor.ts ffmpeg             (each time @ffmpeg/core changes)
 //   node scripts/upload-vendor.ts protomaps          (each time the basemap is rebuilt; see below)
 //   node scripts/upload-vendor.ts pandoc             (each time PANDOC_VERSION changes, after node scripts/fetch-pandoc.ts)
+//   node scripts/upload-vendor.ts djvujs             (each time DJVUJS_VERSION changes, after node scripts/fetch-djvu.ts)
 //   node scripts/upload-vendor.ts <name> --dry-run   (print the commands only)
 //
 // ffmpeg: the ffmpeg.wasm core from node_modules/@ffmpeg/core.
@@ -17,12 +18,15 @@
 // BASEMAP_VERSION in web/src/apps/gpx-viewer.ts.
 // pandoc: the official pandoc.wasm (GPL-2.0-or-later), gzipped, from vendor-build/pandoc/<PANDOC_VERSION>/,
 // where scripts/fetch-pandoc.ts downloads, checks and compresses it.
+// djvujs: DjVu.js (GPL-2.0-or-later) as released, from vendor-build/djvujs/<DJVUJS_VERSION>/, where
+// scripts/fetch-djvu.ts downloads and checks it.
 //
 // It runs `npx wrangler r2 object put` for each file, with its content type and a
 // year-long immutable cache header (the version is in the path).
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { DJVUJS_FILE, DJVUJS_VERSION } from '../src/engines/djvu/version.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
 
 const BUCKET = 'gruntkit-media';
@@ -53,7 +57,13 @@ function pandoc(): Upload[] {
   return [{ key: `pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, path, type: 'application/gzip' }];
 }
 
-const SETS: Record<string, () => Upload[]> = { ffmpeg, protomaps, pandoc };
+function djvujs(): Upload[] {
+  const path = fileURLToPath(new URL(`../vendor-build/djvujs/${DJVUJS_VERSION}/${DJVUJS_FILE}`, import.meta.url));
+  if (!existsSync(path)) throw new Error(`${path} is missing; run node scripts/fetch-djvu.ts first`);
+  return [{ key: `djvujs/${DJVUJS_VERSION}/${DJVUJS_FILE}`, path, type: 'text/javascript; charset=utf-8' }];
+}
+
+const SETS: Record<string, () => Upload[]> = { ffmpeg, protomaps, pandoc, djvujs };
 const name = process.argv[2];
 const dryRun = process.argv.includes('--dry-run');
 const set = name ? SETS[name] : undefined;

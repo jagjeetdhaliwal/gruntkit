@@ -1,7 +1,7 @@
 // Runs in front of the static site. It sends www to the root domain so the site
-// has one address, serves large vendor files (the ffmpeg.wasm core, pandoc.wasm, the
-// world basemap) from the MEDIA R2 bucket (they are over the 25 MiB limit for static
-// assets), answers /api/search, the site's search service (suggestions for a
+// has one address, serves vendor files (the ffmpeg.wasm core, pandoc.wasm, the world
+// basemap, DjVu.js) from the MEDIA R2 bucket (they are over the 25 MiB limit for static
+// assets, or GPL code kept apart from the site's own), answers /api/search, the site's search service (suggestions for a
 // described job), with Cloudflare AI Search, answers /api/pwned/<prefix> for the
 // password checker's breach check from Have I Been Pwned, and answers /api/rates
 // with whole exchange-rate tables from Frankfurter. Everything else is served from assets.
@@ -19,6 +19,9 @@ export const VENDOR_FILES = {
   // application/gzip: the browser unpacks it with DecompressionStream, so its download progress
   // counts the bytes that really travel. pandoc versions have two to four parts (3.14, 3.9.0.2).
   pandoc: { version: /^\d+(?:\.\d+){1,3}$/, files: { 'pandoc.wasm.gz': 'application/gzip' } },
+  // DjVu.js (GPL-2.0-or-later), loaded by djvu-to-pdf. Small, but kept out of the site's own
+  // files and code because of its licence; the page checks its SHA-256 before running it.
+  djvujs: { version: /^\d+\.\d+\.\d+$/, files: { 'djvu.js': 'text/javascript; charset=utf-8' } },
 };
 const VENDOR = /^\/vendor\/([a-z0-9-]+)\/([0-9A-Za-z.-]+)\/([0-9A-Za-z._-]+)$/;
 

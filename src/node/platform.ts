@@ -6,6 +6,7 @@ import { ToolError } from '../errors.ts';
 import type { Graphics, PdfAssets, PdfReader, Platform, Surface } from '../platform.ts';
 import { fetchPwnedRange } from '../engines/convert/pwned.ts';
 import { cachedRates, fetchRates } from '../engines/money/rates-fetch.ts';
+import { nodeLibraries } from './libraries.ts';
 import { nodeMedia } from './media.ts';
 import { nodePandoc } from './pandoc.ts';
 import { typescriptCheck } from './typescript.ts';
@@ -86,7 +87,9 @@ export function nodePlatform(): Promise<Platform> {
     const openpgp = () => import('openpgp');
     const pronunciations = () => readFile(new URL('../data/cmudict-rhymes.txt', import.meta.url), 'utf8');
     // The native TypeScript compiler, started only when a check runs (see typescript.ts).
-    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck };
+    // WebAssembly libraries (libheif, libjxl, OpenJPEG, ImageMagick, OpenCV, qpdf) from node_modules, each started on first use.
+    const libraries = nodeLibraries;
+    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, libraries };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;

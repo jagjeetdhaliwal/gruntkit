@@ -7,6 +7,7 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import { DJVUJS_FILE, DJVUJS_VERSION } from '../src/engines/djvu/version.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
 
 const core = new URL('../node_modules/@ffmpeg/core/', import.meta.url);
@@ -89,6 +90,27 @@ function pandocVendor(): Plugin {
   };
 }
 
+// DjVu.js (GPL-2.0-or-later) likewise, from vendor-build/djvujs/<version>/ when
+// scripts/fetch-djvu.ts has put it there; otherwise djvu-to-pdf says it could not be loaded.
+function djvuVendor(): Plugin {
+  const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const match = /^\/vendor\/djvujs\/([^/]+)\/([^/?]+)(?:\?.*)?$/.exec(req.url ?? '');
+    if (!match) return next();
+    const path = fileURLToPath(new URL(`../vendor-build/djvujs/${DJVUJS_VERSION}/${DJVUJS_FILE}`, import.meta.url));
+    if (match[1] !== DJVUJS_VERSION || match[2] !== DJVUJS_FILE || !existsSync(path)) { res.statusCode = 404; res.end('Not found'); return; }
+    res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+    res.setHeader('Content-Length', String(statSync(path).size));
+    res.setHeader('Cache-Control', 'no-cache');
+    if (req.method === 'HEAD') { res.end(); return; }
+    createReadStream(path).pipe(res);
+  };
+  return {
+    name: 'gruntkit-djvu-vendor',
+    configureServer: (server) => { server.middlewares.use(serve); },
+    configurePreviewServer: (server) => { server.middlewares.use(serve); },
+  };
+}
+
 // Second, wawoff2's two Emscripten bindings (WOFF2 decoder and encoder, WebAssembly inlined as
 // base64) export their module only when they run under Node. In the browser build, export it
 // too, so src/engines/files/woff2.ts can wait for it to start. They are loaded on demand, as
@@ -106,6 +128,6 @@ function wawoff2Export(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), wawoff2Export()],
+  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), djvuVendor(), wawoff2Export()],
   define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version) },
 });

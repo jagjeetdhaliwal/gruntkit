@@ -2,7 +2,7 @@
 import { copyText, h } from './dom.ts';
 import { lookup } from './entries.ts';
 import { when } from './home.ts';
-import { ffmpegNotice, pandocNotice } from './tool-page.ts';
+import { djvuNotice, ffmpegNotice, pandocNotice } from './tool-page.ts';
 import { LEAVES } from './views.ts';
 import { CHANGED, KEYS, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
 
@@ -40,6 +40,9 @@ export function renderAgents(main: HTMLElement): void {
     h('h2', { textContent: 'Document conversion' }),
     h('p', { className: 'note', textContent: 'The document converters need pandoc. The command line and MCP server use a pandoc on your PATH (brew install pandoc, winget install pandoc, or pandoc.org), or the official pandoc.wasm saved as ~/.cache/gruntkit/pandoc/pandoc.wasm or named by GRUNTKIT_PANDOC_WASM; Gruntkit does not ship it.' }),
     pandocNotice(),
+    h('h2', { textContent: 'DjVu' }),
+    h('p', { className: 'note', textContent: 'djvu-to-pdf needs DjVu.js, which is GPL-2.0-or-later and not shipped with Gruntkit. The command line and MCP server look for it at ~/.cache/gruntkit/djvujs/djvu.js or the path in GRUNTKIT_DJVUJS, and run it only if it is the exact release Gruntkit was checked against.' }),
+    djvuNotice(),
   ));
 }
 

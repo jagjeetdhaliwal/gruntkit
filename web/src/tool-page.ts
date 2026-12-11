@@ -8,6 +8,7 @@ import type { WebApp } from './apps/types.ts';
 import { copyText, h, takeHandoff, type Child } from './dom.ts';
 import { lookup } from './entries.ts';
 import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION } from './media-info.ts';
+import { DJVUJS_SOURCE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
 import { PANDOC_SOURCE, PANDOC_VERSION } from '../../src/engines/pandoc/version.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
@@ -27,6 +28,14 @@ export function pandocNotice(): HTMLElement {
     `In the browser, the document converters run pandoc ${PANDOC_VERSION} compiled to WebAssembly (the official pandoc.wasm, GPL-2.0-or-later), downloaded once from this site as a separate file of about 16 MB when a converter first runs. Your files stay on your device. Source: `,
     h('a', { href: PANDOC_SOURCE, textContent: `pandoc ${PANDOC_VERSION}` }),
     '. The command line and MCP server use a pandoc or pandoc.wasm on your system instead.');
+}
+
+/** The licence note for djvu-to-pdf: DjVu.js is GPL, a separate file fetched as released, never part of this site's code. */
+export function djvuNotice(): HTMLElement {
+  return h('p', { className: 'note' },
+    `In the browser, DjVu files are read by DjVu.js ${DJVUJS_VERSION} (GPL-2.0-or-later), downloaded once from this site as a separate, unmodified file of about 0.5 MB when the tool first runs. Your files stay on your device. Source: `,
+    h('a', { href: DJVUJS_SOURCE, textContent: `DjVu.js ${DJVUJS_VERSION}` }),
+    '. The command line and MCP server need a downloaded copy instead, saved as ~/.cache/gruntkit/djvujs/djvu.js.');
 }
 
 /** True for the tools that run pandoc (the document converter and its presets). */
@@ -378,7 +387,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
         h('pre', { className: 'cli agent-cli' }, agentCode),
         tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : '',
-        usesPandoc(tool) ? pandocNotice() : ''),
+        usesPandoc(tool) ? pandocNotice() : '',
+        tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : ''),
       related(pageId, tool.id)),
     staticDetails(pageId),
   );
