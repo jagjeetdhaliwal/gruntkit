@@ -8,7 +8,6 @@ import { browserInfo, keyboardTester } from './inspect.ts';
 import { jsonStudio, jsonViewer } from './json.ts';
 import { lazyApp } from './lazy.ts';
 import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta } from './meta.ts';
-import { pdfPresentation, pdfViewer } from './pdf.ts';
 import { pivotTableApp } from './pivot.ts';
 import { timesTablePracticeMeta } from './practice-meta.ts';
 import { pdfPresentation, pdfReadAloud, pdfViewer } from './pdf.ts';
