@@ -3,7 +3,8 @@
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
 import { aliases } from '../../src/aliases.ts';
-import { homeTitle, snippet } from '../../web/src/views.ts';
+import { sectionBySlug } from '../../src/taxonomy.ts';
+import { homeTitle, sectionCount, snippet } from '../../web/src/views.ts';
 import { download, expect, makePng, openPage, test } from './helpers.ts';
 
 const SITE = 'https://gruntkit.com';
@@ -55,7 +56,7 @@ test('each kind of page, loaded directly, has the right heading, title, descript
       },
     },
     {
-      path: '/images', h1: 'Image tools', title: 'Image tools · Gruntkit', description: 'Convert, shrink, crop and touch up pictures. Everything runs on your device. 117 free tools that run in your browser.',
+      path: '/images', h1: 'Image tools', title: 'Image tools · Gruntkit', description: `Convert, shrink, crop and touch up pictures. Everything runs on your device. ${sectionCount(sectionBySlug('images')!)} free tools that run in your browser.`,
       then: () => expect(page.locator('main').getByRole('link', { name: /^To PNG/ })).toHaveAttribute('href', '/image-to-png'),
     },
     { path: '/your-data', h1: 'Your data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.' },

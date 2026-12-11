@@ -18,7 +18,8 @@
 .wa-kanban-card { border: 1px solid var(--line); background: var(--bg); padding: 6px; cursor: grab; }
 .wa-kanban-card.dragging { opacity: 0.5; }
 .app .wa-kanban-card textarea { width: 100%; min-height: 0; resize: vertical; border-color: transparent; background: transparent; font: inherit; }
-.wa-kanban-tools { display: flex; gap: 4px; justify-content: flex-end; }
+.wa-kanban-tools { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
+.wa-kanban-grip { margin-right: auto; padding: 0 4px; color: var(--dim); cursor: grab; user-select: none; }
 .wa-kanban-add { display: flex; gap: 6px; }
 .wa-kanban-add input { flex: 1; min-width: 0; }
 

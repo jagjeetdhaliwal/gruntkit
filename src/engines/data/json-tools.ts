@@ -1,12 +1,108 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { assertExactNumbers } from '../json-number.ts';
 
+/**
+ * Describe where and why `input` is not JSON, in the same words in every
+ * JavaScript engine (each engine words its own JSON.parse errors differently).
+ * Returns null if no syntax error is found.
+ */
+export function describeJsonError(input: string): string | null {
+  let at = 0;
+  const where = (i: number) => {
+    const before = input.slice(0, i);
+    return `line ${before.split('\n').length}, column ${i - before.lastIndexOf('\n')}`;
+  };
+  class Fail extends Error {}
+  const fail = (what: string, i = at): never => {
+    throw new Fail(i >= input.length ? `unexpected end of input; expected ${what}` : `expected ${what} at ${where(i)}, found ${JSON.stringify(input[i])}`);
+  };
+  const space = () => { while (at < input.length && ' \t\n\r'.includes(input[at]!)) at++; };
+  const literal = (word: string) => {
+    for (let k = 0; k < word.length; k++) if (input[at + k] !== word[k]) fail(`"${word}"`, at + k);
+    at += word.length;
+  };
+  const string = () => {
+    at++;
+    for (;;) {
+      if (at >= input.length) fail('a closing double quote');
+      const c = input.charCodeAt(at);
+      if (c === 0x22) { at++; return; }
+      if (c < 0x20) fail('a printable character or an escape such as \\n');
+      if (c === 0x5c) {
+        const next = input[at + 1];
+        if (next === 'u') {
+          for (let k = 2; k < 6; k++) if (!/[0-9a-fA-F]/.test(input[at + k] ?? '')) fail('four hex digits after \\u', at + k);
+          at += 6;
+        } else if (next !== undefined && '"\\/bfnrt'.includes(next)) at += 2;
+        else fail('a valid escape after a backslash', at + 1);
+      } else at++;
+    }
+  };
+  const digits = () => {
+    if (!/[0-9]/.test(input[at] ?? '')) fail('a digit');
+    while (/[0-9]/.test(input[at] ?? '')) at++;
+  };
+  const number = () => {
+    if (input[at] === '-') at++;
+    if (input[at] === '0') at++;
+    else digits();
+    if (input[at] === '.') { at++; digits(); }
+    if (input[at] === 'e' || input[at] === 'E') {
+      at++;
+      if (input[at] === '+' || input[at] === '-') at++;
+      digits();
+    }
+  };
+  const value = (): void => {
+    space();
+    const c = input[at];
+    if (c === '{') {
+      at++; space();
+      if (input[at] === '}') { at++; return; }
+      for (;;) {
+        space();
+        if (input[at] !== '"') fail('a property name in double quotes');
+        string(); space();
+        if (input[at] !== ':') fail('":" after a property name');
+        at++; value(); space();
+        if (input[at] === ',') { at++; continue; }
+        if (input[at] === '}') { at++; return; }
+        fail('"," or "}"');
+      }
+    }
+    if (c === '[') {
+      at++; space();
+      if (input[at] === ']') { at++; return; }
+      for (;;) {
+        value(); space();
+        if (input[at] === ',') { at++; continue; }
+        if (input[at] === ']') { at++; return; }
+        fail('"," or "]"');
+      }
+    }
+    if (c === '"') return string();
+    if (c === 't') return literal('true');
+    if (c === 'f') return literal('false');
+    if (c === 'n') return literal('null');
+    if (c === '-' || /[0-9]/.test(c ?? '')) return number();
+    fail('a value');
+  };
+  try {
+    value(); space();
+    if (at < input.length) fail('the end of the input');
+    return null;
+  } catch (error) {
+    if (error instanceof Fail) return error.message;
+    throw error;
+  }
+}
+
 export function parseJson(input: string, label = 'JSON'): unknown {
   let value: unknown;
   try {
     value = JSON.parse(input);
   } catch (error) {
-    throw new ToolError(`Invalid ${label}: ${(error as Error).message}`);
+    throw new ToolError(`Invalid ${label}: ${describeJsonError(input) ?? (error as Error).message}`);
   }
   assertExactNumbers(input, label);
   return value;

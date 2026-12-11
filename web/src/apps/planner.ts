@@ -140,6 +140,8 @@ export const kanbanBoard: WebApp = {
           });
           const item = h('li', { className: 'wa-kanban-card', draggable: true, attrs: { 'data-card': card.id } }, text,
             h('div', { className: 'wa-kanban-tools' },
+              // A handle to drag by: Firefox starts no drag from inside the card's text box.
+              h('span', { className: 'wa-kanban-grip', textContent: '⠿', title: 'Drag to move', attrs: { 'aria-hidden': 'true' } }),
               ci > 0 ? iconButton(`Move "${card.text}" to ${board[ci - 1]!.title}`, '←', () => moveCard(card, column, board[ci - 1]!)) : null,
               k > 0 ? iconButton(`Move "${card.text}" up`, '↑', () => moveCard(card, column, column, k - 1)) : null,
               k < column.cards.length - 1 ? iconButton(`Move "${card.text}" down`, '↓', () => moveCard(card, column, column, k + 1)) : null,

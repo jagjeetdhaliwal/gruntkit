@@ -41,7 +41,7 @@ export const configFormatsExamples: Examples = {
   ],
   "jsonl-to-json": [
     { title: "Lines become an array", args: {"input":"{\"id\":1,\"ok\":true}\n{\"id\":2,\"ok\":false}\n"}, expect: { text: "[\n  {\n    \"id\": 1,\n    \"ok\": true\n  },\n  {\n    \"id\": 2,\n    \"ok\": false\n  }\n]" } },
-    { title: "A bad line is reported by number", args: {"input":"{\"id\":1}\n{id:2}\n"}, expect: { error: "Line 2: Invalid JSON: Expected property name or '}' in JSON at position 1 (line 1 column 2)" } },
+    { title: "A bad line is reported by number", args: {"input":"{\"id\":1}\n{id:2}\n"}, expect: { error: "Line 2: Invalid JSON: expected a property name in double quotes at line 1, column 2, found \"i\"" } },
   ],
   "json-to-jsonl": [
     { title: "An array becomes one value per line", args: {"input":"[{\"id\":1,\"tags\":[\"a\"]},{\"id\":2,\"tags\":[]}]"}, expect: { text: "{\"id\":1,\"tags\":[\"a\"]}\n{\"id\":2,\"tags\":[]}" } },

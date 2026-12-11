@@ -1438,9 +1438,12 @@ function makeEpub(): Buffer {
 }
 
 test('epub-reader shows a book, follows its links and keeps scripts out', async ({ page, problems }) => {
-  // The book frame is sandboxed without scripts; Chromium logs that when the test inspects the frame.
-  problems.allow.push(/Blocked script execution in 'about:(blank|srcdoc)'/);
+  // The book frame is sandboxed without scripts. Chromium logs that when the test inspects the frame;
+  // WebKit when the reader checks once per page whether its listeners can run there (they cannot).
+  problems.allow.push(/Blocked script execution in '(about:(blank|srcdoc)|blob:[^']*)'/);
   await openPage(page, '/epub-reader');
+  const requested: string[] = [];
+  page.on('request', (request) => { if (/^https?:/.test(request.url())) requested.push(new URL(request.url()).pathname); });
   await page.getByLabel('EPUB file').setInputFiles({ name: 'tides.epub', mimeType: 'application/epub+zip', buffer: makeEpub() });
   await expect(status(page)).toHaveText('Tide Tables by Rhea Moss: 2 sections.');
   const book = page.frameLocator('iframe[title="Book page"]');
@@ -1453,6 +1456,8 @@ test('epub-reader shows a book, follows its links and keeps scripts out', async 
   await book.getByRole('link', { name: 'Go to the ebb' }).click();
   await expect(book.getByText('The sea went out.')).toBeVisible();
   await expect(page.getByText('Section 2 of 2')).toBeVisible();
+  // Following the link fetched nothing: the frame did not leave for the server.
+  expect(requested.filter((path) => /\.x?html$/.test(path))).toEqual([]);
   await page.getByRole('button', { name: 'Previous' }).click();
   await expect(book.getByRole('heading', { name: 'High water' })).toBeVisible();
   await page.getByLabel('Page colours').selectOption('dark');
@@ -1498,7 +1503,8 @@ test('the RAR, 7-Zip and PGP examples pass in the browser, each library loaded o
   const scripts: string[] = [];
   page.on('response', (response) => { if (/\.(js|wasm)$/.test(new URL(response.url()).pathname)) scripts.push(new URL(response.url()).pathname); });
   await page.goto('/selftest/7z-extract,rar-to-zip,cbz-to-pdf,pgp-encrypt,pgp-verify,pgp-key-generator');
-  await expect(page.getByRole('status')).toContainText(/\d+ passed, 0 failed/, { timeout: 60_000 });
+  // Wait for the final line: "… skipped…" is only progress, and the archive examples may not have run yet.
+  await expect(page.getByRole('status')).toHaveText(/^\d+ passed, 0 failed, 0 skipped \(6 tools\)\.$/, { timeout: 60_000 });
   expect(scripts.some((path) => /openpgp/.test(path))).toBe(true);
   expect(scripts.some((path) => /libarchive.*\.wasm$/.test(path))).toBe(true);
 });
@@ -1572,8 +1578,8 @@ test('kanban-board adds a card, moves it along and remembers the board', async (
   await page.reload();
   await expect(page.locator('main .prerendered')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Doing' }).getByRole('textbox', { name: 'Card: Write report' })).toBeVisible();
-  // Drag it on to Done.
-  await page.locator('[data-card]').first().dragTo(page.getByRole('region', { name: 'Done' }));
+  // Drag it on to Done by its handle (Firefox starts no drag from inside the text box).
+  await page.locator('[data-card] .wa-kanban-grip').first().dragTo(page.getByRole('region', { name: 'Done' }));
   await expect(page.getByRole('region', { name: 'Done' }).locator('[data-card]')).toHaveCount(1);
 });
 

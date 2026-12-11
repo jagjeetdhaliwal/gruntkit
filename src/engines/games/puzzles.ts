@@ -292,7 +292,9 @@ function layCrossword(entries: { word: string; clue: string }[], random: () => n
     for (let k = 0; k < e.word.length; k++) cells.set(key(row + (across ? 0 : k), col + (across ? k : 0)), e.word[k]!);
     placed.push({ ...e, row, col, across });
   };
-  const order = [...entries].sort((a, b) => b.word.length - a.word.length || (random() < 0.5 ? -1 : 1));
+  // Longest first, ties in a seeded order. Shuffle, then a stable sort: a comparator that
+  // calls random() would be inconsistent, and each engine's sort would call it differently.
+  const order = shuffle([...entries], random).sort((a, b) => b.word.length - a.word.length);
   put(order[0]!, 0, 0, true);
   let pending = order.slice(1);
   // Words that do not cross anything yet get another chance once more words are down.

@@ -715,6 +715,19 @@ test('json-to-* accept numbers a double cannot hold, and type integers beyond 64
   await assert.rejects(call('json-to-kotlin', { input: '{"a":' }), /Invalid JSON/);
 });
 
+test('a JSON syntax error is described in the same words in every JavaScript engine', async () => {
+  const { describeJsonError } = await import('../src/engines/data/json-tools.ts');
+  assert.equal(describeJsonError('{id:2}'), 'expected a property name in double quotes at line 1, column 2, found "i"');
+  assert.equal(describeJsonError('[1,\n 2,]'), 'expected a value at line 2, column 4, found "]"');
+  assert.equal(describeJsonError('{"a":'), 'unexpected end of input; expected a value');
+  assert.equal(describeJsonError('{"a":1} x'), 'expected the end of the input at line 1, column 9, found "x"');
+  assert.equal(describeJsonError('"tab\there"'), 'expected a printable character or an escape such as \\n at line 1, column 5, found "\\t"');
+  assert.equal(describeJsonError('01'), 'expected the end of the input at line 1, column 2, found "1"');
+  // Anything JSON.parse accepts has no error.
+  for (const good of ['0', '-1.5e+3', ' {"a":[true,false,null,"\\u00e9\\n"]} ', '[]', '{}']) assert.equal(describeJsonError(good), null, good);
+  await assert.rejects(call('jsonl-to-json', { input: '{"id":1}\n{id:2}\n' }), { message: 'Line 2: Invalid JSON: expected a property name in double quotes at line 1, column 2, found "i"' });
+});
+
 test('json-to-swift, -dart, -zod and -php keep integers beyond 64 bits exact', async () => {
   const input = '{"id":12345678901234567890,"n":1,"ids":[1,-9223372036854775809,null],"rows":[{"big":[[18446744073709551616]],"x":[1.5,12345678901234567890]},{}],"weird\\"key":123456789012345678901234567890}';
   // Swift: the decoder quotes only the integers at the paths the sample had big ones at, so other numbers stay numbers.

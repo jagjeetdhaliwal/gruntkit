@@ -52,12 +52,21 @@ export const epubReader: WebApp = {
       return url;
     };
 
-    const show = (n: number, anchor = '') => {
-      if (!book) return;
-      index = Math.max(0, Math.min(book.spine.length - 1, n));
-      const item = book.spine[index]!;
-      const doc = new DOMParser().parseFromString(new TextDecoder().decode(epubFile(book, item.path)), /xhtml|xml/.test(item.type) ? 'application/xhtml+xml' : 'text/html');
-      const html = doc.querySelector('parsererror') ? new DOMParser().parseFromString(new TextDecoder().decode(epubFile(book, item.path)), 'text/html') : doc;
+    // Links between sections. The frame runs no scripts, and WebKit does not even run this page's
+    // listeners inside it, so a link cannot rely on a click handler. Each link to another section, or
+    // out of the book, points instead at an empty page made here (a blob URL, so nothing is fetched)
+    // with the target in its fragment. Where the click handler runs, it follows the link at once;
+    // where it does not, the frame loads that empty page and the load handler fills it in. Two such
+    // pages take turns, so a link always leads to a different page and the frame always loads.
+    const blanks = [0, 1].map(() => scope.url(new Blob(['<!DOCTYPE html><html><head><title></title></head><body></body></html>'], { type: 'text/html' })));
+    const MARK = /#gk-(go|out)=(.*)$/s;
+    let anchorAfterLoad = '';
+
+    /** Section `n` as a cleaned document, its links pointing at `blank`. */
+    const render = (n: number, blank: string): Document => {
+      const item = book!.spine[n]!;
+      const doc = new DOMParser().parseFromString(new TextDecoder().decode(epubFile(book!, item.path)), /xhtml|xml/.test(item.type) ? 'application/xhtml+xml' : 'text/html');
+      const html = doc.querySelector('parsererror') ? new DOMParser().parseFromString(new TextDecoder().decode(epubFile(book!, item.path)), 'text/html') : doc;
       html.querySelectorAll('script, iframe, object, embed, form, base, meta[http-equiv]').forEach((el) => el.remove());
       for (const el of html.querySelectorAll('*')) for (const attr of [...el.attributes]) if (/^on/i.test(attr.name)) el.removeAttribute(attr.name);
       // Pictures (img src, SVG image href) and stylesheets come from the book; anything outside it is dropped.
@@ -67,33 +76,85 @@ export const epubReader: WebApp = {
         const url = /^data:image\//i.test(value) ? value : urlFor(resolvePath(item.path, value));
         if (url) { el.setAttribute(attr === 'xlink:href' ? 'href' : attr, url); } else el.remove();
       }
+      for (const link of html.querySelectorAll('a[href]')) {
+        const href = link.getAttribute('href')!;
+        if (href.startsWith('#')) continue; // within the section: the frame scrolls there itself
+        if (/^[a-z][a-z0-9+.-]*:/i.test(href)) { link.setAttribute('href', `${blank}#gk-out=${encodeURIComponent(href)}`); continue; }
+        const [file = '', hash = ''] = href.split('#');
+        const target = book!.spine.findIndex((s) => s.path === resolvePath(item.path, file));
+        if (target < 0) link.removeAttribute('href');
+        else if (target === n) link.setAttribute('href', `#${hash}`);
+        else link.setAttribute('href', `${blank}#gk-go=${target},${encodeURIComponent(hash)}`);
+      }
       const [bg, fg] = THEMES[theme.value as keyof typeof THEMES];
       const style = html.createElementNS('http://www.w3.org/1999/xhtml', 'style');
       style.textContent = `html { background: ${bg} !important; color: ${fg} !important; font-size: ${fontSize}% !important; } body { max-width: 40em; margin: 1em auto !important; padding: 0 1em; line-height: 1.55; } img, svg { max-width: 100%; height: auto; } a { color: inherit; }`;
       (html.head ?? html.documentElement).append(style);
-      frame.srcdoc = new XMLSerializer().serializeToString(html.documentElement).replace(/^<html/, '<!DOCTYPE html>\n<html');
-      frame.onload = () => {
-        const inner = frame.contentDocument;
-        if (!inner) return;
-        if (anchor) inner.getElementById(anchor)?.scrollIntoView();
-        // Links inside the book move between chapters here instead of navigating the frame away.
-        inner.addEventListener('click', (event) => {
-          const link = (event.target as Element).closest?.('a[href]');
-          if (!link) return;
-          event.preventDefault();
-          const href = link.getAttribute('href')!;
-          if (/^[a-z]+:/i.test(href)) { setStatus(status, `Links out of the book are not opened here: ${href}`); return; }
-          const [file, hash = ''] = href.split('#');
-          const target = file ? resolvePath(item.path, file) : item.path;
-          const n = book!.spine.findIndex((s) => s.path === target);
-          if (n === index && hash) inner.getElementById(hash)?.scrollIntoView();
-          else if (n >= 0) show(n, hash);
-        });
-        inner.addEventListener('keydown', keys);
-      };
-      chapters.value = String(index);
-      position.textContent = `Section ${index + 1} of ${book.spine.length}`;
+      html.documentElement.setAttribute('data-section', String(n));
+      return html;
     };
+
+    const located = () => {
+      chapters.value = String(index);
+      position.textContent = `Section ${index + 1} of ${book!.spine.length}`;
+    };
+
+    const show = (n: number, anchor = '') => {
+      if (!book) return;
+      index = Math.max(0, Math.min(book.spine.length - 1, n));
+      anchorAfterLoad = anchor;
+      frame.srcdoc = new XMLSerializer().serializeToString(render(index, blanks[0]!).documentElement).replace(/^<html/, '<!DOCTYPE html>\n<html');
+      located();
+    };
+
+    /** Follow a link made by render(): the section it leads to, or undefined for one out of the book (not opened). */
+    const follow = (kind: string, value: string): number | undefined => {
+      if (kind === 'out') { setStatus(status, `Links out of the book are not opened here: ${decodeURIComponent(value)}`); return undefined; }
+      const [n = '', hash = ''] = value.split(',');
+      if (!book || !(Number(n) >= 0 && Number(n) < book.spine.length)) return undefined;
+      anchorAfterLoad = decodeURIComponent(hash);
+      return Number(n);
+    };
+
+    frame.addEventListener('load', () => {
+      const inner = frame.contentDocument;
+      if (!inner || !book) return;
+      const mark = MARK.exec(inner.URL);
+      const blank = blanks.find((url) => inner.URL.startsWith(`${url}#`));
+      if (mark && blank) {
+        // A link was followed without the click handler (WebKit): fill in the empty page.
+        index = follow(mark[1]!, mark[2]!) ?? index;
+        const other = blanks.find((url) => url !== blank)!;
+        inner.replaceChild(inner.importNode(render(index, other).documentElement, true), inner.documentElement);
+      } else {
+        // Back or forward in the frame's own history can bring back an earlier section.
+        const shown = Number(inner.documentElement.getAttribute('data-section') ?? NaN);
+        if (Number.isInteger(shown) && shown >= 0 && shown < book.spine.length) index = shown;
+      }
+      located();
+      if (anchorAfterLoad) inner.getElementById(anchorAfterLoad)?.scrollIntoView();
+      anchorAfterLoad = '';
+      // Whether this page's listeners run in the frame at all; where they do not (WebKit), adding
+      // them would only log a blocked-script error on every event, and the links work without them.
+      let listening = false;
+      const probe = () => { listening = true; };
+      inner.addEventListener('gruntkit-probe', probe);
+      inner.dispatchEvent(new Event('gruntkit-probe'));
+      inner.removeEventListener('gruntkit-probe', probe);
+      if (!listening) return;
+      inner.addEventListener('click', (event) => {
+        const link = (event.target as Element).closest?.('a[href]');
+        const found = link && MARK.exec(link.getAttribute('href')!);
+        if (!found) return;
+        event.preventDefault();
+        const n = follow(found[1]!, found[2]!);
+        if (n === undefined) return;
+        if (n !== index) { show(n, anchorAfterLoad); return; }
+        if (anchorAfterLoad) inner.getElementById(anchorAfterLoad)?.scrollIntoView();
+        anchorAfterLoad = '';
+      });
+      inner.addEventListener('keydown', keys);
+    });
 
     const keys = (event: KeyboardEvent) => {
       if (!book || (event.target as HTMLElement).closest?.('input, select, textarea')) return;

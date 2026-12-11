@@ -72,8 +72,17 @@ export function pngSize(bytes: Buffer): { width: number; height: number } {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
+/** Decoded PNGs, so a test that samples many pixels of one screenshot decodes it once. */
+const decodedPngs = new WeakMap<Buffer, { pixels: Buffer; stride: number; channels: number }>();
+
 /** The RGBA colour of one pixel of an 8-bit RGB or RGBA, non-interlaced PNG. */
 export function pngPixel(bytes: Buffer, x: number, y: number): number[] {
+  const { pixels, stride, channels } = decodedPngs.get(bytes) ?? decodePng(bytes);
+  const at = y * stride + x * channels;
+  return [...pixels.subarray(at, at + channels), ...(channels === 3 ? [255] : [])];
+}
+
+function decodePng(bytes: Buffer): { pixels: Buffer; stride: number; channels: number } {
   const { width, height } = pngSize(bytes);
   const colourType = bytes[25]!;
   const channels = colourType === 6 ? 4 : colourType === 2 ? 3 : 0;
@@ -101,8 +110,9 @@ export function pngPixel(bytes: Buffer, x: number, y: number): number[] {
       out[row * stride + i] = (value + predicted) & 0xff;
     }
   }
-  const at = y * stride + x * channels;
-  return [...out.subarray(at, at + channels), ...(channels === 3 ? [255] : [])];
+  const decoded = { pixels: out, stride, channels };
+  decodedPngs.set(bytes, decoded);
+  return decoded;
 }
 
 /** A US Letter PDF with one line of text on each page. */
