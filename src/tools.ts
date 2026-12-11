@@ -30,7 +30,7 @@ export const groups: Record<string, Tool[]> = {
   design: designTools, pdf: pdfTools, files: filesTools, images: imagesTools, compose: composeTools, 'pdf-render': pdfRenderTools, 'pdf-security': pdfSecurityTools, 'pdf-office': pdfOfficeTools, format: formatTools,
   media: mediaTools, numbers: numbersTools, sheets: sheetsTools, documents: documentsTools,
   everyday: everydayTools, money: moneyTools,
-  everyday: everydayTools, writing: writingTools,
+  writing: writingTools,
 };
 
 /** Every tool, in one list. */
