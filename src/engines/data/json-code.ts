@@ -1,5 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { empty, observe, type Shape } from './json-infer.ts';
+import { empty, observe, parseWithFloats, type Shape } from './json-infer.ts';
 import { parseJson } from './json-tools.ts';
 
 // Types for other languages from a sample JSON document. The shape inference is the one
@@ -64,6 +64,12 @@ const PYTHON_KEYWORDS = set('False None True and as assert async await break cla
 const JAVA_KEYWORDS = set('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while true false null var record yield');
 const KOTLIN_KEYWORDS = set('as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while');
 const SWIFT_KEYWORDS = set('associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if in repeat return switch where while as Any catch false is nil super self Self throw throws true try');
+/**
+ * Field names a Pydantic model cannot use as they are: BaseModel's own members (some raise, the rest shadow
+ * them), the class-based Config, and the names the annotations and defaults refer to, which a field with a
+ * default would rebind inside the class body (`float: Optional[float] = None` breaks every later float).
+ */
+const PYDANTIC_TAKEN = 'construct copy dict from_orm json parse_file parse_obj parse_raw schema schema_json update_forward_refs validate model_computed_fields model_config model_construct model_copy model_dump model_dump_json model_extra model_fields model_fields_set model_json_schema model_parametrized_name model_post_init model_rebuild model_validate model_validate_json model_validate_strings Config str int float bool list Any Optional BaseModel Field ConfigDict'.split(' ');
 const DART_KEYWORDS = set('abstract as assert async await break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for Function get hide if implements import in interface is late library mixin new null on operator part required rethrow return set show static super switch sync this throw true try typedef var void while with yield fromJson toJson hashCode runtimeType toString noSuchMethod');
 
 interface Spec {
@@ -74,6 +80,8 @@ interface Spec {
   type(key: string): string;
   /** Type names the output already uses. */
   reserved: string[];
+  /** Added to a field name that is a keyword; "_" unless given. */
+  suffix?: string;
   /** Keep "one of several kinds" as a union instead of the any type. */
   unions?: boolean;
 }
@@ -81,11 +89,12 @@ interface Spec {
 const SPECS: Record<Language, Spec> = {
   go: { field: goName, type: goName, reserved: ['Any', 'String', 'Int', 'Float64', 'Bool', 'Error'] },
   rust: { field: snake, keywords: RUST_KEYWORDS, type: pascal, reserved: ['Value', 'Option', 'Vec', 'String', 'Serialize', 'Deserialize', 'Self'] },
-  python: { field: (key) => (PLAIN.test(key) ? key : snake(key)), keywords: PYTHON_KEYWORDS, type: pascal, reserved: ['Any', 'Optional', 'List', 'Dict', 'dataclass'] },
-  pydantic: { field: (key) => (PLAIN.test(key) && !key.startsWith('_') ? key : snake(key)), keywords: set([...PYTHON_KEYWORDS, 'model_config', 'model_fields', 'schema', 'json', 'dict', 'copy'].join(' ')), type: pascal, reserved: ['Any', 'Optional', 'BaseModel', 'Field'] },
+  python: { field: (key) => (PLAIN.test(key) ? key : snake(key)), keywords: PYTHON_KEYWORDS, type: pascal, reserved: ['Any', 'Optional', 'List', 'Dict', 'dataclass', 'None', 'True', 'False'] },
+  pydantic: { field: (key) => (PLAIN.test(key) && !key.startsWith('_') ? key : snake(key)), keywords: set([...PYTHON_KEYWORDS, ...PYDANTIC_TAKEN].join(' ')), type: pascal, reserved: ['Any', 'Optional', 'BaseModel', 'Field', 'ConfigDict', 'None', 'True', 'False'] },
   java: { field: camel, keywords: JAVA_KEYWORDS, type: pascal, reserved: ['List', 'String', 'Object', 'Long', 'Double', 'Boolean', 'JsonProperty', 'Record'] },
   kotlin: { field: camel, keywords: KOTLIN_KEYWORDS, type: pascal, reserved: ['List', 'String', 'Long', 'Double', 'Boolean', 'Any', 'JsonElement', 'Serializable', 'SerialName'] },
-  csharp: { field: pascal, type: pascal, reserved: ['List', 'String', 'Object', 'JsonPropertyName'] },
+  // Properties named after object's own members would hide them (warning CS0108).
+  csharp: { field: pascal, keywords: set('Equals GetHashCode GetType MemberwiseClone ReferenceEquals ToString'), suffix: 'Value', type: pascal, reserved: ['List', 'String', 'Object', 'JsonPropertyName', 'JsonIgnore', 'JsonIgnoreCondition'] },
   swift: { field: camel, keywords: SWIFT_KEYWORDS, type: pascal, reserved: ['String', 'Int', 'Double', 'Bool', 'JSONValue', 'CodingKeys', 'Codable'] },
   dart: { field: camel, keywords: DART_KEYWORDS, type: pascal, reserved: ['List', 'Map', 'String', 'Object', 'Function', 'Type', 'Null', 'Never'] },
   zod: { field: (key) => key, type: pascal, reserved: ['z'], unions: true },
@@ -124,7 +133,7 @@ function buildModel(shape: Shape, rootName: string, spec: Spec): Model {
     const names = new Set<string>();
     for (const [key, prop] of object.props) {
       let field = spec.field(key);
-      if (spec.keywords?.has(field)) field = `${field}_`;
+      if (spec.keywords?.has(field)) field = `${field}${spec.suffix ?? '_'}`;
       if (field === name && spec === SPECS.csharp) field = `${field}Value`;
       const base = field;
       for (let n = 2; names.has(field); n++) field = `${base}${n}`;
@@ -230,8 +239,24 @@ function toPython(model: Model, rootName: string, pydantic: boolean): string {
     return `Optional[${name}]`;
   };
   let aliases = false;
+  let config = false;
+  const types = new Set(model.objects.map((object) => object.name));
   const blocks = postOrder(model).map((object) => {
-    const fields = pydantic ? object.fields : [...object.fields.filter((field) => !field.optional), ...object.fields.filter((field) => field.optional)];
+    let fields = pydantic ? object.fields : [...object.fields.filter((field) => !field.optional), ...object.fields.filter((field) => field.optional)];
+    if (pydantic) {
+      // A field named after one of the classes would rebind that name for the annotations after it.
+      const taken = new Set(fields.map((field) => field.name));
+      fields = fields.map((field) => {
+        if (!types.has(field.name)) return field;
+        let name = `${field.name}_`;
+        for (let n = 2; taken.has(name); n++) name = `${field.name}_${n}`;
+        taken.add(name);
+        return { ...field, name };
+      });
+    }
+    // Pydantic before 2.10 warns about any field starting with model_ unless told otherwise.
+    const modelPrefix = pydantic && fields.some((field) => field.name.startsWith('model_'));
+    if (modelPrefix) config = true;
     const lines = fields.map((field) => {
       let type = pyType(field.type);
       if (field.optional && type !== 'Any' && !type.startsWith('Optional[')) { optional = true; type = `Optional[${type}]`; }
@@ -242,6 +267,7 @@ function toPython(model: Model, rootName: string, pydantic: boolean): string {
       }
       return `    ${field.name}: ${type}${field.optional ? ' = None' : ''}${renamed ? `  # JSON key ${quote(field.key)}` : ''}`;
     });
+    if (modelPrefix) lines.unshift('    model_config = ConfigDict(protected_namespaces=())', '');
     return `${pydantic ? '' : '@dataclass\n'}class ${object.name}${pydantic ? '(BaseModel)' : ''}:\n${lines.length ? lines.join('\n') : '    pass'}`;
   });
   if (!rootIsObject(model, rootName)) blocks.push(`${rootName} = ${pyType(model.root)}`);
@@ -249,7 +275,7 @@ function toPython(model: Model, rootName: string, pydantic: boolean): string {
   const head = ['from __future__ import annotations'];
   const stdlib = [...(pydantic ? [] : ['from dataclasses import dataclass']), ...(typing.length ? [`from typing import ${typing.join(', ')}`] : [])];
   if (stdlib.length) head.push(stdlib.join('\n'));
-  if (pydantic) head.push(`from pydantic import BaseModel${aliases ? ', Field' : ''}`);
+  if (pydantic) head.push(`from pydantic import ${['BaseModel', config && 'ConfigDict', aliases && 'Field'].filter(Boolean).join(', ')}`);
   return `${head.join('\n\n')}\n\n\n${blocks.join('\n\n\n')}`;
 }
 
@@ -302,7 +328,8 @@ function toKotlin(model: Model, rootName: string): string {
       let type = ktType(field.type);
       if (field.optional && !type.endsWith('?')) type += '?';
       const lines: string[] = [];
-      if (field.name !== field.key) { renamed = true; lines.push(`    @SerialName(${quote(field.key)})`); }
+      // A Kotlin string template starts at "$", so the key's own dollar signs are escaped.
+      if (field.name !== field.key) { renamed = true; lines.push(`    @SerialName(${quote(field.key).replaceAll('$', '\\$')})`); }
       lines.push(`    val ${field.name}: ${type}${field.optional ? ' = null' : ''},`);
       return lines;
     });
@@ -327,14 +354,19 @@ function toCsharp(model: Model, rootName: string): string {
     const props = object.fields.map((field) => {
       let type = csType(field.type);
       if (field.optional && !type.endsWith('?')) type += '?';
-      return `    [JsonPropertyName(${quote(field.key)})]\n    public ${type} ${field.name} { get; set; }`;
+      // Under #nullable enable a non-null reference property needs an initialiser; the deserialiser fills it.
+      const reference = !type.endsWith('?') && !['long', 'double', 'bool'].includes(type);
+      // A key missing from some samples is left out again on the way back, as Go's omitempty does.
+      const omit = field.optional ? '\n    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]' : '';
+      return `    [JsonPropertyName(${quote(field.key)})]${omit}\n    public ${type} ${field.name} { get; set; }${reference ? ' = default!;' : ''}`;
     });
     return `public class ${object.name}\n{\n${props.join('\n\n')}${props.length ? '\n' : ''}}`;
   });
   if (!rootIsObject(model, rootName)) blocks.unshift(`// ${rootName}: ${csType(model.root)}`);
   const properties = model.objects.some((object) => object.fields.length > 0);
   const usings = [list && 'using System.Collections.Generic;', properties && 'using System.Text.Json.Serialization;'].filter(Boolean);
-  return [...(usings.length ? [usings.join('\n')] : []), ...blocks].join('\n\n');
+  // The ? on reference types means something only in a nullable context, so the file sets one itself.
+  return [...(properties ? ['#nullable enable'] : []), ...(usings.length ? [usings.join('\n')] : []), ...blocks].join('\n\n');
 }
 
 // ------------------------------------------------------------- Swift
@@ -559,7 +591,9 @@ export const jsonToCode: Engine = {
     if (!PLAIN.test(rootName)) throw new ToolError('rootName must be a plain identifier of letters, digits and underscores, such as Root or ApiResponse');
     if (spec.reserved.some((name) => name.toLowerCase() === rootName.toLowerCase())) throw new ToolError(`rootName "${rootName}" clashes with a name the ${language} output already uses; pick another`);
     const shape = empty();
-    observe(shape, parseJson(input));
+    parseJson(input);
+    // 1.0 in the sample means a float: an integer type would reject it on the way back in.
+    observe(shape, parseWithFloats(input));
     const model = buildModel(shape, rootName, spec);
     const printers: Record<Language, () => string> = {
       go: () => toGo(model, rootName),

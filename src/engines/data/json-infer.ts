@@ -19,8 +19,25 @@ export interface Shape {
 
 export const empty = (): Shape => ({ null: false, boolean: false, integer: false, fraction: false, string: false });
 
+/** A whole number written with a decimal point or exponent, such as 1.0 or 1e3, which typed languages read as floating point. */
+export class FloatLiteral {
+  readonly value: number;
+  constructor(value: number) {
+    this.value = value;
+  }
+}
+
+/** Parse already-checked JSON, keeping 1.0 and 1e3 apart from 1 where the runtime shows each number's source text. */
+export function parseWithFloats(input: string): unknown {
+  type Context = { source?: string };
+  const reviver = (_key: string, value: unknown, context?: Context) =>
+    typeof value === 'number' && Number.isInteger(value) && /[.eE]/.test(context?.source ?? '') ? new FloatLiteral(value) : value;
+  return JSON.parse(input, reviver as (key: string, value: unknown) => unknown);
+}
+
 export function observe(shape: Shape, value: unknown): void {
   if (value === null) shape.null = true;
+  else if (value instanceof FloatLiteral) shape.fraction = true;
   else if (typeof value === 'boolean') shape.boolean = true;
   else if (typeof value === 'number') {
     if (Number.isInteger(value)) shape.integer = true;

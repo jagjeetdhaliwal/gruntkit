@@ -597,3 +597,41 @@ test('json-to-* type names never clash, and nested arrays and nulls are typed', 
   await assert.rejects(call('json-to-kotlin', { input: '{}', rootName: 'List' }), /clashes/);
   await assert.rejects(call('json-to-go', { input: '{' }), ToolError);
 });
+
+// Each of these failed to compile, or failed to read the sample back, with the real toolchain
+// (Kotlin 2.4 + kotlinx.serialization 1.13, .NET 8 System.Text.Json, Pydantic 2.14).
+test('json-to-* read 1.0 and 1e3 as floating point, since an integer type rejects them', async () => {
+  const input = '{"a":1.0,"b":1e3,"c":1,"d":[2,2.0]}';
+  assert.match(await text('json-to-kotlin', { input }), /val a: Double,\n {4}val b: Double,\n {4}val c: Long,\n {4}val d: List<Double>,/);
+  assert.match(await text('json-to-csharp', { input }), /public double A \{ get; set; \}[^]*public double B[^]*public long C/);
+  assert.match(await text('json-to-pydantic', { input }), /a: float\n {4}b: float\n {4}c: int/);
+  assert.match(await text('json-to-go', { input }), /A float64/);
+  // JSON Schema keeps 1.0 an integer, as the spec says.
+  assert.match(await text('json-schema', { input: '{"a":1.0}' }), /"type": "integer"/);
+});
+
+test('json-to-kotlin escapes a dollar sign in a serial name', async () => {
+  assert.match(await text('json-to-kotlin', { input: '{"$ref":"x","a$b":1}' }), /@SerialName\("\\\$ref"\)\n {4}val ref: String,\n {4}@SerialName\("a\\\$b"\)/);
+});
+
+test('json-to-csharp compiles cleanly under #nullable enable and leaves missing keys out on the way back', async () => {
+  const out = await text('json-to-csharp', { input: '{"rows":[{"id":1,"name":"a","toString":"t","jsonIgnore":{"x":1}},{"id":2}]}' });
+  assert.match(out, /^#nullable enable\n/);
+  assert.match(out, /public List<RowsItem> Rows \{ get; set; \} = default!;/);
+  assert.match(out, /public long Id \{ get; set; \}\n/);
+  assert.match(out, /\[JsonPropertyName\("name"\)\]\n {4}\[JsonIgnore\(Condition = JsonIgnoreCondition\.WhenWritingNull\)\]\n {4}public string\? Name \{ get; set; \}\n/);
+  assert.match(out, /public string\? ToStringValue/);
+  assert.match(out, /public JsonIgnore2\? JsonIgnore/);
+});
+
+test('json-to-pydantic renames fields that would break or shadow the model', async () => {
+  const out = await text('json-to-pydantic', { input: '{"rows":[{"Field":1,"float":1.5,"Address":{"k":1},"model_dump":2,"model_name":"m","none":{"z":1}},{}]}' });
+  assert.match(out, /from pydantic import BaseModel, ConfigDict, Field\n/);
+  assert.match(out, /Field_: Optional\[int\] = Field\(default=None, alias="Field"\)/);
+  assert.match(out, /float_: Optional\[float\] = Field\(default=None, alias="float"\)/);
+  assert.match(out, /Address_: Optional\[Address\] = Field\(default=None, alias="Address"\)/);
+  assert.match(out, /model_dump_: Optional\[int\] = Field\(default=None, alias="model_dump"\)/);
+  assert.match(out, / {4}model_config = ConfigDict\(protected_namespaces=\(\)\)\n\n {4}Field_/);
+  assert.match(out, /model_name: Optional\[str\] = None/);
+  assert.match(out, /class None2\(BaseModel\)/);
+});
