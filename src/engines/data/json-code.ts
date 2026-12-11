@@ -9,7 +9,9 @@ export const CODE_LANGUAGES = ['go', 'rust', 'python', 'pydantic', 'java', 'kotl
 type Language = (typeof CODE_LANGUAGES)[number];
 
 type Base =
-  | { k: 'string' } | { k: 'int' } | { k: 'float' } | { k: 'bool' }
+  | { k: 'string' } | { k: 'int' } | { k: 'bool' }
+  /** `big`: integers beyond 64 bits were seen among the fractions, which an exact JSON reader hands over as big integers. */
+  | { k: 'float'; big?: true }
   /** Integers beyond the signed 64-bit range, with the smallest and largest seen. */
   | { k: 'bigint'; min: bigint; max: bigint }
   /** Nothing known, or several kinds of value; `options` lists them when the language can say "one of". */
@@ -122,7 +124,7 @@ function buildModel(shape: Shape, rootName: string, spec: Spec): Model {
   const typeOf = (here: Shape, hint: string, parent: ObjectType | undefined): TypeRef => {
     const kinds: Base[] = [];
     if (here.string) kinds.push({ k: 'string' });
-    if (here.fraction) kinds.push({ k: 'float' });
+    if (here.fraction) kinds.push(here.big ? { k: 'float', big: true } : { k: 'float' });
     else if (here.big) kinds.push({ k: 'bigint', ...here.big });
     else if (here.integer) kinds.push({ k: 'int' });
     if (here.boolean) kinds.push({ k: 'bool' });
@@ -569,12 +571,176 @@ const SWIFT_JSON_VALUE = `enum JSONValue: Codable {
     }
 }`;
 
+/**
+ * Codable cannot carry a number's digits: JSONDecoder reads one only into a fixed-size type (Decimal keeps 38
+ * digits and rounds the rest away), and JSONEncoder writes nothing but those. So decode() first quotes, behind a
+ * mark made for that call, each integer at the paths the sample had big ones at (a tokenizer that steps over
+ * strings, not a pattern), and init(from:) takes the digits back out of the string; encode() has each value
+ * written as a marked string and then unquotes those marks, leaving bare numbers.
+ */
+const swiftBigInt = (paths: string) => `/// An integer of any size, kept as its exact decimal digits (hand \`description\` to a big-number library for arithmetic).
+/// Read and write it with JSONBigInt.decode and JSONBigInt.encode: on its own JSONDecoder or JSONEncoder
+/// handles only values that fit in Int64, and throws on the rest instead of rounding them.
+struct JSONBigInt: Codable, Hashable, Sendable, CustomStringConvertible, ExpressibleByIntegerLiteral {
+    /// The digits, with a leading "-" when negative.
+    let description: String
+
+    /// Nil unless the text is a JSON integer, such as "-12345678901234567890".
+    init?(_ text: String) {
+        let digits = text.hasPrefix("-") ? text.utf8.dropFirst() : text.utf8[...]
+        guard let first = digits.first, digits.allSatisfy({ $0 >= 0x30 && $0 <= 0x39 }), first != 0x30 || digits.count == 1 else { return nil }
+        description = text == "-0" ? "0" : text
+    }
+
+    init(_ value: Int64) { description = String(value) }
+    init(integerLiteral value: Int64) { self.init(value) }
+
+    /// Where the big integers sit in the JSON: the object keys down to each one, with nil for an array element.
+    static let paths: [[String?]] = ${paths}
+
+    private static let markKey = CodingUserInfoKey(rawValue: "JSONBigInt.mark")!
+
+    /// JSONDecoder.decode, with each integer at \`paths\` read exactly.
+    static func decode<T: Decodable>(_ type: T.Type, from data: Data, decoder: JSONDecoder = JSONDecoder()) throws -> T {
+        let mark = "JSONBigInt:\\(UUID().uuidString):"
+        let userInfo = decoder.userInfo
+        defer { decoder.userInfo = userInfo }
+        decoder.userInfo[markKey] = mark
+        return try decoder.decode(type, from: quoteIntegers(in: data, mark: mark))
+    }
+
+    /// JSONEncoder.encode, with each JSONBigInt written as a bare number.
+    static func encode<T: Encodable>(_ value: T, encoder: JSONEncoder = JSONEncoder()) throws -> Data {
+        let mark = "JSONBigInt:\\(UUID().uuidString):"
+        let userInfo = encoder.userInfo
+        defer { encoder.userInfo = userInfo }
+        encoder.userInfo[markKey] = mark
+        return unquoteIntegers(in: try encoder.encode(value), mark: mark)
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let mark = decoder.userInfo[JSONBigInt.markKey] as? String {
+            let text = try container.decode(String.self)
+            guard text.hasPrefix(mark), let value = JSONBigInt(String(text.dropFirst(mark.count))) else {
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "Expected an integer")
+            }
+            self = value
+        } else if let value = try? container.decode(Int64.self) {
+            self.init(value)
+        } else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Expected an integer; one beyond 64 bits needs JSONBigInt.decode")
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        if let mark = encoder.userInfo[JSONBigInt.markKey] as? String {
+            try container.encode(mark + description)
+        } else if let value = Int64(description) {
+            try container.encode(value)
+        } else {
+            throw EncodingError.invalidValue(self, EncodingError.Context(codingPath: encoder.codingPath, debugDescription: "An integer beyond 64 bits needs JSONBigInt.encode"))
+        }
+    }
+
+    /// Copies the JSON, quoting each integer at \`paths\` behind the mark; strings are stepped over whole.
+    private static func quoteIntegers(in data: Data, mark: String) -> Data {
+        let bytes = [UInt8](data)
+        var out = [UInt8]()
+        out.reserveCapacity(bytes.count + 64)
+        var path: [String?] = []
+        var inObject: [Bool] = []
+        var keyNext = false
+        var i = 0
+        while i < bytes.count {
+            let byte = bytes[i]
+            if byte == 0x22 {
+                let start = i
+                i += 1
+                while i < bytes.count && bytes[i] != 0x22 { i += bytes[i] == 0x5C ? 2 : 1 }
+                i = min(i + 1, bytes.count)
+                let string = bytes[start..<i]
+                if keyNext && !path.isEmpty {
+                    path[path.count - 1] = string.contains(0x5C)
+                        ? try? JSONDecoder().decode(String.self, from: Data(string))
+                        : String(decoding: string.dropFirst().dropLast(), as: UTF8.self)
+                    keyNext = false
+                }
+                out.append(contentsOf: string)
+                continue
+            }
+            if byte == 0x2D || (byte >= 0x30 && byte <= 0x39) {
+                let start = i
+                while i < bytes.count && (bytes[i] == 0x2B || bytes[i] == 0x2D || bytes[i] == 0x2E || bytes[i] == 0x45 || bytes[i] == 0x65 || (bytes[i] >= 0x30 && bytes[i] <= 0x39)) { i += 1 }
+                let number = bytes[start..<i]
+                if !number.contains(where: { $0 == 0x2E || $0 == 0x45 || $0 == 0x65 }) && paths.contains(path) {
+                    out.append(0x22)
+                    out.append(contentsOf: mark.utf8)
+                    out.append(contentsOf: number)
+                    out.append(0x22)
+                } else {
+                    out.append(contentsOf: number)
+                }
+                continue
+            }
+            switch byte {
+            case 0x7B: path.append(nil); inObject.append(true); keyNext = true
+            case 0x5B: path.append(nil); inObject.append(false); keyNext = false
+            case 0x7D, 0x5D: if !path.isEmpty { path.removeLast(); inObject.removeLast() }; keyNext = false
+            case 0x2C: keyNext = inObject.last ?? false
+            default: break
+            }
+            out.append(byte)
+            i += 1
+        }
+        return Data(out)
+    }
+
+    /// Copies the JSON, writing each string that starts with the mark as the bare integer after it.
+    private static func unquoteIntegers(in data: Data, mark: String) -> Data {
+        let bytes = [UInt8](data)
+        let quotedMark = [0x22] + Array(mark.utf8)
+        var out = [UInt8]()
+        out.reserveCapacity(bytes.count)
+        var i = 0
+        while i < bytes.count {
+            guard bytes[i] == 0x22 else { out.append(bytes[i]); i += 1; continue }
+            let start = i
+            i += 1
+            while i < bytes.count && bytes[i] != 0x22 { i += bytes[i] == 0x5C ? 2 : 1 }
+            i = min(i + 1, bytes.count)
+            let string = bytes[start..<i]
+            out.append(contentsOf: string.starts(with: quotedMark) ? string.dropFirst(quotedMark.count).dropLast() : string)
+        }
+        return Data(out)
+    }
+}`;
+
+/** A Swift string literal. */
+const swiftString = (text: string) => `"${text.replace(/[\\"]/g, '\\$&').replace(/[\u0000-\u001f\u007f]/g, (c) => `\\u{${c.charCodeAt(0).toString(16)}}`)}"`;
+
+/** Where the big integers sit: the object keys down to each one, with null for an array element. */
+function bigPaths(model: Model): (string | null)[][] {
+  const byName = new Map(model.objects.map((object) => [object.name, object]));
+  const out: (string | null)[][] = [];
+  const walk = (type: TypeRef, path: (string | null)[]) => {
+    const b = type.base;
+    if (b.k === 'bigint') out.push(path);
+    else if (b.k === 'array') walk(b.item, [...path, null]);
+    else if (b.k === 'object') for (const field of byName.get(b.name)!.fields) walk(field.type, [...path, field.key]);
+    else if (b.k === 'any') for (const option of b.options) walk(option, path);
+  };
+  walk(model.root, []);
+  return out;
+}
+
 function toSwift(model: Model, rootName: string): string {
   let anyUsed = false;
   const swType = (type: TypeRef): string => {
     const b = type.base;
     if (b.k === 'any') anyUsed = true;
-    const name = b.k === 'any' ? 'JSONValue' : b.k === 'string' ? 'String' : b.k === 'int' || b.k === 'bigint' ? 'Int' : b.k === 'float' ? 'Double' : b.k === 'bool' ? 'Bool' : b.k === 'object' ? b.name : `[${swType(b.item)}]`;
+    const name = b.k === 'any' ? 'JSONValue' : b.k === 'string' ? 'String' : b.k === 'int' ? 'Int' : b.k === 'bigint' ? 'JSONBigInt' : b.k === 'float' ? 'Double' : b.k === 'bool' ? 'Bool' : b.k === 'object' ? b.name : `[${swType(b.item)}]`;
     return type.nullable ? `${name}?` : name;
   };
   const blocks = model.objects.map((object) => {
@@ -592,16 +758,86 @@ function toSwift(model: Model, rootName: string): string {
   });
   if (!rootIsObject(model, rootName)) blocks.unshift(`typealias ${rootName} = ${swType(model.root)}`);
   if (anyUsed) blocks.push(SWIFT_JSON_VALUE);
+  if (usesType(model, isBig)) {
+    const paths = bigPaths(model).map((path) => `        [${path.map((key) => (key === null ? 'nil' : swiftString(key))).join(', ')}],`);
+    blocks.unshift('import Foundation');
+    blocks.push(swiftBigInt(`[\n${paths.join('\n')}\n    ]`));
+  }
   return blocks.join('\n\n');
 }
 
 // ------------------------------------------------------------- Dart
 
+/**
+ * jsonDecode reads a big integer as a rounded double, and no reviver sees the source text, so jsonDecodeExact first
+ * quotes (behind a mark made for that call) each integer literal an int cannot hold exactly, stepping over strings,
+ * and its reviver turns those marked strings into BigInt. jsonEncodeExact writes each BigInt as a marked string and
+ * then unquotes the marks, so the numbers come out bare.
+ */
+const DART_BIG_INT = `/// jsonDecode, except that each integer an int cannot hold exactly comes back as a BigInt.
+dynamic jsonDecodeExact(String source) {
+  final mark = _bigIntMark();
+  return jsonDecode(_quoteBigIntegers(source, mark),
+      reviver: (key, value) => value is String && value.startsWith(mark) ? BigInt.parse(value.substring(mark.length)) : value);
+}
+
+/// jsonEncode, except that each BigInt is written as a bare JSON number.
+String jsonEncodeExact(Object? value, {String? indent}) {
+  final mark = _bigIntMark();
+  final encoder = JsonEncoder.withIndent(indent, (object) => object is BigInt ? '$mark$object' : (object as dynamic).toJson());
+  return encoder.convert(value).replaceAllMapped(RegExp('"$mark(-?[0-9]+)"'), (match) => match[1]!);
+}
+
+/// A string no JSON text will hold by chance (128 random bits), made anew for each call.
+String _bigIntMark() {
+  final random = Random.secure();
+  return 'bigint:\${List.generate(8, (_) => random.nextInt(0x10000).toRadixString(16).padLeft(4, '0')).join()}:';
+}
+
+/// Copies the JSON, quoting behind the mark each integer literal an int cannot hold exactly; strings are stepped over whole.
+String _quoteBigIntegers(String source, String mark) {
+  final out = StringBuffer();
+  var copied = 0;
+  var i = 0;
+  while (i < source.length) {
+    final c = source.codeUnitAt(i);
+    if (c == 0x22) {
+      for (i++; i < source.length && source.codeUnitAt(i) != 0x22; i++) {
+        if (source.codeUnitAt(i) == 0x5C) {
+          i++;
+        }
+      }
+      i++;
+    } else if (c == 0x2D || (c >= 0x30 && c <= 0x39)) {
+      final start = i;
+      while (i < source.length && '+-.eE0123456789'.contains(source[i])) {
+        i++;
+      }
+      final number = source.substring(start, i);
+      if (!number.contains(RegExp('[.eE]')) && number != '-0' && int.tryParse(number)?.toString() != number) {
+        out
+          ..write(source.substring(copied, start))
+          ..write('"$mark$number"');
+        copied = i;
+      }
+    } else {
+      i++;
+    }
+  }
+  return (out..write(source.substring(copied))).toString();
+}`;
+
+const DART_BIG_INT_READ = 'BigInt _bigIntFromJson(Object? value) => value is BigInt ? value : BigInt.from(value as int);';
+const DART_DOUBLE_READ = 'double _doubleFromJson(Object? value) => value is BigInt ? value.toDouble() : (value as num).toDouble();';
+
 function toDart(model: Model, rootName: string): string {
+  const big = usesType(model, isBig);
+  let bigRead = false;
+  let doubleRead = false;
   const dartType = (type: TypeRef): string => {
     const b = type.base;
     if (b.k === 'any') return 'dynamic';
-    const name = b.k === 'string' ? 'String' : b.k === 'int' || b.k === 'bigint' ? 'int' : b.k === 'float' ? 'double' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `List<${dartType(b.item)}>`;
+    const name = b.k === 'string' ? 'String' : b.k === 'int' ? 'int' : b.k === 'bigint' ? 'BigInt' : b.k === 'float' ? 'double' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : `List<${dartType(b.item)}>`;
     return type.nullable ? `${name}?` : name;
   };
   const literal = (text: string) => `'${text.replace(/[\\'$]/g, '\\$&').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}'`;
@@ -610,8 +846,11 @@ function toDart(model: Model, rootName: string): string {
     let inner: string;
     if (b.k === 'any') return value;
     if (b.k === 'string') inner = `${value} as String`;
-    else if (b.k === 'int' || b.k === 'bigint') inner = `${value} as int`;
+    else if (b.k === 'int') inner = `${value} as int`;
+    else if (b.k === 'bigint') { bigRead = true; inner = `_bigIntFromJson(${value})`; }
     else if (b.k === 'bool') inner = `${value} as bool`;
+    // jsonDecodeExact hands over a big integer in a field of fractions as a BigInt.
+    else if (b.k === 'float' && b.big && big) { doubleRead = true; inner = `_doubleFromJson(${value})`; }
     else if (b.k === 'float') inner = `(${value} as num).toDouble()`;
     else if (b.k === 'object') inner = `${b.name}.fromJson(${value} as Map<String, dynamic>)`;
     else {
@@ -653,12 +892,44 @@ function toDart(model: Model, rootName: string): string {
     return `class ${name} {\n${declarations}\n\n${constructor}\n\n${factory}\n\n${method}\n}`;
   });
   if (!rootIsObject(model, rootName)) blocks.unshift(`typedef ${rootName} = ${dartType(model.root)};`);
+  if (big) {
+    blocks.unshift("import 'dart:convert';\nimport 'dart:math';");
+    blocks.push(DART_BIG_INT, ...(bigRead ? [DART_BIG_INT_READ] : []), ...(doubleRead ? [DART_DOUBLE_READ] : []));
+  }
   return blocks.join('\n\n');
 }
 
 // ------------------------------------------------------------- Zod
 
+/**
+ * JSON.parse rounds a big integer to a double before any reviver runs, but the reviver's third argument carries the
+ * number's source text (JSON.parse source text access), from which parseJson makes an exact bigint. stringifyJson
+ * writes a bigint with JSON.rawJSON, or where that is missing as a marked string whose quotes it then removes.
+ */
+const ZOD_BIG_INT = `/** JSON.parse, except that each integer beyond Number.MAX_SAFE_INTEGER comes back as an exact bigint. */
+export function parseJson(text: string): unknown {
+  return JSON.parse(text, (_key, value: unknown, context?: { source?: string }) => {
+    if (typeof value !== 'number' || !Number.isInteger(value) || Number.isSafeInteger(value)) return value;
+    if (context?.source === undefined) throw new Error('parseJson needs a JSON.parse that passes the source text to the reviver (Node 21+, current browsers)');
+    return /^-?\\d+$/.test(context.source) ? BigInt(context.source) : value;
+  });
+}
+
+/** JSON.stringify, except that each bigint is written as a bare JSON number. */
+export function stringifyJson(value: unknown, space?: string | number): string {
+  const rawJSON = (JSON as unknown as { rawJSON?: (text: string) => unknown }).rawJSON;
+  if (rawJSON) return JSON.stringify(value, (_key, item: unknown) => (typeof item === 'bigint' ? rawJSON(item.toString()) : item), space);
+  // Without JSON.rawJSON: write each bigint as a string behind a mark made for this call, then unquote the marks.
+  const mark = \`bigint:\${Math.random().toString(36).slice(2)}\${Date.now().toString(36)}:\`;
+  const text = JSON.stringify(value, (_key, item: unknown) => (typeof item === 'bigint' ? mark + item.toString() : item), space);
+  return text.replace(new RegExp(\`"\${mark}(-?\\\\d+)"\`, 'g'), '$1');
+}
+
+/** An integer of any size as a bigint: parseJson gives a bigint for each one beyond 2^53, and a number for the rest. */
+export const JsonBigInt = z.union([z.bigint(), z.number().int().transform((value) => BigInt(value))]);`;
+
 function toZod(model: Model, rootName: string): string {
+  const big = usesType(model, isBig);
   const schema = (type: TypeRef): string => {
     const b = type.base;
     let text: string;
@@ -666,7 +937,10 @@ function toZod(model: Model, rootName: string): string {
       if (b.options.length) text = `z.union([${b.options.map(schema).join(', ')}])`;
       else return type.nullable ? 'z.null()' : 'z.unknown()';
     } else if (b.k === 'string') text = 'z.string()';
-    else if (b.k === 'int' || b.k === 'bigint') text = 'z.number().int()';
+    else if (b.k === 'int') text = 'z.number().int()';
+    else if (b.k === 'bigint') text = 'JsonBigInt';
+    // parseJson hands over a big integer among the fractions as a bigint; as a number it is rounded, as JSON.parse would.
+    else if (b.k === 'float' && b.big && big) text = 'z.union([z.number(), z.bigint().transform(Number)])';
     else if (b.k === 'float') text = 'z.number()';
     else if (b.k === 'bool') text = 'z.boolean()';
     else if (b.k === 'object') text = b.name;
@@ -679,45 +953,164 @@ function toZod(model: Model, rootName: string): string {
     return `export const ${object.name} = z.object({${body.length ? `\n${body.join('\n')}\n` : ''}});\nexport type ${object.name} = z.infer<typeof ${object.name}>;`;
   });
   if (!rootIsObject(model, rootName)) blocks.push(`export const ${rootName} = ${schema(model.root)};\nexport type ${rootName} = z.infer<typeof ${rootName}>;`);
-  return [`import { z } from 'zod';`, ...blocks].join('\n\n');
+  return [`import { z } from 'zod';`, ...(big ? [ZOD_BIG_INT] : []), ...blocks].join('\n\n');
 }
 
 // ------------------------------------------------------------- PHP
 
+/**
+ * json_decode keeps a big integer's digits as a string when given JSON_BIGINT_AS_STRING, so those fields are
+ * numeric strings. json_encode would quote them again, so in a file that has them each class also gets
+ * jsonSerialize(), which wraps each one in a JsonBigInt; that serialises as a string behind a mark made for the
+ * call, and JsonBigInt::encode() then unquotes the marks.
+ */
+const phpBigInt = (toFloat: boolean) => `/**
+ * Integers beyond 64 bits, kept exact as numeric strings of their digits (ready for bcmath or GMP).
+ * Read the JSON with JsonBigInt::decode(), which is json_decode() with JSON_BIGINT_AS_STRING, and write it with
+ * JsonBigInt::encode() or toJson(), which put these integers back as bare numbers.
+ */
+final class JsonBigInt implements \\JsonSerializable
+{
+    private static ?string $mark = null;
+
+    /** @param numeric-string $digits */
+    public function __construct(public readonly string $digits)
+    {
+        if (preg_match('/^-?(?:0|[1-9][0-9]*)$/', $digits) !== 1) {
+            throw new \\UnexpectedValueException("Not an integer: $digits");
+        }
+    }
+
+    public static function decode(string $json): mixed
+    {
+        return json_decode($json, true, 512, JSON_BIGINT_AS_STRING | JSON_THROW_ON_ERROR);
+    }
+
+    /** json_encode(), except that each JsonBigInt is written as a bare number. */
+    public static function encode(mixed $value, int $flags = 0): string
+    {
+        $mark = self::$mark = 'JsonBigInt:' . bin2hex(random_bytes(16)) . ':';
+        try {
+            $json = json_encode($value, $flags | JSON_THROW_ON_ERROR);
+        } finally {
+            self::$mark = null;
+        }
+        return preg_replace('/"' . $mark . '(-?[0-9]+)"/', '$1', $json);
+    }
+
+    /** A decoded integer as its exact digits: an int, or the string JSON_BIGINT_AS_STRING made of a larger one. */
+    public static function read(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        if (is_int($value)) {
+            return (string) $value;
+        }
+        if (is_string($value) && preg_match('/^-?(?:0|[1-9][0-9]*)$/', $value) === 1) {
+            return $value;
+        }
+        throw new \\UnexpectedValueException('Expected an integer; decode with JsonBigInt::decode() so integers beyond 64 bits stay exact');
+    }
+${toFloat ? `
+    /** A number for a float property; JSON_BIGINT_AS_STRING leaves a big integer among them as a string. */
+    public static function toFloat(mixed $value): ?float
+    {
+        return is_string($value) ? (float) $value : $value;
+    }
+` : ''}
+    /** The digits wrapped for encode(), which writes them as a bare number; null stays null. */
+    public static function write(?string $digits): ?self
+    {
+        return $digits === null ? null : new self($digits);
+    }
+
+    public function jsonSerialize(): string
+    {
+        if (self::$mark === null) {
+            throw new \\LogicException('Write with JsonBigInt::encode() or toJson() so integers beyond 64 bits come out as bare numbers');
+        }
+        return self::$mark . $this->digits;
+    }
+}`;
+
 function toPhp(model: Model, rootName: string): string {
+  const big = usesType(model, isBig);
+  let toFloat = false;
+  const floatBig = (type: TypeRef) => type.base.k === 'float' && !!type.base.big && big;
+  /** Values fromArray() has to convert. */
+  const converts = (type: TypeRef): boolean => type.base.k === 'object' || isBig(type) || floatBig(type) || (type.base.k === 'array' && converts(type.base.item));
   const phpType = (type: TypeRef): string => {
     const b = type.base;
     if (b.k === 'any') return 'mixed';
-    const name = b.k === 'string' ? 'string' : b.k === 'int' || b.k === 'bigint' ? 'int' : b.k === 'float' ? 'float' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : 'array';
+    const name = b.k === 'string' || b.k === 'bigint' ? 'string' : b.k === 'int' ? 'int' : b.k === 'float' ? 'float' : b.k === 'bool' ? 'bool' : b.k === 'object' ? b.name : 'array';
     return type.nullable ? `?${name}` : name;
   };
   const docType = (type: TypeRef): string => {
     const b = type.base;
-    const name = b.k === 'any' ? 'mixed' : b.k === 'array' ? `list<${docType(b.item)}>` : phpType({ base: b, nullable: false });
+    const name = b.k === 'any' ? 'mixed' : b.k === 'array' ? `list<${docType(b.item)}>` : b.k === 'bigint' ? 'numeric-string' : phpType({ base: b, nullable: false });
     return type.nullable && b.k !== 'any' ? `${name}|null` : name;
   };
   const read = (type: TypeRef, value: string, depth: number): string => {
     const b = type.base;
+    // Both pass null through.
+    if (isBig(type)) return `JsonBigInt::read(${value})`;
+    if (floatBig(type)) { toFloat = true; return `JsonBigInt::toFloat(${value})`; }
     let inner: string;
     if (b.k === 'object') inner = `${b.name}::fromArray(${value})`;
-    else if (b.k === 'array' && hasObject(b.item)) {
-      const v = `$v${depth || ''}`;
-      const q = b.item.nullable ? '?' : '';
-      const returns = b.item.base.k === 'object' ? b.item.base.name : 'array';
-      inner = `array_map(static fn (${q}array ${v}): ${q}${returns} => ${read(b.item, v, depth + 1)}, ${value})`;
+    else if (b.k === 'array' && converts(b.item)) {
+      if (isBig(b.item)) inner = `array_map(JsonBigInt::read(...), ${value})`;
+      else if (floatBig(b.item)) { toFloat = true; inner = `array_map(JsonBigInt::toFloat(...), ${value})`; }
+      else {
+        const v = `$v${depth || ''}`;
+        const q = b.item.nullable ? '?' : '';
+        const returns = b.item.base.k === 'object' ? b.item.base.name : 'array';
+        inner = `array_map(static fn (${q}array ${v}): ${q}${returns} => ${read(b.item, v, depth + 1)}, ${value})`;
+      }
     } else return value;
     return type.nullable ? `${value} === null ? null : ${inner}` : inner;
   };
+  /** The value jsonSerialize() writes: big integers wrapped in JsonBigInt, the rest as they are (objects serialise themselves). */
+  const write = (type: TypeRef, value: string, depth: number): string => {
+    const b = type.base;
+    if (isBig(type)) return `JsonBigInt::write(${value})`;
+    if (b.k !== 'array' || !usesType({ objects: [], root: b.item }, isBig)) return value;
+    let inner: string;
+    if (isBig(b.item)) inner = `array_map(JsonBigInt::write(...), ${value})`;
+    else {
+      const v = `$v${depth || ''}`;
+      const q = b.item.nullable ? '?' : '';
+      inner = `array_map(static fn (${q}array ${v}): ${q}array => ${write(b.item, v, depth + 1)}, ${value})`;
+    }
+    return type.nullable ? `${value} === null ? null : ${inner}` : inner;
+  };
+  const serialize = (object: ObjectType): string => {
+    if (!big) return '';
+    const lead: string[] = [];
+    const rest: string[] = [];
+    for (const field of object.fields) {
+      const key = phpString(field.key);
+      const value = write(field.optional ? { ...field.type, nullable: false } : field.type, `$this->${field.name}`, 0);
+      if (field.optional) rest.push(`        if ($this->${field.name} !== null) {\n            $data[${key}] = ${value};\n        }`);
+      else if (rest.length) rest.push(`        $data[${key}] = ${value};`);
+      else lead.push(`            ${key} => ${value},`);
+    }
+    const body = object.fields.length === 0
+      ? '        return new \\stdClass();'
+      : `        $data = [${lead.length ? `\n${lead.join('\n')}\n        ` : ''}];\n${rest.map((line) => `${line}\n`).join('')}        return (object) $data;`;
+    return `\n\n    public function jsonSerialize(): \\stdClass\n    {\n${body}\n    }\n\n    public function toJson(int $flags = 0): string\n    {\n        return JsonBigInt::encode($this, $flags);\n    }`;
+  };
   const blocks = postOrder(model).map((object) => {
+    const head = `final class ${object.name}${big ? ' implements \\JsonSerializable' : ''}\n{\n`;
     const fields = [...object.fields.filter((field) => !field.optional), ...object.fields.filter((field) => field.optional)];
     if (fields.length === 0) {
-      return `final class ${object.name}\n{\n    public static function fromArray(array $data): self\n    {\n        return new self();\n    }\n}`;
+      return `${head}    public static function fromArray(array $data): self\n    {\n        return new self();\n    }${serialize(object)}\n}`;
     }
     const docs: string[] = [];
     const params = fields.map((field) => {
       let type = phpType(field.type);
       if (field.optional && type !== 'mixed' && !type.startsWith('?')) type = `?${type}`;
-      if (field.type.base.k === 'array') docs.push(`     * @param ${docType(field.optional ? { ...field.type, nullable: true } : field.type)} $${field.name}`);
+      if (field.type.base.k === 'array' || isBig(field.type)) docs.push(`     * @param ${docType(field.optional ? { ...field.type, nullable: true } : field.type)} $${field.name}`);
       return `        public ${type} $${field.name}${field.optional ? ' = null' : ''},`;
     });
     const doc = docs.length ? `    /**\n${docs.join('\n')}\n     */\n` : '';
@@ -725,13 +1118,14 @@ function toPhp(model: Model, rootName: string): string {
       const source = `$data[${phpString(field.key)}]`;
       if (field.optional) {
         const type = { ...field.type, nullable: true };
-        return `            ${field.name}: ${hasObject(field.type) ? `isset(${source}) ? ${read({ ...type, nullable: false }, source, 0)} : null` : `${source} ?? null`},`;
+        return `            ${field.name}: ${converts(field.type) ? `isset(${source}) ? ${read({ ...type, nullable: false }, source, 0)} : null` : `${source} ?? null`},`;
       }
       return `            ${field.name}: ${read(field.type, source, 0)},`;
     });
-    return `final class ${object.name}\n{\n${doc}    public function __construct(\n${params.join('\n')}\n    ) {\n    }\n\n    public static function fromArray(array $data): self\n    {\n        return new self(\n${args.join('\n')}\n        );\n    }\n}`;
+    return `${head}${doc}    public function __construct(\n${params.join('\n')}\n    ) {\n    }\n\n    public static function fromArray(array $data): self\n    {\n        return new self(\n${args.join('\n')}\n        );\n    }${serialize(object)}\n}`;
   });
   if (!rootIsObject(model, rootName)) blocks.unshift(`// ${rootName}: ${docType(model.root)}`);
+  if (big) blocks.push(phpBigInt(toFloat));
   return ['<?php', 'declare(strict_types=1);', ...blocks].join('\n\n');
 }
 
@@ -763,11 +1157,16 @@ export const jsonToCode: Engine = {
     const shape = empty();
     observe(shape, parsed);
     let model = buildModel(shape, rootName, spec);
-    // Languages without a big-integer mapping keep their integer type and say what it cannot hold.
-    const bigHint = BIG_HINTS[lang];
     const keys = bigKeys(model);
-    const note = bigHint && keys.length ? `${lang === 'python' || lang === 'pydantic' ? '#' : '//'} Note: ${keys.join(', ')} ${keys.length > 1 ? 'hold' : 'holds'} integers beyond 64 bits; ${bigHint}.` : '';
-    if (bigHint !== undefined) model = mapTypes(model, (base) => (base.k === 'bigint' ? { k: 'int' } : base));
+    // The helper written out for big integers takes a name, which the rest of the output then cannot use.
+    const helper = BIG_HELPERS[lang];
+    if (helper && keys.length) {
+      if (rootName.toLowerCase() === helper.name.toLowerCase()) throw new ToolError(`rootName "${rootName}" clashes with ${helper.name}, which the ${language} output uses for integers beyond 64 bits; pick another`);
+      model = buildModel(shape, rootName, { ...spec, reserved: [...spec.reserved, helper.name] });
+    }
+    const note = helper && keys.length ? `// Integers beyond 64 bits in ${keys.join(', ')} ${helper.note(rootName)}.` : '';
+    // Python's int has no limit, so it needs neither a big-integer type nor a note.
+    if (lang === 'python' || lang === 'pydantic') model = mapTypes(model, (base) => (base.k === 'bigint' ? { k: 'int' } : base));
     const printers: Record<Language, () => string> = {
       go: () => toGo(model, rootName),
       rust: () => toRust(model, rootName),
@@ -787,12 +1186,13 @@ export const jsonToCode: Engine = {
   },
 };
 
-/** Where the language's integer type is used for integers beyond 64 bits: what goes wrong ("" when nothing does). */
-const BIG_HINTS: Partial<Record<Language, string>> = {
-  python: '',
-  pydantic: '',
-  swift: 'Int cannot hold them, so JSONDecoder rejects them',
-  dart: 'int cannot hold them, and jsonDecode reads them as double',
-  zod: 'JSON.parse rounds them to the nearest double before Zod sees them',
-  php: 'json_decode() reads them as float unless given JSON_BIGINT_AS_STRING',
+/**
+ * Languages whose standard JSON reader cannot hand over a big integer's digits get a helper, written into the
+ * output, that does: its name, and the note's ending saying how the integers are kept and how to read and write them.
+ */
+const BIG_HELPERS: Partial<Record<Language, { name: string; note: (root: string) => string }>> = {
+  swift: { name: 'JSONBigInt', note: (root) => `are kept exact as JSONBigInt: decode with JSONBigInt.decode(${root}.self, from: data) and encode with JSONBigInt.encode(value)` },
+  dart: { name: 'jsonDecodeExact', note: () => 'are kept exact as BigInt: decode with jsonDecodeExact(text) and encode with jsonEncodeExact(value)' },
+  zod: { name: 'JsonBigInt', note: () => 'are read exactly as bigint: parse with parseJson(text) before validating, and write with stringifyJson(value)' },
+  php: { name: 'JsonBigInt', note: () => 'are kept exact as numeric strings: decode with JsonBigInt::decode($json) and encode with JsonBigInt::encode($value)' },
 };
