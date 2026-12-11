@@ -1,5 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { isObject, parseJson } from './json-tools.ts';
+import { isObject, parseJson, setOwn } from './json-tools.ts';
 
 // One description of "what values were seen here", built by merging every
 // sample at a position; TypeScript and JSON Schema are two printings of it.
@@ -15,29 +15,118 @@ export interface Shape {
   items?: Shape;
   /** `seen` counts the objects merged, so a property with a lower count is optional. */
   object?: { seen: number; props: Map<string, { shape: Shape; seen: number }> };
+  /** Integers outside the signed 64-bit range were seen (only from parseWithLiterals); `integer` is set too. */
+  big?: { min: bigint; max: bigint };
 }
 
 export const empty = (): Shape => ({ null: false, boolean: false, integer: false, fraction: false, string: false });
 
-/** A whole number written with a decimal point or exponent, such as 1.0 or 1e3, which typed languages read as floating point. */
-export class FloatLiteral {
+/**
+ * A number with the text it was written as. A double cannot tell 1.0 from 1, and loses the digits of
+ * 12345678901234567890, but typed languages care about both.
+ */
+export class NumberLiteral {
   readonly value: number;
-  constructor(value: number) {
+  readonly source: string;
+  constructor(value: number, source: string) {
     this.value = value;
+    this.source = source;
   }
 }
 
-/** Parse already-checked JSON, keeping 1.0 and 1e3 apart from 1 where the runtime shows each number's source text. */
-export function parseWithFloats(input: string): unknown {
-  type Context = { source?: string };
-  const reviver = (_key: string, value: unknown, context?: Context) =>
-    typeof value === 'number' && Number.isInteger(value) && /[.eE]/.test(context?.source ?? '') ? new FloatLiteral(value) : value;
-  return JSON.parse(input, reviver as (key: string, value: unknown) => unknown);
+const INT64_MIN = -(2n ** 63n);
+const INT64_MAX = 2n ** 63n - 1n;
+
+/** Whether this runtime's JSON.parse hands a reviver each number's source text (ES2025; Node 21+, Chrome 114+, Firefox 135+, Safari 18.4+). */
+const REVIVER_SOURCE = (() => {
+  let seen = false;
+  const probe = (_key: string, value: unknown, context?: { source?: string }) => {
+    seen = context?.source === '1.0';
+    return value;
+  };
+  JSON.parse('1.0', probe as (key: string, value: unknown) => unknown);
+  return seen;
+})();
+
+/**
+ * The text of every number in valid JSON, by its path (a JSON array of keys and indexes). A small
+ * tokenizer: strings are skipped whole, so digits and brackets inside them are not counted. A key that
+ * appears twice keeps its last number, as JSON.parse keeps the last value.
+ */
+export function numberLiterals(text: string): Map<string, string> {
+  const found = new Map<string, string>();
+  const stack: { array: boolean; index: number; key: string; expectKey: boolean }[] = [];
+  const path = () => JSON.stringify(stack.map((frame) => (frame.array ? frame.index : frame.key)));
+  const number = /-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i]!;
+    const top = stack[stack.length - 1];
+    if (c === '"') {
+      let end = i + 1;
+      while (text[end] !== '"') end += text[end] === '\\' ? 2 : 1;
+      end++;
+      if (top && !top.array && top.expectKey) {
+        top.key = JSON.parse(text.slice(i, end)) as string;
+        top.expectKey = false;
+      }
+      i = end;
+    } else if (c === '-' || (c >= '0' && c <= '9')) {
+      number.lastIndex = i;
+      const literal = number.exec(text)![0];
+      found.set(path(), literal);
+      i += literal.length;
+    } else {
+      if (c === '{' || c === '[') stack.push({ array: c === '[', index: 0, key: '', expectKey: c === '{' });
+      else if (c === '}' || c === ']') stack.pop();
+      else if (c === ',' && top) {
+        if (top.array) top.index++;
+        else top.expectKey = true;
+      }
+      i++;
+    }
+  }
+  return found;
+}
+
+/**
+ * Parse JSON with every number as a NumberLiteral. The reviver's source text is used where the runtime
+ * has it; elsewhere, or when `useSource` is false, numberLiterals finds the same text by path.
+ * Throws SyntaxError on invalid JSON.
+ */
+export function parseWithLiterals(input: string, { useSource = REVIVER_SOURCE }: { useSource?: boolean } = {}): unknown {
+  if (useSource) {
+    const reviver = (_key: string, value: unknown, context?: { source?: string }) =>
+      typeof value === 'number' ? new NumberLiteral(value, context!.source!) : value;
+    return JSON.parse(input, reviver as (key: string, value: unknown) => unknown);
+  }
+  const value: unknown = JSON.parse(input);
+  const literals = numberLiterals(input);
+  const wrap = (here: unknown, path: (string | number)[]): unknown => {
+    if (typeof here === 'number') return new NumberLiteral(here, literals.get(JSON.stringify(path)) ?? String(here));
+    if (Array.isArray(here)) return here.map((item, index) => wrap(item, [...path, index]));
+    if (isObject(here)) {
+      const out = {};
+      for (const [key, child] of Object.entries(here)) setOwn(out, key, wrap(child, [...path, key]));
+      return out;
+    }
+    return here;
+  };
+  return wrap(value, []);
 }
 
 export function observe(shape: Shape, value: unknown): void {
   if (value === null) shape.null = true;
-  else if (value instanceof FloatLiteral) shape.fraction = true;
+  else if (value instanceof NumberLiteral) {
+    if (/[.eE]/.test(value.source)) shape.fraction = true;
+    else {
+      shape.integer = true;
+      const n = BigInt(value.source);
+      if (n < INT64_MIN || n > INT64_MAX) {
+        shape.big = shape.big ? { min: n < shape.big.min ? n : shape.big.min, max: n > shape.big.max ? n : shape.big.max } : { min: n, max: n };
+      }
+    }
+  }
   else if (typeof value === 'boolean') shape.boolean = true;
   else if (typeof value === 'number') {
     if (Number.isInteger(value)) shape.integer = true;
