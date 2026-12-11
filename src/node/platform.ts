@@ -10,6 +10,7 @@ import { nodeMedia } from './media.ts';
 import { nodePandoc } from './pandoc.ts';
 import { typescriptCheck } from './typescript.ts';
 import { nodeSymbolic } from './symbolic.ts';
+import { nodeJq } from './jq.ts';
 
 async function loadGraphics(): Promise<Graphics | undefined> {
   let canvasKit: typeof import('@napi-rs/canvas');
@@ -90,8 +91,7 @@ export function nodePlatform(): Promise<Platform> {
     // sql.js and jq-wasm find their .wasm files beside their own scripts in node_modules.
     let sql: Promise<SqlJs> | undefined;
     const sqlite = () => (sql ??= import('sql.js').then((mod) => mod.default()));
-    let jqLoaded: ReturnType<NonNullable<Platform['jq']>> | undefined;
-    const jq = () => (jqLoaded ??= import('jq-wasm').then((mod) => mod.loadJq()));
+    const jq = nodeJq;
     const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });

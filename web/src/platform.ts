@@ -154,9 +154,6 @@ let sql: Promise<SqlJs> | undefined;
 const sqlite = () => (sql ??= Promise.all([import('sql.js'), import('sql.js/dist/sql-wasm-browser.wasm?url')])
   .then(([mod, wasm]) => mod.default({ locateFile: () => wasm.default }))
   .catch((error: unknown) => { sql = undefined; throw error; }));
-// jq 1.8 compiled to WebAssembly by jq-wasm (MIT; a 930 KB .wasm file), loaded when a jq tool first runs.
-let jqLoaded: ReturnType<NonNullable<Platform['jq']>> | undefined;
-const jq = () => (jqLoaded ??= Promise.all([import('jq-wasm'), import('jq-wasm/jq.wasm?url')])
-  .then(([mod, wasm]) => mod.loadJq({ wasmURL: new URL(wasm.default, location.href) }))
-  .catch((error: unknown) => { jqLoaded = undefined; throw error; }));
+// jq 1.8 (jq-wasm, MIT; a 930 KB .wasm file) runs in a worker that can be stopped (see jq.ts), loaded when a jq tool first runs.
+const jq: NonNullable<Platform['jq']> = async (input, filter, flags) => (await import('./jq.ts')).browserJq(input, filter, flags);
 export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq };

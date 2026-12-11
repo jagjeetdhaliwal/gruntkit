@@ -143,16 +143,15 @@ export const jqPlayground: WebApp = {
       try {
         const flags = jqFlags({ raw: options.raw.input.checked, compact: options.compact.input.checked, slurp: options.slurp.input.checked, nullInput: options.nullInput.input.checked, sortKeys: options.sortKeys.input.checked, variables: variables.value });
         if (!filter.value.trim()) throw new Error('Write a filter; . prints the input unchanged.');
-        const jq = await browserPlatform.jq!();
+        const result = await browserPlatform.jq!(options.nullInput.input.checked ? 'null' : input.value, filter.value, flags);
         if (scope.done || mine !== turn) return;
-        const result = jq.raw(options.nullInput.input.checked ? 'null' : input.value, filter.value, flags);
         if (result.exitCode !== 0 && result.stderr) {
           output.textContent = '';
           return setStatus(status, jqMessage(result.stderr), 'error');
         }
         output.textContent = result.stdout;
         const lines = result.stdout === '' ? 0 : result.stdout.split('\n').length;
-        setStatus(status, `${jq.version}: ${lines} line${lines === 1 ? '' : 's'} of output.${result.stderr.trim() ? ` stderr: ${result.stderr.trim()}` : ''}`, 'ok');
+        setStatus(status, `${result.version}: ${lines} line${lines === 1 ? '' : 's'} of output.${result.stderr.trim() ? ` stderr: ${result.stderr.trim()}` : ''}`, 'ok');
       } catch (error) {
         if (mine === turn) { output.textContent = ''; setStatus(status, errorText(error), 'error'); }
       }

@@ -6,7 +6,13 @@
 import { UnsupportedError } from './errors.ts';
 import type { Args, ToolResult } from './registry.ts';
 import type { SymbolicKind } from './engines/calc/cas.ts';
-import type { Jq } from 'jq-wasm';
+
+/** What one jq run printed; exitCode is jq's own. */
+export interface JqRun { stdout: string; stderr: string; exitCode: number; version: string }
+
+/** Longest one jq run may take: some filters, such as last(repeat(1)), never end. */
+export const JQ_LIMIT_MS = 10_000;
+export const jqTimeout = (): string => `jq was still running after ${JQ_LIMIT_MS / 1000} seconds, so it was stopped; the filter may never end (for example repeat or recurse without a limit)`;
 
 export type ImageFormat = 'png' | 'jpeg' | 'webp' | 'avif';
 
@@ -103,8 +109,8 @@ export interface Platform {
   symbolic?: (kind: SymbolicKind, args: Args) => Promise<ToolResult>;
   /** SQLite compiled to WebAssembly by sql.js (MIT), loaded on first use: from disk in Node, its .wasm fetched in browsers. */
   sqlite?: () => Promise<SqlJs>;
-  /** jq 1.8 compiled to WebAssembly by jq-wasm (MIT), loaded on first use: from disk in Node, its .wasm fetched in browsers. */
-  jq?: () => Promise<Jq>;
+  /** Runs jq 1.8 (jq-wasm, MIT) once, off the main thread, stopped after JQ_LIMIT_MS: a worker thread in Node, a Web Worker in browsers. */
+  jq?: (input: string, filter: string, flags: string[]) => Promise<JqRun>;
 }
 
 /** The parts of sql.js the SQL tools use. */

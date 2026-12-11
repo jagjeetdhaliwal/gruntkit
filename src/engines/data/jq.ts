@@ -51,14 +51,17 @@ export const jqFilter: Engine = {
     if (!String(filter).trim()) throw new ToolError('The filter is empty; use . to print the input unchanged');
     if (!nullInput && !String(input).trim()) throw new ToolError('The JSON input is empty; paste some JSON, or turn on nullInput');
     const flags = jqFlags({ raw, compact, slurp, nullInput, sortKeys, variables });
-    const jq = await need(platform, 'jq')();
-    const result = jq.raw(nullInput ? 'null' : String(input), filter, flags);
+    const jq = need(platform, 'jq');
+    const source = nullInput ? 'null' : String(input);
+    const result = await jq(source, filter, flags);
     if (result.exitCode !== 0 && result.stderr) throw new ToolError(jqMessage(result.stderr));
-    const outputs = result.stdout === '' ? [] : raw ? undefined : jq.json<unknown>(nullInput ? 'null' : String(input), filter, flags.filter((f) => f !== '-c' && f !== '-r' && f !== '--tab'));
+    // The values as data: jq -c prints exactly one JSON value per line.
+    const compactRun = raw || result.stdout === '' ? undefined : await jq(source, filter, [...flags.filter((f) => f !== '-c' && f !== '-r' && f !== '--tab'), '-c']);
+    const outputs = result.stdout === '' ? [] : compactRun ? compactRun.stdout.split('\n').filter((line) => line !== '').map((line) => JSON.parse(line) as unknown) : undefined;
     const warnings = result.stderr.trim();
     return {
       text: result.stdout + (warnings ? `${result.stdout ? '\n' : ''}stderr: ${warnings}` : ''),
-      data: { ...(outputs ? { results: outputs, count: outputs.length } : {}), jq: jq.version, ...(warnings ? { stderr: warnings } : {}) },
+      data: { ...(outputs ? { results: outputs, count: outputs.length } : {}), jq: result.version, ...(warnings ? { stderr: warnings } : {}) },
     };
   },
 };

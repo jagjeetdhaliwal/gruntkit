@@ -208,6 +208,14 @@ test('jq-playground filters JSON as you type, with raw output and errors', async
   await page.getByLabel('Filter', { exact: true }).fill('.items | foo');
   await expect(status(page)).toContainText('foo/0 is not defined');
   await expect(output).toHaveText('');
+  // A filter that never ends runs in a worker: the page stays responsive, and the next filter replaces it.
+  await page.getByLabel('Filter', { exact: true }).fill('last(repeat(1))');
+  await page.waitForTimeout(800);
+  const started = Date.now();
+  expect(await page.evaluate(() => 1 + 1)).toBe(2);
+  expect(Date.now() - started).toBeLessThan(500);
+  await page.getByLabel('Filter', { exact: true }).fill('[.items[].price] | add');
+  await expect(output).toHaveText('31');
 });
 
 // ----- developer -----
