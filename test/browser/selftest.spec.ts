@@ -1,6 +1,7 @@
 // Every tool's worked examples, run in this browser by the /selftest page.
 import { existsSync } from 'node:fs';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../../src/engines/pandoc/version.ts';
+import { MODELS_VERSION } from '../../src/engines/language/translate-models.ts';
 import { expect, test } from './helpers.ts';
 
 interface CaseResult { tool: string; index: number; title?: string; ok: boolean; problem?: string }
@@ -9,7 +10,11 @@ interface CaseResult { tool: string; index: number; title?: string; ok: boolean;
 // (None today: WebP and AVIF that a canvas cannot write go to the WebAssembly encoders in web/src/wasm-encode.ts.)
 // The document converters skip when pandoc.wasm has not been fetched into vendor-build/ (node scripts/fetch-pandoc.ts),
 // which is where vite preview serves it from.
-const ENGINE_LIMITS: RegExp[] = existsSync(new URL(`../../vendor-build/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, import.meta.url)) ? [] : [/needs pandoc/];
+// The offline translator skips the same way without vendor-build/translate-models/ (node scripts/fetch-translation-models.ts).
+const ENGINE_LIMITS: RegExp[] = [
+  ...existsSync(new URL(`../../vendor-build/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, import.meta.url)) ? [] : [/needs pandoc/],
+  ...existsSync(new URL(`../../vendor-build/translate-models/${MODELS_VERSION}/vocab.esen.spm.gz`, import.meta.url)) ? [] : [/translation model could not be downloaded/],
+];
 
 test('every worked example passes in this browser', async ({ page }, info) => {
   test.setTimeout(240_000);

@@ -21,7 +21,7 @@ export const VENDOR_FILES = {
   pandoc: { version: /^\d+(?:\.\d+){1,3}$/, files: { 'pandoc.wasm.gz': 'application/gzip' } },
   // DuckDB-wasm (MIT), the exception-handling build used by the SQL and Parquet apps, gzipped
   // (34 MB unpacked); the browser unpacks it as it arrives.
-  duckdb: { version: /^\d+\.\d+\.\d+$/, files: { 'duckdb-eh.wasm.gz': 'application/gzip' } },
+  duckdb: { version: /^\d+\.\d+\.\d+$/, files: { 'duckdb-eh.wasm.gz': 'application/gzip', 'parquet.duckdb_extension.wasm': 'application/wasm' } },
   // Firefox Translations models (MPL-2.0) for the offline translator, gzipped, one set per language
   // pair (src/engines/language/translate-models.ts lists them; test/worker.test.ts keeps the two in step).
   'translate-models': {

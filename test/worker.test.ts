@@ -189,15 +189,17 @@ test('DuckDB-wasm and the translation models are served from R2, and only listed
   const duck = await worker.fetch(new Request('https://gruntkit.com/vendor/duckdb/1.32.0/duckdb-eh.wasm.gz'), env, ctx);
   assert.equal(duck.status, 200);
   assert.equal(duck.headers.get('Content-Type'), 'application/gzip');
+  const parquet = await worker.fetch(new Request('https://gruntkit.com/vendor/duckdb/1.32.0/parquet.duckdb_extension.wasm'), env, ctx);
+  assert.equal(parquet.headers.get('Content-Type'), 'application/wasm');
   for (const file of MODEL_FILES) {
     const response = await worker.fetch(new Request(`https://gruntkit.com/vendor/translate-models/${MODELS_VERSION}/${file}`), env, ctx);
     assert.equal(response.status, 200, file);
   }
-  assert.equal(keys.length, 1 + MODEL_FILES.length);
-  for (const path of ['/vendor/duckdb/1.32.0/duckdb-mvp.wasm', '/vendor/duckdb/latest/duckdb-eh.wasm.gz', `/vendor/translate-models/${MODELS_VERSION}/model.enit.intgemm.alphas.bin.gz`, '/vendor/translate-models/0.3.3/registry.json']) {
+  assert.equal(keys.length, 2 + MODEL_FILES.length);
+  for (const path of ['/vendor/duckdb/1.32.0/duckdb-mvp.wasm', '/vendor/duckdb/1.32.0/json.duckdb_extension.wasm', '/vendor/duckdb/latest/duckdb-eh.wasm.gz', `/vendor/translate-models/${MODELS_VERSION}/model.enit.intgemm.alphas.bin.gz`, '/vendor/translate-models/0.3.3/registry.json']) {
     assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), env, ctx)).status, 404, path);
   }
-  assert.equal(keys.length, 1 + MODEL_FILES.length, 'paths that are not listed never reach the bucket');
+  assert.equal(keys.length, 2 + MODEL_FILES.length, 'paths that are not listed never reach the bucket');
 });
 
 // ----- /api/pwned -----

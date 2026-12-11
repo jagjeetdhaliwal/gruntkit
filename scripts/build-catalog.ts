@@ -40,3 +40,14 @@ const bergamotVersion: string = JSON.parse(readFileSync(new URL('package.json', 
 mkdirSync(new URL(`${bergamotVersion}/`, bergamot), { recursive: true });
 for (const name of ['translator-worker.js', 'bergamot-translator-worker.js', 'bergamot-translator-worker.wasm']) cpSync(new URL(`worker/${name}`, bergamotPkg), new URL(`${bergamotVersion}/${name}`, bergamot));
 writeFileSync(new URL(`${bergamotVersion}/LICENSE.txt`, bergamot), 'bergamot-translator, https://github.com/browsermt/bergamot-translator\nMozilla Public License 2.0: https://www.mozilla.org/en-US/MPL/2.0/\n');
+
+// Pyodide (MPL-2.0, about 13 MB) for the Python playground: the runtime, its WebAssembly, the
+// standard library and the lock file, byte for byte, in one folder per version (Pyodide finds the
+// others beside pyodide.mjs).
+const pyodide = new URL('pyodide/', out);
+rmSync(pyodide, { recursive: true, force: true });
+const pyodidePkg = new URL('../node_modules/pyodide/', import.meta.url);
+const pyodideVersion: string = JSON.parse(readFileSync(new URL('package.json', pyodidePkg), 'utf8')).version;
+mkdirSync(new URL(`${pyodideVersion}/`, pyodide), { recursive: true });
+for (const name of ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']) cpSync(new URL(name, pyodidePkg), new URL(`${pyodideVersion}/${name}`, pyodide));
+writeFileSync(new URL(`${pyodideVersion}/LICENSE.txt`, pyodide), 'Pyodide, https://github.com/pyodide/pyodide\nMozilla Public License 2.0: https://www.mozilla.org/en-US/MPL/2.0/\n');

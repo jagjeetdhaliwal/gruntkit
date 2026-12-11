@@ -25,7 +25,7 @@ function startGrammar(): Worker {
   worker.onmessage = (event: MessageEvent<Reply>) => {
     const reply = event.data;
     if ('progress' in reply) {
-      announce(reply.progress.loaded < reply.progress.total ? `Downloading Harper (once): ${megabytes(reply.progress)}…` : 'Starting Harper…');
+      announce(!reply.progress.total || reply.progress.loaded < reply.progress.total ? `Downloading Harper (once): ${megabytes(reply.progress)}…` : 'Starting Harper…');
       return;
     }
     const entry = pending.get(reply.id);

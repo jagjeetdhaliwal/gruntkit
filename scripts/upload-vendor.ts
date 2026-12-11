@@ -22,6 +22,7 @@
 //
 // duckdb: DuckDB-wasm's exception-handling build (MIT) from node_modules/@duckdb/duckdb-wasm, gzipped
 // into vendor-build/duckdb/<version>/ first (34 MB unpacked, about 8 MB gzipped).
+// With it, its parquet extension (3 MB), fetched by node scripts/fetch-duckdb-parquet.ts.
 // translate-models: the Firefox Translations models (MPL-2.0), gzipped, from
 // vendor-build/translate-models/<version>/, where scripts/fetch-translation-models.ts puts them.
 //
@@ -31,6 +32,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { constants, gzipSync } from 'node:zlib';
+import { PARQUET_FILE } from '../web/src/apps/duckdb-parquet.ts';
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
 
@@ -71,7 +73,12 @@ function duckdb(): Upload[] {
     mkdirSync(dir, { recursive: true });
     writeFileSync(path, gzipSync(readFileSync(new URL('dist/duckdb-eh.wasm', pkg)), { level: constants.Z_BEST_COMPRESSION }));
   }
-  return [{ key: `duckdb/${version}/duckdb-eh.wasm.gz`, path, type: 'application/gzip' }];
+  const parquet = `${dir}${PARQUET_FILE}`;
+  if (!existsSync(parquet)) throw new Error(`${parquet} is missing; run node scripts/fetch-duckdb-parquet.ts first`);
+  return [
+    { key: `duckdb/${version}/duckdb-eh.wasm.gz`, path, type: 'application/gzip' },
+    { key: `duckdb/${version}/${PARQUET_FILE}`, path: parquet, type: 'application/wasm' },
+  ];
 }
 
 function translateModels(): Upload[] {

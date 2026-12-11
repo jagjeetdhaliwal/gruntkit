@@ -10,6 +10,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { gzipSync } from 'node:zlib';
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
+import { PARQUET_FILE } from './src/apps/duckdb-parquet.ts';
 
 const core = new URL('../node_modules/@ffmpeg/core/', import.meta.url);
 const version: string = JSON.parse(readFileSync(new URL('package.json', core), 'utf8')).version;
@@ -115,6 +116,7 @@ function translateModelsVendor(): Plugin {
 
 // DuckDB-wasm's exception-handling build (34 MB, MIT) is served from R2 in production as
 // /vendor/duckdb/<version>/duckdb-eh.wasm.gz; here it is gzipped from node_modules on first request.
+// Its Parquet extension comes from vendor-build/duckdb/<version>/ (node scripts/fetch-duckdb-parquet.ts).
 const duckdbPkg = new URL('../node_modules/@duckdb/duckdb-wasm/', import.meta.url);
 const duckdbVersion: string = JSON.parse(readFileSync(new URL('package.json', duckdbPkg), 'utf8')).version;
 function duckdbVendor(): Plugin {
@@ -122,6 +124,16 @@ function duckdbVendor(): Plugin {
   const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const match = /^\/vendor\/duckdb\/([^/]+)\/([^/?]+)(?:\?.*)?$/.exec(req.url ?? '');
     if (!match) return next();
+    const parquet = new URL(`../vendor-build/duckdb/${duckdbVersion}/${PARQUET_FILE}`, import.meta.url);
+    if (match[1] === duckdbVersion && match[2] === PARQUET_FILE && existsSync(parquet)) {
+      // Cached like the production route, so DuckDB's LOAD finds the copy the page fetched first.
+      const bytes = readFileSync(parquet);
+      res.setHeader('Content-Type', 'application/wasm');
+      res.setHeader('Content-Length', String(bytes.length));
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.end(req.method === 'HEAD' ? undefined : bytes);
+      return;
+    }
     if (match[1] !== duckdbVersion || match[2] !== 'duckdb-eh.wasm.gz') { res.statusCode = 404; res.end('Not found'); return; }
     packed ??= gzipSync(readFileSync(new URL('dist/duckdb-eh.wasm', duckdbPkg)), { level: 1 });
     res.setHeader('Content-Type', 'application/gzip');

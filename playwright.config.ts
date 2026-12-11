@@ -9,7 +9,7 @@ const PORT = Number(process.env.PW_PORT ?? 4319);
 // record what reaches the AudioContext (test/browser/audio-tap.ts), which muting the output leaves alone.
 const MUTE_CHROMIUM = ['--mute-audio'];
 const MUTE_FIREFOX = { 'media.volume_scale': '0.0' };
-const DESKTOP = ['selftest', 'apps', 'audio', 'music', 'recorders', 'pages', 'site', 'documents'].map((name) => `${name}.spec.ts`);
+const DESKTOP = ['selftest', 'apps', 'audio', 'music', 'recorders', 'pages', 'site', 'documents', 'language'].map((name) => `${name}.spec.ts`);
 
 export default defineConfig({
   testDir: 'test/browser',

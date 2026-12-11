@@ -29,6 +29,7 @@ export const APP_IDS = [
   'subtitle-editor', 'speaker-test', 'sound-meter', 'hearing-test', 'spectrum-analyzer', 'virtual-piano', 'drum-machine', 'ear-trainer',
   'todo-list', 'kanban-board', 'habit-tracker', 'mind-map', 'diagram-editor', 'teleprompter', 'markdown-slides',
   'reaction-time-test', 'dead-pixel-test', 'refresh-rate-test', 'mouse-test', 'gamepad-tester', 'breathing-exercise', 'photo-booth',
+  'python-playground', 'csv-sql-query', 'parquet-viewer',
 ];
 
 const unescape = (text: string) => text.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');

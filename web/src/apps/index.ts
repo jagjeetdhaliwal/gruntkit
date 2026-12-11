@@ -12,7 +12,7 @@ import { jsonStudio, jsonViewer } from './json.ts';
 import { lazyApp } from './lazy.ts';
 import { protractorMeta, readingRulerMeta, responsiveTesterMeta, rulerMeta } from './measure-meta.ts';
 import { drumMachineMeta, earTrainerMeta, hearingTestMeta, soundMeterMeta, speakerTestMeta, spectrumAnalyzerMeta, subtitleEditorMeta, virtualPianoMeta } from './music-meta.ts';
-import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta, diagramEditorMeta, gpxViewerMeta } from './meta.ts';
+import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta, diagramEditorMeta, gpxViewerMeta, pythonPlaygroundMeta, csvSqlQueryMeta, parquetViewerMeta } from './meta.ts';
 import { pivotTableApp } from './pivot.ts';
 import { habitTrackerMeta, kanbanBoardMeta, markdownSlidesMeta, mindMapMeta, teleprompterMeta, todoListMeta } from './planner-meta.ts';
 import { timesTablePracticeMeta } from './practice-meta.ts';
@@ -86,4 +86,7 @@ export const apps: WebApp[] = [
   lazyApp(gamepadTesterMeta, async () => (await import('./checks.ts')).gamepadTester),
   lazyApp(breathingMeta, async () => (await import('./checks.ts')).breathingExercise),
   lazyApp(photoBoothMeta, async () => (await import('./checks.ts')).photoBooth),
+  lazyApp(pythonPlaygroundMeta, async () => (await import('./python.ts')).pythonPlayground),
+  lazyApp(csvSqlQueryMeta, async () => (await import('./data-sql.ts')).csvSqlQuery),
+  lazyApp(parquetViewerMeta, async () => (await import('./data-sql.ts')).parquetViewer),
 ];
