@@ -89,7 +89,7 @@ export function cliCommand(tool: Tool, args: Args): string {
   const parts = ['npx -y gruntkit', tool.id];
   for (const [key, value] of Object.entries(args)) {
     const flag = `--${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
-    if (tool.params[key]?.secret) parts.push(flag, "'<your password>'");
+    if (tool.params[key]?.secret) parts.push(flag, tool.params[key]?.type === 'file' ? "'<your file>'" : "'<your password>'");
     else if (tool.params[key]?.type === 'file') { for (const file of [value].flat() as FileData[]) parts.push(flag, shellQuote(file.name)); }
     else if (typeof value === 'boolean') { if (value !== (tool.params[key]?.default ?? false)) parts.push(value ? flag : flag.replace('--', '--no-')); }
     else if (String(value) !== String(tool.params[key]?.default ?? '\u0000')) parts.push(flag, shellQuote(String(value)));

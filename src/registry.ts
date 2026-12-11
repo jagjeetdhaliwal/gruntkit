@@ -21,7 +21,10 @@ export interface Param {
   multiple?: boolean;
   /** For `file`: accepted kinds, as extensions or MIME patterns (".pdf", "image/*"). */
   accept?: readonly string[];
-  /** A password or other secret: masked on the website and never repeated in example commands. */
+  /**
+   * A password or other secret: masked on the website and never repeated in example commands.
+   * On a `file` param (a certificate with its private key), the file's name is left out of example commands too.
+   */
   secret?: boolean;
   /**
    * Turning it on sends something over the network. The website leaves it out of the tool's form

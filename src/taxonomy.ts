@@ -82,7 +82,7 @@ export const SECTIONS: Section[] = [
       group('layout', 'Layout', 'pdf-n-up=N-up, pdf-booklet=Booklet, pdf-crop=Crop, pdf-margins=Margins, pdf-resize=Resize pages'),
       group('read', 'Read & inspect', 'pdf-viewer=Viewer, pdf-presentation=Present, pdf-word-counter=Word count, pdf-compare=Compare text, pdf-inspector=Metadata, pdf-structure=Structure, pdf-page-counter=Page count, pdf-page-dimensions=Page sizes, pdf-version=Version, pdf-fonts=Fonts, pdf-color-space=Colour spaces, pdf-size-analyzer=Size breakdown'),
       group('clean', 'Shrink & clean', 'pdf-compress=Compress, pdf-repack=Re-pack losslessly, pdf-remove-metadata=Remove metadata, pdf-flatten=Flatten form, pdf-attachments=Extract attachments, pdf-images=Extract images'),
-      group('security', 'Passwords & redaction', 'pdf-redact=Redact, pdf-protect=Add a password, pdf-restrict=Restrict permissions, pdf-unlock=Remove password, pdf-change-password=Change password'),
+      group('security', 'Passwords, signatures & redaction', 'pdf-redact=Redact, pdf-protect=Add a password, pdf-restrict=Restrict permissions, pdf-unlock=Remove password, pdf-change-password=Change password, pdf-digital-sign=Digitally sign, pdf-verify-signature=Verify signatures'),
     ],
   },
   {

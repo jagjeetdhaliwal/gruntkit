@@ -1,10 +1,12 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { pdfChangePassword, pdfProtect, pdfRestrict, pdfUnlock } from '../engines/pdf/security.ts';
+import { pdfDigitalSign, pdfVerifySignature } from '../engines/pdf/signature.ts';
 
 const WRITES = 'Writes the PDF Standard Security Handler with AES-256 (revision 6, the PDF 2.0 scheme; default) or AES-128 (revision 4, for old readers); every string and stream is encrypted, including metadata. AES-256 passwords are UTF-8 (up to 127 bytes, prepared with SASLprep as PDF 2.0 requires; some readers, macOS PDFKit among them, decompose accented letters first and then reject such a password, so ASCII passwords are the most portable); AES-128 passwords are printable ASCII, up to 32 characters.';
 const ADVISORY = 'Permission flags are advisory: the file states them and cooperating readers honour them, but anyone who can open the file holds the decryption key, so they do not stop software that ignores them.';
 const REWRITE = 'The file is rewritten, which invalidates any digital signatures in it. Passwords are never included in the output text.';
 const NO_CRACKING = 'The password you give is checked against the file; no password is guessed, searched for or bypassed.';
+const TRUST = 'A "valid, trusted" mark in Adobe Acrobat needs a certificate from a trusted provider (Adobe Approved Trust List, AATL, or the EU Trusted List).';
 const READS = 'Reads RC4 40-bit and 128-bit, AES-128 and AES-256 password encryption (revisions 2 to 6); certificate-based encryption is rejected.';
 
 export const pdfSecurityTools: Tool[] = [
@@ -20,4 +22,10 @@ export const pdfSecurityTools: Tool[] = [
   defineTool(pdfChangePassword, { id: 'pdf-change-password', name: 'Change PDF Password', category: 'pdf',
     description: `Replace the passwords of an encrypted PDF: decrypts it with the current password and re-encrypts it with a new password to open, a new owner password, or both, keeping its permission flags; returns the re-encrypted PDF. ${NO_CRACKING} The file is always re-encrypted with the chosen algorithm (AES-256 by default), whatever it used before. ${READS} An input that is not encrypted is rejected. ${REWRITE}`,
     keywords: ['password', 'rekey', 're-encrypt', 'owner password', 'user password', 'upgrade encryption'] }),
+  defineTool(pdfDigitalSign, { id: 'pdf-digital-sign', name: 'Digitally Sign a PDF', category: 'pdf',
+    description: `Add a certificate-based digital signature to a PDF (PAdES-style: ETSI.CAdES.detached by default, or adbe.pkcs7.detached) using your .p12 or .pfx certificate and its password, with optional reason, location and contact details and an optional visible signature box (page, position, text, picture); invisible by default. The signature is appended as an incremental update covering the whole file, so the original bytes and earlier signatures are kept. Without a certificate, "selfSigned" makes a new key pair and a self-signed certificate for a name you give, on this device: PDF readers then show the signer's identity as unknown or not verified, because a self-signed certificate proves only that the file has not changed since signing, not who signed it; it is not a trusted or legal certification. ${TRUST} No timestamp authority is contacted and no revocation data (LTV) is embedded, so the signing time is the device clock. RSA and ECDSA (P-256, P-384, P-521) keys are supported; encrypted PDFs are rejected. The certificate password is never included in the output.`,
+    keywords: ['digital signature', 'certificate', 'pades', 'cades', 'pkcs7', 'p12', 'pfx', 'esign', 'self-signed', 'sign with certificate'] }),
+  defineTool(pdfVerifySignature, { id: 'pdf-verify-signature', name: 'Verify PDF Signatures', category: 'pdf',
+    description: `List and check the digital signatures in a PDF: for each, the signer's name, certificate subject and issuer, validity dates, whether the certificate is self-signed, the signing time claimed, whether the signed byte ranges cover the whole file or the file was changed after signing, whether the content digest matches and whether the signature is cryptographically valid for the certificate's key; RFC 3161 document timestamps and embedded timestamp tokens are read too. It reports integrity (intact or changed) and the identity the certificate states; trust chains and revocation are not checked, because that needs trust lists (AATL, EU Trusted List) and the network, so identity is "not checked against trusted lists". ${TRUST}`,
+    keywords: ['check signature', 'validate signature', 'signed pdf', 'pades', 'certificate', 'tampered', 'integrity', 'who signed'] }),
 ];

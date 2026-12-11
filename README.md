@@ -114,3 +114,5 @@ The media tools (`category: media`, `src/engines/media/`) build an FFmpeg argume
 ### Licence note
 
 Gruntkit is MIT. The ffmpeg.wasm core is **GPL-2.0-or-later**. It is not part of the npm package and is never bundled into the site's JavaScript: it is a separate file (`ffmpeg-core.wasm` and its loader `ffmpeg-core.js`, from `@ffmpeg/core` 0.12.10) that the browser loads at run time. Source: [ffmpeg.wasm v0.12.10](https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.12.10) (build scripts) and [FFmpeg 5.1.4](https://ffmpeg.org/releases/ffmpeg-5.1.4.tar.xz). The media tool pages and `/agents` carry the same notice.
+
+`pdf-digital-sign` reads `.p12`/`.pfx` certificate files with [node-forge](https://github.com/digitalbazaar/forge), which is dual-licensed BSD-3-Clause or GPL-2.0; Gruntkit uses it under BSD-3-Clause. Only its PKCS #12 modules are loaded, with a dynamic `import()` when a certificate file is read, so they are a separate chunk on the site. Everything else in the signing and verifying tools (CMS, X.509, the PDF update) is Gruntkit's own code on Web Crypto (`src/engines/pdf/signature.ts`, `cms.ts`, `der.ts`).
