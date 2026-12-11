@@ -83,10 +83,10 @@ const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest(
  * One model file, unpacked: from the first folder that has it, otherwise downloaded once into the
  * cache folder. Every file is checked against its pinned SHA-256 before use.
  */
-async function modelFile(name: string): Promise<Uint8Array> {
+export async function modelFile(name: string, dirs: string[] = modelDirs()): Promise<Uint8Array> {
   const expected = MODEL_SHA256.get(name);
   if (!expected) throw new UnsupportedError(`${name} is not one of the translation model files`);
-  for (const dir of modelDirs()) {
+  for (const dir of dirs) {
     const path = join(dir, `${name}.gz`);
     if (!existsSync(path)) continue;
     const bytes = gunzipSync(await readFile(path));
