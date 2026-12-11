@@ -38,6 +38,24 @@ export async function pbkdf2Bytes(password: Uint8Array<ArrayBuffer>, salt: Uint8
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash }, key, length * 8));
 }
 
+/**
+ * PBKDF2-HMAC-SHA-256 with one iteration, as scrypt uses it, built on HMAC. Each 32-byte block i is
+ * HMAC(password, salt || INT(i)). Web Crypto's PBKDF2 would do, but Firefox refuses to derive more
+ * than 256 bytes, and scrypt needs p x 128 x r bytes.
+ */
+async function pbkdf2Once(password: Uint8Array<ArrayBuffer>, salt: Uint8Array, length: number): Promise<Uint8Array<ArrayBuffer>> {
+  // Some engines refuse an empty HMAC key; HMAC pads keys with zero bytes, so one zero byte is the same key.
+  const key = await crypto.subtle.importKey('raw', password.length ? password : Uint8Array.of(0), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const out = new Uint8Array(Math.ceil(length / 32) * 32);
+  const input = new Uint8Array(salt.length + 4);
+  input.set(salt);
+  for (let i = 1; (i - 1) * 32 < length; i++) {
+    new DataView(input.buffer).setUint32(salt.length, i);
+    out.set(new Uint8Array(await crypto.subtle.sign('HMAC', key, input)), (i - 1) * 32);
+  }
+  return out.slice(0, length);
+}
+
 const result = (key: Uint8Array, output: string, salt: Uint8Array, details: Record<string, unknown>) => {
   const text = output === 'hex' ? toHex(key) : toBase64(key);
   return { text, data: { key: text, ...details, salt: toHex(salt), saltBase64: toBase64(salt), length: key.length } };
@@ -51,12 +69,12 @@ export const pbkdf2: Engine = {
     saltEncoding: saltEncodingParam,
     iterations: { type: 'number', description: 'Iteration count (1-10,000,000). OWASP suggests 600,000 for HMAC-SHA-256 and 210,000 for HMAC-SHA-512.', default: 600000 },
     hash: { type: 'enum', values: ['SHA-256', 'SHA-512', 'SHA-384', 'SHA-1'], description: 'The HMAC hash.', default: 'SHA-256' },
-    length: lengthParam,
+    length: { type: 'number', description: 'Length of the derived key in bytes (1-256). Firefox derives at most 256.', default: 32 },
     output: outputParam,
   },
   async run({ password, salt, saltEncoding, iterations, hash, length, output }) {
     wholeIn(iterations, 'iterations', 1, 10_000_000);
-    wholeIn(length, 'length', 1, 1024);
+    wholeIn(length, 'length', 1, 256);
     const saltBytes = decodeSalt(salt, saltEncoding);
     const key = await pbkdf2Bytes(utf8(password), saltBytes, iterations, hash, length);
     return result(key, output, saltBytes, { algorithm: `PBKDF2-HMAC-${hash}`, iterations });
@@ -109,7 +127,7 @@ function roMix(block: Uint32Array, n: number, r: number): void {
 }
 
 export async function scryptBytes(password: Uint8Array<ArrayBuffer>, salt: Uint8Array<ArrayBuffer>, n: number, r: number, p: number, length: number): Promise<Uint8Array<ArrayBuffer>> {
-  const b = await pbkdf2Bytes(password, salt, 1, 'SHA-256', p * 128 * r);
+  const b = await pbkdf2Once(password, salt, p * 128 * r);
   const view = new DataView(b.buffer);
   const words = 32 * r;
   for (let i = 0; i < p; i++) {
@@ -118,7 +136,7 @@ export async function scryptBytes(password: Uint8Array<ArrayBuffer>, salt: Uint8
     roMix(block, n, r);
     for (let k = 0; k < words; k++) view.setUint32((i * words + k) * 4, block[k]!, true);
   }
-  return pbkdf2Bytes(password, b, 1, 'SHA-256', length);
+  return pbkdf2Once(password, b, length);
 }
 
 const MAX_SCRYPT_MEMORY = 256 * 1024 * 1024;

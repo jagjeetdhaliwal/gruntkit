@@ -6,6 +6,7 @@ import { blake2b, blake2s, blake3 } from '../src/engines/hashing/blake.ts';
 import { checkValues } from '../src/engines/hashing/crc.ts';
 import { keccak256, sha3, shake } from '../src/engines/hashing/keccak.ts';
 import { ripemd160 } from '../src/engines/hashing/ripemd160.ts';
+import { scryptBytes } from '../src/engines/hashing/kdf.ts';
 import { argon2 } from '../src/engines/hashing/argon2.ts';
 import { bcrypt } from '../src/engines/hashing/bcrypt.ts';
 
@@ -70,4 +71,9 @@ test('htpasswd lines verify for each algorithm', async () => {
     assert.match(await text('htpasswd-generator', { username: 'ada', password: 'pw', verify: line }), /^match/, algorithm);
     assert.match(await text('htpasswd-generator', { username: 'ada', password: 'px', verify: line }), /^no match/, algorithm);
   }
+});
+
+test('scrypt matches RFC 7914 vector 1 (empty password and salt) and derives more than 256 bytes', async () => {
+  assert.equal(hex(await scryptBytes(new Uint8Array(), new Uint8Array(), 16, 1, 1, 64)), '77d6576238657b203b19ca42c18a0497f16b4844e3074ae8dfdffa3fede21442fcd0069ded0948f8326a753a0fc81f17e8d3e0fb2e0d3628cf35e20c38d18906');
+  assert.equal(hex(await scryptBytes(new TextEncoder().encode('pw'), new TextEncoder().encode('salt'), 64, 2, 3, 600)), scryptSync('pw', 'salt', 600, { N: 64, r: 2, p: 3 }).toString('hex'));
 });
