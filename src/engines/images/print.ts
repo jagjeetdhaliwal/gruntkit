@@ -1,0 +1,200 @@
+// Print layouts as PDFs at exact physical sizes: several copies of photos on
+// one sheet (4 x 6, wallet, passport sizes) and one picture split across many
+// sheets to assemble into a wall poster.
+import { clip, endPath, popGraphicsState, pushGraphicsState, rectangle, rgb, StandardFonts, type PDFDocument, type PDFImage, type PDFPage } from 'pdf-lib';
+import { need, type Graphics } from '../../platform.ts';
+import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { newPdf, PAPER, PAPER_NAMES, pdfResult, round2 } from '../pdf/util.ts';
+import { encode, loadImage, rasterOf, resample, surfaceOf } from './io.ts';
+import { cropRaster, reorient } from './pixels.ts';
+
+const MM = 72 / 25.4;
+const mm = (points: number) => round2(points / MM);
+
+/** Named print sizes, width x height in points (portrait). */
+const SIZES: Record<string, [number, number]> = {
+  wallet: [2.5 * 72, 3.5 * 72],
+  passport: [35 * MM, 45 * MM],
+  'us-passport': [2 * 72, 2 * 72],
+};
+
+/** "4x6in", "10x15cm", "35x45mm", "wallet", "passport" or "us-passport" as points, portrait. */
+export function parsePrintSize(text: string): [number, number] {
+  const key = text.trim().toLowerCase();
+  const named = SIZES[key];
+  if (named) return named;
+  const match = /^(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(in|mm|cm)$/.exec(key.replace(/\s+/g, ''));
+  if (!match) throw new ToolError(`Cannot read print size "${text}"; use a size such as 4x6in, 10x15cm or 35x45mm, or wallet, passport or us-passport`);
+  const unit = match[3] === 'in' ? 72 : match[3] === 'cm' ? 10 * MM : MM;
+  const [a, b] = [Number(match[1]) * unit, Number(match[2]) * unit];
+  if (!(a >= 0.5 * MM && b >= 0.5 * MM)) throw new ToolError('Each side of the print size must be at least 0.5 mm');
+  return [Math.min(a, b), Math.max(a, b)];
+}
+
+/** Lay out `count` slots: columns and rows of `slot` (w, h) on a page, with gaps, inside margins. */
+const fitCount = (room: number, slot: number, gap: number) => Math.max(0, Math.floor((room + gap) / (slot + gap)));
+
+/** A photo cut (or fitted) to a slot's aspect ratio, turned to match it, ready to embed. */
+async function preparePhoto(graphics: Graphics, doc: PDFDocument, file: FileData, slot: [number, number], fill: boolean): Promise<{ image: PDFImage; rotated: boolean; pixels: [number, number]; draw: [number, number] }> {
+  const loaded = await loadImage(file, graphics);
+  let raster = rasterOf(loaded.surface);
+  const slotLandscape = slot[0] > slot[1];
+  const rotated = raster.width !== raster.height && (raster.width > raster.height) !== slotLandscape;
+  if (rotated) raster = reorient(raster, 6);
+  const target = slot[0] / slot[1];
+  let draw: [number, number] = [slot[0], slot[1]];
+  if (fill) {
+    // The largest centred rectangle of the slot's shape, so the photo fills it edge to edge.
+    const wide = raster.width / raster.height > target;
+    const w = wide ? Math.max(1, Math.round(raster.height * target)) : raster.width;
+    const h = wide ? raster.height : Math.max(1, Math.round(raster.width / target));
+    raster = cropRaster(raster, Math.floor((raster.width - w) / 2), Math.floor((raster.height - h) / 2), w, h);
+  } else {
+    const scale = Math.min(slot[0] / raster.width, slot[1] / raster.height);
+    draw = [raster.width * scale, raster.height * scale];
+  }
+  // Very large photos are reduced to 600 pixels per inch of print, more than any printer resolves.
+  const limit = Math.ceil((Math.max(draw[0], draw[1]) / 72) * 600);
+  let surface = surfaceOf(graphics, raster);
+  if (Math.max(raster.width, raster.height) > limit) {
+    const scale = limit / Math.max(raster.width, raster.height);
+    surface = resample(graphics, surface, Math.max(1, Math.round(raster.width * scale)), Math.max(1, Math.round(raster.height * scale)));
+  }
+  const png = loaded.kind !== 'jpeg';
+  const bytes = await encode(graphics, surface, png ? 'png' : 'jpeg', 95, '#ffffff');
+  const image = png ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+  return { image, rotated, pixels: [surface.width, surface.height], draw };
+}
+
+export const photoPrintLayout: Engine = {
+  id: 'photo-print-layout',
+  outputsFiles: true,
+  params: {
+    inputs: { type: 'file', multiple: true, required: true, accept: ['image/*'], description: 'One or more photos; each gets its own set of copies' },
+    size: { type: 'string', default: '4x6in', description: 'Print size of each copy: width x height with in, cm or mm (4x6in, 10x15cm, 35x45mm), or wallet (2.5 x 3.5 in), passport (35 x 45 mm) or us-passport (2 x 2 in). Turned to suit each photo' },
+    paper: { type: 'enum', values: PAPER_NAMES, default: 'a4', description: 'Sheet size, portrait' },
+    copies: { type: 'number', default: 0, description: 'Copies of each photo, 1-500; 0 fills one sheet with a single photo, or gives one copy each of several' },
+    fit: { type: 'enum', values: ['fill', 'whole'], default: 'fill', description: 'fill crops each photo from the centre to the exact print shape; whole shows the whole photo, leaving blank bands' },
+    gap: { type: 'number', default: 2, description: 'Space between copies in millimetres, 0-50' },
+    margin: { type: 'number', default: 6, description: 'Blank border round the sheet in millimetres, 0-50 (most printers need about 5)' },
+    guides: { type: 'boolean', default: true, description: 'Draw thin grey cutting lines round each copy' },
+  },
+  async run(args, platform) {
+    const graphics = need(platform, 'graphics');
+    const files = args.inputs as FileData[];
+    const [short, long] = parsePrintSize(args.size);
+    const gap = inRangeMm(args.gap, 'gap');
+    const margin = inRangeMm(args.margin, 'margin');
+    if (!Number.isInteger(args.copies) || args.copies < 0 || args.copies > 500) throw new ToolError('"copies" must be a whole number from 0 to 500');
+    const [pageW, pageH] = PAPER[args.paper]!;
+    const roomW = pageW - 2 * margin;
+    const roomH = pageH - 2 * margin;
+    // Choose the slot orientation that fits more copies on the sheet (portrait on a tie).
+    const portrait = fitCount(roomW, short, gap) * fitCount(roomH, long, gap);
+    const landscape = fitCount(roomW, long, gap) * fitCount(roomH, short, gap);
+    const slot: [number, number] = landscape > portrait ? [long, short] : [short, long];
+    const columns = fitCount(roomW, slot[0], gap);
+    const rows = fitCount(roomH, slot[1], gap);
+    const perPage = columns * rows;
+    if (perPage === 0) throw new ToolError(`A ${mm(short)} x ${mm(long)} mm print does not fit on ${args.paper.toUpperCase()} inside ${mm(margin)} mm margins`);
+    const copies = args.copies || (files.length === 1 ? perPage : 1);
+    const doc = await newPdf();
+    const gridW = columns * slot[0] + (columns - 1) * gap;
+    const gridH = rows * slot[1] + (rows - 1) * gap;
+    const left = (pageW - gridW) / 2;
+    const top = (pageH + gridH) / 2;
+    let page: PDFPage | undefined;
+    let placed = 0;
+    const photos: Record<string, unknown>[] = [];
+    const notes: string[] = [];
+    for (const file of files) {
+      const prepared = await preparePhoto(graphics, doc, file, slot, args.fit === 'fill');
+      const dpi = Math.round(prepared.pixels[0] / (prepared.draw[0] / 72));
+      photos.push({ name: file.name, copies, rotated: prepared.rotated, dpi });
+      if (dpi < 150) notes.push(`${file.name} prints at only ${dpi} DPI at this size and may look soft (300 is ideal)`);
+      for (let n = 0; n < copies; n++) {
+        if (placed % perPage === 0) page = doc.addPage([pageW, pageH]);
+        const cell = placed % perPage;
+        const x = left + (cell % columns) * (slot[0] + gap);
+        const y = top - Math.floor(cell / columns) * (slot[1] + gap) - slot[1];
+        page!.drawImage(prepared.image, { x: x + (slot[0] - prepared.draw[0]) / 2, y: y + (slot[1] - prepared.draw[1]) / 2, width: prepared.draw[0], height: prepared.draw[1] });
+        if (args.guides) page!.drawRectangle({ x, y, width: slot[0], height: slot[1], borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.25 });
+        placed++;
+      }
+    }
+    const pages = doc.getPageCount();
+    const line = `${placed} cop${placed === 1 ? 'y' : 'ies'} of ${mm(slot[0])} x ${mm(slot[1])} mm on ${pages} ${args.paper.toUpperCase()} sheet${pages === 1 ? '' : 's'} (${columns} across, ${rows} down, ${perPage} per sheet). Print at 100% ("actual size"), not "fit to page".`;
+    return pdfResult(doc, `${(files[0]!.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'photos')}-print.pdf`,
+      { copies: placed, perPage, columns, rows, slotMm: { width: mm(slot[0]), height: mm(slot[1]) }, paper: args.paper, photos },
+      [line, ...photos.map((photo) => `  ${photo.name}: ${photo.copies} cop${photo.copies === 1 ? 'y' : 'ies'}, ${photo.dpi} DPI${photo.rotated ? ', turned 90 degrees to fit' : ''}`), ...notes].join('\n'));
+  },
+};
+
+function inRangeMm(value: number, name: string): number {
+  if (!(value >= 0 && value <= 50)) throw new ToolError(`"${name}" must be a number of millimetres from 0 to 50`);
+  return value * MM;
+}
+
+export const posterTilePrint: Engine = {
+  id: 'poster-tile-print',
+  outputsFiles: true,
+  params: {
+    input: { type: 'file', required: true, accept: ['image/*'], description: 'Picture to turn into a poster' },
+    across: { type: 'number', default: 3, description: 'Poster width in sheets, 1-20; the number of rows follows from the picture\'s shape' },
+    paper: { type: 'enum', values: PAPER_NAMES, default: 'a4', description: 'Sheet size' },
+    orientation: { type: 'enum', values: ['portrait', 'landscape'], default: 'portrait', description: 'Orientation of each sheet' },
+    margin: { type: 'number', default: 8, description: 'Unprinted border on each sheet in millimetres, 0-50; cut it off one side of each joint' },
+    overlap: { type: 'number', default: 5, description: 'How much each sheet repeats of its neighbour, in millimetres (0-50), to hide joins and allow for glue' },
+    guides: { type: 'boolean', default: true, description: 'Mark the printed area\'s corners and write each sheet\'s row and column in the margin' },
+  },
+  async run(args, platform) {
+    const file = args.input as FileData;
+    if (!Number.isInteger(args.across) || args.across < 1 || args.across > 20) throw new ToolError('"across" must be a whole number of sheets from 1 to 20');
+    const margin = inRangeMm(args.margin, 'margin');
+    const overlap = inRangeMm(args.overlap, 'overlap');
+    const [a, b] = PAPER[args.paper]!;
+    const [pageW, pageH] = args.orientation === 'landscape' ? [b, a] : [a, b];
+    const printW = pageW - 2 * margin;
+    const printH = pageH - 2 * margin;
+    if (overlap >= Math.min(printW, printH)) throw new ToolError('"overlap" must be smaller than the printed area of a sheet');
+    const doc = await newPdf();
+    const graphics = need(platform, 'graphics');
+    const loaded = await loadImage(file, graphics);
+    const { width: px, height: py } = loaded.surface;
+    const image = loaded.kind === 'jpeg' && loaded.orientation === 1 ? await doc.embedJpg(file.bytes) : await doc.embedPng(await encode(graphics, loaded.surface, 'png', 90, '#ffffff'));
+    const stepX = printW - overlap;
+    const stepY = printH - overlap;
+    const posterW = args.across * stepX + overlap;
+    const posterH = (posterW * py) / px;
+    const down = Math.max(1, Math.ceil((posterH - overlap) / stepY));
+    if (args.across * down > 400) throw new ToolError(`That poster would need ${args.across * down} sheets; use fewer sheets across`);
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    for (let row = 0; row < down; row++) {
+      for (let col = 0; col < args.across; col++) {
+        const page = doc.addPage([pageW, pageH]);
+        // The picture is drawn whole on every sheet and clipped to the printed area; the PDF holds it once.
+        page.pushOperators(pushGraphicsState(), rectangle(margin, margin, printW, printH), clip(), endPath());
+        page.drawImage(image, { x: margin - col * stepX, y: pageH - margin + row * stepY - posterH, width: posterW, height: posterH });
+        page.pushOperators(popGraphicsState());
+        if (args.guides) {
+          const grey = rgb(0.55, 0.55, 0.55);
+          const tick = Math.min(margin, 5 * MM);
+          if (tick > 0) {
+            for (const [x, y] of [[margin, margin], [pageW - margin, margin], [margin, pageH - margin], [pageW - margin, pageH - margin]] as const) {
+              page.drawLine({ start: { x: x < pageW / 2 ? x - tick : x, y }, end: { x: x < pageW / 2 ? x : x + tick, y }, thickness: 0.3, color: grey });
+              page.drawLine({ start: { x, y: y < pageH / 2 ? y - tick : y }, end: { x, y: y < pageH / 2 ? y : y + tick }, thickness: 0.3, color: grey });
+            }
+          }
+          if (margin >= 4 * MM) page.drawText(`Row ${row + 1} of ${down}, column ${col + 1} of ${args.across}`, { x: margin, y: Math.max(2, margin / 2 - 3), size: 7, font, color: grey });
+        }
+      }
+    }
+    const cm = (points: number) => round2(points / MM / 10);
+    const dpi = Math.round(px / (posterW / 72));
+    const notes = [`Print at 100% ("actual size"). The finished poster is ${cm(posterW)} x ${cm(posterH)} cm, at ${dpi} DPI.`];
+    if (dpi < 72) notes.push(`At ${dpi} DPI the picture will look blocky up close; a larger picture or fewer sheets gives a sharper poster`);
+    return pdfResult(doc, `${(file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'poster')}-poster.pdf`,
+      { across: args.across, down, sheets: args.across * down, posterCm: { width: cm(posterW), height: cm(posterH) }, dpi },
+      `${args.across} x ${down} = ${args.across * down} ${args.paper.toUpperCase()} sheets. ${notes.join(' ')}`);
+  },
+};

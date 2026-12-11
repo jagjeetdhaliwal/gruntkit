@@ -1,5 +1,8 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { effectChain, effectEngines } from '../engines/images/effects.ts';
+import { imageCanvasSize, imageDropShadow, imageOpacity, photoDateStamp, polaroidFrame, redEye, stickerMaker, trimEdges } from '../engines/images/edit.ts';
+import { changeDpi, metadataEditor } from '../engines/images/exif-edit.ts';
+import { imageHistogram } from '../engines/images/histogram.ts';
 import { imageMetadata, removeMetadata } from '../engines/images/metadata.ts';
 import { svgToPng } from '../engines/images/svg.ts';
 import { imageCompressToSize } from '../engines/images/to-size.ts';
@@ -63,6 +66,13 @@ export const imagesTools: Tool[] = [
   defineTool(circleCrop, { id: 'circle-crop', name: 'Circle Crop', category: 'images',
     description: 'Crop an image to the largest centred circle: a centred square of the shorter side, with alpha scaled by each pixel\'s coverage of the circle (4x4 sample grid); returns a PNG, WebP or AVIF, transparent outside the circle.',
     keywords: ['circle', 'avatar', 'profile picture', 'round', 'mask'] }),
+
+  defineTool(imageCanvasSize, { id: 'image-canvas-size', name: 'Extend Image Canvas', category: 'images',
+    description: 'Add space around a picture without stretching it: give a new canvas width and height (placed by gravity), padding per side, or an aspect ratio to grow to; the space is transparent or a colour, and a smaller canvas crops.',
+    keywords: ['canvas size', 'add padding', 'expand canvas', 'add space around image', 'extend background', 'letterbox'] }),
+  defineTool(trimEdges, { id: 'trim-transparent', name: 'Trim Empty Edges', category: 'images',
+    description: 'Crop away transparent, white or corner-coloured margins round a logo or cut-out: finds the smallest rectangle holding every non-empty pixel (within a tolerance), keeps optional padding, and copies pixels without resampling.',
+    keywords: ['auto crop', 'trim transparent', 'trim whitespace', 'remove margins', 'crop to content', 'autocrop'] }),
 
   // Batch
   defineTool(batchResize, { id: 'batch-resize', name: 'Batch Resize', category: 'images',
@@ -146,6 +156,46 @@ export const imagesTools: Tool[] = [
     description: 'Adjust brightness and contrast: each channel becomes F x (v - 128) + 128 + brightness x 2.55, with F = 259 (C + 255) / (255 (259 - C)) and C = contrast x 2.55.',
     keywords: ['brightness', 'contrast', 'lighten', 'darken', 'exposure'] }),
 
+  defineTool(effect('glitch'), { id: 'glitch-image', name: 'Glitch Effect', category: 'images',
+    description: 'Give a picture a digital glitch: red moved left and blue moved right by a number of pixels (RGB split), then random horizontal bands slid sideways with wrap-round. Repeatable with a seed, which is reported.',
+    keywords: ['glitch', 'rgb split', 'vhs', 'datamosh', 'cover art', 'distort'] }),
+  defineTool(effect('oil-paint'), { id: 'oil-paint-effect', name: 'Oil Paint Effect', category: 'images',
+    description: 'Make a photo look painted: each pixel takes the mean colour of the most common brightness level (Rec. 709 luma in a number of levels) within a square brush radius, which flattens detail into strokes.',
+    keywords: ['oil painting', 'painterly', 'painting effect', 'artistic', 'brush strokes'] }),
+  defineTool(effect('tilt-shift'), { id: 'tilt-shift-effect', name: 'Tilt-Shift Miniature Effect', category: 'images',
+    description: 'Make a scene look like a toy model: a horizontal band stays sharp, blur rises linearly to a Gaussian of the chosen sigma above and below it, and saturation is lifted.',
+    keywords: ['tilt shift', 'miniature', 'toy model', 'fake depth of field', 'diorama'] }),
+  defineTool(effect('pixel-sort'), { id: 'pixel-sort-effect', name: 'Pixel Sorting', category: 'images',
+    description: 'Glitch-art pixel sorting: along each row (or column), every run of pixels whose luma lies between two limits is sorted by luma; pixels outside the limits stay put.',
+    keywords: ['pixel sort', 'pixel sorting', 'glitch art', 'databending', 'sort pixels'] }),
+  defineTool(effect('chromatic-aberration'), { id: 'chromatic-aberration', name: 'Chromatic Aberration', category: 'images',
+    description: 'Add lens colour fringing: red is scaled outwards and blue inwards about the centre, so edges gain colour fringes that grow to the given width at the corners (bilinear sampling).',
+    keywords: ['chromatic aberration', 'colour fringe', 'lens effect', 'rgb shift', 'prism'] }),
+  defineTool(effect('dither'), { id: 'image-dither', name: 'Dither Image', category: 'images',
+    description: 'Dither an image to a few colours for e-ink screens, thermal label printers or a retro look: black and white, greys, a 7-colour e-ink set or your own hex colours, by Floyd-Steinberg, Atkinson, ordered Bayer or nearest colour.',
+    keywords: ['dither', '1-bit', 'floyd steinberg', 'atkinson', 'e-ink', 'thermal printer', 'bayer', 'limited palette'] }),
+  defineTool(imageOpacity, { id: 'image-opacity', name: 'Change Image Opacity', category: 'images',
+    description: 'Make an image semi-transparent, for example a logo to use as a watermark: every pixel\'s alpha is multiplied by the opacity; returns a PNG, WebP or AVIF.',
+    keywords: ['transparency', 'opacity', 'semi transparent', 'fade image', 'alpha', 'see through'] }),
+  defineTool(imageDropShadow, { id: 'image-drop-shadow', name: 'Add Drop Shadow', category: 'images',
+    description: 'Put a soft drop shadow under a cut-out such as a product PNG: the shape\'s own alpha, offset, coloured and Gaussian-blurred, with the canvas grown so the shadow is not clipped.',
+    keywords: ['drop shadow', 'product shadow', 'shadow png', 'soft shadow', 'cut-out'] }),
+  defineTool(stickerMaker, { id: 'sticker-maker', name: 'Sticker Outline Maker', category: 'images',
+    description: 'Turn a cut-out into a sticker: a solid outline of the chosen width traced round its shape (exact Euclidean distance from the opaque pixels), with an optional soft shadow; the canvas grows to fit.',
+    keywords: ['sticker', 'outline', 'white border', 'die cut', 'stroke png', 'cut-out'] }),
+  defineTool(redEye, { id: 'red-eye-removal', name: 'Red-Eye Removal', category: 'images',
+    description: 'Fix flash red eyes inside boxes you give: a pixel counts as red when red is at least 50 and above a share of the mean of green and blue, and its red is set to that mean, leaving a dark pupil.',
+    keywords: ['red eye', 'red-eye fix', 'flash eyes', 'photo repair', 'remove red eye'] }),
+  defineTool(polaroidFrame, { id: 'polaroid-frame', name: 'Polaroid-Style Frame', category: 'images',
+    description: 'Frame a photo like an instant print: a square crop (optional), narrow borders at the top and sides, a deep bottom border and a caption written in it.',
+    keywords: ['polaroid', 'instant photo', 'instant film frame', 'photo frame', 'caption'] }),
+  defineTool(photoDateStamp, { id: 'photo-date-stamp', name: 'Photo Date Stamp', category: 'images',
+    description: 'Print the date a photo was taken in its corner, in the orange of an old film camera: read from EXIF (DateTimeOriginal) or given, written as \'24 5 17 or a numeric date.',
+    keywords: ['date stamp', 'add date to photo', 'timestamp photo', 'film camera date', 'exif date'] }),
+  defineTool(imageHistogram, { id: 'image-histogram', name: 'Image Histogram', category: 'images',
+    description: 'Count every 0-255 value of red, green, blue and Rec. 709 luma in an image and report mean, median, range, standard deviation and the share of clipped pure black and white, with a PNG chart.',
+    keywords: ['histogram', 'exposure', 'levels', 'clipping', 'tonal range', 'rgb histogram'] }),
+
   // Metadata
   defineTool(imageMetadata, { id: 'image-metadata', name: 'Image Metadata', category: 'images', preset: { focus: 'all' },
     description: 'Read an image file\'s headers without decoding it and report format, byte size, pixel dimensions, encoding details, EXIF tags (camera, lens, exposure, dates, orientation), GPS coordinates, and whether XMP, an ICC profile or text chunks are present.',
@@ -159,6 +209,13 @@ export const imagesTools: Tool[] = [
   defineTool(removeMetadata, { id: 'remove-metadata', name: 'Remove Metadata', category: 'images',
     description: 'Strip EXIF, GPS, XMP, IPTC, comments and text chunks from a JPEG, PNG or WebP by cutting those blocks out of the file, leaving the compressed image data byte-for-byte unchanged (the orientation tag and ICC profile are kept by default); method "reencode" instead rebuilds any readable image from its pixels.',
     keywords: ['exif remover', 'strip metadata', 'privacy', 'gps', 'location', 'clean', 'anonymize'] }),
+
+  defineTool(metadataEditor, { id: 'image-metadata-editor', name: 'Edit Photo EXIF', category: 'images',
+    description: 'Change a JPEG or PNG photo\'s EXIF without re-encoding it: set or shift the date taken, set artist, copyright, description or GPS position, or delete chosen tags (GPS only, camera details, dates) with their old bytes zeroed.',
+    keywords: ['exif editor', 'change photo date', 'edit exif', 'remove gps only', 'set gps', 'metadata editor', 'date taken'] }),
+  defineTool(changeDpi, { id: 'change-image-dpi', name: 'Change Image DPI', category: 'images',
+    description: 'Set the DPI recorded in a JPEG, PNG or BMP, such as the 300 a print shop asks for, without resampling: only the density field changes, and the print size at that DPI is reported.',
+    keywords: ['change dpi', '300 dpi', 'set dpi', 'image resolution', 'print resolution', 'ppi'] }),
 
   // SVG
   defineTool(svgToPng, { id: 'svg-to-png', name: 'SVG to PNG', category: 'design',

@@ -48,7 +48,17 @@ addFixture('images-exif-jpeg', async (platform) => {
   return { name: 'camera.jpg', type: 'image/jpeg', bytes };
 });
 
+// 64 x 48, transparent, with an opaque red 20 x 10 rectangle at (10, 12): a cut-out.
+addFixture('images-cutout', async (platform) => {
+  const graphics = platform.graphics!;
+  const surface = graphics.create(64, 48);
+  surface.context.fillStyle = '#ff0000';
+  surface.context.fillRect(10, 12, 20, 10);
+  return { name: 'cutout.png', type: 'image/png', bytes: await graphics.encode(surface, 'png') };
+});
+
 const png = { fixture: 'png' };
+const cutout = { fixture: 'images-cutout' };
 const sized = (width: number, height: number, type = 'image/png') => ({ files: { count: 1, type, image: { width, height } } });
 const HAND = 'sizes worked out by hand from the 64x48 fixture';
 
@@ -144,6 +154,68 @@ export const imagesExamples: Examples = {
   'hue-shift': [effect('hue-saturation', { hue: 120, saturation: -20 })],
   'solarize-image': [effect('solarize', { threshold: 128 })],
   'brightness-contrast': [effect('brightness-contrast', { brightness: 10, contrast: 20 }), { title: 'out of range', args: { input: png, contrast: 150 }, expect: { error: '"contrast" must be a number from -100 to 100' } }],
+
+  'image-canvas-size': [
+    { title: 'padding: 10 px top and bottom, 20 px left and right', args: { input: png, padding: '10 20' }, expect: { ...sized(104, 68), data: { name: 'sample-canvas.png', canvas: { width: 104, height: 68 }, offset: { x: 20, y: 10 }, cropped: false } }, source: '64 + 2 x 20, 48 + 2 x 10' },
+    { title: 'grow to a square, centred, on green', args: { input: png, ratio: '1:1', color: '#00ff00' }, expect: { ...sized(64, 64), data: { offset: { x: 0, y: 8 } } }, source: '(64 - 48) / 2 = 8' },
+    { title: 'a smaller canvas crops', args: { input: png, width: 32, height: 32, gravity: 'top-left' }, expect: { ...sized(32, 32), data: { cropped: true, offset: { x: 0, y: 0 } }, contains: ['cropped'] } },
+    { title: 'nothing to do is an error', args: { input: png }, expect: { error: 'Give a new "width" and/or "height", a "padding", or a "ratio"' } },
+  ],
+  'trim-transparent': [
+    { title: 'the transparent margin round a cut-out', args: { input: cutout }, expect: { ...sized(20, 10), data: { name: 'cutout-trimmed.png', kept: { x: 10, y: 12, width: 20, height: 10 }, trimmed: { top: 12, right: 34, bottom: 26, left: 10 } } }, source: 'the red rectangle is 20 x 10 at (10, 12) on 64 x 48' },
+    { title: 'keeping 2 px of padding', args: { input: cutout, padding: 2 }, expect: { ...sized(24, 14), data: { kept: { x: 8, y: 10, width: 24, height: 14 } } } },
+    { title: 'no white edges to trim', args: { input: png, mode: 'white' }, expect: { ...sized(64, 48), contains: ['No empty edges were found'] } },
+  ],
+  'image-opacity': [{ args: { input: png, opacity: 40 }, expect: { ...sized(64, 48), data: { name: 'sample-opacity.png', format: 'png', opacity: 40 } } }],
+  'image-drop-shadow': [
+    { args: { input: cutout }, expect: { ...sized(124, 108), data: { name: 'cutout-shadow.png', padding: { left: 22, right: 38, top: 22, bottom: 38 } } }, source: 'blur 10 reaches 3 x 10 = 30 px; with an offset of 8 the canvas grows 30 - 8 = 22 on the top and left and 30 + 8 = 38 on the bottom and right' },
+    { title: 'a hard shadow up and to the left', args: { input: cutout, offsetX: -5, offsetY: -5, blur: 0 }, expect: { ...sized(69, 53), data: { padding: { left: 5, right: 0, top: 5, bottom: 0 } } } },
+  ],
+  'sticker-maker': [{ args: { input: cutout, outline: 4 }, expect: { ...sized(84, 68), data: { name: 'cutout-sticker.png', outline: 4, margin: 10 } }, source: 'margin = outline 4 + 1 + shadow reach ceil(3 x 4/3) = 4 + drop round(4/4) = 1, so 10 px a side' }],
+  'red-eye-removal': [
+    { args: { input: png, regions: '0,0,10,10' }, expect: { ...sized(64, 48), data: { name: 'sample-redeye.png', changed: 64, regions: [{ x: 0, y: 0, width: 10, height: 10 }] }, contains: ['64 red pixels corrected in 1 region'] }, source: 'the 10 x 10 box holds 100 pixels; 6 x 6 of them are the white square, which is not red' },
+    { title: 'a region outside the image is an error', args: { input: png, regions: '100,100,10,10' }, expect: { error: 'does not overlap' } },
+  ],
+  'polaroid-frame': [{ args: { input: png, caption: 'Summer' }, expect: { ...sized(54, 64), data: { name: 'sample-polaroid.png', border: { top: 3, side: 3, bottom: 13 }, photo: { width: 48, height: 48 }, caption: 'Summer' } }, source: 'square crop 48 x 48; sides round(48 x 0.06) = 3, bottom round(48 x 0.28) = 13' }],
+  'photo-date-stamp': [
+    { args: { input: png, date: '2024-05-17' }, expect: { ...sized(64, 48), data: { name: 'sample-dated.png', text: "'24 5 17", date: '2024-05-17', from: 'given', fontSize: 10 } } },
+    { title: 'day-first style', args: { input: png, date: '2024-05-07', style: 'dd.mm.yyyy' }, expect: { data: { text: '07.05.2024' } } },
+    { title: 'no date in the file and none given', args: { input: { fixture: 'images-exif-jpeg' } }, expect: { error: 'has no EXIF date to read' } },
+  ],
+  'image-histogram': [
+    { args: { input: png }, expect: {
+      files: { count: 1, type: 'image/png', image: { width: 512, height: 200 } },
+      data: { pixels: 3072, luma: { mean: 40.19, median: 18, min: 18, max: 255, shadowsClipped: 0, highlightsClipped: 2.08 }, red: { mean: 127.5, median: 0, shadowsClipped: 50, highlightsClipped: 50 } },
+      contains: ['3072 pixels counted'] },
+      source: 'red 1472 px, blue 1536, white 64; luma 54, 18 and 255, so the mean is (54 x 1472 + 18 x 1536 + 255 x 64) / 3072 = 40.1875' },
+    { title: 'statistics only', args: { input: png, chart: false }, expect: { files: { count: 0 }, data: { blue: { mean: 132.81, median: 255 } } }, source: 'blue is 255 in 1600 of 3072 pixels (blue half and white square): 255 x 1600 / 3072 = 132.8125' },
+  ],
+  'glitch-image': [{ title: 'seeded, so repeatable', args: { input: png, seed: 7 }, expect: { ...sized(64, 48), contains: ['Glitch seed 7'] } }],
+  'oil-paint-effect': [effect('oil-paint', { radius: 3, levels: 12 })],
+  'tilt-shift-effect': [effect('tilt-shift', { focus: 50, blur: 3 })],
+  'pixel-sort-effect': [
+    { title: 'every row is one run', args: { input: png, low: 0, high: 255 }, expect: { ...sized(64, 48), contains: ['Sorted 48 runs'] }, source: 'all luma values lie in 0-255, so each of the 48 rows is one run' },
+    { title: 'the default limits leave this picture alone', args: { input: png }, expect: { contains: ['Sorted 0 runs'] }, source: 'red (luma 54) and blue (18) are below 60 and white (255) is above 220' },
+  ],
+  'chromatic-aberration': [effect('chromatic-aberration', { amount: 4 })],
+  'image-dither': [
+    { args: { input: png }, expect: { ...sized(64, 48), contains: ['Dithered to 2 colours'] } },
+    { title: 'e-ink palette, ordered', args: { input: png, palette: 'eink7', method: 'ordered' }, expect: { ...sized(64, 48), contains: ['Dithered to 7 colours'] } },
+    { title: 'one colour is not a palette', args: { input: png, palette: '#000000' }, expect: { error: 'needs at least two colours' } },
+  ],
+  'image-metadata-editor': [
+    { title: 'set the date, author and position', args: { input: { fixture: 'jpeg' }, dateTaken: '2024-05-17 10:00', artist: 'Ada', gps: '51.5, -0.125' },
+      expect: { files: { count: 1, type: 'image/jpeg', image: { width: 64, height: 48 } }, data: { name: 'sample-edited.jpg', format: 'jpeg', before: {}, after: { dateTimeOriginal: '2024:05:17 10:00:00', dateTimeDigitized: '2024:05:17 10:00:00', artist: 'Ada', gps: '51.5, -0.125' } } },
+      source: 'exiftool reads DateTimeOriginal 2024:05:17 10:00:00, Artist Ada, GPSLatitude 51.5 N, GPSLongitude 0.125 W' },
+    { title: 'remove only the GPS position', args: { input: { fixture: 'images-exif-jpeg' }, remove: 'gps' }, expect: { data: { before: { make: 'Gruntcam', model: 'GK-1', gps: '51.5, -0.125' }, after: { make: 'Gruntcam', model: 'GK-1' } }, contains: ['Removed gps', 'GPS: 51.5, -0.125 -> (removed)'] } },
+    { title: 'PNG keeps EXIF in an eXIf chunk', args: { input: png, copyright: '(c) 2024 Ada' }, expect: { files: { count: 1, type: 'image/png', image: { width: 64, height: 48 } }, data: { format: 'png', after: { copyright: '(c) 2024 Ada' } } } },
+    { title: 'shifting needs dates to shift', args: { input: { fixture: 'images-exif-jpeg' }, shift: '+1h' }, expect: { error: 'has no EXIF dates to shift' } },
+  ],
+  'change-image-dpi': [
+    { args: { input: { fixture: 'jpeg' }, dpi: 300 }, expect: { files: { count: 1, image: { width: 64, height: 48 } }, data: { name: 'sample-300dpi.jpg', dpi: 300, width: 64, height: 48, print: { inches: { width: 0.21, height: 0.16 }, cm: { width: 0.54, height: 0.41 } } } }, source: '64 / 300 = 0.213 in; x 2.54 = 0.542 cm' },
+    { title: 'PNG stores pixels per metre', args: { input: png, dpi: 300 }, expect: { data: { name: 'sample-300dpi.png' }, contains: ['11811, which reads back as 299.9994 DPI'] }, source: 'round(300 / 0.0254) = 11811' },
+    { title: 'WebP has no DPI field', args: { input: { fixture: 'webp' }, dpi: 300 }, expect: { error: 'WebP has no standard field' } },
+  ],
 
   'image-metadata': [
     { args: { input: { fixture: 'images-exif-jpeg' } }, expect: {
