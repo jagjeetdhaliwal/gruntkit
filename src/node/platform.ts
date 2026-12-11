@@ -76,9 +76,8 @@ export function nodePlatform(): Promise<Platform> {
     const icons = () => readFile(new URL('../data/lucide-icons.txt', import.meta.url), 'utf8');
     // OpenPGP.js as published (dist/node/openpgp.mjs), read only when a PGP tool runs.
     const openpgp = () => import('openpgp');
-    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, babyNames, icons, openpgp, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList, babyNames, icons, openpgp };
     const pronunciations = () => readFile(new URL('../data/cmudict-rhymes.txt', import.meta.url), 'utf8');
-    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, babyNames, icons, pronunciations, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList, babyNames, icons, pronunciations };
+    return graphics ? { graphics, pdfReader, media, pwnedRange, wordList, babyNames, icons, openpgp, pronunciations, ...(assets ? { pdfAssets: assets } : {}) } : { pdfReader, media, pwnedRange, wordList, babyNames, icons, openpgp, pronunciations };
   });
   return cached;
 }
