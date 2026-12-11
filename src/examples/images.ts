@@ -170,6 +170,8 @@ export const imagesExamples: Examples = {
   'svg-to-png': [
     { args: { input: { fixture: 'svg' }, width: 200 }, expect: { ...sized(200, 100), data: { name: 'sample.png', svgWidth: 40, svgHeight: 20 } }, source: 'the SVG is 40 x 20, so width 200 gives height 100' },
     { title: 'double density', args: { input: { fixture: 'svg' }, scale: 2, background: '#ffffff' }, expect: sized(80, 40) },
+    { title: 'as a JPEG, on white', args: { input: { fixture: 'svg' }, width: 200, format: 'jpeg' }, expect: { files: { count: 1, type: 'image/jpeg' }, data: { name: 'sample.jpg', format: 'jpeg', width: 200, height: 100 }, contains: ['on white'] } },
+    { title: 'as a WebP', args: { input: { fixture: 'svg' }, format: 'webp' }, expect: { files: { count: 1, type: 'image/webp' }, data: { name: 'sample.webp', width: 40, height: 20 } } },
     { title: 'a file that is not SVG is an error', args: { input: { fixture: 'txt' } }, expect: { error: 'does not start with an <svg> element' } },
   ],
 };

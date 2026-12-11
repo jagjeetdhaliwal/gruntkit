@@ -162,15 +162,21 @@ export const timer: WebApp = {
   description: 'Count down from a length of time you set, with an alarm sound at the end.',
   category: 'utilities',
   keywords: ['countdown', 'alarm', 'egg timer', 'minutes', 'seconds'],
-  mount(root) {
+  mount(root, preset = {}) {
     const scope = new Scope();
     const chime = makeChime(scope);
     const setTitle = titleKeeper(scope);
     const display = h('div', { className: 'wa-big', attrs: { role: 'timer', 'aria-label': 'Time left' } });
     const status = statusLine('Set a time and press Start.');
-    const hours = numberInput(0, 0, 99);
-    const minutes = numberInput(5, 0, 59);
-    const seconds = numberInput(0, 0, 59);
+    // An alias page such as /30-minute-timer starts at its own length.
+    const start = (key: string, fallback: number, max: number) => {
+      const value = preset[key];
+      return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max ? value : fallback;
+    };
+    const named = ['hours', 'minutes', 'seconds'].some((key) => key in preset);
+    const hours = numberInput(start('hours', 0, 99), 0, 99);
+    const minutes = numberInput(start('minutes', named ? 0 : 5, 59), 0, 59);
+    const seconds = numberInput(start('seconds', 0, 59), 0, 59);
     const sound = check('Sound when it ends', true);
     const chosen = () => (readNumber(hours, 0, 0, 99) * 3600 + readNumber(minutes, 0, 0, 5999) * 60 + readNumber(seconds, 0, 0, 359_999)) * 1000;
 

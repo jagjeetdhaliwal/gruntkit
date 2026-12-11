@@ -162,6 +162,6 @@ export const imagesTools: Tool[] = [
 
   // SVG
   defineTool(svgToPng, { id: 'svg-to-png', name: 'SVG to PNG', category: 'design',
-    description: 'Render an SVG file to a PNG at a chosen width, height or scale (rasterised at the target size, not enlarged from a small bitmap), on a transparent or coloured background.',
+    description: 'Render an SVG file to a PNG (or a JPEG or WebP) at a chosen width, height or scale (rasterised at the target size, not enlarged from a small bitmap), on a transparent or coloured background.',
     keywords: ['svg', 'rasterize', 'export', 'png', 'vector to bitmap'] }),
 ];

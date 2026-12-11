@@ -128,7 +128,7 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
   return {
     ...meta,
     category: 'data',
-    mount(root) {
+    mount(root, preset = {}) {
       const scope = new Scope();
       const source = h('textarea', { value: SAMPLE, spellcheck: false, rows: 7, wrap: 'off' });
       const delimiter = select(DELIMITERS, 'auto');
@@ -218,7 +218,8 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
       };
 
       // --- chart
-      const kind = select([['bar', 'Bars'], ['line', 'Line'], ['scatter', 'Scatter']], 'bar');
+      // An alias page such as /line-graph-maker starts with its own kind of chart.
+      const kind = select([['bar', 'Bars'], ['line', 'Line'], ['scatter', 'Scatter']], preset.kind === 'line' || preset.kind === 'scatter' ? preset.kind : 'bar');
       const xColumn = select([]);
       const yColumn = select([]);
       const combine = select([['sum', 'Sum'], ['mean', 'Mean'], ['count', 'Count of rows'], ['min', 'Smallest'], ['max', 'Largest']], 'sum');
@@ -312,11 +313,14 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         sortBy = -1;
         shown = PAGE;
         const previous = [xColumn.selectedIndex, yColumn.selectedIndex];
+        const numeric = header.map((_, c) => c).filter((c) => rows.length > 0 && rows.every((r) => (r[c] ?? '').trim() === '' || toNumber(r[c] ?? '') !== undefined) && rows.some((r) => (r[c] ?? '').trim() !== ''));
+        const numericGuess = numeric[0] ?? -1;
+        // A scatter plot needs numbers both ways, so it starts on the first two numeric columns.
+        const scatterStart = kind.value === 'scatter' && numeric.length >= 2 ? numeric : undefined;
         for (const [i, control] of [xColumn, yColumn].entries()) {
           control.replaceChildren(...header.map((name, c) => h('option', { value: String(c), textContent: name })));
-          const numericGuess = header.findIndex((_, c) => rows.length > 0 && rows.every((r) => (r[c] ?? '').trim() === '' || toNumber(r[c] ?? '') !== undefined) && rows.some((r) => (r[c] ?? '').trim() !== ''));
           const keep = previous[i]!;
-          control.selectedIndex = keep >= 0 && keep < width ? keep : i === 0 ? 0 : Math.max(numericGuess, Math.min(1, width - 1));
+          control.selectedIndex = keep >= 0 && keep < width ? keep : scatterStart ? scatterStart[i]! : i === 0 ? 0 : Math.max(numericGuess, Math.min(1, width - 1));
         }
         computeView();
         renderTable();

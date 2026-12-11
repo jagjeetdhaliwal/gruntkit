@@ -4,9 +4,9 @@ import type { AppMeta, WebApp } from './types.ts';
 export function lazyApp(meta: AppMeta, load: () => Promise<WebApp>): WebApp {
   return {
     ...meta,
-    async mount(root) {
+    async mount(root, preset) {
       const app = await load();
-      return app.mount(root);
+      return app.mount(root, preset);
     },
   };
 }

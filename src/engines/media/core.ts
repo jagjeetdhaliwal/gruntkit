@@ -128,8 +128,8 @@ export function checkNumber(value: number, min: number, max: number, what: strin
 // Common parameters
 
 export const MEDIA_PARAM = (description: string, accept: readonly string[]): Param => ({ type: 'file', required: true, description, accept });
-export const AUDIO_ACCEPT = ['audio/*', 'video/*', '.wav', '.mp3', '.m4a', '.aac', '.flac', '.ogg', '.opus', '.oga', '.aiff', '.aif', '.caf', '.wma', '.mp4', '.mov', '.webm', '.mkv'] as const;
-export const VIDEO_ACCEPT = ['video/*', '.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi', '.flv', '.wmv', '.mpg', '.mpeg', '.ts', '.3gp', '.gif'] as const;
+export const AUDIO_ACCEPT = ['audio/*', 'video/*', '.wav', '.mp3', '.m4a', '.aac', '.flac', '.ogg', '.opus', '.oga', '.aiff', '.aif', '.caf', '.wma', '.amr', '.mp4', '.mov', '.webm', '.mkv'] as const;
+export const VIDEO_ACCEPT = ['video/*', '.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi', '.flv', '.wmv', '.mpg', '.mpeg', '.ts', '.mts', '.m2ts', '.3gp', '.gif'] as const;
 
 /** atempo accepts 0.5 to 2 per stage in every ffmpeg version, so larger changes are chained. */
 export function atempoChain(factor: number): string[] {

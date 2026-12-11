@@ -304,6 +304,33 @@ test('timer counts down, pauses and announces the end', async ({ page }) => {
   await expect(page).toHaveTitle('Countdown Timer · Gruntkit');
 });
 
+test('timer alias pages start at their own length', async ({ page }) => {
+  await openPage(page, '/30-minute-timer');
+  const display = page.getByRole('timer', { name: 'Time left' });
+  await expect(display).toHaveText('30:00');
+  await expect(page.getByLabel('Minutes')).toHaveValue('30');
+  await expect(page.locator('main').getByRole('link', { name: 'Countdown Timer' })).toHaveAttribute('href', '/timer');
+  await openPage(page, '/1-hour-timer');
+  await expect(page.getByLabel('Hours')).toHaveValue('1');
+  await expect(page.getByLabel('Minutes')).toHaveValue('0');
+  await expect(display).toHaveText(/^(1:00:00|01:00:00|60:00)$/);
+  // The plain timer keeps its usual five minutes.
+  await openPage(page, '/timer');
+  await expect(display).toHaveText('05:00');
+});
+
+test('chart alias pages start with their own kind of chart', async ({ page }) => {
+  await openPage(page, '/line-graph-maker');
+  await expect(page.getByLabel('Chart', { exact: true })).toHaveValue('line');
+  await expect(page.locator('.wa-chart svg polyline')).toHaveCount(1);
+  await openPage(page, '/scatter-plot-maker');
+  await expect(page.getByLabel('Chart', { exact: true })).toHaveValue('scatter');
+  // A scatter plot starts on two numeric columns of the sample, so every row is drawn.
+  await expect(page.getByLabel('Across (X)')).toHaveValue('2');
+  await expect(page.getByLabel('Up (Y)')).toHaveValue('3');
+  await expect(page.locator('.wa-chart svg circle')).toHaveCount(8);
+});
+
 test('pomodoro-timer moves from focus to a break by itself', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
   await openPage(page, '/pomodoro-timer');

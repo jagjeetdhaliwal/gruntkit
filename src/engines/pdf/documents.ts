@@ -131,9 +131,12 @@ export const documentGenerator: Engine = {
     shipping: { type: 'number', description: 'Shipping charge added after tax, untaxed.', default: 0 },
     notes: { type: 'text', description: 'Notes or payment terms printed at the end.', default: '' },
     pageSize: { type: 'enum', values: ['a4', 'letter'], description: 'Paper size.', default: 'a4' },
+    title: { type: 'string', description: 'Heading printed at the top, such as TAX INVOICE or DELIVERY NOTE (up to 40 characters); empty uses the usual heading for the document kind.', default: '' },
   },
   async run(args) {
     const kind = KINDS[args.kind as string]!;
+    const title = String(args.title ?? '').replace(/\s+/g, ' ').trim() || kind.title;
+    if (title.length > 40) throw new ToolError('"title" must be 40 characters or fewer');
     const items = readItems(args.input, kind.table);
     const discountRate = parseDec(args.discountPercent, '"discountPercent"');
     const taxRate = parseDec(args.taxPercent, '"taxPercent"');
@@ -206,9 +209,9 @@ export const documentGenerator: Engine = {
     // Draw.
     const doc = await newPdf();
     const fonts = embedFamily(doc, 'helvetica');
-    const everything = [args.from, args.to, args.number, args.date, args.dueDate, args.reference, currency, args.taxLabel, args.notes, ...rows.flat()].map(clean).join('\n');
+    const everything = [args.from, args.to, args.number, args.date, args.dueDate, args.reference, currency, args.taxLabel, args.notes, title, ...rows.flat()].map(clean).join('\n');
     assertWinAnsi(fonts.regular, everything, 'document text');
-    doc.setTitle(`${kind.title.charAt(0)}${kind.title.slice(1).toLowerCase()}${args.number ? ` ${args.number}` : ''}`);
+    doc.setTitle(`${title.charAt(0)}${title.slice(1).toLowerCase()}${args.number ? ` ${args.number}` : ''}`);
 
     const [pageWidth, pageHeight] = PAPER[args.pageSize as string]!;
     const margin = 50;
@@ -223,7 +226,7 @@ export const documentGenerator: Engine = {
       draw(text, edge - font.widthOfTextAtSize(text, size), baseline, font, size, color);
 
     // Heading: issuer on the left, title and document details on the right.
-    drawRight(kind.title, right, y - 20, fonts.bold, 20);
+    drawRight(title, right, y - 20, fonts.bold, 20);
     let rightY = y - 44;
     const details: [string, string][] = [[kind.number, args.number], ['Date', args.date], [kind.due, args.dueDate], ['Reference', args.reference]];
     for (const [label, value] of details) {
@@ -325,8 +328,8 @@ export const documentGenerator: Engine = {
         ...(kind.table === 'expense' ? { byCategory: Object.fromEntries([...categories].map(([name, amount]) => [name || 'Uncategorised', plainCents(amount)])) } : {}),
       };
     const summary = kind.table === 'packing'
-      ? `${kind.title}: ${rows.length} lines, total quantity ${formatDec(quantityTotal)}`
-      : `${kind.title}: ${rows.length} lines, ${totals.map(([label, value]) => `${label} ${value}`).join(', ')}`;
+      ? `${title}: ${rows.length} lines, total quantity ${formatDec(quantityTotal)}`
+      : `${title}: ${rows.length} lines, ${totals.map(([label, value]) => `${label} ${value}`).join(', ')}`;
     return pdfResult(doc, `${fileKind}${slug ? `-${slug}` : ''}.pdf`, data, summary);
   },
 };
