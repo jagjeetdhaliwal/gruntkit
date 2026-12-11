@@ -35,7 +35,8 @@ export function findPhones(text: string): Found[] {
   });
 }
 
-const kinds = ['emails', 'urls', 'hashtags', 'mentions', 'phones'] as const;
+// Phone numbers have their own engine (engines/data/phone.ts); findPhones stays for redaction.
+const kinds = ['emails', 'urls', 'hashtags', 'mentions'] as const;
 
 export const extract: Engine = {
   id: 'extract',
@@ -50,8 +51,7 @@ export const extract: Engine = {
       case 'emails': found = findEmails(input).map((m) => m.text); break;
       case 'urls': found = findUrls(input).map((m) => m.text); break;
       case 'hashtags': found = all(input, HASHTAG).map((m) => m.text).filter((tag) => /\p{L}/u.test(tag)); break;
-      case 'mentions': found = all(input, MENTION).map((m) => m.text); break;
-      default: found = findPhones(input).map((m) => m.text);
+      default: found = all(input, MENTION).map((m) => m.text);
     }
     const matches = unique ? [...new Set(found)] : found;
     return { text: matches.join('\n'), data: { count: matches.length, matches } };

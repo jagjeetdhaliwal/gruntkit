@@ -24,7 +24,45 @@ const SALES = 'region,rep,amount\nNorth,Ada,120\nSouth,Bob,80\nNorth,Cy,95\nEast
 const ORDERS = 'order,sku,qty\n1001,A1,2\n1002,B7,1\n1003,Z9,5\n1004,A1,1';
 const PRICES = 'SKU,name,price\nA1,Widget,2.50\nB7,Gadget,10.00\nC3,Gizmo,7.25';
 
+// Phone output follows the numbering-plan data bundled with this exact library version;
+// a newer version can reclassify a range, so update these together with package.json.
+const PHONE_SOURCE = 'libphonenumber-js 1.13.18, max metadata; 020 7946 0xxx is an Ofcom drama range, 07400 123456 is the example GB mobile in that metadata, 555-01xx is reserved for fiction';
+
 export const sheetsExamples: Examples = {
+  'phone-number-formatter': [
+    {
+      title: 'one London number in every format',
+      args: { input: '020 7946 0958', country: 'GB' },
+      expect: {
+        text: '020 7946 0958\n  E.164:         +442079460958\n  International: +44 20 7946 0958\n  National:      020 7946 0958\n  RFC 3966:      tel:+442079460958\n  Country:       GB (United Kingdom)\n  Type:          fixed line\n  Valid:         yes',
+        data: { count: 1, valid: 1, numbers: [{ e164: '+442079460958', country: 'GB', callingCode: '44', type: 'fixed line', valid: true, possible: true }] },
+      },
+      source: PHONE_SOURCE,
+    },
+    {
+      title: 'several lines to E.164; 00 and + numbers ignore the default country',
+      args: { input: '07400 123456\n+1 (212) 555-0199\n0049 30 901820\n12', country: 'GB', output: 'e164' },
+      expect: { text: '+447400123456\n+12125550199\n+4930901820\ninvalid: too short for United Kingdom', data: { count: 4, valid: 3, invalid: 1 } },
+      source: PHONE_SOURCE,
+    },
+    {
+      title: 'check: valid or the reason why not, with the number type',
+      args: { input: '+44 20 7946 0958\n+1 555 123 4567\n0800 123 4567\n09098 790123', country: 'GB', output: 'check' },
+      expect: {
+        text: 'valid     +44 20 7946 0958 (GB, fixed line)\ninvalid   +1 555 123 4567: right length, but not in any number range allocated for +1\nvalid     +44 800 123 4567 (GB, toll free)\nvalid     +44 909 879 0123 (GB, premium rate)',
+        data: { valid: 3, invalid: 1 },
+      },
+      source: PHONE_SOURCE,
+    },
+    {
+      title: 'tel: links, with an extension kept',
+      args: { input: 'tel:+1-201-555-0123\n+44 7400 123456 ext. 45', output: 'rfc3966' },
+      expect: { text: 'tel:+12015550123\ntel:+447400123456;ext=45', data: { numbers: [{ country: 'US', type: 'fixed line or mobile' }, { country: 'GB', type: 'mobile', extension: '45' }] } },
+      source: PHONE_SOURCE,
+    },
+    { title: 'a national number needs a default country', args: { input: '020 7946 0958', output: 'check' }, expect: { text: 'invalid   020 7946 0958: no country: start with + and the country calling code, or choose a default country' } },
+    { title: 'an unknown country code is refused', args: { input: '020 7946 0958', country: 'UK' }, expect: { error: 'Unknown country "UK"' } },
+  ],
   'csv-split': [
     {
       title: 'two data rows per file, header repeated',

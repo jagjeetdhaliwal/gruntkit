@@ -4,6 +4,7 @@ import { textAnalyze } from '../engines/text/analyze.ts';
 import { caseStyle } from '../engines/text/case.ts';
 import { findReplace, lineNumbers, loremIpsum, whitespaceShow } from '../engines/text/edit.ts';
 import { extract, extractNumbers } from '../engines/text/extract.ts';
+import { phoneExtract } from '../engines/data/phone.ts';
 import { fancyText } from '../engines/text/fancy.ts';
 import { dedupeLines, lineOps, sortLines, stripHtml, textCleaner } from '../engines/text/lines.ts';
 import { htmlToMarkdownEngine, markdownLinks, markdownToc, markdownToHtml } from '../engines/text/markdown.ts';
@@ -134,8 +135,9 @@ export const textTools: Tool[] = [
     description: 'List the #hashtags found in text, one per line: # followed by letters, digits or underscores with at least one letter.', keywords: ['find', 'tags', 'social'] }),
   defineTool(extract, { id: 'extract-mentions', name: 'Extract Mentions', category: 'text', preset: { kind: 'mentions' },
     description: 'List the @mentions found in text, one per line: @ followed by letters, digits, underscores or inner dots, not part of an email address.', keywords: ['find', 'usernames', 'handles', 'social'] }),
-  defineTool(extract, { id: 'extract-phone-numbers', name: 'Extract Phone Numbers', category: 'text', preset: { kind: 'phones' },
-    description: 'List phone number candidates found in text, one per line: digit groups with 7 to 15 digits in total, optionally starting with + and separated by spaces, dots, hyphens or parentheses. It matches by shape only, so dates and other long numbers can appear.', keywords: ['find', 'telephone', 'contacts'] }),
+  defineTool(phoneExtract, { id: 'extract-phone-numbers', name: 'Extract Phone Numbers', category: 'text',
+    description: 'Find the phone numbers in text and list them normalised, one per line, as E.164 (+442079460958) or another format. Only numbers valid in their country\'s numbering plan count, so dates and order numbers are left out.',
+    keywords: ['find', 'telephone', 'contacts', 'scrape phone numbers', 'normalise', 'e164'] }),
   defineTool(extractNumbers, { id: 'extract-numbers', name: 'Extract Numbers', category: 'text',
     description: 'List every number in text, one per line: digit runs with an optional decimal part and an optional leading minus; the values are also returned as numbers.', keywords: ['find', 'digits', 'figures', 'amounts'] }),
 
