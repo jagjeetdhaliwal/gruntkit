@@ -998,6 +998,31 @@ test('click-speed-test counts clicks per second on a fake clock', async ({ page 
   await expect(fact(page, 'Clicks')).toHaveText('1');
 });
 
+test('times-table-practice asks the chosen tables and lists the facts to practise', async ({ page }) => {
+  await openPage(page, '/times-table-practice');
+  // Only the 7 times table.
+  for (let n = 1; n <= 12; n++) {
+    const box = page.getByLabel(String(n), { exact: true });
+    if (n === 7) await box.check(); else await box.uncheck();
+  }
+  await page.getByLabel('Length').selectOption('10');
+  await page.getByRole('button', { name: 'Start' }).click();
+  const question = page.locator('.mp-question');
+  const answer = page.getByLabel('Your answer');
+  for (let i = 0; i < 10; i++) {
+    const text = (await question.textContent())!;
+    const [, a, b] = /^(\d+) × (\d+) = \?$/.exec(text)!;
+    expect(Number(a) === 7 || Number(b) === 7).toBe(true);
+    // Get the first one wrong on purpose.
+    await answer.fill(String(i === 0 ? Number(a) * Number(b) + 1 : Number(a) * Number(b)));
+    await answer.press('Enter');
+  }
+  await expect(status(page)).toHaveText(/^Finished: 9 of 10 right in \d+ s\.$/);
+  await expect(fact(page, 'Right')).toHaveText('9');
+  await expect(page.locator('.mp-review li')).toHaveCount(1);
+  await expect(page.getByLabel('Your answer')).toBeDisabled();
+});
+
 test('flashcards turn over, mark known cards and remember them after a reload', async ({ page }) => {
   await openPage(page, '/flashcards');
   await page.getByLabel(/^Cards, one per line/).fill('cat, a small animal\ndog, a loyal animal, often\nno separator here');

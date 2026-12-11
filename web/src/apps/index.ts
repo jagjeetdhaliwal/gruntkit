@@ -8,6 +8,7 @@ import { jsonStudio, jsonViewer } from './json.ts';
 import { lazyApp } from './lazy.ts';
 import { graphingCalculatorMeta, latexEditorMeta, pdfAnnotateMeta, pdfEditorMeta, pdfOrganizerMeta, pdfStudioMeta, photoEditorMeta, whiteboardMeta } from './meta.ts';
 import { pdfPresentation, pdfViewer } from './pdf.ts';
+import { timesTablePracticeMeta } from './practice-meta.ts';
 import { cssPlayground, htmlPlayground, javascriptPlayground } from './playground.ts';
 import { screenRecorder, voiceRecorder, webcamPhoto, webcamRecorder } from './recorders.ts';
 import { pomodoroTimer, stopwatch, timer } from './timers.ts';
@@ -37,4 +38,5 @@ export const apps: WebApp[] = [
   lazyApp(clickSpeedMeta, async () => (await import('./everyday.ts')).clickSpeedTest),
   lazyApp(flashcardsMeta, async () => (await import('./everyday.ts')).flashcards),
   lazyApp(periodicTableMeta, async () => (await import('./periodic.ts')).periodicTable),
+  lazyApp(timesTablePracticeMeta, async () => (await import('./practice.ts')).timesTablePractice),
 ];

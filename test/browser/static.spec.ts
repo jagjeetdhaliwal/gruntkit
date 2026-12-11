@@ -21,6 +21,7 @@ export const APP_IDS = [
   'voice-recorder', 'webcam-recorder', 'screen-recorder', 'webcam-photo',
   'graphing-calculator',
   'symbols-copy-paste', 'typing-test', 'click-speed-test', 'flashcards', 'periodic-table',
+  'times-table-practice',
 ];
 
 const unescape = (text: string) => text.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');

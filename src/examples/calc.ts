@@ -55,6 +55,8 @@ export const calcExamples: Examples = {
     { title: 'divide', args: { a: '3/4', operation: 'divide', b: '2/5' }, expect: { data: { fraction: '15/8', mixed: '1 7/8', decimal: 1.875 } }, source: 'Python fractions' },
     { title: 'mixed number plus decimal', args: { a: '1 1/2', operation: 'add', b: '0.25' }, expect: { data: { fraction: '7/4', mixed: '1 3/4' } }, source: 'Python fractions' },
     { title: 'simplify', args: { a: '18/24', operation: 'simplify' }, expect: { data: { fraction: '3/4' } }, source: 'Python fractions' },
+    { title: 'fraction to percent', args: { a: '3/8', operation: 'simplify' }, expect: { data: { decimal: 0.375, percent: '37.5%' } }, source: HAND },
+    { title: 'a percentage or repeating decimal back to a fraction', args: { a: '0.1(6)', operation: 'simplify' }, expect: { data: { fraction: '1/6', recurring: '0.1(6)', percent: '16.(6)%' } }, source: HAND },
     { title: 'dividing by zero is an error', args: { a: '1/2', operation: 'divide', b: '0' }, expect: { error: 'equal to 0' } },
   ],
   'gcd-lcm': [

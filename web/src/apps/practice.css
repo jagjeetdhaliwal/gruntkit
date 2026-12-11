@@ -1,0 +1,8 @@
+/* Times-table practice (.mp-): the table picker, one big question and the answer box. Scoped under .app; uses the site's variables. */
+.mp-tables { display: flex; flex-wrap: wrap; gap: 6px 14px; border: 1px solid var(--line); padding: 10px 14px; margin: 0 0 14px; }
+.mp-tables legend { font: 12px var(--mono); color: var(--dim); padding: 0 4px; }
+.mp-question { font: 700 40px/1.2 var(--mono); text-align: center; padding: 24px 12px; margin: 8px 0 12px; border: 1px solid var(--line); background: var(--panel); }
+.mp-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin: 0 0 8px; }
+.mp-form .field { flex: 1 1 180px; margin: 0; }
+.app input.mp-answer { font: 700 24px var(--mono); }
+.mp-review ul { columns: 2; padding-left: 20px; }
