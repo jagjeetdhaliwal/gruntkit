@@ -1,0 +1,190 @@
+import { addFixture } from './fixtures.ts';
+import type { Examples } from './types.ts';
+
+const text = (name: string, type: string, body: string) => async () => ({ name, type, bytes: new TextEncoder().encode(body) });
+
+// Two contacts: a vCard 2.1 one with a quoted-printable name split over a soft line break, and a
+// vCard 3.0 one with a grouped property, a folded line, an escaped comma and a two-line note.
+const VCF = [
+  'BEGIN:VCARD', 'VERSION:2.1',
+  'N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:M=C3=BCller;J=C3=BC=', 'rgen;;;',
+  'FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:J=C3=BCrgen M=C3=BCller',
+  'TEL;CELL;PREF:+49 170 1234567', 'TEL;WORK;VOICE:+49 30 765432', 'EMAIL;INTERNET;HOME:jurgen@example.de',
+  'END:VCARD',
+  'BEGIN:VCARD', 'VERSION:3.0', 'N:Lovelace;Ada;;Countess;', 'FN:Ada Lovelace', 'ORG:Analytical Engines Ltd;Research', 'TITLE:Mathematician',
+  'item1.EMAIL;TYPE=INTERNET,WORK:ada@example.com', 'EMAIL;type=INTERNET;type=HOME;type=pref:ada.home@exam', ' ple.org',
+  'ADR;TYPE=HOME:;;12 St James\\, Square;London;;SW1Y 4JH;United Kingdom', 'BDAY:18151210', 'NOTE:First programmer\\nWrote notes',
+  'END:VCARD', '',
+].join('\r\n');
+addFixture('vcf', text('contacts.vcf', 'text/vcard', VCF));
+addFixture('csv-north', text('north.csv', 'text/csv', 'name,email\nAda,ada@example.com\nAlan,alan@example.com\n'));
+addFixture('csv-south', text('south.csv', 'text/csv', 'email,name,phone\ngrace@example.com,Grace,555-0100\n'));
+
+const SALES = 'region,rep,amount\nNorth,Ada,120\nSouth,Bob,80\nNorth,Cy,95\nEast,Dee,60\nSouth,Eve,30';
+const ORDERS = 'order,sku,qty\n1001,A1,2\n1002,B7,1\n1003,Z9,5\n1004,A1,1';
+const PRICES = 'SKU,name,price\nA1,Widget,2.50\nB7,Gadget,10.00\nC3,Gizmo,7.25';
+
+export const sheetsExamples: Examples = {
+  'csv-split': [
+    {
+      title: 'two data rows per file, header repeated',
+      args: { input: SALES, rows: 2 },
+      expect: { text: 'Split 5 data rows into 3 files:\n  part-1.csv (2 rows)\n  part-2.csv (2 rows)\n  part-3.csv (1 row)', files: { count: 3, type: 'text/csv', contains: ['region,rep,amount\n'] } },
+    },
+    {
+      title: 'one file per region',
+      args: { input: SALES, by: 'column', column: 'region', name: 'sales' },
+      expect: {
+        text: 'Split 5 data rows into 3 files by "region":\n  sales-North.csv (2 rows)\n  sales-South.csv (2 rows)\n  sales-East.csv (1 row)',
+        data: { files: [{ file: 'sales-North.csv', rows: 2 }, { file: 'sales-South.csv', rows: 2 }, { file: 'sales-East.csv', rows: 1 }] },
+      },
+    },
+    {
+      title: 'packed in one ZIP',
+      args: { input: SALES, rows: 3, zip: true },
+      expect: { contains: ['packed in parts.zip', 'part-1.csv (3 rows)', 'part-2.csv (2 rows)'], files: { count: 1, type: 'application/zip', contains: ['part-1.csv', 'part-2.csv'] } },
+    },
+    { title: 'an unknown column is an error', args: { input: SALES, by: 'column', column: 'city' }, expect: { error: 'No column named "city"' } },
+  ],
+  'csv-combine': [
+    {
+      title: 'columns lined up by name, with the source file',
+      args: { inputs: [{ fixture: 'csv-north' }, { fixture: 'csv-south' }], sourceColumn: 'file' },
+      expect: {
+        text: 'file,name,email,phone\nnorth.csv,Ada,ada@example.com,\nnorth.csv,Alan,alan@example.com,\nsouth.csv,Grace,grace@example.com,555-0100',
+        data: { rows: 3, columns: 4, missingColumns: [{ file: 'north.csv', columns: ['phone'] }] },
+        files: { count: 1, type: 'text/csv' },
+      },
+      source: 'worked by hand',
+    },
+    {
+      title: 'by position the column counts must agree',
+      args: { inputs: [{ fixture: 'csv-north' }, { fixture: 'csv-south' }], match: 'position' },
+      expect: { error: 'south.csv has 3 columns but north.csv has 2' },
+    },
+  ],
+  'csv-join': [
+    {
+      title: 'a VLOOKUP-style left join; SKU is named differently in the second CSV',
+      args: { left: ORDERS, right: PRICES, on: 'sku', rightOn: 'SKU' },
+      expect: {
+        text: 'order,sku,qty,name,price\n1001,A1,2,Widget,2.50\n1002,B7,1,Gadget,10.00\n1003,Z9,5,,\n1004,A1,1,Widget,2.50',
+        data: { rows: 4, matched: 3, unmatchedLeft: 1, unmatchedRight: 1 },
+      },
+      source: 'worked by hand; same as SQL LEFT JOIN',
+    },
+    {
+      title: 'an outer join keeps rows from both sides',
+      args: { left: ORDERS, right: PRICES, on: 'sku', rightOn: 'SKU', type: 'outer' },
+      expect: { text: 'order,sku,qty,name,price\n1001,A1,2,Widget,2.50\n1002,B7,1,Gadget,10.00\n1003,Z9,5,,\n1004,A1,1,Widget,2.50\n,C3,,Gizmo,7.25' },
+    },
+    {
+      title: 'an inner join, ignoring case',
+      args: { left: 'id,v\na,1\nB,2', right: 'id,w\nA,x\nb,y', on: 'id', type: 'inner', ignoreCase: true },
+      expect: { text: 'id,v,w\na,1,x\nB,2,y' },
+    },
+  ],
+  'vcf-to-csv': [
+    {
+      title: 'Google Contacts layout',
+      args: { input: { fixture: 'vcf' } },
+      expect: {
+        matches: '^Name,Given Name,Additional Name,Family Name,Name Prefix,Name Suffix,Nickname,Birthday,Notes,Organization 1 - Name,Organization 1 - Title,Organization 1 - Department,E-mail 1 - Type,E-mail 1 - Value,E-mail 2 - Type,E-mail 2 - Value,Phone 1 - Type,Phone 1 - Value,Phone 2 - Type,Phone 2 - Value,Address 1 - Type,',
+        contains: [
+          '\nJürgen Müller,Jürgen,,Müller,,,,,,,,,Home,jurgen@example.de,,,Mobile,+49 170 1234567,Work,+49 30 765432,',
+          '\nAda Lovelace,Ada,,Lovelace,Countess,,,1815-12-10,"First programmer\nWrote notes",Analytical Engines Ltd,Mathematician,Research,Work,ada@example.com,Home,ada.home@example.org,,,,,Home,"12 St James, Square, London, SW1Y 4JH, United Kingdom","12 St James, Square",London,,,SW1Y 4JH,United Kingdom,',
+        ],
+        data: { contacts: 2 },
+        files: { count: 1, type: 'text/csv' },
+      },
+      source: 'worked by hand from RFC 2426 and the vCard 2.1 specification',
+    },
+    {
+      title: 'Outlook layout',
+      args: { input: { fixture: 'vcf' }, layout: 'outlook' },
+      expect: {
+        contains: [
+          'First Name,Middle Name,Last Name,Title,Suffix,Nickname,Company,Department,Job Title,E-mail Address,E-mail 2 Address,E-mail 3 Address,Business Phone,',
+          '\nJürgen,,Müller,,,,,,,jurgen@example.de,,,+49 30 765432,,,,+49 170 1234567,',
+        ],
+      },
+    },
+    {
+      title: 'simple layout',
+      args: { input: { fixture: 'vcf' }, layout: 'simple' },
+      expect: {
+        text: 'Name,First Name,Last Name,Organization,Job Title,Email,Phone,Address,Website,Birthday,Notes\n'
+          + 'Jürgen Müller,Jürgen,Müller,,,jurgen@example.de,+49 170 1234567 (Mobile); +49 30 765432 (Work),,,,\n'
+          + 'Ada Lovelace,Ada,Lovelace,Analytical Engines Ltd,Mathematician,ada@example.com; ada.home@example.org,,"12 St James, Square, London, SW1Y 4JH, United Kingdom",,1815-12-10,"First programmer\nWrote notes"',
+      },
+    },
+  ],
+  'csv-to-vcf': [
+    {
+      title: 'plain headings to vCard 3.0',
+      args: { input: 'Name,Email,Mobile,Company,Job Title\nAda Lovelace,ada@example.com,+44 20 7946 0000,"Engines, Ltd",Mathematician' },
+      expect: {
+        text: 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:Lovelace;Ada;;;\r\nFN:Ada Lovelace\r\nORG:Engines\\, Ltd\r\nTITLE:Mathematician\r\nEMAIL;TYPE=INTERNET:ada@example.com\r\nTEL;TYPE=CELL:+44 20 7946 0000\r\nEND:VCARD\r\n',
+        data: { contacts: 1, skippedRows: 0, ignoredColumns: [] },
+        files: { count: 1, type: 'text/vcard' },
+      },
+      source: 'RFC 2426 (escaped comma in ORG, CRLF line ends)',
+    },
+    {
+      title: 'Google headings to vCard 4.0, with an unknown column',
+      args: { input: 'Given Name,Family Name,E-mail 1 - Type,E-mail 1 - Value,Phone 1 - Type,Phone 1 - Value,Favourite\nGrace,Hopper,* Work,grace@example.com,Mobile,555-0100 ::: 555-0101,tea', version: '4.0' },
+      expect: {
+        text: 'BEGIN:VCARD\r\nVERSION:4.0\r\nN:Hopper;Grace;;;\r\nFN:Grace Hopper\r\nEMAIL;TYPE=work:grace@example.com\r\nTEL;TYPE=cell:555-0100\r\nTEL;TYPE=cell:555-0101\r\nEND:VCARD\r\n',
+        data: { ignoredColumns: ['Favourite'] },
+      },
+      source: 'RFC 6350',
+    },
+    {
+      title: 'vCard 2.1 writes non-ASCII names as quoted-printable',
+      args: { input: 'First Name,Last Name\nJürgen,Müller', version: '2.1' },
+      expect: { text: 'BEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:M=C3=BCller;J=C3=BCrgen;;;\r\nFN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:J=C3=BCrgen M=C3=BCller\r\nEND:VCARD\r\n' },
+      source: 'UTF-8 bytes of ü are C3 BC',
+    },
+  ],
+  'excel-merge': [
+    {
+      title: 'every sheet of two workbooks as sheets of one',
+      args: { inputs: [{ fixture: 'xlsx-data' }, { fixture: 'pdf-office-xlsx' }] },
+      expect: {
+        text: 'merged.xlsx: 3 sheets from 2 workbooks, 3 sheets\n  people.xlsx / People: 3 rows -> sheet "people - People"\n  people.xlsx / Totals: 1 row -> sheet "people - Totals"\n  book.xlsx / Budget: 3 rows -> sheet "book"\n'
+          + 'Cell values and number formats are kept; formulas become their stored results, and fonts, colours, column widths, merged cells, charts and pictures are not carried over.',
+        files: { count: 1, type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+      },
+    },
+    {
+      title: 'the first sheet of each, stacked under one header',
+      args: { inputs: [{ fixture: 'xlsx-data' }, { fixture: 'pdf-office-xlsx' }], mode: 'stack', sheets: '1', sourceColumn: 'from' },
+      expect: { contains: ['merged.xlsx: 2 sheets from 2 workbooks, 5 rows in one sheet', 'people.xlsx / People: 2 rows', 'book.xlsx / Budget: 2 rows'], data: { mode: 'stack', rows: 5 } },
+    },
+  ],
+  'chart-maker': [
+    {
+      title: 'a bar chart that adds up rows sharing a label',
+      args: { data: SALES },
+      expect: { text: 'bar chart of sum of amount by region (chart.svg):\n  North: 215\n  South: 110\n  East: 60', files: { count: 1, type: 'image/svg+xml', contains: ['<title>North: 215</title>', 'viewBox="0 0 760 430"'] } },
+    },
+    {
+      title: 'a pie chart of typed numbers',
+      args: { data: 'Rent, 1200\nFood, 450\nTravel, 150', kind: 'pie', title: 'Monthly spending' },
+      expect: { contains: ['pie chart of column 2 by column 1', 'Rent: 1200', 'Travel: 150'], files: { contains: ['Rent: 1200 (66.7%)', 'Food: 450 (25%)', 'Travel: 150 (8.3%)', 'Monthly spending'] } },
+      source: '1200 / 1800 = 66.7%',
+    },
+    {
+      title: 'a histogram of bare numbers in four bins',
+      args: { data: '4 8 15 16 23 42 7 9', kind: 'histogram', bins: 4 },
+      expect: { text: 'histogram chart of value in 4 bins (chart.svg):\n  4–13.5: 4\n  13.5–23: 2\n  23–32.5: 1\n  32.5–42: 1' },
+      source: 'bins of width (42 - 4) / 4 = 9.5; 23 starts the third bin',
+    },
+    {
+      title: 'a PNG',
+      args: { data: SALES, kind: 'donut', x: 'rep', y: 'amount', format: 'png', scale: 1 },
+      expect: { files: { count: 1, type: 'image/png', image: { width: 760, height: 430 } } },
+    },
+    { title: 'a pie chart refuses negative values', args: { data: 'a,b\nx,5\ny,-2', kind: 'pie' }, expect: { error: 'cannot show negative values' } },
+  ],
+};
