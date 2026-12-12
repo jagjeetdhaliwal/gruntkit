@@ -126,3 +126,9 @@
 
 /* The hidden attribute must win over display rules such as .wa-row { display: flex }. */
 .app [hidden] { display: none !important; }
+
+/* AI image apps: the photo to paint marks on, and the live camera picture. */
+.ai-stage { margin-top: 12px; }
+.ai-paint, .ai-live { max-width: 100%; height: auto; border-radius: 6px; }
+.ai-paint:not([hidden]), .ai-live:not([hidden]) { display: block; }
+.ai-paint { cursor: crosshair; touch-action: none; }

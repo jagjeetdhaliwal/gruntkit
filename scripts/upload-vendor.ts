@@ -10,6 +10,7 @@
 //   node scripts/upload-vendor.ts djvujs             (each time DJVUJS_VERSION changes, after node scripts/fetch-djvu.ts)
 //   node scripts/upload-vendor.ts duckdb             (each time @duckdb/duckdb-wasm changes)
 //   node scripts/upload-vendor.ts translate-models   (each time the model list changes, after node scripts/fetch-translation-models.ts)
+//   node scripts/upload-vendor.ts ai-models          (each time a model in src/engines/vision-ai/models.ts changes, after node scripts/fetch-ai-models.ts)
 //   node scripts/upload-vendor.ts libredwg           (each time LIBREDWG_VERSION changes, after node scripts/fetch-libredwg.ts)
 //   node scripts/upload-vendor.ts soundfont          (each time SOUNDFONT_VERSION changes, after node scripts/fetch-soundfont.ts)
 //   node scripts/upload-vendor.ts fonttools          (each time FONTTOOLS_VERSION changes, after node scripts/fetch-fonttools.ts)
@@ -32,6 +33,9 @@
 // With it, its parquet extension (3 MB), fetched by node scripts/fetch-duckdb-parquet.ts.
 // translate-models: the Firefox Translations models (MPL-2.0), gzipped, from
 // vendor-build/translate-models/<version>/, where scripts/fetch-translation-models.ts puts them.
+// ai-models: the AI image tools' models (LaMa, MODNet, SCUNet, DDColor, Depth Anything V2 Small,
+// Florence-2 base) and ONNX Runtime's WebGPU build, from vendor-build/<name>/<version>/, where
+// scripts/fetch-ai-models.ts downloads and checks them. One model alone: ai-models:<name>.
 // fonttools: the fontTools wheel (MIT) from Pyodide's package index, from vendor-build/fonttools/<version>/,
 // where scripts/fetch-fonttools.ts downloads and checks it.
 // dbip: the DB-IP Lite tables (CC BY 4.0) in compact form, from vendor-build/dbip/<version>/, where
@@ -49,6 +53,7 @@ import { constants, gzipSync } from 'node:zlib';
 import { PARQUET_FILE } from '../web/src/apps/duckdb-parquet.ts';
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
+import { MODELS as AI_MODELS, storedFiles, type AiModel } from '../src/engines/vision-ai/models.ts';
 import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../src/engines/design/fonttools.ts';
 import { DBIP_FILES, DBIP_VERSION } from '../src/engines/developer/dbip.ts';
 
@@ -112,6 +117,17 @@ function translateModels(): Upload[] {
   });
 }
 
+function aiModels(only?: string): Upload[] {
+  return (Object.values(AI_MODELS) as AiModel[]).filter((model) => !only || model.name === only).flatMap((model) => {
+    const dir = fileURLToPath(new URL(`../vendor-build/${model.name}/${model.version}/`, import.meta.url));
+    return storedFiles(model).map((file) => {
+      const path = `${dir}${file}`;
+      if (!existsSync(path)) throw new Error(`${path} is missing; run node scripts/fetch-ai-models.ts ${model.name} first`);
+      return { key: `${model.name}/${model.version}/${file}`, path, type: file.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream' };
+    });
+  });
+}
+
 // libredwg and soundfont: pinned files (src/engines/heavy/vendor.ts) that the fetch scripts put in
 // vendor-build/<set>/<version>/ after checking them.
 function pinned(files: VendorFile[], script: string): () => Upload[] {
@@ -124,8 +140,9 @@ function pinned(files: VendorFile[], script: string): () => Upload[] {
 }
 
 const SETS: Record<string, () => Upload[]> = {
-  ffmpeg, protomaps, pandoc, djvujs, duckdb, 'translate-models': translateModels,
+  ffmpeg, protomaps, pandoc, djvujs, duckdb, 'translate-models': translateModels, 'ai-models': () => aiModels(),
   libredwg: pinned(Object.values(LIBREDWG_FILES), 'fetch-libredwg.ts'), soundfont: pinned([SOUNDFONT_FILE], 'fetch-soundfont.ts'),
+  ...Object.fromEntries(Object.keys(AI_MODELS).map((model) => [`ai-models:${model}`, () => aiModels(model)])),
   fonttools, dbip,
   ...Object.fromEntries(AUDIO_MODEL_SETS.map((set) => [set.set, pinned(set.files, 'fetch-audio-models.ts')])),
 };

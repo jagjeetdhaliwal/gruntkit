@@ -14,6 +14,7 @@ import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../src/engines/design/fontto
 import { DBIP_FILES, DBIP_VERSION } from '../src/engines/developer/dbip.ts';
 import { gzipSync } from 'node:zlib';
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
+import { MODELS, storedFiles, type AiModel } from '../src/engines/vision-ai/models.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
 import { PARQUET_FILE } from './src/apps/duckdb-parquet.ts';
 
@@ -140,6 +141,14 @@ function translateModelsVendor(): Plugin {
   };
 }
 
+// The AI image tools' models and ONNX Runtime's WebGPU build (src/engines/vision-ai/models.ts) are
+// served the same way from vendor-build/<name>/<version>/ when scripts/fetch-ai-models.ts has put
+// them there; otherwise they are a 404 and the tools say the model could not be downloaded.
+function aiModelsVendor(): Plugin[] {
+  return (Object.values(MODELS) as AiModel[]).map((model) =>
+    pinnedSetVendor(model.name, model.version, Object.fromEntries(storedFiles(model).map((file) => [file, file.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream']))));
+}
+
 // LibreDWG (GPL-3.0-or-later) and the FluidR3Mono SoundFont likewise, from vendor-build/<set>/<version>/
 // when scripts/fetch-libredwg.ts and scripts/fetch-soundfont.ts have put them there; otherwise they are a
 // 404 and dwg-to-dxf or midi-to-mp3 says it could not be downloaded.
@@ -162,6 +171,19 @@ function pinnedVendor(): Plugin {
     name: 'gruntkit-pinned-vendor',
     configureServer: (server) => { server.middlewares.use(serve); },
     configurePreviewServer: (server) => { server.middlewares.use(serve); },
+  };
+}
+
+// onnxruntime-web's bundles name their WebAssembly with new URL(..., import.meta.url), which would
+// make Vite copy it into the build: the WebGPU one is over the 25 MiB static-file limit. Gruntkit
+// hands the runtime its WebAssembly itself (web/src/vision-ai.ts), so the reference is blanked.
+function onnxWasmUrls(): Plugin {
+  return {
+    name: 'gruntkit-onnx-wasm-urls',
+    transform(code, id) {
+      if (!/[\\/]onnxruntime-web[\\/]dist[\\/]ort\.(wasm|webgpu)\.bundle\.min\.mjs$/.test(id)) return null;
+      return { code: code.replace(/new URL\("ort-wasm-simd-threaded(?:\.asyncify)?\.wasm",import\.meta\.url\)/g, 'new URL("data:application/wasm,")'), map: null };
+    },
   };
 }
 
@@ -254,6 +276,7 @@ function wawoff2Export(): Plugin {
 
 export default defineConfig({
   plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), djvuVendor(), translateModelsVendor(), duckdbVendor(), pinnedVendor(), pinnedSetVendor('fonttools', FONTTOOLS_VERSION, { [FONTTOOLS_WHEEL.name]: 'application/zip' }),
-    pinnedSetVendor('dbip', DBIP_VERSION, Object.fromEntries(DBIP_FILES.map(({ name }) => [name, name.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream']))), wawoff2Export()],
+    pinnedSetVendor('dbip', DBIP_VERSION, Object.fromEntries(DBIP_FILES.map(({ name }) => [name, name.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream']))), ...aiModelsVendor(), wawoff2Export(), onnxWasmUrls()],
+  worker: { format: 'es', plugins: () => [onnxWasmUrls()] },
   define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version), __DUCKDB_VERSION__: JSON.stringify(duckdbVersion) },
 });

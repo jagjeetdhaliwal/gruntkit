@@ -24,6 +24,7 @@ import { pomodoroTimer, stopwatch, timer } from './timers.ts';
 import { guitarTuner } from './tuner.ts';
 import type { WebApp } from './types.ts';
 import { imageViewer, svgViewer } from './viewers.ts';
+import { removeObjectMeta, webcamBackgroundMeta } from './vision-ai-meta.ts';
 import { websocketTester } from './websocket.ts';
 
 export const apps: WebApp[] = [
@@ -36,6 +37,8 @@ export const apps: WebApp[] = [
   fontPairing, svgViewer,
   imageViewer,
   lazyApp(photoEditorMeta, async () => (await import('./photo.ts')).photoEditor),
+  lazyApp(removeObjectMeta, async () => (await import('./vision-ai.ts')).removeObjectApp),
+  lazyApp(webcamBackgroundMeta, async () => (await import('./vision-ai.ts')).webcamBackgroundApp),
   lazyApp(latexEditorMeta, async () => (await import('./latex.ts')).latexEditor),
   lazyApp(whiteboardMeta, async () => (await import('./whiteboard.ts')).whiteboard),
   pdfViewer, pdfPresentation, pdfReadAloud,

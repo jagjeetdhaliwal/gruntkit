@@ -7,6 +7,7 @@ import { DJVUJS_FILE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
 import { LIBREDWG_FILES, LIBREDWG_VERSION, SOUNDFONT_FILE, SOUNDFONT_VERSION } from '../../src/engines/heavy/vendor.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../../src/engines/pandoc/version.ts';
 import { MODELS_VERSION } from '../../src/engines/language/translate-models.ts';
+import { MODELS as AI_MODELS, storedName, type AiModel } from '../../src/engines/vision-ai/models.ts';
 import { expect, test } from './helpers.ts';
 
 interface CaseResult { tool: string; index: number; title?: string; ok: boolean; problem?: string }
@@ -22,6 +23,9 @@ const ENGINE_LIMITS: RegExp[] = [
   ...existsSync(new URL(`../../vendor-build/translate-models/${MODELS_VERSION}/vocab.esen.spm.gz`, import.meta.url)) ? [] : [/translation model could not be downloaded/],
   ...existsSync(new URL(`../../vendor-build/libredwg/${LIBREDWG_VERSION}/${LIBREDWG_FILES.wasm.served}`, import.meta.url)) ? [] : [/LibreDWG.* could not be downloaded/],
   ...existsSync(new URL(`../../vendor-build/soundfont/${SOUNDFONT_VERSION}/${SOUNDFONT_FILE.served}`, import.meta.url)) ? [] : [/the SoundFont could not be downloaded/],
+  // The AI image tools' models: each tool's examples skip when its model is not in vendor-build/.
+  ...(Object.values(AI_MODELS) as AiModel[]).filter((model) => !model.files.every((file) => existsSync(new URL(`../../vendor-build/${model.name}/${model.version}/${storedName(file)}`, import.meta.url))))
+    .map((model) => new RegExp(`model file ${model.name}/\\S+ could not be downloaded`)),
   ...existsSync(new URL(`../../vendor-build/fonttools/${FONTTOOLS_VERSION}/${FONTTOOLS_WHEEL.name}`, import.meta.url)) ? [] : [/needs fontTools, which could not be loaded/],
   ...existsSync(new URL(`../../vendor-build/dbip/${DBIP_VERSION}/${DBIP_INDEX.name}`, import.meta.url)) ? [] : [/needs the DB-IP Lite/],
   ...AUDIO_MODEL_SETS.every((set) => set.files.every((file) => existsSync(new URL(`../../vendor-build/${file.set}/${file.version}/${file.served}`, import.meta.url))))
@@ -29,9 +33,10 @@ const ENGINE_LIMITS: RegExp[] = [
 ];
 
 test('every worked example passes in this browser', async ({ page }, info) => {
-  test.setTimeout(240_000);
+  // The AI image tools' examples run real models (on WebAssembly in a headless browser), which adds a few minutes.
+  test.setTimeout(480_000);
   await page.goto('/selftest');
-  await page.waitForFunction(() => window.gruntkitSelftest?.done === true, null, { timeout: 220_000, polling: 500 });
+  await page.waitForFunction(() => window.gruntkitSelftest?.done === true, null, { timeout: 460_000, polling: 500 });
   const results = await page.evaluate(() => window.gruntkitSelftest!.results as CaseResult[]);
   expect(results.length).toBeGreaterThan(900);
 

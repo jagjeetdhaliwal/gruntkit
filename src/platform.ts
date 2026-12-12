@@ -135,6 +135,13 @@ export interface Platform {
    */
   heavy?: Heavy;
   /**
+   * Neural-network models (engines/vision-ai/models.ts) run by ONNX Runtime off the main thread:
+   * onnxruntime-web in a Web Worker in browsers (WebGPU when there is one, otherwise WebAssembly),
+   * and its WebAssembly build in a worker thread in Node. Each model is downloaded on first use and
+   * checked against its pinned SHA-256.
+   */
+  inference?: Inference;
+  /**
    * HarfBuzz's font subsetter (hb-subset, MIT) from the harfbuzzjs package: a WebAssembly module with no
    * imports, compiled on first use. Read from node_modules in Node; a file of this site's own in browsers.
    */
@@ -166,6 +173,19 @@ export interface FontTools {
 export interface Heavy {
   /** Runs one job. Throws ToolError when the input cannot be converted, UnsupportedError when the library cannot be loaded. */
   run<K extends HeavyKind>(job: HeavyJobOf<K>): Promise<HeavyResults[K]>;
+}
+
+export type { TensorData } from './engines/vision-ai/host.ts';
+
+export interface Inference {
+  /**
+   * Runs one ONNX file of a model with the given inputs and returns its outputs (only those named
+   * in `outputs`, when given). Throws
+   * UnsupportedError when the model cannot be downloaded, ToolError when the run fails or times out.
+   */
+  run(model: import('./engines/vision-ai/models.ts').ModelName, file: string, feeds: Record<string, import('./engines/vision-ai/host.ts').TensorData>, outputs?: string[]): Promise<Record<string, import('./engines/vision-ai/host.ts').TensorData>>;
+  /** Another file of a model, such as a vocabulary, downloaded and checked like the model files. */
+  file(model: import('./engines/vision-ai/models.ts').ModelName, name: string): Promise<Uint8Array>;
 }
 
 /** One problem Harper found. Offsets count UTF-16 code units, as JavaScript strings do. */

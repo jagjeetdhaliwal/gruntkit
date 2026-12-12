@@ -15,6 +15,7 @@ import { nodeSymbolic } from './symbolic.ts';
 import { nodeJq } from './jq.ts';
 import { importOnDemand } from './on-demand.ts';
 import { nodeGrammar, nodeSpellDictionary, nodeTranslator } from './language.ts';
+import { nodeInference } from './vision-ai.ts';
 import { nodeFontTools } from './fonttools.ts';
 import { nodeIpTables } from './ip-tables.ts';
 
@@ -106,6 +107,8 @@ export function nodePlatform(): Promise<Platform> {
     const spellDictionary = nodeSpellDictionary;
     // Offline translation runs bergamot-translator in a worker thread when the models have been downloaded.
     const translator = nodeTranslator();
+    // The AI image tools run onnxruntime-web in a worker thread; it and each model are downloaded on first use.
+    const inference = nodeInference();
     // Assimp, Open CASCADE, LibreDWG, RNNoise and SpessaSynth run in a worker thread, loaded when a tool first needs one.
     const heavy = nodeHeavy();
     // HarfBuzz's subsetter, a 680 KB .wasm file in the harfbuzzjs package, compiled when a subset is first made.
@@ -115,7 +118,7 @@ export function nodePlatform(): Promise<Platform> {
     const fontTools = nodeFontTools();
     // DB-IP Lite tables for ip-geolocation-offline, downloaded once from gruntkit.com and checked.
     const ipTables = nodeIpTables;
-    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator, heavy, harfbuzzSubset, fontTools, ipTables };
+    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator, heavy, inference, harfbuzzSubset, fontTools, ipTables };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;
