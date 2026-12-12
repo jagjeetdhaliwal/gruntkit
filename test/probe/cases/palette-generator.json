@@ -1,0 +1,187 @@
+{
+ "tool": "palette-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected palettes from Python colorsys (HLS hue rotation), checked with exact fractions, and by-hand linear mixing. Open (low): hue rotations of 8-bit colours often land on exact .5 channel values, and toHex rounds the floating-point result with Math.round, so a tie such as 85.5 can come out as 85 (n-split) while 113.5 comes out as 114; util.round() already removes this noise elsewhere.",
+ "cases": [
+  {
+   "id": "n-analogous",
+   "kind": "normal",
+   "title": "analogous: -30, 0, +30 degrees",
+   "args": {
+    "input": "#3366cc"
+   },
+   "expect": {
+    "text": "#33b3cc\n#3366cc\n#4d33cc"
+   },
+   "source": "Python colorsys HLS rotation"
+  },
+  {
+   "id": "n-split",
+   "kind": "normal",
+   "title": "split-complementary: 0, 150, 210",
+   "args": {
+    "input": "#2a9d8f",
+    "scheme": "split-complementary"
+   },
+   "expect": {
+    "text": "#2a9d8f\n#9d2a72\n#9d562a"
+   },
+   "source": "exact rational HSL rotation: the 210-degree green is exactly 85.5, which CSS Color 4 rounds up to 86 (0x56); the tool gives 0x55 from 85.49999999999999"
+  },
+  {
+   "id": "n-square",
+   "kind": "normal",
+   "title": "square: 0, 90, 180, 270",
+   "args": {
+    "input": "rgb(40, 160, 90)",
+    "scheme": "square"
+   },
+   "expect": {
+    "text": "#28a05a\n#2832a0\n#a0286e\n#a09628"
+   },
+   "source": "Python colorsys HLS rotation"
+  },
+  {
+   "id": "n-tints",
+   "kind": "normal",
+   "title": "tints: mix towards white in count+1 steps",
+   "args": {
+    "input": "#204080",
+    "scheme": "tints",
+    "count": 3
+   },
+   "expect": {
+    "text": "#204080\n#5870a0\n#90a0c0\n#c7cfdf"
+   },
+   "source": "by hand: c + (255 - c) x i/4"
+  },
+  {
+   "id": "n-shades",
+   "kind": "normal",
+   "title": "shades: mix towards black",
+   "args": {
+    "input": "#ff8800",
+    "scheme": "shades",
+    "count": 2
+   },
+   "expect": {
+    "text": "#ff8800\n#aa5b00\n#552d00"
+   },
+   "source": "by hand: c x (1 - i/3)"
+  },
+  {
+   "id": "e-grey-hue",
+   "kind": "edge",
+   "title": "a grey has no hue: every rotation is the same grey",
+   "args": {
+    "input": "#808080",
+    "scheme": "triadic"
+   },
+   "expect": {
+    "text": "#808080\n#808080\n#808080"
+   },
+   "source": "HSL saturation 0"
+  },
+  {
+   "id": "e-alpha-dropped",
+   "kind": "edge",
+   "title": "an alpha base colour gives opaque swatches",
+   "args": {
+    "input": "#ff000080",
+    "scheme": "complementary"
+   },
+   "expect": {
+    "text": "#ff0000\n#00ffff"
+   },
+   "source": "hue 0 + 180"
+  },
+  {
+   "id": "e-count-20",
+   "kind": "edge",
+   "title": "count at its top limit of 20",
+   "args": {
+    "input": "#000000",
+    "scheme": "tints",
+    "count": 20
+   },
+   "expect": {
+    "data": {
+     "colors": [
+      "#000000",
+      "#0c0c0c",
+      "#181818",
+      "#242424",
+      "#313131",
+      "#3d3d3d",
+      "#494949",
+      "#555555",
+      "#616161",
+      "#6d6d6d",
+      "#797979",
+      "#868686",
+      "#929292",
+      "#9e9e9e",
+      "#aaaaaa",
+      "#b6b6b6",
+      "#c2c2c2",
+      "#cecece",
+      "#dbdbdb",
+      "#e7e7e7",
+      "#f3f3f3"
+     ]
+    }
+   },
+   "source": "by hand: 255 x i/21"
+  },
+  {
+   "id": "e-white-shades",
+   "kind": "edge",
+   "title": "monochromatic from white",
+   "args": {
+    "input": "#fff",
+    "scheme": "monochromatic",
+    "count": 1
+   },
+   "expect": {
+    "text": "#808080\n#ffffff\n#ffffff"
+   },
+   "source": "255/2 = 127.5 -> 128; white mixed with white"
+  },
+  {
+   "id": "b-count-21",
+   "kind": "breaking",
+   "title": "count above 20",
+   "args": {
+    "input": "#000",
+    "scheme": "tints",
+    "count": 21
+   },
+   "expect": {
+    "error": "count must be"
+   }
+  },
+  {
+   "id": "b-count-frac",
+   "kind": "breaking",
+   "title": "fractional count",
+   "args": {
+    "input": "#000",
+    "scheme": "shades",
+    "count": 2.5
+   },
+   "expect": {
+    "error": "count must be"
+   }
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "not a colour",
+   "args": {
+    "input": "rgb(a, b, c)"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

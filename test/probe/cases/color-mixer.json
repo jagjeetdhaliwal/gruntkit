@@ -1,0 +1,175 @@
+{
+ "tool": "color-mixer",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected mixes from coloraide (OKLab, sRGB, linear sRGB, non-premultiplied, clipped to sRGB). The tool ignores alpha in its inputs (e-alpha allows either).",
+ "cases": [
+  {
+   "id": "n-oklab",
+   "kind": "normal",
+   "title": "red and blue, 50% in OKLab",
+   "args": {
+    "input": "red",
+    "with": "blue"
+   },
+   "expect": {
+    "data": {
+     "mixed": "#8c53a2"
+    }
+   },
+   "source": "coloraide Color.mix(space=\"oklab\")"
+  },
+  {
+   "id": "n-srgb",
+   "kind": "normal",
+   "title": "sRGB averaging",
+   "args": {
+    "input": "#ff0000",
+    "with": "#0000ff",
+    "space": "srgb",
+    "amount": 25
+   },
+   "expect": {
+    "contains": [
+     "color-mix(in srgb, #ff0000, #0000ff 25%)"
+    ],
+    "data": {
+     "mixed": "#bf0040"
+    }
+   },
+   "source": "coloraide; CSS color-mix() percent is the second colour"
+  },
+  {
+   "id": "n-linear",
+   "kind": "normal",
+   "title": "black and white in linear light",
+   "args": {
+    "input": "black",
+    "with": "white",
+    "space": "srgb-linear"
+   },
+   "expect": {
+    "data": {
+     "mixed": "#bcbcbc"
+    }
+   },
+   "source": "coloraide srgb-linear: 0.5 linear -> 188 (0xbc)"
+  },
+  {
+   "id": "n-steps",
+   "kind": "normal",
+   "title": "five steps in OKLab",
+   "args": {
+    "input": "#3366cc",
+    "with": "hsl(40, 100%, 50%)",
+    "steps": 5
+   },
+   "expect": {
+    "data": {
+     "steps": [
+      "#3366cc",
+      "#697fb3",
+      "#9b9195",
+      "#cd9f6c",
+      "#ffaa00"
+     ]
+    }
+   },
+   "source": "coloraide Color.steps equivalent: mix at 0, .25, .5, .75, 1"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "amount 0 gives the first colour",
+   "args": {
+    "input": "teal",
+    "with": "tomato",
+    "amount": 0
+   },
+   "expect": {
+    "data": {
+     "mixed": "#008080"
+    }
+   },
+   "source": "CSS Color 4 named colours"
+  },
+  {
+   "id": "e-hundred",
+   "kind": "edge",
+   "title": "amount 100 gives the second colour",
+   "args": {
+    "input": "teal",
+    "with": "tomato",
+    "amount": 100
+   },
+   "expect": {
+    "data": {
+     "mixed": "#ff6347"
+    }
+   },
+   "source": "CSS Color 4 named colours"
+  },
+  {
+   "id": "e-same",
+   "kind": "edge",
+   "title": "a colour mixed with itself",
+   "args": {
+    "input": "#abcdef",
+    "with": "#ABCDEF",
+    "amount": 37
+   },
+   "expect": {
+    "data": {
+     "mixed": "#abcdef"
+    }
+   },
+   "source": "identity"
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "a transparent first colour (CSS mixes premultiplied)",
+   "args": {
+    "input": "rgba(255,0,0,0)",
+    "with": "#0000ff"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-amount",
+   "kind": "breaking",
+   "title": "amount above 100",
+   "args": {
+    "input": "red",
+    "with": "blue",
+    "amount": 150
+   },
+   "expect": {
+    "error": "amount must be"
+   }
+  },
+  {
+   "id": "b-steps",
+   "kind": "breaking",
+   "title": "steps of 1",
+   "args": {
+    "input": "red",
+    "with": "blue",
+    "steps": 1
+   },
+   "expect": {
+    "error": "steps must be"
+   }
+  },
+  {
+   "id": "b-bad",
+   "kind": "breaking",
+   "title": "an unknown name",
+   "args": {
+    "input": "reddish",
+    "with": "blue"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

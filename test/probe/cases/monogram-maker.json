@@ -1,0 +1,170 @@
+{
+ "tool": "monogram-maker",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Shapes and sizes worked out by hand. A short single word of up to 3 letters is used as the letters themselves (\"Ada\" gives ADA), as the description allows.",
+ "cases": [
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "three names give three initials",
+   "args": {
+    "input": "mary ann smith",
+    "size": 200
+   },
+   "expect": {
+    "data": {
+     "letters": "MAS"
+    },
+    "contains": [
+     "<circle cx=\"100\" cy=\"100\" r=\"100\" fill=\"#1e293b\"/>",
+     ">MAS</text>",
+     "font-size=\"54.4\""
+    ]
+   },
+   "source": "by hand: 200 x 0.85 x 0.32 = 54.4"
+  },
+  {
+   "id": "n-classic",
+   "kind": "normal",
+   "title": "classic order puts the surname initial in the middle",
+   "args": {
+    "input": "John Fitzgerald Kennedy",
+    "style": "classic",
+    "size": 100
+   },
+   "expect": {
+    "data": {
+     "letters": "JKF"
+    },
+    "contains": [
+     ">J</text>",
+     ">K</text>",
+     ">F</text>"
+    ]
+   },
+   "source": "engraved monogram convention: first, LAST, middle"
+  },
+  {
+   "id": "n-hexagon-ring",
+   "kind": "normal",
+   "title": "a hexagon with a ring",
+   "args": {
+    "input": "AB",
+    "shape": "hexagon",
+    "ring": "gold",
+    "size": 100
+   },
+   "expect": {
+    "contains": [
+     "stroke=\"#ffd700\" stroke-width=\"3\"",
+     "<path d=\"M50 1.5L92 25.75L92 74.25L50 98.5L8 74.25L8 25.75Z\""
+    ]
+   },
+   "source": "by hand: r = 50 - 1.5 = 48.5; vertices at -90 + 60k degrees: x = 50 + 48.5 cos, y = 50 + 48.5 sin (42.0 = 48.5 x 0.866)"
+  },
+  {
+   "id": "e-hyphen",
+   "kind": "edge",
+   "title": "hyphenated and dotted names split",
+   "args": {
+    "input": "Jean-Luc O. Picard"
+   },
+   "expect": {
+    "data": {
+     "letters": "JLP"
+    }
+   },
+   "source": "four parts: first, second and last initials"
+  },
+  {
+   "id": "e-accent",
+   "kind": "edge",
+   "title": "accented initials are upper-cased",
+   "args": {
+    "input": "élodie ünal"
+   },
+   "expect": {
+    "data": {
+     "letters": "ÉÜ"
+    }
+   }
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "markup characters are escaped",
+   "args": {
+    "input": "<&>",
+    "shape": "none"
+   },
+   "expect": {
+    "contains": [
+     ">&lt;&amp;&gt;</text>"
+    ],
+    "data": {
+     "letters": "<&>"
+    }
+   }
+  },
+  {
+   "id": "e-emoji",
+   "kind": "edge",
+   "title": "an emoji initial is kept whole",
+   "args": {
+    "input": "😀 Smile"
+   },
+   "expect": {
+    "data": {
+     "letters": "😀S"
+    }
+   }
+  },
+  {
+   "id": "e-long-word",
+   "kind": "edge",
+   "title": "one long word gives its first letter",
+   "args": {
+    "input": "Gruntkit"
+   },
+   "expect": {
+    "data": {
+     "letters": "G"
+    }
+   }
+  },
+  {
+   "id": "b-blank",
+   "kind": "breaking",
+   "title": "nothing to draw",
+   "args": {
+    "input": "  "
+   },
+   "expect": {
+    "error": "Give a name"
+   }
+  },
+  {
+   "id": "b-size",
+   "kind": "breaking",
+   "title": "size 16",
+   "args": {
+    "input": "AB",
+    "size": 16
+   },
+   "expect": {
+    "error": "size must be"
+   }
+  },
+  {
+   "id": "b-colour",
+   "kind": "breaking",
+   "title": "a colour with markup",
+   "args": {
+    "input": "AB",
+    "color": "\"/><script>"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

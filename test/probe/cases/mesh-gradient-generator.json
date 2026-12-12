@@ -1,0 +1,130 @@
+{
+ "tool": "mesh-gradient-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected CSS built by hand from the documented anchor order. Named colours are refused (the description says hex, rgb() or hsl()).",
+ "cases": [
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "three colours at fixed anchors",
+   "args": {
+    "input": "#ff0000\n#00ff00\n#0000ff"
+   },
+   "expect": {
+    "text": "background-color: #ff0000;\nbackground-image: radial-gradient(at 0% 0%, #ff0000 0px, transparent 50%), radial-gradient(at 100% 0%, #00ff00 0px, transparent 50%), radial-gradient(at 100% 100%, #0000ff 0px, transparent 50%);"
+   },
+   "source": "documented anchors: corners, then centre and edges"
+  },
+  {
+   "id": "n-hsl-spread",
+   "kind": "normal",
+   "title": "hsl and rgb inputs, spread 75",
+   "args": {
+    "input": "hsl(0, 0%, 100%), rgb(0, 128, 255)",
+    "spread": 75
+   },
+   "expect": {
+    "text": "background-color: #ffffff;\nbackground-image: radial-gradient(at 0% 0%, #ffffff 0px, transparent 75%), radial-gradient(at 100% 0%, #0080ff 0px, transparent 75%);"
+   },
+   "source": "hsl(0,0%,100%) = #ffffff; rgb(0,128,255) = #0080ff"
+  },
+  {
+   "id": "n-nine",
+   "kind": "normal",
+   "title": "nine colours use every anchor",
+   "args": {
+    "input": "#00ff80, #1ce380, #38c780, #54ab80, #708f80, #8c7380, #a85780, #c43b80, #e01f80"
+   },
+   "expect": {
+    "text": "background-color: #00ff80;\nbackground-image: radial-gradient(at 0% 0%, #00ff80 0px, transparent 50%), radial-gradient(at 100% 0%, #1ce380 0px, transparent 50%), radial-gradient(at 100% 100%, #38c780 0px, transparent 50%), radial-gradient(at 0% 100%, #54ab80 0px, transparent 50%), radial-gradient(at 50% 50%, #708f80 0px, transparent 50%), radial-gradient(at 50% 0%, #8c7380 0px, transparent 50%), radial-gradient(at 100% 50%, #a85780 0px, transparent 50%), radial-gradient(at 50% 100%, #c43b80 0px, transparent 50%), radial-gradient(at 0% 50%, #e01f80 0px, transparent 50%);"
+   },
+   "source": "documented anchor order"
+  },
+  {
+   "id": "n-seed-repeat",
+   "kind": "normal",
+   "title": "a seeded layout has the documented shape",
+   "args": {
+    "input": "#f00, #0f0",
+    "seed": "abc"
+   },
+   "expect": {
+    "matches": "^background-color: #ff0000;\\nbackground-image: radial-gradient\\(at \\d{1,3}% \\d{1,3}%, #ff0000 0px, transparent 50%\\), radial-gradient\\(at \\d{1,3}% \\d{1,3}%, #00ff00 0px, transparent 50%\\);$"
+   }
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "colours with alpha keep it",
+   "args": {
+    "input": "#ff000080, #0000ff"
+   },
+   "expect": {
+    "contains": [
+     "background-color: #ff000080;",
+     "#ff000080 0px"
+    ]
+   },
+   "source": "8-digit hex"
+  },
+  {
+   "id": "e-spread-10",
+   "kind": "edge",
+   "title": "spread at its lower bound",
+   "args": {
+    "input": "#000, #fff",
+    "spread": 10
+   },
+   "expect": {
+    "contains": [
+     "transparent 10%)"
+    ]
+   }
+  },
+  {
+   "id": "e-unicode-seed",
+   "kind": "edge",
+   "title": "an emoji seed",
+   "args": {
+    "input": "#000, #fff",
+    "seed": "🎨"
+   },
+   "expect": {
+    "matches": "^background-color: #000000;"
+   }
+  },
+  {
+   "id": "b-ten",
+   "kind": "breaking",
+   "title": "ten colours",
+   "args": {
+    "input": "#00ff80, #1ce380, #38c780, #54ab80, #708f80, #8c7380, #a85780, #c43b80, #e01f80, #123456"
+   },
+   "expect": {
+    "error": "two to nine colours"
+   }
+  },
+  {
+   "id": "b-spread",
+   "kind": "breaking",
+   "title": "spread 5",
+   "args": {
+    "input": "#000, #fff",
+    "spread": 5
+   },
+   "expect": {
+    "error": "spread must be"
+   }
+  },
+  {
+   "id": "b-named",
+   "kind": "breaking",
+   "title": "named colours are not accepted",
+   "args": {
+    "input": "red, blue"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

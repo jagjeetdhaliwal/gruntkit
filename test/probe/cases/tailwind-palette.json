@@ -1,0 +1,153 @@
+{
+ "tool": "tailwind-palette",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "The non-anchor steps come from the tool's own lightness curve, so they are checked by shape; checked separately with coloraide that the 11 steps of #3b82f6 fall in OKLCH lightness from 50 to 950.",
+ "cases": [
+  {
+   "id": "n-blue",
+   "kind": "normal",
+   "title": "tailwind blue-500 lands on 500",
+   "args": {
+    "input": "#3b82f6"
+   },
+   "expect": {
+    "contains": [
+     "500  #3b82f6  (your colour)"
+    ],
+    "matches": "^ 50  #[0-9a-f]{6}\\n100  #[0-9a-f]{6}\\n200  #[0-9a-f]{6}\\n300  #[0-9a-f]{6}\\n400  #[0-9a-f]{6}\\n500  #3b82f6  \\(your colour\\)\\n600  #[0-9a-f]{6}\\n700  #[0-9a-f]{6}\\n800  #[0-9a-f]{6}\\n900  #[0-9a-f]{6}\\n950  #[0-9a-f]{6}$",
+    "data": {
+     "anchor": 500
+    }
+   },
+   "source": "OKLab L of #3b82f6 = 0.623, nearest target 0.625 (500)"
+  },
+  {
+   "id": "n-css",
+   "kind": "normal",
+   "title": "CSS variables with a name",
+   "args": {
+    "input": "rebeccapurple",
+    "name": "primary",
+    "format": "css",
+    "anchor": "700"
+   },
+   "expect": {
+    "contains": [
+     ":root {",
+     "  --color-primary-700: #663399;"
+    ],
+    "data": {
+     "anchor": 700
+    }
+   },
+   "source": "rebeccapurple = #663399"
+  },
+  {
+   "id": "n-theme",
+   "kind": "normal",
+   "title": "Tailwind @theme block",
+   "args": {
+    "input": "hsl(160, 84%, 39%)",
+    "format": "tailwind"
+   },
+   "expect": {
+    "matches": "^@theme \\{\\n(  --color-brand-(50|[1-9]00|950): #[0-9a-f]{6};\\n){11}\\}$",
+    "data": {
+     "anchor": 400
+    }
+   },
+   "source": "format from Tailwind v4 docs; anchor by OKLab lightness"
+  },
+  {
+   "id": "e-white",
+   "kind": "edge",
+   "title": "white anchors at 50",
+   "args": {
+    "input": "#ffffff"
+   },
+   "expect": {
+    "data": {
+     "anchor": 50
+    },
+    "contains": [
+     " 50  #ffffff  (your colour)"
+    ]
+   },
+   "source": "OKLab L = 1, nearest 0.975"
+  },
+  {
+   "id": "e-black",
+   "kind": "edge",
+   "title": "black anchors at 950",
+   "args": {
+    "input": "#000000"
+   },
+   "expect": {
+    "data": {
+     "anchor": 950
+    }
+   },
+   "source": "OKLab L = 0, nearest 0.255"
+  },
+  {
+   "id": "e-anchor-50-dark",
+   "kind": "edge",
+   "title": "a dark colour forced to step 50",
+   "args": {
+    "input": "#1e293b",
+    "anchor": "50"
+   },
+   "expect": {
+    "contains": [
+     " 50  #1e293b  (your colour)"
+    ]
+   },
+   "source": "documented: the anchor step is exactly your colour"
+  },
+  {
+   "id": "e-grey",
+   "kind": "edge",
+   "title": "a grey stays grey",
+   "args": {
+    "input": "#808080",
+    "format": "list"
+   },
+   "expect": {
+    "matches": "^(?:(?: 50|[1-9]00|950)  #([0-9a-f]{2})\\1\\1(?:  \\(your colour\\))?\\n?){11}$"
+   },
+   "source": "zero chroma: every step keeps r = g = b"
+  },
+  {
+   "id": "b-name",
+   "kind": "breaking",
+   "title": "a name with spaces",
+   "args": {
+    "input": "#3b82f6",
+    "name": "my brand"
+   },
+   "expect": {
+    "error": "name must"
+   }
+  },
+  {
+   "id": "b-inject",
+   "kind": "breaking",
+   "title": "a name trying to close the block",
+   "args": {
+    "input": "#3b82f6",
+    "name": "x;}body{"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad",
+   "kind": "breaking",
+   "title": "not a colour",
+   "args": {
+    "input": "blurple"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

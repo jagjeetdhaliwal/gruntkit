@@ -1,0 +1,157 @@
+{
+ "tool": "viewport-calculator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-px",
+   "kind": "normal",
+   "title": "960 px on 1920 x 1080",
+   "args": {
+    "value": 960
+   },
+   "expect": {
+    "data": {
+     "px": 960,
+     "vw": 50,
+     "vh": 88.8888888889,
+     "vmin": 88.8888888889,
+     "vmax": 50
+    }
+   },
+   "source": "960/1920 = 50 vw; 960/1080 = 88.89 vh"
+  },
+  {
+   "id": "n-vw",
+   "kind": "normal",
+   "title": "10 vw on a 375 x 667 phone",
+   "args": {
+    "value": 10,
+    "from": "vw",
+    "viewportWidth": 375,
+    "viewportHeight": 667
+   },
+   "expect": {
+    "data": {
+     "px": 37.5,
+     "vmin": 10,
+     "vh": 5.62218890555,
+     "vmax": 5.62218890555
+    }
+   },
+   "source": "CSS Values 4: 1vw = 1% of width"
+  },
+  {
+   "id": "n-vh",
+   "kind": "normal",
+   "title": "100 vh on 1366 x 768",
+   "args": {
+    "value": 100,
+    "from": "vh",
+    "viewportWidth": 1366,
+    "viewportHeight": 768
+   },
+   "expect": {
+    "data": {
+     "px": 768,
+     "vw": 56.2225475842
+    }
+   }
+  },
+  {
+   "id": "e-vmax-portrait",
+   "kind": "edge",
+   "title": "vmax on a portrait viewport uses the height",
+   "args": {
+    "value": 50,
+    "from": "vmax",
+    "viewportWidth": 400,
+    "viewportHeight": 800
+   },
+   "expect": {
+    "data": {
+     "px": 400,
+     "vw": 100,
+     "vh": 50
+    }
+   }
+  },
+  {
+   "id": "e-square",
+   "kind": "edge",
+   "title": "square viewport: vmin = vmax",
+   "args": {
+    "value": 25,
+    "viewportWidth": 100,
+    "viewportHeight": 100
+   },
+   "expect": {
+    "data": {
+     "vmin": 25,
+     "vmax": 25,
+     "vw": 25,
+     "vh": 25
+    }
+   }
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "zero",
+   "args": {
+    "value": 0,
+    "from": "vh"
+   },
+   "expect": {
+    "data": {
+     "px": 0,
+     "vw": 0
+    }
+   }
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "negative offset",
+   "args": {
+    "value": -5,
+    "from": "vw"
+   },
+   "expect": {
+    "data": {
+     "px": -96
+    }
+   }
+  },
+  {
+   "id": "b-width-0",
+   "kind": "breaking",
+   "title": "viewport width 0",
+   "args": {
+    "value": 1,
+    "viewportWidth": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-height-neg",
+   "kind": "breaking",
+   "title": "negative viewport height",
+   "args": {
+    "value": 1,
+    "viewportHeight": -1
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-nan",
+   "kind": "breaking",
+   "title": "not a number",
+   "args": {
+    "value": "ten"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

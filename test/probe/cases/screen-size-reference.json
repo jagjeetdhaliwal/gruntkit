@@ -1,0 +1,196 @@
+{
+ "tool": "screen-size-reference",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Device sizes checked against the makers' published specifications; breakpoints against the Tailwind v4, Bootstrap 5 and Material 3 docs. Open (low): \"real resolution\" is computed as rounded CSS size x pixel ratio, so the Pixel 7 shows 1082x2402 rather than its real 1080x2400 (e-pixel-real); the iPhone 12/13 mini shows its 1125x2436 render size rather than the 1080x2340 panel.",
+ "cases": [
+  {
+   "id": "n-se",
+   "kind": "normal",
+   "title": "iPhone SE with Bootstrap breakpoints",
+   "args": {
+    "search": "iPhone SE",
+    "breakpoints": "bootstrap"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "devices": [
+      {
+       "width": 375,
+       "height": 667,
+       "dpr": 2,
+       "physical": "750x1334",
+       "breakpoint": "base (below sm)"
+      }
+     ]
+    }
+   },
+   "source": "Apple iPhone SE (3rd gen) technical specifications: 1334 x 750 at 326 ppi, @2x"
+  },
+  {
+   "id": "n-ipad-material",
+   "kind": "normal",
+   "title": "iPad Pro 12.9\" in Material window classes",
+   "args": {
+    "search": "12.9",
+    "breakpoints": "material"
+   },
+   "expect": {
+    "data": {
+     "devices": [
+      {
+       "width": 1024,
+       "height": 1366,
+       "physical": "2048x2732",
+       "breakpoint": "expanded"
+      }
+     ]
+    }
+   },
+   "source": "Apple: 2732 x 2048; Material 3 window size classes: expanded is 840-1199 dp"
+  },
+  {
+   "id": "n-desktop",
+   "kind": "normal",
+   "title": "desktops with Tailwind",
+   "args": {
+    "kind": "desktop"
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "devices": [
+      {
+       "width": 1920,
+       "breakpoint": "2xl"
+      },
+      {
+       "width": 2560,
+       "breakpoint": "2xl"
+      }
+     ]
+    }
+   },
+   "source": "Tailwind CSS v4 default breakpoints: 2xl = 96rem = 1536px"
+  },
+  {
+   "id": "n-iphone16pro",
+   "kind": "normal",
+   "title": "iPhone 16 Pro",
+   "args": {
+    "search": "iphone 16 pro max"
+   },
+   "expect": {
+    "data": {
+     "devices": [
+      {
+       "width": 440,
+       "height": 956,
+       "physical": "1320x2868"
+      }
+     ]
+    }
+   },
+   "source": "Apple iPhone 16 Pro Max specifications: 2868 x 1320 pixels"
+  },
+  {
+   "id": "e-pixel-real",
+   "kind": "edge",
+   "title": "Pixel 7 real resolution",
+   "args": {
+    "search": "Pixel 7"
+   },
+   "expect": {
+    "contains": [
+     "(1080x2400 pixels)"
+    ]
+   },
+   "source": "Google Pixel 7 specifications: 1080 x 2400 pixels; the description promises the real resolution"
+  },
+  {
+   "id": "e-boundary",
+   "kind": "edge",
+   "title": "a 768-wide tablet boundary is md, not sm",
+   "args": {
+    "search": "iPad mini",
+    "breakpoints": "tailwind"
+   },
+   "expect": {
+    "data": {
+     "devices": [
+      {
+       "width": 744,
+       "breakpoint": "sm"
+      }
+     ]
+    }
+   },
+   "source": "744 < 768"
+  },
+  {
+   "id": "e-none",
+   "kind": "edge",
+   "title": "no match",
+   "args": {
+    "search": "Nokia 3310"
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    },
+    "contains": [
+     "No device matches"
+    ]
+   }
+  },
+  {
+   "id": "e-case",
+   "kind": "edge",
+   "title": "search ignores case and spaces around",
+   "args": {
+    "search": "  GALAXY  ",
+    "kind": "phone"
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    }
+   }
+  },
+  {
+   "id": "b-kind",
+   "kind": "breaking",
+   "title": "unknown kind",
+   "args": {
+    "kind": "watch"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-set",
+   "kind": "breaking",
+   "title": "unknown breakpoint set",
+   "args": {
+    "breakpoints": "foundation"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "a 100,000-character search",
+   "args": {
+    "search": {
+     "repeat": "x",
+     "times": 100000
+    }
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   }
+  }
+ ]
+}

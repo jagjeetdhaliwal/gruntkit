@@ -1,0 +1,163 @@
+{
+ "tool": "css-button-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "The description says font weight 100 to 900 but the tool accepts 1 to 1000 (CSS Fonts 4 allows 1-1000, so harmless).",
+ "cases": [
+  {
+   "id": "n-green",
+   "kind": "normal",
+   "title": "green button with 20% darker hover",
+   "args": {
+    "background": "#16a34a",
+    "hoverDarken": 0.2
+   },
+   "expect": {
+    "data": {
+     "background": "#16a34a",
+     "hoverBackground": "#12823b"
+    },
+    "contains": [
+     ".button:hover {\n  background: #12823b;\n}"
+    ]
+   },
+   "source": "by hand: each channel x 0.8"
+  },
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "all settings",
+   "args": {
+    "selector": "a.cta",
+    "background": "rgb(200, 30, 30)",
+    "color": "white",
+    "paddingY": 12,
+    "paddingX": 24,
+    "radius": 0,
+    "fontSize": 18,
+    "fontWeight": 700
+   },
+   "expect": {
+    "contains": [
+     "a.cta {\n  display: inline-block;\n  padding: 12px 24px;\n  border: none;\n  border-radius: 0;\n  background: #c81e1e;\n  color: white;\n  font-size: 18px;\n  font-weight: 700;",
+     "a.cta:focus-visible {\n  outline: 2px solid #c81e1e;\n  outline-offset: 2px;\n}",
+     "a.cta:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}"
+    ]
+   },
+   "source": "rgb(200, 30, 30) = #c81e1e"
+  },
+  {
+   "id": "n-hsl",
+   "kind": "normal",
+   "title": "hsl background",
+   "args": {
+    "background": "hsl(0, 0%, 50%)",
+    "hoverDarken": 0.5
+   },
+   "expect": {
+    "data": {
+     "background": "#808080",
+     "hoverBackground": "#404040"
+    }
+   },
+   "source": "127.5 -> 128; 127.5 x 0.5 = 63.75 -> 64"
+  },
+  {
+   "id": "e-no-darken",
+   "kind": "edge",
+   "title": "hover darken 0 keeps the colour",
+   "args": {
+    "hoverDarken": 0
+   },
+   "expect": {
+    "data": {
+     "hoverBackground": "#2563eb"
+    }
+   }
+  },
+  {
+   "id": "e-black-hover",
+   "kind": "edge",
+   "title": "hover darken 1 gives black",
+   "args": {
+    "hoverDarken": 1
+   },
+   "expect": {
+    "data": {
+     "hoverBackground": "#000000"
+    }
+   }
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "translucent background keeps alpha in hover",
+   "args": {
+    "background": "#2563eb80"
+   },
+   "expect": {
+    "data": {
+     "background": "#2563eb80",
+     "hoverBackground": "#2159d480"
+    }
+   }
+  },
+  {
+   "id": "e-complex-selector",
+   "kind": "edge",
+   "title": "an attribute selector",
+   "args": {
+    "selector": "button[type=\"submit\"]"
+   },
+   "expect": {
+    "contains": [
+     "button[type=\"submit\"]:hover {"
+    ]
+   }
+  },
+  {
+   "id": "b-selector",
+   "kind": "breaking",
+   "title": "selector with a brace",
+   "args": {
+    "selector": "a{}"
+   },
+   "expect": {
+    "error": "selector must be"
+   }
+  },
+  {
+   "id": "b-color-inject",
+   "kind": "breaking",
+   "title": "text colour that breaks out",
+   "args": {
+    "color": "red; } body { display: none"
+   },
+   "expect": {
+    "error": "plain CSS value"
+   }
+  },
+  {
+   "id": "b-weight",
+   "kind": "breaking",
+   "title": "font weight 0",
+   "args": {
+    "fontWeight": 0
+   },
+   "expect": {
+    "error": "fontWeight must be"
+   }
+  },
+  {
+   "id": "b-darken",
+   "kind": "breaking",
+   "title": "hover darken 2",
+   "args": {
+    "hoverDarken": 2
+   },
+   "expect": {
+    "error": "hoverDarken must be"
+   }
+  }
+ ]
+}

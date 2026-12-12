@@ -1,0 +1,190 @@
+{
+ "tool": "certificate-maker",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "PDFs checked with pdfinfo (page count and size) and pdftotext.",
+ "cases": [
+  {
+   "id": "n-two",
+   "kind": "normal",
+   "title": "two names, all fields, A4 classic",
+   "args": {
+    "recipients": "Grace Hopper\nAda Lovelace",
+    "title": "Certificate of Merit",
+    "reason": "for outstanding work on compilers",
+    "issuer": "Computing Society",
+    "date": "1 March 2026",
+    "signers": "Jane Roe, President\nJohn Doe, Secretary"
+   },
+   "expect": {
+    "contains": [
+     "2 certificates, one per page, A4 landscape"
+    ],
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 2,
+     "pdfText": [
+      "CERTIFICATE OF MERIT",
+      "Grace Hopper",
+      "Ada Lovelace",
+      "for outstanding work on compilers",
+      "Computing Society",
+      "1 March 2026",
+      "Jane Roe",
+      "President",
+      "Secretary"
+     ]
+    }
+   },
+   "source": "pdfinfo: 2 pages of 841.89 x 595.28 pt (A4 landscape); pdftotext shows every field"
+  },
+  {
+   "id": "n-letter-modern",
+   "kind": "normal",
+   "title": "US Letter, modern style",
+   "args": {
+    "recipients": "Zoë Ångström",
+    "paper": "letter",
+    "style": "modern",
+    "accent": "#0055aa"
+   },
+   "expect": {
+    "contains": [
+     "US Letter landscape"
+    ],
+    "files": {
+     "pdfPages": 1,
+     "pdfText": [
+      "Zoë Ångström"
+     ]
+    }
+   },
+   "source": "pdfinfo: 792 x 612 pt; Latin-1 letters are in WinAnsi"
+  },
+  {
+   "id": "n-blank-lines",
+   "kind": "normal",
+   "title": "blank lines and spaces between names are ignored",
+   "args": {
+    "recipients": "\n  Alan Turing  \n\n\nJoan Clarke\n"
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 2,
+     "pdfText": [
+      "Alan Turing",
+      "Joan Clarke"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-500",
+   "kind": "edge",
+   "title": "500 names, the most allowed",
+   "args": {
+    "recipients": "Person 0\nPerson 1\nPerson 2\nPerson 3\nPerson 4\nPerson 5\nPerson 6\nPerson 7\nPerson 8\nPerson 9\nPerson 10\nPerson 11\nPerson 12\nPerson 13\nPerson 14\nPerson 15\nPerson 16\nPerson 17\nPerson 18\nPerson 19\nPerson 20\nPerson 21\nPerson 22\nPerson 23\nPerson 24\nPerson 25\nPerson 26\nPerson 27\nPerson 28\nPerson 29\nPerson 30\nPerson 31\nPerson 32\nPerson 33\nPerson 34\nPerson 35\nPerson 36\nPerson 37\nPerson 38\nPerson 39\nPerson 40\nPerson 41\nPerson 42\nPerson 43\nPerson 44\nPerson 45\nPerson 46\nPerson 47\nPerson 48\nPerson 49\nPerson 50\nPerson 51\nPerson 52\nPerson 53\nPerson 54\nPerson 55\nPerson 56\nPerson 57\nPerson 58\nPerson 59\nPerson 60\nPerson 61\nPerson 62\nPerson 63\nPerson 64\nPerson 65\nPerson 66\nPerson 67\nPerson 68\nPerson 69\nPerson 70\nPerson 71\nPerson 72\nPerson 73\nPerson 74\nPerson 75\nPerson 76\nPerson 77\nPerson 78\nPerson 79\nPerson 80\nPerson 81\nPerson 82\nPerson 83\nPerson 84\nPerson 85\nPerson 86\nPerson 87\nPerson 88\nPerson 89\nPerson 90\nPerson 91\nPerson 92\nPerson 93\nPerson 94\nPerson 95\nPerson 96\nPerson 97\nPerson 98\nPerson 99\nPerson 100\nPerson 101\nPerson 102\nPerson 103\nPerson 104\nPerson 105\nPerson 106\nPerson 107\nPerson 108\nPerson 109\nPerson 110\nPerson 111\nPerson 112\nPerson 113\nPerson 114\nPerson 115\nPerson 116\nPerson 117\nPerson 118\nPerson 119\nPerson 120\nPerson 121\nPerson 122\nPerson 123\nPerson 124\nPerson 125\nPerson 126\nPerson 127\nPerson 128\nPerson 129\nPerson 130\nPerson 131\nPerson 132\nPerson 133\nPerson 134\nPerson 135\nPerson 136\nPerson 137\nPerson 138\nPerson 139\nPerson 140\nPerson 141\nPerson 142\nPerson 143\nPerson 144\nPerson 145\nPerson 146\nPerson 147\nPerson 148\nPerson 149\nPerson 150\nPerson 151\nPerson 152\nPerson 153\nPerson 154\nPerson 155\nPerson 156\nPerson 157\nPerson 158\nPerson 159\nPerson 160\nPerson 161\nPerson 162\nPerson 163\nPerson 164\nPerson 165\nPerson 166\nPerson 167\nPerson 168\nPerson 169\nPerson 170\nPerson 171\nPerson 172\nPerson 173\nPerson 174\nPerson 175\nPerson 176\nPerson 177\nPerson 178\nPerson 179\nPerson 180\nPerson 181\nPerson 182\nPerson 183\nPerson 184\nPerson 185\nPerson 186\nPerson 187\nPerson 188\nPerson 189\nPerson 190\nPerson 191\nPerson 192\nPerson 193\nPerson 194\nPerson 195\nPerson 196\nPerson 197\nPerson 198\nPerson 199\nPerson 200\nPerson 201\nPerson 202\nPerson 203\nPerson 204\nPerson 205\nPerson 206\nPerson 207\nPerson 208\nPerson 209\nPerson 210\nPerson 211\nPerson 212\nPerson 213\nPerson 214\nPerson 215\nPerson 216\nPerson 217\nPerson 218\nPerson 219\nPerson 220\nPerson 221\nPerson 222\nPerson 223\nPerson 224\nPerson 225\nPerson 226\nPerson 227\nPerson 228\nPerson 229\nPerson 230\nPerson 231\nPerson 232\nPerson 233\nPerson 234\nPerson 235\nPerson 236\nPerson 237\nPerson 238\nPerson 239\nPerson 240\nPerson 241\nPerson 242\nPerson 243\nPerson 244\nPerson 245\nPerson 246\nPerson 247\nPerson 248\nPerson 249\nPerson 250\nPerson 251\nPerson 252\nPerson 253\nPerson 254\nPerson 255\nPerson 256\nPerson 257\nPerson 258\nPerson 259\nPerson 260\nPerson 261\nPerson 262\nPerson 263\nPerson 264\nPerson 265\nPerson 266\nPerson 267\nPerson 268\nPerson 269\nPerson 270\nPerson 271\nPerson 272\nPerson 273\nPerson 274\nPerson 275\nPerson 276\nPerson 277\nPerson 278\nPerson 279\nPerson 280\nPerson 281\nPerson 282\nPerson 283\nPerson 284\nPerson 285\nPerson 286\nPerson 287\nPerson 288\nPerson 289\nPerson 290\nPerson 291\nPerson 292\nPerson 293\nPerson 294\nPerson 295\nPerson 296\nPerson 297\nPerson 298\nPerson 299\nPerson 300\nPerson 301\nPerson 302\nPerson 303\nPerson 304\nPerson 305\nPerson 306\nPerson 307\nPerson 308\nPerson 309\nPerson 310\nPerson 311\nPerson 312\nPerson 313\nPerson 314\nPerson 315\nPerson 316\nPerson 317\nPerson 318\nPerson 319\nPerson 320\nPerson 321\nPerson 322\nPerson 323\nPerson 324\nPerson 325\nPerson 326\nPerson 327\nPerson 328\nPerson 329\nPerson 330\nPerson 331\nPerson 332\nPerson 333\nPerson 334\nPerson 335\nPerson 336\nPerson 337\nPerson 338\nPerson 339\nPerson 340\nPerson 341\nPerson 342\nPerson 343\nPerson 344\nPerson 345\nPerson 346\nPerson 347\nPerson 348\nPerson 349\nPerson 350\nPerson 351\nPerson 352\nPerson 353\nPerson 354\nPerson 355\nPerson 356\nPerson 357\nPerson 358\nPerson 359\nPerson 360\nPerson 361\nPerson 362\nPerson 363\nPerson 364\nPerson 365\nPerson 366\nPerson 367\nPerson 368\nPerson 369\nPerson 370\nPerson 371\nPerson 372\nPerson 373\nPerson 374\nPerson 375\nPerson 376\nPerson 377\nPerson 378\nPerson 379\nPerson 380\nPerson 381\nPerson 382\nPerson 383\nPerson 384\nPerson 385\nPerson 386\nPerson 387\nPerson 388\nPerson 389\nPerson 390\nPerson 391\nPerson 392\nPerson 393\nPerson 394\nPerson 395\nPerson 396\nPerson 397\nPerson 398\nPerson 399\nPerson 400\nPerson 401\nPerson 402\nPerson 403\nPerson 404\nPerson 405\nPerson 406\nPerson 407\nPerson 408\nPerson 409\nPerson 410\nPerson 411\nPerson 412\nPerson 413\nPerson 414\nPerson 415\nPerson 416\nPerson 417\nPerson 418\nPerson 419\nPerson 420\nPerson 421\nPerson 422\nPerson 423\nPerson 424\nPerson 425\nPerson 426\nPerson 427\nPerson 428\nPerson 429\nPerson 430\nPerson 431\nPerson 432\nPerson 433\nPerson 434\nPerson 435\nPerson 436\nPerson 437\nPerson 438\nPerson 439\nPerson 440\nPerson 441\nPerson 442\nPerson 443\nPerson 444\nPerson 445\nPerson 446\nPerson 447\nPerson 448\nPerson 449\nPerson 450\nPerson 451\nPerson 452\nPerson 453\nPerson 454\nPerson 455\nPerson 456\nPerson 457\nPerson 458\nPerson 459\nPerson 460\nPerson 461\nPerson 462\nPerson 463\nPerson 464\nPerson 465\nPerson 466\nPerson 467\nPerson 468\nPerson 469\nPerson 470\nPerson 471\nPerson 472\nPerson 473\nPerson 474\nPerson 475\nPerson 476\nPerson 477\nPerson 478\nPerson 479\nPerson 480\nPerson 481\nPerson 482\nPerson 483\nPerson 484\nPerson 485\nPerson 486\nPerson 487\nPerson 488\nPerson 489\nPerson 490\nPerson 491\nPerson 492\nPerson 493\nPerson 494\nPerson 495\nPerson 496\nPerson 497\nPerson 498\nPerson 499"
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 500
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-long-name",
+   "kind": "edge",
+   "title": "a very long name",
+   "args": {
+    "recipients": "Maximiliana Wilhelmina Konstantinopolous-Fitzgerald de la Rochefoucauld"
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 1,
+     "pdfText": [
+      "Rochefoucauld"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-signer-no-role",
+   "kind": "edge",
+   "title": "a signer with no role",
+   "args": {
+    "recipients": "A",
+    "signers": "Sam Lee"
+   },
+   "expect": {
+    "files": {
+     "pdfText": [
+      "Sam Lee"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-smart-quotes",
+   "kind": "edge",
+   "title": "curly quotes and dashes in the reason",
+   "args": {
+    "recipients": "A",
+    "reason": "“Best” — and ‘brightest’"
+   },
+   "expect": {
+    "files": {
+     "pdfText": [
+      "Best"
+     ]
+    }
+   },
+   "source": "these are in WinAnsiEncoding"
+  },
+  {
+   "id": "b-501",
+   "kind": "breaking",
+   "title": "501 names",
+   "args": {
+    "recipients": "P0\nP1\nP2\nP3\nP4\nP5\nP6\nP7\nP8\nP9\nP10\nP11\nP12\nP13\nP14\nP15\nP16\nP17\nP18\nP19\nP20\nP21\nP22\nP23\nP24\nP25\nP26\nP27\nP28\nP29\nP30\nP31\nP32\nP33\nP34\nP35\nP36\nP37\nP38\nP39\nP40\nP41\nP42\nP43\nP44\nP45\nP46\nP47\nP48\nP49\nP50\nP51\nP52\nP53\nP54\nP55\nP56\nP57\nP58\nP59\nP60\nP61\nP62\nP63\nP64\nP65\nP66\nP67\nP68\nP69\nP70\nP71\nP72\nP73\nP74\nP75\nP76\nP77\nP78\nP79\nP80\nP81\nP82\nP83\nP84\nP85\nP86\nP87\nP88\nP89\nP90\nP91\nP92\nP93\nP94\nP95\nP96\nP97\nP98\nP99\nP100\nP101\nP102\nP103\nP104\nP105\nP106\nP107\nP108\nP109\nP110\nP111\nP112\nP113\nP114\nP115\nP116\nP117\nP118\nP119\nP120\nP121\nP122\nP123\nP124\nP125\nP126\nP127\nP128\nP129\nP130\nP131\nP132\nP133\nP134\nP135\nP136\nP137\nP138\nP139\nP140\nP141\nP142\nP143\nP144\nP145\nP146\nP147\nP148\nP149\nP150\nP151\nP152\nP153\nP154\nP155\nP156\nP157\nP158\nP159\nP160\nP161\nP162\nP163\nP164\nP165\nP166\nP167\nP168\nP169\nP170\nP171\nP172\nP173\nP174\nP175\nP176\nP177\nP178\nP179\nP180\nP181\nP182\nP183\nP184\nP185\nP186\nP187\nP188\nP189\nP190\nP191\nP192\nP193\nP194\nP195\nP196\nP197\nP198\nP199\nP200\nP201\nP202\nP203\nP204\nP205\nP206\nP207\nP208\nP209\nP210\nP211\nP212\nP213\nP214\nP215\nP216\nP217\nP218\nP219\nP220\nP221\nP222\nP223\nP224\nP225\nP226\nP227\nP228\nP229\nP230\nP231\nP232\nP233\nP234\nP235\nP236\nP237\nP238\nP239\nP240\nP241\nP242\nP243\nP244\nP245\nP246\nP247\nP248\nP249\nP250\nP251\nP252\nP253\nP254\nP255\nP256\nP257\nP258\nP259\nP260\nP261\nP262\nP263\nP264\nP265\nP266\nP267\nP268\nP269\nP270\nP271\nP272\nP273\nP274\nP275\nP276\nP277\nP278\nP279\nP280\nP281\nP282\nP283\nP284\nP285\nP286\nP287\nP288\nP289\nP290\nP291\nP292\nP293\nP294\nP295\nP296\nP297\nP298\nP299\nP300\nP301\nP302\nP303\nP304\nP305\nP306\nP307\nP308\nP309\nP310\nP311\nP312\nP313\nP314\nP315\nP316\nP317\nP318\nP319\nP320\nP321\nP322\nP323\nP324\nP325\nP326\nP327\nP328\nP329\nP330\nP331\nP332\nP333\nP334\nP335\nP336\nP337\nP338\nP339\nP340\nP341\nP342\nP343\nP344\nP345\nP346\nP347\nP348\nP349\nP350\nP351\nP352\nP353\nP354\nP355\nP356\nP357\nP358\nP359\nP360\nP361\nP362\nP363\nP364\nP365\nP366\nP367\nP368\nP369\nP370\nP371\nP372\nP373\nP374\nP375\nP376\nP377\nP378\nP379\nP380\nP381\nP382\nP383\nP384\nP385\nP386\nP387\nP388\nP389\nP390\nP391\nP392\nP393\nP394\nP395\nP396\nP397\nP398\nP399\nP400\nP401\nP402\nP403\nP404\nP405\nP406\nP407\nP408\nP409\nP410\nP411\nP412\nP413\nP414\nP415\nP416\nP417\nP418\nP419\nP420\nP421\nP422\nP423\nP424\nP425\nP426\nP427\nP428\nP429\nP430\nP431\nP432\nP433\nP434\nP435\nP436\nP437\nP438\nP439\nP440\nP441\nP442\nP443\nP444\nP445\nP446\nP447\nP448\nP449\nP450\nP451\nP452\nP453\nP454\nP455\nP456\nP457\nP458\nP459\nP460\nP461\nP462\nP463\nP464\nP465\nP466\nP467\nP468\nP469\nP470\nP471\nP472\nP473\nP474\nP475\nP476\nP477\nP478\nP479\nP480\nP481\nP482\nP483\nP484\nP485\nP486\nP487\nP488\nP489\nP490\nP491\nP492\nP493\nP494\nP495\nP496\nP497\nP498\nP499\nP500"
+   },
+   "expect": {
+    "error": "at most 500"
+   }
+  },
+  {
+   "id": "b-signers",
+   "kind": "breaking",
+   "title": "four signers",
+   "args": {
+    "recipients": "A",
+    "signers": "a\nb\nc\nd"
+   },
+   "expect": {
+    "error": "at most 3"
+   }
+  },
+  {
+   "id": "b-cjk",
+   "kind": "breaking",
+   "title": "a name the standard fonts cannot draw",
+   "args": {
+    "recipients": "李小龍"
+   },
+   "expect": {
+    "error": "cannot draw"
+   }
+  },
+  {
+   "id": "b-accent",
+   "kind": "breaking",
+   "title": "a bad accent colour",
+   "args": {
+    "recipients": "A",
+    "accent": "notacolour"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

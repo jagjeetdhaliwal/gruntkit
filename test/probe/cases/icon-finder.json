@@ -1,0 +1,194 @@
+{
+ "tool": "icon-finder",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Icon bodies checked against the published Lucide sources for x, check and plus.",
+ "cases": [
+  {
+   "id": "n-x",
+   "kind": "normal",
+   "title": "the exact name \"x\" comes first",
+   "args": {
+    "input": "x",
+    "count": 1
+   },
+   "expect": {
+    "data": {
+     "icons": [
+      {
+       "name": "x",
+       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>"
+      }
+     ]
+    }
+   },
+   "source": "Lucide icon source (lucide.dev, icons/x.svg; the 24-unit grid with stroke attributes on the root)"
+  },
+  {
+   "id": "n-check-styled",
+   "kind": "normal",
+   "title": "check, 48 px, coloured, thin",
+   "args": {
+    "input": "check",
+    "count": 1,
+    "size": 48,
+    "color": "green",
+    "strokeWidth": 1.5
+   },
+   "expect": {
+    "data": {
+     "icons": [
+      {
+       "name": "check",
+       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#008000\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>"
+      }
+     ]
+    }
+   },
+   "source": "Lucide icon source (lucide.dev, icons/check.svg; the 24-unit grid with stroke attributes on the root); green = #008000"
+  },
+  {
+   "id": "n-plus",
+   "kind": "normal",
+   "title": "plus by name",
+   "args": {
+    "input": "Plus",
+    "count": 1
+   },
+   "expect": {
+    "data": {
+     "icons": [
+      {
+       "name": "plus",
+       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>"
+      }
+     ]
+    },
+    "contains": [
+     "Lucide (lucide.dev), ISC licence"
+    ]
+   },
+   "source": "Lucide icon source (lucide.dev, icons/plus.svg; the 24-unit grid with stroke attributes on the root)"
+  },
+  {
+   "id": "n-meaning",
+   "kind": "normal",
+   "title": "search by meaning: \"delete\" finds a trash can",
+   "args": {
+    "input": "garbage"
+   },
+   "expect": {
+    "contains": [
+     "\ntrash\n"
+    ]
+   },
+   "source": "Lucide tags trash with garbage"
+  },
+  {
+   "id": "e-count-60",
+   "kind": "edge",
+   "title": "count 60 for a broad word",
+   "args": {
+    "input": "arrow",
+    "count": 60
+   },
+   "expect": {
+    "matches": "^\\d+ icons match \"arrow\"; the first 60\\."
+   }
+  },
+  {
+   "id": "e-hyphen-space",
+   "kind": "edge",
+   "title": "\"arrow-right\" and \"arrow right\" give the same first icon",
+   "args": {
+    "input": "ARROW  right",
+    "count": 1
+   },
+   "expect": {
+    "data": {
+     "icons": [
+      {
+       "name": "arrow-right"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "a non-Latin query finds nothing, cleanly",
+   "args": {
+    "input": "家"
+   },
+   "expect": {
+    "data": {
+     "total": 0,
+     "icons": []
+    }
+   }
+  },
+  {
+   "id": "e-symbol-tag",
+   "kind": "edge",
+   "title": "a symbol tag",
+   "args": {
+    "input": "×",
+    "count": 1
+   },
+   "expect": {
+    "data": {
+     "icons": [
+      {
+       "name": "x"
+      }
+     ]
+    }
+   },
+   "source": "Lucide tags x with ×"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "blank search",
+   "args": {
+    "input": "   "
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-size",
+   "kind": "breaking",
+   "title": "size 4",
+   "args": {
+    "input": "x",
+    "size": 4
+   },
+   "expect": {
+    "error": "size must be"
+   }
+  },
+  {
+   "id": "b-stroke",
+   "kind": "breaking",
+   "title": "stroke width 5",
+   "args": {
+    "input": "x",
+    "strokeWidth": 5
+   },
+   "expect": {
+    "error": "strokeWidth must be"
+   }
+  },
+  {
+   "id": "b-colour-inject",
+   "kind": "breaking",
+   "title": "colour with markup",
+   "args": {
+    "input": "x",
+    "color": "\"><script>alert(1)</script>"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

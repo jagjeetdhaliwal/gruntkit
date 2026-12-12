@@ -1,0 +1,176 @@
+{
+ "tool": "svg-optimizer",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected outputs written by hand; for the normal cases cairosvg renders input and output to identical pixels and xmllint reads the output as well-formed.",
+ "cases": [
+  {
+   "id": "n-sketch",
+   "kind": "normal",
+   "title": "a Sketch export: declaration, DOCTYPE, comment, sketch: attributes, indentation",
+   "args": {
+    "input": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\">\n<!-- Generator: Sketch -->\n<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:sketch=\"http://www.bohemiancoding.com/sketch/ns\" width=\"20\" height=\"20\" sketch:type=\"MSPage\">\n    <title>Icon</title>\n    <g id=\"g1\" sketch:type=\"MSLayerGroup\">\n        <circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"#123456\"/>\n    </g>\n</svg>\n"
+   },
+   "expect": {
+    "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><title>Icon</title><g id=\"g1\"><circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"#123456\"/></g></svg>",
+    "data": {
+     "removed": {
+      "comments": 1,
+      "declarations": 2,
+      "editorAttributes": 2,
+      "namespaceDeclarations": 1
+     }
+    }
+   },
+   "source": "by hand; cairosvg renders input and output pixel-identically; xmllint: well-formed"
+  },
+  {
+   "id": "n-inkscape",
+   "kind": "normal",
+   "title": "an Inkscape file with namedview, metadata and layer attributes",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:inkscape=\"http://www.inkscape.org/namespaces/inkscape\" xmlns:sodipodi=\"http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:cc=\"http://creativecommons.org/ns#\" width=\"10\" height=\"10\" sodipodi:docname=\"a.svg\">\n<sodipodi:namedview pagecolor=\"#ffffff\" inkscape:zoom=\"1\"><inkscape:grid type=\"xygrid\"/></sodipodi:namedview>\n<metadata><rdf:RDF><cc:Work rdf:about=\"\"/></rdf:RDF></metadata>\n<g inkscape:label=\"Layer 1\" inkscape:groupmode=\"layer\"><path d=\"M0 0H10V10Z\" fill=\"blue\"/></g>\n</svg>"
+   },
+   "expect": {
+    "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><g><path d=\"M0 0H10V10Z\" fill=\"blue\"/></g></svg>",
+    "data": {
+     "removed": {
+      "metadataElements": 1,
+      "editorElements": 1
+     }
+    }
+   },
+   "source": "by hand; cairosvg pixel-identical; xmllint well-formed"
+  },
+  {
+   "id": "n-text-kept",
+   "kind": "normal",
+   "title": "whitespace inside text and style is kept, between elements removed",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\">\n  <text x=\"0\" y=\"15\">  A   <tspan fill=\"red\"> B </tspan>  C  </text>\n  <style>/* keep */ text { font: 10px sans-serif }</style>\n</svg>"
+   },
+   "expect": {
+    "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\"><text x=\"0\" y=\"15\">  A   <tspan fill=\"red\"> B </tspan>  C  </text><style>/* keep */ text { font: 10px sans-serif }</style></svg>"
+   },
+   "source": "SVG 1.1 xml:space default: text content is significant"
+  },
+  {
+   "id": "n-bytes",
+   "kind": "normal",
+   "title": "byte counts and percentage",
+   "args": {
+    "input": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\">\n<!-- Generator: Sketch -->\n<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:sketch=\"http://www.bohemiancoding.com/sketch/ns\" width=\"20\" height=\"20\" sketch:type=\"MSPage\">\n    <title>Icon</title>\n    <g id=\"g1\" sketch:type=\"MSLayerGroup\">\n        <circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"#123456\"/>\n    </g>\n</svg>\n"
+   },
+   "expect": {
+    "data": {
+     "originalBytes": 459,
+     "optimizedBytes": 149,
+     "savedBytes": 310,
+     "savedPercent": 67.5
+    }
+   },
+   "source": "by hand from the expected output"
+  },
+  {
+   "id": "e-entity-subset",
+   "kind": "edge",
+   "title": "a DOCTYPE with an internal entity subset must stay",
+   "args": {
+    "input": "<!DOCTYPE svg [ <!ENTITY c \"#ff0000\"> ]>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"><rect width=\"4\" height=\"4\" fill=\"&c;\"/></svg>"
+   },
+   "expect": {
+    "text": "<!DOCTYPE svg [ <!ENTITY c \"#ff0000\"> ]><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"><rect width=\"4\" height=\"4\" fill=\"&c;\"/></svg>"
+   },
+   "source": "XML 1.0: the entity &c; is defined in the internal subset"
+  },
+  {
+   "id": "e-used-dc",
+   "kind": "edge",
+   "title": "a metadata namespace still used outside metadata is kept",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><desc dc:title=\"kept\">x</desc></svg>"
+   },
+   "expect": {
+    "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><desc dc:title=\"kept\">x</desc></svg>"
+   },
+   "source": "the dc: prefix is used by an attribute"
+  },
+  {
+   "id": "e-already-min",
+   "kind": "edge",
+   "title": "already minimal input is unchanged",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><title>Icon</title><g id=\"g1\"><circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"#123456\"/></g></svg>"
+   },
+   "expect": {
+    "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><title>Icon</title><g id=\"g1\"><circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"#123456\"/></g></svg>",
+    "data": {
+     "savedBytes": 0
+    }
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode and RTL text untouched",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\">\n <text>שלום 世界 🎨</text>\n</svg>"
+   },
+   "expect": {
+    "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>שלום 世界 🎨</text></svg>"
+   }
+  },
+  {
+   "id": "e-prefixed-root",
+   "kind": "edge",
+   "title": "a prefixed svg:svg root",
+   "args": {
+    "input": "<svg:svg xmlns:svg=\"http://www.w3.org/2000/svg\">\n  <svg:rect width=\"1\" height=\"1\"/>\n</svg:svg>"
+   },
+   "expect": {
+    "text": "<svg:svg xmlns:svg=\"http://www.w3.org/2000/svg\"><svg:rect width=\"1\" height=\"1\"/></svg:svg>"
+   }
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "an element never closed",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><g><rect/></svg>"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-html",
+   "kind": "breaking",
+   "title": "HTML, not SVG",
+   "args": {
+    "input": "<!doctype html><html><body></body></html>"
+   },
+   "expect": {
+    "error": "not an SVG"
+   }
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "20,000 nested groups",
+   "args": {
+    "input": {
+     "repeat": "<g>",
+     "times": 20000
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

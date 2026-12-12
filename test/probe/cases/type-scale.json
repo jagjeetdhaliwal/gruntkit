@@ -1,0 +1,172 @@
+{
+ "tool": "type-scale",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Sizes from Python decimal at 50 digits with the documented rounding (px 2 decimals, rem 3).",
+ "cases": [
+  {
+   "id": "n-major-third",
+   "kind": "normal",
+   "title": "major third from 16, 3 up 1 down",
+   "args": {
+    "ratio": "major-third",
+    "stepsUp": 3,
+    "stepsDown": 1
+   },
+   "expect": {
+    "text": "step\tpx\trem\n3\t31.25\t1.953\n2\t25\t1.563\n1\t20\t1.25\n0\t16\t1\n-1\t12.8\t0.8"
+   },
+   "source": "Python decimal: 16 x 1.25^n"
+  },
+  {
+   "id": "n-perfect-fourth",
+   "kind": "normal",
+   "title": "perfect fourth from 18",
+   "args": {
+    "base": 18,
+    "ratio": "perfect-fourth",
+    "stepsUp": 4,
+    "stepsDown": 2
+   },
+   "expect": {
+    "text": "step\tpx\trem\n4\t56.89\t3.556\n3\t42.67\t2.667\n2\t32\t2\n1\t24\t1.5\n0\t18\t1.125\n-1\t13.5\t0.844\n-2\t10.13\t0.633"
+   },
+   "source": "Python decimal: 18 x (4/3)^n"
+  },
+  {
+   "id": "n-aug-css",
+   "kind": "normal",
+   "title": "augmented fourth as CSS",
+   "args": {
+    "ratio": "augmented-fourth",
+    "stepsUp": 4,
+    "stepsDown": 0,
+    "format": "css"
+   },
+   "expect": {
+    "text": ":root {\n  --step-4: 4rem;\n  --step-3: 2.828rem;\n  --step-2: 2rem;\n  --step-1: 1.414rem;\n  --step-0: 1rem;\n}"
+   },
+   "source": "sqrt 2 in Python decimal"
+  },
+  {
+   "id": "n-minor-second",
+   "kind": "normal",
+   "title": "minor second is 16/15",
+   "args": {
+    "ratio": "minor-second",
+    "stepsUp": 2,
+    "stepsDown": 2,
+    "rootSize": 10
+   },
+   "expect": {
+    "text": "step\tpx\trem\n2\t18.2\t1.82\n1\t17.07\t1.707\n0\t16\t1.6\n-1\t15\t1.5\n-2\t14.06\t1.406"
+   },
+   "source": "Python decimal"
+  },
+  {
+   "id": "e-zero-steps",
+   "kind": "edge",
+   "title": "no steps either way",
+   "args": {
+    "stepsUp": 0,
+    "stepsDown": 0
+   },
+   "expect": {
+    "text": "step\tpx\trem\n0\t16\t1"
+   }
+  },
+  {
+   "id": "e-20-up",
+   "kind": "edge",
+   "title": "20 steps of an octave",
+   "args": {
+    "ratio": "octave",
+    "stepsUp": 20,
+    "stepsDown": 10,
+    "base": 1
+   },
+   "expect": {
+    "contains": [
+     "20\t1048576\t65536",
+     "-10\t0\t0"
+    ]
+   },
+   "source": "2^20 = 1048576; 2^-10 = 0.000977 rounds to 0"
+  },
+  {
+   "id": "e-ratio-4",
+   "kind": "edge",
+   "title": "ratio 4 is the top",
+   "args": {
+    "ratio": "4",
+    "stepsUp": 1,
+    "stepsDown": 0
+   },
+   "expect": {
+    "contains": [
+     "1\t64\t4"
+    ]
+   }
+  },
+  {
+   "id": "e-name-case",
+   "kind": "edge",
+   "title": "a ratio name in capitals with spaces",
+   "args": {
+    "ratio": " Golden ",
+    "stepsUp": 1,
+    "stepsDown": 0
+   },
+   "expect": {
+    "contains": [
+     "1\t25.89\t1.618"
+    ]
+   },
+   "source": "16 x 1.618034 = 25.888"
+  },
+  {
+   "id": "b-ratio-1",
+   "kind": "breaking",
+   "title": "ratio 1",
+   "args": {
+    "ratio": "1"
+   },
+   "expect": {
+    "error": "ratio must be"
+   }
+  },
+  {
+   "id": "b-ratio-name",
+   "kind": "breaking",
+   "title": "unknown ratio name",
+   "args": {
+    "ratio": "major-sixth"
+   },
+   "expect": {
+    "error": "ratio must be"
+   }
+  },
+  {
+   "id": "b-steps",
+   "kind": "breaking",
+   "title": "21 steps up",
+   "args": {
+    "stepsUp": 21
+   },
+   "expect": {
+    "error": "stepsUp must be"
+   }
+  },
+  {
+   "id": "b-base",
+   "kind": "breaking",
+   "title": "base 0",
+   "args": {
+    "base": 0
+   },
+   "expect": {
+    "error": "base must be"
+   }
+  }
+ ]
+}

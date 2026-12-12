@@ -1,0 +1,139 @@
+{
+ "tool": "css-noise-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Encoded fragments from Python's urllib.parse.quote with the encodeURIComponent safe set. A fractional size is refused as \"width must be ...\" although the parameter is called size (cosmetic).",
+ "cases": [
+  {
+   "id": "n-params",
+   "kind": "normal",
+   "title": "the parameters land in the encoded SVG",
+   "args": {
+    "size": 64,
+    "frequency": 0.5,
+    "octaves": 2,
+    "seed": 42,
+    "type": "turbulence",
+    "opacity": 0.4
+   },
+   "expect": {
+    "contains": [
+     "width%3D%2264%22%20height%3D%2264%22",
+     "type%3D%22turbulence%22",
+     "baseFrequency%3D%220.5%22%20numOctaves%3D%222%22%20seed%3D%2242%22",
+     "opacity%3D%220.4%22",
+     "background-size: 64px 64px;",
+     "background-repeat: repeat;"
+    ]
+   },
+   "source": "encodeURIComponent equivalent: Python urllib.parse.quote(safe=\"-_.!~*'()\")"
+  },
+  {
+   "id": "n-colour",
+   "kind": "normal",
+   "title": "monochrome off has no colour matrix",
+   "args": {
+    "monochrome": false
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*feColorMatrix)background-image: url\\(\"data:image/svg\\+xml,"
+   }
+  },
+  {
+   "id": "n-mono",
+   "kind": "normal",
+   "title": "monochrome on desaturates",
+   "args": {},
+   "expect": {
+    "contains": [
+     "%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%2F%3E"
+    ]
+   }
+  },
+  {
+   "id": "e-small",
+   "kind": "edge",
+   "title": "a 1 px tile at the lowest frequency",
+   "args": {
+    "size": 1,
+    "frequency": 0.001
+   },
+   "expect": {
+    "contains": [
+     "background-size: 1px 1px;",
+     "baseFrequency%3D%220.001%22"
+    ]
+   }
+  },
+  {
+   "id": "e-no-quote-breakout",
+   "kind": "edge",
+   "title": "the data URI has no raw double quote",
+   "args": {},
+   "expect": {
+    "matches": "^background-image: url\\(\"data:image/svg\\+xml,[^\"\\s]+\"\\);"
+   }
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "the largest octaves and frequency, unmonochrome turbulence",
+   "args": {
+    "octaves": 10,
+    "frequency": 10,
+    "type": "turbulence",
+    "monochrome": false,
+    "seed": 1000000
+   },
+   "expect": {
+    "contains": [
+     "baseFrequency%3D%2210%22%20numOctaves%3D%2210%22%20seed%3D%221000000%22"
+    ]
+   }
+  },
+  {
+   "id": "b-frequency",
+   "kind": "breaking",
+   "title": "frequency 0",
+   "args": {
+    "frequency": 0
+   },
+   "expect": {
+    "error": "frequency must be"
+   }
+  },
+  {
+   "id": "b-size",
+   "kind": "breaking",
+   "title": "a fractional tile size",
+   "args": {
+    "size": 10.5
+   },
+   "expect": {
+    "error": "width must be"
+   }
+  },
+  {
+   "id": "b-seed",
+   "kind": "breaking",
+   "title": "a negative seed",
+   "args": {
+    "seed": -1
+   },
+   "expect": {
+    "error": "seed must be"
+   }
+  },
+  {
+   "id": "b-opacity",
+   "kind": "breaking",
+   "title": "opacity 1.5",
+   "args": {
+    "opacity": 1.5
+   },
+   "expect": {
+    "error": "opacity must be"
+   }
+  }
+ ]
+}

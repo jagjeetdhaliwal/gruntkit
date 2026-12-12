@@ -1,0 +1,312 @@
+{
+ "tool": "color-name-finder",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Distances from coloraide OKLab (x 100) over the CSS Color 4 named colours, after checking the tool's name table against coloraide's.",
+ "cases": [
+  {
+   "id": "n-exact",
+   "kind": "normal",
+   "title": "an exact named colour",
+   "args": {
+    "input": "#6495ed"
+   },
+   "expect": {
+    "contains": [
+     "#6495ed is cornflowerblue (#6495ed): an exact CSS named colour."
+    ],
+    "data": {
+     "name": "cornflowerblue"
+    }
+   },
+   "source": "CSS Color 4 named colours"
+  },
+  {
+   "id": "n-near",
+   "kind": "normal",
+   "title": "a near miss lists three names",
+   "args": {
+    "input": "#ff6348"
+   },
+   "expect": {
+    "data": {
+     "matches": [
+      {
+       "name": "tomato",
+       "hex": "#ff6347",
+       "distance": 0.1
+      },
+      {
+       "name": "orangered",
+       "hex": "#ff4500",
+       "distance": 5.12
+      },
+      {
+       "name": "coral",
+       "hex": "#ff7f50",
+       "distance": 5.4
+      }
+     ]
+    }
+   },
+   "source": "coloraide OKLab Euclidean distance x 100 over the CSS Color 4 names"
+  },
+  {
+   "id": "n-hsl",
+   "kind": "normal",
+   "title": "hsl input, five matches",
+   "args": {
+    "input": "hsl(210, 40%, 30%)",
+    "count": 5
+   },
+   "expect": {
+    "data": {
+     "matches": [
+      {
+       "name": "darkslategray",
+       "hex": "#2f4f4f",
+       "distance": 5.15
+      },
+      {
+       "name": "darkslateblue",
+       "hex": "#483d8b",
+       "distance": 8.31
+      },
+      {
+       "name": "dimgray",
+       "hex": "#696969",
+       "distance": 12.87
+      },
+      {
+       "name": "rebeccapurple",
+       "hex": "#663399",
+       "distance": 13.67
+      },
+      {
+       "name": "midnightblue",
+       "hex": "#191970",
+       "distance": 14.99
+      }
+     ]
+    }
+   },
+   "source": "coloraide OKLab distance"
+  },
+  {
+   "id": "e-grey",
+   "kind": "edge",
+   "title": "gray and grey are not both listed",
+   "args": {
+    "input": "#808080",
+    "count": 2
+   },
+   "expect": {
+    "data": {
+     "matches": [
+      {
+       "name": "gray",
+       "hex": "#808080",
+       "distance": 0.0
+      },
+      {
+       "name": "slategray",
+       "hex": "#708090",
+       "distance": 3.18
+      }
+     ]
+    }
+   },
+   "source": "same hex, one spelling kept"
+  },
+  {
+   "id": "e-aqua",
+   "kind": "edge",
+   "title": "aqua and cyan share a hex",
+   "args": {
+    "input": "#00ffff",
+    "count": 2
+   },
+   "expect": {
+    "data": {
+     "matches": [
+      {
+       "name": "aqua",
+       "hex": "#00ffff",
+       "distance": 0
+      },
+      {
+       "name": "cyan",
+       "hex": "#00ffff",
+       "distance": 0
+      }
+     ]
+    }
+   },
+   "source": "CSS Color 4: aqua = cyan = #00ffff"
+  },
+  {
+   "id": "e-count-20",
+   "kind": "edge",
+   "title": "twenty matches",
+   "args": {
+    "input": "#000",
+    "count": 20
+   },
+   "expect": {
+    "data": {
+     "matches": [
+      {
+       "name": "black",
+       "hex": "#000000",
+       "distance": 0.0
+      },
+      {
+       "name": "midnightblue",
+       "hex": "#191970",
+       "distance": 32.19
+      },
+      {
+       "name": "navy",
+       "hex": "#000080",
+       "distance": 32.99
+      },
+      {
+       "name": "darkblue",
+       "hex": "#00008b",
+       "distance": 35.02
+      },
+      {
+       "name": "indigo",
+       "hex": "#4b0082",
+       "distance": 38.35
+      },
+      {
+       "name": "darkslategray",
+       "hex": "#2f4f4f",
+       "distance": 40.47
+      },
+      {
+       "name": "maroon",
+       "hex": "#800000",
+       "distance": 40.72
+      },
+      {
+       "name": "darkred",
+       "hex": "#8b0000",
+       "distance": 43.22
+      },
+      {
+       "name": "darkslateblue",
+       "hex": "#483d8b",
+       "distance": 43.27
+      },
+      {
+       "name": "darkgreen",
+       "hex": "#006400",
+       "distance": 46.06
+      },
+      {
+       "name": "purple",
+       "hex": "#800080",
+       "distance": 46.32
+      },
+      {
+       "name": "mediumblue",
+       "hex": "#0000cd",
+       "distance": 46.65
+      },
+      {
+       "name": "rebeccapurple",
+       "hex": "#663399",
+       "distance": 46.85
+      },
+      {
+       "name": "saddlebrown",
+       "hex": "#8b4513",
+       "distance": 48.4
+      },
+      {
+       "name": "darkmagenta",
+       "hex": "#8b008b",
+       "distance": 49.17
+      },
+      {
+       "name": "darkolivegreen",
+       "hex": "#556b2f",
+       "distance": 50.36
+      },
+      {
+       "name": "brown",
+       "hex": "#a52a2a",
+       "distance": 50.64
+      },
+      {
+       "name": "dimgray",
+       "hex": "#696969",
+       "distance": 52.08
+      },
+      {
+       "name": "firebrick",
+       "hex": "#b22222",
+       "distance": 52.83
+      },
+      {
+       "name": "sienna",
+       "hex": "#a0522d",
+       "distance": 53.89
+      }
+     ]
+    }
+   },
+   "source": "coloraide OKLab distance"
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "alpha is ignored for the name",
+   "args": {
+    "input": "#ff000080",
+    "count": 1
+   },
+   "expect": {
+    "data": {
+     "name": "red"
+    }
+   },
+   "source": "CSS named colour red"
+  },
+  {
+   "id": "b-count-0",
+   "kind": "breaking",
+   "title": "count 0",
+   "args": {
+    "input": "#fff",
+    "count": 0
+   },
+   "expect": {
+    "error": "count must be"
+   }
+  },
+  {
+   "id": "b-count-21",
+   "kind": "breaking",
+   "title": "count 21",
+   "args": {
+    "input": "#fff",
+    "count": 21
+   },
+   "expect": {
+    "error": "count must be"
+   }
+  },
+  {
+   "id": "b-bad",
+   "kind": "breaking",
+   "title": "not a colour",
+   "args": {
+    "input": "nope"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,204 @@
+{
+ "tool": "t-shirt-mockup",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Print-area positions worked out by hand from the description (scale and offset in percent of the print area). The design file type is taken from its extension only, so a text file named .png is embedded as a broken image (e-fake-png allows either).",
+ "cases": [
+  {
+   "id": "n-text-dark",
+   "kind": "normal",
+   "title": "text on a navy hoodie gets light ink",
+   "args": {
+    "text": "GO TEAM",
+    "product": "hoodie",
+    "color": "navy"
+   },
+   "expect": {
+    "contains": [
+     "hoodie mockup in #000080"
+    ],
+    "data": {
+     "area": {
+      "x": 210,
+      "y": 227,
+      "width": 180,
+      "height": 207
+     }
+    },
+    "files": {
+     "count": 1,
+     "type": "image/svg+xml",
+     "contains": [
+      ">GO TEAM</text>",
+      "fill=\"#f9fafb\"",
+      "fill=\"#000080\""
+     ]
+    }
+   },
+   "source": "by hand: print area 200 x 230 at 90% = 180 x 207, centred at x 200 + 10, y 215 + 11.5"
+  },
+  {
+   "id": "n-png-tote",
+   "kind": "normal",
+   "title": "a PNG design on a tote at 50%, moved down 10%",
+   "args": {
+    "design": {
+     "file": {
+      "name": "logo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAFUlEQVR4nGP8z8DwnwEJMCFziBMAAIPRAgYEvCRHAAAAAElFTkSuQmCC"
+     }
+    },
+    "product": "tote",
+    "scale": 50,
+    "offsetY": 10
+   },
+   "expect": {
+    "data": {
+     "area": {
+      "x": 240,
+      "y": 375,
+      "width": 120,
+      "height": 150
+     }
+    },
+    "files": {
+     "contains": [
+      "<image href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAFUlEQVR4nGP8z8DwnwEJMCFziBMAAIPRAgYEvCRHAAAAAElFTkSuQmCC\" x=\"240\" y=\"375\" width=\"120\" height=\"150\""
+     ]
+    }
+   },
+   "source": "by hand: 240 x 300 at 50% = 120 x 150; x = 180 + 60; y = 270 + 75 + 30"
+  },
+  {
+   "id": "n-svg-text",
+   "kind": "normal",
+   "title": "a design and text together on a white T-shirt",
+   "args": {
+    "design": {
+     "fixture": "svg"
+    },
+    "text": "Hi",
+    "textColor": "#ff0000"
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "data:image/svg+xml;base64,",
+      ">Hi</text>",
+      "fill=\"#ff0000\""
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "markup in the text is escaped",
+   "args": {
+    "text": "<b>&\"x\""
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "&lt;b&gt;&amp;&quot;x&quot;</text>"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-extremes",
+   "kind": "edge",
+   "title": "scale 10 and offset -50",
+   "args": {
+    "text": "A",
+    "scale": 10,
+    "offsetY": -50
+   },
+   "expect": {
+    "data": {
+     "area": {
+      "x": 289,
+      "y": 137,
+      "width": 22,
+      "height": 26
+     }
+    }
+   },
+   "source": "by hand: 220 x 0.1 = 22 wide, x = 190 + 99 = 289; 260 x 0.1 = 26 high, y = 150 + 117 - 130 = 137"
+  },
+  {
+   "id": "e-light-colour",
+   "kind": "edge",
+   "title": "a light garment gets dark ink and lines",
+   "args": {
+    "text": "A",
+    "color": "#ffff00"
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "fill=\"#111827\"",
+      "stroke=\"#1f2937\""
+     ]
+    }
+   },
+   "source": "yellow luminance 0.93 > 0.4"
+  },
+  {
+   "id": "e-fake-png",
+   "kind": "edge",
+   "title": "a text file named .png is embedded without a check",
+   "args": {
+    "design": {
+     "file": {
+      "name": "fake.png",
+      "text": "not an image"
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "no design or text",
+   "args": {},
+   "expect": {
+    "error": "Give a design image or some text"
+   }
+  },
+  {
+   "id": "b-txt",
+   "kind": "breaking",
+   "title": "a .txt design",
+   "args": {
+    "design": {
+     "fixture": "txt"
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-scale",
+   "kind": "breaking",
+   "title": "scale 5",
+   "args": {
+    "text": "A",
+    "scale": 5
+   },
+   "expect": {
+    "error": "scale must be"
+   }
+  },
+  {
+   "id": "b-colour",
+   "kind": "breaking",
+   "title": "garment colour with markup",
+   "args": {
+    "text": "A",
+    "color": "\"/><script>"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,198 @@
+{
+ "tool": "contrast-checker",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "WCAG 2 ratios from own Python implementation of the WCAG 2.x formula; APCA from own Python of the 0.0.98G-4g constants and the published reference values.",
+ "cases": [
+  {
+   "id": "n-767676",
+   "kind": "normal",
+   "title": "#767676 is the lightest grey that passes AA on white",
+   "args": {
+    "input": "#767676"
+   },
+   "expect": {
+    "contains": [
+     "Contrast ratio: 4.54:1 (#767676 on #ffffff)",
+     "AA normal text (4.5:1): pass",
+     "AAA normal text (7:1): fail"
+    ],
+    "data": {
+     "ratio": 4.54,
+     "aaNormalText": true
+    }
+   },
+   "source": "WCAG 2.x relative luminance and (L1 + 0.05) / (L2 + 0.05), own Python"
+  },
+  {
+   "id": "n-blue-yellow",
+   "kind": "normal",
+   "title": "blue on yellow",
+   "args": {
+    "input": "#0000ff",
+    "background": "#ffff00"
+   },
+   "expect": {
+    "data": {
+     "ratio": 8.0,
+     "aaaNormalText": true
+    }
+   },
+   "source": "WCAG 2.x relative luminance and (L1 + 0.05) / (L2 + 0.05), own Python"
+  },
+  {
+   "id": "n-hsl-rgb",
+   "kind": "normal",
+   "title": "hsl text on an rgb background",
+   "args": {
+    "input": "hsl(0, 100%, 40%)",
+    "background": "rgb(240, 240, 240)"
+   },
+   "expect": {
+    "data": {
+     "ratio": 5.17,
+     "foreground": "#cc0000"
+    }
+   },
+   "source": "WCAG 2.x relative luminance and (L1 + 0.05) / (L2 + 0.05), own Python"
+  },
+  {
+   "id": "n-apca-black",
+   "kind": "normal",
+   "title": "APCA black on white",
+   "args": {
+    "input": "#000",
+    "method": "apca"
+   },
+   "expect": {
+    "data": {
+     "lc": 106.0
+    }
+   },
+   "source": "APCA 0.0.98G-4g reference: black on white is Lc 106.04"
+  },
+  {
+   "id": "n-apca-rev",
+   "kind": "normal",
+   "title": "APCA white text on #888",
+   "args": {
+    "input": "#fff",
+    "background": "#888",
+    "method": "apca"
+   },
+   "expect": {
+    "data": {
+     "lc": -68.5
+    }
+   },
+   "source": "APCA 0.0.98G-4g constants in Python; reference -68.54"
+  },
+  {
+   "id": "e-same",
+   "kind": "edge",
+   "title": "the same colour twice is 1:1",
+   "args": {
+    "input": "#123456",
+    "background": "#123456"
+   },
+   "expect": {
+    "data": {
+     "ratio": 1,
+     "aaLargeText": false
+    }
+   },
+   "source": "(L + 0.05) / (L + 0.05)"
+  },
+  {
+   "id": "e-alpha-blend",
+   "kind": "edge",
+   "title": "50% black over white is blended first",
+   "args": {
+    "input": "rgba(0, 0, 0, 0.5)"
+   },
+   "expect": {
+    "data": {
+     "foreground": "#808080",
+     "ratio": 3.95
+    }
+   },
+   "source": "0.5 x 0 + 0.5 x 255 = 127.5 -> 128 (0x80), then WCAG"
+  },
+  {
+   "id": "e-just-below",
+   "kind": "edge",
+   "title": "a ratio that rounds to 4.50 but is below 4.5 still fails AA",
+   "args": {
+    "input": "#777777",
+    "background": "#fefefe"
+   },
+   "expect": {
+    "data": {
+     "aaNormalText": false
+    }
+   },
+   "source": "WCAG 2.x relative luminance and (L1 + 0.05) / (L2 + 0.05), own Python; ratio 4.44014"
+  },
+  {
+   "id": "e-apca-same",
+   "kind": "edge",
+   "title": "APCA of a colour on itself is 0",
+   "args": {
+    "input": "#808080",
+    "background": "#808080",
+    "method": "apca"
+   },
+   "expect": {
+    "data": {
+     "lc": 0
+    }
+   },
+   "source": "APCA: |Yb - Yt| < 0.0005 gives 0"
+  },
+  {
+   "id": "e-swap-order",
+   "kind": "edge",
+   "title": "WCAG 2 ratio is symmetric",
+   "args": {
+    "input": "#ffffff",
+    "background": "#767676"
+   },
+   "expect": {
+    "data": {
+     "ratio": 4.54
+    }
+   },
+   "source": "WCAG 2.x relative luminance and (L1 + 0.05) / (L2 + 0.05), own Python"
+  },
+  {
+   "id": "b-bg-alpha",
+   "kind": "breaking",
+   "title": "see-through background",
+   "args": {
+    "input": "#000",
+    "background": "rgba(0,0,0,0.5)"
+   },
+   "expect": {
+    "error": "opaque"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty foreground",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-script",
+   "kind": "breaking",
+   "title": "markup in the colour",
+   "args": {
+    "input": "<script>alert(1)</script>"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

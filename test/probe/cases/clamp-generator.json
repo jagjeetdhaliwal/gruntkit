@@ -1,0 +1,180 @@
+{
+ "tool": "clamp-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected clamp() values from exact rational arithmetic (Python fractions), rounded to 4 decimals as described.",
+ "cases": [
+  {
+   "id": "n-utopia",
+   "kind": "normal",
+   "title": "18 to 20 px between 320 and 1240",
+   "args": {
+    "minSize": 18,
+    "maxSize": 20,
+    "maxViewport": 1240
+   },
+   "expect": {
+    "text": "clamp(1.125rem, 1.0815rem + 0.2174vw, 1.25rem)"
+   },
+   "source": "exact fractions: slope 2/920, intercept 18 - 320 x 2/920 = 17.3043 px"
+  },
+  {
+   "id": "n-px-prop",
+   "kind": "normal",
+   "title": "px units with a property",
+   "args": {
+    "minSize": 32,
+    "maxSize": 64,
+    "minViewport": 400,
+    "maxViewport": 1200,
+    "unit": "px",
+    "property": "margin-block"
+   },
+   "expect": {
+    "text": "margin-block: clamp(32px, 16px + 4vw, 64px);",
+    "data": {
+     "slopeVw": 4,
+     "interceptPx": 16
+    }
+   },
+   "source": "slope 32/800 = 0.04 = 4vw; intercept 32 - 16 = 16 px"
+  },
+  {
+   "id": "n-root-10",
+   "kind": "normal",
+   "title": "root size 10",
+   "args": {
+    "minSize": 20,
+    "maxSize": 40,
+    "rootSize": 10
+   },
+   "expect": {
+    "text": "clamp(2rem, 1.3333rem + 2.0833vw, 4rem)"
+   },
+   "source": "exact fractions"
+  },
+  {
+   "id": "n-neg-intercept",
+   "kind": "normal",
+   "title": "a steep slope gives a negative intercept",
+   "args": {
+    "minSize": 10,
+    "maxSize": 100,
+    "minViewport": 400,
+    "maxViewport": 800
+   },
+   "expect": {
+    "text": "clamp(0.625rem, 22.5vw - 5rem, 6.25rem)",
+    "data": {
+     "interceptPx": -80
+    }
+   },
+   "source": "slope 90/400 = 22.5vw; intercept 10 - 90 = -80 px"
+  },
+  {
+   "id": "e-equal",
+   "kind": "edge",
+   "title": "equal sizes give a fixed value",
+   "args": {
+    "minSize": 16,
+    "maxSize": 16
+   },
+   "expect": {
+    "text": "1rem"
+   },
+   "source": "slope 0"
+  },
+  {
+   "id": "e-zero-intercept",
+   "kind": "edge",
+   "title": "a zero intercept drops the fixed part",
+   "args": {
+    "minSize": 16,
+    "maxSize": 64,
+    "minViewport": 320,
+    "maxViewport": 1280
+   },
+   "expect": {
+    "text": "clamp(1rem, 5vw, 4rem)"
+   },
+   "source": "slope 48/960 = 5vw, intercept 16 - 16 = 0"
+  },
+  {
+   "id": "e-neg-both",
+   "kind": "edge",
+   "title": "shrinking with a negative intercept",
+   "args": {
+    "minSize": 100,
+    "maxSize": 10,
+    "minViewport": 400,
+    "maxViewport": 800
+   },
+   "expect": {
+    "text": "clamp(0.625rem, 11.875rem - 22.5vw, 6.25rem)"
+   },
+   "source": "exact fractions"
+  },
+  {
+   "id": "e-custom-prop",
+   "kind": "edge",
+   "title": "a custom property name",
+   "args": {
+    "minSize": 1,
+    "maxSize": 2,
+    "property": "--space-s"
+   },
+   "expect": {
+    "matches": "^--space-s: clamp\\("
+   }
+  },
+  {
+   "id": "b-viewports",
+   "kind": "breaking",
+   "title": "equal viewports",
+   "args": {
+    "minSize": 1,
+    "maxSize": 2,
+    "minViewport": 500,
+    "maxViewport": 500
+   },
+   "expect": {
+    "error": "maxViewport must be greater"
+   }
+  },
+  {
+   "id": "b-property",
+   "kind": "breaking",
+   "title": "property with a colon",
+   "args": {
+    "minSize": 1,
+    "maxSize": 2,
+    "property": "font-size: 0; x"
+   },
+   "expect": {
+    "error": "property must be"
+   }
+  },
+  {
+   "id": "b-root",
+   "kind": "breaking",
+   "title": "root size 0",
+   "args": {
+    "minSize": 1,
+    "maxSize": 2,
+    "rootSize": 0
+   },
+   "expect": {
+    "error": "rootSize must be"
+   }
+  },
+  {
+   "id": "b-missing",
+   "kind": "breaking",
+   "title": "maxSize missing",
+   "args": {
+    "minSize": 16
+   },
+   "outcome": "refused"
+  }
+ ]
+}

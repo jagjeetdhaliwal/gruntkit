@@ -1,0 +1,237 @@
+{
+ "tool": "css-color-names",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Name table checked against coloraide's CSS Color 4 names; lightness order from coloraide OKLab L.",
+ "cases": [
+  {
+   "id": "n-all",
+   "kind": "normal",
+   "title": "all 148 names",
+   "args": {},
+   "expect": {
+    "data": {
+     "count": 148
+    },
+    "contains": [
+     "rebeccapurple          #663399  rgb(102, 51, 153)",
+     "aliceblue              #f0f8ff  rgb(240, 248, 255)"
+    ]
+   },
+   "source": "CSS Color 4 section 6.1: 148 keywords"
+  },
+  {
+   "id": "n-search",
+   "kind": "normal",
+   "title": "names containing \"red\"",
+   "args": {
+    "search": "red"
+   },
+   "expect": {
+    "data": {
+     "count": 6,
+     "colors": [
+      {
+       "name": "darkred",
+       "hex": "#8b0000",
+       "rgb": "rgb(139, 0, 0)"
+      },
+      {
+       "name": "indianred",
+       "hex": "#cd5c5c",
+       "rgb": "rgb(205, 92, 92)"
+      },
+      {
+       "name": "mediumvioletred",
+       "hex": "#c71585",
+       "rgb": "rgb(199, 21, 133)"
+      },
+      {
+       "name": "orangered",
+       "hex": "#ff4500",
+       "rgb": "rgb(255, 69, 0)"
+      },
+      {
+       "name": "palevioletred",
+       "hex": "#db7093",
+       "rgb": "rgb(219, 112, 147)"
+      },
+      {
+       "name": "red",
+       "hex": "#ff0000",
+       "rgb": "rgb(255, 0, 0)"
+      }
+     ]
+    }
+   },
+   "source": "CSS Color 4 list, filtered by hand"
+  },
+  {
+   "id": "n-hex",
+   "kind": "normal",
+   "title": "look up by hex",
+   "args": {
+    "search": "#ff00ff"
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "colors": [
+      {
+       "name": "fuchsia",
+       "hex": "#ff00ff",
+       "rgb": "rgb(255, 0, 255)"
+      },
+      {
+       "name": "magenta",
+       "hex": "#ff00ff",
+       "rgb": "rgb(255, 0, 255)"
+      }
+     ]
+    }
+   },
+   "source": "CSS Color 4: fuchsia = magenta"
+  },
+  {
+   "id": "n-lightness",
+   "kind": "normal",
+   "title": "greys by lightness",
+   "args": {
+    "search": "grey",
+    "sort": "lightness"
+   },
+   "expect": {
+    "data": {
+     "colors": [
+      {
+       "name": "lightgrey",
+       "hex": "#d3d3d3",
+       "rgb": "rgb(211, 211, 211)"
+      },
+      {
+       "name": "darkgrey",
+       "hex": "#a9a9a9",
+       "rgb": "rgb(169, 169, 169)"
+      },
+      {
+       "name": "lightslategrey",
+       "hex": "#778899",
+       "rgb": "rgb(119, 136, 153)"
+      },
+      {
+       "name": "grey",
+       "hex": "#808080",
+       "rgb": "rgb(128, 128, 128)"
+      },
+      {
+       "name": "slategrey",
+       "hex": "#708090",
+       "rgb": "rgb(112, 128, 144)"
+      },
+      {
+       "name": "dimgrey",
+       "hex": "#696969",
+       "rgb": "rgb(105, 105, 105)"
+      },
+      {
+       "name": "darkslategrey",
+       "hex": "#2f4f4f",
+       "rgb": "rgb(47, 79, 79)"
+      }
+     ]
+    }
+   },
+   "source": "coloraide OKLab lightness, descending"
+  },
+  {
+   "id": "e-short-hex",
+   "kind": "edge",
+   "title": "three-digit hex",
+   "args": {
+    "search": "#FFF"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "colors": [
+      {
+       "name": "white",
+       "hex": "#ffffff",
+       "rgb": "rgb(255, 255, 255)"
+      }
+     ]
+    }
+   },
+   "source": "#fff = #ffffff"
+  },
+  {
+   "id": "e-spaces",
+   "kind": "edge",
+   "title": "a name typed with a space",
+   "args": {
+    "search": "Light Blue"
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "lightblue"
+  },
+  {
+   "id": "e-none",
+   "kind": "edge",
+   "title": "nothing matches",
+   "args": {
+    "search": "zzz"
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    },
+    "contains": [
+     "No CSS named colour matches"
+    ]
+   }
+  },
+  {
+   "id": "e-hue",
+   "kind": "edge",
+   "title": "hue sort keeps greys last",
+   "args": {
+    "search": "gr",
+    "sort": "hue"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-regex",
+   "kind": "breaking",
+   "title": "regex characters in the search",
+   "args": {
+    "search": ".*(["
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   }
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "a 100,000-character search",
+   "args": {
+    "search": {
+     "repeat": "a",
+     "times": 100000
+    }
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   }
+  }
+ ]
+}

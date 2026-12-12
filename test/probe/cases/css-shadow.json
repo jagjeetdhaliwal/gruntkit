@@ -1,0 +1,134 @@
+{
+ "tool": "css-shadow",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected declarations written by hand from CSS Backgrounds 3.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "offsets, blur, spread and a 30% black",
+   "args": {
+    "x": 2,
+    "y": 8,
+    "blur": 24,
+    "spread": -4,
+    "opacity": 0.3
+   },
+   "expect": {
+    "text": "box-shadow: 2px 8px 24px -4px rgba(0, 0, 0, 0.3);"
+   },
+   "source": "CSS Backgrounds 3 box-shadow syntax"
+  },
+  {
+   "id": "n-hsl",
+   "kind": "normal",
+   "title": "hsl colour at full opacity",
+   "args": {
+    "color": "hsl(120, 100%, 25%)",
+    "opacity": 1,
+    "y": 0,
+    "blur": 0
+   },
+   "expect": {
+    "text": "box-shadow: 0 0 0 0 rgb(0, 128, 0);"
+   },
+   "source": "hsl(120,100%,25%) = rgb(0, 127.5, 0) -> 128"
+  },
+  {
+   "id": "n-inset",
+   "kind": "normal",
+   "title": "inset shadow",
+   "args": {
+    "inset": true,
+    "x": -3,
+    "y": -3,
+    "blur": 6,
+    "color": "#336699",
+    "opacity": 0.5
+   },
+   "expect": {
+    "text": "box-shadow: inset -3px -3px 6px 0 rgba(51, 102, 153, 0.5);"
+   }
+  },
+  {
+   "id": "e-alpha-mult",
+   "kind": "edge",
+   "title": "colour alpha times opacity",
+   "args": {
+    "color": "rgba(0, 0, 255, 0.5)",
+    "opacity": 0.5
+   },
+   "expect": {
+    "text": "box-shadow: 0 4px 12px 0 rgba(0, 0, 255, 0.25);"
+   },
+   "source": "0.5 x 0.5"
+  },
+  {
+   "id": "e-zero-opacity",
+   "kind": "edge",
+   "title": "opacity 0",
+   "args": {
+    "opacity": 0
+   },
+   "expect": {
+    "text": "box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0);"
+   }
+  },
+  {
+   "id": "e-fraction",
+   "kind": "edge",
+   "title": "fractional pixels",
+   "args": {
+    "x": 0.3333333,
+    "y": 1.5,
+    "blur": 2.25
+   },
+   "expect": {
+    "text": "box-shadow: 0.333px 1.5px 2.25px 0 rgba(0, 0, 0, 0.25);"
+   }
+  },
+  {
+   "id": "e-short-hex-alpha",
+   "kind": "edge",
+   "title": "4-digit hex with alpha",
+   "args": {
+    "color": "#f008",
+    "opacity": 1
+   },
+   "expect": {
+    "text": "box-shadow: 0 4px 12px 0 rgba(255, 0, 0, 0.533);"
+   },
+   "source": "0x88 = 136; 136/255 = 0.5333"
+  },
+  {
+   "id": "b-negative-blur",
+   "kind": "breaking",
+   "title": "negative blur",
+   "args": {
+    "blur": -1
+   },
+   "expect": {
+    "error": "blur must be"
+   }
+  },
+  {
+   "id": "b-named",
+   "kind": "breaking",
+   "title": "a CSS name (not accepted)",
+   "args": {
+    "color": "red"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-inject",
+   "kind": "breaking",
+   "title": "markup in the colour",
+   "args": {
+    "color": "#000;}</style><script>"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

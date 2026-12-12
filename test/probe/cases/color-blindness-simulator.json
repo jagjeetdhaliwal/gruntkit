@@ -1,0 +1,493 @@
+{
+ "tool": "color-blindness-simulator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Pixel values from the Machado, Oliveira & Fernandes (2009) severity-1 matrices typed from the paper and applied with numpy in linear sRGB; the tool's matrices match the paper.",
+ "cases": [
+  {
+   "id": "n-deut",
+   "kind": "normal",
+   "title": "deuteranopia on four colours",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGElEQVR4nGP4z8DwHwSZGBn+M5yYbsQAAEA6BpDwHWrdAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 2,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        163,
+        144,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        239,
+        214,
+        58,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        61,
+        251,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        182,
+        163,
+        54,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "Machado et al. 2009 severity 1.0 matrix applied in linear sRGB with numpy"
+  },
+  {
+   "id": "n-prot",
+   "kind": "normal",
+   "title": "protanopia",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGElEQVR4nGP4z8DwHwSZGBn+M5yYbsQAAEA6BpDwHWrdAAAAAElFTkSuQmCC"
+     }
+    },
+    "type": "protanopia"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        109,
+        95,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        229,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        89,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        170,
+        151,
+        35,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "Machado et al. 2009, numpy"
+  },
+  {
+   "id": "n-trit",
+   "kind": "normal",
+   "title": "tritanopia",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGElEQVR4nGP4z8DwHwSZGBn+M5yYbsQAAEA6BpDwHWrdAAAAAElFTkSuQmCC"
+     }
+    },
+    "type": "tritanopia"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        15,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        247,
+        217,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        107,
+        150,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        217,
+        135,
+        130,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "Machado et al. 2009, numpy"
+  },
+  {
+   "id": "n-achro",
+   "kind": "normal",
+   "title": "achromatopsia gives greys of equal linear luminance",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGElEQVR4nGP4z8DwHwSZGBn+M5yYbsQAAEA6BpDwHWrdAAAAAElFTkSuQmCC"
+     }
+    },
+    "type": "achromatopsia"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        127,
+        127,
+        127,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        220,
+        220,
+        220,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        76,
+        76,
+        76,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        158,
+        158,
+        158,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "Rec. 709 luminance in linear light, numpy"
+  },
+  {
+   "id": "e-all",
+   "kind": "edge",
+   "title": "all four types at once",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGElEQVR4nGP4z8DwHwSZGBn+M5yYbsQAAEA6BpDwHWrdAAAAAElFTkSuQmCC"
+     }
+    },
+    "type": "all"
+   },
+   "expect": {
+    "files": {
+     "count": 4,
+     "type": "image/png"
+    }
+   }
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "alpha is kept and a half-transparent red is simulated as red",
+   "args": {
+    "input": {
+     "file": {
+      "name": "semi.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGElEQVR4nGP4z8DQwPCf4T8jA4j8z/AfADvmB3shVZ5PAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        163,
+        144,
+        0,
+        128
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        239,
+        214,
+        58,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "Machado et al. 2009; straight (unpremultiplied) alpha keeps the colour of a half-transparent pixel"
+  },
+  {
+   "id": "e-jpeg-same",
+   "kind": "edge",
+   "title": "a JPEG stays JPEG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "sky.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDx+iiiv9VD/Nc//9k="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/jpeg",
+     "image": {
+      "width": 16,
+      "height": 16
+     },
+     "pixels": [
+      {
+       "x": 8,
+       "y": 8,
+       "rgba": [
+        0,
+        121,
+        253,
+        255
+       ],
+       "tolerance": 6
+      }
+     ]
+    }
+   },
+   "source": "Machado et al. 2009; JPEG loss allowed"
+  },
+  {
+   "id": "e-webp-out",
+   "kind": "edge",
+   "title": "PNG to WebP",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGElEQVR4nGP4z8DwHwSZGBn+M5yYbsQAAEA6BpDwHWrdAAAAAElFTkSuQmCC"
+     }
+    },
+    "format": "webp",
+    "quality": 100
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/webp"
+    }
+   }
+  },
+  {
+   "id": "e-grey",
+   "kind": "edge",
+   "title": "greys are unchanged by any simulation",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grey.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGklEQVR4nGNkYGD439DQwMDw/////zY2Nv8BPRcIMB4cFJYAAAAASUVORK5CYII="
+     }
+    },
+    "type": "protanopia"
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "each Machado row sums to 1"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a text file named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "fake.png",
+      "text": "not a png at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a truncated PNG (a partial decode is acceptable)",
+   "args": {
+    "input": {
+     "fromFixture": "png",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-quality",
+   "kind": "breaking",
+   "title": "quality 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGElEQVR4nGP4z8DwHwSZGBn+M5yYbsQAAEA6BpDwHWrdAAAAAElFTkSuQmCC"
+     }
+    },
+    "format": "jpeg",
+    "quality": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

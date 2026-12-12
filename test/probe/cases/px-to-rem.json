@@ -1,0 +1,150 @@
+{
+ "tool": "px-to-rem",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-24",
+   "kind": "normal",
+   "title": "24 px is 1.5 rem",
+   "args": {
+    "value": 24
+   },
+   "expect": {
+    "data": {
+     "px": 24,
+     "rem": 1.5,
+     "em": 1.5,
+     "base": 16
+    }
+   },
+   "source": "24/16"
+  },
+  {
+   "id": "n-rem",
+   "kind": "normal",
+   "title": "2.25 rem to px",
+   "args": {
+    "value": 2.25,
+    "from": "rem"
+   },
+   "expect": {
+    "data": {
+     "px": 36,
+     "rem": 2.25
+    }
+   },
+   "source": "2.25 x 16"
+  },
+  {
+   "id": "n-base-10",
+   "kind": "normal",
+   "title": "14 px at a 10 px base",
+   "args": {
+    "value": 14,
+    "base": 10
+   },
+   "expect": {
+    "data": {
+     "rem": 1.4
+    }
+   },
+   "source": "14/10"
+  },
+  {
+   "id": "n-em-18",
+   "kind": "normal",
+   "title": "1.5 em at 18 px",
+   "args": {
+    "value": 1.5,
+    "from": "em",
+    "base": 18
+   },
+   "expect": {
+    "data": {
+     "px": 27
+    }
+   },
+   "source": "1.5 x 18"
+  },
+  {
+   "id": "e-third",
+   "kind": "edge",
+   "title": "1 px at base 3 is a repeating decimal",
+   "args": {
+    "value": 1,
+    "base": 3
+   },
+   "expect": {
+    "data": {
+     "rem": 0.333333333333
+    }
+   },
+   "source": "12 significant digits"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "zero",
+   "args": {
+    "value": 0
+   },
+   "expect": {
+    "data": {
+     "px": 0,
+     "rem": 0
+    }
+   }
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "a negative margin",
+   "args": {
+    "value": -8
+   },
+   "expect": {
+    "data": {
+     "rem": -0.5
+    }
+   }
+  },
+  {
+   "id": "e-float",
+   "kind": "edge",
+   "title": "0.1 rem x 3 base",
+   "args": {
+    "value": 0.1,
+    "from": "rem",
+    "base": 3
+   },
+   "expect": {
+    "data": {
+     "px": 0.3
+    }
+   },
+   "source": "decimal 0.3, not 0.30000000000000004"
+  },
+  {
+   "id": "b-base",
+   "kind": "breaking",
+   "title": "base 0",
+   "args": {
+    "value": 10,
+    "base": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-unit",
+   "kind": "breaking",
+   "title": "unknown unit",
+   "args": {
+    "value": 10,
+    "from": "pt"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

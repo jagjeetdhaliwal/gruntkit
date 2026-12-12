@@ -1,0 +1,195 @@
+{
+ "tool": "woff-to-ttf",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "WOFF files made by fontTools; table counts and sizes computed from fontTools' reader; unpacked fonts read back with font-inspector.",
+ "cases": [
+  {
+   "id": "n-woff",
+   "kind": "normal",
+   "title": "WOFF 1.0 unpacked to TTF",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ProbeSans-Bold.woff",
+      "base64": "d09GRgABAAAAAAOIAAoAAAAABMAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABYAAAADIAAABgUSp4m2NtYXAAAAG4AAAAUAAAAGxEkea8Z2x5ZgAAAiAAAAB9AAAA3nVd2IJoZWFkAAAA9AAAADYAAAA2L/T74GhoZWEAAAEsAAAAHAAAACQJxgBvaG10eAAAAZQAAAAjAAAAKBQAASxsb2NhAAACCAAAABYAAAAWATYBBW1heHAAAAFIAAAAGAAAACAADAAGbmFtZQAAAqAAAAC3AAABaMSe5xpwb3N0AAADWAAAAC4AAABEtgNHowABAAAAAQAA/CXMDV8PPPUAAwgAAAAAAOdDWf0AAAAA50NZ/QAAAAACWALuAAAAAwACAAAAAAAAeJxjYGRgYM/5x8PAwBTBwAAmGRlQARcAPPICPnicY2BkYGDgYmBhANEMDEwMaAAAAeoAE3icY2BmYmDaw8DKQARgagYRMF5AkJMrgwKDgsIa9px/PAwM7DmMX9A0KDAwAADvNAaKAAB4nGP8wmDE8IuBgSkCjI0YvzAwgDCTGhBzQMSB/BMAmUwHOwB4nGNgYGBiYGBgBmIRIMkIplkYIoC0EIMAUISJQYHBkMGJIZHhJfNGFkOFNf//A+VAYo7IYv8f/r/x/+D/xf9l/oT+vnY/BmwSGgAA63cYZgAAAA0ADQAZACYAMgA+AEoAVgBjAG8AAHicY2BkMGJgYDzEtIeBmYHBWFBR0IhxAtOevy5AQQYgYIqAyBgCZUBsoARYB5Maso4vSDoYvzB+gekAsf/xwMSZ3iHEmd79FYLaoIZQD2LD1DNxMF2AiwPZfw3A4ilAV0SAxE3BLkoBawDKnAASOjA3GQueSAE5CQAj5CkMAAAAeJyVjT8LglAUxX/aMyr6szRFxNtDkUBodmgWBIc2JYdAFHTvYzT1Ofp83WfPmhq6Fx6/c849PGDOHQczDrP+NeOiRL15xFL2zYoVW8seC/aWx3JxlEtHTcVZc7LsMuFseSTNwrJix82yx4aH5bHcPJO2KUqd5nUXN9Xll9JGZmXbXZtaH4IoDPvMRL6JSGhp5McSTUpOTUcsTsX/mf6kmfitOFfRtfgHAiJC2W9vaPlD6wWdjzc0AHicY2BiwA+4gJiZQYVBlcGFoYCRiZGZkYVBhDUxpyAjkSkplcW1tCgfADzFBaAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "text": "ProbeSans-Bold.ttf: 10 tables, 1216 bytes (TrueType outlines), from 904 bytes of WOFF.",
+    "files": {
+     "count": 1,
+     "type": "font/ttf"
+    }
+   },
+   "source": "fontTools reads 10 tables; 12 + 16 x n header plus each table padded to 4 bytes",
+   "then": {
+    "tool": "font-inspector",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "names": {
+       "family": "Probe Sans",
+       "subfamily": "Bold",
+       "fullName": "Probe Sans Bold",
+       "version": "Version 2.500",
+       "postScriptName": "ProbeSans-Bold"
+      },
+      "glyphs": 10,
+      "characters": 9,
+      "container": "TrueType/OpenType (sfnt)"
+     }
+    }
+   }
+  },
+  {
+   "id": "n-woff-cff",
+   "kind": "normal",
+   "title": "a WOFF holding CFF outlines becomes .otf",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ProbeSerif-LightItalic.woff",
+      "base64": "d09GRk9UVE8AAAOcAAkAAAAABRwAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABDRkYgAAACoAAAANYAAAE0Wz/kzE9TLzIAAAE8AAAAMwAAAGBKJHVcY21hcAAAAjwAAABQAAAAbESR5rxoZWFkAAAA4AAAADYAAAA2L/T37mhoZWEAAAEYAAAAHAAAACQFegGbaG10eAAAA3gAAAAjAAAAKBQAASxtYXhwAAABNAAAAAYAAAAGAApQAG5hbWUAAAFwAAAAzAAAAdTPhv/pcG9zdAAAAowAAAARAAAAIP/3AAAAAQAAAAEAAOEAv8NfDzz1AAMD6AAAAADnQ1n9AAAAAOdDWf0AAAAAAlgDFAAAAAMAAgAAAAAAAHicY2BkYGBW+G/BwMAUwcAAJhkZUAEXADhYAhsAAFAAAAoAAHicY2BmYmDUYWBlYGIgCJiaQQSMFxDk5MrAyKCgsIZZ4b8FAwOzAsMJNA0KDAwAql0FPAB4nK2QQQrCMBBFf20VpAquVFzlAi1F6BWEggtBcK+StpHSQOwBPIV4Io/k2m8dsBtxYwLDy8/LEAbACFd4eC0PYVtfq8c8FPYx435zgDli4T7GWAkPaGxpesGQyRQn4R79i7DPlzfhAAnuwn0s8BAeIPYmG2cPWm21M/naFGWjsmZfmePvWHXznXZnY2u1jNMkaaXWiboONnCwOEBD8f+aJ4Mca9YCJRqmGeseFZP/2Oqrv2udM9mi5t2S80o5p6TT6dMn+tbnCVqLUvd4nGNgYGBiYGBgBmIRIMkIplkYIoC0EIMAUISJQYHBkMGJIZHhJfNGFkOFNf//A+VAYo7IYv8f/r/x/+D/xf9l/oT+vnY/BmwSGgAA63cYZnicY2BmYPj/hQEnAAA2HQH3AAAAeJxjZGBhYmBkZJQIKMpPSg1OLcpM0/XJTM8oUfAsSczJTAbJifyQY+ru/vHm5wrWD/zd308IfecRZGBhZGTj4FFJzCnISExKdS0tygeboAA2QgHFCCBgZFBiUGZwYjjP2M7YwdjJIMTABTRXXMs2ILmsc876Hx17xX4GsL/f+z2m+30kx98Adr7vfXw/3nRDRH+owER/vIEpPAAX6ugW+9EBF/rTARH62YRQ1QQU2gVT9Qmuag5QVQpI6ApYVQrI+PcsYFUQGyFmfY+BWKkOsxEAjCuE5QAAeJxj/MJgxPCLgYEpAoyNGL8wMIAwkxoQc0DEgfwTAJlMBzsA"
+     }
+    }
+   },
+   "expect": {
+    "matches": "^ProbeSerif-LightItalic\\.otf: 9 tables, 1308 bytes \\(OpenType with CFF outlines\\)",
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "fontTools; CFF flavour OTTO"
+  },
+  {
+   "id": "n-woff2",
+   "kind": "normal",
+   "title": "WOFF2 unpacked with the reference decoder",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ProbeSans-Bold.woff2",
+      "base64": "d09GMgABAAAAAAIMAAoAAAAABMQAAAHBAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAbAqBZIEWATYCJAMoCxYABCAFgmgHRBuvAyAuB2xjEdpDJggaZFXqojjDTnu+8W33x3io9rq3e/fTuqKUpjCSQQWc7ULhVIzAOBwqPvw1379r2gDXdre2Co60Th/wMAHHo4+ypKoEkEFurljob/0PEM4xGbCsczQYe+Jm3FpA0ZwU8xzgZaUBBhp4InmX/vsTvcDiZe5qy3Ye1MKQ8pDH9lVSrsDL1nwDpMOn51AUOrq9jdj9ofrIBYD2gOQKFlXgXzhLMKPFSnvsQkp2rJxdt/mLPXZB9ztwC/tk3g/C/rQHFqCLI3ANoIJAEKbWeb8Z1mjGXbYMM4AxND7oN/36QGcUWOUpABfP+rLm/3IGLOpfKdV122mVOvQxNr7nckHjuUqlA/7CL1++IpfMGRQJgqsdcgkUJwHmvVjLa1GgoyMuNESeVB03gHseBD1VgAQAwMAPCAg9BEhVT4BiZCRANbaFgMbQJQJaRh6xonaFhdhQSh2vUrGlLFU7plJjw/qsZcs2Ph6Ua7pUqT8J/VuEUifJn3pyqG6bbTpMoPIJI25soKxGJ6WkbyJkoIs6HW7IqhmbaBno03FQudnYbM0UU1Yw7MIeiiNmEcNgokS1aN62ninXuHhUAAA="
+     }
+    }
+   },
+   "expect": {
+    "matches": "^ProbeSans-Bold\\.ttf: 10 tables, \\d+ bytes \\(TrueType outlines\\), from 524 bytes of WOFF2\\.$",
+    "data": {
+     "from": "WOFF2"
+    }
+   },
+   "then": {
+    "tool": "font-inspector",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "names": {
+       "family": "Probe Sans",
+       "subfamily": "Bold",
+       "fullName": "Probe Sans Bold",
+       "version": "Version 2.500",
+       "postScriptName": "ProbeSans-Bold"
+      },
+      "glyphs": 10,
+      "characters": 9
+     }
+    }
+   }
+  },
+  {
+   "id": "e-woff2-cff",
+   "kind": "edge",
+   "title": "WOFF2 with CFF outlines",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ProbeSerif-LightItalic.woff2",
+      "base64": "d09GMk9UVE8AAAJUAAkAAAAABRwAAAIOAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAADYI0BmAAbAE2AiQDKAQGBYNUByAbewRArgp4MjR6RkSwrhpPWz8R4aerqtWyLzn8fXeBcEEldRRqooy7tG5BdJlU4hd43nbv7wYJjqKMosxri1f8fHl/gl8c/4WDenEqZ26w3P2FIrBU1gaKWEBml1dgYkVLuQq1ovVFAeru3LHhcCyxrUlRkpRZRKJAIZ2IqvKs3OjcqsI864OB+MX1PFu7iMYPI9bV1dPPkm/KXd+31CioQiIkJaNg/it6/6Zc4KMQZBXPBEBMmfFySG3UTh1QIxfS0LZwjciu6xix9nmOkH6dl9L1mijzN0Ja6Xuv0o+nLrmwuZfwecmS0d5F7fyfdulG5m9jPWNHfSAjaA52huRoT68S0uZN+/eUTuvw1cALdCCJYTP7AJjviLheviBixrj4D+CDLQArPIIBOEADRwANEhIAalRwjGDPS6Z7Pi1hL8b+B6nF8xf+37y6fLQ/sb8vrlNAeAkCEBxjdjdd2eWrDOd3AHDrnfi3NoM9rgGAYwCAYAyepoB+2HtbLl/g4Ff2S90hXwCG7WJJEdy/BUSAHEBBHwgAEHloAaNAHjht2iBBhw1IUuR3W4q2aBy1LIiWIgBGRz1wNgZAgp0NkKTn26EUm6hM6h6uqNgRFO34L3KwcbazW2l//QhVymXJJUTLVaVQnhCF8hWoIQSqkalEIfv9iFjEWb2jWqFyZQQHNpzZsfPVDe6sr8bh/xcMAAA="
+     }
+    }
+   },
+   "expect": {
+    "matches": "^ProbeSerif-LightItalic\\.otf: "
+   }
+  },
+  {
+   "id": "e-renamed",
+   "kind": "edge",
+   "title": "a WOFF2 named .ttf is still unpacked",
+   "args": {
+    "input": {
+     "file": {
+      "name": "mislabelled.ttf",
+      "base64": "d09GMgABAAAAAAIMAAoAAAAABMQAAAHBAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAbAqBZIEWATYCJAMoCxYABCAFgmgHRBuvAyAuB2xjEdpDJggaZFXqojjDTnu+8W33x3io9rq3e/fTuqKUpjCSQQWc7ULhVIzAOBwqPvw1379r2gDXdre2Co60Th/wMAHHo4+ypKoEkEFurljob/0PEM4xGbCsczQYe+Jm3FpA0ZwU8xzgZaUBBhp4InmX/vsTvcDiZe5qy3Ye1MKQ8pDH9lVSrsDL1nwDpMOn51AUOrq9jdj9ofrIBYD2gOQKFlXgXzhLMKPFSnvsQkp2rJxdt/mLPXZB9ztwC/tk3g/C/rQHFqCLI3ANoIJAEKbWeb8Z1mjGXbYMM4AxND7oN/36QGcUWOUpABfP+rLm/3IGLOpfKdV122mVOvQxNr7nckHjuUqlA/7CL1++IpfMGRQJgqsdcgkUJwHmvVjLa1GgoyMuNESeVB03gHseBD1VgAQAwMAPCAg9BEhVT4BiZCRANbaFgMbQJQJaRh6xonaFhdhQSh2vUrGlLFU7plJjw/qsZcs2Ph6Ua7pUqT8J/VuEUifJn3pyqG6bbTpMoPIJI25soKxGJ6WkbyJkoIs6HW7IqhmbaBno03FQudnYbM0UU1Yw7MIeiiNmEcNgokS1aN62ninXuHhUAAA="
+     }
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-ttf-input",
+   "kind": "edge",
+   "title": "a plain TTF is refused with a clear message",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ProbeSans-Bold.ttf",
+      "base64": "AAEAAAAKAIAAAwAgT1MvMlEqeJsAAAEoAAAAYGNtYXBEkea8AAABsAAAAGxnbHlmdV3YggAAAjQAAADeaGVhZC/0++AAAACsAAAANmhoZWEJxgBvAAAA5AAAACRobXR4FAABLAAAAYgAAAAobG9jYQE2AQUAAAIcAAAAFm1heHAADAAGAAABCAAAACBuYW1lxJ7nGgAAAxQAAAFocG9zdLYDR6MAAAR8AAAARAABAAAAAQAA/CXMDV8PPPUAAwgAAAAAAOdDWf0AAAAA50NZ/QAAAAACWALuAAAAAwACAAAAAAAAAAEAAAds/gwAAAJYAAAAAAJYAAEAAAAAAAAAAAAAAAAAAAAKAAEAAAAKAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwIAArwABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKDAAAAAgAAAAAAAAAAUFJCRQAgACAgrAds/gwAAAdsAfQAAAAAAAAAAAAAAAAAAAAgAAAB9AAyAPoAAAJYAAACWAAyAfQAAAH0AAACJgAAAggAAAJYAAAB9ADIAAAAAgAAAAMAAAAUAAMAAQAAABQABABYAAAAEgAQAAMAAgAgADEAQgBhAOkDsQQxIKz//wAAACAAMQBBAGEA6QOxBDEgrP///+H/2P/B/6P/HPxV+9bfXAABAAAAAAAAAAAAAAAAAAAAAAAAAAAADQANABkAJgAyAD4ASgBWAGMAbwAAAAEAMgAAAcICvAADAAAzESERMgGQArz9RAAAAQAAAAACWAK8AAMAADERIRECWAK8/UQAAQAyAAACJgK8AAMAADMRIREyAfQCvP1EAAABAAAAAAH0AfQAAwAAMREhEQH0AfT+DAABAAAAAAH0Au4AAwAAMREhEQH0Au79EgABAAAAAAImAfQAAwAAMREhEQImAfT+DAABAAAAAAIIAtAAAwAAMREhEQIIAtD9MAABAAAAZAJYAlgAAwAANREhEQJYZAH0/gwAAAEAyAAAASwCvAADAAAzETMRyGQCvP1EAAAAAAAMAJYAAQAAAAAAAQAKAAAAAQAAAAAAAgAEAAoAAQAAAAAAAwAOAA4AAQAAAAAABAAPABwAAQAAAAAABQANACsAAQAAAAAABgAOADgAAwABBAkAAQAUAEYAAwABBAkAAgAIAFoAAwABBAkAAwAcAGIAAwABBAkABAAeAH4AAwABBAkABQAaAJwAAwABBAkABgAcALZQcm9iZSBTYW5zQm9sZFByb2JlIFNhbnNCb2xkUHJvYmUgU2FucyBCb2xkVmVyc2lvbiAyLjUwMFByb2JlU2Fucy1Cb2xkAFAAcgBvAGIAZQAgAFMAYQBuAHMAQgBvAGwAZABQAHIAbwBiAGUAIABTAGEAbgBzAEIAbwBsAGQAUAByAG8AYgBlACAAUwBhAG4AcwAgAEIAbwBsAGQAVgBlAHIAcwBpAG8AbgAgADIALgA1ADAAMABQAHIAbwBiAGUAUwBhAG4AcwAtAEIAbwBsAGQAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAwAkACUARABwAQIBAwEEABQFYWxwaGECYmUERXVybw=="
+     }
+    }
+   },
+   "expect": {
+    "error": "is not a WOFF or WOFF2 font"
+   }
+  },
+  {
+   "id": "b-bomb",
+   "kind": "breaking",
+   "title": "a WOFF table claiming to inflate to 2 GB",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.woff",
+      "base64": "d09GRgABAAAAAABRAAEAAH////8AAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABoZWFkAAAAQAAAABF////wAAAAAHicY2AYBaNgFAx3AAAD6AAB"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated-woff",
+   "kind": "breaking",
+   "title": "a WOFF cut in half",
+   "args": {
+    "input": {
+     "file": {
+      "name": "half.woff",
+      "base64": "d09GRgABAAAAAAOIAAoAAAAABMAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABYAAAADIAAABgUSp4m2NtYXAAAAG4AAAAUAAAAGxEkea8Z2x5ZgAAAiAAAAB9AAAA3nVd2IJoZWFkAAAA9AAAADYAAAA2L/T74GhoZWEAAAEsAAAAHAAAACQJxgBvaG10eAAAAZQAAAAjAAAAKBQAASxsb2NhAAACCAAAABYAAAAWATYBBW1heHAAAAFIAAAAGAAAACAADAAGbmFtZQAAAqAAAAC3AAABaMSe5xpwb3N0AAADWAAAAC4AAABEtgNHowABAAAAAQAA/CXMDV8PPPUAAwgAAAAAAOdDWf0AAAAA50NZ/QAAAAACWALuAAAAAwACAAAAAAAAeJxjYGRgYM/5x8PAwBTBwAAmGRlQARcAPPICPnicY2BkYGDgYmBhANEMDEwMaAAAAeoAE3icY2BmYmDaw8DKQARgagYRMF5AkJMrgwKDgsIa9px/PAwM7DmMX9A0KDAwAADvNAaKAAB4nGP8wmDE8IuBgSkCjI0YvzAwgDCTGhBzQMSB/BMAmUwHOwB4nGNgYGBiYGBg"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-random-woff2",
+   "kind": "breaking",
+   "title": "random bytes after a WOFF2 signature",
+   "args": {
+    "input": {
+     "file": {
+      "name": "junk.woff2",
+      "base64": "d09GMgABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1eX2BhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ent8fX5/gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp+goaKjpKWmp6ipqqusra6vsLGys7S1tre4ubq7vL2+v8DBwsPExcbHyMnKy8zNzs/Q0dLT1NXW19jZ2tvc3d7f4OHi4+Tl5ufo6err7O3u7/Dx8vP09fb3+Pn6+/z9/v8AAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojs8PT4/QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl9gYWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXp7fH1+f4CBgoOEhYaHiImKi4yNjo+QkZKTlJWWl5iZmpucnZ6foKGio6SlpqeoqaqrrK2ur7CxsrO0tba3uLm6u7y9vr/AwcLDxMXGx8jJysvMzc7P0NHS09TV1tfY2drb3N3e3+Dh4uPk5ebn6Onq6+zt7u/w8fLz9PX29/j5+vv8/f7/AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/wABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1eX2BhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ent8fX5/gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp+goaKjpKWmp6ipqqusra6vsLGys7S1tre4ubq7vL2+v8DBwsPExcbHyMnKy8zNzs/Q0dLT1NXW19jZ2tvc3d7f4OHi4+Tl5ufo6err7O3u7/Dx8vP09fb3+Pn6+/z9/v8="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}
