@@ -1,0 +1,211 @@
+{
+ "tool": "gif-frames",
+ "testedBy": "audio-video tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-delays",
+   "kind": "normal",
+   "title": "two frames with different delays",
+   "args": {
+    "input": {
+     "file": {
+      "name": "delays.gif",
+      "base64": "R0lGODlhCAAIAPEAAP8AAAD/AAAA/////yH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAACAAIAAACMQRBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEAUAIfkEADIAAAAsAAAAAAgACAAAAjEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEFADs="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 2,
+     "type": "image/png",
+     "image": {
+      "width": 8,
+      "height": 8
+     }
+    },
+    "data": {
+     "frames": 2,
+     "files": [
+      "delays-frame-001.png",
+      "delays-frame-002.png"
+     ]
+    }
+   },
+   "source": "hand-built GIF89a with two frames"
+  },
+  {
+   "id": "n-fixture-jpeg",
+   "kind": "normal",
+   "title": "the fixture as JPEG",
+   "args": {
+    "input": {
+     "fixture": "media-gif"
+    },
+    "format": "jpeg"
+   },
+   "expect": {
+    "files": {
+     "count": 3,
+     "type": "image/jpeg",
+     "image": {
+      "width": 32,
+      "height": 24
+     }
+    },
+    "data": {
+     "frames": 3
+    }
+   },
+   "source": "fixture: 3 frames at 4 fps, 32 x 24"
+  },
+  {
+   "id": "n-transparent",
+   "kind": "normal",
+   "title": "five frames of a GIF with transparency",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tr.gif",
+      "base64": "R0lGODlhEAAQAPcfMQAAACQAAEgAAGwAAJAAALQAANgAAPwAAAAkACQkAEgkAGwkAJAkALQkANgkAPwkAABIACRIAEhIAGxIAJBIALRIANhIAPxIAABsACRsAEhsAGxsAJBsALRsANhsAPxsAACQACSQAEiQAGyQAJCQALSQANiQAPyQAAC0ACS0AEi0AGy0AJC0ALS0ANi0APy0AADYACTYAEjYAGzYAJDYALTYANjYAPzYAAD8ACT8AEj8AGz8AJD8ALT8ANj8APz8AAAAVSQAVUgAVWwAVZAAVbQAVdgAVfwAVQAkVSQkVUgkVWwkVZAkVbQkVdgkVfwkVQBIVSRIVUhIVWxIVZBIVbRIVdhIVfxIVQBsVSRsVUhsVWxsVZBsVbRsVdhsVfxsVQCQVSSQVUiQVWyQVZCQVbSQVdiQVfyQVQC0VSS0VUi0VWy0VZC0VbS0Vdi0Vfy0VQDYVSTYVUjYVWzYVZDYVbTYVdjYVfzYVQD8VST8VUj8VWz8VZD8VbT8Vdj8Vfz8VQAAqiQAqkgAqmwAqpAAqrQAqtgAqvwAqgAkqiQkqkgkqmwkqpAkqrQkqtgkqvwkqgBIqiRIqkhIqmxIqpBIqrRIqthIqvxIqgBsqiRsqkhsqmxsqpBsqrRsqthsqvxsqgCQqiSQqkiQqmyQqpCQqrSQqtiQqvyQqgC0qiS0qki0qmy0qpC0qrS0qti0qvy0qgDYqiTYqkjYqmzYqpDYqrTYqtjYqvzYqgD8qiT8qkj8qmz8qpD8qrT8qtj8qvz8qgAA/yQA/0gA/2wA/5AA/7QA/9gA//wA/wAk/yQk/0gk/2wk/5Ak/7Qk/9gk//wk/wBI/yRI/0hI/2xI/5BI/7RI/9hI//xI/wBs/yRs/0hs/2xs/5Bs/7Rs/9hs//xs/wCQ/ySQ/0iQ/2yQ/5CQ/7SQ/9iQ//yQ/wC0/yS0/0i0/2y0/5C0/7S0/9i0//y0/wDY/yTY/0jY/2zY/5DY/7TY/9jY//zY/wD8/yT8/0j8/2z8/5D8/7T8/9j8//z8/yH/C05FVFNDQVBFMi4wAwEAAAAh+QQECgAfACwAAAAAEAAQAAAIHQAPCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFgQEBACH5BAUKAAAALA8ADwABAAEAAAgEAAEEBAAh+QQFCgAAACwAAAAAEAAQAAAIIwCBCRQYDFiwgwgRDlzIsKHDhxAjSpxIsaLFixgzatzIcWJAACH5BAUKAAAALAUAAAALAAEAAAgKAIEBAEawYMGAAAAh+QQFCgAAACwPAA8AAQABAAAIBAABBAQAOw=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 5,
+     "type": "image/png",
+     "image": {
+      "width": 16,
+      "height": 16
+     }
+    }
+   },
+   "source": "ffprobe -count_frames: 5"
+  },
+  {
+   "id": "e-solid-red",
+   "kind": "edge",
+   "title": "a single-colour frame keeps its colour",
+   "args": {
+    "input": {
+     "file": {
+      "name": "red.gif",
+      "base64": "R0lGODlhAgACAPAAAP8AAAAAACwAAAAAAgACAAACAoRRADs="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "image": {
+      "width": 2,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "a hand-written 2 x 2 GIF with one red frame"
+  },
+  {
+   "id": "e-video",
+   "kind": "edge",
+   "title": "a video works too",
+   "args": {
+    "input": {
+     "file": {
+      "name": "noaudio.mp4",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 5,
+     "image": {
+      "width": 32,
+      "height": 24
+     }
+    }
+   },
+   "source": "5 frames by ffprobe -count_frames"
+  },
+  {
+   "id": "e-png",
+   "kind": "edge",
+   "title": "a still PNG",
+   "args": {
+    "input": {
+     "fixture": "png"
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a GIF cut in half",
+   "args": {
+    "input": {
+     "fromFixture": "media-gif",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "text named .gif",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.gif",
+      "text": "GIF? no"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty .gif",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.gif",
+      "text": ""
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-header",
+   "kind": "breaking",
+   "title": "just a GIF header",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.gif",
+      "text": "GIF89a"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

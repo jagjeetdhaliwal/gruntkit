@@ -1,0 +1,215 @@
+{
+ "tool": "text-to-speech",
+ "testedBy": "audio-video tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Open bug (e-limit): 1485 characters of plain English, within the documented 1500 limit, takes more than 120 s in the probe and more than 5 minutes in the CLI (stopped by its timeout) on this laptop. Phonemes for \"Hello world.\" are from the Misaki dictionary.",
+ "cases": [
+  {
+   "id": "n-wav",
+   "kind": "normal",
+   "title": "a short sentence as WAV",
+   "args": {
+    "text": "Good morning.",
+    "format": "wav"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "audio/wav",
+     "media": {
+      "container": "wav",
+      "sampleRate": 24000,
+      "channels": 1,
+      "duration": [
+       0.5,
+       3
+      ]
+     }
+    },
+    "data": {
+     "voice": "af_heart",
+     "accent": "us",
+     "sampleRate": 24000
+    }
+   }
+  },
+  {
+   "id": "n-voice",
+   "kind": "normal",
+   "title": "a British male voice",
+   "args": {
+    "text": "Thank you very much.",
+    "voice": "bm_george",
+    "format": "flac"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "audio/flac",
+     "media": {
+      "sampleRate": 24000
+     }
+    },
+    "data": {
+     "voice": "bm_george",
+     "accent": "gb"
+    }
+   }
+  },
+  {
+   "id": "n-mp3",
+   "kind": "normal",
+   "title": "MP3 by default",
+   "args": {
+    "text": "Hello world."
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "audio/mpeg",
+     "media": {
+      "audioCodec": "mp3"
+     }
+    },
+    "data": {
+     "phonemes": "həlˈO wˈɜɹld."
+    }
+   },
+   "source": "Misaki US dictionary: hello həlˈO, world wˈɜɹld"
+  },
+  {
+   "id": "e-fast",
+   "kind": "edge",
+   "title": "speed 2 is shorter",
+   "args": {
+    "text": "This is a somewhat longer sentence to read quickly.",
+    "speed": 2,
+    "format": "wav"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "media": {
+      "duration": [
+       0.5,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-slow",
+   "kind": "edge",
+   "title": "speed 0.5",
+   "args": {
+    "text": "Slow.",
+    "speed": 0.5,
+    "format": "wav"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   }
+  },
+  {
+   "id": "e-numbers",
+   "kind": "edge",
+   "title": "numbers and money",
+   "args": {
+    "text": "I owe you $5 and 50%.",
+    "format": "wav"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   }
+  },
+  {
+   "id": "e-limit",
+   "kind": "edge",
+   "title": "1485 characters of plain English, under the 1500 limit",
+   "args": {
+    "text": {
+     "repeat": "The quick brown fox jumps over the lazy dog. ",
+     "times": 33
+    },
+    "format": "wav"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "audio/wav",
+     "media": {
+      "sampleRate": 24000
+     }
+    }
+   },
+   "source": "description: up to 1500 characters"
+  },
+  {
+   "id": "e-punct",
+   "kind": "edge",
+   "title": "only punctuation",
+   "args": {
+    "text": "...!?",
+    "format": "wav"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-non-english",
+   "kind": "edge",
+   "title": "Japanese text",
+   "args": {
+    "text": "こんにちは",
+    "format": "wav"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty text",
+   "args": {
+    "text": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-spaces",
+   "kind": "breaking",
+   "title": "only spaces",
+   "args": {
+    "text": "    "
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "1501 characters",
+   "args": {
+    "text": {
+     "repeat": "a",
+     "times": 1501
+    }
+   },
+   "expect": {
+    "error": "1500"
+   }
+  },
+  {
+   "id": "b-speed",
+   "kind": "breaking",
+   "title": "speed 3",
+   "args": {
+    "text": "Hi.",
+    "speed": 3
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,225 @@
+{
+ "tool": "frequency-to-note",
+ "testedBy": "audio-video tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-c4",
+   "kind": "normal",
+   "title": "middle C",
+   "args": {
+    "hz": 261.6256
+   },
+   "expect": {
+    "data": {
+     "note": "C4",
+     "midi": 60,
+     "octave": 4,
+     "cents": 0
+    }
+   },
+   "source": "440 x 2^(-9/12) = 261.6256"
+  },
+  {
+   "id": "n-a0",
+   "kind": "normal",
+   "title": "lowest piano key",
+   "args": {
+    "hz": 27.5
+   },
+   "expect": {
+    "data": {
+     "note": "A0",
+     "midi": 21,
+     "cents": 0
+    }
+   }
+  },
+  {
+   "id": "n-c8",
+   "kind": "normal",
+   "title": "highest piano key",
+   "args": {
+    "hz": 4186.01
+   },
+   "expect": {
+    "data": {
+     "note": "C8",
+     "midi": 108
+    }
+   }
+  },
+  {
+   "id": "n-1k",
+   "kind": "normal",
+   "title": "1 kHz",
+   "args": {
+    "hz": 1000
+   },
+   "expect": {
+    "data": {
+     "note": "B5",
+     "midi": 83,
+     "cents": 21.31,
+     "targetHz": 987.77
+    }
+   },
+   "source": "1200 log2(1000 / 987.767) = 21.31"
+  },
+  {
+   "id": "n-baroque",
+   "kind": "normal",
+   "title": "415 Hz with A4 = 415",
+   "args": {
+    "hz": 415,
+    "a4": 415
+   },
+   "expect": {
+    "data": {
+     "note": "A4",
+     "cents": 0
+    }
+   }
+  },
+  {
+   "id": "n-ukulele",
+   "kind": "normal",
+   "title": "ukulele G string",
+   "args": {
+    "hz": 392,
+    "tuning": "ukulele-standard"
+   },
+   "expect": {
+    "data": {
+     "note": "G4",
+     "string": {
+      "note": "G4"
+     }
+    }
+   }
+  },
+  {
+   "id": "n-drop-d",
+   "kind": "normal",
+   "title": "drop D low string",
+   "args": {
+    "hz": 73.42,
+    "tuning": "guitar-drop-d"
+   },
+   "expect": {
+    "data": {
+     "note": "D2",
+     "string": {
+      "number": 6,
+      "note": "D2"
+     }
+    }
+   },
+   "source": "D2 = 440 x 2^(-31/12) = 73.42"
+  },
+  {
+   "id": "e-min",
+   "kind": "edge",
+   "title": "8 Hz",
+   "args": {
+    "hz": 8
+   },
+   "expect": {
+    "data": {
+     "note": "C-1",
+     "midi": 0,
+     "cents": -37.63
+    }
+   },
+   "source": "MIDI 0 is 8.1758 Hz; 1200 log2(8 / 8.1758) = -37.63"
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "20 kHz",
+   "args": {
+    "hz": 20000
+   },
+   "expect": {
+    "data": {
+     "midi": 135,
+     "cents": 7.62
+    }
+   },
+   "source": "69 + 12 log2(20000/440) = 135.08; 1200 log2(20000 / 19912.13) = 7.62"
+  },
+  {
+   "id": "e-halfway",
+   "kind": "edge",
+   "title": "a quarter tone above A4",
+   "args": {
+    "hz": 452.893
+   },
+   "expect": {
+    "contains": [
+     "50"
+    ]
+   },
+   "source": "440 x 2^(1/24) = 452.8930: exactly between A4 and A#4"
+  },
+  {
+   "id": "e-violin-far",
+   "kind": "edge",
+   "title": "a low note on a violin",
+   "args": {
+    "hz": 100,
+    "tuning": "violin"
+   },
+   "expect": {
+    "data": {
+     "note": "G2",
+     "string": {
+      "note": "G3"
+     }
+    }
+   },
+   "source": "100 Hz is G2 +35 cents; the nearest violin string is G3"
+  },
+  {
+   "id": "b-high",
+   "kind": "breaking",
+   "title": "20001 Hz",
+   "args": {
+    "hz": 20001
+   },
+   "expect": {
+    "error": "hz must be a number from 8 to 20000"
+   }
+  },
+  {
+   "id": "b-a4",
+   "kind": "breaking",
+   "title": "A4 = 399",
+   "args": {
+    "hz": 440,
+    "a4": 399
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-nan",
+   "kind": "breaking",
+   "title": "not a number",
+   "args": {
+    "hz": "A4"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-tuning",
+   "kind": "breaking",
+   "title": "unknown tuning",
+   "args": {
+    "hz": 440,
+    "tuning": "banjo"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
