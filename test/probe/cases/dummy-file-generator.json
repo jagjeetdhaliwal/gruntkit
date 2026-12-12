@@ -1,0 +1,171 @@
+{
+ "tool": "dummy-file-generator",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Sizes worked out by hand (MB = 1000^2, MiB = 1024^2).",
+ "cases": [
+  {
+   "id": "n-mb",
+   "kind": "normal",
+   "title": "10 MB is 10,000,000 bytes",
+   "args": {
+    "size": "10 MB"
+   },
+   "expect": {
+    "text": "dummy.bin: 10000000 bytes (9.54 MiB) of zero bytes"
+   },
+   "source": "10*1000^2; /1048576 = 9.537"
+  },
+  {
+   "id": "n-kib",
+   "kind": "normal",
+   "title": "1.5 KiB of random bytes, seeded",
+   "args": {
+    "size": "1.5 KiB",
+    "content": "random",
+    "seed": "abc"
+   },
+   "expect": {
+    "contains": [
+     "1536 bytes"
+    ]
+   }
+  },
+  {
+   "id": "n-text",
+   "kind": "normal",
+   "title": "text content",
+   "args": {
+    "size": "100",
+    "content": "text",
+    "name": "a.txt"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "Lorem ipsum"
+     ]
+    },
+    "contains": [
+     "100 bytes"
+    ]
+   }
+  },
+  {
+   "id": "n-seeded-repeat",
+   "kind": "normal",
+   "title": "the same seed gives the same bytes",
+   "args": {
+    "size": "64",
+    "content": "random",
+    "seed": "s1"
+   },
+   "then": {
+    "tool": "file-to-base64",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "matches": "^[A-Za-z0-9+/]{86}==$"
+    }
+   }
+  },
+  {
+   "id": "e-one-byte",
+   "kind": "edge",
+   "title": "1 byte",
+   "args": {
+    "size": "1"
+   },
+   "expect": {
+    "contains": [
+     "1 bytes"
+    ]
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-gib-boundary",
+   "kind": "edge",
+   "title": "exactly 1 GiB is the limit (listed only, not run: too big)",
+   "args": {
+    "size": "1.0000001 GiB"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-text-cut",
+   "kind": "edge",
+   "title": "text cut mid-line at 7 bytes",
+   "args": {
+    "size": "7",
+    "content": "text"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "Lorem i"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-lower-units",
+   "kind": "edge",
+   "title": "lower-case units \"2 kib\"",
+   "args": {
+    "size": "2 kib"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "size 0",
+   "args": {
+    "size": "0"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "size -5",
+   "args": {
+    "size": "-5"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-words",
+   "kind": "breaking",
+   "title": "size \"lots\"",
+   "args": {
+    "size": "lots"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-too-big",
+   "kind": "breaking",
+   "title": "2 GiB",
+   "args": {
+    "size": "2 GiB"
+   },
+   "expect": {
+    "error": "largest"
+   }
+  },
+  {
+   "id": "b-fraction-byte",
+   "kind": "breaking",
+   "title": "1.5 bytes",
+   "args": {
+    "size": "1.5"
+   },
+   "outcome": "either"
+  }
+ ]
+}

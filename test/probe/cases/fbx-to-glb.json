@@ -1,0 +1,264 @@
+{
+ "tool": "fbx-to-glb",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Models written by hand (OBJ with .mtl and PNG texture, COLLADA 1.4.1, binary STL); sizes worked out by hand. Open bug: an OBJ texture given as input is not embedded; the GLB keeps images[].uri \"tex.png\", so the single .glb shows no texture (case n-obj-mtl).",
+ "cases": [
+  {
+   "id": "n-obj-mtl",
+   "kind": "normal",
+   "title": "an OBJ box with its .mtl and texture",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "box.obj",
+       "text": "mtllib box.mtl\nv 0 0 0\nv 2 0 0\nv 2 3 0\nv 0 3 0\nv 0 0 4\nv 2 0 4\nv 2 3 4\nv 0 3 4\nvt 0 0\nvt 1 0\nvt 1 1\nusemtl red\nf 1/1 3/2 2/3\nf 1/1 4/2 3/3\nf 5/1 6/2 7/3\nf 5/1 7/2 8/3\nf 1/1 2/2 6/3\nf 1/1 6/2 5/3\nf 2/1 3/2 7/3\nf 2/1 7/2 6/3\nf 3/1 4/2 8/3\nf 3/1 8/2 7/3\nf 4/1 1/2 5/3\nf 4/1 5/2 8/3\n"
+      }
+     },
+     {
+      "file": {
+       "name": "box.mtl",
+       "text": "newmtl red\nKd 1 0 0\nmap_Kd tex.png\n"
+      }
+     },
+     {
+      "file": {
+       "name": "tex.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP8zwACTGCSAQANHQEDgslx/wAAAABJRU5ErkJggg==",
+       "type": "image/png"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "format": "OBJ",
+     "triangles": 12,
+     "size": [
+      2,
+      3,
+      4
+     ]
+    },
+    "contains": [
+     "1 texture"
+    ],
+    "files": {
+     "count": 1,
+     "type": "model/gltf-binary",
+     "contains": [
+      "image/png"
+     ]
+    }
+   },
+   "source": "box 2 x 3 x 4 by hand"
+  },
+  {
+   "id": "n-dae",
+   "kind": "normal",
+   "title": "a Collada triangle",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "tri.dae",
+       "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<COLLADA xmlns=\"http://www.collada.org/2005/11/COLLADASchema\" version=\"1.4.1\">\n<asset><unit name=\"meter\" meter=\"1\"/><up_axis>Y_UP</up_axis></asset>\n<library_geometries><geometry id=\"g\" name=\"Tri\"><mesh>\n<source id=\"p\"><float_array id=\"pa\" count=\"9\">0 0 0 3 0 0 0 5 0</float_array><technique_common><accessor source=\"#pa\" count=\"3\" stride=\"3\"><param name=\"X\" type=\"float\"/><param name=\"Y\" type=\"float\"/><param name=\"Z\" type=\"float\"/></accessor></technique_common></source>\n<vertices id=\"v\"><input semantic=\"POSITION\" source=\"#p\"/></vertices>\n<triangles count=\"1\"><input semantic=\"VERTEX\" source=\"#v\" offset=\"0\"/><p>0 1 2</p></triangles>\n</mesh></geometry></library_geometries>\n<library_visual_scenes><visual_scene id=\"s\"><node id=\"n\" name=\"Tri\"><instance_geometry url=\"#g\"/></node></visual_scene></library_visual_scenes>\n<scene><instance_visual_scene url=\"#s\"/></scene></COLLADA>"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "triangles": 1,
+     "size": [
+      3,
+      5,
+      0
+     ]
+    }
+   },
+   "source": "COLLADA 1.4.1 written by hand"
+  },
+  {
+   "id": "n-fbx",
+   "kind": "normal",
+   "title": "the ASCII FBX cube fixture",
+   "args": {
+    "inputs": [
+     {
+      "fixture": "fbx-cube"
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "triangles": 12,
+     "size": [
+      2,
+      2,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-stl",
+   "kind": "normal",
+   "title": "a binary STL box through Assimp",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "box.stl",
+       "base64": "YmluYXJ5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwQQAAAAAAAKBBAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgQgAAoEEAAAAAAAAgQgAAoEEAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBCAACgQQAA8EEAACBCAAAAAAAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoEEAAAAAAAAgQgAAAAAAAAAAAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAADwQQAAIEIAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAoEEAAPBBAAAAAAAAAAAAAPBBAAAAAAAAAAAAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAAAAAAAA8EEAACBCAACgQQAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAAAAAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAAAAAAPBBAAAAAAAAAAAAAAAAAAAgQgAAAAAAAPBBAAAgQgAA"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "triangles": 12
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-obj-missing-mtl",
+   "kind": "edge",
+   "title": "an OBJ whose .mtl is not given",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "box.obj",
+       "text": "mtllib box.mtl\nv 0 0 0\nv 2 0 0\nv 2 3 0\nv 0 3 0\nv 0 0 4\nv 2 0 4\nv 2 3 4\nv 0 3 4\nvt 0 0\nvt 1 0\nvt 1 1\nusemtl red\nf 1/1 3/2 2/3\nf 1/1 4/2 3/3\nf 5/1 6/2 7/3\nf 5/1 7/2 8/3\nf 1/1 2/2 6/3\nf 1/1 6/2 5/3\nf 2/1 3/2 7/3\nf 2/1 7/2 6/3\nf 3/1 4/2 8/3\nf 3/1 8/2 7/3\nf 4/1 1/2 5/3\nf 4/1 5/2 8/3\n"
+      }
+     }
+    ]
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-obj-quads",
+   "kind": "edge",
+   "title": "OBJ quads and negative indices",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "pyr.obj",
+       "text": "# hand-written\no pyramid\nv 0 0 0\nv 4 0 0\nv 4 4 0\nv 0 4 0\nv 2 2 3\nvt 0 0\nvn 0 0 -1\nf 1/1/1 4/1/1 3/1/1 2/1/1\nf -5 -4 -1\nf 2 3 5\nf 3 4 5\nf 4 1 5\n"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "triangles": 6,
+     "size": [
+      4,
+      4,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-mtl-first",
+   "kind": "edge",
+   "title": "the .mtl given before the model",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "box.mtl",
+       "text": "newmtl red\nKd 1 0 0\nmap_Kd tex.png\n"
+      }
+     },
+     {
+      "file": {
+       "name": "box.obj",
+       "text": "mtllib box.mtl\nv 0 0 0\nv 2 0 0\nv 2 3 0\nv 0 3 0\nv 0 0 4\nv 2 0 4\nv 2 3 4\nv 0 3 4\nvt 0 0\nvt 1 0\nvt 1 1\nusemtl red\nf 1/1 3/2 2/3\nf 1/1 4/2 3/3\nf 5/1 6/2 7/3\nf 5/1 7/2 8/3\nf 1/1 2/2 6/3\nf 1/1 6/2 5/3\nf 2/1 3/2 7/3\nf 2/1 7/2 6/3\nf 3/1 4/2 8/3\nf 3/1 8/2 7/3\nf 4/1 1/2 5/3\nf 4/1 5/2 8/3\n"
+      }
+     },
+     {
+      "file": {
+       "name": "tex.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP8zwACTGCSAQANHQEDgslx/wAAAABJRU5ErkJggg==",
+       "type": "image/png"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "triangles": 12
+    }
+   }
+  },
+  {
+   "id": "b-garbage-fbx",
+   "kind": "breaking",
+   "title": "random bytes named .fbx",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "r.fbx",
+       "random": 500,
+       "seed": 8
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated-fbx",
+   "kind": "breaking",
+   "title": "the FBX cube cut in half",
+   "args": {
+    "inputs": [
+     {
+      "fromFixture": "fbx-cube",
+      "truncate": 0.5
+     }
+    ]
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-index",
+   "kind": "breaking",
+   "title": "an OBJ face with index 99",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "b.obj",
+       "text": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 99\n"
+      }
+     }
+    ]
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-only-mtl",
+   "kind": "breaking",
+   "title": "only a .mtl",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "box.mtl",
+       "text": "newmtl red\nKd 1 0 0\nmap_Kd tex.png\n"
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  }
+ ]
+}

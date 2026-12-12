@@ -1,0 +1,264 @@
+{
+ "tool": "xz-bz2-extract",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Inputs from xz 5.x (xz -9, -C crc32, -C none), bzip2 1.0.8 and the python lzma/bz2 modules. Open bug: a 2 KB .bz2 holding 3 GB of zeros is decompressed in memory up to the 2 GiB limit before it is refused, so it hangs for minutes and uses GBs; the .xz path has no size limit at all (case b-bomb).",
+ "cases": [
+  {
+   "id": "n-xz",
+   "kind": "normal",
+   "title": "an .xz from xz -9",
+   "args": {
+    "input": {
+     "file": {
+      "name": "fox.txt.xz",
+      "base64": "/Td6WFoAAATm1rRGBMAxLSEBHAAAAAAAAAAAAGwr9QEBACxUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLgoAAAAA4yYLUgRZ0igAAU0tFtiOIB+2830BAAAAAARZWg=="
+     }
+    }
+   },
+   "expect": {
+    "text": "fox.txt.xz -> fox.txt: xz, 112 bytes -> 45 bytes",
+    "files": {
+     "count": 1,
+     "contains": [
+      "The quick brown fox jumps over the lazy dog.\n"
+     ]
+    }
+   },
+   "source": "xz 5.x"
+  },
+  {
+   "id": "n-bz2",
+   "kind": "normal",
+   "title": "a .bz2 from bzip2 -1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.txt.bz2",
+      "base64": "QlpoMTFBWSZTWYYB7swAAG2TgEABBAA////wMAC4CgAGgAAKAAaAAAKVKammjRhNDam2pME5EyT6JknwTUmCak6E9yfZME7EwTsJsTcTuTwTqTYnoT8Jgm4mSdyaE5E1J4JoTqT+JsTQmSZJ0KvJPJP8XckU4UJCGAe7MA=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "-> 900 bytes"
+    ],
+    "files": {
+     "count": 1,
+     "contains": [
+      "lazy dog. The quick"
+     ]
+    }
+   },
+   "source": "bzip2 1.0.8"
+  },
+  {
+   "id": "n-tar-bz2-list",
+   "kind": "normal",
+   "title": "list a .tar.bz2",
+   "args": {
+    "input": {
+     "file": {
+      "name": "p.tar.bz2",
+      "base64": "QlpoOTFBWSZTWRY2eNAAAnT7g8mQAAhAAf+ABNx////wEAAAQACYMAFLbYYSVMkNpGQDTRoDT0gNADQSSKNonqAGhoaAAAAAqVJNHpAZPU8p6mhoeoGRtRpkekrRXqfS2SVY5aQsC/uYCGyJAKeeB00bJ2Q4hEK6IYnkomfURWEIZJcnIoZDJBOCPII5gm0jSRsIoI6COojVxalpnlmZEqrhgCHvq4tygKqCJyKIXKCABtpFFFtEj4pXCjailEkCMEMSPljK1WYZJhwzmgh8qQe3CNMX6o+iMdlJFucvI+8ZHvCNpGIj5j2Iu5yNZGXWRmyEXXEYiKvTh00kbiKKsd5GQisjYRYRwEWxykVFpG/cRlwr331RQ445iKXlGBGBFWBh4Ek37CwETAhqSX8XckU4UJAWNnjQ"
+     }
+    },
+    "mode": "list"
+   },
+   "expect": {
+    "contains": [
+     "-rw-r--r--     6  2023-11-14 22:13  src/a.txt"
+    ]
+   },
+   "source": "python3.12 tarfile (mtime 1700000000 = 2023-11-14 22:13:20 UTC)"
+  },
+  {
+   "id": "n-tar-xz-raw",
+   "kind": "normal",
+   "title": "keep the TAR",
+   "args": {
+    "input": {
+     "file": {
+      "name": "p.tar.xz",
+      "base64": "/Td6WFoAAATm1rRGAgAhARYAAAB0L+Wj4Cf/AO5dADmciIYQ5JSzSsi80f5CS2Mz1B2L3104j/JQC4F0YtDm23lqOoPcM8sRz01uP5dCgYedI+xfPbkhTwHq8MrdExV2U6iGYjuVDn6peWle089e1rm099Z4+e5aHChaneoC5UATWvwIN1zDV+pwxvkugsrKYGeh/UGki+VVixL8Wl0PdPyQ4B0baZ9W9z+f595Nu198TFJuHocnzkQczUY1iprMvuqgQFLbP4utoUSKH2J0fLuMONe8FnBPFTRMDyNHRsJdMv1+ertQhbNk/UC2X4X2fR0w6468NGIHtYXv95pEXag/QHkao35Zh5uk6gAAAAA+2hCPLBj5ygABigKAUAAAiChbh7HEZ/sCAAAAAARZWg=="
+     }
+    },
+    "unpackTar": false
+   },
+   "expect": {
+    "contains": [
+     "-> 10240 bytes"
+    ],
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "len of the tarfile output"
+  },
+  {
+   "id": "e-xz-crc32",
+   "kind": "edge",
+   "title": "xz -C crc32",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.xz",
+      "base64": "/Td6WFoAAAFpIt42BMAxLSEBFgAAAAAAAAAAAKW71xYBACxUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLgoAAAAAasxQ6wABSS0SHeJEkEKZDQEAAAAAAVla"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "The quick brown fox jumps over the lazy dog.\n"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-xz-none",
+   "kind": "edge",
+   "title": "xz -C none (no check)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.xz",
+      "base64": "/Td6WFoAAAD/EtlBBMAxLSEBFgAAAAAAAAAAAKW71xYBACxUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLgoAAAAAAAFFLR5SV+gGcp56AQAAAAAAWVo="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "The quick brown fox jumps over the lazy dog.\n"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-bz2-concat",
+   "kind": "edge",
+   "title": "two bzip2 streams back to back",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cat.bz2",
+      "base64": "QlpoOTFBWSZTWXgTwIIAAAHBAAAQAgGgACGaaDNNDLxdyRThQkHgTwIIQlpoOTFBWSZTWS63GtcAAAFBgAAQAACEgCAAIZpoM00HPF3JFOFCQLrca1w="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "one\ntwo\n"
+     ]
+    }
+   },
+   "source": "bzip2 -d reads concatenated streams"
+  },
+  {
+   "id": "e-xz-concat",
+   "kind": "edge",
+   "title": "two xz streams back to back",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cat.xz",
+      "base64": "/Td6WFoAAATm1rRGAgAhARYAAAB0L+WjAQADb25lCgD1XLtWH8b9hgABHARvLJzBH7bzfQEAAAAABFla/Td6WFoAAATm1rRGAgAhARYAAAB0L+WjAQADdHdvCgBlBtb/xMD5OgABHARvLJzBH7bzfQEAAAAABFla"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "one\ntwo\n"
+     ]
+    }
+   },
+   "source": "xz file format 1.0.4 section 2: concatenated streams"
+  },
+  {
+   "id": "e-filter-not-tar",
+   "kind": "edge",
+   "title": "a filter on a single compressed file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "fox.txt.xz",
+      "base64": "/Td6WFoAAATm1rRGBMAxLSEBHAAAAAAAAAAAAGwr9QEBACxUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLgoAAAAA4yYLUgRZ0igAAU0tFtiOIB+2830BAAAAAARZWg=="
+     }
+    },
+    "filter": "*.txt"
+   },
+   "expect": {
+    "error": "not a TAR"
+   }
+  },
+  {
+   "id": "b-truncated-xz",
+   "kind": "breaking",
+   "title": "a cut .xz",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.xz",
+      "base64": "/Td6WFoAAATm1rRGBMAxLSEBHAAAAAAAAAAAAGwr9QEBACxUaGUgcQ=="
+     }
+    }
+   },
+   "expect": {
+    "error": "truncated"
+   }
+  },
+  {
+   "id": "b-lzma-alone",
+   "kind": "breaking",
+   "title": "a legacy .lzma file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.lzma",
+      "base64": "XQAAgAD//////////wAqGgiiAyVm8Ut4xaIF/y7m2dIgGq00+OId6EE2+twGabs85BA0Jwnrs2bj7JfqriP//o6gAA=="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bomb",
+   "kind": "breaking",
+   "title": "a 2 KB .bz2 holding 3 GB of zeros",
+   "args": {
+    "input": {
+     "file": {
+      "name": "zeros.bz2",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "error": "more than"
+   },
+   "timeoutMs": 20000
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "random bytes named .xz",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.xz",
+      "random": 300,
+      "seed": 3
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

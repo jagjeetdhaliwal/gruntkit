@@ -1,0 +1,301 @@
+{
+ "tool": "stl-to-obj",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Meshes written by hand (box, tetrahedron, pyramid OBJ with a quad, negative indices and v/vt/vn faces, binary PLY).",
+ "cases": [
+  {
+   "id": "n-bin-to-obj",
+   "kind": "normal",
+   "title": "binary STL box to OBJ",
+   "args": {
+    "input": {
+     "file": {
+      "name": "box.stl",
+      "base64": "YmluYXJ5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwQQAAAAAAAKBBAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgQgAAoEEAAAAAAAAgQgAAoEEAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBCAACgQQAA8EEAACBCAAAAAAAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoEEAAAAAAAAgQgAAAAAAAAAAAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAADwQQAAIEIAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAoEEAAPBBAAAAAAAAAAAAAPBBAAAAAAAAAAAAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAAAAAAAA8EEAACBCAACgQQAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAAAAAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAAAAAAPBBAAAAAAAAAAAAAAAAAAAgQgAAAAAAAPBBAAAgQgAA"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "from": "binary STL",
+     "triangles": 12,
+     "vertices": 8,
+     "size": [
+      20,
+      30,
+      40
+     ],
+     "closed": true
+    },
+    "files": {
+     "count": 1,
+     "contains": [
+      "v 20 30 40",
+      "f "
+     ]
+    }
+   },
+   "source": "box written by hand"
+  },
+  {
+   "id": "n-obj-to-stl",
+   "kind": "normal",
+   "title": "OBJ with a quad, slashes and negative indices to binary STL",
+   "args": {
+    "input": {
+     "file": {
+      "name": "pyr.obj",
+      "text": "# hand-written\no pyramid\nv 0 0 0\nv 4 0 0\nv 4 4 0\nv 0 4 0\nv 2 2 3\nvt 0 0\nvn 0 0 -1\nf 1/1/1 4/1/1 3/1/1 2/1/1\nf -5 -4 -1\nf 2 3 5\nf 3 4 5\nf 4 1 5\n"
+     }
+    },
+    "to": "stl"
+   },
+   "expect": {
+    "data": {
+     "triangles": 6,
+     "vertices": 5,
+     "size": [
+      4,
+      4,
+      3
+     ],
+     "closed": true
+    },
+    "contains": [
+     "-> pyr.stl, 384 bytes"
+    ]
+   },
+   "source": "quad = 2 triangles; binary STL = 84 + 50 per triangle"
+  },
+  {
+   "id": "n-ascii-to-ply",
+   "kind": "normal",
+   "title": "ASCII STL tetrahedron to PLY",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tet.stl",
+      "text": "solid t\n  facet normal 0 0 0\n    outer loop\n      vertex 0.000000e+00 0.000000e+00 0.000000e+00\n      vertex 0.000000e+00 1.000000e+01 0.000000e+00\n      vertex 1.000000e+01 0.000000e+00 0.000000e+00\n    endloop\n  endfacet\n  facet normal 0 0 0\n    outer loop\n      vertex 0.000000e+00 0.000000e+00 0.000000e+00\n      vertex 1.000000e+01 0.000000e+00 0.000000e+00\n      vertex 0.000000e+00 0.000000e+00 1.000000e+01\n    endloop\n  endfacet\n  facet normal 0 0 0\n    outer loop\n      vertex 0.000000e+00 0.000000e+00 0.000000e+00\n      vertex 0.000000e+00 0.000000e+00 1.000000e+01\n      vertex 0.000000e+00 1.000000e+01 0.000000e+00\n    endloop\n  endfacet\n  facet normal 0 0 0\n    outer loop\n      vertex 1.000000e+01 0.000000e+00 0.000000e+00\n      vertex 0.000000e+00 1.000000e+01 0.000000e+00\n      vertex 0.000000e+00 0.000000e+00 1.000000e+01\n    endloop\n  endfacet\nendsolid t\n"
+     }
+    },
+    "to": "ply"
+   },
+   "expect": {
+    "data": {
+     "from": "ASCII STL",
+     "triangles": 4,
+     "vertices": 4,
+     "size": [
+      10,
+      10,
+      10
+     ],
+     "closed": true
+    },
+    "files": {
+     "contains": [
+      "element vertex 4",
+      "element face 4"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-scale",
+   "kind": "normal",
+   "title": "inches to millimetres",
+   "args": {
+    "input": {
+     "file": {
+      "name": "box.stl",
+      "base64": "YmluYXJ5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAEAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAIA/AAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAAgD8AAAAAAAAAPwAAgD8AAABAAAAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AACAPwAAAEAAAAA/AAAAAAAAAEAAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAPwAAAAAAAAAAAAAAPwAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAEAAAAAAAACAPwAAAEAAAAA/AAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAQAAAAD8AAIA/AAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAgD8AAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAPwAAAAAAAAAAAAAAAAAAAACAPwAAAEAAAAAAAAAAAAAAAEAAAAA/AACAPwAAAEAAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAPwAAAAAAAABAAAAAPwAA"
+     }
+    },
+    "scale": 25.4,
+    "to": "stl-ascii"
+   },
+   "expect": {
+    "data": {
+     "size": [
+      25.4,
+      50.8,
+      12.7
+     ]
+    }
+   },
+   "source": "1, 2, 0.5 inch x 25.4"
+  },
+  {
+   "id": "e-solid-header",
+   "kind": "edge",
+   "title": "a binary STL whose header starts with \"solid\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.stl",
+      "base64": "c29saWQgZXhwb3J0ZWQgYnkgQ0FEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwQQAAAAAAAKBBAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgQgAAoEEAAAAAAAAgQgAAoEEAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBCAACgQQAA8EEAACBCAAAAAAAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoEEAAAAAAAAgQgAAAAAAAAAAAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAADwQQAAIEIAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAoEEAAPBBAAAAAAAAAAAAAPBBAAAAAAAAAAAAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAAAAAAAA8EEAACBCAACgQQAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAAAAAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAAAAAAPBBAAAAAAAAAAAAAAAAAAAgQgAAAAAAAPBBAAAgQgAA"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "from": "binary STL",
+     "triangles": 12
+    }
+   },
+   "source": "a well-known STL pitfall: decide by size, 84 + 50n"
+  },
+  {
+   "id": "e-crlf-ascii",
+   "kind": "edge",
+   "title": "ASCII STL with CRLF and exponents",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.stl",
+      "text": "solid t\r\n  facet normal 0 0 0\r\n    outer loop\r\n      vertex 0.000000e+00 0.000000e+00 0.000000e+00\r\n      vertex 0.000000e+00 1.000000e+01 0.000000e+00\r\n      vertex 1.000000e+01 0.000000e+00 0.000000e+00\r\n    endloop\r\n  endfacet\r\n  facet normal 0 0 0\r\n    outer loop\r\n      vertex 0.000000e+00 0.000000e+00 0.000000e+00\r\n      vertex 1.000000e+01 0.000000e+00 0.000000e+00\r\n      vertex 0.000000e+00 0.000000e+00 1.000000e+01\r\n    endloop\r\n  endfacet\r\n  facet normal 0 0 0\r\n    outer loop\r\n      vertex 0.000000e+00 0.000000e+00 0.000000e+00\r\n      vertex 0.000000e+00 0.000000e+00 1.000000e+01\r\n      vertex 0.000000e+00 1.000000e+01 0.000000e+00\r\n    endloop\r\n  endfacet\r\n  facet normal 0 0 0\r\n    outer loop\r\n      vertex 1.000000e+01 0.000000e+00 0.000000e+00\r\n      vertex 0.000000e+00 1.000000e+01 0.000000e+00\r\n      vertex 0.000000e+00 0.000000e+00 1.000000e+01\r\n    endloop\r\n  endfacet\r\nendsolid t\r\n"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "triangles": 4,
+     "closed": true
+    }
+   }
+  },
+  {
+   "id": "e-ply-binary",
+   "kind": "edge",
+   "title": "binary little-endian PLY triangle",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.ply",
+      "base64": "cGx5CmZvcm1hdCBiaW5hcnlfbGl0dGxlX2VuZGlhbiAxLjAKZWxlbWVudCB2ZXJ0ZXggMwpwcm9wZXJ0eSBmbG9hdCB4CnByb3BlcnR5IGZsb2F0IHkKcHJvcGVydHkgZmxvYXQgegplbGVtZW50IGZhY2UgMQpwcm9wZXJ0eSBsaXN0IHVjaGFyIGludCB2ZXJ0ZXhfaW5kaWNlcwplbmRfaGVhZGVyCgAAAAAAAAAAAAAAAAAAgEAAAAAAAAAAAAAAAAAAAEBAAAAAAAMAAAAAAQAAAAIAAAA="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "triangles": 1,
+     "size": [
+      4,
+      3,
+      0
+     ],
+     "closed": false
+    }
+   }
+  },
+  {
+   "id": "e-open",
+   "kind": "edge",
+   "title": "a box missing its top",
+   "args": {
+    "input": {
+     "file": {
+      "name": "o.stl",
+      "base64": "YmluYXJ5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwQQAAAAAAAKBBAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgQgAAoEEAAAAAAAAgQgAAoEEAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBCAACgQQAA8EEAACBCAAAAAAAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoEEAAAAAAAAgQgAAAAAAAAAAAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAADwQQAAIEIAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAoEEAAPBBAAAAAAAAAAAAAPBBAAAAAAAAAAAAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAAAAAAAA8EEAACBCAACgQQAA8EEAACBCAAA="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "closed": false
+    },
+    "contains": [
+     "not closed: 4 open edges"
+    ]
+   },
+   "source": "the top square's 4 edges each have one face"
+  },
+  {
+   "id": "e-empty-stl",
+   "kind": "edge",
+   "title": "a binary STL with no triangles",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.stl",
+      "base64": "YmluYXJ5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-short",
+   "kind": "breaking",
+   "title": "a binary STL that says 1000 triangles but holds 12",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.stl",
+      "base64": "YmluYXJ5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADoAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwQQAAAAAAAKBBAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgQgAAoEEAAAAAAAAgQgAAoEEAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBCAACgQQAA8EEAACBCAAAAAAAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoEEAAAAAAAAgQgAAAAAAAAAAAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAADwQQAAIEIAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAoEEAAPBBAAAAAAAAAAAAAPBBAAAAAAAAAAAAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAAAAAAAA8EEAACBCAACgQQAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAAAAAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAAAAAAPBBAAAAAAAAAAAAAAAAAAAgQgAAAAAAAPBBAAAgQgAA"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-index",
+   "kind": "breaking",
+   "title": "an OBJ face pointing at vertex 99",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.obj",
+      "text": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 99\n"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-nan",
+   "kind": "breaking",
+   "title": "an ASCII STL with nan coordinates",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.stl",
+      "text": "solid x\nfacet normal 0 0 0\nouter loop\nvertex nan 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid x\n"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "random bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.stl",
+      "random": 333,
+      "seed": 4
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-scale0",
+   "kind": "breaking",
+   "title": "scale 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "box.stl",
+      "base64": "YmluYXJ5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwQQAAAAAAAKBBAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgQgAAoEEAAAAAAAAgQgAAoEEAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBCAACgQQAA8EEAACBCAAAAAAAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoEEAAAAAAAAgQgAAAAAAAAAAAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAAAAAAAAAAAACgQQAA8EEAAAAAAACgQQAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAKBBAAAAAAAAAAAAAKBBAADwQQAAIEIAAKBBAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAoEEAAPBBAAAAAAAAAAAAAPBBAAAAAAAAAAAAAPBBAAAgQgAAAAAAAAAAAAAAAAAAAACgQQAA8EEAAAAAAAAAAAAA8EEAACBCAACgQQAA8EEAACBCAAAAAAAAAAAAAAAAAAAAAAAAAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIEIAAAAAAAAAAAAAAAAAAAAAAAAAAPBBAAAAAAAAAAAAAAAAAAAgQgAAAAAAAPBBAAAgQgAA"
+     }
+    },
+    "scale": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

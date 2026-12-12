@@ -1,0 +1,427 @@
+{
+ "tool": "batch-rename",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected names worked out by hand from the description (extension excluded from find/replace and case). Open bug: a catastrophic regex (^(a+)+$) on a 45-character name hangs; no time limit on user regexes (case b-redos).",
+ "cases": [
+  {
+   "id": "n-pattern",
+   "kind": "normal",
+   "title": "template with a zero-padded counter",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "IMG_1.JPG",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": "IMG_2.JPG",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": "IMG_3.JPG",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "pattern",
+    "pattern": "trip-{n:3}",
+    "start": 9,
+    "step": 5
+   },
+   "expect": {
+    "data": {
+     "changed": 3,
+     "files": [
+      {
+       "from": "IMG_1.JPG",
+       "to": "trip-009.JPG"
+      },
+      {
+       "from": "IMG_2.JPG",
+       "to": "trip-014.JPG"
+      },
+      {
+       "from": "IMG_3.JPG",
+       "to": "trip-019.JPG"
+      }
+     ]
+    },
+    "files": {
+     "count": 3
+    }
+   },
+   "source": "9, 14, 19 padded to 3"
+  },
+  {
+   "id": "n-replace-regex",
+   "kind": "normal",
+   "title": "regex with a capture group",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "report 2024-05.pdf",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": "report 2023-12.pdf",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "replace",
+    "find": "(\\d{4})-(\\d{2})",
+    "replace": "$2.$1",
+    "regex": true
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "from": "report 2024-05.pdf",
+       "to": "report 05.2024.pdf"
+      },
+      {
+       "from": "report 2023-12.pdf",
+       "to": "report 12.2023.pdf"
+      }
+     ]
+    }
+   },
+   "source": "JavaScript String.replace semantics"
+  },
+  {
+   "id": "n-case-kebab",
+   "kind": "normal",
+   "title": "kebab case, extension lowered",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "My Holiday Photo.JPG",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": "someCamelName.PNG",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "case",
+    "case": "kebab",
+    "extension": "lower"
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "from": "My Holiday Photo.JPG",
+       "to": "my-holiday-photo.jpg"
+      },
+      {
+       "from": "someCamelName.PNG",
+       "to": "some-camel-name.png"
+      }
+     ]
+    }
+   },
+   "source": "kebab-case by hand"
+  },
+  {
+   "id": "n-case-snake-pascal",
+   "kind": "normal",
+   "title": "snake, camel and pascal",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello world-file.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "case",
+    "case": "pascal"
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "from": "hello world-file.txt",
+       "to": "HelloWorldFile.txt"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-replace-plain",
+   "kind": "normal",
+   "title": "plain replace treats . literally and replaces every one",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.b.c.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "replace",
+    "find": ".",
+    "replace": "_"
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "from": "a.b.c.txt",
+       "to": "a_b_c.txt"
+      }
+     ]
+    }
+   },
+   "source": "extension excluded per description"
+  },
+  {
+   "id": "e-ignore-case",
+   "kind": "edge",
+   "title": "ignore case",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "DRAFT-Draft-draft.md",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "replace",
+    "find": "draft",
+    "replace": "final",
+    "ignoreCase": true
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "to": "final-final-final.md"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-name-token",
+   "kind": "edge",
+   "title": "{name} and no extension",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "Makefile",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": ".env",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "pattern",
+    "pattern": "old-{name}"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-unicode-title",
+   "kind": "edge",
+   "title": "title case with accents",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "élan vital ünd so.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "case",
+    "case": "title"
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "to": "Élan Vital Ünd So.txt"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-upper-ext",
+   "kind": "edge",
+   "title": "upper-case extension only",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.tar.gz",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "case",
+    "case": "lower",
+    "extension": "upper"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-negative-step",
+   "kind": "edge",
+   "title": "counting down past zero",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": "b.txt",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": "c.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "pattern",
+    "pattern": "n{n:2}",
+    "start": 1,
+    "step": -1
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-clash",
+   "kind": "breaking",
+   "title": "two files would get the same name",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": "b.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "pattern",
+    "pattern": "same"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-slash",
+   "kind": "breaking",
+   "title": "a replacement that adds a path separator",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "replace",
+    "find": "a",
+    "replace": "../../etc/x"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-regex",
+   "kind": "breaking",
+   "title": "an invalid regular expression",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "replace",
+    "find": "(",
+    "regex": true
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-redos",
+   "kind": "breaking",
+   "title": "a catastrophic regular expression on a 40-character name",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "replace",
+    "find": "^(a+)+$",
+    "regex": true,
+    "replace": "x"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty-name",
+   "kind": "breaking",
+   "title": "a replacement that empties the name",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "replace",
+    "find": "abc",
+    "replace": ""
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,301 @@
+{
+ "tool": "ebook-converter",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "PalmDOC/MOBI files written by hand from the PDB and PalmDOC record layouts (MobileRead wiki), including a hand-encoded LZ77 record; FictionBook files by hand from the 2.0 schema, one in windows-1251. Outputs read back with epub-to-text. KF8/AZW3 could not be built here. Open bug: a FictionBook <binary> that is not Base64 crashes with InvalidCharacterError from atob instead of a ToolError (case b-fb2-bad-base64). Note: the body title counts as its own chapter.",
+ "cases": [
+  {
+   "id": "n-fb2",
+   "kind": "normal",
+   "title": "FictionBook with two sections, a cover and a picture",
+   "args": {
+    "input": {
+     "file": {
+      "name": "river.fb2",
+      "base64": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPEZpY3Rpb25Cb29rIHhtbG5zPSJodHRwOi8vd3d3LmdyaWJ1c2VyLnJ1L3htbC9maWN0aW9uYm9vay8yLjAiIHhtbG5zOmw9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiPgo8ZGVzY3JpcHRpb24+PHRpdGxlLWluZm8+PGdlbnJlPmZpY3Rpb248L2dlbnJlPjxhdXRob3I+PGZpcnN0LW5hbWU+TGVuYTwvZmlyc3QtbmFtZT48bGFzdC1uYW1lPkJlcmc8L2xhc3QtbmFtZT48L2F1dGhvcj48Ym9vay10aXRsZT5SaXZlciAmYW1wOyBSb2FkPC9ib29rLXRpdGxlPgo8Y292ZXJwYWdlPjxpbWFnZSBsOmhyZWY9IiNjb3Zlci5wbmciLz48L2NvdmVycGFnZT48bGFuZz5lbjwvbGFuZz48L3RpdGxlLWluZm8+PC9kZXNjcmlwdGlvbj4KPGJvZHk+PHRpdGxlPjxwPlJpdmVyICZhbXA7IFJvYWQ8L3A+PC90aXRsZT4KPHNlY3Rpb24+PHRpdGxlPjxwPlBhcnQgT25lPC9wPjwvdGl0bGU+PHA+VGhlIDxlbXBoYXNpcz5yaXZlcjwvZW1waGFzaXM+IHJhbi48L3A+PC9zZWN0aW9uPgo8c2VjdGlvbj48dGl0bGU+PHA+UGFydCBUd288L3A+PC90aXRsZT48cD5UaGUgcm9hZCA8c3Ryb25nPmJlbnQ8L3N0cm9uZz4uPC9wPjxpbWFnZSBsOmhyZWY9IiNjb3Zlci5wbmciLz48L3NlY3Rpb24+CjwvYm9keT4KPGJpbmFyeSBpZD0iY292ZXIucG5nIiBjb250ZW50LXR5cGU9ImltYWdlL3BuZyI+aVZCT1J3MEtHZ29BQUFBTlNVaEVVZ0FBQUFRQUFBQUdDQUlBQUFCclc2Z2lBQUFBRTBsRVFWUjRuR05rWkdKbWdBRW1PSXRNRGdBRDZBQVNKdi9QV3dBQUFBQkpSVTVFcmtKZ2dnPT08L2JpbmFyeT4KPC9GaWN0aW9uQm9vaz4="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "(FictionBook 2)",
+     "title: River & Road",
+     "author: Lena Berg",
+     "1 picture, with a cover"
+    ],
+    "files": {
+     "count": 1,
+     "type": "application/epub+zip"
+    }
+   },
+   "source": "FictionBook 2.0 schema, written by hand",
+   "then": {
+    "tool": "epub-to-text",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "The river ran.",
+      "The road bent."
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-fb2-1251",
+   "kind": "normal",
+   "title": "a windows-1251 FictionBook",
+   "args": {
+    "input": {
+     "file": {
+      "name": "lisa.fb2",
+      "base64": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0id2luZG93cy0xMjUxIj8+CjxGaWN0aW9uQm9vayB4bWxucz0iaHR0cDovL3d3dy5ncmlidXNlci5ydS94bWwvZmljdGlvbmJvb2svMi4wIj48ZGVzY3JpcHRpb24+PHRpdGxlLWluZm8+PGF1dGhvcj48Zmlyc3QtbmFtZT7I4uDtPC9maXJzdC1uYW1lPjxsYXN0LW5hbWU+z+Xy8O7iPC9sYXN0LW5hbWU+PC9hdXRob3I+PGJvb2stdGl0bGU+y+jx4CDoIObz8ODi6/w8L2Jvb2stdGl0bGU+PGxhbmc+cnU8L2xhbmc+PC90aXRsZS1pbmZvPjwvZGVzY3JpcHRpb24+Cjxib2R5PjxzZWN0aW9uPjx0aXRsZT48cD7D6+Di4CDv5fDi4P88L3A+PC90aXRsZT48cD7P7uTw8+bo6+Dx/CDr6PHgIPEg5vPw4OLruOwuPC9wPjwvc2VjdGlvbj48L2JvZHk+PC9GaWN0aW9uQm9vaz4="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "title: Лиса и журавль",
+     "author: Иван Петров"
+    ]
+   },
+   "source": "python cp1251 codec",
+   "then": {
+    "tool": "epub-to-text",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "Подружилась лиса с журавлём."
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-palmdoc",
+   "kind": "normal",
+   "title": "an uncompressed PalmDOC in cp1252",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tale.pdb",
+      "base64": "U21hbGxfVGFsZQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVEVYdFJFQWQAAAAAAAAAAAACAAAAYAAAAAAAAABwAAAAAQAAAAEAAAAAACUAARAAAAAAAE9uY2UgdXBvbiBhIHRpbWUgaW4gYSBjYWbpLgpUaGUgZW5kLgo="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "(PalmDOC)",
+     "title: Small Tale"
+    ]
+   },
+   "source": "PalmDOC record layout (MobileRead wiki); cp1252",
+   "then": {
+    "tool": "epub-to-text",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "Once upon a time in a café."
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-mobi-fixture",
+   "kind": "normal",
+   "title": "the MOBI fixture",
+   "args": {
+    "input": {
+     "fixture": "mobi"
+    }
+   },
+   "expect": {
+    "contains": [
+     "title: The Dark Night",
+     "author: Ada Writer"
+    ]
+   }
+  },
+  {
+   "id": "e-palmdoc-lz77",
+   "kind": "edge",
+   "title": "PalmDOC LZ77: a back-reference and a space+char byte",
+   "args": {
+    "input": {
+     "file": {
+      "name": "lz.pdb",
+      "base64": "TFpfQm9vawAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVEVYdFJFQWQAAAAAAAAAAAACAAAAYAAAAAAAAABwAAAAAQAAAAIAAAAAAAAAARAAAAAAAGFiY4Ab+A=="
+     }
+    }
+   },
+   "source": "PalmDOC compression: 0x801B = distance 3 length 6; 0xF8 = space + \"x\"",
+   "then": {
+    "tool": "epub-to-text",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "abcabcabc x"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-prc-name",
+   "kind": "edge",
+   "title": "the same PalmDOC named .prc",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tale.prc",
+      "base64": "U21hbGxfVGFsZQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVEVYdFJFQWQAAAAAAAAAAAACAAAAYAAAAAAAAABwAAAAAQAAAAEAAAAAACUAARAAAAAAAE9uY2UgdXBvbiBhIHRpbWUgaW4gYSBjYWbpLgpUaGUgZW5kLgo="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "title: Small Tale"
+    ]
+   }
+  },
+  {
+   "id": "e-fb2-no-cover",
+   "kind": "edge",
+   "title": "FictionBook without pictures",
+   "args": {
+    "input": {
+     "file": {
+      "name": "lisa.fb2",
+      "base64": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0id2luZG93cy0xMjUxIj8+CjxGaWN0aW9uQm9vayB4bWxucz0iaHR0cDovL3d3dy5ncmlidXNlci5ydS94bWwvZmljdGlvbmJvb2svMi4wIj48ZGVzY3JpcHRpb24+PHRpdGxlLWluZm8+PGF1dGhvcj48Zmlyc3QtbmFtZT7I4uDtPC9maXJzdC1uYW1lPjxsYXN0LW5hbWU+z+Xy8O7iPC9sYXN0LW5hbWU+PC9hdXRob3I+PGJvb2stdGl0bGU+y+jx4CDoIObz8ODi6/w8L2Jvb2stdGl0bGU+PGxhbmc+cnU8L2xhbmc+PC90aXRsZS1pbmZvPjwvZGVzY3JpcHRpb24+Cjxib2R5PjxzZWN0aW9uPjx0aXRsZT48cD7D6+Di4CDv5fDi4P88L3A+PC90aXRsZT48cD7P7uTw8+bo6+Dx/CDr6PHgIPEg5vPw4OLruOwuPC9wPjwvc2VjdGlvbj48L2JvZHk+PC9GaWN0aW9uQm9vaz4="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "0 pictures"
+    ]
+   }
+  },
+  {
+   "id": "b-drm",
+   "kind": "breaking",
+   "title": "a MOBI with the DRM flag set",
+   "args": {
+    "input": {
+     "file": {
+      "name": "locked.mobi",
+      "base64": "TG9ja2VkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQk9PS01PQkkAAAAAAAAAAAACAAAAYAAAAAAAAABwAAAAAQAAAAEAAAAAAAYAARAAAAIAAHNlY3JldA=="
+     }
+    }
+   },
+   "expect": {
+    "error": "DRM"
+   }
+  },
+  {
+   "id": "b-huff",
+   "kind": "breaking",
+   "title": "HUFF/CDIC compression",
+   "args": {
+    "input": {
+     "file": {
+      "name": "h.mobi",
+      "base64": "SHVmZgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQk9PS01PQkkAAAAAAAAAAAACAAAAYAAAAAAAAABwAAAAAQAAREgAAAAAAAEAARAAAAAAAHg="
+     }
+    }
+   },
+   "expect": {
+    "error": "HUFF"
+   }
+  },
+  {
+   "id": "b-bad-lz77",
+   "kind": "breaking",
+   "title": "a back-reference before the start",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bad.pdb",
+      "base64": "QmFkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVEVYdFJFQWQAAAAAAAAAAAACAAAAYAAAAAAAAABwAAAAAQAAAAIAAAAAAAAAARAAAAAAAID/"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fb2-bad-base64",
+   "kind": "breaking",
+   "title": "a FictionBook picture that is not Base64",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bad.fb2",
+      "base64": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPEZpY3Rpb25Cb29rIHhtbG5zPSJodHRwOi8vd3d3LmdyaWJ1c2VyLnJ1L3htbC9maWN0aW9uYm9vay8yLjAiIHhtbG5zOmw9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiPgo8ZGVzY3JpcHRpb24+PHRpdGxlLWluZm8+PGdlbnJlPmZpY3Rpb248L2dlbnJlPjxhdXRob3I+PGZpcnN0LW5hbWU+TGVuYTwvZmlyc3QtbmFtZT48bGFzdC1uYW1lPkJlcmc8L2xhc3QtbmFtZT48L2F1dGhvcj48Ym9vay10aXRsZT5SaXZlciAmYW1wOyBSb2FkPC9ib29rLXRpdGxlPgo8Y292ZXJwYWdlPjxpbWFnZSBsOmhyZWY9IiNjb3Zlci5wbmciLz48L2NvdmVycGFnZT48bGFuZz5lbjwvbGFuZz48L3RpdGxlLWluZm8+PC9kZXNjcmlwdGlvbj4KPGJvZHk+PHRpdGxlPjxwPlJpdmVyICZhbXA7IFJvYWQ8L3A+PC90aXRsZT4KPHNlY3Rpb24+PHRpdGxlPjxwPlBhcnQgT25lPC9wPjwvdGl0bGU+PHA+VGhlIDxlbXBoYXNpcz5yaXZlcjwvZW1waGFzaXM+IHJhbi48L3A+PC9zZWN0aW9uPgo8c2VjdGlvbj48dGl0bGU+PHA+UGFydCBUd288L3A+PC90aXRsZT48cD5UaGUgcm9hZCA8c3Ryb25nPmJlbnQ8L3N0cm9uZz4uPC9wPjxpbWFnZSBsOmhyZWY9IiNjb3Zlci5wbmciLz48L3NlY3Rpb24+CjwvYm9keT4KPGJpbmFyeSBpZD0iY292ZXIucG5nIiBjb250ZW50LXR5cGU9ImltYWdlL3BuZyI+ISEhbm90IGJhc2U2NCoqKjwvYmluYXJ5Pgo8L0ZpY3Rpb25Cb29rPg=="
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-fb2-no-body",
+   "kind": "breaking",
+   "title": "a FictionBook with no body",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.fb2",
+      "base64": "PD94bWwgdmVyc2lvbj0iMS4wIj8+PEZpY3Rpb25Cb29rIHhtbG5zPSJodHRwOi8vd3d3LmdyaWJ1c2VyLnJ1L3htbC9maWN0aW9uYm9vay8yLjAiPjxkZXNjcmlwdGlvbi8+PC9GaWN0aW9uQm9vaz4="
+     }
+    }
+   },
+   "expect": {
+    "error": "no <body>"
+   }
+  },
+  {
+   "id": "b-fb2-entities",
+   "kind": "breaking",
+   "title": "an external entity and a billion-laughs entity chain",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.fb2",
+      "base64": "PD94bWwgdmVyc2lvbj0iMS4wIj8+PCFET0NUWVBFIHggWzwhRU5USVRZIGUgU1lTVEVNICJmaWxlOi8vL2V0Yy9wYXNzd2QiPjwhRU5USVRZIGEgImFhYWFhYWFhYWEiPjwhRU5USVRZIGIgIiZhOyZhOyZhOyZhOyZhOyZhOyZhOyZhOyZhOyZhOyI+PCFFTlRJVFkgYyAiJmI7JmI7JmI7JmI7JmI7JmI7JmI7JmI7JmI7JmI7Ij48IUVOVElUWSBkICImYzsmYzsmYzsmYzsmYzsmYzsmYzsmYzsmYzsmYzsiPjwhRU5USVRZIGYgIiZkOyZkOyZkOyZkOyZkOyZkOyZkOyZkOyZkOyZkOyI+PCFFTlRJVFkgZyAiJmY7JmY7JmY7JmY7JmY7JmY7JmY7JmY7JmY7JmY7Ij48IUVOVElUWSBoICImZzsmZzsmZzsmZzsmZzsmZzsmZzsmZzsmZzsmZzsiPl0+PEZpY3Rpb25Cb29rIHhtbG5zPSJodHRwOi8vd3d3LmdyaWJ1c2VyLnJ1L3htbC9maWN0aW9uYm9vay8yLjAiPjxkZXNjcmlwdGlvbj48dGl0bGUtaW5mbz48Ym9vay10aXRsZT4mZTs8L2Jvb2stdGl0bGU+PC90aXRsZS1pbmZvPjwvZGVzY3JpcHRpb24+PGJvZHk+PHNlY3Rpb24+PHA+Jmg7PC9wPjwvc2VjdGlvbj48L2JvZHk+PC9GaWN0aW9uQm9vaz4="
+     }
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 20000
+  },
+  {
+   "id": "b-truncated-mobi",
+   "kind": "breaking",
+   "title": "the MOBI fixture cut in half",
+   "args": {
+    "input": {
+     "fromFixture": "mobi",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-not-ebook",
+   "kind": "breaking",
+   "title": "a PDF",
+   "args": {
+    "input": {
+     "fixture": "pdf"
+    }
+   },
+   "expect": {
+    "error": "not a MOBI or FB2"
+   }
+  }
+ ]
+}

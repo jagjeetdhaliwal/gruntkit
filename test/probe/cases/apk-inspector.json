@@ -1,0 +1,212 @@
+{
+ "tool": "apk-inspector",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Java class versions from the JVM spec table (52=8, 55=11, 61=17). The IPA Info.plist was written as a binary plist by python plistlib. APK v2/v3 signature blocks could not be built here (no apksigner), so that part is untested.",
+ "cases": [
+  {
+   "id": "n-apk",
+   "kind": "normal",
+   "title": "the hand-built APK fixture",
+   "args": {
+    "input": {
+     "fixture": "apk"
+    }
+   },
+   "expect": {
+    "contains": [
+     "com.example.notes",
+     "2.4.1 (code 241)",
+     "android.permission.INTERNET"
+    ]
+   },
+   "source": "AXML written from AOSP ResourceTypes.h (fixture)"
+  },
+  {
+   "id": "n-jar8",
+   "kind": "normal",
+   "title": "a JAR with Java 8 and 11 classes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.jar",
+      "base64": "UEsDBBQAAAAAAFG3jF1Nms9ZLQAAAC0AAAAUAAAATUVUQS1JTkYvTUFOSUZFU1QuTUZNYW5pZmVzdC1WZXJzaW9uOiAxLjANCk1haW4tQ2xhc3M6IGEuTWFpbg0KDQpQSwMEFAAAAAAAUbeMXY78mRsQAAAAEAAAAAwAAABhL01haW4uY2xhc3PK/rq+AAAANAAAAAAAAAAAUEsDBBQAAAAAAFG3jF2O/JkbEAAAABAAAAALAAAAYS9iL0MuY2xhc3PK/rq+AAAANAAAAAAAAAAAUEsDBBQAAAAAAFG3jF1LwBQiEAAAABAAAAALAAAAYS9iL0QuY2xhc3PK/rq+AAAANwAAAAAAAAAAUEsBAhQDFAAAAAAAUbeMXU2az1ktAAAALQAAABQAAAAAAAAAAAAAAIABAAAAAE1FVEEtSU5GL01BTklGRVNULk1GUEsBAhQDFAAAAAAAUbeMXY78mRsQAAAAEAAAAAwAAAAAAAAAAAAAAIABXwAAAGEvTWFpbi5jbGFzc1BLAQIUAxQAAAAAAFG3jF2O/JkbEAAAABAAAAALAAAAAAAAAAAAAACAAZkAAABhL2IvQy5jbGFzc1BLAQIUAxQAAAAAAFG3jF1LwBQiEAAAABAAAAALAAAAAAAAAAAAAACAAdIAAABhL2IvRC5jbGFzc1BLBQYAAAAABAAEAO4AAAALAQAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "3 classes",
+     "Java 11",
+     "class file version 55",
+     "Main-Class: a.Main"
+    ]
+   },
+   "source": "JVM spec: major 52 = Java 8, 55 = Java 11; the highest decides"
+  },
+  {
+   "id": "n-ipa-binary-plist",
+   "kind": "normal",
+   "title": "an IPA whose Info.plist is a binary plist",
+   "args": {
+    "input": {
+     "file": {
+      "name": "App.ipa",
+      "base64": "UEsDBBQAAAAAAFG3jF0OjBINKgEAACoBAAAaAAAAUGF5bG9hZC9BcHAuYXBwL0luZm8ucGxpc3RicGxpc3QwMNgBAgMEBQYHCAkKCwwNDg8QXxASQ0ZCdW5kbGVFeGVjdXRhYmxlXxASQ0ZCdW5kbGVJZGVudGlmaWVyXENGQnVuZGxlTmFtZV8QGkNGQnVuZGxlU2hvcnRWZXJzaW9uU3RyaW5nXxAPQ0ZCdW5kbGVWZXJzaW9uXxAQTWluaW11bU9TVmVyc2lvbl8QI05TTG9jYXRpb25XaGVuSW5Vc2VVc2FnZURlc2NyaXB0aW9uXlVJRGV2aWNlRmFtaWx5U0FwcFxvcmcudGVzdC5hcHBkAFQA6QBzAHRVMy4wLjFSNzdUMTUuMFRNYXBzoREQAggZLkNQbX+SuMfL2OHn6u/09gAAAAAAAAEBAAAAAAAAABIAAAAAAAAAAAAAAAAAAAD4UEsDBBQAAAAAAFG3jF0c30QhBAAAAAQAAAATAAAAUGF5bG9hZC9BcHAuYXBwL0FwcAAAAABQSwECFAMUAAAAAABRt4xdDowSDSoBAAAqAQAAGgAAAAAAAAAAAAAAgAEAAAAAUGF5bG9hZC9BcHAuYXBwL0luZm8ucGxpc3RQSwECFAMUAAAAAABRt4xdHN9EIQQAAAAEAAAAEwAAAAAAAAAAAAAAgAFiAQAAUGF5bG9hZC9BcHAuYXBwL0FwcFBLBQYAAAAAAgACAIkAAACXAQAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "org.test.app",
+     "3.0.1 (build 77)",
+     "minimum iOS: 15.0",
+     "iPad",
+     "NSLocationWhenInUseUsageDescription: Maps",
+     "Tést"
+    ]
+   },
+   "source": "python plistlib FMT_BINARY"
+  },
+  {
+   "id": "n-ipa",
+   "kind": "normal",
+   "title": "the IPA fixture",
+   "args": {
+    "input": {
+     "fixture": "ipa"
+    }
+   },
+   "expect": {
+    "contains": [
+     "com.example.demo",
+     "iPhone, iPad"
+    ]
+   }
+  },
+  {
+   "id": "e-war-name",
+   "kind": "edge",
+   "title": "the same JAR named .war",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.war",
+      "base64": "UEsDBBQAAAAAAFG3jF1Nms9ZLQAAAC0AAAAUAAAATUVUQS1JTkYvTUFOSUZFU1QuTUZNYW5pZmVzdC1WZXJzaW9uOiAxLjANCk1haW4tQ2xhc3M6IGEuTWFpbg0KDQpQSwMEFAAAAAAAUbeMXY78mRsQAAAAEAAAAAwAAABhL01haW4uY2xhc3PK/rq+AAAANAAAAAAAAAAAUEsDBBQAAAAAAFG3jF2O/JkbEAAAABAAAAALAAAAYS9iL0MuY2xhc3PK/rq+AAAANAAAAAAAAAAAUEsDBBQAAAAAAFG3jF1LwBQiEAAAABAAAAALAAAAYS9iL0QuY2xhc3PK/rq+AAAANwAAAAAAAAAAUEsBAhQDFAAAAAAAUbeMXU2az1ktAAAALQAAABQAAAAAAAAAAAAAAIABAAAAAE1FVEEtSU5GL01BTklGRVNULk1GUEsBAhQDFAAAAAAAUbeMXY78mRsQAAAAEAAAAAwAAAAAAAAAAAAAAIABXwAAAGEvTWFpbi5jbGFzc1BLAQIUAxQAAAAAAFG3jF2O/JkbEAAAABAAAAALAAAAAAAAAAAAAACAAZkAAABhL2IvQy5jbGFzc1BLAQIUAxQAAAAAAFG3jF1LwBQiEAAAABAAAAALAAAAAAAAAAAAAACAAdIAAABhL2IvRC5jbGFzc1BLBQYAAAAABAAEAO4AAAALAQAAAAA="
+     }
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-jar-no-manifest",
+   "kind": "edge",
+   "title": "a JAR with classes but no manifest",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.jar",
+      "base64": "UEsDBBQAAAAAAFG3jF3VSjq3EAAAABAAAAAHAAAAWC5jbGFzc8r+ur4AAAA9AAAAAAAAAABQSwECFAMUAAAAAABRt4xd1Uo6txAAAAAQAAAABwAAAAAAAAAAAAAAgAEAAAAAWC5jbGFzc1BLBQYAAAAAAQABADUAAAA1AAAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Java 17"
+    ]
+   },
+   "source": "major 61 = Java 17"
+  },
+  {
+   "id": "e-renamed-apk",
+   "kind": "edge",
+   "title": "the APK fixture renamed .zip",
+   "args": {
+    "input": {
+     "fromFixture": "apk",
+     "rename": "notes.zip"
+    }
+   },
+   "expect": {
+    "contains": [
+     "com.example.notes"
+    ]
+   }
+  },
+  {
+   "id": "b-aab",
+   "kind": "breaking",
+   "title": "an Android App Bundle (protobuf manifest at the top)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.apk",
+      "base64": "UEsDBBQAAAAAAFG3jF2O7aiMCgAAAAoAAAATAAAAQW5kcm9pZE1hbmlmZXN0LnhtbAoIbWFuaWZlc3RQSwECFAMUAAAAAABRt4xdju2ojAoAAAAKAAAAEwAAAAAAAAAAAAAAgAEAAAAAQW5kcm9pZE1hbmlmZXN0LnhtbFBLBQYAAAAAAQABAEEAAAA7AAAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "error": "App Bundle"
+   }
+  },
+  {
+   "id": "b-text-manifest",
+   "kind": "breaking",
+   "title": "a plain-text AndroidManifest.xml",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.apk",
+      "base64": "UEsDBBQAAAAAAFG3jF0QL0+DFwAAABcAAAATAAAAQW5kcm9pZE1hbmlmZXN0LnhtbDxtYW5pZmVzdCBwYWNrYWdlPSJ4Ii8+UEsDBBQAAAAAAFG3jF255PsxCAAAAAgAAAALAAAAY2xhc3Nlcy5kZXhkZXgKMDM1AFBLAQIUAxQAAAAAAFG3jF0QL0+DFwAAABcAAAATAAAAAAAAAAAAAACAAQAAAABBbmRyb2lkTWFuaWZlc3QueG1sUEsBAhQDFAAAAAAAUbeMXbnk+zEIAAAACAAAAAsAAAAAAAAAAAAAAIABSAAAAGNsYXNzZXMuZGV4UEsFBgAAAAACAAIAegAAAHkAAAAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "error": "binary XML"
+   }
+  },
+  {
+   "id": "b-truncated-axml",
+   "kind": "breaking",
+   "title": "the APK fixture with its manifest cut short",
+   "args": {
+    "input": {
+     "fromFixture": "apk",
+     "corrupt": {
+      "seed": 4,
+      "bytes": 40
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-plist",
+   "kind": "breaking",
+   "title": "a Payload folder without Info.plist",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.ipa",
+      "base64": "UEsDBBQAAAAAAFG3jF2DFtyMAQAAAAEAAAASAAAAUGF5bG9hZC9yZWFkbWUudHh0eFBLAQIUAxQAAAAAAFG3jF2DFtyMAQAAAAEAAAASAAAAAAAAAAAAAACAAQAAAABQYXlsb2FkL3JlYWRtZS50eHRQSwUGAAAAAAEAAQBAAAAAMQAAAAAA"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-zip",
+   "kind": "breaking",
+   "title": "random bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.apk",
+      "random": 300
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

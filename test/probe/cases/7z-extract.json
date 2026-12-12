@@ -1,0 +1,305 @@
+{
+ "tool": "7z-extract",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "7z archives from py7zr (LZMA2, copy, BZip2, Deflate, AES) and bsdtar --format 7zip/xar. CAB and LZH could not be made on this machine (no cabarc/lha), so they are untested. Open bug: .xar is promised but a bsdtar-made XAR is refused (\"Unrecognized archive format\"); the wasm libarchive seems built without XAR (case n-xar).",
+ "cases": [
+  {
+   "id": "n-7z",
+   "kind": "normal",
+   "title": "an LZMA2 7z from py7zr",
+   "args": {
+    "input": {
+     "file": {
+      "name": "p.7z",
+      "base64": "N3q8ryccAAT6hJ//ygAAAAAAAAAWAAAAAAAAAKCk9JzgA4wAQF0ANBlJ7o3dD/1Zq/s4kQ0l0LOzSMMuX86iJ7cxgN11Gm0oO5jiUlONu6dzrtK8Dd6t2LM9cX/+r/LuLziYAaSHAADgAKQAel0AAIEzB64P0lo1/UC7lGQcfutiY/a5l5Iq4d593wAF1+g8lJYDhY6r1buhS/yt4Dz2o/MBFqm4PcVitStWFX73B6R+TMxwl1tA0f1hemewdalTFV6uSo8NNBwFI7v6KuRCVAVNdLtlIBVmOVAx3GQZVVYrhPcJz3QAAAAAFwZIAQmAggAHCwEAASEhARgMgKUAAA=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "format": "7-Zip",
+     "files": [
+      {
+       "path": "a/alpha.txt",
+       "name": "alpha.txt",
+       "size": 6
+      },
+      {
+       "path": "b.txt",
+       "name": "b.txt",
+       "size": 3
+      },
+      {
+       "path": "c/fox.txt",
+       "name": "fox.txt",
+       "size": 900
+      }
+     ]
+    },
+    "files": {
+     "count": 3
+    }
+   },
+   "source": "py7zr 0.2x"
+  },
+  {
+   "id": "n-list-rar4",
+   "kind": "normal",
+   "title": "list the RAR 4 fixture",
+   "args": {
+    "input": {
+     "fixture": "rar4"
+    },
+    "mode": "list"
+   },
+   "expect": {
+    "contains": [
+     "RAR 4 archive, 3 files",
+     "12  docs/hello.txt"
+    ]
+   },
+   "source": "bsdtar -tvf (fixture notes)"
+  },
+  {
+   "id": "n-rar5-filter",
+   "kind": "normal",
+   "title": "RAR 5, one file",
+   "args": {
+    "input": {
+     "fixture": "rar5"
+    },
+    "filter": "readme.md"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "# Sample"
+     ]
+    }
+   },
+   "source": "fixture contents"
+  },
+  {
+   "id": "n-iso",
+   "kind": "normal",
+   "title": "an ISO 9660 image",
+   "args": {
+    "input": {
+     "fixture": "iso"
+    },
+    "filter": "readme.txt"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   }
+  },
+  {
+   "id": "n-xar",
+   "kind": "normal",
+   "title": "a .xar made by bsdtar --format xar",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.xar",
+      "base64": "eGFyIQAcAAEAAAAAAAACFgAAAAAAAATdAAAAAXictVTLbtswELznKwTdbT5EUVJAK7d+QXrpbUUuZbZ6QZJdJ19fipbjJrVzCFBAgJbD4ZA7u6R6OrVNdMRxcn23i9mWxhF2ujeuq3fx9+dvmzx+Kh/UCcbyIVJzr/0vUnpEmP2KzexaLDnlcsO4/545e+TpI2WKvKeERXvUv6ZDG03zS4O7eNoDi5eZSPXWTjiXVJE1CujkXhdxRUKwSJCLRhhZ12DkjD/2KtOB38pu59OsSIgDOr8MHvVcRUIYQNf1BkuRpTxjLE0VOQNhzuDRaez6ksksy3iSKPIGBUK7UKkUQpH2bdXBmTJdMl+CMzLhWP6EunYeXOKA1n7a51RfWPXYH4by9x6x8WgYBFzf8/aHt+Fiqj/LJ7T2SoNPaHClIQRD6dnQSDXY1fO+ZIUia3jG1zLx9xVbS8bYtWSL5tpPl7rDMDROh+Ygp0396oaYrFQY9d4d0Wxu94rRwpoEcitAZBXLkaPOGKAs8lzkqAtaYUK19Cl9FLqc5TSPoOe7OxSpNFYKr6YFpmlSWQMJh8wmKeUmEdRam1a5T/BfpXWL0Hi6b7dLnrgdxv6IHXQa/+5JgrD2GszwwWt62+ukuOU1/09Wa8FyCpCaLE+oKQArxoVMjaSI1AotaSEtGv11q6XVtjC2MiIr0ORcFplFzFhRFTbXklFgzFoOd632t3I1T5Hlei8PFAkvlCLhvfoDAz91c9RKXwMANTgUVHLaQlPP5pUlQ7s2eJxjZGIQ8n4bU/TbvgMAD+AD3nicq+ACAAD8AIN4nLVUy27bMBC85ysE3W0+RFFSQA=="
+     }
+    },
+    "mode": "list"
+   },
+   "expect": {
+    "contains": [
+     "f.txt"
+    ]
+   },
+   "source": "bsdtar 3.7.4 --format xar"
+  },
+  {
+   "id": "e-copy",
+   "kind": "edge",
+   "title": "a stored (copy) 7z",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.7z",
+      "base64": "N3q8ryccAARRkO8w3QMAAAAAAAAVAAAAAAAAANaMdOBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiBUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLiDgAFIAUV0AAIEzB64P1VC/ohZsKR9OP9NmECs7fAYRlQmh3Agin0EiqD1JdoyHzVbIrogggt11vNNvHPiBA0i0E6a8q3acUHoQzBAtmX3SDNISVNIGQAAAABcGg4QBCVkABwsBAAEhIQEYDFMAAA=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "lazy dog. The quick"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-bzip2",
+   "kind": "edge",
+   "title": "a BZip2 7z",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.7z",
+      "base64": "N3q8ryccAAR0NJzkxwAAAAAAAAAUAAAAAAAAAFp6BSpCWmg5MUFZJlNZhgHuzAAAbZOAQAEEAD////AwALgKAAaAAAoABoAAApUpqaaNGE0NqbakwTkTJPomSfBNSYJqToT3J9kwTsTBOwmxNxO5PBOpNiehPwmCbiZJ3JoTkTUngmhOpP4mxNCZJknQq8k8k/xdyRThQkIYB7swAQBGAQQGAAEJfAAHCwEAAQMEAgIMg4QACAoB5kpmsAAABQERDwBiAHoALgB0AHgAdAAAABQKAQAwkfTug4rdARUGAQAggICBAAAAFwZ8AQlLAAcLAQABISEBGAxHAAA="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "lazy dog. The quick"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-deflate",
+   "kind": "edge",
+   "title": "a Deflate 7z",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.7z",
+      "base64": "N3q8ryccAASujX6ZgAAAAAAAAAAUAAAAAAAAAKscXcYLyUhVKCzNTM5WSCrKL89TSMuvUMgqzS0oVsgvSy1SKAFK5yRWVSqk5KfrKYSMKh5VPKqY2ooBAQBEAQQGAAEJNwAHCwEAAQMEAQgMg4QACAoB5kpmsAAABQERDQBkAC4AdAB4AHQAAAAUCgEA4Kn07oOK3QEVBgEAIICAgQAAABcGNwEJSQAHCwEAASEhARgMRQAA"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "lazy dog. The quick"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "a Unicode path",
+   "args": {
+    "input": {
+     "file": {
+      "name": "u.7z",
+      "base64": "N3q8ryccAAS5mBqWagAAAAAAAAAUAAAAAAAAAOOQHK4BAAVoZWxsbwoA4ABaAFhdAACBMweuD85vVl756sDh8hK5fKk3GmoNiA19ZY0mbkCObsZ+59gpaTP4JqzHebglQPAuJ3I55i7lch0cjPnE8rRYw/bGMebuk91iko07KbghTADtLfgAAAAAFwYKAQlgAAcLAQABISEBGAxbAAA="
+     }
+    },
+    "mode": "list"
+   },
+   "expect": {
+    "contains": [
+     "ünï/日本.txt"
+    ]
+   }
+  },
+  {
+   "id": "e-traversal",
+   "kind": "edge",
+   "title": "a ../ path from bsdtar -s",
+   "args": {
+    "input": {
+     "file": {
+      "name": "trav.7z",
+      "base64": "N3q8ryccAAPEzMjdDAAAAAAAAABoAAAAAAAAAKRRm1kAPAKc//////AAAAABBAYAAQkMAAcLAQABIwMBAQVdAACAAAwCAAgKAR8I6kYAAAUBERMALgAuAC8AZgAuAHQAeAB0AAAAFAoBAGuy2j5/it0BEgoBAGuy2j5/it0BEwoBALyr2j5/it0BFQYBACCApIEAAA=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "path": "../f.txt",
+       "name": "f.txt",
+       "size": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-dups",
+   "kind": "edge",
+   "title": "two files with the same base name",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dup.7z",
+      "base64": "N3q8ryccAASwOGOAdwAAAAAAAAAUAAAAAAAAAB919BMBAAhoZWxsbwphYmMA4AB4AGJdAACBMweuD86xsaEJCpAPXnG54Cm1ZB28oOI/wxj5f7UYeISgwQaBrijbAO4Ukvv+TjFc+dKE/xHmz2nx/8xl2yPC25aa2KL0P1DEElkdI1ozFz4GNvM5xzeLxZmOiU9XAAAAABcGDQEJagAHCwEAASEhARgMeQAA"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 2
+    }
+   }
+  },
+  {
+   "id": "b-encrypted",
+   "kind": "breaking",
+   "title": "a password-protected 7z",
+   "args": {
+    "input": {
+     "file": {
+      "name": "enc.7z",
+      "base64": "N3q8ryccAARFmI7BeQAAAAAAAAAUAAAAAAAAAIHWvcqzL8I9wNRbpHvGEtySS4bgAQBkAQQGAAEJEAoBLpYNOgAHCwEAAiQG8QcBElMPe0iMNQ21SmSnxVex6iLQWSEhARgBAAwKBgAICgEgMDo2AAAFARENAHMALgB0AHgAdAAAABQKAQBQfy/vg4rdARUGAQAggICBAAAAFwYQAQlpAAcLAQABISEBGAxlAAA="
+     }
+    }
+   },
+   "expect": {
+    "error": "encrypted"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a 7z cut in half",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.7z",
+      "base64": "N3q8ryccAAT6hJ//ygAAAAAAAAAWAAAAAAAAAKCk9JzgA4wAQF0ANBlJ7o3dD/1Zq/s4kQ0l0LOzSMMuX86iJ7cxgN11Gm0oO5jiUlONu6dzrtK8Dd6t2LM9cX/+r/LuLziYAaSHAADgAKQAel0AAIEzB64P0lo1/UC7lGQcfus="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-damaged-rar",
+   "kind": "breaking",
+   "title": "RAR 5 with a bad header CRC",
+   "args": {
+    "input": {
+     "fixture": "rar-damaged"
+    }
+   },
+   "expect": {
+    "error": "CRC"
+   }
+  },
+  {
+   "id": "b-not-archive",
+   "kind": "breaking",
+   "title": "random bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.7z",
+      "random": 500,
+      "seed": 9
+     }
+    }
+   },
+   "expect": {
+    "error": "not an archive"
+   }
+  }
+ ]
+}
