@@ -195,6 +195,9 @@ export const animationText: Engine = {
     const lines = wrapText(probe, text, width * 0.94);
     const lineHeight = px * 1.15;
     const block = lines.length * lineHeight;
+    if (block > height) {
+      throw new ToolError(`The text needs ${lines.length} lines at ${px} px, taller than the ${width}x${height} animation; shorten it or use a smaller size`);
+    }
     const edge = Math.round(height * 0.04);
     const top = args.position === 'top' ? edge : args.position === 'middle' ? (height - block) / 2 : height - edge - block;
     const frames = animation.frames.map((frame) => {

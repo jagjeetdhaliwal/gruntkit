@@ -31,6 +31,15 @@ test('the spell checker reads words, skipping addresses and words with digits, a
   assert.deepEqual((result.data as { misspellings: { word: string }[] }).misspellings.map((m) => m.word), ['Teh']);
   const caps = await runTool(spell, { input: 'HTTPX', ignoreCaps: false }, platform);
   assert.equal((caps.data as { count: number }).count, 1);
+  // Lines and columns count code points from the start of each line.
+  const placed = await runTool(spell, { input: 'yes\n😀 Teh a\nfine Teh', suggestions: 0 }, platform);
+  assert.deepEqual((placed.data as { misspellings: { line: number; column: number }[] }).misspellings.map((m) => [m.line, m.column]), [[2, 3], [3, 6]]);
+  // A 100,000-letter word and 100,000 characters of addresses are checked quickly.
+  const started = Date.now();
+  const long = await runTool(spell, { input: 'abcdefghij'.repeat(10_000) }, platform);
+  assert.equal((long.data as { count: number }).count, 1);
+  await runTool(spell, { input: `${'x'.repeat(50_000)}@${'y'.repeat(50_000)} ${'ab1 '.repeat(20_000)}` }, platform);
+  assert.ok(Date.now() - started < 5000);
   // Every listed dictionary is installed.
   for (const code of Object.keys(SPELL_LANGUAGES)) {
     const { aff, dic } = await nodeSpellDictionary(code);
