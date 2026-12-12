@@ -3,6 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { VERSION } from './catalog.ts';
 import { runOnNode, OUTPUT_DIR } from './node/run.ts';
+import { unexpectedMessage } from './errors.ts';
 import { CATEGORIES, inputSchema, ToolError, type Tool } from './registry.ts';
 import { examples } from './examples/index.ts';
 import { searchTools } from './search.ts';
@@ -101,7 +102,9 @@ async function runById(id: unknown, args: unknown): Promise<Reply> {
   } catch (error) {
     // Input mistakes go back to the model as a tool error it can correct.
     if (error instanceof ToolError) return fail(error.message);
-    throw error;
+    // A bug, not a refusal: still a tool result (not a protocol error), marked so it reads as one.
+    if (process.env.GRUNTKIT_DEBUG === '1') console.error(error);
+    return fail(unexpectedMessage(tool.id, error));
   }
 }
 

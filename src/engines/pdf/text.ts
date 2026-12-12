@@ -1,17 +1,21 @@
 import { need, type Platform } from '../../platform.ts';
 import { textDiff } from '../text.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { startsBlock, type LinePlace } from './structure.ts';
 import { inputPdf, pageSet, plural, stem } from './util.ts';
 
 // Text extraction with pdf.js. Text comes out in the order the PDF stores it, one output line per line of
 // text on the page; scanned pages hold pictures of text and so give nothing.
 
-interface PageText { page: number; text: string }
+/** A page's text, and where each of its lines sits (undefined for a line with no inked text). */
+interface PageText { page: number; text: string; places: (LinePlace | undefined)[] }
 
 interface TextItemLike { str?: string; hasEOL?: boolean; transform?: number[]; width?: number; height?: number }
 
-function joinItems(items: TextItemLike[]): string {
+function joinItems(items: TextItemLike[]): { text: string; places: (LinePlace | undefined)[] } {
   let out = '';
+  let row = 0; // the line of `out` being written
+  const rows: (LinePlace | undefined)[] = [];
   let lastY: number | undefined;
   let lastEnd: number | undefined;
   let lastHeight = 0;
@@ -24,13 +28,19 @@ function joinItems(items: TextItemLike[]): string {
     if (!endedLine && item.str !== '' && y !== undefined && lastY !== undefined) {
       const tall = Math.max(height, lastHeight, 1);
       // pdf.js flags most line ends itself; also break when the baseline moves by more than half a line.
-      if (Math.abs(y - lastY) > 0.5 * tall) out += '\n';
+      if (Math.abs(y - lastY) > 0.5 * tall) { out += '\n'; row++; }
       // Text drawn by separate objects on one line (side-by-side pages, table cells) arrives with no space between.
       else if (upright && x !== undefined && lastEnd !== undefined && x - lastEnd > 0.2 * tall && !/\s$/.test(out) && !/^\s/.test(item.str)) out += ' ';
     }
     out += item.str;
     endedLine = false;
-    if (item.hasEOL) { out += '\n'; endedLine = true; }
+    if (item.str.trim() !== '' && y !== undefined) {
+      const place = rows[row];
+      if (place) place.size = Math.max(place.size, height);
+      else rows[row] = { y, size: height };
+    }
+    row += item.str.split('\n').length - 1;
+    if (item.hasEOL) { out += '\n'; row++; endedLine = true; }
     if (item.str.trim() !== '' && y !== undefined) {
       lastY = y;
       lastHeight = height;
@@ -39,7 +49,11 @@ function joinItems(items: TextItemLike[]): string {
       lastEnd = undefined; // A space item already separates its neighbours.
     }
   }
-  return out.split('\n').map((line) => line.replace(/\s+$/, '')).join('\n').replace(/^\n+|\n+$/g, '');
+  const lines = out.split('\n').map((line) => line.replace(/\s+$/, ''));
+  const first = lines.findIndex((line) => line !== '');
+  if (first < 0) return { text: '', places: [] };
+  const last = lines.findLastIndex((line) => line !== '');
+  return { text: lines.slice(first, last + 1).join('\n'), places: Array.from({ length: last + 1 - first }, (_, i) => rows[first + i]) };
 }
 
 /** Extract the text of every page. */
@@ -53,7 +67,7 @@ export async function extractText(file: FileData, platform: Platform): Promise<P
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n);
       const content = await page.getTextContent();
-      pages.push({ page: n, text: joinItems(content.items as TextItemLike[]) });
+      pages.push({ page: n, ...joinItems(content.items as TextItemLike[]) });
       page.cleanup();
     }
     return pages;
@@ -147,9 +161,19 @@ export const pdfToHtml: Engine = {
     const file = input as FileData;
     const { chosen } = await selected(file, pages, platform);
     const sections = chosen.map((p) => {
-      // Lines separated by a blank line become separate paragraphs; other line breaks are kept as <br>.
-      const paragraphs = p.text.split(/\n\s*\n/).filter((block) => block.trim() !== '')
-        .map((block) => `    <p>${block.split('\n').map(escapeHtml).join('<br>\n      ')}</p>`);
+      // A blank line, or a gap or change of size between lines (as pdf-to-markdown finds blocks), starts a
+      // new paragraph; line breaks within a block are kept as <br>.
+      const blocks: string[][] = [];
+      let previous: LinePlace | undefined;
+      for (const [i, line] of p.text.split('\n').entries()) {
+        if (line.trim() === '') { previous = undefined; blocks.push([]); continue; }
+        const place = p.places[i];
+        if (!blocks.length || (previous && place && startsBlock(previous, place))) blocks.push([]);
+        blocks.at(-1)!.push(line);
+        previous = place;
+      }
+      const paragraphs = blocks.filter((block) => block.length)
+        .map((block) => `    <p>${block.map(escapeHtml).join('<br>\n      ')}</p>`);
       return `  <section id="page-${p.page}" data-page="${p.page}">\n${paragraphs.join('\n')}${paragraphs.length ? '\n' : ''}  </section>`;
     });
     const html = `<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>${escapeHtml(stem(file.name))}</title>\n</head>\n<body>\n${sections.join('\n')}\n</body>\n</html>\n`;

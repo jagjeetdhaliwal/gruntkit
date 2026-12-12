@@ -13,7 +13,7 @@ import { nodePlatform } from '../../src/node/platform.ts';
 import type { FileData, Tool, ToolResult } from '../../src/registry.ts';
 import { getTool } from '../../src/tools.ts';
 import { buildArgs } from './inputs.ts';
-import { judge, type Outcome } from './judge.ts';
+import { isUnexpected, judge, type Outcome } from './judge.ts';
 import type { CaseRun, Layer, ProbeCase } from './types.ts';
 import type { Job } from './worker.ts';
 
@@ -72,10 +72,12 @@ function cliOutcome(tool: Tool, args: Record<string, unknown>, dir: string, time
     child.on('close', (code) => {
       clearTimeout(timer);
       const last = stdout.trim().split('\n').pop() ?? '';
-      let reply: { ok?: boolean; text?: string; data?: unknown; files?: string[]; error?: string; unsupported?: boolean } | undefined;
+      let reply: { ok?: boolean; text?: string; data?: unknown; files?: string[]; error?: string; unsupported?: boolean; unexpected?: boolean } | undefined;
       try { reply = JSON.parse(last); } catch { /* not JSON: the process died */ }
       if (!reply || typeof reply.ok !== 'boolean') return resolve({ kind: 'crash', detail: `exit code ${code}: ${(stderr || stdout).trim().slice(0, 800)}` });
       if (reply.ok && code !== 0) return resolve({ kind: 'crash', detail: `answered but exited with code ${code}` });
+      // Exit code 2 and `unexpected: true`: the CLI caught an exception other than a ToolError.
+      if (!reply.ok && (reply.unexpected || code === 2)) return resolve({ kind: 'crash', detail: `${reply.error ?? ''}${stderr.trim() ? `\n${stderr.trim().slice(0, 800)}` : ''}` });
       if (!reply.ok && code !== 1) return resolve({ kind: 'crash', detail: `refused but exited with code ${code}: ${reply.error}` });
       if (!reply.ok) return resolve({ kind: 'refused', message: reply.error ?? '', unsupported: reply.unsupported });
       try {
@@ -105,6 +107,7 @@ async function mcpOutcome(session: McpSession, tool: Tool, args: Record<string, 
   try {
     const reply = await session.client.callTool({ name: tool.id, arguments: sent }, undefined, { timeout: timeoutMs });
     const text = ((reply.content ?? []) as { type: string; text?: string }[]).filter((part) => part.type === 'text').map((part) => part.text ?? '').join('\n');
+    if (reply.isError && isUnexpected(text, tool.id)) return { kind: 'crash', detail: text };
     if (reply.isError) return { kind: 'refused', message: text };
     const saved = text.split('\n').filter((line) => line.startsWith('Saved: ')).map((line) => line.slice('Saved: '.length));
     return { kind: 'answer', result: readBack(text, undefined, saved) };

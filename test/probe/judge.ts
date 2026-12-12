@@ -16,6 +16,13 @@ export type Outcome =
 
 export interface Judged { verdict: Verdict; detail?: string; answered?: boolean }
 
+/**
+ * Whether a layer's error message is the one the CLI, MCP and tool pages give for an exception other
+ * than a ToolError ("<tool> failed unexpectedly: ...", see src/errors.ts): a crash, not a refusal.
+ */
+export const isUnexpected = (message: string, toolId: string): boolean => message.startsWith(`${toolId} failed unexpectedly: `);
+const UNEXPECTED = /^[a-z0-9-]+ failed unexpectedly: /;
+
 const ODD = /\bNaN\b|\bundefined\b|\[object Object\]|(?<![\w-])-?Infinity\b/;
 const lines = (text: string, count = 3) => text.split('\n').slice(0, count).join(' | ').slice(0, 500);
 
@@ -46,6 +53,8 @@ export async function judge(test: ProbeCase, outcome: Outcome, platform: Platfor
   const expect = options.noFileType && test.expect?.files ? { ...test.expect, files: { ...test.expect.files, type: undefined } } : test.expect;
   if (outcome.kind === 'refused') {
     const { message, unsupported } = outcome;
+    // The adapters mark these crashes themselves; this catches one that reached here as a refusal anyway.
+    if (UNEXPECTED.test(message)) return { verdict: 'crash', detail: lines(message), answered: false };
     // A missing capability skips, unless that very refusal is what the case expects.
     if (unsupported && !(expect?.error !== undefined && message.includes(expect.error))) return { verdict: 'skipped', detail: message, answered: false };
     if (garbled(message)) return { verdict: 'bad-message', detail: message, answered: false };

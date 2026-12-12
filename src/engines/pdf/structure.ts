@@ -1,4 +1,5 @@
 import { need, type Platform } from '../../platform.ts';
+import { pdfjsError } from '../../errors.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { writeCsv, resolveDelimiter } from '../data/csv.ts';
 import { inputPdf, pageSet, plural, stem } from './util.ts';
@@ -41,7 +42,12 @@ export async function readLines(file: FileData, platform: Platform, pages: strin
     }
     const out: PageLines[] = [];
     for (const index of pageSet(pages, doc.numPages)) {
-      const page = await doc.getPage(index + 1);
+      let page;
+      try {
+        page = await doc.getPage(index + 1);
+      } catch (error) {
+        throw pdfjsError(error, file.name) ?? error; // a damaged page tree (one that loops, say) shows up here
+      }
       // The operator list makes pdf.js load the page's fonts, whose bold and italic flags (taken from the font name and descriptor) mark emphasis.
       const fonts = new Map<string, FontLike>();
       try {
@@ -52,6 +58,8 @@ export async function readLines(file: FileData, platform: Platform, pages: strin
           if (item.fontName && !fonts.has(item.fontName)) fonts.set(item.fontName, objs.has(item.fontName) ? objs.get(item.fontName) : {});
         }
         out.push({ page: index + 1, height: page.view[3]! - page.view[1]!, lines: buildLines(content.items as ItemLike[], fonts) });
+      } catch (error) {
+        throw pdfjsError(error, file.name) ?? error;
       } finally {
         page.cleanup();
       }
@@ -130,6 +138,18 @@ function furniture(pages: PageLines[]): Set<Line> {
   return out;
 }
 
+/** Where a line of text sits: its baseline (PDF y, up from the bottom) and its font size, in points. */
+export interface LinePlace { y: number; size: number }
+
+/**
+ * Whether `line` starts a new block of text after `previous`: a gap of more than 1.6 lines, a step back
+ * up the page (a new column), or a change of font size. pdf-to-markdown and pdf-to-html split paragraphs here.
+ */
+export function startsBlock(previous: LinePlace, line: LinePlace): boolean {
+  const gap = previous.y - line.y;
+  return gap > Math.max(line.size, previous.size) * 1.6 || gap < -line.size || Math.abs(round(line.size) - round(previous.size)) >= 1;
+}
+
 export function linesToMarkdown(pages: PageLines[], options: { dropRepeated: boolean; pageBreaks: boolean }): { markdown: string; headings: number; paragraphs: number; listItems: number; removed: number } {
   const removed = options.dropRepeated ? furniture(pages) : new Set<Line>();
   const weight = new Map<number, number>();
@@ -165,8 +185,7 @@ export function linesToMarkdown(pages: PageLines[], options: { dropRepeated: boo
     if (n > 0 && options.pageBreaks) { flush(); blocks.push('---'); previous = undefined; }
     for (const line of p.lines) {
       if (removed.has(line)) continue;
-      const gap = previous ? previous.y - line.y : 0;
-      const newBlock = !previous || gap > Math.max(line.size, previous.size) * 1.6 || gap < -line.size || Math.abs(round(line.size) - round(previous.size)) >= 1;
+      const newBlock = !previous || startsBlock(previous, line);
       if (round(line.size) >= body * 1.15 && line.text.length <= 200) {
         // Consecutive lines of the same heading size close together are one wrapped heading.
         const last = blocks.at(-1);

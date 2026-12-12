@@ -2,6 +2,7 @@
 // related tools, and the worked examples built into the page ahead of time.
 // Quick text tools run as you type; the others keep a Run button.
 import type { Alias } from '../../src/aliases.ts';
+import { unexpectedMessage } from '../../src/errors.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
 import { HEAVY, placeOf } from '../../src/taxonomy.ts';
 import type { WebApp } from './apps/types.ts';
@@ -309,17 +310,19 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       copyResult.disabled = copyJson.disabled = false;
       agentCode.textContent = `$ ${cliCommand(tool, args)}\n${result.text}`;
     } catch (error) {
-      if (!(error instanceof ToolError)) throw error;
+      // A bug rather than a refusal still ends the run: show it as an error instead of "Working…" forever.
+      if (!(error instanceof ToolError)) console.error(error);
+      const message = error instanceof ToolError ? error.message : unexpectedMessage(tool.id, error);
       if (turn !== runs) return;
       last = undefined;
-      outputText.textContent = error.message;
+      outputText.textContent = message;
       tileBox.replaceChildren();
       showFiles([]);
       showPreview?.(undefined);
       status.textContent = 'Error';
       bar.dataset.state = 'error';
       copyResult.disabled = copyJson.disabled = true;
-      agentCode.textContent = `$ ${cliCommand(tool, args)}\n${error.message}`;
+      agentCode.textContent = `$ ${cliCommand(tool, args)}\n${message}`;
     }
   }
 

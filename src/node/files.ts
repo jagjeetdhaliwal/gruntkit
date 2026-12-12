@@ -53,8 +53,24 @@ export async function loadFileArgs(tool: Tool, args: Args): Promise<Args> {
 }
 
 /** Save output files into `directory` and return their paths. Never overwrites: a taken name gets a numeric suffix. */
+const WHY: Record<string, string> = {
+  EACCES: 'permission denied', EPERM: 'permission denied', EROFS: 'the disk is read-only', ENOSPC: 'the disk is full',
+  EDQUOT: 'the disk quota is used up', ENOTDIR: 'part of the path is a file, not a folder', EEXIST: 'a file of that name is in the way',
+};
+
+/** A ToolError for a folder the outputs cannot be written to, which says how to choose another. */
+function unwritable(error: unknown, directory: string): unknown {
+  const code = (error as NodeJS.ErrnoException)?.code;
+  if (!code || !(code in WHY)) return error;
+  return new ToolError(`Cannot save the output files in ${resolve(directory)} (${WHY[code]}); choose a folder you can write to with --output-dir (the "outputDir" argument over MCP)`);
+}
+
 export async function saveOutputs(files: FileData[], directory: string): Promise<string[]> {
-  await mkdir(directory, { recursive: true });
+  try {
+    await mkdir(directory, { recursive: true });
+  } catch (error) {
+    throw unwritable(error, directory);
+  }
   const saved: string[] = [];
   for (const file of files) {
     const safe = basename(file.name) || 'output';
@@ -63,7 +79,11 @@ export async function saveOutputs(files: FileData[], directory: string): Promise
     let target = join(directory, safe);
     for (let n = 1; existsSync(target) || saved.includes(resolve(target)); n++) target = join(directory, `${stem}-${n}${extension}`);
     // `wx` fails instead of overwriting if the name is taken between the check and the write.
-    await writeFile(target, file.bytes, { flag: 'wx' });
+    try {
+      await writeFile(target, file.bytes, { flag: 'wx' });
+    } catch (error) {
+      throw unwritable(error, directory);
+    }
     saved.push(resolve(target));
   }
   return saved;

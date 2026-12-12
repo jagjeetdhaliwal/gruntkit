@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { morseDecode } from '../developer/codec.ts';
 import { caesarShift, ENGLISH_FREQUENCIES, mapLetters, mod } from './classic.ts';
 
 // Guesses which cipher or encoding produced a piece of text, from its character
@@ -79,7 +80,11 @@ function encodings(text: string): Candidate[] {
     const bytes = Uint8Array.from(compact.match(/.{8}/g)!, (b) => parseInt(b, 2));
     out.push({ name: 'Binary (8-bit bytes)', confidence: 0.95, reason: 'only 0 and 1, in multiples of 8', attempt: tryDecode(bytes) });
   }
-  if (/^[.\-/\s|]+$/.test(t) && /[.-]/.test(t)) out.push({ name: 'Morse code', confidence: 0.95, reason: 'only dots, dashes and separators' });
+  if (/^[.\-/\s|]+$/.test(t) && /[.-]/.test(t)) {
+    let attempt: string | undefined;
+    try { attempt = morseDecode(t); } catch { /* a sequence that is not a Morse letter: identified, not decoded */ }
+    out.push({ name: 'Morse code', confidence: 0.95, reason: `only dots, dashes and separators${attempt === undefined ? '' : ', all valid International Morse letters'}`, attempt });
+  }
   if (/^(?:0x)?[0-9a-f\s]+$/i.test(t) && compact.length % 2 === 0 && compact.length >= 4 && !/^[01\s]+$/.test(t)) {
     const bytes = Uint8Array.from(compact.replace(/^0x/i, '').match(/../g)!, (b) => parseInt(b, 16));
     out.push({ name: 'Hexadecimal', confidence: 0.9, reason: 'only 0-9 and a-f, in pairs', attempt: tryDecode(bytes) });

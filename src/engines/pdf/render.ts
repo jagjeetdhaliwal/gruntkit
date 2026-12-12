@@ -1,5 +1,6 @@
 import { zipSync } from 'fflate';
 import { MAX_SURFACE_PIXELS, need, type ImageFormat, type Platform, type Surface } from '../../platform.ts';
+import { pdfjsError } from '../../errors.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { checkNumber, inputPdf, pageSet, plural, stem } from './util.ts';
 
@@ -115,7 +116,11 @@ export async function openPdfRenderer(file: FileData, platform: Platform): Promi
 
   const getPage = async (index: number) => {
     if (!Number.isInteger(index) || index < 0 || index >= doc.numPages) throw new ToolError(`Page ${index + 1} is outside this document, which has ${plural(doc.numPages, 'page')}`);
-    return doc.getPage(index + 1);
+    try {
+      return await doc.getPage(index + 1);
+    } catch (error) {
+      throw pdfjsError(error, file.name) ?? error; // a damaged page tree (one that loops, say) shows up here
+    }
   };
   const sizeOf = (page: Awaited<ReturnType<typeof getPage>>): PageSize => {
     const viewport = page.getViewport({ scale: 1 });
@@ -156,7 +161,12 @@ export async function openPdfRenderer(file: FileData, platform: Platform): Promi
     async text(index) {
       const page = await getPage(index);
       const viewport = page.getViewport({ scale: 1 });
-      const content = await page.getTextContent();
+      let content: Awaited<ReturnType<typeof page.getTextContent>>;
+      try {
+        content = await page.getTextContent();
+      } catch (error) {
+        throw pdfjsError(error, file.name) ?? error;
+      }
       const runs: TextRun[] = [];
       for (const item of content.items as TextItemLike[]) {
         if (typeof item.str !== 'string') continue; // Marked-content markers carry no text.

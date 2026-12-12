@@ -2,7 +2,7 @@ import { rgb } from 'pdf-lib';
 import type { PDFFont } from 'pdf-lib';
 import { ToolError, type Engine, type FileData, type Param } from '../../registry.ts';
 import { Flow, type Run } from './flow.ts';
-import { PAPER, PAPER_NAMES, assertWinAnsi, checkNumber, embedFamily, embedImage, newPdf, pdfResult, plural, round2, stem } from './util.ts';
+import { PAPER, PAPER_NAMES, assertWinAnsi, checkNumber, drawOriented, embedFamily, embedImage, imageOrientation, newPdf, pdfResult, plural, round2, stem, swapsSides } from './util.ts';
 import type { FontSet } from './util.ts';
 
 // Building PDFs from images, plain text and a stated subset of Markdown.
@@ -11,7 +11,7 @@ export const imagesToPdf: Engine = {
   id: 'images-to-pdf',
   outputsFiles: true,
   params: {
-    inputs: { type: 'file', multiple: true, description: 'One or more images, one per page, in order. JPEG and PNG are embedded as they are; other formats are converted to PNG first.', required: true, accept: ['image/*'] },
+    inputs: { type: 'file', multiple: true, description: 'One or more images, one per page, in order. JPEG and PNG are embedded as they are; other formats are converted to PNG first. A JPEG is placed upright by its EXIF orientation, as phones expect.', required: true, accept: ['image/*'] },
     pageSize: { type: 'enum', values: ['fit', ...PAPER_NAMES], description: '"fit" makes each page the size of its image; a paper size scales the image to fit inside the margins, centred.', default: 'fit' },
     orientation: { type: 'enum', values: ['auto', 'portrait', 'landscape'], description: 'For paper sizes: "auto" turns the page to match each image.', default: 'auto' },
     margin: { type: 'number', description: 'Blank border around the image, in points (1/72 inch).', default: 0 },
@@ -25,30 +25,33 @@ export const imagesToPdf: Engine = {
     const rows: { image: string; widthPx: number; heightPx: number; pageWidth: number; pageHeight: number }[] = [];
     for (const file of files) {
       const image = await embedImage(doc, file, platform);
+      // A phone stores a portrait photo sideways with an EXIF orientation; the page shows it upright.
+      const orientationTag = imageOrientation(file);
+      const [imageWidth, imageHeight] = swapsSides(orientationTag) ? [image.height, image.width] : [image.width, image.height];
       let pageWidth: number;
       let pageHeight: number;
       let width: number;
       let height: number;
       if (pageSize === 'fit') {
-        width = (image.width * 72) / dpi;
-        height = (image.height * 72) / dpi;
+        width = (imageWidth * 72) / dpi;
+        height = (imageHeight * 72) / dpi;
         pageWidth = width + 2 * margin;
         pageHeight = height + 2 * margin;
         if (pageWidth > 14400 || pageHeight > 14400) throw new ToolError(`${file.name} would need a page larger than 14,400 points (200 inches); raise "dpi" or choose a paper size`);
       } else {
         const [short, long] = PAPER[pageSize]!;
-        const landscape = orientation === 'auto' ? image.width > image.height : orientation === 'landscape';
+        const landscape = orientation === 'auto' ? imageWidth > imageHeight : orientation === 'landscape';
         [pageWidth, pageHeight] = landscape ? [long, short] : [short, long];
         const roomWidth = pageWidth - 2 * margin;
         const roomHeight = pageHeight - 2 * margin;
         if (roomWidth <= 0 || roomHeight <= 0) throw new ToolError('"margin" leaves no room on the page; make it smaller');
-        const scale = Math.min(roomWidth / image.width, roomHeight / image.height);
-        width = image.width * scale;
-        height = image.height * scale;
+        const scale = Math.min(roomWidth / imageWidth, roomHeight / imageHeight);
+        width = imageWidth * scale;
+        height = imageHeight * scale;
       }
       const page = doc.addPage([pageWidth, pageHeight]);
-      page.drawImage(image, { x: (pageWidth - width) / 2, y: (pageHeight - height) / 2, width, height });
-      rows.push({ image: file.name, widthPx: image.width, heightPx: image.height, pageWidth: round2(pageWidth), pageHeight: round2(pageHeight) });
+      drawOriented(page, image, orientationTag, { x: (pageWidth - width) / 2, y: (pageHeight - height) / 2, width, height });
+      rows.push({ image: file.name, widthPx: imageWidth, heightPx: imageHeight, pageWidth: round2(pageWidth), pageHeight: round2(pageHeight) });
     }
     return pdfResult(doc, `${stem(files[0]!.name)}.pdf`, { images: rows },
       rows.map((r) => `  ${r.image}: ${r.widthPx} x ${r.heightPx} px on a ${r.pageWidth} x ${r.pageHeight} pt page`).join('\n'));

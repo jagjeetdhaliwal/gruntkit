@@ -24,7 +24,7 @@ export const pdfToTiff: Engine = {
   async run({ input, pages, dpi, color, compression, multipage, threshold }, platform) {
     const file = input as FileData;
     checkDpi(dpi);
-    checkNumber(threshold, 'threshold', 1, 255);
+    checkNumber(threshold, 'threshold', 0, 255);
     const renderer = await openPdfRenderer(file, platform);
     try {
       const indices = pageSet(pages, renderer.pageCount);
@@ -175,7 +175,7 @@ export const pdfVisualCompare: Engine = {
     const files = inputs as FileData[];
     if (files.length !== 2) throw new ToolError(`Give exactly two PDF files to compare; got ${files.length}`);
     checkDpi(dpi);
-    checkNumber(tolerance, 'tolerance', 0, 254);
+    checkNumber(tolerance, 'tolerance', 0, 255);
     const graphics = need(platform, 'graphics');
     const [a, b] = [await openPdfRenderer(files[0]!, platform), await openPdfRenderer(files[1]!, platform)];
     try {
