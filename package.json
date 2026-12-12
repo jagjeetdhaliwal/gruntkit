@@ -49,6 +49,7 @@
     "dictionary-ru": "3.0.0",
     "dictionary-sv": "4.0.0",
     "fflate": "^0.8.4",
+    "harfbuzzjs": "1.6.4",
     "jq-wasm": "3.0.0-jq-1.8.2",
     "less": "4.9.1",
     "libarchive.js": "2.0.2",
@@ -60,7 +61,8 @@
     "sass": "1.109.0",
     "sucrase": "3.35.1",
     "typescript": "7.0.2",
-    "wawoff2": "2.0.1"
+    "wawoff2": "2.0.1",
+    "xz-decompress": "0.2.3"
   },
   "devDependencies": {
     "@bjorn3/browser_wasi_shim": "0.4.2",

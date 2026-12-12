@@ -1,6 +1,7 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { appInspect } from '../engines/archives/apk.ts';
 import { fileBase64 } from '../engines/archives/base64.ts';
+import { xzBz2Extract } from '../engines/archives/compressed.ts';
 import { archiveExtract, archiveToZip } from '../engines/archives/extract.ts';
 import { mboxView } from '../engines/archives/mbox.ts';
 import { dummyFile, fileJoin, fileSplit } from '../engines/archives/split.ts';
@@ -10,14 +11,17 @@ import { zipPassword } from '../engines/archives/zip-password.ts';
 export const archivesTools: Tool[] = [
   // Archives
   defineTool(tarRead, { id: 'tar-extract', name: 'Open TAR and TAR.GZ Files', category: 'files',
-    description: 'List or extract the files in a .tar, .tar.gz or .tgz archive, with sizes, permissions and dates; long names, pax headers and links are read.',
-    keywords: ['tar', 'tar.gz', 'tgz', 'untar', 'extract tar', 'open tgz', 'tarball'] }),
+    description: 'List or extract the files in a .tar, .tar.gz, .tgz, .tar.xz or .tar.bz2 archive, with sizes, permissions and dates; long names, pax headers and links are read.',
+    keywords: ['tar', 'tar.gz', 'tgz', 'untar', 'extract tar', 'open tgz', 'tarball', 'tar.xz', 'tar.bz2'] }),
   defineTool(tarCreate, { id: 'tar-create', name: 'Make a TAR.GZ Archive', category: 'files',
     description: 'Pack files into a .tar.gz (or plain .tar) archive, optionally inside a top folder such as myapp-1.0, with fixed dates so the same files give the same archive.',
     keywords: ['create tar', 'tar.gz', 'tarball', 'tgz', 'compress folder', 'linux archive', 'source release'] }),
   defineTool(gzipTool, { id: 'gzip-tool', name: 'Gzip Compress and Decompress', category: 'files',
     description: 'Compress a file to .gz or decompress a .gz file back to the original, keeping the file name stored inside; shows the sizes before and after.',
     keywords: ['gzip', 'gunzip', '.gz', 'compress', 'decompress', 'deflate'] }),
+  defineTool(xzBz2Extract, { id: 'xz-bz2-extract', name: 'Open XZ and BZ2 Files', category: 'files',
+    description: 'Decompress an .xz or .bz2 file, or list and extract a .tar.xz or .tar.bz2 archive; every checksum in the file is checked as it unpacks.',
+    keywords: ['xz', 'bz2', 'bzip2', 'unxz', 'bunzip2', 'tar.xz', 'tar.bz2', 'txz', 'tbz2', 'lzma', 'decompress'] }),
   defineTool(archiveExtract, { id: '7z-extract', name: 'Open 7Z and RAR Files', category: 'files',
     description: 'List or extract the files in a .7z or .rar (RAR 4 and 5) archive, or a .cab, .iso, .xar or .lzh one, using libarchive. Password-protected ones are not supported.',
     keywords: ['7z', '7-zip', 'rar', 'unrar', 'extract rar', 'open 7z', 'cab', 'iso', 'unarchive'] }),

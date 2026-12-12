@@ -241,7 +241,7 @@ export const SECTIONS: Section[] = [
     verbs: 'Zip · unzip · checksums · hex view',
     featured: [{ id: 'file-inspector', kicker: 'Most used' }, { id: 'zip-extract', kicker: 'Archives' }],
     groups: [
-      group('archives', 'Archives', 'zip-create=Make a ZIP, zip-extract=Unzip, zip-browser=List a ZIP, zip-password=Password ZIP, tar-extract=Open TAR.GZ, tar-create=Make TAR.GZ, gzip-tool=Gzip, 7z-extract=Open 7Z or RAR, rar-to-zip=RAR to ZIP'),
+      group('archives', 'Archives', 'zip-create=Make a ZIP, zip-extract=Unzip, zip-browser=List a ZIP, zip-password=Password ZIP, tar-extract=Open TAR.GZ, tar-create=Make TAR.GZ, gzip-tool=Gzip, xz-bz2-extract=Open XZ or BZ2, 7z-extract=Open 7Z or RAR, rar-to-zip=RAR to ZIP'),
       group('split', 'Split, join & test files', 'file-splitter=Split a file, file-joiner=Join pieces, dummy-file-generator=Dummy file, file-to-base64=File to Base64'),
       group('inspect', 'Inspect', 'file-inspector=Inspect, file-type-detector=Detect the type, file-size-analyzer=Sizes, folder-inspector=Files by type, hex-dump=Hex view, apk-inspector=Inspect an app package'),
       group('compare', 'Compare & rename', 'file-compare=Compare, duplicate-files=Find duplicates, batch-rename=Rename many'),
