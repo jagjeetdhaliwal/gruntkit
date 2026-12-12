@@ -1,6 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { qDecimal, qRecurring, readQ } from './exact-expr.ts';
 import { absBig, bigOut, clean, gcdBig, need, num, out, parseBigInt, parseNumber, parseNumbers, positive, scaleDecimals } from './util.ts';
+import { maxOf } from '../extremes.ts';
 
 export const percentage: Engine = {
   id: 'calc-percentage',
@@ -70,7 +71,7 @@ export const average: Engine = {
     const median = sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
     const counts = new Map<number, number>();
     for (const v of sorted) counts.set(v, (counts.get(v) ?? 0) + 1);
-    const top = Math.max(...counts.values());
+    const top = maxOf(counts.values());
     const mode = top > 1 ? [...counts].filter(([, n]) => n === top).map(([v]) => v) : [];
     return out({
       count: values.length, sum: clean(sum), mean: clean(sum / values.length), median: clean(median),

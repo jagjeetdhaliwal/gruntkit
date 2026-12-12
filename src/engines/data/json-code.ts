@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { empty, observe, parseWithLiterals, type Shape } from './json-infer.ts';
+import { maxOf } from '../extremes.ts';
 
 // Types for other languages from a sample JSON document. The shape inference is the one
 // json-to-typescript uses; here it becomes a small model (objects, fields, type references)
@@ -229,8 +230,8 @@ function toGo(model: Model, rootName: string): string {
       if (!GO_TAG.test(field.key)) untaggable.push(quote(field.key));
       return [field.name, type, `\`json:${quote(field.key + (field.optional ? ',omitempty' : ''))}\``] as const;
     });
-    const nameWidth = Math.max(...rows.map(([name]) => width(name)));
-    const typeWidth = Math.max(...rows.map(([, type]) => width(type)));
+    const nameWidth = maxOf(rows.map(([name]) => width(name)));
+    const typeWidth = maxOf(rows.map(([, type]) => width(type)));
     return `type ${object.name} struct {\n${rows.map(([name, type, tag]) => `\t${pad(name, nameWidth)} ${pad(type, typeWidth)} ${tag}`).join('\n')}\n}`;
   });
   if (!rootIsObject(model, rootName)) blocks.unshift(`type ${rootName} ${goType(model.root)}`);
@@ -1155,6 +1156,7 @@ export const jsonToCode: Engine = {
     try {
       parsed = parseWithLiterals(input);
     } catch (error) {
+      if (error instanceof ToolError) throw error;
       throw new ToolError(`Invalid JSON: ${(error as Error).message}`);
     }
     const shape = empty();

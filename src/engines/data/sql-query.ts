@@ -7,6 +7,7 @@ import { ToolError, type Engine, type FileData, type ToolResult } from '../../re
 import { need, type Platform, type SqlDatabase, type SqlJs, type SqlValue } from '../../platform.ts';
 import { detectDelimiter } from './chart.ts';
 import { readTable, resolveDelimiter, writeCsv } from './csv.ts';
+import { maxOf } from '../extremes.ts';
 
 const SQLITE_HEADER = 'SQLite format 3\u0000';
 const LOOKS_LIKE_SQL = /^\s*(--|\/\*|create\b|insert\b|begin\b|pragma\b|with\b|select\b|drop\b|alter\b|update\b|delete\b|replace\b)/i;
@@ -171,7 +172,7 @@ function jsonRows(set: ResultSet): string {
 export function textTable(set: ResultSet): string {
   const cells = [set.columns, ...set.rows.map((row) => row.map(cellText))];
   const numeric = set.columns.map((_, c) => set.rows.length > 0 && set.rows.every((row) => typeof row[c] === 'number' || typeof row[c] === 'bigint' || row[c] === null));
-  const widths = set.columns.map((_, c) => Math.max(...cells.map((row) => [...row[c]!].length)));
+  const widths = set.columns.map((_, c) => maxOf(cells.map((row) => [...row[c]!].length)));
   const line = (row: string[]) => row.map((cell, c) => (numeric[c] ? cell.padStart(widths[c]!) : cell.padEnd(widths[c]!))).join('  ').trimEnd();
   return [line(cells[0]!), widths.map((w) => '-'.repeat(w)).join('  '), ...cells.slice(1).map(line)].join('\n');
 }

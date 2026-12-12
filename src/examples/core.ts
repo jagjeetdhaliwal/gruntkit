@@ -17,6 +17,7 @@ export const coreExamples: Examples = {
   'json-validate': [
     { args: { input: '{"a":1}' }, expect: { text: 'valid' } },
     { args: { input: '{"a":}' }, expect: { contains: ['invalid'] } },
+    { title: 'the line and column of the error', args: { input: '{"a":1,\n"b":}' }, expect: { data: { valid: false, line: 2, column: 5, position: 12 } }, source: 'by hand: the } on line 2, column 5' },
   ],
   'csv-to-json': [
     { args: { input: 'name,age\nAda,36' }, expect: { text: '[\n  {\n    "name": "Ada",\n    "age": "36"\n  }\n]' } },

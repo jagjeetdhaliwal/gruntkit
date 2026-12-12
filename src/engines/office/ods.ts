@@ -8,6 +8,7 @@ import { child, elements, isEl, parseXml, type XmlEl } from './xml.ts';
 import type { Notes, SheetData, Shown } from './xlsx.ts';
 import type { OutCell, OutSheet } from './xlsx-write.ts';
 import { sheetNames, xmlText } from './xlsx-write.ts';
+import { maxOf } from '../extremes.ts';
 
 export const ODS_MIME = 'application/vnd.oasis.opendocument.spreadsheet';
 const MAX_CELLS = 2_000_000;
@@ -257,7 +258,7 @@ export function writeOds(sheets: OutSheet[], options: { date1904?: boolean } = {
     return `<table:table-cell office:value-type="float" office:value="${value}"><text:p>${xmlText(shown)}</text:p></table:table-cell>`;
   };
   const tables = sheets.map((sheet, i) => {
-    const width = Math.max(1, ...sheet.rows.map((row) => row.length));
+    const width = maxOf(sheet.rows.map((row) => row.length), 1);
     const rows = sheet.rows.map((row) => {
       // Trailing empty cells are left out; runs of empty cells are written once with a repeat count.
       let last = row.length - 1;

@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { assertExactNumbers } from '../json-number.ts';
+import { assertJsonTextDepth } from '../json-deep.ts';
 import { isObject, setOwn } from './json-tools.ts';
 
 // One description of "what values were seen here", built by merging every
@@ -104,6 +105,8 @@ export function numberLiterals(text: string): Map<string, string> {
  * Throws SyntaxError on invalid JSON.
  */
 export function parseWithLiterals(input: string, { useSource = REVIVER_SOURCE }: { useSource?: boolean } = {}): unknown {
+  // A reviver and the walks after it recurse: refuse nesting that would overflow the call stack.
+  assertJsonTextDepth(input);
   if (useSource) {
     const reviver = (_key: string, value: unknown, context?: { source?: string }) =>
       typeof value === 'number' ? new NumberLiteral(value, context!.source!) : value;
@@ -135,6 +138,7 @@ export function parseSample(input: string): unknown {
   try {
     parsed = parseWithLiterals(input);
   } catch (error) {
+    if (error instanceof ToolError) throw error;
     throw new ToolError(`Invalid JSON: ${(error as Error).message}`);
   }
   const unwrap = (here: unknown): unknown => {

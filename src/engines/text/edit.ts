@@ -1,6 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { userRegExp } from '../patterns.ts';
 import { joinLines, splitLines, wholeNumber } from './shared.ts';
+import { maxOf } from '../extremes.ts';
 
 export const findReplace: Engine = {
   id: 'find-replace',
@@ -53,7 +54,7 @@ export const lineNumbers: Engine = {
       labels.push(on ? String(next) : '');
       if (on) next += step;
     }
-    const width = Math.max(0, ...labels.map((label) => label.length));
+    const width = maxOf(labels.map((label) => label.length), 0);
     const out = split.lines.map((line, i) => {
       if (!numbered[i]) return line;
       const label = labels[i]!;

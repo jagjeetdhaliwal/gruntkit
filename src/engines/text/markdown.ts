@@ -4,6 +4,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { decodeEntities, decodeEntity, htmlToMarkdown } from './html.ts';
 import { wholeNumber } from './shared.ts';
+import { minOf } from '../extremes.ts';
 
 export interface LinkRecord { kind: 'link' | 'image' | 'autolink'; text: string; url: string; title?: string }
 interface Heading { level: number; text: string }
@@ -710,7 +711,7 @@ export const markdownToc: Engine = {
       return { ...heading, anchor: seen === 0 ? base : `${base}-${seen}` };
     });
     const headings = all.filter((heading) => heading.level >= minLevel && heading.level <= maxLevel);
-    const top = Math.min(...headings.map((heading) => heading.level));
+    const top = minOf(headings.map((heading) => heading.level));
     const text = headings.map((heading) => {
       const label = heading.text.replace(/[\\`*_[\]<>~]/g, '\\$&');
       return `${'  '.repeat(heading.level - top)}- ${links ? `[${label}](#${heading.anchor})` : label}`;

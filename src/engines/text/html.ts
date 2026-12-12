@@ -354,7 +354,7 @@ function table(el: El): string {
   };
   collect(el);
   const cells = rows.map((row) => row.children.filter((cell): cell is El => isEl(cell) && (cell.name === 'td' || cell.name === 'th')));
-  const width = Math.max(0, ...cells.map((row) => row.length));
+  const width = cells.reduce((most, row) => Math.max(most, row.length), 0);
   if (width === 0) return '';
   const line = (row: El[]) => `| ${Array.from({ length: width }, (_, i) => (row[i] ? singleLine(inline(row[i]!.children, { ...PLAIN, table: true })) : '')).join(' | ')} |`;
   const rule = Array.from({ length: width }, (_, i) => {

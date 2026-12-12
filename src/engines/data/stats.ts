@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { round12 } from './csv.ts';
+import { maxOf } from '../extremes.ts';
 
 function parseNumbers(input: string): number[] {
   const tokens = input.split(/[\s,;]+/).filter(Boolean);
@@ -47,7 +48,7 @@ export const statistics: Engine = {
     const squares = sum(values.map((value) => (value - mean) ** 2));
     const counts = new Map<number, number>();
     for (const value of sorted) counts.set(value, (counts.get(value) ?? 0) + 1);
-    const top = Math.max(...counts.values());
+    const top = maxOf(counts.values());
     const q1 = inclusive(sorted, 0.25), q3 = inclusive(sorted, 0.75);
     const data = {
       count: n,

@@ -4,6 +4,7 @@
 import { need } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { parseCsv } from '../json-csv.ts';
+import { maxOf, minOf } from '../extremes.ts';
 
 export const CHART_KINDS = ['bar', 'line', 'scatter', 'pie', 'donut', 'histogram', 'box'] as const;
 export type ChartKind = (typeof CHART_KINDS)[number];
@@ -100,7 +101,7 @@ function axes(spec: ChartSpec, theme: ChartTheme, top: number): string[] {
   const out: string[] = [];
   const bars = spec.kind === 'bar' || spec.kind === 'histogram';
   const spread = spec.boxes ? spec.boxes.flatMap((b) => [b.min, b.max]) : spec.ys;
-  let lo = Math.min(...spread), hi = Math.max(...spread);
+  let lo = minOf(spread), hi = maxOf(spread);
   if (bars) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
   const yTicks = niceTicks(lo, hi, 5, spread.every(Number.isInteger));
   const y0 = yTicks[0]!, y1 = yTicks.at(-1)!;
@@ -113,7 +114,7 @@ function axes(spec: ChartSpec, theme: ChartTheme, top: number): string[] {
   const n = spec.ys.length;
   if (spec.kind === 'scatter') {
     const xs = spec.xs!;
-    const xTicks = niceTicks(Math.min(...xs), Math.max(...xs), 6);
+    const xTicks = niceTicks(minOf(xs), maxOf(xs), 6);
     const x0 = xTicks[0]!, x1 = xTicks.at(-1)!;
     const x = (v: number) => left + ((v - x0) / (x1 - x0)) * plotW;
     for (const tick of xTicks) {
@@ -237,7 +238,7 @@ export interface Built {
 
 /** Equal-width bins from the smallest to the largest value; `count` 0 picks Sturges' rule (1 + log2 n, rounded up). */
 export function histogramBins(values: number[], count: number): { labels: string[]; counts: number[] } {
-  const lo = Math.min(...values), hi = Math.max(...values);
+  const lo = minOf(values), hi = maxOf(values);
   const n = count > 0 ? count : Math.max(1, Math.ceil(Math.log2(values.length)) + 1);
   if (lo === hi) return { labels: [tidy(lo)], counts: [values.length] };
   const width = (hi - lo) / n;
@@ -301,7 +302,7 @@ export function buildChart(table: Columns, kind: ChartKind, xi: number, yi: numb
   const limit = kind === 'bar' ? 60 : kind === 'line' ? 600 : 40;
   const kept = entries.slice(0, limit);
   if (entries.length > limit) cut = `Only the first ${limit} of ${entries.length} ${combine === 'none' ? 'rows' : 'groups'} are drawn.`;
-  const fold = (list: number[]) => combine === 'count' ? list.length : combine === 'min' ? Math.min(...list) : combine === 'max' ? Math.max(...list) : list.reduce((a, b) => a + b, 0) / (combine === 'mean' ? list.length : 1);
+  const fold = (list: number[]) => combine === 'count' ? list.length : combine === 'min' ? minOf(list) : combine === 'max' ? maxOf(list) : list.reduce((a, b) => a + b, 0) / (combine === 'mean' ? list.length : 1);
   const label = combine === 'count' ? 'rows' : combine === 'none' || entries.length === rows.length - skipped ? yName : `${combine} of ${yName}`;
   return { spec: { kind, xLabel: xName, yLabel: label, labels: kept.map(([key]) => key || '(empty)'), ys: kept.map(([, list]) => fold(list)) }, skipped, cut };
 }

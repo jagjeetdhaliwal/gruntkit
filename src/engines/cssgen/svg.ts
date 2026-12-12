@@ -1,6 +1,7 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { num } from '../design/util.ts';
 import { escapeXml } from './preview.ts';
+import { maxOf, minOf } from '../extremes.ts';
 
 // SVG for the web: inline data URIs, <symbol> sprites and path data editing.
 
@@ -234,7 +235,7 @@ function bounds(abs: Segment[]): { x: number; y: number; width: number; height: 
     prevCmd = cmd;
   }
   if (!xs.length) return { x: 0, y: 0, width: 0, height: 0 };
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const [minX, maxX, minY, maxY] = [minOf(xs), maxOf(xs), minOf(ys), maxOf(ys)];
   return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 

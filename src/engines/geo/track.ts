@@ -4,6 +4,7 @@ import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { chartSvg, LIGHT_THEME, type ChartTheme } from '../data/chart.ts';
 import { haversine, vincenty } from './coords.ts';
 import { readGeoFile, type FeatureCollection, type Geometry, type Position } from './formats.ts';
+import { maxOf, minOf } from '../extremes.ts';
 
 export interface Bounds { south: number; west: number; north: number; east: number }
 
@@ -98,7 +99,7 @@ export function trackStats(fc: FeatureCollection): TrackStats {
     stats.loss += loss;
   }
   if (allTimes.length > 1) {
-    const first = Math.min(...allTimes), last = Math.max(...allTimes);
+    const first = minOf(allTimes), last = maxOf(allTimes);
     stats.start = new Date(first).toISOString().replace('.000Z', 'Z');
     stats.end = new Date(last).toISOString().replace('.000Z', 'Z');
     stats.seconds = (last - first) / 1000;

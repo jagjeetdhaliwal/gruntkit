@@ -1,20 +1,28 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { assertExactNumbers } from '../json-number.ts';
+import { assertJsonDepth } from '../json-deep.ts';
+
+/** Where a JSON syntax error is: 0-based offset, 1-based line and column, and what was expected there. */
+export interface JsonErrorAt { message: string; position: number; line: number; column: number }
 
 /**
- * Describe where and why `input` is not JSON, in the same words in every
- * JavaScript engine (each engine words its own JSON.parse errors differently).
- * Returns null if no syntax error is found.
+ * Find where and why `input` is not JSON, in the same words in every JavaScript engine (each engine
+ * words its own JSON.parse errors differently, and some give no position). Loops with an explicit
+ * stack, so nesting of any depth is fine. Returns null if no syntax error is found.
  */
-export function describeJsonError(input: string): string | null {
+export function locateJsonError(input: string): JsonErrorAt | null {
   let at = 0;
-  const where = (i: number) => {
+  const lineColumn = (i: number) => {
     const before = input.slice(0, i);
-    return `line ${before.split('\n').length}, column ${i - before.lastIndexOf('\n')}`;
+    return { line: before.split('\n').length, column: i - before.lastIndexOf('\n') };
   };
-  class Fail extends Error {}
+  class Fail extends Error {
+    position: number;
+    constructor(message: string, position: number) { super(message); this.position = position; }
+  }
   const fail = (what: string, i = at): never => {
-    throw new Fail(i >= input.length ? `unexpected end of input; expected ${what}` : `expected ${what} at ${where(i)}, found ${JSON.stringify(input[i])}`);
+    const { line, column } = lineColumn(i);
+    throw new Fail(i >= input.length ? `unexpected end of input; expected ${what}` : `expected ${what} at line ${line}, column ${column}, found ${JSON.stringify(input[i])}`, i);
   };
   const space = () => { while (at < input.length && ' \t\n\r'.includes(input[at]!)) at++; };
   const literal = (word: string) => {
@@ -53,48 +61,57 @@ export function describeJsonError(input: string): string | null {
       digits();
     }
   };
-  const value = (): void => {
+  const key = () => {
     space();
-    const c = input[at];
-    if (c === '{') {
-      at++; space();
-      if (input[at] === '}') { at++; return; }
+    if (input[at] !== '"') fail('a property name in double quotes');
+    string(); space();
+    if (input[at] !== ':') fail('":" after a property name');
+    at++;
+  };
+  /** One value; the open arrays and objects are on `open`, so depth costs no call stack. */
+  const value = (): void => {
+    const open: string[] = [];
+    for (;;) {
+      space();
+      const c = input[at];
+      if (c === '{') {
+        at++; space();
+        if (input[at] !== '}') { open.push('}'); key(); continue; }
+        at++;
+      } else if (c === '[') {
+        at++; space();
+        if (input[at] !== ']') { open.push(']'); continue; }
+        at++;
+      } else if (c === '"') string();
+      else if (c === 't') literal('true');
+      else if (c === 'f') literal('false');
+      else if (c === 'n') literal('null');
+      else if (c === '-' || /[0-9]/.test(c ?? '')) number();
+      else fail('a value');
+      // A value is complete: close what it completes, or move on to the next item.
       for (;;) {
+        const close = open[open.length - 1];
+        if (!close) return;
         space();
-        if (input[at] !== '"') fail('a property name in double quotes');
-        string(); space();
-        if (input[at] !== ':') fail('":" after a property name');
-        at++; value(); space();
-        if (input[at] === ',') { at++; continue; }
-        if (input[at] === '}') { at++; return; }
-        fail('"," or "}"');
+        if (input[at] === ',') { at++; if (close === '}') key(); break; }
+        if (input[at] === close) { at++; open.pop(); continue; }
+        fail(`"," or "${close}"`);
       }
     }
-    if (c === '[') {
-      at++; space();
-      if (input[at] === ']') { at++; return; }
-      for (;;) {
-        value(); space();
-        if (input[at] === ',') { at++; continue; }
-        if (input[at] === ']') { at++; return; }
-        fail('"," or "]"');
-      }
-    }
-    if (c === '"') return string();
-    if (c === 't') return literal('true');
-    if (c === 'f') return literal('false');
-    if (c === 'n') return literal('null');
-    if (c === '-' || /[0-9]/.test(c ?? '')) return number();
-    fail('a value');
   };
   try {
     value(); space();
     if (at < input.length) fail('the end of the input');
     return null;
   } catch (error) {
-    if (error instanceof Fail) return error.message;
+    if (error instanceof Fail) return { message: error.message, position: error.position, ...lineColumn(error.position) };
     throw error;
   }
+}
+
+/** Describe where and why `input` is not JSON (see locateJsonError), or null if it is. */
+export function describeJsonError(input: string): string | null {
+  return locateJsonError(input)?.message ?? null;
 }
 
 export function parseJson(input: string, label = 'JSON'): unknown {
@@ -320,7 +337,12 @@ export const jsonDiff: Engine = {
   },
   run({ before, after }) {
     const changes: Change[] = [];
-    diff(parseJson(before, 'JSON in "before"'), parseJson(after, 'JSON in "after"'), [], changes);
+    const a = parseJson(before, 'JSON in "before"');
+    const b = parseJson(after, 'JSON in "after"');
+    // The comparison recurses: refuse nesting that would overflow the call stack.
+    assertJsonDepth(a, 'The JSON in "before"');
+    assertJsonDepth(b, 'The JSON in "after"');
+    diff(a, b, [], changes);
     const count = (op: Change['op']) => changes.filter((change) => change.op === op).length;
     const data = { identical: changes.length === 0, added: count('add'), removed: count('remove'), changed: count('change'), changes };
     const lines = changes.map((change) => {

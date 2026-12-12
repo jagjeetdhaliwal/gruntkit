@@ -2,6 +2,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { splitLines } from '../text/shared.ts';
 import { graphemes } from './transform.ts';
+import { maxOf } from '../extremes.ts';
 
 // ----- compare two lists -----
 
@@ -102,7 +103,7 @@ export const textToTable: Engine = {
       ? detect(lines)
       : { name: delimiter, delimiter: ({ tab: '\t', comma: ',', semicolon: ';', pipe: '|', spaces: / {2,}|\t/ } as Record<string, string | RegExp>)[delimiter]! };
     const rows = lines.map((line) => cells(line, chosen.delimiter).map((cell) => cell.trim()));
-    const columns = Math.max(...rows.map((row) => row.length));
+    const columns = maxOf(rows.map((row) => row.length));
     for (const row of rows) while (row.length < columns) row.push('');
     const body = header ? rows.slice(1) : rows;
     const numeric = Array.from({ length: columns }, (_, c) => body.length > 0 && body.every((row) => row[c] === '' || /^[-+]?[$€£¥]?\d[\d,]*(\.\d+)?%?$/.test(row[c]!)) && body.some((row) => row[c] !== ''));
@@ -118,7 +119,7 @@ export const textToTable: Engine = {
       const escaped = format === 'markdown' ? rows.map((row) => row.map((cell) => cell.replace(/\|/g, '\\|'))) : rows;
       const top = header ? escaped[0]! : Array.from({ length: columns }, () => '');
       const all = header ? escaped : [top, ...escaped];
-      const sizes = Array.from({ length: columns }, (_, c) => Math.max(format === 'markdown' ? 3 : 1, ...all.map((row) => width(row[c]!))));
+      const sizes = Array.from({ length: columns }, (_, c) => maxOf(all.map((row) => width(row[c]!)), format === 'markdown' ? 3 : 1));
       const bodyRows = header ? escaped.slice(1) : escaped;
       if (format === 'markdown') {
         const line = (row: string[]) => `| ${row.map((cell, c) => pad(cell, sizes[c]!, aligns[c]!)).join(' | ')} |`;

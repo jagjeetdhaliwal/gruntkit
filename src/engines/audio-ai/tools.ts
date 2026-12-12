@@ -11,6 +11,7 @@ import { BASIC_PITCH, KOKORO, KOKORO_VOICES, MISAKI, SPLEETER, type KokoroVoice 
 import { SEPARATE_RATE } from './separate.ts';
 import { SPEECH_RATE } from './speak.ts';
 import { decodeNotes, TRANSCRIBE_RATE, writeMidi, type HeardNote } from './transcribe.ts';
+import { maxOf, minOf } from '../extremes.ts';
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
@@ -116,14 +117,14 @@ export const audioToMidi: Engine = {
       text: [
         `${name}: Standard MIDI File, ${notes.length} note${notes.length === 1 ? '' : 's'}, ${size(midi.length)}.`,
         notes.length
-          ? `Notes from ${noteName(Math.min(...keys))} to ${noteName(Math.max(...keys))}, up to ${polyphony} at once, between ${num(round3(notes[0]!.start))} s and ${num(round3(Math.max(...notes.map((n) => n.end))))} s of ${src.file.name} (${clock(src.duration)}).`
+          ? `Notes from ${noteName(minOf(keys))} to ${noteName(maxOf(keys))}, up to ${polyphony} at once, between ${num(round3(notes[0]!.start))} s and ${num(round3(maxOf(notes.map((n) => n.end))))} s of ${src.file.name} (${clock(src.duration)}).`
           : `No notes were heard in ${src.file.name}: try lower thresholds, or a recording of one instrument or voice.`,
         ...notes.slice(0, LIST).map(show),
         ...(notes.length > LIST ? [`… and ${notes.length - LIST} more.`] : []),
         `Heard by Spotify's Basic Pitch model; written for ${args.instrument} at ${num(bpm)} BPM. The notes come from a model, so check them by ear; it works best on one instrument or voice at a time.`,
       ].join('\n'),
       data: {
-        name, notes: notes.length, lowest: keys.length ? noteName(Math.min(...keys)) : null, highest: keys.length ? noteName(Math.max(...keys)) : null, polyphony,
+        name, notes: notes.length, lowest: keys.length ? noteName(minOf(keys)) : null, highest: keys.length ? noteName(maxOf(keys)) : null, polyphony,
         list: notes.slice(0, 2000).map((n) => ({ start: round3(n.start), end: round3(n.end), key: n.key, note: noteName(n.key), velocity: n.velocity })),
       },
       files: [out],

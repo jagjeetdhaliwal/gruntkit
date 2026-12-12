@@ -3,6 +3,7 @@
 import { zipSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { readTable, resolveDelimiter, writeCsv } from './csv.ts';
+import { maxOf } from '../extremes.ts';
 
 export interface Address { type: string; poBox: string; extended: string; street: string; city: string; region: string; postalCode: string; country: string }
 export interface Typed { type: string; value: string }
@@ -198,7 +199,7 @@ const formatAddress = (a: Address): string => [a.poBox, a.extended, a.street, a.
 type Layout = 'google' | 'outlook' | 'simple';
 
 function googleTable(contacts: Contact[]): string[][] {
-  const most = (pick: (c: Contact) => unknown[]) => Math.max(0, ...contacts.map((c) => pick(c).length));
+  const most = (pick: (c: Contact) => unknown[]) => maxOf(contacts.map((c) => pick(c).length), 0);
   const emails = Math.max(1, most((c) => c.emails));
   const phones = Math.max(1, most((c) => c.phones));
   const addresses = most((c) => c.addresses);
