@@ -4,6 +4,7 @@
 import { unzlibSync } from 'fflate';
 import { ToolError } from '../../registry.ts';
 import { newRaster, to8, type Raster } from './pixels.ts';
+import { charCodes } from '../extremes.ts';
 
 const fail = (why: string): never => { throw new ToolError(`This PSD cannot be read: ${why}`); };
 
@@ -26,7 +27,7 @@ class Reader {
   i32() { this.need(4); const v = this.view.getInt32(this.at); this.at += 4; return v; }
   /** A section length: 4 bytes, or 8 in PSB where the format says so. */
   len(wide = true) { if (this.psb && wide) { const hi = this.u32(); return hi * 2 ** 32 + this.u32(); } return this.u32(); }
-  text(n: number) { this.need(n); const s = String.fromCharCode(...this.bytes.subarray(this.at, this.at + n)); this.at += n; return s; }
+  text(n: number) { this.need(n); const s = charCodes(this.bytes.subarray(this.at, this.at + n)); this.at += n; return s; }
   take(n: number) { this.need(n); const s = this.bytes.subarray(this.at, this.at + n); this.at += n; return s; }
 }
 

@@ -16,6 +16,7 @@ import { checkImageBytes } from '../image-safety.ts';
 import { newPdf, pdfResult, round2 } from '../pdf/util.ts';
 import { parseColor } from '../design/util.ts';
 import { ellipse, IDENTITY, multiply, numbers, parsePath, parseTransform, parseXml, type Matrix, type Node, type Segment } from './svg-geometry.ts';
+import { pushAll } from '../extremes.ts';
 
 export { parsePath, parseTransform, parseXml };
 
@@ -98,7 +99,7 @@ class Renderer {
     this.viewport = viewport;
     const index = (node: Node) => {
       if (node.attrs.id) this.byId.set(node.attrs.id, node);
-      if (node.name === 'style') this.rules.push(...parseCss(node.text));
+      if (node.name === 'style') pushAll(this.rules, parseCss(node.text));
       node.children.forEach(index);
     };
     index(root);

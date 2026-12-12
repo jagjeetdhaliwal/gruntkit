@@ -1,6 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { renderMarkdown } from '../text/markdown.ts';
-import { maxOf } from '../extremes.ts';
+import { maxOf, pushAll } from '../extremes.ts';
 
 // Markdown formatter. The source is cut into units: runs of non-blank lines ("blocks", with fenced code
 // and multi-line HTML kept whole) and the blank lines between them. Each unit is normalised on its own,
@@ -174,10 +174,11 @@ function normaliseBlock(unit: Unit, style: Style, list: ListState): void {
           if (run) longest = Math.max(longest, run[1]!.length);
         }
         const ticks = '`'.repeat(longest + 1);
-        out.push(`${prefix}${ticks}${m[3]}`, ...lines.slice(j + 1, close), `${/^[ \t]*/.exec(lines[close]!)![0]}${ticks}`);
+        out.push(`${prefix}${ticks}${m[3]}`);
+        pushAll(out, lines.slice(j + 1, close)).push(`${/^[ \t]*/.exec(lines[close]!)![0]}${ticks}`);
         seen('fences');
       } else {
-        out.push(...lines.slice(j, Math.min(close + 1, lines.length)));
+        pushAll(out, lines.slice(j, Math.min(close + 1, lines.length)));
       }
       j = Math.min(close, lines.length);
       lastWasHeading = false;
@@ -195,7 +196,7 @@ function normaliseBlock(unit: Unit, style: Style, list: ListState): void {
       while (end < lines.length && !/^ {0,3}(?:[>#]|`{3}|~{3})/.test(lines[end]!) && !RE_HR.test(lines[end]!) && !RE_BULLET.test(lines[end]!) && !RE_ORDERED.test(lines[end]!)) end++;
       const table = formatTable(lines.slice(j, end));
       if (table.some((row, k) => row !== lines[j + k])) seen('tables');
-      out.push(...table);
+      pushAll(out, table);
       j = end - 1;
       lastWasHeading = false;
       continue;

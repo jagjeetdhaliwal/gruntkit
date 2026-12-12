@@ -3,6 +3,7 @@
 // and writers for BMP. Everything works on straight-alpha RGBA rasters.
 import { ToolError } from '../../registry.ts';
 import { newRaster, type Raster } from './pixels.ts';
+import { charCodes } from '../extremes.ts';
 
 const fail = (what: string, why: string): never => { throw new ToolError(`This ${what} file cannot be read: ${why}`); };
 
@@ -303,7 +304,7 @@ export function decodeNetpbm(bytes: Uint8Array): { raster: Raster; details: Reco
     const start = at;
     while (at < bytes.length && !isSpace(bytes[at]!) && bytes[at] !== 0x23) at++;
     if (start === at) fail('Netpbm', 'its header ends early');
-    return String.fromCharCode(...bytes.subarray(start, at));
+    return charCodes(bytes.subarray(start, at));
   };
   const number = (what: string) => { const value = Number(token()); if (!Number.isInteger(value) || value < 0) fail('Netpbm', `its ${what} is not a whole number`); return value; };
   let width: number;
@@ -317,7 +318,7 @@ export function decodeNetpbm(bytes: Uint8Array): { raster: Raster; details: Reco
       while (at < bytes.length && bytes[at] !== 0x0a) at++;
       at++;
       const end = bytes.indexOf(0x0a, at);
-      const line = String.fromCharCode(...bytes.subarray(at, end === -1 ? bytes.length : end)).trim();
+      const line = charCodes(bytes.subarray(at, end === -1 ? bytes.length : end)).trim();
       if (line === 'ENDHDR') { at = end + 1; break; }
       if (end === -1) fail('PAM', 'its header has no ENDHDR line');
       if (line && !line.startsWith('#')) { const [key, ...rest] = line.split(/\s+/); fields[key!] = fields[key!] ? `${fields[key!]} ${rest.join(' ')}` : rest.join(' '); }

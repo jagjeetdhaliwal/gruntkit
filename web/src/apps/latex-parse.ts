@@ -778,7 +778,7 @@ class TextParser {
     for (const block of blocks) {
       if (block.t === 'para') {
         if (out.length > 0) out.push({ t: 'text', v: ' ' });
-        out.push(...block.c);
+        for (const inline of block.c) out.push(inline);
       } else if (block.t === 'math') out.push({ t: 'math', m: block.m });
       else if (block.t === 'unsupported') out.push({ t: 'notice', v: block.source, line: block.line });
       else {
@@ -1123,7 +1123,7 @@ class TextParser {
           ctx.depth++;
           const inner: Block[] = [];
           while (!body.eof) {
-            inner.push(...this.flow(body, {}));
+            for (const block of this.flow(body, {})) inner.push(block);
             if (!body.eof) this.strayEnd(body);
           }
           ctx.depth--;

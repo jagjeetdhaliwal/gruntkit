@@ -5,6 +5,7 @@ import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { cm, contentStream, num, type Matrix } from '../pdf/geometry.ts';
 import { embedImage, newPdf, pdfResult, plural } from '../pdf/util.ts';
 import { OfficePackage, elements, type XmlEl } from './xml.ts';
+import { pushAll } from '../extremes.ts';
 
 // XPS and OpenXPS (.xps, .oxps) to PDF. An XPS file is a zip of fixed pages: paths, glyph runs and pictures
 // at exact positions, which are redrawn here as PDF paths, text and images in the same places. The fonts
@@ -306,7 +307,7 @@ async function drawElement(ctx: Context, el: XmlEl, out: string[], depth: number
   const opacity = Math.max(0, Math.min(1, Number(el.attrs.Opacity ?? 1)));
   out.push('q');
   if (transform) out.push(cm(transform));
-  if (clip && clip.ops.length) out.push(...clip.ops, clip.evenOdd ? 'W* n' : 'W n');
+  if (clip && clip.ops.length) pushAll(out, clip.ops).push(clip.evenOdd ? 'W* n' : 'W n');
   if (kind === 'Canvas') {
     const local = elements(el).find((c) => c.name.endsWith('.Resources'));
     for (const dict of elements(local)) for (const item of elements(dict)) { const k = item.attrs['_:Key'] ?? item.attrs['x:Key'] ?? item.attrs.Key; if (k) ctx.resources.set(k, item); }

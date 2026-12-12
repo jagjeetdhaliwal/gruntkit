@@ -9,6 +9,7 @@ import {
   RtfDocument, borderStyle, escapeHtml, isHeaderFooter, listKind, newCellDef,
   type Border, type CharFormat, type ListDef, type ListLevel, type ParaFormat, type PnDef, type RowDef, type Story,
 } from './rtf-doc.ts';
+import { charCodes } from '../extremes.ts';
 
 export type RtfKind = 'html' | 'text' | 'rtf';
 
@@ -95,7 +96,7 @@ function* tokens(bytes: Uint8Array): Generator<Token> {
     if (isLetter(d)) {
       const start = at;
       while (at < n && at - start < 32 && isLetter(bytes[at]!)) at++;
-      const name = String.fromCharCode(...bytes.subarray(start, at));
+      const name = charCodes(bytes.subarray(start, at));
       let param: number | undefined;
       const paramStart = at;
       if (at < n && (bytes[at] === 0x2d || isDigit(bytes[at]!))) {
@@ -103,7 +104,7 @@ function* tokens(bytes: Uint8Array): Generator<Token> {
         const digits = p;
         while (p < n && p - digits < 10 && isDigit(bytes[p]!)) p++;
         if (p > digits) {
-          param = Number(String.fromCharCode(...bytes.subarray(paramStart, p)));
+          param = Number(charCodes(bytes.subarray(paramStart, p)));
           at = p;
         }
       }

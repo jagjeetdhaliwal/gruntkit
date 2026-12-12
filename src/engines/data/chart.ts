@@ -4,7 +4,7 @@
 import { need } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { parseCsv } from '../json-csv.ts';
-import { maxOf, minOf } from '../extremes.ts';
+import { maxOf, minOf, pushAll } from '../extremes.ts';
 
 export const CHART_KINDS = ['bar', 'line', 'scatter', 'pie', 'donut', 'histogram', 'box'] as const;
 export type ChartKind = (typeof CHART_KINDS)[number];
@@ -89,8 +89,8 @@ export function chartSvg(spec: ChartSpec, theme: ChartTheme = LIGHT_THEME, scale
     el('rect', { width: W, height: H, fill: theme.panel }),
   ];
   if (titled) parts.push(text({ x: W / 2, y: 28, 'text-anchor': 'middle', fill: theme.ink, 'font-size': 15, 'font-weight': 700 }, spec.title!));
-  if (spec.kind === 'pie' || spec.kind === 'donut') parts.push(...pie(spec, theme, top));
-  else parts.push(...axes(spec, theme, top));
+  if (spec.kind === 'pie' || spec.kind === 'donut') pushAll(parts, pie(spec, theme, top));
+  else pushAll(parts, axes(spec, theme, top));
   return el('svg', { xmlns: SVG_NS, viewBox: `0 0 ${W} ${H}`, width: W * scale, height: H * scale, role: 'img', 'font-family': FONT, 'font-size': 11 }, ...parts);
 }
 

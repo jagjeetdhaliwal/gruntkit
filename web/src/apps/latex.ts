@@ -110,7 +110,7 @@ function renderDocument(doc: LatexDoc): Node[] {
       h('p', { textContent: `${outside.length === 1 ? 'One thing' : `${outside.length} things`} in this source ${outside.length === 1 ? 'is' : 'are'} outside the subset this preview understands. ${outside.length === 1 ? 'It is' : 'They are'} marked where ${outside.length === 1 ? 'it appears' : 'they appear'} and not typeset:` }),
       h('ul', {}, ...outside.map((problem) => h('li', { textContent: `Line ${problem.line}: ${problem.message}` })))));
   }
-  out.push(...blockNodes(doc.blocks));
+  for (const node of blockNodes(doc.blocks)) out.push(node);
   if (doc.footnotes.length > 0) {
     out.push(h('ol', { className: 'lx-footnotes' }, ...doc.footnotes.map((content) => h('li', {}, ...inlineNodes(content)))));
   }

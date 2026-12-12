@@ -71,3 +71,15 @@ test('pdf-linearize uses only the part of a password a PDF reader reads', async 
   const out = await call('pdf-linearize', { input: pdf, password: 'abcdefghij'.repeat(10_000) });
   assert.equal((out.data as { linearized: boolean }).linearized, true);
 });
+
+test('large input is appended without spreading it into call arguments', async () => {
+  // Each of these spread an input-sized list into push(...) or fromCodePoint(...), which overflows
+  // the call stack past some 100,000 items.
+  const n = 300_000;
+  const list = JSON.stringify(Array.from({ length: n }, (_, i) => i));
+  assert.equal(((await call('json-path', { input: list, path: '$[*]' })).data as { count: number }).count, n);
+  const code = `\`\`\`\n${'x\n'.repeat(n)}\`\`\`\n`;
+  assert.equal((await call('markdown-formatter', { input: code })).text.split('\n').filter((l) => l === 'x').length, n);
+  const pre = `<pre>${'y\n'.repeat(n)}</pre>`;
+  assert.equal((await call('html-to-markdown', { input: pre })).text.split('\n').filter((l) => l === 'y').length, n);
+});

@@ -4,6 +4,7 @@ import { cellContent, checkPage, cleanBlocks, formatCounter, makeStyle, pagePara
 import type { Align, Block, CounterKind, Span, TableBlock, TableCell, TextBlock } from './layout.ts';
 import { OfficePackage, child, descend, elements, find, isEl, mediaFile, relOfType, textOf, toggle } from './xml.ts';
 import type { Relationship, XmlEl } from './xml.ts';
+import { pushAll } from '../extremes.ts';
 
 // Word documents: the text and structure of word/document.xml as paragraphs, lists, tables and
 // images. Nothing of Word's page layout is reproduced.
@@ -224,12 +225,12 @@ class Reader {
     for (const node of container.children) {
       if (!isEl(node)) continue;
       switch (node.name) {
-        case 'w:p': out.push(...this.paragraph(node)); break;
+        case 'w:p': pushAll(out, this.paragraph(node)); break;
         case 'w:tbl': out.push(this.table(node)); break;
-        case 'w:sdt': { const content = child(node, 'w:sdtContent'); if (content) out.push(...this.blocks(content)); break; }
-        case 'w:ins': case 'w:moveTo': case 'w:customXml': case 'w:smartTag': out.push(...this.blocks(node)); break;
+        case 'w:sdt': { const content = child(node, 'w:sdtContent'); if (content) pushAll(out, this.blocks(content)); break; }
+        case 'w:ins': case 'w:moveTo': case 'w:customXml': case 'w:smartTag': pushAll(out, this.blocks(node)); break;
         case 'w:del': case 'w:moveFrom': this.counts.deletedRuns++; break;
-        case 'mc:AlternateContent': { const pick = child(node, 'mc:Choice') ?? child(node, 'mc:Fallback'); if (pick) out.push(...this.blocks(pick)); break; }
+        case 'mc:AlternateContent': { const pick = child(node, 'mc:Choice') ?? child(node, 'mc:Fallback'); if (pick) pushAll(out, this.blocks(pick)); break; }
         case 'm:oMathPara': case 'm:oMath': this.counts.equations++; out.push({ kind: 'text', spans: [{ text: '[equation]', italic: true }] }); break;
         default: break; // Section properties, bookmarks and other markers.
       }
@@ -275,7 +276,7 @@ class Reader {
         out.push(block);
         first = false;
       }
-      out.push(...piece.images);
+      pushAll(out, piece.images);
       if (piece.breakAfter) out.push({ kind: 'pageBreak' });
     }
     // A section that ends in this paragraph starts a new page unless it is continuous.
@@ -478,7 +479,7 @@ export function readDocx(file: FileData): { blocks: Block[]; counts: DocxCounts 
     const firstText = content.find((block): block is TextBlock => block.kind === 'text');
     if (firstText && firstText.marker === undefined) { firstText.marker = label; firstText.indent = 30; } else content.unshift({ kind: 'text', spans: [{ text: ' ' }], marker: label, indent: 30 });
     for (const block of content) if (block.kind === 'text' && block !== firstText) block.indent = Math.max(block.indent ?? 0, 30);
-    noteBlocks.push(...content);
+    pushAll(noteBlocks, content);
   }
   if (noteBlocks.length > 0) blocks.push({ kind: 'rule' }, { kind: 'text', spans: [{ text: 'Notes' }], heading: 3 }, ...noteBlocks);
   reader.counts.notes = reader.noteOrder.length;

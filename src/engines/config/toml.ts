@@ -1,5 +1,6 @@
 import { ToolError } from '../../registry.ts';
 import { isObject, setOwn } from '../data/json-tools.ts';
+import { pushAll } from '../extremes.ts';
 
 // TOML 1.0, read and written.
 //
@@ -351,7 +352,7 @@ function writeTable(table: Record<string, unknown>, path: string[], out: string[
   if (plain.length) {
     if (out.length) out.push('');
     if (path.length) out.push(`[${path.map(tomlKey).join('.')}]`);
-    out.push(...plain);
+    pushAll(out, plain);
   }
   for (const [k, v] of nested) {
     const next = [...path, k];
@@ -371,7 +372,7 @@ function writeTable(table: Record<string, unknown>, path: string[], out: string[
       // writeTable adds a [header] for the item's own pairs; drop it, the [[ ]] line is the header.
       const header = `[${next.map(tomlKey).join('.')}]`;
       if (inner[0] === header) inner.shift();
-      out.push(...inner);
+      pushAll(out, inner);
     }
   }
 }

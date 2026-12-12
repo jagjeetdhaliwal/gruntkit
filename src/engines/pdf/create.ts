@@ -4,6 +4,7 @@ import { ToolError, type Engine, type FileData, type Param } from '../../registr
 import { Flow, type Run } from './flow.ts';
 import { PAPER, PAPER_NAMES, assertWinAnsi, checkNumber, drawOriented, embedFamily, embedImage, imageOrientation, newPdf, pdfResult, plural, round2, stem, swapsSides } from './util.ts';
 import type { FontSet } from './util.ts';
+import { pushAll } from '../extremes.ts';
 
 // Building PDFs from images, plain text and a stated subset of Markdown.
 
@@ -192,7 +193,7 @@ export function parseInline(text: string, fonts: Fonts, size: number, style: Inl
       const match = /^\[([^\]]+)\]\(([^)\s]*)(?:\s+"[^"]*")?\)/.exec(text.slice(i));
       if (match) {
         flush();
-        runs.push(...parseInline(match[1]!, fonts, size, style));
+        pushAll(runs, parseInline(match[1]!, fonts, size, style));
         if (match[2] && match[2] !== match[1]) plain += ` (${match[2]})`;
         i += match[0].length;
         continue;
@@ -211,7 +212,7 @@ export function parseInline(text: string, fonts: Fonts, size: number, style: Inl
       if (close !== -1) {
         flush();
         const inner = text.slice(i + length, close);
-        runs.push(...parseInline(inner, fonts, size, { ...style, bold: style.bold || length >= 2, italic: style.italic || length === 1 || length === 3 }));
+        pushAll(runs, parseInline(inner, fonts, size, { ...style, bold: style.bold || length >= 2, italic: style.italic || length === 1 || length === 3 }));
         i = close + length;
         continue;
       }

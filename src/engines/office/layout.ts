@@ -5,6 +5,7 @@ import { ToolError, type FileData, type Param } from '../../registry.ts';
 import { Flow, wrapRuns, type Run } from '../pdf/flow.ts';
 import { PAPER, PAPER_NAMES, checkNumber, embedFamily, embedImage, type FontFamily, type FontSet } from '../pdf/util.ts';
 import { NO_REACH, reach, resolveBorder, runsThrough, sameBorder, strokeEdge, visible, type BorderSide, type Borders, type Joint, type Reach, type Side } from './borders.ts';
+import { pushAll } from '../extremes.ts';
 
 // Block layout shared by the document converters: styled paragraphs with list markers, tables that
 // split across pages, images, rules and page breaks, drawn with the built-in PDF fonts. Page
@@ -345,8 +346,8 @@ export function cellContent(blocks: Block[], keepTables = false): TableCell['con
           if (index > 0) line.push({ text: ' | ' });
           cell.content.forEach((item, k) => {
             if (k > 0) line.push({ text: ' ' });
-            if (Array.isArray(item)) line.push(...item.map((span) => ({ ...span, text: span.text.replace(/\n/g, ' ') })));
-            else if (item.kind === 'table') line.push(...flatText(item));
+            if (Array.isArray(item)) pushAll(line, item.map((span) => ({ ...span, text: span.text.replace(/\n/g, ' ') })));
+            else if (item.kind === 'table') pushAll(line, flatText(item));
             else out.push(item);
           });
         });
@@ -366,8 +367,8 @@ function flatText(block: TableBlock): Span[] {
       if (c > 0) out.push({ text: ' | ' });
       cell.content.forEach((item, k) => {
         if (k > 0) out.push({ text: ' ' });
-        if (Array.isArray(item)) out.push(...item.map((span) => ({ ...span, text: span.text.replace(/\n/g, ' ') })));
-        else if (item.kind === 'table') out.push(...flatText(item));
+        if (Array.isArray(item)) pushAll(out, item.map((span) => ({ ...span, text: span.text.replace(/\n/g, ' ') })));
+        else if (item.kind === 'table') pushAll(out, flatText(item));
       });
     });
   });

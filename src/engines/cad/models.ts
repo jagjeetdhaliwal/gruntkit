@@ -7,6 +7,7 @@ import type { OcctMesh } from '../heavy/jobs.ts';
 import { readDxf, drawingSvg } from './dxf.ts';
 import { gltfMesh, readGlb, writeGlb } from './gltf.ts';
 import { measure, sizeText, weld, writeStl, type Mesh } from './mesh.ts';
+import { pushAll } from '../extremes.ts';
 
 const stem = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'model';
 const ext = (name: string) => /\.([^.\\/]+)$/.exec(name)?.[1]?.toLowerCase() ?? '';
@@ -90,7 +91,7 @@ export function cadMesh(model: CadModel): Mesh {
   const triangles: number[] = [];
   for (const m of model.meshes) {
     const base = positions.length / 3;
-    positions.push(...m.attributes.position.array);
+    pushAll(positions, m.attributes.position.array);
     for (const i of m.index.array) triangles.push(base + i);
   }
   return weld({ positions, triangles, name: '' });

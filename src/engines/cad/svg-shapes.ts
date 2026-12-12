@@ -1,6 +1,7 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { ellipse, multiply, numbers, parsePath, parseTransform, parseXml, type Matrix, type Node, type Segment } from '../images/svg-geometry.ts';
 import { measure, weld, writeStl } from './mesh.ts';
+import { pushAll } from '../extremes.ts';
 
 // SVG shapes flattened to outlines in millimetres, then written as a DXF for
 // laser cutters and CNC, or extruded into a solid STL for 3D printing.
@@ -103,7 +104,7 @@ export function svgOutlines(source: string, tolerance = 0.05): { outlines: Outli
       return;
     }
     const segs = shapeSegments(node);
-    if (segs) { outlines.push(...flatten(segs, here, tolerance)); return; }
+    if (segs) { pushAll(outlines, flatten(segs, here, tolerance)); return; }
     if (node.name === 'text' || node.name === 'image' || node.name === 'foreignObject') { skipped.set(node.name, (skipped.get(node.name) ?? 0) + 1); return; }
     for (const child of node.children) walk(child, here, depth + 1);
   };
