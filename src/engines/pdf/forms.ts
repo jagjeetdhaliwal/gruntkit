@@ -1,4 +1,4 @@
-import { PDFArray, PDFCheckBox, PDFDocument, PDFDropdown, PDFNumber, PDFOptionList, PDFRadioGroup, PDFRef, PDFTextField } from 'pdf-lib';
+import { PDFArray, PDFCheckBox, PDFDict, PDFDocument, PDFDropdown, PDFName, PDFNumber, PDFOptionList, PDFRadioGroup, PDFRef, PDFTextField } from 'pdf-lib';
 import type { PDFField, PDFForm } from 'pdf-lib';
 import { need, type Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
@@ -156,12 +156,26 @@ export const pdfAnnotationsExport: Engine = {
 
 interface FieldValue { name: string; type: string; value: string }
 
+/**
+ * Whether a check box is checked. Its value is the /V name (ISO 32000-1 12.7.4.2.3): anything but
+ * /Off is checked, whether or not the widget has an appearance for it. Only a field without /V
+ * falls back to its widgets' appearance state (/AS).
+ */
+function isChecked(field: PDFCheckBox): boolean {
+  const v = field.acroField.V();
+  if (v instanceof PDFName) return v.decodeText() !== 'Off';
+  return field.acroField.getWidgets().some((widget) => {
+    const state = widget.getAppearanceState();
+    return state !== undefined && state.decodeText() !== 'Off';
+  });
+}
+
 function readFields(form: PDFForm): FieldValue[] {
   const out: FieldValue[] = [];
   for (const field of form.getFields()) {
     const name = field.getName();
     if (field instanceof PDFTextField) out.push({ name, type: 'text', value: field.getText() ?? '' });
-    else if (field instanceof PDFCheckBox) out.push({ name, type: 'checkbox', value: field.isChecked() ? 'true' : 'false' });
+    else if (field instanceof PDFCheckBox) out.push({ name, type: 'checkbox', value: isChecked(field) ? 'true' : 'false' });
     else if (field instanceof PDFRadioGroup) out.push({ name, type: 'radio', value: field.getSelected() ?? '' });
     else if (field instanceof PDFDropdown) out.push({ name, type: 'dropdown', value: field.getSelected().join('; ') });
     else if (field instanceof PDFOptionList) out.push({ name, type: 'list', value: field.getSelected().join('; ') });
@@ -169,8 +183,51 @@ function readFields(form: PDFForm): FieldValue[] {
   return out;
 }
 
+/**
+ * Refuses a field tree that loops (a field among its own /Kids, or a /Parent chain that comes
+ * back on itself): pdf-lib walks both by recursion and would overflow the stack.
+ */
+function checkFieldTree(doc: PDFDocument, file: FileData): void {
+  const acroForm = dictOf(resolve(doc, doc.catalog.get(key('AcroForm'))));
+  const fields = acroForm ? resolve(doc, acroForm.get(key('Fields'))) : undefined;
+  if (!(fields instanceof PDFArray)) return;
+  const loop = (): never => { throw new ToolError(`The form in ${file.name} could not be read; its field tree loops back on itself (a field is listed among its own kids or parents)`); };
+  const kidsOf = (dict: PDFDict): PDFDict[] => {
+    const kids = resolve(doc, dict.get(key('Kids')));
+    if (!(kids instanceof PDFArray)) return [];
+    return Array.from({ length: kids.size() }, (_, i) => dictOf(resolve(doc, kids.get(i)))).filter((d): d is PDFDict => d !== undefined);
+  };
+  // Depth-first, without recursion: a kid that is still open on the current path closes a loop.
+  const done = new Set<PDFDict>();
+  const open = new Set<PDFDict>();
+  const roots = Array.from({ length: fields.size() }, (_, i) => dictOf(resolve(doc, fields.get(i)))).filter((d): d is PDFDict => d !== undefined);
+  for (const root of roots) {
+    if (done.has(root)) continue;
+    const stack: { dict: PDFDict; kids: PDFDict[]; next: number }[] = [{ dict: root, kids: kidsOf(root), next: 0 }];
+    open.add(root);
+    while (stack.length) {
+      const top = stack[stack.length - 1]!;
+      const kid = top.kids[top.next++];
+      if (!kid) { open.delete(top.dict); done.add(top.dict); stack.pop(); continue; }
+      if (open.has(kid)) loop();
+      if (done.has(kid)) continue;
+      open.add(kid);
+      stack.push({ dict: kid, kids: kidsOf(kid), next: 0 });
+    }
+  }
+  // Every /Parent chain must end.
+  for (const dict of done) {
+    const parents = new Set<PDFDict>([dict]);
+    for (let parent = dictOf(resolve(doc, dict.get(key('Parent')))); parent; parent = dictOf(resolve(doc, parent.get(key('Parent'))))) {
+      if (parents.has(parent)) loop();
+      parents.add(parent);
+    }
+  }
+}
+
 async function openForm(file: FileData): Promise<{ doc: PDFDocument; form: PDFForm }> {
   const doc = await loadPdf(file);
+  checkFieldTree(doc, file);
   try {
     return { doc, form: doc.getForm() };
   } catch {

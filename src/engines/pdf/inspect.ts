@@ -398,6 +398,9 @@ export const pdfSize: Engine = {
         const ref = dict.get(key(name));
         if (ref instanceof PDFRef) fontFiles.add(ref);
       }
+      // A Type 3 font draws its glyphs with content streams of its own (CharProcs): font data too.
+      const charProcs = nameOf(doc, dict.get(key('Subtype'))) === 'Type3' ? dictOf(resolve(doc, dict.get(key('CharProcs')))) : undefined;
+      for (const value of charProcs?.values() ?? []) if (value instanceof PDFRef) fontFiles.add(value);
     });
     for (const page of doc.getPages()) {
       const raw = page.node.get(key('Contents'));

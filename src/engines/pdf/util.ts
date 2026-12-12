@@ -1,7 +1,8 @@
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFStream, PDFString, StandardFonts, rgb } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFStream, PDFString, StandardFonts, concatTransformationMatrix, drawObject, popGraphicsState, pushGraphicsState, rgb } from 'pdf-lib';
 import type { PDFFont, PDFImage, PDFObject, PDFPage, RGB } from 'pdf-lib';
 import { MAX_SURFACE_PIXELS, need, type Platform } from '../../platform.ts';
 import { ToolError, type FileData, type Param } from '../../registry.ts';
+import { jpegOrientation } from '../images/formats.ts';
 
 // Shared helpers for the PDF engines: loading with clear errors, page
 // selections, output naming, page geometry and the WinAnsi text check.
@@ -366,6 +367,37 @@ export function isolateContent(doc: PDFDocument, page: PDFPage): void {
 
 const startsWith = (bytes: Uint8Array, magic: readonly number[]): boolean => magic.every((value, i) => bytes[i] === value);
 
+/** The EXIF orientation (1 to 8) of a JPEG, 1 for anything else: how its stored pixels turn to show it upright. */
+export const imageOrientation = (file: FileData): number =>
+  (startsWith(file.bytes, [0xff, 0xd8, 0xff]) ? jpegOrientation(file.bytes)?.orientation : undefined) ?? 1;
+
+/** Orientations 5 to 8 turn the picture a quarter turn, so its upright width is its stored height. */
+export const swapsSides = (orientation: number): boolean => orientation >= 5 && orientation <= 8;
+
+/**
+ * Draw an image upright in a box (its upright width and height, in points), applying an EXIF
+ * orientation with the image's transformation matrix: the stored pixels, a JPEG's included, are
+ * embedded unchanged.
+ */
+export function drawOriented(page: PDFPage, image: PDFImage, orientation: number, box: Box): void {
+  // Where a point of the stored image lands on the upright one, both measured 0-1 from the top left (EXIF 2.32, tag 0x0112).
+  const turn: Record<number, (s: number, t: number) => [number, number]> = {
+    1: (s, t) => [s, t], 2: (s, t) => [1 - s, t], 3: (s, t) => [1 - s, 1 - t], 4: (s, t) => [s, 1 - t],
+    5: (s, t) => [t, s], 6: (s, t) => [1 - t, s], 7: (s, t) => [1 - t, 1 - s], 8: (s, t) => [t, 1 - s],
+  };
+  const upright = turn[orientation] ?? turn[1]!;
+  // PDF draws an image in the unit square, its first row at the top (v = 1).
+  const at = (u: number, v: number): [number, number] => {
+    const [x, y] = upright(u, 1 - v);
+    return [box.x + x * box.width, box.y + (1 - y) * box.height];
+  };
+  const [e, f] = at(0, 0);
+  const [ux, uy] = at(1, 0);
+  const [vx, vy] = at(0, 1);
+  const name = page.node.newXObject('Image', image.ref);
+  page.pushOperators(pushGraphicsState(), concatTransformationMatrix(ux - e, uy - f, vx - e, vy - f, e, f), drawObject(name), popGraphicsState());
+}
+
 /** Embed an image: JPEG and PNG bytes go in as they are; anything else is decoded and re-encoded as PNG. */
 export async function embedImage(doc: PDFDocument, file: FileData, platform: Platform): Promise<PDFImage> {
   const fail = (): never => {
@@ -377,7 +409,9 @@ export async function embedImage(doc: PDFDocument, file: FileData, platform: Pla
     try { return await doc.embedPng(file.bytes); } catch { /* fall through to the decoder */ }
   }
   const graphics = need(platform, 'graphics');
-  const surface = await graphics.decode(file.bytes);
+  // Decode a JPEG's stored pixels on every platform (some decoders apply its EXIF orientation, some do not);
+  // callers that want it upright apply `imageOrientation` themselves, as for an embedded JPEG.
+  const surface = await graphics.decode(jpegOrientation(file.bytes)?.neutral ?? file.bytes);
   if (surface.width * surface.height > MAX_SURFACE_PIXELS) throw new ToolError(`${file.name} is too large (${surface.width} x ${surface.height} pixels)`);
   try {
     return await doc.embedPng(await graphics.encode(surface, 'png'));

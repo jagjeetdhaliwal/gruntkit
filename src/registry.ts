@@ -1,4 +1,4 @@
-import { ToolError, UnsupportedError } from './errors.ts';
+import { pdfjsError, ToolError, UnsupportedError } from './errors.ts';
 import type { Platform } from './platform.ts';
 
 export { ToolError, UnsupportedError };
@@ -149,7 +149,14 @@ export function resolveArgs(tool: Tool, raw: Args = {}): Args {
 }
 
 export async function runTool(tool: Tool, raw: Args = {}, platform: Platform = {}): Promise<ToolResult> {
-  return tool.engine.run(resolveArgs(tool, raw), platform);
+  const args = resolveArgs(tool, raw);
+  try {
+    return await tool.engine.run(args, platform);
+  } catch (error) {
+    // A damaged PDF makes pdf.js throw from wherever it is first read (a page, its text, its drawing):
+    // that is a refusal of the input, even where an engine does not catch it itself.
+    throw pdfjsError(error) ?? error;
+  }
 }
 
 /** True when a tool takes at least one file. */
