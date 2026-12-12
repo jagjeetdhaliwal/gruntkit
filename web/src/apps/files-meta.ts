@@ -23,3 +23,11 @@ export const modelViewerMeta: AppMeta = {
   category: 'files',
   keywords: ['stl viewer', '3d viewer', 'obj viewer', 'glb viewer', 'ply viewer', 'view 3d model', 'gltf viewer'],
 };
+
+export const stepViewerMeta: AppMeta = {
+  id: 'step-viewer',
+  name: 'STEP and IGES Viewer',
+  description: 'Open a STEP or IGES CAD model in your browser and turn it around in 3D, with its size, volume and a closed-surface check.',
+  category: 'files',
+  keywords: ['step viewer', 'stp viewer', 'iges viewer', 'open step file', 'view stp online', 'cad viewer', 'step file viewer'],
+};

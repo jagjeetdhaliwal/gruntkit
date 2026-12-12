@@ -10,6 +10,7 @@ import { lookup } from './entries.ts';
 import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION } from './media-info.ts';
 import { DJVUJS_SOURCE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
 import { PANDOC_SOURCE, PANDOC_VERSION } from '../../src/engines/pandoc/version.ts';
+import { heavyNotice } from './heavy-notices.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
 import { ICONS } from './views.ts';
@@ -399,7 +400,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         h('pre', { className: 'cli agent-cli' }, agentCode),
         tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : '',
         usesPandoc(tool) ? pandocNotice() : '',
-        tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : ''),
+        tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : '',
+        heavyNotice(tool.engine.id)),
       related(pageId, tool.id)),
     staticDetails(pageId),
   );

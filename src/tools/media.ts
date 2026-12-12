@@ -7,6 +7,7 @@ import { mediaInspect } from '../engines/media/inspect.ts';
 import { frequencyToNote } from '../engines/media/notes.ts';
 import { audio8d, audioEqualizer, audioMetadata, audioMix, audioReverb, audioSplit, voiceChanger } from '../engines/media/effects.ts';
 import { midiToWav } from '../engines/media/midi.ts';
+import { midiToAudio, noiseReduction } from '../engines/media/heavy-audio.ts';
 import { bitrateCalc, bpmDetect, chordFinder, keyDetect } from '../engines/media/music.ts';
 import { extractSubtitles, subtitleConvert, subtitleMerge, subtitleShift, subtitleToText } from '../engines/media/subtitles.ts';
 import {
@@ -176,6 +177,9 @@ export const mediaTools: Tool[] = [
   defineTool(midiToWav, { id: 'midi-to-wav', name: 'MIDI to WAV', category: 'media',
     description: 'Play a MIDI file through a simple built-in synthesiser and save it as WAV: tempo changes, instruments by family, volume, pan and drums; transpose and speed up or slow down.',
     keywords: ['midi to wav', 'midi to audio', 'play midi', 'mid file', 'midi converter', 'midi synth'] }),
+  defineTool(midiToAudio, { id: 'midi-to-mp3', name: 'MIDI to MP3 (SoundFont)', category: 'media',
+    description: `Render a MIDI file with real instrument samples from a General MIDI SoundFont (FluidR3Mono, MIT) and save it as MP3, WAV, FLAC, M4A or Ogg Opus. ${FFMPEG}`,
+    keywords: ['midi to mp3', 'midi to wav', 'soundfont', 'sf2', 'render midi', 'midi to audio', 'general midi', 'midi synthesizer'] }),
   defineTool(bitrateCalc, { id: 'bitrate-calculator', name: 'Bitrate and File Size Calculator', category: 'media',
     description: 'Work out the video bit rate that fits a file-size limit (such as 25 MB) over a length, or the file size that given bit rates make, with audio and container overhead.',
     keywords: ['bitrate calculator', 'video bitrate', 'file size calculator', 'kbps', 'mb per minute', '25mb', 'upload limit'] }),
@@ -231,6 +235,9 @@ export const mediaTools: Tool[] = [
   defineTool(videoBoomerang, { id: 'boomerang-video', name: 'Boomerang Video Maker', category: 'media',
     description: `Make a boomerang: a short clip played forwards then backwards, looped a few times, a little faster and without sound. ${FFMPEG}`,
     keywords: ['boomerang', 'boomerang video', 'reverse loop', 'forward and backward', 'ping pong loop'] }),
+  defineTool(noiseReduction, { id: 'noise-reduction', name: 'Audio Noise Reduction', category: 'media',
+    description: `Remove background noise, hiss and hum from speech recordings with RNNoise, a small neural network, keeping the voice; choose the strength and output format. ${FFMPEG}`,
+    keywords: ['noise reduction', 'remove background noise', 'denoise audio', 'rnnoise', 'clean up voice', 'remove hiss', 'podcast noise'] }),
   defineTool(videoDenoise, { id: 'video-denoise', name: 'Video Denoiser', category: 'media',
     description: `Reduce grain and noise in a video, such as low-light phone footage, with a light, medium or strong 3D denoiser. ${FFMPEG}`,
     keywords: ['denoise video', 'reduce video noise', 'grainy video', 'low light video', 'video noise reduction'] }),

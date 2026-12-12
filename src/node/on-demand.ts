@@ -31,6 +31,11 @@ export const ON_DEMAND: Record<string, Pinned> = {
   'harper.js': { version: '3.2.0', integrity: 'sha512-TDsvGAavw1G0tDNzAkzDkv2Q/Z0kRSXgA4cJepdiiqJ9AJH2dr68D40W7W5uKiskZES/u3mjfgIdOEXVZCdhtA==', needs: ['fflate'], about: 'the grammar checker' },
   'fflate': { version: '0.8.4', integrity: 'sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==', about: 'the grammar checker' },
   '@browsermt/bergamot-translator': { version: '0.4.9', integrity: 'sha512-bNuuCwM/JnsIYQCKXcYKFT4Qc5vLMoB8Nbvz8ReIgs7xzebK8Sa+R8iEK8mLvNBe/WaZ6zrPaUQilLsRT/ea8Q==', about: 'the offline translator' },
+  'assimpjs': { version: '0.0.10', integrity: 'sha512-iY8M+eQzdCvfSkdduj6sPmIbP2fIn40PK6JRrAMxBawL3tHG6Mm0qvitkxB3ZoFBug5o7IdbzQK+jujZTopGPQ==', about: 'FBX and other 3D models' },
+  'occt-import-js': { version: '0.0.23', integrity: 'sha512-RFfYQXYFX5C1mB1Aywm0ShcUKzXOr/VzTnlzhBSDJOR6YCAPt1HYCzeXWg1vwwjn/cUxwqRNhhtf1dlewoZYCQ==', about: 'STEP and IGES CAD files' },
+  '@jitsi/rnnoise-wasm': { version: '0.2.1', integrity: 'sha512-iEj77www43pS2Yq+cfLZb+hFuI7L5ccisBzzPMcOjjLsG4/LAlkD1CY58/8gc84nHdLBGmD/OPIWGnvYnXvB0A==', about: 'speech noise reduction' },
+  'spessasynth_core': { version: '4.4.12', integrity: 'sha512-/22ca0JyT6nGe8lF4hdg0WoHlzkJyM+Yu6jWjuKxk/UcgQF2OCpbC4tZs1g5OTAjBcMeUmoKIFfYQ2wAokETew==', needs: ['fflate', 'stb-vorbis'], about: 'MIDI with a SoundFont' },
+  'stb-vorbis': { version: '0.0.7', integrity: 'sha512-OsD8Vm9EcStsiYGUBSqJ88gBPwDYR1Uv57bV/KZhu6Li1kzjm0fO+iiTkm79bZ1L2I/z6IrA1wkWHu3xQYY7Hw==', about: 'the MIDI synthesiser' },
   '@neslinesli93/qpdf-wasm': { version: '0.3.1', integrity: 'sha512-pN6wK7JSq66dtmFpncxPAvuOrILm+sdrm1SI8ZKMCl3TSKKHQeCXoes4p8gXNez8dpEhZ0st+qeN4tLbeCm3kw==', about: 'fast web view PDFs' },
 };
 
@@ -48,7 +53,7 @@ const installedAt = (name: string) => join(librariesDir(), 'node_modules', ...na
 const stamp = (name: string) => join(installedAt(name), '.gruntkit-integrity');
 
 /** Unpacks an npm tarball's files (each under "package/") into `dir`, refusing any path that would leave it. */
-function untar(tar: Uint8Array, dir: string): void {
+export function untar(tar: Uint8Array, dir: string): void {
   const text = (from: number, length: number) => new TextDecoder().decode(tar.subarray(from, from + length)).replace(/\0.*$/s, '');
   let offset = 0;
   let longName: string | undefined;

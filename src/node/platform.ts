@@ -8,6 +8,7 @@ import { fetchPwnedRange } from '../engines/convert/pwned.ts';
 import { cachedRates, fetchRates } from '../engines/money/rates-fetch.ts';
 import { nodeLibraries } from './libraries.ts';
 import { nodeMedia } from './media.ts';
+import { nodeHeavy } from './heavy.ts';
 import { nodePandoc } from './pandoc.ts';
 import { typescriptCheck } from './typescript.ts';
 import { nodeSymbolic } from './symbolic.ts';
@@ -103,7 +104,9 @@ export function nodePlatform(): Promise<Platform> {
     const spellDictionary = nodeSpellDictionary;
     // Offline translation runs bergamot-translator in a worker thread when the models have been downloaded.
     const translator = nodeTranslator();
-    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator };
+    // Assimp, Open CASCADE, LibreDWG, RNNoise and SpessaSynth run in a worker thread, loaded when a tool first needs one.
+    const heavy = nodeHeavy();
+    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator, heavy };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;
