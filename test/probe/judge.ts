@@ -21,7 +21,7 @@ const lines = (text: string, count = 3) => text.split('\n').slice(0, count).join
 
 /** A refusal message that would confuse whoever reads it. */
 export function garbled(message: string): boolean {
-  return message.trim().length < 6 || /\[object Object\]|Cannot read propert|is not a function|is not iterable|Maximum call stack|\bundefined is not\b/.test(message);
+  return message.trim().length < 6 || /\[object Object\]|Cannot read propert|is not a function$|is not a function \(|is not iterable|Maximum call stack|\bundefined is not\b/.test(message);
 }
 
 /** NaN, undefined and the like in the output, when the input did not contain them. */
@@ -34,10 +34,16 @@ export function oddOutput(text: string, data: unknown, args: Record<string, unkn
   return `output contains "${match[0]}": …${output.slice(at, match.index + 60).replace(/\s+/g, ' ')}…`;
 }
 
-export async function judge(test: ProbeCase, outcome: Outcome, platform: Platform, options: { noData?: boolean } = {}): Promise<Judged> {
+/**
+ * `noData`: the layer returns no `data` (MCP, the page). `noFileType`: files come back from disk, where only
+ * the name says what they are, so the media type the tool gave them is not checked (the engine layer does).
+ * `trusted`: the expectation was written with the tool (a worked example), so words like "undefined" in the
+ * output are meant.
+ */
+export async function judge(test: ProbeCase, outcome: Outcome, platform: Platform, options: { noData?: boolean; noFileType?: boolean; trusted?: boolean } = {}): Promise<Judged> {
   if (outcome.kind === 'not-applicable') return { verdict: 'skipped', detail: outcome.reason };
   if (outcome.kind === 'crash') return { verdict: 'crash', detail: lines(outcome.detail), answered: false };
-  const { expect } = test;
+  const expect = options.noFileType && test.expect?.files ? { ...test.expect, files: { ...test.expect.files, type: undefined } } : test.expect;
   if (outcome.kind === 'refused') {
     const { message, unsupported } = outcome;
     // A missing capability skips, unless that very refusal is what the case expects.
@@ -57,6 +63,6 @@ export async function judge(test: ProbeCase, outcome: Outcome, platform: Platfor
   } else if (test.outcome === 'refused') {
     return { verdict: 'wrong', detail: `answered where a refusal was expected: ${lines(result.text)}`, answered: true };
   }
-  const odd = oddOutput(result.text, result.data, test.args);
+  const odd = options.trusted ? undefined : oddOutput(result.text, result.data, test.args);
   return odd ? { verdict: 'suspicious', detail: odd, answered: true } : { verdict: 'pass', answered: true };
 }

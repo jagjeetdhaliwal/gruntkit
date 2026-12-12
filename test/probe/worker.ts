@@ -52,7 +52,7 @@ async function runCase(job: Job, test: ProbeCase): Promise<CaseRun> {
   } catch (error) {
     outcome = { kind: 'not-applicable', reason: `the case's arguments could not be built: ${describeError(error)}` };
   }
-  let judged = await judge(test, outcome, platform);
+  let judged = await judge(test, outcome, platform, { trusted: job.origin === 'examples' });
   if (test.then && judged.verdict === 'pass' && outcome.kind === 'answer') judged = await secondStep(job, test, outcome.result, platform);
   return { tool: job.tool, layer: 'engine', caseId: test.id, kind: test.kind, title: test.title, origin: job.origin, ...judged, ms: Math.round(performance.now() - started) };
 }

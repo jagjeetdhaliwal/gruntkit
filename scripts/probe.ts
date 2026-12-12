@@ -52,6 +52,13 @@ const caseFile = (id: string): CaseFile | undefined => {
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined;
 };
 
+/** Heavy tools (models, big libraries, media) get 120 s a case unless the case says otherwise. */
+function slow(id: string): boolean {
+  const tool = getTool(id)!;
+  return HEAVY.has(id) || /audio|video|media|model|pdf|image|photo|ocr|translate|speech|spell|grammar|midi|vocal|depth|inpaint|background|denoise|colori[sz]e|alt-text|upscale/.test(id) || tool.engine.outputsFiles === true;
+}
+const withTime = (job: Job): Job => (slow(job.tool) ? { ...job, cases: job.cases.map((test) => ({ timeoutMs: 120_000, ...test })) } : job);
+
 /** A few fuzz cases per tool for the slower layers: the plain ones first, then a spread of the rest. */
 function sample(job: Job, n: number): Job {
   if (job.origin !== 'fuzz' || job.cases.length <= n) return job;
@@ -78,6 +85,7 @@ async function run(jobs: Job[], testedBy: Record<string, string | undefined> = {
   };
   // The engine runs first; what it skips (a missing capability) is not retried on the other layers.
   const skip = new Set<string>();
+  jobs = jobs.map(withTime);
   for (const layer of LAYERS.filter((name) => layers.includes(name))) {
     const layerStart = Date.now();
     const layerJobs = layer === 'engine' ? jobs : jobs.map((job) => sample(job, Number(option('sample') ?? 6)));
@@ -108,11 +116,7 @@ switch (command) {
   case 'fuzz': {
     const ids = chosen();
     // Heavy tools (models, big libraries) get more time per case.
-    const jobs = ids.map((id): Job => {
-      const tool = getTool(id)!;
-      const slow = HEAVY.has(id) || /audio|video|media|model|pdf|image|ocr|translate|speech|midi|vocal|depth|inpaint|background|denoise|colori[sz]e|alt-text/.test(id) || tool.engine.outputsFiles;
-      return { tool: id, origin: 'fuzz', cases: fuzzCases(tool).map((test) => (slow ? { ...test, timeoutMs: 120_000 } : test)) };
-    });
+    const jobs = ids.map((id): Job => ({ tool: id, origin: 'fuzz', cases: fuzzCases(getTool(id)!) }));
     await run(jobs);
     break;
   }

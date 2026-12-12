@@ -164,7 +164,7 @@ export async function runViaAdapter(layer: Extract<Layer, 'cli' | 'mcp'>, jobs: 
           if (session) { await session.close(); session = await startMcp(); }
           continue;
         }
-        const judged = await judge(test, outcome!, platform, { noData: layer === 'mcp' });
+        const judged = await judge(test, outcome!, platform, { noData: layer === 'mcp', noFileType: true, trusted: job.origin === 'examples' });
         finish({ ...base, ...judged, ms: Math.round(performance.now() - started) });
         // The MCP server may have died with the case; start a new one if so.
         if (session && judged.verdict === 'crash' && /closed|EPIPE|not connected/i.test(judged.detail ?? '')) { await session.close(); session = await startMcp(); }

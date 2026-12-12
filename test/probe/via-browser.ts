@@ -74,7 +74,7 @@ export async function runViaBrowser(layer: BrowserLayer, jobs: Job[], options: O
           page = await openProbe(browser, port);
           continue;
         }
-        finish({ ...base, ...(await judge(test, toOutcome(reply), platform)), ms });
+        finish({ ...base, ...(await judge(test, toOutcome(reply), platform, { trusted: job.origin === 'examples' })), ms });
         if (reply.kind === 'crash' && reply.detail.startsWith('the page failed')) {
           await page.close().catch(() => {});
           page = await openProbe(browser, port);

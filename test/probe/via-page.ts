@@ -133,7 +133,7 @@ export async function runViaPage(jobs: Job[], options: Options = {}): Promise<Ca
         }
         const ms = Math.round(performance.now() - started);
         if (outcome === 'hang') finish({ ...base, verdict: 'hang', detail: `the page showed no result within ${limit / 1000} s`, ms });
-        else finish({ ...base, ...(await judge(test, outcome, platform, { noData: true })), ms });
+        else finish({ ...base, ...(await judge(test, outcome, platform, { noData: true, trusted: job.origin === 'examples' })), ms });
       }
     }
   } finally {
