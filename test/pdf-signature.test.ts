@@ -80,14 +80,15 @@ test('PAdES leaves out the signing-time attribute; adbe.pkcs7.detached carries i
   assert.match((await verify(file)).signatures[0]!.signingTimeSource!, /signing-time attribute/);
 });
 
-test('a second signature keeps the first one intact and reports the later change', async () => {
+test('a second signature keeps the first one valid and reports the later change', async () => {
   const first = (await sign({ input: await sample(), selfSigned: true, name: 'First Person' })).file;
   const { result, file } = await sign({ input: first, certificate: rsaP12, password: 'test-pass', visible: true });
   assert.match(result.text, /1 earlier signature/);
   const { signatures } = await verify(file);
   assert.equal(signatures.length, 2);
   assert.equal(signatures[0]!.field, 'Signature1');
-  assert.equal(signatures[0]!.integrity, 'intact');
+  assert.equal(signatures[0]!.integrity, 'changed-after-signing');
+  assert.equal(signatures[0]!.signatureValid, true);
   assert.equal(signatures[0]!.coversWholeFile, false);
   assert.ok(signatures[0]!.bytesAfterSignature > 0);
   assert.equal(signatures[1]!.field, 'Signature2');
@@ -98,8 +99,11 @@ test('a second signature keeps the first one intact and reports the later change
 test('bytes appended after signing are reported; a changed byte breaks the digest', async () => {
   const { file } = await sign({ input: await sample(), selfSigned: true, name: 'A' });
   const appended = { ...file, bytes: new Uint8Array([...file.bytes, ...new TextEncoder().encode('% appended later\n')]) };
-  const [later] = (await verify(appended)).signatures;
-  assert.equal(later!.integrity, 'intact');
+  const appendedReport = await verify(appended);
+  const [later] = appendedReport.signatures;
+  assert.equal(later!.integrity, 'changed-after-signing');
+  assert.match(appendedReport.text, /0 intact, 0 changed, 1 valid for what it signs but the file was changed after signing/);
+  assert.match(appendedReport.text, /Integrity: the signed part is intact, but the file was CHANGED after signing/);
   assert.equal(later!.coversWholeFile, false);
   assert.equal(later!.bytesAfterSignature, 17);
   const changed = file.bytes.slice();

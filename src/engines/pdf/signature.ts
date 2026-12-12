@@ -616,7 +616,8 @@ interface Report {
   digestAlgorithm?: string;
   digestMatches?: boolean;
   signatureValid?: boolean;
-  integrity: 'intact' | 'changed' | 'unknown';
+  /** "changed-after-signing": what was signed is unchanged, but the file has bytes the signature does not cover (an incremental update, or a later signature). */
+  integrity: 'intact' | 'changed-after-signing' | 'changed' | 'unknown';
   identity: string;
   problems: string[];
 }
@@ -745,7 +746,7 @@ async function checkSignature(bytes: Uint8Array, found: FoundSignature, index: n
   }
   if (cert && signingTime && !Number.isNaN(signingTime.getTime())) report.validAtSigningTime = signingTime >= cert.notBefore && signingTime <= cert.notAfter;
   if (report.digestMatches === false || report.signatureValid === false) report.integrity = 'changed';
-  else if (report.digestMatches && report.signatureValid) report.integrity = 'intact';
+  else if (report.digestMatches && report.signatureValid) report.integrity = report.coversWholeFile ? 'intact' : 'changed-after-signing';
   if (isTimestamp) report.identity = 'time-stamping authority not checked against trusted lists';
   return report;
 }
@@ -772,8 +773,13 @@ function describeReport(r: Report, laterSignatures: number): string[] {
   lines.push(`  Digest (${r.digestAlgorithm ?? 'unknown'}): ${yesNo(r.digestMatches, 'matches the signed content', 'does NOT match: the signed content was changed')}`);
   lines.push(`  Signature: ${yesNo(r.signatureValid, 'cryptographically valid for the certificate\'s public key', 'INVALID for the certificate\'s public key')}`);
   for (const problem of r.problems) lines.push(`  Problem: ${problem}`);
-  const later = !r.coversWholeFile && r.byteRange ? ', with later changes it does not cover' : '';
-  lines.push(`  Integrity: ${r.integrity === 'intact' ? `intact${later}` : r.integrity === 'changed' ? 'CHANGED' : 'could not be determined'}`);
+  const integrity = {
+    intact: 'intact',
+    'changed-after-signing': 'the signed part is intact, but the file was CHANGED after signing: not the whole document is signed',
+    changed: 'CHANGED',
+    unknown: 'could not be determined',
+  }[r.integrity];
+  lines.push(`  Integrity: ${integrity}`);
   lines.push(`  Identity: ${r.identity}`);
   return lines;
 }
@@ -815,7 +821,8 @@ export const pdfVerifySignature: Engine = {
     }
     const tally = (integrity: Report['integrity']) => reports.filter((r) => r.integrity === integrity).length;
     const unknown = tally('unknown');
-    const lines = [`${file.name}: ${plural(reports.length, 'signature')}; ${tally('intact')} intact, ${tally('changed')} changed${unknown ? `, ${unknown} could not be checked` : ''}.`];
+    const changedLater = tally('changed-after-signing');
+    const lines = [`${file.name}: ${plural(reports.length, 'signature')}; ${tally('intact')} intact, ${tally('changed')} changed${changedLater ? `, ${changedLater} valid for what ${changedLater === 1 ? 'it signs' : 'they sign'} but the file was changed after signing` : ''}${unknown ? `, ${unknown} could not be checked` : ''}.`];
     reports.forEach((r, i) => {
       lines.push('');
       lines.push(...describeReport(r, reports.length - i - 1));
