@@ -60,7 +60,7 @@ export const sqlPlayground: WebApp = {
         const shown = set.rows.slice(0, SHOW_ROWS);
         const table = h('table', { className: 'wa-table' },
           h('thead', {}, h('tr', {}, ...set.columns.map((c) => h('th', { scope: 'col', textContent: c })))),
-          h('tbody', {}, ...shown.map((r) => h('tr', {}, ...r.map((v) => h('td', { className: typeof v === 'number' ? 'num' : v === null ? 'null' : '', textContent: cellText(v) }))))));
+          h('tbody', {}, ...shown.map((r) => h('tr', {}, ...r.map((v) => h('td', { className: typeof v === 'number' || typeof v === 'bigint' ? 'num' : v === null ? 'null' : '', textContent: cellText(v) }))))));
         results.append(h('div', { className: 'wa-table-wrap', tabIndex: 0 }, table));
         last = set;
       }
