@@ -549,6 +549,19 @@ test('document generators compute exact totals', async () => {
   }
   assert.ok((await pageTexts(await fileOf('credit-note', { input: '[{"description":"Item","unitPrice":"5"}]' })))[0]!.includes('CREDIT NOTE'));
 
+  // Tabs and line breaks in one-line fields become spaces; in multi-line fields they break the line.
+  const odd = await call('invoice-generator', {
+    input: '[{"description":"Widget\\tblue\\r\\nsecond line","unitPrice":"2"}]',
+    number: 'INV\t7\n8', date: '\n\n\r\n', dueDate: '   \t  ', reference: 'A‑B', taxLabel: 'V\nAT', taxPercent: 10, from: 'Acme\r\nStreet\t1', notes: 'pay\fnow',
+  });
+  assert.equal((odd.data as any).number, 'INV 7 8');
+  const oddText = (await pageTexts(odd.files![0]!))[0]!;
+  for (const part of ['Invoice no.: INV 7 8', 'Reference: A-B', 'Street 1', 'Widget blue', 'second line', 'V AT (10%)', 'pay\nnow']) assert.ok(oddText.includes(part), part);
+  assert.ok(!oddText.includes('Date:') && !oddText.includes('Due date'));
+  const oddSlip = await call('payslip-generator', { input: '[{"description":"Basic","amount":"10"}]', payPeriod: 'Mar\t2026\n', payDate: '\n\n\r\n', employer: 'Co\r\nRoad' });
+  const oddSlipText = (await pageTexts(oddSlip.files![0]!))[0]!;
+  assert.ok(oddSlipText.includes('Pay period: Mar 2026') && !oddSlipText.includes('Pay date') && oddSlipText.includes('Road'));
+
   // A long item list runs onto more pages, with every line present.
   const many = Array.from({ length: 120 }, (_, i) => ({ description: `Line ${i + 1}`, unitPrice: '1.00' }));
   const longInvoice = await call('invoice-generator', { input: JSON.stringify(many) });
@@ -566,7 +579,9 @@ test('document generators compute exact totals', async () => {
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":"1,000"}]' }, /plain decimal/);
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1e21}]' }, /plain decimal/);
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1,"quantity":-1}]' }, /must not be negative/);
-  await rejects('invoice-generator', { input: '[{"description":"商品","unitPrice":1}]' }, /WinAnsi/);
+  await rejects('invoice-generator', { input: '[{"description":"商品","unitPrice":1}]' }, /"description" of item 1 contains "商".*WinAnsi/);
+  await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1}]', number: 'INV\u0001' }, /"number" field contains control character \(U\+0001\)/);
+  await rejects('payslip-generator', { input: '[{"description":"Pay","amount":1}]', payDate: '1 May ☃' }, /"payDate" field contains "☃"/);
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1}]', discountPercent: 101 });
   await rejects('expense-report', { input: '[{"description":"a","amount":"1.005"}]' }, /more than 2 decimal places/);
 });

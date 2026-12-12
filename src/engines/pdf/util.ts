@@ -256,7 +256,7 @@ export function embedFamily(doc: PDFDocument, family: FontFamily): FontSet {
 const charsets = new WeakMap<PDFFont, Set<number>>();
 
 /** Throw a ToolError naming the first character the standard fonts cannot draw. */
-export function assertWinAnsi(font: PDFFont, text: string, what = 'text'): void {
+export function assertWinAnsi(font: PDFFont, text: string, what = 'text', showLine = true): void {
   let set = charsets.get(font);
   if (!set) charsets.set(font, (set = new Set(font.getCharacterSet())));
   let line = 1;
@@ -265,10 +265,36 @@ export function assertWinAnsi(font: PDFFont, text: string, what = 'text'): void 
     const code = ch.codePointAt(0)!;
     if (!set.has(code)) {
       const hex = code.toString(16).toUpperCase().padStart(4, '0');
-      const shown = code < 0x20 || code === 0x7f ? 'control character' : `"${ch}"`;
-      throw new ToolError(`The ${what} contains ${shown} (U+${hex}, line ${line}), which the built-in PDF fonts cannot draw; only Latin text in the Windows-1252 (WinAnsi) set is supported, so remove or replace it`);
+      const shown = code < 0x20 || (code >= 0x7f && code < 0xa0) ? 'control character' : `"${ch}"`;
+      throw new ToolError(`The ${what} contains ${shown} (U+${hex}${showLine ? `, line ${line}` : ''}), which the built-in PDF fonts cannot draw; only Latin text in the Windows-1252 (WinAnsi) set is supported, so remove or replace it`);
     }
   }
+}
+
+/** Characters WinAnsi lacks that have a look-alike it has: typographic spaces and hyphens. */
+const LOOKALIKES: Record<string, string> = {
+  '\u2000': ' ', '\u2001': ' ', '\u2002': ' ', '\u2003': ' ', '\u2004': ' ', '\u2005': ' ', '\u2006': ' ',
+  '\u2008': ' ', '\u2009': ' ', '\u200A': ' ', '\u205F': ' ', '\u3000': ' ',
+  '\u2007': '\u00A0', '\u202F': '\u00A0',
+  '\u2010': '-', '\u2011': '-', '\u2212': '-',
+  '\u200B': '', '\uFEFF': '',
+};
+
+/**
+ * User text made drawable with the standard fonts. Tabs become a space; line breaks (CR, LF,
+ * CRLF, vertical tab, form feed, NEL, U+2028/2029) become "\n" in a multi-line field, or a space
+ * in a one-line field (which is also trimmed); typographic spaces and hyphens become their
+ * WinAnsi look-alikes. Any character still left that the font cannot draw is refused with a
+ * ToolError naming `what` (for example `"number" field`).
+ */
+export function fontText(font: PDFFont, value: unknown, what: string, multiLine = false): string {
+  let text = String(value ?? '')
+    .replace(/\r\n?|[\v\f\u0085\u2028\u2029]/g, '\n')
+    .replace(/\t/g, ' ')
+    .replace(/[\u2000-\u200B\u2010\u2011\u2212\u202F\u205F\u3000\uFEFF]/g, (ch) => LOOKALIKES[ch] ?? ch);
+  if (!multiLine) text = text.replace(/\n/g, ' ').trim();
+  assertWinAnsi(font, text, what, multiLine);
+  return text;
 }
 
 export function parseColor(value: string, label = 'color'): RGB {

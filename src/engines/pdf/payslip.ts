@@ -3,7 +3,7 @@ import type { PDFFont, PDFPage } from 'pdf-lib';
 import { ToolError, type Engine } from '../../registry.ts';
 import { lineCents, parseDec, toCents, type Dec, formatDec } from './documents.ts';
 import { wrapText } from './flow.ts';
-import { PAPER, assertWinAnsi, embedFamily, newPdf, pdfResult } from './util.ts';
+import { PAPER, assertWinAnsi, embedFamily, fontText, newPdf, pdfResult } from './util.ts';
 
 // A payslip for your own staff. It knows no tax rules: every earning and deduction is typed
 // in, and the tool only adds them up, exactly, in whole cents.
@@ -99,19 +99,29 @@ export const payslip: Engine = {
     const gross = earnings.reduce((sum, line) => sum + line.amount, 0n);
     const deducted = deductions.reduce((sum, line) => sum + line.amount, 0n);
     const net = gross - deducted;
-    const currency = String(args.currency).trim();
-    const clean = (text: string) => String(text).replace(/\r\n?/g, '\n').replace(/\t/g, ' ');
-    const details = clean(args.details).split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
+
+    // Every piece of text is checked against the font, field by field, before anything is drawn.
+    const doc = await newPdf();
+    const fonts = embedFamily(doc, 'helvetica');
+    const field = (name: string, multiLine = false) => fontText(fonts.regular, args[name], `"${name}" field`, multiLine);
+    const employer = field('employer', true);
+    const employee = field('employee', true);
+    const detailsText = field('details', true);
+    const payPeriod = field('payPeriod');
+    const payDate = field('payDate');
+    const currency = field('currency');
+    const notesText = field('notes', true);
+    fontText(fonts.bold, title, '"title" field');
+    for (const [label, lines] of [['earnings', earnings], ['deductions', deductions]] as const) {
+      lines.forEach((line, index) => { line.description = fontText(fonts.regular, line.description, `"description" of ${label} line ${index + 1}`); });
+    }
+    assertWinAnsi(fonts.regular, money(-123456789n), 'number format');
+    const details = detailsText.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
       const at = line.indexOf(':');
       return at < 0 ? ['', line] as const : [line.slice(0, at).trim(), line.slice(at + 1).trim()] as const;
     });
 
-    const doc = await newPdf();
-    const fonts = embedFamily(doc, 'helvetica');
-    const everything = [args.employer, args.employee, args.details, args.payPeriod, args.payDate, currency, args.notes, title,
-      ...earnings.map((line) => line.description), ...deductions.map((line) => line.description), money(-123456789n)].map(clean).join('\n');
-    assertWinAnsi(fonts.regular, everything, 'payslip text');
-    doc.setTitle(`${title.charAt(0)}${title.slice(1).toLowerCase()}${args.payPeriod ? ` ${args.payPeriod}` : ''}`);
+    doc.setTitle(`${title.charAt(0)}${title.slice(1).toLowerCase()}${payPeriod ? ` ${payPeriod}` : ''}`);
 
     const [pageWidth, pageHeight] = PAPER[args.pageSize as string]!;
     const margin = 50;
@@ -134,14 +144,14 @@ export const payslip: Engine = {
     // Heading: employer on the left; title, period and date on the right.
     drawRight(title, right, y - 20, fonts.bold, 20);
     let rightY = y - 44;
-    for (const [label, value] of [['Pay period', args.payPeriod], ['Pay date', args.payDate]] as const) {
+    for (const [label, value] of [['Pay period', payPeriod], ['Pay date', payDate]] as const) {
       if (!value) continue;
       drawRight(`${label}: ${value}`, right, rightY, fonts.regular, 10);
       rightY -= 14;
     }
     const half = width / 2 - 10;
     const block = (x: number, startY: number, label: string, text: string): number => {
-      const lines = clean(text).split('\n').map((line) => line.trim()).filter(Boolean);
+      const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
       if (lines.length === 0) return startY;
       let at = startY;
       draw(label.toUpperCase(), x, at, fonts.bold, 8, grey);
@@ -155,9 +165,9 @@ export const payslip: Engine = {
       });
       return at - 10;
     };
-    const leftY = block(margin, y - 12, 'Employer', args.employer);
+    const leftY = block(margin, y - 12, 'Employer', employer);
     y = Math.min(leftY, rightY) - 6;
-    const employeeY = block(margin, y, 'Employee', args.employee);
+    const employeeY = block(margin, y, 'Employee', employee);
     let detailY = y;
     if (details.length) {
       const x = margin + width / 2 + 10;
@@ -231,7 +241,7 @@ export const payslip: Engine = {
     drawRight(`${money(net)}${currency ? ` ${currency}` : ''}`, right - 10, y - 17, fonts.bold, 12);
     y -= 40;
 
-    const notes = clean(args.notes).trim();
+    const notes = notesText.trim();
     if (notes) {
       const lines = wrapText(notes, fonts.regular, 10, width);
       if (y - 14 - Math.min(lines.length, 3) * 13 < margin) nextPage();
@@ -244,7 +254,7 @@ export const payslip: Engine = {
       }
     }
 
-    const slug = String(args.payPeriod).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+    const slug = payPeriod.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
     const asData = (line: Line) => ({
       description: line.description,
       ...(line.hours ? { hours: formatDec(line.hours), rate: formatDec(line.rate!, 2) } : {}),
