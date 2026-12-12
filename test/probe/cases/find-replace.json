@@ -1,0 +1,254 @@
+{
+ "tool": "find-replace",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Expected results from Python re.subn. Open (medium): with CRLF text, ^ in regex mode also matches between CR and LF, so prefixing lines corrupts the line endings (e-line-start). Open: no time limit on user regular expressions (b-redos hangs).",
+ "cases": [
+  {
+   "id": "n-literal-dot",
+   "kind": "normal",
+   "title": "a literal dot is not a wildcard",
+   "args": {
+    "input": "a.b.c",
+    "find": ".",
+    "replace": "-"
+   },
+   "expect": {
+    "text": "a-b-c",
+    "data": {
+     "replacements": 2
+    }
+   },
+   "source": "str.replace"
+  },
+  {
+   "id": "n-ignore-case",
+   "kind": "normal",
+   "title": "case-insensitive literal",
+   "args": {
+    "input": "Cat cat CAT",
+    "find": "cat",
+    "replace": "dog",
+    "caseSensitive": false
+   },
+   "expect": {
+    "text": "dog dog dog",
+    "data": {
+     "replacements": 3
+    }
+   },
+   "source": "Python 3.12 re.subn with re.I"
+  },
+  {
+   "id": "n-groups",
+   "kind": "normal",
+   "title": "regex groups in the replacement",
+   "args": {
+    "input": "me@host you@there",
+    "find": "(\\w+)@(\\w+)",
+    "replace": "$2 at $1",
+    "regex": true
+   },
+   "expect": {
+    "text": "host at me there at you",
+    "data": {
+     "replacements": 2
+    }
+   },
+   "source": "Python 3.12 re.subn"
+  },
+  {
+   "id": "n-first-only",
+   "kind": "normal",
+   "title": "only the first match",
+   "args": {
+    "input": "a a a",
+    "find": "a",
+    "replace": "b",
+    "firstOnly": true
+   },
+   "expect": {
+    "text": "b a a",
+    "data": {
+     "replacements": 1
+    }
+   },
+   "source": "Python 3.12 re.subn count=1"
+  },
+  {
+   "id": "n-whole-word",
+   "kind": "normal",
+   "title": "whole words only",
+   "args": {
+    "input": "cat concat cat. cats",
+    "find": "cat",
+    "replace": "dog",
+    "wholeWord": true
+   },
+   "expect": {
+    "text": "dog concat dog. cats",
+    "data": {
+     "replacements": 2
+    }
+   },
+   "source": "Python 3.12 re.subn with \\b"
+  },
+  {
+   "id": "e-line-start",
+   "kind": "edge",
+   "title": "^ matches at every line start (m flag)",
+   "args": {
+    "input": "x\ny\r\nz",
+    "find": "^",
+    "replace": "> ",
+    "regex": true
+   },
+   "expect": {
+    "text": "> x\n> y\r\n> z",
+    "data": {
+     "replacements": 3
+    }
+   },
+   "source": "ECMAScript m flag: ^ after \\n, \\r and \\r\\n... (after \\r\\n only once)"
+  },
+  {
+   "id": "e-emoji-dot",
+   "kind": "edge",
+   "title": "in Unicode mode . is one code point, so an emoji is replaced once",
+   "args": {
+    "input": "\ud83d\ude00x",
+    "find": ".",
+    "replace": "_",
+    "regex": true
+   },
+   "expect": {
+    "text": "__",
+    "data": {
+     "replacements": 2
+    }
+   },
+   "source": "Python 3.12 re.subn (code points)"
+  },
+  {
+   "id": "e-dollar-literal",
+   "kind": "edge",
+   "title": "outside regex mode $& in the replacement is literal",
+   "args": {
+    "input": "a$b",
+    "find": "$",
+    "replace": "[$&]"
+   },
+   "expect": {
+    "text": "a[$&]b",
+    "data": {
+     "replacements": 1
+    }
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "replace CRLF by LF",
+   "args": {
+    "input": "a\r\nb\r\n",
+    "find": "\r\n",
+    "replace": "\n"
+   },
+   "expect": {
+    "text": "a\nb\n",
+    "data": {
+     "replacements": 2
+    }
+   },
+   "source": "str.replace"
+  },
+  {
+   "id": "e-empty-match",
+   "kind": "edge",
+   "title": "a pattern that can match empty",
+   "args": {
+    "input": "aaa",
+    "find": "a*",
+    "replace": "-",
+    "regex": true
+   },
+   "expect": {
+    "text": "--",
+    "data": {
+     "replacements": 2
+    }
+   },
+   "source": "Python 3.12 re.subn ('--')"
+  },
+  {
+   "id": "e-no-match",
+   "kind": "edge",
+   "title": "nothing to replace",
+   "args": {
+    "input": "abc",
+    "find": "z"
+   },
+   "expect": {
+    "text": "abc",
+    "data": {
+     "replacements": 0
+    }
+   },
+   "source": "str.replace"
+  },
+  {
+   "id": "b-empty-find",
+   "kind": "breaking",
+   "title": "empty find",
+   "args": {
+    "input": "abc",
+    "find": ""
+   },
+   "expect": {
+    "error": "\"find\" is empty"
+   }
+  },
+  {
+   "id": "b-bad-regex",
+   "kind": "breaking",
+   "title": "an unclosed group",
+   "args": {
+    "input": "x",
+    "find": "(",
+    "regex": true
+   },
+   "expect": {
+    "error": "not a valid regular expression"
+   }
+  },
+  {
+   "id": "b-redos",
+   "kind": "breaking",
+   "title": "catastrophic backtracking: ^(a+)+$ on 32 a and a !",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 32
+    },
+    "find": "^(a+)+!?$x",
+    "regex": true
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB of text",
+   "args": {
+    "input": {
+     "repeat": "foo bar ",
+     "times": 125000
+    },
+    "find": "bar",
+    "replace": "baz"
+   },
+   "outcome": "ok"
+  }
+ ]
+}

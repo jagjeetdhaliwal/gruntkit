@@ -1,0 +1,205 @@
+{
+ "tool": "wordle-helper",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Counts compared with an independent Wordle scorer over the decoded ENABLE list (duplicate letters included).",
+ "cases": [
+  {
+   "id": "n-crane",
+   "kind": "normal",
+   "title": "crane bygyb",
+   "args": {
+    "guesses": "crane bygyb",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 11
+    },
+    "contains": [
+     "snarl"
+    ]
+   },
+   "source": "Python: every ENABLE word scored against each guess with the Wordle colouring rules (greens first, then yellows by remaining count)"
+  },
+  {
+   "id": "n-two",
+   "kind": "normal",
+   "title": "two guesses toward cheat",
+   "args": {
+    "guesses": "crane gbyby\nspeed bbgbb",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 4
+    },
+    "contains": [
+     "cheat"
+    ]
+   },
+   "source": "Python: every ENABLE word scored against each guess with the Wordle colouring rules (greens first, then yellows by remaining count)"
+  },
+  {
+   "id": "n-pattern",
+   "kind": "normal",
+   "title": "pattern and absent letters",
+   "args": {
+    "pattern": "?r??e",
+    "absent": "cn",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 76
+    },
+    "contains": [
+     "drive"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "n-green-dup",
+   "kind": "normal",
+   "title": "speed with only the first e green",
+   "args": {
+    "guesses": "speed bbgbb",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 98
+    },
+    "contains": [
+     "cheat"
+    ]
+   },
+   "source": "Python: every ENABLE word scored against each guess with the Wordle colouring rules (greens first, then yellows by remaining count)"
+  },
+  {
+   "id": "e-yellow-dup",
+   "kind": "edge",
+   "title": "geese against other: one yellow e, the other e grey",
+   "args": {
+    "guesses": "geese bybbb",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 801
+    },
+    "contains": [
+     "other"
+    ]
+   },
+   "source": "Python: every ENABLE word scored against each guess with the Wordle colouring rules (greens first, then yellows by remaining count)"
+  },
+  {
+   "id": "e-first-yellow",
+   "kind": "edge",
+   "title": "eerie against hotel: first e yellow, the rest grey",
+   "args": {
+    "guesses": "eerie ybbbb",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 873
+    },
+    "contains": [
+     "hotel"
+    ]
+   },
+   "source": "Python: every ENABLE word scored against each guess with the Wordle colouring rules (greens first, then yellows by remaining count)"
+  },
+  {
+   "id": "e-double-yellow",
+   "kind": "edge",
+   "title": "lolly against allot: two l marks yellow or green mean at least two l",
+   "args": {
+    "guesses": "lolly yygbb",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 5
+    },
+    "contains": [
+     "allot"
+    ]
+   },
+   "source": "Python: every ENABLE word scored against each guess with the Wordle colouring rules (greens first, then yellows by remaining count)"
+  },
+  {
+   "id": "e-upper",
+   "kind": "edge",
+   "title": "upper-case guesses and marks",
+   "args": {
+    "guesses": "CRANE BYGYB",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 11
+    }
+   },
+   "source": "Python: every ENABLE word scored against each guess with the Wordle colouring rules (greens first, then yellows by remaining count)"
+  },
+  {
+   "id": "e-contradiction",
+   "kind": "edge",
+   "title": "contradictory clues give no words",
+   "args": {
+    "guesses": "crane ggggg\ncrane bbbbb",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "Python: every ENABLE word scored against each guess with the Wordle colouring rules (greens first, then yellows by remaining count)"
+  },
+  {
+   "id": "b-bad-marks",
+   "kind": "breaking",
+   "title": "marks that are not g, y or b",
+   "args": {
+    "guesses": "crane gyqqz"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-length",
+   "kind": "breaking",
+   "title": "a six-letter guess for a five-letter word",
+   "args": {
+    "guesses": "cranes bbbbbb"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-length-12",
+   "kind": "breaking",
+   "title": "length 12",
+   "args": {
+    "length": 12,
+    "pattern": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "5,000 guesses",
+   "args": {
+    "guesses": {
+     "repeat": "crane bbbbb\n",
+     "times": 5000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

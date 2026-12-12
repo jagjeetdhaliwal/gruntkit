@@ -1,0 +1,209 @@
+{
+ "tool": "line-filter",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Open: no time limit on user regular expressions (b-redos). A literal | cannot be searched for outside regex mode (documented).",
+ "cases": [
+  {
+   "id": "n-contains",
+   "kind": "normal",
+   "title": "keep lines containing a term, case ignored",
+   "args": {
+    "input": "apple\nBanana\ncherry",
+    "pattern": "AN"
+   },
+   "expect": {
+    "text": "Banana",
+    "data": {
+     "kept": 1,
+     "removed": 2
+    }
+   },
+   "source": "grep -i an"
+  },
+  {
+   "id": "n-any-term",
+   "kind": "normal",
+   "title": "several terms separated by |",
+   "args": {
+    "input": "apple\nBanana\ncherry",
+    "pattern": "an|ch"
+   },
+   "expect": {
+    "text": "Banana\ncherry",
+    "data": {
+     "kept": 2
+    }
+   },
+   "source": "grep -i -e an -e ch"
+  },
+  {
+   "id": "n-remove-comments",
+   "kind": "normal",
+   "title": "remove lines starting with #",
+   "args": {
+    "input": "#c\nx\n#d\ny",
+    "pattern": "#",
+    "mode": "remove",
+    "match": "starts-with"
+   },
+   "expect": {
+    "text": "x\ny",
+    "data": {
+     "kept": 2,
+     "removed": 2
+    }
+   },
+   "source": "grep -v \"^#\""
+  },
+  {
+   "id": "n-regex",
+   "kind": "normal",
+   "title": "regular expression",
+   "args": {
+    "input": "12\nab\n3\n4x",
+    "pattern": "^\\d+$",
+    "match": "regex"
+   },
+   "expect": {
+    "text": "12\n3"
+   },
+   "source": "grep -E '^[0-9]+$'"
+  },
+  {
+   "id": "e-case-sensitive",
+   "kind": "edge",
+   "title": "case-sensitive",
+   "args": {
+    "input": "a\nA",
+    "pattern": "A",
+    "caseSensitive": true
+   },
+   "expect": {
+    "text": "A"
+   },
+   "source": "grep A"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF and the trailing break kept",
+   "args": {
+    "input": "a1\r\nb\r\na2\r\n",
+    "pattern": "a"
+   },
+   "expect": {
+    "text": "a1\r\na2\r\n"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-whole-line-unicode",
+   "kind": "edge",
+   "title": "whole-line with \u00df: lower-casing does not fold \u00df to ss",
+   "args": {
+    "input": "Stra\u00dfe\nstrasse",
+    "pattern": "STRASSE",
+    "match": "whole-line"
+   },
+   "expect": {
+    "text": "strasse"
+   },
+   "source": "Python 'STRASSE'.lower() == 'strasse' != 'stra\u00dfe'"
+  },
+  {
+   "id": "e-ends-with",
+   "kind": "edge",
+   "title": "ends-with, emoji term",
+   "args": {
+    "input": "ok \ud83d\udc4d\nno\nfine \ud83d\udc4d",
+    "pattern": "\ud83d\udc4d",
+    "match": "ends-with"
+   },
+   "expect": {
+    "text": "ok \ud83d\udc4d\nfine \ud83d\udc4d"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-no-match",
+   "kind": "edge",
+   "title": "nothing matches",
+   "args": {
+    "input": "a\nb",
+    "pattern": "z"
+   },
+   "expect": {
+    "data": {
+     "kept": 0,
+     "removed": 2
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-terms-newline",
+   "kind": "edge",
+   "title": "terms one per line",
+   "args": {
+    "input": "red\ngreen\nblue",
+    "pattern": "red\nblue",
+    "match": "whole-line"
+   },
+   "expect": {
+    "text": "red\nblue"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty pattern",
+   "args": {
+    "input": "a",
+    "pattern": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-regex",
+   "kind": "breaking",
+   "title": "unclosed class",
+   "args": {
+    "input": "a",
+    "pattern": "[",
+    "match": "regex"
+   },
+   "expect": {
+    "error": "not a valid regular expression"
+   }
+  },
+  {
+   "id": "b-redos",
+   "kind": "breaking",
+   "title": "catastrophic backtracking: ^(a+)+$ on 32 a and a !",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 32
+    },
+    "pattern": "^(a+)+!?$x",
+    "match": "regex"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 lines",
+   "args": {
+    "input": {
+     "repeat": "foo\nbar\n",
+     "times": 50000
+    },
+    "pattern": "foo"
+   },
+   "outcome": "ok"
+  }
+ ]
+}

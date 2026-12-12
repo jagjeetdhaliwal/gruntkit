@@ -1,0 +1,286 @@
+{
+ "tool": "citation-generator",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-apa-book",
+   "kind": "normal",
+   "title": "APA 7 book",
+   "args": {
+    "title": "The left hand of darkness",
+    "authors": "Le Guin, Ursula K.",
+    "publisher": "Ace Books",
+    "date": "1969"
+   },
+   "expect": {
+    "data": {
+     "reference": "Le Guin, U. K. (1969). The left hand of darkness. Ace Books.",
+     "inText": "(Le Guin, 1969)"
+    }
+   },
+   "source": "APA Publication Manual 7th ed. \u00a710.2 (book), \u00a78.17 (in-text)"
+  },
+  {
+   "id": "n-mla-book",
+   "kind": "normal",
+   "title": "MLA 9 book",
+   "args": {
+    "title": "The left hand of darkness",
+    "authors": "Le Guin, Ursula K.",
+    "publisher": "Ace Books",
+    "date": "1969",
+    "style": "mla"
+   },
+   "expect": {
+    "data": {
+     "reference": "Le Guin, Ursula K. The left hand of darkness. Ace Books, 1969.",
+     "inText": "(Le Guin)"
+    }
+   },
+   "source": "MLA Handbook 9th ed. core elements"
+  },
+  {
+   "id": "n-apa-journal",
+   "kind": "normal",
+   "title": "APA 7 journal article, three authors, DOI",
+   "args": {
+    "style": "apa",
+    "type": "journal",
+    "title": "Attention is all you need",
+    "authors": "Vaswani, Ashish\nShazeer, Noam\nParmar, Niki",
+    "container": "Advances in Neural Information Processing Systems",
+    "volume": "30",
+    "pages": "5998-6008",
+    "date": "2017",
+    "doi": "10.48550/arXiv.1706.03762"
+   },
+   "expect": {
+    "data": {
+     "reference": "Vaswani, A., Shazeer, N., & Parmar, N. (2017). Attention is all you need. Advances in Neural Information Processing Systems, 30, 5998\u20136008. https://doi.org/10.48550/arXiv.1706.03762",
+     "inText": "(Vaswani et al., 2017)"
+    }
+   },
+   "source": "APA 7 \u00a79.8 (three or more authors: et al. in text), \u00a710.1 (journal), en dash in page ranges"
+  },
+  {
+   "id": "n-chicago-two",
+   "kind": "normal",
+   "title": "Chicago bibliography, two authors",
+   "args": {
+    "style": "chicago",
+    "title": "A book",
+    "authors": "Smith, John\nDoe, Jane",
+    "publisher": "Pub",
+    "place": "London",
+    "date": "2001"
+   },
+   "expect": {
+    "data": {
+     "reference": "Smith, John, and Jane Doe. A book. London: Pub, 2001."
+    }
+   },
+   "source": "Chicago Manual of Style bibliography: second author given name first"
+  },
+  {
+   "id": "n-harvard-web",
+   "kind": "normal",
+   "title": "Harvard web page without date",
+   "args": {
+    "style": "harvard",
+    "type": "website",
+    "title": "Page",
+    "authors": "World Health Organization",
+    "container": "WHO",
+    "url": "https://who.int/x",
+    "accessed": "2024-02-29"
+   },
+   "expect": {
+    "contains": [
+     "World Health Organization (no date)",
+     "Available at: https://who.int/x (Accessed: 29 February 2024)",
+     "(World Health Organization, no date)"
+    ]
+   },
+   "source": "Cite Them Right (Harvard): no date, Available at, Accessed"
+  },
+  {
+   "id": "e-21-authors",
+   "kind": "edge",
+   "title": "APA 7 with 21 authors: first 19, ellipsis, last",
+   "args": {
+    "title": "T",
+    "authors": "A1, B\nA2, B\nA3, B\nA4, B\nA5, B\nA6, B\nA7, B\nA8, B\nA9, B\nA10, B\nA11, B\nA12, B\nA13, B\nA14, B\nA15, B\nA16, B\nA17, B\nA18, B\nA19, B\nA20, B\nA21, B",
+    "date": "2020",
+    "publisher": "P"
+   },
+   "expect": {
+    "contains": [
+     "A19, B., . . . A21, B. (2020)"
+    ],
+    "matches": "^(?![\\s\\S]*A20,)"
+   },
+   "source": "APA 7 \u00a79.8: 21 or more authors"
+  },
+  {
+   "id": "e-hyphen-initials",
+   "kind": "edge",
+   "title": "hyphenated given name keeps the hyphen in the initials",
+   "args": {
+    "title": "Being and nothingness",
+    "authors": "Sartre, Jean-Paul",
+    "publisher": "Gallimard",
+    "date": "1943",
+    "edition": 2
+   },
+   "expect": {
+    "data": {
+     "reference": "Sartre, J.-P. (1943). Being and nothingness (2nd ed.). Gallimard."
+    }
+   },
+   "source": "APA 7 \u00a76.20 (hyphenated initials), \u00a710.2 (edition)"
+  },
+  {
+   "id": "e-no-author",
+   "kind": "edge",
+   "title": "APA with no author moves the title first",
+   "args": {
+    "title": "The left hand of darkness",
+    "publisher": "Ace Books",
+    "date": "1969"
+   },
+   "expect": {
+    "contains": [
+     "The left hand of darkness. (1969). Ace Books."
+    ]
+   },
+   "source": "APA 7 \u00a79.12 (no author)"
+  },
+  {
+   "id": "e-mla-et-al",
+   "kind": "edge",
+   "title": "MLA with three authors uses et al.",
+   "args": {
+    "style": "mla",
+    "type": "journal",
+    "title": "A study",
+    "authors": "Smith, John; Doe, Jane; Roe, Rick",
+    "container": "Nature",
+    "volume": "5",
+    "issue": "2",
+    "pages": "1-10",
+    "date": "2020-03"
+   },
+   "expect": {
+    "contains": [
+     "Smith, John, et al.",
+     "vol. 5, no. 2, Mar. 2020",
+     "(Smith et al.)"
+    ]
+   },
+   "source": "MLA 9: three or more authors; abbreviated month"
+  },
+  {
+   "id": "e-apa-web-date",
+   "kind": "edge",
+   "title": "APA web page with a leap-day date",
+   "args": {
+    "style": "apa",
+    "type": "website",
+    "title": "Page",
+    "authors": "Smith, John",
+    "container": "Site",
+    "url": "https://x.org",
+    "date": "2024-02-29"
+   },
+   "expect": {
+    "contains": [
+     "Smith, J. (2024, February 29). Page. Site. https://x.org"
+    ]
+   },
+   "source": "APA 7 \u00a710.16 (webpage)"
+  },
+  {
+   "id": "e-html",
+   "kind": "edge",
+   "title": "HTML output escapes the title",
+   "args": {
+    "title": "<b>T</b> & co",
+    "authors": "Smith, John",
+    "date": "2020",
+    "format": "html",
+    "publisher": "P"
+   },
+   "expect": {
+    "contains": [
+     "<i>&lt;b&gt;T&lt;/b&gt; &amp; co</i>"
+    ]
+   },
+   "source": "HTML escaping"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "accented and RTL names",
+   "args": {
+    "title": "\u00c9tudes",
+    "authors": "\u00c5str\u00f6m, \u00c9mile",
+    "date": "2020",
+    "publisher": "\u05e9\u05dc\u05d5\u05dd"
+   },
+   "expect": {
+    "contains": [
+     "\u00c5str\u00f6m, \u00c9.",
+     "\u05e9\u05dc\u05d5\u05dd"
+    ]
+   },
+   "source": "APA 7 initials"
+  },
+  {
+   "id": "b-feb-29",
+   "kind": "breaking",
+   "title": "2023-02-29 does not exist",
+   "args": {
+    "title": "T",
+    "authors": "Smith, John",
+    "date": "2023-02-29"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-title",
+   "kind": "breaking",
+   "title": "empty title",
+   "args": {
+    "title": "",
+    "authors": "Smith, John"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "a date that is not a date",
+   "args": {
+    "title": "T",
+    "date": "yesterday"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "5,000 authors",
+   "args": {
+    "title": "T",
+    "authors": {
+     "repeat": "Smith, John\n",
+     "times": 5000
+    },
+    "date": "2020"
+   },
+   "outcome": "either"
+  }
+ ]
+}

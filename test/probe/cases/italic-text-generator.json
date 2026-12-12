@@ -1,0 +1,134 @@
+{
+ "tool": "italic-text-generator",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Checked the italic h hole (U+210E).",
+ "cases": [
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "a short sentence with digits and punctuation",
+   "args": {
+    "input": "Hello, World 2024!"
+   },
+   "expect": {
+    "text": "\ud835\udc3b\ud835\udc52\ud835\udc59\ud835\udc59\ud835\udc5c, \ud835\udc4a\ud835\udc5c\ud835\udc5f\ud835\udc59\ud835\udc51 2024!"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "n-alphabet",
+   "kind": "normal",
+   "title": "every ASCII letter and digit",
+   "args": {
+    "input": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+   },
+   "expect": {
+    "text": "\ud835\udc34\ud835\udc35\ud835\udc36\ud835\udc37\ud835\udc38\ud835\udc39\ud835\udc3a\ud835\udc3b\ud835\udc3c\ud835\udc3d\ud835\udc3e\ud835\udc3f\ud835\udc40\ud835\udc41\ud835\udc42\ud835\udc43\ud835\udc44\ud835\udc45\ud835\udc46\ud835\udc47\ud835\udc48\ud835\udc49\ud835\udc4a\ud835\udc4b\ud835\udc4c\ud835\udc4d\ud835\udc4e\ud835\udc4f\ud835\udc50\ud835\udc51\ud835\udc52\ud835\udc53\ud835\udc54\u210e\ud835\udc56\ud835\udc57\ud835\udc58\ud835\udc59\ud835\udc5a\ud835\udc5b\ud835\udc5c\ud835\udc5d\ud835\udc5e\ud835\udc5f\ud835\udc60\ud835\udc61\ud835\udc62\ud835\udc63\ud835\udc64\ud835\udc65\ud835\udc66\ud835\udc670123456789"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "n-planck-h",
+   "kind": "normal",
+   "title": "italic h is the Letterlike PLANCK CONSTANT U+210E, not the reserved U+1D455",
+   "args": {
+    "input": "h"
+   },
+   "expect": {
+    "text": "\u210e"
+   },
+   "source": "Unicode: U+1D455 is reserved; MATHEMATICAL ITALIC SMALL H is U+210E"
+  },
+  {
+   "id": "n-digits-stay",
+   "kind": "normal",
+   "title": "digits have no italic form",
+   "args": {
+    "input": "x1 y2"
+   },
+   "expect": {
+    "text": "\ud835\udc651 \ud835\udc662"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-non-ascii",
+   "kind": "edge",
+   "title": "accented, Greek, CJK and RTL letters pass through unchanged; the ASCII inside is styled",
+   "args": {
+    "input": "\u00e9 \u00df \u03a9 \u65e5\u672c \u05e9\u05dc\u05d5\u05dd abc \u0645\u0631\u062d\u0628\u0627"
+   },
+   "expect": {
+    "text": "\u00e9 \u00df \u03a9 \u65e5\u672c \u05e9\u05dc\u05d5\u05dd \ud835\udc4e\ud835\udc4f\ud835\udc50 \u0645\u0631\u062d\u0628\u0627"
+   },
+   "source": "tool description: only ASCII letters and digits have styled forms"
+  },
+  {
+   "id": "e-decomposed",
+   "kind": "edge",
+   "title": "e plus combining acute keeps its accent after the styled e",
+   "args": {
+    "input": "cafe\u0301"
+   },
+   "expect": {
+    "text": "\ud835\udc50\ud835\udc4e\ud835\udc53\ud835\udc52\u0301"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "e-emoji-crlf",
+   "kind": "edge",
+   "title": "emoji sequences, CRLF, lone CR, NBSP and BOM pass through",
+   "args": {
+    "input": "\ud83d\udc4d\ud83c\udffd \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83c\uddfa\ud83c\uddf8\r\nAbc\r\nd\re\u00a0f\ufeff"
+   },
+   "expect": {
+    "text": "\ud83d\udc4d\ud83c\udffd \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83c\uddfa\ud83c\uddf8\r\n\ud835\udc34\ud835\udc4f\ud835\udc50\r\n\ud835\udc51\r\ud835\udc52\u00a0\ud835\udc53\ufeff"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "e-idempotent",
+   "kind": "edge",
+   "title": "already styled text is left as it is",
+   "args": {
+    "input": "\ud835\udc34\ud835\udc59\ud835\udc5f\ud835\udc52\ud835\udc4e\ud835\udc51\ud835\udc66"
+   },
+   "expect": {
+    "text": "\ud835\udc34\ud835\udc59\ud835\udc5f\ud835\udc52\ud835\udc4e\ud835\udc51\ud835\udc66"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 characters",
+   "args": {
+    "input": {
+     "repeat": "ab1 ",
+     "times": 50000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone UTF-16 surrogate and a NUL",
+   "args": {
+    "input": "a\ud800b\u0000c"
+   },
+   "outcome": "either"
+  }
+ ]
+}

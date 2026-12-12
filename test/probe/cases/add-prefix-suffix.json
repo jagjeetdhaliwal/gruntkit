@@ -1,0 +1,180 @@
+{
+ "tool": "add-prefix-suffix",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-bullets",
+   "kind": "normal",
+   "title": "a bullet before every line",
+   "args": {
+    "input": "apple\nbanana\ncherry",
+    "prefix": "- "
+   },
+   "expect": {
+    "text": "- apple\n- banana\n- cherry",
+    "data": {
+     "changed": 3
+    }
+   },
+   "source": "worked out by hand from the description"
+  },
+  {
+   "id": "n-numbered",
+   "kind": "normal",
+   "title": "{n} in prefix, empty lines skipped and not counted",
+   "args": {
+    "input": "a\n\nb",
+    "prefix": "{n}. ",
+    "suffix": ","
+   },
+   "expect": {
+    "text": "1. a,\n\n2. b,"
+   },
+   "source": "worked out by hand from the description"
+  },
+  {
+   "id": "n-sql-list",
+   "kind": "normal",
+   "title": "quote and comma each line for an SQL IN list",
+   "args": {
+    "input": "x\ny",
+    "prefix": "'",
+    "suffix": "',"
+   },
+   "expect": {
+    "text": "'x',\n'y',"
+   },
+   "source": "worked out by hand from the description"
+  },
+  {
+   "id": "n-count-empty",
+   "kind": "normal",
+   "title": "skipEmpty off numbers every line",
+   "args": {
+    "input": "a\n\nb",
+    "prefix": "{n}:",
+    "skipEmpty": false
+   },
+   "expect": {
+    "text": "1:a\n2:\n3:b"
+   },
+   "source": "worked out by hand from the description"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF and the trailing line break are kept",
+   "args": {
+    "input": "a\r\nb\r\n",
+    "prefix": ">"
+   },
+   "expect": {
+    "text": ">a\r\n>b\r\n"
+   },
+   "source": "worked out by hand from the description"
+  },
+  {
+   "id": "e-lone-cr",
+   "kind": "edge",
+   "title": "lone CR line endings",
+   "args": {
+    "input": "a\rb",
+    "suffix": ";"
+   },
+   "expect": {
+    "text": "a;\rb;"
+   },
+   "source": "worked out by hand from the description"
+  },
+  {
+   "id": "e-start-negative",
+   "kind": "edge",
+   "title": "numbering from -1",
+   "args": {
+    "input": "a\nb\nc",
+    "prefix": "{n} ",
+    "start": -1
+   },
+   "expect": {
+    "text": "-1 a\n0 b\n1 c"
+   },
+   "source": "worked out by hand from the description"
+  },
+  {
+   "id": "e-whitespace-line",
+   "kind": "edge",
+   "title": "a line of spaces counts as empty and is left alone",
+   "args": {
+    "input": "a\n  \nb",
+    "prefix": "*"
+   },
+   "expect": {
+    "text": "*a\n  \n*b"
+   },
+   "source": "worked out by hand from the description"
+  },
+  {
+   "id": "e-dollar",
+   "kind": "edge",
+   "title": "$& and {N} in the prefix are inserted literally; {n} twice",
+   "args": {
+    "input": "q",
+    "prefix": "$&{N}{n}{n}"
+   },
+   "expect": {
+    "text": "$&{N}11q"
+   },
+   "source": "worked out by hand from the description"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "emoji, RTL and NBSP lines",
+   "args": {
+    "input": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\n\u05e9\u05dc\u05d5\u05dd\n\u00a0",
+    "prefix": "[",
+    "suffix": "]"
+   },
+   "expect": {
+    "text": "[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67]\n[\u05e9\u05dc\u05d5\u05dd]\n\u00a0"
+   },
+   "source": "worked out by hand from the description; NBSP is whitespace to String.prototype.trim"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": "",
+    "prefix": "x"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-fraction-start",
+   "kind": "breaking",
+   "title": "start 1.5",
+   "args": {
+    "input": "a",
+    "prefix": "{n}",
+    "start": 1.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 lines",
+   "args": {
+    "input": {
+     "repeat": "line\n",
+     "times": 100000
+    },
+    "prefix": "{n}. "
+   },
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,185 @@
+{
+ "tool": "line-numbers",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "default numbering",
+   "args": {
+    "input": "a\nb\nc"
+   },
+   "expect": {
+    "text": "1. a\n2. b\n3. c",
+    "data": {
+     "numbered": 3
+    }
+   },
+   "source": "nl-style by hand"
+  },
+  {
+   "id": "n-zero-pad",
+   "kind": "normal",
+   "title": "zero padding to the widest number",
+   "args": {
+    "input": "a\nb",
+    "start": 9,
+    "pad": "zero"
+   },
+   "expect": {
+    "text": "09. a\n10. b"
+   },
+   "source": "printf '%02d'"
+  },
+  {
+   "id": "n-space-pad",
+   "kind": "normal",
+   "title": "space padding and a custom separator",
+   "args": {
+    "input": "a\nb\nc",
+    "start": 98,
+    "pad": "space",
+    "separator": " | "
+   },
+   "expect": {
+    "text": " 98 | a\n 99 | b\n100 | c"
+   },
+   "source": "printf '%3d'"
+  },
+  {
+   "id": "n-step",
+   "kind": "normal",
+   "title": "step 10",
+   "args": {
+    "input": "a\nb\nc",
+    "start": 10,
+    "step": 10,
+    "separator": " "
+   },
+   "expect": {
+    "text": "10 a\n20 b\n30 c"
+   },
+   "source": "BASIC-style numbering by hand"
+  },
+  {
+   "id": "n-remove",
+   "kind": "normal",
+   "title": "strip numbers",
+   "args": {
+    "input": "1. a\n 2) b\n10:c\nd",
+    "mode": "remove"
+   },
+   "expect": {
+    "text": "a\nb\nc\nd"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-skip-blank",
+   "kind": "edge",
+   "title": "blank lines left unnumbered",
+   "args": {
+    "input": "a\n\nb",
+    "skipBlank": true
+   },
+   "expect": {
+    "text": "1. a\n\n2. b",
+    "data": {
+     "numbered": 2
+    }
+   },
+   "source": "nl -b t"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF and trailing break kept",
+   "args": {
+    "input": "x\r\ny\r\n"
+   },
+   "expect": {
+    "text": "1. x\r\n2. y\r\n"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-negative-zero-pad",
+   "kind": "edge",
+   "title": "negative start with zero padding",
+   "args": {
+    "input": "a\nb\nc",
+    "start": -1,
+    "pad": "zero"
+   },
+   "expect": {
+    "text": "-1. a\n00. b\n01. c"
+   },
+   "source": "C printf('%02d') of -1, 0, 1"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "add then remove gives the text back",
+   "args": {
+    "input": "alpha\n  beta\n\u05e9\u05dc\u05d5\u05dd"
+   },
+   "expect": {
+    "text": "1. alpha\n2.   beta\n3. \u05e9\u05dc\u05d5\u05dd"
+   },
+   "source": "hand",
+   "then": {
+    "args": {
+     "mode": "remove"
+    },
+    "into": "input",
+    "expect": {
+     "text": "alpha\n  beta\n\u05e9\u05dc\u05d5\u05dd"
+    }
+   }
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-fraction-step",
+   "kind": "breaking",
+   "title": "step 1.5",
+   "args": {
+    "input": "a",
+    "step": 1.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-start",
+   "kind": "breaking",
+   "title": "start 10^12",
+   "args": {
+    "input": "a",
+    "start": 1000000000000.0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 lines",
+   "args": {
+    "input": {
+     "repeat": "x\n",
+     "times": 100000
+    },
+    "pad": "zero"
+   },
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,122 @@
+{
+ "tool": "strikethrough-text",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Open: the stroke is added after every code point, so emoji with skin tones and ZWJ sequences fall apart (e-skin-tone, e-zwj-family). Low severity.",
+ "cases": [
+  {
+   "id": "n-word",
+   "kind": "normal",
+   "title": "a word",
+   "args": {
+    "input": "abc"
+   },
+   "expect": {
+    "text": "a\u0336b\u0336c\u0336"
+   },
+   "source": "tool description: U+0336 after every character"
+  },
+  {
+   "id": "n-spaces",
+   "kind": "normal",
+   "title": "spaces and digits are struck too",
+   "args": {
+    "input": "a 1"
+   },
+   "expect": {
+    "text": "a\u0336 \u03361\u0336"
+   },
+   "source": "tool description: U+0336 after every character"
+  },
+  {
+   "id": "n-lines",
+   "kind": "normal",
+   "title": "line breaks are not struck",
+   "args": {
+    "input": "ab\ncd"
+   },
+   "expect": {
+    "text": "a\u0336b\u0336\nc\u0336d\u0336"
+   },
+   "source": "tool description: U+0336 after every character"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-crlf-cr",
+   "kind": "edge",
+   "title": "CRLF and lone CR stay as they are",
+   "args": {
+    "input": "a\r\nb\rc"
+   },
+   "expect": {
+    "text": "a\u0336\r\nb\u0336\rc\u0336"
+   },
+   "source": "tool description: U+0336 after every character"
+  },
+  {
+   "id": "e-skin-tone",
+   "kind": "edge",
+   "title": "a thumbs-up with a skin tone should stay one emoji: the stroke goes after the whole grapheme, not between emoji and modifier",
+   "args": {
+    "input": "\ud83d\udc4d\ud83c\udffd"
+   },
+   "expect": {
+    "text": "\ud83d\udc4d\ud83c\udffd\u0336"
+   },
+   "source": "Unicode UTS #51: an emoji modifier must follow its base directly; a combining mark between them breaks the sequence"
+  },
+  {
+   "id": "e-zwj-family",
+   "kind": "edge",
+   "title": "a ZWJ family should not be split by strokes after each joiner",
+   "args": {
+    "input": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"
+   },
+   "expect": {
+    "text": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\u0336"
+   },
+   "source": "UAX #29 extended grapheme clusters; a mark after the ZWJ breaks the emoji ZWJ sequence"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew letters are struck the same way",
+   "args": {
+    "input": "\u05e9\u05dc"
+   },
+   "expect": {
+    "text": "\u05e9\u0336\u05dc\u0336"
+   },
+   "source": "tool description: U+0336 after every character"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 characters",
+   "args": {
+    "input": {
+     "repeat": "ab1 ",
+     "times": 50000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate",
+   "args": {
+    "input": "a\ud800b"
+   },
+   "outcome": "either"
+  }
+ ]
+}

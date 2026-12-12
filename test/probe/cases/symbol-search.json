@@ -1,0 +1,173 @@
+{
+ "tool": "symbol-search",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-euro",
+   "kind": "normal",
+   "title": "euro",
+   "args": {
+    "query": "euro"
+   },
+   "expect": {
+    "contains": [
+     "\u20ac\tU+20AC\teuro sign"
+    ]
+   },
+   "source": "Python 3.12 unicodedata.name"
+  },
+  {
+   "id": "n-symbol-name",
+   "kind": "normal",
+   "title": "a symbol gives its name",
+   "args": {
+    "query": "\u2192"
+   },
+   "expect": {
+    "contains": [
+     "\u2192\tU+2192\trightwards arrow"
+    ],
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "Python 3.12 unicodedata.name"
+  },
+  {
+   "id": "n-check",
+   "kind": "normal",
+   "title": "check mark",
+   "args": {
+    "query": "check mark"
+   },
+   "expect": {
+    "contains": [
+     "\u2713\tU+2713\tcheck mark"
+    ]
+   },
+   "source": "Python 3.12 unicodedata.name"
+  },
+  {
+   "id": "n-greek",
+   "kind": "normal",
+   "title": "the Greek group from alpha",
+   "args": {
+    "query": "",
+    "group": "greek",
+    "limit": 3
+   },
+   "expect": {
+    "text": "\u03b1\tU+03B1\tgreek small letter alpha\n\u03b2\tU+03B2\tgreek small letter beta\n\u03b3\tU+03B3\tgreek small letter gamma"
+   },
+   "source": "Python 3.12 unicodedata.name"
+  },
+  {
+   "id": "n-pound",
+   "kind": "normal",
+   "title": "pound sign",
+   "args": {
+    "query": "pound",
+    "group": "currency"
+   },
+   "expect": {
+    "contains": [
+     "\u00a3\tU+00A3"
+    ]
+   },
+   "source": "Python 3.12 unicodedata.name"
+  },
+  {
+   "id": "e-upper",
+   "kind": "edge",
+   "title": "upper-case query",
+   "args": {
+    "query": "EURO"
+   },
+   "expect": {
+    "contains": [
+     "\u20ac"
+    ]
+   },
+   "source": "Python 3.12 unicodedata.name"
+  },
+  {
+   "id": "e-all-empty",
+   "kind": "edge",
+   "title": "empty query over all groups lists up to the limit",
+   "args": {
+    "query": "",
+    "limit": 5
+   },
+   "expect": {
+    "matches": "^([^\\n]+\\n){4}[^\\n]+$"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-no-match",
+   "kind": "edge",
+   "title": "nothing matches",
+   "args": {
+    "query": "zzqqxx"
+   },
+   "expect": {
+    "contains": [
+     "No symbols match"
+    ],
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-group-mismatch",
+   "kind": "edge",
+   "title": "euro in the arrows group",
+   "args": {
+    "query": "euro",
+    "group": "arrows"
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-limit",
+   "kind": "breaking",
+   "title": "limit 501",
+   "args": {
+    "query": "a",
+    "limit": 501
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-group",
+   "kind": "breaking",
+   "title": "a group that does not exist",
+   "args": {
+    "query": "a",
+    "group": "emoji"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a 100,000-character query",
+   "args": {
+    "query": {
+     "repeat": "arrow ",
+     "times": 17000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,179 @@
+{
+ "tool": "text-repeater",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "three copies on new lines",
+   "args": {
+    "input": "hi",
+    "count": 3
+   },
+   "expect": {
+    "text": "hi\nhi\nhi",
+    "data": {
+     "count": 3
+    }
+   },
+   "source": "Python '\\n'.join(['hi']*3)"
+  },
+  {
+   "id": "n-numbered",
+   "kind": "normal",
+   "title": "numbered with a comma separator",
+   "args": {
+    "input": "hi",
+    "count": 3,
+    "separator": ", ",
+    "numbered": true
+   },
+   "expect": {
+    "text": "1. hi, 2. hi, 3. hi"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-nothing-between",
+   "kind": "normal",
+   "title": "no separator",
+   "args": {
+    "input": "ab",
+    "count": 4,
+    "separator": ""
+   },
+   "expect": {
+    "text": "abababab"
+   },
+   "source": "Python 'ab'*4"
+  },
+  {
+   "id": "n-tab",
+   "kind": "normal",
+   "title": "\\t separator",
+   "args": {
+    "input": "x",
+    "count": 2,
+    "separator": "\\t"
+   },
+   "expect": {
+    "text": "x\tx"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-one",
+   "kind": "edge",
+   "title": "count 1",
+   "args": {
+    "input": "hi",
+    "count": 1
+   },
+   "expect": {
+    "text": "hi"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-multiline",
+   "kind": "edge",
+   "title": "multi-line CRLF input",
+   "args": {
+    "input": "a\r\nb",
+    "count": 2,
+    "separator": "\\r\\n"
+   },
+   "expect": {
+    "text": "a\r\nb\r\na\r\nb"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-emoji",
+   "kind": "edge",
+   "title": "emoji with skin tone and a flag",
+   "args": {
+    "input": "\ud83d\udc4d\ud83c\udffd\ud83c\uddfa\ud83c\uddf8",
+    "count": 2,
+    "separator": " "
+   },
+   "expect": {
+    "text": "\ud83d\udc4d\ud83c\udffd\ud83c\uddfa\ud83c\uddf8 \ud83d\udc4d\ud83c\udffd\ud83c\uddfa\ud83c\uddf8"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "count 100000",
+   "args": {
+    "input": "a",
+    "count": 100000,
+    "separator": ""
+   },
+   "expect": {
+    "data": {
+     "count": 100000
+    }
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": "",
+    "count": 3
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "count 0",
+   "args": {
+    "input": "a",
+    "count": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-too-many",
+   "kind": "breaking",
+   "title": "count 100001",
+   "args": {
+    "input": "a",
+    "count": 100001
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-too-big",
+   "kind": "breaking",
+   "title": "1,000 characters 100,000 times",
+   "args": {
+    "input": {
+     "repeat": "x",
+     "times": 1000
+    },
+    "count": 100000
+   },
+   "expect": {
+    "error": "over"
+   }
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "count 2.5",
+   "args": {
+    "input": "a",
+    "count": 2.5
+   },
+   "outcome": "refused"
+  }
+ ]
+}

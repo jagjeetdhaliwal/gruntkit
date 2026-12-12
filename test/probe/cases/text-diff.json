@@ -1,0 +1,188 @@
+{
+ "tool": "text-diff",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Open (low): the empty text counts as one empty line, so \"\" to \"a\" reports a removed line (e-empty-before); lone CR is not a line break here although the other line tools treat it as one (e-lone-cr). A CRLF-only change is reported as \"- a\\r / + a\", invisible in most viewers; not called a bug.",
+ "cases": [
+  {
+   "id": "n-removed",
+   "kind": "normal",
+   "title": "a removed line",
+   "args": {
+    "before": "a\nb\nc",
+    "after": "a\nc"
+   },
+   "expect": {
+    "text": "  a\n- b\n  c",
+    "data": {
+     "added": 0,
+     "removed": 1,
+     "identical": false
+    }
+   },
+   "source": "Python difflib.ndiff"
+  },
+  {
+   "id": "n-added",
+   "kind": "normal",
+   "title": "an added line",
+   "args": {
+    "before": "a\nb",
+    "after": "a\nb\nc"
+   },
+   "expect": {
+    "text": "  a\n  b\n+ c",
+    "data": {
+     "added": 1,
+     "removed": 0
+    }
+   },
+   "source": "Python difflib.ndiff"
+  },
+  {
+   "id": "n-changed",
+   "kind": "normal",
+   "title": "a changed line",
+   "args": {
+    "before": "x\ny\nz",
+    "after": "x\nY\nz"
+   },
+   "expect": {
+    "text": "  x\n- y\n+ Y\n  z",
+    "data": {
+     "added": 1,
+     "removed": 1
+    }
+   },
+   "source": "Python difflib.ndiff"
+  },
+  {
+   "id": "n-identical",
+   "kind": "normal",
+   "title": "identical texts",
+   "args": {
+    "before": "same\ntext",
+    "after": "same\ntext"
+   },
+   "expect": {
+    "data": {
+     "added": 0,
+     "removed": 0,
+     "identical": true
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-empty-before",
+   "kind": "edge",
+   "title": "from nothing to one line: one line added, none removed",
+   "args": {
+    "before": "",
+    "after": "a"
+   },
+   "expect": {
+    "data": {
+     "added": 1,
+     "removed": 0
+    }
+   },
+   "source": "Python difflib.ndiff(\"\".splitlines(), [\"a\"]) gives only \"+ a\""
+  },
+  {
+   "id": "e-lone-cr",
+   "kind": "edge",
+   "title": "old Mac line endings (lone CR) are line breaks",
+   "args": {
+    "before": "a\rb",
+    "after": "a\rc"
+   },
+   "expect": {
+    "data": {
+     "added": 1,
+     "removed": 1
+    },
+    "contains": [
+     "  a"
+    ]
+   },
+   "source": "Python str.splitlines treats \\r as a line break; the other text tools here do too"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "emoji and RTL lines",
+   "args": {
+    "before": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\n\u05e9\u05dc\u05d5\u05dd",
+    "after": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\n\u05e9\u05dc\u05d5\u05dd!"
+   },
+   "expect": {
+    "text": "  \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\n- \u05e9\u05dc\u05d5\u05dd\n+ \u05e9\u05dc\u05d5\u05dd!"
+   },
+   "source": "Python difflib.ndiff"
+  },
+  {
+   "id": "e-both-empty",
+   "kind": "edge",
+   "title": "both empty",
+   "args": {
+    "before": "",
+    "after": ""
+   },
+   "expect": {
+    "data": {
+     "identical": true
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-crlf-same",
+   "kind": "edge",
+   "title": "CRLF on both sides, one change",
+   "args": {
+    "before": "a\r\nb\r\n",
+    "after": "a\r\nc\r\n"
+   },
+   "expect": {
+    "data": {
+     "added": 1,
+     "removed": 1
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-too-big",
+   "kind": "breaking",
+   "title": "2,001 x 2,001 lines",
+   "args": {
+    "before": {
+     "repeat": "x\n",
+     "times": 2001
+    },
+    "after": {
+     "repeat": "y\n",
+     "times": 2001
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-big-ok",
+   "kind": "breaking",
+   "title": "1,500 lines each",
+   "args": {
+    "before": {
+     "repeat": "x\ny\n",
+     "times": 750
+    },
+    "after": {
+     "repeat": "y\nx\n",
+     "times": 750
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,166 @@
+{
+ "tool": "emoji-search",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Names checked against Python unicodedata (the tool uses Unicode character names, such as \"heavy black heart\", not CLDR short names).",
+ "cases": [
+  {
+   "id": "n-words",
+   "kind": "normal",
+   "title": "thumbs up",
+   "args": {
+    "query": "thumbs up"
+   },
+   "expect": {
+    "contains": [
+     "\ud83d\udc4d\tU+1F44D\tthumbs up sign"
+    ]
+   },
+   "source": "Python 3.12 unicodedata.name"
+  },
+  {
+   "id": "n-emoji-name",
+   "kind": "normal",
+   "title": "an emoji gives its name",
+   "args": {
+    "query": "\ud83d\ude00"
+   },
+   "expect": {
+    "text": "\ud83d\ude00\tU+1F600\tgrinning face",
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "Python 3.12 unicodedata.name"
+  },
+  {
+   "id": "n-pizza",
+   "kind": "normal",
+   "title": "pizza",
+   "args": {
+    "query": "pizza"
+   },
+   "expect": {
+    "contains": [
+     "\ud83c\udf55\tU+1F355\tslice of pizza"
+    ]
+   },
+   "source": "Python 3.12 unicodedata.name"
+  },
+  {
+   "id": "n-heart-vs16",
+   "kind": "normal",
+   "title": "red heart with the emoji selector",
+   "args": {
+    "query": "\u2764\ufe0f"
+   },
+   "expect": {
+    "contains": [
+     "U+2764",
+     "heavy black heart"
+    ]
+   },
+   "source": "Python 3.12 unicodedata.name"
+  },
+  {
+   "id": "e-upper",
+   "kind": "edge",
+   "title": "upper-case query",
+   "args": {
+    "query": "PIZZA"
+   },
+   "expect": {
+    "contains": [
+     "\ud83c\udf55"
+    ]
+   },
+   "source": "Python 3.12 unicodedata.name"
+  },
+  {
+   "id": "e-hyphen",
+   "kind": "edge",
+   "title": "\"thumbs-up\" written with a hyphen should find the thumbs up",
+   "args": {
+    "query": "thumbs-up"
+   },
+   "expect": {
+    "contains": [
+     "\ud83d\udc4d"
+    ]
+   },
+   "source": "Unicode CLDR short name \"thumbs up\"; a hyphenated query is a common spelling"
+  },
+  {
+   "id": "e-skin-tone",
+   "kind": "edge",
+   "title": "an emoji with a skin tone (described as not supported)",
+   "args": {
+    "query": "\ud83d\udc4d\ud83c\udffd"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-no-match",
+   "kind": "edge",
+   "title": "nothing matches",
+   "args": {
+    "query": "zzzzqqq"
+   },
+   "expect": {
+    "contains": [
+     "No emoji match"
+    ],
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-limit-one",
+   "kind": "edge",
+   "title": "limit 1 with many hits",
+   "args": {
+    "query": "heart",
+    "limit": 1
+   },
+   "expect": {
+    "contains": [
+     "more; raise \"limit\""
+    ]
+   },
+   "source": "tool output contract"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty query",
+   "args": {
+    "query": "   "
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-limit-zero",
+   "kind": "breaking",
+   "title": "limit 0",
+   "args": {
+    "query": "cat",
+    "limit": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a 100,000-character query",
+   "args": {
+    "query": {
+     "repeat": "cat ",
+     "times": 25000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,151 @@
+{
+ "tool": "leetspeak",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "hello world, basic",
+   "args": {
+    "input": "Hello World"
+   },
+   "expect": {
+    "text": "H3ll0 W0rld"
+   },
+   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2"
+  },
+  {
+   "id": "n-more",
+   "kind": "normal",
+   "title": "leet speak, more",
+   "args": {
+    "input": "Leet Speak",
+    "level": "more"
+   },
+   "expect": {
+    "text": "1337 5p34k"
+   },
+   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2"
+  },
+  {
+   "id": "n-basic-all",
+   "kind": "normal",
+   "title": "all basic letters, upper and lower",
+   "args": {
+    "input": "AEIOST aeiost bglz"
+   },
+   "expect": {
+    "text": "431057 431057 bglz"
+   },
+   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2"
+  },
+  {
+   "id": "n-decode",
+   "kind": "normal",
+   "title": "decode basic swaps",
+   "args": {
+    "input": "h3ll0 w0rld",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "hello world"
+   },
+   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2"
+  },
+  {
+   "id": "e-decode-numbers",
+   "kind": "edge",
+   "title": "plain numbers survive decoding",
+   "args": {
+    "input": "in 2024 h4ck3r",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "in 2024 hacker"
+   },
+   "source": "tool engine comment and description: digits next to letters are read"
+  },
+  {
+   "id": "e-full",
+   "kind": "edge",
+   "title": "full level for m and w",
+   "args": {
+    "input": "mw",
+    "level": "full"
+   },
+   "expect": {
+    "contains": [
+     "|\\/|"
+    ]
+   },
+   "source": "tool description: |-| style strokes"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "accents, emoji and CRLF pass through",
+   "args": {
+    "input": "\u00e9t\u00e9 \ud83d\ude00\r\nok"
+   },
+   "expect": {
+    "text": "\u00e97\u00e9 \ud83d\ude00\r\n0k"
+   },
+   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "basic encode then decode gives the text back (every word keeps a plain letter)",
+   "args": {
+    "input": "Planets orbit"
+   },
+   "expect": {
+    "text": "Pl4n375 0rb17"
+   },
+   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2",
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "Planets orbit"
+    }
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 characters",
+   "args": {
+    "input": {
+     "repeat": "leet ",
+     "times": 40000
+    },
+    "level": "full"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-bad-level",
+   "kind": "breaking",
+   "title": "a level that does not exist",
+   "args": {
+    "input": "a",
+    "level": "ultra"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

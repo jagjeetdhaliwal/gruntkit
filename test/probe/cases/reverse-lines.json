@@ -1,0 +1,122 @@
+{
+ "tool": "reverse-lines",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Mixed line endings are all rewritten with the first one found (a\\r\\nb\\nc becomes c\\r\\nb\\r\\na); not called a bug.",
+ "cases": [
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "three lines",
+   "args": {
+    "input": "a\nb\nc"
+   },
+   "expect": {
+    "text": "c\nb\na"
+   },
+   "source": "tac"
+  },
+  {
+   "id": "n-trailing",
+   "kind": "normal",
+   "title": "a trailing break stays at the end",
+   "args": {
+    "input": "a\nb\n"
+   },
+   "expect": {
+    "text": "b\na\n"
+   },
+   "source": "tac"
+  },
+  {
+   "id": "n-blank",
+   "kind": "normal",
+   "title": "blank lines move too",
+   "args": {
+    "input": "a\n\nb\nc"
+   },
+   "expect": {
+    "text": "c\nb\n\na"
+   },
+   "source": "tac"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF",
+   "args": {
+    "input": "a\r\nb\r\n"
+   },
+   "expect": {
+    "text": "b\r\na\r\n"
+   },
+   "source": "tac on CRLF lines"
+  },
+  {
+   "id": "e-lone-cr",
+   "kind": "edge",
+   "title": "lone CR line endings",
+   "args": {
+    "input": "a\rb\rc"
+   },
+   "expect": {
+    "text": "c\rb\ra"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-single",
+   "kind": "edge",
+   "title": "one line",
+   "args": {
+    "input": "only"
+   },
+   "expect": {
+    "text": "only"
+   },
+   "source": "tac"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "emoji and RTL lines stay whole",
+   "args": {
+    "input": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\n\u05e9\u05dc\u05d5\u05dd\ncafe\u0301"
+   },
+   "expect": {
+    "text": "cafe\u0301\n\u05e9\u05dc\u05d5\u05dd\n\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"
+   },
+   "source": "tac"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-only-breaks",
+   "kind": "breaking",
+   "title": "only line breaks",
+   "args": {
+    "input": "\n\n\n"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 lines",
+   "args": {
+    "input": {
+     "repeat": "x\n",
+     "times": 100000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,204 @@
+{
+ "tool": "text-columns",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-whitespace",
+   "kind": "normal",
+   "title": "second field split on runs of spaces and tabs",
+   "args": {
+    "input": "a b c\n  d\te  f",
+    "columns": "2"
+   },
+   "expect": {
+    "text": "b\ne"
+   },
+   "source": "awk '{print $2}'"
+  },
+  {
+   "id": "n-comma",
+   "kind": "normal",
+   "title": "fields 1 and 3 of CSV",
+   "args": {
+    "input": "a,b,c\nd,e,f",
+    "columns": "1,3",
+    "delimiter": "comma"
+   },
+   "expect": {
+    "text": "a,c\nd,f"
+   },
+   "source": "cut -d, -f1,3"
+  },
+  {
+   "id": "n-tab-range",
+   "kind": "normal",
+   "title": "tab-separated range 2-3",
+   "args": {
+    "input": "1\t2\t3\t4",
+    "columns": "2-3",
+    "delimiter": "tab"
+   },
+   "expect": {
+    "text": "2\t3"
+   },
+   "source": "cut -f2-3"
+  },
+  {
+   "id": "n-open-range",
+   "kind": "normal",
+   "title": "open range 3-",
+   "args": {
+    "input": "a b c d",
+    "columns": "3-"
+   },
+   "expect": {
+    "text": "c d"
+   },
+   "source": "cut -d\" \" -f3-"
+  },
+  {
+   "id": "n-last",
+   "kind": "normal",
+   "title": "-1 is the last field",
+   "args": {
+    "input": "a b c\nx y",
+    "columns": "-1"
+   },
+   "expect": {
+    "text": "c\ny"
+   },
+   "source": "awk '{print $NF}'"
+  },
+  {
+   "id": "e-skip-short",
+   "kind": "edge",
+   "title": "skip lines without the column",
+   "args": {
+    "input": "a,b,c\nd,e",
+    "columns": "3",
+    "delimiter": "comma",
+    "skipShort": true
+   },
+   "expect": {
+    "text": "c",
+    "data": {
+     "lines": 1,
+     "skipped": 1
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-short-empty",
+   "kind": "edge",
+   "title": "short lines give empty lines by default",
+   "args": {
+    "input": "a,b,c\nd,e",
+    "columns": "3",
+    "delimiter": "comma"
+   },
+   "expect": {
+    "text": "c\n"
+   },
+   "source": "cut -d, -f3 (prints an empty line for d,e)"
+  },
+  {
+   "id": "e-custom-join",
+   "kind": "edge",
+   "title": "custom delimiter and a tab join",
+   "args": {
+    "input": "a :: b :: c",
+    "columns": "1,3",
+    "delimiter": "custom",
+    "customDelimiter": " :: ",
+    "joinWith": "\\t"
+   },
+   "expect": {
+    "text": "a\tc"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF kept, trailing break kept",
+   "args": {
+    "input": "a b\r\nc d\r\n",
+    "columns": "2"
+   },
+   "expect": {
+    "text": "b\r\nd\r\n"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "emoji and RTL fields, NBSP is not a separator",
+   "args": {
+    "input": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \u05e9\u05dc\u05d5\u05dd x\u00a0y",
+    "columns": "2,3"
+   },
+   "expect": {
+    "text": "\u05e9\u05dc\u05d5\u05dd x\u00a0y"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "column 0",
+   "args": {
+    "input": "a",
+    "columns": "0"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-backwards",
+   "kind": "breaking",
+   "title": "range 4-2",
+   "args": {
+    "input": "a",
+    "columns": "4-2"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not a column",
+   "args": {
+    "input": "a",
+    "columns": "abc"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-custom-missing",
+   "kind": "breaking",
+   "title": "custom delimiter not given",
+   "args": {
+    "input": "a",
+    "columns": "1",
+    "delimiter": "custom"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 lines",
+   "args": {
+    "input": {
+     "repeat": "a b c\n",
+     "times": 100000
+    },
+    "columns": "2-"
+   },
+   "outcome": "ok"
+  }
+ ]
+}

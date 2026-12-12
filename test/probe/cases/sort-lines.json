@@ -1,0 +1,167 @@
+{
+ "tool": "sort-lines",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-alpha",
+   "kind": "normal",
+   "title": "alphabetical, case ignored",
+   "args": {
+    "input": "banana\nApple\ncherry"
+   },
+   "expect": {
+    "text": "Apple\nbanana\ncherry"
+   },
+   "source": "Python sorted(key=str.lower)"
+  },
+  {
+   "id": "n-codepoint",
+   "kind": "normal",
+   "title": "alphabetical puts item10 before item2",
+   "args": {
+    "input": "item10\nitem2\nitem1"
+   },
+   "expect": {
+    "text": "item1\nitem10\nitem2"
+   },
+   "source": "Python sorted (plain code point order)"
+  },
+  {
+   "id": "n-natural2",
+   "kind": "normal",
+   "title": "natural order",
+   "args": {
+    "input": "item10\nitem2\nitem1",
+    "by": "natural"
+   },
+   "expect": {
+    "text": "item1\nitem2\nitem10"
+   },
+   "source": "Python natural-sort key (digit runs as int)"
+  },
+  {
+   "id": "n-numeric",
+   "kind": "normal",
+   "title": "numeric",
+   "args": {
+    "input": "10\n-2\n3.5\n1e2\n+1",
+    "by": "numeric"
+   },
+   "expect": {
+    "text": "-2\n+1\n3.5\n10\n1e2"
+   },
+   "source": "Python sorted(key=float)"
+  },
+  {
+   "id": "n-length",
+   "kind": "normal",
+   "title": "by length",
+   "args": {
+    "input": "ccc\na\nbb",
+    "by": "length"
+   },
+   "expect": {
+    "text": "a\nbb\nccc"
+   },
+   "source": "Python sorted(key=len)"
+  },
+  {
+   "id": "n-desc-case",
+   "kind": "normal",
+   "title": "descending, case-sensitive",
+   "args": {
+    "input": "b\nB\na",
+    "descending": true,
+    "caseSensitive": true
+   },
+   "expect": {
+    "text": "b\na\nB"
+   },
+   "source": "Python sorted(reverse=True)"
+  },
+  {
+   "id": "e-stable",
+   "kind": "edge",
+   "title": "equal lines keep their order",
+   "args": {
+    "input": "b\nB\na\nA"
+   },
+   "expect": {
+    "text": "a\nA\nb\nB"
+   },
+   "source": "Python sorted(key=str.lower) is stable"
+  },
+  {
+   "id": "e-code-point",
+   "kind": "edge",
+   "title": "code point order, not UTF-16 order: U+FF61 before U+1F600",
+   "args": {
+    "input": "\ud83d\ude00\n\uff61"
+   },
+   "expect": {
+    "text": "\uff61\n\ud83d\ude00"
+   },
+   "source": "Python sorted compares code points"
+  },
+  {
+   "id": "e-numeric-rest",
+   "kind": "edge",
+   "title": "descending numeric keeps non-numbers last",
+   "args": {
+    "input": "1\nx\n2",
+    "by": "numeric",
+    "descending": true
+   },
+   "expect": {
+    "text": "2\n1\nx"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF and the trailing break kept",
+   "args": {
+    "input": "b\r\na\r\n"
+   },
+   "expect": {
+    "text": "a\r\nb\r\n"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-odd-numbers",
+   "kind": "breaking",
+   "title": "NaN, Infinity and 1e999",
+   "args": {
+    "input": "NaN\nInfinity\n1e999\n-1e999\n0",
+    "by": "numeric"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 lines",
+   "args": {
+    "input": {
+     "repeat": "item9\nitem10\n",
+     "times": 50000
+    },
+    "by": "natural"
+   },
+   "outcome": "ok"
+  }
+ ]
+}

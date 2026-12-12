@@ -1,0 +1,134 @@
+{
+ "tool": "glitch-text-remover",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Open (low): the enclosing keycap U+20E3 is removed, breaking keycap emoji (e-keycap). Also a description mismatch: the tool lists intensity, above, middle, below and seed, which only apply to adding marks.",
+ "cases": [
+  {
+   "id": "n-zalgo",
+   "kind": "normal",
+   "title": "zalgo text",
+   "args": {
+    "input": "Z\u0334\u0321a\u0335l\u0336g\u0337o\u0338\u0301\u0302\u0316"
+   },
+   "expect": {
+    "text": "Zalgo",
+    "data": {
+     "removed": 9
+    }
+   },
+   "source": "every U+03xx combining mark removed"
+  },
+  {
+   "id": "n-precomposed",
+   "kind": "normal",
+   "title": "precomposed accents stay",
+   "args": {
+    "input": "caf\u00e9 na\u00efve"
+   },
+   "expect": {
+    "text": "caf\u00e9 na\u00efve",
+    "data": {
+     "removed": 0
+    }
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "n-decomposed",
+   "kind": "normal",
+   "title": "an accent typed as e + combining acute is a combining mark and goes",
+   "args": {
+    "input": "cafe\u0301"
+   },
+   "expect": {
+    "text": "cafe",
+    "data": {
+     "removed": 1
+    }
+   },
+   "source": "tool description: deletes combining marks"
+  },
+  {
+   "id": "e-keycap",
+   "kind": "edge",
+   "title": "keycap emoji 1\ufe0f\u20e3 should survive (U+20E3 is part of the emoji, not glitch)",
+   "args": {
+    "input": "press 1\ufe0f\u20e3"
+   },
+   "expect": {
+    "text": "press 1\ufe0f\u20e3"
+   },
+   "source": "UTS #51 emoji keycap sequence"
+  },
+  {
+   "id": "e-scripts",
+   "kind": "edge",
+   "title": "Hebrew points and Devanagari signs are kept",
+   "args": {
+    "input": "\u05e9\u05b8\u05dc\u05d5\u05b9\u05dd \u0928\u092e\u0938\u094d\u0924\u0947"
+   },
+   "expect": {
+    "text": "\u05e9\u05b8\u05dc\u05d5\u05b9\u05dd \u0928\u092e\u0938\u094d\u0924\u0947"
+   },
+   "source": "these marks are spelling, not glitch"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF, NBSP and BOM untouched",
+   "args": {
+    "input": "\ufeffa\u0300\r\nb\u00a0c"
+   },
+   "expect": {
+    "text": "\ufeffa\r\nb\u00a0c"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-only-marks",
+   "kind": "edge",
+   "title": "only marks",
+   "args": {
+    "input": "\u0300\u0301\u0302"
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "removed": 3
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB of zalgo",
+   "args": {
+    "input": {
+     "repeat": "a\u0300\u0301\u0316\u0334",
+     "times": 200000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate",
+   "args": {
+    "input": "a\ud800\u0300"
+   },
+   "outcome": "either"
+  }
+ ]
+}

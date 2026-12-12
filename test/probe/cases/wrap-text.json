@@ -1,0 +1,178 @@
+{
+ "tool": "wrap-text",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Open (low): width is counted in code points, so combining accents and emoji sequences count several times (e-combining) and breakWords can cut an emoji ZWJ sequence in two (e-zwj).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "a sentence at width 10",
+   "args": {
+    "input": "The quick brown fox jumps over the lazy dog",
+    "width": 10
+   },
+   "expect": {
+    "text": "The quick\nbrown fox\njumps over\nthe lazy\ndog",
+    "data": {
+     "lines": 5
+    }
+   },
+   "source": "Python textwrap.wrap(width=10)"
+  },
+  {
+   "id": "n-indent",
+   "kind": "normal",
+   "title": "the indent is kept on every line",
+   "args": {
+    "input": "  The quick brown fox jumps",
+    "width": 10
+   },
+   "expect": {
+    "text": "  The\n  quick\n  brown\n  fox\n  jumps"
+   },
+   "source": "Python textwrap with initial and subsequent indent"
+  },
+  {
+   "id": "n-reflow",
+   "kind": "normal",
+   "title": "reflow paragraphs",
+   "args": {
+    "input": "one\ntwo three\n\nfour",
+    "width": 20,
+    "reflow": true
+   },
+   "expect": {
+    "text": "one two three\n\nfour"
+   },
+   "source": "Python textwrap.fill per paragraph"
+  },
+  {
+   "id": "n-break-words",
+   "kind": "normal",
+   "title": "cut long words",
+   "args": {
+    "input": "abcdefghij",
+    "width": 3,
+    "breakWords": true
+   },
+   "expect": {
+    "text": "abc\ndef\nghi\nj"
+   },
+   "source": "Python textwrap.wrap(width=3)"
+  },
+  {
+   "id": "e-long-word",
+   "kind": "edge",
+   "title": "a long word stays whole on its own line",
+   "args": {
+    "input": "a abcdefghij b",
+    "width": 5
+   },
+   "expect": {
+    "text": "a\nabcdefghij\nb"
+   },
+   "source": "Python textwrap break_long_words=False"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF kept",
+   "args": {
+    "input": "aa bb\r\ncc",
+    "width": 2
+   },
+   "expect": {
+    "text": "aa\r\nbb\r\ncc"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-nbsp",
+   "kind": "edge",
+   "title": "no break at a no-break space",
+   "args": {
+    "input": "a\u00a0b c",
+    "width": 3
+   },
+   "expect": {
+    "text": "a\u00a0b\nc"
+   },
+   "source": "Unicode UAX #14: NBSP is GL (non-breaking)"
+  },
+  {
+   "id": "e-combining",
+   "kind": "edge",
+   "title": "caf\u00e9 written with a combining accent is 4 characters, so \"caf\u00e9 caf\u00e9\" fits in 9",
+   "args": {
+    "input": "cafe\u0301 cafe\u0301",
+    "width": 9
+   },
+   "expect": {
+    "text": "cafe\u0301 cafe\u0301"
+   },
+   "source": "UAX #29: e + U+0301 is one character"
+  },
+  {
+   "id": "e-zwj",
+   "kind": "edge",
+   "title": "breakWords must not cut inside an emoji ZWJ sequence",
+   "args": {
+    "input": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67",
+    "width": 3,
+    "breakWords": true
+   },
+   "expect": {
+    "text": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"
+   },
+   "source": "UAX #29: each family is one character (two columns wide)"
+  },
+  {
+   "id": "e-blank-lines",
+   "kind": "edge",
+   "title": "blank and whitespace-only lines",
+   "args": {
+    "input": "a\n   \nb",
+    "width": 5
+   },
+   "expect": {
+    "text": "a\n\nb"
+   },
+   "source": "hand: trailing spaces removed"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "width 0",
+   "args": {
+    "input": "a",
+    "width": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-too-wide",
+   "kind": "breaking",
+   "title": "width 10001",
+   "args": {
+    "input": "a",
+    "width": 10001
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "300,000 characters",
+   "args": {
+    "input": {
+     "repeat": "word ",
+     "times": 60000
+    },
+    "width": 1,
+    "breakWords": true
+   },
+   "outcome": "ok"
+  }
+ ]
+}

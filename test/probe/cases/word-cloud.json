@@ -1,0 +1,201 @@
+{
+ "tool": "word-cloud",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Open (low): named colours are refused although the colors description gives crimson as an example (n-named-colour).",
+ "cases": [
+  {
+   "id": "n-counts",
+   "kind": "normal",
+   "title": "frequent words drawn, common words left out",
+   "args": {
+    "input": "apple apple apple banana banana cherry the the the the"
+   },
+   "expect": {
+    "contains": [
+     ">apple</text>",
+     ">banana</text>",
+     ">cherry</text>"
+    ],
+    "matches": "^(?![\\s\\S]*>the</text>)<svg[\\s\\S]*</svg>$",
+    "data": {
+     "drawn": 3
+    }
+   },
+   "source": "tool description: common words such as \"the\" are left out"
+  },
+  {
+   "id": "n-list",
+   "kind": "normal",
+   "title": "a word-count list",
+   "args": {
+    "input": "apple 12\nbanana 3"
+   },
+   "expect": {
+    "contains": [
+     ">apple</text>",
+     ">banana</text>"
+    ],
+    "data": {
+     "drawn": 2
+    }
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "n-size",
+   "kind": "normal",
+   "title": "picture size and a custom colour",
+   "args": {
+    "input": "alpha beta",
+    "width": 300,
+    "height": 200,
+    "palette": "custom",
+    "colors": "#ff0000"
+   },
+   "expect": {
+    "contains": [
+     "width=\"300\" height=\"200\"",
+     "fill=\"#ff0000\""
+    ]
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "n-named-colour",
+   "kind": "normal",
+   "title": "the colors example from the description: crimson, #08f",
+   "args": {
+    "input": "alpha beta",
+    "palette": "custom",
+    "colors": "crimson, #08f"
+   },
+   "expect": {
+    "contains": [
+     "fill=\"#dc143c\""
+    ]
+   },
+   "source": "CSS Color 4: crimson = #dc143c; the parameter description gives \"#222, crimson, #08f\" as its example"
+  },
+  {
+   "id": "n-keep-common",
+   "kind": "normal",
+   "title": "keep common words when asked",
+   "args": {
+    "input": "the the cat",
+    "skipCommonWords": false
+   },
+   "expect": {
+    "contains": [
+     ">the</text>",
+     ">cat</text>"
+    ]
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "list words with & and < are escaped in the SVG",
+   "args": {
+    "input": "AT&T 5\n<b> 3"
+   },
+   "expect": {
+    "contains": [
+     "AT&amp;T"
+    ],
+    "matches": "^(?![\\s\\S]*<b>)"
+   },
+   "source": "XML 1.0: & and < must be escaped in text"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "accented and CJK words",
+   "args": {
+    "input": "caf\u00e9 caf\u00e9 \u65e5\u672c\u8a9e \u65e5\u672c\u8a9e na\u00efve"
+   },
+   "expect": {
+    "contains": [
+     "caf\u00e9"
+    ]
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-max-one",
+   "kind": "edge",
+   "title": "maxWords 1",
+   "args": {
+    "input": "b b a",
+    "maxWords": 1
+   },
+   "expect": {
+    "contains": [
+     ">b</text>"
+    ],
+    "data": {
+     "drawn": 1
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF word-count list",
+   "args": {
+    "input": "x 2\r\ny 1\r\n"
+   },
+   "expect": {
+    "data": {
+     "drawn": 2
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-only-common",
+   "kind": "breaking",
+   "title": "only common words",
+   "args": {
+    "input": "the and of"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-max",
+   "kind": "breaking",
+   "title": "maxWords 301",
+   "args": {
+    "input": "a b",
+    "maxWords": 301
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-color",
+   "kind": "breaking",
+   "title": "a colour that does not exist",
+   "args": {
+    "input": "a b",
+    "palette": "custom",
+    "colors": "notacolour"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "500 KB of text",
+   "args": {
+    "input": {
+     "repeat": "lorem ipsum dolor sit amet consectetur ",
+     "times": 13000
+    }
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  }
+ ]
+}
