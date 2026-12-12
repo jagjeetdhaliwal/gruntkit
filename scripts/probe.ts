@@ -131,6 +131,15 @@ switch (command) {
       }
     }
     await run(files.map(({ id, file }) => ({ tool: id, origin: 'cases', cases: file.cases })), Object.fromEntries(files.map(({ id, file }) => [id, file.testedBy])));
+    // Findings from cases that were since removed or renamed no longer mean anything.
+    const live = new Set(files.flatMap(({ id, file }) => file.cases.map((test) => `${id} ${test.id}`)));
+    const covered = new Set(files.map(({ id }) => id));
+    const findings = loadFindings();
+    const kept = findings.filter((finding) => finding.origin !== 'cases' || !covered.has(finding.tool) || live.has(`${finding.tool} ${finding.caseId}`));
+    if (kept.length !== findings.length) {
+      save(loadLedger(), kept);
+      console.log(`Dropped ${findings.length - kept.length} findings whose cases no longer exist`);
+    }
     break;
   }
   case 'examples': {
