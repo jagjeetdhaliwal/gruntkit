@@ -19,6 +19,8 @@ export function parseGcode(text: string) {
   const layers: Layer[] = [];
   let layer: Layer | undefined;
   let filament = 0;
+  let eOffset = 0; // E position lost to G92 resets, so e + eOffset never jumps
+  let eHigh = 0; // furthest E (with eOffset) reached so far
   let seconds = 0;
   let travel = 0;
   let extrudedPath = 0;
@@ -55,17 +57,22 @@ export function parseGcode(text: string) {
         const nz = tz === undefined ? z : absolute ? tz * scale : z + tz * scale;
         const de = te === undefined ? 0 : absoluteE ? te * scale - e : te * scale;
         if (te !== undefined) e = absoluteE ? te * scale : e + te * scale;
+        // Filament used is the net advance: E pushed back after a retraction
+        // (an un-retraction) only refills the nozzle, so only E beyond the
+        // furthest point reached so far counts. eOffset carries E across G92 resets.
+        const fed = Math.max(0, e + eOffset - eHigh);
+        eHigh += fed;
         const distance = Math.hypot(nx - x, ny - y, nz - z);
         seconds += (distance || Math.abs(de)) / (feed / 60);
         const extruding = de > 0 && Math.hypot(nx - x, ny - y) > 0;
-        if (de > 0) filament += de;
+        filament += fed;
         if (extruding) {
           if (!layer || Math.abs(layer.z - nz) > 1e-6) {
             layer = layers.find((l) => Math.abs(l.z - nz) < 1e-6) ?? undefined;
             if (!layer) { layer = { z: nz, moves: [], extruded: 0 }; layers.push(layer); }
           }
           layer.moves.push({ x1: x, y1: y, x2: nx, y2: ny, extrude: true });
-          layer.extruded += de;
+          layer.extruded += fed;
           extrudedPath += distance;
           for (const [i, v] of [x, y, nz].entries()) { min[i] = Math.min(min[i]!, v); max[i] = Math.max(max[i]!, v); }
           for (const [i, v] of [nx, ny].entries()) { min[i] = Math.min(min[i]!, v); max[i] = Math.max(max[i]!, v); }
@@ -91,7 +98,7 @@ export function parseGcode(text: string) {
       case 'G91': absolute = false; absoluteE = false; break;
       case 'M82': absoluteE = true; break;
       case 'M83': absoluteE = false; break;
-      case 'G92': { const ne = word('E'); if (ne !== undefined) e = ne * scale; const nx = word('X'); if (nx !== undefined) x = nx * scale; const ny = word('Y'); if (ny !== undefined) y = ny * scale; const nz = word('Z'); if (nz !== undefined) z = nz * scale; break; }
+      case 'G92': { const ne = word('E'); if (ne !== undefined) { eOffset += e - ne * scale; e = ne * scale; } const nx = word('X'); if (nx !== undefined) x = nx * scale; const ny = word('Y'); if (ny !== undefined) y = ny * scale; const nz = word('Z'); if (nz !== undefined) z = nz * scale; break; }
       case 'M104': case 'M109': { const s = word('S') ?? word('R'); if (s) temps.nozzle.add(s); break; }
       case 'M140': case 'M190': { const s = word('S') ?? word('R'); if (s) temps.bed.add(s); break; }
     }
@@ -139,7 +146,12 @@ export const gcodeView: Engine = {
     const file = input as FileData;
     const text = new TextDecoder().decode(file.bytes);
     if (!/^\s*(?:N\d+\s+)?G[0-3]\b/im.test(text)) throw new ToolError(`${file.name} has no G0/G1 moves; is it G-code?`);
+    if (!(filamentDiameter > 0 && filamentDiameter <= 100)) throw new ToolError('"filamentDiameter" must be more than 0 and at most 100 mm (common sizes are 1.75 and 2.85)');
+    if (!(density > 0 && density <= 100)) throw new ToolError('"density" must be more than 0 and at most 100 g/cm³ (PLA is about 1.24)');
     const p = parseGcode(text);
+    const totals = [p.filament, p.seconds, p.travel, p.extrudedPath];
+    if (totals.some((n) => !Number.isFinite(n)) || (p.layers.length > 0 && [...p.min, ...p.max].some((n) => !(Math.abs(n) <= 1e9))))
+      throw new ToolError('The G-code has coordinates, extrusion or feed rates too large to be a real print (over 1,000 km)');
     if (p.layers.length === 0) throw new ToolError('The G-code has moves but nothing is extruded, so there is no print to show (CNC and laser files are not supported)');
     if (!Number.isInteger(layer) || layer < 0 || layer > p.layers.length) throw new ToolError(`"layer" must be 0 (all) or 1 to ${p.layers.length}`);
     const grams = (p.filament * Math.PI * (filamentDiameter / 2) ** 2 / 1000) * density;

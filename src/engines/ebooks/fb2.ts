@@ -30,7 +30,9 @@ export function readFb2(bytes: Uint8Array): BookSpec {
     const id = attrOf(bin, 'id');
     const type = attrOf(bin, 'content-type') ?? 'image/jpeg';
     if (!id || !type.startsWith('image/')) continue;
-    const data = Uint8Array.from(atob(plain(bin).replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+    let decoded: string;
+    try { decoded = atob(plain(bin).replace(/\s+/g, '')); } catch { throw new ToolError(`The FictionBook picture "${id}" (a <binary> element) is not valid Base64, so the book is damaged`); }
+    const data = Uint8Array.from(decoded, (c) => c.charCodeAt(0));
     images.set(id, { path: `images/${id.replace(/[^\w.-]/g, '_')}`, type, bytes: data, id: `img-${id.replace(/[^\w-]/g, '_')}` });
   }
   const imageSrc = (el: XmlElement) => {

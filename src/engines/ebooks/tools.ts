@@ -31,6 +31,20 @@ function describeBook(epub: Epub): string[] {
 
 // --------------------------------------------------------------- EPUB to text
 
+// Font obfuscation (IDPF's, and Adobe's older one) is listed in encryption.xml too, but it only
+// scrambles embedded fonts against copying; the text is readable. Any other algorithm is DRM.
+const FONT_OBFUSCATION = new Set(['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC']);
+
+/** True when encryption.xml lists content encrypted with anything but font obfuscation. */
+function hasDrm(epub: Epub): boolean {
+  if (!epub.entries.has('META-INF/encryption.xml')) return false;
+  const xml = new TextDecoder().decode(epubFile(epub, 'META-INF/encryption.xml'));
+  return [...xml.matchAll(/<(?:\w+:)?EncryptedData\b[\s\S]*?<\/(?:\w+:)?EncryptedData>/g)].some((block) => {
+    const algorithm = /<(?:\w+:)?EncryptionMethod\b[^>]*\bAlgorithm\s*=\s*["']([^"']*)["']/.exec(block[0])?.[1]?.trim();
+    return !algorithm || !FONT_OBFUSCATION.has(algorithm);
+  });
+}
+
 export const epubToText: Engine = {
   id: 'epub-to-text',
   outputsFiles: true,
@@ -41,9 +55,7 @@ export const epubToText: Engine = {
   run({ input, headings }) {
     const file = input as FileData;
     const epub = readEpub(file.bytes);
-    if (epub.entries.has('META-INF/encryption.xml') && /EncryptedData/.test(new TextDecoder().decode(epubFile(epub, 'META-INF/encryption.xml'))) && !/obfuscation/i.test(new TextDecoder().decode(epubFile(epub, 'META-INF/encryption.xml')))) {
-      throw new ToolError('This EPUB is DRM-protected; only DRM-free books can be read');
-    }
+    if (hasDrm(epub)) throw new ToolError('This EPUB is DRM-protected; only DRM-free books can be read');
     const titles = new Map(epub.toc.filter((t) => !t.path.includes('#')).map((t) => [t.path, t.title]));
     const parts: string[] = [];
     let words = 0;

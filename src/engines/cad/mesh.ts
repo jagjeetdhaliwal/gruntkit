@@ -251,6 +251,16 @@ export function measure(mesh: Mesh): MeshStats {
   };
 }
 
+/** Largest coordinate accepted, in the model's units: 1000 km in millimetres, far past any real part. */
+export const MAX_COORDINATE = 1e9;
+
+/** Refuse a mesh whose (scaled) coordinates are so large that its measurements overflow. */
+export function checkMeasurable(s: MeshStats, what = 'The model'): void {
+  if (![...s.min, ...s.max].every((v) => Math.abs(v) <= MAX_COORDINATE) || !Number.isFinite(s.area) || !Number.isFinite(s.volume)) {
+    throw new ToolError(`${what} is too large: coordinates (after scaling) must be within ±1,000,000,000 units (1000 km in millimetres)`);
+  }
+}
+
 const r = (n: number, d = 2) => +n.toFixed(d);
 export const sizeText = (s: MeshStats, unit = 'mm') => `${s.size.map((n) => r(n)).join(' x ')} ${unit}`;
 const stem = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'model';
@@ -270,6 +280,7 @@ export const meshConvert: Engine = {
     mesh.name ||= stem(file.name);
     if (scale !== 1) mesh.positions = mesh.positions.map((v) => v * scale);
     const stats = measure(mesh);
+    checkMeasurable(stats);
     const ext = to === 'stl-ascii' ? 'stl' : to;
     const name = `${stem(file.name)}${ext === file.name.split('.').pop()?.toLowerCase() ? '-converted' : ''}.${ext}`;
     const bytes = to === 'obj' ? new TextEncoder().encode(writeObj(mesh)) : to === 'stl' ? writeStl(mesh) : to === 'stl-ascii' ? new TextEncoder().encode(writeAsciiStl(mesh)) : writePly(mesh);
@@ -306,10 +317,13 @@ export const printCost: Engine = {
     if (!(infill >= 0 && infill <= 100)) throw new ToolError('"infill" must be between 0 and 100');
     if (!(walls >= 0)) throw new ToolError('"walls" cannot be negative');
     if (!(scale > 0)) throw new ToolError('"scale" must be greater than 0');
+    if (!(diameter >= 0.1 && diameter <= 100)) throw new ToolError('"diameter" must be from 0.1 to 100 mm (common filament is 1.75 or 2.85)');
+    if (!(pricePerKg >= 0 && pricePerKg <= 1e9)) throw new ToolError('"pricePerKg" must be from 0 to 1,000,000,000');
     const mesh = readMesh(file);
     const k = scale / 100;
     if (k !== 1) mesh.positions = mesh.positions.map((v) => v * k);
     const s = measure(mesh);
+    checkMeasurable(s);
     const resin = material === 'resin (SLA)';
     const solidCm3 = s.volume / 1000;
     // The shell is approximated as surface area times wall thickness, never more than the whole part.
