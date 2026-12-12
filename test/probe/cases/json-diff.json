@@ -2,7 +2,7 @@
  "tool": "json-diff",
  "testedBy": "data tester (agent)",
  "updated": "2026-12-12",
- "notes": "Expected output worked by hand from the description (paths in $.a[0] form, + added, - removed, ~ changed, arrays compared index by index, so an insertion at the front shows as changes). Open (medium): deeply nested input (10,000 arrays, or 5,000 objects) crashes with \"Maximum call stack size exceeded\" instead of answering or refusing (b-deep-array, b-deep-object). Integers beyond 2^53 are refused rather than compared, with a clear message.",
+ "notes": "Expected output worked by hand from the description (paths in $.a[0] form, + added, - removed, ~ changed, arrays compared index by index, so an insertion at the front shows as changes). Open (medium): deeply nested input (10,000 arrays, or 5,000 objects) crashes with \"Maximum call stack size exceeded\" instead of answering or refusing (b-deep-array, b-deep-object). Integers beyond 2^53 are refused rather than compared, with a clear message. This crash shows on the CLI layer (node scripts/probe.ts cases <tool> --via cli), where the tool runs on the main thread; engine-layer workers have a bigger stack, so the case can pass there.",
  "cases": [
   {
    "id": "n-mixed",

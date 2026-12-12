@@ -2,7 +2,7 @@
  "tool": "json-minify",
  "testedBy": "data tester (agent)",
  "updated": "2026-12-12",
- "notes": "Expected text from Python 3.12 json.dumps(separators=(\",\", \":\"), ensure_ascii=False). Open (medium): 10,000 nested arrays crash with \"Maximum call stack size exceeded\" (b-deep). Besides whitespace, \\u escapes are decoded and numbers re-written in shortest form (1.10 as 1.1); the JSON value is unchanged, so that is acceptable for \"strip all whitespace\".",
+ "notes": "Expected text from Python 3.12 json.dumps(separators=(\",\", \":\"), ensure_ascii=False). Open (medium): 10,000 nested arrays crash with \"Maximum call stack size exceeded\" (b-deep). Besides whitespace, \\u escapes are decoded and numbers re-written in shortest form (1.10 as 1.1); the JSON value is unchanged, so that is acceptable for \"strip all whitespace\". This crash shows on the CLI layer (node scripts/probe.ts cases <tool> --via cli), where the tool runs on the main thread; engine-layer workers have a bigger stack, so the case can pass there.",
  "cases": [
   {
    "id": "n-basic",

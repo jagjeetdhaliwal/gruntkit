@@ -1,0 +1,134 @@
+{
+ "tool": "json-to-markdown-table",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected Markdown worked by hand from GitHub Flavored Markdown table rules (pipes escaped as \\|, numbers right-aligned). Cosmetic, not failing: wide (CJK) characters are padded as if one column wide, so such tables do not line up in a monospaced editor.",
+ "cases": [
+  {
+   "id": "n-escape-align",
+   "kind": "normal",
+   "title": "pipes and newlines escaped, number column right-aligned",
+   "args": {
+    "input": "[{\"a\":\"x|y\",\"b\":\"line1\\nline2\",\"c\":-1.5},{\"a\":\"\",\"b\":\"z\",\"c\":10}]"
+   },
+   "expect": {
+    "text": "| a    | b              |    c |\n| :--- | :------------- | ---: |\n| x\\|y | line1<br>line2 | -1.5 |\n|      | z              |   10 |",
+    "data": {
+     "rows": 2,
+     "columns": 3
+    }
+   },
+   "source": "GFM spec 0.29 section 4.10"
+  },
+  {
+   "id": "n-csv-right-nopad",
+   "kind": "normal",
+   "title": "CSV, right-aligned, no padding",
+   "args": {
+    "input": "x,y\n1,2",
+    "align": "right",
+    "pad": false
+   },
+   "expect": {
+    "text": "| x | y |\n| --: | --: |\n| 1 | 2 |"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-union-keys",
+   "kind": "normal",
+   "title": "keys missing from some rows",
+   "args": {
+    "input": "[{\"a\":\"p\"},{\"b\":\"q\"}]"
+   },
+   "expect": {
+    "data": {
+     "rows": 2,
+     "columns": 2
+    },
+    "contains": [
+     "| p ",
+     "| q "
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-backslash-pipe",
+   "kind": "edge",
+   "title": "a backslash before a pipe",
+   "args": {
+    "input": "[{\"a\":\"`code`\",\"b\":\"\\\\|\"}]"
+   },
+   "expect": {
+    "contains": [
+     "| `code` |",
+     "\\\\\\|"
+    ]
+   },
+   "source": "GFM: backslash escaped, then pipe escaped"
+  },
+  {
+   "id": "e-center",
+   "kind": "edge",
+   "title": "centre alignment",
+   "args": {
+    "input": "[{\"name\":\"Ann\"}]",
+    "align": "center"
+   },
+   "expect": {
+    "contains": [
+     ":--"
+    ]
+   },
+   "source": "GFM :-: marks centre"
+  },
+  {
+   "id": "e-nested",
+   "kind": "edge",
+   "title": "a nested value",
+   "args": {
+    "input": "[{\"a\":{\"b\":[1,2]}}]"
+   },
+   "expect": {
+    "contains": [
+     "{\"b\":[1,2]}"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-empty-strings",
+   "kind": "edge",
+   "title": "null and empty values",
+   "args": {
+    "input": "[{\"a\":null,\"b\":\"\"}]"
+   },
+   "expect": {
+    "data": {
+     "rows": 1,
+     "columns": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-invalid",
+   "kind": "breaking",
+   "title": "invalid JSON",
+   "args": {
+    "input": "[{\"a\":1},"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

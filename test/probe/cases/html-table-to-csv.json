@@ -1,0 +1,164 @@
+{
+ "tool": "html-table-to-csv",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected CSV worked by hand from HTML rules (WHATWG named and numeric character references, rowspan/colspan).",
+ "cases": [
+  {
+   "id": "n-entities",
+   "kind": "normal",
+   "title": "tags removed and entities decoded",
+   "args": {
+    "input": "<table><tr><th>Name</th><th>Price</th></tr><tr><td><b>Caf&eacute;</b></td><td>&euro;3,50&nbsp;</td></tr><tr><td>&#x41;&#66;</td><td>&lt;x&gt;</td></tr></table>"
+   },
+   "expect": {
+    "text": "Name,Price\nCafé,\"€3,50\"\nAB,<x>"
+   },
+   "source": "HTML named and numeric references; &nbsp; trimmed as whitespace"
+  },
+  {
+   "id": "n-rowspan-repeat",
+   "kind": "normal",
+   "title": "a cell spanning two rows is repeated",
+   "args": {
+    "input": "<table><tr><td rowspan=2>a</td><td>b</td></tr><tr><td>c</td></tr></table>"
+   },
+   "expect": {
+    "text": "a,b\na,c",
+    "data": {
+     "table": 1,
+     "rows": 2,
+     "columns": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-spans-empty",
+   "kind": "normal",
+   "title": "spans left empty",
+   "args": {
+    "input": "<table><tr><td colspan=2>a</td></tr><tr><td rowspan=2>b</td><td>c</td></tr><tr><td>d</td></tr></table>",
+    "spans": "empty"
+   },
+   "expect": {
+    "text": "a,\nb,c\n,d"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-second-table",
+   "kind": "normal",
+   "title": "the second of two tables",
+   "args": {
+    "input": "<table><tr><td>1</td></tr></table><p>x</p><table><tr><td>z</td><td>y</td></tr></table>",
+    "table": 2
+   },
+   "expect": {
+    "text": "z,y",
+    "data": {
+     "tables": [
+      {
+       "table": 1,
+       "rows": 1
+      },
+      {
+       "table": 2,
+       "rows": 1
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-nested",
+   "kind": "edge",
+   "title": "a nested table is a separate table",
+   "args": {
+    "input": "<table><tr><td>outer<table><tr><td>inner</td></tr></table></td><td>2</td></tr></table>",
+    "table": 2
+   },
+   "expect": {
+    "text": "inner"
+   },
+   "source": "description: nested tables kept separate"
+  },
+  {
+   "id": "e-br-comma",
+   "kind": "edge",
+   "title": "a line break and a comma inside cells",
+   "args": {
+    "input": "<TABLE><TR><TD>a<br>b</TD><TD>c, d</TD></TR></TABLE>"
+   },
+   "expect": {
+    "text": "\"a\nb\",\"c, d\""
+   },
+   "source": "RFC 4180 quoting"
+  },
+  {
+   "id": "e-decode-once",
+   "kind": "edge",
+   "title": "entities are decoded once",
+   "args": {
+    "input": "<table><tr><td>&amp;amp; &amp;lt;</td></tr></table>"
+   },
+   "expect": {
+    "text": "&amp; &lt;"
+   },
+   "source": "one decoding pass"
+  },
+  {
+   "id": "e-script-comment",
+   "kind": "edge",
+   "title": "script, style and comments are not cell text",
+   "args": {
+    "input": "<table><tr><td>a<script>var x=\"<td>\";</script><!-- <td>no</td> --><style>td{}</style></td><td>b</td></tr></table>"
+   },
+   "expect": {
+    "text": "a,b"
+   },
+   "source": "HTML parsing rules"
+  },
+  {
+   "id": "e-thead-tfoot",
+   "kind": "edge",
+   "title": "thead, tbody and tfoot rows in order",
+   "args": {
+    "input": "<table><thead><tr><th>h</th></tr></thead><tbody><tr><td>1</td></tr></tbody><tfoot><tr><td>t</td></tr></tfoot></table>"
+   },
+   "expect": {
+    "text": "h\n1\nt"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-no-such-table",
+   "kind": "breaking",
+   "title": "table 3 of 1",
+   "args": {
+    "input": "<table><tr><td>1</td></tr></table>",
+    "table": 3
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-table",
+   "kind": "breaking",
+   "title": "no table at all",
+   "args": {
+    "input": "<p>hello</p>"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-span",
+   "kind": "breaking",
+   "title": "rowspan and colspan of 99999",
+   "args": {
+    "input": "<table><tr><td rowspan=99999 colspan=99999>a</td></tr></table>"
+   },
+   "outcome": "either"
+  }
+ ]
+}

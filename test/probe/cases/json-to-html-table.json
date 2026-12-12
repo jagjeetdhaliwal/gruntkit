@@ -1,0 +1,146 @@
+{
+ "tool": "json-to-html-table",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected HTML worked by hand: every value and attribute escaped, numeric columns get class \"num\".",
+ "cases": [
+  {
+   "id": "n-arrays",
+   "kind": "normal",
+   "title": "an array of arrays, first row as header, values escaped",
+   "args": {
+    "input": "[[\"a\",\"b\"],[1,\"<x>\"],[2.5,null]]"
+   },
+   "expect": {
+    "contains": [
+     "<th scope=\"col\">a</th><th scope=\"col\">b</th>",
+     "<td class=\"num\">1</td><td>&lt;x&gt;</td>",
+     "<td class=\"num\">2.5</td><td></td>"
+    ],
+    "data": {
+     "rows": 2,
+     "columns": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-objects-union",
+   "kind": "normal",
+   "title": "objects with different keys; nested value as JSON text",
+   "args": {
+    "input": "[{\"a\":1,\"b\":{\"c\":2}},{\"a\":\"x\",\"d\":true}]"
+   },
+   "expect": {
+    "contains": [
+     "<th scope=\"col\">d</th>",
+     "<td>{&quot;c&quot;:2}</td>",
+     "<td>true</td>"
+    ],
+    "data": {
+     "rows": 2,
+     "columns": 3
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-csv",
+   "kind": "normal",
+   "title": "CSV with a semicolon",
+   "args": {
+    "input": "a;b\n1;x & y",
+    "delimiter": ";"
+   },
+   "expect": {
+    "contains": [
+     "<td class=\"num\">1</td><td>x &amp; y</td>"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-attribute-injection",
+   "kind": "edge",
+   "title": "class name and caption cannot break out",
+   "args": {
+    "input": "[{\"a\":1}]",
+    "className": "t\" onclick=\"x",
+    "caption": "<Cap>"
+   },
+   "expect": {
+    "contains": [
+     "class=\"t&quot; onclick=&quot;x\"",
+     "<caption>&lt;Cap&gt;</caption>"
+    ]
+   },
+   "source": "HTML attribute escaping"
+  },
+  {
+   "id": "e-single-object",
+   "kind": "edge",
+   "title": "a single object is one row",
+   "args": {
+    "input": "{\"a\":1}"
+   },
+   "expect": {
+    "data": {
+     "rows": 1,
+     "columns": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-script-value",
+   "kind": "edge",
+   "title": "a script tag in a value",
+   "args": {
+    "input": "[{\"v\":\"</td><script>alert(1)</script>\"}]"
+   },
+   "expect": {
+    "contains": [
+     "&lt;/td&gt;&lt;script&gt;alert(1)&lt;/script&gt;"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-page",
+   "kind": "edge",
+   "title": "a whole styled page",
+   "args": {
+    "input": "[{\"a\":1}]",
+    "page": true
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-empty-array",
+   "kind": "edge",
+   "title": "an empty array",
+   "args": {
+    "input": "[]"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-invalid",
+   "kind": "breaking",
+   "title": "invalid JSON",
+   "args": {
+    "input": "[{\"a\":1}"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-scalar",
+   "kind": "breaking",
+   "title": "a bare number",
+   "args": {
+    "input": "42"
+   },
+   "outcome": "either"
+  }
+ ]
+}

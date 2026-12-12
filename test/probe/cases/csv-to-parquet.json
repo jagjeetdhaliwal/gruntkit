@@ -1,0 +1,172 @@
+{
+ "tool": "csv-to-parquet",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Every output was read back with DuckDB-Wasm 1.x from node_modules (an independent Parquet reader, .probe-scratch/pq.cjs, not used by the tool): n-types reads back as id BIGINT, name VARCHAR, score DOUBLE, ok BOOLEAN, zip VARCHAR, when VARCHAR with rows (1,Ann,9.5,true,02134,2025-01-01), (2,Alan,null,false,10001,null), (3,null,7,null,00501,x), (-9007199254740993,Zoë \"Z\",1e300,true,99999,null). Bytes checked here: the PAR1 magic and the plain-encoded strings.",
+ "cases": [
+  {
+   "id": "n-types",
+   "kind": "normal",
+   "title": "types worked out, empty fields null, codes with leading zeros kept as text",
+   "args": {
+    "input": "id,name,score,ok,zip,when\n1,Ada,9.5,true,02134,2025-01-01\n2,Alan,,FALSE,10001,\n3,,7,,00501,x\n-9007199254740993,Zoë \"Z\",1e300,true,99999,"
+   },
+   "expect": {
+    "contains": [
+     "4 rows, 6 columns",
+     "id: INT64",
+     "name: STRING (UTF-8)",
+     "score: DOUBLE",
+     "ok: BOOLEAN",
+     "zip: STRING (UTF-8)",
+     "when: STRING (UTF-8)"
+    ],
+    "files": {
+     "count": 1,
+     "type": "application/vnd.apache.parquet",
+     "contains": [
+      "PAR1",
+      "02134",
+      "00501",
+      "Zoë"
+     ]
+    }
+   },
+   "source": "DuckDB read-back (see notes)"
+  },
+  {
+   "id": "n-one-int",
+   "kind": "normal",
+   "title": "one integer column",
+   "args": {
+    "input": "a\n1"
+   },
+   "expect": {
+    "data": {
+     "file": "data.parquet",
+     "rows": 1,
+     "columns": [
+      {
+       "name": "a",
+       "type": "INT64"
+      }
+     ]
+    }
+   },
+   "source": "description: whole numbers INT64"
+  },
+  {
+   "id": "n-all-strings",
+   "kind": "normal",
+   "title": "every column as text, empty kept as empty",
+   "args": {
+    "input": "id,name\n1,\n2,x",
+    "emptyAsNull": false,
+    "types": "string"
+   },
+   "expect": {
+    "data": {
+     "rows": 2,
+     "columns": [
+      {
+       "name": "id",
+       "type": "STRING (UTF-8)"
+      },
+      {
+       "name": "name",
+       "type": "STRING (UTF-8)"
+      }
+     ]
+    }
+   },
+   "source": "DuckDB read-back: (\"1\",\"\"), (\"2\",\"x\")"
+  },
+  {
+   "id": "e-beyond-int64",
+   "kind": "edge",
+   "title": "an integer beyond 64 bits becomes DOUBLE",
+   "args": {
+    "input": "a\n9223372036854775808\n1"
+   },
+   "expect": {
+    "contains": [
+     "a: DOUBLE"
+    ]
+   },
+   "source": "2^63 does not fit INT64"
+  },
+  {
+   "id": "e-semicolon",
+   "kind": "edge",
+   "title": "semicolon delimiter with a decimal comma stays text",
+   "args": {
+    "input": "a;b\n1,5;2",
+    "delimiter": ";"
+   },
+   "expect": {
+    "contains": [
+     "a: STRING (UTF-8)",
+     "b: INT64"
+    ]
+   },
+   "source": "DuckDB read-back: (\"1,5\", 2)"
+  },
+  {
+   "id": "e-header-only",
+   "kind": "edge",
+   "title": "a header with no rows",
+   "args": {
+    "input": "a"
+   },
+   "expect": {
+    "contains": [
+     "0 rows, 1 column"
+    ]
+   },
+   "source": "DuckDB reads 0 rows"
+  },
+  {
+   "id": "e-mixed-int-float",
+   "kind": "edge",
+   "title": "integers and decimals in one column become DOUBLE",
+   "args": {
+    "input": "v\n1\n2.5"
+   },
+   "expect": {
+    "contains": [
+     "v: DOUBLE"
+    ]
+   },
+   "source": "description"
+  },
+  {
+   "id": "b-duplicate-header",
+   "kind": "breaking",
+   "title": "a repeated column name",
+   "args": {
+    "input": "a,a\n1,2"
+   },
+   "expect": {
+    "error": "appears twice"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-ragged",
+   "kind": "breaking",
+   "title": "rows of different lengths",
+   "args": {
+    "input": "a,b\n1\n2,3,4"
+   },
+   "outcome": "either"
+  }
+ ]
+}

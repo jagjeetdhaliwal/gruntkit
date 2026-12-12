@@ -2,7 +2,7 @@
  "tool": "csv-analyzer",
  "testedBy": "data tester (agent)",
  "updated": "2026-12-12",
- "notes": "Expected profiles worked with Python 3.12 csv + statistics (types by the description: integer, number, boolean, string, empty; missing = empty after trimming). Lengths count code points.",
+ "notes": "Expected profiles worked with Python 3.12 csv + statistics (types by the description: integer, number, boolean, string, empty; missing = empty after trimming). Lengths count code points. Open (medium): 200,000 rows crash on the CLI layer with \"Maximum call stack size exceeded\" from Math.min(...lengths) in src/engines/data/csv.ts (b-many-rows, run with --via cli); engine-layer workers have a bigger stack, so it passes there.",
  "cases": [
   {
    "id": "n-mixed",

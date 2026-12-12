@@ -2,7 +2,7 @@
  "tool": "csv-split-column",
  "testedBy": "data tester (agent)",
  "updated": "2026-12-12",
- "notes": "Expected CSV worked by hand from the description (Python str.split semantics for a fixed separator; maxParts keeps the remainder in the last part).",
+ "notes": "Expected CSV worked by hand from the description (Python str.split semantics for a fixed separator; maxParts keeps the remainder in the last part). Open (medium): 200,000 rows crash on the CLI layer with a stack overflow from Math.max(1, ...pieces) in src/engines/data/csv.ts:352 (b-many-rows, run with --via cli); engine-layer workers have a bigger stack, so it passes there.",
  "cases": [
   {
    "id": "n-default",
