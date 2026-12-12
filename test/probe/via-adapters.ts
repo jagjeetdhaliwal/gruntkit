@@ -63,7 +63,13 @@ function cliOutcome(tool: Tool, args: Record<string, unknown>, dir: string, time
   if (tool.engine.outputsFiles) flags.push(`--output-dir=${join(dir, 'out')}`);
   mkdirSync(join(dir, 'out'), { recursive: true });
   return new Promise((resolve) => {
+    // macOS allows about 1 MB of arguments and environment together; a longer case cannot be typed at all.
+    if (flags.reduce((sum, flag) => sum + Buffer.byteLength(flag) + 1, 0) > 512 * 1024) return resolve({ kind: 'not-applicable', reason: 'the arguments are too long for a command line' });
     const child = spawn(process.execPath, [...NO_NETWORK, CLI, tool.id, '--json', ...flags], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GRUNTKIT_PROBE: '1' } });
+    child.on('error', (error: NodeJS.ErrnoException) => {
+      clearTimeout(timer);
+      resolve(error.code === 'E2BIG' ? { kind: 'not-applicable', reason: 'the arguments are too long for a command line' } : { kind: 'crash', detail: `the CLI could not be started: ${error.message}` });
+    });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => { stdout += chunk; });
