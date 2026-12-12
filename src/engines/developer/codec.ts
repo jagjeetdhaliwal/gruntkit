@@ -83,7 +83,7 @@ function morseEncode(input: string): string {
   ).join(' / ');
 }
 
-function morseDecode(input: string): string {
+export function morseDecode(input: string): string {
   const normal = input.replace(/[−–—_]/g, '-').replace(/[·•]/g, '.');
   return normal.split(/\s*[/|\n]\s*|\s{3,}/).map((word) => word.trim()).filter(Boolean).map((word) =>
     word.split(/\s+/).map((code) => {

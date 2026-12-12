@@ -87,7 +87,7 @@ export const ciphersExamples: Examples = {
     { title: 'a Vigenère key is found', args: { input: TALE_LEMON }, expect: { contains: ['Vigenère cipher, key length 5', 'the likeliest key is LEMON', '-> It was the best of times'] } },
     { title: 'Atbash', args: { input: 'Gsv jfrxp yildm ulc qfnkh levi gsv ozab wlt. Gsrh rh z gvhg nvhhztv gl hvv ru gsv rwvmgrurvi xzm urmw rg.' }, expect: { contains: ['1. Atbash (90%)'] } },
     { title: 'Base64', args: { input: 'SGVsbG8gV29ybGQsIHRoaXMgaXMgYmFzZTY0IQ==' }, expect: { contains: ['1. Base64 (90%)', '-> Hello World, this is base64!'] } },
-    { title: 'hex', args: { input: '48656c6c6f2c20776f726c6421' }, expect: { contains: ['Hexadecimal', '-> Hello, world!'] } },
+    { title: 'hex', args: { input: '48656c6c6f2c20776f726c6421' }, expect: { contains: ['Hexadecimal', '-> Hello, world!'] } },    { title: 'Morse code', args: { input: '.... . .-.. .-.. --- / .-- --- .-. .-.. -..' }, expect: { contains: ['1. Morse code (95%)', '-> HELLO WORLD'] }, source: 'ITU-R M.1677-1' },
   ],
   'enigma-machine': [
     { args: { input: 'AAAAA' }, expect: { text: 'BDZGO', data: { finalPositions: 'AAF' } } },
@@ -212,6 +212,12 @@ export const ciphersExamples: Examples = {
       args: { inputs: [{ fixture: 'txt' }, { fixture: 'csv' }], mode: 'verify', sums: '4a1e67f2fe1d1cc7b31d0ca2ec441da4778203a036a77da10344c85e24ff0f92  notes.txt\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *table.csv\n1111111111111111111111111111111111111111111111111111111111111111  gone.iso\n' },
       expect: { text: 'notes.txt: OK\ntable.csv: FAILED\n\nWARNING: 1 computed checksum did NOT match; 1 listed file was not given', data: { ok: 1, failed: 1, missing: 1 } },
     },
+    {
+      title: 'a PGP clear-signed list',
+      args: { inputs: [{ fixture: 'txt' }], mode: 'verify', sums: '-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\n4a1e67f2fe1d1cc7b31d0ca2ec441da4778203a036a77da10344c85e24ff0f92  notes.txt\n-----BEGIN PGP SIGNATURE-----\n\niHUEARYKAB0WIQRhVxgJm2Jb0RkS4F7nB0J8aZqLHAUCZ2kAAAAKCRDnB0J8aZqL\n=Xb3c\n-----END PGP SIGNATURE-----\n' },
+      expect: { text: 'notes.txt: OK\n\nAll 1 checked file match', data: { ok: 1, failed: 0 } },
+      source: 'RFC 4880 section 7: only the signed text is read',
+    },
   ],
   'email-header-analyzer': [
     {
@@ -242,5 +248,7 @@ export const ciphersExamples: Examples = {
     },
     { title: 'an all-Cyrillic Punycode link', args: { input: 'https://xn--80ak6aa92e.com/login' }, expect: { contains: ['IMITATES apple.com', '4: "ӏ" U+04CF Cyrillic, looks like "l"'] } },
     { title: 'ASCII tricks', args: { input: 'rnicrosoft.com\npaypa1.com\ngoogle.com' }, expect: { contains: ['rnicrosoft.com: IMITATES microsoft.com', 'paypa1.com: IMITATES paypal.com', 'google.com: plain ASCII'] } },
+    { title: 'look-alikes under a subdomain', args: { input: 'login.pаypal.com\nwww.аррӏе.com\nwww.paypal.com' }, expect: { contains: ['login.pаypal.com: IMITATES paypal.com', 'www.аррӏе.com: IMITATES apple.com', 'www.paypal.com: plain ASCII'] } },
+    { title: 'a ligature, mapped as browsers do', args: { input: 'ﬁle.com' }, expect: { contains: ['as sent to DNS: file.com'] } },
   ],
 };

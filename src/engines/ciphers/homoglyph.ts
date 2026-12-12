@@ -61,6 +61,32 @@ function decodeHost(host: string): string {
 
 const asciiHost = (host: string) => host.split('.').map((l) => (/^[\x00-\x7f]*$/.test(l) ? l.toLowerCase() : `xn--${punyEncode(l.normalize('NFC').toLowerCase())}`)).join('.');
 
+/** The host as a browser sends it to DNS: UTS #46 mapping (ﬁ → fi, fullwidth → ASCII), then Punycode. */
+function dnsHost(host: string): string {
+  try {
+    const mapped = new URL(`http://${host}`).hostname;
+    if (mapped) return mapped;
+  } catch { /* not a valid URL host: encode it label by label */ }
+  return asciiHost(host);
+}
+
+/**
+ * The known domain this host imitates, judged on its last labels (the registrable
+ * domain), so "login.pаypal.com" and "www.аррӏе.com" count as well as the bare names.
+ * A host whose DNS form is the real domain (or a subdomain of it) imitates nothing.
+ */
+function imitated(host: string, dns: string, knownBySkeleton: Map<string, string>): string | null {
+  const labels = host.toLowerCase().replace(/\.$/, '').split('.');
+  const dnsLabels = dns.toLowerCase().replace(/\.$/, '').split('.');
+  for (let n = Math.min(labels.length, 4); n >= 1; n--) {
+    const match = knownBySkeleton.get(skeleton(labels.slice(-n).join('.')));
+    if (!match) continue;
+    const sent = dnsLabels.length === labels.length ? dnsLabels.slice(-n).join('.') : labels.slice(-n).join('.');
+    return sent === match ? null : match;
+  }
+  return null;
+}
+
 export const homoglyphDetector: Engine = {
   id: 'homoglyph-detector',
   params: {
@@ -86,10 +112,9 @@ export const homoglyphDetector: Engine = {
         return { label, scripts, mixed: scripts.length > 1 };
       });
       const skel = skeleton(host.toLowerCase());
-      const match = knownBySkeleton.get(skel);
-      const imitates = match && match !== host.toLowerCase() ? match : null;
       let punycode = host;
-      try { punycode = asciiHost(host); } catch { /* leave as typed */ }
+      try { punycode = dnsHost(host); } catch { /* leave as typed */ }
+      const imitates = imitated(host, punycode, knownBySkeleton);
       const verdict = imitates ? `IMITATES ${imitates}` : labels.some((l) => l.mixed) ? 'SUSPICIOUS: mixes scripts within a label' : suspicious.some((s) => s.looksLike) ? 'CAUTION: contains look-alike characters' : suspicious.length ? 'non-Latin characters, no look-alikes found' : 'plain ASCII';
       return { input: line, host, punycode, skeleton: skel, verdict, imitates, mixedScripts: labels.filter((l) => l.mixed).map((l) => ({ label: l.label, scripts: l.scripts })), characters: suspicious };
     });

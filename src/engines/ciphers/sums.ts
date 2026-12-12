@@ -18,9 +18,29 @@ async function digest(algorithm: string, bytes: Uint8Array): Promise<string> {
 
 interface Line { hex: string; name: string; algorithm: string }
 
+/**
+ * The lines to read, with their line numbers. In a PGP clear-signed list (RFC 4880
+ * section 7) only the signed text counts: the armor headers ("Hash: ...") and the
+ * signature block are skipped, and dash-escaped lines ("- text") are unescaped.
+ */
+function sumsLines(text: string): { n: number; raw: string }[] {
+  const all = text.split(/\r?\n/).map((raw, n) => ({ n, raw }));
+  const begin = all.findIndex((l) => l.raw.trim() === '-----BEGIN PGP SIGNED MESSAGE-----');
+  if (begin < 0) return all;
+  let i = begin + 1;
+  while (i < all.length && all[i]!.raw.trim() !== '') i++; // armor headers end at the first blank line
+  const out: { n: number; raw: string }[] = [];
+  for (i++; i < all.length; i++) {
+    const { n, raw } = all[i]!;
+    if (raw.trim() === '-----BEGIN PGP SIGNATURE-----') break;
+    out.push({ n, raw: raw.startsWith('- ') ? raw.slice(2) : raw });
+  }
+  return out;
+}
+
 function parseSums(text: string): Line[] {
   const out: Line[] = [];
-  for (const [n, raw] of text.split(/\r?\n/).entries()) {
+  for (const { n, raw } of sumsLines(text)) {
     const line = raw.trim();
     if (line === '' || line.startsWith('#') || line.startsWith('-----') || /^Hash: /.test(line)) continue;
     const bsd = /^(MD5|SHA1|SHA256|SHA384|SHA512) \((.+)\) = ([0-9a-fA-F]+)$/.exec(line);
