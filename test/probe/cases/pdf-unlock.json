@@ -1,0 +1,281 @@
+{
+ "tool": "pdf-unlock",
+ "testedBy": "pdf pages/edit/clean/layout/security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Encrypted inputs are written by a Python implementation of the PDF Standard Security Handler (RC4 revisions 2 and 3, algorithms 2-7 of ISO 32000-1) and checked with poppler 26 (pdftotext -upw / -opw, pdfinfo permissions). Outputs are opened with pdf.js (pdfLocked, pdfPassword) and, for permissions, unlocked again with a then step; several outputs were also checked by hand with pdfinfo -upw/-opw.",
+ "cases": [
+  {
+   "id": "n-rc4-user",
+   "kind": "normal",
+   "title": "RC4 40-bit, open password",
+   "args": {
+    "input": {
+     "file": {
+      "name": "locked.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzcgID4+CnN0cmVhbQouQzPuLYTLrlm24zC6t0FXvsU1fMgbmrlGTuIBo723k7LtspkNCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL0ZpbHRlciAvU3RhbmRhcmQgL1YgMSAvUiAyIC9MZW5ndGggNDAgL1AgLTQgL08gPDk0ZTgwOTQ0MTk2NjJhNzc0NDQyZmIwNzJlM2Q5ZjE5ZTlkMTMwZWMwOWE0ZDAwNjFlNzhmZTkyMGY3YWI2MmY+IC9VIDw3NmNhOTFlMzI5ZmE5Mjg1NTE3NzFhMjZlNWZjNDhkOWQxNDdlMTYxM2UwN2NiNTZmNzMyNDVlMmFmNDM3M2IyPiA+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE3MCAwMDAwMCBuIAowMDAwMDAwMjU4IDAwMDAwIG4gCjAwMDAwMDAzODYgMDAwMDAgbiAKMDAwMDAwMDQzNiAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgNSAwIFIgL0VuY3J5cHQgNiAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNjQyCiUlRU9GCg=="
+     }
+    },
+    "password": "user"
+   },
+   "expect": {
+    "contains": [
+     "locked-unlocked.pdf (1 page, ",
+     "the user password was given"
+    ],
+    "data": {
+     "pages": 1,
+     "removed": {
+      "authenticatedAs": "user",
+      "permissions": {
+       "print": "high",
+       "copy": true,
+       "modify": true,
+       "annotate": true
+      }
+     }
+    },
+    "files": {
+     "pdfLocked": false,
+     "pdfText": [
+      "Locked"
+     ]
+    }
+   },
+   "source": "RC4 file written by a Python Standard Security Handler; poppler opens it with both passwords; /P -4 allows everything"
+  },
+  {
+   "id": "n-rc4-owner",
+   "kind": "normal",
+   "title": "RC4 40-bit, owner password",
+   "args": {
+    "input": {
+     "file": {
+      "name": "locked.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzcgID4+CnN0cmVhbQouQzPuLYTLrlm24zC6t0FXvsU1fMgbmrlGTuIBo723k7LtspkNCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL0ZpbHRlciAvU3RhbmRhcmQgL1YgMSAvUiAyIC9MZW5ndGggNDAgL1AgLTQgL08gPDk0ZTgwOTQ0MTk2NjJhNzc0NDQyZmIwNzJlM2Q5ZjE5ZTlkMTMwZWMwOWE0ZDAwNjFlNzhmZTkyMGY3YWI2MmY+IC9VIDw3NmNhOTFlMzI5ZmE5Mjg1NTE3NzFhMjZlNWZjNDhkOWQxNDdlMTYxM2UwN2NiNTZmNzMyNDVlMmFmNDM3M2IyPiA+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE3MCAwMDAwMCBuIAowMDAwMDAwMjU4IDAwMDAwIG4gCjAwMDAwMDAzODYgMDAwMDAgbiAKMDAwMDAwMDQzNiAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgNSAwIFIgL0VuY3J5cHQgNiAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNjQyCiUlRU9GCg=="
+     }
+    },
+    "password": "owner"
+   },
+   "expect": {
+    "data": {
+     "removed": {
+      "authenticatedAs": "owner"
+     }
+    },
+    "files": {
+     "pdfLocked": false,
+     "pdfText": [
+      "Locked"
+     ]
+    }
+   },
+   "source": "RC4 file written by a Python Standard Security Handler; poppler opens it with both passwords"
+  },
+  {
+   "id": "n-rc4-128-restricted",
+   "kind": "normal",
+   "title": "RC4 128-bit with /P -3904 reports every permission withheld",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r3.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggNDEgID4+CnN0cmVhbQoO32xoi91nSNA7z4GLyAtahbuNs15jW1BkBd9PnvslBuIWnoc3lrzHDgplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iago2IDAgb2JqCjw8IC9GaWx0ZXIgL1N0YW5kYXJkIC9WIDIgL1IgMyAvTGVuZ3RoIDEyOCAvUCAtMzkwNCAvTyA8MGJhMzgzNWY4OGY5MDM4OGU3NGU1NDU4NDEyNWNlMTQyYmUwZGUyNGM2YjBkMzc3NDZlMDc1Yjg5MTc1NjY3MT4gL1UgPDc0NDMwNTRmMjZmNDViYjI2MjA0OGQ0NmZjNTBlZWYyMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA+ID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNjIgMDAwMDAgbiAKMDAwMDAwMDM5MCAwMDAwMCBuIAowMDAwMDAwNDQwIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCA1IDAgUiAvRW5jcnlwdCA2IDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gID4+CnN0YXJ0eHJlZgo2NTAKJSVFT0YK"
+     }
+    },
+    "password": "owner"
+   },
+   "expect": {
+    "data": {
+     "removed": {
+      "permissions": {
+       "print": "none",
+       "copy": false,
+       "modify": false,
+       "annotate": false,
+       "fillForms": false,
+       "assemble": false
+      }
+     }
+    },
+    "files": {
+     "pdfLocked": false,
+     "pdfText": [
+      "Restricted"
+     ]
+    }
+   },
+   "source": "pdfinfo -opw owner: print:no copy:no change:no addNotes:no; /P -3904 has bits 3-6 and 9-12 clear"
+  },
+  {
+   "id": "n-apple-aes128",
+   "kind": "normal",
+   "title": "AES-128 written by macOS, owner password",
+   "args": {
+    "input": {
+     "fixture": "pdf-security-apple-aes128"
+    },
+    "password": "owner-key"
+   },
+   "expect": {
+    "data": {
+     "removed": {
+      "authenticatedAs": "owner"
+     }
+    },
+    "files": {
+     "pdfLocked": false,
+     "pdfPages": 1
+    }
+   },
+   "source": "input written by macOS Quartz"
+  },
+  {
+   "id": "e-open-restricted",
+   "kind": "edge",
+   "title": "a file that opens without a password, unlocked with its owner password",
+   "args": {
+    "input": {
+     "file": {
+      "name": "restricted.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggNTAgID4+CnN0cmVhbQrelh0xsmBPraEDxtTVde8dN3+VEdGFrEu25geJAvrHYHhxMUg/Z8uDoxsRI/Fhrr9/dQplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iago2IDAgb2JqCjw8IC9GaWx0ZXIgL1N0YW5kYXJkIC9WIDIgL1IgMyAvTGVuZ3RoIDEyOCAvUCAtMzkwNCAvTyA8YjQzNmQxOGUyYzYwNDQxYTZkOGY2ZDQ2OTc5YzE2NDFmMzA1ZjkxYzAzMGZhYWVkZTMxMDBlNjZiNmRhZjNiYj4gL1UgPGVkNTBkMzY1NzAwOGJhZjA2NjQyM2NmNWM5M2NjZWYzMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA+ID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNzEgMDAwMDAgbiAKMDAwMDAwMDM5OSAwMDAwMCBuIAowMDAwMDAwNDQ5IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCA1IDAgUiAvRW5jcnlwdCA2IDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gID4+CnN0YXJ0eHJlZgo2NTkKJSVFT0YK"
+     }
+    },
+    "password": "boss"
+   },
+   "expect": {
+    "data": {
+     "removed": {
+      "authenticatedAs": "owner"
+     }
+    },
+    "files": {
+     "pdfLocked": false,
+     "pdfText": [
+      "Open but restricted"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-open-restricted-empty",
+   "kind": "edge",
+   "title": "the same file with an empty password is refused (needs the owner password)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "restricted.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggNTAgID4+CnN0cmVhbQrelh0xsmBPraEDxtTVde8dN3+VEdGFrEu25geJAvrHYHhxMUg/Z8uDoxsRI/Fhrr9/dQplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iago2IDAgb2JqCjw8IC9GaWx0ZXIgL1N0YW5kYXJkIC9WIDIgL1IgMyAvTGVuZ3RoIDEyOCAvUCAtMzkwNCAvTyA8YjQzNmQxOGUyYzYwNDQxYTZkOGY2ZDQ2OTc5YzE2NDFmMzA1ZjkxYzAzMGZhYWVkZTMxMDBlNjZiNmRhZjNiYj4gL1UgPGVkNTBkMzY1NzAwOGJhZjA2NjQyM2NmNWM5M2NjZWYzMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA+ID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNzEgMDAwMDAgbiAKMDAwMDAwMDM5OSAwMDAwMCBuIAowMDAwMDAwNDQ5IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCA1IDAgUiAvRW5jcnlwdCA2IDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gID4+CnN0YXJ0eHJlZgo2NTkKJSVFT0YK"
+     }
+    },
+    "password": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-latin1",
+   "kind": "edge",
+   "title": "RC4 passwords in PDFDocEncoding (Latin-1): \"pässword\" and \"ownér\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "latin.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggNDAgID4+CnN0cmVhbQppf4Ya7CAqnWkp6P+5KUg7kNvFNiieugL+yCjDOtzxltZELcVe5vsxCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL0ZpbHRlciAvU3RhbmRhcmQgL1YgMSAvUiAyIC9MZW5ndGggNDAgL1AgLTQgL08gPGQ1YjZlYTYwODQzZDgyZjc3MjVmZWU5MWM1MDE2NTg2YzdkMTg1MGJiZThiNWE3MWIzNjg3MDE1OGI2ODBiNzQ+IC9VIDxhNTczZDk3ZTY4OTczYTQ3OGU3YTc0YzExZDlhMmIyY2IzMWJlZDU5YTYxN2VkODdlNTAwNjAwYTQ0MTFjNGUxPiA+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE3MCAwMDAwMCBuIAowMDAwMDAwMjYxIDAwMDAwIG4gCjAwMDAwMDAzODkgMDAwMDAgbiAKMDAwMDAwMDQzOSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgNSAwIFIgL0VuY3J5cHQgNiAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNjQ1CiUlRU9GCg=="
+     }
+    },
+    "password": "pässword"
+   },
+   "expect": {
+    "files": {
+     "pdfLocked": false,
+     "pdfText": [
+      "Latin one"
+     ]
+    }
+   },
+   "source": "poppler opens it with -upw pässword"
+  },
+  {
+   "id": "e-latin1-owner",
+   "kind": "edge",
+   "title": "and the accented owner password",
+   "args": {
+    "input": {
+     "file": {
+      "name": "latin.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggNDAgID4+CnN0cmVhbQppf4Ya7CAqnWkp6P+5KUg7kNvFNiieugL+yCjDOtzxltZELcVe5vsxCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL0ZpbHRlciAvU3RhbmRhcmQgL1YgMSAvUiAyIC9MZW5ndGggNDAgL1AgLTQgL08gPGQ1YjZlYTYwODQzZDgyZjc3MjVmZWU5MWM1MDE2NTg2YzdkMTg1MGJiZThiNWE3MWIzNjg3MDE1OGI2ODBiNzQ+IC9VIDxhNTczZDk3ZTY4OTczYTQ3OGU3YTc0YzExZDlhMmIyY2IzMWJlZDU5YTYxN2VkODdlNTAwNjAwYTQ0MTFjNGUxPiA+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE3MCAwMDAwMCBuIAowMDAwMDAwMjYxIDAwMDAwIG4gCjAwMDAwMDAzODkgMDAwMDAgbiAKMDAwMDAwMDQzOSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgNSAwIFIgL0VuY3J5cHQgNiAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNjQ1CiUlRU9GCg=="
+     }
+    },
+    "password": "ownér"
+   },
+   "expect": {
+    "data": {
+     "removed": {
+      "authenticatedAs": "owner"
+     }
+    }
+   }
+  },
+  {
+   "id": "b-wrong",
+   "kind": "breaking",
+   "title": "wrong password",
+   "args": {
+    "input": {
+     "file": {
+      "name": "locked.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzcgID4+CnN0cmVhbQouQzPuLYTLrlm24zC6t0FXvsU1fMgbmrlGTuIBo723k7LtspkNCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL0ZpbHRlciAvU3RhbmRhcmQgL1YgMSAvUiAyIC9MZW5ndGggNDAgL1AgLTQgL08gPDk0ZTgwOTQ0MTk2NjJhNzc0NDQyZmIwNzJlM2Q5ZjE5ZTlkMTMwZWMwOWE0ZDAwNjFlNzhmZTkyMGY3YWI2MmY+IC9VIDw3NmNhOTFlMzI5ZmE5Mjg1NTE3NzFhMjZlNWZjNDhkOWQxNDdlMTYxM2UwN2NiNTZmNzMyNDVlMmFmNDM3M2IyPiA+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE3MCAwMDAwMCBuIAowMDAwMDAwMjU4IDAwMDAwIG4gCjAwMDAwMDAzODYgMDAwMDAgbiAKMDAwMDAwMDQzNiAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgNSAwIFIgL0VuY3J5cHQgNiAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNjQyCiUlRU9GCg=="
+     }
+    },
+    "password": "guess"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-plain",
+   "kind": "breaking",
+   "title": "not encrypted",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "password": "x"
+   },
+   "expect": {
+    "error": "not password-protected"
+   }
+  },
+  {
+   "id": "b-not-pdf",
+   "kind": "breaking",
+   "title": "not a PDF",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.pdf",
+      "text": "hello, this is not a PDF"
+     }
+    },
+    "password": "x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "encrypted file cut in half",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzcgID4+CnN0cmVhbQouQzPuLYTLrlm24zC6t0FXvsU1fMgbmrlGTuIBo723k7LtspkNCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL0ZpbHRlciAvU3RhbmRhcmQgL1Yg"
+     }
+    },
+    "password": "user"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

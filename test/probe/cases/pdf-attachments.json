@@ -1,0 +1,190 @@
+{
+ "tool": "pdf-attachments",
+ "testedBy": "pdf pages/edit/clean/layout/security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Input PDFs are written object by object with a correct xref (Python script) and checked with poppler 26 (pdfinfo, pdfimages -list, pdfdetach -list, pdftotext).",
+ "cases": [
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "two document-level files and one file-attachment annotation",
+   "args": {
+    "input": {
+     "file": {
+      "name": "attach.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggNDEgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChXaXRoIGZpbGVzKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICAvQW5ub3RzIFsxMSAwIFJdID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTcgL1R5cGUgL0VtYmVkZGVkRmlsZSAvU3VidHlwZSAvdGV4dCMyRnBsYWluID4+CnN0cmVhbQpoZWxsbyBhdHRhY2htZW50CgplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL0xlbmd0aCAxNiAvVHlwZSAvRW1iZWRkZWRGaWxlIC9TdWJ0eXBlIC90ZXh0IzJGY3N2IC9GaWx0ZXIgL0ZsYXRlRGVjb2RlID4+CnN0cmVhbQp4nEvUSeIy1DHiAgAIeAGTCmVuZHN0cmVhbQplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDUgL1R5cGUgL0VtYmVkZGVkRmlsZSA+PgpzdHJlYW0KZXZpbAoKZW5kc3RyZWFtCmVuZG9iago4IDAgb2JqCjw8IC9UeXBlIC9GaWxlc3BlYyAvRiAobm90ZXMudHh0KSAvVUYgKG5vdGVzLnR4dCkgL0VGIDw8IC9GIDUgMCBSID4+IC9EZXNjIChNZWV0aW5nIG5vdGVzKSA+PgplbmRvYmoKOSAwIG9iago8PCAvVHlwZSAvRmlsZXNwZWMgL0YgKC4uLy4uL2V0Yy9ldmlsLnNoKSAvRUYgPDwgL0YgNyAwIFIgPj4gPj4KZW5kb2JqCjEwIDAgb2JqCjw8IC9UeXBlIC9GaWxlc3BlYyAvRiAoZGF0YS5jc3YpIC9FRiA8PCAvRiA2IDAgUiA+PiA+PgplbmRvYmoKMTEgMCBvYmoKPDwgL1R5cGUgL0Fubm90IC9TdWJ0eXBlIC9GaWxlQXR0YWNobWVudCAvUmVjdCBbNzIgNjAwIDkwIDYyMF0gL0ZTIDEwIDAgUiAvQ29udGVudHMgKHRhYmxlKSA+PgplbmRvYmoKMTIgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDIgMCBSICAvTmFtZXMgPDwgL0VtYmVkZGVkRmlsZXMgPDwgL05hbWVzIFsobm90ZXMudHh0KSA4IDAgUiAoZXZpbCkgOSAwIFJdID4+ID4+ID4+CmVuZG9iagp4cmVmCjAgMTMKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE3MCAwMDAwMCBuIAowMDAwMDAwMjYyIDAwMDAwIG4gCjAwMDAwMDA0MDcgMDAwMDAgbiAKMDAwMDAwMDUxNyAwMDAwMCBuIAowMDAwMDAwNjQ1IDAwMDAwIG4gCjAwMDAwMDA3MTkgMDAwMDAgbiAKMDAwMDAwMDgyOCAwMDAwMCBuIAowMDAwMDAwOTA3IDAwMDAwIG4gCjAwMDAwMDA5NzggMDAwMDAgbiAKMDAwMDAwMTA4OSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDEzIC9Sb290IDEyIDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gID4+CnN0YXJ0eHJlZgoxMjE0CiUlRU9GCg=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "3 attachments",
+     "notes.txt: 17 bytes, Meeting notes",
+     "data.csv: 8 bytes"
+    ],
+    "data": {
+     "attachments": [
+      {
+       "name": "notes.txt",
+       "bytes": 17,
+       "type": "text/plain",
+       "description": "Meeting notes",
+       "extracted": true
+      },
+      {
+       "name": "evil.sh",
+       "bytes": 5,
+       "extracted": true
+      },
+      {
+       "name": "data.csv",
+       "bytes": 8,
+       "type": "text/csv",
+       "extracted": true
+      }
+     ]
+    },
+    "files": {
+     "count": 3
+    }
+   },
+   "source": "pdfdetach -list: notes.txt, ../../etc/evil.sh; pdfdetach -save: 17 and 5 bytes; the annotation file is \"a,b\\n1,2\\n\" (8 bytes, Flate)"
+  },
+  {
+   "id": "n-content",
+   "kind": "normal",
+   "title": "the saved notes.txt holds the embedded text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "attach.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggNDEgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChXaXRoIGZpbGVzKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICAvQW5ub3RzIFsxMSAwIFJdID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTcgL1R5cGUgL0VtYmVkZGVkRmlsZSAvU3VidHlwZSAvdGV4dCMyRnBsYWluID4+CnN0cmVhbQpoZWxsbyBhdHRhY2htZW50CgplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL0xlbmd0aCAxNiAvVHlwZSAvRW1iZWRkZWRGaWxlIC9TdWJ0eXBlIC90ZXh0IzJGY3N2IC9GaWx0ZXIgL0ZsYXRlRGVjb2RlID4+CnN0cmVhbQp4nEvUSeIy1DHiAgAIeAGTCmVuZHN0cmVhbQplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDUgL1R5cGUgL0VtYmVkZGVkRmlsZSA+PgpzdHJlYW0KZXZpbAoKZW5kc3RyZWFtCmVuZG9iago4IDAgb2JqCjw8IC9UeXBlIC9GaWxlc3BlYyAvRiAobm90ZXMudHh0KSAvVUYgKG5vdGVzLnR4dCkgL0VGIDw8IC9GIDUgMCBSID4+IC9EZXNjIChNZWV0aW5nIG5vdGVzKSA+PgplbmRvYmoKOSAwIG9iago8PCAvVHlwZSAvRmlsZXNwZWMgL0YgKC4uLy4uL2V0Yy9ldmlsLnNoKSAvRUYgPDwgL0YgNyAwIFIgPj4gPj4KZW5kb2JqCjEwIDAgb2JqCjw8IC9UeXBlIC9GaWxlc3BlYyAvRiAoZGF0YS5jc3YpIC9FRiA8PCAvRiA2IDAgUiA+PiA+PgplbmRvYmoKMTEgMCBvYmoKPDwgL1R5cGUgL0Fubm90IC9TdWJ0eXBlIC9GaWxlQXR0YWNobWVudCAvUmVjdCBbNzIgNjAwIDkwIDYyMF0gL0ZTIDEwIDAgUiAvQ29udGVudHMgKHRhYmxlKSA+PgplbmRvYmoKMTIgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDIgMCBSICAvTmFtZXMgPDwgL0VtYmVkZGVkRmlsZXMgPDwgL05hbWVzIFsobm90ZXMudHh0KSA4IDAgUiAoZXZpbCkgOSAwIFJdID4+ID4+ID4+CmVuZG9iagp4cmVmCjAgMTMKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE3MCAwMDAwMCBuIAowMDAwMDAwMjYyIDAwMDAwIG4gCjAwMDAwMDA0MDcgMDAwMDAgbiAKMDAwMDAwMDUxNyAwMDAwMCBuIAowMDAwMDAwNjQ1IDAwMDAwIG4gCjAwMDAwMDA3MTkgMDAwMDAgbiAKMDAwMDAwMDgyOCAwMDAwMCBuIAowMDAwMDAwOTA3IDAwMDAwIG4gCjAwMDAwMDA5NzggMDAwMDAgbiAKMDAwMDAwMTA4OSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDEzIC9Sb290IDEyIDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gID4+CnN0YXJ0eHJlZgoxMjE0CiUlRU9GCg=="
+     }
+    }
+   },
+   "source": "shasum -a 256 of \"hello attachment\\n\"",
+   "then": {
+    "tool": "file-hash",
+    "args": {},
+    "into": "inputs",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "2852d7262f1fd6339a426560101d5840edf5b8999b90eb6b2eea86c8b9f7e298  notes.txt"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-none",
+   "kind": "normal",
+   "title": "a PDF without attachments",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s3.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzYgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChBbHBoYSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCAzNiAgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MDAgVGQgKEJyYXZvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDM4ICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQ2hhcmxpZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago4IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1RpdGxlIChUaHJlZSBwYWdlcykgPj4KZW5kb2JqCjEwIDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCAxMQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTgyIDAwMDAwIG4gCjAwMDAwMDAyNjkgMDAwMDAgbiAKMDAwMDAwMDM5NyAwMDAwMCBuIAowMDAwMDAwNDg0IDAwMDAwIG4gCjAwMDAwMDA2MTIgMDAwMDAgbiAKMDAwMDAwMDcwMSAwMDAwMCBuIAowMDAwMDAwODI5IDAwMDAwIG4gCjAwMDAwMDA4NzEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxMSAvUm9vdCAxMCAwIFIgL0luZm8gOSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKOTIyCiUlRU9GCg=="
+     }
+    }
+   },
+   "expect": {
+    "text": "s3.pdf has no attachments",
+    "data": {
+     "attachments": []
+    },
+    "files": {
+     "count": 0
+    }
+   }
+  },
+  {
+   "id": "e-path-name",
+   "kind": "edge",
+   "title": "a name with ../ is cut to its last part",
+   "args": {
+    "input": {
+     "file": {
+      "name": "attach.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggNDEgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChXaXRoIGZpbGVzKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICAvQW5ub3RzIFsxMSAwIFJdID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTcgL1R5cGUgL0VtYmVkZGVkRmlsZSAvU3VidHlwZSAvdGV4dCMyRnBsYWluID4+CnN0cmVhbQpoZWxsbyBhdHRhY2htZW50CgplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL0xlbmd0aCAxNiAvVHlwZSAvRW1iZWRkZWRGaWxlIC9TdWJ0eXBlIC90ZXh0IzJGY3N2IC9GaWx0ZXIgL0ZsYXRlRGVjb2RlID4+CnN0cmVhbQp4nEvUSeIy1DHiAgAIeAGTCmVuZHN0cmVhbQplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDUgL1R5cGUgL0VtYmVkZGVkRmlsZSA+PgpzdHJlYW0KZXZpbAoKZW5kc3RyZWFtCmVuZG9iago4IDAgb2JqCjw8IC9UeXBlIC9GaWxlc3BlYyAvRiAobm90ZXMudHh0KSAvVUYgKG5vdGVzLnR4dCkgL0VGIDw8IC9GIDUgMCBSID4+IC9EZXNjIChNZWV0aW5nIG5vdGVzKSA+PgplbmRvYmoKOSAwIG9iago8PCAvVHlwZSAvRmlsZXNwZWMgL0YgKC4uLy4uL2V0Yy9ldmlsLnNoKSAvRUYgPDwgL0YgNyAwIFIgPj4gPj4KZW5kb2JqCjEwIDAgb2JqCjw8IC9UeXBlIC9GaWxlc3BlYyAvRiAoZGF0YS5jc3YpIC9FRiA8PCAvRiA2IDAgUiA+PiA+PgplbmRvYmoKMTEgMCBvYmoKPDwgL1R5cGUgL0Fubm90IC9TdWJ0eXBlIC9GaWxlQXR0YWNobWVudCAvUmVjdCBbNzIgNjAwIDkwIDYyMF0gL0ZTIDEwIDAgUiAvQ29udGVudHMgKHRhYmxlKSA+PgplbmRvYmoKMTIgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDIgMCBSICAvTmFtZXMgPDwgL0VtYmVkZGVkRmlsZXMgPDwgL05hbWVzIFsobm90ZXMudHh0KSA4IDAgUiAoZXZpbCkgOSAwIFJdID4+ID4+ID4+CmVuZG9iagp4cmVmCjAgMTMKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE3MCAwMDAwMCBuIAowMDAwMDAwMjYyIDAwMDAwIG4gCjAwMDAwMDA0MDcgMDAwMDAgbiAKMDAwMDAwMDUxNyAwMDAwMCBuIAowMDAwMDAwNjQ1IDAwMDAwIG4gCjAwMDAwMDA3MTkgMDAwMDAgbiAKMDAwMDAwMDgyOCAwMDAwMCBuIAowMDAwMDAwOTA3IDAwMDAwIG4gCjAwMDAwMDA5NzggMDAwMDAgbiAKMDAwMDAwMTA4OSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDEzIC9Sb290IDEyIDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gID4+CnN0YXJ0eHJlZgoxMjE0CiUlRU9GCg=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "evil.sh: 5 bytes"
+    ],
+    "data": {
+     "attachments": [
+      {},
+      {
+       "name": "evil.sh"
+      },
+      {}
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-duplicate-names",
+   "kind": "edge",
+   "title": "two attachments both called a.txt: both must be saved, under distinct names",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dup.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzQgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChEdXApIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNiAvVHlwZSAvRW1iZWRkZWRGaWxlID4+CnN0cmVhbQpmaXJzdAoKZW5kc3RyZWFtCmVuZG9iago2IDAgb2JqCjw8IC9MZW5ndGggNyAvVHlwZSAvRW1iZWRkZWRGaWxlID4+CnN0cmVhbQpzZWNvbmQKCmVuZHN0cmVhbQplbmRvYmoKNyAwIG9iago8PCAvVHlwZSAvRmlsZXNwZWMgL0YgKGEudHh0KSAvRUYgPDwgL0YgNSAwIFIgPj4gPj4KZW5kb2JqCjggMCBvYmoKPDwgL1R5cGUgL0ZpbGVzcGVjIC9GIChhLnR4dCkgL0VGIDw8IC9GIDYgMCBSID4+ID4+CmVuZG9iago5IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgL05hbWVzIDw8IC9FbWJlZGRlZEZpbGVzIDw8IC9OYW1lcyBbKGExKSA3IDAgUiAoYTIpIDggMCBSXSA+PiA+PiA+PgplbmRvYmoKeHJlZgowIDEwCjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTEyIDAwMDAwIG4gCjAwMDAwMDAxNzAgMDAwMDAgbiAKMDAwMDAwMDI1NSAwMDAwMCBuIAowMDAwMDAwMzgzIDAwMDAwIG4gCjAwMDAwMDA0NTggMDAwMDAgbiAKMDAwMDAwMDUzNCAwMDAwMCBuIAowMDAwMDAwNjAxIDAwMDAwIG4gCjAwMDAwMDA2NjggMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxMCAvUm9vdCA5IDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gID4+CnN0YXJ0eHJlZgo3ODMKJSVFT0YK"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 2
+    }
+   }
+  },
+  {
+   "id": "e-encrypted",
+   "kind": "edge",
+   "title": "encrypted input",
+   "args": {
+    "input": {
+     "file": {
+      "name": "locked.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzcgID4+CnN0cmVhbQouQzPuLYTLrlm24zC6t0FXvsU1fMgbmrlGTuIBo723k7LtspkNCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL0ZpbHRlciAvU3RhbmRhcmQgL1YgMSAvUiAyIC9MZW5ndGggNDAgL1AgLTQgL08gPDk0ZTgwOTQ0MTk2NjJhNzc0NDQyZmIwNzJlM2Q5ZjE5ZTlkMTMwZWMwOWE0ZDAwNjFlNzhmZTkyMGY3YWI2MmY+IC9VIDw3NmNhOTFlMzI5ZmE5Mjg1NTE3NzFhMjZlNWZjNDhkOWQxNDdlMTYxM2UwN2NiNTZmNzMyNDVlMmFmNDM3M2IyPiA+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE3MCAwMDAwMCBuIAowMDAwMDAwMjU4IDAwMDAwIG4gCjAwMDAwMDAzODYgMDAwMDAgbiAKMDAwMDAwMDQzNiAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgNSAwIFIgL0VuY3J5cHQgNiAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNjQyCiUlRU9GCg=="
+     }
+    }
+   },
+   "expect": {
+    "error": "password-protected"
+   }
+  },
+  {
+   "id": "b-not-pdf",
+   "kind": "breaking",
+   "title": "not a PDF",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.pdf",
+      "text": "hello, this is not a PDF"
+     }
+    }
+   },
+   "expect": {
+    "error": "not a PDF"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "cut short",
+   "args": {
+    "input": {
+     "fromFixture": "pdf",
+     "truncate": 0.4
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}
