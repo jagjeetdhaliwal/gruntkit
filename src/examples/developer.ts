@@ -175,7 +175,9 @@ export const developerExamples: Examples = {
     { title: 'invalid pattern is an error', args: { input: 'x', pattern: '(' }, expect: { error: '"pattern" is not a valid regular expression: Unterminated group' } },
   ],
   'regex-match-extractor': [
-    { args: { input: 'Contact ada@example.com or alan@test.org, ada@example.com', pattern: '[\\w.]+@[\\w.]+\\w', unique: true }, expect: { text: 'ada@example.com\nalan@test.org' } },
+    // The lookbehind starts a match only where a run of word characters and dots begins, so a long
+    // run without an @ is scanned once rather than once from each of its characters.
+    { args: { input: 'Contact ada@example.com or alan@test.org, ada@example.com', pattern: '(?<![\\w.])[\\w.]+@[\\w.]+\\w', unique: true }, expect: { text: 'ada@example.com\nalan@test.org' } },
     { title: 'a named group', args: { input: '2024-01-05 and 2023-12-31', pattern: '(?<year>\\d{4})-(\\d{2})', group: 'year' }, expect: { text: '2024\n2023' } },
   ],
   'regex-splitter': [
