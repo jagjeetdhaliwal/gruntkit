@@ -1,6 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { formatPath, isObject, parseJson, type PathPart } from '../data/json-tools.ts';
 import { parseYaml } from '../data/yaml.ts';
+import { checkRegexTime } from '../patterns.ts';
 
 // A JSON Schema validator written for this tool (no code generation, so it
 // runs under a strict Content-Security-Policy). It covers draft 2020-12 and
@@ -276,6 +277,33 @@ function readDoc(text: string, what: string): unknown {
   return parseYaml(text);
 }
 
+/** Every object in a JSON value, without recursion (documents may nest deeply). */
+function objectsIn(value: unknown): Record<string, unknown>[] {
+  const found: Record<string, unknown>[] = [];
+  const stack = [value];
+  while (stack.length) {
+    const v = stack.pop();
+    if (Array.isArray(v)) for (const item of v) stack.push(item);
+    else if (isObject(v)) { found.push(v as Record<string, unknown>); for (const item of Object.values(v)) stack.push(item); }
+  }
+  return found;
+}
+
+/** Every string in a JSON value, and with `keys` every property name too. */
+function stringsIn(value: unknown, keys: boolean): string[] {
+  const found: string[] = [];
+  const stack = [value];
+  while (stack.length) {
+    const v = stack.pop();
+    if (typeof v === 'string') found.push(v);
+    else if (Array.isArray(v)) for (const item of v) stack.push(item);
+    else if (isObject(v)) for (const [k, item] of Object.entries(v)) { if (keys) found.push(k); stack.push(item); }
+  }
+  return found;
+}
+
+const compiles = (pattern: string) => { try { new RegExp(pattern, 'u'); return true; } catch { return false; } };
+
 export const jsonSchemaValidate: Engine = {
   id: 'json-schema-validate',
   params: {
@@ -283,10 +311,19 @@ export const jsonSchemaValidate: Engine = {
     input: { type: 'text', description: 'The JSON (or YAML) document to check.', required: true },
     formats: { type: 'boolean', description: 'Also check "format" for email, date, time, date-time, uri, uuid, ipv4, ipv6, hostname and regex. Off follows the spec, where format is only a note.', default: true },
   },
-  run({ schema, input, formats }) {
+  async run({ schema, input, formats }, platform) {
     const s = readDoc(schema, 'schema');
     if (typeof s !== 'boolean' && !isObject(s)) throw new ToolError('The schema must be a JSON object or true/false');
-    const issues = validateSchema(s as Schema, readDoc(input, 'input'), { formats });
+    const instance = readDoc(input, 'input');
+    // The schema's patterns run over the document's strings: refuse one that backtracks without end first.
+    const texts = [...new Set(stringsIn(instance, true))];
+    const patterns = new Set<string>();
+    for (const node of objectsIn(s)) {
+      if (typeof node.pattern === 'string') patterns.add(node.pattern);
+      if (isObject(node.patternProperties)) for (const key of Object.keys(node.patternProperties)) patterns.add(key);
+    }
+    await checkRegexTime(platform, [...patterns].filter(compiles).map((p) => ({ source: p, flags: 'u', inputs: texts, what: `The pattern ${JSON.stringify(p.length > 60 ? `${p.slice(0, 60)}…` : p)}` })));
+    const issues = validateSchema(s as Schema, instance, { formats });
     const text = issues.length === 0 ? 'valid' : `invalid: ${issues.length === 100 ? 'at least ' : ''}${issues.length} problem${issues.length === 1 ? '' : 's'}\n${issues.map((i) => `${i.path}: ${i.message} (${i.schemaPath})`).join('\n')}`;
     return { text, data: { valid: issues.length === 0, issues } };
   },

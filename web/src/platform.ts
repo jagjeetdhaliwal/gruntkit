@@ -158,6 +158,8 @@ const sqlite = () => (sql ??= Promise.all([import('sql.js'), import('sql.js/dist
   .catch((error: unknown) => { sql = undefined; throw error; }));
 // jq 1.8 (jq-wasm, MIT; a 930 KB .wasm file) runs in a worker that can be stopped (see jq.ts), loaded when a jq tool first runs.
 const jq: NonNullable<Platform['jq']> = async (input, filter, flags) => (await import('./jq.ts')).browserJq(input, filter, flags);
+// A caller's regular expressions are tried in a worker that can be stopped (see regex.ts) before a tool runs them.
+const regexTimer: NonNullable<Platform['regexTimer']> = async (jobs, limitMs) => (await import('./regex.ts')).browserRegexTimer(jobs, limitMs);
 
 // WebAssembly libraries for rarer image formats, OpenCV and qpdf: each is loaded only when a tool that needs it runs (see libraries.ts).
 const library = <K extends keyof Libraries>(name: K) => (async () => (await import('./libraries.ts')).browserLibraries[name]()) as Libraries[K];
@@ -239,4 +241,4 @@ const ipTables: NonNullable<Platform['ipTables']> = {
   piece: async (name, offset, length) => (await import('./ip-tables.ts')).browserIpTables.piece(name, offset, length),
 };
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq, libraries, grammar, translator, spellDictionary, wordnet, heavy, harfbuzzSubset, fontTools, ipTables, inference };
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq, regexTimer, libraries, grammar, translator, spellDictionary, wordnet, heavy, harfbuzzSubset, fontTools, ipTables, inference };

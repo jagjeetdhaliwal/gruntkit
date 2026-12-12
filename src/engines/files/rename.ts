@@ -1,5 +1,6 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { splitName, wholeNumber } from './util.ts';
+import { checkRegexTime, userRegExp } from '../patterns.ts';
 
 const WORD = /[\p{L}\p{N}]+/gu;
 
@@ -48,7 +49,7 @@ export const batchRename: Engine = {
     case: { type: 'enum', values: ['lower', 'upper', 'title', 'kebab', 'snake', 'camel', 'pascal'], description: 'For mode case: the style applied to the name (extension excluded).', default: 'lower' },
     extension: { type: 'enum', values: ['keep', 'lower', 'upper'], description: 'What to do with the extension.', default: 'keep' },
   },
-  run(args) {
+  async run(args, platform) {
     const files = args.inputs as FileData[];
     let rename: (stem: string, index: number) => string;
     if (args.mode === 'pattern') {
@@ -58,12 +59,9 @@ export const batchRename: Engine = {
       rename = (stem, index) => fromPattern(args.pattern, stem, start + index * step);
     } else if (args.mode === 'replace') {
       if (args.find === '') throw new ToolError('find must not be empty in replace mode');
-      let matcher: RegExp;
-      try {
-        matcher = new RegExp(args.regex ? args.find : String(args.find).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), args.ignoreCase ? 'giu' : 'gu');
-      } catch (error) {
-        throw new ToolError(`find is not a valid regular expression: ${(error as Error).message}`);
-      }
+      const matcher = userRegExp(args.regex ? args.find : String(args.find).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), args.ignoreCase ? 'giu' : 'gu', 'find');
+      // A pattern that backtracks without end on some name is refused before it runs.
+      if (args.regex) await checkRegexTime(platform, [{ source: matcher.source, flags: matcher.flags, inputs: files.map((file) => splitName(file.name)[0]), what: 'find' }]);
       // A literal replacement must not have "$" interpreted; a function replacement is taken as is.
       rename = (stem) => (args.regex ? stem.replace(matcher, args.replace) : stem.replace(matcher, () => args.replace));
     } else {
