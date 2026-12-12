@@ -37,6 +37,7 @@ export const statsExamples: Examples = {
     { title: 'from the mean, standard deviation and count', args: { mean: 50, sd: 10, n: 25 }, expect: { data: { lower: 45.8722028767, upper: 54.1277971233, t: 2.06389856163, degreesOfFreedom: 24 } }, source: 't table: t(0.975, 24) = 2.0639' },
     { title: 'from raw data', args: { data: '12 15 11 14 13 16 12 15' }, expect: { data: { mean: 13.5, lower: 12.0178933145, upper: 14.9821066855, n: 8 } }, source: 't(0.975, 7) = 2.3646' },
     { title: 'a proportion', args: { successes: 45, n: 100 }, expect: { data: { wilson: '0.356145379795 to 0.547553970026', wald: '0.35249302291 to 0.54750697709' } }, source: 'Wilson (1927) score interval, worked in Python' },
+    { title: 'no successes: the Wilson interval starts at exactly 0', args: { successes: 0, n: 20 }, expect: { data: { wilson: '0 to 0.161125158053' } }, source: 'Wilson: centre = half-width = (z²/2n) / (1 + z²/n) when p = 0' },
     { title: 'known population sd: z', args: { mean: 100, sd: 15, n: 36, method: 'z' }, expect: { data: { lower: 95.1000900386, upper: 104.899909961, z: 1.95996398454 } }, source: '100 ± 1.96 × 2.5' },
   ],
   't-test-calculator': [
@@ -60,6 +61,7 @@ export const statsExamples: Examples = {
   'correlation-calculator': [
     { args: { x: '1 2 3 4 5', y: '2 4 5 4 5' }, expect: { data: { pearsonR: 0.774596669241, rSquared: 0.6, spearmanRho: 0.737864787373, p: 0.124027062658, n: 5 } }, source: 'r = 6 / √(10 × 6); p by numerical integration' },
     { title: 'pairs on lines, with a header', args: { x: 'x,y\n1,2\n2,4\n3,5\n4,4\n5,5' }, expect: { data: { pearsonR: 0.774596669241 } }, source: HAND },
+    { title: 'a header with digits in its names', args: { x: 'q1,q2\n1,2\n2,4\n3,5\n4,4\n5,5' }, expect: { data: { pearsonR: 0.774596669241, n: 5 } }, source: HAND },
     { title: 'the lists must pair up', args: { x: '1 2 3', y: '1 2' }, expect: { error: 'they must pair up' } },
   ],
   'linear-regression': [
@@ -71,6 +73,7 @@ export const statsExamples: Examples = {
     { title: 't = 2.228 with 10 df', args: { statistic: 2.228, distribution: 't', df: 10 }, expect: { data: { p: 0.0500117718171 } }, source: PY },
     { title: 'chi-square, right tail', args: { statistic: 3.841, distribution: 'chi-square', df: 1, tail: 'right' }, expect: { data: { p: 0.050013683764 } }, source: 'chi-square table: 3.841 at 0.05' },
     { title: 'F, right tail', args: { statistic: 3.354, distribution: 'f', df: 2, df2: 27, tail: 'right' }, expect: { data: { p: 0.0500052399158 } }, source: '(1 + 2 × 3.354 / 27)^(-13.5)' },
+    { title: 't with a billion df is z plus a tiny correction', args: { statistic: 2, distribution: 't', df: 1e9 }, expect: { data: { p: 0.0455002641663 } }, source: 'P(|Z| > 2) + φ(2)(t³ + t) / (2 df) = 0.0455002638964 + 2.70e-10' },
     { title: 't needs degrees of freedom', args: { statistic: 2, distribution: 't' }, expect: { error: '"df"' } },
   ],
   'anova-calculator': [

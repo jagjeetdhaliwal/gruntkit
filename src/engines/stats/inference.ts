@@ -212,9 +212,13 @@ export const confidenceInterval: Engine = {
       const denom = 1 + (z * z) / n!;
       const centre = (p + (z * z) / (2 * n!)) / denom;
       const half = (z / denom) * Math.sqrt((p * (1 - p)) / n! + (z * z) / (4 * n! * n!));
+      // At p = 0 the centre equals the half-width, so the lower end is exactly 0 (and the upper exactly 1 at p = 1);
+      // subtracting the two in floating point can leave a tiny residue such as 1e-17 instead.
+      const low = successes === 0 ? 0 : Math.max(0, centre - half);
+      const high = successes === n ? 1 : Math.min(1, centre + half);
       return out({
         proportion: clean(p),
-        wilson: `${clean(centre - half)} to ${clean(centre + half)}`,
+        wilson: `${clean(low)} to ${clean(high)}`,
         wald: `${clean(Math.max(0, p - z * se))} to ${clean(Math.min(1, p + z * se))}`,
         marginOfError: clean(z * se),
         z: clean(z),
@@ -408,7 +412,9 @@ function pairs(x: string, y: string): [number[], number[]] {
   if (y.trim() === '') {
     const lines = x.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     const rows = lines.map((line) => line.split(/[\s,;]+/).filter(Boolean));
-    if (rows.length > 0 && !/\d/.test(rows[0]!.join('')) ) rows.shift();
+    // A first line with no number in it is a header, even one with digits in its names ("q1, q2").
+    const isNumber = (field: string) => Number.isFinite(Number(field)) && /\d/.test(field);
+    if (rows.length > 0 && !rows[0]!.some(isNumber)) rows.shift();
     need(rows.length > 0 && rows.every((row) => row.length === 2), 'Give x and y as two lists, or one "x, y" pair per line');
     return [rows.map((row) => parseNumber(row[0]!, 'x value')), rows.map((row) => parseNumber(row[1]!, 'y value'))];
   }

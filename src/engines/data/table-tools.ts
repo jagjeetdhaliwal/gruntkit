@@ -605,6 +605,7 @@ export const dataAnonymizer: Engine = {
     if (method === 'mask' && !(Number.isInteger(keep) && keep >= 0)) throw new ToolError('"keep" must be a whole number, 0 or more');
     if (method === 'remove') {
       const kept = header.map((_, i) => i).filter((i) => !indexes.includes(i));
+      if (kept.length === 0) throw new ToolError('Removing every column would leave no data; leave at least one column out of "columns", or use another method');
       return { text: writeCsv([kept.map((i) => header[i]!), ...rows.map((row) => kept.map((i) => row[i]!))], sep), data: { rows: rows.length, columns: indexes.map((i) => header[i]), changed: rows.length * indexes.length } };
     }
     const numbering = indexes.map(() => new Map<string, number>());
@@ -666,6 +667,28 @@ export function emailProblem(address: string): string {
   return '';
 }
 
+const tokens = (text: string): string[] => text.split(/[\n\r,;\s]+/)
+  .map((p) => p.trim().replace(/^mailto:/i, '').replace(/^["'(<[]+|[>"')\].]+$/g, '')).filter(Boolean);
+
+/**
+ * The entries of an address list. "Name <address>" gives the address; its display name, quoted or not, may hold
+ * commas ("Doe, John <john@x.com>", "\"Smith, Ann\" <ann@y.com>") and runs back to the previous line break,
+ * semicolon or address. Everything else splits on line breaks, commas, semicolons and spaces.
+ */
+function splitAddresses(text: string): string[] {
+  const pieces: string[] = [];
+  let last = 0;
+  for (const match of text.matchAll(/<([^<>]+)>/g)) {
+    const before = text.slice(last, match.index).replace(/"(?:[^"\\]|\\.)*"/g, ' ');
+    // Before the display name: entries of their own. In it: words, and any bare address written there.
+    const cut = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r'), before.lastIndexOf(';'));
+    pieces.push(...tokens(before.slice(0, cut + 1)), ...tokens(before.slice(cut + 1)).filter((token) => token.includes('@')), match[1]!.trim());
+    last = match.index + match[0].length;
+  }
+  pieces.push(...tokens(text.slice(last)));
+  return pieces.filter(Boolean);
+}
+
 export const emailListCleaner: Engine = {
   id: 'email-list-cleaner',
   params: {
@@ -678,11 +701,7 @@ export const emailListCleaner: Engine = {
     sort: { type: 'boolean', default: false, description: 'Sort the cleaned list alphabetically.' },
   },
   run({ input, lowercase, dedupe, gmail, removeRoles, fixTypos, sort }) {
-    const pieces = String(input).split(/[\n\r,;]+/).flatMap((part) => {
-      const named = /<([^<>]+)>/.exec(part);
-      if (named) return [named[1]!.trim()];
-      return part.split(/\s+/);
-    }).map((p) => p.trim().replace(/^mailto:/i, '').replace(/^["'(<[]+|[>"')\].]+$/g, '')).filter(Boolean);
+    const pieces = splitAddresses(String(input));
     if (pieces.length === 0) throw new ToolError('"input" holds no addresses');
     const kept: string[] = [];
     const seen = new Map<string, string>();

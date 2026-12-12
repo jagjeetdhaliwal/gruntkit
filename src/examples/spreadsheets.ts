@@ -215,12 +215,19 @@ export const spreadsheetExamples: Examples = {
     { title: 'masking keeps the last 4 characters and the email domain', args: { input: 'name,email,phone\nAda,ada@example.com,07700 900123', columns: 'email,phone', method: 'mask' }, expect: { text: 'name,email,phone\nAda,a**@example.com,***** **0123' } },
     { title: 'pseudonyms', args: { input: 'name,city\nAda,London\nAlan,Leeds\nAda,York', columns: 'name', method: 'pseudonym' }, expect: { text: 'name,city\nname 1,London\nname 2,Leeds\nname 1,York' } },
     { args: { input: 'a,b\n1,2', columns: 'c' }, expect: { error: '"c"' } },
+    { title: 'removing every column is refused', args: { input: 'n,p\nAda,1', columns: 'n,p', method: 'remove' }, expect: { error: 'Removing every column would leave no data' } },
   ],
   'email-list-cleaner': [
     {
       title: 'names stripped, duplicates and invalid entries dropped, a typo fixed',
       args: { input: 'Ada <Ada@Example.com>, alan@example.com; ada@example.com\nnot-an-email\ngrace@gmial.com', fixTypos: true },
       expect: { text: 'ada@example.com\nalan@example.com\ngrace@gmail.com', data: { kept: 3, duplicates: ['ada@example.com'], invalid: [{ value: 'not-an-email', reason: 'no @' }] } },
+    },
+    {
+      title: 'display names holding a comma',
+      args: { input: 'Doe, John <john@x.com>; "Smith, Ann" <ann@y.com>, bob@z.com Bob <bob2@z.com>\nnot-an-email' },
+      expect: { text: 'john@x.com\nann@y.com\nbob@z.com\nbob2@z.com', data: { invalid: [{ value: 'not-an-email', reason: 'no @' }] } },
+      source: 'RFC 5322 quoted display names; Outlook writes "Last, First <address>"',
     },
   ],
   'vcf-merge-split': [

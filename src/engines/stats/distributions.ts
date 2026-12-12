@@ -43,12 +43,46 @@ function betaFraction(a: number, b: number, x: number): number {
   return h;
 }
 
-/** The regularised incomplete beta function I_x(a, b). */
-export function betaInc(x: number, a: number, b: number): number {
+/** Stirling's series for ln Γ(x) - ((x - 0.5) ln x - x + ln √(2π)), for x >= 10. */
+function stirlingCorrection(x: number): number {
+  const r = 1 / (x * x);
+  return (1 / 12 - r * (1 / 360 - r * (1 / 1260 - r * (1 / 1680 - r / 1188)))) / x;
+}
+
+/**
+ * ln B(a, b). With a large argument, ln Γ(a + b) - ln Γ(a) cancels nearly all its digits (at a = 5e8 the
+ * terms are about 1e10, so only some 6 digits survive); the large-argument parts are then combined
+ * analytically (as R's lbeta does).
+ */
+export function lnBeta(a: number, b: number): number {
+  const p = Math.max(a, b), q = Math.min(a, b);
+  if (p < 10) return lnGamma(a) + lnGamma(b) - lnGamma(a + b);
+  const share = q / (p + q);
+  if (q >= 10) {
+    const correction = stirlingCorrection(p) + stirlingCorrection(q) - stirlingCorrection(p + q);
+    return -0.5 * Math.log(q) + 0.5 * Math.log(2 * Math.PI) + correction + (p - 0.5) * Math.log(share) + q * Math.log1p(-share);
+  }
+  const correction = stirlingCorrection(p) - stirlingCorrection(p + q);
+  return lnGamma(q) + correction + q - q * Math.log(p + q) + (p - 0.5) * Math.log1p(-share);
+}
+
+/** The regularised incomplete beta function I_x(a, b); give y = 1 - x when it is known more exactly than 1 - x computes. */
+export function betaInc(x: number, a: number, b: number, y?: number): number {
   if (x <= 0) return 0;
   if (x >= 1) return 1;
-  const front = Math.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log1p(-x));
-  return x < (a + 1) / (a + b + 2) ? (front * betaFraction(a, b, x)) / a : 1 - (front * betaFraction(b, a, 1 - x)) / b;
+  // With y given, ln x is log1p(-y): when x is near 1, its own rounding times a large a would swamp the result.
+  const front = Math.exp(-lnBeta(a, b) + a * (y === undefined ? Math.log(x) : Math.log1p(-y)) + b * (y === undefined ? Math.log1p(-x) : Math.log(y)));
+  if (x < (a + 1) / (a + b + 2)) {
+    // With x near 1 and a large (Student's t with many degrees of freedom), the fraction in x loses about
+    // a * 1e-16 of its relative precision; the fraction in the exact complement y does not, and is used
+    // when its result is not so small that 1 - (its complement) would cancel.
+    if (y !== undefined && y < 0.5) {
+      const viaComplement = 1 - (front * betaFraction(b, a, y)) / b;
+      if (viaComplement >= 1e-3 && viaComplement <= 1) return viaComplement;
+    }
+    return (front * betaFraction(a, b, x)) / a;
+  }
+  return 1 - (front * betaFraction(b, a, y ?? 1 - x)) / b;
 }
 
 /** The upper regularised gamma function Q(a, x) = Γ(a, x) / Γ(a). */
@@ -80,7 +114,8 @@ export function gammaQ(a: number, x: number): number {
 
 /** P(T > t) for Student's t with df degrees of freedom. */
 export function tSf(t: number, df: number): number {
-  const tail = 0.5 * betaInc(df / (df + t * t), df / 2, 0.5);
+  // t² / (df + t²) is passed as well: with many degrees of freedom, 1 - df / (df + t²) would lose its digits.
+  const tail = 0.5 * betaInc(df / (df + t * t), df / 2, 0.5, (t * t) / (df + t * t));
   return t >= 0 ? tail : 1 - tail;
 }
 

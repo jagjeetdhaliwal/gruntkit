@@ -227,6 +227,10 @@ export const sqliteToCsv: Engine = {
     if (db.tables.length === 0) throw new ToolError(`${file.name} has no tables${db.views.length ? ` (only views: ${db.views.join(', ')})` : ''}`);
     const want = String(wanted).trim();
     const chosen = want === '*' ? db.tables.filter((t) => !t.withoutRowid && t.root !== 0) : [want ? db.tables.find((t) => t.name === want) ?? db.tables.find((t) => t.name.toLowerCase() === want.toLowerCase()) : db.tables[0]];
+    // With "*", the tables this reader cannot export are named, not silently left out.
+    const skipped = want === '*' ? db.tables.filter((t) => !chosen.includes(t)).map((t) => ({ table: t.name, reason: t.withoutRowid ? 'a WITHOUT ROWID table, which this reader does not support' : 'a virtual table, whose rows are not stored in the file' })) : [];
+    const skippedNote = skipped.length ? `Skipped ${skipped.length === 1 ? '1 table' : `${skipped.length} tables`}: ${skipped.map((s) => `${s.table} (${s.reason})`).join('; ')}` : '';
+    if (want === '*' && chosen.length === 0) throw new ToolError(`${file.name} has no table this reader can export. ${skippedNote}`);
     if (!chosen[0]) throw new ToolError(`No table named "${want}"; ${file.name} has ${db.tables.map((t) => t.name).join(', ')}`);
     const encoder = new TextEncoder();
     const files: FileData[] = [];
@@ -247,10 +251,10 @@ export const sqliteToCsv: Engine = {
       if (!text) text = body;
     }
     const tables = db.tables.map((t) => t.name);
-    if (chosen.length > 1) {
-      text = `${counts.length} tables exported:\n${counts.map((c) => `  ${c.table}: ${c.rows} rows x ${c.columns} columns`).join('\n')}`;
-      if (zip) return { text, data: { tables, exported: counts }, files: [{ name: `${file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'database'}.zip`, type: 'application/zip', bytes: zipSync(Object.fromEntries(files.map((f) => [f.name, f.bytes])), { mtime: new Date(1980, 0, 1) }) }] };
+    if (chosen.length > 1 || skipped.length) {
+      text = `${counts.length} table${counts.length === 1 ? '' : 's'} exported:\n${counts.map((c) => `  ${c.table}: ${c.rows} rows x ${c.columns} columns`).join('\n')}${skippedNote ? `\n${skippedNote}` : ''}`;
+      if (zip) return { text, data: { tables, exported: counts, skipped }, files: [{ name: `${file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'database'}.zip`, type: 'application/zip', bytes: zipSync(Object.fromEntries(files.map((f) => [f.name, f.bytes])), { mtime: new Date(1980, 0, 1) }) }] };
     }
-    return { text, data: { table: counts[0]!.table, rows: counts[0]!.rows, tables, views: db.views }, files };
+    return { text, data: { table: counts[0]!.table, rows: counts[0]!.rows, tables, views: db.views, ...(want === '*' ? { skipped } : {}) }, files };
   },
 };
