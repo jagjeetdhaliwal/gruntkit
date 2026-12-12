@@ -1,8 +1,8 @@
-import { gunzipSync, gzipSync } from 'fflate';
+import { gzipSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { describeSize, formatBytes, splitName } from '../files/util.ts';
 import { globMatcher } from '../patterns.ts';
-import { compressionOf, decompress } from './decompress.ts';
+import { compressionOf, decompress, gunzipAll } from './decompress.ts';
 import { maxOf } from '../extremes.ts';
 
 // TAR (POSIX ustar, with pax and GNU long-name extensions) and gzip.
@@ -48,8 +48,9 @@ export function isGzip(bytes: Uint8Array): boolean {
   return bytes[0] === 0x1f && bytes[1] === 0x8b;
 }
 
+/** Every member of a .gz file, checked against its CRC-32 and length trailers. */
 export function gunzip(bytes: Uint8Array, name: string): Uint8Array {
-  try { return gunzipSync(bytes); } catch { throw new ToolError(`${name} is not valid gzip data, or it is truncated`); }
+  return gunzipAll(bytes, name);
 }
 
 export function readTar(bytes: Uint8Array): TarEntry[] {

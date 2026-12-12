@@ -10,6 +10,7 @@
 import type { LibarchiveModule } from 'libarchive.js/src/webworker/wasm-module.js';
 import { ToolError, type FileData } from '../../registry.ts';
 import { formatBytes } from '../files/util.ts';
+import { readXar } from './xar.ts';
 
 export interface ArchiveItem {
   /** Path inside the archive, with "/" separators; folders end in "/". */
@@ -87,6 +88,8 @@ export async function readArchive(file: FileData, options: { extract: boolean; w
   const kind = archiveKind(file.bytes);
   if (!kind && isUdfOnly(file.bytes)) throw new ToolError(`${file.name} is a UDF-only disc image (no ISO 9660 file system), which libarchive cannot read; images that carry both, as most DVDs and installer ISOs do, open here`);
   if (!kind) throw new ToolError(`${file.name} is not an archive this tool reads (RAR, 7Z, ZIP, TAR, CAB, ISO, XAR or LHA)`);
+  // The libarchive WebAssembly build has no XAR support (it needs libxml2), so XAR has its own reader.
+  if (kind === 'XAR') return readXar(file, options, MAX_EXTRACT);
   const lib = await load();
   const run = lib.runCode;
   const input = run.malloc(Math.max(1, file.bytes.length));
