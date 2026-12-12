@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { ToolError } from '../errors.ts';
+import { checkImageBytes } from '../engines/image-safety.ts';
 import type { Graphics, PdfAssets, PdfReader, Platform, SqlJs, Surface } from '../platform.ts';
 import { fetchPwnedRange } from '../engines/convert/pwned.ts';
 import { cachedRates, fetchRates } from '../engines/money/rates-fetch.ts';
@@ -41,6 +42,7 @@ async function loadGraphics(): Promise<Graphics | undefined> {
   return {
     create,
     async decode(bytes) {
+      checkImageBytes(bytes, 'This image');
       let image: Awaited<ReturnType<typeof loadImage>>;
       try {
         image = await loadImage(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));

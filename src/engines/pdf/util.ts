@@ -2,6 +2,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRe
 import type { PDFFont, PDFImage, PDFObject, PDFPage, RGB } from 'pdf-lib';
 import { MAX_SURFACE_PIXELS, need, type Platform } from '../../platform.ts';
 import { ToolError, type FileData, type Param } from '../../registry.ts';
+import { checkImageBytes } from '../image-safety.ts';
 import { jpegOrientation } from '../images/formats.ts';
 
 // Shared helpers for the PDF engines: loading with clear errors, page
@@ -403,6 +404,7 @@ export async function embedImage(doc: PDFDocument, file: FileData, platform: Pla
   const fail = (): never => {
     throw new ToolError(`${file.name} is not an image that can be read; use PNG, JPEG or another format this environment decodes`);
   };
+  checkImageBytes(file.bytes, file.name);
   if (startsWith(file.bytes, [0xff, 0xd8, 0xff])) {
     try { return await doc.embedJpg(file.bytes); } catch { /* fall through to the decoder */ }
   } else if (startsWith(file.bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {

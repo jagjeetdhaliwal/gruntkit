@@ -1,6 +1,7 @@
 // The browser implementation of the platform layer: an OffscreenCanvas and the
 // browser's own image decoders and encoders.
 import { ToolError } from '../../src/errors.ts';
+import { checkImageBytes } from '../../src/engines/image-safety.ts';
 import { cachedRates, fetchRates, RATES_PATH } from '../../src/engines/money/rates-fetch.ts';
 import type { Graphics, Libraries, OpenPgp, PdfAssets, PdfReader, Platform, SqlJs, Surface } from '../../src/platform.ts';
 
@@ -40,6 +41,7 @@ const graphics: Graphics = {
   async decode(bytes) {
     // createImageBitmap cannot decode SVG in every browser, so SVG goes through an <img>.
     if (isSvg(bytes)) return decodeSvg(bytes);
+    checkImageBytes(bytes, 'This image');
     let bitmap: ImageBitmap;
     try {
       bitmap = await createImageBitmap(new Blob([bytes as BlobPart]));

@@ -12,6 +12,7 @@ import {
   type PDFDocument, type PDFFont, type PDFPage,
 } from 'pdf-lib';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { checkImageBytes } from '../image-safety.ts';
 import { newPdf, pdfResult, round2 } from '../pdf/util.ts';
 import { parseColor } from '../design/util.ts';
 import { ellipse, IDENTITY, multiply, numbers, parsePath, parseTransform, parseXml, type Matrix, type Node, type Segment } from './svg-geometry.ts';
@@ -354,6 +355,7 @@ class Renderer {
     let bytes: Uint8Array;
     try { bytes = Uint8Array.from(atob(m[2]!.replace(/\s+/g, '')), (c) => c.charCodeAt(0)); } catch { this.notes.add('An image data URL could not be decoded'); return []; }
     let image;
+    try { checkImageBytes(bytes); } catch (error) { this.notes.add(`An embedded image was left out: ${(error as Error).message.replace(/^The image /, 'it ')}`); return []; }
     try { image = m[1]!.toLowerCase() === 'png' ? await this.doc.embedPng(bytes) : await this.doc.embedJpg(bytes); } catch { this.notes.add('An embedded image could not be read'); return []; }
     const w = this.viewport.width;
     const h = this.viewport.height;

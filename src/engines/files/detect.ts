@@ -1,6 +1,9 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { describeSize, extensionOf, sha256, toHex } from './util.ts';
 import { readZipDirectory } from './zip.ts';
+import { imageSize } from '../image-safety.ts';
+
+export { imageSize };
 
 // File type detection by content. Every signature here is a published magic
 // number; a file that matches none of them is reported as unknown, not guessed
@@ -273,45 +276,6 @@ export function detect(bytes: Uint8Array): Detection {
   if (binary) return { detected: binary, text: null };
   const text = readText(bytes);
   return { detected: text ? textType(text, bytes.length <= SNIFF_LIMIT) : null, text };
-}
-
-/** Pixel size read from the header of the common raster formats, or null. */
-export function imageSize(bytes: Uint8Array): { width: number; height: number } | null {
-  if (has(bytes, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) && hasText(bytes, 12, 'IHDR') && bytes.length >= 24) {
-    return { width: u32be(bytes, 16), height: u32be(bytes, 20) };
-  }
-  if ((hasText(bytes, 0, 'GIF87a') || hasText(bytes, 0, 'GIF89a')) && bytes.length >= 10) return { width: u16le(bytes, 6), height: u16le(bytes, 8) };
-  if (hasText(bytes, 0, 'BM') && bytes.length >= 26 && u32le(bytes, 6) === 0) {
-    const header = u32le(bytes, 14);
-    if (header === 12) return { width: u16le(bytes, 18), height: u16le(bytes, 20) };
-    if ([40, 52, 56, 64, 108, 124].includes(header)) return { width: Math.abs(u32le(bytes, 18) | 0), height: Math.abs(u32le(bytes, 22) | 0) };
-    return null;
-  }
-  if (hasText(bytes, 0, 'RIFF') && hasText(bytes, 8, 'WEBP') && bytes.length >= 30) {
-    if (hasText(bytes, 12, 'VP8X')) return { width: 1 + (bytes[24]! | (bytes[25]! << 8) | (bytes[26]! << 16)), height: 1 + (bytes[27]! | (bytes[28]! << 8) | (bytes[29]! << 16)) };
-    if (hasText(bytes, 12, 'VP8 ') && has(bytes, 23, [0x9d, 0x01, 0x2a])) return { width: u16le(bytes, 26) & 0x3fff, height: u16le(bytes, 28) & 0x3fff };
-    if (hasText(bytes, 12, 'VP8L') && bytes[20] === 0x2f) {
-      const bits = u32le(bytes, 21);
-      return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
-    }
-    return null;
-  }
-  if (has(bytes, 0, [0xff, 0xd8, 0xff])) {
-    // Walk the marker segments to the frame header (SOF0-SOF15, except DHT, JPG and DAC).
-    let at = 2;
-    while (at + 4 <= bytes.length) {
-      if (bytes[at] !== 0xff) return null;
-      const marker = bytes[at + 1]!;
-      if (marker === 0xff) { at++; continue; }
-      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) { at += 2; continue; }
-      if (marker === 0xd9 || marker === 0xda) return null;
-      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
-        return at + 9 <= bytes.length ? { width: u16be(bytes, at + 7), height: u16be(bytes, at + 5) } : null;
-      }
-      at += 2 + u16be(bytes, at + 2);
-    }
-  }
-  return null;
 }
 
 /** Shannon entropy of the byte values, in bits per byte (0 = one repeated value, 8 = uniformly random). */
