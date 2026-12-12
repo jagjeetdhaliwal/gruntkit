@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { unzipSync, strFromU8 } from 'fflate';
+import { unzipSync, strFromU8, zipSync } from 'fflate';
 import { chartSvg, readChartData } from '../src/engines/data/chart.ts';
 import { parseVcards } from '../src/engines/data/vcard.ts';
 import { sheetNames, writeXlsx } from '../src/engines/office/xlsx-write.ts';
@@ -45,6 +45,21 @@ test('the xlsx writer escapes text and makes sheet names valid', async () => {
   const back = await call('excel-to-json', { input: file('t.xlsx', bytes), headerRow: false });
   assert.deepEqual(JSON.parse(back.text), [[' lead', 'tab\there', 'x_x0041_y', '#N/A', true]]);
   assert.deepEqual(sheetNames(['Data', 'data', 'x'.repeat(40), 'a:b?c']), ['Data', 'data (2)', 'x'.repeat(31), 'a_b_c']);
+});
+
+test('one value at XFD1048576: whole-sheet conversions refuse, the viewer shows a bounded corner', async () => {
+  const parts = unzipSync(writeXlsx([{ name: 'Far', rows: [[{ value: 1 }]] }]));
+  const sheetPath = Object.keys(parts).find((name) => /worksheets\/sheet1\.xml$/.test(name))!;
+  parts[sheetPath] = new TextEncoder().encode('<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+    + '<row r="1"><c r="A1"><v>1</v></c></row><row r="1048576"><c r="XFD1048576"><v>2</v></c></row></sheetData></worksheet>');
+  const far = file('far.xlsx', zipSync(parts));
+  const started = Date.now();
+  await assert.rejects(call('excel-to-csv', { input: far }), /A1:XFD1048576, 1,048,576 rows x 16,384 columns.*over the limit of 5,000,000/);
+  await assert.rejects(call('excel-to-json', { input: far }), /over the limit/);
+  const view = await call('excel-viewer', { input: far });
+  assert.match(view.text, /1048476 more rows not shown/);
+  assert.match(view.text, /14384 more columns not shown \(at most 200,000 cells/);
+  assert.ok(Date.now() - started < 5000);
 });
 
 test('csv-join renames clashing columns and repeats rows for repeated keys', async () => {

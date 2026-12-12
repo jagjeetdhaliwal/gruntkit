@@ -8,7 +8,7 @@ import { isOds, loadOdsSheet, openOds } from './ods.ts';
 import { emptySheet, numberCell, setCell, textCell } from './sheet-cells.ts';
 import { isCfb } from '../files/cfb.ts';
 import { loadXlsSheet, openXls } from './xls.ts';
-import { findSheet, loadSheet, openWorkbook, type ListedSheet, type Notes, type SheetData, type Shown } from './xlsx.ts';
+import { columnName, findSheet, loadSheet, openWorkbook, type ListedSheet, type Notes, type SheetData, type Shown } from './xlsx.ts';
 
 export type SheetFormat = 'xlsx' | 'xls' | 'ods' | 'csv';
 export const SHEET_ACCEPT = ['.xlsx', '.xlsm', '.xls', '.ods', '.csv', '.tsv', '.txt'] as const;
@@ -84,13 +84,32 @@ export function pickSheet(book: AnyBook, wanted: string, param = 'sheet'): AnySh
   return sheet;
 }
 
-/** The used range of a sheet as rows of cells, from its first used row and column. */
-export function sheetGrid<T>(sheet: SheetData, map: (cell: Shown | undefined) => T): T[][] {
+/**
+ * Most cells a whole-sheet grid may hold. Cells are stored sparsely, but a grid (and CSV or JSON
+ * written from it) has every cell of the used range, so one stray value at XFD1048576 in a 3 KB
+ * file would otherwise ask for 17 billion of them.
+ */
+export const MAX_GRID_CELLS = 5_000_000;
+
+/** Refuse a used range of more than `MAX_GRID_CELLS` cells (counting `rowLimit` rows at most). */
+export function checkGridSize(sheet: SheetData, name: string, rowLimit = Infinity): void {
+  if (sheet.maxRow < sheet.minRow) return;
+  const rows = Math.min(sheet.maxRow - sheet.minRow + 1, rowLimit);
+  const columns = sheet.maxCol - sheet.minCol + 1;
+  if (rows * columns <= MAX_GRID_CELLS) return;
+  const range = `${columnName(sheet.minCol)}${sheet.minRow + 1}:${columnName(sheet.maxCol)}${sheet.maxRow + 1}`;
+  throw new ToolError(`Sheet "${name}" uses the range ${range}, ${rows.toLocaleString('en-US')} rows x ${columns.toLocaleString('en-US')} columns: ${(rows * columns).toLocaleString('en-US')} cells, over the limit of ${MAX_GRID_CELLS.toLocaleString('en-US')}. If a stray value far from the data makes the range this big, delete it in the spreadsheet and try again.`);
+}
+
+/** The used range of a sheet as rows of cells, from its first used row and column (at most `rowLimit` rows and `columnLimit` columns). */
+export function sheetGrid<T>(sheet: SheetData, map: (cell: Shown | undefined) => T, rowLimit = Infinity, columnLimit = Infinity): T[][] {
   const rows: T[][] = [];
-  for (let r = sheet.minRow; r <= sheet.maxRow; r++) {
+  const last = Math.min(sheet.maxRow, sheet.minRow + rowLimit - 1);
+  const lastColumn = Math.min(sheet.maxCol, sheet.minCol + columnLimit - 1);
+  for (let r = sheet.minRow; r <= last; r++) {
     const cells = sheet.rows.get(r);
     const row: T[] = [];
-    for (let c = sheet.minCol; c <= sheet.maxCol; c++) row.push(map(cells?.get(c)));
+    for (let c = sheet.minCol; c <= lastColumn; c++) row.push(map(cells?.get(c)));
     rows.push(row);
   }
   return rows;

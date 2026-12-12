@@ -3,7 +3,7 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { resolveDelimiter, writeCsv } from '../data/csv.ts';
 import { isDateFormat } from './numfmt.ts';
-import { SHEET_ACCEPT, openSpreadsheet, pickSheet } from './sheet-any.ts';
+import { SHEET_ACCEPT, checkGridSize, openSpreadsheet, pickSheet } from './sheet-any.ts';
 import { columnName, type Notes, type Shown } from './xlsx.ts';
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0');
@@ -57,6 +57,7 @@ export const xlsxToData: Engine = {
     const stem = file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'workbook';
     const formatted = args.values === 'formatted';
 
+    checkGridSize(sheet, entry.name);
     const grid: Value[][] = [];
     for (let r = sheet.minRow; r <= sheet.maxRow; r++) {
       const cells = sheet.rows.get(r);

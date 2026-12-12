@@ -7,7 +7,7 @@ import { assertJsonDepth } from '../json-deep.ts';
 import { serialToIso } from './xlsx-data.ts';
 import { isDateFormat, formatGeneral } from './numfmt.ts';
 import { ODS_MIME, writeOds } from './ods.ts';
-import { SHEET_ACCEPT, SHEET_KIND_NAMES, openSpreadsheet, pickSheet, pickSheets, sheetGrid, type AnyBook } from './sheet-any.ts';
+import { SHEET_ACCEPT, SHEET_KIND_NAMES, checkGridSize, openSpreadsheet, pickSheet, pickSheets, sheetGrid, type AnyBook } from './sheet-any.ts';
 import { elements, isEl, parseXml, type XmlEl } from './xml.ts';
 import { columnName, type Notes, type SheetData, type Shown } from './xlsx.ts';
 import { XLSX_MIME, sheetNames, writeXlsx, type OutCell, type OutSheet } from './xlsx-write.ts';
@@ -282,6 +282,9 @@ export const spreadsheetConvert: Engine = {
 // ---------------------------------------------------------------------------
 // Looking inside a workbook
 
+/** Most cells the viewer lays out for one sheet. */
+const MAX_VIEW_CELLS = 200_000;
+
 const rangeOf = (sheet: SheetData) => (sheet.maxRow < 0 ? '' : `${columnName(sheet.minCol)}${sheet.minRow + 1}:${columnName(sheet.maxCol)}${sheet.maxRow + 1}`);
 const width = (text: string) => [...text].length;
 
@@ -314,10 +317,14 @@ export const excelViewer: Engine = {
       const sheet = all[book.listed.indexOf(entry)]!;
       out.push('', `Sheet "${entry.name}"${sheet.maxRow < 0 ? ' is empty.' : ` (${rangeOf(sheet)}):`}`);
       if (sheet.maxRow < 0) { shown.push({ sheet: entry.name, range: '', rows: [] }); continue; }
-      const grid = sheetGrid(sheet, (cell) => (values === 'stored' ? storedText(cell, book.date1904) : cell?.text ?? ''));
-      const cut = grid.slice(0, limit);
+      // Only the rows shown are read out of the sparse sheet, and only as many columns as keep the
+      // grid within MAX_VIEW_CELLS: a stray value at XFD1048576 would otherwise ask for billions.
+      const rowCount = sheet.maxRow - sheet.minRow + 1;
+      const columnCount = sheet.maxCol - sheet.minCol + 1;
+      const columnsShown = Math.min(columnCount, Math.max(1, Math.floor(MAX_VIEW_CELLS / Math.min(limit, rowCount))));
+      const cut = sheetGrid(sheet, (cell) => (values === 'stored' ? storedText(cell, book.date1904) : cell?.text ?? ''), limit, columnsShown);
       // A plain-text grid with column letters and row numbers, as a spreadsheet shows it.
-      const letters = Array.from({ length: sheet.maxCol - sheet.minCol + 1 }, (_, i) => columnName(sheet.minCol + i));
+      const letters = Array.from({ length: columnsShown }, (_, i) => columnName(sheet.minCol + i));
       const shownCells = cut.map((row) => row.map((text) => { const flat = text.replace(/\r?\n/g, ' ⏎ '); return width(flat) > 40 ? `${[...flat].slice(0, 39).join('')}…` : flat; }));
       const widths = letters.map((letter, c) => maxOf(shownCells.map((row) => width(row[c]!)), width(letter)));
       const numberWidth = String(sheet.minRow + cut.length).length;
@@ -325,7 +332,8 @@ export const excelViewer: Engine = {
       out.push(`${' '.repeat(numberWidth)} | ${letters.map((letter, c) => padTo(letter, widths[c]!)).join(' | ')}`.trimEnd());
       out.push(`${'-'.repeat(numberWidth)}-+-${widths.map((w) => '-'.repeat(w)).join('-+-')}`);
       shownCells.forEach((row, r) => out.push(`${String(sheet.minRow + r + 1).padStart(numberWidth)} | ${row.map((text, c) => padTo(text, widths[c]!)).join(' | ')}`.trimEnd()));
-      if (grid.length > cut.length) out.push(`... ${plural(grid.length - cut.length, 'more row')} not shown (raise "rows" to see them)`);
+      if (rowCount > cut.length) out.push(`... ${plural(rowCount - cut.length, 'more row')} not shown (raise "rows" to see them)`);
+      if (columnCount > columnsShown) out.push(`... ${plural(columnCount - columnsShown, 'more column')} not shown (at most ${MAX_VIEW_CELLS.toLocaleString('en-US')} cells are shown; lower "rows" to see more columns)`);
       shown.push({ sheet: entry.name, range: rangeOf(sheet), rows: cut });
     }
     if (notes.uncachedFormulas) out.push('', `${plural(notes.uncachedFormulas, 'formula')} without a stored result shown empty (formulas are never recalculated).`);
@@ -373,6 +381,7 @@ export const excelSplit: Engine = {
       const entry = pickSheet(book, String(wanted));
       const sheet = book.load(entry, notes);
       if (sheet.maxRow < 0) throw new ToolError(`The sheet "${entry.name}" is empty`);
+      checkGridSize(sheet, entry.name);
       const grid = sheetGrid(sheet, outCell);
       const head = header ? grid[0]! : undefined;
       const body = header ? grid.slice(1) : grid;
@@ -484,6 +493,8 @@ export const excelCompare: Engine = {
         if (changes.length < limit) { changes.push(change); lines.push(`  ${line}`); }
       };
       if (String(key).trim()) {
+        checkGridSize(sa, a.name);
+        checkGridSize(sb, b.name);
         const ga = sheetGrid(sa, textOf(oldBook)), gb = sheetGrid(sb, textOf(newBook));
         const ha = (ga[0] ?? []).map((h) => h.trim()), hb = (gb[0] ?? []).map((h) => h.trim());
         const want = String(key).trim();
