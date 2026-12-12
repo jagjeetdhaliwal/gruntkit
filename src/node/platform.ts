@@ -16,6 +16,8 @@ import { nodeJq } from './jq.ts';
 import { importOnDemand } from './on-demand.ts';
 import { nodeGrammar, nodeSpellDictionary, nodeTranslator } from './language.ts';
 import { nodeInference } from './vision-ai.ts';
+import { nodeFontTools } from './fonttools.ts';
+import { nodeIpTables } from './ip-tables.ts';
 
 async function loadGraphics(): Promise<Graphics | undefined> {
   let canvasKit: typeof import('@napi-rs/canvas');
@@ -109,7 +111,14 @@ export function nodePlatform(): Promise<Platform> {
     const inference = nodeInference();
     // Assimp, Open CASCADE, LibreDWG, RNNoise and SpessaSynth run in a worker thread, loaded when a tool first needs one.
     const heavy = nodeHeavy();
-    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator, heavy, inference };
+    // HarfBuzz's subsetter, a 680 KB .wasm file in the harfbuzzjs package, compiled when a subset is first made.
+    let hb: Promise<WebAssembly.Module> | undefined;
+    const harfbuzzSubset = () => (hb ??= readFile(new URL(import.meta.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm'))).then((bytes) => WebAssembly.compile(bytes)).catch((error: unknown) => { hb = undefined; throw error; }));
+    // fontTools in Pyodide, in a worker thread, for otf-to-ttf (Pyodide and the wheel are downloaded on first use).
+    const fontTools = nodeFontTools();
+    // DB-IP Lite tables for ip-geolocation-offline, downloaded once from gruntkit.com and checked.
+    const ipTables = nodeIpTables;
+    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator, heavy, inference, harfbuzzSubset, fontTools, ipTables };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;

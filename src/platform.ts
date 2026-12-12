@@ -141,6 +141,33 @@ export interface Platform {
    * checked against its pinned SHA-256.
    */
   inference?: Inference;
+  /**
+   * HarfBuzz's font subsetter (hb-subset, MIT) from the harfbuzzjs package: a WebAssembly module with no
+   * imports, compiled on first use. Read from node_modules in Node; a file of this site's own in browsers.
+   */
+  harfbuzzSubset?: () => Promise<WebAssembly.Module>;
+  /**
+   * fontTools 4.62 run with Pyodide, off the main thread and stopped after FONTTOOLS_LIMIT_MS: a Web Worker in
+   * browsers, a worker thread in Node (see engines/design/fonttools.ts). Its wheel is fetched on first use.
+   */
+  fontTools?: FontTools;
+  /**
+   * The DB-IP Lite tables (engines/developer/dbip.ts) from /vendor/dbip/<version>/: fetched from this site in
+   * browsers; downloaded once into the cache in Node. Nothing a person typed is sent, only which file or block.
+   */
+  ipTables?: IpTables;
+}
+
+export interface IpTables {
+  /** A whole file (country.bin.gz or city-index.bin), checked against its pinned size and SHA-256. */
+  file(name: string): Promise<Uint8Array>;
+  /** `length` bytes at `offset` of city-ranges.bin or city-places.bin; the engine checks each block against the index. */
+  piece(name: string, offset: number, length: number): Promise<Uint8Array>;
+}
+
+export interface FontTools {
+  /** A CFF-flavoured OpenType font rebuilt with TrueType outlines. Throws ToolError for fonts it cannot convert. */
+  otfToTtf(font: Uint8Array, maxError: number, name: string): Promise<{ bytes: Uint8Array; glyphs: number }>;
 }
 
 export interface Heavy {

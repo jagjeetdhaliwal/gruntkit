@@ -22,7 +22,7 @@ export function asVendorFile(model: AiModel, file: ModelFile): VendorFile {
 }
 
 /** Where an installed gruntkit keeps a model: ~/.cache/gruntkit/<name>/<version>/. */
-export const modelCacheDir = (model: AiModel): string => vendorCacheDir({ set: model.name, version: model.version, name: '', served: '', size: 0, sha256: '' });
+export const modelCacheDir = (model: AiModel): string => vendorCacheDir({ set: model.name, version: model.version });
 
 /** Where a model's files are looked for: GRUNTKIT_AI_MODELS/<name>/<version>, the cache folder, then vendor-build/ in a checkout. */
 function modelDirs(model: AiModel): string[] {

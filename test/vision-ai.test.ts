@@ -60,7 +60,7 @@ test('a model file is downloaded once from gruntkit.com, checked, and then read 
 test('a model file that does not match its pinned hash is refused and not kept', async () => {
   const server = withServer(() => new TextEncoder().encode('something else entirely'));
   try {
-    await assert.rejects(modelFile(fake, 'model.onnx', []), /did not match its pinned SHA-256/);
+    await assert.rejects(modelFile(fake, 'model.onnx', []), /did not match its pinned size and SHA-256/);
     assert.equal(existsSync(join(modelCacheDir(fake), 'model.onnx')), false);
     await assert.rejects(modelFile(fake, 'other.onnx', []), /not a file of the gk-test-model model/);
   } finally { server.done(); }

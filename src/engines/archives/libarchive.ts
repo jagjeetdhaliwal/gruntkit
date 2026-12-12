@@ -35,6 +35,22 @@ export function archiveKind(bytes: Uint8Array): string | undefined {
   return undefined;
 }
 
+/**
+ * A disc image with UDF volume descriptors (BEA01 then NSR02 or NSR03 from sector 16 on) and no ISO 9660
+ * one. libarchive reads only the ISO 9660 side of a disc, so such an image (most Blu-rays, some DVDs)
+ * cannot be opened; UDF bridge discs, which carry both, open through their ISO 9660 side.
+ */
+export function isUdfOnly(bytes: Uint8Array): boolean {
+  let udf = false;
+  for (let sector = 16; sector < 32 && (sector + 1) * 2048 <= bytes.length; sector++) {
+    const id = String.fromCharCode(...bytes.subarray(sector * 2048 + 1, sector * 2048 + 6));
+    if (id === 'CD001') return false;
+    if (id === 'NSR02' || id === 'NSR03') udf = true;
+    if (id === 'TEA01') break;
+  }
+  return udf;
+}
+
 let loading: Promise<LibarchiveModule> | undefined;
 
 function load(): Promise<LibarchiveModule> {
@@ -69,6 +85,7 @@ function explain(message: string, name: string): string {
  */
 export async function readArchive(file: FileData, options: { extract: boolean; want?: (path: string) => boolean }): Promise<ArchiveItem[]> {
   const kind = archiveKind(file.bytes);
+  if (!kind && isUdfOnly(file.bytes)) throw new ToolError(`${file.name} is a UDF-only disc image (no ISO 9660 file system), which libarchive cannot read; images that carry both, as most DVDs and installer ISOs do, open here`);
   if (!kind) throw new ToolError(`${file.name} is not an archive this tool reads (RAR, 7Z, ZIP, TAR, CAB, ISO, XAR or LHA)`);
   const lib = await load();
   const run = lib.runCode;

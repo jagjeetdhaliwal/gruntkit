@@ -2,7 +2,7 @@
 import { copyText, h } from './dom.ts';
 import { lookup } from './entries.ts';
 import { when } from './home.ts';
-import { djvuNotice, ffmpegNotice, pandocNotice } from './tool-page.ts';
+import { dbipNotice, djvuNotice, ffmpegNotice, fontToolsNotice, pandocNotice } from './tool-page.ts';
 import { MODELS, TOOL_MODELS, modelMegabytes, type AiModel } from '../../src/engines/vision-ai/models.ts';
 import { assimpNotice, libredwgNotice, occtNotice, rnnoiseNotice, soundfontNotice } from './heavy-notices.ts';
 import { LEAVES } from './views.ts';
@@ -53,6 +53,10 @@ export function renderAgents(main: HTMLElement): void {
     h('h2', { textContent: '3D, CAD and audio libraries' }),
     h('p', { className: 'note', textContent: 'fbx-to-glb, step-to-glb, noise-reduction and midi-to-mp3 use npm packages (assimpjs, occt-import-js, @jitsi/rnnoise-wasm, spessasynth_core) that the command line and MCP server download once from the npm registry on first use, checked against pinned hashes. dwg-to-dxf (LibreDWG) and midi-to-mp3 (the SoundFont) also fetch pinned files from gruntkit.com/vendor/ into ~/.cache/gruntkit/. Set GRUNTKIT_NO_DOWNLOAD=1 to forbid downloads.' }),
     assimpNotice(), occtNotice(), libredwgNotice(), rnnoiseNotice(), soundfontNotice(),
+    h('h2', { textContent: 'Fonts and IP addresses' }),
+    h('p', { className: 'note', textContent: 'otf-to-ttf runs fontTools in Pyodide, and ip-geolocation-offline reads the DB-IP Lite tables. The command line and MCP server download each once from gruntkit.com, check it against the SHA-256 pinned in Gruntkit, and keep it in ~/.cache/gruntkit/. GRUNTKIT_NO_DOWNLOAD=1 forbids the downloads.' }),
+    fontToolsNotice(),
+    dbipNotice(),
   ));
 }
 

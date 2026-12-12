@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../src/engines/djvu/version.ts';
 import { LIBREDWG_FILES, SOUNDFONT_FILE, type VendorFile } from '../src/engines/heavy/vendor.ts';
+import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../src/engines/design/fonttools.ts';
+import { DBIP_FILES, DBIP_VERSION } from '../src/engines/developer/dbip.ts';
 import { gzipSync } from 'node:zlib';
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { MODELS, storedFiles, type AiModel } from '../src/engines/vision-ai/models.ts';
@@ -141,24 +143,9 @@ function translateModelsVendor(): Plugin {
 // The AI image tools' models and ONNX Runtime's WebGPU build (src/engines/vision-ai/models.ts) are
 // served the same way from vendor-build/<name>/<version>/ when scripts/fetch-ai-models.ts has put
 // them there; otherwise they are a 404 and the tools say the model could not be downloaded.
-function aiModelsVendor(): Plugin {
-  const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
-    const match = /^\/vendor\/([a-z0-9-]+)\/([^/]+)\/([^/?]+)(?:\?.*)?$/.exec(req.url ?? '');
-    const model = match && Object.hasOwn(MODELS, match[1]!) ? (MODELS as Record<string, AiModel>)[match[1]!] : undefined;
-    if (!match || !model) return next();
-    const path = fileURLToPath(new URL(`../vendor-build/${model.name}/${model.version}/${match[3]}`, import.meta.url));
-    if (match[2] !== model.version || !storedFiles(model).includes(match[3]!) || !existsSync(path)) { res.statusCode = 404; res.end('Not found'); return; }
-    res.setHeader('Content-Type', match[3]!.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream');
-    res.setHeader('Content-Length', String(statSync(path).size));
-    res.setHeader('Cache-Control', 'no-cache');
-    if (req.method === 'HEAD') { res.end(); return; }
-    createReadStream(path).pipe(res);
-  };
-  return {
-    name: 'gruntkit-ai-models-vendor',
-    configureServer: (server) => { server.middlewares.use(serve); },
-    configurePreviewServer: (server) => { server.middlewares.use(serve); },
-  };
+function aiModelsVendor(): Plugin[] {
+  return (Object.values(MODELS) as AiModel[]).map((model) =>
+    pinnedSetVendor(model.name, model.version, Object.fromEntries(storedFiles(model).map((file) => [file, file.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream']))));
 }
 
 // LibreDWG (GPL-3.0-or-later) and the FluidR3Mono SoundFont likewise, from vendor-build/<set>/<version>/
@@ -195,6 +182,43 @@ function onnxWasmUrls(): Plugin {
       if (!/[\\/]onnxruntime-web[\\/]dist[\\/]ort\.(wasm|webgpu)\.bundle\.min\.mjs$/.test(id)) return null;
       return { code: code.replace(/new URL\("ort-wasm-simd-threaded(?:\.asyncify)?\.wasm",import\.meta\.url\)/g, 'new URL("data:application/wasm,")'), map: null };
     },
+  };
+}
+
+// The fontTools wheel (MIT) for otf-to-ttf, and the DB-IP Lite tables for ip-geolocation-offline, are
+// served the same way from vendor-build/<set>/<version>/ when scripts/fetch-fonttools.ts and
+// scripts/fetch-dbip.ts have put them there; otherwise they are a 404 and the tool says so. Range
+// requests are answered, as R2 does, since the IP tables are read in pieces.
+function pinnedSetVendor(set: string, version: string, files: Record<string, string>): Plugin {
+  const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const match = new RegExp(`^/vendor/${set}/([^/]+)/([^/?]+)(?:\\?.*)?$`).exec(req.url ?? '');
+    if (!match) return next();
+    const path = fileURLToPath(new URL(`../vendor-build/${set}/${version}/${match[2]}`, import.meta.url));
+    if (match[1] !== version || !Object.hasOwn(files, match[2]!) || !existsSync(path)) { res.statusCode = 404; res.end('Not found'); return; }
+    const size = statSync(path).size;
+    res.setHeader('Content-Type', files[match[2]!]!);
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'no-cache');
+    const range = /^bytes=(\d+)-(\d*)$/.exec(String(req.headers.range ?? ''));
+    if (range) {
+      const start = Number(range[1]);
+      const end = Math.min(size - 1, range[2] ? Number(range[2]) : size - 1);
+      if (start > end) { res.statusCode = 416; res.setHeader('Content-Range', `bytes */${size}`); res.end(); return; }
+      res.statusCode = 206;
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+      res.setHeader('Content-Length', String(end - start + 1));
+      if (req.method === 'HEAD') { res.end(); return; }
+      createReadStream(path, { start, end }).pipe(res);
+      return;
+    }
+    res.setHeader('Content-Length', String(size));
+    if (req.method === 'HEAD') { res.end(); return; }
+    createReadStream(path).pipe(res);
+  };
+  return {
+    name: `gruntkit-${set}-vendor`,
+    configureServer: (server) => { server.middlewares.use(serve); },
+    configurePreviewServer: (server) => { server.middlewares.use(serve); },
   };
 }
 
@@ -249,7 +273,8 @@ function wawoff2Export(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), djvuVendor(), translateModelsVendor(), duckdbVendor(), pinnedVendor(), aiModelsVendor(), wawoff2Export(), onnxWasmUrls()],
+  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), djvuVendor(), translateModelsVendor(), duckdbVendor(), pinnedVendor(), pinnedSetVendor('fonttools', FONTTOOLS_VERSION, { [FONTTOOLS_WHEEL.name]: 'application/zip' }),
+    pinnedSetVendor('dbip', DBIP_VERSION, Object.fromEntries(DBIP_FILES.map(({ name }) => [name, name.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream']))), ...aiModelsVendor(), wawoff2Export(), onnxWasmUrls()],
   worker: { format: 'es', plugins: () => [onnxWasmUrls()] },
   define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version), __DUCKDB_VERSION__: JSON.stringify(duckdbVersion) },
 });

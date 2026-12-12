@@ -10,6 +10,7 @@ import { htmlEntities } from '../engines/developer/html-entities.ts';
 import { htmlMinify } from '../engines/developer/html.ts';
 import { curlConvert, httpSnippet } from '../engines/developer/http-snippets.ts';
 import { cidrSplit, ipConvert, ipv6, rangeToCidr, subnet } from '../engines/developer/network.ts';
+import { ipGeolocation } from '../engines/developer/ip-geo.ts';
 import { reference } from '../engines/developer/reference.ts';
 import { regexEscape, regexExtract, regexSplit, regexTest } from '../engines/developer/regex.ts';
 import { queryBuild, urlClean, urlParse, utmBuild } from '../engines/developer/url-tools.ts';
@@ -154,6 +155,9 @@ export const developerTools: Tool[] = [
     description: 'Validate an IPv6 address and return its RFC 5952 compressed form, full expanded form, address type and reverse-DNS name, plus network, first and last address and size when a prefix is given.', keywords: ['ipv6', 'expand', 'compress', 'prefix'] }),
   defineTool(ipConvert, { id: 'ip-converter', name: 'IP Address Convert', category: 'developer',
     description: 'Convert an IPv4 address between dotted decimal, 32-bit integer, hex, binary and octal, with its IPv4-mapped IPv6 form and reverse-DNS name.', keywords: ['ipv4', 'integer', 'inet_aton', 'long'] }),
+  defineTool(ipGeolocation, { id: 'ip-geolocation-offline', name: 'IP Geolocation (Offline)', category: 'developer',
+    description: 'Find the country, or the city, of IPv4 and IPv6 addresses in the DB-IP Lite database, looked up on your device: the addresses are never sent anywhere.',
+    keywords: ['ip lookup', 'ip location', 'geoip', 'ip to country', 'ip to city', 'where is this ip', 'db-ip', 'ip geolocation'] }),
   defineTool(chmod, { id: 'chmod-calculator', name: 'chmod Calculate', category: 'developer', preset: { mode: 'permissions' },
     description: 'Convert Unix file permissions between octal (755) and symbolic (rwxr-xr-x) form, including setuid, setgid and sticky bits, and explain who may read, write and execute.', keywords: ['permissions', 'unix', 'octal', 'rwx'] }),
 ];

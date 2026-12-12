@@ -38,6 +38,7 @@ export const ON_DEMAND: Record<string, Pinned> = {
   'stb-vorbis': { version: '0.0.7', integrity: 'sha512-OsD8Vm9EcStsiYGUBSqJ88gBPwDYR1Uv57bV/KZhu6Li1kzjm0fO+iiTkm79bZ1L2I/z6IrA1wkWHu3xQYY7Hw==', about: 'the MIDI synthesiser' },
   'onnxruntime-web': { version: '1.31.1', integrity: 'sha512-5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==', needs: ['onnxruntime-common'], about: 'the AI image tools' },
   'onnxruntime-common': { version: '1.31.1', integrity: 'sha512-F+nnYNiQtmNJ95V6R/isBJqiVpdANCrsMEg1OaF+Bkbl3GAtzWLR7Ng17Ld0QtYtYJyotOHPJzOQn1Y6PLZjpg==', about: 'the AI image tools' },
+  'pyodide': { version: '314.0.8', integrity: 'sha512-74Wq1kXOC+CCEzAfxuRAO701nAcCMLjf8NrwvWpu8S41dVMXwXmLQ05dYB+F4e46AdnGo0oq7YHSVUpHsoarLQ==', about: 'fontTools, which converts OTF fonts to TTF' },
   '@neslinesli93/qpdf-wasm': { version: '0.3.1', integrity: 'sha512-pN6wK7JSq66dtmFpncxPAvuOrILm+sdrm1SI8ZKMCl3TSKKHQeCXoes4p8gXNez8dpEhZ0st+qeN4tLbeCm3kw==', about: 'fast web view PDFs' },
 };
 

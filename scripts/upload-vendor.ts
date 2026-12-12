@@ -13,6 +13,8 @@
 //   node scripts/upload-vendor.ts ai-models          (each time a model in src/engines/vision-ai/models.ts changes, after node scripts/fetch-ai-models.ts)
 //   node scripts/upload-vendor.ts libredwg           (each time LIBREDWG_VERSION changes, after node scripts/fetch-libredwg.ts)
 //   node scripts/upload-vendor.ts soundfont          (each time SOUNDFONT_VERSION changes, after node scripts/fetch-soundfont.ts)
+//   node scripts/upload-vendor.ts fonttools          (each time FONTTOOLS_VERSION changes, after node scripts/fetch-fonttools.ts)
+//   node scripts/upload-vendor.ts dbip               (each month DBIP_VERSION moves, after node scripts/fetch-dbip.ts)
 //   node scripts/upload-vendor.ts <name> --dry-run   (print the commands only)
 //
 // ffmpeg: the ffmpeg.wasm core from node_modules/@ffmpeg/core.
@@ -33,6 +35,10 @@
 // ai-models: the AI image tools' models (LaMa, MODNet, SCUNet, DDColor, Depth Anything V2 Small,
 // Florence-2 base) and ONNX Runtime's WebGPU build, from vendor-build/<name>/<version>/, where
 // scripts/fetch-ai-models.ts downloads and checks them. One model alone: ai-models:<name>.
+// fonttools: the fontTools wheel (MIT) from Pyodide's package index, from vendor-build/fonttools/<version>/,
+// where scripts/fetch-fonttools.ts downloads and checks it.
+// dbip: the DB-IP Lite tables (CC BY 4.0) in compact form, from vendor-build/dbip/<version>/, where
+// scripts/fetch-dbip.ts builds them from DB-IP's CSV files and checks them against their pinned hashes.
 //
 // It runs `npx wrangler r2 object put` for each file, with its content type and a
 // year-long immutable cache header (the version is in the path).
@@ -46,6 +52,8 @@ import { PARQUET_FILE } from '../web/src/apps/duckdb-parquet.ts';
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
 import { MODELS as AI_MODELS, storedFiles, type AiModel } from '../src/engines/vision-ai/models.ts';
+import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../src/engines/design/fonttools.ts';
+import { DBIP_FILES, DBIP_VERSION } from '../src/engines/developer/dbip.ts';
 
 const BUCKET = 'gruntkit-media';
 interface Upload { key: string; path: string; type: string }
@@ -133,7 +141,22 @@ const SETS: Record<string, () => Upload[]> = {
   ffmpeg, protomaps, pandoc, djvujs, duckdb, 'translate-models': translateModels, 'ai-models': () => aiModels(),
   libredwg: pinned(Object.values(LIBREDWG_FILES), 'fetch-libredwg.ts'), soundfont: pinned([SOUNDFONT_FILE], 'fetch-soundfont.ts'),
   ...Object.fromEntries(Object.keys(AI_MODELS).map((model) => [`ai-models:${model}`, () => aiModels(model)])),
+  fonttools, dbip,
 };
+function fonttools(): Upload[] {
+  const path = fileURLToPath(new URL(`../vendor-build/fonttools/${FONTTOOLS_VERSION}/${FONTTOOLS_WHEEL.name}`, import.meta.url));
+  if (!existsSync(path)) throw new Error(`${path} is missing; run node scripts/fetch-fonttools.ts first`);
+  return [{ key: `fonttools/${FONTTOOLS_VERSION}/${FONTTOOLS_WHEEL.name}`, path, type: 'application/zip' }];
+}
+
+function dbip(): Upload[] {
+  return DBIP_FILES.map(({ name }) => {
+    const path = fileURLToPath(new URL(`../vendor-build/dbip/${DBIP_VERSION}/${name}`, import.meta.url));
+    if (!existsSync(path)) throw new Error(`${path} is missing; run node scripts/fetch-dbip.ts first`);
+    return { key: `dbip/${DBIP_VERSION}/${name}`, path, type: name.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream' };
+  });
+}
+
 const name = process.argv[2];
 const dryRun = process.argv.includes('--dry-run');
 const set = name ? SETS[name] : undefined;

@@ -12,6 +12,8 @@ import { DJVUJS_SOURCE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts
 import { PANDOC_SOURCE, PANDOC_VERSION } from '../../src/engines/pandoc/version.ts';
 import { MODELS, TOOL_MODELS, modelMegabytes, type AiModel } from '../../src/engines/vision-ai/models.ts';
 import { heavyNotice } from './heavy-notices.ts';
+import { DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
+import { FONTTOOLS_VERSION } from '../../src/engines/design/fonttools.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
 import { ICONS } from './views.ts';
@@ -46,6 +48,22 @@ export function aiModelNotice(model: AiModel): HTMLElement {
     `This tool runs ${model.title}, licensed ${model.licence}, with ONNX Runtime (MIT): in the browser on WebGPU when there is one, otherwise WebAssembly. The model (about ${modelMegabytes(model)} MB) is downloaded once from this site when the tool first runs and kept in this browser. Your pictures stay on your device. The result comes from a neural network, not an exact calculation. Source: `,
     h('a', { href: model.source, textContent: model.source.replace('https://', '') }),
     '. The command line and MCP server download the same files to ~/.cache/gruntkit/ on first use.');
+}
+
+/** The attribution DB-IP Lite's licence (CC BY 4.0) asks for, for ip-geolocation-offline. */
+export function dbipNotice(): HTMLElement {
+  return h('p', { className: 'note' },
+    h('a', { href: 'https://db-ip.com', textContent: 'IP Geolocation by DB-IP' }),
+    `: the DB-IP Lite database, release ${DBIP_VERSION}, under the `, h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', textContent: 'Creative Commons Attribution 4.0 licence' }),
+    ', converted to a compact form and served from this site. Country lookups read one 0.9 MB table and send nothing about the addresses; city lookups also fetch small checked blocks of the city table, which shows this site only which slice of the address space was read. Locations are approximate.');
+}
+
+/** The note for otf-to-ttf: fontTools runs in Pyodide, both downloaded from this site when the tool first runs. */
+export function fontToolsNotice(): HTMLElement {
+  return h('p', { className: 'note' },
+    `In the browser, the conversion runs `, h('a', { href: 'https://github.com/fonttools/fonttools', textContent: `fontTools ${FONTTOOLS_VERSION}` }),
+    ' (MIT) in ', h('a', { href: 'https://pyodide.org', textContent: 'Pyodide' }),
+    ' (MPL-2.0), Python compiled to WebAssembly, downloaded once from this site (about 14 MB) when the tool first runs. Your font stays on your device. The command line and MCP server fetch the same two once and keep them in ~/.cache/gruntkit/.');
 }
 
 /** True for the tools that run pandoc (the document converter and its presets). */
@@ -411,6 +429,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         usesPandoc(tool) ? pandocNotice() : '',
         tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : '',
         heavyNotice(tool.engine.id),
+        tool.engine.id === 'ip-geolocation' ? dbipNotice() : '',
+        tool.engine.id === 'otf-to-ttf' ? fontToolsNotice() : '',
         TOOL_MODELS[tool.id] ? aiModelNotice(MODELS[TOOL_MODELS[tool.id]!]) : ''),
       related(pageId, tool.id)),
     staticDetails(pageId),

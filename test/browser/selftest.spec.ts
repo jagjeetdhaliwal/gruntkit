@@ -1,5 +1,7 @@
 // Every tool's worked examples, run in this browser by the /selftest page.
 import { existsSync } from 'node:fs';
+import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../../src/engines/design/fonttools.ts';
+import { DBIP_INDEX, DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
 import { LIBREDWG_FILES, LIBREDWG_VERSION, SOUNDFONT_FILE, SOUNDFONT_VERSION } from '../../src/engines/heavy/vendor.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../../src/engines/pandoc/version.ts';
@@ -23,6 +25,8 @@ const ENGINE_LIMITS: RegExp[] = [
   // The AI image tools' models: each tool's examples skip when its model is not in vendor-build/.
   ...(Object.values(AI_MODELS) as AiModel[]).filter((model) => !model.files.every((file) => existsSync(new URL(`../../vendor-build/${model.name}/${model.version}/${storedName(file)}`, import.meta.url))))
     .map((model) => new RegExp(`model file ${model.name}/\\S+ could not be downloaded`)),
+  ...existsSync(new URL(`../../vendor-build/fonttools/${FONTTOOLS_VERSION}/${FONTTOOLS_WHEEL.name}`, import.meta.url)) ? [] : [/needs fontTools, which could not be loaded/],
+  ...existsSync(new URL(`../../vendor-build/dbip/${DBIP_VERSION}/${DBIP_INDEX.name}`, import.meta.url)) ? [] : [/needs the DB-IP Lite/],
 ];
 
 test('every worked example passes in this browser', async ({ page }, info) => {

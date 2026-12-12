@@ -1,7 +1,7 @@
 // Runs in front of the static site. It sends www to the root domain so the site
 // has one address, serves vendor files (the ffmpeg.wasm core, pandoc.wasm, DuckDB-wasm, the
-// world basemap, the translation models, DjVu.js, LibreDWG, the SoundFont, the AI image models
-// and ONNX Runtime's WebGPU build) from the MEDIA R2 bucket (they are over the
+// world basemap, the translation models, DjVu.js, LibreDWG, the SoundFont, the fontTools wheel, the DB-IP tables,
+// the AI image models and ONNX Runtime's WebGPU build) from the MEDIA R2 bucket (they are over the
 // 25 MiB limit for static assets, downloaded rather than kept in the repository, or GPL code
 // kept apart from the site's own), answers /api/search, the site's search service (suggestions for a
 // described job), with Cloudflare AI Search, answers /api/pwned/<prefix> for the
@@ -33,6 +33,15 @@ export const VENDOR_FILES = {
   // DuckDB-wasm (MIT), the exception-handling build used by the SQL and Parquet apps, gzipped
   // (34 MB unpacked); the browser unpacks it as it arrives.
   duckdb: { version: /^\d+\.\d+\.\d+$/, files: { 'duckdb-eh.wasm.gz': 'application/gzip', 'parquet.duckdb_extension.wasm': 'application/wasm' } },
+  // The fontTools wheel (MIT) that otf-to-ttf unpacks into Pyodide; the page and the command line check
+  // its SHA-256 (src/engines/design/fonttools.ts) before use.
+  fonttools: { version: /^\d+\.\d+\.\d+$/, files: { 'fonttools-4.62.1-py3-none-any.whl': 'application/zip' } },
+  // The DB-IP Lite tables (CC BY 4.0) for ip-geolocation-offline, in the compact forms scripts/fetch-dbip.ts
+  // builds, versioned by DB-IP's monthly release. The city files are read in blocks with range requests.
+  dbip: {
+    version: /^\d{4}-\d{2}$/,
+    files: { 'country.bin.gz': 'application/gzip', 'city-index.bin': 'application/octet-stream', 'city-ranges.bin': 'application/octet-stream', 'city-places.bin': 'application/octet-stream' },
+  },
   // Firefox Translations models (MPL-2.0) for the offline translator, gzipped, one set per language
   // pair (src/engines/language/translate-models.ts lists them; test/worker.test.ts keeps the two in step).
   'translate-models': {

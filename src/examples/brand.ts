@@ -93,6 +93,11 @@ addFixture('brand-woff2', async () => ({ name: 'Web.woff2', type: 'font/woff2', 
 const TINY_WOFF2 = 'd09GMgABAAAAAAC0AAcAAAAAAVAAAAB0AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwKMEILCAABNgIkAwwEBhvZAMieB3bDxw3DmsCmTnwgEgvx/D83vK//K6iBR7oBDQcbEBX5dMeTYI2Aw+Ok/wHqgecD0BdswAFLEHHAK+gVQDwgogSrtqG14EHcMQFQYMKAGQugAZGujLfO9+M4D6792oEA//eto36CoTbaysnwop4p';
 addFixture('brand-font-woff2', async () => ({ name: 'Tiny.woff2', type: 'font/woff2', bytes: Uint8Array.from(atob(TINY_WOFF2), (c) => c.charCodeAt(0)) }));
 
+// A five-glyph OpenType font with CFF outlines, made with fontTools 4.62.1 FontBuilder: .notdef, space,
+// "A" (a rectangle), "B" (one cubic curve) and "C" (two cubic curves), 1000 units per em, named Sample.
+const SAMPLE_OTF = 'T1RUTwAJAIAAAwAQQ0ZGIJpT/4wAAAIcAAAAlk9TLzJFAEPdAAABAAAAAGBjbWFwAHYAXAAAAcAAAAA8aGVhZC/OCZwAAACcAAAANmhoZWEFFgHGAAAA1AAAACRobXR4BUYAMgAAArQAAAAQbWF4cAAFUAAAAAD4AAAABm5hbWXvpBKAAAABYAAAAF1wb3N0AAMAAAAAAfwAAAAgAAEAAAABAADTmnxuXw889QADA+gAAAAA52HjAAAAAADnYeMAAAAAAAH0ArwAAAADAAIAAAAAAAAAAQAAAyD/OAAAAlgAAAAyAfQAAQAAAAAAAAAAAAAAAAAAAAMAAFAAAAUAAAADAf4BkAAFAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAA/Pz8/AAAAIABDAyD/OAAAAyAAyAAAAAAAAAAAAAAAAAAAACAAAAAAAAQANgABAAAAAAABAAYAAAABAAAAAAACAAcABgADAAEECQABAAwADQADAAEECQACAA4AGVNhbXBsZVJlZ3VsYXIAUwBhAG0AcABsAGUAUgBlAGcAdQBsAGEAcgAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAKAAAAAYABAABAAIAIABD//8AAAAgAEH////h/8EAAQAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAEAQABAQEPU2FtcGxlLVJlZ3VsYXIAAQEBE/gbAouL+Ij5UAXOD4v3KhLVEQABAQEPU2FtcGxlIFJlZ3VsYXIAAAEAAQAAIgIABQEBDRAcKUT4iL0W+VD4JP1QBw73jg747IsW+VD4iP1QBw747IsW+VD4iIv9UBoO+Oz4iO8V+1z7KvvAvffyGvfy98C991z7Kh4OAAAB9AAyAPoAAAJYAAAAAAAA';
+addFixture('font-otf', async () => ({ name: 'Sample.otf', type: 'font/otf', bytes: Uint8Array.from(atob(SAMPLE_OTF), (c) => c.charCodeAt(0)) }));
+
 const FONT = { fixture: 'brand-font' };
 const HAND = 'worked out by hand';
 
@@ -182,6 +187,20 @@ export const brandExamples: Examples = {
     { title: 'a WOFF is unpacked, then packed as WOFF2', args: { input: { fixture: 'brand-font-woff' } }, expect: { text: 'Tiny.woff2: 180 bytes, from 412 bytes of WOFF (56.3% smaller).', files: { count: 1, type: 'font/woff2' } }, source: 'the same tables as Tiny.ttf, so the same 180 bytes; 232 / 412 = 56.31%' },
     { title: 'already WOFF2', args: { input: { fixture: 'brand-font-woff2' } }, expect: { error: 'already a WOFF2 font' } },
     { title: 'not a font', args: { input: { fixture: 'txt' } }, expect: { error: 'not a TrueType or OpenType font' } },
+  ],
+  'otf-to-ttf': [
+    { args: { input: { fixture: 'font-otf' } }, expect: { text: 'Sample.ttf: 756 bytes, 5 glyphs with TrueType (quadratic) outlines, each curve within 1 font unit of the original, from 708 bytes of OTF.', data: { glyphs: 5, outlines: 'TrueType' }, files: { count: 1, type: 'font/ttf' } }, source: 'fontTools 4.62.1 under CPython 3.12 gives the same 756 bytes (SHA-256 fa73f1d9…); B becomes 8 quadratic segments' },
+    { title: 'straight to WOFF2', args: { input: { fixture: 'font-otf' }, format: 'woff2' }, expect: { matches: '^Sample\\.woff2: \\d+ bytes, 5 glyphs', files: { count: 1, type: 'font/woff2' } } },
+    { title: 'already TrueType', args: { input: FONT }, expect: { error: 'already has TrueType outlines' } },
+    { title: 'an error too large', args: { input: { fixture: 'font-otf' }, maxError: 50 }, expect: { error: 'maxError must be between' } },
+  ],
+  'font-subsetter': [
+    { args: { input: FONT, text: 'AAA' }, expect: { text: 'Tiny-subset.woff2: 168 bytes, from 352 bytes of TTF (52.3% smaller).\nGlyphs: 2 of 3; characters kept: 1 of 1.', files: { count: 1, type: 'font/woff2' } }, source: 'harfbuzzjs 1.6.4 (hb-subset); .notdef is always kept, so A brings 2 glyphs' },
+    { title: 'a CFF font kept as OTF, with a range', args: { input: { fixture: 'font-otf' }, unicodes: 'U+0041-0042', format: 'ttf' }, expect: { text: 'Sample-subset.otf: 636 bytes, from 708 bytes of OTF (10.2% smaller).\nGlyphs: 3 of 5; characters kept: 2 of 2.', data: { outlines: 'CFF' }, files: { count: 1, type: 'font/otf' } }, source: 'fontTools 4.62.1 reads the subset back: glyphs .notdef, A, B, with B\'s cubic curve unchanged' },
+    { title: 'characters the font lacks', args: { input: FONT, text: 'ABC€', format: 'ttf' }, expect: { text: 'Tiny-subset.ttf: 352 bytes, from 352 bytes of TTF (0% smaller).\nGlyphs: 3 of 3; characters kept: 2 of 4.\nNot in the font: U+0043, U+20AC', data: { missing: ['U+0043', 'U+20AC'] }, files: { count: 1, type: 'font/ttf' } } },
+    { title: 'a WOFF2 font, keeping ASCII', args: { input: { fixture: 'brand-font-woff2' }, unicodes: 'ascii' }, expect: { contains: ['Tiny-subset.woff2: 176 bytes, from 180 bytes of WOFF2', 'Glyphs: 3 of 3; characters kept: 2 of 95.'], data: { glyphs: 3, characters: 2 } } },
+    { title: 'none of the characters', args: { input: FONT, text: 'xyz' }, expect: { error: 'has none of the 3 characters' } },
+    { title: 'a bad range', args: { input: FONT, unicodes: 'U+0041-0030' }, expect: { error: 'runs backwards' } },
   ],
   'screen-size-reference': [
     { args: { search: 'iPhone 16 Pro' }, expect: { contains: ['iPhone 16 Pro: 402x874 CSS px, 3x (1206x2622 pixels), tailwind base (below sm)', 'iPhone 16 Pro Max: 440x956 CSS px, 3x (1320x2868 pixels)'] }, source: 'Apple specifications; Playwright device list' },
