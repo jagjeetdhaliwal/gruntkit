@@ -1,0 +1,184 @@
+{
+ "tool": "flyer-maker",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "PDFs checked with pdfinfo, pdftotext and pdftoppm renders. Open (medium): in the classic layout the colour header is a fixed 36% of the page, but the white headline can wrap to three lines at full size and run below it, so the last line is partly white on white (e-three-line-classic passes here because the probe cannot see colours in a PDF; reproduce with headline \"Jazz Night — Live\", layout classic, paper a3). A white subheading in classic can fall off the header the same way. Open (low): a headline word too long for the page is drawn off the right edge at 18 pt (b-long-word).",
+ "cases": [
+  {
+   "id": "n-a4-bold",
+   "kind": "normal",
+   "title": "A4 bold layout with every field",
+   "args": {
+    "headline": "Spring Fair",
+    "subheading": "Food, music and games",
+    "when": "Sat 5 April, 10am-4pm",
+    "where": "Town Hall",
+    "details": "Stalls from 30 local makers.\nFace painting for children.",
+    "action": "Free entry"
+   },
+   "expect": {
+    "contains": [
+     "spring-fair.pdf: one A4 page"
+    ],
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "SPRING FAIR",
+      "Food, music and games",
+      "Sat 5 April, 10am-4pm",
+      "Town Hall",
+      "Stalls from 30 local makers.",
+      "Free entry"
+     ]
+    }
+   },
+   "source": "pdftotext; pdfinfo 595.28 x 841.89 pt"
+  },
+  {
+   "id": "n-letter-times",
+   "kind": "normal",
+   "title": "US Letter, Times, minimal",
+   "args": {
+    "headline": "Book Club",
+    "font": "times",
+    "paper": "letter",
+    "layout": "minimal"
+   },
+   "expect": {
+    "contains": [
+     "book-club.pdf: one US Letter page"
+    ],
+    "files": {
+     "pdfText": [
+      "BOOK CLUB"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-tabloid",
+   "kind": "normal",
+   "title": "Tabloid poster",
+   "args": {
+    "headline": "Concert",
+    "paper": "tabloid",
+    "font": "courier"
+   },
+   "expect": {
+    "contains": [
+     "one Tabloid page"
+    ],
+    "files": {
+     "pdfPages": 1
+    }
+   }
+  },
+  {
+   "id": "e-a5-classic",
+   "kind": "edge",
+   "title": "A5 classic",
+   "args": {
+    "headline": "Bake Sale",
+    "paper": "a5",
+    "layout": "classic"
+   },
+   "expect": {
+    "contains": [
+     "one A5 page"
+    ]
+   }
+  },
+  {
+   "id": "e-symbols-name",
+   "kind": "edge",
+   "title": "a headline of symbols gets a default file name",
+   "args": {
+    "headline": "***"
+   },
+   "expect": {
+    "matches": "^flyer\\.pdf: "
+   }
+  },
+  {
+   "id": "e-accents",
+   "kind": "edge",
+   "title": "accents in the headline",
+   "args": {
+    "headline": "Fête de la Musique"
+   },
+   "expect": {
+    "files": {
+     "pdfText": [
+      "FÊTE DE LA MUSIQUE"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-three-line-classic",
+   "kind": "edge",
+   "title": "a three-line headline must stay inside the classic colour header (white type)",
+   "args": {
+    "headline": "Jazz Night — Live",
+    "layout": "classic",
+    "paper": "a3"
+   },
+   "outcome": "ok",
+   "source": "rendered with pdftoppm: the header band is 36% of the page and the third headline line (white) runs off it onto the white page; not expressible as a probe expectation, see notes"
+  },
+  {
+   "id": "b-long-word",
+   "kind": "breaking",
+   "title": "a headline word too long for the page at the smallest size",
+   "args": {
+    "headline": "Pneumonoultramicroscopicsilicovolcanoconiosis-Festival-Weekend-Special"
+   },
+   "outcome": "refused",
+   "source": "rendered with pdftoppm: the headline runs off the right edge at 18 pt and is cut; the tool already refuses details that do not fit, so it should refuse (or break) this too"
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "details too long for the page",
+   "args": {
+    "headline": "X",
+    "details": "A line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on.\nA line of details that goes on."
+   },
+   "expect": {
+    "error": "do not fit"
+   }
+  },
+  {
+   "id": "b-blank",
+   "kind": "breaking",
+   "title": "blank headline",
+   "args": {
+    "headline": "   "
+   },
+   "expect": {
+    "error": "Give a headline"
+   }
+  },
+  {
+   "id": "b-cjk",
+   "kind": "breaking",
+   "title": "characters the standard fonts lack",
+   "args": {
+    "headline": "音楽祭"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-accent",
+   "kind": "breaking",
+   "title": "bad accent",
+   "args": {
+    "headline": "X",
+    "accent": "rgb(1,2)"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

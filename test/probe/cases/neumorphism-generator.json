@@ -1,0 +1,131 @@
+{
+ "tool": "neumorphism-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Shadow colours by hand from the formula in the description.",
+ "cases": [
+  {
+   "id": "n-flat",
+   "kind": "normal",
+   "title": "flat on a blue-grey",
+   "args": {
+    "color": "#6c8ebf",
+    "intensity": 0.2,
+    "distance": 8,
+    "blur": 16,
+    "radius": 12
+   },
+   "expect": {
+    "text": "background: #6c8ebf;\nborder-radius: 12px;\nbox-shadow: 8px 8px 16px #567299, -8px -8px 16px #89a5cc;",
+    "data": {
+     "dark": "#567299",
+     "light": "#89a5cc"
+    }
+   },
+   "source": "by hand from the documented formula: dark = c x 0.8, light = c + (255 - c) x 0.2"
+  },
+  {
+   "id": "n-concave",
+   "kind": "normal",
+   "title": "concave gradient goes dark to light",
+   "args": {
+    "color": "#e0e5ec",
+    "shape": "concave"
+   },
+   "expect": {
+    "contains": [
+     "background: linear-gradient(145deg, #bec3c9, #e5e9ef);"
+    ]
+   },
+   "source": "documented formula"
+  },
+  {
+   "id": "n-convex",
+   "kind": "normal",
+   "title": "convex gradient goes light to dark",
+   "args": {
+    "color": "#e0e5ec",
+    "shape": "convex"
+   },
+   "expect": {
+    "contains": [
+     "background: linear-gradient(145deg, #e5e9ef, #bec3c9);"
+    ]
+   },
+   "source": "documented formula"
+  },
+  {
+   "id": "e-black",
+   "kind": "edge",
+   "title": "black surface at the top intensity",
+   "args": {
+    "color": "#000",
+    "intensity": 0.6
+   },
+   "expect": {
+    "data": {
+     "dark": "#000000",
+     "light": "#999999"
+    }
+   },
+   "source": "255 x 0.6 = 153 = 0x99"
+  },
+  {
+   "id": "e-alpha-dropped",
+   "kind": "edge",
+   "title": "a translucent surface colour is used as opaque",
+   "args": {
+    "color": "rgba(224, 224, 224, 0.5)"
+   },
+   "expect": {
+    "data": {
+     "surface": "#e0e0e0"
+    }
+   }
+  },
+  {
+   "id": "e-zero-distance",
+   "kind": "edge",
+   "title": "distance 0",
+   "args": {
+    "distance": 0
+   },
+   "expect": {
+    "contains": [
+     "box-shadow: 0 0 20px"
+    ]
+   }
+  },
+  {
+   "id": "b-intensity",
+   "kind": "breaking",
+   "title": "intensity 0.7",
+   "args": {
+    "intensity": 0.7
+   },
+   "expect": {
+    "error": "intensity must be"
+   }
+  },
+  {
+   "id": "b-distance",
+   "kind": "breaking",
+   "title": "negative distance",
+   "args": {
+    "distance": -5
+   },
+   "expect": {
+    "error": "distance must be"
+   }
+  },
+  {
+   "id": "b-colour",
+   "kind": "breaking",
+   "title": "not a colour",
+   "args": {
+    "color": "url(x)"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

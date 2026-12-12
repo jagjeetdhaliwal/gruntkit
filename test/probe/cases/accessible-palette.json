@@ -1,0 +1,213 @@
+{
+ "tool": "accessible-palette",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Pairs from own Python WCAG 2.x code. A transparent palette entry (#00000000) is read as opaque black; case e-transparent allows either answer.",
+ "cases": [
+  {
+   "id": "n-four",
+   "kind": "normal",
+   "title": "a four-colour palette at AA",
+   "args": {
+    "input": "#1e293b, #f8fafc, #3b82f6, #fbbf24"
+   },
+   "expect": {
+    "data": {
+     "count": 8,
+     "pairs": [
+      {
+       "text": "#000000",
+       "background": "#f8fafc",
+       "ratio": 20.07
+      },
+      {
+       "text": "#ffffff",
+       "background": "#1e293b",
+       "ratio": 14.63
+      },
+      {
+       "text": "#f8fafc",
+       "background": "#1e293b",
+       "ratio": 13.98
+      },
+      {
+       "text": "#1e293b",
+       "background": "#f8fafc",
+       "ratio": 13.98
+      },
+      {
+       "text": "#000000",
+       "background": "#fbbf24",
+       "ratio": 12.58
+      },
+      {
+       "text": "#fbbf24",
+       "background": "#1e293b",
+       "ratio": 8.76
+      },
+      {
+       "text": "#1e293b",
+       "background": "#fbbf24",
+       "ratio": 8.76
+      },
+      {
+       "text": "#000000",
+       "background": "#3b82f6",
+       "ratio": 5.71
+      }
+     ]
+    }
+   },
+   "source": "WCAG 2.x relative luminance and (L1 + 0.05) / (L2 + 0.05), own Python, every ordered pair plus black and white text"
+  },
+  {
+   "id": "n-large-nobw",
+   "kind": "normal",
+   "title": "RGB primaries at AA large without black and white",
+   "args": {
+    "input": "#ff0000\n#00ff00\n#0000ff",
+    "level": "aa-large",
+    "blackWhite": false
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "pairs": [
+      {
+       "text": "#00ff00",
+       "background": "#0000ff",
+       "ratio": 6.26
+      },
+      {
+       "text": "#0000ff",
+       "background": "#00ff00",
+       "ratio": 6.26
+      }
+     ]
+    }
+   },
+   "source": "WCAG 2.x relative luminance and (L1 + 0.05) / (L2 + 0.05), own Python"
+  },
+  {
+   "id": "n-names",
+   "kind": "normal",
+   "title": "CSS names, AAA",
+   "args": {
+    "input": "gray, white",
+    "level": "aaa"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "pairs": [
+      {
+       "text": "#000000",
+       "background": "#ffffff",
+       "ratio": 21.0
+      }
+     ]
+    }
+   },
+   "source": "WCAG 2.x relative luminance and (L1 + 0.05) / (L2 + 0.05), own Python; gray = #808080 (CSS Color 4)"
+  },
+  {
+   "id": "e-none",
+   "kind": "edge",
+   "title": "red and blue reach no AA pair together",
+   "args": {
+    "input": "red, blue",
+    "blackWhite": false
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    },
+    "contains": [
+     "0 text-on-background pair"
+    ]
+   },
+   "source": "WCAG 2.x relative luminance and (L1 + 0.05) / (L2 + 0.05), own Python: red/blue is 2.15:1"
+  },
+  {
+   "id": "e-dupes",
+   "kind": "edge",
+   "title": "the same colour written three ways counts once",
+   "args": {
+    "input": "#fff\nrgb(255,255,255)\nwhite\n#000",
+    "blackWhite": false
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "pairs": [
+      {
+       "text": "#ffffff",
+       "background": "#000000",
+       "ratio": 21
+      },
+      {
+       "text": "#000000",
+       "background": "#ffffff",
+       "ratio": 21
+      }
+     ]
+    }
+   },
+   "source": "1.05 / 0.05 = 21"
+  },
+  {
+   "id": "e-one",
+   "kind": "edge",
+   "title": "a single colour with black and white text",
+   "args": {
+    "input": "#777777",
+    "level": "aaa"
+   },
+   "expect": {
+    "data": {
+     "pairs": []
+    }
+   },
+   "source": "WCAG 2.x relative luminance and (L1 + 0.05) / (L2 + 0.05), own Python"
+  },
+  {
+   "id": "e-transparent",
+   "kind": "edge",
+   "title": "a fully transparent colour is not black",
+   "args": {
+    "input": "#00000000, #ffffff",
+    "blackWhite": false
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-41",
+   "kind": "breaking",
+   "title": "41 colours",
+   "args": {
+    "input": "#000000, #000fa0, #001f40, #002ee0, #003e80, #004e20, #005dc0, #006d60, #007d00, #008ca0, #009c40, #00abe0, #00bb80, #00cb20, #00dac0, #00ea60, #00fa00, #0109a0, #011940, #0128e0, #013880, #014820, #0157c0, #016760, #017700, #0186a0, #019640, #01a5e0, #01b580, #01c520, #01d4c0, #01e460, #01f400, #0203a0, #021340, #0222e0, #023280, #024220, #0251c0, #026160, #027100"
+   },
+   "expect": {
+    "error": "at most 40"
+   }
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not a colour",
+   "args": {
+    "input": "red, notacolour"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "only separators",
+   "args": {
+    "input": " , ,\n"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

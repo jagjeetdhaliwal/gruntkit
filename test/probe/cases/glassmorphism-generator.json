@@ -1,0 +1,129 @@
+{
+ "tool": "glassmorphism-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-dark",
+   "kind": "normal",
+   "title": "dark glass with saturation",
+   "args": {
+    "color": "#111827",
+    "opacity": 0.6,
+    "blur": 16,
+    "saturation": 150,
+    "borderOpacity": 0.1,
+    "radius": 12
+   },
+   "expect": {
+    "text": "background: rgba(17, 24, 39, 0.6);\nbackdrop-filter: blur(16px) saturate(150%);\n-webkit-backdrop-filter: blur(16px) saturate(150%);\nborder: 1px solid rgba(17, 24, 39, 0.1);\nborder-radius: 12px;"
+   },
+   "source": "Filter Effects 2 backdrop-filter; #111827 = rgb(17, 24, 39)"
+  },
+  {
+   "id": "n-no-border",
+   "kind": "normal",
+   "title": "border opacity 0 omits the border",
+   "args": {
+    "borderOpacity": 0
+   },
+   "expect": {
+    "text": "background: rgba(255, 255, 255, 0.2);\nbackdrop-filter: blur(10px);\n-webkit-backdrop-filter: blur(10px);\nborder-radius: 16px;"
+   }
+  },
+  {
+   "id": "n-hsl",
+   "kind": "normal",
+   "title": "an hsl tint",
+   "args": {
+    "color": "hsl(210, 100%, 50%)",
+    "opacity": 0.25
+   },
+   "expect": {
+    "data": {
+     "declarations": {
+      "background": "rgba(0, 128, 255, 0.25)"
+     }
+    }
+   },
+   "source": "hsl(210,100%,50%) = rgb(0, 127.5, 255) -> 128"
+  },
+  {
+   "id": "e-zero-blur",
+   "kind": "edge",
+   "title": "blur 0",
+   "args": {
+    "blur": 0,
+    "radius": 0
+   },
+   "expect": {
+    "contains": [
+     "backdrop-filter: blur(0);",
+     "border-radius: 0;"
+    ]
+   }
+  },
+  {
+   "id": "e-sat-0",
+   "kind": "edge",
+   "title": "saturation 0 greys the backdrop",
+   "args": {
+    "saturation": 0
+   },
+   "expect": {
+    "contains": [
+     "blur(10px) saturate(0%)"
+    ]
+   }
+  },
+  {
+   "id": "e-alpha-colour",
+   "kind": "edge",
+   "title": "a tint with its own alpha",
+   "args": {
+    "color": "#ffffff80",
+    "opacity": 0.5
+   },
+   "expect": {
+    "data": {
+     "declarations": {
+      "background": "rgba(255, 255, 255, 0.251)"
+     }
+    }
+   },
+   "source": "128/255 x 0.5 = 0.25098"
+  },
+  {
+   "id": "b-opacity",
+   "kind": "breaking",
+   "title": "opacity 2",
+   "args": {
+    "opacity": 2
+   },
+   "expect": {
+    "error": "opacity must be"
+   }
+  },
+  {
+   "id": "b-border-opacity",
+   "kind": "breaking",
+   "title": "border opacity -0.1",
+   "args": {
+    "borderOpacity": -0.1
+   },
+   "expect": {
+    "error": "borderOpacity must be"
+   }
+  },
+  {
+   "id": "b-colour",
+   "kind": "breaking",
+   "title": "a CSS name (not accepted)",
+   "args": {
+    "color": "white"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

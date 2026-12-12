@@ -1,0 +1,158 @@
+{
+ "tool": "noise-texture-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Output round-tripped through svg-inspector, and checked well-formed with xmllint.",
+ "cases": [
+  {
+   "id": "n-svg",
+   "kind": "normal",
+   "title": "a standalone SVG that an independent inspector reads back",
+   "args": {
+    "width": 300,
+    "height": 150,
+    "frequency": 0.02,
+    "octaves": 6,
+    "seed": 3
+   },
+   "expect": {
+    "contains": [
+     "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"300\" height=\"150\" viewBox=\"0 0 300 150\">",
+     "baseFrequency=\"0.02\" numOctaves=\"6\" seed=\"3\""
+    ],
+    "data": {
+     "width": 300,
+     "height": 150
+    }
+   },
+   "source": "xmllint reads the output as well-formed SVG",
+   "then": {
+    "tool": "svg-inspector",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "data": {
+      "width": "300",
+      "height": "150",
+      "viewBox": {
+       "minX": 0,
+       "minY": 0,
+       "width": 300,
+       "height": 150
+      },
+      "hasScript": false
+     }
+    }
+   }
+  },
+  {
+   "id": "n-bytes",
+   "kind": "normal",
+   "title": "byte count matches the text",
+   "args": {
+    "width": 10,
+    "height": 10,
+    "monochrome": false
+   },
+   "expect": {
+    "data": {
+     "bytes": 315
+    }
+   },
+   "source": "length of the SVG text"
+  },
+  {
+   "id": "n-turb",
+   "kind": "normal",
+   "title": "turbulence type and opacity",
+   "args": {
+    "type": "turbulence",
+    "opacity": 0.35
+   },
+   "expect": {
+    "contains": [
+     "type=\"turbulence\"",
+     "opacity=\"0.35\""
+    ]
+   }
+  },
+  {
+   "id": "e-1px",
+   "kind": "edge",
+   "title": "a 1 x 1 texture",
+   "args": {
+    "width": 1,
+    "height": 1
+   },
+   "expect": {
+    "data": {
+     "width": 1,
+     "height": 1
+    }
+   }
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "10,000 px and 10 octaves",
+   "args": {
+    "width": 10000,
+    "height": 10000,
+    "octaves": 10,
+    "frequency": 10
+   },
+   "expect": {
+    "contains": [
+     "numOctaves=\"10\"",
+     "baseFrequency=\"10\""
+    ]
+   }
+  },
+  {
+   "id": "e-freq-rounding",
+   "kind": "edge",
+   "title": "frequency with many decimals is cut to 3",
+   "args": {
+    "frequency": 0.123456
+   },
+   "expect": {
+    "contains": [
+     "baseFrequency=\"0.123\""
+    ]
+   }
+  },
+  {
+   "id": "b-octaves-0",
+   "kind": "breaking",
+   "title": "octaves 0",
+   "args": {
+    "octaves": 0
+   },
+   "expect": {
+    "error": "octaves must be"
+   }
+  },
+  {
+   "id": "b-width",
+   "kind": "breaking",
+   "title": "width 0",
+   "args": {
+    "width": 0
+   },
+   "expect": {
+    "error": "width must be"
+   }
+  },
+  {
+   "id": "b-seed-frac",
+   "kind": "breaking",
+   "title": "a fractional seed",
+   "args": {
+    "seed": 1.5
+   },
+   "expect": {
+    "error": "seed must be"
+   }
+  }
+ ]
+}

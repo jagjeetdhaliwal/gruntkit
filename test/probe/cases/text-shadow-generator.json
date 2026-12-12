@@ -1,0 +1,115 @@
+{
+ "tool": "text-shadow-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "defaults",
+   "args": {},
+   "expect": {
+    "text": "text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);"
+   },
+   "source": "CSS Text Decoration 3 text-shadow"
+  },
+  {
+   "id": "n-colour",
+   "kind": "normal",
+   "title": "rgb colour, 75%",
+   "args": {
+    "x": -2,
+    "y": 3,
+    "blur": 0,
+    "color": "rgb(255, 128, 0)",
+    "opacity": 0.75
+   },
+   "expect": {
+    "text": "text-shadow: -2px 3px 0 rgba(255, 128, 0, 0.75);"
+   }
+  },
+  {
+   "id": "n-hsl-glow",
+   "kind": "normal",
+   "title": "hsl glow",
+   "args": {
+    "x": 0,
+    "y": 0,
+    "blur": 10,
+    "color": "hsl(300, 100%, 50%)",
+    "opacity": 1
+   },
+   "expect": {
+    "text": "text-shadow: 0 0 10px rgb(255, 0, 255);"
+   }
+  },
+  {
+   "id": "e-hsla",
+   "kind": "edge",
+   "title": "hsla alpha times opacity",
+   "args": {
+    "color": "hsla(0, 0%, 100%, 0.8)",
+    "opacity": 0.5
+   },
+   "expect": {
+    "text": "text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.4);"
+   }
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "blur at its limit",
+   "args": {
+    "blur": 10000
+   },
+   "expect": {
+    "contains": [
+     "10000px"
+    ]
+   }
+  },
+  {
+   "id": "e-opacity-1-alpha",
+   "kind": "edge",
+   "title": "opacity 1 on an opaque colour gives rgb()",
+   "args": {
+    "opacity": 1
+   },
+   "expect": {
+    "text": "text-shadow: 1px 1px 2px rgb(0, 0, 0);"
+   }
+  },
+  {
+   "id": "b-opacity",
+   "kind": "breaking",
+   "title": "opacity above 1",
+   "args": {
+    "opacity": 1.5
+   },
+   "expect": {
+    "error": "opacity must be"
+   }
+  },
+  {
+   "id": "b-blur",
+   "kind": "breaking",
+   "title": "negative blur",
+   "args": {
+    "blur": -2
+   },
+   "expect": {
+    "error": "blur must be"
+   }
+  },
+  {
+   "id": "b-colour",
+   "kind": "breaking",
+   "title": "bad colour",
+   "args": {
+    "color": "#ggg"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

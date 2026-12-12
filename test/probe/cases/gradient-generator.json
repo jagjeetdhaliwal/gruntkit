@@ -1,0 +1,167 @@
+{
+ "tool": "gradient-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Syntax checked against CSS Images 3/4. Stops are passed through after an injection check, not validated as colours, so \"banana, potato\" gives an invalid gradient (b-not-colour allows either).",
+ "cases": [
+  {
+   "id": "n-linear-pos",
+   "kind": "normal",
+   "title": "linear with positions, one per line",
+   "args": {
+    "input": "#ff0080 0%\n#7928ca 50%\n#00d4ff 100%",
+    "angle": 135
+   },
+   "expect": {
+    "text": "background: linear-gradient(135deg, #ff0080 0%, #7928ca 50%, #00d4ff 100%);",
+    "data": {
+     "stops": [
+      "#ff0080 0%",
+      "#7928ca 50%",
+      "#00d4ff 100%"
+     ]
+    }
+   },
+   "source": "CSS Images 3 linear-gradient() syntax"
+  },
+  {
+   "id": "n-radial",
+   "kind": "normal",
+   "title": "radial circle ignores the angle",
+   "args": {
+    "input": "white, black",
+    "type": "radial",
+    "angle": 33
+   },
+   "expect": {
+    "text": "background: radial-gradient(circle, white, black);"
+   },
+   "source": "CSS Images 3 radial-gradient(); angle is documented as ignored"
+  },
+  {
+   "id": "n-conic",
+   "kind": "normal",
+   "title": "conic from an angle",
+   "args": {
+    "input": "red, yellow, lime, aqua, blue, magenta, red",
+    "type": "conic",
+    "angle": 0
+   },
+   "expect": {
+    "text": "background: conic-gradient(from 0deg, red, yellow, lime, aqua, blue, magenta, red);"
+   },
+   "source": "CSS Images 4 conic-gradient()"
+  },
+  {
+   "id": "n-repeat-linear",
+   "kind": "normal",
+   "title": "repeating linear stripes",
+   "args": {
+    "input": "#000 0 10px\n#fff 10px 20px",
+    "repeating": true,
+    "angle": 45
+   },
+   "expect": {
+    "text": "background: repeating-linear-gradient(45deg, #000 0 10px, #fff 10px 20px);"
+   },
+   "source": "CSS Images 3 repeating-linear-gradient()"
+  },
+  {
+   "id": "e-rgb-commas",
+   "kind": "edge",
+   "title": "hsl() and rgba() with commas on one line",
+   "args": {
+    "input": "hsl(0, 100%, 50%) 10%, rgba(0, 0, 255, 0.5) 90%"
+   },
+   "expect": {
+    "data": {
+     "stops": [
+      "hsl(0, 100%, 50%) 10%",
+      "rgba(0, 0, 255, 0.5) 90%"
+     ]
+    }
+   },
+   "source": "commas inside parentheses do not split stops"
+  },
+  {
+   "id": "e-frac-angle",
+   "kind": "edge",
+   "title": "fractional and negative angle",
+   "args": {
+    "input": "red, blue",
+    "angle": -22.5
+   },
+   "expect": {
+    "text": "background: linear-gradient(-22.5deg, red, blue);"
+   },
+   "source": "CSS <angle> accepts any number"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "Windows line endings and blank lines",
+   "args": {
+    "input": "red\r\n\r\nblue\r\n"
+   },
+   "expect": {
+    "data": {
+     "stops": [
+      "red",
+      "blue"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-many",
+   "kind": "edge",
+   "title": "50 stops",
+   "args": {
+    "input": "#000000\n#050000\n#0a0000\n#0f0000\n#140000\n#190000\n#1e0000\n#230000\n#280000\n#2d0000\n#320000\n#370000\n#3c0000\n#410000\n#460000\n#4b0000\n#500000\n#550000\n#5a0000\n#5f0000\n#640000\n#690000\n#6e0000\n#730000\n#780000\n#7d0000\n#820000\n#870000\n#8c0000\n#910000\n#960000\n#9b0000\n#a00000\n#a50000\n#aa0000\n#af0000\n#b40000\n#b90000\n#be0000\n#c30000\n#c80000\n#cd0000\n#d20000\n#d70000\n#dc0000\n#e10000\n#e60000\n#eb0000\n#f00000\n#f50000"
+   },
+   "expect": {
+    "matches": "^background: linear-gradient\\(90deg(, #[0-9a-f]{2}0000){50}\\);$"
+   }
+  },
+  {
+   "id": "b-inject",
+   "kind": "breaking",
+   "title": "a stop that closes the declaration",
+   "args": {
+    "input": "red;} body { display:none, blue"
+   },
+   "expect": {
+    "error": "plain CSS value"
+   }
+  },
+  {
+   "id": "b-comment",
+   "kind": "breaking",
+   "title": "a CSS comment in a stop",
+   "args": {
+    "input": "red /* x */, blue"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-one",
+   "kind": "breaking",
+   "title": "one stop",
+   "args": {
+    "input": "red"
+   },
+   "expect": {
+    "error": "at least two colour stops"
+   }
+  },
+  {
+   "id": "b-not-colour",
+   "kind": "breaking",
+   "title": "words that are not colours",
+   "args": {
+    "input": "banana, potato"
+   },
+   "outcome": "either"
+  }
+ ]
+}

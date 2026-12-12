@@ -1,0 +1,207 @@
+{
+ "tool": "svg-to-pdf",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Page sizes from 72 pt per inch and 96 px per inch; the normal outputs were checked with pdfinfo, pdftotext and a pdftoppm render.",
+ "cases": [
+  {
+   "id": "n-inches",
+   "kind": "normal",
+   "title": "2 x 1 inches is 144 x 72 pt",
+   "args": {
+    "input": {
+     "file": {
+      "name": "art.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2in\" height=\"1in\" viewBox=\"0 0 200 100\"><rect width=\"100\" height=\"100\" fill=\"#ff0000\"/><circle cx=\"150\" cy=\"50\" r=\"40\" fill=\"blue\" stroke=\"black\" stroke-width=\"4\"/><text x=\"10\" y=\"90\" font-family=\"Helvetica\" font-size=\"12\">Hello PDF</text></svg>"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Hello PDF"
+     ]
+    },
+    "data": {
+     "widthPt": 144,
+     "heightPt": 72,
+     "widthMm": 50.8,
+     "heightMm": 25.4,
+     "shapes": 3
+    }
+   },
+   "source": "72 pt per inch; pdfinfo 144 x 72 pts; pdftoppm render shows red left square and blue circle"
+  },
+  {
+   "id": "n-a4",
+   "kind": "normal",
+   "title": "A4 in millimetres, Latin-1 accents in a standard font",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a4.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"210mm\" height=\"297mm\"><text x=\"20\" y=\"40\" font-family=\"Times New Roman\">Page Á ñ</text></svg>"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 1,
+     "pdfText": [
+      "Page Á ñ"
+     ]
+    },
+    "data": {
+     "widthPt": 595.28,
+     "heightPt": 841.89
+    }
+   },
+   "source": "ISO 216 A4 = 595.28 x 841.89 pt"
+  },
+  {
+   "id": "n-px",
+   "kind": "normal",
+   "title": "plain pixels at 0.75 pt each",
+   "args": {
+    "input": {
+     "fixture": "svg"
+    }
+   },
+   "expect": {
+    "data": {
+     "widthPt": 30,
+     "heightPt": 15,
+     "shapes": 1
+    }
+   },
+   "source": "CSS: 96 px per inch, 72 pt per inch"
+  },
+  {
+   "id": "e-viewbox-only",
+   "kind": "edge",
+   "title": "only a viewBox gives the page size in px",
+   "args": {
+    "input": {
+     "file": {
+      "name": "vb.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 30 10\"><rect width=\"10\" height=\"10\" fill=\"#000\"/><rect x=\"20\" width=\"10\" height=\"10\" fill=\"#f00\"/></svg>"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "widthPt": 22.5,
+     "heightPt": 7.5
+    }
+   },
+   "source": "30 x 10 px x 0.75"
+  },
+  {
+   "id": "e-unsupported",
+   "kind": "edge",
+   "title": "a filter is reported, not silently dropped",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><filter id=\"f\"><feGaussianBlur stdDeviation=\"2\"/></filter><rect width=\"10\" height=\"10\" filter=\"url(#f)\"/></svg>"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "filter"
+    ]
+   }
+  },
+  {
+   "id": "e-cjk",
+   "kind": "edge",
+   "title": "text the standard fonts cannot show",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cjk.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"20\"><text y=\"15\">日本語 שלום</text></svg>"
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-use-transform",
+   "kind": "edge",
+   "title": "<use> and nested transforms",
+   "args": {
+    "input": {
+     "file": {
+      "name": "use.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40\" height=\"40\"><defs><rect id=\"r\" width=\"10\" height=\"10\" fill=\"green\"/></defs><g transform=\"translate(10 10) rotate(45)\"><use xlink:href=\"#r\"/><use href=\"#r\" x=\"15\"/></g></svg>"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "shapes": 2
+    }
+   }
+  },
+  {
+   "id": "b-laughs",
+   "kind": "breaking",
+   "title": "billion laughs entity expansion",
+   "args": {
+    "input": {
+     "file": {
+      "name": "laughs.svg",
+      "text": "<?xml version=\"1.0\"?><!DOCTYPE svg [<!ENTITY a \"aaaaaaaaaa\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;\"><!ENTITY c \"&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;\"><!ENTITY d \"&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;\"><!ENTITY e \"&d;&d;&d;&d;&d;&d;&d;&d;&d;&d;\"><!ENTITY f \"&e;&e;&e;&e;&e;&e;&e;&e;&e;&e;\"><!ENTITY g \"&f;&f;&f;&f;&f;&f;&f;&f;&f;&f;\"><!ENTITY h \"&g;&g;&g;&g;&g;&g;&g;&g;&g;&g;\">]><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><text>&h;</text></svg>"
+     }
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 30000
+  },
+  {
+   "id": "b-not-svg",
+   "kind": "breaking",
+   "title": "a text file",
+   "args": {
+    "input": {
+     "fixture": "txt"
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "an SVG cut in half",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2in\" height=\"1in\" viewBox=\"0 0 200 100\"><rect width=\"100\" height=\"100\" fill=\"#ff0000\"/><circle cx=\""
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge-page",
+   "kind": "breaking",
+   "title": "a page 1 km wide",
+   "args": {
+    "input": {
+     "file": {
+      "name": "big.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000000mm\" height=\"10mm\"/>"
+     }
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

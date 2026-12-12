@@ -1,0 +1,193 @@
+{
+ "tool": "svg-inspector",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Values counted by hand. Open: a javascript: link is reported as \"scripts or event handlers: no\" (e-js-link); colours and fonts set in a <style> element are not reported (e-style-colours); external URLs in CSS (@import, url()) are not listed as external references (e-css-url).",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "sizes, viewBox with a comma, colours, fonts, ids, images and links",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"100mm\" height=\"50mm\" viewBox=\"0,0 200 100\"><!-- a --><defs><linearGradient id=\"lg\"><stop offset=\"0\" stop-color=\"#FF0000\"/><stop offset=\"1\" style=\"stop-color: blue\"/></linearGradient></defs><g id=\"layer\" fill=\"url(#lg)\"><path d=\"M0 0L10 10\" stroke=\"#00f\"/><text font-family=\"Georgia, serif\" fill=\"currentColor\">Hi</text></g><image xlink:href=\"data:image/png;base64,iVBORw0KGgo=\"/><use href=\"https://cdn.example.com/s.svg#a\"/></svg>"
+   },
+   "expect": {
+    "data": {
+     "width": "100mm",
+     "height": "50mm",
+     "viewBox": {
+      "minX": 0,
+      "minY": 0,
+      "width": 200,
+      "height": 100
+     },
+     "aspectRatio": 2,
+     "elementCount": 10,
+     "maxDepth": 4,
+     "pathDataBytes": 10,
+     "colors": [
+      "#00f",
+      "#ff0000",
+      "blue"
+     ],
+     "fonts": [
+      "Georgia, serif"
+     ],
+     "ids": [
+      "lg",
+      "layer"
+     ],
+     "comments": 1,
+     "hasScript": false,
+     "embeddedImages": 1,
+     "externalReferences": [
+      "https://cdn.example.com/s.svg#a"
+     ],
+     "bytes": 520
+    }
+   },
+   "source": "counted by hand: svg, defs, linearGradient, 2 stops, g, path, text, image, use = 10 elements; depth svg>defs>linearGradient>stop = 4; d \"M0 0L10 10\" is 10 bytes"
+  },
+  {
+   "id": "n-script",
+   "kind": "normal",
+   "title": "a script element is flagged",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>"
+   },
+   "expect": {
+    "data": {
+     "hasScript": true
+    },
+    "contains": [
+     "scripts or event handlers: yes"
+    ]
+   }
+  },
+  {
+   "id": "n-handler",
+   "kind": "normal",
+   "title": "an onload handler is flagged",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" onload=\"x()\"/>"
+   },
+   "expect": {
+    "data": {
+     "hasScript": true,
+     "elementCount": 1,
+     "maxDepth": 1
+    }
+   }
+  },
+  {
+   "id": "e-js-link",
+   "kind": "edge",
+   "title": "a javascript: link is script",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><a href=\"javascript:alert(1)\"><rect width=\"9\" height=\"9\"/></a></svg>"
+   },
+   "expect": {
+    "contains": [
+     "scripts or event handlers: yes"
+    ]
+   },
+   "source": "a javascript: URL runs script when clicked (SVG 2 / HTML: the <a> element navigates to it); a report on scripts must flag it"
+  },
+  {
+   "id": "e-style-colours",
+   "kind": "edge",
+   "title": "colours and fonts in a <style> element count",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>rect { fill: #f00; font-family: Arial }</style><rect width=\"1\" height=\"1\"/></svg>"
+   },
+   "expect": {
+    "data": {
+     "colors": [
+      "#f00"
+     ],
+     "fonts": [
+      "Arial"
+     ],
+     "hasStyleElement": true
+    }
+   },
+   "source": "the description promises the SVG's colours and fonts; a stylesheet sets them as much as attributes do"
+  },
+  {
+   "id": "e-css-url",
+   "kind": "edge",
+   "title": "an external URL inside CSS is an external reference",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>@import url(https://evil.example/x.css);</style><rect width=\"1\" height=\"1\" style=\"fill:url(https://e.example/p.svg#g)\"/></svg>"
+   },
+   "expect": {
+    "contains": [
+     "https://evil.example/x.css"
+    ]
+   },
+   "source": "CSS @import and url() fetch external resources"
+  },
+  {
+   "id": "e-no-root-size",
+   "kind": "edge",
+   "title": "no width, height or viewBox",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"
+   },
+   "expect": {
+    "data": {
+     "width": null,
+     "height": null,
+     "viewBox": null,
+     "aspectRatio": null,
+     "elementCount": 1
+    }
+   }
+  },
+  {
+   "id": "e-zero-height-viewbox",
+   "kind": "edge",
+   "title": "a viewBox with zero height",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 0\"/>"
+   },
+   "expect": {
+    "data": {
+     "aspectRatio": null
+    }
+   }
+  },
+  {
+   "id": "b-malformed",
+   "kind": "breaking",
+   "title": "a tag with a stray <",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect <g/></svg>"
+   },
+   "expect": {
+    "error": "Malformed SVG"
+   }
+  },
+  {
+   "id": "b-not-svg",
+   "kind": "breaking",
+   "title": "plain text",
+   "args": {
+    "input": "hello world"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-many-ids",
+   "kind": "breaking",
+   "title": "20,000 elements with ids",
+   "args": {
+    "input": {
+     "repeat": "<g id=\"x\"/>",
+     "times": 20000
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

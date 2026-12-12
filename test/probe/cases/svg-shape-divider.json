@@ -1,0 +1,165 @@
+{
+ "tool": "svg-shape-divider",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Shapes worked out by hand in the 1200 x 120 box; triangle and zigzag rendered with cairosvg to confirm the filled side.",
+ "cases": [
+  {
+   "id": "n-triangle",
+   "kind": "normal",
+   "title": "a triangle pointing down from the top edge",
+   "args": {
+    "shape": "triangle",
+    "position": "top",
+    "height": 60,
+    "color": "#112233"
+   },
+   "expect": {
+    "contains": [
+     "viewBox=\"0 0 1200 120\"",
+     "d=\"M0 0H1200L600 120Z\" fill=\"#112233\"",
+     ".divider--top { top: 0; }",
+     "height: 60px;"
+    ]
+   },
+   "source": "by hand: a triangle filling the top edge with its point at the bottom centre; cairosvg render checked"
+  },
+  {
+   "id": "n-tilt-bottom",
+   "kind": "normal",
+   "title": "tilt at the bottom is flipped vertically",
+   "args": {
+    "shape": "tilt",
+    "height": 40
+   },
+   "expect": {
+    "contains": [
+     "transform=\"translate(0 120) scale(1 -1)\"",
+     ".divider--bottom { bottom: 0; }",
+     "height: 40px;"
+    ]
+   },
+   "source": "a bottom divider is the top one mirrored about y = 60"
+  },
+  {
+   "id": "n-flip",
+   "kind": "normal",
+   "title": "flip mirrors left to right",
+   "args": {
+    "shape": "tilt",
+    "position": "top",
+    "flip": true
+   },
+   "expect": {
+    "contains": [
+     "transform=\"translate(1200 0) scale(-1 1)\""
+    ]
+   },
+   "source": "mirror about x = 600"
+  },
+  {
+   "id": "n-zigzag",
+   "kind": "normal",
+   "title": "zigzag with 4 teeth",
+   "args": {
+    "shape": "zigzag",
+    "teeth": 4,
+    "position": "top"
+   },
+   "expect": {
+    "contains": [
+     "d=\"M0 0H1200V0L1050 120L900 0L750 120L600 0L450 120L300 0L150 120L0 0Z\""
+    ]
+   },
+   "source": "by hand: 4 teeth of 300 units, points at 150, 450, 750, 1050"
+  },
+  {
+   "id": "e-invert",
+   "kind": "edge",
+   "title": "invert adds the outer box and evenodd fill",
+   "args": {
+    "shape": "triangle",
+    "invert": true,
+    "position": "top"
+   },
+   "expect": {
+    "contains": [
+     "d=\"M0 0V120H1200V0ZM0 0H1200L600 120Z\"",
+     "fill-rule=\"evenodd\""
+    ]
+   }
+  },
+  {
+   "id": "e-scallops-60",
+   "kind": "edge",
+   "title": "60 scallops",
+   "args": {
+    "shape": "scallops",
+    "teeth": 60
+   },
+   "expect": {
+    "matches": "(A10 120 0 0 1 [\\d.]+ 0){60}Z"
+   },
+   "source": "1200 / 60 = 20, radius 10"
+  },
+  {
+   "id": "e-height-bounds",
+   "kind": "edge",
+   "title": "height 10 and 400 are allowed",
+   "args": {
+    "height": 400,
+    "shape": "book"
+   },
+   "expect": {
+    "contains": [
+     "height: 400px;"
+    ]
+   }
+  },
+  {
+   "id": "e-named",
+   "kind": "edge",
+   "title": "a CSS colour name",
+   "args": {
+    "color": "rebeccapurple"
+   },
+   "expect": {
+    "contains": [
+     "fill=\"#663399\""
+    ]
+   }
+  },
+  {
+   "id": "b-teeth",
+   "kind": "breaking",
+   "title": "one tooth",
+   "args": {
+    "shape": "zigzag",
+    "teeth": 1
+   },
+   "expect": {
+    "error": "teeth must be"
+   }
+  },
+  {
+   "id": "b-height",
+   "kind": "breaking",
+   "title": "height 401",
+   "args": {
+    "height": 401
+   },
+   "expect": {
+    "error": "height must be"
+   }
+  },
+  {
+   "id": "b-colour",
+   "kind": "breaking",
+   "title": "not a colour",
+   "args": {
+    "color": "url(#x)"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

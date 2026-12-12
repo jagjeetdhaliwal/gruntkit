@@ -1,0 +1,129 @@
+{
+ "tool": "neo-brutalism-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-custom",
+   "kind": "normal",
+   "title": "custom colours, border and radius",
+   "args": {
+    "background": "#a3e635",
+    "borderColor": "#111",
+    "borderWidth": 4,
+    "offset": 8,
+    "radius": 6
+   },
+   "expect": {
+    "text": "background: #a3e635;\nborder: 4px solid #111;\nborder-radius: 6px;\nbox-shadow: 8px 8px 0 0 #111;"
+   },
+   "source": "CSS Backgrounds 3"
+  },
+  {
+   "id": "n-names",
+   "kind": "normal",
+   "title": "CSS names pass through",
+   "args": {
+    "background": "hotpink",
+    "borderColor": "black"
+   },
+   "expect": {
+    "data": {
+     "declarations": {
+      "background": "hotpink",
+      "border": "3px solid black",
+      "box-shadow": "6px 6px 0 0 black"
+     }
+    }
+   }
+  },
+  {
+   "id": "n-modern",
+   "kind": "normal",
+   "title": "modern colour syntax",
+   "args": {
+    "background": "oklch(70% 0.2 120)",
+    "borderColor": "rgb(0 0 0 / 80%)"
+   },
+   "expect": {
+    "contains": [
+     "background: oklch(70% 0.2 120);",
+     "border: 3px solid rgb(0 0 0 / 80%);"
+    ]
+   }
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "zero border and offset",
+   "args": {
+    "borderWidth": 0,
+    "offset": 0
+   },
+   "expect": {
+    "contains": [
+     "border: 0 solid #000000;",
+     "box-shadow: 0 0 0 0 #000000;"
+    ]
+   }
+  },
+  {
+   "id": "e-negative-offset",
+   "kind": "edge",
+   "title": "a negative offset puts the shadow up and left",
+   "args": {
+    "offset": -4
+   },
+   "expect": {
+    "contains": [
+     "box-shadow: -4px -4px 0 0 #000000;"
+    ]
+   }
+  },
+  {
+   "id": "e-spaces",
+   "kind": "edge",
+   "title": "surrounding spaces are trimmed",
+   "args": {
+    "background": "  #fff  "
+   },
+   "expect": {
+    "contains": [
+     "background: #fff;"
+    ]
+   }
+  },
+  {
+   "id": "b-inject",
+   "kind": "breaking",
+   "title": "closing brace in a colour",
+   "args": {
+    "borderColor": "red} * {color:red"
+   },
+   "expect": {
+    "error": "plain CSS value"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty background",
+   "args": {
+    "background": "   "
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-width",
+   "kind": "breaking",
+   "title": "border width 5000",
+   "args": {
+    "borderWidth": 5000
+   },
+   "expect": {
+    "error": "borderWidth must be"
+   }
+  }
+ ]
+}

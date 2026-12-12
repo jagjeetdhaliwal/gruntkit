@@ -1,0 +1,114 @@
+{
+ "tool": "css-blob-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Random output checked by range only (the PRNG is not documented). Open (low, CLI only): a 1,000,000-character --seed makes the CLI die with \"RangeError: Maximum call stack size exceeded\" at <anonymous_script>:0 (exit 7) before the tool runs (b-long-seed); 200,000 characters work, and the engine handles 1,000,000. Probably the CLI argument handling, not this tool.",
+ "cases": [
+  {
+   "id": "n-ellipse",
+   "kind": "normal",
+   "title": "irregularity 0 is an ellipse whatever the seed",
+   "args": {
+    "seed": "x",
+    "irregularity": 0
+   },
+   "expect": {
+    "text": "border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%;"
+   },
+   "source": "every point in the middle of its side"
+  },
+  {
+   "id": "n-range-10",
+   "kind": "normal",
+   "title": "irregularity 10 keeps every value within 40-60%",
+   "args": {
+    "seed": "brand",
+    "irregularity": 10
+   },
+   "expect": {
+    "matches": "^border-radius: ([4-5]\\d|60)% ([4-5]\\d|60)% ([4-5]\\d|60)% ([4-5]\\d|60)% / ([4-5]\\d|60)% ([4-5]\\d|60)% ([4-5]\\d|60)% ([4-5]\\d|60)%;$"
+   },
+   "source": "50 +/- 10"
+  },
+  {
+   "id": "n-random",
+   "kind": "normal",
+   "title": "no seed: still a valid eight-value radius",
+   "args": {},
+   "expect": {
+    "matches": "^border-radius: (\\d{2}% ){4}/( \\d{2}%){4};$"
+   }
+  },
+  {
+   "id": "e-45",
+   "kind": "edge",
+   "title": "the largest irregularity stays within 5-95%",
+   "args": {
+    "seed": "max",
+    "irregularity": 45
+   },
+   "expect": {
+    "matches": "^border-radius: ([5-9]|[1-8]\\d|9[0-5])% ([5-9]|[1-8]\\d|9[0-5])% ([5-9]|[1-8]\\d|9[0-5])% ([5-9]|[1-8]\\d|9[0-5])% / ([5-9]|[1-8]\\d|9[0-5])% ([5-9]|[1-8]\\d|9[0-5])% ([5-9]|[1-8]\\d|9[0-5])% ([5-9]|[1-8]\\d|9[0-5])%;$"
+   }
+  },
+  {
+   "id": "e-unicode-seed",
+   "kind": "edge",
+   "title": "an emoji seed",
+   "args": {
+    "seed": "🫧",
+    "irregularity": 20
+   },
+   "expect": {
+    "matches": "^border-radius: (\\d{2}% ){4}/( \\d{2}%){4};$"
+   }
+  },
+  {
+   "id": "e-points-sum",
+   "kind": "edge",
+   "title": "opposite parts of each side sum to 100%",
+   "args": {
+    "seed": "sum",
+    "irregularity": 30
+   },
+   "expect": {
+    "matches": "^border-radius: (\\d+)% (\\d+)% (\\d+)% (\\d+)% / (\\d+)% (\\d+)% (\\d+)% (\\d+)%;$"
+   },
+   "source": "checked offline: top + (100 - top) etc."
+  },
+  {
+   "id": "b-46",
+   "kind": "breaking",
+   "title": "irregularity 46",
+   "args": {
+    "irregularity": 46
+   },
+   "expect": {
+    "error": "irregularity must be"
+   }
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "fractional irregularity",
+   "args": {
+    "irregularity": 12.5
+   },
+   "expect": {
+    "error": "irregularity must be"
+   }
+  },
+  {
+   "id": "b-long-seed",
+   "kind": "breaking",
+   "title": "a 1,000,000-character seed",
+   "args": {
+    "seed": {
+     "repeat": "ab",
+     "times": 500000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

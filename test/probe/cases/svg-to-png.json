@@ -1,0 +1,490 @@
+{
+ "tool": "svg-to-png",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Pixel expectations from cairosvg rendering the same SVG at the same size, read at the centres of flat areas (tolerance 2).",
+ "cases": [
+  {
+   "id": "n-scale",
+   "kind": "normal",
+   "title": "scale 2 doubles the size; four quadrants keep their colours",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewBox=\"0 0 40 40\"><rect width=\"20\" height=\"20\" fill=\"#ff0000\"/><rect x=\"20\" width=\"20\" height=\"20\" fill=\"#00ff00\"/><rect y=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\"/><rect x=\"20\" y=\"20\" width=\"20\" height=\"20\" fill=\"#ffff00\" fill-opacity=\"0.5\"/></svg>"
+     }
+    },
+    "scale": 2
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 80,
+      "height": 80
+     },
+     "pixels": [
+      {
+       "x": 10,
+       "y": 10,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 70,
+       "y": 10,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 10,
+       "y": 70,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 70,
+       "y": 70,
+       "rgba": [
+        255,
+        255,
+        0,
+        128
+       ],
+       "tolerance": 2
+      }
+     ]
+    },
+    "data": {
+     "width": 80,
+     "height": 80,
+     "svgWidth": 40,
+     "svgHeight": 40
+    }
+   },
+   "source": "cairosvg 2.x rendering of the same SVG at 80 x 80; half-transparent yellow stays alpha 128 on a transparent background"
+  },
+  {
+   "id": "n-width",
+   "kind": "normal",
+   "title": "width only: height follows the viewBox ratio",
+   "args": {
+    "input": {
+     "file": {
+      "name": "nosize.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 30 10\"><rect width=\"10\" height=\"10\" fill=\"#000\"/><rect x=\"20\" width=\"10\" height=\"10\" fill=\"#f00\"/></svg>"
+     }
+    },
+    "width": 300
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 300,
+      "height": 100
+     },
+     "pixels": [
+      {
+       "x": 50,
+       "y": 50,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 150,
+       "y": 50,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 250,
+       "y": 50,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      }
+     ]
+    },
+    "data": {
+     "svgWidth": 30,
+     "svgHeight": 10
+    }
+   },
+   "source": "viewBox 30 x 10, so 300 wide is 100 high; cairosvg pixels"
+  },
+  {
+   "id": "n-background",
+   "kind": "normal",
+   "title": "a background colour fills the transparent parts",
+   "args": {
+    "input": {
+     "file": {
+      "name": "nosize.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 30 10\"><rect width=\"10\" height=\"10\" fill=\"#000\"/><rect x=\"20\" width=\"10\" height=\"10\" fill=\"#f00\"/></svg>"
+     }
+    },
+    "height": 20,
+    "background": "#00ff00"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 60,
+      "height": 20
+     },
+     "pixels": [
+      {
+       "x": 30,
+       "y": 10,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "height 20 -> width 60; the middle third is empty"
+  },
+  {
+   "id": "n-jpeg",
+   "kind": "normal",
+   "title": "JPEG output is on white",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewBox=\"0 0 40 40\"><rect width=\"20\" height=\"20\" fill=\"#ff0000\"/><rect x=\"20\" width=\"20\" height=\"20\" fill=\"#00ff00\"/><rect y=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\"/><rect x=\"20\" y=\"20\" width=\"20\" height=\"20\" fill=\"#ffff00\" fill-opacity=\"0.5\"/></svg>"
+     }
+    },
+    "format": "jpeg",
+    "quality": 95
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "image": {
+      "width": 40,
+      "height": 40
+     },
+     "pixels": [
+      {
+       "x": 30,
+       "y": 30,
+       "rgba": [
+        255,
+        255,
+        128,
+        255
+       ],
+       "tolerance": 8
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 8
+      }
+     ]
+    }
+   },
+   "source": "50% yellow over white = (255, 255, 127.5); JPEG loss allowed"
+  },
+  {
+   "id": "e-prolog",
+   "kind": "edge",
+   "title": "XML declaration, comment and DOCTYPE before the root; px units",
+   "args": {
+    "input": {
+     "file": {
+      "name": "decl.svg",
+      "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- c -->\n<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\">\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10px\" height=\"10px\"><circle cx=\"5\" cy=\"5\" r=\"5\" fill=\"#00f\"/></svg>"
+     }
+    },
+    "width": 20
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 20,
+      "height": 20
+     },
+     "pixels": [
+      {
+       "x": 10,
+       "y": 10,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   },
+   "source": "cairosvg"
+  },
+  {
+   "id": "e-stretch",
+   "kind": "edge",
+   "title": "width and height that disagree with the ratio keep the drawing undistorted (preserveAspectRatio meet)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "nosize.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 30 10\"><rect width=\"10\" height=\"10\" fill=\"#000\"/><rect x=\"20\" width=\"10\" height=\"10\" fill=\"#f00\"/></svg>"
+     }
+    },
+    "width": 30,
+    "height": 30
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 30,
+      "height": 30
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 15,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 15,
+       "y": 15,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 25,
+       "y": 15,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 15,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   },
+   "source": "SVG default preserveAspectRatio xMidYMid meet: drawing centred in a 30 x 10 band; cairosvg"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "scale so small it rounds to 1 px",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewBox=\"0 0 40 40\"><rect width=\"20\" height=\"20\" fill=\"#ff0000\"/><rect x=\"20\" width=\"20\" height=\"20\" fill=\"#00ff00\"/><rect y=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\"/><rect x=\"20\" y=\"20\" width=\"20\" height=\"20\" fill=\"#ffff00\" fill-opacity=\"0.5\"/></svg>"
+     }
+    },
+    "scale": 0.001
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 1,
+      "height": 1
+     }
+    }
+   }
+  },
+  {
+   "id": "e-bom",
+   "kind": "edge",
+   "title": "a UTF-8 byte order mark before <svg>",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bom.svg",
+      "text": "﻿<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 30 10\"><rect width=\"10\" height=\"10\" fill=\"#000\"/><rect x=\"20\" width=\"10\" height=\"10\" fill=\"#f00\"/></svg>"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 30,
+      "height": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "b-no-size",
+   "kind": "breaking",
+   "title": "no viewBox and sizes in mm",
+   "args": {
+    "input": {
+     "file": {
+      "name": "mm.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10mm\" height=\"10mm\"/>"
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-laughs",
+   "kind": "breaking",
+   "title": "billion laughs entity expansion",
+   "args": {
+    "input": {
+     "file": {
+      "name": "laughs.svg",
+      "text": "<?xml version=\"1.0\"?><!DOCTYPE svg [<!ENTITY a \"aaaaaaaaaa\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;\"><!ENTITY c \"&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;\"><!ENTITY d \"&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;\"><!ENTITY e \"&d;&d;&d;&d;&d;&d;&d;&d;&d;&d;\"><!ENTITY f \"&e;&e;&e;&e;&e;&e;&e;&e;&e;&e;\"><!ENTITY g \"&f;&f;&f;&f;&f;&f;&f;&f;&f;&f;\"><!ENTITY h \"&g;&g;&g;&g;&g;&g;&g;&g;&g;&g;\">]><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><text>&h;</text></svg>"
+     }
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 30000
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a 100,000-pixel-wide output",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewBox=\"0 0 40 40\"><rect width=\"20\" height=\"20\" fill=\"#ff0000\"/><rect x=\"20\" width=\"20\" height=\"20\" fill=\"#00ff00\"/><rect y=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\"/><rect x=\"20\" y=\"20\" width=\"20\" height=\"20\" fill=\"#ffff00\" fill-opacity=\"0.5\"/></svg>"
+     }
+    },
+    "width": 100000
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-external",
+   "kind": "breaking",
+   "title": "an external image link must not hang",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ext.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><image href=\"http://10.255.255.1/x.png\" width=\"10\" height=\"10\"/><rect width=\"5\" height=\"5\" fill=\"#f00\"/></svg>"
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-not-svg",
+   "kind": "breaking",
+   "title": "a PNG passed as SVG",
+   "args": {
+    "input": {
+     "fixture": "png"
+    }
+   },
+   "expect": {
+    "error": "does not start with an <svg>"
+   }
+  },
+  {
+   "id": "b-scale-0",
+   "kind": "breaking",
+   "title": "scale 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "quad.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewBox=\"0 0 40 40\"><rect width=\"20\" height=\"20\" fill=\"#ff0000\"/><rect x=\"20\" width=\"20\" height=\"20\" fill=\"#00ff00\"/><rect y=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\"/><rect x=\"20\" y=\"20\" width=\"20\" height=\"20\" fill=\"#ffff00\" fill-opacity=\"0.5\"/></svg>"
+     }
+    },
+    "scale": 0
+   },
+   "expect": {
+    "error": "scale"
+   }
+  }
+ ]
+}

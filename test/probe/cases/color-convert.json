@@ -1,0 +1,226 @@
+{
+ "tool": "color-convert",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected text from coloraide (CSS Color 4 conversions) with the documented rounding. Named colours are refused by design.",
+ "cases": [
+  {
+   "id": "n-orange",
+   "kind": "normal",
+   "title": "pure orange #ff8000",
+   "args": {
+    "input": "#ff8000"
+   },
+   "expect": {
+    "text": "hex: #ff8000\nrgb: rgb(255, 128, 0)\nhsl: hsl(30, 100%, 50%)\nhsv: hsv(30, 100%, 100%)\nhwb: hwb(30 0% 0%)\ncmyk: cmyk(0%, 50%, 100%, 0%)"
+   },
+   "source": "coloraide 4 (CSS Color 4 sRGB->HSL/HSV/HWB) with half-up rounding; naive CMYK k = 1 - max, c = (max - r) / max"
+  },
+  {
+   "id": "n-rgb",
+   "kind": "normal",
+   "title": "rgb() with commas",
+   "args": {
+    "input": "rgb(10, 200, 150)"
+   },
+   "expect": {
+    "text": "hex: #0ac896\nrgb: rgb(10, 200, 150)\nhsl: hsl(164, 90%, 41%)\nhsv: hsv(164, 95%, 78%)\nhwb: hwb(164 4% 22%)\ncmyk: cmyk(95%, 0%, 25%, 22%)"
+   },
+   "source": "coloraide 4 (CSS Color 4 sRGB->HSL/HSV/HWB) with half-up rounding; naive CMYK k = 1 - max, c = (max - r) / max"
+  },
+  {
+   "id": "n-hsl",
+   "kind": "normal",
+   "title": "hsl() input converts back to hex",
+   "args": {
+    "input": "hsl(300, 25%, 75%)"
+   },
+   "expect": {
+    "contains": [
+     "hex: #cfafcf",
+     "rgb: rgb(207, 175, 207)"
+    ],
+    "data": {
+     "hsl": {
+      "h": 300,
+      "s": 25,
+      "l": 75
+     }
+    }
+   },
+   "source": "CSS Color 4 hslToRgb: l=0.75, s=0.25 -> max 0.8125 (207.19), min 0.6875 (175.31)"
+  },
+  {
+   "id": "n-space-alpha",
+   "kind": "normal",
+   "title": "space-separated rgb with a percentage alpha",
+   "args": {
+    "input": "rgb(51 102 204 / 50%)"
+   },
+   "expect": {
+    "text": "hex: #3366cc80\nrgb: rgba(51, 102, 204, 0.5)\nhsl: hsla(220, 60%, 50%, 0.5)\nhsv: hsva(220, 75%, 80%, 0.5)\nhwb: hwb(220 20% 20% / 0.5)\ncmyk: cmyk(75%, 50%, 0%, 20%)",
+    "data": {
+     "hex": "#3366cc80",
+     "alpha": 0.5
+    }
+   },
+   "source": "coloraide 4 (CSS Color 4 sRGB->HSL/HSV/HWB) with half-up rounding; naive CMYK k = 1 - max, c = (max - r) / max; 0.5 x 255 = 127.5 -> 0x80"
+  },
+  {
+   "id": "e-black",
+   "kind": "edge",
+   "title": "black: no hue, no saturation, all key",
+   "args": {
+    "input": "#000"
+   },
+   "expect": {
+    "text": "hex: #000000\nrgb: rgb(0, 0, 0)\nhsl: hsl(0, 0%, 0%)\nhsv: hsv(0, 0%, 0%)\nhwb: hwb(0 0% 100%)\ncmyk: cmyk(0%, 0%, 0%, 100%)"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-hue-wrap",
+   "kind": "edge",
+   "title": "hue 359.76 rounds to 360 and wraps to 0",
+   "args": {
+    "input": "#ff0001"
+   },
+   "expect": {
+    "data": {
+     "hsl": {
+      "h": 0,
+      "s": 100,
+      "l": 50
+     },
+     "hsv": {
+      "h": 0,
+      "s": 100,
+      "v": 100
+     }
+    }
+   },
+   "source": "hue = 360 - 60 x 1/255 = 359.76"
+  },
+  {
+   "id": "e-negative-hue",
+   "kind": "edge",
+   "title": "a negative hue wraps round the circle",
+   "args": {
+    "input": "hsl(-120, 100%, 50%)"
+   },
+   "expect": {
+    "data": {
+     "hex": "#0000ff",
+     "hsl": {
+      "h": 240
+     }
+    }
+   },
+   "source": "CSS Color 4: hue is taken modulo 360"
+  },
+  {
+   "id": "e-clamp",
+   "kind": "edge",
+   "title": "out-of-range rgb channels are clamped",
+   "args": {
+    "input": "rgb(300, -5, 128)"
+   },
+   "expect": {
+    "data": {
+     "hex": "#ff0080",
+     "rgb": {
+      "r": 255,
+      "g": 0,
+      "b": 128
+     }
+    }
+   },
+   "source": "CSS Color 4: rgb() values are clamped to 0-255"
+  },
+  {
+   "id": "e-percent-rgb",
+   "kind": "edge",
+   "title": "rgb() given in percentages, 50% is 127.5",
+   "args": {
+    "input": "rgb(100%, 50%, 0%)"
+   },
+   "expect": {
+    "data": {
+     "hex": "#ff8000",
+     "rgb": {
+      "r": 255,
+      "g": 128,
+      "b": 0
+     }
+    }
+   },
+   "source": "CSS Color 4: 50% of 255 = 127.5, rounded to 128"
+  },
+  {
+   "id": "e-deg",
+   "kind": "edge",
+   "title": "hsl with deg unit and space syntax",
+   "args": {
+    "input": "hsl(220deg 60% 50%)"
+   },
+   "expect": {
+    "data": {
+     "hex": "#3366cc"
+    }
+   },
+   "source": "CSS Color 4 hsl()"
+  },
+  {
+   "id": "e-turn",
+   "kind": "edge",
+   "title": "a hue in turns (valid CSS Color 4)",
+   "args": {
+    "input": "hsl(0.5turn, 100%, 50%)"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-named",
+   "kind": "breaking",
+   "title": "named colours are refused (documented)",
+   "args": {
+    "input": "cornflowerblue"
+   },
+   "expect": {
+    "error": "Cannot read colour"
+   }
+  },
+  {
+   "id": "b-five-digit",
+   "kind": "breaking",
+   "title": "five hex digits",
+   "args": {
+    "input": "#12345"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-two-channels",
+   "kind": "breaking",
+   "title": "rgb() with two channels",
+   "args": {
+    "input": "rgb(1, 2)"
+   },
+   "expect": {
+    "error": "needs 3 channels"
+   }
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "a 100,000-character string",
+   "args": {
+    "input": {
+     "repeat": "#",
+     "times": 100000
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

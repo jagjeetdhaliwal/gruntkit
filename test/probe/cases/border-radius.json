@@ -1,0 +1,137 @@
+{
+ "tool": "border-radius",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Shorthand rules from CSS Backgrounds and Borders 3, section 5.1.",
+ "cases": [
+  {
+   "id": "n-four",
+   "kind": "normal",
+   "title": "four different corners",
+   "args": {
+    "topLeft": 1,
+    "topRight": 2,
+    "bottomRight": 3,
+    "bottomLeft": 4
+   },
+   "expect": {
+    "text": "border-radius: 1px 2px 3px 4px;"
+   },
+   "source": "CSS Backgrounds 3: top-left, top-right, bottom-right, bottom-left"
+  },
+  {
+   "id": "n-two",
+   "kind": "normal",
+   "title": "diagonal pairs give two values",
+   "args": {
+    "radius": 10,
+    "topRight": 2,
+    "bottomLeft": 2,
+    "unit": "rem"
+   },
+   "expect": {
+    "text": "border-radius: 10rem 2rem;"
+   },
+   "source": "CSS shorthand: 2 values = TL/BR, TR/BL"
+  },
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "only bottom-right differs",
+   "args": {
+    "radius": 4,
+    "bottomRight": 9,
+    "unit": "em"
+   },
+   "expect": {
+    "text": "border-radius: 4em 4em 9em;"
+   },
+   "source": "CSS shorthand: 3 values = TL, TR/BL, BR"
+  },
+  {
+   "id": "n-one",
+   "kind": "normal",
+   "title": "all equal in percent",
+   "args": {
+    "radius": 50,
+    "unit": "%"
+   },
+   "expect": {
+    "text": "border-radius: 50%;",
+    "data": {
+     "topLeft": "50%",
+     "bottomLeft": "50%"
+    }
+   }
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "zero has no unit",
+   "args": {
+    "radius": 0,
+    "topLeft": 5
+   },
+   "expect": {
+    "text": "border-radius: 5px 0 0;"
+   },
+   "source": "CSS: a zero length needs no unit"
+  },
+  {
+   "id": "e-fraction",
+   "kind": "edge",
+   "title": "fractions are cut to 3 decimals",
+   "args": {
+    "radius": 1.23456
+   },
+   "expect": {
+    "text": "border-radius: 1.235px;"
+   }
+  },
+  {
+   "id": "e-tl-differs-only-from-tr",
+   "kind": "edge",
+   "title": "top-left differs only from top-right (TR equals BL, TL equals BR)",
+   "args": {
+    "radius": 3,
+    "topRight": 7,
+    "bottomLeft": 7
+   },
+   "expect": {
+    "text": "border-radius: 3px 7px;"
+   }
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "a very large radius",
+   "args": {
+    "radius": 1000000000.0
+   },
+   "expect": {
+    "text": "border-radius: 1000000000px;"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "a negative corner",
+   "args": {
+    "radius": 4,
+    "bottomLeft": -1
+   },
+   "expect": {
+    "error": "cannot be negative"
+   }
+  },
+  {
+   "id": "b-nan",
+   "kind": "breaking",
+   "title": "not a number",
+   "args": {
+    "radius": "abc"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,129 @@
+{
+ "tool": "svg-wave-generator",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Wave heights worked out by hand from the description: middle at half the height, crest to trough = amplitude x height. The path runs one segment past the right edge (harmless, clipped by the viewBox).",
+ "cases": [
+  {
+   "id": "n-one",
+   "kind": "normal",
+   "title": "one regular wave",
+   "args": {
+    "width": 200,
+    "height": 100,
+    "waves": 1
+   },
+   "expect": {
+    "matches": "^<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 100\" width=\"200\" height=\"100\" preserveAspectRatio=\"none\"><title>Wave</title><path d=\"M0 30C50 30 50 70 100 70C150 70 150 30 200 30",
+    "data": {
+     "width": 200,
+     "height": 100
+    }
+   },
+   "source": "by hand: middle 50, swing 100 x 0.4 / 2 = 20, so crests at y = 30 and troughs at 70, every 100 px"
+  },
+  {
+   "id": "n-top",
+   "kind": "normal",
+   "title": "filled above the line",
+   "args": {
+    "width": 400,
+    "height": 100,
+    "waves": 2,
+    "amplitude": 20,
+    "position": "top",
+    "color": "red"
+   },
+   "expect": {
+    "matches": "^<svg[^>]*><title>Wave</title><path d=\"M0 40C50 40 50 60 100 60C150 60 150 40 200 40C250 40 250 60 300 60C350 60 350 40 400 40[^\"]*V0H0Z\" fill=\"#ff0000\"/></svg>$"
+   },
+   "source": "by hand: swing 10 around 50; crests every 200 px"
+  },
+  {
+   "id": "n-layers",
+   "kind": "normal",
+   "title": "three layers, the front one opaque",
+   "args": {
+    "layers": 3
+   },
+   "expect": {
+    "matches": "^<svg[^>]*><title>Wave</title>(<path d=\"[^\"]+\" fill=\"#3b82f6\" fill-opacity=\"[0-9.]+\"/>){3}</svg>$",
+    "contains": [
+     "fill-opacity=\"1\"/></svg>"
+    ]
+   }
+  },
+  {
+   "id": "e-amp-100",
+   "kind": "edge",
+   "title": "amplitude 100 touches top and bottom",
+   "args": {
+    "width": 100,
+    "height": 20,
+    "waves": 1,
+    "amplitude": 100
+   },
+   "expect": {
+    "matches": "^<svg[^>]*><title>Wave</title><path d=\"M0 0C25 0 25 20 50 20C75 20 75 0 100 0"
+   },
+   "source": "swing = height / 2; half a wave every 50 px"
+  },
+  {
+   "id": "e-seed",
+   "kind": "edge",
+   "title": "a seed gives uneven crests inside the box",
+   "args": {
+    "width": 100,
+    "height": 100,
+    "waves": 2,
+    "seed": "abc"
+   },
+   "expect": {
+    "matches": "^<svg[^>]*><title>Wave</title><path d=\"M0 [0-9.]+(C[0-9. ]+){5}V100H0Z\" fill=\"#3b82f6\"/></svg>$"
+   }
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "4000 x 1000, 20 waves, 5 layers",
+   "args": {
+    "width": 4000,
+    "height": 1000,
+    "waves": 20,
+    "layers": 5
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-width",
+   "kind": "breaking",
+   "title": "width 99",
+   "args": {
+    "width": 99
+   },
+   "expect": {
+    "error": "width must be"
+   }
+  },
+  {
+   "id": "b-waves",
+   "kind": "breaking",
+   "title": "zero waves",
+   "args": {
+    "waves": 0
+   },
+   "expect": {
+    "error": "waves must be"
+   }
+  },
+  {
+   "id": "b-colour",
+   "kind": "breaking",
+   "title": "colour with markup",
+   "args": {
+    "color": "\"><script>alert(1)</script>"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

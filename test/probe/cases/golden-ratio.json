@@ -1,0 +1,141 @@
+{
+ "tool": "golden-ratio",
+ "testedBy": "design tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-100",
+   "kind": "normal",
+   "title": "golden companions of 100",
+   "args": {
+    "value": 100
+   },
+   "expect": {
+    "data": {
+     "value": 100.0,
+     "larger": 161.803398875,
+     "smaller": 61.803398875,
+     "remainder": 38.196601125,
+     "phi": 1.61803398875
+    }
+   },
+   "source": "phi = (1 + sqrt 5)/2 = 1.6180339887498948, Python decimal at 50 digits, 12 significant digits"
+  },
+  {
+   "id": "n-16",
+   "kind": "normal",
+   "title": "a 16 px base",
+   "args": {
+    "value": 16
+   },
+   "expect": {
+    "data": {
+     "value": 16.0,
+     "larger": 25.88854382,
+     "smaller": 9.88854382,
+     "remainder": 6.11145618,
+     "phi": 1.61803398875
+    }
+   },
+   "source": "Python decimal"
+  },
+  {
+   "id": "n-1",
+   "kind": "normal",
+   "title": "1: larger is phi, smaller is phi - 1",
+   "args": {
+    "value": 1
+   },
+   "expect": {
+    "data": {
+     "larger": 1.61803398875,
+     "smaller": 0.61803398875,
+     "remainder": 0.38196601125
+    }
+   },
+   "source": "1/phi = phi - 1"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "a very small value",
+   "args": {
+    "value": 1e-09
+   },
+   "expect": {
+    "data": {
+     "value": 1e-09,
+     "larger": 1.61803398875e-09,
+     "smaller": 6.1803398875e-10,
+     "remainder": 3.8196601125e-10,
+     "phi": 1.61803398875
+    }
+   },
+   "source": "Python decimal"
+  },
+  {
+   "id": "e-huge",
+   "kind": "edge",
+   "title": "a very large value",
+   "args": {
+    "value": 1000000000000000.0
+   },
+   "expect": {
+    "data": {
+     "value": 1000000000000000.0,
+     "larger": 1618033988750000.0,
+     "smaller": 618033988750000.0,
+     "remainder": 381966011250000.0,
+     "phi": 1.61803398875
+    }
+   },
+   "source": "Python decimal"
+  },
+  {
+   "id": "e-fraction",
+   "kind": "edge",
+   "title": "a fractional value",
+   "args": {
+    "value": 0.5
+   },
+   "expect": {
+    "data": {
+     "value": 0.5,
+     "larger": 0.809016994375,
+     "smaller": 0.309016994375,
+     "remainder": 0.190983005625,
+     "phi": 1.61803398875
+    }
+   },
+   "source": "Python decimal"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "zero",
+   "args": {
+    "value": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative",
+   "args": {
+    "value": -5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "not a number",
+   "args": {
+    "value": "phi"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
