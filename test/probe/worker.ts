@@ -24,7 +24,7 @@ async function secondStep(job: Job, test: ProbeCase, first: ToolResult, platform
   const step = test.then!;
   const tool = getTool(step.tool ?? job.tool);
   if (!tool) return { verdict: 'skipped', detail: `then: no tool "${step.tool}"` };
-  const carried = step.from === 'file' ? first.files?.[0] : first.text;
+  const carried = step.from === 'file' ? first.files?.[0] : step.from === 'files' ? (first.files?.length ? first.files : undefined) : first.text;
   if (carried === undefined) return { verdict: 'wrong', detail: 'then: the first step returned no file to pass on', answered: true };
   let outcome: Outcome;
   try {
