@@ -210,6 +210,9 @@ export const pgpSignVerify: Engine = {
 
 const KEY_TYPES = ['curve25519', 'rsa-3072', 'rsa-4096'] as const;
 
+/** OpenPGP.js's default maxUserIDLength. */
+const MAX_USER_ID = 5 * 1024;
+
 export const pgpKeyGen: Engine = {
   id: 'pgp-key-generator',
   params: {
@@ -225,6 +228,9 @@ export const pgpKeyGen: Engine = {
     if (!userName && !userEmail) throw new ToolError('Give a name or an email address for the key');
     if (userEmail && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(userEmail)) throw new ToolError(`"${userEmail}" does not look like an email address`);
     if (!Number.isInteger(expires) || expires < 0 || expires > 36500) throw new ToolError('expires must be a whole number of days from 0 (never) to 36500');
+    // OpenPGP.js (and so this tool, reading the key back) refuses a user ID longer than this.
+    const userId = [userName, userEmail && `<${userEmail}>`].filter(Boolean).join(' ');
+    if (userId.length > MAX_USER_ID) throw new ToolError(`The user ID "name <email>" would be ${userId.length.toLocaleString('en-US')} characters; the limit is ${MAX_USER_ID.toLocaleString('en-US')}, so shorten the name or the email address`);
     const pgp = await load(platform);
     const rsaBits = type === 'rsa-4096' ? 4096 : 3072;
     let generated;
