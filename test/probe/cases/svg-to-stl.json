@@ -1,0 +1,261 @@
+{
+ "tool": "svg-to-stl",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "SVGs written by hand; volumes = filled area x height, worked out by hand. Open bug: width 1e300 answers with volume NaN instead of refusing (case b-huge-width; also fuzz).",
+ "cases": [
+  {
+   "id": "n-frame",
+   "kind": "normal",
+   "title": "a 40 x 20 rectangle with a 20 x 10 hole, 3 mm tall",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><rect width=\"40\" height=\"20\"/><rect x=\"10\" y=\"5\" width=\"20\" height=\"10\"/></svg>"
+     }
+    },
+    "width": 0
+   },
+   "expect": {
+    "data": {
+     "solids": 1,
+     "holes": 1,
+     "closed": true,
+     "size": [
+      40,
+      20,
+      3
+     ],
+     "volumeMm3": 1800
+    },
+    "files": {
+     "count": 1,
+     "type": "model/stl"
+    }
+   },
+   "source": "(800 - 200) x 3"
+  },
+  {
+   "id": "n-width",
+   "kind": "normal",
+   "title": "scaled to 80 mm wide, 2 mm tall",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><rect width=\"40\" height=\"20\"/></svg>"
+     }
+    },
+    "width": 80,
+    "height": 2
+   },
+   "expect": {
+    "data": {
+     "size": [
+      80,
+      40,
+      2
+     ],
+     "volumeMm3": 6400
+    }
+   },
+   "source": "80 x 40 x 2"
+  },
+  {
+   "id": "n-circle",
+   "kind": "normal",
+   "title": "a circle of radius 10",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><circle cx=\"20\" cy=\"10\" r=\"10\"/></svg>"
+     }
+    },
+    "width": 0,
+    "tolerance": 0.01
+   },
+   "expect": {
+    "contains": [
+     "volume 0.94"
+    ]
+   },
+   "source": "pi x 10^2 x 3 = 942.5 mm3 (a polygon a little under)"
+  },
+  {
+   "id": "n-two-solids",
+   "kind": "normal",
+   "title": "two separate squares",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><rect width=\"5\" height=\"5\"/><rect x=\"10\" width=\"5\" height=\"5\"/></svg>"
+     }
+    },
+    "width": 0
+   },
+   "expect": {
+    "data": {
+     "solids": 2,
+     "holes": 0,
+     "volumeMm3": 150
+    }
+   }
+  },
+  {
+   "id": "e-island",
+   "kind": "edge",
+   "title": "a square inside a hole inside a square is a solid again",
+   "args": {
+    "input": {
+     "file": {
+      "name": "i.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><rect width=\"40\" height=\"20\"/><rect x=\"5\" y=\"2\" width=\"30\" height=\"16\"/><rect x=\"15\" y=\"7\" width=\"10\" height=\"6\"/></svg>"
+     }
+    },
+    "width": 0
+   },
+   "expect": {
+    "data": {
+     "solids": 2,
+     "holes": 1,
+     "volumeMm3": 1140
+    }
+   },
+   "source": "even-odd nesting: (800 - 480 + 60) x 3"
+  },
+  {
+   "id": "e-evenodd-path",
+   "kind": "edge",
+   "title": "one path with two subpaths and fill-rule evenodd",
+   "args": {
+    "input": {
+     "file": {
+      "name": "p.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><path fill-rule=\"evenodd\" d=\"M0 0H40V20H0Z M10 5H30V15H10Z\"/></svg>"
+     }
+    },
+    "width": 0
+   },
+   "expect": {
+    "data": {
+     "volumeMm3": 1800
+    }
+   }
+  },
+  {
+   "id": "e-open-path",
+   "kind": "edge",
+   "title": "an open stroke-only path is left out",
+   "args": {
+    "input": {
+     "file": {
+      "name": "o.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><rect width=\"10\" height=\"10\"/><path d=\"M0 0 L20 20\" fill=\"none\" stroke=\"black\"/></svg>"
+     }
+    },
+    "width": 0
+   },
+   "expect": {
+    "data": {
+     "volumeMm3": 300
+    }
+   }
+  },
+  {
+   "id": "e-thin",
+   "kind": "edge",
+   "title": "height 0.1 mm",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><rect width=\"40\" height=\"20\"/></svg>"
+     }
+    },
+    "width": 0,
+    "height": 0.1
+   },
+   "expect": {
+    "data": {
+     "volumeMm3": 80
+    }
+   }
+  },
+  {
+   "id": "b-no-fill",
+   "kind": "breaking",
+   "title": "only an unfilled line",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><path d=\"M0 0 L20 20\" fill=\"none\" stroke=\"black\"/></svg>"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-height0",
+   "kind": "breaking",
+   "title": "height 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><rect width=\"40\" height=\"20\"/></svg>"
+     }
+    },
+    "height": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bowtie",
+   "kind": "breaking",
+   "title": "a self-crossing bow tie",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><path d=\"M0 0 L20 20 L20 0 L0 20 Z\"/></svg>"
+     }
+    },
+    "width": 0
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge-width",
+   "kind": "breaking",
+   "title": "width 1e300",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"40mm\" height=\"20mm\" viewBox=\"0 0 40 20\"><rect width=\"40\" height=\"20\"/></svg>"
+     }
+    },
+    "width": 1e+300
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-svg",
+   "kind": "breaking",
+   "title": "not SVG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.svg",
+      "text": "<html></html>"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

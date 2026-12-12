@@ -1,0 +1,272 @@
+{
+ "tool": "gzip-tool",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "gzip inputs built with python3.12 gzip, with FNAME and multi-member streams added by hand (RFC 1952). Open bugs: only the first member of a multi-member .gz is decompressed (data silently lost; gzip -d gives both) (case e-multimember); a damaged CRC-32 trailer is not detected (case b-bad-crc).",
+ "cases": [
+  {
+   "id": "n-compress",
+   "kind": "normal",
+   "title": "compress, then decompress with the stored name",
+   "args": {
+    "input": {
+     "file": {
+      "name": "fox.txt",
+      "text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. "
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "fox.txt -> fox.txt.gz: 900 bytes"
+    ],
+    "files": {
+     "count": 1,
+     "type": "application/gzip"
+    }
+   },
+   "then": {
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "-> fox.txt:",
+      "900 bytes",
+      "name stored in the file"
+     ],
+     "files": {
+      "count": 1,
+      "contains": [
+       "lazy dog. The quick"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-decompress-named",
+   "kind": "normal",
+   "title": "the FNAME field gives the output name",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.gz",
+      "base64": "H4sICAAAAAACE29yaWctbmFtZS5jc3YAS0xKBgDCQSQ1AwAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "text": "x.gz -> orig-name.csv: 37 bytes -> 3 bytes (name stored in the file)",
+    "files": {
+     "count": 1,
+     "contains": [
+      "abc"
+     ]
+    }
+   },
+   "source": "RFC 1952 FNAME, python gzip"
+  },
+  {
+   "id": "n-decompress-noname",
+   "kind": "normal",
+   "title": "no FNAME: the name drops .gz",
+   "args": {
+    "input": {
+     "file": {
+      "name": "data.csv.gz",
+      "base64": "H4sIAAAAAAACEwvJSFUoLM1MzlZIKsovz1NIy69QyCrNLShWyC9LLVIoAUrnJFZVKqTkp+sphIwqHlU8qpjaigHmSmawhAMAAA=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "data.csv.gz -> data.csv:",
+     "-> 900 bytes"
+    ]
+   },
+   "source": "python gzip.compress"
+  },
+  {
+   "id": "n-tgz",
+   "kind": "normal",
+   "title": ".tgz becomes .tar",
+   "args": {
+    "input": {
+     "file": {
+      "name": "pkg.tgz",
+      "base64": "H4sIAAAAAAACE6uogAEAd0ffjgoAAAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "pkg.tgz -> pkg.tar"
+    ]
+   }
+  },
+  {
+   "id": "e-multimember",
+   "kind": "edge",
+   "title": "two gzip members back to back (cat a.gz b.gz), as gzip -d reads them",
+   "args": {
+    "input": {
+     "file": {
+      "name": "m.txt.gz",
+      "base64": "H4sIAAAAAAACEytILCpRyM9L5QIADKE9+QkAAAAfiwgAAAAAAAITK0gsKlEoKc/nAgDnAT2XCQAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "part one\npart two\n"
+     ]
+    }
+   },
+   "source": "RFC 1952 2.2: a gzip file is a series of members; gzip -dc gives both"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "compress an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.txt",
+      "text": ""
+     }
+    }
+   },
+   "outcome": "ok",
+   "then": {
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "-> 0 bytes"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-force-compress-gz",
+   "kind": "edge",
+   "title": "mode compress on a .gz compresses it again",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.gz",
+      "base64": "H4sICAAAAAACE29yaWctbmFtZS5jc3YAS0xKBgDCQSQ1AwAAAA=="
+     }
+    },
+    "mode": "compress"
+   },
+   "expect": {
+    "contains": [
+     "x.gz -> x.gz.gz"
+    ]
+   }
+  },
+  {
+   "id": "e-traversal-name",
+   "kind": "edge",
+   "title": "a stored name with a path is reduced to its last part",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.gz",
+      "base64": "H4sICAAAAAACEy4uLy4uL2V0Yy9wYXNzd2QAS0xKBgDCQSQ1AwAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "t.gz -> passwd"
+    ]
+   }
+  },
+  {
+   "id": "b-not-gzip",
+   "kind": "breaking",
+   "title": "decompress a text file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.txt",
+      "text": "plain"
+     }
+    },
+    "mode": "decompress"
+   },
+   "expect": {
+    "error": "not gzip data"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a cut .gz",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.gz",
+      "base64": "H4sIAAAAAAACEwvJSFUoLM1MzlZIKsovz1NIy69Q"
+     }
+    }
+   },
+   "expect": {
+    "error": "truncated"
+   }
+  },
+  {
+   "id": "b-bad-crc",
+   "kind": "breaking",
+   "title": "a damaged CRC-32 trailer",
+   "args": {
+    "input": {
+     "file": {
+      "name": "crc.gz",
+      "base64": "H4sIAAAAAAACEwvJSFUoLM1MzlZIKsovz1NIy69QyCrNLShWyC9LLVIoAUrnJFZVKqTkp+sphIwqHlU8qpjaigEZSmawhAMAAA=="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-forged-isize",
+   "kind": "breaking",
+   "title": "a 23-byte gzip whose size trailer claims 4 GiB",
+   "args": {
+    "input": {
+     "file": {
+      "name": "isize.gz",
+      "base64": "H4sIAAAAAAACE0tMSgYAwkEkNf////8="
+     }
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 20000
+  },
+  {
+   "id": "b-level",
+   "kind": "breaking",
+   "title": "level 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.txt",
+      "text": "x"
+     }
+    },
+    "level": 0,
+    "mode": "compress"
+   },
+   "expect": {
+    "error": "level"
+   }
+  }
+ ]
+}

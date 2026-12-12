@@ -1,0 +1,272 @@
+{
+ "tool": "file-splitter",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Piece sizes worked out by hand (KB = 1000, KiB = 1024). The split-then-join round trip can only hand one piece to file-joiner (the harness passes the first file), so it checks the refusal.",
+ "cases": [
+  {
+   "id": "n-size",
+   "kind": "normal",
+   "title": "64 bytes by 25-byte pieces",
+   "args": {
+    "input": {
+     "file": {
+      "name": "data.bin",
+      "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+     }
+    },
+    "size": "25 B"
+   },
+   "expect": {
+    "contains": [
+     "data.bin.001  25 bytes",
+     "data.bin.003  14 bytes",
+     "fdeab9acf3710362bd2658cdc9a29e8f9c757fcf9811603a8c447cd1d9151108"
+    ],
+    "files": {
+     "count": 3
+    }
+   },
+   "source": "ceil(64/25)=3; sha256 from hashlib"
+  },
+  {
+   "id": "n-kib",
+   "kind": "normal",
+   "title": "3000 bytes by 1 KiB",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.bin",
+      "random": 3000,
+      "seed": 2
+     }
+    },
+    "size": "1 KiB"
+   },
+   "expect": {
+    "contains": [
+     "r.bin.001  1024 bytes",
+     "r.bin.003  952 bytes"
+    ],
+    "files": {
+     "count": 3
+    }
+   },
+   "source": "3000 = 1024+1024+952"
+  },
+  {
+   "id": "n-kb",
+   "kind": "normal",
+   "title": "3000 bytes by 1 KB (decimal)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.bin",
+      "random": 3000,
+      "seed": 2
+     }
+    },
+    "size": "1 KB"
+   },
+   "expect": {
+    "files": {
+     "count": 3
+    },
+    "contains": [
+     "r.bin.003  1000 bytes"
+    ]
+   },
+   "source": "KB = 1000"
+  },
+  {
+   "id": "n-parts",
+   "kind": "normal",
+   "title": "10 bytes in 3 parts",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.bin",
+      "base64": "AAAAAAAAAAAAAA=="
+     }
+    },
+    "by": "parts",
+    "parts": 3
+   },
+   "expect": {
+    "files": {
+     "count": 3
+    },
+    "contains": [
+     "t.bin.003"
+    ]
+   }
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "split then join",
+   "args": {
+    "input": {
+     "file": {
+      "name": "data.bin",
+      "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+     }
+    },
+    "size": "10 B"
+   },
+   "then": {
+    "tool": "file-joiner",
+    "args": {},
+    "into": "inputs",
+    "from": "file",
+    "expect": {
+     "error": "at least two"
+    }
+   }
+  },
+  {
+   "id": "e-exact",
+   "kind": "edge",
+   "title": "size divides exactly",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.bin",
+      "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+     }
+    },
+    "size": "25"
+   },
+   "expect": {
+    "files": {
+     "count": 2
+    }
+   }
+  },
+  {
+   "id": "e-decimal-size",
+   "kind": "edge",
+   "title": "1.44 MB floppy pieces of a 3 MB file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.img",
+      "random": 3000000
+     }
+    },
+    "size": "1.44 MB"
+   },
+   "expect": {
+    "files": {
+     "count": 3
+    },
+    "contains": [
+     "f.img.001  1440000 bytes",
+     "f.img.003  120000 bytes"
+    ]
+   },
+   "source": "1.44 MB = 1,440,000 bytes"
+  },
+  {
+   "id": "e-parts-equal",
+   "kind": "edge",
+   "title": "parts equal to the size",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.bin",
+      "base64": "AAAAAAA="
+     }
+    },
+    "by": "parts",
+    "parts": 5
+   },
+   "expect": {
+    "files": {
+     "count": 5
+    }
+   }
+  },
+  {
+   "id": "b-fits",
+   "kind": "breaking",
+   "title": "the file already fits",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.bin",
+      "base64": "AAAAAAA="
+     }
+    },
+    "size": "1 MB"
+   },
+   "expect": {
+    "error": "fits in one piece"
+   }
+  },
+  {
+   "id": "b-too-many",
+   "kind": "breaking",
+   "title": "more than 999 pieces",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.bin",
+      "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+     }
+    },
+    "size": "1"
+   },
+   "expect": {
+    "error": "999"
+   }
+  },
+  {
+   "id": "b-bad-size",
+   "kind": "breaking",
+   "title": "a size of \"big\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.bin",
+      "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+     }
+    },
+    "size": "big"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "size 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.bin",
+      "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+     }
+    },
+    "size": "0"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.bin",
+      "text": ""
+     }
+    },
+    "size": "1"
+   },
+   "expect": {
+    "error": "empty"
+   }
+  }
+ ]
+}

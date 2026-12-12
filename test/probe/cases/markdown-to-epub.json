@@ -1,0 +1,225 @@
+{
+ "tool": "markdown-to-epub",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Chapters and escaping checked by unzipping (files.zip) and reading back with epub-to-text. Expected file layout (EPUB/text/ch001.xhtml) is pandoc's documented EPUB writer layout. Open bugs: the description says Word/ODT/EPUB files and LaTeX/HTML text are accepted, but the tool fixes from=markdown, so a .docx is refused (\"received binary data from file input.md\") (case e-docx) and LaTeX is read as Markdown, losing \\section and \\emph text (case e-latex).",
+ "cases": [
+  {
+   "id": "n-chapters",
+   "kind": "normal",
+   "title": "two top-level headings make two chapters",
+   "args": {
+    "input": "# One\n\nText *a*.\n\n# Two\n\nMore.",
+    "title": "T & U"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/epub+zip",
+     "zip": {
+      "mimetype": [
+       "application/epub+zip"
+      ],
+      "EPUB/content.opf": [
+       "<dc:title id=\"epub-title-1\">T &amp; U</dc:title>"
+      ],
+      "EPUB/text/ch001.xhtml": [
+       "One",
+       "<em>a</em>"
+      ],
+      "EPUB/text/ch002.xhtml": [
+       "More."
+      ]
+     }
+    }
+   },
+   "source": "pandoc EPUB writer: split at level-1 headings (pandoc manual, --split-level)",
+   "then": {
+    "tool": "epub-to-text",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "Text a.",
+      "More."
+     ],
+     "data": {
+      "title": "T & U"
+     }
+    }
+   }
+  },
+  {
+   "id": "n-toc",
+   "kind": "normal",
+   "title": "with a table of contents",
+   "args": {
+    "input": "# A\n\nx\n\n## A1\n\ny\n\n# B\n\nz",
+    "toc": true,
+    "title": "Book"
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "EPUB/nav.xhtml": [
+       "A1"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-html",
+   "kind": "normal",
+   "title": "HTML input",
+   "args": {
+    "input": "<h1>Alpha</h1><p>beta <b>gamma</b></p>",
+    "title": "H"
+   },
+   "then": {
+    "tool": "epub-to-text",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "beta gamma"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-md-file",
+   "kind": "normal",
+   "title": "a Markdown file",
+   "args": {
+    "file": {
+     "file": {
+      "name": "notes.md",
+      "text": "# Uno\n\nuno\n\n# Dos\n\ndos"
+     }
+    },
+    "title": "F"
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "EPUB/text/ch002.xhtml": [
+       "dos"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode and right-to-left text",
+   "args": {
+    "input": "# שלום\n\nمرحبا 日本",
+    "title": "Ü"
+   },
+   "then": {
+    "tool": "epub-to-text",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "مرحبا 日本"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-no-title",
+   "kind": "edge",
+   "title": "no title given",
+   "args": {
+    "input": "# A\n\nx"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-latex",
+   "kind": "edge",
+   "title": "LaTeX input",
+   "args": {
+    "input": "\\section{Intro}\nHello \\emph{world}.",
+    "title": "L"
+   },
+   "source": "description: pasted LaTeX is read as LaTeX",
+   "then": {
+    "tool": "epub-to-text",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "Intro",
+      "Hello world."
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-docx",
+   "kind": "edge",
+   "title": "a Word file",
+   "args": {
+    "file": {
+     "fixture": "pdf-office-docx"
+    },
+    "title": "W"
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-local-file",
+   "kind": "breaking",
+   "title": "images and includes that point at local files are not read",
+   "args": {
+    "input": "# One\n\n![x](/etc/hosts)\n\n<img src=\"file:///etc/passwd\">"
+   },
+   "expect": {
+    "contains": [
+     "Could not fetch resource"
+    ]
+   }
+  },
+  {
+   "id": "b-remote",
+   "kind": "breaking",
+   "title": "a remote image with the network off",
+   "args": {
+    "input": "# One\n\n![x](http://example.com/a.png)"
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-deep-nesting",
+   "kind": "breaking",
+   "title": "5000 nested block quotes",
+   "args": {
+    "input": {
+     "repeat": ">",
+     "times": 5000
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  }
+ ]
+}

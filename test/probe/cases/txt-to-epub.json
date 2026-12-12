@@ -1,0 +1,281 @@
+{
+ "tool": "txt-to-epub",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Outputs read back with epub-to-text and epub-metadata-editor, and unzipped (files.zip). An independent EPUB reader (ebooklib) was also used by hand on a sample output.",
+ "cases": [
+  {
+   "id": "n-text",
+   "kind": "normal",
+   "title": "plain text with Chapter lines",
+   "args": {
+    "input": "Chapter 1\n\nIt began.\n\nChapter 2\n\nIt ended.",
+    "title": "Two",
+    "author": "A B & C D"
+   },
+   "expect": {
+    "contains": [
+     "\"Two\" by A B & C D",
+     "2 chapters",
+     "1. Chapter 1\n2. Chapter 2"
+    ],
+    "files": {
+     "count": 1,
+     "type": "application/epub+zip",
+     "zip": {
+      "mimetype": [
+       "application/epub+zip"
+      ],
+      "META-INF/container.xml": [
+       "rootfile"
+      ]
+     }
+    }
+   },
+   "then": {
+    "tool": "epub-to-text",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "It began.",
+      "It ended."
+     ],
+     "data": {
+      "title": "Two",
+      "authors": [
+       "A B",
+       "C D"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-markdown",
+   "kind": "normal",
+   "title": "Markdown headings",
+   "args": {
+    "input": "# Book\n\n## One\n\nSome *em* text.\n\n## Two\n\n- a\n- b\n"
+   },
+   "expect": {
+    "contains": [
+     "\"Book\"",
+     "2 chapters",
+     "1. One\n2. Two"
+    ],
+    "data": {
+     "read": "markdown"
+    }
+   }
+  },
+  {
+   "id": "n-html",
+   "kind": "normal",
+   "title": "HTML with h1 chapters",
+   "args": {
+    "input": "<h1>First</h1><p>x</p><h1>Second</h1><p>y</p>",
+    "title": "H"
+   },
+   "expect": {
+    "contains": [
+     "2 chapters"
+    ],
+    "data": {
+     "read": "html"
+    }
+   }
+  },
+  {
+   "id": "n-md-file",
+   "kind": "normal",
+   "title": "a .md file",
+   "args": {
+    "file": {
+     "file": {
+      "name": "notes.md",
+      "text": "# Alpha\n\ntext a\n\n# Beta\n\ntext b"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "2 chapters"
+    ]
+   }
+  },
+  {
+   "id": "e-no-headings",
+   "kind": "edge",
+   "title": "text without headings is one chapter, titled from the file name",
+   "args": {
+    "file": {
+     "file": {
+      "name": "my-story.txt",
+      "text": "Just one paragraph.\n\nAnd another."
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "1 chapter"
+    ]
+   }
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "a title with & < > is escaped in the package",
+   "args": {
+    "input": "Chapter 1\n\nx & y < z",
+    "title": "A & B <C>"
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "META-INF/container.xml": [
+       "rootfile"
+      ]
+     }
+    }
+   },
+   "then": {
+    "tool": "epub-metadata-editor",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "title: A & B <C>"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Arabic text with language ar",
+   "args": {
+    "input": "# فصل\n\nنص عربي.",
+    "language": "ar"
+   },
+   "then": {
+    "tool": "epub-to-text",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "نص عربي."
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "Windows line endings",
+   "args": {
+    "input": "Chapter 1\r\n\r\nA.\r\n\r\nChapter 2\r\n\r\nB.",
+    "format": "text"
+   },
+   "expect": {
+    "contains": [
+     "2 chapters"
+    ]
+   }
+  },
+  {
+   "id": "e-cover",
+   "kind": "edge",
+   "title": "a JPEG cover",
+   "args": {
+    "input": "# T\n\nx",
+    "cover": {
+     "file": {
+      "name": "c.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAJAAYDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDzmiiitjI//9k=",
+      "type": "image/jpeg"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   }
+  },
+  {
+   "id": "e-lang-ptbr",
+   "kind": "edge",
+   "title": "language pt-BR",
+   "args": {
+    "input": "# T\n\nx",
+    "language": "pt-BR"
+   },
+   "then": {
+    "tool": "epub-metadata-editor",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "language: pt-BR"
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no text",
+   "args": {
+    "input": "   "
+   },
+   "expect": {
+    "error": "text"
+   }
+  },
+  {
+   "id": "b-bad-cover",
+   "kind": "breaking",
+   "title": "a text file as the cover",
+   "args": {
+    "input": "# T\n\nx",
+    "cover": {
+     "file": {
+      "name": "c.jpg",
+      "text": "nope"
+     }
+    }
+   },
+   "expect": {
+    "error": "JPEG or PNG"
+   }
+  },
+  {
+   "id": "b-script",
+   "kind": "breaking",
+   "title": "HTML with a script tag",
+   "args": {
+    "input": "<h1>T</h1><script>alert(1)</script><p>ok</p>",
+    "format": "html"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-many-chapters",
+   "kind": "breaking",
+   "title": "3000 chapters",
+   "args": {
+    "input": {
+     "repeat": "# Ch\n\ntext\n\n",
+     "times": 3000
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  }
+ ]
+}

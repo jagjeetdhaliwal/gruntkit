@@ -1,0 +1,165 @@
+{
+ "tool": "dwg-to-dxf",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Only the DWG fixture was available: no DWG writer (ODA, LibreDWG dxf2dwg) on this machine, so normal cases are few and their figures could not be checked independently.",
+ "cases": [
+  {
+   "id": "n-plate",
+   "kind": "normal",
+   "title": "the DWG fixture",
+   "args": {
+    "input": {
+     "fixture": "dwg-plate"
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "SECTION",
+      "ENTITIES",
+      "EOF"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-svg",
+   "kind": "normal",
+   "title": "with an SVG picture",
+   "args": {
+    "input": {
+     "fixture": "dwg-plate"
+    },
+    "svg": true
+   },
+   "expect": {
+    "files": {
+     "count": 2
+    }
+   }
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "the DXF opens in dxf-viewer",
+   "args": {
+    "input": {
+     "fixture": "dwg-plate"
+    }
+   },
+   "then": {
+    "tool": "dxf-viewer",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "shapes"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-renamed",
+   "kind": "edge",
+   "title": "the DWG named .bin",
+   "args": {
+    "input": {
+     "fromFixture": "dwg-plate",
+     "rename": "plate.bin"
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "the DWG cut in half",
+   "args": {
+    "input": {
+     "fromFixture": "dwg-plate",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-corrupt",
+   "kind": "breaking",
+   "title": "200 bytes of the DWG corrupted",
+   "args": {
+    "input": {
+     "fromFixture": "dwg-plate",
+     "corrupt": {
+      "seed": 3,
+      "bytes": 200
+     }
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-dxf-as-dwg",
+   "kind": "breaking",
+   "title": "a DXF named .dwg",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.dwg",
+      "text": "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nA\n10\n0\n20\n0\n30\n0\n11\n50\n21\n0\n31\n0\n0\nCIRCLE\n8\nB\n10\n25\n20\n25\n30\n0\n40\n10\n0\nARC\n8\nC\n10\n100\n20\n0\n30\n0\n40\n10\n50\n0\n51\n90\n0\nENDSEC\n0\nEOF\n"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-random",
+   "kind": "breaking",
+   "title": "random bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.dwg",
+      "random": 1000,
+      "seed": 1
+     }
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.dwg",
+      "text": ""
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fake-header",
+   "kind": "breaking",
+   "title": "an AC1032 header and zeros",
+   "args": {
+    "input": {
+     "file": {
+      "name": "h.dwg",
+      "base64": "QUMxMDMyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+     }
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  }
+ ]
+}

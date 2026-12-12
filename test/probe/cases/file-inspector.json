@@ -1,0 +1,307 @@
+{
+ "tool": "file-inspector",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Entropy and SHA-256 computed in python3.12; samples from Pillow.",
+ "cases": [
+  {
+   "id": "n-text",
+   "kind": "normal",
+   "title": "CRLF ASCII text",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "crlf.txt",
+       "base64": "bGluZTENCmxpbmUyDQo="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "size": 14,
+       "content": "text",
+       "encoding": "ASCII",
+       "lines": 2,
+       "lineEndings": "CRLF",
+       "entropy": 2.9502,
+       "sha256": "4ad3ef64dfb83f7a8f789bce6f30cc1f8d18491b14db4c875309b150d2a7d213",
+       "firstBytes": "6c696e65310d0a6c696e65320d0a"
+      }
+     ]
+    }
+   },
+   "source": "python3.12: hashlib, Shannon entropy by hand"
+  },
+  {
+   "id": "n-png",
+   "kind": "normal",
+   "title": "a 7x5 PNG",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAcAAAAFCAIAAAAG+GGPAAAAFElEQVR4nGM8ISfHgAGYMIWoIgoAcO4BDp5SBC0AAAAASUVORK5CYII="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "7",
+     "5"
+    ],
+    "data": {
+     "files": [
+      {
+       "mime": "image/png",
+       "content": "binary",
+       "size": 77,
+       "sha256": "28b656d004e83f3806aaabb0f3ff7f847b44e9519bc7e34704b59dbd8ac306b5",
+       "entropy": 4.8551,
+       "firstBytes": "89504e470d0a1a0a0000000d49484452"
+      }
+     ]
+    }
+   },
+   "source": "Pillow, hashlib"
+  },
+  {
+   "id": "n-utf8",
+   "kind": "normal",
+   "title": "UTF-8 text with LF",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "u.txt",
+       "base64": "aMOpbGxvIHfDtnJsZArml6XmnKwK"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "encoding": "UTF-8",
+       "lines": 2,
+       "lineEndings": "LF",
+       "sha256": "f7445f91eaaaf05eddcc7ba45a1cc8ec61f3ab81f6ad823de418f15ceaaa5536"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-misnamed",
+   "kind": "normal",
+   "title": "a JPEG named .png",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.png",
+       "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAkDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDkKKKK8U/TD//Z"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "mime": "image/jpeg",
+       "extensionMatches": false
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-mixed-eol",
+   "kind": "edge",
+   "title": "LF, CRLF and CR line endings in one file",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "m.txt",
+       "base64": "YQpiDQpjDWQ="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "lines": 4
+      }
+     ]
+    },
+    "contains": [
+     "mixed"
+    ]
+   },
+   "source": "4 lines: a, b, c, d"
+  },
+  {
+   "id": "e-utf16",
+   "kind": "edge",
+   "title": "UTF-16 LE with BOM",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "w.txt",
+       "base64": "//5oAGkACgA="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "UTF-16"
+    ]
+   }
+  },
+  {
+   "id": "e-no-final-newline",
+   "kind": "edge",
+   "title": "last line without a newline",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "n.txt",
+       "text": "a\nb"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "lines": 2
+      }
+     ]
+    }
+   },
+   "source": "wc -l says 1; the tool counts lines, not newlines"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "an empty file",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "e.txt",
+       "text": ""
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "size": 0,
+       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+     ]
+    }
+   },
+   "source": "SHA-256 of empty input"
+  },
+  {
+   "id": "e-uniform",
+   "kind": "edge",
+   "title": "all 256 byte values: entropy exactly 8",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "all.bin",
+       "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "entropy": 8,
+       "content": "binary"
+      }
+     ]
+    }
+   },
+   "source": "uniform distribution"
+  },
+  {
+   "id": "e-single-byte",
+   "kind": "edge",
+   "title": "one byte repeated: entropy 0",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "z.bin",
+       "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "entropy": 0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-truncated-png",
+   "kind": "breaking",
+   "title": "a PNG cut after the signature",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "cut.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAc="
+      }
+     }
+    ]
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-bad-utf8",
+   "kind": "breaking",
+   "title": "text with invalid UTF-8",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "bad.txt",
+       "base64": "YWJj//79ZGVmCg=="
+      }
+     }
+    ]
+   },
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,258 @@
+{
+ "tool": "dxf-viewer",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "DXF written by hand from the AutoCAD DXF reference (group codes, LWPOLYLINE bulge, BLOCK/INSERT); extents worked out by hand.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "a line, a circle and a 0-90 degree arc",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.dxf",
+      "text": "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nA\n10\n0\n20\n0\n30\n0\n11\n50\n21\n0\n31\n0\n0\nCIRCLE\n8\nB\n10\n25\n20\n25\n30\n0\n40\n10\n0\nARC\n8\nC\n10\n100\n20\n0\n30\n0\n40\n10\n50\n0\n51\n90\n0\nENDSEC\n0\nEOF\n"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "shapes": 3,
+     "units": "millimetres",
+     "extent": [
+      110,
+      35
+     ],
+     "layers": [
+      "A",
+      "B",
+      "C"
+     ],
+     "entities": {
+      "LINE": 1,
+      "CIRCLE": 1,
+      "ARC": 1
+     }
+    },
+    "files": {
+     "count": 1,
+     "type": "image/svg+xml"
+    }
+   },
+   "source": "by hand: X 0..110 (arc end), Y 0..35 (circle top)"
+  },
+  {
+   "id": "n-arc-extent",
+   "kind": "normal",
+   "title": "an arc from 45 to 135 degrees: its extent, not its circle's",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.dxf",
+      "text": "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nARC\n8\n0\n10\n0\n20\n0\n30\n0\n40\n10\n50\n45\n51\n135\n0\nLINE\n8\n0\n10\n-1\n20\n0\n30\n0\n11\n1\n21\n0\n31\n0\n0\nENDSEC\n0\nEOF\n"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "extent": [
+      14.1421,
+      10
+     ]
+    }
+   },
+   "source": "X +-7.07, Y 0 (line) to 10 (arc top at 90 degrees)"
+  },
+  {
+   "id": "n-bulge",
+   "kind": "normal",
+   "title": "a polyline with bulge 1 is a half circle below the chord",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.dxf",
+      "text": "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\n0\n90\n2\n70\n0\n10\n0\n20\n0\n42\n1\n10\n20\n20\n0\n0\nENDSEC\n0\nEOF\n"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "extent": [
+      20,
+      10
+     ]
+    },
+    "contains": [
+     "Y -10 to 0"
+    ]
+   },
+   "source": "DXF reference: bulge = tan(angle/4); +1 = 180 degrees counter-clockwise from (0,0) to (20,0)"
+  },
+  {
+   "id": "n-blocks",
+   "kind": "normal",
+   "title": "a block inserted twice, once at scale 2",
+   "args": {
+    "input": {
+     "file": {
+      "name": "k.dxf",
+      "text": "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nBLOCKS\n0\nBLOCK\n8\n0\n2\nSQ\n70\n0\n10\n0\n20\n0\n30\n0\n3\nSQ\n0\nLINE\n8\n0\n10\n0\n20\n0\n30\n0\n11\n10\n21\n0\n31\n0\n0\nLINE\n8\n0\n10\n10\n20\n0\n30\n0\n11\n10\n21\n10\n31\n0\n0\nENDBLK\n8\n0\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nINSERT\n8\n0\n2\nSQ\n10\n100\n20\n100\n30\n0\n41\n2\n42\n2\n0\nINSERT\n8\n0\n2\nSQ\n10\n0\n20\n0\n30\n0\n41\n1\n42\n1\n0\nENDSEC\n0\nEOF\n"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "extent": [
+      120,
+      120
+     ]
+    }
+   },
+   "source": "X 0..10 and 100..120"
+  },
+  {
+   "id": "e-inches",
+   "kind": "edge",
+   "title": "$INSUNITS 1 = inches",
+   "args": {
+    "input": {
+     "file": {
+      "name": "i.dxf",
+      "text": "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n1\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n30\n0\n11\n2\n21\n3\n31\n0\n0\nENDSEC\n0\nEOF\n"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "units": "inches",
+     "extent": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF line endings",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.dxf",
+      "text": "0\r\nSECTION\r\n2\r\nHEADER\r\n9\r\n$INSUNITS\r\n70\r\n4\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nENTITIES\r\n0\r\nLINE\r\n8\r\nA\r\n10\r\n0\r\n20\r\n0\r\n30\r\n0\r\n11\r\n50\r\n21\r\n0\r\n31\r\n0\r\n0\r\nCIRCLE\r\n8\r\nB\r\n10\r\n25\r\n20\r\n25\r\n30\r\n0\r\n40\r\n10\r\n0\r\nARC\r\n8\r\nC\r\n10\r\n100\r\n20\r\n0\r\n30\r\n0\r\n40\r\n10\r\n50\r\n0\r\n51\r\n90\r\n0\r\nENDSEC\r\n0\r\nEOF\r\n"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "shapes": 3
+    }
+   }
+  },
+  {
+   "id": "e-fixture",
+   "kind": "edge",
+   "title": "the fixture with hatches and text",
+   "args": {
+    "input": {
+     "fixture": "dxf"
+    },
+    "strokeWidth": 1
+   },
+   "expect": {
+    "contains": [
+     "not drawn: HATCH 1"
+    ]
+   }
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "no entities",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.dxf",
+      "text": "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n"
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-recursive-block",
+   "kind": "breaking",
+   "title": "a block that inserts itself",
+   "args": {
+    "input": {
+     "file": {
+      "name": "loop.dxf",
+      "text": "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nBLOCKS\n0\nBLOCK\n8\n0\n2\nA\n70\n0\n10\n0\n20\n0\n30\n0\n3\nA\n0\nINSERT\n8\n0\n2\nA\n10\n1\n20\n1\n30\n0\n41\n1\n42\n1\n0\nLINE\n8\n0\n10\n0\n20\n0\n30\n0\n11\n1\n21\n1\n31\n0\n0\nENDBLK\n8\n0\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nINSERT\n8\n0\n2\nA\n10\n0\n20\n0\n30\n0\n41\n1\n42\n1\n0\nENDSEC\n0\nEOF\n"
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-binary",
+   "kind": "breaking",
+   "title": "a binary DXF",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bin.dxf",
+      "base64": "QXV0b0NBRCBCaW5hcnkgRFhGDQoaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-odd-lines",
+   "kind": "breaking",
+   "title": "a code with no value line",
+   "args": {
+    "input": {
+     "file": {
+      "name": "o.dxf",
+      "text": "0\nSECTION\n2\nENTITIES\n0\nLINE\n10\n"
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-not-dxf",
+   "kind": "breaking",
+   "title": "plain text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.dxf",
+      "text": "hello world"
+     }
+    }
+   },
+   "expect": {
+    "error": "DXF"
+   }
+  },
+  {
+   "id": "b-stroke-negative",
+   "kind": "breaking",
+   "title": "stroke width -1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.dxf",
+      "text": "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nA\n10\n0\n20\n0\n30\n0\n11\n50\n21\n0\n31\n0\n0\nCIRCLE\n8\nB\n10\n25\n20\n25\n30\n0\n40\n10\n0\nARC\n8\nC\n10\n100\n20\n0\n30\n0\n40\n10\n50\n0\n51\n90\n0\nENDSEC\n0\nEOF\n"
+     }
+    },
+    "strokeWidth": -1
+   },
+   "outcome": "either"
+  }
+ ]
+}

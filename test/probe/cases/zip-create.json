@@ -1,0 +1,316 @@
+{
+ "tool": "zip-create",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Archive sizes worked out from the APPNOTE record sizes; contents checked by unzipping (files.zip) and by zip-browser/zip-extract round trips.",
+ "cases": [
+  {
+   "id": "n-two",
+   "kind": "normal",
+   "title": "two files, level 0: exact archive size",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "hello\n"
+      }
+     },
+     {
+      "file": {
+       "name": "b.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "level": 0,
+    "name": "pair"
+   },
+   "expect": {
+    "contains": [
+     "pair.zip: 2 files, 9 bytes",
+     "-> 203 bytes",
+     "a.txt  6 bytes",
+     "b.txt  3 bytes"
+    ],
+    "files": {
+     "count": 1,
+     "type": "application/zip",
+     "zip": {
+      "a.txt": [
+       "hello"
+      ],
+      "b.txt": [
+       "abc"
+      ]
+     }
+    }
+   },
+   "source": "APPNOTE sizes: 30+name+data per local header, 46+name per central entry, 22 end record"
+  },
+  {
+   "id": "n-folder",
+   "kind": "normal",
+   "title": "inside a folder, listed with zip-browser",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "folder": "a/b",
+    "level": 9
+   },
+   "expect": {
+    "contains": [
+     "a/b/a.txt  6 bytes"
+    ]
+   },
+   "source": "CRC-32 from zlib; DOS date 1980-01-01 per description",
+   "then": {
+    "tool": "zip-browser",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "1980-01-01 00:00:00  363a3020  a/b/a.txt"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "deflate then extract gives the bytes back",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "fox.txt",
+       "text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. "
+      }
+     }
+    ]
+   },
+   "then": {
+    "tool": "zip-extract",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "files": [
+       {
+        "path": "fox.txt",
+        "name": "fox.txt",
+        "size": 900
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-dup-names",
+   "kind": "edge",
+   "title": "two inputs with the same name",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "one"
+      }
+     },
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "two"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "a.txt  3 bytes",
+     "a-2.txt  3 bytes"
+    ]
+   }
+  },
+  {
+   "id": "e-traversal-name",
+   "kind": "edge",
+   "title": "an input named ../../x.txt stays inside",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "../../x.txt",
+       "text": "x"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "x.txt  1 bytes"
+    ],
+    "files": {
+     "zip": {
+      "x.txt": [
+       "x"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "a UTF-8 file name",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "日本語 é.txt",
+       "text": "x"
+      }
+     }
+    ]
+   },
+   "then": {
+    "tool": "zip-browser",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "日本語 é.txt"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-empty-file",
+   "kind": "edge",
+   "title": "an empty file",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "empty.txt",
+       "text": ""
+      }
+     }
+    ],
+    "level": 0
+   },
+   "expect": {
+    "contains": [
+     "-> 116 bytes"
+    ]
+   },
+   "source": "APPNOTE sizes"
+  },
+  {
+   "id": "e-name-ext",
+   "kind": "edge",
+   "title": "name already ending in .ZIP keeps it",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "name": "Backup.ZIP"
+   },
+   "expect": {
+    "contains": [
+     "Backup.ZIP: 1 file"
+    ]
+   }
+  },
+  {
+   "id": "b-folder-dotdot",
+   "kind": "breaking",
+   "title": "folder with ..",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "folder": "../up"
+   },
+   "expect": {
+    "error": "\"..\""
+   }
+  },
+  {
+   "id": "b-name-slash",
+   "kind": "breaking",
+   "title": "name with a slash",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "name": "../evil.zip"
+   },
+   "expect": {
+    "error": "without slashes"
+   }
+  },
+  {
+   "id": "b-level",
+   "kind": "breaking",
+   "title": "level 10",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "level": 10
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long-folder",
+   "kind": "breaking",
+   "title": "a folder name over 65,535 bytes",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "folder": {
+     "repeat": "abcdefghij",
+     "times": 7000
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

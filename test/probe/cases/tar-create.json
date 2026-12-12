@@ -1,0 +1,304 @@
+{
+ "tool": "tar-create",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Plain TAR sizes from the POSIX ustar layout. Outputs were also read by python3.12 tarfile and bsdtar by hand (long names, Unicode).",
+ "cases": [
+  {
+   "id": "n-plain",
+   "kind": "normal",
+   "title": "plain .tar of two files: 4 blocks + 2 end blocks",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "hello\n"
+      }
+     },
+     {
+      "file": {
+       "name": "b.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "compression": "none"
+   },
+   "expect": {
+    "contains": [
+     "archive.tar: 2 files, 9 bytes -> 3072 bytes",
+     "a.txt  6 bytes"
+    ],
+    "files": {
+     "count": 1,
+     "type": "application/x-tar",
+     "contains": [
+      "hello\n",
+      "ustar"
+     ]
+    }
+   },
+   "source": "POSIX ustar: 512-byte header + data padded to 512, two zero blocks at the end"
+  },
+  {
+   "id": "n-folder",
+   "kind": "normal",
+   "title": "release layout, read back with tar-extract",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "name": "myapp-1.0",
+    "folder": "myapp-1.0"
+   },
+   "expect": {
+    "contains": [
+     "myapp-1.0.tar.gz: 1 file"
+    ]
+   },
+   "then": {
+    "tool": "tar-extract",
+    "args": {
+     "mode": "list"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "drwxr-xr-x     0  2000-01-01 00:00  myapp-1.0/",
+      "-rw-r--r--     6  2000-01-01 00:00  myapp-1.0/a.txt"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "gzip level 1 round trip",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "fox.txt",
+       "text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. "
+      }
+     }
+    ],
+    "level": 1
+   },
+   "then": {
+    "tool": "tar-extract",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "count": 1,
+      "contains": [
+       "lazy dog. The quick"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-long-name",
+   "kind": "edge",
+   "title": "a file name over 100 bytes needs a pax header",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "compression": "none"
+   },
+   "then": {
+    "tool": "tar-extract",
+    "args": {
+     "mode": "list"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.txt"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "a Unicode name",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "日本語 ü.txt",
+       "text": "x"
+      }
+     }
+    ]
+   },
+   "then": {
+    "tool": "tar-extract",
+    "args": {
+     "mode": "list"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "日本語 ü.txt"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-dups",
+   "kind": "edge",
+   "title": "two files with the same name",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "1"
+      }
+     },
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "2"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "a.txt  1 bytes",
+     "a-2.txt  1 bytes"
+    ]
+   }
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "an empty file",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "e.txt",
+       "text": ""
+      }
+     }
+    ],
+    "compression": "none"
+   },
+   "expect": {
+    "contains": [
+     "-> 1536 bytes"
+    ]
+   },
+   "source": "one header + two end blocks"
+  },
+  {
+   "id": "e-traversal",
+   "kind": "edge",
+   "title": "a ../ file name and folder are cleaned",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "../../x.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "folder": "../up"
+   },
+   "then": {
+    "tool": "tar-extract",
+    "args": {
+     "mode": "list"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "up/x.txt"
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-level",
+   "kind": "breaking",
+   "title": "level 0",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "level": 0
+   },
+   "expect": {
+    "error": "level"
+   }
+  },
+  {
+   "id": "b-name-slash",
+   "kind": "breaking",
+   "title": "name with a slash",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "name": "a/b"
+   },
+   "expect": {
+    "error": "slashes"
+   }
+  },
+  {
+   "id": "b-long-path",
+   "kind": "breaking",
+   "title": "a 70,000-character folder",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "x"
+      }
+     }
+    ],
+    "folder": {
+     "repeat": "abcdefghi/",
+     "times": 7000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

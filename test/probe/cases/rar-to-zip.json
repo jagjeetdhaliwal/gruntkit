@@ -1,0 +1,224 @@
+{
+ "tool": "rar-to-zip",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "RAR inputs are the hand-built rar4/rar5 fixtures (checked by bsdtar); 7z from py7zr. Output ZIPs read with the files.zip check (an independent unzip).",
+ "cases": [
+  {
+   "id": "n-rar5",
+   "kind": "normal",
+   "title": "RAR 5 to ZIP, stored",
+   "args": {
+    "input": {
+     "fixture": "rar5"
+    },
+    "level": 0
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/zip",
+     "zip": {
+      "docs/hello.txt": [
+       "Hello, RAR!"
+      ],
+      "docs/notes/todo.txt": [
+       "buy milk"
+      ],
+      "readme.md": [
+       "# Sample"
+      ]
+     }
+    }
+   },
+   "source": "fixture contents"
+  },
+  {
+   "id": "n-rar4",
+   "kind": "normal",
+   "title": "RAR 4 to ZIP",
+   "args": {
+    "input": {
+     "fixture": "rar4"
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "zip": {
+      "docs/hello.txt": [
+       "Hello, RAR!"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-7z",
+   "kind": "normal",
+   "title": "py7zr 7z to ZIP keeps paths",
+   "args": {
+    "input": {
+     "file": {
+      "name": "p.7z",
+      "base64": "N3q8ryccAAT6hJ//ygAAAAAAAAAWAAAAAAAAAKCk9JzgA4wAQF0ANBlJ7o3dD/1Zq/s4kQ0l0LOzSMMuX86iJ7cxgN11Gm0oO5jiUlONu6dzrtK8Dd6t2LM9cX/+r/LuLziYAaSHAADgAKQAel0AAIEzB64P0lo1/UC7lGQcfutiY/a5l5Iq4d593wAF1+g8lJYDhY6r1buhS/yt4Dz2o/MBFqm4PcVitStWFX73B6R+TMxwl1tA0f1hemewdalTFV6uSo8NNBwFI7v6KuRCVAVNdLtlIBVmOVAx3GQZVVYrhPcJz3QAAAAAFwZIAQmAggAHCwEAASEhARgMgKUAAA=="
+     }
+    },
+    "level": 9
+   },
+   "expect": {
+    "data": {
+     "paths": [
+      "a/alpha.txt",
+      "b.txt",
+      "c/fox.txt"
+     ]
+    },
+    "files": {
+     "zip": {
+      "c/fox.txt": [
+       "lazy dog. The quick"
+      ],
+      "a/alpha.txt": [
+       "hello"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-cbr",
+   "kind": "normal",
+   "title": "a CBR becomes a CBZ",
+   "args": {
+    "input": {
+     "fixture": "cbr"
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/vnd.comicbook+zip"
+    }
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode path",
+   "args": {
+    "input": {
+     "file": {
+      "name": "u.7z",
+      "base64": "N3q8ryccAAS5mBqWagAAAAAAAAAUAAAAAAAAAOOQHK4BAAVoZWxsbwoA4ABaAFhdAACBMweuD85vVl756sDh8hK5fKk3GmoNiA19ZY0mbkCObsZ+59gpaTP4JqzHebglQPAuJ3I55i7lch0cjPnE8rRYw/bGMebuk91iko07KbghTADtLfgAAAAAFwYKAQlgAAcLAQABISEBGAxbAAA="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "ünï/日本.txt": [
+       "hello"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-traversal",
+   "kind": "edge",
+   "title": "a ../ path is not kept as ../ in the ZIP",
+   "args": {
+    "input": {
+     "file": {
+      "name": "trav.7z",
+      "base64": "N3q8ryccAAPEzMjdDAAAAAAAAABoAAAAAAAAAKRRm1kAPAKc//////AAAAABBAYAAQkMAAcLAQABIwMBAQVdAACAAAwCAAgKAR8I6kYAAAUBERMALgAuAC8AZgAuAHQAeAB0AAAAFAoBAGuy2j5/it0BEgoBAGuy2j5/it0BEwoBALyr2j5/it0BFQYBACCApIEAAA=="
+     }
+    }
+   },
+   "outcome": "ok",
+   "then": {
+    "tool": "zip-browser",
+    "args": {
+     "filter": "../*"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "error": "No entry matches"
+    }
+   }
+  },
+  {
+   "id": "e-cb7-name",
+   "kind": "edge",
+   "title": "a .cb7 gives a .cbz",
+   "args": {
+    "input": {
+     "file": {
+      "name": "issue.cb7",
+      "base64": "N3q8ryccAAT6hJ//ygAAAAAAAAAWAAAAAAAAAKCk9JzgA4wAQF0ANBlJ7o3dD/1Zq/s4kQ0l0LOzSMMuX86iJ7cxgN11Gm0oO5jiUlONu6dzrtK8Dd6t2LM9cX/+r/LuLziYAaSHAADgAKQAel0AAIEzB64P0lo1/UC7lGQcfutiY/a5l5Iq4d593wAF1+g8lJYDhY6r1buhS/yt4Dz2o/MBFqm4PcVitStWFX73B6R+TMxwl1tA0f1hemewdalTFV6uSo8NNBwFI7v6KuRCVAVNdLtlIBVmOVAx3GQZVVYrhPcJz3QAAAAAFwZIAQmAggAHCwEAASEhARgMgKUAAA=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "name": "issue.cbz"
+    }
+   }
+  },
+  {
+   "id": "b-encrypted",
+   "kind": "breaking",
+   "title": "an encrypted 7z",
+   "args": {
+    "input": {
+     "file": {
+      "name": "enc.7z",
+      "base64": "N3q8ryccAARFmI7BeQAAAAAAAAAUAAAAAAAAAIHWvcqzL8I9wNRbpHvGEtySS4bgAQBkAQQGAAEJEAoBLpYNOgAHCwEAAiQG8QcBElMPe0iMNQ21SmSnxVex6iLQWSEhARgBAAwKBgAICgEgMDo2AAAFARENAHMALgB0AHgAdAAAABQKAQBQfy/vg4rdARUGAQAggICBAAAAFwYQAQlpAAcLAQABISEBGAxlAAA="
+     }
+    }
+   },
+   "expect": {
+    "error": "encrypted"
+   }
+  },
+  {
+   "id": "b-damaged",
+   "kind": "breaking",
+   "title": "a damaged RAR",
+   "args": {
+    "input": {
+     "fixture": "rar-damaged"
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-level",
+   "kind": "breaking",
+   "title": "level 11",
+   "args": {
+    "input": {
+     "fixture": "rar5"
+    },
+    "level": 11
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-archive",
+   "kind": "breaking",
+   "title": "a text file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.rar",
+      "text": "not a rar"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

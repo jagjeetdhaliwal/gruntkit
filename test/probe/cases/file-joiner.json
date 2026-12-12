@@ -1,0 +1,412 @@
+{
+ "tool": "file-joiner",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "SHA-256 from python hashlib.",
+ "cases": [
+  {
+   "id": "n-order",
+   "kind": "normal",
+   "title": "pieces in any order, checked with SHA-256",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "data.bin.003",
+       "base64": "MjM0NTY3ODk6Ozw9Pj8="
+      }
+     },
+     {
+      "file": {
+       "name": "data.bin.001",
+       "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGA=="
+      }
+     },
+     {
+      "file": {
+       "name": "data.bin.002",
+       "base64": "GRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMQ=="
+      }
+     }
+    ],
+    "expectedSha256": "fdeab9acf3710362bd2658cdc9a29e8f9c757fcf9811603a8c447cd1d9151108"
+   },
+   "expect": {
+    "contains": [
+     "data.bin: 3 pieces, 64 bytes",
+     "OK"
+    ],
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "hashlib"
+  },
+  {
+   "id": "n-part-names",
+   "kind": "normal",
+   "title": ".part1 / .part2 naming",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "movie.mp4.part2",
+       "base64": "d29ybGQ="
+      }
+     },
+     {
+      "file": {
+       "name": "movie.mp4.part1",
+       "base64": "aGVsbG8g"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "movie.mp4"
+    ],
+    "files": {
+     "count": 1,
+     "contains": [
+      "hello world"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-name",
+   "kind": "normal",
+   "title": "a chosen name",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.001",
+       "base64": "YWI="
+      }
+     },
+     {
+      "file": {
+       "name": "x.002",
+       "base64": "Y2Q="
+      }
+     }
+    ],
+    "name": "joined.txt"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "abcd"
+     ]
+    },
+    "contains": [
+     "joined.txt"
+    ]
+   }
+  },
+  {
+   "id": "n-ten",
+   "kind": "normal",
+   "title": "ten pieces sort numerically, not as text",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "f.bin.010",
+       "base64": "Cg=="
+      }
+     },
+     {
+      "file": {
+       "name": "f.bin.002",
+       "base64": "Ag=="
+      }
+     },
+     {
+      "file": {
+       "name": "f.bin.001",
+       "base64": "AQ=="
+      }
+     },
+     {
+      "file": {
+       "name": "f.bin.009",
+       "base64": "CQ=="
+      }
+     },
+     {
+      "file": {
+       "name": "f.bin.003",
+       "base64": "Aw=="
+      }
+     },
+     {
+      "file": {
+       "name": "f.bin.004",
+       "base64": "BA=="
+      }
+     },
+     {
+      "file": {
+       "name": "f.bin.005",
+       "base64": "BQ=="
+      }
+     },
+     {
+      "file": {
+       "name": "f.bin.006",
+       "base64": "Bg=="
+      }
+     },
+     {
+      "file": {
+       "name": "f.bin.007",
+       "base64": "Bw=="
+      }
+     },
+     {
+      "file": {
+       "name": "f.bin.008",
+       "base64": "CA=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "c848e1013f9f04a9d63fa43ce7fd4af035152c7c669a4a404b67107cee5f2e4e"
+    ]
+   },
+   "source": "hashlib of bytes 1..10"
+  },
+  {
+   "id": "e-sha-mismatch",
+   "kind": "edge",
+   "title": "a wrong expected SHA-256",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.001",
+       "base64": "YWI="
+      }
+     },
+     {
+      "file": {
+       "name": "x.002",
+       "base64": "Y2Q="
+      }
+     }
+    ],
+    "expectedSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-sha-upper",
+   "kind": "edge",
+   "title": "an upper-case expected SHA-256",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.001",
+       "base64": "YWI="
+      }
+     },
+     {
+      "file": {
+       "name": "x.002",
+       "base64": "Y2Q="
+      }
+     }
+    ],
+    "expectedSha256": "88D4266FD4E6338D13B845FCF289579D209C897823B9217DA3E161936F031589"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-empty-piece",
+   "kind": "edge",
+   "title": "an empty middle piece",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.001",
+       "base64": "YWI="
+      }
+     },
+     {
+      "file": {
+       "name": "x.002",
+       "base64": ""
+      }
+     },
+     {
+      "file": {
+       "name": "x.003",
+       "base64": "Y2Q="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "abcd"
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-missing",
+   "kind": "breaking",
+   "title": "piece 2 of 3 missing",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.001",
+       "base64": "YQ=="
+      }
+     },
+     {
+      "file": {
+       "name": "x.003",
+       "base64": "Yw=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "Piece 2 is missing"
+   }
+  },
+  {
+   "id": "b-dup",
+   "kind": "breaking",
+   "title": "the same piece twice",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.001",
+       "base64": "YQ=="
+      }
+     },
+     {
+      "file": {
+       "name": "x.001",
+       "base64": "YQ=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "twice"
+   }
+  },
+  {
+   "id": "b-mixed",
+   "kind": "breaking",
+   "title": "pieces of different files",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.001",
+       "base64": "YQ=="
+      }
+     },
+     {
+      "file": {
+       "name": "y.002",
+       "base64": "Yg=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "different files"
+   }
+  },
+  {
+   "id": "b-no-number",
+   "kind": "breaking",
+   "title": "a piece without a number",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.001",
+       "base64": "YQ=="
+      }
+     },
+     {
+      "file": {
+       "name": "x.bin",
+       "base64": "Yg=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "piece number"
+   }
+  },
+  {
+   "id": "b-bad-sha",
+   "kind": "breaking",
+   "title": "expectedSha256 not hex",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.001",
+       "base64": "YQ=="
+      }
+     },
+     {
+      "file": {
+       "name": "x.002",
+       "base64": "Yg=="
+      }
+     }
+    ],
+    "expectedSha256": "xyz"
+   },
+   "expect": {
+    "error": "64 hex"
+   }
+  },
+  {
+   "id": "b-start-2",
+   "kind": "breaking",
+   "title": "starts at piece 2",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.002",
+       "base64": "YQ=="
+      }
+     },
+     {
+      "file": {
+       "name": "x.003",
+       "base64": "Yg=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "missing"
+   }
+  }
+ ]
+}

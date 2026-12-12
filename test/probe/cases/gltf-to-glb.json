@@ -1,0 +1,316 @@
+{
+ "tool": "gltf-to-glb",
+ "testedBy": "files tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "glTF and GLB written by hand from the glTF 2.0 spec; the round trip checks the binary data comes back byte for byte (as Base64). Open bug: a .bin shorter than the buffer's byteLength is packed without complaint, giving a GLB whose accessors point past the data (case b-short-bin).",
+ "cases": [
+  {
+   "id": "n-pack",
+   "kind": "normal",
+   "title": ".gltf + .bin to .glb, unpacked again gives the same bytes",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "tri.gltf",
+       "text": "{\"asset\": {\"version\": \"2.0\", \"generator\": \"by hand\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"primitives\": [{\"attributes\": {\"POSITION\": 0}}]}], \"buffers\": [{\"uri\": \"tri.bin\", \"byteLength\": 36}], \"bufferViews\": [{\"buffer\": 0, \"byteOffset\": 0, \"byteLength\": 36}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}]}"
+      }
+     },
+     {
+      "file": {
+       "name": "tri.bin",
+       "base64": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "model/gltf-binary",
+     "contains": [
+      "glTF",
+      "\"by hand\""
+     ]
+    }
+   },
+   "source": "glTF 2.0 spec: GLB header magic \"glTF\", JSON and BIN chunks; base64 of the 36 position bytes",
+   "then": {
+    "args": {},
+    "into": "inputs",
+    "from": "file",
+    "expect": {
+     "files": {
+      "count": 1,
+      "contains": [
+       "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-unpack",
+   "kind": "normal",
+   "title": "a hand-built .glb to a self-contained .gltf",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "tri.glb",
+       "base64": "Z2xURgIAAADUAQAAlAEAAEpTT057ImFzc2V0IjogeyJ2ZXJzaW9uIjogIjIuMCIsICJnZW5lcmF0b3IiOiAiYnkgaGFuZCJ9LCAic2NlbmUiOiAwLCAic2NlbmVzIjogW3sibm9kZXMiOiBbMF19XSwgIm5vZGVzIjogW3sibWVzaCI6IDB9XSwgIm1lc2hlcyI6IFt7InByaW1pdGl2ZXMiOiBbeyJhdHRyaWJ1dGVzIjogeyJQT1NJVElPTiI6IDB9fV19XSwgImJ1ZmZlcnMiOiBbeyJieXRlTGVuZ3RoIjogMzZ9XSwgImJ1ZmZlclZpZXdzIjogW3siYnVmZmVyIjogMCwgImJ5dGVPZmZzZXQiOiAwLCAiYnl0ZUxlbmd0aCI6IDM2fV0sICJhY2Nlc3NvcnMiOiBbeyJidWZmZXJWaWV3IjogMCwgImNvbXBvbmVudFR5cGUiOiA1MTI2LCAiY291bnQiOiAzLCAidHlwZSI6ICJWRUMzIiwgIm1pbiI6IFswLCAwLCAwXSwgIm1heCI6IFsxLCAxLCAwXX1dfSAgICQAAABCSU4AAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+     ]
+    }
+   },
+   "source": "GLB built by hand from the glTF 2.0 spec"
+  },
+  {
+   "id": "n-texture",
+   "kind": "normal",
+   "title": "a texture is packed too",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "t.gltf",
+       "text": "{\"asset\": {\"version\": \"2.0\", \"generator\": \"by hand\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"primitives\": [{\"attributes\": {\"POSITION\": 0}, \"material\": 0}]}], \"buffers\": [{\"uri\": \"tri.bin\", \"byteLength\": 36}], \"bufferViews\": [{\"buffer\": 0, \"byteOffset\": 0, \"byteLength\": 36}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}], \"images\": [{\"uri\": \"tex.png\"}], \"textures\": [{\"source\": 0}], \"materials\": [{\"pbrMetallicRoughness\": {\"baseColorTexture\": {\"index\": 0}}}]}"
+      }
+     },
+     {
+      "file": {
+       "name": "tri.bin",
+       "base64": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+      }
+     },
+     {
+      "file": {
+       "name": "tex.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP8zwACTGCSAQANHQEDgslx/wAAAABJRU5ErkJggg==",
+       "type": "image/png"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "1 buffer and 1 texture"
+    ],
+    "files": {
+     "count": 1,
+     "contains": [
+      "image/png"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-data-uri",
+   "kind": "normal",
+   "title": "a .gltf whose buffer is already a data URI",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "d.gltf",
+       "text": "{\"asset\": {\"version\": \"2.0\", \"generator\": \"by hand\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"primitives\": [{\"attributes\": {\"POSITION\": 0}}]}], \"buffers\": [{\"uri\": \"data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA\", \"byteLength\": 36}], \"bufferViews\": [{\"buffer\": 0, \"byteOffset\": 0, \"byteLength\": 36}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}]}"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "model/gltf-binary"
+    }
+   }
+  },
+  {
+   "id": "e-encoded-uri",
+   "kind": "edge",
+   "title": "a buffer URI with %20 for a space",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "s.gltf",
+       "text": "{\"asset\": {\"version\": \"2.0\", \"generator\": \"by hand\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"primitives\": [{\"attributes\": {\"POSITION\": 0}}]}], \"buffers\": [{\"uri\": \"my%20mesh.bin\", \"byteLength\": 36}], \"bufferViews\": [{\"buffer\": 0, \"byteOffset\": 0, \"byteLength\": 36}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}]}"
+      }
+     },
+     {
+      "file": {
+       "name": "my mesh.bin",
+       "base64": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "glTF 2.0: URIs are RFC 3986, percent-encoded"
+  },
+  {
+   "id": "e-subfolder-uri",
+   "kind": "edge",
+   "title": "a buffer URI in a subfolder",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "s.gltf",
+       "text": "{\"asset\": {\"version\": \"2.0\", \"generator\": \"by hand\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"primitives\": [{\"attributes\": {\"POSITION\": 0}}]}], \"buffers\": [{\"uri\": \"bin/tri.bin\", \"byteLength\": 36}], \"bufferViews\": [{\"buffer\": 0, \"byteOffset\": 0, \"byteLength\": 36}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}]}"
+      }
+     },
+     {
+      "file": {
+       "name": "tri.bin",
+       "base64": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+      }
+     }
+    ]
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "a Unicode file name",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "ü.gltf",
+       "text": "{\"asset\": {\"version\": \"2.0\", \"generator\": \"by hand\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"primitives\": [{\"attributes\": {\"POSITION\": 0}}]}], \"buffers\": [{\"uri\": \"\\u65e5\\u672c.bin\", \"byteLength\": 36}], \"bufferViews\": [{\"buffer\": 0, \"byteOffset\": 0, \"byteLength\": 36}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}]}"
+      }
+     },
+     {
+      "file": {
+       "name": "日本.bin",
+       "base64": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   }
+  },
+  {
+   "id": "b-missing-bin",
+   "kind": "breaking",
+   "title": "the .bin is not given",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "t.gltf",
+       "text": "{\"asset\": {\"version\": \"2.0\", \"generator\": \"by hand\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"primitives\": [{\"attributes\": {\"POSITION\": 0}}]}], \"buffers\": [{\"uri\": \"tri.bin\", \"byteLength\": 36}], \"bufferViews\": [{\"buffer\": 0, \"byteOffset\": 0, \"byteLength\": 36}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}]}"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "needs the buffer"
+   }
+  },
+  {
+   "id": "b-traversal",
+   "kind": "breaking",
+   "title": "a buffer URI of ../../etc/passwd",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "t.gltf",
+       "text": "{\"asset\": {\"version\": \"2.0\", \"generator\": \"by hand\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"primitives\": [{\"attributes\": {\"POSITION\": 0}}]}], \"buffers\": [{\"uri\": \"../../etc/passwd\", \"byteLength\": 36}], \"bufferViews\": [{\"buffer\": 0, \"byteOffset\": 0, \"byteLength\": 36}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}]}"
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-short-bin",
+   "kind": "breaking",
+   "title": "a .bin shorter than byteLength",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "t.gltf",
+       "text": "{\"asset\": {\"version\": \"2.0\", \"generator\": \"by hand\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"primitives\": [{\"attributes\": {\"POSITION\": 0}}]}], \"buffers\": [{\"uri\": \"tri.bin\", \"byteLength\": 36}], \"bufferViews\": [{\"buffer\": 0, \"byteOffset\": 0, \"byteLength\": 36}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}]}"
+      }
+     },
+     {
+      "file": {
+       "name": "tri.bin",
+       "base64": "AAAAAAAAAAAAAA=="
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-json",
+   "kind": "breaking",
+   "title": "a .gltf that is not JSON",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "t.gltf",
+       "text": "{\"asset\": "
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-glb",
+   "kind": "breaking",
+   "title": "a GLB whose length field is wrong",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.glb",
+       "base64": "Z2xURgIAAACfhgEAlAEAAEpTT057ImFzc2V0IjogeyJ2ZXJzaW9uIjogIjIuMCIsICJnZW5lcmF0b3IiOiAiYnkgaGFuZCJ9LCAic2NlbmUiOiAwLCAic2NlbmVzIjogW3sibm9kZXMiOiBbMF19XSwgIm5vZGVzIjogW3sibWVzaCI6IDB9XSwgIm1lc2hlcyI6IFt7InByaW1pdGl2ZXMiOiBbeyJhdHRyaWJ1dGVzIjogeyJQT1NJVElPTiI6IDB9fV19XSwgImJ1ZmZlcnMiOiBbeyJieXRlTGVuZ3RoIjogMzZ9XSwgImJ1ZmZlclZpZXdzIjogW3siYnVmZmVyIjogMCwgImJ5dGVPZmZzZXQiOiAwLCAiYnl0ZUxlbmd0aCI6IDM2fV0sICJhY2Nlc3NvcnMiOiBbeyJidWZmZXJWaWV3IjogMCwgImNvbXBvbmVudFR5cGUiOiA1MTI2LCAiY291bnQiOiAzLCAidHlwZSI6ICJWRUMzIiwgIm1pbiI6IFswLCAwLCAwXSwgIm1heCI6IFsxLCAxLCAwXX1dfSAgICQAAABCSU4AAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+      }
+     }
+    ]
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-glb-v1",
+   "kind": "breaking",
+   "title": "a glTF 1.0 binary",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.glb",
+       "base64": "Z2xURgEAAAAUAAAAAAAAAAAAAAA="
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  }
+ ]
+}
