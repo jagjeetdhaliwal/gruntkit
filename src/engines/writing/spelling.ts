@@ -76,6 +76,8 @@ function toBraille(text: string): { braille: string; unsupported: string[] } {
   let out = '';
   const chars = [...text.normalize('NFD').replace(/\p{M}/gu, '')];
   let numeric = false;
+  let wordEnd = 0;
+  let capsFrom = 0;
   for (let i = 0; i < chars.length; i++) {
     const c = chars[i]!;
     if (/[0-9]/.test(c)) {
@@ -89,13 +91,18 @@ function toBraille(text: string): { braille: string; unsupported: string[] } {
       // A letter a to j straight after a number would read as a digit.
       if (numeric && /[a-jA-J]/.test(c)) out += GRADE1;
       numeric = false;
-      // A whole word in capitals takes the capital word indicator once.
-      let end = i;
-      while (end < chars.length && /[a-zA-Z]/.test(chars[end]!)) end++;
-      const word = chars.slice(i, end).join('');
-      if (word.length > 1 && word === word.toUpperCase()) {
-        out += CAPITAL + CAPITAL + [...word.toLowerCase()].map((l) => LETTERS.get(l)).join('');
-        i = end - 1;
+      // A run of two or more capitals that ends the word takes the capital word indicator once.
+      // The word is scanned once, from its first letter: rescanning the rest of it from every
+      // letter made long words quadratic.
+      if (i >= wordEnd) {
+        wordEnd = i;
+        while (wordEnd < chars.length && /[a-zA-Z]/.test(chars[wordEnd]!)) wordEnd++;
+        capsFrom = wordEnd;
+        while (capsFrom > i && /[A-Z]/.test(chars[capsFrom - 1]!)) capsFrom--;
+      }
+      if (i >= capsFrom && wordEnd - i > 1) {
+        out += CAPITAL + CAPITAL + chars.slice(i, wordEnd).map((l) => LETTERS.get(l.toLowerCase())).join('');
+        i = wordEnd - 1;
         continue;
       }
       out += (c !== c.toLowerCase() ? CAPITAL : '') + LETTERS.get(c.toLowerCase());

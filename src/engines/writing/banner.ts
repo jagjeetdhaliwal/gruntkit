@@ -67,15 +67,18 @@ export function parseFiglet(source: string): Font {
 /** Join glyphs side by side; FIGlet letters are moved together until they touch ("fitting"). */
 function setLine(text: string, font: Font): { rows: string[]; missing: Set<string> } {
   const missing = new Set<string>();
-  let rows: string[][] = Array.from({ length: font.height }, () => []);
+  // The rows grow in place: copying them for every letter made long text quadratic.
+  const rows: string[][] = Array.from({ length: font.height }, () => []);
   let first = true;
   for (const char of text) {
     let glyph = font.glyph(char);
     if (!glyph) { missing.add(char); glyph = font.glyph('?') ?? Array.from({ length: font.height }, () => '?'); }
     const cells = glyph.map((row) => [...row]);
     if (font.spaced) {
-      if (!first) rows.forEach((row) => row.push(' '));
-      rows = rows.map((row, i) => row.concat(cells[i]!));
+      rows.forEach((row, i) => {
+        if (!first) row.push(' ');
+        for (const cell of cells[i]!) row.push(cell);
+      });
     } else {
       // Fitting: the overlap is the smallest gap of blanks between the two letters on any row.
       let overlap = Infinity;
@@ -88,12 +91,12 @@ function setLine(text: string, font: Font): { rows: string[]; missing: Set<strin
         overlap = Math.min(overlap, trailing + leading);
       }
       if (!Number.isFinite(overlap)) overlap = 0;
-      overlap = Math.min(overlap, ...rows.map((row) => row.length), ...cells.map((row) => row.length));
-      rows = rows.map((row, i) => {
-        const out = row.slice(0, row.length - overlap);
-        const tail = row.slice(row.length - overlap);
-        const head = cells[i]!.slice(0, overlap).map((cell, k) => (cell === ' ' ? tail[k]! : cell));
-        return out.concat(head, cells[i]!.slice(overlap));
+      for (const row of rows) overlap = Math.min(overlap, row.length);
+      for (const row of cells) overlap = Math.min(overlap, row.length);
+      rows.forEach((row, i) => {
+        const tail = row.splice(row.length - overlap, overlap);
+        const glyphRow = cells[i]!;
+        for (let k = 0; k < glyphRow.length; k++) row.push(k < overlap && glyphRow[k] === ' ' ? tail[k]! : glyphRow[k]!);
       });
     }
     first = false;
@@ -153,6 +156,7 @@ export const asciiBanner: Engine = {
       }
     }
     const out = blocks.join('\n\n');
-    return { text: out, data: { lines: blocks.length, width: Math.max(...out.split('\n').map((row) => [...row].length)), missing: [...missing] } };
+    const widest = out.split('\n').reduce((most, row) => Math.max(most, [...row].length), 0);
+    return { text: out, data: { lines: blocks.length, width: widest, missing: [...missing] } };
   },
 };

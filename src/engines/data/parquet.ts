@@ -3,6 +3,7 @@
 // values (whole numbers, decimals, true/false, text); empty fields become nulls.
 import { ToolError, type Engine } from '../../registry.ts';
 import { readTable, resolveDelimiter } from './csv.ts';
+import { pushAll } from '../extremes.ts';
 
 // ---------------------------------------------------------------- Thrift compact protocol
 
@@ -30,7 +31,7 @@ class Thrift {
     this.header(id, 8);
     const b = new TextEncoder().encode(s);
     this.varint(BigInt(b.length));
-    this.bytes.push(...b);
+    pushAll(this.bytes, b);
     return this;
   }
   struct(id: number, body: (t: this) => void): this { this.header(id, 12); this.last.push(0); body(this); this.bytes.push(0); this.last.pop(); return this; }
@@ -41,7 +42,7 @@ class Thrift {
     else { this.bytes.push(0xf0 | type); this.varint(BigInt(items.length)); }
     for (const item of items) {
       if (type === 5) this.zigzag(item as number);
-      else if (type === 8) { const b = new TextEncoder().encode(item as string); this.varint(BigInt(b.length)); this.bytes.push(...b); }
+      else if (type === 8) { const b = new TextEncoder().encode(item as string); this.varint(BigInt(b.length)); pushAll(this.bytes, b); }
       else { this.last.push(0); write(this, item); this.bytes.push(0); this.last.pop(); }
     }
     return this;

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { applyAll } from '../src/engines/language/grammar.ts';
+import { applyAll, segments } from '../src/engines/language/grammar.ts';
 import { words } from '../src/engines/language/spelling.ts';
 import { parseWordNet } from '../src/engines/language/thesaurus.ts';
 import { BERGAMOT_VERSION, MODEL_FILES, PAIRS, route } from '../src/engines/language/translate-models.ts';
 import { SPELL_LANGUAGES } from '../src/engines/language/dictionaries.ts';
-import { nodeSpellDictionary } from '../src/node/language.ts';
+import { nodeGrammar, nodeSpellDictionary } from '../src/node/language.ts';
 import { runTool } from '../src/registry.ts';
 import { languageTools } from '../src/tools/language.ts';
 
@@ -31,6 +31,15 @@ test('the spell checker reads words, skipping addresses and words with digits, a
   assert.deepEqual((result.data as { misspellings: { word: string }[] }).misspellings.map((m) => m.word), ['Teh']);
   const caps = await runTool(spell, { input: 'HTTPX', ignoreCaps: false }, platform);
   assert.equal((caps.data as { count: number }).count, 1);
+  // Lines and columns count code points from the start of each line.
+  const placed = await runTool(spell, { input: 'yes\n😀 Teh a\nfine Teh', suggestions: 0 }, platform);
+  assert.deepEqual((placed.data as { misspellings: { line: number; column: number }[] }).misspellings.map((m) => [m.line, m.column]), [[2, 3], [3, 6]]);
+  // A 100,000-letter word and 100,000 characters of addresses are checked quickly.
+  const started = Date.now();
+  const long = await runTool(spell, { input: 'abcdefghij'.repeat(10_000) }, platform);
+  assert.equal((long.data as { count: number }).count, 1);
+  await runTool(spell, { input: `${'x'.repeat(50_000)}@${'y'.repeat(50_000)} ${'ab1 '.repeat(20_000)}` }, platform);
+  assert.ok(Date.now() - started < 5000);
   // Every listed dictionary is installed.
   for (const code of Object.keys(SPELL_LANGUAGES)) {
     const { aff, dic } = await nodeSpellDictionary(code);
@@ -47,6 +56,27 @@ test('the grammar fixes apply from the end, skipping overlaps and keeping offset
     { start: 24, end: 28, kind: 'x', message: '', suggestions: [] },
   ]);
   assert.equal(fixed, 'This is a test and more.');
+  assert.equal(applyAll('ab', [{ start: 0, end: 1, kind: 'x', message: '', suggestions: [{ kind: 'insert-after', text: '!' }] }]), 'a!b');
+});
+
+test('the grammar checker leaves out runs over 100 characters and cuts long text at paragraphs', () => {
+  const long = 'x'.repeat(5000);
+  assert.deepEqual(segments(`One two. ${long} Three.`), { pieces: [[0, 9], [5009, 5016]], skipped: 1 });
+  assert.deepEqual(segments(long), { pieces: [], skipped: 1 });
+  const paragraph = `${'word '.repeat(1000)}\n\n`;
+  const { pieces } = segments(paragraph.repeat(10));
+  assert.ok(pieces.length > 1 && pieces.every(([start, end]) => end - start <= 20_000));
+  assert.equal(pieces[0]![0], 0);
+  pieces.slice(1).forEach(([start], i) => assert.equal(start, pieces[i]![1]));
+});
+
+test('Harper is restarted after a check that makes it fail, so later checks still work', async () => {
+  const grammar = nodeGrammar();
+  const options = { dialect: 'american', markdown: false } as const;
+  // A 5,000-letter word makes Harper's WebAssembly abort (the tool itself never sends one).
+  await assert.rejects(grammar.check('abcdefghij'.repeat(500), options), /restarted/);
+  const lints = await grammar.check('This is an test.', options);
+  assert.deepEqual(lints.map((lint) => [lint.start, lint.end]), [[8, 10]]);
 });
 
 test('the translation models: routes through English, and the browser runtime matches the installed package', async () => {

@@ -1,3 +1,5 @@
+import { pushAll } from '../extremes.ts';
+
 // A small, tolerant HTML reader (no DOM needed) and two serialisers built on
 // it: plain text and Markdown.
 
@@ -180,7 +182,7 @@ export function htmlToText(html: string): string {
       if (empty && lines.length > 0 && lines[lines.length - 1] !== '') lines.push('');
     } else if (name === 'pre') {
       gap();
-      lines.push(...preText(node).split('\n').map((line) => line.replace(/\s+$/, '')), '');
+      pushAll(lines, preText(node).split('\n').map((line) => line.replace(/\s+$/, ''))).push('');
     } else if (name === 'img') {
       buffer += node.attrs.alt ?? '';
     } else if (PARAGRAPH_LIKE.has(name)) {
@@ -409,7 +411,7 @@ function blocks(nodes: Node[], before?: Block): Block[] {
     } else if (name === 'table') {
       push(table(node));
     } else {
-      out.push(...blocks(node.children, out[out.length - 1] ?? before));
+      pushAll(out, blocks(node.children, out[out.length - 1] ?? before));
     }
   }
   flush();

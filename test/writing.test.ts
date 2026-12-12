@@ -46,6 +46,26 @@ test('Braille reads back every printable ASCII character it writes', async () =>
   }
 });
 
+test('Braille: a capitals run ending a word takes the word indicator; 100,000 letters are quick', async () => {
+  const cap = '⠠';
+  const { text } = await run('braille-translator', { input: 'hELLO Hi', direction: 'to-braille' });
+  assert.ok(text.startsWith(`⠓${cap}${cap}⠑⠇⠇⠕ ${cap}⠓⠊`), text);
+  const started = Date.now();
+  const long = await run('braille-translator', { input: 'abcdefghij'.repeat(10_000), direction: 'to-braille' });
+  assert.equal([...long.text].length, 100_000);
+  assert.ok(Date.now() - started < 3000);
+});
+
+test('long text: ASCII banners and handwriting take time in proportion to the text', async () => {
+  const started = Date.now();
+  const banner = await run('ascii-art-text', { input: 'abcdefghij'.repeat(2_000) });
+  assert.equal(banner.text.split('\n').length, 5);
+  await assert.rejects(run('text-to-handwriting', { input: 'abcdefghij'.repeat(10_000) }), /more than 30 pages/);
+  const hand = await run('text-to-handwriting', { input: 'W'.repeat(200) });
+  assert.ok((hand.data as { lines: number }).lines >= 2);
+  assert.ok(Date.now() - started < 5000);
+});
+
 test('NATO spelling reads back to the same letters and digits', async () => {
   const input = 'QUICK BROWN FOX 0123456789';
   for (const digits of ['plain', 'icao']) {

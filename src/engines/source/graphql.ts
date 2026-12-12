@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { pushAll } from '../extremes.ts';
 
 // GraphQL: a lexer (per the October 2021 spec), a formatter for queries and
 // schemas that changes only whitespace and commas (commas are insignificant
@@ -236,7 +237,7 @@ export function parseSdl(source: string): Def[] {
       expect('}');
     }
     const existing = defs.find((d) => d.name === name);
-    if (existing && extend) { existing.fields.push(...def.fields); existing.values.push(...def.values); existing.members.push(...def.members); existing.interfaces.push(...def.interfaces); }
+    if (existing && extend) { pushAll(existing.fields, def.fields); pushAll(existing.values, def.values); pushAll(existing.members, def.members); pushAll(existing.interfaces, def.interfaces); }
     else if (existing) fail(`the type ${name} is defined twice`);
     else defs.push(def);
   }

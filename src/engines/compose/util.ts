@@ -2,7 +2,7 @@
 // regions, text layout and a few pixel routines.
 import { ToolError, type FileData, type Param } from '../../registry.ts';
 import { MAX_SURFACE_PIXELS, type Graphics, type ImageFormat, type Surface } from '../../platform.ts';
-import { parseColor, type Rgba } from '../design/util.ts';
+import { parseColor, round, type Rgba } from '../design/util.ts';
 
 export type Ctx = Surface['context'];
 export interface Rect { x: number; y: number; width: number; height: number }
@@ -42,7 +42,9 @@ export async function load(graphics: Graphics, file: FileData): Promise<Surface>
   return surface;
 }
 
-export const cssColor = (c: Rgba): string => `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, ${c.a})`;
+// Channels are rounded with round(), which first drops floating-point noise: 85.49999999999999 from
+// an hsl() colour is the exact 85.5, so it rounds up to 86 as CSS does.
+export const cssColor = (c: Rgba): string => `rgba(${round(c.r)}, ${round(c.g)}, ${round(c.b)}, ${c.a})`;
 
 /** A colour parameter as a canvas fill style; "transparent" and "" mean no fill. */
 export function color(text: string, label: string): string {
@@ -54,7 +56,7 @@ export function color(text: string, label: string): string {
 /** A colour parameter as whole 0-255 channels (alpha ignored). */
 export function rgb(text: string, label: string): [number, number, number] {
   const c = parseColor(text, label);
-  return [Math.round(c.r), Math.round(c.g), Math.round(c.b)];
+  return [round(c.r), round(c.g), round(c.b)];
 }
 
 export const stem = (name: string): string => name.replace(/^.*[/\\]/, '').replace(/\.[^.]+$/, '') || 'image';
@@ -203,19 +205,57 @@ export function wrapText(context: Ctx, text: string, maxWidth: number): string[]
     for (const word of paragraph.split(/\s+/).filter(Boolean)) {
       const candidate = line ? `${line} ${word}` : word;
       if (context.measureText(candidate).width <= maxWidth) { line = candidate; continue; }
+      const alone = !line;
       if (line) lines.push(line);
       line = word;
-      while (context.measureText(line).width > maxWidth && [...line].length > 1) {
-        const chars = [...line];
-        let cut = chars.length - 1;
-        while (cut > 1 && context.measureText(chars.slice(0, cut).join('')).width > maxWidth) cut--;
-        lines.push(chars.slice(0, cut).join(''));
-        line = chars.slice(cut).join('');
+      if (alone || context.measureText(line).width > maxWidth) {
+        // Split the word into the longest pieces that fit (at least one character each).
+        const pieces = breakWord([...line], (piece) => context.measureText(piece).width <= maxWidth);
+        line = pieces.pop()!;
+        for (const piece of pieces) lines.push(piece);
       }
     }
     lines.push(line);
   }
   return lines;
+}
+
+/**
+ * Split `chars` into consecutive pieces, each the longest run (at least one character) that `fits`.
+ * Each piece is found by doubling then halving its length, so the work grows with the text length
+ * times the log of a piece's length, not with the square of the text length.
+ */
+export function breakWord(chars: string[], fits: (piece: string) => boolean): string[] {
+  const pieces: string[] = [];
+  let start = 0;
+  let last = 1;
+  while (start < chars.length) {
+    const left = chars.length - start;
+    const take = (n: number) => chars.slice(start, start + n).join('');
+    // Bracket the answer between `good` (fits, or 1) and `bad` (does not fit, or past the end),
+    // starting from the previous piece's length, since pieces of one word tend to be alike.
+    let good = 1;
+    let bad = left + 1;
+    const guess = Math.min(last, left);
+    if (guess > 1 && !fits(take(guess))) {
+      bad = guess;
+    } else {
+      good = guess;
+      for (let step = 1; good < left; step *= 2) {
+        const n = Math.min(left, good + step);
+        if (!fits(take(n))) { bad = n; break; }
+        good = n;
+      }
+    }
+    while (bad - good > 1) {
+      const mid = (good + bad) >> 1;
+      if (fits(take(mid))) good = mid; else bad = mid;
+    }
+    pieces.push(take(good));
+    start += good;
+    last = good;
+  }
+  return pieces;
 }
 
 /**

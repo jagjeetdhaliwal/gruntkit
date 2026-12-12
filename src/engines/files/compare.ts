@@ -1,5 +1,6 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { describeSize, equalBytes, sha256, wholeNumber } from './util.ts';
+import { pushAll } from '../extremes.ts';
 
 const hexByte = (byte: number) => byte.toString(16).padStart(2, '0');
 const hexOffset = (offset: number) => `0x${offset.toString(16).padStart(8, '0')}`;
@@ -72,7 +73,7 @@ export const duplicateFiles: Engine = {
         if (group) group.members.push(file);
         else found.push({ sha256: hash, size, members: [file] });
       }
-      groups.push(...found.filter((group) => group.members.length > 1));
+      pushAll(groups, found.filter((group) => group.members.length > 1));
     }
     groups.sort((x, y) => y.size * (y.members.length - 1) - x.size * (x.members.length - 1) || files.indexOf(x.members[0]!) - files.indexOf(y.members[0]!));
     const redundant = groups.reduce((sum, group) => sum + group.members.length - 1, 0);

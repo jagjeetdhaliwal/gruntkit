@@ -187,12 +187,19 @@ export const textToHandwriting: Engine = {
       for (const word of paragraph.split(/ +/)) {
         const tried = current ? `${current} ${word}` : word;
         if (current && textWidth(tried, 1) > room) { rows.push(current); current = word; } else current = tried;
-        while (textWidth(current, 1) > room && current.length > 1) {
-          let cut = current.length - 1;
-          while (cut > 1 && textWidth(current.slice(0, cut), 1) > room) cut--;
-          rows.push(current.slice(0, cut));
-          current = current.slice(cut);
+        if (textWidth(current, 1) > room && current.length > 1) {
+          // Widths add up letter by letter, so one pass splits a long word into rows that fit.
+          let piece = '';
+          let used = 0;
+          for (const char of current) {
+            const w = charWidth(char);
+            if (piece && used + w > room) { rows.push(piece); piece = ''; used = 0; }
+            piece += char;
+            used += w;
+          }
+          current = piece;
         }
+        if (rows.length > 30 * linesPerPage) throw new ToolError('The text needs more than 30 pages; split it up or make the letters smaller');
       }
       rows.push(current);
     }

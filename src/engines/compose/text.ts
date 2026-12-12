@@ -130,6 +130,9 @@ export const meme: Engine = {
       sizes.push(size);
       const lineHeight = size * 1.15;
       const edge = Math.round(source.height * 0.03);
+      if (lines.length * lineHeight > source.height - 2 * edge) {
+        throw new ToolError(`The ${atTop ? 'top' : 'bottom'} text needs ${lines.length} lines at ${size} px, taller than the ${source.width}x${source.height} image; shorten it${fixed ? ' or use a smaller fontSize' : ''}`);
+      }
       context.textAlign = 'center';
       context.textBaseline = 'top';
       context.lineJoin = 'round';
@@ -239,9 +242,12 @@ export const textOverlay: Engine = {
     const padding = boxFill === 'transparent' ? 0 : Math.round(size * 0.4);
     const lines = wrapText(context, text, Math.max(1, (source.width * maxWidthPercent) / 100 - padding * 2));
     const lineHeight = Math.round(size * 1.25);
-    const textWidth = Math.ceil(Math.max(...lines.map((line) => context.measureText(line).width)));
-    const blockW = textWidth + padding * 2;
     const blockH = lines.length * lineHeight + padding * 2;
+    if (blockH > source.height) {
+      throw new ToolError(`The text needs ${lines.length} lines at ${size} px, taller than the ${source.width}x${source.height} image; shorten it, use a smaller fontSize or a larger maxWidth`);
+    }
+    const textWidth = Math.ceil(lines.reduce((most, line) => Math.max(most, context.measureText(line).width), 0));
+    const blockW = textWidth + padding * 2;
     let bx: number;
     let by: number;
     if (args.x.trim() !== '') {

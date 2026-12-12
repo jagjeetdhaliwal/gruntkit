@@ -288,7 +288,7 @@ export const textToSvg: Engine = {
     font: fontParam,
     size: { type: 'number', description: 'Font size in pixels (4-1000).', default: 72 },
     color: { type: 'string', description: 'Fill colour.', default: '#000000' },
-    letterSpacing: { type: 'number', description: 'Extra space between letters in pixels (may be negative).', default: 0 },
+    letterSpacing: { type: 'number', description: 'Extra space between letters in pixels, from -1000 to 1000 (negative pulls letters together).', default: 0 },
     lineHeight: { type: 'number', description: 'Line spacing as a multiple of the font\'s own (0.5-3).', default: 1 },
     align: { type: 'enum', values: ['left', 'center', 'right'], description: 'Alignment of lines of different widths.', default: 'left' },
     padding: { type: 'number', description: 'Space around the text in pixels.', default: 0 },
@@ -297,12 +297,14 @@ export const textToSvg: Engine = {
     const size = inRange('size', args.size, 4, 1000);
     const lineHeight = inRange('lineHeight', args.lineHeight, 0.5, 3);
     const padding = inRange('padding', args.padding, 0, 1000);
+    // Bounded so the widest line (5,000 letters) stays a finite, printable number of pixels.
+    const letterSpacing = inRange('letterSpacing', args.letterSpacing, -1000, 1000);
     const text = String(args.input);
     if (!text.trim()) throw new ToolError('Give some text');
     if ([...text].length > 5000) throw new ToolError('The text is too long: keep it under 5,000 characters');
     const font = await loadFont(args.font);
     const fill = toHex({ ...readColor(args.color, 'color'), a: 1 });
-    const layout = layoutText(font, text, { size, letterSpacing: args.letterSpacing, lineHeight, align: args.align, top: padding, left: padding });
+    const layout = layoutText(font, text, { size, letterSpacing, lineHeight, align: args.align, top: padding, left: padding });
     const width = Math.ceil(layout.width + 2 * padding);
     const height = Math.ceil(layout.height + 2 * padding);
     const d = layout.d;

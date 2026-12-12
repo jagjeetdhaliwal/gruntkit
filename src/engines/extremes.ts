@@ -20,3 +20,26 @@ export function minOf(values: Iterable<number>, ceiling = Infinity): number {
   }
   return best;
 }
+
+// The same trouble with target.push(...items) and String.fromCharCode(...codes): each item becomes an
+// argument. These do it without the spread, for lists whose length the input decides.
+
+/** Appends every item to `target` (target.push(...items) without the spread); returns `target`. */
+export function pushAll<T>(target: T[], items: Iterable<T>): T[] {
+  for (const item of items) target.push(item);
+  return target;
+}
+
+/** One character per byte or code unit (String.fromCharCode(...codes) without the spread). */
+export function charCodes(codes: ArrayLike<number>): string {
+  let out = '';
+  for (let i = 0; i < codes.length; i += 0x2000) out += String.fromCharCode(...(Array.prototype.slice.call(codes, i, i + 0x2000) as number[]));
+  return out;
+}
+
+/** The string of these code points (String.fromCodePoint(...points) without the spread). */
+export function codePoints(points: readonly number[]): string {
+  let out = '';
+  for (let i = 0; i < points.length; i += 0x2000) out += String.fromCodePoint(...points.slice(i, i + 0x2000));
+  return out;
+}

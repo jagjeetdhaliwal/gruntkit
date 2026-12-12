@@ -4,7 +4,7 @@ import { ToolError, type Engine, type Param } from '../../registry.ts';
 import { parseCsv } from '../json-csv.ts';
 import { decodeEntities, parseHtml, type El, type Node } from '../text/html.ts';
 import { columnIndex, columnList, readTable, resolveDelimiter, round12, stripBom, writeCsv } from './csv.ts';
-import { maxOf, minOf } from '../extremes.ts';
+import { maxOf, minOf, pushAll } from '../extremes.ts';
 
 const inputParam: Param = { type: 'text', required: true, description: 'The CSV text; the first row is the header.' };
 const delimiterParam: Param = { type: 'string', default: ',', description: 'Field separator, one character (use \\t for tab).' };
@@ -682,10 +682,10 @@ function splitAddresses(text: string): string[] {
     const before = text.slice(last, match.index).replace(/"(?:[^"\\]|\\.)*"/g, ' ');
     // Before the display name: entries of their own. In it: words, and any bare address written there.
     const cut = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r'), before.lastIndexOf(';'));
-    pieces.push(...tokens(before.slice(0, cut + 1)), ...tokens(before.slice(cut + 1)).filter((token) => token.includes('@')), match[1]!.trim());
+    pushAll(pushAll(pieces, tokens(before.slice(0, cut + 1))), tokens(before.slice(cut + 1)).filter((token) => token.includes('@'))).push(match[1]!.trim());
     last = match.index + match[0].length;
   }
-  pieces.push(...tokens(text.slice(last)));
+  pushAll(pieces, tokens(text.slice(last)));
   return pieces.filter(Boolean);
 }
 

@@ -1,5 +1,6 @@
 import { ToolError } from '../../registry.ts';
 import { locate, parseXml, XmlError, type XmlNode } from '../data/xml.ts';
+import { pushAll } from '../extremes.ts';
 
 // An XPath 1.0 engine over a small read-only tree built from the XML parser
 // in data/xml.ts. Names are matched as written: a name test "p:item" matches
@@ -644,7 +645,7 @@ export function evaluate(expr: Expr, ctx: Context): Value {
         for (const node of nodes) {
           let list = axisNodes(node, st.axis).filter((n) => matchesTest(n, st.test, st.axis));
           if (st.preds.length) list = applyPredicates(list, st.preds, ctx);
-          next.push(...list);
+          pushAll(next, list);
         }
         nodes = sortNodes(next);
       }

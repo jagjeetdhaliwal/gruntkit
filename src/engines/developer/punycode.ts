@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { codePoints } from '../extremes.ts';
 
 // Punycode (RFC 3492) and the xn-- labels of internationalised domain names (IDNA, RFC 5890/5891).
 
@@ -97,7 +98,7 @@ export function punyDecode(input: string): string {
     if (n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) throw new ToolError(`"${input}" decodes to an invalid code point`);
     output.splice(i++, 0, n);
   }
-  return String.fromCodePoint(...output);
+  return codePoints(output);
 }
 
 const DOTS = /[.。．｡]/;

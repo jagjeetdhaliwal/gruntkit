@@ -33,7 +33,15 @@ function startGrammar(): Worker {
     pending.delete(reply.id);
     if (reply.ok) { grammarReady = true; entry.resolve(reply.lints); }
     else if (!grammarReady) entry.reject(new UnsupportedError(`This tool needs Harper, which could not be loaded in this browser: ${reply.error}`));
-    else entry.reject(new ToolError(`Harper could not check this text: ${reply.error}`));
+    else {
+      // A failed check leaves Harper's WebAssembly instance broken (every later call fails), so
+      // this worker is ended and the next check starts a fresh one.
+      entry.reject(new ToolError(`Harper could not check this text (${reply.error.split('\n')[0]}); it has been restarted for the next check`));
+      if (grammarWorker === worker) grammarWorker = undefined;
+      worker.terminate();
+      for (const other of pending.values()) other.reject(new ToolError('Harper was restarted after a failure; try again'));
+      pending.clear();
+    }
   };
   worker.onerror = (event) => {
     event.preventDefault();

@@ -5,25 +5,28 @@ import { ToolError, type Engine } from '../../registry.ts';
 
 // ------------------------------------------------------------------ screen sizes
 
-interface Device { name: string; kind: 'phone' | 'tablet' | 'laptop' | 'desktop'; width: number; height: number; dpr: number }
+interface Device { name: string; kind: 'phone' | 'tablet' | 'laptop' | 'desktop'; width: number; height: number; dpr: number; panel?: [number, number] }
 
 // CSS-pixel screen sizes in portrait and device pixel ratios, as the makers' specifications give them
 // (cross-checked with the device list Playwright ships for its emulation). Laptops and desktops are the
 // common screen sizes rather than particular models, since their scaling is a user setting.
-const d = (name: string, kind: Device['kind'], width: number, height: number, dpr: number): Device => ({ name, kind, width, height, dpr });
+// `panel` is the screen's real resolution from the maker's specifications, where CSS size x pixel
+// ratio does not give it: Android ratios such as 2.625 are rounded, and the iPhone mini draws at
+// 1125x2436 and scales that down to its 1080x2340 panel. Elsewhere the product is the panel.
+const d = (name: string, kind: Device['kind'], width: number, height: number, dpr: number, panel?: [number, number]): Device => ({ name, kind, width, height, dpr, ...(panel ? { panel } : {}) });
 export const DEVICES: Device[] = [
   d('iPhone SE (2nd and 3rd gen)', 'phone', 375, 667, 2),
-  d('iPhone 12 mini, 13 mini', 'phone', 375, 812, 3),
+  d('iPhone 12 mini, 13 mini', 'phone', 375, 812, 3, [1080, 2340]),
   d('iPhone 12, 13, 14, 16e', 'phone', 390, 844, 3),
   d('iPhone 14 Plus', 'phone', 428, 926, 3),
   d('iPhone 14 Pro, 15, 15 Pro, 16', 'phone', 393, 852, 3),
   d('iPhone 14 Pro Max, 15 Plus, 15 Pro Max, 16 Plus', 'phone', 430, 932, 3),
   d('iPhone 16 Pro', 'phone', 402, 874, 3),
   d('iPhone 16 Pro Max', 'phone', 440, 956, 3),
-  d('Pixel 7, 8, 8a', 'phone', 412, 915, 2.625),
+  d('Pixel 7, 8, 8a', 'phone', 412, 915, 2.625, [1080, 2400]),
   d('Pixel 9', 'phone', 360, 808, 3),
-  d('Pixel 9 Pro', 'phone', 427, 952, 3),
-  d('Pixel 8 Pro, 9 Pro XL', 'phone', 448, 997, 3),
+  d('Pixel 9 Pro', 'phone', 427, 952, 3, [1280, 2856]),
+  d('Pixel 8 Pro, 9 Pro XL', 'phone', 448, 997, 3, [1344, 2992]),
   d('Galaxy S24', 'phone', 360, 780, 3),
   d('iPad mini (6th gen)', 'tablet', 744, 1133, 2),
   d('iPad (10th gen), iPad Air 11"', 'tablet', 820, 1180, 2),
@@ -56,7 +59,7 @@ export const screenSizes: Engine = {
     const list = DEVICES.filter((x) => (kind === 'all' || x.kind === kind) && (!query || x.name.toLowerCase().includes(query)));
     const set = BREAKPOINTS[breakpoints]!;
     const band = (width: number) => set.filter(([, min]) => width >= min).pop()?.[0] ?? (breakpoints === 'material' ? 'compact' : 'base (below sm)');
-    const rows = list.map((x) => ({ ...x, physical: `${Math.round(x.width * x.dpr)}x${Math.round(x.height * x.dpr)}`, breakpoint: band(x.width) }));
+    const rows = list.map(({ panel, ...x }) => ({ ...x, physical: panel ? `${panel[0]}x${panel[1]}` : `${Math.round(x.width * x.dpr)}x${Math.round(x.height * x.dpr)}`, breakpoint: band(x.width) }));
     const lines = [
       ...(rows.length ? rows.map((r) => `${r.name}: ${r.width}x${r.height} CSS px, ${r.dpr}x (${r.physical} pixels), ${breakpoints} ${r.breakpoint}`) : [`No device matches "${search}".`]),
       '',

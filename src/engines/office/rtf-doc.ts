@@ -5,6 +5,7 @@
 // lengths as numbers with pt, font names reduced to letters, digits, spaces and - _ . and quoted.
 
 import { formatCounter, type CounterKind } from './layout.ts';
+import { pushAll } from '../extremes.ts';
 
 export const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -312,7 +313,7 @@ export class RtfDocument {
         const previous = out[out.length - 1];
         if (cellDef.hmerge === 2 && previous) {
           previous.right = right;
-          previous.blocks.push(...cell.blocks);
+          pushAll(previous.blocks, cell.blocks);
         } else {
           out.push({ left, right, def: cellDef, blocks: cell.blocks.slice(), rowspan: 1, skip: false });
         }

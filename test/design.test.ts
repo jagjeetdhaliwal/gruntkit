@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getTool, runTool, ToolError } from '../src/index.ts';
+import { fixtures } from '../src/examples/fixtures.ts';
+import '../src/examples/index.ts';
+import { nodePlatform } from '../src/node/platform.ts';
 
 const call = async (id: string, args: Record<string, unknown> = {}) => runTool(getTool(id)!, args);
 const text = async (id: string, args: Record<string, unknown> = {}) => (await call(id, args)).text;
@@ -31,6 +34,8 @@ test('palette-generator: hue rotation and mixing', async () => {
   assert.equal(await text('palette-generator', { input: '#ff0000', scheme: 'square' }), '#ff0000\n#80ff00\n#00ffff\n#8000ff');
   assert.equal(await text('palette-generator', { input: '#336699', scheme: 'monochromatic', count: 2 }), '#112233\n#224466\n#336699\n#7799bb\n#bbccdd');
   assert.equal(await text('palette-generator', { input: '#000000', scheme: 'tints', count: 1 }), '#000000\n#808080');
+  // The 210-degree rotation's green is exactly 85.5 (85.49999999999999 in floating point): it rounds up.
+  assert.equal(await text('palette-generator', { input: '#2a9d8f', scheme: 'split-complementary' }), '#2a9d8f\n#9d2a72\n#9d562a');
   await assert.rejects(call('palette-generator', { input: '#000', scheme: 'tints', count: 0 }), ToolError);
 });
 
@@ -232,6 +237,55 @@ test('svg-inspector reports structure', async () => {
   assert.equal(d.embeddedImages, 1);
   assert.deepEqual(d.externalReferences, ['https://example.com/a.png']);
   await assert.rejects(call('svg-inspector', { input: 'not svg' }), ToolError);
+});
+
+test('svg-inspector: javascript: links, and colours, fonts and URLs set in CSS', async () => {
+  const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">${body}</svg>`;
+  for (const href of ['href="javascript:alert(1)"', 'xlink:href="JavaScript:x()"', 'href=" &#x6A;ava&#9;script:x()"', "href='&#106;avascript:x'", 'href="vbscript:x"']) {
+    assert.equal((await data('svg-inspector', { input: svg(`<a ${href}><rect/></a>`) })).hasScript, true, href);
+  }
+  assert.equal((await data('svg-inspector', { input: svg('<a href="https://example.com/javascript:x"><rect/></a>') })).hasScript, false);
+  const css = await data('svg-inspector', {
+    input: svg('<style>/* fill: #123 */ @import "https://a.example/x.css"; rect { fill: #F00 !important; font-family: Arial } @media print { g { stroke: blue } }'
+      + ' .p { fill: url(\'https://b.example/p.svg#g\') } .q { fill: url(#local) }</style><rect style="stroke: url(//c.example/s.svg); color: green"/>'),
+  });
+  assert.deepEqual(css.colors, ['#f00', 'blue', 'green']);
+  assert.deepEqual(css.fonts, ['Arial']);
+  assert.deepEqual(css.externalReferences, ['//c.example/s.svg', 'https://a.example/x.css', 'https://b.example/p.svg#g']);
+});
+
+test('flyer-maker: the classic header holds the headline and subheading; an overlong word is refused', async () => {
+  for (const args of [
+    { headline: 'Jazz Night — Live', paper: 'a3' },
+    { headline: 'Jazz Night — Live', subheading: 'An evening of standards with the trio, every Friday', paper: 'a3' },
+    { headline: 'Big Summer Garden Party Extravaganza Weekend', subheading: 'Food, music and games for all ages', paper: 'a5' },
+  ]) {
+    const svg = (await data('flyer-maker', { ...args, layout: 'classic' })).svg as string;
+    const header = Number(/<rect x="0" y="0" width="[\d.]+" height="([\d.]+)" fill="#db2777"/.exec(svg)![1]);
+    // Every white line of text (the headline and subheading) has its baseline inside the header,
+    // with room for the descenders.
+    for (const [, y, size] of svg.matchAll(/<text[^>]*y="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*fill="#ffffff"/g)) {
+      assert.ok(Number(y) + 0.25 * Number(size) <= header, `${args.headline}: text at ${y} below the header (${header})`);
+    }
+  }
+  await assert.rejects(call('flyer-maker', { headline: 'Pneumonoultramicroscopicsilicovolcanoconiosis-Festival-Weekend-Special' }), /too long to fit across the page/);
+  await assert.rejects(call('flyer-maker', { headline: 'Fair', details: `See ${'x'.repeat(200)}` }), /too long to fit across the page/);
+});
+
+test('screen-size-reference: real resolution is the panel, not rounded CSS size x pixel ratio', async () => {
+  // From the makers' specifications.
+  assert.match(await text('screen-size-reference', { search: 'Pixel 7' }), /\(1080x2400 pixels\)/);
+  assert.match(await text('screen-size-reference', { search: '12 mini' }), /\(1080x2340 pixels\)/);
+  assert.match(await text('screen-size-reference', { search: 'Pixel 9 Pro' }), /Pixel 9 Pro: .*\(1280x2856 pixels\)/);
+  assert.match(await text('screen-size-reference', { search: 'iPhone 16 Pro Max' }), /\(1320x2868 pixels\)/);
+  const devices = (await data('screen-size-reference', { search: 'Pixel 7' })).devices as Record<string, unknown>[];
+  assert.equal('panel' in devices[0]!, false);
+});
+
+test('text-to-svg: letter spacing is bounded, so the picture size stays finite', async () => {
+  const font = await fixtures['brand-font']!(await nodePlatform());
+  await assert.rejects(call('text-to-svg', { input: 'AB', font, letterSpacing: 1e308 }), /letterSpacing must be a number from -1000 to 1000/);
+  assert.match((await call('text-to-svg', { input: 'AB', font, size: 100, letterSpacing: -1000 })).text, /viewBox="0 0 \d+ 100"/);
 });
 
 test('qr-generator: module matrix of a known symbol', async () => {

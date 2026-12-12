@@ -359,6 +359,19 @@ test('meme-generator, add-caption and add-text-to-image', async () => {
   await assert.rejects(call('add-text-to-image', { input, text: 'Hi', color: 'reddish' }), ToolError);
 });
 
+test('text on images: a 100,000-character word is split quickly, and text taller than the image is refused', async () => {
+  const input = await flat('cat.png', 200, 120, '#ffffff');
+  const word = 'abcdefghij'.repeat(10_000);
+  const started = Date.now();
+  await assert.rejects(call('meme-generator', { input, topText: word }), /taller than the 200x120 image/);
+  await assert.rejects(call('add-text-to-image', { input, text: word }), /taller than the 200x120 image/);
+  assert.ok(Date.now() - started < 5_000, `took ${Date.now() - started} ms`);
+  // A word too wide for one line is still split into full-width pieces.
+  const split = await data('add-text-to-image', { input, text: 'W'.repeat(20), fontSize: 20 });
+  assert.ok(split.lines.length >= 2);
+  assert.equal(split.lines.join(''), 'W'.repeat(20));
+});
+
 test('code-to-image: panel on a backdrop, scaled', async () => {
   const code = 'function add(a, b) {\n\treturn a + b;\n}';
   const one = await only('code-to-image', { input: code, scale: 1, background: '#ff0000' });

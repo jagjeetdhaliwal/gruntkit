@@ -81,7 +81,7 @@ export function parseColor(text: string, label = 'colour'): Rgba {
   return { ...hslToRgb(h, unit(tokens[1]!), unit(tokens[2]!)), a };
 }
 
-const hexPair = (value: number) => Math.round(clamp(value, 0, 255)).toString(16).padStart(2, '0');
+const hexPair = (value: number) => round(clamp(value, 0, 255)).toString(16).padStart(2, '0');
 
 /** `#rrggbb`, or `#rrggbbaa` when the colour is not opaque. */
 export const toHex = (c: Rgba): string => `#${hexPair(c.r)}${hexPair(c.g)}${hexPair(c.b)}${c.a < 1 ? hexPair(c.a * 255) : ''}`;

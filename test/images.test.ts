@@ -807,3 +807,21 @@ test('image-compress-to-size steps the picture down 10% at a time when quality 3
   // maxKb counts 1000 bytes, minKb 1024: a range of 1 to 1 KB is empty and rejected.
   await assert.rejects(call('image-compress-to-size', { input: noisy, maxKb: 1, minKb: 1 }), ToolError);
 });
+
+test('image safety: header bombs and cut-short PNGs are refused before decoding', async () => {
+  const { checkImageBytes } = await import('../src/engines/image-safety.ts');
+  const surface = graphics.create(4, 3);
+  surface.context.fillStyle = '#ff0000';
+  surface.context.fillRect(0, 0, 4, 3);
+  const png = await graphics.encode(surface, 'png');
+  checkImageBytes(png);
+  assert.throws(() => checkImageBytes(png.subarray(0, Math.floor(png.length / 2)), 'half.png'), /half\.png is a damaged PNG: it is cut short/);
+  // The same PNG with its header changed to claim 60000 x 60000 pixels.
+  const bomb = Uint8Array.from(png);
+  new DataView(bomb.buffer).setUint32(16, 60000);
+  new DataView(bomb.buffer).setUint32(20, 60000);
+  assert.throws(() => checkImageBytes(bomb, 'bomb.png'), /bomb\.png is 60000 x 60000 pixels by its header/);
+  await assert.rejects(graphics.decode(bomb), /60000 x 60000/);
+  const half: FileData = { name: 'half.png', type: 'image/png', bytes: png.subarray(0, 40) };
+  await assert.rejects(runTool(getTool('images-to-pdf')!, { inputs: [half] }, platform), /damaged PNG/);
+});

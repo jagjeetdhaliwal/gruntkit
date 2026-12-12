@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { isObject, parseJson } from './json-tools.ts';
+import { pushAll } from '../extremes.ts';
 
 // JSONPath as defined by RFC 9535, without filter selectors (`?...`) and
 // function extensions, which are rejected rather than approximated.
@@ -138,7 +139,7 @@ function select(node: Node, selector: Selector, out: Node[]): void {
       if (isObject(value) && Object.hasOwn(value, selector.name)) out.push({ value: value[selector.name], path: node.path + normalName(selector.name) });
       return;
     case 'wildcard':
-      out.push(...children(node));
+      pushAll(out, children(node));
       return;
     case 'index': {
       if (!Array.isArray(value)) return;

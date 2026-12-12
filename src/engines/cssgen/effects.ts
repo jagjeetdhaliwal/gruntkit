@@ -1,5 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { num, parseColor, randomSource, toHex, type Rgba } from '../design/util.ts';
+import { num, parseColor, randomSource, round, toHex, type Rgba } from '../design/util.ts';
 import { cssPreview, escapeXml, rule } from './preview.ts';
 
 // Generators for single CSS effects: shapes, motion, loaders, text fills,
@@ -229,7 +229,7 @@ export const cssLoader: Engine = {
     if (!(speed >= 100 && speed <= 10000)) throw new ToolError('speed must be from 100 to 10000 milliseconds');
     const c = colour(color, 'color');
     const rgba = parseColor(c);
-    const faint = `rgba(${Math.round(rgba.r)}, ${Math.round(rgba.g)}, ${Math.round(rgba.b)}, 0.2)`;
+    const faint = `rgba(${round(rgba.r)}, ${round(rgba.g)}, ${round(rgba.b)}, 0.2)`;
     const s = Math.round(size);
     const t = `${num(speed / 1000, 3)}s`;
     const border = Math.max(2, Math.round(s / 8));

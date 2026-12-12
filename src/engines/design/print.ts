@@ -328,22 +328,36 @@ export const flyer: Engine = {
     const fg = bold ? '#ffffff' : '#111827';
     const margin = 48 * k;
     const room = pw - 2 * margin;
+    const classic = args.layout === 'classic';
     if (bold) s.rect(0, 0, pw, ph, accent);
     let y = margin;
-    if (args.layout === 'classic') { s.rect(0, 0, pw, ph * 0.36, accent); y = margin; }
-    // Headline: as large as fits, wrapped onto at most three lines.
+    // The subheading is set on one line, as large as fits up to 28 pt.
+    const sub = subheading ? Math.min(28 * k, s.fit(subheading, 28 * k, room)) : 0;
+    const subLines = subheading ? s.wrap(subheading, sub, room) : [];
+    // In the classic layout the white headline and subheading sit on the colour header, so they
+    // must end above its foot: where the lowest letters reach, with the descent of the last line.
+    const headerFoot = ph * 0.36 - 16 * k;
+    const textFoot = (size: number, count: number) => subLines.length
+      ? margin + size * 0.85 + count * size * 0.98 + sub * 0.3 + (subLines.length - 1) * sub * 1.25 + sub * 0.25
+      : margin + size * 0.85 + (count - 1) * size * 0.98 + size * 0.2;
+    // Headline: as large as fits, wrapped onto at most three lines (and, in classic, inside the header).
     let size = 96 * k;
     let lines = s.wrap(headline!.toUpperCase(), size, room, 'bold');
-    while ((lines.length > 3 || lines.some((l) => s.width(l, size, 'bold') > room)) && size > 18 * k) { size -= 2 * k; lines = s.wrap(headline!.toUpperCase(), size, room, 'bold'); }
-    const headColor = args.layout === 'minimal' ? accent : args.layout === 'classic' ? '#ffffff' : fg;
+    const tooBig = () => lines.length > 3 || lines.some((l) => s.width(l, size, 'bold') > room) || (classic && textFoot(size, lines.length) > headerFoot);
+    while (tooBig() && size > 18 * k) { size -= 2 * k; lines = s.wrap(headline!.toUpperCase(), size, room, 'bold'); }
+    const wide = lines.find((l) => s.width(l, size, 'bold') > room);
+    if (wide) throw new ToolError(`The headline word "${wide.split(' ').find((word) => s.width(word, size, 'bold') > room) ?? wide}" is too long to fit across the page even at ${num(size, 1)} pt; shorten it, break it with a space or choose a bigger paper size`);
+    // When even the smallest headline does not fit, the header grows to hold it.
+    const headerHeight = classic ? Math.max(ph * 0.36, textFoot(size, lines.length) + 16 * k) : 0;
+    if (classic) s.rect(0, 0, pw, headerHeight, accent);
+    const headColor = args.layout === 'minimal' ? accent : classic ? '#ffffff' : fg;
     y += size * 0.85;
     for (const line of lines) { s.text(line, margin, y, size, headColor, 'bold'); y += size * 0.98; }
     if (subheading) {
-      const sub = Math.min(28 * k, s.fit(subheading, 28 * k, room));
       y += sub * 0.3;
-      for (const line of s.wrap(subheading, sub, room)) { s.text(line, margin, y, sub, args.layout === 'classic' ? '#ffffff' : fg); y += sub * 1.25; }
+      for (const line of subLines) { s.text(line, margin, y, sub, classic ? '#ffffff' : fg); y += sub * 1.25; }
     }
-    y = Math.max(y + 30 * k, args.layout === 'classic' ? ph * 0.36 + 50 * k : y);
+    y = Math.max(y + 30 * k, classic ? headerHeight + 50 * k : y);
     const facts = [when, where].filter(Boolean) as string[];
     for (const fact of facts) {
       const fs = Math.min(24 * k, s.fit(fact, 24 * k, room - 18 * k, 'bold'));
@@ -356,6 +370,7 @@ export const flyer: Engine = {
       const ds = 15 * k;
       for (const line of s.wrap(details, ds, room)) {
         if (y > ph - margin - 70 * k) throw new ToolError('The details do not fit on the page; shorten them or choose a bigger paper size');
+        if (s.width(line, ds, 'regular') > room) throw new ToolError(`The word "${line}" in the details is too long to fit across the page; shorten it, break it with a space or choose a bigger paper size`);
         s.text(line, margin, y, ds, fg); y += ds * 1.45;
       }
     }
