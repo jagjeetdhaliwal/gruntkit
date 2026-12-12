@@ -1,0 +1,188 @@
+{
+ "tool": "html-to-pdf",
+ "testedBy": "pdf convert/read tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "headings, paragraph, list, link, entities",
+   "args": {
+    "input": "<h1>Main</h1><p>Hello &amp; welcome &eacute;t&eacute; &#8364;5</p><ul><li>one<li>two</ul><a href=\"https://example.org\">site</a>"
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 1,
+     "pdfText": [
+      "Main",
+      "Hello & welcome été €5",
+      "one",
+      "two",
+      "site",
+      "https://example.org"
+     ]
+    }
+   },
+   "source": "HTML 5 named character references; description: implied </li>, link text then address"
+  },
+  {
+   "id": "n-table",
+   "kind": "normal",
+   "title": "table with header and colspan",
+   "args": {
+    "input": "<table><tr><th>A</th><th>B</th></tr><tr><td colspan=2>wide</td></tr><tr><td>1</td><td>2</td></tr></table>"
+   },
+   "expect": {
+    "files": {
+     "pdfText": [
+      "A",
+      "B",
+      "wide",
+      "1",
+      "2"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-title-from-html",
+   "kind": "normal",
+   "title": "title from <title>",
+   "args": {
+    "input": "<html><head><title>Page T</title></head><body>x</body></html>"
+   },
+   "then": {
+    "tool": "pdf-inspector",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "info": {
+       "title": "Page T"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "e-ignored",
+   "kind": "edge",
+   "title": "script, style and hidden elements leave no text",
+   "args": {
+    "input": "<style>p{}</style><script>alert(\"BAD1\")</script><p hidden>BAD2</p><p>kept</p><template>BAD3</template>"
+   },
+   "expect": {
+    "files": {
+     "pdfText": [
+      "kept"
+     ],
+     "pdfTextAbsent": [
+      "BAD1",
+      "BAD2",
+      "BAD3",
+      "p{}"
+     ]
+    }
+   },
+   "source": "description: ignored elements"
+  },
+  {
+   "id": "e-remote-img",
+   "kind": "edge",
+   "title": "a remote image becomes its alt text and is never fetched",
+   "args": {
+    "input": "<img src=\"https://example.com/x.png\" alt=\"logo here\">"
+   },
+   "expect": {
+    "files": {
+     "pdfText": [
+      "[image: logo here]"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-data-img",
+   "kind": "edge",
+   "title": "a data: PNG image is embedded",
+   "args": {
+    "input": "<p>pic</p><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAACWCAIAAADrOSKFAAABuUlEQVR4nO3VMREAMAwDsST8ObcwfpEIePrzvgFKl64DIoSaJ4SYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQoiJEGIihJgIISZCiIkQYiKEmAghJkKIiRBiIoSYCCEmQpjWB3OAAivmn2ZMAAAAAElFTkSuQmCC\" width=\"30\" height=\"15\">"
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 1
+    }
+   }
+  },
+  {
+   "id": "e-nested-tables",
+   "kind": "edge",
+   "title": "tables nested 12 deep (beyond the 8 levels laid out)",
+   "args": {
+    "input": "<table><tr><td><table><tr><td><table><tr><td><table><tr><td><table><tr><td><table><tr><td><table><tr><td><table><tr><td><table><tr><td><table><tr><td><table><tr><td><table><tr><td>deep</td></tr></table></td></tr></table></td></tr></table></td></tr></table></td></tr></table></td></tr></table></td></tr></table></td></tr></table></td></tr></table></td></tr></table></td></tr></table></td></tr></table>"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-pagebreak",
+   "kind": "edge",
+   "title": "page-break-before",
+   "args": {
+    "input": "<p>a</p><p style=\"page-break-before: always\">b</p>"
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 2
+    }
+   },
+   "source": "CSS 2.1 page-break-before"
+  },
+  {
+   "id": "e-numeric-entities",
+   "kind": "edge",
+   "title": "hex and decimal references, and an undefined one",
+   "args": {
+    "input": "<p>&#x41;&#66;&notanentity;</p>"
+   },
+   "expect": {
+    "files": {
+     "pdfText": [
+      "AB&notanentity;"
+     ]
+    }
+   },
+   "source": "HTML 5 tokenizer: unknown named references stay as text"
+  },
+  {
+   "id": "b-unclosed-deep",
+   "kind": "breaking",
+   "title": "20000 unclosed <div>",
+   "args": {
+    "input": {
+     "repeat": "<div>",
+     "times": 20000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-cjk",
+   "kind": "breaking",
+   "title": "Chinese text",
+   "args": {
+    "input": "<p>中文</p>"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-svg-only",
+   "kind": "breaking",
+   "title": "inline SVG only (ignored): nothing to lay out",
+   "args": {
+    "input": "<svg><text>X</text></svg>"
+   },
+   "outcome": "either"
+  }
+ ]
+}

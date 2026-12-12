@@ -1,0 +1,201 @@
+{
+ "tool": "ods-to-pdf",
+ "testedBy": "pdf convert/read tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Inputs built by hand with zipfile.",
+ "cases": [
+  {
+   "id": "n-main",
+   "kind": "normal",
+   "title": "two sheets, display text of numbers, merged cell",
+   "args": {
+    "input": {
+     "file": {
+      "name": "budget.ods",
+      "base64": "UEsDBBQAAAAAAAAAIQCFbDmKLgAAAC4AAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnNwcmVhZHNoZWV0UEsDBBQAAAAIAAAAIQDRr5gOtgAAAHABAAAVAAAATUVUQS1JTkYvbWFuaWZlc3QueG1sjZDRCsIwDEV/ZeR9q+KLlFXf/AL9gNJmWmjTsmZj+3ur4JyI4FtCcu+5SXucgq9G7LOLpGDbbKBCMtE6uiq4nE/1Ho6HNmhyHWaWr6IqMspLq2DoSUadXZakA2bJRsaEZKMZAhLLz335BC3dir+DFa1zHuui7uf3bjd4XyfNNwViZRHQOl3znFCBTsk7o7lYipFs88zVrOM0OfWobb4hMoj/iSYSP+Tlmh9sxonFY1xcxdfbDndQSwMEFAAAAAgAAAAhANYAUw2+AQAACAcAAAsAAABjb250ZW50LnhtbMVV226jMBD9FWRp3wrOZSttLKDSrlRpH1Yrtbsf4OCBohoPsoeQ/H0NSVNIm4pepL4AnjnHM2fGY+KrbaWDDVhXoknYPJqxAEyGqjRFwv7/uw5/sKs0xjwvMxAKs6YCQ2GGhvw78GTjxN6bsMYagdKVThhZgROUCazBPLLEEC36UHsLwZamsjvsiCvXenLoHjxkO9pNZ/fgITvHqdSt02GOvmxVLak8SWKrS3OfsDuiWnDetm3ULiO0BZ+vViveex+hysp2aswO67s4krspJovdFM/SPXRucFqW7Hg2ZENYeXQW9nVyaczPeg6ONardceFqC1K5OwBK432j+mew/+5yTdjPRhVAbAQILbZjQwZaH5OVuoGQdrVnO7K+IB27O0R1+pugivlh4T9Otnjfpr/Q0aub8ldzf7eYG9+7D4vJNUpiI49v82L5Pbp8ijS/6A2zr1B5jag+rLIGm/lqyQJOpc6ixUDo4vLbp2s8nOamWoP1A6abyrjQ1dIYUAlbsClF+AO2ABXkiAR2QjUy9CMLKnzy8JeSH1rOj+At+MtfBbfdoH7WIP41ehd04DeWe5wxf+km4aO7hp/5kaUPUEsBAhQDFAAAAAAAAAAhAIVsOYouAAAALgAAAAgAAAAAAAAAAAAAAIABAAAAAG1pbWV0eXBlUEsBAhQDFAAAAAgAAAAhANGvmA62AAAAcAEAABUAAAAAAAAAAAAAAIABVAAAAE1FVEEtSU5GL21hbmlmZXN0LnhtbFBLAQIUAxQAAAAIAAAAIQDWAFMNvgEAAAgHAAALAAAAAAAAAAAAAACAAT0BAABjb250ZW50LnhtbFBLBQYAAAAAAwADALIAAAAkAwAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 2,
+     "pdfText": [
+      "Budget",
+      "Rent",
+      "1,234.50",
+      "25%",
+      "Merged footer",
+      "Second Sheet",
+      "Only cell"
+     ]
+    },
+    "data": {
+     "sheets": [
+      {
+       "name": "Budget",
+       "rows": 4,
+       "columns": 2
+      },
+      {
+       "name": "Second Sheet",
+       "rows": 1,
+       "columns": 1
+      }
+     ]
+    }
+   },
+   "source": "content.xml written by hand; text:p holds the displayed text"
+  },
+  {
+   "id": "n-select",
+   "kind": "normal",
+   "title": "only \"Second Sheet\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "budget.ods",
+      "base64": "UEsDBBQAAAAAAAAAIQCFbDmKLgAAAC4AAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnNwcmVhZHNoZWV0UEsDBBQAAAAIAAAAIQDRr5gOtgAAAHABAAAVAAAATUVUQS1JTkYvbWFuaWZlc3QueG1sjZDRCsIwDEV/ZeR9q+KLlFXf/AL9gNJmWmjTsmZj+3ur4JyI4FtCcu+5SXucgq9G7LOLpGDbbKBCMtE6uiq4nE/1Ho6HNmhyHWaWr6IqMspLq2DoSUadXZakA2bJRsaEZKMZAhLLz335BC3dir+DFa1zHuui7uf3bjd4XyfNNwViZRHQOl3znFCBTsk7o7lYipFs88zVrOM0OfWobb4hMoj/iSYSP+Tlmh9sxonFY1xcxdfbDndQSwMEFAAAAAgAAAAhANYAUw2+AQAACAcAAAsAAABjb250ZW50LnhtbMVV226jMBD9FWRp3wrOZSttLKDSrlRpH1Yrtbsf4OCBohoPsoeQ/H0NSVNIm4pepL4AnjnHM2fGY+KrbaWDDVhXoknYPJqxAEyGqjRFwv7/uw5/sKs0xjwvMxAKs6YCQ2GGhvw78GTjxN6bsMYagdKVThhZgROUCazBPLLEEC36UHsLwZamsjvsiCvXenLoHjxkO9pNZ/fgITvHqdSt02GOvmxVLak8SWKrS3OfsDuiWnDetm3ULiO0BZ+vViveex+hysp2aswO67s4krspJovdFM/SPXRucFqW7Hg2ZENYeXQW9nVyaczPeg6ONardceFqC1K5OwBK432j+mew/+5yTdjPRhVAbAQILbZjQwZaH5OVuoGQdrVnO7K+IB27O0R1+pugivlh4T9Otnjfpr/Q0aub8ldzf7eYG9+7D4vJNUpiI49v82L5Pbp8ijS/6A2zr1B5jag+rLIGm/lqyQJOpc6ixUDo4vLbp2s8nOamWoP1A6abyrjQ1dIYUAlbsClF+AO2ABXkiAR2QjUy9CMLKnzy8JeSH1rOj+At+MtfBbfdoH7WIP41ehd04DeWe5wxf+km4aO7hp/5kaUPUEsBAhQDFAAAAAAAAAAhAIVsOYouAAAALgAAAAgAAAAAAAAAAAAAAIABAAAAAG1pbWV0eXBlUEsBAhQDFAAAAAgAAAAhANGvmA62AAAAcAEAABUAAAAAAAAAAAAAAIABVAAAAE1FVEEtSU5GL21hbmlmZXN0LnhtbFBLAQIUAxQAAAAIAAAAIQDWAFMNvgEAAAgHAAALAAAAAAAAAAAAAACAAT0BAABjb250ZW50LnhtbFBLBQYAAAAAAwADALIAAAAkAwAAAAA="
+     }
+    },
+    "sheets": "Second Sheet"
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 1,
+     "pdfTextAbsent": [
+      "Rent"
+     ]
+    },
+    "data": {
+     "sheets": [
+      {
+       "name": "Second Sheet"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-landscape",
+   "kind": "normal",
+   "title": "landscape A4 by default",
+   "args": {
+    "input": {
+     "file": {
+      "name": "budget.ods",
+      "base64": "UEsDBBQAAAAAAAAAIQCFbDmKLgAAAC4AAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnNwcmVhZHNoZWV0UEsDBBQAAAAIAAAAIQDRr5gOtgAAAHABAAAVAAAATUVUQS1JTkYvbWFuaWZlc3QueG1sjZDRCsIwDEV/ZeR9q+KLlFXf/AL9gNJmWmjTsmZj+3ur4JyI4FtCcu+5SXucgq9G7LOLpGDbbKBCMtE6uiq4nE/1Ho6HNmhyHWaWr6IqMspLq2DoSUadXZakA2bJRsaEZKMZAhLLz335BC3dir+DFa1zHuui7uf3bjd4XyfNNwViZRHQOl3znFCBTsk7o7lYipFs88zVrOM0OfWobb4hMoj/iSYSP+Tlmh9sxonFY1xcxdfbDndQSwMEFAAAAAgAAAAhANYAUw2+AQAACAcAAAsAAABjb250ZW50LnhtbMVV226jMBD9FWRp3wrOZSttLKDSrlRpH1Yrtbsf4OCBohoPsoeQ/H0NSVNIm4pepL4AnjnHM2fGY+KrbaWDDVhXoknYPJqxAEyGqjRFwv7/uw5/sKs0xjwvMxAKs6YCQ2GGhvw78GTjxN6bsMYagdKVThhZgROUCazBPLLEEC36UHsLwZamsjvsiCvXenLoHjxkO9pNZ/fgITvHqdSt02GOvmxVLak8SWKrS3OfsDuiWnDetm3ULiO0BZ+vViveex+hysp2aswO67s4krspJovdFM/SPXRucFqW7Hg2ZENYeXQW9nVyaczPeg6ONardceFqC1K5OwBK432j+mew/+5yTdjPRhVAbAQILbZjQwZaH5OVuoGQdrVnO7K+IB27O0R1+pugivlh4T9Otnjfpr/Q0aub8ldzf7eYG9+7D4vJNUpiI49v82L5Pbp8ijS/6A2zr1B5jag+rLIGm/lqyQJOpc6ixUDo4vLbp2s8nOamWoP1A6abyrjQ1dIYUAlbsClF+AO2ABXkiAR2QjUy9CMLKnzy8JeSH1rOj+At+MtfBbfdoH7WIP41ehd04DeWe5wxf+km4aO7hp/5kaUPUEsBAhQDFAAAAAAAAAAhAIVsOYouAAAALgAAAAgAAAAAAAAAAAAAAIABAAAAAG1pbWV0eXBlUEsBAhQDFAAAAAgAAAAhANGvmA62AAAAcAEAABUAAAAAAAAAAAAAAIABVAAAAE1FVEEtSU5GL21hbmlmZXN0LnhtbFBLAQIUAxQAAAAIAAAAIQDWAFMNvgEAAAgHAAALAAAAAAAAAAAAAACAAT0BAABjb250ZW50LnhtbFBLBQYAAAAAAwADALIAAAAkAwAAAAA="
+     }
+    }
+   },
+   "then": {
+    "tool": "pdf-page-dimensions",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "pages": [
+       {
+        "width": 841.89,
+        "height": 595.28
+       },
+       {
+        "width": 841.89,
+        "height": 595.28
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-repeated",
+   "kind": "edge",
+   "title": "a row repeated 1,048,575 times and 16,383 empty columns (as LibreOffice saves)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "big.ods",
+      "base64": "UEsDBBQAAAAAAAAAIQCFbDmKLgAAAC4AAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnNwcmVhZHNoZWV0UEsDBBQAAAAIAAAAIQDRr5gOtgAAAHABAAAVAAAATUVUQS1JTkYvbWFuaWZlc3QueG1sjZDRCsIwDEV/ZeR9q+KLlFXf/AL9gNJmWmjTsmZj+3ur4JyI4FtCcu+5SXucgq9G7LOLpGDbbKBCMtE6uiq4nE/1Ho6HNmhyHWaWr6IqMspLq2DoSUadXZakA2bJRsaEZKMZAhLLz335BC3dir+DFa1zHuui7uf3bjd4XyfNNwViZRHQOl3znFCBTsk7o7lYipFs88zVrOM0OfWobb4hMoj/iSYSP+Tlmh9sxonFY1xcxdfbDndQSwMEFAAAAAgAAAAhALXvJp9cAQAALwQAAAsAAABjb250ZW50LnhtbJ1TW26DMBC8CvK/40QkbWIBUfvRE7QHcGAhqH4g2wRy+5pHUpyHhPIDy+7M7njWRPtW8OAE2pRKxmi1WKIAZKqyUhYx+vn+wlu0TyKV52UKNFNpLUBanCpp3TtwZGnoUI1RrSVVzJSGSibAUJtSVYG8sOgUTftRQ8ZCa+eyO6zHZQc+e3QPnrKNPc9n9+ApO1dzqa3hOFfONlExW96IaHkpf2N0tLaihDRNs2jChdIFWe12O9JXL9BMs2buzA7rtugd91TMPuypuJM7bm5yW0J0vRustko4dIp7n0wSkaeVsXBQ2fn6YSoNLDNHAJtEw6L6ZzDEndYYfZYF8qpYq8ZPpMD5VSnjNWB7rhzVWO3c6NjdDaqSj1VExtAFNw0etBxl1OIA2jnDayEN1lABs5A5L97CbYjITa87dS7hd3IJr81yvd28b9BrAtaPBUwz/2vxDCfeSsiT/z35A1BLAQIUAxQAAAAAAAAAIQCFbDmKLgAAAC4AAAAIAAAAAAAAAAAAAACAAQAAAABtaW1ldHlwZVBLAQIUAxQAAAAIAAAAIQDRr5gOtgAAAHABAAAVAAAAAAAAAAAAAACAAVQAAABNRVRBLUlORi9tYW5pZmVzdC54bWxQSwECFAMUAAAACAAAACEAte8mn1wBAAAvBAAACwAAAAAAAAAAAAAAgAE9AQAAY29udGVudC54bWxQSwUGAAAAAAMAAwCyAAAAwgIAAAAA"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 1,
+     "pdfText": [
+      "A1"
+     ]
+    }
+   },
+   "source": "OpenDocument table:number-rows-repeated; empty trailing cells are not content",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-fixture",
+   "kind": "edge",
+   "title": "fixture people.ods",
+   "args": {
+    "input": {
+     "fixture": "ods-people"
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-unknown-sheet",
+   "kind": "edge",
+   "title": "a sheet name that does not exist",
+   "args": {
+    "input": {
+     "file": {
+      "name": "budget.ods",
+      "base64": "UEsDBBQAAAAAAAAAIQCFbDmKLgAAAC4AAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnNwcmVhZHNoZWV0UEsDBBQAAAAIAAAAIQDRr5gOtgAAAHABAAAVAAAATUVUQS1JTkYvbWFuaWZlc3QueG1sjZDRCsIwDEV/ZeR9q+KLlFXf/AL9gNJmWmjTsmZj+3ur4JyI4FtCcu+5SXucgq9G7LOLpGDbbKBCMtE6uiq4nE/1Ho6HNmhyHWaWr6IqMspLq2DoSUadXZakA2bJRsaEZKMZAhLLz335BC3dir+DFa1zHuui7uf3bjd4XyfNNwViZRHQOl3znFCBTsk7o7lYipFs88zVrOM0OfWobb4hMoj/iSYSP+Tlmh9sxonFY1xcxdfbDndQSwMEFAAAAAgAAAAhANYAUw2+AQAACAcAAAsAAABjb250ZW50LnhtbMVV226jMBD9FWRp3wrOZSttLKDSrlRpH1Yrtbsf4OCBohoPsoeQ/H0NSVNIm4pepL4AnjnHM2fGY+KrbaWDDVhXoknYPJqxAEyGqjRFwv7/uw5/sKs0xjwvMxAKs6YCQ2GGhvw78GTjxN6bsMYagdKVThhZgROUCazBPLLEEC36UHsLwZamsjvsiCvXenLoHjxkO9pNZ/fgITvHqdSt02GOvmxVLak8SWKrS3OfsDuiWnDetm3ULiO0BZ+vViveex+hysp2aswO67s4krspJovdFM/SPXRucFqW7Hg2ZENYeXQW9nVyaczPeg6ONardceFqC1K5OwBK432j+mew/+5yTdjPRhVAbAQILbZjQwZaH5OVuoGQdrVnO7K+IB27O0R1+pugivlh4T9Otnjfpr/Q0aub8ldzf7eYG9+7D4vJNUpiI49v82L5Pbp8ijS/6A2zr1B5jag+rLIGm/lqyQJOpc6ixUDo4vLbp2s8nOamWoP1A6abyrjQ1dIYUAlbsClF+AO2ABXkiAR2QjUy9CMLKnzy8JeSH1rOj+At+MtfBbfdoH7WIP41ehd04DeWe5wxf+km4aO7hp/5kaUPUEsBAhQDFAAAAAAAAAAhAIVsOYouAAAALgAAAAgAAAAAAAAAAAAAAIABAAAAAG1pbWV0eXBlUEsBAhQDFAAAAAgAAAAhANGvmA62AAAAcAEAABUAAAAAAAAAAAAAAIABVAAAAE1FVEEtSU5GL21hbmlmZXN0LnhtbFBLAQIUAxQAAAAIAAAAIQDWAFMNvgEAAAgHAAALAAAAAAAAAAAAAACAAT0BAABjb250ZW50LnhtbFBLBQYAAAAAAwADALIAAAAkAwAAAAA="
+     }
+    },
+    "sheets": "Nope"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-odt-as-ods",
+   "kind": "breaking",
+   "title": "a text document given as spreadsheet",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.ods",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQCLbiaKIwIAAKEGAAALAAAAY29udGVudC54bWydVcGSmzAM/RWP78RNc2kY8M72sLdMD017d0AknjU2g0VI/r7GJqxJJlvaC8bSe/ITkkz2cqkVOUNrpdE5Xa++UAK6MKXUx5z+2r8l3+gLz0xVyQLS0hRdDRqTwmh0K3FkbdPgzWnX6tQIK22qRQ02xSI1DegbK43RqT8qWBAuuJQ9YGdccVCLj/bgmG3xupztwTG7MkupF6uSyrjPVjcC5Z2Ii5L6PacnxCZlrO/7Vb9ZmfbI1tvtlnnvDVq2ol965oB1VZylez4uTvZ8fJA7Vi7qlg2dekN0aGqHLhL/nSzP2FPP6DiY8jpthsLyzJf3RPxiOnS5Q6LgDMqdRvkOAF1KZCd1h2AzFuAjreGv6LqyBLCkBiRGk53Rpbiugl8bhBBZljnVa0omc1IoYW1OK2Nw2FOeRT6JTr3RfD0eOLdGyJDQTQy5RSODfTWSGx5HCYwPA/9A+VVJi9FrIhHq6YQ32VokjZEa74Pfgx/JP8ENcflXNotl+PHxTxLehw7K6X5NZ07XOKqr9Q3T1QdoR5tNWmhAILgKfKVsTmtNfxcHlJoE/+g1tLHSR+Az6l7Y90+Z7FMZn+t61fr/VH3vyiPgP+qKLVOk39JKJGEniL8xUrw2rjRW1o0COtpOLVThorHupoGLGJz+qqHcdC1xUWDUIzhB42dn3pCucRpRuGsjbG2YoSKnG1dNN3zB7OQx7h4HKKP8ZpPOZpcAe/KH4X8AUEsBAhQDFAAAAAAAAAAhAF7GMgwnAAAAJwAAAAgAAAAAAAAAAAAAAIABAAAAAG1pbWV0eXBlUEsBAhQDFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAAAAAAAAAAAAAIABTQAAAE1FVEEtSU5GL21hbmlmZXN0LnhtbFBLAQIUAxQAAAAIAAAAIQCLbiaKIwIAAKEGAAALAAAAAAAAAAAAAACAATIBAABjb250ZW50LnhtbFBLBQYAAAAAAwADALIAAAB+AwAAAAA="
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-not-zip",
+   "kind": "breaking",
+   "title": "plain text named .ods",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.ods",
+      "text": "a,b"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "cut in half",
+   "args": {
+    "input": {
+     "fromFixture": "ods",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

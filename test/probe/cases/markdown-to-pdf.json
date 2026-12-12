@@ -1,0 +1,194 @@
+{
+ "tool": "markdown-to-pdf",
+ "testedBy": "pdf convert/read tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Page size checked with pdf-page-dimensions in a then step.",
+ "cases": [
+  {
+   "id": "n-features",
+   "kind": "normal",
+   "title": "heading, emphasis, lists, quote, code, link, rule",
+   "args": {
+    "input": "# Title\n\nSome **bold** and *italic* and `code`.\n\n- one\n- two\n  - nested\n\n1. first\n2. second\n\n> quoted\n\n```\nfenced code\n```\n\n[link](https://example.com)\n\n---\n"
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 1,
+     "pdfText": [
+      "Title",
+      "bold",
+      "italic",
+      "code",
+      "one",
+      "nested",
+      "first",
+      "quoted",
+      "fenced code",
+      "link",
+      "https://example.com"
+     ]
+    }
+   },
+   "source": "CommonMark 0.31 spec; description: links shown as text followed by the URL"
+  },
+  {
+   "id": "n-no-markers",
+   "kind": "normal",
+   "title": "emphasis markers are not printed",
+   "args": {
+    "input": "Some **bold** text"
+   },
+   "expect": {
+    "files": {
+     "pdfTextAbsent": [
+      "**"
+     ]
+    }
+   },
+   "source": "CommonMark emphasis"
+  },
+  {
+   "id": "n-title",
+   "kind": "normal",
+   "title": "title in metadata, letter landscape",
+   "args": {
+    "input": "# H",
+    "title": "Doc T",
+    "pageSize": "letter",
+    "orientation": "landscape"
+   },
+   "then": {
+    "tool": "pdf-inspector",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "info": {
+       "title": "Doc T"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "n-letter-landscape",
+   "kind": "normal",
+   "title": "Letter landscape page size",
+   "args": {
+    "input": "# H",
+    "pageSize": "letter",
+    "orientation": "landscape"
+   },
+   "then": {
+    "tool": "pdf-page-dimensions",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "pages": [
+       {
+        "width": 792,
+        "height": 612
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-table-as-text",
+   "kind": "edge",
+   "title": "a table is printed as plain text (documented)",
+   "args": {
+    "input": "| a | b |\n|---|---|\n| 1 | 2 |"
+   },
+   "expect": {
+    "files": {
+     "pdfText": [
+      "a",
+      "b"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-escaped",
+   "kind": "edge",
+   "title": "backslash-escaped asterisks print literally",
+   "args": {
+    "input": "a \\*not italic\\* b"
+   },
+   "expect": {
+    "files": {
+     "pdfText": [
+      "*not italic*"
+     ]
+    }
+   },
+   "source": "CommonMark 2.4 backslash escapes"
+  },
+  {
+   "id": "e-deep-nesting",
+   "kind": "edge",
+   "title": "list nested 30 deep",
+   "args": {
+    "input": "- level 0\n  - level 1\n    - level 2\n      - level 3\n        - level 4\n          - level 5\n            - level 6\n              - level 7\n                - level 8\n                  - level 9\n                    - level 10\n                      - level 11\n                        - level 12\n                          - level 13\n                            - level 14\n                              - level 15\n                                - level 16\n                                  - level 17\n                                    - level 18\n                                      - level 19\n                                        - level 20\n                                          - level 21\n                                            - level 22\n                                              - level 23\n                                                - level 24\n                                                  - level 25\n                                                    - level 26\n                                                      - level 27\n                                                        - level 28\n                                                          - level 29\n"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty document",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-cjk",
+   "kind": "breaking",
+   "title": "Chinese text is rejected",
+   "args": {
+    "input": "中文"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-blockquote-bomb",
+   "kind": "breaking",
+   "title": "5000 nested > markers",
+   "args": {
+    "input": {
+     "repeat": ">",
+     "times": 5000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-emphasis-bomb",
+   "kind": "breaking",
+   "title": "20000 unmatched asterisks (quadratic emphasis matching)",
+   "args": {
+    "input": {
+     "repeat": "*a",
+     "times": 20000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-font-size",
+   "kind": "breaking",
+   "title": "font size -3",
+   "args": {
+    "input": "# H",
+    "fontSize": -3
+   },
+   "outcome": "refused"
+  }
+ ]
+}

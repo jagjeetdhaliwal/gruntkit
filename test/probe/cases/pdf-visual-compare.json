@@ -1,0 +1,389 @@
+{
+ "tool": "pdf-visual-compare",
+ "testedBy": "pdf convert/read tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Input PDFs are written object by object with a correct xref (Python script) and checked with poppler 25 (pdfinfo, pdffonts, pdfimages, pdftotext, pdftoppm). Open (low): tolerance 255 is refused (\"between 0 and 254\") although the description gives the range as 0-255 (e-tolerance-255). Not kept as a case: two copies of a 250-page file at 1200 DPI ran past 120 s with no pixel budget or refusal (dropped to spare the shared laptop).",
+ "cases": [
+  {
+   "id": "n-same",
+   "kind": "normal",
+   "title": "identical drawings",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "again.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "identical": true,
+     "pages": [
+      {
+       "changedPercent": 0
+      }
+     ]
+    }
+   },
+   "source": "same bytes"
+  },
+  {
+   "id": "n-recolour",
+   "kind": "normal",
+   "title": "a 100x50 rectangle recoloured on a 200x200 page: 12.5%",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "blue-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMCAwIDEgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "identical": false,
+     "pages": [
+      {
+       "changedPercent": 12.5,
+       "regions": [
+        {
+         "x": 50,
+         "y": 100,
+         "width": 100,
+         "height": 50
+        }
+       ]
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 200,
+      "height": 200
+     }
+    }
+   },
+   "source": "5000 / 40000 px at 72 DPI; top-left y = 200 - 50 - 50"
+  },
+  {
+   "id": "n-moved",
+   "kind": "normal",
+   "title": "rectangle moved 10 pt right: two 10x50 strips, 2.5%",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "red-rect-moved.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNjAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "pages": [
+      {
+       "changedPercent": 2.5,
+       "regions": [
+        {
+         "x": 50,
+         "width": 10,
+         "height": 50
+        },
+        {
+         "x": 150,
+         "width": 10,
+         "height": 50
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "source": "2 x 500 / 40000"
+  },
+  {
+   "id": "e-dpi-144",
+   "kind": "edge",
+   "title": "at 144 DPI the diff picture is 400x400 and the share is unchanged",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "blue-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMCAwIDEgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     }
+    ],
+    "dpi": 144
+   },
+   "expect": {
+    "data": {
+     "dpi": 144,
+     "pages": [
+      {
+       "changedPercent": 12.5
+      }
+     ]
+    },
+    "files": {
+     "image": {
+      "width": 400,
+      "height": 400
+     }
+    }
+   },
+   "source": "round(200 x 144 / 72)"
+  },
+  {
+   "id": "e-size-changed",
+   "kind": "edge",
+   "title": "200x200 page against a 100x100 page",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "two-draw.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzQgMCBSIDUgMCBSXSAvQ291bnQgMiA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI1ICA+PgpzdHJlYW0KMSAwIDAgcmcgMCAwIDEwMCAxMDAgcmUgZgplbmRzdHJlYW0KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAyMyAgPj4Kc3RyZWFtCjAgMCAxIHJnIDAgMCA1MCA4MCByZSBmCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDEgMCBSIC9NZWRpYUJveCBbMCAwIDEwMCAxMDBdIC9Db250ZW50cyAyIDAgUiA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDEgMCBSIC9NZWRpYUJveCBbMCAwIDUwIDgwXSAvQ29udGVudHMgMyAwIFIgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDEgMCBSID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA3OCAwMDAwMCBuIAowMDAwMDAwMTU0IDAwMDAwIG4gCjAwMDAwMDAyMjggMDAwMDAgbiAKMDAwMDAwMDMxNSAwMDAwMCBuIAowMDAwMDAwNDAwIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCA2IDAgUiAgPj4Kc3RhcnR4cmVmCjQ0OQolJUVPRgo="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "pages": [
+      {
+       "sizeChanged": true
+      },
+      {}
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-tolerance-255",
+   "kind": "edge",
+   "title": "tolerance 255, the top of the documented 0-255 range: nothing counts as changed",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "blue-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMCAwIDEgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     }
+    ],
+    "tolerance": 255
+   },
+   "expect": {
+    "data": {
+     "identical": true
+    }
+   },
+   "source": "description: \"How much a pixel's colour may differ (0-255 on any channel)\""
+  },
+  {
+   "id": "e-tolerance-254",
+   "kind": "edge",
+   "title": "tolerance 254: pure red vs pure blue still differ (by 255)",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "blue-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMCAwIDEgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     }
+    ],
+    "tolerance": 254
+   },
+   "expect": {
+    "data": {
+     "identical": false,
+     "pages": [
+      {
+       "changedPercent": 12.5
+      }
+     ]
+    }
+   },
+   "source": "|255-0| = 255 > 254 on R and B"
+  },
+  {
+   "id": "e-tolerance-subtle",
+   "kind": "edge",
+   "title": "red dimmed by 38 levels is ignored at tolerance 48",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "red-rect-dim.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI4ICA+PgpzdHJlYW0KLjg1IDAgMCByZyA1MCA1MCAxMDAgNTAgcmUgZgplbmRzdHJlYW0KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAxIDAgUiAvTWVkaWFCb3ggWzAgMCAyMDAgMjAwXSAvQ29udGVudHMgMiAwIFIgID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAxIDAgUiA+PgplbmRvYmoKeHJlZgowIDUKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAwNzIgMDAwMDAgbiAKMDAwMDAwMDE1MSAwMDAwMCBuIAowMDAwMDAwMjM5IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNSAvUm9vdCA0IDAgUiAgPj4Kc3RhcnR4cmVmCjI4OAolJUVPRgo="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "identical": true
+    }
+   },
+   "source": "0.85 x 255 = 216.75, a difference of about 38 < 48"
+  },
+  {
+   "id": "b-dpi-low",
+   "kind": "breaking",
+   "title": "dpi 5 (below 18)",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "blue-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMCAwIDEgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     }
+    ],
+    "dpi": 5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-one",
+   "kind": "breaking",
+   "title": "one file",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-pdf",
+   "kind": "breaking",
+   "title": "second file is random bytes",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "noise.pdf",
+       "random": 4096,
+       "seed": 7
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-dpi-1200",
+   "kind": "breaking",
+   "title": "dpi 1200 (the maximum) on a 200 pt page: 3333 x 3333 px",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "blue-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMCAwIDEgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     }
+    ],
+    "dpi": 1200
+   },
+   "expect": {
+    "data": {
+     "identical": false,
+     "dpi": 1200,
+     "pages": [
+      {
+       "status": "changed",
+       "regions": [
+        {}
+       ]
+      }
+     ]
+    }
+   },
+   "source": "one changed area; at 3333 px the share is 12.5% give or take pixel snapping",
+   "timeoutMs": 120000
+  }
+ ]
+}

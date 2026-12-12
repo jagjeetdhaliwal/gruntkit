@@ -1,0 +1,292 @@
+{
+ "tool": "pdf-to-jpg",
+ "testedBy": "pdf convert/read tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Input PDFs are written object by object with a correct xref (Python script) and checked with poppler 25 (pdfinfo, pdffonts, pdfimages, pdftotext, pdftoppm). Pixel expectations confirmed with pdftoppm -r 72 (JPEG tolerance).",
+ "cases": [
+  {
+   "id": "n-72",
+   "kind": "normal",
+   "title": "red rectangle on white at 72 DPI",
+   "args": {
+    "input": {
+     "file": {
+      "name": "red-rect.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+     }
+    },
+    "dpi": 72
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/jpeg",
+     "image": {
+      "width": 200,
+      "height": 200
+     },
+     "pixels": [
+      {
+       "x": 100,
+       "y": 125,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 12
+      },
+      {
+       "x": 10,
+       "y": 10,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 6
+      }
+     ]
+    }
+   },
+   "source": "pdftoppm -r 72 (poppler) renders the same hand-written page the same way; size = round(pt x DPI / 72) (JPEG: small tolerance)"
+  },
+  {
+   "id": "n-two-pages",
+   "kind": "normal",
+   "title": "two pages, two files",
+   "args": {
+    "input": {
+     "file": {
+      "name": "two-draw.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzQgMCBSIDUgMCBSXSAvQ291bnQgMiA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI1ICA+PgpzdHJlYW0KMSAwIDAgcmcgMCAwIDEwMCAxMDAgcmUgZgplbmRzdHJlYW0KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAyMyAgPj4Kc3RyZWFtCjAgMCAxIHJnIDAgMCA1MCA4MCByZSBmCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDEgMCBSIC9NZWRpYUJveCBbMCAwIDEwMCAxMDBdIC9Db250ZW50cyAyIDAgUiA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDEgMCBSIC9NZWRpYUJveCBbMCAwIDUwIDgwXSAvQ29udGVudHMgMyAwIFIgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDEgMCBSID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA3OCAwMDAwMCBuIAowMDAwMDAwMTU0IDAwMDAwIG4gCjAwMDAwMDAyMjggMDAwMDAgbiAKMDAwMDAwMDMxNSAwMDAwMCBuIAowMDAwMDAwNDAwIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCA2IDAgUiAgPj4Kc3RhcnR4cmVmCjQ0OQolJUVPRgo="
+     }
+    },
+    "dpi": 72
+   },
+   "expect": {
+    "files": {
+     "count": 2,
+     "type": "image/jpeg"
+    },
+    "data": {
+     "images": [
+      {
+       "page": 1,
+       "width": 100,
+       "height": 100
+      },
+      {
+       "page": 2,
+       "width": 50,
+       "height": 80
+      }
+     ]
+    }
+   },
+   "source": "pdftoppm -r 72 (poppler) renders the same hand-written page the same way; size = round(pt x DPI / 72)"
+  },
+  {
+   "id": "n-dpi-144",
+   "kind": "normal",
+   "title": "144 DPI doubles the size",
+   "args": {
+    "input": {
+     "file": {
+      "name": "red-rect.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+     }
+    },
+    "dpi": 144
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 400,
+      "height": 400
+     }
+    }
+   }
+  },
+  {
+   "id": "e-quality-1",
+   "kind": "edge",
+   "title": "quality 1 still decodes, colours roughly kept",
+   "args": {
+    "input": {
+     "file": {
+      "name": "two-draw.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzQgMCBSIDUgMCBSXSAvQ291bnQgMiA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI1ICA+PgpzdHJlYW0KMSAwIDAgcmcgMCAwIDEwMCAxMDAgcmUgZgplbmRzdHJlYW0KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAyMyAgPj4Kc3RyZWFtCjAgMCAxIHJnIDAgMCA1MCA4MCByZSBmCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDEgMCBSIC9NZWRpYUJveCBbMCAwIDEwMCAxMDBdIC9Db250ZW50cyAyIDAgUiA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDEgMCBSIC9NZWRpYUJveCBbMCAwIDUwIDgwXSAvQ29udGVudHMgMyAwIFIgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDEgMCBSID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA3OCAwMDAwMCBuIAowMDAwMDAwMTU0IDAwMDAwIG4gCjAwMDAwMDAyMjggMDAwMDAgbiAKMDAwMDAwMDMxNSAwMDAwMCBuIAowMDAwMDAwNDAwIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCA2IDAgUiAgPj4Kc3RhcnR4cmVmCjQ0OQolJUVPRgo="
+     }
+    },
+    "pages": "1",
+    "dpi": 72,
+    "quality": 1
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 100,
+      "height": 100
+     },
+     "pixels": [
+      {
+       "x": 50,
+       "y": 50,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 40
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-background",
+   "kind": "edge",
+   "title": "background #000000",
+   "args": {
+    "input": {
+     "file": {
+      "name": "red-rect.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+     }
+    },
+    "dpi": 72,
+    "background": "#000000"
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 10,
+       "y": 10,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 6
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-transparent",
+   "kind": "edge",
+   "title": "transparent is for PNG and WebP only",
+   "args": {
+    "input": {
+     "file": {
+      "name": "red-rect.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+     }
+    },
+    "background": "transparent"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-cbz",
+   "kind": "edge",
+   "title": "bundle cbz",
+   "args": {
+    "input": {
+     "file": {
+      "name": "two-draw.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzQgMCBSIDUgMCBSXSAvQ291bnQgMiA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI1ICA+PgpzdHJlYW0KMSAwIDAgcmcgMCAwIDEwMCAxMDAgcmUgZgplbmRzdHJlYW0KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAyMyAgPj4Kc3RyZWFtCjAgMCAxIHJnIDAgMCA1MCA4MCByZSBmCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDEgMCBSIC9NZWRpYUJveCBbMCAwIDEwMCAxMDBdIC9Db250ZW50cyAyIDAgUiA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDEgMCBSIC9NZWRpYUJveCBbMCAwIDUwIDgwXSAvQ29udGVudHMgMyAwIFIgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDEgMCBSID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA3OCAwMDAwMCBuIAowMDAwMDAwMTU0IDAwMDAwIG4gCjAwMDAwMDAyMjggMDAwMDAgbiAKMDAwMDAwMDMxNSAwMDAwMCBuIAowMDAwMDAwNDAwIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCA2IDAgUiAgPj4Kc3RhcnR4cmVmCjQ0OQolJUVPRgo="
+     }
+    },
+    "dpi": 72,
+    "bundle": "cbz"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "zip": {
+      "two-draw-p1.jpg": [],
+      "two-draw-p2.jpg": []
+     }
+    }
+   }
+  },
+  {
+   "id": "b-not-pdf",
+   "kind": "breaking",
+   "title": "plain text named .pdf",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.pdf",
+      "text": "This is plain text, not a PDF.\n"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-dpi-low",
+   "kind": "breaking",
+   "title": "dpi 17, below the minimum 18",
+   "args": {
+    "input": {
+     "file": {
+      "name": "red-rect.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+     }
+    },
+    "dpi": 17
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-page-beyond",
+   "kind": "breaking",
+   "title": "page 3 of a 2-page file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "two-draw.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzQgMCBSIDUgMCBSXSAvQ291bnQgMiA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI1ICA+PgpzdHJlYW0KMSAwIDAgcmcgMCAwIDEwMCAxMDAgcmUgZgplbmRzdHJlYW0KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAyMyAgPj4Kc3RyZWFtCjAgMCAxIHJnIDAgMCA1MCA4MCByZSBmCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDEgMCBSIC9NZWRpYUJveCBbMCAwIDEwMCAxMDBdIC9Db250ZW50cyAyIDAgUiA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDEgMCBSIC9NZWRpYUJveCBbMCAwIDUwIDgwXSAvQ29udGVudHMgMyAwIFIgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDEgMCBSID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA3OCAwMDAwMCBuIAowMDAwMDAwMTU0IDAwMDAwIG4gCjAwMDAwMDAyMjggMDAwMDAgbiAKMDAwMDAwMDMxNSAwMDAwMCBuIAowMDAwMDAwNDAwIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCA2IDAgUiAgPj4Kc3RhcnR4cmVmCjQ0OQolJUVPRgo="
+     }
+    },
+    "pages": "3"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-locked",
+   "kind": "breaking",
+   "title": "encrypted, no password",
+   "args": {
+    "input": {
+     "fixture": "pdf-security-apple-aes128"
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-quality-0",
+   "kind": "breaking",
+   "title": "quality 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "red-rect.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+     }
+    },
+    "quality": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

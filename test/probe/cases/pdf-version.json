@@ -1,0 +1,177 @@
+{
+ "tool": "pdf-version",
+ "testedBy": "pdf convert/read tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Input PDFs are written object by object with a correct xref (Python script) and checked with poppler 25 (pdfinfo, pdffonts, pdfimages, pdftotext, pdftoppm).",
+ "cases": [
+  {
+   "id": "n-header-only",
+   "kind": "normal",
+   "title": "header 1.3, no catalog version",
+   "args": {
+    "input": {
+     "file": {
+      "name": "v13.pdf",
+      "base64": "JVBERi0xLjMKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAzNCAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoeCkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTY5IDAwMDAwIG4gCjAwMDAwMDAyNTQgMDAwMDAgbiAKMDAwMDAwMDM4MSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgID4+CnN0YXJ0eHJlZgo0MzEKJSVFT0YK"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "PDF 1.3",
+     "header: 1.3"
+    ],
+    "data": {
+     "version": "1.3",
+     "headerVersion": "1.3"
+    }
+   },
+   "source": "%PDF-1.3 header written by hand; ISO 32000-1 7.5.2"
+  },
+  {
+   "id": "n-catalog-later",
+   "kind": "normal",
+   "title": "header 1.4, catalog /Version /1.7: effective 1.7",
+   "args": {
+    "input": {
+     "file": {
+      "name": "v14-cat17.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAzNCAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoeCkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgL1ZlcnNpb24gLzEuNyA+PgplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE2OSAwMDAwMCBuIAowMDAwMDAwMjU0IDAwMDAwIG4gCjAwMDAwMDAzODEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDUgMCBSICA+PgpzdGFydHhyZWYKNDQ0CiUlRU9GCg=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "version": "1.7",
+     "headerVersion": "1.4",
+     "catalogVersion": "1.7"
+    }
+   },
+   "source": "ISO 32000-1 7.5.2 and 7.7.2: the later of header and catalog /Version wins; pdfinfo also reports 1.7"
+  },
+  {
+   "id": "n-catalog-earlier",
+   "kind": "normal",
+   "title": "header 1.7, catalog /Version /1.4: header wins",
+   "args": {
+    "input": {
+     "file": {
+      "name": "v17-cat14.pdf",
+      "base64": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAzNCAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoeCkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgL1ZlcnNpb24gLzEuNCA+PgplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE2OSAwMDAwMCBuIAowMDAwMDAwMjU0IDAwMDAwIG4gCjAwMDAwMDAzODEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDUgMCBSICA+PgpzdGFydHhyZWYKNDQ0CiUlRU9GCg=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "version": "1.7",
+     "headerVersion": "1.7",
+     "catalogVersion": "1.4"
+    }
+   },
+   "source": "ISO 32000-1 7.7.2: the catalog may only raise the version"
+  },
+  {
+   "id": "n-pdf2",
+   "kind": "normal",
+   "title": "PDF 2.0 header",
+   "args": {
+    "input": {
+     "file": {
+      "name": "v20.pdf",
+      "base64": "JVBERi0yLjAKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAzNCAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoeCkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTY5IDAwMDAwIG4gCjAwMDAwMDAyNTQgMDAwMDAgbiAKMDAwMDAwMDM4MSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgID4+CnN0YXJ0eHJlZgo0MzEKJSVFT0YK"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "version": "2.0"
+    }
+   },
+   "source": "ISO 32000-2 header %PDF-2.0; pdfinfo says 2.0"
+  },
+  {
+   "id": "e-junk-before-header",
+   "kind": "edge",
+   "title": "200 bytes of junk before %PDF-1.5 (allowed within the first 1024 bytes by readers)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "junk.pdf",
+      "base64": "WFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFglUERGLTEuNQol4uPP0woxIDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyA+PgplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzQgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMyAwIG9iago8PCAvTGVuZ3RoIDM0ICA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDcyIDcyMC4wIFRkICh4KSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTEyIDAwMDAwIG4gCjAwMDAwMDAxNjkgMDAwMDAgbiAKMDAwMDAwMDI1NCAwMDAwMCBuIAowMDAwMDAwMzgxIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCA1IDAgUiAgPj4Kc3RhcnR4cmVmCjQzMQolJUVPRgo="
+     }
+    }
+   },
+   "outcome": "either",
+   "source": "Acrobat implementation note: the header may appear anywhere in the first 1024 bytes"
+  },
+  {
+   "id": "e-fixture",
+   "kind": "edge",
+   "title": "pdf-lib output (1.7 header)",
+   "args": {
+    "input": {
+     "fixture": "pdf"
+    }
+   },
+   "expect": {
+    "data": {
+     "version": "1.7"
+    }
+   },
+   "source": "pdfinfo on fixture \"pdf\""
+  },
+  {
+   "id": "e-locked",
+   "kind": "edge",
+   "title": "an encrypted file: the header is readable without the password",
+   "args": {
+    "input": {
+     "fixture": "pdf-security-apple-aes128"
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-not-pdf",
+   "kind": "breaking",
+   "title": "plain text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.pdf",
+      "text": "This is plain text, not a PDF.\n"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "zero bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.pdf",
+      "text": ""
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-header-garbage",
+   "kind": "breaking",
+   "title": "header %PDF-9.q",
+   "args": {
+    "input": {
+     "file": {
+      "name": "odd.pdf",
+      "base64": "JVBERi05LnEKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAzNCAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoeCkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTY5IDAwMDAwIG4gCjAwMDAwMDAyNTQgMDAwMDAgbiAKMDAwMDAwMDM4MSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgID4+CnN0YXJ0eHJlZgo0MzEKJSVFT0YK"
+     }
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,242 @@
+{
+ "tool": "djvu-to-pdf",
+ "testedBy": "pdf convert/read tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "No DjVu encoder on this machine: uses the fixture (INFO chunks parsed by hand: 48x32 and 32x48 px at 100 DPI) and hand-made single pages holding only an INFO chunk (valid blank pages).",
+ "cases": [
+  {
+   "id": "n-fixture",
+   "kind": "normal",
+   "title": "two pages, 48x32 and 32x48 px at 100 DPI",
+   "args": {
+    "input": {
+     "fixture": "djvu"
+    }
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 2
+    },
+    "data": {
+     "converted": [
+      {
+       "widthPx": 48,
+       "heightPx": 32,
+       "dpi": 100,
+       "widthPt": 34.56,
+       "heightPt": 23.04
+      },
+      {
+       "widthPx": 32,
+       "heightPx": 48,
+       "dpi": 100
+      }
+     ]
+    }
+   },
+   "source": "INFO chunks parsed by hand (DjVu 3 spec): 48x32 @100 and 32x48 @100; 48 x 72 / 100 = 34.56 pt",
+   "then": {
+    "tool": "pdf-page-dimensions",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "pages": [
+       {
+        "width": 34.56,
+        "height": 23.04
+       },
+       {
+        "width": 23.04,
+        "height": 34.56
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-blank-page",
+   "kind": "normal",
+   "title": "a single blank page 300x200 px at 150 DPI is 144 x 96 pt",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.djvu",
+      "base64": "QVQmVEZPUk0AAAAWREpWVUlORk8AAAAKASwAyBgAlgAWAQ=="
+     }
+    }
+   },
+   "source": "DjVu 3 spec: a page may hold only INFO; 300 x 72 / 150",
+   "then": {
+    "tool": "pdf-page-dimensions",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "pages": [
+       {
+        "width": 144,
+        "height": 96
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-png",
+   "kind": "normal",
+   "title": "pages \"2\" as PNG",
+   "args": {
+    "input": {
+     "fixture": "djvu"
+    },
+    "pages": "2",
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 1
+    },
+    "data": {
+     "converted": [
+      {
+       "page": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-quality-1",
+   "kind": "edge",
+   "title": "JPEG quality 1",
+   "args": {
+    "input": {
+     "fixture": "djvu"
+    },
+    "quality": 1
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 2
+    }
+   }
+  },
+  {
+   "id": "e-djv-name",
+   "kind": "edge",
+   "title": "the .djv extension",
+   "args": {
+    "input": {
+     "fromFixture": "djvu",
+     "rename": "book.djv"
+    }
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 2
+    }
+   }
+  },
+  {
+   "id": "e-dpi-300",
+   "kind": "edge",
+   "title": "a blank page at 300 DPI",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.djvu",
+      "base64": "QVQmVEZPUk0AAAAWREpWVUlORk8AAAAKAlgBLBgALAEWAQ=="
+     }
+    }
+   },
+   "then": {
+    "tool": "pdf-page-dimensions",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "pages": [
+       {
+        "width": 144,
+        "height": 72
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "b-page-beyond",
+   "kind": "breaking",
+   "title": "pages \"5\"",
+   "args": {
+    "input": {
+     "fixture": "djvu"
+    },
+    "pages": "5"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-size",
+   "kind": "breaking",
+   "title": "INFO with width 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "z.djvu",
+      "base64": "QVQmVEZPUk0AAAAWREpWVUlORk8AAAAKAAAAChgAZAAWAQ=="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-size",
+   "kind": "breaking",
+   "title": "INFO claiming 32000 x 32000 px",
+   "args": {
+    "input": {
+     "file": {
+      "name": "h.djvu",
+      "base64": "QVQmVEZPUk0AAAAWREpWVUlORk8AAAAKfQB9ABgALAEWAQ=="
+     }
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "fixture cut in half",
+   "args": {
+    "input": {
+     "fromFixture": "djvu",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-djvu",
+   "kind": "breaking",
+   "title": "text named .djvu",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.djvu",
+      "text": "hello"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

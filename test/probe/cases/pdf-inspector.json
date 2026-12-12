@@ -1,0 +1,197 @@
+{
+ "tool": "pdf-inspector",
+ "testedBy": "pdf convert/read tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Input PDFs are written object by object with a correct xref (Python script) and checked with poppler 25 (pdfinfo, pdffonts, pdfimages, pdftotext, pdftoppm). Dates keep their original offset (2024-02-29T12:34:56+05:30), which is valid ISO 8601.",
+ "cases": [
+  {
+   "id": "n-full-info",
+   "kind": "normal",
+   "title": "every Info key, creation date with a +05'30' offset on a leap day",
+   "args": {
+    "input": {
+     "file": {
+      "name": "meta.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAxMDAgID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzIwLjAgVGQgKEFscGhhIGJldGEgZ2FtbWEuKSBUaiBFVApCVCAvRjEgMTIgVGYgNzIgNzAyLjAgVGQgKFNlY29uZCBsaW5lIGhlcmUpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCA0NyAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoUGFnZSB0d28gd29yZHMpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyA1IDAgUiAgPj4KZW5kb2JqCjcgMCBvYmoKPDwgL0xlbmd0aCA1NiAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoVGhpcmQgcGFnZSwgbGFzdCB3b3Jkcy4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDIgMCBSICA+PgplbmRvYmoKMTAgMCBvYmoKPDwgL1RpdGxlIChQcm9iZSBUaXRsZSkgL0F1dGhvciAoQWRhIExvdmVsYWNlKSAvU3ViamVjdCAoVGVzdGluZykgL0tleXdvcmRzIChwcm9iZSwgcGRmKSAvQ3JlYXRvciAoaGFuZHdyaXR0ZW4pIC9Qcm9kdWNlciAocGRmZ2VuLnB5KSAvQ3JlYXRpb25EYXRlIChEOjIwMjQwMjI5MTIzNDU2KzA1JzMwJykgL01vZERhdGUgKEQ6MjAyMzEyMzEyMzU5NTlaKSA+PgplbmRvYmoKeHJlZgowIDExCjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTEyIDAwMDAwIG4gCjAwMDAwMDAxODEgMDAwMDAgbiAKMDAwMDAwMDMzMyAwMDAwMCBuIAowMDAwMDAwNDYwIDAwMDAwIG4gCjAwMDAwMDA1NTggMDAwMDAgbiAKMDAwMDAwMDY4NSAwMDAwMCBuIAowMDAwMDAwNzkyIDAwMDAwIG4gCjAwMDAwMDA5MTkgMDAwMDAgbiAKMDAwMDAwMDk2OSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDExIC9Sb290IDkgMCBSIC9JbmZvIDEwIDAgUiAgPj4Kc3RhcnR4cmVmCjExOTEKJSVFT0YK"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "title: Probe Title",
+     "author: Ada Lovelace",
+     "subject: Testing",
+     "keywords: probe, pdf",
+     "creator: handwritten",
+     "producer: pdfgen.py"
+    ],
+    "data": {
+     "pages": 3,
+     "version": "1.4",
+     "bytes": 1491,
+     "info": {
+      "title": "Probe Title",
+      "author": "Ada Lovelace",
+      "modificationDate": "2023-12-31T23:59:59Z"
+     }
+    }
+   },
+   "source": "Info dictionary written by hand; pdfinfo shows the same values (dates as local time: 2024-02-29 08:04:56 CET = 12:34:56+05:30)"
+  },
+  {
+   "id": "n-date-offset",
+   "kind": "normal",
+   "title": "D:20240229123456+05'30' is the instant 2024-02-29T07:04:56Z",
+   "args": {
+    "input": {
+     "file": {
+      "name": "meta.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAxMDAgID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzIwLjAgVGQgKEFscGhhIGJldGEgZ2FtbWEuKSBUaiBFVApCVCAvRjEgMTIgVGYgNzIgNzAyLjAgVGQgKFNlY29uZCBsaW5lIGhlcmUpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCA0NyAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoUGFnZSB0d28gd29yZHMpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyA1IDAgUiAgPj4KZW5kb2JqCjcgMCBvYmoKPDwgL0xlbmd0aCA1NiAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoVGhpcmQgcGFnZSwgbGFzdCB3b3Jkcy4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDIgMCBSICA+PgplbmRvYmoKMTAgMCBvYmoKPDwgL1RpdGxlIChQcm9iZSBUaXRsZSkgL0F1dGhvciAoQWRhIExvdmVsYWNlKSAvU3ViamVjdCAoVGVzdGluZykgL0tleXdvcmRzIChwcm9iZSwgcGRmKSAvQ3JlYXRvciAoaGFuZHdyaXR0ZW4pIC9Qcm9kdWNlciAocGRmZ2VuLnB5KSAvQ3JlYXRpb25EYXRlIChEOjIwMjQwMjI5MTIzNDU2KzA1JzMwJykgL01vZERhdGUgKEQ6MjAyMzEyMzEyMzU5NTlaKSA+PgplbmRvYmoKeHJlZgowIDExCjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTEyIDAwMDAwIG4gCjAwMDAwMDAxODEgMDAwMDAgbiAKMDAwMDAwMDMzMyAwMDAwMCBuIAowMDAwMDAwNDYwIDAwMDAwIG4gCjAwMDAwMDA1NTggMDAwMDAgbiAKMDAwMDAwMDY4NSAwMDAwMCBuIAowMDAwMDAwNzkyIDAwMDAwIG4gCjAwMDAwMDA5MTkgMDAwMDAgbiAKMDAwMDAwMDk2OSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDExIC9Sb290IDkgMCBSIC9JbmZvIDEwIDAgUiAgPj4Kc3RhcnR4cmVmCjExOTEKJSVFT0YK"
+     }
+    }
+   },
+   "expect": {
+    "matches": "creationDate: 2024-02-29T(12:34:56\\+05:30|07:04:56Z)"
+   },
+   "source": "ISO 32000-1 7.9.4 date format; pdfinfo"
+  },
+  {
+   "id": "n-utf16-title",
+   "kind": "normal",
+   "title": "UTF-16BE title with BOM and a PDFDocEncoding author",
+   "args": {
+    "input": {
+     "file": {
+      "name": "meta-utf16.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAzOCAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoSGVsbG8pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDIgMCBSICA+PgplbmRvYmoKNiAwIG9iago8PCAvVGl0bGUgPGZlZmYwMDQzMDA2MTAwNjYwMGU5MDAyMDAzYTkwMDIwMDA3MjAwZTkwMDczMDA3NTAwNmQwMGU5PiAvQXV0aG9yIChKb3PpKSA+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE2OSAwMDAwMCBuIAowMDAwMDAwMjU4IDAwMDAwIG4gCjAwMDAwMDAzODUgMDAwMDAgbiAKMDAwMDAwMDQzNSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgNSAwIFIgL0luZm8gNiAwIFIgID4+CnN0YXJ0eHJlZgo1MzcKJSVFT0YK"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "info": {
+      "title": "Café Ω résumé",
+      "author": "José"
+     }
+    }
+   },
+   "source": "ISO 32000-1 7.9.2.2 text strings; pdfinfo prints the same"
+  },
+  {
+   "id": "n-bare",
+   "kind": "normal",
+   "title": "no Info dictionary at all",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bare.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCA0MiAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoT25seSBwYWdlKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTEyIDAwMDAwIG4gCjAwMDAwMDAxNjkgMDAwMDAgbiAKMDAwMDAwMDI2MiAwMDAwMCBuIAowMDAwMDAwMzg5IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCA1IDAgUiAgPj4Kc3RhcnR4cmVmCjQzOQolJUVPRgo="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "pages": 1,
+     "info": {}
+    }
+   },
+   "source": "by construction"
+  },
+  {
+   "id": "e-fixture",
+   "kind": "edge",
+   "title": "pdf-lib fixture with UTC dates",
+   "args": {
+    "input": {
+     "fixture": "pdf"
+    }
+   },
+   "expect": {
+    "data": {
+     "info": {
+      "title": "Gruntkit sample",
+      "creationDate": "2020-01-01T00:00:00Z"
+     }
+    }
+   },
+   "source": "fixtures.ts sets the dates to 2020-01-01 UTC"
+  },
+  {
+   "id": "e-bad-date",
+   "kind": "edge",
+   "title": "CreationDate that is not a date",
+   "args": {
+    "input": {
+     "file": {
+      "name": "baddate.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAxMDAgID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzIwLjAgVGQgKEFscGhhIGJldGEgZ2FtbWEuKSBUaiBFVApCVCAvRjEgMTIgVGYgNzIgNzAyLjAgVGQgKFNlY29uZCBsaW5lIGhlcmUpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCA0NyAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoUGFnZSB0d28gd29yZHMpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyA1IDAgUiAgPj4KZW5kb2JqCjcgMCBvYmoKPDwgL0xlbmd0aCA1NiAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoVGhpcmQgcGFnZSwgbGFzdCB3b3Jkcy4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDIgMCBSICA+PgplbmRvYmoKMTAgMCBvYmoKPDwgL1RpdGxlIChQcm9iZSBUaXRsZSkgL0F1dGhvciAoQWRhIExvdmVsYWNlKSAvU3ViamVjdCAoVGVzdGluZykgL0tleXdvcmRzIChwcm9iZSwgcGRmKSAvQ3JlYXRvciAoaGFuZHdyaXR0ZW4pIC9Qcm9kdWNlciAocGRmZ2VuLnB5KSAvQ3JlYXRpb25EYXRlICh5ZXN0ZXJkYXktaXNoISEpICAgICAgICAgL01vZERhdGUgKEQ6MjAyMzEyMzEyMzU5NTlaKSA+PgplbmRvYmoKeHJlZgowIDExCjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTEyIDAwMDAwIG4gCjAwMDAwMDAxODEgMDAwMDAgbiAKMDAwMDAwMDMzMyAwMDAwMCBuIAowMDAwMDAwNDYwIDAwMDAwIG4gCjAwMDAwMDA1NTggMDAwMDAgbiAKMDAwMDAwMDY4NSAwMDAwMCBuIAowMDAwMDAwNzkyIDAwMDAwIG4gCjAwMDAwMDA5MTkgMDAwMDAgbiAKMDAwMDAwMDk2OSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDExIC9Sb290IDkgMCBSIC9JbmZvIDEwIDAgUiAgPj4Kc3RhcnR4cmVmCjExOTEKJSVFT0YK"
+     }
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-bad-xref",
+   "kind": "edge",
+   "title": "broken xref offsets",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bad-xref.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAxMDAgID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzIwLjAgVGQgKEFscGhhIGJldGEgZ2FtbWEuKSBUaiBFVApCVCAvRjEgMTIgVGYgNzIgNzAyLjAgVGQgKFNlY29uZCBsaW5lIGhlcmUpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCA0NyAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoUGFnZSB0d28gd29yZHMpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyA1IDAgUiAgPj4KZW5kb2JqCjcgMCBvYmoKPDwgL0xlbmd0aCA1NiAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoVGhpcmQgcGFnZSwgbGFzdCB3b3Jkcy4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDIgMCBSICA+PgplbmRvYmoKMTAgMCBvYmoKPDwgL1RpdGxlIChQcm9iZSBUaXRsZSkgL0F1dGhvciAoQWRhIExvdmVsYWNlKSAvU3ViamVjdCAoVGVzdGluZykgL0tleXdvcmRzIChwcm9iZSwgcGRmKSAvQ3JlYXRvciAoaGFuZHdyaXR0ZW4pIC9Qcm9kdWNlciAocGRmZ2VuLnB5KSAvQ3JlYXRpb25EYXRlIChEOjIwMjQwMjI5MTIzNDU2KzA1JzMwJykgL01vZERhdGUgKEQ6MjAyMzEyMzEyMzU5NTlaKSA+PgplbmRvYmoKeHJlZgowIDExCjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTEyIDAwMDAwIG4gCjAwMDAwMDAxODEgMDAwMDAgbiAKMDAwMDAwMDMzMyAwMDAwMCBuIAowMDAwMDAwNDYwIDAwMDAwIG4gCjAwMDAwMDA1NTggMDAwMDAgbiAKMDAwMDAwMDY4NSAwMDAwMCBuIAowMDAwMDAwNzkyIDAwMDAwIG4gCjAwMDAwMDA5MTkgMDAwMDAgbiAKMDAwMDAwMDk2OSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDExIC9Sb290IDkgMCBSIC9JbmZvIDEwIDAgUiAgPj4Kc3RhcnR4cmVmCjExOTEKJSVFT0YK"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "pages": 3,
+     "info": {
+      "title": "Probe Title"
+     }
+    }
+   },
+   "source": "pdfinfo (poppler 25) on the same hand-written PDF"
+  },
+  {
+   "id": "b-not-pdf",
+   "kind": "breaking",
+   "title": "plain text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.pdf",
+      "text": "This is plain text, not a PDF.\n"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "fixture cut at 40%",
+   "args": {
+    "input": {
+     "fromFixture": "pdf",
+     "truncate": 0.4
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-random",
+   "kind": "breaking",
+   "title": "random bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "noise.pdf",
+      "random": 4096,
+      "seed": 7
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}
