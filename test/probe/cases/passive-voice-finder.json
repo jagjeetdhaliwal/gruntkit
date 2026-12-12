@@ -1,0 +1,245 @@
+{
+ "tool": "passive-voice-finder",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Sentences are split on every ., ! or ?, so \"3.5\" splits a sentence in two, unlike sentence-counter (e-decimal, low).",
+ "cases": [
+  {
+   "id": "n-written",
+   "kind": "normal",
+   "title": "was written",
+   "args": {
+    "input": "The letter was written by Ann."
+   },
+   "expect": {
+    "data": {
+     "sentences": 1,
+     "passive": 1,
+     "findings": [
+      {
+       "sentence": 1,
+       "line": 1,
+       "kind": "passive",
+       "match": "was written",
+       "words": 6,
+       "text": "The letter was written by Ann."
+      }
+     ]
+    }
+   },
+   "source": "description example; be + past participle"
+  },
+  {
+   "id": "n-being-built",
+   "kind": "normal",
+   "title": "is being built",
+   "args": {
+    "input": "The house is being built."
+   },
+   "expect": {
+    "data": {
+     "passive": 1
+    },
+    "contains": [
+     "\"being built\""
+    ]
+   },
+   "source": "description example"
+  },
+  {
+   "id": "n-active",
+   "kind": "normal",
+   "title": "active voice is not flagged",
+   "args": {
+    "input": "She wrote the letter. They built a house."
+   },
+   "expect": {
+    "data": {
+     "passive": 0,
+     "long": 0,
+     "sentences": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-long",
+   "kind": "normal",
+   "title": "a long sentence",
+   "args": {
+    "input": "One two three four five six seven.",
+    "maxWords": 5
+   },
+   "expect": {
+    "data": {
+     "long": 1
+    },
+    "contains": [
+     "long (7 words)"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-adjective",
+   "kind": "edge",
+   "title": "was tired is an adjective",
+   "args": {
+    "input": "He was tired. The bed was red."
+   },
+   "expect": {
+    "data": {
+     "passive": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-adverb",
+   "kind": "edge",
+   "title": "an adverb between",
+   "args": {
+    "input": "The cake was quickly eaten."
+   },
+   "expect": {
+    "data": {
+     "passive": 1
+    },
+    "contains": [
+     "\"was quickly eaten\""
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-lines",
+   "kind": "edge",
+   "title": "line numbers with CRLF and lone CR",
+   "args": {
+    "input": "Fine.\r\nIt was done.\rIt was seen."
+   },
+   "expect": {
+    "data": {
+     "passive": 2,
+     "findings": [
+      {
+       "line": 2
+      },
+      {
+       "line": 3
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-decimal",
+   "kind": "edge",
+   "title": "a decimal number does not end a sentence",
+   "args": {
+    "input": "The price was 3.5 dollars and it was paid."
+   },
+   "expect": {
+    "data": {
+     "sentences": 1,
+     "passive": 1
+    }
+   },
+   "source": "sentence-counter's documented rule: decimals such as 3.14 do not end sentences"
+  },
+  {
+   "id": "e-off",
+   "kind": "edge",
+   "title": "both checks off",
+   "args": {
+    "input": "It was done.",
+    "passive": false,
+    "maxWords": 0
+   },
+   "expect": {
+    "data": {
+     "passive": 0,
+     "long": 0
+    },
+    "contains": [
+     "Nothing to flag."
+    ]
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "emoji and Hebrew around a passive",
+   "args": {
+    "input": "👍🏽 The box was opened. שלום."
+   },
+   "expect": {
+    "data": {
+     "passive": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "max words -1",
+   "args": {
+    "input": "x",
+    "maxWords": -1
+   },
+   "expect": {
+    "error": "maxWords"
+   }
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "max words 2.5",
+   "args": {
+    "input": "x",
+    "maxWords": 2.5
+   },
+   "expect": {
+    "error": "maxWords"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "50,000 passive sentences",
+   "args": {
+    "input": {
+     "repeat": "It was done. ",
+     "times": 50000
+    }
+   },
+   "expect": {
+    "data": {
+     "passive": 50000
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-no-punct",
+   "kind": "breaking",
+   "title": "a 300,000-character sentence",
+   "args": {
+    "input": {
+     "repeat": "word ",
+     "times": 60000
+    }
+   },
+   "expect": {
+    "data": {
+     "long": 1,
+     "sentences": 1
+    }
+   },
+   "source": "by hand"
+  }
+ ]
+}

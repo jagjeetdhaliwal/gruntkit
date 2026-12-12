@@ -1,0 +1,214 @@
+{
+ "tool": "language-detector",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Word lists and accented letters for 29 languages. The Dutch entry has letters \"ij\"; the score counts each character of that string, so every i and j in any Latin text adds to Dutch (up to 0.3), which turns plain English into Dutch (e-en-many-i). A text of tokens like w0 w1 w2 is called Polish because \"w\" is a Polish stop word; harmless.",
+ "cases": [
+  {
+   "id": "n-fr",
+   "kind": "normal",
+   "title": "French",
+   "args": {
+    "input": "Le chat est sur la table et il dort dans la maison."
+   },
+   "expect": {
+    "data": {
+     "language": "fr"
+    }
+   },
+   "source": "the language the sentence was written in"
+  },
+  {
+   "id": "n-de",
+   "kind": "normal",
+   "title": "German",
+   "args": {
+    "input": "Der Hund ist nicht im Haus, aber die Katze ist da."
+   },
+   "expect": {
+    "data": {
+     "language": "de"
+    }
+   },
+   "source": "the language the sentence was written in"
+  },
+  {
+   "id": "n-es",
+   "kind": "normal",
+   "title": "Spanish",
+   "args": {
+    "input": "El perro está en la casa y el gato no está."
+   },
+   "expect": {
+    "data": {
+     "language": "es"
+    }
+   },
+   "source": "the language the sentence was written in"
+  },
+  {
+   "id": "n-ru",
+   "kind": "normal",
+   "title": "Russian",
+   "args": {
+    "input": "Я не знаю, что он сказал, но это было очень интересно."
+   },
+   "expect": {
+    "data": {
+     "language": "ru"
+    }
+   },
+   "source": "the language the sentence was written in"
+  },
+  {
+   "id": "n-en",
+   "kind": "normal",
+   "title": "English",
+   "args": {
+    "input": "The weather was cold, so we stayed at home and read books all day."
+   },
+   "expect": {
+    "data": {
+     "language": "en"
+    }
+   },
+   "source": "the language the sentence was written in"
+  },
+  {
+   "id": "n-ja",
+   "kind": "normal",
+   "title": "Japanese with kanji and kana",
+   "args": {
+    "input": "今日は天気がいいですね。"
+   },
+   "expect": {
+    "data": {
+     "language": "ja",
+     "method": "script"
+    }
+   },
+   "source": "the language the sentence was written in"
+  },
+  {
+   "id": "n-ko",
+   "kind": "normal",
+   "title": "Korean",
+   "args": {
+    "input": "안녕하세요, 만나서 반갑습니다."
+   },
+   "expect": {
+    "data": {
+     "language": "ko"
+    }
+   },
+   "source": "the language the sentence was written in"
+  },
+  {
+   "id": "e-en-many-i",
+   "kind": "edge",
+   "title": "English full of i and j is not Dutch",
+   "args": {
+    "input": "Jimmy, bring it in quickly; Jill is inside sitting with Jim."
+   },
+   "expect": {
+    "data": {
+     "language": "en"
+    }
+   },
+   "source": "the language the sentence was written in; \"it\", \"in\", \"is\", \"with\" are English stop words; the Dutch \"letters\" list is the digraph \"ij\", but every i and j is counted as one"
+  },
+  {
+   "id": "e-en-pangram",
+   "kind": "edge",
+   "title": "the pangram is English, and Dutch is not a strong runner-up",
+   "args": {
+    "input": "The quick brown fox jumps over the lazy dog and it was fine."
+   },
+   "expect": {
+    "data": {
+     "language": "en"
+    }
+   },
+   "source": "the language the sentence was written in"
+  },
+  {
+   "id": "e-short",
+   "kind": "edge",
+   "title": "one unknown word",
+   "args": {
+    "input": "OK"
+   },
+   "expect": {
+    "data": {
+     "language": "und"
+    }
+   },
+   "source": "no stop words; documented \"not recognised\""
+  },
+  {
+   "id": "e-he",
+   "kind": "edge",
+   "title": "Hebrew (right to left)",
+   "args": {
+    "input": "שלום, מה שלומך היום?"
+   },
+   "expect": {
+    "data": {
+     "language": "he"
+    }
+   },
+   "source": "the language the sentence was written in"
+  },
+  {
+   "id": "e-nfd-fr",
+   "kind": "edge",
+   "title": "decomposed accents",
+   "args": {
+    "input": "Ce n’est pas très facile, mais c’est la vie et je suis là."
+   },
+   "expect": {
+    "data": {
+     "language": "fr"
+    }
+   },
+   "source": "the language the sentence was written in"
+  },
+  {
+   "id": "b-no-letters",
+   "kind": "breaking",
+   "title": "digits and punctuation only",
+   "args": {
+    "input": "12345 !!! ???"
+   },
+   "expect": {
+    "error": "no letters"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB of English",
+   "args": {
+    "input": {
+     "repeat": "the cat sat on the mat and it was happy ",
+     "times": 25000
+    }
+   },
+   "expect": {
+    "data": {
+     "language": "en"
+    }
+   },
+   "source": "the language the sentence was written in"
+  }
+ ]
+}

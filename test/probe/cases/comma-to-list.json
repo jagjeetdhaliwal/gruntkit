@@ -1,0 +1,173 @@
+{
+ "tool": "comma-to-list",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "With trim off, splitting \"a, b\" on the default \", \" separator keeps a leading space (\" b\") although the separator description says spaces around it are ignored when splitting (e-untrimmed, low).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "comma-separated with uneven spaces and an empty item",
+   "args": {
+    "input": "apple, banana,cherry ,, date"
+   },
+   "expect": {
+    "text": "apple\nbanana\ncherry\ndate",
+    "data": {
+     "items": 4
+    }
+   },
+   "source": "by hand per the description: spaces around the separator ignored, empty items skipped"
+  },
+  {
+   "id": "n-quoted",
+   "kind": "normal",
+   "title": "double-quoted items holding commas and doubled quotes",
+   "args": {
+    "input": "\"a, b\", \"say \"\"hi\"\"\", c",
+    "quote": "double"
+   },
+   "expect": {
+    "text": "a, b\nsay \"hi\"\nc"
+   },
+   "source": "Python csv.reader(skipinitialspace=True)"
+  },
+  {
+   "id": "n-tab",
+   "kind": "normal",
+   "title": "tab separator typed as \\t",
+   "args": {
+    "input": "a\tb\tc",
+    "separator": "\\t"
+   },
+   "expect": {
+    "text": "a\nb\nc"
+   },
+   "source": "description: type \\t for a tab"
+  },
+  {
+   "id": "n-pipe-unique",
+   "kind": "normal",
+   "title": "pipe separator, repeats dropped",
+   "args": {
+    "input": "x | y | x",
+    "separator": " | ",
+    "unique": true
+   },
+   "expect": {
+    "text": "x\ny"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-trailing-newline",
+   "kind": "edge",
+   "title": "a trailing line break is not an item",
+   "args": {
+    "input": "a,b\r\n",
+    "separator": ","
+   },
+   "expect": {
+    "text": "a\nb"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-keep-empty",
+   "kind": "edge",
+   "title": "empty items kept when asked",
+   "args": {
+    "input": "a,,b",
+    "separator": ",",
+    "skipEmpty": false
+   },
+   "expect": {
+    "text": "a\n\nb",
+    "data": {
+     "items": 3
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-untrimmed",
+   "kind": "edge",
+   "title": "with trim off, spaces around a \", \" separator are still not part of the items",
+   "args": {
+    "input": "a, b",
+    "trim": false
+   },
+   "expect": {
+    "text": "a\nb"
+   },
+   "source": "description of separator: \"When splitting, spaces around the separator are ignored\""
+  },
+  {
+   "id": "e-graphemes",
+   "kind": "edge",
+   "title": "emoji graphemes and Hebrew items",
+   "args": {
+    "input": "👩🏽‍💻,🇫🇷,שלום",
+    "separator": ","
+   },
+   "expect": {
+    "text": "👩🏽‍💻\n🇫🇷\nשלום"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-single-quote",
+   "kind": "edge",
+   "title": "single quotes removed",
+   "args": {
+    "input": "'it''s', 'b'",
+    "quote": "single"
+   },
+   "expect": {
+    "text": "it's\nb"
+   },
+   "source": "description: a quote inside an item is doubled"
+  },
+  {
+   "id": "b-empty-separator",
+   "kind": "breaking",
+   "title": "an empty separator",
+   "args": {
+    "input": "a,b",
+    "separator": ""
+   },
+   "expect": {
+    "error": "separator"
+   }
+  },
+  {
+   "id": "b-unclosed-quote",
+   "kind": "breaking",
+   "title": "a quote that never closes",
+   "args": {
+    "input": "\"unclosed, a, b",
+    "quote": "double"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 items",
+   "args": {
+    "input": {
+     "repeat": "item, ",
+     "times": 200000
+    },
+    "unique": true
+   },
+   "expect": {
+    "text": "item",
+    "data": {
+     "items": 1
+    }
+   },
+   "source": "by hand"
+  }
+ ]
+}

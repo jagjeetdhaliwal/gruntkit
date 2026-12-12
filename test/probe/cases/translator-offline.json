@@ -1,0 +1,187 @@
+{
+ "tool": "translator-offline",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Translations are model output, so cases check stable phrases, not whole sentences. The description says \"In the browser only\", but the engine runs in Node too (it answered every case here). Hebrew passed as English comes back as \"-\" without a warning (e-wrong-language, accepted). An emoji in the text is dropped (e-numbers-emoji).",
+ "cases": [
+  {
+   "id": "n-en-es",
+   "kind": "normal",
+   "title": "English to Spanish",
+   "args": {
+    "input": "Hello",
+    "to": "es"
+   },
+   "expect": {
+    "matches": "^¡?Hola"
+   },
+   "source": "Spanish greeting (any dictionary)",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-en-fr",
+   "kind": "normal",
+   "title": "English to French",
+   "args": {
+    "input": "Thank you very much.",
+    "to": "fr"
+   },
+   "expect": {
+    "contains": [
+     "Merci beaucoup"
+    ]
+   },
+   "source": "standard French",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-en-de",
+   "kind": "normal",
+   "title": "English to German",
+   "args": {
+    "input": "Good morning, my friend.",
+    "to": "de"
+   },
+   "expect": {
+    "contains": [
+     "Guten Morgen"
+    ]
+   },
+   "source": "standard German",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-es-en",
+   "kind": "normal",
+   "title": "Spanish to English",
+   "args": {
+    "input": "Buenos días.",
+    "from": "es",
+    "to": "en"
+   },
+   "expect": {
+    "contains": [
+     "Good morning"
+    ]
+   },
+   "source": "standard English",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-pivot",
+   "kind": "normal",
+   "title": "French to German goes through English",
+   "args": {
+    "input": "Merci beaucoup.",
+    "from": "fr",
+    "to": "de"
+   },
+   "expect": {
+    "data": {
+     "via": [
+      "en"
+     ]
+    },
+    "matches": "Dank"
+   },
+   "source": "standard German (Danke or Vielen Dank)",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-same",
+   "kind": "edge",
+   "title": "same language in and out",
+   "args": {
+    "input": "Hello there",
+    "from": "en",
+    "to": "en"
+   },
+   "expect": {
+    "text": "Hello there"
+   },
+   "source": "nothing to translate",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF lines are kept",
+   "args": {
+    "input": "Good morning.\r\nThank you.",
+    "to": "es"
+   },
+   "expect": {
+    "matches": "\\r\\n"
+   },
+   "source": "line breaks are structure, not text",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-numbers-emoji",
+   "kind": "edge",
+   "title": "numbers and an emoji survive",
+   "args": {
+    "input": "I have 3 cats 🐱 and 2 dogs.",
+    "to": "es"
+   },
+   "expect": {
+    "contains": [
+     "3",
+     "2",
+     "🐱"
+    ]
+   },
+   "source": "an emoji has no translation and should be carried over",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-wrong-language",
+   "kind": "edge",
+   "title": "Hebrew given as English",
+   "args": {
+    "input": "שלום עולם",
+    "to": "es"
+   },
+   "outcome": "either",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "blank input",
+   "args": {
+    "input": "  ",
+    "to": "es"
+   },
+   "expect": {
+    "error": "no text"
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-too-long",
+   "kind": "breaking",
+   "title": "over 20,000 characters",
+   "args": {
+    "input": {
+     "repeat": "Hello. ",
+     "times": 3000
+    },
+    "to": "es"
+   },
+   "outcome": "refused",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-bad-lang",
+   "kind": "breaking",
+   "title": "an unsupported language",
+   "args": {
+    "input": "Hello",
+    "to": "it"
+   },
+   "outcome": "refused",
+   "timeoutMs": 120000
+  }
+ ]
+}

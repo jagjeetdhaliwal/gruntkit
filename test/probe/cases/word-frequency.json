@@ -1,0 +1,200 @@
+{
+ "tool": "word-frequency",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "case folded counts",
+   "args": {
+    "input": "The cat and the hat. THE end!"
+   },
+   "expect": {
+    "text": "the\t3\t42.86%\nand\t1\t14.29%\ncat\t1\t14.29%\nend\t1\t14.29%\nhat\t1\t14.29%",
+    "data": {
+     "totalWords": 7,
+     "uniqueWords": 5
+    }
+   },
+   "source": "by hand; percent = count / all words * 100, 2 decimals; ties in code point order"
+  },
+  {
+   "id": "n-skip",
+   "kind": "normal",
+   "title": "common words skipped; share still of all words",
+   "args": {
+    "input": "the cat and the hat",
+    "skipCommonWords": true
+   },
+   "expect": {
+    "text": "cat\t1\t20%\nhat\t1\t20%"
+   },
+   "source": "by hand; percent = count / all words * 100, 2 decimals (description: share of all words)"
+  },
+  {
+   "id": "n-minlength",
+   "kind": "normal",
+   "title": "minimum length 4",
+   "args": {
+    "input": "a tiny cat runs fast fast",
+    "minLength": 4
+   },
+   "expect": {
+    "text": "fast\t2\t33.33%\nruns\t1\t16.67%\ntiny\t1\t16.67%"
+   },
+   "source": "by hand; percent = count / all words * 100, 2 decimals"
+  },
+  {
+   "id": "e-apostrophes",
+   "kind": "edge",
+   "title": "straight and curly apostrophes are the same word",
+   "args": {
+    "input": "Don't don’t"
+   },
+   "expect": {
+    "text": "don't\t2\t100%"
+   },
+   "source": "by hand; percent = count / all words * 100, 2 decimals"
+  },
+  {
+   "id": "e-case-sensitive",
+   "kind": "edge",
+   "title": "case-sensitive",
+   "args": {
+    "input": "Apple apple APPLE apple",
+    "caseSensitive": true
+   },
+   "expect": {
+    "data": {
+     "uniqueWords": 3,
+     "words": [
+      {
+       "word": "apple",
+       "count": 2,
+       "percent": 50
+      },
+      {
+       "word": "APPLE",
+       "count": 1,
+       "percent": 25
+      },
+      {
+       "word": "Apple",
+       "count": 1,
+       "percent": 25
+      }
+     ]
+    }
+   },
+   "source": "by hand; percent = count / all words * 100, 2 decimals"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew words",
+   "args": {
+    "input": "שלום שלום עולם"
+   },
+   "expect": {
+    "text": "שלום\t2\t66.67%\nעולם\t1\t33.33%"
+   },
+   "source": "by hand; percent = count / all words * 100, 2 decimals"
+  },
+  {
+   "id": "e-hyphen",
+   "kind": "edge",
+   "title": "a hyphenated word is one word",
+   "args": {
+    "input": "well-known well known"
+   },
+   "expect": {
+    "data": {
+     "totalWords": 3,
+     "uniqueWords": 3
+    }
+   },
+   "source": "by hand; percent = count / all words * 100, 2 decimals"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "no words",
+   "args": {
+    "input": "!!! ..."
+   },
+   "expect": {
+    "text": "No words to count."
+   },
+   "source": "by hand; percent = count / all words * 100, 2 decimals"
+  },
+  {
+   "id": "e-hindi",
+   "kind": "edge",
+   "title": "Hindi words keep their vowel signs",
+   "args": {
+    "input": "हिन्दी हिन्दी भाषा"
+   },
+   "expect": {
+    "text": "हिन्दी\t2\t66.67%\nभाषा\t1\t33.33%"
+   },
+   "source": "Devanagari vowel signs and virama are combining marks inside the word; Python str.split() gives 3 words"
+  },
+  {
+   "id": "e-nfd",
+   "kind": "edge",
+   "title": "precomposed and decomposed café are one word",
+   "args": {
+    "input": "café café"
+   },
+   "expect": {
+    "data": {
+     "uniqueWords": 1
+    }
+   },
+   "source": "canonical equivalence"
+  },
+  {
+   "id": "b-limit-0",
+   "kind": "breaking",
+   "title": "limit 0",
+   "args": {
+    "input": "a",
+    "limit": 0
+   },
+   "expect": {
+    "error": "limit"
+   }
+  },
+  {
+   "id": "b-limit-big",
+   "kind": "breaking",
+   "title": "limit 10001",
+   "args": {
+    "input": "a",
+    "limit": 10001
+   },
+   "expect": {
+    "error": "limit"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "250,000 words",
+   "args": {
+    "input": {
+     "repeat": "alpha beta ",
+     "times": 125000
+    }
+   },
+   "expect": {
+    "data": {
+     "totalWords": 250000,
+     "uniqueWords": 2
+    }
+   },
+   "source": "by hand"
+  }
+ ]
+}

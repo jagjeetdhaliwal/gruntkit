@@ -1,0 +1,164 @@
+{
+ "tool": "text-stats",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "\"characters\" is counted in code points ([...input].length), so an emoji with a skin tone or a flag counts as 2 to 7 characters; the tool also answers to \"character-counter\", where people expect 1 (e-graphemes). \"lines\" counts a final newline as starting another line (\"a\\nb\\n\" is 3 lines; wc -l says 2); not documented either way, so not tested. JavaScript \\s treats U+FEFF as whitespace, so a BOM is not counted in charactersNoSpaces.",
+ "cases": [
+  {
+   "id": "n-ascii",
+   "kind": "normal",
+   "title": "two words",
+   "args": {
+    "input": "Hello world"
+   },
+   "expect": {
+    "data": {
+     "characters": 11,
+     "charactersNoSpaces": 10,
+     "words": 2,
+     "bytesUtf8": 11,
+     "lines": 1
+    }
+   },
+   "source": "Python 3.12 len() / str.split() / encode(\"utf-8\")"
+  },
+  {
+   "id": "n-accents",
+   "kind": "normal",
+   "title": "accented words over two lines",
+   "args": {
+    "input": "naïve café\nsecond line"
+   },
+   "expect": {
+    "data": {
+     "characters": 22,
+     "charactersNoSpaces": 19,
+     "words": 4,
+     "bytesUtf8": 24,
+     "lines": 2
+    }
+   },
+   "source": "Python 3.12 len() / str.split() / encode(\"utf-8\")"
+  },
+  {
+   "id": "n-text",
+   "kind": "normal",
+   "title": "text output lists every figure",
+   "args": {
+    "input": "ab cd"
+   },
+   "expect": {
+    "text": "characters: 5\ncharactersNoSpaces: 4\nwords: 2\nlines: 1\nbytesUtf8: 5"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "data": {
+     "characters": 0,
+     "charactersNoSpaces": 0,
+     "words": 0,
+     "lines": 0,
+     "bytesUtf8": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-crlf-cr",
+   "kind": "edge",
+   "title": "CRLF and a lone CR each end one line",
+   "args": {
+    "input": "a\r\nb\rc"
+   },
+   "expect": {
+    "data": {
+     "lines": 3,
+     "words": 3,
+     "characters": 6
+    }
+   },
+   "source": "Python str.splitlines() gives 3 lines"
+  },
+  {
+   "id": "e-nbsp",
+   "kind": "edge",
+   "title": "a no-break space separates words",
+   "args": {
+    "input": "a b c"
+   },
+   "expect": {
+    "data": {
+     "words": 3,
+     "bytesUtf8": 6
+    }
+   },
+   "source": "Python str.split() treats U+00A0 as whitespace"
+  },
+  {
+   "id": "e-graphemes",
+   "kind": "edge",
+   "title": "characters are user-perceived characters (an emoji ZWJ sequence with a skin tone and a flag are two)",
+   "args": {
+    "input": "👩🏽‍💻🇫🇷"
+   },
+   "expect": {
+    "data": {
+     "characters": 2,
+     "bytesUtf8": 23
+    }
+   },
+   "source": "Unicode UAX #29 extended grapheme clusters (2); a character counter should not report 7 code points"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew and Arabic digits",
+   "args": {
+    "input": "שלום ١٢٣"
+   },
+   "expect": {
+    "data": {
+     "characters": 8,
+     "charactersNoSpaces": 7,
+     "words": 2,
+     "bytesUtf8": 15
+    }
+   },
+   "source": "Python 3.12 len() / str.split() / encode(\"utf-8\")"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a 1.2 MB input",
+   "args": {
+    "input": {
+     "repeat": "word ",
+     "times": 250000
+    }
+   },
+   "expect": {
+    "data": {
+     "words": 250000,
+     "characters": 1250000
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate",
+   "args": {
+    "input": "a\ud800"
+   },
+   "outcome": "either"
+  }
+ ]
+}

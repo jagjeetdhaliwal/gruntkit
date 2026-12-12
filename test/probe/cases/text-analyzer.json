@@ -1,0 +1,213 @@
+{
+ "tool": "text-analyzer",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Words are whitespace-separated runs; word length and unique words use letters and digits only, so combining marks are dropped from the \"core\": decomposed café becomes cafe and differs from precomposed café (e-nfd-unique).",
+ "cases": [
+  {
+   "id": "n-prose",
+   "kind": "normal",
+   "title": "two paragraphs, five sentences",
+   "args": {
+    "input": "Hello world. This is a test! Is it? Yes…\n\nNew paragraph here."
+   },
+   "expect": {
+    "data": {
+     "characters": 61,
+     "charactersNoSpaces": 49,
+     "graphemes": 61,
+     "words": 12,
+     "uniqueWords": 11,
+     "sentences": 5,
+     "paragraphs": 2,
+     "lines": 3,
+     "averageWordLength": 3.67,
+     "averageWordsPerSentence": 2.4,
+     "longestWord": "paragraph",
+     "readingSeconds": 4,
+     "speakingSeconds": 6
+    }
+   },
+   "source": "by hand: 44 letters / 12 words; ceil(12/200*60)=4, ceil(12/130*60)=6; Python len()"
+  },
+  {
+   "id": "n-wpm",
+   "kind": "normal",
+   "title": "custom reading speeds",
+   "args": {
+    "input": {
+     "repeat": "word ",
+     "times": 300
+    },
+    "wordsPerMinute": 100,
+    "speakingWordsPerMinute": 150
+   },
+   "expect": {
+    "data": {
+     "words": 300,
+     "readingSeconds": 180,
+     "speakingSeconds": 120
+    }
+   },
+   "source": "300/100 min = 180 s; 300/150 min = 120 s"
+  },
+  {
+   "id": "n-numbers",
+   "kind": "normal",
+   "title": "punctuation does not count toward word length",
+   "args": {
+    "input": "Wow!!! (yes) 42."
+   },
+   "expect": {
+    "data": {
+     "words": 3,
+     "averageWordLength": 2.67,
+     "longestWord": "Wow",
+     "uniqueWords": 3
+    }
+   },
+   "source": "by hand: cores Wow, yes, 42 = 8 letters and digits / 3 words"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "data": {
+     "characters": 0,
+     "words": 0,
+     "sentences": 0,
+     "paragraphs": 0,
+     "lines": 0,
+     "averageWordLength": 0,
+     "averageWordsPerSentence": 0,
+     "longestWord": "",
+     "readingSeconds": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-graphemes",
+   "kind": "edge",
+   "title": "emoji ZWJ sequence, flag, precomposed and decomposed é",
+   "args": {
+    "input": "👩🏽‍💻 é é 🇫🇷"
+   },
+   "expect": {
+    "data": {
+     "characters": 12,
+     "graphemes": 7,
+     "words": 4
+    }
+   },
+   "source": "Python len() = 12; UAX #29 graphemes = 7"
+  },
+  {
+   "id": "e-nfd-unique",
+   "kind": "edge",
+   "title": "a word typed precomposed and decomposed is one unique word",
+   "args": {
+    "input": "café café"
+   },
+   "expect": {
+    "data": {
+     "uniqueWords": 1
+    }
+   },
+   "source": "canonically equivalent strings (NFC of both is café)"
+  },
+  {
+   "id": "e-crlf-paragraphs",
+   "kind": "edge",
+   "title": "CRLF and lone-CR blank lines separate paragraphs",
+   "args": {
+    "input": "One.\r\n\r\nTwo.\r\rThree."
+   },
+   "expect": {
+    "data": {
+     "paragraphs": 3,
+     "sentences": 3,
+     "lines": 5
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-hindi-longest",
+   "kind": "edge",
+   "title": "the longest word keeps its vowel signs",
+   "args": {
+    "input": "मैं हिन्दी बोलता"
+   },
+   "expect": {
+    "data": {
+     "words": 3,
+     "longestWord": "हिन्दी"
+    }
+   },
+   "source": "by hand: हिन्दी has 6 code points, बोलता 5, मैं 3"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew sentences",
+   "args": {
+    "input": "שלום עולם. מה שלומך?"
+   },
+   "expect": {
+    "data": {
+     "words": 4,
+     "sentences": 2,
+     "uniqueWords": 4
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-zero-wpm",
+   "kind": "breaking",
+   "title": "reading speed 0",
+   "args": {
+    "input": "a b",
+    "wordsPerMinute": 0
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-negative-wpm",
+   "kind": "breaking",
+   "title": "negative speaking speed",
+   "args": {
+    "input": "a b",
+    "speakingWordsPerMinute": -1
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a 1 MB input",
+   "args": {
+    "input": {
+     "repeat": "Hello there. ",
+     "times": 80000
+    }
+   },
+   "expect": {
+    "data": {
+     "words": 160000,
+     "sentences": 80000
+    }
+   },
+   "source": "by hand"
+  }
+ ]
+}

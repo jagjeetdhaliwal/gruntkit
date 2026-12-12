@@ -1,0 +1,208 @@
+{
+ "tool": "duplicate-word-finder",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-paris",
+   "kind": "normal",
+   "title": "the classic across a line break",
+   "args": {
+    "input": "Paris in the\nthe spring."
+   },
+   "expect": {
+    "text": "line 1: \"the\" x2"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-multi",
+   "kind": "normal",
+   "title": "a double and a triple",
+   "args": {
+    "input": "This is is a test test test."
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "found": [
+      {
+       "word": "is",
+       "line": 1,
+       "repeats": 2
+      },
+      {
+       "word": "test",
+       "line": 1,
+       "repeats": 3
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-case",
+   "kind": "normal",
+   "title": "\"The the\" is a repeat by default",
+   "args": {
+    "input": "The the end"
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-case-sensitive",
+   "kind": "edge",
+   "title": "case-sensitive: \"The the\" is not",
+   "args": {
+    "input": "The the end",
+    "caseSensitive": true
+   },
+   "expect": {
+    "text": "No repeated words found."
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-comma",
+   "kind": "edge",
+   "title": "punctuation between is not a repeat",
+   "args": {
+    "input": "Well, well. it, it"
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "description: in a row with only whitespace between"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "line numbers count CRLF and lone CR",
+   "args": {
+    "input": "a\r\nb\rfoo\nfoo"
+   },
+   "expect": {
+    "data": {
+     "found": [
+      {
+       "word": "foo",
+       "line": 3,
+       "repeats": 2
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew",
+   "args": {
+    "input": "שלום שלום"
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-nbsp",
+   "kind": "edge",
+   "title": "a no-break space between",
+   "args": {
+    "input": "the the"
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "U+00A0 is whitespace"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 of the same word",
+   "args": {
+    "input": {
+     "repeat": "the ",
+     "times": 200000
+    }
+   },
+   "expect": {
+    "text": "line 1: \"the\" x200000"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-many-lines",
+   "kind": "breaking",
+   "title": "50,000 doubled words on separate lines run into one repeat",
+   "args": {
+    "input": {
+     "repeat": "go go\n",
+     "times": 50000
+    }
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "found": [
+      {
+       "word": "go",
+       "line": 1,
+       "repeats": 100000
+      }
+     ]
+    }
+   },
+   "source": "by hand: repeats run across line breaks"
+  },
+  {
+   "id": "e-hindi",
+   "kind": "edge",
+   "title": "a doubled Hindi word",
+   "args": {
+    "input": "यह किताब किताब है"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "found": [
+      {
+       "word": "किताब",
+       "line": 1,
+       "repeats": 2
+      }
+     ]
+    }
+   },
+   "source": "Devanagari vowel signs (U+093F etc., category Mc/Mn) are part of the word"
+  }
+ ]
+}

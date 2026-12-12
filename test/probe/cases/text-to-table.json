@@ -1,0 +1,183 @@
+{
+ "tool": "text-to-table",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Column widths count graphemes, so CJK and emoji (two columns wide in a monospace font) break the ascii and unicode borders (e-cjk-width, low).",
+ "cases": [
+  {
+   "id": "n-tab-md",
+   "kind": "normal",
+   "title": "spreadsheet cells to Markdown, numbers right",
+   "args": {
+    "input": "name\tage\nAnn\t30\nBob\t4"
+   },
+   "expect": {
+    "text": "| name | age |\n| ---- | --: |\n| Ann  |  30 |\n| Bob  |   4 |",
+    "data": {
+     "rows": 2,
+     "columns": 2,
+     "delimiter": "tab"
+    }
+   },
+   "source": "GFM table spec (alignment row --:), padded by hand"
+  },
+  {
+   "id": "n-html",
+   "kind": "normal",
+   "title": "quoted comma cell and HTML escaping",
+   "args": {
+    "input": "a,b\n\"x, y\",<b>",
+    "format": "html"
+   },
+   "expect": {
+    "text": "<table>\n  <thead>\n    <tr><th>a</th><th>b</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>x, y</td><td>&lt;b&gt;</td></tr>\n  </tbody>\n</table>"
+   },
+   "source": "Python csv.reader for the cells; html.escape for <b>"
+  },
+  {
+   "id": "n-ascii",
+   "kind": "normal",
+   "title": "ASCII borders without a header",
+   "args": {
+    "input": "a;bb\nccc;d",
+    "format": "ascii",
+    "header": false
+   },
+   "expect": {
+    "text": "+-----+----+\n| a   | bb |\n| ccc | d  |\n+-----+----+"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-md-input",
+   "kind": "normal",
+   "title": "a Markdown table in, its rule row dropped",
+   "args": {
+    "input": "| a | b |\n|---|---|\n| x | y |"
+   },
+   "expect": {
+    "text": "| a   | b   |\n| --- | --- |\n| x   | y   |"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-cjk-width",
+   "kind": "edge",
+   "title": "wide CJK characters take two columns in a bordered table",
+   "args": {
+    "input": "名前\t年齢\n田中\t30",
+    "format": "ascii"
+   },
+   "expect": {
+    "contains": [
+     "+------+------+",
+     "| 田中 |   30 |"
+    ]
+   },
+   "source": "Unicode East Asian Width (UAX #11): Python unicodedata.east_asian_width(\"名\") == \"W\"; borders must match the displayed width"
+  },
+  {
+   "id": "e-ragged",
+   "kind": "edge",
+   "title": "short rows are padded",
+   "args": {
+    "input": "a,b,c\n1",
+    "delimiter": "comma"
+   },
+   "expect": {
+    "data": {
+     "columns": 3,
+     "rows": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-pipe-escape",
+   "kind": "edge",
+   "title": "a pipe inside a cell is escaped in Markdown",
+   "args": {
+    "input": "a\tb\nx|y\tz"
+   },
+   "expect": {
+    "contains": [
+     "x\\|y"
+    ]
+   },
+   "source": "GFM spec: escape | inside cells"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF rows",
+   "args": {
+    "input": "a,b\r\n1,2\r\n"
+   },
+   "expect": {
+    "data": {
+     "rows": 1,
+     "columns": 2,
+     "delimiter": "comma"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-spaces",
+   "kind": "edge",
+   "title": "runs of spaces",
+   "args": {
+    "input": "name   city\nAnn    Oslo"
+   },
+   "expect": {
+    "data": {
+     "delimiter": "spaces",
+     "columns": 2
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "b-no-rows",
+   "kind": "breaking",
+   "title": "only blank lines",
+   "args": {
+    "input": "\n \n"
+   },
+   "expect": {
+    "error": "no rows"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "20,000 rows",
+   "args": {
+    "input": {
+     "repeat": "a,b,c\n",
+     "times": 20000
+    },
+    "format": "unicode"
+   },
+   "expect": {
+    "data": {
+     "rows": 19999,
+     "columns": 3
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-wide",
+   "kind": "breaking",
+   "title": "a row of 5,000 cells",
+   "args": {
+    "input": {
+     "repeat": "x\t",
+     "times": 5000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

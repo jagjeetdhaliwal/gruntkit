@@ -1,0 +1,170 @@
+{
+ "tool": "reading-time",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Seconds are Math.ceil(words / wpm * 60) in floating point, so a result that should be a whole number can come out as 249.00000000000003 and round up a second too far (e-830, e-1079: 3 of the first 2000 word counts at 200 wpm, 1 at 130 wpm, 7 at 300 wpm). A reading speed of 1e-300 gives \"3e+300 min 20 s\"; harmless.",
+ "cases": [
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "three words",
+   "args": {
+    "input": "one two three"
+   },
+   "expect": {
+    "text": "reading: 1 s (3 words at 200 wpm)\nspeaking: 2 s (at 130 wpm)"
+   },
+   "source": "integer arithmetic: ceil(words*60/wpm), per the description"
+  },
+  {
+   "id": "n-200",
+   "kind": "normal",
+   "title": "200 words at the defaults",
+   "args": {
+    "input": {
+     "repeat": "word ",
+     "times": 200
+    }
+   },
+   "expect": {
+    "text": "reading: 1 min 0 s (200 words at 200 wpm)\nspeaking: 1 min 33 s (at 130 wpm)"
+   },
+   "source": "integer arithmetic: ceil(words*60/wpm), per the description"
+  },
+  {
+   "id": "n-custom",
+   "kind": "normal",
+   "title": "1000 words at 250 wpm",
+   "args": {
+    "input": {
+     "repeat": "word ",
+     "times": 1000
+    },
+    "wordsPerMinute": 250
+   },
+   "expect": {
+    "text": "reading: 4 min 0 s (1000 words at 250 wpm)\nspeaking: 7 min 42 s (at 130 wpm)"
+   },
+   "source": "integer arithmetic: ceil(words*60/wpm), per the description"
+  },
+  {
+   "id": "e-830",
+   "kind": "edge",
+   "title": "830 words at 200 wpm is exactly 249 s",
+   "args": {
+    "input": {
+     "repeat": "word ",
+     "times": 830
+    }
+   },
+   "expect": {
+    "text": "reading: 4 min 9 s (830 words at 200 wpm)\nspeaking: 6 min 24 s (at 130 wpm)"
+   },
+   "source": "integer arithmetic: ceil(words*60/wpm), per the description: 830*60/200 = 249 exactly, no rounding up"
+  },
+  {
+   "id": "e-1079",
+   "kind": "edge",
+   "title": "1079 words at 130 wpm is exactly 498 s",
+   "args": {
+    "input": {
+     "repeat": "word ",
+     "times": 1079
+    }
+   },
+   "expect": {
+    "text": "reading: 5 min 24 s (1079 words at 200 wpm)\nspeaking: 8 min 18 s (at 130 wpm)"
+   },
+   "source": "integer arithmetic: ceil(words*60/wpm), per the description: 1079*60/130 = 498 exactly"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "reading: 0 s (0 words at 200 wpm)\nspeaking: 0 s (at 130 wpm)"
+   },
+   "source": "integer arithmetic: ceil(words*60/wpm), per the description"
+  },
+  {
+   "id": "e-whitespace",
+   "kind": "edge",
+   "title": "NBSP, tab, CRLF and lone CR separate words",
+   "args": {
+    "input": "a b\tc\r\nd\re"
+   },
+   "expect": {
+    "data": {
+     "words": 5
+    }
+   },
+   "source": "Python str.split()"
+  },
+  {
+   "id": "e-cjk",
+   "kind": "edge",
+   "title": "unspaced Chinese counts as one word",
+   "args": {
+    "input": "我爱你中国"
+   },
+   "expect": {
+    "data": {
+     "words": 1
+    }
+   },
+   "source": "description: words are counted as whitespace-separated runs"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "reading speed 0",
+   "args": {
+    "input": "a",
+    "wordsPerMinute": 0
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative speaking speed",
+   "args": {
+    "input": "a",
+    "speakingWordsPerMinute": -130
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-tiny-wpm",
+   "kind": "breaking",
+   "title": "a vanishingly small reading speed",
+   "args": {
+    "input": "a b c",
+    "wordsPerMinute": 1e-300
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "250,000 words",
+   "args": {
+    "input": {
+     "repeat": "word ",
+     "times": 250000
+    }
+   },
+   "expect": {
+    "text": "reading: 1250 min 0 s (250000 words at 200 wpm)\nspeaking: 1923 min 5 s (at 130 wpm)"
+   },
+   "source": "integer arithmetic: ceil(words*60/wpm), per the description"
+  }
+ ]
+}

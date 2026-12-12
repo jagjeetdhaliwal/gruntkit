@@ -1,0 +1,193 @@
+{
+ "tool": "keyword-density",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-auto",
+   "kind": "normal",
+   "title": "automatic lists",
+   "args": {
+    "input": "SEO tools help. SEO tools are great. Great SEO tools win."
+   },
+   "expect": {
+    "data": {
+     "totalWords": 11,
+     "words": [
+      {
+       "phrase": "seo",
+       "count": 3,
+       "density": 27.27
+      },
+      {
+       "phrase": "tools",
+       "count": 3,
+       "density": 27.27
+      },
+      {
+       "phrase": "great",
+       "count": 2,
+       "density": 18.18
+      }
+     ],
+     "twoWordPhrases": [
+      {
+       "phrase": "seo tools",
+       "count": 3,
+       "density": 27.27
+      }
+     ],
+     "threeWordPhrases": []
+    }
+   },
+   "source": "by hand: 11 words, uses / 11 * 100"
+  },
+  {
+   "id": "n-keywords",
+   "kind": "normal",
+   "title": "given keywords",
+   "args": {
+    "input": "SEO tools help. SEO tools are great.",
+    "keywords": "seo tools\nmissing"
+   },
+   "expect": {
+    "text": "seo tools\t2\t28.57%\nmissing\t0\t0%"
+   },
+   "source": "by hand: 2/7"
+  },
+  {
+   "id": "n-no-skip",
+   "kind": "normal",
+   "title": "common words kept, min count 1, limit 2",
+   "args": {
+    "input": "the cat the cat the",
+    "skipCommonWords": false,
+    "minCount": 1,
+    "limit": 2
+   },
+   "expect": {
+    "data": {
+     "totalWords": 5,
+     "words": [
+      {
+       "phrase": "the",
+       "count": 3,
+       "density": 60
+      },
+      {
+       "phrase": "cat",
+       "count": 2,
+       "density": 40
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-curly",
+   "kind": "edge",
+   "title": "a keyword with a curly apostrophe and capitals",
+   "args": {
+    "input": "Don't panic. don't stop.",
+    "keywords": "DON’T"
+   },
+   "expect": {
+    "text": "don't\t2\t50%"
+   },
+   "source": "by hand: 2/4"
+  },
+  {
+   "id": "e-sentence-boundary",
+   "kind": "edge",
+   "title": "a phrase does not run across a full stop",
+   "args": {
+    "input": "buy shoes. shoes now",
+    "keywords": "shoes shoes"
+   },
+   "expect": {
+    "text": "shoes shoes\t0\t0%"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew keyword",
+   "args": {
+    "input": "שלום עולם שלום",
+    "keywords": "שלום"
+   },
+   "expect": {
+    "text": "שלום\t2\t66.67%"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-hindi",
+   "kind": "edge",
+   "title": "a Hindi keyword",
+   "args": {
+    "input": "हिन्दी भाषा हिन्दी",
+    "keywords": "हिन्दी"
+   },
+   "expect": {
+    "text": "हिन्दी\t2\t66.67%"
+   },
+   "source": "by hand: 3 words, 2 uses"
+  },
+  {
+   "id": "e-crlf-keywords",
+   "kind": "edge",
+   "title": "keywords separated by CRLF",
+   "args": {
+    "input": "red fox, red hen",
+    "keywords": "red\r\nfox"
+   },
+   "expect": {
+    "text": "red\t2\t50%\nfox\t1\t25%"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-no-words",
+   "kind": "breaking",
+   "title": "no words",
+   "args": {
+    "input": "!!! ???"
+   },
+   "expect": {
+    "error": "no words"
+   }
+  },
+  {
+   "id": "b-limit",
+   "kind": "breaking",
+   "title": "limit 0",
+   "args": {
+    "input": "a b",
+    "limit": 0
+   },
+   "expect": {
+    "error": "limit"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "300,000 words",
+   "args": {
+    "input": {
+     "repeat": "cheap shoes online ",
+     "times": 100000
+    }
+   },
+   "expect": {
+    "data": {
+     "totalWords": 300000
+    }
+   },
+   "source": "by hand"
+  }
+ ]
+}

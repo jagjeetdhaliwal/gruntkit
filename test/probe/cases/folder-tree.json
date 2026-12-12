@@ -1,0 +1,192 @@
+{
+ "tool": "folder-tree",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-paths",
+   "kind": "normal",
+   "title": "paths with an empty folder",
+   "args": {
+    "input": "src/index.ts\nsrc/lib/util.ts\nREADME.md\ndocs/"
+   },
+   "expect": {
+    "text": ".\n├── docs/\n├── src/\n│   ├── lib/\n│   │   └── util.ts\n│   └── index.ts\n└── README.md\n\n3 directories, 3 files"
+   },
+   "source": "by hand, in the layout of tree(1)"
+  },
+  {
+   "id": "n-ascii",
+   "kind": "normal",
+   "title": "ASCII style",
+   "args": {
+    "input": "a/b.txt\nc.txt",
+    "style": "ascii"
+   },
+   "expect": {
+    "text": ".\n|-- a/\n|   `-- b.txt\n`-- c.txt\n\n1 directory, 2 files"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-outline",
+   "kind": "normal",
+   "title": "an indented outline",
+   "args": {
+    "input": "project\n  src\n    main.py\n  README.md"
+   },
+   "expect": {
+    "text": ".\n└── project/\n    ├── src/\n    │   └── main.py\n    └── README.md\n\n2 directories, 2 files"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-natural",
+   "kind": "normal",
+   "title": "names sorted naturally",
+   "args": {
+    "input": "file10\nfile2\nfile1",
+    "sort": "name",
+    "root": "proj"
+   },
+   "expect": {
+    "text": "proj\n├── file1\n├── file2\n└── file10\n\n0 directories, 3 files"
+   },
+   "source": "by hand (tree -v)"
+  },
+  {
+   "id": "e-backslash",
+   "kind": "edge",
+   "title": "Windows backslashes",
+   "args": {
+    "input": "a\\b.txt\na\\c.txt"
+   },
+   "expect": {
+    "data": {
+     "directories": 1,
+     "files": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF line endings",
+   "args": {
+    "input": "a/x.txt\r\nb/y.txt\r\n"
+   },
+   "expect": {
+    "data": {
+     "directories": 2,
+     "files": 2
+    },
+    "contains": [
+     "x.txt\n"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-cr",
+   "kind": "edge",
+   "title": "lone CR line endings",
+   "args": {
+    "input": "a/x.txt\rb/y.txt"
+   },
+   "expect": {
+    "data": {
+     "directories": 2,
+     "files": 2
+    }
+   },
+   "source": "by hand: two paths"
+  },
+  {
+   "id": "e-dup",
+   "kind": "edge",
+   "title": "\"./\" prefix and a duplicate",
+   "args": {
+    "input": "./a.txt\na.txt"
+   },
+   "expect": {
+    "data": {
+     "files": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Japanese, emoji and Hebrew names",
+   "args": {
+    "input": "日本/ファイル.txt\n👩🏽‍💻.md\nשלום/קובץ"
+   },
+   "expect": {
+    "data": {
+     "directories": 2,
+     "files": 3
+    },
+    "contains": [
+     "ファイル.txt",
+     "👩🏽‍💻.md"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-as-given",
+   "kind": "edge",
+   "title": "order as given",
+   "args": {
+    "input": "z.txt\na/\nm.txt",
+    "sort": "as-given"
+   },
+   "expect": {
+    "text": ".\n├── z.txt\n├── a/\n└── m.txt\n\n1 directory, 2 files"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "only blank lines",
+   "args": {
+    "input": "\n  \n"
+   },
+   "expect": {
+    "error": "paths"
+   }
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "a path 50,000 folders deep",
+   "args": {
+    "input": {
+     "repeat": "a/",
+     "times": 50000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-many",
+   "kind": "breaking",
+   "title": "50,000 files in one folder",
+   "args": {
+    "input": {
+     "repeat": "dir/file.txt\n",
+     "times": 50000
+    }
+   },
+   "expect": {
+    "data": {
+     "files": 1
+    }
+   },
+   "source": "by hand: the same path repeated"
+  }
+ ]
+}

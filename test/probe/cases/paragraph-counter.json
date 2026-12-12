@@ -1,0 +1,150 @@
+{
+ "tool": "paragraph-counter",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "three paragraphs",
+   "args": {
+    "input": "a\n\nb\n\nc"
+   },
+   "expect": {
+    "text": "3"
+   },
+   "source": "description: blocks separated by one or more blank lines"
+  },
+  {
+   "id": "n-lines",
+   "kind": "normal",
+   "title": "a paragraph of two lines",
+   "args": {
+    "input": "line1\nline2\n\nline3"
+   },
+   "expect": {
+    "text": "2",
+    "data": {
+     "paragraphs": 2,
+     "lines": 4,
+     "words": 3
+    }
+   },
+   "source": "description: blocks separated by one or more blank lines"
+  },
+  {
+   "id": "n-several-blank",
+   "kind": "normal",
+   "title": "several blank lines in a row",
+   "args": {
+    "input": "a\n\n\n\nb"
+   },
+   "expect": {
+    "text": "2"
+   },
+   "source": "description: blocks separated by one or more blank lines"
+  },
+  {
+   "id": "e-whitespace-line",
+   "kind": "edge",
+   "title": "a line of spaces and tabs is blank",
+   "args": {
+    "input": "a\n  \t\nb"
+   },
+   "expect": {
+    "text": "2"
+   },
+   "source": "description: blocks separated by one or more blank lines"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF blank line",
+   "args": {
+    "input": "a\r\n\r\nb"
+   },
+   "expect": {
+    "text": "2"
+   },
+   "source": "description: blocks separated by one or more blank lines"
+  },
+  {
+   "id": "e-cr",
+   "kind": "edge",
+   "title": "lone CR blank line",
+   "args": {
+    "input": "a\r\rb"
+   },
+   "expect": {
+    "text": "2"
+   },
+   "source": "description: blocks separated by one or more blank lines"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "0"
+   },
+   "source": "description: blocks separated by one or more blank lines"
+  },
+  {
+   "id": "e-blank-only",
+   "kind": "edge",
+   "title": "only blank lines",
+   "args": {
+    "input": "\n\n \n\n"
+   },
+   "expect": {
+    "text": "0"
+   },
+   "source": "description: blocks separated by one or more blank lines"
+  },
+  {
+   "id": "e-leading-trailing",
+   "kind": "edge",
+   "title": "blank lines before and after",
+   "args": {
+    "input": "\n\nOnly one.\n\n"
+   },
+   "expect": {
+    "text": "1"
+   },
+   "source": "description: blocks separated by one or more blank lines"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 paragraphs",
+   "args": {
+    "input": {
+     "repeat": "p\n\n",
+     "times": 200000
+    }
+   },
+   "expect": {
+    "text": "200000"
+   },
+   "source": "description: blocks separated by one or more blank lines"
+  },
+  {
+   "id": "b-huge-blank",
+   "kind": "breaking",
+   "title": "500,000 blank lines",
+   "args": {
+    "input": {
+     "repeat": "\n",
+     "times": 500000
+    }
+   },
+   "expect": {
+    "text": "0"
+   },
+   "source": "description: blocks separated by one or more blank lines"
+  }
+ ]
+}

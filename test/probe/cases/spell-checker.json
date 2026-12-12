@@ -1,0 +1,267 @@
+{
+ "tool": "spell-checker",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Loading the French, Spanish or Russian dictionary the first time takes 10 to 16 s on this laptop, close to the default 20 s limit, so those cases have a longer time limit. Line numbers count only LF, so after a lone CR they are off (e-cr-lines, low).",
+ "cases": [
+  {
+   "id": "n-us",
+   "kind": "normal",
+   "title": "US English",
+   "args": {
+    "input": "I recieve the colour of the theatre.",
+    "language": "en-US"
+   },
+   "expect": {
+    "data": {
+     "count": 3
+    },
+    "contains": [
+     "recieve (line 1, column 3): receive",
+     "colour (line 1, column 15): color",
+     "theatre (line 1, column 29): theater"
+    ]
+   },
+   "source": "dictionary-en index.dic has color and theater, not colour or theatre; receive is the Hunspell suggestion for the ie/ei swap",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-gb",
+   "kind": "normal",
+   "title": "UK English",
+   "args": {
+    "input": "The color of the colour.",
+    "language": "en-GB"
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    },
+    "contains": [
+     "color (line 1, column 5)"
+    ]
+   },
+   "source": "dictionary-en-gb index.dic has colour/AEGDS, not color",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-fr",
+   "kind": "normal",
+   "title": "French",
+   "args": {
+    "input": "Bonjour, je suis tres content du café.",
+    "language": "fr"
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    },
+    "contains": [
+     "tres (line 1"
+    ]
+   },
+   "source": "French: très needs its accent; café is in dictionary-fr",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-ru",
+   "kind": "normal",
+   "title": "Russian",
+   "args": {
+    "input": "Привет, как дела? Првиет.",
+    "language": "ru"
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    },
+    "contains": [
+     "Првиет (line 1, column 19): Привет"
+    ]
+   },
+   "source": "by hand: a transposition of Привет",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-clean",
+   "kind": "normal",
+   "title": "no mistakes",
+   "args": {
+    "input": "The quick brown fox jumps over the lazy dog."
+   },
+   "expect": {
+    "data": {
+     "count": 0,
+     "words": 9
+    }
+   },
+   "source": "a pangram of dictionary words",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-skip",
+   "kind": "edge",
+   "title": "acronyms, URLs, emails and words with digits or underscores are skipped",
+   "args": {
+    "input": "NASA and HTML, visit https://exmaple.com or bob@exmaple.com, x2y abc_def."
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "description and code comments",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-caps-off",
+   "kind": "edge",
+   "title": "capitals checked when asked",
+   "args": {
+    "input": "NASAA",
+    "ignoreCaps": false
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "description",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-ignore",
+   "kind": "edge",
+   "title": "ignored words in any case",
+   "args": {
+    "input": "Gruntkit is great, gruntkit too.",
+    "ignore": "Gruntkit"
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "description",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-apostrophes",
+   "kind": "edge",
+   "title": "curly apostrophes and hyphenated words",
+   "args": {
+    "input": "don’t can't well-known wel-known"
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    },
+    "contains": [
+     "wel-known"
+    ]
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-cr-lines",
+   "kind": "edge",
+   "title": "line numbers after a lone CR",
+   "args": {
+    "input": "line one\r\nline twoo\rline threee"
+   },
+   "expect": {
+    "contains": [
+     "twoo (line 2, column 6)",
+     "threee (line 3, column 6)"
+    ]
+   },
+   "source": "a lone CR ends a line",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-emoji-column",
+   "kind": "edge",
+   "title": "columns after an emoji ZWJ sequence",
+   "args": {
+    "input": "four 👩🏽‍💻 fivve"
+   },
+   "expect": {
+    "contains": [
+     "fivve (line 1, column 11)"
+    ]
+   },
+   "source": "code points as the code says: four(4)+space+4 code points+space -> 11",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-nfd-fr",
+   "kind": "edge",
+   "title": "decomposed café is accepted in French",
+   "args": {
+    "input": "un café au lait",
+    "language": "fr"
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "canonical equivalence",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-blank",
+   "kind": "breaking",
+   "title": "blank input",
+   "args": {
+    "input": " \n "
+   },
+   "expect": {
+    "error": "no text"
+   },
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-suggestions",
+   "kind": "breaking",
+   "title": "suggestions 11",
+   "args": {
+    "input": "x",
+    "suggestions": 11
+   },
+   "expect": {
+    "error": "suggestions"
+   },
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-long-word",
+   "kind": "breaking",
+   "title": "a 100,000-letter word",
+   "args": {
+    "input": {
+     "repeat": "abcdefghij",
+     "times": 10000
+    }
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-many-unknown",
+   "kind": "breaking",
+   "title": "60 different unknown words get suggestions only for 50",
+   "args": {
+    "input": "qxaazv qxabzv qxaczv qxadzv qxaezv qxafzv qxagzv qxahzv qxaizv qxajzv qxakzv qxalzv qxamzv qxanzv qxaozv qxapzv qxaqzv qxarzv qxaszv qxatzv qxauzv qxavzv qxawzv qxaxzv qxayzv qxazzv qxbazv qxbbzv qxbczv qxbdzv qxbezv qxbfzv qxbgzv qxbhzv qxbizv qxbjzv qxbkzv qxblzv qxbmzv qxbnzv qxbozv qxbpzv qxbqzv qxbrzv qxbszv qxbtzv qxbuzv qxbvzv qxbwzv qxbxzv qxbyzv qxbzzv qxcazv qxcbzv qxcczv qxcdzv qxcezv qxcfzv qxcgzv qxchzv"
+   },
+   "expect": {
+    "contains": [
+     "Suggestions were looked for only for the first 50"
+    ]
+   },
+   "source": "description: only the first 50 different misspelt words get suggestions",
+   "timeoutMs": 120000
+  }
+ ]
+}

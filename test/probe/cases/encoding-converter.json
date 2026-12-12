@@ -1,0 +1,360 @@
+{
+ "tool": "encoding-converter",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Decoding is the WHATWG TextDecoder, where the label iso-8859-1 means windows-1252 (byte 0x80 becomes €, not U+0080); this matches browsers, so it is not tested as a bug. Auto-detection guesses windows-1252 for anything that is not UTF-8 or UTF-16, as documented.",
+ "cases": [
+  {
+   "id": "n-cp1252",
+   "kind": "normal",
+   "title": "Windows-1252 detected by default",
+   "args": {
+    "input": {
+     "file": {
+      "name": "in.txt",
+      "hex": "636166e92080209371756f746564942096206e61ef7665"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "café € “quoted” – naïve"
+     ]
+    },
+    "data": {
+     "replaced": 0,
+     "from": "windows-1252"
+    }
+   },
+   "source": "Python 3.12 str.encode(\"cp1252\") for the input bytes"
+  },
+  {
+   "id": "n-sjis",
+   "kind": "normal",
+   "title": "Shift JIS",
+   "args": {
+    "input": {
+     "file": {
+      "name": "in.txt",
+      "hex": "93fa967b8cea82cc8365834c835883678141834a835e834a8369"
+     }
+    },
+    "from": "shift_jis"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "日本語のテキスト、カタカナ"
+     ]
+    },
+    "data": {
+     "replaced": 0
+    }
+   },
+   "source": "Python 3.12 str.encode(\"shift_jis\") for the input bytes"
+  },
+  {
+   "id": "n-gbk",
+   "kind": "normal",
+   "title": "GBK",
+   "args": {
+    "input": {
+     "file": {
+      "name": "in.txt",
+      "hex": "d6d0cec4cec4b1bea3acbcf2cce5d7d6"
+     }
+    },
+    "from": "gbk"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "中文文本，简体字"
+     ]
+    },
+    "data": {
+     "replaced": 0
+    }
+   },
+   "source": "Python 3.12 str.encode(\"gbk\") for the input bytes"
+  },
+  {
+   "id": "n-koi8r",
+   "kind": "normal",
+   "title": "KOI8-R",
+   "args": {
+    "input": {
+     "file": {
+      "name": "in.txt",
+      "hex": "f0d2c9d7c5d42c20cdc9d2"
+     }
+    },
+    "from": "koi8-r"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "Привет, мир"
+     ]
+    },
+    "data": {
+     "replaced": 0
+    }
+   },
+   "source": "Python 3.12 str.encode(\"koi8_r\") for the input bytes"
+  },
+  {
+   "id": "n-big5",
+   "kind": "normal",
+   "title": "Big5",
+   "args": {
+    "input": {
+     "file": {
+      "name": "in.txt",
+      "hex": "c163c5e9a4a4a4e5"
+     }
+    },
+    "from": "big5"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "繁體中文"
+     ]
+    },
+    "data": {
+     "replaced": 0
+    }
+   },
+   "source": "Python 3.12 str.encode(\"big5\") for the input bytes"
+  },
+  {
+   "id": "n-latin2",
+   "kind": "normal",
+   "title": "ISO-8859-2",
+   "args": {
+    "input": {
+     "file": {
+      "name": "in.txt",
+      "hex": "a3f364bc2c204b72616bf3772c20bff3b3e6"
+     }
+    },
+    "from": "iso-8859-2"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "Łódź, Kraków, żółć"
+     ]
+    },
+    "data": {
+     "replaced": 0
+    }
+   },
+   "source": "Python 3.12 str.encode(\"iso8859_2\") for the input bytes"
+  },
+  {
+   "id": "e-utf16le-bom",
+   "kind": "edge",
+   "title": "UTF-16 LE with a byte order mark",
+   "args": {
+    "input": {
+     "file": {
+      "name": "in.txt",
+      "hex": "fffe47007200fc00df00650020003dd84bdc"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "Grüße 👋"
+     ]
+    },
+    "data": {
+     "replaced": 0,
+     "from": "utf-16le"
+    }
+   },
+   "source": "Python 3.12 str.encode(\"utf-16-le\") for the input bytes"
+  },
+  {
+   "id": "e-utf16be-nobom",
+   "kind": "edge",
+   "title": "UTF-16 BE without a byte order mark",
+   "args": {
+    "input": {
+     "file": {
+      "name": "in.txt",
+      "hex": "00480065006c006c006f00200077006f0072006c0064002c00200070006c00610069006e00200074006500780074"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "Hello world, plain text"
+     ]
+    },
+    "data": {
+     "replaced": 0,
+     "from": "utf-16be"
+    }
+   },
+   "source": "Python 3.12 str.encode(\"utf-16-be\") for the input bytes"
+  },
+  {
+   "id": "e-utf8",
+   "kind": "edge",
+   "title": "already UTF-8 with emoji and Hebrew",
+   "args": {
+    "input": {
+     "file": {
+      "name": "in.txt",
+      "hex": "6f6b20f09f91a9f09f8fbde2808df09f92bb20d7a9d79cd795d79d"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "ok 👩🏽‍💻 שלום"
+     ]
+    },
+    "data": {
+     "replaced": 0,
+     "from": "utf-8"
+    }
+   },
+   "source": "Python 3.12 str.encode(\"utf-8\") for the input bytes"
+  },
+  {
+   "id": "e-utf8-bom-stripped",
+   "kind": "edge",
+   "title": "a UTF-8 BOM in the input is not doubled",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.txt",
+      "hex": "efbbbf6869"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "from": "utf-8",
+     "bytesOut": 2
+    }
+   },
+   "source": "by hand: BOM removed, \"hi\" is 2 bytes"
+  },
+  {
+   "id": "e-bom-out",
+   "kind": "edge",
+   "title": "BOM added for Excel",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.csv",
+      "hex": "612ce90a"
+     }
+    },
+    "bom": true
+   },
+   "expect": {
+    "data": {
+     "bytesOut": 8
+    }
+   },
+   "source": "Python len(\"a,é\\n\".encode()) + 3"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "line endings made CRLF",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.txt",
+      "text": "a\nb\rc\r\n"
+     }
+    },
+    "lineEndings": "crlf"
+   },
+   "expect": {
+    "data": {
+     "bytesOut": 9
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.txt",
+      "hex": ""
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-sjis",
+   "kind": "breaking",
+   "title": "bytes that are not valid Shift JIS",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bad.txt",
+      "hex": "82a0ff fe 81"
+     }
+    },
+    "from": "shift_jis"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-odd-utf16",
+   "kind": "breaking",
+   "title": "UTF-16 with an odd byte count",
+   "args": {
+    "input": {
+     "file": {
+      "name": "odd.txt",
+      "hex": "fffe410042"
+     }
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-random",
+   "kind": "breaking",
+   "title": "1 MB of random bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.bin",
+      "random": 1000000,
+      "seed": 7
+     }
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

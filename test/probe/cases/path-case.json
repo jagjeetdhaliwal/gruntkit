@@ -1,0 +1,173 @@
+{
+ "tool": "path-case",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Word splitting checked against lodash-es words()/deburr(). Apostrophes are separators by design (description: punctuation splits words), so \"don't stop\" becomes don_t_stop; lodash would give dont_stop. Unicode NFKD is applied before dropping marks, so compatibility characters fold (ﬁ->fi, ǆ->dz, ①->1), which fits \"accents are dropped\".",
+ "cases": [
+  {
+   "id": "n-spaces",
+   "kind": "normal",
+   "title": "plain words",
+   "args": {
+    "input": "hello world"
+   },
+   "expect": {
+    "text": "hello/world"
+   },
+   "source": "lodash-es words() + deburr(), joined by hand per the description"
+  },
+  {
+   "id": "n-acronym",
+   "kind": "normal",
+   "title": "an acronym followed by a camelCase word",
+   "args": {
+    "input": "XMLHttpRequest"
+   },
+   "expect": {
+    "text": "xml/http/request"
+   },
+   "source": "lodash-es words() + deburr(), joined by hand per the description"
+  },
+  {
+   "id": "n-mixed-separators",
+   "kind": "normal",
+   "title": "underscores, hyphens and spaces",
+   "args": {
+    "input": "foo_bar-baz qux"
+   },
+   "expect": {
+    "text": "foo/bar/baz/qux"
+   },
+   "source": "lodash-es words() + deburr(), joined by hand per the description"
+  },
+  {
+   "id": "n-accents",
+   "kind": "normal",
+   "title": "accents are dropped",
+   "args": {
+    "input": "Crème brûlée à la mode"
+   },
+   "expect": {
+    "text": "creme/brulee/a/la/mode"
+   },
+   "source": "lodash-es words() + deburr(), joined by hand per the description; description: accents are dropped"
+  },
+  {
+   "id": "n-inner-acronym",
+   "kind": "normal",
+   "title": "an acronym inside a camelCase identifier",
+   "args": {
+    "input": "getHTTPResponseCode"
+   },
+   "expect": {
+    "text": "get/http/response/code"
+   },
+   "source": "lodash-es words() + deburr(), joined by hand per the description"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "no words, nothing to join"
+  },
+  {
+   "id": "e-only-punct",
+   "kind": "edge",
+   "title": "surrounding punctuation and spaces",
+   "args": {
+    "input": "  --hello--  "
+   },
+   "expect": {
+    "text": "hello"
+   },
+   "source": "lodash-es words() + deburr(), joined by hand per the description"
+  },
+  {
+   "id": "e-emoji",
+   "kind": "edge",
+   "title": "emoji graphemes (variation selector, skin tone ZWJ sequence, flag) are punctuation, not letters",
+   "args": {
+    "input": "I ❤️ 👩🏽‍💻 code 🇫🇷"
+   },
+   "expect": {
+    "text": "i/code"
+   },
+   "source": "description: words split at punctuation; lodash words() drops the emoji"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF and lone CR between words",
+   "args": {
+    "input": "one\r\ntwo\rthree"
+   },
+   "expect": {
+    "text": "one/two/three"
+   },
+   "source": "line breaks are separators, like spaces"
+  },
+  {
+   "id": "e-kana-voicing",
+   "kind": "edge",
+   "title": "Japanese voiced kana keep their voicing mark (が is not か)",
+   "args": {
+    "input": "がっこう パソコン"
+   },
+   "expect": {
+    "matches": "がっこう.*パソコン"
+   },
+   "source": "U+3099 is a voicing mark, not an accent: dropping it turns がっこう (school) into かっこう (cuckoo); NFC of the input"
+  },
+  {
+   "id": "e-hangul-nfc",
+   "kind": "edge",
+   "title": "Korean comes back as composed syllables, not loose jamo",
+   "args": {
+    "input": "한국어 사전"
+   },
+   "expect": {
+    "matches": "^한국어.?사전$"
+   },
+   "source": "NFC input must not come back NFD-decomposed (U+1112 U+1161 U+11AB...)"
+  },
+  {
+   "id": "e-devanagari",
+   "kind": "edge",
+   "title": "Hindi vowel signs are part of the letters",
+   "args": {
+    "input": "हिन्दी भाषा"
+   },
+   "expect": {
+    "matches": "हिन्दी.?भाषा"
+   },
+   "source": "Devanagari vowel signs (U+093F etc.) are combining marks but not accents; dropping them changes the word"
+  },
+  {
+   "id": "b-many-words",
+   "kind": "breaking",
+   "title": "200,000 camelCase words",
+   "args": {
+    "input": {
+     "repeat": "fooBar ",
+     "times": 200000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate between words",
+   "args": {
+    "input": "ab\ud800cd ef"
+   },
+   "outcome": "either"
+  }
+ ]
+}

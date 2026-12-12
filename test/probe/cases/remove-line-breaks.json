@@ -1,0 +1,162 @@
+{
+ "tool": "remove-line-breaks",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-pdf",
+   "kind": "normal",
+   "title": "PDF-style broken lines and a hyphenated word",
+   "args": {
+    "input": "This is a line\nbroken in the\nmiddle.\n\nNew para-\ngraph here.",
+    "joinHyphens": true
+   },
+   "expect": {
+    "text": "This is a line broken in the middle.\n\nNew paragraph here.",
+    "data": {
+     "paragraphs": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-one-line",
+   "kind": "normal",
+   "title": "everything on one line",
+   "args": {
+    "input": "a\r\nb\r\n\r\n\r\nc\rd",
+    "keepParagraphs": false
+   },
+   "expect": {
+    "text": "a b c d",
+    "data": {
+     "paragraphs": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-no-hyphen-join",
+   "kind": "normal",
+   "title": "hyphens kept by default",
+   "args": {
+    "input": "well-\nknown"
+   },
+   "expect": {
+    "text": "well- known"
+   },
+   "source": "description: join-hyphens defaults to false"
+  },
+  {
+   "id": "e-capital",
+   "kind": "edge",
+   "title": "no join before a capital",
+   "args": {
+    "input": "well-\nKnown",
+    "joinHyphens": true
+   },
+   "expect": {
+    "text": "well- Known"
+   },
+   "source": "description: next line starts with a lower-case letter"
+  },
+  {
+   "id": "e-digit-hyphen",
+   "kind": "edge",
+   "title": "no join after a digit",
+   "args": {
+    "input": "pages 10-\nlater",
+    "joinHyphens": true
+   },
+   "expect": {
+    "text": "pages 10- later"
+   },
+   "source": "description: ends in a letter and a hyphen"
+  },
+  {
+   "id": "e-accented",
+   "kind": "edge",
+   "title": "join before an accented lower-case letter",
+   "args": {
+    "input": "cré-\nème",
+    "joinHyphens": true
+   },
+   "expect": {
+    "text": "créème"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "paragraphs": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-whitespace-lines",
+   "kind": "edge",
+   "title": "lines of spaces and tabs are blank, NBSP trimmed",
+   "args": {
+    "input": " one\n \t \ntwo\n\n\n"
+   },
+   "expect": {
+    "text": "one\n\ntwo"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew lines",
+   "args": {
+    "input": "שלום\nעולם"
+   },
+   "expect": {
+    "text": "שלום עולם"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 short lines",
+   "args": {
+    "input": {
+     "repeat": "word\n",
+     "times": 200000
+    }
+   },
+   "expect": {
+    "data": {
+     "linesBefore": 200000,
+     "paragraphs": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-blank",
+   "kind": "breaking",
+   "title": "300,000 blank lines",
+   "args": {
+    "input": {
+     "repeat": "\r\n",
+     "times": 300000
+    }
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "by hand"
+  }
+ ]
+}

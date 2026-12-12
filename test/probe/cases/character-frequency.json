@@ -1,0 +1,212 @@
+{
+ "tool": "character-frequency",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Counts grapheme clusters after folding CRLF. Alphabetical order uses JavaScript < on UTF-16 strings, not code points as described (e-astral-order). Precomposed and decomposed forms of a letter are counted apart (e-nfd).",
+ "cases": [
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "letters, case folded",
+   "args": {
+    "input": "Hello, World!"
+   },
+   "expect": {
+    "text": "l\t3\t30%\no\t2\t20%\nd\t1\t10%\ne\t1\t10%\nh\t1\t10%\nr\t1\t10%\nw\t1\t10%",
+    "data": {
+     "total": 10,
+     "distinct": 7
+    }
+   },
+   "source": "Python 3.12 collections.Counter, sorted by count then code point"
+  },
+  {
+   "id": "n-case",
+   "kind": "normal",
+   "title": "case-sensitive",
+   "args": {
+    "input": "AaAb",
+    "caseSensitive": true
+   },
+   "expect": {
+    "text": "A\t2\t50%\na\t1\t25%\nb\t1\t25%"
+   },
+   "source": "Python 3.12 collections.Counter, sorted by count then code point"
+  },
+  {
+   "id": "n-digits",
+   "kind": "normal",
+   "title": "letters and digits",
+   "args": {
+    "input": "a1a2!",
+    "count": "letters-digits"
+   },
+   "expect": {
+    "text": "a\t2\t50%\n1\t1\t25%\n2\t1\t25%"
+   },
+   "source": "Python 3.12 collections.Counter, sorted by count then code point"
+  },
+  {
+   "id": "n-alphabet",
+   "kind": "normal",
+   "title": "alphabetical order",
+   "args": {
+    "input": "banana",
+    "order": "alphabet"
+   },
+   "expect": {
+    "text": "a\t3\t50%\nb\t1\t16.67%\nn\t2\t33.33%"
+   },
+   "source": "Python 3.12 collections.Counter, sorted by count then code point"
+  },
+  {
+   "id": "e-astral-order",
+   "kind": "edge",
+   "title": "alphabetical (code point) order with a letter outside the BMP",
+   "args": {
+    "input": "zｚ𐐨a",
+    "order": "alphabet"
+   },
+   "expect": {
+    "data": {
+     "characters": [
+      {
+       "char": "a",
+       "count": 1,
+       "percent": 25
+      },
+      {
+       "char": "z",
+       "count": 1,
+       "percent": 25
+      },
+      {
+       "char": "ｚ",
+       "count": 1,
+       "percent": 25
+      },
+      {
+       "char": "𐐨",
+       "count": 1,
+       "percent": 25
+      }
+     ]
+    }
+   },
+   "source": "description: code point order; Python sorted('zｚ𐐨a') puts U+FF5A before U+10428"
+  },
+  {
+   "id": "e-graphemes",
+   "kind": "edge",
+   "title": "an emoji with a skin tone is one visible character",
+   "args": {
+    "input": "👍🏽👍🏽 é",
+    "count": "visible"
+   },
+   "expect": {
+    "data": {
+     "total": 3,
+     "distinct": 2,
+     "characters": [
+      {
+       "char": "👍🏽",
+       "count": 2,
+       "percent": 66.67
+      },
+      {
+       "char": "é",
+       "count": 1,
+       "percent": 33.33
+      }
+     ]
+    }
+   },
+   "source": "UAX #29 grapheme clusters"
+  },
+  {
+   "id": "e-nfd",
+   "kind": "edge",
+   "title": "precomposed and decomposed é are the same letter",
+   "args": {
+    "input": "é é"
+   },
+   "expect": {
+    "data": {
+     "total": 2,
+     "distinct": 1
+    }
+   },
+   "source": "canonical equivalence (NFC of both is U+00E9)"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "a CRLF counts as one line break",
+   "args": {
+    "input": "a\r\nb",
+    "count": "all"
+   },
+   "expect": {
+    "data": {
+     "total": 3
+    },
+    "contains": [
+     "newline\t1"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "no letters",
+   "args": {
+    "input": "123 !!!"
+   },
+   "expect": {
+    "text": "No characters to count.",
+    "data": {
+     "total": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-greek",
+   "kind": "edge",
+   "title": "Greek final sigma folds with sigma? (lower-casing Σ gives σ)",
+   "args": {
+    "input": "ΣΣ σς"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-bad-count",
+   "kind": "breaking",
+   "title": "unknown count mode",
+   "args": {
+    "input": "a",
+    "count": "vowels"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB of text",
+   "args": {
+    "input": {
+     "repeat": "abc ",
+     "times": 250000
+    }
+   },
+   "expect": {
+    "data": {
+     "total": 750000,
+     "distinct": 3
+    }
+   },
+   "source": "by hand"
+  }
+ ]
+}

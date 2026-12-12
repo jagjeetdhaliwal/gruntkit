@@ -1,0 +1,237 @@
+{
+ "tool": "grammar-checker",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Harper is the reference implementation, so only clear-cut mistakes are tested. Harper misses \"This are a test\" and its fix for \"I has went ... yesterday\" gives \"I have gone ... yesterday\"; that is Harper, not this tool. Line numbers count only LF, so after a lone CR they are one short (e-cr-lines, low).",
+ "cases": [
+  {
+   "id": "n-article",
+   "kind": "normal",
+   "title": "wrong indefinite articles",
+   "args": {
+    "input": "I ate a apple and an banana."
+   },
+   "expect": {
+    "contains": [
+     "I ate an apple and a banana."
+    ],
+    "data": {
+     "count": 2
+    }
+   },
+   "source": "English article rule: \"an\" before a vowel sound, \"a\" before a consonant sound",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-repeat",
+   "kind": "normal",
+   "title": "a repeated word",
+   "args": {
+    "input": "We went to the the shop."
+   },
+   "expect": {
+    "contains": [
+     "We went to the shop."
+    ],
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-british",
+   "kind": "normal",
+   "title": "American spellings flagged in British English",
+   "args": {
+    "input": "The color of the theater is gray.",
+    "dialect": "british"
+   },
+   "expect": {
+    "contains": [
+     "The colour of the theatre is grey."
+    ]
+   },
+   "source": "Oxford/Cambridge British spellings colour, theatre, grey",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-american",
+   "kind": "normal",
+   "title": "British spellings flagged in American English",
+   "args": {
+    "input": "The colour of the theatre is grey.",
+    "dialect": "american"
+   },
+   "expect": {
+    "contains": [
+     "The color of the theater is gray."
+    ]
+   },
+   "source": "Merriam-Webster American spellings",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-clean",
+   "kind": "normal",
+   "title": "a correct sentence",
+   "args": {
+    "input": "This sentence is perfectly fine."
+   },
+   "expect": {
+    "text": "No problems found.",
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-markdown-code",
+   "kind": "edge",
+   "title": "Markdown code is not checked, prose is",
+   "args": {
+    "input": "Use `teh` in code but teh text.",
+    "markdown": true
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    },
+    "contains": [
+     "`teh` in code but the text."
+    ]
+   },
+   "source": "description: code is not checked",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-cr-lines",
+   "kind": "edge",
+   "title": "line numbers after a lone CR",
+   "args": {
+    "input": "One fine line.\rTwo has teh typo."
+   },
+   "expect": {
+    "contains": [
+     "Line 2, column 9, \"teh\""
+    ]
+   },
+   "source": "a lone CR is a line ending (as line-ending-converter and the other text tools treat it)",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-emoji-column",
+   "kind": "edge",
+   "title": "columns count an emoji ZWJ sequence before the problem",
+   "args": {
+    "input": "👍 then teh end"
+   },
+   "expect": {
+    "contains": [
+     "column 8, \"teh\""
+    ]
+   },
+   "source": "columns in code points, as the code says: 👍=1, space, then(4), space -> teh at 8",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew and Arabic are not English, but must not crash",
+   "args": {
+    "input": "שלום עולם. مرحبا بالعالم."
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-control",
+   "kind": "edge",
+   "title": "NUL and control characters",
+   "args": {
+    "input": "\u0000\u0001 here is teh text"
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-lone-surrogate",
+   "kind": "edge",
+   "title": "a lone surrogate",
+   "args": {
+    "input": "a\ud800b teh"
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-blank",
+   "kind": "breaking",
+   "title": "only spaces",
+   "args": {
+    "input": "   "
+   },
+   "expect": {
+    "error": "no text"
+   },
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-too-long",
+   "kind": "breaking",
+   "title": "over 200,000 characters",
+   "args": {
+    "input": {
+     "repeat": "word ",
+     "times": 40001
+    }
+   },
+   "expect": {
+    "error": "200,000"
+   },
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-long-run",
+   "kind": "breaking",
+   "title": "a 100,000-character run with no spaces",
+   "args": {
+    "input": {
+     "repeat": "abcdefghij",
+     "times": 10000
+    }
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-digits",
+   "kind": "breaking",
+   "title": "50,000 digits",
+   "args": {
+    "input": {
+     "repeat": "9",
+     "times": 50000
+    }
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-many-issues",
+   "kind": "breaking",
+   "title": "5,000 typos",
+   "args": {
+    "input": {
+     "repeat": "Teh. ",
+     "times": 5000
+    }
+   },
+   "outcome": "ok",
+   "timeoutMs": 120000
+  }
+ ]
+}

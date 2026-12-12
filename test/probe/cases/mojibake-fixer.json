@@ -1,0 +1,204 @@
+{
+ "tool": "mojibake-fixer",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Every run that decodes as valid UTF-8 is converted, with no check that the result is more plausible than the input, so correct text where a capital accented letter or é is followed by curly quotes, dashes or an ellipsis is corrupted (e-caps-quote, e-cafe-ellipsis).",
+ "cases": [
+  {
+   "id": "n-cafe",
+   "kind": "normal",
+   "title": "cafÃ©",
+   "args": {
+    "input": "cafÃ©"
+   },
+   "expect": {
+    "text": "café",
+    "data": {
+     "changed": true,
+     "rounds": 1
+    }
+   },
+   "source": "Python 3.12: s.encode(\"utf-8\").decode(\"cp1252\") makes the garbled input; the fix must give s back"
+  },
+  {
+   "id": "n-german",
+   "kind": "normal",
+   "title": "umlauts and ß",
+   "args": {
+    "input": "Ã¼ber straÃŸe"
+   },
+   "expect": {
+    "text": "über straße"
+   },
+   "source": "Python 3.12: s.encode(\"utf-8\").decode(\"cp1252\") makes the garbled input; the fix must give s back"
+  },
+  {
+   "id": "n-symbols",
+   "kind": "normal",
+   "title": "euro, trademark, one half",
+   "args": {
+    "input": "naÃ¯ve rÃ©sumÃ© Â½ â‚¬ â„¢"
+   },
+   "expect": {
+    "text": "naïve résumé ½ € ™"
+   },
+   "source": "Python 3.12: s.encode(\"utf-8\").decode(\"cp1252\") makes the garbled input; the fix must give s back"
+  },
+  {
+   "id": "n-double",
+   "kind": "normal",
+   "title": "garbled twice",
+   "args": {
+    "input": "cafÃƒÂ©"
+   },
+   "expect": {
+    "text": "café",
+    "data": {
+     "rounds": 2
+    }
+   },
+   "source": "Python 3.12: s.encode(\"utf-8\").decode(\"cp1252\") makes the garbled input; the fix must give s back, applied twice"
+  },
+  {
+   "id": "e-triple",
+   "kind": "edge",
+   "title": "garbled three times",
+   "args": {
+    "input": "ÃƒÆ’Ã‚Â¼ber"
+   },
+   "expect": {
+    "text": "über",
+    "data": {
+     "rounds": 3
+    }
+   },
+   "source": "Python 3.12: s.encode(\"utf-8\").decode(\"cp1252\") makes the garbled input; the fix must give s back, applied three times"
+  },
+  {
+   "id": "e-cyrillic",
+   "kind": "edge",
+   "title": "Cyrillic",
+   "args": {
+    "input": "ÐŸÑ€Ð¸Ð²ÐµÑ‚"
+   },
+   "expect": {
+    "text": "Привет"
+   },
+   "source": "Python 3.12: s.encode(\"utf-8\").decode(\"cp1252\") makes the garbled input; the fix must give s back"
+  },
+  {
+   "id": "e-cjk",
+   "kind": "edge",
+   "title": "Japanese",
+   "args": {
+    "input": "æ—¥æœ¬èªž"
+   },
+   "expect": {
+    "text": "日本語"
+   },
+   "source": "Python 3.12: s.encode(\"utf-8\").decode(\"cp1252\") makes the garbled input; the fix must give s back"
+  },
+  {
+   "id": "e-emoji",
+   "kind": "edge",
+   "title": "a 4-byte emoji",
+   "args": {
+    "input": "ðŸ˜€ emoji"
+   },
+   "expect": {
+    "text": "😀 emoji"
+   },
+   "source": "Python 3.12: s.encode(\"utf-8\").decode(\"cp1252\") makes the garbled input; the fix must give s back"
+  },
+  {
+   "id": "e-undefined-bytes",
+   "kind": "edge",
+   "title": "bytes 0x81, 0x8D, 0x8F, 0x90, 0x9D that cp1252 lacks (kept as C1 controls)",
+   "args": {
+    "input": "ÃÃÃÃÃ"
+   },
+   "expect": {
+    "text": "ÁÍÏÐÝ"
+   },
+   "source": "UTF-8 of ÁÍÏÐÝ read byte by byte, Latin-1 for the undefined bytes"
+  },
+  {
+   "id": "e-clean-french",
+   "kind": "edge",
+   "title": "correct French and Spanish text is left alone",
+   "args": {
+    "input": "Ça va? «Très» bien. ¿Qué? ¡Sí! ÀÉÎÕÜ"
+   },
+   "expect": {
+    "text": "Ça va? «Très» bien. ¿Qué? ¡Sí! ÀÉÎÕÜ",
+    "data": {
+     "changed": false
+    }
+   },
+   "source": "already correct"
+  },
+  {
+   "id": "e-caps-quote",
+   "kind": "edge",
+   "title": "a correct capital É before a closing curly quote is left alone",
+   "args": {
+    "input": "The sign said “RÉSUMÉ” in capitals."
+   },
+   "expect": {
+    "text": "The sign said “RÉSUMÉ” in capitals."
+   },
+   "source": "already correct text; É” is not mojibake (it would decode to U+0254 ɔ)"
+  },
+  {
+   "id": "e-cafe-ellipsis",
+   "kind": "edge",
+   "title": "a correct é before …” is left alone",
+   "args": {
+    "input": "She wrote “café…” and left."
+   },
+   "expect": {
+    "text": "She wrote “café…” and left."
+   },
+   "source": "already correct text; é…” would decode to 酔"
+  },
+  {
+   "id": "e-mixed",
+   "kind": "edge",
+   "title": "garbled and correct accents in one line",
+   "args": {
+    "input": "cafÃ© and café"
+   },
+   "expect": {
+    "text": "café and café"
+   },
+   "source": "Python 3.12: s.encode(\"utf-8\").decode(\"cp1252\") makes the garbled input; the fix must give s back"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "changed": false
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB of garbled text",
+   "args": {
+    "input": {
+     "repeat": "cafÃ© ",
+     "times": 150000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}
