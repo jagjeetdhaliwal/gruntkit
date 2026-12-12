@@ -1,11 +1,13 @@
 // SQL over your own data with SQLite itself (sql.js: SQLite compiled to WebAssembly, MIT),
 // loaded on first use. A database file is opened as it is; CSV files become tables, with
-// whole-number and decimal columns stored as numbers; SQL text (a schema and INSERTs, or a
+// whole-number and decimal columns stored as numbers (unless a value has a leading zero, like
+// the ZIP code 02134, which keeps the column as text); SQL text (a schema and INSERTs, or a
 // dump) is run as given. Everything happens in memory: nothing is written back to your files.
 import { ToolError, type Engine, type FileData, type ToolResult } from '../../registry.ts';
 import { need, type Platform, type SqlDatabase, type SqlJs, type SqlValue } from '../../platform.ts';
 import { detectDelimiter } from './chart.ts';
 import { readTable, resolveDelimiter, writeCsv } from './csv.ts';
+import { maxOf } from '../extremes.ts';
 
 const SQLITE_HEADER = 'SQLite format 3\u0000';
 const LOOKS_LIKE_SQL = /^\s*(--|\/\*|create\b|insert\b|begin\b|pragma\b|with\b|select\b|drop\b|alter\b|update\b|delete\b|replace\b)/i;
@@ -21,10 +23,20 @@ export function tableNameFor(fileName: string): string {
 
 const quoteName = (name: string): string => `"${name.replaceAll('"', '""')}"`;
 
-const INTEGER = /^[+-]?\d{1,15}$/;
+const INTEGER = /^[+-]?\d+$/;
 const DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+/** A leading zero before another digit (02134, -007.5): an identifier such as a ZIP code, not a number. */
+const LEADING_ZERO = /^[+-]?0\d/;
+const INT64_MIN = -(2n ** 63n);
+const INT64_MAX = 2n ** 63n - 1n;
+const isInteger = (v: string): boolean => INTEGER.test(v) && BigInt(v) >= INT64_MIN && BigInt(v) <= INT64_MAX;
+const isSafe = (n: bigint): boolean => n >= BigInt(Number.MIN_SAFE_INTEGER) && n <= BigInt(Number.MAX_SAFE_INTEGER);
 
-/** Load CSV text as a table: columns of whole numbers become INTEGER, of other numbers REAL, the rest TEXT; empty fields are NULL. */
+/**
+ * Load CSV text as a table: columns of whole numbers (64-bit) become INTEGER, of other numbers REAL, the rest
+ * TEXT; a column with any value written with a leading zero stays TEXT, so codes keep their digits. Empty
+ * fields are NULL.
+ */
 export function loadCsv(db: SqlDatabase, table: string, text: string, delimiter = ''): { table: string; rows: number; columns: string[] } {
   const { header, rows } = readTable(text, delimiter ? resolveDelimiter(delimiter) : detectDelimiter(text));
   const seen = new Map<string, number>();
@@ -36,7 +48,8 @@ export function loadCsv(db: SqlDatabase, table: string, text: string, delimiter 
   });
   const types = columns.map((_, c) => {
     const values = rows.map((row) => row[c]!.trim()).filter((v) => v !== '');
-    if (values.length && values.every((v) => INTEGER.test(v))) return 'INTEGER';
+    if (values.some((v) => LEADING_ZERO.test(v))) return 'TEXT';
+    if (values.length && values.every(isInteger)) return 'INTEGER';
     if (values.length && values.every((v) => DECIMAL.test(v))) return 'REAL';
     return 'TEXT';
   });
@@ -47,7 +60,9 @@ export function loadCsv(db: SqlDatabase, table: string, text: string, delimiter 
     for (const row of rows) {
       insert.run(row.map((cell, c): SqlValue => {
         const v = cell.trim();
-        if (types[c] !== 'TEXT') return v === '' ? null : Number(v);
+        if (v === '' && types[c] !== 'TEXT') return null;
+        if (types[c] === 'INTEGER') { const n = BigInt(v); return isSafe(n) ? Number(n) : n; }
+        if (types[c] === 'REAL') return Number(v);
         return cell === '' ? null : cell;
       }));
     }
@@ -100,14 +115,35 @@ export function openWorkspace(sqlite: SqlJs, inputs: { files?: FileData[]; data?
   return { db, loaded };
 }
 
-export interface ResultSet { columns: string[]; rows: SqlValue[][] }
+export interface ResultSet { columns: string[]; rows: SqlValue[][]; total: number; totalCapped: boolean }
 
-/** Run one or more statements; every statement that returns rows gives a result set. */
-export function runQuery(db: SqlDatabase, query: string): { sets: ResultSet[]; changed: number } {
+/** Most rows counted in one result: an endless query (a recursive CTE with no stop) ends here instead of running out of memory. */
+export const COUNT_LIMIT = 1_000_000;
+
+/** An integer read as a bigint: a number when a double holds it exactly, else kept as a bigint. */
+const exactInteger = (value: SqlValue): SqlValue => (typeof value === 'bigint' && isSafe(value) ? Number(value) : value);
+
+/**
+ * Run one or more statements; every statement that returns rows gives a result set. Integers keep all 64 bits.
+ * Each set keeps its first `keep` rows and counts the rest, up to COUNT_LIMIT rows.
+ */
+export function runQuery(db: SqlDatabase, query: string, keep = COUNT_LIMIT): { sets: ResultSet[]; changed: number } {
+  const sets: ResultSet[] = [];
+  const statements = db.iterateStatements(query);
   try {
-    const sets = db.exec(query).map((set) => ({ columns: set.columns, rows: set.values }));
+    for (const statement of statements) {
+      let set: ResultSet | undefined;
+      while (statement.step()) {
+        set ??= { columns: statement.getColumnNames(), rows: [], total: 0, totalCapped: false };
+        if (set.total === COUNT_LIMIT) { set.totalCapped = true; break; }
+        if (set.rows.length < keep) set.rows.push(statement.get(null, { useBigInt: true }).map(exactInteger));
+        set.total++;
+      }
+      if (set) sets.push(set);
+    }
     return { sets, changed: db.getRowsModified() };
   } catch (error) {
+    statements.return?.();
     throw sqlError(error, 'SQL error');
   }
 }
@@ -119,13 +155,24 @@ export function cellText(value: SqlValue): string {
   return String(value);
 }
 
-const jsonCell = (value: SqlValue): unknown => (value instanceof Uint8Array ? cellText(value) : value);
+/** A cell for data: blobs as X'hex', integers beyond the safe range as decimal strings (as sqlite-to-csv does). */
+const jsonCell = (value: SqlValue): unknown => (value instanceof Uint8Array || typeof value === 'bigint' ? cellText(value) : value);
+
+/** Rows as JSON objects, with integers beyond the safe range written as exact JSON numbers. */
+function jsonRows(set: ResultSet): string {
+  const marker = '\u0000bigint:';
+  const text = JSON.stringify(set.rows.map((row) => Object.fromEntries(set.columns.map((c, i) => {
+    const value = row[i]!;
+    return [c, typeof value === 'bigint' ? `${marker}${value}` : jsonCell(value)];
+  }))), null, 2);
+  return text.replace(/"\\u0000bigint:(-?\d+)"/g, '$1');
+}
 
 /** A plain text table: numbers right-aligned, everything else left-aligned. */
 export function textTable(set: ResultSet): string {
   const cells = [set.columns, ...set.rows.map((row) => row.map(cellText))];
-  const numeric = set.columns.map((_, c) => set.rows.length > 0 && set.rows.every((row) => typeof row[c] === 'number' || row[c] === null));
-  const widths = set.columns.map((_, c) => Math.max(...cells.map((row) => [...row[c]!].length)));
+  const numeric = set.columns.map((_, c) => set.rows.length > 0 && set.rows.every((row) => typeof row[c] === 'number' || typeof row[c] === 'bigint' || row[c] === null));
+  const widths = set.columns.map((_, c) => maxOf(cells.map((row) => [...row[c]!].length)));
   const line = (row: string[]) => row.map((cell, c) => (numeric[c] ? cell.padStart(widths[c]!) : cell.padEnd(widths[c]!))).join('  ').trimEnd();
   return [line(cells[0]!), widths.map((w) => '-'.repeat(w)).join('  '), ...cells.slice(1).map(line)].join('\n');
 }
@@ -157,21 +204,21 @@ export const sqlQuery: Engine = {
     const sqlite = await need(platform, 'sqlite')();
     const { db, loaded } = openWorkspace(sqlite, { files: files as FileData[] | undefined, data, tableName, delimiter });
     try {
-      const { sets, changed } = runQuery(db, query);
-      const results = sets.map((set) => ({ columns: set.columns, rows: set.rows.slice(0, maxRows), total: set.rows.length }));
+      const { sets, changed } = runQuery(db, query, maxRows);
+      const results = sets.map((set) => ({ ...set, truncated: set.total > set.rows.length }));
       const blocks = results.map((set) => {
-        const shown = { columns: set.columns, rows: set.rows };
         const body = output === 'csv' ? writeCsv([set.columns, ...set.rows.map((row) => row.map((v) => (v === null ? '' : cellText(v))))], ',').replace(/\r?\n$/, '')
-          : output === 'json' ? JSON.stringify(set.rows.map((row) => Object.fromEntries(set.columns.map((c, i) => [c, jsonCell(row[i]!)]))), null, 2)
-            : textTable(shown);
-        const count = set.total > set.rows.length ? `(${set.rows.length} of ${set.total} rows shown)` : `(${set.total} row${set.total === 1 ? '' : 's'})`;
+          : output === 'json' ? jsonRows(set)
+            : textTable(set);
+        const total = set.totalCapped ? `more than ${COUNT_LIMIT.toLocaleString('en-US')}` : String(set.total);
+        const count = set.truncated ? `(${set.rows.length} of ${total} rows shown${set.totalCapped ? '; counting stopped there' : ''})` : `(${set.total} row${set.total === 1 ? '' : 's'})`;
         return output === 'table' ? `${body}\n${count}` : body;
       });
       const text = blocks.length ? blocks.join('\n\n') : `Done. ${changed} row${changed === 1 ? '' : 's'} changed by the last statement; no statement returned rows.`;
       return {
         text,
         data: {
-          results: results.map((set) => ({ columns: set.columns, rows: set.rows.map((row) => row.map(jsonCell)), rowCount: set.total, truncated: set.total > set.rows.length })),
+          results: results.map((set) => ({ columns: set.columns, rows: set.rows.map((row) => row.map(jsonCell)), rowCount: set.total, truncated: set.truncated, ...(set.totalCapped ? { rowCountIsLowerBound: true } : {}) })),
           loaded,
           tables: schemaOf(db).map((t) => t.name),
         },

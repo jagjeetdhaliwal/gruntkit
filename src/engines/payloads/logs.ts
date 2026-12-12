@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { maxOf, minOf } from '../extremes.ts';
 
 // Network captures (HAR 1.2) and web server access logs (Common and Combined
 // Log Format, as Apache and nginx write by default), summarised locally.
@@ -106,7 +107,7 @@ export const harView: Engine = {
     }
     const starts = entries.map((e) => Date.parse(e.startedDateTime ?? '')).filter(Number.isFinite);
     const ends = entries.map((e) => Date.parse(e.startedDateTime ?? '') + (e.time ?? 0)).filter(Number.isFinite);
-    const span = starts.length ? Math.round(Math.max(...ends) - Math.min(...starts)) : 0;
+    const span = starts.length ? Math.round(maxOf(ends) - minOf(starts)) : 0;
     const total = rows.reduce((sum, r) => sum + r.size, 0);
     const failed = rows.filter((r) => r.status === 0 || r.status >= 400);
     const slowest = [...rows].sort((a, b) => b.time - a.time).slice(0, 5);
@@ -180,7 +181,7 @@ export const accessLog: Engine = {
     const pathOf = (path: string) => (queries ? path : path.split('?')[0]!);
     const bytes = records.reduce((sum, r) => sum + r.bytes, 0);
     const classes = topCounts(records.map((r) => `${String(r.status)[0]}xx`), 5).sort((a, b) => (a[0] < b[0] ? -1 : 1));
-    const range = times.length ? `${new Date(Math.min(...times)).toISOString()} to ${new Date(Math.max(...times)).toISOString()}` : 'unknown';
+    const range = times.length ? `${new Date(minOf(times)).toISOString()} to ${new Date(maxOf(times)).toISOString()}` : 'unknown';
     const sections = [
       `${records.length} request${records.length === 1 ? '' : 's'} from ${new Set(records.map((r) => r.ip)).size} addresses, ${formatBytes(bytes)} sent, ${range}${bad.length ? `\n${bad.length} line${bad.length === 1 ? '' : 's'} not understood: ${bad.slice(0, 20).join(', ')}${bad.length > 20 ? ', ...' : ''}` : ''}`,
       `Status classes: ${classes.map(([k, v]) => `${k} ${v}`).join(', ')}`,

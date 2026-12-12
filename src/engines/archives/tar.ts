@@ -3,6 +3,7 @@ import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { describeSize, formatBytes, splitName } from '../files/util.ts';
 import { globMatcher } from '../patterns.ts';
 import { compressionOf, decompress } from './decompress.ts';
+import { maxOf } from '../extremes.ts';
 
 // TAR (POSIX ustar, with pax and GNU long-name extensions) and gzip.
 
@@ -138,7 +139,7 @@ export function tarResult(file: FileData, tar: Uint8Array, compression: string, 
   const head = `${file.name}: ${compression ? `${compression}-compressed TAR, ` : 'TAR, '}${files.length} file${files.length === 1 ? '' : 's'}, ${chosen.length - files.length} other entr${chosen.length - files.length === 1 ? 'y' : 'ies'}, ${describeSize(total)}`;
   const compressed = compression ? { compressed: true, compression } : { compressed: false };
   if (mode === 'list') {
-    const width = Math.max(4, ...chosen.map((e) => String(e.size).length));
+    const width = maxOf(chosen.map((e) => String(e.size).length), 4);
     const lines = chosen.map((e) => `${modeString(e.mode, e.type)}  ${String(e.type === 'file' ? e.size : 0).padStart(width)}  ${isoTime(e.mtime)}  ${e.path}${e.link ? ` -> ${e.link}` : ''}`);
     return { text: [head, ...lines].join('\n'), data: { ...compressed, entries: chosen.map(({ offset, ...rest }) => ({ ...rest, modified: isoTime(rest.mtime) })) } };
   }

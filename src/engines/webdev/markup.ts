@@ -1,6 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { encodeComponent } from '../uri.ts';
 import { decodeEntities, parseHtml, type El, type Node } from '../text/html.ts';
+import { maxOf } from '../extremes.ts';
 
 // Snippets for web pages: tables, mailto: links, YouTube embeds, and an
 // accessibility check of HTML.
@@ -53,7 +54,7 @@ export const tableGenerate: Engine = {
       // A Markdown separator row (|---|:--:|) is not data.
       .filter((cells) => !(delimiter === '|' && cells.every((c) => /^:?-{1,}:?$/.test(c))));
     const blank = grid.length === 0;
-    const width = blank ? columns : Math.max(...grid.map((r) => r.length));
+    const width = blank ? columns : maxOf(grid.map((r) => r.length));
     const headerRows = header ? 1 : 0;
     if (blank) {
       grid = header ? [Array.from({ length: width }, (_, i) => `Header ${i + 1}`)] : [];
@@ -70,7 +71,7 @@ export const tableGenerate: Engine = {
       const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\n/g, '<br>');
       const head = header ? grid[0]! : Array.from({ length: width }, () => '');
       const body = header ? grid.slice(1) : grid;
-      const widths = Array.from({ length: width }, (_, i) => Math.max(3, ...[head, ...body].map((r) => [...cell(r[i]!)].length)));
+      const widths = Array.from({ length: width }, (_, i) => maxOf([head, ...body].map((r) => [...cell(r[i]!)].length), 3));
       const row = (r: string[]) => `| ${r.map((c, i) => cell(c).padEnd(widths[i]! + cell(c).length - [...cell(c)].length)).join(' | ')} |`;
       const rule = `| ${widths.map((w, i) => {
         const a = aligns[i];

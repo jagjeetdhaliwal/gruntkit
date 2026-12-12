@@ -4,6 +4,7 @@ import { ToolError, type Engine } from '../../registry.ts';
 import { compile } from './expression.ts';
 import { clean, need } from './util.ts';
 import { q, qDiv, qMul, qParse, type Q } from './exact.ts';
+import { maxOf } from '../extremes.ts';
 
 const MAX_ROWS = 1001;
 const SAMPLES = 600;
@@ -144,7 +145,7 @@ export const functionTable: Engine = {
     });
     const roots = findRoots(f, from, to);
     const label = `y = ${functionBody(expression)}`;
-    const width = Math.max(1, ...points.map((p) => String(p.x).length));
+    const width = maxOf(points.map((p) => String(p.x).length), 1);
     const lines = [label, `${'x'.padStart(width)}  y`, ...points.map((p) => `${String(p.x).padStart(width)}  ${p.y === null ? 'undefined' : p.y}`)];
     lines.push(roots.length ? `zeros between ${from} and ${to}: ${roots.map((root) => `x ≈ ${root}`).join(', ')}` : `no zeros found between ${from} and ${to}`);
     return { text: lines.join('\n'), data: { expression: functionBody(expression), points, roots, svg: plotSvg(from, to, curve, label) } };

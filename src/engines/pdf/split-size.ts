@@ -60,7 +60,7 @@ export const pdfSplitBySize: Engine = {
     const lines = parts.map((part, i) => `  ${files[i]!.name}: ${range(part)}, ${sizeLabel(part.bytes.length)} (${part.bytes.length} bytes)${part.over ? ' - OVER THE LIMIT' : ''}`);
     return {
       text: [`Split ${plural(count, 'page')} (${sizeLabel(file.bytes.length)}) into ${plural(files.length, 'part')} of at most ${maxMb} MB:`, ...lines,
-        ...(over.length ? [`WARNING: ${plural(over.length, 'page')} (${over.map((part) => part.start + 1).join(', ')}) are larger than ${maxMb} MB on their own and could not be brought under it by splitting; compress the PDF first (pdf-compress).`] : [])].join('\n'),
+        ...(over.length ? [`WARNING: ${plural(over.length, 'page')} (${over.map((part) => part.start + 1).join(', ')}) ${over.length === 1 ? 'is' : 'are'} larger than ${maxMb} MB on ${over.length === 1 ? 'its' : 'their'} own and could not be brought under it by splitting; compress the PDF first (pdf-compress).`] : [])].join('\n'),
       data: { sourcePages: count, limitBytes: limit, parts: parts.map((part, i) => ({ file: files[i]!.name, pages: [part.start + 1, part.end + 1], bytes: part.bytes.length, overLimit: part.over })) },
       files,
     };

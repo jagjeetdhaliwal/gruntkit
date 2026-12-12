@@ -7,6 +7,7 @@ import { htmlToPdf } from './html.ts';
 import { pageParams } from './layout.ts';
 import { readRtf } from './rtf.ts';
 import { OfficePackage, elements, isEl, type XmlEl } from './xml.ts';
+import { maxOf } from '../extremes.ts';
 
 // Documents that become PDFs by way of HTML: OpenDocument text and spreadsheets, RTF and CSV are turned
 // into the HTML subset that html-to-pdf lays out, so they share its fonts, tables, lists and pictures.
@@ -50,7 +51,7 @@ export const csvToPdf: Engine = {
     const rows = parseCsv(stripBom(String(args.input)), resolveDelimiter(args.delimiter)).filter((row) => !(row.length === 1 && row[0] === ''));
     if (rows.length === 0) throw new ToolError('The CSV is empty');
     if (rows.length > 20_000) throw new ToolError(`The CSV has ${rows.length} rows; the limit is 20,000`);
-    const width = Math.max(...rows.map((r) => r.length));
+    const width = maxOf(rows.map((r) => r.length));
     const body = args.header ? rows.slice(1) : rows;
     // A column whose filled cells are all numbers is right-aligned.
     const numeric = Array.from({ length: width }, (_, c) => {

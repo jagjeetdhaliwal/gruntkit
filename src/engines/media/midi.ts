@@ -4,6 +4,7 @@
 // gets synthesised drums, and the result is written as a WAV file. No sound
 // fonts and no FFmpeg are needed, so it sounds simple but works everywhere.
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { maxOf } from '../extremes.ts';
 
 export interface MidiNote { start: number; end: number; key: number; velocity: number; channel: number; program: number; volume: number; pan: number }
 export interface MidiSong { format: number; tracks: number; division: number; notes: MidiNote[]; duration: number; tempos: number; name: string }
@@ -84,7 +85,7 @@ export function readMidi(bytes: Uint8Array): MidiSong {
   }
   for (const list of open.values()) for (const note of list) note.end = Math.max(note.end, seconds);
   if (notes.length === 0) throw new ToolError('This MIDI file has no notes to play');
-  return { format, tracks: trackCount, division, notes, duration: Math.max(seconds, ...notes.map((n) => n.end)), tempos, name };
+  return { format, tracks: trackCount, division, notes, duration: maxOf(notes.map((n) => n.end), seconds), tempos, name };
 }
 
 // The synthesiser

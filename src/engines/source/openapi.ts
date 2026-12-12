@@ -1,6 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { isObject, parseJson } from '../data/json-tools.ts';
 import { parseYaml } from '../data/yaml.ts';
+import { maxOf } from '../extremes.ts';
 
 // Read an OpenAPI 3.x or Swagger 2.0 document: list its endpoints and check
 // the rules that most often break generated clients and docs.
@@ -115,7 +116,7 @@ export const openapiView: Engine = {
       const tag = e.tags[0] ?? '(no tag)';
       byTag.set(tag, [...(byTag.get(tag) ?? []), e]);
     }
-    const width = Math.max(0, ...r.endpoints.map((e) => e.method.length));
+    const width = maxOf(r.endpoints.map((e) => e.method.length), 0);
     const lines = [
       `${r.title || '(untitled)'} ${r.apiVersion} · ${r.version.startsWith('2') ? 'Swagger' : 'OpenAPI'} ${r.version}`,
       ...(r.servers.length ? [`Servers: ${r.servers.join(', ')}`] : []),

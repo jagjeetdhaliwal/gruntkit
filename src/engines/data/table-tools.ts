@@ -4,6 +4,7 @@ import { ToolError, type Engine, type Param } from '../../registry.ts';
 import { parseCsv } from '../json-csv.ts';
 import { decodeEntities, parseHtml, type El, type Node } from '../text/html.ts';
 import { columnIndex, columnList, readTable, resolveDelimiter, round12, stripBom, writeCsv } from './csv.ts';
+import { maxOf, minOf } from '../extremes.ts';
 
 const inputParam: Param = { type: 'text', required: true, description: 'The CSV text; the first row is the header.' };
 const delimiterParam: Param = { type: 'string', default: ',', description: 'Field separator, one character (use \\t for tab).' };
@@ -28,7 +29,7 @@ function seeded(seed: number): (bound: number) => number {
 function readRows(input: string, delimiter: string): string[][] {
   const rows = parseCsv(stripBom(input), delimiter).filter((row) => !(row.length === 1 && row[0] === ''));
   if (rows.length === 0) throw new ToolError('The CSV is empty');
-  const width = Math.max(...rows.map((row) => row.length));
+  const width = maxOf(rows.map((row) => row.length));
   return rows.map((row) => (row.length < width ? [...row, ...Array<string>(width - row.length).fill('')] : row));
 }
 
@@ -126,8 +127,8 @@ export function pivotTable(header: string[], rows: string[][], rowFields: number
     if (aggregate === 'count') return String(list.length);
     if (aggregate === 'count-distinct') return String(new Set(list).size);
     const numbers = list.map((v) => asNumber(v)!);
-    if (aggregate === 'min') return show(Math.min(...numbers));
-    if (aggregate === 'max') return show(Math.max(...numbers));
+    if (aggregate === 'min') return show(minOf(numbers));
+    if (aggregate === 'max') return show(maxOf(numbers));
     const sum = numbers.reduce((a, b) => a + b, 0);
     return show(aggregate === 'mean' ? sum / numbers.length : sum);
   };
@@ -207,7 +208,7 @@ function readTabular(input: string, from: string, delimiter: string): { header: 
     header = all[0]!;
     rows = all.slice(1);
   }
-  const width = Math.max(header.length, ...rows.map((row) => row.length));
+  const width = maxOf(rows.map((row) => row.length), header.length);
   while (header.length < width) header.push('');
   rows = rows.map((row) => Array.from({ length: width }, (_, i) => row[i] ?? ''));
   const kinds = header.map((_, c) => (rows.some((row) => row[c]!.trim() !== '') && rows.every((row) => row[c]!.trim() === '' || asNumber(row[c]!) !== undefined) ? 'number' : 'text') as 'number' | 'text');
@@ -229,7 +230,7 @@ export const tableToMarkdown: Engine = {
     const esc = (text: string) => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
     const head = header.map(esc);
     const body = rows.map((row) => row.map(esc));
-    const widths = head.map((h, c) => (pad ? Math.max(3, [...h].length, ...body.map((row) => [...row[c]!].length)) : 3));
+    const widths = head.map((h, c) => (pad ? maxOf(body.map((row) => [...row[c]!].length), Math.max(3, [...h].length)) : 3));
     const sides = head.map((_, c) => (align === 'auto' ? (kinds[c] === 'number' ? 'right' : 'left') : align));
     const fill = (text: string, c: number) => {
       if (!pad) return text;
@@ -358,7 +359,7 @@ function tableGrid(table: El, repeat: boolean): string[][] {
       c += across;
     }
   });
-  const width = Math.max(0, ...grid.map((row) => row.length));
+  const width = maxOf(grid.map((row) => row.length), 0);
   return grid.map((row) => Array.from({ length: width }, (_, i) => row[i] ?? '')).filter((row) => row.length > 0);
 }
 
@@ -544,7 +545,7 @@ export const sqlInsertToCsv: Engine = {
     // Columns are the union of the named column lists, in order; statements without a list use positions.
     const header: string[] = [];
     for (const s of chosen) for (const c of s.columns ?? []) if (!header.includes(c)) header.push(c);
-    const widest = Math.max(...chosen.flatMap((s) => s.rows.map((r) => r.length)));
+    const widest = maxOf(chosen.flatMap((s) => s.rows.map((r) => r.length)));
     if (header.length === 0) for (let c = 0; c < widest; c++) header.push(`column${c + 1}`);
     const rows: string[][] = [];
     for (const s of chosen) {
@@ -604,6 +605,7 @@ export const dataAnonymizer: Engine = {
     if (method === 'mask' && !(Number.isInteger(keep) && keep >= 0)) throw new ToolError('"keep" must be a whole number, 0 or more');
     if (method === 'remove') {
       const kept = header.map((_, i) => i).filter((i) => !indexes.includes(i));
+      if (kept.length === 0) throw new ToolError('Removing every column would leave no data; leave at least one column out of "columns", or use another method');
       return { text: writeCsv([kept.map((i) => header[i]!), ...rows.map((row) => kept.map((i) => row[i]!))], sep), data: { rows: rows.length, columns: indexes.map((i) => header[i]), changed: rows.length * indexes.length } };
     }
     const numbering = indexes.map(() => new Map<string, number>());
@@ -665,6 +667,28 @@ export function emailProblem(address: string): string {
   return '';
 }
 
+const tokens = (text: string): string[] => text.split(/[\n\r,;\s]+/)
+  .map((p) => p.trim().replace(/^mailto:/i, '').replace(/^["'(<[]+|[>"')\].]+$/g, '')).filter(Boolean);
+
+/**
+ * The entries of an address list. "Name <address>" gives the address; its display name, quoted or not, may hold
+ * commas ("Doe, John <john@x.com>", "\"Smith, Ann\" <ann@y.com>") and runs back to the previous line break,
+ * semicolon or address. Everything else splits on line breaks, commas, semicolons and spaces.
+ */
+function splitAddresses(text: string): string[] {
+  const pieces: string[] = [];
+  let last = 0;
+  for (const match of text.matchAll(/<([^<>]+)>/g)) {
+    const before = text.slice(last, match.index).replace(/"(?:[^"\\]|\\.)*"/g, ' ');
+    // Before the display name: entries of their own. In it: words, and any bare address written there.
+    const cut = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r'), before.lastIndexOf(';'));
+    pieces.push(...tokens(before.slice(0, cut + 1)), ...tokens(before.slice(cut + 1)).filter((token) => token.includes('@')), match[1]!.trim());
+    last = match.index + match[0].length;
+  }
+  pieces.push(...tokens(text.slice(last)));
+  return pieces.filter(Boolean);
+}
+
 export const emailListCleaner: Engine = {
   id: 'email-list-cleaner',
   params: {
@@ -677,11 +701,7 @@ export const emailListCleaner: Engine = {
     sort: { type: 'boolean', default: false, description: 'Sort the cleaned list alphabetically.' },
   },
   run({ input, lowercase, dedupe, gmail, removeRoles, fixTypos, sort }) {
-    const pieces = String(input).split(/[\n\r,;]+/).flatMap((part) => {
-      const named = /<([^<>]+)>/.exec(part);
-      if (named) return [named[1]!.trim()];
-      return part.split(/\s+/);
-    }).map((p) => p.trim().replace(/^mailto:/i, '').replace(/^["'(<[]+|[>"')\].]+$/g, '')).filter(Boolean);
+    const pieces = splitAddresses(String(input));
     if (pieces.length === 0) throw new ToolError('"input" holds no addresses');
     const kept: string[] = [];
     const seen = new Map<string, string>();

@@ -5,6 +5,7 @@ import { unzipSync, zipSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { need } from '../calc/util.ts';
 import { feature, readGeoJson, ringArea, writeGeoJson, type Feature, type FeatureCollection, type Geometry, type Position } from './formats.ts';
+import { maxOf, minOf } from '../extremes.ts';
 
 const enc = new TextEncoder();
 
@@ -185,7 +186,7 @@ function writeShp(kind: Kind, geometries: Geometry[]): { shp: Uint8Array; shx: U
     const parts = partsOf(g);
     const pts = parts.flat();
     const xs = pts.map((p) => p[0]!), ys = pts.map((p) => p[1]!);
-    const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const box = [minOf(xs), minOf(ys), maxOf(xs), maxOf(ys)];
     let body: DataView;
     if (kind === 'point') {
       body = new DataView(new ArrayBuffer(20));
@@ -210,7 +211,7 @@ function writeShp(kind: Kind, geometries: Geometry[]): { shp: Uint8Array; shx: U
   const shp = new Uint8Array(total), shx = new Uint8Array(100 + records.length * 8);
   const sv = new DataView(shp.buffer), xv = new DataView(shx.buffer);
   const boxes = records.map((r) => r.box);
-  const all = [Math.min(...boxes.map((b) => b[0]!)), Math.min(...boxes.map((b) => b[1]!)), Math.max(...boxes.map((b) => b[2]!)), Math.max(...boxes.map((b) => b[3]!))];
+  const all = [minOf(boxes.map((b) => b[0]!)), minOf(boxes.map((b) => b[1]!)), maxOf(boxes.map((b) => b[2]!)), maxOf(boxes.map((b) => b[3]!))];
   for (const [view, length] of [[sv, total], [xv, shx.length]] as const) {
     view.setInt32(0, 9994, false); view.setInt32(24, length / 2, false); view.setInt32(28, 1000, true); view.setInt32(32, SHAPE_TYPE[kind], true);
     all.forEach((v, i) => view.setFloat64(36 + i * 8, v, true));
@@ -240,12 +241,12 @@ function writeDbf(rows: Record<string, unknown>[]): { dbf: Uint8Array; renamed: 
     if (values.length && values.every((v) => typeof v === 'number' && Number.isFinite(v))) {
       const texts = values.map((v) => String(v));
       if (texts.every((t) => !/e/i.test(t))) {
-        const decimals = Math.min(15, Math.max(0, ...texts.map((t) => (t.split('.')[1] ?? '').length)));
-        const length = Math.min(20, Math.max(...texts.map((t) => t.split('.')[0]!.length)) + (decimals ? decimals + 1 : 0));
+        const decimals = Math.min(15, maxOf(texts.map((t) => (t.split('.')[1] ?? '').length), 0));
+        const length = Math.min(20, maxOf(texts.map((t) => t.split('.')[0]!.length)) + (decimals ? decimals + 1 : 0));
         return { key, name, type: 'N', length: Math.max(1, length), decimals };
       }
     }
-    const length = Math.min(254, Math.max(1, ...values.map((v) => enc.encode(typeof v === 'object' ? JSON.stringify(v) : String(v)).length)));
+    const length = Math.min(254, maxOf(values.map((v) => enc.encode(typeof v === 'object' ? JSON.stringify(v) : String(v)).length), 1));
     return { key, name, type: 'C', length, decimals: 0 };
   });
   const headerLength = 32 + fields.length * 32 + 1;

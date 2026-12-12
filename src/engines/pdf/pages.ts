@@ -51,7 +51,7 @@ export const pdfParity: Engine = {
     const doc = await loadPdf(file);
     const count = doc.getPageCount();
     const indices = Array.from({ length: count }, (_, i) => i).filter((i) => (i % 2 === 0) === (keep === 'odd'));
-    if (indices.length === 0) throw new ToolError(`${file.name} has ${plural(count, 'page')}, so it has no even pages`);
+    if (indices.length === 0) throw new ToolError(`${file.name} has ${plural(count, 'page')}, so it has no ${keep} pages`);
     return pdfResult(await rebuild(doc, indices), `${stem(file.name)}-${keep}.pdf`, { selected: indices.map((i) => i + 1), sourcePages: count });
   },
 };

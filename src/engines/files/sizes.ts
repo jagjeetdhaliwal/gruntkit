@@ -1,10 +1,11 @@
 import type { Engine, FileData } from '../../registry.ts';
 import { describeSize, extensionOf, formatBytes } from './util.ts';
+import { maxOf } from '../extremes.ts';
 
 const share = (part: number, total: number): string => (total === 0 ? '0.0%' : `${((part / total) * 100).toFixed(1)}%`);
 
 function table(rows: string[][], rightAligned: number[]): string[] {
-  const widths = rows[0]!.map((_, column) => Math.max(...rows.map((row) => row[column]!.length)));
+  const widths = rows[0]!.map((_, column) => maxOf(rows.map((row) => row[column]!.length)));
   return rows.map((row) => row.map((cell, column) => (column === row.length - 1 ? cell : rightAligned.includes(column) ? cell.padStart(widths[column]!) : cell.padEnd(widths[column]!))).join('  '));
 }
 

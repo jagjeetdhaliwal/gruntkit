@@ -3,6 +3,7 @@
 // accents or Unicode differences.
 import { ToolError, type Engine } from '../../registry.ts';
 import { joinLines, splitLines } from '../text/shared.ts';
+import { maxOf } from '../extremes.ts';
 
 const whole = (value: number, name: string, min: number, max: number): number => {
   if (!Number.isInteger(value) || value < min || value > max) throw new ToolError(`"${name}" must be a whole number from ${min} to ${max}`);
@@ -195,7 +196,7 @@ export const wrapText: Engine = {
       flush();
     }
     const lines = source.flatMap((line) => wrapLine(line, width, breakWords));
-    const longest = Math.max(0, ...lines.map((line) => [...line].length));
+    const longest = maxOf(lines.map((line) => [...line].length), 0);
     return { text: joinLines(lines, split), data: { lines: lines.length, longest } };
   },
 };

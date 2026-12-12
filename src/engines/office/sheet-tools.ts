@@ -3,6 +3,7 @@
 import { zipSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { writeCsv } from '../data/csv.ts';
+import { assertJsonDepth } from '../json-deep.ts';
 import { serialToIso } from './xlsx-data.ts';
 import { isDateFormat, formatGeneral } from './numfmt.ts';
 import { ODS_MIME, writeOds } from './ods.ts';
@@ -10,6 +11,7 @@ import { SHEET_ACCEPT, SHEET_KIND_NAMES, openSpreadsheet, pickSheet, pickSheets,
 import { elements, isEl, parseXml, type XmlEl } from './xml.ts';
 import { columnName, type Notes, type SheetData, type Shown } from './xlsx.ts';
 import { XLSX_MIME, sheetNames, writeXlsx, type OutCell, type OutSheet } from './xlsx-write.ts';
+import { maxOf } from '../extremes.ts';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const stemOf = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'workbook';
@@ -194,6 +196,8 @@ export const dataToExcel: Engine = {
       } catch (error) {
         throw new ToolError(`Invalid JSON: ${(error as Error).message}`);
       }
+      // Flattening recurses: refuse nesting that would overflow the call stack.
+      assertJsonDepth(parsed);
       const isRecords = (value: unknown): value is unknown[] => Array.isArray(value) && value.length > 0 && value.every((item) => item !== null && typeof item === 'object');
       if (Array.isArray(parsed)) {
         sheets = [parsed.every((item) => item !== null && typeof item === 'object')
@@ -211,7 +215,7 @@ export const dataToExcel: Engine = {
     const names = sheetNames(sheets.map((s) => s.name || 'Sheet1'));
     sheets = sheets.map((s, i) => ({ ...s, name: names[i]! }));
     const file = writeBook(sheets, format as OutFormat, cleanName(name, 'data'), false);
-    const lines = sheets.map((s) => `  ${s.name}: ${plural(Math.max(0, s.rows.length - 1), 'row')} x ${plural(Math.max(0, ...s.rows.map((r) => r.length)), 'column')}`);
+    const lines = sheets.map((s) => `  ${s.name}: ${plural(Math.max(0, s.rows.length - 1), 'row')} x ${plural(maxOf(s.rows.map((r) => r.length), 0), 'column')}`);
     return {
       text: [`${file.name}: ${plural(sheets.length, 'sheet')}`, ...lines].join('\n'),
       data: { file: file.name, sheets: sheets.map((s) => ({ name: s.name, rows: Math.max(0, s.rows.length - 1), columns: (s.rows[0] ?? []).map((cell) => (cell ? String(cell.value) : '')) })) },
@@ -315,7 +319,7 @@ export const excelViewer: Engine = {
       // A plain-text grid with column letters and row numbers, as a spreadsheet shows it.
       const letters = Array.from({ length: sheet.maxCol - sheet.minCol + 1 }, (_, i) => columnName(sheet.minCol + i));
       const shownCells = cut.map((row) => row.map((text) => { const flat = text.replace(/\r?\n/g, ' ⏎ '); return width(flat) > 40 ? `${[...flat].slice(0, 39).join('')}…` : flat; }));
-      const widths = letters.map((letter, c) => Math.max(width(letter), ...shownCells.map((row) => width(row[c]!))));
+      const widths = letters.map((letter, c) => maxOf(shownCells.map((row) => width(row[c]!)), width(letter)));
       const numberWidth = String(sheet.minRow + cut.length).length;
       const padTo = (text: string, n: number) => text + ' '.repeat(Math.max(0, n - width(text)));
       out.push(`${' '.repeat(numberWidth)} | ${letters.map((letter, c) => padTo(letter, widths[c]!)).join(' | ')}`.trimEnd());

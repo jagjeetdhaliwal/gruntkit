@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { maxOf } from '../extremes.ts';
 
 // Read a unified diff or git patch (git diff, git format-patch, diff -u) and
 // show it file by file with line numbers, as text or as a standalone HTML page.
@@ -160,7 +161,7 @@ export const patchView: Engine = {
       const page = htmlPage(files, layout);
       return { text: summary, data, files: [{ name: 'patch.html', type: 'text/html', bytes: new TextEncoder().encode(page) }] };
     }
-    const width = String(Math.max(1, ...files.flatMap((f) => f.hunks.flatMap((h) => [h.oldStart + h.oldLines, h.newStart + h.newLines])))).length;
+    const width = String(maxOf(files.flatMap((f) => f.hunks.flatMap((h) => [h.oldStart + h.oldLines, h.newStart + h.newLines])), 1)).length;
     const pad = (n?: number) => (n === undefined ? ' '.repeat(width) : String(n).padStart(width));
     const blocks = files.map((f) => {
       const head = `${fileName(f)} (${f.status}${f.similarity ? ` ${f.similarity}` : ''}) +${f.added} -${f.removed}`;

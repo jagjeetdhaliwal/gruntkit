@@ -2,6 +2,7 @@ import { inflateSync, zipSync, type Zippable } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { globMatcher } from '../patterns.ts';
 import { crc32, describeSize, formatBytes, splitName, wholeNumber } from './util.ts';
+import { maxOf } from '../extremes.ts';
 
 // ZIP reading follows the PKWARE APPNOTE: the central directory at the end of
 // the file is the authority for what the archive holds.
@@ -180,8 +181,8 @@ export const zipRead: Engine = {
         crc32: entry.crc32.toString(16).padStart(8, '0'),
         encrypted: entry.encrypted,
       }));
-      const width = Math.max(4, ...rows.map((row) => String(row.size).length));
-      const packedWidth = Math.max(6, ...rows.map((row) => String(row.compressedSize).length));
+      const width = maxOf(rows.map((row) => String(row.size).length), 4);
+      const packedWidth = maxOf(rows.map((row) => String(row.compressedSize).length), 6);
       const lines = [
         `${archive.name}: ${files.length} ${files.length === 1 ? 'file' : 'files'}, ${matched.length - files.length} ${matched.length - files.length === 1 ? 'folder' : 'folders'}, ${describeSize(totalSize)} uncompressed, ${describeSize(totalCompressed)} compressed`,
         `${'size'.padStart(width)}  ${'packed'.padStart(packedWidth)}  ${'method'.padEnd(8)}  ${'modified'.padEnd(19)}  ${'crc32'.padEnd(8)}  path`,

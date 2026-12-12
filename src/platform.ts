@@ -211,11 +211,20 @@ export interface Translator {
 export interface SqlJs {
   Database: new (data?: Uint8Array) => SqlDatabase;
 }
-export type SqlValue = number | string | Uint8Array | null;
+/** A bigint only for integers read with useBigInt (or bound as such): sql.js otherwise reads every integer as a double. */
+export type SqlValue = number | bigint | string | Uint8Array | null;
+export interface SqlStatement {
+  step(): boolean;
+  get(params?: SqlValue[] | null, config?: { useBigInt?: boolean }): SqlValue[];
+  getColumnNames(): string[];
+  free(): boolean;
+}
 export interface SqlDatabase {
-  exec(sql: string): { columns: string[]; values: SqlValue[][] }[];
+  exec(sql: string, params?: SqlValue[] | null, config?: { useBigInt?: boolean }): { columns: string[]; values: SqlValue[][] }[];
   run(sql: string, params?: SqlValue[]): unknown;
   prepare(sql: string): { run(params?: SqlValue[]): void; free(): boolean };
+  /** Each statement of a script in turn, prepared; the iterator frees each one as it moves on. */
+  iterateStatements(sql: string): IterableIterator<SqlStatement>;
   export(): Uint8Array;
   getRowsModified(): number;
   close(): void;

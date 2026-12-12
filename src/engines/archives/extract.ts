@@ -6,6 +6,7 @@ import { describeSize, splitName, wholeNumber } from '../files/util.ts';
 import { archiveKind, readArchive, type ArchiveItem } from './libarchive.ts';
 import { globMatcher } from '../patterns.ts';
 import { flatNames, safePath } from './tar.ts';
+import { maxOf } from '../extremes.ts';
 
 export const ARCHIVE_ACCEPT = ['.rar', '.7z', '.cbr', '.cb7', '.cab', '.iso', '.xar', '.lzh', '.lha', 'application/vnd.rar', 'application/x-rar-compressed', 'application/x-7z-compressed'];
 
@@ -34,7 +35,7 @@ export const archiveExtract: Engine = {
     const head = summary(file, chosen);
     const kind = archiveKind(file.bytes);
     if (mode === 'list') {
-      const width = Math.max(4, ...chosen.map((i) => String(i.size).length));
+      const width = maxOf(chosen.map((i) => String(i.size).length), 4);
       return {
         text: [head, ...chosen.map((i) => `${String(i.size).padStart(width)}  ${i.path}`)].join('\n'),
         data: { format: kind, entries: chosen.map(({ path, type, size }) => ({ path, type, size })) },

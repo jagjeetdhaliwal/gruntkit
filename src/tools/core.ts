@@ -15,7 +15,7 @@ export const coreTools: Tool[] = [
   defineTool(json, { id: 'json-validate', name: 'JSON Validate', category: 'data', preset: { mode: 'validate', indent: 0, sortKeys: false },
     description: 'Check whether text is valid JSON and report where it breaks.', keywords: ['lint', 'syntax', 'check'] }),
   defineTool(jsonCsv, { id: 'csv-to-json', name: 'CSV to JSON', category: 'data', preset: { direction: 'csv-to-json' },
-    description: 'Turn CSV rows into a JSON array of objects, using the first row as keys.', keywords: ['convert', 'spreadsheet'] }),
+    description: 'Turn CSV rows into a JSON array of objects, using the first row as keys. Blank lines are skipped and a leading byte order mark is removed. A repeated header name gets a suffix (a, a becomes a, a_2), and fields beyond the header are kept under column_N (N being the position), so no value is lost.', keywords: ['convert', 'spreadsheet'] }),
   defineTool(jsonCsv, { id: 'json-to-csv', name: 'JSON to CSV', category: 'data', preset: { direction: 'json-to-csv' },
     description: 'Flatten a JSON array of objects into CSV with correct quoting.', keywords: ['convert', 'spreadsheet', 'export'] }),
 

@@ -17,9 +17,21 @@ export const coreExamples: Examples = {
   'json-validate': [
     { args: { input: '{"a":1}' }, expect: { text: 'valid' } },
     { args: { input: '{"a":}' }, expect: { contains: ['invalid'] } },
+    { title: 'the line and column of the error', args: { input: '{"a":1,\n"b":}' }, expect: { data: { valid: false, line: 2, column: 5, position: 12 } }, source: 'by hand: the } on line 2, column 5' },
   ],
-  'csv-to-json': [{ args: { input: 'name,age\nAda,36' }, expect: { text: '[\n  {\n    "name": "Ada",\n    "age": "36"\n  }\n]' } }],
-  'json-to-csv': [{ title: 'quotes fields containing commas', args: { input: '[{"a":1,"b":"x,y"}]' }, expect: { text: 'a,b\n1,"x,y"' } }],
+  'csv-to-json': [
+    { args: { input: 'name,age\nAda,36' }, expect: { text: '[\n  {\n    "name": "Ada",\n    "age": "36"\n  }\n]' } },
+    {
+      title: 'a repeated header and an extra field keep their values; a byte order mark and blank lines are dropped',
+      args: { input: '\ufeffa,a\n1,2,3\n\n4,5\n\n' },
+      expect: { text: '[\n  {\n    "a": "1",\n    "a_2": "2",\n    "column_3": "3"\n  },\n  {\n    "a": "4",\n    "a_2": "5",\n    "column_3": ""\n  }\n]', data: { rows: 2, columns: ['a', 'a_2', 'column_3'] } },
+      source: 'by hand; Python csv.DictReader also skips blank lines',
+    },
+  ],
+  'json-to-csv': [
+    { title: 'quotes fields containing commas', args: { input: '[{"a":1,"b":"x,y"}]' }, expect: { text: 'a,b\n1,"x,y"' } },
+    { title: 'a record with one empty field is written as "", not as a blank line', args: { input: '[{"a":"x"},{"a":""}]' }, expect: { text: 'a\nx\n""', data: { rows: 2 } }, source: 'Python csv.writer writes a lone empty field as ""' },
+  ],
   'base64-encode': [{ args: { input: 'héllo' }, expect: { text: 'aMOpbGxv' }, source: 'base64(1)' }],
   'base64-decode': [{ args: { input: 'aMOpbGxv' }, expect: { text: 'héllo' } }],
   'url-encode': [{ args: { input: 'a b&c=d/é' }, expect: { text: 'a%20b%26c%3Dd%2F%C3%A9' }, source: 'Python urllib.parse.quote(safe="")' }],

@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { renderMarkdown } from '../text/markdown.ts';
+import { maxOf } from '../extremes.ts';
 
 // Markdown formatter. The source is cut into units: runs of non-blank lines ("blocks", with fenced code
 // and multi-line HTML kept whole) and the blank lines between them. Each unit is normalised on its own,
@@ -118,10 +119,10 @@ function formatTable(rows: string[]): string[] {
     const right = cell.endsWith(':');
     return left && right ? 'c' : right ? 'r' : left ? 'l' : '';
   });
-  const columns = Math.max(...cells.map((row) => row.length));
+  const columns = maxOf(cells.map((row) => row.length));
   const widths: number[] = [];
   for (let c = 0; c < columns; c++) {
-    widths.push(Math.max(3, ...cells.map((row, r) => (r === 1 ? 0 : width(row[c] ?? '')))));
+    widths.push(maxOf(cells.map((row, r) => (r === 1 ? 0 : width(row[c] ?? ''))), 3));
   }
   return cells.map((row, r) => {
     const parts = row.map((cell, c) => {

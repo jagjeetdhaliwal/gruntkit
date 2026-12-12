@@ -2,6 +2,7 @@
 // cents (BigInt). Rates and growth factors are fixed-point decimals with 30 places, rounded
 // half away from zero at each step, so a cent is never lost to binary floating point.
 import { need } from '../calc/util.ts';
+import { maxOf } from '../extremes.ts';
 
 /** A fixed-point decimal: value * 10^30. */
 export type Fx = bigint;
@@ -227,7 +228,7 @@ export function yearly(rows: Row[]): { year: number; paid: number; interest: num
 /** A plain text table with right-aligned columns after the first. */
 export function table(header: string[], rows: (string | number)[][]): string {
   const cells = [header, ...rows.map((row) => row.map(String))];
-  const widths = header.map((_, c) => Math.max(...cells.map((row) => row[c]!.length)));
+  const widths = header.map((_, c) => maxOf(cells.map((row) => row[c]!.length)));
   return cells.map((row) => row.map((cell, c) => (c === 0 ? cell.padEnd(widths[c]!) : cell.padStart(widths[c]!))).join('  ').trimEnd()).join('\n');
 }
 

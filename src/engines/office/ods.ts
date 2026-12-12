@@ -8,6 +8,7 @@ import { child, elements, isEl, parseXml, type XmlEl } from './xml.ts';
 import type { Notes, SheetData, Shown } from './xlsx.ts';
 import type { OutCell, OutSheet } from './xlsx-write.ts';
 import { sheetNames, xmlText } from './xlsx-write.ts';
+import { maxOf } from '../extremes.ts';
 
 export const ODS_MIME = 'application/vnd.oasis.opendocument.spreadsheet';
 const MAX_CELLS = 2_000_000;
@@ -227,6 +228,17 @@ export function writeOds(sheets: OutSheet[], options: { date1904?: boolean } = {
     if (!name) { name = `ceP${decimals}`; percentStyles.set(decimals, name); }
     return name;
   };
+  // Plain number formats: 0, 0.00, #,##0, #,##0.00 and the like (decimal places and a thousands separator).
+  const numberStyles = new Map<string, { decimals: number; grouping: boolean; name: string }>();
+  const numberStyle = (format: string): string | undefined => {
+    const match = /^(#,##)?0(?:\.(0+))?$/.exec(format);
+    if (!match) return undefined;
+    const grouping = match[1] !== undefined, decimals = match[2]?.length ?? 0;
+    const key = `${grouping ? 'G' : ''}${decimals}`;
+    let style = numberStyles.get(key);
+    if (!style) { style = { decimals, grouping, name: `ceN${key}` }; numberStyles.set(key, style); }
+    return style.name;
+  };
   const cellXml = (cell: OutCell | undefined): string => {
     if (!cell || cell.value === '') return '<table:table-cell/>';
     const { value } = cell;
@@ -254,10 +266,11 @@ export function writeOds(sheets: OutSheet[], options: { date1904?: boolean } = {
       const decimals = /\.(0+)%/.exec(percent)?.[1]?.length ?? 0;
       return `<table:table-cell table:style-name="${percentStyle(decimals)}" office:value-type="percentage" office:value="${value}"><text:p>${xmlText(shown)}</text:p></table:table-cell>`;
     }
-    return `<table:table-cell office:value-type="float" office:value="${value}"><text:p>${xmlText(shown)}</text:p></table:table-cell>`;
+    const plain = format ? numberStyle(format) : undefined;
+    return `<table:table-cell${plain ? ` table:style-name="${plain}"` : ''} office:value-type="float" office:value="${value}"><text:p>${xmlText(shown)}</text:p></table:table-cell>`;
   };
   const tables = sheets.map((sheet, i) => {
-    const width = Math.max(1, ...sheet.rows.map((row) => row.length));
+    const width = maxOf(sheet.rows.map((row) => row.length), 1);
     const rows = sheet.rows.map((row) => {
       // Trailing empty cells are left out; runs of empty cells are written once with a repeat count.
       let last = row.length - 1;
@@ -275,15 +288,17 @@ export function writeOds(sheets: OutSheet[], options: { date1904?: boolean } = {
     }).join('');
     return `<table:table table:name="${xmlText(names[i]!)}"><table:table-column table:number-columns-repeated="${width}"/>${rows || '<table:table-row><table:table-cell/></table:table-row>'}</table:table>`;
   }).join('');
-  const numberStyle = (name: string, body: string) => `<number:${name}>${body}</number:${name.split(' ')[0]}>`;
-  const styles = numberStyle('date-style style:name="NDate"', '<number:year number:style="long"/><number:text>-</number:text><number:month number:style="long"/><number:text>-</number:text><number:day number:style="long"/>')
-    + numberStyle('date-style style:name="NDateTime"', '<number:year number:style="long"/><number:text>-</number:text><number:month number:style="long"/><number:text>-</number:text><number:day number:style="long"/><number:text> </number:text><number:hours number:style="long"/><number:text>:</number:text><number:minutes number:style="long"/><number:text>:</number:text><number:seconds number:style="long"/>')
-    + numberStyle('time-style style:name="NTime" number:truncate-on-overflow="false"', '<number:hours/><number:text>:</number:text><number:minutes number:style="long"/><number:text>:</number:text><number:seconds number:style="long"/>')
-    + [...percentStyles].map(([decimals]) => numberStyle(`percentage-style style:name="NP${decimals}"`, `<number:number number:decimal-places="${decimals}" number:min-decimal-places="${decimals}" number:min-integer-digits="1"/><number:text>%</number:text>`)).join('')
+  const dataStyle = (name: string, body: string) => `<number:${name}>${body}</number:${name.split(' ')[0]}>`;
+  const styles = dataStyle('date-style style:name="NDate"', '<number:year number:style="long"/><number:text>-</number:text><number:month number:style="long"/><number:text>-</number:text><number:day number:style="long"/>')
+    + dataStyle('date-style style:name="NDateTime"', '<number:year number:style="long"/><number:text>-</number:text><number:month number:style="long"/><number:text>-</number:text><number:day number:style="long"/><number:text> </number:text><number:hours number:style="long"/><number:text>:</number:text><number:minutes number:style="long"/><number:text>:</number:text><number:seconds number:style="long"/>')
+    + dataStyle('time-style style:name="NTime" number:truncate-on-overflow="false"', '<number:hours/><number:text>:</number:text><number:minutes number:style="long"/><number:text>:</number:text><number:seconds number:style="long"/>')
+    + [...numberStyles.values()].map((s) => dataStyle(`number-style style:name="N${s.name.slice(2)}"`, `<number:number number:decimal-places="${s.decimals}" number:min-decimal-places="${s.decimals}" number:min-integer-digits="1"${s.grouping ? ' number:grouping="true"' : ''}/>`)).join('')
+    + [...percentStyles].map(([decimals]) => dataStyle(`percentage-style style:name="NP${decimals}"`, `<number:number number:decimal-places="${decimals}" number:min-decimal-places="${decimals}" number:min-integer-digits="1"/><number:text>%</number:text>`)).join('')
     + '<style:style style:name="ceDate" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="NDate"/>'
     + '<style:style style:name="ceDateTime" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="NDateTime"/>'
     + '<style:style style:name="ceTime" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="NTime"/>'
-    + [...percentStyles].map(([decimals, name]) => `<style:style style:name="${name}" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="NP${decimals}"/>`).join('');
+    + [...percentStyles].map(([decimals, name]) => `<style:style style:name="${name}" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="NP${decimals}"/>`).join('')
+    + [...numberStyles.values()].map((s) => `<style:style style:name="${s.name}" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N${s.name.slice(2)}"/>`).join('');
   const nullDate = date1904 ? '<table:calculation-settings><table:null-date table:date-value="1904-01-01"/></table:calculation-settings>' : '';
   const content = `${HEAD}<office:document-content ${NS} office:version="1.2"><office:automatic-styles>${styles}</office:automatic-styles>`
     + `<office:body><office:spreadsheet>${nullDate}${tables}</office:spreadsheet></office:body></office:document-content>`;

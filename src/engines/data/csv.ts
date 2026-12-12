@@ -1,5 +1,6 @@
 import { ToolError, type Engine, type Param } from '../../registry.ts';
 import { parseCsv } from '../json-csv.ts';
+import { maxOf, minOf } from '../extremes.ts';
 
 // Shared CSV helpers. Row numbers in messages count the header as row 1.
 
@@ -221,7 +222,7 @@ export const csvAnalyze: Engine = {
       }
       const lengths = values.map((value) => [...value].length);
       const type = values.every((value) => /^(true|false)$/i.test(value)) ? 'boolean' as const : 'string' as const;
-      return { ...base, type, minLength: Math.min(...lengths), maxLength: Math.max(...lengths) };
+      return { ...base, type, minLength: minOf(lengths), maxLength: maxOf(lengths) };
     });
     const lines = columns.map((column) => {
       let line = `${column.name}: ${column.type}, missing ${column.missing} (${column.missingPercent}%), distinct ${column.distinct}`;
@@ -349,7 +350,7 @@ export const csvSplitColumn: Engine = {
       return maxParts > 0 && parts.length > maxParts ? [...parts.slice(0, maxParts - 1), parts.slice(maxParts - 1).join(splitOn)] : parts;
     };
     const pieces = rows.map((row) => split(row[index]!));
-    const width = Math.max(1, ...pieces.map((parts) => parts.length));
+    const width = maxOf(pieces.map((parts) => parts.length), 1);
     let newNames = Array.from({ length: width }, (_, i) => `${header[index]}_${i + 1}`);
     if (names.trim() !== '') {
       newNames = (parseCsv(names, ',')[0] ?? []).map((name) => name.trim());
@@ -390,7 +391,7 @@ export const csvMergeColumns: Engine = {
     const merged = name === '' ? indexes.map((i) => header[i]!).join('_') : name;
     const remaining = header.filter((_, i) => keepOriginals || !indexes.includes(i));
     if (remaining.includes(merged)) throw new ToolError(`A column named "${merged}" already exists; pass a different name`);
-    const position = Math.min(...indexes);
+    const position = minOf(indexes);
     const build = (row: string[], value: string) => {
       if (keepOriginals) return [...row, value];
       const out: string[] = [];

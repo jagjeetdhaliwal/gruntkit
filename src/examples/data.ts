@@ -390,6 +390,14 @@ export const dataExamples: Examples = {
     },
     { title: 'SQL text runs first, then the query, as CSV', args: { query: 'INSERT INTO t VALUES (3); SELECT x, x * x AS square FROM t', data: 'CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1), (2);', output: 'csv' }, expect: { text: 'x,square\n1,1\n2,4\n3,9' }, source: 'by hand' },
     { title: 'numbers in CSV are stored as numbers', args: { query: 'SELECT a, typeof(amount) AS type, amount FROM data', data: 'a,amount\nx,1\ny,2.5', output: 'json' }, expect: { data: { results: [{ columns: ['a', 'type', 'amount'], rows: [['x', 'real', 1], ['y', 'real', 2.5]] }] } } },
+    { title: 'a leading zero keeps a column as text', args: { query: 'SELECT zip, typeof(zip) AS type FROM data', data: 'zip\n02134\n10001', output: 'csv' }, expect: { text: 'zip,type\n02134,text\n10001,text' }, source: 'sqlite3 shell .import stores CSV fields as text' },
+    {
+      title: '64-bit integers keep every digit',
+      args: { query: 'SELECT n, n + 1 AS next FROM data; SELECT 9223372036854775807 AS m', data: 'n\n9007199254740993', output: 'json' },
+      expect: { text: '[\n  {\n    "n": 9007199254740993,\n    "next": 9007199254740994\n  }\n]\n\n[\n  {\n    "m": 9223372036854775807\n  }\n]', data: { results: [{ rows: [['9007199254740993', '9007199254740994']] }, { rows: [['9223372036854775807']] }] } },
+      source: 'sqlite3 (64-bit integers); data gives integers beyond 2^53 as strings',
+    },
+    { title: 'an endless query stops counting', args: { query: 'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT x FROM c', maxRows: 2 }, expect: { text: 'x\n-\n1\n2\n(2 of more than 1,000,000 rows shown; counting stopped there)', data: { results: [{ rowCount: 1000000, truncated: true, rowCountIsLowerBound: true }] } } },
     { title: 'statements that return no rows', args: { query: 'UPDATE data SET n = n + 1', data: 'n\n1\n2' }, expect: { text: 'Done. 2 rows changed by the last statement; no statement returned rows.' } },
     { args: { query: 'SELEC 1' }, expect: { error: 'near "SELEC": syntax error' } },
   ],
@@ -462,6 +470,13 @@ export const dataExamples: Examples = {
       },
       source: 'Python statistics: pvariance, variance, stdev, quantiles(method="inclusive")',
     },
+    {
+      title: 'numbers near the top of the double range: squares would overflow, the results do not',
+      args: { input: '1e154 1e154 -1e154' },
+      expect: { data: { mean: 3.33333333333e+153, populationStdDev: 9.42809041582e+153, sampleVariance: 1.33333333333e+308 } },
+      source: 'Python statistics with Fraction: pvariance 8/9e308, variance 4/3e308',
+    },
+    { title: 'a result beyond the double range is refused', args: { input: '1e200 -1e200' }, expect: { error: 'populationVariance, sampleVariance of these numbers are beyond the largest number a double can hold' } },
     {
       title: 'one value has no sample variance',
       args: { input: '42' },

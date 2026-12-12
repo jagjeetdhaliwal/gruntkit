@@ -1,20 +1,15 @@
 import { ToolError, type Engine } from '../registry.ts';
 import { assertExactNumbers } from './json-number.ts';
+import { stringifyJson } from './json-deep.ts';
+import { locateJsonError } from './data/json-tools.ts';
 
-function sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortKeys);
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.keys(value).sort().map((key) => [key, sortKeys((value as Record<string, unknown>)[key])]),
-    );
-  }
-  return value;
-}
-
-/** Where a JSON.parse failure happened, when the runtime reports a position. */
-function locate(input: string, message: string) {
+/** Where a JSON.parse failure happened: the runtime's position when it gives one, else the first error a JSON scanner finds. */
+function locate(input: string, message: string): { position?: number; line?: number; column?: number } {
   const match = /position (\d+)/.exec(message);
-  if (!match) return {};
+  if (!match) {
+    const found = locateJsonError(input);
+    return found ? { position: found.position, line: found.line, column: found.column } : {};
+  }
   const position = Number(match[1]);
   const before = input.slice(0, position);
   const line = before.split('\n').length;
@@ -36,14 +31,14 @@ export const json: Engine = {
     } catch (error) {
       const message = (error as Error).message;
       const where = locate(input, message);
-      if (mode === 'validate') return { text: `invalid: ${message}`, data: { valid: false, error: message, ...where } };
-      throw new ToolError(`Invalid JSON: ${message}`);
+      const at = where.line !== undefined && !/line \d+/.test(message) ? ` (line ${where.line}, column ${where.column})` : '';
+      if (mode === 'validate') return { text: `invalid: ${message}${at}`, data: { valid: false, error: message, ...where } };
+      throw new ToolError(`Invalid JSON: ${message}${at}`);
     }
     // Validation only reports syntax; formatting would re-print, so it must not round big integers.
     if (mode !== 'validate') assertExactNumbers(input);
     if (mode === 'validate') return { text: 'valid', data: { valid: true } };
-    if (sort) parsed = sortKeys(parsed);
     const spaces = Math.min(10, Math.max(0, Math.trunc(indent)));
-    return { text: JSON.stringify(parsed, null, mode === 'minify' ? 0 : spaces) };
+    return { text: stringifyJson(parsed, mode === 'minify' ? 0 : spaces, sort) };
   },
 };
