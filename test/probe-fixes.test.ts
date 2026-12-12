@@ -1,0 +1,83 @@
+// Regression tests for bugs the probe found (test/probe/cases), one block per tool or group.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { getTool, runTool } from '../src/index.ts';
+import { nodePlatform } from '../src/node/platform.ts';
+
+const call = async (id: string, args: Record<string, unknown> = {}) => {
+  const tool = getTool(id);
+  assert.ok(tool, `tool ${id} is registered`);
+  return runTool(tool, args, await nodePlatform());
+};
+const text = async (id: string, args: Record<string, unknown> = {}) => (await call(id, args)).text;
+
+// ------------------------------------------------------------ iCalendar zones
+
+test('ics tools convert Windows zone IDs and inline VTIMEZONE definitions', async () => {
+  const cal = (tz: string, vt = '') => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${vt}BEGIN:VEVENT\r\nUID:1\r\nDTSTART;TZID="${tz}":20250715T140000\r\nDTEND;TZID="${tz}":20250715T150000\r\nSUMMARY:x\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+  assert.match(await text('ics-viewer', { input: cal('Pacific Standard Time'), timezone: 'UTC' }), /21:00–22:00 \(UTC\)/);
+  const vt = 'BEGIN:VTIMEZONE\r\nTZID:Office\r\nBEGIN:STANDARD\r\nDTSTART:16010101T030000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nRRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=10\r\nEND:STANDARD\r\nBEGIN:DAYLIGHT\r\nDTSTART:16010101T020000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\nRRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE\r\n';
+  assert.match(await text('ics-to-csv', { input: cal('Office', vt), timezone: 'UTC' }), /2025-07-15,12:00,2025-07-15,13:00/);
+});
+
+test('ics-event durations are elapsed time, and a skipped time is refused even when repeating', async () => {
+  const late = await text('ics-event-generator', { title: 'Late', start: '2025-11-02 01:30', duration: 30, timezone: 'America/New_York', stamp: '2025-01-01T00:00:00Z' });
+  assert.match(late, /DTSTART:20251102T053000Z\r\nDTEND:20251102T060000Z/);
+  await assert.rejects(call('ics-event-generator', { title: 'Gap', start: '2025-03-30 01:30', timezone: 'Europe/London', repeat: 'weekly' }), /does not exist/);
+});
+
+// ------------------------------------------------------------ user regular expressions
+
+test('a pattern that backtracks catastrophically is stopped and refused', async () => {
+  const started = Date.now();
+  await assert.rejects(call('json-schema-validator', { schema: '{"type":"string","pattern":"^(a+)+$"}', input: JSON.stringify(`${'a'.repeat(40)}!`) }), /still running after 3 seconds/);
+  assert.ok(Date.now() - started < 15_000);
+  assert.match(await text('regex-tester', { input: 'abc 123', pattern: '\\d+' }), /^1 match/);
+});
+
+// ------------------------------------------------------------ data formats
+
+test('XML: deep nesting is refused, Unicode and prefixed names round-trip, control characters are refused', async () => {
+  await assert.rejects(call('xml-to-json', { input: '<a>'.repeat(20_000) }), /nested more than 1,000 levels/);
+  const xml = '<r xmlns:dc="http://purl.org/dc/elements/1.1/" xml:lang="en"><dc:title>T</dc:title><Straße>1</Straße></r>';
+  const json = await text('xml-to-json', { input: xml });
+  assert.match(await text('json-to-xml', { input: json }), /<r xmlns:dc="http:\/\/purl.org\/dc\/elements\/1.1\/" xml:lang="en">/);
+  await assert.rejects(call('json-to-xml', { input: '{"a":"\\u0001x"}' }), /U\+0001/);
+  assert.match(await text('csv-to-xml', { input: 'Größe,名前\n1,2\n' }), /<Größe>1<\/Größe>\s*<名前>2<\/名前>/);
+  assert.match(await text('xml-to-csv', { input: '<feed><link/><link/><link/><entry><title>T1</title></entry><entry><title>T2</title></entry></feed>' }), /^title\nT1\nT2$/);
+});
+
+test('jsonl-to-json ignores a byte order mark', async () => {
+  assert.equal((await call('jsonl-to-json', { input: '﻿{"a":1}\n{"a":2}' })).data!.lines, 2);
+});
+
+// ------------------------------------------------------------ geography
+
+test('geo tools: SRID, nesting, geohash, UTM labels, bbox, decimal commas, track checks', async () => {
+  assert.match(await text('wkt-to-geojson', { input: 'SRID=3857;POINT (-13627361 4544761)' }), /-122\.4166667,\s+37\.7542037[\s\S]*EPSG:3857/);
+  await assert.rejects(call('wkt-to-geojson', { input: 'SRID=27700;POINT (1 2)' }), /SRID=27700/);
+  await assert.rejects(call('wkt-to-geojson', { input: 'GEOMETRYCOLLECTION ('.repeat(10_000) }), /nested more than 100/);
+  assert.match(await text('geohash-converter', { input: '0000' }), /-89\.9121/);
+  assert.equal(((await call('coordinate-converter', { input: 'UTM 30U 699316 5710164' })).data as Record<string, unknown>).read, 'UTM');
+  assert.equal(((await call('coordinate-converter', { input: '31U 448252 5411954' })).data as Record<string, unknown>).utm, '31U 448252 5411954');
+  assert.match(await text('coordinate-converter', { input: 'u09tunquc' }), /48\.858/);
+  assert.match(await text('geojson-validator', { input: '{"type":"Point","coordinates":[1,2],"bbox":[5,5,1,1]}' }), /south edge/);
+  assert.equal(((await call('csv-to-geojson', { input: 'id;Latitude;Longitude\n1;51,5007;-0,1246\n', delimiter: ';' })).data as Record<string, unknown>).features, 1);
+  const gpx = (points: string) => ({ input: { name: 't.gpx', type: 'application/gpx+xml', bytes: new TextEncoder().encode(`<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>${points}</trkseg></trk></gpx>`) } });
+  await assert.rejects(call('gpx-track-stats', gpx('<trkpt lat="95" lon="1"/><trkpt lat="2" lon="2"/>')), /off the globe/);
+  const stop = '<trkpt lat="45.0" lon="7.0"><time>2024-03-10T09:00:00Z</time></trkpt><trkpt lat="45.001" lon="7.0"><time>2024-03-10T09:01:00Z</time></trkpt><trkpt lat="45.001" lon="7.0"><time>2024-03-10T09:11:00Z</time></trkpt>';
+  assert.match(await text('gpx-track-stats', gpx(stop)), /Moving time: 1 min 00 s/);
+});
+
+// ------------------------------------------------------------ contacts and social text
+
+test('vanity phone numbers, couples, hashtags, WhatsApp, long emoji posts', async () => {
+  assert.equal(await text('phone-number-formatter', { input: '+1 (800) FLOWERS', output: 'e164' }), '+18003569377');
+  assert.equal(((await call('name-splitter', { input: 'Mr. & Mrs. John Smith' })).data as { names: { title: string; first: string }[] }).names[0]!.title, 'Mr. & Mrs.');
+  assert.equal(await text('hashtag-formatter', { input: "don't stop" }), '#DontStop');
+  assert.equal(await text('whatsapp-text-formatter', { input: '***both***' }), '*_both_*');
+  await assert.rejects(call('whatsapp-link', { phone: '07700 900123' }), /national number/);
+  const started = Date.now();
+  assert.match(await text('social-character-counter', { input: 'a😀'.repeat(200_000) }), /^400000 \//);
+  assert.ok(Date.now() - started < 10_000);
+});
