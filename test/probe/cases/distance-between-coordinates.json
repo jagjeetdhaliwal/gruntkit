@@ -1,0 +1,93 @@
+{
+ "tool": "distance-between-coordinates",
+ "testedBy": "data/maps tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "References: geographiclib (Karney's geodesic on WGS 84, agrees with Vincenty to well under a millimetre where Vincenty converges), haversine with R = 6371.0088 km in Python, pyproj for UTM/MGRS. Open (low): for nearly antipodal points Vincenty does not converge and the tool falls back to the spherical haversine, about 6 km off the ellipsoid distance (e-near-antipodal); it says so in 'method', but the description promises the WGS 84 ellipsoid distance.",
+ "cases": [
+  {
+   "id": "n-paris-ny",
+   "kind": "normal",
+   "title": "Eiffel Tower to the Statue of Liberty",
+   "args": { "from": "48.8584, 2.2945", "to": "40.6892, -74.0445" },
+   "expect": { "contains": ["greatCircle: 5837.42389159 km", "finalBearing: 233.713338178°"], "data": { "metres": 5853103.677 } },
+   "source": "geographiclib Geodesic.WGS84.Inverse: s12 5853103.677 m, azi2 233.713338178; haversine in Python"
+  },
+  {
+   "id": "n-equator-degree",
+   "kind": "normal",
+   "title": "one degree of longitude on the equator",
+   "args": { "from": "0, 0", "to": "0, 1" },
+   "expect": { "data": { "metres": 111319.491, "initialBearing": "90° (E)", "midpoint": "0.000000, 0.500000" } },
+   "source": "geographiclib: 111319.491 m (a * pi / 180 with a = 6378137)"
+  },
+  {
+   "id": "n-sydney-london",
+   "kind": "normal",
+   "title": "Sydney to London",
+   "args": { "from": "-33.8688, 151.2093", "to": "51.5074, -0.1278" },
+   "expect": { "contains": ["initialBearing: 319.292633012°"], "data": { "metres": 16989295.771 } },
+   "source": "geographiclib: s12 16989295.771 m, azi1 319.292633012"
+  },
+  {
+   "id": "n-mixed-forms",
+   "kind": "normal",
+   "title": "one point in UTM, the other in MGRS",
+   "args": { "from": "31U 448252 5411954", "to": "18T WL 80735 04703" },
+   "expect": { "data": { "metres": 5853099.311 } },
+   "source": "pyproj UTM to lat/lon (MGRS at the centre of its 1 m square), then geographiclib"
+  },
+  {
+   "id": "e-pole-to-pole",
+   "kind": "edge",
+   "title": "north pole to south pole",
+   "args": { "from": "90, 0", "to": "-90, 0" },
+   "expect": { "contains": ["greatCircle: 20015.11444"], "data": { "metres": 20003931.459 } },
+   "source": "geographiclib: 20003931.459 m (half a meridian)"
+  },
+  {
+   "id": "e-antimeridian",
+   "kind": "edge",
+   "title": "across the 180° meridian",
+   "args": { "from": "0, 179.5", "to": "0, -179.5" },
+   "expect": { "data": { "metres": 111319.491, "initialBearing": "90° (E)" } },
+   "source": "geographiclib: 111319.491 m due east"
+  },
+  {
+   "id": "e-same-point",
+   "kind": "edge",
+   "title": "the same point twice",
+   "args": { "from": "35.6762, 139.6503", "to": "35.6762, 139.6503" },
+   "expect": { "data": { "metres": 0 } },
+   "source": "by definition"
+  },
+  {
+   "id": "e-near-antipodal",
+   "kind": "edge",
+   "title": "nearly antipodal points still get the ellipsoid distance",
+   "args": { "from": "0, 0", "to": "0.5, 179.7" },
+   "expect": { "data": { "metres": 19944127.421 } },
+   "source": "geographiclib (Karney 2013 converges for all pairs): 19944127.421 m; the haversine fallback gives 19950277 m"
+  },
+  {
+   "id": "b-lat-range",
+   "kind": "breaking",
+   "title": "latitude 91",
+   "args": { "from": "91, 0", "to": "0, 0" },
+   "expect": { "error": "outside -90 to 90" }
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not a coordinate",
+   "args": { "from": "here", "to": "there" },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty second point",
+   "args": { "from": "0, 0", "to": "" },
+   "outcome": "refused"
+  }
+ ]
+}
