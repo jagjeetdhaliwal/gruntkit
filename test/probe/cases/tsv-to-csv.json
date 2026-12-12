@@ -1,0 +1,112 @@
+{
+ "tool": "tsv-to-csv",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected output from Python 3.12 csv.reader(delimiter=\"\\t\") + csv.writer.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "tabs to commas",
+   "args": {
+    "input": "name\tage\nAnn\t3"
+   },
+   "expect": {
+    "text": "name,age\nAnn,3"
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "n-quoting",
+   "kind": "normal",
+   "title": "a comma in a field is quoted, needless quotes dropped",
+   "args": {
+    "input": "a\tb\nx,y\t\"q\"\n1\t\"2\t3\""
+   },
+   "expect": {
+    "text": "a,b\n\"x,y\",q\n1,2\t3"
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "n-quote-inside",
+   "kind": "normal",
+   "title": "a quote inside a field is doubled",
+   "args": {
+    "input": "a\tb\nsay \"hi\"\t1"
+   },
+   "expect": {
+    "text": "a,b\n\"say \"\"hi\"\"\",1"
+   },
+   "source": "RFC 4180 section 2.7"
+  },
+  {
+   "id": "e-quoting-none",
+   "kind": "edge",
+   "title": "quoting none: quotes are ordinary",
+   "args": {
+    "input": "a\tb\n\"x\ty\"\tz",
+    "quoting": "none"
+   },
+   "expect": {
+    "text": "a,b\n\"\"\"x\",\"y\"\"\",z"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-trailing-tab",
+   "kind": "edge",
+   "title": "a trailing tab is an empty last field",
+   "args": {
+    "input": "a\tb\n1\t"
+   },
+   "expect": {
+    "text": "a,b\n1,"
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "e-quote-all",
+   "kind": "edge",
+   "title": "quote all",
+   "args": {
+    "input": "a\tb",
+    "quoteAll": true
+   },
+   "expect": {
+    "text": "\"a\",\"b\""
+   },
+   "source": "Python csv.QUOTE_ALL"
+  },
+  {
+   "id": "e-bom-crlf",
+   "kind": "edge",
+   "title": "byte order mark and CRLF",
+   "args": {
+    "input": "﻿a\tb\r\n1\t2\r\n"
+   },
+   "expect": {
+    "text": "a,b\n1,2"
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "an unclosed quote",
+   "args": {
+    "input": "a\t\"b"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

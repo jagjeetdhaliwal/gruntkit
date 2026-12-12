@@ -1,0 +1,30 @@
+{
+ "tool": "anova-calculator",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected values worked in Python 3.12 (sums of squares by hand formula, F upper tail by an independent incomplete-beta routine, checked against the closed form (1 + 2F/d)^(-d/2) for 2 numerator df). The description says three or more groups; two groups are also accepted (F = t squared), which is fine. A label that itself contains a colon is cut at the first colon (case e-colon-in-label, either).",
+ "cases": [
+  { "id": "n-three-equal", "kind": "normal", "title": "three groups of four", "args": { "groups": "A: 4, 5, 6, 5\nB: 7, 8, 9, 8\nC: 5, 6, 7, 6" },
+    "expect": { "data": { "F": 14, "p": 0.00172656739049, "etaSquared": 0.756756756757, "between": "SS 18.6666666667, df 2, MS 9.33333333333", "within": "SS 6, df 9, MS 0.666666666667", "total": "SS 24.6666666667, df 11" } },
+    "source": "(1 + 2 x 14 / 9)^(-4.5); SSB = 4(1+4+0)... by hand" },
+  { "id": "n-unequal", "kind": "normal", "title": "unequal group sizes", "args": { "groups": "Diet A: 23 25 21 22\nDiet B: 30 28 32\nDiet C: 18 20 19 21 22" },
+    "expect": { "data": { "F": 31.9906542056, "p": 8.12154938214e-05, "etaSquared": 0.876680752977, "means": ["Diet A 22.75 (n 4)", "Diet B 30 (n 3)", "Diet C 20 (n 5)"] } },
+    "source": "Python 3.12: SSB 190.1667, SSW 26.75, F(2, 9) upper tail" },
+  { "id": "n-two-groups", "kind": "normal", "title": "two groups: F equals the pooled t squared", "args": { "groups": "1 2 3\n4 5 6" },
+    "expect": { "data": { "F": 13.5, "p": 0.0213116411288, "means": ["group 1 2 (n 3)", "group 2 5 (n 3)"] } },
+    "source": "pooled t = -3 / sqrt(2/3), t^2 = 13.5; Python 3.12 F(1,4) tail" },
+  { "id": "e-equal-means", "kind": "edge", "title": "identical groups: F = 0, p = 1", "args": { "groups": "a: 1,2,3\nb: 1,2,3\nc: 1,2,3" },
+    "expect": { "data": { "F": 0, "p": 1, "etaSquared": 0 } }, "source": "by hand" },
+  { "id": "e-negative-decimal-crlf", "kind": "edge", "title": "negative numbers and Windows line endings", "args": { "groups": "-1 -2 -3\r\n1 2 3\r\n0 0 1\r\n" },
+    "expect": { "data": { "F": 15.5714285714, "p": 0.00421529358216 } }, "source": "Python 3.12" },
+  { "id": "e-singleton-group", "kind": "edge", "title": "a group of one value", "args": { "groups": "a: 5\nb: 1 2 3" },
+    "expect": { "data": { "F": 6.75, "between": "SS 6.75, df 1, MS 6.75", "within": "SS 2, df 2, MS 1" } },
+    "source": "grand mean 2.75; SSB = 1(2.25)^2 + 3(0.75)^2 = 6.75; SSW = 2" },
+  { "id": "e-colon-in-label", "kind": "edge", "title": "a label holding a colon", "args": { "groups": "Time 10:30: 1 2 3\nb: 4 5 6" }, "outcome": "either" },
+  { "id": "b-one-group", "kind": "breaking", "title": "only one group", "args": { "groups": "1 2 3" }, "expect": { "error": "at least two groups" } },
+  { "id": "b-no-spread", "kind": "breaking", "title": "no spread within groups", "args": { "groups": "a: 5 5 5\nb: 6 6 6" }, "expect": { "error": "no spread" } },
+  { "id": "b-text", "kind": "breaking", "title": "words instead of numbers", "args": { "groups": "a: x y\nb: 1 2" }, "outcome": "refused" },
+  { "id": "b-one-value-each", "kind": "breaking", "title": "one value per group", "args": { "groups": "1\n2\n3" }, "expect": { "error": "more values than groups" } },
+  { "id": "b-huge", "kind": "breaking", "title": "10,000 groups", "args": { "groups": { "repeat": "1 2 3\n2 3 5\n", "times": 5000 } }, "outcome": "ok" }
+ ]
+}

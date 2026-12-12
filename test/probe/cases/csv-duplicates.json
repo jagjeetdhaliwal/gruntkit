@@ -1,0 +1,188 @@
+{
+ "tool": "csv-duplicates",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected results worked by hand (row numbers count the header as row 1, as the description says).",
+ "cases": [
+  {
+   "id": "n-report",
+   "kind": "normal",
+   "title": "report by one column",
+   "args": {
+    "input": "id,email\n1,A@x.com\n2,a@x.com\n3,b@x.com\n4,A@x.com",
+    "columns": "email"
+   },
+   "expect": {
+    "text": "1 duplicate rows in 1 groups (row 1 is the header)\nrows 2, 5: A@x.com",
+    "data": {
+     "duplicateGroups": 1,
+     "duplicateRows": 1,
+     "groups": [
+      {
+       "rows": [
+        2,
+        5
+       ],
+       "values": [
+        "A@x.com"
+       ]
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-unique-ignore-case",
+   "kind": "normal",
+   "title": "unique, ignoring case",
+   "args": {
+    "input": "id,email\n1,A@x.com\n2,a@x.com\n3,b@x.com\n4,A@x.com",
+    "columns": "email",
+    "ignoreCase": true,
+    "output": "unique"
+   },
+   "expect": {
+    "text": "id,email\n1,A@x.com\n3,b@x.com",
+    "data": {
+     "duplicateRows": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-duplicates",
+   "kind": "normal",
+   "title": "only the rows that repeat",
+   "args": {
+    "input": "id,email\n1,A@x.com\n2,a@x.com\n3,b@x.com\n4,A@x.com",
+    "columns": "email",
+    "output": "duplicates"
+   },
+   "expect": {
+    "text": "id,email\n1,A@x.com\n4,A@x.com"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-whole-row",
+   "kind": "normal",
+   "title": "whole rows",
+   "args": {
+    "input": "a,b\n1,2\n1,3\n1,2\n1,2",
+    "output": "unique"
+   },
+   "expect": {
+    "text": "a,b\n1,2\n1,3",
+    "data": {
+     "duplicateRows": 2,
+     "groups": [
+      {
+       "rows": [
+        2,
+        4,
+        5
+       ],
+       "values": [
+        "1",
+        "2"
+       ]
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-none",
+   "kind": "edge",
+   "title": "no duplicates",
+   "args": {
+    "input": "a\n1\n2\n3"
+   },
+   "expect": {
+    "text": "no duplicates in 3 rows",
+    "data": {
+     "duplicateGroups": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-quoting-same",
+   "kind": "edge",
+   "title": "a quoted and an unquoted copy are the same value",
+   "args": {
+    "input": "a,b\n\"x\",1\nx,\"1\""
+   },
+   "expect": {
+    "data": {
+     "duplicateRows": 1
+    }
+   },
+   "source": "RFC 4180: quotes are not part of the value"
+  },
+  {
+   "id": "e-comma-column-name",
+   "kind": "edge",
+   "title": "a column name holding a comma, double-quoted in the list",
+   "args": {
+    "input": "\"last, first\",id\n\"Lee, Ann\",1\n\"Lee, Ann\",2",
+    "columns": "\"last, first\""
+   },
+   "expect": {
+    "data": {
+     "duplicateRows": 1
+    }
+   },
+   "source": "description of columns"
+  },
+  {
+   "id": "e-two-columns",
+   "kind": "edge",
+   "title": "two key columns",
+   "args": {
+    "input": "f,l,n\nA,B,1\nA,C,2\nA,B,3",
+    "columns": "f,l",
+    "output": "duplicates"
+   },
+   "expect": {
+    "text": "f,l,n\nA,B,1\nA,B,3"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-unknown-column",
+   "kind": "breaking",
+   "title": "a column that does not exist",
+   "args": {
+    "input": "id,email\n1,A@x.com\n2,a@x.com\n3,b@x.com\n4,A@x.com",
+    "columns": "phone"
+   },
+   "expect": {
+    "error": "No column named \"phone\""
+   }
+  },
+  {
+   "id": "b-repeated-column",
+   "kind": "breaking",
+   "title": "the same column twice",
+   "args": {
+    "input": "id,email\n1,A@x.com\n2,a@x.com\n3,b@x.com\n4,A@x.com",
+    "columns": "email,email"
+   },
+   "expect": {
+    "error": "more than once"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

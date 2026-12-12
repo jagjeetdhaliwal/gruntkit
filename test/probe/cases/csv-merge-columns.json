@@ -1,0 +1,158 @@
+{
+ "tool": "csv-merge-columns",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected CSV worked by hand from the description (merged column at the leftmost source position; with keepOriginals, added after the last column).",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "three columns with a space",
+   "args": {
+    "input": "first,mid,last,age\nAnn,,Lee,3\nBob,J,Ray,4",
+    "columns": "first,mid,last"
+   },
+   "expect": {
+    "text": "first_mid_last,age\nAnn  Lee,3\nBob J Ray,4",
+    "data": {
+     "mergedColumn": "first_mid_last"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-keep-skip",
+   "kind": "normal",
+   "title": "name, separator, skip empty, keep originals",
+   "args": {
+    "input": "first,mid,last,age\nAnn,,Lee,3\nBob,J,Ray,4",
+    "columns": "last,first",
+    "separator": ", ",
+    "name": "full",
+    "skipEmpty": true,
+    "keepOriginals": true
+   },
+   "expect": {
+    "text": "first,mid,last,age,full\nAnn,,Lee,3,\"Lee, Ann\"\nBob,J,Ray,4,\"Ray, Bob\""
+   },
+   "source": "by hand; the comma forces quotes"
+  },
+  {
+   "id": "n-skip-empty",
+   "kind": "normal",
+   "title": "skip empty avoids doubled separators",
+   "args": {
+    "input": "first,mid,last,age\nAnn,,Lee,3\nBob,J,Ray,4",
+    "columns": "first,mid,last",
+    "skipEmpty": true,
+    "name": "n"
+   },
+   "expect": {
+    "text": "n,age\nAnn Lee,3\nBob J Ray,4"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-out-of-order",
+   "kind": "normal",
+   "title": "columns listed right to left land at the leftmost position",
+   "args": {
+    "input": "a,b,c\n1,2,3",
+    "columns": "c,a",
+    "separator": "-"
+   },
+   "expect": {
+    "text": "c_a,b\n3-1,2"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-tab-separator",
+   "kind": "edge",
+   "title": "tab as the separator",
+   "args": {
+    "input": "a,b\n1,2",
+    "columns": "a,b",
+    "separator": "\\t",
+    "name": "ab"
+   },
+   "expect": {
+    "text": "ab\n1\t2"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-quote-in-value",
+   "kind": "edge",
+   "title": "a merged value holding a quote is re-quoted",
+   "args": {
+    "input": "a,b\n\"say \"\"hi\"\"\",x",
+    "columns": "a,b"
+   },
+   "expect": {
+    "text": "a_b\n\"say \"\"hi\"\" x\""
+   },
+   "source": "RFC 4180 section 2.7"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode values",
+   "args": {
+    "input": "名,姓\n太郎,山田",
+    "columns": "姓,名",
+    "separator": "",
+    "name": "氏名"
+   },
+   "expect": {
+    "text": "氏名\n山田太郎"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-one-column",
+   "kind": "breaking",
+   "title": "only one column listed",
+   "args": {
+    "input": "first,mid,last,age\nAnn,,Lee,3\nBob,J,Ray,4",
+    "columns": "first"
+   },
+   "expect": {
+    "error": "at least two"
+   }
+  },
+  {
+   "id": "b-name-clash",
+   "kind": "breaking",
+   "title": "merged name already used",
+   "args": {
+    "input": "first,mid,last,age\nAnn,,Lee,3\nBob,J,Ray,4",
+    "columns": "first,last",
+    "name": "age"
+   },
+   "expect": {
+    "error": "already exists"
+   }
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "unknown column",
+   "args": {
+    "input": "first,mid,last,age\nAnn,,Lee,3\nBob,J,Ray,4",
+    "columns": "first,zip"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-ragged",
+   "kind": "breaking",
+   "title": "a ragged row",
+   "args": {
+    "input": "a,b\n1",
+    "columns": "a,b"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

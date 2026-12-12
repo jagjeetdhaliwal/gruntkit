@@ -1,0 +1,181 @@
+{
+ "tool": "csv-sort-filter",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected CSV worked by hand from the description (stable sort, empty cells last in both directions, text by UTF-16 code unit, gt/gte/lt/lte numeric when the value is a number).",
+ "cases": [
+  {
+   "id": "n-sort-number",
+   "kind": "normal",
+   "title": "auto sorts numbers numerically, stable, empty last",
+   "args": {
+    "input": "n,v\na,10\nb,9\nc,\nd,100\ne,9",
+    "sortBy": "v"
+   },
+   "expect": {
+    "text": "n,v\nb,9\ne,9\na,10\nd,100\nc,",
+    "data": {
+     "sortedAs": "number"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-sort-text-desc",
+   "kind": "normal",
+   "title": "as text, descending; empty still last",
+   "args": {
+    "input": "n,v\na,10\nb,9\nc,\nd,100\ne,9",
+    "sortBy": "v",
+    "sortAs": "text",
+    "order": "desc"
+   },
+   "expect": {
+    "text": "n,v\nb,9\ne,9\nd,100\na,10\nc,"
+   },
+   "source": "\"9\" > \"100\" > \"10\" by code unit"
+  },
+  {
+   "id": "n-filter-gte",
+   "kind": "normal",
+   "title": "numeric filter",
+   "args": {
+    "input": "n,v\na,10\nb,9\nc,\nd,100\ne,9",
+    "filterColumn": "v",
+    "filterOp": "gte",
+    "filterValue": "10"
+   },
+   "expect": {
+    "text": "n,v\na,10\nd,100",
+    "data": {
+     "rows": 2,
+     "rowsBefore": 5
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-filter-then-sort",
+   "kind": "normal",
+   "title": "filter by text ignoring case, then sort descending",
+   "args": {
+    "input": "city,pop\nOslo,700\nosaka,2700\nRome,2800\nOttawa,1000",
+    "filterColumn": "city",
+    "filterOp": "starts-with",
+    "filterValue": "o",
+    "ignoreCase": true,
+    "sortBy": "pop",
+    "order": "desc"
+   },
+   "expect": {
+    "text": "city,pop\nosaka,2700\nOttawa,1000\nOslo,700"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-desc-stable",
+   "kind": "edge",
+   "title": "descending keeps equal keys in input order",
+   "args": {
+    "input": "k,v\nx,1\ny,2\nz,1",
+    "sortBy": "v",
+    "order": "desc"
+   },
+   "expect": {
+    "text": "k,v\ny,2\nx,1\nz,1"
+   },
+   "source": "stable sort"
+  },
+  {
+   "id": "e-exponents",
+   "kind": "edge",
+   "title": "negative and exponent numbers",
+   "args": {
+    "input": "v\n1e3\n-2\n+5\n.5",
+    "sortBy": "v"
+   },
+   "expect": {
+    "text": "v\n-2\n.5\n+5\n1e3"
+   },
+   "source": "by value"
+  },
+  {
+   "id": "e-filter-empty",
+   "kind": "edge",
+   "title": "keep empty cells (spaces count as empty)",
+   "args": {
+    "input": "a,b\n1,\n2, \n3,x",
+    "filterColumn": "b",
+    "filterOp": "empty"
+   },
+   "expect": {
+    "text": "a,b\n1,\n2, "
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-text-gt",
+   "kind": "edge",
+   "title": "gt with a text value compares as text; numbers are text too then",
+   "args": {
+    "input": "v\napple\nmango\n10\nzebra",
+    "filterColumn": "v",
+    "filterOp": "gt",
+    "filterValue": "m"
+   },
+   "expect": {
+    "text": "v\nmango\nzebra"
+   },
+   "source": "\"10\" < \"m\" by code unit"
+  },
+  {
+   "id": "e-not-contains",
+   "kind": "edge",
+   "title": "not-contains",
+   "args": {
+    "input": "v\nfoo\nbar\nfood",
+    "filterColumn": "v",
+    "filterOp": "not-contains",
+    "filterValue": "foo"
+   },
+   "expect": {
+    "text": "v\nbar"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "neither filter nor sort",
+   "args": {
+    "input": "n,v\na,10\nb,9\nc,\nd,100\ne,9"
+   },
+   "expect": {
+    "error": "Pass sortBy"
+   }
+  },
+  {
+   "id": "b-number-sort-text",
+   "kind": "breaking",
+   "title": "sort as number with a word in the column",
+   "args": {
+    "input": "v\n1\nx",
+    "sortBy": "v",
+    "sortAs": "number"
+   },
+   "expect": {
+    "error": "Cannot sort"
+   }
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "unknown column",
+   "args": {
+    "input": "n,v\na,10\nb,9\nc,\nd,100\ne,9",
+    "sortBy": "zz"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

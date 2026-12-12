@@ -1,0 +1,152 @@
+{
+ "tool": "csv-sample",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Random output, so the cases check properties: the count, the header, that every picked row comes from the input in its original order, rounding of percent, and (regression) that seed 42 keeps giving the same rows, as the description promises. Uniformity was not tested statistically.",
+ "cases": [
+  {
+   "id": "n-count",
+   "kind": "normal",
+   "title": "three of ten rows, header kept, in input order",
+   "args": {
+    "input": "a\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10",
+    "count": 3,
+    "seed": 42
+   },
+   "expect": {
+    "matches": "^a\\n(10|[1-9])\\n(10|[1-9])\\n(10|[1-9])$",
+    "data": {
+     "rows": 3,
+     "from": 10
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-seed-stable",
+   "kind": "normal",
+   "title": "the same seed gives the same rows",
+   "args": {
+    "input": "a\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10",
+    "count": 3,
+    "seed": 42
+   },
+   "expect": {
+    "text": "a\n3\n7\n9",
+    "data": {
+     "picked": [
+      4,
+      8,
+      10
+     ]
+    }
+   },
+   "source": "regression: seed 42 picked rows 4, 8 and 10 (header is row 1) on 2026-12-12"
+  },
+  {
+   "id": "n-percent",
+   "kind": "normal",
+   "title": "25% of 10 rounds to 3 rows",
+   "args": {
+    "input": "a\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10",
+    "percent": 25
+   },
+   "expect": {
+    "data": {
+     "rows": 3
+    }
+   },
+   "source": "2.5 rounds to 3 (half up)"
+  },
+  {
+   "id": "e-more-than-rows",
+   "kind": "edge",
+   "title": "asking for more rows than exist returns them all",
+   "args": {
+    "input": "a\n1\n2",
+    "count": 50
+   },
+   "expect": {
+    "text": "a\n1\n2",
+    "data": {
+     "rows": 2
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-percent-100",
+   "kind": "edge",
+   "title": "100% returns every row in order",
+   "args": {
+    "input": "a\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10",
+    "percent": 100
+   },
+   "expect": {
+    "text": "a\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-quoted-rows",
+   "kind": "edge",
+   "title": "quoted multi-line rows stay whole",
+   "args": {
+    "input": "a,b\n\"x\ny\",1\n\"p, q\",2",
+    "count": 2
+   },
+   "expect": {
+    "text": "a,b\n\"x\ny\",1\n\"p, q\",2"
+   },
+   "source": "RFC 4180"
+  },
+  {
+   "id": "e-no-keep-order",
+   "kind": "edge",
+   "title": "draw order: still only rows from the input",
+   "args": {
+    "input": "a\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10",
+    "count": 10,
+    "keepOrder": false
+   },
+   "expect": {
+    "contains": [
+     "10"
+    ],
+    "data": {
+     "rows": 10
+    }
+   },
+   "source": "a permutation of all ten"
+  },
+  {
+   "id": "b-count-0",
+   "kind": "breaking",
+   "title": "count 0",
+   "args": {
+    "input": "a\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10",
+    "count": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-percent-150",
+   "kind": "breaking",
+   "title": "percent 150",
+   "args": {
+    "input": "a\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10",
+    "percent": 150
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-header-only",
+   "kind": "breaking",
+   "title": "a header and no rows",
+   "args": {
+    "input": "a,b"
+   },
+   "outcome": "either"
+  }
+ ]
+}

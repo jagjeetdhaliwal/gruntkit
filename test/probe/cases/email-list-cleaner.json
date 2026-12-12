@@ -1,0 +1,173 @@
+{
+ "tool": "email-list-cleaner",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected lists worked by hand from RFC 5321/5322 dot-atom rules and the description. Open (low): a display name holding a comma, as Outlook exports it (\"Doe, John <john@x.com>\", or quoted \"\\\"Smith, Ann\\\" <ann@y.com>\"), is split at the comma and the name part reported as an invalid address (e-display-name-comma). Internationalised domains (user@bücher.de) are refused as invalid host names; RFC 6531 allows them, but many senders do not, so no case asserts it.",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "extract, lower-case, drop invalid and duplicates",
+   "args": {
+    "input": "Ann <Ann@Example.COM>, bob@gmial.com; info@x.com\nnot-an-email\nann@example.com j.o.h.n+tag@gmail.com John@GMAIL.com"
+   },
+   "expect": {
+    "text": "ann@example.com\nbob@gmial.com\ninfo@x.com\nj.o.h.n+tag@gmail.com\njohn@gmail.com",
+    "data": {
+     "kept": 5,
+     "duplicates": [
+      "ann@example.com"
+     ],
+     "invalid": [
+      {
+       "value": "not-an-email",
+       "reason": "no @"
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-all-options",
+   "kind": "normal",
+   "title": "Gmail folding, typo fixes, roles removed, sorted",
+   "args": {
+    "input": "Ann <Ann@Example.COM>, bob@gmial.com; info@x.com\nnot-an-email\nann@example.com j.o.h.n+tag@gmail.com John@GMAIL.com",
+    "gmail": true,
+    "fixTypos": true,
+    "removeRoles": true,
+    "sort": true
+   },
+   "expect": {
+    "text": "ann@example.com\nbob@gmail.com\njohn@gmail.com",
+    "data": {
+     "roles": [
+      "info@x.com"
+     ],
+     "fixed": [
+      {
+       "from": "bob@gmial.com",
+       "to": "bob@gmail.com"
+      }
+     ]
+    }
+   },
+   "source": "Gmail ignores dots and +tags"
+  },
+  {
+   "id": "n-typos",
+   "kind": "normal",
+   "title": "common domain typos",
+   "args": {
+    "input": "x@hotmial.com\ny@yaho.com\nz@gmail.con\nw@gamil.com",
+    "fixTypos": true
+   },
+   "expect": {
+    "text": "x@hotmail.com\ny@yahoo.com\nz@gmail.com\nw@gmail.com"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-invalid-reasons",
+   "kind": "normal",
+   "title": "invalid forms are dropped",
+   "args": {
+    "input": "a@b\na..b@x.com\n@x.com\n.a@x.com\nx@-bad.com\nx@x..com\nfoo@bar.co.uk"
+   },
+   "expect": {
+    "text": "foo@bar.co.uk",
+    "data": {
+     "kept": 1
+    }
+   },
+   "source": "RFC 5322 dot-atom; RFC 1035 labels"
+  },
+  {
+   "id": "e-no-lowercase",
+   "kind": "edge",
+   "title": "lowercase off keeps the local part",
+   "args": {
+    "input": "Bob@X.com",
+    "lowercase": false
+   },
+   "expect": {
+    "text": "Bob@x.com"
+   },
+   "source": "description: domains always lower-cased"
+  },
+  {
+   "id": "e-gmail-only",
+   "kind": "edge",
+   "title": "Gmail folding leaves other domains alone",
+   "args": {
+    "input": "me+news@outlook.com\nme@outlook.com",
+    "gmail": true
+   },
+   "expect": {
+    "text": "me+news@outlook.com\nme@outlook.com"
+   },
+   "source": "only Gmail ignores dots and tags"
+  },
+  {
+   "id": "e-googlemail",
+   "kind": "edge",
+   "title": "googlemail.com is Gmail too",
+   "args": {
+    "input": "a.b@googlemail.com\nab@gmail.com",
+    "gmail": true
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-display-name-comma",
+   "kind": "edge",
+   "title": "display names holding a comma",
+   "args": {
+    "input": "Doe, John <john@x.com>; \"Smith, Ann\" <ann@y.com>"
+   },
+   "expect": {
+    "text": "john@x.com\nann@y.com",
+    "data": {
+     "invalid": []
+    }
+   },
+   "source": "RFC 5322 quoted display name"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no addresses",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-all-invalid",
+   "kind": "breaking",
+   "title": "nothing valid",
+   "args": {
+    "input": "foo bar baz"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "50,000 addresses",
+   "args": {
+    "input": {
+     "repeat": "someone@example.com\n",
+     "times": 50000
+    }
+   },
+   "expect": {
+    "data": {
+     "kept": 1
+    }
+   },
+   "source": "all duplicates"
+  }
+ ]
+}

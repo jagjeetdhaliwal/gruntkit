@@ -1,7 +1,8 @@
 {
  "tool": "csv-to-json",
- "testedBy": "lead (harness check)",
+ "testedBy": "lead (harness check); data tester (agent)",
  "updated": "2026-12-12",
+ "notes": "Expected text from Python 3.12 csv.DictReader + json.dumps(indent=2). Open: (1) a repeated header name keeps only the last column's value, silently losing data (e-duplicate-header); (2) a blank line, including a doubled line break at the end, becomes a record of empty strings (e-blank-lines; the other CSV tools skip blank lines); (3) a UTF-8 byte order mark stays in the first key (e-bom; the other CSV tools strip it); (4) a row with more fields than the header loses the extra fields without a word (e-extra-field).",
  "cases": [
   {
    "id": "n-quoted-comma",
@@ -75,6 +76,164 @@
     }
    },
    "outcome": "ok"
+  },
+  {
+   "id": "n-python",
+   "kind": "normal",
+   "title": "quoted comma and doubled quotes, trailing newline",
+   "args": {
+    "input": "id,name,city\n1,Ann,\"Paris, FR\"\n2,\"Bob \"\"B\"\"\",Oslo\n"
+   },
+   "expect": {
+    "text": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Ann\",\n    \"city\": \"Paris, FR\"\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bob \\\"B\\\"\",\n    \"city\": \"Oslo\"\n  }\n]",
+    "data": {
+     "rows": 2,
+     "columns": [
+      "id",
+      "name",
+      "city"
+     ]
+    }
+   },
+   "source": "Python csv.DictReader"
+  },
+  {
+   "id": "n-semicolon",
+   "kind": "normal",
+   "title": "semicolon delimiter with an empty field",
+   "args": {
+    "input": "a;b;c\n1;;3\n4;5;6",
+    "delimiter": ";"
+   },
+   "expect": {
+    "text": "[\n  {\n    \"a\": \"1\",\n    \"b\": \"\",\n    \"c\": \"3\"\n  },\n  {\n    \"a\": \"4\",\n    \"b\": \"5\",\n    \"c\": \"6\"\n  }\n]"
+   },
+   "source": "Python csv.DictReader(delimiter=\";\")"
+  },
+  {
+   "id": "n-tab",
+   "kind": "normal",
+   "title": "tab delimiter given as \\t",
+   "args": {
+    "input": "a\tb\n1\t2",
+    "delimiter": "\\t"
+   },
+   "expect": {
+    "text": "[\n  {\n    \"a\": \"1\",\n    \"b\": \"2\"\n  }\n]"
+   },
+   "source": "Python csv.DictReader"
+  },
+  {
+   "id": "e-newline-in-field",
+   "kind": "edge",
+   "title": "a quoted CRLF inside a field",
+   "args": {
+    "input": "a,b\r\n\"x\r\ny\",2\r\n"
+   },
+   "expect": {
+    "contains": [
+     "\"a\": \"x\\r\\ny\""
+    ],
+    "data": {
+     "rows": 1
+    }
+   },
+   "source": "RFC 4180 section 2.6"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode and right-to-left text",
+   "args": {
+    "input": "名前,ville\nשלום,Zürich"
+   },
+   "expect": {
+    "text": "[\n  {\n    \"名前\": \"שלום\",\n    \"ville\": \"Zürich\"\n  }\n]"
+   },
+   "source": "Python csv.DictReader"
+  },
+  {
+   "id": "e-duplicate-header",
+   "kind": "edge",
+   "title": "a repeated header name must not lose a column",
+   "args": {
+    "input": "a,a\n1,2"
+   },
+   "expect": {
+    "contains": [
+     "\"1\"",
+     "\"2\""
+    ]
+   },
+   "source": "both values are data; dropping one silently loses it"
+  },
+  {
+   "id": "e-blank-lines",
+   "kind": "edge",
+   "title": "blank lines, including a doubled final line break, are not records",
+   "args": {
+    "input": "a,b\n1,2\n\n3,4\n\n"
+   },
+   "expect": {
+    "data": {
+     "rows": 2
+    }
+   },
+   "source": "Python csv.DictReader skips blank rows; so do csv-validator and the other CSV tools here"
+  },
+  {
+   "id": "e-bom",
+   "kind": "edge",
+   "title": "a UTF-8 byte order mark is not part of the first key",
+   "args": {
+    "input": "﻿name,age\nAnn,3"
+   },
+   "expect": {
+    "data": {
+     "columns": [
+      "name",
+      "age"
+     ]
+    }
+   },
+   "source": "Excel \"CSV UTF-8\" files start with a BOM; the other CSV tools here strip it"
+  },
+  {
+   "id": "e-extra-field",
+   "kind": "edge",
+   "title": "a row with more fields than the header",
+   "args": {
+    "input": "a,b\n1,2,3"
+   },
+   "expect": {
+    "contains": [
+     "3"
+    ]
+   },
+   "source": "Python DictReader keeps extra fields under a restkey; dropping them silently loses data"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-long-delimiter",
+   "kind": "breaking",
+   "title": "a two-character delimiter",
+   "args": {
+    "input": "a,b",
+    "delimiter": "ab"
+   },
+   "expect": {
+    "error": "one character"
+   }
   }
  ]
 }

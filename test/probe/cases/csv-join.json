@@ -1,0 +1,205 @@
+{
+ "tool": "csv-join",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected CSV worked by hand as SQL joins would give them (checked with sqlite3: SELECT ... LEFT JOIN / INNER JOIN / emulated FULL OUTER JOIN, in the order of the first CSV).",
+ "cases": [
+  {
+   "id": "n-left",
+   "kind": "normal",
+   "title": "left join with a key matching twice",
+   "args": {
+    "left": "id,name\n1,Ann\n2,Bob\n3,Cy",
+    "right": "id,city\n1,Oslo\n1,Bergen\n4,Rome",
+    "on": "id"
+   },
+   "expect": {
+    "text": "id,name,city\n1,Ann,Oslo\n1,Ann,Bergen\n2,Bob,\n3,Cy,",
+    "data": {
+     "rows": 4,
+     "matched": 1,
+     "unmatchedLeft": 2,
+     "unmatchedRight": 1,
+     "multipleMatches": 1
+    }
+   },
+   "source": "sqlite3 LEFT JOIN"
+  },
+  {
+   "id": "n-inner",
+   "kind": "normal",
+   "title": "inner join",
+   "args": {
+    "left": "id,name\n1,Ann\n2,Bob\n3,Cy",
+    "right": "id,city\n1,Oslo\n1,Bergen\n4,Rome",
+    "on": "id",
+    "type": "inner"
+   },
+   "expect": {
+    "text": "id,name,city\n1,Ann,Oslo\n1,Ann,Bergen"
+   },
+   "source": "sqlite3 INNER JOIN"
+  },
+  {
+   "id": "n-outer",
+   "kind": "normal",
+   "title": "outer join adds unmatched right rows",
+   "args": {
+    "left": "id,name\n1,Ann\n2,Bob\n3,Cy",
+    "right": "id,city\n1,Oslo\n1,Bergen\n4,Rome",
+    "on": "id",
+    "type": "outer"
+   },
+   "expect": {
+    "text": "id,name,city\n1,Ann,Oslo\n1,Ann,Bergen\n2,Bob,\n3,Cy,\n4,,Rome"
+   },
+   "source": "FULL OUTER JOIN"
+  },
+  {
+   "id": "n-right-two-keys",
+   "kind": "normal",
+   "title": "right join on two key columns",
+   "args": {
+    "left": "a,b,v\n1,x,L1\n1,y,L2",
+    "right": "a,b,w\n1,y,R1\n2,z,R2",
+    "on": "a,b",
+    "type": "right"
+   },
+   "expect": {
+    "text": "a,b,v,w\n1,y,L2,R1\n2,z,,R2"
+   },
+   "source": "sqlite3 RIGHT JOIN"
+  },
+  {
+   "id": "e-right-on-clash",
+   "kind": "edge",
+   "title": "different key names, clashing column gets _right",
+   "args": {
+    "left": "id,name\n1,Ann",
+    "right": "ID,name\n1,X",
+    "on": "id",
+    "rightOn": "ID",
+    "type": "inner"
+   },
+   "expect": {
+    "text": "id,name,name_right\n1,Ann,X"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-trim",
+   "kind": "edge",
+   "title": "spaces around a key are ignored by default",
+   "args": {
+    "left": "id,name\n 1 ,Ann",
+    "right": "id,city\n1,Oslo",
+    "on": "id",
+    "type": "inner"
+   },
+   "expect": {
+    "data": {
+     "matched": 1
+    }
+   },
+   "source": "description of trim"
+  },
+  {
+   "id": "e-no-trim",
+   "kind": "edge",
+   "title": "with trim off they do not match",
+   "args": {
+    "left": "id,name\n 1 ,Ann",
+    "right": "id,city\n1,Oslo",
+    "on": "id",
+    "type": "inner",
+    "trim": false
+   },
+   "expect": {
+    "data": {
+     "rows": 0
+    }
+   },
+   "source": "description of trim"
+  },
+  {
+   "id": "e-ignore-case",
+   "kind": "edge",
+   "title": "keys matched ignoring case",
+   "args": {
+    "left": "id,name\nA1,Ann",
+    "right": "id,city\na1,Oslo",
+    "on": "id",
+    "ignoreCase": true,
+    "type": "inner"
+   },
+   "expect": {
+    "text": "id,name,city\nA1,Ann,Oslo"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-many-to-many",
+   "kind": "edge",
+   "title": "two by two matches give four rows",
+   "args": {
+    "left": "id,name\n1,Ann\n1,Ann2",
+    "right": "id,city\n1,Oslo\n1,Rome",
+    "on": "id",
+    "type": "inner"
+   },
+   "expect": {
+    "data": {
+     "rows": 4
+    }
+   },
+   "source": "Cartesian product per key"
+  },
+  {
+   "id": "e-empty-key",
+   "kind": "edge",
+   "title": "empty keys",
+   "args": {
+    "left": "id,name\n,Ann",
+    "right": "id,city\n,Oslo",
+    "on": "id",
+    "type": "inner"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-unknown-key",
+   "kind": "breaking",
+   "title": "a key that does not exist",
+   "args": {
+    "left": "id,name\n1,Ann\n2,Bob\n3,Cy",
+    "right": "id,city\n1,Oslo\n1,Bergen\n4,Rome",
+    "on": "nope"
+   },
+   "expect": {
+    "error": "No column named \"nope\""
+   }
+  },
+  {
+   "id": "b-ragged",
+   "kind": "breaking",
+   "title": "a ragged right CSV",
+   "args": {
+    "left": "id,name\n1,Ann\n2,Bob\n3,Cy",
+    "right": "id,city\n1",
+    "on": "id"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty right CSV",
+   "args": {
+    "left": "id,name\n1,Ann\n2,Bob\n3,Cy",
+    "right": "",
+    "on": "id"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

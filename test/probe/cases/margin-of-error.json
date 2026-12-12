@@ -1,0 +1,26 @@
+{
+ "tool": "margin-of-error",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected values from Python 3.12 statistics.NormalDist: e = z sqrt(p(1-p)/n), times sqrt((N-n)/(N-1)) with a population. With n = 1 the range runs past 0% and 100% (case e-n1, either): the normal approximation's own limit.",
+ "cases": [
+  { "id": "n-1000", "kind": "normal", "title": "the classic poll of 1000", "args": { "sampleSize": 1000 },
+    "expect": { "data": { "marginOfError": "3.09897516152%", "range": "46.9010248385% to 53.0989751615%", "z": 1.95996398454, "standardError": 0.0158113883008 } },
+    "source": "1.96 × sqrt(0.25 / 1000) = 3.1%" },
+  { "id": "n-600-90-40", "kind": "normal", "title": "600 people, 40% said yes, 90%", "args": { "sampleSize": 600, "confidence": 90, "proportion": 40 },
+    "expect": { "data": { "marginOfError": "3.2897072539%", "range": "36.7102927461% to 43.2897072539%", "standardError": 0.02 } }, "source": "1.6449 × sqrt(0.24 / 600)" },
+  { "id": "n-2500-99-62", "kind": "normal", "title": "2500 people at 99%", "args": { "sampleSize": 2500, "confidence": 99, "proportion": 62 },
+    "expect": { "data": { "marginOfError": "2.5005452519%" } }, "source": "2.5758 × sqrt(0.62 × 0.38 / 2500)" },
+  { "id": "n-fpc", "kind": "normal", "title": "500 of a population of 1000", "args": { "sampleSize": 500, "population": 1000 },
+    "expect": { "data": { "marginOfError": "3.10052581219%" } }, "source": "4.3827% × sqrt(500 / 999)" },
+  { "id": "e-census", "kind": "edge", "title": "the whole population surveyed", "args": { "sampleSize": 100, "population": 100 },
+    "expect": { "data": { "marginOfError": "0%" } }, "source": "N - n = 0" },
+  { "id": "e-n1", "kind": "edge", "title": "a sample of one", "args": { "sampleSize": 1 }, "outcome": "either" },
+  { "id": "e-tiny-proportion", "kind": "edge", "title": "a 1% result", "args": { "sampleSize": 10000, "proportion": 1 },
+    "expect": { "data": { "standardError": 0.000994987437107 } }, "source": "sqrt(0.01 × 0.99 / 10000)" },
+  { "id": "b-zero", "kind": "breaking", "title": "a sample of 0", "args": { "sampleSize": 0 }, "outcome": "refused" },
+  { "id": "b-population-smaller", "kind": "breaking", "title": "population smaller than the sample", "args": { "sampleSize": 500, "population": 100 }, "expect": { "error": "at least the sample size" } },
+  { "id": "b-proportion-150", "kind": "breaking", "title": "a proportion of 150%", "args": { "sampleSize": 500, "proportion": 150 }, "outcome": "refused" },
+  { "id": "b-fraction", "kind": "breaking", "title": "a fractional sample", "args": { "sampleSize": 10.5 }, "outcome": "refused" }
+ ]
+}

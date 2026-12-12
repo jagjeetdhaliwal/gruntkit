@@ -1,0 +1,22 @@
+{
+ "tool": "percentile-calculator",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected values from numpy.percentile (method linear = R type 7 = PERCENTILE.INC, weibull = R type 6 = PERCENTILE.EXC, inverted_cdf = nearest rank) and the Wikipedia 'Percentile' worked example (15, 20, 35, 40, 50).",
+ "cases": [
+  { "id": "n-inc-40", "kind": "normal", "title": "40th percentile, inclusive", "args": { "input": "15 20 35 40 50", "percentile": 40 }, "expect": { "text": "29", "data": { "value": 29, "count": 5 } }, "source": "Wikipedia Percentile, linear interpolation (C = 1); numpy" },
+  { "id": "n-nearest-40", "kind": "normal", "title": "40th percentile, nearest rank", "args": { "input": "15, 20, 35, 40, 50", "percentile": 40, "method": "nearest-rank" }, "expect": { "text": "20" }, "source": "Wikipedia Percentile, nearest-rank example" },
+  { "id": "n-exc-25", "kind": "normal", "title": "25th percentile, exclusive", "args": { "input": "15;20;35;40;50", "percentile": 25, "method": "exclusive" }, "expect": { "text": "17.5" }, "source": "numpy weibull; rank (n+1)p = 1.5" },
+  { "id": "n-inc-25-ten", "kind": "normal", "title": "first quartile of ten values", "args": { "input": "3 6 7 8 8 10 13 15 16 20", "percentile": 25 }, "expect": { "text": "7.25" }, "source": "numpy linear" },
+  { "id": "n-exc-75-ten", "kind": "normal", "title": "third quartile, exclusive", "args": { "input": "20 16 15 13 10 8 8 7 6 3", "percentile": 75, "method": "exclusive" }, "expect": { "text": "15.25" }, "source": "numpy weibull" },
+  { "id": "e-nearest-float", "kind": "edge", "title": "nearest rank where n × p is 3 up to rounding (0.3 × 10)", "args": { "input": "3 6 7 8 8 10 13 15 16 20", "percentile": 30, "method": "nearest-rank" }, "expect": { "text": "7" }, "source": "ceil(10 × 0.3) = 3, third value" },
+  { "id": "e-p0-p100", "kind": "edge", "title": "0th percentile is the minimum", "args": { "input": "5 -2 9", "percentile": 0 }, "expect": { "text": "-2" }, "source": "definition" },
+  { "id": "e-p100", "kind": "edge", "title": "100th percentile is the maximum", "args": { "input": "5 -2 9", "percentile": 100, "method": "nearest-rank" }, "expect": { "text": "9" }, "source": "definition" },
+  { "id": "e-single", "kind": "edge", "title": "one value", "args": { "input": "42", "percentile": 73 }, "expect": { "text": "42" }, "source": "definition" },
+  { "id": "e-decimals", "kind": "edge", "title": "decimals keep 12 significant digits", "args": { "input": "0.1 0.2 0.3", "percentile": 50 }, "expect": { "text": "0.2" }, "source": "median of three" },
+  { "id": "b-exc-out-of-range", "kind": "breaking", "title": "exclusive 90th of five values is undefined", "args": { "input": "15 20 35 40 50", "percentile": 90, "method": "exclusive" }, "expect": { "error": "exclusive method needs" }, "source": "Excel PERCENTILE.EXC gives #NUM! when (n+1)p > n" },
+  { "id": "b-over-100", "kind": "breaking", "title": "percentile 101", "args": { "input": "1 2 3", "percentile": 101 }, "outcome": "refused" },
+  { "id": "b-empty", "kind": "breaking", "title": "no numbers", "args": { "input": " , ; ", "percentile": 50 }, "outcome": "refused" },
+  { "id": "b-overflow", "kind": "breaking", "title": "a number too big for a double", "args": { "input": "1 2 1e999", "percentile": 50 }, "outcome": "refused" }
+ ]
+}

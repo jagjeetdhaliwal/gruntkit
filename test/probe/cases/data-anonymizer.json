@@ -1,0 +1,177 @@
+{
+ "tool": "data-anonymizer",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Hashes checked with shasum -a 256 / Python hashlib over salt + value (as the worked example shows). Open (low): removing every column leaves an empty header and blank lines instead of refusing (\"nothing would be left\", as csv-cleaner does) (b-remove-all).",
+ "cases": [
+  {
+   "id": "n-hash-salt",
+   "kind": "normal",
+   "title": "salted hashes, equal values equal",
+   "args": {
+    "input": "name,email,city\nAda,ada@example.com,London\nAlan,alan@example.com,Wilmslow\nAda,ada@example.com,London",
+    "columns": "name,email",
+    "salt": "pepper"
+   },
+   "expect": {
+    "text": "name,email,city\na361fc0516894a29,f3de2501fc91c4a9,London\n16a65b5b7de092eb,eae80ae0b352b190,Wilmslow\na361fc0516894a29,f3de2501fc91c4a9,London",
+    "data": {
+     "changed": 6
+    }
+   },
+   "source": "printf 'pepperAda' | shasum -a 256"
+  },
+  {
+   "id": "n-hash-64",
+   "kind": "normal",
+   "title": "unsalted, full length",
+   "args": {
+    "input": "name\nAda",
+    "columns": "name",
+    "length": 64
+   },
+   "expect": {
+    "text": "name\n99a563ab2f6e21e96998f9fddd2a2bab82b70ac019579502b8d7fc0032ff62bb"
+   },
+   "source": "printf 'Ada' | shasum -a 256"
+  },
+  {
+   "id": "n-pseudonym",
+   "kind": "normal",
+   "title": "pseudonyms by first appearance",
+   "args": {
+    "input": "name,city\nAda,London\nAlan,Leeds\nAda,York",
+    "columns": "name",
+    "method": "pseudonym"
+   },
+   "expect": {
+    "text": "name,city\nname 1,London\nname 2,Leeds\nname 1,York"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-mask",
+   "kind": "normal",
+   "title": "mask keeps the email domain and last characters",
+   "args": {
+    "input": "n,email,phone\nAda,ada@example.com,07700 900123",
+    "columns": "email,phone",
+    "method": "mask"
+   },
+   "expect": {
+    "text": "n,email,phone\nAda,a**@example.com,***** **0123"
+   },
+   "source": "description; spaces masked too"
+  },
+  {
+   "id": "n-redact-remove",
+   "kind": "normal",
+   "title": "redact with a custom text",
+   "args": {
+    "input": "n,p\nAda,1",
+    "columns": "p",
+    "method": "redact",
+    "replacement": "[x]"
+   },
+   "expect": {
+    "text": "n,p\nAda,[x]"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-mask-short",
+   "kind": "edge",
+   "title": "mask keeps at most half",
+   "args": {
+    "input": "n,p\nBo,12",
+    "columns": "p",
+    "method": "mask"
+   },
+   "expect": {
+    "text": "n,p\nBo,*2"
+   },
+   "source": "description: at most half the value"
+  },
+  {
+   "id": "e-empty-pseudonym",
+   "kind": "edge",
+   "title": "empty values are left empty",
+   "args": {
+    "input": "n,p\nAda,\nBo,x",
+    "columns": "p",
+    "method": "pseudonym"
+   },
+   "expect": {
+    "text": "n,p\nAda,\nBo,p 1",
+    "data": {
+     "changed": 1
+    }
+   },
+   "source": "nothing to hide"
+  },
+  {
+   "id": "e-comma-name",
+   "kind": "edge",
+   "title": "a column name with a comma, quoted",
+   "args": {
+    "input": "\"last, first\",x\n\"Lee, Ann\",1",
+    "columns": "\"last, first\"",
+    "method": "redact"
+   },
+   "expect": {
+    "text": "\"last, first\",x\nREDACTED,1"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-unicode-hash",
+   "kind": "edge",
+   "title": "Unicode values hash their UTF-8 bytes",
+   "args": {
+    "input": "n\nJosé",
+    "columns": "n",
+    "length": 8
+   },
+   "expect": {
+    "text": "n\n24c2ab65"
+   },
+   "source": "Python hashlib.sha256(\"José\".encode())"
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "an unknown column",
+   "args": {
+    "input": "a,b\n1,2",
+    "columns": "c"
+   },
+   "expect": {
+    "error": "\"c\""
+   }
+  },
+  {
+   "id": "b-length",
+   "kind": "breaking",
+   "title": "length 4",
+   "args": {
+    "input": "a\n1",
+    "columns": "a",
+    "length": 4
+   },
+   "expect": {
+    "error": "8 to 64"
+   }
+  },
+  {
+   "id": "b-remove-all",
+   "kind": "breaking",
+   "title": "removing every column",
+   "args": {
+    "input": "n,p\nAda,1",
+    "columns": "n,p",
+    "method": "remove"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
