@@ -19,6 +19,18 @@ export interface OpenedFont {
   table(name: string): DataView | undefined;
 }
 
+/**
+ * The error to throw when reading a font's tables failed. Out-of-range reads (RangeError, including
+ * "table outside file" from OpenedFont.table) and failed zlib streams (fflate errors carry a code)
+ * both mean the data is not where the font's directory says: the file is truncated or corrupt.
+ */
+export function fontReadError(error: unknown, name: string): unknown {
+  if (error instanceof RangeError || typeof (error as { code?: unknown } | null)?.code === 'number') {
+    return new ToolError(`${name} is truncated or corrupt: a font table could not be read`);
+  }
+  return error;
+}
+
 export function openFont(bytes: Uint8Array, index: number): OpenedFont {
   const view = viewOf(bytes);
   if (bytes.length < 12) throw new ToolError('This file is too short to be a font');
@@ -305,12 +317,7 @@ export const fontInspect: Engine = {
     try {
       return inspect(openFont(file.bytes, index), file, woff2);
     } catch (error) {
-      // Out-of-range reads (RangeError) and failed zlib streams (fflate errors carry a code) both mean
-      // the tables are not where the directory says.
-      if (error instanceof RangeError || typeof (error as { code?: unknown }).code === 'number') {
-        throw new ToolError(`${file.name} is truncated or corrupt: a font table could not be read`);
-      }
-      throw error;
+      throw fontReadError(error, file.name);
     }
   },
 };

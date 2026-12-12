@@ -1,7 +1,7 @@
 // Probability for school and work: z-scores, the normal distribution (both ways, with
 // a shaded picture), and the rules for two events. The normal curve uses a series and
 // a continued fraction good to about 15 digits, so tail probabilities keep their digits.
-import type { Engine } from '../../registry.ts';
+import { ToolError, type Engine } from '../../registry.ts';
 import { clean, need, optNum } from './util.ts';
 import { ONE, q, qAdd, qDiv, qMul, qNumber, qSub, qText, type Q } from './exact.ts';
 import { qDecimal, qPow, qShow, readOptQ } from './exact-expr.ts';
@@ -228,7 +228,8 @@ export const probabilityCalculator: Engine = {
     trials: { type: 'number', default: 0, description: 'Repeat A this many independent times to get the chance it happens at least once (0 to skip).' },
   },
   run({ pA: aText, pB: bText, relation, pAandB, trials }) {
-    const a = probability(aText, 'pA')!;
+    const a = probability(aText, 'pA');
+    if (a === undefined) throw new ToolError('"pA" is empty; give P(A) as a fraction, decimal or percentage, such as 1/6, 0.5 or 30%');
     const b = probability(bText, 'pB');
     const lines: string[] = [];
     const steps: string[] = [];

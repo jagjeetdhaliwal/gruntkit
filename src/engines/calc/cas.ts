@@ -14,7 +14,25 @@ interface Expr {
   variables(): string[];
   hasDecimal(): boolean;
 }
-type Nerdamer = ((input: string, subs?: Record<string, string>) => Expr) & { version(): string };
+type ErrorClass = abstract new (...args: never[]) => Error;
+type Nerdamer = ((input: string, subs?: Record<string, string>) => Expr) & { version(): string; errors?: Record<string, ErrorClass | undefined> };
+
+/**
+ * Parse what the caller typed. normalise() lets through only the characters of plain algebra, but
+ * not every arrangement of them is an expression ("1..2", "x+*2", "(x"), and some are undefined
+ * ("1/0"); nerdamer's errors for those become a ToolError naming the input.
+ */
+function parse(N: Nerdamer, text: string, what: string, subs?: Record<string, string>): Expr {
+  try {
+    return N(text, subs);
+  } catch (error) {
+    const is = (names: string[]) => names.some((name) => { const kind = N.errors?.[name]; return kind !== undefined && error instanceof kind; });
+    const message = (error as Error).message.replace(/[.!]$/, '');
+    if (is(['ParserError', 'ParserSyntaxError', 'UnexpectedTokenError', 'UnexpectedInputError'])) throw new ToolError(`The ${what} is not a well-formed expression: ${message}`);
+    if (is(['DivisionByZeroError', 'ZeroToZeroPowerError'])) throw new ToolError(`The ${what} is undefined: ${message}`);
+    throw error;
+  }
+}
 
 let loading: Promise<Nerdamer> | undefined;
 let source: () => Promise<unknown> = () => import('nerdamer');
@@ -262,7 +280,7 @@ const derivativeInline: Engine = {
     const v = variableName(name);
     const text = normalise(input);
     const N = await cas();
-    const f = N(text);
+    const f = parse(N, text, 'expression');
     const others = f.variables();
     let current = f;
     let checked = 0;
@@ -280,7 +298,7 @@ const derivativeInline: Engine = {
     const data: Record<string, unknown> = { input: shown(text), variable: v, order, result: plain(current), latex: latex(current), checkedPoints: checked };
     if (String(at).trim()) {
       const where = point(at, 'point');
-      const value = N(current.toString(), { [v]: where });
+      const value = parse(N, current.toString(), 'point', { [v]: where });
       const decimal = toNumber(N, value.toString());
       lines.push(`at ${v} = ${shown(where)}: ${plain(value)}${Number.isFinite(decimal) && !/^-?\d+(\/\d+)?$/.test(value.toString()) ? ` ≈ ${Number(decimal.toPrecision(12))}` : ''}`);
       data.at = shown(where);
@@ -308,7 +326,7 @@ const integralInline: Engine = {
     const definite = String(lower).trim() !== '' || String(upper).trim() !== '';
     if (definite && (String(lower).trim() === '' || String(upper).trim() === '')) throw new ToolError('Give both limits for a definite integral, or neither for the antiderivative');
     const N = await cas();
-    const f = N(text);
+    const f = parse(N, text, 'expression');
     const others = f.variables();
     const fx = numeric(f, v, others);
 
@@ -416,7 +434,7 @@ const limitInline: Engine = {
     const text = normalise(input);
     const at = point(approaches, 'point');
     const N = await cas();
-    const f = N(text);
+    const f = parse(N, text, 'expression');
     const others = f.variables().filter((o) => o !== v);
     if (others.length) throw new ToolError(`A limit needs an expression in ${v} alone; it also has ${others.join(', ')}`);
     const atValue = toNumber(N, at);
@@ -495,7 +513,7 @@ const rewriteInline: Engine = {
   async run({ expression: input, operation }): Promise<ToolResult> {
     const text = normalise(input);
     const N = await cas();
-    const f = N(text);
+    const f = parse(N, text, 'expression');
     const result = N(`${operation}(${f.toString()})`);
     if (unevaluated(result, operation)) throw new ToolError(`nerdamer could not ${operation} this expression`);
     const vars = f.variables();

@@ -239,6 +239,11 @@ export const zipCreate: Engine = {
       let path = prefix ? `${prefix}/${safe}` : safe;
       for (let n = 2; taken.has(path); n++) path = `${prefix ? `${prefix}/` : ''}${stem}-${n}${extension}`;
       taken.add(path);
+      // A ZIP entry records its path's length in 16 bits.
+      const pathBytes = new TextEncoder().encode(path).length;
+      if (pathBytes > 65_535) {
+        throw new ToolError(`The path of "${file.name.length > 60 ? `${file.name.slice(0, 60)}…` : file.name}" inside the archive would be ${pathBytes.toLocaleString('en-US')} bytes; a ZIP entry's path can be at most 65,535 bytes (UTF-8), so shorten ${prefix ? '"folder" or ' : ''}the file name`);
+      }
       tree[path] = [file.bytes, { level: level as 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9, mtime }];
       entries.push({ name: file.name, path, size: file.bytes.length });
     }

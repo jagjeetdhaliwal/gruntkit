@@ -26,6 +26,22 @@ function qpdf(instance: QpdfInstance, args: string[]): { code: number; output: s
   return { code, output: instance.output };
 }
 
+/**
+ * The part of a password a PDF reader uses: the standard security handler reads at most 127 bytes
+ * of UTF-8 (AES-256) or 32 characters (older revisions), and qpdf drops the rest. Cutting it here
+ * gives qpdf the same password; an over-long one on qpdf's command line overflows its stack.
+ */
+export function pdfPassword(password: string): string {
+  let bytes = 0;
+  let out = '';
+  for (const ch of password) {
+    bytes += new TextEncoder().encode(ch).length;
+    if (bytes > 127) break;
+    out += ch;
+  }
+  return out;
+}
+
 const clean = (lines: string[]) => lines.map((line) => line.replace(/^qpdf: /, '').replace(/\/in\.pdf:?\s*/g, '').trim()).filter(Boolean);
 
 export const pdfLinearize: Engine = {
@@ -42,7 +58,7 @@ export const pdfLinearize: Engine = {
     const before = isLinearized(file.bytes);
     const instance = await libraries.qpdf();
     instance.FS.writeFile('/in.pdf', file.bytes);
-    const password = String(args.password);
+    const password = pdfPassword(String(args.password));
     // --deterministic-id makes the same input give the same output, byte for byte; qpdf cannot do that for an encrypted file.
     const encrypted = new TextDecoder('latin1').decode(file.bytes).includes('/Encrypt');
     const run = qpdf(instance, ['--linearize', ...(encrypted ? [] : ['--deterministic-id']), ...(password ? [`--password=${password}`] : []), '--', '/in.pdf', '/out.pdf']);

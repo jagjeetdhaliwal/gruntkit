@@ -203,6 +203,7 @@ export const mathsExamples: Examples = {
     { title: 'overlapping events', args: { pA: '0.3', pB: '0.5', relation: 'given', pAandB: '0.1' }, expect: { data: { either: { exact: '7/10' }, aGivenB: { exact: '1/5' }, bGivenA: { exact: '1/3' }, independent: false } }, source: HAND },
     { title: 'at least one six in four rolls', args: { pA: '1/6', trials: 4 }, expect: { contains: ['P(A at least once in 4 tries) = 671/1296'] }, source: 'Python: 1 - Fraction(5, 6)**4' },
     { title: 'probabilities stay between 0 and 1', args: { pA: '1.5' }, expect: { error: 'from 0 to 1' } },
+    { title: 'P(A) is needed', args: { pA: ' ' }, expect: { error: '"pA" is empty' } },
   ],
 
   // Calculus and symbolic algebra: every expected answer below is a standard textbook result.
@@ -218,6 +219,7 @@ export const mathsExamples: Examples = {
     { title: 'ln is the natural logarithm', args: { expression: 'e^(2x)*ln(x)' }, expect: { data: { result: '2*e^(2*x)*ln(x)+x^-1*e^(2*x)' } }, source: HAND },
     { title: 'other letters are constants', args: { expression: 'a*x^2+b*x' }, expect: { data: { result: 'b+2*x*a', latex: 'b+2 \\cdot a \\cdot x' } }, source: HAND },
     { title: 'unknown functions are refused', args: { expression: 'foo(x)' }, expect: { error: '"foo" is not a function' } },
+    { title: 'a malformed number is refused', args: { expression: 'x^2', at: '1..2' }, expect: { error: 'The point is not a well-formed expression: Malformed numeric literal "1..2"' } },
   ],
   'integral-calculator': [
     {
