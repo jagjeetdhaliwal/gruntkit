@@ -98,12 +98,14 @@ export function audioCodec(out: AudioOut): { args: string[]; ext: string; mime: 
 }
 
 /** Encode decoded audio to a format. */
-export async function encode(platform: Platform, pcm: Pcm, out: AudioOut): Promise<{ bytes: Uint8Array; ext: string; mime: string; label: string }> {
+/** Encode samples; `rate`, when given and different, resamples to it on the way out. */
+export async function encode(platform: Platform, pcm: Pcm, out: AudioOut, rate?: number): Promise<{ bytes: Uint8Array; ext: string; mime: string; label: string }> {
   const codec = audioCodec(out);
   if (frames(pcm) === 0) throw new ToolError('Nothing is left to save: the result would be empty');
   const name = `out.${codec.ext}`;
+  const resample = rate && rate !== pcm.rate ? ['-ar', String(rate)] : [];
   const files = await ffmpeg(platform, [{ name: 'pcm.raw', bytes: interleave(pcm) }], [
-    [...input('pcm.raw', ['-f', 'f32le', '-ar', String(pcm.rate), '-ac', String(pcm.channels.length)]), ...codec.args, ...CLEAN, name],
+    [...input('pcm.raw', ['-f', 'f32le', '-ar', String(pcm.rate), '-ac', String(pcm.channels.length)]), ...resample, ...codec.args, ...CLEAN, name],
   ]);
   return { ...codec, bytes: only(files, name) };
 }

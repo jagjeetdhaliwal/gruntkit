@@ -98,6 +98,6 @@ export const audioAiExamples: Examples = {
       files: { count: 1, type: 'audio/mpeg', media: { container: 'mp3', sampleRate: 24000, channels: 1 } },
       data: { accent: 'gb', phonemes: 'ɪt kˈɒst θɹˈiː pˈWndz and fˈɪfti pˈɛns ɪn nˌIntˈiːn ˈAti fˈɔː.' },
     } },
-    { title: 'too long', args: { text: 'word '.repeat(400) }, expect: { error: 'the limit is 1500' } },
+    { title: 'too long', args: { text: 'word '.repeat(120) }, expect: { error: 'the limit is 500' } },
   ],
 };

@@ -144,6 +144,51 @@ test('the probe reads rotation from a display matrix', () => {
   assert.deepEqual([info.video?.rotation, info.video?.displayWidth, info.video?.displayHeight, info.video?.frameRate, info.duration], [90, 1080, 1920, 29.97, 2.5]);
 });
 
+/** A 16-bit PCM WAV of the given channels (all the same length), at `rate`. */
+function wav16(name: string, rate: number, channels: Float32Array[]): FileData {
+  const frames = channels[0]!.length, count = channels.length;
+  const view = new DataView(new ArrayBuffer(44 + frames * count * 2));
+  const ascii = (at: number, text: string) => { for (let i = 0; i < text.length; i++) view.setUint8(at + i, text.charCodeAt(i)); };
+  ascii(0, 'RIFF'); view.setUint32(4, 36 + frames * count * 2, true); ascii(8, 'WAVEfmt '); view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); view.setUint16(22, count, true); view.setUint32(24, rate, true); view.setUint32(28, rate * count * 2, true);
+  view.setUint16(32, count * 2, true); view.setUint16(34, 16, true); ascii(36, 'data'); view.setUint32(40, frames * count * 2, true);
+  for (let i = 0; i < frames; i++) for (let c = 0; c < count; c++) view.setInt16(44 + (i * count + c) * 2, Math.round(channels[c]![i]! * 32767), true);
+  return { name, type: 'audio/wav', bytes: new Uint8Array(view.buffer) };
+}
+const tone8k = (seconds: number, hz: number) => Float32Array.from({ length: Math.round(seconds * 8000) }, (_, i) => 0.5 * Math.sin((2 * Math.PI * hz * i) / 8000));
+
+test('audio tools: what is reported matches what is written, and odd input is handled', { skip: NO_FFMPEG }, async () => {
+  // Six channels to MP3, which holds two: the report says two, as the file has.
+  const six = wav16('six.wav', 8000, Array.from({ length: 6 }, (_, c) => tone8k(0.25, 300 + 100 * c)));
+  const mp3 = await runTool(tool('audio-converter'), { input: six, format: 'mp3' }, platform);
+  assert.equal((await probe(platform, mp3.files![0]!)).audio?.channels, 2);
+  assert.equal((mp3.data as Record<string, unknown>).channels, 2);
+  assert.match(mp3.text, /mixed down to stereo/);
+  await assert.rejects(runTool(tool('audio-converter'), { input: six, format: 'ogg', sampleRate: 44100 }, platform), /cannot be written at 44100 Hz/);
+  // One sample keeps its length through a pitch shift (atempo alone returned nothing).
+  const one = wav16('one.wav', 8000, [Float32Array.of(0.5)]);
+  const pitched = await runTool(tool('audio-pitch'), { input: one, semitones: 3, format: 'wav' }, platform);
+  assert.equal((await probe(platform, pitched.files![0]!)).duration, 0.000125);
+  // every and at together are refused, not one silently ignored.
+  await assert.rejects(runTool(tool('audio-split'), { input: wav16('t.wav', 8000, [tone8k(2, 440)]), every: 1, at: '1' }, platform), /only one of every, at and parts/);
+  // Silence is called silence, not too short.
+  const quiet = await runTool(tool('audio-spectrogram'), { input: wav16('quiet.wav', 8000, [new Float32Array(4000)]), width: 64, height: 32 }, platform);
+  assert.match(quiet.text, /silent/);
+  // Noise reduction keeps the input's sample rate (RNNoise itself runs at 48 kHz).
+  const cleaned = await runTool(tool('noise-reduction'), { input: wav16('t.wav', 8000, [tone8k(0.5, 440)]), format: 'wav' }, platform);
+  assert.equal((await probe(platform, cleaned.files![0]!)).audio?.sampleRate, 8000);
+  assert.equal((cleaned.data as Record<string, unknown>).sampleRate, 8000);
+});
+
+test('a time inside the last frame gives that frame, for frames and thumbnails', { skip: NO_FFMPEG }, async () => {
+  // The GIF has three frames of 0.25 s: 0.6 s is inside the last, which starts at 0.5 s.
+  const gif = await fixture('media-gif');
+  const frames = await runTool(tool('video-frames'), { input: gif, times: '0.5, 0.6' }, platform);
+  assert.deepEqual(frames.files![1]!.bytes, frames.files![0]!.bytes);
+  const sheet = await runTool(tool('video-thumbnails'), { input: gif, count: 2, width: 16, gap: 0 }, platform);
+  assert.equal((sheet.data as Record<string, unknown>).width, 32);
+});
+
 test('video-compress-to-size: dropping the sound gives the picture the whole budget, on ffmpeg and ffmpeg.wasm', { skip: NO_FFMPEG }, async () => {
   const clip = await fixtures['media-clip']!(platform);
   const compress = mediaTools.find((t) => t.id === 'video-compress-to-size')!;

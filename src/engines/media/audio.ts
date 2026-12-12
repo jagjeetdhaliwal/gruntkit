@@ -9,7 +9,7 @@ import {
 } from './core.ts';
 import { needAudio, probe, type MediaInfo } from './info.ts';
 import {
-  audioCodec, audioOutParams, db, decode, dominantFrequency, encode, frames, loudness, mono, noteOf, peak, type AudioFormat, type AudioOut, type Pcm,
+  audioCodec, audioOutParams, db, decode, FORMAT_LABEL, dominantFrequency, encode, frames, loudness, mono, noteOf, peak, type AudioFormat, type AudioOut, type Pcm,
 } from './pcm.ts';
 
 export const inputParam = MEDIA_PARAM('Audio file, or a video whose soundtrack to use (WAV, MP3, M4A, FLAC, Ogg, Opus, MP4, MOV, WebM and what else FFmpeg reads).', AUDIO_ACCEPT);
@@ -143,9 +143,14 @@ export const audioPitch: Engine = {
     // Resample to move the pitch (which also changes the length), then stretch the time back with atempo.
     const relabelled = Math.round(src.rate * 2 ** (semitones / 12));
     const ratio = relabelled / src.rate;
-    const made = await filtered(platform, src, [`asetrate=${relabelled}`, `aresample=${src.rate}`, ...atempoChain(1 / ratio)], outOf(args));
+    // atempo works in windows of tens of milliseconds and can return fewer samples than it got (none at all
+    // for a clip shorter than one window), so pad with silence and trim to the input's sample count.
+    const samples = Math.max(1, Math.round(src.duration * src.rate));
+    const made = await filtered(platform, src, [`asetrate=${relabelled}`, `aresample=${src.rate}`, ...atempoChain(1 / ratio), `apad=whole_len=${samples}`, `atrim=end_sample=${samples}`], outOf(args));
     const file = fileOf(src, `pitch-${semitones > 0 ? '+' : ''}${num(semitones)}`, made);
-    return result(file, made.label, [`Pitch moved by ${num(semitones)} semitones (frequencies x${num(Math.round(ratio * 1e6) / 1e6)}), length kept at about ${num(round3(src.duration))} s.`],
+    const lines = [`Pitch moved by ${num(semitones)} semitones (frequencies x${num(Math.round(ratio * 1e6) / 1e6)}), length kept at about ${num(round3(src.duration))} s.`];
+    if (src.duration < 0.05) lines.push('The clip is shorter than the time-stretch window (tens of milliseconds), so it carries little or no pitch and the result may be mostly silence.');
+    return result(file, made.label, lines,
       { format: args.format, semitones, ratio: Math.round(ratio * 1e6) / 1e6 });
   },
 };
@@ -330,6 +335,12 @@ export const audioChannels: Engine = {
 // Convert
 
 const RATES = [8000, 11025, 16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000, 176400, 192000];
+/** Rates (of RATES) each lossy encoder accepts; WAV and FLAC take them all. */
+const FORMAT_RATES: Partial<Record<AudioFormat, number[]>> = {
+  mp3: [8000, 11025, 16000, 22050, 24000, 32000, 44100, 48000],
+  m4a: [8000, 11025, 16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000],
+  ogg: [8000, 16000, 24000, 48000],
+};
 
 export const audioConvert: Engine = {
   id: 'audio-convert',
@@ -344,12 +355,22 @@ export const audioConvert: Engine = {
     const src = await load(platform, args.input);
     const rate = args.sampleRate as number;
     if (rate !== 0 && !RATES.includes(rate)) throw new ToolError(`sampleRate must be 0 or one of: ${RATES.join(', ')}`);
+    const takes = FORMAT_RATES[args.format as AudioFormat];
+    if (rate !== 0 && takes && !takes.includes(rate)) throw new ToolError(`${FORMAT_LABEL[args.format as AudioFormat]} cannot be written at ${rate} Hz; it takes ${takes.join(', ')} Hz`);
     const extra = [...(rate ? ['-ar', String(rate)] : []), ...(args.channels !== 'keep' ? ['-ac', String(args.channels)] : [])];
     const made = await filtered(platform, src, [], outOf(args), extra);
     const file = fileOf(src, 'converted', made);
-    const outRate = rate || src.rate;
-    const outChannels = args.channels === 'keep' ? src.channels : Number(args.channels);
-    return result(file, made.label, [`From ${src.info.audio!.codec} (${describe(src)}) to ${made.label}, ${outRate} Hz, ${outChannels === 1 ? 'mono' : outChannels === 2 ? 'stereo' : `${outChannels} channels`}.`],
+    // Report what was written, not what was asked for: some formats cannot hold the input's layout or rate
+    // (MP3 has at most two channels, Opus runs at 48 kHz and its family), and FFmpeg adapts them.
+    const wanted = { rate: rate || src.rate, channels: args.channels === 'keep' ? src.channels : Number(args.channels) };
+    const written = (await probe(platform, file)).audio;
+    const outRate = written?.sampleRate || wanted.rate;
+    const outChannels = written?.channels || wanted.channels;
+    const layout = (n: number) => (n === 1 ? 'mono' : n === 2 ? 'stereo' : `${n} channels`);
+    const lines = [`From ${src.info.audio!.codec} (${describe(src)}) to ${made.label}, ${outRate} Hz, ${layout(outChannels)}.`];
+    if (outChannels !== wanted.channels) lines.push(`${FORMAT_LABEL[args.format as AudioFormat]} holds at most ${outChannels} channels, so the ${wanted.channels} channels were mixed down to ${layout(outChannels)} (FFmpeg's standard downmix); choose WAV, FLAC or M4A to keep them all.`);
+    if (outRate !== wanted.rate) lines.push(`The ${FORMAT_LABEL[args.format as AudioFormat]} file plays at ${outRate} Hz, not ${wanted.rate} Hz: the format${args.format === 'ogg' ? ' always decodes at 48 kHz' : ' does not take that rate'}.`);
+    return result(file, made.label, lines,
       { format: args.format, sampleRate: outRate, channels: outChannels, duration: round3(src.duration) });
   },
 };
@@ -463,8 +484,12 @@ export const audioSpectrogram: Engine = {
       const { note, cents } = noteOf(found.dominantHz);
       lines.push(`Dominant frequency: ${num(hz)} Hz (${note}${cents === 0 ? '' : ` ${cents > 0 ? '+' : ''}${cents} cents`}), from FFTs with ${num(Math.round(found.resolution * 100) / 100)} Hz bins.`);
       Object.assign(data, { dominantHz: hz, note, cents });
+    } else if (peak(pcm) === 0) {
+      lines.push('The audio is silent, so there is no dominant frequency.');
+    } else if (frames(pcm) < 256) {
+      lines.push(`Too short to find a dominant frequency (${frames(pcm)} samples; at least 256 are needed).`);
     } else {
-      lines.push('Too short to find a dominant frequency.');
+      lines.push('No dominant frequency above 20 Hz.');
     }
     return result(file, `${width} x ${height} PNG`, lines, data);
   },

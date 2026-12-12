@@ -134,15 +134,19 @@ export const audioToMidi: Engine = {
 
 // ------------------------------------------------------------------ text to speech
 
-/** About a minute and a half of speech, which a browser says within the time limit. */
-const MAX_TEXT = 1500;
+/**
+ * About half a minute of speech. Kokoro takes about as long as the speech lasts, or two to four times
+ * that on one thread or a busy machine, growing with the length (the text side takes milliseconds), so
+ * 1500 characters (about 100 s of speech) did not finish within the time limit.
+ */
+const MAX_TEXT = 500;
 const VOICE_IDS = Object.keys(KOKORO_VOICES) as KokoroVoice[];
 
 export const textToSpeech: Engine = {
   id: 'text-to-speech',
   outputsFiles: true,
   params: {
-    text: { type: 'text', required: true, description: `English text to say, up to ${MAX_TEXT} characters. Numbers, money and percentages are read out.` },
+    text: { type: 'text', required: true, description: `English text to say, up to ${MAX_TEXT} characters (about half a minute of speech; split longer text across several calls). Numbers, money and percentages are read out.` },
     voice: { type: 'enum', values: VOICE_IDS, default: 'af_heart', description: `Voice: ${VOICE_IDS.map((id) => `${id} (${KOKORO_VOICES[id].label})`).join(', ')}.` },
     speed: { type: 'number', default: 1, description: 'Speaking speed, 0.5 to 2 (1 is normal).' },
     ...audioOutParams,
@@ -151,7 +155,7 @@ export const textToSpeech: Engine = {
   async run(args, platform) {
     const text = String(args.text ?? '').trim();
     if (!text) throw new ToolError('Type some text to say');
-    if (text.length > MAX_TEXT) throw new ToolError(`The text has ${text.length} characters; the limit is ${MAX_TEXT}`);
+    if (text.length > MAX_TEXT) throw new ToolError(`The text has ${text.length} characters; the limit is ${MAX_TEXT} (about half a minute of speech), as the model is slow on longer text: split it into several parts`);
     if (!/[A-Za-z0-9]/.test(text)) throw new ToolError('The text has no words to say');
     const voice = args.voice as KokoroVoice;
     const speed = checkNumber(args.speed, 0.5, 2, 'speed');
