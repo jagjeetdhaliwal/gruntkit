@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { encodeComponent } from '../uri.ts';
 import { lines } from './util.ts';
 
 function parseUrl(input: string): URL {
@@ -143,7 +144,7 @@ export const utmBuild: Engine = {
     }
     if (!added.utm_source) throw new ToolError('source must not be empty: it becomes utm_source (for example "newsletter")');
     dropPairs(url, (key) => key in added);
-    const extra = Object.entries(added).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&');
+    const extra = Object.entries(added).map(([key, value]) => `${key}=${encodeComponent(value, `"${key.slice(4)}"`)}`).join('&');
     url.search = url.search.length > 1 ? `${url.search}&${extra}` : extra;
     return { text: url.href, data: { url: url.href, parameters: added } };
   },

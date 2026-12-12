@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { encodeComponent } from '../uri.ts';
 import { decodeEntities, parseHtml, type El, type Node } from '../text/html.ts';
 
 // Snippets for web pages: tables, mailto: links, YouTube embeds, and an
@@ -93,7 +94,7 @@ export const tableGenerate: Engine = {
 const ADDRESS = /^[^\s@<>(),;:"[\]]+@[^\s@<>(),;:"[\]]+\.[^\s@<>(),;:"[\]]+$/;
 
 /** Percent-encode for a mailto: hfield value (RFC 6068): line breaks as %0D%0A. */
-const encodeField = (text: string) => encodeURIComponent(text.replace(/\r\n|\r|\n/g, '\r\n'));
+const encodeField = (text: string, what: string) => encodeComponent(text.replace(/\r\n|\r|\n/g, '\r\n'), what);
 
 export const mailtoBuild: Engine = {
   id: 'mailto-build',
@@ -118,8 +119,8 @@ export const mailtoBuild: Engine = {
     const fields: string[] = [];
     if (ccList.length) fields.push(`cc=${ccList.map(encodeAddress).join(',')}`);
     if (bccList.length) fields.push(`bcc=${bccList.map(encodeAddress).join(',')}`);
-    if (subject) fields.push(`subject=${encodeField(subject)}`);
-    if (body) fields.push(`body=${encodeField(body)}`);
+    if (subject) fields.push(`subject=${encodeField(subject, 'The subject')}`);
+    if (body) fields.push(`body=${encodeField(body, 'The body')}`);
     const url = `mailto:${toList.map(encodeAddress).join(',')}${fields.length ? `?${fields.join('&')}` : ''}`;
     const label = text.trim() || toList[0] || 'Email us';
     const html = `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`;
