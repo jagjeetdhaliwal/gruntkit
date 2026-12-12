@@ -1,0 +1,179 @@
+{
+ "tool": "braille-translator",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Open (medium): a long word is scanned to its end at every letter (quadratic), so 100,000 letters hang (b-long-word, fuzz F0158). Open (low): accents are dropped silently instead of written with UEB modifiers or reported (e-accent).",
+ "cases": [
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "Hello, World!",
+   "args": {
+    "input": "Hello, World!"
+   },
+   "expect": {
+    "text": "\u2820\u2813\u2811\u2807\u2807\u2815\u2802 \u2820\u283a\u2815\u2817\u2807\u2819\u2816",
+    "data": {
+     "direction": "to-braille",
+     "unsupported": []
+    }
+   },
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826"
+  },
+  {
+   "id": "n-read",
+   "kind": "normal",
+   "title": "read it back",
+   "args": {
+    "input": "\u2820\u2813\u2811\u2807\u2807\u2815\u2802 \u2820\u283a\u2815\u2817\u2807\u2819\u2816"
+   },
+   "expect": {
+    "text": "Hello, World!",
+    "data": {
+     "direction": "from-braille"
+    }
+   },
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826"
+  },
+  {
+   "id": "n-numbers",
+   "kind": "normal",
+   "title": "numbers with a thousands comma and a decimal point",
+   "args": {
+    "input": "1,000 3.14"
+   },
+   "expect": {
+    "text": "\u283c\u2801\u2802\u281a\u281a\u281a \u283c\u2809\u2832\u2801\u2819"
+   },
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826; UEB \u00a76: comma and period stay in the number"
+  },
+  {
+   "id": "n-caps-word",
+   "kind": "normal",
+   "title": "a word in capitals",
+   "args": {
+    "input": "NASA"
+   },
+   "expect": {
+    "text": "\u2820\u2820\u281d\u2801\u280e\u2801"
+   },
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826"
+  },
+  {
+   "id": "e-grade1",
+   "kind": "edge",
+   "title": "a letter a-j after a number takes the grade 1 indicator",
+   "args": {
+    "input": "3a"
+   },
+   "expect": {
+    "text": "\u283c\u2809\u2830\u2801"
+   },
+   "source": "UEB \u00a76.5"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "text with digits, capitals and punctuation round trips",
+   "args": {
+    "input": "Room 101, 3rd floor? Yes!"
+   },
+   "expect": {
+    "matches": "^[\\u2800-\\u28ff ]+$"
+   },
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826",
+   "then": {
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "Room 101, 3rd floor? Yes!"
+    }
+   }
+  },
+  {
+   "id": "e-accent",
+   "kind": "edge",
+   "title": "caf\u00e9: UEB writes the acute accent sign \u2818\u280c before e, or at least reports it",
+   "args": {
+    "input": "caf\u00e9"
+   },
+   "expect": {
+    "text": "\u2809\u2801\u280b\u2818\u280c\u2811"
+   },
+   "source": "UEB \u00a74.2 modifiers: acute accent dots 45-34"
+  },
+  {
+   "id": "e-mixed-case",
+   "kind": "edge",
+   "title": "McDonald",
+   "args": {
+    "input": "McDonald"
+   },
+   "expect": {
+    "text": "\u2820\u280d\u2809\u2820\u2819\u2815\u281d\u2801\u2807\u2819"
+   },
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826"
+  },
+  {
+   "id": "e-unsupported",
+   "kind": "edge",
+   "title": "CJK and emoji are reported as unsupported",
+   "args": {
+    "input": "a\u65e5\ud83d\ude00"
+   },
+   "expect": {
+    "data": {
+     "unsupported": [
+      "\u65e5",
+      "\ud83d\ude00"
+     ]
+    }
+   },
+   "source": "tool output contract"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "line breaks kept",
+   "args": {
+    "input": "a\r\nb"
+   },
+   "expect": {
+    "text": "\u2801\r\n\u2803"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "only spaces",
+   "args": {
+    "input": "   ",
+    "direction": "to-braille"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-unknown-cells",
+   "kind": "breaking",
+   "title": "eight-dot cells that are not UEB",
+   "args": {
+    "input": "\u28ff\u28fe",
+    "direction": "from-braille"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-long-word",
+   "kind": "breaking",
+   "title": "one 100,000-letter word",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 100000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

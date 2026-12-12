@@ -1,0 +1,208 @@
+{
+ "tool": "split-text",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Characters are counted as code points; an emoji ZWJ sequence can be cut in two (e-grapheme, low).",
+ "cases": [
+  {
+   "id": "n-words-overlap",
+   "kind": "normal",
+   "title": "words with overlap",
+   "args": {
+    "input": "one two three four five six",
+    "by": "words",
+    "size": 4,
+    "overlap": 1
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "chunks": [
+      "one two three four",
+      "four five six"
+     ]
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-chars",
+   "kind": "normal",
+   "title": "characters, keeping words",
+   "args": {
+    "input": "Hello there friend",
+    "size": 8
+   },
+   "expect": {
+    "data": {
+     "chunks": [
+      "Hello",
+      "there",
+      "friend"
+     ]
+    }
+   },
+   "source": "Python textwrap.wrap(width=8)"
+  },
+  {
+   "id": "n-lines",
+   "kind": "normal",
+   "title": "lines",
+   "args": {
+    "input": "a\nb\nc",
+    "by": "lines",
+    "size": 2
+   },
+   "expect": {
+    "data": {
+     "chunks": [
+      "a\nb",
+      "c"
+     ]
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-sentences",
+   "kind": "normal",
+   "title": "sentences",
+   "args": {
+    "input": "A. B! C? D",
+    "by": "sentences",
+    "size": 2
+   },
+   "expect": {
+    "data": {
+     "chunks": [
+      "A. B!",
+      "C? D"
+     ]
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-separator",
+   "kind": "normal",
+   "title": "custom separator with {n} and {total}",
+   "args": {
+    "input": "a b c",
+    "by": "words",
+    "size": 1,
+    "separator": "|{n}/{total}|"
+   },
+   "expect": {
+    "text": "a|2/3|b|3/3|c"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-one-chunk",
+   "kind": "edge",
+   "title": "size bigger than the text",
+   "args": {
+    "input": "short",
+    "size": 100
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "chunks": [
+      "short"
+     ]
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-long-word",
+   "kind": "edge",
+   "title": "a word longer than a chunk is cut",
+   "args": {
+    "input": "abcdefghij",
+    "size": 4
+   },
+   "expect": {
+    "data": {
+     "chunks": [
+      "abcd",
+      "efgh",
+      "ij"
+     ]
+    }
+   },
+   "source": "Python textwrap.wrap(width=4)"
+  },
+  {
+   "id": "e-grapheme",
+   "kind": "edge",
+   "title": "a chunk must not end inside an emoji ZWJ sequence: ab + family is 3 characters",
+   "args": {
+    "input": "ab\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67",
+    "size": 4
+   },
+   "expect": {
+    "data": {
+     "chunks": [
+      "ab\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"
+     ]
+    }
+   },
+   "source": "UAX #29: the family is one character to a reader"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF lines",
+   "args": {
+    "input": "a\r\nb\r\nc\r\n",
+    "by": "lines",
+    "size": 2
+   },
+   "expect": {
+    "data": {
+     "count": 2
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-overlap",
+   "kind": "breaking",
+   "title": "overlap as large as size",
+   "args": {
+    "input": "a b",
+    "by": "words",
+    "size": 2,
+    "overlap": 2
+   },
+   "expect": {
+    "error": "overlap"
+   }
+  },
+  {
+   "id": "b-size-zero",
+   "kind": "breaking",
+   "title": "size 0",
+   "args": {
+    "input": "a b",
+    "size": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 characters in chunks of 1",
+   "args": {
+    "input": {
+     "repeat": "ab ",
+     "times": 70000
+    },
+    "size": 1
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,184 @@
+{
+ "tool": "rhyme-finder",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-light",
+   "kind": "normal",
+   "title": "perfect one-syllable rhymes for light",
+   "args": {
+    "word": "light",
+    "limit": 2000
+   },
+   "expect": {
+    "matches": "Perfect, 1 syllable[^\\n]*\\bnight\\b[^\\n]*",
+    "contains": [
+     "kite"
+    ]
+   },
+   "source": "CMU-style rhyme: same phonemes from the last stressed vowel (night N AY1 T, kite K AY1 T; like L AY1 K differs in the coda)"
+  },
+  {
+   "id": "n-near",
+   "kind": "normal",
+   "title": "like is a near rhyme for light, not a perfect one",
+   "args": {
+    "word": "light",
+    "limit": 2000
+   },
+   "expect": {
+    "matches": "Near, 1 syllable[^\\n]*\\blike\\b"
+   },
+   "source": "CMU-style rhyme: same phonemes from the last stressed vowel (night N AY1 T, kite K AY1 T; like L AY1 K differs in the coda)"
+  },
+  {
+   "id": "n-blue",
+   "kind": "normal",
+   "title": "blue rhymes with through (description)",
+   "args": {
+    "word": "blue",
+    "limit": 2000
+   },
+   "expect": {
+    "contains": [
+     "through"
+    ]
+   },
+   "source": "B L UW1 / TH R UW1"
+  },
+  {
+   "id": "n-cough",
+   "kind": "normal",
+   "title": "cough rhymes with off (description)",
+   "args": {
+    "word": "cough",
+    "limit": 2000
+   },
+   "expect": {
+    "matches": "Perfect, 1 syllable[^\\n]*\\boff\\b"
+   },
+   "source": "K AO1 F / AO1 F"
+  },
+  {
+   "id": "e-syllables",
+   "kind": "edge",
+   "title": "only one-syllable rhymes",
+   "args": {
+    "word": "light",
+    "syllables": 1,
+    "limit": 2000
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*\\btonight\\b)[\\s\\S]*\\bnight\\b"
+   },
+   "source": "CMU-style rhyme: same phonemes from the last stressed vowel (night N AY1 T, kite K AY1 T; like L AY1 K differs in the coda)"
+  },
+  {
+   "id": "e-upper",
+   "kind": "edge",
+   "title": "upper-case word",
+   "args": {
+    "word": "LIGHT",
+    "limit": 2000
+   },
+   "expect": {
+    "contains": [
+     "night"
+    ]
+   },
+   "source": "CMU-style rhyme: same phonemes from the last stressed vowel (night N AY1 T, kite K AY1 T; like L AY1 K differs in the coda)"
+  },
+  {
+   "id": "e-unknown",
+   "kind": "edge",
+   "title": "a word not in the dictionary falls back to spelling",
+   "args": {
+    "word": "qwzxv"
+   },
+   "expect": {
+    "contains": [
+     "not in the CMU"
+    ],
+    "data": {
+     "method": "spelling"
+    }
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-orange",
+   "kind": "edge",
+   "title": "orange has no perfect rhyme",
+   "args": {
+    "word": "orange"
+   },
+   "expect": {
+    "contains": [
+     "Perfect: none"
+    ]
+   },
+   "source": "well known: no perfect English rhyme for orange"
+  },
+  {
+   "id": "e-two-sounds",
+   "kind": "edge",
+   "title": "a word with two pronunciations (read)",
+   "args": {
+    "word": "read"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty word",
+   "args": {
+    "word": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-two-words",
+   "kind": "breaking",
+   "title": "two words",
+   "args": {
+    "word": "hello world"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-limit",
+   "kind": "breaking",
+   "title": "limit 2001",
+   "args": {
+    "word": "light",
+    "limit": 2001
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-syllables",
+   "kind": "breaking",
+   "title": "syllables 11",
+   "args": {
+    "word": "light",
+    "syllables": 11
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a 10,000-letter word",
+   "args": {
+    "word": {
+     "repeat": "a",
+     "times": 10000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

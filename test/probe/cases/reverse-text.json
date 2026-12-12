@@ -1,0 +1,151 @@
+{
+ "tool": "reverse-text",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-chars",
+   "kind": "normal",
+   "title": "a word backwards",
+   "args": {
+    "input": "Hello"
+   },
+   "expect": {
+    "text": "olleH"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-words",
+   "kind": "normal",
+   "title": "word order",
+   "args": {
+    "input": "one two three\nfour five",
+    "mode": "words"
+   },
+   "expect": {
+    "text": "three two one\nfive four"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-letters",
+   "kind": "normal",
+   "title": "each word backwards in place",
+   "args": {
+    "input": "Hello, world!",
+    "mode": "letters-in-words"
+   },
+   "expect": {
+    "text": "olleH, dlrow!"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-palindrome",
+   "kind": "normal",
+   "title": "a palindrome reads the same",
+   "args": {
+    "input": "racecar"
+   },
+   "expect": {
+    "text": "racecar"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-graphemes",
+   "kind": "edge",
+   "title": "ZWJ family, CRLF and decomposed \u00e9 stay whole",
+   "args": {
+    "input": "ab\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\r\ncafe\u0301"
+   },
+   "expect": {
+    "text": "e\u0301fac\r\n\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67ba"
+   },
+   "source": "UAX #29 extended grapheme clusters"
+  },
+  {
+   "id": "e-flags",
+   "kind": "edge",
+   "title": "flags stay the same flags",
+   "args": {
+    "input": "\ud83c\uddfa\ud83c\uddf8\ud83c\uddeb\ud83c\uddf7"
+   },
+   "expect": {
+    "text": "\ud83c\uddeb\ud83c\uddf7\ud83c\uddfa\ud83c\uddf8"
+   },
+   "source": "regional indicator pairs (UAX #29 GB12/13)"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew",
+   "args": {
+    "input": "\u05e9\u05dc\u05d5\u05dd"
+   },
+   "expect": {
+    "text": "\u05dd\u05d5\u05dc\u05e9"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-words-spaces",
+   "kind": "edge",
+   "title": "words mode keeps the runs of spaces between words",
+   "args": {
+    "input": "one  two",
+    "mode": "words"
+   },
+   "expect": {
+    "text": "two  one"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-mirror-brackets",
+   "kind": "edge",
+   "title": "mirror keeps brackets the right way round",
+   "args": {
+    "input": "(pq)",
+    "mode": "mirror"
+   },
+   "expect": {
+    "text": "(pq)"
+   },
+   "source": "a mirror image of (pq) reads (pq)"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 characters",
+   "args": {
+    "input": {
+     "repeat": "ab ",
+     "times": 70000
+    },
+    "mode": "letters-in-words"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate",
+   "args": {
+    "input": "a\ud800b"
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,200 @@
+{
+ "tool": "text-to-handwriting",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Open (medium): a long word without spaces is cut one character at a time, so it runs for minutes instead of answering or refusing (b-long-word; fuzz F0157/F0159).",
+ "cases": [
+  {
+   "id": "n-escape",
+   "kind": "normal",
+   "title": "markup characters are escaped",
+   "args": {
+    "input": "Hello <world> & \"you\"",
+    "seed": "a"
+   },
+   "expect": {
+    "contains": [
+     "&lt;world&gt; &amp;"
+    ],
+    "matches": "^<svg[\\s\\S]*</svg>$"
+   },
+   "source": "XML 1.0 escaping"
+  },
+  {
+   "id": "n-letter",
+   "kind": "normal",
+   "title": "US Letter at 96 px per inch",
+   "args": {
+    "input": "hi",
+    "page": "letter",
+    "seed": "a"
+   },
+   "expect": {
+    "contains": [
+     "width=\"816\" height=\"1056\""
+    ]
+   },
+   "source": "8.5 x 11 in at 96 px/in = 816 x 1056"
+  },
+  {
+   "id": "n-a4",
+   "kind": "normal",
+   "title": "A4 at 96 px per inch",
+   "args": {
+    "input": "hi",
+    "seed": "a"
+   },
+   "expect": {
+    "contains": [
+     "width=\"794\" height=\"1123\""
+    ]
+   },
+   "source": "210 x 297 mm at 96 px/in = 793.7 x 1122.5"
+  },
+  {
+   "id": "n-ink",
+   "kind": "normal",
+   "title": "ink colour as rgb()",
+   "args": {
+    "input": "hi",
+    "ink": "rgb(255, 0, 0)",
+    "seed": "a"
+   },
+   "expect": {
+    "contains": [
+     "fill=\"#ff0000\""
+    ]
+   },
+   "source": "CSS rgb(255, 0, 0) = #ff0000"
+  },
+  {
+   "id": "e-lines",
+   "kind": "edge",
+   "title": "three lines with CRLF and CR",
+   "args": {
+    "input": "a\r\nb\rc",
+    "seed": "a"
+   },
+   "expect": {
+    "data": {
+     "lines": 3,
+     "pages": 1
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-no-wobble",
+   "kind": "edge",
+   "title": "wobble 0 is perfectly level",
+   "args": {
+    "input": "abc",
+    "wobble": 0,
+    "seed": "a"
+   },
+   "expect": {
+    "contains": [
+     "dy=\"0 0 0\" rotate=\"0 0 0\""
+    ]
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-emoji-wrap",
+   "kind": "edge",
+   "title": "a long run of emoji must not be cut between surrogate halves",
+   "args": {
+    "input": {
+     "repeat": "\ud83d\ude00",
+     "times": 60
+    },
+    "fontSize": 60,
+    "seed": "a"
+   },
+   "expect": {
+    "matches": "^(?:[^\\uD800-\\uDFFF]|[\\uD800-\\uDBFF][\\uDC00-\\uDFFF])*$"
+   },
+   "source": "XML forbids lone surrogates"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew text",
+   "args": {
+    "input": "\u05e9\u05dc\u05d5\u05dd",
+    "seed": "a"
+   },
+   "expect": {
+    "contains": [
+     "\u05e9\u05dc\u05d5\u05dd"
+    ]
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-font",
+   "kind": "breaking",
+   "title": "fontSize 61",
+   "args": {
+    "input": "a",
+    "fontSize": 61
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-wobble",
+   "kind": "breaking",
+   "title": "wobble 11",
+   "args": {
+    "input": "a",
+    "wobble": 11
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-ink",
+   "kind": "breaking",
+   "title": "not a colour",
+   "args": {
+    "input": "a",
+    "ink": "nope"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-pages",
+   "kind": "breaking",
+   "title": "over 30 pages of short lines",
+   "args": {
+    "input": {
+     "repeat": "line\n",
+     "times": 2000
+    }
+   },
+   "expect": {
+    "error": "30 pages"
+   }
+  },
+  {
+   "id": "b-long-word",
+   "kind": "breaking",
+   "title": "one 50,000-character word",
+   "args": {
+    "input": {
+     "repeat": "x",
+     "times": 50000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

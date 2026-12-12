@@ -1,0 +1,122 @@
+{
+ "tool": "small-caps-text",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Small capitals only for lower-case letters, as described.",
+ "cases": [
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "a short sentence with digits and punctuation",
+   "args": {
+    "input": "Hello, World 2024!"
+   },
+   "expect": {
+    "text": "H\u1d07\u029f\u029f\u1d0f, W\u1d0f\u0280\u029f\u1d05 2024!"
+   },
+   "source": "Python 3.12 unicodedata.lookup: LATIN LETTER SMALL CAPITAL x (none exists for X)"
+  },
+  {
+   "id": "n-alphabet",
+   "kind": "normal",
+   "title": "every ASCII letter and digit",
+   "args": {
+    "input": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+   },
+   "expect": {
+    "text": "ABCDEFGHIJKLMNOPQRSTUVWXYZ\u1d00\u0299\u1d04\u1d05\u1d07\ua730\u0262\u029c\u026a\u1d0a\u1d0b\u029f\u1d0d\u0274\u1d0f\u1d18\ua7af\u0280\ua731\u1d1b\u1d1c\u1d20\u1d21x\u028f\u1d220123456789"
+   },
+   "source": "Python 3.12 unicodedata.lookup: LATIN LETTER SMALL CAPITAL x (none exists for X)"
+  },
+  {
+   "id": "n-x-q",
+   "kind": "normal",
+   "title": "x has no small capital and stays; q is U+A7AF; capitals stay",
+   "args": {
+    "input": "Fix quiz"
+   },
+   "expect": {
+    "text": "F\u026ax \ua7af\u1d1c\u026a\u1d22"
+   },
+   "source": "Unicode: LATIN LETTER SMALL CAPITAL I U+026A, Q U+A7AF, U U+1D1C, Z U+1D22"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-non-ascii",
+   "kind": "edge",
+   "title": "accented, Greek, CJK and RTL letters pass through unchanged; the ASCII inside is styled",
+   "args": {
+    "input": "\u00e9 \u00df \u03a9 \u65e5\u672c \u05e9\u05dc\u05d5\u05dd abc \u0645\u0631\u062d\u0628\u0627"
+   },
+   "expect": {
+    "text": "\u00e9 \u00df \u03a9 \u65e5\u672c \u05e9\u05dc\u05d5\u05dd \u1d00\u0299\u1d04 \u0645\u0631\u062d\u0628\u0627"
+   },
+   "source": "tool description: only ASCII letters and digits have styled forms"
+  },
+  {
+   "id": "e-decomposed",
+   "kind": "edge",
+   "title": "e plus combining acute keeps its accent after the styled e",
+   "args": {
+    "input": "cafe\u0301"
+   },
+   "expect": {
+    "text": "\u1d04\u1d00\ua730\u1d07\u0301"
+   },
+   "source": "Python 3.12 unicodedata.lookup: LATIN LETTER SMALL CAPITAL x (none exists for X)"
+  },
+  {
+   "id": "e-emoji-crlf",
+   "kind": "edge",
+   "title": "emoji sequences, CRLF, lone CR, NBSP and BOM pass through",
+   "args": {
+    "input": "\ud83d\udc4d\ud83c\udffd \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83c\uddfa\ud83c\uddf8\r\nAbc\r\nd\re\u00a0f\ufeff"
+   },
+   "expect": {
+    "text": "\ud83d\udc4d\ud83c\udffd \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83c\uddfa\ud83c\uddf8\r\nA\u0299\u1d04\r\n\u1d05\r\u1d07\u00a0\ua730\ufeff"
+   },
+   "source": "Python 3.12 unicodedata.lookup: LATIN LETTER SMALL CAPITAL x (none exists for X)"
+  },
+  {
+   "id": "e-idempotent",
+   "kind": "edge",
+   "title": "already styled text is left as it is",
+   "args": {
+    "input": "A\u029f\u0280\u1d07\u1d00\u1d05\u028f"
+   },
+   "expect": {
+    "text": "A\u029f\u0280\u1d07\u1d00\u1d05\u028f"
+   },
+   "source": "Python 3.12 unicodedata.lookup: LATIN LETTER SMALL CAPITAL x (none exists for X)"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 characters",
+   "args": {
+    "input": {
+     "repeat": "ab1 ",
+     "times": 50000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone UTF-16 surrogate and a NUL",
+   "args": {
+    "input": "a\ud800b\u0000c"
+   },
+   "outcome": "either"
+  }
+ ]
+}

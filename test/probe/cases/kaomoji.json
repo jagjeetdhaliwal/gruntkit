@@ -1,0 +1,135 @@
+{
+ "tool": "kaomoji",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-shrug",
+   "kind": "normal",
+   "title": "shrug",
+   "args": {
+    "query": "shrug"
+   },
+   "expect": {
+    "contains": [
+     "\u00af\\_(\u30c4)_/\u00af"
+    ]
+   },
+   "source": "the well-known shrug kaomoji"
+  },
+  {
+   "id": "n-flip",
+   "kind": "normal",
+   "title": "table flip",
+   "args": {
+    "query": "table flip"
+   },
+   "expect": {
+    "contains": [
+     "(\u256f\u00b0\u25a1\u00b0\uff09\u256f\ufe35 \u253b\u2501\u253b"
+    ]
+   },
+   "source": "the well-known table-flip kaomoji"
+  },
+  {
+   "id": "n-group",
+   "kind": "normal",
+   "title": "the cat group is not empty and every face is in it",
+   "args": {
+    "query": "",
+    "group": "cat"
+   },
+   "expect": {
+    "matches": "\\S"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-upper",
+   "kind": "edge",
+   "title": "upper-case query",
+   "args": {
+    "query": "SHRUG"
+   },
+   "expect": {
+    "contains": [
+     "\u00af\\_(\u30c4)_/\u00af"
+    ]
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-mismatch",
+   "kind": "edge",
+   "title": "shrug in the cat group",
+   "args": {
+    "query": "shrug",
+    "group": "cat"
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-no-match",
+   "kind": "edge",
+   "title": "nothing matches",
+   "args": {
+    "query": "zzqx"
+   },
+   "expect": {
+    "contains": [
+     "No kaomoji match"
+    ],
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-all",
+   "kind": "edge",
+   "title": "everything",
+   "args": {
+    "query": ""
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-bad-group",
+   "kind": "breaking",
+   "title": "a group that does not exist",
+   "args": {
+    "query": "",
+    "group": "robots"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a 100,000-character query",
+   "args": {
+    "query": {
+     "repeat": "cat ",
+     "times": 25000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-regex-chars",
+   "kind": "breaking",
+   "title": "regular-expression characters in the query",
+   "args": {
+    "query": "(.*+?[\\"
+   },
+   "outcome": "either"
+  }
+ ]
+}

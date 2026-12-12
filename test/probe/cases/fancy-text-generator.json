@@ -1,0 +1,168 @@
+{
+ "tool": "fancy-text-generator",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Expected characters computed with Python unicodedata names; every hole (Letterlike Symbols) checked.",
+ "cases": [
+  {
+   "id": "n-fraktur",
+   "kind": "normal",
+   "title": "fraktur with its holes C H I R Z",
+   "args": {
+    "input": "CHIRZ abc",
+    "style": "fraktur"
+   },
+   "expect": {
+    "text": "\u212d\u210c\u2111\u211c\u2128 \ud835\udd1e\ud835\udd1f\ud835\udd20"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "n-double-struck",
+   "kind": "normal",
+   "title": "double-struck letters and digits with holes C H N P Q R Z",
+   "args": {
+    "input": "CHNPQRZ x 42",
+    "style": "double-struck"
+   },
+   "expect": {
+    "text": "\u2102\u210d\u2115\u2119\u211a\u211d\u2124 \ud835\udd69 \ud835\udfdc\ud835\udfda"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "n-monospace",
+   "kind": "normal",
+   "title": "monospace code",
+   "args": {
+    "input": "Code 01",
+    "style": "monospace"
+   },
+   "expect": {
+    "text": "\ud835\ude72\ud835\ude98\ud835\ude8d\ud835\ude8e \ud835\udff6\ud835\udff7"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "n-fullwidth",
+   "kind": "normal",
+   "title": "fullwidth (vaporwave) turns the space into U+3000",
+   "args": {
+    "input": "Hi 9!",
+    "style": "fullwidth"
+   },
+   "expect": {
+    "text": "\uff28\uff49\u3000\uff19\uff01"
+   },
+   "source": "Unicode Halfwidth and Fullwidth Forms: U+FF01..U+FF5E = ASCII + 0xFEE0; IDEOGRAPHIC SPACE U+3000"
+  },
+  {
+   "id": "n-all-data",
+   "kind": "normal",
+   "title": "style all returns every style in data",
+   "args": {
+    "input": "Ab1"
+   },
+   "expect": {
+    "data": {
+     "bold": "\ud835\udc00\ud835\udc1b\ud835\udfcf",
+     "italic": "\ud835\udc34\ud835\udc4f1",
+     "script": "\ud835\udc9c\ud835\udcb71",
+     "bold-script": "\ud835\udcd0\ud835\udceb1",
+     "sans": "\ud835\udda0\ud835\uddbb\ud835\udfe3",
+     "sans-bold": "\ud835\uddd4\ud835\uddef\ud835\udfed",
+     "sans-italic": "\ud835\ude08\ud835\ude231",
+     "sans-bold-italic": "\ud835\ude3c\ud835\ude571",
+     "bold-fraktur": "\ud835\udd6c\ud835\udd871",
+     "bold-italic": "\ud835\udc68\ud835\udc831",
+     "circled": "\u24b6\u24d1\u2460"
+    },
+    "contains": [
+     "bold: \ud835\udc00\ud835\udc1b\ud835\udfcf"
+    ]
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "e-multiline-all",
+   "kind": "edge",
+   "title": "style all refuses multi-line input",
+   "args": {
+    "input": "a\nb"
+   },
+   "expect": {
+    "error": "single line"
+   }
+  },
+  {
+   "id": "e-multiline-style",
+   "kind": "edge",
+   "title": "one style keeps CRLF and lone CR",
+   "args": {
+    "input": "a\r\nb\rc",
+    "style": "bold"
+   },
+   "expect": {
+    "text": "\ud835\udc1a\r\n\ud835\udc1b\r\ud835\udc1c"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "e-underline",
+   "kind": "edge",
+   "title": "underline adds U+0332 after every character but line breaks",
+   "args": {
+    "input": "ab\nc",
+    "style": "underline"
+   },
+   "expect": {
+    "text": "a\u0332b\u0332\nc\u0332"
+   },
+   "source": "Unicode COMBINING LOW LINE U+0332"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input with all styles",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-non-ascii",
+   "kind": "edge",
+   "title": "emoji, CJK and RTL text pass through",
+   "args": {
+    "input": "\ud83d\udc4d\ud83c\udffd \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83c\uddfa\ud83c\uddf8 \u05e9\u05dc\u05d5\u05dd abc \u0645\u0631\u062d\u0628\u0627",
+    "style": "sans-bold"
+   },
+   "expect": {
+    "text": "\ud83d\udc4d\ud83c\udffd \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83c\uddfa\ud83c\uddf8 \u05e9\u05dc\u05d5\u05dd \ud835\uddee\ud835\uddef\ud835\uddf0 \u0645\u0631\u062d\u0628\u0627"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "b-bad-style",
+   "kind": "breaking",
+   "title": "a style that does not exist",
+   "args": {
+    "input": "a",
+    "style": "comic-sans"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 characters in every style",
+   "args": {
+    "input": {
+     "repeat": "ab1 ",
+     "times": 25000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

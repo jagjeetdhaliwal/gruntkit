@@ -1,0 +1,209 @@
+{
+ "tool": "ascii-art-text",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Built-in glyph shapes are the tool's own, so they are checked by structure only; the FIGlet path is checked exactly with a small font written for the probe. Open: long input is quadratic (fuzz F0155/F0156; b-long).",
+ "cases": [
+  {
+   "id": "n-figlet-fit",
+   "kind": "normal",
+   "title": "own FIGlet font: A then B touch",
+   "args": {
+    "input": "AB",
+    "font": {
+     "file": {
+      "name": "probe.flf",
+      "text": "flf2a$ 2 2 4 0 1\ntest font for probe\n$@\n$@@\n!@\n!@@\n\"@\n\"@@\n#@\n#@@\n$@\n$@@\n%@\n%@@\n&@\n&@@\n'@\n'@@\n(@\n(@@\n)@\n)@@\n*@\n*@@\n+@\n+@@\n,@\n,@@\n-@\n-@@\n.@\n.@@\n/@\n/@@\n0@\n0@@\n1@\n1@@\n2@\n2@@\n3@\n3@@\n4@\n4@@\n5@\n5@@\n6@\n6@@\n7@\n7@@\n8@\n8@@\n9@\n9@@\n:@\n:@@\n;@\n;@@\n<@\n<@@\n=@\n=@@\n>@\n>@@\n?@\n?@@\n@@\n@@@\nA @\nA @@\n B@\n B@@\nCC@\n C@@\nD@\nD@@\nE@\nE@@\nF@\nF@@\nG@\nG@@\nH@\nH@@\nI@\nI@@\nJ@\nJ@@\nK@\nK@@\nL@\nL@@\nM@\nM@@\nN@\nN@@\nO@\nO@@\nP@\nP@@\nQ@\nQ@@\nR@\nR@@\nS@\nS@@\nT@\nT@@\nU@\nU@@\nV@\nV@@\nW@\nW@@\nX@\nX@@\nY@\nY@@\nZ@\nZ@@\n[@\n[@@\n\\@\n\\@@\n]@\n]@@\n^@\n^@@\n_@\n_@@\n`@\n`@@\na@\na@@\nb@\nb@@\nc@\nc@@\nd@\nd@@\ne@\ne@@\nf@\nf@@\ng@\ng@@\nh@\nh@@\ni@\ni@@\nj@\nj@@\nk@\nk@@\nl@\nl@@\nm@\nm@@\nn@\nn@@\no@\no@@\np@\np@@\nq@\nq@@\nr@\nr@@\ns@\ns@@\nt@\nt@@\nu@\nu@@\nv@\nv@@\nw@\nw@@\nx@\nx@@\ny@\ny@@\nz@\nz@@\n{@\n{@@\n|@\n|@@\n}@\n}@@\n~@\n~@@\n"
+     }
+    }
+   },
+   "expect": {
+    "text": "AB\nAB"
+   },
+   "source": "FIGlet font spec: kerning moves letters together until they touch; hardblank ($) prints as a space and is not blank for fitting"
+  },
+  {
+   "id": "n-figlet-space",
+   "kind": "normal",
+   "title": "own FIGlet font: the hardblank space keeps A and B apart",
+   "args": {
+    "input": "A B",
+    "font": {
+     "file": {
+      "name": "probe.flf",
+      "text": "flf2a$ 2 2 4 0 1\ntest font for probe\n$@\n$@@\n!@\n!@@\n\"@\n\"@@\n#@\n#@@\n$@\n$@@\n%@\n%@@\n&@\n&@@\n'@\n'@@\n(@\n(@@\n)@\n)@@\n*@\n*@@\n+@\n+@@\n,@\n,@@\n-@\n-@@\n.@\n.@@\n/@\n/@@\n0@\n0@@\n1@\n1@@\n2@\n2@@\n3@\n3@@\n4@\n4@@\n5@\n5@@\n6@\n6@@\n7@\n7@@\n8@\n8@@\n9@\n9@@\n:@\n:@@\n;@\n;@@\n<@\n<@@\n=@\n=@@\n>@\n>@@\n?@\n?@@\n@@\n@@@\nA @\nA @@\n B@\n B@@\nCC@\n C@@\nD@\nD@@\nE@\nE@@\nF@\nF@@\nG@\nG@@\nH@\nH@@\nI@\nI@@\nJ@\nJ@@\nK@\nK@@\nL@\nL@@\nM@\nM@@\nN@\nN@@\nO@\nO@@\nP@\nP@@\nQ@\nQ@@\nR@\nR@@\nS@\nS@@\nT@\nT@@\nU@\nU@@\nV@\nV@@\nW@\nW@@\nX@\nX@@\nY@\nY@@\nZ@\nZ@@\n[@\n[@@\n\\@\n\\@@\n]@\n]@@\n^@\n^@@\n_@\n_@@\n`@\n`@@\na@\na@@\nb@\nb@@\nc@\nc@@\nd@\nd@@\ne@\ne@@\nf@\nf@@\ng@\ng@@\nh@\nh@@\ni@\ni@@\nj@\nj@@\nk@\nk@@\nl@\nl@@\nm@\nm@@\nn@\nn@@\no@\no@@\np@\np@@\nq@\nq@@\nr@\nr@@\ns@\ns@@\nt@\nt@@\nu@\nu@@\nv@\nv@@\nw@\nw@@\nx@\nx@@\ny@\ny@@\nz@\nz@@\n{@\n{@@\n|@\n|@@\n}@\n}@@\n~@\n~@@\n"
+     }
+    }
+   },
+   "expect": {
+    "text": "A B\nA B"
+   },
+   "source": "FIGlet font spec: kerning moves letters together until they touch; hardblank ($) prints as a space and is not blank for fitting"
+  },
+  {
+   "id": "n-figlet-ragged",
+   "kind": "normal",
+   "title": "own FIGlet font: fitting uses the smallest gap over all rows",
+   "args": {
+    "input": "AC",
+    "font": {
+     "file": {
+      "name": "probe.flf",
+      "text": "flf2a$ 2 2 4 0 1\ntest font for probe\n$@\n$@@\n!@\n!@@\n\"@\n\"@@\n#@\n#@@\n$@\n$@@\n%@\n%@@\n&@\n&@@\n'@\n'@@\n(@\n(@@\n)@\n)@@\n*@\n*@@\n+@\n+@@\n,@\n,@@\n-@\n-@@\n.@\n.@@\n/@\n/@@\n0@\n0@@\n1@\n1@@\n2@\n2@@\n3@\n3@@\n4@\n4@@\n5@\n5@@\n6@\n6@@\n7@\n7@@\n8@\n8@@\n9@\n9@@\n:@\n:@@\n;@\n;@@\n<@\n<@@\n=@\n=@@\n>@\n>@@\n?@\n?@@\n@@\n@@@\nA @\nA @@\n B@\n B@@\nCC@\n C@@\nD@\nD@@\nE@\nE@@\nF@\nF@@\nG@\nG@@\nH@\nH@@\nI@\nI@@\nJ@\nJ@@\nK@\nK@@\nL@\nL@@\nM@\nM@@\nN@\nN@@\nO@\nO@@\nP@\nP@@\nQ@\nQ@@\nR@\nR@@\nS@\nS@@\nT@\nT@@\nU@\nU@@\nV@\nV@@\nW@\nW@@\nX@\nX@@\nY@\nY@@\nZ@\nZ@@\n[@\n[@@\n\\@\n\\@@\n]@\n]@@\n^@\n^@@\n_@\n_@@\n`@\n`@@\na@\na@@\nb@\nb@@\nc@\nc@@\nd@\nd@@\ne@\ne@@\nf@\nf@@\ng@\ng@@\nh@\nh@@\ni@\ni@@\nj@\nj@@\nk@\nk@@\nl@\nl@@\nm@\nm@@\nn@\nn@@\no@\no@@\np@\np@@\nq@\nq@@\nr@\nr@@\ns@\ns@@\nt@\nt@@\nu@\nu@@\nv@\nv@@\nw@\nw@@\nx@\nx@@\ny@\ny@@\nz@\nz@@\n{@\n{@@\n|@\n|@@\n}@\n}@@\n~@\n~@@\n"
+     }
+    }
+   },
+   "expect": {
+    "text": "ACC\nA C"
+   },
+   "source": "FIGlet font spec: kerning moves letters together until they touch; hardblank ($) prints as a space and is not blank for fitting (row 1 gap 1, row 2 gap 2: move by 1)"
+  },
+  {
+   "id": "n-rows",
+   "kind": "normal",
+   "title": "built-in letters: five rows, nothing missing",
+   "args": {
+    "input": "Hi!"
+   },
+   "expect": {
+    "matches": "^[# ]*(\\n[# ]*){4}$",
+    "data": {
+     "lines": 1,
+     "missing": []
+    }
+   },
+   "source": "tool description: 5-row letters"
+  },
+  {
+   "id": "n-block",
+   "kind": "normal",
+   "title": "block style uses only full blocks",
+   "args": {
+    "input": "OK",
+    "style": "block"
+   },
+   "expect": {
+    "matches": "^[\\u2588 \\n]+$"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-wrap",
+   "kind": "edge",
+   "title": "width wraps words onto separate banners",
+   "args": {
+    "input": "HELLO WORLD",
+    "width": 40
+   },
+   "expect": {
+    "data": {
+     "lines": 2
+    }
+   },
+   "source": "each 5-letter word is at least 25 columns wide, both together over 40"
+  },
+  {
+   "id": "e-missing",
+   "kind": "edge",
+   "title": "characters without a glyph are reported",
+   "args": {
+    "input": "A\u65e5"
+   },
+   "expect": {
+    "data": {
+     "missing": [
+      "\u65e5"
+     ]
+    }
+   },
+   "source": "tool output contract"
+  },
+  {
+   "id": "e-accent",
+   "kind": "edge",
+   "title": "accents are dropped: \u00e9 draws as E",
+   "args": {
+    "input": "\u00e9"
+   },
+   "expect": {
+    "data": {
+     "missing": []
+    }
+   },
+   "source": "tool code: NFD then marks removed"
+  },
+  {
+   "id": "e-crlf-lines",
+   "kind": "edge",
+   "title": "each line (CRLF or CR) becomes its own banner",
+   "args": {
+    "input": "A\r\nB\rC"
+   },
+   "expect": {
+    "data": {
+     "lines": 3
+    }
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-shadow",
+   "kind": "edge",
+   "title": "shadow style adds a sixth row of shadow",
+   "args": {
+    "input": "I",
+    "style": "shadow"
+   },
+   "expect": {
+    "matches": "^[\\u2588\\u2591 ]*(\\n[\\u2588\\u2591 ]*){5}$"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "b-blank",
+   "kind": "breaking",
+   "title": "only spaces",
+   "args": {
+    "input": "   "
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-font",
+   "kind": "breaking",
+   "title": "a file that is not a FIGlet font",
+   "args": {
+    "input": "A",
+    "font": {
+     "file": {
+      "name": "x.flf",
+      "text": "hello"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-width",
+   "kind": "breaking",
+   "title": "width 1001",
+   "args": {
+    "input": "A",
+    "width": 1001
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "20,000 characters on one line",
+   "args": {
+    "input": {
+     "repeat": "AB",
+     "times": 10000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,192 @@
+{
+ "tool": "nato-alphabet",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-spell",
+   "kind": "normal",
+   "title": "spell a word",
+   "args": {
+    "input": "abc"
+   },
+   "expect": {
+    "text": "Alfa Bravo Charlie"
+   },
+   "source": "ICAO Annex 10 spelling alphabet (Alfa, Juliett, X-ray) and ICAO number words (Tree, Fower, Fife, Niner)"
+  },
+  {
+   "id": "n-words",
+   "kind": "normal",
+   "title": "words split by /",
+   "args": {
+    "input": "Hi 9"
+   },
+   "expect": {
+    "text": "Hotel India / Nine"
+   },
+   "source": "ICAO Annex 10 spelling alphabet (Alfa, Juliett, X-ray) and ICAO number words (Tree, Fower, Fife, Niner)"
+  },
+  {
+   "id": "n-icao",
+   "kind": "normal",
+   "title": "ICAO digits",
+   "args": {
+    "input": "2024",
+    "digits": "icao"
+   },
+   "expect": {
+    "text": "Too Zero Too Fower"
+   },
+   "source": "ICAO Annex 10 spelling alphabet (Alfa, Juliett, X-ray) and ICAO number words (Tree, Fower, Fife, Niner)"
+  },
+  {
+   "id": "n-read",
+   "kind": "normal",
+   "title": "read code words",
+   "args": {
+    "input": "Hotel India / Niner",
+    "direction": "read"
+   },
+   "expect": {
+    "text": "HI 9",
+    "data": {
+     "unknown": []
+    }
+   },
+   "source": "ICAO Annex 10 spelling alphabet (Alfa, Juliett, X-ray) and ICAO number words (Tree, Fower, Fife, Niner)"
+  },
+  {
+   "id": "n-jx",
+   "kind": "normal",
+   "title": "Juliett and X-ray spellings",
+   "args": {
+    "input": "jx"
+   },
+   "expect": {
+    "text": "Juliett X-ray"
+   },
+   "source": "ICAO Annex 10 spelling alphabet (Alfa, Juliett, X-ray) and ICAO number words (Tree, Fower, Fife, Niner)"
+  },
+  {
+   "id": "e-read-variants",
+   "kind": "edge",
+   "title": "alpha, juliet, xray and whisky read too",
+   "args": {
+    "input": "alpha juliet xray whisky",
+    "direction": "read"
+   },
+   "expect": {
+    "text": "AJXW"
+   },
+   "source": "common spellings"
+  },
+  {
+   "id": "e-list",
+   "kind": "edge",
+   "title": "list layout",
+   "args": {
+    "input": "ab c",
+    "layout": "list"
+   },
+   "expect": {
+    "text": "a\tAlfa\nb\tBravo\n(space)\nc\tCharlie"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-accent",
+   "kind": "edge",
+   "title": "accents are spelled as the base letter",
+   "args": {
+    "input": "\u00e9t\u00e9"
+   },
+   "expect": {
+    "text": "Echo Tango Echo"
+   },
+   "source": "ICAO Annex 10 spelling alphabet (Alfa, Juliett, X-ray) and ICAO number words (Tree, Fower, Fife, Niner)"
+  },
+  {
+   "id": "e-unknown",
+   "kind": "edge",
+   "title": "unknown code word",
+   "args": {
+    "input": "Alfa Banana",
+    "direction": "read"
+   },
+   "expect": {
+    "text": "A?",
+    "data": {
+     "unknown": [
+      "Banana"
+     ]
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "lines kept",
+   "args": {
+    "input": "a\r\nb"
+   },
+   "expect": {
+    "text": "Alfa\nBravo"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "spell then read",
+   "args": {
+    "input": "Q7 x"
+   },
+   "expect": {
+    "text": "Quebec Seven / X-ray"
+   },
+   "source": "ICAO Annex 10 spelling alphabet (Alfa, Juliett, X-ray) and ICAO number words (Tree, Fower, Fife, Niner)",
+   "then": {
+    "args": {
+     "direction": "read"
+    },
+    "into": "input",
+    "expect": {
+     "text": "Q7 X"
+    }
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 characters",
+   "args": {
+    "input": {
+     "repeat": "abc ",
+     "times": 25000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-cjk",
+   "kind": "breaking",
+   "title": "only CJK and emoji",
+   "args": {
+    "input": "\u65e5\u672c \ud83d\ude00"
+   },
+   "outcome": "either"
+  }
+ ]
+}

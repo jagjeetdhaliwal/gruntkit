@@ -1,0 +1,181 @@
+{
+ "tool": "invisible-text",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-hangul",
+   "kind": "normal",
+   "title": "default Hangul filler",
+   "args": {},
+   "expect": {
+    "text": "\u3164",
+    "data": {
+     "code": "U+3164",
+     "count": 1
+    }
+   },
+   "source": "Python 3.12 unicodedata.name: HANGUL FILLER U+3164"
+  },
+  {
+   "id": "n-zwsp",
+   "kind": "normal",
+   "title": "three zero-width spaces",
+   "args": {
+    "kind": "zero-width-space",
+    "count": 3
+   },
+   "expect": {
+    "text": "\u200b\u200b\u200b",
+    "data": {
+     "code": "U+200B",
+     "count": 3
+    }
+   },
+   "source": "Python 3.12 unicodedata.name: ZERO WIDTH SPACE"
+  },
+  {
+   "id": "n-braille",
+   "kind": "normal",
+   "title": "Braille blank",
+   "args": {
+    "kind": "braille-blank",
+    "count": 2
+   },
+   "expect": {
+    "text": "\u2800\u2800",
+    "data": {
+     "code": "U+2800"
+    }
+   },
+   "source": "Python 3.12 unicodedata.name: BRAILLE PATTERN BLANK"
+  },
+  {
+   "id": "e-no-break-space",
+   "kind": "edge",
+   "title": "no-break-space",
+   "args": {
+    "kind": "no-break-space"
+   },
+   "expect": {
+    "text": "\u00a0",
+    "data": {
+     "code": "U+00A0"
+    }
+   },
+   "source": "Python 3.12 unicodedata.name: NO-BREAK SPACE"
+  },
+  {
+   "id": "e-en-quad",
+   "kind": "edge",
+   "title": "en-quad",
+   "args": {
+    "kind": "en-quad"
+   },
+   "expect": {
+    "text": "\u2000",
+    "data": {
+     "code": "U+2000"
+    }
+   },
+   "source": "Python 3.12 unicodedata.name: EN QUAD"
+  },
+  {
+   "id": "e-em-space",
+   "kind": "edge",
+   "title": "em-space",
+   "args": {
+    "kind": "em-space"
+   },
+   "expect": {
+    "text": "\u2003",
+    "data": {
+     "code": "U+2003"
+    }
+   },
+   "source": "Python 3.12 unicodedata.name: EM SPACE"
+  },
+  {
+   "id": "e-ideographic-space",
+   "kind": "edge",
+   "title": "ideographic-space",
+   "args": {
+    "kind": "ideographic-space"
+   },
+   "expect": {
+    "text": "\u3000",
+    "data": {
+     "code": "U+3000"
+    }
+   },
+   "source": "Python 3.12 unicodedata.name: IDEOGRAPHIC SPACE"
+  },
+  {
+   "id": "e-word-joiner",
+   "kind": "edge",
+   "title": "word-joiner",
+   "args": {
+    "kind": "word-joiner"
+   },
+   "expect": {
+    "text": "\u2060",
+    "data": {
+     "code": "U+2060"
+    }
+   },
+   "source": "Python 3.12 unicodedata.name: WORD JOINER"
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "count 10000",
+   "args": {
+    "kind": "em-space",
+    "count": 10000
+   },
+   "expect": {
+    "data": {
+     "count": 10000
+    }
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "count 0",
+   "args": {
+    "count": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-too-many",
+   "kind": "breaking",
+   "title": "count 10001",
+   "args": {
+    "count": 10001
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "count 1.5",
+   "args": {
+    "count": 1.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-kind",
+   "kind": "breaking",
+   "title": "a kind that does not exist",
+   "args": {
+    "kind": "tab"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

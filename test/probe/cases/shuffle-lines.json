@@ -1,0 +1,132 @@
+{
+ "tool": "shuffle-lines",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Randomness checked as a permutation only; uniformity is not tested.",
+ "cases": [
+  {
+   "id": "n-same-lines",
+   "kind": "normal",
+   "title": "shuffled lines, sorted again, are the input lines",
+   "args": {
+    "input": "c\na\nb\nd"
+   },
+   "expect": {
+    "matches": "^[abcd](\\n[abcd]){3}$"
+   },
+   "source": "permutation property",
+   "then": {
+    "tool": "sort-lines",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "a\nb\nc\nd"
+    }
+   }
+  },
+  {
+   "id": "n-duplicates",
+   "kind": "normal",
+   "title": "duplicate lines are kept",
+   "args": {
+    "input": "x\ny\nx"
+   },
+   "expect": {
+    "matches": "^[xy]\\n[xy]\\n[xy]$"
+   },
+   "source": "permutation property",
+   "then": {
+    "tool": "sort-lines",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "x\nx\ny"
+    }
+   }
+  },
+  {
+   "id": "n-trailing",
+   "kind": "normal",
+   "title": "the trailing line break stays at the end",
+   "args": {
+    "input": "b\na\n"
+   },
+   "expect": {
+    "matches": "^(a\\nb|b\\na)\\n$"
+   },
+   "source": "permutation property"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF kept",
+   "args": {
+    "input": "a\r\nb\r\n"
+   },
+   "expect": {
+    "matches": "^(a\\r\\nb|b\\r\\na)\\r\\n$"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-single",
+   "kind": "edge",
+   "title": "one line",
+   "args": {
+    "input": "only"
+   },
+   "expect": {
+    "text": "only"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "emoji and RTL lines stay whole",
+   "args": {
+    "input": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\n\u05e9\u05dc\u05d5\u05dd"
+   },
+   "outcome": "ok",
+   "source": "code point order: U+05E9 < U+1F468",
+   "then": {
+    "tool": "sort-lines",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "\u05e9\u05dc\u05d5\u05dd\n\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"
+    }
+   }
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 lines",
+   "args": {
+    "input": {
+     "repeat": "x\ny\n",
+     "times": 50000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-only-breaks",
+   "kind": "breaking",
+   "title": "only line breaks",
+   "args": {
+    "input": "\n\n\n"
+   },
+   "outcome": "either"
+  }
+ ]
+}

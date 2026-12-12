@@ -1,0 +1,206 @@
+{
+ "tool": "crossword-helper",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Counts compared with an independent matcher over the decoded ENABLE list; the common/rare ordering is not checked.",
+ "cases": [
+  {
+   "id": "n-cat",
+   "kind": "normal",
+   "title": "c?t",
+   "args": {
+    "pattern": "c?t",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 3
+    },
+    "contains": [
+     "cat",
+     "cot",
+     "cut"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "n-include",
+   "kind": "normal",
+   "title": "?a??le with z",
+   "args": {
+    "pattern": "?a??le",
+    "include": "z",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    },
+    "contains": [
+     "dazzle"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "n-exclude",
+   "kind": "normal",
+   "title": "three letters with no vowels or y",
+   "args": {
+    "pattern": "???",
+    "exclude": "aeiouy",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 7
+    },
+    "contains": [
+     "hmm",
+     "shh"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "n-long",
+   "kind": "normal",
+   "title": "a longer answer",
+   "args": {
+    "pattern": "c?o?s?o?d",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 2
+    },
+    "contains": [
+     "crossword"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "e-dot-underscore",
+   "kind": "edge",
+   "title": ". and _ for empty squares",
+   "args": {
+    "pattern": "c._",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 37
+    }
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "e-upper",
+   "kind": "edge",
+   "title": "upper-case pattern",
+   "args": {
+    "pattern": "C?T",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 3
+    },
+    "contains": [
+     "cat"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "e-complete",
+   "kind": "edge",
+   "title": "every square known",
+   "args": {
+    "pattern": "cat",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    },
+    "contains": [
+     "cat"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "e-fifteen",
+   "kind": "edge",
+   "title": "fifteen empty squares",
+   "args": {
+    "pattern": "???????????????",
+    "limit": 1
+   },
+   "expect": {
+    "data": {
+     "count": 3192
+    }
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "e-none",
+   "kind": "edge",
+   "title": "no word fits",
+   "args": {
+    "pattern": "q?q?q",
+    "limit": 2000
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "b-accents",
+   "kind": "breaking",
+   "title": "accented letters",
+   "args": {
+    "pattern": "\u00e9t\u00e9"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty pattern",
+   "args": {
+    "pattern": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-limit",
+   "kind": "breaking",
+   "title": "limit 0",
+   "args": {
+    "pattern": "c?t",
+    "limit": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a 5,000-square pattern",
+   "args": {
+    "pattern": {
+     "repeat": "?",
+     "times": 5000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

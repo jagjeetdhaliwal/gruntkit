@@ -1,0 +1,122 @@
+{
+ "tool": "cursive-text-generator",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Checked all script holes against the Letterlike Symbols block.",
+ "cases": [
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "a short sentence with digits and punctuation",
+   "args": {
+    "input": "Hello, World 2024!"
+   },
+   "expect": {
+    "text": "\u210b\u212f\ud835\udcc1\ud835\udcc1\u2134, \ud835\udcb2\u2134\ud835\udcc7\ud835\udcc1\ud835\udcb9 2024!"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "n-alphabet",
+   "kind": "normal",
+   "title": "every ASCII letter and digit",
+   "args": {
+    "input": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+   },
+   "expect": {
+    "text": "\ud835\udc9c\u212c\ud835\udc9e\ud835\udc9f\u2130\u2131\ud835\udca2\u210b\u2110\ud835\udca5\ud835\udca6\u2112\u2133\ud835\udca9\ud835\udcaa\ud835\udcab\ud835\udcac\u211b\ud835\udcae\ud835\udcaf\ud835\udcb0\ud835\udcb1\ud835\udcb2\ud835\udcb3\ud835\udcb4\ud835\udcb5\ud835\udcb6\ud835\udcb7\ud835\udcb8\ud835\udcb9\u212f\ud835\udcbb\u210a\ud835\udcbd\ud835\udcbe\ud835\udcbf\ud835\udcc0\ud835\udcc1\ud835\udcc2\ud835\udcc3\u2134\ud835\udcc5\ud835\udcc6\ud835\udcc7\ud835\udcc8\ud835\udcc9\ud835\udcca\ud835\udccb\ud835\udccc\ud835\udccd\ud835\udcce\ud835\udccf0123456789"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "n-holes",
+   "kind": "normal",
+   "title": "the eleven script letters that live in Letterlike Symbols",
+   "args": {
+    "input": "BEFHILMRego"
+   },
+   "expect": {
+    "text": "\u212c\u2130\u2131\u210b\u2110\u2112\u2133\u211b\u212f\u210a\u2134"
+   },
+   "source": "Unicode Letterlike Symbols: SCRIPT CAPITAL B/E/F/H/I/L/M/R, SCRIPT SMALL E/G/O"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-non-ascii",
+   "kind": "edge",
+   "title": "accented, Greek, CJK and RTL letters pass through unchanged; the ASCII inside is styled",
+   "args": {
+    "input": "\u00e9 \u00df \u03a9 \u65e5\u672c \u05e9\u05dc\u05d5\u05dd abc \u0645\u0631\u062d\u0628\u0627"
+   },
+   "expect": {
+    "text": "\u00e9 \u00df \u03a9 \u65e5\u672c \u05e9\u05dc\u05d5\u05dd \ud835\udcb6\ud835\udcb7\ud835\udcb8 \u0645\u0631\u062d\u0628\u0627"
+   },
+   "source": "tool description: only ASCII letters and digits have styled forms"
+  },
+  {
+   "id": "e-decomposed",
+   "kind": "edge",
+   "title": "e plus combining acute keeps its accent after the styled e",
+   "args": {
+    "input": "cafe\u0301"
+   },
+   "expect": {
+    "text": "\ud835\udcb8\ud835\udcb6\ud835\udcbb\u212f\u0301"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "e-emoji-crlf",
+   "kind": "edge",
+   "title": "emoji sequences, CRLF, lone CR, NBSP and BOM pass through",
+   "args": {
+    "input": "\ud83d\udc4d\ud83c\udffd \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83c\uddfa\ud83c\uddf8\r\nAbc\r\nd\re\u00a0f\ufeff"
+   },
+   "expect": {
+    "text": "\ud83d\udc4d\ud83c\udffd \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83c\uddfa\ud83c\uddf8\r\n\ud835\udc9c\ud835\udcb7\ud835\udcb8\r\n\ud835\udcb9\r\u212f\u00a0\ud835\udcbb\ufeff"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "e-idempotent",
+   "kind": "edge",
+   "title": "already styled text is left as it is",
+   "args": {
+    "input": "\ud835\udc9c\ud835\udcc1\ud835\udcc7\u212f\ud835\udcb6\ud835\udcb9\ud835\udcce"
+   },
+   "expect": {
+    "text": "\ud835\udc9c\ud835\udcc1\ud835\udcc7\u212f\ud835\udcb6\ud835\udcb9\ud835\udcce"
+   },
+   "source": "Python 3.12 unicodedata.lookup of the MATHEMATICAL <STYLE> names, falling back to the Letterlike Symbols names (SCRIPT CAPITAL B, PLANCK CONSTANT, ...)"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 characters",
+   "args": {
+    "input": {
+     "repeat": "ab1 ",
+     "times": 50000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone UTF-16 surrogate and a NUL",
+   "args": {
+    "input": "a\ud800b\u0000c"
+   },
+   "outcome": "either"
+  }
+ ]
+}

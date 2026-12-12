@@ -1,0 +1,221 @@
+{
+ "tool": "word-unscrambler",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Counts compared with an independent multiset matcher over the decoded ENABLE list. Fuzz F0153: a very long pattern makes the regular expression too large and the tool crashes with SyntaxError (b-long-pattern).",
+ "cases": [
+  {
+   "id": "n-anagram",
+   "kind": "normal",
+   "title": "anagrams of tseaht",
+   "args": {
+    "letters": "tseaht",
+    "useAll": true,
+    "limit": 1000
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    },
+    "contains": [
+     "thetas"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "n-act",
+   "kind": "normal",
+   "title": "words from a, c, t",
+   "args": {
+    "letters": "act",
+    "limit": 1000
+   },
+   "expect": {
+    "data": {
+     "count": 2
+    },
+    "contains": [
+     "act",
+     "cat"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "n-blank",
+   "kind": "normal",
+   "title": "a blank tile",
+   "args": {
+    "letters": "c?t",
+    "length": 3,
+    "limit": 1000
+   },
+   "expect": {
+    "data": {
+     "count": 5
+    },
+    "contains": [
+     "cat",
+     "act",
+     "tic"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "n-filters",
+   "kind": "normal",
+   "title": "starts with, ends with, contains",
+   "args": {
+    "letters": "retsinag",
+    "startsWith": "st",
+    "endsWith": "g",
+    "contains": "in",
+    "limit": 1000
+   },
+   "expect": {
+    "data": {
+     "count": 3
+    },
+    "contains": [
+     "sting",
+     "staring"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "n-pattern",
+   "kind": "normal",
+   "title": "pattern h?u?e",
+   "args": {
+    "letters": "houseabc",
+    "pattern": "h?u?e",
+    "limit": 1000
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    },
+    "contains": [
+     "house"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "e-upper",
+   "kind": "edge",
+   "title": "upper-case letters",
+   "args": {
+    "letters": "ACT",
+    "limit": 1000
+   },
+   "expect": {
+    "data": {
+     "count": 2
+    },
+    "contains": [
+     "cat"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "e-min2",
+   "kind": "edge",
+   "title": "two-letter words allowed",
+   "args": {
+    "letters": "at",
+    "minLength": 2,
+    "limit": 1000
+   },
+   "expect": {
+    "data": {
+     "count": 2
+    },
+    "contains": [
+     "at",
+     "ta"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "e-repeat",
+   "kind": "edge",
+   "title": "a letter used only as often as given",
+   "args": {
+    "letters": "aplpe",
+    "useAll": true,
+    "limit": 1000
+   },
+   "expect": {
+    "data": {
+     "count": 3
+    },
+    "contains": [
+     "apple"
+    ]
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "e-none",
+   "kind": "edge",
+   "title": "no words",
+   "args": {
+    "letters": "qqq",
+    "limit": 1000
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "Python over the ENABLE list (decoded independently from src/data/words.txt), own matcher"
+  },
+  {
+   "id": "b-digits",
+   "kind": "breaking",
+   "title": "digits",
+   "args": {
+    "letters": "123"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-many-blanks",
+   "kind": "breaking",
+   "title": "eight blanks",
+   "args": {
+    "letters": "????????"
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-long-pattern",
+   "kind": "breaking",
+   "title": "a 2,000-letter pattern",
+   "args": {
+    "letters": "abc",
+    "pattern": {
+     "repeat": "abcdefghij",
+     "times": 200
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no letters",
+   "args": {
+    "letters": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

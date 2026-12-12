@@ -1,0 +1,122 @@
+{
+ "tool": "upside-down-text",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Open: the text is reversed by code point, not by grapheme, so combining accents detach (e-combining), flags turn into other flags (e-flag: US becomes SU) and CRLF becomes LF CR (e-crlf).",
+ "cases": [
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "hello world",
+   "args": {
+    "input": "hello world"
+   },
+   "expect": {
+    "text": "pl\u0279o\u028d oll\u01dd\u0265"
+   },
+   "source": "common upside-down letter table (a\u2192\u0250, e\u2192\u01dd, h\u2192\u0265, t\u2192\u0287, y\u2192\u028e ...), order reversed"
+  },
+  {
+   "id": "n-alphabet",
+   "kind": "normal",
+   "title": "the lower-case alphabet",
+   "args": {
+    "input": "abcdefghijklmnopqrstuvwxyz"
+   },
+   "expect": {
+    "text": "z\u028ex\u028d\u028cn\u0287s\u0279bdou\u026fl\u029e\u027e\u1d09\u0265\u0183\u025f\u01ddp\u0254q\u0250"
+   },
+   "source": "common upside-down letter table (a\u2192\u0250, e\u2192\u01dd, h\u2192\u0265, t\u2192\u0287, y\u2192\u028e ...), order reversed"
+  },
+  {
+   "id": "n-punct",
+   "kind": "normal",
+   "title": "question and exclamation marks turn over",
+   "args": {
+    "input": "why?!"
+   },
+   "expect": {
+    "text": "\u00a1\u00bf\u028e\u0265\u028d"
+   },
+   "source": "common upside-down letter table (a\u2192\u0250, e\u2192\u01dd, h\u2192\u0265, t\u2192\u0287, y\u2192\u028e ...), order reversed; ?\u2192\u00bf, !\u2192\u00a1"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-combining",
+   "kind": "edge",
+   "title": "a decomposed \u00e9 must keep its accent on the e after reversing",
+   "args": {
+    "input": "cafe\u0301"
+   },
+   "expect": {
+    "text": "\u01dd\u0301\u025f\u0250\u0254"
+   },
+   "source": "UAX #29: e + U+0301 is one grapheme; reversing code points puts the accent in front of nothing"
+  },
+  {
+   "id": "e-flag",
+   "kind": "edge",
+   "title": "a flag must stay the same flag (US must not become SU)",
+   "args": {
+    "input": "hi \ud83c\uddfa\ud83c\uddf8"
+   },
+   "expect": {
+    "text": "\ud83c\uddfa\ud83c\uddf8 \u1d09\u0265"
+   },
+   "source": "Unicode regional indicator pairs: reversing U+1F1FA U+1F1F8 gives a different (here invalid) flag"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "a CRLF line ending must stay CRLF, not become LF CR",
+   "args": {
+    "input": "ab\r\ncd"
+   },
+   "expect": {
+    "text": "p\u0254\r\nq\u0250"
+   },
+   "source": "CRLF is one grapheme (UAX #29 GB3)"
+  },
+  {
+   "id": "e-symmetric",
+   "kind": "edge",
+   "title": "letters that look the same turned over (o, s, x, z, l) stay",
+   "args": {
+    "input": "oxslz"
+   },
+   "expect": {
+    "text": "zlsxo"
+   },
+   "source": "common upside-down letter table (a\u2192\u0250, e\u2192\u01dd, h\u2192\u0265, t\u2192\u0287, y\u2192\u028e ...), order reversed"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 characters",
+   "args": {
+    "input": {
+     "repeat": "ab1 ",
+     "times": 50000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate",
+   "args": {
+    "input": "a\ud800b"
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,190 @@
+{
+ "tool": "glitch-text",
+ "testedBy": "text tester (agent), text/lines symbols study fancy spell",
+ "updated": "2026-12-12",
+ "notes": "Randomness checked through properties and round trips with glitch-text-remover. Open (low): marks are added after every code point, so emoji with skin tones and ZWJ sequences are broken apart (e-skin-tone, e-zwj).",
+ "cases": [
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "removing the marks gives the text back",
+   "args": {
+    "input": "Hello world",
+    "seed": "a"
+   },
+   "expect": {
+    "matches": "^H[\\u0300-\\u036f]*e"
+   },
+   "source": "property from the description: combining marks after each non-space character, removed again by glitch-text-remover",
+   "then": {
+    "tool": "glitch-text-remover",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "Hello world"
+    }
+   }
+  },
+  {
+   "id": "n-below-only",
+   "kind": "normal",
+   "title": "below only, intensity 1: at most one mark below each letter",
+   "args": {
+    "input": "abc def",
+    "seed": "s",
+    "above": false,
+    "intensity": 1
+   },
+   "expect": {
+    "matches": "^a[\\u0316-\\u0319\\u031c-\\u0333\\u0339-\\u033c\\u0345\\u0347-\\u0349\\u034d\\u034e\\u0353-\\u0356\\u0359\\u035a]?b[\\u0316-\\u0319\\u031c-\\u0333\\u0339-\\u033c\\u0345\\u0347-\\u0349\\u034d\\u034e\\u0353-\\u0356\\u0359\\u035a]?c[\\u0316-\\u0319\\u031c-\\u0333\\u0339-\\u033c\\u0345\\u0347-\\u0349\\u034d\\u034e\\u0353-\\u0356\\u0359\\u035a]? d[\\u0316-\\u0319\\u031c-\\u0333\\u0339-\\u033c\\u0345\\u0347-\\u0349\\u034d\\u034e\\u0353-\\u0356\\u0359\\u035a]?e[\\u0316-\\u0319\\u031c-\\u0333\\u0339-\\u033c\\u0345\\u0347-\\u0349\\u034d\\u034e\\u0353-\\u0356\\u0359\\u035a]?f[\\u0316-\\u0319\\u031c-\\u0333\\u0339-\\u033c\\u0345\\u0347-\\u0349\\u034d\\u034e\\u0353-\\u0356\\u0359\\u035a]?$"
+   },
+   "source": "combining marks below (U+0316..U+035A, by Unicode canonical class 220)"
+  },
+  {
+   "id": "n-middle-only",
+   "kind": "normal",
+   "title": "middle only: at most one overlay U+0334..U+0338 per character",
+   "args": {
+    "input": "xyz",
+    "seed": "m",
+    "above": false,
+    "below": false,
+    "middle": true
+   },
+   "expect": {
+    "matches": "^x[\\u0334-\\u0338]?y[\\u0334-\\u0338]?z[\\u0334-\\u0338]?$"
+   },
+   "source": "Unicode overlay marks U+0334..U+0338"
+  },
+  {
+   "id": "n-intensity",
+   "kind": "normal",
+   "title": "intensity 20 never adds more than 20 above and 20 below",
+   "args": {
+    "input": "ab",
+    "seed": "x",
+    "intensity": 20
+   },
+   "expect": {
+    "matches": "^a[\\u0300-\\u036f]{0,40}b[\\u0300-\\u036f]{0,40}$"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-spaces-crlf",
+   "kind": "edge",
+   "title": "spaces, tabs and CRLF get no marks",
+   "args": {
+    "input": "a b\tc\r\nd",
+    "seed": "w"
+   },
+   "expect": {
+    "matches": "^a[\\u0300-\\u036f]* b[\\u0300-\\u036f]*\\tc[\\u0300-\\u036f]*\\r\\nd[\\u0300-\\u036f]*$"
+   },
+   "source": "property from the description: combining marks after each non-space character, removed again by glitch-text-remover",
+   "then": {
+    "tool": "glitch-text-remover",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "a b\tc\r\nd"
+    }
+   }
+  },
+  {
+   "id": "e-skin-tone",
+   "kind": "edge",
+   "title": "marks must not go between an emoji and its skin tone",
+   "args": {
+    "input": "\ud83d\udc4d\ud83c\udffd",
+    "seed": "k",
+    "intensity": 20
+   },
+   "expect": {
+    "contains": [
+     "\ud83d\udc4d\ud83c\udffd"
+    ]
+   },
+   "source": "UTS #51: the modifier must follow its base directly"
+  },
+  {
+   "id": "e-zwj",
+   "kind": "edge",
+   "title": "marks must not break a ZWJ family",
+   "args": {
+    "input": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67",
+    "seed": "k",
+    "intensity": 20
+   },
+   "expect": {
+    "contains": [
+     "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"
+    ]
+   },
+   "source": "UTS #51 emoji ZWJ sequences"
+  },
+  {
+   "id": "e-rtl-cjk",
+   "kind": "edge",
+   "title": "Hebrew and CJK get marks and come back",
+   "args": {
+    "input": "\u05e9\u05dc\u05d5\u05dd \u65e5\u672c",
+    "seed": "r"
+   },
+   "outcome": "ok",
+   "source": "property from the description: combining marks after each non-space character, removed again by glitch-text-remover",
+   "then": {
+    "tool": "glitch-text-remover",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "\u05e9\u05dc\u05d5\u05dd \u65e5\u672c"
+    }
+   }
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-intensity",
+   "kind": "breaking",
+   "title": "intensity 21",
+   "args": {
+    "input": "a",
+    "intensity": 21
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-all-off",
+   "kind": "breaking",
+   "title": "above, middle and below all off",
+   "args": {
+    "input": "a",
+    "above": false,
+    "below": false
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 characters at intensity 20",
+   "args": {
+    "input": {
+     "repeat": "ab ",
+     "times": 33000
+    },
+    "intensity": 20,
+    "seed": "h"
+   },
+   "outcome": "either"
+  }
+ ]
+}
