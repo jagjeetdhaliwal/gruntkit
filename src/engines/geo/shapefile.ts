@@ -15,14 +15,16 @@ function readShp(bytes: Uint8Array): (Geometry | null)[] {
   need(bytes.length >= 100, 'The .shp file is too short to be a shapefile');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   need(view.getInt32(0, false) === 9994, 'This is not a .shp file (its file code is not 9994)');
-  const end = Math.min(bytes.length, view.getInt32(24, false) * 2);
+  const declared = view.getInt32(24, false) * 2;
+  need(bytes.length >= declared, `The .shp file is cut short: its header gives ${declared.toLocaleString('en-US')} bytes, but it has ${bytes.length.toLocaleString('en-US')}`);
+  const end = declared;
   const shapes: (Geometry | null)[] = [];
   let at = 100;
   while (at + 8 <= end) {
     const length = view.getInt32(at + 4, false) * 2;
     const start = at + 8;
     at = start + length;
-    if (length < 4 || at > bytes.length) break;
+    need(length >= 4 && at <= end, `The .shp file is damaged: shape ${shapes.length + 1} runs past the end of the file`);
     const type = view.getInt32(start, true);
     const pt = (o: number): Position => [view.getFloat64(o, true), view.getFloat64(o + 8, true)];
     const hasZ = type === 11 || type === 13 || type === 15 || type === 18;
@@ -35,6 +37,7 @@ function readShp(bytes: Uint8Array): (Geometry | null)[] {
     }
     if (type === 8 || type === 18 || type === 28) {
       const n = view.getInt32(start + 36, true);
+      need(n >= 0 && start + 40 + n * 16 + (hasZ ? 16 + n * 8 : 0) <= at, `The .shp file is damaged: shape ${shapes.length + 1} holds fewer points than it says`);
       const points = Array.from({ length: n }, (_, i) => pt(start + 40 + i * 16));
       if (hasZ) { const z = start + 40 + n * 16 + 16; points.forEach((p, i) => p.push(view.getFloat64(z + i * 8, true))); }
       shapes.push({ type: 'MultiPoint', coordinates: points });
@@ -43,6 +46,7 @@ function readShp(bytes: Uint8Array): (Geometry | null)[] {
     if ([3, 5, 13, 15, 23, 25].includes(type)) {
       const nParts = view.getInt32(start + 36, true), nPoints = view.getInt32(start + 40, true);
       const partsAt = start + 44, pointsAt = partsAt + nParts * 4;
+      need(nParts >= 0 && nPoints >= 0 && pointsAt + nPoints * 16 + (hasZ ? 16 + nPoints * 8 : 0) <= at, `The .shp file is damaged: shape ${shapes.length + 1} holds fewer points than it says`);
       const points = Array.from({ length: nPoints }, (_, i) => pt(pointsAt + i * 16));
       if (hasZ) { const z = pointsAt + nPoints * 16 + 16; points.forEach((p, i) => p.push(view.getFloat64(z + i * 8, true))); }
       const parts = Array.from({ length: nParts }, (_, i) => view.getInt32(partsAt + i * 4, true));
@@ -116,7 +120,8 @@ function readDbf(bytes: Uint8Array, cpg?: string): Record<string, unknown>[] {
       const t = raw.trim();
       if (f.type === 'N' || f.type === 'F') row[f.name] = t === '' || /^\*+$/.test(t) ? null : Number(t);
       else if (f.type === 'L') row[f.name] = /^[TtYy]$/.test(t) ? true : /^[FfNn]$/.test(t) ? false : null;
-      else if (f.type === 'D') row[f.name] = /^\d{8}$/.test(t) ? `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}` : t || null;
+      // An empty date is written as blanks or as 00000000.
+      else if (f.type === 'D') row[f.name] = /^0*$/.test(t) ? null : /^\d{8}$/.test(t) ? `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}` : t;
       else row[f.name] = raw.trimEnd();
     }
     rows.push(row);

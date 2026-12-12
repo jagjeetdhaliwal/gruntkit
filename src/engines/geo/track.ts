@@ -26,6 +26,8 @@ export interface TrackStats {
   minEle?: number;
   maxEle?: number;
   seconds?: number;
+  /** Time spent moving: steps within a segment at walking pace or faster (stops and gaps between segments left out). */
+  movingSeconds?: number;
   start?: string;
   end?: string;
   bounds?: Bounds;
@@ -59,12 +61,18 @@ export function trackLines(fc: FeatureCollection): { lines: TrackLine[]; waypoin
   return { lines: lines.filter((line) => line.parts.some((part) => part.length > 0)), waypoints };
 }
 
+/** Metres per second below which a step between two timed points counts as stopped (about 1 km/h). */
+const MOVING_SPEED = 0.3;
+
 export function trackStats(fc: FeatureCollection): TrackStats {
   const { lines, waypoints } = trackLines(fc);
   const stats: TrackStats = { lines: [], metres: 0, points: 0, gain: 0, loss: 0, waypoints, profile: [] };
   let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
   const allTimes: number[] = [];
-  const widen = (p: Position) => { south = Math.min(south, p[1]!); north = Math.max(north, p[1]!); west = Math.min(west, p[0]!); east = Math.max(east, p[0]!); };
+  let moving = 0, movingTimed = false;
+  const widen = (p: Position) => {
+    if (!(Math.abs(p[1]!) <= 90) || !(Math.abs(p[0]!) <= 180)) throw new ToolError(`A point at latitude ${p[1]}, longitude ${p[0]} is off the globe: latitude must be from -90 to 90 and longitude from -180 to 180`);
+    south = Math.min(south, p[1]!); north = Math.max(north, p[1]!); west = Math.min(west, p[0]!); east = Math.max(east, p[0]!); };
   for (const point of fc.features.filter((f) => f.geometry?.type === 'Point')) widen((point.geometry as { coordinates: Position }).coordinates);
   for (const line of lines) {
     let metres = 0, gain = 0, loss = 0, points = 0, seconds = 0, timed = false;
@@ -74,7 +82,8 @@ export function trackStats(fc: FeatureCollection): TrackStats {
       part.forEach((p, i) => {
         widen(p);
         points++;
-        if (i > 0) metres += stepMetres(part[i - 1]!, p);
+        const step = i > 0 ? stepMetres(part[i - 1]!, p) : 0;
+        metres += step;
         const ele = p[2];
         if (typeof ele === 'number' && Number.isFinite(ele)) {
           if (lastEle !== undefined) { if (ele > lastEle) gain += ele - lastEle; else loss += lastEle - ele; }
@@ -87,7 +96,14 @@ export function trackStats(fc: FeatureCollection): TrackStats {
         if (Number.isFinite(t)) {
           allTimes.push(t);
           // Moving between segments (a pause) is not counted; within a segment it is.
-          if (lastTime !== undefined && t > lastTime) { seconds += (t - lastTime) / 1000; timed = true; }
+          if (lastTime !== undefined && t > lastTime) {
+            const dt = (t - lastTime) / 1000;
+            seconds += dt;
+            timed = true;
+            // A step slower than about 1 km/h is a stop, not moving time.
+            if (step / dt >= MOVING_SPEED) moving += dt;
+            movingTimed = true;
+          }
           lastTime = t;
         }
       });
@@ -104,6 +120,7 @@ export function trackStats(fc: FeatureCollection): TrackStats {
     stats.end = new Date(last).toISOString().replace('.000Z', 'Z');
     stats.seconds = (last - first) / 1000;
   }
+  if (movingTimed) stats.movingSeconds = moving;
   if (Number.isFinite(south)) stats.bounds = { south, west, north, east };
   return stats;
 }
@@ -137,6 +154,7 @@ export function statsText(stats: TrackStats, units: 'metric' | 'imperial'): stri
     lines.push(`Elevation: ${heightText(stats.minEle, units)} to ${heightText(stats.maxEle!, units)}`);
   } else lines.push('Elevation: none in the file');
   if (stats.seconds !== undefined) lines.push(`Time: ${durationText(stats.seconds)}, ${stats.start} to ${stats.end}`);
+  if (stats.movingSeconds !== undefined) lines.push(`Moving time: ${durationText(stats.movingSeconds)}`);
   if (stats.bounds) {
     const b = stats.bounds;
     lines.push(`Bounds: ${b.south.toFixed(5)}, ${b.west.toFixed(5)} to ${b.north.toFixed(5)}, ${b.east.toFixed(5)} (south-west to north-east)`);
@@ -167,6 +185,7 @@ export const gpxTrackStats: Engine = {
         format: read.format, lines: stats.lines.length, points: stats.points, metres: round(stats.metres, 1), gainMetres: round(stats.gain, 1), lossMetres: round(stats.loss, 1),
         ...(stats.minEle !== undefined ? { minElevation: stats.minEle, maxElevation: stats.maxEle } : {}),
         ...(stats.seconds !== undefined ? { seconds: stats.seconds, start: stats.start, end: stats.end } : {}),
+        ...(stats.movingSeconds !== undefined ? { movingSeconds: stats.movingSeconds } : {}),
         bounds: stats.bounds, waypoints: stats.waypoints, ...(svg ? { svg } : {}),
       },
     };

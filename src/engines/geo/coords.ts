@@ -107,8 +107,14 @@ export function fromUtm(zone: number, hemisphere: 'N' | 'S', easting: number, no
 const COLUMN_SETS = ['STUVWXYZ', 'ABCDEFGH', 'JKLMNPQR'];
 const ROWS = 'ABCDEFGHJKLMNPQRSTUV';
 
-export function toMgrs(point: LatLon, digits = 5): string {
+/** UTM easting and northing rounded to the millimetre, so whole-metre input truncates to the same metre (not 448251.9999 to 448251). */
+const utmMm = (point: LatLon) => {
   const u = toUtm(point);
+  return { ...u, easting: Math.round(u.easting * 1000) / 1000, northing: Math.round(u.northing * 1000) / 1000 };
+};
+
+export function toMgrs(point: LatLon, digits = 5): string {
+  const u = utmMm(point);
   const col = COLUMN_SETS[u.zone % 3]![Math.floor(u.easting / 100000) - 1]!;
   const row = ROWS[(Math.floor(u.northing / 100000) + (u.zone % 2 === 0 ? 5 : 0)) % 20]!;
   const scale = 10 ** (5 - digits);
@@ -164,11 +170,19 @@ function dmsPart(text: string): { value: number; axis?: 'lat' | 'lon' } {
   return { value: sign * (Number(d) + Number(m) / 60 + Number(s) / 3600), axis };
 }
 
-/** Read latitude and longitude in decimal degrees, DMS, DDM, UTM or MGRS. */
-export function parsePoint(input: string): LatLon & { format: string } {
-  const text = input.trim().replace(/[′’]/g, "'").replace(/[″”]|''/g, '"');
+/** Read latitude and longitude in decimal degrees, DMS, DDM, UTM or MGRS (and, with allowGeohash, a geohash's centre). */
+export function parsePoint(input: string, allowGeohash = false): LatLon & { format: string } {
+  // "UTM 30U ..." and "MGRS 30U XC ..." name their form; the rest is read the same way without the label.
+  const label = /^(UTM|MGRS)[\s:]+/i.exec(input.trim());
+  const text = input.trim().slice(label?.[0].length ?? 0).replace(/[′’]/g, "'").replace(/[″”]|''/g, '"');
   need(text !== '', 'Give a coordinate, such as 51.5074, -0.1278');
   if (/^\d{1,2}[C-HJ-NP-X]\s*[A-HJ-NP-Z]{2}(\s*\d+){0,2}$/i.test(text)) return { ...fromMgrs(text), format: 'MGRS' };
+  need(label?.[1]!.toUpperCase() !== 'MGRS', `"${input.trim()}" is not an MGRS reference such as 30U XC 99316 10164`);
+  // A geohash: one word of its 32 letters and digits, with at least one letter (a bare number is not a position).
+  if (allowGeohash && !label && /^[0-9b-hjkmnp-z]{1,12}$/i.test(text) && /[a-z]/i.test(text)) {
+    const b = geohashBounds(text);
+    return { lat: (b.south + b.north) / 2, lon: (b.west + b.east) / 2, format: 'geohash' };
+  }
   const utm = /^(\d{1,2})\s*([C-HJ-NP-X]|north|south)?\s+(\d+(?:\.\d+)?)\s*(?:m\s*)?E?\s*,?\s+(\d+(?:\.\d+)?)\s*(?:m\s*)?N?$/i.exec(text);
   if (utm) {
     const zone = Number(utm[1]);
@@ -224,10 +238,10 @@ export const decimal = (p: LatLon, places = 6) => `${p.lat.toFixed(places)}, ${p
 export const coordinateConverter: Engine = {
   id: 'geo-coordinates',
   params: {
-    input: { type: 'string', required: true, description: 'A position in any common form: 51.5074, -0.1278; 51°30′26.6″N 0°07′40″W; 51 30.44 N 0 7.67 W; UTM 30U 699316 5710164; or MGRS 30U XC 99316 10164.' },
+    input: { type: 'string', required: true, description: 'A position in any common form: 51.5074, -0.1278; 51°30′26.6″N 0°07′40″W; 51 30.44 N 0 7.67 W; UTM 30U 699316 5710164; MGRS 30U XC 99316 10164; or a geohash such as gcpvj0duq (read as its centre).' },
   },
   run({ input }) {
-    const p = parsePoint(input);
+    const p = parsePoint(input, true);
     const record: Record<string, unknown> = {
       read: `${p.format}`,
       decimal: decimal(p),
@@ -235,7 +249,7 @@ export const coordinateConverter: Engine = {
       ddm: `${dms(p.lat, 'N', 'S', false)} ${dms(p.lon, 'E', 'W', false)}`,
     };
     if (p.lat >= -80 && p.lat <= 84) {
-      const u = toUtm(p);
+      const u = utmMm(p);
       record.utm = `${u.zone}${u.band} ${Math.floor(u.easting)} ${Math.floor(u.northing)}`;
       record.utmPrecise = `zone ${u.zone}${u.hemisphere}, easting ${u.easting.toFixed(3)} m, northing ${u.northing.toFixed(3)} m`;
       record.mgrs = toMgrs(p);
@@ -368,7 +382,8 @@ export const geohash: Engine = {
   },
   run({ input, precision }) {
     const text = input.trim();
-    if (/^[0-9b-hjkmnp-z]{1,22}$/i.test(text) && !/^\d+$/.test(text)) {
+    // One word of geohash characters is a geohash, also when it is all digits ("0000"): a position needs two numbers.
+    if (/^[0-9b-hjkmnp-z]{1,22}$/i.test(text)) {
       const b = geohashBounds(text);
       const lat = (b.south + b.north) / 2, lon = (b.west + b.east) / 2;
       const hash = text.toLowerCase();

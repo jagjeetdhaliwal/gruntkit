@@ -80,7 +80,7 @@ export const geoExamples: Examples = {
       title: 'a short ride with elevations and times',
       args: { input: { fixture: 'geo-gpx' } },
       expect: {
-        text: 'Distance: 0.26 km over 3 points in 1 line\nClimb: 3 m up, 0 m down\nElevation: 10 m to 13 m\nTime: 20 s, 2024-05-01T08:00:00Z to 2024-05-01T08:00:20Z\nBounds: 51.50000, -0.12460 to 51.50200, -0.12000 (south-west to north-east)\nWaypoints: 1',
+        text: 'Distance: 0.26 km over 3 points in 1 line\nClimb: 3 m up, 0 m down\nElevation: 10 m to 13 m\nTime: 20 s, 2024-05-01T08:00:00Z to 2024-05-01T08:00:20Z\nMoving time: 20 s\nBounds: 51.50000, -0.12460 to 51.50200, -0.12000 (south-west to north-east)\nWaypoints: 1',
         data: { points: 3, metres: 262.3, gainMetres: 2.5, lossMetres: 0, seconds: 20 },
       },
       source: 'two steps of 0.001° north and 0.001° west at 51.5°N, about 131.1 m each on WGS 84 (checked with the distance-between-coordinates tool); climb 10 to 11 to 12.5 m',
