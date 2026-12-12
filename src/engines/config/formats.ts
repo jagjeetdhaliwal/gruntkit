@@ -1,5 +1,5 @@
 import { ToolError } from '../../registry.ts';
-import { readXml, type Element, type Raw } from '../data/xml.ts';
+import { badXmlChar, isQName, readXml, type Element, type Raw } from '../data/xml.ts';
 import { isObject, setOwn } from '../data/json-tools.ts';
 
 // Readers and writers for small config and data formats: INI, Java .properties,
@@ -469,17 +469,24 @@ export function xmlToJson(input: string, { attributePrefix, textKey }: XmlJsonOp
   return JSON.parse(JSON.stringify(result)) as Record<string, unknown>;
 }
 
-const XML_NAME = /^[A-Za-z_][\w.-]*(:[A-Za-z_][\w.-]*)?$/;
 const attrEscape = (s: string) => xmlEscape(s).replace(/"/g, '&quot;').replace(/\n/g, '&#10;').replace(/\t/g, '&#9;');
 
 export function jsonToXml(value: unknown, { attributePrefix, textKey, rootName, indent }: XmlJsonOptions & { rootName: string; indent: number }): string {
   const unit = ' '.repeat(indent);
   const nl = indent > 0 ? '\n' : '';
-  const checkName = (name: string) => {
-    if (!XML_NAME.test(name) || /^xml/i.test(name)) throw new ToolError(`"${name}" cannot be an XML element or attribute name; rename the key`);
+  // Any XML name (Unicode letters, one namespace prefix). Names starting "xml" are reserved, except the
+  // attributes XML itself defines: xml:lang, xml:space and namespace declarations (xmlns, xmlns:dc).
+  const checkName = (name: string, attribute = false) => {
+    const reserved = /^xml/i.test(name) && !(attribute && /^(xml:[^:]+|xmlns(:[^:]+)?)$/.test(name));
+    if (!isQName(name) || reserved) throw new ToolError(`"${name}" cannot be an XML element or attribute name; rename the key`);
     return name;
   };
-  const scalarText = (v: unknown) => (v === null ? '' : String(v));
+  const scalarText = (v: unknown) => {
+    const text = v === null ? '' : String(v);
+    const bad = badXmlChar(text);
+    if (bad) throw new ToolError(`A value contains the character ${bad}, which XML 1.0 cannot hold (not even escaped); remove it`);
+    return text;
+  };
   const element = (name: string, v: unknown, depth: number): string => {
     checkName(name);
     const pad = unit.repeat(depth);
@@ -494,7 +501,7 @@ export function jsonToXml(value: unknown, { attributePrefix, textKey, rootName, 
     for (const [k, item] of Object.entries(v)) {
       if (attributePrefix && k.startsWith(attributePrefix)) {
         if (typeof item === 'object' && item !== null) throw new ToolError(`the attribute "${k}" must be a plain value, not an object or array`);
-        attrs += ` ${checkName(k.slice(attributePrefix.length))}="${attrEscape(scalarText(item))}"`;
+        attrs += ` ${checkName(k.slice(attributePrefix.length), true)}="${attrEscape(scalarText(item))}"`;
       } else if (k === textKey) text += xmlEscape(scalarText(item));
       else kids.push(element(k, item, depth + 1));
     }

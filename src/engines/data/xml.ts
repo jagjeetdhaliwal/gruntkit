@@ -12,10 +12,14 @@ import { ToolError, type Engine } from '../../registry.ts';
 
 const START = ':A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD\\u{10000}-\\u{EFFFF}';
 const NAME = new RegExp(`[${START}][${START}\\-.0-9\\u00B7\\u0300-\\u036F\\u203F-\\u2040]*`, 'uy');
+const NAME_START_CHAR = new RegExp(`[${START}]`, 'u');
+const NAME_CHAR = new RegExp(`[${START}\\-.0-9\\u00B7\\u0300-\\u036F\\u203F-\\u2040]`, 'u');
 const BAD_CHAR = /[^\u0009\u000A\u000D -\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u;
 const SPACE = ' \t\n\r';
 const EXTERNAL_ID = /SYSTEM[ \t\r\n]+(?:"[^"]*"|'[^']*')|PUBLIC[ \t\r\n]+(?:"[-'()+,.\/:=?;!*#@$_% \r\na-zA-Z0-9]*"|'[-()+,.\/:=?;!*#@$_% \r\na-zA-Z0-9]*')[ \t\r\n]+(?:"[^"]*"|'[^']*')/y;
 const PREDEFINED = ['lt', 'gt', 'amp', 'apos', 'quot'];
+/** Deepest nesting of elements accepted. */
+export const MAX_XML_DEPTH = 1000;
 
 export interface Attribute { name: string; quote: string; value: string }
 export interface Element { type: 'element'; name: string; attributes: Attribute[]; selfClosing: boolean; children: Node[] }
@@ -104,8 +108,11 @@ function parseXml(input: string): Node[] {
     return { type: 'pi', raw: until('?>', start, 'a processing instruction') };
   };
 
+  let depth = 0;
   const element = (): Element => {
     const start = pos;
+    // Each level is a nested call here and in every tool that walks the tree: refuse before the stack runs out.
+    if (++depth > MAX_XML_DEPTH) throw new ToolError(`The elements are nested more than ${MAX_XML_DEPTH.toLocaleString('en-US')} levels deep; this tool handles at most ${MAX_XML_DEPTH.toLocaleString('en-US')}`);
     pos++;
     const tag = name('an element name after <');
     const attributes: Attribute[] = [];
@@ -135,7 +142,7 @@ function parseXml(input: string): Node[] {
       pos = close + 1;
     }
     const node: Element = { type: 'element', name: tag, attributes, selfClosing, children: [] };
-    if (selfClosing) return node;
+    if (selfClosing) { depth--; return node; }
 
     for (;;) {
       const next = input.indexOf('<', pos);
@@ -155,6 +162,7 @@ function parseXml(input: string): Node[] {
         if (input[pos] !== '>') fail(`expected > to finish </${closing}`);
         pos++;
         if (closing !== tag) fail(`</${closing}> does not match the open <${tag}>`, at);
+        depth--;
         return node;
       }
       if (input.startsWith('<!--', pos)) node.children.push(comment());
@@ -287,5 +295,32 @@ export const xml: Engine = {
 };
 
 // The parser, for tools that read the tree (XPath, XSLT).
+/** Whether `name` is an XML 1.0 Name (Unicode letters allowed; a colon is allowed too, see isQName). */
+export function isXmlName(name: string): boolean {
+  NAME.lastIndex = 0;
+  return NAME.exec(name)?.[0].length === name.length && name.length > 0;
+}
+
+/** A Name with at most one colon, not at either end: a valid name in a document that uses namespaces. */
+export const isQName = (name: string) => isXmlName(name) && /^[^:]+(:[^:]+)?$/.test(name);
+
+/** Text made into an XML name: each run of characters a name cannot have becomes "_", and "_" goes first if the start cannot begin one. Colons are replaced too. */
+export function toXmlName(text: string): string {
+  let joined = '';
+  let replaced = false;
+  for (const ch of text) {
+    const ok = ch !== ':' && NAME_CHAR.test(ch);
+    if (ok || !replaced) joined += ok ? ch : '_';
+    replaced = !ok;
+  }
+  return joined && !NAME_START_CHAR.test(Array.from(joined)[0]!) ? `_${joined}` : joined;
+}
+
+/** The first character XML 1.0 cannot hold at all (a control character, a lone surrogate, U+FFFE/FFFF), as "U+0001", or undefined. */
+export function badXmlChar(text: string): string | undefined {
+  const bad = BAD_CHAR.exec(text);
+  return bad ? `U+${bad[0].codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}` : undefined;
+}
+
 export { parseXml, XmlError, locate };
 export type { Node as XmlNode, Element as XmlElement };

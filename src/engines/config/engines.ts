@@ -4,7 +4,7 @@ import { isObject, parseJson } from '../data/json-tools.ts';
 import { parseYaml, toYaml } from '../data/yaml.ts';
 import { findRecords, xmlRecord } from '../office/sheet-tools.ts';
 import { parseXml as parseLooseXml } from '../office/xml.ts';
-import { readXml } from '../data/xml.ts';
+import { isQName, readXml, toXmlName } from '../data/xml.ts';
 import {
   envLine, escapeProperty, flattenToPairs, json5ToJson, jsonToXml, nestPairs, parseEnv, parseIni, parsePlist,
   parseProperties, shellQuote, toIni, toPlist, xmlToJson,
@@ -115,7 +115,8 @@ export const jsonLines: Engine = {
       return { text: value.map((item) => JSON.stringify(item)).join('\n'), data: { lines: value.length } };
     }
     const items: unknown[] = [];
-    String(input).split(/\r?\n/).forEach((line, i) => {
+    // A byte order mark (as Windows editors write) is not part of line 1.
+    String(input).replace(/^\uFEFF/, '').split(/\r?\n/).forEach((line, i) => {
       if (!line.trim()) return;
       try {
         items.push(parseJson(line));
@@ -198,11 +199,14 @@ export const xmlCsv: Engine = {
     if (direction === 'from-csv') {
       const { header, rows } = readTable(input, sep);
       const names = header.map((name) => {
-        const clean = name.trim().replace(/[^\w.-]+/g, '_').replace(/^(?=[\d.-])/, '_');
+        const clean = toXmlName(name.trim());
         if (!clean) throw new ToolError('A column has an empty name; give every column a header');
         return clean;
       });
       const row = records.trim() || 'row';
+      for (const [label, value] of [['records', row], ['rootName', rootName.trim() || 'rows']]) {
+        if (!isQName(value!) || /^xml/i.test(value!)) throw new ToolError(`"${value}" cannot be an XML element name (it must start with a letter or _, not "xml"); change "${label}"`);
+      }
       const value = { [rootName.trim() || 'rows']: { [row]: rows.map((cells) => Object.fromEntries(names.map((n, i) => [n, cells[i]]))) } };
       if (new Set(names).size !== names.length) throw new ToolError('Two columns map to the same element name; rename one');
       // An empty table still gets its root element.
