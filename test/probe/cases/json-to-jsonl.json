@@ -1,0 +1,151 @@
+{
+ "tool": "json-to-jsonl",
+ "testedBy": "data/xml-lines tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected lines from Python json.dumps(separators=(',',':'), ensure_ascii=False) per item. Numbers follow JavaScript: 1.0 is written 1 and -0 as 0 (Python keeps 1.0); integers beyond 2^53 are refused with a clear message rather than rounded, which is a safe choice. Open (medium): 10,000 unclosed [ crash with 'Maximum call stack size exceeded' in the recursive JSON reader (src/engines/data/json-tools.ts, value/space) instead of a clear refusal (b-deep).",
+ "cases": [
+  {
+   "id": "n-mixed",
+   "kind": "normal",
+   "title": "objects, arrays, strings and null, one per line",
+   "args": {
+    "input": "[{\"a\": 1, \"b\": \"x\\ny\"}, [1, 2], \"s\", null, {\"u\": \"é😀 \\\"q\\\"\", \"z\": {\"k\": []}}]"
+   },
+   "expect": {
+    "text": "{\"a\":1,\"b\":\"x\\ny\"}\n[1,2]\n\"s\"\nnull\n{\"u\":\"é😀 \\\"q\\\"\",\"z\":{\"k\":[]}}",
+    "data": {
+     "lines": 5
+    }
+   },
+   "source": "Python json.dumps compact per item"
+  },
+  {
+   "id": "n-records",
+   "kind": "normal",
+   "title": "a typical dataset",
+   "args": {
+    "input": "[\n  {\"prompt\": \"Hi\", \"completion\": \"Hello\"},\n  {\"prompt\": \"Bye\", \"completion\": \"See you\"}\n]"
+   },
+   "expect": {
+    "text": "{\"prompt\":\"Hi\",\"completion\":\"Hello\"}\n{\"prompt\":\"Bye\",\"completion\":\"See you\"}"
+   },
+   "source": "jq -c '.[]'"
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "to JSON Lines and back",
+   "args": {
+    "input": "[{\"a\": 1, \"b\": \"x\\ny\"}, [1, 2], \"s\", null, {\"u\": \"é😀 \\\"q\\\"\", \"z\": {\"k\": []}}]"
+   },
+   "expect": {
+    "data": {
+     "lines": 5
+    }
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "jsonl-to-json",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "[\n  {\n    \"a\": 1,\n    \"b\": \"x\\ny\"\n  },\n  [\n    1,\n    2\n  ],\n  \"s\",\n  null,\n  {\n    \"u\": \"é😀 \\\"q\\\"\",\n    \"z\": {\n      \"k\": []\n    }\n  }\n]"
+    }
+   }
+  },
+  {
+   "id": "e-empty-array",
+   "kind": "edge",
+   "title": "an empty array",
+   "args": {
+    "input": "[]"
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "lines": 0
+    }
+   },
+   "source": "no items"
+  },
+  {
+   "id": "e-line-separator",
+   "kind": "edge",
+   "title": "U+2028 inside a string stays inside the line",
+   "args": {
+    "input": "[\"a\\u2028b\"]"
+   },
+   "expect": {
+    "text": "\"a b\"",
+    "data": {
+     "lines": 1
+    }
+   },
+   "source": "JSON Lines splits on \\n only; RFC 8259 allows U+2028 unescaped"
+  },
+  {
+   "id": "e-numbers",
+   "kind": "edge",
+   "title": "1.0, 1.5e3 and 0.1",
+   "args": {
+    "input": "[1.0, 1.5e3, 0.1]"
+   },
+   "expect": {
+    "text": "1\n1500\n0.1"
+   },
+   "source": "JavaScript number formatting (ECMA-262 Number::toString)"
+  },
+  {
+   "id": "e-big-int",
+   "kind": "edge",
+   "title": "an integer beyond 2^53",
+   "args": {
+    "input": "[12345678901234567890]"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-not-array",
+   "kind": "breaking",
+   "title": "an object",
+   "args": {
+    "input": "{\"a\":1}"
+   },
+   "expect": {
+    "error": "must be an array"
+   }
+  },
+  {
+   "id": "b-trailing-comma",
+   "kind": "breaking",
+   "title": "a trailing comma",
+   "args": {
+    "input": "[1,2,]"
+   },
+   "expect": {
+    "error": "Invalid JSON"
+   }
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "10,000 nested arrays",
+   "args": {
+    "input": {
+     "repeat": "[",
+     "times": 10000
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "an array that never closes",
+   "args": {
+    "input": "[1,"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

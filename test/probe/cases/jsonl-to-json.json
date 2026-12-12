@@ -1,0 +1,148 @@
+{
+ "tool": "jsonl-to-json",
+ "testedBy": "data/xml-lines tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected arrays from Python json.loads per line and json.dumps(indent=2). Open (low): a UTF-8 byte order mark at the start (as Windows tools write) makes line 1 invalid (e-bom), where the CSV tools here strip it. Duplicate keys keep the last value, as JSON.parse does. Open (low): 10,000 [ on a line are refused with the internal message 'Line 1: Maximum call stack size exceeded' (b-deep, bad-message).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "two lines to an array",
+   "args": {
+    "input": "{\"a\":1}\n{\"a\":2}\n"
+   },
+   "expect": {
+    "text": "[\n  {\n    \"a\": 1\n  },\n  {\n    \"a\": 2\n  }\n]",
+    "data": {
+     "lines": 2
+    }
+   },
+   "source": "Python json"
+  },
+  {
+   "id": "n-compact",
+   "kind": "normal",
+   "title": "indent 0",
+   "args": {
+    "input": "{\"a\":1}\n{\"a\":2}",
+    "indent": 0
+   },
+   "expect": {
+    "text": "[{\"a\":1},{\"a\":2}]"
+   },
+   "source": "Python json.dumps(separators=(',',':'))"
+  },
+  {
+   "id": "n-mixed",
+   "kind": "normal",
+   "title": "any JSON value per line",
+   "args": {
+    "input": "\"s\"\n[1,2]\nnull\ntrue\n{\"k\":{\"n\":[]}}"
+   },
+   "expect": {
+    "text": "[\n  \"s\",\n  [\n    1,\n    2\n  ],\n  null,\n  true,\n  {\n    \"k\": {\n      \"n\": []\n    }\n  }\n]"
+   },
+   "source": "Python json"
+  },
+  {
+   "id": "e-blank-crlf",
+   "kind": "edge",
+   "title": "blank and whitespace-only lines with CRLF are skipped",
+   "args": {
+    "input": "{\"a\":1}\r\n\r\n  \r\n{\"a\":2}\r\n"
+   },
+   "expect": {
+    "data": {
+     "lines": 2
+    }
+   },
+   "source": "description: blank lines are skipped"
+  },
+  {
+   "id": "e-bom",
+   "kind": "edge",
+   "title": "a UTF-8 byte order mark at the start",
+   "args": {
+    "input": "﻿{\"a\":1}\n{\"a\":2}"
+   },
+   "expect": {
+    "data": {
+     "lines": 2
+    }
+   },
+   "source": "Windows editors write a BOM; RFC 8259 8.1 lets parsers ignore it"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "[]"
+   },
+   "source": "no lines"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "escaped and raw Unicode",
+   "args": {
+    "input": "{\"t\":\"\\u00e9\"}\n{\"t\":\"😀\"}",
+    "indent": 0
+   },
+   "expect": {
+    "text": "[{\"t\":\"é\"},{\"t\":\"😀\"}]"
+   },
+   "source": "Python json"
+  },
+  {
+   "id": "b-bad-line",
+   "kind": "breaking",
+   "title": "a bad line is reported by number",
+   "args": {
+    "input": "{\"a\":1}\n{bad}\n{\"a\":3}"
+   },
+   "expect": {
+    "error": "Line 2"
+   }
+  },
+  {
+   "id": "b-two-values",
+   "kind": "breaking",
+   "title": "two values on one line",
+   "args": {
+    "input": "{\"a\":1} {\"a\":2}"
+   },
+   "expect": {
+    "error": "Line 1"
+   }
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "10,000 nested arrays on a line",
+   "args": {
+    "input": {
+     "repeat": "[",
+     "times": 10000
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-many",
+   "kind": "breaking",
+   "title": "100,000 lines",
+   "args": {
+    "input": {
+     "repeat": "{\"a\":1}\n",
+     "times": 100000
+    },
+    "indent": 0
+   },
+   "outcome": "ok"
+  }
+ ]
+}

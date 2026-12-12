@@ -1,0 +1,243 @@
+{
+ "tool": "xml-to-json",
+ "testedBy": "data/xml-lines tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Open (medium): 20,000 nested <a> crash with 'Maximum call stack size exceeded' in the recursive parser (src/engines/data/xml.ts, element/name) instead of a clear refusal (b-deep). The round trips through json-to-xml fail for namespaced XML and Unicode element names (e-namespaced-roundtrip, e-unicode-names; the bug is in json-to-xml). Reference: the Python xmltodict package (0.14), which uses the same @/#text convention; its output for the main document is identical. Differences by design, not asserted: empty elements become \"\" here and null in xmltodict; whitespace inside mixed content is collapsed differently. A DOCTYPE with an internal subset is refused with a clear message (so entity expansion attacks are not possible).",
+ "cases": [
+  {
+   "id": "n-library",
+   "kind": "normal",
+   "title": "attributes, repeated elements, CDATA, entities, namespace prefixes; comments and PIs dropped",
+   "args": {
+    "input": "<?xml version=\"1.0\"?>\n<!-- c --><library xmlns:dc=\"http://purl.org/dc/\"><book id=\"1\" lang=\"en\"><title>A &amp; B</title><dc:creator>X</dc:creator><tag>a</tag><tag>b</tag></book><book id=\"2\"><title><![CDATA[<raw> & stuff]]></title><price>007</price></book><?pi x?></library>"
+   },
+   "expect": {
+    "text": "{\n  \"library\": {\n    \"@xmlns:dc\": \"http://purl.org/dc/\",\n    \"book\": [\n      {\n        \"@id\": \"1\",\n        \"@lang\": \"en\",\n        \"title\": \"A & B\",\n        \"dc:creator\": \"X\",\n        \"tag\": [\n          \"a\",\n          \"b\"\n        ]\n      },\n      {\n        \"@id\": \"2\",\n        \"title\": \"<raw> & stuff\",\n        \"price\": \"007\"\n      }\n    ]\n  }\n}",
+    "data": {
+     "library": {
+      "@xmlns:dc": "http://purl.org/dc/",
+      "book": [
+       {
+        "@id": "1",
+        "@lang": "en",
+        "title": "A & B",
+        "dc:creator": "X",
+        "tag": [
+         "a",
+         "b"
+        ]
+       },
+       {
+        "@id": "2",
+        "title": "<raw> & stuff",
+        "price": "007"
+       }
+      ]
+     }
+    }
+   },
+   "source": "xmltodict.parse, json.dumps(indent=2)"
+  },
+  {
+   "id": "n-compact-custom",
+   "kind": "normal",
+   "title": "custom attribute prefix and text key, one line",
+   "args": {
+    "input": "<a x=\"1\">text</a>",
+    "attributePrefix": "_",
+    "textKey": "$t",
+    "indent": 0
+   },
+   "expect": {
+    "text": "{\"a\":{\"_x\":\"1\",\"$t\":\"text\"}}"
+   },
+   "source": "xmltodict.parse(attr_prefix='_', cdata_key='$t')"
+  },
+  {
+   "id": "n-char-refs",
+   "kind": "normal",
+   "title": "numeric character references",
+   "args": {
+    "input": "<a>&#x1F600; &#233; &lt;</a>"
+   },
+   "expect": {
+    "data": {
+     "a": "😀 é <"
+    }
+   },
+   "source": "XML 1.0 section 4.1; xmltodict agrees"
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "XML to JSON and back",
+   "args": {
+    "input": "<r id=\"1\"><title>A &amp; B &lt;c&gt;</title><tag>a</tag><tag>b</tag><price>7.5</price></r>"
+   },
+   "expect": {
+    "data": {
+     "r": {
+      "@id": "1",
+      "title": "A & B <c>",
+      "tag": [
+       "a",
+       "b"
+      ],
+      "price": "7.5"
+     }
+    }
+   },
+   "source": "xmltodict",
+   "then": {
+    "tool": "json-to-xml",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r id=\"1\">\n  <title>A &amp; B &lt;c&gt;</title>\n  <tag>a</tag>\n  <tag>b</tag>\n  <price>7.5</price>\n</r>"
+    }
+   }
+  },
+  {
+   "id": "e-namespaced-roundtrip",
+   "kind": "edge",
+   "title": "XML with a namespace prefix survives the trip back through json-to-xml",
+   "args": {
+    "input": "<r xmlns:dc=\"http://purl.org/dc/\"><dc:creator>X</dc:creator></r>"
+   },
+   "expect": {
+    "data": {
+     "r": {
+      "@xmlns:dc": "http://purl.org/dc/",
+      "dc:creator": "X"
+     }
+    }
+   },
+   "source": "Namespaces in XML 1.0",
+   "then": {
+    "tool": "json-to-xml",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "contains": [
+      "xmlns:dc=\"http://purl.org/dc/\"",
+      "<dc:creator>X</dc:creator>"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-unicode-names",
+   "kind": "edge",
+   "title": "Unicode element names, and back",
+   "args": {
+    "input": "<Straße><名前>x</名前></Straße>"
+   },
+   "expect": {
+    "data": {
+     "Straße": {
+      "名前": "x"
+     }
+    }
+   },
+   "source": "XML 1.0 (5th ed.) NameStartChar includes ß and CJK",
+   "then": {
+    "tool": "json-to-xml",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "contains": [
+      "<Straße>",
+      "<名前>x</名前>"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty and self-closed repeated elements",
+   "args": {
+    "input": "<a><b></b><b/></a>"
+   },
+   "expect": {
+    "data": {
+     "a": {
+      "b": [
+       "",
+       ""
+      ]
+     }
+    }
+   },
+   "source": "both are empty elements (XML 1.0 3.1)"
+  },
+  {
+   "id": "e-bom-crlf",
+   "kind": "edge",
+   "title": "a byte order mark and CRLF line ends",
+   "args": {
+    "input": "﻿<?xml version=\"1.0\"?>\r\n<a>\r\n<b>1</b>\r\n</a>\r\n"
+   },
+   "expect": {
+    "data": {
+     "a": {
+      "b": "1"
+     }
+    }
+   },
+   "source": "XML 1.0 2.11 and 4.3.3"
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "an element that is never closed",
+   "args": {
+    "input": "<a><b>1</b>"
+   },
+   "expect": {
+    "error": "never closed"
+   }
+  },
+  {
+   "id": "b-internal-subset",
+   "kind": "breaking",
+   "title": "a DOCTYPE with entities",
+   "args": {
+    "input": "<!DOCTYPE a [<!ENTITY e \"boom\">]><a>&e;</a>"
+   },
+   "expect": {
+    "error": "internal subset"
+   }
+  },
+  {
+   "id": "b-two-roots",
+   "kind": "breaking",
+   "title": "two root elements",
+   "args": {
+    "input": "<a/><b/>"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "20,000 nested elements, never closed",
+   "args": {
+    "input": {
+     "repeat": "<a>",
+     "times": 20000
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-attr",
+   "kind": "breaking",
+   "title": "an unquoted attribute",
+   "args": {
+    "input": "<a x=1/>"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

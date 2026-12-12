@@ -1,0 +1,170 @@
+{
+ "tool": "csv-to-xml",
+ "testedBy": "data/xml-lines tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Outputs parsed as XML with xml.dom.minidom. Open (medium): headers with non-ASCII letters are mangled although they are valid XML names - 'Größe' becomes <Gr_e> and '名前' becomes <_> (e-unicode-headers; two CJK headers would collide). Open (low): a control character (U+0001) in a field is written raw, so the output is not well-formed XML 1.0 (e-control-char). Cosmetic: an invalid records name is refused with '... rename the key', though it is a parameter.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "escaping, an empty field and a quoted comma",
+   "args": {
+    "input": "name,city,note\nAnn,Oslo,\"a < b & c\"\n\"Bob, Jr.\",,\"say \"\"hi\"\"\"\n"
+   },
+   "expect": {
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rows>\n  <row>\n    <name>Ann</name>\n    <city>Oslo</city>\n    <note>a &lt; b &amp; c</note>\n  </row>\n  <row>\n    <name>Bob, Jr.</name>\n    <city/>\n    <note>say \"hi\"</note>\n  </row>\n</rows>",
+    "data": {
+     "rows": 2
+    }
+   },
+   "source": "XML 1.0 escaping; parses with xml.dom.minidom"
+  },
+  {
+   "id": "n-names",
+   "kind": "normal",
+   "title": "custom root and record names; headers made into XML names",
+   "args": {
+    "input": "first name,2nd,a:b,ok\n1,2,3,4\n",
+    "records": "person",
+    "rootName": "people"
+   },
+   "expect": {
+    "contains": [
+     "<people>\n  <person>",
+     "<first_name>1</first_name>",
+     "<ok>4</ok>"
+    ]
+   },
+   "source": "description: names from the header"
+  },
+  {
+   "id": "n-tab",
+   "kind": "normal",
+   "title": "tab-separated input",
+   "args": {
+    "input": "a\tb\n1\t2\n",
+    "delimiter": "\\t"
+   },
+   "expect": {
+    "contains": [
+     "<a>1</a>\n    <b>2</b>"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "CSV to XML to CSV",
+   "args": {
+    "input": "a,b\n1 & 2,x\n3,y\n"
+   },
+   "expect": {
+    "data": {
+     "rows": 2
+    }
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "xml-to-csv",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "a,b\n1 & 2,x\n3,y"
+    }
+   }
+  },
+  {
+   "id": "e-unicode-headers",
+   "kind": "edge",
+   "title": "non-ASCII header names stay as they are",
+   "args": {
+    "input": "Größe,名前\n1,2\n"
+   },
+   "expect": {
+    "contains": [
+     "<Größe>1</Größe>",
+     "<名前>2</名前>"
+    ]
+   },
+   "source": "XML 1.0 (5th ed.) NameStartChar includes ö, ß and CJK"
+  },
+  {
+   "id": "e-control-char",
+   "kind": "edge",
+   "title": "a control character cannot go into XML 1.0",
+   "args": {
+    "input": "x\n\u0001\n"
+   },
+   "outcome": "refused",
+   "source": "XML 1.0 Char production excludes #x1"
+  },
+  {
+   "id": "e-header-only",
+   "kind": "edge",
+   "title": "a header and no rows",
+   "args": {
+    "input": "a,b\n"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-unicode-values",
+   "kind": "edge",
+   "title": "Unicode values",
+   "args": {
+    "input": "c\nשלום 😀\n"
+   },
+   "expect": {
+    "contains": [
+     "<c>שלום 😀</c>"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-duplicate-headers",
+   "kind": "breaking",
+   "title": "two columns with the same name",
+   "args": {
+    "input": "a,a\n1,2\n"
+   },
+   "expect": {
+    "error": "same element name"
+   }
+  },
+  {
+   "id": "b-bad-records",
+   "kind": "breaking",
+   "title": "a record name starting with a digit",
+   "args": {
+    "input": "a,b\n1,2\n",
+    "records": "1row"
+   },
+   "expect": {
+    "error": "cannot be an XML element"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "50,000 rows",
+   "args": {
+    "input": {
+     "repeat": "a,b\n",
+     "times": 50000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}
