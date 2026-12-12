@@ -1,0 +1,138 @@
+{
+ "tool": "ssh-key-generator",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Generated keys (Ed25519, P-384, RSA 2048) were checked by hand: ssh-keygen -y reproduces the public key, ssh-keygen -lf gives the same fingerprint, and ssh-keygen -Y sign/verify works.",
+ "cases": [
+  {
+   "id": "n-ed25519",
+   "kind": "normal",
+   "title": "Ed25519 with comment",
+   "args": {
+    "comment": "me@host"
+   },
+   "expect": {
+    "contains": [
+     "-----BEGIN OPENSSH PRIVATE KEY-----"
+    ],
+    "matches": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z0-9+/]{43} me@host",
+    "data": {
+     "algorithm": "Ed25519",
+     "privateKeyFormat": "OpenSSH private key"
+    }
+   },
+   "source": "checked manually: ssh-keygen -y on the private key reproduces the public key, ssh-keygen -lf gives the same SHA256 fingerprint, ssh-keygen -Y sign/verify round trip; RFC 8709 key blob prefix"
+  },
+  {
+   "id": "n-ecdsa",
+   "kind": "normal",
+   "title": "ECDSA P-256",
+   "args": {
+    "type": "ecdsa"
+   },
+   "expect": {
+    "matches": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBB[A-Za-z0-9+/]+=*",
+    "data": {
+     "algorithm": "ECDSA P-256"
+    }
+   },
+   "source": "checked manually: ssh-keygen -y on the private key reproduces the public key, ssh-keygen -lf gives the same SHA256 fingerprint, ssh-keygen -Y sign/verify round trip; RFC 5656"
+  },
+  {
+   "id": "n-rsa",
+   "kind": "normal",
+   "title": "RSA 2048",
+   "args": {
+    "type": "rsa",
+    "bits": 2048
+   },
+   "expect": {
+    "matches": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ[A-Za-z0-9+/]+=*",
+    "data": {
+     "algorithm": "RSA 2048"
+    }
+   },
+   "source": "checked manually: ssh-keygen -y on the private key reproduces the public key, ssh-keygen -lf gives the same SHA256 fingerprint, ssh-keygen -Y sign/verify round trip; RFC 4253 ssh-rsa blob with e=65537"
+  },
+  {
+   "id": "n-fingerprint",
+   "kind": "normal",
+   "title": "fingerprint is SHA256 base64 without padding",
+   "args": {},
+   "expect": {
+    "matches": "SHA256:[A-Za-z0-9+/]{43}"
+   },
+   "source": "OpenSSH fingerprint format"
+  },
+  {
+   "id": "e-p384",
+   "kind": "edge",
+   "title": "ECDSA P-384",
+   "args": {
+    "type": "ecdsa",
+    "curve": "P-384"
+   },
+   "expect": {
+    "matches": "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhB"
+   },
+   "source": "RFC 5656"
+  },
+  {
+   "id": "e-unicode-comment",
+   "kind": "edge",
+   "title": "Unicode comment",
+   "args": {
+    "comment": "zoë@höst 🔑"
+   },
+   "expect": {
+    "contains": [
+     "zoë@höst 🔑"
+    ]
+   },
+   "source": "comment is free text"
+  },
+  {
+   "id": "e-no-comment",
+   "kind": "edge",
+   "title": "no comment: public key is two fields",
+   "args": {
+    "type": "ed25519"
+   },
+   "expect": {
+    "matches": "\\nssh-ed25519 [A-Za-z0-9+/]+=*(\\n|$)"
+   },
+   "source": "authorized_keys format"
+  },
+  {
+   "id": "b-newline-comment",
+   "kind": "breaking",
+   "title": "comment with a newline (authorized_keys injection)",
+   "args": {
+    "comment": "me@host\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEVIL evil"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-rsa-1024",
+   "kind": "breaking",
+   "title": "RSA 1024",
+   "args": {
+    "type": "rsa",
+    "bits": 1024
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long-comment",
+   "kind": "breaking",
+   "title": "100,000-character comment",
+   "args": {
+    "comment": {
+     "repeat": "x",
+     "times": 100000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

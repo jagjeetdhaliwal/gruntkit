@@ -1,0 +1,128 @@
+{
+ "tool": "pin-generator",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "a 6-digit PIN",
+   "args": {},
+   "expect": {
+    "matches": "^[0-9]{6}$",
+    "data": {
+     "alphabetSize": 10
+    }
+   },
+   "source": "property check (length, alphabet) from the tool description"
+  },
+  {
+   "id": "n-4x10",
+   "kind": "normal",
+   "title": "ten 4-digit PINs",
+   "args": {
+    "length": 4,
+    "count": 10
+   },
+   "expect": {
+    "matches": "^[0-9]{4}(\\n[0-9]{4}){9}$",
+    "data": {
+     "entropyBits": 13.29
+    }
+   },
+   "source": "log2(10^4) = 13.2877"
+  },
+  {
+   "id": "n-8",
+   "kind": "normal",
+   "title": "an 8-digit PIN",
+   "args": {
+    "length": 8
+   },
+   "expect": {
+    "matches": "^[0-9]{8}$",
+    "data": {
+     "entropyBits": 26.58
+    }
+   },
+   "source": "log2(10^8) = 26.575"
+  },
+  {
+   "id": "e-one",
+   "kind": "edge",
+   "title": "length 1",
+   "args": {
+    "length": 1
+   },
+   "expect": {
+    "matches": "^[0-9]$",
+    "data": {
+     "entropyBits": 3.32
+    }
+   },
+   "source": "log2(10)=3.3219"
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "length 4096 x 100",
+   "args": {
+    "length": 4096,
+    "count": 100
+   },
+   "expect": {
+    "matches": "^[0-9]{4096}(\\n[0-9]{4096}){99}$"
+   },
+   "source": "property check (length, alphabet) from the tool description"
+  },
+  {
+   "id": "e-leading-zero-kept",
+   "kind": "edge",
+   "title": "100 PINs of length 1 are single digits (leading zeros kept)",
+   "args": {
+    "length": 1,
+    "count": 100
+   },
+   "expect": {
+    "matches": "^[0-9](\\n[0-9]){99}$"
+   },
+   "source": "property check (length, alphabet) from the tool description"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "length 0",
+   "args": {
+    "length": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-over",
+   "kind": "breaking",
+   "title": "length 4097",
+   "args": {
+    "length": 4097
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-count-0",
+   "kind": "breaking",
+   "title": "count 0",
+   "args": {
+    "count": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-nan-like",
+   "kind": "breaking",
+   "title": "length 1e308",
+   "args": {
+    "length": 1e+308
+   },
+   "outcome": "refused"
+  }
+ ]
+}

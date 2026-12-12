@@ -1,0 +1,331 @@
+{
+ "tool": "file-hash",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-sha256",
+   "kind": "normal",
+   "title": "SHA-256 of a file, sha256sum layout",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03  hello.txt"
+    ]
+   },
+   "source": "shasum -a 256"
+  },
+  {
+   "id": "n-md5",
+   "kind": "normal",
+   "title": "MD5",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "algorithm": "MD5"
+   },
+   "expect": {
+    "contains": [
+     "b1946ac92492d2347c6235b4d2611184"
+    ]
+   },
+   "source": "md5(1)"
+  },
+  {
+   "id": "n-all",
+   "kind": "normal",
+   "title": "all algorithms on \"abc\"",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "algorithm": "all"
+   },
+   "expect": {
+    "contains": [
+     "900150983cd24fb0d6963f7d28e17f72",
+     "a9993e364706816aba3e25717850c26c9cd0d89d",
+     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+     "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7",
+     "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f",
+     "352441c2"
+    ]
+   },
+   "source": "python3 hashlib (OpenSSL) and zlib.crc32"
+  },
+  {
+   "id": "n-verify-ok",
+   "kind": "normal",
+   "title": "verify against an upper-case expected value",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "expected": "5891B5B522D5DF086D0FF0B110FBD9D21BB4FC7163AF34D08286A2E846F6BE03"
+   },
+   "expect": {
+    "contains": [
+     "OK"
+    ]
+   },
+   "source": "shasum -a 256"
+  },
+  {
+   "id": "n-crc32",
+   "kind": "normal",
+   "title": "CRC-32 of the quick brown fox",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "fox.txt",
+       "text": "The quick brown fox jumps over the lazy dog"
+      }
+     }
+    ],
+    "algorithm": "CRC-32"
+   },
+   "expect": {
+    "contains": [
+     "414fa339"
+    ]
+   },
+   "source": "python3 zlib.crc32; published CRC-32 of this sentence"
+  },
+  {
+   "id": "e-verify-mismatch",
+   "kind": "edge",
+   "title": "verify a wrong checksum",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "expect": {
+    "contains": [
+     "MISMATCH"
+    ]
+   },
+   "source": "hash of the empty file differs"
+  },
+  {
+   "id": "e-empty-file",
+   "kind": "edge",
+   "title": "an empty file",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "empty.txt",
+       "text": ""
+      }
+     }
+    ],
+    "algorithm": "SHA-384"
+   },
+   "expect": {
+    "contains": [
+     "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b"
+    ]
+   },
+   "source": "shasum -a 384 of empty input"
+  },
+  {
+   "id": "e-binary",
+   "kind": "edge",
+   "title": "binary bytes",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "b.bin",
+       "hex": "000102ff"
+      }
+     }
+    ],
+    "algorithm": "SHA-1"
+   },
+   "expect": {
+    "contains": [
+     "c62c27924f4c967f5eddb1850c091d54c7a2ab58"
+    ]
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "e-two-files",
+   "kind": "edge",
+   "title": "two files, one line each",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "abc"
+      }
+     },
+     {
+      "file": {
+       "name": "b.txt",
+       "text": ""
+      }
+     }
+    ],
+    "algorithm": "SHA-256"
+   },
+   "expect": {
+    "contains": [
+     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  a.txt",
+     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  b.txt"
+    ]
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "e-unicode-name",
+   "kind": "edge",
+   "title": "a file name with spaces and accents",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "résumé final.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "algorithm": "MD5"
+   },
+   "expect": {
+    "contains": [
+     "900150983cd24fb0d6963f7d28e17f72"
+    ]
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "e-verify-crc32",
+   "kind": "edge",
+   "title": "verify a CRC-32",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "fox.txt",
+       "text": "The quick brown fox jumps over the lazy dog"
+      }
+     }
+    ],
+    "algorithm": "CRC-32",
+    "expected": "414FA339"
+   },
+   "expect": {
+    "contains": [
+     "OK"
+    ]
+   },
+   "source": "python3 zlib.crc32"
+  },
+  {
+   "id": "b-bad-expected",
+   "kind": "breaking",
+   "title": "expected value of the wrong length",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "expected": "abc"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-expected-with-all",
+   "kind": "breaking",
+   "title": "expected with algorithm all (documented as not usable)",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "algorithm": "all",
+    "expected": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-expected-nonhex",
+   "kind": "breaking",
+   "title": "64 characters that are not hex",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "expected": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "a 16 MB file",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "big.bin",
+       "random": 16000000,
+       "seed": 7
+      }
+     }
+    ],
+    "algorithm": "all"
+   },
+   "outcome": "ok"
+  }
+ ]
+}

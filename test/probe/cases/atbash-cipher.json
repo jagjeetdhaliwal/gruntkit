@@ -1,0 +1,165 @@
+{
+ "tool": "atbash-cipher",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-atbash",
+   "kind": "normal",
+   "title": "Atbash keeps case and punctuation",
+   "args": {
+    "input": "The Quick Brown Fox Jumps!"
+   },
+   "expect": {
+    "text": "Gsv Jfrxp Yildm Ulc Qfnkh!"
+   },
+   "source": "Atbash by hand (A<->Z) and python3"
+  },
+  {
+   "id": "n-rot47",
+   "kind": "normal",
+   "title": "ROT47 over printable ASCII",
+   "args": {
+    "input": "Hello, World! 123 ~",
+    "cipher": "rot47"
+   },
+   "expect": {
+    "text": "w6==@[ (@C=5P `ab O"
+   },
+   "source": "python3 chr(33+(c-33+47)%94)"
+  },
+  {
+   "id": "n-sub-keyword",
+   "kind": "normal",
+   "title": "substitution with key word ZEBRA",
+   "args": {
+    "input": "Attack at Dawn!",
+    "cipher": "substitution",
+    "key": "ZEBRA"
+   },
+   "expect": {
+    "text": "Zsszbi zs Rzvl!",
+    "data": {
+     "alphabet": {
+      "cipher": "ZEBRACDFGHIJKLMNOPQSTUVWXY"
+     }
+    }
+   },
+   "source": "keyword alphabet built in python3; ZEBRACDF... is the example in the tool description"
+  },
+  {
+   "id": "n-sub-full-decode",
+   "kind": "normal",
+   "title": "decode with a full 26-letter QWERTY alphabet",
+   "args": {
+    "input": "Zit jxoea wkgvf ygb",
+    "cipher": "substitution",
+    "key": "QWERTYUIOPASDFGHJKLZXCVBNM",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "The quick brown fox"
+   },
+   "source": "python3 reference implementation (scratch ref_ciphers.py)"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "accented and non-Latin letters are left alone",
+   "args": {
+    "input": "Ünïcode ß café ABC Привет"
+   },
+   "expect": {
+    "text": "Ümïxlwv ß xzué ZYX Привет"
+   },
+   "source": "Atbash applies only to A-Z; by hand"
+  },
+  {
+   "id": "e-rot47-space-tilde",
+   "kind": "edge",
+   "title": "ROT47 leaves space alone and maps ~ to O",
+   "args": {
+    "input": " ~!",
+    "cipher": "rot47"
+   },
+   "expect": {
+    "text": " OP"
+   },
+   "source": "ROT47 by hand: ~ (126) -> 79 O, ! (33) -> 80 P"
+  },
+  {
+   "id": "e-sub-keyword-repeats",
+   "kind": "edge",
+   "title": "a key word with repeated letters keeps first occurrences",
+   "args": {
+    "input": "abc",
+    "cipher": "substitution",
+    "key": "BALLOON"
+   },
+   "expect": {
+    "text": "bal",
+    "data": {
+     "alphabet": {
+      "cipher": "BALONCDEFGHIJKMPQRSTUVWXYZ"
+     }
+    }
+   },
+   "source": "keyword alphabet by hand"
+  },
+  {
+   "id": "b-sub-dup-26",
+   "kind": "breaking",
+   "title": "26 letters with one repeated",
+   "args": {
+    "input": "abc",
+    "cipher": "substitution",
+    "key": "ABCDEFGHIJKLMNOPQRSTUVWXYA"
+   },
+   "expect": {
+    "error": "exactly once"
+   }
+  },
+  {
+   "id": "b-sub-no-key",
+   "kind": "breaking",
+   "title": "substitution with no key",
+   "args": {
+    "input": "abc",
+    "cipher": "substitution"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-sub-digit-key",
+   "kind": "breaking",
+   "title": "substitution key of digits only",
+   "args": {
+    "input": "abc",
+    "cipher": "substitution",
+    "key": "1234"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "one million characters",
+   "args": {
+    "input": {
+     "repeat": "Hello World ",
+     "times": 90000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

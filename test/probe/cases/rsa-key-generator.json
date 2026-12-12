@@ -1,0 +1,122 @@
+{
+ "tool": "rsa-key-generator",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Generated keys were checked by hand with openssl pkey -check, public/private match and an openssl sign/verify round trip; the cases check the DER prefixes.",
+ "cases": [
+  {
+   "id": "n-2048",
+   "kind": "normal",
+   "title": "2048-bit key: PKCS#8 + SPKI, exponent 65537",
+   "args": {
+    "bits": 2048
+   },
+   "expect": {
+    "matches": "-----BEGIN PRIVATE KEY-----\\nMIIE[A-Za-z0-9+/=\\n]+-----END PRIVATE KEY-----[\\s\\S]*-----BEGIN PUBLIC KEY-----\\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA[A-Za-z0-9+/=\\n]+-----END PUBLIC KEY-----\\s*$",
+    "data": {
+     "algorithm": "RSA 2048",
+     "privateKeyFormat": "PKCS#8 PEM",
+     "publicKeyFormat": "SPKI PEM"
+    }
+   },
+   "source": "DER prefix from openssl genpkey | openssl pkey -pubout; generated keys checked manually with openssl pkey -check and a sign/verify round trip"
+  },
+  {
+   "id": "n-3072-default",
+   "kind": "normal",
+   "title": "default 3072 bits",
+   "args": {},
+   "expect": {
+    "matches": "-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA[A-Za-z0-9+/=\\n]+-----END PUBLIC KEY-----",
+    "data": {
+     "algorithm": "RSA 3072"
+    }
+   },
+   "source": "DER prefix from openssl genpkey | openssl pkey -pubout; generated keys checked manually with openssl pkey -check and a sign/verify round trip"
+  },
+  {
+   "id": "n-4096",
+   "kind": "normal",
+   "title": "4096 bits",
+   "args": {
+    "bits": 4096
+   },
+   "expect": {
+    "matches": "-----BEGIN PUBLIC KEY-----\\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA[A-Za-z0-9+/=\\n]+-----END PUBLIC KEY-----",
+    "data": {
+     "algorithm": "RSA 4096"
+    }
+   },
+   "source": "DER prefix from openssl genpkey | openssl pkey -pubout; generated keys checked manually with openssl pkey -check and a sign/verify round trip"
+  },
+  {
+   "id": "e-exponent",
+   "kind": "edge",
+   "title": "public key ends with exponent 65537 (02 03 01 00 01 = \"IDAQAB\")",
+   "args": {
+    "bits": 2048
+   },
+   "expect": {
+    "matches": "IDAQAB\\n-----END PUBLIC KEY-----"
+   },
+   "source": "DER INTEGER 65537 = 02 03 01 00 01 at the end of the SPKI"
+  },
+  {
+   "id": "e-string-bits",
+   "kind": "edge",
+   "title": "bits given as the string \"2048\"",
+   "args": {
+    "bits": "2048"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-lines-64",
+   "kind": "edge",
+   "title": "PEM body lines are at most 64 characters",
+   "args": {
+    "bits": 2048
+   },
+   "expect": {
+    "matches": "^(-----[A-Z ]+-----|[A-Za-z0-9+/=]{1,64})(\\n(-----[A-Z ]+-----|[A-Za-z0-9+/=]{1,64}))*\\n?$"
+   },
+   "source": "RFC 7468 section 2"
+  },
+  {
+   "id": "b-1024",
+   "kind": "breaking",
+   "title": "1024 bits (too weak)",
+   "args": {
+    "bits": 1024
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-2000",
+   "kind": "breaking",
+   "title": "2000 bits (not offered)",
+   "args": {
+    "bits": 2000
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "65536 bits",
+   "args": {
+    "bits": 65536
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative bits",
+   "args": {
+    "bits": -2048
+   },
+   "outcome": "refused"
+  }
+ ]
+}

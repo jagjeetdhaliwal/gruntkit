@@ -1,0 +1,138 @@
+{
+ "tool": "key-pair-generator",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Generated keys (Ed25519, P-384, RSA 4096) were checked by hand with openssl pkey -check, public/private match and an openssl sign/verify round trip.",
+ "cases": [
+  {
+   "id": "n-ed25519",
+   "kind": "normal",
+   "title": "Ed25519 default",
+   "args": {},
+   "expect": {
+    "matches": "-----BEGIN PRIVATE KEY-----\\nMC4CAQAwBQYDK2VwBCIEI[A-Za-z0-9+/=\\n]+-----END PRIVATE KEY-----\\n-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEA[A-Za-z0-9+/=\\n]+-----END PUBLIC KEY-----",
+    "data": {
+     "algorithm": "Ed25519",
+     "privateKeyFormat": "PKCS#8 PEM"
+    }
+   },
+   "source": "DER prefix from openssl genpkey | openssl pkey -pubout; generated keys checked manually with openssl pkey -check and a sign/verify round trip"
+  },
+  {
+   "id": "n-p256",
+   "kind": "normal",
+   "title": "ECDSA P-256",
+   "args": {
+    "type": "ecdsa"
+   },
+   "expect": {
+    "matches": "-----BEGIN PRIVATE KEY-----\\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg[A-Za-z0-9+/=\\n]+-----END PRIVATE KEY-----\\n-----BEGIN PUBLIC KEY-----\\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE[A-Za-z0-9+/=\\n]+-----END PUBLIC KEY-----",
+    "data": {
+     "algorithm": "ECDSA P-256"
+    }
+   },
+   "source": "DER prefix from openssl genpkey | openssl pkey -pubout; generated keys checked manually with openssl pkey -check and a sign/verify round trip"
+  },
+  {
+   "id": "n-p384",
+   "kind": "normal",
+   "title": "ECDSA P-384",
+   "args": {
+    "type": "ecdsa",
+    "curve": "P-384"
+   },
+   "expect": {
+    "matches": "-----BEGIN PUBLIC KEY-----\\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE[A-Za-z0-9+/=\\n]+-----END PUBLIC KEY-----",
+    "data": {
+     "algorithm": "ECDSA P-384"
+    }
+   },
+   "source": "DER prefix from openssl genpkey | openssl pkey -pubout; generated keys checked manually with openssl pkey -check and a sign/verify round trip"
+  },
+  {
+   "id": "n-rsa",
+   "kind": "normal",
+   "title": "RSA 2048",
+   "args": {
+    "type": "rsa",
+    "bits": 2048
+   },
+   "expect": {
+    "matches": "-----BEGIN PUBLIC KEY-----\\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA[A-Za-z0-9+/=\\n]+-----END PUBLIC KEY-----",
+    "data": {
+     "algorithm": "RSA 2048"
+    }
+   },
+   "source": "DER prefix from openssl genpkey | openssl pkey -pubout; generated keys checked manually with openssl pkey -check and a sign/verify round trip"
+  },
+  {
+   "id": "e-curve-ignored",
+   "kind": "edge",
+   "title": "curve is ignored for Ed25519",
+   "args": {
+    "type": "ed25519",
+    "curve": "P-384"
+   },
+   "expect": {
+    "data": {
+     "algorithm": "Ed25519"
+    }
+   },
+   "source": "description: ignored for other types"
+  },
+  {
+   "id": "e-bits-ignored",
+   "kind": "edge",
+   "title": "odd bits ignored for ECDSA",
+   "args": {
+    "type": "ecdsa",
+    "bits": 1
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-rsa-4096",
+   "kind": "edge",
+   "title": "RSA 4096",
+   "args": {
+    "type": "rsa",
+    "bits": 4096
+   },
+   "expect": {
+    "data": {
+     "algorithm": "RSA 4096"
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "b-rsa-512",
+   "kind": "breaking",
+   "title": "RSA 512",
+   "args": {
+    "type": "rsa",
+    "bits": 512
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-curve",
+   "kind": "breaking",
+   "title": "unknown curve",
+   "args": {
+    "type": "ecdsa",
+    "curve": "P-521"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-type",
+   "kind": "breaking",
+   "title": "unknown type",
+   "args": {
+    "type": "dsa"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

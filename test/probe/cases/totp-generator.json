@@ -1,0 +1,208 @@
+{
+ "tool": "totp-generator",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-sha1-59",
+   "kind": "normal",
+   "title": "SHA-1 at T=59",
+   "args": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 59,
+    "digits": 8
+   },
+   "expect": {
+    "text": "94287082",
+    "data": {
+     "counter": 1
+    }
+   },
+   "source": "RFC 6238 Appendix B test vectors (recomputed with python3 hmac)"
+  },
+  {
+   "id": "n-sha1-1111111109",
+   "kind": "normal",
+   "title": "SHA-1 at 1111111109",
+   "args": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 1111111109,
+    "digits": 8
+   },
+   "expect": {
+    "text": "07081804"
+   },
+   "source": "RFC 6238 Appendix B test vectors (recomputed with python3 hmac)"
+  },
+  {
+   "id": "n-sha256",
+   "kind": "normal",
+   "title": "SHA-256 at 1111111111",
+   "args": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA====",
+    "time": 1111111111,
+    "digits": 8,
+    "algorithm": "SHA-256"
+   },
+   "expect": {
+    "text": "67062674"
+   },
+   "source": "RFC 6238 Appendix B test vectors (recomputed with python3 hmac)"
+  },
+  {
+   "id": "n-sha512",
+   "kind": "normal",
+   "title": "SHA-512 at 1234567890",
+   "args": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA=",
+    "time": 1234567890,
+    "digits": 8,
+    "algorithm": "SHA-512"
+   },
+   "expect": {
+    "text": "93441116"
+   },
+   "source": "RFC 6238 Appendix B test vectors (recomputed with python3 hmac)"
+  },
+  {
+   "id": "n-hex-secret",
+   "kind": "normal",
+   "title": "hex secret, 6 digits, 2000000000",
+   "args": {
+    "secret": "3132333435363738393031323334353637383930",
+    "secretFormat": "hex",
+    "time": 2000000000
+   },
+   "expect": {
+    "text": "279037"
+   },
+   "source": "RFC 6238 Appendix B test vectors (recomputed with python3 hmac) (last 6 of 69279037)"
+  },
+  {
+   "id": "e-far-future",
+   "kind": "edge",
+   "title": "T=20000000000 (counter beyond 32 bits)",
+   "args": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 20000000000,
+    "digits": 8
+   },
+   "expect": {
+    "text": "65353130"
+   },
+   "source": "RFC 6238 Appendix B test vectors (recomputed with python3 hmac)"
+  },
+  {
+   "id": "e-lowercase-spaces",
+   "kind": "edge",
+   "title": "lower-case secret with spaces, as apps show it",
+   "args": {
+    "secret": "jbsw y3dp ehpk 3pxp",
+    "time": 1700000000
+   },
+   "expect": {
+    "text": "324550"
+   },
+   "source": "python3 hmac over base32 JBSWY3DPEHPK3PXP"
+  },
+  {
+   "id": "e-time-0",
+   "kind": "edge",
+   "title": "time 0 gives counter 0 and leading zeros kept",
+   "args": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 0
+   },
+   "expect": {
+    "text": "755224",
+    "data": {
+     "counter": 0
+    }
+   },
+   "source": "RFC 4226 Appendix D HOTP count 0 = 755224"
+  },
+  {
+   "id": "e-period-60",
+   "kind": "edge",
+   "title": "period 60 at T=59 is counter 0",
+   "args": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 59,
+    "period": 60
+   },
+   "expect": {
+    "text": "755224",
+    "data": {
+     "counter": 0,
+     "secondsRemaining": 1
+    }
+   },
+   "source": "RFC 4226 HOTP count 0"
+  },
+  {
+   "id": "e-boundary",
+   "kind": "edge",
+   "title": "T=1111111111 with 8 digits",
+   "args": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 1111111111,
+    "digits": 8
+   },
+   "expect": {
+    "text": "14050471"
+   },
+   "source": "RFC 6238 Appendix B test vectors (recomputed with python3 hmac)"
+  },
+  {
+   "id": "b-bad-base32",
+   "kind": "breaking",
+   "title": "secret with characters outside Base32",
+   "args": {
+    "secret": "ABC1890!",
+    "time": 59
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-digits-9",
+   "kind": "breaking",
+   "title": "digits 9",
+   "args": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 59,
+    "digits": 9
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-period-0",
+   "kind": "breaking",
+   "title": "period 0",
+   "args": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 59,
+    "period": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-time",
+   "kind": "breaking",
+   "title": "negative time",
+   "args": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": -30
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty secret",
+   "args": {
+    "secret": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,177 @@
+{
+ "tool": "decrypt-text",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-known",
+   "kind": "normal",
+   "title": "decrypt an independently made message (1000 rounds)",
+   "args": {
+    "input": "gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.v26ls0yZiMM3gvUXjrQMEhmNuW1gIszVJmS8s60",
+    "password": "correct horse"
+   },
+   "expect": {
+    "text": "Hello, world!"
+   },
+   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV"
+  },
+  {
+   "id": "n-600k",
+   "kind": "normal",
+   "title": "decrypt with the default 600,000 rounds",
+   "args": {
+    "input": "gkenc1.600000.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.tPskODx443s55jE4QvEwgJUKc8HOL_Imb793FH_T",
+    "password": "hunter2"
+   },
+   "expect": {
+    "text": "Attack at dawn"
+   },
+   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV"
+  },
+  {
+   "id": "n-unicode",
+   "kind": "normal",
+   "title": "Unicode text, CRLF and a Unicode password",
+   "args": {
+    "input": "gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.SIF0WkK0LrM1RhOMpgFNxG5vXCx4Lop67Vlk1kRU0ePJ3fPy3ewpoPvJZXGV",
+    "password": "pässwörd 🔑"
+   },
+   "expect": {
+    "text": "héllo 🌍 مرحبا\r\nline2"
+   },
+   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV"
+  },
+  {
+   "id": "n-surrounding-space",
+   "kind": "normal",
+   "title": "message with surrounding whitespace and newline",
+   "args": {
+    "input": "  gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.v26ls0yZiMM3gvUXjrQMEhmNuW1gIszVJmS8s60\n",
+    "password": "correct horse"
+   },
+   "expect": {
+    "text": "Hello, world!"
+   },
+   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV"
+  },
+  {
+   "id": "e-empty-plain",
+   "kind": "edge",
+   "title": "an empty plaintext",
+   "args": {
+    "input": "gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.jjfLHYcm6Wm481_lS61jhg",
+    "password": "pw"
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV"
+  },
+  {
+   "id": "e-empty-password",
+   "kind": "edge",
+   "title": "message made with an empty password",
+   "args": {
+    "input": "gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.8Bol3chcrlK3NT52Q36mrLoxJkF9wA",
+    "password": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-binary-plain",
+   "kind": "edge",
+   "title": "decrypts but the content is not UTF-8",
+   "args": {
+    "input": "gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.pOZG9ori5NGHN9u-lA3SvMGpug",
+    "password": "pw"
+   },
+   "expect": {
+    "error": "not UTF-8"
+   },
+   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV"
+  },
+  {
+   "id": "b-wrong-password",
+   "kind": "breaking",
+   "title": "wrong password",
+   "args": {
+    "input": "gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.v26ls0yZiMM3gvUXjrQMEhmNuW1gIszVJmS8s60",
+    "password": "correct horsE"
+   },
+   "expect": {
+    "error": "password is wrong"
+   },
+   "source": "AES-GCM tag check"
+  },
+  {
+   "id": "b-tampered",
+   "kind": "breaking",
+   "title": "one ciphertext bit flipped",
+   "args": {
+    "input": "gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.vm6ls0yZiMM3gvUXjrQMEhmNuW1gIszVJmS8s60",
+    "password": "correct horse"
+   },
+   "expect": {
+    "error": "Decryption failed"
+   },
+   "source": "AES-GCM tag check"
+  },
+  {
+   "id": "b-rounds-changed",
+   "kind": "breaking",
+   "title": "round count edited (authenticated as AAD)",
+   "args": {
+    "input": "gkenc1.1001.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.v26ls0yZiMM3gvUXjrQMEhmNuW1gIszVJmS8s60",
+    "password": "correct horse"
+   },
+   "expect": {
+    "error": "Decryption failed"
+   },
+   "source": "header is the AAD"
+  },
+  {
+   "id": "b-not-gkenc",
+   "kind": "breaking",
+   "title": "not a gkenc1 message",
+   "args": {
+    "input": "U2FsdGVkX1+abc",
+    "password": "pw"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-max-rounds",
+   "kind": "breaking",
+   "title": "9,999,999 rounds with a garbage body (cost of an attacker-chosen round count)",
+   "args": {
+    "input": "gkenc1.9999999.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.AAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "password": "pw"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-too-many-rounds",
+   "kind": "breaking",
+   "title": "10,000,001 rounds",
+   "args": {
+    "input": "gkenc1.10000001.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.v26ls0yZiMM3gvUXjrQMEhmNuW1gIszVJmS8s60",
+    "password": "pw"
+   },
+   "expect": {
+    "error": "refused"
+   },
+   "source": "documented cap 10,000,000"
+  },
+  {
+   "id": "b-short-iv",
+   "kind": "breaking",
+   "title": "an IV of 8 bytes",
+   "args": {
+    "input": "gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqc.v26ls0yZiMM3gvUXjrQMEhmNuW1gIszVJmS8s60",
+    "password": "correct horse"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

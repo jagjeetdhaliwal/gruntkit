@@ -1,0 +1,168 @@
+{
+ "tool": "hash-sha256",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-abc",
+   "kind": "normal",
+   "title": "\"abc\"",
+   "args": {
+    "input": "abc"
+   },
+   "expect": {
+    "text": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+   },
+   "source": "FIPS 180-2 B.1 \"abc\" test vector; python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "n-fox",
+   "kind": "normal",
+   "title": "the quick brown fox",
+   "args": {
+    "input": "The quick brown fox jumps over the lazy dog"
+   },
+   "expect": {
+    "text": "d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592"
+   },
+   "source": "Wikipedia published digest; python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "n-two-block",
+   "kind": "normal",
+   "title": "448-bit message",
+   "args": {
+    "input": "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+   },
+   "expect": {
+    "text": "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+   },
+   "source": "FIPS 180-2 B.1 two-block test vector; python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "n-data",
+   "kind": "normal",
+   "title": "data.hex matches text",
+   "args": {
+    "input": "abc"
+   },
+   "expect": {
+    "data": {
+     "hex": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    }
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty string",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "source": "FIPS 180-2 B.1 empty-message digest; python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "UTF-8 multibyte and emoji",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83c\udf89"
+   },
+   "expect": {
+    "text": "88887bb90756341fffb0054b79689cf2cbf38d266b236ec83e657a03d284fd28"
+   },
+   "source": "python3 hashlib (OpenSSL) over the UTF-8 bytes"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF line endings are kept, not normalised",
+   "args": {
+    "input": "line1\r\nline2\r\n"
+   },
+   "expect": {
+    "text": "4ad3ef64dfb83f7a8f789bce6f30cc1f8d18491b14db4c875309b150d2a7d213"
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "e-trailing-newline",
+   "kind": "edge",
+   "title": "a trailing newline is part of the input",
+   "args": {
+    "input": "abc\n"
+   },
+   "expect": {
+    "text": "edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb"
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "e-bom",
+   "kind": "edge",
+   "title": "a leading byte-order mark is hashed, not stripped",
+   "args": {
+    "input": "\ufeffabc"
+   },
+   "expect": {
+    "text": "1c28dc3f1f804a1ad9c9b4b4cf5e2658d16ad4ed08e3020d04a8d2865018947c"
+   },
+   "source": "python3 hashlib (OpenSSL) over EF BB BF 61 62 63"
+  },
+  {
+   "id": "e-nul",
+   "kind": "edge",
+   "title": "NUL characters",
+   "args": {
+    "input": "a\u0000b"
+   },
+   "expect": {
+    "text": "59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138"
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "b-million-a",
+   "kind": "breaking",
+   "title": "one million \"a\" (FIPS long-message vector)",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 1000000
+    }
+   },
+   "expect": {
+    "text": "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
+   },
+   "source": "FIPS 180-2 B.1 million-a vector; python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate (not valid UTF-8)",
+   "args": {
+    "input": "a\ud800b"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-20mb",
+   "kind": "breaking",
+   "title": "20 million characters",
+   "args": {
+    "input": {
+     "repeat": "abcdefghij",
+     "times": 2000000
+    }
+   },
+   "expect": {
+    "text": "39d3080e1010de41037d8ff3d2fefc2e62a4aa3e8d17f96acc31061cda744496"
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  }
+ ]
+}

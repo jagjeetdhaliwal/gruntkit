@@ -1,0 +1,189 @@
+{
+ "tool": "encrypt-file",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Output is random, so only sizes and the header are checked here; a tool-made .gkenc was decrypted by an independent node:crypto implementation in a manual round trip. decrypt-file cases use files made by that implementation.",
+ "cases": [
+  {
+   "id": "n-text-file",
+   "kind": "normal",
+   "title": "a small text file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "hello.txt",
+      "text": "hello\n"
+     }
+    },
+    "password": "pw 1"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    },
+    "data": {
+     "name": "hello.txt.gkenc",
+     "size": 62,
+     "originalSize": 6,
+     "iterations": 600000
+    }
+   },
+   "source": "format: 40-byte header + data + 16-byte tag; tool output decrypted with the independent node:crypto implementation"
+  },
+  {
+   "id": "n-header",
+   "kind": "normal",
+   "title": "output starts with the GKENCF1 magic",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.bin",
+      "hex": "00010203"
+     }
+    },
+    "password": "pw"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "GKENCF1"
+     ]
+    },
+    "data": {
+     "size": 60
+    }
+   },
+   "source": "documented header"
+  },
+  {
+   "id": "n-binary-1mb",
+   "kind": "normal",
+   "title": "1 MB of random bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.bin",
+      "random": 1000000,
+      "seed": 3
+     }
+    },
+    "password": "pw"
+   },
+   "expect": {
+    "data": {
+     "size": 1000056,
+     "originalSize": 1000000
+    }
+   },
+   "source": "format"
+  },
+  {
+   "id": "e-empty-file",
+   "kind": "edge",
+   "title": "empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.txt",
+      "text": ""
+     }
+    },
+    "password": "pw"
+   },
+   "expect": {
+    "data": {
+     "size": 56
+    }
+   },
+   "source": "format"
+  },
+  {
+   "id": "e-unicode-name",
+   "kind": "edge",
+   "title": "file name with accents and spaces",
+   "args": {
+    "input": {
+     "file": {
+      "name": "résumé final.pdf",
+      "text": "x"
+     }
+    },
+    "password": "pw"
+   },
+   "expect": {
+    "data": {
+     "name": "résumé final.pdf.gkenc"
+    }
+   },
+   "source": "description: returns <name>.gkenc"
+  },
+  {
+   "id": "e-no-extension",
+   "kind": "edge",
+   "title": "file with no extension",
+   "args": {
+    "input": {
+     "file": {
+      "name": "README",
+      "text": "x"
+     }
+    },
+    "password": "pw"
+   },
+   "expect": {
+    "data": {
+     "name": "README.gkenc"
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "b-empty-password",
+   "kind": "breaking",
+   "title": "empty password",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.txt",
+      "text": "x"
+     }
+    },
+    "password": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-already-encrypted",
+   "kind": "breaking",
+   "title": "encrypting a .gkenc file again",
+   "args": {
+    "input": {
+     "file": {
+      "name": "hello.txt.gkenc",
+      "base64": "R0tFTkNGMQAAAAPoAAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqq79upbNMmYjSMZz8UqWujpORvVL66uMRwE0xfEvK"
+     }
+    },
+    "password": "pw"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-50mb",
+   "kind": "breaking",
+   "title": "a 50 MB file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "big.bin",
+      "random": 50000000,
+      "seed": 1
+     }
+    },
+    "password": "pw"
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  }
+ ]
+}

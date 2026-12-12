@@ -1,0 +1,326 @@
+{
+ "tool": "sha256sums",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Open bug: a PGP clear-signed list is documented as readable, but only the ----- lines and \"Hash:\" are skipped; the Base64 signature body and the =CRC line are then refused as \"not a checksum line\" (case e-pgp-signed). The CLI also prints an uncaught EACCES stack when the output folder (beside the input) is not writable, e.g. /etc/hosts.",
+ "cases": [
+  {
+   "id": "n-create",
+   "kind": "normal",
+   "title": "create a SHA256SUMS list",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     },
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03  hello.txt",
+     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  abc.txt"
+    ]
+   },
+   "source": "shasum -a 256"
+  },
+  {
+   "id": "n-create-bsd",
+   "kind": "normal",
+   "title": "BSD style",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "style": "bsd"
+   },
+   "expect": {
+    "contains": [
+     "SHA256 (abc.txt) = ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    ]
+   },
+   "source": "shasum -a 256 --tag"
+  },
+  {
+   "id": "n-create-md5",
+   "kind": "normal",
+   "title": "MD5SUMS",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "algorithm": "MD5"
+   },
+   "expect": {
+    "contains": [
+     "900150983cd24fb0d6963f7d28e17f72  abc.txt"
+    ]
+   },
+   "source": "md5sum layout, RFC 1321 vector"
+  },
+  {
+   "id": "n-verify-ok",
+   "kind": "normal",
+   "title": "verify a matching list",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     },
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "mode": "verify",
+    "sums": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03  hello.txt\nba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  abc.txt\n"
+   },
+   "expect": {
+    "contains": [
+     "hello.txt",
+     "abc.txt"
+    ],
+    "data": {
+     "ok": 2
+    }
+   },
+   "source": "shasum -a 256 -c"
+  },
+  {
+   "id": "n-verify-fail",
+   "kind": "normal",
+   "title": "one file does not match",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello!\n"
+      }
+     }
+    ],
+    "mode": "verify",
+    "sums": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03  hello.txt\n"
+   },
+   "expect": {
+    "contains": [
+     "FAIL"
+    ]
+   },
+   "source": "content changed"
+  },
+  {
+   "id": "e-verify-bsd-sha512",
+   "kind": "edge",
+   "title": "verify BSD-style SHA512 line",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "mode": "verify",
+    "sums": "SHA512 (abc.txt) = ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
+   },
+   "expect": {
+    "contains": [
+     "abc.txt"
+    ],
+    "data": {
+     "ok": 1
+    }
+   },
+   "source": "shasum -a 512 --tag"
+  },
+  {
+   "id": "e-verify-binary-marker",
+   "kind": "edge",
+   "title": "GNU binary marker \"*\" and CRLF line ending",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "mode": "verify",
+    "sums": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad *abc.txt\r\n"
+   },
+   "expect": {
+    "data": {
+     "ok": 1
+    }
+   },
+   "source": "GNU coreutils sha256sum binary-mode format"
+  },
+  {
+   "id": "e-verify-missing",
+   "kind": "edge",
+   "title": "list names a file not given",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "mode": "verify",
+    "sums": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  abc.txt\n5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03  gone.txt\n"
+   },
+   "expect": {
+    "contains": [
+     "not given"
+    ]
+   },
+   "source": "by construction"
+  },
+  {
+   "id": "e-verify-upper",
+   "kind": "edge",
+   "title": "upper-case hash in the list",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "mode": "verify",
+    "sums": "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD  abc.txt"
+   },
+   "expect": {
+    "data": {
+     "ok": 1
+    }
+   },
+   "source": "hex is case-insensitive"
+  },
+  {
+   "id": "e-pgp-signed",
+   "kind": "edge",
+   "title": "PGP clear-signed list with a real-shaped signature body (documented: \"A PGP-signed list is read too\")",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "mode": "verify",
+    "sums": "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\nba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  abc.txt\n-----BEGIN PGP SIGNATURE-----\n\niHUEARYKAB0WIQRhVxgJm2Jb0RkS4F7nB0J8aZqLHAUCZ2kAAAAKCRDnB0J8aZqL\nHFi0AQDxyz0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOP\n=Xb3c\n-----END PGP SIGNATURE-----\n"
+   },
+   "expect": {
+    "data": {
+     "ok": 1
+    }
+   },
+   "source": "RFC 4880 cleartext framework"
+  },
+  {
+   "id": "b-bad-length",
+   "kind": "breaking",
+   "title": "checksum of an unknown length",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "mode": "verify",
+    "sums": "deadbeef  abc.txt"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty-sums",
+   "kind": "breaking",
+   "title": "verify with no list",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "mode": "verify",
+    "sums": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "a list that is not a checksum list",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "mode": "verify",
+    "sums": "<html><body>404</body></html>"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-path-traversal",
+   "kind": "breaking",
+   "title": "list entry with a path",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "mode": "verify",
+    "sums": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  ../../etc/abc.txt"
+   },
+   "outcome": "either"
+  }
+ ]
+}

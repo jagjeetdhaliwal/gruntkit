@@ -1,0 +1,228 @@
+{
+ "tool": "enigma-machine",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-bdzgo",
+   "kind": "normal",
+   "title": "the standard AAAAA test",
+   "args": {
+    "input": "AAAAA"
+   },
+   "expect": {
+    "text": "BDZGO",
+    "data": {
+     "finalPositions": "AAF"
+    }
+   },
+   "source": "Widely published Enigma I test vector (I II III, UKW B, AAA/AAA)"
+  },
+  {
+   "id": "n-hello-ungrouped",
+   "kind": "normal",
+   "title": "HELLOWORLD without groups",
+   "args": {
+    "input": "HELLO WORLD",
+    "grouping": false
+   },
+   "expect": {
+    "text": "ILBDAAMTAZ"
+   },
+   "source": "python3 Enigma implementation (scratch enigma.py), cross-checked: AAAAA -> BDZGO is the standard I/II/III B AAA test"
+  },
+  {
+   "id": "n-plugboard-rings",
+   "kind": "normal",
+   "title": "rings, positions and ten plugs",
+   "args": {
+    "input": "THEQUICKBROWNFOX",
+    "rotors": "II IV V",
+    "rings": "BUL",
+    "positions": "BLA",
+    "plugboard": "AV BS CG DL FU HZ IN KM OW RX",
+    "grouping": false
+   },
+   "expect": {
+    "text": "NIBAJBTJDJGUHGVU",
+    "data": {
+     "finalPositions": "BLQ"
+    }
+   },
+   "source": "python3 Enigma implementation (scratch enigma.py), cross-checked: AAAAA -> BDZGO is the standard I/II/III B AAA test"
+  },
+  {
+   "id": "n-reciprocal",
+   "kind": "normal",
+   "title": "deciphering is enciphering",
+   "args": {
+    "input": "NIBAJBTJDJGUHGVU",
+    "rotors": "II IV V",
+    "rings": "BUL",
+    "positions": "BLA",
+    "plugboard": "AV BS CG DL FU HZ IN KM OW RX",
+    "grouping": false
+   },
+   "expect": {
+    "text": "THEQUICKBROWNFOX"
+   },
+   "source": "Enigma is reciprocal"
+  },
+  {
+   "id": "e-double-step",
+   "kind": "edge",
+   "title": "middle-rotor double step from ADU",
+   "args": {
+    "input": "AAA",
+    "positions": "ADU",
+    "grouping": false
+   },
+   "expect": {
+    "text": "EQI",
+    "data": {
+     "finalPositions": "BFX"
+    }
+   },
+   "source": "Wikipedia \"Enigma rotor details\" double-stepping: ADU -> ADV, AEW, BFX"
+  },
+  {
+   "id": "e-m3-two-notch",
+   "kind": "edge",
+   "title": "M3 rotors VI VII VIII with two notches, reflector C",
+   "args": {
+    "input": "AAAAAAAAAA",
+    "model": "M3",
+    "rotors": "VI VII VIII",
+    "reflector": "C",
+    "rings": "ZZZ",
+    "positions": "MZZ",
+    "grouping": false
+   },
+   "expect": {
+    "text": "SJWNJYUZLJ",
+    "data": {
+     "finalPositions": "NAJ"
+    }
+   },
+   "source": "python3 Enigma implementation (scratch enigma.py), cross-checked: AAAAA -> BDZGO is the standard I/II/III B AAA test"
+  },
+  {
+   "id": "e-m4-compat",
+   "kind": "edge",
+   "title": "M4 with Beta at A and B-thin equals M3 with B",
+   "args": {
+    "input": "HELLOWORLD",
+    "model": "M4",
+    "rotors": "Beta I II III",
+    "reflector": "B-thin",
+    "rings": "AAAA",
+    "positions": "AAAA",
+    "grouping": false
+   },
+   "expect": {
+    "text": "ILBDAAMTAZ"
+   },
+   "source": "Known M4 backward compatibility (Beta/B-thin at A = UKW B)"
+  },
+  {
+   "id": "e-m4-gamma",
+   "kind": "edge",
+   "title": "M4 Gamma VIII VI V, C-thin",
+   "args": {
+    "input": "ATTACKATDAWN",
+    "model": "M4",
+    "rotors": "Gamma VIII VI V",
+    "reflector": "C-thin",
+    "rings": "AEPF",
+    "positions": "ZXYW",
+    "grouping": false
+   },
+   "expect": {
+    "text": "NAHZMNEHTMSV"
+   },
+   "source": "python3 Enigma implementation (scratch enigma.py), cross-checked: AAAAA -> BDZGO is the standard I/II/III B AAA test"
+  },
+  {
+   "id": "e-numeric-rings",
+   "kind": "edge",
+   "title": "rings as numbers 2 21 12 = BUL",
+   "args": {
+    "input": "THEQUICKBROWNFOX",
+    "rotors": "II IV V",
+    "rings": "2 21 12",
+    "positions": "BLA",
+    "plugboard": "AV BS CG DL FU HZ IN KM OW RX",
+    "grouping": false
+   },
+   "expect": {
+    "text": "NIBAJBTJDJGUHGVU"
+   },
+   "source": "python3 Enigma implementation (scratch enigma.py), cross-checked: AAAAA -> BDZGO is the standard I/II/III B AAA test"
+  },
+  {
+   "id": "e-no-letters",
+   "kind": "edge",
+   "title": "input with no letters",
+   "args": {
+    "input": "123 !?"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-repeat-rotor",
+   "kind": "breaking",
+   "title": "same rotor twice",
+   "args": {
+    "input": "HELLO",
+    "rotors": "I I III"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-plug-twice",
+   "kind": "breaking",
+   "title": "a letter plugged twice",
+   "args": {
+    "input": "HELLO",
+    "plugboard": "AB AC"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-self-plug",
+   "kind": "breaking",
+   "title": "a letter plugged to itself",
+   "args": {
+    "input": "HELLO",
+    "plugboard": "AA"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-m4-wrong-reflector",
+   "kind": "breaking",
+   "title": "M4 with a thick reflector",
+   "args": {
+    "input": "HELLO",
+    "model": "M4",
+    "rotors": "Beta II IV I",
+    "reflector": "B",
+    "rings": "AAAA",
+    "positions": "AAAA"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "200,000 letters",
+   "args": {
+    "input": {
+     "repeat": "A",
+     "times": 200000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

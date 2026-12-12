@@ -1,0 +1,201 @@
+{
+ "tool": "pgp-verify",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Signatures made with GnuPG 2.4.9; a tool-made clear-signed message was accepted by gpg --verify in a manual round trip.",
+ "cases": [
+  {
+   "id": "n-clearsigned",
+   "kind": "normal",
+   "title": "gpg --clearsign",
+   "args": {
+    "input": "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\nRelease notes\nline 2\n-----BEGIN PGP SIGNATURE-----\n\niIYEARYKAC4WIQQFXUS5n3VOhRe+VV8kysJNuY6JcwUCax18jRAcYm9iQGV4YW1w\nbGUuY29tAAoJECTKwk25jolzPzEA/0Eu2GPOXTuV4Y7ArdKkzWNb/I+pgtAEGnUn\neS4bicg0AQCI7J0G70YYoK8TffFF/j2VdopCW90BfcMqTt9/rRTrDA==\n=nX12\n-----END PGP SIGNATURE-----\n",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "contains": [
+     "Good signature from Bob Tester <bob@example.com>"
+    ],
+    "data": {
+     "valid": true
+    }
+   },
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME"
+  },
+  {
+   "id": "n-detached",
+   "kind": "normal",
+   "title": "gpg --detach-sign with the exact text (trailing newline included)",
+   "args": {
+    "input": "Release notes\nline 2\n",
+    "signature": "-----BEGIN PGP SIGNATURE-----\n\niIYEABYKAC4WIQQFXUS5n3VOhRe+VV8kysJNuY6JcwUCax18jRAcYm9iQGV4YW1w\nbGUuY29tAAoJECTKwk25jolzs1MBAKp+bJ8Je8B7qQ3LlWwnaJ0JP/5IJYswmlaF\ncEZ458YRAQDZrswpvBw8KCxv5kr4+oUsGmQMSeWgpDQxIR+NblEeCw==\n=RHai\n-----END PGP SIGNATURE-----\n",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "data": {
+     "valid": true
+    }
+   },
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME"
+  },
+  {
+   "id": "n-signed-message",
+   "kind": "normal",
+   "title": "gpg --sign (signed message)",
+   "args": {
+    "input": "-----BEGIN PGP MESSAGE-----\n\nowGbwMvMwCWmcuqQ786+zmLGNUpJ7EWpOXolFSXZsjW9Qak5qYnFqQp5+SWpxVw5\nmXmpCkZcHW0sDGJcDHpiiiyssS4755f6tYrvC42HmcHKBNIpIJOUn+SQWpGYW5CT\nqpecn8vAxSkAU7I5mJFhVV3OfM7qA9UreU9PzVHPmMtp/89DtdtgVlhrgVvF82OC\njAw3153R3CNjo6GT/8zrx69WHakUHs+nC5aYGCrK9+YFynEDAA==\n=do3M\n-----END PGP MESSAGE-----\n",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "signedText": "Release notes\nline 2\n"
+    }
+   },
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME"
+  },
+  {
+   "id": "n-sign-cleartext",
+   "kind": "normal",
+   "title": "sign with a gpg key (gpg --verify accepted it in a manual round trip)",
+   "args": {
+    "action": "sign",
+    "input": "Signed by tool",
+    "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlFgEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZEAAQC6gQ117A8Yov9FmflKY1VowtF0b/za+rr0asv7qvbtKRONtBxCb2Ig\nVGVzdGVyIDxib2JAZXhhbXBsZS5jb20+iJMEExYKADsWIQQFXUS5n3VOhRe+VV8k\nysJNuY6JcwUCax18ggIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRAk\nysJNuY6JcyGeAP0bAuCk65x5p9myvrBm5ucI+g7RZD8euf7zvBIjuHABWwD/QEwN\nhWszyVDnMWH4SoTe4zfZ988FU3Pv33bYNZqaVAOcXQRrHXyDEgorBgEEAZdVAQUB\nAQdAAQAu6QwO0uEcaKClmdfK9YYfrr28wh68O/peOtQ23hADAQgHAAD/XGrOCES0\n4OG6HHCmQ/qijitvJOfhEWT+focVUm1gksARMYh4BBgWCgAgFiEEBV1EuZ91ToUX\nvlVfJMrCTbmOiXMFAmsdfIMCGwwACgkQJMrCTbmOiXNRlgEA2wVkMXTBLXyDdLOL\nL/u0O+I7Z1XCPBuw6S7+thPjgcgBALyrC7YGgHdfkDa59w825fHA3ioeCvcCsRNX\nPB3XdQEI\n=hTKm\n-----END PGP PRIVATE KEY BLOCK-----\n"
+   },
+   "expect": {
+    "matches": "^-----BEGIN PGP SIGNED MESSAGE-----\\nHash: SHA\\d+\\n\\nSigned by tool\\n-----BEGIN PGP SIGNATURE-----"
+   },
+   "source": "RFC 4880 section 7; checked with gpg --verify"
+  },
+  {
+   "id": "e-dash-escaped",
+   "kind": "edge",
+   "title": "clear-signed text with dash-escaped lines",
+   "args": {
+    "input": "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\n- - dash line\n- From here\n-----BEGIN PGP SIGNATURE-----\n\niIYEARYKAC4WIQQFXUS5n3VOhRe+VV8kysJNuY6JcwUCax18jRAcYm9iQGV4YW1w\nbGUuY29tAAoJECTKwk25jolzp3IBAPU74BITNF3sw6QzRRNeWpLBZd+C/bi5m7qx\nyqdDa3duAQC77OP/DnhxcOGgl+b5ybk3Blf9Ci+B2OndOl35dfveAw==\n=58pN\n-----END PGP SIGNATURE-----\n",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "signedText": "- dash line\nFrom here"
+    }
+   },
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME; RFC 4880 7.1 dash escaping"
+  },
+  {
+   "id": "e-sign-detached",
+   "kind": "edge",
+   "title": "detached signature with a passphrase-protected key",
+   "args": {
+    "action": "sign",
+    "input": "x",
+    "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\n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\n=Oykl\n-----END PGP PRIVATE KEY BLOCK-----\n",
+    "passphrase": "open sesame",
+    "format": "detached"
+   },
+   "expect": {
+    "matches": "^-----BEGIN PGP SIGNATURE-----"
+   },
+   "source": "RFC 4880"
+  },
+  {
+   "id": "e-detached-no-newline",
+   "kind": "edge",
+   "title": "detached signature but the text lost its final newline",
+   "args": {
+    "input": "Release notes\nline 2",
+    "signature": "-----BEGIN PGP SIGNATURE-----\n\niIYEABYKAC4WIQQFXUS5n3VOhRe+VV8kysJNuY6JcwUCax18jRAcYm9iQGV4YW1w\nbGUuY29tAAoJECTKwk25jolzs1MBAKp+bJ8Je8B7qQ3LlWwnaJ0JP/5IJYswmlaF\ncEZ458YRAQDZrswpvBw8KCxv5kr4+oUsGmQMSeWgpDQxIR+NblEeCw==\n=RHai\n-----END PGP SIGNATURE-----\n",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   },
+   "source": "binary-mode detached signature covers the exact bytes"
+  },
+  {
+   "id": "b-changed-text",
+   "kind": "breaking",
+   "title": "detached signature over different text",
+   "args": {
+    "input": "Release notes\nline 3\n",
+    "signature": "-----BEGIN PGP SIGNATURE-----\n\niIYEABYKAC4WIQQFXUS5n3VOhRe+VV8kysJNuY6JcwUCax18jRAcYm9iQGV4YW1w\nbGUuY29tAAoJECTKwk25jolzs1MBAKp+bJ8Je8B7qQ3LlWwnaJ0JP/5IJYswmlaF\ncEZ458YRAQDZrswpvBw8KCxv5kr4+oUsGmQMSeWgpDQxIR+NblEeCw==\n=RHai\n-----END PGP SIGNATURE-----\n",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "contains": [
+     "BAD"
+    ],
+    "data": {
+     "valid": false
+    }
+   },
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME"
+  },
+  {
+   "id": "b-wrong-key",
+   "kind": "breaking",
+   "title": "verified against someone else’s key",
+   "args": {
+    "input": "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\nRelease notes\nline 2\n-----BEGIN PGP SIGNATURE-----\n\niIYEARYKAC4WIQQFXUS5n3VOhRe+VV8kysJNuY6JcwUCax18jRAcYm9iQGV4YW1w\nbGUuY29tAAoJECTKwk25jolzPzEA/0Eu2GPOXTuV4Y7ArdKkzWNb/I+pgtAEGnUn\neS4bicg0AQCI7J0G70YYoK8TffFF/j2VdopCW90BfcMqTt9/rRTrDA==\n=nX12\n-----END PGP SIGNATURE-----\n",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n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\nspQd4SwPu3A0ZNCt\n=NUXK\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   },
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME"
+  },
+  {
+   "id": "b-tampered-clear",
+   "kind": "breaking",
+   "title": "clear-signed text edited after signing",
+   "args": {
+    "input": "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\nRelease notes\nline 9\n-----BEGIN PGP SIGNATURE-----\n\niIYEARYKAC4WIQQFXUS5n3VOhRe+VV8kysJNuY6JcwUCax18jRAcYm9iQGV4YW1w\nbGUuY29tAAoJECTKwk25jolzPzEA/0Eu2GPOXTuV4Y7ArdKkzWNb/I+pgtAEGnUn\neS4bicg0AQCI7J0G70YYoK8TffFF/j2VdopCW90BfcMqTt9/rRTrDA==\n=nX12\n-----END PGP SIGNATURE-----\n",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   },
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME"
+  },
+  {
+   "id": "b-no-key",
+   "kind": "breaking",
+   "title": "no public key",
+   "args": {
+    "input": "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\nRelease notes\nline 2\n-----BEGIN PGP SIGNATURE-----\n\niIYEARYKAC4WIQQFXUS5n3VOhRe+VV8kysJNuY6JcwUCax18jRAcYm9iQGV4YW1w\nbGUuY29tAAoJECTKwk25jolzPzEA/0Eu2GPOXTuV4Y7ArdKkzWNb/I+pgtAEGnUn\neS4bicg0AQCI7J0G70YYoK8TffFF/j2VdopCW90BfcMqTt9/rRTrDA==\n=nX12\n-----END PGP SIGNATURE-----\n"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-sign-wrong-pass",
+   "kind": "breaking",
+   "title": "sign with the wrong passphrase",
+   "args": {
+    "action": "sign",
+    "input": "x",
+    "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\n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\n=Oykl\n-----END PGP PRIVATE KEY BLOCK-----\n",
+    "passphrase": "nope"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-garbage-sig",
+   "kind": "breaking",
+   "title": "a signature block of garbage",
+   "args": {
+    "input": "abc",
+    "signature": "-----BEGIN PGP SIGNATURE-----\n\nAAAA\n-----END PGP SIGNATURE-----",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

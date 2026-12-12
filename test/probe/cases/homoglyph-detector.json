@@ -1,0 +1,202 @@
+{
+ "tool": "homoglyph-detector",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Open bugs: look-alike domains under a subdomain get a weaker verdict than the bare domain: login.pаypal.com is only SUSPICIOUS and the all-Cyrillic www.аррӏе.com only CAUTION (the same level as a genuine münchen.de), while pаypal.com and аррӏе.com are IMITATES (cases e-subdomain-imitation, e-www-whole-script). The ﬁ ligature is shown as sent to DNS as xn--le-1b1n.com, but UTS #46 / browsers map it to file.com (case e-ligature).",
+ "cases": [
+  {
+   "id": "n-cyrillic-a",
+   "kind": "normal",
+   "title": "Cyrillic а in paypal.com",
+   "args": {
+    "input": "pаypal.com"
+   },
+   "expect": {
+    "contains": [
+     "IMITATES paypal.com",
+     "xn--pypal-4ve.com",
+     "U+0430"
+    ]
+   },
+   "source": "Unicode confusables (UTS #39); Punycode from WHATWG URL in node (new URL().hostname)"
+  },
+  {
+   "id": "n-whole-script",
+   "kind": "normal",
+   "title": "all-Cyrillic apple.com via Punycode",
+   "args": {
+    "input": "xn--80ak6aa92e.com"
+   },
+   "expect": {
+    "contains": [
+     "IMITATES apple.com",
+     "U+04CF"
+    ]
+   },
+   "source": "Unicode confusables (UTS #39); Punycode from WHATWG URL in node (new URL().hostname) (the 2017 Xudong Zheng demo domain)"
+  },
+  {
+   "id": "n-email",
+   "kind": "normal",
+   "title": "email address at a look-alike gmail",
+   "args": {
+    "input": "user@gmаil.com"
+   },
+   "expect": {
+    "contains": [
+     "IMITATES gmail.com"
+    ]
+   },
+   "source": "Unicode confusables (UTS #39); Punycode from WHATWG URL in node (new URL().hostname)"
+  },
+  {
+   "id": "n-plain",
+   "kind": "normal",
+   "title": "genuine domain is plain",
+   "args": {
+    "input": "paypal.com"
+   },
+   "expect": {
+    "contains": [
+     "plain ASCII"
+    ]
+   },
+   "source": "ASCII only"
+  },
+  {
+   "id": "n-rn-m",
+   "kind": "normal",
+   "title": "rn for m",
+   "args": {
+    "input": "rnicrosoft.com"
+   },
+   "expect": {
+    "contains": [
+     "IMITATES microsoft.com"
+    ]
+   },
+   "source": "UTS #39 confusable rn -> m"
+  },
+  {
+   "id": "e-subdomain-imitation",
+   "kind": "edge",
+   "title": "look-alike paypal.com under a login. subdomain",
+   "args": {
+    "input": "login.pаypal.com"
+   },
+   "expect": {
+    "contains": [
+     "IMITATES paypal.com"
+    ]
+   },
+   "source": "registrable domain xn--pypal-4ve.com imitates paypal.com"
+  },
+  {
+   "id": "e-www-whole-script",
+   "kind": "edge",
+   "title": "all-Cyrillic apple.com with www.",
+   "args": {
+    "input": "www.аррӏе.com"
+   },
+   "expect": {
+    "contains": [
+     "IMITATES apple.com"
+    ]
+   },
+   "source": "same registrable domain as the n-whole-script case"
+  },
+  {
+   "id": "e-ligature",
+   "kind": "edge",
+   "title": "ﬁ ligature: browsers send file.com",
+   "args": {
+    "input": "ﬁle.com"
+   },
+   "expect": {
+    "contains": [
+     "as sent to DNS: file.com"
+    ]
+   },
+   "source": "UTS #46 maps U+FB01 to \"fi\"; node new URL(\"http://ﬁle.com\").hostname = file.com"
+  },
+  {
+   "id": "e-legit-idn",
+   "kind": "edge",
+   "title": "a genuine German IDN is not an imitation",
+   "args": {
+    "input": "münchen.de"
+   },
+   "expect": {
+    "contains": [
+     "xn--mnchen-3ya.de"
+    ]
+   },
+   "source": "WHATWG URL"
+  },
+  {
+   "id": "e-uppercase",
+   "kind": "edge",
+   "title": "upper-case genuine domain",
+   "args": {
+    "input": "PAYPAL.COM"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-url-path",
+   "kind": "edge",
+   "title": "a URL with a path and look-alike host",
+   "args": {
+    "input": "https://www.аpple.com/login?x=1"
+   },
+   "expect": {
+    "contains": [
+     "www.xn--pple-43d.com"
+    ]
+   },
+   "source": "WHATWG URL"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "only blank lines",
+   "args": {
+    "input": "\n\n   \n"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-punycode",
+   "kind": "breaking",
+   "title": "invalid Punycode label",
+   "args": {
+    "input": "xn--zz.com"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-many",
+   "kind": "breaking",
+   "title": "20,000 lines",
+   "args": {
+    "input": {
+     "repeat": "pаypal.com\n",
+     "times": 20000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge-label",
+   "kind": "breaking",
+   "title": "one 100,000-character label",
+   "args": {
+    "input": {
+     "repeat": "а",
+     "times": 100000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

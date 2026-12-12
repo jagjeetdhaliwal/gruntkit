@@ -1,0 +1,178 @@
+{
+ "tool": "passphrase-generator",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "six words with hyphens, 60 bits",
+   "args": {},
+   "expect": {
+    "matches": "^[a-z]+(-[a-z]+){5}$",
+    "data": {
+     "wordlistSize": 1024,
+     "entropyBits": 60
+    }
+   },
+   "source": "description: 1024 words, 10 bits each; log2(1024^6)=60"
+  },
+  {
+   "id": "n-capitalized-space",
+   "kind": "normal",
+   "title": "four capitalised words separated by spaces",
+   "args": {
+    "words": 4,
+    "separator": " ",
+    "capitalize": true
+   },
+   "expect": {
+    "matches": "^[A-Z][a-z]+( [A-Z][a-z]+){3}$",
+    "data": {
+     "entropyBits": 40
+    }
+   },
+   "source": "log2(1024^4)=40"
+  },
+  {
+   "id": "n-count",
+   "kind": "normal",
+   "title": "five passphrases of three words",
+   "args": {
+    "words": 3,
+    "count": 5
+   },
+   "expect": {
+    "matches": "^[a-z]+(-[a-z]+){2}(\\n[a-z]+(-[a-z]+){2}){4}$",
+    "data": {
+     "entropyBits": 30
+    }
+   },
+   "source": "property check (length, alphabet) from the tool description"
+  },
+  {
+   "id": "e-min",
+   "kind": "edge",
+   "title": "the minimum, 3 words",
+   "args": {
+    "words": 3
+   },
+   "expect": {
+    "data": {
+     "entropyBits": 30
+    }
+   },
+   "source": "3 x 10 bits"
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "the maximum, 24 words",
+   "args": {
+    "words": 24
+   },
+   "expect": {
+    "matches": "^[a-z]+(-[a-z]+){23}$",
+    "data": {
+     "entropyBits": 240
+    }
+   },
+   "source": "24 x 10 bits"
+  },
+  {
+   "id": "e-empty-sep",
+   "kind": "edge",
+   "title": "empty separator",
+   "args": {
+    "words": 5,
+    "separator": ""
+   },
+   "expect": {
+    "matches": "^[a-z]+$"
+   },
+   "source": "property check (length, alphabet) from the tool description"
+  },
+  {
+   "id": "e-unicode-sep",
+   "kind": "edge",
+   "title": "emoji separator",
+   "args": {
+    "words": 3,
+    "separator": "🔑"
+   },
+   "expect": {
+    "matches": "^[a-z]+🔑[a-z]+🔑[a-z]+$"
+   },
+   "source": "property check (length, alphabet) from the tool description"
+  },
+  {
+   "id": "e-count-100",
+   "kind": "edge",
+   "title": "100 passphrases",
+   "args": {
+    "count": 100
+   },
+   "expect": {
+    "matches": "^[a-z]+(-[a-z]+){5}(\\n[a-z]+(-[a-z]+){5}){99}$"
+   },
+   "source": "property check (length, alphabet) from the tool description"
+  },
+  {
+   "id": "b-too-few",
+   "kind": "breaking",
+   "title": "2 words (below 3)",
+   "args": {
+    "words": 2
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-too-many",
+   "kind": "breaking",
+   "title": "25 words (above 24)",
+   "args": {
+    "words": 25
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "4.5 words",
+   "args": {
+    "words": 4.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-count-zero",
+   "kind": "breaking",
+   "title": "count 0",
+   "args": {
+    "count": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-count-huge",
+   "kind": "breaking",
+   "title": "count 1e9",
+   "args": {
+    "count": 1000000000
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-sep-long",
+   "kind": "breaking",
+   "title": "a 100,000-character separator",
+   "args": {
+    "separator": {
+     "repeat": "-",
+     "times": 100000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

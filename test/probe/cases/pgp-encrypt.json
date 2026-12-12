@@ -1,0 +1,219 @@
+{
+ "tool": "pgp-encrypt",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Messages and keys made with GnuPG 2.4.9; a tool-made message was decrypted by gpg in a manual round trip.",
+ "cases": [
+  {
+   "id": "n-decrypt-ed25519",
+   "kind": "normal",
+   "title": "decrypt a gpg message to a Curve25519 key",
+   "args": {
+    "action": "decrypt",
+    "input": "-----BEGIN PGP MESSAGE-----\n\nhF4DKVTyIOD1nk4SAQdAlWLRUr0QW1AlalUlRc82Ai6j/oUH5tY3S7cylhpDIhYw\n/HM7fJ5xwgmBSj8ehcqQpgWZzVV3Rh9tq69iq50npPEoAyPlmy3h9uF644T/2Hhh\n1FsBCQIQUQ4qKGRhvaXO9PWFuwj1ilHlwHdcwB4QAudilykEUer5McOIhPXYnR0d\nJBSEmWBqEdBP5xBTaM2YRziF0Itwzy7Pq9eECHpEPGoLr7V2dyFHN1MSb3A/\n=2dIw\n-----END PGP MESSAGE-----\n",
+    "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlFgEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZEAAQC6gQ117A8Yov9FmflKY1VowtF0b/za+rr0asv7qvbtKRONtBxCb2Ig\nVGVzdGVyIDxib2JAZXhhbXBsZS5jb20+iJMEExYKADsWIQQFXUS5n3VOhRe+VV8k\nysJNuY6JcwUCax18ggIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRAk\nysJNuY6JcyGeAP0bAuCk65x5p9myvrBm5ucI+g7RZD8euf7zvBIjuHABWwD/QEwN\nhWszyVDnMWH4SoTe4zfZ988FU3Pv33bYNZqaVAOcXQRrHXyDEgorBgEEAZdVAQUB\nAQdAAQAu6QwO0uEcaKClmdfK9YYfrr28wh68O/peOtQ23hADAQgHAAD/XGrOCES0\n4OG6HHCmQ/qijitvJOfhEWT+focVUm1gksARMYh4BBgWCgAgFiEEBV1EuZ91ToUX\nvlVfJMrCTbmOiXMFAmsdfIMCGwwACgkQJMrCTbmOiXNRlgEA2wVkMXTBLXyDdLOL\nL/u0O+I7Z1XCPBuw6S7+thPjgcgBALyrC7YGgHdfkDa59w825fHA3ioeCvcCsRNX\nPB3XdQEI\n=hTKm\n-----END PGP PRIVATE KEY BLOCK-----\n"
+   },
+   "expect": {
+    "text": "Hello from GnuPG\n"
+   },
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME"
+  },
+  {
+   "id": "n-decrypt-rsa-pass",
+   "kind": "normal",
+   "title": "decrypt with a passphrase-protected RSA key",
+   "args": {
+    "action": "decrypt",
+    "input": "-----BEGIN PGP MESSAGE-----\n\nhQGMA392IbOvpMIpAQv/ZsfI5creeCYVZeq2VukoY6XsYW1b+JDnGgdQ2B1kr3Sw\nZJf8OBuViFGeZWLAXm1IFnvDPwIrj7mbTq183rWAjZPlz46Wz4ZTs4MVXTlRwzQ+\nF4/cagW1qVUzdUaxWV4d0koPc8K6gK8pFKzD7x5l9lVVEwOg1wyJBHfw61IkvcVq\nTJcB3Qja/xmkRpqfZr9Ucn8ujYbJyra9ypOFQFWoWx8kKQ8LZ0IKb55DO4+niPNo\ntRM11vK6TjWwuYV+70GH6p5t8sU55t6SpNpwF4mL2E2akP6oRb6Wck6J9nioKUif\ns3DJ0kfvRKUe2/Gy8UPW0H9OjzB5mKKT1iL8piG5vynq6ayIRQSbkdusu1JhQ3/Z\nL2f9XVIKLY2SR+eyL9SBI6IJd8Uw25dnK6HZWNXAQv98lwPF7WK4YCS3+SgZrvs/\nMX93/GJ1JZcs5/aMtjh2vwGFvnAgJY/ivIDuqiG9fFS/VnINmGWx8HiuY1rde7PR\nLrKWg/lJoeK4dyGhwHKU1FsBCQIQ+zfJUlKK3mUDAC2EML85FudsIuUKTCMhn+iG\nc+MVAvUuOLOrrCWp9ECz9kJKx/aqQinYDt6jBEAAKtJQNkYbvxFDPC61NDJ9rZkW\nh6SkOcabcz1YZg60\n=l7zz\n-----END PGP MESSAGE-----\n",
+    "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\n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\n=Oykl\n-----END PGP PRIVATE KEY BLOCK-----\n",
+    "passphrase": "open sesame"
+   },
+   "expect": {
+    "text": "Hello from GnuPG\n"
+   },
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME"
+  },
+  {
+   "id": "n-decrypt-symmetric",
+   "kind": "normal",
+   "title": "decrypt gpg --symmetric with the password",
+   "args": {
+    "action": "decrypt",
+    "input": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMI/8ns0RNOh3D00ksB4fEP7FOxFWt4D4k0eQ+CHWcgcOaFwBR0LqacNJM5\nEb2piLib7Nc0eHHTLMrJqzSgbELQRrkTdQYnphwkek+5VUKWwQfj6Hcp8GM=\n=MZ0Y\n-----END PGP MESSAGE-----\n",
+    "password": "pass word"
+   },
+   "expect": {
+    "text": "Hello from GnuPG\n"
+   },
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME"
+  },
+  {
+   "id": "n-decrypt-signed",
+   "kind": "normal",
+   "title": "decrypt and check the sender signature",
+   "args": {
+    "action": "decrypt",
+    "input": "-----BEGIN PGP MESSAGE-----\n\nhF4DKVTyIOD1nk4SAQdAYR2OMbVgGsPr09FXh+j77mn7Hb7jAB0PI0XPBk5Y1TEw\n0fI4MiPMMv/WlAxa0vMtM73MVlsJdnjUU1dAINRGiF3LkNqtDOF7YyO5giLarY9V\n1MAoAQkCEMDIlhAkIzmn3uda7e5mc6HNVKlkeGuWadCqdIaQdmcgvotQdnjR6uZw\n9IYA9Ax4dvxNNhwl/Ehyd8DlkPfbLntcTX3gg2l/86GMGcUHzgvGMGlP1NuQc9ck\nOYHLD4WBvR8r1IFiYUaGlmJNc2z842S58XE3Nhw1qQ7wS2U9J2QDuPe5BzCRTRzp\nchbe5ggTiQo2Tcbllxccz1F7qdv8Tmz1F3CSDZtlYXHexSfFODjH5owBsTJF+YXg\nxfOJHdrnwgP/em6Vm51HVOX/bBxpY/8QDtuN7LG2n0LYMVZLocBW28YO9w==\n=SvGD\n-----END PGP MESSAGE-----\n",
+    "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlFgEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZEAAQC6gQ117A8Yov9FmflKY1VowtF0b/za+rr0asv7qvbtKRONtBxCb2Ig\nVGVzdGVyIDxib2JAZXhhbXBsZS5jb20+iJMEExYKADsWIQQFXUS5n3VOhRe+VV8k\nysJNuY6JcwUCax18ggIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRAk\nysJNuY6JcyGeAP0bAuCk65x5p9myvrBm5ucI+g7RZD8euf7zvBIjuHABWwD/QEwN\nhWszyVDnMWH4SoTe4zfZ988FU3Pv33bYNZqaVAOcXQRrHXyDEgorBgEEAZdVAQUB\nAQdAAQAu6QwO0uEcaKClmdfK9YYfrr28wh68O/peOtQ23hADAQgHAAD/XGrOCES0\n4OG6HHCmQ/qijitvJOfhEWT+focVUm1gksARMYh4BBgWCgAgFiEEBV1EuZ91ToUX\nvlVfJMrCTbmOiXMFAmsdfIMCGwwACgkQJMrCTbmOiXNRlgEA2wVkMXTBLXyDdLOL\nL/u0O+I7Z1XCPBuw6S7+thPjgcgBALyrC7YGgHdfkDa59w825fHA3ioeCvcCsRNX\nPB3XdQEI\n=hTKm\n-----END PGP PRIVATE KEY BLOCK-----\n",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "text": "Hello from GnuPG\n",
+    "data": {
+     "signatures": [
+      {
+       "userId": "Bob Tester <bob@example.com>",
+       "valid": true
+      }
+     ]
+    }
+   },
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME"
+  },
+  {
+   "id": "n-encrypt-shape",
+   "kind": "normal",
+   "title": "encrypt to a gpg public key (gpg decrypted it in a manual round trip)",
+   "args": {
+    "input": "Secret for Bob",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "matches": "^-----BEGIN PGP MESSAGE-----\\n\\n[\\s\\S]+\\n-----END PGP MESSAGE-----\\n?$",
+    "data": {
+     "recipients": [
+      {
+       "userId": "Bob Tester <bob@example.com>"
+      }
+     ],
+     "signed": false
+    }
+   },
+   "source": "RFC 4880 armor; round trip with gpg -d checked by hand"
+  },
+  {
+   "id": "e-two-recipients",
+   "kind": "edge",
+   "title": "encrypt to two pasted keys",
+   "args": {
+    "input": "to both",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n\n-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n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\nspQd4SwPu3A0ZNCt\n=NUXK\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "contains": [
+     "BEGIN PGP MESSAGE"
+    ],
+    "data": {
+     "recipients": [
+      {
+       "userId": "Bob Tester <bob@example.com>"
+      },
+      {
+       "userId": "Carol RSA <carol@example.com>"
+      }
+     ]
+    }
+   },
+   "source": "description: paste several to encrypt to each"
+  },
+  {
+   "id": "e-password-encrypt",
+   "kind": "edge",
+   "title": "encrypt with a password only",
+   "args": {
+    "input": "pw only",
+    "password": "x y z"
+   },
+   "expect": {
+    "contains": [
+     "BEGIN PGP MESSAGE"
+    ],
+    "data": {
+     "password": true
+    }
+   },
+   "source": "RFC 4880 SKESK"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode text with a password",
+   "args": {
+    "input": "héllo 🌍 مرحبا",
+    "password": "pässwörd"
+   },
+   "expect": {
+    "contains": [
+     "BEGIN PGP MESSAGE"
+    ]
+   },
+   "source": "RFC 4880"
+  },
+  {
+   "id": "b-wrong-key",
+   "kind": "breaking",
+   "title": "decrypt with a key the message was not for",
+   "args": {
+    "action": "decrypt",
+    "input": "-----BEGIN PGP MESSAGE-----\n\nhF4DKVTyIOD1nk4SAQdAlWLRUr0QW1AlalUlRc82Ai6j/oUH5tY3S7cylhpDIhYw\n/HM7fJ5xwgmBSj8ehcqQpgWZzVV3Rh9tq69iq50npPEoAyPlmy3h9uF644T/2Hhh\n1FsBCQIQUQ4qKGRhvaXO9PWFuwj1ilHlwHdcwB4QAudilykEUer5McOIhPXYnR0d\nJBSEmWBqEdBP5xBTaM2YRziF0Itwzy7Pq9eECHpEPGoLr7V2dyFHN1MSb3A/\n=2dIw\n-----END PGP MESSAGE-----\n",
+    "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\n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\n=Oykl\n-----END PGP PRIVATE KEY BLOCK-----\n",
+    "passphrase": "open sesame"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-wrong-passphrase",
+   "kind": "breaking",
+   "title": "wrong passphrase for the private key",
+   "args": {
+    "action": "decrypt",
+    "input": "-----BEGIN PGP MESSAGE-----\n\nhQGMA392IbOvpMIpAQv/ZsfI5creeCYVZeq2VukoY6XsYW1b+JDnGgdQ2B1kr3Sw\nZJf8OBuViFGeZWLAXm1IFnvDPwIrj7mbTq183rWAjZPlz46Wz4ZTs4MVXTlRwzQ+\nF4/cagW1qVUzdUaxWV4d0koPc8K6gK8pFKzD7x5l9lVVEwOg1wyJBHfw61IkvcVq\nTJcB3Qja/xmkRpqfZr9Ucn8ujYbJyra9ypOFQFWoWx8kKQ8LZ0IKb55DO4+niPNo\ntRM11vK6TjWwuYV+70GH6p5t8sU55t6SpNpwF4mL2E2akP6oRb6Wck6J9nioKUif\ns3DJ0kfvRKUe2/Gy8UPW0H9OjzB5mKKT1iL8piG5vynq6ayIRQSbkdusu1JhQ3/Z\nL2f9XVIKLY2SR+eyL9SBI6IJd8Uw25dnK6HZWNXAQv98lwPF7WK4YCS3+SgZrvs/\nMX93/GJ1JZcs5/aMtjh2vwGFvnAgJY/ivIDuqiG9fFS/VnINmGWx8HiuY1rde7PR\nLrKWg/lJoeK4dyGhwHKU1FsBCQIQ+zfJUlKK3mUDAC2EML85FudsIuUKTCMhn+iG\nc+MVAvUuOLOrrCWp9ECz9kJKx/aqQinYDt6jBEAAKtJQNkYbvxFDPC61NDJ9rZkW\nh6SkOcabcz1YZg60\n=l7zz\n-----END PGP MESSAGE-----\n",
+    "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\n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\n=Oykl\n-----END PGP PRIVATE KEY BLOCK-----\n",
+    "passphrase": "wrong"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-wrong-password",
+   "kind": "breaking",
+   "title": "wrong symmetric password",
+   "args": {
+    "action": "decrypt",
+    "input": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMI/8ns0RNOh3D00ksB4fEP7FOxFWt4D4k0eQ+CHWcgcOaFwBR0LqacNJM5\nEb2piLib7Nc0eHHTLMrJqzSgbELQRrkTdQYnphwkek+5VUKWwQfj6Hcp8GM=\n=MZ0Y\n-----END PGP MESSAGE-----\n",
+    "password": "nope"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-key",
+   "kind": "breaking",
+   "title": "encrypt with neither a key nor a password",
+   "args": {
+    "input": "x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-public-as-private",
+   "kind": "breaking",
+   "title": "a public key given as the private key",
+   "args": {
+    "action": "decrypt",
+    "input": "-----BEGIN PGP MESSAGE-----\n\nhF4DKVTyIOD1nk4SAQdAlWLRUr0QW1AlalUlRc82Ai6j/oUH5tY3S7cylhpDIhYw\n/HM7fJ5xwgmBSj8ehcqQpgWZzVV3Rh9tq69iq50npPEoAyPlmy3h9uF644T/2Hhh\n1FsBCQIQUQ4qKGRhvaXO9PWFuwj1ilHlwHdcwB4QAudilykEUer5McOIhPXYnR0d\nJBSEmWBqEdBP5xBTaM2YRziF0Itwzy7Pq9eECHpEPGoLr7V2dyFHN1MSb3A/\n=2dIw\n-----END PGP MESSAGE-----\n",
+    "privateKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a truncated armoured message",
+   "args": {
+    "action": "decrypt",
+    "input": "-----BEGIN PGP MESSAGE-----\n\nhF4DKVTyIOD1nk4SAQdAlWLRUr0QW1AlalUlRc82Ai6j/oUH5tY3S7cylhpDIhYw\n/HM7fJ5xwgmBSj8ehcqQpgWZzVV3Rh9tq69iq50npPEoAyPlmy3h9uF6\n-----END PGP MESSAGE-----\n",
+    "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlFgEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZEAAQC6gQ117A8Yov9FmflKY1VowtF0b/za+rr0asv7qvbtKRONtBxCb2Ig\nVGVzdGVyIDxib2JAZXhhbXBsZS5jb20+iJMEExYKADsWIQQFXUS5n3VOhRe+VV8k\nysJNuY6JcwUCax18ggIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRAk\nysJNuY6JcyGeAP0bAuCk65x5p9myvrBm5ucI+g7RZD8euf7zvBIjuHABWwD/QEwN\nhWszyVDnMWH4SoTe4zfZ988FU3Pv33bYNZqaVAOcXQRrHXyDEgorBgEEAZdVAQUB\nAQdAAQAu6QwO0uEcaKClmdfK9YYfrr28wh68O/peOtQ23hADAQgHAAD/XGrOCES0\n4OG6HHCmQ/qijitvJOfhEWT+focVUm1gksARMYh4BBgWCgAgFiEEBV1EuZ91ToUX\nvlVfJMrCTbmOiXMFAmsdfIMCGwwACgkQJMrCTbmOiXNRlgEA2wVkMXTBLXyDdLOL\nL/u0O+I7Z1XCPBuw6S7+thPjgcgBALyrC7YGgHdfkDa59w825fHA3ioeCvcCsRNX\nPB3XdQEI\n=hTKm\n-----END PGP PRIVATE KEY BLOCK-----\n"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

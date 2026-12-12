@@ -1,0 +1,186 @@
+{
+ "tool": "otpauth-qr",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "No QR decoder on this machine (no zbar/opencv), so the SVG is checked only for shape; the otpauth URI in data is checked against the Key Uri Format. Open bugs: a lone surrogate in account or issuer crashes in encodeURIComponent (case b-lone-surrogate-account; fuzz account/issuer:lone-surrogate).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "issuer and account, spaces in secret removed",
+   "args": {
+    "secret": "JBSW Y3DP EHPK 3PXP",
+    "account": "alice@example.com",
+    "issuer": "Example Co"
+   },
+   "expect": {
+    "contains": [
+     "<svg"
+    ],
+    "data": {
+     "uri": "otpauth://totp/Example%20Co:alice%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Co"
+    }
+   },
+   "source": "Google Authenticator Key Uri Format (github.com/google/google-authenticator/wiki/Key-Uri-Format)"
+  },
+  {
+   "id": "n-sha256-8",
+   "kind": "normal",
+   "title": "SHA256, 8 digits, 60 s",
+   "args": {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "account": "bob",
+    "algorithm": "SHA256",
+    "digits": 8,
+    "period": 60
+   },
+   "expect": {
+    "data": {
+     "uri": "otpauth://totp/bob?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256&digits=8&period=60"
+    }
+   },
+   "source": "Google Authenticator Key Uri Format (github.com/google/google-authenticator/wiki/Key-Uri-Format)"
+  },
+  {
+   "id": "n-hotp",
+   "kind": "normal",
+   "title": "HOTP with counter",
+   "args": {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "account": "carol",
+    "type": "hotp",
+    "counter": 42
+   },
+   "expect": {
+    "data": {
+     "uri": "otpauth://hotp/carol?secret=JBSWY3DPEHPK3PXP&counter=42"
+    }
+   },
+   "source": "Google Authenticator Key Uri Format (github.com/google/google-authenticator/wiki/Key-Uri-Format) (counter REQUIRED for hotp)"
+  },
+  {
+   "id": "n-size",
+   "kind": "normal",
+   "title": "scale 6 with 4-module quiet zone",
+   "args": {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "account": "a",
+    "scale": 6
+   },
+   "expect": {
+    "matches": "<svg[^>]*viewBox=\"0 0 (\\d+) \\1\""
+   },
+   "source": "ISO 18004 quiet zone; square SVG"
+  },
+  {
+   "id": "e-lowercase",
+   "kind": "edge",
+   "title": "lower-case secret normalised",
+   "args": {
+    "secret": "jbswy3dpehpk3pxp",
+    "account": "a"
+   },
+   "expect": {
+    "data": {
+     "uri": "otpauth://totp/a?secret=JBSWY3DPEHPK3PXP"
+    }
+   },
+   "source": "RFC 4648 Base32 is upper-case"
+  },
+  {
+   "id": "e-uri-redraw",
+   "kind": "edge",
+   "title": "a whole otpauth URI to re-draw",
+   "args": {
+    "secret": "otpauth://totp/GitHub:me?secret=JBSWY3DPEHPK3PXP&issuer=GitHub"
+   },
+   "expect": {
+    "contains": [
+     "<svg"
+    ],
+    "data": {
+     "uri": "otpauth://totp/GitHub:me?secret=JBSWY3DPEHPK3PXP&issuer=GitHub"
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-colon-account",
+   "kind": "edge",
+   "title": "issuer with a colon (the label separator) is refused",
+   "args": {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "account": "me",
+    "issuer": "A:B"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode issuer and account",
+   "args": {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "account": "zo\u00eb",
+    "issuer": "B\u00e4nk"
+   },
+   "expect": {
+    "data": {
+     "uri": "otpauth://totp/B%C3%A4nk:zo%C3%AB?secret=JBSWY3DPEHPK3PXP&issuer=B%C3%A4nk"
+    }
+   },
+   "source": "RFC 3986 percent-encoding of UTF-8"
+  },
+  {
+   "id": "b-bad-base32",
+   "kind": "breaking",
+   "title": "secret with 0, 1, 8 and 9",
+   "args": {
+    "secret": "01890189",
+    "account": "a"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-digits-7",
+   "kind": "breaking",
+   "title": "digits 7",
+   "args": {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "digits": 7
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-lone-surrogate-account",
+   "kind": "breaking",
+   "title": "account with a lone surrogate",
+   "args": {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "account": "a\ud800b"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-secret",
+   "kind": "breaking",
+   "title": "a 5,000-character secret (too big for a QR code)",
+   "args": {
+    "secret": {
+     "repeat": "A",
+     "times": 5000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty secret",
+   "args": {
+    "secret": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

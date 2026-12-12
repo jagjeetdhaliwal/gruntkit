@@ -1,0 +1,206 @@
+{
+ "tool": "random-string",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-alnum",
+   "kind": "normal",
+   "title": "alphanumeric, 24",
+   "args": {},
+   "expect": {
+    "matches": "^[A-Za-z0-9]{24}$",
+    "data": {
+     "alphabetSize": 62,
+     "entropyBits": 142.9
+    }
+   },
+   "source": "log2(62)*24 = 142.90"
+  },
+  {
+   "id": "n-base58",
+   "kind": "normal",
+   "title": "Base58 excludes 0 O I l",
+   "args": {
+    "length": 200,
+    "alphabet": "base58"
+   },
+   "expect": {
+    "matches": "^[1-9A-HJ-NP-Za-km-z]{200}$",
+    "data": {
+     "alphabetSize": 58
+    }
+   },
+   "source": "Bitcoin Base58 alphabet"
+  },
+  {
+   "id": "n-base32",
+   "kind": "normal",
+   "title": "Base32 (RFC 4648 A-Z2-7)",
+   "args": {
+    "length": 200,
+    "alphabet": "base32"
+   },
+   "expect": {
+    "matches": "^[A-Z2-7]{200}$",
+    "data": {
+     "alphabetSize": 32,
+     "entropyBits": 1000
+    }
+   },
+   "source": "RFC 4648 Base32 alphabet; 5 bits each"
+  },
+  {
+   "id": "n-urlsafe",
+   "kind": "normal",
+   "title": "URL-safe",
+   "args": {
+    "length": 200,
+    "alphabet": "url-safe"
+   },
+   "expect": {
+    "matches": "^[A-Za-z0-9_-]{200}$",
+    "data": {
+     "alphabetSize": 64
+    }
+   },
+   "source": "RFC 4648 base64url alphabet"
+  },
+  {
+   "id": "n-digits-count",
+   "kind": "normal",
+   "title": "ten digit strings (backup codes)",
+   "args": {
+    "length": 8,
+    "count": 10,
+    "alphabet": "digits"
+   },
+   "expect": {
+    "matches": "^[0-9]{8}(\\n[0-9]{8}){9}$"
+   },
+   "source": "property check (length, alphabet) from the tool description"
+  },
+  {
+   "id": "e-custom-dupes",
+   "kind": "edge",
+   "title": "custom set with duplicates",
+   "args": {
+    "length": 50,
+    "alphabet": "custom",
+    "characters": "aab"
+   },
+   "expect": {
+    "matches": "^[ab]{50}$",
+    "data": {
+     "alphabetSize": 2,
+     "entropyBits": 50
+    }
+   },
+   "source": "duplicates dropped -> 2 symbols, 1 bit each"
+  },
+  {
+   "id": "e-custom-emoji",
+   "kind": "edge",
+   "title": "custom set of two emoji (surrogate pairs)",
+   "args": {
+    "length": 20,
+    "alphabet": "custom",
+    "characters": "🎉🔑"
+   },
+   "expect": {
+    "matches": "^(🎉|🔑){20}$",
+    "data": {
+     "alphabetSize": 2
+    }
+   },
+   "source": "two code points"
+  },
+  {
+   "id": "e-custom-combining",
+   "kind": "edge",
+   "title": "custom set with accented letters",
+   "args": {
+    "length": 30,
+    "alphabet": "custom",
+    "characters": "éüß"
+   },
+   "expect": {
+    "matches": "^[éüß]{30}$",
+    "data": {
+     "alphabetSize": 3
+    }
+   },
+   "source": "property check (length, alphabet) from the tool description"
+  },
+  {
+   "id": "e-custom-single",
+   "kind": "edge",
+   "title": "custom set of one character",
+   "args": {
+    "length": 5,
+    "alphabet": "custom",
+    "characters": "x"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-lowercase",
+   "kind": "edge",
+   "title": "lowercase",
+   "args": {
+    "length": 100,
+    "alphabet": "lowercase"
+   },
+   "expect": {
+    "matches": "^[a-z]{100}$",
+    "data": {
+     "alphabetSize": 26
+    }
+   },
+   "source": "property check (length, alphabet) from the tool description"
+  },
+  {
+   "id": "b-custom-empty",
+   "kind": "breaking",
+   "title": "custom with no characters",
+   "args": {
+    "alphabet": "custom",
+    "characters": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-length-0",
+   "kind": "breaking",
+   "title": "length 0",
+   "args": {
+    "length": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-custom-huge",
+   "kind": "breaking",
+   "title": "custom alphabet of 100,000 characters",
+   "args": {
+    "alphabet": "custom",
+    "characters": {
+     "repeat": "abcdefghij",
+     "times": 10000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-chars-without-custom",
+   "kind": "breaking",
+   "title": "characters given with alphabet hex",
+   "args": {
+    "alphabet": "hex",
+    "characters": "xyz",
+    "length": 40
+   },
+   "outcome": "either"
+  }
+ ]
+}

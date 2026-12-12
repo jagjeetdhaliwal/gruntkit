@@ -1,0 +1,167 @@
+{
+ "tool": "cipher-identifier",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Open gap: Morse code is identified but not decoded, though the description says it tries to decode (case n-morse). Base64, hex, binary, ROT13, Caesar and Atbash are decoded.",
+ "cases": [
+  {
+   "id": "n-rot13",
+   "kind": "normal",
+   "title": "ROT13 English",
+   "args": {
+    "input": "Uryyb jbeyq guvf vf n grfg bs gur pvcure vqragvsvre gbby"
+   },
+   "expect": {
+    "contains": [
+     "ROT13",
+     "Hello world this is a test of the cipher identifier tool"
+    ]
+   },
+   "source": "ROT13 of a known sentence (python3 codecs)"
+  },
+  {
+   "id": "n-base64",
+   "kind": "normal",
+   "title": "Base64",
+   "args": {
+    "input": "SGVsbG8gd29ybGQ="
+   },
+   "expect": {
+    "contains": [
+     "Base64",
+     "Hello world"
+    ]
+   },
+   "source": "python3 base64.b64encode(b\"Hello world\")"
+  },
+  {
+   "id": "n-atbash",
+   "kind": "normal",
+   "title": "Atbash English",
+   "args": {
+    "input": "Rg dzh gsv yvhg lu grnvh, rg dzh gsv dlihg lu grnvh, rg dzh gsv ztv lu drhwln, rg dzh gsv ztv lu ullorhsmvhh"
+   },
+   "expect": {
+    "contains": [
+     "Atbash",
+     "was the best of times"
+    ]
+   },
+   "source": "Atbash (python3) of the opening of A Tale of Two Cities"
+  },
+  {
+   "id": "n-hex",
+   "kind": "normal",
+   "title": "hex-encoded text",
+   "args": {
+    "input": "48656c6c6f2c20776f726c642120546869732069732068657821"
+   },
+   "expect": {
+    "contains": [
+     "Hello, world! This is hex!"
+    ]
+   },
+   "source": "python3 bytes.hex()"
+  },
+  {
+   "id": "n-morse",
+   "kind": "normal",
+   "title": "Morse code is decoded (the description promises to try to decode)",
+   "args": {
+    "input": ".... . .-.. .-.. --- / .-- --- .-. .-.. -.."
+   },
+   "expect": {
+    "contains": [
+     "HELLO WORLD"
+    ]
+   },
+   "source": "ITU Morse"
+  },
+  {
+   "id": "n-caesar3",
+   "kind": "normal",
+   "title": "Caesar shift 3",
+   "args": {
+    "input": "Lw zdv wkh ehvw ri wlphv, lw zdv wkh zruvw ri wlphv, lw zdv wkh djh ri zlvgrp, lw zdv wkh djh ri irrolvkqhvv"
+   },
+   "expect": {
+    "contains": [
+     "Caesar",
+     "was the best of times"
+    ]
+   },
+   "source": "Caesar 3 (python3) of the opening of A Tale of Two Cities"
+  },
+  {
+   "id": "e-plain-english",
+   "kind": "edge",
+   "title": "plain English (no cipher)",
+   "args": {
+    "input": "This is just an ordinary English sentence with nothing hidden in it at all."
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-short",
+   "kind": "edge",
+   "title": "very short input",
+   "args": {
+    "input": "abc"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-binary",
+   "kind": "edge",
+   "title": "binary ASCII",
+   "args": {
+    "input": "01001000 01101001 00100001"
+   },
+   "expect": {
+    "contains": [
+     "Hi!"
+    ]
+   },
+   "source": "ASCII H=72 i=105 !=33"
+  },
+  {
+   "id": "e-unicode-only",
+   "kind": "edge",
+   "title": "only non-Latin letters",
+   "args": {
+    "input": "Привет мир это тест"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB of random-ish letters",
+   "args": {
+    "input": {
+     "repeat": "qzxjvkwpfm ",
+     "times": 100000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-whitespace",
+   "kind": "breaking",
+   "title": "only whitespace",
+   "args": {
+    "input": "   \n\t "
+   },
+   "outcome": "either"
+  }
+ ]
+}

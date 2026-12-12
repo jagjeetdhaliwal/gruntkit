@@ -1,0 +1,129 @@
+{
+ "tool": "encrypt-text",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Output is random, so only its shape is checked here; the tool's output was decrypted by an independent node:crypto implementation of the documented format in a manual round trip. decrypt-text cases use messages made by that implementation.",
+ "cases": [
+  {
+   "id": "n-shape",
+   "kind": "normal",
+   "title": "message shape for \"Hello\"",
+   "args": {
+    "input": "Hello",
+    "password": "pw"
+   },
+   "expect": {
+    "matches": "^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{28}$",
+    "data": {
+     "cipher": "AES-256-GCM",
+     "iterations": 600000
+    }
+   },
+   "source": "format from the description: 16-byte salt (22 chars), 12-byte IV (16 chars), ciphertext = plaintext + 16-byte tag; round trip of tool output checked manually with the independent node:crypto decrypter"
+  },
+  {
+   "id": "n-unicode-shape",
+   "kind": "normal",
+   "title": "UTF-8 text: ciphertext covers its bytes",
+   "args": {
+    "input": "h\u00e9llo \ud83c\udf0d",
+    "password": "p\u00e4ssw\u00f6rd"
+   },
+   "expect": {
+    "matches": "^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{36}$"
+   },
+   "source": "format from the description: 16-byte salt (22 chars), 12-byte IV (16 chars), ciphertext = plaintext + 16-byte tag; round trip of tool output checked manually with the independent node:crypto decrypter"
+  },
+  {
+   "id": "n-long-shape",
+   "kind": "normal",
+   "title": "1000-byte text",
+   "args": {
+    "input": {
+     "repeat": "abcdefghij",
+     "times": 100
+    },
+    "password": "pw"
+   },
+   "expect": {
+    "matches": "^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{1355}$"
+   },
+   "source": "format from the description: 16-byte salt (22 chars), 12-byte IV (16 chars), ciphertext = plaintext + 16-byte tag; round trip of tool output checked manually with the independent node:crypto decrypter"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty text (tag only)",
+   "args": {
+    "input": "",
+    "password": "pw"
+   },
+   "expect": {
+    "matches": "^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{22}$"
+   },
+   "source": "format from the description: 16-byte salt (22 chars), 12-byte IV (16 chars), ciphertext = plaintext + 16-byte tag; round trip of tool output checked manually with the independent node:crypto decrypter"
+  },
+  {
+   "id": "e-unicode-password",
+   "kind": "edge",
+   "title": "emoji password",
+   "args": {
+    "input": "x",
+    "password": "\ud83d\udd11\ud83d\udd11"
+   },
+   "expect": {
+    "matches": "^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{23}$"
+   },
+   "source": "format from the description: 16-byte salt (22 chars), 12-byte IV (16 chars), ciphertext = plaintext + 16-byte tag; round trip of tool output checked manually with the independent node:crypto decrypter"
+  },
+  {
+   "id": "e-whitespace-kept",
+   "kind": "edge",
+   "title": "leading/trailing whitespace is part of the text",
+   "args": {
+    "input": "  x\r\n",
+    "password": "pw"
+   },
+   "expect": {
+    "matches": "^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{28}$"
+   },
+   "source": "format from the description: 16-byte salt (22 chars), 12-byte IV (16 chars), ciphertext = plaintext + 16-byte tag; round trip of tool output checked manually with the independent node:crypto decrypter"
+  },
+  {
+   "id": "b-empty-password",
+   "kind": "breaking",
+   "title": "empty password",
+   "args": {
+    "input": "secret",
+    "password": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-1mb",
+   "kind": "breaking",
+   "title": "1 MB of text",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 1000000
+    },
+    "password": "pw"
+   },
+   "expect": {
+    "matches": "^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{1333355}$"
+   },
+   "source": "format from the description: 16-byte salt (22 chars), 12-byte IV (16 chars), ciphertext = plaintext + 16-byte tag; round trip of tool output checked manually with the independent node:crypto decrypter"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate in the text",
+   "args": {
+    "input": "a\ud800b",
+    "password": "pw"
+   },
+   "outcome": "either"
+  }
+ ]
+}

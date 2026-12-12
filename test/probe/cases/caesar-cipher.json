@@ -1,0 +1,169 @@
+{
+ "tool": "caesar-cipher",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-shift3",
+   "kind": "normal",
+   "title": "Caesar shift 3",
+   "args": {
+    "input": "The quick brown fox jumps over the lazy dog."
+   },
+   "expect": {
+    "text": "Wkh txlfn eurzq ira mxpsv ryhu wkh odcb grj."
+   },
+   "source": "python3 reference implementation (scratch ref_ciphers.py)"
+  },
+  {
+   "id": "n-rot13",
+   "kind": "normal",
+   "title": "ROT13",
+   "args": {
+    "input": "Why did the chicken cross the road?",
+    "shift": 13
+   },
+   "expect": {
+    "text": "Jul qvq gur puvpxra pebff gur ebnq?"
+   },
+   "source": "python3 codecs rot13 equivalent"
+  },
+  {
+   "id": "n-decode",
+   "kind": "normal",
+   "title": "decode shift 3",
+   "args": {
+    "input": "Wkh txlfn eurzq ira",
+    "shift": 3,
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "The quick brown fox"
+   },
+   "source": "python3 reference implementation (scratch ref_ciphers.py)"
+  },
+  {
+   "id": "n-all",
+   "kind": "normal",
+   "title": "all 25 shifts includes the decoding at 23",
+   "args": {
+    "input": "abc",
+    "direction": "all"
+   },
+   "expect": {
+    "contains": [
+     "23: def",
+     " 1: zab",
+     "25: bcd"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "shift -27 equals shift -1",
+   "args": {
+    "input": "abcXYZ",
+    "shift": -27
+   },
+   "expect": {
+    "text": "zabWXY"
+   },
+   "source": "python3 reference implementation (scratch ref_ciphers.py)"
+  },
+  {
+   "id": "e-large",
+   "kind": "edge",
+   "title": "shift 1000001 (15 mod 26)",
+   "args": {
+    "input": "abcXYZ",
+    "shift": 1000001
+   },
+   "expect": {
+    "text": "pqrMNO"
+   },
+   "source": "1000001 mod 26 = 15; python3"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "shift 0 returns the input",
+   "args": {
+    "input": "Hello",
+    "shift": 0
+   },
+   "expect": {
+    "text": "Hello"
+   },
+   "source": "by definition"
+  },
+  {
+   "id": "e-26",
+   "kind": "edge",
+   "title": "shift 26 returns the input",
+   "args": {
+    "input": "Hello",
+    "shift": 26
+   },
+   "expect": {
+    "text": "Hello"
+   },
+   "source": "by definition"
+  },
+  {
+   "id": "e-cyrillic",
+   "kind": "edge",
+   "title": "non-Latin letters left alone",
+   "args": {
+    "input": "Привет abc",
+    "shift": 13
+   },
+   "expect": {
+    "text": "Привет nop"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "fractional shift",
+   "args": {
+    "input": "abc",
+    "shift": 2.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-shift",
+   "kind": "breaking",
+   "title": "shift beyond safe integers",
+   "args": {
+    "input": "abc",
+    "shift": 1e+300
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "very long input",
+   "args": {
+    "input": {
+     "repeat": "abc ",
+     "times": 250000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

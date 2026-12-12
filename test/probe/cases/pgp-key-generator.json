@@ -1,0 +1,165 @@
+{
+ "tool": "pgp-key-generator",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "A generated key (passphrase, 30-day expiry) was imported into gpg 2.4.9, which decrypted a message to it and imported the revocation certificate. Open bug: a user ID over OpenPGP.js's length limit crashes with MalformedPacketError instead of a ToolError (case b-long-name; fuzz name:long, name:long-line-of-digits).",
+ "cases": [
+  {
+   "id": "n-curve",
+   "kind": "normal",
+   "title": "Curve25519 key with name and email",
+   "args": {
+    "name": "Alice Test",
+    "email": "alice@example.com"
+   },
+   "expect": {
+    "contains": [
+     "User ID: Alice Test <alice@example.com>",
+     "-----BEGIN PGP PUBLIC KEY BLOCK-----",
+     "-----BEGIN PGP PRIVATE KEY BLOCK-----"
+    ],
+    "matches": "Fingerprint: ([0-9A-F]{4} ){5} ([0-9A-F]{4} ){4}[0-9A-F]{4}",
+    "data": {
+     "userId": "Alice Test <alice@example.com>",
+     "protected": false
+    }
+   },
+   "source": "OpenPGP structure; a generated key (passphrase, 30-day expiry) was imported into gpg 2.4.9, which decrypted a message to it with the passphrase and imported the revocation certificate; v4 fingerprint is 40 hex digits"
+  },
+  {
+   "id": "n-passphrase-expiry",
+   "kind": "normal",
+   "title": "passphrase and 30-day expiry",
+   "args": {
+    "name": "Bob",
+    "email": "bob@example.com",
+    "passphrase": "pp",
+    "expires": 30
+   },
+   "expect": {
+    "contains": [
+     "protected by the passphrase"
+    ],
+    "data": {
+     "protected": true
+    }
+   },
+   "source": "OpenPGP structure; a generated key (passphrase, 30-day expiry) was imported into gpg 2.4.9, which decrypted a message to it with the passphrase and imported the revocation certificate"
+  },
+  {
+   "id": "n-rsa",
+   "kind": "normal",
+   "title": "RSA 3072",
+   "args": {
+    "name": "R",
+    "email": "r@example.com",
+    "type": "rsa-3072"
+   },
+   "expect": {
+    "contains": [
+     "RSA"
+    ],
+    "data": {
+     "userId": "R <r@example.com>"
+    }
+   },
+   "source": "description",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-email-only",
+   "kind": "edge",
+   "title": "email only",
+   "args": {
+    "email": "only@example.com"
+   },
+   "expect": {
+    "data": {
+     "userId": "<only@example.com>"
+    }
+   },
+   "source": "RFC 4880 user ID convention"
+  },
+  {
+   "id": "e-unicode-name",
+   "kind": "edge",
+   "title": "Unicode name",
+   "args": {
+    "name": "Zoë Ångström 李",
+    "email": "z@example.com"
+   },
+   "expect": {
+    "data": {
+     "userId": "Zoë Ångström 李 <z@example.com>"
+    }
+   },
+   "source": "user IDs are UTF-8 (RFC 4880 5.11)"
+  },
+  {
+   "id": "e-revocation",
+   "kind": "edge",
+   "title": "a revocation certificate is returned",
+   "args": {
+    "name": "A",
+    "email": "a@example.com"
+   },
+   "expect": {
+    "contains": [
+     "revocation"
+    ],
+    "matches": "BEGIN PGP PUBLIC KEY BLOCK"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-no-identity",
+   "kind": "edge",
+   "title": "no name and no email",
+   "args": {},
+   "outcome": "either"
+  },
+  {
+   "id": "b-long-name",
+   "kind": "breaking",
+   "title": "a 10,000-character name",
+   "args": {
+    "name": {
+     "repeat": "a",
+     "times": 10000
+    },
+    "email": "a@example.com"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-email",
+   "kind": "breaking",
+   "title": "an email without @",
+   "args": {
+    "name": "A",
+    "email": "not-an-email"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-negative-expiry",
+   "kind": "breaking",
+   "title": "negative expiry",
+   "args": {
+    "name": "A",
+    "expires": -5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-angle-name",
+   "kind": "breaking",
+   "title": "name containing <evil@x.com>",
+   "args": {
+    "name": "Mallory <admin@bank.com>",
+    "email": "m@example.com"
+   },
+   "outcome": "either"
+  }
+ ]
+}

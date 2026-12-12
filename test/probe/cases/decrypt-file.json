@@ -1,0 +1,245 @@
+{
+ "tool": "decrypt-file",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-known",
+   "kind": "normal",
+   "title": "decrypt an independently made file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "hello.txt.gkenc",
+      "base64": "R0tFTkNGMQAAAAPoAAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqq79upbNMmYjSMZz8UqWujpORvVL66uMRwE0xfEvK"
+     }
+    },
+    "password": "correct horse"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "Hello, file!"
+     ]
+    }
+   },
+   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV"
+  },
+  {
+   "id": "n-name",
+   "kind": "normal",
+   "title": "the output is named without .gkenc",
+   "args": {
+    "input": {
+     "file": {
+      "name": "hello.txt.gkenc",
+      "base64": "R0tFTkNGMQAAAAPoAAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqq79upbNMmYjSMZz8UqWujpORvVL66uMRwE0xfEvK"
+     }
+    },
+    "password": "correct horse"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    },
+    "data": {
+     "name": "hello.txt"
+    }
+   },
+   "source": "description: returns the original file"
+  },
+  {
+   "id": "n-binary",
+   "kind": "normal",
+   "title": "binary content",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.bin.gkenc",
+      "base64": "R0tFTkNGMQAAAAPoAAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqq1sZRKszvTM7kFi/fl7axVJ2xeNRZ7E="
+     }
+    },
+    "password": "pw"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    },
+    "data": {
+     "size": 6
+    }
+   },
+   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "an encrypted empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.gkenc",
+      "base64": "R0tFTkNGMQAAAAPoAAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqqxnXuBcmZxe467olnAF5W4Y="
+     }
+    },
+    "password": "pw"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV"
+  },
+  {
+   "id": "e-renamed",
+   "kind": "edge",
+   "title": "a .gkenc file renamed to .dat",
+   "args": {
+    "input": {
+     "file": {
+      "name": "upload.dat",
+      "base64": "R0tFTkNGMQAAAAPoAAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqq79upbNMmYjSMZz8UqWujpORvVL66uMRwE0xfEvK"
+     }
+    },
+    "password": "correct horse"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "Hello, file!"
+     ]
+    }
+   },
+   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV"
+  },
+  {
+   "id": "e-unicode-pw",
+   "kind": "edge",
+   "title": "wrong-normalisation password (e + combining accent vs é) is a different password",
+   "args": {
+    "input": {
+     "file": {
+      "name": "hello.txt.gkenc",
+      "base64": "R0tFTkNGMQAAAAPoAAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqq79upbNMmYjSMZz8UqWujpORvVL66uMRwE0xfEvK"
+     }
+    },
+    "password": "correct horsé"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-wrong-password",
+   "kind": "breaking",
+   "title": "wrong password",
+   "args": {
+    "input": {
+     "file": {
+      "name": "hello.txt.gkenc",
+      "base64": "R0tFTkNGMQAAAAPoAAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqq79upbNMmYjSMZz8UqWujpORvVL66uMRwE0xfEvK"
+     }
+    },
+    "password": "Correct horse"
+   },
+   "expect": {
+    "error": "password"
+   },
+   "source": "AES-GCM tag check"
+  },
+  {
+   "id": "b-tampered",
+   "kind": "breaking",
+   "title": "last tag byte flipped",
+   "args": {
+    "input": {
+     "file": {
+      "name": "hello.txt.gkenc",
+      "base64": "R0tFTkNGMQAAAAPoAAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqq79upbNMmYjSMZz8UqWujpORvVL66uMRwE0xfEtK"
+     }
+    },
+    "password": "correct horse"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-rounds-edited",
+   "kind": "breaking",
+   "title": "round count edited in the header (AAD)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "hello.txt.gkenc",
+      "base64": "R0tFTkNGMQAAAAPpAAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqq79upbNMmYjSMZz8UqWujpORvVL66uMRwE0xfEvK"
+     }
+    },
+    "password": "correct horse"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-gkenc",
+   "kind": "breaking",
+   "title": "a plain text file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.gkenc",
+      "text": "not encrypted at all, just text"
+     }
+    },
+    "password": "pw"
+   },
+   "expect": {
+    "error": "GKENCF1"
+   },
+   "source": "documented header check"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "cut to 45 bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "hello.txt.gkenc",
+      "base64": "R0tFTkNGMQAAAAPoAAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqq79upbNM"
+     }
+    },
+    "password": "correct horse"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-max-rounds",
+   "kind": "breaking",
+   "title": "9,999,999 rounds (attacker-chosen cost)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.gkenc",
+      "base64": "R0tFTkNGMQAAmJZ/AAECAwQFBgcICQoLDA0OD6ChoqOkpaanqKmqq0UGoMr4Lwb+IA4P99ggCTZ3"
+     }
+    },
+    "password": "wrong"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-text-message",
+   "kind": "breaking",
+   "title": "a gkenc1 text message given as a file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "msg.txt",
+      "text": "gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.oKGio6Slpqeoqaqr.v26ls0yZiMM3gvUXjrQMEhmNuW1gIszVJmS8s60"
+     }
+    },
+    "password": "correct horse"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

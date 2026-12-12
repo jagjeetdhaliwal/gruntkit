@@ -1,0 +1,178 @@
+{
+ "tool": "vigenere-cipher",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-lemon",
+   "kind": "normal",
+   "title": "classic LEMON example, case and punctuation kept",
+   "args": {
+    "input": "Attack at dawn!",
+    "key": "LEMON"
+   },
+   "expect": {
+    "text": "Lxfopv ef rnhr!"
+   },
+   "source": "Wikipedia Vigenere example ATTACKATDAWN/LEMON -> LXFOPVEFRNHR; python3"
+  },
+  {
+   "id": "n-lemon-decode",
+   "kind": "normal",
+   "title": "decode",
+   "args": {
+    "input": "Lxfopv ef rnhr!",
+    "key": "lemon",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "Attack at dawn!"
+   },
+   "source": "python3 reference implementation (scratch ref_ciphers.py)"
+  },
+  {
+   "id": "n-autokey",
+   "kind": "normal",
+   "title": "autokey encode",
+   "args": {
+    "input": "ATTACKATDAWN",
+    "key": "QUEENLY",
+    "variant": "autokey"
+   },
+   "expect": {
+    "text": "QNXEPVYTWTWP"
+   },
+   "source": "Wikipedia autokey cipher example"
+  },
+  {
+   "id": "n-autokey-decode",
+   "kind": "normal",
+   "title": "autokey decode",
+   "args": {
+    "input": "QNXEPVYTWTWP",
+    "key": "QUEENLY",
+    "variant": "autokey",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "ATTACKATDAWN"
+   },
+   "source": "Wikipedia autokey cipher example"
+  },
+  {
+   "id": "n-beaufort",
+   "kind": "normal",
+   "title": "Beaufort",
+   "args": {
+    "input": "DEFENDTHEEASTWALL",
+    "key": "FORTIFICATION",
+    "variant": "beaufort"
+   },
+   "expect": {
+    "text": "CKMPVCPVWPIWUJOGI"
+   },
+   "source": "Wikipedia Beaufort cipher example"
+  },
+  {
+   "id": "n-variant-beaufort",
+   "kind": "normal",
+   "title": "variant Beaufort",
+   "args": {
+    "input": "DEFENDTHEEASTWALL",
+    "key": "FORTIFICATION",
+    "variant": "variant-beaufort"
+   },
+   "expect": {
+    "text": "YQOLFYLFELSEGRMUS"
+   },
+   "source": "python3: (p - k) mod 26"
+  },
+  {
+   "id": "e-key-with-digits",
+   "kind": "edge",
+   "title": "only letters of the key count",
+   "args": {
+    "input": "attack",
+    "key": "L3M0N"
+   },
+   "expect": {
+    "text": "lfglox"
+   },
+   "source": "key LMN; python3"
+  },
+  {
+   "id": "e-key-not-advanced-on-punct",
+   "kind": "edge",
+   "title": "key only advances on letters, accents kept",
+   "args": {
+    "input": "a-b é c",
+    "key": "BC"
+   },
+   "expect": {
+    "text": "b-d é d"
+   },
+   "source": "by hand: a+B=b, b+C=d, c+B=d"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": "",
+    "key": "KEY"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-beaufort-self-inverse",
+   "kind": "edge",
+   "title": "Beaufort decode = encode",
+   "args": {
+    "input": "CKMPVCPVWPIWUJOGI",
+    "key": "FORTIFICATION",
+    "variant": "beaufort",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "DEFENDTHEEASTWALL"
+   },
+   "source": "Wikipedia Beaufort cipher example"
+  },
+  {
+   "id": "b-digit-key",
+   "kind": "breaking",
+   "title": "key with no letters",
+   "args": {
+    "input": "abc",
+    "key": "123"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty-key",
+   "kind": "breaking",
+   "title": "empty key",
+   "args": {
+    "input": "abc",
+    "key": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "very long input and key",
+   "args": {
+    "input": {
+     "repeat": "attack at dawn ",
+     "times": 60000
+    },
+    "key": {
+     "repeat": "LEMON",
+     "times": 20000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

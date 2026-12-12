@@ -1,0 +1,199 @@
+{
+ "tool": "xor-cipher",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-text-hex",
+   "kind": "normal",
+   "title": "Hello xor key as hex",
+   "args": {
+    "input": "Hello",
+    "key": "key"
+   },
+   "expect": {
+    "text": "230015070a"
+   },
+   "source": "python3 reference implementation (scratch ref_ciphers.py)"
+  },
+  {
+   "id": "n-base64",
+   "kind": "normal",
+   "title": "Hello xor key as Base64",
+   "args": {
+    "input": "Hello",
+    "key": "key",
+    "outputFormat": "base64"
+   },
+   "expect": {
+    "text": "IwAVBwo="
+   },
+   "source": "python3 reference implementation (scratch ref_ciphers.py)"
+  },
+  {
+   "id": "n-cryptopals5",
+   "kind": "normal",
+   "title": "Cryptopals set 1 challenge 5 (repeating-key ICE)",
+   "args": {
+    "input": "Burning 'em, if you ain't quick and nimble\nI go crazy when I hear a cymbal",
+    "key": "ICE"
+   },
+   "expect": {
+    "text": "0b3637272a2b2e63622c2e69692a23693a2a3c6324202d623d63343c2a26226324272765272a282b2f20430a652e2c652a3124333a653e2b2027630c692b20283165286326302e27282f"
+   },
+   "source": "Cryptopals set 1 challenge 5 published output"
+  },
+  {
+   "id": "n-cryptopals3-crack",
+   "kind": "normal",
+   "title": "Cryptopals set 1 challenge 3 single-byte crack",
+   "args": {
+    "input": "1b37373331363f78151b7f2b783431333d78397828372d363c78373e783a393b3736",
+    "inputFormat": "hex",
+    "mode": "crack"
+   },
+   "expect": {
+    "contains": [
+     "Cooking MC's like a pound of bacon"
+    ]
+   },
+   "source": "Cryptopals set 1 challenge 3 (key X)"
+  },
+  {
+   "id": "n-hex-key",
+   "kind": "normal",
+   "title": "hex input and hex key",
+   "args": {
+    "input": "00ff10",
+    "inputFormat": "hex",
+    "key": "ff",
+    "keyFormat": "hex"
+   },
+   "expect": {
+    "text": "ff00ef"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-utf8",
+   "kind": "edge",
+   "title": "multi-byte UTF-8 input",
+   "args": {
+    "input": "é",
+    "key": "01",
+    "keyFormat": "hex"
+   },
+   "expect": {
+    "text": "c2a8"
+   },
+   "source": "é = c3 a9; xor 01 -> c2 a8"
+  },
+  {
+   "id": "e-text-out-invalid-utf8",
+   "kind": "edge",
+   "title": "text output of bytes that are not UTF-8",
+   "args": {
+    "input": "ff",
+    "inputFormat": "hex",
+    "key": "00",
+    "keyFormat": "hex",
+    "outputFormat": "text"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-roundtrip-b64",
+   "kind": "edge",
+   "title": "Base64 input decoded back to text",
+   "args": {
+    "input": "IwAVBwo=",
+    "inputFormat": "base64",
+    "key": "key",
+    "outputFormat": "text"
+   },
+   "expect": {
+    "text": "Hello"
+   },
+   "source": "python3 reference implementation (scratch ref_ciphers.py)"
+  },
+  {
+   "id": "e-hex-upper-spaces",
+   "kind": "edge",
+   "title": "upper-case hex with spaces",
+   "args": {
+    "input": "00 FF 10",
+    "inputFormat": "hex",
+    "key": "FF",
+    "keyFormat": "hex"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-empty-input",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": "",
+    "key": "k"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-hex",
+   "kind": "breaking",
+   "title": "invalid hex input",
+   "args": {
+    "input": "zz",
+    "inputFormat": "hex",
+    "key": "k"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-odd-hex-key",
+   "kind": "breaking",
+   "title": "odd-length hex key",
+   "args": {
+    "input": "abc",
+    "key": "f",
+    "keyFormat": "hex"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty-key",
+   "kind": "breaking",
+   "title": "empty key in xor mode",
+   "args": {
+    "input": "abc",
+    "key": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-b64",
+   "kind": "breaking",
+   "title": "invalid Base64",
+   "args": {
+    "input": "!!!*",
+    "inputFormat": "base64",
+    "key": "k"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-crack-long",
+   "kind": "breaking",
+   "title": "crack a 300 kB input",
+   "args": {
+    "input": {
+     "repeat": "1b37373331363f78",
+     "times": 40000
+    },
+    "inputFormat": "hex",
+    "mode": "crack"
+   },
+   "outcome": "either"
+  }
+ ]
+}

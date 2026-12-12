@@ -1,0 +1,231 @@
+{
+ "tool": "rsa-encrypt",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "The encrypt output was decrypted with openssl pkeyutl (OAEP SHA-256) in a manual round trip; other cases use openssl-made ciphertexts and signatures.",
+ "cases": [
+  {
+   "id": "n-decrypt-oaep256",
+   "kind": "normal",
+   "title": "decrypt OAEP-SHA-256 ciphertext made by openssl",
+   "args": {
+    "action": "decrypt",
+    "input": "ZOG4cagei8CYQn5YSi3P8XwPQzE37lgsRaXu7DqIGWV9DGH6OSAbcav70TAnKmhm0u+9GItPdPnNZUyfq4oCeHcE9zNQjtil4PZzrkBonWFNeliTZGHJh02FGDQ5+O+8BSc73sJ45igD2S+lDoIuRR914TqoMROE7lQWPMnAzqtv0kBxrc5p3UbadPv5FEqFFFdbqrcKuxHXrhvlWf1Z36DikpE06dZ1bP8SrkKvqrSUgwUW3G/0tlmH2dygwvOmQALR4LQN+WXi+CLEiyjsae0AjkEzfjnUyEr3U7/VQCc8jNnz2NRJMjRw1Eoaq8J1pPACJhbsFs9n0PfAlAjpFQ==",
+    "key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCsRLFu0wO/Q8yP\nJ1/3mIrwxCm4NJvi0Modw3lshj+ABCSVMMDhJchWX9iuVKpu1fh5Oeqz9BTRWRCa\nDQLO3a7bcnk7reJM65g/MQf9jtn9xjeiLiGZciGsiHA1yp9HNMJliBlE8ygyNu18\naA9xe5M8Z9YjgVepPb4tayLg1ycRaG5pim5nTla6YP5JEZziDDdSVkNwNyUVSIcK\nVu7tw+56NfdVw6oQYCM26t0ReshvW1Aqf3yQ9ip86KagZw3zhgb+w6pFXsH0i1Oa\n3NhromkItJIf/WuOV8WGMVoQxY/WriPscF7/LDf8cKfRCIgbp6zZUqooJLg8Pc7v\nLAUOygFpAgMBAAECggEARF7NFwGL0qzbcpN7jJ6PwkfwkOncVrRsC00KE47ig/Hg\n/Q9I9fLTZKiMrH/w1qV4hNB+PKaqXn4dTy7LxwOHwxPXVt7H2qSEm8vfcnxwOz6g\n1O6/KhH4mGvcMRU2iwG/B6Hw+YMSGH/hWIdKXc1gXdCOVjAe9Q4KvSbwxFDP8iGc\nIjLpgVqs2UcIgMwjcKe1TbmHidNIgMPD5YWl8B44EAgPbqDrFr4LVSs0SP42fXyL\nLbluFjN/NZVFcKBxRwuA7I/QHCOWh5FYvOrfIK6JOI6kcOpaJCX7uBnmOTlL/vKE\n5ws9ObL6u4oISMTuqQLs5fYVfL4rjVvaUorGF4bOMwKBgQDaYRY7EBxNifw8BNMQ\nzVyDtVzT9N9JSyksWLRT2xtY2MNSxvJ46X3Cra8C0JRzAXBqdyRhTMgBFk6+HiCG\nFVbf3DFuLrsJIs8lEBJehziIi15vbH5p7VsHre6JibhFkuNO1ZJtLoq1tOXXaf2E\nDPYVKg+2fmH3EugAOMbg9hfhrwKBgQDJ8ghxAlMWv0JHaIfypK0LbP7RCfaKcEQC\nh50R5lo4Iygc/qkE3YyEopT72QzNUeWEUwoMVZ6tq0ZzhVUpfcrDUKUiiyT2fmcP\nB6IKAsAf+IH8xhSHN3zbyKo2msA2vY3/1VJTYY9UwRhwmcb/S1mokKhOnIqJvCWg\n0wjtpYYMZwKBgQCxyJx6lREVpyJsEllqsmWA7GOYQyCM4N2yNr0ID7bhzAaoG0NH\nYH97wD5cgkZ4olFMu5YoiIPDLtAIQyqjPjgto2uykeS++VG+kKkDv/4sW5oUCDWa\nMxwK0nUCD9au/XiEs6azsFJIv+7mQmmb2Zl1fXqxTY6fwQqTM6XlezPSDQKBgGGh\nhbs86Hai2KQ1QSRpwM85Tqg5LNwZEog2kBVLTGq/dHEwHP6hLYIiJ+zqLmpFIbUr\ngDweWKyVlWXcHCQHELQElRFyO9h/m8uEYS59zeym9BEEooAMr2yCQuhLQIo2ciQx\nOa/eBrFu+SXW8oISJ7J63SPEQqX8NCTgYfyifYAZAoGALpg1QmSeDKdiHWd6R3z1\nkfXVBt7eO8bgjFDM797fSL0KBYqpJAsC7FBSmhBymWR40HVPGYybOUZ7pBpEUdXI\nEVzuk6KdW+5EN4ClUp9Ze73lgwz2eOHQlngmWTmcUQgpKFDAiLsqvKrEPS1Pti5t\nBbo9TJyBNY+6x8eeYMMSFrA=\n-----END PRIVATE KEY-----\n"
+   },
+   "expect": {
+    "text": "Hello RSA"
+   },
+   "source": "openssl 4 pkeyutl / dgst with a fresh 2048-bit key (rsa_oaep_md:sha256, mgf1 sha256)"
+  },
+  {
+   "id": "n-decrypt-oaep1",
+   "kind": "normal",
+   "title": "decrypt OAEP-SHA-1 ciphertext",
+   "args": {
+    "action": "decrypt",
+    "input": "LIKfafc9Jd9DBDQPmeKX6c7SA/bNEEhaDWPrJbKUhQfOoQY8EGen1H6rhyio/G0+PwYLNFcEgg699xIcq/RoABiThAVJgxxgjH3IkPuyWFKmSP0AcZX5d7caW+7ffS7QGUFOQYT6Cl3+U6UWHa10K3fJM9xSP7xJd9bDYDE1xoUSyv10MJdKk8ZfIOOOFPN1UjoLS1Yfm23IINh/U5avltArSTFiMQNeGejFyeKFZOsmvn/3C950zu3x1TWPCnOPGhKE9TvT2Pd2f/PoJ16PXH+VEcQ5egvwKVhgPM+n9sUoey6yPKm3rcXmATyt6tAdKai/YPlJle5SPMhho3VeKw==",
+    "key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCsRLFu0wO/Q8yP\nJ1/3mIrwxCm4NJvi0Modw3lshj+ABCSVMMDhJchWX9iuVKpu1fh5Oeqz9BTRWRCa\nDQLO3a7bcnk7reJM65g/MQf9jtn9xjeiLiGZciGsiHA1yp9HNMJliBlE8ygyNu18\naA9xe5M8Z9YjgVepPb4tayLg1ycRaG5pim5nTla6YP5JEZziDDdSVkNwNyUVSIcK\nVu7tw+56NfdVw6oQYCM26t0ReshvW1Aqf3yQ9ip86KagZw3zhgb+w6pFXsH0i1Oa\n3NhromkItJIf/WuOV8WGMVoQxY/WriPscF7/LDf8cKfRCIgbp6zZUqooJLg8Pc7v\nLAUOygFpAgMBAAECggEARF7NFwGL0qzbcpN7jJ6PwkfwkOncVrRsC00KE47ig/Hg\n/Q9I9fLTZKiMrH/w1qV4hNB+PKaqXn4dTy7LxwOHwxPXVt7H2qSEm8vfcnxwOz6g\n1O6/KhH4mGvcMRU2iwG/B6Hw+YMSGH/hWIdKXc1gXdCOVjAe9Q4KvSbwxFDP8iGc\nIjLpgVqs2UcIgMwjcKe1TbmHidNIgMPD5YWl8B44EAgPbqDrFr4LVSs0SP42fXyL\nLbluFjN/NZVFcKBxRwuA7I/QHCOWh5FYvOrfIK6JOI6kcOpaJCX7uBnmOTlL/vKE\n5ws9ObL6u4oISMTuqQLs5fYVfL4rjVvaUorGF4bOMwKBgQDaYRY7EBxNifw8BNMQ\nzVyDtVzT9N9JSyksWLRT2xtY2MNSxvJ46X3Cra8C0JRzAXBqdyRhTMgBFk6+HiCG\nFVbf3DFuLrsJIs8lEBJehziIi15vbH5p7VsHre6JibhFkuNO1ZJtLoq1tOXXaf2E\nDPYVKg+2fmH3EugAOMbg9hfhrwKBgQDJ8ghxAlMWv0JHaIfypK0LbP7RCfaKcEQC\nh50R5lo4Iygc/qkE3YyEopT72QzNUeWEUwoMVZ6tq0ZzhVUpfcrDUKUiiyT2fmcP\nB6IKAsAf+IH8xhSHN3zbyKo2msA2vY3/1VJTYY9UwRhwmcb/S1mokKhOnIqJvCWg\n0wjtpYYMZwKBgQCxyJx6lREVpyJsEllqsmWA7GOYQyCM4N2yNr0ID7bhzAaoG0NH\nYH97wD5cgkZ4olFMu5YoiIPDLtAIQyqjPjgto2uykeS++VG+kKkDv/4sW5oUCDWa\nMxwK0nUCD9au/XiEs6azsFJIv+7mQmmb2Zl1fXqxTY6fwQqTM6XlezPSDQKBgGGh\nhbs86Hai2KQ1QSRpwM85Tqg5LNwZEog2kBVLTGq/dHEwHP6hLYIiJ+zqLmpFIbUr\ngDweWKyVlWXcHCQHELQElRFyO9h/m8uEYS59zeym9BEEooAMr2yCQuhLQIo2ciQx\nOa/eBrFu+SXW8oISJ7J63SPEQqX8NCTgYfyifYAZAoGALpg1QmSeDKdiHWd6R3z1\nkfXVBt7eO8bgjFDM797fSL0KBYqpJAsC7FBSmhBymWR40HVPGYybOUZ7pBpEUdXI\nEVzuk6KdW+5EN4ClUp9Ze73lgwz2eOHQlngmWTmcUQgpKFDAiLsqvKrEPS1Pti5t\nBbo9TJyBNY+6x8eeYMMSFrA=\n-----END PRIVATE KEY-----\n",
+    "hash": "SHA-1"
+   },
+   "expect": {
+    "text": "Hello RSA"
+   },
+   "source": "openssl 4 pkeyutl / dgst with a fresh 2048-bit key (oaep sha1)"
+  },
+  {
+   "id": "n-sign-pkcs1",
+   "kind": "normal",
+   "title": "PKCS#1 v1.5 SHA-256 signature equals openssl",
+   "args": {
+    "action": "sign",
+    "input": "Hello RSA",
+    "key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCsRLFu0wO/Q8yP\nJ1/3mIrwxCm4NJvi0Modw3lshj+ABCSVMMDhJchWX9iuVKpu1fh5Oeqz9BTRWRCa\nDQLO3a7bcnk7reJM65g/MQf9jtn9xjeiLiGZciGsiHA1yp9HNMJliBlE8ygyNu18\naA9xe5M8Z9YjgVepPb4tayLg1ycRaG5pim5nTla6YP5JEZziDDdSVkNwNyUVSIcK\nVu7tw+56NfdVw6oQYCM26t0ReshvW1Aqf3yQ9ip86KagZw3zhgb+w6pFXsH0i1Oa\n3NhromkItJIf/WuOV8WGMVoQxY/WriPscF7/LDf8cKfRCIgbp6zZUqooJLg8Pc7v\nLAUOygFpAgMBAAECggEARF7NFwGL0qzbcpN7jJ6PwkfwkOncVrRsC00KE47ig/Hg\n/Q9I9fLTZKiMrH/w1qV4hNB+PKaqXn4dTy7LxwOHwxPXVt7H2qSEm8vfcnxwOz6g\n1O6/KhH4mGvcMRU2iwG/B6Hw+YMSGH/hWIdKXc1gXdCOVjAe9Q4KvSbwxFDP8iGc\nIjLpgVqs2UcIgMwjcKe1TbmHidNIgMPD5YWl8B44EAgPbqDrFr4LVSs0SP42fXyL\nLbluFjN/NZVFcKBxRwuA7I/QHCOWh5FYvOrfIK6JOI6kcOpaJCX7uBnmOTlL/vKE\n5ws9ObL6u4oISMTuqQLs5fYVfL4rjVvaUorGF4bOMwKBgQDaYRY7EBxNifw8BNMQ\nzVyDtVzT9N9JSyksWLRT2xtY2MNSxvJ46X3Cra8C0JRzAXBqdyRhTMgBFk6+HiCG\nFVbf3DFuLrsJIs8lEBJehziIi15vbH5p7VsHre6JibhFkuNO1ZJtLoq1tOXXaf2E\nDPYVKg+2fmH3EugAOMbg9hfhrwKBgQDJ8ghxAlMWv0JHaIfypK0LbP7RCfaKcEQC\nh50R5lo4Iygc/qkE3YyEopT72QzNUeWEUwoMVZ6tq0ZzhVUpfcrDUKUiiyT2fmcP\nB6IKAsAf+IH8xhSHN3zbyKo2msA2vY3/1VJTYY9UwRhwmcb/S1mokKhOnIqJvCWg\n0wjtpYYMZwKBgQCxyJx6lREVpyJsEllqsmWA7GOYQyCM4N2yNr0ID7bhzAaoG0NH\nYH97wD5cgkZ4olFMu5YoiIPDLtAIQyqjPjgto2uykeS++VG+kKkDv/4sW5oUCDWa\nMxwK0nUCD9au/XiEs6azsFJIv+7mQmmb2Zl1fXqxTY6fwQqTM6XlezPSDQKBgGGh\nhbs86Hai2KQ1QSRpwM85Tqg5LNwZEog2kBVLTGq/dHEwHP6hLYIiJ+zqLmpFIbUr\ngDweWKyVlWXcHCQHELQElRFyO9h/m8uEYS59zeym9BEEooAMr2yCQuhLQIo2ciQx\nOa/eBrFu+SXW8oISJ7J63SPEQqX8NCTgYfyifYAZAoGALpg1QmSeDKdiHWd6R3z1\nkfXVBt7eO8bgjFDM797fSL0KBYqpJAsC7FBSmhBymWR40HVPGYybOUZ7pBpEUdXI\nEVzuk6KdW+5EN4ClUp9Ze73lgwz2eOHQlngmWTmcUQgpKFDAiLsqvKrEPS1Pti5t\nBbo9TJyBNY+6x8eeYMMSFrA=\n-----END PRIVATE KEY-----\n"
+   },
+   "expect": {
+    "text": "osJe/5ufZ48xmWlFFjmUpt/Wod+6zZyDh2LTsOyiFx1P2HESZtIhkx81z/JTknhGw6NYmfBBWwtvihzkTJnaOmIcVXUJ1Uj5nQhhKBrV00AI5l5R3G2n42L5WvEvI3QzGNzFgsgZFOBEzdUac2KT/en2gdKWZPEhC+Mj5OzwLEI6RSflfY+SFzGFwPK7Mr5PMNwZ9tRX9v0AFP/tiOHQkIgEBg+DYItUnvbizPuqCIwjj5SBdxgMiMCjLTovAJMXWsol2gReH42cwKF62SCINC9wWhmwiArvOYCoZRG+KnMiZjWpqo11im+U8zApPCJklKYKnMmftiI0JseyXj/O5Q=="
+   },
+   "source": "openssl 4 pkeyutl / dgst with a fresh 2048-bit key dgst -sha256 -sign (deterministic)"
+  },
+  {
+   "id": "n-verify-pss",
+   "kind": "normal",
+   "title": "verify an openssl PSS signature",
+   "args": {
+    "action": "verify",
+    "input": "Hello RSA",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArESxbtMDv0PMjydf95iK\n8MQpuDSb4tDKHcN5bIY/gAQklTDA4SXIVl/YrlSqbtX4eTnqs/QU0VkQmg0Czt2u\n23J5O63iTOuYPzEH/Y7Z/cY3oi4hmXIhrIhwNcqfRzTCZYgZRPMoMjbtfGgPcXuT\nPGfWI4FXqT2+LWsi4NcnEWhuaYpuZ05WumD+SRGc4gw3UlZDcDclFUiHClbu7cPu\nejX3VcOqEGAjNurdEXrIb1tQKn98kPYqfOimoGcN84YG/sOqRV7B9ItTmtzYa6Jp\nCLSSH/1rjlfFhjFaEMWP1q4j7HBe/yw3/HCn0QiIG6es2VKqKCS4PD3O7ywFDsoB\naQIDAQAB\n-----END PUBLIC KEY-----\n",
+    "scheme": "pss",
+    "signature": "nmxd7LEGPH6QadT6VmoCkYbPaqFmTOZRFHX1ZNfASNB/wje1C3fj5IzE9CnRDnt/4wbDfPsVp/2iI5A6pNLMAtX/coRzIwPVztTMv7cUiSvRpP1e9rNmc6M4iPwmuBE7k4xE3BM24OgJnCTar+QFu4ZT8Pbz3u3nRLiGyRTWJggxbI+TIC7qv8vVNDdNX0IpunAVrv/vO6Vhfz5aJ8e56XM1DGmrypNd8Bu50kfQfBAkuX6r1VnkKzVRtCWHeKiSjL7v6vwoS1GWmJbFaAklEYz1czQz5srT58qVE2JOO3aLGDOYrrrju8kbxkWHGtu7VKycItdKpkem4H5ByIRGmg=="
+   },
+   "expect": {
+    "data": {
+     "valid": true
+    }
+   },
+   "source": "openssl 4 pkeyutl / dgst with a fresh 2048-bit key -sigopt rsa_padding_mode:pss rsa_pss_saltlen:32"
+  },
+  {
+   "id": "n-verify-hex-512",
+   "kind": "normal",
+   "title": "verify a hex SHA-512 signature",
+   "args": {
+    "action": "verify",
+    "input": "Hello RSA",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArESxbtMDv0PMjydf95iK\n8MQpuDSb4tDKHcN5bIY/gAQklTDA4SXIVl/YrlSqbtX4eTnqs/QU0VkQmg0Czt2u\n23J5O63iTOuYPzEH/Y7Z/cY3oi4hmXIhrIhwNcqfRzTCZYgZRPMoMjbtfGgPcXuT\nPGfWI4FXqT2+LWsi4NcnEWhuaYpuZ05WumD+SRGc4gw3UlZDcDclFUiHClbu7cPu\nejX3VcOqEGAjNurdEXrIb1tQKn98kPYqfOimoGcN84YG/sOqRV7B9ItTmtzYa6Jp\nCLSSH/1rjlfFhjFaEMWP1q4j7HBe/yw3/HCn0QiIG6es2VKqKCS4PD3O7ywFDsoB\naQIDAQAB\n-----END PUBLIC KEY-----\n",
+    "hash": "SHA-512",
+    "signature": "3d31641db1d3af974b4e3075f3b73c42707c1fffb46e28d04c87549a7986186723b19e342c00aac3a5a193592d850f44141be1d94a5c7b3f2a8cd866db67cb71690d618c33d98e0b8fada00b5b4e9a7e61f9fcf4dd0eba9d0c84c06379e007440436c0340650a60e0a7cd6d8b625edb0be4b739f7cb4ebf9c7f81eb6564e5f2055a2cfef6eb8d395d1e0e3ddcbaafd6c3d5de28e4f8be246357eb63a3afb2abebea43f39bee2c8553b28656f88d7a3e7aafae374ab8b01a78c8f9fea68b8e1356a465af657d1869ba1ca7e8b1107901eaecb2271e3785490ef0712f1f00d0b40521949d86cc298f31e4c79d7032b0a882bc8e84dfec3c046f0fd48b4eddeddbd"
+   },
+   "expect": {
+    "data": {
+     "valid": true
+    }
+   },
+   "source": "openssl 4 pkeyutl / dgst with a fresh 2048-bit key"
+  },
+  {
+   "id": "n-encrypt-shape",
+   "kind": "normal",
+   "title": "encrypt gives 256 bytes of Base64 (checked with openssl decrypt by hand)",
+   "args": {
+    "action": "encrypt",
+    "input": "Hello RSA",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArESxbtMDv0PMjydf95iK\n8MQpuDSb4tDKHcN5bIY/gAQklTDA4SXIVl/YrlSqbtX4eTnqs/QU0VkQmg0Czt2u\n23J5O63iTOuYPzEH/Y7Z/cY3oi4hmXIhrIhwNcqfRzTCZYgZRPMoMjbtfGgPcXuT\nPGfWI4FXqT2+LWsi4NcnEWhuaYpuZ05WumD+SRGc4gw3UlZDcDclFUiHClbu7cPu\nejX3VcOqEGAjNurdEXrIb1tQKn98kPYqfOimoGcN84YG/sOqRV7B9ItTmtzYa6Jp\nCLSSH/1rjlfFhjFaEMWP1q4j7HBe/yw3/HCn0QiIG6es2VKqKCS4PD3O7ywFDsoB\naQIDAQAB\n-----END PUBLIC KEY-----\n"
+   },
+   "expect": {
+    "matches": "^[A-Za-z0-9+/]{342}==$",
+    "data": {
+     "keyBits": 2048,
+     "bytes": 256
+    }
+   },
+   "source": "2048-bit modulus = 256 bytes; tool output decrypted with openssl pkeyutl -decrypt oaep sha256 manually"
+  },
+  {
+   "id": "e-verify-tampered",
+   "kind": "edge",
+   "title": "signature over a different message is invalid",
+   "args": {
+    "action": "verify",
+    "input": "Hello RSA!",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArESxbtMDv0PMjydf95iK\n8MQpuDSb4tDKHcN5bIY/gAQklTDA4SXIVl/YrlSqbtX4eTnqs/QU0VkQmg0Czt2u\n23J5O63iTOuYPzEH/Y7Z/cY3oi4hmXIhrIhwNcqfRzTCZYgZRPMoMjbtfGgPcXuT\nPGfWI4FXqT2+LWsi4NcnEWhuaYpuZ05WumD+SRGc4gw3UlZDcDclFUiHClbu7cPu\nejX3VcOqEGAjNurdEXrIb1tQKn98kPYqfOimoGcN84YG/sOqRV7B9ItTmtzYa6Jp\nCLSSH/1rjlfFhjFaEMWP1q4j7HBe/yw3/HCn0QiIG6es2VKqKCS4PD3O7ywFDsoB\naQIDAQAB\n-----END PUBLIC KEY-----\n",
+    "signature": "osJe/5ufZ48xmWlFFjmUpt/Wod+6zZyDh2LTsOyiFx1P2HESZtIhkx81z/JTknhGw6NYmfBBWwtvihzkTJnaOmIcVXUJ1Uj5nQhhKBrV00AI5l5R3G2n42L5WvEvI3QzGNzFgsgZFOBEzdUac2KT/en2gdKWZPEhC+Mj5OzwLEI6RSflfY+SFzGFwPK7Mr5PMNwZ9tRX9v0AFP/tiOHQkIgEBg+DYItUnvbizPuqCIwjj5SBdxgMiMCjLTovAJMXWsol2gReH42cwKF62SCINC9wWhmwiArvOYCoZRG+KnMiZjWpqo11im+U8zApPCJklKYKnMmftiI0JseyXj/O5Q=="
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   },
+   "source": "openssl 4 pkeyutl / dgst with a fresh 2048-bit key"
+  },
+  {
+   "id": "e-unicode-verify",
+   "kind": "edge",
+   "title": "UTF-8 message signature",
+   "args": {
+    "action": "verify",
+    "input": "héllo 🌍",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArESxbtMDv0PMjydf95iK\n8MQpuDSb4tDKHcN5bIY/gAQklTDA4SXIVl/YrlSqbtX4eTnqs/QU0VkQmg0Czt2u\n23J5O63iTOuYPzEH/Y7Z/cY3oi4hmXIhrIhwNcqfRzTCZYgZRPMoMjbtfGgPcXuT\nPGfWI4FXqT2+LWsi4NcnEWhuaYpuZ05WumD+SRGc4gw3UlZDcDclFUiHClbu7cPu\nejX3VcOqEGAjNurdEXrIb1tQKn98kPYqfOimoGcN84YG/sOqRV7B9ItTmtzYa6Jp\nCLSSH/1rjlfFhjFaEMWP1q4j7HBe/yw3/HCn0QiIG6es2VKqKCS4PD3O7ywFDsoB\naQIDAQAB\n-----END PUBLIC KEY-----\n",
+    "signature": "aXyHu4u7ca7xRvLKKcnVju4iDf8APGFnoMsin7OGv5jj1mPWeRwj3qOC0/Uv+Byiq3r0LN7zUrqGBdkcpl1AVae7Z7ZgmVmjStuBTwzxWuaHPCEP3ShqliGBkfCVVcnyuSjF77oRTZ1Us6GgIMFYjjnXOrMiDBAT1wmtRMX7hgZdvQCg+gv+5X53ayO8xbT5xpZvMf1r+ucVzprrpcMswhVmxemnGyVBg32w+AhS34H/Pws439jGFBU9gNvW8kSEFZHRVv+ZHUe+vlx9UzvezvBHzx1woFh71QrN7lIBb2CK+UeOgk6n/69CPkZc1Joc8ZYYNr3Be84vn1D6amDb9w=="
+   },
+   "expect": {
+    "data": {
+     "valid": true
+    }
+   },
+   "source": "openssl 4 pkeyutl / dgst with a fresh 2048-bit key"
+  },
+  {
+   "id": "e-pkcs1-private",
+   "kind": "edge",
+   "title": "traditional PKCS#1 \"RSA PRIVATE KEY\" PEM",
+   "args": {
+    "action": "decrypt",
+    "input": "ZOG4cagei8CYQn5YSi3P8XwPQzE37lgsRaXu7DqIGWV9DGH6OSAbcav70TAnKmhm0u+9GItPdPnNZUyfq4oCeHcE9zNQjtil4PZzrkBonWFNeliTZGHJh02FGDQ5+O+8BSc73sJ45igD2S+lDoIuRR914TqoMROE7lQWPMnAzqtv0kBxrc5p3UbadPv5FEqFFFdbqrcKuxHXrhvlWf1Z36DikpE06dZ1bP8SrkKvqrSUgwUW3G/0tlmH2dygwvOmQALR4LQN+WXi+CLEiyjsae0AjkEzfjnUyEr3U7/VQCc8jNnz2NRJMjRw1Eoaq8J1pPACJhbsFs9n0PfAlAjpFQ==",
+    "key": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEArESxbtMDv0PMjydf95iK8MQpuDSb4tDKHcN5bIY/gAQklTDA\n4SXIVl/YrlSqbtX4eTnqs/QU0VkQmg0Czt2u23J5O63iTOuYPzEH/Y7Z/cY3oi4h\nmXIhrIhwNcqfRzTCZYgZRPMoMjbtfGgPcXuTPGfWI4FXqT2+LWsi4NcnEWhuaYpu\nZ05WumD+SRGc4gw3UlZDcDclFUiHClbu7cPuejX3VcOqEGAjNurdEXrIb1tQKn98\nkPYqfOimoGcN84YG/sOqRV7B9ItTmtzYa6JpCLSSH/1rjlfFhjFaEMWP1q4j7HBe\n/yw3/HCn0QiIG6es2VKqKCS4PD3O7ywFDsoBaQIDAQABAoIBAERezRcBi9Ks23KT\ne4yej8JH8JDp3Fa0bAtNChOO4oPx4P0PSPXy02SojKx/8NaleITQfjymql5+HU8u\ny8cDh8MT11bex9qkhJvL33J8cDs+oNTuvyoR+Jhr3DEVNosBvweh8PmDEhh/4ViH\nSl3NYF3QjlYwHvUOCr0m8MRQz/IhnCIy6YFarNlHCIDMI3CntU25h4nTSIDDw+WF\npfAeOBAID26g6xa+C1UrNEj+Nn18iy25bhYzfzWVRXCgcUcLgOyP0BwjloeRWLzq\n3yCuiTiOpHDqWiQl+7gZ5jk5S/7yhOcLPTmy+ruKCEjE7qkC7OX2FXy+K41b2lKK\nxheGzjMCgYEA2mEWOxAcTYn8PATTEM1cg7Vc0/TfSUspLFi0U9sbWNjDUsbyeOl9\nwq2vAtCUcwFwanckYUzIARZOvh4ghhVW39wxbi67CSLPJRASXoc4iIteb2x+ae1b\nB63uiYm4RZLjTtWSbS6KtbTl12n9hAz2FSoPtn5h9xLoADjG4PYX4a8CgYEAyfII\ncQJTFr9CR2iH8qStC2z+0Qn2inBEAoedEeZaOCMoHP6pBN2MhKKU+9kMzVHlhFMK\nDFWeratGc4VVKX3Kw1ClIosk9n5nDweiCgLAH/iB/MYUhzd828iqNprANr2N/9VS\nU2GPVMEYcJnG/0tZqJCoTpyKibwloNMI7aWGDGcCgYEAscicepURFacibBJZarJl\ngOxjmEMgjODdsja9CA+24cwGqBtDR2B/e8A+XIJGeKJRTLuWKIiDwy7QCEMqoz44\nLaNrspHkvvlRvpCpA7/+LFuaFAg1mjMcCtJ1Ag/Wrv14hLOms7BSSL/u5kJpm9mZ\ndX16sU2On8EKkzOl5Xsz0g0CgYBhoYW7POh2otikNUEkacDPOU6oOSzcGRKINpAV\nS0xqv3RxMBz+oS2CIifs6i5qRSG1K4A8HlislZVl3BwkBxC0BJURcjvYf5vLhGEu\nfc3spvQRBKKADK9sgkLoS0CKNnIkMTmv3gaxbvkl1vKCEieyet0jxEKl/DQk4GH8\non2AGQKBgC6YNUJkngynYh1nekd89ZH11Qbe3jvG4IxQzO/e30i9CgWKqSQLAuxQ\nUpoQcplkeNB1TxmMmzlGe6QaRFHVyBFc7pOinVvuRDeApVKfWXu95YMM9njh0JZ4\nJlk5nFEIKShQwIi7KryqxD0tT7YubQW6PUycgTWPusfHnmDDEhaw\n-----END RSA PRIVATE KEY-----\n"
+   },
+   "expect": {
+    "text": "Hello RSA"
+   },
+   "source": "openssl pkey -traditional of the same key"
+  },
+  {
+   "id": "e-pkcs1-public",
+   "kind": "edge",
+   "title": "PKCS#1 \"RSA PUBLIC KEY\" PEM for verify",
+   "args": {
+    "action": "verify",
+    "input": "Hello RSA",
+    "key": "-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEArESxbtMDv0PMjydf95iK8MQpuDSb4tDKHcN5bIY/gAQklTDA4SXI\nVl/YrlSqbtX4eTnqs/QU0VkQmg0Czt2u23J5O63iTOuYPzEH/Y7Z/cY3oi4hmXIh\nrIhwNcqfRzTCZYgZRPMoMjbtfGgPcXuTPGfWI4FXqT2+LWsi4NcnEWhuaYpuZ05W\numD+SRGc4gw3UlZDcDclFUiHClbu7cPuejX3VcOqEGAjNurdEXrIb1tQKn98kPYq\nfOimoGcN84YG/sOqRV7B9ItTmtzYa6JpCLSSH/1rjlfFhjFaEMWP1q4j7HBe/yw3\n/HCn0QiIG6es2VKqKCS4PD3O7ywFDsoBaQIDAQAB\n-----END RSA PUBLIC KEY-----\n",
+    "signature": "osJe/5ufZ48xmWlFFjmUpt/Wod+6zZyDh2LTsOyiFx1P2HESZtIhkx81z/JTknhGw6NYmfBBWwtvihzkTJnaOmIcVXUJ1Uj5nQhhKBrV00AI5l5R3G2n42L5WvEvI3QzGNzFgsgZFOBEzdUac2KT/en2gdKWZPEhC+Mj5OzwLEI6RSflfY+SFzGFwPK7Mr5PMNwZ9tRX9v0AFP/tiOHQkIgEBg+DYItUnvbizPuqCIwjj5SBdxgMiMCjLTovAJMXWsol2gReH42cwKF62SCINC9wWhmwiArvOYCoZRG+KnMiZjWpqo11im+U8zApPCJklKYKnMmftiI0JseyXj/O5Q=="
+   },
+   "expect": {
+    "data": {
+     "valid": true
+    }
+   },
+   "source": "openssl rsa -RSAPublicKey_out"
+  },
+  {
+   "id": "e-private-for-verify",
+   "kind": "edge",
+   "title": "a private key where the public key is needed",
+   "args": {
+    "action": "verify",
+    "input": "Hello RSA",
+    "key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCsRLFu0wO/Q8yP\nJ1/3mIrwxCm4NJvi0Modw3lshj+ABCSVMMDhJchWX9iuVKpu1fh5Oeqz9BTRWRCa\nDQLO3a7bcnk7reJM65g/MQf9jtn9xjeiLiGZciGsiHA1yp9HNMJliBlE8ygyNu18\naA9xe5M8Z9YjgVepPb4tayLg1ycRaG5pim5nTla6YP5JEZziDDdSVkNwNyUVSIcK\nVu7tw+56NfdVw6oQYCM26t0ReshvW1Aqf3yQ9ip86KagZw3zhgb+w6pFXsH0i1Oa\n3NhromkItJIf/WuOV8WGMVoQxY/WriPscF7/LDf8cKfRCIgbp6zZUqooJLg8Pc7v\nLAUOygFpAgMBAAECggEARF7NFwGL0qzbcpN7jJ6PwkfwkOncVrRsC00KE47ig/Hg\n/Q9I9fLTZKiMrH/w1qV4hNB+PKaqXn4dTy7LxwOHwxPXVt7H2qSEm8vfcnxwOz6g\n1O6/KhH4mGvcMRU2iwG/B6Hw+YMSGH/hWIdKXc1gXdCOVjAe9Q4KvSbwxFDP8iGc\nIjLpgVqs2UcIgMwjcKe1TbmHidNIgMPD5YWl8B44EAgPbqDrFr4LVSs0SP42fXyL\nLbluFjN/NZVFcKBxRwuA7I/QHCOWh5FYvOrfIK6JOI6kcOpaJCX7uBnmOTlL/vKE\n5ws9ObL6u4oISMTuqQLs5fYVfL4rjVvaUorGF4bOMwKBgQDaYRY7EBxNifw8BNMQ\nzVyDtVzT9N9JSyksWLRT2xtY2MNSxvJ46X3Cra8C0JRzAXBqdyRhTMgBFk6+HiCG\nFVbf3DFuLrsJIs8lEBJehziIi15vbH5p7VsHre6JibhFkuNO1ZJtLoq1tOXXaf2E\nDPYVKg+2fmH3EugAOMbg9hfhrwKBgQDJ8ghxAlMWv0JHaIfypK0LbP7RCfaKcEQC\nh50R5lo4Iygc/qkE3YyEopT72QzNUeWEUwoMVZ6tq0ZzhVUpfcrDUKUiiyT2fmcP\nB6IKAsAf+IH8xhSHN3zbyKo2msA2vY3/1VJTYY9UwRhwmcb/S1mokKhOnIqJvCWg\n0wjtpYYMZwKBgQCxyJx6lREVpyJsEllqsmWA7GOYQyCM4N2yNr0ID7bhzAaoG0NH\nYH97wD5cgkZ4olFMu5YoiIPDLtAIQyqjPjgto2uykeS++VG+kKkDv/4sW5oUCDWa\nMxwK0nUCD9au/XiEs6azsFJIv+7mQmmb2Zl1fXqxTY6fwQqTM6XlezPSDQKBgGGh\nhbs86Hai2KQ1QSRpwM85Tqg5LNwZEog2kBVLTGq/dHEwHP6hLYIiJ+zqLmpFIbUr\ngDweWKyVlWXcHCQHELQElRFyO9h/m8uEYS59zeym9BEEooAMr2yCQuhLQIo2ciQx\nOa/eBrFu+SXW8oISJ7J63SPEQqX8NCTgYfyifYAZAoGALpg1QmSeDKdiHWd6R3z1\nkfXVBt7eO8bgjFDM797fSL0KBYqpJAsC7FBSmhBymWR40HVPGYybOUZ7pBpEUdXI\nEVzuk6KdW+5EN4ClUp9Ze73lgwz2eOHQlngmWTmcUQgpKFDAiLsqvKrEPS1Pti5t\nBbo9TJyBNY+6x8eeYMMSFrA=\n-----END PRIVATE KEY-----\n",
+    "signature": "osJe/5ufZ48xmWlFFjmUpt/Wod+6zZyDh2LTsOyiFx1P2HESZtIhkx81z/JTknhGw6NYmfBBWwtvihzkTJnaOmIcVXUJ1Uj5nQhhKBrV00AI5l5R3G2n42L5WvEvI3QzGNzFgsgZFOBEzdUac2KT/en2gdKWZPEhC+Mj5OzwLEI6RSflfY+SFzGFwPK7Mr5PMNwZ9tRX9v0AFP/tiOHQkIgEBg+DYItUnvbizPuqCIwjj5SBdxgMiMCjLTovAJMXWsol2gReH42cwKF62SCINC9wWhmwiArvOYCoZRG+KnMiZjWpqo11im+U8zApPCJklKYKnMmftiI0JseyXj/O5Q=="
+   },
+   "expect": {
+    "data": {
+     "valid": true
+    }
+   },
+   "source": "description: a private key also works"
+  },
+  {
+   "id": "b-too-long",
+   "kind": "breaking",
+   "title": "message longer than OAEP allows (2048-bit, SHA-256: 190 bytes max)",
+   "args": {
+    "action": "encrypt",
+    "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArESxbtMDv0PMjydf95iK\n8MQpuDSb4tDKHcN5bIY/gAQklTDA4SXIVl/YrlSqbtX4eTnqs/QU0VkQmg0Czt2u\n23J5O63iTOuYPzEH/Y7Z/cY3oi4hmXIhrIhwNcqfRzTCZYgZRPMoMjbtfGgPcXuT\nPGfWI4FXqT2+LWsi4NcnEWhuaYpuZ05WumD+SRGc4gw3UlZDcDclFUiHClbu7cPu\nejX3VcOqEGAjNurdEXrIb1tQKn98kPYqfOimoGcN84YG/sOqRV7B9ItTmtzYa6Jp\nCLSSH/1rjlfFhjFaEMWP1q4j7HBe/yw3/HCn0QiIG6es2VKqKCS4PD3O7ywFDsoB\naQIDAQAB\n-----END PUBLIC KEY-----\n"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-sign-public",
+   "kind": "breaking",
+   "title": "sign with a public key",
+   "args": {
+    "action": "sign",
+    "input": "x",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArESxbtMDv0PMjydf95iK\n8MQpuDSb4tDKHcN5bIY/gAQklTDA4SXIVl/YrlSqbtX4eTnqs/QU0VkQmg0Czt2u\n23J5O63iTOuYPzEH/Y7Z/cY3oi4hmXIhrIhwNcqfRzTCZYgZRPMoMjbtfGgPcXuT\nPGfWI4FXqT2+LWsi4NcnEWhuaYpuZ05WumD+SRGc4gw3UlZDcDclFUiHClbu7cPu\nejX3VcOqEGAjNurdEXrIb1tQKn98kPYqfOimoGcN84YG/sOqRV7B9ItTmtzYa6Jp\nCLSSH/1rjlfFhjFaEMWP1q4j7HBe/yw3/HCn0QiIG6es2VKqKCS4PD3O7ywFDsoB\naQIDAQAB\n-----END PUBLIC KEY-----\n"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-garbage-key",
+   "kind": "breaking",
+   "title": "not a PEM key",
+   "args": {
+    "action": "encrypt",
+    "input": "x",
+    "key": "-----BEGIN PUBLIC KEY-----\nAAAA\n-----END PUBLIC KEY-----"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-garbage-ct",
+   "kind": "breaking",
+   "title": "ciphertext that is not Base64 or hex",
+   "args": {
+    "action": "decrypt",
+    "input": "%%%not base64%%%",
+    "key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCsRLFu0wO/Q8yP\nJ1/3mIrwxCm4NJvi0Modw3lshj+ABCSVMMDhJchWX9iuVKpu1fh5Oeqz9BTRWRCa\nDQLO3a7bcnk7reJM65g/MQf9jtn9xjeiLiGZciGsiHA1yp9HNMJliBlE8ygyNu18\naA9xe5M8Z9YjgVepPb4tayLg1ycRaG5pim5nTla6YP5JEZziDDdSVkNwNyUVSIcK\nVu7tw+56NfdVw6oQYCM26t0ReshvW1Aqf3yQ9ip86KagZw3zhgb+w6pFXsH0i1Oa\n3NhromkItJIf/WuOV8WGMVoQxY/WriPscF7/LDf8cKfRCIgbp6zZUqooJLg8Pc7v\nLAUOygFpAgMBAAECggEARF7NFwGL0qzbcpN7jJ6PwkfwkOncVrRsC00KE47ig/Hg\n/Q9I9fLTZKiMrH/w1qV4hNB+PKaqXn4dTy7LxwOHwxPXVt7H2qSEm8vfcnxwOz6g\n1O6/KhH4mGvcMRU2iwG/B6Hw+YMSGH/hWIdKXc1gXdCOVjAe9Q4KvSbwxFDP8iGc\nIjLpgVqs2UcIgMwjcKe1TbmHidNIgMPD5YWl8B44EAgPbqDrFr4LVSs0SP42fXyL\nLbluFjN/NZVFcKBxRwuA7I/QHCOWh5FYvOrfIK6JOI6kcOpaJCX7uBnmOTlL/vKE\n5ws9ObL6u4oISMTuqQLs5fYVfL4rjVvaUorGF4bOMwKBgQDaYRY7EBxNifw8BNMQ\nzVyDtVzT9N9JSyksWLRT2xtY2MNSxvJ46X3Cra8C0JRzAXBqdyRhTMgBFk6+HiCG\nFVbf3DFuLrsJIs8lEBJehziIi15vbH5p7VsHre6JibhFkuNO1ZJtLoq1tOXXaf2E\nDPYVKg+2fmH3EugAOMbg9hfhrwKBgQDJ8ghxAlMWv0JHaIfypK0LbP7RCfaKcEQC\nh50R5lo4Iygc/qkE3YyEopT72QzNUeWEUwoMVZ6tq0ZzhVUpfcrDUKUiiyT2fmcP\nB6IKAsAf+IH8xhSHN3zbyKo2msA2vY3/1VJTYY9UwRhwmcb/S1mokKhOnIqJvCWg\n0wjtpYYMZwKBgQCxyJx6lREVpyJsEllqsmWA7GOYQyCM4N2yNr0ID7bhzAaoG0NH\nYH97wD5cgkZ4olFMu5YoiIPDLtAIQyqjPjgto2uykeS++VG+kKkDv/4sW5oUCDWa\nMxwK0nUCD9au/XiEs6azsFJIv+7mQmmb2Zl1fXqxTY6fwQqTM6XlezPSDQKBgGGh\nhbs86Hai2KQ1QSRpwM85Tqg5LNwZEog2kBVLTGq/dHEwHP6hLYIiJ+zqLmpFIbUr\ngDweWKyVlWXcHCQHELQElRFyO9h/m8uEYS59zeym9BEEooAMr2yCQuhLQIo2ciQx\nOa/eBrFu+SXW8oISJ7J63SPEQqX8NCTgYfyifYAZAoGALpg1QmSeDKdiHWd6R3z1\nkfXVBt7eO8bgjFDM797fSL0KBYqpJAsC7FBSmhBymWR40HVPGYybOUZ7pBpEUdXI\nEVzuk6KdW+5EN4ClUp9Ze73lgwz2eOHQlngmWTmcUQgpKFDAiLsqvKrEPS1Pti5t\nBbo9TJyBNY+6x8eeYMMSFrA=\n-----END PRIVATE KEY-----\n"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

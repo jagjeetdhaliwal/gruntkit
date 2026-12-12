@@ -1,0 +1,271 @@
+{
+ "tool": "steganography",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Reveal cases use PNGs made by an independent Pillow-based embedder of the documented layout. Hide output is checked for size and type only (no case-level round trip in the harness).",
+ "cases": [
+  {
+   "id": "n-reveal",
+   "kind": "normal",
+   "title": "reveal an independently hidden message",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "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"
+     }
+    },
+    "mode": "reveal"
+   },
+   "expect": {
+    "text": "meet at dawn",
+    "data": {
+     "bytes": 12
+    }
+   },
+   "source": "PNG made with Pillow and an independent python3 LSB embedder following the documented layout (GKS1 + 4-byte big-endian length, R,G,B LSBs of opaque pixels, row by row), scratch mkstego.py"
+  },
+  {
+   "id": "n-reveal-unicode",
+   "kind": "normal",
+   "title": "reveal UTF-8 text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "u.png",
+      "base64": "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"
+     }
+    },
+    "mode": "reveal"
+   },
+   "expect": {
+    "text": "héllo 🌍 مرحبا"
+   },
+   "source": "PNG made with Pillow and an independent python3 LSB embedder following the documented layout (GKS1 + 4-byte big-endian length, R,G,B LSBs of opaque pixels, row by row), scratch mkstego.py"
+  },
+  {
+   "id": "n-hide",
+   "kind": "normal",
+   "title": "hide in the 64 x 48 sample: capacity 1144 bytes",
+   "args": {
+    "input": {
+     "fixture": "png"
+    },
+    "message": "hello"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 64,
+      "height": 48
+     }
+    },
+    "data": {
+     "bytes": 5,
+     "capacity": 1144
+    }
+   },
+   "source": "64*48*3/8 - 8 header bytes = 1144"
+  },
+  {
+   "id": "n-reveal-gray",
+   "kind": "normal",
+   "title": "grey picture",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAAr0lEQVR4nM3OQQ7CMAxE0e8vDg4nN0obQpEqYIOYt0gnqjNyXW/XpouqhgaocdDjPnKPcxuZ/9+rbXp/Q83c8+Go2/pq5d0eas2vMi6rcu7zWOIZe/9+sdxher455EPYZk76+mT+MkpeC1bL91v9kISTcBJOwkk4CSfhJJyEk3ASTsJJOAkn4SSchJNwEk7CSTgJJ+EknISTcBJOwkk4CSfhJJyEk3ASTsL57wU+uQNRtTS9nT5KzgAAAABJRU5ErkJggg=="
+     }
+    },
+    "mode": "reveal"
+   },
+   "expect": {
+    "text": "gray works"
+   },
+   "source": "PNG made with Pillow and an independent python3 LSB embedder following the documented layout (GKS1 + 4-byte big-endian length, R,G,B LSBs of opaque pixels, row by row), scratch mkstego.py"
+  },
+  {
+   "id": "e-skip-transparent",
+   "kind": "edge",
+   "title": "semi-transparent pixels are skipped",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.png",
+      "base64": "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"
+     }
+    },
+    "mode": "reveal"
+   },
+   "expect": {
+    "text": "skip row one"
+   },
+   "source": "PNG made with Pillow and an independent python3 LSB embedder following the documented layout (GKS1 + 4-byte big-endian length, R,G,B LSBs of opaque pixels, row by row), scratch mkstego.py"
+  },
+  {
+   "id": "e-exact-capacity",
+   "kind": "edge",
+   "title": "message exactly fills an 8 x 8 picture (16 bytes)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAABE0lEQVR4nAEIAff+AR6Hav/KubsA/UGPAMzbBAB+BJ8AiOIMALerWwCIgPMAAKqsz//dTKz/QGFI/2L4jP9U6Bj/ZtSC/7aQ+v/sAij/AIQoev9CoB7//Cjs/+T6Hf8u1vz/3vod/x0NX/98HNT/AQiLG/91ttEArd3OAIdvlQCcyQsABRbtAEl9TABJKQkAAUgVn/+BAoUAQ/v4AO+nZwAYz0cAS/LVACcZDADRpbcAAH6d//9dJaL/uoKw//MHg/9F4Ar/AGSP//2jof8GtMj/AQg9c//5NjcALyd+AHMxrwAGHasAL5CjAOufrgAf+QEAATppB/896o0A4c+wAN/fAQCkJQ8Ag5YnANHRDgBjS8MA8xd70TUd1RsAAAAASUVORK5CYII="
+     }
+    },
+    "mode": "reveal"
+   },
+   "expect": {
+    "text": "xxxxxxxxxxxxxxxx",
+    "data": {
+     "capacity": 16
+    }
+   },
+   "source": "8*8*3/8 - 8 = 16"
+  },
+  {
+   "id": "e-hide-jpeg",
+   "kind": "edge",
+   "title": "hide in a JPEG: output is a PNG",
+   "args": {
+    "input": {
+     "fixture": "jpeg"
+    },
+    "message": "from jpeg"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png"
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-hide-too-big",
+   "kind": "edge",
+   "title": "message one byte over capacity of the sample",
+   "args": {
+    "input": {
+     "fixture": "png"
+    },
+    "message": {
+     "repeat": "a",
+     "times": 1145
+    }
+   },
+   "expect": {
+    "error": "1144"
+   },
+   "source": "capacity 1144"
+  },
+  {
+   "id": "b-no-marker",
+   "kind": "breaking",
+   "title": "a PNG with nothing hidden",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAFx0lEQVR4nAXBC1wMBgAH4P9drdKlRk+dozailwinuS61QpLylpBavxq9JI+u6YGReTRCk/sdU6zVrpbHpJiElUgySqPmUaylF7lKi/vv+zDwRsYo1wsM9/6dzvIkptZG0yLzFCV1Yvbdy+C0ymvM71Rw9WY1W6UpNC7r4F9VdVxsY0Dbi5nc5/4lPd55MSteTZbEE0WzT7Nr7hJ2mdnS3+Abjoz+iv+tGM678jpaibpYodRh7E0XBun2M/xDGs0i1lNpNECv/Rp61Lfy3CUrvi86z7yYPVRbXKFgyds6jlXbQjKqGhmLzmG801Lc2hAI962T8MFvE+48i0Nd31N0X41E5dx8dIqlGOpKRI7+RrzsHIOKu8WoChAhoV0GT5kj8HVpE5V1LvwwJow2BaOot1vLapcJ1GvfxdK2P5izdjizNi6mm2Mtv73TSFloLF+dP8v8iSqeXNjDt/azOGt6PI1/daNXRDchPDjAzNCfmVxcz2d1UbzhNcRD5g+5NWQRG2vIi52XaRZzirkObhTnp1NT3kBxuCE/W2nHbTHb+a7xBz6PnUHT7MecWC6j8KwkD4YJZUgwCMCnMQ6YkxkBiW0pfJvO4Jj0GEL7ivFJ+jQctdmKBf2bcUE7Hbra+yjWCiD8yh0zjrxGW994fGlSivl5bsDdSA8+9dXykVzBg+KbdJ0i5ZSDOgwMe8WhMls6ehowKaidoU9cOeKqDwulMhqLBzig3sdRfR1clQMqK+NpV1LIzKmm1P2+aBfqjVZigY4ZnGJa8Yv5aNT6lMBaa4FHzYX4V2cy2gWb8MA/DNmOLWgZ9Mf+vOkY2itBtWEYDKiPQBlwolOB0IjNEK6fJUGmcQiGefRCWEFoEyOgrdoCRfc6rCiag+7v/LGjxQ/a7bMhv/QJSneVwblKiNHvD2OLTIzZ1TLYL3GA4ooPTsrHAtWj/6RIlcujqnd0GNvPIHNHptaqaWm6kxa/LacopJxFwZ688kcJL7fo0PxvH/6bakllj4hrrkey/ng9j0TW8O9BGS18Oin8rasDBQ6RqLkXgA1Nw5F1ZjX6DIIRsKUGU7IPINnvEE6v8INx1V4s07+A9LRenCiZiDR5DezsNUhqGEBl+HEMxpiheO63wI9FHax3Sqb1p01s8JhB//IUplubUJF9jOI9t5mruc+MmXnM1hSzJdaeRvN1Oan2Ma2vvWbvizb6burn2Wf6rOxR0PZFA/Fnr5IjXs2mZUEabapvcFFWESu6eug3speN4hKafjaP8TUP+E/icgqm6lB6o43r7IJYXRtOrwWrKNkpom/Ce2bvaeY91RAFF5edYI+3AQ6fPIXdLnLY6z7CzpdW+CLxCb5JzcCTcCOcfRwAsTgYQe4FKLqdDDerj7g5phd+Oz3xQHsJz6+YQBmahIrpRyF48+Edf586Abd3/4ho5SA8/Q4g3dIJ8VIPpKQ4IaljAyaPWIfYheOxq0AOv3HzYOLijNdWroBmH64e8sG4F29hsmMClq1ygu6a4/0ITJiJo0tv4amkDP4OhljmOga3tjXjnEgKd7kGJmFaZBeew2SFABeiVqOlqgHemqnwVaqhsbbDuAwrXBKfRtnqlxDe39aFab57sS+xHcHKWvTl2OL5AWKgNBkqwy7suG6Bu0uHgB0i5FWdwVX34xiR+gi5LwLQFvYdrncLYK5uw4Z8D5THDUHY8PEOdNd8j4du9zCr6RQcGx4iT6KHHGUqYqMPI8P8Z7SlZML/+SQ8e1uC/VajsN4nHOLA8eDJYLh6Z6BnwkUIxD5YGuICoSIxBeJDIyG7FgXB4o8Y5jIJG6e0YqGRF7r1OxFiao7oqHmY4TyIrFULYOR9A8dqViLixOdYOzoO8XqteKnKwJvBm2jMtYTA+IsSOq9txh1pJwIbVIjLN0FhjD2scx6iOkAPzao5yBS1Y8AmHT8VemNL2n9Qlz5G3OUmDGvyhOp9ISyCIhEn7MPeqJn4HxwL8WHig8pyAAAAAElFTkSuQmCC"
+     }
+    },
+    "mode": "reveal"
+   },
+   "expect": {
+    "error": "No hidden message"
+   },
+   "source": "PNG made with Pillow and an independent python3 LSB embedder following the documented layout (GKS1 + 4-byte big-endian length, R,G,B LSBs of opaque pixels, row by row), scratch mkstego.py"
+  },
+  {
+   "id": "b-length-too-big",
+   "kind": "breaking",
+   "title": "marker with a length beyond capacity",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.png",
+      "base64": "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"
+     }
+    },
+    "mode": "reveal"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-utf8",
+   "kind": "breaking",
+   "title": "hidden bytes that are not UTF-8",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.png",
+      "base64": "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"
+     }
+    },
+    "mode": "reveal"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-transparent",
+   "kind": "breaking",
+   "title": "hide in a fully transparent picture",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAADklEQVR4nGNgGAWDEwAAAZoAAR2CVqgAAAAASUVORK5CYII="
+     }
+    },
+    "message": "x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty-message",
+   "kind": "breaking",
+   "title": "hide an empty message",
+   "args": {
+    "input": {
+     "fixture": "png"
+    },
+    "message": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a text file renamed .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.png",
+      "text": "not a png"
+     }
+    },
+    "mode": "reveal"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a truncated PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAFx0lEQVR4nAXBDzwUhgIH8N/dLn87zr91IiSW6iGlh5EkyZUSKkrurURbH7Pem21KmtqeaOPVbbrR32m0mjcvhnqI4jo98lqrfEpnK1rc5Mh1PQ6/9/0KDtdbMV0tRkrDeZxbLUIEVuPtuHy8eH0d7blfwdnoglav9xH7x1uItr6HRmxHSIUeIWsVqO6Uw/43EfLOmOFA4hBuYCNED9My4VyyHkwcwh2fBXiyVQ7TSjkyg0ZxfOQhLj7ugc7rF6QaiHsPLRCZoUTewCrIp7twvuomYp7sxa23OuDvdBlFWyMhCL8bQPuZR2AIk2LdIls0n5Mg2rIYY5MrURs1Bol6CG94b4BPoSf+lHgAooPJ6DCtxf0PIuD5bSnef7EQqvEJuM7/Hg6m8RCafOaDlDfv4nH9IYTFluFK9laseLcPas95WOC8DdqgV2DHuzji1IXJy/n4p/Ym9s+Zi6WdUViRboVVotfo91JghksqzIvKgVZ9KiN8aojWAFZEVbClR8MPJ4v56kYbY/9eyunce7Q4f5pGhYz6maHsyzlB+9XtNHn1JQ+8tGXORAFjFCc4ORZCs7AS4lilkuIXNbyyypaCQ4MM2GHKnkcGqsbauUs5zLknBdQoRnlWton66Yvc8FDKeR/lc5GbmJd65vG/445cEbqXgRHF/C06mQL5L3FsK22Dw2YrJCZJsXz+LdhoT2FOpx1U7gp0+23Ao6AvYTb5V3QavPFdzGkkhcdjwDwX9g+ikS/K"
+     }
+    },
+    "mode": "reveal"
+   },
+   "outcome": "either"
+  }
+ ]
+}

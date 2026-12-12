@@ -1,0 +1,168 @@
+{
+ "tool": "hash-sha1",
+ "testedBy": "security tester (agent)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-abc",
+   "kind": "normal",
+   "title": "\"abc\"",
+   "args": {
+    "input": "abc"
+   },
+   "expect": {
+    "text": "a9993e364706816aba3e25717850c26c9cd0d89d"
+   },
+   "source": "FIPS 180 / RFC 3174 \"abc\" test vector; python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "n-fox",
+   "kind": "normal",
+   "title": "the quick brown fox",
+   "args": {
+    "input": "The quick brown fox jumps over the lazy dog"
+   },
+   "expect": {
+    "text": "2fd4e1c67a2d28fced849ee1bb76e7391b93eb12"
+   },
+   "source": "Wikipedia published digest; python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "n-two-block",
+   "kind": "normal",
+   "title": "448-bit message",
+   "args": {
+    "input": "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+   },
+   "expect": {
+    "text": "84983e441c3bd26ebaae4aa1f95129e5e54670f1"
+   },
+   "source": "FIPS 180 / RFC 3174 two-block test vector; python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "n-data",
+   "kind": "normal",
+   "title": "data.hex matches text",
+   "args": {
+    "input": "abc"
+   },
+   "expect": {
+    "data": {
+     "hex": "a9993e364706816aba3e25717850c26c9cd0d89d"
+    }
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty string",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+   },
+   "source": "FIPS 180 / RFC 3174 empty-message digest; python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "UTF-8 multibyte and emoji",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83c\udf89"
+   },
+   "expect": {
+    "text": "a4fb9e1920348fbe1283a61b72aba59381476c2d"
+   },
+   "source": "python3 hashlib (OpenSSL) over the UTF-8 bytes"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF line endings are kept, not normalised",
+   "args": {
+    "input": "line1\r\nline2\r\n"
+   },
+   "expect": {
+    "text": "f39b6bd9b638aeeea17b80301a08f4d0638940e8"
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "e-trailing-newline",
+   "kind": "edge",
+   "title": "a trailing newline is part of the input",
+   "args": {
+    "input": "abc\n"
+   },
+   "expect": {
+    "text": "03cfd743661f07975fa2f1220c5194cbaff48451"
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "e-bom",
+   "kind": "edge",
+   "title": "a leading byte-order mark is hashed, not stripped",
+   "args": {
+    "input": "\ufeffabc"
+   },
+   "expect": {
+    "text": "0bd332e7dbe318a5f1258e1eae113b2b0e69dbef"
+   },
+   "source": "python3 hashlib (OpenSSL) over EF BB BF 61 62 63"
+  },
+  {
+   "id": "e-nul",
+   "kind": "edge",
+   "title": "NUL characters",
+   "args": {
+    "input": "a\u0000b"
+   },
+   "expect": {
+    "text": "4a3dec2d1f8245280855c42db0ee4239f917fdb8"
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "b-million-a",
+   "kind": "breaking",
+   "title": "one million \"a\" (FIPS long-message vector)",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 1000000
+    }
+   },
+   "expect": {
+    "text": "34aa973cd4c4daa4f61eeb2bdbad27316534016f"
+   },
+   "source": "FIPS 180 / RFC 3174 million-a vector; python3 hashlib (OpenSSL)"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate (not valid UTF-8)",
+   "args": {
+    "input": "a\ud800b"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-20mb",
+   "kind": "breaking",
+   "title": "20 million characters",
+   "args": {
+    "input": {
+     "repeat": "abcdefghij",
+     "times": 2000000
+    }
+   },
+   "expect": {
+    "text": "a35dc646c51a22e3d25d76c6b98748fde53222dd"
+   },
+   "source": "python3 hashlib (OpenSSL)"
+  }
+ ]
+}
