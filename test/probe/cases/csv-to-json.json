@@ -1,0 +1,80 @@
+{
+ "tool": "csv-to-json",
+ "testedBy": "lead (harness check)",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-quoted-comma",
+   "kind": "normal",
+   "title": "a quoted field holding a comma",
+   "args": {
+    "input": "city,note\n\"Paris, FR\",ok"
+   },
+   "expect": {
+    "contains": [
+     "\"city\": \"Paris, FR\""
+    ],
+    "data": {
+     "rows": 1
+    }
+   },
+   "source": "RFC 4180 section 2.6"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "Windows line endings",
+   "args": {
+    "input": "a,b\r\n1,2\r\n"
+   },
+   "expect": {
+    "contains": [
+     "\"b\": \"2\""
+    ],
+    "data": {
+     "rows": 1,
+     "columns": [
+      "a",
+      "b"
+     ]
+    }
+   },
+   "source": "RFC 4180 section 2.1"
+  },
+  {
+   "id": "e-escaped-quote",
+   "kind": "edge",
+   "title": "a doubled quote inside quotes",
+   "args": {
+    "input": "q\n\"say \"\"hi\"\"\""
+   },
+   "expect": {
+    "contains": [
+     "\"q\": \"say \\\"hi\\\"\""
+    ]
+   },
+   "source": "RFC 4180 section 2.7"
+  },
+  {
+   "id": "b-unclosed-quote",
+   "kind": "breaking",
+   "title": "a quote that never closes",
+   "args": {
+    "input": "a\n\"never closed"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 rows",
+   "args": {
+    "input": {
+     "repeat": "x,y\n",
+     "times": 100000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}
