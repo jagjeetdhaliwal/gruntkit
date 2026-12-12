@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getTool, runTool, ToolError } from '../src/index.ts';
+import { fixtures } from '../src/examples/fixtures.ts';
+import '../src/examples/index.ts';
+import { nodePlatform } from '../src/node/platform.ts';
 
 const call = async (id: string, args: Record<string, unknown> = {}) => runTool(getTool(id)!, args);
 const text = async (id: string, args: Record<string, unknown> = {}) => (await call(id, args)).text;
@@ -265,6 +268,12 @@ test('flyer-maker: the classic header holds the headline and subheading; an over
   }
   await assert.rejects(call('flyer-maker', { headline: 'Pneumonoultramicroscopicsilicovolcanoconiosis-Festival-Weekend-Special' }), /too long to fit across the page/);
   await assert.rejects(call('flyer-maker', { headline: 'Fair', details: `See ${'x'.repeat(200)}` }), /too long to fit across the page/);
+});
+
+test('text-to-svg: letter spacing is bounded, so the picture size stays finite', async () => {
+  const font = await fixtures['brand-font']!(await nodePlatform());
+  await assert.rejects(call('text-to-svg', { input: 'AB', font, letterSpacing: 1e308 }), /letterSpacing must be a number from -1000 to 1000/);
+  assert.match((await call('text-to-svg', { input: 'AB', font, size: 100, letterSpacing: -1000 })).text, /viewBox="0 0 \d+ 100"/);
 });
 
 test('qr-generator: module matrix of a known symbol', async () => {
