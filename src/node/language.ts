@@ -10,13 +10,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { gunzipSync } from 'node:zlib';
-import { UnsupportedError } from '../errors.ts';
+import { ToolError, UnsupportedError } from '../errors.ts';
 import { bergamotTranslator } from '../engines/language/bergamot.ts';
-import { harperGrammar } from '../engines/language/harper.ts';
 import { SPELL_LANGUAGES, type SpellLanguageCode } from '../engines/language/dictionaries.ts';
 import { MODELS_VERSION, PAIRS } from '../engines/language/translate-models.ts';
-import { importOnDemand, resolveOnDemand } from './on-demand.ts';
+import { resolveOnDemand } from './on-demand.ts';
 import type { Grammar, Translator } from '../platform.ts';
+import type { GrammarReply, GrammarRequest } from './grammar-worker.ts';
 
 /**
  * Harper from the harper.js package (Apache-2.0), with its WebAssembly inlined so no file has to be
@@ -24,11 +24,56 @@ import type { Grammar, Translator } from '../platform.ts';
  * beside gruntkit if installed there, otherwise downloaded once on first use (see on-demand.ts).
  */
 export function nodeGrammar(): Grammar {
-  let loaded: Promise<Grammar> | undefined;
-  const load = () => (loaded ??= Promise.all([importOnDemand<typeof import('harper.js')>('harper.js'), importOnDemand<typeof import('harper.js/binaryInlined')>('harper.js/binaryInlined')])
-    .then(([harper, { binaryInlined }]) => harperGrammar(harper, binaryInlined))
-    .catch((error: unknown) => { loaded = undefined; throw error instanceof UnsupportedError ? error : new UnsupportedError(`Grammar checking needs Harper (harper.js 3.2.0), which could not be started: ${(error as Error).message}`); }));
-  return { check: async (text, options) => (await load()).check(text, options) };
+  // Harper runs on its own thread (grammar-worker.ts), one check at a time. When a check fails,
+  // Harper's WebAssembly instance is broken for good, so the thread is ended and the next check
+  // starts a fresh one. An idle thread never keeps the process alive.
+  let thread: Worker | undefined;
+  let nextId = 0;
+  const waiting = new Map<number, { owner: Worker; resolve: (reply: GrammarReply) => void; reject: (error: Error) => void }>();
+  let queue: Promise<unknown> = Promise.resolve();
+  const stop = (owner: Worker) => {
+    if (thread === owner) thread = undefined;
+    void owner.terminate();
+  };
+  const start = (): Worker => {
+    if (thread) return thread;
+    // Under node src/cli.ts this file is .ts; in the published package it is .js.
+    const created = new Worker(new URL(`./grammar-worker${import.meta.url.endsWith('.ts') ? '.ts' : '.js'}`, import.meta.url));
+    created.on('message', (reply: GrammarReply) => {
+      waiting.get(reply.id)?.resolve(reply);
+      waiting.delete(reply.id);
+      if (!reply.ok && reply.stage === 'check') stop(created);
+      else created.unref();
+    });
+    const fail = (error: Error) => {
+      if (thread === created) thread = undefined;
+      for (const [id, job] of waiting) if (job.owner === created) { job.reject(error); waiting.delete(id); }
+    };
+    created.on('error', (error: Error) => fail(new ToolError(`Harper stopped unexpectedly: ${error.message}`)));
+    created.on('exit', () => fail(new ToolError('Harper stopped unexpectedly; try again')));
+    created.unref();
+    thread = created;
+    return created;
+  };
+  const ask = (text: string, options: Parameters<Grammar['check']>[1]) => {
+    const run = queue.then(() => new Promise<GrammarReply>((resolve, reject) => {
+      const owner = start();
+      const id = nextId++;
+      waiting.set(id, { owner, resolve, reject });
+      owner.ref();
+      owner.postMessage({ id, text, options } satisfies GrammarRequest);
+    }));
+    queue = run.catch(() => undefined);
+    return run;
+  };
+  return {
+    async check(text, options) {
+      const reply = await ask(text, options);
+      if (reply.ok) return reply.lints;
+      if (reply.stage === 'load') throw new UnsupportedError(reply.message);
+      throw new ToolError(`Harper could not check this text (${reply.message.split('\n')[0]}); it has been restarted for the next check`);
+    },
+  };
 }
 
 /** A language's .aff and .dic, read from its dictionary-* package. */

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { applyAll } from '../src/engines/language/grammar.ts';
+import { applyAll, segments } from '../src/engines/language/grammar.ts';
 import { words } from '../src/engines/language/spelling.ts';
 import { parseWordNet } from '../src/engines/language/thesaurus.ts';
 import { BERGAMOT_VERSION, MODEL_FILES, PAIRS, route } from '../src/engines/language/translate-models.ts';
 import { SPELL_LANGUAGES } from '../src/engines/language/dictionaries.ts';
-import { nodeSpellDictionary } from '../src/node/language.ts';
+import { nodeGrammar, nodeSpellDictionary } from '../src/node/language.ts';
 import { runTool } from '../src/registry.ts';
 import { languageTools } from '../src/tools/language.ts';
 
@@ -56,6 +56,27 @@ test('the grammar fixes apply from the end, skipping overlaps and keeping offset
     { start: 24, end: 28, kind: 'x', message: '', suggestions: [] },
   ]);
   assert.equal(fixed, 'This is a test and more.');
+  assert.equal(applyAll('ab', [{ start: 0, end: 1, kind: 'x', message: '', suggestions: [{ kind: 'insert-after', text: '!' }] }]), 'a!b');
+});
+
+test('the grammar checker leaves out runs over 100 characters and cuts long text at paragraphs', () => {
+  const long = 'x'.repeat(5000);
+  assert.deepEqual(segments(`One two. ${long} Three.`), { pieces: [[0, 9], [5009, 5016]], skipped: 1 });
+  assert.deepEqual(segments(long), { pieces: [], skipped: 1 });
+  const paragraph = `${'word '.repeat(1000)}\n\n`;
+  const { pieces } = segments(paragraph.repeat(10));
+  assert.ok(pieces.length > 1 && pieces.every(([start, end]) => end - start <= 20_000));
+  assert.equal(pieces[0]![0], 0);
+  pieces.slice(1).forEach(([start], i) => assert.equal(start, pieces[i]![1]));
+});
+
+test('Harper is restarted after a check that makes it fail, so later checks still work', async () => {
+  const grammar = nodeGrammar();
+  const options = { dialect: 'american', markdown: false } as const;
+  // A 5,000-letter word makes Harper's WebAssembly abort (the tool itself never sends one).
+  await assert.rejects(grammar.check('abcdefghij'.repeat(500), options), /restarted/);
+  const lints = await grammar.check('This is an test.', options);
+  assert.deepEqual(lints.map((lint) => [lint.start, lint.end]), [[8, 10]]);
 });
 
 test('the translation models: routes through English, and the browser runtime matches the installed package', async () => {
