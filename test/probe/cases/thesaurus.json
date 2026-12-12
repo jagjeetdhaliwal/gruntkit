@@ -1,0 +1,214 @@
+{
+ "tool": "thesaurus",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Inflected forms are found with WordNet's suffix rules but without its exception lists (a comment in thesaurus.ts says so), so irregular forms such as mice, geese and went are reported as \"not in WordNet\" (e-irregular-noun, e-irregular-verb). \"café\" is not found although WordNet has cafe.",
+ "cases": [
+  {
+   "id": "n-happy",
+   "kind": "normal",
+   "title": "an adjective with an opposite",
+   "args": {
+    "word": "happy",
+    "limit": 1
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "meanings": [
+      {
+       "partOfSpeech": "adjective",
+       "lemma": "happy",
+       "definition": "enjoying or showing or marked by joy or pleasure",
+       "antonyms": [
+        "unhappy"
+       ]
+      }
+     ]
+    }
+   },
+   "source": "WordNet 3.1 online (wordnetweb.princeton.edu), happy adj sense 1"
+  },
+  {
+   "id": "n-phrase",
+   "kind": "normal",
+   "title": "a phrasal verb",
+   "args": {
+    "word": "look up",
+    "partOfSpeech": "verb",
+    "limit": 1
+   },
+   "expect": {
+    "contains": [
+     "seek information from",
+     "consult",
+     "refer"
+    ]
+   },
+   "source": "WordNet 3.1 look up v sense 1"
+  },
+  {
+   "id": "n-dog",
+   "kind": "normal",
+   "title": "a noun, first sense",
+   "args": {
+    "word": "dog",
+    "partOfSpeech": "noun",
+    "limit": 1,
+    "examples": false
+   },
+   "expect": {
+    "contains": [
+     "domestic dog",
+     "Canis familiaris"
+    ]
+   },
+   "source": "WordNet 3.1 dog n sense 1"
+  },
+  {
+   "id": "n-inflected",
+   "kind": "normal",
+   "title": "an inflected form",
+   "args": {
+    "word": "Running",
+    "partOfSpeech": "verb",
+    "limit": 1
+   },
+   "expect": {
+    "contains": [
+     "run"
+    ]
+   },
+   "source": "WordNet morphy: running -> run"
+  },
+  {
+   "id": "e-irregular-noun",
+   "kind": "edge",
+   "title": "an irregular plural",
+   "args": {
+    "word": "mice",
+    "limit": 1
+   },
+   "expect": {
+    "contains": [
+     "mouse"
+    ]
+   },
+   "source": "WordNet morphy uses noun.exc: mice -> mouse (wn mice -over)"
+  },
+  {
+   "id": "e-irregular-verb",
+   "kind": "edge",
+   "title": "an irregular past tense",
+   "args": {
+    "word": "went",
+    "partOfSpeech": "verb",
+    "limit": 1
+   },
+   "expect": {
+    "data": {
+     "meanings": [
+      {
+       "lemma": "go"
+      }
+     ]
+    }
+   },
+   "source": "WordNet verb.exc: went -> go"
+  },
+  {
+   "id": "e-underscore",
+   "kind": "edge",
+   "title": "underscore and spaces",
+   "args": {
+    "word": "  look_up  ",
+    "limit": 1
+   },
+   "expect": {
+    "contains": [
+     "look up"
+    ]
+   },
+   "source": "WordNet writes phrases with underscores"
+  },
+  {
+   "id": "e-unknown",
+   "kind": "edge",
+   "title": "not a word",
+   "args": {
+    "word": "xyzzyq"
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-curly",
+   "kind": "edge",
+   "title": "a curly apostrophe",
+   "args": {
+    "word": "o’clock",
+    "limit": 1
+   },
+   "expect": {
+    "data": {
+     "meanings": [
+      {
+       "partOfSpeech": "adverb"
+      }
+     ]
+    }
+   },
+   "source": "WordNet 3.1 o'clock adv"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty word",
+   "args": {
+    "word": ""
+   },
+   "expect": {
+    "error": "word"
+   }
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "an 81-character word",
+   "args": {
+    "word": {
+     "repeat": "a",
+     "times": 81
+    }
+   },
+   "expect": {
+    "error": "word"
+   }
+  },
+  {
+   "id": "b-limit",
+   "kind": "breaking",
+   "title": "limit 0",
+   "args": {
+    "word": "happy",
+    "limit": 0
+   },
+   "expect": {
+    "error": "limit"
+   }
+  },
+  {
+   "id": "b-emoji",
+   "kind": "breaking",
+   "title": "emoji and right-to-left text",
+   "args": {
+    "word": "👩🏽‍💻 שלום"
+   },
+   "outcome": "ok"
+  }
+ ]
+}

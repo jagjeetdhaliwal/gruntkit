@@ -1,0 +1,185 @@
+{
+ "tool": "tabs-to-spaces",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Columns are counted in UTF-16 code units, so inside lines (scope all) a decomposed accent or a character outside the BMP before a tab shifts the alignment; Python expandtabs counts code points and terminals count display width, so no single right answer was tested.",
+ "cases": [
+  {
+   "id": "n-indent",
+   "kind": "normal",
+   "title": "indentation tabs to 4 spaces",
+   "args": {
+    "input": "\tx\n\t\ty"
+   },
+   "expect": {
+    "text": "    x\n        y"
+   },
+   "source": "Python 3.12 str.expandtabs()"
+  },
+  {
+   "id": "n-all",
+   "kind": "normal",
+   "title": "tabs inside lines, keeping columns",
+   "args": {
+    "input": "a\tbb\tccc\td",
+    "scope": "all"
+   },
+   "expect": {
+    "text": "a   bb  ccc d"
+   },
+   "source": "Python 3.12 str.expandtabs()"
+  },
+  {
+   "id": "n-to-tabs",
+   "kind": "normal",
+   "title": "leading spaces to tabs (unexpand)",
+   "args": {
+    "input": "        x\n    y",
+    "to": "tabs"
+   },
+   "expect": {
+    "text": "\t\tx\n\ty"
+   },
+   "source": "GNU unexpand --first-only -t 4"
+  },
+  {
+   "id": "n-size8",
+   "kind": "normal",
+   "title": "tab size 8, all",
+   "args": {
+    "input": "ab\tc\t\td",
+    "scope": "all",
+    "tabSize": 8
+   },
+   "expect": {
+    "text": "ab      c               d"
+   },
+   "source": "Python 3.12 str.expandtabs()"
+  },
+  {
+   "id": "e-inner-kept",
+   "kind": "edge",
+   "title": "indentation scope leaves inner tabs",
+   "args": {
+    "input": "\tx\ty"
+   },
+   "expect": {
+    "text": "    x\ty"
+   },
+   "source": "description: indentation changes only leading whitespace"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF and lone CR line endings kept",
+   "args": {
+    "input": "\ta\r\n\tb\r\tc"
+   },
+   "expect": {
+    "text": "    a\r\n    b\r    c"
+   },
+   "source": "Python 3.12 str.expandtabs()"
+  },
+  {
+   "id": "e-single-space",
+   "kind": "edge",
+   "title": "a single space before text stays a space",
+   "args": {
+    "input": " x",
+    "to": "tabs"
+   },
+   "expect": {
+    "text": " x"
+   },
+   "source": "GNU unexpand"
+  },
+  {
+   "id": "e-five-spaces",
+   "kind": "edge",
+   "title": "five spaces are a tab and a space",
+   "args": {
+    "input": "     x",
+    "to": "tabs"
+   },
+   "expect": {
+    "text": "\t x"
+   },
+   "source": "GNU unexpand -t 4"
+  },
+  {
+   "id": "e-unexpand-all",
+   "kind": "edge",
+   "title": "spaces inside lines to tabs",
+   "args": {
+    "input": "a       b",
+    "to": "tabs",
+    "scope": "all"
+   },
+   "expect": {
+    "text": "a\t\tb"
+   },
+   "source": "GNU unexpand -a -t 4; check: \"a\\t\\tb\".expandtabs(4) == \"a       b\""
+  },
+  {
+   "id": "e-size1",
+   "kind": "edge",
+   "title": "tab size 1",
+   "args": {
+    "input": "\t\tx",
+    "tabSize": 1
+   },
+   "expect": {
+    "text": "  x"
+   },
+   "source": "Python 3.12 str.expandtabs()"
+  },
+  {
+   "id": "e-mixed-indent",
+   "kind": "edge",
+   "title": "spaces then a tab in the indentation",
+   "args": {
+    "input": "  \tx"
+   },
+   "expect": {
+    "text": "    x"
+   },
+   "source": "Python 3.12 str.expandtabs()"
+  },
+  {
+   "id": "b-size0",
+   "kind": "breaking",
+   "title": "tab size 0",
+   "args": {
+    "input": "\tx",
+    "tabSize": 0
+   },
+   "expect": {
+    "error": "tabSize"
+   }
+  },
+  {
+   "id": "b-size-frac",
+   "kind": "breaking",
+   "title": "tab size 2.5",
+   "args": {
+    "input": "\tx",
+    "tabSize": 2.5
+   },
+   "expect": {
+    "error": "tabSize"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 tab-indented lines",
+   "args": {
+    "input": {
+     "repeat": "\t\tx\n",
+     "times": 200000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "tool": "readability-score",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Syllables are estimated by spelling rules (not the CMU dictionary that syllable-counter uses), so the normal cases use words the rules count the same way as a dictionary. Words are split at apostrophes before counting, and the rules give every part at least one syllable, so don't, it's and I'm count as two syllables each (e-apostrophe, low: it raises the grade scores).",
+ "cases": [
+  {
+   "id": "n-simple",
+   "kind": "normal",
+   "title": "two short sentences",
+   "args": {
+    "input": "Reading is fun. Children enjoy beautiful stories at night."
+   },
+   "expect": {
+    "data": {
+     "words": 9,
+     "sentences": 2,
+     "syllables": 15,
+     "polysyllables": 1,
+     "fleschReadingEase": 61.3,
+     "fleschKincaidGrade": 5.8,
+     "gunningFog": 6.2,
+     "smog": 7.2,
+     "colemanLiau": 9.0,
+     "automatedReadabilityIndex": 5.9
+    }
+   },
+   "source": "Flesch (1948), Kincaid et al. (1975), Gunning (1952), McLaughlin SMOG (1969), Coleman-Liau (1975), ARI (Smith & Senter 1967) formulas, computed in Python 3.12 from hand-counted syllables (dictionary syllable breaks): read-ing, chil-dren, en-joy, beau-ti-ful, sto-ries"
+  },
+  {
+   "id": "n-hard",
+   "kind": "normal",
+   "title": "long words",
+   "args": {
+    "input": "The university administration considered several alternative proposals. Nobody liked them."
+   },
+   "expect": {
+    "data": {
+     "words": 10,
+     "sentences": 2,
+     "syllables": 29,
+     "polysyllables": 7,
+     "fleschReadingEase": -43.6,
+     "fleschKincaidGrade": 20.6,
+     "gunningFog": 30.0,
+     "smog": 13.8,
+     "colemanLiau": 24.7,
+     "automatedReadabilityIndex": 18.3
+    }
+   },
+   "source": "Flesch (1948), Kincaid et al. (1975), Gunning (1952), McLaughlin SMOG (1969), Coleman-Liau (1975), ARI (Smith & Senter 1967) formulas, computed in Python 3.12 from hand-counted syllables (dictionary syllable breaks): u-ni-ver-si-ty, ad-min-is-tra-tion, con-sid-ered, sev-er-al, al-ter-na-tive, pro-pos-als, no-bod-y"
+  },
+  {
+   "id": "n-band",
+   "kind": "normal",
+   "title": "a very easy text",
+   "args": {
+    "input": "The cat sat. The dog ran. We had fun."
+   },
+   "expect": {
+    "data": {
+     "words": 9,
+     "sentences": 3,
+     "syllables": 9,
+     "band": "very easy"
+    }
+   },
+   "source": "Flesch: 206.835 - 1.015*3 - 84.6*1 = 119.19, above 90"
+  },
+  {
+   "id": "e-no-end",
+   "kind": "edge",
+   "title": "no sentence punctuation counts as one sentence",
+   "args": {
+    "input": "just some words here"
+   },
+   "expect": {
+    "data": {
+     "sentences": 1,
+     "words": 4
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-numbers",
+   "kind": "edge",
+   "title": "numbers are not words",
+   "args": {
+    "input": "I have 42 cats."
+   },
+   "expect": {
+    "data": {
+     "words": 3
+    }
+   },
+   "source": "by hand: the code drops tokens without letters"
+  },
+  {
+   "id": "e-apostrophe",
+   "kind": "edge",
+   "title": "contractions and hyphenated words",
+   "args": {
+    "input": "Don't stop the well-known show."
+   },
+   "expect": {
+    "data": {
+     "words": 5,
+     "syllables": 6
+    }
+   },
+   "source": "don't(1) stop(1) the(1) well-known(2) show(1)"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "emoji and accented words",
+   "args": {
+    "input": "Café time 👋🏽. Naïve fun."
+   },
+   "expect": {
+    "data": {
+     "words": 4,
+     "sentences": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-no-words",
+   "kind": "breaking",
+   "title": "no words",
+   "args": {
+    "input": "42 !!! 3.14"
+   },
+   "expect": {
+    "error": "no words"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB of text",
+   "args": {
+    "input": {
+     "repeat": "The cat sat on the mat. ",
+     "times": 40000
+    }
+   },
+   "expect": {
+    "data": {
+     "words": 240000,
+     "sentences": 40000
+    }
+   },
+   "source": "by hand"
+  }
+ ]
+}

@@ -1,0 +1,210 @@
+{
+ "tool": "palindrome-checker",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Default mode removes every combining mark after NFD, so Japanese voiced kana lose their voicing (がか counts as a palindrome) and Greek final sigma is not folded (ΣΑΣ is not one).",
+ "cases": [
+  {
+   "id": "n-panama",
+   "kind": "normal",
+   "title": "the classic, with punctuation and an accent",
+   "args": {
+    "input": "A man, a plan, a canal: Panamá!"
+   },
+   "expect": {
+    "data": {
+     "palindrome": true,
+     "compared": "amanaplanacanalpanama"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-never-odd",
+   "kind": "normal",
+   "title": "Never odd or even",
+   "args": {
+    "input": "Never odd or even"
+   },
+   "expect": {
+    "data": {
+     "palindrome": true
+    }
+   },
+   "source": "description example"
+  },
+  {
+   "id": "n-no",
+   "kind": "normal",
+   "title": "not a palindrome",
+   "args": {
+    "input": "hello"
+   },
+   "expect": {
+    "text": "No, it is not a palindrome: \"hello\" backwards is \"olleh\"."
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-number",
+   "kind": "normal",
+   "title": "a number",
+   "args": {
+    "input": "12321"
+   },
+   "expect": {
+    "data": {
+     "palindrome": true
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-per-line",
+   "kind": "normal",
+   "title": "each line, CRLF and a blank line",
+   "args": {
+    "input": "racecar\r\nhello\r\n\r\nLevel",
+    "perLine": true
+   },
+   "expect": {
+    "text": "yes\tracecar\nno\thello\nyes\tLevel",
+    "data": {
+     "palindromes": 2,
+     "lines": 3
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-case-mode",
+   "kind": "edge",
+   "title": "ignore case only: spaces count",
+   "args": {
+    "input": "Never odd or even",
+    "ignore": "case"
+   },
+   "expect": {
+    "data": {
+     "palindrome": false
+    }
+   },
+   "source": "by hand: \"never odd or even\" reversed is \"neve ro ddo reven\""
+  },
+  {
+   "id": "e-nothing-mode",
+   "kind": "edge",
+   "title": "ignore nothing: case counts",
+   "args": {
+    "input": "Abba",
+    "ignore": "nothing"
+   },
+   "expect": {
+    "data": {
+     "palindrome": false
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-grapheme",
+   "kind": "edge",
+   "title": "emoji with a skin tone stays whole when nothing is ignored",
+   "args": {
+    "input": "👍🏽x👍🏽",
+    "ignore": "nothing"
+   },
+   "expect": {
+    "data": {
+     "palindrome": true
+    }
+   },
+   "source": "UAX #29 graphemes"
+  },
+  {
+   "id": "e-grapheme-message",
+   "kind": "edge",
+   "title": "the reversed text in the answer keeps emoji whole",
+   "args": {
+    "input": "👍🏽ab",
+    "ignore": "nothing"
+   },
+   "expect": {
+    "contains": [
+     "backwards is \"ba👍🏽\""
+    ]
+   },
+   "source": "grapheme reversal; reversing code points splits the skin tone off"
+  },
+  {
+   "id": "e-greek-sigma",
+   "kind": "edge",
+   "title": "Greek ΣΑΣ: σ and final ς are the same letter",
+   "args": {
+    "input": "ΣΑΣ"
+   },
+   "expect": {
+    "data": {
+     "palindrome": true
+    }
+   },
+   "source": "Python 'ΣΑΣ'.casefold() == 'σασ' (case folding maps ς to σ)"
+  },
+  {
+   "id": "e-kana",
+   "kind": "edge",
+   "title": "Japanese が is not か",
+   "args": {
+    "input": "がか"
+   },
+   "expect": {
+    "data": {
+     "palindrome": false
+    }
+   },
+   "source": "the voicing mark changes the letter; がか reversed is かが"
+  },
+  {
+   "id": "e-kana-classic",
+   "kind": "edge",
+   "title": "たけやぶやけた (a classic Japanese palindrome)",
+   "args": {
+    "input": "たけやぶやけた"
+   },
+   "expect": {
+    "data": {
+     "palindrome": true
+    }
+   },
+   "source": "well-known Japanese palindrome"
+  },
+  {
+   "id": "b-no-letters",
+   "kind": "breaking",
+   "title": "punctuation only",
+   "args": {
+    "input": "!!! ..."
+   },
+   "expect": {
+    "error": "no letters"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB palindrome",
+   "args": {
+    "input": {
+     "repeat": "ab",
+     "times": 250000
+    }
+   },
+   "expect": {
+    "data": {
+     "palindrome": false
+    }
+   },
+   "source": "by hand: abab... reversed is baba..."
+  }
+ ]
+}

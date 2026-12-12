@@ -1,0 +1,190 @@
+{
+ "tool": "syllable-counter",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-haiku",
+   "kind": "normal",
+   "title": "Bashō's frog haiku in the common translation fits 5-7-5",
+   "args": {
+    "input": "An old silent pond\nA frog jumps into the pond\nSplash! Silence again",
+    "pattern": "5,7,5"
+   },
+   "expect": {
+    "contains": [
+     "Fits the 5-7-5 pattern."
+    ],
+    "data": {
+     "total": 17,
+     "matches": true
+    }
+   },
+   "source": "by hand: an-old-si-lent-pond / a-frog-jumps-in-to-the-pond / splash-si-lence-a-gain"
+  },
+  {
+   "id": "n-words",
+   "kind": "normal",
+   "title": "longer words",
+   "args": {
+    "input": "syllable dictionary education",
+    "showWords": true
+   },
+   "expect": {
+    "contains": [
+     "syllable 3, dictionary 4, education 4"
+    ],
+    "data": {
+     "total": 11
+    }
+   },
+   "source": "Merriam-Webster syllable breaks: syl-la-ble, dic-tion-ar-y, ed-u-ca-tion"
+  },
+  {
+   "id": "n-mismatch",
+   "kind": "normal",
+   "title": "a pattern that does not fit",
+   "args": {
+    "input": "one two\nthree",
+    "pattern": "5,7,5"
+   },
+   "expect": {
+    "data": {
+     "matches": false
+    },
+    "contains": [
+     "2 lines, expected 3",
+     "line 1 has 2, expected 5"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-hyphen",
+   "kind": "edge",
+   "title": "a hyphenated word",
+   "args": {
+    "input": "well-known"
+   },
+   "expect": {
+    "data": {
+     "total": 2
+    }
+   },
+   "source": "well + known"
+  },
+  {
+   "id": "e-unknown",
+   "kind": "edge",
+   "title": "a word not in the dictionary is estimated and named",
+   "args": {
+    "input": "gruntkit"
+   },
+   "expect": {
+    "data": {
+     "total": 2,
+     "estimated": [
+      "gruntkit"
+     ]
+    }
+   },
+   "source": "grunt-kit"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF, lone CR and a blank line",
+   "args": {
+    "input": "one\r\n\r\ntwo three\rfour"
+   },
+   "expect": {
+    "data": {
+     "total": 4,
+     "lines": [
+      {
+       "line": "one",
+       "syllables": 1
+      },
+      {
+       "line": "two three",
+       "syllables": 2
+      },
+      {
+       "line": "four",
+       "syllables": 1
+      }
+     ]
+    }
+   },
+   "source": "by hand; blank lines skipped"
+  },
+  {
+   "id": "e-accent",
+   "kind": "edge",
+   "title": "an accented loanword",
+   "args": {
+    "input": "café"
+   },
+   "expect": {
+    "data": {
+     "total": 2
+    }
+   },
+   "source": "ca-fé"
+  },
+  {
+   "id": "e-emoji",
+   "kind": "edge",
+   "title": "emoji and digits are not syllables",
+   "args": {
+    "input": "hello 👋🏽 42"
+   },
+   "expect": {
+    "data": {
+     "total": 2
+    }
+   },
+   "source": "hel-lo; 42 is not a word of letters"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "only blank lines",
+   "args": {
+    "input": "\n \n"
+   },
+   "expect": {
+    "error": "words"
+   }
+  },
+  {
+   "id": "b-pattern",
+   "kind": "breaking",
+   "title": "a malformed pattern",
+   "args": {
+    "input": "x",
+    "pattern": "5,x,5"
+   },
+   "expect": {
+    "error": "pattern"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 lines",
+   "args": {
+    "input": {
+     "repeat": "the cat\n",
+     "times": 100000
+    }
+   },
+   "expect": {
+    "data": {
+     "total": 200000
+    }
+   },
+   "source": "by hand"
+  }
+ ]
+}

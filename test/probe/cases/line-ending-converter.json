@@ -1,0 +1,185 @@
+{
+ "tool": "line-ending-converter",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-mixed-to-lf",
+   "kind": "normal",
+   "title": "mixed endings to LF",
+   "args": {
+    "input": "a\r\nb\rc\nd"
+   },
+   "expect": {
+    "text": "a\nb\nc\nd",
+    "data": {
+     "before": {
+      "crlf": 1,
+      "lf": 1,
+      "cr": 1
+     },
+     "mixed": true,
+     "lines": 4
+    }
+   },
+   "source": "Python re.sub(r\"\\r\\n|\\r|\\n\", \"\\n\", s)"
+  },
+  {
+   "id": "n-to-crlf",
+   "kind": "normal",
+   "title": "LF to CRLF (unix2dos)",
+   "args": {
+    "input": "a\nb\n",
+    "to": "crlf"
+   },
+   "expect": {
+    "text": "a\r\nb\r\n",
+    "data": {
+     "mixed": false
+    }
+   },
+   "source": "Python re.sub"
+  },
+  {
+   "id": "n-to-cr",
+   "kind": "normal",
+   "title": "to classic Mac CR",
+   "args": {
+    "input": "a\r\nb",
+    "to": "cr"
+   },
+   "expect": {
+    "text": "a\rb"
+   },
+   "source": "Python re.sub"
+  },
+  {
+   "id": "n-add-final",
+   "kind": "normal",
+   "title": "add a final newline",
+   "args": {
+    "input": "a\nb",
+    "finalNewline": "add"
+   },
+   "expect": {
+    "text": "a\nb\n"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-remove-final",
+   "kind": "normal",
+   "title": "remove all final newlines",
+   "args": {
+    "input": "a\r\n\r\n\n",
+    "finalNewline": "remove"
+   },
+   "expect": {
+    "text": "a"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-cr-crlf",
+   "kind": "edge",
+   "title": "CR followed by CRLF is two line endings",
+   "args": {
+    "input": "x\r\r\ny"
+   },
+   "expect": {
+    "text": "x\n\ny",
+    "data": {
+     "before": {
+      "crlf": 1,
+      "lf": 0,
+      "cr": 1
+     }
+    }
+   },
+   "source": "Python re.sub"
+  },
+  {
+   "id": "e-empty-add",
+   "kind": "edge",
+   "title": "empty text stays empty when adding a final newline",
+   "args": {
+    "input": "",
+    "finalNewline": "add"
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-only-newlines",
+   "kind": "edge",
+   "title": "only line endings, removed",
+   "args": {
+    "input": "\r\n\n\r",
+    "finalNewline": "remove"
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unicode-separators",
+   "kind": "edge",
+   "title": "U+2028, U+2029 and NEL are left alone; emoji untouched",
+   "args": {
+    "input": "a b cd 👩🏽‍💻\n"
+   },
+   "expect": {
+    "text": "a b cd 👩🏽‍💻\n"
+   },
+   "source": "dos2unix leaves them; only CR and LF are line endings here"
+  },
+  {
+   "id": "e-crlf-add-existing",
+   "kind": "edge",
+   "title": "add when the text already ends in the target ending",
+   "args": {
+    "input": "a\r\n",
+    "to": "crlf",
+    "finalNewline": "add"
+   },
+   "expect": {
+    "text": "a\r\n"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "500,000 CRLF lines",
+   "args": {
+    "input": {
+     "repeat": "x\r\n",
+     "times": 500000
+    }
+   },
+   "expect": {
+    "data": {
+     "before": {
+      "crlf": 500000,
+      "lf": 0,
+      "cr": 0
+     }
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-bad-to",
+   "kind": "breaking",
+   "title": "unknown target",
+   "args": {
+    "input": "a",
+    "to": "nel"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
