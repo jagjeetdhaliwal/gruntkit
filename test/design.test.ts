@@ -249,6 +249,24 @@ test('svg-inspector: javascript: links, and colours, fonts and URLs set in CSS',
   assert.deepEqual(css.externalReferences, ['//c.example/s.svg', 'https://a.example/x.css', 'https://b.example/p.svg#g']);
 });
 
+test('flyer-maker: the classic header holds the headline and subheading; an overlong word is refused', async () => {
+  for (const args of [
+    { headline: 'Jazz Night — Live', paper: 'a3' },
+    { headline: 'Jazz Night — Live', subheading: 'An evening of standards with the trio, every Friday', paper: 'a3' },
+    { headline: 'Big Summer Garden Party Extravaganza Weekend', subheading: 'Food, music and games for all ages', paper: 'a5' },
+  ]) {
+    const svg = (await data('flyer-maker', { ...args, layout: 'classic' })).svg as string;
+    const header = Number(/<rect x="0" y="0" width="[\d.]+" height="([\d.]+)" fill="#db2777"/.exec(svg)![1]);
+    // Every white line of text (the headline and subheading) has its baseline inside the header,
+    // with room for the descenders.
+    for (const [, y, size] of svg.matchAll(/<text[^>]*y="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*fill="#ffffff"/g)) {
+      assert.ok(Number(y) + 0.25 * Number(size) <= header, `${args.headline}: text at ${y} below the header (${header})`);
+    }
+  }
+  await assert.rejects(call('flyer-maker', { headline: 'Pneumonoultramicroscopicsilicovolcanoconiosis-Festival-Weekend-Special' }), /too long to fit across the page/);
+  await assert.rejects(call('flyer-maker', { headline: 'Fair', details: `See ${'x'.repeat(200)}` }), /too long to fit across the page/);
+});
+
 test('qr-generator: module matrix of a known symbol', async () => {
   // "HELLO WORLD" in byte mode at level M is a version 1 symbol; mask 4 has the lowest penalty.
   // Matrix cross-checked against an independent encoder.
