@@ -659,7 +659,9 @@ export const subtitleToText: Engine = {
       full = full.replace(/\s+/g, ' ').trim();
       if (!full) continue;
       // Auto-generated captions repeat the previous line as they scroll; keep only what is new.
-      const text = previous && full.startsWith(previous) ? full.slice(previous.length).trim() : full;
+      // Only a whole repeat counts: the previous text must end at a word boundary ("No" is not repeated in "Nobody").
+      const repeated = previous && full.startsWith(previous) && (full.length === previous.length || full[previous.length] === ' ');
+      const text = repeated ? full.slice(previous.length).trim() : full;
       previous = full;
       if (text) lines.push({ start: cue.start, end: cue.end, text });
     }

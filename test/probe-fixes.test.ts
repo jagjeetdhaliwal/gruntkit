@@ -81,3 +81,11 @@ test('vanity phone numbers, couples, hashtags, WhatsApp, long emoji posts', asyn
   assert.match(await text('social-character-counter', { input: 'a😀'.repeat(200_000) }), /^400000 \//);
   assert.ok(Date.now() - started < 10_000);
 });
+
+// ------------------------------------------------------------ subtitles
+
+test('srt-to-text removes a scrolling repeat only at a word boundary', async () => {
+  const srt = (a: string, b: string) => `1\n00:00:01,000 --> 00:00:02,000\n${a}\n\n2\n00:00:02,000 --> 00:00:03,000\n${b}\n`;
+  assert.equal(await text('srt-to-text', { input: srt('No', 'Nobody knows.') }), 'No Nobody knows.');
+  assert.equal(await text('srt-to-text', { input: srt('Hello there', 'Hello there my friend') }), 'Hello there my friend');
+});
