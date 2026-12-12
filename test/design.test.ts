@@ -34,6 +34,8 @@ test('palette-generator: hue rotation and mixing', async () => {
   assert.equal(await text('palette-generator', { input: '#ff0000', scheme: 'square' }), '#ff0000\n#80ff00\n#00ffff\n#8000ff');
   assert.equal(await text('palette-generator', { input: '#336699', scheme: 'monochromatic', count: 2 }), '#112233\n#224466\n#336699\n#7799bb\n#bbccdd');
   assert.equal(await text('palette-generator', { input: '#000000', scheme: 'tints', count: 1 }), '#000000\n#808080');
+  // The 210-degree rotation's green is exactly 85.5 (85.49999999999999 in floating point): it rounds up.
+  assert.equal(await text('palette-generator', { input: '#2a9d8f', scheme: 'split-complementary' }), '#2a9d8f\n#9d2a72\n#9d562a');
   await assert.rejects(call('palette-generator', { input: '#000', scheme: 'tints', count: 0 }), ToolError);
 });
 

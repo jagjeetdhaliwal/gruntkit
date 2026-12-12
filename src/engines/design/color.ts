@@ -101,9 +101,9 @@ export const contrast: Engine = {
     const bg = parseColor(background, 'background colour');
     if (bg.a < 1) throw new ToolError('background must be opaque: contrast against a see-through background depends on what is behind it');
     // 8-bit channels, as a screen would show them.
-    const blend = (top: number, bottom: number) => Math.round(top * fg.a + bottom * (1 - fg.a));
+    const blend = (top: number, bottom: number) => round(top * fg.a + bottom * (1 - fg.a));
     const shown = { r: blend(fg.r, bg.r), g: blend(fg.g, bg.g), b: blend(fg.b, bg.b), a: 1 };
-    const back = { r: Math.round(bg.r), g: Math.round(bg.g), b: Math.round(bg.b), a: 1 };
+    const back = { r: round(bg.r), g: round(bg.g), b: round(bg.b), a: 1 };
     if (method === 'apca') return apcaResult(shown, back);
     const [l1, l2] = [relativeLuminance(shown), relativeLuminance(back)];
     const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);

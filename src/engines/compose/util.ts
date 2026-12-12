@@ -2,7 +2,7 @@
 // regions, text layout and a few pixel routines.
 import { ToolError, type FileData, type Param } from '../../registry.ts';
 import { MAX_SURFACE_PIXELS, type Graphics, type ImageFormat, type Surface } from '../../platform.ts';
-import { parseColor, type Rgba } from '../design/util.ts';
+import { parseColor, round, type Rgba } from '../design/util.ts';
 
 export type Ctx = Surface['context'];
 export interface Rect { x: number; y: number; width: number; height: number }
@@ -42,7 +42,9 @@ export async function load(graphics: Graphics, file: FileData): Promise<Surface>
   return surface;
 }
 
-export const cssColor = (c: Rgba): string => `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, ${c.a})`;
+// Channels are rounded with round(), which first drops floating-point noise: 85.49999999999999 from
+// an hsl() colour is the exact 85.5, so it rounds up to 86 as CSS does.
+export const cssColor = (c: Rgba): string => `rgba(${round(c.r)}, ${round(c.g)}, ${round(c.b)}, ${c.a})`;
 
 /** A colour parameter as a canvas fill style; "transparent" and "" mean no fill. */
 export function color(text: string, label: string): string {
@@ -54,7 +56,7 @@ export function color(text: string, label: string): string {
 /** A colour parameter as whole 0-255 channels (alpha ignored). */
 export function rgb(text: string, label: string): [number, number, number] {
   const c = parseColor(text, label);
-  return [Math.round(c.r), Math.round(c.g), Math.round(c.b)];
+  return [round(c.r), round(c.g), round(c.b)];
 }
 
 export const stem = (name: string): string => name.replace(/^.*[/\\]/, '').replace(/\.[^.]+$/, '') || 'image';
