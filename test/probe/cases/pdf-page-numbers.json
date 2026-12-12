@@ -1,0 +1,306 @@
+{
+ "tool": "pdf-page-numbers",
+ "testedBy": "pdf pages/edit/clean/layout/security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Input PDFs are written object by object with a correct xref (Python script) and checked with poppler 26. Positions are checked by rendering the output with a then step through pdf-to-png at 72 DPI (one pixel per point, y down) and reading pixels; the expected pixel positions were worked out from the arguments and confirmed with pdftoppm -r 72 and pdftotext -bbox on the output.",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "plain numbers at the bottom centre",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s3.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzYgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChBbHBoYSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCAzNiAgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MDAgVGQgKEJyYXZvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDM4ICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQ2hhcmxpZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago4IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1RpdGxlIChUaHJlZSBwYWdlcykgPj4KZW5kb2JqCjEwIDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCAxMQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTgyIDAwMDAwIG4gCjAwMDAwMDAyNjkgMDAwMDAgbiAKMDAwMDAwMDM5NyAwMDAwMCBuIAowMDAwMDAwNDg0IDAwMDAwIG4gCjAwMDAwMDA2MTIgMDAwMDAgbiAKMDAwMDAwMDcwMSAwMDAwMCBuIAowMDAwMDAwODI5IDAwMDAwIG4gCjAwMDAwMDA4NzEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxMSAvUm9vdCAxMCAwIFIgL0luZm8gOSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKOTIyCiUlRU9GCg=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "s3-numbered.pdf (3 pages, ",
+     "Stamped 3 pages: \"1\" ... \"3\""
+    ],
+    "data": {
+     "stamped": [
+      1,
+      2,
+      3
+     ],
+     "first": "1",
+     "last": "3"
+    },
+    "files": {
+     "pdfText": [
+      "Alpha 1 Bravo 2 Charlie 3"
+     ]
+    }
+   },
+   "source": "one number per page, drawn after the page text"
+  },
+  {
+   "id": "n-of-total-start",
+   "kind": "normal",
+   "title": "\"Page {n} of {total}\" from 5 on pages 2-5",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s5.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUiAxMCAwIFIgMTIgMCBSXSAvQ291bnQgNSAgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAzNiAgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MDAgVGQgKEFscGhhKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvTGVuZ3RoIDM2ICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQnJhdm8pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgNSAwIFIgID4+CmVuZG9iago3IDAgb2JqCjw8IC9MZW5ndGggMzggID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChDaGFybGllKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjggMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDcgMCBSICA+PgplbmRvYmoKOSAwIG9iago8PCAvTGVuZ3RoIDM2ICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoRGVsdGEpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKMTAgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDkgMCBSICA+PgplbmRvYmoKMTEgMCBvYmoKPDwgL0xlbmd0aCAzNSAgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MDAgVGQgKEVjaG8pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKMTIgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDExIDAgUiAgPj4KZW5kb2JqCjEzIDAgb2JqCjw8IC9UaXRsZSAoRml2ZSBwYWdlcykgL0F1dGhvciAoQWRhKSA+PgplbmRvYmoKMTQgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDIgMCBSICA+PgplbmRvYmoKeHJlZgowIDE1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTEyIDAwMDAwIG4gCjAwMDAwMDAxOTYgMDAwMDAgbiAKMDAwMDAwMDI4MyAwMDAwMCBuIAowMDAwMDAwNDExIDAwMDAwIG4gCjAwMDAwMDA0OTggMDAwMDAgbiAKMDAwMDAwMDYyNiAwMDAwMCBuIAowMDAwMDAwNzE1IDAwMDAwIG4gCjAwMDAwMDA4NDMgMDAwMDAgbiAKMDAwMDAwMDkzMCAwMDAwMCBuIAowMDAwMDAxMDU5IDAwMDAwIG4gCjAwMDAwMDExNDYgMDAwMDAgbiAKMDAwMDAwMTI3NiAwMDAwMCBuIAowMDAwMDAxMzMyIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgMTUgL1Jvb3QgMTQgMCBSIC9JbmZvIDEzIDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gID4+CnN0YXJ0eHJlZgoxMzgzCiUlRU9GCg=="
+     }
+    },
+    "format": "Page {n} of {total}",
+    "start": 5,
+    "pages": "2-"
+   },
+   "expect": {
+    "contains": [
+     "Stamped 4 pages: \"Page 5 of 8\" ... \"Page 8 of 8\""
+    ],
+    "data": {
+     "stamped": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "first": "Page 5 of 8",
+     "last": "Page 8 of 8"
+    },
+    "files": {
+     "pdfText": [
+      "Bravo Page 5 of 8",
+      "Echo Page 8 of 8"
+     ],
+     "pdfTextAbsent": [
+      "Page 9"
+     ]
+    }
+   },
+   "source": "{total} is the last number given: 5 + 4 - 1 = 8"
+  },
+  {
+   "id": "n-subset",
+   "kind": "normal",
+   "title": "pages \"1,3\" numbered 1 and 2",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s3.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzYgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChBbHBoYSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCAzNiAgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MDAgVGQgKEJyYXZvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDM4ICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQ2hhcmxpZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago4IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1RpdGxlIChUaHJlZSBwYWdlcykgPj4KZW5kb2JqCjEwIDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCAxMQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTgyIDAwMDAwIG4gCjAwMDAwMDAyNjkgMDAwMDAgbiAKMDAwMDAwMDM5NyAwMDAwMCBuIAowMDAwMDAwNDg0IDAwMDAwIG4gCjAwMDAwMDA2MTIgMDAwMDAgbiAKMDAwMDAwMDcwMSAwMDAwMCBuIAowMDAwMDAwODI5IDAwMDAwIG4gCjAwMDAwMDA4NzEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxMSAvUm9vdCAxMCAwIFIgL0luZm8gOSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKOTIyCiUlRU9GCg=="
+     }
+    },
+    "pages": "3,1",
+    "format": "- {n} -"
+   },
+   "expect": {
+    "data": {
+     "stamped": [
+      1,
+      3
+     ],
+     "first": "- 1 -",
+     "last": "- 2 -"
+    }
+   }
+  },
+  {
+   "id": "e-unknown-placeholder",
+   "kind": "edge",
+   "title": "an unknown {x} is left as written",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "format": "{x}-{n}"
+   },
+   "expect": {
+    "data": {
+     "first": "{x}-1"
+    }
+   }
+  },
+  {
+   "id": "e-negative-start",
+   "kind": "edge",
+   "title": "start -1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s3.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzYgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChBbHBoYSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCAzNiAgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MDAgVGQgKEJyYXZvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDM4ICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQ2hhcmxpZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago4IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1RpdGxlIChUaHJlZSBwYWdlcykgPj4KZW5kb2JqCjEwIDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCAxMQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTgyIDAwMDAwIG4gCjAwMDAwMDAyNjkgMDAwMDAgbiAKMDAwMDAwMDM5NyAwMDAwMCBuIAowMDAwMDAwNDg0IDAwMDAwIG4gCjAwMDAwMDA2MTIgMDAwMDAgbiAKMDAwMDAwMDcwMSAwMDAwMCBuIAowMDAwMDAwODI5IDAwMDAwIG4gCjAwMDAwMDA4NzEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxMSAvUm9vdCAxMCAwIFIgL0luZm8gOSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKOTIyCiUlRU9GCg=="
+     }
+    },
+    "start": -1
+   },
+   "expect": {
+    "data": {
+     "first": "-1",
+     "last": "1"
+    }
+   }
+  },
+  {
+   "id": "e-rotated",
+   "kind": "edge",
+   "title": "a rotated page is numbered upright at the bottom of the page as displayed",
+   "args": {
+    "input": {
+     "file": {
+      "name": "mixed.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzcgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzQ5Ljg5IFRkIChBbnQpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NS4yOCA4NDEuODldIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMzQgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChCZWUpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgNSAwIFIgL1JvdGF0ZSA5MCA+PgplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDMzICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDEwIFRkIChDYXQpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDEwMCAxMDBdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgNyAwIFIgID4+CmVuZG9iago5IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCAxMAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTgyIDAwMDAwIG4gCjAwMDAwMDAyNzAgMDAwMDAgbiAKMDAwMDAwMDQwNCAwMDAwMCBuIAowMDAwMDAwNDg5IDAwMDAwIG4gCjAwMDAwMDA2MjcgMDAwMDAgbiAKMDAwMDAwMDcxMSAwMDAwMCBuIAowMDAwMDAwODM5IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgMTAgL1Jvb3QgOSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKODg5CiUlRU9GCg=="
+     }
+    },
+    "pages": "2",
+    "size": 300,
+    "format": "•",
+    "color": "#ff0000"
+   },
+   "source": "displayed page 792 x 612: centred at x 396, baseline 36 pt up; pdftoppm -r 72 on the output: red disc x 365-428, rows 437-500",
+   "then": {
+    "tool": "pdf-to-png",
+    "args": {
+     "pages": "2",
+     "dpi": 72
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "count": 1,
+      "pixels": [
+       {
+        "x": 396,
+        "y": 468,
+        "rgba": [
+         255,
+         0,
+         0,
+         255
+        ],
+        "tolerance": 40
+       },
+       {
+        "x": 396,
+        "y": 380,
+        "rgba": [
+         255,
+         255,
+         255,
+         255
+        ],
+        "tolerance": 40
+       },
+       {
+        "x": 200,
+        "y": 468,
+        "rgba": [
+         255,
+         255,
+         255,
+         255
+        ],
+        "tolerance": 40
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-winansi",
+   "kind": "edge",
+   "title": "format with en dash and ü",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "format": "Seite {n} – Übersicht"
+   },
+   "expect": {
+    "data": {
+     "first": "Seite 1 – Übersicht"
+    },
+    "files": {
+     "pdfText": [
+      "Übersicht"
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-cjk",
+   "kind": "breaking",
+   "title": "format in Japanese",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "format": "{n} ページ"
+   },
+   "expect": {
+    "error": "cannot draw"
+   }
+  },
+  {
+   "id": "b-start-frac",
+   "kind": "breaking",
+   "title": "start 1.5",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "start": 1.5
+   },
+   "expect": {
+    "error": "\"start\""
+   }
+  },
+  {
+   "id": "b-size-0",
+   "kind": "breaking",
+   "title": "size 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "size": 0
+   },
+   "expect": {
+    "error": "\"size\""
+   }
+  },
+  {
+   "id": "b-newline",
+   "kind": "breaking",
+   "title": "two-line format",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "format": "{n}\n{total}"
+   },
+   "expect": {
+    "error": "single line"
+   }
+  }
+ ]
+}

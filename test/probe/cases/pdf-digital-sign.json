@@ -1,0 +1,437 @@
+{
+ "tool": "pdf-digital-sign",
+ "testedBy": "pdf pages/edit/clean/layout/security tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Encrypted inputs are written by a Python implementation of the PDF Standard Security Handler (RC4 revisions 2 and 3, algorithms 2-7 of ISO 32000-1) and checked with poppler 26 (pdftotext -upw / -opw, pdfinfo permissions). Outputs are opened with pdf.js (pdfLocked, pdfPassword) and, for permissions, unlocked again with a then step; several outputs were also checked by hand with pdfinfo -upw/-opw.",
+ "cases": [
+  {
+   "id": "n-self",
+   "kind": "normal",
+   "title": "self-signed, invisible, with reason and location",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s3.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzYgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChBbHBoYSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCAzNiAgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MDAgVGQgKEJyYXZvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDM4ICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQ2hhcmxpZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago4IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1RpdGxlIChUaHJlZSBwYWdlcykgPj4KZW5kb2JqCjEwIDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCAxMQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTgyIDAwMDAwIG4gCjAwMDAwMDAyNjkgMDAwMDAgbiAKMDAwMDAwMDM5NyAwMDAwMCBuIAowMDAwMDAwNDg0IDAwMDAwIG4gCjAwMDAwMDA2MTIgMDAwMDAgbiAKMDAwMDAwMDcwMSAwMDAwMCBuIAowMDAwMDAwODI5IDAwMDAwIG4gCjAwMDAwMDA4NzEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxMSAvUm9vdCAxMCAwIFIgL0luZm8gOSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKOTIyCiUlRU9GCg=="
+     }
+    },
+    "selfSigned": true,
+    "name": "Probe Signer",
+    "reason": "Testing",
+    "location": "Leeds"
+   },
+   "expect": {
+    "contains": [
+     "self-signed certificate for \"Probe Signer\"",
+     "invisible signature"
+    ],
+    "data": {
+     "signer": "Probe Signer",
+     "selfSigned": true,
+     "subFilter": "ETSI.CAdES.detached",
+     "visible": false
+    },
+    "files": {
+     "count": 1,
+     "pdfPages": 3,
+     "pdfText": [
+      "Alpha",
+      "Charlie"
+     ]
+    }
+   },
+   "source": "a file signed this way passes poppler pdfsig: \"Signature is Valid\", \"Total document signed\"",
+   "then": {
+    "tool": "pdf-verify-signature",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "count": 1,
+      "signatures": [
+       {
+        "signer": "Probe Signer",
+        "reason": "Testing",
+        "location": "Leeds",
+        "coversWholeFile": true,
+        "digestMatches": true,
+        "signatureValid": true,
+        "integrity": "intact"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-p12-rsa",
+   "kind": "normal",
+   "title": "an RSA certificate made by OpenSSL, adbe.pkcs7.detached",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s3.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzYgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChBbHBoYSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCAzNiAgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MDAgVGQgKEJyYXZvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDM4ICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQ2hhcmxpZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago4IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1RpdGxlIChUaHJlZSBwYWdlcykgPj4KZW5kb2JqCjEwIDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCAxMQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTgyIDAwMDAwIG4gCjAwMDAwMDAyNjkgMDAwMDAgbiAKMDAwMDAwMDM5NyAwMDAwMCBuIAowMDAwMDAwNDg0IDAwMDAwIG4gCjAwMDAwMDA2MTIgMDAwMDAgbiAKMDAwMDAwMDcwMSAwMDAwMCBuIAowMDAwMDAwODI5IDAwMDAwIG4gCjAwMDAwMDA4NzEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxMSAvUm9vdCAxMCAwIFIgL0luZm8gOSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKOTIyCiUlRU9GCg=="
+     }
+    },
+    "certificate": {
+     "file": {
+      "name": "probe.p12",
+      "base64": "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",
+      "type": "application/x-pkcs12"
+     }
+    },
+    "password": "pw123",
+    "subFilter": "adbe.pkcs7.detached"
+   },
+   "expect": {
+    "data": {
+     "signer": "Probe RSA",
+     "subFilter": "adbe.pkcs7.detached"
+    }
+   },
+   "source": "openssl req -x509 -newkey rsa:2048 -subj \"/CN=Probe RSA/O=Probe Org\"; openssl x509 -serial: 6F134C85C1BF505032A5AC42912515892FBD2274",
+   "then": {
+    "tool": "pdf-verify-signature",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "signatures": [
+       {
+        "signer": "Probe RSA",
+        "key": "RSA 2048",
+        "subFilter": "adbe.pkcs7.detached",
+        "serialNumber": "6f134c85c1bf505032a5ac42912515892fbd2274",
+        "signatureValid": true,
+        "integrity": "intact"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-p12-ec-visible",
+   "kind": "normal",
+   "title": "the EC certificate fixture with a visible box on page 1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s3.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzYgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChBbHBoYSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCAzNiAgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MDAgVGQgKEJyYXZvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDM4ICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQ2hhcmxpZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago4IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1RpdGxlIChUaHJlZSBwYWdlcykgPj4KZW5kb2JqCjEwIDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCAxMQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTgyIDAwMDAwIG4gCjAwMDAwMDAyNjkgMDAwMDAgbiAKMDAwMDAwMDM5NyAwMDAwMCBuIAowMDAwMDAwNDg0IDAwMDAwIG4gCjAwMDAwMDA2MTIgMDAwMDAgbiAKMDAwMDAwMDcwMSAwMDAwMCBuIAowMDAwMDAwODI5IDAwMDAwIG4gCjAwMDAwMDA4NzEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxMSAvUm9vdCAxMCAwIFIgL0luZm8gOSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKOTIyCiUlRU9GCg=="
+     }
+    },
+    "certificate": {
+     "fixture": "p12-ec"
+    },
+    "password": "test-pass",
+    "visible": true,
+    "page": 1,
+    "x": 72,
+    "y": 72,
+    "width": 200,
+    "height": 60
+   },
+   "expect": {
+    "contains": [
+     "visible box on page 1"
+    ],
+    "data": {
+     "signer": "Test Signer EC",
+     "visible": {
+      "page": 1
+     }
+    }
+   },
+   "then": {
+    "tool": "pdf-verify-signature",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "signatures": [
+       {
+        "key": "ECDSA P-256",
+        "signatureValid": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-second",
+   "kind": "edge",
+   "title": "signing an already signed file keeps both signatures",
+   "args": {
+    "input": {
+     "fixture": "pdf-self-signed"
+    },
+    "selfSigned": true,
+    "name": "Second Signer"
+   },
+   "then": {
+    "tool": "pdf-verify-signature",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "count": 2,
+      "signatures": [
+       {
+        "signer": "Ada Lovelace",
+        "digestMatches": true,
+        "signatureValid": true
+       },
+       {
+        "signer": "Second Signer",
+        "coversWholeFile": true,
+        "signatureValid": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-unicode-name",
+   "kind": "edge",
+   "title": "a non-ASCII signer name",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "selfSigned": true,
+    "name": "Zoë Ñúñez 東京"
+   },
+   "then": {
+    "tool": "pdf-verify-signature",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "signatures": [
+       {
+        "signer": "Zoë Ñúñez 東京",
+        "signatureValid": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-rotated-visible",
+   "kind": "edge",
+   "title": "a visible box on a /Rotate 90 page",
+   "args": {
+    "input": {
+     "file": {
+      "name": "mixed.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzcgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzQ5Ljg5IFRkIChBbnQpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NS4yOCA4NDEuODldIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMzQgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChCZWUpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgNSAwIFIgL1JvdGF0ZSA5MCA+PgplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDMzICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDEwIFRkIChDYXQpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDEwMCAxMDBdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgNyAwIFIgID4+CmVuZG9iago5IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCAxMAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTgyIDAwMDAwIG4gCjAwMDAwMDAyNzAgMDAwMDAgbiAKMDAwMDAwMDQwNCAwMDAwMCBuIAowMDAwMDAwNDg5IDAwMDAwIG4gCjAwMDAwMDA2MjcgMDAwMDAgbiAKMDAwMDAwMDcxMSAwMDAwMCBuIAowMDAwMDAwODM5IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgMTAgL1Jvb3QgOSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKODg5CiUlRU9GCg=="
+     }
+    },
+    "selfSigned": true,
+    "name": "Rot",
+    "visible": true,
+    "page": 2,
+    "x": 500,
+    "y": 400
+   },
+   "then": {
+    "tool": "pdf-verify-signature",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "signatures": [
+       {
+        "signatureValid": true,
+        "integrity": "intact"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-legacy-p12",
+   "kind": "edge",
+   "title": "a PKCS #12 file in the legacy RC2/3DES format (openssl -legacy)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "certificate": {
+     "file": {
+      "name": "probe.p12",
+      "base64": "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",
+      "type": "application/x-pkcs12"
+     }
+    },
+    "password": "pw123"
+   },
+   "expect": {
+    "data": {
+     "signer": "Probe RSA"
+    }
+   },
+   "source": "pdfsig on the output: Signature is Valid",
+   "then": {
+    "tool": "pdf-verify-signature",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "signatures": [
+       {
+        "signatureValid": true,
+        "integrity": "intact"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "b-wrong-password",
+   "kind": "breaking",
+   "title": "wrong certificate password",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "certificate": {
+     "file": {
+      "name": "probe.p12",
+      "base64": "MIIJ9wIBAzCCCaUGCSqGSIb3DQEHAaCCCZYEggmSMIIJjjCCA/oGCSqGSIb3DQEHBqCCA+swggPnAgEAMIID4AYJKoZIhvcNAQcBMF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBCpIhUUlSz5yeVRZCTwW5w9AgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQEb3J+/CoTvYs8Y6FzjV44oCCA3ArXjTHZIe4cugAtDLYErtF3qZAi8FcCYNjSPZzwrkgQk74cAKlkdHGYZxG9mIq3FIX1XcAW4uPS/XTlNrKAetS+1Ti+qCA/QN3yMIxtBcgM0UIga/juhjBe+11NEidFKFSpKCUPZU8yhuODGYwVhw9nMITXDcOAnlzFELiXqtM2ge/nks4e36mcJxKtYRsGWK6dOQxpo/A0+/bmnW40Y0z3iHpwjJ8Lw4/Bv/Sct9qRmEtwdLm2x7kboVb0v/pM/bs2C5rELzd6mRue35p3CAEZ2keuFmgnS5xdm6+heW0AlJ/mVV5ClXgjWkAF2uWcCHjwKfe3TTunYuO8i6XcmepQ0n4u/MI+uGIwa/AKy8q33lpNm3HciB3Qve9bFQHXgexwkduOgxv5juJpTdbaJZF5nbxeCuGfqiI75WO4Xo59PGZts0pcH9lDvj+l1jhZEdZQpOSdHH3wsJz85LifV5MRX+33oDTAjgCMZXmNQP4eL76P/HBy3jYSwi6Yen33bbTKb4EbT8YPR2JUGaPuhYMOitDqSqDCJy1W4ZN4jET/SVcfJla9n80463meF9S/2KgkShHa3XBjFJ0Yr6ExW/YQd6XGnfZVwkqIV3LiuHK3PkJrrwO9Zc5PCi+Obu5hdWeXR9eW/0r6VtcgWoyUqfa+PTHbyOh+SJLIZClyXUiiWxHBtBxopeU1NHYZKwhSHDAz8Fs7TTu3ISmwtJ9ByyxA4LHJvQrW2xLfwB6DK31IkA6JL0L1ce5kNSv9q3duSyUBmRFBAfTaUdnu/EF8eocnB25zDLnNG/j665161jYD2AL0WRll+ZZdlqgOGr+go3Mk6/yT6sT17OrS2ALeLUvGbATsziimRgW3G5x4RSN9WW16p+AYLyz0/B/SC5ZGT8l8cQ0poCLBW+krYvSbLz1CGGOVJ9alUFKFhS/1m3i7ysM3eCWIXviBGp+dBD8Ru1uDqkDNGTVD9a63G6Egd5RD+w9Sjc+IKxW4R4HCQ059Af38FSyy6H38LI4NlD77SNhmbdJX1+zRY2BA3oqKZUUxdiDpA8TdFSs8hQ1mjWJWJbxdCF6Hk6L3zd6aSic9F13r96K4x1elU8jH1Oe1c9gFnDVuxj+DbZflBfz1ExRP1OzlVWLYnL8Q44c4IizRGdQRT1P3EBRofjm6i8aKr2jMIIFjAYJKoZIhvcNAQcBoIIFfQSCBXkwggV1MIIFcQYLKoZIhvcNAQwKAQKgggU5MIIFNTBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQU6npNw3HFVZl0HPr2mRJeQICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEENMep5mAbEFcVwgxJ8JT8LsEggTQwaPr0Y0EweF0CWH0P6rJ527/9EZdZS9XMt4cFt4O12kERY8K2c2LI2cOZMUQHBmOMH+hxpTFi789V+la/UIFQgZaOSc6MtnHfMUkJjyG8oC8gvcHp3pd6a8oJNuoRvnpT12XDLA5X8qrFvQAmYDpCl39PI3GXDP7ay7wQYnnhbJ+CyuG+6QNia5BzadBWJ/pYuCUo2o2r3vMF31lXAaRRmad2nwHzyF6lte/FMlFbE5bP/wFnOHBw3QQ6jBdY6gPkLQSyaR3GEy1/RGjK6uBIYdmzLZX3BPVG4YvkClEIIL1qnAdwIOmDcpsjVjFMK2oIo+lzUzQKafTPK6r6z7agDHOWneS33T/n38DpV78r3usWSh6dPmu8DsybxOh2JblOVVPbE9MKxPWkufQAGmnaCuYg5+xQ4nKMkOmczqSD3Z9Evp+YRYT0O0BCZolc9QJ6WgCVwW12K3Aq2yebmV/mJjMG/jj9kPkPhCSCk42nsGMa/mbnXNZb9nh/rB9U0FF2sgmqqjwlRLzBywm3y/xxl0jdXB0jeKnrQ7czIUmRiOk8VBnVnGRJ+J6Xpr3tMifdqvdGTvinDUcK8Gyxr4JhsgqcvmiICSJHRXrn2vcsYrvcH8K+0Liq4aSTdUcZsTQYTYjUU4RkzClB9t5odvHSY3kQ4byo9z9xHQcnPsSgLT1yq0M56UhBJKDWiMQM/W/Qd7//96Mt9tEQjYfTDN2AcpGifxiM7d2Pepjk0JIpUzqquP7xRdXenVRkEcjLQPvm2jpES9vzG/MaexemESRTNvugmY08099qRDbzwu9F9ibeLTpN+uJbgl0a0kyxiDN1EmsSajZXmh55h4Sk1fNJtZfri2isMnoYawfSti8Y6la6J7s/0pfnT07EHJkW98fAVEnTtKIYz8kaOG7OKIqN/f8CxucKi8RFou+/JvIHamYL1O86pHacDusY5GyPXHAgmegmzbjaH4UAXJ1/saUTwSGlcfFtjLxgl0Ey6Qf3RlE2t7pxvdWDY8/Dc+77gaKIzWencIgdJGlGXxBTT4asPRBxi3hwzRes+e6vgJR6sHIBDOtEdocEIASOJK3+iBCZh/F8K5weCkTU+JI1UjV3aWGfI++cr3am5Ghza0LAxOslyozOQ8R2xlFrAEY/n7ETvdwgh7Yp+bybafvbyqpvWaZYRSvSqOEYnpeIgd3vI3vwRRfFRS8TavUKPfS1K30SVMwvYWLZfHpIYc4vA688gBICkdm7dcGJNyzaM56X5iF82RZdo00zqQI+SOLfh9rVU1zUvEWTwTZvN4zUsDJFglIiFGpDAsIuC+uibglpumzS4Bio4J4avNaUV6YZ6/pHATDVkIEvxcUXrZw/OpKEkMPePVvWsiNanOlqQ7lLNCjsqZxB0EhQtNeyfM7lPX1pfL/IaAawDgWiXNkqBVQ5/QMstssCVQRkkw4CLM0rwSvreTovhmVGRKhjHn/n561QP0SepooyutnIK4Jh9Rn7J3g7sGFUeIQULcQUkIH7/VDS5as7UCJr+BL2O92/rRFnZxiByVk5huYeZQfop7Ah+j4jBeIDJEb6fguuHo5qCoDqlCYX7NZOWa8m2Sm6GBbub04I8qUHpt5D/A1PQvX0TKWNwvi780ynYAv3z3F6doxJTAjBgkqhkiG9w0BCRUxFgQU63CFaM/q2ExwRQ4Rssw+yXkLhBcwSTAxMA0GCWCGSAFlAwQCAQUABCDcdlZCfciZm3Nwwhj7LMlPu+Mzx58bNcJYFIuKILjTcwQQX32+W7RDKtToojhgZC5UjAICCAA=",
+      "type": "application/x-pkcs12"
+     }
+    },
+    "password": "nope"
+   },
+   "expect": {
+    "error": "password"
+   }
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "no certificate and not self-signed",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-self-no-name",
+   "kind": "breaking",
+   "title": "self-signed without a name",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "selfSigned": true
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-encrypted",
+   "kind": "breaking",
+   "title": "an encrypted PDF",
+   "args": {
+    "input": {
+     "file": {
+      "name": "locked.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzcgID4+CnN0cmVhbQouQzPuLYTLrlm24zC6t0FXvsU1fMgbmrlGTuIBo723k7LtspkNCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ICA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL0ZpbHRlciAvU3RhbmRhcmQgL1YgMSAvUiAyIC9MZW5ndGggNDAgL1AgLTQgL08gPDk0ZTgwOTQ0MTk2NjJhNzc0NDQyZmIwNzJlM2Q5ZjE5ZTlkMTMwZWMwOWE0ZDAwNjFlNzhmZTkyMGY3YWI2MmY+IC9VIDw3NmNhOTFlMzI5ZmE5Mjg1NTE3NzFhMjZlNWZjNDhkOWQxNDdlMTYxM2UwN2NiNTZmNzMyNDVlMmFmNDM3M2IyPiA+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMTIgMDAwMDAgbiAKMDAwMDAwMDE3MCAwMDAwMCBuIAowMDAwMDAwMjU4IDAwMDAwIG4gCjAwMDAwMDAzODYgMDAwMDAgbiAKMDAwMDAwMDQzNiAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgNSAwIFIgL0VuY3J5cHQgNiAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNjQyCiUlRU9GCg=="
+     }
+    },
+    "selfSigned": true,
+    "name": "X"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-p12",
+   "kind": "breaking",
+   "title": "certificate is a text file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "certificate": {
+     "file": {
+      "name": "cert.p12",
+      "text": "not a certificate"
+     }
+    },
+    "password": "x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-box-off-page",
+   "kind": "breaking",
+   "title": "visible box off the page",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "selfSigned": true,
+    "name": "X",
+    "visible": true,
+    "x": 1000
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-page",
+   "kind": "breaking",
+   "title": "visible box on page 9 of 1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "selfSigned": true,
+    "name": "X",
+    "visible": true,
+    "page": 9
+   },
+   "outcome": "refused"
+  }
+ ]
+}
