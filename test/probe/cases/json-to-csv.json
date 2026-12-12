@@ -1,0 +1,196 @@
+{
+ "tool": "json-to-csv",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected text from Python 3.12 csv.writer (QUOTE_MINIMAL, \"\\n\" line ends) over the union of keys in first-seen order, with nested values as compact JSON, null as empty. Nested objects are written as JSON text in one cell, not spread over \"a.b\" columns. Open (low): a record whose only field is an empty string is written as an empty last line, so the CSV reads back with one row fewer (e-empty-last-row round trip); the CSV tools in data/csv write such a row as \"\" for this reason.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "two records, one value with a comma",
+   "args": {
+    "input": "[{\"name\":\"Ann\",\"age\":30},{\"name\":\"Bob, Jr.\",\"age\":41}]"
+   },
+   "expect": {
+    "text": "name,age\nAnn,30\n\"Bob, Jr.\",41",
+    "data": {
+     "rows": 2,
+     "columns": [
+      "name",
+      "age"
+     ]
+    }
+   },
+   "source": "Python csv.writer"
+  },
+  {
+   "id": "n-union-nested",
+   "kind": "normal",
+   "title": "union of keys, nested values, null and true",
+   "args": {
+    "input": "[{\"a\":1,\"b\":{\"c\":2}},{\"b\":[1,2],\"d\":null,\"e\":true}]"
+   },
+   "expect": {
+    "text": "a,b,d,e\n1,\"{\"\"c\"\":2}\",,\n,\"[1,2]\",,true",
+    "data": {
+     "columns": [
+      "a",
+      "b",
+      "d",
+      "e"
+     ]
+    }
+   },
+   "source": "Python csv.writer; json.dumps compact"
+  },
+  {
+   "id": "n-quotes-newline",
+   "kind": "normal",
+   "title": "quotes and a line break",
+   "args": {
+    "input": "[{\"q\":\"he said \\\"hi\\\"\\nnext\"}]"
+   },
+   "expect": {
+    "text": "q\n\"he said \"\"hi\"\"\nnext\""
+   },
+   "source": "RFC 4180 sections 2.6 and 2.7"
+  },
+  {
+   "id": "n-semicolon",
+   "kind": "normal",
+   "title": "semicolon delimiter quotes a semicolon, not a comma",
+   "args": {
+    "input": "[{\"a\":\"x;y\",\"b\":\"1,5\"}]",
+    "delimiter": ";"
+   },
+   "expect": {
+    "text": "a;b\n\"x;y\";1,5"
+   },
+   "source": "Python csv.writer(delimiter=\";\")"
+  },
+  {
+   "id": "e-empty-array",
+   "kind": "edge",
+   "title": "an empty array",
+   "args": {
+    "input": "[]"
+   },
+   "expect": {
+    "data": {
+     "rows": 0
+    }
+   },
+   "source": "nothing to write"
+  },
+  {
+   "id": "e-numbers",
+   "kind": "edge",
+   "title": "large, negative zero and decimal numbers",
+   "args": {
+    "input": "[{\"a\":1.5e300,\"b\":0.1,\"c\":-7}]"
+   },
+   "expect": {
+    "text": "a,b,c\n1.5e+300,0.1,-7"
+   },
+   "source": "JavaScript number to string"
+  },
+  {
+   "id": "e-unicode-keys",
+   "kind": "edge",
+   "title": "Unicode keys and values",
+   "args": {
+    "input": "[{\"名前\":\"José\",\"emoji\":\"😀\"}]"
+   },
+   "expect": {
+    "text": "名前,emoji\nJosé,😀"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-empty-last-row",
+   "kind": "edge",
+   "title": "a last record with an empty string survives a round trip",
+   "args": {
+    "input": "[{\"a\":\"x\"},{\"a\":\"\"}]"
+   },
+   "expect": {
+    "data": {
+     "rows": 2
+    }
+   },
+   "source": "round trip through csv-to-json",
+   "then": {
+    "tool": "csv-to-json",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "data": {
+      "rows": 2
+     }
+    }
+   }
+  },
+  {
+   "id": "e-round-trip",
+   "kind": "edge",
+   "title": "round trip through csv-to-json keeps strings",
+   "args": {
+    "input": "[{\"a\":\"1, 2\",\"b\":\"say \\\"hi\\\"\"}]"
+   },
+   "expect": {
+    "data": {
+     "rows": 1
+    }
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "csv-to-json",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "[\n  {\n    \"a\": \"1, 2\",\n    \"b\": \"say \\\"hi\\\"\"\n  }\n]"
+    }
+   }
+  },
+  {
+   "id": "b-object",
+   "kind": "breaking",
+   "title": "an object instead of an array",
+   "args": {
+    "input": "{\"a\":1}"
+   },
+   "expect": {
+    "error": "array of objects"
+   }
+  },
+  {
+   "id": "b-scalars",
+   "kind": "breaking",
+   "title": "an array of numbers",
+   "args": {
+    "input": "[1,2]"
+   },
+   "expect": {
+    "error": "array of objects"
+   }
+  },
+  {
+   "id": "b-invalid",
+   "kind": "breaking",
+   "title": "invalid JSON",
+   "args": {
+    "input": "[{\"a\":1},]"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-big-int",
+   "kind": "breaking",
+   "title": "an integer beyond 2^53",
+   "args": {
+    "input": "[{\"id\":12345678901234567890}]"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

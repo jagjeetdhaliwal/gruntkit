@@ -1,0 +1,150 @@
+{
+ "tool": "csv-cleaner",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected CSV from Python 3.12 csv (strip each field, drop rows whose fields are all empty, dedupe keeping the first, drop columns empty in every row).",
+ "cases": [
+  {
+   "id": "n-trim",
+   "kind": "normal",
+   "title": "trim and drop an all-empty row",
+   "args": {
+    "input": " name , city \n Ann , Oslo \n,\n Bob,Rome \n"
+   },
+   "expect": {
+    "text": "name,city\nAnn,Oslo\nBob,Rome",
+    "data": {
+     "rows": 2,
+     "emptyRowsRemoved": 1
+    }
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "n-dedupe",
+   "kind": "normal",
+   "title": "duplicates are compared after trimming",
+   "args": {
+    "input": "a,b\n 1 , 2 \n1,2\n3,4\n1,2",
+    "dropDuplicates": true
+   },
+   "expect": {
+    "text": "a,b\n1,2\n3,4",
+    "data": {
+     "duplicatesRemoved": 2
+    }
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "n-empty-columns",
+   "kind": "normal",
+   "title": "drop a column empty in every row",
+   "args": {
+    "input": "a,b,c\n1,,3\n4, ,6",
+    "dropEmptyColumns": true
+   },
+   "expect": {
+    "text": "a,c\n1,3\n4,6",
+    "data": {
+     "emptyColumnsRemoved": 1
+    }
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "n-quoted",
+   "kind": "normal",
+   "title": "quoted fields are re-quoted only where needed",
+   "args": {
+    "input": "\"a\",\"b\"\n\" x, y \",\"say \"\"hi\"\"\""
+   },
+   "expect": {
+    "text": "a,b\n\"x, y\",\"say \"\"hi\"\"\""
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "e-no-trim",
+   "kind": "edge",
+   "title": "trim off keeps spaces",
+   "args": {
+    "input": "a\n x \n",
+    "trim": false
+   },
+   "expect": {
+    "text": "a\n x "
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-newline-field",
+   "kind": "edge",
+   "title": "a line break inside a field survives",
+   "args": {
+    "input": "a,b\n\"line1\nline2\",2"
+   },
+   "expect": {
+    "text": "a,b\n\"line1\nline2\",2"
+   },
+   "source": "RFC 4180 section 2.6"
+  },
+  {
+   "id": "e-all-empty",
+   "kind": "edge",
+   "title": "every row empty",
+   "args": {
+    "input": "a,b\n,\n,",
+    "dropEmptyColumns": true
+   },
+   "expect": {
+    "text": "a,b",
+    "data": {
+     "rows": 0,
+     "emptyRowsRemoved": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-semicolon",
+   "kind": "edge",
+   "title": "semicolon-separated",
+   "args": {
+    "input": "a;b\n 1 ;2",
+    "delimiter": ";"
+   },
+   "expect": {
+    "text": "a;b\n1;2"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-ragged",
+   "kind": "breaking",
+   "title": "a row with too many fields",
+   "args": {
+    "input": "a,b\n1,2,3"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "an unclosed quote",
+   "args": {
+    "input": "a\n\"x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

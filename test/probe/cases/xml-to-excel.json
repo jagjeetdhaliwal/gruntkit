@@ -1,0 +1,157 @@
+{
+ "tool": "xml-to-excel",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Outputs read back with excel-to-csv (then). Expected tables worked by hand from the documented rule (the repeating element is the rows, attributes become @-columns).",
+ "cases": [
+  {
+   "id": "n-catalog",
+   "kind": "normal",
+   "title": "repeating element, attributes and nested text",
+   "args": {
+    "input": "<catalog><book id=\"b1\"><title>Emma</title><price currency=\"GBP\">8.99</price></book><book id=\"b2\"><title>Ulysses</title><price currency=\"EUR\">12.50</price></book></catalog>"
+   },
+   "expect": {
+    "data": {
+     "sheets": [
+      {
+       "rows": 2,
+       "columns": [
+        "@id",
+        "title",
+        "price@currency",
+        "price"
+       ]
+      }
+     ]
+    }
+   },
+   "source": "description",
+   "then": {
+    "tool": "excel-to-csv",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "text": "@id,title,price@currency,price\nb1,Emma,GBP,8.99\nb2,Ulysses,EUR,12.5"
+    }
+   }
+  },
+  {
+   "id": "n-entities",
+   "kind": "normal",
+   "title": "entities decoded, missing children empty",
+   "args": {
+    "input": "<r><i a=\"1\"><t>x &amp; y</t></i><i a=\"2\"><t>z</t><u>w</u></i></r>"
+   },
+   "expect": {
+    "text": "data.xlsx: 1 sheet\n  Sheet1: 2 rows x 3 columns"
+   },
+   "source": "by hand",
+   "then": {
+    "tool": "excel-to-csv",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "text": "@a,t,u\n1,x & y,\n2,z,w"
+    }
+   }
+  },
+  {
+   "id": "n-ods",
+   "kind": "normal",
+   "title": "OpenDocument output",
+   "args": {
+    "input": "<r><i>1</i><i>2</i></r>",
+    "format": "ods"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/vnd.oasis.opendocument.spreadsheet"
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-cdata-unicode",
+   "kind": "edge",
+   "title": "CDATA and Unicode",
+   "args": {
+    "input": "<r><i><n><![CDATA[a<b]]></n></i><i><n>Zoë</n></i></r>"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "XML 1.0 section 2.7",
+   "then": {
+    "tool": "excel-to-csv",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "text": "n\na<b\nZoë"
+    }
+   }
+  },
+  {
+   "id": "e-namespaces",
+   "kind": "edge",
+   "title": "namespaced elements",
+   "args": {
+    "input": "<x:r xmlns:x=\"urn:x\"><x:i><x:v>1</x:v></x:i><x:i><x:v>2</x:v></x:i></x:r>"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-single-record",
+   "kind": "edge",
+   "title": "one record",
+   "args": {
+    "input": "<r><i><v>1</v></i></r>"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-malformed",
+   "kind": "breaking",
+   "title": "an unclosed element",
+   "args": {
+    "input": "<r><i>1</i>"
+   },
+   "expect": {
+    "error": "not well-formed"
+   }
+  },
+  {
+   "id": "b-billion-laughs",
+   "kind": "breaking",
+   "title": "entity expansion (billion laughs)",
+   "args": {
+    "input": "<?xml version=\"1.0\"?><!DOCTYPE l [<!ENTITY a \"aaaaaaaaaa\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;\"><!ENTITY c \"&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;\"><!ENTITY d \"&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;\"><!ENTITY e \"&d;&d;&d;&d;&d;&d;&d;&d;&d;&d;\"><!ENTITY f \"&e;&e;&e;&e;&e;&e;&e;&e;&e;&e;\"><!ENTITY g \"&f;&f;&f;&f;&f;&f;&f;&f;&f;&f;\"><!ENTITY h \"&g;&g;&g;&g;&g;&g;&g;&g;&g;&g;\">]><r><i>&h;</i><i>x</i></r>"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-xxe",
+   "kind": "breaking",
+   "title": "an external entity",
+   "args": {
+    "input": "<?xml version=\"1.0\"?><!DOCTYPE r [<!ENTITY x SYSTEM \"file:///etc/passwd\">]><r><i>&x;</i><i>y</i></r>"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

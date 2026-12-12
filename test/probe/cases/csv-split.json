@@ -1,0 +1,211 @@
+{
+ "tool": "csv-split",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected files worked by hand from the description. File names made from values are made safe (\"../x\" becomes \"_x\", \"A/B\" \"A_B\") and clashes get \"-2\" (checked).",
+ "cases": [
+  {
+   "id": "n-rows",
+   "kind": "normal",
+   "title": "every 2 rows, header repeated",
+   "args": {
+    "input": "r,v\nN,1\nS,2\nN,3\nE,4\nS,5",
+    "rows": 2
+   },
+   "expect": {
+    "data": {
+     "rows": 5,
+     "files": [
+      {
+       "file": "part-1.csv",
+       "rows": 2
+      },
+      {
+       "file": "part-2.csv",
+       "rows": 2
+      },
+      {
+       "file": "part-3.csv",
+       "rows": 1
+      }
+     ]
+    },
+    "files": {
+     "count": 3,
+     "type": "text/csv",
+     "contains": [
+      "r,v\n"
+     ]
+    }
+   },
+   "source": "ceil(5 / 2) = 3"
+  },
+  {
+   "id": "n-column",
+   "kind": "normal",
+   "title": "one file per value, in order of first appearance",
+   "args": {
+    "input": "r,v\nN,1\nS,2\nN,3\nE,4\nS,5",
+    "by": "column",
+    "column": "r"
+   },
+   "expect": {
+    "text": "Split 5 data rows into 3 files by \"r\":\n  part-N.csv (2 rows)\n  part-S.csv (2 rows)\n  part-E.csv (1 row)",
+    "files": {
+     "count": 3
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-zip",
+   "kind": "normal",
+   "title": "one ZIP",
+   "args": {
+    "input": "r,v\nN,1\nS,2\nN,3\nE,4\nS,5",
+    "rows": 2,
+    "zip": true,
+    "name": "chunk"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/zip"
+    },
+    "data": {
+     "files": [
+      {
+       "file": "chunk-1.csv",
+       "rows": 2
+      },
+      {
+       "file": "chunk-2.csv",
+       "rows": 2
+      },
+      {
+       "file": "chunk-3.csv",
+       "rows": 1
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-no-header",
+   "kind": "edge",
+   "title": "header off",
+   "args": {
+    "input": "r,v\nN,1\nS,2\nN,3\nE,4\nS,5",
+    "by": "column",
+    "column": "r",
+    "header": false
+   },
+   "expect": {
+    "files": {
+     "count": 3
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unsafe-names",
+   "kind": "edge",
+   "title": "values that are not safe file names",
+   "args": {
+    "input": "r,v\nA/B,1\nA_B,2\n..,3\n,4",
+    "by": "column",
+    "column": "r"
+   },
+   "expect": {
+    "data": {
+     "rows": 4,
+     "files": [
+      {
+       "file": "part-A_B.csv",
+       "rows": 1
+      },
+      {
+       "file": "part-A_B-2.csv",
+       "rows": 1
+      },
+      {
+       "file": "part-blank.csv",
+       "rows": 1
+      },
+      {
+       "file": "part-blank-2.csv",
+       "rows": 1
+      }
+     ]
+    }
+   },
+   "source": "no path separators or dot-dot in names"
+  },
+  {
+   "id": "e-name-traversal",
+   "kind": "edge",
+   "title": "a name with ../ is made safe",
+   "args": {
+    "input": "r,v\nN,1\nS,2\nN,3\nE,4\nS,5",
+    "rows": 5,
+    "name": "../evil"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    },
+    "matches": "^(?![\\s\\S]*\\.\\./)"
+   },
+   "source": "no path traversal"
+  },
+  {
+   "id": "e-more-rows-than-data",
+   "kind": "edge",
+   "title": "rows larger than the data gives one file",
+   "args": {
+    "input": "r,v\nN,1\nS,2\nN,3\nE,4\nS,5"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "S,5"
+     ]
+    }
+   },
+   "source": "default 1000"
+  },
+  {
+   "id": "b-rows-0",
+   "kind": "breaking",
+   "title": "rows 0",
+   "args": {
+    "input": "r,v\nN,1\nS,2\nN,3\nE,4\nS,5",
+    "rows": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-column",
+   "kind": "breaking",
+   "title": "by column without a column",
+   "args": {
+    "input": "r,v\nN,1\nS,2\nN,3\nE,4\nS,5",
+    "by": "column"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-unknown-column",
+   "kind": "breaking",
+   "title": "an unknown column",
+   "args": {
+    "input": "r,v\nN,1\nS,2\nN,3\nE,4\nS,5",
+    "by": "column",
+    "column": "zz"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

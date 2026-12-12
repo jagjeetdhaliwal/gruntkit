@@ -1,0 +1,294 @@
+{
+ "tool": "csv-combine",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected CSV worked by hand from the description (union of headers in first-seen order, missing columns empty, optional source column first).",
+ "cases": [
+  {
+   "id": "n-names",
+   "kind": "normal",
+   "title": "columns lined up by name, with a source column",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "id,name\n1,Ann\n"
+      }
+     },
+     {
+      "file": {
+       "name": "b.csv",
+       "text": "name,city\nBob,Oslo"
+      }
+     }
+    ],
+    "sourceColumn": "file"
+   },
+   "expect": {
+    "text": "file,id,name,city\na.csv,1,Ann,\nb.csv,,Bob,Oslo",
+    "data": {
+     "rows": 2,
+     "columns": 4,
+     "missingColumns": [
+      {
+       "file": "a.csv",
+       "columns": [
+        "city"
+       ]
+      },
+      {
+       "file": "b.csv",
+       "columns": [
+        "id"
+       ]
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "text/csv",
+     "contains": [
+      "b.csv,,Bob,Oslo"
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-position",
+   "kind": "normal",
+   "title": "by position, the first header wins",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "id,name\n1,Ann\n"
+      }
+     },
+     {
+      "file": {
+       "name": "b.csv",
+       "text": "x,y\n2,Bob"
+      }
+     }
+    ],
+    "match": "position"
+   },
+   "expect": {
+    "text": "id,name\n1,Ann\n2,Bob"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "three files, reordered columns",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "a,b\n1,2"
+      }
+     },
+     {
+      "file": {
+       "name": "b.csv",
+       "text": "b,a\n4,3"
+      }
+     },
+     {
+      "file": {
+       "name": "c.csv",
+       "text": "a,b\n5,6"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "text": "a,b\n1,2\n3,4\n5,6",
+    "data": {
+     "rows": 3
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-bom-crlf-semicolon",
+   "kind": "edge",
+   "title": "BOM, CRLF and a quoted semicolon",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "﻿id;name\n1;Ann"
+      }
+     },
+     {
+      "file": {
+       "name": "b.csv",
+       "text": "id;name\r\n2;\"B;b\"\r\n"
+      }
+     }
+    ],
+    "delimiter": ";"
+   },
+   "expect": {
+    "text": "id;name\n1;Ann\n2;\"B;b\""
+   },
+   "source": "RFC 4180"
+  },
+  {
+   "id": "e-header-only",
+   "kind": "edge",
+   "title": "a file with only a header",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "a,b\n1,2"
+      }
+     },
+     {
+      "file": {
+       "name": "b.csv",
+       "text": "a,b,c"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "text": "a,b,c\n1,2,",
+    "data": {
+     "rows": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-name",
+   "kind": "edge",
+   "title": "a custom output name",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "a\n1"
+      }
+     },
+     {
+      "file": {
+       "name": "b.csv",
+       "text": "a\n2"
+      }
+     }
+    ],
+    "name": "all"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "a\n1\n2"
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-one-file",
+   "kind": "breaking",
+   "title": "only one file",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "id\n1"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "two or more"
+   }
+  },
+  {
+   "id": "b-position-mismatch",
+   "kind": "breaking",
+   "title": "different widths by position",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "id,name\n1,Ann"
+      }
+     },
+     {
+      "file": {
+       "name": "b.csv",
+       "text": "id,name,x\n2,B,3"
+      }
+     }
+    ],
+    "match": "position"
+   },
+   "expect": {
+    "error": "3 columns"
+   }
+  },
+  {
+   "id": "b-duplicate-header",
+   "kind": "breaking",
+   "title": "a repeated header name",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "id,id\n1,2"
+      }
+     },
+     {
+      "file": {
+       "name": "b.csv",
+       "text": "id\n3"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "more than once"
+   }
+  },
+  {
+   "id": "b-not-csv",
+   "kind": "breaking",
+   "title": "random bytes",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "random": 2000,
+       "seed": 3
+      }
+     },
+     {
+      "file": {
+       "name": "b.csv",
+       "text": "a\n1"
+      }
+     }
+    ]
+   },
+   "outcome": "either"
+  }
+ ]
+}

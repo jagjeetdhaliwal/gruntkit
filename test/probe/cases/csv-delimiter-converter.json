@@ -1,0 +1,149 @@
+{
+ "tool": "csv-delimiter-converter",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected output from Python 3.12 csv.reader + csv.writer (QUOTE_MINIMAL or QUOTE_ALL, \"\\n\" line ends).",
+ "cases": [
+  {
+   "id": "n-semicolon-to-comma",
+   "kind": "normal",
+   "title": "semicolons to commas",
+   "args": {
+    "input": "a;b\n\"x;y\";\"q\"\"r\"\n1,5;2",
+    "delimiter": ";",
+    "outputDelimiter": ","
+   },
+   "expect": {
+    "text": "a,b\nx;y,\"q\"\"r\"\n\"1,5\",2"
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "n-comma-to-pipe",
+   "kind": "normal",
+   "title": "commas to pipes; a pipe in a field is quoted",
+   "args": {
+    "input": "a,b\n\"1,2\",x|y",
+    "outputDelimiter": "|"
+   },
+   "expect": {
+    "text": "a|b\n1,2|\"x|y\""
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "n-normalise",
+   "kind": "normal",
+   "title": "same delimiter: needless quotes removed, CRLF to LF",
+   "args": {
+    "input": "\"a\",\"b\"\r\n\"1\",\"2\"\r\n",
+    "outputDelimiter": ""
+   },
+   "expect": {
+    "text": "a,b\n1,2"
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "n-quote-all",
+   "kind": "normal",
+   "title": "quote every field",
+   "args": {
+    "input": "a,b\n1,",
+    "quoteAll": true
+   },
+   "expect": {
+    "text": "\"a\",\"b\"\n\"1\",\"\""
+   },
+   "source": "Python csv.QUOTE_ALL"
+  },
+  {
+   "id": "e-tab-word",
+   "kind": "edge",
+   "title": "\"tab\" as the output delimiter",
+   "args": {
+    "input": "a,b\n1,2",
+    "outputDelimiter": "tab"
+   },
+   "expect": {
+    "text": "a\tb\n1\t2"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-quoting-none",
+   "kind": "edge",
+   "title": "quoting none splits on every separator",
+   "args": {
+    "input": "a;b\n\"x;y\";2",
+    "delimiter": ";",
+    "outputDelimiter": "|",
+    "quoting": "none"
+   },
+   "expect": {
+    "text": "a|b\n\"\"\"x\"|\"y\"\"\"|2"
+   },
+   "source": "description; quotes then doubled per RFC 4180"
+  },
+  {
+   "id": "e-newline-field",
+   "kind": "edge",
+   "title": "a field with a line break stays quoted",
+   "args": {
+    "input": "a;b\n\"1\n2\";3",
+    "delimiter": ";"
+   },
+   "expect": {
+    "text": "a;b\n\"1\n2\";3"
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "e-lone-empty",
+   "kind": "edge",
+   "title": "a row that is one empty field",
+   "args": {
+    "input": "a\n\"\"\nb",
+    "outputDelimiter": ";"
+   },
+   "expect": {
+    "data": {
+     "rows": 3
+    }
+   },
+   "source": "a lone empty field must be written as \"\" to survive"
+  },
+  {
+   "id": "b-quote-delimiter",
+   "kind": "breaking",
+   "title": "a quote as the output delimiter",
+   "args": {
+    "input": "a,b",
+    "outputDelimiter": "\""
+   },
+   "expect": {
+    "error": "cannot be a double quote"
+   }
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "an unclosed quote",
+   "args": {
+    "input": "a,\"b"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "empty"
+   }
+  }
+ ]
+}

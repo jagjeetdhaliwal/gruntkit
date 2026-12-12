@@ -1,0 +1,244 @@
+{
+ "tool": "csv-analyzer",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected profiles worked with Python 3.12 csv + statistics (types by the description: integer, number, boolean, string, empty; missing = empty after trimming). Lengths count code points. Open (medium): 200,000 rows crash on the CLI layer with \"Maximum call stack size exceeded\" from Math.min(...lengths) in src/engines/data/csv.ts (b-many-rows, run with --via cli); engine-layer workers have a bigger stack, so it passes there.",
+ "cases": [
+  {
+   "id": "n-mixed",
+   "kind": "normal",
+   "title": "one column of each type, a duplicate row",
+   "args": {
+    "input": "id,price,ok,name,empty\n1,2.5,true,Ann,\n2,3,FALSE,Bob,\n2,3,FALSE,Bob,\n4,,true,Zoë,"
+   },
+   "expect": {
+    "data": {
+     "rows": 4,
+     "columnCount": 5,
+     "duplicateRows": 1,
+     "columns": [
+      {
+       "name": "id",
+       "type": "integer",
+       "missing": 0,
+       "distinct": 3,
+       "min": 1,
+       "max": 4,
+       "mean": 2.25
+      },
+      {
+       "name": "price",
+       "type": "number",
+       "missing": 1,
+       "missingPercent": 25,
+       "distinct": 2,
+       "min": 2.5,
+       "max": 3,
+       "mean": 2.83333333333
+      },
+      {
+       "name": "ok",
+       "type": "boolean",
+       "missing": 0,
+       "distinct": 2
+      },
+      {
+       "name": "name",
+       "type": "string",
+       "distinct": 3,
+       "minLength": 3,
+       "maxLength": 3
+      },
+      {
+       "name": "empty",
+       "type": "empty",
+       "missing": 4,
+       "missingPercent": 100,
+       "distinct": 0
+      }
+     ]
+    }
+   },
+   "source": "Python 3.12 csv module; mean of 2.5, 3, 3 = 8.5/3"
+  },
+  {
+   "id": "n-tab",
+   "kind": "normal",
+   "title": "tab-separated, negative and exponent numbers",
+   "args": {
+    "input": "x\ty\n-1\t1e3\n3\t-2.5\n",
+    "delimiter": "\\t"
+   },
+   "expect": {
+    "data": {
+     "columns": [
+      {
+       "name": "x",
+       "type": "integer",
+       "min": -1,
+       "max": 3,
+       "mean": 1
+      },
+      {
+       "name": "y",
+       "type": "number",
+       "min": -2.5,
+       "max": 1000,
+       "mean": 498.75
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-missing-third",
+   "kind": "normal",
+   "title": "missing percent with two decimals",
+   "args": {
+    "input": "a,b\n1,x\n\n ,y\n2,z\n"
+   },
+   "expect": {
+    "data": {
+     "rows": 3,
+     "columns": [
+      {
+       "name": "a",
+       "missing": 1,
+       "missingPercent": 33.33,
+       "distinct": 2
+      },
+      {
+       "name": "b",
+       "missing": 0
+      }
+     ]
+    }
+   },
+   "source": "1 of 3 rows; the blank line is skipped (two columns), the space-only field counts as missing"
+  },
+  {
+   "id": "e-header-only",
+   "kind": "edge",
+   "title": "a header and no rows",
+   "args": {
+    "input": "a,b"
+   },
+   "expect": {
+    "data": {
+     "rows": 0,
+     "columnCount": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unicode-length",
+   "kind": "edge",
+   "title": "emoji and accents count as one character each",
+   "args": {
+    "input": "w\n😀\nZoë\n"
+   },
+   "expect": {
+    "data": {
+     "columns": [
+      {
+       "name": "w",
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 3
+      }
+     ]
+    }
+   },
+   "source": "code points"
+  },
+  {
+   "id": "e-bom",
+   "kind": "edge",
+   "title": "a byte order mark is not part of the first name",
+   "args": {
+    "input": "﻿a,b\n1,2"
+   },
+   "expect": {
+    "data": {
+     "columns": [
+      {
+       "name": "a"
+      },
+      {
+       "name": "b"
+      }
+     ]
+    }
+   },
+   "source": "Excel CSV UTF-8"
+  },
+  {
+   "id": "e-overflow-number",
+   "kind": "edge",
+   "title": "1e999 is not a finite number, so the column is text",
+   "args": {
+    "input": "a\n1e999\n2"
+   },
+   "expect": {
+    "data": {
+     "columns": [
+      {
+       "name": "a",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "source": "IEEE 754 double range"
+  },
+  {
+   "id": "b-ragged",
+   "kind": "breaking",
+   "title": "a row with too few fields",
+   "args": {
+    "input": "a,b\n1,2\n3"
+   },
+   "expect": {
+    "error": "Row 3 has 1 fields"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-delimiter",
+   "kind": "breaking",
+   "title": "a two-character delimiter",
+   "args": {
+    "input": "a,b",
+    "delimiter": ";;"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-many-rows",
+   "kind": "breaking",
+   "title": "200,000 text rows",
+   "args": {
+    "input": {
+     "repeat": "abc\n",
+     "times": 200000
+    }
+   },
+   "expect": {
+    "data": {
+     "rows": 199999
+    }
+   },
+   "source": "by construction"
+  }
+ ]
+}

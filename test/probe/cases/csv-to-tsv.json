@@ -1,0 +1,111 @@
+{
+ "tool": "csv-to-tsv",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected output from Python 3.12 csv.reader + csv.writer(delimiter=\"\\t\").",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "commas to tabs",
+   "args": {
+    "input": "name,age\nAnn,3\nBob,4"
+   },
+   "expect": {
+    "text": "name\tage\nAnn\t3\nBob\t4"
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "n-quoting",
+   "kind": "normal",
+   "title": "a tab or quote in a field is quoted, a comma no longer needs it",
+   "args": {
+    "input": "a,b\n\"x\ty\",\"1,2\"\n3,\"say \"\"hi\"\"\""
+   },
+   "expect": {
+    "text": "a\tb\n\"x\ty\"\t1,2\n3\t\"say \"\"hi\"\"\""
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "n-crlf",
+   "kind": "normal",
+   "title": "CRLF input",
+   "args": {
+    "input": "a,b\r\n1,2\r\n"
+   },
+   "expect": {
+    "text": "a\tb\n1\t2"
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "e-quote-all",
+   "kind": "edge",
+   "title": "quote all",
+   "args": {
+    "input": "a,b\n1,2",
+    "quoteAll": true
+   },
+   "expect": {
+    "text": "\"a\"\t\"b\"\n\"1\"\t\"2\""
+   },
+   "source": "Python csv.QUOTE_ALL"
+  },
+  {
+   "id": "e-empty-fields",
+   "kind": "edge",
+   "title": "empty fields",
+   "args": {
+    "input": "a,b,c\n,,\n1,,3"
+   },
+   "expect": {
+    "text": "a\tb\tc\n\t\t\n1\t\t3"
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "e-newline",
+   "kind": "edge",
+   "title": "a line break in a field",
+   "args": {
+    "input": "a\n\"1\n2\""
+   },
+   "expect": {
+    "text": "a\n\"1\n2\""
+   },
+   "source": "Python 3.12 csv module"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode",
+   "args": {
+    "input": "ä,ß\nשלום,😀"
+   },
+   "expect": {
+    "text": "ä\tß\nשלום\t😀"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "an unclosed quote",
+   "args": {
+    "input": "a\n\"x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,194 @@
+{
+ "tool": "csv-split-column",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected CSV worked by hand from the description (Python str.split semantics for a fixed separator; maxParts keeps the remainder in the last part). Open (medium): 200,000 rows crash on the CLI layer with a stack overflow from Math.max(1, ...pieces) in src/engines/data/csv.ts:352 (b-many-rows, run with --via cli); engine-layer workers have a bigger stack, so it passes there.",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "split on spaces, short rows padded",
+   "args": {
+    "input": "name,age\nAnn Marie Lee,3\nBob,4",
+    "column": "name"
+   },
+   "expect": {
+    "text": "name_1,name_2,name_3,age\nAnn,Marie,Lee,3\nBob,,,4",
+    "data": {
+     "newColumns": [
+      "name_1",
+      "name_2",
+      "name_3"
+     ]
+    }
+   },
+   "source": "Python \"Ann Marie Lee\".split(\" \")"
+  },
+  {
+   "id": "n-max-names-keep",
+   "kind": "normal",
+   "title": "two parts with names, keeping the original",
+   "args": {
+    "input": "name,age\nAnn Marie Lee,3\nBob,4",
+    "column": "name",
+    "maxParts": 2,
+    "names": "first,rest",
+    "keepOriginal": true
+   },
+   "expect": {
+    "text": "name,first,rest,age\nAnn Marie Lee,Ann,Marie Lee,3\nBob,Bob,,4"
+   },
+   "source": "Python str.split(\" \", 1)"
+  },
+  {
+   "id": "n-semicolon",
+   "kind": "normal",
+   "title": "a quoted field split on a semicolon",
+   "args": {
+    "input": "id,tags\n1,\"a;b;c\"\n2,d",
+    "column": "tags",
+    "separator": ";"
+   },
+   "expect": {
+    "text": "id,tags_1,tags_2,tags_3\n1,a,b,c\n2,d,,"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-multi-char",
+   "kind": "normal",
+   "title": "a two-character separator",
+   "args": {
+    "input": "p\n\"x, y, z\"",
+    "column": "p",
+    "separator": ", "
+   },
+   "expect": {
+    "text": "p_1,p_2,p_3\nx,y,z"
+   },
+   "source": "Python \"x, y, z\".split(\", \")"
+  },
+  {
+   "id": "e-tab",
+   "kind": "edge",
+   "title": "tab separator",
+   "args": {
+    "input": "a\n\"1\t2\"",
+    "column": "a",
+    "separator": "\\t"
+   },
+   "expect": {
+    "text": "a_1,a_2\n1,2"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-empty-values",
+   "kind": "edge",
+   "title": "an empty value and doubled separators",
+   "args": {
+    "input": "a,b\n,1\n\"x  y\",2",
+    "column": "a"
+   },
+   "expect": {
+    "text": "a_1,a_2,a_3,b\n,,,1\nx,,y,2"
+   },
+   "source": "Python \"x  y\".split(\" \") = [\"x\", \"\", \"y\"]"
+  },
+  {
+   "id": "e-parts-with-comma",
+   "kind": "edge",
+   "title": "a part holding a comma is quoted",
+   "args": {
+    "input": "a\n\"1,2|3\"",
+    "column": "a",
+    "separator": "|"
+   },
+   "expect": {
+    "text": "a_1,a_2\n\"1,2\",3"
+   },
+   "source": "RFC 4180"
+  },
+  {
+   "id": "b-too-few-names",
+   "kind": "breaking",
+   "title": "fewer names than parts",
+   "args": {
+    "input": "name,age\nAnn Marie Lee,3\nBob,4",
+    "column": "name",
+    "names": "first,last"
+   },
+   "expect": {
+    "error": "give 3 names"
+   }
+  },
+  {
+   "id": "b-empty-separator",
+   "kind": "breaking",
+   "title": "an empty separator",
+   "args": {
+    "input": "name,age\nAnn Marie Lee,3\nBob,4",
+    "column": "name",
+    "separator": ""
+   },
+   "expect": {
+    "error": "separator must not be empty"
+   }
+  },
+  {
+   "id": "b-fraction-parts",
+   "kind": "breaking",
+   "title": "maxParts 1.5",
+   "args": {
+    "input": "name,age\nAnn Marie Lee,3\nBob,4",
+    "column": "name",
+    "maxParts": 1.5
+   },
+   "expect": {
+    "error": "maxParts"
+   }
+  },
+  {
+   "id": "b-name-clash",
+   "kind": "breaking",
+   "title": "a new name that already exists",
+   "args": {
+    "input": "name,age\nAnn Marie Lee,3\nBob,4",
+    "column": "name",
+    "maxParts": 2,
+    "names": "age,x"
+   },
+   "expect": {
+    "error": "duplicate"
+   }
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "unknown column",
+   "args": {
+    "input": "name,age\nAnn Marie Lee,3\nBob,4",
+    "column": "nope"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-many-rows",
+   "kind": "breaking",
+   "title": "200,000 rows",
+   "args": {
+    "input": {
+     "repeat": "a b\n",
+     "times": 200000
+    },
+    "column": "a b"
+   },
+   "expect": {
+    "data": {
+     "rows": 199999
+    }
+   },
+   "source": "by construction"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "tool": "linear-regression",
+ "testedBy": "data tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected values from Python 3.12 (least squares by the Sxy/Sxx formulas, exact fractions for the year data, slope p-value with an independent incomplete-beta t routine). Observation (low, not failing): when every y is the same the output gives rSquared 1 but r 0, which contradict each other (r squared is really undefined there).",
+ "cases": [
+  { "id": "n-classic", "kind": "normal", "title": "textbook pairs with a prediction", "args": { "x": "43 21 25 42 57 59", "y": "99 65 79 75 87 81", "predict": 50 },
+    "expect": { "data": { "slope": 0.38522498321, "intercept": 65.1415715245, "rSquared": 0.280697472522, "standardErrorSlope": 0.308333697768, "standardErrorIntercept": 13.445258493, "residualStandardError": 10.8611976552, "tSlope": 1.24937684723, "pSlope": 0.279644657005, "y at x = 50": 84.402820685 } },
+    "source": "Python 3.12" },
+  { "id": "n-near-line", "kind": "normal", "title": "ten points near y = 2x + 1", "args": { "x": "1 2 3 4 5 6 7 8 9 10", "y": "3.1 4.9 7.2 8.8 11.1 13.0 15.2 16.8 19.1 21.0", "predict": 11 },
+    "expect": { "data": { "slope": 1.99757575758, "intercept": 1.03333333333, "rSquared": 0.999406443456, "pSlope": 3.3947641191e-14, "y at x = 11": 23.0066666667 } }, "source": "Python 3.12" },
+  { "id": "n-negative", "kind": "normal", "title": "negative slope written with a minus", "args": { "x": "-3 -1 0 2", "y": "10 6 4 1", "predict": 1 },
+    "expect": { "contains": ["equation: y = -1.80769230769x + 4.34615384615"], "data": { "pSlope": 0.00315387133795, "y at x = 1": 2.53846153846 } }, "source": "Python 3.12: slope -47/26, intercept 113/26" },
+  { "id": "e-years", "kind": "edge", "title": "large x values (years)", "args": { "x": "2015 2016 2017 2018 2019 2020", "y": "10 12 15 15 18 21", "predict": 2021 },
+    "expect": { "data": { "slope": 2.08571428571, "intercept": -4192.76190476, "rSquared": 0.96569012383, "pSlope": 0.000446586129981, "y at x = 2021": 22.4666666667 } },
+    "source": "exact fractions: slope 73/35, intercept -88048/21" },
+  { "id": "e-two-points", "kind": "edge", "title": "two points give the line through them", "args": { "x": "1 2", "y": "3 5", "predict": 10 },
+    "expect": { "data": { "slope": 2, "intercept": 1, "y at x = 10": 21, "n": 2 } }, "source": "by hand" },
+  { "id": "e-pairs", "kind": "edge", "title": "x, y pairs on lines with a header", "args": { "x": "x,y\n1,2\n2,4\n3,5\n4,4\n5,5" },
+    "expect": { "contains": ["equation: y = 0.6x + 2.2"], "data": { "rSquared": 0.6 } }, "source": "Sxy = 6, Sxx = 10" },
+  { "id": "e-flat", "kind": "edge", "title": "every y the same", "args": { "x": "1 2 3", "y": "5 5 5" },
+    "expect": { "data": { "slope": 0, "intercept": 5 } }, "source": "by hand" },
+  { "id": "b-vertical", "kind": "breaking", "title": "every x the same", "args": { "x": "2 2 2", "y": "1 2 3" }, "expect": { "error": "Every x value is the same" } },
+  { "id": "b-mismatch", "kind": "breaking", "title": "lists of different lengths", "args": { "x": "1 2 3", "y": "1 2" }, "outcome": "refused" },
+  { "id": "b-one-point", "kind": "breaking", "title": "a single point", "args": { "x": "1", "y": "2" }, "outcome": "refused" },
+  { "id": "b-text", "kind": "breaking", "title": "words", "args": { "x": "one two three", "y": "1 2 3" }, "outcome": "refused" }
+ ]
+}
