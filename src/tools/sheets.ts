@@ -42,7 +42,7 @@ export const sheetsTools: Tool[] = [
     description: 'Turn XML into an Excel .xlsx (or .ods) workbook: the element that repeats most becomes the rows (or the one you name), with a column for each attribute (@name) and child element ("a.b" when nested). Text that reads as a plain number becomes a number.',
     keywords: ['xml to xlsx', 'xml to spreadsheet', 'xml to table', 'xml feed to excel'] }),
   defineTool(spreadsheetConvert, { id: 'spreadsheet-converter', name: 'Spreadsheet Converter', category: 'data',
-    description: 'Convert between spreadsheet formats: Excel .xlsx and .xlsm, Excel 97-2003 .xls, OpenDocument .ods and CSV, in any direction. Every sheet, cell value and number format comes across; formulas become their stored results, and styling, charts and pictures are left out.',
+    description: 'Convert between spreadsheet formats: Excel .xlsx and .xlsm, Excel 97-2003 .xls, OpenDocument .ods and CSV, in any direction. Every sheet and cell value comes across, with its number format (in .ods: dates, times, percentages, decimal places and thousands separators; other custom formats, such as currency, become plain numbers there); formulas become their stored results, and styling, charts and pictures are left out.',
     keywords: ['xls to xlsx', 'ods to xlsx', 'xlsx to ods', 'csv to xlsx', 'xls to csv', 'convert spreadsheet', 'libreoffice', 'old excel'] }),
   defineTool(excelViewer, { id: 'excel-viewer', name: 'Excel Viewer', category: 'data',
     description: 'Look inside a spreadsheet without Excel: lists every sheet with its size, then shows a sheet (or all of them) as a grid with column letters and row numbers, as the cells display it or as stored. Reads .xlsx, .xlsm, .xls, .ods and CSV.',
