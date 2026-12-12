@@ -23,6 +23,27 @@ node scripts/probe.ts list --status issues       # tools with open findings
 node scripts/probe.ts triage F0012 wontfix "the 50,000-digit number is refused after 20 s by design"
 ```
 
+## Layers
+
+A tool is reached four ways, and each can break on its own, so the same cases replay through each
+(`--via`, any comma-separated list; default `engine`):
+
+| Layer | What runs the case | What it catches beyond the engine |
+|---|---|---|
+| `engine` | the tool's code in Node, in a worker thread | (the base) |
+| `cli` | the real `gruntkit <tool> --json` process, files written to disk, outputs to `--output-dir` | argument parsing, file paths, exit codes, stack traces printed instead of a clean error |
+| `mcp` | `gruntkit mcp --all` through the official MCP client | schema handling, errors that come back as protocol errors instead of `isError` results |
+| `chromium`, `firefox`, `webkit` | the site's own browser code, on `/selftest/probe` | the browser platform (canvas, codecs, Web Workers, WebAssembly builds) |
+| `page` | the tool's web page in Chromium: fields filled by their labels, Run, result pane and downloads read back | fields missing from the form, a page stuck on "Working…", broken downloads |
+
+The browser layers serve `web/dist`: run `npm run build:web` first. They also run one at a time
+(memory). Fuzz cases are sampled on every layer but the engine (`--sample`, default 6 per tool);
+written cases and worked examples all run. A case a layer cannot express at all (a NUL character on a
+command line, a JSON value in a form field) is `skipped` there, as is a case the engine skipped.
+
+`node scripts/probe.ts examples --all --via cli,mcp` replays every tool's worked examples through
+the adapters; `--via page` checks every tool page with them.
+
 ## Verdicts
 
 | Verdict | Meaning | A problem? |
@@ -40,6 +61,10 @@ A tool should refuse bad input with a `ToolError` whose message tells the person
 Anything else that escapes from a tool is a crash.
 
 ## Writing cases (for testers)
+
+Write cases once, against the engine; the layers replay them. Give file arguments by fixture or
+`file`, not a path, so every layer can build them.
+
 
 Take one tool at a time.
 
@@ -74,3 +99,21 @@ Take one tool at a time.
 Keep cases small and fast (each well under a second unless the tool is heavy). Use `{ "repeat": ...,
 "times": ... }` for long strings and `{ "file": ... }` or `{ "fromFixture": ... }` for files rather than
 pasting large data. Do not set `online` parameters to true.
+
+### Things testers trip on
+
+- **Argument names are camelCase** in cases (`inputFormat`), though the CLI shows them in kebab case
+  (`--input-format`).
+- **`contains` and `matches` check `text` only.** When the answer is in `data`, use `data`, which
+  matches objects partly (only the keys you give) but **arrays exactly**, element by element. To check
+  one item of a long list, use `contains` on the text instead.
+- **Round trips** (encrypt then decrypt, generate a key then use it): give the case a `then` (see
+  `types.ts`). The first step's text (or first file, with `"from": "file"`) goes into the second
+  step's `into` argument, on the same tool or another one. Random outputs are best tested this way.
+- **Shell on this laptop:**
+  - `python3` has no Pillow; use `python3.12`.
+  - Run exiftool as `perl /opt/homebrew/bin/exiftool`.
+  - The worktree guard refuses Bash lines that combine `export PATH` with git commands, or that
+    define shell functions; put longer commands in a script file.
+- **Out-of-scope bugs** you notice (for example, the CLI printing a stack trace when it cannot write its
+  output) go in the case file's `notes`.

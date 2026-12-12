@@ -8,7 +8,8 @@
   "summary": "crash: input set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/encoding.ts:38:48)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0002",
@@ -19,7 +20,8 @@
   "summary": "suspicious: input set to long line of digits — output contains \"undefined\": …feInteger(value)) return value; if (context?.source === undefined) throw new Error('parseJson needs a JSON.parse tha…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0003",
@@ -30,7 +32,8 @@
   "summary": "suspicious: integers within 64 bits but beyond Number.MAX_SAFE_INTEGER become bigint too — output contains \"undefined\": …feInteger(value)) return value; if (context?.source === undefined) throw new Error('parseJson needs a JSON.parse tha…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0004",
@@ -41,7 +44,8 @@
   "summary": "suspicious: one value has no sample variance — output contains \"undefined\": …e populationVariance: 0 populationStdDev: 0 sampleVariance: undefined (needs 2 or more values) sampleStdDev: undefined (…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0005",
@@ -52,7 +56,8 @@
   "summary": "crash: source set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at file:///Users/jaggi/Projects/utilitykit/src/engines/developer/url-tools.ts:146:73",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0006",
@@ -63,7 +68,8 @@
   "summary": "crash: medium set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at file:///Users/jaggi/Projects/utilitykit/src/engines/developer/url-tools.ts:146:73",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0007",
@@ -74,7 +80,8 @@
   "summary": "crash: campaign set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at file:///Users/jaggi/Projects/utilitykit/src/engines/developer/url-tools.ts:146:73",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0008",
@@ -85,7 +92,8 @@
   "summary": "crash: term set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at file:///Users/jaggi/Projects/utilitykit/src/engines/developer/url-tools.ts:146:73",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0009",
@@ -96,7 +104,8 @@
   "summary": "crash: content set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at file:///Users/jaggi/Projects/utilitykit/src/engines/developer/url-tools.ts:146:73",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0010",
@@ -107,7 +116,8 @@
   "summary": "crash: id set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at file:///Users/jaggi/Projects/utilitykit/src/engines/developer/url-tools.ts:146:73",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0011",
@@ -118,7 +128,8 @@
   "summary": "crash: pattern set to long line of digits — SyntaxError: Invalid regular expression: /99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0012",
@@ -129,7 +140,8 @@
   "summary": "crash: pattern set to long — SyntaxError: Invalid regular expression: /abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefgh",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0013",
@@ -140,7 +152,8 @@
   "summary": "crash: pattern set to long line of digits — SyntaxError: Invalid regular expression: /99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0014",
@@ -151,7 +164,8 @@
   "summary": "crash: pattern set to long line of digits — SyntaxError: Invalid regular expression: /99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0015",
@@ -162,7 +176,8 @@
   "summary": "crash: find set to long line of digits — SyntaxError: Invalid regular expression: /99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0016",
@@ -173,7 +188,8 @@
   "summary": "crash: terms set to long — SyntaxError: Invalid regular expression: /abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefgh",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0017",
@@ -184,7 +200,8 @@
   "summary": "crash: terms set to long line of digits — SyntaxError: Invalid regular expression: /99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0018",
@@ -195,7 +212,8 @@
   "summary": "bad-message: from set to zero — \"from\" must not be 0: percentage change from zero is undefined",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0019",
@@ -206,7 +224,8 @@
   "summary": "crash: name set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/design/qr.ts:428:39)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0020",
@@ -217,7 +236,8 @@
   "summary": "crash: note set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/design/qr.ts:441:32)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0021",
@@ -228,7 +248,8 @@
   "summary": "suspicious: targetKb set to huge — output contains \"Infinity\": …(not turned into pictures). Within the target of 1e+308 KB (Infinity bytes). {\"file\":\"scan-compressed.pdf\",\"pages\":1,\"le…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0022",
@@ -239,7 +260,8 @@
   "summary": "hang: signature set to truncated half — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0023",
@@ -250,7 +272,8 @@
   "summary": "crash: number set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0024",
@@ -261,7 +284,8 @@
   "summary": "crash: number set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0025",
@@ -272,7 +296,8 @@
   "summary": "crash: date set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0026",
@@ -283,7 +308,8 @@
   "summary": "crash: date set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0027",
@@ -294,7 +320,8 @@
   "summary": "crash: dueDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0028",
@@ -305,7 +332,8 @@
   "summary": "crash: dueDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0029",
@@ -316,7 +344,8 @@
   "summary": "crash: reference set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0030",
@@ -327,7 +356,8 @@
   "summary": "crash: reference set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0031",
@@ -338,7 +368,8 @@
   "summary": "crash: taxLabel set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0032",
@@ -349,7 +380,8 @@
   "summary": "crash: taxLabel set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0033",
@@ -360,7 +392,8 @@
   "summary": "crash: number set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0034",
@@ -371,7 +404,8 @@
   "summary": "crash: number set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0035",
@@ -382,7 +416,8 @@
   "summary": "crash: date set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0036",
@@ -393,7 +428,8 @@
   "summary": "crash: date set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0037",
@@ -404,7 +440,8 @@
   "summary": "crash: dueDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0038",
@@ -415,7 +452,8 @@
   "summary": "crash: dueDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0039",
@@ -426,7 +464,8 @@
   "summary": "crash: reference set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0040",
@@ -437,7 +476,8 @@
   "summary": "crash: reference set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0041",
@@ -448,7 +488,8 @@
   "summary": "crash: number set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0042",
@@ -459,7 +500,8 @@
   "summary": "crash: number set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0043",
@@ -470,7 +512,8 @@
   "summary": "crash: date set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0044",
@@ -481,7 +524,8 @@
   "summary": "crash: date set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0045",
@@ -492,7 +536,8 @@
   "summary": "crash: dueDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0046",
@@ -503,7 +548,8 @@
   "summary": "crash: dueDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0047",
@@ -514,7 +560,8 @@
   "summary": "crash: reference set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0048",
@@ -525,7 +572,8 @@
   "summary": "crash: reference set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0049",
@@ -536,7 +584,8 @@
   "summary": "crash: number set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0050",
@@ -547,7 +596,8 @@
   "summary": "crash: number set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0051",
@@ -558,7 +608,8 @@
   "summary": "crash: date set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0052",
@@ -569,7 +620,8 @@
   "summary": "crash: date set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0053",
@@ -580,7 +632,8 @@
   "summary": "crash: dueDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0054",
@@ -591,7 +644,8 @@
   "summary": "crash: dueDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0055",
@@ -602,7 +656,8 @@
   "summary": "crash: reference set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0056",
@@ -613,7 +668,8 @@
   "summary": "crash: reference set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0057",
@@ -624,7 +680,8 @@
   "summary": "crash: number set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0058",
@@ -635,7 +692,8 @@
   "summary": "crash: number set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0059",
@@ -646,7 +704,8 @@
   "summary": "crash: date set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0060",
@@ -657,7 +716,8 @@
   "summary": "crash: date set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0061",
@@ -668,7 +728,8 @@
   "summary": "crash: dueDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0062",
@@ -679,7 +740,8 @@
   "summary": "crash: dueDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0063",
@@ -690,7 +752,8 @@
   "summary": "crash: reference set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0064",
@@ -701,7 +764,8 @@
   "summary": "crash: reference set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0065",
@@ -712,7 +776,8 @@
   "summary": "crash: taxLabel set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0066",
@@ -723,7 +788,8 @@
   "summary": "crash: taxLabel set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0067",
@@ -734,7 +800,8 @@
   "summary": "crash: number set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0068",
@@ -745,7 +812,8 @@
   "summary": "crash: number set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0069",
@@ -756,7 +824,8 @@
   "summary": "crash: date set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0070",
@@ -767,7 +836,8 @@
   "summary": "crash: date set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0071",
@@ -778,7 +848,8 @@
   "summary": "crash: dueDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0072",
@@ -789,7 +860,8 @@
   "summary": "crash: dueDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0073",
@@ -800,7 +872,8 @@
   "summary": "crash: reference set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0074",
@@ -811,7 +884,8 @@
   "summary": "crash: reference set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0075",
@@ -822,7 +896,8 @@
   "summary": "hang: inputs set to truncated half — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0076",
@@ -833,7 +908,8 @@
   "summary": "crash: number set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0077",
@@ -844,7 +920,8 @@
   "summary": "crash: number set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0078",
@@ -855,7 +932,8 @@
   "summary": "crash: date set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0079",
@@ -866,7 +944,8 @@
   "summary": "crash: date set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0080",
@@ -877,7 +956,8 @@
   "summary": "crash: dueDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0081",
@@ -888,7 +968,8 @@
   "summary": "crash: dueDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0082",
@@ -899,7 +980,8 @@
   "summary": "crash: reference set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0083",
@@ -910,7 +992,8 @@
   "summary": "crash: reference set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0084",
@@ -921,7 +1004,8 @@
   "summary": "crash: taxLabel set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0085",
@@ -932,7 +1016,8 @@
   "summary": "crash: taxLabel set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0086",
@@ -943,7 +1028,8 @@
   "summary": "crash: number set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0087",
@@ -954,7 +1040,8 @@
   "summary": "crash: number set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0088",
@@ -965,7 +1052,8 @@
   "summary": "crash: date set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0089",
@@ -976,7 +1064,8 @@
   "summary": "crash: date set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0090",
@@ -987,7 +1076,8 @@
   "summary": "crash: dueDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0091",
@@ -998,7 +1088,8 @@
   "summary": "crash: dueDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0092",
@@ -1009,7 +1100,8 @@
   "summary": "crash: reference set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0093",
@@ -1020,7 +1112,8 @@
   "summary": "crash: reference set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0094",
@@ -1031,7 +1124,8 @@
   "summary": "crash: number set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0095",
@@ -1042,7 +1136,8 @@
   "summary": "crash: number set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0096",
@@ -1053,7 +1148,8 @@
   "summary": "crash: date set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0097",
@@ -1064,7 +1160,8 @@
   "summary": "crash: date set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0098",
@@ -1075,7 +1172,8 @@
   "summary": "crash: taxLabel set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0099",
@@ -1086,7 +1184,8 @@
   "summary": "crash: taxLabel set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0100",
@@ -1097,7 +1196,8 @@
   "summary": "crash: dueDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0101",
@@ -1108,7 +1208,8 @@
   "summary": "crash: dueDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0102",
@@ -1119,7 +1220,8 @@
   "summary": "crash: reference set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0103",
@@ -1130,7 +1232,8 @@
   "summary": "crash: reference set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0104",
@@ -1141,7 +1244,8 @@
   "summary": "crash: taxLabel set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0105",
@@ -1152,7 +1256,8 @@
   "summary": "crash: taxLabel set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0106",
@@ -1163,7 +1268,8 @@
   "summary": "crash: number set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0107",
@@ -1174,7 +1280,8 @@
   "summary": "crash: number set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0108",
@@ -1185,7 +1292,8 @@
   "summary": "crash: date set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0109",
@@ -1196,7 +1304,8 @@
   "summary": "crash: date set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0110",
@@ -1207,7 +1316,8 @@
   "summary": "crash: dueDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0111",
@@ -1218,7 +1328,8 @@
   "summary": "crash: dueDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0112",
@@ -1229,7 +1340,8 @@
   "summary": "crash: reference set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0113",
@@ -1240,7 +1352,8 @@
   "summary": "crash: reference set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0114",
@@ -1251,7 +1364,8 @@
   "summary": "crash: number set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0115",
@@ -1262,7 +1376,8 @@
   "summary": "crash: number set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0116",
@@ -1273,7 +1388,8 @@
   "summary": "crash: date set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0117",
@@ -1284,7 +1400,8 @@
   "summary": "crash: date set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0118",
@@ -1295,7 +1412,8 @@
   "summary": "crash: dueDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0119",
@@ -1306,7 +1424,8 @@
   "summary": "crash: dueDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0120",
@@ -1317,7 +1436,8 @@
   "summary": "crash: reference set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0121",
@@ -1328,7 +1448,8 @@
   "summary": "crash: reference set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0122",
@@ -1339,7 +1460,8 @@
   "summary": "crash: folder set to long — Error: filename too long |     at zipSync (file:///Users/jaggi/Projects/utilitykit/node_modules/fflate/esm/index.mjs:2369:13) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/files/zip.ts:250:19)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0123",
@@ -1350,7 +1472,8 @@
   "summary": "crash: payPeriod set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0124",
@@ -1361,7 +1484,8 @@
   "summary": "crash: payPeriod set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0125",
@@ -1372,7 +1496,8 @@
   "summary": "crash: payDate set to spaces — Error: WinAnsi cannot encode \"\t\" (0x0009) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23) |     at StandardFontEmbedder.encodeTextAsGlyphs (/Users/jaggi/Projects/utilitykit/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js:88:41)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0126",
@@ -1383,7 +1508,8 @@
   "summary": "crash: payDate set to newlines — Error: WinAnsi cannot encode \" | \" (0x000a) |     at Encoding.encodeUnicodeCodePoint (/Users/jaggi/Projects/utilitykit/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js:23:23)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0127",
@@ -1394,7 +1520,8 @@
   "summary": "crash: filter set to long — SyntaxError: Invalid regular expression: /^abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefg",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0128",
@@ -1405,7 +1532,8 @@
   "summary": "crash: filter set to long line of digits — SyntaxError: Invalid regular expression: /^9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0129",
@@ -1416,7 +1544,8 @@
   "summary": "crash: filter set to long — SyntaxError: Invalid regular expression: /^abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefg",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0130",
@@ -1427,7 +1556,8 @@
   "summary": "crash: filter set to long line of digits — SyntaxError: Invalid regular expression: /^9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0131",
@@ -1438,7 +1568,8 @@
   "summary": "hang: topText set to long — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0132",
@@ -1449,7 +1580,8 @@
   "summary": "hang: text set to long — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0133",
@@ -1460,7 +1592,8 @@
   "summary": "hang: topText set to long line of digits — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0134",
@@ -1471,7 +1604,8 @@
   "summary": "hang: text set to long line of digits — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0135",
@@ -1482,7 +1616,8 @@
   "summary": "hang: bottomText set to long — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0136",
@@ -1493,7 +1628,8 @@
   "summary": "hang: text set to long — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0137",
@@ -1504,7 +1640,8 @@
   "summary": "hang: bottomText set to long line of digits — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0138",
@@ -1515,7 +1652,8 @@
   "summary": "hang: text set to long line of digits — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0139",
@@ -1526,7 +1664,8 @@
   "summary": "hang: image set to text as file — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0140",
@@ -1537,7 +1676,8 @@
   "summary": "hang: images set to text as file — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0141",
@@ -1548,7 +1688,8 @@
   "summary": "hang: image set to random bytes — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0142",
@@ -1559,7 +1700,8 @@
   "summary": "hang: images set to random bytes — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0143",
@@ -1570,7 +1712,8 @@
   "summary": "hang: image set to one byte — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0144",
@@ -1581,7 +1724,8 @@
   "summary": "hang: images set to one byte — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0145",
@@ -1592,7 +1736,8 @@
   "summary": "hang: images set to truncated half — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0146",
@@ -1603,7 +1748,8 @@
   "summary": "suspicious: shift set to long line of digits — output contains \"Infinity\": …2 subtitles moved later by Infinity s. 1 Infinity:NaN:NaN,NaN --> Infinity:NaN:NaN,NaN…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0147",
@@ -1614,7 +1760,8 @@
   "summary": "hang: images set to truncated head — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0148",
@@ -1625,7 +1772,8 @@
   "summary": "hang: images set to corrupted — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0149",
@@ -1636,7 +1784,8 @@
   "summary": "hang: image set to text as file — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0150",
@@ -1647,7 +1796,8 @@
   "summary": "suspicious: expression set to number like — output contains \"undefined\": …y = -1e309 x y -2 undefined -1 undefined 0 undefined 1 undefined 2 unde…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0151",
@@ -1658,7 +1808,8 @@
   "summary": "suspicious: gaps where it is undefined — output contains \"undefined\": …y = 1/x x y -1 -1 -0.5 -2 0 undefined 0.5 2 1 1 no zeros found between -1 and 1 {\"…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0152",
@@ -1669,7 +1820,8 @@
   "summary": "hang: image set to random bytes — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0153",
@@ -1680,7 +1832,8 @@
   "summary": "crash: pattern set to long — SyntaxError: Invalid regular expression: /^abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefg",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0154",
@@ -1691,7 +1844,8 @@
   "summary": "hang: image set to one byte — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0155",
@@ -1702,7 +1856,8 @@
   "summary": "hang: input set to long — no answer within 20 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0156",
@@ -1713,7 +1868,8 @@
   "summary": "hang: input set to long line of digits — no answer within 20 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0157",
@@ -1724,7 +1880,8 @@
   "summary": "hang: input set to long — no answer within 20 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0158",
@@ -1735,7 +1892,8 @@
   "summary": "hang: input set to long — no answer within 20 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0159",
@@ -1746,7 +1904,8 @@
   "summary": "hang: input set to long line of digits — no answer within 20 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0160",
@@ -1757,7 +1916,8 @@
   "summary": "suspicious: input set to long line of digits — output contains \"Infinity\": …999999999999999999999999999999999999999999999999999 hours = Infinity:NaN {\"rows\":[{\"input\":\"9999999999999999999999999999…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0161",
@@ -1768,7 +1928,8 @@
   "summary": "suspicious: measured set to number like — output contains \"Infinity\": …percent error: Infinity% signed: -Infinity% (the measurement is below the a…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0162",
@@ -1779,7 +1940,8 @@
   "summary": "suspicious: x1 set to number like — output contains \"Infinity\": …000000000000000000000000000000000000000000000000000000018 ≈ Infinity midpoint: (-999999999999999999999999999999999999999…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0163",
@@ -1790,7 +1952,8 @@
   "summary": "suspicious: y1 set to number like — output contains \"Infinity\": …000000000000000000000000000000000000000000000000000000029 ≈ Infinity midpoint: (2, -999999999999999999999999999999999999…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0164",
@@ -1801,7 +1964,8 @@
   "summary": "suspicious: x2 set to number like — output contains \"Infinity\": …000000000000000000000000000000000000000000000000000000010 ≈ Infinity midpoint: (-999999999999999999999999999999999999999…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0165",
@@ -1812,7 +1976,8 @@
   "summary": "suspicious: y2 set to number like — output contains \"Infinity\": …000000000000000000000000000000000000000000000000000000002 ≈ Infinity midpoint: (2, -499999999999999999999999999999999999…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0166",
@@ -1823,7 +1988,8 @@
   "summary": "suspicious: a vertical line — output contains \"undefined\": …slope: undefined (vertical line) equation: x = 2 steps: 1. run = x…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0167",
@@ -1834,7 +2000,8 @@
   "summary": "suspicious: radius set to huge — output contains \"Infinity\": …00000000000000000000000000000000000000000000000000000000π ≈ Infinity circumference: 200000000000000000000000000000000000…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0168",
@@ -1845,7 +2012,8 @@
   "summary": "suspicious: height set to huge — output contains \"Infinity\": …00000000000000000000000000000000000000000000000000000000π ≈ Infinity surface area: 6000000000000000000000000000000000000…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0169",
@@ -1856,7 +2024,8 @@
   "summary": "suspicious: radius set to huge — output contains \"Infinity\": …00000000000000000000000000000000000000000000000000000000π ≈ Infinity surface area: 2000000000000000000000000000000000000…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0170",
@@ -1867,7 +2036,8 @@
   "summary": "suspicious: radius set to huge — output contains \"Infinity\": …00000000000000000000000000000000000000000000000000000000π ≈ Infinity volume: 4000000000000000000000000000000000000000000…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0171",
@@ -1878,7 +2048,8 @@
   "summary": "crash: expression set to path — Error: Malformed numeric literal \"..\" at position 0. |     at Worker.<anonymous> (file:///Users/jaggi/Projects/utilitykit/src/node/symbolic.ts:39:79) |     at Worker.wrapper (node:events:639:12)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0172",
@@ -1889,7 +2060,8 @@
   "summary": "crash: expression set to path — Error: Malformed numeric literal \"..\" at position 0. |     at Worker.<anonymous> (file:///Users/jaggi/Projects/utilitykit/src/node/symbolic.ts:39:79) |     at Worker.wrapper (node:events:639:12)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0173",
@@ -1900,7 +2072,8 @@
   "summary": "crash: at set to path — Error: Malformed numeric literal \"..\" at position 0. |     at Worker.<anonymous> (file:///Users/jaggi/Projects/utilitykit/src/node/symbolic.ts:39:79) |     at Worker.wrapper (node:events:639:12)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0174",
@@ -1911,7 +2084,8 @@
   "summary": "crash: expression set to path — Error: Malformed numeric literal \"..\" at position 0. |     at Worker.<anonymous> (file:///Users/jaggi/Projects/utilitykit/src/node/symbolic.ts:39:79) |     at Worker.wrapper (node:events:639:12)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0175",
@@ -1922,7 +2096,8 @@
   "summary": "suspicious: approaches set to number like — output contains \"-Infinity\": …lim (x → -Infinity) sin(x)/x: no limit found (not exact). No answer i…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0176",
@@ -1933,7 +2108,8 @@
   "summary": "crash: expression set to path — Error: Malformed numeric literal \"..\" at position 0. |     at Worker.<anonymous> (file:///Users/jaggi/Projects/utilitykit/src/node/symbolic.ts:39:79) |     at Worker.wrapper (node:events:639:12)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0177",
@@ -1944,7 +2120,8 @@
   "summary": "suspicious: the definition of e — output contains \"Infinity\": …lim (x → Infinity) (1+1/x)^x = e ≈ 2.71828182846 LaTeX: \\lim_{x \\to \\…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0178",
@@ -1955,7 +2132,8 @@
   "summary": "suspicious: sd set to huge — output contains \"-Infinity\": …\\\"#555\\\"/><text x=\\\"82.5\\\" y=\\\"206\\\" text-anchor=\\\"middle\\\">-Infinity</text><line x1=\\\"135\\\" y1=\\\"190\\\" x2=\\\"135\\\" y2=\\\"…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0179",
@@ -1966,7 +2144,8 @@
   "summary": "crash: pA set to empty — TypeError: Cannot read properties of undefined (reading 'd') |     at qSub (file:///Users/jaggi/Projects/utilitykit/src/engines/calc/exact.ts:21:50) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/calc/probability.ts:240:29)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0180",
@@ -1977,7 +2156,8 @@
   "summary": "crash: pA set to spaces — TypeError: Cannot read properties of undefined (reading 'd') |     at qSub (file:///Users/jaggi/Projects/utilitykit/src/engines/calc/exact.ts:21:50) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/calc/probability.ts:240:29)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0181",
@@ -1988,7 +2168,8 @@
   "summary": "crash: pA set to newlines — TypeError: Cannot read properties of undefined (reading 'd') |     at qSub (file:///Users/jaggi/Projects/utilitykit/src/engines/calc/exact.ts:21:50) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/calc/probability.ts:240:29)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0182",
@@ -1999,7 +2180,8 @@
   "summary": "suspicious: outcomes set to long line of digits — output contains \"Infinity\": …999999999999999999999999999999999999999999999999999999999 ≈ Infinity verdict: favourable: on average you gain this much …",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0183",
@@ -2010,7 +2192,8 @@
   "summary": "suspicious: outcomes set to number like — output contains \"-Infinity\": …000000000000000000000000000000000000000000000000000000000 ≈ -Infinity verdict: unfavourable: on average you lose this mu…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0184",
@@ -2021,7 +2204,8 @@
   "summary": "suspicious: score set to huge — output contains \"Infinity\": …1e+308/20 = Infinity% = A+ missed: -1e+308 note: the score is above the …",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0185",
@@ -2032,7 +2216,8 @@
   "summary": "suspicious: molarity set to huge — output contains \"Infinity\": …mass: Infinity g molarity: 1e+308 mol/L volume: 250 mL moles: Infi…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0186",
@@ -2043,7 +2228,8 @@
   "summary": "suspicious: moles set to huge — output contains \"Infinity\": …volume: Infinity L formula: PV = nRT, R = 8.31446261815324 J/(mol·K)…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0187",
@@ -2054,7 +2240,8 @@
   "summary": "suspicious: temperature set to huge — output contains \"Infinity\": …volume: Infinity L formula: PV = nRT, R = 8.31446261815324 J/(mol·K)…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0188",
@@ -2065,7 +2252,8 @@
   "summary": "suspicious: distance set to huge — output contains \"Infinity\": …speed: Infinity km/h distance: Infinity km time: 1:30:00 (1.5 h) sp…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0189",
@@ -2076,7 +2264,8 @@
   "summary": "suspicious: speed set to huge — output contains \"Infinity\": …range: Infinity m timeOfFlight: Infinity s maxHeight: Infinity m ti…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0190",
@@ -2087,7 +2276,8 @@
   "summary": "suspicious: height set to huge — output contains \"Infinity\": …range: Infinity m timeOfFlight: Infinity s maxHeight: 1e+308 m time…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0191",
@@ -2098,7 +2288,8 @@
   "summary": "suspicious: supply set to huge — output contains \"Infinity\": …resistance: Infinity GΩ standardE12: Infinity GΩ (current 0 mA) standard…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0192",
@@ -2109,7 +2300,8 @@
   "summary": "suspicious: current set to huge — output contains \"Infinity\": …voltageDrop: Infinity V percent: Infinity% voltageAtLoad: -Infinity V con…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0193",
@@ -2120,7 +2312,8 @@
   "summary": "suspicious: length set to huge — output contains \"Infinity\": …or: 2.5 mm² copper, 2.5 mm², 6.896 Ω/km at 20 °C powerLost: Infinity W smallest size for ≤ 3%: larger than 4/0 AWG; larg…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0194",
@@ -2131,7 +2324,8 @@
   "summary": "suspicious: size set to long line of digits — output contains \"Infinity\": …oltageDrop: 0 V percent: 0% voltageAtLoad: 230 V conductor: Infinity mm² copper, Infinity mm², 0 Ω/km at 20 °C powerLost…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0195",
@@ -2142,7 +2336,8 @@
   "summary": "suspicious: load set to huge — output contains \"Infinity\": …runtime: 0 hours readable: 0 h 0 min averageLoad: Infinity mA formula: hours = capacity (mAh) / average curren…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0196",
@@ -2153,7 +2348,8 @@
   "summary": "crash: input set to truncated half — RangeError: Offset is outside the bounds of the DataView |     at DataView.prototype.getInt32 (<anonymous>) |     at readValue (file:///Users/jaggi/Projects/utilitykit/src/engines/geo/fit.ts:39:62)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0197",
@@ -2164,7 +2360,8 @@
   "summary": "suspicious: xpath set to long line of digits — output contains \"Infinity\": …Infinity {\"type\":\"number\",\"value\":null}…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0198",
@@ -2175,7 +2372,8 @@
   "summary": "crash: label set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/webdev/project.ts:144:64)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0199",
@@ -2186,7 +2384,8 @@
   "summary": "crash: message set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/webdev/project.ts:144:64)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0200",
@@ -2197,7 +2396,8 @@
   "summary": "crash: subject set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at encodeField (file:///Users/jaggi/Projects/utilitykit/src/engines/webdev/markup.ts:96:39)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0201",
@@ -2208,7 +2408,8 @@
   "summary": "crash: body set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at encodeField (file:///Users/jaggi/Projects/utilitykit/src/engines/webdev/markup.ts:96:39)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0202",
@@ -2219,7 +2420,8 @@
   "summary": "suspicious: end set to long line of digits — output contains \"Infinity\": …www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=43&amp;end=Infinity&amp;loop=1&amp;playlist=dQw4w9WgXcQ&amp;rel=0\" titl…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0203",
@@ -2230,7 +2432,8 @@
   "summary": "suspicious: fit set to huge — output contains \"Infinity\": …M0 Infinity hInfinity vInfinity h-Infinity z mInfinity 0 lInfin…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0204",
@@ -2241,7 +2444,8 @@
   "summary": "suspicious: tread set to huge — output contains \"Infinity\": …eight: 185.71 mm treads: 13 treadDepth: 1e+308 mm totalRun: Infinity mm angleDegrees: 0 pitchLineLength: Infinity mm che…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0205",
@@ -2252,7 +2456,8 @@
   "summary": "suspicious: rent set to huge — output contains \"Infinity\": …Sam: Infinity (36.11%) Alex: Infinity (30.56%) Jo: Infinity (33.3…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0206",
@@ -2263,7 +2468,8 @@
   "summary": "suspicious: fromSize set to huge — output contains \"Infinity\": …recipeArea: Infinity in2 sameArea: {\"round\":\"Infinity in across\",\"square…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0207",
@@ -2274,7 +2480,8 @@
   "summary": "suspicious: weight set to huge — output contains \"Infinity\": …estimated one-rep max: Infinity (average of 7 formulas) epley: 1.1666666666666667e+…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0208",
@@ -2285,7 +2492,8 @@
   "summary": "suspicious: distance set to tiny — output contains \"Infinity\": …5K: Infinity:NaN:NaN (Infinity:NaN:NaN/km, Infinity:NaN:NaN/mi) …",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0209",
@@ -2296,7 +2504,8 @@
   "summary": "suspicious: finalDrive set to huge — output contains \"Infinity\": …1.9 mm tyre and 1e+308 final drive: gear 1 (3.36 × 1e+308 = Infinity): 0 km/h, 0 mph; Infinity rpm at 100 km/h gear 2 (2…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0210",
@@ -2307,7 +2516,8 @@
   "summary": "suspicious: tyre set to long line of digits — output contains \"Infinity\": …at 3000 rpm with a Infinity mm tyre and 3.94 final drive: gear 1 (3.36 × 3.94 =…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0211",
@@ -2318,7 +2528,8 @@
   "summary": "suspicious: rpm set to huge — output contains \"Infinity\": … tyre and 3.94 final drive: gear 1 (3.36 × 3.94 = 13.2384): Infinity km/h, Infinity mph; 11114 rpm at 100 km/h gear 2 (2…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0212",
@@ -2329,7 +2540,8 @@
   "summary": "suspicious: torque set to huge — output contains \"Infinity\": …power: Infinity hp, Infinity kW, Infinity PS torque: 1e+308 lb-ft, …",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0213",
@@ -2340,7 +2552,8 @@
   "summary": "suspicious: rpm set to huge — output contains \"Infinity\": …power: Infinity hp, Infinity kW, Infinity PS torque: 300 lb-ft, 406…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0214",
@@ -2351,7 +2564,8 @@
   "summary": "suspicious: bore set to huge — output contains \"Infinity\": …displacement: Infinity cc litres: Infinity L cubicInches: Infinity cu in p…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0215",
@@ -2362,7 +2576,8 @@
   "summary": "suspicious: stroke set to huge — output contains \"Infinity\": …displacement: Infinity cc litres: Infinity L cubicInches: Infinity cu in p…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0216",
@@ -2373,7 +2588,8 @@
   "summary": "suspicious: fuel set to huge — output contains \"Infinity\": …oil: Infinity mL oilUsFlOz: Infinity US fl oz oilUkFlOz: Infinity…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0217",
@@ -2384,7 +2600,8 @@
   "summary": "suspicious: consumption set to zero — output contains \"Infinity\": …m the charger time: 5 h 43 min at a steady 7 kW rangeAdded: Infinity km (Infinity mi) note: Rapid chargers slow down abo…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0218",
@@ -2395,7 +2612,8 @@
   "summary": "suspicious: battery set to huge — output contains \"Infinity\": …range: Infinity km (Infinity mi) to empty rangeKeepingReserve: Infi…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0219",
@@ -2406,7 +2624,8 @@
   "summary": "suspicious: consumption set to huge — output contains \"Infinity\": …ng 10% efficiency: 1e+308 kWh/100km, 0 mi/kWh energyNeeded: Infinity kWh arrivalCharge: -Infinity% verdict: no: you need…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0220",
@@ -2417,7 +2636,8 @@
   "summary": "suspicious: distance set to huge — output contains \"NaN\": …arrival: NaN:NaN drivingTime: 1.1111111111111111e+306 h 36 min totalT…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0221",
@@ -2428,7 +2648,8 @@
   "summary": "suspicious: distance set to unsafe integer — output contains \"NaN\": …arrival: NaN:NaN drivingTime: 100079991719344 h 22 min totalTime: 100…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0222",
@@ -2439,7 +2660,8 @@
   "summary": "suspicious: speed set to tiny — output contains \"NaN\": …arrival: NaN:NaN drivingTime: 3e+302 h 08 min totalTime: 3e+302 h 08 …",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0223",
@@ -2450,7 +2672,8 @@
   "summary": "suspicious: breaks set to huge — output contains \"NaN\": …arrival: NaN:NaN drivingTime: 3 h 20 min totalTime: 1.666666666666666…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0224",
@@ -2461,7 +2684,8 @@
   "summary": "suspicious: breaks set to unsafe integer — output contains \"NaN\": …arrival: NaN:NaN drivingTime: 3 h 20 min totalTime: 150119987579019 h…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0225",
@@ -2472,7 +2696,8 @@
   "summary": "suspicious: length set to huge — output contains \"Infinity\": …s: 4 perRow: 3.333333333333333e+306 layout: square bedArea: Infinity m² (Infinity sq ft) perSquareMetre: 0 rowGap: 30 cm…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0226",
@@ -2483,7 +2708,8 @@
   "summary": "suspicious: width set to huge — output contains \"Infinity\": …s: 3.333333333333333e+306 perRow: 8 layout: square bedArea: Infinity m² (Infinity sq ft) perSquareMetre: 0 rowGap: 30 cm…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0227",
@@ -2494,7 +2720,8 @@
   "summary": "suspicious: totalOvers set to huge — output contains \"Infinity\": …runRate: 5.38 projected: Infinity in 1e+308 overs at this rate {\"runRate\":5.38,\"proje…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0228",
@@ -2505,7 +2732,8 @@
   "summary": "suspicious: totalOvers set to negative huge — output contains \"-Infinity\": …runRate: 5.38 projected: -Infinity in -1e+308 overs at this rate {\"runRate\":5.38,\"pro…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0229",
@@ -2516,7 +2744,8 @@
   "summary": "crash: font set to truncated half — RangeError: table outside file |     at Object.table (file:///Users/jaggi/Projects/utilitykit/src/engines/files/font.ts:83:63) |     at need (file:///Users/jaggi/Projects/utilitykit/src/engines/design/glyphs.ts:106:24)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0230",
@@ -2527,7 +2756,8 @@
   "summary": "suspicious: letterSpacing set to huge — output contains \"Infinity\": …<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 Infinity 100\" width=\"Infinity\" height=\"100\"><title>AB</title…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0231",
@@ -2538,7 +2768,8 @@
   "summary": "suspicious: letterSpacing set to negative huge — output contains \"-Infinity\": …><path d=\"M0 80L0 10L50 10L50 80ZM-Infinity 80Q-Infinity 10 -Infinity 80Z\" fill=\"#000000\"/></svg> {\"font\":\"Tiny.ttf\",\"wi…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0232",
@@ -2549,7 +2780,8 @@
   "summary": "crash: font set to truncated half — RangeError: table outside file |     at Object.table (file:///Users/jaggi/Projects/utilitykit/src/engines/files/font.ts:83:63) |     at need (file:///Users/jaggi/Projects/utilitykit/src/engines/design/glyphs.ts:106:24)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0233",
@@ -2560,7 +2792,8 @@
   "summary": "crash: input set to long — SyntaxError: Invalid regular expression: /<abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefg",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0234",
@@ -2571,7 +2804,8 @@
   "summary": "crash: input set to long line of digits — SyntaxError: Invalid regular expression: /<9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0235",
@@ -2582,7 +2816,8 @@
   "summary": "crash: message set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/social/posts.ts:28:67)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0236",
@@ -2593,7 +2828,8 @@
   "summary": "crash: name set to long — MalformedPacketError: Parsing UserIDPacket failed: User ID string is too long",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0237",
@@ -2604,7 +2840,8 @@
   "summary": "crash: name set to long line of digits — MalformedPacketError: Parsing UserIDPacket failed: User ID string is too long",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0238",
@@ -2615,7 +2852,8 @@
   "summary": "crash: account set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/ciphers/otpauth.ts:43:48)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0239",
@@ -2626,7 +2864,8 @@
   "summary": "crash: issuer set to lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/ciphers/otpauth.ts:43:33)",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0240",
@@ -2637,7 +2876,8 @@
   "summary": "crash: filter set to long — SyntaxError: Invalid regular expression: /^abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefg",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0241",
@@ -2648,7 +2888,8 @@
   "summary": "crash: filter set to long line of digits — SyntaxError: Invalid regular expression: /^9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0242",
@@ -2659,7 +2900,8 @@
   "summary": "crash: filter set to long — SyntaxError: Invalid regular expression: /^abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefg",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0243",
@@ -2670,7 +2912,8 @@
   "summary": "crash: filter set to long line of digits — SyntaxError: Invalid regular expression: /^9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0244",
@@ -2681,7 +2924,8 @@
   "summary": "suspicious: scale set to huge — output contains \"Infinity\": …cube.obj, 273 bytes 12 triangles, 8 distinct vertices; size Infinity x Infinity x Infinity units closed (watertight) sur…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0245",
@@ -2692,7 +2936,8 @@
   "summary": "suspicious: diameter set to zero — output contains \"Infinity\": …: about 22.02 cm³ at 20% infill with 1.2 mm walls = 27.3 g, Infinity m of 0 mm filament material cost: 0.55 at 20 per kg…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0246",
@@ -2703,7 +2948,8 @@
   "summary": "suspicious: diameter set to tiny — output contains \"Infinity\": …: about 22.02 cm³ at 20% infill with 1.2 mm walls = 27.3 g, Infinity m of 1e-300 mm filament material cost: 0.55 at 20 p…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0247",
@@ -2714,7 +2960,8 @@
   "summary": "suspicious: scale set to huge — output contains \"NaN\": …ngles, 1e+307 x 1e+307 x 1e+307 mm at 1e+308% solid volume: NaN cm³; surface area: Infinity cm² material used: about NaN…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0248",
@@ -2725,7 +2972,8 @@
   "summary": "suspicious: filamentDiameter set to huge — output contains \"Infinity\": … height: first 0.2 mm, then 0.2 mm filament: 0.008 m, about Infinity g time from feed rates: 8 s (ignores acceleration, …",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0249",
@@ -2736,7 +2984,8 @@
   "summary": "suspicious: filamentDiameter set to negative huge — output contains \"Infinity\": … height: first 0.2 mm, then 0.2 mm filament: 0.008 m, about Infinity g time from feed rates: 8 s (ignores acceleration, …",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0250",
@@ -2747,7 +2996,8 @@
   "summary": "suspicious: height set to huge — output contains \"NaN\": …with 1 hole, 32 triangles size: 20 x 20 x 1e+308 mm; volume NaN cm³ {\"solids\":1,\"holes\":1,\"closed\":true,\"triangles\":32,\"…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0251",
@@ -2758,7 +3008,8 @@
   "summary": "suspicious: width set to huge — output contains \"NaN\": …h 1 hole, 18 triangles size: 1e+308 x 1e+308 x 3 mm; volume NaN cm³ {\"solids\":1,\"holes\":1,\"closed\":false,\"triangles\":18,…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0252",
@@ -2769,7 +3020,8 @@
   "summary": "suspicious: input set to truncated head — output contains \"Infinity\": …er encoder), so this is the nearest libjpeg setting, off by Infinity per entry on average. 0 x 0, unknown JPEG, 0 compon…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0253",
@@ -2780,7 +3032,8 @@
   "summary": "hang: text set to long — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0254",
@@ -2791,7 +3044,8 @@
   "summary": "suspicious: amount set to huge — output contains \"Infinity\": …1e+308 USD = Infinity INR 1 USD = 83.3485 INR 1 INR = 0.0119978 USD …",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0255",
@@ -2802,7 +3056,8 @@
   "summary": "suspicious: amount set to negative huge — output contains \"-Infinity\": …-1e+308 USD = -Infinity INR 1 USD = 83.3485 INR 1 INR = 0.0119978 USD …",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0256",
@@ -2813,7 +3068,8 @@
   "summary": "suspicious: amount set to huge — output contains \"undefined\": …1e+308.undefined in 2020 is worth 1.1851098253408666e+308 in 2023 i…",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0257",
@@ -2824,7 +3080,8 @@
   "summary": "suspicious: amount set to negative huge — output contains \"undefined\": …-1e+308.undefined in 2020 is worth -1.1851098253408666e+308 in 2023 …",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0258",
@@ -2835,7 +3092,8 @@
   "summary": "hang: text set to long line of digits — no answer within 120 s",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0259",
@@ -2846,7 +3104,8 @@
   "summary": "crash: password set to long — RuntimeError: memory access out of bounds |     at wasm://wasm/0051703a:wasm-function[156]:0x67ea |     at wasm://wasm/0051703a:wasm-function[58]:0x34f4",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0260",
@@ -2857,7 +3116,8 @@
   "summary": "crash: input set to long — RuntimeError: unreachable |     at harper_wasm.wasm.__rustc[45371133cddedda4]::__rust_abort (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/AGADf39/AX9gA39/fwJ/f2ADf39/A39/f2ADf39/AX5gBH9/f38AYAR/f39/AX9gBH9/f38BfmAFf39/f38AYAV/f39/fwF/YAV/f39/fwR/f39/YAV/f39/fwF8YAZ/f39/f38AYAZ/f39/f38Bf2AGf39/f39/AXxgB39/f39/f38AYAd/f39/f39/AX9gCH9/f39/f39/AGAIf39/f39/f38Bf2",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0261",
@@ -2868,7 +3128,8 @@
   "summary": "crash: input set to long line of digits — Error: recursive use of an object detected which would lead to unsafe aliasing in rust |     at __wbg___wbindgen_throw_41e9ee4f547fc59a (file:///Users/jaggi/Projects/utilitykit/node_modules/harper.js/dist/BinaryModule-DMhzYB6c.js:2293:11) |     at harper_wasm.wasm.wasm_bindgen[d4aa69f66d10f0dc]::__wbindgen_throw (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0262",
@@ -2879,7 +3140,8 @@
   "summary": "crash: input set to unicode — Error: recursive use of an object detected which would lead to unsafe aliasing in rust |     at __wbg___wbindgen_throw_41e9ee4f547fc59a (file:///Users/jaggi/Projects/utilitykit/node_modules/harper.js/dist/BinaryModule-DMhzYB6c.js:2293:11) |     at harper_wasm.wasm.wasm_bindgen[d4aa69f66d10f0dc]::__wbindgen_throw (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0263",
@@ -2890,7 +3152,8 @@
   "summary": "crash: input set to nul — Error: recursive use of an object detected which would lead to unsafe aliasing in rust |     at __wbg___wbindgen_throw_41e9ee4f547fc59a (file:///Users/jaggi/Projects/utilitykit/node_modules/harper.js/dist/BinaryModule-DMhzYB6c.js:2293:11) |     at harper_wasm.wasm.wasm_bindgen[d4aa69f66d10f0dc]::__wbindgen_throw (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0264",
@@ -2901,7 +3164,8 @@
   "summary": "crash: input set to lone surrogate — Error: recursive use of an object detected which would lead to unsafe aliasing in rust |     at __wbg___wbindgen_throw_41e9ee4f547fc59a (file:///Users/jaggi/Projects/utilitykit/node_modules/harper.js/dist/BinaryModule-DMhzYB6c.js:2293:11) |     at harper_wasm.wasm.wasm_bindgen[d4aa69f66d10f0dc]::__wbindgen_throw (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0265",
@@ -2912,7 +3176,8 @@
   "summary": "crash: input set to number like — Error: recursive use of an object detected which would lead to unsafe aliasing in rust |     at __wbg___wbindgen_throw_41e9ee4f547fc59a (file:///Users/jaggi/Projects/utilitykit/node_modules/harper.js/dist/BinaryModule-DMhzYB6c.js:2293:11) |     at harper_wasm.wasm.wasm_bindgen[d4aa69f66d10f0dc]::__wbindgen_throw (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0266",
@@ -2923,7 +3188,8 @@
   "summary": "crash: input set to json broken — Error: recursive use of an object detected which would lead to unsafe aliasing in rust |     at __wbg___wbindgen_throw_41e9ee4f547fc59a (file:///Users/jaggi/Projects/utilitykit/node_modules/harper.js/dist/BinaryModule-DMhzYB6c.js:2293:11) |     at harper_wasm.wasm.wasm_bindgen[d4aa69f66d10f0dc]::__wbindgen_throw (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0267",
@@ -2934,7 +3200,8 @@
   "summary": "crash: input set to html — Error: recursive use of an object detected which would lead to unsafe aliasing in rust |     at __wbg___wbindgen_throw_41e9ee4f547fc59a (file:///Users/jaggi/Projects/utilitykit/node_modules/harper.js/dist/BinaryModule-DMhzYB6c.js:2293:11) |     at harper_wasm.wasm.wasm_bindgen[d4aa69f66d10f0dc]::__wbindgen_throw (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0268",
@@ -2945,7 +3212,8 @@
   "summary": "crash: input set to path — Error: recursive use of an object detected which would lead to unsafe aliasing in rust |     at __wbg___wbindgen_throw_41e9ee4f547fc59a (file:///Users/jaggi/Projects/utilitykit/node_modules/harper.js/dist/BinaryModule-DMhzYB6c.js:2293:11) |     at harper_wasm.wasm.wasm_bindgen[d4aa69f66d10f0dc]::__wbindgen_throw (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0269",
@@ -2956,7 +3224,8 @@
   "summary": "crash: dialect left out — Error: recursive use of an object detected which would lead to unsafe aliasing in rust |     at __wbg___wbindgen_throw_41e9ee4f547fc59a (file:///Users/jaggi/Projects/utilitykit/node_modules/harper.js/dist/BinaryModule-DMhzYB6c.js:2293:11) |     at harper_wasm.wasm.wasm_bindgen[d4aa69f66d10f0dc]::__wbindgen_throw (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0270",
@@ -2967,7 +3236,8 @@
   "summary": "crash: markdown left out — Error: recursive use of an object detected which would lead to unsafe aliasing in rust |     at __wbg___wbindgen_throw_41e9ee4f547fc59a (file:///Users/jaggi/Projects/utilitykit/node_modules/harper.js/dist/BinaryModule-DMhzYB6c.js:2293:11) |     at harper_wasm.wasm.wasm_bindgen[d4aa69f66d10f0dc]::__wbindgen_throw (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0271",
@@ -2978,7 +3248,8 @@
   "summary": "crash: a repeated word, in British English — Error: recursive use of an object detected which would lead to unsafe aliasing in rust |     at __wbg___wbindgen_throw_41e9ee4f547fc59a (file:///Users/jaggi/Projects/utilitykit/node_modules/harper.js/dist/BinaryModule-DMhzYB6c.js:2293:11) |     at harper_wasm.wasm.wasm_bindgen[d4aa69f66d10f0dc]::__wbindgen_throw (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0272",
@@ -2989,7 +3260,8 @@
   "summary": "crash: the same words in American English — RuntimeError: unreachable |     at harper_wasm.wasm.__rustc[45371133cddedda4]::__rust_abort (data:application/wasm;base64,AGFzbQEAAAABtAiFAWAAAGAAAX9gAAJ/f2AAAX5gAAFvYAF/AGABfwF/YAF/An9/YAF/AX5gAX8BfWABfwF8YAF/AW9gAn9/AGACf38Bf2ACf38Cf39gAn9/A39/f2ACf38BfmACf38BfGACf38Bb2ADf39/AGADf39/AX9gA39/fwJ/f2ADf39/A39/f2ADf39/AX5gBH9/f38AYAR/f39/AX9gBH9/f38BfmAFf39/f38AYAV/f39/fwF/YAV/f39/fwR/f39/YAV/f39/fwF8YAZ/f39/f38AYAZ/f39/f38Bf2AGf39/f39/AXxgB39/f39/f38AYAd/f39/f39/AX9gCH9/f39/f39/AGAIf39/f39/f38Bf2",
   "status": "open",
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-12"
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
  },
  {
   "id": "F0273",
@@ -2998,6 +3270,151 @@
   "caseId": "input:long",
   "verdict": "hang",
   "summary": "hang: input set to long — no answer within 20 s",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12",
+  "layer": "engine"
+ },
+ {
+  "id": "F0274",
+  "tool": "regex-tester",
+  "layer": "cli",
+  "origin": "fuzz",
+  "caseId": "pattern:long-line-of-digits",
+  "verdict": "crash",
+  "summary": "[cli] crash: pattern set to long line of digits — exit code 1: file:///Users/jaggi/Projects/utilitykit/src/engines/developer/regex.ts:23 |   for (const match of input.matchAll(regex)) { |              ^",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12"
+ },
+ {
+  "id": "F0275",
+  "tool": "regex-tester",
+  "layer": "mcp",
+  "origin": "fuzz",
+  "caseId": "pattern:long-line-of-digits",
+  "verdict": "crash",
+  "summary": "[mcp] crash: pattern set to long line of digits — the MCP call failed: MCP error -32603: Invalid regular expression: /999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12"
+ },
+ {
+  "id": "F0276",
+  "tool": "regex-tester",
+  "layer": "page",
+  "origin": "fuzz",
+  "caseId": "pattern:long-line-of-digits",
+  "verdict": "crash",
+  "summary": "[page] crash: pattern set to long line of digits — the page stopped at \"Working…\" after an error: SyntaxError: Invalid regular expression: /999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12"
+ },
+ {
+  "id": "F0277",
+  "tool": "cipher-identifier",
+  "layer": "engine",
+  "origin": "cases",
+  "caseId": "n-morse",
+  "verdict": "wrong",
+  "summary": "wrong: Morse code is decoded (the description promises to try to decode) — text does not contain \"HELLO WORLD\": \"0 letters A-Z, 43 characters\\nindex of coincidence: 0 (English about 0.0667, random letters 0.0385)\\nchi-squared against English: n/a\\n\\nLikely:\\n1. Morse code (95%): only dots, dashes and separators\"",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12"
+ },
+ {
+  "id": "F0278",
+  "tool": "homoglyph-detector",
+  "layer": "engine",
+  "origin": "cases",
+  "caseId": "e-subdomain-imitation",
+  "verdict": "wrong",
+  "summary": "wrong: look-alike paypal.com under a login. subdomain — text does not contain \"IMITATES paypal.com\": \"login.pаypal.com: SUSPICIOUS: mixes scripts within a label\\n  as sent to DNS: login.xn--pypal-4ve.com\\n  reads as: login.paypal.com\\n  label \\\"pаypal\\\" mixes Latin and Cyrillic\\n  8: \\\"а\\\" U+0430 Cyrillic, looks like \\\"a\\\"\"",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12"
+ },
+ {
+  "id": "F0279",
+  "tool": "homoglyph-detector",
+  "layer": "engine",
+  "origin": "cases",
+  "caseId": "e-www-whole-script",
+  "verdict": "wrong",
+  "summary": "wrong: all-Cyrillic apple.com with www. — text does not contain \"IMITATES apple.com\": \"www.аррӏе.com: CAUTION: contains look-alike characters\\n  as sent to DNS: www.xn--80ak6aa92e.com\\n  reads as: www.apple.com\\n  5: \\\"а\\\" U+0430 Cyrillic, looks like \\\"a\\\"\\n  6: \\\"р\\\" U+0440 Cyrillic, looks like \\\"p\\\"\\n  7: \\\"р\\\" U+0440 Cyrillic, looks like \\\"p\\\"\\n  8: \\\"ӏ\\\" U+04CF Cyrillic, looks like \\\"l\\\"\\n  9: \\\"е\\\" U+043…\"",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12"
+ },
+ {
+  "id": "F0280",
+  "tool": "homoglyph-detector",
+  "layer": "engine",
+  "origin": "cases",
+  "caseId": "e-ligature",
+  "verdict": "wrong",
+  "summary": "wrong: ﬁ ligature: browsers send file.com — text does not contain \"as sent to DNS: file.com\": \"ﬁle.com: CAUTION: contains look-alike characters\\n  as sent to DNS: xn--le-1b1n.com\\n  reads as: file.com\\n  1: \\\"ﬁ\\\" U+FB01 Latin, looks like \\\"fi\\\"\"",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12"
+ },
+ {
+  "id": "F0281",
+  "tool": "jwt-decode",
+  "layer": "engine",
+  "origin": "cases",
+  "caseId": "e-exp-far-future",
+  "verdict": "crash",
+  "summary": "crash: exp far beyond the Date range (year 3.1 million) — RangeError: Invalid time value |     at Date.toISOString (<anonymous>) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/security.ts:71:104)",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12"
+ },
+ {
+  "id": "F0282",
+  "tool": "otpauth-qr",
+  "layer": "engine",
+  "origin": "cases",
+  "caseId": "b-lone-surrogate-account",
+  "verdict": "crash",
+  "summary": "crash: account with a lone surrogate — URIError: URI malformed |     at encodeURIComponent (<anonymous>) |     at Object.run (file:///Users/jaggi/Projects/utilitykit/src/engines/ciphers/otpauth.ts:43:65)",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12"
+ },
+ {
+  "id": "F0283",
+  "tool": "pgp-key-generator",
+  "layer": "engine",
+  "origin": "cases",
+  "caseId": "b-long-name",
+  "verdict": "crash",
+  "summary": "crash: a 10,000-character name — MalformedPacketError: Parsing UserIDPacket failed: User ID string is too long",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12"
+ },
+ {
+  "id": "F0284",
+  "tool": "sha256sums",
+  "layer": "engine",
+  "origin": "cases",
+  "caseId": "e-pgp-signed",
+  "verdict": "wrong",
+  "summary": "wrong: PGP clear-signed list with a real-shaped signature body (documented: \"A PGP-signed list is read too\") — refused where an answer was expected: Line 7 is not a checksum line: \"iHUEARYKAB0WIQRhVxgJm2Jb0RkS4F7nB0J8aZqLHAUCZ2kAAAAKCRDnB0J8\"",
+  "status": "open",
+  "firstSeen": "2026-12-12",
+  "lastSeen": "2026-12-12"
+ },
+ {
+  "id": "F0285",
+  "tool": "text-redactor",
+  "layer": "engine",
+  "origin": "cases",
+  "caseId": "b-long-term",
+  "verdict": "crash",
+  "summary": "crash: a 100,000-character term — SyntaxError: Invalid regular expression: /abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefgh",
   "status": "open",
   "firstSeen": "2026-12-12",
   "lastSeen": "2026-12-12"

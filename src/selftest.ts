@@ -3,10 +3,10 @@
 import { unzipSync } from 'fflate';
 import { examples } from './examples/index.ts';
 import { fixtures } from './examples/fixtures.ts';
-import type { Example, FixtureRef } from './examples/types.ts';
+import type { Example, Expect, FixtureRef } from './examples/types.ts';
 import type { Platform } from './platform.ts';
 import { UnsupportedError } from './errors.ts';
-import { runTool, ToolError, type FileData, type Tool } from './registry.ts';
+import { runTool, ToolError, type FileData, type Tool, type ToolResult } from './registry.ts';
 
 export interface CaseResult {
   tool: string;
@@ -110,6 +110,20 @@ async function checkFiles(files: FileData[], expect: NonNullable<Example['expect
 
 const short = (text: string) => (text.length > 300 ? `${text.slice(0, 300)}…` : text);
 
+/**
+ * What is wrong with a tool's answer, measured against an expectation, or undefined when it matches.
+ * `noData` skips the `data` check, for adapters that return text and files only (the MCP server).
+ */
+export async function checkResult(result: ToolResult, expect: Expect, platform: Platform, options: { noData?: boolean } = {}): Promise<string | undefined> {
+  if (expect.error !== undefined) return `expected an error containing ${JSON.stringify(expect.error)}, got: ${short(result.text)}`;
+  if (expect.text !== undefined && result.text !== expect.text) return `text was ${JSON.stringify(short(result.text))}, expected ${JSON.stringify(short(expect.text))}`;
+  for (const part of expect.contains ?? []) if (!result.text.includes(part)) return `text does not contain ${JSON.stringify(part)}: ${JSON.stringify(short(result.text))}`;
+  if (expect.matches !== undefined && !new RegExp(expect.matches).test(result.text)) return `text does not match /${expect.matches}/: ${JSON.stringify(short(result.text))}`;
+  if (expect.data !== undefined && !options.noData && !matches(result.data, expect.data)) return `data ${short(JSON.stringify(result.data))} does not match ${short(JSON.stringify(expect.data))}`;
+  if (expect.files) return checkFiles(result.files ?? [], expect.files, platform);
+  return undefined;
+}
+
 export async function runExample(tool: Tool, example: Example, platform: Platform): Promise<string | undefined> {
   const { expect } = example;
   let result;
@@ -125,15 +139,8 @@ export async function runExample(tool: Tool, example: Example, platform: Platfor
     }
     return `crashed: ${error instanceof Error ? error.stack ?? error.message : String(error)}`;
   }
-  if (expect.error !== undefined) return `expected an error containing ${JSON.stringify(expect.error)}, got: ${short(result.text)}`;
-  if (expect.text !== undefined && result.text !== expect.text) return `text was ${JSON.stringify(short(result.text))}, expected ${JSON.stringify(short(expect.text))}`;
-  for (const part of expect.contains ?? []) if (!result.text.includes(part)) return `text does not contain ${JSON.stringify(part)}: ${JSON.stringify(short(result.text))}`;
-  if (expect.matches !== undefined && !new RegExp(expect.matches).test(result.text)) return `text does not match /${expect.matches}/: ${JSON.stringify(short(result.text))}`;
-  if (expect.data !== undefined && !matches(result.data, expect.data)) return `data ${short(JSON.stringify(result.data))} does not match ${short(JSON.stringify(expect.data))}`;
-  if (expect.files) {
-    const problem = await checkFiles(result.files ?? [], expect.files, platform);
-    if (problem) return problem;
-  }
+  const problem = await checkResult(result, expect, platform);
+  if (problem) return problem;
   if (example.then) {
     const problem = await runExample(tool, { args: { ...example.then.args, [example.then.into]: result.text }, expect: example.then.expect }, platform);
     if (problem) return `then: ${problem}`;

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { placeOf } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
-import type { CaseFile, CaseKind, CaseRun, Finding, Ledger, LedgerEntry, Verdict } from './types.ts';
+import { LAYERS, type CaseFile, type CaseKind, type CaseRun, type Finding, type Ledger, type LedgerEntry, type Verdict } from './types.ts';
 
 export const DIR = new URL('./', import.meta.url);
 const LEDGER = new URL('ledger.json', DIR);
@@ -38,7 +38,8 @@ const acceptedFuzz = (tool: string): Record<string, string> => {
   return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as CaseFile).fuzzAccepted ?? {} : {};
 };
 
-export const loadFindings = (): Finding[] => (existsSync(FINDINGS) ? JSON.parse(readFileSync(FINDINGS, 'utf8')) : []);
+// Findings from before layers existed were all on the engine.
+export const loadFindings = (): Finding[] => (existsSync(FINDINGS) ? (JSON.parse(readFileSync(FINDINGS, 'utf8')) as Finding[]).map((finding) => ({ ...finding, layer: finding.layer ?? 'engine' })) : []);
 
 const count = (runs: CaseRun[]) => {
   const counts: Partial<Record<Verdict, number>> = {};
@@ -52,20 +53,21 @@ export function record(runs: CaseRun[], meta: { testedBy?: Record<string, string
   const findings = loadFindings();
   const at = today();
   const sha = commit();
-  const byKey = new Map(findings.map((finding) => [`${finding.tool} ${finding.origin} ${finding.caseId}`, finding]));
+  const keyOf = (item: { tool: string; layer: string; origin: string; caseId: string }) => `${item.tool} ${item.layer} ${item.origin} ${item.caseId}`;
+  const byKey = new Map(findings.map((finding) => [keyOf(finding), finding]));
   let next = findings.reduce((max, finding) => Math.max(max, Number(finding.id.slice(1))), 0);
   const added: Finding[] = [];
 
   for (const run of runs) {
-    const key = `${run.tool} ${run.origin} ${run.caseId}`;
+    const key = keyOf(run);
     const known = byKey.get(key);
     if (PROBLEMS.includes(run.verdict)) {
-      const summary = `${run.verdict}: ${run.title}${run.detail ? ` — ${run.detail}` : ''}`.slice(0, 600);
+      const summary = `${run.layer === 'engine' ? '' : `[${run.layer}] `}${run.verdict}: ${run.title}${run.detail ? ` — ${run.detail}` : ''}`.slice(0, 600);
       if (known) {
         Object.assign(known, { verdict: run.verdict, summary, lastSeen: at });
         if (known.status === 'fixed') known.status = 'open';
       } else {
-        const finding: Finding = { id: `F${String(++next).padStart(4, '0')}`, tool: run.tool, origin: run.origin, caseId: run.caseId, verdict: run.verdict, summary, status: 'open', firstSeen: at, lastSeen: at };
+        const finding: Finding = { id: `F${String(++next).padStart(4, '0')}`, tool: run.tool, layer: run.layer, origin: run.origin, caseId: run.caseId, verdict: run.verdict, summary, status: 'open', firstSeen: at, lastSeen: at };
         findings.push(finding);
         byKey.set(key, finding);
         added.push(finding);
@@ -86,8 +88,13 @@ export function record(runs: CaseRun[], meta: { testedBy?: Record<string, string
   for (const run of runs) byTool.set(run.tool, [...(byTool.get(run.tool) ?? []), run]);
   for (const [id, toolRuns] of byTool) {
     const entry = (ledger.tools[id] ??= blank(id));
-    const fuzz = toolRuns.filter((run) => run.origin === 'fuzz');
-    const written = toolRuns.filter((run) => run.origin === 'cases');
+    for (const layer of new Set(toolRuns.map((run) => run.layer))) {
+      if (layer === 'engine') continue;
+      const layerRuns = toolRuns.filter((run) => run.layer === layer);
+      (entry.layers ??= {})[layer] = { at, commit: sha, total: layerRuns.length, counts: count(layerRuns) };
+    }
+    const fuzz = toolRuns.filter((run) => run.origin === 'fuzz' && run.layer === 'engine');
+    const written = toolRuns.filter((run) => run.origin === 'cases' && run.layer === 'engine');
     if (fuzz.length) entry.fuzz = { at, commit: sha, cases: fuzz.length, counts: count(fuzz) };
     if (written.length) {
       const byKind: Record<CaseKind, number> = { normal: 0, edge: 0, breaking: 0 };
@@ -150,13 +157,19 @@ function report(ledger: Ledger, findings: Finding[]): string {
     const n = (status: string) => list.filter((entry) => entry.status === status).length;
     lines.push(`| ${section} | ${list.length} | ${n('tested')} | ${n('issues')} | ${n('fuzzed')} | ${n('not tested')} | ${list.reduce((sum, entry) => sum + (entry.cases?.total ?? 0), 0)} |`);
   }
+  lines.push('', '## By layer', '', 'Each layer replays the same cases: the engine in Node, the real CLI, the MCP server, and each browser\'s own platform code.', '', '| Layer | Tools run | Cases | Problems |', '|---|---|---|---|');
+  for (const layer of LAYERS) {
+    const runs = entries.map(([, entry]) => (layer === 'engine' ? (entry.fuzz || entry.cases ? { total: (entry.fuzz?.cases ?? 0) + (entry.cases?.total ?? 0), counts: { ...entry.fuzz?.counts } } : undefined) : entry.layers?.[layer])).filter((item) => item !== undefined);
+    const problems = open.filter((finding) => finding.layer === layer).length;
+    lines.push(`| ${layer} | ${runs.length} | ${runs.reduce((sum, item) => sum + item.total, 0)} | ${problems} open |`);
+  }
   lines.push('', '## Open findings', '');
   if (open.length === 0) lines.push('None.');
   const verdicts = [...new Set(open.map((finding) => finding.verdict))];
   for (const verdict of verdicts) {
     const list = open.filter((finding) => finding.verdict === verdict);
     lines.push(`### ${verdict} (${list.length})`, '');
-    for (const finding of list) lines.push(`- **${finding.id}** \`${finding.tool}\` (${finding.origin} ${finding.caseId}): ${finding.summary.replace(/\|/g, '\\|')}`);
+    for (const finding of list) lines.push(`- **${finding.id}** \`${finding.tool}\` (${finding.layer}, ${finding.origin} ${finding.caseId}): ${finding.summary.replace(/\|/g, '\\|')}`);
     lines.push('');
   }
   return `${lines.join('\n').trimEnd()}\n`;

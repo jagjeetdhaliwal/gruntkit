@@ -2,6 +2,7 @@
 import { buildCatalog, VERSION } from './catalog.ts';
 import { runOnNode } from './node/run.ts';
 import { ToolError, type Args, type Tool } from './registry.ts';
+import { UnsupportedError } from './errors.ts';
 import { searchTools } from './search.ts';
 import { aliasesOf, resolveTool, tools } from './tools.ts';
 
@@ -119,7 +120,7 @@ async function run(tool: Tool, argv: string[], preset: Args = {}): Promise<numbe
     return 0;
   } catch (error) {
     if (!(error instanceof ToolError)) throw error;
-    if (wantsJson) console.log(JSON.stringify({ ok: false, tool: tool.id, error: error.message }));
+    if (wantsJson) console.log(JSON.stringify({ ok: false, tool: tool.id, error: error.message, ...(error instanceof UnsupportedError ? { unsupported: true } : {}) }));
     else console.error(`error: ${error.message}`);
     return 1;
   }

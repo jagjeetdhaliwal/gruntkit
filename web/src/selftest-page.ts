@@ -5,8 +5,53 @@ import type { Tool } from '../../src/registry.ts';
 import type { CaseResult } from '../../src/selftest.ts';
 import { browserPlatform } from './platform.ts';
 
+/** What one probe case did in this browser (see test/probe/via-browser.ts); files come back as base64. */
+export type BrowserOutcome =
+  | { kind: 'answer'; text: string; data?: unknown; files: { name: string; type: string; base64: string }[] }
+  | { kind: 'refused'; message: string; unsupported: boolean }
+  | { kind: 'crash'; detail: string }
+  | { kind: 'not-applicable'; reason: string };
+
 declare global {
-  interface Window { gruntkitSelftest?: { done: boolean; results: CaseResult[] } }
+  interface Window {
+    gruntkitSelftest?: { done: boolean; results: CaseResult[] };
+    /** Set on /selftest/probe: runs one tool with probe-case arguments on this browser's platform. */
+    gruntkitProbe?: (tool: string, args: Record<string, unknown>) => Promise<BrowserOutcome>;
+  }
+}
+
+function base64(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(out);
+}
+
+/** /selftest/probe: no examples run; the page waits for a test harness to call window.gruntkitProbe. */
+async function exposeProbe(status: HTMLElement, loadAll: () => Promise<Tool[]>): Promise<void> {
+  const [all, { buildArgs }, { runTool }, { ToolError, UnsupportedError }] = await Promise.all([
+    loadAll(), import('../../test/probe/inputs.ts'), import('../../src/registry.ts'), import('../../src/errors.ts'),
+  ]);
+  const byId = new Map(all.map((tool) => [tool.id, tool]));
+  window.gruntkitProbe = async (id, raw) => {
+    const tool = byId.get(id);
+    if (!tool) return { kind: 'not-applicable', reason: `no tool "${id}" in this browser` };
+    let args: Record<string, unknown>;
+    try {
+      args = await buildArgs(raw, browserPlatform);
+    } catch (error) {
+      return { kind: 'not-applicable', reason: `the case's arguments could not be built: ${String(error)}` };
+    }
+    try {
+      const result = await runTool(tool, args, browserPlatform);
+      let data: unknown;
+      try { data = result.data === undefined ? undefined : JSON.parse(JSON.stringify(result.data)); } catch { data = String(result.data); }
+      return { kind: 'answer', text: result.text, data, files: (result.files ?? []).map((file) => ({ name: file.name, type: file.type, base64: base64(file.bytes) })) };
+    } catch (error) {
+      if (error instanceof ToolError) return { kind: 'refused', message: error.message, unsupported: error instanceof UnsupportedError };
+      return { kind: 'crash', detail: error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : String(error) };
+    }
+  };
+  status.textContent = `Ready to probe ${all.length} tools.`;
 }
 
 export async function renderSelftest(main: HTMLElement, loadAll: () => Promise<Tool[]>, only?: string[]): Promise<void> {
@@ -23,6 +68,8 @@ export async function renderSelftest(main: HTMLElement, loadAll: () => Promise<T
   lede.className = 'lede';
   lede.textContent = 'Runs every tool’s worked examples in this browser and checks the results. Nothing is uploaded.';
   main.replaceChildren(heading, lede, status, failures);
+
+  if (only?.[0] === 'probe') return exposeProbe(status, loadAll);
 
   const state = { done: false, results: [] as CaseResult[] };
   window.gruntkitSelftest = state;

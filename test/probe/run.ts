@@ -38,7 +38,7 @@ export async function runJobs(jobs: Job[], options: Options = {}): Promise<CaseR
       const lose = (verdict: 'hang' | 'oom' | 'crash', detail: string) => {
         if (settled) return;
         if (current) {
-          record({ tool: job.tool, caseId: current.id, kind: current.kind, title: current.title, origin: job.origin, verdict, detail, ms: 0 });
+          record({ tool: job.tool, layer: 'engine', caseId: current.id, kind: current.kind, title: current.title, origin: job.origin, verdict, detail, ms: 0 });
           job.cases.shift();
         } else job.cases.length = 0; // The worker failed before starting: give up on this tool.
         finish();

@@ -486,7 +486,7 @@
   "atbash-cipher": {
    "section": "security",
    "group": "ciphers",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -495,6 +495,20 @@
     "counts": {
      "pass": 38
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 12,
+    "byKind": {
+     "normal": 4,
+     "edge": 4,
+     "breaking": 4
+    },
+    "counts": {
+     "pass": 12
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "attendance-calculator": {
@@ -1598,7 +1612,7 @@
   "caesar-cipher": {
    "section": "security",
    "group": "ciphers",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -1607,6 +1621,20 @@
     "counts": {
      "pass": 32
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 4,
+     "edge": 6,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 13
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "cagr-calculator": {
@@ -2032,8 +2060,8 @@
   "cipher-identifier": {
    "section": "security",
    "group": "ciphers",
-   "status": "fuzzed",
-   "openFindings": 0,
+   "status": "issues",
+   "openFindings": 1,
    "fuzz": {
     "at": "2026-12-12",
     "commit": "31f5bd0",
@@ -2041,6 +2069,21 @@
     "counts": {
      "pass": 17
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 6,
+     "edge": 4,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 12,
+     "wrong": 1
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "circle-crop": {
@@ -3130,7 +3173,7 @@
    "openFindings": 0,
    "cases": {
     "at": "2026-12-12",
-    "commit": "31f5bd0",
+    "commit": "63f82ec",
     "total": 5,
     "byKind": {
      "normal": 1,
@@ -3148,6 +3191,40 @@
     "cases": 28,
     "counts": {
      "pass": 28
+    }
+   },
+   "layers": {
+    "cli": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 5,
+     "counts": {
+      "pass": 5
+     }
+    },
+    "mcp": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 5,
+     "counts": {
+      "pass": 5
+     }
+    },
+    "chromium": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 5,
+     "counts": {
+      "pass": 5
+     }
+    },
+    "page": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 1,
+     "counts": {
+      "pass": 1
+     }
     }
    }
   },
@@ -3519,7 +3596,7 @@
   "decrypt-file": {
    "section": "security",
    "group": "encrypt",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -3528,12 +3605,26 @@
     "counts": {
      "pass": 24
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 3,
+     "edge": 3,
+     "breaking": 7
+    },
+    "counts": {
+     "pass": 13
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "decrypt-text": {
    "section": "security",
    "group": "encrypt",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -3542,6 +3633,20 @@
     "counts": {
      "pass": 28
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 14,
+    "byKind": {
+     "normal": 4,
+     "edge": 3,
+     "breaking": 7
+    },
+    "counts": {
+     "pass": 14
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "denoise-image": {
@@ -4164,7 +4269,7 @@
   "email-header-analyzer": {
    "section": "security",
    "group": "phishing",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -4173,6 +4278,20 @@
     "counts": {
      "pass": 16
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 4,
+     "edge": 4,
+     "breaking": 5
+    },
+    "counts": {
+     "pass": 13
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "email-list-cleaner": {
@@ -4304,7 +4423,7 @@
   "encrypt-file": {
    "section": "security",
    "group": "encrypt",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -4313,12 +4432,26 @@
     "counts": {
      "pass": 24
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 9,
+    "byKind": {
+     "normal": 3,
+     "edge": 3,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 9
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "encrypt-text": {
    "section": "security",
    "group": "encrypt",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -4327,6 +4460,20 @@
     "counts": {
      "pass": 28
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 9,
+    "byKind": {
+     "normal": 3,
+     "edge": 3,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 9
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "engagement-rate": {
@@ -4361,7 +4508,7 @@
   "enigma-machine": {
    "section": "security",
    "group": "ciphers",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -4370,6 +4517,20 @@
     "counts": {
      "pass": 80
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 15,
+    "byKind": {
+     "normal": 4,
+     "edge": 6,
+     "breaking": 5
+    },
+    "counts": {
+     "pass": 15
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "env-to-json": {
@@ -4601,7 +4762,7 @@
   "exif-viewer": {
    "section": "security",
    "group": "encrypt",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -4610,6 +4771,20 @@
     "counts": {
      "pass": 11
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 14,
+    "byKind": {
+     "normal": 5,
+     "edge": 4,
+     "breaking": 5
+    },
+    "counts": {
+     "pass": 14
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "expected-value": {
@@ -4939,7 +5114,7 @@
   "file-hash": {
    "section": "security",
    "group": "hashes",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -4948,6 +5123,20 @@
     "counts": {
      "pass": 31
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 15,
+    "byKind": {
+     "normal": 5,
+     "edge": 6,
+     "breaking": 4
+    },
+    "counts": {
+     "pass": 15
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "file-inspector": {
@@ -6025,7 +6214,7 @@
   "hash-md5": {
    "section": "security",
    "group": "hashes",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -6034,12 +6223,26 @@
     "counts": {
      "pass": 16
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 4,
+     "edge": 6,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 13
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "hash-sha1": {
    "section": "security",
    "group": "hashes",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -6048,12 +6251,26 @@
     "counts": {
      "pass": 15
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 4,
+     "edge": 6,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 13
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "hash-sha256": {
    "section": "security",
    "group": "hashes",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -6062,12 +6279,26 @@
     "counts": {
      "pass": 15
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 4,
+     "edge": 6,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 13
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "hash-sha512": {
    "section": "security",
    "group": "hashes",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -6076,6 +6307,20 @@
     "counts": {
      "pass": 15
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 4,
+     "edge": 6,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 13
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "hashtag-formatter": {
@@ -6249,8 +6494,8 @@
   "homoglyph-detector": {
    "section": "security",
    "group": "phishing",
-   "status": "fuzzed",
-   "openFindings": 0,
+   "status": "issues",
+   "openFindings": 3,
    "fuzz": {
     "at": "2026-12-12",
     "commit": "31f5bd0",
@@ -6258,6 +6503,21 @@
     "counts": {
      "pass": 30
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 15,
+    "byKind": {
+     "normal": 5,
+     "edge": 6,
+     "breaking": 4
+    },
+    "counts": {
+     "pass": 12,
+     "wrong": 3
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "horsepower-torque": {
@@ -7045,6 +7305,24 @@
     "counts": {
      "pass": 81
     }
+   },
+   "layers": {
+    "chromium": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 8,
+     "counts": {
+      "pass": 8
+     }
+    },
+    "page": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 6,
+     "counts": {
+      "pass": 6
+     }
+    }
    }
   },
   "image-rotate": {
@@ -7170,6 +7448,16 @@
     "cases": 35,
     "counts": {
      "pass": 35
+    }
+   },
+   "layers": {
+    "page": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 1,
+     "counts": {
+      "pass": 1
+     }
     }
    }
   },
@@ -8163,8 +8451,8 @@
   "jwt-decode": {
    "section": "security",
    "group": "keys",
-   "status": "fuzzed",
-   "openFindings": 0,
+   "status": "issues",
+   "openFindings": 1,
    "fuzz": {
     "at": "2026-12-12",
     "commit": "31f5bd0",
@@ -8172,6 +8460,21 @@
     "counts": {
      "pass": 15
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 14,
+    "byKind": {
+     "normal": 3,
+     "edge": 6,
+     "breaking": 5
+    },
+    "counts": {
+     "pass": 13,
+     "crash": 1
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "jwt-generator": {
@@ -8275,7 +8578,7 @@
   "key-pair-generator": {
    "section": "security",
    "group": "keys",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -8284,6 +8587,20 @@
     "counts": {
      "pass": 22
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 10,
+    "byKind": {
+     "normal": 4,
+     "edge": 3,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 10
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "keyword-density": {
@@ -9867,7 +10184,7 @@
    "section": "security",
    "group": "keys",
    "status": "issues",
-   "openFindings": 2,
+   "openFindings": 3,
    "fuzz": {
     "at": "2026-12-12",
     "commit": "31f5bd0",
@@ -9876,6 +10193,21 @@
      "pass": 92,
      "crash": 2
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 4,
+     "edge": 4,
+     "breaking": 5
+    },
+    "counts": {
+     "pass": 12,
+     "crash": 1
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "oven-temperature": {
@@ -10078,7 +10410,7 @@
   "passphrase-generator": {
    "section": "security",
    "group": "passwords",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -10087,12 +10419,26 @@
     "counts": {
      "pass": 41
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 14,
+    "byKind": {
+     "normal": 3,
+     "edge": 5,
+     "breaking": 6
+    },
+    "counts": {
+     "pass": 14
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "password-generate": {
    "section": "security",
    "group": "passwords",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -10101,12 +10447,36 @@
     "counts": {
      "pass": 27
     }
+   },
+   "layers": {
+    "page": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 1,
+     "counts": {
+      "pass": 1
+     }
+    }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 11,
+    "byKind": {
+     "normal": 3,
+     "edge": 3,
+     "breaking": 5
+    },
+    "counts": {
+     "pass": 11
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "password-strength-checker": {
    "section": "security",
    "group": "passwords",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -10115,6 +10485,20 @@
     "counts": {
      "pass": 17
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 5,
+     "edge": 5,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 13
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "path-case": {
@@ -10649,6 +11033,40 @@
     "cases": 12,
     "counts": {
      "pass": 12
+    }
+   },
+   "layers": {
+    "cli": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 6,
+     "counts": {
+      "pass": 6
+     }
+    },
+    "mcp": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 6,
+     "counts": {
+      "pass": 6
+     }
+    },
+    "chromium": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 8,
+     "counts": {
+      "pass": 8
+     }
+    },
+    "page": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 2,
+     "counts": {
+      "pass": 2
+     }
     }
    }
   },
@@ -11414,7 +11832,7 @@
   "pgp-encrypt": {
    "section": "security",
    "group": "encrypt",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -11423,13 +11841,27 @@
     "counts": {
      "pass": 73
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 14,
+    "byKind": {
+     "normal": 5,
+     "edge": 3,
+     "breaking": 6
+    },
+    "counts": {
+     "pass": 14
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "pgp-key-generator": {
    "section": "security",
    "group": "keys",
    "status": "issues",
-   "openFindings": 2,
+   "openFindings": 3,
    "fuzz": {
     "at": "2026-12-12",
     "commit": "31f5bd0",
@@ -11438,12 +11870,27 @@
      "pass": 55,
      "crash": 2
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 11,
+    "byKind": {
+     "normal": 3,
+     "edge": 4,
+     "breaking": 4
+    },
+    "counts": {
+     "pass": 10,
+     "crash": 1
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "pgp-verify": {
    "section": "security",
    "group": "encrypt",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -11452,6 +11899,20 @@
     "counts": {
      "pass": 77
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 4,
+     "edge": 3,
+     "breaking": 6
+    },
+    "counts": {
+     "pass": 13
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "phone-mockup": {
@@ -11555,7 +12016,7 @@
   "pin-generator": {
    "section": "security",
    "group": "passwords",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -11564,6 +12025,20 @@
     "counts": {
      "pass": 24
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 10,
+    "byKind": {
+     "normal": 3,
+     "edge": 3,
+     "breaking": 4
+    },
+    "counts": {
+     "pass": 10
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "pixel-art-maker": {
@@ -12276,7 +12751,7 @@
   "random-base64": {
    "section": "security",
    "group": "passwords",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -12285,6 +12760,20 @@
     "counts": {
      "pass": 24
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 9,
+    "byKind": {
+     "normal": 3,
+     "edge": 3,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 9
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "random-color": {
@@ -12332,7 +12821,7 @@
   "random-hex": {
    "section": "security",
    "group": "passwords",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -12341,6 +12830,20 @@
     "counts": {
      "pass": 24
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 9,
+    "byKind": {
+     "normal": 3,
+     "edge": 3,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 9
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "random-ip-address": {
@@ -12444,7 +12947,7 @@
   "random-string": {
    "section": "security",
    "group": "passwords",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -12453,6 +12956,20 @@
     "counts": {
      "pass": 42
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 14,
+    "byKind": {
+     "normal": 5,
+     "edge": 5,
+     "breaking": 4
+    },
+    "counts": {
+     "pass": 14
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "random-word": {
@@ -12672,14 +13189,53 @@
    "section": "code",
    "group": "regex",
    "status": "issues",
-   "openFindings": 1,
+   "openFindings": 4,
    "fuzz": {
     "at": "2026-12-12",
-    "commit": "31f5bd0",
+    "commit": "63f82ec",
     "cases": 42,
     "counts": {
      "pass": 41,
      "crash": 1
+    }
+   },
+   "layers": {
+    "cli": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 40,
+     "counts": {
+      "pass": 33,
+      "skipped": 6,
+      "crash": 1
+     }
+    },
+    "mcp": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 40,
+     "counts": {
+      "pass": 39,
+      "crash": 1
+     }
+    },
+    "chromium": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 8,
+     "counts": {
+      "pass": 8
+     }
+    },
+    "page": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 40,
+     "counts": {
+      "skipped": 7,
+      "pass": 32,
+      "crash": 1
+     }
     }
    }
   },
@@ -13219,7 +13775,7 @@
   "rsa-encrypt": {
    "section": "security",
    "group": "encrypt",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -13228,12 +13784,26 @@
     "counts": {
      "pass": 55
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 15,
+    "byKind": {
+     "normal": 6,
+     "edge": 5,
+     "breaking": 4
+    },
+    "counts": {
+     "pass": 15
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "rsa-key-generator": {
    "section": "security",
    "group": "keys",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -13242,6 +13812,20 @@
     "counts": {
      "pass": 13
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 10,
+    "byKind": {
+     "normal": 3,
+     "edge": 3,
+     "breaking": 4
+    },
+    "counts": {
+     "pass": 10
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "rst-to-markdown": {
@@ -13499,7 +14083,7 @@
   "secret-generator": {
    "section": "security",
    "group": "passwords",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -13508,6 +14092,20 @@
     "counts": {
      "pass": 29
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 10,
+    "byKind": {
+     "normal": 4,
+     "edge": 3,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 10
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "secret-santa": {
@@ -13709,8 +14307,8 @@
   "sha256sums": {
    "section": "security",
    "group": "hashes",
-   "status": "fuzzed",
-   "openFindings": 0,
+   "status": "issues",
+   "openFindings": 1,
    "fuzz": {
     "at": "2026-12-12",
     "commit": "31f5bd0",
@@ -13718,12 +14316,27 @@
     "counts": {
      "pass": 39
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 14,
+    "byKind": {
+     "normal": 5,
+     "edge": 5,
+     "breaking": 4
+    },
+    "counts": {
+     "pass": 13,
+     "wrong": 1
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "shamir-secret-sharing": {
    "section": "security",
    "group": "encrypt",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -13732,6 +14345,20 @@
     "counts": {
      "pass": 60
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 15,
+    "byKind": {
+     "normal": 4,
+     "edge": 5,
+     "breaking": 6
+    },
+    "counts": {
+     "pass": 15
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "shapefile-to-geojson": {
@@ -14359,7 +14986,7 @@
   "ssh-key-generator": {
    "section": "security",
    "group": "keys",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -14368,6 +14995,20 @@
     "counts": {
      "pass": 35
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 10,
+    "byKind": {
+     "normal": 4,
+     "edge": 3,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 10
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "stair-calculator": {
@@ -14431,7 +15072,7 @@
   "steganography": {
    "section": "security",
    "group": "encrypt",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -14440,6 +15081,20 @@
     "counts": {
      "pass": 29
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 15,
+    "byKind": {
+     "normal": 4,
+     "edge": 4,
+     "breaking": 7
+    },
+    "counts": {
+     "pass": 15
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "step-to-glb": {
@@ -15162,6 +15817,16 @@
     "counts": {
      "pass": 28
     }
+   },
+   "layers": {
+    "page": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 1,
+     "counts": {
+      "pass": 1
+     }
+    }
    }
   },
   "text-favicon": {
@@ -15182,7 +15847,7 @@
    "section": "security",
    "group": "encrypt",
    "status": "issues",
-   "openFindings": 2,
+   "openFindings": 3,
    "fuzz": {
     "at": "2026-12-12",
     "commit": "31f5bd0",
@@ -15191,6 +15856,21 @@
      "pass": 46,
      "crash": 2
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 14,
+    "byKind": {
+     "normal": 5,
+     "edge": 5,
+     "breaking": 4
+    },
+    "counts": {
+     "pass": 13,
+     "crash": 1
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "text-repeater": {
@@ -15535,7 +16215,7 @@
   "totp-generator": {
    "section": "security",
    "group": "passwords",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -15544,6 +16224,20 @@
     "counts": {
      "pass": 58
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 15,
+    "byKind": {
+     "normal": 5,
+     "edge": 5,
+     "breaking": 5
+    },
+    "counts": {
+     "pass": 15
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "tournament-bracket": {
@@ -15953,6 +16647,24 @@
      "pass": 14,
      "crash": 1
     }
+   },
+   "layers": {
+    "cli": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 6,
+     "counts": {
+      "pass": 6
+     }
+    },
+    "mcp": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 6,
+     "counts": {
+      "pass": 6
+     }
+    }
    }
   },
   "url-parser": {
@@ -16043,7 +16755,7 @@
   "uuid-generate": {
    "section": "security",
    "group": "passwords",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -16052,6 +16764,20 @@
     "counts": {
      "pass": 13
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 9,
+    "byKind": {
+     "normal": 3,
+     "edge": 3,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 9
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "vat-calculator": {
@@ -16477,7 +17203,7 @@
   "vigenere-cipher": {
    "section": "security",
    "group": "ciphers",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -16486,6 +17212,20 @@
     "counts": {
      "pass": 38
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 13,
+    "byKind": {
+     "normal": 6,
+     "edge": 4,
+     "breaking": 3
+    },
+    "counts": {
+     "pass": 13
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "vignette-effect": {
@@ -16825,6 +17565,16 @@
     "counts": {
      "pass": 112
     }
+   },
+   "layers": {
+    "page": {
+     "at": "2026-12-12",
+     "commit": "63f82ec",
+     "total": 3,
+     "counts": {
+      "pass": 3
+     }
+    }
    }
   },
   "word-frequency": {
@@ -17084,7 +17834,7 @@
   "xor-cipher": {
    "section": "security",
    "group": "ciphers",
-   "status": "fuzzed",
+   "status": "tested",
    "openFindings": 0,
    "fuzz": {
     "at": "2026-12-12",
@@ -17093,6 +17843,20 @@
     "counts": {
      "pass": 46
     }
+   },
+   "cases": {
+    "at": "2026-12-12",
+    "commit": "d54c64b",
+    "total": 15,
+    "byKind": {
+     "normal": 5,
+     "edge": 5,
+     "breaking": 5
+    },
+    "counts": {
+     "pass": 15
+    },
+    "testedBy": "security tester (agent)"
    }
   },
   "xpath-tester": {

@@ -63,7 +63,7 @@ function mutations(key: string, param: Param, base: unknown): [string, unknown][
 }
 
 /** Arguments that switch on something that sends data out. */
-const online = (tool: Tool, args: Record<string, unknown>) => Object.entries(args).some(([key, value]) => tool.params[key]?.online && value);
+export const online = (tool: Tool, args: Record<string, unknown>) => Object.entries(args).some(([key, value]) => tool.params[key]?.online && value);
 
 /** The generated cases for one tool. Ids are stable from run to run, so findings can be followed. */
 export function fuzzCases(tool: Tool): ProbeCase[] {

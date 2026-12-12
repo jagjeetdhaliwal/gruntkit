@@ -2,25 +2,37 @@
 //
 //   node scripts/probe.ts fuzz [tool...] [--section s] [--all]      generated edge and junk inputs
 //   node scripts/probe.ts cases [tool...] [--section s] [--all]     the written cases in test/probe/cases/
+//   node scripts/probe.ts examples [tool...] [--section s] [--all]  every tool's own worked examples
 //   node scripts/probe.ts list [--status s] [--section s]           tools and their testing status
 //   node scripts/probe.ts triage F0012 wontfix "reason"             accept a finding (or: open)
 //   node scripts/probe.ts report                                    rewrite test/probe/REPORT.md
 //
-// Options: --workers n (default 2), --timeout seconds (default 20), --check (exit 1 if any problem
-// is found in this run), --quiet (no line per case).
+// Options:
+//   --via engine,cli,mcp,chromium,firefox,webkit,page   the layers to run the cases through (default:
+//       engine). engine: the tool's code in Node. cli: the real `gruntkit` command, files on disk. mcp:
+//       the MCP server through the official client. chromium/firefox/webkit: the site's browser code in
+//       that browser. page: the tool's web page in Chromium, filled in and run like a visitor would.
+//       The browser layers serve web/dist: run `npm run build:web` first.
+//   --sample n      fuzz cases per tool on layers other than the engine (default 6; written cases all run)
+//   --workers n (default 2), --timeout seconds (default 20), --check (exit 1 if any problem is found in
+//   this run), --quiet (no line per case), --port n (for the browser layers, default 4620).
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { HEAVY } from '../src/taxonomy.ts';
 import { getTool, tools } from '../src/tools.ts';
-import { fuzzCases } from '../test/probe/fuzz.ts';
+import { fuzzCases, online } from '../test/probe/fuzz.ts';
 import { DIR, loadFindings, loadLedger, PROBLEMS, record, save, triage } from '../test/probe/ledger.ts';
 import { runJobs } from '../test/probe/run.ts';
-import type { CaseFile, CaseRun } from '../test/probe/types.ts';
+import { caseKey, runViaAdapter } from '../test/probe/via-adapters.ts';
+import { runViaBrowser } from '../test/probe/via-browser.ts';
+import { runViaPage } from '../test/probe/via-page.ts';
+import { examples } from '../src/examples/index.ts';
+import { LAYERS, type CaseFile, type CaseRun, type Layer } from '../test/probe/types.ts';
 import type { Job } from '../test/probe/worker.ts';
 
 const [command = 'help', ...rest] = process.argv.slice(2);
 const flag = (name: string) => rest.includes(`--${name}`);
 const option = (name: string) => { const at = rest.indexOf(`--${name}`); return at >= 0 ? rest[at + 1] : undefined; };
-const positional = rest.filter((arg, index) => !arg.startsWith('--') && !rest[index - 1]?.match(/^--(section|status|workers|timeout)$/));
+const positional = rest.filter((arg, index) => !arg.startsWith('--') && !rest[index - 1]?.match(/^--(section|status|workers|timeout|via|sample|port)$/));
 const CASES = new URL('cases/', DIR);
 
 function chosen(): string[] {
@@ -40,26 +52,56 @@ const caseFile = (id: string): CaseFile | undefined => {
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined;
 };
 
+/** A few fuzz cases per tool for the slower layers: the plain ones first, then a spread of the rest. */
+function sample(job: Job, n: number): Job {
+  if (job.origin !== 'fuzz' || job.cases.length <= n) return job;
+  const first = job.cases.filter((test) => ['no-arguments', 'unknown-argument'].includes(test.id) || test.id.startsWith('example-again'));
+  const others = job.cases.filter((test) => !first.includes(test));
+  const step = others.length / Math.max(1, n - first.length);
+  const spread = Array.from({ length: Math.max(0, n - first.length) }, (_, i) => others[Math.floor(i * step)]!).filter(Boolean);
+  return { ...job, cases: [...first, ...spread].slice(0, n) };
+}
+
 async function run(jobs: Job[], testedBy: Record<string, string | undefined> = {}) {
   const quiet = flag('quiet');
-  const total = jobs.reduce((sum, job) => sum + job.cases.length, 0);
-  let seen = 0;
+  const layers = (option('via') ?? 'engine').split(',').map((name) => name.trim()) as Layer[];
+  for (const layer of layers) if (!LAYERS.includes(layer)) throw new Error(`unknown layer "${layer}" (one of: ${LAYERS.join(', ')})`);
+  const timeoutMs = option('timeout') ? Number(option('timeout')) * 1000 : undefined;
+  const all: CaseRun[] = [];
   const started = Date.now();
-  const runs = await runJobs(jobs, {
-    workers: Number(option('workers') ?? 2),
-    timeoutMs: option('timeout') ? Number(option('timeout')) * 1000 : undefined,
-    onRun: (result: CaseRun) => {
-      seen++;
-      if (!quiet && PROBLEMS.includes(result.verdict)) console.log(`${result.verdict.toUpperCase()} ${result.tool} ${result.caseId}: ${result.detail ?? ''}`.slice(0, 300));
-      if (seen % 500 === 0) console.log(`… ${seen}/${total} cases, ${Math.round((Date.now() - started) / 1000)} s`);
-    },
-  });
-  const added = record(runs, { testedBy });
-  const counts: Record<string, number> = {};
-  for (const result of runs) counts[result.verdict] = (counts[result.verdict] ?? 0) + 1;
-  console.log(`\n${runs.length} cases on ${new Set(runs.map((r) => r.tool)).size} tools in ${Math.round((Date.now() - started) / 1000)} s: ${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')}`);
-  console.log(`${added.length} new findings; see test/probe/REPORT.md`);
-  if (flag('check') && runs.some((result) => PROBLEMS.includes(result.verdict))) process.exitCode = 1;
+  let seen = 0;
+  const onRun = (result: CaseRun) => {
+    seen++;
+    all.push(result);
+    if (!quiet && PROBLEMS.includes(result.verdict)) console.log(`${result.verdict.toUpperCase()} [${result.layer}] ${result.tool} ${result.caseId}: ${result.detail ?? ''}`.slice(0, 300));
+    if (seen % 500 === 0) console.log(`… ${seen} cases, ${Math.round((Date.now() - started) / 1000)} s`);
+  };
+  // The engine runs first; what it skips (a missing capability) is not retried on the other layers.
+  const skip = new Set<string>();
+  for (const layer of LAYERS.filter((name) => layers.includes(name))) {
+    const layerStart = Date.now();
+    const layerJobs = layer === 'engine' ? jobs : jobs.map((job) => sample(job, Number(option('sample') ?? 6)));
+    console.log(`${layer}: ${layerJobs.reduce((sum, job) => sum + job.cases.length, 0)} cases on ${layerJobs.length} tools`);
+    if (layer === 'engine') {
+      await runJobs(layerJobs, { workers: Number(option('workers') ?? 2), timeoutMs, onRun });
+      for (const result of all) if (result.layer === 'engine' && result.verdict === 'skipped') skip.add(caseKey(result.tool, result.origin, result.caseId));
+    } else if (layer === 'cli' || layer === 'mcp') {
+      await runViaAdapter(layer, layerJobs, { concurrency: layer === 'cli' ? Number(option('workers') ?? 2) : 1, timeoutMs, skip, onRun });
+    } else if (layer === 'page') {
+      await runViaPage(layerJobs, { port: Number(option('port') ?? 4620), timeoutMs, skip, onRun });
+    } else {
+      await runViaBrowser(layer, layerJobs, { port: Number(option('port') ?? 4620), timeoutMs, skip, onRun });
+    }
+    console.log(`${layer} done in ${Math.round((Date.now() - layerStart) / 1000)} s`);
+  }
+  const added = record(all, { testedBy });
+  for (const layer of layers) {
+    const counts: Record<string, number> = {};
+    for (const result of all.filter((r) => r.layer === layer)) counts[result.verdict] = (counts[result.verdict] ?? 0) + 1;
+    console.log(`${layer}: ${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')}`);
+  }
+  console.log(`${added.length} new findings in ${Math.round((Date.now() - started) / 1000)} s; see test/probe/REPORT.md`);
+  if (flag('check') && all.some((result) => PROBLEMS.includes(result.verdict))) process.exitCode = 1;
 }
 
 switch (command) {
@@ -89,6 +131,17 @@ switch (command) {
       }
     }
     await run(files.map(({ id, file }) => ({ tool: id, origin: 'cases', cases: file.cases })), Object.fromEntries(files.map(({ id, file }) => [id, file.testedBy])));
+    break;
+  }
+  case 'examples': {
+    // Worked examples that go online are left out: the network is off while probing. Of an example with
+    // a second step (`then`), the first step runs.
+    const jobs = chosen().map((id): Job => ({
+      tool: id,
+      origin: 'examples',
+      cases: (examples[id] ?? []).flatMap((example, index) => (online(getTool(id)!, example.args) ? [] : [{ id: `example-${index + 1}`, kind: 'normal' as const, title: example.title ?? `worked example ${index + 1}`, args: example.args, expect: example.expect }])),
+    })).filter((job) => job.cases.length);
+    await run(jobs);
     break;
   }
   case 'list': {

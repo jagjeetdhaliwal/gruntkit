@@ -34,8 +34,8 @@ async function fixture(name: string, platform: Platform): Promise<FileData> {
 function buildFile(spec: FileSpec): FileData {
   let bytes: Uint8Array;
   if (spec.text !== undefined) bytes = new TextEncoder().encode(spec.text);
-  else if (spec.base64 !== undefined) bytes = new Uint8Array(Buffer.from(spec.base64, 'base64'));
-  else if (spec.hex !== undefined) bytes = new Uint8Array(Buffer.from(spec.hex.replace(/\s+/g, ''), 'hex'));
+  else if (spec.base64 !== undefined) bytes = Uint8Array.from(atob(spec.base64), (ch) => ch.charCodeAt(0));
+  else if (spec.hex !== undefined) bytes = Uint8Array.from(spec.hex.replace(/\s+/g, '').match(/../g) ?? [], (pair) => parseInt(pair, 16));
   else if (spec.random !== undefined) {
     const next = seeded(spec.seed);
     bytes = Uint8Array.from({ length: spec.random }, () => Math.floor(next() * 256));
