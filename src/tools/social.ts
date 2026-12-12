@@ -16,7 +16,7 @@ export const socialTools: Tool[] = [
     description: 'Work out a post\'s or account\'s engagement rate from likes, comments, shares and saves, by followers, reach or impressions, averaged over several posts.',
     keywords: ['engagement rate', 'instagram engagement', 'influencer engagement', 'er calculator', 'tiktok engagement'] }),
   defineTool(quoteCard, { id: 'quote-card-maker', name: 'Quote Card Maker', category: 'social',
-    description: 'Set a quotation on a share-ready PNG card, sized to fit, with the author, a large quote mark and your handle, square, portrait, story or landscape.',
+    description: 'Set a quotation in Latin script on a share-ready PNG card, sized to fit, with the author, a large quote mark and your handle, square, portrait, story or landscape.',
     keywords: ['quote image', 'quote maker', 'quote card', 'instagram quote', 'quote generator'] }),
   defineTool(carousel, { id: 'carousel-maker', name: 'Text Carousel Maker', category: 'social',
     description: 'Turn short sections of text into carousel slides: a PDF for a LinkedIn document post or PNGs for Instagram, with headings, page numbers and your handle.',

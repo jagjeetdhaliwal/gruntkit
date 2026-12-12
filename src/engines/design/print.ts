@@ -114,10 +114,10 @@ export function drawCanvas(surface: Surface, sheet: Sheet, scale = 1): void {
 export const MM = 72 / 25.4;
 export const trimmed = (value: unknown) => String(value ?? '').replace(/\r\n?/g, '\n').trim();
 
-export async function start(family: FontFamily, texts: string[]): Promise<{ doc: PDFDocument; fonts: FontSet }> {
+export async function start(family: FontFamily, texts: string[], fontsName?: string): Promise<{ doc: PDFDocument; fonts: FontSet }> {
   const doc = await newPdf();
   const fonts = embedFamily(doc, family);
-  assertWinAnsi(fonts.regular, texts.join('\n'), 'text');
+  assertWinAnsi(fonts.regular, texts.join('\n'), 'text', true, fontsName);
   return { doc, fonts };
 }
 

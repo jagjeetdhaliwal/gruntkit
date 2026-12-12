@@ -21,7 +21,7 @@ export const quoteCard: Engine = {
   id: 'quote-card',
   outputsFiles: true,
   params: {
-    quote: { type: 'text', description: 'The quotation, without quotation marks.', required: true },
+    quote: { type: 'text', description: 'The quotation, without quotation marks. Latin script only (the Windows-1252 set): the typefaces cannot draw Greek, Cyrillic, CJK, Hebrew, Arabic or emoji.', required: true },
     author: { type: 'string', description: 'Who said it.', default: '' },
     source: { type: 'string', description: 'Where it is from (a book, talk or year), shown under the author.', default: '' },
     size: { type: 'enum', values: Object.keys(CARD_SIZES), description: 'square 1080x1080, portrait 1080x1350, story 1080x1920, landscape 1200x675.', default: 'square' },
@@ -36,7 +36,7 @@ export const quoteCard: Engine = {
     if (!quote) throw new ToolError('Give the quotation');
     const [author, source, handle] = [trimmed(args.author), trimmed(args.source), trimmed(args.handle)];
     const family = args.font as FontFamily;
-    const { fonts } = await start(family, [quote, author, source, handle, '“—']);
+    const { fonts } = await start(family, [quote, author, source, handle, '“—'], 'the card\'s Times, Helvetica and Courier typefaces');
     const [width, height] = CARD_SIZES[args.size]!;
     const [bg, fg, accent] = [hex(args.background, 'background'), hex(args.color, 'color'), hex(args.accent, 'accent')];
     const s = new Sheet(fonts, family);
