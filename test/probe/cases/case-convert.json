@@ -1,0 +1,170 @@
+{
+ "tool": "case-convert",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Same engine as the single-style tools (camel-case etc.).",
+ "cases": [
+  {
+   "id": "n-lower",
+   "kind": "normal",
+   "title": "to lower",
+   "args": {
+    "input": "Hello WORLD",
+    "to": "lower"
+   },
+   "expect": {
+    "text": "hello world"
+   },
+   "source": "Python str.lower()"
+  },
+  {
+   "id": "n-upper",
+   "kind": "normal",
+   "title": "to upper",
+   "args": {
+    "input": "straße",
+    "to": "upper"
+   },
+   "expect": {
+    "text": "STRASSE"
+   },
+   "source": "Python str.upper()"
+  },
+  {
+   "id": "n-camel",
+   "kind": "normal",
+   "title": "to camel",
+   "args": {
+    "input": "XMLHttpRequest id",
+    "to": "camel"
+   },
+   "expect": {
+    "text": "xmlHttpRequestId"
+   },
+   "source": "lodash-es 4 (camelCase/snakeCase/kebabCase/upperFirst) on the same input"
+  },
+  {
+   "id": "n-kebab",
+   "kind": "normal",
+   "title": "to kebab",
+   "args": {
+    "input": "getHTTPResponseCode",
+    "to": "kebab"
+   },
+   "expect": {
+    "text": "get-http-response-code"
+   },
+   "source": "lodash-es 4 (camelCase/snakeCase/kebabCase/upperFirst) on the same input"
+  },
+  {
+   "id": "n-constant",
+   "kind": "normal",
+   "title": "to constant",
+   "args": {
+    "input": "Crème brûlée",
+    "to": "constant"
+   },
+   "expect": {
+    "text": "CREME_BRULEE"
+   },
+   "source": "lodash-es 4 (camelCase/snakeCase/kebabCase/upperFirst) on the same input"
+  },
+  {
+   "id": "n-title",
+   "kind": "normal",
+   "title": "to title",
+   "args": {
+    "input": "the quick_brown-fox",
+    "to": "title"
+   },
+   "expect": {
+    "text": "The Quick Brown Fox"
+   },
+   "source": "lodash startCase"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input to pascal",
+   "args": {
+    "input": "",
+    "to": "pascal"
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "no words"
+  },
+  {
+   "id": "e-digits",
+   "kind": "edge",
+   "title": "digits next to capitals",
+   "args": {
+    "input": "version2Update",
+    "to": "snake"
+   },
+   "expect": {
+    "text": "version2_update"
+   },
+   "source": "lodash snakeCase gives version_2_update; the description splits only at camelCase boundaries"
+  },
+  {
+   "id": "e-kana",
+   "kind": "edge",
+   "title": "Japanese voiced kana keep their voicing mark",
+   "args": {
+    "input": "がっこう",
+    "to": "snake"
+   },
+   "expect": {
+    "text": "がっこう"
+   },
+   "source": "U+3099 is not an accent; がっこう is not かっこう"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "right-to-left words",
+   "args": {
+    "input": "שלום עולם",
+    "to": "kebab"
+   },
+   "expect": {
+    "text": "שלום-עולם"
+   },
+   "source": "lodash kebabCase"
+  },
+  {
+   "id": "b-bad-to",
+   "kind": "breaking",
+   "title": "an unknown target style",
+   "args": {
+    "input": "x",
+    "to": "sponge"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-missing-to",
+   "kind": "breaking",
+   "title": "no target style",
+   "args": {
+    "input": "x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-caps",
+   "kind": "breaking",
+   "title": "100,000 capitals with no separator",
+   "args": {
+    "input": {
+     "repeat": "A",
+     "times": 100000
+    },
+    "to": "camel"
+   },
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,162 @@
+{
+ "tool": "sentence-counter",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Only ., !, ? and … end sentences, as documented; CJK 。！？ and the Arabic question mark ؟ do not, so Chinese or Japanese text counts as one sentence (e-cjk records the documented behaviour, not a bug).",
+ "cases": [
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "three sentences",
+   "args": {
+    "input": "Hello world. How are you? I am fine!"
+   },
+   "expect": {
+    "text": "3",
+    "data": {
+     "sentences": 3,
+     "words": 8
+    }
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch"
+  },
+  {
+   "id": "n-decimal",
+   "kind": "normal",
+   "title": "a decimal is not a sentence end",
+   "args": {
+    "input": "Pi is 3.14 today. Yes."
+   },
+   "expect": {
+    "text": "2"
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch"
+  },
+  {
+   "id": "n-abbrev",
+   "kind": "normal",
+   "title": "an abbreviation followed by a space is (documented)",
+   "args": {
+    "input": "See e.g. this example. Done."
+   },
+   "expect": {
+    "text": "3"
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch"
+  },
+  {
+   "id": "n-unterminated",
+   "kind": "normal",
+   "title": "a final sentence without a full stop",
+   "args": {
+    "input": "First one. second one"
+   },
+   "expect": {
+    "text": "2"
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch"
+  },
+  {
+   "id": "e-quotes",
+   "kind": "edge",
+   "title": "closing quotes and brackets, ellipsis, ?!",
+   "args": {
+    "input": "Really?! \"Yes.\" (Done.) Wait… what"
+   },
+   "expect": {
+    "text": "5"
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "0"
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch"
+  },
+  {
+   "id": "e-only-punct",
+   "kind": "edge",
+   "title": "punctuation only",
+   "args": {
+    "input": "... ?! …"
+   },
+   "expect": {
+    "text": "0"
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch; no letters or digits"
+  },
+  {
+   "id": "e-no-space",
+   "kind": "edge",
+   "title": "no space after the full stop",
+   "args": {
+    "input": "Hello.World"
+   },
+   "expect": {
+    "text": "1"
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch"
+  },
+  {
+   "id": "e-newlines",
+   "kind": "edge",
+   "title": "sentences ending at CRLF and lone CR",
+   "args": {
+    "input": "One.\r\nTwo!\rThree?"
+   },
+   "expect": {
+    "text": "3"
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch"
+  },
+  {
+   "id": "e-cjk",
+   "kind": "edge",
+   "title": "Chinese full stops are not in the documented set",
+   "args": {
+    "input": "你好。我很好。"
+   },
+   "expect": {
+    "text": "1"
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch (。 is not one of them)"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 sentences",
+   "args": {
+    "input": {
+     "repeat": "Hi. ",
+     "times": 200000
+    }
+   },
+   "expect": {
+    "text": "200000"
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch"
+  },
+  {
+   "id": "b-dots",
+   "kind": "breaking",
+   "title": "500,000 full stops",
+   "args": {
+    "input": {
+     "repeat": ".",
+     "times": 500000
+    }
+   },
+   "expect": {
+    "text": "0"
+   },
+   "source": "the rule in the description: ., !, ? or … followed by whitespace or the end, plus a final unterminated stretch"
+  }
+ ]
+}

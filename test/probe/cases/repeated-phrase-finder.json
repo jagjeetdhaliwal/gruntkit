@@ -1,0 +1,157 @@
+{
+ "tool": "repeated-phrase-finder",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Phrases are counted for every length from minWords to maxWords; 150,000 distinct words with maxWords 20 took 10 s on the laptop, so long inputs with maxWords 20 come close to the time limit (b-huge).",
+ "cases": [
+  {
+   "id": "n-fox",
+   "kind": "normal",
+   "title": "longer phrase covers its parts",
+   "args": {
+    "input": "the quick brown fox. the quick brown fox. the quick dog."
+   },
+   "expect": {
+    "text": "3x the quick\n2x the quick brown fox"
+   },
+   "source": "by hand: \"quick brown\", \"brown fox\", \"the quick brown\", \"quick brown fox\" each 2x and covered by the 4-word phrase"
+  },
+  {
+   "id": "n-minwords-1",
+   "kind": "normal",
+   "title": "single words allowed",
+   "args": {
+    "input": "a b a b",
+    "minWords": 1
+   },
+   "expect": {
+    "text": "2x a b"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-case",
+   "kind": "normal",
+   "title": "case folded",
+   "args": {
+    "input": "Hello World. hello world."
+   },
+   "expect": {
+    "text": "2x hello world"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-case-sensitive",
+   "kind": "edge",
+   "title": "case-sensitive",
+   "args": {
+    "input": "Hello World. hello world.",
+    "caseSensitive": true
+   },
+   "expect": {
+    "text": "No repeated phrases found."
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-blank-line",
+   "kind": "edge",
+   "title": "a phrase does not run across a blank line",
+   "args": {
+    "input": "red\n\nfox and red fox"
+   },
+   "expect": {
+    "text": "No repeated phrases found."
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-crlf-blank",
+   "kind": "edge",
+   "title": "a CRLF blank line also stops phrases",
+   "args": {
+    "input": "red\r\n\r\nfox and red fox"
+   },
+   "expect": {
+    "text": "No repeated phrases found."
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew phrase",
+   "args": {
+    "input": "שלום עולם, שלום עולם"
+   },
+   "expect": {
+    "text": "2x שלום עולם"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-hindi",
+   "kind": "edge",
+   "title": "a repeated Hindi phrase",
+   "args": {
+    "input": "मेरा नाम राम है। मेरा नाम राम है।"
+   },
+   "expect": {
+    "text": "2x मेरा नाम राम है"
+   },
+   "source": "by hand; the danda । ends a sentence-like segment or not, the phrase is the same"
+  },
+  {
+   "id": "e-min-count",
+   "kind": "edge",
+   "title": "min count 3",
+   "args": {
+    "input": "a b. a b. a b. c d. c d.",
+    "minCount": 3
+   },
+   "expect": {
+    "text": "3x a b"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-max-lt-min",
+   "kind": "breaking",
+   "title": "max words below min words",
+   "args": {
+    "input": "a b",
+    "minWords": 4,
+    "maxWords": 2
+   },
+   "expect": {
+    "error": "maxWords"
+   }
+  },
+  {
+   "id": "b-min-count-1",
+   "kind": "breaking",
+   "title": "min count 1",
+   "args": {
+    "input": "a b",
+    "minCount": 1
+   },
+   "expect": {
+    "error": "minCount"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "300,000 words, phrases up to 20 words",
+   "args": {
+    "input": {
+     "repeat": "alpha beta gamma delta epsilon ",
+     "times": 60000
+    },
+    "maxWords": 20
+   },
+   "outcome": "ok"
+  }
+ ]
+}

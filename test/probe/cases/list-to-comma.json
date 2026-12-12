@@ -1,0 +1,162 @@
+{
+ "tool": "list-to-comma",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "CRLF, lone CR, a blank line and spaces",
+   "args": {
+    "input": "apple\r\nbanana\r\n\r\n cherry \rdate\n"
+   },
+   "expect": {
+    "text": "apple, banana, cherry, date",
+    "data": {
+     "items": 4
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-quoted",
+   "kind": "normal",
+   "title": "double quotes, inner quotes doubled",
+   "args": {
+    "input": "it's\nsay \"hi\"",
+    "quote": "double"
+   },
+   "expect": {
+    "text": "\"it's\", \"say \"\"hi\"\"\""
+   },
+   "source": "Python csv.writer(quoting=QUOTE_ALL) gives the same fields"
+  },
+  {
+   "id": "n-unique",
+   "kind": "normal",
+   "title": "semicolon, repeats dropped",
+   "args": {
+    "input": "a\na\nb",
+    "unique": true,
+    "separator": ";"
+   },
+   "expect": {
+    "text": "a;b"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-backtick",
+   "kind": "normal",
+   "title": "backtick quoting",
+   "args": {
+    "input": "x\ny`z",
+    "quote": "backtick",
+    "separator": ","
+   },
+   "expect": {
+    "text": "`x`,`y``z`"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-newline-sep",
+   "kind": "edge",
+   "title": "\\n as the separator",
+   "args": {
+    "input": "a\nb",
+    "separator": "\\n"
+   },
+   "expect": {
+    "text": "a\nb"
+   },
+   "source": "description: \\t and \\n escapes"
+  },
+  {
+   "id": "e-no-trim",
+   "kind": "edge",
+   "title": "no trimming, blanks kept",
+   "args": {
+    "input": " a \n\n b ",
+    "trim": false,
+    "skipEmpty": false
+   },
+   "expect": {
+    "text": " a , ,  b ",
+    "data": {
+     "items": 3
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "items": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "emoji and right-to-left items",
+   "args": {
+    "input": "👍🏽\nשלום\n🇯🇵"
+   },
+   "expect": {
+    "text": "👍🏽, שלום, 🇯🇵"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unique-case",
+   "kind": "edge",
+   "title": "unique is exact: \"A\" and \"a\" both stay",
+   "args": {
+    "input": "A\na",
+    "unique": true
+   },
+   "expect": {
+    "text": "A, a"
+   },
+   "source": "description: repeated item"
+  },
+  {
+   "id": "b-empty-sep",
+   "kind": "breaking",
+   "title": "empty separator",
+   "args": {
+    "input": "a\nb",
+    "separator": ""
+   },
+   "expect": {
+    "error": "separator"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 lines",
+   "args": {
+    "input": {
+     "repeat": "x\n",
+     "times": 200000
+    }
+   },
+   "expect": {
+    "data": {
+     "items": 200000
+    }
+   },
+   "source": "by hand"
+  }
+ ]
+}

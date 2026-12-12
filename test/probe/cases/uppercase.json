@@ -1,0 +1,161 @@
+{
+ "tool": "uppercase",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Upper/lower are locale-independent Unicode full case mappings; checked against Python 3.12, which agrees with JavaScript on every case here, including the Greek final sigma.",
+ "cases": [
+  {
+   "id": "n-ascii",
+   "kind": "normal",
+   "title": "plain sentence",
+   "args": {
+    "input": "Hello, World 42!"
+   },
+   "expect": {
+    "text": "HELLO, WORLD 42!"
+   },
+   "source": "Python 3.12 str.upper()"
+  },
+  {
+   "id": "n-german",
+   "kind": "normal",
+   "title": "German sharp s and umlauts",
+   "args": {
+    "input": "Straße über Ölfeld"
+   },
+   "expect": {
+    "text": "STRASSE ÜBER ÖLFELD"
+   },
+   "source": "Python 3.12 str.upper()"
+  },
+  {
+   "id": "n-greek",
+   "kind": "normal",
+   "title": "Greek with final sigma",
+   "args": {
+    "input": "ΟΔΟΣ ΚΑΛΟΣ οδος"
+   },
+   "expect": {
+    "text": "ΟΔΟΣ ΚΑΛΟΣ ΟΔΟΣ"
+   },
+   "source": "Python 3.12 str.upper()"
+  },
+  {
+   "id": "n-mixed",
+   "kind": "normal",
+   "title": "mixed punctuation kept as it is",
+   "args": {
+    "input": "camelCase_snake-kebab.dot/Path"
+   },
+   "expect": {
+    "text": "CAMELCASE_SNAKE-KEBAB.DOT/PATH"
+   },
+   "source": "Python 3.12 str.upper()"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "Python 3.12 str.upper()"
+  },
+  {
+   "id": "e-turkish",
+   "kind": "edge",
+   "title": "Turkish dotted capital I and dotless i (locale-free mapping)",
+   "args": {
+    "input": "İstanbul ıi"
+   },
+   "expect": {
+    "text": "İSTANBUL II"
+   },
+   "source": "Python 3.12 str.upper()"
+  },
+  {
+   "id": "e-digraph",
+   "kind": "edge",
+   "title": "titlecase digraph and ligature",
+   "args": {
+    "input": "ǅemal ﬁne ŉ"
+   },
+   "expect": {
+    "text": "ǄEMAL FINE ʼN"
+   },
+   "source": "Python 3.12 str.upper()"
+  },
+  {
+   "id": "e-graphemes",
+   "kind": "edge",
+   "title": "emoji, flags and keycaps stay as they are",
+   "args": {
+    "input": "x 👩🏽‍💻 🇫🇷 1️⃣ é"
+   },
+   "expect": {
+    "text": "X 👩🏽‍💻 🇫🇷 1️⃣ É"
+   },
+   "source": "Python 3.12 str.upper()"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF, lone CR, NBSP and a BOM are left alone",
+   "args": {
+    "input": "﻿a\r\nb\rc d"
+   },
+   "expect": {
+    "text": "﻿A\r\nB\rC D"
+   },
+   "source": "Python 3.12 str.upper()"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "right-to-left text and Arabic digits",
+   "args": {
+    "input": "שלום Ab ١٢٣"
+   },
+   "expect": {
+    "text": "שלום AB ١٢٣"
+   },
+   "source": "Python 3.12 str.upper()"
+  },
+  {
+   "id": "e-deseret",
+   "kind": "edge",
+   "title": "letters outside the BMP",
+   "args": {
+    "input": "𐐀𐐨 Ꭰꭰ"
+   },
+   "expect": {
+    "text": "𐐀𐐀 ᎠᎠ"
+   },
+   "source": "Python 3.12 str.upper()"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a 1 MB input",
+   "args": {
+    "input": {
+     "repeat": "Ab ",
+     "times": 350000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate in the input",
+   "args": {
+    "input": "a\ud800b"
+   },
+   "outcome": "either"
+  }
+ ]
+}

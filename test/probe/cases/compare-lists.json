@@ -1,0 +1,223 @@
+{
+ "tool": "compare-lists",
+ "testedBy": "text tester (agent), part 2",
+ "updated": "2026-12-12",
+ "notes": "Case is ignored with toLowerCase, not case folding, so Straße and STRASSE differ (e-sharp-s, low); no Unicode normalisation, so NFC and NFD forms of the same word differ (e-nfd, low).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "case and spacing ignored, repeats collapsed",
+   "args": {
+    "a": "Apple\nbanana\ncherry\napple",
+    "b": "BANANA\ndate\ncherry "
+   },
+   "expect": {
+    "data": {
+     "onlyA": [
+      "Apple"
+     ],
+     "onlyB": [
+      "date"
+     ],
+     "both": [
+      "banana",
+      "cherry"
+     ],
+     "counts": {
+      "a": 3,
+      "b": 3
+     }
+    }
+   },
+   "source": "Python sets of str.strip().lower()"
+  },
+  {
+   "id": "n-case-sensitive",
+   "kind": "normal",
+   "title": "case-sensitive",
+   "args": {
+    "a": "Apple\nbanana",
+    "b": "apple\nbanana",
+    "caseSensitive": true
+   },
+   "expect": {
+    "data": {
+     "onlyA": [
+      "Apple"
+     ],
+     "onlyB": [
+      "apple"
+     ],
+     "both": [
+      "banana"
+     ]
+    }
+   },
+   "source": "Python sets"
+  },
+  {
+   "id": "n-either",
+   "kind": "normal",
+   "title": "the union, commas or lines",
+   "args": {
+    "a": "a,b, c",
+    "b": "c\nd",
+    "separator": "lines-or-commas",
+    "show": "either"
+   },
+   "expect": {
+    "text": "a\nb\nc\nd"
+   },
+   "source": "Python set union in first-seen order"
+  },
+  {
+   "id": "n-only-b",
+   "kind": "normal",
+   "title": "only in B",
+   "args": {
+    "a": "x\ny",
+    "b": "y\nz\nw",
+    "show": "only-b"
+   },
+   "expect": {
+    "text": "z\nw"
+   },
+   "source": "Python set difference"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "two empty lists",
+   "args": {
+    "a": "",
+    "b": ""
+   },
+   "expect": {
+    "data": {
+     "counts": {
+      "a": 0,
+      "b": 0,
+      "both": 0
+     }
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF in one list, LF in the other",
+   "args": {
+    "a": "one\r\ntwo\r\n",
+    "b": "two\nthree",
+    "show": "both"
+   },
+   "expect": {
+    "text": "two"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-no-trim",
+   "kind": "edge",
+   "title": "trim off keeps \" a\" apart from \"a\"",
+   "args": {
+    "a": " a",
+    "b": "a",
+    "trim": false,
+    "show": "both"
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-nfd",
+   "kind": "edge",
+   "title": "precomposed and decomposed café are the same item",
+   "args": {
+    "a": "café",
+    "b": "café",
+    "show": "both"
+   },
+   "expect": {
+    "data": {
+     "counts": {
+      "both": 1
+     }
+    }
+   },
+   "source": "canonical equivalence; they look identical"
+  },
+  {
+   "id": "e-sharp-s",
+   "kind": "edge",
+   "title": "ignoring case, Straße and STRASSE are the same",
+   "args": {
+    "a": "Straße",
+    "b": "STRASSE",
+    "show": "both"
+   },
+   "expect": {
+    "data": {
+     "counts": {
+      "both": 1
+     }
+    }
+   },
+   "source": "Unicode full case folding: Python 'Straße'.casefold() == 'STRASSE'.casefold()"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew items",
+   "args": {
+    "a": "שלום\nעולם",
+    "b": "עולם",
+    "show": "only-a"
+   },
+   "expect": {
+    "text": "שלום"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 items each",
+   "args": {
+    "a": {
+     "repeat": "apple\n",
+     "times": 100000
+    },
+    "b": {
+     "repeat": "pear\n",
+     "times": 100000
+    }
+   },
+   "expect": {
+    "data": {
+     "counts": {
+      "a": 1,
+      "b": 1,
+      "both": 0
+     }
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-bad-show",
+   "kind": "breaking",
+   "title": "unknown show value",
+   "args": {
+    "a": "a",
+    "b": "b",
+    "show": "xor"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
