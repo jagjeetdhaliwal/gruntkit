@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { userRegExp } from '../patterns.ts';
 import { wholeNumber } from './util.ts';
 
 const MAX_MATCHES = 10_000;
@@ -7,11 +8,7 @@ function compile(pattern: string, flags: string, forceGlobal = false): RegExp {
   if (pattern === '') throw new ToolError('pattern is empty; pass a regular expression such as \\d+');
   if (!/^[dgimsuvy]*$/.test(flags)) throw new ToolError(`flags "${flags}" has an unknown flag; JavaScript accepts d g i m s u v y`);
   const all = forceGlobal && !flags.includes('g') ? `${flags}g` : flags;
-  try {
-    return new RegExp(pattern, all);
-  } catch (error) {
-    throw new ToolError(`pattern is not a valid JavaScript regular expression: ${(error as Error).message}`);
-  }
+  return userRegExp(pattern, all, '"pattern"');
 }
 
 function collect(regex: RegExp, input: string): RegExpExecArray[] {
@@ -90,7 +87,7 @@ export const regexSplit: Engine = {
     wholeNumber(limit, 'limit', 0, 1_000_000);
     const regex = compile(pattern, flags);
     // String.split also returns captured groups; count them so only the pieces are kept.
-    const groupCount = new RegExp(`${regex.source}|`, regex.flags.replace(/[gy]/g, '')).exec('')!.length - 1;
+    const groupCount = userRegExp(`${regex.source}|`, regex.flags.replace(/[gy]/g, ''), '"pattern"').exec('')!.length - 1;
     let parts = (input as string).split(regex).filter((_, i) => i % (groupCount + 1) === 0) as string[];
     if (dropEmpty) parts = parts.filter((part) => part !== '');
     if (limit > 0) parts = parts.slice(0, limit);

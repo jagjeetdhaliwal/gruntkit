@@ -4,7 +4,8 @@ import { zipSync, type Zippable } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { describeSize, splitName, wholeNumber } from '../files/util.ts';
 import { archiveKind, readArchive, type ArchiveItem } from './libarchive.ts';
-import { flatNames, globToRegExp, safePath } from './tar.ts';
+import { globMatcher } from '../patterns.ts';
+import { flatNames, safePath } from './tar.ts';
 
 export const ARCHIVE_ACCEPT = ['.rar', '.7z', '.cbr', '.cb7', '.cab', '.iso', '.xar', '.lzh', '.lha', 'application/vnd.rar', 'application/x-rar-compressed', 'application/x-7z-compressed'];
 
@@ -26,9 +27,9 @@ export const archiveExtract: Engine = {
   },
   async run({ input, mode, filter }) {
     const file = input as FileData;
-    const pattern = filter ? globToRegExp(filter) : null;
-    const all = await readArchive(file, { extract: mode === 'extract', want: (path) => !pattern || pattern.test(path) });
-    const chosen = pattern ? all.filter((i) => pattern.test(i.path)) : all;
+    const pattern = filter ? globMatcher(filter) : null;
+    const all = await readArchive(file, { extract: mode === 'extract', want: (path) => !pattern || pattern(path) });
+    const chosen = pattern ? all.filter((i) => pattern(i.path)) : all;
     if (pattern && chosen.length === 0) throw new ToolError(`No entry matches "${filter}"`);
     const head = summary(file, chosen);
     const kind = archiveKind(file.bytes);

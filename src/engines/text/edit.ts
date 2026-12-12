@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { userRegExp } from '../patterns.ts';
 import { joinLines, splitLines, wholeNumber } from './shared.ts';
 
 export const findReplace: Engine = {
@@ -16,12 +17,7 @@ export const findReplace: Engine = {
     if (find === '') throw new ToolError('"find" is empty; pass the text or pattern to look for');
     let source: string = regex ? find : find.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
     if (wholeWord) source = `(?<![\\p{L}\\p{N}_])(?:${source})(?![\\p{L}\\p{N}_])`;
-    let pattern: RegExp;
-    try {
-      pattern = new RegExp(source, `gmu${caseSensitive ? '' : 'i'}`);
-    } catch (error) {
-      throw new ToolError(`"find" is not a valid regular expression: ${(error as Error).message}`);
-    }
+    const pattern = userRegExp(source, `gmu${caseSensitive ? '' : 'i'}`, '"find"');
     const matches = [...(input as string).matchAll(pattern)].length;
     const target = firstOnly ? new RegExp(source, pattern.flags.replace('g', '')) : pattern;
     // In regex mode the replacement string keeps its $-references; otherwise it is inserted as written.

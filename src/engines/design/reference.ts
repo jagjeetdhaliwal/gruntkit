@@ -173,6 +173,28 @@ const describe = (x: Role) => [
   x.context ? `  Must sit inside: ${x.context}` : '',
 ].filter(Boolean).join('\n');
 
+// The query is the caller's text, so it is matched as plain text rather than built into a regular expression.
+/** Whether `html` names the element `<tag ...>` or `<tag>`. */
+function hasTag(html: string, tag: string): boolean {
+  const open = `<${tag}`;
+  for (let at = html.indexOf(open); at >= 0; at = html.indexOf(open, at + 1)) {
+    if (/[\s>]/.test(html[at + open.length] ?? '')) return true;
+  }
+  return false;
+}
+
+/** Whether `text` holds `term` (or its plural with "s") as a whole word, as /\bterms?\b/ would find it. */
+function hasWord(text: string, term: string): boolean {
+  if (!term) return false;
+  const wordChar = (i: number) => /\w/.test(text[i] ?? '');
+  const boundary = (i: number) => wordChar(i - 1) !== wordChar(i);
+  for (let at = text.indexOf(term); at >= 0; at = text.indexOf(term, at + 1)) {
+    const end = at + term.length;
+    if (boundary(at) && (boundary(end) || (text[end] === 's' && boundary(end + 1)))) return true;
+  }
+  return false;
+}
+
 export const ariaRoles: Engine = {
   id: 'aria-roles',
   params: {
@@ -184,11 +206,11 @@ export const ariaRoles: Engine = {
     let list = ROLES.filter((x) => kind === 'all' || x.kind === kind);
     if (query) {
       const exact = list.filter((x) => x.role === query);
-      const element = list.filter((x) => x.html && new RegExp(`<${query}[\\s>]`).test(x.html));
-      const pattern = new RegExp(`\\b${query.replace(/[^a-z0-9 ]/g, '')}s?\\b`);
-      const word = list.filter((x) => !exact.includes(x) && !element.includes(x) && (pattern.test(x.role) || pattern.test(x.about.toLowerCase())));
+      const element = list.filter((x) => x.html && hasTag(x.html, query));
+      const term = query.replace(/[^a-z0-9 ]/g, '');
+      const word = list.filter((x) => !exact.includes(x) && !element.includes(x) && (hasWord(x.role, term) || hasWord(x.about.toLowerCase(), term)));
       list = [...exact, ...element.filter((x) => !exact.includes(x)), ...word];
-      if (!list.length) throw new ToolError(`No ARIA role matches "${input}"`);
+      if (!list.length) throw new ToolError(`No ARIA role matches "${String(input).length > 80 ? `${String(input).slice(0, 80)}…` : input}"`);
     }
     const text = query
       ? list.map(describe).join('\n\n')

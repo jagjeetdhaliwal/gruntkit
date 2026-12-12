@@ -1,5 +1,6 @@
 import { inflateSync, zipSync, type Zippable } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { globMatcher } from '../patterns.ts';
 import { crc32, describeSize, formatBytes, splitName, wholeNumber } from './util.ts';
 
 // ZIP reading follows the PKWARE APPNOTE: the central directory at the end of
@@ -147,12 +148,6 @@ export function readZipEntry(bytes: Uint8Array, entry: ZipEntry): Uint8Array {
   return content;
 }
 
-/** `*` matches any run of characters (including "/"), `?` matches one; the whole path must match. */
-function globToRegExp(glob: string): RegExp {
-  const body = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*').replaceAll('?', '.');
-  return new RegExp(`^${body}$`, 's');
-}
-
 const MAX_EXTRACT_BYTES = 1024 ** 3;
 const ZIP_ACCEPT = ['.zip', 'application/zip'] as const;
 
@@ -167,8 +162,8 @@ export const zipRead: Engine = {
   run({ input, filter, mode }) {
     const archive = input as FileData;
     const all = readZipDirectory(archive.bytes);
-    const pattern = filter === '' ? null : globToRegExp(filter);
-    const matched = pattern ? all.filter((entry) => pattern.test(entry.path)) : all;
+    const pattern = filter === '' ? null : globMatcher(filter);
+    const matched = pattern ? all.filter((entry) => pattern(entry.path)) : all;
     const files = matched.filter((entry) => !entry.directory);
     if (pattern && matched.length === 0) throw new ToolError(`No entry matches "${filter}". The archive holds ${all.length} ${all.length === 1 ? 'entry' : 'entries'}; list it with zip-browser to see their paths`);
     const totalSize = files.reduce((sum, entry) => sum + entry.size, 0);
