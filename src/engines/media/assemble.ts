@@ -45,7 +45,18 @@ export async function picture(platform: Platform, file: FileData, index: number)
   const info = await probe(platform, file);
   const ext = info.video ? IMAGE_EXT[info.video.codec] : undefined;
   if (!info.video || !ext) throw new ToolError(`${file.name} is not a picture FFmpeg can loop; use PNG, JPEG, WebP, BMP or GIF`);
-  return { file, name: `in${index}.${ext}`, width: info.video.displayWidth, height: info.video.displayHeight };
+  const pic = { file, name: `in${index}.${ext}`, width: info.video.displayWidth, height: info.video.displayHeight };
+  // The probe names a codec from the file name and the first bytes alone, so text or a broken
+  // file can pass it with no size. Looped (-loop 1), a picture that never decodes makes ffmpeg
+  // wait for a frame forever, so decode one frame first and refuse the file if that fails.
+  if (!(pic.width > 0 && pic.height > 0)) throw new ToolError(`${file.name} is not a readable picture: its size could not be read; use a PNG, JPEG, WebP, BMP or GIF`);
+  try {
+    await ffmpeg(platform, [{ name: pic.name, bytes: file.bytes }], [[...input(pic.name), '-frames:v', '1', '-f', 'null', '-']]);
+  } catch (error) {
+    if (error instanceof ToolError) throw new ToolError(`${file.name} is not a readable picture: ffmpeg could not decode it (damaged, cut short or not an image); use a PNG, JPEG, WebP, BMP or GIF`);
+    throw error;
+  }
+  return pic;
 }
 
 export const loopInput = (name: string, fps: number, seconds?: number) => input(name, ['-f', 'image2', '-loop', '1', '-framerate', num(fps), ...(seconds === undefined ? [] : ['-t', num(seconds)])]);
