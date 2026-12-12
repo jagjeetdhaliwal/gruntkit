@@ -471,6 +471,13 @@ export const dataExamples: Examples = {
       source: 'Python statistics: pvariance, variance, stdev, quantiles(method="inclusive")',
     },
     {
+      title: 'numbers near the top of the double range: squares would overflow, the results do not',
+      args: { input: '1e154 1e154 -1e154' },
+      expect: { data: { mean: 3.33333333333e+153, populationStdDev: 9.42809041582e+153, sampleVariance: 1.33333333333e+308 } },
+      source: 'Python statistics with Fraction: pvariance 8/9e308, variance 4/3e308',
+    },
+    { title: 'a result beyond the double range is refused', args: { input: '1e200 -1e200' }, expect: { error: 'populationVariance, sampleVariance of these numbers are beyond the largest number a double can hold' } },
+    {
       title: 'one value has no sample variance',
       args: { input: '42' },
       expect: { data: { count: 1, mean: 42, mode: [], sampleVariance: null }, contains: ['sampleVariance: undefined'] },

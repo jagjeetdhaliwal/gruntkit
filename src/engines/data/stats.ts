@@ -29,7 +29,9 @@ function inclusive(sorted: readonly number[], p: number): number {
   const low = Math.floor(h);
   const a = sorted[low]!;
   const b = sorted[Math.min(low + 1, sorted.length - 1)]!;
-  return a + (h - low) * (b - a);
+  const t = h - low;
+  // b - a overflows when the two are near opposite ends of the double range; the weighted form does not.
+  return Number.isFinite(b - a) ? a + t * (b - a) : a * (1 - t) + b * t;
 }
 
 const formatLine = (label: string, value: unknown) => `${label}: ${Array.isArray(value) ? (value.length ? value.join(', ') : 'none') : value ?? 'undefined'}`;
@@ -43,9 +45,19 @@ export const statistics: Engine = {
     const values = parseNumbers(input);
     const sorted = [...values].sort((a, b) => a - b);
     const n = values.length;
-    const total = sum(values);
-    const mean = total / n;
-    const squares = sum(values.map((value) => (value - mean) ** 2));
+    // Work on the values divided by a power of two near the largest, so squares and sums of values near
+    // the top of the double range do not overflow on the way; a power of two changes no rounding.
+    let largest = 0;
+    for (const value of values) largest = Math.max(largest, Math.abs(value));
+    const scale = largest > 0 ? 2 ** Math.floor(Math.log2(largest)) : 1;
+    const scaled = values.map((value) => value / scale);
+    const scaledTotal = sum(scaled);
+    const scaledMean = scaledTotal / n;
+    const scaledSquares = sum(scaled.map((value) => (value - scaledMean) ** 2));
+    const total = scaledTotal * scale;
+    const mean = scaledMean * scale;
+    const variance = (divisor: number) => (scaledSquares / divisor) * scale * scale;
+    const stdDev = (divisor: number) => Math.sqrt(scaledSquares / divisor) * scale;
     const counts = new Map<number, number>();
     for (const value of sorted) counts.set(value, (counts.get(value) ?? 0) + 1);
     const top = maxOf(counts.values());
@@ -66,11 +78,15 @@ export const statistics: Engine = {
       lowerFence: round12(q1 - 1.5 * (q3 - q1)),
       upperFence: round12(q3 + 1.5 * (q3 - q1)),
       outliers: values.filter((value) => value < q1 - 1.5 * (q3 - q1) || value > q3 + 1.5 * (q3 - q1)),
-      populationVariance: round12(squares / n),
-      populationStdDev: round12(Math.sqrt(squares / n)),
-      sampleVariance: n > 1 ? round12(squares / (n - 1)) : null,
-      sampleStdDev: n > 1 ? round12(Math.sqrt(squares / (n - 1))) : null,
+      populationVariance: round12(variance(n)),
+      populationStdDev: round12(stdDev(n)),
+      sampleVariance: n > 1 ? round12(variance(n - 1)) : null,
+      sampleStdDev: n > 1 ? round12(stdDev(n - 1)) : null,
     };
+    const overflowed = Object.entries(data).filter(([, value]) => typeof value === 'number' && !Number.isFinite(value)).map(([key]) => key);
+    if (overflowed.length) {
+      throw new ToolError(`The ${overflowed.join(', ')} of these numbers ${overflowed.length === 1 ? 'is' : 'are'} beyond the largest number a double can hold (about 1.8e308); scale the numbers down (divide them by a power of ten) and scale the results back`);
+    }
     const text = Object.entries(data).map(([key, value]) => formatLine(key, value === null ? 'undefined (needs 2 or more values)' : value)).join('\n');
     return { text, data };
   },
