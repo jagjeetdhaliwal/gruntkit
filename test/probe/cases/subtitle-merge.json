@@ -1,0 +1,185 @@
+{
+ "tool": "subtitle-merge",
+ "testedBy": "audio-video tester 2 (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected texts by hand from the description.",
+ "cases": [
+  {
+   "id": "n-srt",
+   "kind": "normal",
+   "title": "two languages as SRT",
+   "args": {
+    "first": "1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n",
+    "second": "1\n00:00:01,200 --> 00:00:02,800\nBonjour\n\n2\n00:00:04,100 --> 00:00:05,200\n<i>Au revoir</i>\n",
+    "to": "srt"
+   },
+   "expect": {
+    "text": "1\n00:00:01,000 --> 00:00:03,000\nHello\n<i>Bonjour</i>\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n<i>Au revoir</i>\n",
+    "data": {
+     "first": 2,
+     "second": 2,
+     "matched": 2,
+     "unmatched": 0
+    }
+   },
+   "source": "description: the second joins the first it overlaps, in italics"
+  },
+  {
+   "id": "n-ass",
+   "kind": "normal",
+   "title": "two languages as ASS, top and bottom",
+   "args": {
+    "first": "1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n",
+    "second": "1\n00:00:01,200 --> 00:00:02,800\nBonjour\n\n2\n00:00:04,100 --> 00:00:05,200\n<i>Au revoir</i>\n"
+   },
+   "expect": {
+    "contains": [
+     "Style: Bottom,Arial,18,&H00FFFFFF",
+     ",2,10,10,10,1",
+     "Style: Top,Arial,16,&H0000FFFF",
+     ",8,10,10,10,1",
+     "Dialogue: 0,0:00:01.00,0:00:03.00,Bottom,,0,0,0,,Hello",
+     "Dialogue: 0,0:00:01.20,0:00:02.80,Top,,0,0,0,,Bonjour",
+     "Top,,0,0,0,,{\\i1}Au revoir{\\i0}"
+    ],
+    "data": {
+     "to": "ass",
+     "first": 2,
+     "second": 2
+    }
+   },
+   "source": "ASS alignment 2 is bottom centre, 8 top centre; &H0000FFFF is yellow (AABBGGRR)"
+  },
+  {
+   "id": "n-vtt",
+   "kind": "normal",
+   "title": "as WebVTT",
+   "args": {
+    "first": "1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n",
+    "second": "1\n00:00:01,200 --> 00:00:02,800\nBonjour\n\n2\n00:00:04,100 --> 00:00:05,200\n<i>Au revoir</i>\n",
+    "to": "vtt"
+   },
+   "expect": {
+    "contains": [
+     "WEBVTT",
+     "00:00:01.000 --> 00:00:03.000\nHello\n<i>Bonjour</i>"
+    ]
+   }
+  },
+  {
+   "id": "n-unmatched",
+   "kind": "normal",
+   "title": "a second-language cue with no overlap stays on its own",
+   "args": {
+    "first": "1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n",
+    "second": "1\n00:00:01,200 --> 00:00:02,800\nBonjour\n\n2\n00:00:04,100 --> 00:00:05,200\n<i>Au revoir</i>\n\n3\n00:00:10,000 --> 00:00:11,000\nEncore\n",
+    "to": "srt"
+   },
+   "expect": {
+    "contains": [
+     "3\n00:00:10,000 --> 00:00:11,000\n<i>Encore</i>"
+    ],
+    "data": {
+     "matched": 2,
+     "unmatched": 1
+    }
+   }
+  },
+  {
+   "id": "e-mixed-formats",
+   "kind": "edge",
+   "title": "SRT with WebVTT",
+   "args": {
+    "first": "1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n",
+    "second": "WEBVTT\n\n00:01.100 --> 00:02.900\nHallo\n",
+    "to": "srt"
+   },
+   "expect": {
+    "contains": [
+     "Hello\n<i>Hallo</i>"
+    ]
+   }
+  },
+  {
+   "id": "e-best-overlap",
+   "kind": "edge",
+   "title": "a cue spanning two goes with the larger overlap",
+   "args": {
+    "first": "1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n",
+    "second": "1\n00:00:02,500 --> 00:00:04,900\nLong\n",
+    "to": "srt"
+   },
+   "expect": {
+    "contains": [
+     "Bye\n<i>Long</i>"
+    ]
+   },
+   "source": "overlap 0.5 s with the first, 0.9 s with the second"
+  },
+  {
+   "id": "e-two-on-one",
+   "kind": "edge",
+   "title": "two second-language cues on one first cue",
+   "args": {
+    "first": "1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n",
+    "second": "1\n00:00:01,000 --> 00:00:01,900\nA\n\n2\n00:00:02,000 --> 00:00:02,900\nB\n",
+    "to": "srt"
+   },
+   "expect": {
+    "contains": [
+     "Hello\n<i>A\nB</i>"
+    ]
+   }
+  },
+  {
+   "id": "e-crlf-bom",
+   "kind": "edge",
+   "title": "Windows line endings and BOM",
+   "args": {
+    "first": "﻿1\r\n00:00:01,000 --> 00:00:03,000\r\nHello\r\n\r\n2\r\n00:00:04,000 --> 00:00:05,000\r\nBye\r\n",
+    "second": "1\r\n00:00:01,200 --> 00:00:02,800\r\nBonjour\r\n\r\n2\r\n00:00:04,100 --> 00:00:05,200\r\n<i>Au revoir</i>\r\n",
+    "to": "srt"
+   },
+   "expect": {
+    "contains": [
+     "Hello\n<i>Bonjour</i>"
+    ]
+   }
+  },
+  {
+   "id": "b-second-empty",
+   "kind": "breaking",
+   "title": "second is empty",
+   "args": {
+    "first": "1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n",
+    "second": ""
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-first-garbage",
+   "kind": "breaking",
+   "title": "first is not subtitles",
+   "args": {
+    "first": "hello",
+    "second": "1\n00:00:01,200 --> 00:00:02,800\nBonjour\n\n2\n00:00:04,100 --> 00:00:05,200\n<i>Au revoir</i>\n"
+   },
+   "expect": {
+    "error": "Could not tell"
+   }
+  },
+  {
+   "id": "b-bad-to",
+   "kind": "breaking",
+   "title": "to sbv",
+   "args": {
+    "first": "1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n",
+    "second": "1\n00:00:01,200 --> 00:00:02,800\nBonjour\n\n2\n00:00:04,100 --> 00:00:05,200\n<i>Au revoir</i>\n",
+    "to": "sbv"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,470 @@
+{
+ "tool": "midi-to-wav",
+ "testedBy": "audio-video tester 2 (agent)",
+ "updated": "2026-12-12",
+ "notes": "MIDI files built byte by byte (struct) in Python; notes and timing worked out from the Standard MIDI File 1.0 spec. Pitch checked on the WAV, or on a section cut with audio-trimmer. Open: e-zero-length: a note switched on and off at the same tick never ends: the note-off is sorted before the note-on, so the note is held to the end of the song (an organ C4 sounds through the silent 0-1 s stretch).",
+ "cases": [
+  {
+   "id": "n-a4",
+   "kind": "normal",
+   "title": "A4 for 1 s on an organ",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a4-organ.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAFwD/UQMHoSAAwBAAkEVkgUCARQAA/y8A",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "notes": 1,
+     "channels": 1,
+     "drums": 0,
+     "duration": 1,
+     "sampleRate": 44100,
+     "format": 0,
+     "tracks": 1
+    },
+    "files": {
+     "count": 1,
+     "type": "audio/wav",
+     "media": {
+      "sampleRate": 44100,
+      "channels": 2,
+      "duration": [
+       1.99,
+       2.01
+      ]
+     },
+     "audio": {
+      "dominantHz": [
+       {
+        "hz": 440,
+        "tolerance": 5
+       }
+      ],
+      "peakDb": [
+       -1.3,
+       -0.7
+      ]
+     }
+    }
+   },
+   "source": "a4-organ.mid (built with struct): format 0, 96 ticks a beat, tempo 500000 us (120 BPM), program 16 (organ), A4 (69) for 192 ticks = 1 s; 1 s of music + 1 s tail, peak-normalised to -1 dBFS"
+  },
+  {
+   "id": "n-scale",
+   "kind": "normal",
+   "title": "C4 E4 G4 with running status and velocity-0 note-offs",
+   "args": {
+    "input": {
+     "file": {
+      "name": "scale.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAJwD/UQMHoSAA/wMFU2NhbGUAkDxkYDwAAEBaYEAAAENaYEMAAP8vAA==",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "notes": 3,
+     "duration": 1.5
+    },
+    "contains": [
+     "\"Scale\""
+    ],
+    "files": {
+     "media": {
+      "duration": [
+       2.49,
+       2.51
+      ]
+     }
+    }
+   },
+   "source": "scale.mid: three beats at 120 BPM = 1.5 s; track name \"Scale\"; notes after the first use running status",
+   "then": {
+    "tool": "audio-trimmer",
+    "args": {
+     "start": "0.6",
+     "end": "0.9",
+     "format": "wav"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "audio": {
+       "dominantHz": [
+        {
+         "hz": 329.63,
+         "tolerance": 5
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "n-tempo-map",
+   "kind": "normal",
+   "title": "a tempo change in track 0 of a format 1 file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tempo-change.mid",
+      "base64": "TVRoZAAAAAYAAQACAGBNVHJrAAAAEgD/UQMHoSBg/1EDA9CQAP8vAE1UcmsAAAAXAMAQAJA8ZGCAPAAAkEBkYIBAAAD/LwA=",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "notes": 2,
+     "duration": 0.75,
+     "format": 1,
+     "tracks": 2
+    },
+    "files": {
+     "media": {
+      "duration": [
+       1.74,
+       1.76
+      ]
+     }
+    }
+   },
+   "source": "beat 1 at 500000 us = 0.5 s, beat 2 at 250000 us = 0.25 s; total 0.75 s + 1 s tail"
+  },
+  {
+   "id": "n-transpose",
+   "kind": "normal",
+   "title": "transpose +12",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a4-organ.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAFwD/UQMHoSAAwBAAkEVkgUCARQAA/y8A",
+      "type": "audio/midi"
+     }
+    },
+    "transpose": 12
+   },
+   "expect": {
+    "files": {
+     "audio": {
+      "dominantHz": [
+       {
+        "hz": 880,
+        "tolerance": 8
+       }
+      ]
+     }
+    }
+   },
+   "source": "an octave up: 880 Hz"
+  },
+  {
+   "id": "n-tempo",
+   "kind": "normal",
+   "title": "twice as fast",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a4-organ.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAFwD/UQMHoSAAwBAAkEVkgUCARQAA/y8A",
+      "type": "audio/midi"
+     }
+    },
+    "tempo": 2
+   },
+   "expect": {
+    "data": {
+     "duration": 0.5
+    },
+    "files": {
+     "media": {
+      "duration": [
+       1.49,
+       1.51
+      ]
+     }
+    }
+   },
+   "source": "1 s / 2 + 1 s tail"
+  },
+  {
+   "id": "e-zero-length",
+   "kind": "edge",
+   "title": "a zero-length note does not sound for the rest of the song",
+   "args": {
+    "input": {
+     "file": {
+      "name": "zero-length.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAHwD/UQMHoSAAwBAAkDxkAIA8AIFAkEhkYIBIAAD/LwA=",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "notes": 2
+    }
+   },
+   "source": "zero-length.mid: C4 on and off at tick 0, then C5 from 1 s; between 0.3 and 0.8 s nothing should sound",
+   "then": {
+    "tool": "audio-trimmer",
+    "args": {
+     "start": "0.3",
+     "end": "0.8",
+     "format": "wav"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "audio": {
+       "first": [
+        -0.002,
+        0.002
+       ],
+       "last": [
+        -0.002,
+        0.002
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "e-drums",
+   "kind": "edge",
+   "title": "drums only are not transposed",
+   "args": {
+    "input": {
+     "file": {
+      "name": "drums.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAEwD/UQMHoSAAmSRkYIkkAAD/LwA=",
+      "type": "audio/midi"
+     }
+    },
+    "transpose": 24
+   },
+   "expect": {
+    "data": {
+     "drums": 1,
+     "notes": 1
+    }
+   }
+  },
+  {
+   "id": "e-stray-off",
+   "kind": "edge",
+   "title": "a note-off with no note-on is ignored",
+   "args": {
+    "input": {
+     "file": {
+      "name": "stray-off.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAGwD/UQMHoSAAwBAAgDIAAJBFZIFAgEUAAP8vAA==",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "notes": 1,
+     "duration": 1
+    },
+    "files": {
+     "audio": {
+      "dominantHz": [
+       {
+        "hz": 440,
+        "tolerance": 5
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-22k-low",
+   "kind": "edge",
+   "title": "22050 Hz, two octaves down",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a4-organ.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAFwD/UQMHoSAAwBAAkEVkgUCARQAA/y8A",
+      "type": "audio/midi"
+     }
+    },
+    "sampleRate": "22050",
+    "transpose": -24
+   },
+   "expect": {
+    "files": {
+     "media": {
+      "sampleRate": 22050
+     },
+     "audio": {
+      "dominantHz": [
+       {
+        "hz": 110,
+        "tolerance": 3
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-pan-left",
+   "kind": "edge",
+   "title": "pan 0 is hard left",
+   "args": {
+    "input": {
+     "file": {
+      "name": "pan-left.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAGwD/UQMHoSAAwBAAsAoAAJBFZIFAgEUAAP8vAA==",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "audio": {
+      "dominantHz": [
+       {
+        "hz": 440,
+        "tolerance": 5,
+        "channel": 0
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "a MIDI file with no notes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAACwD/UQMHoSAA/y8A",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "error": "no notes"
+   }
+  },
+  {
+   "id": "b-smpte",
+   "kind": "breaking",
+   "title": "SMPTE time division",
+   "args": {
+    "input": {
+     "file": {
+      "name": "smpte.mid",
+      "base64": "TVRoZAAAAAYAAAAB5yhNVHJrAAAADACQPGRkgDwAAP8vAA==",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "error": "SMPTE"
+   }
+  },
+  {
+   "id": "b-not-midi",
+   "kind": "breaking",
+   "title": "a WAV named .mid",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tone.mid",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "error": "not a MIDI file"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a MIDI file cut short",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.mid",
+      "hex": "4d546864000000060000000100604d54726b0000004000ff510307a120009045"
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-too-long",
+   "kind": "breaking",
+   "title": "a 20-minute song",
+   "args": {
+    "input": {
+     "file": {
+      "name": "long.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAFQD/UQMHoSAAkDxkjogAgDwAAP8vAA==",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "error": "limit"
+   }
+  },
+  {
+   "id": "b-tempo",
+   "kind": "breaking",
+   "title": "tempo 5",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a4-organ.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAFwD/UQMHoSAAwBAAkEVkgUCARQAA/y8A",
+      "type": "audio/midi"
+     }
+    },
+    "tempo": 5
+   },
+   "expect": {
+    "error": "tempo"
+   }
+  },
+  {
+   "id": "b-transpose",
+   "kind": "breaking",
+   "title": "transpose 30",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a4-organ.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAFwD/UQMHoSAAwBAAkEVkgUCARQAA/y8A",
+      "type": "audio/midi"
+     }
+    },
+    "transpose": 30
+   },
+   "expect": {
+    "error": "transpose"
+   }
+  }
+ ]
+}

@@ -1,0 +1,1018 @@
+{
+ "tool": "slideshow-maker",
+ "testedBy": "audio-video tester 2 (agent)",
+ "updated": "2026-12-12",
+ "notes": "A text file, random bytes or a damaged picture as a slide hang (fuzz F0140, F0142, F0144, F0145, F0147, F0148), as in mp3-to-mp4: ffprobe reads the bytes as a 0 x 0 PNG and the looped input never yields a frame. Not repeated here.",
+ "cases": [
+  {
+   "id": "n-cuts",
+   "kind": "normal",
+   "title": "two pictures, hard cut",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "blue9x16.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAQCAIAAABLKsIUAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFklEQVR4nGNkYPjLgAOw4JIYlRs0cgDv2AE7paWYUAAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "seconds": 1,
+    "transition": 0,
+    "fit": "cover",
+    "width": 32,
+    "height": 32,
+    "fps": 10
+   },
+   "expect": {
+    "data": {
+     "duration": 2,
+     "slides": 2,
+     "width": 32,
+     "height": 32,
+     "fps": 10,
+     "audio": false
+    },
+    "files": {
+     "media": {
+      "duration": [
+       1.95,
+       2.1
+      ],
+      "frames": 20,
+      "audio": false,
+      "width": 32,
+      "height": 32
+     }
+    }
+   },
+   "source": "2 x 1 s at 10 fps; frame at 1.5 s is the second (blue) picture",
+   "then": {
+    "tool": "video-frames",
+    "args": {
+     "times": "1.5"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "count": 1,
+      "pixels": [
+       {
+        "x": 16,
+        "y": 16,
+        "rgba": [
+         0,
+         0,
+         255,
+         255
+        ],
+        "tolerance": 40
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-crossfade-first",
+   "kind": "normal",
+   "title": "three pictures with crossfades: first alone",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "blue9x16.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAQCAIAAABLKsIUAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFklEQVR4nGNkYPjLgAOw4JIYlRs0cgDv2AE7paWYUAAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "green.jpg",
+       "base64": "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYzLjI0LjEwMAD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABLAAEBAAAAAAAAAAAAAAAAAAAABQEBAAAAAAAAAAAAAAAAAAAABxABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIABAAEAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AKwAqCb/2Q==",
+       "type": "image/jpeg"
+      }
+     }
+    ],
+    "seconds": 2,
+    "transition": 0.5,
+    "fit": "cover",
+    "width": 32,
+    "height": 32,
+    "fps": 10
+   },
+   "expect": {
+    "data": {
+     "duration": 5
+    },
+    "files": {
+     "media": {
+      "duration": [
+       4.95,
+       5.1
+      ],
+      "frames": 50
+     }
+    }
+   },
+   "source": "3 * 2 - 2 * 0.5 = 5 s; fades at 1.5-2.0 and 3.0-3.5",
+   "then": {
+    "tool": "video-frames",
+    "args": {
+     "times": "0.5"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "count": 1,
+      "pixels": [
+       {
+        "x": 16,
+        "y": 16,
+        "rgba": [
+         255,
+         0,
+         0,
+         255
+        ],
+        "tolerance": 40
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-crossfade-middle",
+   "kind": "normal",
+   "title": "the second picture between the fades",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "blue9x16.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAQCAIAAABLKsIUAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFklEQVR4nGNkYPjLgAOw4JIYlRs0cgDv2AE7paWYUAAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "green.jpg",
+       "base64": "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYzLjI0LjEwMAD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABLAAEBAAAAAAAAAAAAAAAAAAAABQEBAAAAAAAAAAAAAAAAAAAABxABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIABAAEAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AKwAqCb/2Q==",
+       "type": "image/jpeg"
+      }
+     }
+    ],
+    "seconds": 2,
+    "transition": 0.5,
+    "fit": "cover",
+    "width": 32,
+    "height": 32,
+    "fps": 10
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "second picture alone from 2.0 to 3.0 s",
+   "then": {
+    "tool": "video-frames",
+    "args": {
+     "times": "2.5"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "count": 1,
+      "pixels": [
+       {
+        "x": 16,
+        "y": 16,
+        "rgba": [
+         0,
+         0,
+         255,
+         255
+        ],
+        "tolerance": 40
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-crossfade-last",
+   "kind": "normal",
+   "title": "the last picture after the second fade",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "blue9x16.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAQCAIAAABLKsIUAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFklEQVR4nGNkYPjLgAOw4JIYlRs0cgDv2AE7paWYUAAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "green.jpg",
+       "base64": "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYzLjI0LjEwMAD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABLAAEBAAAAAAAAAAAAAAAAAAAABQEBAAAAAAAAAAAAAAAAAAAABxABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIABAAEAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AKwAqCb/2Q==",
+       "type": "image/jpeg"
+      }
+     }
+    ],
+    "seconds": 2,
+    "transition": 0.5,
+    "fit": "cover",
+    "width": 32,
+    "height": 32,
+    "fps": 10
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "third picture alone from 3.5 to 5 s",
+   "then": {
+    "tool": "video-frames",
+    "args": {
+     "times": "4.5"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "count": 1,
+      "pixels": [
+       {
+        "x": 16,
+        "y": 16,
+        "rgba": [
+         0,
+         255,
+         0,
+         255
+        ],
+        "tolerance": 40
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-half-fade",
+   "kind": "normal",
+   "title": "half way through a crossfade is half and half",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "blue9x16.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAQCAIAAABLKsIUAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFklEQVR4nGNkYPjLgAOw4JIYlRs0cgDv2AE7paWYUAAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "seconds": 2,
+    "transition": 1,
+    "fit": "cover",
+    "width": 32,
+    "height": 32,
+    "fps": 10
+   },
+   "expect": {
+    "data": {
+     "duration": 3
+    }
+   },
+   "source": "fade from 1.0 to 2.0 s; at 1.5 s red and blue mix about 50/50",
+   "then": {
+    "tool": "video-frames",
+    "args": {
+     "times": "1.5"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "count": 1,
+      "pixels": [
+       {
+        "x": 16,
+        "y": 16,
+        "rgba": [
+         128,
+         0,
+         128,
+         255
+        ],
+        "tolerance": 45
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-contain-bars",
+   "kind": "normal",
+   "title": "contain on a yellow background",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     }
+    ],
+    "seconds": 1,
+    "fit": "contain",
+    "background": "#ffff00",
+    "width": 32,
+    "height": 32,
+    "fps": 10
+   },
+   "expect": {
+    "data": {
+     "duration": 1,
+     "transition": 0
+    }
+   },
+   "source": "16 x 9 to 32 x 18 centred; yellow bars",
+   "then": {
+    "tool": "video-frames",
+    "args": {
+     "times": "0.5"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "count": 1,
+      "pixels": [
+       {
+        "x": 16,
+        "y": 16,
+        "rgba": [
+         255,
+         0,
+         0,
+         255
+        ],
+        "tolerance": 40
+       },
+       {
+        "x": 16,
+        "y": 2,
+        "rgba": [
+         255,
+         255,
+         0,
+         255
+        ],
+        "tolerance": 40
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-short-music",
+   "kind": "edge",
+   "title": "music shorter than the slideshow is followed by silence",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "blue9x16.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAQCAIAAABLKsIUAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFklEQVR4nGNkYPjLgAOw4JIYlRs0cgDv2AE7paWYUAAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "audio": {
+     "file": {
+      "name": "tone.wav",
+      "base64": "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"
+     }
+    },
+    "seconds": 1,
+    "transition": 0,
+    "width": 32,
+    "height": 32,
+    "fps": 10
+   },
+   "expect": {
+    "data": {
+     "audio": true
+    },
+    "files": {
+     "media": {
+      "audio": true,
+      "duration": [
+       1.95,
+       2.15
+      ]
+     }
+    },
+    "contains": [
+     "followed by silence"
+    ]
+   },
+   "source": "tone.wav: 0.5 s, 440 Hz, 8 kHz mono"
+  },
+  {
+   "id": "e-long-music",
+   "kind": "edge",
+   "title": "music longer than the slideshow is cut with a fade",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     }
+    ],
+    "audio": {
+     "file": {
+      "name": "tone.mp3",
+      "base64": "/+MoxAAXGTKuX0E4AHJJJSC5buAAMYxjGMdAAAAALMYxjfgAAHzGN/IAAf/v6njcH4AABAPCDpR38CO7+BDmgP9GIAQB8Py4EBDQD/R7/+D4Pg+BAQBB0eH9H4Pg+BAQBAEHAcHwffUCChJgtQJMHJ/wnoFyFuBav8C6C2gnIAs/4fsGAgbSDkQbVAAA//4W/+MoxCYhwmpsAY2oACQGAwMBg8NACBcDEw7AywdQP7EcDJQt1Ulg/kt+DPJAwsFwHgADAYABsoP1C4ULhRXhBYQWX///HJFAigSHC5hcxMjmjmlIixFv///zEipdMi8XkS6aqBoS//7j1i4VKiJ//5DwMAIAqwMLgG5wMnWq4wP70PywM/+KfQMRyBeQMC6A/+MoxCIWm2YAAcC4ANwDB9wboDAyQDADAFwC8DAfgGUDAHgAcAkAIAwBsAOGmXf////////////t/////9v/+4/Et//9Ff/////q///f//wjRXgzu4////+3/////2//8GBR//9CTEFNRTQuMaqqqqqqqqqqqqr/////6v//3//8I0V4M7uP////t/////9v/+MoxEoH62YAALgVKP/wYFH//0VMQU1FNC4xVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/////6v//3//8I0V4M7uP////t/////9v/+MoxJwH62YAALgVKP/wYFH//0JMQU1FNC4xqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/////6v//3//8I0V4M7uP////t/////9v/+MoxJwH62YAALgVKP/wYFH//0VMQU1FNC4xVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/////6v//3//8I0V4M7uP////t/////9v/+MoxJwH62YAALgVKP/wYFH//0JMQU1FNC4xqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/////6v//3//8I0V4M7uP////t/////9v/+MoxJwH62YAALgVKP/wYFH//0VMQU1FNC4xVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/////6v//3//8I0V4M7uP////t/////9v/+MoxJwH62YAALgVKP/wYFH//0JMQU1FNC4xqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/////6v//3//8I0V4M7uP////t/////9v/+MoxJwH62YAALgVKP/wYFH//0VMQU1FNC4xVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/////6v//3//8I0V4M7uP////t/////9v/+MoxJwH62YAALgVKP/wYFH//0JMQU1FNC4xqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/////6v//3//8I0V4M7uP////t/////9v/+MoxJwH62YAALgVKP/wYFH//0VMQU1FNC4xVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/////6v//3//8I0V4M7uP////t/////9v/+MoxJwH62YAALgVKP/wYFH//0JMQU1FNC4xqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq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",
+      "type": "audio/mpeg"
+     }
+    },
+    "seconds": 1,
+    "width": 32,
+    "height": 32,
+    "fps": 10
+   },
+   "expect": {
+    "files": {
+     "media": {
+      "duration": [
+       0.95,
+       1.1
+      ]
+     },
+     "audio": {
+      "last": [
+       -0.05,
+       0.05
+      ]
+     }
+    },
+    "contains": [
+     "fade-out"
+    ]
+   },
+   "source": "tone.mp3 is 1.5 s; cut at 1 s with a 0.25 s fade"
+  },
+  {
+   "id": "e-one-picture",
+   "kind": "edge",
+   "title": "one picture ignores the transition",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "green.jpg",
+       "base64": "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYzLjI0LjEwMAD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABLAAEBAAAAAAAAAAAAAAAAAAAABQEBAAAAAAAAAAAAAAAAAAAABxABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIABAAEAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AKwAqCb/2Q==",
+       "type": "image/jpeg"
+      }
+     }
+    ],
+    "seconds": 0.5,
+    "width": 16,
+    "height": 16,
+    "fps": 10
+   },
+   "expect": {
+    "data": {
+     "duration": 0.5,
+     "transition": 0
+    },
+    "files": {
+     "media": {
+      "frames": 5
+     }
+    }
+   }
+  },
+  {
+   "id": "e-gif",
+   "kind": "edge",
+   "title": "an animated GIF as a slide",
+   "args": {
+    "images": [
+     {
+      "fixture": "media-gif"
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     }
+    ],
+    "seconds": 1,
+    "transition": 0,
+    "width": 32,
+    "height": 32,
+    "fps": 10
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-fade-too-long",
+   "kind": "breaking",
+   "title": "transition as long as each picture",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "blue9x16.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAQCAIAAABLKsIUAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFklEQVR4nGNkYPjLgAOw4JIYlRs0cgDv2AE7paWYUAAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "seconds": 1,
+    "transition": 1
+   },
+   "expect": {
+    "error": "shorter than seconds"
+   }
+  },
+  {
+   "id": "b-none",
+   "kind": "breaking",
+   "title": "no pictures",
+   "args": {
+    "images": []
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-61",
+   "kind": "breaking",
+   "title": "61 pictures",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "1 to 60"
+   }
+  },
+  {
+   "id": "b-fps",
+   "kind": "breaking",
+   "title": "fps 5",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     }
+    ],
+    "fps": 5
+   },
+   "expect": {
+    "error": "fps"
+   }
+  },
+  {
+   "id": "b-zero-size",
+   "kind": "breaking",
+   "title": "width and height 0",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     }
+    ],
+    "width": 0,
+    "height": 0
+   },
+   "expect": {
+    "error": "Give a width"
+   }
+  }
+ ]
+}

@@ -1,0 +1,258 @@
+{
+ "tool": "subtitle-shift",
+ "testedBy": "audio-video tester 2 (agent)",
+ "updated": "2026-12-12",
+ "notes": "Open: a huge shift (400 digits) is read as Infinity and the output shows \"Infinity:NaN:NaN\" (b-digits, fuzz F0146).",
+ "cases": [
+  {
+   "id": "n-later",
+   "kind": "normal",
+   "title": "+2.5 s",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nOne\n\n2\n00:01:00,000 --> 00:01:01,000\nTwo\n",
+    "shift": "2.5"
+   },
+   "expect": {
+    "contains": [
+     "1\n00:00:03,500 --> 00:00:04,500\nOne",
+     "2\n00:01:02,500 --> 00:01:03,500\nTwo"
+    ],
+    "data": {
+     "moved": 2,
+     "removed": 0,
+     "shiftMs": 2500
+    }
+   }
+  },
+  {
+   "id": "n-earlier-timecode",
+   "kind": "normal",
+   "title": "earlier by a time code",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nOne\n\n2\n00:01:00,000 --> 00:01:01,000\nTwo\n",
+    "shift": "-0:00.500"
+   },
+   "expect": {
+    "contains": [
+     "00:00:00,500 --> 00:00:01,500",
+     "00:00:59,500 --> 00:01:00,500"
+    ],
+    "data": {
+     "shiftMs": -500
+    }
+   }
+  },
+  {
+   "id": "n-fps",
+   "kind": "normal",
+   "title": "25 to 23.976 fps",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nOne\n\n2\n00:01:00,000 --> 00:01:01,000\nTwo\n",
+    "fromFps": 25,
+    "toFps": 23.976
+   },
+   "expect": {
+    "contains": [
+     "00:00:01,043 --> 00:00:02,085",
+     "00:01:02,563 --> 00:01:03,605"
+    ],
+    "data": {
+     "factor": 1.042709
+    }
+   },
+   "source": "times x 25 / 23.976 = 1.0427094: 1000 -> 1043, 2000 -> 2085, 60000 -> 62563, 61000 -> 63605"
+  },
+  {
+   "id": "n-after",
+   "kind": "normal",
+   "title": "only subtitles from 0:10 on",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nOne\n\n2\n00:01:00,000 --> 00:01:01,000\nTwo\n",
+    "shift": "1",
+    "after": "0:10"
+   },
+   "expect": {
+    "contains": [
+     "00:00:01,000 --> 00:00:02,000",
+     "00:01:01,000 --> 00:01:02,000"
+    ],
+    "data": {
+     "moved": 1
+    }
+   }
+  },
+  {
+   "id": "n-vtt-same",
+   "kind": "normal",
+   "title": "WebVTT stays WebVTT",
+   "args": {
+    "input": "WEBVTT\n\n00:01.000 --> 00:02.000\nHi\n",
+    "shift": "1"
+   },
+   "expect": {
+    "contains": [
+     "WEBVTT",
+     "00:00:02.000 --> 00:00:03.000"
+    ],
+    "data": {
+     "from": "vtt",
+     "to": "vtt"
+    }
+   }
+  },
+  {
+   "id": "n-ass",
+   "kind": "normal",
+   "title": "ASS keeps ASS",
+   "args": {
+    "input": "[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.25,0:00:02.00,Default,,0,0,0,,Hi\n",
+    "shift": "0.5"
+   },
+   "expect": {
+    "contains": [
+     "Dialogue: 0,0:00:01.75,0:00:02.50,Default,,0,0,0,,Hi"
+    ]
+   }
+  },
+  {
+   "id": "e-clip-start",
+   "kind": "edge",
+   "title": "a cue pushed before 0:00 is removed; one across 0 is cut",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nGone\n\n2\n00:00:02,500 --> 00:00:04,000\nCut\n",
+    "shift": "-3"
+   },
+   "expect": {
+    "contains": [
+     "1\n00:00:00,000 --> 00:00:01,000\nCut"
+    ],
+    "data": {
+     "removed": 1,
+     "moved": 2
+    }
+   }
+  },
+  {
+   "id": "e-to-srt",
+   "kind": "edge",
+   "title": "shift and convert VTT to SRT",
+   "args": {
+    "input": "WEBVTT\n\n00:01.000 --> 00:02.000\nHi\n",
+    "shift": "+1.5",
+    "to": "srt"
+   },
+   "expect": {
+    "contains": [
+     "1\n00:00:02,500 --> 00:00:03,500\nHi"
+    ]
+   }
+  },
+  {
+   "id": "e-hours",
+   "kind": "edge",
+   "title": "hours over 99",
+   "args": {
+    "input": "1\n99:59:59,000 --> 100:00:00,000\nLate\n",
+    "shift": "2"
+   },
+   "expect": {
+    "contains": [
+     "100:00:01,000 --> 100:00:02,000"
+    ]
+   }
+  },
+  {
+   "id": "e-ssa",
+   "kind": "edge",
+   "title": "SSA is written as ASS",
+   "args": {
+    "input": "[Script Info]\nScriptType: v4.00\n\n[Events]\nFormat: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: Marked=0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Old\n",
+    "shift": "1"
+   },
+   "expect": {
+    "contains": [
+     "ScriptType: v4.00+",
+     ",0:00:02.00,0:00:03.00,",
+     "Old"
+    ],
+    "data": {
+     "from": "ssa",
+     "to": "ass"
+    }
+   }
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "no shift and no frame rates",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nOne\n\n2\n00:01:00,000 --> 00:01:01,000\nTwo\n"
+   },
+   "expect": {
+    "error": "Nothing to change"
+   }
+  },
+  {
+   "id": "b-one-fps",
+   "kind": "breaking",
+   "title": "only fromFps",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nOne\n\n2\n00:01:00,000 --> 00:01:01,000\nTwo\n",
+    "fromFps": 25
+   },
+   "expect": {
+    "error": "both"
+   }
+  },
+  {
+   "id": "b-all-gone",
+   "kind": "breaking",
+   "title": "everything ends before 0:00",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nOne\n\n2\n00:01:00,000 --> 00:01:01,000\nTwo\n",
+    "shift": "-100"
+   },
+   "expect": {
+    "error": "Every subtitle"
+   }
+  },
+  {
+   "id": "b-bad-shift",
+   "kind": "breaking",
+   "title": "shift not a time",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nOne\n\n2\n00:01:00,000 --> 00:01:01,000\nTwo\n",
+    "shift": "soon"
+   },
+   "expect": {
+    "error": "shift"
+   }
+  },
+  {
+   "id": "b-digits",
+   "kind": "breaking",
+   "title": "a shift of 400 digits",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nOne\n\n2\n00:01:00,000 --> 00:01:01,000\nTwo\n",
+    "shift": {
+     "repeat": "9",
+     "times": 400
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fps-range",
+   "kind": "breaking",
+   "title": "fromFps 300",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nOne\n\n2\n00:01:00,000 --> 00:01:01,000\nTwo\n",
+    "fromFps": 300,
+    "toFps": 25
+   },
+   "expect": {
+    "error": "between 0 and 240"
+   }
+  }
+ ]
+}
