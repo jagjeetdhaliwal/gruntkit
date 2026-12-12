@@ -1,0 +1,170 @@
+{
+ "tool": "youtube-timestamp-link",
+ "testedBy": "social tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Rules from YouTube Help 'Video chapters': the first timestamp is 0:00, at least three, each at least 10 seconds. Links use youtu.be/ID?t=seconds.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "valid chapters with links",
+   "args": {
+    "input": "0:00 Intro\n1:05 Setting up\n12:30 Results",
+    "video": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5"
+   },
+   "expect": {
+    "data": {
+     "ok": true,
+     "chapters": [
+      {
+       "seconds": 0,
+       "link": "https://youtu.be/dQw4w9WgXcQ"
+      },
+      {
+       "seconds": 65,
+       "link": "https://youtu.be/dQw4w9WgXcQ?t=65"
+      },
+      {
+       "seconds": 750,
+       "link": "https://youtu.be/dQw4w9WgXcQ?t=750"
+      }
+     ]
+    }
+   },
+   "source": "1:05 = 65 s; 12:30 = 750 s"
+  },
+  {
+   "id": "n-sorted",
+   "kind": "normal",
+   "title": "lines out of order are sorted",
+   "args": {
+    "input": "1:00 B\n0:00 A\n2:00 C",
+    "video": "dQw4w9WgXcQ"
+   },
+   "expect": {
+    "contains": [
+     "0:00 A\n1:00 B\n2:00 C"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-too-short",
+   "kind": "normal",
+   "title": "a 5-second chapter is flagged; hour form",
+   "args": {
+    "input": "Intro 0:00\n0:05 Too short\n1:00:00 Hour"
+   },
+   "expect": {
+    "data": {
+     "ok": false,
+     "problems": [
+      "\"Intro\" lasts 5 s; each chapter must be at least 10 seconds long."
+     ]
+    },
+    "contains": [
+     "0:00:00 Intro"
+    ]
+   },
+   "source": "YouTube rule"
+  },
+  {
+   "id": "e-not-zero",
+   "kind": "edge",
+   "title": "first chapter not at 0:00",
+   "args": {
+    "input": "0:10 A\n1:00 B\n2:00 C"
+   },
+   "expect": {
+    "data": {
+     "ok": false
+    },
+    "contains": [
+     "must start at 0:00"
+    ]
+   },
+   "source": "YouTube rule"
+  },
+  {
+   "id": "e-two",
+   "kind": "edge",
+   "title": "only two chapters",
+   "args": {
+    "input": "0:00 A\n1:00 B"
+   },
+   "expect": {
+    "data": {
+     "ok": false
+    }
+   },
+   "source": "YouTube rule: three or more"
+  },
+  {
+   "id": "e-shorts-url",
+   "kind": "edge",
+   "title": "a shorts link and brackets around the time",
+   "args": {
+    "input": "[0:00] A\n(1:00) B\n2:00 - C",
+    "video": "https://youtube.com/shorts/dQw4w9WgXcQ"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-duplicate-time",
+   "kind": "edge",
+   "title": "two chapters at the same time",
+   "args": {
+    "input": "0:00 A\n1:00 B\n1:00 C\n2:00 D"
+   },
+   "expect": {
+    "data": {
+     "ok": false
+    }
+   },
+   "source": "a 0-second chapter breaks the 10-second rule"
+  },
+  {
+   "id": "b-bad-time",
+   "kind": "breaking",
+   "title": "0:99",
+   "args": {
+    "input": "0:00 A\n0:99 B\n1:00 C"
+   },
+   "expect": {
+    "error": "not a valid time"
+   }
+  },
+  {
+   "id": "b-no-time",
+   "kind": "breaking",
+   "title": "no time on a line",
+   "args": {
+    "input": "nothing here"
+   },
+   "expect": {
+    "error": "no time"
+   }
+  },
+  {
+   "id": "b-bad-video",
+   "kind": "breaking",
+   "title": "not a YouTube link",
+   "args": {
+    "input": "0:00 A\n1:00 B\n2:00 C",
+    "video": "not a link"
+   },
+   "expect": {
+    "error": "YouTube link"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

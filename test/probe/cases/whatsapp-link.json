@@ -1,0 +1,137 @@
+{
+ "tool": "whatsapp-link",
+ "testedBy": "social tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Links checked against urllib.parse.quote(safe=''); validity against the Python phonenumbers package (libphonenumber 9.0.45). Low: the description's own example number +44 7700 900123 gets an 'does not look like a valid number' warning (libphonenumber agrees it is not valid: 07700 900xxx is Ofcom's drama range), so the example should change. Low: '07700 900123' without a country code is turned into +07700900123 with only a warning (e-no-plus). Open fuzz finding F0235 (lone surrogate crash) is covered by b-lone-surrogate.",
+ "cases": [
+  {
+   "id": "n-message",
+   "kind": "normal",
+   "title": "number and message",
+   "args": {
+    "phone": "+91 98765 43210",
+    "message": "Hi there & welcome? \ud83d\ude00\nline2"
+   },
+   "expect": {
+    "data": {
+     "link": "https://wa.me/919876543210?text=Hi%20there%20%26%20welcome%3F%20%F0%9F%98%80%0Aline2",
+     "valid": true
+    }
+   },
+   "source": "wa.me format; urllib.parse.quote; phonenumbers.is_valid_number True"
+  },
+  {
+   "id": "n-no-phone",
+   "kind": "normal",
+   "title": "no number lets the sender pick",
+   "args": {
+    "message": "hello"
+   },
+   "expect": {
+    "data": {
+     "link": "https://wa.me/?text=hello"
+    }
+   },
+   "source": "WhatsApp click-to-chat docs"
+  },
+  {
+   "id": "n-percent-hash",
+   "kind": "normal",
+   "title": "% and # are escaped",
+   "args": {
+    "phone": "+1 (202) 555-0123",
+    "message": "100% #1"
+   },
+   "expect": {
+    "data": {
+     "link": "https://wa.me/12025550123?text=100%25%20%231",
+     "valid": true
+    }
+   },
+   "source": "urllib.parse.quote"
+  },
+  {
+   "id": "n-html",
+   "kind": "normal",
+   "title": "an HTML button",
+   "args": {
+    "phone": "+919876543210"
+   },
+   "expect": {
+    "contains": [
+     "<a href=\"https://wa.me/919876543210\">Chat on WhatsApp</a>"
+    ]
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-invalid-warns",
+   "kind": "edge",
+   "title": "a number not valid for its country gets a warning",
+   "args": {
+    "phone": "+44 7700 900123"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    },
+    "contains": [
+     "Warning"
+    ]
+   },
+   "source": "phonenumbers.is_valid_number False"
+  },
+  {
+   "id": "e-no-plus",
+   "kind": "edge",
+   "title": "a national number without a country code",
+   "args": {
+    "phone": "07700 900123"
+   },
+   "outcome": "refused",
+   "source": "description: international form with its country code"
+  },
+  {
+   "id": "e-qr",
+   "kind": "edge",
+   "title": "the QR code is an SVG",
+   "args": {
+    "phone": "+919876543210"
+   },
+   "expect": {
+    "matches": "wa\\.me/919876543210"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-short",
+   "kind": "breaking",
+   "title": "too few digits",
+   "args": {
+    "phone": "+1 555"
+   },
+   "expect": {
+    "error": "7 to 15 digits"
+   }
+  },
+  {
+   "id": "b-letters",
+   "kind": "breaking",
+   "title": "letters only",
+   "args": {
+    "phone": "call me"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a message with a lone surrogate",
+   "args": {
+    "phone": "+919876543210",
+    "message": "a\ud800b"
+   },
+   "outcome": "either"
+  }
+ ]
+}

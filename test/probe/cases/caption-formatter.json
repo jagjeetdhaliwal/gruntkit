@@ -1,0 +1,133 @@
+{
+ "tool": "caption-formatter",
+ "testedBy": "social tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected text by hand from the description.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "blank lines get U+2800, trailing spaces go",
+   "args": {
+    "input": "Line one  \n\nLine two\n\n\nEnd "
+   },
+   "expect": {
+    "text": "Line one\n⠀\nLine two\n⠀\n⠀\nEnd",
+    "data": {
+     "lines": 6,
+     "blankLinesFilled": 3
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-zwsp",
+   "kind": "normal",
+   "title": "zero-width space filler",
+   "args": {
+    "input": "a\n\nb",
+    "filler": "zero-width-space"
+   },
+   "expect": {
+    "text": "a\n​\nb"
+   },
+   "source": "description: U+200B"
+  },
+  {
+   "id": "n-dot",
+   "kind": "normal",
+   "title": "visible dot filler",
+   "args": {
+    "input": "a\n\nb",
+    "filler": "dot"
+   },
+   "expect": {
+    "text": "a\n.\nb"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "Windows line ends",
+   "args": {
+    "input": "a\r\n\r\nb\r\n"
+   },
+   "expect": {
+    "contains": [
+     "a\n⠀\nb"
+    ]
+   },
+   "source": "CRLF is one line break"
+  },
+  {
+   "id": "e-whitespace-line",
+   "kind": "edge",
+   "title": "a line of only spaces and tabs counts as blank",
+   "args": {
+    "input": "a\n  \t \nb"
+   },
+   "expect": {
+    "text": "a\n⠀\nb"
+   },
+   "source": "trailing spaces are removed, leaving the line empty"
+  },
+  {
+   "id": "e-no-blanks",
+   "kind": "edge",
+   "title": "nothing to fill",
+   "args": {
+    "input": "no blanks"
+   },
+   "expect": {
+    "text": "no blanks",
+    "data": {
+     "blankLinesFilled": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-emoji",
+   "kind": "edge",
+   "title": "emoji and RTL text untouched",
+   "args": {
+    "input": "👨‍👩‍👧 שלום\n\nend"
+   },
+   "expect": {
+    "text": "👨‍👩‍👧 שלום\n⠀\nend"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-only-blank",
+   "kind": "breaking",
+   "title": "only blank lines",
+   "args": {
+    "input": "\n\n\n"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "200,000 lines",
+   "args": {
+    "input": {
+     "repeat": "x\n\n",
+     "times": 100000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

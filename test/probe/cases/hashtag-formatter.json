@@ -1,0 +1,145 @@
+{
+ "tool": "hashtag-formatter",
+ "testedBy": "social tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Open (low): an apostrophe splits a word in capitalize style, so \"don't stop\" becomes #DonTStop instead of #DontStop (e-apostrophe).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "phrases, an existing #, duplicates and punctuation",
+   "args": {
+    "input": "travel photography, #food, New York!!, travel photography\nC++ tips"
+   },
+   "expect": {
+    "text": "#TravelPhotography #Food #NewYork #CTips",
+    "data": {
+     "count": 4,
+     "characters": 40
+    }
+   },
+   "source": "by hand; 18+1+5+1+8+1+6 = 40"
+  },
+  {
+   "id": "n-lower-unicode",
+   "kind": "normal",
+   "title": "lower case keeps accents and CJK",
+   "args": {
+    "input": "Café au lait, 東京 旅行",
+    "style": "lower"
+   },
+   "expect": {
+    "data": {
+     "hashtags": [
+      "#caféaulait",
+      "#東京旅行"
+     ]
+    }
+   },
+   "source": "hashtags allow Unicode letters"
+  },
+  {
+   "id": "n-max-newline",
+   "kind": "normal",
+   "title": "max and newline separator",
+   "args": {
+    "input": "a,b,c,d",
+    "max": 2,
+    "separator": "newline"
+   },
+   "expect": {
+    "text": "#A\n#B"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-preserve",
+   "kind": "normal",
+   "title": "preserve keeps letters as typed",
+   "args": {
+    "input": "iPhone tips",
+    "style": "preserve"
+   },
+   "expect": {
+    "text": "#iPhonetips"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-apostrophe",
+   "kind": "edge",
+   "title": "an apostrophe inside a word",
+   "args": {
+    "input": "don't stop"
+   },
+   "expect": {
+    "text": "#DontStop"
+   },
+   "source": "don't is one word; capitalizing the t after the apostrophe makes #DonTStop"
+  },
+  {
+   "id": "e-case-dupes",
+   "kind": "edge",
+   "title": "duplicates that differ only in case",
+   "args": {
+    "input": "Food, food, FOOD",
+    "style": "lower"
+   },
+   "expect": {
+    "text": "#food"
+   },
+   "source": "description: duplicates are dropped"
+  },
+  {
+   "id": "e-digits",
+   "kind": "edge",
+   "title": "a tag that starts with digits",
+   "args": {
+    "input": "2024 goals"
+   },
+   "expect": {
+    "text": "#2024Goals"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-emoji",
+   "kind": "edge",
+   "title": "emoji are removed",
+   "args": {
+    "input": "sun 😀 day"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-punct-only",
+   "kind": "breaking",
+   "title": "only punctuation",
+   "args": {
+    "input": "!!!, ###"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-many",
+   "kind": "breaking",
+   "title": "50,000 phrases",
+   "args": {
+    "input": {
+     "repeat": "tag,",
+     "times": 50000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,137 @@
+{
+ "tool": "whatsapp-text-formatter",
+ "testedBy": "social tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "WhatsApp markers per WhatsApp's FAQ 'How to format your messages' (*bold*, _italic_, ~strike~, ```mono```). Open (low): Markdown ***bold italic*** becomes **both** (which WhatsApp shows with literal asterisks) instead of *_both_* (e-bold-italic).",
+ "cases": [
+  {
+   "id": "n-from-md",
+   "kind": "normal",
+   "title": "Markdown to WhatsApp",
+   "args": {
+    "input": "# Title\n**bold** and *italic* and _also_ and ~~gone~~ and `code`\n- item"
+   },
+   "expect": {
+    "text": "*Title*\n*bold* and _italic_ and _also_ and ~gone~ and `code`\n- item"
+   },
+   "source": "WhatsApp FAQ markers"
+  },
+  {
+   "id": "n-preview",
+   "kind": "normal",
+   "title": "preview as HTML",
+   "args": {
+    "input": "*bold* _it_ ~s~ ```mono```",
+    "mode": "preview"
+   },
+   "expect": {
+    "text": "<strong>bold</strong> <em>it</em> <s>s</s> <pre>mono</pre>"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-plain",
+   "kind": "normal",
+   "title": "strip markers, keep arithmetic",
+   "args": {
+    "input": "*bold* _it_ ~s~ ```mono``` 2*3*4",
+    "mode": "plain"
+   },
+   "expect": {
+    "text": "bold it s mono 2*3*4"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "Markdown to WhatsApp to plain",
+   "args": {
+    "input": "**Sale** ends *today*"
+   },
+   "expect": {
+    "text": "*Sale* ends _today_"
+   },
+   "source": "by hand",
+   "then": {
+    "tool": "whatsapp-text-formatter",
+    "args": {
+     "mode": "plain"
+    },
+    "into": "input",
+    "expect": {
+     "text": "Sale ends today"
+    }
+   }
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "HTML in preview is escaped",
+   "args": {
+    "input": "<script>alert(1)</script> *x*",
+    "mode": "preview"
+   },
+   "expect": {
+    "text": "&lt;script&gt;alert(1)&lt;/script&gt; <strong>x</strong>"
+   },
+   "source": "HTML escaping"
+  },
+  {
+   "id": "e-bold-italic",
+   "kind": "edge",
+   "title": "Markdown bold italic",
+   "args": {
+    "input": "***both***"
+   },
+   "expect": {
+    "matches": "^(\\*_both_\\*|_\\*both\\*_)$"
+   },
+   "source": "CommonMark: ***x*** is <em><strong>x</strong></em>; WhatsApp nests markers"
+  },
+  {
+   "id": "e-snake",
+   "kind": "edge",
+   "title": "underscores inside words are left alone",
+   "args": {
+    "input": "snake_case_name and 2*3=6"
+   },
+   "expect": {
+    "text": "snake_case_name and 2*3=6"
+   },
+   "source": "CommonMark: intraword _ is not emphasis"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-unbalanced",
+   "kind": "breaking",
+   "title": "unbalanced markers",
+   "args": {
+    "input": "**a *b _c ~~d",
+    "mode": "preview"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "50,000 nested markers",
+   "args": {
+    "input": {
+     "repeat": "*_~",
+     "times": 50000
+    },
+    "mode": "preview"
+   },
+   "outcome": "either"
+  }
+ ]
+}
