@@ -231,6 +231,29 @@ export const svgOptimize: Engine = {
 
 const PAINT_ATTRS = ['fill', 'stroke', 'stop-color', 'flood-color', 'lighting-color', 'color'];
 
+/** An attribute value with numeric character references decoded too (&#106; and &#x6A; are "j"). */
+const decodeAll = (text: string) => decodeEntities(text).replace(/&#(x[0-9a-f]+|\d+);?/gi, (whole, code: string) => {
+  const point = code[0] === 'x' || code[0] === 'X' ? parseInt(code.slice(1), 16) : Number(code);
+  return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : whole;
+});
+
+/**
+ * Whether a link runs script when followed: a javascript: (or vbscript:) URL, in any case. Browsers
+ * drop tabs and line breaks anywhere in a URL and spaces and control characters around it, so
+ * "&#x20;java&#9;script:" counts too.
+ */
+const isScriptUrl = (value: string) => /^(java|vb)script:/i.test(decodeAll(value).replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+/, ''));
+
+/** The url(...) and @import targets in CSS text. */
+function cssUrls(css: string): string[] {
+  const urls: string[] = [];
+  for (const match of css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"]*?))\s*\)/gi)) urls.push((match[1] ?? match[2] ?? match[3] ?? '').trim());
+  for (const match of css.matchAll(/@import\s+(?:"([^"]*)"|'([^']*)')/gi)) urls.push((match[1] ?? match[2] ?? '').trim());
+  return urls;
+}
+
+const isExternal = (url: string) => /^(https?:)?\/\//i.test(url);
+
 export const svgInspect: Engine = {
   id: 'svg-inspect',
   params: {
@@ -250,14 +273,39 @@ export const svgInspect: Engine = {
     let depth = 0;
     let maxDepth = 0;
     let pathDataBytes = 0;
+    let hasScriptUrl = false;
     const paint = (value: string) => {
-      const v = value.trim();
+      const v = value.trim().replace(/\s*!important$/i, '');
       if (v !== '' && !/^(none|inherit|currentcolor|transparent)$/i.test(v) && !v.startsWith('url(')) colors.add(v.toLowerCase());
     };
+    /** Declarations ("fill: red; font-family: Arial") from a style attribute or a CSS rule. */
+    const declarations = (css: string) => {
+      for (const declaration of css.split(';')) {
+        const [property, ...value] = declaration.split(':');
+        const name = property!.trim().toLowerCase();
+        if (PAINT_ATTRS.includes(name)) paint(value.join(':'));
+        if (name === 'font-family' && value.length) fonts.add(value.join(':').trim().replace(/\s*!important$/i, ''));
+      }
+    };
+    const cssReferences = (css: string) => {
+      for (const url of cssUrls(css)) if (isExternal(url)) externalReferences.add(url);
+    };
+    // The text of a <style> element, read as CSS when the element closes.
+    let styleText: string | null = null;
     for (const token of tokens) {
       if (token.type === 'comment') comments++;
+      if (styleText !== null && (token.type === 'text' || token.type === 'cdata')) {
+        styleText += token.type === 'cdata' ? token.raw.slice(9, -3) : decodeEntities(token.raw);
+      }
+      if (token.type === 'close' && styleText !== null && token.name.replace(/^.*:/, '') === 'style') {
+        const css = styleText.replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const block of css.matchAll(/\{([^{}]*)\}/g)) declarations(block[1]!);
+        cssReferences(css);
+        styleText = null;
+      }
       if (token.type === 'close') depth--;
       if (token.type !== 'open') continue;
+      if (token.name.replace(/^.*:/, '') === 'style' && !token.selfClosing) styleText = '';
       elements[token.name] = (elements[token.name] ?? 0) + 1;
       maxDepth = Math.max(maxDepth, depth + 1);
       if (!token.selfClosing) depth++;
@@ -267,16 +315,13 @@ export const svgInspect: Engine = {
         if (attr.name === 'font-family') fonts.add(attr.value.trim());
         if (PAINT_ATTRS.includes(attr.name)) paint(attr.value);
         if (attr.name === 'style') {
-          for (const declaration of attr.value.split(';')) {
-            const [property, ...value] = declaration.split(':');
-            const name = property!.trim().toLowerCase();
-            if (PAINT_ATTRS.includes(name)) paint(value.join(':'));
-            if (name === 'font-family' && value.length) fonts.add(value.join(':').trim());
-          }
+          declarations(attr.value);
+          cssReferences(attr.value);
         }
-        if (attr.name === 'href' || attr.name === 'xlink:href') {
+        if (attr.name === 'href' || attr.name.endsWith(':href')) {
           if (/^data:image\//i.test(attr.value.trim())) embeddedImages++;
-          else if (/^(https?:)?\/\//i.test(attr.value.trim())) externalReferences.add(attr.value.trim());
+          else if (isExternal(attr.value.trim())) externalReferences.add(attr.value.trim());
+          if (isScriptUrl(attr.value)) hasScriptUrl = true;
         }
       }
     }
@@ -298,7 +343,7 @@ export const svgInspect: Engine = {
       fonts: [...fonts].sort(),
       ids,
       comments,
-      hasScript: 'script' in elements || tokens.some((token) => token.type === 'open' && token.attrs.some((attr) => /^on[a-z]+$/i.test(attr.name))),
+      hasScript: 'script' in elements || hasScriptUrl || tokens.some((token) => token.type === 'open' && token.attrs.some((attr) => /^on[a-z]+$/i.test(attr.name))),
       hasStyleElement: 'style' in elements,
       hasMetadata: 'metadata' in elements,
       embeddedImages,

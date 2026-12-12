@@ -234,6 +234,21 @@ test('svg-inspector reports structure', async () => {
   await assert.rejects(call('svg-inspector', { input: 'not svg' }), ToolError);
 });
 
+test('svg-inspector: javascript: links, and colours, fonts and URLs set in CSS', async () => {
+  const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">${body}</svg>`;
+  for (const href of ['href="javascript:alert(1)"', 'xlink:href="JavaScript:x()"', 'href=" &#x6A;ava&#9;script:x()"', "href='&#106;avascript:x'", 'href="vbscript:x"']) {
+    assert.equal((await data('svg-inspector', { input: svg(`<a ${href}><rect/></a>`) })).hasScript, true, href);
+  }
+  assert.equal((await data('svg-inspector', { input: svg('<a href="https://example.com/javascript:x"><rect/></a>') })).hasScript, false);
+  const css = await data('svg-inspector', {
+    input: svg('<style>/* fill: #123 */ @import "https://a.example/x.css"; rect { fill: #F00 !important; font-family: Arial } @media print { g { stroke: blue } }'
+      + ' .p { fill: url(\'https://b.example/p.svg#g\') } .q { fill: url(#local) }</style><rect style="stroke: url(//c.example/s.svg); color: green"/>'),
+  });
+  assert.deepEqual(css.colors, ['#f00', 'blue', 'green']);
+  assert.deepEqual(css.fonts, ['Arial']);
+  assert.deepEqual(css.externalReferences, ['//c.example/s.svg', 'https://a.example/x.css', 'https://b.example/p.svg#g']);
+});
+
 test('qr-generator: module matrix of a known symbol', async () => {
   // "HELLO WORLD" in byte mode at level M is a version 1 symbol; mask 4 has the lowest penalty.
   // Matrix cross-checked against an independent encoder.
