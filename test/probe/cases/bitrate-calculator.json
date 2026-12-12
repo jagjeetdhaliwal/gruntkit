@@ -1,0 +1,187 @@
+{
+ "tool": "bitrate-calculator",
+ "testedBy": "audio-video tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-8mb",
+   "kind": "normal",
+   "title": "8 MB over 1:30 with 96 kbit/s audio",
+   "args": {
+    "duration": "1:30",
+    "sizeMb": 8,
+    "audioKbps": 96
+   },
+   "expect": {
+    "data": {
+     "totalKbps": 711.11,
+     "videoKbps": 615.11
+    }
+   },
+   "source": "8,000,000 x 8 / 90 / 1000 = 711.11; less 96"
+  },
+  {
+   "id": "n-overhead",
+   "kind": "normal",
+   "title": "25 MB over 2:00 with 2 % overhead",
+   "args": {
+    "duration": "2:00",
+    "overhead": 2
+   },
+   "expect": {
+    "data": {
+     "totalKbps": 1633.33,
+     "videoKbps": 1505.33
+    }
+   },
+   "source": "25e6 x 0.98 x 8 / 120 / 1000 = 1633.33; less 128"
+  },
+  {
+   "id": "n-size",
+   "kind": "normal",
+   "title": "size of 1 Mbit/s video over 1:02:03, no audio",
+   "args": {
+    "solve": "size",
+    "duration": "1:02:03",
+    "videoKbps": 1000,
+    "audioKbps": 0
+   },
+   "expect": {
+    "data": {
+     "bytes": 465375000,
+     "mb": 465.375,
+     "mib": 443.816
+    }
+   },
+   "source": "1000 x 3723 / 8 = 465,375 kB; / 1,048,576 = 443.816 MiB"
+  },
+  {
+   "id": "n-size-overhead",
+   "kind": "normal",
+   "title": "size with 5 % overhead",
+   "args": {
+    "solve": "size",
+    "duration": "60",
+    "videoKbps": 1900,
+    "audioKbps": 100,
+    "overhead": 5
+   },
+   "expect": {
+    "data": {
+     "bytes": 15789474
+    }
+   },
+   "source": "2000 x 60 / 8 = 15,000,000 bytes, / 0.95 = 15,789,473.7"
+  },
+  {
+   "id": "e-seconds",
+   "kind": "edge",
+   "title": "plain seconds with a fraction",
+   "args": {
+    "duration": "0.5",
+    "sizeMb": 1,
+    "audioKbps": 0
+   },
+   "expect": {
+    "data": {
+     "totalKbps": 16000,
+     "videoKbps": 16000
+    }
+   },
+   "source": "1e6 x 8 / 0.5 / 1000"
+  },
+  {
+   "id": "e-max-overhead",
+   "kind": "edge",
+   "title": "20 % overhead",
+   "args": {
+    "duration": "100",
+    "sizeMb": 10,
+    "audioKbps": 0,
+    "overhead": 20
+   },
+   "expect": {
+    "data": {
+     "totalKbps": 640
+    }
+   },
+   "source": "10e6 x 0.8 x 8 / 100 / 1000"
+  },
+  {
+   "id": "e-audio-eats-all",
+   "kind": "edge",
+   "title": "audio takes the whole budget",
+   "args": {
+    "duration": "10:00",
+    "sizeMb": 1,
+    "audioKbps": 128
+   },
+   "outcome": "refused",
+   "source": "1e6 x 8 / 600 / 1000 = 13.3 kbit/s in all, less than the 128 for audio"
+  },
+  {
+   "id": "e-long",
+   "kind": "edge",
+   "title": "a day long",
+   "args": {
+    "duration": "24:00:00",
+    "sizeMb": 1000,
+    "audioKbps": 0
+   },
+   "expect": {
+    "data": {
+     "totalKbps": 92.59
+    }
+   },
+   "source": "1e9 x 8 / 86400 / 1000 = 92.59"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "zero duration",
+   "args": {
+    "duration": "0"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not a time",
+   "args": {
+    "duration": "ten minutes"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-overhead",
+   "kind": "breaking",
+   "title": "overhead 21 %",
+   "args": {
+    "duration": "60",
+    "overhead": 21
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative size",
+   "args": {
+    "duration": "60",
+    "sizeMb": -5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-clock",
+   "kind": "breaking",
+   "title": "minutes over 59",
+   "args": {
+    "duration": "1:75"
+   },
+   "outcome": "either"
+  }
+ ]
+}
