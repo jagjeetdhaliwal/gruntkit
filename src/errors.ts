@@ -8,6 +8,13 @@ export class UnsupportedError extends ToolError {
   override name = 'UnsupportedError';
 }
 
+/**
+ * What the CLI, the MCP server and the tool pages say when a tool fails with something other than a
+ * ToolError (a bug, not a refusal of the input). The probe's judge grades these as crashes.
+ */
+export const unexpectedMessage = (toolId: string, error: unknown): string =>
+  `${toolId} failed unexpectedly: ${(error instanceof Error ? error.message : String(error)).trim() || (error as Error)?.name || 'unknown error'}`;
+
 /** The exceptions pdf.js raises for a damaged or unreadable PDF (its parser's own errors, not ours). */
 const PDFJS_FILE_ERRORS = new Set(['UnknownErrorException', 'InvalidPDFException', 'FormatError', 'ResponseException', 'MissingPDFException', 'UnexpectedResponseException']);
 

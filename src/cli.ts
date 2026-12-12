@@ -2,7 +2,7 @@
 import { buildCatalog, VERSION } from './catalog.ts';
 import { runOnNode } from './node/run.ts';
 import { ToolError, type Args, type Tool } from './registry.ts';
-import { UnsupportedError } from './errors.ts';
+import { unexpectedMessage, UnsupportedError } from './errors.ts';
 import { searchTools } from './search.ts';
 import { aliasesOf, resolveTool, tools } from './tools.ts';
 
@@ -119,7 +119,15 @@ async function run(tool: Tool, argv: string[], preset: Args = {}): Promise<numbe
     console.log(asJson ? JSON.stringify({ ok: true, tool: tool.id, text: result.text, data: result.data, ...files }) : result.text);
     return 0;
   } catch (error) {
-    if (!(error instanceof ToolError)) throw error;
+    if (!(error instanceof ToolError)) {
+      // A bug, not a refusal: one line (and exit code 2) so scripts and agents can tell the two apart.
+      const message = unexpectedMessage(tool.id, error);
+      if (wantsJson) console.log(JSON.stringify({ ok: false, tool: tool.id, error: message, unexpected: true }));
+      else console.error(`error: ${message}`);
+      if (process.env.GRUNTKIT_DEBUG === '1') console.error(error instanceof Error ? error.stack ?? error : error);
+      else if (!wantsJson) console.error('(set GRUNTKIT_DEBUG=1 to see the stack trace)');
+      return 2;
+    }
     if (wantsJson) console.log(JSON.stringify({ ok: false, tool: tool.id, error: error.message, ...(error instanceof UnsupportedError ? { unsupported: true } : {}) }));
     else console.error(`error: ${error.message}`);
     return 1;

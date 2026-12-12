@@ -7,7 +7,7 @@ import { nodePlatform } from '../../src/node/platform.ts';
 import type { FileData, Tool } from '../../src/registry.ts';
 import { getTool } from '../../src/tools.ts';
 import { buildArgs } from './inputs.ts';
-import { judge, type Outcome } from './judge.ts';
+import { isUnexpected, judge, type Outcome } from './judge.ts';
 import type { CaseRun, ProbeCase } from './types.ts';
 import { caseKey } from './via-adapters.ts';
 import { serve } from './via-browser.ts';
@@ -124,6 +124,7 @@ export async function runViaPage(jobs: Job[], options: Options = {}): Promise<Ca
           const reply = await submit(page, limit);
           if (reply === 'hang') outcome = errors.length ? { kind: 'crash', detail: `the page stopped at "Working…" after an error: ${errors[0]}` } : 'hang';
           else if (reply.state === 'invalid') outcome = { kind: 'refused', message: `the form will not submit: ${reply.text}` };
+          else if (reply.state === 'error' && isUnexpected(reply.text, tool.id)) outcome = { kind: 'crash', detail: errors.length ? `${reply.text}\n${errors[0]}` : reply.text };
           else if (reply.state === 'error') outcome = { kind: 'refused', message: reply.text };
           else outcome = { kind: 'answer', result: { text: reply.text, ...(reply.files.length ? { files: reply.files.map((file) => ({ name: file.name, type: file.type, bytes: new Uint8Array(Buffer.from(file.base64, 'base64')) })) } : {}) } };
         } catch (error) {
