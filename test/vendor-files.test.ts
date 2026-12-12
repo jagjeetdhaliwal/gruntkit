@@ -46,7 +46,7 @@ test('a vendor file that does not match its pin is refused and not kept', async 
   const file = pinned('data.bin');
   const server = withServer(() => new TextEncoder().encode('something else entirely'));
   try {
-    await assert.rejects(vendorBytes(file, 'the test file', []), /did not match its pinned SHA-256/);
+    await assert.rejects(vendorBytes(file, 'the test file', []), /did not match its pinned size and SHA-256/);
     assert.equal(existsSync(join(vendorCacheDir(file), 'data.bin')), false);
   } finally { server.done(); }
 });

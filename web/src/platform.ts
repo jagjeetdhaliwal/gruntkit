@@ -210,4 +210,25 @@ const heavy: NonNullable<Platform['heavy']> = {
   run: async (job) => (await import('./heavy.ts')).browserHeavy.run(job),
 };
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq, libraries, grammar, translator, spellDictionary, wordnet, heavy };
+// HarfBuzz's subsetter (harfbuzzjs, MIT; a 680 KB .wasm file), fetched and compiled when a font is first subset.
+let hb: Promise<WebAssembly.Module> | undefined;
+const harfbuzzSubset = () => (hb ??= import('../../node_modules/harfbuzzjs/dist/harfbuzz-subset.wasm?url')
+  .then(async ({ default: url }) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`the font subsetter could not be loaded (${response.status})`);
+    return WebAssembly.compile(await response.arrayBuffer());
+  })
+  .catch((error: unknown) => { hb = undefined; throw error; }));
+
+// fontTools in Pyodide (about 14 MB with its wheel) in a worker, loaded only when otf-to-ttf runs (see fonttools.ts).
+const fontTools: NonNullable<Platform['fontTools']> = {
+  otfToTtf: async (font, maxError, name) => (await import('./fonttools.ts')).browserFontTools.otfToTtf(font, maxError, name),
+};
+
+// DB-IP Lite tables from /vendor/dbip/, loaded only when the IP geolocation tool runs (see ip-tables.ts).
+const ipTables: NonNullable<Platform['ipTables']> = {
+  file: async (name) => (await import('./ip-tables.ts')).browserIpTables.file(name),
+  piece: async (name, offset, length) => (await import('./ip-tables.ts')).browserIpTables.piece(name, offset, length),
+};
+
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq, libraries, grammar, translator, spellDictionary, wordnet, heavy, harfbuzzSubset, fontTools, ipTables };

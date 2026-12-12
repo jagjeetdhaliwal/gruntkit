@@ -6,6 +6,8 @@ import { beforeEach, test } from 'node:test';
 // @ts-expect-error The worker is plain JavaScript without type declarations.
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { LIBREDWG_FILES, SOUNDFONT_FILE, vendorPath } from '../src/engines/heavy/vendor.ts';
+import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../src/engines/design/fonttools.ts';
+import { DBIP_FILES, DBIP_VERSION } from '../src/engines/developer/dbip.ts';
 import worker, { MAX_QUERY, MAX_RESULTS, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, toolIdOf } from '../web/worker.js';
 
 // The Cache API, as Workers provide it on `caches.default`.
@@ -478,4 +480,35 @@ test('vendor files come only from the allow-list, and the basemap answers range 
     assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), withMedia, ctx)).status, 404, path);
   }
   assert.deepEqual(asked, ['protomaps/20261210/world-z6.pmtiles', 'protomaps/20261210/world-z6.pmtiles']);
+});
+
+test('the fontTools wheel and the DB-IP tables are served from R2, the city tables in ranges, and only listed files are', async () => {
+  const bytes = new TextEncoder().encode('0123456789abcdef');
+  const keys: string[] = [];
+  const media = {
+    get: async (key: string, options: { range?: Headers }) => {
+      keys.push(key);
+      const header = options.range?.get('Range');
+      const m = header ? /bytes=(\d+)-(\d+)/.exec(header) : null;
+      const [start, end] = m ? [Number(m[1]), Number(m[2])] : [0, bytes.length - 1];
+      return { body: new Blob([bytes.slice(start, end + 1)]).stream(), size: bytes.length, httpEtag: '"d1"', range: m ? { offset: start, length: end - start + 1 } : undefined };
+    },
+  };
+  const withMedia = { ...env, MEDIA: media };
+  const wheel = await worker.fetch(new Request(`https://gruntkit.com/vendor/fonttools/${FONTTOOLS_VERSION}/${FONTTOOLS_WHEEL.name}`), withMedia, ctx);
+  assert.equal(wheel.status, 200);
+  assert.equal(wheel.headers.get('Content-Type'), 'application/zip');
+  for (const { name } of DBIP_FILES) {
+    const response = await worker.fetch(new Request(`https://gruntkit.com/vendor/dbip/${DBIP_VERSION}/${name}`), withMedia, ctx);
+    assert.equal(response.status, 200, name);
+  }
+  const part = await worker.fetch(new Request(`https://gruntkit.com/vendor/dbip/${DBIP_VERSION}/city-ranges.bin`, { headers: { Range: 'bytes=4-9' } }), withMedia, ctx);
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('Content-Range'), `bytes 4-9/${bytes.length}`);
+  assert.equal(await part.text(), '456789');
+  assert.equal(keys.length, 2 + DBIP_FILES.length);
+  for (const path of [`/vendor/fonttools/${FONTTOOLS_VERSION}/fonttools-4.0.0-py3-none-any.whl`, '/vendor/fonttools/latest/x.whl', `/vendor/dbip/${DBIP_VERSION}/dbip-city-lite.csv.gz`, '/vendor/dbip/2026/country.bin.gz']) {
+    assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), withMedia, ctx)).status, 404, path);
+  }
+  assert.equal(keys.length, 2 + DBIP_FILES.length, 'paths that are not listed never reach the bucket');
 });

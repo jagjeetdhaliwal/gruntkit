@@ -1,6 +1,7 @@
 import { gunzipSync, gzipSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { describeSize, formatBytes, splitName } from '../files/util.ts';
+import { compressionOf, decompress } from './decompress.ts';
 
 // TAR (POSIX ustar, with pax and GNU long-name extensions) and gzip.
 
@@ -124,42 +125,49 @@ export function flatNames(paths: string[]): string[] {
 
 const MAX_EXTRACT = 1024 ** 3;
 
+/**
+ * The listing or the extracted files of a TAR archive already decompressed. `compression` names the
+ * compression it came in ("gzip", "xz", "bzip2"), or is empty for a plain TAR.
+ */
+export function tarResult(file: FileData, tar: Uint8Array, compression: string, mode: unknown, filter: unknown) {
+  const all = readTar(tar);
+  if (all.length === 0) throw new ToolError('The TAR archive is empty');
+  const pattern = filter ? globToRegExp(String(filter)) : null;
+  const chosen = pattern ? all.filter((e) => pattern.test(e.path)) : all;
+  if (pattern && chosen.length === 0) throw new ToolError(`No entry matches "${filter}"`);
+  const files = chosen.filter((e) => e.type === 'file');
+  const total = files.reduce((s, e) => s + e.size, 0);
+  const head = `${file.name}: ${compression ? `${compression}-compressed TAR, ` : 'TAR, '}${files.length} file${files.length === 1 ? '' : 's'}, ${chosen.length - files.length} other entr${chosen.length - files.length === 1 ? 'y' : 'ies'}, ${describeSize(total)}`;
+  const compressed = compression ? { compressed: true, compression } : { compressed: false };
+  if (mode === 'list') {
+    const width = Math.max(4, ...chosen.map((e) => String(e.size).length));
+    const lines = chosen.map((e) => `${modeString(e.mode, e.type)}  ${String(e.type === 'file' ? e.size : 0).padStart(width)}  ${isoTime(e.mtime)}  ${e.path}${e.link ? ` -> ${e.link}` : ''}`);
+    return { text: [head, ...lines].join('\n'), data: { ...compressed, entries: chosen.map(({ offset, ...rest }) => ({ ...rest, modified: isoTime(rest.mtime) })) } };
+  }
+  if (files.length === 0) throw new ToolError('There are no files to extract (only folders or links)');
+  if (total > MAX_EXTRACT) throw new ToolError(`These files unpack to ${formatBytes(total)}, above the ${formatBytes(MAX_EXTRACT)} limit; use filter to extract fewer`);
+  const names = flatNames(files.map((e) => e.path));
+  const out = files.map((e, i) => ({ name: names[i]!, type: 'application/octet-stream', bytes: tar.slice(e.offset, e.offset + e.size) }));
+  return {
+    text: [head, ...files.map((e, i) => `${e.path}${names[i] === e.path ? '' : ` -> ${names[i]}`}  ${e.size} bytes`)].join('\n'),
+    data: { ...compressed, files: files.map((e, i) => ({ path: e.path, name: names[i], size: e.size })) },
+    files: out,
+  };
+}
+
 export const tarRead: Engine = {
   id: 'tar-read',
   outputsFiles: true,
   params: {
-    input: { type: 'file', description: 'A .tar, .tar.gz or .tgz archive. (bzip2, xz and zstd compressed TARs are not supported.)', required: true, accept: ['.tar', '.tgz', '.gz', 'application/x-tar', 'application/gzip'] },
+    input: { type: 'file', description: 'A .tar, .tar.gz or .tgz archive (.tar.xz and .tar.bz2 too).', required: true, accept: ['.tar', '.tgz', '.gz', '.txz', '.xz', '.tbz2', '.bz2', 'application/x-tar', 'application/gzip', 'application/x-xz', 'application/x-bzip2'] },
     mode: { type: 'enum', values: ['list', 'extract'], description: 'List the entries or extract the files.', default: 'extract' },
     filter: { type: 'string', description: 'Only entries whose path matches this pattern (* any characters, ? one), such as "*.txt" or "src/*". Empty = all.', default: '' },
   },
-  run({ input, mode, filter }) {
+  async run({ input, mode, filter }) {
     const file = input as FileData;
-    if (file.bytes[0] === 0x42 && file.bytes[1] === 0x5a && file.bytes[2] === 0x68) throw new ToolError('This is a bzip2-compressed TAR (.tar.bz2), which is not supported; only gzip compression is');
-    if (file.bytes[0] === 0xfd && file.bytes[1] === 0x37 && file.bytes[2] === 0x7a) throw new ToolError('This is an xz-compressed TAR (.tar.xz), which is not supported; only gzip compression is');
-    const gz = isGzip(file.bytes);
-    const tar = gz ? gunzip(file.bytes, file.name) : file.bytes;
-    const all = readTar(tar);
-    if (all.length === 0) throw new ToolError('The TAR archive is empty');
-    const pattern = filter ? globToRegExp(filter) : null;
-    const chosen = pattern ? all.filter((e) => pattern.test(e.path)) : all;
-    if (pattern && chosen.length === 0) throw new ToolError(`No entry matches "${filter}"`);
-    const files = chosen.filter((e) => e.type === 'file');
-    const total = files.reduce((s, e) => s + e.size, 0);
-    const head = `${file.name}: ${gz ? 'gzip-compressed TAR, ' : 'TAR, '}${files.length} file${files.length === 1 ? '' : 's'}, ${chosen.length - files.length} other entr${chosen.length - files.length === 1 ? 'y' : 'ies'}, ${describeSize(total)}`;
-    if (mode === 'list') {
-      const width = Math.max(4, ...chosen.map((e) => String(e.size).length));
-      const lines = chosen.map((e) => `${modeString(e.mode, e.type)}  ${String(e.type === 'file' ? e.size : 0).padStart(width)}  ${isoTime(e.mtime)}  ${e.path}${e.link ? ` -> ${e.link}` : ''}`);
-      return { text: [head, ...lines].join('\n'), data: { compressed: gz, entries: chosen.map(({ offset, ...rest }) => ({ ...rest, modified: isoTime(rest.mtime) })) } };
-    }
-    if (files.length === 0) throw new ToolError('There are no files to extract (only folders or links)');
-    if (total > MAX_EXTRACT) throw new ToolError(`These files unpack to ${formatBytes(total)}, above the ${formatBytes(MAX_EXTRACT)} limit; use filter to extract fewer`);
-    const names = flatNames(files.map((e) => e.path));
-    const out = files.map((e, i) => ({ name: names[i]!, type: 'application/octet-stream', bytes: tar.slice(e.offset, e.offset + e.size) }));
-    return {
-      text: [head, ...files.map((e, i) => `${e.path}${names[i] === e.path ? '' : ` -> ${names[i]}`}  ${e.size} bytes`)].join('\n'),
-      data: { compressed: gz, files: files.map((e, i) => ({ path: e.path, name: names[i], size: e.size })) },
-      files: out,
-    };
+    const kind = compressionOf(file.bytes);
+    const tar = kind ? await decompress(file.bytes, file.name, kind) : file.bytes;
+    return tarResult(file, tar, kind ?? '', mode, filter);
   },
 };
 

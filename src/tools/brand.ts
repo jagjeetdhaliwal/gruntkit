@@ -1,6 +1,8 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { accessiblePairs, colorMix, colorName, colorScale, cssColorNames } from '../engines/design/colorkit.ts';
 import { fontTester, sfntToWoff2Engine, textToSvg, woffToSfnt } from '../engines/design/glyphs.ts';
+import { fontSubset } from '../engines/design/subset.ts';
+import { otfToTtf } from '../engines/design/otf-to-ttf.ts';
 import { iconSearch } from '../engines/design/icons.ts';
 import { merchMockup } from '../engines/design/mockup.ts';
 import { businessCards, certificate, flyer } from '../engines/design/print.ts';
@@ -55,6 +57,12 @@ export const brandTools: Tool[] = [
   defineTool(sfntToWoff2Engine, { id: 'ttf-to-woff2', name: 'TTF to WOFF2', category: 'design',
     description: 'Pack a TTF or OTF font (or a WOFF) as WOFF2, the Brotli-compressed web font format every current browser loads, with Google\'s reference encoder.',
     keywords: ['ttf to woff2', 'otf to woff2', 'woff to woff2', 'compress font', 'web font', 'font converter', 'self-host fonts'] }),
+  defineTool(otfToTtf, { id: 'otf-to-ttf', name: 'OTF to TTF Converter', category: 'design',
+    description: 'Turn an OpenType font with CFF outlines (.otf) into a TrueType .ttf, its curves redrawn as quadratics by fontTools, for apps and devices that need TTF.',
+    keywords: ['otf to ttf', 'cff to truetype', 'convert otf', 'opentype to truetype', 'font converter', 'postscript font to ttf', 'cu2qu'] }),
+  defineTool(fontSubset, { id: 'font-subsetter', name: 'Font Subsetter', category: 'design',
+    description: 'Cut a font down to the characters you use, from text or Unicode ranges, with HarfBuzz; save it as WOFF2, TTF or OTF for a much smaller web font.',
+    keywords: ['subset font', 'font subsetting', 'reduce font size', 'pyftsubset', 'hb-subset', 'unicode-range', 'glyphhanger', 'web font optimisation'] }),
 
   // Screens
   defineTool(screenSizes, { id: 'screen-size-reference', name: 'Device Screen Sizes', category: 'design',

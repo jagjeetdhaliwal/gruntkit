@@ -1,4 +1,4 @@
-import { strToU8, zipSync } from 'fflate';
+import { gunzipSync, strToU8, zipSync } from 'fflate';
 import { addFixture } from './fixtures.ts';
 import { rar4, rar5 } from './rar-samples.ts';
 import type { Examples } from './types.ts';
@@ -140,11 +140,43 @@ addFixture('rar-damaged', async () => {
 });
 addFixture('7z', file('notes.7z', 'application/x-7z-compressed', 'N3q8ryccAAMeiDGfuQAAAAAAAAAiAAAAAAAAAFaz8sMAKZlKxmdlHRE8tqZszH+1BdjRNQWZ+/Orndvd8Lj9qnsbMUb//WIAAAAAgTMHrg/QluR8nz9HQVjW/gJqJajogIV6AgzI9eo64AezU8s1M7mQHf9kRDh+tR3RcE/TCfSqCcZseaTaukeqKvVHXRp6uyQifRxBeuCHM3o/rWCYA7eNHN4ybtyD7CIovNfJpQn7i3A76itpU4JOD6gXjgRS092Y8r0Z9i0CcfFSB5jo1RJlWZ//ongAABcGKQEJgJAABwsBAAEjAwEBBV0AAIAADIDZCgGETHGbAAA='));
 
+// An ISO 9660 image with Joliet names, made by macOS hdiutil makehybrid -iso -joliet from readme.txt
+// and docs/notes.txt. Only its first 29 sectors hold anything; the other 421 of its 450 are zeros,
+// so the fixture stores those 29 (gzipped) and pads the rest back.
+const ISO_HEAD = 'H4sIAAAAAAACA+3cwWoTQRzH8f/EgrEVBW2qrRXGgrcQk6Cl9OSwO8WVZHfJjtpeFNEKHlrB9OBJqAfxKD6DL+HFh+ldPHnW3WySUo1u1SqafD/b7cxOJpvpQvsbupOIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5fn1ekOJieOW1UHo1arabcR2Vdfr9aYe8m07Osz5Lh4ofvC66Ve2S7ksc3nT3Oz+w2ezb0tSyY8qUs6Ksjw/ebK0WpPS4Pka+Hua9eZyo9lIi2srV5frdfmm4RC/cPzNAfBvKPXzX4zE6dYSK1oCCcWTmlTTupONtN2Kn+5tKZwDDPL/8pXrh87/hbxp4fz+w+fy/J/Pj+a/m/9sbAXbEXYi/wGMkc+D/AcAABOjl/yVrJjKanOi/MhLuC4AAIx3/lf6s4Cp3n14JeQ/AADjbq9wjV0SH1fvP4rtvFPTwV0JrLX34kZzpeluWJ0d6d6RjjuRi7yolVVuB75NdHIrjqOO02tRR8dREqzrtaBldbKRONvWiW2b0AVeUotb1iRWe1HojOf08LyJM6FvOn6ifRubjmvb0FV1HCSeceaO2ajq8GZV30pM7xWyp+UjSWLrBWtB2iuIwlrhKkL1YrgCcXSPqd6UyJhTpf3rFq9X1QeT1cyHfnPpU++fKerToM+g3a1dUqf7pxxZyCu5kPe9cDovB93zuZma7ljjt23NrbsR43i7m9V23/bv4qivx3GsXxSPAwAwKZYKsk8Vr8JXL2Ux77E4k5czB9PrRBg5m2Th9fPZNdUvyC4AAI5OL27ns6IX7gtp7aE8kQfS5doAADC++T/fnwXk78NLa+Q/AABjbq/wPfb///3/gp9QvRx+AsHoHuXhlOhPrgF4U7AGYFaeyqbcT8eylZY12ZFn6c5qAADAr1gqyD5V/Ck86nXB/f8zsp3m506aWt3fyC1WAgAAcFQ6m/cf6q1N/ejx0+5ObZoLAgDABPAfdx/o7Sc7m12yHwCASfEFjyfdKQDoAAA=';
+addFixture('iso', async () => {
+  const bytes = new Uint8Array(450 * 2048);
+  bytes.set(gunzipSync(fromBase64(ISO_HEAD)));
+  return { name: 'demo.iso', type: 'application/x-iso9660-image', bytes };
+});
+// A disc image with only UDF's volume recognition descriptors (BEA01, NSR02, TEA01) from sector 16.
+addFixture('iso-udf', async () => {
+  const bytes = new Uint8Array(40 * 2048);
+  ['BEA01', 'NSR02', 'TEA01'].forEach((id, i) => bytes.set([0, ...strToU8(id), 1], (16 + i) * 2048));
+  return { name: 'movie.iso', type: 'application/x-iso9660-image', bytes };
+});
+
+// Made by xz 5.8 (xz -9, and xz -C sha256) and bzip2 1.0.8 (bzip2 -9) from fox.txt, 45 bytes, and from
+// logs.tar, written by bsdtar --format ustar from logs/sizes.csv (14 bytes) and logs/build.log (23 bytes).
+addFixture('xz', file('fox.txt.xz', 'application/x-xz', '/Td6WFoAAATm1rRGBMAxLSEBFgAAAAAAAAAAAKW71xYBACxUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLgoAAAAA4yYLUgRZ0igAAU0tFtiOIB+2830BAAAAAARZWg=='));
+addFixture('xz-sha256', file('fox.txt.xz', 'application/x-xz', '/Td6WFoAAArh+wyhBMAxLSEBFgAAAAAAAAAAAKW71xYBACxUaGUgcXVpY2sgYnJvd24gZm94IGp1bXBzIG92ZXIgdGhlIGxhenkgZG9nLgoAAAAAtHzA8QS2LUx8MLzWj9jmdhPih9xK2MMQ7xDLreqcQ4AAAWUtvHbTfRibS5oBAAAAAApZWg=='));
+addFixture('bz2', file('fox.txt.bz2', 'application/x-bzip2', 'QlpoOTFBWSZTWbM1tvIAAAVTgAAQQAEEAD////AgACMeJBoNGIbRtSFAAAAADgJDhSXt/m8yngx0tFnekYokFskasgHWN7/i7kinChIWZrbeQA=='));
+addFixture('tar-xz', file('logs.tar.xz', 'application/x-xz', '/Td6WFoAAATm1rRGBMCmAYAcIQEcAAAAAAAAADjobo/gDf8Anl0ANhvJGrPYqUFgFMA4YD8llKc02Nv6EEDik4n9+CWhxntOh5z79sfGvkbg800N2D0GiQsfolKJnKCSBtVZXNkAm/pFjBouYmo9hvxqiobclg7ebktC8acF0Sfax7oi8Ds+K3GvAq8F0qPjN+nXVN6HdUCQdsmsvr+uYeVV1JSa1Y+zyUfR1fUZp/msr5NkpG8ypevZyPfp4hMYxsgiCQAAAAD83eXNR4ER8gABwgGAHAAA/a5wWrHEZ/sCAAAAAARZWg=='));
+addFixture('tar-bz2', file('logs.tar.bz2', 'application/x-bzip2', 'QlpoOTFBWSZTWUeC2lEAALf7kdKQACBABf+AEAh+r58QBAAAEIAIMAC4QyoAA00AAAaaaGAGTTQZDBDTEaMCKRNGhE2pobSPKZDEaHZdMdnjGL/OMMVBHKmVoPRogWIWc+XKg7htHgbbCbv48bKmuHWcO4uvQwGAcmEL3Nh0NZDYw1ZDqwN2knzo6TGmx8pVpG1qXNpLeUb7bxoxFxeTZjOriOfTsEu+vPPq8HF7/eEvYfwFnMNrMvzKN2kAYuAJUdq5y+xACmFhjBdSMiR+LuSKcKEgjwW0og=='));
+addFixture('bz2-damaged', async () => {
+  const bytes = fromBase64('QlpoOTFBWSZTWbM1tvIAAAVTgAAQQAEEAD////AgACMeJBoNGIbRtSFAAAAADgJDhSXt/m8yngx0tFnekYokFskasgHWN7/i7kinChIWZrbeQA==');
+  bytes[40]! ^= 0x08;
+  return { name: 'fox.txt.bz2', type: 'application/x-bzip2', bytes };
+});
+
 export const archivesExamples: Examples = {
   '7z-extract': [
     { title: 'a 7-Zip archive', args: { input: { fixture: '7z' } }, expect: { text: 'notes.7z: 7-Zip archive, 2 files, 1 other entry, 30 bytes\nreadme.txt  19 bytes\nnotes/list.txt -> list.txt  11 bytes', files: { count: 2 } }, source: 'bsdtar -tvf' },
     { title: 'list a RAR 4 archive', args: { input: { fixture: 'rar4' }, mode: 'list' }, expect: { text: 'old.rar: RAR 4 archive, 3 files, 0 other entries, 28 bytes\n  12  docs/hello.txt\n   8  docs/notes/todo.txt\n   8  readme.md' }, source: 'bsdtar -tvf' },
     { title: 'one folder of a RAR 5 archive', args: { input: { fixture: 'rar5' }, filter: 'docs/*' }, expect: { text: 'bundle.rar: RAR 5 archive, 2 files, 0 other entries, 20 bytes\ndocs/hello.txt -> hello.txt  12 bytes\ndocs/notes/todo.txt -> todo.txt  8 bytes', files: { count: 2 } } },
+    { title: 'list an ISO 9660 disc image', args: { input: { fixture: 'iso' }, mode: 'list' }, expect: { text: 'demo.iso: ISO 9660 disc image archive, 2 files, 2 other entries, 26 bytes\n   0  ./\n   0  docs/\n  15  readme.txt\n  11  docs/notes.txt' }, source: 'bsdtar -tvf demo.iso' },
+    { title: 'one folder of an ISO', args: { input: { fixture: 'iso' }, filter: 'docs/*' }, expect: { text: 'demo.iso: ISO 9660 disc image archive, 1 file, 1 other entry, 11 bytes\ndocs/notes.txt -> notes.txt  11 bytes', files: { count: 1, contains: ['Disc notes'] } } },
+    { title: 'a UDF-only disc image', args: { input: { fixture: 'iso-udf' } }, expect: { error: 'UDF-only disc image' } },
     { title: 'a damaged RAR', args: { input: { fixture: 'rar-damaged' } }, expect: { error: 'Header CRC error' } },
     { title: 'not an archive', args: { input: { fixture: 'txt' } }, expect: { error: 'is not an archive this tool reads' } },
   ],
@@ -161,7 +193,18 @@ export const archivesExamples: Examples = {
     },
     { title: 'extract', args: { input: { fixture: 'tar-gz' } }, expect: { contains: ['src/a.txt -> a.txt  6 bytes', 'src/docs/b.md -> b.md  10 bytes'], files: { count: 2 } } },
     { title: 'only Markdown', args: { input: { fixture: 'tar-gz' }, filter: '*.md' }, expect: { files: { count: 1, contains: ['beta beta'] } } },
+    { title: 'list a .tar.xz', args: { input: { fixture: 'tar-xz' }, mode: 'list' }, expect: { text: 'logs.tar.xz: xz-compressed TAR, 2 files, 1 other entry, 37 bytes\ndrwxr-xr-x     0  2026-12-01 08:00  logs/\n-rw-r--r--    14  2026-12-01 08:00  logs/sizes.csv\n-rw-r--r--    23  2026-12-01 08:00  logs/build.log' }, source: 'bsdtar -tvf logs.tar.xz' },
     { title: 'not a TAR', args: { input: { fixture: 'txt' } }, expect: { error: 'not a TAR archive' } },
+  ],
+  'xz-bz2-extract': [
+    { args: { input: { fixture: 'xz' } }, expect: { text: 'fox.txt.xz -> fox.txt: xz, 112 bytes -> 45 bytes', files: { count: 1, contains: ['The quick brown fox jumps over the lazy dog.'] } }, source: 'xz -dc fox.txt.xz' },
+    { title: 'a .bz2 file', args: { input: { fixture: 'bz2' } }, expect: { text: 'fox.txt.bz2 -> fox.txt: bzip2, 82 bytes -> 45 bytes', files: { count: 1, contains: ['The quick brown fox jumps over the lazy dog.'] } }, source: 'bzip2 -dc fox.txt.bz2' },
+    { title: 'list a .tar.bz2', args: { input: { fixture: 'tar-bz2' }, mode: 'list' }, expect: { text: 'logs.tar.bz2: bzip2-compressed TAR, 2 files, 1 other entry, 37 bytes\ndrwxr-xr-x     0  2026-12-01 08:00  logs/\n-rw-r--r--    14  2026-12-01 08:00  logs/sizes.csv\n-rw-r--r--    23  2026-12-01 08:00  logs/build.log' }, source: 'bsdtar -tvf logs.tar.bz2' },
+    { title: 'extract a .tar.xz', args: { input: { fixture: 'tar-xz' } }, expect: { text: 'logs.tar.xz: xz-compressed TAR, 2 files, 1 other entry, 37 bytes\nlogs/sizes.csv -> sizes.csv  14 bytes\nlogs/build.log -> build.log  23 bytes', files: { count: 2 } } },
+    { title: 'keep the .tar whole', args: { input: { fixture: 'tar-xz' }, unpackTar: false }, expect: { text: 'logs.tar.xz -> logs.tar: xz, 232 bytes -> 3584 bytes (3.50 KiB)', files: { count: 1, type: 'application/x-tar' } } },
+    { title: 'a damaged .bz2', args: { input: { fixture: 'bz2-damaged' } }, expect: { error: 'is damaged' } },
+    { title: 'an xz file with a SHA-256 check', args: { input: { fixture: 'xz-sha256' } }, expect: { error: 'SHA-256 check' } },
+    { title: 'not xz or bzip2', args: { input: { fixture: 'txt' } }, expect: { error: 'not xz or bzip2 data' } },
   ],
   'tar-create': [
     {

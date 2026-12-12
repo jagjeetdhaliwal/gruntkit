@@ -14,7 +14,7 @@ test('every example passes', async () => {
   const withExamples = tools.filter((tool) => examples[tool.id]?.length);
   // Without ffmpeg installed the media examples skip (test/media.test.ts reports that), and without pandoc the
   // document converters (test/pandoc.test.ts reports that); nothing else may.
-  const engineMissing = (problem = '') => problem.startsWith('skipped:') && /\bffmpeg|\bffprobe|needs pandoc|needs DjVu\.js|needs the Firefox Translations models|needs LibreDWG|needs the General MIDI SoundFont/.test(problem);
+  const engineMissing = (problem = '') => problem.startsWith('skipped:') && /\bffmpeg|\bffprobe|needs pandoc|needs DjVu\.js|needs the Firefox Translations models|needs LibreDWG|needs the General MIDI SoundFont|needs the fontTools|fontTools could not be started|needs the DB-IP Lite/.test(problem);
   const failed = (await selftest(withExamples, await nodePlatform())).filter((result) => !result.ok && !engineMissing(result.problem));
   assert.deepEqual(failed.map((result) => `${result.tool}#${result.index}: ${result.problem}`), []);
 });
