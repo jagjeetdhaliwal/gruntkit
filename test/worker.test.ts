@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 // @ts-expect-error The worker is plain JavaScript without type declarations.
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
-import worker, { MAX_QUERY, MAX_RESULTS, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, toolIdOf } from '../web/worker.js';
+import { MODELS as AI_MODELS, storedFiles, type AiModel } from '../src/engines/vision-ai/models.ts';
+import worker, { MAX_QUERY, MAX_RESULTS, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, toolIdOf, VENDOR_FILES } from '../web/worker.js';
 
 // The Cache API, as Workers provide it on `caches.default`.
 const store = new Map<string, Response>();
@@ -217,6 +218,28 @@ test('DuckDB-wasm and the translation models are served from R2, and only listed
     assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), env, ctx)).status, 404, path);
   }
   assert.equal(keys.length, 2 + MODEL_FILES.length, 'paths that are not listed never reach the bucket');
+});
+
+test('the AI image models and ONNX Runtime are served from R2, exactly as src/engines/vision-ai/models.ts lists them', async () => {
+  const keys: string[] = [];
+  const env = {
+    ASSETS: { fetch: async (request: Request) => new Response(`asset ${new URL(request.url).pathname}`, { status: 404 }) },
+    MEDIA: { get: async (key: string) => { keys.push(key); return { body: new Blob([new Uint8Array([1])]).stream(), size: 1, httpEtag: '"x"' }; } },
+  };
+  const models = Object.values(AI_MODELS) as AiModel[];
+  for (const model of models) {
+    assert.deepEqual(Object.keys((VENDOR_FILES as Record<string, { files: Record<string, string> }>)[model.name]!.files).sort(), storedFiles(model).sort(), model.name);
+    for (const file of storedFiles(model)) {
+      const response = await worker.fetch(new Request(`https://gruntkit.com/vendor/${model.name}/${model.version}/${file}`), env, ctx);
+      assert.equal(response.status, 200, `${model.name}/${file}`);
+      assert.equal(response.headers.get('Content-Type'), file.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream');
+    }
+  }
+  const count = keys.length;
+  for (const path of ['/vendor/lama/latest/inpainting_lama_2025jan.onnx', '/vendor/lama/aee6d22f/lama_fp32.onnx', '/vendor/modnet/fa2fa546/model_quantized.onnx', '/vendor/florence2/e88a44ea/tokenizer.json', '/vendor/onnxruntime/1.31.1/ort-wasm-simd-threaded.jsep.wasm']) {
+    assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), env, ctx)).status, 404, path);
+  }
+  assert.equal(keys.length, count, 'paths that are not listed never reach the bucket');
 });
 
 // ----- /api/pwned -----

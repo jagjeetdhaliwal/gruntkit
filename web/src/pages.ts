@@ -3,6 +3,7 @@ import { copyText, h } from './dom.ts';
 import { lookup } from './entries.ts';
 import { when } from './home.ts';
 import { djvuNotice, ffmpegNotice, pandocNotice } from './tool-page.ts';
+import { MODELS, TOOL_MODELS, modelMegabytes, type AiModel } from '../../src/engines/vision-ai/models.ts';
 import { LEAVES } from './views.ts';
 import { CHANGED, KEYS, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
 
@@ -40,6 +41,11 @@ export function renderAgents(main: HTMLElement): void {
     h('h2', { textContent: 'Document conversion' }),
     h('p', { className: 'note', textContent: 'The document converters need pandoc. The command line and MCP server use a pandoc on your PATH (brew install pandoc, winget install pandoc, or pandoc.org), or the official pandoc.wasm saved as ~/.cache/gruntkit/pandoc/pandoc.wasm or named by GRUNTKIT_PANDOC_WASM; Gruntkit does not ship it.' }),
     pandocNotice(),
+    h('h2', { textContent: 'AI image models' }),
+    h('p', { className: 'note', textContent: 'The AI image tools run permissively licensed models with ONNX Runtime (onnxruntime-web, MIT, downloaded on first use). The command line and MCP server download each model once from gruntkit.com into ~/.cache/gruntkit/<model>/<version>/ and check its SHA-256; set GRUNTKIT_NO_DOWNLOAD=1 to forbid that, or GRUNTKIT_AI_MODELS to a folder that holds them. Their results come from neural networks, so check them.' }),
+    h('ul', {}, ...(Object.values(MODELS) as AiModel[]).filter((model) => model.name !== 'onnxruntime').map((model) =>
+      h('li', {}, h('a', { href: model.source, textContent: model.title }), `, ${model.licence}, about ${modelMegabytes(model)} MB: `,
+        ...Object.entries(TOOL_MODELS).filter(([, name]) => name === model.name).flatMap(([id], i) => [i ? ', ' : '', h('a', { href: `/${id}`, textContent: id })])))),
     h('h2', { textContent: 'DjVu' }),
     h('p', { className: 'note', textContent: 'djvu-to-pdf needs DjVu.js, which is GPL-2.0-or-later and not shipped with Gruntkit. The command line and MCP server look for it at ~/.cache/gruntkit/djvujs/djvu.js or the path in GRUNTKIT_DJVUJS, and run it only if it is the exact release Gruntkit was checked against.' }),
     djvuNotice(),
@@ -104,6 +110,29 @@ export function renderYourData(main: HTMLElement): () => void {
     erase.disabled = bytes === 0;
   };
 
+  // The AI image tools' models, kept with the Cache API (they are far too big for localStorage).
+  const models = h('div', { className: 'kept' });
+  const eraseModelsButton = h('button', { type: 'button', className: 'btn', textContent: 'Erase downloaded models', hidden: true });
+  const modelsSection = h('section', { className: 'block', hidden: true }, h('h2', { textContent: 'Downloaded AI models' }),
+    h('p', { className: 'small', textContent: 'The AI image tools download their model once and keep it in this browser’s cache, so they work offline and quickly next time. Nothing about your pictures is kept.' }),
+    models, h('div', { className: 'actions' }, eraseModelsButton));
+  const drawModels = async () => {
+    const { cachedModels } = await import('./vision-ai.ts');
+    const files = await cachedModels().catch(() => []);
+    models.replaceChildren(...files.map((file) => h('div', { className: 'kept-row' },
+      h('div', { className: 'kept-what' }, h('span', { className: 'kept-name', textContent: decodeURIComponent(new URL(file.url).pathname.replace(/^\/vendor\//, '')) })),
+      h('span', { className: 'kept-size', textContent: formatBytes(file.bytes) }), h('span', { className: 'kept-where', textContent: 'Erase downloaded models' }))));
+    modelsSection.hidden = files.length === 0;
+    eraseModelsButton.hidden = files.length === 0;
+  };
+  const forgetModels = async () => {
+    const { eraseModels } = await import('./vision-ai.ts');
+    await eraseModels();
+    await drawModels();
+  };
+  eraseModelsButton.addEventListener('click', () => void forgetModels().then(() => { done.textContent = 'The downloaded models were erased.'; }));
+  void drawModels();
+
   const yes = h('button', { type: 'button', className: 'btn-danger', textContent: 'Yes, erase everything' });
   const no = h('button', { type: 'button', className: 'btn', textContent: 'Keep it' });
   confirmBox.append(h('p', { textContent: 'Erase your theme, sidebar setting, recent tools and favourites from this browser? This cannot be undone.' }), h('div', { className: 'actions' }, yes, no));
@@ -111,6 +140,7 @@ export function renderYourData(main: HTMLElement): () => void {
   no.addEventListener('click', () => { confirmBox.hidden = true; erase.hidden = false; erase.focus(); });
   yes.addEventListener('click', () => {
     eraseAll();
+    void forgetModels();
     confirmBox.hidden = true;
     erase.hidden = false;
     done.textContent = 'Erased. This browser now keeps nothing for Gruntkit.';
@@ -122,6 +152,7 @@ export function renderYourData(main: HTMLElement): () => void {
   main.replaceChildren(h('div', { className: 'prose' },
     intro('Your data', 'There are no accounts, and the tools run on your device, so no server ever sees your files or what you type into a tool. This browser keeps a few small things so the site remembers you. This is all of it.'),
     h('section', { className: 'block' }, h('h2', { textContent: 'Kept in this browser' }), rows),
+    modelsSection,
     h('section', { className: 'block' }, h('h2', { textContent: 'What leaves your device' }),
       h('ul', { className: 'leaves' }, ...LEAVES.map(([title, text]) => h('li', {}, h('strong', { textContent: title }), ` ${text}`)))),
     h('section', { className: 'erase-box' },

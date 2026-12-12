@@ -10,6 +10,7 @@ import { lookup } from './entries.ts';
 import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION } from './media-info.ts';
 import { DJVUJS_SOURCE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
 import { PANDOC_SOURCE, PANDOC_VERSION } from '../../src/engines/pandoc/version.ts';
+import { MODELS, TOOL_MODELS, modelMegabytes, type AiModel } from '../../src/engines/vision-ai/models.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
 import { ICONS } from './views.ts';
@@ -36,6 +37,14 @@ export function djvuNotice(): HTMLElement {
     `In the browser, DjVu files are read by DjVu.js ${DJVUJS_VERSION} (GPL-2.0-or-later), downloaded once from this site as a separate, unmodified file of about 0.5 MB when the tool first runs. Your files stay on your device. Source: `,
     h('a', { href: DJVUJS_SOURCE, textContent: `DjVu.js ${DJVUJS_VERSION}` }),
     '. The command line and MCP server need a downloaded copy instead, saved as ~/.cache/gruntkit/djvujs/djvu.js.');
+}
+
+/** The attribution for the AI image tools: which model runs, its licence and source, and that its answer is a model's. */
+export function aiModelNotice(model: AiModel): HTMLElement {
+  return h('p', { className: 'note' },
+    `This tool runs ${model.title}, licensed ${model.licence}, with ONNX Runtime (MIT): in the browser on WebGPU when there is one, otherwise WebAssembly. The model (about ${modelMegabytes(model)} MB) is downloaded once from this site when the tool first runs and kept in this browser. Your pictures stay on your device. The result comes from a neural network, not an exact calculation. Source: `,
+    h('a', { href: model.source, textContent: model.source.replace('https://', '') }),
+    '. The command line and MCP server download the same files to ~/.cache/gruntkit/ on first use.');
 }
 
 /** True for the tools that run pandoc (the document converter and its presets). */
@@ -399,7 +408,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         h('pre', { className: 'cli agent-cli' }, agentCode),
         tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : '',
         usesPandoc(tool) ? pandocNotice() : '',
-        tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : ''),
+        tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : '',
+        TOOL_MODELS[tool.id] ? aiModelNotice(MODELS[TOOL_MODELS[tool.id]!]) : ''),
       related(pageId, tool.id)),
     staticDetails(pageId),
   );

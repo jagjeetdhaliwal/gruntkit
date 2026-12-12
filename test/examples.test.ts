@@ -14,7 +14,7 @@ test('every example passes', async () => {
   const withExamples = tools.filter((tool) => examples[tool.id]?.length);
   // Without ffmpeg installed the media examples skip (test/media.test.ts reports that), and without pandoc the
   // document converters (test/pandoc.test.ts reports that); nothing else may.
-  const engineMissing = (problem = '') => problem.startsWith('skipped:') && /\bffmpeg|\bffprobe|needs pandoc|needs DjVu\.js|needs the Firefox Translations models/.test(problem);
+  const engineMissing = (problem = '') => problem.startsWith('skipped:') && /\bffmpeg|\bffprobe|needs pandoc|needs DjVu\.js|needs the Firefox Translations models|needs the model [a-z0-9-]+ \(|model file [a-z0-9-]+\/\S+ could not be downloaded|for the AI image tools/.test(problem);
   const failed = (await selftest(withExamples, await nodePlatform())).filter((result) => !result.ok && !engineMissing(result.problem));
   assert.deepEqual(failed.map((result) => `${result.tool}#${result.index}: ${result.problem}`), []);
 });

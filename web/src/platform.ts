@@ -172,6 +172,12 @@ const translator: NonNullable<Platform['translator']> = {
   translate: async (pair, text) => (await import('./language.ts')).browserTranslator.translate(pair, text),
 };
 
+// ONNX Runtime in a worker for the AI image tools; its code, its WebAssembly and each model load only when such a tool runs (see vision-ai.ts).
+const inference: NonNullable<Platform['inference']> = {
+  run: async (model, file, feeds, outputs) => (await import('./vision-ai.ts')).browserInference.run(model, file, feeds, outputs),
+  file: async (model, name) => (await import('./vision-ai.ts')).browserInference.file(model, name),
+};
+
 // Hunspell dictionaries (0.5 to 3.5 MB each) are separate files, fetched only for the language asked for.
 const DICTIONARIES: Record<string, () => Promise<[{ default: string }, { default: string }]>> = {
   'en-US': () => Promise.all([import('../../node_modules/dictionary-en/index.aff?url'), import('../../node_modules/dictionary-en/index.dic?url')]),
@@ -205,4 +211,4 @@ async function wordnet(): Promise<string> {
   return response.text();
 }
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq, libraries, grammar, translator, spellDictionary, wordnet };
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq, libraries, grammar, translator, spellDictionary, wordnet, inference };

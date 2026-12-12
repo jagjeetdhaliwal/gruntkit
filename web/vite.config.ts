@@ -10,6 +10,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../src/engines/djvu/version.ts';
 import { gzipSync } from 'node:zlib';
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
+import { MODELS, storedFiles, type AiModel } from '../src/engines/vision-ai/models.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
 import { PARQUET_FILE } from './src/apps/duckdb-parquet.ts';
 
@@ -136,6 +137,42 @@ function translateModelsVendor(): Plugin {
   };
 }
 
+// The AI image tools' models and ONNX Runtime's WebGPU build (src/engines/vision-ai/models.ts) are
+// served the same way from vendor-build/<name>/<version>/ when scripts/fetch-ai-models.ts has put
+// them there; otherwise they are a 404 and the tools say the model could not be downloaded.
+function aiModelsVendor(): Plugin {
+  const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const match = /^\/vendor\/([a-z0-9-]+)\/([^/]+)\/([^/?]+)(?:\?.*)?$/.exec(req.url ?? '');
+    const model = match && Object.hasOwn(MODELS, match[1]!) ? (MODELS as Record<string, AiModel>)[match[1]!] : undefined;
+    if (!match || !model) return next();
+    const path = fileURLToPath(new URL(`../vendor-build/${model.name}/${model.version}/${match[3]}`, import.meta.url));
+    if (match[2] !== model.version || !storedFiles(model).includes(match[3]!) || !existsSync(path)) { res.statusCode = 404; res.end('Not found'); return; }
+    res.setHeader('Content-Type', match[3]!.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream');
+    res.setHeader('Content-Length', String(statSync(path).size));
+    res.setHeader('Cache-Control', 'no-cache');
+    if (req.method === 'HEAD') { res.end(); return; }
+    createReadStream(path).pipe(res);
+  };
+  return {
+    name: 'gruntkit-ai-models-vendor',
+    configureServer: (server) => { server.middlewares.use(serve); },
+    configurePreviewServer: (server) => { server.middlewares.use(serve); },
+  };
+}
+
+// onnxruntime-web's bundles name their WebAssembly with new URL(..., import.meta.url), which would
+// make Vite copy it into the build: the WebGPU one is over the 25 MiB static-file limit. Gruntkit
+// hands the runtime its WebAssembly itself (web/src/vision-ai.ts), so the reference is blanked.
+function onnxWasmUrls(): Plugin {
+  return {
+    name: 'gruntkit-onnx-wasm-urls',
+    transform(code, id) {
+      if (!/[\\/]onnxruntime-web[\\/]dist[\\/]ort\.(wasm|webgpu)\.bundle\.min\.mjs$/.test(id)) return null;
+      return { code: code.replace(/new URL\("ort-wasm-simd-threaded(?:\.asyncify)?\.wasm",import\.meta\.url\)/g, 'new URL("data:application/wasm,")'), map: null };
+    },
+  };
+}
+
 // DuckDB-wasm's exception-handling build (34 MB, MIT) is served from R2 in production as
 // /vendor/duckdb/<version>/duckdb-eh.wasm.gz; here it is gzipped from node_modules on first request.
 // Its Parquet extension comes from vendor-build/duckdb/<version>/ (node scripts/fetch-duckdb-parquet.ts).
@@ -187,6 +224,7 @@ function wawoff2Export(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), djvuVendor(), translateModelsVendor(), duckdbVendor(), wawoff2Export()],
+  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), djvuVendor(), translateModelsVendor(), aiModelsVendor(), duckdbVendor(), wawoff2Export(), onnxWasmUrls()],
+  worker: { format: 'es', plugins: () => [onnxWasmUrls()] },
   define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version), __DUCKDB_VERSION__: JSON.stringify(duckdbVersion) },
 });

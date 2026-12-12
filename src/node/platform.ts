@@ -14,6 +14,7 @@ import { nodeSymbolic } from './symbolic.ts';
 import { nodeJq } from './jq.ts';
 import { importOnDemand } from './on-demand.ts';
 import { nodeGrammar, nodeSpellDictionary, nodeTranslator } from './language.ts';
+import { nodeInference } from './vision-ai.ts';
 
 async function loadGraphics(): Promise<Graphics | undefined> {
   let canvasKit: typeof import('@napi-rs/canvas');
@@ -103,7 +104,9 @@ export function nodePlatform(): Promise<Platform> {
     const spellDictionary = nodeSpellDictionary;
     // Offline translation runs bergamot-translator in a worker thread when the models have been downloaded.
     const translator = nodeTranslator();
-    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator };
+    // The AI image tools run onnxruntime-web in a worker thread; it and each model are downloaded on first use.
+    const inference = nodeInference();
+    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator, inference };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;

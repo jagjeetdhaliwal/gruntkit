@@ -83,6 +83,7 @@
     "maplibre-gl": "6.19.0",
     "mermaid": "12.4.1",
     "nerdamer": "2.1.0",
+    "onnxruntime-web": "1.31.1",
     "openpgp": "6.3.3",
     "pmtiles": "4.5.0",
     "pyodide": "314.0.8",

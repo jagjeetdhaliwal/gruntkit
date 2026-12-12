@@ -1,5 +1,6 @@
 // Everything the site keeps in this browser, under one versioned key prefix.
-// The "Your data" page lists these keys and their sizes; nothing else is stored.
+// The "Your data" page lists these keys and their sizes; nothing else is stored here. (The AI image tools keep
+// their downloaded models in the Cache API, which that page lists and erases too: see web/src/vision-ai.ts.)
 
 export const PREFIX = 'gruntkit:v1:';
 

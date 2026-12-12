@@ -1,6 +1,7 @@
 // Runs in front of the static site. It sends www to the root domain so the site
 // has one address, serves vendor files (the ffmpeg.wasm core, pandoc.wasm, DuckDB-wasm, the
-// world basemap, the translation models, DjVu.js) from the MEDIA R2 bucket (they are over the
+// world basemap, the translation models, DjVu.js, the AI image models and ONNX Runtime's WebGPU
+// build) from the MEDIA R2 bucket (they are over the
 // 25 MiB limit for static assets, downloaded rather than kept in the repository, or GPL code
 // kept apart from the site's own), answers /api/search, the site's search service (suggestions for a
 // described job), with Cloudflare AI Search, answers /api/pwned/<prefix> for the
@@ -39,6 +40,23 @@ export const VENDOR_FILES = {
       'model.deen.intgemm.alphas.bin.gz', 'lex.50.50.deen.s2t.bin.gz',
     ].map((file) => [file, 'application/gzip'])),
   },
+  // The AI image tools' models (Apache-2.0 or MIT weights), each versioned by the first 8
+  // characters of its pinned revision, and ONNX Runtime's WebGPU build (MIT), gzipped.
+  // src/engines/vision-ai/models.ts lists them; test/worker.test.ts keeps the two in step.
+  lama: { version: /^[0-9a-f]{8}$/, files: { 'inpainting_lama_2025jan.onnx': 'application/octet-stream' } },
+  modnet: { version: /^[0-9a-f]{8}$/, files: { 'model.onnx': 'application/octet-stream' } },
+  scunet: { version: /^[0-9a-f]{8}$/, files: { 'scunet_color_real_psnr.onnx': 'application/octet-stream', 'scunet_color_real_psnr.onnx.data': 'application/octet-stream' } },
+  ddcolor: { version: /^[0-9a-f]{8}$/, files: { 'model.onnx': 'application/octet-stream' } },
+  'depth-anything': { version: /^[0-9a-f]{8}$/, files: { 'model_quantized.onnx': 'application/octet-stream' } },
+  florence2: {
+    version: /^[0-9a-f]{8}$/,
+    files: {
+      'vision_encoder_q4.onnx': 'application/octet-stream', 'embed_tokens_quantized.onnx': 'application/octet-stream',
+      'encoder_model_q4.onnx': 'application/octet-stream', 'decoder_model_merged_q4.onnx': 'application/octet-stream',
+      'vocab.json.gz': 'application/gzip',
+    },
+  },
+  onnxruntime: { version: /^\d+\.\d+\.\d+$/, files: { 'ort-wasm-simd-threaded.asyncify.wasm.gz': 'application/gzip' } },
 };
 const VENDOR = /^\/vendor\/([a-z0-9-]+)\/([0-9A-Za-z.-]+)\/([0-9A-Za-z._-]+)$/;
 
