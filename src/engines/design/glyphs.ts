@@ -1,6 +1,6 @@
 import { unzlibSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
-import { openFont, readNames, type OpenedFont } from '../files/font.ts';
+import { fontReadError, openFont, readNames, type OpenedFont } from '../files/font.ts';
 import { isWoff2, sfntToWoff2, unwrapWoff2, woff2ToSfnt } from '../files/woff2.ts';
 import { readColor } from './colorkit.ts';
 import { escapeXml, inRange, num, toHex } from './util.ts';
@@ -102,6 +102,21 @@ export async function loadFont(input: FileData): Promise<LoadedFont> {
     if (error instanceof ToolError) throw error;
     throw new ToolError(`${file.name} is not a font this tool can read`);
   }
+  // The tables are read here and the glyphs as they are drawn; a read past the end of the file
+  // (or of a table) means the font is truncated or corrupt.
+  return guarded(file.name, readLoadedFont)(font, file);
+}
+
+/** `read`, with a failed read of the font's data turned into a ToolError naming the file. */
+const guarded = <A extends unknown[], R>(name: string, read: (...args: A) => R) => (...args: A): R => {
+  try {
+    return read(...args);
+  } catch (error) {
+    throw fontReadError(error, name);
+  }
+};
+
+function readLoadedFont(font: OpenedFont, file: FileData): LoadedFont {
   const need = (tag: string) => {
     const table = font.table(tag);
     if (!table) throw new ToolError(tag === 'glyf' || tag === 'loca'
@@ -194,8 +209,8 @@ export async function loadFont(input: FileData): Promise<LoadedFont> {
     descender: hhea!.getInt16(6),
     lineGap: hhea!.getInt16(8),
     glyphCount,
-    glyphIndex: lookup,
-    glyph: (index) => readGlyph(index, 0),
+    glyphIndex: guarded(file.name, lookup),
+    glyph: guarded(file.name, (index: number) => readGlyph(index, 0)),
     kerning: (left, right) => kerns.get(left * 65536 + right) ?? 0,
   };
 }

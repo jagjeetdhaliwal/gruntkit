@@ -1,6 +1,7 @@
 import { isValidPhoneNumber } from 'libphonenumber-js';
 import { ToolError, type Engine } from '../../registry.ts';
 import { encodeQr, qrSvg } from '../design/qr.ts';
+import { encodeComponent } from '../uri.ts';
 
 // Text-only social helpers: WhatsApp click-to-chat links and formatting, YouTube chapter lists
 // and engagement rate.
@@ -25,7 +26,7 @@ export const whatsappLink: Engine = {
       if (!isValidPhoneNumber(`+${digits}`)) warning = `+${digits} does not look like a valid number for its country code; check it includes the country code and no leading 0 of the local number.`;
     }
     const text = String(message);
-    const link = `https://wa.me/${digits}${text.trim() ? `?text=${encodeURIComponent(text)}` : ''}`;
+    const link = `https://wa.me/${digits}${text.trim() ? `?text=${encodeComponent(text, 'The message')}` : ''}`;
     const svg = qrSvg(encodeQr(new TextEncoder().encode(link), 'M'), { scale: 6, margin: 4, dark: '#000000', light: '#ffffff' });
     return {
       text: [link, ...(warning ? ['', `Warning: ${warning}`] : []), '', `HTML: <a href="${link.replace(/&/g, '&amp;')}">Chat on WhatsApp</a>`].join('\n'),

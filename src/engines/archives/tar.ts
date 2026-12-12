@@ -1,6 +1,7 @@
 import { gunzipSync, gzipSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { describeSize, formatBytes, splitName } from '../files/util.ts';
+import { globMatcher } from '../patterns.ts';
 import { compressionOf, decompress } from './decompress.ts';
 
 // TAR (POSIX ustar, with pax and GNU long-name extensions) and gzip.
@@ -104,9 +105,6 @@ const isoTime = (seconds: number) => {
 const modeString = (mode: number, type: string) => (type === 'directory' ? 'd' : type === 'symlink' ? 'l' : '-')
   + [6, 3, 0].map((shift) => `${mode >> shift & 4 ? 'r' : '-'}${mode >> shift & 2 ? 'w' : '-'}${mode >> shift & 1 ? 'x' : '-'}`).join('');
 
-export function globToRegExp(glob: string): RegExp {
-  return new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*').replaceAll('?', '.')}$`, 's');
-}
 
 /** Flat output names; when two entries share a file name, their folders become part of the name. */
 export function flatNames(paths: string[]): string[] {
@@ -132,8 +130,8 @@ const MAX_EXTRACT = 1024 ** 3;
 export function tarResult(file: FileData, tar: Uint8Array, compression: string, mode: unknown, filter: unknown) {
   const all = readTar(tar);
   if (all.length === 0) throw new ToolError('The TAR archive is empty');
-  const pattern = filter ? globToRegExp(String(filter)) : null;
-  const chosen = pattern ? all.filter((e) => pattern.test(e.path)) : all;
+  const pattern = filter ? globMatcher(String(filter)) : null;
+  const chosen = pattern ? all.filter((e) => pattern(e.path)) : all;
   if (pattern && chosen.length === 0) throw new ToolError(`No entry matches "${filter}"`);
   const files = chosen.filter((e) => e.type === 'file');
   const total = files.reduce((s, e) => s + e.size, 0);

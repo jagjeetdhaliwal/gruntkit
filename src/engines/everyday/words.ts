@@ -49,12 +49,12 @@ export const lettersOnly = (value: string, name: string) => {
   return text;
 };
 
-/** A pattern such as "h?u?e": letters fixed, ?, _ or . for any letter. */
-function readPattern(value: string): RegExp | undefined {
+/** A pattern such as "h?u?e": letters fixed, ?, _ or . for any letter. Matched square by square, so any length works. */
+function readPattern(value: string): ((word: string) => boolean) | undefined {
   const text = String(value).trim().toLowerCase();
   if (text === '') return undefined;
   if (!/^[a-z?_.]+$/.test(text)) throw new ToolError('"pattern" may contain letters and ?, _ or . for an unknown letter');
-  return new RegExp(`^${text.replace(/[?_.]/g, '[a-z]')}$`);
+  return (word) => word.length === text.length && /^[a-z]*$/.test(word) && [...text].every((ch, i) => ch === '?' || ch === '_' || ch === '.' || ch === word[i]);
 }
 
 export function line(label: string, words: { common: string[]; rarer: string[] }, limit: number): string {
@@ -108,7 +108,7 @@ export const wordUnscramble: Engine = {
     const [words, rank] = await Promise.all([loadWords(platform), loadRanks()]);
     const found = words.filter((w) => w.length <= raw.length && w.length >= minLength
       && (!useAll || w.length === raw.length) && (length === 0 || w.length === length)
-      && w.startsWith(starts) && w.endsWith(ends) && w.includes(inside) && (!pattern || pattern.test(w)) && fits(w));
+      && w.startsWith(starts) && w.endsWith(ends) && w.includes(inside) && (!pattern || pattern(w)) && fits(w));
     if (found.length === 0) return { text: 'No words found.', data: { count: 0, groups: [] } };
     const lengths = [...new Set(found.map((w) => w.length))].sort((a, b) => b - a);
     const groups = lengths.map((n) => ({ length: n, ...order(found.filter((w) => w.length === n), rank) }));

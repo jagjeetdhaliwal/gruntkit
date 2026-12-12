@@ -27,7 +27,14 @@ export const coreExamples: Examples = {
   'hash-sha256': [{ args: { input: 'hello' }, expect: { text: '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824' }, source: 'shasum -a 256' }],
   'hash-sha512': [{ args: { input: 'hello' }, expect: { text: '9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca72323c3d99ba5c11d7c7acc6e14b8c5da0c4663475c2e5c3adef46f73bcdec043' }, source: 'shasum -a 512' }],
   'hash-sha1': [{ args: { input: 'hello' }, expect: { text: 'aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d' }, source: 'shasum -a 1' }],
-  'jwt-decode': [{ args: { input: JWT }, expect: { data: { header: { alg: 'HS256' }, payload: { sub: '42', name: 'Ada', iat: 1700000000 }, signatureVerified: false }, contains: ['2023-11-14T22:13:20.000Z'] } }],
+  'jwt-decode': [
+    { args: { input: JWT }, expect: { data: { header: { alg: 'HS256' }, payload: { sub: '42', name: 'Ada', iat: 1700000000 }, signatureVerified: false }, contains: ['2023-11-14T22:13:20.000Z'] } },
+    {
+      title: 'a time claim past the last representable date is kept, with a note',
+      args: { input: 'eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjk5OTk5OTk5OTk5OTk5fQ.sig' },
+      expect: { data: { payload: { exp: 99999999999999 }, expired: false }, contains: ['"expDate": "out of range: 99999999999999 seconds'] },
+    },
+  ],
   'password-generate': [{ title: 'random: checks shape only', args: { length: 12, count: 2 }, expect: { matches: '^\\S{12}\\n\\S{12}$' } }],
   'uuid-generate': [{ title: 'random: checks shape only', args: { count: 1 }, expect: { matches: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' } }],
   'text-stats': [{ args: { input: 'hello world' }, expect: { data: { characters: 11, charactersNoSpaces: 10, words: 2, lines: 1, bytesUtf8: 11 } } }],

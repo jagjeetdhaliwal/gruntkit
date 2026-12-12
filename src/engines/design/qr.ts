@@ -1,4 +1,5 @@
 import { ToolError, type Engine, type Param, type ToolResult } from '../../registry.ts';
+import { encodeComponent } from '../uri.ts';
 import { inRange, parseColor, toHex } from './util.ts';
 
 // QR Code Model 2 (ISO/IEC 18004), byte mode, versions 1-40.
@@ -425,7 +426,7 @@ export const upiQr: Engine = {
     const name = String(args.name).trim().replace(/\s+/g, ' ');
     if (name === '') throw new ToolError('The payee name is empty');
     if (name.length > 99) throw new ToolError('The payee name is longer than 99 characters');
-    const parts = [`pa=${vpa}`, `pn=${encodeURIComponent(name)}`];
+    const parts = [`pa=${vpa}`, `pn=${encodeComponent(name, 'The payee name')}`];
     const amountText = String(args.amount).trim().replace(/,/g, '');
     let amount = '';
     if (amountText !== '') {
@@ -438,7 +439,7 @@ export const upiQr: Engine = {
     parts.push('cu=INR');
     const note = String(args.note).trim();
     if (note.length > 80) throw new ToolError('The note is longer than 80 characters');
-    if (note) parts.push(`tn=${encodeURIComponent(note)}`);
+    if (note) parts.push(`tn=${encodeComponent(note, 'The note')}`);
     const reference = String(args.reference).trim();
     if (reference && !/^[A-Za-z0-9_-]{1,35}$/.test(reference)) throw new ToolError('reference must be 1 to 35 letters, digits, - or _');
     if (reference) parts.push(`tr=${reference}`);

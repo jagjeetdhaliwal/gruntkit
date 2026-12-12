@@ -44,7 +44,11 @@ function readValue(view: DataView, at: number, base: number, size: number, littl
   }
 }
 
-export function readFit(bytes: Uint8Array): { gpx: Gpx; crcOk: boolean; skipped: number; sport?: string } {
+/**
+ * The track in a FIT file. A file cut short (a download or copy that stopped early) keeps every
+ * record before the cut, and says it is `truncated`.
+ */
+export function readFit(bytes: Uint8Array): { gpx: Gpx; crcOk: boolean; truncated: boolean; skipped: number; sport?: string } {
   need(bytes.length >= 14, 'The file is too short to be a FIT file');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const headerSize = bytes[0]!;
@@ -56,6 +60,7 @@ export function readFit(bytes: Uint8Array): { gpx: Gpx; crcOk: boolean; skipped:
   const points: GpxPoint[] = [];
   const laps: number[] = [];
   let lastTimestamp = 0, skipped = 0, sport: string | undefined;
+  let truncated = bytes.length < headerSize + dataSize;
   let at = headerSize;
   while (at < end) {
     const header = bytes[at++]!;
@@ -66,32 +71,41 @@ export function readFit(bytes: Uint8Array): { gpx: Gpx; crcOk: boolean; skipped:
       let ts = (lastTimestamp & ~0x1f) + offset;
       if (offset < (lastTimestamp & 0x1f)) ts += 0x20;
       lastTimestamp = ts;
-      at = readData(local, ts);
+      const next = readData(local, ts);
+      if (next < 0) break;
+      at = next;
       continue;
     }
     const local = header & 0x0f;
     if (header & 0x40) {
-      need(at + 5 <= end, 'The FIT file is cut short inside a definition');
+      if (at + 5 > end) { truncated = true; break; }
       const little = bytes[at + 1] === 0;
       const global = little ? view.getUint16(at + 2, true) : view.getUint16(at + 2, false);
       const count = bytes[at + 4]!;
       at += 5;
+      if (at + count * 3 > end) { truncated = true; break; }
       const fields: FieldDef[] = [];
       for (let i = 0; i < count; i++, at += 3) fields.push({ num: bytes[at]!, size: bytes[at + 1]!, base: bytes[at + 2]! });
       let devSize = 0;
       if (header & 0x20) {
+        if (at + 1 > end) { truncated = true; break; }
         const devCount = bytes[at++]!;
+        if (at + devCount * 3 > end) { truncated = true; break; }
         for (let i = 0; i < devCount; i++, at += 3) devSize += bytes[at + 1]!;
       }
       defs.set(local, { global, little, fields, devSize });
       continue;
     }
-    at = readData(local, undefined);
+    const next = readData(local, undefined);
+    if (next < 0) break;
+    at = next;
   }
 
+  /** Read the data message at `at`, returning where the next one starts, or -1 when the file ends inside it. */
   function readData(local: number, compressedTs: number | undefined): number {
     const def = defs.get(local);
     if (!def) throw new ToolError('The FIT file uses a message before defining it; it may be damaged');
+    if (at + def.fields.reduce((sum, f) => sum + f.size, 0) + def.devSize > end) { truncated = true; return -1; }
     const values = new Map<number, number>();
     let p = at;
     for (const f of def.fields) {
@@ -124,9 +138,11 @@ export function readFit(bytes: Uint8Array): { gpx: Gpx; crcOk: boolean; skipped:
     return p;
   }
 
-  need(points.length > 0, `The FIT file has no positions${skipped ? ` (${skipped} records without GPS, as on an indoor ride or a treadmill)` : ''}`);
+  need(points.length > 0, truncated && skipped === 0
+    ? 'The FIT file is cut short before its first position record; it may be damaged or incompletely copied'
+    : `The FIT file has no positions${skipped ? ` (${skipped} records without GPS, as on an indoor ride or a treadmill)` : ''}`);
   const track: GpxTrack = { name: sport ? `${sport[0]!.toUpperCase()}${sport.slice(1)}` : 'Activity', type: sport, segments: [points] };
-  return { gpx: { name: track.name, waypoints: [], routes: [], tracks: [track] }, crcOk, skipped, sport };
+  return { gpx: { name: track.name, waypoints: [], routes: [], tracks: [track] }, crcOk, truncated, skipped, sport };
 }
 
 // ---------------------------------------------------------------- TCX
@@ -194,6 +210,7 @@ export const fitToGpx: Engine = {
       heartRate: pts.some((p) => p.hr !== undefined),
       power: pts.some((p) => p.power !== undefined),
       crcOk: 'crcOk' in read ? read.crcOk : undefined,
+      ...('truncated' in read && read.truncated ? { truncated: true } : {}),
     };
     return { text: body, data, files: [{ name: `${stem(file.name)}.${to}`, type: to === 'gpx' ? 'application/gpx+xml' : 'application/geo+json', bytes: enc.encode(body) }] };
   },

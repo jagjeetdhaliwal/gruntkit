@@ -68,7 +68,13 @@ export const jwt: Engine = {
     const payload = decodeSegment(parts[1]!, 'payload') as Record<string, unknown>;
     const data: Record<string, unknown> = { header, payload, signatureVerified: false };
     for (const claim of ['iat', 'nbf', 'exp'] as const) {
-      if (typeof payload?.[claim] === 'number') data[`${claim}Date`] = new Date(payload[claim] * 1000).toISOString();
+      const seconds = payload?.[claim];
+      if (typeof seconds !== 'number') continue;
+      // A Date reaches 8.64e15 ms either side of 1970 (years -271821 to 275760); past that there is no date to show.
+      const date = new Date(seconds * 1000);
+      data[`${claim}Date`] = Number.isNaN(date.getTime())
+        ? `out of range: ${seconds} seconds is beyond the dates that can be shown (8,640,000,000,000 seconds either side of 1970, about year 275760)`
+        : date.toISOString();
     }
     if (typeof payload?.exp === 'number') data.expired = payload.exp * 1000 < Date.now();
     return { text: JSON.stringify(data, null, 2), data };

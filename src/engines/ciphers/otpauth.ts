@@ -1,12 +1,12 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { fromBase32 } from '../convert/bytes.ts';
 import { encodeQr, qrSvg, type EccLevel } from '../design/qr.ts';
+import { encodeComponent } from '../uri.ts';
 
 // The otpauth:// URI that authenticator apps scan (Google's Key Uri Format),
 // drawn as a QR code. Useful to move a two-factor secret to a new phone or app
 // from the Base32 key a service showed, or to re-draw a URI you saved.
 
-const enc = encodeURIComponent;
 
 export const otpauthQr: Engine = {
   id: 'otpauth-qr',
@@ -40,9 +40,10 @@ export const otpauthQr: Engine = {
       const issuer = String(args.issuer).trim();
       if (account === '' && issuer === '') throw new ToolError('Give an account name or an issuer, so the code can be told apart in the app');
       if (issuer.includes(':') || account.includes(':')) throw new ToolError('The account and issuer must not contain a colon');
-      const label = issuer ? `${enc(issuer)}:${enc(account)}` : enc(account);
+      const enc = (text: string, what: string) => encodeComponent(text, what);
+      const label = issuer ? `${enc(issuer, 'The issuer')}:${enc(account, 'The account')}` : enc(account, 'The account');
       const params = [`secret=${secret}`];
-      if (issuer) params.push(`issuer=${enc(issuer)}`);
+      if (issuer) params.push(`issuer=${enc(issuer, 'The issuer')}`);
       if (args.algorithm !== 'SHA1') params.push(`algorithm=${args.algorithm}`);
       if (args.digits !== 6) params.push(`digits=${args.digits}`);
       if (args.type === 'totp' && args.period !== 30) {

@@ -1,4 +1,5 @@
 import type { Engine } from '../../registry.ts';
+import { userRegExp } from '../patterns.ts';
 import { findEmails, findIps, findPhones, findUrls, type Found } from './extract.ts';
 
 const CARD = /(?<![\p{L}\p{N}_])\d(?:[ -]?\d){12,18}(?![\p{L}\p{N}_])/gu;
@@ -20,7 +21,7 @@ const findCards = (text: string): Found[] =>
 function findTerms(text: string, terms: string[]): Found[] {
   // Longest first, so a term inside another does not pre-empt it.
   const escaped = [...terms].sort((a, b) => b.length - a.length).map((term) => term.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'));
-  return [...text.matchAll(new RegExp(escaped.join('|'), 'giu'))].map((m) => ({ index: m.index, text: m[0] }));
+  return [...text.matchAll(userRegExp(escaped.join('|'), 'giu', '"terms"'))].map((m) => ({ index: m.index, text: m[0] }));
 }
 
 const flag = (description: string, enabled: boolean) => ({ type: 'boolean', description, default: enabled }) as const;

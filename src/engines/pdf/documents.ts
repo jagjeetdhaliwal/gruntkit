@@ -2,7 +2,7 @@ import { rgb } from 'pdf-lib';
 import type { PDFFont, PDFPage } from 'pdf-lib';
 import { ToolError, type Engine } from '../../registry.ts';
 import { wrapText } from './flow.ts';
-import { PAPER, assertWinAnsi, embedFamily, newPdf, pdfResult } from './util.ts';
+import { PAPER, embedFamily, fontText, newPdf, pdfResult } from './util.ts';
 
 // Business documents: one engine, one preset per kind. All money is integer cents (BigInt), so totals are exact.
 
@@ -144,8 +144,23 @@ export const documentGenerator: Engine = {
     if (discountRate.units > 100n * pow10(discountRate.scale)) throw new ToolError('"discountPercent" must be between 0 and 100');
     if (taxRate.units > 1000n * pow10(taxRate.scale)) throw new ToolError('"taxPercent" must be between 0 and 1000');
     const shipping = toCents(parseDec(args.shipping, '"shipping"', { maxScale: 2 }));
-    const currency: string = args.currency.trim();
-    const clean = (text: string) => text.replace(/\r\n?/g, '\n').replace(/\t/g, ' ');
+
+    // Every piece of text is checked against the font, field by field, before anything is drawn.
+    const doc = await newPdf();
+    const fonts = embedFamily(doc, 'helvetica');
+    const field = (name: string, multiLine = false) => fontText(fonts.regular, args[name], `"${name}" field`, multiLine);
+    const from = field('from', true);
+    const to = field('to', true);
+    const number = field('number');
+    const date = field('date');
+    const dueDate = field('dueDate');
+    const reference = field('reference');
+    const currency = field('currency');
+    const taxLabel = field('taxLabel');
+    const notesText = field('notes', true);
+    fontText(fonts.bold, title, '"title" field');
+    const cell = (item: Record<string, unknown>, index: number, name: string) =>
+      fontText(fonts.regular, item[name] ?? '', `"${name}" of item ${index + 1}`, true);
 
     // Work out every figure before drawing anything.
     let columns: Column[];
@@ -158,7 +173,7 @@ export const documentGenerator: Engine = {
 
     items.forEach((item, index) => {
       const where = `Item ${index + 1}`;
-      const description = clean(item.description as string);
+      const description = cell(item, index, 'description');
       if (kind.table === 'priced' || kind.table === 'hours') {
         const [quantityKey, priceKey] = kind.table === 'hours' ? ['hours', 'rate'] : ['quantity', 'unitPrice'];
         const quantity = parseDec(item[quantityKey!] ?? 1, `${where}: "${quantityKey}"`);
@@ -171,14 +186,14 @@ export const documentGenerator: Engine = {
         const quantity = parseDec(item.quantity, `${where}: "quantity"`);
         const scale = Math.max(quantity.scale, quantityTotal.scale);
         quantityTotal = { units: quantityTotal.units * pow10(scale - quantityTotal.scale) + quantity.units * pow10(scale - quantity.scale), scale };
-        rows.push([clean((item.sku as string | undefined) ?? ''), description, formatDec(quantity)]);
+        rows.push([cell(item, index, 'sku'), description, formatDec(quantity)]);
         dataItems.push({ sku: item.sku ?? '', description, quantity: formatDec(quantity) });
       } else {
         const amount = toCents(parseDec(item.amount, `${where}: "amount"`, { maxScale: 2, allowNegative: true }));
-        const category = clean((item.category as string | undefined) ?? '').trim();
+        const category = cell(item, index, 'category').trim();
         subtotal += amount;
         categories.set(category, (categories.get(category) ?? 0n) + amount);
-        rows.push([clean((item.date as string | undefined) ?? ''), category, description, formatCents(amount)]);
+        rows.push([cell(item, index, 'date'), category, description, formatCents(amount)]);
         dataItems.push({ date: item.date ?? '', category, description, amount: plainCents(amount) });
       }
     });
@@ -202,17 +217,13 @@ export const documentGenerator: Engine = {
       const extras = discount !== 0n || tax !== 0n || shipping !== 0n || discountRate.units !== 0n || taxRate.units !== 0n;
       if (extras) totals.push(['Subtotal', formatCents(subtotal), false]);
       if (discountRate.units !== 0n) totals.push([`Discount (${formatDec(discountRate)}%)`, formatCents(-discount), false]);
-      if (taxRate.units !== 0n) totals.push([`${args.taxLabel} (${formatDec(taxRate)}%)`, formatCents(tax), false]);
+      if (taxRate.units !== 0n) totals.push([`${taxLabel} (${formatDec(taxRate)}%)`, formatCents(tax), false]);
       if (shipping !== 0n) totals.push(['Shipping', formatCents(shipping), false]);
       totals.push([currency ? `${kind.total} (${currency})` : kind.total, formatCents(total), true]);
     }
 
     // Draw.
-    const doc = await newPdf();
-    const fonts = embedFamily(doc, 'helvetica');
-    const everything = [args.from, args.to, args.number, args.date, args.dueDate, args.reference, currency, args.taxLabel, args.notes, title, ...rows.flat()].map(clean).join('\n');
-    assertWinAnsi(fonts.regular, everything, 'document text');
-    doc.setTitle(`${title.charAt(0)}${title.slice(1).toLowerCase()}${args.number ? ` ${args.number}` : ''}`);
+    doc.setTitle(`${title.charAt(0)}${title.slice(1).toLowerCase()}${number ? ` ${number}` : ''}`);
 
     const [pageWidth, pageHeight] = PAPER[args.pageSize as string]!;
     const margin = 50;
@@ -229,7 +240,7 @@ export const documentGenerator: Engine = {
     // Heading: issuer on the left, title and document details on the right.
     drawRight(title, right, y - 20, fonts.bold, 20);
     let rightY = y - 44;
-    const details: [string, string][] = [[kind.number, args.number], ['Date', args.date], [kind.due, args.dueDate], ['Reference', args.reference]];
+    const details: [string, string][] = [[kind.number, number], ['Date', date], [kind.due, dueDate], ['Reference', reference]];
     for (const [label, value] of details) {
       if (!value) continue;
       drawRight(`${label}: ${value}`, right, rightY, fonts.regular, 10);
@@ -238,7 +249,7 @@ export const documentGenerator: Engine = {
     let leftY = y - 12;
     const halfWidth = width / 2 - 10;
     const address = (label: string, text: string, boldFirst: boolean) => {
-      const lines = clean(text).split('\n').map((line) => line.trim()).filter(Boolean);
+      const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
       if (lines.length === 0) return;
       draw(label.toUpperCase(), margin, leftY, fonts.bold, 8, grey);
       leftY -= 14;
@@ -251,8 +262,8 @@ export const documentGenerator: Engine = {
       });
       leftY -= 10;
     };
-    address(kind.from, args.from, true);
-    address(kind.to, args.to, true);
+    address(kind.from, from, true);
+    address(kind.to, to, true);
     y = Math.min(leftY, rightY) - 14;
 
     // Table.
@@ -305,7 +316,7 @@ export const documentGenerator: Engine = {
       y -= 16;
     }
 
-    const notes = clean(args.notes).trim();
+    const notes = notesText.trim();
     if (notes) {
       const lines = wrapText(notes, fonts.regular, 10, width);
       y -= 14;
@@ -319,12 +330,12 @@ export const documentGenerator: Engine = {
       }
     }
 
-    const slug = String(args.number).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+    const slug = number.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
     const fileKind = args.kind === 'hours' ? 'invoice' : args.kind === 'credit' ? 'credit-note' : args.kind === 'packing' ? 'packing-slip' : args.kind === 'purchase' ? 'purchase-order' : args.kind === 'expense' ? 'expense-report' : args.kind === 'work' ? 'work-order' : args.kind;
     const data = kind.table === 'packing'
-      ? { kind: args.kind, number: args.number, items: dataItems, totalQuantity: formatDec(quantityTotal) }
+      ? { kind: args.kind, number, items: dataItems, totalQuantity: formatDec(quantityTotal) }
       : {
-        kind: args.kind, number: args.number, currency, items: dataItems,
+        kind: args.kind, number, currency, items: dataItems,
         subtotal: plainCents(subtotal), discount: plainCents(discount), tax: plainCents(tax), shipping: plainCents(shipping), total: plainCents(total),
         ...(kind.table === 'expense' ? { byCategory: Object.fromEntries([...categories].map(([name, amount]) => [name || 'Uncategorised', plainCents(amount)])) } : {}),
       };

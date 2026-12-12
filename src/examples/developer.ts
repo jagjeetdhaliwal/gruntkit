@@ -172,7 +172,7 @@ export const developerExamples: Examples = {
   'regex-tester': [
     { args: { input: 'cat bat rat', pattern: '(\\w)at' }, expect: { data: { matched: true, count: 3, matches: [{ match: 'cat', index: 0, end: 3, groups: ['c'] }, { match: 'bat', index: 4, end: 7, groups: ['b'] }, { match: 'rat', index: 8, end: 11, groups: ['r'] }] } } },
     { title: 'without g only the first match', args: { input: 'Cat cat', pattern: 'cat', flags: 'i' }, expect: { data: { count: 1, matches: [{ match: 'Cat', index: 0 }] } } },
-    { title: 'invalid pattern is an error', args: { input: 'x', pattern: '(' }, expect: { error: 'not a valid JavaScript regular expression' } },
+    { title: 'invalid pattern is an error', args: { input: 'x', pattern: '(' }, expect: { error: '"pattern" is not a valid regular expression: Unterminated group' } },
   ],
   'regex-match-extractor': [
     { args: { input: 'Contact ada@example.com or alan@test.org, ada@example.com', pattern: '[\\w.]+@[\\w.]+\\w', unique: true }, expect: { text: 'ada@example.com\nalan@test.org' } },

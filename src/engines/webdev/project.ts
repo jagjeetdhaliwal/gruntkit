@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { compareVersions, parseVersion, type Version } from '../developer/git-tools.ts';
+import { assertWellFormed } from '../uri.ts';
 import { LICENSE_TEXTS } from './license-texts.ts';
 
 // Project files: LICENSE texts, README badges, npm version ranges and patches.
@@ -108,6 +109,8 @@ export const badge: Engine = {
   },
   run({ label, message, color, labelColor, style, link }) {
     if (message.trim() === '') throw new ToolError('message must not be empty');
+    assertWellFormed(label, 'The label');
+    assertWellFormed(message, 'The message');
     const big = style === 'for-the-badge';
     const [left, right] = big ? [label.toUpperCase(), message.toUpperCase()] : [label, message];
     const height = big ? 28 : 20;

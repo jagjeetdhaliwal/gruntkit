@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../registry.ts';
+import { encodeComponent } from './uri.ts';
 
 const direction = { type: 'enum', values: ['encode', 'decode'], description: 'Encode or decode.', required: true } as const;
 
@@ -35,7 +36,7 @@ export const url: Engine = {
     direction,
   },
   run({ input, direction }) {
-    if (direction === 'encode') return { text: encodeURIComponent(input) };
+    if (direction === 'encode') return { text: encodeComponent(input, 'The input') };
     try {
       return { text: decodeURIComponent(input) };
     } catch {
