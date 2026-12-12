@@ -10,6 +10,8 @@
 //   node scripts/upload-vendor.ts djvujs             (each time DJVUJS_VERSION changes, after node scripts/fetch-djvu.ts)
 //   node scripts/upload-vendor.ts duckdb             (each time @duckdb/duckdb-wasm changes)
 //   node scripts/upload-vendor.ts translate-models   (each time the model list changes, after node scripts/fetch-translation-models.ts)
+//   node scripts/upload-vendor.ts libredwg           (each time LIBREDWG_VERSION changes, after node scripts/fetch-libredwg.ts)
+//   node scripts/upload-vendor.ts soundfont          (each time SOUNDFONT_VERSION changes, after node scripts/fetch-soundfont.ts)
 //   node scripts/upload-vendor.ts <name> --dry-run   (print the commands only)
 //
 // ffmpeg: the ffmpeg.wasm core from node_modules/@ffmpeg/core.
@@ -34,6 +36,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../src/engines/djvu/version.ts';
+import { LIBREDWG_FILES, SOUNDFONT_FILE, type VendorFile } from '../src/engines/heavy/vendor.ts';
 import { constants, gzipSync } from 'node:zlib';
 import { PARQUET_FILE } from '../web/src/apps/duckdb-parquet.ts';
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
@@ -99,7 +102,21 @@ function translateModels(): Upload[] {
   });
 }
 
-const SETS: Record<string, () => Upload[]> = { ffmpeg, protomaps, pandoc, djvujs, duckdb, 'translate-models': translateModels };
+// libredwg and soundfont: pinned files (src/engines/heavy/vendor.ts) that the fetch scripts put in
+// vendor-build/<set>/<version>/ after checking them.
+function pinned(files: VendorFile[], script: string): () => Upload[] {
+  return () => files.map((file) => {
+    const path = fileURLToPath(new URL(`../vendor-build/${file.set}/${file.version}/${file.served}`, import.meta.url));
+    if (!existsSync(path)) throw new Error(`${path} is missing; run node scripts/${script} first`);
+    const type = file.served.endsWith('.gz') ? 'application/gzip' : file.served.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/octet-stream';
+    return { key: `${file.set}/${file.version}/${file.served}`, path, type };
+  });
+}
+
+const SETS: Record<string, () => Upload[]> = {
+  ffmpeg, protomaps, pandoc, djvujs, duckdb, 'translate-models': translateModels,
+  libredwg: pinned(Object.values(LIBREDWG_FILES), 'fetch-libredwg.ts'), soundfont: pinned([SOUNDFONT_FILE], 'fetch-soundfont.ts'),
+};
 const name = process.argv[2];
 const dryRun = process.argv.includes('--dry-run');
 const set = name ? SETS[name] : undefined;

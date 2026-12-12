@@ -3,6 +3,7 @@ import { copyText, h } from './dom.ts';
 import { lookup } from './entries.ts';
 import { when } from './home.ts';
 import { djvuNotice, ffmpegNotice, pandocNotice } from './tool-page.ts';
+import { assimpNotice, libredwgNotice, occtNotice, rnnoiseNotice, soundfontNotice } from './heavy-notices.ts';
 import { LEAVES } from './views.ts';
 import { CHANGED, KEYS, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
 
@@ -43,6 +44,9 @@ export function renderAgents(main: HTMLElement): void {
     h('h2', { textContent: 'DjVu' }),
     h('p', { className: 'note', textContent: 'djvu-to-pdf needs DjVu.js, which is GPL-2.0-or-later and not shipped with Gruntkit. The command line and MCP server look for it at ~/.cache/gruntkit/djvujs/djvu.js or the path in GRUNTKIT_DJVUJS, and run it only if it is the exact release Gruntkit was checked against.' }),
     djvuNotice(),
+    h('h2', { textContent: '3D, CAD and audio libraries' }),
+    h('p', { className: 'note', textContent: 'fbx-to-glb, step-to-glb, noise-reduction and midi-to-mp3 use npm packages (assimpjs, occt-import-js, @jitsi/rnnoise-wasm, spessasynth_core) that the command line and MCP server download once from the npm registry on first use, checked against pinned hashes. dwg-to-dxf (LibreDWG) and midi-to-mp3 (the SoundFont) also fetch pinned files from gruntkit.com/vendor/ into ~/.cache/gruntkit/. Set GRUNTKIT_NO_DOWNLOAD=1 to forbid downloads.' }),
+    assimpNotice(), occtNotice(), libredwgNotice(), rnnoiseNotice(), soundfontNotice(),
   ));
 }
 
