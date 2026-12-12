@@ -1,0 +1,351 @@
+{
+ "tool": "chord-finder",
+ "testedBy": "audio-video tester 2 (agent)",
+ "updated": "2026-12-12",
+ "notes": "Spellings from interval theory (degree letters with the needed accidentals); guitar and ukulele shapes from standard chord charts.",
+ "cases": [
+  {
+   "id": "n-c",
+   "kind": "normal",
+   "title": "C on guitar",
+   "args": {
+    "chord": "C"
+   },
+   "expect": {
+    "data": {
+     "chord": "C",
+     "label": "major",
+     "notes": [
+      "C",
+      "E",
+      "G"
+     ],
+     "bass": null,
+     "intervals": [
+      "root",
+      "major 3rd",
+      "perfect 5th"
+     ]
+    },
+    "contains": [
+     "x32010"
+    ]
+   },
+   "source": "C major triad; the open C shape x32010 from any guitar chord chart"
+  },
+  {
+   "id": "n-am",
+   "kind": "normal",
+   "title": "Am on guitar",
+   "args": {
+    "chord": "Am"
+   },
+   "expect": {
+    "data": {
+     "notes": [
+      "A",
+      "C",
+      "E"
+     ],
+     "label": "minor"
+    },
+    "contains": [
+     "x02210"
+    ]
+   },
+   "source": "open Am x02210"
+  },
+  {
+   "id": "n-fsharp-m7",
+   "kind": "normal",
+   "title": "F#m7",
+   "args": {
+    "chord": "F#m7"
+   },
+   "expect": {
+    "data": {
+     "notes": [
+      "F#",
+      "A",
+      "C#",
+      "E"
+     ],
+     "intervals": [
+      "root",
+      "minor 3rd",
+      "perfect 5th",
+      "minor 7th"
+     ]
+    }
+   },
+   "source": "1 b3 5 b7 on F#"
+  },
+  {
+   "id": "n-bb7sus4",
+   "kind": "normal",
+   "title": "Bb7sus4",
+   "args": {
+    "chord": "Bb7sus4"
+   },
+   "expect": {
+    "data": {
+     "notes": [
+      "Bb",
+      "Eb",
+      "F",
+      "Ab"
+     ],
+     "label": "seventh suspended fourth"
+    }
+   },
+   "source": "1 4 5 b7 on Bb"
+  },
+  {
+   "id": "n-cmaj9",
+   "kind": "normal",
+   "title": "Cmaj9",
+   "args": {
+    "chord": "Cmaj9"
+   },
+   "expect": {
+    "data": {
+     "notes": [
+      "C",
+      "E",
+      "G",
+      "B",
+      "D"
+     ]
+    }
+   },
+   "source": "1 3 5 7 9"
+  },
+  {
+   "id": "n-slash",
+   "kind": "normal",
+   "title": "D/F#",
+   "args": {
+    "chord": "D/F#"
+   },
+   "expect": {
+    "data": {
+     "chord": "D/F#",
+     "notes": [
+      "D",
+      "F#",
+      "A"
+     ],
+     "bass": "F#"
+    },
+    "contains": [
+     "over F#"
+    ]
+   }
+  },
+  {
+   "id": "n-uke-g",
+   "kind": "normal",
+   "title": "G on ukulele",
+   "args": {
+    "chord": "G",
+    "instrument": "ukulele"
+   },
+   "expect": {
+    "contains": [
+     "0232"
+    ],
+    "data": {
+     "instrument": "ukulele"
+    }
+   },
+   "source": "ukulele G chord 0232 (G C E A strings)"
+  },
+  {
+   "id": "n-name-inversion",
+   "kind": "normal",
+   "title": "name E G C",
+   "args": {
+    "notes": "E G C"
+   },
+   "expect": {
+    "contains": [
+     "E G C is C/E (major, not in root position)"
+    ]
+   },
+   "source": "C major in first inversion"
+  },
+  {
+   "id": "n-name-a7",
+   "kind": "normal",
+   "title": "name A C# E G",
+   "args": {
+    "notes": "A C# E G"
+   },
+   "expect": {
+    "data": {
+     "chords": [
+      {
+       "symbol": "A7",
+       "label": "dominant seventh",
+       "inversion": false
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-c6-am7",
+   "kind": "edge",
+   "title": "C E G A is C6, or Am7 over C",
+   "args": {
+    "notes": "C E G A"
+   },
+   "expect": {
+    "contains": [
+     "is C6 (major sixth)",
+     "Am7/C"
+    ]
+   }
+  },
+  {
+   "id": "e-double-flat",
+   "kind": "edge",
+   "title": "Cdim7 has a double flat",
+   "args": {
+    "chord": "Cdim7"
+   },
+   "expect": {
+    "data": {
+     "notes": [
+      "C",
+      "Eb",
+      "Gb",
+      "Bbb"
+     ],
+     "intervals": [
+      "root",
+      "minor 3rd",
+      "diminished 5th",
+      "diminished 7th"
+     ]
+    }
+   },
+   "source": "diminished seventh = 1 b3 b5 bb7"
+  },
+  {
+   "id": "e-sharp-root",
+   "kind": "edge",
+   "title": "E# major needs a double sharp",
+   "args": {
+    "chord": "E#"
+   },
+   "expect": {
+    "data": {
+     "notes": [
+      "E#",
+      "G##",
+      "B#"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-unicode-flat",
+   "kind": "edge",
+   "title": "B♭ with the flat sign",
+   "args": {
+    "chord": "B♭m"
+   },
+   "expect": {
+    "data": {
+     "chord": "Bbm",
+     "notes": [
+      "Bb",
+      "Db",
+      "F"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-uke-c",
+   "kind": "edge",
+   "title": "C on ukulele",
+   "args": {
+    "chord": "C",
+    "instrument": "ukulele"
+   },
+   "expect": {
+    "contains": [
+     "0003"
+    ]
+   }
+  },
+  {
+   "id": "e-unknown-set",
+   "kind": "edge",
+   "title": "C D is no chord",
+   "args": {
+    "notes": "C D"
+   },
+   "expect": {
+    "data": {
+     "chords": []
+    }
+   }
+  },
+  {
+   "id": "b-h7",
+   "kind": "breaking",
+   "title": "H7 (German B)",
+   "args": {
+    "chord": "H7"
+   },
+   "expect": {
+    "error": "not a chord name"
+   }
+  },
+  {
+   "id": "b-type",
+   "kind": "breaking",
+   "title": "unknown chord type",
+   "args": {
+    "chord": "Cxyz"
+   },
+   "expect": {
+    "error": "Unknown chord type"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "nothing given",
+   "args": {},
+   "expect": {
+    "error": "Give a chord name"
+   }
+  },
+  {
+   "id": "b-one-note",
+   "kind": "breaking",
+   "title": "one note",
+   "args": {
+    "notes": "C"
+   },
+   "expect": {
+    "error": "at least two notes"
+   }
+  },
+  {
+   "id": "b-bad-note",
+   "kind": "breaking",
+   "title": "a note that is not a note",
+   "args": {
+    "notes": "C X G"
+   },
+   "expect": {
+    "error": "not a note name"
+   }
+  }
+ ]
+}

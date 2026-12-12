@@ -1,0 +1,162 @@
+{
+ "tool": "srt-to-text",
+ "testedBy": "audio-video tester 2 (agent)",
+ "updated": "2026-12-12",
+ "notes": "Open: a cue whose text starts with the letters of the one before is cut as if it were a scrolling repeat (e-prefix-word: \"No\" then \"Nobody knows.\" gives \"No body knows.\"), losing letters mid-word.",
+ "cases": [
+  {
+   "id": "n-paragraphs",
+   "kind": "normal",
+   "title": "running text, new paragraph after a 2.5 s pause",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nHello there.\n\n2\n00:00:02,500 --> 00:00:03,500\nHow are <i>you</i>?\n\n3\n00:00:06,000 --> 00:00:07,000\nFine.\n"
+   },
+   "expect": {
+    "text": "Hello there. How are you?\n\nFine.",
+    "data": {
+     "from": "srt",
+     "cues": 3,
+     "words": 6
+    },
+    "files": {
+     "count": 1,
+     "contains": [
+      "Hello there."
+     ]
+    }
+   },
+   "source": "gaps: 0.5 s (same paragraph), 2.5 s (new paragraph)"
+  },
+  {
+   "id": "n-lines-times",
+   "kind": "normal",
+   "title": "one line per subtitle with times",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nHello there.\n\n2\n00:00:02,500 --> 00:00:03,500\nHow are <i>you</i>?\n\n3\n00:00:06,000 --> 00:00:07,000\nFine.\n",
+    "paragraphs": false,
+    "timestamps": true
+   },
+   "expect": {
+    "text": "[0:00:01] Hello there.\n[0:00:02] How are you?\n[0:00:06] Fine."
+   }
+  },
+  {
+   "id": "n-sound-notes",
+   "kind": "normal",
+   "title": "sound notes, speaker notes and music signs go",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\n[Music] ♪ La la ♪\n\n2\n00:00:02,000 --> 00:00:03,000\n(laughs) Right.\n"
+   },
+   "expect": {
+    "text": "La la Right."
+   }
+  },
+  {
+   "id": "n-keep-tags",
+   "kind": "normal",
+   "title": "keepTags keeps them",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\n[Music] Hi (laughs)\n",
+    "keepTags": true
+   },
+   "expect": {
+    "text": "[Music] Hi (laughs)"
+   }
+  },
+  {
+   "id": "n-scrolling",
+   "kind": "normal",
+   "title": "scrolling captions are not repeated",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nwe are\n\n2\n00:00:02,000 --> 00:00:03,000\nwe are going home\n"
+   },
+   "expect": {
+    "text": "we are going home"
+   },
+   "source": "description: repeated scrolling lines removed"
+  },
+  {
+   "id": "e-prefix-word",
+   "kind": "edge",
+   "title": "a cue that only starts with the letters of the one before is kept whole",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nNo\n\n2\n00:00:02,000 --> 00:00:03,000\nNobody knows.\n"
+   },
+   "expect": {
+    "text": "No Nobody knows."
+   },
+   "source": "\"Nobody\" is a new word, not a repeat of \"No\""
+  },
+  {
+   "id": "e-vtt-voice",
+   "kind": "edge",
+   "title": "WebVTT with voice tags, BOM and CRLF",
+   "args": {
+    "input": "﻿WEBVTT\r\n\r\n00:01.000 --> 00:02.000\r\n<v Ann>Hi Bob</v>\r\n"
+   },
+   "expect": {
+    "text": "Hi Bob",
+    "data": {
+     "from": "vtt"
+    }
+   }
+  },
+  {
+   "id": "e-hours",
+   "kind": "edge",
+   "title": "times over 99 hours",
+   "args": {
+    "input": "1\n100:00:00,000 --> 100:00:01,000\nLate\n",
+    "timestamps": true
+   },
+   "expect": {
+    "text": "[100:00:00] Late"
+   }
+  },
+  {
+   "id": "e-ass",
+   "kind": "edge",
+   "title": "ASS with a drawing and a hard space",
+   "args": {
+    "input": "[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,{\\p1}m 0 0 l 10 0 10 10{\\p0}Hard\\hspace\n"
+   },
+   "expect": {
+    "text": "Hard space"
+   },
+   "source": "ASS: {\\p1}...{\\p0} is a vector drawing; \\h is a hard space"
+  },
+  {
+   "id": "b-only-notes",
+   "kind": "breaking",
+   "title": "only sound notes",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\n[Music]\n"
+   },
+   "expect": {
+    "error": "no spoken text"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-not-subs",
+   "kind": "breaking",
+   "title": "plain prose",
+   "args": {
+    "input": "Once upon a time."
+   },
+   "expect": {
+    "error": "Could not tell"
+   }
+  }
+ ]
+}

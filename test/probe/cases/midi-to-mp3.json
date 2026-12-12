@@ -1,0 +1,313 @@
+{
+ "tool": "midi-to-mp3",
+ "testedBy": "audio-video tester 2 (agent)",
+ "updated": "2026-12-12",
+ "notes": "Same hand-built MIDI files as midi-to-wav. The SoundFont sound itself is not checked beyond pitch.",
+ "cases": [
+  {
+   "id": "n-mp3",
+   "kind": "normal",
+   "title": "A4 flute to MP3",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a4-flute.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAFwD/UQMHoSAAwEkAkEVkgUCARQAA/y8A",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "notes": 1,
+     "format": "mp3",
+     "sampleRate": 44100
+    },
+    "files": {
+     "count": 1,
+     "type": "audio/mpeg",
+     "media": {
+      "audioCodec": "mp3",
+      "channels": 2,
+      "sampleRate": 44100,
+      "duration": [
+       2.9,
+       3.2
+      ]
+     },
+     "audio": {
+      "dominantHz": [
+       {
+        "hz": 440,
+        "tolerance": 8
+       }
+      ]
+     }
+    }
+   },
+   "source": "a4-flute.mid: program 73 (flute), A4 for 1 s at 120 BPM; 1 s + 2 s tail",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-wav",
+   "kind": "normal",
+   "title": "WAV 24-bit at 48 kHz",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a4-flute.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAFwD/UQMHoSAAwEkAkEVkgUCARQAA/y8A",
+      "type": "audio/midi"
+     }
+    },
+    "format": "wav",
+    "sampleRate": "48000",
+    "bitDepth": "24"
+   },
+   "expect": {
+    "files": {
+     "type": "audio/wav",
+     "media": {
+      "sampleRate": 48000
+     },
+     "audio": {
+      "peakDb": [
+       -1.3,
+       -0.7
+      ],
+      "dominantHz": [
+       {
+        "hz": 440,
+        "tolerance": 8
+       }
+      ]
+     }
+    }
+   },
+   "source": "brought to -1 dBFS",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-scale",
+   "kind": "normal",
+   "title": "C4 E4 G4: E4 in the middle",
+   "args": {
+    "input": {
+     "file": {
+      "name": "scale.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAJwD/UQMHoSAA/wMFU2NhbGUAkDxkYDwAAEBaYEAAAENaYEMAAP8vAA==",
+      "type": "audio/midi"
+     }
+    },
+    "format": "wav"
+   },
+   "expect": {
+    "data": {
+     "notes": 3
+    }
+   },
+   "source": "scale.mid; E4 = 329.63 Hz from 0.5 to 1 s",
+   "timeoutMs": 120000,
+   "then": {
+    "tool": "audio-trimmer",
+    "args": {
+     "start": "0.6",
+     "end": "0.9",
+     "format": "wav"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "audio": {
+       "dominantHz": [
+        {
+         "hz": 329.63,
+         "tolerance": 6
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "n-tempo-map",
+   "kind": "normal",
+   "title": "a tempo change",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tempo-change.mid",
+      "base64": "TVRoZAAAAAYAAQACAGBNVHJrAAAAEgD/UQMHoSBg/1EDA9CQAP8vAE1UcmsAAAAXAMAQAJA8ZGCAPAAAkEBkYIBAAAD/LwA=",
+      "type": "audio/midi"
+     }
+    },
+    "format": "flac"
+   },
+   "expect": {
+    "data": {
+     "duration": 0.75
+    },
+    "files": {
+     "media": {
+      "audioCodec": "flac"
+     }
+    }
+   },
+   "source": "0.5 + 0.25 s",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-ogg",
+   "kind": "edge",
+   "title": "Ogg Opus at 22050 Hz",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a4-flute.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAFwD/UQMHoSAAwEkAkEVkgUCARQAA/y8A",
+      "type": "audio/midi"
+     }
+    },
+    "format": "ogg",
+    "sampleRate": "22050"
+   },
+   "expect": {
+    "files": {
+     "media": {
+      "audioCodec": "opus"
+     }
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-m4a",
+   "kind": "edge",
+   "title": "M4A at 64 kbit/s",
+   "args": {
+    "input": {
+     "file": {
+      "name": "scale.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAJwD/UQMHoSAA/wMFU2NhbGUAkDxkYDwAAEBaYEAAAENaYEMAAP8vAA==",
+      "type": "audio/midi"
+     }
+    },
+    "format": "m4a",
+    "kbps": 64
+   },
+   "expect": {
+    "files": {
+     "media": {
+      "audioCodec": "aac"
+     }
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-drums",
+   "kind": "edge",
+   "title": "drums only",
+   "args": {
+    "input": {
+     "file": {
+      "name": "drums.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAEwD/UQMHoSAAmSRkYIkkAAD/LwA=",
+      "type": "audio/midi"
+     }
+    },
+    "format": "wav"
+   },
+   "expect": {
+    "data": {
+     "drums": 1
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-zero-length",
+   "kind": "edge",
+   "title": "a zero-length note",
+   "args": {
+    "input": {
+     "file": {
+      "name": "zero-length.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAHwD/UQMHoSAAwBAAkDxkAIA8AIFAkEhkYIBIAAD/LwA=",
+      "type": "audio/midi"
+     }
+    },
+    "format": "wav"
+   },
+   "outcome": "ok",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no notes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAACwD/UQMHoSAA/y8A",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "error": "no notes"
+   }
+  },
+  {
+   "id": "b-not-midi",
+   "kind": "breaking",
+   "title": "text named .mid",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.mid",
+      "text": "MThd nope"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-kbps",
+   "kind": "breaking",
+   "title": "MP3 at 8 kbit/s",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a4-flute.mid",
+      "base64": "TVRoZAAAAAYAAAABAGBNVHJrAAAAFwD/UQMHoSAAwEkAkEVkgUCARQAA/y8A",
+      "type": "audio/midi"
+     }
+    },
+    "kbps": 8
+   },
+   "outcome": "refused",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-smpte",
+   "kind": "breaking",
+   "title": "SMPTE division",
+   "args": {
+    "input": {
+     "file": {
+      "name": "smpte.mid",
+      "base64": "TVRoZAAAAAYAAAAB5yhNVHJrAAAADACQPGRkgDwAAP8vAA==",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "error": "SMPTE"
+   }
+  }
+ ]
+}
