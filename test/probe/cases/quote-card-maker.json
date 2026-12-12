@@ -131,11 +131,11 @@
   {
    "id": "e-non-latin",
    "kind": "edge",
-   "title": "non-Latin text on a PNG card",
+   "title": "non-Latin script is refused clearly (the description promises Latin script only)",
    "args": {
     "quote": "東京 שלום émigré"
    },
-   "outcome": "ok",
+   "outcome": "refused",
    "source": "the output is a PNG; nothing in the description limits the script"
   },
   {

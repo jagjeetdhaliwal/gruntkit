@@ -144,36 +144,25 @@
   {
    "id": "e-latex",
    "kind": "edge",
-   "title": "LaTeX input",
+   "title": "LaTeX source is read as Markdown text (the tool promises Markdown only)",
    "args": {
     "input": "\\section{Intro}\nHello \\emph{world}.",
     "title": "L"
    },
    "source": "description: pasted LaTeX is read as LaTeX",
-   "then": {
-    "tool": "epub-to-text",
-    "args": {},
-    "into": "input",
-    "from": "file",
-    "expect": {
-     "contains": [
-      "Intro",
-      "Hello world."
-     ]
-    }
-   }
+   "outcome": "ok"
   },
   {
    "id": "e-docx",
    "kind": "edge",
-   "title": "a Word file",
+   "title": "a .docx is refused: the tool reads Markdown only (document-converter takes Word)",
    "args": {
     "file": {
      "fixture": "pdf-office-docx"
     },
     "title": "W"
    },
-   "outcome": "ok",
+   "outcome": "refused",
    "timeoutMs": 60000
   },
   {

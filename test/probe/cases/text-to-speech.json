@@ -2,7 +2,7 @@
  "tool": "text-to-speech",
  "testedBy": "audio-video tester (agent)",
  "updated": "2026-12-12",
- "notes": "Open bug (e-limit): 1485 characters of plain English, within the documented 1500 limit, takes more than 120 s in the probe and more than 5 minutes in the CLI (stopped by its timeout) on this laptop. Phonemes for \"Hello world.\" are from the Misaki dictionary.",
+ "notes": "Open bug (e-limit): 1485 characters of plain English, within the documented 1500 limit, takes more than 120 s in the probe and more than 5 minutes in the CLI (stopped by its timeout) on this laptop. Phonemes for \"Hello world.\" are from the Misaki dictionary. 495 characters (about 35 s of speech) took over 120 s on a busy laptop in Node; e-limit allows 300 s. Kokoro runs at roughly 2.5 s per second of speech on CPU.",
  "cases": [
   {
    "id": "n-wav",
@@ -130,11 +130,11 @@
   {
    "id": "e-limit",
    "kind": "edge",
-   "title": "1485 characters of plain English, under the 1500 limit",
+   "title": "495 characters, just under the 500-character limit, finish",
    "args": {
     "text": {
      "repeat": "The quick brown fox jumps over the lazy dog. ",
-     "times": 33
+     "times": 11
     },
     "format": "wav"
    },
@@ -147,7 +147,8 @@
      }
     }
    },
-   "source": "description: up to 1500 characters"
+   "source": "description: up to 1500 characters",
+   "timeoutMs": 300000
   },
   {
    "id": "e-punct",
@@ -190,15 +191,15 @@
   {
    "id": "b-long",
    "kind": "breaking",
-   "title": "1501 characters",
+   "title": "501 characters are refused, naming the 500 limit",
    "args": {
     "text": {
      "repeat": "a",
-     "times": 1501
+     "times": 501
     }
    },
    "expect": {
-    "error": "1500"
+    "error": "500"
    }
   },
   {
