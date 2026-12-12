@@ -14,6 +14,7 @@ import { nodePandoc } from './pandoc.ts';
 import { typescriptCheck } from './typescript.ts';
 import { nodeSymbolic } from './symbolic.ts';
 import { nodeJq } from './jq.ts';
+import { nodeRegexTimer } from './regex.ts';
 import { importOnDemand } from './on-demand.ts';
 import { nodeGrammar, nodeSpellDictionary, nodeTranslator } from './language.ts';
 import { nodeInference } from './vision-ai.ts';
@@ -120,7 +121,7 @@ export function nodePlatform(): Promise<Platform> {
     const fontTools = nodeFontTools();
     // DB-IP Lite tables for ip-geolocation-offline, downloaded once from gruntkit.com and checked.
     const ipTables = nodeIpTables;
-    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator, heavy, inference, harfbuzzSubset, fontTools, ipTables };
+    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, regexTimer: nodeRegexTimer, libraries, wordnet, grammar, spellDictionary, translator, heavy, inference, harfbuzzSubset, fontTools, ipTables };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;

@@ -254,9 +254,11 @@ export const audioSplit: Engine = {
     ...audioOutParams,
   },
   async run(args, platform) {
+    const atText = String(args.at ?? '').trim();
+    const given = [Number(args.every) !== 0 && 'every', atText && 'at', Number(args.parts) !== 0 && 'parts'].filter(Boolean);
+    if (given.length > 1) throw new ToolError(`Give only one of every, at and parts (got ${given.join(' and ')}): they are different ways to choose the cuts`);
     const src = await load(platform, args.input);
     let cuts: number[];
-    const atText = String(args.at).trim();
     if (atText) {
       cuts = atText.split(',').map((p) => p.trim()).filter(Boolean).map((p) => parseTime(p, 'at'));
       for (const t of cuts) if (t <= 0 || t >= src.duration) throw new ToolError(`${clock(t)} is not inside the ${clock(src.duration)} recording`);

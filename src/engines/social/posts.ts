@@ -11,7 +11,7 @@ import { encodeComponent } from '../uri.ts';
 export const whatsappLink: Engine = {
   id: 'whatsapp-link',
   params: {
-    phone: { type: 'string', description: 'The number to chat with, in international form with its country code, such as +44 7700 900123; empty makes a link that lets the sender pick a chat.', default: '' },
+    phone: { type: 'string', description: 'The number to chat with, in international form with its country code, such as +1 202 555 0143; empty makes a link that lets the sender pick a chat.', default: '' },
     message: { type: 'text', description: 'Message to fill in, which the sender can still edit before sending.', default: '' },
   },
   run({ phone, message }) {
@@ -21,8 +21,11 @@ export const whatsappLink: Engine = {
     if (raw) {
       if (/[^\d\s()+.-]/.test(raw)) throw new ToolError('phone may hold only digits, spaces, brackets, dots, dashes and a leading +');
       digits = raw.replace(/\D/g, '');
+      // A country code never starts with 0: a leading 0 (without 00) is a national number's trunk prefix.
+      if (/^0(?!0)/.test(digits) && !raw.startsWith('+')) throw new ToolError(`phone "${raw}" is a national number (it starts with 0); write it in international form with its country code and without the leading 0, such as +44 7700 900123 for 07700 900123`);
+      if (raw.startsWith('+') && digits.startsWith('0')) throw new ToolError(`phone "${raw}": a country code never starts with 0; write the country code after the +, then the number without its leading 0`);
       if (!raw.startsWith('+') && digits.startsWith('00')) digits = digits.slice(2);
-      if (digits.length < 7 || digits.length > 15) throw new ToolError('phone must be a full international number with its country code (7 to 15 digits), such as +44 7700 900123');
+      if (digits.length < 7 || digits.length > 15) throw new ToolError('phone must be a full international number with its country code (7 to 15 digits), such as +1 202 555 0143');
       if (!isValidPhoneNumber(`+${digits}`)) warning = `+${digits} does not look like a valid number for its country code; check it includes the country code and no leading 0 of the local number.`;
     }
     const text = String(message);
@@ -51,6 +54,7 @@ function fromMarkdown(text: string): string {
     .replace(/`[^`\n]+`/g, keep)
     .replace(/^#{1,6}\s+(.+?)\s*#*$/gm, (_, heading: string) => keep(`*${heading}*`))
     .replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (_, label: string, url: string) => (label === url ? url : `${label} (${url})`))
+    .replace(/(\*\*\*|___)(?=\S)([^\n]*?\S)\1/g, (_, __, inner: string) => keep(`*_${inner}_*`))
     .replace(/(\*\*|__)(?=\S)([^\n]*?\S)\1/g, (_, __, inner: string) => keep(`*${inner}*`))
     .replace(/~~(?=\S)([^\n]*?\S)~~/g, (_, inner: string) => keep(`~${inner}~`))
     .replace(/(^|[^*\w])\*(?=\S)([^*\n]*?\S)\*(?!\*)/gm, (_, before: string, inner: string) => `${before}${keep(`_${inner}_`)}`)

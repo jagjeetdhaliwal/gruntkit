@@ -258,7 +258,7 @@ export function embedFamily(doc: PDFDocument, family: FontFamily): FontSet {
 const charsets = new WeakMap<PDFFont, Set<number>>();
 
 /** Throw a ToolError naming the first character the standard fonts cannot draw. */
-export function assertWinAnsi(font: PDFFont, text: string, what = 'text', showLine = true): void {
+export function assertWinAnsi(font: PDFFont, text: string, what = 'text', showLine = true, fontsName = 'the built-in PDF fonts'): void {
   let set = charsets.get(font);
   if (!set) charsets.set(font, (set = new Set(font.getCharacterSet())));
   let line = 1;
@@ -268,7 +268,7 @@ export function assertWinAnsi(font: PDFFont, text: string, what = 'text', showLi
     if (!set.has(code)) {
       const hex = code.toString(16).toUpperCase().padStart(4, '0');
       const shown = code < 0x20 || (code >= 0x7f && code < 0xa0) ? 'control character' : `"${ch}"`;
-      throw new ToolError(`The ${what} contains ${shown} (U+${hex}${showLine ? `, line ${line}` : ''}), which the built-in PDF fonts cannot draw; only Latin text in the Windows-1252 (WinAnsi) set is supported, so remove or replace it`);
+      throw new ToolError(`The ${what} contains ${shown} (U+${hex}${showLine ? `, line ${line}` : ''}), which ${fontsName} cannot draw; only Latin text in the Windows-1252 (WinAnsi) set is supported, so remove or replace it`);
     }
   }
 }

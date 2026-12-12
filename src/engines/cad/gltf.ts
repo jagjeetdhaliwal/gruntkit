@@ -52,10 +52,15 @@ export function writeGlb(json: unknown, bin: Uint8Array | undefined): Uint8Array
 function dataUri(uri: string): Uint8Array | undefined {
   const m = /^data:[^;,]*(;base64)?,(.*)$/s.exec(uri);
   if (!m) return undefined;
-  return m[1] ? Uint8Array.from(atob(m[2]!), (c) => c.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(m[2]!));
+  try {
+    return m[1] ? Uint8Array.from(atob(m[2]!), (c) => c.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(m[2]!));
+  } catch {
+    throw new ToolError(`A data URI in the model is damaged: its ${m[1] ? 'Base64' : 'percent-encoded'} content does not decode`);
+  }
 }
 
-const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', ktx2: 'image/ktx2' };
+/** Image MIME types glTF viewers accept, by file extension. */
+export const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', ktx2: 'image/ktx2' };
 
 export const gltfConvert: Engine = {
   id: 'gltf-convert',
@@ -97,8 +102,23 @@ export const gltfConvert: Engine = {
     const parts: Uint8Array[] = [];
     let length = 0;
     const append = (bytes: Uint8Array) => { const at = length; parts.push(bytes); length = pad4(length + bytes.length); if (length > at + bytes.length) parts.push(new Uint8Array(length - at - bytes.length)); return at; };
-    const offsets = (json.buffers ?? []).map((buffer: any, i: number) => (buffer.uri === undefined ? (() => { throw new ToolError(`Buffer ${i} has no uri`); })() : append(resolve(buffer.uri, 'the buffer'))));
-    for (const view of json.bufferViews ?? []) { view.byteOffset = (view.byteOffset ?? 0) + offsets[view.buffer]; view.buffer = 0; }
+    const sizes: number[] = [];
+    const offsets = (json.buffers ?? []).map((buffer: any, i: number) => {
+      if (buffer.uri === undefined) throw new ToolError(`Buffer ${i} has no uri`);
+      const bytes = resolve(buffer.uri, 'the buffer');
+      // The accessors index into byteLength bytes; a shorter file would leave them pointing past the data.
+      if (typeof buffer.byteLength === 'number' && bytes.length < buffer.byteLength) {
+        throw new ToolError(`Buffer ${i} ("${String(buffer.uri).slice(0, 80)}") is ${bytes.length} bytes, but the .gltf says it is ${buffer.byteLength}; the file is cut short or is the wrong one`);
+      }
+      sizes.push(bytes.length);
+      return append(bytes);
+    });
+    (json.bufferViews ?? []).forEach((view: any, i: number) => {
+      const size = sizes[view.buffer ?? 0];
+      if (size === undefined) throw new ToolError(`Buffer view ${i} names buffer ${view.buffer}, which the .gltf does not have`);
+      if ((view.byteOffset ?? 0) + (view.byteLength ?? 0) > size) throw new ToolError(`Buffer view ${i} reaches byte ${(view.byteOffset ?? 0) + (view.byteLength ?? 0)} of buffer ${view.buffer ?? 0}, which has only ${size} bytes`);
+    });
+    for (const view of json.bufferViews ?? []) { view.byteOffset = (view.byteOffset ?? 0) + offsets[view.buffer ?? 0]; view.buffer = 0; }
     json.bufferViews ??= [];
     let images = 0;
     for (const image of json.images ?? []) {

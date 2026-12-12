@@ -1,6 +1,6 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { ellipse, multiply, numbers, parsePath, parseTransform, parseXml, type Matrix, type Node, type Segment } from '../images/svg-geometry.ts';
-import { measure, weld, writeStl } from './mesh.ts';
+import { checkMeasurable, MAX_COORDINATE, measure, weld, writeStl } from './mesh.ts';
 import { pushAll } from '../extremes.ts';
 
 // SVG shapes flattened to outlines in millimetres, then written as a DXF for
@@ -284,7 +284,8 @@ export const svgToStl: Engine = {
   },
   run({ input, height, width, tolerance }) {
     const file = input as FileData;
-    if (!(height > 0)) throw new ToolError('"height" must be greater than 0');
+    if (!(height > 0 && height <= MAX_COORDINATE)) throw new ToolError('"height" must be greater than 0 and at most 1,000,000,000 mm');
+    if (!(width >= 0 && width <= MAX_COORDINATE)) throw new ToolError('"width" must be 0 (keep the SVG\'s size) or a width up to 1,000,000,000 mm');
     if (!(tolerance > 0)) throw new ToolError('"tolerance" must be greater than 0');
     const { outlines, skipped } = svgOutlines(new TextDecoder().decode(file.bytes), tolerance);
     const rings = outlines.filter((o) => o.closed && o.points.length >= 3 && Math.abs(area(o.points)) > 1e-9);
@@ -328,6 +329,7 @@ export const svgToStl: Engine = {
     }
     const mesh = weld({ positions, triangles, name: stem(file.name) });
     const stats = measure(mesh);
+    checkMeasurable(stats, 'The extruded shape');
     const bytes = writeStl(mesh);
     const holes = solids.reduce((s, x) => s + x.holes.length, 0);
     return {

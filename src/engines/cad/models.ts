@@ -5,7 +5,7 @@ import { need, type Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import type { OcctMesh } from '../heavy/jobs.ts';
 import { readDxf, drawingSvg } from './dxf.ts';
-import { gltfMesh, readGlb, writeGlb } from './gltf.ts';
+import { gltfMesh, MIME, readGlb, writeGlb } from './gltf.ts';
 import { measure, sizeText, weld, writeStl, type Mesh } from './mesh.ts';
 import { pushAll } from '../extremes.ts';
 
@@ -20,6 +20,46 @@ const safeName = (name: string, i: number) => name.replace(/^.*[\\/]/, '').repla
 
 const MODEL_FORMATS: Record<string, string> = { fbx: 'FBX', obj: 'OBJ', dae: 'Collada', '3ds': '3DS', ply: 'PLY', stl: 'STL', x: 'DirectX', lwo: 'LightWave', ms3d: 'MilkShape 3D', ase: '3ds Max ASE', off: 'OFF' };
 const MAX_MODEL_BYTES = 200 * 1024 * 1024;
+
+/**
+ * Assimp's GLB refers to textures by file name (images[].uri "tex.png"), which a lone .glb cannot
+ * resolve. Put every texture the person gave into the binary chunk instead, as glTF's
+ * bufferView + mimeType images; textures not given stay referred to by name and are listed.
+ */
+export function embedTextures(glb: Uint8Array, files: FileData[]): { glb: Uint8Array; embedded: number; missing: string[] } {
+  const { json, bin } = readGlb(glb);
+  const external = ((json.images ?? []) as { uri?: unknown }[]).filter((image) => typeof image.uri === 'string' && !image.uri.startsWith('data:'));
+  if (external.length === 0) return { glb, embedded: 0, missing: [] };
+  const byName = new Map(files.map((f) => [f.name.toLowerCase(), f]));
+  const pad4 = (n: number) => (n + 3) & ~3;
+  const parts: Uint8Array[] = bin ? [bin] : [];
+  let length = bin ? pad4(bin.length) : 0;
+  if (bin && length > bin.length) parts.push(new Uint8Array(length - bin.length));
+  json.bufferViews ??= [];
+  let embedded = 0;
+  const missing: string[] = [];
+  for (const image of external as { uri?: string; bufferView?: number; mimeType?: string }[]) {
+    let base = image.uri!.replace(/^.*[\\/]/, '');
+    try { base = decodeURIComponent(base); } catch { /* keep as written */ }
+    const file = byName.get(base.toLowerCase()) ?? byName.get(safeName(base, 0).toLowerCase());
+    const type = file && (MIME[ext(file.name)] ?? (file.type.startsWith('image/') ? file.type : undefined));
+    if (!file || !type) { missing.push(base); continue; }
+    json.bufferViews.push({ buffer: 0, byteOffset: length, byteLength: file.bytes.length });
+    parts.push(file.bytes);
+    length += file.bytes.length;
+    if (pad4(length) > length) { parts.push(new Uint8Array(pad4(length) - length)); length = pad4(length); }
+    image.bufferView = json.bufferViews.length - 1;
+    image.mimeType = type;
+    delete image.uri;
+    embedded++;
+  }
+  if (embedded === 0) return { glb, embedded, missing };
+  const out = new Uint8Array(length);
+  let at = 0;
+  for (const part of parts) { out.set(part, at); at += part.length; }
+  json.buffers = [{ ...(json.buffers?.[0] ?? {}), byteLength: length }, ...(json.buffers ?? []).slice(1)];
+  return { glb: writeGlb(json, out), embedded, missing };
+}
 
 /** Triangles, vertices and size of a GLB's default scene. */
 export function glbFacts(glb: Uint8Array): { json: any; mesh: Mesh } {
@@ -44,7 +84,8 @@ export const modelToGlb: Engine = {
     if (files.reduce((sum, f) => sum + f.bytes.length, 0) > MAX_MODEL_BYTES) throw new ToolError('The files add up to more than 200 MB');
     // The model goes first, as Assimp opens the first file it can read.
     const ordered = [main, ...files.filter((f) => f !== main)];
-    const { glb } = await need(platform, 'heavy').run({ kind: 'assimp', files: ordered.map((f) => ({ name: f.name, bytes: f.bytes })) });
+    const converted = await need(platform, 'heavy').run({ kind: 'assimp', files: ordered.map((f) => ({ name: f.name, bytes: f.bytes })) });
+    const { glb, missing } = embedTextures(converted.glb, files);
     const { json, mesh } = glbFacts(glb);
     const s = measure(mesh);
     const name = `${stem(main.name)}.glb`;
@@ -55,8 +96,9 @@ export const modelToGlb: Engine = {
         `${main.name} (${MODEL_FORMATS[ext(main.name)]}) -> ${name}, ${glb.length.toLocaleString('en')} bytes, written by ${generator}`,
         `${plural(counts.meshes, 'mesh', 'meshes')}, ${plural(s.triangles, 'triangle')}, ${plural(counts.materials, 'material')}, ${plural(counts.textures, 'texture')}, ${plural(counts.animations, 'animation')}`,
         `size: ${sizeText(s, 'units')}`,
+        ...(missing.length ? [`not embedded (add these files to include them): ${missing.join(', ')}`] : []),
       ].join('\n'),
-      data: { name, format: MODEL_FORMATS[ext(main.name)], bytes: glb.length, ...counts, triangles: s.triangles, size: s.size.map(r) },
+      data: { name, format: MODEL_FORMATS[ext(main.name)], bytes: glb.length, ...counts, triangles: s.triangles, size: s.size.map(r), ...(missing.length ? { missingTextures: missing } : {}) },
       files: [{ name, type: 'model/gltf-binary', bytes: glb }],
     };
   },

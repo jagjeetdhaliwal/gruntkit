@@ -12,8 +12,21 @@ const MENTION = /(^|[^\p{L}\p{N}_@.])@([A-Za-z0-9_](?:[A-Za-z0-9_.]{0,29}[A-Za-z
 function extras(text: string): { emoji: string[]; hashtags: string[]; mentions: string[] } {
   const emoji = [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(text)].map((s) => s.segment).filter((g) => EMOJI.test(g) && !/^[#*0-9©®™]$/u.test(g));
   const hashtags = [...text.matchAll(HASHTAG)].map((m) => `#${m[2]}`);
-  const mentions = [...text.replace(/\S+@\S+\.\S+/g, ' ').matchAll(MENTION)].map((m) => `@${m[2]}`);
+  const mentions = [...withoutEmails(text).matchAll(MENTION)].map((m) => `@${m[2]}`);
   return { emoji, hashtags, mentions };
+}
+
+/**
+ * The text with each word that holds an email address (x@y.z) blanked out, so its "@y" is not taken
+ * for a mention. Done word by word without a regular expression: /\S+@\S+\.\S+/ backtracks over every
+ * start position of a long run without spaces, which made long emoji-heavy posts take minutes.
+ */
+function withoutEmails(text: string): string {
+  return text.split(/(\s+)/).map((word) => {
+    const at = word.indexOf('@', 1);
+    const dot = at < 0 ? -1 : word.indexOf('.', at + 2);
+    return dot >= 0 && dot <= word.length - 2 ? ' ' : word;
+  }).join('');
 }
 
 function measure(text: string, method: string): number {
@@ -92,7 +105,8 @@ export const hashtagFormat: Engine = {
     const seen = new Set<string>();
     const hashtags: string[] = [];
     for (const item of input.split(/[,\r\n]+/) as string[]) {
-      const words = item.match(/[\p{L}\p{M}\p{N}_]+/gu) ?? [];
+      // An apostrophe inside a word (don't, l'amour) joins it: #DontStop, not #DonTStop.
+      const words = item.replace(/(?<=[\p{L}\p{M}\p{N}])['\u2019\u02bc](?=\p{L})/gu, '').match(/[\p{L}\p{M}\p{N}_]+/gu) ?? [];
       const body = words.map((word) => {
         if (style === 'lower') return word.toLowerCase();
         if (style === 'capitalize') return word.charAt(0).toUpperCase() + word.slice(1);

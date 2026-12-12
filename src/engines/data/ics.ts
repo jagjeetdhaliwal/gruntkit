@@ -3,6 +3,7 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { canonicalZone, instantFromWall, wallInZone, utcMs, pad, DAY_MS, WEEKDAYS } from '../convert/time-core.ts';
 import { readTable, resolveDelimiter, stripBom, writeCsv } from './csv.ts';
+import { ianaForWindowsZone } from './windows-zones.ts';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -15,7 +16,9 @@ export interface IcsEvent {
   start?: IcsTime; end?: IcsTime; duration?: string; allDay: boolean;
   organizer: string; attendees: string[]; rrule: string; categories: string[]; alarms: number;
 }
-export interface IcsCalendar { name: string; method: string; zone: string; events: IcsEvent[] }
+/** One STANDARD or DAYLIGHT part of a VTIMEZONE: from its onset, clocks run at `offsetTo` seconds from UTC. */
+interface Observance { start: number; offsetFrom: number; offsetTo: number; rule?: { month: number; week?: number; weekday?: number; monthDays: number[]; until?: number }; extra: number[] }
+export interface IcsCalendar { name: string; method: string; zone: string; events: IcsEvent[]; timezones: Record<string, Observance[]> }
 
 interface Line { name: string; params: Record<string, string>; value: string }
 
@@ -62,14 +65,35 @@ const person = (line: Line) => {
 export function parseIcs(source: string): IcsCalendar {
   const lines = contentLines(source);
   if (!lines.some((line) => line.name === 'BEGIN' && line.value.trim().toUpperCase() === 'VCALENDAR')) throw new ToolError('This is not an iCalendar file: it has no BEGIN:VCALENDAR line');
-  const calendar: IcsCalendar = { name: '', method: '', zone: '', events: [] };
+  const calendar: IcsCalendar = { name: '', method: '', zone: '', events: [], timezones: {} };
   const stack: string[] = [];
   let event: IcsEvent | undefined;
+  let tzid = '';
+  let observance: Partial<Observance> & { rrule?: string } = {};
   for (const line of lines) {
     const value = line.value;
+    const inside = stack.at(-1);
+    if (inside === 'VTIMEZONE' && line.name === 'TZID') { tzid = value.trim(); continue; }
+    if ((inside === 'STANDARD' || inside === 'DAYLIGHT') && stack.at(-2) === 'VTIMEZONE') {
+      if (line.name === 'END') {
+        stack.pop();
+        const o = observance;
+        if (tzid && o.start !== undefined && o.offsetFrom !== undefined && o.offsetTo !== undefined) {
+          (calendar.timezones[tzid] ??= []).push({ start: o.start, offsetFrom: o.offsetFrom, offsetTo: o.offsetTo, extra: o.extra ?? [], ...(o.rrule ? { rule: yearlyRule(o.rrule) } : {}) });
+        }
+        observance = {};
+      } else if (line.name === 'DTSTART') { const t = readTime(line); if (t) observance.start = utcMs(wallOf(t)); }
+      else if (line.name === 'TZOFFSETFROM') observance.offsetFrom = utcOffset(value);
+      else if (line.name === 'TZOFFSETTO') observance.offsetTo = utcOffset(value);
+      else if (line.name === 'RRULE') observance.rrule = value.trim();
+      else if (line.name === 'RDATE') for (const v of value.split(',')) { const t = readTime({ ...line, value: v }); if (t) (observance.extra ??= []).push(utcMs(wallOf(t))); }
+      continue;
+    }
     if (line.name === 'BEGIN') {
       const what = value.trim().toUpperCase();
       stack.push(what);
+      if (what === 'VTIMEZONE') tzid = '';
+      if (what === 'STANDARD' || what === 'DAYLIGHT') observance = {};
       if ((what === 'VEVENT' || what === 'VTODO') && !event) {
         event = { kind: what === 'VTODO' ? 'todo' : 'event', uid: '', summary: '', description: '', location: '', status: '', url: '', allDay: false, organizer: '', attendees: [], rrule: '', categories: [], alarms: 0 };
       } else if (what === 'VALARM' && event) event.alarms++;
@@ -80,7 +104,6 @@ export function parseIcs(source: string): IcsCalendar {
       if ((what === 'VEVENT' || what === 'VTODO') && event && !stack.includes('VEVENT') && !stack.includes('VTODO')) { calendar.events.push(event); event = undefined; }
       continue;
     }
-    const inside = stack.at(-1);
     if (inside === 'VCALENDAR') {
       if (line.name === 'X-WR-CALNAME') calendar.name = unescapeText(value);
       else if (line.name === 'METHOD') calendar.method = value.trim().toUpperCase();
@@ -119,14 +142,101 @@ const fromWall = (ms: number, extra: Partial<IcsTime>): IcsTime => {
   return { date: `${pad(d.getUTCFullYear(), 4)}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`, time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`, utc: false, ...extra };
 };
 
-/** A time moved into `zone`; dates, floating times and zones the runtime does not know are left as they are. */
-function inZone(t: IcsTime, zone: string): IcsTime {
-  if (!zone || !t.time || (!t.utc && !t.tzid)) return t;
-  let ms: number;
-  if (t.utc) ms = utcMs(wallOf(t));
-  else {
-    try { ms = instantFromWall(wallOf(t), t.tzid!).ms; } catch { return t; }
+/** A UTC offset as VTIMEZONE writes it (+0100, -0530, +013045), in seconds. */
+function utcOffset(text: string): number | undefined {
+  const m = /^([+-])(\d{2})(\d{2})(\d{2})?$/.exec(text.trim());
+  return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 3600 + Number(m[3]) * 60 + Number(m[4] ?? 0)) : undefined;
+}
+
+const WEEKDAY_CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+/** The yearly rule of a VTIMEZONE observance (FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU and the older BYMONTHDAY form). */
+function yearlyRule(rrule: string): Observance['rule'] {
+  const parts = Object.fromEntries(rrule.split(';').map((p) => p.split('=') as [string, string]).map(([k, v]) => [k.toUpperCase(), (v ?? '').toUpperCase()]));
+  const month = Number(parts.BYMONTH);
+  if (parts.FREQ !== 'YEARLY' || !(month >= 1 && month <= 12)) return undefined;
+  const day = /^([+-]?\d)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(parts.BYDAY ?? '');
+  const until = parts.UNTIL ? readTime({ name: 'UNTIL', params: {}, value: parts.UNTIL }) : undefined;
+  return {
+    month,
+    ...(day ? { weekday: WEEKDAY_CODES.indexOf(day[2]!), ...(day[1] ? { week: Number(day[1]) } : {}) } : {}),
+    monthDays: (parts.BYMONTHDAY ?? '').split(',').filter(Boolean).map(Number),
+    ...(until ? { until: utcMs(wallOf(until)) } : {}),
+  };
+}
+
+/** Local onset (as a wall-clock ms) of an observance's yearly rule in `year`. */
+function onsetIn(rule: NonNullable<Observance['rule']>, year: number, timeOfDay: number): number | undefined {
+  const days = new Date(Date.UTC(year, rule.month, 0)).getUTCDate();
+  const weekdayOf = (d: number) => new Date(Date.UTC(year, rule.month - 1, d)).getUTCDay();
+  let day: number | undefined;
+  if (rule.weekday !== undefined && rule.week) {
+    if (rule.week > 0) {
+      day = 1 + ((rule.weekday - weekdayOf(1) + 7) % 7) + (rule.week - 1) * 7;
+      if (rule.week === 5 && day > days) day -= 7; // "fifth" Sunday written for the last one
+    }
+    else day = days - ((weekdayOf(days) - rule.weekday + 7) % 7) + (rule.week + 1) * 7;
+  } else if (rule.weekday !== undefined) day = rule.monthDays.find((d) => weekdayOf(d) === rule.weekday) ?? (rule.monthDays.length ? undefined : 1 + ((rule.weekday - weekdayOf(1) + 7) % 7));
+  else day = rule.monthDays[0];
+  if (day === undefined || day < 1 || day > days) return undefined;
+  return Date.UTC(year, rule.month - 1, day) + timeOfDay;
+}
+
+/** Offset (seconds) a VTIMEZONE gives at an instant. */
+function offsetAt(observances: Observance[], ms: number): number {
+  const year = new Date(ms).getUTCFullYear();
+  let best: { at: number; offset: number } | undefined;
+  let earliest: { at: number; offset: number } | undefined;
+  for (const o of observances) {
+    const onsets = [o.start, ...o.extra];
+    if (o.rule) {
+      const timeOfDay = ((o.start % DAY_MS) + DAY_MS) % DAY_MS;
+      for (const y of [year - 1, year, year + 1]) {
+        const local = onsetIn(o.rule, y, timeOfDay);
+        if (local !== undefined && local >= o.start && (o.rule.until === undefined || local - o.offsetFrom * 1000 <= o.rule.until)) onsets.push(local);
+      }
+    }
+    for (const local of onsets) {
+      const at = local - o.offsetFrom * 1000;
+      if (at <= ms && (!best || at > best.at)) best = { at, offset: o.offsetTo };
+      if (!earliest || at < earliest.at) earliest = { at, offset: o.offsetFrom };
+    }
   }
+  return (best ?? earliest)!.offset;
+}
+
+/** The instant a wall-clock time in a VTIMEZONE stands for (the earlier one when it happens twice; a skipped time uses the offset before the change). */
+function instantInVtimezone(observances: Observance[], wall: number): number {
+  const offsets = [...new Set(observances.flatMap((o) => [o.offsetFrom, o.offsetTo]))];
+  const matches = offsets.map((off) => wall - off * 1000).filter((at) => offsetAt(observances, at) * 1000 === wall - at).sort((a, b) => a - b);
+  if (matches.length) return matches[0]!;
+  return wall - offsetAt(observances, wall - Math.max(...offsets) * 1000) * 1000;
+}
+
+/**
+ * The instant a time stands for, or undefined for a floating time or a zone nothing defines. A TZID is
+ * read as an IANA zone, then from the calendar's own VTIMEZONE, then as a Windows zone ID (Outlook).
+ */
+function instantOf(t: IcsTime, timezones: IcsCalendar['timezones']): number | undefined {
+  if (!t.time) return undefined;
+  if (t.utc) return utcMs(wallOf(t));
+  if (!t.tzid) return undefined;
+  const id = t.tzid.replace(/^\//, '');
+  try { return instantFromWall(wallOf(t), id).ms; } catch { /* not an IANA zone (or a skipped time): try the others */ }
+  const defined = timezones[t.tzid];
+  if (defined?.length) return instantInVtimezone(defined, utcMs(wallOf(t)));
+  const windows = ianaForWindowsZone(id);
+  if (windows) {
+    try { return instantFromWall(wallOf(t), windows).ms; } catch { return undefined; }
+  }
+  return undefined;
+}
+
+/** A time moved into `zone`; dates, floating times and zones nothing defines are left as they are. */
+function inZone(t: IcsTime, zone: string, timezones: IcsCalendar['timezones']): IcsTime {
+  if (!zone || !t.time || (!t.utc && !t.tzid)) return t;
+  const ms = instantOf(t, timezones);
+  if (ms === undefined) return t;
   if (zone.toUpperCase() === 'UTC') return { ...fromWall(ms, {}), utc: true };
   return fromWall(utcMs(wallInZone(ms, zone).wall), { tzid: zone });
 }
@@ -146,7 +256,7 @@ const dayBefore = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) - D
 const dayAfter = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
 
 /** Start and end of an event as shown: in `zone` when given, with an all-day event's end as its last day. */
-function span(event: IcsEvent, zone: string): { start?: IcsTime; end?: IcsTime } {
+function span(event: IcsEvent, zone: string, timezones: IcsCalendar['timezones']): { start?: IcsTime; end?: IcsTime } {
   if (!event.start) return {};
   let end = event.end ?? (event.duration ? addDuration(event.start, event.duration) : undefined);
   if (event.allDay) {
@@ -155,7 +265,7 @@ function span(event: IcsEvent, zone: string): { start?: IcsTime; end?: IcsTime }
     return { start: event.start, end: { date: last, utc: false } };
   }
   end ??= event.start;
-  return { start: inZone(event.start, zone), end: inZone(end, zone) };
+  return { start: inZone(event.start, zone, timezones), end: inZone(end, zone, timezones) };
 }
 
 const zoneLabel = (t: IcsTime | undefined) => (!t?.time ? '' : t.utc ? 'UTC' : t.tzid ?? '');
@@ -225,14 +335,14 @@ export const icsToCsv: Engine = {
     if (layout === 'simple') {
       rows = [['Summary', 'Start Date', 'Start Time', 'End Date', 'End Time', 'All Day', 'Time Zone', 'Location', 'Description', 'Organizer', 'Attendees', 'Status', 'Repeats', 'Categories', 'URL', 'UID']];
       for (const e of events) {
-        const { start, end } = span(e, zone);
+        const { start, end } = span(e, zone, calendar.timezones);
         rows.push([e.summary, start?.date ?? '', shortTime(start?.time), end?.date ?? '', shortTime(end?.time), e.allDay ? 'TRUE' : 'FALSE', zoneLabel(start), e.location, e.description, e.organizer, e.attendees.join('; '), e.status, describeRule(e.rrule), e.categories.join(', '), e.url, e.uid]);
       }
     } else {
       const google = layout === 'google';
       rows = [google ? ['Subject', 'Start Date', 'Start Time', 'End Date', 'End Time', 'All Day Event', 'Description', 'Location', 'Private'] : ['Subject', 'Start Date', 'Start Time', 'End Date', 'End Time', 'All day event', 'Description', 'Location']];
       for (const e of events) {
-        const { start, end } = span(e, zone);
+        const { start, end } = span(e, zone, calendar.timezones);
         const row = [e.summary, start ? usDate(start.date) : '', usTime(start?.time), end ? usDate(end.date) : '', usTime(end?.time), e.allDay ? 'True' : 'False', e.description, e.location];
         rows.push(google ? [...row, 'False'] : row);
       }
@@ -269,7 +379,7 @@ export const icsViewer: Engine = {
       `${plural(calendar.events.filter((e) => e.kind === 'event').length, 'event')}${calendar.events.some((e) => e.kind === 'todo') ? `, ${plural(calendar.events.filter((e) => e.kind === 'todo').length, 'task')}` : ''}`,
     ].filter(Boolean);
     const blocks = calendar.events.map((e) => {
-      const { start, end } = span(e, zone);
+      const { start, end } = span(e, zone, calendar.timezones);
       let when = '';
       if (start) {
         if (e.allDay) when = end && end.date !== start.date ? `${prettyDate(start.date)} to ${prettyDate(end.date)}, all day` : `${prettyDate(start.date)}, all day`;
@@ -293,7 +403,7 @@ export const icsViewer: Engine = {
     });
     return {
       text: [...head, '', blocks.join('\n\n')].join('\n'),
-      data: { calendar: calendar.name, method: calendar.method, events: calendar.events.map((e) => ({ ...span(e, zone), summary: e.summary, kind: e.kind, allDay: e.allDay, location: e.location, rrule: e.rrule, uid: e.uid })) },
+      data: { calendar: calendar.name, method: calendar.method, events: calendar.events.map((e) => ({ ...span(e, zone, calendar.timezones), summary: e.summary, kind: e.kind, allDay: e.allDay, location: e.location, rrule: e.rrule, uid: e.uid })) },
     };
   },
 };
@@ -454,7 +564,7 @@ function addMinutes(date: string, time: string, minutes: number): { date: string
   return { date: iso.slice(0, 10), time: iso.slice(11, 19) };
 }
 
-const fileName = (title: string, fallback: string) => `${title.replace(/[\u0000-\u001f<>:"/\\|?*]+/g, '_').trim().slice(0, 60) || fallback}.ics`;
+const fileName = (title: string, fallback: string) => `${title.replace(/[\u0000-\u001f<>:"/\\|?*]+/g, '_').trim().slice(0, 60).trim() || fallback}.ics`;
 
 export const csvToIcs: Engine = {
   id: 'csv-to-ics',
@@ -534,7 +644,8 @@ export const csvToIcs: Engine = {
         const finish = etRaw ? { date: endDate, time: parseTimeText(etRaw, label) } : addMinutes(startDate, startTime, duration);
         if (`${finish.date}T${finish.time}` < `${startDate}T${startTime}`) throw new ToolError(`${label}: the event ends before it starts`);
         start = placed(startDate, startTime, zone);
-        end = placed(finish.date, finish.time, zone);
+        // A duration is elapsed time, also across a daylight-saving change.
+        end = etRaw || !zone ? placed(finish.date, finish.time, zone) : { ...fromWall(utcMs(wallOf(start)) + duration * 60_000, {}), utc: true };
       }
       const text = (c: number) => (c >= 0 ? row[c]!.trim() : '');
       events.push({ summary: title, start, end, allDay, location: text(col.location), description: row[col.description]?.trim() ?? '', url: text(col.url), uid: uidFor(title, startRaw, String(i)) });
@@ -581,21 +692,28 @@ export const icsEvent: Engine = {
       last = { date: dayAfter(endDate), utc: false };
     } else {
       const startTime = parseTimeText(st, 'start');
-      let finish: { date: string; time: string };
+      // Work in instants: a time skipped by a daylight-saving change is refused (repeating or not), and a
+      // duration is exact elapsed time (RFC 5545 3.3.6), so 30 minutes from 01:30 on the night clocks go
+      // back ends at 01:00 by the clock, not at 02:00.
+      const zoned = !!zone && zone !== 'UTC';
+      const instant = (date: string, time: string) => (zoned ? instantFromWall(wallOf({ date, time, utc: false }), zone).ms : utcMs(wallOf({ date, time, utc: false })));
+      const startMs = instant(startDate, startTime);
+      let endMs: number;
       const endText = String(end).trim();
       if (endText) {
         const onlyTime = /^\d{1,2}:\d{2}(:\d{2})?\s*([ap]\.?m\.?)?$/i.test(endText);
         const [ed, et] = onlyTime ? [startDate, endText] : splitDateTime(endText);
-        finish = { date: onlyTime ? startDate : parseDateText(ed, 'ymd', 'end'), time: et ? parseTimeText(et, 'end') : startTime };
+        endMs = instant(onlyTime ? startDate : parseDateText(ed, 'ymd', 'end'), et ? parseTimeText(et, 'end') : startTime);
       } else {
         if (!Number.isInteger(duration) || duration < 1) throw new ToolError('"duration" must be a whole number of minutes, 1 or more');
-        finish = addMinutes(startDate, startTime, duration);
+        endMs = startMs + duration * 60_000;
       }
-      if (`${finish.date}T${finish.time}` <= `${startDate}T${startTime}`) throw new ToolError('The event must end after it starts');
+      if (endMs <= startMs) throw new ToolError('The event must end after it starts');
       // A repeating event keeps its local time in its zone, so it stays at 19:00 across daylight-saving changes.
-      const local = repeat !== 'none' && zone && zone !== 'UTC';
-      first = local ? { date: startDate, time: startTime, utc: false, tzid: zone } : placed(startDate, startTime, zone);
-      last = local ? { date: finish.date, time: finish.time, utc: false, tzid: zone } : placed(finish.date, finish.time, zone);
+      const local = repeat !== 'none' && zoned;
+      const wallAt = (ms: number) => fromWall(zoned ? utcMs(wallInZone(ms, zone).wall) : ms, {});
+      first = local ? { date: startDate, time: startTime, utc: false, tzid: zone } : zone ? { ...fromWall(startMs, {}), utc: true } : { date: startDate, time: startTime, utc: false };
+      last = local ? { ...wallAt(endMs), tzid: zone } : zone ? { ...fromWall(endMs, {}), utc: true } : wallAt(endMs);
     }
     if (!(Number.isInteger(reminder) && reminder >= -1)) throw new ToolError('"reminder" must be a whole number of minutes, or -1 for none');
     if (!(Number.isInteger(count) && count >= 0)) throw new ToolError('"count" must be a whole number, 0 or more');

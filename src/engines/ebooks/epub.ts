@@ -33,7 +33,8 @@ export interface Epub {
   bytes: Uint8Array;
 }
 
-const textOf = (xml: string) => decodeEntities(xml.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+// A CDATA section's text is literal: escape it so the tag stripping and entity decoding leave it as written.
+const textOf = (xml: string) => decodeEntities(xml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, text: string) => escapeText(text)).replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
 const attr = (tag: string, name: string) => {
   const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i').exec(tag);
   return m ? decodeEntities(m[2] ?? m[3] ?? '') : undefined;

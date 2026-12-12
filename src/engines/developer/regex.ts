@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { userRegExp } from '../patterns.ts';
+import { checkRegexTime, userRegExp } from '../patterns.ts';
+import type { Platform } from '../../platform.ts';
 import { wholeNumber } from './util.ts';
 
 const MAX_MATCHES = 10_000;
@@ -10,6 +11,9 @@ function compile(pattern: string, flags: string, forceGlobal = false): RegExp {
   const all = forceGlobal && !flags.includes('g') ? `${flags}g` : flags;
   return userRegExp(pattern, all, '"pattern"');
 }
+
+/** Refuse a pattern that backtracks without end on this input, before running it here. */
+const guard = (platform: Platform, regex: RegExp, input: string) => checkRegexTime(platform, [{ source: regex.source, flags: regex.flags, inputs: [input], what: '"pattern"' }]);
 
 function collect(regex: RegExp, input: string): RegExpExecArray[] {
   if (!regex.global) {
@@ -34,8 +38,9 @@ export const regexTest: Engine = {
     pattern,
     flags: flagsParam('g', 'Without g only the first match is reported.'),
   },
-  run({ input, pattern, flags }) {
+  async run({ input, pattern, flags }, platform) {
     const regex = compile(pattern, flags);
+    await guard(platform, regex, input);
     const matches = collect(regex, input).map((match) => ({
       match: match[0],
       index: match.index,
@@ -58,8 +63,9 @@ export const regexExtract: Engine = {
     group: { type: 'string', description: 'What to return for each match: 0 for the whole match, or a capture group number or name.', default: '0' },
     unique: { type: 'boolean', description: 'Drop repeated values, keeping the first of each.', default: false },
   },
-  run({ input, pattern, flags, group, unique }) {
+  async run({ input, pattern, flags, group, unique }, platform) {
     const regex = compile(pattern, flags, true);
+    await guard(platform, regex, input);
     const key = /^\d+$/.test(group) ? Number(group) : (group as string);
     let values = collect(regex, input).map((match) => {
       if (typeof key === 'number') {
@@ -83,9 +89,10 @@ export const regexSplit: Engine = {
     limit: { type: 'number', description: 'Return at most this many pieces (0 for no limit).', default: 0 },
     dropEmpty: { type: 'boolean', description: 'Leave out empty pieces.', default: false },
   },
-  run({ input, pattern, flags, limit, dropEmpty }) {
+  async run({ input, pattern, flags, limit, dropEmpty }, platform) {
     wholeNumber(limit, 'limit', 0, 1_000_000);
     const regex = compile(pattern, flags);
+    await guard(platform, regex, input);
     // String.split also returns captured groups; count them so only the pieces are kept.
     const groupCount = userRegExp(`${regex.source}|`, regex.flags.replace(/[gy]/g, ''), '"pattern"').exec('')!.length - 1;
     let parts = (input as string).split(regex).filter((_, i) => i % (groupCount + 1) === 0) as string[];

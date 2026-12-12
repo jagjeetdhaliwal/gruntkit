@@ -70,12 +70,26 @@ export interface PhoneInfo {
 
 const describe = (country: CountryCode | undefined) => (country ? ` for ${countryName(country) ?? country}` : '');
 
+const KEYPAD = '22233344455566677778889999';
+
+/**
+ * A vanity number (1-800-FLOWERS) with its letters turned into the keypad digits they are on (ITU E.161),
+ * as libphonenumber does. Only a number that starts with digits and has letters in its body is changed;
+ * an extension written "ext. 12" or "x12" keeps its letters.
+ */
+function vanityDigits(input: string): string {
+  const m = /^([+\d\s().-]*\d[+\d\s().-]*)([A-Za-z][A-Za-z\d\s().-]*?)(\s*(?:(?:ext\.?|extension|x|#)\s*\d+))?$/i.exec(input);
+  if (!m || /^(?:ext\.?|extension|x)\s*\d/i.test(m[2]!.trim())) return input;
+  return m[1]! + m[2]!.replace(/[A-Za-z]/g, (ch) => KEYPAD[ch.toUpperCase().charCodeAt(0) - 65]!) + (m[3] ?? '');
+}
+
 /** Parse one number, explaining any problem in plain words. */
 export async function phoneInfo(text: string, country?: CountryCode): Promise<PhoneInfo> {
   const { parsePhoneNumberFromString, validatePhoneNumberLength } = await load();
   const input = text.trim();
   // With no default country, "00 44 ..." is the usual way to dial out, so read it as "+44 ...".
-  const source = !country && /^00[1-9]/.test(input.replace(/[\s().-]/g, '')) ? input.replace(/^0\s*0/, '+') : input;
+  const dialled = vanityDigits(input);
+  const source = !country && /^00[1-9]/.test(dialled.replace(/[\s().-]/g, '')) ? dialled.replace(/^0\s*0/, '+') : dialled;
   const parsed = parsePhoneNumberFromString(source, country);
   if (!parsed) {
     const problem = validatePhoneNumberLength(source, country);

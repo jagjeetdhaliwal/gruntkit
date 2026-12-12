@@ -506,12 +506,12 @@ export const mediaExamples: Examples = {
   ],
   'noise-reduction': [
     { args: { input: { fixture: 'media-noisy' } }, expect: {
-      files: { count: 1, type: 'audio/wav', media: { container: 'wav', duration: [1.99, 2.01], sampleRate: 48000, channels: 1 } },
-      data: { name: 'noisy-denoised.wav', strength: 100, sampleRate: 48000, channels: 1 },
+      files: { count: 1, type: 'audio/wav', media: { container: 'wav', duration: [1.99, 2.01], sampleRate: 16000, channels: 1 } },
+      data: { name: 'noisy-denoised.wav', strength: 100, sampleRate: 16000, channels: 1 },
       matches: 'Noise floor \\(the quietest tenth of the sound\\) -3\\d\\.\\d+ dBFS before, -[4-9]\\d\\.\\d+ dBFS after',
     }, source: 'a model: the check is that the hiss between the hummed notes falls by over 10 dB, not exact samples' },
     { title: 'half strength, as MP3', args: { input: { fixture: 'media-noisy' }, strength: 50, format: 'mp3' }, expect: {
-      files: { count: 1, type: 'audio/mpeg', media: { container: 'mp3', sampleRate: 48000 } },
+      files: { count: 1, type: 'audio/mpeg', media: { container: 'mp3', sampleRate: 16000 } },
       data: { strength: 50, format: 'mp3' },
     } },
   ],

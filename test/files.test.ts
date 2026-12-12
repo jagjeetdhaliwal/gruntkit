@@ -589,3 +589,53 @@ test('files group: every tool is registered in its reference category', () => {
   };
   for (const [id, category] of Object.entries(expected)) assert.equal(getTool(id)?.category, category, id);
 });
+
+// ---------------------------------------------------------------- 3D printing, e-books (probe fixes)
+
+test('gcode-viewer: filament is the net E advance, across retractions, M83 and G92', async () => {
+  const absolute = 'G90\nM82\nG92 E0\nG1 Z0.2 F600\nG1 X0 Y0\nG1 X10 Y0 E1 F1200\nG1 E0.5\nG1 X10 Y10 F6000\nG1 E1\nG1 X0 Y10 E2 F1200\nG92 E0\nG1 X0 Y0 E1\n';
+  assert.equal((await data('gcode-viewer', { input: file('a.gcode', absolute) })).filamentMm, 3);
+  const relative = 'G90\nM83\nG1 Z0.2 F600\nG1 X0 Y0\nG1 X20 Y0 E2 F1200\nG1 E-0.8\nG1 X20 Y20 F6000\nG1 E0.8\nG1 X0 Y20 E2 F1200\n';
+  assert.equal((await data('gcode-viewer', { input: file('r.gcode', relative) })).filamentMm, 4);
+  await assert.rejects(call('gcode-viewer', { input: file('a.gcode', absolute), filamentDiameter: 0 }), /filamentDiameter/);
+  await assert.rejects(call('gcode-viewer', { input: file('h.gcode', 'G1 X0 Y0 Z0.2\nG1 X99999999999 Y0 E1 F1200\n') }), /too large/);
+});
+
+test('3D tools refuse sizes whose measurements would overflow, instead of printing Infinity or NaN', async () => {
+  const stl = 'solid t\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid t\n';
+  await assert.rejects(call('stl-to-obj', { input: file('t.stl', stl), scale: 1e300 }), /too large/);
+  await assert.rejects(call('stl-print-cost', { input: file('t.stl', stl), scale: 1e300 }), /too large/);
+  await assert.rejects(call('stl-print-cost', { input: file('t.stl', stl), diameter: 0 }), /diameter/);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="10mm" viewBox="0 0 20 10"><rect width="20" height="10"/></svg>';
+  await assert.rejects(call('svg-to-stl', { input: file('f.svg', svg), width: 1e300 }), /width/);
+  await assert.rejects(call('svg-to-stl', { input: file('f.svg', svg), height: 1e308 }), /height/);
+});
+
+test('gltf-to-glb: a .bin shorter than the buffer it stands for is refused', async () => {
+  const gltf = JSON.stringify({ asset: { version: '2.0' }, buffers: [{ uri: 'b.bin', byteLength: 36 }], bufferViews: [{ buffer: 0, byteLength: 36 }] });
+  await assert.rejects(call('gltf-to-glb', { inputs: [file('t.gltf', gltf), file('b.bin', new Uint8Array(12))] }), /12 bytes, but the \.gltf says it is 36/);
+});
+
+test('epub-to-text: font obfuscation is not DRM, real encryption is; CDATA titles are read', async () => {
+  const epub = (encryption?: string) => {
+    const entries: Record<string, Uint8Array> = {
+      mimetype: bytesOf('application/epub+zip'),
+      'META-INF/container.xml': bytesOf('<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="c.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'),
+      'c.opf': bytesOf('<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><![CDATA[Fish & Chips]]></dc:title></metadata><manifest><item id="a" href="a.html" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>'),
+      'a.html': bytesOf('<html><body><p>Some text.</p></body></html>'),
+    };
+    if (encryption) entries['META-INF/encryption.xml'] = bytesOf(`<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">${encryption}</encryption>`);
+    return file('b.epub', zipSync(entries));
+  };
+  const block = (algorithm: string, uri: string) => `<enc:EncryptedData><enc:EncryptionMethod Algorithm="${algorithm}"/><enc:CipherData><enc:CipherReference URI="${uri}"/></enc:CipherData></enc:EncryptedData>`;
+  assert.equal((await data('epub-to-text', { input: epub() })).title, 'Fish & Chips');
+  assert.match(await text('epub-to-text', { input: epub(block('http://www.idpf.org/2008/embedding', 'f.otf') + block('http://ns.adobe.com/pdf/enc#RC', 'g.otf')) }), /Some text\./);
+  const aes = block('http://www.w3.org/2001/04/xmlenc#aes128-cbc', 'a.html');
+  await assert.rejects(call('epub-to-text', { input: epub(aes) }), /DRM/);
+  await assert.rejects(call('epub-to-text', { input: epub(aes + block('http://www.idpf.org/2008/embedding', 'f.otf')) }), /DRM/);
+});
+
+test('ebook-converter: a FictionBook picture that is not Base64 is refused clearly', async () => {
+  const fb2 = '<?xml version="1.0" encoding="utf-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><book-title>B</book-title></title-info></description><body><section><p>x</p></section></body><binary id="p.png" content-type="image/png">@@not base64@@</binary></FictionBook>';
+  await assert.rejects(call('ebook-converter', { input: file('b.fb2', fb2) }), /"p\.png".*not valid Base64/);
+});

@@ -1,11 +1,12 @@
 import { defineTool, type Tool } from '../registry.ts';
-import { documentConvert, fileConverter } from '../engines/pandoc/convert.ts';
+import { documentConvert, fileConverter, textConverter } from '../engines/pandoc/convert.ts';
 
 // Document conversion with pandoc: one converter for every pair of formats, and the
 // common pairs as tools of their own. Pandoc runs as a separate program (see
 // src/engines/pandoc/), never as part of Gruntkit's code.
 const fromDocx = fileConverter('docx');
 const fromOdt = fileConverter('odt');
+const fromMarkdown = textConverter('markdown', 'HTML tags in it are kept, as Markdown allows.');
 // A Word, ODT or EPUB result is always a whole document, its lines never wrapped, and always a file.
 const asFile = { standalone: true, wrap: 'none', save: false };
 
@@ -43,7 +44,7 @@ export const docConvertTools: Tool[] = [
   defineTool(documentConvert, { id: 'markdown-to-latex', name: 'Markdown to LaTeX', category: 'text', preset: { from: 'markdown', to: 'latex' },
     description: 'Turn Markdown into LaTeX with pandoc: sections, lists, tables, footnotes, links, code and $maths$. Tick standalone for a whole document with its preamble.',
     keywords: ['md to tex', 'markdown to tex', 'convert markdown to latex', 'markdown latex'] }),
-  defineTool(documentConvert, { id: 'markdown-to-epub', name: 'Markdown to EPUB', category: 'files', preset: { from: 'markdown', to: 'epub', standalone: true, wrap: 'none', save: false },
-    description: 'Make an EPUB 3 e-book from Markdown with pandoc: each top-level heading starts a chapter, with a contents page and the title you give.',
+  defineTool(fromMarkdown, { id: 'markdown-to-epub', name: 'Markdown to EPUB', category: 'files', preset: { from: 'markdown', to: 'epub', standalone: true, wrap: 'none', save: false },
+    description: 'Make an EPUB 3 e-book from Markdown text or a .md file with pandoc: each top-level heading starts a chapter, with the title you give and an optional contents page. Other formats (Word, LaTeX) go through document-converter.',
     keywords: ['md to epub', 'markdown ebook', 'write an ebook in markdown', 'markdown to kindle'] }),
 ];

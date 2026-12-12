@@ -108,9 +108,15 @@ const xmlText = (el: XmlEl): string => el.children.map((node) => (isEl(node) ? x
 
 /** The element whose children repeat most often under one name: those children are the records. */
 export function findRecords(root: XmlEl, wanted: string): XmlEl[] {
-  let best: XmlEl[] = [];
-  let bestDepth = Infinity;
-  const visit = (el: XmlEl, depth: number) => {
+  // Elements with children of their own (records) are preferred to bare repeated leaves: a feed's
+  // three <link/> elements do not outrank its two <entry> records.
+  const best = { records: { list: [] as XmlEl[], depth: Infinity }, any: { list: [] as XmlEl[], depth: Infinity } };
+  const consider = (slot: { list: XmlEl[]; depth: number }, list: XmlEl[], depth: number) => {
+    if (list.length > slot.list.length || (list.length === slot.list.length && depth < slot.depth)) { slot.list = list; slot.depth = depth; }
+  };
+  const stack: [XmlEl, number][] = [[root, 0]];
+  while (stack.length) {
+    const [el, depth] = stack.pop()!;
     const groups = new Map<string, XmlEl[]>();
     for (const kid of elements(el)) {
       const name = localName(kid.name);
@@ -119,14 +125,15 @@ export function findRecords(root: XmlEl, wanted: string): XmlEl[] {
       if (list) list.push(kid); else groups.set(name, [kid]);
     }
     for (const list of groups.values()) {
-      if (list.length > best.length || (list.length === best.length && depth < bestDepth)) { best = list; bestDepth = depth; }
+      consider(best.any, list, depth);
+      if (list.some((item) => elements(item).length > 0)) consider(best.records, list, depth);
     }
-    for (const kid of elements(el)) visit(kid, depth + 1);
-  };
+    for (const kid of elements(el).reverse()) stack.push([kid, depth + 1]);
+  }
   if (wanted && localName(root.name) === wanted) return [root];
-  visit(root, 0);
-  if (!wanted && best.length <= 1 && elements(root).length) return elements(root);
-  return best;
+  const chosen = best.records.list.length > 1 ? best.records.list : best.any.list;
+  if (!wanted && chosen.length <= 1 && elements(root).length) return elements(root);
+  return chosen;
 }
 
 /** One XML record as columns: attributes, then child elements by name ("a.b" when nested), repeated names joined with "; ". */

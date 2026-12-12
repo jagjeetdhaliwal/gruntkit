@@ -59,6 +59,10 @@ async function convert(args: Record<string, unknown>, platform: Parameters<Engin
   const target = FORMATS[to]!;
   if (!file && source.binary) throw new ToolError(`${source.label} documents must be given as a file (.${source.ext[0]}), not as text`);
   if (file && source.binary && !isZip(file.bytes)) throw new ToolError(`${file.name} is not a ${source.label} file (.${source.ext[0]}): it is not a zip package`);
+  // A Word, ODT or other zip package (or any file with NUL bytes) given where text is read: say so, not pandoc's "received binary data".
+  if (file && !source.binary && (isZip(file.bytes) || file.bytes.subarray(0, 8192).includes(0))) {
+    throw new ToolError(`${file.name} is a binary file, not ${source.label} text${args.from === 'auto' ? '; set "from" to its format' : '; this tool reads text only (the document-converter tool reads Word, ODT and EPUB files)'}`);
+  }
   const bytes = file ? file.bytes : new TextEncoder().encode(text);
 
   const pandoc = need(platform, 'pandoc');
@@ -92,6 +96,25 @@ async function convert(args: Record<string, unknown>, platform: Parameters<Engin
 
 /** The converter: any input format, pasted or as a file, to any output format. */
 export const documentConvert: Engine = { id: 'document-convert', outputsFiles: true, params: PARAMS, run: convert };
+
+/**
+ * The same converter for one text format: the text box and the file picker say that format, so a
+ * tool such as markdown-to-epub does not promise the other formats the general converter reads.
+ */
+export function textConverter(from: (typeof INPUT_FORMATS)[number], note = ''): Engine {
+  const { input, file, ...rest } = PARAMS;
+  const format = FORMATS[from]!;
+  return {
+    id: `document-convert-text-${from}`,
+    outputsFiles: true,
+    params: {
+      input: { ...input!, description: `The document as ${format.label} text.${note ? ` ${note}` : ''} Leave empty when giving a file.` },
+      file: { ...file!, accept: format.ext.map((ext) => `.${ext}`).concat(['.txt'], format.type ? [format.type] : []), description: `Or the document as a ${format.label} file (.${format.ext[0]}).` },
+      ...rest,
+    },
+    run: convert,
+  };
+}
 
 /**
  * The same converter for one format that only comes as a file (Word, ODT, EPUB): the file is required,

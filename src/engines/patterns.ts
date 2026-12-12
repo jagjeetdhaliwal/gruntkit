@@ -1,4 +1,5 @@
 import { ToolError } from '../errors.ts';
+import { REGEX_LIMIT_MS, type Platform, type RegexJob } from '../platform.ts';
 
 // Patterns that come from the caller: regular expressions and simple globs.
 
@@ -31,6 +32,32 @@ export function userRegExp(source: string, flags: string, what: string): RegExp 
     throw new ToolError(`${what} is not a valid regular expression: ${reason}`);
   }
   return regex;
+}
+
+/** Find every match of a job's pattern in each of its inputs: the work a tool will do, timed by regexTimer. */
+export function scanRegexJob(job: RegexJob): void {
+  const regex = new RegExp(job.source, `${job.flags.replace(/[gy]/g, '')}g`);
+  for (const input of job.inputs) {
+    regex.lastIndex = 0;
+    // Stop after enough matches to show the pattern is not stuck.
+    let count = 0;
+    for (let match = regex.exec(input); match && count < 100_000; match = regex.exec(input), count++) if (match[0] === '') regex.lastIndex++;
+  }
+}
+
+/**
+ * Refuse a caller's regular expression that takes too long on the input, before the tool runs it:
+ * the jobs run on a thread that can be stopped (platform.regexTimer), and a pattern still running
+ * after REGEX_LIMIT_MS is refused, named by its `what`. Without regexTimer this does nothing.
+ */
+export async function checkRegexTime(platform: Platform | undefined, jobs: (RegexJob & { what: string })[]): Promise<void> {
+  const timer = platform?.regexTimer;
+  const work = jobs.filter((job) => job.inputs.length > 0);
+  if (!timer || work.length === 0) return;
+  const slow = await timer(work.map(({ source, flags, inputs }) => ({ source, flags, inputs })), REGEX_LIMIT_MS);
+  if (slow >= 0) {
+    throw new ToolError(`${work[slow]!.what} was still running after ${REGEX_LIMIT_MS / 1000} seconds on this input, so it was stopped: it backtracks catastrophically (nested repeats such as (a+)+ or (a|a)* try exponentially many ways to match); rewrite it so each part of the text can match in only one way`);
+  }
 }
 
 /**

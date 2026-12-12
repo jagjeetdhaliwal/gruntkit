@@ -52,16 +52,18 @@ export const noiseReduction: Engine = {
       rate: RNNOISE_RATE,
       channels: cleaned.map((channel, c) => (strength === 1 ? channel : channel.map((v, i) => v * strength + before.channels[c]![i]! * (1 - strength)))),
     };
-    const made = await encode(platform, after, outOf(args));
+    // Back to the input's rate, except for Ogg Opus, which always plays at 48 kHz.
+    const outRate = args.format === 'ogg' ? RNNOISE_RATE : src.rate;
+    const made = await encode(platform, after, outOf(args), outRate);
     const file = fileOf(src, 'denoised', made);
     const [levelBefore, levelAfter] = [db(rms(before)), db(rms(after))];
     const [floorBefore, floorAfter] = [noiseFloor(before), noiseFloor(after)];
     return result(file, made.label, [
-      `Noise reduced with RNNoise at ${num(strength * 100)} % strength in ${src.file.name} (${describe(src)}${src.channels > 2 ? ', mixed down to stereo' : ''}); saved at ${RNNOISE_RATE} Hz, the rate RNNoise works at.`,
+      `Noise reduced with RNNoise at ${num(strength * 100)} % strength in ${src.file.name} (${describe(src)}${src.channels > 2 ? ', mixed down to stereo' : ''}); processed at ${RNNOISE_RATE} Hz, the rate RNNoise works at, and saved at ${outRate} Hz${outRate === src.rate ? ', as the input' : ' (Ogg Opus always plays at 48 kHz)'}.`,
       `Noise floor (the quietest tenth of the sound) ${dbText(floorBefore)} before, ${dbText(floorAfter)} after; average level ${dbText(levelBefore)} before, ${dbText(levelAfter)} after.`,
       `Speech heard in ${Math.round(speech * 100)} % of the 10 ms frames.`,
       'RNNoise is a small neural network made for voices: steady hiss, hum and background noise go, but music and non-speech sounds may be dulled too.',
-    ], { strength: strength * 100, sampleRate: RNNOISE_RATE, channels, speech: round2(speech), floorBefore: round2(floorBefore), floorAfter: round2(floorAfter), levelBefore: round2(levelBefore), levelAfter: round2(levelAfter), format: args.format });
+    ], { strength: strength * 100, sampleRate: outRate, channels, speech: round2(speech), floorBefore: round2(floorBefore), floorAfter: round2(floorAfter), levelBefore: round2(levelBefore), levelAfter: round2(levelAfter), format: args.format });
   },
 };
 

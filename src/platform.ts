@@ -15,6 +15,15 @@ export interface JqRun { stdout: string; stderr: string; exitCode: number; versi
 export const JQ_LIMIT_MS = 10_000;
 export const jqTimeout = (): string => `jq was still running after ${JQ_LIMIT_MS / 1000} seconds, so it was stopped; the filter may never end (for example repeat or recurse without a limit)`;
 
+/**
+ * A caller's regular expression and the texts it will be run over. A pattern such as ^(a+)+$
+ * backtracks for ever on some text, and a running JavaScript regular expression cannot be
+ * interrupted, so such jobs are first run off the main thread (see engines/patterns.ts).
+ */
+export interface RegexJob { source: string; flags: string; inputs: string[] }
+/** Longest the caller's regular expressions may take over all of a tool's input together. */
+export const REGEX_LIMIT_MS = 3_000;
+
 export type ImageFormat = 'png' | 'jpeg' | 'webp' | 'avif';
 
 /** A drawing surface with the standard Canvas 2D API (an OffscreenCanvas in browsers). */
@@ -112,6 +121,12 @@ export interface Platform {
   sqlite?: () => Promise<SqlJs>;
   /** Runs jq 1.8 (jq-wasm, MIT) once, off the main thread, stopped after JQ_LIMIT_MS: a worker thread in Node, a Web Worker in browsers. */
   jq?: (input: string, filter: string, flags: string[]) => Promise<JqRun>;
+  /**
+   * Runs every match of each job's pattern over each of its inputs, in order, on a worker thread (a
+   * Web Worker in browsers) that is stopped after `limitMs`. Resolves with the index of the job still
+   * running when it was stopped, or -1 when all finished. Without it, patterns run unguarded.
+   */
+  regexTimer?: (jobs: RegexJob[], limitMs: number) => Promise<number>;
   /**
    * WebAssembly builds of image, vision and PDF libraries, each started on first use (see
    * engines/wasm/): read from node_modules in Node; in browsers, files of this site's own,

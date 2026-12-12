@@ -4,6 +4,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { joinLines, splitLines } from '../text/shared.ts';
 import { maxOf } from '../extremes.ts';
+import { checkRegexTime, userRegExp } from '../patterns.ts';
 
 const whole = (value: number, name: string, min: number, max: number): number => {
   if (!Number.isInteger(value) || value < min || value > max) throw new ToolError(`"${name}" must be a whole number from ${min} to ${max}`);
@@ -271,12 +272,12 @@ export const lineFilter: Engine = {
     match: { type: 'enum', values: ['contains', 'starts-with', 'ends-with', 'whole-line', 'regex'], description: 'How a line must match a term.', default: 'contains' },
     caseSensitive: { type: 'boolean', description: 'Treat upper and lower case as different.', default: false },
   },
-  run({ input, pattern, mode, match, caseSensitive }) {
+  async run({ input, pattern, mode, match, caseSensitive }, platform) {
     if (pattern === '') throw new ToolError('"pattern" is empty');
     let test: (line: string) => boolean;
     if (match === 'regex') {
-      let re: RegExp;
-      try { re = new RegExp(pattern, caseSensitive ? 'u' : 'iu'); } catch (error) { throw new ToolError(`"pattern" is not a valid regular expression: ${(error as Error).message}`); }
+      const re = userRegExp(pattern, caseSensitive ? 'u' : 'iu', '"pattern"');
+      await checkRegexTime(platform, [{ source: pattern, flags: re.flags, inputs: String(input).split(/\r\n|\r|\n/), what: '"pattern"' }]);
       test = (line) => re.test(line);
     } else {
       const fold = (s: string) => (caseSensitive ? s : s.toLowerCase());

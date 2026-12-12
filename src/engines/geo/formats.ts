@@ -323,12 +323,88 @@ export function writeGeoJson(fc: FeatureCollection): string {
   return `{"type":"FeatureCollection","features":[\n${fc.features.map((f) => JSON.stringify(f)).join(',\n')}\n]}\n`;
 }
 
+/**
+ * RFC 7946 section 5: a bbox is [west, south, east, north] (or with a minimum and maximum height); south
+ * is not above north, as latitude does not wrap (west above east is a box across the antimeridian). A
+ * box that leaves out some of its object's positions is reported as a warning.
+ */
+function checkBbox(o: Record<string, unknown>, where: string, errors: string[], warnings: string[]): void {
+  if (!('bbox' in o)) return;
+  const box = o.bbox;
+  if (!Array.isArray(box) || (box.length !== 4 && box.length !== 6) || !box.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+    errors.push(`${where}"bbox" must be an array of 4 (or 6) numbers`);
+    return;
+  }
+  const half = box.length / 2;
+  const [west, south, east, north] = [box[0], box[1], box[half], box[half + 1]] as number[];
+  if (south! > north!) errors.push(`${where}"bbox" has its south edge (${south}) above its north edge (${north}); it is [west, south, east, north]`);
+  if (Math.abs(south!) > 90 || Math.abs(north!) > 90) errors.push(`${where}"bbox" has a latitude outside -90 to 90`);
+  if (Math.abs(west!) > 180 || Math.abs(east!) > 180) errors.push(`${where}"bbox" has a longitude outside -180 to 180`);
+  if (box.length === 6 && box[2]! > box[5]!) errors.push(`${where}"bbox" has its lowest height above its highest`);
+  if (south! > north!) return;
+  const inside = (p: unknown) => {
+    if (!Array.isArray(p) || typeof p[0] !== 'number' || typeof p[1] !== 'number') return true;
+    const [x, y] = p as number[];
+    const inLon = west! <= east! ? x! >= west! && x! <= east! : x! >= west! || x! <= east!;
+    return inLon && y! >= south! && y! <= north!;
+  };
+  const positions: unknown[] = [];
+  const stack: unknown[] = [o.type === 'Feature' ? o.geometry : o];
+  while (stack.length && positions.length < 1_000_000) {
+    const v = stack.pop();
+    if (!v || typeof v !== 'object') continue;
+    const g = v as Record<string, unknown>;
+    if (Array.isArray(g.features)) for (const f of g.features) stack.push((f as Record<string, unknown> | null)?.geometry);
+    if (Array.isArray(g.geometries)) stack.push(...g.geometries);
+    if (Array.isArray(g.coordinates)) {
+      const walk: unknown[] = [g.coordinates];
+      while (walk.length) {
+        const c = walk.pop();
+        if (Array.isArray(c) && typeof c[0] === 'number') positions.push(c);
+        else if (Array.isArray(c)) for (const item of c) walk.push(item);
+      }
+    }
+  }
+  const outside = positions.filter((p) => !inside(p)).length;
+  if (outside) warnings.push(`${where}"bbox" leaves out ${outside} of the ${positions.length} position${positions.length === 1 ? '' : 's'} it should contain`);
+}
+
 // ---------------------------------------------------------------- WKT
 
+/** SRIDs of WGS 84 longitude/latitude, GeoJSON's own system, and of Web Mercator, which is turned into it. */
+const WGS84_SRIDS = new Set([4326, 4979, 4269]);
+const WEB_MERCATOR_SRIDS = new Set([3857, 900913, 3785, 102100, 102113]);
+/** Deepest nesting of GEOMETRYCOLLECTIONs read. */
+const MAX_WKT_DEPTH = 100;
+
+/** The SRID of an EWKT text (SRID=3857;POINT ...), or undefined. */
+export const ewktSrid = (input: string): number | undefined => {
+  const m = /^\s*SRID=(\d+);/i.exec(input);
+  return m ? Number(m[1]) : undefined;
+};
+
+/** Web Mercator metres (EPSG:3857) to WGS 84 longitude and latitude, rounded to 7 places (about 1 cm). */
+const fromWebMercator = (p: Position): Position => {
+  const R = 6378137;
+  const lon = (p[0]! / R) * (180 / Math.PI);
+  const lat = (2 * Math.atan(Math.exp(p[1]! / R)) - Math.PI / 2) * (180 / Math.PI);
+  return [Number(lon.toFixed(7)), Number(lat.toFixed(7)), ...p.slice(2)];
+};
+
+/**
+ * WKT or EWKT as a GeoJSON geometry. An SRID other than WGS 84 longitude/latitude is reprojected when
+ * it is Web Mercator (3857) and refused otherwise: GeoJSON coordinates are WGS 84 only (RFC 7946).
+ */
 export function parseWkt(input: string): Geometry {
   let t = input.trim();
+  const srid = ewktSrid(t);
+  if (srid !== undefined && !WGS84_SRIDS.has(srid) && !WEB_MERCATOR_SRIDS.has(srid)) {
+    throw new ToolError(`SRID=${srid} is not WGS 84 longitude/latitude, the only coordinates GeoJSON holds (RFC 7946); this tool converts Web Mercator (SRID=3857) itself, so reproject the others to EPSG:4326 first, or remove "SRID=${srid};" if the numbers are already longitude and latitude`);
+  }
   t = t.replace(/^SRID=\d+;\s*/i, '');
+  if (srid !== undefined && WEB_MERCATOR_SRIDS.has(srid)) return mapPositions(parseWkt(t), fromWebMercator);
   let i = 0;
+  let depth = 0;
   const peek = () => t[i];
   const skip = () => { while (i < t.length && /\s/.test(t[i]!)) i++; };
   const word = () => { skip(); const m = /^[A-Za-z]+/.exec(t.slice(i)); need(m, `Expected a geometry name at character ${i + 1}`); i += m![0].length; return m![0].toUpperCase(); };
@@ -364,7 +440,12 @@ export function parseWkt(input: string): Geometry {
       case 'MULTIPOINT': return { type: 'MultiPoint', coordinates: isEmpty ? [] : list(point).map(trim) };
       case 'MULTILINESTRING': return { type: 'MultiLineString', coordinates: isEmpty ? [] : list(() => list(position).map(trim)) };
       case 'MULTIPOLYGON': return { type: 'MultiPolygon', coordinates: isEmpty ? [] : list(() => list(() => list(position).map(trim))) };
-      case 'GEOMETRYCOLLECTION': return { type: 'GeometryCollection', geometries: isEmpty ? [] : list(geometry) };
+      case 'GEOMETRYCOLLECTION': {
+        if (++depth > MAX_WKT_DEPTH) throw new ToolError(`The GEOMETRYCOLLECTIONs are nested more than ${MAX_WKT_DEPTH} deep; this tool reads at most ${MAX_WKT_DEPTH} levels`);
+        const geometries = isEmpty ? [] : list(geometry);
+        depth--;
+        return { type: 'GeometryCollection', geometries };
+      }
       default: throw new ToolError(`"${name}" is not a WKT geometry type this tool reads (POINT, LINESTRING, POLYGON, their MULTI forms and GEOMETRYCOLLECTION)`);
     }
   };
@@ -373,6 +454,17 @@ export function parseWkt(input: string): Geometry {
   need(i === t.length, `Unexpected text after the geometry at character ${i + 1}`);
   void dims;
   return g;
+}
+
+/** A geometry with every position passed through `f`. */
+function mapPositions(g: Geometry, f: (p: Position) => Position): Geometry {
+  switch (g.type) {
+    case 'Point': return { ...g, coordinates: f(g.coordinates) };
+    case 'MultiPoint': case 'LineString': return { ...g, coordinates: g.coordinates.map(f) } as Geometry;
+    case 'MultiLineString': case 'Polygon': return { ...g, coordinates: g.coordinates.map((r) => r.map(f)) } as Geometry;
+    case 'MultiPolygon': return { ...g, coordinates: g.coordinates.map((p) => p.map((r) => r.map(f))) };
+    case 'GeometryCollection': return { ...g, geometries: g.geometries.map((c) => mapPositions(c, f)) };
+  }
 }
 
 const wktPos = (p: Position) => p.map(coord).join(' ');
@@ -405,9 +497,15 @@ export const wktConvert: Engine = {
       return { text: lines.join('\n'), data: { direction: 'GeoJSON to WKT', geometries: lines.length } };
     }
     const lines = t.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    const geometries = lines.map(parseWkt);
+    // Web Mercator input is reprojected; a foreign member (RFC 7946 6.1) on the geometry says so.
+    const reprojected = lines.filter((l) => WEB_MERCATOR_SRIDS.has(ewktSrid(l) ?? 0)).length;
+    const geometries = lines.map((l) => {
+      const g = parseWkt(l);
+      const srid = ewktSrid(l);
+      return srid !== undefined && WEB_MERCATOR_SRIDS.has(srid) ? { ...g, reprojectedFrom: `EPSG:${srid} (Web Mercator metres), to WGS 84 longitude/latitude` } as unknown as Geometry : g;
+    });
     const result = geometries.length === 1 ? geometries[0]! : { type: 'FeatureCollection', features: geometries.map((g) => feature(g)) };
-    return { text: JSON.stringify(result, null, 2), data: { direction: 'WKT to GeoJSON', geometries: geometries.length } };
+    return { text: JSON.stringify(result, null, 2), data: { direction: 'WKT to GeoJSON', geometries: geometries.length, ...(reprojected ? { reprojected } : {}) } };
   },
 };
 
@@ -460,21 +558,28 @@ export const csvGeoJson: Engine = {
     const wktAt = latAt < 0 || lonAt < 0 ? header.findIndex((h) => WKT_NAMES.includes(h.trim().toLowerCase())) : -1;
     need((latAt >= 0 && lonAt >= 0) || wktAt >= 0, `No latitude and longitude columns found (columns: ${header.join(', ')}); name them with latColumn and lonColumn`);
     const skipped: number[] = [];
+    let firstProblem = '';
+    const skip = (r: number, why: string) => { skipped.push(r + 2); firstProblem ||= `row ${r + 2}: ${why}`; };
+    // With a separator other than the comma, a comma in a number is a decimal comma (51,5007), as European spreadsheets write.
+    const number = (cell: string) => Number(sep !== ',' && /^[-+]?\d+,\d+$/.test(cell) ? cell.replace(',', '.') : cell);
     const features: Feature[] = [];
     rows.forEach((row, r) => {
       const props = Object.fromEntries(header.map((h, i) => [h, cellValue(row[i]!)]).filter((_, i) => i !== latAt && i !== lonAt && i !== wktAt));
       if (wktAt >= 0) {
-        try { features.push(feature(parseWkt(row[wktAt]!), props)); } catch { skipped.push(r + 2); }
+        try { features.push(feature(parseWkt(row[wktAt]!), props)); } catch (error) { skip(r, error instanceof ToolError ? error.message : 'not WKT'); }
         return;
       }
-      const lat = Number(row[latAt]!.trim()), lon = Number(row[lonAt]!.trim());
-      if (row[latAt]!.trim() === '' || row[lonAt]!.trim() === '' || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) { skipped.push(r + 2); return; }
+      const latCell = row[latAt]!.trim(), lonCell = row[lonAt]!.trim();
+      const lat = number(latCell), lon = number(lonCell);
+      if (latCell === '' || lonCell === '') { skip(r, 'no latitude or longitude'); return; }
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) { skip(r, `"${latCell}", "${lonCell}" is not a pair of numbers`); return; }
+      if (Math.abs(lat) > 90 || Math.abs(lon) > 180) { skip(r, `latitude ${lat}, longitude ${lon} is off the globe`); return; }
       features.push(feature({ type: 'Point', coordinates: [lon, lat] }, props));
     });
     const geojson = writeGeoJson({ type: 'FeatureCollection', features });
     return {
       text: geojson,
-      data: { direction: 'CSV to GeoJSON', features: features.length, skippedRows: skipped, columns: wktAt >= 0 ? { wkt: header[wktAt] } : { lat: header[latAt], lon: header[lonAt] } },
+      data: { direction: 'CSV to GeoJSON', features: features.length, skippedRows: skipped, ...(firstProblem ? { note: `${skipped.length} row${skipped.length === 1 ? '' : 's'} skipped; the first, ${firstProblem}` } : {}), columns: wktAt >= 0 ? { wkt: header[wktAt] } : { lat: header[latAt], lon: header[lonAt] } },
       files: [{ name: 'places.geojson', type: 'application/geo+json', bytes: enc.encode(geojson) }],
     };
   },
@@ -716,6 +821,7 @@ export const geojsonValidator: Engine = {
       if (!('properties' in o)) { errors.push(`${where}: missing "properties" (use null for none)`); if (fix) { o.properties = null; fixes.add('added missing "properties": null'); } }
       else if (o.properties !== null && (typeof o.properties !== 'object' || Array.isArray(o.properties))) errors.push(`${where}: "properties" must be an object or null`);
       if ('id' in o && typeof o.id !== 'string' && typeof o.id !== 'number') errors.push(`${where}: "id" must be a string or number`);
+      checkBbox(o, `${where}: `, errors, warnings);
       return o;
     };
     let fixed: unknown = value;
@@ -731,7 +837,7 @@ export const geojsonValidator: Engine = {
         else o.features = o.features.map((f, i) => featureOf(f, `feature ${i}`));
       } else if (o.type === 'Feature') Object.assign(o, featureOf(o, 'feature') as object);
       else Object.assign(o, geometry(o, 'geometry') as object);
-      if ('bbox' in o && (!Array.isArray(o.bbox) || (o.bbox.length !== 4 && o.bbox.length !== 6))) errors.push('"bbox" must be an array of 4 (or 6) numbers');
+      checkBbox(o, '', errors, warnings);
       fixed = o;
     }
     const valid = errors.length === 0;

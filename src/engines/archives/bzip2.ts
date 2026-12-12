@@ -192,26 +192,28 @@ export function bunzip2(input: Uint8Array, name: string, limit = 2 * 1024 ** 3):
       let crc = 0xffffffff;
       let position = tt[origin]! >>> 8;
       let last = -1, same = 0;
-      const emit = (value: number) => {
-        if (size >= out.length) grow(size + 1);
-        out[size++] = value;
-        crc = ((crc << 8) ^ CRC_TABLE[((crc >>> 24) ^ value) & 0xff]!) >>> 0;
-      };
+      // The output limit is checked here, as bytes are produced, so a small file that unpacks to
+      // gigabytes is refused after `limit` bytes. Kept inline: this loop is the hot path.
       for (let i = 0; i < n; i++) {
         const link = tt[position]!;
         const value = link & 0xff;
         position = link >>> 8;
         if (same === 4) {
-          grow(size + value);
-          for (let k = 0; k < value; k++) emit(last);
+          if (size + value > out.length) grow(size + value);
+          out.fill(last, size, size + value);
+          size += value;
+          for (let k = 0; k < value; k++) crc = (crc << 8) ^ CRC_TABLE[((crc >>> 24) ^ last) & 0xff]!;
           same = 0;
           last = -1;
           continue;
         }
         if (value === last) same++;
         else { last = value; same = 1; }
-        emit(value);
+        if (size >= out.length) grow(size + 1);
+        out[size++] = value;
+        crc = (crc << 8) ^ CRC_TABLE[((crc >>> 24) ^ value) & 0xff]!;
       }
+      crc >>>= 0;
       crc = ~crc >>> 0;
       if (crc !== storedCrc) throw new ToolError(`${name} is damaged: a bzip2 block's checksum does not match`);
       streamCrc = (((streamCrc << 1) | (streamCrc >>> 31)) ^ crc) >>> 0;

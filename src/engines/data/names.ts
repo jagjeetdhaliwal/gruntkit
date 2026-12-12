@@ -38,7 +38,9 @@ export function splitName(full: string): NameParts {
     tokens = (pieces[0] ?? '').split(' ').filter(Boolean);
   }
   const titles: string[] = [];
-  while (tokens.length > 1 && isTitle(tokens[0]!)) titles.push(tokens.shift()!);
+  // Titles, joined by "&" or "and" for a couple ("Mr. & Mrs. John Smith").
+  const joiner = (t: string | undefined) => t === '&' || t?.toLowerCase() === 'and';
+  while (tokens.length > 1 && (isTitle(tokens[0]!) || (titles.length > 0 && joiner(tokens[0]) && tokens.length > 2 && isTitle(tokens[1]!)))) titles.push(tokens.shift()!);
   if (lastFirst) while (lastFirst.length > 1 && isTitle(lastFirst[0]!)) titles.push(lastFirst.shift()!);
   while (tokens.length > (lastFirst ? 1 : 2) && isSuffix(tokens.at(-1)!)) suffixes.unshift(tokens.pop()!);
   parts.title = titles.join(' ');

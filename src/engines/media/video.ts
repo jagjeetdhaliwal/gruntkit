@@ -395,15 +395,33 @@ async function grab(platform: Platform, src: Loaded, times: number[], width: num
   const scale = width ? [`scale=${Math.round(width)}:${Math.max(1, Math.round((width * H) / W))}:flags=lanczos`, 'setsar=1'] : [];
   const codec = ext === 'jpg' ? ['-c:v', 'mjpeg', '-q:v', '2', '-pix_fmt', 'yuvj420p'] : ['-c:v', 'png'];
   const names = times.map((_, i) => `${prefix}-${String(i + 1).padStart(3, '0')}.${ext}`);
-  const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], times.map((time, i) => [
-    ...input(src.name, ['-ss', num(time)]), '-map', '0:v:0', '-frames:v', '1', ...(scale.length ? ['-vf', scale.join(',')] : []), ...codec, ...CLEAN, '-update', '1', names[i]!,
+  const vf = scale.length ? ['-vf', scale.join(',')] : [];
+  const inputs = [{ name: src.name, bytes: src.file.bytes }];
+  const files = await ffmpeg(platform, inputs, times.map((time, i) => [
+    ...input(src.name, ['-ss', num(time)]), '-map', '0:v:0', '-frames:v', '1', ...vf, ...codec, ...CLEAN, '-update', '1', names[i]!,
   ]));
+  const found = (name: string) => files.find((f) => f.name === name && f.bytes.length > 0);
+  // A seek gives the first frame starting at or after the time, so a time inside the last frame (which
+  // starts before it and is still on screen) finds none. Then take the last frame: decode the tail from a
+  // little before the time and keep overwriting one picture, so the frame left is the last one; if the
+  // last frame started earlier still (a long GIF frame, a still), decode from the start.
+  for (const [i, time] of times.entries()) {
+    if (found(names[i]!)) continue;
+    for (const from of time > LAST_FRAME_WINDOW ? [time - LAST_FRAME_WINDOW, 0] : [0]) {
+      const again = await ffmpeg(platform, inputs, [[...input(src.name, from > 0 ? ['-ss', num(from)] : []), '-map', '0:v:0', ...vf, ...codec, ...CLEAN, '-update', '1', names[i]!]]);
+      const file = again.find((f) => f.name === names[i] && f.bytes.length > 0);
+      if (file) { files.push(file); break; }
+    }
+  }
   return times.map((time, i) => {
-    const file = files.find((f) => f.name === names[i]);
-    if (!file || file.bytes.length === 0) throw new ToolError(`No frame could be read at ${clock(time)}; the video's last frame starts before that`);
+    const file = found(names[i]!);
+    if (!file) throw new ToolError(`No frame could be read at ${clock(time)} from this video`);
     return { time, name: names[i]!, bytes: file.bytes };
   });
 }
+
+/** How far before a time inside the last frame to start decoding to find that frame. */
+const LAST_FRAME_WINDOW = 2;
 
 function parseTimes(text: string, duration: number): number[] {
   const parts = text.split(',').map((part) => part.trim()).filter(Boolean);
@@ -476,15 +494,12 @@ export const videoThumbnails: Engine = {
     const sheetW = columns * tw + (columns + 1) * gap, sheetH = rows * th + (rows + 1) * gap;
     if (sheetW * sheetH > 64_000_000) throw new ToolError(`The sheet would be ${dims(sheetW, sheetH)}; make the thumbnails smaller`);
     const times = Array.from({ length: count }, (_, i) => round3(((i + 0.5) * src.duration) / count));
-    const scale = `scale=${tw}:${th}:flags=lanczos,setsar=1`;
-    const names = times.map((_, i) => `thumb-${String(i + 1).padStart(3, '0')}.png`);
-    const commands = times.map((time, i) => [...input(src.name, ['-ss', num(time)]), '-map', '0:v:0', '-frames:v', '1', '-vf', scale, '-c:v', 'png', '-update', '1', names[i]!]);
-    commands.push([
+    // grab scales to the same height (th) and names the pictures thumb-001.png, thumb-002.png, ...
+    const thumbs = await grab(platform, src, times, tw, 'png', 'thumb');
+    const files = await ffmpeg(platform, thumbs.map((t) => ({ name: t.name, bytes: t.bytes })), [[
       ...input('thumb-%03d.png', ['-f', 'image2', '-framerate', '1']), '-vf', `tile=${columns}x${rows}:nb_frames=${count}:padding=${gap}:margin=${gap}:color=0x${hex.toLowerCase()}`,
       '-frames:v', '1', '-c:v', 'png', ...CLEAN, '-update', '1', 'sheet.png',
-    ]);
-    const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], commands);
-    for (const name of names) if (!files.some((f) => f.name === name)) throw new ToolError('A thumbnail frame could not be read from this video');
+    ]]);
     const file: FileData = { name: `${stem(src.file.name)}-thumbnails.png`, type: 'image/png', bytes: only(files, 'sheet.png') };
     return {
       text: `${file.name}: ${count} thumbnails of ${dims(tw, th)} in ${columns} x ${rows}, sheet ${dims(sheetW, sheetH)} PNG, ${size(file.bytes.length)}.\nTaken at ${times.map(clock).join(', ')}.`,
