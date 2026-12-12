@@ -1,0 +1,280 @@
+{
+ "tool": "ics-event-generator",
+ "testedBy": "data/contacts tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "UTC times from Python zoneinfo; every output file was parsed with the Python icalendar package (6.x) and its longest physical line measured in octets. Open (low): a repeating event at a local time that does not exist (in the spring-forward gap) is accepted and written with TZID, while the same event without repeat is refused; parsers read it as a zero-length event (e-gap-repeat). Open (medium): a duration is added on the wall clock, so a 30-minute event starting at 01:30 on the night clocks go back (America/New_York, 2025-11-02) is written as 05:30Z-07:00Z, 90 minutes long (e-ambiguous); RFC 5545 durations of hours and minutes are exact. Cosmetic: a long title gives a file name ending in a space ('... der .ics').",
+ "cases": [
+  {
+   "id": "n-paris",
+   "kind": "normal",
+   "title": "a timed event in Paris is written in UTC",
+   "args": {
+    "title": "Launch",
+    "start": "2025-07-14 10:00",
+    "duration": 90,
+    "timezone": "Europe/Paris",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "DTSTART:20250714T080000Z\r\n",
+     "DTEND:20250714T093000Z\r\n",
+     "DTSTAMP:20250101T000000Z\r\n",
+     "SUMMARY:Launch\r\n"
+    ],
+    "data": {
+     "allDay": false,
+     "timezone": "Europe/Paris"
+    },
+    "files": {
+     "count": 1,
+     "type": "text/calendar"
+    }
+   },
+   "source": "Python zoneinfo: 10:00 CEST = 08:00Z; + 90 min"
+  },
+  {
+   "id": "n-leap-all-day",
+   "kind": "normal",
+   "title": "an all-day event on 29 February",
+   "args": {
+    "title": "Holiday",
+    "start": "2024-02-29",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "DTSTART;VALUE=DATE:20240229\r\n",
+     "DTEND;VALUE=DATE:20240301\r\n"
+    ],
+    "data": {
+     "allDay": true
+    }
+   },
+   "source": "RFC 5545 3.6.1: DTEND of an all-day event is the next day (exclusive)"
+  },
+  {
+   "id": "n-escaping",
+   "kind": "normal",
+   "title": "commas, semicolons, newlines and backslashes are escaped",
+   "args": {
+    "title": "Sync, weekly; notes",
+    "start": "2025-06-02 09:00",
+    "location": "Room 4, Floor 2",
+    "description": "Line one\nLine two \\ backslash",
+    "url": "https://example.com/a?b=c",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "SUMMARY:Sync\\, weekly\\; notes\r\n",
+     "LOCATION:Room 4\\, Floor 2\r\n",
+     "DESCRIPTION:Line one\\nLine two \\\\ backslash\r\n",
+     "URL:https://example.com/a?b=c\r\n"
+    ]
+   },
+   "source": "RFC 5545 3.3.11 TEXT escaping; parsed back with the Python icalendar package"
+  },
+  {
+   "id": "n-repeat-reminder",
+   "kind": "normal",
+   "title": "monthly, three times, with a 15-minute reminder",
+   "args": {
+    "title": "Rent",
+    "start": "2025-01-31 09:00",
+    "repeat": "monthly",
+    "count": 3,
+    "reminder": 15,
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "RRULE:FREQ=MONTHLY;COUNT=3\r\n",
+     "BEGIN:VALARM\r\nACTION:DISPLAY\r\n",
+     "TRIGGER:-PT15M\r\n"
+    ]
+   },
+   "source": "RFC 5545 3.3.10 RRULE, 3.6.6 VALARM"
+  },
+  {
+   "id": "n-roundtrip-viewer",
+   "kind": "normal",
+   "title": "the file reads back in ics-viewer",
+   "args": {
+    "title": "Launch",
+    "start": "2025-07-14 10:00",
+    "end": "11:30",
+    "timezone": "Europe/Paris",
+    "location": "Paris",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "DTEND:20250714T093000Z"
+    ]
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "ics-viewer",
+    "args": {
+     "timezone": "Europe/Paris"
+    },
+    "into": "input",
+    "expect": {
+     "contains": [
+      "Launch",
+      "10:00",
+      "11:30",
+      "Paris"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-floating",
+   "kind": "edge",
+   "title": "no zone gives floating times",
+   "args": {
+    "title": "Float",
+    "start": "2025-06-01 09:00",
+    "duration": 90,
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "DTSTART:20250601T090000\r\n",
+     "DTEND:20250601T103000\r\n"
+    ],
+    "data": {
+     "timezone": "floating"
+    }
+   },
+   "source": "RFC 5545 3.3.5 form 1 (floating)"
+  },
+  {
+   "id": "e-ambiguous",
+   "kind": "edge",
+   "title": "a 30-minute event at the autumn change lasts 30 minutes",
+   "args": {
+    "title": "Late",
+    "start": "2025-11-02 01:30",
+    "duration": 30,
+    "timezone": "America/New_York",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "DTSTART:20251102T053000Z\r\n",
+     "DTEND:20251102T060000Z\r\n"
+    ]
+   },
+   "source": "Python zoneinfo fold=0: 01:30 EDT = 05:30Z (RFC 5545 3.3.5: the first occurrence); + 30 elapsed minutes = 06:00Z. The tool writes DTEND 07:00Z (02:00 EST by the wall clock), a 90-minute event"
+  },
+  {
+   "id": "e-folding",
+   "kind": "edge",
+   "title": "a long UTF-8 title is folded at 75 octets without splitting a character",
+   "args": {
+    "title": "Ein sehr langer Titel mit Umlauten äöü und Emoji 🎉🎉🎉 der über fünfundsiebzig Oktette hinausgeht, damit gefaltet wird",
+    "start": "2025-06-01",
+    "end": "2025-06-03",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "SUMMARY:Ein sehr langer Titel mit Umlauten äöü und Emoji 🎉🎉🎉 de\r\n r über fünfundsiebzig",
+     "DTEND;VALUE=DATE:20250604\r\n"
+    ]
+   },
+   "source": "RFC 5545 3.1: lines at most 75 octets; the first line here is exactly 75 octets; unfolded by the Python icalendar package to the full title"
+  },
+  {
+   "id": "e-kiritimati",
+   "kind": "edge",
+   "title": "UTC+14 on New Year's Eve",
+   "args": {
+    "title": "NYE",
+    "start": "2024-12-31 23:30",
+    "duration": 30,
+    "timezone": "Pacific/Kiritimati",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "DTSTART:20241231T093000Z\r\n",
+     "DTEND:20241231T100000Z\r\n"
+    ]
+   },
+   "source": "Python zoneinfo"
+  },
+  {
+   "id": "e-gap-repeat",
+   "kind": "edge",
+   "title": "a repeating event at a time skipped by the spring change is refused like a single one",
+   "args": {
+    "title": "Gap",
+    "start": "2025-03-30 01:30",
+    "timezone": "Europe/London",
+    "repeat": "weekly",
+    "count": 4,
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "error": "does not exist"
+   },
+   "source": "without repeat the tool refuses this time ('does not exist in Europe/London'); with repeat it writes DTSTART;TZID=Europe/London:20250330T013000, which the Python icalendar package reads as 01:30 GMT, and the 60-minute event (to 02:30 BST) lasts zero minutes"
+  },
+  {
+   "id": "b-end-before",
+   "kind": "breaking",
+   "title": "end before start",
+   "args": {
+    "title": "x",
+    "start": "2025-06-01 09:00",
+    "end": "08:00"
+   },
+   "expect": {
+    "error": "must end after it starts"
+   }
+  },
+  {
+   "id": "b-feb-30",
+   "kind": "breaking",
+   "title": "30 February",
+   "args": {
+    "title": "x",
+    "start": "2025-02-30 09:00"
+   },
+   "expect": {
+    "error": "not a real date"
+   }
+  },
+  {
+   "id": "b-bad-zone",
+   "kind": "breaking",
+   "title": "an unknown time zone",
+   "args": {
+    "title": "x",
+    "start": "2025-06-01 09:00",
+    "timezone": "Mars/Base"
+   },
+   "expect": {
+    "error": "Unknown time zone"
+   }
+  },
+  {
+   "id": "b-huge-title",
+   "kind": "breaking",
+   "title": "a 100,000-character title",
+   "args": {
+    "title": {
+     "repeat": "é",
+     "times": 100000
+    },
+    "start": "2025-06-01",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "outcome": "either"
+  }
+ ]
+}

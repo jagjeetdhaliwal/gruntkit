@@ -1,0 +1,360 @@
+{
+ "tool": "shapefile-to-geojson",
+ "testedBy": "data/maps tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Shapefiles built with pyshp 2.x and checked by reading them back with pyshp; the tool's own zipped output was also read with pyshp (fields, sizes, .prj, .cpg). Open (low): an empty dBASE date (00000000, what pyshp and others write for a missing date) comes out as the string \"0000-00-00\" instead of null (e-empty-date). Open (medium): a .shp cut short after its header (with a whole .dbf of 2 records) gives an empty FeatureCollection with no note or error (b-truncated-shp) - the damage goes unnoticed. Not asserted: text longer than 254 bytes is cut to the dBASE limit (cleanly, on a character boundary) without a note.",
+ "cases": [
+  {
+   "id": "n-polygons",
+   "kind": "normal",
+   "title": "polygons with a hole, UTF-8 text, number, date and logical fields",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "polys.zip",
+       "type": "application/zip",
+       "base64": "UEsDBBQAAAAAALekjF2FAolLyAEAAMgBAAAJAAAAcG9seXMuc2hwAAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5OgDAAAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACZAAAAAAAAAJkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAABqBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQQAAAAAAAABBAAgAAAAoAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBAAAAAAAAAEEAAAAAAAAAQQAAAAAAAABBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8D8AAAAAAADwPwAAAAAAAABAAAAAAAAA8D8AAAAAAAAAQAAAAAAAAABAAAAAAAAA8D8AAAAAAAAAQAAAAAAAAPA/AAAAAAAA8D8AAAACAAAAQAUAAAAAAAAAAAAkQAAAAAAAACRAAAAAAAAAJkAAAAAAAAAmQAEAAAAFAAAAAAAAAAAAAAAAACRAAAAAAAAAJEAAAAAAAAAkQAAAAAAAACZAAAAAAAAAJkAAAAAAAAAmQAAAAAAAACZAAAAAAAAAJEAAAAAAAAAkQAAAAAAAACRAUEsDBBQAAAAAALekjF0UypTAdAAAAHQAAAAJAAAAcG9seXMuc2h4AAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOugDAAAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACZAAAAAAAAAJkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADIAAABqAAAAoAAAAEBQSwMEFAAAAAAAt6SMXcsalXvyAAAA8gAAAAkAAABwb2x5cy5kYmYDfgwMAgAAAKEAKAAAAAAAAAAAAAAAAAAAAAAAAAAAAE5BTUUAAAAAAAAAQwAAAAAUAAAAAAAAAAAAAAAAAAAAQVJFQQAAAAAAAABOAAAAAAoCAAAAAAAAAAAAAAAAAABPUEVOAAAAAAAAAEQAAAAACAAAAAAAAAAAAAAAAAAAAE9LAAAAAAAAAAAATAAAAAABAAAAAAAAAAAAAAAAAAAADSBaw7xyaWNoIHBhcmsgICAgICAgICAgICAgMTUuNTAyMDIwMDUxN1QgzqkgICAgICAgICAgICAgICAgICAqKioqKioqKioqMDAwMDAwMDBGGlBLAwQUAAAAAAC3pIxdVX9Dr5EAAACRAAAACQAAAHBvbHlzLnByakdFT0dDU1siR0NTX1dHU18xOTg0IixEQVRVTVsiRF9XR1NfMTk4NCIsU1BIRVJPSURbIldHU18xOTg0Iiw2Mzc4MTM3LjAsMjk4LjI1NzIyMzU2M11dLFBSSU1FTVsiR3JlZW53aWNoIiwwLjBdLFVOSVRbIkRlZ3JlZSIsMC4wMTc0NTMyOTI1MTk5NDMzXV1QSwMEFAAAAAAAt6SMXVA8gQ4FAAAABQAAAAkAAABwb2x5cy5jcGdVVEYtOFBLAQIUAxQAAAAAALekjF2FAolLyAEAAMgBAAAJAAAAAAAAAAAAAACAAQAAAABwb2x5cy5zaHBQSwECFAMUAAAAAAC3pIxdFMqUwHQAAAB0AAAACQAAAAAAAAAAAAAAgAHvAQAAcG9seXMuc2h4UEsBAhQDFAAAAAAAt6SMXcsalXvyAAAA8gAAAAkAAAAAAAAAAAAAAIABigIAAHBvbHlzLmRiZlBLAQIUAxQAAAAAALekjF1Vf0OvkQAAAJEAAAAJAAAAAAAAAAAAAACAAaMDAABwb2x5cy5wcmpQSwECFAMUAAAAAAC3pIxdUDyBDgUAAAAFAAAACQAAAAAAAAAAAAAAgAFbBAAAcG9seXMuY3BnUEsFBgAAAAAFAAUAEwEAAIcEAAAAAA=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[4,0],[4,4],[0,4],[0,0]],[[1,1],[1,2],[2,2],[2,1],[1,1]]]},\"properties\":{\"NAME\":\"Zürich park\",\"AREA\":15.5,\"OPEN\":\"2020-05-17\",\"OK\":true}}"
+    ],
+    "data": {
+     "features": 2,
+     "layers": [
+      "polys"
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "application/geo+json"
+    }
+   },
+   "source": "shapefiles written by pyshp 2.x (shapefile.Writer) and read back with shapefile.Reader; GeoJSON rings rewound to RFC 7946 (outer anticlockwise)"
+  },
+  {
+   "id": "n-polylines",
+   "kind": "normal",
+   "title": "a two-part polyline becomes a MultiLineString",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "lines.zip",
+       "type": "application/zip",
+       "base64": "UEsDBBQAAAAAALekjF3bYpRlSAEAAEgBAAAJAAAAbGluZXMuc2hwAAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApOgDAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABhAAAAAAAAAGEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAABCAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYQAAAAAAAABhAAgAAAAUAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwPwAAAAAAAPA/AAAAAAAAAEAAAAAAAAAAAAAAAAAAABRAAAAAAAAAFEAAAAAAAAAYQAAAAAAAABhAAAAAAgAAACgDAAAAAAAAAAAACEAAAAAAAAAIQAAAAAAAABBAAAAAAAAAEEABAAAAAgAAAAAAAAAAAAAAAAAIQAAAAAAAAAhAAAAAAAAAEEAAAAAAAAAQQFBLAwQUAAAAAAC3pIxdWcMF5XQAAAB0AAAACQAAAGxpbmVzLnNoeAAAJwoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADroAwAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYQAAAAAAAABhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyAAAAQgAAAHgAAAAoUEsDBBQAAAAAALekjF0B7jN/TgAAAE4AAAAJAAAAbGluZXMuZGJmA34MDAIAAABBAAYAAAAAAAAAAAAAAAAAAAAAAAAAAABJRAAAAAAAAAAAAE4AAAAABQAAAAAAAAAAAAAAAAAAAA0gICAgIDcgICAgIDgaUEsDBBQAAAAAALekjF1Vf0OvkQAAAJEAAAAJAAAAbGluZXMucHJqR0VPR0NTWyJHQ1NfV0dTXzE5ODQiLERBVFVNWyJEX1dHU18xOTg0IixTUEhFUk9JRFsiV0dTXzE5ODQiLDYzNzgxMzcuMCwyOTguMjU3MjIzNTYzXV0sUFJJTUVNWyJHcmVlbndpY2giLDAuMF0sVU5JVFsiRGVncmVlIiwwLjAxNzQ1MzI5MjUxOTk0MzNdXVBLAQIUAxQAAAAAALekjF3bYpRlSAEAAEgBAAAJAAAAAAAAAAAAAACAAQAAAABsaW5lcy5zaHBQSwECFAMUAAAAAAC3pIxdWcMF5XQAAAB0AAAACQAAAAAAAAAAAAAAgAFvAQAAbGluZXMuc2h4UEsBAhQDFAAAAAAAt6SMXQHuM39OAAAATgAAAAkAAAAAAAAAAAAAAIABCgIAAGxpbmVzLmRiZlBLAQIUAxQAAAAAALekjF1Vf0OvkQAAAJEAAAAJAAAAAAAAAAAAAACAAX8CAABsaW5lcy5wcmpQSwUGAAAAAAQABADcAAAANwMAAAAA"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "text": "{\"type\":\"FeatureCollection\",\"features\":[\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"MultiLineString\",\"coordinates\":[[[0,0],[1,1],[2,0]],[[5,5],[6,6]]]},\"properties\":{\"ID\":7}},\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[3,3],[4,4]]},\"properties\":{\"ID\":8}}\n]}\n"
+   },
+   "source": "shapefiles written by pyshp 2.x (shapefile.Writer) and read back with shapefile.Reader; GeoJSON rings rewound to RFC 7946 (outer anticlockwise)"
+  },
+  {
+   "id": "n-loose-files",
+   "kind": "normal",
+   "title": "the .shp and .dbf given as separate files",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "lines.shp",
+       "base64": "AAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApOgDAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABhAAAAAAAAAGEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAABCAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYQAAAAAAAABhAAgAAAAUAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwPwAAAAAAAPA/AAAAAAAAAEAAAAAAAAAAAAAAAAAAABRAAAAAAAAAFEAAAAAAAAAYQAAAAAAAABhAAAAAAgAAACgDAAAAAAAAAAAACEAAAAAAAAAIQAAAAAAAABBAAAAAAAAAEEABAAAAAgAAAAAAAAAAAAAAAAAIQAAAAAAAAAhAAAAAAAAAEEAAAAAAAAAQQA=="
+      }
+     },
+     {
+      "file": {
+       "name": "lines.dbf",
+       "base64": "A34MDAIAAABBAAYAAAAAAAAAAAAAAAAAAAAAAAAAAABJRAAAAAAAAAAAAE4AAAAABQAAAAAAAAAAAAAAAAAAAA0gICAgIDcgICAgIDga"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "features": 2,
+     "layers": [
+      "lines"
+     ]
+    },
+    "contains": [
+     "\"properties\":{\"ID\":8}"
+    ]
+   },
+   "source": "shapefiles written by pyshp 2.x (shapefile.Writer) and read back with shapefile.Reader; GeoJSON rings rewound to RFC 7946 (outer anticlockwise)"
+  },
+  {
+   "id": "n-geojson-to-shp",
+   "kind": "normal",
+   "title": "GeoJSON to a zipped shapefile, one per geometry type, long names shortened",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "g.geojson",
+       "text": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[4,0],[4,4],[0,4],[0,0]],[[1,1],[1,2],[2,2],[2,1],[1,1]]]},\"properties\":{\"name\":\"Zürich park\",\"n\":3.25,\"flag\":true,\"long_property_name\":\"x\"}},{\"type\":\"Feature\",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[0,0],[1,1]]},\"properties\":{\"name\":\"L\"}}]}"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "g_polygons.shp: 1 polygon",
+     "g_lines.shp: 1 line",
+     "long_property_name → long_prope"
+    ],
+    "files": {
+     "count": 1,
+     "type": "application/zip"
+    }
+   },
+   "source": "read back with pyshp: fields name C(12 bytes for 'Zürich park'), n N(4,2)=3.25, flag L=True; .prj and .cpg (UTF-8) present"
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "shapefile to GeoJSON and back to a shapefile, read again",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "polys.zip",
+       "type": "application/zip",
+       "base64": "UEsDBBQAAAAAALekjF2FAolLyAEAAMgBAAAJAAAAcG9seXMuc2hwAAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5OgDAAAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACZAAAAAAAAAJkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAABqBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQQAAAAAAAABBAAgAAAAoAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBAAAAAAAAAEEAAAAAAAAAQQAAAAAAAABBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8D8AAAAAAADwPwAAAAAAAABAAAAAAAAA8D8AAAAAAAAAQAAAAAAAAABAAAAAAAAA8D8AAAAAAAAAQAAAAAAAAPA/AAAAAAAA8D8AAAACAAAAQAUAAAAAAAAAAAAkQAAAAAAAACRAAAAAAAAAJkAAAAAAAAAmQAEAAAAFAAAAAAAAAAAAAAAAACRAAAAAAAAAJEAAAAAAAAAkQAAAAAAAACZAAAAAAAAAJkAAAAAAAAAmQAAAAAAAACZAAAAAAAAAJEAAAAAAAAAkQAAAAAAAACRAUEsDBBQAAAAAALekjF0UypTAdAAAAHQAAAAJAAAAcG9seXMuc2h4AAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOugDAAAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACZAAAAAAAAAJkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADIAAABqAAAAoAAAAEBQSwMEFAAAAAAAt6SMXcsalXvyAAAA8gAAAAkAAABwb2x5cy5kYmYDfgwMAgAAAKEAKAAAAAAAAAAAAAAAAAAAAAAAAAAAAE5BTUUAAAAAAAAAQwAAAAAUAAAAAAAAAAAAAAAAAAAAQVJFQQAAAAAAAABOAAAAAAoCAAAAAAAAAAAAAAAAAABPUEVOAAAAAAAAAEQAAAAACAAAAAAAAAAAAAAAAAAAAE9LAAAAAAAAAAAATAAAAAABAAAAAAAAAAAAAAAAAAAADSBaw7xyaWNoIHBhcmsgICAgICAgICAgICAgMTUuNTAyMDIwMDUxN1QgzqkgICAgICAgICAgICAgICAgICAqKioqKioqKioqMDAwMDAwMDBGGlBLAwQUAAAAAAC3pIxdVX9Dr5EAAACRAAAACQAAAHBvbHlzLnByakdFT0dDU1siR0NTX1dHU18xOTg0IixEQVRVTVsiRF9XR1NfMTk4NCIsU1BIRVJPSURbIldHU18xOTg0Iiw2Mzc4MTM3LjAsMjk4LjI1NzIyMzU2M11dLFBSSU1FTVsiR3JlZW53aWNoIiwwLjBdLFVOSVRbIkRlZ3JlZSIsMC4wMTc0NTMyOTI1MTk5NDMzXV1QSwMEFAAAAAAAt6SMXVA8gQ4FAAAABQAAAAkAAABwb2x5cy5jcGdVVEYtOFBLAQIUAxQAAAAAALekjF2FAolLyAEAAMgBAAAJAAAAAAAAAAAAAACAAQAAAABwb2x5cy5zaHBQSwECFAMUAAAAAAC3pIxdFMqUwHQAAAB0AAAACQAAAAAAAAAAAAAAgAHvAQAAcG9seXMuc2h4UEsBAhQDFAAAAAAAt6SMXcsalXvyAAAA8gAAAAkAAAAAAAAAAAAAAIABigIAAHBvbHlzLmRiZlBLAQIUAxQAAAAAALekjF1Vf0OvkQAAAJEAAAAJAAAAAAAAAAAAAACAAaMDAABwb2x5cy5wcmpQSwECFAMUAAAAAAC3pIxdUDyBDgUAAAAFAAAACQAAAAAAAAAAAAAAgAFbBAAAcG9seXMuY3BnUEsFBgAAAAAFAAUAEwEAAIcEAAAAAA=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "features": 2
+    }
+   },
+   "source": "round trip",
+   "then": {
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "polys.shp: 2 polygons"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-null-shape",
+   "kind": "edge",
+   "title": "a null shape becomes a null geometry",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "nulls.zip",
+       "type": "application/zip",
+       "base64": "UEsDBBQAAAAAALekjF1VG6TzjAAAAIwAAAAJAAAAbnVsbHMuc2hwAAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARugDAAABAAAAAAAAAAAA8D8AAAAAAAAAQAAAAAAAAPA/AAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAACAAAAAAAAAAIAAAAKAQAAAAAAAAAAAPA/AAAAAAAAAEBQSwMEFAAAAAAAt6SMXcZs3cB0AAAAdAAAAAkAAABudWxscy5zaHgAACcKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA66AMAAAEAAAAAAAAAAADwPwAAAAAAAABAAAAAAAAA8D8AAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMgAAAAIAAAA4AAAAClBLAwQUAAAAAAC3pIxdDA+zQ04AAABOAAAACQAAAG51bGxzLmRiZgN+DAwCAAAAQQAGAAAAAAAAAAAAAAAAAAAAAAAAAAAASUQAAAAAAAAAAABOAAAAAAUAAAAAAAAAAAAAAAAAAAANICAgICAxICAgICAyGlBLAwQUAAAAAAC3pIxdVX9Dr5EAAACRAAAACQAAAG51bGxzLnByakdFT0dDU1siR0NTX1dHU18xOTg0IixEQVRVTVsiRF9XR1NfMTk4NCIsU1BIRVJPSURbIldHU18xOTg0Iiw2Mzc4MTM3LjAsMjk4LjI1NzIyMzU2M11dLFBSSU1FTVsiR3JlZW53aWNoIiwwLjBdLFVOSVRbIkRlZ3JlZSIsMC4wMTc0NTMyOTI1MTk5NDMzXV1QSwECFAMUAAAAAAC3pIxdVRuk84wAAACMAAAACQAAAAAAAAAAAAAAgAEAAAAAbnVsbHMuc2hwUEsBAhQDFAAAAAAAt6SMXcZs3cB0AAAAdAAAAAkAAAAAAAAAAAAAAIABswAAAG51bGxzLnNoeFBLAQIUAxQAAAAAALekjF0MD7NDTgAAAE4AAAAJAAAAAAAAAAAAAACAAU4BAABudWxscy5kYmZQSwECFAMUAAAAAAC3pIxdVX9Dr5EAAACRAAAACQAAAAAAAAAAAAAAgAHDAQAAbnVsbHMucHJqUEsFBgAAAAAEAAQA3AAAAHsCAAAAAA=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "{\"type\":\"Feature\",\"geometry\":null,\"properties\":{\"ID\":1}}",
+     "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[1,2]},\"properties\":{\"ID\":2}}"
+    ]
+   },
+   "source": "Esri shapefile technical description: shape type 0 = null; RFC 7946 3.2 geometry null"
+  },
+  {
+   "id": "e-pointz",
+   "kind": "edge",
+   "title": "a PointZ keeps its height",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "pointz.zip",
+       "type": "application/zip",
+       "base64": "UEsDBBQAAAAAALekjF2vQOLAkAAAAJAAAAAKAAAAcG9pbnR6LnNocAAAJwoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEjoAwAACwAAAAAAAAAAAPA/AAAAAAAAAEAAAAAAAADwPwAAAAAAAABAAAAAAAAAPkAAAAAAAAA+QB1KnPSHggfIHUqc9IeCB8gAAAABAAAAEgsAAAAAAAAAAADwPwAAAAAAAABAAAAAAAAAPkAdSpz0h4IHyFBLAwQUAAAAAAC3pIxdPd/HRmwAAABsAAAACgAAAHBvaW50ei5zaHgAACcKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA26AMAAAsAAAAAAAAAAADwPwAAAAAAAABAAAAAAAAA8D8AAAAAAAAAQAAAAAAAAD5AAAAAAAAAPkAdSpz0h4IHyB1KnPSHggfIAAAAMgAAABJQSwMEFAAAAAAAt6SMXQn8nDpIAAAASAAAAAoAAABwb2ludHouZGJmA34MDAEAAABBAAYAAAAAAAAAAAAAAAAAAAAAAAAAAABOAAAAAAAAAAAAAEMAAAAABQAAAAAAAAAAAAAAAAAAAA0gYSAgICAaUEsDBBQAAAAAALekjF1Vf0OvkQAAAJEAAAAKAAAAcG9pbnR6LnByakdFT0dDU1siR0NTX1dHU18xOTg0IixEQVRVTVsiRF9XR1NfMTk4NCIsU1BIRVJPSURbIldHU18xOTg0Iiw2Mzc4MTM3LjAsMjk4LjI1NzIyMzU2M11dLFBSSU1FTVsiR3JlZW53aWNoIiwwLjBdLFVOSVRbIkRlZ3JlZSIsMC4wMTc0NTMyOTI1MTk5NDMzXV1QSwECFAMUAAAAAAC3pIxdr0DiwJAAAACQAAAACgAAAAAAAAAAAAAAgAEAAAAAcG9pbnR6LnNocFBLAQIUAxQAAAAAALekjF0938dGbAAAAGwAAAAKAAAAAAAAAAAAAACAAbgAAABwb2ludHouc2h4UEsBAhQDFAAAAAAAt6SMXQn8nDpIAAAASAAAAAoAAAAAAAAAAAAAAIABTAEAAHBvaW50ei5kYmZQSwECFAMUAAAAAAC3pIxdVX9Dr5EAAACRAAAACgAAAAAAAAAAAAAAgAG8AQAAcG9pbnR6LnByalBLBQYAAAAABAAEAOAAAAB1AgAAAAA="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "\"coordinates\":[1,2,30]"
+    ]
+   },
+   "source": "shapefiles written by pyshp 2.x (shapefile.Writer) and read back with shapefile.Reader; GeoJSON rings rewound to RFC 7946 (outer anticlockwise)"
+  },
+  {
+   "id": "e-empty-date",
+   "kind": "edge",
+   "title": "an empty dBASE date is null, not 0000-00-00",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "polys.zip",
+       "type": "application/zip",
+       "base64": "UEsDBBQAAAAAALekjF2FAolLyAEAAMgBAAAJAAAAcG9seXMuc2hwAAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5OgDAAAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACZAAAAAAAAAJkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAABqBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQQAAAAAAAABBAAgAAAAoAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBAAAAAAAAAEEAAAAAAAAAQQAAAAAAAABBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8D8AAAAAAADwPwAAAAAAAABAAAAAAAAA8D8AAAAAAAAAQAAAAAAAAABAAAAAAAAA8D8AAAAAAAAAQAAAAAAAAPA/AAAAAAAA8D8AAAACAAAAQAUAAAAAAAAAAAAkQAAAAAAAACRAAAAAAAAAJkAAAAAAAAAmQAEAAAAFAAAAAAAAAAAAAAAAACRAAAAAAAAAJEAAAAAAAAAkQAAAAAAAACZAAAAAAAAAJkAAAAAAAAAmQAAAAAAAACZAAAAAAAAAJEAAAAAAAAAkQAAAAAAAACRAUEsDBBQAAAAAALekjF0UypTAdAAAAHQAAAAJAAAAcG9seXMuc2h4AAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOugDAAAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACZAAAAAAAAAJkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADIAAABqAAAAoAAAAEBQSwMEFAAAAAAAt6SMXcsalXvyAAAA8gAAAAkAAABwb2x5cy5kYmYDfgwMAgAAAKEAKAAAAAAAAAAAAAAAAAAAAAAAAAAAAE5BTUUAAAAAAAAAQwAAAAAUAAAAAAAAAAAAAAAAAAAAQVJFQQAAAAAAAABOAAAAAAoCAAAAAAAAAAAAAAAAAABPUEVOAAAAAAAAAEQAAAAACAAAAAAAAAAAAAAAAAAAAE9LAAAAAAAAAAAATAAAAAABAAAAAAAAAAAAAAAAAAAADSBaw7xyaWNoIHBhcmsgICAgICAgICAgICAgMTUuNTAyMDIwMDUxN1QgzqkgICAgICAgICAgICAgICAgICAqKioqKioqKioqMDAwMDAwMDBGGlBLAwQUAAAAAAC3pIxdVX9Dr5EAAACRAAAACQAAAHBvbHlzLnByakdFT0dDU1siR0NTX1dHU18xOTg0IixEQVRVTVsiRF9XR1NfMTk4NCIsU1BIRVJPSURbIldHU18xOTg0Iiw2Mzc4MTM3LjAsMjk4LjI1NzIyMzU2M11dLFBSSU1FTVsiR3JlZW53aWNoIiwwLjBdLFVOSVRbIkRlZ3JlZSIsMC4wMTc0NTMyOTI1MTk5NDMzXV1QSwMEFAAAAAAAt6SMXVA8gQ4FAAAABQAAAAkAAABwb2x5cy5jcGdVVEYtOFBLAQIUAxQAAAAAALekjF2FAolLyAEAAMgBAAAJAAAAAAAAAAAAAACAAQAAAABwb2x5cy5zaHBQSwECFAMUAAAAAAC3pIxdFMqUwHQAAAB0AAAACQAAAAAAAAAAAAAAgAHvAQAAcG9seXMuc2h4UEsBAhQDFAAAAAAAt6SMXcsalXvyAAAA8gAAAAkAAAAAAAAAAAAAAIABigIAAHBvbHlzLmRiZlBLAQIUAxQAAAAAALekjF1Vf0OvkQAAAJEAAAAJAAAAAAAAAAAAAACAAaMDAABwb2x5cy5wcmpQSwECFAMUAAAAAAC3pIxdUDyBDgUAAAAFAAAACQAAAAAAAAAAAAAAgAFbBAAAcG9seXMuY3BnUEsFBgAAAAAFAAUAEwEAAIcEAAAAAA=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "\"properties\":{\"NAME\":\"Ω\",\"AREA\":null,\"OPEN\":null,\"OK\":false}"
+    ]
+   },
+   "source": "pyshp and GDAL read the empty date 00000000 as null; '0000-00-00' is not a date"
+  },
+  {
+   "id": "e-missing-dbf",
+   "kind": "edge",
+   "title": "only the .shp: shapes without attributes, with a note",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "lines.shp",
+       "base64": "AAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApOgDAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABhAAAAAAAAAGEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAABCAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYQAAAAAAAABhAAgAAAAUAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwPwAAAAAAAPA/AAAAAAAAAEAAAAAAAAAAAAAAAAAAABRAAAAAAAAAFEAAAAAAAAAYQAAAAAAAABhAAAAAAgAAACgDAAAAAAAAAAAACEAAAAAAAAAIQAAAAAAAABBAAAAAAAAAEEABAAAAAgAAAAAAAAAAAAAAAAAIQAAAAAAAAAhAAAAAAAAAEEAAAAAAAAAQQA=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "lines.dbf is missing"
+    ],
+    "data": {
+     "features": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-name-collision",
+   "kind": "edge",
+   "title": "two long field names that shorten to the same 10 characters stay distinct",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "h.geojson",
+       "text": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[1,2]},\"properties\":{\"long_property_a\":\"A\",\"long_property_b\":\"B\"}}]}"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "renamed": {
+      "long_property_a": "long_prope",
+      "long_property_b": "long_pro_1"
+     }
+    }
+   },
+   "source": "dBASE III field names are at most 10 characters; read back with pyshp: both values kept"
+  },
+  {
+   "id": "b-empty-zip",
+   "kind": "breaking",
+   "title": "an empty zip",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "x.zip",
+       "base64": "UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "No .shp or .dbf file found"
+   }
+  },
+  {
+   "id": "b-dbf-only",
+   "kind": "breaking",
+   "title": "only a .dbf",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "x.dbf",
+       "base64": "A34MDAIAAABBAAYAAAAAAAAAAAAAAAAAAAAAAAAAAABJRAAAAAAAAAAAAE4AAAAABQAAAAAAAAAAAAAAAAAAAA0gICAgIDcgICAgIDga"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "x.shp is missing"
+   }
+  },
+  {
+   "id": "b-no-geometry",
+   "kind": "breaking",
+   "title": "GeoJSON with no features",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "e.geojson",
+       "text": "{\"type\":\"FeatureCollection\",\"features\":[]}"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "no points, lines or polygons"
+   }
+  },
+  {
+   "id": "b-truncated-shp",
+   "kind": "breaking",
+   "title": "a .shp cut in half",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "lines.shp",
+       "base64": "AAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApOgDAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABhAAAAAAAAAGEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAABCAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYQAAAAAAAABhAAgAAAAUA"
+      }
+     },
+     {
+      "file": {
+       "name": "lines.dbf",
+       "base64": "A34MDAIAAABBAAYAAAAAAAAAAAAAAAAAAAAAAAAAAABJRAAAAAAAAAAAAE4AAAAABQAAAAAAAAAAAAAAAAAAAA0gICAgIDcgICAgIDga"
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-random",
+   "kind": "breaking",
+   "title": "random bytes as a .shp",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "r.shp",
+       "random": 3000,
+       "seed": 5
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,217 @@
+{
+ "tool": "vcf-to-csv",
+ "testedBy": "data/contacts tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Input cards written by hand: vCard 2.1 with quoted-printable UTF-8 names, a soft line break and a folded base64 photo; 3.0 with escapes, typed emails and ADR; 4.0 with a tel: URI. The Python vobject package was used to read the 3.0 and 4.0 cards; it cannot read the 2.1 quoted-printable soft break, so that one was decoded by hand (quopri).",
+ "cases": [
+  {
+   "id": "n-simple",
+   "kind": "normal",
+   "title": "2.1, 3.0 and 4.0 cards in the simple layout",
+   "args": {
+    "input": {
+     "file": {
+      "name": "all.vcf",
+      "text": "BEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:M=C3=BCller;J=C3=BCrgen;;;\r\nFN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:J=C3=BCrgen M=C3=BCller\r\nTEL;CELL:+49 170 1234567\r\nTEL;WORK;VOICE:+49 30 1234567\r\nEMAIL;INTERNET;HOME:juergen@example.de\r\nNOTE;ENCODING=QUOTED-PRINTABLE:Erste Zeile=0D=0Azweite Zeile mit einem sehr langen Text, der weich umbrochen w=\r\nird\r\nPHOTO;ENCODING=BASE64;TYPE=JPEG:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8U\r\n HRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA\r\n\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nN:Lopez;Ana;María;Dr.;PhD\r\nFN:Dr. Ana María Lopez PhD\r\nORG:Acme\\, Inc.;R&D\r\nTITLE:Head of R&D\r\nEMAIL;TYPE=INTERNET,WORK,PREF:ana@acme.com\r\nEMAIL;TYPE=INTERNET,HOME:ana@home.org\r\nTEL;TYPE=CELL:+34 600 000 000\r\nADR;TYPE=WORK:;Suite 5;Calle Mayor 1;Madrid;;28013;Spain\r\nBDAY:1985-07-04\r\nURL:https://acme.com/ana\r\nNOTE:Met at a conf\\, 2024\\nFollow up\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:4.0\r\nFN:李小龙\r\nN:李;小龙;;;\r\nTEL;VALUE=uri;TYPE=\"voice,cell\":tel:+86-10-1234-5678\r\nEMAIL;TYPE=work:li@example.cn\r\nEND:VCARD\r\n"
+     }
+    },
+    "layout": "simple"
+   },
+   "expect": {
+    "text": "Name,First Name,Last Name,Organization,Job Title,Email,Phone,Address,Website,Birthday,Notes\nJürgen Müller,Jürgen,Müller,,,juergen@example.de,+49 170 1234567 (Mobile); +49 30 1234567 (Work),,,,\"Erste Zeile\r\nzweite Zeile mit einem sehr langen Text, der weich umbrochen wird\"\nDr. Ana María Lopez PhD,Ana,Lopez,\"Acme, Inc.\",Head of R&D,ana@acme.com; ana@home.org,+34 600 000 000 (Mobile),\"Suite 5, Calle Mayor 1, Madrid, 28013, Spain\",https://acme.com/ana,1985-07-04,\"Met at a conf, 2024\nFollow up\"\n李小龙,小龙,李,,,li@example.cn,+86-10-1234-5678 (Mobile),,,,",
+    "data": {
+     "contacts": 3,
+     "layout": "simple"
+    },
+    "files": {
+     "count": 1,
+     "type": "text/csv"
+    }
+   },
+   "source": "vCard 2.1 spec (QP soft breaks), RFC 2426, RFC 6350; quopri for the 2.1 note"
+  },
+  {
+   "id": "n-google",
+   "kind": "normal",
+   "title": "Google layout keeps labels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "all.vcf",
+      "text": "BEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:M=C3=BCller;J=C3=BCrgen;;;\r\nFN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:J=C3=BCrgen M=C3=BCller\r\nTEL;CELL:+49 170 1234567\r\nTEL;WORK;VOICE:+49 30 1234567\r\nEMAIL;INTERNET;HOME:juergen@example.de\r\nNOTE;ENCODING=QUOTED-PRINTABLE:Erste Zeile=0D=0Azweite Zeile mit einem sehr langen Text, der weich umbrochen w=\r\nird\r\nPHOTO;ENCODING=BASE64;TYPE=JPEG:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8U\r\n HRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA\r\n\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nN:Lopez;Ana;María;Dr.;PhD\r\nFN:Dr. Ana María Lopez PhD\r\nORG:Acme\\, Inc.;R&D\r\nTITLE:Head of R&D\r\nEMAIL;TYPE=INTERNET,WORK,PREF:ana@acme.com\r\nEMAIL;TYPE=INTERNET,HOME:ana@home.org\r\nTEL;TYPE=CELL:+34 600 000 000\r\nADR;TYPE=WORK:;Suite 5;Calle Mayor 1;Madrid;;28013;Spain\r\nBDAY:1985-07-04\r\nURL:https://acme.com/ana\r\nNOTE:Met at a conf\\, 2024\\nFollow up\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:4.0\r\nFN:李小龙\r\nN:李;小龙;;;\r\nTEL;VALUE=uri;TYPE=\"voice,cell\":tel:+86-10-1234-5678\r\nEMAIL;TYPE=work:li@example.cn\r\nEND:VCARD\r\n"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Jürgen Müller,Jürgen,,Müller,,,,,",
+     "Home,juergen@example.de,,,Mobile,+49 170 1234567,Work,+49 30 1234567",
+     "Dr. Ana María Lopez PhD,Ana,María,Lopez,Dr.,PhD,,1985-07-04",
+     "Work,ana@acme.com,Home,ana@home.org,Mobile,+34 600 000 000"
+    ]
+   },
+   "source": "Google Contacts CSV import headings"
+  },
+  {
+   "id": "n-outlook",
+   "kind": "normal",
+   "title": "Outlook layout puts the work address and phone in Business columns",
+   "args": {
+    "input": {
+     "file": {
+      "name": "all.vcf",
+      "text": "BEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:M=C3=BCller;J=C3=BCrgen;;;\r\nFN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:J=C3=BCrgen M=C3=BCller\r\nTEL;CELL:+49 170 1234567\r\nTEL;WORK;VOICE:+49 30 1234567\r\nEMAIL;INTERNET;HOME:juergen@example.de\r\nNOTE;ENCODING=QUOTED-PRINTABLE:Erste Zeile=0D=0Azweite Zeile mit einem sehr langen Text, der weich umbrochen w=\r\nird\r\nPHOTO;ENCODING=BASE64;TYPE=JPEG:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8U\r\n HRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA\r\n\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nN:Lopez;Ana;María;Dr.;PhD\r\nFN:Dr. Ana María Lopez PhD\r\nORG:Acme\\, Inc.;R&D\r\nTITLE:Head of R&D\r\nEMAIL;TYPE=INTERNET,WORK,PREF:ana@acme.com\r\nEMAIL;TYPE=INTERNET,HOME:ana@home.org\r\nTEL;TYPE=CELL:+34 600 000 000\r\nADR;TYPE=WORK:;Suite 5;Calle Mayor 1;Madrid;;28013;Spain\r\nBDAY:1985-07-04\r\nURL:https://acme.com/ana\r\nNOTE:Met at a conf\\, 2024\\nFollow up\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:4.0\r\nFN:李小龙\r\nN:李;小龙;;;\r\nTEL;VALUE=uri;TYPE=\"voice,cell\":tel:+86-10-1234-5678\r\nEMAIL;TYPE=work:li@example.cn\r\nEND:VCARD\r\n"
+     }
+    },
+    "layout": "outlook"
+   },
+   "expect": {
+    "contains": [
+     "Jürgen,,Müller,,,,,,,juergen@example.de,,,+49 30 1234567,,,,+49 170 1234567",
+     "Ana,María,Lopez,Dr.,PhD,,\"Acme, Inc.\",R&D,Head of R&D,ana@acme.com,ana@home.org"
+    ]
+   },
+   "source": "Outlook CSV import headings"
+  },
+  {
+   "id": "e-photo-dropped",
+   "kind": "edge",
+   "title": "a folded base64 photo is left out",
+   "args": {
+    "input": {
+     "file": {
+      "name": "p.vcf",
+      "text": "BEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:M=C3=BCller;J=C3=BCrgen;;;\r\nFN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:J=C3=BCrgen M=C3=BCller\r\nTEL;CELL:+49 170 1234567\r\nTEL;WORK;VOICE:+49 30 1234567\r\nEMAIL;INTERNET;HOME:juergen@example.de\r\nNOTE;ENCODING=QUOTED-PRINTABLE:Erste Zeile=0D=0Azweite Zeile mit einem sehr langen Text, der weich umbrochen w=\r\nird\r\nPHOTO;ENCODING=BASE64;TYPE=JPEG:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8U\r\n HRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA\r\n\r\nEND:VCARD\r\n"
+     }
+    },
+    "layout": "simple"
+   },
+   "expect": {
+    "data": {
+     "contacts": 1
+    },
+    "matches": "^(?![\\s\\S]*9j/4AAQ)"
+   },
+   "source": "description: photos are left out"
+  },
+  {
+   "id": "e-tel-uri",
+   "kind": "edge",
+   "title": "a vCard 4.0 tel: URI loses its scheme",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.vcf",
+      "text": "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:李小龙\r\nN:李;小龙;;;\r\nTEL;VALUE=uri;TYPE=\"voice,cell\":tel:+86-10-1234-5678\r\nEMAIL;TYPE=work:li@example.cn\r\nEND:VCARD\r\n"
+     }
+    },
+    "layout": "simple"
+   },
+   "expect": {
+    "contains": [
+     "李小龙,小龙,李,,,li@example.cn,+86-10-1234-5678 (Mobile)"
+    ]
+   },
+   "source": "RFC 6350 6.4.1 TEL as URI"
+  },
+  {
+   "id": "e-semicolon-delim",
+   "kind": "edge",
+   "title": "semicolon delimiter for European Excel",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.vcf",
+      "text": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Lopez;Ana;María;Dr.;PhD\r\nFN:Dr. Ana María Lopez PhD\r\nORG:Acme\\, Inc.;R&D\r\nTITLE:Head of R&D\r\nEMAIL;TYPE=INTERNET,WORK,PREF:ana@acme.com\r\nEMAIL;TYPE=INTERNET,HOME:ana@home.org\r\nTEL;TYPE=CELL:+34 600 000 000\r\nADR;TYPE=WORK:;Suite 5;Calle Mayor 1;Madrid;;28013;Spain\r\nBDAY:1985-07-04\r\nURL:https://acme.com/ana\r\nNOTE:Met at a conf\\, 2024\\nFollow up\r\nEND:VCARD\r\n"
+     }
+    },
+    "layout": "simple",
+    "delimiter": ";"
+   },
+   "expect": {
+    "contains": [
+     "Dr. Ana María Lopez PhD;Ana;Lopez;Acme, Inc.;Head of R&D;\"ana@acme.com; ana@home.org\""
+    ]
+   },
+   "source": "RFC 4180 quoting with ; as separator"
+  },
+  {
+   "id": "e-lf-only",
+   "kind": "edge",
+   "title": "LF line ends and lower-case property names",
+   "args": {
+    "input": {
+     "file": {
+      "name": "l.vcf",
+      "text": "begin:vcard\nversion:3.0\nfn:Low Case\nemail:low@x.com\nend:vcard\n"
+     }
+    },
+    "layout": "simple"
+   },
+   "expect": {
+    "contains": [
+     "Low Case"
+    ]
+   },
+   "source": "RFC 2426: names are case-insensitive"
+  },
+  {
+   "id": "b-not-vcf",
+   "kind": "breaking",
+   "title": "not a vCard",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.vcf",
+      "text": "hello"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "a card with no END",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.vcf",
+      "text": "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Open\r\n"
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-random",
+   "kind": "breaking",
+   "title": "random bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.vcf",
+      "random": 5000,
+      "seed": 9
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-delim",
+   "kind": "breaking",
+   "title": "a two-character delimiter",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.vcf",
+      "text": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Lopez;Ana;María;Dr.;PhD\r\nFN:Dr. Ana María Lopez PhD\r\nORG:Acme\\, Inc.;R&D\r\nTITLE:Head of R&D\r\nEMAIL;TYPE=INTERNET,WORK,PREF:ana@acme.com\r\nEMAIL;TYPE=INTERNET,HOME:ana@home.org\r\nTEL;TYPE=CELL:+34 600 000 000\r\nADR;TYPE=WORK:;Suite 5;Calle Mayor 1;Madrid;;28013;Spain\r\nBDAY:1985-07-04\r\nURL:https://acme.com/ana\r\nNOTE:Met at a conf\\, 2024\\nFollow up\r\nEND:VCARD\r\n"
+     }
+    },
+    "delimiter": "||"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

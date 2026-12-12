@@ -1,0 +1,185 @@
+{
+ "tool": "quote-card-maker",
+ "testedBy": "social tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Pixels read with Pillow. Low: CJK, Hebrew and emoji are refused with a message about 'built-in PDF fonts' although the card is a PNG, and the description does not mention the Latin-only limit (e-non-latin). Low: a 200,000-character quotation runs past the time limit before it is refused as too long (b-huge); 16,000 characters take about 5 s to refuse.",
+ "cases": [
+  {
+   "id": "n-square",
+   "kind": "normal",
+   "title": "square card with author and source",
+   "args": {
+    "quote": "Simplicity is prerequisite for reliability.",
+    "author": "Edsger Dijkstra",
+    "source": "EWD498, 1975",
+    "handle": "@me"
+   },
+   "expect": {
+    "data": {
+     "fontSize": 84
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 1080,
+      "height": 1080
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        30,
+        41,
+        59,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "#1e293b = 30,41,59"
+  },
+  {
+   "id": "n-landscape",
+   "kind": "normal",
+   "title": "landscape",
+   "args": {
+    "quote": "Less, but better.",
+    "size": "landscape",
+    "font": "courier"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 1200,
+      "height": 675
+     }
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-portrait-bg",
+   "kind": "normal",
+   "title": "portrait with a background colour",
+   "args": {
+    "quote": "Hi",
+    "size": "portrait",
+    "background": "rgb(0, 0, 255)"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 1080,
+      "height": 1350
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1074,
+       "y": 1344,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-long",
+   "kind": "edge",
+   "title": "a 600-word quote is set smaller",
+   "args": {
+    "quote": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+    "size": "story"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 1080,
+      "height": 1920
+     }
+    }
+   },
+   "source": "sized to fit"
+  },
+  {
+   "id": "e-quotes-given",
+   "kind": "edge",
+   "title": "a quote that already has quotation marks",
+   "args": {
+    "quote": "“Stay hungry.”"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-non-latin",
+   "kind": "edge",
+   "title": "non-Latin text on a PNG card",
+   "args": {
+    "quote": "東京 שלום émigré"
+   },
+   "outcome": "ok",
+   "source": "the output is a PNG; nothing in the description limits the script"
+  },
+  {
+   "id": "e-clamped-colour",
+   "kind": "edge",
+   "title": "rgb(300,0,0)",
+   "args": {
+    "quote": "x",
+    "accent": "rgb(300,0,0)"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no quotation",
+   "args": {
+    "quote": ""
+   },
+   "expect": {
+    "error": "Give the quotation"
+   }
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "unreadable colour",
+   "args": {
+    "quote": "x",
+    "color": "nope"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 characters",
+   "args": {
+    "quote": {
+     "repeat": "a ",
+     "times": 100000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

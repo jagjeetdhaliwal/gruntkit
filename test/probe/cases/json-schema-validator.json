@@ -1,0 +1,224 @@
+{
+ "tool": "json-schema-validator",
+ "testedBy": "data/xml-lines tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Reference: Python jsonschema 4.x in a scratch venv; error counts and paths agree on every case. Open (medium): the pattern ^(a+)+$ against 48 a's and a '!' runs past the time limit (b-redos, catastrophic backtracking in the JavaScript RegExp; the schema comes from the user, so this can freeze the page). Low: a schema with an invalid type name ('strin') is not reported as a bad schema; the document is called invalid with 'expected strin, got number' (b-bad-type).",
+ "cases": [
+  {
+   "id": "n-valid",
+   "kind": "normal",
+   "title": "a valid document with $ref, enum, formats",
+   "args": {
+    "schema": "{\"$schema\": \"https://json-schema.org/draft/2020-12/schema\", \"type\": \"object\", \"required\": [\"id\", \"email\", \"tags\"], \"properties\": {\"id\": {\"type\": \"integer\", \"minimum\": 1}, \"email\": {\"type\": \"string\", \"format\": \"email\"}, \"tags\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"uniqueItems\": true, \"maxItems\": 3}, \"when\": {\"type\": \"string\", \"format\": \"date-time\"}, \"kind\": {\"enum\": [\"a\", \"b\"]}, \"addr\": {\"$ref\": \"#/$defs/addr\"}}, \"additionalProperties\": false, \"$defs\": {\"addr\": {\"type\": \"object\", \"required\": [\"zip\"], \"properties\": {\"zip\": {\"type\": \"string\", \"pattern\": \"^[0-9]{5}$\"}}}}}",
+    "input": "{\"id\": 3, \"email\": \"a@b.co\", \"tags\": [\"x\", \"y\"], \"when\": \"2025-01-01T10:00:00Z\", \"kind\": \"a\", \"addr\": {\"zip\": \"12345\"}}"
+   },
+   "expect": {
+    "text": "valid"
+   },
+   "source": "Python jsonschema 4.x (Draft202012Validator / validator_for, with FORMAT_CHECKER): same errors at the same paths"
+  },
+  {
+   "id": "n-nine-problems",
+   "kind": "normal",
+   "title": "every problem listed with its path and keyword",
+   "args": {
+    "schema": "{\"$schema\": \"https://json-schema.org/draft/2020-12/schema\", \"type\": \"object\", \"required\": [\"id\", \"email\", \"tags\"], \"properties\": {\"id\": {\"type\": \"integer\", \"minimum\": 1}, \"email\": {\"type\": \"string\", \"format\": \"email\"}, \"tags\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"uniqueItems\": true, \"maxItems\": 3}, \"when\": {\"type\": \"string\", \"format\": \"date-time\"}, \"kind\": {\"enum\": [\"a\", \"b\"]}, \"addr\": {\"$ref\": \"#/$defs/addr\"}}, \"additionalProperties\": false, \"$defs\": {\"addr\": {\"type\": \"object\", \"required\": [\"zip\"], \"properties\": {\"zip\": {\"type\": \"string\", \"pattern\": \"^[0-9]{5}$\"}}}}}",
+    "input": "{\"id\": 0, \"email\": \"not-an-email\", \"tags\": [\"x\", \"x\", 1, \"z\"], \"when\": \"2025-13-01T00:00:00Z\", \"kind\": \"c\", \"addr\": {\"zip\": \"1234\"}, \"extra\": true}"
+   },
+   "expect": {
+    "contains": [
+     "invalid: 9 problems",
+     "id: must be at least 1 (#/properties/id/minimum)",
+     "email: is not a valid email",
+     "tags: must have at most 3 items (has 4)",
+     "uniqueItems",
+     "tags[2]: expected string, got number",
+     "when: is not a valid date-time",
+     "kind: must be one of",
+     "addr.zip: must match the pattern ^[0-9]{5}$",
+     "extra: has the property \"extra\""
+    ]
+   },
+   "source": "Python jsonschema 4.x (Draft202012Validator / validator_for, with FORMAT_CHECKER): same errors at the same paths (8 errors; its date-time check needs an optional package, so the 9th - month 13 - is from RFC 3339 5.6 by hand)"
+  },
+  {
+   "id": "n-prefix-items",
+   "kind": "normal",
+   "title": "prefixItems with items false",
+   "args": {
+    "schema": "{\"$schema\": \"https://json-schema.org/draft/2020-12/schema\", \"type\": \"array\", \"prefixItems\": [{\"type\": \"string\"}, {\"type\": \"number\"}], \"items\": false}",
+    "input": "[\"a\", \"b\", 3]"
+   },
+   "expect": {
+    "contains": [
+     "invalid: 2 problems",
+     "[1]: expected number, got string",
+     "[2]: no value is allowed here"
+    ]
+   },
+   "source": "Python jsonschema 4.x (Draft202012Validator / validator_for, with FORMAT_CHECKER): same errors at the same paths"
+  },
+  {
+   "id": "n-draft4",
+   "kind": "normal",
+   "title": "draft-04 boolean exclusiveMaximum",
+   "args": {
+    "schema": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"n\": {\"type\": \"number\", \"maximum\": 10, \"exclusiveMaximum\": true}}}",
+    "input": "{\"n\": 10}"
+   },
+   "expect": {
+    "contains": [
+     "invalid: 1 problem",
+     "n: must be less than 10"
+    ]
+   },
+   "source": "Draft4Validator: 10 fails maximum 10 with exclusiveMaximum true"
+  },
+  {
+   "id": "n-yaml",
+   "kind": "normal",
+   "title": "schema and document in YAML",
+   "args": {
+    "schema": "type: object\nrequired: [name]\nproperties:\n  name: {type: string, minLength: 2}\n",
+    "input": "name: A\n"
+   },
+   "expect": {
+    "contains": [
+     "name: must be at least 2 characters (has 1)"
+    ]
+   },
+   "source": "description: JSON or YAML"
+  },
+  {
+   "id": "e-oneof-both",
+   "kind": "edge",
+   "title": "oneOf matched by two branches",
+   "args": {
+    "schema": "{\"oneOf\": [{\"type\": \"integer\"}, {\"type\": \"number\", \"minimum\": 0}]}",
+    "input": "5"
+   },
+   "expect": {
+    "contains": [
+     "must match exactly one schema in oneOf"
+    ]
+   },
+   "source": "Python jsonschema 4.x (Draft202012Validator / validator_for, with FORMAT_CHECKER): same errors at the same paths"
+  },
+  {
+   "id": "e-recursive-ref",
+   "kind": "edge",
+   "title": "a recursive $ref, three levels deep",
+   "args": {
+    "schema": "{\"$defs\": {\"node\": {\"type\": \"object\", \"properties\": {\"next\": {\"$ref\": \"#/$defs/node\"}, \"v\": {\"type\": \"integer\"}}}}, \"$ref\": \"#/$defs/node\"}",
+    "input": "{\"v\": 1, \"next\": {\"v\": 2, \"next\": {\"v\": \"x\"}}}"
+   },
+   "expect": {
+    "contains": [
+     "next.next.v: expected integer, got string"
+    ]
+   },
+   "source": "Python jsonschema 4.x (Draft202012Validator / validator_for, with FORMAT_CHECKER): same errors at the same paths"
+  },
+  {
+   "id": "e-dependent-propertynames",
+   "kind": "edge",
+   "title": "dependentRequired and propertyNames",
+   "args": {
+    "schema": "{\"dependentRequired\": {\"card\": [\"cvv\"]}, \"propertyNames\": {\"pattern\": \"^[a-z]+$\"}, \"minProperties\": 1}",
+    "input": "{\"card\": \"1\", \"Bad\": 1}"
+   },
+   "expect": {
+    "contains": [
+     "invalid: 2 problems",
+     "needs \"cvv\"",
+     "\"Bad\""
+    ]
+   },
+   "source": "Python jsonschema 4.x (Draft202012Validator / validator_for, with FORMAT_CHECKER): same errors at the same paths"
+  },
+  {
+   "id": "e-integer-1.0",
+   "kind": "edge",
+   "title": "1.0 is an integer",
+   "args": {
+    "schema": "{\"type\":\"integer\"}",
+    "input": "1.0"
+   },
+   "expect": {
+    "text": "valid"
+   },
+   "source": "JSON Schema 2020-12 core 6.3: a number with a zero fractional part is an integer"
+  },
+  {
+   "id": "e-formats-off",
+   "kind": "edge",
+   "title": "formats off treats format as a note",
+   "args": {
+    "schema": "{\"type\":\"string\",\"format\":\"email\"}",
+    "input": "\"nope\"",
+    "formats": false
+   },
+   "expect": {
+    "text": "valid"
+   },
+   "source": "description"
+  },
+  {
+   "id": "b-redos",
+   "kind": "breaking",
+   "title": "a catastrophic pattern ^(a+)+$ on 48 a's and a !",
+   "args": {
+    "schema": "{\"type\":\"string\",\"pattern\":\"^(a+)+$\"}",
+    "input": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!\""
+   },
+   "outcome": "either",
+   "timeoutMs": 20000
+  },
+  {
+   "id": "b-external-ref",
+   "kind": "breaking",
+   "title": "an external $ref is not fetched",
+   "args": {
+    "schema": "{\"$ref\":\"https://example.com/s.json\"}",
+    "input": "1"
+   },
+   "expect": {
+    "error": "points outside this schema"
+   }
+  },
+  {
+   "id": "b-missing-ref",
+   "kind": "breaking",
+   "title": "a $ref to nothing",
+   "args": {
+    "schema": "{\"$ref\":\"#/$defs/missing\"}",
+    "input": "1"
+   },
+   "expect": {
+    "error": "points at nothing"
+   }
+  },
+  {
+   "id": "b-bad-schema-json",
+   "kind": "breaking",
+   "title": "broken schema JSON",
+   "args": {
+    "schema": "{",
+    "input": "1"
+   },
+   "expect": {
+    "error": "Invalid schema JSON"
+   }
+  },
+  {
+   "id": "b-bad-type",
+   "kind": "breaking",
+   "title": "an unknown type name in the schema",
+   "args": {
+    "schema": "{\"type\":\"strin\"}",
+    "input": "1"
+   },
+   "outcome": "either"
+  }
+ ]
+}

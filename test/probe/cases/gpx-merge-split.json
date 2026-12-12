@@ -1,0 +1,375 @@
+{
+ "tool": "gpx-merge-split",
+ "testedBy": "data/maps tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expectations worked by hand from the GPX 1.1 schema and RFC 3339 times; the merged file is re-read by gpx-track-stats. Cosmetic: '1 track points'. Within a day file, points keep file order rather than time order.",
+ "cases": [
+  {
+   "id": "n-merge-time-order",
+   "kind": "normal",
+   "title": "two files merged into one track in time order, waypoint kept",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "a.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><wpt lat=\"1\" lon=\"1\"><name>W</name></wpt><trk><name>A</name><trkseg><trkpt lat=\"10\" lon=\"10\"><time>2024-06-01T10:00:00Z</time></trkpt><trkpt lat=\"10.1\" lon=\"10\"><time>2024-06-01T10:10:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     },
+     {
+      "file": {
+       "name": "b.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>B</name><trkseg><trkpt lat=\"9\" lon=\"9\"><time>2024-06-01T09:00:00Z</time></trkpt><trkpt lat=\"9.1\" lon=\"9\"><time>2024-06-01T09:10:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "<trkpt lat=\"9.1\" lon=\"9\"><time>2024-06-01T09:10:00Z</time></trkpt>\n      <trkpt lat=\"10\" lon=\"10\"><time>2024-06-01T10:00:00Z</time></trkpt>",
+     "<wpt lat=\"1\" lon=\"1\"><name>W</name></wpt>"
+    ],
+    "data": {
+     "files": 2,
+     "tracks": 1,
+     "trackPoints": 4,
+     "waypoints": 1,
+     "sortedByTime": true
+    },
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "by hand: B (09:00-09:10) comes before A (10:00-10:10)"
+  },
+  {
+   "id": "n-keep-tracks",
+   "kind": "normal",
+   "title": "keep each track separate",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "a.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><wpt lat=\"1\" lon=\"1\"><name>W</name></wpt><trk><name>A</name><trkseg><trkpt lat=\"10\" lon=\"10\"><time>2024-06-01T10:00:00Z</time></trkpt><trkpt lat=\"10.1\" lon=\"10\"><time>2024-06-01T10:10:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     },
+     {
+      "file": {
+       "name": "b.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>B</name><trkseg><trkpt lat=\"9\" lon=\"9\"><time>2024-06-01T09:00:00Z</time></trkpt><trkpt lat=\"9.1\" lon=\"9\"><time>2024-06-01T09:10:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     }
+    ],
+    "join": "keep-tracks"
+   },
+   "expect": {
+    "contains": [
+     "<name>A</name>",
+     "<name>B</name>"
+    ],
+    "data": {
+     "tracks": 2,
+     "trackPoints": 4
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-split-parts",
+   "kind": "normal",
+   "title": "seven points into three parts that share their ends",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "p.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg><trkpt lat=\"1\" lon=\"1\"/><trkpt lat=\"2\" lon=\"2\"/><trkpt lat=\"3\" lon=\"3\"/><trkpt lat=\"4\" lon=\"4\"/><trkpt lat=\"5\" lon=\"5\"/><trkpt lat=\"6\" lon=\"6\"/><trkpt lat=\"7\" lon=\"7\"/></trkseg></trk></gpx>"
+      }
+     }
+    ],
+    "mode": "split",
+    "splitBy": "parts",
+    "parts": 3
+   },
+   "expect": {
+    "text": "p-part-1.gpx: 3 track points\np-part-2.gpx: 3 track points\np-part-3.gpx: 3 track points",
+    "files": {
+     "count": 3
+    }
+   },
+   "source": "6 steps / 3 = 2 steps per part; adjacent parts share a point so no gap appears"
+  },
+  {
+   "id": "n-split-segment",
+   "kind": "normal",
+   "title": "a file per segment across two tracks",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "s.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>S</name><trkseg><trkpt lat=\"1\" lon=\"1\"/><trkpt lat=\"2\" lon=\"2\"/></trkseg><trkseg><trkpt lat=\"3\" lon=\"3\"/></trkseg></trk><trk><name>S</name><trkseg><trkpt lat=\"4\" lon=\"4\"/></trkseg></trk></gpx>"
+      }
+     }
+    ],
+    "mode": "split",
+    "splitBy": "segment"
+   },
+   "expect": {
+    "text": "s-segment-1.gpx: 2 track points\ns-segment-2.gpx: 1 track points\ns-segment-3.gpx: 1 track points",
+    "files": {
+     "count": 3
+    }
+   },
+   "source": "by hand: 3 trkseg elements"
+  },
+  {
+   "id": "n-merge-then-stats",
+   "kind": "normal",
+   "title": "the merged track measured by gpx-track-stats",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "a.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><wpt lat=\"1\" lon=\"1\"><name>W</name></wpt><trk><name>A</name><trkseg><trkpt lat=\"10\" lon=\"10\"><time>2024-06-01T10:00:00Z</time></trkpt><trkpt lat=\"10.1\" lon=\"10\"><time>2024-06-01T10:10:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     },
+     {
+      "file": {
+       "name": "b.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>B</name><trkseg><trkpt lat=\"9\" lon=\"9\"><time>2024-06-01T09:00:00Z</time></trkpt><trkpt lat=\"9.1\" lon=\"9\"><time>2024-06-01T09:10:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "trackPoints": 4
+    }
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "gpx-track-stats",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "points": 4,
+      "seconds": 4200,
+      "start": "2024-06-01T09:00:00Z",
+      "end": "2024-06-01T10:10:00Z"
+     }
+    }
+   }
+  },
+  {
+   "id": "e-split-day-utc",
+   "kind": "edge",
+   "title": "split by UTC day with a time-zone offset",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "d.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>D</name><trkseg><trkpt lat=\"1\" lon=\"1\"><time>2024-06-01T23:59:00Z</time></trkpt><trkpt lat=\"1.1\" lon=\"1\"><time>2024-06-02T00:01:00+02:00</time></trkpt><trkpt lat=\"1.2\" lon=\"1\"><time>2024-06-02T00:01:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     }
+    ],
+    "mode": "split",
+    "splitBy": "day"
+   },
+   "expect": {
+    "text": "d-2024-06-01.gpx: 2 track points\nd-2024-06-02.gpx: 1 track points",
+    "files": {
+     "count": 2
+    }
+   },
+   "source": "2024-06-02T00:01:00+02:00 is 2024-06-01T22:01:00Z (RFC 3339)"
+  },
+  {
+   "id": "e-partly-timed",
+   "kind": "edge",
+   "title": "a point without a time keeps file order",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "a.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><wpt lat=\"1\" lon=\"1\"><name>W</name></wpt><trk><name>A</name><trkseg><trkpt lat=\"10\" lon=\"10\"><time>2024-06-01T10:00:00Z</time></trkpt><trkpt lat=\"10.1\" lon=\"10\"><time>2024-06-01T10:10:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     },
+     {
+      "file": {
+       "name": "b.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>B</name><trkseg><trkpt lat=\"9\" lon=\"9\"><time>2024-06-01T09:00:00Z</time></trkpt><trkpt lat=\"9.1\" lon=\"9\"/></trkseg></trk></gpx>"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "trackPoints": 4,
+     "sortedByTime": false
+    }
+   },
+   "source": "description: sorted by time when every point has one"
+  },
+  {
+   "id": "e-split-day-untimed",
+   "kind": "edge",
+   "title": "split by day with no times",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "p.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg><trkpt lat=\"1\" lon=\"1\"/><trkpt lat=\"2\" lon=\"2\"/><trkpt lat=\"3\" lon=\"3\"/><trkpt lat=\"4\" lon=\"4\"/><trkpt lat=\"5\" lon=\"5\"/><trkpt lat=\"6\" lon=\"6\"/><trkpt lat=\"7\" lon=\"7\"/></trkseg></trk></gpx>"
+      }
+     }
+    ],
+    "mode": "split",
+    "splitBy": "day"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-unicode-names",
+   "kind": "edge",
+   "title": "merged track names with Unicode",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "ü.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>Über Ω</name><trkseg><trkpt lat=\"1\" lon=\"1\"/></trkseg></trk></gpx>"
+      }
+     },
+     {
+      "file": {
+       "name": "b.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>二</name><trkseg><trkpt lat=\"2\" lon=\"2\"/></trkseg></trk></gpx>"
+      }
+     }
+    ],
+    "join": "keep-tracks"
+   },
+   "expect": {
+    "contains": [
+     "<name>Über Ω</name>",
+     "<name>二</name>"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-one-file-merge",
+   "kind": "breaking",
+   "title": "merging one file",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "a.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><wpt lat=\"1\" lon=\"1\"><name>W</name></wpt><trk><name>A</name><trkseg><trkpt lat=\"10\" lon=\"10\"><time>2024-06-01T10:00:00Z</time></trkpt><trkpt lat=\"10.1\" lon=\"10\"><time>2024-06-01T10:10:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "two or more GPX files"
+   }
+  },
+  {
+   "id": "b-two-files-split",
+   "kind": "breaking",
+   "title": "splitting two files",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "a.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><wpt lat=\"1\" lon=\"1\"><name>W</name></wpt><trk><name>A</name><trkseg><trkpt lat=\"10\" lon=\"10\"><time>2024-06-01T10:00:00Z</time></trkpt><trkpt lat=\"10.1\" lon=\"10\"><time>2024-06-01T10:10:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     },
+     {
+      "file": {
+       "name": "b.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>B</name><trkseg><trkpt lat=\"9\" lon=\"9\"><time>2024-06-01T09:00:00Z</time></trkpt><trkpt lat=\"9.1\" lon=\"9\"><time>2024-06-01T09:10:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     }
+    ],
+    "mode": "split"
+   },
+   "expect": {
+    "error": "one GPX file to split"
+   }
+  },
+  {
+   "id": "b-too-many-parts",
+   "kind": "breaking",
+   "title": "more parts than points",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "p.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg><trkpt lat=\"1\" lon=\"1\"/><trkpt lat=\"2\" lon=\"2\"/></trkseg></trk></gpx>"
+      }
+     }
+    ],
+    "mode": "split",
+    "splitBy": "parts",
+    "parts": 5
+   },
+   "expect": {
+    "error": "too few for 5 parts"
+   }
+  },
+  {
+   "id": "b-parts-zero",
+   "kind": "breaking",
+   "title": "parts 0",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "p.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg><trkpt lat=\"1\" lon=\"1\"/><trkpt lat=\"2\" lon=\"2\"/><trkpt lat=\"3\" lon=\"3\"/><trkpt lat=\"4\" lon=\"4\"/><trkpt lat=\"5\" lon=\"5\"/><trkpt lat=\"6\" lon=\"6\"/><trkpt lat=\"7\" lon=\"7\"/></trkseg></trk></gpx>"
+      }
+     }
+    ],
+    "mode": "split",
+    "splitBy": "parts",
+    "parts": 0
+   },
+   "expect": {
+    "error": "from 2 to 100"
+   }
+  },
+  {
+   "id": "b-not-gpx",
+   "kind": "breaking",
+   "title": "a KML among GPX files",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "a.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><wpt lat=\"1\" lon=\"1\"><name>W</name></wpt><trk><name>A</name><trkseg><trkpt lat=\"10\" lon=\"10\"><time>2024-06-01T10:00:00Z</time></trkpt><trkpt lat=\"10.1\" lon=\"10\"><time>2024-06-01T10:10:00Z</time></trkpt></trkseg></trk></gpx>"
+      }
+     },
+     {
+      "file": {
+       "name": "x.kml",
+       "text": "<kml xmlns=\"http://www.opengis.net/kml/2.2\"><Placemark><Point><coordinates>1,2</coordinates></Point></Placemark></kml>"
+      }
+     }
+    ]
+   },
+   "outcome": "either"
+  }
+ ]
+}

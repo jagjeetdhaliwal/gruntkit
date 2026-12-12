@@ -1,0 +1,108 @@
+{
+ "tool": "geohash-converter",
+ "testedBy": "data/maps tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "References: pygeohash.encode, and a 20-line bit-by-bit decoder in Python for bounds, centre and neighbours (neighbour = encode of the centre moved one cell). Open (low): a geohash made only of digits (\"0000\", a real cell at the south-west corner of the map) is read as a number and refused with 'separate latitude and longitude with a comma' (e-digits-only). Not asserted: at the top row the tool lists the cell itself as its own north neighbour (zzzz: 'n zzzz', 'nw zzzx'), where there is no cell; and cellSize measures the width on the cell edge nearer the equator, not at the centre.",
+ "cases": [
+  {
+   "id": "n-encode-12",
+   "kind": "normal",
+   "title": "encode at precision 12",
+   "args": { "input": "48.8584, 2.2945", "precision": 12 },
+   "expect": { "data": { "geohash": "u09tunquc9zh" } },
+   "source": "pygeohash.encode(48.8584, 2.2945, precision=12)"
+  },
+  {
+   "id": "n-encode-7",
+   "kind": "normal",
+   "title": "encode a southern, eastern point at precision 7",
+   "args": { "input": "-33.8688, 151.2093", "precision": 7 },
+   "expect": { "data": { "geohash": "r3gx2f7" } },
+   "source": "pygeohash.encode"
+  },
+  {
+   "id": "n-decode-9",
+   "kind": "normal",
+   "title": "decode with centre and neighbours",
+   "args": { "input": "u09tunquc" },
+   "expect": { "data": { "centre": "48.858411312, 2.294490337", "latError": "±0.0000214576721191°", "neighbours": "n u09tunqv1, ne u09tunqv4, e u09tunquf, se u09tunqud, s u09tunqu9, sw u09tunqu8, w u09tunqub, nw u09tunqv0" } },
+   "source": "bit-by-bit decode in Python: bounds 48.85838985..48.85843277, 2.29446888..2.29451180; half-span 180/2^22/2"
+  },
+  {
+   "id": "n-decode-5",
+   "kind": "normal",
+   "title": "decode a 5-character cell crossing a parent boundary",
+   "args": { "input": "gbsuv" },
+   "expect": { "contains": ["48.66943, -4.32861"], "data": { "neighbours": "n gbsvj, ne gbsvn, e gbsuy, se gbsuw, s gbsut, sw gbsus, w gbsuu, nw gbsvh" } },
+   "source": "Python decoder and neighbour by re-encoding"
+  },
+  {
+   "id": "e-one-char",
+   "kind": "edge",
+   "title": "a single character",
+   "args": { "input": "s" },
+   "expect": { "data": { "centre": "22.5, 22.5", "neighbours": "n u, ne v, e t, se m, s k, sw 7, w e, nw g" } },
+   "source": "Python decoder: s covers 0..45, 0..45"
+  },
+  {
+   "id": "e-uppercase",
+   "kind": "edge",
+   "title": "an upper-case geohash",
+   "args": { "input": "U09TUNQUC" },
+   "expect": { "data": { "centre": "48.858411312, 2.294490337" } },
+   "source": "same cell as u09tunquc"
+  },
+  {
+   "id": "e-corner",
+   "kind": "edge",
+   "title": "encode the north-east corner of the map",
+   "args": { "input": "90, 180", "precision": 5 },
+   "expect": { "data": { "geohash": "zzzzz" } },
+   "source": "pygeohash.encode(90, 180, 5)"
+  },
+  {
+   "id": "e-antimeridian-neighbour",
+   "kind": "edge",
+   "title": "the east neighbour wraps across 180°",
+   "args": { "input": "zzzz" },
+   "expect": { "contains": ["e bpbp", "se bpbn", "s zzzy", "w zzzx"] },
+   "source": "Python: encode(89.91, -179.82, 4) = bpbp"
+  },
+  {
+   "id": "e-digits-only",
+   "kind": "edge",
+   "title": "a geohash made only of digits",
+   "args": { "input": "0000" },
+   "expect": { "contains": ["-89.9121", "-179.8242"] },
+   "source": "Python decoder: 0000 covers -90..-89.82, -180..-179.65"
+  },
+  {
+   "id": "b-bad-letter",
+   "kind": "breaking",
+   "title": "a letter outside the geohash alphabet (a)",
+   "args": { "input": "u09tunqua" },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-precision",
+   "kind": "breaking",
+   "title": "precision 13",
+   "args": { "input": "1, 1", "precision": 13 },
+   "expect": { "error": "1 to 12" }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": { "input": "" },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "a 100,000-character geohash",
+   "args": { "input": { "repeat": "u", "times": 100000 } },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,289 @@
+{
+ "tool": "fit-to-gpx",
+ "testedBy": "data/maps tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "FIT files built byte by byte in Python (.probe-scratch/mkfit.py, not committed) and checked with fitparse 1.2 (CRC included). Open fuzz finding F0196 (input:truncated-half): a FIT cut short can crash with 'RangeError: Offset is outside the bounds of the DataView' in readValue (src/engines/geo/fit.ts:39) - a real bug (medium), left open. Low: a text file named .fit is refused with 'The TCX file is not well-formed XML', which names the wrong format. Power is written as an un-namespaced <power> extension (the Strava convention), which is fine.",
+ "cases": [
+  {
+   "id": "n-fit-ride",
+   "kind": "normal",
+   "title": "a little-endian FIT ride with HR, cadence, power and temperature; a GPS-less record left out",
+   "args": {
+    "input": {
+     "file": {
+      "name": "le.fit",
+      "base64": "DiBUCJAAAAAuRklUsL1AAAAAAAMAAQABAoQEBIYABAEA6DJJQUEAABQACP0EhgAEhQEEhQIChAMBAgQBAgcChA0BAQHoMklBJ6cUIZVftwQKEWJQlgASAe0ySUF5sBQhOXK3BA0RZVK0ABIB8jJJQf///3////9/DhFn////fwH3MklBHsMUId2EtwQVEWlV0gD9QgAAEgABBQEAAgImJg=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "<type>cycling</type>",
+     "<trkpt lat=\"46.5197\" lon=\"6.6323\"><ele>372.4</ele><time>2024-09-15T06:30:00Z</time><extensions><power>150</power><gpxtpx:TrackPointExtension><gpxtpx:atemp>18</gpxtpx:atemp><gpxtpx:hr>98</gpxtpx:hr><gpxtpx:cad>80</gpxtpx:cad></gpxtpx:TrackPointExtension></extensions></trkpt>",
+     "<trkpt lat=\"46.5203\" lon=\"6.6331\"><ele>374.6</ele><time>2024-09-15T06:30:15Z</time>",
+     "<gpxtpx:atemp>-3</gpxtpx:atemp>"
+    ],
+    "data": {
+     "from": "FIT",
+     "trackPoints": 3,
+     "skippedWithoutPosition": 1,
+     "sport": "cycling",
+     "start": "2024-09-15T06:30:00Z",
+     "end": "2024-09-15T06:30:15Z",
+     "heartRate": true,
+     "power": true,
+     "crcOk": true
+    },
+    "files": {
+     "count": 1,
+     "type": "application/gpx+xml"
+    }
+   },
+   "source": "FIT built byte by byte in Python from the FIT protocol (header, definition and data messages, CRC-16) and read back with fitparse 1.2: semicircles 555001639 = 46.5197°, altitude (raw/5 - 500) 372.4 m, hr 98, cadence 80, power 150, temperature 18 °C; Garmin TrackPointExtension v1 element order atemp, hr, cad"
+  },
+  {
+   "id": "n-fit-geojson",
+   "kind": "normal",
+   "title": "the same ride as GeoJSON",
+   "args": {
+    "input": {
+     "file": {
+      "name": "le.fit",
+      "base64": "DiBUCJAAAAAuRklUsL1AAAAAAAMAAQABAoQEBIYABAEA6DJJQUEAABQACP0EhgAEhQEEhQIChAMBAgQBAgcChA0BAQHoMklBJ6cUIZVftwQKEWJQlgASAe0ySUF5sBQhOXK3BA0RZVK0ABIB8jJJQf///3////9/DhFn////fwH3MklBHsMUId2EtwQVEWlV0gD9QgAAEgABBQEAAgImJg=="
+     }
+    },
+    "to": "geojson"
+   },
+   "expect": {
+    "contains": [
+     "\"coordinates\":[[6.6323,46.5197,372.4],[6.6327,46.5199,373],[6.6331,46.5203,374.6]]",
+     "\"times\":[\"2024-09-15T06:30:00Z\",\"2024-09-15T06:30:05Z\",\"2024-09-15T06:30:15Z\"]"
+    ]
+   },
+   "source": "FIT built byte by byte in Python from the FIT protocol (header, definition and data messages, CRC-16) and read back with fitparse 1.2: semicircles 555001639 = 46.5197°, altitude (raw/5 - 500) 372.4 m, hr 98, cadence 80, power 150, temperature 18 °C"
+  },
+  {
+   "id": "n-fit-run",
+   "kind": "normal",
+   "title": "sport 1 is running",
+   "args": {
+    "input": {
+     "file": {
+      "name": "run.fit",
+      "base64": "DiBUCGgAAAAuRklUvl9AAAAAAAMAAQABAoQEBIYABAEA6DJJQUEAABQACP0EhgAEhQEEhQIChAMBAgQBAgcChA0BAQHoMklBJ6cUIZVftwQKEWJQlgASAe0ySUF5sBQhOXK3BA0RZVK0ABJCAAASAAEFAQACAXaU"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "<type>running</type>"
+    ],
+    "data": {
+     "sport": "running",
+     "trackPoints": 2
+    }
+   },
+   "source": "FIT profile: sport enum 1 = running (fitparse agrees)"
+  },
+  {
+   "id": "n-tcx",
+   "kind": "normal",
+   "title": "a TCX ride with two laps, watts and cadence",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.tcx",
+      "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<TrainingCenterDatabase xmlns=\"http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2\" xmlns:ns3=\"http://www.garmin.com/xmlschemas/ActivityExtension/v2\"><Activities><Activity Sport=\"Biking\"><Id>2024-09-15T06:30:00Z</Id><Lap StartTime=\"2024-09-15T06:30:00Z\"><Track><Trackpoint><Time>2024-09-15T06:30:00Z</Time><Position><LatitudeDegrees>46.5197</LatitudeDegrees><LongitudeDegrees>6.6323</LongitudeDegrees></Position><AltitudeMeters>372.4</AltitudeMeters><HeartRateBpm><Value>98</Value></HeartRateBpm><Cadence>80</Cadence><Extensions><ns3:TPX><ns3:Watts>150</ns3:Watts></ns3:TPX></Extensions></Trackpoint></Track></Lap><Lap StartTime=\"2024-09-15T06:40:00Z\"><Track><Trackpoint><Time>2024-09-15T06:40:00Z</Time><Position><LatitudeDegrees>46.53</LatitudeDegrees><LongitudeDegrees>6.64</LongitudeDegrees></Position></Trackpoint></Track></Lap></Activity></Activities></TrainingCenterDatabase>"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "<trkpt lat=\"46.5197\" lon=\"6.6323\"><ele>372.4</ele><time>2024-09-15T06:30:00Z</time>",
+     "<gpxtpx:hr>98</gpxtpx:hr><gpxtpx:cad>80</gpxtpx:cad>",
+     "<power>150</power>",
+     "<trkpt lat=\"46.53\" lon=\"6.64\"><time>2024-09-15T06:40:00Z</time></trkpt>"
+    ],
+    "data": {
+     "from": "TCX",
+     "trackPoints": 2,
+     "heartRate": true,
+     "power": true
+    }
+   },
+   "source": "Garmin TCX v2 and ActivityExtension v2 schemas"
+  },
+  {
+   "id": "n-fit-then-stats",
+   "kind": "normal",
+   "title": "the GPX output measured by gpx-track-stats",
+   "args": {
+    "input": {
+     "file": {
+      "name": "le.fit",
+      "base64": "DiBUCJAAAAAuRklUsL1AAAAAAAMAAQABAoQEBIYABAEA6DJJQUEAABQACP0EhgAEhQEEhQIChAMBAgQBAgcChA0BAQHoMklBJ6cUIZVftwQKEWJQlgASAe0ySUF5sBQhOXK3BA0RZVK0ABIB8jJJQf///3////9/DhFn////fwH3MklBHsMUId2EtwQVEWlV0gD9QgAAEgABBQEAAgImJg=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "trackPoints": 3
+    }
+   },
+   "source": "round trip; geographiclib for the distance",
+   "then": {
+    "tool": "gpx-track-stats",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "points": 3,
+      "seconds": 15,
+      "minElevation": 372.4,
+      "maxElevation": 374.6
+     }
+    }
+   }
+  },
+  {
+   "id": "e-big-endian",
+   "kind": "edge",
+   "title": "big-endian FIT records (architecture 1)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "be.fit",
+      "base64": "DiBUCJAAAAAuRklUsL1AAAEAAAMAAQABAoQEBIYABAABQUky6EEAAQAUCP0EhgAEhQEEhQIChAMBAgQBAgcChA0BAQFBSTLoIRSnJwS3X5URCmJQAJYSAUFJMu0hFLB5BLdyORENZVIAtBIBQUky8n////9/////EQ5n////fwFBSTL3IRTDHgS3hN0RFWlVANL9QgABABIBBQEAAgLrbQ=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "<trkpt lat=\"46.5197\" lon=\"6.6323\"><ele>372.4</ele><time>2024-09-15T06:30:00Z</time><extensions><power>150</power><gpxtpx:TrackPointExtension><gpxtpx:atemp>18</gpxtpx:atemp><gpxtpx:hr>98</gpxtpx:hr><gpxtpx:cad>80</gpxtpx:cad></gpxtpx:TrackPointExtension></extensions></trkpt>",
+     "<trkpt lat=\"46.5203\" lon=\"6.6331\"><ele>374.6</ele><time>2024-09-15T06:30:15Z</time>"
+    ],
+    "data": {
+     "trackPoints": 3,
+     "crcOk": true
+    }
+   },
+   "source": "FIT built byte by byte in Python from the FIT protocol (header, definition and data messages, CRC-16) and read back with fitparse 1.2: semicircles 555001639 = 46.5197°, altitude (raw/5 - 500) 372.4 m, hr 98, cadence 80, power 150, temperature 18 °C; FIT protocol: architecture byte 1 = big-endian fields"
+  },
+  {
+   "id": "e-bad-crc",
+   "kind": "edge",
+   "title": "a wrong file CRC is reported, the data still converted",
+   "args": {
+    "input": {
+     "file": {
+      "name": "badcrc.fit",
+      "base64": "DiBUCJAAAAAuRklUsL1AAAAAAAMAAQABAoQEBIYABAEA6DJJQUEAABQACP0EhgAEhQEEhQIChAMBAgQBAgcChA0BAQHoMklBJ6cUIZVftwQKEWJQlgASAe0ySUF5sBQhOXK3BA0RZVK0ABIB8jJJQf///3////9/DhFn////fwH3MklBHsMUId2EtwQVEWlV0gD9QgAAEgABBQEAAgLZ2Q=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "trackPoints": 3,
+     "crcOk": false
+    }
+   },
+   "source": "fitparse: CRC mismatch"
+  },
+  {
+   "id": "e-fixture-cut-80",
+   "kind": "edge",
+   "title": "the sample FIT cut to 80 % is converted as far as it goes",
+   "args": {
+    "input": {
+     "fromFixture": "geo-fit",
+     "truncate": 0.8
+    }
+   },
+   "expect": {
+    "data": {
+     "trackPoints": 2,
+     "truncated": true
+    }
+   },
+   "source": "the cut falls after the third record"
+  },
+  {
+   "id": "b-no-positions",
+   "kind": "breaking",
+   "title": "an indoor ride without GPS",
+   "args": {
+    "input": {
+     "file": {
+      "name": "nopos.fit",
+      "base64": "DiBUCGgAAAAuRklUvl9AAAAAAAMAAQABAoQEBIYABAEA6DJJQUEAABQACP0EhgAEhQEEhQIChAMBAgQBAgcChA0BAQHoMklB////f////3///1r///9/Ae0ySUH///9/////f///W////39CAAASAAEFAQACAtRX"
+     }
+    }
+   },
+   "expect": {
+    "error": "has no positions"
+   }
+  },
+  {
+   "id": "b-cut-early",
+   "kind": "breaking",
+   "title": "cut before the first record",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.fit",
+      "base64": "DiBUCJAAAAAuRklUsL1AAAAAAAMAAQABAoQEBIYABAEA6DJJQUEAABQACP0EhgAEhQEEhQIChAMBAgQB"
+     }
+    }
+   },
+   "expect": {
+    "error": "cut short"
+   }
+  },
+  {
+   "id": "b-text-as-fit",
+   "kind": "breaking",
+   "title": "a text file named .fit",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.fit",
+      "text": "not a fit file at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-random",
+   "kind": "breaking",
+   "title": "random bytes named .fit",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.fit",
+      "random": 2000,
+      "seed": 11
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty-tcx",
+   "kind": "breaking",
+   "title": "a TCX with no activities",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.tcx",
+      "text": "<TrainingCenterDatabase xmlns=\"http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2\"><Activities/></TrainingCenterDatabase>"
+     }
+    }
+   },
+   "expect": {
+    "error": "has no positions"
+   }
+  }
+ ]
+}

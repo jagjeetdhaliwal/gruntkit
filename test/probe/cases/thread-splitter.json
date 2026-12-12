@@ -1,0 +1,185 @@
+{
+ "tool": "thread-splitter",
+ "testedBy": "social tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected posts by hand from the description (limit in code points, numbering included). Long words are broken only when the word alone is too long.",
+ "cases": [
+  {
+   "id": "n-sentences",
+   "kind": "normal",
+   "title": "breaks between sentences and paragraphs",
+   "args": {
+    "input": "First sentence here. Second sentence is a bit longer. Third one.\n\nNew paragraph starts. And ends.",
+    "limit": 40
+   },
+   "expect": {
+    "data": {
+     "count": 4,
+     "posts": [
+      {
+       "text": "First sentence here. 1/4",
+       "length": 24
+      },
+      {
+       "text": "Second sentence is a bit longer. 2/4",
+       "length": 36
+      },
+      {
+       "text": "Third one.\n\nNew paragraph starts. 3/4",
+       "length": 37
+      },
+      {
+       "text": "And ends. 4/4",
+       "length": 13
+      }
+     ]
+    }
+   },
+   "source": "by hand: no post over 40 code points"
+  },
+  {
+   "id": "n-fits",
+   "kind": "normal",
+   "title": "a short text is not numbered",
+   "args": {
+    "input": "short"
+   },
+   "expect": {
+    "text": "short",
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-none",
+   "kind": "normal",
+   "title": "no numbering",
+   "args": {
+    "input": "one. two. three. four.",
+    "limit": 10,
+    "numbering": "none"
+   },
+   "expect": {
+    "data": {
+     "posts": [
+      {
+       "text": "one. two."
+      },
+      {
+       "text": "three."
+      },
+      {
+       "text": "four."
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-long-word",
+   "kind": "edge",
+   "title": "a word longer than the limit is broken",
+   "args": {
+    "input": "Supercalifragilisticexpialidocious word",
+    "limit": 10
+   },
+   "expect": {
+    "data": {
+     "count": 7
+    }
+   },
+   "source": "34 letters in pieces of 6 plus ' n/7'"
+  },
+  {
+   "id": "e-emoji-prefix",
+   "kind": "edge",
+   "title": "emoji count as one code point, prefix numbering",
+   "args": {
+    "input": "😀😀😀😀😀😀😀😀😀😀 😀😀😀😀😀",
+    "limit": 10,
+    "numbering": "prefix"
+   },
+   "expect": {
+    "data": {
+     "posts": [
+      {
+       "text": "1/3 😀😀😀😀😀😀",
+       "length": 10
+      },
+      {
+       "text": "2/3 😀😀😀😀"
+      },
+      {
+       "text": "3/3 😀😀😀😀😀"
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zwj-split",
+   "kind": "edge",
+   "title": "a family emoji is not split in the middle",
+   "args": {
+    "input": "👨‍👩‍👧 👨‍👩‍👧 👨‍👩‍👧 👨‍👩‍👧 👨‍👩‍👧 👨‍👩‍👧 ",
+    "limit": 12,
+    "numbering": "none"
+   },
+   "expect": {
+    "matches": "^(?!.*‍\\n)(?!.*\\n‍)"
+   },
+   "source": "a ZWJ sequence is one grapheme (UAX 29)"
+  },
+  {
+   "id": "e-ten-plus",
+   "kind": "edge",
+   "title": "numbering widths with 12 posts all fit",
+   "args": {
+    "input": "Sentence number 0. Sentence number 1. Sentence number 2. Sentence number 3. Sentence number 4. Sentence number 5. Sentence number 6. Sentence number 7. Sentence number 8. Sentence number 9. Sentence number 10. Sentence number 11.",
+    "limit": 25
+   },
+   "expect": {
+    "matches": "12/12$"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-limit-small",
+   "kind": "breaking",
+   "title": "limit 3",
+   "args": {
+    "input": "a b c",
+    "limit": 3
+   },
+   "expect": {
+    "error": "limit"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "200,000 words at limit 10",
+   "args": {
+    "input": {
+     "repeat": "word ",
+     "times": 200000
+    },
+    "limit": 10
+   },
+   "outcome": "either"
+  }
+ ]
+}

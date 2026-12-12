@@ -1,0 +1,170 @@
+{
+ "tool": "xml-to-csv",
+ "testedBy": "data/xml-lines tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected CSV built with Python csv.writer from the records read with xml.dom.minidom by hand. Open (low): 'the element that repeats most' picks three empty <link/> elements over two <entry> records in an Atom-like feed and returns a CSV of blank lines with no header (e-feed-links); a feed's links usually outnumber its entries. Open (medium): 20,000 nested elements crash the shared XML parser with a stack overflow (b-deep; same as xml-to-json).",
+ "cases": [
+  {
+   "id": "n-orders",
+   "kind": "normal",
+   "title": "attributes, nested children, repeated values joined, quoting",
+   "args": {
+    "input": "<orders><order id=\"1\"><customer><name>Ann</name><city>Oslo</city></customer><item>pen</item><item>ink</item><total>3.50</total></order><order id=\"2\"><customer><name>Bob, Jr.</name></customer><item>pad</item><note>say \"hi\"</note></order><meta>x</meta></orders>"
+   },
+   "expect": {
+    "text": "@id,customer.name,customer.city,item,total,note\n1,Ann,Oslo,pen; ink,3.50,\n2,\"Bob, Jr.\",,pad,,\"say \"\"hi\"\"\"",
+    "data": {
+     "rows": 2,
+     "columns": [
+      "@id",
+      "customer.name",
+      "customer.city",
+      "item",
+      "total",
+      "note"
+     ]
+    }
+   },
+   "source": "description (@name, a.b, '; '); Python csv.writer quoting"
+  },
+  {
+   "id": "n-records",
+   "kind": "normal",
+   "title": "a named record element",
+   "args": {
+    "input": "<orders><order id=\"1\"><customer><name>Ann</name></customer></order><order id=\"2\"/></orders>",
+    "records": "customer"
+   },
+   "expect": {
+    "text": "name\nAnn"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-semicolon",
+   "kind": "normal",
+   "title": "semicolon delimiter",
+   "args": {
+    "input": "<rows><row><x>1</x><y>a;b</y></row><row><x>2</x></row></rows>",
+    "delimiter": ";"
+   },
+   "expect": {
+    "text": "x;y\n1;\"a;b\"\n2;"
+   },
+   "source": "Python csv.writer(delimiter=';')"
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "XML to CSV to XML to CSV",
+   "args": {
+    "input": "<rows><row><a>1 &amp; 2</a><b>x</b></row><row><a>3</a><b>y</b></row></rows>"
+   },
+   "expect": {
+    "text": "a,b\n1 & 2,x\n3,y"
+   },
+   "source": "by hand",
+   "then": {
+    "tool": "csv-to-xml",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "contains": [
+      "<a>1 &amp; 2</a>",
+      "<b>y</b>"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-single-record",
+   "kind": "edge",
+   "title": "one child with text",
+   "args": {
+    "input": "<a><b>1</b></a>"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-unicode-cdata",
+   "kind": "edge",
+   "title": "Unicode and CDATA values",
+   "args": {
+    "input": "<r><p><n>Zürich</n><t><![CDATA[<b>שלום</b>]]></t></p><p><n>東京</n></p></r>"
+   },
+   "expect": {
+    "text": "n,t\nZürich,<b>שלום</b>\n東京,"
+   },
+   "source": "XML 1.0 CDATA sections"
+  },
+  {
+   "id": "e-feed-links",
+   "kind": "edge",
+   "title": "an Atom-like feed with more links than entries",
+   "args": {
+    "input": "<feed><link/><link/><link/><entry><title>T1</title></entry><entry><title>T2</title></entry></feed>"
+   },
+   "expect": {
+    "contains": [
+     "T1",
+     "T2"
+    ]
+   },
+   "source": "the only elements with data are the entries"
+  },
+  {
+   "id": "b-no-repeats",
+   "kind": "breaking",
+   "title": "nothing repeats",
+   "args": {
+    "input": "<a/>"
+   },
+   "expect": {
+    "error": "no repeating elements"
+   }
+  },
+  {
+   "id": "b-bad-xml",
+   "kind": "breaking",
+   "title": "mismatched tags",
+   "args": {
+    "input": "<a><b></a></b>"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-unknown-records",
+   "kind": "breaking",
+   "title": "a record element that is not there",
+   "args": {
+    "input": "<a><b/><b/></a>",
+    "records": "zzz"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "20,000 nested elements",
+   "args": {
+    "input": {
+     "repeat": "<a>",
+     "times": 20000
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-many-rows",
+   "kind": "breaking",
+   "title": "50,000 rows",
+   "args": {
+    "input": {
+     "repeat": "<r><x>1</x></r>",
+     "times": 50000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

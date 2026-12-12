@@ -1,0 +1,153 @@
+{
+ "tool": "reels-safe-zone",
+ "testedBy": "social tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Margins are the tool's own figures (platform guidance varies); checked here: scaling with the size and the box arithmetic. Not asserted: a landscape 1920x1080 video is accepted without a note though the tool is for vertical video, and a box that runs off the frame is only reported against the safe zone.",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "Instagram Reels at 1080x1920",
+   "args": {},
+   "expect": {
+    "data": {
+     "safe": {
+      "x": 65,
+      "y": 270,
+      "width": 950,
+      "height": 980
+     },
+     "inside": null
+    },
+    "files": {
+     "count": 1,
+     "type": "image/svg+xml"
+    }
+   },
+   "source": "tool figures; 1080-65-65 = 950, 1920-270-670 = 980"
+  },
+  {
+   "id": "n-box-over-top",
+   "kind": "normal",
+   "title": "TikTok box crossing the top",
+   "args": {
+    "platform": "tiktok",
+    "box": "100,100,400,200"
+   },
+   "expect": {
+    "data": {
+     "inside": false
+    },
+    "contains": [
+     "crosses the top by 50 px"
+    ]
+   },
+   "source": "150 - 100 = 50"
+  },
+  {
+   "id": "n-box-inside",
+   "kind": "normal",
+   "title": "a box well inside",
+   "args": {
+    "platform": "youtube-shorts",
+    "box": "100,300,500,500"
+   },
+   "expect": {
+    "data": {
+     "inside": true
+    }
+   },
+   "source": "50 <= 100, 600 <= 890, 150 <= 300, 800 <= 1500"
+  },
+  {
+   "id": "e-scaled",
+   "kind": "edge",
+   "title": "720x1280 scales every margin by 2/3",
+   "args": {
+    "width": 720,
+    "height": 1280
+   },
+   "expect": {
+    "data": {
+     "margins": {
+      "top": 180,
+      "right": 43,
+      "bottom": 447,
+      "left": 43
+     }
+    }
+   },
+   "source": "270*2/3 = 180, 65*2/3 = 43.3, 670*2/3 = 446.7"
+  },
+  {
+   "id": "e-several-sides",
+   "kind": "edge",
+   "title": "a box crossing three sides",
+   "args": {
+    "platform": "youtube-shorts",
+    "box": "0,1700,1080,200"
+   },
+   "expect": {
+    "contains": [
+     "bottom by 400 px",
+     "left by 50 px",
+     "right by 190 px"
+    ]
+   },
+   "source": "1900-1500 = 400; 50-0; 1080-890"
+  },
+  {
+   "id": "e-edge-touch",
+   "kind": "edge",
+   "title": "a box exactly on the safe edges is inside",
+   "args": {
+    "box": "65,270,950,980"
+   },
+   "expect": {
+    "data": {
+     "inside": true
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-landscape",
+   "kind": "edge",
+   "title": "a landscape video",
+   "args": {
+    "width": 1920,
+    "height": 1080
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-box",
+   "kind": "breaking",
+   "title": "a box with letters",
+   "args": {
+    "box": "a,b"
+   },
+   "expect": {
+    "error": "four numbers"
+   }
+  },
+  {
+   "id": "b-negative-box",
+   "kind": "breaking",
+   "title": "a box of negative size",
+   "args": {
+    "box": "10,10,-5,-5"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-size",
+   "kind": "breaking",
+   "title": "width 0",
+   "args": {
+    "width": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

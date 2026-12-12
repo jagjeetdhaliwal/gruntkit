@@ -1,0 +1,108 @@
+{
+ "tool": "polyline-codec",
+ "testedBy": "data/maps tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Reference: the Python 'polyline' package (2.x) in a scratch venv. Exact .5 rounding is not asserted: Google's JavaScript (Math.round) and Python (round half away from zero) differ on negative halves. Precisions other than 5 and 6 (e.g. 7) are accepted, which is harmless.",
+ "cases": [
+  {
+   "id": "n-encode-5",
+   "kind": "normal",
+   "title": "encode three points at precision 5",
+   "args": { "input": "48.8584, 2.2945\n48.85837, 2.29448\n40.6892, -74.0445" },
+   "expect": { "text": "_teiHsc_MDBhpzp@r}|pM" },
+   "source": "polyline.encode(points, 5)"
+  },
+  {
+   "id": "n-encode-6",
+   "kind": "normal",
+   "title": "encode the same points at precision 6",
+   "args": { "input": "48.8584, 2.2945\n48.85837, 2.29448\n40.6892, -74.0445", "precision": 6 },
+   "expect": { "text": "_qae|Agm`kCz@f@blrqNfqjrpC" },
+   "source": "polyline.encode(points, 6)"
+  },
+  {
+   "id": "n-decode",
+   "kind": "normal",
+   "title": "decode two points",
+   "args": { "input": "u{~vFvyys@fS]" },
+   "expect": { "text": "40.63179, -8.65708\n40.62855, -8.65693", "data": { "count": 2 } },
+   "source": "polyline.decode('u{~vFvyys@fS]', 5)"
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "encode then decode gives the points back",
+   "args": { "input": "[[37.7749, -122.4194], [37.77493, -122.41942], [37.7749, -122.4194]]" },
+   "expect": { "text": "c|peFf`ejVEBDC" },
+   "source": "polyline.encode",
+   "then": { "args": { "direction": "decode" }, "into": "input", "expect": { "text": "37.7749, -122.4194\n37.77493, -122.41942\n37.7749, -122.4194" } }
+  },
+  {
+   "id": "n-decode-6",
+   "kind": "normal",
+   "title": "decode at precision 6",
+   "args": { "input": "_izlhA~rlgdF", "precision": 6 },
+   "expect": { "text": "38.5, -120.2" },
+   "source": "polyline.decode('_izlhA~rlgdF', 6)"
+  },
+  {
+   "id": "e-extremes",
+   "kind": "edge",
+   "title": "the corners of the map",
+   "args": { "input": "[[90, 180], [-90, -180]]" },
+   "expect": { "text": "_cidP_gsia@~fsia@~ngtcA" },
+   "source": "polyline.encode([(90,180),(-90,-180)], 5)"
+  },
+  {
+   "id": "e-zero-lon",
+   "kind": "edge",
+   "title": "a tiny polyline with a zero longitude",
+   "args": { "input": "U?" },
+   "expect": { "text": "0.00011, 0" },
+   "source": "polyline.encode([(0.00011, 0)], 5) == 'U?'"
+  },
+  {
+   "id": "e-empty-array",
+   "kind": "edge",
+   "title": "an empty JSON array",
+   "args": { "input": "[]" },
+   "outcome": "either"
+  },
+  {
+   "id": "e-question-marks",
+   "kind": "edge",
+   "title": "'??' is a valid polyline for 0, 0",
+   "args": { "input": "??", "direction": "decode" },
+   "expect": { "text": "0, 0" },
+   "source": "'?' is 63, the encoding of 0"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a polyline cut in the middle of a number",
+   "args": { "input": "_p~iF~ps|U_" },
+   "expect": { "error": "ends in the middle" }
+  },
+  {
+   "id": "b-lat-range",
+   "kind": "breaking",
+   "title": "encoding latitude 95",
+   "args": { "input": "[[95, 0]]" },
+   "expect": { "error": "not a valid latitude" }
+  },
+  {
+   "id": "b-endless-chunk",
+   "kind": "breaking",
+   "title": "continuation characters with no end",
+   "args": { "input": { "repeat": "~", "times": 5000 }, "direction": "decode" },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "100,000 zero points",
+   "args": { "input": { "repeat": "??", "times": 100000 } },
+   "outcome": "ok"
+  }
+ ]
+}

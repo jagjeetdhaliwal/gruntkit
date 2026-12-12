@@ -1,0 +1,255 @@
+{
+ "tool": "name-splitter",
+ "testedBy": "data/contacts tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Splits worked by hand following the conventions of the Python nameparser package (the pip package of that name in the scratch venv turned out to be a different project, so it could not be run). Open (low): 'Mr. & Mrs. John Smith' gives first name '&' and middle 'Mrs. John' (e-couple). Not asserted: '李小龙' becomes a first name only (no family-name-first handling).",
+ "cases": [
+  {
+   "id": "n-mlk",
+   "kind": "normal",
+   "title": "title, middle name and suffix",
+   "args": {
+    "input": "Dr. Martin Luther King Jr."
+   },
+   "expect": {
+    "text": "Full Name,Title,First Name,Middle Name,Last Name,Suffix,Nickname\nDr. Martin Luther King Jr.,Dr.,Martin,Luther,King,Jr.,",
+    "data": {
+     "rows": 1
+    }
+   },
+   "source": "by hand; the same split as the Python nameparser package's documented example"
+  },
+  {
+   "id": "n-last-first-particle",
+   "kind": "normal",
+   "title": "'Last, First' with a particle",
+   "args": {
+    "input": "van der Berg, Jan"
+   },
+   "expect": {
+    "data": {
+     "names": [
+      {
+       "title": "",
+       "first": "Jan",
+       "middle": "",
+       "last": "van der Berg",
+       "suffix": "",
+       "nickname": ""
+      }
+     ]
+    }
+   },
+   "source": "description: Last, First and van der"
+  },
+  {
+   "id": "n-de-la",
+   "kind": "normal",
+   "title": "de la in the surname",
+   "args": {
+    "input": "María de la Cruz"
+   },
+   "expect": {
+    "data": {
+     "names": [
+      {
+       "title": "",
+       "first": "María",
+       "middle": "",
+       "last": "de la Cruz",
+       "suffix": "",
+       "nickname": ""
+      }
+     ]
+    }
+   },
+   "source": "description: de la"
+  },
+  {
+   "id": "n-nickname-suffix",
+   "kind": "normal",
+   "title": "a quoted nickname and a roman-numeral suffix",
+   "args": {
+    "input": "Robert \"Bob\" Smith III"
+   },
+   "expect": {
+    "contains": [
+     "\"Robert \"\"Bob\"\" Smith III\",,Robert,,Smith,III,Bob"
+    ]
+   },
+   "source": "description: nicknames; CSV quoting per RFC 4180"
+  },
+  {
+   "id": "n-csv-column",
+   "kind": "normal",
+   "title": "a CSV column split into new columns after the others",
+   "args": {
+    "input": "id,full name,email\n1,\"Smith, John\",j@x.com\n2,Ana de la Vega,a@x.com\n",
+    "column": "full name"
+   },
+   "expect": {
+    "text": "id,full name,email,Title,First Name,Middle Name,Last Name,Suffix,Nickname\n1,\"Smith, John\",j@x.com,,John,,Smith,,\n2,Ana de la Vega,a@x.com,,Ana,,de la Vega,,"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-mononym",
+   "kind": "edge",
+   "title": "a single name",
+   "args": {
+    "input": "Madonna"
+   },
+   "expect": {
+    "data": {
+     "names": [
+      {
+       "title": "",
+       "first": "Madonna",
+       "middle": "",
+       "last": "",
+       "suffix": "",
+       "nickname": ""
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-two-titles-spaces",
+   "kind": "edge",
+   "title": "two titles and extra spaces",
+   "args": {
+    "input": "  Prof.   Dr.  Hans   Müller  "
+   },
+   "expect": {
+    "data": {
+     "names": [
+      {
+       "title": "Prof. Dr.",
+       "first": "Hans",
+       "middle": "",
+       "last": "Müller",
+       "suffix": "",
+       "nickname": ""
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-last-first-suffix",
+   "kind": "edge",
+   "title": "'Last, First Middle, Jr.'",
+   "args": {
+    "input": "King, Martin Luther, Jr."
+   },
+   "expect": {
+    "data": {
+     "names": [
+      {
+       "title": "",
+       "first": "Martin",
+       "middle": "Luther",
+       "last": "King",
+       "suffix": "Jr.",
+       "nickname": ""
+      }
+     ]
+    }
+   },
+   "source": "the comma form used by nameparser and library catalogues"
+  },
+  {
+   "id": "e-initials",
+   "kind": "edge",
+   "title": "initials",
+   "args": {
+    "input": "J. R. R. Tolkien"
+   },
+   "expect": {
+    "data": {
+     "names": [
+      {
+       "title": "",
+       "first": "J.",
+       "middle": "R. R.",
+       "last": "Tolkien",
+       "suffix": "",
+       "nickname": ""
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-couple",
+   "kind": "edge",
+   "title": "'Mr. & Mrs. John Smith'",
+   "args": {
+    "input": "Mr. & Mrs. John Smith"
+   },
+   "expect": {
+    "data": {
+     "names": [
+      {
+       "title": "Mr. & Mrs.",
+       "first": "John",
+       "middle": "",
+       "last": "Smith",
+       "suffix": "",
+       "nickname": ""
+      }
+     ]
+    }
+   },
+   "source": "nameparser joins titles around a conjunction ('Mr. and Mrs.'); '&' is not a first name"
+  },
+  {
+   "id": "e-cjk",
+   "kind": "edge",
+   "title": "a Chinese name without spaces",
+   "args": {
+    "input": "李小龙"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "at least one name"
+   }
+  },
+  {
+   "id": "b-no-column",
+   "kind": "breaking",
+   "title": "a column that does not exist",
+   "args": {
+    "input": "id,full name\n1,A B\n",
+    "column": "nope"
+   },
+   "expect": {
+    "error": "No column named \"nope\""
+   }
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "one 100,000-word name",
+   "args": {
+    "input": {
+     "repeat": "van ",
+     "times": 100000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

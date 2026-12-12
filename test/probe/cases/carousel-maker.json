@@ -1,0 +1,191 @@
+{
+ "tool": "carousel-maker",
+ "testedBy": "social tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "PNG pixels read with Pillow; the PDF checked with pdftotext -bbox (all words of a long slide stay above the page bottom). Low: emoji and non-Latin text are refused with a message about built-in PDF fonts even when the output is PNG; the description does not mention the limit.",
+ "cases": [
+  {
+   "id": "n-pdf",
+   "kind": "normal",
+   "title": "three slides to a PDF",
+   "args": {
+    "input": "Why tests matter\nThey catch bugs early.\n\n---\n\nStep 2\nWrite the test first.\n\nLast slide\nThanks!",
+    "handle": "@me"
+   },
+   "expect": {
+    "data": {
+     "pages": 3
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf"
+    }
+   },
+   "source": "blank line and --- both separate slides"
+  },
+  {
+   "id": "n-png",
+   "kind": "normal",
+   "title": "square PNG slides with a background",
+   "args": {
+    "input": "One\n\nTwo\n\nThree",
+    "format": "png",
+    "size": "square",
+    "background": "#ff0000",
+    "numbers": false
+   },
+   "expect": {
+    "files": {
+     "count": 3,
+     "type": "image/png",
+     "image": {
+      "width": 1080,
+      "height": 1080
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1070,
+       "y": 1070,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Pillow"
+  },
+  {
+   "id": "n-accent",
+   "kind": "normal",
+   "title": "the heading bar has the accent colour",
+   "args": {
+    "input": "One",
+    "format": "png",
+    "accent": "#00ff00"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 1080,
+      "height": 1350
+     },
+     "pixels": [
+      {
+       "x": 130,
+       "y": 100,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "bar at x 96-176, y 96-106 (from the returned SVG)"
+  },
+  {
+   "id": "e-long-slide",
+   "kind": "edge",
+   "title": "a 400-word slide still makes one page",
+   "args": {
+    "input": "A\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word "
+   },
+   "expect": {
+    "data": {
+     "pages": 1
+    }
+   },
+   "source": "pdftotext finds all 400 words inside the page"
+  },
+  {
+   "id": "e-latin1",
+   "kind": "edge",
+   "title": "accented Latin text",
+   "args": {
+    "input": "Café\nÜber naïve façade – “quotes”",
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "all in Windows-1252"
+  },
+  {
+   "id": "e-emoji-png",
+   "kind": "edge",
+   "title": "an emoji in a PNG carousel",
+   "args": {
+    "input": "Thanks 😀",
+    "format": "png"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-twenty",
+   "kind": "edge",
+   "title": "exactly 20 slides",
+   "args": {
+    "input": "S0\n\nS1\n\nS2\n\nS3\n\nS4\n\nS5\n\nS6\n\nS7\n\nS8\n\nS9\n\nS10\n\nS11\n\nS12\n\nS13\n\nS14\n\nS15\n\nS16\n\nS17\n\nS18\n\nS19",
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 20
+    }
+   },
+   "source": "the stated maximum"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no slides",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "at least one slide"
+   }
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "an unreadable colour",
+   "args": {
+    "input": "x",
+    "background": "nope"
+   },
+   "expect": {
+    "error": "Cannot read background"
+   }
+  },
+  {
+   "id": "b-too-many",
+   "kind": "breaking",
+   "title": "60 slides",
+   "args": {
+    "input": "S0\n\nS1\n\nS2\n\nS3\n\nS4\n\nS5\n\nS6\n\nS7\n\nS8\n\nS9\n\nS10\n\nS11\n\nS12\n\nS13\n\nS14\n\nS15\n\nS16\n\nS17\n\nS18\n\nS19\n\nS20\n\nS21\n\nS22\n\nS23\n\nS24\n\nS25\n\nS26\n\nS27\n\nS28\n\nS29\n\nS30\n\nS31\n\nS32\n\nS33\n\nS34\n\nS35\n\nS36\n\nS37\n\nS38\n\nS39\n\nS40\n\nS41\n\nS42\n\nS43\n\nS44\n\nS45\n\nS46\n\nS47\n\nS48\n\nS49\n\nS50\n\nS51\n\nS52\n\nS53\n\nS54\n\nS55\n\nS56\n\nS57\n\nS58\n\nS59"
+   },
+   "expect": {
+    "error": "at most 20"
+   }
+  }
+ ]
+}

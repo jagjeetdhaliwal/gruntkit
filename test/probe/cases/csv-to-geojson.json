@@ -1,0 +1,211 @@
+{
+ "tool": "csv-to-geojson",
+ "testedBy": "data/maps tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected texts built with Python json/csv. Open (low): a semicolon CSV with decimal commas (51,5007 - what Excel writes in most of Europe) has every row skipped as not a number, so the result is an empty collection (e-decimal-comma); skippedRows does list them, but no message says why. GeoJSON to CSV joins object properties as JSON text, which is reasonable.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "lat and lon columns, numbers typed",
+   "args": {
+    "input": "name,lat,lon,height\nBig Ben,51.5007,-0.1246,96\nEiffel Tower,48.8584,2.2945,330\n"
+   },
+   "expect": {
+    "text": "{\"type\":\"FeatureCollection\",\"features\":[\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[-0.1246,51.5007]},\"properties\":{\"name\":\"Big Ben\",\"height\":96}},\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[2.2945,48.8584]},\"properties\":{\"name\":\"Eiffel Tower\",\"height\":330}}\n]}\n",
+    "data": {
+     "features": 2,
+     "skippedRows": []
+    }
+   },
+   "source": "RFC 7946 3.1.1 (longitude first); built with Python json"
+  },
+  {
+   "id": "n-xy",
+   "kind": "normal",
+   "title": "X and Y headers are found",
+   "args": {
+    "input": "place,Y,X\nA,10.5,20.25\n"
+   },
+   "expect": {
+    "text": "{\"type\":\"FeatureCollection\",\"features\":[\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[20.25,10.5]},\"properties\":{\"place\":\"A\"}}\n]}\n",
+    "data": {
+     "columns": {
+      "lat": "Y",
+      "lon": "X"
+     }
+    }
+   },
+   "source": "description: lat, latitude or y; lon, lng, long, longitude or x"
+  },
+  {
+   "id": "n-wkt",
+   "kind": "normal",
+   "title": "a WKT column",
+   "args": {
+    "input": "name,wkt\nA,POINT (1 2)\nB,\"LINESTRING (0 0, 1 1)\"\n"
+   },
+   "expect": {
+    "text": "{\"type\":\"FeatureCollection\",\"features\":[\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[1,2]},\"properties\":{\"name\":\"A\"}},\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[0,0],[1,1]]},\"properties\":{\"name\":\"B\"}}\n]}\n"
+   },
+   "source": "OGC WKT; shapely agrees"
+  },
+  {
+   "id": "n-geojson-to-csv",
+   "kind": "normal",
+   "title": "GeoJSON points to CSV with quoting and a missing property",
+   "args": {
+    "input": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[1,2]},\"properties\":{\"a\":\"x,\\\"y\\\"\"}},{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[3,4]},\"properties\":{\"z\":5}}]}"
+   },
+   "expect": {
+    "text": "latitude,longitude,a,z\n2,1,\"x,\"\"y\"\"\",\n4,3,,5",
+    "data": {
+     "rows": 2
+    }
+   },
+   "source": "Python csv.writer (RFC 4180 quoting)"
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "CSV to GeoJSON and back",
+   "args": {
+    "input": "name,lat,lon\nA,1.5,2.5\nB,-3,4\n"
+   },
+   "expect": {
+    "data": {
+     "features": 2
+    }
+   },
+   "source": "round trip",
+   "then": {
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "latitude,longitude,name\n1.5,2.5,A\n-3,4,B"
+    }
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "a quoted comma and right-to-left text",
+   "args": {
+    "input": "name,lat,lon\n\"Zürich, CH\",47.3769,8.5417\nשלום,31.7683,35.2137\n"
+   },
+   "expect": {
+    "text": "{\"type\":\"FeatureCollection\",\"features\":[\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[8.5417,47.3769]},\"properties\":{\"name\":\"Zürich, CH\"}},\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[35.2137,31.7683]},\"properties\":{\"name\":\"שלום\"}}\n]}\n"
+   },
+   "source": "Python csv + json"
+  },
+  {
+   "id": "e-out-of-range",
+   "kind": "edge",
+   "title": "rows out of range or not numbers are skipped and listed",
+   "args": {
+    "input": "n,lat,lon\nA,95,10\nB,10,200\nC,abc,1\nD,1,1\n"
+   },
+   "expect": {
+    "data": {
+     "features": 1,
+     "skippedRows": [
+      2,
+      3,
+      4
+     ]
+    }
+   },
+   "source": "latitude ±90, longitude ±180; row numbers count the header as row 1"
+  },
+  {
+   "id": "e-header-only",
+   "kind": "edge",
+   "title": "a header and no rows",
+   "args": {
+    "input": "lat,lon\n"
+   },
+   "expect": {
+    "data": {
+     "features": 0
+    }
+   },
+   "source": "empty collection is valid (RFC 7946 3.3)"
+  },
+  {
+   "id": "e-named-columns",
+   "kind": "edge",
+   "title": "named columns; a leading-zero code stays text",
+   "args": {
+    "input": "n,pos_lat,pos_lon,zip\nA,1,2,00123\n",
+    "latColumn": "pos_lat",
+    "lonColumn": "pos_lon"
+   },
+   "expect": {
+    "text": "{\"type\":\"FeatureCollection\",\"features\":[\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[2,1]},\"properties\":{\"n\":\"A\",\"zip\":\"00123\"}}\n]}\n"
+   },
+   "source": "a code with a leading zero is not a number"
+  },
+  {
+   "id": "e-tab",
+   "kind": "edge",
+   "title": "tab-separated",
+   "args": {
+    "input": "name\tlat\tlon\nA\t1\t2\n",
+    "delimiter": "\\t"
+   },
+   "expect": {
+    "text": "{\"type\":\"FeatureCollection\",\"features\":[\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[2,1]},\"properties\":{\"name\":\"A\"}}\n]}\n"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-decimal-comma",
+   "kind": "edge",
+   "title": "semicolon CSV with decimal commas (European Excel export)",
+   "args": {
+    "input": "id;Latitude;Longitude\n1;51,5007;-0,1246\n",
+    "delimiter": ";"
+   },
+   "expect": {
+    "data": {
+     "features": 1
+    }
+   },
+   "source": "European Excel writes decimal commas exactly when it uses ; as the separator; the only row is skipped silently"
+  },
+  {
+   "id": "b-no-columns",
+   "kind": "breaking",
+   "title": "no coordinate columns",
+   "args": {
+    "input": "name,city\nA,B"
+   },
+   "expect": {
+    "error": "No latitude and longitude columns"
+   }
+  },
+  {
+   "id": "b-bad-json",
+   "kind": "breaking",
+   "title": "broken GeoJSON",
+   "args": {
+    "input": "{\"type\":\"FeatureCollection\",\"features\":["
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "60,000 rows",
+   "args": {
+    "input": {
+     "repeat": "1.5,2.5\n",
+     "times": 60000
+    },
+    "latColumn": "1.5",
+    "lonColumn": "2.5"
+   },
+   "outcome": "either"
+  }
+ ]
+}

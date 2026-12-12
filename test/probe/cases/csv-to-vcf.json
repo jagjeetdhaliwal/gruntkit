@@ -1,0 +1,199 @@
+{
+ "tool": "csv-to-vcf",
+ "testedBy": "data/contacts tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Outputs parsed independently with the Python vobject package (0.9): names, ORG, NOTE escapes and TEL/EMAIL values read back as written. Not asserted: Google's '* ' (preferred) mark on an e-mail type is dropped rather than written as PREF.",
+ "cases": [
+  {
+   "id": "n-v30",
+   "kind": "normal",
+   "title": "plain headings to vCard 3.0, with escaping and an unknown column listed",
+   "args": {
+    "input": "First Name,Last Name,Email,Mobile,Company,Job Title,Address,City,Birthday,Notes,Shoe Size\nJosé,O'Brien,jose@example.com,+1 555 0100,\"Acme, Inc.\",CTO,1 Main St,Springfield,1980-02-29,\"Likes; commas, and\nnewlines\",42\n"
+   },
+   "expect": {
+    "text": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:O'Brien;José;;;\r\nFN:José O'Brien\r\nORG:Acme\\, Inc.\r\nTITLE:CTO\r\nEMAIL;TYPE=INTERNET:jose@example.com\r\nTEL;TYPE=CELL:+1 555 0100\r\nADR:;;1 Main St;Springfield;;;\r\nBDAY:1980-02-29\r\nNOTE:Likes\\; commas\\, and\\nnewlines\r\nEND:VCARD\r\n",
+    "data": {
+     "contacts": 1,
+     "version": "3.0",
+     "ignoredColumns": [
+      "Shoe Size"
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "text/vcard"
+    }
+   },
+   "source": "RFC 2426 (vCard 3.0) N/ADR structure and 5.8.4 TEXT escaping; vobject reads back NOTE 'Likes; commas, and\\nnewlines'"
+  },
+  {
+   "id": "n-v40",
+   "kind": "normal",
+   "title": "vCard 4.0",
+   "args": {
+    "input": "Name,Email,Phone\nZoë Ångström,zoe@example.com,+46 8 123 456\n",
+    "version": "4.0"
+   },
+   "expect": {
+    "text": "BEGIN:VCARD\r\nVERSION:4.0\r\nN:Ångström;Zoë;;;\r\nFN:Zoë Ångström\r\nEMAIL:zoe@example.com\r\nTEL:+46 8 123 456\r\nEND:VCARD\r\n"
+   },
+   "source": "RFC 6350"
+  },
+  {
+   "id": "n-v21-qp",
+   "kind": "normal",
+   "title": "vCard 2.1 with quoted-printable UTF-8",
+   "args": {
+    "input": "Name,Email,Phone\nZoë Ångström,zoe@example.com,+46 8 123 456\n",
+    "version": "2.1"
+   },
+   "expect": {
+    "contains": [
+     "N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=C3=85ngstr=C3=B6m;Zo=C3=AB;;;\r\n",
+     "FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Zo=C3=AB =C3=85ngstr=C3=B6m\r\n"
+    ]
+   },
+   "source": "Python quopri.encodestring('Ångström'.encode()) = =C3=85ngstr=C3=B6m"
+  },
+  {
+   "id": "n-google-export",
+   "kind": "normal",
+   "title": "Google Contacts export headings with typed e-mail and phones",
+   "args": {
+    "input": "Given Name,Family Name,E-mail 1 - Type,E-mail 1 - Value,Phone 1 - Type,Phone 1 - Value,Phone 2 - Type,Phone 2 - Value\nAna,Lopez,* Work,ana@work.com,Mobile,+34 600 000 000,Home,+34 900 000 000\n"
+   },
+   "expect": {
+    "contains": [
+     "N:Lopez;Ana;;;\r\n",
+     "EMAIL;TYPE=INTERNET,WORK:ana@work.com\r\n",
+     "TEL;TYPE=CELL:+34 600 000 000\r\n",
+     "TEL;TYPE=HOME:+34 900 000 000\r\n"
+    ]
+   },
+   "source": "Google Contacts CSV export format"
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "CSV to vCard and back with vcf-to-csv",
+   "args": {
+    "input": "First Name,Last Name,Email,Mobile,Company,Job Title,Address,City,Birthday,Notes,Shoe Size\nJosé,O'Brien,jose@example.com,+1 555 0100,\"Acme, Inc.\",CTO,1 Main St,Springfield,1980-02-29,\"Likes; commas, and\nnewlines\",42\n"
+   },
+   "expect": {
+    "data": {
+     "contacts": 1
+    }
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "vcf-to-csv",
+    "args": {
+     "layout": "simple"
+    },
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "contains": [
+      "José O'Brien,José,O'Brien,\"Acme, Inc.\",CTO,jose@example.com,+1 555 0100 (Mobile)",
+      "1980-02-29,\"Likes; commas, and\nnewlines\""
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-semicolon",
+   "kind": "edge",
+   "title": "semicolon-separated with an apostrophe and an empty row",
+   "args": {
+    "input": "Name;Email\nD'Arcy;d@x.com\n;\n",
+    "delimiter": ";"
+   },
+   "expect": {
+    "data": {
+     "contacts": 1
+    },
+    "contains": [
+     "FN:D'Arcy\r\n"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-only-phone",
+   "kind": "edge",
+   "title": "a row with only a phone",
+   "args": {
+    "input": "Name,Phone\n,+1 202 555 0123\n"
+   },
+   "expect": {
+    "data": {
+     "contacts": 1
+    },
+    "contains": [
+     "TEL:+1 202 555 0123"
+    ]
+   },
+   "source": "description: name, organisation, email or phone is enough"
+  },
+  {
+   "id": "e-cjk-v21",
+   "kind": "edge",
+   "title": "CJK name in vCard 2.1",
+   "args": {
+    "input": "Last Name,First Name\n李,小龙\n",
+    "version": "2.1"
+   },
+   "expect": {
+    "contains": [
+     "=E6=9D=8E;=E5=B0=8F=E9=BE=99"
+    ]
+   },
+   "source": "UTF-8 bytes of 李 = E6 9D 8E, 小龙 = E5 B0 8F E9 BE 99"
+  },
+  {
+   "id": "b-no-contacts",
+   "kind": "breaking",
+   "title": "no usable rows",
+   "args": {
+    "input": "Name\n\n"
+   },
+   "expect": {
+    "error": "no contacts to write"
+   }
+  },
+  {
+   "id": "b-unknown-headings",
+   "kind": "breaking",
+   "title": "no known headings",
+   "args": {
+    "input": "Foo,Bar\n1,2\n"
+   },
+   "expect": {
+    "error": "None of the column headings"
+   }
+  },
+  {
+   "id": "b-bad-version",
+   "kind": "breaking",
+   "title": "version 5.0",
+   "args": {
+    "input": "Name\nA\n",
+    "version": "5.0"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-many",
+   "kind": "breaking",
+   "title": "30,000 rows",
+   "args": {
+    "input": {
+     "repeat": "Name\n",
+     "times": 30000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

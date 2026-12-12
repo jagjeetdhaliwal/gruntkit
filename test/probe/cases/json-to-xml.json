@@ -1,0 +1,181 @@
+{
+ "tool": "json-to-xml",
+ "testedBy": "data/xml-lines tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected XML written by hand from the description's @/#text convention, matching xmltodict.unparse apart from pretty-printing. Open (medium): keys that are valid XML names are refused: Unicode names such as \"Straße\" or \"名前\" (XML 1.0 NameStartChar allows them; e-unicode-key), and prefixed attribute names such as \"@xml:lang\" or \"@xmlns:dc\" (e-prefixed-attr) - although prefixed element names like \"dc:creator\" are accepted and xml-to-json itself produces \"@xmlns:dc\" keys, so namespaced XML cannot make the round trip. Open (low): a control character (U+0001) is written raw into the XML, which makes the output not well-formed (e-control-char; XML 1.0 Char production). Not asserted: nested arrays [[1,2],[3]] are flattened into three sibling elements; {\"a\":[]} is refused with 'must be an object with one key', which it is.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "attributes, escaping, repeated elements, numbers, booleans and null",
+   "args": {
+    "input": "{\"r\":{\"@id\":\"1\",\"title\":\"A & B <c>\",\"tag\":[\"a\",\"b\"],\"price\":7.5,\"ok\":true,\"none\":null}}"
+   },
+   "expect": {
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r id=\"1\">\n  <title>A &amp; B &lt;c&gt;</title>\n  <tag>a</tag>\n  <tag>b</tag>\n  <price>7.5</price>\n  <ok>true</ok>\n  <none/>\n</r>"
+   },
+   "source": "by hand; XML 1.0 escaping"
+  },
+  {
+   "id": "n-root-name",
+   "kind": "normal",
+   "title": "an array wrapped in a named root",
+   "args": {
+    "input": "[1,2,3]",
+    "rootName": "nums"
+   },
+   "expect": {
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nums>\n  <item>1</item>\n  <item>2</item>\n  <item>3</item>\n</nums>"
+   },
+   "source": "description: root name wraps the JSON"
+  },
+  {
+   "id": "n-attr-escape",
+   "kind": "normal",
+   "title": "quotes, < and & in an attribute, with #text",
+   "args": {
+    "input": "{\"a\":{\"@x\":\"q\\\"'<&\",\"#text\":\"t\"}}"
+   },
+   "expect": {
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<a x=\"q&quot;'&lt;&amp;\">t</a>"
+   },
+   "source": "XML 1.0 AttValue: \" < & must be escaped inside double quotes"
+  },
+  {
+   "id": "n-prefixed-element",
+   "kind": "normal",
+   "title": "a prefixed element name",
+   "args": {
+    "input": "{\"r\":{\"dc:creator\":\"X\"}}"
+   },
+   "expect": {
+    "contains": [
+     "<dc:creator>X</dc:creator>"
+    ]
+   },
+   "source": "XML 1.0 Name allows ':'"
+  },
+  {
+   "id": "e-empty-object",
+   "kind": "edge",
+   "title": "an empty object is an empty element",
+   "args": {
+    "input": "{\"a\":{}}"
+   },
+   "expect": {
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<a/>"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unicode-key",
+   "kind": "edge",
+   "title": "Unicode key names",
+   "args": {
+    "input": "{\"Straße\":{\"名前\":\"x\"}}"
+   },
+   "expect": {
+    "contains": [
+     "<Straße>",
+     "<名前>x</名前>"
+    ]
+   },
+   "source": "XML 1.0 (5th ed.) NameStartChar: [#xC0-#xD6] | [#xD8-#xF6] | ... | [#x3001-#xD7FF]"
+  },
+  {
+   "id": "e-prefixed-attr",
+   "kind": "edge",
+   "title": "xml:lang as an attribute",
+   "args": {
+    "input": "{\"r\":{\"@xml:lang\":\"en\",\"#text\":\"hi\"}}"
+   },
+   "expect": {
+    "contains": [
+     "<r xml:lang=\"en\">hi</r>"
+    ]
+   },
+   "source": "XML 1.0 2.12 defines xml:lang"
+  },
+  {
+   "id": "e-control-char",
+   "kind": "edge",
+   "title": "a control character cannot go into XML 1.0",
+   "args": {
+    "input": "{\"a\":\"\\u0001ctl\"}"
+   },
+   "outcome": "refused",
+   "source": "XML 1.0 Char production excludes #x1-#x8; the output would not be well-formed"
+  },
+  {
+   "id": "e-custom-keys",
+   "kind": "edge",
+   "title": "custom attribute prefix and text key",
+   "args": {
+    "input": "{\"a\":{\"_x\":\"1\",\"$t\":\"text\"}}",
+    "attributePrefix": "_",
+    "textKey": "$t"
+   },
+   "expect": {
+    "contains": [
+     "<a x=\"1\">text</a>"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-digit-key",
+   "kind": "breaking",
+   "title": "a key starting with a digit",
+   "args": {
+    "input": "{\"1bad\":1}"
+   },
+   "expect": {
+    "error": "cannot be an XML element or attribute name"
+   }
+  },
+  {
+   "id": "b-space-key",
+   "kind": "breaking",
+   "title": "a key with a space",
+   "args": {
+    "input": "{\"a b\":1}"
+   },
+   "expect": {
+    "error": "cannot be an XML element or attribute name"
+   }
+  },
+  {
+   "id": "b-two-keys",
+   "kind": "breaking",
+   "title": "two top-level keys and no root name",
+   "args": {
+    "input": "{\"a\":1,\"b\":2}"
+   },
+   "expect": {
+    "error": "one key"
+   }
+  },
+  {
+   "id": "b-not-json",
+   "kind": "breaking",
+   "title": "not JSON",
+   "args": {
+    "input": "{a:1"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "5,000 nested arrays",
+   "args": {
+    "input": {
+     "repeat": "[",
+     "times": 5000
+    },
+    "rootName": "r"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

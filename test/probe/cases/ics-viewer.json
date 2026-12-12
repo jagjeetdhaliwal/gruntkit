@@ -1,0 +1,209 @@
+{
+ "tool": "ics-viewer",
+ "testedBy": "data/contacts tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Input calendars written by hand to RFC 5545 and parsed independently with the Python icalendar package; zone conversions with Python zoneinfo. Open (high for ics-to-csv, medium for ics-viewer): an Outlook invitation whose TZID is a Windows zone name defined by its own VTIMEZONE ('W. Europe Standard Time') is never converted - asked for UTC or Europe/London, the tool still prints 14:00 (the source wall-clock time); in the google/outlook layouts, which have no zone column, that is a wrong time given confidently (13:00 BST expected). Not asserted: EXDATE exceptions are not mentioned in the repeat description.",
+ "cases": [
+  {
+   "id": "n-invite",
+   "kind": "normal",
+   "title": "an invitation with organiser, attendees, a weekly rule and escaped text",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nMETHOD:REQUEST\r\nBEGIN:VTIMEZONE\r\nTZID:America/New_York\r\nBEGIN:DAYLIGHT\r\nTZOFFSETFROM:-0500\r\nTZOFFSETTO:-0400\r\nDTSTART:20070311T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU\r\nTZNAME:EDT\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\nDTSTART:20071104T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU\r\nTZNAME:EST\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\nUID:abc-1@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;TZID=America/New_York:20250310T090000\r\nDTEND;TZID=America/New_York:20250310T100000\r\nSUMMARY:Planning\\, Q2\r\nLOCATION:Conf Room A\\; 3rd floor\r\nDESCRIPTION:Agenda:\\n1. Budget\\n2. Hiring\r\nORGANIZER;CN=Ana Lopez:mailto:ana@example.com\r\nATTENDEE;CN=Bob Smith;PARTSTAT=ACCEPTED;ROLE=REQ-PARTICIPANT:mailto:bob@example.com\r\nATTENDEE;CN=\"Chen, Wei\";PARTSTAT=NEEDS-ACTION:mailto:wei@example.com\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=6\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:abc-2@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;VALUE=DATE:20250704\r\nDTEND;VALUE=DATE:20250705\r\nSUMMARY:Independence Day\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:abc-3@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART:20251231T230000Z\r\nDTEND:20260101T010000Z\r\nSUMMARY:Ver\r\n  y long folded title\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+   },
+   "expect": {
+    "contains": [
+     "An invitation (METHOD:REQUEST)",
+     "3 events",
+     "Planning, Q2\n  When: Mon 10 Mar 2025 09:00–10:00 (America/New_York)",
+     "Repeats: every week on Monday and Wednesday, 6 times",
+     "Where: Conf Room A; 3rd floor",
+     "Organiser: Ana Lopez <ana@example.com>",
+     "Attendees: Bob Smith <bob@example.com>; Chen, Wei <wei@example.com>",
+     "1. Budget"
+    ],
+    "data": {
+     "method": "REQUEST"
+    }
+   },
+   "source": "RFC 5545 (TEXT escaping 3.3.11, quoted CN parameter 3.2, RRULE 3.3.10); parsed independently with the Python icalendar package"
+  },
+  {
+   "id": "n-convert-zone",
+   "kind": "normal",
+   "title": "times shown in another zone",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nMETHOD:REQUEST\r\nBEGIN:VTIMEZONE\r\nTZID:America/New_York\r\nBEGIN:DAYLIGHT\r\nTZOFFSETFROM:-0500\r\nTZOFFSETTO:-0400\r\nDTSTART:20070311T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU\r\nTZNAME:EDT\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\nDTSTART:20071104T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU\r\nTZNAME:EST\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\nUID:abc-1@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;TZID=America/New_York:20250310T090000\r\nDTEND;TZID=America/New_York:20250310T100000\r\nSUMMARY:Planning\\, Q2\r\nLOCATION:Conf Room A\\; 3rd floor\r\nDESCRIPTION:Agenda:\\n1. Budget\\n2. Hiring\r\nORGANIZER;CN=Ana Lopez:mailto:ana@example.com\r\nATTENDEE;CN=Bob Smith;PARTSTAT=ACCEPTED;ROLE=REQ-PARTICIPANT:mailto:bob@example.com\r\nATTENDEE;CN=\"Chen, Wei\";PARTSTAT=NEEDS-ACTION:mailto:wei@example.com\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=6\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:abc-2@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;VALUE=DATE:20250704\r\nDTEND;VALUE=DATE:20250705\r\nSUMMARY:Independence Day\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:abc-3@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART:20251231T230000Z\r\nDTEND:20260101T010000Z\r\nSUMMARY:Ver\r\n  y long folded title\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+    "timezone": "Europe/London"
+   },
+   "expect": {
+    "contains": [
+     "When: Mon 10 Mar 2025 13:00–14:00 (Europe/London)",
+     "When: Wed 31 Dec 2025 23:00–Thu 1 Jan 2026 01:00 (Europe/London)"
+    ]
+   },
+   "source": "Python zoneinfo: 09:00 EDT (DST began 9 March 2025) = 13:00Z = 13:00 GMT"
+  },
+  {
+   "id": "n-all-day",
+   "kind": "normal",
+   "title": "an all-day event with an exclusive DTEND",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nMETHOD:REQUEST\r\nBEGIN:VTIMEZONE\r\nTZID:America/New_York\r\nBEGIN:DAYLIGHT\r\nTZOFFSETFROM:-0500\r\nTZOFFSETTO:-0400\r\nDTSTART:20070311T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU\r\nTZNAME:EDT\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\nDTSTART:20071104T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU\r\nTZNAME:EST\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\nUID:abc-1@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;TZID=America/New_York:20250310T090000\r\nDTEND;TZID=America/New_York:20250310T100000\r\nSUMMARY:Planning\\, Q2\r\nLOCATION:Conf Room A\\; 3rd floor\r\nDESCRIPTION:Agenda:\\n1. Budget\\n2. Hiring\r\nORGANIZER;CN=Ana Lopez:mailto:ana@example.com\r\nATTENDEE;CN=Bob Smith;PARTSTAT=ACCEPTED;ROLE=REQ-PARTICIPANT:mailto:bob@example.com\r\nATTENDEE;CN=\"Chen, Wei\";PARTSTAT=NEEDS-ACTION:mailto:wei@example.com\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=6\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:abc-2@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;VALUE=DATE:20250704\r\nDTEND;VALUE=DATE:20250705\r\nSUMMARY:Independence Day\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:abc-3@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART:20251231T230000Z\r\nDTEND:20260101T010000Z\r\nSUMMARY:Ver\r\n  y long folded title\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+   },
+   "expect": {
+    "contains": [
+     "Independence Day\n  When: Fri 4 Jul 2025, all day"
+    ]
+   },
+   "source": "RFC 5545 3.6.1 (DTEND exclusive)"
+  },
+  {
+   "id": "n-cancel",
+   "kind": "normal",
+   "title": "a cancellation",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nMETHOD:CANCEL\r\nBEGIN:VEVENT\r\nUID:abc-1@example.com\r\nDTSTAMP:20250102T000000Z\r\nDTSTART:20250310T130000Z\r\nSUMMARY:Planning\r\nSTATUS:CANCELLED\r\nSEQUENCE:1\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+   },
+   "expect": {
+    "contains": [
+     "A cancellation (METHOD:CANCEL)",
+     "Status: cancelled"
+    ],
+    "data": {
+     "method": "CANCEL"
+    }
+   },
+   "source": "RFC 5546 CANCEL"
+  },
+  {
+   "id": "n-until",
+   "kind": "normal",
+   "title": "a weekday rule with UNTIL",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//T//EN\r\nBEGIN:VEVENT\r\nUID:u1\r\nDTSTAMP:20250101T000000Z\r\nDTSTART:20250106T090000Z\r\nDTEND:20250106T093000Z\r\nSUMMARY:Standup\r\nRRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;UNTIL=20250131T090000Z\r\nEXDATE:20250120T090000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+   },
+   "expect": {
+    "contains": [
+     "until 2025-01-31"
+    ]
+   },
+   "source": "RFC 5545 3.3.10"
+  },
+  {
+   "id": "e-folded",
+   "kind": "edge",
+   "title": "a folded line is unfolded",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nMETHOD:REQUEST\r\nBEGIN:VTIMEZONE\r\nTZID:America/New_York\r\nBEGIN:DAYLIGHT\r\nTZOFFSETFROM:-0500\r\nTZOFFSETTO:-0400\r\nDTSTART:20070311T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU\r\nTZNAME:EDT\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\nDTSTART:20071104T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU\r\nTZNAME:EST\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\nUID:abc-1@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;TZID=America/New_York:20250310T090000\r\nDTEND;TZID=America/New_York:20250310T100000\r\nSUMMARY:Planning\\, Q2\r\nLOCATION:Conf Room A\\; 3rd floor\r\nDESCRIPTION:Agenda:\\n1. Budget\\n2. Hiring\r\nORGANIZER;CN=Ana Lopez:mailto:ana@example.com\r\nATTENDEE;CN=Bob Smith;PARTSTAT=ACCEPTED;ROLE=REQ-PARTICIPANT:mailto:bob@example.com\r\nATTENDEE;CN=\"Chen, Wei\";PARTSTAT=NEEDS-ACTION:mailto:wei@example.com\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=6\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:abc-2@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;VALUE=DATE:20250704\r\nDTEND;VALUE=DATE:20250705\r\nSUMMARY:Independence Day\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:abc-3@example.com\r\nDTSTAMP:20250101T000000Z\r\nDTSTART:20251231T230000Z\r\nDTEND:20260101T010000Z\r\nSUMMARY:Ver\r\n  y long folded title\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+   },
+   "expect": {
+    "contains": [
+     "Ver y long folded title"
+    ]
+   },
+   "source": "RFC 5545 3.1: CRLF + one space is removed"
+  },
+  {
+   "id": "e-lf-floating",
+   "kind": "edge",
+   "title": "bare LF line ends and floating times",
+   "args": {
+    "input": "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:l1\nDTSTART:20250301T100000\nDTEND:20250301T110000\nSUMMARY:Bare LF\nEND:VEVENT\nEND:VCALENDAR\n"
+   },
+   "expect": {
+    "contains": [
+     "Bare LF\n  When: Sat 1 Mar 2025 10:00–11:00 (local time)"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Cyrillic, emoji and Hebrew in a title",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//T//EN\r\nBEGIN:VEVENT\r\nUID:x\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;VALUE=DATE:20250101\r\nSUMMARY:Новый год 🎉 שנה\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+   },
+   "expect": {
+    "contains": [
+     "Новый год 🎉 שנה"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-todo",
+   "kind": "edge",
+   "title": "a calendar holding only a task",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//T//EN\r\nBEGIN:VTODO\r\nUID:t1\r\nDTSTAMP:20250101T000000Z\r\nDUE:20250201T170000Z\r\nSUMMARY:File taxes\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+   },
+   "expect": {
+    "contains": [
+     "Task: File taxes"
+    ]
+   },
+   "source": "RFC 5545 VTODO"
+  },
+  {
+   "id": "e-outlook-zone",
+   "kind": "edge",
+   "title": "an Outlook invitation with a Windows zone name, shown in UTC",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Microsoft Corporation//Outlook 16.0 MIMEDIR//EN\r\nMETHOD:REQUEST\r\nBEGIN:VTIMEZONE\r\nTZID:W. Europe Standard Time\r\nBEGIN:STANDARD\r\nDTSTART:16011028T030000\r\nRRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=10\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\nBEGIN:DAYLIGHT\r\nDTSTART:16010325T020000\r\nRRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\nUID:o1\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;TZID=W. Europe Standard Time:20250715T140000\r\nDURATION:PT45M\r\nSUMMARY:Review\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+    "timezone": "UTC"
+   },
+   "expect": {
+    "contains": [
+     "12:00–12:45 (UTC)"
+    ]
+   },
+   "source": "the file's own VTIMEZONE: W. Europe Standard Time is +0200 from the last Sunday of March; 14:00+02:00 = 12:00Z = 13:00 BST; DURATION PT45M"
+  },
+  {
+   "id": "b-not-ics",
+   "kind": "breaking",
+   "title": "not iCalendar",
+   "args": {
+    "input": "hello"
+   },
+   "expect": {
+    "error": "no BEGIN:VCALENDAR"
+   }
+  },
+  {
+   "id": "b-empty-cal",
+   "kind": "breaking",
+   "title": "a calendar with nothing in it",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n"
+   },
+   "expect": {
+    "error": "no events"
+   }
+  },
+  {
+   "id": "b-bad-zone",
+   "kind": "breaking",
+   "title": "an unknown zone to show times in",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nMETHOD:CANCEL\r\nBEGIN:VEVENT\r\nUID:abc-1@example.com\r\nDTSTAMP:20250102T000000Z\r\nDTSTART:20250310T130000Z\r\nSUMMARY:Planning\r\nSTATUS:CANCELLED\r\nSEQUENCE:1\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+    "timezone": "Nowhere/City"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-many-events",
+   "kind": "breaking",
+   "title": "5,000 copies of an event block with no calendar end",
+   "args": {
+    "input": {
+     "repeat": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20250101T000000Z\r\nSUMMARY:x\r\nEND:VEVENT\r\n",
+     "times": 5000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}
