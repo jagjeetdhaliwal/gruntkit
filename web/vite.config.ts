@@ -8,6 +8,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../src/engines/djvu/version.ts';
+import { LIBREDWG_FILES, SOUNDFONT_FILE, type VendorFile } from '../src/engines/heavy/vendor.ts';
 import { gzipSync } from 'node:zlib';
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { MODELS, storedFiles, type AiModel } from '../src/engines/vision-ai/models.ts';
@@ -160,6 +161,30 @@ function aiModelsVendor(): Plugin {
   };
 }
 
+// LibreDWG (GPL-3.0-or-later) and the FluidR3Mono SoundFont likewise, from vendor-build/<set>/<version>/
+// when scripts/fetch-libredwg.ts and scripts/fetch-soundfont.ts have put them there; otherwise they are a
+// 404 and dwg-to-dxf or midi-to-mp3 says it could not be downloaded.
+const PINNED: VendorFile[] = [...Object.values(LIBREDWG_FILES), SOUNDFONT_FILE];
+function pinnedVendor(): Plugin {
+  const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const path = (req.url ?? '').replace(/\?.*$/, '');
+    const file = PINNED.find((f) => path === `/vendor/${f.set}/${f.version}/${f.served}`);
+    if (!file) return next();
+    const local = fileURLToPath(new URL(`../vendor-build/${file.set}/${file.version}/${file.served}`, import.meta.url));
+    if (!existsSync(local)) { res.statusCode = 404; res.end('Not found'); return; }
+    res.setHeader('Content-Type', file.served.endsWith('.gz') ? 'application/gzip' : file.served.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/octet-stream');
+    res.setHeader('Content-Length', String(statSync(local).size));
+    res.setHeader('Cache-Control', 'no-cache');
+    if (req.method === 'HEAD') { res.end(); return; }
+    createReadStream(local).pipe(res);
+  };
+  return {
+    name: 'gruntkit-pinned-vendor',
+    configureServer: (server) => { server.middlewares.use(serve); },
+    configurePreviewServer: (server) => { server.middlewares.use(serve); },
+  };
+}
+
 // onnxruntime-web's bundles name their WebAssembly with new URL(..., import.meta.url), which would
 // make Vite copy it into the build: the WebGPU one is over the 25 MiB static-file limit. Gruntkit
 // hands the runtime its WebAssembly itself (web/src/vision-ai.ts), so the reference is blanked.
@@ -224,7 +249,7 @@ function wawoff2Export(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), djvuVendor(), translateModelsVendor(), aiModelsVendor(), duckdbVendor(), wawoff2Export(), onnxWasmUrls()],
+  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), djvuVendor(), translateModelsVendor(), duckdbVendor(), pinnedVendor(), aiModelsVendor(), wawoff2Export(), onnxWasmUrls()],
   worker: { format: 'es', plugins: () => [onnxWasmUrls()] },
   define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version), __DUCKDB_VERSION__: JSON.stringify(duckdbVersion) },
 });

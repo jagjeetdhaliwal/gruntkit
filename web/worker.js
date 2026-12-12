@@ -1,7 +1,7 @@
 // Runs in front of the static site. It sends www to the root domain so the site
 // has one address, serves vendor files (the ffmpeg.wasm core, pandoc.wasm, DuckDB-wasm, the
-// world basemap, the translation models, DjVu.js, the AI image models and ONNX Runtime's WebGPU
-// build) from the MEDIA R2 bucket (they are over the
+// world basemap, the translation models, DjVu.js, LibreDWG, the SoundFont, the AI image models
+// and ONNX Runtime's WebGPU build) from the MEDIA R2 bucket (they are over the
 // 25 MiB limit for static assets, downloaded rather than kept in the repository, or GPL code
 // kept apart from the site's own), answers /api/search, the site's search service (suggestions for a
 // described job), with Cloudflare AI Search, answers /api/pwned/<prefix> for the
@@ -24,6 +24,12 @@ export const VENDOR_FILES = {
   // DjVu.js (GPL-2.0-or-later), loaded by djvu-to-pdf. Small, but kept out of the site's own
   // files and code because of its licence; the page checks its SHA-256 before running it.
   djvujs: { version: /^\d+\.\d+\.\d+$/, files: { 'djvu.js': 'text/javascript; charset=utf-8' } },
+  // LibreDWG (GPL-3.0-or-later) as built by @mlightcad/libredwg-web, loaded by dwg-to-dxf: its glue and
+  // its WebAssembly (gzipped), kept out of the site's own files and code because of its licence. The page
+  // and the command line check both against src/engines/heavy/vendor.ts before running them.
+  libredwg: { version: /^\d+\.\d+\.\d+$/, files: { 'libredwg-web.js': 'text/javascript; charset=utf-8', 'libredwg-web.wasm.gz': 'application/gzip' } },
+  // The FluidR3Mono General MIDI SoundFont (MIT, 14 MB), loaded by midi-to-mp3.
+  soundfont: { version: /^\d+\.\d+$/, files: { 'FluidR3Mono_GM.sf3': 'application/octet-stream' } },
   // DuckDB-wasm (MIT), the exception-handling build used by the SQL and Parquet apps, gzipped
   // (34 MB unpacked); the browser unpacks it as it arrives.
   duckdb: { version: /^\d+\.\d+\.\d+$/, files: { 'duckdb-eh.wasm.gz': 'application/gzip', 'parquet.duckdb_extension.wasm': 'application/wasm' } },

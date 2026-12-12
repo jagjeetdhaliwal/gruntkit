@@ -3,7 +3,7 @@ import { binauralBeats, dtmfGenerator, frequencySweep, metronome, noiseGenerator
 import { breathingMeta, deadPixelMeta, gamepadTesterMeta, mouseTestMeta, photoBoothMeta, reactionTimeMeta, refreshRateMeta } from './checks-meta.ts';
 import { csvChart, csvStudio } from './csv.ts';
 import { clickSpeedMeta, flashcardsMeta, periodicTableMeta, symbolsMeta, typingTestMeta } from './everyday-meta.ts';
-import { comicReaderMeta, epubReaderMeta, modelViewerMeta } from './files-meta.ts';
+import { comicReaderMeta, epubReaderMeta, modelViewerMeta, stepViewerMeta } from './files-meta.ts';
 import { fontPairing } from './fonts.ts';
 import { bingoCallerMeta, chessClockMeta, scoreboardMeta, tallyCounterMeta } from './games-meta.ts';
 import { httpClient } from './http.ts';
@@ -69,6 +69,7 @@ export const apps: WebApp[] = [
   lazyApp(epubReaderMeta, async () => (await import('./books.ts')).epubReader),
   lazyApp(comicReaderMeta, async () => (await import('./books.ts')).comicReader),
   lazyApp(modelViewerMeta, async () => (await import('./model-viewer.ts')).modelViewer),
+  lazyApp(stepViewerMeta, async () => (await import('./model-viewer.ts')).stepViewer),
   lazyApp(subtitleEditorMeta, async () => (await import('./subtitle-editor.ts')).subtitleEditor),
   lazyApp(speakerTestMeta, async () => (await import('./music.ts')).speakerTest),
   lazyApp(soundMeterMeta, async () => (await import('./music.ts')).soundMeter),

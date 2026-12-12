@@ -6,6 +6,7 @@ import { PDFDocument, degrees } from 'pdf-lib';
 import { SVG, download, expect, makePdf, makePng, onPage, openPage, pngPixel, pngSize, test, wholePage } from './helpers.ts';
 import { pdfColours, pdfText } from './pdf-read.ts';
 import { rar5 } from '../../src/examples/rar-samples.ts';
+import { stepBox } from '../../src/examples/cad-models.ts';
 
 const status = (page: Page): Locator => page.locator('.app [role=status]').first();
 /** The value cell of the table row headed `label`. */
@@ -1589,6 +1590,19 @@ test('model-viewer-3d reads an STL, measures it and draws it', async ({ page }) 
   await page.getByLabel('Wireframe').check();
   await page.getByLabel('Model file').setInputFiles({ name: 'broken.stl', mimeType: 'model/stl', buffer: Buffer.from('solid x\nfacet\nvertex 1 2\nendsolid') });
   await expect(status(page)).toHaveText('broken.stl: The ASCII STL is malformed (a facet does not have three numeric vertices)');
+});
+
+test('step-viewer reads a STEP model with Open CASCADE, measures it and draws it', async ({ page }) => {
+  test.setTimeout(60_000);
+  await openPage(page, '/step-viewer');
+  await page.getByLabel('Model file').setInputFiles({ name: 'box.step', mimeType: 'model/step', buffer: Buffer.from(stepBox(20, 10, 5, 'Block')) });
+  await expect(status(page)).toHaveText('box.step (STEP): 12 triangles.', { timeout: 45_000 });
+  await expect(cell(page, 'Size')).toHaveText('20 × 10 × 5 units (mm for most 3D-printing files)');
+  await expect(cell(page, 'Volume')).toHaveText('1000 cubic units');
+  await expect(cell(page, 'Closed surface')).toHaveText('yes');
+  await expect(page.getByText(/occt-import-js 0\.0\.23/)).toBeVisible();
+  await page.getByLabel('Model file').setInputFiles({ name: 'notes.step', mimeType: 'model/step', buffer: Buffer.from('hello') });
+  await expect(status(page)).toHaveText('notes.step: notes.step is not a STEP file (it should start with "ISO-10303-21;") or an IGES file');
 });
 
 const TRACK_GPX = `<?xml version="1.0"?>

@@ -3,6 +3,7 @@ import { dxfView } from '../engines/cad/dxf.ts';
 import { gcodeView } from '../engines/cad/gcode.ts';
 import { gltfConvert } from '../engines/cad/gltf.ts';
 import { meshConvert, printCost } from '../engines/cad/mesh.ts';
+import { cadConvert, dwgToDxf, modelToGlb } from '../engines/cad/models.ts';
 import { svgToDxf, svgToStl } from '../engines/cad/svg-shapes.ts';
 
 export const cadTools: Tool[] = [
@@ -27,4 +28,13 @@ export const cadTools: Tool[] = [
   defineTool(svgToStl, { id: 'svg-to-stl', name: 'SVG to STL (Extrude)', category: 'files',
     description: 'Extrude the filled shapes of an SVG, such as a logo, into a solid STL for 3D printing; shapes inside shapes become holes.',
     keywords: ['svg to stl', 'extrude svg', 'logo to 3d', '3d print logo', 'cookie cutter', 'keyring'] }),
+  defineTool(modelToGlb, { id: 'fbx-to-glb', name: 'FBX to GLB', category: 'files',
+    description: 'Convert FBX, OBJ (with its .mtl and textures), Collada and 3DS models to one binary glTF (.glb) with Assimp, ready for the web, three.js and AR.',
+    keywords: ['fbx to glb', 'fbx to gltf', 'obj to glb', 'dae to glb', '3ds to glb', 'collada', 'assimp', 'convert fbx'] }),
+  defineTool(cadConvert, { id: 'step-to-glb', name: 'STEP to GLB or STL', category: 'files',
+    description: 'Turn a STEP or IGES CAD model into a GLB (with part names and colours) or an STL for printing, meshed by Open CASCADE; reports bodies, size and volume.',
+    keywords: ['step to stl', 'step to glb', 'stp to stl', 'iges to stl', 'igs to stl', 'cad to mesh', 'open cascade', 'step converter'] }),
+  defineTool(dwgToDxf, { id: 'dwg-to-dxf', name: 'DWG to DXF', category: 'files',
+    description: 'Convert an AutoCAD DWG drawing to DXF with LibreDWG, listing its layers, entities and extent, with an optional SVG picture.',
+    keywords: ['dwg to dxf', 'open dwg', 'dwg converter', 'autocad dwg', 'libredwg', 'dwg viewer', 'dwg to svg'] }),
 ];

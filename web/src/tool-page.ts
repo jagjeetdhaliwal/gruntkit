@@ -11,6 +11,7 @@ import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION 
 import { DJVUJS_SOURCE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
 import { PANDOC_SOURCE, PANDOC_VERSION } from '../../src/engines/pandoc/version.ts';
 import { MODELS, TOOL_MODELS, modelMegabytes, type AiModel } from '../../src/engines/vision-ai/models.ts';
+import { heavyNotice } from './heavy-notices.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
 import { ICONS } from './views.ts';
@@ -409,6 +410,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : '',
         usesPandoc(tool) ? pandocNotice() : '',
         tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : '',
+        heavyNotice(tool.engine.id),
         TOOL_MODELS[tool.id] ? aiModelNotice(MODELS[TOOL_MODELS[tool.id]!]) : ''),
       related(pageId, tool.id)),
     staticDetails(pageId),

@@ -1,6 +1,7 @@
 // Every tool's worked examples, run in this browser by the /selftest page.
 import { existsSync } from 'node:fs';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
+import { LIBREDWG_FILES, LIBREDWG_VERSION, SOUNDFONT_FILE, SOUNDFONT_VERSION } from '../../src/engines/heavy/vendor.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../../src/engines/pandoc/version.ts';
 import { MODELS_VERSION } from '../../src/engines/language/translate-models.ts';
 import { MODELS as AI_MODELS, storedName, type AiModel } from '../../src/engines/vision-ai/models.ts';
@@ -17,6 +18,8 @@ const ENGINE_LIMITS: RegExp[] = [
   ...existsSync(new URL(`../../vendor-build/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, import.meta.url)) ? [] : [/needs pandoc/],
   ...existsSync(new URL(`../../vendor-build/djvujs/${DJVUJS_VERSION}/${DJVUJS_FILE}`, import.meta.url)) ? [] : [/DjVu\.js could not be/],
   ...existsSync(new URL(`../../vendor-build/translate-models/${MODELS_VERSION}/vocab.esen.spm.gz`, import.meta.url)) ? [] : [/translation model could not be downloaded/],
+  ...existsSync(new URL(`../../vendor-build/libredwg/${LIBREDWG_VERSION}/${LIBREDWG_FILES.wasm.served}`, import.meta.url)) ? [] : [/LibreDWG.* could not be downloaded/],
+  ...existsSync(new URL(`../../vendor-build/soundfont/${SOUNDFONT_VERSION}/${SOUNDFONT_FILE.served}`, import.meta.url)) ? [] : [/the SoundFont could not be downloaded/],
   // The AI image tools' models: each tool's examples skip when its model is not in vendor-build/.
   ...(Object.values(AI_MODELS) as AiModel[]).filter((model) => !model.files.every((file) => existsSync(new URL(`../../vendor-build/${model.name}/${model.version}/${storedName(file)}`, import.meta.url))))
     .map((model) => new RegExp(`model file ${model.name}/\\S+ could not be downloaded`)),

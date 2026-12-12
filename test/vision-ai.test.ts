@@ -14,7 +14,8 @@ import { decodeTokens } from '../src/engines/vision-ai/caption.ts';
 import type { HostReply, HostRequest } from '../src/engines/vision-ai/host.ts';
 import { MODELS, storedFiles, type AiModel } from '../src/engines/vision-ai/models.ts';
 import { resizePlane } from '../src/engines/vision-ai/pixels.ts';
-import { MODELS_ORIGIN, modelCacheDir, modelFile } from '../src/node/vision-ai.ts';
+import { modelCacheDir, modelFile } from '../src/node/vision-ai.ts';
+import { VENDOR_ORIGIN } from '../src/node/vendor-files.ts';
 import { ON_DEMAND } from '../src/node/on-demand.ts';
 import { ToolError } from '../src/errors.ts';
 
@@ -42,16 +43,16 @@ function withServer(reply: (path: string) => Uint8Array | undefined) {
   return { asked, done: () => { globalThis.fetch = original; if (before === undefined) delete process.env.XDG_CACHE_HOME; else process.env.XDG_CACHE_HOME = before; rmSync(cache, { recursive: true, force: true }); } };
 }
 
-const quiet = () => undefined;
+
 
 test('a model file is downloaded once from gruntkit.com, checked, and then read from the cache', async () => {
   const server = withServer((path) => (path.endsWith('.gz') ? gzipSync(body) : body));
   try {
-    assert.deepEqual(await modelFile(fake, 'model.onnx', [], quiet), body);
-    assert.deepEqual(await modelFile(fake, 'vocab.json', [], quiet), body, 'a gzipped file is unpacked');
-    assert.deepEqual(server.asked, [`${MODELS_ORIGIN}/vendor/gk-test-model/00000000/model.onnx`, `${MODELS_ORIGIN}/vendor/gk-test-model/00000000/vocab.json.gz`]);
+    assert.deepEqual(await modelFile(fake, 'model.onnx', []), body);
+    assert.deepEqual(await modelFile(fake, 'vocab.json', []), body, 'a gzipped file is unpacked');
+    assert.deepEqual(server.asked, [`${VENDOR_ORIGIN}/vendor/gk-test-model/00000000/model.onnx`, `${VENDOR_ORIGIN}/vendor/gk-test-model/00000000/vocab.json.gz`]);
     assert.ok(existsSync(join(modelCacheDir(fake), 'model.onnx')));
-    await modelFile(fake, 'model.onnx', [modelCacheDir(fake)], quiet);
+    await modelFile(fake, 'model.onnx', [modelCacheDir(fake)]);
     assert.equal(server.asked.length, 2, 'the cached copy is used');
   } finally { server.done(); }
 });
@@ -59,9 +60,9 @@ test('a model file is downloaded once from gruntkit.com, checked, and then read 
 test('a model file that does not match its pinned hash is refused and not kept', async () => {
   const server = withServer(() => new TextEncoder().encode('something else entirely'));
   try {
-    await assert.rejects(modelFile(fake, 'model.onnx', [], quiet), /did not match its pinned SHA-256/);
+    await assert.rejects(modelFile(fake, 'model.onnx', []), /did not match its pinned SHA-256/);
     assert.equal(existsSync(join(modelCacheDir(fake), 'model.onnx')), false);
-    await assert.rejects(modelFile(fake, 'other.onnx', [], quiet), /not a file of the gk-test-model model/);
+    await assert.rejects(modelFile(fake, 'other.onnx', []), /not a file of the gk-test-model model/);
   } finally { server.done(); }
 });
 
@@ -69,7 +70,7 @@ test('GRUNTKIT_NO_DOWNLOAD stops a model download', async () => {
   const server = withServer(() => body);
   process.env.GRUNTKIT_NO_DOWNLOAD = '1';
   try {
-    await assert.rejects(modelFile(fake, 'model.onnx', [], quiet), /GRUNTKIT_NO_DOWNLOAD is set/);
+    await assert.rejects(modelFile(fake, 'model.onnx', []), /GRUNTKIT_NO_DOWNLOAD is set/);
     assert.equal(server.asked.length, 0);
   } finally { delete process.env.GRUNTKIT_NO_DOWNLOAD; server.done(); }
 });

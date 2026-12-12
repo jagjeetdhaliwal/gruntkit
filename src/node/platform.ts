@@ -8,6 +8,7 @@ import { fetchPwnedRange } from '../engines/convert/pwned.ts';
 import { cachedRates, fetchRates } from '../engines/money/rates-fetch.ts';
 import { nodeLibraries } from './libraries.ts';
 import { nodeMedia } from './media.ts';
+import { nodeHeavy } from './heavy.ts';
 import { nodePandoc } from './pandoc.ts';
 import { typescriptCheck } from './typescript.ts';
 import { nodeSymbolic } from './symbolic.ts';
@@ -106,7 +107,9 @@ export function nodePlatform(): Promise<Platform> {
     const translator = nodeTranslator();
     // The AI image tools run onnxruntime-web in a worker thread; it and each model are downloaded on first use.
     const inference = nodeInference();
-    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator, inference };
+    // Assimp, Open CASCADE, LibreDWG, RNNoise and SpessaSynth run in a worker thread, loaded when a tool first needs one.
+    const heavy = nodeHeavy();
+    const shared = { pdfReader, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic: nodeSymbolic, sqlite, jq, libraries, wordnet, grammar, spellDictionary, translator, heavy, inference };
     return graphics ? { graphics, ...shared, ...(assets ? { pdfAssets: assets } : {}) } : shared;
   });
   return cached;

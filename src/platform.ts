@@ -6,6 +6,7 @@
 import { UnsupportedError } from './errors.ts';
 import type { Args, ToolResult } from './registry.ts';
 import type { SymbolicKind } from './engines/calc/cas.ts';
+import type { HeavyResults, JobOf as HeavyJobOf, Kind as HeavyKind } from './engines/heavy/jobs.ts';
 
 /** What one jq run printed; exitCode is jq's own. */
 export interface JqRun { stdout: string; stderr: string; exitCode: number; version: string }
@@ -129,12 +130,22 @@ export interface Platform {
   /** Offline machine translation with the Firefox Translations models (browsers only; see engines/language/translate.ts). */
   translator?: Translator;
   /**
+   * The heavier converters, each loaded when a tool first needs it and run off the main thread with a time
+   * limit: Assimp, Open CASCADE, LibreDWG, RNNoise and SpessaSynth (see engines/heavy/jobs.ts).
+   */
+  heavy?: Heavy;
+  /**
    * Neural-network models (engines/vision-ai/models.ts) run by ONNX Runtime off the main thread:
    * onnxruntime-web in a Web Worker in browsers (WebGPU when there is one, otherwise WebAssembly),
    * and its WebAssembly build in a worker thread in Node. Each model is downloaded on first use and
    * checked against its pinned SHA-256.
    */
   inference?: Inference;
+}
+
+export interface Heavy {
+  /** Runs one job. Throws ToolError when the input cannot be converted, UnsupportedError when the library cannot be loaded. */
+  run<K extends HeavyKind>(job: HeavyJobOf<K>): Promise<HeavyResults[K]>;
 }
 
 export type { TensorData } from './engines/vision-ai/host.ts';

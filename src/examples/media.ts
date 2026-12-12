@@ -127,6 +127,19 @@ addFixture('media-stereo', async () => wav('stereo.wav', [sine(1, 440, 0.5), sin
 /** 0.25 s silence, 0.5 s tone, 1 s silence, 0.5 s tone, 0.25 s silence: 2.5 s. */
 addFixture('media-gaps', async () => wav('gaps.wav', [[...silence(0.25), ...sine(0.5, 440, 0.5), ...silence(1), ...sine(0.5, 440, 0.5), ...silence(0.25)]]));
 /** A straight line from -0.5 up to +0.5 over 0.5 s, so the first and last samples tell the direction. */
+/**
+ * 2 s of a hummed vowel (a 150 Hz voice with five harmonics, rising and falling twice a second) under
+ * steady hiss: seeded white noise at 0.05. Mono, 16 kHz.
+ */
+addFixture('media-noisy', async () => {
+  let seed = 7;
+  const hiss = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 31 - 1; };
+  return wav('noisy.wav', [Array.from({ length: RATE * 2 }, (_, i) => {
+    const t = i / RATE;
+    const voice = [1, 0.6, 0.4, 0.25, 0.15].reduce((sum, a, h) => sum + a * Math.sin(2 * Math.PI * 150 * (h + 1) * t), 0);
+    return 0.12 * voice * Math.max(0, Math.sin(2 * Math.PI * 2 * t)) + 0.05 * hiss();
+  })]);
+});
 addFixture('media-ramp', async () => wav('ramp.wav', [Array.from({ length: RATE / 2 }, (_, i) => -0.5 + i / (RATE / 2 - 1))]));
 addFixture('media-clip', async () => ({ name: 'clip.mp4', type: 'video/mp4', bytes: base64(CLIP) }));
 addFixture('media-gif', async () => ({ name: 'anim.gif', type: 'image/gif', bytes: base64(GIF) }));
@@ -478,6 +491,29 @@ export const mediaExamples: Examples = {
     }, source: 'three beats at 120 BPM is 1.5 s, plus 1 s to ring out' },
     { title: 'twice as fast', args: { input: { fixture: 'media-midi' }, tempo: 2, sampleRate: '22050' }, expect: { files: { media: { duration: [1.74, 1.76], sampleRate: 22050 } }, data: { duration: 0.75 } } },
     { title: 'not a MIDI file', args: { input: tone }, expect: { error: 'not a MIDI file' } },
+  ],
+  'midi-to-mp3': [
+    { args: { input: { fixture: 'media-midi' } }, expect: {
+      files: { count: 1, type: 'audio/mpeg', media: { container: 'mp3', duration: [3.45, 3.62], sampleRate: 44100, channels: 2 } },
+      data: { name: 'scale.mp3', notes: 4, channels: 2, drums: 1, duration: 1.5, sampleRate: 44100, format: 'mp3' },
+      contains: ['1.5 s of music plus 2 s to ring out', 'FluidR3Mono'],
+    }, source: 'three beats at 120 BPM is 1.5 s, plus 2 s to ring out; MP3 frames round the length up a little' },
+    { title: 'as WAV at 48 kHz', args: { input: { fixture: 'media-midi' }, format: 'wav', sampleRate: '48000' }, expect: {
+      files: { media: { container: 'wav', duration: [3.49, 3.51], sampleRate: 48000, channels: 2 }, audio: { peakDb: [-1.05, -0.95] } },
+      data: { name: 'scale.wav', duration: 1.5 },
+    }, source: 'brought to a peak of -1 dBFS' },
+    { title: 'not a MIDI file', args: { input: tone }, expect: { error: 'not a MIDI file' } },
+  ],
+  'noise-reduction': [
+    { args: { input: { fixture: 'media-noisy' } }, expect: {
+      files: { count: 1, type: 'audio/wav', media: { container: 'wav', duration: [1.99, 2.01], sampleRate: 48000, channels: 1 } },
+      data: { name: 'noisy-denoised.wav', strength: 100, sampleRate: 48000, channels: 1 },
+      matches: 'Noise floor \\(the quietest tenth of the sound\\) -3\\d\\.\\d+ dBFS before, -[4-9]\\d\\.\\d+ dBFS after',
+    }, source: 'a model: the check is that the hiss between the hummed notes falls by over 10 dB, not exact samples' },
+    { title: 'half strength, as MP3', args: { input: { fixture: 'media-noisy' }, strength: 50, format: 'mp3' }, expect: {
+      files: { count: 1, type: 'audio/mpeg', media: { container: 'mp3', sampleRate: 48000 } },
+      data: { strength: 50, format: 'mp3' },
+    } },
   ],
   'bitrate-calculator': [
     { args: { duration: '2:00' }, expect: {

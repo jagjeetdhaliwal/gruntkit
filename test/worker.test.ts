@@ -6,6 +6,7 @@ import { beforeEach, test } from 'node:test';
 // @ts-expect-error The worker is plain JavaScript without type declarations.
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { MODELS as AI_MODELS, storedFiles, type AiModel } from '../src/engines/vision-ai/models.ts';
+import { LIBREDWG_FILES, SOUNDFONT_FILE, vendorPath } from '../src/engines/heavy/vendor.ts';
 import worker, { MAX_QUERY, MAX_RESULTS, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, toolIdOf, VENDOR_FILES } from '../web/worker.js';
 
 // The Cache API, as Workers provide it on `caches.default`.
@@ -218,6 +219,27 @@ test('DuckDB-wasm and the translation models are served from R2, and only listed
     assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), env, ctx)).status, 404, path);
   }
   assert.equal(keys.length, 2 + MODEL_FILES.length, 'paths that are not listed never reach the bucket');
+});
+
+test('LibreDWG and the SoundFont are served from R2 at the versions and names pinned in vendor.ts', async () => {
+  const keys: string[] = [];
+  const env = {
+    ASSETS: { fetch: async (request: Request) => new Response(`asset ${new URL(request.url).pathname}`, { status: 404 }) },
+    MEDIA: { get: async (key: string) => { keys.push(key); return { body: new Blob([new Uint8Array([1, 2])]).stream(), size: 2, httpEtag: '"x"' }; } },
+  };
+  const pinned = [...Object.values(LIBREDWG_FILES), SOUNDFONT_FILE];
+  for (const file of pinned) {
+    const response = await worker.fetch(new Request(`https://gruntkit.com${vendorPath(file)}`), env, ctx);
+    assert.equal(response.status, 200, file.served);
+  }
+  const types = await Promise.all(pinned.map(async (file) => (await worker.fetch(new Request(`https://gruntkit.com${vendorPath(file)}`), env, ctx)).headers.get('Content-Type')));
+  assert.deepEqual(types, ['text/javascript; charset=utf-8', 'application/gzip', 'application/octet-stream']);
+  assert.deepEqual(keys.slice(0, 3), pinned.map((file) => `${file.set}/${file.version}/${file.served}`));
+  const before = keys.length;
+  for (const path of ['/vendor/libredwg/0.9.4/libredwg-web.wasm', '/vendor/libredwg/latest/libredwg-web.js', '/vendor/soundfont/2.305/FluidR3_GM.sf2', '/vendor/soundfont/1/FluidR3Mono_GM.sf3']) {
+    assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), env, ctx)).status, 404, path);
+  }
+  assert.equal(keys.length, before, 'paths that are not listed never reach the bucket');
 });
 
 test('the AI image models and ONNX Runtime are served from R2, exactly as src/engines/vision-ai/models.ts lists them', async () => {

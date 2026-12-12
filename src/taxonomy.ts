@@ -248,7 +248,7 @@ export const SECTIONS: Section[] = [
       group('compare', 'Compare & rename', 'file-compare=Compare, duplicate-files=Find duplicates, batch-rename=Rename many'),
       group('email', 'Email files', 'msg-viewer=Open an Outlook .msg, mbox-viewer=Open an MBOX'),
       group('ebooks', 'E-books & comics', 'epub-reader=Read an EPUB, epub-to-text=EPUB to text, txt-to-epub=Make an EPUB, markdown-to-epub=Markdown to EPUB, epub-metadata-editor=Edit EPUB details, ebook-converter=MOBI and FB2 to EPUB, comic-reader=Read a comic, cbz-to-pdf=Comic to PDF'),
-      group('3d', '3D & CAD', 'model-viewer-3d=3D viewer, stl-to-obj=STL to OBJ, gltf-to-glb=glTF and GLB, stl-print-cost=Print cost, gcode-viewer=G-code, dxf-viewer=DXF to SVG, svg-to-dxf=SVG to DXF, svg-to-stl=SVG to STL'),
+      group('3d', '3D & CAD', 'model-viewer-3d=3D viewer, stl-to-obj=STL to OBJ, gltf-to-glb=glTF and GLB, stl-print-cost=Print cost, gcode-viewer=G-code, dxf-viewer=DXF to SVG, svg-to-dxf=SVG to DXF, svg-to-stl=SVG to STL, fbx-to-glb=FBX to GLB, step-viewer=STEP viewer, step-to-glb=STEP to GLB or STL, dwg-to-dxf=DWG to DXF'),
     ],
   },
   {
@@ -259,7 +259,7 @@ export const SECTIONS: Section[] = [
     groups: [
       group('record', 'Record', 'voice-recorder=Voice, screen-recorder=Screen, webcam-recorder=Webcam video, webcam-photo=Webcam photo, photo-booth=Photo booth'),
       group('convert', 'Convert', 'audio-converter=Convert audio, video-converter=Convert video, extract-audio=Audio from video, video-to-gif=Video to GIF, video-to-webp=Video to WebP'),
-      group('audio', 'Edit audio', 'audio-trimmer=Trim, audio-joiner=Join, audio-volume=Volume, audio-fade=Fade, normalize-audio=Normalize, remove-silence=Remove silence, audio-speed=Speed, audio-tempo=Tempo, audio-pitch=Pitch, reverse-audio=Reverse, stereo-to-mono=Channels'),
+      group('audio', 'Edit audio', 'audio-trimmer=Trim, audio-joiner=Join, audio-volume=Volume, audio-fade=Fade, normalize-audio=Normalize, remove-silence=Remove silence, audio-speed=Speed, audio-tempo=Tempo, audio-pitch=Pitch, reverse-audio=Reverse, stereo-to-mono=Channels, noise-reduction=Noise reduction'),
       group('video', 'Edit video', 'video-trim=Trim, video-compress=Compress, video-compress-to-size=To a size in MB, video-resize=Resize, video-crop=Crop, video-rotate=Rotate and flip, video-speed=Speed, mute-video=Mute, video-to-vertical=To vertical 9:16'),
       group('effects', 'Audio effects', 'audio-equalizer=Equalizer, audio-reverb-echo=Reverb and echo, voice-changer=Voice changer, 8d-audio=8D audio, audio-mix=Mix two tracks, audio-split=Split, audio-metadata-editor=Tags and cover art'),
       group('video-more', 'Video effects', 'video-split=Split, video-add-text=Add text, video-blur-region=Blur part, video-filters=Colour filters, video-fps=Frame rate, video-volume=Volume, audio-sync=Fix audio delay, video-denoise=Denoise, video-remove-metadata=Remove metadata'),
@@ -268,7 +268,7 @@ export const SECTIONS: Section[] = [
       group('inspect', 'Inspect & frames', 'audio-inspector=Inspect audio, video-inspector=Inspect video, audio-waveform=Waveform, audio-spectrogram=Spectrogram, video-frames=Frames, video-thumbnails=Thumbnail sheet, gif-frames=GIF frames'),
       group('sound', 'Make sound', 'tone-generator=Tone, noise-generator=Noise, frequency-sweep=Sweep, binaural-beats=Binaural beats, dtmf-generator=Phone tones, metronome=Metronome'),
       group('tune', 'Tune & notes', 'guitar-tuner=Guitar tuner, frequency-to-note=Frequency to note'),
-      group('music', 'Play & learn music', 'virtual-piano=Piano, drum-machine=Drum machine, ear-trainer=Ear trainer, chord-finder=Chord finder, bpm-detector=BPM, key-detector=Song key, midi-to-wav=MIDI to WAV'),
+      group('music', 'Play & learn music', 'virtual-piano=Piano, drum-machine=Drum machine, ear-trainer=Ear trainer, chord-finder=Chord finder, bpm-detector=BPM, key-detector=Song key, midi-to-wav=MIDI to WAV, midi-to-mp3=MIDI to MP3'),
       group('test-sound', 'Test & measure', 'speaker-test=Speaker test, sound-meter=Sound meter, hearing-test=Hearing test, spectrum-analyzer=Spectrum analyser, bitrate-calculator=Bitrate calculator'),
     ],
   },

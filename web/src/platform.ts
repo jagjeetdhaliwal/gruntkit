@@ -211,4 +211,9 @@ async function wordnet(): Promise<string> {
   return response.text();
 }
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq, libraries, grammar, translator, spellDictionary, wordnet, inference };
+// Assimp, Open CASCADE, LibreDWG, RNNoise and SpessaSynth in a worker; each loads only when a tool that needs it runs (see heavy.ts).
+const heavy: NonNullable<Platform['heavy']> = {
+  run: async (job) => (await import('./heavy.ts')).browserHeavy.run(job),
+};
+
+export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, sqlite, jq, libraries, grammar, translator, spellDictionary, wordnet, heavy, inference };

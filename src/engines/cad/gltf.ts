@@ -1,5 +1,6 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { toBase64 } from '../files/base64.ts';
+import type { Mesh } from './mesh.ts';
 
 // glTF 2.0 comes as JSON (.gltf) with separate .bin and image files, or as one
 // binary .glb holding the JSON and a single buffer. This packs one into the other.
@@ -130,4 +131,77 @@ const counts = (json: any) => ({ meshes: (json.meshes ?? []).length, nodes: (jso
 function summary(json: any): string {
   const c = counts(json);
   return `${c.meshes} meshes, ${c.nodes} nodes, ${c.materials} materials, ${c.textures} textures, ${c.animations} animations${json.asset?.generator ? `; made by ${json.asset.generator}` : ''}`;
+}
+
+// ------------------------------------------------------------------ geometry of a scene
+
+const identity = (): number[] => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+/** Column-major 4 x 4 product. */
+function mul(a: number[], b: number[]): number[] {
+  const out = new Array<number>(16).fill(0);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) out[c * 4 + r]! += a[k * 4 + r]! * b[c * 4 + k]!;
+  return out;
+}
+
+/** Meshes of a glTF scene, with node transforms applied, merged into one triangle list. */
+export function gltfMesh(json: any, buffers: Uint8Array[]): Mesh {
+  const positions: number[] = [];
+  const triangles: number[] = [];
+  const view = (index: number) => {
+    const bv = json.bufferViews[index];
+    const b = buffers[bv.buffer ?? 0]!;
+    return { bytes: b.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength), stride: bv.byteStride as number | undefined };
+  };
+  const SIZES: Record<number, number> = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
+  const accessor = (index: number): number[] => {
+    const a = json.accessors[index];
+    const comps = ({ SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 } as Record<string, number>)[a.type] ?? 1;
+    const size = SIZES[a.componentType] ?? 4;
+    if (a.bufferView === undefined) return new Array(a.count * comps).fill(0);
+    const { bytes, stride } = view(a.bufferView);
+    const dv = new DataView(bytes.buffer, bytes.byteOffset + (a.byteOffset ?? 0));
+    const step = stride ?? comps * size;
+    const out: number[] = [];
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < comps; c++) {
+      const at = i * step + c * size;
+      out.push(a.componentType === 5126 ? dv.getFloat32(at, true) : a.componentType === 5125 ? dv.getUint32(at, true) : a.componentType === 5123 ? dv.getUint16(at, true) : a.componentType === 5121 ? dv.getUint8(at) : a.componentType === 5122 ? dv.getInt16(at, true) : dv.getInt8(at));
+    }
+    return out;
+  };
+  const local = (node: any): number[] => {
+    if (node.matrix) return node.matrix;
+    const [x, y, z, w] = node.rotation ?? [0, 0, 0, 1];
+    const [sx, sy, sz] = node.scale ?? [1, 1, 1];
+    const [tx, ty, tz] = node.translation ?? [0, 0, 0];
+    return [
+      (1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0,
+      2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
+      2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0,
+      tx, ty, tz, 1,
+    ];
+  };
+  const visit = (n: number, parent: number[], depth: number) => {
+    const node = json.nodes?.[n];
+    if (!node || depth > 64) return;
+    const m = mul(parent, local(node));
+    if (node.mesh !== undefined) {
+      for (const prim of json.meshes[node.mesh].primitives ?? []) {
+        if ((prim.mode ?? 4) !== 4 || prim.attributes?.POSITION === undefined) continue;
+        const pos = accessor(prim.attributes.POSITION);
+        const base = positions.length / 3;
+        for (let i = 0; i < pos.length; i += 3) {
+          const [x, y, z] = [pos[i]!, pos[i + 1]!, pos[i + 2]!];
+          positions.push(m[0]! * x + m[4]! * y + m[8]! * z + m[12]!, m[1]! * x + m[5]! * y + m[9]! * z + m[13]!, m[2]! * x + m[6]! * y + m[10]! * z + m[14]!);
+        }
+        const idx = prim.indices !== undefined ? accessor(prim.indices) : Array.from({ length: pos.length / 3 }, (_, i) => i);
+        for (const i of idx) triangles.push(base + i);
+      }
+    }
+    for (const child of node.children ?? []) visit(child, m, depth + 1);
+  };
+  const scene = json.scenes?.[json.scene ?? 0];
+  const roots: number[] = scene?.nodes ?? (json.nodes ?? []).map((_: unknown, i: number) => i);
+  for (const n of roots) visit(n, identity(), 0);
+  if (triangles.length === 0) throw new ToolError('The glTF has no triangle meshes');
+  return { positions, triangles, name: '' };
 }

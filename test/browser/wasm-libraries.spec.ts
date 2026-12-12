@@ -5,6 +5,7 @@
 // after node scripts/fetch-djvu.ts); without it the DjVu examples may skip.
 import { existsSync } from 'node:fs';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
+import { LIBREDWG_FILES, LIBREDWG_VERSION, SOUNDFONT_FILE, SOUNDFONT_VERSION } from '../../src/engines/heavy/vendor.ts';
 import { expect, openPage, test } from './helpers.ts';
 
 interface CaseResult { tool: string; index: number; title?: string; ok: boolean; problem?: string }
@@ -69,3 +70,50 @@ if (HAVE_DJVU) {
 declare global {
   interface Window { gruntkitSelftest?: { done: boolean; results: unknown[] } }
 }
+
+// The converters on larger libraries (src/engines/heavy/): Assimp, Open CASCADE, LibreDWG, RNNoise and
+// SpessaSynth, run in a worker. LibreDWG and the SoundFont come from /vendor/ (vendor-build/ here, after
+// node scripts/fetch-libredwg.ts and node scripts/fetch-soundfont.ts); without them those examples skip.
+const HAVE_LIBREDWG = existsSync(new URL(`../../vendor-build/libredwg/${LIBREDWG_VERSION}/${LIBREDWG_FILES.wasm.served}`, import.meta.url));
+const HAVE_SOUNDFONT = existsSync(new URL(`../../vendor-build/soundfont/${SOUNDFONT_VERSION}/${SOUNDFONT_FILE.served}`, import.meta.url));
+const HEAVY_TOOLS = ['fbx-to-glb', 'step-to-glb', 'dwg-to-dxf', 'noise-reduction', 'midi-to-mp3'];
+
+test('the 3D, CAD and audio converters pass their worked examples in this browser, asking no other site', async ({ page, baseURL }) => {
+  test.setTimeout(180_000);
+  const elsewhere: string[] = [];
+  const vendor: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith('/vendor/') && !url.pathname.startsWith('/vendor/ffmpeg/')) vendor.push(url.pathname);
+    if (url.protocol.startsWith('http') && url.origin !== new URL(baseURL!).origin) elsewhere.push(request.url());
+  });
+  await page.addInitScript(() => {
+    const seen: string[] = ((window as unknown as { statuses: string[] }).statuses = []);
+    addEventListener('gruntkit:media', (event) => seen.push((event as CustomEvent<{ text: string }>).detail.text));
+  });
+  await page.goto(`/selftest/${HEAVY_TOOLS.join(',')}`);
+  await page.waitForFunction(() => window.gruntkitSelftest?.done === true, null, { timeout: 170_000, polling: 500 });
+  const results = await page.evaluate(() => window.gruntkitSelftest!.results as CaseResult[]);
+  expect(new Set(results.map((r) => r.tool))).toEqual(new Set(HEAVY_TOOLS));
+  const label = (r: CaseResult) => `${r.tool}#${r.index}${r.title ? ` (${r.title})` : ''}: ${r.problem}`;
+  const allowed = (r: CaseResult) => /^skipped:/.test(r.problem ?? '') && ((!HAVE_LIBREDWG && r.tool === 'dwg-to-dxf') || (!HAVE_SOUNDFONT && r.tool === 'midi-to-mp3'));
+  expect(results.filter((r) => !r.ok && !allowed(r)).map(label)).toEqual([]);
+  expect(elsewhere, 'nothing is fetched from another site').toEqual([]);
+  const statuses = await page.evaluate(() => (window as unknown as { statuses: string[] }).statuses);
+  for (const what of ['Assimp', 'Open CASCADE', ...(HAVE_SOUNDFONT ? ['the SoundFont'] : [])]) {
+    expect(statuses.some((text) => text.startsWith(`Downloading ${what} (once): `) && / MB…$/.test(text)), `${what} progress: ${statuses.join(' / ')}`).toBe(true);
+  }
+  if (HAVE_LIBREDWG) expect(vendor.filter((path) => path.startsWith('/vendor/libredwg/')).sort()).toEqual([`/vendor/libredwg/${LIBREDWG_VERSION}/libredwg-web.js`, `/vendor/libredwg/${LIBREDWG_VERSION}/libredwg-web.wasm.gz`]);
+  if (HAVE_SOUNDFONT) expect(vendor.filter((path) => path.startsWith('/vendor/soundfont/')), 'the SoundFont is downloaded once').toHaveLength(1);
+});
+
+test('the converter pages load no library until a tool runs, and name the libraries and their licences', async ({ page }) => {
+  const fetched: string[] = [];
+  page.on('request', (request) => fetched.push(new URL(request.url()).pathname));
+  for (const path of ['/fbx-to-glb', '/step-to-glb', '/dwg-to-dxf', '/noise-reduction', '/midi-to-mp3']) await openPage(page, path);
+  expect(fetched.filter((path) => /assimp|occt|libredwg|rnnoise|spessasynth|soundfont|heavy-worker/i.test(path))).toEqual([]);
+  await openPage(page, '/dwg-to-dxf');
+  await expect(page.getByText(/LibreDWG \(GPL-3\.0-or-later\)/)).toBeVisible();
+  await openPage(page, '/midi-to-mp3');
+  await expect(page.getByText(/FluidR3Mono GM 2\.305 SoundFont/)).toBeVisible();
+});
