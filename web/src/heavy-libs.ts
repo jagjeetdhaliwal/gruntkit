@@ -5,7 +5,9 @@
 //   - RNNoise (@jitsi/rnnoise-wasm, Apache-2.0; RNNoise is BSD-3-Clause) likewise;
 //   - spessasynth_core (Apache-2.0), bundled into this worker;
 //   - LibreDWG (GPL-3.0-or-later) and the FluidR3Mono SoundFont (MIT), from /vendor/ (R2), each
-//     checked against the SHA-256 pinned in src/engines/heavy/vendor.ts before use.
+//     checked against the SHA-256 pinned in src/engines/heavy/vendor.ts before use;
+//   - ONNX Runtime (onnxruntime-web, MIT) for the AI audio tools (audio-ai-ort.ts), whose models come
+//     from /vendor/ too, pinned in src/engines/audio-ai/models.ts.
 import assimpJs from 'assimpjs/dist/assimpjs.js?url';
 import assimpWasm from 'assimpjs/dist/assimpjs.wasm?url';
 import occtJs from 'occt-import-js/dist/occt-import-js.js?url';
@@ -15,6 +17,7 @@ import rnnoiseWasm from '@jitsi/rnnoise-wasm/dist/rnnoise.wasm?url';
 import { UnsupportedError } from '../../src/errors.ts';
 import { commonJsFactory, rnnoiseFactory, type AssimpLib, type Factory, type HeavyLibs, type LibreDwgLib, type OcctLib, type SpessaSynth } from '../../src/engines/heavy/jobs.ts';
 import { LIBREDWG_FILES, SOUNDFONT_FILE, vendorPath, type VendorFile } from '../../src/engines/heavy/vendor.ts';
+import { browserOrt } from './audio-ai-ort.ts';
 import { download, megabytes } from './download.ts';
 
 const quiet = { print: () => {}, printErr: () => {} };
@@ -59,6 +62,9 @@ export function browserHeavyLibs(progress: (text: string) => void): HeavyLibs {
       return (await import('spessasynth_core')) as SpessaSynth;
     },
     soundfont: () => vendorFile(SOUNDFONT_FILE, 'the SoundFont', progress),
+    ort: () => browserOrt((url, what) => fetchWithProgress(url, what, progress)),
+    vendorFile: (file, what) => vendorFile(file, what, progress),
+    progress,
     async libredwg() {
       const [glue, wasm] = await Promise.all([vendorFile(LIBREDWG_FILES.glue, 'LibreDWG (code)', () => {}), vendorFile(LIBREDWG_FILES.wasm, 'LibreDWG', progress)]);
       // The checked glue is an ES module; it is imported from a blob: URL of those exact bytes.

@@ -3,6 +3,7 @@ import { copyText, h } from './dom.ts';
 import { lookup } from './entries.ts';
 import { when } from './home.ts';
 import { dbipNotice, djvuNotice, ffmpegNotice, fontToolsNotice, pandocNotice } from './tool-page.ts';
+import { basicPitchNotice, kokoroNotice, spleeterNotice } from './audio-ai-notices.ts';
 import { assimpNotice, libredwgNotice, occtNotice, rnnoiseNotice, soundfontNotice } from './heavy-notices.ts';
 import { LEAVES } from './views.ts';
 import { CHANGED, KEYS, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
@@ -47,6 +48,9 @@ export function renderAgents(main: HTMLElement): void {
     h('h2', { textContent: '3D, CAD and audio libraries' }),
     h('p', { className: 'note', textContent: 'fbx-to-glb, step-to-glb, noise-reduction and midi-to-mp3 use npm packages (assimpjs, occt-import-js, @jitsi/rnnoise-wasm, spessasynth_core) that the command line and MCP server download once from the npm registry on first use, checked against pinned hashes. dwg-to-dxf (LibreDWG) and midi-to-mp3 (the SoundFont) also fetch pinned files from gruntkit.com/vendor/ into ~/.cache/gruntkit/. Set GRUNTKIT_NO_DOWNLOAD=1 to forbid downloads.' }),
     assimpNotice(), occtNotice(), libredwgNotice(), rnnoiseNotice(), soundfontNotice(),
+    h('h2', { textContent: 'AI audio models' }),
+    h('p', { className: 'note', textContent: 'vocal-remover, audio-to-midi and text-to-speech run open models in ONNX Runtime (onnxruntime-web 1.31.1, which the command line and MCP server download once from the npm registry, checked against its pinned hash). The models, voices and dictionaries are fetched once from gruntkit.com/vendor/, checked against the SHA-256 pinned in Gruntkit, and kept in ~/.cache/gruntkit/. Their results come from models, so they are estimates rather than exact. GRUNTKIT_NO_DOWNLOAD=1 forbids the downloads.' }),
+    spleeterNotice(), basicPitchNotice(), kokoroNotice(),
     h('h2', { textContent: 'Fonts and IP addresses' }),
     h('p', { className: 'note', textContent: 'otf-to-ttf runs fontTools in Pyodide, and ip-geolocation-offline reads the DB-IP Lite tables. The command line and MCP server download each once from gruntkit.com, check it against the SHA-256 pinned in Gruntkit, and keep it in ~/.cache/gruntkit/. GRUNTKIT_NO_DOWNLOAD=1 forbids the downloads.' }),
     fontToolsNotice(),

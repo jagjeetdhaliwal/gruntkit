@@ -6,6 +6,7 @@ import { beforeEach, test } from 'node:test';
 // @ts-expect-error The worker is plain JavaScript without type declarations.
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { LIBREDWG_FILES, SOUNDFONT_FILE, vendorPath } from '../src/engines/heavy/vendor.ts';
+import { AUDIO_MODEL_SETS } from '../src/engines/audio-ai/models.ts';
 import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../src/engines/design/fonttools.ts';
 import { DBIP_FILES, DBIP_VERSION } from '../src/engines/developer/dbip.ts';
 import worker, { MAX_QUERY, MAX_RESULTS, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, toolIdOf } from '../web/worker.js';
@@ -241,6 +242,25 @@ test('LibreDWG and the SoundFont are served from R2 at the versions and names pi
     assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), env, ctx)).status, 404, path);
   }
   assert.equal(keys.length, before, 'paths that are not listed never reach the bucket');
+});
+
+test('the AI audio models are served from R2 at the versions and names pinned in audio-ai/models.ts', async () => {
+  const keys: string[] = [];
+  const env = {
+    ASSETS: { fetch: async (request: Request) => new Response(`asset ${new URL(request.url).pathname}`, { status: 404 }) },
+    MEDIA: { get: async (key: string) => { keys.push(key); return { body: new Blob([new Uint8Array([1, 2])]).stream(), size: 2, httpEtag: '"x"' }; } },
+  };
+  const pinned = AUDIO_MODEL_SETS.flatMap((set) => set.files);
+  for (const file of pinned) {
+    const response = await worker.fetch(new Request(`https://gruntkit.com${vendorPath(file)}`), env, ctx);
+    assert.equal(response.status, 200, file.served);
+    assert.equal(response.headers.get('Content-Type'), file.served.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream', file.served);
+  }
+  assert.deepEqual(keys, pinned.map((file) => `${file.set}/${file.version}/${file.served}`));
+  for (const path of ['/vendor/kokoro/1939ad2/model.onnx', '/vendor/kokoro/latest/model_quantized.onnx', '/vendor/kokoro/1939ad2/af_sky.bin', '/vendor/misaki/fba1236/us_gold.json', '/vendor/spleeter/93ba771/vocals.onnx']) {
+    assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), env, ctx)).status, 404, path);
+  }
+  assert.equal(keys.length, pinned.length, 'paths that are not listed never reach the bucket');
 });
 
 // ----- /api/pwned -----

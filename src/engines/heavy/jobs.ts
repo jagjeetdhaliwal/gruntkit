@@ -1,10 +1,14 @@
 // The heavier converters: Assimp (3D models), Open CASCADE (STEP and IGES), LibreDWG (DWG),
-// RNNoise (speech denoising) and SpessaSynth (MIDI with a SoundFont). Each is a large
+// RNNoise (speech denoising), SpessaSynth (MIDI with a SoundFont), and ONNX Runtime for the
+// AI audio models (engines/audio-ai/: Spleeter, Basic Pitch, Kokoro). Each is a large
 // library that runs for a while, so jobs run off the main thread: in a Web Worker in
 // browsers (web/src/heavy-worker.ts) and a worker thread in Node (src/node/heavy-worker.ts),
 // which stop a job that runs past HEAVY_LIMIT_MS. This file is the part both share: what a
 // job is, and how it is done once the platform has loaded the library it needs.
 import type { MediaFile } from '../../platform.ts';
+import type { Ort } from '../audio-ai/onnx.ts';
+import type { KokoroVoice } from '../audio-ai/models.ts';
+import type { VendorFile } from './vendor.ts';
 
 /** Longest one job may run before its worker is stopped. */
 export const HEAVY_LIMIT_MS = 5 * 60_000;
@@ -22,7 +26,11 @@ export type HeavyJob =
   | { kind: 'occt'; format: 'step' | 'iges'; file: MediaFile; deflection: number }
   | { kind: 'dwg'; file: MediaFile }
   | { kind: 'rnnoise'; channels: Float32Array[] }
-  | { kind: 'synth'; midi: Uint8Array; rate: number; tail: number };
+  | { kind: 'synth'; midi: Uint8Array; rate: number; tail: number }
+  // The AI audio tools (engines/audio-ai/), on ONNX Runtime:
+  | { kind: 'separate'; channels: Float32Array[] }
+  | { kind: 'transcribe'; samples: Float32Array }
+  | { kind: 'speak'; text: string; voice: KokoroVoice; speed: number };
 
 export interface HeavyResults {
   /** Binary glTF 2.0. */
@@ -33,6 +41,12 @@ export interface HeavyResults {
   rnnoise: { channels: Float32Array[]; speech: number };
   /** Left and right; `duration` is the song's length in seconds, without the tail. */
   synth: { channels: Float32Array[]; duration: number; voices: number };
+  /** Spleeter's two stems at 44.1 kHz, stereo; `vocalShare` is the voice's share of the power (0 to 1). */
+  separate: { vocals: Float32Array[]; accompaniment: Float32Array[]; vocalShare: number };
+  /** Basic Pitch's two grids, frames × 88 keys: how likely each key is sounding, and starting. */
+  transcribe: { note: Float32Array; onset: Float32Array; frames: number };
+  /** Kokoro's speech at 24 kHz, mono, with the phonemes it read and the words it had to guess. */
+  speak: { samples: Float32Array; phonemes: string; guessed: string[]; pieces: number };
 }
 
 export type Kind = HeavyJob['kind'];
@@ -80,6 +94,12 @@ export interface HeavyLibs {
   spessasynth(): Promise<SpessaSynth>;
   /** The General MIDI SoundFont, checked against its pinned SHA-256. */
   soundfont(): Promise<Uint8Array>;
+  /** ONNX Runtime (onnxruntime-web), for the AI audio tools. */
+  ort(): Promise<Ort>;
+  /** A pinned file from /vendor/ (a model, a voice, a dictionary), checked against its SHA-256. Not kept by keepLoaded: callers keep what they need. */
+  vendorFile(file: VendorFile, what: string): Promise<Uint8Array>;
+  /** Reports how a long job is going. */
+  progress(text: string): void;
 }
 
 /** An Emscripten module factory. */
@@ -112,7 +132,10 @@ const once = <T>(make: () => Promise<T>) => {
 
 /** Wraps a platform's loaders so each library loads once per worker. */
 export function keepLoaded(libs: HeavyLibs): HeavyLibs {
-  return { assimp: once(libs.assimp), occt: once(libs.occt), libredwg: once(libs.libredwg), rnnoise: once(libs.rnnoise), spessasynth: once(libs.spessasynth), soundfont: once(libs.soundfont) };
+  return {
+    assimp: once(libs.assimp), occt: once(libs.occt), libredwg: once(libs.libredwg), rnnoise: once(libs.rnnoise), spessasynth: once(libs.spessasynth), soundfont: once(libs.soundfont),
+    ort: once(libs.ort), vendorFile: libs.vendorFile, progress: libs.progress,
+  };
 }
 
 let bank: { bytes: Uint8Array; parsed: unknown } | undefined;
@@ -225,6 +248,12 @@ export async function runJob<K extends Kind>(job: JobOf<K>, libs: HeavyLibs): Pr
         done += n;
       }
       return { channels: [left, right], duration, voices } as HeavyResults[K];
+    }
+    case 'separate':
+    case 'transcribe':
+    case 'speak': {
+      const { runAudioAi } = await import('../audio-ai/run.ts');
+      return runAudioAi(j, { ort: libs.ort, file: libs.vendorFile, progress: libs.progress }) as Promise<HeavyResults[K]>;
     }
   }
 }

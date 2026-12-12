@@ -8,6 +8,7 @@ import { frequencyToNote } from '../engines/media/notes.ts';
 import { audio8d, audioEqualizer, audioMetadata, audioMix, audioReverb, audioSplit, voiceChanger } from '../engines/media/effects.ts';
 import { midiToWav } from '../engines/media/midi.ts';
 import { midiToAudio, noiseReduction } from '../engines/media/heavy-audio.ts';
+import { audioToMidi, textToSpeech, vocalRemover } from '../engines/audio-ai/tools.ts';
 import { bitrateCalc, bpmDetect, chordFinder, keyDetect } from '../engines/media/music.ts';
 import { extractSubtitles, subtitleConvert, subtitleMerge, subtitleShift, subtitleToText } from '../engines/media/subtitles.ts';
 import {
@@ -238,6 +239,15 @@ export const mediaTools: Tool[] = [
   defineTool(noiseReduction, { id: 'noise-reduction', name: 'Audio Noise Reduction', category: 'media',
     description: `Remove background noise, hiss and hum from speech recordings with RNNoise, a small neural network, keeping the voice; choose the strength and output format. ${FFMPEG}`,
     keywords: ['noise reduction', 'remove background noise', 'denoise audio', 'rnnoise', 'clean up voice', 'remove hiss', 'podcast noise'] }),
+  defineTool(vocalRemover, { id: 'vocal-remover', name: 'Vocal Remover and Stem Splitter', category: 'media',
+    description: `Split a song into vocals and accompaniment with Spleeter, an AI source-separation model (MIT), for a karaoke track or an a cappella; saved as MP3, WAV, FLAC, M4A or Ogg. ${FFMPEG}`,
+    keywords: ['vocal remover', 'remove vocals', 'karaoke maker', 'acapella extractor', 'stem splitter', 'isolate vocals', 'instrumental', 'spleeter', 'ai'] }),
+  defineTool(audioToMidi, { id: 'audio-to-midi', name: 'Audio to MIDI Converter', category: 'media',
+    description: `Turn a recording of a melody, an instrument or a voice into a MIDI file with Spotify's Basic Pitch model (Apache-2.0), listing the notes it heard. ${FFMPEG}`,
+    keywords: ['audio to midi', 'mp3 to midi', 'wav to midi', 'transcribe music', 'melody to notes', 'basic pitch', 'pitch detection', 'ai'] }),
+  defineTool(textToSpeech, { id: 'text-to-speech', name: 'Text to Speech (On-Device AI Voices)', category: 'media',
+    description: `Turn English text into natural speech with the Kokoro-82M model (Apache-2.0), in six American and British voices, saved as MP3 or WAV; nothing is sent to a server. ${FFMPEG}`,
+    keywords: ['text to speech', 'tts', 'text to mp3', 'read aloud', 'voice over', 'ai voice', 'kokoro', 'speech synthesis'] }),
   defineTool(videoDenoise, { id: 'video-denoise', name: 'Video Denoiser', category: 'media',
     description: `Reduce grain and noise in a video, such as low-light phone footage, with a light, medium or strong 3D denoiser. ${FFMPEG}`,
     keywords: ['denoise video', 'reduce video noise', 'grainy video', 'low light video', 'video noise reduction'] }),

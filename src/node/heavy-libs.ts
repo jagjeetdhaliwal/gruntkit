@@ -1,7 +1,8 @@
 // How the heavier converters' libraries load in Node, inside heavy-worker.ts. The npm ones
 // (assimpjs, occt-import-js, @jitsi/rnnoise-wasm, spessasynth_core) are used from beside
 // Gruntkit or fetched on first use (on-demand.ts); LibreDWG and the SoundFont are pinned
-// files from gruntkit.com (vendor-files.ts).
+// files from gruntkit.com (vendor-files.ts), as are the AI audio models, which run on onnxruntime-web
+// (audio-ai.ts).
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -9,6 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { rnnoiseFactory, type AssimpLib, type Factory, type HeavyLibs, type LibreDwgLib, type OcctLib, type SpessaSynth } from '../engines/heavy/jobs.ts';
 import { LIBREDWG_FILES, LIBREDWG_VERSION, SOUNDFONT_FILE } from '../engines/heavy/vendor.ts';
+import { nodeOrt } from './audio-ai.ts';
 import { importOnDemand, resolveOnDemand } from './on-demand.ts';
 import { vendorBytes, vendorCacheDir } from './vendor-files.ts';
 
@@ -30,6 +32,9 @@ export const nodeHeavyLibs: HeavyLibs = {
   },
   spessasynth: () => importOnDemand<SpessaSynth>('spessasynth_core'),
   soundfont: () => vendorBytes(SOUNDFONT_FILE, 'the General MIDI SoundFont (FluidR3Mono, MIT)'),
+  ort: nodeOrt,
+  vendorFile: (file, what) => vendorBytes(file, what),
+  progress: () => {},
   async libredwg() {
     const about = `LibreDWG ${LIBREDWG_VERSION} (GPL-3.0-or-later, not bundled with Gruntkit)`;
     const [glue, wasm] = await Promise.all([vendorBytes(LIBREDWG_FILES.glue, about), vendorBytes(LIBREDWG_FILES.wasm, about)]);

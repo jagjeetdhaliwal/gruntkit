@@ -1,5 +1,6 @@
 // Every tool's worked examples, run in this browser by the /selftest page.
 import { existsSync } from 'node:fs';
+import { AUDIO_MODEL_SETS } from '../../src/engines/audio-ai/models.ts';
 import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../../src/engines/design/fonttools.ts';
 import { DBIP_INDEX, DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
@@ -23,6 +24,8 @@ const ENGINE_LIMITS: RegExp[] = [
   ...existsSync(new URL(`../../vendor-build/soundfont/${SOUNDFONT_VERSION}/${SOUNDFONT_FILE.served}`, import.meta.url)) ? [] : [/the SoundFont could not be downloaded/],
   ...existsSync(new URL(`../../vendor-build/fonttools/${FONTTOOLS_VERSION}/${FONTTOOLS_WHEEL.name}`, import.meta.url)) ? [] : [/needs fontTools, which could not be loaded/],
   ...existsSync(new URL(`../../vendor-build/dbip/${DBIP_VERSION}/${DBIP_INDEX.name}`, import.meta.url)) ? [] : [/needs the DB-IP Lite/],
+  ...AUDIO_MODEL_SETS.every((set) => set.files.every((file) => existsSync(new URL(`../../vendor-build/${file.set}/${file.version}/${file.served}`, import.meta.url))))
+    ? [] : [/(?:Basic Pitch|Spleeter|Kokoro|pronunciation dictionary).* could not be downloaded/],
 ];
 
 test('every worked example passes in this browser', async ({ page }, info) => {

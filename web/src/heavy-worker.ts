@@ -17,8 +17,11 @@ const libs = keepLoaded(browserHeavyLibs((text) => scope.postMessage({ id: curre
 
 /** The audio buffers in a result, handed over rather than copied. */
 const transferable = (result: unknown): Transferable[] => {
-  const channels = (result as { channels?: Float32Array[] }).channels;
-  return Array.isArray(channels) ? channels.map((c) => c.buffer as ArrayBuffer) : [];
+  const buffers = new Set<ArrayBuffer>();
+  for (const value of Object.values(result as Record<string, unknown>)) {
+    for (const item of Array.isArray(value) ? value : [value]) if (item instanceof Float32Array && item.buffer instanceof ArrayBuffer) buffers.add(item.buffer);
+  }
+  return [...buffers];
 };
 
 scope.onmessage = async ({ data: { id, job } }) => {

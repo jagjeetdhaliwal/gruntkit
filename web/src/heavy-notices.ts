@@ -1,6 +1,7 @@
 // Licence and source notes for the tools that run a larger library (src/engines/heavy/):
 // shown on their tool pages, on the step-viewer app and on /agents.
 import { LIBREDWG_SOURCE, LIBREDWG_VERSION, SOUNDFONT_CREDIT, SOUNDFONT_LICENCE_URL } from '../../src/engines/heavy/vendor.ts';
+import { audioAiNotice } from './audio-ai-notices.ts';
 import { h } from './dom.ts';
 
 const link = (href: string, text: string) => h('a', { href, textContent: text });
@@ -45,6 +46,6 @@ export function heavyNotice(engineId: string): HTMLElement | '' {
     case 'dwg-to-dxf': return libredwgNotice();
     case 'noise-reduction': return rnnoiseNotice();
     case 'midi-to-audio': return soundfontNotice();
-    default: return '';
+    default: return audioAiNotice(engineId) ?? '';
   }
 }

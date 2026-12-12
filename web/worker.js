@@ -1,6 +1,6 @@
 // Runs in front of the static site. It sends www to the root domain so the site
 // has one address, serves vendor files (the ffmpeg.wasm core, pandoc.wasm, DuckDB-wasm, the
-// world basemap, the translation models, DjVu.js, LibreDWG, the SoundFont, the fontTools wheel, the DB-IP tables) from the MEDIA R2 bucket (they are over the
+// world basemap, the translation models, DjVu.js, LibreDWG, the SoundFont, the fontTools wheel, the DB-IP tables, the AI audio models) from the MEDIA R2 bucket (they are over the
 // 25 MiB limit for static assets, downloaded rather than kept in the repository, or GPL code
 // kept apart from the site's own), answers /api/search, the site's search service (suggestions for a
 // described job), with Cloudflare AI Search, answers /api/pwned/<prefix> for the
@@ -29,6 +29,17 @@ export const VENDOR_FILES = {
   libredwg: { version: /^\d+\.\d+\.\d+$/, files: { 'libredwg-web.js': 'text/javascript; charset=utf-8', 'libredwg-web.wasm.gz': 'application/gzip' } },
   // The FluidR3Mono General MIDI SoundFont (MIT, 14 MB), loaded by midi-to-mp3.
   soundfont: { version: /^\d+\.\d+$/, files: { 'FluidR3Mono_GM.sf3': 'application/octet-stream' } },
+  // The AI audio models (src/engines/audio-ai/models.ts), each set versioned by the commit of its source and
+  // checked against its pinned SHA-256 by the page and the command line: Basic Pitch (Apache-2.0) for
+  // audio-to-midi, Spleeter's 2-stem model (MIT) for vocal-remover, Kokoro-82M (Apache-2.0, 92 MB) and a
+  // few of its voices for text-to-speech, and Misaki's pronunciation dictionaries (Apache-2.0), gzipped.
+  'basic-pitch': { version: /^[0-9a-f]{7}$/, files: { 'nmp.onnx': 'application/octet-stream' } },
+  spleeter: { version: /^[0-9a-f]{7}$/, files: { 'vocals.fp16.onnx': 'application/octet-stream', 'accompaniment.fp16.onnx': 'application/octet-stream' } },
+  kokoro: {
+    version: /^[0-9a-f]{7}$/,
+    files: Object.fromEntries(['model_quantized.onnx', ...['af_heart', 'af_bella', 'am_michael', 'am_fenrir', 'bf_emma', 'bm_george'].map((voice) => `${voice}.bin`)].map((file) => [file, 'application/octet-stream'])),
+  },
+  misaki: { version: /^[0-9a-f]{7}$/, files: Object.fromEntries(['us_gold', 'us_silver', 'gb_gold', 'gb_silver'].map((name) => [`${name}.json.gz`, 'application/gzip'])) },
   // DuckDB-wasm (MIT), the exception-handling build used by the SQL and Parquet apps, gzipped
   // (34 MB unpacked); the browser unpacks it as it arrives.
   duckdb: { version: /^\d+\.\d+\.\d+$/, files: { 'duckdb-eh.wasm.gz': 'application/gzip', 'parquet.duckdb_extension.wasm': 'application/wasm' } },

@@ -14,6 +14,7 @@
 //   node scripts/upload-vendor.ts soundfont          (each time SOUNDFONT_VERSION changes, after node scripts/fetch-soundfont.ts)
 //   node scripts/upload-vendor.ts fonttools          (each time FONTTOOLS_VERSION changes, after node scripts/fetch-fonttools.ts)
 //   node scripts/upload-vendor.ts dbip               (each month DBIP_VERSION moves, after node scripts/fetch-dbip.ts)
+//   node scripts/upload-vendor.ts basic-pitch        (and spleeter, kokoro, misaki: the AI audio models, after node scripts/fetch-audio-models.ts)
 //   node scripts/upload-vendor.ts <name> --dry-run   (print the commands only)
 //
 // ffmpeg: the ffmpeg.wasm core from node_modules/@ffmpeg/core.
@@ -42,6 +43,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../src/engines/djvu/version.ts';
+import { AUDIO_MODEL_SETS } from '../src/engines/audio-ai/models.ts';
 import { LIBREDWG_FILES, SOUNDFONT_FILE, type VendorFile } from '../src/engines/heavy/vendor.ts';
 import { constants, gzipSync } from 'node:zlib';
 import { PARQUET_FILE } from '../web/src/apps/duckdb-parquet.ts';
@@ -125,6 +127,7 @@ const SETS: Record<string, () => Upload[]> = {
   ffmpeg, protomaps, pandoc, djvujs, duckdb, 'translate-models': translateModels,
   libredwg: pinned(Object.values(LIBREDWG_FILES), 'fetch-libredwg.ts'), soundfont: pinned([SOUNDFONT_FILE], 'fetch-soundfont.ts'),
   fonttools, dbip,
+  ...Object.fromEntries(AUDIO_MODEL_SETS.map((set) => [set.set, pinned(set.files, 'fetch-audio-models.ts')])),
 };
 function fonttools(): Upload[] {
   const path = fileURLToPath(new URL(`../vendor-build/fonttools/${FONTTOOLS_VERSION}/${FONTTOOLS_WHEEL.name}`, import.meta.url));

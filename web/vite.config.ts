@@ -8,6 +8,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../src/engines/djvu/version.ts';
+import { AUDIO_MODEL_SETS } from '../src/engines/audio-ai/models.ts';
 import { LIBREDWG_FILES, SOUNDFONT_FILE, type VendorFile } from '../src/engines/heavy/vendor.ts';
 import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../src/engines/design/fonttools.ts';
 import { DBIP_FILES, DBIP_VERSION } from '../src/engines/developer/dbip.ts';
@@ -142,7 +143,8 @@ function translateModelsVendor(): Plugin {
 // LibreDWG (GPL-3.0-or-later) and the FluidR3Mono SoundFont likewise, from vendor-build/<set>/<version>/
 // when scripts/fetch-libredwg.ts and scripts/fetch-soundfont.ts have put them there; otherwise they are a
 // 404 and dwg-to-dxf or midi-to-mp3 says it could not be downloaded.
-const PINNED: VendorFile[] = [...Object.values(LIBREDWG_FILES), SOUNDFONT_FILE];
+// The AI audio models too (scripts/fetch-audio-models.ts).
+const PINNED: VendorFile[] = [...Object.values(LIBREDWG_FILES), SOUNDFONT_FILE, ...AUDIO_MODEL_SETS.flatMap((set) => set.files)];
 function pinnedVendor(): Plugin {
   const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const path = (req.url ?? '').replace(/\?.*$/, '');
