@@ -96,6 +96,7 @@ export async function modelFile(name: string, dirs: string[] = modelDirs()): Pro
     throw new UnsupportedError(`Offline translation needs the Firefox Translations models (MPL-2.0, about 90 MB for six pairs), which are downloaded on first use, but GRUNTKIT_NO_DOWNLOAD is set. Set GRUNTKIT_TRANSLATE_MODELS to a folder that holds them, or put them in ${translateModelsCacheDir()}`);
   }
   const url = `${MODELS_ORIGIN}/vendor/translate-models/${MODELS_VERSION}/${name}.gz`;
+  process.stderr.write(`Downloading the translation model file ${name} (once; kept in ${translateModelsCacheDir()})…\n`);
   let packed: Uint8Array;
   try {
     const response = await fetch(url);
@@ -111,6 +112,7 @@ export async function modelFile(name: string, dirs: string[] = modelDirs()): Pro
   const temporary = join(dir, `${name}.gz.${process.pid}.part`);
   writeFileSync(temporary, packed);
   renameSync(temporary, join(dir, `${name}.gz`));
+  process.stderr.write(`${name}: ${(packed.length / 1e6).toFixed(1)} MB downloaded and checked.\n`);
   return bytes;
 }
 
