@@ -24,7 +24,8 @@ export async function runJobs(jobs: Job[], options: Options = {}): Promise<CaseR
 
   function runInWorker(job: Job): Promise<void> {
     return new Promise((resolve) => {
-      const worker = new Worker(new URL('./worker.ts', import.meta.url), { resourceLimits: { maxOldGenerationSizeMb: MEMORY_MB } });
+      // The same stack as a CLI or MCP process (about 1 MB), so deep recursion fails here as it would there.
+      const worker = new Worker(new URL('./worker.ts', import.meta.url), { resourceLimits: { maxOldGenerationSizeMb: MEMORY_MB, stackSizeMb: 1 } });
       let current: ProbeCase | undefined;
       let timer: NodeJS.Timeout | undefined;
       let settled = false;

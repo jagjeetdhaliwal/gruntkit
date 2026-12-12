@@ -13,6 +13,18 @@ const MIME: Record<string, string> = {
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.m4a': 'audio/mp4',
   '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime',
   '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff': 'font/woff', '.woff2': 'font/woff2',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xls': 'application/vnd.ms-excel',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.doc': 'application/msword',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.ods': 'application/vnd.oasis.opendocument.spreadsheet', '.odt': 'application/vnd.oasis.opendocument.text',
+  '.odp': 'application/vnd.oasis.opendocument.presentation', '.rtf': 'application/rtf', '.epub': 'application/epub+zip',
+  '.tsv': 'text/tab-separated-values', '.yaml': 'application/yaml', '.yml': 'application/yaml', '.toml': 'application/toml',
+  '.ics': 'text/calendar', '.vcf': 'text/vcard', '.eml': 'message/rfc822', '.gpx': 'application/gpx+xml',
+  '.kml': 'application/vnd.google-earth.kml+xml', '.geojson': 'application/geo+json', '.parquet': 'application/vnd.apache.parquet',
+  '.sqlite': 'application/vnd.sqlite3', '.db': 'application/vnd.sqlite3', '.srt': 'application/x-subrip', '.vtt': 'text/vtt',
+  '.tar': 'application/x-tar', '.gz': 'application/gzip', '.7z': 'application/x-7z-compressed',
+  '.mid': 'audio/midi', '.midi': 'audio/midi', '.aac': 'audio/aac', '.opus': 'audio/opus', '.mkv': 'video/x-matroska',
+  '.heic': 'image/heic', '.jxl': 'image/jxl', '.psd': 'image/vnd.adobe.photoshop',
 };
 
 export const mimeFor = (name: string): string => MIME[extname(name).toLowerCase()] ?? 'application/octet-stream';
