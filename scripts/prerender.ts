@@ -225,7 +225,7 @@ writeFileSync(new URL('index.html', dist), page({
 const prose = (title: string, lede: string, rest = '') => `<div class="prose"><header class="page-head"><h1 class="tool-title">${esc(title)}</h1><p class="lede">${esc(lede)}</p></header>${rest}</div>`;
 add({
   path: 'agents', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', trail: [['For agents']],
-  body: prose('For agents', 'Every tool takes plain arguments and returns plain text, over MCP or the command line.', `<div class="snippet"><span class="label">Claude Code</span><pre><code>claude mcp add gruntkit -- npx -y gruntkit mcp</code></pre></div><p><a href="/catalog.json">catalog.json</a> lists every tool with a JSON Schema for its input. <a href="/llms.txt">llms.txt</a> is the short version.</p>`),
+  body: prose('For agents', 'Every tool takes plain arguments and returns plain text, over MCP or the command line.', `<div class="snippet"><span class="label">Claude Code</span><pre><code>claude mcp add gruntkit -- npx -y gruntkit mcp</code></pre></div><p><a href="/catalog.json">catalog.json</a> lists every tool with a JSON Schema for its input. <a href="/llms.txt">llms.txt</a> is the short version.</p><p class="note"><a href="https://db-ip.com">IP Geolocation by DB-IP</a>: ip-geolocation-offline uses the DB-IP Lite database under the <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 licence</a>.</p>`),
 });
 add({
   path: 'your-data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.', trail: [['Your data']],

@@ -5,6 +5,8 @@
 // after node scripts/fetch-djvu.ts); without it the DjVu examples may skip.
 import { existsSync } from 'node:fs';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
+import { DBIP_INDEX, DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
+import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../../src/engines/design/fonttools.ts';
 import { expect, openPage, test } from './helpers.ts';
 
 interface CaseResult { tool: string; index: number; title?: string; ok: boolean; problem?: string }
@@ -69,3 +71,29 @@ if (HAVE_DJVU) {
 declare global {
   interface Window { gruntkitSelftest?: { done: boolean; results: unknown[] } }
 }
+
+// otf-to-ttf loads Pyodide and the fontTools wheel from this site, and ip-geolocation-offline the DB-IP
+// tables from /vendor/dbip/ (vendor-build/ here, after scripts/fetch-fonttools.ts and scripts/fetch-dbip.ts).
+const HAVE_DATA = existsSync(new URL(`../../vendor-build/dbip/${DBIP_VERSION}/${DBIP_INDEX.name}`, import.meta.url))
+  && existsSync(new URL(`../../vendor-build/fonttools/${FONTTOOLS_VERSION}/${FONTTOOLS_WHEEL.name}`, import.meta.url));
+const FONT_IP_TOOLS = ['xz-bz2-extract', 'font-subsetter', 'otf-to-ttf', 'ip-geolocation-offline'];
+
+test('the XZ/BZ2, font and IP location examples pass in the browser without sending input anywhere', async ({ page, baseURL }) => {
+  test.skip(!HAVE_DATA, 'run node scripts/fetch-fonttools.ts and node scripts/fetch-dbip.ts first');
+  test.setTimeout(240_000);
+  const elsewhere: string[] = [];
+  const dbip: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.protocol.startsWith('http') && url.origin !== new URL(baseURL!).origin) elsewhere.push(request.url());
+    if (url.pathname.startsWith('/vendor/dbip/')) dbip.push(`${url.pathname} ${request.headers().range ?? ''}`.trim());
+  });
+  await page.goto(`/selftest/${FONT_IP_TOOLS.join(',')}`);
+  await page.waitForFunction(() => window.gruntkitSelftest?.done === true, null, { timeout: 220_000, polling: 500 });
+  const results = await page.evaluate(() => window.gruntkitSelftest!.results as CaseResult[]);
+  expect(new Set(results.map((r) => r.tool))).toEqual(new Set(FONT_IP_TOOLS));
+  expect(results.filter((r) => !r.ok).map((r) => `${r.tool}#${r.index}${r.title ? ` (${r.title})` : ''}: ${r.problem}`)).toEqual([]);
+  expect(elsewhere).toEqual([]);
+  expect(dbip.some((line) => /city-ranges\.bin bytes=\d+-\d+$/.test(line))).toBe(true);
+  expect(dbip.every((line) => !/8\.8\.8\.8|1\.1\.1\.1/.test(line))).toBe(true);
+});

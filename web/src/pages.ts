@@ -2,7 +2,7 @@
 import { copyText, h } from './dom.ts';
 import { lookup } from './entries.ts';
 import { when } from './home.ts';
-import { djvuNotice, ffmpegNotice, pandocNotice } from './tool-page.ts';
+import { dbipNotice, djvuNotice, ffmpegNotice, fontToolsNotice, pandocNotice } from './tool-page.ts';
 import { LEAVES } from './views.ts';
 import { CHANGED, KEYS, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
 
@@ -43,6 +43,10 @@ export function renderAgents(main: HTMLElement): void {
     h('h2', { textContent: 'DjVu' }),
     h('p', { className: 'note', textContent: 'djvu-to-pdf needs DjVu.js, which is GPL-2.0-or-later and not shipped with Gruntkit. The command line and MCP server look for it at ~/.cache/gruntkit/djvujs/djvu.js or the path in GRUNTKIT_DJVUJS, and run it only if it is the exact release Gruntkit was checked against.' }),
     djvuNotice(),
+    h('h2', { textContent: 'Fonts and IP addresses' }),
+    h('p', { className: 'note', textContent: 'otf-to-ttf runs fontTools in Pyodide, and ip-geolocation-offline reads the DB-IP Lite tables. The command line and MCP server download each once from gruntkit.com, check it against the SHA-256 pinned in Gruntkit, and keep it in ~/.cache/gruntkit/. GRUNTKIT_NO_DOWNLOAD=1 forbids the downloads.' }),
+    fontToolsNotice(),
+    dbipNotice(),
   ));
 }
 

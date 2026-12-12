@@ -36,8 +36,21 @@ const XZ_ERRORS: Record<string, string> = {
 async function unxz(bytes: Uint8Array, name: string): Promise<Uint8Array> {
   const { XzReadableStream } = await loadXz();
   try {
-    const stream = new XzReadableStream(new Blob([bytes as Uint8Array<ArrayBuffer>]).stream());
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+    // Read the stream directly: Chromium's Response.arrayBuffer() replaces the decoder's error (and its
+    // code) with a bare "Failed to fetch".
+    const reader = new XzReadableStream(new Blob([bytes as Uint8Array<ArrayBuffer>]).stream()).getReader();
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      size += value.length;
+    }
+    const out = new Uint8Array(size);
+    let at = 0;
+    for (const part of parts) { out.set(part, at); at += part.length; }
+    return out;
   } catch (error) {
     const code = /error code (\d+)/.exec(error instanceof Error ? error.message : '')?.[1];
     throw new ToolError(`${name} ${(code && XZ_ERRORS[code]) ?? `could not be decompressed: ${error instanceof Error ? error.message : String(error)}`}`);
