@@ -351,7 +351,8 @@ export const pdfCompress: Engine = {
     const file = args.input as FileData;
     const level = args.level as Level;
     const target = Number(args.targetKb);
-    if (!(target >= 0)) throw new ToolError('"targetKb" must be 0 or more');
+    // 10,000,000 KB is 10 GB, far beyond any PDF this can read; Infinity or 1e308 would print as "Infinity bytes".
+    if (!(target >= 0) || target > 10_000_000) throw new ToolError('"targetKb" must be from 0 to 10,000,000 (10 GB); 0 sets no target');
     const targetBytes = Math.floor(target * 1000);
     if (level === 'lossless' && target > 0) throw new ToolError('A target size needs pictures to be recompressed; use level balanced or strong with "targetKb"');
     const graphics = level === 'lossless' ? undefined : need(platform, 'graphics');

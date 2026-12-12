@@ -54,7 +54,7 @@ export const pdfTools: Tool[] = [
     description: `Repeat selected pages of a PDF so that each appears a given number of times in a row; other pages stay as they are. ${COPIED}`,
     keywords: ['repeat pages', 'copy pages', 'clone'] }),
   defineTool(pdfRotate, { id: 'pdf-rotate', name: 'Rotate PDF Pages', category: 'pdf',
-    description: 'Rotate all or selected pages of a PDF clockwise by 90, 180 or 270 degrees by changing each page\'s rotation entry; nothing else in the file is altered.',
+    description: 'Rotate all or selected pages of a PDF clockwise by 90, 180 or 270 degrees by changing each page\'s rotation entry. Page content, bookmarks, links and form fields are kept, but the file is written out anew (objects renumbered and packed into object streams), so it is not byte-for-byte the original apart from the rotation, and any digital signature no longer validates.',
     keywords: ['turn', 'orientation', 'landscape', 'portrait', 'upside down'] }),
   defineTool(pdfInterleave, { id: 'pdf-interleave', name: 'Interleave Two PDFs', category: 'pdf',
     description: `Merge a PDF of front sides with a PDF of back sides by alternating their pages (front 1, back 1, front 2...), optionally reading the backs in reverse; leftover pages of the longer file go at the end. ${COPIED}`,

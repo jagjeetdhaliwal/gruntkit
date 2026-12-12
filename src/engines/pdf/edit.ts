@@ -176,6 +176,8 @@ export const pdfAddBlankPages: Engine = {
     if (!Number.isInteger(padTo) || padTo < 0 || padTo > 64) throw new ToolError('"padTo" must be a whole number from 0 to 64');
     const doc = await loadPdf(file);
     const source = doc.getPageCount();
+    // Blank pages take their size from a page of the file, so a file without pages has nothing to go by.
+    if (source === 0) throw new ToolError(`${file.name} has no pages (its page tree is empty), so there is no page to insert blank pages beside or to size them by`);
     const spec = String(after).trim();
     let positions: number[] = [];
     let front = false;
