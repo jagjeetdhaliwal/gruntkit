@@ -26,7 +26,7 @@ export interface LoadedFont {
   kerning(left: number, right: number): number;
 }
 
-function cmapLookup(cmap: DataView): (code: number) => number {
+export function cmapLookup(cmap: DataView): (code: number) => number {
   const count = cmap.getUint16(2);
   let best: { offset: number; rank: number } | undefined;
   for (let i = 0; i < count; i++) {
@@ -353,10 +353,10 @@ export const fontTester: Engine = {
 
 // ------------------------------------------------------------------ WOFF and WOFF2 to TTF, and back
 
-interface Unpacked { bytes: Uint8Array; tables: number; cff: boolean }
+export interface Unpacked { bytes: Uint8Array; tables: number; cff: boolean }
 
 /** The sfnt a WOFF 1.0 file wraps: each table inflated (when stored compressed) and laid out again in tag order. */
-function unpackWoff(file: FileData): Unpacked {
+export function unpackWoff(file: FileData): Unpacked {
   const bytes = file.bytes;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes.length < 44) throw new ToolError(`${file.name} is too short to be a WOFF font`);

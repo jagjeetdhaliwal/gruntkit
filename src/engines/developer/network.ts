@@ -3,7 +3,7 @@ import { wholeNumber } from './util.ts';
 
 // ---------- IPv4 ----------
 
-function parseV4(text: string): number {
+export function parseV4(text: string): number {
   const parts = text.trim().split('.');
   if (parts.length !== 4) throw new ToolError(`"${text.trim()}" is not an IPv4 address; expected four numbers such as 192.168.1.10`);
   let value = 0;
@@ -14,7 +14,7 @@ function parseV4(text: string): number {
   return value;
 }
 
-const formatV4 = (value: number) => [24, 16, 8, 0].map((shift) => Math.floor(value / 2 ** shift) % 256).join('.');
+export const formatV4 = (value: number) => [24, 16, 8, 0].map((shift) => Math.floor(value / 2 ** shift) % 256).join('.');
 const maskOf = (prefix: number) => 2 ** 32 - 2 ** (32 - prefix);
 
 function parsePrefix(text: string, max: number): number {
@@ -136,7 +136,7 @@ export const ipConvert: Engine = {
 
 // ---------- IPv6 ----------
 
-function parseV6(text: string): bigint {
+export function parseV6(text: string): bigint {
   const fail = (why: string): never => {
     throw new ToolError(`"${text}" is not an IPv6 address: ${why}`);
   };
@@ -168,7 +168,7 @@ const groupsOf = (value: bigint) => Array.from({ length: 8 }, (_, i) => Number((
 const expandV6 = (value: bigint) => groupsOf(value).map((group) => group.toString(16).padStart(4, '0')).join(':');
 
 /** Canonical text form, RFC 5952: lowercase, no leading zeros, the longest run of two or more zero groups (the first, on a tie) as "::". */
-function compressV6(value: bigint): string {
+export function compressV6(value: bigint): string {
   const groups = groupsOf(value);
   let best = { start: -1, length: 0 };
   for (let i = 0; i < 8; i++) {

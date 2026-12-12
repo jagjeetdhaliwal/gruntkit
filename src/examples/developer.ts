@@ -262,6 +262,21 @@ export const developerExamples: Examples = {
     { title: 'from a decimal integer', args: { input: '3232235777' }, expect: { data: { dotted: '192.168.1.1' } }, source: 'Python ipaddress' },
     { title: 'an octet over 255 is an error', args: { input: '256.1.1.1' }, expect: { error: 'is not an octet' } },
   ],
+  'ip-geolocation-offline': [
+    {
+      args: { input: '8.8.8.8\n1.1.1.1\n2001:4860:4860::8888\n192.168.1.1' },
+      expect: { text: '8.8.8.8               US  United States\n1.1.1.1               AU  Australia\n2001:4860:4860::8888  CA  Canada\n192.168.1.1           --  no country (reserved, private or unassigned)\n\nIP geolocation by DB-IP (db-ip.com), DB-IP Lite, licensed under CC BY 4.0 (release 2026-12).' },
+      source: 'dbip-country-lite-2026-12.csv: 8.8.8.0-8.8.8.255 US, 1.1.1.0-1.1.1.255 AU, 2001:4860::-2001:4860:1bff:… CA, 192.168.0.0/16 ZZ',
+    },
+    {
+      title: 'down to the city',
+      args: { input: '8.8.8.8, 1.1.1.1', detail: 'city' },
+      expect: { contains: ['8.8.8.8  US  United States; Mountain View, California (37.422, -122.085)', '1.1.1.1  AU  Australia; Sydney, New South Wales (-33.8688, 151.209)'], data: { results: [{ ip: '8.8.8.8', country: 'US', region: 'California', city: 'Mountain View' }, { ip: '1.1.1.1', country: 'AU', city: 'Sydney' }] } },
+      source: 'dbip-city-lite-2026-12.csv rows 8.8.8.0-8.8.8.255 and 1.1.1.0-1.1.1.255',
+    },
+    { title: 'an IPv4-mapped IPv6 address', args: { input: '::ffff:81.2.69.142' }, expect: { data: { results: [{ ip: '81.2.69.142', country: 'GB', countryName: 'United Kingdom' }] } } },
+    { title: 'not an address', args: { input: 'example.com' }, expect: { error: 'is not an IPv4 or IPv6 address' } },
+  ],
   'chmod-calculator': [
     { args: { input: '755' }, expect: { data: { octal: '755', symbolic: 'rwxr-xr-x', owner: { read: true, write: true, execute: true }, group: { read: true, write: false, execute: true }, other: { read: true, write: false, execute: true }, setuid: false }, contains: ['chmod 755 <file>'] }, source: 'Python stat.filemode' },
     { title: 'ls string with file-type character', args: { input: '-rw-r--r--' }, expect: { data: { octal: '644' } }, source: 'Python stat.filemode' },

@@ -1,5 +1,7 @@
 // Every tool's worked examples, run in this browser by the /selftest page.
 import { existsSync } from 'node:fs';
+import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../../src/engines/design/fonttools.ts';
+import { DBIP_INDEX, DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../../src/engines/pandoc/version.ts';
 import { MODELS_VERSION } from '../../src/engines/language/translate-models.ts';
@@ -16,6 +18,8 @@ const ENGINE_LIMITS: RegExp[] = [
   ...existsSync(new URL(`../../vendor-build/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, import.meta.url)) ? [] : [/needs pandoc/],
   ...existsSync(new URL(`../../vendor-build/djvujs/${DJVUJS_VERSION}/${DJVUJS_FILE}`, import.meta.url)) ? [] : [/DjVu\.js could not be/],
   ...existsSync(new URL(`../../vendor-build/translate-models/${MODELS_VERSION}/vocab.esen.spm.gz`, import.meta.url)) ? [] : [/translation model could not be downloaded/],
+  ...existsSync(new URL(`../../vendor-build/fonttools/${FONTTOOLS_VERSION}/${FONTTOOLS_WHEEL.name}`, import.meta.url)) ? [] : [/needs fontTools, which could not be loaded/],
+  ...existsSync(new URL(`../../vendor-build/dbip/${DBIP_VERSION}/${DBIP_INDEX.name}`, import.meta.url)) ? [] : [/needs the DB-IP Lite/],
 ];
 
 test('every worked example passes in this browser', async ({ page }, info) => {

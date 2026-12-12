@@ -8,6 +8,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { DJVUJS_FILE, DJVUJS_VERSION } from '../src/engines/djvu/version.ts';
+import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../src/engines/design/fonttools.ts';
+import { DBIP_FILES, DBIP_VERSION } from '../src/engines/developer/dbip.ts';
 import { gzipSync } from 'node:zlib';
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../src/engines/pandoc/version.ts';
@@ -136,6 +138,43 @@ function translateModelsVendor(): Plugin {
   };
 }
 
+// The fontTools wheel (MIT) for otf-to-ttf, and the DB-IP Lite tables for ip-geolocation-offline, are
+// served the same way from vendor-build/<set>/<version>/ when scripts/fetch-fonttools.ts and
+// scripts/fetch-dbip.ts have put them there; otherwise they are a 404 and the tool says so. Range
+// requests are answered, as R2 does, since the IP tables are read in pieces.
+function pinnedVendor(set: string, version: string, files: Record<string, string>): Plugin {
+  const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const match = new RegExp(`^/vendor/${set}/([^/]+)/([^/?]+)(?:\\?.*)?$`).exec(req.url ?? '');
+    if (!match) return next();
+    const path = fileURLToPath(new URL(`../vendor-build/${set}/${version}/${match[2]}`, import.meta.url));
+    if (match[1] !== version || !Object.hasOwn(files, match[2]!) || !existsSync(path)) { res.statusCode = 404; res.end('Not found'); return; }
+    const size = statSync(path).size;
+    res.setHeader('Content-Type', files[match[2]!]!);
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'no-cache');
+    const range = /^bytes=(\d+)-(\d*)$/.exec(String(req.headers.range ?? ''));
+    if (range) {
+      const start = Number(range[1]);
+      const end = Math.min(size - 1, range[2] ? Number(range[2]) : size - 1);
+      if (start > end) { res.statusCode = 416; res.setHeader('Content-Range', `bytes */${size}`); res.end(); return; }
+      res.statusCode = 206;
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+      res.setHeader('Content-Length', String(end - start + 1));
+      if (req.method === 'HEAD') { res.end(); return; }
+      createReadStream(path, { start, end }).pipe(res);
+      return;
+    }
+    res.setHeader('Content-Length', String(size));
+    if (req.method === 'HEAD') { res.end(); return; }
+    createReadStream(path).pipe(res);
+  };
+  return {
+    name: `gruntkit-${set}-vendor`,
+    configureServer: (server) => { server.middlewares.use(serve); },
+    configurePreviewServer: (server) => { server.middlewares.use(serve); },
+  };
+}
+
 // DuckDB-wasm's exception-handling build (34 MB, MIT) is served from R2 in production as
 // /vendor/duckdb/<version>/duckdb-eh.wasm.gz; here it is gzipped from node_modules on first request.
 // Its Parquet extension comes from vendor-build/duckdb/<version>/ (node scripts/fetch-duckdb-parquet.ts).
@@ -187,6 +226,7 @@ function wawoff2Export(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), djvuVendor(), translateModelsVendor(), duckdbVendor(), wawoff2Export()],
+  plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), djvuVendor(), translateModelsVendor(), pinnedVendor('fonttools', FONTTOOLS_VERSION, { [FONTTOOLS_WHEEL.name]: 'application/zip' }),
+    pinnedVendor('dbip', DBIP_VERSION, Object.fromEntries(DBIP_FILES.map(({ name }) => [name, name.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream']))), duckdbVendor(), wawoff2Export()],
   define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version), __DUCKDB_VERSION__: JSON.stringify(duckdbVersion) },
 });

@@ -127,7 +127,7 @@ export const SECTIONS: Section[] = [
       group('web', 'Web & HTTP', 'http-client=HTTP client, curl-converter=Convert cURL, curl-generator=cURL, fetch-generator=fetch(), axios-generator=Axios, httpie-generator=HTTPie, http-status=Status codes, http-headers-reference=Headers, mime-lookup=MIME types, user-agent=User agent, url-parser=Parse a URL, query-string-parser=Parse a query, query-string-builder=Build a query, url-cleaner=Clean a URL, utm-cleaner=Strip UTM, utm-builder=UTM link'),
       group('regex', 'Regular expressions', 'regex-tester=Test, regex-match-extractor=Extract matches, regex-splitter=Split, regex-escape=Escape, regex-library=Pattern library'),
       group('git', 'Git & versions', 'git-commands=Git commands, conventional-commit=Commit message, git-branch-name=Branch name, github-url-parser=GitHub URL, semver-parser=Parse a version, semver-calculator=Bump a version, semver-compare=Compare versions, semver-sort=Sort versions, cron-helper=Explain cron'),
-      group('network', 'Network & system', 'subnet-calculator=Subnet, cidr-splitter=Split CIDR, ip-range-to-cidr=Range to CIDR, ipv6-calculator=IPv6, ip-converter=IP formats, chmod-calculator=chmod, ascii-table=ASCII table'),
+      group('network', 'Network & system', 'subnet-calculator=Subnet, cidr-splitter=Split CIDR, ip-range-to-cidr=Range to CIDR, ipv6-calculator=IPv6, ip-converter=IP formats, ip-geolocation-offline=IP location, chmod-calculator=chmod, ascii-table=ASCII table'),
       group('site-files', 'Site files & SEO', 'robots-txt-generator=robots.txt, robots-txt-tester=Test robots.txt, sitemap-generator=Sitemap, meta-tag-generator=Meta tags, og-preview=Share preview, schema-markup-generator=JSON-LD schema, web-manifest-generator=Web app manifest, security-txt-generator=security.txt, htaccess-redirects=Redirect rules'),
       group('config-files', 'Config files', 'toml-to-json=TOML to JSON, json-to-toml=JSON to TOML, yaml-to-toml=YAML to TOML, toml-to-yaml=TOML to YAML, ini-to-json=INI to JSON, json-to-ini=JSON to INI, properties-to-yaml=.properties to YAML, yaml-to-properties=YAML to .properties, plist-to-json=Plist to JSON, json-to-plist=JSON to plist, json5-to-json=JSON5 / JSONC to JSON, env-to-json=.env to JSON or YAML, json-to-env=JSON to .env, hcl-to-json=HCL / Terraform to JSON'),
       group('devops', 'DevOps & APIs', 'compose-validator=Check a Compose file, k8s-yaml-validator=Check Kubernetes YAML, k8s-manifest-generator=Kubernetes manifest, github-actions-validator=Check a workflow, openapi-viewer=OpenAPI viewer'),
@@ -230,7 +230,7 @@ export const SECTIONS: Section[] = [
       group('css', 'CSS effects', 'css-shadow=Box shadow, border-radius=Border radius, text-shadow-generator=Text shadow, css-button-generator=Button, glassmorphism-generator=Glassmorphism, neumorphism-generator=Neumorphism, neo-brutalism-generator=Neo-brutalism, css-blob-generator=Blob, pattern-generator=Pattern, css-noise-generator=Noise background, noise-texture-generator=Noise texture'),
       group('type', 'Type & spacing', 'type-scale=Type scale, clamp-generator=clamp(), px-to-rem=px to rem, viewport-calculator=Viewport units, spacing-calculator=Spacing scale, golden-ratio=Golden ratio, grid-calculator=Grid snap, font-pairing=Font pairing, font-inspector=Inspect a font'),
       group('svg', 'SVG', 'svg-tools=SVG viewer, svg-optimizer=Optimise SVG, svg-inspector=Inspect SVG, svg-to-png=SVG to PNG, svg-to-pdf=SVG to PDF, svg-wave-generator=Waves, svg-shape-divider=Section dividers, squircle-generator=Squircle'),
-      group('brand', 'Icons, logos & fonts', 'icon-finder=Free icons, monogram-maker=Monogram, text-to-svg=Text to SVG paths, font-tester=Font tester, woff-to-ttf=WOFF / WOFF2 to TTF, ttf-to-woff2=TTF to WOFF2'),
+      group('brand', 'Icons, logos & fonts', 'icon-finder=Free icons, monogram-maker=Monogram, text-to-svg=Text to SVG paths, font-tester=Font tester, woff-to-ttf=WOFF / WOFF2 to TTF, ttf-to-woff2=TTF to WOFF2, otf-to-ttf=OTF to TTF, font-subsetter=Subset a font'),
       group('screens', 'Screens & measuring', 'screen-size-reference=Device sizes, responsive-tester=Responsive preview, ruler=Screen ruler, protractor=Protractor, dead-pixel-test=Dead pixels, refresh-rate-test=Refresh rate'),
       group('print', 'Print & mockups', 'certificate-maker=Certificate, flyer-maker=Flyer or poster, t-shirt-mockup=T-shirt mockup'),
     ],
@@ -321,7 +321,7 @@ export const HEAVY = new Set([
   'rsa-key-generator', 'ssh-key-generator', 'key-pair-generator', 'encrypt-text', 'decrypt-text',
   'text-to-pdf', 'markdown-to-pdf', 'html-to-pdf', 'code-to-image', 'jwt-generator',
   'rsa-encrypt', 'pgp-encrypt', 'pgp-verify', 'pgp-key-generator', 'argon2-hash', 'scrypt-hash', 'pbkdf2-hash', 'htpasswd-generator', 'csr-generator', 'self-signed-cert',
-  'grammar-checker', 'translator-offline',
+  'grammar-checker', 'translator-offline', 'ip-geolocation-offline',
 ]);
 
 interface Placement { section: Section; group: JobGroup; label: string }
