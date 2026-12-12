@@ -62,9 +62,9 @@ export const visionAiExamples: Examples = {
   ],
   'change-background': [
     { title: 'a blue backdrop', args: { input: { fixture: 'portrait' }, background: '#3366ff' },
-      expect: { data: { background: '#3366ff' }, files: { ...png160, pixels: [{ x: 4, y: 4, rgba: [51, 102, 255, 255], tolerance: 6 }, { x: 80, y: 45, rgba: [168, 143, 112, 255], tolerance: 6 }] } },
-      source: 'MODNet (Xenova/modnet); the corner is background, the face is person' },
-    { title: 'cut out on transparency', args: { input: { fixture: 'portrait' }, background: 'transparent' }, expect: { files: { ...png160, pixels: [{ x: 4, y: 4, rgba: [0, 0, 0, 0], tolerance: 10 }, { x: 80, y: 45, rgba: [168, 143, 112, 255], tolerance: 6 }] } } },
+      expect: { data: { background: '#3366ff' }, files: { ...png160, pixels: [{ x: 4, y: 4, rgba: [51, 102, 255, 255], tolerance: 6 }, { x: 80, y: 45, rgba: [168, 143, 112, 255], tolerance: 12 }] } },
+      source: 'MODNet (Xenova/modnet); the corner is background, the face is person (browsers decode the JPEG a few levels apart)' },
+    { title: 'cut out on transparency', args: { input: { fixture: 'portrait' }, background: 'transparent' }, expect: { files: { ...png160, pixels: [{ x: 4, y: 4, rgba: [0, 0, 0, 0], tolerance: 10 }, { x: 80, y: 45, rgba: [168, 143, 112, 255], tolerance: 12 }] } } },
   ],
   'blur-background': [
     { args: { input: { fixture: 'portrait' } },
