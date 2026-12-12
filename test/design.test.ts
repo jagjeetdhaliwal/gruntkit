@@ -272,6 +272,16 @@ test('flyer-maker: the classic header holds the headline and subheading; an over
   await assert.rejects(call('flyer-maker', { headline: 'Fair', details: `See ${'x'.repeat(200)}` }), /too long to fit across the page/);
 });
 
+test('screen-size-reference: real resolution is the panel, not rounded CSS size x pixel ratio', async () => {
+  // From the makers' specifications.
+  assert.match(await text('screen-size-reference', { search: 'Pixel 7' }), /\(1080x2400 pixels\)/);
+  assert.match(await text('screen-size-reference', { search: '12 mini' }), /\(1080x2340 pixels\)/);
+  assert.match(await text('screen-size-reference', { search: 'Pixel 9 Pro' }), /Pixel 9 Pro: .*\(1280x2856 pixels\)/);
+  assert.match(await text('screen-size-reference', { search: 'iPhone 16 Pro Max' }), /\(1320x2868 pixels\)/);
+  const devices = (await data('screen-size-reference', { search: 'Pixel 7' })).devices as Record<string, unknown>[];
+  assert.equal('panel' in devices[0]!, false);
+});
+
 test('text-to-svg: letter spacing is bounded, so the picture size stays finite', async () => {
   const font = await fixtures['brand-font']!(await nodePlatform());
   await assert.rejects(call('text-to-svg', { input: 'AB', font, letterSpacing: 1e308 }), /letterSpacing must be a number from -1000 to 1000/);
