@@ -1,0 +1,124 @@
+{
+ "tool": "csv-pivot",
+ "testedBy": "data/summarise tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Expected tables worked by hand and checked in Python (dict grouping; statistics.mean). The Total row of a mean is the mean of all values, as pandas pivot_table(margins=True) does. Not asserted: with a single row group the Total row is left out (the description says totals add a Total row); a value written with a thousands separator (\"1,000\") is skipped as not a number.",
+ "cases": [
+  {
+   "id": "n-sum",
+   "kind": "normal",
+   "title": "sum by region and product with totals",
+   "args": { "input": "region,product,sales\nNorth,A,10\nSouth,A,5\nNorth,B,3\nNorth,A,2\nSouth,B,7\n", "rows": "region", "columns": "product", "values": "sales" },
+   "expect": { "text": "region,A,B,Total\nNorth,12,3,15\nSouth,5,7,12\nTotal,17,10,27", "data": { "rows": 3, "columns": 4, "skippedRows": 0 } },
+   "source": "by hand: North A 10+2, South B 7; Python sum per group"
+  },
+  {
+   "id": "n-mean",
+   "kind": "normal",
+   "title": "mean, with totals as the mean of all values in the row, column or table",
+   "args": { "input": "region,product,sales\nNorth,A,10\nSouth,A,5\nNorth,B,3\nNorth,A,2\nSouth,B,7\n", "rows": "region", "columns": "product", "values": "sales", "aggregate": "mean" },
+   "expect": { "text": "region,A,B,Total\nNorth,6,3,5\nSouth,5,7,6\nTotal,5.66666666667,5,5.4" },
+   "source": "Python statistics.mean: North (10,3,2)=5, column A (10,5,2)=5.667, all 27/5=5.4; pandas pivot_table margins semantics"
+  },
+  {
+   "id": "n-count",
+   "kind": "normal",
+   "title": "count rows without a value column",
+   "args": { "input": "region,product,sales\nNorth,A,10\nSouth,A,5\nNorth,B,3\nNorth,A,2\nSouth,B,7\n", "rows": "region", "aggregate": "count" },
+   "expect": { "text": "region,count\nNorth,3\nSouth,2\nTotal,5" },
+   "source": "by hand"
+  },
+  {
+   "id": "n-two-row-columns",
+   "kind": "normal",
+   "title": "two row columns, no totals",
+   "args": { "input": "region,product,sales\nNorth,A,10\nSouth,A,5\nNorth,B,3\nNorth,A,2\nSouth,B,7\n", "rows": "region,product", "values": "sales", "totals": false },
+   "expect": { "text": "region,product,sum of sales\nNorth,A,12\nNorth,B,3\nSouth,A,5\nSouth,B,7" },
+   "source": "by hand"
+  },
+  {
+   "id": "n-min-gaps",
+   "kind": "normal",
+   "title": "min with empty cells where a combination is missing",
+   "args": { "input": "a,b,v\nx,p,1\ny,q,2\n", "rows": "a", "columns": "b", "values": "v", "aggregate": "min" },
+   "expect": { "text": "a,p,q,Total\nx,1,,1\ny,,2,2\nTotal,1,2,1" },
+   "source": "by hand"
+  },
+  {
+   "id": "e-natural-sort",
+   "kind": "edge",
+   "title": "labels in natural order",
+   "args": { "input": "m,v\nitem10,1\nitem9,2\nitem100,3\n", "rows": "m", "values": "v" },
+   "expect": { "text": "m,sum of v\nitem9,2\nitem10,1\nitem100,3\nTotal,6" },
+   "source": "description: text in natural order"
+  },
+  {
+   "id": "e-no-sort",
+   "kind": "edge",
+   "title": "sort off keeps first-seen order",
+   "args": { "input": "region,product,sales\nNorth,B,3\nSouth,A,5\nNorth,A,10\n", "rows": "region", "columns": "product", "values": "sales", "sort": false },
+   "expect": { "text": "region,B,A,Total\nNorth,3,10,13\nSouth,,5,5\nTotal,3,15,18" },
+   "source": "by hand"
+  },
+  {
+   "id": "e-float-sum",
+   "kind": "edge",
+   "title": "0.1 + 0.2 shows as 0.3",
+   "args": { "input": "a,v\nx,0.1\nx,0.2\nx,1e3\n", "rows": "a", "values": "v" },
+   "expect": { "contains": ["x,1000.3"] },
+   "source": "decimal arithmetic: 0.1 + 0.2 + 1000 = 1000.3"
+  },
+  {
+   "id": "e-skipped",
+   "kind": "edge",
+   "title": "non-numbers and blanks in the value column are skipped and counted",
+   "args": { "input": "a,v\nx,abc\nx,2\ny,\n", "rows": "a", "values": "v" },
+   "expect": { "data": { "skippedRows": 2 }, "contains": ["x,2"] },
+   "source": "by hand"
+  },
+  {
+   "id": "e-count-distinct",
+   "kind": "edge",
+   "title": "count of distinct values",
+   "args": { "input": "a,b,v\nx,p,1\nx,p,1\nx,q,2\ny,p,3\n", "rows": "a", "columns": "b", "values": "v", "aggregate": "count-distinct" },
+   "expect": { "text": "a,p,q,Total\nx,1,1,2\ny,1,,1\nTotal,2,1,3" },
+   "source": "by hand: distinct {1} {2} {1,2}; column p {1,3}"
+  },
+  {
+   "id": "e-unicode-quoted",
+   "kind": "edge",
+   "title": "a quoted label with a comma and a right-to-left label",
+   "args": { "input": "city,v\n\"Zürich, CH\",1\nשלום,2\n\"Zürich, CH\",3\n", "rows": "city", "values": "v", "sort": false },
+   "expect": { "text": "city,sum of v\n\"Zürich, CH\",4\nשלום,2\nTotal,6" },
+   "source": "RFC 4180 quoting on output"
+  },
+  {
+   "id": "b-unknown-column",
+   "kind": "breaking",
+   "title": "a column that does not exist",
+   "args": { "input": "a,v\nx,1\n", "rows": "nope", "values": "v" },
+   "expect": { "error": "No column named \"nope\"" }
+  },
+  {
+   "id": "b-ragged",
+   "kind": "breaking",
+   "title": "a row with an extra field",
+   "args": { "input": "a,v\nx,1\ny,1,5\n", "rows": "a", "values": "v" },
+   "expect": { "error": "Row 3 has 3 fields" }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": { "input": "", "rows": "a" },
+   "expect": { "error": "empty" }
+  },
+  {
+   "id": "b-wide",
+   "kind": "breaking",
+   "title": "20,000 rows where every column is a label",
+   "args": { "input": { "repeat": "k,1\n", "times": 20000 }, "rows": "k", "columns": "1", "aggregate": "count" },
+   "outcome": "either"
+  }
+ ]
+}

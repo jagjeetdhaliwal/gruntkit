@@ -1,0 +1,227 @@
+{
+ "tool": "csv-to-ics",
+ "testedBy": "data/contacts tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Times converted with Python zoneinfo; output read back by ics-to-csv in the round trip, and by the Python icalendar package during exploration. An overnight event given as Start Time 23:00 / End Time 01:00 without an End Date is refused ('ends before it starts'); acceptable either way.",
+ "cases": [
+  {
+   "id": "n-google-headings",
+   "kind": "normal",
+   "title": "Google-style headings: a timed and an all-day event",
+   "args": {
+    "input": "Subject,Start Date,Start Time,End Date,End Time,All Day,Description,Location\n\"Board, meeting\",2025-04-01,09:00,2025-04-01,10:30,FALSE,\"Line1\nLine2\",HQ\nOffsite,2025-04-02,,2025-04-03,,TRUE,,\n",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "DTSTART:20250401T090000\r\nDTEND:20250401T103000\r\nSUMMARY:Board\\, meeting\r\nLOCATION:HQ\r\nDESCRIPTION:Line1\\nLine2\r\n",
+     "DTSTART;VALUE=DATE:20250402\r\nDTEND;VALUE=DATE:20250404\r\nSUMMARY:Offsite\r\n"
+    ],
+    "data": {
+     "events": 2,
+     "skippedRows": 0,
+     "timezone": "floating"
+    },
+    "files": {
+     "count": 1,
+     "type": "text/calendar"
+    }
+   },
+   "source": "RFC 5545 3.3.11 escaping; all-day 2 to 3 April inclusive = DTEND 4 April (exclusive, 3.6.1)"
+  },
+  {
+   "id": "n-us-dates-zone",
+   "kind": "normal",
+   "title": "US dates with time, in America/Chicago across the DST start",
+   "args": {
+    "input": "Title,Start\nA,03/14/2025 14:00\nB,04/01/2025 09:00\n",
+    "stamp": "2025-01-01T00:00:00Z",
+    "timezone": "America/Chicago"
+   },
+   "expect": {
+    "contains": [
+     "DTSTART:20250314T190000Z\r\nDTEND:20250314T200000Z\r\nSUMMARY:A",
+     "DTSTART:20250401T140000Z\r\nDTEND:20250401T150000Z\r\nSUMMARY:B"
+    ],
+    "data": {
+     "dateOrder": "mdy"
+    }
+   },
+   "source": "Python zoneinfo: CDT (-5) from 9 March 2025; 14 can only be a day, so month first"
+  },
+  {
+   "id": "n-dmy",
+   "kind": "normal",
+   "title": "European dates when told",
+   "args": {
+    "input": "Title,Start\nA,01/02/2025\nB,03/04/2025\n",
+    "dateFormat": "dmy",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "DTSTART;VALUE=DATE:20250201\r\nDTEND;VALUE=DATE:20250202",
+     "DTSTART;VALUE=DATE:20250403\r\nDTEND;VALUE=DATE:20250404"
+    ]
+   },
+   "source": "day/month/year by hand"
+  },
+  {
+   "id": "n-12-hour",
+   "kind": "normal",
+   "title": "a 12-hour time and a 15-minute default length",
+   "args": {
+    "input": "Title,Start Date,Start Time\nA,2025-04-01,2:30 PM\n",
+    "stamp": "2025-01-01T00:00:00Z",
+    "duration": 15
+   },
+   "expect": {
+    "contains": [
+     "DTSTART:20250401T143000\r\nDTEND:20250401T144500\r\n"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-roundtrip",
+   "kind": "normal",
+   "title": "CSV to .ics and back with ics-to-csv",
+   "args": {
+    "input": "Subject,Start Date,Start Time,End Date,End Time\nCall,2025-05-05,08:15,2025-05-05,08:45\n",
+    "stamp": "2025-01-01T00:00:00Z",
+    "timezone": "Asia/Kolkata"
+   },
+   "expect": {
+    "contains": [
+     "DTSTART:20250505T024500Z"
+    ]
+   },
+   "source": "IST is UTC+5:30, no DST",
+   "then": {
+    "tool": "ics-to-csv",
+    "args": {
+     "timezone": "Asia/Kolkata"
+    },
+    "into": "input",
+    "expect": {
+     "contains": [
+      "Call,2025-05-05,08:15,2025-05-05,08:45,FALSE,Asia/Kolkata"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-ambiguous-dates",
+   "kind": "edge",
+   "title": "dates that could be either order are refused in auto",
+   "args": {
+    "input": "Title,Start\nA,01/02/2025\nB,03/04/2025\n",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "error": "set dateFormat to mdy or dmy"
+   }
+  },
+  {
+   "id": "e-multi-day",
+   "kind": "edge",
+   "title": "start and end dates without times",
+   "args": {
+    "input": "Title,Start Date,End Date\nTrip,2025-04-01,2025-04-03\n",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "DTSTART;VALUE=DATE:20250401\r\nDTEND;VALUE=DATE:20250404\r\n"
+    ]
+   },
+   "source": "inclusive end 3 April = exclusive DTEND 4 April"
+  },
+  {
+   "id": "e-leap-day",
+   "kind": "edge",
+   "title": "29 February 2024 with a tab delimiter",
+   "args": {
+    "input": "Title\tStart Date\nLeap\t2024-02-29\n",
+    "delimiter": "\\t",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "DTSTART;VALUE=DATE:20240229\r\nDTEND;VALUE=DATE:20240301"
+    ]
+   },
+   "source": "2024 is a leap year"
+  },
+  {
+   "id": "e-overnight",
+   "kind": "edge",
+   "title": "an end time earlier than the start time with no end date",
+   "args": {
+    "input": "Title,Start Date,Start Time,End Time\nNight,2025-04-01,23:00,01:00\n",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode titles",
+   "args": {
+    "input": "Title,Start Date\nПраздник 🎉,2025-05-09\n",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "SUMMARY:Праздник 🎉\r\n"
+    ]
+   },
+   "source": "RFC 5545 is UTF-8"
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "month 13",
+   "args": {
+    "input": "Title,Start Date\nA,2025-13-01\n",
+    "stamp": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "error": "is not a real date"
+   }
+  },
+  {
+   "id": "b-no-start",
+   "kind": "breaking",
+   "title": "no start column",
+   "args": {
+    "input": "Name,When\nA,2025-04-01\n"
+   },
+   "expect": {
+    "error": "No start column"
+   }
+  },
+  {
+   "id": "b-bad-zone",
+   "kind": "breaking",
+   "title": "an unknown zone",
+   "args": {
+    "input": "Title,Start\nA,2025-04-01 10:00\n",
+    "timezone": "Atlantis/Central"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-many",
+   "kind": "breaking",
+   "title": "20,000 rows",
+   "args": {
+    "input": {
+     "repeat": "Title,2025-04-01\n",
+     "times": 20000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

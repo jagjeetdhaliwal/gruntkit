@@ -1,0 +1,124 @@
+{
+ "tool": "chart-maker",
+ "testedBy": "data/summarise tester (agent)",
+ "updated": "2026-12-12",
+ "notes": "Values worked by hand; histogram bins checked with numpy.histogram(bins=5) (Sturges: ceil(log2 10 + 1) = 5); quartiles with numpy.percentile (linear, type 7); SVG outputs parsed as XML with xml.dom.minidom; PNG size read with Pillow. The drawing itself (bar heights, colours) is not checked beyond well-formedness and labels.",
+ "cases": [
+  {
+   "id": "n-bar-sum",
+   "kind": "normal",
+   "title": "rows sharing a label are summed",
+   "args": { "data": "fruit,qty\napple,3\npear,5\napple,2\n" },
+   "expect": { "text": "bar chart of sum of qty by fruit (chart.svg):\n  apple: 5\n  pear: 5", "data": { "kind": "bar", "points": 2, "values": [{ "label": "apple", "value": 5 }, { "label": "pear", "value": 5 }] }, "files": { "count": 1, "type": "image/svg+xml", "contains": ["<svg", "apple", "pear"] } },
+   "source": "by hand: 3 + 2"
+  },
+  {
+   "id": "n-pie-mean",
+   "kind": "normal",
+   "title": "a pie of means",
+   "args": { "data": "fruit,qty\napple,3\npear,5\napple,2\n", "combine": "mean", "kind": "pie" },
+   "expect": { "text": "pie chart of mean of qty by fruit (chart.svg):\n  apple: 2.5\n  pear: 5" },
+   "source": "by hand: (3 + 2) / 2"
+  },
+  {
+   "id": "n-histogram",
+   "kind": "normal",
+   "title": "a histogram with bins chosen by Sturges' rule",
+   "args": { "data": "1 2 2 3 3 3 4 4 4 4", "kind": "histogram" },
+   "expect": { "data": { "points": 5, "values": [{ "label": "1–1.6", "value": 1 }, { "label": "1.6–2.2", "value": 2 }, { "label": "2.2–2.8", "value": 0 }, { "label": "2.8–3.4", "value": 3 }, { "label": "3.4–4", "value": 4 }] } },
+   "source": "numpy.histogram(data, bins=5): counts [1 2 0 3 4], edges 1, 1.6, 2.2, 2.8, 3.4, 4"
+  },
+  {
+   "id": "n-box",
+   "kind": "normal",
+   "title": "a box plot with an outlier",
+   "args": { "data": "1,2,3,4,5,6,7,8,9,100", "kind": "box" },
+   "expect": { "contains": ["min 1, Q1 3.25, median 5.5, Q3 7.75, max 100; outliers 100"], "data": { "values": [{ "label": "value", "count": 10, "min": 1, "q1": 3.25, "median": 5.5, "q3": 7.75, "max": 100, "low": 1, "high": 9, "outliers": [100] }] } },
+   "source": "numpy.percentile [3.25, 5.5, 7.75]; Tukey fences Q3 + 1.5 IQR = 14.5"
+  },
+  {
+   "id": "n-scatter",
+   "kind": "normal",
+   "title": "a scatter of two numeric columns",
+   "args": { "data": "x,y\n1,2\n2,4\n3,7\n", "kind": "scatter" },
+   "expect": { "text": "scatter chart of y against x (chart.svg):\n  1, 2\n  2, 4\n  3, 7", "data": { "values": [[1, 2], [2, 4], [3, 7]] } },
+   "source": "the input"
+  },
+  {
+   "id": "n-png",
+   "kind": "normal",
+   "title": "PNG at scale 1 is 760 x 430",
+   "args": { "data": "a, 1\nb, 2\nc, -3", "format": "png", "scale": 1 },
+   "expect": { "contains": ["c: -3"], "files": { "count": 1, "type": "image/png", "image": { "width": 760, "height": 430 } } },
+   "source": "description: scale times 760 x 430"
+  },
+  {
+   "id": "e-box-groups",
+   "kind": "edge",
+   "title": "a box per label",
+   "args": { "data": "g,v\nA,1\nA,2\nA,3\nA,4\nB,10\nB,20\n", "kind": "box" },
+   "expect": { "contains": ["A: min 1, Q1 1.75, median 2.5, Q3 3.25, max 4 (4 values)", "B: min 10, Q1 12.5, median 15, Q3 17.5, max 20 (2 values)"] },
+   "source": "numpy.percentile([1,2,3,4],[25,50,75]) = 1.75, 2.5, 3.25; [10,20] = 12.5, 15, 17.5"
+  },
+  {
+   "id": "e-same-values",
+   "kind": "edge",
+   "title": "a histogram where every value is the same",
+   "args": { "data": "5 5 5 5", "kind": "histogram" },
+   "expect": { "data": { "values": [{ "label": "5", "value": 4 }] } },
+   "source": "one bin holds all four"
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "markup in labels and the title is escaped in the SVG",
+   "args": { "data": "fruit,qty\n<script>,3\n", "title": "<b>&" },
+   "expect": { "files": { "contains": ["&lt;script&gt;", "&lt;b&gt;&amp;"] } },
+   "source": "XML 1.0 escaping; the SVG parses with xml.dom.minidom"
+  },
+  {
+   "id": "e-combine-none",
+   "kind": "edge",
+   "title": "combine none draws every row",
+   "args": { "data": "d,v\nMon,1\nTue,2\nMon,5\n", "kind": "line", "combine": "none" },
+   "expect": { "text": "line chart of v by d (chart.svg):\n  Mon: 1\n  Tue: 2\n  Mon: 5" },
+   "source": "the input"
+  },
+  {
+   "id": "e-positions",
+   "kind": "edge",
+   "title": "columns chosen by 1-based position, max",
+   "args": { "data": "d,v\nMon,1\nTue,2\nMon,5\n", "combine": "max", "x": "1", "y": "2" },
+   "expect": { "text": "bar chart of max of v by d (chart.svg):\n  Mon: 5\n  Tue: 2" },
+   "source": "by hand"
+  },
+  {
+   "id": "b-pie-negative",
+   "kind": "breaking",
+   "title": "a pie with a negative value",
+   "args": { "data": "a, 1\nb, 2\nc, -3", "kind": "pie" },
+   "expect": { "error": "cannot show negative values" }
+  },
+  {
+   "id": "b-no-numbers",
+   "kind": "breaking",
+   "title": "no numeric column",
+   "args": { "data": "a,b\nx,y\n" },
+   "expect": { "error": "No column of numbers" }
+  },
+  {
+   "id": "b-bins",
+   "kind": "breaking",
+   "title": "101 bins",
+   "args": { "data": "1 2 3", "kind": "histogram", "bins": 101 },
+   "expect": { "error": "from 0 to 100" }
+  },
+  {
+   "id": "b-many",
+   "kind": "breaking",
+   "title": "100,000 numbers",
+   "args": { "data": { "repeat": "1 2 3 ", "times": 33000 }, "kind": "histogram" },
+   "outcome": "ok"
+  }
+ ]
+}
