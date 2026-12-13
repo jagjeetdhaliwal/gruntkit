@@ -105,3 +105,11 @@ test('text tools work on whole graphemes: accents, flags, emoji sequences and CR
   assert.equal(await text('pig-latin', { input: 'café' }), 'afécay');
 });
 
+// ------------------------------------------------------------ line breaks and lookups
+
+test('find-replace anchors treat CRLF as one line break', async () => {
+  assert.equal(await text('find-replace', { input: 'x\ny\r\nz', find: '^', replace: '> ', regex: true }), '> x\n> y\r\n> z');
+  assert.equal(await text('find-replace', { input: 'a\r\nb', find: '$', replace: ';', regex: true }), 'a;\r\nb;');
+  assert.equal(await text('find-replace', { input: 'a$b^c', find: '[$^]', replace: '_', regex: true }), 'a_b_c');
+});
+

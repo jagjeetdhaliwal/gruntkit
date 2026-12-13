@@ -34,6 +34,27 @@ export function userRegExp(source: string, flags: string, what: string): RegExp 
   return regex;
 }
 
+/**
+ * Rewrite the line anchors of a regular expression that is compiled with the m flag so that CRLF is
+ * one line break: JavaScript's ^ also matches between CR and LF, and $ before the LF of a CRLF. Each
+ * ^ and $ outside a character class becomes a lookaround that treats \r\n, \r and \n as breaks.
+ * The source must already be valid (check it with userRegExp first) and use the u flag.
+ */
+export function crlfLineAnchors(source: string): string {
+  const START = '(?:(?<![\\s\\S])|(?<=\\n)|(?<=\\r)(?!\\n))';
+  const END = '(?:(?![\\s\\S])|(?=\\r)|(?<!\\r)(?=\\n))';
+  let out = '';
+  let inClass = false;
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i]!;
+    if (c === '\\') { out += c + (source[i + 1] ?? ''); i++; continue; }
+    if (inClass) { if (c === ']') inClass = false; out += c; continue; }
+    if (c === '[') { inClass = true; out += c; continue; }
+    out += c === '^' ? START : c === '$' ? END : c;
+  }
+  return out;
+}
+
 /** Find every match of a job's pattern in each of its inputs: the work a tool will do, timed by regexTimer. */
 export function scanRegexJob(job: RegexJob): void {
   const regex = new RegExp(job.source, `${job.flags.replace(/[gy]/g, '')}g`);
