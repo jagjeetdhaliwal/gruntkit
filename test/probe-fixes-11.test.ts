@@ -67,3 +67,8 @@ test('calorie calculator refuses bodies that give a negative BMR', async () => {
   await refuses('calorie-calculator', { sex: 'male', weightKg: 80, heightCm: 180, age: 300 }, /oldest/);
   assert.equal((await data('calorie-calculator', { sex: 'female', weightKg: 60, heightCm: 165, age: 25 })).bmr, 1345.25);
 });
+
+test('multiplication table refuses multipliers that overflow', async () => {
+  await refuses('multiplication-table', { tables: '1000000', from: 1e308, to: 1e308 }, /1,000,000/);
+  assert.match(await text('multiplication-table', { tables: '7', from: 1, to: 3 }), /7 × 3 = 21/);
+});

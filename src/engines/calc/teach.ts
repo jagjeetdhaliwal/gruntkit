@@ -38,6 +38,7 @@ export const multiplicationTable: Engine = {
     need(Number.isInteger(from) && Number.isInteger(to), '"from" and "to" must be whole numbers');
     need(to >= from, '"to" must be at least "from"');
     need(to - from < 100, 'At most 100 rows per table');
+    need(Math.abs(from) <= 1_000_000 && Math.abs(to) <= 1_000_000, '"from" and "to" are limited to ±1,000,000');
     const tables = readTables(tablesText);
     const multipliers = Array.from({ length: to - from + 1 }, (_, i) => from + i);
     const rows = tables.map((t) => ({ table: t, products: multipliers.map((m) => Number((t * m).toPrecision(12))) }));
