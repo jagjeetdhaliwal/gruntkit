@@ -1,6 +1,6 @@
 // Kitchen numbers: oven temperatures and gas marks, swapping baking tins, roasting times,
 // baker's percentages, pizza dough and coffee brew ratios.
-import { ToolError, type Engine } from '../../registry.ts';
+import { ToolError, type Engine, parseDecimal } from '../../registry.ts';
 import { finite, need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
 
 // ----- oven temperature and gas marks -----
@@ -31,8 +31,8 @@ export const ovenTemperature: Engine = {
       if (!mark) throw new ToolError('Gas marks run 1/4, 1/2 and 1 to 10');
       f = mark[1];
     } else {
-      const n = Number(text);
-      need(text !== '' && Number.isFinite(n), `"${text.slice(0, 20)}" is not a temperature; write a number such as 180`);
+      const n = parseDecimal(text) ?? NaN;
+      need(Number.isFinite(n), `"${text.slice(0, 20)}" is not a temperature; write a number such as 180`);
       f = from === 'F' ? n : from === 'C' ? (n * 9) / 5 + 32 : ((n + 20) * 9) / 5 + 32;
     }
     const c = ((f - 32) * 5) / 9;

@@ -2,7 +2,7 @@
 // detection, and bit rate arithmetic. Chords and bit rates are pure arithmetic;
 // tempo and key decode the audio with FFmpeg and measure it here.
 import type { Platform } from '../../platform.ts';
-import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { ToolError, type Engine, type FileData, parseDecimal } from '../../registry.ts';
 import { AUDIO_ACCEPT, checkInputs, MEDIA_PARAM, num } from './core.ts';
 import { needAudio, probe } from './info.ts';
 import { decode, fft, mono } from './pcm.ts';
@@ -385,7 +385,7 @@ export const bpmDetect: Engine = {
   async run(args, platform) {
     const tapText = String(args.taps).trim();
     if (tapText) {
-      const times = tapText.split(/[\s,;]+/).filter(Boolean).map(Number);
+      const times = tapText.split(/[\s,;]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
       if (times.some((t) => !Number.isFinite(t))) throw new ToolError('taps must be numbers of seconds, separated by commas or spaces');
       if (times.length < 4) throw new ToolError('Give at least 4 taps');
       if (times.some((t, i) => i > 0 && t <= times[i - 1]!)) throw new ToolError('Each tap must come after the one before');

@@ -1,4 +1,4 @@
-import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { ToolError, type Engine, type FileData, parseDecimal } from '../../registry.ts';
 import { num } from '../design/util.ts';
 import { escapeXml } from './preview.ts';
 import { maxOf, minOf } from '../extremes.ts';
@@ -351,7 +351,7 @@ export const svgPathEdit: Engine = {
     const segments = parsePath(d);
     if (!segments.length) throw new ToolError('No path commands found');
     const pair = (text: string, label: string, single: boolean) => {
-      const parts = String(text).split(/[\s,]+/).filter(Boolean).map(Number);
+      const parts = String(text).split(/[\s,]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
       if (parts.some((n) => !Number.isFinite(n)) || parts.length < 1 || parts.length > 2 || (!single && parts.length !== 2 && !(parts.length === 1 && parts[0] === 0))) throw new ToolError(`${label} must be ${single ? 'one number or two numbers x,y' : 'two numbers x,y'}`);
       return parts.length === 1 ? [parts[0]!, single ? parts[0]! : parts[0]!] : parts;
     };

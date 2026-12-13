@@ -1,6 +1,6 @@
 // Scores and ratings for sports and games: golf handicaps (WHS), ten-pin bowling,
 // baseball averages, cricket run rates, climbing grades and Elo ratings.
-import { ToolError, type Engine } from '../../registry.ts';
+import { ToolError, type Engine, parseDecimal } from '../../registry.ts';
 import { clean, need, num, out, roundTo } from '../calc/util.ts';
 
 // ---------------------------------------------------------------- golf
@@ -35,7 +35,7 @@ export const golfHandicap: Engine = {
     const lines = String(rounds).split(/\r\n|\r|\n/).map((l) => l.trim()).filter(Boolean);
     need(lines.length >= 3, 'A handicap index needs at least 3 rounds');
     const diffs = lines.map((line) => {
-      const nums = line.split(/[\s,;]+/).filter(Boolean).map(Number);
+      const nums = line.split(/[\s,;]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
       need(nums.every(Number.isFinite), `"${line}" is not a list of numbers`);
       if (nums.length === 1) return nums[0]!;
       need(nums.length === 3 || nums.length === 4, `"${line}": write score, course rating, slope (and optionally PCC)`);
@@ -71,7 +71,7 @@ function bowlingRolls(input: string): number[] {
   need(text !== '', 'Give the rolls, such as "X 7/ 9- X 81 ..." or numbers such as "10 7 3 9 0"');
   if (/^[\d\s,]+$/.test(text) && /[\s,]/.test(text)) {
     return text.split(/[\s,]+/).filter(Boolean).map((t) => {
-      const n = Number(t);
+      const n = parseDecimal(t) ?? NaN;
       need(Number.isInteger(n) && n >= 0 && n <= 10, `"${t}" is not a number of pins (0 to 10)`);
       return n;
     });

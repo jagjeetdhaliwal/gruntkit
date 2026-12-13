@@ -1,5 +1,5 @@
 import { unzlibSync } from 'fflate';
-import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { ToolError, type Engine, type FileData, parseDecimal } from '../../registry.ts';
 import { fontReadError, openFont, readNames, type OpenedFont } from '../files/font.ts';
 import { isWoff2, sfntToWoff2, unwrapWoff2, woff2ToSfnt } from '../files/woff2.ts';
 import { readColor } from './colorkit.ts';
@@ -333,7 +333,7 @@ export const fontTester: Engine = {
     color: { type: 'string', description: 'Text colour.', default: '#111827' },
   },
   async run(args) {
-    const sizes = String(args.sizes).split(/[\s,]+/).filter(Boolean).map(Number);
+    const sizes = String(args.sizes).split(/[\s,]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
     if (!sizes.length || sizes.length > 10 || sizes.some((s) => !(s >= 4 && s <= 200))) throw new ToolError('sizes must be 1 to 10 numbers from 4 to 200, separated by commas');
     const sample = String(args.input).replace(/\s*\n\s*/g, ' ').trim() || 'The quick brown fox jumps over the lazy dog';
     const font = await loadFont(args.font);

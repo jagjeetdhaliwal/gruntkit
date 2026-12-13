@@ -217,3 +217,15 @@ test('years 0001 to 0099 stay themselves', async () => {
   const eta = await data('speed-eta', { depart: '0050-06-01 09:00', distance: 100, speed: 50 });
   assert.match(eta.arrival, /^0050-06-01 11:00/);
 });
+
+// ------------------------------------------------------------ numbers typed into text fields
+
+test('numbers in text fields are read as decimals: 0x10 is a typo, not 16', async () => {
+  await refuses('oven-temperature', { value: '0x15E', from: 'F' });
+  await refuses('golf-handicap', { rounds: '0x58\n90\n91' });
+  await refuses('ring-size', { size: '0x10', from: 'us' });
+  await refuses('syllable-counter', { input: 'an old silent pond', pattern: '0x5,7,5' });
+  await refuses('enigma-machine', { input: 'HELLO', rings: '0x1 1 1' });
+  assert.match(await text('oven-temperature', { value: '350', from: 'F' }), /177/);
+  assert.match(await text('ring-size', { size: '7½', from: 'us' }), /7\.5/);
+});

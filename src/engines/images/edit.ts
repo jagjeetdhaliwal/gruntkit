@@ -3,7 +3,7 @@
 // frame and a date stamp. Pixel work is done on straight-alpha rasters with
 // explicit arithmetic; only text is drawn with the canvas.
 import type { Surface } from '../../platform.ts';
-import { ToolError } from '../../registry.ts';
+import { ToolError, parseDecimal } from '../../registry.ts';
 import { utcMs } from '../convert/time-core.ts';
 import { parseColor } from '../design/util.ts';
 import { inspect } from './formats.ts';
@@ -59,7 +59,7 @@ function placed(source: Raster, width: number, height: number, dx: number, dy: n
 
 /** CSS-style padding: one value for all sides, two for vertical and horizontal, four for top, right, bottom, left. */
 function parsePadding(text: string): [number, number, number, number] {
-  const parts = text.split(/[\s,]+/).filter(Boolean).map(Number);
+  const parts = text.split(/[\s,]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
   if (![1, 2, 4].includes(parts.length) || parts.some((n) => !Number.isInteger(n) || n < 0)) {
     throw new ToolError(`Cannot read padding "${text}"; give whole pixels: one value for every side, two for top-and-bottom and left-and-right, or four for top, right, bottom, left`);
   }
