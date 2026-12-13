@@ -292,6 +292,11 @@ test('word tools keep combining marks (Indic scripts) and count in NFC', async (
   // A ZWNJ inside a Persian word does not split it.
   assert.equal(await text('word-frequency', 'می‌خواهم'), 'می‌خواهم\t1\t100%');
 });
+
+test('mojibake-fixer repairs only when the result is more plausible', async () => {
+  // Correct text whose letters happen to form valid UTF-8 when read as Windows-1252 stays as it is.
+  for (const correct of ['The sign said “RÉSUMÉ” in capitals.', 'She wrote “café…” and left.', 'Dijo “sí–” y “ÄRGER”.']) {
+    assert.deepEqual(await call('mojibake-fixer', { input: correct }), { text: correct, data: { changed: false, rounds: 0, note: 'No mojibake pattern found; the text is unchanged' } });
   }
   assert.equal(await text('mojibake-fixer', 'æ—¥æœ¬èªž ÐŸÑ€Ð¸Ð²ÐµÑ‚ cafÃƒÂ© ðŸ˜€'), '日本語 Привет café 😀');
   assert.equal(await text('mojibake-fixer', '“RÉSUMÉ” and rÃ©sumÃ©'), '“RÉSUMÉ” and résumé');
