@@ -1,6 +1,6 @@
 // Child growth percentiles from the CDC growth charts (2000): weight, length or height, head
 // circumference and BMI for age, by the LMS method. The CDC data are public domain.
-import type { Engine } from '../../registry.ts';
+import { ToolError, type Engine } from '../../registry.ts';
 import { normalCdf } from '../calc/probability.ts';
 import { need, optNum, out, roundTo } from '../calc/util.ts';
 import { CDC_LMS } from './growth-data.ts';
@@ -33,6 +33,13 @@ function zScore(x: number, [L, M, S]: [number, number, number]): number {
   return Math.abs(L) < 1e-9 ? Math.log(x / M) / S : ((x / M) ** L - 1) / (L * S);
 }
 
+/** The measurement at a z-score: M × (1 + L S z)^(1 / L), or undefined where that has no value. */
+function valueAt(z: number, [L, M, S]: [number, number, number]): number | undefined {
+  if (Math.abs(L) < 1e-9) return M * Math.exp(S * z);
+  const base = 1 + L * S * z;
+  return base > 0 ? M * base ** (1 / L) : undefined;
+}
+
 const pct = (z: number) => {
   const p = normalCdf(z) * 100;
   return p < 0.1 ? '< 0.1' : p > 99.9 ? '> 99.9' : roundTo(p, 1);
@@ -43,7 +50,7 @@ export const growthPercentile: Engine = {
   params: {
     sex: { type: 'enum', values: ['male', 'female'], required: true, description: 'The child\'s sex: boys and girls have separate charts.' },
     ageMonths: optNum('Age in months (decimals allowed); birth to 240 months (20 years).'),
-    ageYears: optNum('Or age in years, from 2 to 20.'),
+    ageYears: optNum('Or age in years (decimals allowed), from birth to 20.'),
     weight: optNum('Weight.'),
     height: optNum('Length (lying down, under 2 years) or height (standing, 2 years and over).'),
     head: optNum('Head circumference (birth to 36 months).'),
@@ -67,6 +74,14 @@ export const growthPercentile: Engine = {
       const params = lms(tableName, s, months);
       need(params, `No CDC ${label} chart covers ${roundTo(months, 1)} months`);
       const z = zScore(x, params);
+      // Beyond 6 standard deviations a reading is almost surely a typo or the wrong unit (the WHO
+      // flags |z| > 5 or 6 as implausible); the message gives the range that would be accepted.
+      if (!(Math.abs(z) <= 6)) {
+        const [low, high] = [valueAt(-6, params), valueAt(6, params)];
+        const unit = label.startsWith('bmi') ? 'kg/m2' : label.startsWith('weight') ? 'kg' : 'cm';
+        const range = low === undefined ? `up to ${roundTo(high!, 1)}` : high === undefined ? `${roundTo(low, 1)} or more` : `${roundTo(low, 1)} to ${roundTo(high, 1)}`;
+        throw new ToolError(`${label.replace(/ForAge$/, '')}: ${roundTo(x, 1)} ${unit} is ${roundTo(z, 1)} standard deviations from the median (${roundTo(params[1], 1)} ${unit}) at ${roundTo(months, 1)} months. Readings beyond 6 standard deviations are refused as almost certainly a mistake in the value or the unit; at this age that leaves ${range} ${unit}`);
+      }
       result[label] = { percentile: pct(z), z: roundTo(z, 2), median: roundTo(params[1], 2) };
     };
     add('weightForAge', kg, infant ? 'weightInfant' : 'weight');

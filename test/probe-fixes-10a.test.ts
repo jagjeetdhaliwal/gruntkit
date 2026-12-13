@@ -119,3 +119,24 @@ test('parallel vectors, polygon surds and quadratic factors', async () => {
   assert.deepEqual(quartic.roots.map((r: { exact: string }) => r.exact), ['-√2', '√2', '-√3', '√3']);
   await refused('volume-calculator', { shape: 'sphere', radius: 1, diameter: 2 }, /not both/);
 });
+
+// ------------------------------------------------------------ health plausibility
+
+test('health tools refuse impossible bodies and say what is plausible', async () => {
+  const build = await data('lean-body-mass', { sex: 'male', weight: 300, height: 120 });
+  assert.equal(build.james, undefined);
+  assert.ok(Object.values(build.impliedBodyFatPercent as Record<string, number>).every((v) => v > 0 && v < 100));
+  assert.equal(typeof (await data('lean-body-mass', { sex: 'male', weight: 80, height: 180 })).james, 'number');
+  await refused('lean-body-mass', { sex: 'male', weight: 25, height: 230 }, /BMI/);
+  await refused('waist-hip-ratio', { sex: 'male', waist: 500, hip: 50, height: 100 }, /40 to 250 cm/);
+  await refused('waist-hip-ratio', { sex: 'male', waist: 200, hip: 60 }, /waist-to-hip ratio/);
+  await refused('due-date-calculator', { date: '2031-01-01', asOf: '2026-03-01' }, /after 2026-03-01/);
+  await refused('due-date-calculator', { from: 'due-date', date: '2031-01-01', asOf: '2026-03-01' }, /more than 40 weeks/);
+  assert.equal((await data('due-date-calculator', { from: 'due-date', date: '2026-10-01', asOf: '2026-03-01' })).dueDate, '2026-10-01');
+  await refused('baby-growth-percentile', { sex: 'male', ageMonths: 12, weight: 300 }, /6 standard deviations.*5\.5 to 20\.9 kg/);
+  await refused('chocolate-toxicity-dog', { dogWeight: 5000, amount: 100 }, /150 kg/);
+  await refused('chocolate-toxicity-dog', { dogWeight: 0.001, amount: 100 }, /0\.2 kg/);
+  await refused('calories-burned', { minutes: 60, weight: 5000 }, /20 to 300 kg/);
+  await refused('vo2-max', { distance: 5000 }, /world-record/);
+  await refused('vo2-max', { test: 'heart-rate-ratio', maxHr: 220, restingHr: 30 }, /highest ever measured/);
+});
