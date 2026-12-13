@@ -33,6 +33,7 @@ export function parseFormula(input: string): Formula {
     need(part !== '', `"${input}" has an empty part around a dot`);
     const lead = /^\d+/.exec(part);
     const times = lead ? Number(lead[0]) : 1;
+    need(times > 0, `"${part}" starts with a count of 0; leave the number out for one`);
     let pos = lead ? lead[0].length : 0;
     const stack: Map<string, number>[] = [new Map()];
     const closers: string[] = [];
@@ -40,6 +41,7 @@ export function parseFormula(input: string): Formula {
       const m = /^\d+/.exec(part.slice(pos));
       if (!m) return 1;
       pos += m[0].length;
+      need(Number(m[0]) > 0, `"${part}" has a count of 0 (after ${part.slice(0, pos - m[0].length) || "the start"}); leave a part out rather than count it 0`);
       return Number(m[0]);
     };
     while (pos < part.length) {
@@ -147,8 +149,13 @@ export const equationBalancer: Engine = {
     const parsed = all.map((s) => (/^e\^?-$/.test(s) ? { counts: new Map<string, number>(), charge: -1 } : parseFormula(s)));
     const elements = [...new Set(parsed.flatMap((f) => [...f.counts.keys()]))];
     const rows = elements.map((el) => parsed.map((f, j) => q(BigInt((f.counts.get(el) ?? 0) * (j < species[0]!.length ? 1 : -1)))));
-    if (parsed.some((f) => f.charge !== 0)) rows.push(parsed.map((f, j) => q(BigInt(f.charge * (j < species[0]!.length ? 1 : -1)))));
+    const charged = parsed.some((f) => f.charge !== 0);
+    if (charged) rows.push(parsed.map((f, j) => q(BigInt(f.charge * (j < species[0]!.length ? 1 : -1)))));
     const space = nullSpace(rows, all.length);
+    // Say which does not balance: with the charge row left out, can the atoms alone be matched?
+    if (space.length === 0 && charged && nullSpace(rows.slice(0, -1), all.length).length > 0) {
+      need(false, 'This equation cannot be balanced: the atoms can be matched but the charges cannot. Add electrons (e^-) to the side that needs them, or check the charges.');
+    }
     need(space.length > 0, 'This equation cannot be balanced: no set of coefficients makes the atoms match. Check the formulas.');
     need(space.length === 1, 'This equation can be balanced in more than one independent way (it mixes separate reactions); add or remove substances so there is just one');
     let v = space[0]!;
@@ -194,16 +201,17 @@ export const dilution: Engine = {
     const missing = missingOne({ c1, v1, c2, v2 });
     for (const [k, v] of Object.entries({ c1, v1, c2, v2 })) if (v !== undefined) need(v > 0, `"${k}" must be greater than 0`);
     const r = { c1, v1, c2, v2 } as Record<string, number>;
-    if (missing === 'c1') r.c1 = (c2! * v2!) / v1!;
-    if (missing === 'v1') r.v1 = (c2! * v2!) / c1!;
-    if (missing === 'c2') r.c2 = (c1! * v1!) / v2!;
-    if (missing === 'v2') r.v2 = (c1! * v1!) / c2!;
-    need(r.c2! <= r.c1! + 1e-12, 'The diluted concentration cannot be higher than the stock one; check which is c1 and which is c2');
+    // Divide first: c1 × v1 of 1e-300 × 1e-300 underflows to 0, but c1 × (v1 / c2) does not.
+    if (missing === 'c1') r.c1 = c2! * (v2! / v1!);
+    if (missing === 'v1') r.v1 = v2! * (c2! / c1!);
+    if (missing === 'c2') r.c2 = c1! * (v1! / v2!);
+    if (missing === 'v2') r.v2 = v1! * (c1! / c2!);
+    need(r.c2! <= r.c1! * (1 + 1e-12), 'The diluted concentration cannot be higher than the stock one; check which is c1 and which is c2');
     return out({
       [missing]: clean(r[missing]!),
       formula: 'C1 × V1 = C2 × V2 (use the same units on both sides)',
       c1: clean(r.c1!), v1: clean(r.v1!), c2: clean(r.c2!), v2: clean(r.v2!),
-      solventToAdd: clean(r.v2! - r.v1!),
+      solventToAdd: clean(Math.abs(r.v2! - r.v1!) <= 1e-12 * r.v2! ? 0 : r.v2! - r.v1!),
       dilutionFactor: clean(r.c1! / r.c2!),
     });
   },
@@ -222,7 +230,12 @@ export const molarity: Engine = {
     molarMass: optNum('Molar mass in g/mol, if no formula is given.'),
   },
   run({ molarity: m, mass, volume, volumeUnit, formula, molarMass: mm }) {
-    if (formula.trim() !== '') mm = molarMassOf(parseFormula(formula).counts);
+    if (formula.trim() !== '') {
+      const fromFormula = molarMassOf(parseFormula(formula).counts);
+      // Two answers to one question: say so rather than quietly use the formula's.
+      need(mm === undefined || Math.abs(mm - fromFormula) <= 0.001 * fromFormula, `The formula ${formula.trim()} has a molar mass of ${roundTo(fromFormula, 3)} g/mol, but molarMass says ${mm} g/mol; give only one of them`);
+      mm = fromFormula;
+    }
     need(mm !== undefined && mm > 0, 'Give the solute\'s formula or its molar mass');
     const missing = missingOne({ molarity: m, mass, volume });
     const litres = (v: number) => v * VOLUME_L[volumeUnit]!;
@@ -306,7 +319,27 @@ export const halfLife: Engine = {
       if (missing === 'time') t = h * Math.log2(N0 / N);
       else h = t / Math.log2(N0 / N);
     }
-    need(N0 > 0 && N > 0 && h > 0 && t >= 0, 'Amounts and the half-life must be greater than 0, and the time 0 or more');
+    need(N0 > 0 && h > 0 && t >= 0, 'Amounts and the half-life must be greater than 0, and the time 0 or more');
+    if (missing === 'remaining' && N === 0) {
+      // So many half-lives that what is left is below the smallest double (1e-308): give its power of ten.
+      const tenth = (log10: number) => {
+        let exponent = Math.floor(log10);
+        let mantissa = Number((10 ** (log10 - exponent)).toPrecision(12));
+        if (mantissa >= 10) { mantissa /= 10; exponent++; }
+        return `${mantissa} × 10^${exponent}`;
+      };
+      const halves = t / h;
+      return out({
+        remaining: `about ${tenth(Math.log10(N0) - halves * Math.log10(2))}`,
+        formula: 'N(t) = N₀ × (1/2)^(t / T½)',
+        initial: clean(N0), time: clean(t), halfLife: clean(h),
+        halfLives: clean(halves),
+        percentRemaining: `about ${tenth(2 - halves * Math.log10(2))}%`,
+        decayConstant: clean(Math.LN2 / h),
+        meanLifetime: clean(h / Math.LN2),
+      });
+    }
+    need(N > 0, 'Amounts and the half-life must be greater than 0, and the time 0 or more');
     return out({
       [missing]: clean({ initial: N0, remaining: N, time: t, halfLife: h }[missing]!),
       formula: 'N(t) = N₀ × (1/2)^(t / T½)',

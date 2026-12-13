@@ -83,7 +83,7 @@ export const designTools: Tool[] = [
     description: 'Encode text or a URL as a QR code (byte mode, UTF-8, smallest version that fits) and return it as SVG, with the module matrix in data.',
     keywords: ['qr', 'qrcode', 'svg', '2d barcode', 'link'] }),
   defineTool(wifiQr, { id: 'wifi-qr', name: 'Wi-Fi QR Code', category: 'utilities',
-    description: 'Build the WIFI:T:...;S:...;P:...;; payload for a network and return a QR code SVG that phones can scan to join it.',
+    description: 'Build the WIFI:T:...;S:...;P:...;; payload for a network and return a QR code SVG that phones can scan to join it. A name over 32 bytes or a password of the wrong length for WPA or WEP is flagged in data.warnings, since no network accepts it.',
     keywords: ['qr', 'wifi', 'ssid', 'network', 'password'] }),
   defineTool(vcardQr, { id: 'vcard-qr', name: 'Contact QR Code (vCard)', category: 'utilities',
     description: 'Build a vCard 3.0 contact from name, phone, email and other fields and return a QR code SVG that phones can scan to save it.',

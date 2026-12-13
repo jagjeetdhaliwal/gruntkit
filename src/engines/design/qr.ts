@@ -311,6 +311,8 @@ const RENDER_PARAMS = {
 
 function render(payload: string, args: Record<string, any>): ToolResult {
   if (payload === '') throw new ToolError('Nothing to encode: the QR payload is empty');
+  // A lone UTF-16 surrogate (half of an emoji) has no UTF-8 form; TextEncoder would quietly put U+FFFD in its place.
+  if (/\p{Surrogate}/u.test(payload)) throw new ToolError('The text holds a lone surrogate (half of a character such as an emoji), which has no UTF-8 form; paste the character again');
   inRange('scale', args.scale, 1, 100, true);
   inRange('margin', args.margin, 0, 20, true);
   const symbol = encodeQr(new TextEncoder().encode(payload), args.errorCorrection as EccLevel);
@@ -353,9 +355,17 @@ export const wifiQr: Engine = {
     const { input: ssid, password, encryption, hidden } = args;
     if (ssid === '') throw new ToolError('The network name (SSID) is empty');
     if (encryption !== 'nopass' && password === '') throw new ToolError('password is required for WPA and WEP; use --encryption nopass for an open network');
+    // A code no phone can join with is flagged: IEEE 802.11 SSIDs are at most 32 bytes, WPA
+    // passphrases 8 to 63 characters (or 64 hex digits), WEP keys 5 or 13 characters or 10 or 26 hex digits.
+    const warnings: string[] = [];
+    const ssidBytes = new TextEncoder().encode(ssid).length;
+    if (ssidBytes > 32) warnings.push(`The network name is ${ssidBytes} bytes; a Wi-Fi network name is at most 32 bytes, so no phone will find it`);
+    if (encryption === 'WPA' && !(password.length >= 8 && password.length <= 63) && !/^[0-9a-fA-F]{64}$/.test(password)) warnings.push(`A WPA password is 8 to 63 characters (or 64 hex digits); this one is ${password.length}, so the code cannot join a WPA network`);
+    if (encryption === 'WEP' && ![5, 13].includes(password.length) && !/^(?:[0-9a-fA-F]{10}|[0-9a-fA-F]{26})$/.test(password)) warnings.push('A WEP key is 5 or 13 characters, or 10 or 26 hex digits; this one is neither');
     const escape = (value: string) => value.replace(/([\\;,:"])/g, '\\$1');
     const payload = `WIFI:T:${encryption};S:${escape(ssid)};${encryption === 'nopass' ? '' : `P:${escape(password)};`}${hidden ? 'H:true;' : ''};`;
-    return render(payload, args);
+    const result = render(payload, args);
+    return warnings.length ? { ...result, data: { ...(result.data as object), warnings } } : result;
   },
 };
 
@@ -372,6 +382,25 @@ const VCARD_FIELDS = {
   country: 'Country.',
   note: 'Free-form note.',
 } as const;
+
+/**
+ * RFC 2426 section 2.6: a line longer than 75 octets is folded, CRLF and a space, so every line
+ * fits. Folds fall between characters, never inside one's UTF-8 bytes.
+ */
+function fold(line: string): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(line).length <= 75) return line;
+  const parts: string[] = [];
+  let current = '', size = 0;
+  for (const ch of line) {
+    const bytes = encoder.encode(ch).length;
+    // The first line holds 75 octets; later ones 74 after their leading space.
+    if (size + bytes > (parts.length === 0 ? 75 : 74)) { parts.push(current); current = ''; size = 0; }
+    current += ch; size += bytes;
+  }
+  parts.push(current);
+  return parts.join('\r\n ');
+}
 
 export const vcardQr: Engine = {
   id: 'qr-vcard',
@@ -404,7 +433,7 @@ export const vcardQr: Engine = {
     if (address.some(Boolean)) lines.push(`ADR:;;${address.join(';')}`);
     if (field('note')) lines.push(`NOTE:${field('note')}`);
     lines.push('END:VCARD');
-    return render(lines.join('\r\n'), args);
+    return render(lines.map(fold).join('\r\n'), args);
   },
 };
 

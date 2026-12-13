@@ -4,7 +4,7 @@
 import type { Engine } from '../../registry.ts';
 import { clean, integer, need, num, optNum, out, parseNumber, parseNumbers } from '../calc/util.ts';
 import { ONE, ZERO, q, qAdd, qApprox, qDiv, qMul, qNumber, qParse, qSub, qText, type Q } from '../calc/exact.ts';
-import { chiSquareSf, fSf, lnGamma, normalCdf, normalQuantile, normalSf, tCdf, tQuantile, tSf } from './distributions.ts';
+import { chiSquareSf, fSf, normalCdf, normalQuantile, normalSf, tCdf, tQuantile, tSf } from './distributions.ts';
 
 const sum = (values: readonly number[]): number => {
   // Neumaier compensated sum.
@@ -44,6 +44,8 @@ function fallingFactorial(n: bigint, r: bigint): bigint {
   return result;
 }
 function choose(n: bigint, r: bigint): bigint {
+  // No way to choose more than there are (C(2, 3) = 0: three from an empty set with repetition).
+  if (r < 0n || r > n) return 0n;
   if (r > n - r) r = n - r;
   let result = 1n;
   for (let i = 1n; i <= r; i++) result = (result * (n - r + i)) / i;
@@ -53,7 +55,12 @@ function choose(n: bigint, r: bigint): bigint {
 function bigText(x: bigint): string {
   const digits = x.toString();
   if (digits.length <= 60) return digits;
-  return `${digits[0]}.${digits.slice(1, 12)} × 10^${digits.length - 1} (${digits.length} digits)`;
+  // Twelve significant digits, rounded half up on the thirteenth (not cut off).
+  let lead = BigInt(digits.slice(0, 12)) + (digits[12]! >= '5' ? 1n : 0n);
+  let exponent = digits.length - 1;
+  if (lead === 10n ** 12n) { lead = 10n ** 11n; exponent++; }
+  const shown = lead.toString();
+  return `${shown[0]}.${shown.slice(1)} × 10^${exponent} (${digits.length} digits)`;
 }
 
 export const permutationCombination: Engine = {
@@ -85,10 +92,45 @@ export const permutationCombination: Engine = {
 
 // ---------------------------------------------------------------- binomial
 
+// Catherine Loader's saddle-point form of the binomial probability ("Fast and accurate computation
+// of binomial probabilities", 2000; R's dbinom). Taking lnGamma(n + 1) - lnGamma(k + 1) - ...
+// cancels huge logarithms and loses digits: at n = 1,000,000 only eight were right.
+
+/** ln(n!) - ln(sqrt(2πn) (n/e)^n), the error of Stirling's formula. */
+function stirlingError(n: number): number {
+  if (n <= 15) {
+    let lnFactorial = 0;
+    for (let i = 2; i <= n; i++) lnFactorial += Math.log(i);
+    return n === 0 ? 0 : lnFactorial - (n + 0.5) * Math.log(n) + n - 0.5 * Math.log(2 * Math.PI);
+  }
+  const nn = n * n;
+  return (1 / 12 - (1 / 360 - (1 / 1260 - (1 / 1680 - 1 / 1188 / nn) / nn) / nn) / nn) / n;
+}
+/** x ln(x / np) + np - x, without cancellation when x is near np. */
+function deviance(x: number, np: number): number {
+  if (Math.abs(x - np) < 0.1 * (x + np)) {
+    let v = (x - np) / (x + np);
+    let total = (x - np) * v;
+    let term = 2 * x * v;
+    const v2 = v * v;
+    for (let j = 1; j < 1000; j++) {
+      term *= v2;
+      const next = total + term / (2 * j + 1);
+      if (next === total) return next;
+      total = next;
+    }
+    return total;
+  }
+  return x * Math.log(x / np) + np - x;
+}
 function binomialPmf(k: number, n: number, p: number): number {
   if (p === 0) return k === 0 ? 1 : 0;
   if (p === 1) return k === n ? 1 : 0;
-  return Math.exp(lnGamma(n + 1) - lnGamma(k + 1) - lnGamma(n - k + 1) + k * Math.log(p) + (n - k) * Math.log1p(-p));
+  if (k === 0) return Math.exp(n * Math.log1p(-p));
+  if (k === n) return Math.exp(n * Math.log(p));
+  const miss = 1 - p;
+  const lc = stirlingError(n) - stirlingError(k) - stirlingError(n - k) - deviance(k, n * p) - deviance(n - k, n * miss);
+  return Math.exp(lc) * Math.sqrt(n / (2 * Math.PI * k * (n - k)));
 }
 /** P(lo ≤ X ≤ hi), summed directly so small tails keep their digits. */
 function binomialRange(lo: number, hi: number, n: number, p: number): number {

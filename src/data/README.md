@@ -34,9 +34,12 @@ installed as a dependency; they only order the results and never add words.
 - Cities: the 200 most populous, every capital of a country of 300,000 people or more, and the
   largest few of each country (more for common travel destinations); about 600 in all, with
   name, country code, latitude and longitude rounded to 3 decimals, and population.
-- Countries: those of 100,000 people or more, with ISO codes, name, capital, continent,
-  population, area, currency and calling code. Two codes GeoNames keeps for former countries
-  (CS and AN) were dropped.
+- Countries: those of 100,000 people or more, plus the sovereign states smaller than that
+  (Andorra, Antigua and Barbuda, Dominica, Liechtenstein, Marshall Islands, Monaco, Nauru, Palau,
+  Saint Kitts and Nevis, Saint Vincent and the Grenadines, San Marino, Tuvalu, Vatican), with ISO
+  codes, name, capital, continent, population, area, currency and calling code. Two codes
+  GeoNames keeps for former countries (CS and AN) were dropped. Timor Leste is listed in Asia
+  (GeoNames has it in Oceania; the UN geoscheme puts it in South-eastern Asia).
 
 The plug and voltage table in `countries.ts` follows the public facts of the IEC's "World Plugs"
 listing (https://www.iec.ch/world-plugs), restated as plug letters, volts and hertz. The tipping

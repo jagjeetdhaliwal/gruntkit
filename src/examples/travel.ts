@@ -58,7 +58,7 @@ export const travelExamples: Examples = {
     { title: 'by code', args: { country: 'us' }, expect: { data: { country: 'United States' } } },
   ],
   'random-country': [
-    { title: 'repeatable with a seed', args: { count: 3, seed: 'quiz' }, expect: { text: '🇱🇻 Latvia (LV), capital Riga, Europe\n🇷🇴 Romania (RO), capital Bucharest, Europe\n🇨🇮 Ivory Coast (CI), capital Yamoussoukro, Africa' } },
+    { title: 'repeatable with a seed', args: { count: 3, seed: 'quiz' }, expect: { text: '🇲🇦 Morocco (MA), capital Rabat, Africa\n🇷🇸 Serbia (RS), capital Belgrade, Europe\n🇨🇮 Ivory Coast (CI), capital Yamoussoukro, Africa' } },
     { title: 'one continent', args: { count: 5, continent: 'Oceania', seed: 'x' }, expect: { matches: '^(.*, Oceania\\n){4}.*, Oceania$' } },
   ],
   'plant-spacing': [

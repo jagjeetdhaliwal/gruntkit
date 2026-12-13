@@ -229,3 +229,71 @@ test('numbers in text fields are read as decimals: 0x10 is a typo, not 16', asyn
   assert.match(await text('oven-temperature', { value: '350', from: 'F' }), /177/);
   assert.match(await text('ring-size', { size: '7½', from: 'us' }), /7\.5/);
 });
+
+// ------------------------------------------------------------ numbers N3 to N6
+
+test('suvat: no acceleration has one answer, and cancellation gives an exact 0', async () => {
+  assert.deepEqual((await data('suvat-calculator', { s: 10, u: 5, a: 0 })).solutions, [{ s: 10, u: 5, v: 5, a: 0, t: 2 }]);
+  assert.deepEqual((await data('suvat-calculator', { s: 10, v: 5, a: 0 })).solutions, [{ s: 10, u: 5, v: 5, a: 0, t: 2 }]);
+  assert.equal((await data('suvat-calculator', { s: 44.145, a: 9.81, t: 3 })).solutions[0].u, 0);
+});
+
+test('speed-distance-time keeps hundredths of a second and refuses 75 minutes', async () => {
+  assert.match(await text('speed-distance-time', { distance: 100, distanceUnit: 'm', time: '9.58 s' }), /0:00:09\.58/);
+  await refuses('speed-distance-time', { distance: 5, time: '1:75:00' }, /0 to 59/);
+});
+
+test('counting: nothing to choose from, and huge results rounded not cut', async () => {
+  const empty = await data('permutation-combination', { n: 0, r: 3, repetition: true });
+  assert.equal(empty.combinations, '0');
+  assert.match(await text('permutation-combination', { n: 1000000, r: 10000 }), /1\.63950141338 × 10\^59978/);
+});
+
+test('binomial probabilities keep their digits for a million trials', async () => {
+  assert.match(await text('binomial-probability', { n: 1000000, p: 0.5, k: 500000 }), /P\(X = 500000\): 0\.000797884361332/);
+});
+
+test('probability over 100,000 trials is quick and exact enough', async () => {
+  const started = Date.now();
+  const out = await text('probability-calculator', { pA: '1/3', trials: 100000 });
+  assert.ok(Date.now() - started < 5000);
+  assert.match(out, /7\.49079635226 × 10\^-47713/);
+});
+
+test('z beyond the largest double, dice past 2^53, sharp s, accented words', async () => {
+  assert.match(await text('z-score-calculator', { x: 1e308, mean: -1e308, sd: 1 }), /^z = 2e\+308/);
+  assert.match(await text('dice-roller', { input: '9007199254740991+2' }), /= 9007199254740993$/);
+  assert.match(await text('random-letter', { from: 'custom', custom: 'ß', count: 2, seed: 's' }), /^ẞ ẞ\n/);
+  assert.match(await text('username-generator', { count: 3, word: 'Ana-María', style: 'kebab-case', digits: 0, seed: 'k' }), /anamaria/);
+});
+
+test('random-country holds the small states, and Timor-Leste is in Asia', async () => {
+  const oceania = await text('random-country', { count: 17, continent: 'Oceania', seed: 'a' });
+  for (const name of ['Tuvalu', 'Nauru', 'Palau', 'Marshall Islands']) assert.match(oceania, new RegExp(name));
+  assert.doesNotMatch(oceania, /Timor/);
+});
+
+test('QR codes refuse a lone surrogate; vCard lines are folded; short Wi-Fi passwords are flagged', async () => {
+  await refuses('qr-generator', { input: 'a\ud800b' }, /surrogate/);
+  const vcard = await data('vcard-qr', { input: 'Ada Lovelace', note: 'x'.repeat(200) });
+  for (const line of vcard.payload.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, line);
+  const wifi = await data('wifi-qr', { input: 'home', password: 'short' });
+  assert.match(wifi.warnings[0], /8 to 63/);
+});
+
+test('chemistry: underflow, tiny dilutions, zero counts, conflicting molar mass, charge', async () => {
+  assert.match(await text('half-life-calculator', { initial: 100, time: 1000000, halfLife: 1 }), /remaining: about 1\.01003405922 × 10\^-301028/);
+  const tiny = await data('dilution-calculator', { c1: 1e-300, v1: 1e-300, c2: 1e-300 });
+  assert.equal(tiny.v2, 1e-300);
+  assert.equal(tiny.solventToAdd, 0);
+  await refuses('molar-mass-calculator', { formula: 'H0' }, /count of 0/);
+  await refuses('molarity-calculator', { molarity: 0.1, volume: 250, formula: 'NaCl', molarMass: 58 }, /give only one/);
+  await refuses('equation-balancer', { equation: 'Fe^3+ = Fe^2+' }, /charges cannot/);
+});
+
+test('kitchen measures and voltage drop', async () => {
+  assert.match(await text('grams-to-cups', { amount: 0.06, from: 'cup', to: 'cup' }), /kitchenMeasure: about 1 tbsp/);
+  assert.match(await text('voltage-drop', { current: 100, length: 10, size: '00 AWG' }), /2\/0 AWG copper, 67\.4308822359 mm²/);
+  await refuses('voltage-drop', { current: 16, length: 20, temperature: -300 }, /absolute zero/);
+  await refuses('voltage-drop', { current: 16, length: 20, size: '0 mm2' });
+});

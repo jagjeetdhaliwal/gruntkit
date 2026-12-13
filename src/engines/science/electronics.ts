@@ -195,10 +195,14 @@ function parseSize(text: string): { area: number; label: string } {
   const t = text.trim().toLowerCase().replace(/\s+/g, '');
   const ought = /^([1-4])\/0(?:awg)?$/.exec(t);
   if (ought) { const n = 1 - Number(ought[1]); return { area: awgArea(n), label: awgName(n) }; }
+  // 00, 000 and 0000 AWG are 2/0, 3/0 and 4/0 (ASTM B258); a lone 0 is 1/0.
+  const zeros = /^#?(0{2,4})(?:awg|ga)$/.exec(t);
+  if (zeros) { const n = 1 - zeros[1]!.length; return { area: awgArea(n), label: awgName(n) }; }
   const awg = /^#?(\d+)(?:awg|ga)$/.exec(t);
   if (awg) { const n = Number(awg[1]); need(n <= 40, 'AWG sizes run from 40 to 4/0'); return { area: awgArea(n), label: awgName(n) }; }
   const mm = /^(\d+(?:\.\d+)?)(?:mm2|mm²|sqmm)?$/.exec(t);
   need(mm, `"${text}" is not a wire size; write 12 AWG, 2/0 AWG or 2.5 mm2`);
+  need(Number(mm![1]) > 0, 'A conductor of 0 mm² carries no current; give its real cross-section');
   return { area: Number(mm![1]), label: `${Number(mm![1])} mm²` };
 }
 
@@ -220,6 +224,9 @@ export const voltageDrop: Engine = {
     const metres = lengthUnit === 'ft' ? length * 0.3048 : length;
     const { area, label } = parseSize(size);
     const [rho, alpha] = RESISTIVITY[material]!;
+    need(temperature > -273.15, 'The temperature is below absolute zero (-273.15 °C)');
+    // The straight-line rise of resistance with temperature reaches zero near -235 °C (copper); below that it means nothing.
+    need(1 + alpha * (temperature - 20) > 0.05, `${temperature} °C is too cold for the straight-line resistance model (it holds down to about ${Math.ceil(20 - 0.95 / alpha)} °C)`);
     const ohmPerM = (a: number) => (rho * (1 + alpha * (temperature - 20))) / (a * 1e-6);
     const factor = system === 'three-phase' ? Math.sqrt(3) : 2;
     const dropFor = (a: number) => factor * current * ohmPerM(a) * metres;

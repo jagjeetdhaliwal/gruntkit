@@ -117,6 +117,19 @@ function eighths(value: number): string {
   return whole === 0 ? fraction : `${whole} ${fraction}`;
 }
 
+/**
+ * The amount in the kitchen measure asked for, to the nearest eighth; when that rounds to nothing,
+ * in the next smaller spoon (0.06 cup is about 1 tbsp, not "about 0 cups"), and below 1/8 tsp a pinch.
+ */
+function kitchenMeasure(ml: number, unit: string): string {
+  const ladder = [unit, ...['tbsp', 'tsp'].filter((u) => VOLUME_ML[u]! < VOLUME_ML[unit]!)];
+  for (const u of ladder) {
+    const shown = eighths(ml / VOLUME_ML[u]!);
+    if (shown !== '0') return `about ${shown} ${shown === '1' ? u.replace('metric-cup', 'metric cup') : ({ cup: 'cups', 'metric-cup': 'metric cups' } as Record<string, string>)[u] ?? u}`;
+  }
+  return 'a pinch (less than 1/8 tsp)';
+}
+
 export const kitchen: Engine = {
   id: 'calc-kitchen',
   params: {
@@ -134,7 +147,7 @@ export const kitchen: Engine = {
     const spoonish = to === 'cup' || to === 'metric-cup' || to === 'tbsp' || to === 'tsp';
     return out({
       result: roundTo(result, 3), unit: to,
-      kitchenMeasure: spoonish ? `about ${eighths(result)} ${eighths(result) === '1' ? to.replace('metric-cup', 'metric cup') : ({ cup: 'cups', 'metric-cup': 'metric cups' } as Record<string, string>)[to] ?? to}` : undefined,
+      kitchenMeasure: spoonish ? kitchenMeasure(result * VOLUME_ML[to]!, to) : undefined,
       grams: roundTo(grams, 2),
       gramsPerCup: crossing ? GRAMS_PER_CUP[ingredient] : undefined,
       note: crossing ? `Uses ${GRAMS_PER_CUP[ingredient]} g per level US cup of ${ingredient.replace(/-/g, ' ')}; weigh it if it matters, as cup weights vary.` : undefined,
