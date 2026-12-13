@@ -1,0 +1,114 @@
+{
+ "tool": "sku-generator",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected SKUs worked out by hand from the documented rules (values abbreviated to codeLength characters after removing accents; several-word values use initials filled from the last word; codes after '=' kept) and CSV quoting per RFC 4180. Open: (1) e-separator-clash: with an empty separator, different variants can join into the same SKU (A+BC and AB+C both give XABC) and the tool returns duplicate SKUs although it promises codes 'checked for clashes' (wrong answer). (2) e-repeated-attribute: two attributes with the same name give a CSV header with the name twice and data.skus objects that keep only the last value (low).",
+ "cases": [
+  {
+   "id": "n-codes",
+   "kind": "normal",
+   "title": "a code base, colours with an own code, sizes",
+   "args": { "base": "MUG", "options": "Colour: White, Forest Green=FGR\nSize: 8oz, 12oz" },
+   "expect": { "text": "sku,Colour,Size\nMUG-WHI-8OZ,White,8oz\nMUG-WHI-12O,White,12oz\nMUG-FGR-8OZ,Forest Green,8oz\nMUG-FGR-12O,Forest Green,12oz", "data": { "count": 4 } },
+   "source": "by hand: first 3 characters, upper case"
+  },
+  {
+   "id": "n-name-base",
+   "kind": "normal",
+   "title": "a product name with accents as the base, codeLength 2, underscore",
+   "args": { "base": "Crème brûlée", "options": "Taille: Petit, Grand", "codeLength": 2, "separator": "_" },
+   "expect": { "text": "sku,Taille\nCBR_PE,Petit\nCBR_GR,Grand" },
+   "source": "by hand: accents removed (NFKD), initials C B filled from BRULEE to 3 characters for the base; values take 2"
+  },
+  {
+   "id": "n-no-options",
+   "kind": "normal",
+   "title": "a base alone",
+   "args": { "base": "SKU-001" },
+   "expect": { "text": "sku\nSKU-001", "data": { "count": 1 } },
+   "source": "by hand: an upper-case code of up to 12 characters is kept"
+  },
+  {
+   "id": "e-csv-quoting",
+   "kind": "edge",
+   "title": "a value with quotes and an attribute name with a comma",
+   "args": { "base": "MUG", "options": "Finish, matte: \"Gloss\", Matte" },
+   "expect": { "text": "sku,\"Finish, matte\"\nMUG-GLO,\"\"\"Gloss\"\"\"\nMUG-MAT,Matte" },
+   "source": "RFC 4180 section 2.6 and 2.7"
+  },
+  {
+   "id": "e-separator-clash",
+   "kind": "edge",
+   "title": "no separator: two variants must not get the same SKU",
+   "args": { "base": "X", "options": "A: One=A, Two=AB\nB: Three=BC, Four=C", "separator": "" },
+   "outcome": "refused",
+   "source": "One+Three = XABC and Two+Four = XABC; the description promises codes checked for clashes"
+  },
+  {
+   "id": "e-repeated-attribute",
+   "kind": "edge",
+   "title": "the same attribute name twice",
+   "args": { "base": "MUG", "options": "Colour: Red\nColour: Blue" },
+   "outcome": "refused",
+   "source": "the data keeps only one Colour per SKU, losing a value"
+  },
+  {
+   "id": "e-empty-own-code",
+   "kind": "edge",
+   "title": "an empty code after '=' falls back to the abbreviation",
+   "args": { "base": "MUG", "options": "Size: S=, M" },
+   "expect": { "text": "sku,Size\nMUG-S,S\nMUG-M,M" },
+   "source": "by hand"
+  },
+  {
+   "id": "e-many-words",
+   "kind": "edge",
+   "title": "a several-word value",
+   "args": { "base": "TEE", "options": "Colour: Light Sky Blue, Red" },
+   "expect": { "contains": ["TEE-LSB,Light Sky Blue", "TEE-RED,Red"] },
+   "source": "by hand: initials L S B"
+  },
+  {
+   "id": "b-clash",
+   "kind": "breaking",
+   "title": "two values with the same code",
+   "args": { "base": "TSH", "options": "Colour: Green, Grey" },
+   "expect": { "error": "both give GRE" }
+  },
+  {
+   "id": "b-too-many",
+   "kind": "breaking",
+   "title": "more than 5,000 combinations",
+   "args": { "base": "X", "options": "A: a1=1, a2=2, a3=3, a4=4, a5=5, a6=6, a7=7, a8=8, a9=9, a10=10\nB: b1=1, b2=2, b3=3, b4=4, b5=5, b6=6, b7=7, b8=8, b9=9, b10=10\nC: c1=1, c2=2, c3=3, c4=4, c5=5, c6=6, c7=7, c8=8, c9=9, c10=10\nD: d1=1, d2=2, d3=3, d4=4, d5=5, d6=6, d7=7, d8=8, d9=9, d10=10" },
+   "expect": { "error": "the limit is 5,000" }
+  },
+  {
+   "id": "b-symbols-only",
+   "kind": "breaking",
+   "title": "a base with no letters or digits",
+   "args": { "base": "★★" },
+   "expect": { "error": "at least one letter or digit" }
+  },
+  {
+   "id": "b-separator",
+   "kind": "breaking",
+   "title": "a separator that is not allowed",
+   "args": { "base": "MUG", "options": "Size: S", "separator": "|" },
+   "expect": { "error": "separator" }
+  },
+  {
+   "id": "b-code-length",
+   "kind": "breaking",
+   "title": "codeLength 0",
+   "args": { "base": "MUG", "codeLength": 0 },
+   "expect": { "error": "codeLength" }
+  },
+  {
+   "id": "b-bad-line",
+   "kind": "breaking",
+   "title": "an option line without a colon",
+   "args": { "base": "MUG", "options": "Red, Blue" },
+   "expect": { "error": "must be \"Name: value, value\"" }
+  }
+ ]
+}

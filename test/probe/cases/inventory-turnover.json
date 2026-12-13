@@ -1,0 +1,84 @@
+{
+ "tool": "inventory-turnover",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python 3.12 decimal, ROUND_HALF_UP to 2 decimals: average = (begin + end) / 2; turnover = COGS / average; days = period / turnover (unrounded). Open: b-negative-begin: a negative opening stock value is accepted as long as the average is positive (low). b-both-forms (averageInventory with begin and end that disagree) silently uses averageInventory; accepted as either.",
+ "cases": [
+  {
+   "id": "n-year",
+   "kind": "normal",
+   "title": "a year from opening and closing stock",
+   "args": { "costOfGoodsSold": 750000, "beginningInventory": 120000, "endingInventory": 180000 },
+   "expect": { "data": { "averageInventory": 150000, "inventoryTurnover": 5, "daysInventoryOutstanding": 73 } },
+   "source": "by hand: 750,000 / 150,000 = 5; 365 / 5"
+  },
+  {
+   "id": "n-quarter",
+   "kind": "normal",
+   "title": "a 90-day quarter",
+   "args": { "costOfGoodsSold": 84000, "beginningInventory": 9500, "endingInventory": 12500, "periodDays": 90 },
+   "expect": { "data": { "averageInventory": 11000, "inventoryTurnover": 7.64, "daysInventoryOutstanding": 11.79 } },
+   "source": "Python decimal: 84,000 / 11,000 = 7.6364; 90 / 7.6364 = 11.786"
+  },
+  {
+   "id": "n-average",
+   "kind": "normal",
+   "title": "an average given directly",
+   "args": { "costOfGoodsSold": 1000, "averageInventory": 3000, "periodDays": 30 },
+   "expect": { "data": { "averageInventory": 3000, "inventoryTurnover": 0.33, "daysInventoryOutstanding": 90 } },
+   "source": "by hand: days use the unrounded 1/3 turn"
+  },
+  {
+   "id": "e-zero-end",
+   "kind": "edge",
+   "title": "stock sold out by the end",
+   "args": { "costOfGoodsSold": 500, "beginningInventory": 100, "endingInventory": 0 },
+   "expect": { "data": { "averageInventory": 50, "inventoryTurnover": 10, "daysInventoryOutstanding": 36.5 } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-fraction",
+   "kind": "edge",
+   "title": "cents in the values",
+   "args": { "costOfGoodsSold": 0.3, "beginningInventory": 0.1, "endingInventory": 0.2 },
+   "expect": { "data": { "averageInventory": 0.15, "inventoryTurnover": 2, "daysInventoryOutstanding": 182.5 } },
+   "source": "by hand (binary 0.1 + 0.2 must not show)"
+  },
+  {
+   "id": "e-both-forms",
+   "kind": "edge",
+   "title": "an average and begin / end given together",
+   "args": { "costOfGoodsSold": 100, "averageInventory": 30, "beginningInventory": 1, "endingInventory": 1 },
+   "outcome": "either"
+  },
+  {
+   "id": "b-zero-average",
+   "kind": "breaking",
+   "title": "no stock at all",
+   "args": { "costOfGoodsSold": 100, "beginningInventory": 0, "endingInventory": 0 },
+   "expect": { "error": "average inventory must be greater than 0" }
+  },
+  {
+   "id": "b-missing",
+   "kind": "breaking",
+   "title": "only an opening value",
+   "args": { "costOfGoodsSold": 100, "beginningInventory": 50 },
+   "expect": { "error": "Give beginningInventory and endingInventory" }
+  },
+  {
+   "id": "b-zero-cogs",
+   "kind": "breaking",
+   "title": "no cost of goods sold",
+   "args": { "costOfGoodsSold": 0, "averageInventory": 50 },
+   "expect": { "error": "costOfGoodsSold" }
+  },
+  {
+   "id": "b-negative-begin",
+   "kind": "breaking",
+   "title": "a negative opening stock value",
+   "args": { "costOfGoodsSold": 100, "beginningInventory": -50, "endingInventory": 150 },
+   "outcome": "refused",
+   "source": "stock at cost cannot be negative"
+  }
+ ]
+}

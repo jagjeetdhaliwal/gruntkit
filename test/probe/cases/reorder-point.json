@@ -1,0 +1,100 @@
+{
+ "tool": "reorder-point",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python 3.12: z = statistics.NormalDist().inv_cdf(service level); safety stock = ceil(z x sd x sqrt(lead time)); ROP = daily demand x lead time + safety stock; EOQ = sqrt(2DS/H), order quantity = EOQ rounded to a whole unit, yearly cost = D/Q x S + Q/2 x H (decimal ROUND_HALF_UP to 2 decimals). Open: b-negative-sd: a negative demandStdDev is refused with '\"safetyStock\" must be 0 or more', which names a field the user did not give (low, misleading message).",
+ "cases": [
+  {
+   "id": "n-99",
+   "kind": "normal",
+   "title": "99% service level",
+   "args": { "dailyDemand": 12.5, "leadTimeDays": 5, "demandStdDev": 3, "serviceLevelPercent": 99 },
+   "expect": { "data": { "leadTimeDemand": 62.5, "safetyStock": 16, "reorderPoint": 78.5, "zScore": 2.3263 } },
+   "source": "Python NormalDist: z = 2.32635; 2.32635 x 3 x sqrt(5) = 15.61 -> 16"
+  },
+  {
+   "id": "n-90-eoq",
+   "kind": "normal",
+   "title": "90% service level with EOQ",
+   "args": { "dailyDemand": 100, "leadTimeDays": 4, "demandStdDev": 10, "serviceLevelPercent": 90, "annualDemand": 36500, "orderCost": 75, "holdingCostPerUnit": 3.5 },
+   "expect": { "data": { "leadTimeDemand": 400, "safetyStock": 26, "reorderPoint": 426, "zScore": 1.2816, "economicOrderQuantity": 1250.71, "orderQuantity": 1251, "ordersPerYear": 29.18, "yearlyOrderingAndHoldingCost": 4377.5 } },
+   "source": "Python: sqrt(2 x 36,500 x 75 / 3.5) = 1250.714; 36,500 / 1251 x 75 + 1251 / 2 x 3.5 = 4377.50"
+  },
+  {
+   "id": "n-975",
+   "kind": "normal",
+   "title": "97.5% service level (z = 1.96)",
+   "args": { "dailyDemand": 30, "leadTimeDays": 16, "demandStdDev": 6, "serviceLevelPercent": 97.5 },
+   "expect": { "data": { "leadTimeDemand": 480, "safetyStock": 48, "reorderPoint": 528, "zScore": 1.96 } },
+   "source": "Python NormalDist: z = 1.95996; 1.95996 x 6 x 4 = 47.04 -> 48"
+  },
+  {
+   "id": "n-eoq-exact",
+   "kind": "normal",
+   "title": "typed safety stock and a whole EOQ",
+   "args": { "dailyDemand": 4, "leadTimeDays": 10, "safetyStock": 15, "annualDemand": 1200, "orderCost": 40, "holdingCostPerUnit": 2.4 },
+   "expect": { "data": { "leadTimeDemand": 40, "safetyStock": 15, "reorderPoint": 55, "economicOrderQuantity": 200, "orderQuantity": 200, "ordersPerYear": 6, "yearlyOrderingAndHoldingCost": 480 } },
+   "source": "by hand: sqrt(2 x 1200 x 40 / 2.4) = 200; 6 x 40 + 100 x 2.4"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "no demand and no lead time",
+   "args": { "dailyDemand": 0, "leadTimeDays": 0 },
+   "expect": { "data": { "leadTimeDemand": 0, "safetyStock": 0, "reorderPoint": 0 } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-tiny-eoq",
+   "kind": "edge",
+   "title": "an EOQ below one unit orders at least one",
+   "args": { "dailyDemand": 1, "leadTimeDays": 1, "annualDemand": 1, "orderCost": 0.01, "holdingCostPerUnit": 1000 },
+   "expect": { "data": { "orderQuantity": 1, "ordersPerYear": 1, "yearlyOrderingAndHoldingCost": 500.01 } },
+   "source": "by hand: 1 x 0.01 + 0.5 x 1000"
+  },
+  {
+   "id": "e-typed-beats-sd",
+   "kind": "edge",
+   "title": "typed safety stock wins over a standard deviation",
+   "args": { "dailyDemand": 10, "leadTimeDays": 5, "safetyStock": 4, "demandStdDev": 3 },
+   "expect": { "data": { "safetyStock": 4, "reorderPoint": 54 } },
+   "source": "as documented: leave safetyStock out to work it out"
+  },
+  {
+   "id": "e-fraction-safety",
+   "kind": "edge",
+   "title": "fractional demand and lead time",
+   "args": { "dailyDemand": 0.1, "leadTimeDays": 0.2, "safetyStock": 0 },
+   "expect": { "data": { "leadTimeDemand": 0.02, "reorderPoint": 0.02 } },
+   "source": "by hand (binary noise must not show)"
+  },
+  {
+   "id": "b-service-100",
+   "kind": "breaking",
+   "title": "a 100% service level",
+   "args": { "dailyDemand": 10, "leadTimeDays": 5, "demandStdDev": 3, "serviceLevelPercent": 100 },
+   "expect": { "error": "serviceLevelPercent" }
+  },
+  {
+   "id": "b-partial-eoq",
+   "kind": "breaking",
+   "title": "EOQ with orderCost missing",
+   "args": { "dailyDemand": 10, "leadTimeDays": 5, "annualDemand": 1000, "holdingCostPerUnit": 2 },
+   "expect": { "error": "For EOQ give" }
+  },
+  {
+   "id": "b-negative-demand",
+   "kind": "breaking",
+   "title": "negative demand",
+   "args": { "dailyDemand": -10, "leadTimeDays": 5 },
+   "expect": { "error": "0 or more" }
+  },
+  {
+   "id": "b-negative-sd",
+   "kind": "breaking",
+   "title": "a negative standard deviation: the message should name it",
+   "args": { "dailyDemand": 10, "leadTimeDays": 5, "demandStdDev": -3 },
+   "expect": { "error": "demandStdDev" }
+  }
+ ]
+}

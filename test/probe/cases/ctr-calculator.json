@@ -1,0 +1,76 @@
+{
+ "tool": "ctr-calculator",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python 3.12 decimal: clicks / impressions x 100, rounded to 12 significant digits. More clicks than impressions (a CTR above 100%) is accepted without a word; ad platforms can report that for some ad types, so e-over-100 is 'either'.",
+ "cases": [
+  {
+   "id": "n-even",
+   "kind": "normal",
+   "title": "320 clicks from 16,000 impressions",
+   "args": { "clicks": 320, "impressions": 16000 },
+   "expect": { "text": "ctrPercent: 2" },
+   "source": "by hand"
+  },
+  {
+   "id": "n-repeating",
+   "kind": "normal",
+   "title": "47 from 3,900",
+   "args": { "clicks": 47, "impressions": 3900 },
+   "expect": { "text": "ctrPercent: 1.20512820513" },
+   "source": "Python decimal"
+  },
+  {
+   "id": "n-seventh",
+   "kind": "normal",
+   "title": "1 in 7",
+   "args": { "clicks": 1, "impressions": 7 },
+   "expect": { "text": "ctrPercent: 14.2857142857" },
+   "source": "Python decimal"
+  },
+  {
+   "id": "e-near-100",
+   "kind": "edge",
+   "title": "999,999 of a million",
+   "args": { "clicks": 999999, "impressions": 1000000 },
+   "expect": { "text": "ctrPercent: 99.9999" },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "no clicks",
+   "args": { "clicks": 0, "impressions": 50 },
+   "expect": { "text": "ctrPercent: 0" },
+   "source": "by hand"
+  },
+  {
+   "id": "e-over-100",
+   "kind": "edge",
+   "title": "more clicks than impressions",
+   "args": { "clicks": 5000, "impressions": 100 },
+   "outcome": "either"
+  },
+  {
+   "id": "b-zero-impressions",
+   "kind": "breaking",
+   "title": "no impressions",
+   "args": { "clicks": 3, "impressions": 0 },
+   "expect": { "error": "\"impressions\"" }
+  },
+  {
+   "id": "b-negative-clicks",
+   "kind": "breaking",
+   "title": "negative clicks",
+   "args": { "clicks": -3, "impressions": 100 },
+   "expect": { "error": "\"clicks\"" }
+  },
+  {
+   "id": "b-nan-string",
+   "kind": "breaking",
+   "title": "NaN given as text",
+   "args": { "clicks": "NaN", "impressions": 100 },
+   "outcome": "refused"
+  }
+ ]
+}

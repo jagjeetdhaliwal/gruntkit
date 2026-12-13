@@ -1,0 +1,84 @@
+{
+ "tool": "conversion-rate",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python 3.12 decimal, rounded to 12 significant digits (the tool's documented float clean-up), checked as text with contains. Conversions above visitors (a rate above 100%) are accepted; that is defensible when one visitor can convert more than once, so e-over-100 is 'either'. Fractional counts are accepted too.",
+ "cases": [
+  {
+   "id": "n-simple",
+   "kind": "normal",
+   "title": "45 conversions from 1,500 visitors",
+   "args": { "conversions": 45, "visitors": 1500 },
+   "expect": { "text": "conversionRatePercent: 3", "data": { "conversionRatePercent": 3 } },
+   "source": "by hand"
+  },
+  {
+   "id": "n-repeating",
+   "kind": "normal",
+   "title": "7 from 240",
+   "args": { "conversions": 7, "visitors": 240 },
+   "expect": { "text": "conversionRatePercent: 2.91666666667" },
+   "source": "Python decimal: 2.916666..., 12 significant digits"
+  },
+  {
+   "id": "n-large",
+   "kind": "normal",
+   "title": "large counts",
+   "args": { "conversions": 123456789, "visitors": 987654321 },
+   "expect": { "text": "conversionRatePercent: 12.4999998861" },
+   "source": "Python decimal, 12 significant digits"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "no conversions",
+   "args": { "conversions": 0, "visitors": 100 },
+   "expect": { "text": "conversionRatePercent: 0" },
+   "source": "by hand"
+  },
+  {
+   "id": "e-all",
+   "kind": "edge",
+   "title": "every visitor converts",
+   "args": { "conversions": 1, "visitors": 1 },
+   "expect": { "text": "conversionRatePercent: 100" },
+   "source": "by hand"
+  },
+  {
+   "id": "e-two-thirds",
+   "kind": "edge",
+   "title": "2 of 3 (rounding the last digit up)",
+   "args": { "conversions": 2, "visitors": 3 },
+   "expect": { "text": "conversionRatePercent: 66.6666666667" },
+   "source": "Python decimal"
+  },
+  {
+   "id": "e-over-100",
+   "kind": "edge",
+   "title": "more conversions than visitors",
+   "args": { "conversions": 150, "visitors": 100 },
+   "outcome": "either"
+  },
+  {
+   "id": "b-zero-visitors",
+   "kind": "breaking",
+   "title": "no visitors",
+   "args": { "conversions": 1, "visitors": 0 },
+   "expect": { "error": "\"visitors\"" }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative conversions",
+   "args": { "conversions": -5, "visitors": 100 },
+   "expect": { "error": "\"conversions\"" }
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "a result beyond the double range",
+   "args": { "conversions": 1e308, "visitors": 1e-10 },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,107 @@
+{
+ "tool": "gross-to-net-pay",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python 3.12 decimal, ROUND_HALF_UP per deduction: pre-tax percentages on gross, other percentages on gross minus pre-tax deductions, fixed amounts as given. No jurisdiction is involved (the user gives the rates). Open: (1) e-pretax-last: in a payroll run, when a pre-tax line is not first in the list, the table's column headings and the data 'totals.deductions' are matched to the wrong amounts (the tool lists pre-tax rows first but labels columns in input order): 'Income tax' shows the pension and 'Pension' shows the tax (wrong answer). (2) e-duplicate-labels: in a payroll run two deductions with the same label collapse in the data (employees[].deductions and totals.deductions keep only the last), so 100 of 150 deducted is missing from the data (medium).",
+ "cases": [
+  {
+   "id": "n-us-style",
+   "kind": "normal",
+   "title": "a 401(k) and dental before tax, then federal and state",
+   "args": { "grossPay": 2083.33, "deductions": "401k, 6%, pre-tax\nFederal, 12%\nState, 4.75%\nDental, 18.25, pre-tax" },
+   "expect": { "data": { "grossPay": 2083.33, "deductions": [{ "label": "401k", "amount": 125 }, { "label": "Dental", "amount": 18.25 }, { "label": "Federal", "amount": 232.81 }, { "label": "State", "amount": 92.15 }], "totalDeductions": 468.21, "netPay": 1615.12 }, "contains": ["net pay: 1,615.12"] },
+   "source": "Python decimal: 6% of 2083.33 = 124.9998 -> 125.00; taxable 1940.08; 12% = 232.81; 4.75% = 92.15"
+  },
+  {
+   "id": "n-payroll",
+   "kind": "normal",
+   "title": "a payroll run for three employees",
+   "args": { "deductions": "Pension, 5%, pre-tax\nIncome tax, 20%\nHealth plan, 45.50", "employees": "Ana, 3000\nBo, 2450.75\nCy, 1234.57" },
+   "expect": { "data": { "employees": [{ "name": "Ana", "netPay": 2234.5 }, { "name": "Bo", "deductions": { "Pension": 122.54, "Income tax": 465.64, "Health plan": 45.5 }, "netPay": 1817.07 }, { "name": "Cy", "deductions": { "Pension": 61.73, "Income tax": 234.57, "Health plan": 45.5 }, "netPay": 892.77 }], "totals": { "grossPay": 6685.32, "deductions": { "Pension": 334.27, "Income tax": 1270.21, "Health plan": 136.5 }, "netPay": 4944.34 } } },
+   "source": "Python decimal, ROUND_HALF_UP: Cy 5% of 1234.57 = 61.7285 -> 61.73; 20% of 1172.84 = 234.568 -> 234.57"
+  },
+  {
+   "id": "n-flat",
+   "kind": "normal",
+   "title": "only percentages, no pre-tax",
+   "args": { "grossPay": 1500, "deductions": "Tax, 20%\nSocial, 7.65%" },
+   "expect": { "data": { "totalDeductions": 414.75, "netPay": 1085.25 } },
+   "source": "by hand: 300 + 114.75"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "a deduction of exactly half a cent rounds up",
+   "args": { "grossPay": 10.1, "deductions": "Tax, 5%" },
+   "expect": { "data": { "deductions": [{ "label": "Tax", "amount": 0.51 }], "netPay": 9.59 } },
+   "source": "5% of 10.10 = 0.505, half up"
+  },
+  {
+   "id": "e-all",
+   "kind": "edge",
+   "title": "a 100% deduction leaves 0",
+   "args": { "grossPay": 100, "deductions": "Tax, 100%" },
+   "expect": { "data": { "netPay": 0 } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "a gross near the 1e13 limit",
+   "args": { "grossPay": 9999999999999.99, "deductions": "Tax, 33.335%" },
+   "expect": { "contains": ["Tax: -3,333,500,000,000.00", "net pay: 6,666,499,999,999.99"] },
+   "source": "Python decimal: 9,999,999,999,999.99 x 0.33335 = 3,333,499,999,999.9967 -> 3,333,500,000,000.00"
+  },
+  {
+   "id": "e-pretax-last",
+   "kind": "edge",
+   "title": "payroll run with the pre-tax line listed last",
+   "args": { "deductions": "Income tax, 20%\nPension, 5%, pre-tax", "employees": "Ann, 1000\nBo, 2000" },
+   "expect": { "data": { "employees": [{ "name": "Ann", "deductions": { "Pension": 50, "Income tax": 190 }, "netPay": 760 }, { "name": "Bo", "netPay": 1520 }], "totals": { "deductions": { "Income tax": 570, "Pension": 150 }, "netPay": 2280 } }, "matches": "employee +gross +Income tax +Pension +net\\nAnn +1,000\\.00 +190\\.00 +50\\.00" },
+   "source": "by hand: pension 5% of 1000 = 50; tax 20% of 950 = 190"
+  },
+  {
+   "id": "e-duplicate-labels",
+   "kind": "edge",
+   "title": "two deductions with the same label in a payroll run",
+   "args": { "deductions": "Tax, 10%\nTax, 5%", "employees": "Ann, 1000" },
+   "outcome": "refused",
+   "source": "the data keeps one 'Tax' (50) and loses the other (100); refusing duplicate labels, or keeping both, would be right"
+  },
+  {
+   "id": "b-over",
+   "kind": "breaking",
+   "title": "deductions above the pay",
+   "args": { "grossPay": 100, "deductions": "Rent, 150" },
+   "expect": { "error": "more than the gross pay" }
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "grossPay and employees together",
+   "args": { "grossPay": 100, "deductions": "Tax, 10%", "employees": "Ann, 1000" },
+   "expect": { "error": "not both" }
+  },
+  {
+   "id": "b-bad-flag",
+   "kind": "breaking",
+   "title": "a third part that is not pre-tax",
+   "args": { "grossPay": 100, "deductions": "Tax, 10%, after-tax" },
+   "expect": { "error": "may only be \"pre-tax\"" }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "a negative fixed deduction",
+   "args": { "grossPay": 100, "deductions": "Refund, -5" },
+   "expect": { "error": "0 or greater" }
+  },
+  {
+   "id": "b-percent-over",
+   "kind": "breaking",
+   "title": "a 120% deduction",
+   "args": { "grossPay": 100, "deductions": "Tax, 120%" },
+   "expect": { "error": "from 0 to 100" }
+  }
+ ]
+}

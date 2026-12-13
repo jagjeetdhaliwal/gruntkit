@@ -1,0 +1,93 @@
+{
+ "tool": "dso-calculator",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python 3.12 decimal, ROUND_HALF_UP to 2 decimals: DSO = AR / credit sales x days; DIO = inventory / COGS x days; DPO = AP / COGS x days; CCC = DSO + DIO - DPO (from unrounded parts). Open: b-negative-inventory and b-negative-payables: negative stock or payables are accepted and give negative DIO / DPO (the tool refuses negative receivables) (low).",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "DSO, DIO, DPO and the cash conversion cycle",
+   "args": { "accountsReceivable": 48250, "creditSales": 392000, "inventory": 61000, "accountsPayable": 37500, "costOfGoodsSold": 255000 },
+   "expect": { "data": { "dsoDays": 44.93, "receivablesTurnover": 8.12, "dioDays": 87.31, "dpoDays": 53.68, "cashConversionCycleDays": 78.56 } },
+   "source": "Python decimal: 48,250 / 392,000 x 365 = 44.927; 61,000 / 255,000 x 365 = 87.314; 37,500 / 255,000 x 365 = 53.676; sum 78.565 -> 78.56 (from unrounded parts: 78.5649)"
+  },
+  {
+   "id": "n-quarter",
+   "kind": "normal",
+   "title": "a 90-day quarter",
+   "args": { "accountsReceivable": 30000, "creditSales": 90000, "periodDays": 90 },
+   "expect": { "data": { "dsoDays": 30, "receivablesTurnover": 3 } },
+   "source": "by hand"
+  },
+  {
+   "id": "n-dio-only",
+   "kind": "normal",
+   "title": "inventory without payables: no cycle",
+   "args": { "accountsReceivable": 100, "creditSales": 5000, "inventory": 50, "costOfGoodsSold": 100 },
+   "expect": { "data": { "dsoDays": 7.3, "receivablesTurnover": 50, "dioDays": 182.5 } },
+   "source": "by hand: 100 / 5000 x 365; 50 / 100 x 365"
+  },
+  {
+   "id": "e-zero-receivables",
+   "kind": "edge",
+   "title": "no receivables: DSO 0, no turnover",
+   "args": { "accountsReceivable": 0, "creditSales": 5000 },
+   "expect": { "data": { "dsoDays": 0 } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-negative-ccc",
+   "kind": "edge",
+   "title": "payables longer than receivables and stock: a negative cycle",
+   "args": { "accountsReceivable": 10000, "creditSales": 365000, "inventory": 5000, "accountsPayable": 60000, "costOfGoodsSold": 365000 },
+   "expect": { "data": { "dsoDays": 10, "dioDays": 5, "dpoDays": 60, "cashConversionCycleDays": -45 } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-half",
+   "kind": "edge",
+   "title": "DSO exactly half way between hundredths",
+   "args": { "accountsReceivable": 1, "creditSales": 8, "periodDays": 1 },
+   "expect": { "data": { "dsoDays": 0.13 } },
+   "source": "1 / 8 = 0.125, half up 0.13"
+  },
+  {
+   "id": "b-no-cogs",
+   "kind": "breaking",
+   "title": "payables without cost of goods sold",
+   "args": { "accountsReceivable": 100, "creditSales": 5000, "accountsPayable": 50 },
+   "expect": { "error": "costOfGoodsSold" }
+  },
+  {
+   "id": "b-zero-sales",
+   "kind": "breaking",
+   "title": "no credit sales",
+   "args": { "accountsReceivable": 100, "creditSales": 0 },
+   "expect": { "error": "creditSales" }
+  },
+  {
+   "id": "b-negative-receivables",
+   "kind": "breaking",
+   "title": "negative receivables",
+   "args": { "accountsReceivable": -100, "creditSales": 5000 },
+   "expect": { "error": "Receivables" }
+  },
+  {
+   "id": "b-negative-inventory",
+   "kind": "breaking",
+   "title": "negative inventory",
+   "args": { "accountsReceivable": 100, "creditSales": 5000, "inventory": -50, "costOfGoodsSold": 100 },
+   "outcome": "refused",
+   "source": "stock at cost cannot be negative; the tool gives DIO -182.5"
+  },
+  {
+   "id": "b-negative-payables",
+   "kind": "breaking",
+   "title": "negative payables",
+   "args": { "accountsReceivable": 100, "creditSales": 5000, "inventory": 50, "accountsPayable": -50, "costOfGoodsSold": 100 },
+   "outcome": "refused",
+   "source": "money owed to suppliers cannot be negative"
+  }
+ ]
+}

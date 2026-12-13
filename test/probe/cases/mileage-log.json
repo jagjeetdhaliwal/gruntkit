@@ -1,0 +1,108 @@
+{
+ "tool": "mileage-log",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Rates (well-known published values, no network, unverified offline): HMRC approved mileage allowance payments for 2025-26 (GOV.UK 'Travel - mileage and fuel rates and allowances'): cars and vans 45p for the first 10,000 business miles, then 25p; motorcycles 24p; bicycles 20p. IRS standard business mileage rate 70 cents for 2025 (IR-2024-312) and 67 cents for 2024 (IR-2023-239). The tool's rates match. Claims from Python 3.12 decimal, ROUND_HALF_UP. Open: (1) e-total-distance: the total distance is cut (not rounded) to 3 decimals: 12.3456 miles is reported as 12.345 (and 2 x 0.0004 as 0) although the claim uses the exact total (low). (2) e-purpose-comma: a purpose containing a comma keeps only its last part ('Visit Leeds, Bradford' becomes 'Bradford') (low).",
+ "cases": [
+  {
+   "id": "n-hmrc-threshold-half",
+   "kind": "normal",
+   "title": "HMRC: crossing 10,000 miles by half a mile (half-penny claim)",
+   "args": { "trips": "5000\n5000.5" },
+   "expect": { "data": { "totalDistance": 10000.5, "trips": 2, "claim": 4500.13 }, "contains": ["claim: 4,500.13"] },
+   "source": "Python decimal: 10,000 x 0.45 + 0.5 x 0.25 = 4500.125, half up"
+  },
+  {
+   "id": "n-irs-2025",
+   "kind": "normal",
+   "title": "IRS 2025 at 70 cents",
+   "args": { "trips": "2025-03-03, Client, 86\n2025-03-10, Supplier, 42.3\n2025-04-01, Site, 118.6", "scheme": "us-irs-2025" },
+   "expect": { "data": { "totalDistance": 246.9, "trips": 3, "claim": 172.83 }, "contains": ["IRS standard mileage rate for business use, 2025"] },
+   "source": "Python decimal: 246.9 x 0.70 = 172.83"
+  },
+  {
+   "id": "n-irs-2024",
+   "kind": "normal",
+   "title": "IRS 2024 at 67 cents",
+   "args": { "trips": "321.4", "scheme": "us-irs-2024" },
+   "expect": { "data": { "claim": 215.34 } },
+   "source": "Python decimal: 321.4 x 0.67 = 215.338"
+  },
+  {
+   "id": "n-bicycle",
+   "kind": "normal",
+   "title": "HMRC bicycle at 20p, no threshold",
+   "args": { "trips": "Ride, 240", "vehicle": "bicycle", "milesBefore": 15000 },
+   "expect": { "data": { "claim": 48 } },
+   "source": "GOV.UK: 20p a mile for bicycles"
+  },
+  {
+   "id": "e-already-over",
+   "kind": "edge",
+   "title": "HMRC with 12,000 miles already claimed: all at 25p",
+   "args": { "trips": "100", "milesBefore": 12000 },
+   "expect": { "data": { "claim": 25 } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-motorcycle",
+   "kind": "edge",
+   "title": "HMRC motorcycle past 10,000 miles stays at 24p",
+   "args": { "trips": "100", "vehicle": "motorcycle", "milesBefore": 20000 },
+   "expect": { "data": { "claim": 24 } },
+   "source": "GOV.UK: 24p, no lower band"
+  },
+  {
+   "id": "e-custom",
+   "kind": "edge",
+   "title": "a custom rate per kilometre",
+   "args": { "trips": "100\n33.3", "scheme": "custom", "ratePerUnit": 0.3333 },
+   "expect": { "data": { "totalDistance": 133.3, "claim": 44.43 } },
+   "source": "Python decimal: 133.3 x 0.3333 = 44.42889"
+  },
+  {
+   "id": "e-total-distance",
+   "kind": "edge",
+   "title": "a total distance with four decimals is not cut short",
+   "args": { "trips": "12.3456" },
+   "expect": { "data": { "claim": 5.56 }, "contains": ["total distance: 12.346"] },
+   "source": "12.3456 rounds to 12.346 at 3 decimals (or stays 12.3456); the tool shows 12.345"
+  },
+  {
+   "id": "e-purpose-comma",
+   "kind": "edge",
+   "title": "a purpose with a comma",
+   "args": { "trips": "2026-04-14, Visit Leeds, Bradford, 86" },
+   "expect": { "data": { "claim": 38.7 }, "contains": ["Visit Leeds"] },
+   "source": "the purpose is everything between the date and the distance"
+  },
+  {
+   "id": "b-unit",
+   "kind": "breaking",
+   "title": "a distance with a unit",
+   "args": { "trips": "100 km" },
+   "expect": { "error": "not a number" }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "a negative distance",
+   "args": { "trips": "-50" },
+   "expect": { "error": "0 or more" }
+  },
+  {
+   "id": "b-custom-no-rate",
+   "kind": "breaking",
+   "title": "custom without a rate",
+   "args": { "trips": "50", "scheme": "custom" },
+   "expect": { "error": "ratePerUnit" }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no trips",
+   "args": { "trips": "\n\n" },
+   "expect": { "error": "at least one trip" }
+  }
+ ]
+}

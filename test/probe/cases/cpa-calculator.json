@@ -1,0 +1,84 @@
+{
+ "tool": "cpa-calculator",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python 3.12 decimal, ROUND_HALF_UP to 2 decimals (the tool rounds money and rates to 2 decimals). Open: b-negative-clicks: negative clicks are accepted and give a click-to-conversion rate of -60% (cost and conversions are checked, leads and clicks are not) (low). leads 0 or clicks 0 silently leave out the matching figures (e-zero-leads, either).",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "spend, conversions, leads and clicks",
+   "args": { "cost": 4870.55, "conversions": 37, "leads": 412, "clicks": 15873 },
+   "expect": { "data": { "cpa": 131.64, "cpl": 11.82, "leadToConversionPercent": 8.98, "conversionRatePercent": 0.23 } },
+   "source": "Python decimal: 4870.55 / 37 = 131.636; / 412 = 11.822; 37 / 412 = 8.981%; 37 / 15873 = 0.233%"
+  },
+  {
+   "id": "n-example",
+   "kind": "normal",
+   "title": "2,500 for 40 sales from 200 leads and 5,000 clicks",
+   "args": { "cost": 2500, "conversions": 40, "leads": 200, "clicks": 5000 },
+   "expect": { "data": { "cpa": 62.5, "cpl": 12.5, "leadToConversionPercent": 20, "conversionRatePercent": 0.8 } },
+   "source": "by hand"
+  },
+  {
+   "id": "n-cpa-only",
+   "kind": "normal",
+   "title": "only spend and conversions",
+   "args": { "cost": 1000, "conversions": 3 },
+   "expect": { "text": "cpa: 333.33" },
+   "source": "Python decimal: 333.333"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "a CPA of exactly half a cent",
+   "args": { "cost": 0.05, "conversions": 10 },
+   "expect": { "data": { "cpa": 0.01 } },
+   "source": "0.005, half up"
+  },
+  {
+   "id": "e-free",
+   "kind": "edge",
+   "title": "no spend",
+   "args": { "cost": 0, "conversions": 5, "leads": 10 },
+   "expect": { "data": { "cpa": 0, "cpl": 0, "leadToConversionPercent": 50 } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero-leads",
+   "kind": "edge",
+   "title": "0 leads",
+   "args": { "cost": 100, "conversions": 5, "leads": 0 },
+   "outcome": "either"
+  },
+  {
+   "id": "e-more-sales-than-leads",
+   "kind": "edge",
+   "title": "more conversions than leads",
+   "args": { "cost": 1000, "conversions": 30, "leads": 10 },
+   "outcome": "either"
+  },
+  {
+   "id": "b-zero-conversions",
+   "kind": "breaking",
+   "title": "no conversions",
+   "args": { "cost": 100, "conversions": 0 },
+   "expect": { "error": "\"conversions\"" }
+  },
+  {
+   "id": "b-negative-cost",
+   "kind": "breaking",
+   "title": "negative cost",
+   "args": { "cost": -100, "conversions": 5 },
+   "expect": { "error": "\"cost\"" }
+  },
+  {
+   "id": "b-negative-clicks",
+   "kind": "breaking",
+   "title": "negative clicks",
+   "args": { "cost": 1000, "conversions": 3, "clicks": -5 },
+   "outcome": "refused",
+   "source": "a click count cannot be negative; the tool reports a -60% conversion rate"
+  }
+ ]
+}
