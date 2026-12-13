@@ -1,0 +1,129 @@
+{
+ "tool": "unicode-converter",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "UTF-16 units from python json.dumps(ensure_ascii=True).",
+ "cases": [
+  {
+   "id": "n-encode",
+   "kind": "normal",
+   "title": "non-ASCII as \\uXXXX, astral as a surrogate pair",
+   "args": {
+    "input": "\u00e9\ud83d\ude42"
+   },
+   "expect": {
+    "text": "\\u00e9\\ud83d\\ude42"
+   },
+   "source": "python json.dumps(ensure_ascii=True) gives the same UTF-16 units"
+  },
+  {
+   "id": "n-ascii-kept",
+   "kind": "normal",
+   "title": "ASCII text unchanged",
+   "args": {
+    "input": "abc 123"
+   },
+   "expect": {
+    "text": "abc 123"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-decode",
+   "kind": "normal",
+   "title": "decode \\u escapes",
+   "args": {
+    "input": "caf\\u00e9 \\ud83d\\ude42",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "caf\u00e9 \ud83d\ude42"
+   },
+   "source": "ECMAScript string escapes"
+  },
+  {
+   "id": "e-decode-braces",
+   "kind": "edge",
+   "title": "decode \\u{...}",
+   "args": {
+    "input": "\\u{1F642}\\u{41}",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "\ud83d\ude42A"
+   },
+   "source": "ECMAScript 2015 code point escapes"
+  },
+  {
+   "id": "e-backslash",
+   "kind": "edge",
+   "title": "a backslash is doubled",
+   "args": {
+    "input": "a\\b"
+   },
+   "expect": {
+    "text": "a\\\\b"
+   },
+   "source": "description: backslash doubled"
+  },
+  {
+   "id": "e-control",
+   "kind": "edge",
+   "title": "control characters escaped",
+   "args": {
+    "input": "\n\u0001"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd a\\u0041 \\ \n\t"
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd a\\u0041 \\ \n\t"
+    }
+   }
+  },
+  {
+   "id": "b-bad-escape",
+   "kind": "breaking",
+   "title": "an incomplete escape",
+   "args": {
+    "input": "\\u12G4",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-too-big",
+   "kind": "breaking",
+   "title": "\\u{110000} is out of range",
+   "args": {
+    "input": "\\u{110000}",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate encodes as \\ud800",
+   "args": {
+    "input": "a\ud800"
+   },
+   "expect": {
+    "text": "a\\ud800"
+   },
+   "source": "description: UTF-16 units"
+  }
+ ]
+}

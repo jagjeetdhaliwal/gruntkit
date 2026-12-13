@@ -1,0 +1,116 @@
+{
+ "tool": "url-decode",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "python3.12 urllib.parse.unquote.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "percent-encoded Unicode",
+   "args": {
+    "input": "a%20b%26c%3Dd%2F%C3%A9%3F%23%F0%9F%99%82~*'()!"
+   },
+   "expect": {
+    "text": "a b&c=d/é?#🙂~*'()!"
+   },
+   "source": "python3.12 urllib.parse.unquote"
+  },
+  {
+   "id": "n-euro",
+   "kind": "normal",
+   "title": "euro sign",
+   "args": {
+    "input": "%E2%82%AC100"
+   },
+   "expect": {
+    "text": "€100"
+   },
+   "source": "UTF-8 of U+20AC"
+  },
+  {
+   "id": "n-mixed-case",
+   "kind": "normal",
+   "title": "lower-case hex",
+   "args": {
+    "input": "caf%c3%a9"
+   },
+   "expect": {
+    "text": "café"
+   },
+   "source": "RFC 3986 section 2.1 (case-insensitive)"
+  },
+  {
+   "id": "e-plus",
+   "kind": "edge",
+   "title": "a plus sign is left as is (component decoding)",
+   "args": {
+    "input": "a+b"
+   },
+   "expect": {
+    "text": "a+b"
+   },
+   "source": "decodeURIComponent; python unquote"
+  },
+  {
+   "id": "e-plain",
+   "kind": "edge",
+   "title": "text with nothing encoded",
+   "args": {
+    "input": "plain-text"
+   },
+   "expect": {
+    "text": "plain-text"
+   },
+   "source": "identity"
+  },
+  {
+   "id": "e-double",
+   "kind": "edge",
+   "title": "decodes one level only",
+   "args": {
+    "input": "%2541"
+   },
+   "expect": {
+    "text": "%41"
+   },
+   "source": "one pass"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-lone-percent",
+   "kind": "breaking",
+   "title": "a lone % sign",
+   "args": {
+    "input": "100%"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-utf8",
+   "kind": "breaking",
+   "title": "a cut UTF-8 sequence",
+   "args": {
+    "input": "%E2%82"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-hex",
+   "kind": "breaking",
+   "title": "a % followed by non-hex",
+   "args": {
+    "input": "%zz"
+   },
+   "outcome": "either"
+  }
+ ]
+}

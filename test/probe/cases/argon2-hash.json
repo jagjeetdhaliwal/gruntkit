@@ -1,0 +1,209 @@
+{
+ "tool": "argon2-hash",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Expectations from the reference argon2 CLI (phc-winner-argon2) and openssl 4 kdf ARGON2ID (for the pepper). RFC 9106 section 5 vectors could not be used: they need associated data, which the tool does not take.",
+ "cases": [
+  {
+   "id": "n-argon2id",
+   "kind": "normal",
+   "title": "argon2id m=64 t=2 p=1",
+   "args": {
+    "password": "password",
+    "salt": "somesalt",
+    "memory": 64,
+    "iterations": 2,
+    "parallelism": 1
+   },
+   "expect": {
+    "text": "$argon2id$v=19$m=64,t=2,p=1$c29tZXNhbHQ$FqGkmHNGCd0BRW2kBt6fPZ2pPmyGwwChL8FGUhTOSSI"
+   },
+   "source": "argon2 reference CLI (phc-winner-argon2)"
+  },
+  {
+   "id": "n-argon2i-p4",
+   "kind": "normal",
+   "title": "argon2i m=32 t=3 p=4, 24-byte hash",
+   "args": {
+    "password": "password",
+    "salt": "somesalt",
+    "variant": "argon2i",
+    "memory": 32,
+    "iterations": 3,
+    "parallelism": 4,
+    "length": 24
+   },
+   "expect": {
+    "text": "$argon2i$v=19$m=32,t=3,p=4$c29tZXNhbHQ$L94vbC6KN/d9Y8eGbAgTNADWPI4KKuJR"
+   },
+   "source": "argon2 reference CLI"
+  },
+  {
+   "id": "n-argon2d",
+   "kind": "normal",
+   "title": "argon2d m=16 t=1 p=2, 16-byte hash",
+   "args": {
+    "password": "password",
+    "salt": "somesalt",
+    "variant": "argon2d",
+    "memory": 16,
+    "iterations": 1,
+    "parallelism": 2,
+    "length": 16
+   },
+   "expect": {
+    "text": "$argon2d$v=19$m=16,t=1,p=2$c29tZXNhbHQ$3mvA3axFXYyBstHR717+Hw"
+   },
+   "source": "argon2 reference CLI"
+  },
+  {
+   "id": "n-verify-ok",
+   "kind": "normal",
+   "title": "verify the reference CLI hash with the right password",
+   "args": {
+    "password": "password",
+    "mode": "verify",
+    "encoded": "$argon2id$v=19$m=64,t=2,p=1$c29tZXNhbHQ$FqGkmHNGCd0BRW2kBt6fPZ2pPmyGwwChL8FGUhTOSSI"
+   },
+   "expect": {
+    "data": {
+     "match": true
+    }
+   },
+   "source": "argon2 reference CLI"
+  },
+  {
+   "id": "e-verify-wrong",
+   "kind": "edge",
+   "title": "verify with the wrong password",
+   "args": {
+    "password": "Password",
+    "mode": "verify",
+    "encoded": "$argon2id$v=19$m=64,t=2,p=1$c29tZXNhbHQ$FqGkmHNGCd0BRW2kBt6fPZ2pPmyGwwChL8FGUhTOSSI"
+   },
+   "expect": {
+    "data": {
+     "match": false
+    }
+   },
+   "source": "argon2 reference CLI"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode password, minimum memory 8 KiB",
+   "args": {
+    "password": "pässwörd 🙂",
+    "salt": "saltsalt",
+    "memory": 8,
+    "iterations": 1,
+    "parallelism": 1
+   },
+   "expect": {
+    "text": "$argon2id$v=19$m=8,t=1,p=1$c2FsdHNhbHQ$FZgQcLwe+QbQl7jqJFtYqjDu6PlAZ4MJW+XI3Jba4S4"
+   },
+   "source": "argon2 reference CLI with UTF-8 password bytes"
+  },
+  {
+   "id": "e-salt-hex",
+   "kind": "edge",
+   "title": "the same salt given as hex",
+   "args": {
+    "password": "password",
+    "salt": "736f6d6573616c74",
+    "saltEncoding": "hex",
+    "memory": 64,
+    "iterations": 2
+   },
+   "expect": {
+    "text": "$argon2id$v=19$m=64,t=2,p=1$c29tZXNhbHQ$FqGkmHNGCd0BRW2kBt6fPZ2pPmyGwwChL8FGUhTOSSI"
+   },
+   "source": "argon2 reference CLI"
+  },
+  {
+   "id": "e-pepper",
+   "kind": "edge",
+   "title": "secret (pepper) changes the hash",
+   "args": {
+    "password": "password",
+    "salt": "somesalt",
+    "memory": 64,
+    "iterations": 2,
+    "secret": "pepper"
+   },
+   "expect": {
+    "data": {
+     "hash": "1dbcce0d6518a74566cb574b76a250428bdb691431c630de0791e47174a49e5d"
+    }
+   },
+   "source": "openssl kdf ARGON2ID with -kdfopt secret:pepper"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "random salt, then verify",
+   "args": {
+    "password": "correct horse",
+    "memory": 64,
+    "iterations": 1
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "password": "correct horse",
+     "mode": "verify"
+    },
+    "into": "encoded",
+    "expect": {
+     "data": {
+      "match": true
+     }
+    }
+   }
+  },
+  {
+   "id": "b-memory-too-small",
+   "kind": "breaking",
+   "title": "memory below 8 x parallelism",
+   "args": {
+    "password": "p",
+    "salt": "somesalt",
+    "memory": 15,
+    "parallelism": 2
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-short-salt",
+   "kind": "breaking",
+   "title": "salt shorter than 8 bytes",
+   "args": {
+    "password": "p",
+    "salt": "abc"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-garbage-encoded",
+   "kind": "breaking",
+   "title": "verify against a malformed encoded hash",
+   "args": {
+    "password": "p",
+    "mode": "verify",
+    "encoded": "$argon2id$v=19$m=abc$$"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-memory",
+   "kind": "breaking",
+   "title": "memory above the 262,144 KiB limit",
+   "args": {
+    "password": "p",
+    "salt": "somesalt",
+    "memory": 10000000
+   },
+   "outcome": "refused"
+  }
+ ]
+}

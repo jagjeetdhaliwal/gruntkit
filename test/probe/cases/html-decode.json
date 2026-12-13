@@ -1,0 +1,135 @@
+{
+ "tool": "html-decode",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "python3.12 html.unescape where the HTML 4 subset agrees.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "named references",
+   "args": {
+    "input": "&lt;p class=&quot;x&quot;&gt;Caf&eacute; &amp; cr&egrave;me&lt;/p&gt;"
+   },
+   "expect": {
+    "text": "<p class=\"x\">Café & crème</p>"
+   },
+   "source": "python3.12 html.unescape"
+  },
+  {
+   "id": "n-numeric",
+   "kind": "normal",
+   "title": "decimal and hex references",
+   "args": {
+    "input": "&#233;&#xE9;&#x1F642;&#169;"
+   },
+   "expect": {
+    "text": "éé🙂©"
+   },
+   "source": "HTML numeric character references"
+  },
+  {
+   "id": "n-greek",
+   "kind": "normal",
+   "title": "HTML 4 Greek and symbols",
+   "args": {
+    "input": "&alpha;&Omega;&rarr;&euro;&hellip;&nbsp;"
+   },
+   "expect": {
+    "text": "αΩ→€… "
+   },
+   "source": "HTML 4.01 entity sets; python html.unescape"
+  },
+  {
+   "id": "e-no-semicolon",
+   "kind": "edge",
+   "title": "a reference without \";\" is left alone (description)",
+   "args": {
+    "input": "AT&T &amp fish"
+   },
+   "expect": {
+    "text": "AT&T &amp fish"
+   },
+   "source": "tool description: only references ending in \";\" are decoded"
+  },
+  {
+   "id": "e-unknown",
+   "kind": "edge",
+   "title": "unknown names are kept and listed",
+   "args": {
+    "input": "a &bogus; b"
+   },
+   "expect": {
+    "text": "a &bogus; b",
+    "data": {
+     "unknownReferences": [
+      "&bogus;"
+     ]
+    }
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-double",
+   "kind": "edge",
+   "title": "decodes once only",
+   "args": {
+    "input": "&amp;lt;"
+   },
+   "expect": {
+    "text": "&lt;"
+   },
+   "source": "one pass of decoding"
+  },
+  {
+   "id": "e-cp1252-range",
+   "kind": "edge",
+   "title": "&#128; (HTML maps it to the euro sign)",
+   "args": {
+    "input": "&#128;"
+   },
+   "outcome": "either",
+   "source": "HTML5 maps &#128; to U+20AC; HTML 4 leaves U+0080"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "&#0;",
+   "args": {
+    "input": "a&#0;b"
+   },
+   "outcome": "either",
+   "source": "HTML5: U+FFFD"
+  },
+  {
+   "id": "b-too-big",
+   "kind": "breaking",
+   "title": "a code point over U+10FFFF",
+   "args": {
+    "input": "&#x110000;&#99999999999999999999;"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-surrogate",
+   "kind": "breaking",
+   "title": "a reference to a lone surrogate",
+   "args": {
+    "input": "&#xD800;"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 references",
+   "args": {
+    "input": {
+     "repeat": "&amp;",
+     "times": 100000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

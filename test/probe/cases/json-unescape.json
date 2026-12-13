@@ -1,0 +1,126 @@
+{
+ "tool": "json-unescape",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "python3.12 json.loads.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "common escapes",
+   "args": {
+    "input": "He said \\\"hi\\\"\\\\ \\n\\t\\r\\b\\f \\u0001 \\u001f é 🙂 </script>"
+   },
+   "expect": {
+    "text": "He said \"hi\"\\ \n\t\r\b\f \u0001 \u001f é 🙂 </script>"
+   },
+   "source": "python3.12 json.loads"
+  },
+  {
+   "id": "n-quoted",
+   "kind": "normal",
+   "title": "with surrounding quotes",
+   "args": {
+    "input": "\"caf\\u00e9\\n\""
+   },
+   "expect": {
+    "text": "café\n"
+   },
+   "source": "RFC 8259"
+  },
+  {
+   "id": "n-surrogate-pair",
+   "kind": "normal",
+   "title": "a surrogate pair escape",
+   "args": {
+    "input": "\\ud83d\\ude42"
+   },
+   "expect": {
+    "text": "🙂"
+   },
+   "source": "RFC 8259 section 7"
+  },
+  {
+   "id": "e-solidus",
+   "kind": "edge",
+   "title": "escaped solidus",
+   "args": {
+    "input": "<\\/script>"
+   },
+   "expect": {
+    "text": "</script>"
+   },
+   "source": "RFC 8259"
+  },
+  {
+   "id": "e-upper-hex",
+   "kind": "edge",
+   "title": "upper-case hex in \\u",
+   "args": {
+    "input": "\\u00E9\\u00e9"
+   },
+   "expect": {
+    "text": "éé"
+   },
+   "source": "RFC 8259 (HEXDIG is case-insensitive)"
+  },
+  {
+   "id": "e-nul",
+   "kind": "edge",
+   "title": "\\u0000",
+   "args": {
+    "input": "a\\u0000b"
+   },
+   "expect": {
+    "text": "a\u0000b"
+   },
+   "source": "RFC 8259"
+  },
+  {
+   "id": "e-lone-surrogate-escape",
+   "kind": "edge",
+   "title": "an escaped lone surrogate",
+   "args": {
+    "input": "\\ud800"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-escape",
+   "kind": "breaking",
+   "title": "\\x41 is not a JSON escape",
+   "args": {
+    "input": "\\x41"
+   },
+   "outcome": "refused",
+   "source": "RFC 8259 allows only \\\" \\\\ \\/ \\b \\f \\n \\r \\t \\uXXXX"
+  },
+  {
+   "id": "b-short-u",
+   "kind": "breaking",
+   "title": "incomplete \\u escape",
+   "args": {
+    "input": "ab\\u12"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-trailing-backslash",
+   "kind": "breaking",
+   "title": "a trailing backslash",
+   "args": {
+    "input": "abc\\"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-raw-quote",
+   "kind": "breaking",
+   "title": "an unescaped quote in the middle",
+   "args": {
+    "input": "\"a\"b\""
+   },
+   "outcome": "either"
+  }
+ ]
+}

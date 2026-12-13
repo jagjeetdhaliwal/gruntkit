@@ -1,0 +1,144 @@
+{
+ "tool": "base64-decode",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "RFC 4648 vectors and python3.12 base64.",
+ "cases": [
+  {
+   "id": "n-foobar",
+   "kind": "normal",
+   "title": "RFC 4648 vector",
+   "args": {
+    "input": "Zm9vYmFy"
+   },
+   "expect": {
+    "text": "foobar"
+   },
+   "source": "RFC 4648 section 10"
+  },
+  {
+   "id": "n-padded",
+   "kind": "normal",
+   "title": "padded input",
+   "args": {
+    "input": "Zm9vYg=="
+   },
+   "expect": {
+    "text": "foob"
+   },
+   "source": "RFC 4648 section 10"
+  },
+  {
+   "id": "n-unicode",
+   "kind": "normal",
+   "title": "UTF-8 text",
+   "args": {
+    "input": "aMOpbGxvIHfDtnJsZCDwn5mCINep15zXlded"
+   },
+   "expect": {
+    "text": "héllo wörld 🙂 שלום"
+   },
+   "source": "python3.12 base64.b64encode"
+  },
+  {
+   "id": "n-url-safe",
+   "kind": "normal",
+   "title": "URL-safe without padding",
+   "args": {
+    "input": "aGk_Pz4-",
+    "urlSafe": true
+   },
+   "expect": {
+    "text": "hi??>>"
+   },
+   "source": "python3.12 base64.urlsafe_b64decode"
+  },
+  {
+   "id": "e-missing-padding",
+   "kind": "edge",
+   "title": "standard input with padding left off",
+   "args": {
+    "input": "Zm9vYg"
+   },
+   "expect": {
+    "text": "foob"
+   },
+   "source": "RFC 4648 section 3.2"
+  },
+  {
+   "id": "e-line-breaks",
+   "kind": "edge",
+   "title": "MIME-style line breaks inside",
+   "args": {
+    "input": "Zm9v\r\nYmFy\n"
+   },
+   "expect": {
+    "text": "foobar"
+   },
+   "source": "RFC 2045 section 6.8 (line breaks are ignored)"
+  },
+  {
+   "id": "e-url-safe-padded",
+   "kind": "edge",
+   "title": "URL-safe with padding",
+   "args": {
+    "input": "aGk_Pz4-Zg==",
+    "urlSafe": true
+   },
+   "expect": {
+    "text": "hi??>>f"
+   },
+   "source": "python3.12 base64.urlsafe_b64decode"
+  },
+  {
+   "id": "e-nul",
+   "kind": "edge",
+   "title": "a NUL byte decodes to U+0000",
+   "args": {
+    "input": "AA=="
+   },
+   "expect": {
+    "text": "\u0000"
+   },
+   "source": "RFC 4648"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-char",
+   "kind": "breaking",
+   "title": "characters outside the alphabet",
+   "args": {
+    "input": "Zm9v*YmFy"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-utf8",
+   "kind": "breaking",
+   "title": "bytes that are not UTF-8 (0xff 0xfe)",
+   "args": {
+    "input": "//4="
+   },
+   "outcome": "either",
+   "source": "silently replacing the bytes with U+FFFD would lose data; a refusal or a note is better"
+  },
+  {
+   "id": "b-bad-length",
+   "kind": "breaking",
+   "title": "one leftover character (impossible length)",
+   "args": {
+    "input": "Zm9vY"
+   },
+   "outcome": "refused",
+   "source": "RFC 4648: 5 characters cannot be valid Base64"
+  }
+ ]
+}

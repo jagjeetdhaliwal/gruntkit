@@ -1,0 +1,201 @@
+{
+ "tool": "hash-blake3",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "BLAKE3 expectations from a python port of the BLAKE3 reference implementation, verified against the official test_vectors.json (len 0 hash/keyed/derive, len 1, 1024); BLAKE2 from python3.12 hashlib. Text is hashed as UTF-8.",
+ "cases": [
+  {
+   "id": "n-abc",
+   "kind": "normal",
+   "title": "BLAKE3 of \"abc\"",
+   "args": {
+    "input": "abc"
+   },
+   "expect": {
+    "text": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+   },
+   "source": "BLAKE3 reference implementation (python port, checked against the official test vectors)"
+  },
+  {
+   "id": "n-empty-official",
+   "kind": "edge",
+   "title": "BLAKE3 of empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+   },
+   "source": "official BLAKE3 test_vectors.json, input_len 0"
+  },
+  {
+   "id": "n-vector-1025",
+   "kind": "normal",
+   "title": "official vector, 1025 bytes (two chunks)",
+   "args": {
+    "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f1011121314",
+    "bytes": "hex"
+   },
+   "expect": {
+    "text": "d00278ae47eb27b34faecf67b4fe263f82d5412916c1ffd97c8cb7fb814b8444"
+   },
+   "source": "BLAKE3 test_vectors.json input pattern i % 251, len 1025"
+  },
+  {
+   "id": "n-keyed-1025",
+   "kind": "normal",
+   "title": "keyed hash with the official test key",
+   "args": {
+    "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f1011121314",
+    "bytes": "hex",
+    "key": "whats the Elvish word for friend"
+   },
+   "expect": {
+    "text": "357dc55de0c7e382c900fd6e320acc04146be01db6a8ce7210b7189bd664ea69"
+   },
+   "source": "BLAKE3 test vectors keyed_hash, len 1025"
+  },
+  {
+   "id": "n-derive-0",
+   "kind": "normal",
+   "title": "derive_key mode, official context, empty material",
+   "args": {
+    "input": "",
+    "context": "BLAKE3 2019-12-27 16:29:52 test vectors context"
+   },
+   "expect": {
+    "text": "2cc39783c223154fea8dfb7c1b1660f2ac2dcbd1c1de8277b0b0dd39b7e50d7d"
+   },
+   "source": "BLAKE3 test_vectors.json derive_key, len 0"
+  },
+  {
+   "id": "n-blake2b-abc",
+   "kind": "normal",
+   "title": "BLAKE2b-512 of \"abc\"",
+   "args": {
+    "input": "abc",
+    "algorithm": "BLAKE2b"
+   },
+   "expect": {
+    "text": "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923"
+   },
+   "source": "RFC 7693 Appendix A; python hashlib.blake2b"
+  },
+  {
+   "id": "n-blake2s-abc",
+   "kind": "normal",
+   "title": "BLAKE2s-256 of \"abc\"",
+   "args": {
+    "input": "abc",
+    "algorithm": "BLAKE2s"
+   },
+   "expect": {
+    "text": "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982"
+   },
+   "source": "RFC 7693 Appendix B; python hashlib.blake2s"
+  },
+  {
+   "id": "e-xof-1024",
+   "kind": "edge",
+   "title": "BLAKE3 extended output, 1024 bytes",
+   "args": {
+    "input": "abc",
+    "length": 1024
+   },
+   "expect": {
+    "text": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d851fb250ae7393f5d02813b65d521a0d492d9ba09cf7ce7f4cffd900f23374bf0bc08a1fb0b38ed276181ccbd9f7b7edbddf9f86404ad7929605f6ffa3fb1ac87983105f013384f2f11d38879c985d47003804b905f0c38975e28d36804bb60d8c3036536a35fb881af2a7b0a8bcc14e596bc521ca63d659d74324c3aa6bb259fd9f01887ead3dfec31982ac53899cd6e0d7af9cfd271a561539eb6ee2a091201713b15c8b7854d1c4213f7eb159c61a3598eda87372208ecc5c66ec32d70e037bd9bdb392097715428daca4a0f1d0b827dff25e3af68609a75f2564f907cd0b31b4af7095450912570dddc70adea14c7bb98f3042623ccdbc98a64fe442f5758d337bf1e01ec821c3e771649fadc7a37ac04481097fc4adcc73f9924ca37615477e0c008a346dc7e01164111b9ebff58715e506493ad1fc266c0a63f0746776aaf4bba0f603ec2470d1678e0c2c19b7e2ffd210d5ccdad7917375c10643aaf2c2767a489f457d4dc5d5589a38ad672696cd44c5af212b70dc4155c5c4f2c107117c14d5e59303087e88da3f2d866d2aed1199a002ae7961eaae2775aed4dcdb66365418009e357a1a38e917d2b0f12a02ff35819cc09cbb9bbf8ffdcf448634211cc1278ccec2baac7d226ca7ff417766ca2fd61cdd2622c8a1ba38baef0167db7602c3299b3570eee6abc05658472fdf3b66a870274a7d8d30d75048ab9b36388437ec194b0e4baf2407373b2f78bda0346bc9ceab2659c74a61b197c7345145acdd436983450016b3cbe44957ae5e0c5dc5d748ab5a599ab41baf6a987e3a26b5ae1a6ade1ee566f758562bb9c76f05d4c37dc010f0063c3af37691dbff0cb53af88707e372af584f529faca12603e810baa877a4cdec08be66f2198db77b15201b8c578ffe439f9cb69ff09a31e8a245606768bd171da6296c91bc386c6148e375db8f6e19b44d9795c99dc151373b2b51e88ee8f2afd15a1557946367ffaba41b2dbcce0d385a6dfd174814ccf6baa09c495339888981df238f03e376465469fbd7d4fe9e9d1b754a282e47541e35b43d3112ad09c869a3f3d1ec98a1fd8b4924a8ad05327cd4087dccd21544a4d940be842c3b72a55ba94982c02b13ff7d165951f85fac0c28b96eae0c0b470d38c53a5b35d5c163051e227ef3c71686ba44420ca45459ef54ae932ecd26686d5fde58eeaa337524729e4953b55f7c5be2739385c7d9b4820aab92102f947e5a44a0f257189001e70b205b507ad84c375f62eebd207c0066aaa9920beba1941d023e7eb97c74a07f8c6e4166a85388896db8e8588bbe6cf5e56869e041ce84d5bf954876baf70ca686a809759fff8d11c7074a7fd372f196d0c5ff1de33e0b30044abc184336193cab134a63ef49d35809"
+   },
+   "source": "BLAKE3 reference XOF"
+  },
+  {
+   "id": "e-million-a",
+   "kind": "edge",
+   "title": "one million \"a\"",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 1000000
+    }
+   },
+   "expect": {
+    "text": "616f575a1b58d4c9797d4217b9730ae5e6eb319d76edef6549b46f4efe31ff8b"
+   },
+   "source": "BLAKE3 reference (python port)"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode text is hashed as UTF-8 (BLAKE2b-256)",
+   "args": {
+    "input": "héllo wörld 🙂 שלום",
+    "algorithm": "BLAKE2b",
+    "length": 32
+   },
+   "expect": {
+    "text": "655fccc431cfe9eee6c739cf1c0d28f5723b276d4ccdd26f4a4e43f0ab957725"
+   },
+   "source": "python hashlib.blake2b(digest_size=32)"
+  },
+  {
+   "id": "e-blake2b-keyed-hex",
+   "kind": "edge",
+   "title": "BLAKE2b keyed with a 64-byte hex key",
+   "args": {
+    "input": "00010203",
+    "bytes": "hex",
+    "algorithm": "BLAKE2b",
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "keyEncoding": "hex"
+   },
+   "expect": {
+    "text": "beaa5a3d08f3807143cf621d95cd690514d0b49efff9c91d24b59241ec0eefa5f60196d407048bba8d2146828ebcb0488d8842fd56bb4f6df8e19c4b4daab8ac"
+   },
+   "source": "python hashlib.blake2b(key=...); the BLAKE2 KAT key 00..3f"
+  },
+  {
+   "id": "e-blake2s-len1",
+   "kind": "edge",
+   "title": "BLAKE2s with a 1-byte digest",
+   "args": {
+    "input": "abc",
+    "algorithm": "BLAKE2s",
+    "length": 1
+   },
+   "expect": {
+    "text": "0d"
+   },
+   "source": "python hashlib.blake2s(digest_size=1)"
+  },
+  {
+   "id": "b-blake3-short-key",
+   "kind": "breaking",
+   "title": "BLAKE3 key that is not 32 bytes",
+   "args": {
+    "input": "abc",
+    "key": "short"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-blake2b-too-long",
+   "kind": "breaking",
+   "title": "BLAKE2b asked for 65 bytes",
+   "args": {
+    "input": "abc",
+    "algorithm": "BLAKE2b",
+    "length": 65
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-hex",
+   "kind": "breaking",
+   "title": "hex input with a non-hex digit",
+   "args": {
+    "input": "0g",
+    "bytes": "hex"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

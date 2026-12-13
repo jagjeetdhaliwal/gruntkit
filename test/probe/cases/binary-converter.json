@@ -1,0 +1,140 @@
+{
+ "tool": "binary-converter",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Expected bytes from python3.12 UTF-8 encoding.",
+ "cases": [
+  {
+   "id": "n-A",
+   "kind": "normal",
+   "title": "\"A\"",
+   "args": {
+    "input": "A"
+   },
+   "expect": {
+    "text": "01000001"
+   },
+   "source": "ASCII 65"
+  },
+  {
+   "id": "n-hi",
+   "kind": "normal",
+   "title": "\"Hi!\"",
+   "args": {
+    "input": "Hi!"
+   },
+   "expect": {
+    "text": "01001000 01101001 00100001"
+   },
+   "source": "python format(b, \"08b\")"
+  },
+  {
+   "id": "n-decode",
+   "kind": "normal",
+   "title": "decode",
+   "args": {
+    "input": "01001000 01101001",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "Hi"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode text as UTF-8 bytes",
+   "args": {
+    "input": "é🙂"
+   },
+   "expect": {
+    "text": "11000011 10101001 11110000 10011111 10011001 10000010"
+   },
+   "source": "python3.12 UTF-8 bytes"
+  },
+  {
+   "id": "e-decode-no-spaces",
+   "kind": "edge",
+   "title": "decode a run of bits with no spaces",
+   "args": {
+    "input": "0100100001101001",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-decode-newlines",
+   "kind": "edge",
+   "title": "decode with line breaks between bytes",
+   "args": {
+    "input": "01001000\n01101001\r\n",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "Hi"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "héllo wörld 🙂 שלום"
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "héllo wörld 🙂 שלום"
+    }
+   }
+  },
+  {
+   "id": "e-nul",
+   "kind": "edge",
+   "title": "NUL byte",
+   "args": {
+    "input": "\u0000"
+   },
+   "expect": {
+    "text": "00000000"
+   },
+   "source": "ASCII 0"
+  },
+  {
+   "id": "b-bad-digit",
+   "kind": "breaking",
+   "title": "a digit other than 0 and 1",
+   "args": {
+    "input": "01000002",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-nine-bits",
+   "kind": "breaking",
+   "title": "a 9-bit group",
+   "args": {
+    "input": "010000010",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-invalid-utf8",
+   "kind": "breaking",
+   "title": "bits that are not UTF-8 (0xff)",
+   "args": {
+    "input": "11111111",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  }
+ ]
+}

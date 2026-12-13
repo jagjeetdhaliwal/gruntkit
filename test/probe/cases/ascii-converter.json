@@ -1,0 +1,149 @@
+{
+ "tool": "ascii-converter",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Expected bytes from python3.12 UTF-8 encoding.",
+ "cases": [
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "Hello to decimal codes",
+   "args": {
+    "input": "Hello"
+   },
+   "expect": {
+    "text": "72 101 108 108 111"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "n-decode",
+   "kind": "normal",
+   "title": "decode codes to text",
+   "args": {
+    "input": "71 114 117 110 116",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "Grunt"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "n-unicode",
+   "kind": "normal",
+   "title": "non-ASCII text gives its UTF-8 bytes",
+   "args": {
+    "input": "\u00e9\ud83d\ude42"
+   },
+   "expect": {
+    "text": "195 169 240 159 153 130"
+   },
+   "source": "python3.12 str.encode(\"utf-8\")"
+  },
+  {
+   "id": "e-controls",
+   "kind": "edge",
+   "title": "tab, line feed, NUL and DEL",
+   "args": {
+    "input": "\t\n\u0000\u007f"
+   },
+   "expect": {
+    "text": "9 10 0 127"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "e-decode-utf8",
+   "kind": "edge",
+   "title": "decode UTF-8 byte values back to Unicode",
+   "args": {
+    "input": "104 195 169 108 108 111 32 119 195 182 114 108 100 32 240 159 153 130 32 215 169 215 156 215 149 215 157",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+   },
+   "source": "python3.12 bytes.decode(\"utf-8\")"
+  },
+  {
+   "id": "e-decode-loose-spacing",
+   "kind": "edge",
+   "title": "decode with extra spaces and line breaks",
+   "args": {
+    "input": "  72\n105 \t 33 ",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "Hi!"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+    }
+   }
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-over-255",
+   "kind": "breaking",
+   "title": "a value over 255",
+   "args": {
+    "input": "72 256",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-numbers",
+   "kind": "breaking",
+   "title": "decode words",
+   "args": {
+    "input": "abc def",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-invalid-utf8",
+   "kind": "breaking",
+   "title": "bytes that are not valid UTF-8",
+   "args": {
+    "input": "255 254",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate",
+   "args": {
+    "input": "a\ud800"
+   },
+   "outcome": "either"
+  }
+ ]
+}

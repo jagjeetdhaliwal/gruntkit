@@ -1,0 +1,264 @@
+{
+ "tool": "string-escape",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Expected literals were checked by feeding the tool output to the real language on this machine (node 24, clang, javac/java, go, python3.12 ast.literal_eval, /bin/sh printf, sqlite3) and comparing with the input; MySQL from its manual. A NUL in a shell word is output raw inside single quotes, which no shell argument can carry (e-shell-nul).",
+ "cases": [
+  {
+   "id": "n-js",
+   "kind": "normal",
+   "title": "JavaScript literal",
+   "args": {
+    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "language": "javascript",
+    "quotes": true
+   },
+   "expect": {
+    "text": "\"Tab\\there \\\"q\\\" 'a' \\\\ new\\nline \u00e9 \ud83d\ude42 \\x01 \\x7f $HOME `x` \u2028 end?\""
+   },
+   "source": "escaped output compiled/evaluated by the real language on this machine and compared with the input (node 24)"
+  },
+  {
+   "id": "n-c-ascii",
+   "kind": "normal",
+   "title": "C literal with non-ASCII as octal UTF-8 bytes",
+   "args": {
+    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "language": "c",
+    "quotes": true,
+    "ascii": true
+   },
+   "expect": {
+    "text": "\"Tab\\there \\\"q\\\" 'a' \\\\ new\\nline \\303\\251 \\360\\237\\231\\202 \\001 \\177 $HOME `x` \\342\\200\\250 end?\""
+   },
+   "source": "escaped output compiled/evaluated by the real language on this machine and compared with the input (Apple clang)"
+  },
+  {
+   "id": "n-python-ascii",
+   "kind": "normal",
+   "title": "Python literal, ASCII only",
+   "args": {
+    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "language": "python",
+    "quotes": true,
+    "ascii": true
+   },
+   "expect": {
+    "text": "\"Tab\\there \\\"q\\\" 'a' \\\\ new\\nline \\u00e9 \\U0001f642 \\x01 \\x7f $HOME `x` \\u2028 end?\""
+   },
+   "source": "escaped output compiled/evaluated by the real language on this machine and compared with the input (python3.12 ast.literal_eval)"
+  },
+  {
+   "id": "n-shell",
+   "kind": "normal",
+   "title": "POSIX shell word",
+   "args": {
+    "input": "it's $HOME",
+    "language": "shell"
+   },
+   "expect": {
+    "text": "'it'\\''s $HOME'"
+   },
+   "source": "POSIX single-quote rule; checked with /bin/sh printf %s"
+  },
+  {
+   "id": "n-sql",
+   "kind": "normal",
+   "title": "SQL string doubles quotes",
+   "args": {
+    "input": "O'Brien",
+    "language": "sql",
+    "quotes": true
+   },
+   "expect": {
+    "text": "'O''Brien'"
+   },
+   "source": "SQL-92 string literal; checked with sqlite3"
+  },
+  {
+   "id": "n-mysql",
+   "kind": "normal",
+   "title": "MySQL string uses backslashes",
+   "args": {
+    "input": "a'b\\c\n",
+    "language": "mysql",
+    "quotes": true
+   },
+   "expect": {
+    "text": "'a\\'b\\\\c\\n'"
+   },
+   "source": "MySQL 8.0 manual, String Literals table 9.1"
+  },
+  {
+   "id": "n-unescape-python",
+   "kind": "normal",
+   "title": "read a Python literal back",
+   "args": {
+    "input": "\"a\\tb\\x41\\101\\u00e9\\U0001F642\"",
+    "language": "python",
+    "direction": "unescape"
+   },
+   "expect": {
+    "text": "a\tbAA\u00e9\ud83d\ude42"
+   },
+   "source": "python3.12 ast.literal_eval"
+  },
+  {
+   "id": "e-c-nul-digit",
+   "kind": "edge",
+   "title": "C: NUL followed by a digit must not merge into one escape",
+   "args": {
+    "input": "a\u00001b\u00079",
+    "language": "c",
+    "quotes": true
+   },
+   "expect": {
+    "matches": "^\"a\\\\(000|0(?![0-7]))1b\\\\(007|7(?![0-7]))9\"$"
+   },
+   "source": "C11 6.4.4.4: octal escapes take up to three digits"
+  },
+  {
+   "id": "e-java-roundtrip",
+   "kind": "edge",
+   "title": "Java with ASCII escapes, read back",
+   "args": {
+    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "language": "java",
+    "quotes": true,
+    "ascii": true
+   },
+   "source": "escaped output compiled/evaluated by the real language on this machine and compared with the input (javac/java 21)",
+   "then": {
+    "args": {
+     "language": "java",
+     "direction": "unescape"
+    },
+    "into": "input",
+    "expect": {
+     "text": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?"
+    }
+   }
+  },
+  {
+   "id": "e-go-roundtrip",
+   "kind": "edge",
+   "title": "Go literal, read back",
+   "args": {
+    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "language": "go",
+    "quotes": true,
+    "ascii": true
+   },
+   "source": "escaped output compiled/evaluated by the real language on this machine and compared with the input (go run)",
+   "then": {
+    "args": {
+     "language": "go",
+     "direction": "unescape"
+    },
+    "into": "input",
+    "expect": {
+     "text": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?"
+    }
+   }
+  },
+  {
+   "id": "e-csharp-roundtrip",
+   "kind": "edge",
+   "title": "C# literal, read back",
+   "args": {
+    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "language": "csharp",
+    "quotes": true,
+    "ascii": true
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "language": "csharp",
+     "direction": "unescape"
+    },
+    "into": "input",
+    "expect": {
+     "text": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?"
+    }
+   }
+  },
+  {
+   "id": "e-shell-roundtrip",
+   "kind": "edge",
+   "title": "shell word, read back",
+   "args": {
+    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "language": "shell"
+   },
+   "source": "escaped output compiled/evaluated by the real language on this machine and compared with the input (/bin/sh)",
+   "then": {
+    "args": {
+     "language": "shell",
+     "direction": "unescape"
+    },
+    "into": "input",
+    "expect": {
+     "text": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?"
+    }
+   }
+  },
+  {
+   "id": "e-shell-empty",
+   "kind": "edge",
+   "title": "an empty shell word is quoted",
+   "args": {
+    "input": "",
+    "language": "shell"
+   },
+   "expect": {
+    "text": "''"
+   },
+   "source": "POSIX: an empty argument needs quotes"
+  },
+  {
+   "id": "e-shell-nul",
+   "kind": "edge",
+   "title": "a NUL cannot be passed in a shell argument",
+   "args": {
+    "input": "a\u0000b",
+    "language": "shell"
+   },
+   "outcome": "refused",
+   "source": "POSIX: arguments are C strings; a NUL truncates them"
+  },
+  {
+   "id": "b-bad-escape-c",
+   "kind": "breaking",
+   "title": "C literal with a broken \\x escape",
+   "args": {
+    "input": "\"\\xZZ\"",
+    "language": "c",
+    "direction": "unescape"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-unterminated-shell",
+   "kind": "breaking",
+   "title": "shell word with an unclosed quote",
+   "args": {
+    "input": "'abc",
+    "language": "shell",
+    "direction": "unescape"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate",
+   "args": {
+    "input": "a\ud800",
+    "language": "javascript",
+    "ascii": true
+   },
+   "outcome": "either"
+  }
+ ]
+}

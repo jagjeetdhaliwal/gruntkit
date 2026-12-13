@@ -1,0 +1,114 @@
+{
+ "tool": "rot13",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "python3.12 codecs rot13.",
+ "cases": [
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "Hello, World!",
+   "args": {
+    "input": "Hello, World!"
+   },
+   "expect": {
+    "text": "Uryyb, Jbeyq!"
+   },
+   "source": "python codecs.encode(s, \"rot13\")"
+  },
+  {
+   "id": "n-alphabet",
+   "kind": "normal",
+   "title": "the whole alphabet",
+   "args": {
+    "input": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+   },
+   "expect": {
+    "text": "nopqrstuvwxyzabcdefghijklmNOPQRSTUVWXYZABCDEFGHIJKLM"
+   },
+   "source": "definition"
+  },
+  {
+   "id": "n-why",
+   "kind": "normal",
+   "title": "classic example",
+   "args": {
+    "input": "Why did the chicken cross the road?"
+   },
+   "expect": {
+    "text": "Jul qvq gur puvpxra pebff gur ebnq?"
+   },
+   "source": "Wikipedia ROT13 example"
+  },
+  {
+   "id": "e-non-ascii",
+   "kind": "edge",
+   "title": "non-ASCII letters are left alone",
+   "args": {
+    "input": "\u00dcn\u00efc\u00f8d\u00e9 \u00df \u05e9\u05dc\u05d5\u05dd \ud83d\ude42"
+   },
+   "expect": {
+    "text": "\u00dca\u00efp\u00f8q\u00e9 \u00df \u05e9\u05dc\u05d5\u05dd \ud83d\ude42"
+   },
+   "source": "only A-Z and a-z rotate"
+  },
+  {
+   "id": "e-digits",
+   "kind": "edge",
+   "title": "digits and symbols unchanged",
+   "args": {
+    "input": "0123456789 !@#"
+   },
+   "expect": {
+    "text": "0123456789 !@#"
+   },
+   "source": "definition"
+  },
+  {
+   "id": "e-twice",
+   "kind": "edge",
+   "title": "applying twice gives the input",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd Mixed Case"
+   },
+   "source": "involution",
+   "then": {
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd Mixed Case"
+    }
+   }
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate passes through",
+   "args": {
+    "input": "a\ud800"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "2 MB",
+   "args": {
+    "input": {
+     "repeat": "Ab",
+     "times": 1000000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

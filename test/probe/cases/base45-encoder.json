@@ -1,0 +1,160 @@
+{
+ "tool": "base45-encoder",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "RFC 9285 examples and an independent python Base45 encoder checked against them.",
+ "cases": [
+  {
+   "id": "n-AB",
+   "kind": "normal",
+   "title": "RFC 9285 example \"AB\"",
+   "args": {
+    "input": "AB"
+   },
+   "expect": {
+    "text": "BB8"
+   },
+   "source": "RFC 9285 section 4.3"
+  },
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "RFC 9285 example \"Hello!!\"",
+   "args": {
+    "input": "Hello!!"
+   },
+   "expect": {
+    "text": "%69 VD92EX0"
+   },
+   "source": "RFC 9285 section 4.3"
+  },
+  {
+   "id": "n-base45",
+   "kind": "normal",
+   "title": "RFC 9285 example \"base-45\"",
+   "args": {
+    "input": "base-45"
+   },
+   "expect": {
+    "text": "UJCLQE7W581"
+   },
+   "source": "RFC 9285 section 4.3"
+  },
+  {
+   "id": "n-decode",
+   "kind": "normal",
+   "title": "RFC 9285 decode example",
+   "args": {
+    "input": "QED8WEX0",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "ietf!"
+   },
+   "source": "RFC 9285 section 4.4"
+  },
+  {
+   "id": "e-hex",
+   "kind": "edge",
+   "title": "binary bytes as hex",
+   "args": {
+    "input": "00ff7f80",
+    "bytes": "hex"
+   },
+   "expect": {
+    "text": "U50F5G"
+   },
+   "source": "independent python Base45 per RFC 9285"
+  },
+  {
+   "id": "e-decode-hex-out",
+   "kind": "edge",
+   "title": "decode to hex",
+   "args": {
+    "input": "U50F5G",
+    "direction": "decode",
+    "bytes": "hex"
+   },
+   "expect": {
+    "contains": [
+     "00ff7f80"
+    ]
+   },
+   "source": "independent python Base45"
+  },
+  {
+   "id": "e-hc1",
+   "kind": "edge",
+   "title": "decode with the HC1: prefix",
+   "args": {
+    "input": "HC1:MPF2.E2G7Z2",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "{\"v\":1}"
+   },
+   "source": "RFC 9285; EU DCC payload prefix"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode text as UTF-8",
+   "args": {
+    "input": "héllo wörld 🙂 שלום"
+   },
+   "expect": {
+    "text": ":AD$IL*VDV44HXO.KERTC*IUDIJ$649LLB$JJ.IM3"
+   },
+   "source": "independent python Base45"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "héllo wörld 🙂 שלום"
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "héllo wörld 🙂 שלום"
+    }
+   }
+  },
+  {
+   "id": "b-ggw",
+   "kind": "breaking",
+   "title": "\"GGW\" decodes to 65536, over two bytes",
+   "args": {
+    "input": "GGW",
+    "direction": "decode"
+   },
+   "outcome": "refused",
+   "source": "RFC 9285 section 6: must be rejected"
+  },
+  {
+   "id": "b-one-char",
+   "kind": "breaking",
+   "title": "a single leftover character",
+   "args": {
+    "input": "BB8A",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-char",
+   "kind": "breaking",
+   "title": "a lower-case letter",
+   "args": {
+    "input": "bb8",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,149 @@
+{
+ "tool": "base58-encoder",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Independent python Base58/Base58Check implementation; Bitcoin genesis address 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa.",
+ "cases": [
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "\"Hello World!\"",
+   "args": {
+    "input": "Hello World!"
+   },
+   "expect": {
+    "text": "2NEpo7TZRRrLZSi2U"
+   },
+   "source": "Base58 draft (draft-msporny-base58) example; independent python Base58"
+  },
+  {
+   "id": "n-leading-zeros",
+   "kind": "normal",
+   "title": "leading zero bytes become 1s",
+   "args": {
+    "input": "0000287fb4cd",
+    "bytes": "hex"
+   },
+   "expect": {
+    "text": "11233QC4"
+   },
+   "source": "Bitcoin wiki Base58Check encoding example"
+  },
+  {
+   "id": "n-check-genesis",
+   "kind": "normal",
+   "title": "Base58Check of the genesis address payload",
+   "args": {
+    "input": "0062e907b15cbf27d5425399ebf6f0fb50ebb88f18",
+    "bytes": "hex",
+    "check": true
+   },
+   "expect": {
+    "text": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+   },
+   "source": "Bitcoin genesis block address; python double SHA-256"
+  },
+  {
+   "id": "n-decode-check",
+   "kind": "normal",
+   "title": "decode and verify the genesis address",
+   "args": {
+    "input": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+    "direction": "decode",
+    "bytes": "hex",
+    "check": true
+   },
+   "expect": {
+    "contains": [
+     "0062e907b15cbf27d5425399ebf6f0fb50ebb88f18"
+    ]
+   },
+   "source": "Bitcoin genesis block address"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode text as UTF-8",
+   "args": {
+    "input": "héllo wörld 🙂 שלום"
+   },
+   "expect": {
+    "text": "FAFCem2dzKLachij2FtsMHBgaxquEvYdhQsyE"
+   },
+   "source": "independent python Base58"
+  },
+  {
+   "id": "e-all-zero",
+   "kind": "edge",
+   "title": "four zero bytes",
+   "args": {
+    "input": "00000000",
+    "bytes": "hex"
+   },
+   "expect": {
+    "text": "1111"
+   },
+   "source": "Base58 leading-zero rule"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "héllo wörld 🙂 שלום"
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "héllo wörld 🙂 שלום"
+    }
+   }
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-checksum",
+   "kind": "breaking",
+   "title": "Base58Check with a wrong checksum",
+   "args": {
+    "input": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb",
+    "direction": "decode",
+    "check": true
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-char",
+   "kind": "breaking",
+   "title": "characters outside the alphabet (0 O I l)",
+   "args": {
+    "input": "0OIl",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "20,000 bytes (quadratic big-number conversion)",
+   "args": {
+    "input": {
+     "repeat": "ab",
+     "times": 10000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

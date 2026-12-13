@@ -1,0 +1,117 @@
+{
+ "tool": "hex-decoder",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "ASCII table and python3.12 bytes.hex().",
+ "cases": [
+  {
+   "id": "n-plain",
+   "kind": "normal",
+   "title": "plain hex",
+   "args": {
+    "input": "48656c6c6f"
+   },
+   "expect": {
+    "text": "Hello"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "n-colons",
+   "kind": "normal",
+   "title": "colon-separated",
+   "args": {
+    "input": "48:65:6C"
+   },
+   "expect": {
+    "text": "Hel"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "n-0x",
+   "kind": "normal",
+   "title": "0x-prefixed, spaced",
+   "args": {
+    "input": "0x48 0x69"
+   },
+   "expect": {
+    "text": "Hi"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "n-unicode",
+   "kind": "normal",
+   "title": "UTF-8 bytes of Unicode text",
+   "args": {
+    "input": "68c3a96c6c6f2077c3b6726c6420f09f998220d7a9d79cd795d79d"
+   },
+   "expect": {
+    "text": "héllo wörld 🙂 שלום"
+   },
+   "source": "python3.12 bytes.hex()"
+  },
+  {
+   "id": "e-upper-newlines",
+   "kind": "edge",
+   "title": "upper case with line breaks",
+   "args": {
+    "input": "48 65\n6C 6C\r\n6F"
+   },
+   "expect": {
+    "text": "Hello"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "e-nul",
+   "kind": "edge",
+   "title": "a NUL byte",
+   "args": {
+    "input": "00"
+   },
+   "expect": {
+    "text": "\u0000"
+   },
+   "source": "ASCII 0"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-odd",
+   "kind": "breaking",
+   "title": "odd number of digits",
+   "args": {
+    "input": "486"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-non-hex",
+   "kind": "breaking",
+   "title": "non-hex characters",
+   "args": {
+    "input": "48zz"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-utf8",
+   "kind": "breaking",
+   "title": "bytes that are not UTF-8",
+   "args": {
+    "input": "fffe"
+   },
+   "outcome": "either",
+   "source": "silently turning them into U+FFFD loses data"
+  }
+ ]
+}

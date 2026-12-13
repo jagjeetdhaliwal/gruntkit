@@ -1,0 +1,139 @@
+{
+ "tool": "base64-encode",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "RFC 4648 vectors and python3.12 base64.",
+ "cases": [
+  {
+   "id": "n-foobar",
+   "kind": "normal",
+   "title": "RFC 4648 vector \"foobar\"",
+   "args": {
+    "input": "foobar"
+   },
+   "expect": {
+    "text": "Zm9vYmFy"
+   },
+   "source": "RFC 4648 section 10"
+  },
+  {
+   "id": "n-fo",
+   "kind": "normal",
+   "title": "RFC 4648 vector \"fo\"",
+   "args": {
+    "input": "fo"
+   },
+   "expect": {
+    "text": "Zm8="
+   },
+   "source": "RFC 4648 section 10"
+  },
+  {
+   "id": "n-unicode",
+   "kind": "normal",
+   "title": "Unicode text as UTF-8",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+   },
+   "expect": {
+    "text": "aMOpbGxvIHfDtnJsZCDwn5mCINep15zXlded"
+   },
+   "source": "python3.12 base64.b64encode"
+  },
+  {
+   "id": "n-url-safe",
+   "kind": "normal",
+   "title": "URL-safe alphabet, no padding",
+   "args": {
+    "input": "hi??>>f",
+    "urlSafe": true
+   },
+   "expect": {
+    "text": "aGk_Pz4-Zg"
+   },
+   "source": "python3.12 base64.urlsafe_b64encode, padding removed (RFC 4648 section 5)"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either",
+   "source": "RFC 4648: BASE64(\"\") = \"\""
+  },
+  {
+   "id": "e-long-no-wrap",
+   "kind": "edge",
+   "title": "100 kB stays on one line",
+   "args": {
+    "input": {
+     "repeat": "abc",
+     "times": 33334
+    }
+   },
+   "expect": {
+    "matches": "^(YWJj)+$"
+   },
+   "source": "python3.12 base64.b64encode (no line wrapping)"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd\r\n\t"
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "base64-decode",
+    "into": "input",
+    "expect": {
+     "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd\r\n\t"
+    }
+   }
+  },
+  {
+   "id": "e-roundtrip-url",
+   "kind": "edge",
+   "title": "URL-safe encode then decode",
+   "args": {
+    "input": "hi??>>fh\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd",
+    "urlSafe": true
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "base64-decode",
+    "args": {
+     "urlSafe": true
+    },
+    "into": "input",
+    "expect": {
+     "text": "hi??>>fh\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+    }
+   }
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate",
+   "args": {
+    "input": "a\ud800"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "5 MB of text",
+   "args": {
+    "input": {
+     "repeat": "x",
+     "times": 5000000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

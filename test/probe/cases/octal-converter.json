@@ -1,0 +1,130 @@
+{
+ "tool": "octal-converter",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "python3.12 \"%03o\" of UTF-8 bytes.",
+ "cases": [
+  {
+   "id": "n-A",
+   "kind": "normal",
+   "title": "\"A\"",
+   "args": {
+    "input": "A"
+   },
+   "expect": {
+    "text": "101"
+   },
+   "source": "ASCII 65 = 0101"
+  },
+  {
+   "id": "n-hi",
+   "kind": "normal",
+   "title": "\"Hi!\"",
+   "args": {
+    "input": "Hi!"
+   },
+   "expect": {
+    "text": "110 151 041"
+   },
+   "source": "python \"%03o\""
+  },
+  {
+   "id": "n-decode",
+   "kind": "normal",
+   "title": "decode",
+   "args": {
+    "input": "110 151",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "Hi"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode as UTF-8",
+   "args": {
+    "input": "é🙂"
+   },
+   "expect": {
+    "text": "303 251 360 237 231 202"
+   },
+   "source": "python3.12 UTF-8 bytes"
+  },
+  {
+   "id": "e-control",
+   "kind": "edge",
+   "title": "tab and NUL padded to three digits",
+   "args": {
+    "input": "\t\u0000"
+   },
+   "expect": {
+    "text": "011 000"
+   },
+   "source": "description: three-digit octal"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "héllo wörld 🙂 שלום"
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "héllo wörld 🙂 שלום"
+    }
+   }
+  },
+  {
+   "id": "e-decode-short",
+   "kind": "edge",
+   "title": "decode without leading zeros",
+   "args": {
+    "input": "11 0",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "\t\u0000"
+   },
+   "source": "octal 11 = 9"
+  },
+  {
+   "id": "b-over-255",
+   "kind": "breaking",
+   "title": "octal 400 is over 255",
+   "args": {
+    "input": "400",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-digit-8",
+   "kind": "breaking",
+   "title": "the digit 8",
+   "args": {
+    "input": "108",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-invalid-utf8",
+   "kind": "breaking",
+   "title": "not UTF-8 (0377)",
+   "args": {
+    "input": "377",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,173 @@
+{
+ "tool": "html-table-generator",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Structure from the HTML table model; output also checked to parse with python3.12 html.parser.",
+ "cases": [
+  {
+   "id": "n-tabs",
+   "kind": "normal",
+   "title": "tab-separated cells with a header row",
+   "args": {
+    "input": "Name\tAge\nAnn\t3"
+   },
+   "expect": {
+    "matches": "<thead>\\s*<tr>\\s*<th scope=\"col\">Name</th>\\s*<th scope=\"col\">Age</th>\\s*</tr>\\s*</thead>\\s*<tbody>\\s*<tr>\\s*<td>Ann</td>\\s*<td>3</td>\\s*</tr>\\s*</tbody>",
+    "data": {
+     "rows": 1,
+     "columns": 2
+    }
+   },
+   "source": "HTML table model (thead/tbody, th scope=col)"
+  },
+  {
+   "id": "n-align-caption",
+   "kind": "normal",
+   "title": "alignment per column and an escaped caption",
+   "args": {
+    "input": "a|b\n1|2",
+    "align": "left,right",
+    "caption": "Pets & <toys>"
+   },
+   "expect": {
+    "contains": [
+     "<caption>Pets &amp; &lt;toys&gt;</caption>",
+     "text-align: left",
+     "text-align: right"
+    ]
+   },
+   "source": "HTML escaping of text"
+  },
+  {
+   "id": "n-blank",
+   "kind": "normal",
+   "title": "a blank 2 x 3 grid",
+   "args": {
+    "input": "",
+    "rows": 2,
+    "columns": 3,
+    "header": false
+   },
+   "expect": {
+    "matches": "^<table>\\s*<tbody>\\s*(<tr>\\s*(<td></td>\\s*){3}</tr>\\s*){2}</tbody>\\s*</table>$",
+    "data": {
+     "rows": 2,
+     "columns": 3
+    }
+   },
+   "source": "by construction"
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "cells with markup are escaped",
+   "args": {
+    "input": "h1,h2\n<script>alert(1)</script>,\"q\"&x"
+   },
+   "expect": {
+    "contains": [
+     "&lt;script&gt;alert(1)&lt;/script&gt;"
+    ],
+    "matches": "^(?![\\s\\S]*<script>)"
+   },
+   "source": "OWASP rule #1"
+  },
+  {
+   "id": "e-csv-quoted",
+   "kind": "edge",
+   "title": "a quoted CSV cell holding a comma",
+   "args": {
+    "input": "city,note\n\"Paris, FR\",ok"
+   },
+   "expect": {
+    "contains": [
+     "<td>Paris, FR</td>"
+    ],
+    "data": {
+     "columns": 2
+    }
+   },
+   "source": "RFC 4180"
+  },
+  {
+   "id": "e-ragged",
+   "kind": "edge",
+   "title": "rows of different lengths are padded",
+   "args": {
+    "input": "x\ty\tz\n1\n1\t2\t3\t4"
+   },
+   "expect": {
+    "data": {
+     "rows": 2,
+     "columns": 4
+    }
+   },
+   "source": "the widest row decides"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode and right-to-left text",
+   "args": {
+    "input": "名前\tville\nשלום\tZürich"
+   },
+   "expect": {
+    "contains": [
+     "<th scope=\"col\">名前</th>",
+     "<td>שלום</td>"
+    ]
+   },
+   "source": "by construction"
+  },
+  {
+   "id": "e-max-grid",
+   "kind": "edge",
+   "title": "the largest blank grid, 500 x 50",
+   "args": {
+    "input": "",
+    "rows": 500,
+    "columns": 50
+   },
+   "expect": {
+    "data": {
+     "rows": 500,
+     "columns": 50
+    }
+   },
+   "source": "description limits"
+  },
+  {
+   "id": "b-rows-501",
+   "kind": "breaking",
+   "title": "501 rows",
+   "args": {
+    "input": "",
+    "rows": 501
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-align",
+   "kind": "breaking",
+   "title": "an unknown alignment",
+   "args": {
+    "input": "a,b",
+    "align": "middle"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-attr-injection-caption",
+   "kind": "breaking",
+   "title": "a caption trying to close the table",
+   "args": {
+    "input": "a",
+    "caption": "</caption></table><img src=x onerror=alert(1)>"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*<img)"
+   },
+   "source": "HTML escaping"
+  }
+ ]
+}

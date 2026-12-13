@@ -1,0 +1,118 @@
+{
+ "tool": "url-encode",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "python3.12 urllib.parse.quote.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "reserved characters and Unicode",
+   "args": {
+    "input": "a b&c=d/\u00e9?#\ud83d\ude42~*'()!"
+   },
+   "expect": {
+    "text": "a%20b%26c%3Dd%2F%C3%A9%3F%23%F0%9F%99%82~*'()!"
+   },
+   "source": "python3.12 urllib.parse.quote(safe=\"-_.!~*'()\") (= encodeURIComponent)"
+  },
+  {
+   "id": "n-space",
+   "kind": "normal",
+   "title": "a space is %20",
+   "args": {
+    "input": "a b"
+   },
+   "expect": {
+    "text": "a%20b"
+   },
+   "source": "RFC 3986"
+  },
+  {
+   "id": "n-plus",
+   "kind": "normal",
+   "title": "a plus sign is encoded",
+   "args": {
+    "input": "1+1=2"
+   },
+   "expect": {
+    "text": "1%2B1%3D2"
+   },
+   "source": "RFC 3986"
+  },
+  {
+   "id": "e-unreserved",
+   "kind": "edge",
+   "title": "unreserved characters stay",
+   "args": {
+    "input": "AZaz09-_.~"
+   },
+   "expect": {
+    "text": "AZaz09-_.~"
+   },
+   "source": "RFC 3986 section 2.3"
+  },
+  {
+   "id": "e-newline",
+   "kind": "edge",
+   "title": "line breaks",
+   "args": {
+    "input": "a\r\nb"
+   },
+   "expect": {
+    "text": "a%0D%0Ab"
+   },
+   "source": "RFC 3986"
+  },
+  {
+   "id": "e-percent",
+   "kind": "edge",
+   "title": "an existing percent sign is encoded",
+   "args": {
+    "input": "100%"
+   },
+   "expect": {
+    "text": "100%25"
+   },
+   "source": "RFC 3986"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "a b&c=d/\u00e9?#\ud83d\ude42~*'()!h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "url-decode",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "a b&c=d/\u00e9?#\ud83d\ude42~*'()!h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+    }
+   }
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate must be refused cleanly, not crash",
+   "args": {
+    "input": "a\ud800"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB",
+   "args": {
+    "input": {
+     "repeat": "\u00e9 ",
+     "times": 500000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

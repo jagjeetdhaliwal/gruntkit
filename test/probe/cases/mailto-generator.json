@@ -1,0 +1,146 @@
+{
+ "tool": "mailto-generator",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "RFC 6068 and python3.12 urllib.parse.quote.",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "two recipients, cc, subject and body",
+   "args": {
+    "to": "a@example.com,b@example.com",
+    "cc": "c@example.com",
+    "subject": "Hi & bye?",
+    "body": "Line1\nLine2 100%"
+   },
+   "expect": {
+    "data": {
+     "url": "mailto:a@example.com,b@example.com?cc=c@example.com&subject=Hi%20%26%20bye%3F&body=Line1%0D%0ALine2%20100%25"
+    }
+   },
+   "source": "RFC 6068 section 2 and 5 (line breaks as %0D%0A, & ? % encoded); python urllib.parse.quote"
+  },
+  {
+   "id": "n-subject-only",
+   "kind": "normal",
+   "title": "no recipient, just a subject",
+   "args": {
+    "subject": "current-issue"
+   },
+   "expect": {
+    "data": {
+     "url": "mailto:?subject=current-issue"
+    }
+   },
+   "source": "RFC 6068 section 6.1 example \"mailto:?to=...\": empty addr allowed"
+  },
+  {
+   "id": "n-html",
+   "kind": "normal",
+   "title": "HTML link escapes & in the href and the link text",
+   "args": {
+    "to": "a@example.com",
+    "subject": "x y",
+    "body": "z",
+    "text": "Mail <me>"
+   },
+   "expect": {
+    "contains": [
+     "<a href=\"mailto:a@example.com?subject=x%20y&amp;body=z\">Mail &lt;me&gt;</a>"
+    ]
+   },
+   "source": "HTML attribute and text escaping"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode address and subject",
+   "args": {
+    "to": "j\u00f6rg@m\u00fcnchen.de",
+    "subject": "Gr\u00fc\u00dfe \ud83d\ude42"
+   },
+   "expect": {
+    "data": {
+     "url": "mailto:j%C3%B6rg@m%C3%BCnchen.de?subject=Gr%C3%BC%C3%9Fe%20%F0%9F%99%82"
+    }
+   },
+   "source": "RFC 6068 section 2: percent-encoded UTF-8"
+  },
+  {
+   "id": "e-plus-address",
+   "kind": "edge",
+   "title": "a plus sign in the address",
+   "args": {
+    "to": "a+tag@example.com"
+   },
+   "expect": {
+    "matches": "^mailto:a(\\+|%2B)tag@example\\.com"
+   },
+   "source": "RFC 6068: + may stay or be %2B"
+  },
+  {
+   "id": "e-header-injection",
+   "kind": "edge",
+   "title": "CR LF in the subject stays encoded",
+   "args": {
+    "to": "a@example.com",
+    "subject": "x\r\nBcc: evil@example.com"
+   },
+   "expect": {
+    "contains": [
+     "subject=x%0D%0ABcc%3A%20evil%40example.com"
+    ]
+   },
+   "source": "RFC 6068 section 5"
+  },
+  {
+   "id": "e-markdown-escape",
+   "kind": "edge",
+   "title": "Markdown link text with HTML and brackets is escaped",
+   "args": {
+    "to": "a@example.com",
+    "text": "<img src=x onerror=alert(1)> a]b"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*<img)"
+   },
+   "source": "CommonMark 6.6: <img ...> in link text is raw HTML; it must be escaped like the HTML version does"
+  },
+  {
+   "id": "b-query-in-to",
+   "kind": "breaking",
+   "title": "a ? in the address (parameter smuggling)",
+   "args": {
+    "to": "a@example.com?bcc=evil@example.com"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-javascript",
+   "kind": "breaking",
+   "title": "a javascript: address",
+   "args": {
+    "to": "javascript:alert(1)//@x.com"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "no fields at all",
+   "args": {},
+   "outcome": "refused"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate in the body",
+   "args": {
+    "to": "a@example.com",
+    "body": "a\ud800"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

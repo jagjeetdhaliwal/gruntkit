@@ -1,0 +1,115 @@
+{
+ "tool": "hex-encoder",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "python3.12 bytes.hex().",
+ "cases": [
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "\"Hello\"",
+   "args": {
+    "input": "Hello"
+   },
+   "expect": {
+    "text": "48656c6c6f"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "n-unicode",
+   "kind": "normal",
+   "title": "Unicode as UTF-8",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+   },
+   "expect": {
+    "text": "68c3a96c6c6f2077c3b6726c6420f09f998220d7a9d79cd795d79d"
+   },
+   "source": "python3.12 str.encode().hex()"
+  },
+  {
+   "id": "n-emoji",
+   "kind": "normal",
+   "title": "an emoji is 4 bytes",
+   "args": {
+    "input": "\ud83d\ude42"
+   },
+   "expect": {
+    "text": "f09f9982"
+   },
+   "source": "UTF-8 of U+1F642"
+  },
+  {
+   "id": "e-controls",
+   "kind": "edge",
+   "title": "NUL, tab, CR LF",
+   "args": {
+    "input": "\u0000\t\r\n"
+   },
+   "expect": {
+    "text": "00090d0a"
+   },
+   "source": "ASCII table"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "hex-decoder",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+    }
+   }
+  },
+  {
+   "id": "e-bom",
+   "kind": "edge",
+   "title": "byte order mark is kept",
+   "args": {
+    "input": "\ufeffa"
+   },
+   "expect": {
+    "text": "efbbbf61"
+   },
+   "source": "UTF-8 of U+FEFF"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate",
+   "args": {
+    "input": "a\ud800"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "2 MB of text",
+   "args": {
+    "input": {
+     "repeat": "x",
+     "times": 2000000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

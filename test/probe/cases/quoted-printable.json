@@ -1,0 +1,172 @@
+{
+ "tool": "quoted-printable",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "RFC 2045/2047 and python3.12 quopri/email.header.",
+ "cases": [
+  {
+   "id": "n-utf8",
+   "kind": "normal",
+   "title": "UTF-8 text with \"=\"",
+   "args": {
+    "input": "café = ok"
+   },
+   "expect": {
+    "text": "caf=C3=A9 =3D ok"
+   },
+   "source": "RFC 2045 section 6.7; python quopri"
+  },
+  {
+   "id": "n-soft-break",
+   "kind": "normal",
+   "title": "a long line gets soft breaks of at most 76",
+   "args": {
+    "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "matches": "^a{75}=\\r?\\na{25}$"
+   },
+   "source": "RFC 2045 rule 5; python quopri.encodestring gives 75 + \"=\" per line"
+  },
+  {
+   "id": "n-decode-q-word",
+   "kind": "normal",
+   "title": "decode an encoded word (Q)",
+   "args": {
+    "input": "=?UTF-8?Q?caf=C3=A9_ok?=",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "café ok"
+   },
+   "source": "RFC 2047 section 4.2; python email.header.decode_header"
+  },
+  {
+   "id": "n-decode-b-word",
+   "kind": "normal",
+   "title": "decode an encoded word (B)",
+   "args": {
+    "input": "=?UTF-8?B?Y2Fmw6kg8J+Zgg==?=",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "café 🙂"
+   },
+   "source": "RFC 2047 section 4.1"
+  },
+  {
+   "id": "n-decode-latin1",
+   "kind": "normal",
+   "title": "decode ISO-8859-1 body",
+   "args": {
+    "input": "caf=E9 cr=E8me",
+    "direction": "decode",
+    "charset": "iso-8859-1"
+   },
+   "expect": {
+    "text": "café crème"
+   },
+   "source": "python quopri + latin-1"
+  },
+  {
+   "id": "e-trailing-space",
+   "kind": "edge",
+   "title": "trailing space before a line break is encoded",
+   "args": {
+    "input": "end \nnext"
+   },
+   "expect": {
+    "matches": "^end=20\\r?\\nnext$"
+   },
+   "source": "RFC 2045 rule 3; python quopri"
+  },
+  {
+   "id": "e-cp1252",
+   "kind": "edge",
+   "title": "euro sign in windows-1252",
+   "args": {
+    "input": "€5",
+    "charset": "windows-1252"
+   },
+   "expect": {
+    "text": "=805"
+   },
+   "source": "windows-1252 maps € to 0x80"
+  },
+  {
+   "id": "e-decode-soft-break",
+   "kind": "edge",
+   "title": "decode joins soft line breaks",
+   "args": {
+    "input": "abc=\r\ndef=\nghi",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "abcdefghi"
+   },
+   "source": "RFC 2045 rule 5"
+  },
+  {
+   "id": "e-decode-lower-hex",
+   "kind": "edge",
+   "title": "lower-case hex escapes",
+   "args": {
+    "input": "caf=c3=a9",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "café"
+   },
+   "source": "RFC 2045 recommends accepting lower case"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "héllo wörld 🙂 שלום\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx =\t"
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "héllo wörld 🙂 שלום\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx =\t"
+    }
+   }
+  },
+  {
+   "id": "b-bad-escape",
+   "kind": "breaking",
+   "title": "an \"=\" not followed by hex",
+   "args": {
+    "input": "a=ZZb",
+    "direction": "decode"
+   },
+   "outcome": "either",
+   "source": "RFC 2045 suggests leaving it as is"
+  },
+  {
+   "id": "b-not-in-charset",
+   "kind": "breaking",
+   "title": "an emoji cannot be written in ISO-8859-1",
+   "args": {
+    "input": "🙂",
+    "charset": "iso-8859-1"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-unknown-charset-word",
+   "kind": "breaking",
+   "title": "an encoded word in an unknown charset",
+   "args": {
+    "input": "=?x-bogus?Q?abc?=",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  }
+ ]
+}

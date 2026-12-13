@@ -1,0 +1,150 @@
+{
+ "tool": "code-point-converter",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Code points from python3.12 ord().",
+ "cases": [
+  {
+   "id": "n-A-smile",
+   "kind": "normal",
+   "title": "\"A\" and an emoji",
+   "args": {
+    "input": "A🙂"
+   },
+   "expect": {
+    "text": "U+0041 U+1F642"
+   },
+   "source": "Unicode code charts"
+  },
+  {
+   "id": "n-decode",
+   "kind": "normal",
+   "title": "decode",
+   "args": {
+    "input": "U+0048 U+0069 U+1F642",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "Hi🙂"
+   },
+   "source": "Unicode code charts"
+  },
+  {
+   "id": "n-hebrew",
+   "kind": "normal",
+   "title": "right-to-left text",
+   "args": {
+    "input": "שלום"
+   },
+   "expect": {
+    "text": "U+05E9 U+05DC U+05D5 U+05DD"
+   },
+   "source": "python3.12 ord()"
+  },
+  {
+   "id": "e-combining",
+   "kind": "edge",
+   "title": "combining accent stays separate",
+   "args": {
+    "input": "é"
+   },
+   "expect": {
+    "text": "U+0065 U+0301"
+   },
+   "source": "python3.12 ord()"
+  },
+  {
+   "id": "e-zwj-family",
+   "kind": "edge",
+   "title": "ZWJ emoji sequence",
+   "args": {
+    "input": "👨‍👩‍👧"
+   },
+   "expect": {
+    "text": "U+1F468 U+200D U+1F469 U+200D U+1F467"
+   },
+   "source": "python3.12 ord()"
+  },
+  {
+   "id": "e-decode-lower",
+   "kind": "edge",
+   "title": "lower-case u+ and hex",
+   "args": {
+    "input": "u+1f642",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "the last code point U+10FFFF",
+   "args": {
+    "input": "U+10FFFF",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "􏿿"
+   },
+   "source": "Unicode range"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "héllo wörld 🙂 שלום"
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "héllo wörld 🙂 שלום"
+    }
+   }
+  },
+  {
+   "id": "b-too-big",
+   "kind": "breaking",
+   "title": "U+110000 is out of range",
+   "args": {
+    "input": "U+110000",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-surrogate",
+   "kind": "breaking",
+   "title": "U+D800 is a surrogate, not a character",
+   "args": {
+    "input": "U+D800",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not code points",
+   "args": {
+    "input": "hello",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-hex",
+   "kind": "breaking",
+   "title": "a very long hex number",
+   "args": {
+    "input": "U+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
