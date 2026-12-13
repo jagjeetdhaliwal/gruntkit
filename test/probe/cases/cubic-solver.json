@@ -1,0 +1,213 @@
+{
+ "tool": "cubic-solver",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected roots from sympy.roots/factor, substituted back. Low: the description promises \"quadratic factors in surds\", but a quartic that splits into two irreducible quadratics (e-quadratic-factors) is solved only numerically and shown as unfactored.",
+ "cases": [
+  {
+   "id": "n-three-roots",
+   "kind": "normal",
+   "title": "x^3 - 6x^2 + 11x - 6",
+   "args": {
+    "input": "x^3 - 6x^2 + 11x - 6 = 0"
+   },
+   "expect": {
+    "data": {
+     "realRoots": [
+      1,
+      2,
+      3
+     ],
+     "factored": "(x - 1)(x - 2)(x - 3)",
+     "discriminant": "4"
+    }
+   },
+   "source": "sympy.factor; each root substituted back"
+  },
+  {
+   "id": "n-complex-pair",
+   "kind": "normal",
+   "title": "2x^3 = x + 1",
+   "args": {
+    "input": "2x^3 = x + 1"
+   },
+   "expect": {
+    "data": {
+     "realRoots": [
+      1
+     ],
+     "factored": "(x - 1)(2x^2 + 2x + 1)"
+    },
+    "contains": [
+     "(-1 - i)/2",
+     "(-1 + i)/2"
+    ]
+   },
+   "source": "sympy.roots; 2((-1+i)/2)^3 = (-1+i)/2 + 1 checked"
+  },
+  {
+   "id": "n-cube-root-2",
+   "kind": "normal",
+   "title": "coefficients 1, 0, 0, -2",
+   "args": {
+    "input": "1, 0, 0, -2"
+   },
+   "expect": {
+    "data": {
+     "realRoots": [
+      1.25992104989
+     ]
+    }
+   },
+   "source": "Python math.cbrt(2)"
+  },
+  {
+   "id": "n-cube-1000",
+   "kind": "normal",
+   "title": "x^3 - 1000",
+   "args": {
+    "input": "x^3 - 1000"
+   },
+   "expect": {
+    "data": {
+     "realRoots": [
+      10
+     ]
+    },
+    "contains": [
+     "-5 + 5i√3"
+    ]
+   },
+   "source": "sympy.roots"
+  },
+  {
+   "id": "e-double",
+   "kind": "edge",
+   "title": "a double root",
+   "args": {
+    "input": "(x-1)^2*(x-2)"
+   },
+   "expect": {
+    "data": {
+     "factored": "(x - 1)^2(x - 2)",
+     "discriminant": "0"
+    }
+   },
+   "source": "sympy.factor"
+  },
+  {
+   "id": "e-quadruple",
+   "kind": "edge",
+   "title": "a root of multiplicity 4",
+   "args": {
+    "input": "x^4 - 4x^3 + 6x^2 - 4x + 1"
+   },
+   "expect": {
+    "data": {
+     "factored": "(x - 1)^4",
+     "realRoots": [
+      1
+     ]
+    }
+   },
+   "source": "binomial theorem"
+  },
+  {
+   "id": "e-zero-leading",
+   "kind": "edge",
+   "title": "a zero x^3 coefficient",
+   "args": {
+    "input": "0x^3 + x^2 - 1"
+   },
+   "expect": {
+    "data": {
+     "degree": 2
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-quadratic-factors",
+   "kind": "edge",
+   "title": "x^4 - 5x^2 + 6 has quadratic factors with surd roots",
+   "args": {
+    "input": "x^4 - 5x^2 + 6"
+   },
+   "expect": {
+    "contains": [
+     "√2",
+     "√3"
+    ],
+    "data": {
+     "factored": "(x^2 - 2)(x^2 - 3)"
+    }
+   },
+   "source": "sympy.factor = (x² - 2)(x² - 3); the description promises quadratic factors in surds"
+  },
+  {
+   "id": "e-degree-10",
+   "kind": "edge",
+   "title": "x^10 - 1",
+   "args": {
+    "input": "x^10 - 1"
+   },
+   "expect": {
+    "data": {
+     "degree": 10,
+     "realRoots": [
+      1,
+      -1
+     ]
+    }
+   },
+   "source": "roots of unity"
+  },
+  {
+   "id": "e-linear",
+   "kind": "edge",
+   "title": "a degree-1 polynomial",
+   "args": {
+    "input": "3, -6"
+   },
+   "expect": {
+    "data": {
+     "realRoots": [
+      2
+     ]
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-degree-11",
+   "kind": "breaking",
+   "title": "degree 11",
+   "args": {
+    "input": "x^11 - 1"
+   },
+   "expect": {
+    "error": "degree 10"
+   }
+  },
+  {
+   "id": "b-constant",
+   "kind": "breaking",
+   "title": "a constant",
+   "args": {
+    "input": "5 = 0"
+   },
+   "expect": {
+    "error": "constant"
+   }
+  },
+  {
+   "id": "b-two-letters",
+   "kind": "breaking",
+   "title": "two unknowns",
+   "args": {
+    "input": "x^2 + y"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

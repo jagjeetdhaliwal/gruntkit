@@ -1,0 +1,251 @@
+{
+ "tool": "surface-area-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Hand-checked formulas, pyramid with sympy. Huge radii print \"≈ Infinity\" for the decimal (fuzz F0170), left open.",
+ "cases": [
+  {
+   "id": "n-cylinder",
+   "kind": "normal",
+   "title": "a cylinder r 3, h 5",
+   "args": {
+    "shape": "cylinder",
+    "radius": 3,
+    "height": 5
+   },
+   "expect": {
+    "data": {
+     "surfaceArea": {
+      "exact": "48π"
+     },
+     "lateralArea": {
+      "exact": "30π"
+     },
+     "volume": {
+      "exact": "45π"
+     }
+    }
+   },
+   "source": "2πr² + 2πrh"
+  },
+  {
+   "id": "n-cone",
+   "kind": "normal",
+   "title": "a 3-4-5 cone",
+   "args": {
+    "shape": "cone",
+    "radius": 3,
+    "height": 4
+   },
+   "expect": {
+    "data": {
+     "surfaceArea": {
+      "exact": "24π"
+     },
+     "slantHeight": {
+      "exact": "5"
+     }
+    }
+   },
+   "source": "πr² + πrl"
+  },
+  {
+   "id": "n-cuboid",
+   "kind": "normal",
+   "title": "a 2 × 3 × 4 cuboid",
+   "args": {
+    "shape": "cuboid",
+    "length": 2,
+    "width": 3,
+    "height": 4
+   },
+   "expect": {
+    "data": {
+     "surfaceArea": {
+      "exact": "52"
+     },
+     "spaceDiagonal": {
+      "exact": "√29"
+     }
+    }
+   },
+   "source": "2(lw + lh + wh)"
+  },
+  {
+   "id": "n-pyramid",
+   "kind": "normal",
+   "title": "a 6 × 4 pyramid of height 4",
+   "args": {
+    "shape": "pyramid",
+    "length": 6,
+    "width": 4,
+    "height": 4
+   },
+   "expect": {
+    "data": {
+     "surfaceArea": {
+      "exact": "44 + 12√5",
+      "value": 70.83281573
+     }
+    }
+   },
+   "source": "sympy: 24 + 6·2√5 + 4·5"
+  },
+  {
+   "id": "n-sphere",
+   "kind": "normal",
+   "title": "a sphere r 3",
+   "args": {
+    "shape": "sphere",
+    "radius": 3
+   },
+   "expect": {
+    "data": {
+     "surfaceArea": {
+      "exact": "36π"
+     }
+    }
+   },
+   "source": "4πr²"
+  },
+  {
+   "id": "e-frustum-cylinder",
+   "kind": "edge",
+   "title": "a frustum with equal radii is a cylinder",
+   "args": {
+    "shape": "frustum",
+    "radius": 3,
+    "topRadius": 3,
+    "height": 4
+   },
+   "expect": {
+    "data": {
+     "surfaceArea": {
+      "exact": "42π"
+     },
+     "volume": {
+      "exact": "36π"
+     }
+    }
+   },
+   "source": "cylinder r 3, h 4"
+  },
+  {
+   "id": "e-frustum-wider-top",
+   "kind": "edge",
+   "title": "a frustum wider at the top",
+   "args": {
+    "shape": "frustum",
+    "radius": 2,
+    "topRadius": 5,
+    "height": 4
+   },
+   "expect": {
+    "data": {
+     "surfaceArea": {
+      "exact": "64π"
+     },
+     "slantHeight": {
+      "exact": "5"
+     }
+    }
+   },
+   "source": "π(R + r)l + πR² + πr²"
+  },
+  {
+   "id": "e-hemisphere",
+   "kind": "edge",
+   "title": "a hemisphere r 1",
+   "args": {
+    "shape": "hemisphere",
+    "radius": 1
+   },
+   "expect": {
+    "data": {
+     "surfaceArea": {
+      "exact": "3π"
+     },
+     "lateralArea": {
+      "exact": "2π"
+     }
+    }
+   },
+   "source": "3πr²"
+  },
+  {
+   "id": "e-capsule",
+   "kind": "edge",
+   "title": "a capsule",
+   "args": {
+    "shape": "capsule",
+    "radius": 1,
+    "height": 2
+   },
+   "expect": {
+    "data": {
+     "surfaceArea": {
+      "exact": "8π"
+     }
+    }
+   },
+   "source": "2πrh + 4πr²"
+  },
+  {
+   "id": "e-prism",
+   "kind": "edge",
+   "title": "a 3-4-5 triangular prism",
+   "args": {
+    "shape": "triangular-prism",
+    "a": 3,
+    "b": 4,
+    "c": 5,
+    "length": 10
+   },
+   "expect": {
+    "data": {
+     "surfaceArea": {
+      "exact": "132"
+     }
+    }
+   },
+   "source": "2·6 + 12·10"
+  },
+  {
+   "id": "b-missing",
+   "kind": "breaking",
+   "title": "a cylinder without height",
+   "args": {
+    "shape": "cylinder",
+    "radius": 3
+   },
+   "expect": {
+    "error": "height"
+   }
+  },
+  {
+   "id": "b-degenerate-prism",
+   "kind": "breaking",
+   "title": "a prism on sides 1, 2, 3",
+   "args": {
+    "shape": "triangular-prism",
+    "a": 1,
+    "b": 2,
+    "c": 3,
+    "length": 10
+   },
+   "expect": {
+    "error": "no triangle"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "a negative radius",
+   "args": {
+    "shape": "sphere",
+    "radius": -1
+   },
+   "outcome": "refused"
+  }
+ ]
+}

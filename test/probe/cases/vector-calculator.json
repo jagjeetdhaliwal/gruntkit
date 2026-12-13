@@ -1,0 +1,194 @@
+{
+ "tool": "vector-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from numpy and hand working. Open: parallel vectors (1, 2) and (2, 4) (e-parallel) get an angle of 0.0000351294397946° instead of 0 (acos of a rounded cosine), though parallel: true is right.",
+ "cases": [
+  {
+   "id": "n-magnitude",
+   "kind": "normal",
+   "title": "|(3, 4)|",
+   "args": {
+    "a": "3, 4"
+   },
+   "expect": {
+    "data": {
+     "magnitudeA": "5",
+     "unitA": [
+      0.6,
+      0.8
+     ]
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-3d",
+   "kind": "normal",
+   "title": "two 3D vectors",
+   "args": {
+    "a": "1, 2, 3",
+    "b": "4, 5, 6"
+   },
+   "expect": {
+    "data": {
+     "magnitudeA": "√14",
+     "magnitudeB": "√77",
+     "dot": "32",
+     "cross": [
+      "-3",
+      "6",
+      "-3"
+     ],
+     "sum": [
+      "5",
+      "7",
+      "9"
+     ],
+     "projection": [
+      "128/77",
+      "160/77",
+      "192/77"
+     ],
+     "angleDegrees": 12.9331544916
+    }
+   },
+   "source": "numpy dot/cross; acos(32/√1078)"
+  },
+  {
+   "id": "n-scalar",
+   "kind": "normal",
+   "title": "6 × (1/2, 1/3)",
+   "args": {
+    "a": "1/2, 1/3",
+    "scalar": "6"
+   },
+   "expect": {
+    "data": {
+     "scaledA": [
+      "3",
+      "2"
+     ],
+     "magnitudeA": "√13/6"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-orthogonal",
+   "kind": "edge",
+   "title": "perpendicular unit vectors",
+   "args": {
+    "a": "1, 0",
+    "b": "0, 1"
+   },
+   "expect": {
+    "data": {
+     "dot": "0",
+     "angleDegrees": 90,
+     "orthogonal": true
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-parallel",
+   "kind": "edge",
+   "title": "parallel vectors",
+   "args": {
+    "a": "1, 2",
+    "b": "2, 4"
+   },
+   "expect": {
+    "data": {
+     "parallel": true,
+     "angleDegrees": 0,
+     "cross": "0"
+    }
+   },
+   "source": "b = 2a"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "the zero vector has no unit vector or angle",
+   "args": {
+    "a": "0, 0",
+    "b": "1, 1"
+   },
+   "expect": {
+    "data": {
+     "magnitudeA": "0",
+     "dot": "0"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-4d",
+   "kind": "edge",
+   "title": "4D vectors",
+   "args": {
+    "a": "1, 1, 1, 1",
+    "b": "1, -1, 1, -1"
+   },
+   "expect": {
+    "data": {
+     "dot": "0",
+     "magnitudeA": "2",
+     "orthogonal": true
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-opposite",
+   "kind": "edge",
+   "title": "opposite vectors at 180°",
+   "args": {
+    "a": "1, 2, 2",
+    "b": "-2, -4, -4"
+   },
+   "expect": {
+    "data": {
+     "angleDegrees": 180,
+     "parallel": true,
+     "magnitudeA": "3"
+    }
+   },
+   "source": "b = -2a"
+  },
+  {
+   "id": "b-mismatch",
+   "kind": "breaking",
+   "title": "different lengths",
+   "args": {
+    "a": "1, 2",
+    "b": "1, 2, 3"
+   },
+   "expect": {
+    "error": "same number of components"
+   }
+  },
+  {
+   "id": "b-word",
+   "kind": "breaking",
+   "title": "not a vector",
+   "args": {
+    "a": "abc"
+   },
+   "expect": {
+    "error": "must be a vector"
+   }
+  },
+  {
+   "id": "b-too-long",
+   "kind": "breaking",
+   "title": "11 components",
+   "args": {
+    "a": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

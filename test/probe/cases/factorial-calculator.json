@@ -1,0 +1,144 @@
+{
+ "tool": "factorial-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python math.factorial.",
+ "cases": [
+  {
+   "id": "n-zero",
+   "kind": "normal",
+   "title": "0! = 1",
+   "args": {
+    "n": 0
+   },
+   "expect": {
+    "data": {
+     "factorial": 1,
+     "digits": 1
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "n-20",
+   "kind": "normal",
+   "title": "20!",
+   "args": {
+    "n": 20
+   },
+   "expect": {
+    "data": {
+     "factorial": "2432902008176640000",
+     "digits": 19
+    }
+   },
+   "source": "Python math.factorial(20)"
+  },
+  {
+   "id": "n-25",
+   "kind": "normal",
+   "title": "25!",
+   "args": {
+    "n": 25
+   },
+   "expect": {
+    "data": {
+     "factorial": "15511210043330985984000000",
+     "digits": 26
+    }
+   },
+   "source": "Python math.factorial(25)"
+  },
+  {
+   "id": "e-18-safe",
+   "kind": "edge",
+   "title": "18! is below 2^53",
+   "args": {
+    "n": 18
+   },
+   "expect": {
+    "data": {
+     "factorial": 6402373705728000
+    }
+   },
+   "source": "Python math.factorial(18)"
+  },
+  {
+   "id": "e-21",
+   "kind": "edge",
+   "title": "21! is past 2^64 and exact",
+   "args": {
+    "n": 21
+   },
+   "expect": {
+    "data": {
+     "factorial": "51090942171709440000"
+    },
+    "exact": true
+   },
+   "source": "Python math.factorial(21)"
+  },
+  {
+   "id": "e-10000",
+   "kind": "edge",
+   "title": "10000!, the largest allowed",
+   "args": {
+    "n": 10000
+   },
+   "expect": {
+    "data": {
+     "digits": 35660
+    },
+    "matches": "^28462596809170545189\\d+0{2499}$"
+   },
+   "source": "Python math.factorial(10000): 35660 digits, 2499 trailing zeros"
+  },
+  {
+   "id": "e-one",
+   "kind": "edge",
+   "title": "1! = 1",
+   "args": {
+    "n": 1
+   },
+   "expect": {
+    "data": {
+     "factorial": 1
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "a negative number",
+   "args": {
+    "n": -1
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "a non-integer",
+   "args": {
+    "n": 2.5
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-too-big",
+   "kind": "breaking",
+   "title": "above the limit",
+   "args": {
+    "n": 10001
+   },
+   "expect": {
+    "error": "whole number from 0 to 10000"
+   }
+  }
+ ]
+}

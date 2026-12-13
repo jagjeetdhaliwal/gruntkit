@@ -1,0 +1,193 @@
+{
+ "tool": "complex-number-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python complex arithmetic and hand working.",
+ "cases": [
+  {
+   "id": "n-product",
+   "kind": "normal",
+   "title": "(3 + 4i)(1 - 2i)",
+   "args": {
+    "input": "(3 + 4i)(1 - 2i)"
+   },
+   "expect": {
+    "data": {
+     "result": "11 - 2i",
+     "re": "11",
+     "im": "-2",
+     "modulus": "5√5",
+     "conjugate": "11 + 2i",
+     "exact": true
+    }
+   },
+   "source": "Python complex: (3+4j)*(1-2j) = 11-2j; |z| = √125"
+  },
+  {
+   "id": "n-quotient",
+   "kind": "normal",
+   "title": "(2 + i)/(1 - i)",
+   "args": {
+    "input": "(2 + i)/(1 - i)"
+   },
+   "expect": {
+    "data": {
+     "re": "1/2",
+     "im": "3/2",
+     "modulus": "√10/2"
+    }
+   },
+   "source": "Python complex: 0.5+1.5j"
+  },
+  {
+   "id": "n-power",
+   "kind": "normal",
+   "title": "(1 + i)^8 = 16",
+   "args": {
+    "input": "(1 + i)^8"
+   },
+   "expect": {
+    "data": {
+     "result": "16",
+     "argumentDegrees": 0
+    }
+   },
+   "source": "(1+i)^2 = 2i, (2i)^4 = 16"
+  },
+  {
+   "id": "n-sqrt",
+   "kind": "normal",
+   "title": "sqrt(-4)",
+   "args": {
+    "input": "sqrt(-4)"
+   },
+   "expect": {
+    "data": {
+     "re": "0",
+     "im": "2",
+     "argumentDegrees": 90
+    }
+   },
+   "source": "principal root"
+  },
+  {
+   "id": "e-euler",
+   "kind": "edge",
+   "title": "exp(i pi) has no 1.2e-16 imaginary noise",
+   "args": {
+    "input": "exp(i pi)"
+   },
+   "expect": {
+    "data": {
+     "reDecimal": -1,
+     "imDecimal": 0
+    },
+    "exact": true,
+    "contains": [
+     "= -1\n"
+    ]
+   },
+   "source": "Euler's identity"
+  },
+  {
+   "id": "e-decimals",
+   "kind": "edge",
+   "title": "decimals become exact fractions",
+   "args": {
+    "input": "0.1 + 0.2i + 0.2"
+   },
+   "expect": {
+    "data": {
+     "re": "3/10",
+     "im": "1/5"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-i-to-i",
+   "kind": "edge",
+   "title": "i^i is real",
+   "args": {
+    "input": "i^i"
+   },
+   "expect": {
+    "data": {
+     "reDecimal": 0.207879576351,
+     "imDecimal": 0
+    }
+   },
+   "source": "Python math.exp(-math.pi/2) = 0.20787957635076193"
+  },
+  {
+   "id": "e-polar",
+   "kind": "edge",
+   "title": "polar(2, 90) is exactly 2i",
+   "args": {
+    "input": "polar(2, 90)"
+   },
+   "expect": {
+    "data": {
+     "reDecimal": 0,
+     "imDecimal": 2
+    },
+    "exact": true
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-j",
+   "kind": "edge",
+   "title": "j for the imaginary unit",
+   "args": {
+    "input": "j^2"
+   },
+   "expect": {
+    "data": {
+     "result": "-1"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-div-zero",
+   "kind": "breaking",
+   "title": "1/0",
+   "args": {
+    "input": "1/0"
+   },
+   "expect": {
+    "error": "Division by zero"
+   }
+  },
+  {
+   "id": "b-ln-zero",
+   "kind": "breaking",
+   "title": "ln(0)",
+   "args": {
+    "input": "ln(0)"
+   },
+   "expect": {
+    "error": "undefined"
+   }
+  },
+  {
+   "id": "b-huge-power",
+   "kind": "breaking",
+   "title": "(1 + i)^1000000",
+   "args": {
+    "input": "(1+i)^1000000"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-dangling",
+   "kind": "breaking",
+   "title": "a dangling operator",
+   "args": {
+    "input": "3 +"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

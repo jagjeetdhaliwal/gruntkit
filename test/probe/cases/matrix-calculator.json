@@ -1,0 +1,295 @@
+{
+ "tool": "matrix-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from numpy and sympy.Matrix.",
+ "cases": [
+  {
+   "id": "n-det-2",
+   "kind": "normal",
+   "title": "det [[1,2],[3,4]]",
+   "args": {
+    "a": "1 2; 3 4"
+   },
+   "expect": {
+    "data": {
+     "determinant": "-2"
+    }
+   },
+   "source": "numpy.linalg.det"
+  },
+  {
+   "id": "n-inverse",
+   "kind": "normal",
+   "title": "inverse of [[1,2],[3,4]]",
+   "args": {
+    "a": "1 2; 3 4",
+    "operation": "inverse"
+   },
+   "expect": {
+    "data": {
+     "result": [
+      [
+       "-2",
+       "1"
+      ],
+      [
+       "3/2",
+       "-1/2"
+      ]
+     ]
+    }
+   },
+   "source": "sympy Matrix.inv"
+  },
+  {
+   "id": "n-det-3",
+   "kind": "normal",
+   "title": "a 3 × 3 determinant",
+   "args": {
+    "a": "2 -3 1\n2 0 -1\n1 4 5"
+   },
+   "expect": {
+    "data": {
+     "determinant": "49"
+    }
+   },
+   "source": "numpy.linalg.det = 49"
+  },
+  {
+   "id": "n-eigen",
+   "kind": "normal",
+   "title": "eigenvalues of a symmetric 3 × 3",
+   "args": {
+    "a": "2 0 0; 0 3 4; 0 4 9",
+    "operation": "eigenvalues"
+   },
+   "expect": {
+    "data": {
+     "eigenvalues": [
+      "1",
+      "2",
+      "11"
+     ]
+    }
+   },
+   "source": "numpy.linalg.eigvalsh"
+  },
+  {
+   "id": "n-fibonacci",
+   "kind": "normal",
+   "title": "[[1,1],[1,0]]^100 gives Fibonacci numbers exactly",
+   "args": {
+    "a": "1 1; 1 0",
+    "operation": "power",
+    "k": "100"
+   },
+   "expect": {
+    "data": {
+     "result": [
+      [
+       "573147844013817084101",
+       "354224848179261915075"
+      ],
+      [
+       "354224848179261915075",
+       "218922995834555169026"
+      ]
+     ]
+    }
+   },
+   "source": "F(101), F(100), F(99) (Python)"
+  },
+  {
+   "id": "n-multiply",
+   "kind": "normal",
+   "title": "2 × 2 times 2 × 1",
+   "args": {
+    "a": "1 2; 3 4",
+    "b": "5; 6",
+    "operation": "multiply"
+   },
+   "expect": {
+    "data": {
+     "result": [
+      [
+       "17"
+      ],
+      [
+       "39"
+      ]
+     ]
+    }
+   },
+   "source": "numpy matmul"
+  },
+  {
+   "id": "e-rank",
+   "kind": "edge",
+   "title": "rank of a singular matrix",
+   "args": {
+    "a": "1 2; 2 4",
+    "operation": "rank"
+   },
+   "expect": {
+    "data": {
+     "rank": 1
+    }
+   },
+   "source": "numpy.linalg.matrix_rank"
+  },
+  {
+   "id": "e-rref",
+   "kind": "edge",
+   "title": "rref of 1..9",
+   "args": {
+    "a": "1 2 3; 4 5 6; 7 8 9",
+    "operation": "rref"
+   },
+   "expect": {
+    "data": {
+     "rank": 2,
+     "result": [
+      [
+       "1",
+       "0",
+       "-1"
+      ],
+      [
+       "0",
+       "1",
+       "2"
+      ],
+      [
+       "0",
+       "0",
+       "0"
+      ]
+     ]
+    }
+   },
+   "source": "sympy Matrix.rref"
+  },
+  {
+   "id": "e-decimals",
+   "kind": "edge",
+   "title": "decimals give an exact determinant",
+   "args": {
+    "a": "0.1 0.2; 0.3 0.4"
+   },
+   "expect": {
+    "data": {
+     "determinant": "-1/50"
+    }
+   },
+   "source": "Python Fraction: 0.04 - 0.06"
+  },
+  {
+   "id": "e-rotation",
+   "kind": "edge",
+   "title": "complex eigenvalues",
+   "args": {
+    "a": "0 -1; 1 0",
+    "operation": "eigenvalues"
+   },
+   "expect": {
+    "data": {
+     "eigenvalues": [
+      "-i",
+      "i"
+     ]
+    }
+   },
+   "source": "λ² + 1"
+  },
+  {
+   "id": "e-golden",
+   "kind": "edge",
+   "title": "irrational eigenvalues",
+   "args": {
+    "a": "1 1; 1 0",
+    "operation": "eigenvalues"
+   },
+   "expect": {
+    "contains": [
+     "√5"
+    ]
+   },
+   "source": "λ² - λ - 1: (1 ± √5)/2"
+  },
+  {
+   "id": "e-defective",
+   "kind": "edge",
+   "title": "a repeated eigenvalue",
+   "args": {
+    "a": "1 1; 0 1",
+    "operation": "eigenvalues"
+   },
+   "expect": {
+    "data": {
+     "eigenvalues": [
+      "1",
+      "1"
+     ]
+    }
+   },
+   "source": "upper triangular"
+  },
+  {
+   "id": "b-singular",
+   "kind": "breaking",
+   "title": "inverse of a singular matrix",
+   "args": {
+    "a": "1 2; 2 4",
+    "operation": "inverse"
+   },
+   "expect": {
+    "error": "singular"
+   }
+  },
+  {
+   "id": "b-non-square",
+   "kind": "breaking",
+   "title": "determinant of 2 × 3",
+   "args": {
+    "a": "1 2 3; 4 5 6"
+   },
+   "expect": {
+    "error": "square"
+   }
+  },
+  {
+   "id": "b-ragged",
+   "kind": "breaking",
+   "title": "rows of different lengths",
+   "args": {
+    "a": "1 2; 3"
+   },
+   "expect": {
+    "error": "same number of entries"
+   }
+  },
+  {
+   "id": "b-too-big",
+   "kind": "breaking",
+   "title": "11 × 11",
+   "args": {
+    "a": "1 1 1 1 1 1 1 1 1 1 1; 1 1 1 1 1 1 1 1 1 1 1; 1 1 1 1 1 1 1 1 1 1 1; 1 1 1 1 1 1 1 1 1 1 1; 1 1 1 1 1 1 1 1 1 1 1; 1 1 1 1 1 1 1 1 1 1 1; 1 1 1 1 1 1 1 1 1 1 1; 1 1 1 1 1 1 1 1 1 1 1; 1 1 1 1 1 1 1 1 1 1 1; 1 1 1 1 1 1 1 1 1 1 1; 1 1 1 1 1 1 1 1 1 1 1"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-singular-power",
+   "kind": "breaking",
+   "title": "a negative power of a singular matrix",
+   "args": {
+    "a": "1 2; 2 4",
+    "operation": "power",
+    "k": "-1"
+   },
+   "expect": {
+    "error": "singular"
+   }
+  }
+ ]
+}

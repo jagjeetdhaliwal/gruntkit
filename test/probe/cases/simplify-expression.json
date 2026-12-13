@@ -1,0 +1,191 @@
+{
+ "tool": "simplify-expression",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected forms from sympy (nerdamer orders terms its own way). Open: (1) expanding (x+1)^30 (e-expand-30) is refused: nerdamer's correct expansion fails the numerical check (the check loses precision on large coefficients), and the message says \"expandd\"; a path such as ../../../etc/passwd (b-path, fuzz F0176) is now refused cleanly. Low: sqrt(x^2) says \"nerdamer found no simpler form\" and unchanged: true while giving abs(x).",
+ "cases": [
+  {
+   "id": "n-cancel",
+   "kind": "normal",
+   "title": "(x²-1)/(x-1)",
+   "args": {
+    "expression": "(x^2-1)/(x-1)"
+   },
+   "expect": {
+    "data": {
+     "result": "1+x",
+     "unchanged": false
+    }
+   },
+   "source": "sympy 1.14 cancel"
+  },
+  {
+   "id": "n-expand",
+   "kind": "normal",
+   "title": "(x+1)^3 expanded",
+   "args": {
+    "expression": "(x+1)^3",
+    "operation": "expand"
+   },
+   "expect": {
+    "data": {
+     "result": "1+3*x+3*x^2+x^3"
+    }
+   },
+   "source": "sympy 1.14 expand"
+  },
+  {
+   "id": "n-factor",
+   "kind": "normal",
+   "title": "x²-5x+6 factored",
+   "args": {
+    "expression": "x^2-5x+6",
+    "operation": "factor"
+   },
+   "expect": {
+    "data": {
+     "result": "(-3+x)*(-2+x)"
+    }
+   },
+   "source": "sympy 1.14 factor = (x - 2)(x - 3)"
+  },
+  {
+   "id": "n-pythagoras",
+   "kind": "normal",
+   "title": "sin² + cos²",
+   "args": {
+    "expression": "sin(x)^2 + cos(x)^2"
+   },
+   "expect": {
+    "data": {
+     "result": "1"
+    }
+   },
+   "source": "identity"
+  },
+  {
+   "id": "n-common-factor",
+   "kind": "normal",
+   "title": "2x² - 8 factored",
+   "args": {
+    "expression": "2x^2 - 8",
+    "operation": "factor"
+   },
+   "expect": {
+    "data": {
+     "result": "2*(-2+x)*(2+x)"
+    }
+   },
+   "source": "sympy 1.14 factor"
+  },
+  {
+   "id": "e-irreducible",
+   "kind": "edge",
+   "title": "x²+1 does not factor over the rationals",
+   "args": {
+    "expression": "x^2+1",
+    "operation": "factor"
+   },
+   "expect": {
+    "data": {
+     "unchanged": true
+    },
+    "contains": [
+     "does not factor"
+    ]
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "e-x4",
+   "kind": "edge",
+   "title": "x⁴ - 1 factored",
+   "args": {
+    "expression": "x^4-1",
+    "operation": "factor"
+   },
+   "expect": {
+    "data": {
+     "result": "(1+x)*(-1+x)*(1+x^2)"
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "e-expand-20",
+   "kind": "edge",
+   "title": "(x+1)^20 expanded",
+   "args": {
+    "expression": "(x+1)^20",
+    "operation": "expand"
+   },
+   "expect": {
+    "contains": [
+     "184756*x^10"
+    ]
+   },
+   "source": "C(20, 10) = 184756"
+  },
+  {
+   "id": "e-expand-30",
+   "kind": "edge",
+   "title": "(x+1)^30 expanded: large but exact coefficients",
+   "args": {
+    "expression": "(x+1)^30",
+    "operation": "expand"
+   },
+   "expect": {
+    "contains": [
+     "155117520*x^15",
+     "x^30"
+    ]
+   },
+   "source": "C(30, 15) = 155117520"
+  },
+  {
+   "id": "e-sqrt-square",
+   "kind": "edge",
+   "title": "√(x²) = |x|",
+   "args": {
+    "expression": "sqrt(x^2)"
+   },
+   "expect": {
+    "data": {
+     "result": "abs(x)"
+    }
+   },
+   "source": "for real x"
+  },
+  {
+   "id": "b-div-zero",
+   "kind": "breaking",
+   "title": "x/0",
+   "args": {
+    "expression": "x/0"
+   },
+   "expect": {
+    "error": "Division by zero"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "expression": ""
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-path",
+   "kind": "breaking",
+   "title": "a file path as the expression",
+   "args": {
+    "expression": "../../../etc/passwd"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

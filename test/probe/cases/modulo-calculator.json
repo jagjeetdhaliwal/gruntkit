@@ -1,0 +1,184 @@
+{
+ "tool": "modulo-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python math.fmod, %, divmod and decimal.Decimal.",
+ "cases": [
+  {
+   "id": "n-neg-dividend",
+   "kind": "normal",
+   "title": "-7 mod 3 in three conventions",
+   "args": {
+    "a": "-7",
+    "b": "3"
+   },
+   "expect": {
+    "data": {
+     "remainder": -1,
+     "flooredRemainder": 2,
+     "euclideanRemainder": 2,
+     "quotient": -2,
+     "exact": true
+    }
+   },
+   "source": "Python math.fmod(-7, 3) = -1, -7 % 3 = 2"
+  },
+  {
+   "id": "n-neg-divisor",
+   "kind": "normal",
+   "title": "7 mod -3",
+   "args": {
+    "a": "7",
+    "b": "-3"
+   },
+   "expect": {
+    "data": {
+     "remainder": 1,
+     "flooredRemainder": -2,
+     "euclideanRemainder": 1,
+     "quotient": -2
+    }
+   },
+   "source": "Python math.fmod(7, -3) = 1, 7 % -3 = -2"
+  },
+  {
+   "id": "n-decimal",
+   "kind": "normal",
+   "title": "5.5 mod 2",
+   "args": {
+    "a": "5.5",
+    "b": "2"
+   },
+   "expect": {
+    "data": {
+     "remainder": 1.5,
+     "flooredRemainder": 1.5,
+     "euclideanRemainder": 1.5
+    },
+    "exact": true
+   },
+   "source": "Python Decimal"
+  },
+  {
+   "id": "n-big",
+   "kind": "normal",
+   "title": "a 30-digit dividend",
+   "args": {
+    "a": "123456789012345678901234567890",
+    "b": "97"
+   },
+   "expect": {
+    "data": {
+     "remainder": 52,
+     "quotient": "1272750402189130710322005854"
+    }
+   },
+   "source": "Python divmod"
+  },
+  {
+   "id": "e-tenths",
+   "kind": "edge",
+   "title": "0.3 mod 0.1 is exactly 0",
+   "args": {
+    "a": "0.3",
+    "b": "0.1"
+   },
+   "expect": {
+    "data": {
+     "remainder": 0,
+     "flooredRemainder": 0,
+     "euclideanRemainder": 0,
+     "quotient": 3
+    },
+    "exact": true
+   },
+   "source": "Python Decimal(\"0.3\") % Decimal(\"0.1\")"
+  },
+  {
+   "id": "e-both-negative",
+   "kind": "edge",
+   "title": "-7.5 mod -2",
+   "args": {
+    "a": "-7.5",
+    "b": "-2"
+   },
+   "expect": {
+    "data": {
+     "remainder": -1.5,
+     "flooredRemainder": -1.5,
+     "euclideanRemainder": 0.5,
+     "quotient": 3
+    },
+    "exact": true
+   },
+   "source": "Python Decimal and floor division"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0 mod 5",
+   "args": {
+    "a": "0",
+    "b": "5"
+   },
+   "expect": {
+    "data": {
+     "remainder": 0,
+     "quotient": 0
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-exponent",
+   "kind": "edge",
+   "title": "exponent notation falls back to floating point",
+   "args": {
+    "a": "1e3",
+    "b": "7"
+   },
+   "expect": {
+    "data": {
+     "remainder": 6,
+     "quotient": 142,
+     "exact": false
+    }
+   },
+   "source": "Python 1000 % 7"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "b = 0",
+   "args": {
+    "a": "5",
+    "b": "0"
+   },
+   "expect": {
+    "error": "must not be 0"
+   }
+  },
+  {
+   "id": "b-word",
+   "kind": "breaking",
+   "title": "not a number",
+   "args": {
+    "a": "x",
+    "b": "2"
+   },
+   "expect": {
+    "error": "not a valid number"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty dividend",
+   "args": {
+    "a": "",
+    "b": "2"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

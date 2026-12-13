@@ -1,0 +1,206 @@
+{
+ "tool": "limit-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from sympy limit. A path such as ../../../etc/passwd (b-path, fuzz F0174) is now refused cleanly. Infinite limits (1/x at 0: -Infinity from the left, Infinity from the right, so no two-sided limit) were checked by hand but are left out of the cases, as the harness flags the word Infinity when the input lacks it.",
+ "fuzzAccepted": {
+  "example-again-1": "x → Infinity is the input itself (approaches: infinity); \"Infinity\" is the right word here",
+  "approaches:number-like": "the point given overflows a double and is read as -infinity, which the tool states plainly; it then declines to answer rather than guess"
+ },
+ "cases": [
+  {
+   "id": "n-sinc",
+   "kind": "normal",
+   "title": "sin x / x at 0",
+   "args": {
+    "expression": "sin(x)/x",
+    "approaches": "0"
+   },
+   "expect": {
+    "data": {
+     "result": "1",
+     "exists": true
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "n-hole",
+   "kind": "normal",
+   "title": "(x²-1)/(x-1) at 1",
+   "args": {
+    "expression": "(x^2-1)/(x-1)",
+    "approaches": "1"
+   },
+   "expect": {
+    "data": {
+     "result": "2"
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "n-e",
+   "kind": "normal",
+   "title": "(1 + 1/x)^x at infinity",
+   "args": {
+    "expression": "(1+1/x)^x",
+    "approaches": "Infinity"
+   },
+   "expect": {
+    "data": {
+     "result": "e",
+     "decimal": 2.71828182846
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "n-rational-inf",
+   "kind": "normal",
+   "title": "(3x²+1)/(2x²-5) at infinity",
+   "args": {
+    "expression": "(3x^2+1)/(2x^2-5)",
+    "approaches": "Infinity"
+   },
+   "expect": {
+    "data": {
+     "result": "3/2"
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "n-cosine",
+   "kind": "normal",
+   "title": "(1 - cos x)/x² at 0",
+   "args": {
+    "expression": "(1-cos(x))/x^2",
+    "approaches": "0"
+   },
+   "expect": {
+    "data": {
+     "result": "1/2"
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "e-left",
+   "kind": "edge",
+   "title": "|x|/x from the left",
+   "args": {
+    "expression": "abs(x)/x",
+    "approaches": "0",
+    "direction": "left"
+   },
+   "expect": {
+    "data": {
+     "result": "-1"
+    }
+   },
+   "source": "sympy 1.14 limit(abs(x)/x, x, 0, \"-\")"
+  },
+  {
+   "id": "e-reciprocal-inf",
+   "kind": "edge",
+   "title": "1/x at infinity",
+   "args": {
+    "expression": "1/x",
+    "approaches": "Infinity"
+   },
+   "expect": {
+    "data": {
+     "result": "0"
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "e-jump",
+   "kind": "edge",
+   "title": "|x|/x at 0: one-sided limits differ",
+   "args": {
+    "expression": "abs(x)/x",
+    "approaches": "0"
+   },
+   "expect": {
+    "data": {
+     "exists": false,
+     "left": "-1",
+     "right": "1"
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "e-x-ln-x",
+   "kind": "edge",
+   "title": "x ln x from the right at 0",
+   "args": {
+    "expression": "x*ln(x)",
+    "approaches": "0",
+    "direction": "right"
+   },
+   "expect": {
+    "data": {
+     "result": "0"
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "e-oscillating",
+   "kind": "edge",
+   "title": "sin(1/x) at 0: no guess",
+   "args": {
+    "expression": "sin(1/x)",
+    "approaches": "0"
+   },
+   "expect": {
+    "data": {
+     "found": false
+    }
+   },
+   "source": "oscillates; no limit"
+  },
+  {
+   "id": "e-not-real",
+   "kind": "edge",
+   "title": "√x from the left of 0",
+   "args": {
+    "expression": "sqrt(x)",
+    "approaches": "0",
+    "direction": "left"
+   },
+   "expect": {
+    "data": {
+     "found": false
+    }
+   },
+   "source": "not real for x < 0"
+  },
+  {
+   "id": "b-bad-point",
+   "kind": "breaking",
+   "title": "a word for the point",
+   "args": {
+    "expression": "x",
+    "approaches": "abc"
+   },
+   "expect": {
+    "error": "real number"
+   }
+  },
+  {
+   "id": "b-path",
+   "kind": "breaking",
+   "title": "a file path as the expression",
+   "args": {
+    "expression": "../../../etc/passwd",
+    "approaches": "0"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

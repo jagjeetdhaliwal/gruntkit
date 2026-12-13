@@ -1,0 +1,129 @@
+{
+ "tool": "proportion-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Hand-checked.",
+ "cases": [
+  {
+   "id": "n-whole",
+   "kind": "normal",
+   "title": "2:3 = 4:x",
+   "args": {
+    "a": 2,
+    "b": 3,
+    "c": 4
+   },
+   "expect": {
+    "data": {
+     "x": 6
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-decimal",
+   "kind": "normal",
+   "title": "1.5:7 = 0.5:x",
+   "args": {
+    "a": 1.5,
+    "b": 7,
+    "c": 0.5
+   },
+   "expect": {
+    "data": {
+     "x": 2.33333333333
+    }
+   },
+   "source": "hand: 7 × 0.5 / 1.5 = 7/3"
+  },
+  {
+   "id": "n-third",
+   "kind": "normal",
+   "title": "3:1 = 1:x",
+   "args": {
+    "a": 3,
+    "b": 1,
+    "c": 1
+   },
+   "expect": {
+    "data": {
+     "x": 0.333333333333
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "a negative term",
+   "args": {
+    "a": -2,
+    "b": 4,
+    "c": 3
+   },
+   "expect": {
+    "data": {
+     "x": -6
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-zero-c",
+   "kind": "edge",
+   "title": "c = 0",
+   "args": {
+    "a": 2,
+    "b": 4,
+    "c": 0
+   },
+   "expect": {
+    "data": {
+     "x": 0
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-noise",
+   "kind": "edge",
+   "title": "0.1:0.3 = 1:x is exactly 3",
+   "args": {
+    "a": 0.1,
+    "b": 0.3,
+    "c": 1
+   },
+   "expect": {
+    "data": {
+     "x": 3
+    },
+    "exact": true
+   },
+   "source": "hand (doubles give 2.9999999999999996)"
+  },
+  {
+   "id": "b-zero-a",
+   "kind": "breaking",
+   "title": "a = 0",
+   "args": {
+    "a": 0,
+    "b": 3,
+    "c": 4
+   },
+   "expect": {
+    "error": "must not be 0"
+   }
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "text for a number",
+   "args": {
+    "a": "two",
+    "b": 3,
+    "c": 4
+   },
+   "outcome": "refused"
+  }
+ ]
+}

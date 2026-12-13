@@ -1,0 +1,171 @@
+{
+ "tool": "scientific-notation",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Hand-checked.",
+ "cases": [
+  {
+   "id": "n-avogadro",
+   "kind": "normal",
+   "title": "Avogadro written out",
+   "args": {
+    "value": "602200000000000000000000"
+   },
+   "expect": {
+    "data": {
+     "scientific": "6.022 × 10^23",
+     "eNotation": "6.022e23",
+     "engineering": "602.2 × 10^21",
+     "exponent": 23,
+     "figures": 4
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-small",
+   "kind": "normal",
+   "title": "0.000123",
+   "args": {
+    "value": "0.000123"
+   },
+   "expect": {
+    "data": {
+     "scientific": "1.23 × 10^-4",
+     "engineering": "123 × 10^-6",
+     "siPrefix": "µ (micro)",
+     "figures": 3
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-round",
+   "kind": "normal",
+   "title": "6.022e23 to 2 figures",
+   "args": {
+    "value": "6.022e23",
+    "figures": 2
+   },
+   "expect": {
+    "data": {
+     "scientific": "6.0 × 10^23",
+     "decimal": "600000000000000000000000"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-times-ten",
+   "kind": "normal",
+   "title": "the \"× 10^\" form is read",
+   "args": {
+    "value": "6.022 × 10^23"
+   },
+   "expect": {
+    "data": {
+     "eNotation": "6.022e23",
+     "decimal": "602200000000000000000000"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0",
+   "args": {
+    "value": "0"
+   },
+   "expect": {
+    "data": {
+     "scientific": "0",
+     "exponent": 0
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-trailing-zero",
+   "kind": "edge",
+   "title": "a negative value with a significant trailing zero",
+   "args": {
+    "value": "-0.0004560"
+   },
+   "expect": {
+    "data": {
+     "scientific": "-4.560 × 10^-4",
+     "figures": 4
+    }
+   },
+   "source": "sig-fig rules"
+  },
+  {
+   "id": "e-round-up",
+   "kind": "edge",
+   "title": "9.99 to 2 figures carries into the exponent",
+   "args": {
+    "value": "9.99",
+    "figures": 2
+   },
+   "expect": {
+    "data": {
+     "scientific": "1.0 × 10^1",
+     "exponent": 1
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "1e-30 written out exactly",
+   "args": {
+    "value": "1e-30"
+   },
+   "expect": {
+    "data": {
+     "decimal": "0.000000000000000000000000000001",
+     "exponent": -30
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-beyond-double",
+   "kind": "edge",
+   "title": "1.5e400 stays exact",
+   "args": {
+    "value": "1.5e400"
+   },
+   "expect": {
+    "data": {
+     "scientific": "1.5 × 10^400",
+     "exponent": 400
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-word",
+   "kind": "breaking",
+   "title": "not a number",
+   "args": {
+    "value": "abc"
+   },
+   "expect": {
+    "error": "is not a number"
+   }
+  },
+  {
+   "id": "b-figures",
+   "kind": "breaking",
+   "title": "101 figures",
+   "args": {
+    "value": "1.5",
+    "figures": 101
+   },
+   "outcome": "refused"
+  }
+ ]
+}

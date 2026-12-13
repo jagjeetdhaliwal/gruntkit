@@ -1,0 +1,259 @@
+{
+ "tool": "area-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Hand-checked formulas. Open: regular polygons (e-hexagon) give only a decimal in the \"exact\" field even where a surd exists (hexagon 6√3, triangle, square); the ellipse perimeter also sits in \"exact\" though it is a Ramanujan approximation (it is labelled approximate). Huge radii print \"≈ Infinity\" for the decimal (fuzz F0167), left open.",
+ "cases": [
+  {
+   "id": "n-rectangle",
+   "kind": "normal",
+   "title": "a 3 × 4 rectangle",
+   "args": {
+    "shape": "rectangle",
+    "length": 3,
+    "width": 4
+   },
+   "expect": {
+    "data": {
+     "area": {
+      "exact": "12"
+     },
+     "perimeter": {
+      "exact": "14"
+     },
+     "diagonal": {
+      "exact": "5"
+     }
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-circle",
+   "kind": "normal",
+   "title": "a circle of radius 2",
+   "args": {
+    "shape": "circle",
+    "radius": 2
+   },
+   "expect": {
+    "data": {
+     "area": {
+      "exact": "4π",
+      "value": 12.5663706144
+     },
+     "perimeter": {
+      "exact": "4π"
+     }
+    }
+   },
+   "source": "πr²"
+  },
+  {
+   "id": "n-heron",
+   "kind": "normal",
+   "title": "Heron 3, 4, 5",
+   "args": {
+    "shape": "triangle-sides",
+    "a": 3,
+    "b": 4,
+    "c": 5
+   },
+   "expect": {
+    "data": {
+     "area": {
+      "exact": "6"
+     },
+     "perimeter": {
+      "exact": "12"
+     }
+    }
+   },
+   "source": "Heron"
+  },
+  {
+   "id": "n-sector",
+   "kind": "normal",
+   "title": "a quarter circle of radius 3",
+   "args": {
+    "shape": "sector",
+    "radius": 3,
+    "angle": 90
+   },
+   "expect": {
+    "data": {
+     "area": {
+      "exact": "9π/4"
+     },
+     "arcLength": {
+      "exact": "3π/2"
+     }
+    }
+   },
+   "source": "θ/360 πr²"
+  },
+  {
+   "id": "n-trapezoid",
+   "kind": "normal",
+   "title": "a trapezoid",
+   "args": {
+    "shape": "trapezoid",
+    "a": 3,
+    "b": 5,
+    "height": 2
+   },
+   "expect": {
+    "data": {
+     "area": {
+      "exact": "8"
+     }
+    }
+   },
+   "source": "½(a+b)h"
+  },
+  {
+   "id": "e-equilateral",
+   "kind": "edge",
+   "title": "an equilateral triangle by Heron",
+   "args": {
+    "shape": "triangle-sides",
+    "a": 1,
+    "b": 1,
+    "c": 1
+   },
+   "expect": {
+    "data": {
+     "area": {
+      "exact": "√3/4",
+      "value": 0.433012701892
+     }
+    }
+   },
+   "source": "√3/4 s²"
+  },
+  {
+   "id": "e-circumference",
+   "kind": "edge",
+   "title": "a circle from its circumference",
+   "args": {
+    "shape": "circle",
+    "circumference": 10
+   },
+   "expect": {
+    "data": {
+     "area": {
+      "exact": "25/π"
+     },
+     "radius": {
+      "exact": "5/π"
+     }
+    }
+   },
+   "source": "r = C/2π"
+  },
+  {
+   "id": "e-hexagon",
+   "kind": "edge",
+   "title": "a regular hexagon of side 2 is exactly 6√3",
+   "args": {
+    "shape": "regular-polygon",
+    "side": 2,
+    "sides": 6
+   },
+   "expect": {
+    "data": {
+     "area": {
+      "exact": "6√3",
+      "value": 10.3923048454
+     }
+    }
+   },
+   "source": "(3√3/2)s²; the description promises surds where it can"
+  },
+  {
+   "id": "e-rhombus",
+   "kind": "edge",
+   "title": "a rhombus with diagonals 6 and 8",
+   "args": {
+    "shape": "rhombus",
+    "a": 6,
+    "b": 8
+   },
+   "expect": {
+    "data": {
+     "area": {
+      "exact": "24"
+     }
+    }
+   },
+   "source": "d1·d2/2; side 5"
+  },
+  {
+   "id": "e-tenths-degenerate",
+   "kind": "edge",
+   "title": "sides 0.1, 0.2, 0.3 make no triangle",
+   "args": {
+    "shape": "triangle-sides",
+    "a": 0.1,
+    "b": 0.2,
+    "c": 0.3
+   },
+   "expect": {
+    "error": "no triangle"
+   },
+   "source": "0.1 + 0.2 = 0.3 exactly"
+  },
+  {
+   "id": "b-degenerate",
+   "kind": "breaking",
+   "title": "sides 1, 2, 3",
+   "args": {
+    "shape": "triangle-sides",
+    "a": 1,
+    "b": 2,
+    "c": 3
+   },
+   "expect": {
+    "error": "no triangle"
+   }
+  },
+  {
+   "id": "b-zero-radius",
+   "kind": "breaking",
+   "title": "radius 0",
+   "args": {
+    "shape": "circle",
+    "radius": 0
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-big-sector",
+   "kind": "breaking",
+   "title": "a 400° sector",
+   "args": {
+    "shape": "sector",
+    "radius": 1,
+    "angle": 400
+   },
+   "expect": {
+    "error": "at most 360"
+   }
+  },
+  {
+   "id": "b-ring",
+   "kind": "breaking",
+   "title": "inner radius equal to outer",
+   "args": {
+    "shape": "annulus",
+    "radius": 3,
+    "innerRadius": 3
+   },
+   "expect": {
+    "error": "smaller than"
+   }
+  }
+ ]
+}

@@ -1,0 +1,191 @@
+{
+ "tool": "pythagorean-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Hand-checked. Low: the steps write fractions without brackets (\"3/10² + 2/5²\" for (3/10)² + (2/5)²).",
+ "cases": [
+  {
+   "id": "n-3-4",
+   "kind": "normal",
+   "title": "legs 3 and 4",
+   "args": {
+    "a": "3",
+    "b": "4"
+   },
+   "expect": {
+    "data": {
+     "c": {
+      "exact": "5"
+     },
+     "area": {
+      "exact": "6"
+     },
+     "triple": true,
+     "angleA": 36.8698976458
+    }
+   },
+   "source": "Python math.degrees(math.atan(3/4))"
+  },
+  {
+   "id": "n-5-13",
+   "kind": "normal",
+   "title": "a leg from the hypotenuse",
+   "args": {
+    "a": "5",
+    "c": "13"
+   },
+   "expect": {
+    "data": {
+     "b": {
+      "exact": "12"
+     },
+     "perimeter": {
+      "exact": "30"
+     }
+    }
+   },
+   "source": "169 - 25 = 144"
+  },
+  {
+   "id": "n-1-1",
+   "kind": "normal",
+   "title": "legs 1 and 1",
+   "args": {
+    "a": "1",
+    "b": "1"
+   },
+   "expect": {
+    "data": {
+     "c": {
+      "exact": "√2"
+     },
+     "angleA": 45,
+     "perimeter": {
+      "exact": "2 + √2"
+     }
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-7-25",
+   "kind": "normal",
+   "title": "a from b and c",
+   "args": {
+    "b": "7",
+    "c": "25"
+   },
+   "expect": {
+    "data": {
+     "a": {
+      "exact": "24"
+     }
+    }
+   },
+   "source": "625 - 49 = 576"
+  },
+  {
+   "id": "e-tenths",
+   "kind": "edge",
+   "title": "legs 0.3 and 0.4",
+   "args": {
+    "a": "0.3",
+    "b": "0.4"
+   },
+   "expect": {
+    "data": {
+     "c": {
+      "exact": "1/2",
+      "value": 0.5
+     }
+    },
+    "exact": true
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-surd-leg",
+   "kind": "edge",
+   "title": "a leg √3",
+   "args": {
+    "a": "1",
+    "c": "2"
+   },
+   "expect": {
+    "data": {
+     "b": {
+      "exact": "√3"
+     },
+     "angleA": 30
+    }
+   },
+   "source": "30-60-90"
+  },
+  {
+   "id": "e-fractions",
+   "kind": "edge",
+   "title": "fraction legs",
+   "args": {
+    "a": "1/2",
+    "b": "1/3"
+   },
+   "expect": {
+    "data": {
+     "c": {
+      "exact": "√13/6"
+     }
+    }
+   },
+   "source": "√(1/4 + 1/9)"
+  },
+  {
+   "id": "b-equal",
+   "kind": "breaking",
+   "title": "hypotenuse equal to a leg",
+   "args": {
+    "a": "5",
+    "c": "5"
+   },
+   "expect": {
+    "error": "longer"
+   }
+  },
+  {
+   "id": "b-shorter",
+   "kind": "breaking",
+   "title": "hypotenuse shorter than a leg",
+   "args": {
+    "a": "6",
+    "c": "5"
+   },
+   "expect": {
+    "error": "longer"
+   }
+  },
+  {
+   "id": "b-three",
+   "kind": "breaking",
+   "title": "all three sides",
+   "args": {
+    "a": "3",
+    "b": "4",
+    "c": "5"
+   },
+   "expect": {
+    "error": "exactly two"
+   }
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "a zero side",
+   "args": {
+    "a": "0",
+    "b": "4"
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  }
+ ]
+}

@@ -1,0 +1,168 @@
+{
+ "tool": "distance-midpoint",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Hand-checked.",
+ "cases": [
+  {
+   "id": "n-2d",
+   "kind": "normal",
+   "title": "(1, 2) to (5, 8)",
+   "args": {
+    "a": "1, 2",
+    "b": "5, 8"
+   },
+   "expect": {
+    "data": {
+     "distance": {
+      "exact": "2√13",
+      "value": 7.21110255093
+     },
+     "midpoint": "(3, 5)",
+     "slope": "3/2"
+    }
+   },
+   "source": "√52 = 2√13"
+  },
+  {
+   "id": "n-3d",
+   "kind": "normal",
+   "title": "a 3D 3-4-5",
+   "args": {
+    "a": "1, 2, 3",
+    "b": "4, 6, 3"
+   },
+   "expect": {
+    "data": {
+     "distance": {
+      "exact": "5"
+     },
+     "midpoint": "(5/2, 4, 3)"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-brackets",
+   "kind": "normal",
+   "title": "brackets and decimals",
+   "args": {
+    "a": "(-3, 4.5)",
+    "b": "(3, -4.5)"
+   },
+   "expect": {
+    "data": {
+     "distance": {
+      "exact": "3√13"
+     },
+     "midpoint": "(0, 0)"
+    }
+   },
+   "source": "√117 = 3√13"
+  },
+  {
+   "id": "e-same",
+   "kind": "edge",
+   "title": "the same point",
+   "args": {
+    "a": "1, 1",
+    "b": "1, 1"
+   },
+   "expect": {
+    "data": {
+     "distance": {
+      "exact": "0"
+     }
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-tenths",
+   "kind": "edge",
+   "title": "tenths give an exact 1/2",
+   "args": {
+    "a": "0.1, 0.2",
+    "b": "0.4, 0.6"
+   },
+   "expect": {
+    "data": {
+     "distance": {
+      "exact": "1/2",
+      "value": 0.5
+     },
+     "midpoint": "(1/4, 2/5)"
+    },
+    "exact": true
+   },
+   "source": "hand: √(0.09 + 0.16)"
+  },
+  {
+   "id": "e-fractions",
+   "kind": "edge",
+   "title": "fractions",
+   "args": {
+    "a": "1/2, 0",
+    "b": "0, 1/3"
+   },
+   "expect": {
+    "data": {
+     "distance": {
+      "exact": "√13/6"
+     },
+     "midpoint": "(1/4, 1/6)"
+    }
+   },
+   "source": "√(1/4 + 1/9)"
+  },
+  {
+   "id": "e-beyond-2-53",
+   "kind": "edge",
+   "title": "coordinates past 2^53 stay exact",
+   "args": {
+    "a": "0, 0",
+    "b": "9007199254740993, 0"
+   },
+   "expect": {
+    "data": {
+     "distance": {
+      "exact": "9007199254740993"
+     }
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-mismatch",
+   "kind": "breaking",
+   "title": "2D against 3D",
+   "args": {
+    "a": "1, 2",
+    "b": "1, 2, 3"
+   },
+   "expect": {
+    "error": "same number of coordinates"
+   }
+  },
+  {
+   "id": "b-word",
+   "kind": "breaking",
+   "title": "a word for a coordinate",
+   "args": {
+    "a": "1, two",
+    "b": "3, 4"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-4d",
+   "kind": "breaking",
+   "title": "four coordinates",
+   "args": {
+    "a": "1, 2, 3, 4",
+    "b": "0, 0, 0, 0"
+   },
+   "outcome": "either"
+  }
+ ]
+}
