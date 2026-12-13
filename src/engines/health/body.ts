@@ -99,7 +99,7 @@ export const macros: Engine = {
       proteinGrams: roundTo(grams.protein, 1), carbGrams: roundTo(grams.carbs, 1), fatGrams: roundTo(grams.fat, 1),
       perMeal: `${roundTo(grams.protein / meals, 1)} g protein, ${roundTo(grams.carbs / meals, 1)} g carbs, ${roundTo(grams.fat / meals, 1)} g fat`,
       split: `${p}/${c}/${f}`,
-      note: `Grams from 4 kcal per gram of protein and carbohydrate and 9 per gram of fat (Atwater factors). ${outside.length ? `The ${outside.join(' and ')} share is outside the US Acceptable Macronutrient Distribution Ranges (protein 10–35%, carbs 45–65%, fat 20–35%). ` : ''}${NOT_ADVICE}`,
+      note: `Grams from 4 kcal per gram of protein and carbohydrate and 9 per gram of fat (Atwater factors). ${outside.length ? `The ${outside.length === 1 ? `${outside[0]} share is` : `${outside.slice(0, -1).join(', ')} and ${outside.at(-1)} shares are`} outside the US Acceptable Macronutrient Distribution Ranges (protein 10–35%, carbs 45–65%, fat 20–35%). ` : ''}${NOT_ADVICE}`,
     });
   },
 };

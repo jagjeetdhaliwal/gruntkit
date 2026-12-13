@@ -85,6 +85,10 @@ test('word search lists a word with no letters A to Z instead of dropping it', a
   await refuses('word-search-maker', { words: 'Αλφα\nБета' }, /Latin alphabet/);
 });
 
+test('macro note lists shares in plain English', async () => {
+  assert.match(await text('macro-calculator', { calories: 2000, split: 'custom', proteinPercent: 0, carbPercent: 100, fatPercent: 0 }), /The protein, carbohydrate and fat shares are outside/);
+});
+
 test('multiplication table refuses multipliers that overflow', async () => {
   await refuses('multiplication-table', { tables: '1000000', from: 1e308, to: 1e308 }, /1,000,000/);
   assert.match(await text('multiplication-table', { tables: '7', from: 1, to: 3 }), /7 × 3 = 21/);
