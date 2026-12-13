@@ -69,3 +69,17 @@ A JSON array, one entry for every page in the batch, written as you go (so a sto
 
 Severity: `bug` (wrong answer, broken control, error, crash, page stuck), `a11y` (keyboard, screen reader, contrast),
 `ux` (confusing, hard to find, layout), `copy` (wording, typos). One issue per problem; say where and how to see it.
+
+## Known site-wide issues (already reported: do not repeat per page)
+
+- Form labels are raw parameter names (fontSize, maxKb, caseSensitive); the Run button names the tool id.
+- Result lines give raw byte counts; re-saved PNGs grow larger.
+- The agent box repeats a huge result in full.
+- An empty input, or text with nothing to find, shows a blank result marked "Done" with no "nothing found" line.
+- Batch tools fail whole on one bad file, have no download-all ZIP, and can give two outputs the same name.
+- Colour names such as "navy" are refused.
+- Meta descriptions cut with "…", or ending "your files never leave your device" on text tools.
+- Phone menu focus; alias pages duplicated in search results.
+- Text boxes turn pasted CR LF into LF (an HTML rule), so CR LF can only arrive through Open file.
+
+Report anything specific to a page, and anything here that a page makes notably worse.

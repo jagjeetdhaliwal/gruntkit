@@ -1,0 +1,269 @@
+[
+ {
+  "page": "line-numbers",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; prose with blank line, pad zero, separator \") \", skipBlank; step 0; mode remove on \"No numbers here / 2024 was good / 3) item\"",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, mode \"remove\"",
+    "what": "Remove mode strips any leading number followed by a space, even when it is content: \"2024 was good\" becomes \"was good\" (data silently lost). A person stripping numbers from a pasted list with a line like \"3 eggs\" or a year at the start loses it.",
+    "suggestion": "Only strip a number followed by a separator character (. ) :) or only when the lines are numbered in sequence; or report how many lines were changed so the loss is visible."
+   }
+  ]
+ },
+ {
+  "page": "whitespace-visualizer",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (CR LF, cannot be typed in a text box); example 2 zero-width space; tabs, double spaces, no-break space, zero-width space, trailing tab; empty",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result count tiles",
+    "what": "Tiles are labelled \"lf\", \"crlf\", \"cr\" and \"other\": jargon a non-expert cannot read.",
+    "suggestion": "e.g. \"line breaks (LF)\", \"Windows line breaks (CR LF)\", \"old Mac line breaks (CR)\", \"other invisible characters\"."
+   },
+   {
+    "severity": "ux",
+    "where": "input box",
+    "what": "The tool advertises showing CR LF (Windows) line endings, but pasting text into the box always turns them into LF (HTML text boxes normalise line breaks), so the crlf count is always 0 for pasted text. Only Open file can show them. The first worked example cannot be reproduced on the page.",
+    "suggestion": "Add a hint under the box: \"To check Windows (CR LF) line endings, use Open file; pasted text loses them.\""
+   }
+  ]
+ },
+ {
+  "page": "lorem-ipsum",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (5 words); 3 paragraphs; count 0 (clear refusal); 100000 words (refused, limit 10000)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "options / result",
+    "what": "The text is the same on every run (seed defaults to 1), and the only way to get different filler is to change an unexplained \"seed\" number. There is no \"new text\" action.",
+    "suggestion": "Add a \"New text\" button that picks a random seed, or explain under seed: \"change this number for different text\"."
+   }
+  ]
+ },
+ {
+  "page": "markdown-to-html",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; menu with heading+emoji, ordered list, quote, GFM table, strikethrough, link, <script>, task list; \"<<<>>> &&& ** _\"",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Only the HTML source is shown; there is no rendered preview, so a person cannot see whether the Markdown came out as intended.",
+    "suggestion": "Add a Preview / Source toggle (sanitised output is already safe to render)."
+   },
+   {
+    "severity": "ux",
+    "where": "result, gfm on",
+    "what": "GFM task lists (\"- [ ] task\", \"- [x] done\") are output as literal \"[ ] task\" list items while the GitHub-style option is on; a GitHub README with checklists converts badly.",
+    "suggestion": "Render task list items as disabled checkboxes when gfm is on, or mention in the gfm hint that task lists are not supported."
+   }
+  ]
+ },
+ {
+  "page": "html-to-markdown",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; article with heading, emphasis, entities, ordered list, link with query, blockquote, pre/code, table, img; plain text; unclosed tags; literal * and _"
+ },
+ {
+  "page": "markdown-toc",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; guide with emoji heading, nested levels, heading in code fence, accented heading, duplicates; setext headings, inline formatting; no headings",
+  "note": "Same blank result on no matches as extract-emails (see there)."
+ },
+ {
+  "page": "markdown-link-extractor",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; links with title, image, mailto/https autolinks, reference link, bare URL, link in code; no links",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone, result",
+    "what": "Output is kind, URL and text separated by tabs. On a 390px screen the columns wrap into one jumble (e.g. \"link / https://docs.example.com/guide#intro / the docs / image ./img/diagram.png / Diagram\"), so you cannot tell where one link ends and the next begins.",
+    "suggestion": "Show the result as a small table (kind | URL | text) on the page and keep the tab-separated text for Copy."
+   }
+  ],
+  "note": "Same blank result on no matches as extract-emails (see there)."
+ },
+ {
+  "page": "text-analyzer",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; three-paragraph prose with accents, curly quotes, ellipsis, flag and face emoji",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The result is a plain list of raw keys: \"charactersNoSpaces: 199\", \"averageWordsPerSentence: 5.25\", \"readingSeconds: 13\", \"speakingSeconds: 20\". Other pages in this batch show the same kind of numbers as labelled tiles (e.g. \"8 lines\").",
+    "suggestion": "Show labelled tiles in plain words (\"Characters without spaces\", \"Reading time 13 s\") and format times like reading-time does (\"2 min 0 s\")."
+   }
+  ]
+ },
+ {
+  "page": "reading-time",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1 (400 words); 42-word prose; wordsPerMinute 0 and -5 (clear refusal)"
+ },
+ {
+  "page": "sentence-counter",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; prose with \"Dr.\", closing curly quotes, ellipsis, emoji; \"Pi is 3.14. Wow!!! Really?! Yes... ok\"",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "meta description",
+    "what": "The meta description is cut at the full stop inside \"e.g.\", so it ends mid-quote: …plus a final unterminated one. Abbreviations such as \"e.g. (unbalanced quote, no ellipsis, half a sentence). Different from the known \"…\" truncation: the shortener treats \"e.g.\" as a sentence end.",
+    "suggestion": "Write a dedicated meta description, or make the shortener not split at abbreviations like \"e.g.\"/\"i.e.\"."
+   }
+  ]
+ },
+ {
+  "page": "paragraph-counter",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; three-paragraph prose; paragraphs separated by whitespace-only and multiple blank lines"
+ },
+ {
+  "page": "text-cleaner",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; HTML with &nbsp;, curly quotes, zero-width space, blank-line runs, trailing spaces, duplicate lines with default steps",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "removeInvisible hint",
+    "what": "The hint is a wall of Unicode code points and script rules (\"U+200B-U+200D, U+2060, U+FEFF, U+00AD … zero-width joiner or non-joiner is kept where it joins … Indic, Arabic-script\"), the longest text in the form and unreadable to a non-expert.",
+    "suggestion": "\"Step 2: delete invisible characters (zero-width spaces, byte order marks, soft hyphens); characters needed by emoji and some scripts are kept.\" Move the code points to the Options section."
+   }
+  ]
+ },
+ {
+  "page": "remove-duplicate-lines",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; mixed list with accents, emoji, blank line, padded line; same with case-insensitive"
+ },
+ {
+  "page": "remove-empty-lines",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; lines with spaces/tabs only and trailing blank lines"
+ },
+ {
+  "page": "remove-extra-spaces",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; prose with space runs, tab runs and leading spaces"
+ },
+ {
+  "page": "trim-whitespace",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; accented lines with spaces, tabs and no-break spaces"
+ },
+ {
+  "page": "reverse-lines",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; three lines with emoji and trailing newline"
+ },
+ {
+  "page": "shuffle-lines",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; five names (different order each run)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description / h1 intro",
+    "what": "Intro reads \"(Fisher-Yates with a cryptographic random source)\": jargon in the first sentence a visitor sees.",
+    "suggestion": "\"Put the lines in a random order; every order is equally likely and the result differs each time.\" Keep the algorithm in the Options/agent text."
+   }
+  ]
+ },
+ {
+  "page": "sort-lines",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; mixed list (accents, emoji, blank, padded, item2/item10) alphabetical and natural; numeric with \"1,000\" and text",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, alphabetical and natural",
+    "what": "Words starting with an accented letter sort after Z: \"apple, Banana, banana, item2, item10, Zebra, ápple, Éclair\". For French/Spanish/German names this is wrong in everyday terms. The intro says \"alphabetically by code point\", which a non-expert will not read as a warning.",
+    "suggestion": "Compare with Intl.Collator (accent-aware alphabetical) by default, keep code-point order as an option; or at least say \"accented letters sort after Z\"."
+   },
+   {
+    "severity": "ux",
+    "where": "result, by numeric",
+    "what": "Numbers with thousands separators (\"1,000\") are treated as text and sent to the bottom after \"abc\".",
+    "suggestion": "Accept , as a thousands separator, or note in the hint that numbers must be written without separators."
+   }
+  ]
+ },
+ {
+  "page": "smart-quotes",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; dialogue with curly double/single quotes, apostrophes, em dash and prime marks (primes correctly left alone)"
+ },
+ {
+  "page": "strip-html-tags",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; full document with head/style/script, br, entities (named, numeric emoji), list; plain text with < and >"
+ },
+ {
+  "page": "extract-emails",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; IDN address, angle-bracketed, me@localhost, foo@bar, same address in two cases; text with no addresses",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, no matches",
+    "what": "Text with no email addresses (e.g. \"nothing here\") gives an empty result panel with a green \"Done\" and nothing else; it looks like the tool failed. Not the known empty-input case: the input is non-empty. The same happens on extract-urls, extract-hashtags, extract-mentions, markdown-link-extractor and markdown-toc.",
+    "suggestion": "Show \"No email addresses found\" (and a count such as \"2 found\" when there are matches) for the extractor tools."
+   },
+   {
+    "severity": "ux",
+    "where": "result, unique on",
+    "what": "With unique on (default), \"ADA@Example.COM\" and \"ada@example.com\" are both listed; for a mailing list these are the same address.",
+    "suggestion": "Compare domains (and, as an option, the whole address) case-insensitively when de-duplicating."
+   }
+  ]
+ },
+ {
+  "page": "extract-urls",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; URLs with query + trailing period, in parentheses, ftp, IDN with Japanese path, bare example.com, duplicate, Wikipedia URL ending in \")\", angle-bracketed",
+  "note": "Same blank result on no matches as extract-emails (see there)."
+ },
+ {
+  "page": "extract-hashtags",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; tags with umlauts, underscore, digits only (#2024, correctly skipped), #1st, case variants, Japanese, trailing period",
+  "note": "Same blank result on no matches as extract-emails (see there)."
+ },
+ {
+  "page": "extract-mentions",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; mentions with underscore, accented dotted name, email (correctly skipped), digits only, trailing period",
+  "note": "Same blank result on no matches as extract-emails (see there)."
+ }
+]

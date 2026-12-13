@@ -1,0 +1,398 @@
+[
+ {
+  "page": "pixel-sort-effect",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1600px Sonoma photo vertical (good glitch result, preview and .jpg download fine); transparent PNG to JPEG; text file as .jpg; empty file; low 300; low 200 > high 10",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result line",
+    "what": "When no pixel falls between low and high the result says 'Sorted 0 runs.' and hands back an unchanged image marked Done, with no hint why nothing happened.",
+    "suggestion": "When 0 runs are sorted, add a line such as 'No pixels fell between low and high; widen the limits (for example 0 and 255).'"
+   }
+  ]
+ },
+ {
+  "page": "chromatic-aberration",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1600px Sonoma photo (amount 4); 4000x3000 noisy JPEG at 30 (1.5 s); transparent PNG cut-out at 30; amount 500 and -3 (clear range refusal); text file as .jpg",
+  "note": "On a transparent cut-out the alpha channel is not shifted, so the outward red fringe falls on transparent pixels and is invisible; only the inside edge changes colour. Minor, expected for the formula."
+ },
+ {
+  "page": "image-dither",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1000x1500 portrait JPEG with default bw and with eink7 to PNG; palettes 'red', '#000000', '#000,#fff', '#zzzzzz,#ffffff', empty",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "format 'same' (default) with a JPEG input",
+    "what": "Dithering a JPEG with the defaults writes a JPEG: portrait.jpg (37 KB) became a 1,065,803-byte JPEG whose pixels hold 39 colours from compression noise, while the result says 'Dithered to 2 colours'. A 1-bit image for an e-ink screen or thermal printer is useless as a lossy JPEG, and 28x larger than the source.",
+    "suggestion": "For dithering, default the output to PNG (or make 'same' mean PNG when the input is JPEG), and/or warn that JPEG output smears the dither."
+   },
+   {
+    "severity": "ux",
+    "where": "result preview",
+    "what": "The preview shrinks the 1000x1500 result into ~170x260 with smoothing, so a dithered image looks like a smooth full-colour picture (the eink7 result even shows pinks and purples that are not in the palette). A person cannot see the dither pattern without downloading.",
+    "suggestion": "Show the preview at 1:1 in a scrollable box or with image-rendering: pixelated, or offer a click-to-zoom crop."
+   },
+   {
+    "severity": "copy",
+    "where": "palette refusal",
+    "what": "Palette 'red' is refused with 'Palette \"red\" needs at least two colours', which suggests adding a second colour rather than saying 'red' is not a recognised palette.",
+    "suggestion": "Say 'red is not a palette name; use bw, grey4, grey16, eink7 or hex colours joined by commas'."
+   }
+  ]
+ },
+ {
+  "page": "image-opacity",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1600px Sonoma JPEG at 30% (PNG out, alpha 77 checked); transparent cut-out PNG at 30% (transparent pixels stay 0, shape alpha 77); opacity 150 (clear refusal); opacity 0",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result preview, dark mode",
+    "what": "The preview sits on a plain dark panel with no checkerboard, so a 30%-opacity photo just looks darkened (and in light mode, washed out). A person cannot tell the result is actually see-through, which is the whole point of the tool. The same plain backdrop is used on Add Drop Shadow and Sticker Outline Maker, where it hides whether the margins are transparent.",
+    "suggestion": "Draw transparent results over a light/dark checkerboard in the preview for transparency-producing image tools."
+   }
+  ]
+ },
+ {
+  "page": "image-drop-shadow",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; transparent 600x400 cut-out at 20/20 blur 15 (good soft shadow, canvas grown, preview fine); 1600px JPEG (shadow round the rectangle, 4 s); offsetX 600 (clear refusal); colour #ff000080; blur 100 with offsets -500",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "blur near the maximum",
+    "what": "Blur 100 on a small 600x400 PNG took 20 s (the page frozen, 'Working\u2026'), against 1 s at blur 15; the blur cost grows with sigma. The known main-thread freeze is notably worse here because it happens on a small image with an in-range value.",
+    "suggestion": "Use a box-blur approximation (three passes) or a downscaled blur for large sigma so cost does not grow with blur, or run it in a worker."
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Photo Editor, Whiteboard, Favicon Set, Letter or Emoji Favicon and App Icon Sizes; none of the natural neighbours (Sticker Outline Maker, Remove Background, Change Image Opacity) appear. Sticker Outline Maker has the same unrelated list.",
+    "suggestion": "Relate the cut-out tools to each other (drop shadow, sticker, opacity, background remover)."
+   }
+  ]
+ },
+ {
+  "page": "sticker-maker",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; transparent cut-out with outline 20 (clean white outline and shadow, desktop and phone dark fine); 1600px opaque JPEG (helpful note: no transparent pixels, remove background first); outline 0 and 200; colour 'blue' (known)",
+  "note": "Outline 200 on a 600x400 image took 16 s with the page frozen (known main-thread issue). Related list is unrelated, noted on image-drop-shadow."
+ },
+ {
+  "page": "red-eye-removal",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 800x600 synthetic face (brown irises, red pupils, red shirt) with two pixel boxes, one percent box, whole-image box; regions 'hello', '270,250,60', off-image box, empty",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "default strength 150",
+    "what": "Brown irises inside the box are 'corrected' too: iris pixel (97,58,41) became (50,59,42), a dull green-grey, so a brown-eyed person's whole iris goes dark/olive, not only the red pupil. Brown is 1.9x the green-blue mean, above the 150% default. Red-eye pupils are typically far redder (2.5x+).",
+    "suggestion": "Raise the default threshold (around 200-250%) and/or also require saturation/high red share (e.g. r/(r+g+b) > 0.5), so browns and skin in the box are left alone."
+   },
+   {
+    "severity": "ux",
+    "where": "Regions field",
+    "what": "The person must type eye boxes as pixel coordinates, but the page never shows the photo or its size before running, and there is no way to draw a box on it. Finding '470,250,60,60' needs another program.",
+    "suggestion": "Show the chosen image and let the user drag boxes (or click each eye) to fill the Regions field; at least show the image size after choosing the file."
+   }
+  ]
+ },
+ {
+  "page": "polaroid-frame",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1000x1500 portrait with a 57-character caption (square crop); crop none with a 290-character caption; 1080x1920 PNG with emoji, accents and Japanese caption (all drawn well)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "long caption",
+    "what": "A long caption is shrunk onto one line until it fits the whole width: a 290-character caption came out about 7 px tall on a 1120 px wide print, unreadable, and running edge to edge past the side borders, while the 280 px bottom border stays mostly empty. Even the 57-character caption is drawn small.",
+    "suggestion": "Wrap onto two or three lines within the side margins before shrinking, keep a minimum size, and say in the result when the caption was shrunk."
+   }
+  ]
+ },
+ {
+  "page": "photo-date-stamp",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1000x1500 JPEG with EXIF DateTimeOriginal (read correctly, '24 6 15 at 45 px); JPEG with orientation 6 and only DateTime (rotated upright, date read); photo without EXIF (clear refusal); dates 2024-02-30, 15/06/2024, 1899-01-01; style dd.mm.yyyy",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "download",
+    "what": "The stamped JPEG has all its EXIF removed (checked with sips and PIL: no capture date, camera, GPS; DPI reset to 72). After stamping a batch of holiday photos and importing them, they lose the very date the tool printed and sort by import time in a photo library.",
+    "suggestion": "Copy the source EXIF (at least DateTimeOriginal, with Orientation reset to 1) into the output, or say in the result that metadata was removed."
+   },
+   {
+    "severity": "copy",
+    "where": "error with no EXIF date",
+    "what": "The refusal says 'give the date to print, such as date=2024-05-17'; 'date=' is command-line syntax, on the page the field is labelled Date.",
+    "suggestion": "'This photo has no EXIF date; type the date in the Date box, for example 2024-05-17.'"
+   }
+  ]
+ },
+ {
+  "page": "image-histogram",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1600px Display P3 JPEG (Sonoma wallpaper); 1000x750 sRGB PNG (numbers match PIL exactly); transparent PNG (transparent pixels left out, said so); text file as .jpg",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "clipping summary line",
+    "what": "On the Sonoma photo the table shows blue at 255 for 21.77% of pixels and red at 0 / 255 for 4.86% / 6.1%, yet the summary says 'No clipping: under 1% of pixels at pure black or pure white'. The verdict looks only at luma, so heavy single-channel clipping (blown skies, saturated colours) is reported as no clipping.",
+    "suggestion": "Base the verdict on every channel too, e.g. 'Blue is clipped at 255 in 21.8% of pixels; red at 0 in 4.9% and at 255 in 6.1%'."
+   },
+   {
+    "severity": "ux",
+    "where": "result table, desktop and phone",
+    "what": "The 8-column table is wider than the result panel, so 'at 0' and 'at 255' wrap onto a second line under each row ('luma 141.75 143 36 227 39.39' then '0% 0%' beneath), making the numbers hard to match to their columns.",
+    "suggestion": "Let the pre scroll sideways instead of wrapping, or render the stats as an HTML table."
+   },
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "A Display P3 photo (as from an iPhone) is converted to sRGB before counting, which is where the 21.77% blue clipping comes from (the file's own values clip in 1.04%: checked with PIL). Nothing says the counts are after conversion to sRGB.",
+    "suggestion": "Add a line such as 'Counted after converting the Display P3 profile to sRGB'."
+   }
+  ]
+ },
+ {
+  "page": "image-metadata",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; JPEG with Canon make/model, dates, GPS and 300 dpi (all read right); JPEG with orientation 6 (displayed size given); transparent PNG; 20 MB macOS Sonoma.heic; Display P3 JPEG; text file as .jpg; empty file",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "HEIC",
+    "what": "For /System/Library/Desktop Pictures/Sonoma.heic the result says 'ICC colour profile: none', but the file has a colr box of type 'prof' (an embedded ICC profile, Display P3 per sips). The same picture as JPEG correctly says 'present'.",
+    "suggestion": "Check the HEIF/AVIF colr box (type prof/rICC = ICC present; nclx = colour primaries) and report it."
+   },
+   {
+    "severity": "copy",
+    "where": "result, encoding details",
+    "what": "Some lines use raw field names while others are plain English: 'density', 'encoding', 'bitsPerSample', 'components', 'scans' for JPEG and 'bitDepth', 'colorType', 'interlaced: false' for PNG, next to 'Camera make' and 'EXIF orientation'.",
+    "suggestion": "Label them as words: 'Density: 300 x 300 dpi', 'Bits per sample', 'Colour channels: 3', 'Progressive scans', 'Bit depth', 'Colour type', 'Interlaced: no'."
+   }
+  ]
+ },
+ {
+  "page": "image-dimensions",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; JPEG with orientation 6 (gives the displayed 800 x 1200 too); 20 MB Sonoma.heic (instant, from header); 1000x1500 portrait; text file as .jpg (clear refusal)"
+ },
+ {
+  "page": "remove-metadata",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; JPEG with camera, dates, GPS and a comment (lossless: EXIF and comment removed, 300 dpi JFIF kept, pixels untouched); orientation-6 JPEG (orientation kept in minimal EXIF); reencode on the JPEG; 20 MB Sonoma.heic lossless and reencode; text file as .jpg",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "HEIC input",
+    "what": "An iPhone-style HEIC is refused by the lossless method with 'Set method to \"reencode\" to rebuild the file from its pixels instead'; following that advice gives 'HEIC is not decodable on this platform, or the file is damaged' in Chromium. The advice leads to a dead end, although the site does decode HEIC elsewhere (heic-to-png).",
+    "suggestion": "Use the site's HEIC decoder for reencode, or say up front that HEIC cannot be cleaned here and link HEIC to PNG/JPEG."
+   },
+   {
+    "severity": "copy",
+    "where": "text file renamed .jpg",
+    "what": "A non-image is refused with 'Lossless removal works on JPEG, PNG and WebP; fake.jpg is unknown format. Set method to \"reencode\"\u2026'. Reencode then fails too, and 'is unknown format' is ungrammatical.",
+    "suggestion": "For an unrecognised file say 'fake.jpg is not an image file (its contents are not JPEG, PNG or WebP)' and do not suggest reencode."
+   }
+  ]
+ },
+ {
+  "page": "image-metadata-editor",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; JPEG with EXIF: shift +1h, artist, '\u00a9 2024 Jane Doe', GPS 51.5007,-0.1246 (checked with PIL: DMS 51\u00b030'2.52\" N, 0\u00b07'28.56\" W, dates shifted, pixels unchanged); remove gps,camera; date 2024-13-45 25:00:00; shift 'tomorrow'; GPS 200,10; remove 'everything'; nothing set; date without time",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "refusals",
+    "what": "Two refusals name things by their internal ids: 'Nothing to change: give dateTaken, shift, artist, copyright, description, gps or remove' and 'To remove all metadata use remove-metadata'. On the page the fields are 'Date taken', 'GPS', 'Remove' and the other tool is 'Remove Metadata'.",
+    "suggestion": "Use the field labels ('fill in Date taken, Shift, Artist\u2026') and link the Remove Metadata page by name."
+   }
+  ],
+  "note": "The \u00a9 in Copyright is written as UTF-8 into an EXIF ASCII tag; PIL reads it back as '\u00c2\u00a9'. Most modern readers accept UTF-8 there, so not reported as a bug."
+ },
+ {
+  "page": "change-image-dpi",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; portrait JPEG with no JFIF to 300 (JFIF added; print size right); JPEG with EXIF 72 dpi to 300 (sips and PIL both read 300; EXIF XResolution updated too); transparent PNG; BMP; TIFF; text file as .jpg; dpi 0, 72.5, 100000",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "text file renamed .jpg",
+    "what": "A non-image named fake.jpg is refused with 'fake.jpg: DPI can be set in JPEG, PNG and BMP files', which reads as if a .jpg were not a JPEG. The person is not told the file is not an image at all.",
+    "suggestion": "Say 'fake.jpg is not a JPEG, PNG or BMP image (its contents were not recognised)'; for a real TIFF say 'TIFF is not supported here'."
+   }
+  ],
+  "note": "Downloads of reviewer files show type application/octet-stream; this seems to follow the empty type look.ts gives uploaded files (the worked example gives image/jpeg), so not reported."
+ },
+ {
+  "page": "image-filters",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1600px photo sepia (good preview and .jpg); transparent PNG with noir to JPEG; 4000x3000 noisy JPEG with vintage + blur 200 (3.6 s); defaults with nothing chosen (clear 'Nothing to do'); brightness 500; blur -1; text file and empty file"
+ },
+ {
+  "page": "image-redact",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1200x700 PNG with an email, card and phone number: two regions blurred, pixelated and solid (all unreadable, rest untouched); empty regions (whole image); a box overhanging the bottom-right edge; boxes off the image; 'a,b,c,d'; three values; strength 5000; negative width",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Regions",
+    "what": "A box that runs past the image edge (1100,600,500,500 on a 1200x700 image) is refused: 'does not fit inside the 1200x700 image'. Covering something in a corner naturally gives such a box, and Red-Eye Removal clips the same kind of box instead of refusing.",
+    "suggestion": "Clip regions to the image and only refuse those that miss it entirely (say how much was clipped)."
+   },
+   {
+    "severity": "ux",
+    "where": "Regions",
+    "what": "As on Red-Eye Removal, the areas to hide must be typed as pixel coordinates with no view of the image or its size beforehand and no way to draw them. For redacting a screenshot (the main use) a person has to measure in another program, and a box slightly off leaves part of the text showing.",
+    "suggestion": "Show the chosen image and let the person drag rectangles onto it to fill Regions."
+   }
+  ]
+ },
+ {
+  "page": "image-pixelate",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1600px photo with automatic block (25 px); 4000x3000 noisy JPEG with block 2000 (one flat colour per block, fine); transparent PNG block 40",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, Color field",
+    "what": "The page shows a Color field (#000000) whose own hint says 'Not used: pixelating fills nothing (the colour is for image-redact's solid method; accepted so shared calls work)'. A person sees a control that does nothing, and the hint names another tool by its id.",
+    "suggestion": "Hide parameters that a preset makes unused from the alias page form (keep them accepted for API calls)."
+   },
+   {
+    "severity": "copy",
+    "where": "Regions hint",
+    "what": "The Regions hint says 'Areas to hide \u2026 Empty means the whole image', carried over from the redaction tool; on a pixelation page the areas are to pixelate, not hide.",
+    "suggestion": "'Areas to pixelate \u2026 leave empty to pixelate the whole image'."
+   }
+  ],
+  "note": "The preview is downscaled with smoothing, so the blocks look blurry rather than square (same cause as noted on image-dither)."
+ },
+ {
+  "page": "image-split",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1600px photo into 1x3 (533/534/533 px tiles, previews and names r1-c1\u2026 fine); 50x50; rows 0; 10x10 image into 20 rows",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Rows and Columns hints",
+    "what": "The hints say rows 1-50 and columns 1-50, but 50 x 50 is refused with 'rows x columns must not exceed 400 tiles'; the 400-tile cap is stated nowhere on the form.",
+    "suggestion": "Add 'at most 400 tiles in all (for example 20 x 20)' to the hints."
+   }
+  ]
+ },
+ {
+  "page": "image-combine",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; portrait JPEG + square JPEG + transparent PNG horizontal, match smallest, gap 20, white (correct 1307x400); grid of 3 in 2 columns; 4000x3000 + 6016x6016 JPEGs side by side; one image only; a text file among images",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Format default with photo inputs",
+    "what": "Two JPEG photos (8.8 MB and 2.4 MB) combined side by side came out as a 62.4 MB PNG, because the output defaults to PNG whatever the inputs are. The file is too big to email or post, and nothing hints that JPEG would be a fraction of the size.",
+    "suggestion": "Default to JPEG when every input is a JPEG with no transparency (or offer 'same as inputs'), and mention the size in the result."
+   },
+   {
+    "severity": "ux",
+    "where": "Inputs",
+    "what": "Order matters ('Images to join, in order'), but after choosing files the form only says '3 files': it does not list them, and there is no way to reorder except re-picking them in a different order in the file dialog.",
+    "suggestion": "List the chosen files with thumbnails and let the person drag or move them up and down."
+   },
+   {
+    "severity": "copy",
+    "where": "description vs result",
+    "what": "The description promises 'returns the combined file and where each image was placed', but the result on the page shows only 'Combined 3 images (horizontal)' and the file; the placements exist only in Copy as JSON.",
+    "suggestion": "Print a short placement list in the result, or drop the claim from the description."
+   }
+  ]
+ },
+ {
+  "page": "screenshot-stitch-vertical",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; two 1080x1920 phone screenshots (1080x3840, correct order, direction and columns hidden by the preset); 1080 px and 800 px wide screenshots together",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "defaults: Match none, Background transparent",
+    "what": "Stitching screenshots of different widths (1080 and 800 px) leaves the narrower one centred with 140 px transparent strips each side; on most phones and chat apps transparency shows as black or white bars. For screenshots the person almost always wants equal widths.",
+    "suggestion": "On the stitch pages default Match to 'first' (or 'largest') and Background to white, keeping the general Combine Images defaults as they are."
+   }
+  ],
+  "note": "Same layout and result as image-combine; its Format-default and file-order issues apply here too."
+ },
+ {
+  "page": "screenshot-stitch-horizontal",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 1000x1500 portrait + 1600x1600 square photo (2600x1600 PNG of 2 MB from two JPEGs, transparent bands above and below the shorter one); one image only (clear refusal); phone dark layout fine",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "defaults",
+    "what": "A before-and-after pair of photos with slightly different heights gives transparent bands above and below the shorter one (Match none, Background transparent), and two JPEG photos come out as a 2 MB PNG.",
+    "suggestion": "Default Match to 'smallest' or 'first', Background to white and the format to JPEG when the inputs are JPEGs, on this preset page."
+   }
+  ]
+ },
+ {
+  "page": "image-collage-maker",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; 5 mixed photos (portrait, square, transparent PNG, phone screenshot, EXIF JPEG) at 4:5 (good balanced 2-over-3 layout, JPEG output, layout fine on desktop and phone dark); 6 photos auto; 9 with big-left; 10 photos and 1 photo (clear limits); a text file among them; gap and border 500 at 1080 (clear refusal); orientation-6 JPEG (shown upright)",
+  "note": "File order cannot be seen or changed after choosing (noted on image-combine)."
+ },
+ {
+  "page": "contact-sheet",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; 6 mixed images with a title containing an em dash, a 56-character file name (shortened with an ellipsis), a transparent PNG and an orientation-6 JPEG (upright); output checked; adding the macOS Sonoma.heic",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "HEIC inputs",
+    "what": "Adding one HEIC (the format iPhones save photos in) fails the whole sheet with 'sonoma.heic: cannot be read as an image here (HEIC is not decodable on this platform\u2026)' in Chromium, although the site decodes HEIC on its HEIC to PNG page. A contact sheet of phone photos is a main use. The same happens on Remove Metadata (reencode) and any other tool that decodes images.",
+    "suggestion": "Route HEIC inputs through the site's HEIC decoder in the shared image loader, or name the HEIC to PNG tool in the refusal."
+   }
+  ]
+ },
+ {
+  "page": "sprite-sheet-generator",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; five transparent icons (four 32 px, one 48 px, one name with a space) with padding 2 (positions and CSS right, 'trash can' becomes .sprite-trash-can); prefixes 'my sprites', '1x', empty; two files both named home.png (gets -2) plus an 800x600 image",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The CSS is only part of the result text, after the summary lines, so 'Copy result' copies the summary and file line along with the CSS, and there is no stylesheet to download next to sprites.png.",
+    "suggestion": "Offer a sprites.css download (or a 'Copy CSS' button) alongside the PNG."
+   }
+  ],
+  "note": "Mixed sizes use cells as big as the largest sprite (an 800x600 image makes every cell 800x600); stated in the description, so not reported."
+ }
+]

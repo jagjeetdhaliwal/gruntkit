@@ -1,0 +1,268 @@
+[
+ {
+  "page": "404",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "/no-such-tool, /json-formater (a typo of a real tool), /images/whatever at 1280 light and 390 light; note the local vite preview serves the app shell with status 200, production serves 404.html (noindex) via not_found_handling, so status and robots were not judged",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "404 page, after a typo such as /json-formater",
+    "what": "The page says only 'There is no tool called \"json-formater\". See every tool.' and the link goes to the home page. The obvious match (json-formatter / JSON Format) is not offered, though the site already has local fuzzy search.",
+    "suggestion": "Run the local search on the missing slug (hyphens to spaces) and list the top 3–5 matches as links under the message; keep 'See every tool' as a fallback."
+   }
+  ]
+ },
+ {
+  "page": "agents",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "desktop light, phone dark; clicked the Claude Code Copy button and read the clipboard (correct command; label flips to 'Copied' for 1.5 s); checked the code blocks scroll sideways on phone instead of overflowing",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "For agents, the six snippet Copy buttons",
+    "what": "All six buttons have the same accessible name, 'Copy' (the Tab order reads Copy → Copy → Copy …), so a screen-reader user cannot tell which command each copies. The 'Copied' confirmation is only a text swap, not announced.",
+    "suggestion": "In snippet() (web/src/pages.ts) set aria-label to 'Copy: <label>' (e.g. 'Copy: Claude Code'), and announce 'Copied' through a polite live region (or aria-live on the button)."
+   }
+  ]
+ },
+ {
+  "page": "audio-video",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target"
+ },
+ {
+  "page": "business",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target"
+ },
+ {
+  "page": "code",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target; also clicked a jump chip (#auth lands with the heading at the top), theme toggle (persists across reload), sidebar collapse (persists, icon rail has names) and the phone menu here"
+ },
+ {
+  "page": "data",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target"
+ },
+ {
+  "page": "design",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Design page meta description (153 chars)",
+    "what": "\"Colours, CSS effects, type scales, fonts and SVG. 56 free tools that run in your browser. Free, runs in your browser, your files never leave your device.\" says 'free … in your browser' twice: the generic suffix is appended to a description that already ends with the category's own version.",
+    "suggestion": "Skip the site suffix when the description already contains 'run in your browser' (same bug on files)."
+   }
+  ]
+ },
+ {
+  "page": "favourites",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "empty state; starred json-format and word-counter from their tool pages (button flips to 'In favourites'); reorder with arrows; remove; export (gruntkit-favourites.json, valid); import a text file; re-import the export; desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone (390px), the favourites list",
+    "what": "Each row squeezes name, tool id, arrows and Remove onto one line, so the name wraps to two lines and the monospace tool id is drawn over it (\"JSON json-format Format\", \"Word word-counter Counter\").",
+    "suggestion": "Below ~480px hide the tool id or put it on its own line under the name (as a grid row), and let the name take the free width."
+   },
+   {
+    "severity": "copy",
+    "where": "Import a file, with a file that is not an export",
+    "what": "The message is only \"That file is not valid JSON.\" It does not say what file is expected.",
+    "suggestion": "\"That file is not a Gruntkit favourites file. Choose the gruntkit-favourites.json you exported from this page.\""
+   }
+  ]
+ },
+ {
+  "page": "files",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Files page meta description (153 chars)",
+    "what": "\"Zip and unzip, inspect, compare and rename files. 45 free tools that run in your browser. Free, runs in your browser, your files never leave your device.\" repeats 'free … in your browser'.",
+    "suggestion": "Same fix as design: don't append the generic suffix to category descriptions."
+   }
+  ]
+ },
+ {
+  "page": "images",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "category pages, the two large feature cards under the jump chips",
+    "what": "The cards print the tool's full machine-facing description. Social: \"Fit an image to a social platform canvas chosen by name (instagram-post 1080×1080, instagram-portrait 1080×1350, … profile 400×400) … returns the image file.\" Numbers: Scientific Calculator \"returns the result as a double rounded to 15 significant digits\", Unit Converter \"returns \\\"value from = result to\\\"\". Images: Image Compress \"PNG output is a lossless re-encode that may not get smaller\". It reads as API docs, not a pitch.",
+    "suggestion": "Give feature cards a short human line (e.g. \"Resize a picture for Instagram, LinkedIn, X or YouTube in one go.\"), or use the first sentence only and drop parenthesised lists and 'returns …' clauses."
+   }
+  ]
+ },
+ {
+  "page": "index",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "desktop light/dark, phone light/dark; typed 'merge pdf' in the hero box (local matches) and pressed Enter (opens /merge-pdf); described a job ('make my photo smaller for email'); nonsense 'qwzxv'; Cmd+K then 'json' at both widths; recent and favourites panels empty and filled; category counts in sidebar and 'Browse by what you have' sum to 1323; theme toggle, sidebar collapse and phone menu (shared site chrome, recorded here)",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "phone (390px), the ☰ Menu drawer, every page",
+    "what": "After opening the menu, focus stays on the Menu button and the next Tab goes to the breadcrumb 'Home', the search button and the theme button behind the drawer, then into the page content; the drawer's links are never reached by Tab from the button (the drawer is an <aside> earlier in the DOM, not a dialog). Esc and tapping outside do close it.",
+    "suggestion": "On open, move focus to the drawer's first link, trap Tab inside it (or make it role=dialog aria-modal=true and inert the rest), and return focus to the Menu button on close."
+   },
+   {
+    "severity": "ux",
+    "where": "search (hero box and Cmd+K), results list",
+    "what": "Aliases are listed as separate tools beside the tool they point to: 'merge pdf' gives 'Merge PDF' (merge-pdf) and 'Merge PDFs' (pdf-merge) as rows 1 and 2; 'json' gives JSON Beautifier, JSON Format, JSON Formatter, JSON Minifier and JSON Minify, crowding out JSON Diff/Escape-like real choices. A person can't tell which one to pick.",
+    "suggestion": "Fold alias pages into their target in the result list (show the target once, perhaps with the alias name as matched text), or rank only one per target."
+   },
+   {
+    "severity": "ux",
+    "where": "phone (390px), Cmd+K / top search panel, last row",
+    "what": "The 'Describe it, and we'll find the tool' row shows only the right-hand note 'your words go to our search service, never your files'; the action label itself is squeezed out, so the row looks like a disclaimer, not a button. In the hero dropdown at 1280px the label is cut to 'Describe it, and we'l…'.",
+    "suggestion": "Let the label keep its width (flex-shrink:0 / min-width) and move the note to a second line on narrow widths."
+   },
+   {
+    "severity": "ux",
+    "where": "home hero search, a describe-style query when the search service is unreachable (here the local preview)",
+    "what": "'make my photo smaller for email' gives only 'Suggestions are unavailable right now.' and no tools, although local words like 'photo' and 'smaller' clearly point at image-compress.",
+    "suggestion": "When the service fails, fall back to the local ranker on the individual words and show its top matches under the message."
+   },
+   {
+    "severity": "ux",
+    "where": "home hero search, a query with no match ('qwzxv')",
+    "what": "The dropdown shows only the 'Describe it…' row, with no line saying nothing matched, so it looks like the list failed to load.",
+    "suggestion": "Add a 'No tool names match \"qwzxv\"' line above the describe row."
+   },
+   {
+    "severity": "copy",
+    "where": "search results, the category badge left of each result",
+    "what": "JSON tools (JSON Format, JSON Minify, JSON Diff) carry the badge 'CSV' (the Data category's short label) while JSON Escape carries '{ }'. 'CSV' beside a JSON tool reads as a wrong file type.",
+    "suggestion": "Use a neutral Data badge such as 'DAT', or show the category name instead of a file-type abbreviation."
+   }
+  ]
+ },
+ {
+  "page": "numbers",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "category pages, the two large feature cards under the jump chips",
+    "what": "The cards print the tool's full machine-facing description. Social: \"Fit an image to a social platform canvas chosen by name (instagram-post 1080×1080, instagram-portrait 1080×1350, … profile 400×400) … returns the image file.\" Numbers: Scientific Calculator \"returns the result as a double rounded to 15 significant digits\", Unit Converter \"returns \\\"value from = result to\\\"\". Images: Image Compress \"PNG output is a lossless re-encode that may not get smaller\". It reads as API docs, not a pitch.",
+    "suggestion": "Give feature cards a short human line (e.g. \"Resize a picture for Instagram, LinkedIn, X or YouTube in one go.\"), or use the first sentence only and drop parenthesised lists and 'returns …' clauses."
+   }
+  ]
+ },
+ {
+  "page": "pdf",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target"
+ },
+ {
+  "page": "recent",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "empty state (phone dark, desktop); opened word-counter, pdf-merge, json-format, merge-pdf, favourites, images, word-counter again: list shows the 4 tools once each, newest first, site pages excluded; same list on the home page panel; Remove (×) and Clear recent buttons have names"
+ },
+ {
+  "page": "security",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Security page, 'Most used' feature card vs the lists",
+    "what": "The feature card links to Password Generator (password-generator), but that tool is in none of the sections; the Passwords list has a different 'password-generate'. Someone scanning the list for the tool the home page calls 'Strong passwords' won't find it, and the '41 tools' total leaves it out.",
+    "suggestion": "List the featured tool in its section (as Images does with Photo Editor) or point the card at the listed tool; same on Text (Word Counter and Diff Checker cards are not in any section)."
+   }
+  ]
+ },
+ {
+  "page": "selftest",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "desktop light, phone dark; waited for the full run: '3100 passed, 0 failed, 23 skipped (1231 tools).' after about 33 s",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Self-test, while running and when done",
+    "what": "The only output is one line of counts ('1057 passed, 0 failed, 3 skipped…'). There is no total or progress bar during the ~30 s run, and when it ends the 23 skipped (and any failures) are not listed, so a reader can't see what was skipped or why.",
+    "suggestion": "Show 'n of 1231 tools' or a progress bar while running, and below the summary list failed and skipped examples with the tool link and reason (collapsed by default)."
+   },
+   {
+    "severity": "ux",
+    "where": "Self-test heading",
+    "what": "The lede sits directly under the h1 with no gap, unlike every other page (compare Your data, Favourites).",
+    "suggestion": "Use the shared page-head/intro markup so the spacing matches."
+   }
+  ]
+ },
+ {
+  "page": "social",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "category pages, the two large feature cards under the jump chips",
+    "what": "The cards print the tool's full machine-facing description. Social: \"Fit an image to a social platform canvas chosen by name (instagram-post 1080×1080, instagram-portrait 1080×1350, … profile 400×400) … returns the image file.\" Numbers: Scientific Calculator \"returns the result as a double rounded to 15 significant digits\", Unit Converter \"returns \\\"value from = result to\\\"\". Images: Image Compress \"PNG output is a lossless re-encode that may not get smaller\". It reads as API docs, not a pitch.",
+    "suggestion": "Give feature cards a short human line (e.g. \"Resize a picture for Instagram, LinkedIn, X or YouTube in one go.\"), or use the first sentence only and drop parenthesised lists and 'returns …' clauses."
+   }
+  ]
+ },
+ {
+  "page": "text",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "opened desktop light and phone dark; checked every section count against its tool links and the eyebrow total, every tool link resolves to a page, every jump chip has a target",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Text page, the two feature cards",
+    "what": "Word Counter and Diff Checker are featured at the top but appear in none of the 15 sections (the Count list has 'Words & characters' = text-stats instead), and the 130 total excludes them. It is unclear whether they differ from the listed tools.",
+    "suggestion": "Include the featured tools in their sections, or feature tools that are listed."
+   }
+  ]
+ },
+ {
+  "page": "your-data",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "fresh browser (all 'Not stored'); then opened two tools, starred one, toggled theme and collapsed the sidebar: sizes appear (21+28+98+35 = 182 bytes, matching the box); Erase all asks in place, focus goes to 'Keep it'; 'Yes, erase everything' empties localStorage and says so; desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Your data, 'Kept in this browser' table, right-hand column",
+    "what": "The places to manage each item ('Clear on the home page', 'Manage on the favourites page', 'Clear on the whiteboard', 'Forget calibration on the ruler') are plain text, not links, so there is nothing to click and nothing in the page's Tab order until Erase all.",
+    "suggestion": "Make them links to /, /favourites (or /recent, which also has Clear), the whiteboard and the ruler tools."
+   },
+   {
+    "severity": "ux",
+    "where": "Your data, 'Kept in this browser' table, desktop",
+    "what": "The size column ('Not stored' / '21 bytes') moves left on rows whose action text is longer (Favourites, Screen ruler), so the column is ragged.",
+    "suggestion": "Use a grid with fixed-width size and action columns."
+   }
+  ]
+ }
+]
