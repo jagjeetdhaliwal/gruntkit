@@ -64,6 +64,10 @@ test('the probe lets a word list hold the word "undefined", and still flags it e
   assert.match(oddOutput('undefined', null, {}) ?? '', /undefined/);
   assert.match(oddOutput('volume NaN cm³', null, {}) ?? '', /NaN/);
   assert.match(oddOutput('words\n2, undefined, 4', null, {}) ?? '', /undefined/);
+  // With a CSS unit stuck to it.
+  assert.match(oddOutput('linear-gradient(Infinitydeg, red)', null, {}) ?? '', /Infinity/);
+  assert.match(oddOutput('polygon(NaN% NaN%)', null, {}) ?? '', /NaN/);
+  assert.match(oddOutput('width: NaNpx', null, {}) ?? '', /NaN/);
 });
 
 test('an output folder that cannot be written is a clear refusal on the CLI and over MCP', { skip: process.getuid?.() === 0 && 'root can write anywhere' }, async () => {

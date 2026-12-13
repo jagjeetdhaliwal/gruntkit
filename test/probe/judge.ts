@@ -23,7 +23,8 @@ export interface Judged { verdict: Verdict; detail?: string; answered?: boolean 
 export const isUnexpected = (message: string, toolId: string): boolean => message.startsWith(`${toolId} failed unexpectedly: `);
 const UNEXPECTED = /^[a-z0-9-]+ failed unexpectedly: /;
 
-const ODD = /\bNaN\b|\bundefined\b|\[object Object\]|(?<![\w-])-?Infinity\b/;
+// NaN and Infinity are caught with a unit stuck to them too (NaN%, NaNpx, Infinitydeg), as CSS generators print them.
+const ODD = /(?<![\w-])NaN(?![a-z]{4})|\bundefined\b|\[object Object\]|(?<![\w-])-?Infinity(?![a-z]{4})/;
 const lines = (text: string, count = 3) => text.split('\n').slice(0, count).join(' | ').slice(0, 500);
 
 /** A refusal message that would confuse whoever reads it. */

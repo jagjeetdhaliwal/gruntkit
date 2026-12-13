@@ -85,7 +85,10 @@ Take one tool at a time.
    - **breaking** (2 or more): input meant to make it fail: malformed files, contradictory options,
      inputs designed to be slow (deep nesting, catastrophic regular expressions, zip bombs), huge
      values. Expect a clear refusal (`"expect": { "error": "..." }` or `"outcome": "refused"`), or
-     `"outcome": "either"` when both an answer and a refusal would be fine.
+     `"outcome": "either"` when both an answer and a refusal would be fine. An answer is still
+     marked suspicious when it prints NaN, Infinity, undefined or [object Object] that the input did
+     not hold, with or without a unit stuck to it (`NaN%`, `Infinitydeg`); only worked examples
+     (`examples` runs) are trusted to mean those words.
 4. **Run them**: `node scripts/probe.ts cases <tool>`.
 5. **Check every problem before you report it.** When a case fails, decide which is wrong: the
    tool, or your expectation. If your expectation was wrong, fix the case. If the tool is wrong,
@@ -112,7 +115,9 @@ pasting large data. Do not set `online` parameters to true.
   one item of a long list, use `contains` on the text instead.
 - **Round trips** (encrypt then decrypt, generate a key then use it): give the case a `then` (see
   `types.ts`). The first step's text (or first file, with `"from": "file"`) goes into the second
-  step's `into` argument, on the same tool or another one. Random outputs are best tested this way.
+  step's `into` argument, on the same tool or another one. A file going into a string or text
+  argument is passed as its text, read as UTF-8 (a generated .ics or .svg into a reader's `input`).
+  Random outputs are best tested this way.
 - **Shell on this laptop:**
   - `python3` has no Pillow; use `python3.12`.
   - Run exiftool as `perl /opt/homebrew/bin/exiftool`.
