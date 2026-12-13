@@ -16,6 +16,51 @@ export function cssPreview(css: string, html: string, options: { width?: number;
 
 export const escapeXml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/**
+ * A CSS string in double quotes (CSS Syntax 3): quote and backslash are escaped, control characters
+ * become hex escapes, and < and > become \3c and \3e so the CSS can be pasted into a <style> element
+ * without "</style>" closing it.
+ */
+export const cssString = (text: string): string =>
+  `"${text.replace(/[\\"]/g, (c) => `\\${c}`).replace(/[\0-\x1f\x7f<>]/g, (c) => (c === '\0' ? '\\fffd ' : `\\${c.charCodeAt(0).toString(16)} `))}"`;
+
+const hexEscape = (c: string): string => `\\${c.codePointAt(0)!.toString(16)} `;
+
+/**
+ * A value that stays inside its declaration: brackets and quotes that do not pair up, and any
+ * ; { } at the top level, become hex escapes (so "red; } body {" cannot close the rule), as do
+ * < and > (so "</style>" cannot close a style element) and line breaks. Valid values come back
+ * unchanged, apart from < and >, which no CSS value needs bare.
+ */
+export function cssValue(text: string): string {
+  const chars = [...text];
+  const escape = new Set<number>();
+  const stack: { char: string; at: number }[] = [];
+  const pairs: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i]!;
+    if (c === '\\') { if (i === chars.length - 1 || chars[i + 1] === '\n') escape.add(i); i++; continue; }
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < chars.length && chars[j] !== c && chars[j] !== '\n') j += chars[j] === '\\' ? 2 : 1;
+      if (chars[j] !== c) { escape.add(i); continue; }
+      i = j;
+      continue;
+    }
+    if (c === '/' && chars[i + 1] === '*') { escape.add(i); continue; }
+    if (c === '(' || c === '[' || c === '{') { stack.push({ char: c, at: i }); continue; }
+    if (c === ')' || c === ']' || c === '}') {
+      if (stack.length && stack[stack.length - 1]!.char === pairs[c]) stack.pop();
+      else escape.add(i);
+      continue;
+    }
+    if (c === ';' && !stack.some((s) => s.char === '(' || s.char === '[')) escape.add(i);
+  }
+  for (const open of stack) escape.add(open.at);
+  // Braces never belong in a declaration value, paired or not.
+  return chars.map((c, i) => (escape.has(i) || /[<>\n\r\f{}]/.test(c) ? hexEscape(c) : c)).join('');
+}
+
 /** A CSS length: a bare number is pixels; anything else must look like a length. */
 export function length(value: string | number, label: string): string {
   const text = String(value).trim();

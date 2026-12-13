@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { toBase64, utf8 } from '../convert/bytes.ts';
+import { isoDate } from '../iso-date.ts';
 
 // HTTP headers to do with authentication and policy: Basic credentials (RFC 7617), cookies
 // (RFC 6265 and its 6265bis update) and Content Security Policy (CSP Level 3).
@@ -70,6 +71,9 @@ export function cookieDate(text: string): Date | undefined {
 
 interface SetCookie { name: string; value: string; attributes: Record<string, string | boolean | number>; expires?: string; warnings: string[] }
 
+/** RFC 6265bis 5.6.1 and 5.6.2: the longest a cookie may live, 400 days, in seconds. */
+const MAX_AGE_CAP = 400 * 24 * 60 * 60;
+
 function parseSetCookie(line: string, now: Date): SetCookie {
   const [pair = '', ...rest] = line.split(';');
   const eq = pair.indexOf('=');
@@ -110,11 +114,19 @@ function parseSetCookie(line: string, now: Date): SetCookie {
   let expires: string | undefined;
   if (typeof attributes['Max-Age'] === 'number') {
     const age = attributes['Max-Age'] as number;
-    expires = age <= 0 ? 'now (the cookie is deleted)' : new Date(now.getTime() + age * 1000).toISOString();
+    // RFC 6265bis 5.6.2: browsers cap Max-Age at 400 days.
+    if (age > MAX_AGE_CAP) warnings.push(`Max-Age is over 400 days; browsers cap it at 400 days (${MAX_AGE_CAP} seconds)`);
+    expires = age <= 0 ? 'now (the cookie is deleted)' : isoDate(now.getTime() + Math.min(age, MAX_AGE_CAP) * 1000);
     if (attributes.Expires) warnings.push('both Max-Age and Expires are set; Max-Age wins');
   } else if (attributes.Expires) {
     expires = attributes.Expires as string;
-    if (new Date(expires) <= now) expires += ' (already past, so the cookie is deleted)';
+    const at = new Date(expires).getTime();
+    if (at <= now.getTime()) expires += ' (already past, so the cookie is deleted)';
+    else if (at > now.getTime() + MAX_AGE_CAP * 1000) {
+      // RFC 6265bis 5.6.1: an expiry more than 400 days ahead is brought back to 400 days.
+      expires = isoDate(now.getTime() + MAX_AGE_CAP * 1000);
+      warnings.push(`Expires is more than 400 days ahead; browsers cap it at 400 days, so the cookie lasts until ${expires}`);
+    }
   } else expires = 'end of the browser session';
   if (attributes.SameSite === 'None' && !attributes.Secure) warnings.push('SameSite=None without Secure is rejected by browsers');
   if (attributes.Partitioned && !attributes.Secure) warnings.push('Partitioned without Secure is rejected by browsers');
@@ -218,7 +230,7 @@ function audit(directives: Directive[], meta: boolean): string[] {
   const warnings: string[] = [];
   const get = (name: string) => directives.find((d) => d.name === name);
   for (const d of directives) {
-    if (DEPRECATED[d.name]) warnings.push(`${d.name} ${DEPRECATED[d.name]}`);
+    if (Object.hasOwn(DEPRECATED, d.name)) warnings.push(`${d.name} ${DEPRECATED[d.name]}`);
     else if (!FETCH.includes(d.name) && !OTHER.includes(d.name)) warnings.push(`${d.name} is not a CSP directive; browsers ignore it`);
     for (const source of d.sources) {
       if (KEYWORDS.includes(source.toLowerCase())) warnings.push(`${d.name}: ${source} needs single quotes ('${source}'); without them it means a host named "${source}"`);
@@ -269,8 +281,9 @@ export const csp: Engine = {
     let warnings: string[] = [];
     if (mode === 'parse') {
       let text = String(input).trim();
-      const meta = /<meta[^>]*content=["']([^"']*)["']/i.exec(text);
-      if (meta) text = meta[1]!.replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+      // The content attribute in either kind of quote (a policy's own keywords use single quotes) or none.
+      const meta = /<meta\b(?:[^>"']|"[^"]*"|'[^']*')*?\scontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(text);
+      if (meta) text = (meta[1] ?? meta[2] ?? meta[3]!).replace(/&#0*39;|&#x0*27;|&apos;/gi, "'").replace(/&quot;|&#0*34;|&#x0*22;/gi, '"').replace(/&amp;/g, '&');
       text = text.replace(/^content-security-policy(-report-only)?:\s*/i, '');
       if (!text) throw new ToolError('input is empty');
       const policies = text.split(',');

@@ -2,6 +2,7 @@ import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { num } from '../design/util.ts';
 import { escapeXml } from './preview.ts';
 import { maxOf, minOf } from '../extremes.ts';
+import { stripSvgScripts } from '../design/svg.ts';
 
 // SVG for the web: inline data URIs, <symbol> sprites and path data editing.
 
@@ -17,13 +18,20 @@ function svgRoot(text: string, label: string): { attrs: string; body: string } {
 }
 
 const attr = (attrs: string, name: string): string | undefined => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(attrs)?.slice(1).find((v) => v !== undefined);
+/** A raw attribute value (entities left as written) made safe to put back between double quotes. */
+const requote = (raw: string): string => raw.replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 // ------------------------------------------------------------------ data URI
 
-/** Percent-encode only what a data URI in CSS or HTML needs, keeping it readable and short. */
+/**
+ * Percent-encode only what a data URI in CSS or HTML needs, keeping it readable and short. Attribute
+ * values move from double to single quotes (an apostrophe inside becomes &apos;), so the URI fits in
+ * url("…") and src="…"; any other double quote, as in text, is percent-encoded rather than changed.
+ */
 export function svgDataUri(svg: string): string {
-  const text = svg.replace(/<!--[\s\S]*?-->/g, '').replace(/<\?xml[\s\S]*?\?>/g, '').replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ').trim().replace(/"/g, "'");
-  return `data:image/svg+xml,${text.replace(/[\r\n%#()<>?[\\\]^`{|}]/g, encodeURIComponent)}`;
+  const text = svg.replace(/<!--[\s\S]*?-->/g, '').replace(/<\?xml[\s\S]*?\?>/g, '').replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ').trim()
+    .replace(/<!\[CDATA\[[\s\S]*?\]\]>|<(?:[^>"']|"[^"]*"|'[^']*')*>/g, (tag) => (tag.startsWith('<![CDATA[') ? tag : tag.replace(/"([^"]*)"|'[^']*'/g, (quoted, inner: string | undefined) => (inner === undefined ? quoted : `'${inner.replace(/'/g, '&apos;')}'`))));
+  return `data:image/svg+xml,${text.replace(/[\r\n"%#()<>?[\\\]^`{|}]/g, encodeURIComponent)}`;
 }
 
 export const svgToDataUri: Engine = {
@@ -42,7 +50,8 @@ export const svgToDataUri: Engine = {
       ? `data:image/svg+xml;base64,${btoa(Array.from(new TextEncoder().encode(svg), (b) => String.fromCharCode(b)).join(''))}`
       : svgDataUri(svg);
     const css = `background-image: url("${uri}");`;
-    const html = `<img src="${uri.replace(/"/g, '&quot;')}" alt="">`;
+    // In an HTML attribute, & starts a character reference: escape it so &amp; in the SVG survives.
+    const html = `<img src="${uri.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" alt="">`;
     const text2 = output === 'uri' ? uri : output === 'css' ? css : output === 'html' ? html : `${uri}\n\n${css}\n\n${html}`;
     return { text: text2, data: { uri, css, html, length: uri.length, svgBytes: new TextEncoder().encode(text).length } };
   },
@@ -64,6 +73,7 @@ export const svgSprite: Engine = {
     const pre = String(prefix).trim();
     if (pre && !/^[A-Za-z_][\w-]*$/.test(pre)) throw new ToolError('prefix may use letters, digits, - and _, and must start with a letter');
     const used = new Set<string>();
+    let scriptsRemoved = 0;
     const symbols = files.map((file) => {
       const { attrs, body } = svgRoot(decode(file.bytes), file.name);
       let id = pre + file.name.replace(/\.svg$/i, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -75,24 +85,34 @@ export const svgSprite: Engine = {
       const viewBox = attr(attrs, 'viewBox') ?? (width && height ? `0 0 ${parseFloat(width)} ${parseFloat(height)}` : undefined);
       if (!viewBox) throw new ToolError(`${file.name} has no viewBox, width or height, so it cannot be scaled`);
       // Ids inside icons would clash once they share a document: prefix them.
-      let inner = body.replace(/<title>[\s\S]*?<\/title>/i, '').trim();
+      // The sprite is pasted into the page, so nothing in an icon may run script there.
+      const stripped = stripSvgScripts(body.replace(/<title>[\s\S]*?<\/title>/i, '').trim());
+      let inner = stripped.markup;
+      scriptsRemoved += stripped.removed;
       const ids = [...inner.matchAll(/\sid\s*=\s*"([^"]+)"/g)].map((m) => m[1]!);
       for (const old of ids) {
         const fresh = `${id}-${old}`;
         inner = inner.replaceAll(`id="${old}"`, `id="${fresh}"`).replaceAll(`url(#${old})`, `url(#${fresh})`).replaceAll(`href="#${old}"`, `href="#${fresh}"`);
       }
-      if (removeColors) inner = inner.replace(/\s(fill|stroke)\s*=\s*"(?!none|currentColor|url\()[^"]*"/gi, ' $1="currentColor"');
-      const fill = removeColors && !attr(attrs, 'fill') ? '' : attr(attrs, 'fill') ? ` fill="${attr(attrs, 'fill')}"` : '';
-      const title = /<title>([\s\S]*?)<\/title>/i.exec(body)?.[1]?.trim();
-      return { id, viewBox, markup: `  <symbol id="${id}" viewBox="${viewBox}"${fill}>${title ? `<title>${title}</title>` : ''}\n    ${inner.replace(/\n\s*/g, '\n    ')}\n  </symbol>` };
+      if (removeColors) {
+        inner = inner.replace(/\s(fill|stroke)\s*=\s*"(?!none|currentColor|url\()[^"]*"/gi, ' $1="currentColor"');
+        // A colour in a style attribute beats the presentation attribute, so it changes too.
+        inner = inner.replace(/(\sstyle\s*=\s*)("[^"]*"|'[^']*')/gi, (_, lead: string, quoted: string) =>
+          lead + quoted.replace(/(^["']|;)(\s*)(fill|stroke)(\s*:\s*)(?!none\b|currentColor\b|url\()[^;"']*/gi, '$1$2$3$4currentColor'));
+      }
+      const fill = removeColors && !attr(attrs, 'fill') ? '' : attr(attrs, 'fill') ? ` fill="${requote(attr(attrs, 'fill')!)}"` : '';
+      const rawTitle = /<title>([\s\S]*?)<\/title>/i.exec(body)?.[1]?.trim();
+      const title = rawTitle ? stripSvgScripts(rawTitle) : undefined;
+      if (title) scriptsRemoved += title.removed;
+      return { id, viewBox, markup: `  <symbol id="${id}" viewBox="${requote(viewBox)}"${fill}>${title ? `<title>${title.markup}</title>` : ''}\n    ${inner.replace(/\n\s*/g, '\n    ')}\n  </symbol>` };
     });
     const sprite = `<svg xmlns="http://www.w3.org/2000/svg" style="display: none">\n${symbols.map((s) => s.markup).join('\n')}\n</svg>\n`;
     const usage = symbols.map((s) => `<svg class="icon" aria-hidden="true"><use href="#${s.id}"></use></svg>`).join('\n');
     const external = `<svg class="icon" aria-hidden="true"><use href="sprite.svg#${symbols[0]!.id}"></use></svg>`;
     const css = '.icon { width: 1em; height: 1em; fill: currentColor; vertical-align: -0.125em; }';
     return {
-      text: `${symbols.length} symbol${symbols.length === 1 ? '' : 's'}: ${symbols.map((s) => s.id).join(', ')}\n\nPaste sprite.svg at the start of <body>, then use:\n${usage}\n\nOr keep it as a file on the same site:\n${external}\n\n${css}`,
-      data: { symbols: symbols.map(({ id, viewBox }) => ({ id, viewBox })), usage, css },
+      text: `${symbols.length} symbol${symbols.length === 1 ? '' : 's'}: ${symbols.map((s) => s.id).join(', ')}\n\n${scriptsRemoved ? `Removed ${scriptsRemoved} script element${scriptsRemoved === 1 ? '' : 's'} or attribute${scriptsRemoved === 1 ? '' : 's'} (event handlers, javascript: links) that would run in the page.\n\n` : ''}Paste sprite.svg at the start of <body>, then use:\n${usage}\n\nOr keep it as a file on the same site:\n${external}\n\n${css}`,
+      data: { symbols: symbols.map(({ id, viewBox }) => ({ id, viewBox })), usage, css, scriptsRemoved },
       files: [{ name: 'sprite.svg', type: 'image/svg+xml', bytes: new TextEncoder().encode(sprite) }],
     };
   },
