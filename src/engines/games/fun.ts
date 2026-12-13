@@ -2,6 +2,7 @@
 // and random dates. All take a seed so a draw can be repeated.
 import type { Engine } from '../../registry.ts';
 import { need, num } from '../calc/util.ts';
+import { utcMs } from '../convert/time-core.ts';
 import { randomSource } from '../design/util.ts';
 import { seedOf } from './puzzles.ts';
 
@@ -66,7 +67,8 @@ const DAY = 86_400_000;
 
 function parseDay(text: string, name: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text).trim());
-  const ms = m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : NaN;
+  // utcMs sets the year with setUTCFullYear: Date.UTC reads years 0 to 99 as 1900 to 1999.
+  const ms = m ? utcMs({ year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) }) : NaN;
   need(m && new Date(ms).toISOString().slice(0, 10) === text.trim(), `"${name}" must be a real date written YYYY-MM-DD`);
   return ms;
 }

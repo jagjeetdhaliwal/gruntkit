@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { assertRealDate } from '../iso-date.ts';
 import { wholeNumber } from './util.ts';
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -108,6 +109,7 @@ export const cron: Engine = {
     const description = `Runs ${time}, ${day}${month}. Times are in the scheduler's time zone.`;
 
     let start: number;
+    if (from !== '') assertRealDate(from, 'from');
     if (from === '') start = Date.now();
     else if (/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(from) && !Number.isNaN(Date.parse(from))) start = Date.parse(from);
     else throw new ToolError('from must be an ISO 8601 date (2025-01-31) or a date-time with Z or an offset (2025-01-31T09:00:00Z)');

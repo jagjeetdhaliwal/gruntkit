@@ -1,11 +1,14 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { impossibleDate } from '../iso-date.ts';
 import { bigOut, clean, gcdBig, money, need, nonNegative, num, optNum, out, parseNumber, plainDecimal, positive, scaleDecimals } from './util.ts';
+import { utcMs } from '../convert/time-core.ts';
 
 // Dates are calendar dates in UTC, held as [year, month (1-12), day].
 type Ymd = [number, number, number];
 
-const daysInMonth = (year: number, month: number): number => new Date(Date.UTC(year, month, 0)).getUTCDate();
-const toMs = ([y, m, d]: Ymd): number => Date.UTC(y, m - 1, d);
+// utcMs sets the year with setUTCFullYear: Date.UTC would read years 0 to 99 as 1900 to 1999.
+const daysInMonth = (year: number, month: number): number => new Date(utcMs({ year, month: month + 1, day: 0 })).getUTCDate();
+const toMs = ([y, m, d]: Ymd): number => utcMs({ year: y, month: m, day: d });
 const iso = ([y, m, d]: Ymd): string => `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
 function parseDate(text: string, name: string): Ymd {
@@ -18,7 +21,7 @@ function parseDate(text: string, name: string): Ymd {
     // A full timestamp: use the calendar date it falls on in UTC.
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(input)) fail();
     const ms = Date.parse(input);
-    if (Number.isNaN(ms)) fail();
+    if (Number.isNaN(ms) || impossibleDate(input)) fail();
     match = /^(\d{4})-(\d{2})-(\d{2})/.exec(new Date(ms).toISOString());
     if (!match) return fail();
   }

@@ -1,6 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { toBase64, utf8 } from '../convert/bytes.ts';
-import { isoDate } from '../iso-date.ts';
+import { isoDate, assertRealDate } from '../iso-date.ts';
 
 // HTTP headers to do with authentication and policy: Basic credentials (RFC 7617), cookies
 // (RFC 6265 and its 6265bis update) and Content Security Policy (CSP Level 3).
@@ -153,6 +153,7 @@ export const cookieParse: Engine = {
   },
   run({ input, kind, at }) {
     const atText = String(at).trim();
+    if (atText && !/^\d+$/.test(atText)) assertRealDate(atText, 'at');
     const now = !atText ? new Date() : /^\d+$/.test(atText) ? new Date(Number(atText) * 1000) : new Date(atText);
     if (Number.isNaN(now.getTime())) throw new ToolError(`at "${atText}" is not a date`);
     const rows = String(input).split(/\r\n|\r|\n/).map((l) => l.trim()).filter(Boolean);

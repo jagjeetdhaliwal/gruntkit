@@ -3,6 +3,7 @@
 import type { Engine } from '../../registry.ts';
 import { clean, need, num, out, positive, nonNegative, roundTo } from '../calc/util.ts';
 import { geodesicInverse } from '../geo/geodesic.ts';
+import { utcMs } from '../convert/time-core.ts';
 import { CITIES, COUNTRIES } from './geonames.ts';
 
 const KM_PER_MI = 1.609344;
@@ -27,13 +28,14 @@ export const speedEta: Engine = {
     need(m, `"${depart}" is not a time; write 09:00 or 2026-07-01 09:00`);
     const [, y, mo, d, hh, mm] = m;
     need(Number(hh) < 24 && Number(mm) < 60, `"${depart}" is not a real time of day`);
-    const start = Date.UTC(Number(y ?? 2000), Number(mo ?? 1) - 1, Number(d ?? 1), Number(hh), Number(mm));
+    const day0 = { year: Number(y ?? 2000), month: Number(mo ?? 1), day: Number(d ?? 1) };
+    const start = utcMs({ ...day0, hour: Number(hh), minute: Number(mm) });
     if (y) need(new Date(start).toISOString().slice(0, 10) === `${y}-${mo}-${d}`, `"${y}-${mo}-${d}" is not a real date`);
     const driveMinutes = (distance / speed) * 60;
     const total = Math.round(driveMinutes + breaks);
     const arrive = new Date(start + total * 60_000);
     need(Number.isFinite(arrive.getTime()) && arrive.getUTCFullYear() <= 9999, 'The trip is too long to give an arrival time; check the distance, speed and breaks');
-    const days = Math.floor((Date.UTC(arrive.getUTCFullYear(), arrive.getUTCMonth(), arrive.getUTCDate()) - Date.UTC(Number(y ?? 2000), Number(mo ?? 1) - 1, Number(d ?? 1))) / 86_400_000);
+    const days = Math.floor((utcMs({ year: arrive.getUTCFullYear(), month: arrive.getUTCMonth() + 1, day: arrive.getUTCDate() }) - utcMs(day0)) / 86_400_000);
     const hm = (minutes: number) => `${Math.floor(minutes / 60)} h ${two(minutes % 60)} min`;
     const clock = `${two(arrive.getUTCHours())}:${two(arrive.getUTCMinutes())}`;
     return out({

@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../registry.ts';
+import { impossibleDate } from './iso-date.ts';
 
 export const timestamp: Engine = {
   id: 'timestamp',
@@ -17,7 +18,12 @@ export const timestamp: Engine = {
       // Twelve or more digits can only sensibly be milliseconds.
       const n = Number(value);
       date = new Date(Math.abs(n) >= 1e11 ? n : n * 1000);
-    } else date = new Date(value);
+    } else {
+      // Date rolls 2024-02-30 over to 1 March without a word; a date that does not exist is refused.
+      const problem = impossibleDate(value);
+      if (problem) throw new ToolError(`Could not read "${input}" as a date: ${problem}`);
+      date = new Date(value);
+    }
     if (Number.isNaN(date.getTime())) throw new ToolError(`Could not read "${input}" as a date or timestamp`);
     const data = {
       iso: date.toISOString(),

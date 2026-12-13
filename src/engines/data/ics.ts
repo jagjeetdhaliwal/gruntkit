@@ -1,6 +1,7 @@
 // iCalendar (.ics, RFC 5545): reading events into a table or a readable list, and writing events
 // from a table or from a form. Times keep the zone the file gives them unless a zone is asked for.
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { assertRealDate } from '../iso-date.ts';
 import { canonicalZone, instantFromWall, wallInZone, utcMs, pad, DAY_MS, WEEKDAYS } from '../convert/time-core.ts';
 import { readTable, resolveDelimiter, stripBom, writeCsv } from './csv.ts';
 import { ianaForWindowsZone } from './windows-zones.ts';
@@ -435,6 +436,7 @@ function fold(line: string): string {
 }
 
 const stampOf = (iso: string): string => {
+  if (iso) assertRealDate(iso, '"stamp"');
   const ms = iso ? Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`) : Date.now();
   if (Number.isNaN(ms)) throw new ToolError(`"stamp" is not a date and time: ${iso}`);
   return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');

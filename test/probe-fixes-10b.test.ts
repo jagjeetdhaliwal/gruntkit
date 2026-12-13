@@ -5,6 +5,7 @@ import { getTool, runTool } from '../src/index.ts';
 import { nodePlatform } from '../src/node/platform.ts';
 import { parseYaml } from '../src/engines/data/yaml.ts';
 import { ruleMatches } from '../src/engines/site/files.ts';
+import { impossibleDate } from '../src/engines/iso-date.ts';
 
 const call = async (id: string, args: Record<string, unknown> = {}) => {
   const tool = getTool(id);
@@ -184,4 +185,35 @@ test('expected value reads a loss written -$5', async () => {
 test('roast times are rounded before they are split into hours and minutes', async () => {
   const out = await data('roast-time', { meat: 'beef', weight: 1.5, unit: 'kg', doneness: 'medium' });
   assert.doesNotMatch(JSON.stringify(out), /60 min/);
+});
+
+// ------------------------------------------------------------ dates
+
+test('dates that do not exist are found in every form Date would roll over', () => {
+  for (const text of ['2024-02-30', '2023-02-29T00:00:00Z', '2024-13-01', '2024-04-31', '2024-06-30T25:00', '30 Feb 2024', 'February 30, 2024', 'Tue, 31 Apr 2024 10:00:00 GMT', '02/30/2024']) {
+    assert.ok(impossibleDate(text), text);
+  }
+  for (const text of ['2024-02-29', '2024-06-30T24:00', '29 Feb 2024', 'Mar 31, 2024', '12/31/2024', 'now', '2024-01-01T23:59:59Z']) {
+    assert.equal(impossibleDate(text), undefined, text);
+  }
+});
+
+test('date parsers refuse impossible dates instead of rolling them over', async () => {
+  await refuses('timestamp-convert', { input: '2024-02-30' }, /Could not read/);
+  await refuses('timestamp-convert', { input: '2023-02-29T00:00:00Z' });
+  assert.match(await text('timestamp-convert', { input: '2024-02-29' }), /2024-02-29T00:00:00.000Z/);
+  await refuses('jwt-verify', { token: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.AAAA', key: 's', at: '2024-02-30' }, /not a real date/);
+  await refuses('toml-to-json', { input: 'd = 2024-02-30' }, /not a real date/);
+  await refuses('cron-helper', { input: '0 9 * * *', from: '2025-02-29' }, /not a real date/);
+});
+
+test('years 0001 to 0099 stay themselves', async () => {
+  const dates = await data('random-date', { from: '0050-03-01', to: '0050-03-01' });
+  assert.deepEqual(dates.dates, ['0050-03-01']);
+  const today = await data('todays-date', { date: '0001-01-01' });
+  assert.equal(today.us, '01/01/0001');
+  assert.equal(today.compact, '00010101');
+  assert.equal(today.weekday, 'Monday');
+  const eta = await data('speed-eta', { depart: '0050-06-01 09:00', distance: 100, speed: 50 });
+  assert.match(eta.arrival, /^0050-06-01 11:00/);
 });

@@ -4,6 +4,7 @@
 // explicit arithmetic; only text is drawn with the canvas.
 import type { Surface } from '../../platform.ts';
 import { ToolError } from '../../registry.ts';
+import { utcMs } from '../convert/time-core.ts';
 import { parseColor } from '../design/util.ts';
 import { inspect } from './formats.ts';
 import { checkSize, imageEngine, inRange, rasterOf, surfaceOf, wholeNumber, type Step } from './io.ts';
@@ -501,7 +502,7 @@ export function parseDay(text: string): [number, number, number] | undefined {
   const match = /^\s*(\d{4})[-:/.](\d{1,2})[-:/.](\d{1,2})(?:[ T].*)?$/.exec(text);
   if (!match) return undefined;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const check = new Date(Date.UTC(year, month - 1, day));
+  const check = new Date(utcMs({ year, month, day }));
   if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return undefined;
   return [year, month, day];
 }
