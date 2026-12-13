@@ -218,10 +218,18 @@ export const frequencySweep: WebApp = {
     const curve = select([['log', 'Logarithmic: equal time per octave'], ['linear', 'Linear: equal time per hertz']], 'log');
     const wave = select(WAVES, 'sine');
     const now = h('p', { className: 'wa-value', textContent: '— Hz', attrs: { 'aria-label': 'Current frequency' } });
+    // Refuse an empty or out-of-range box rather than play a hidden default.
+    const valid = (input: HTMLInputElement, name: string, min: number, max: number, unit: string): number | undefined => {
+      const value = Number(input.value);
+      if (input.value.trim() !== '' && Number.isFinite(value) && value >= min && value <= max) return value;
+      setStatus(status, `${name}: enter a number from ${min} to ${max} ${unit}.`, 'error');
+      return undefined;
+    };
     const toggle = playToggle(() => {
-      const f0 = readNumber(from, 20, 1, 22000);
-      const f1 = readNumber(to, 20000, 1, 22000);
-      const length = readNumber(seconds, 10, 0.5, 300);
+      const f0 = valid(from, 'From', 1, 22000, 'Hz');
+      const f1 = f0 === undefined ? undefined : valid(to, 'To', 1, 22000, 'Hz');
+      const length = f1 === undefined ? undefined : valid(seconds, 'Length', 0.5, 300, 'seconds');
+      if (f0 === undefined || f1 === undefined || length === undefined) return undefined;
       const logarithmic = curve.value === 'log';
       const { ctx, out } = rig.open();
       const begin = ctx.currentTime + 0.05;
@@ -243,7 +251,12 @@ export const frequencySweep: WebApp = {
         now.textContent = `${f < 100 ? f.toFixed(1) : Math.round(f)} Hz`;
       }, 60);
       let stopped = false;
-      osc.onended = () => { if (!stopped) toggle.halt('Sweep finished.'); };
+      osc.onended = () => {
+        if (stopped) return;
+        toggle.halt('Sweep finished.');
+        // The 60 ms clock stops before it reaches the end; show where the sweep ended.
+        now.textContent = `${f1 < 100 ? f1.toFixed(1) : Math.round(f1)} Hz`;
+      };
       return () => {
         stopped = true;
         stopClock();
@@ -251,9 +264,15 @@ export const frequencySweep: WebApp = {
       };
     }, status, 'Play sweep');
     scope.add(() => toggle.halt());
+    // A sweep is planned when it starts, so say that changes wait for the next one.
+    for (const control of [from, to, seconds, curve, wave]) {
+      control.addEventListener(control instanceof HTMLSelectElement ? 'change' : 'input', () => {
+        if (toggle.playing) setStatus(status, 'Playing. Changes apply to the next sweep.');
+      });
+    }
     root.append(
       row(toggle.el), now, status,
-      h('div', { className: 'wa-row end' }, field('From (Hz)', from), field('To (Hz)', to), field('Length (seconds)', seconds)),
+      h('div', { className: 'wa-row end' }, field('From (Hz)', from, '1 to 22000.'), field('To (Hz)', to, '1 to 22000.'), field('Length (seconds)', seconds, '0.5 to 300.')),
       h('div', { className: 'wa-cols' }, h('div', {}, field('Glide', curve), field('Waveform', wave)), rig.volumeControl()),
     );
     return scope.dispose;
@@ -277,11 +296,17 @@ export const binauralBeats: WebApp = {
     const read = () => {
       const base = readNumber(carrier, 200, 40, 1000);
       const diff = readNumber(beat, 10, 0.5, 40);
-      return [base - diff / 2, base + diff / 2] as const;
+      return [base - diff / 2, base + diff / 2, base, diff] as const;
+    };
+    // Say when a box's value is not the one being played (empty, or outside the range).
+    const unused = (input: HTMLInputElement, name: string, used: number, range: string) => {
+      if (input.value.trim() === '') return ` ${name} is empty: using ${used} Hz.`;
+      return Number(input.value) === used ? '' : ` ${name} must be ${range}: using ${used} Hz.`;
     };
     const apply = () => {
-      const [left, right] = read();
-      summary.textContent = `Left ear ${left.toFixed(2)} Hz, right ear ${right.toFixed(2)} Hz.`;
+      const [left, right, base, diff] = read();
+      summary.textContent = `Left ear ${left.toFixed(2)} Hz, right ear ${right.toFixed(2)} Hz.`
+        + unused(carrier, 'Centre tone', base, '40 to 1000 Hz') + unused(beat, 'Beat', diff, '0.5 to 40 Hz');
       if (pair && rig.ctx) {
         pair[0].frequency.setTargetAtTime(left, rig.ctx.currentTime, 0.02);
         pair[1].frequency.setTargetAtTime(right, rig.ctx.currentTime, 0.02);
@@ -311,7 +336,9 @@ export const binauralBeats: WebApp = {
     apply();
     root.append(
       row(toggle.el), status,
-      h('div', { className: 'wa-row end' }, field('Centre tone (Hz)', carrier), field('Beat (Hz)', beat)),
+      h('div', { className: 'wa-row end' },
+        field('Centre tone (Hz)', carrier, '40 to 1000. Low tones (100 to 250) are the most comfortable.'),
+        field('Beat (Hz)', beat, '0.5 to 40. Roughly: under 4 slow (delta), 4 to 8 theta, 8 to 13 alpha, 13 to 30 beta.')),
       summary, rig.volumeControl(),
       note('The beat exists only when each ear gets its own tone, so use headphones; through speakers the two tones mix in the air and you hear an ordinary wobble.'),
     );
@@ -374,32 +401,74 @@ export const dtmfGenerator: WebApp = {
     };
     scope.add(silence);
 
+    // Timers that light keys during a sequence; cleared with the sound.
+    const lights = new Set<number>();
+    const later = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => { lights.delete(id); fn(); }, ms);
+      lights.add(id);
+    };
+    const keyButtons = new Map<string, HTMLButtonElement>();
+    const light = (key: string, ms: number) => {
+      const b = keyButtons.get(key.toUpperCase());
+      if (!b) return;
+      b.classList.add('on');
+      later(() => b.classList.remove('on'), ms);
+    };
     const pad = h('div', { className: 'wa-pad', attrs: { role: 'group', 'aria-label': 'Keypad' } });
+    const press = (key: string) => {
+      const [low, high] = dtmfPair(key)!;
+      play(key, 0, 0.18);
+      light(key, 180);
+      setStatus(status, `${key}: ${low} Hz + ${high} Hz`);
+    };
     for (const key of DTMF_KEYS.join('')) {
       const [low, high] = dtmfPair(key)!;
       const label = key === '*' ? 'star' : key === '#' ? 'hash' : key;
-      const b = button(key, () => {
-        play(key, 0, 0.18);
-        setStatus(status, `${key}: ${low} Hz + ${high} Hz`);
-      });
+      const b = button(key, () => press(key));
       b.setAttribute('aria-label', `${label}, ${low} and ${high} hertz`);
+      keyButtons.set(key, b);
       pad.append(b);
     }
+    // Typing 0-9, *, # or A-D presses the keypad, except while typing in a box.
+    scope.on(document, 'keydown', (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      if (target?.closest('input, textarea, select, [contenteditable]')) return;
+      if (event.key.length !== 1 || !dtmfPair(event.key)) return;
+      event.preventDefault();
+      press(event.key.toUpperCase());
+    });
     const sequence = h('input', { type: 'text', value: '555 0123', spellcheck: false, autocomplete: 'off' });
     const toneMs = numberInput(120, 40, 1000);
     const gapMs = numberInput(80, 20, 1000);
-    const playSequence = button('Play sequence', () => {
+    const quiet = () => {
       silence();
+      for (const id of lights) clearTimeout(id);
+      lights.clear();
+      for (const b of keyButtons.values()) b.classList.remove('on');
+    };
+    scope.add(quiet);
+    const playSequence = button('Play sequence', () => {
+      quiet();
       const keys = [...sequence.value].filter((ch) => dtmfPair(ch));
       if (keys.length === 0) return setStatus(status, 'Nothing to play: use 0-9, *, # and A-D.', 'error');
       const tone = readNumber(toneMs, 120, 40, 1000) / 1000;
       const gap = readNumber(gapMs, 80, 20, 1000) / 1000;
       const { ctx } = rig.open();
       const begin = ctx.currentTime + 0.05;
-      keys.forEach((key, i) => play(key, begin + i * (tone + gap), tone));
+      const lead = (begin - ctx.currentTime) * 1000;
+      keys.forEach((key, i) => {
+        play(key, begin + i * (tone + gap), tone);
+        // Light each key as its tone sounds, then say when the last one has played.
+        later(() => light(key, tone * 1000), lead + i * (tone + gap) * 1000);
+      });
+      later(() => setStatus(status, `Done: played ${keys.length} tones.`), lead + (keys.length * (tone + gap) - gap) * 1000);
       setStatus(status, `Playing ${keys.length} tones: ${keys.join('').toUpperCase()}`);
     }, 'primary');
-    const stop = button('Stop', () => { silence(); setStatus(status, 'Stopped.'); });
+    sequence.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') { event.preventDefault(); playSequence.click(); }
+    });
+    const stop = button('Stop', () => { quiet(); setStatus(status, 'Stopped.'); });
     root.append(
       pad, status,
       field('Sequence', sequence, 'Digits, * and #, and the letters A to D. Anything else is skipped.'),

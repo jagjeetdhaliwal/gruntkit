@@ -70,6 +70,15 @@ export const graphingCalculator: WebApp = {
       else setStatus(status, drawn === 0 ? 'Type a function such as x^2 - 2 or sin(x).' : `${drawn} function${drawn === 1 ? '' : 's'} drawn.`, drawn ? 'ok' : '');
       showValues();
       draw();
+      remember();
+    }
+
+    // The functions and angle unit live in the address after #, so a reload or a shared link shows the same graph.
+    function remember() {
+      const params = new URLSearchParams();
+      for (const line of lines) if (line.input.value.trim()) params.append('y', line.input.value.trim());
+      if (degrees) params.set('angles', 'deg');
+      history.replaceState(history.state, '', `${location.pathname}${location.search}#${params.toString()}`);
     }
 
     function showValues() {
@@ -225,15 +234,26 @@ export const graphingCalculator: WebApp = {
     const resize = new ResizeObserver(() => draw());
     resize.observe(stage);
     scope.add(() => resize.disconnect());
+    // The canvas takes its colours from the theme when drawn, so draw again when the theme changes.
+    const themeWatch = new MutationObserver(() => draw());
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    scope.add(() => themeWatch.disconnect());
+    scope.on(matchMedia('(prefers-color-scheme: dark)'), 'change', () => draw());
 
     const addButton = button('Add function', () => { addLine(''); lines.at(-1)?.input.focus(); });
     angle.addEventListener('change', () => { degrees = angle.value === 'deg'; compileAll(); });
     atX.addEventListener('input', showValues);
     const save = button('Save PNG', () => canvas.toBlob((blob) => { if (blob) saveBlob(blob, 'graph.png'); }, 'image/png'));
 
-    const first = typeof preset.expression === 'string' ? preset.expression : 'x^2 - 2';
-    addLine(first);
-    addLine(first === 'x^2 - 2' ? 'sin(x)' : '');
+    const saved = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const savedLines = saved.getAll('y').map((text) => text.slice(0, 500)).slice(0, MAX_FUNCTIONS);
+    if (saved.get('angles') === 'deg') { angle.value = 'deg'; degrees = true; }
+    if (savedLines.length) for (const text of savedLines) addLine(text);
+    else {
+      const first = typeof preset.expression === 'string' ? preset.expression : 'x^2 - 2';
+      addLine(first);
+      addLine(first === 'x^2 - 2' ? 'sin(x)' : '');
+    }
     root.append(
       list,
       row(addButton, field('Angles', angle)),

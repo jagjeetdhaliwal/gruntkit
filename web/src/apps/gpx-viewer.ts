@@ -64,9 +64,30 @@ function svgMap(fc: FeatureCollection, stats: TrackStats): SVGSVGElement {
     dot.setAttribute('cy', String(cy));
     dot.setAttribute('r', String(width * 4));
     dot.setAttribute('fill', '#1c7ed6');
+    const name = typeof f.properties?.name === 'string' ? f.properties.name : '';
+    if (name) dot.append(Object.assign(document.createElementNS(ns, 'title'), { textContent: name }));
     svg.append(dot);
   }
   return svg;
+}
+
+/** "1 Jun 2026, 09:00 to 09:45 UTC": the track's times without the ISO T and Z (the date is given once if it is the same). */
+function timeSpan(start: string, end: string): string {
+  const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+  const hour = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const a = new Date(start), b = new Date(end);
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return `${start} to ${end}`;
+  const sameDay = day.format(a) === day.format(b);
+  return `${day.format(a)}, ${hour.format(a)} to ${sameDay ? '' : `${day.format(b)}, `}${hour.format(b)} UTC`;
+}
+
+/** The named waypoints: their names and where they are. */
+function waypoints(fc: FeatureCollection): { name: string; at: Position }[] {
+  return fc.features.flatMap((f) => {
+    if (f.geometry?.type !== 'Point') return [];
+    const name = typeof f.properties?.name === 'string' ? f.properties.name.trim() : '';
+    return [{ name: name || 'Waypoint', at: f.geometry.coordinates }];
+  });
 }
 
 type MapLibre = typeof import('maplibre-gl');
@@ -110,9 +131,13 @@ export const gpxViewer: WebApp = {
         ['Climb', stats.minEle === undefined ? 'no elevations in the file' : `${heightText(stats.gain, u)} up, ${heightText(stats.loss, u)} down`],
         ['Elevation', stats.minEle === undefined ? '-' : `${heightText(stats.minEle, u)} to ${heightText(stats.maxEle!, u)}`],
       ];
-      if (stats.seconds !== undefined) rows.push(['Time', `${durationText(stats.seconds)} (${stats.start} to ${stats.end})`]);
+      if (stats.seconds !== undefined) rows.push(['Time', `${durationText(stats.seconds)} (${stats.start && stats.end ? timeSpan(stats.start, stats.end) : 'times unknown'})`]);
       if (stats.bounds) rows.push(['Bounds', `${stats.bounds.south.toFixed(5)}, ${stats.bounds.west.toFixed(5)} to ${stats.bounds.north.toFixed(5)}, ${stats.bounds.east.toFixed(5)}`]);
-      if (stats.waypoints) rows.push(['Waypoints', String(stats.waypoints)]);
+      if (stats.waypoints) {
+        // Name each waypoint, as the map shows them only as dots.
+        const list = waypoints(current.fc).slice(0, 50).map((w) => `${w.name} (${w.at[1]!.toFixed(5)}, ${w.at[0]!.toFixed(5)})`);
+        rows.push(['Waypoints', `${stats.waypoints}: ${list.join('; ')}${stats.waypoints > 50 ? '; …' : ''}`]);
+      }
       facts.replaceChildren(h('div', { className: 'wa-table-wrap' }, h('table', { className: 'wa-table', attrs: { 'data-testid': 'gpx-facts' } }, h('tbody', {},
         ...rows.map(([k, v]) => h('tr', {}, h('th', { scope: 'row', textContent: k }), h('td', { textContent: v })))))));
       // The profile in the page's colours (the tool's own copy uses fixed light ones).
@@ -172,6 +197,16 @@ export const gpxViewer: WebApp = {
       const fit = map;
       fit.once('load', () => { fit.resize(); fit.fitBounds([[b.west, b.south], [b.east, b.north]], { padding: 40, maxZoom: 16, duration: 0 }); });
       map.addControl(new lib.maplibre.NavigationControl({ showCompass: false }));
+      // A waypoint's name in a popup when its dot is clicked or tapped.
+      const shown = map;
+      shown.on('click', 'track-points', (event) => {
+        const point = event.features?.[0];
+        if (point?.geometry.type !== 'Point') return;
+        const name = typeof point.properties?.name === 'string' && point.properties.name.trim() ? point.properties.name : 'Waypoint';
+        new lib.maplibre.Popup({ closeButton: true }).setLngLat(point.geometry.coordinates as [number, number]).setText(name).addTo(shown);
+      });
+      shown.on('mouseenter', 'track-points', () => { shown.getCanvas().style.cursor = 'pointer'; });
+      shown.on('mouseleave', 'track-points', () => { shown.getCanvas().style.cursor = ''; });
       map.addControl(new lib.maplibre.ScaleControl({ unit: units.value === 'imperial' ? 'imperial' : 'metric' }));
       mapBox.dataset.renderer = 'webgl';
       mapBox.dataset.basemap = ready ? 'yes' : 'no';

@@ -1,5 +1,5 @@
 /* Styles for the browser-only apps. Everything is scoped under .app and uses the site's variables. */
-.app input[type="url"], .app input[type="time"], .app input[type="password"] {
+.app input[type="url"], .app input[type="time"], .app input[type="password"], .app input[type="date"], .app input[type="datetime-local"] {
   width: 100%; font: 14px var(--mono); color: var(--text); background: var(--panel);
   border: 1px solid var(--line); padding: 9px 11px; border-radius: 0;
 }
@@ -32,13 +32,17 @@
 .wa-value { font: 700 22px var(--mono); font-variant-numeric: tabular-nums; }
 
 .wa-table-wrap { overflow: auto; max-height: 520px; border: 1px solid var(--line); background: var(--panel); margin: 0 0 14px; }
+.wa-table-wrap.full { max-height: none; }
 .wa-table { border-collapse: collapse; width: 100%; font: 13px/1.45 var(--mono); }
 .wa-table th, .wa-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 .wa-table thead th { position: sticky; top: 0; background: var(--bg); z-index: 1; white-space: nowrap; }
-.wa-table thead th button { border: 0; padding: 0; font: inherit; font-weight: 700; }
+.wa-table thead th button { border: 0; padding: 0; font: inherit; font-weight: 700; background: transparent; color: inherit; min-height: 0; width: 100%; justify-content: flex-start; gap: 0; }
+.wa-table thead th button .sortable { color: var(--dim); font-weight: 400; opacity: 0.7; }
 .wa-table thead th button:hover { color: var(--accent); }
 .wa-table tbody th { color: var(--dim); font-weight: 400; white-space: nowrap; }
 .wa-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Tables of names (not long codes): break between words only, and scroll sideways on a narrow screen instead. */
+.wa-table.words th, .wa-table.words td { overflow-wrap: normal; min-width: 7em; }
 .wa-table tr:last-child > * { border-bottom: 0; }
 
 .wa-pre { margin: 0 0 14px; padding: 14px; background: var(--panel); border: 1px solid var(--line); overflow: auto; max-height: 460px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -54,7 +58,8 @@
 
 /* Audio */
 .wa-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 64px)); gap: 6px; margin: 0 0 16px; }
-.wa-pad button { font-size: 20px; padding: 14px 0; text-align: center; }
+.wa-pad button { font-size: 20px; padding: 14px 0; text-align: center; justify-content: center; }
+.wa-pad button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .wa-pad button:active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .wa-beats { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
 .wa-beats li { width: 28px; height: 28px; border: 1px solid var(--line); background: var(--panel); }
@@ -88,6 +93,8 @@
 /* Playground */
 .wa-editor textarea { min-height: 200px; tab-size: 2; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 .wa-frame { display: block; width: 100%; height: 360px; border: 1px solid var(--line); background: #ffffff; margin: 0 0 14px; }
+/* A focused frame (keys now scroll or type inside it) needs a visible ring like any other control. */
+.wa-frame:focus-visible, .wa-frame:focus-within, .wa-frame:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wa-console { margin: 0 0 14px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); min-height: 90px; max-height: 300px; overflow: auto; font: 13px/1.5 var(--mono); list-style: none; }
 .wa-console li { white-space: pre-wrap; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); padding: 3px 0; }
 .wa-sql-tables { margin: 0 0 14px; padding: 0; list-style: none; font: 13px/1.5 var(--mono); }
@@ -111,7 +118,9 @@
 
 /* Chart */
 .wa-chart { border: 1px solid var(--line); background: var(--panel); margin: 0 0 14px; }
-.wa-chart svg { display: block; width: 100%; height: auto; }
+.wa-chart { overflow-x: auto; }
+/* On a phone the chart keeps a readable size and scrolls sideways rather than shrinking its labels to specks. */
+.wa-chart svg { display: block; width: 100%; min-width: 560px; height: auto; }
 
 /* Font pairing */
 .wa-specimen { border: 1px solid var(--line); background: var(--panel); padding: 28px; margin: 0 0 16px; overflow-wrap: anywhere; }
@@ -123,6 +132,9 @@
   .app *, .app *::before, .app *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 .wa-panel > :last-child { margin-bottom: 0; }
+
+/* Words for screen readers only, such as a state shown on screen by colour. */
+.wa-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The hidden attribute must win over display rules such as .wa-row { display: flex }. */
 .app [hidden] { display: none !important; }

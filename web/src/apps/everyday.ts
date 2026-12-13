@@ -268,6 +268,11 @@ export function parseCards(source: string): Card[] {
   });
 }
 
+/** Line numbers (from 1) of non-empty lines that parseCards cannot turn into a card. */
+function skippedLines(source: string): number[] {
+  return source.split(/\r\n|\r|\n/).flatMap((line, i) => (line.trim() && parseCards(line).length === 0 ? [i + 1] : []));
+}
+
 const SAMPLE = 'bonjour, hello\nmerci, thank you\nau revoir, goodbye\ns\'il vous plaît, please\noui, yes\nnon, no';
 
 function loadDeck(): Saved {
@@ -338,7 +343,15 @@ export const flashcards: WebApp = {
       at = 0; back = false;
       save();
       show();
+      // Say which lines did not become cards, rather than dropping them unseen.
+      const skipped = skippedLines(source.value);
+      if (skipped.length) {
+        const list = skipped.length > 8 ? `${skipped.slice(0, 8).join(', ')} …` : skipped.join(', ');
+        setStatus(status, `Made ${cards.length} card${cards.length === 1 ? '' : 's'}; skipped ${skipped.length} line${skipped.length === 1 ? '' : 's'} with no comma or tab, or an empty side (line${skipped.length === 1 ? '' : 's'} ${list}).`, 'error');
+      }
     };
+    // The text is kept as it is typed, so a reload does not lose cards not yet made into a deck.
+    scope.on(source, 'input', save);
 
     scope.on(card, 'click', flip);
     scope.on(reverse.input, 'change', () => { back = false; show(); });

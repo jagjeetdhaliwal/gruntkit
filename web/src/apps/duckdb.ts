@@ -55,8 +55,11 @@ export function openDuck(onStatus: (text: string) => void): Promise<Duck> {
 }
 
 /** A DuckDB value as text for a table cell: big integers in full, dates as ISO, bytes in hex. */
-export function cellText(value: unknown): string {
+export function cellText(value: unknown, type = ''): string {
   if (value === null || value === undefined) return '';
+  // Arrow hands DATE and TIMESTAMP cells over as milliseconds since 1970, so the column's type says what they are.
+  if (typeof value === 'number' && Number.isFinite(value) && /^Date/.test(type)) return new Date(value).toISOString().slice(0, 10);
+  if (typeof value === 'number' && Number.isFinite(value) && /^Timestamp/.test(type)) return new Date(value).toISOString().replace('T', ' ').replace(/(\.000)?Z$/, '');
   if (typeof value === 'bigint') return value.toString();
   if (value instanceof Date) return value.toISOString().replace('T00:00:00.000Z', '');
   if (value instanceof Uint8Array) return [...value].map((b) => b.toString(16).padStart(2, '0')).join('');

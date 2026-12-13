@@ -99,7 +99,7 @@ export const fontPairing: WebApp = {
         return h('tr', {}, h('th', { scope: 'row', textContent: label }), h('td', { textContent: stack.label }),
           h('td', { textContent: found ?? (stack.fonts.some((font) => GENERIC.has(font)) ? `this device's own ${stack.generic} font` : `none of them; the browser's default ${stack.generic} font is used`) }));
       };
-      resolved.replaceChildren(h('div', { className: 'wa-table-wrap' }, h('table', { className: 'wa-table' },
+      resolved.replaceChildren(h('div', { className: 'wa-table-wrap' }, h('table', { className: 'wa-table words' },
         h('thead', {}, h('tr', {}, h('th', { scope: 'col', textContent: 'Role' }), h('th', { scope: 'col', textContent: 'Stack' }), h('th', { scope: 'col', textContent: 'Font used on this device' }))),
         h('tbody', {}, describe('Heading', head), describe('Body', copy)))));
       cssText = [
@@ -129,7 +129,7 @@ export const fontPairing: WebApp = {
     root.append(
       h('div', { className: 'wa-row end' }, field('Heading font', heading), field('Body font', body)),
       row(suggest, swap), status, specimen,
-      h('div', { className: 'wa-row end' }, field('Body size (px)', base), field('Size steps', ratio), field('Heading weight', weight), field('Line height', leading)),
+      h('div', { className: 'wa-row end' }, field('Body size (px)', base, '12 to 28.'), field('Size steps', ratio), field('Heading weight', weight), field('Line height', leading, '1 to 2.2.')),
       resolved,
       h('h3', { textContent: 'CSS' }), css, row(copyButton(() => cssText, 'Copy CSS')),
       note('Each choice is a list of fonts that ship with macOS, Windows, Linux, iOS or Android; a device uses the first one it has, so the page looks slightly different on each. Nothing is fetched from a font service.'),

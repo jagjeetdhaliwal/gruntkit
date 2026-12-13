@@ -23,13 +23,15 @@
 .wa-gamepad h3 { margin: 0 0 4px; font-size: 16px; overflow-wrap: anywhere; }
 .wa-stick { margin: 0; text-align: center; font: 12px var(--mono); }
 .wa-stick-ring { position: relative; width: 120px; height: 120px; border: 2px solid var(--line); border-radius: 50%; margin: 0 auto 4px; }
+.wa-gamepad .wa-keys small { color: var(--dim); font-weight: 400; }
+.wa-gamepad .wa-keys li[data-value]:not([data-value=""])::after { content: " " attr(data-value); }
 .wa-stick-dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent); }
 
 .wa-breath { display: grid; place-items: center; height: 320px; margin: 12px 0; position: relative; }
 .wa-breath-circle { width: 260px; height: 260px; border-radius: 50%; background: var(--accent); opacity: 0.35; transition-property: transform; transition-timing-function: ease-in-out; transform: scale(0.4); }
 .wa-breath-circle[data-size="big"] { transform: scale(1); }
 .wa-breath-text { position: absolute; text-align: center; }
-.wa-breath-text .wa-phase { margin: 0; }
+.wa-breath-text .wa-phase { margin: 0; color: var(--text); font-size: 20px; }
 @media (prefers-reduced-motion: reduce) { .wa-breath-circle { transition: none; } }
 
 .wa-booth { position: relative; max-width: 720px; margin: 0 0 12px; background: #000; min-height: 120px; }

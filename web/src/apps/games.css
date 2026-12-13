@@ -13,10 +13,13 @@
 .app .wa-chess-face[data-state="running"] { outline: 3px solid var(--accent); }
 .app .wa-chess-face[data-state="flag"] { background: var(--bad, #b42318); color: #fff; }
 .wa-chess-name { font-weight: 600; color: var(--dim); }
+.app .wa-chess-face[data-state="flag"] .wa-chess-name { color: inherit; }
 .wa-chess-time { font: 700 clamp(36px, 8vw, 72px)/1 var(--mono); font-variant-numeric: tabular-nums; }
 
 .wa-bingo-now { min-height: 1.2em; }
 .wa-bingo-board { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 3px; margin: 12px 0; }
+.wa-bingo-board[data-balls="75"] { grid-template-columns: auto repeat(15, minmax(0, 1fr)); }
 .wa-bingo-board[data-balls="90"] { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.wa-bingo-letter { font: 700 13px var(--mono); padding: 4px 6px 4px 0; text-align: center; }
 .wa-bingo-cell { border: 1px solid var(--line); text-align: center; padding: 4px 0; font: 600 13px var(--mono); color: var(--dim); }
 .wa-bingo-cell[data-called="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }

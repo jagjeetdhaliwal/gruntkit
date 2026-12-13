@@ -84,8 +84,11 @@ export function rangeInput(value: number, min: number, max: number, step = 1): H
 /** Read a number field, falling back and clamping so a half-typed value never breaks the app. */
 export function readNumber(input: HTMLInputElement, fallback: number, min = -Infinity, max = Infinity): number {
   const value = Number(input.value);
-  if (input.value.trim() === '' || !Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, value));
+  const used = input.value.trim() === '' || !Number.isFinite(value) ? fallback : Math.min(max, Math.max(min, value));
+  // Show the number actually used (an empty box means the default, 0 may mean the least allowed), so nothing changes
+  // unseen. Not while the box is being typed in, where it would fight the typing.
+  if (used !== value && document.activeElement !== input) input.value = String(used);
+  return used;
 }
 
 export function select(options: readonly (string | readonly [value: string, label: string])[], value?: string): HTMLSelectElement {

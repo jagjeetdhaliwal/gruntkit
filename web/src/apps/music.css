@@ -27,8 +27,15 @@ output.wa-big { display: block; font-size: clamp(36px, 10vw, 72px); margin: 4px 
 .app .wa-drum-row button.beat { border-color: var(--dim); }
 .app .wa-drum-row button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
 .app .wa-drum-row button.now { outline: 2px solid var(--text); outline-offset: -2px; }
+/* On a phone the drum name goes above its row, so all 16 steps fit without scrolling sideways. */
+@media (max-width: 600px) {
+  .wa-drum-row { grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; }
+  .wa-drum-row span { grid-column: 1 / -1; }
+}
 
 .wa-answers button { min-width: 120px; }
+.wa-score-pair { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.wa-score-pair output.wa-mid { display: inline; }
 .wa-picks { display: flex; flex-wrap: wrap; gap: 10px 18px; border: 1px solid var(--line); padding: 10px 14px; margin: 0 0 14px; }
 .wa-picks legend { font: 13px var(--mono); color: var(--dim); padding: 0 4px; }
 .wa-picks label { display: flex; gap: 6px; align-items: center; }

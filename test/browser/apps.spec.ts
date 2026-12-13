@@ -34,7 +34,7 @@ test('csv-studio reads a file, sorts, filters, describes and exports it', async 
   await expect(page.getByText('2 of 2 rows shown (4 in total), 3 columns.')).toBeVisible();
 
   const csv = await download(page, () => page.getByRole('button', { name: 'Download CSV' }).click());
-  expect(csv.name).toBe('table.csv');
+  expect(csv.name).toBe('scores-filtered.csv');
   expect(csv.bytes.toString()).toBe('name;score;team\n"Dee; Jr";12;blue\nBob;10;blue');
   const json = await download(page, () => page.getByRole('button', { name: 'Download JSON' }).click());
   expect(JSON.parse(json.bytes.toString())).toEqual([{ name: 'Dee; Jr', score: '12', team: 'blue' }, { name: 'Bob', score: '10', team: 'blue' }]);
@@ -48,6 +48,12 @@ test('csv-studio reads a file, sorts, filters, describes and exports it', async 
   await page.getByLabel('Across (X)').selectOption({ label: 'team' });
   await page.getByLabel('Up (Y)').selectOption({ label: 'score' });
   await expect(page.locator('.wa-chart svg rect title')).toHaveText(['red: 10', 'blue: 22']);
+});
+
+test('csv-studio names the rows with an unusual number of fields', async ({ page }) => {
+  await openPage(page, '/csv-studio');
+  await page.getByLabel('CSV text').fill('a,b,c\n1,2,3\n4,5,6\n7,8,9\n1,2,3,4');
+  await expect(status(page)).toHaveText('4 rows, 4 columns, split on comma. 1 row (row 5) has 4 fields; the others have 3.');
 });
 
 test('pivot-table sums the sample, regroups on demand and saves CSV', async ({ page }) => {
@@ -589,9 +595,9 @@ test('image-color-picker reads the pixel that is clicked on the picture', async 
   // The left half of the sample is rgb(220, 30, 30), the right half rgb(30, 30, 220).
   await picture.click({ position: { x: (5.5 * width!) / 40, y: (5.5 * height!) / 20 } });
   // Browsers round the click point to whole screen pixels, so the row can be one either side.
-  await expect(page.getByLabel('x', { exact: true })).toHaveValue('5');
-  await expect(page.getByLabel('y', { exact: true })).toHaveValue(/^[456]$/);
-  const row = await page.getByLabel('y', { exact: true }).inputValue();
+  await expect(page.getByLabel('X', { exact: true })).toHaveValue('5');
+  await expect(page.getByLabel('Y', { exact: true })).toHaveValue(/^[456]$/);
+  const row = await page.getByLabel('Y', { exact: true }).inputValue();
   await expect(page.getByLabel('Output')).toContainText(`Pixel (5, ${row}) of 40x20:\nhex: #dc1e1e\nrgb: rgb(220, 30, 30)\nhsl: hsl(0, 76%, 49%)`);
   await picture.click({ position: { x: (35.5 * width!) / 40, y: (10.5 * height!) / 20 } });
   await expect(page.getByLabel('Output')).toContainText(/Pixel \(35, (9|10|11)\) of 40x20:\nhex: #1e1edc/);
@@ -1198,6 +1204,7 @@ test('flashcards turn over, mark known cards and remember them after a reload', 
   await openPage(page, '/flashcards');
   await page.getByLabel(/^Cards, one per line/).fill('cat, a small animal\ndog, a loyal animal, often\nno separator here');
   await page.getByRole('button', { name: 'Make deck' }).click();
+  await expect(status(page)).toHaveText('Made 2 cards; skipped 1 line with no comma or tab, or an empty side (line 3).');
   const card = page.locator('.fc-card');
   await expect(card).toHaveText('cat');
   await card.click();
@@ -1249,6 +1256,17 @@ test('alarm-clock rings at its time, snoozes and stops', async ({ page }) => {
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(status(page)).toHaveText('Alarm off.');
   await expect(page).toHaveTitle('Alarm Clock · Gruntkit');
+});
+
+test('alarm-clock refuses an empty or out-of-range number of minutes', async ({ page }) => {
+  await openPage(page, '/alarm-clock');
+  await page.getByLabel('Or ring in (minutes)').fill('');
+  await page.getByRole('button', { name: 'Set', exact: true }).click();
+  await expect(status(page)).toHaveText('Enter minutes from 1 to 1440.');
+  await page.getByLabel('Or ring in (minutes)').fill('0');
+  await page.getByRole('button', { name: 'Set', exact: true }).click();
+  await expect(status(page)).toHaveText('Enter minutes from 1 to 1440.');
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
 });
 
 test('interval-timer runs work and rest rounds to the end', async ({ page }) => {
@@ -1307,6 +1325,12 @@ test('event-countdown reads the event from the link and keeps the link up to dat
   await expect(page).toHaveURL(/\/event-countdown#t=2026-03-02T10%3A00&z=UTC&n=Big%20launch$/);
   await page.clock.fastForward(86_400_000);
   await expect(status(page)).toHaveText('Big launch is here.');
+  // Long past, the date is said to have passed rather than to be happening now.
+  await page.getByLabel('Date').fill('2026-02-20');
+  await expect(status(page)).toHaveText('Big launch was 10 days ago. Check the date if that is not right.');
+  // An error clears the old event's details.
+  await page.getByLabel('Time zone').fill('Mars/Base');
+  await expect(page.locator('.app .wa-note').first()).toHaveText('');
 });
 
 test('sunrise-sunset takes a city, or the visitor\'s location after a button press', async ({ page, context, browserName }) => {
@@ -1400,6 +1424,17 @@ test('bingo-caller calls every number once and marks the board', async ({ page }
   await expect(status(page)).toHaveText('5 of 75 called.');
   await expect(page.locator('.wa-bingo-cell[data-called="true"]')).toHaveCount(5);
   await expect(page.locator('.wa-bingo-now')).toHaveText(/^[BINGO] \d{1,2}$/);
+  // Called numbers are named as called, for screen readers too.
+  await expect(page.getByRole('listitem', { name: /, called$/ })).toHaveCount(5);
+  // A reload keeps the game in play.
+  await page.reload();
+  await expect(status(page)).toHaveText('5 of 75 called (game restored).');
+  // Changing the game asks first; saying no keeps the board.
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await page.getByLabel('Game').selectOption('90');
+  await expect(page.getByLabel('Game')).toHaveValue('75');
+  await expect(page.locator('.wa-bingo-cell[data-called="true"]')).toHaveCount(5);
+  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByLabel('Game').selectOption('90');
   await expect(status(page)).toHaveText('0 of 90 called.');
   for (let i = 0; i < 90; i++) await next.click();
@@ -1550,7 +1585,7 @@ test('comic-reader opens a CBR (RAR) comic with libarchive', async ({ page }) =>
   expect((await wasm).ok()).toBe(true);
   await expect(page.getByRole('region', { name: 'Comic page' }).getByRole('img', { name: 'p1.png' })).toBeVisible();
   await page.getByLabel('Comic file').setInputFiles({ name: 'bad.cbr', mimeType: 'application/vnd.comicbook-rar', buffer: Buffer.from('Rar!\x1a\x07\x00broken') });
-  await expect(status(page)).toHaveText(/^bad\.cbr: bad\.cbr .*(damaged|could not be read)/);
+  await expect(status(page)).toHaveText(/^bad\.cbr\b.*(damaged|could not be read)/);
 });
 
 test('the RAR, 7-Zip and PGP examples pass in the browser, each library loaded on its own', async ({ page }) => {
@@ -1628,7 +1663,8 @@ test('gpx-viewer draws a track with its facts and profile, asking no other site,
   await expect(cell(page, 'Distance')).toHaveText('2.47 km');
   await expect(cell(page, 'Climb')).toHaveText('100 m up, 50 m down');
   await expect(cell(page, 'Elevation')).toHaveText('1000 m to 1100 m');
-  await expect(cell(page, 'Time')).toHaveText('45 min 00 s (2024-06-01T09:00:00Z to 2024-06-01T09:45:00Z)');
+  await expect(cell(page, 'Time')).toHaveText('45 min 00 s (1 Jun 2024, 09:00 to 09:45 UTC)');
+  await expect(cell(page, 'Waypoints')).toHaveText('1: Start (46.00000, 7.00000)');
   await expect(cell(page, 'Bounds')).toHaveText('46.00000, 7.00000 to 46.02000, 7.01000');
   await expect(page.locator('.app .wa-chart svg')).toHaveCount(1);
   const map = page.getByTestId('gpx-map');

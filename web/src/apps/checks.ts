@@ -216,6 +216,10 @@ export const mouseTest: WebApp = {
 
 // ----- gamepad -----
 
+/** Button names in the browser's standard layout (Xbox name / PlayStation name). */
+const STANDARD_BUTTONS = ['A / Cross', 'B / Circle', 'X / Square', 'Y / Triangle', 'LB / L1', 'RB / R1', 'LT / L2', 'RT / R2',
+  'Back / Share', 'Start / Options', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Home'];
+
 export const gamepadTester: WebApp = {
   ...gamepadTesterMeta,
   mount(root) {
@@ -229,34 +233,71 @@ export const gamepadTester: WebApp = {
     }
     let frame = 0;
     let seen = '';
-    const stick = (x: number, y: number, label: string) => {
+    // The panels are built once per set of controllers and then updated in place, so screen readers keep their
+    // place and the text can be selected; each frame only touches what changed.
+    type View = { update: (p: Gamepad) => void };
+    let views: View[] = [];
+    const stick = (label: string) => {
       const dot = h('span', { className: 'wa-stick-dot' });
-      dot.style.left = `${50 + x * 50}%`;
-      dot.style.top = `${50 + y * 50}%`;
-      const drift = Math.hypot(x, y);
-      return h('figure', { className: 'wa-stick' }, h('div', { className: 'wa-stick-ring', attrs: { role: 'img', 'aria-label': `${label}: x ${x.toFixed(3)}, y ${y.toFixed(3)}` } }, dot),
-        h('figcaption', { textContent: `${label} x ${x.toFixed(3)} y ${y.toFixed(3)}${drift > 0.05 && drift < 0.3 ? ' (drift?)' : ''}` }));
+      const ring = h('div', { className: 'wa-stick-ring', attrs: { role: 'img' } }, dot);
+      const caption = h('figcaption');
+      let last = '';
+      const el = h('figure', { className: 'wa-stick' }, ring, caption);
+      const update = (x: number, y: number) => {
+        const text = `${label} x ${x.toFixed(3)} y ${y.toFixed(3)}`;
+        if (text === last) return;
+        last = text;
+        dot.style.left = `${50 + x * 50}%`;
+        dot.style.top = `${50 + y * 50}%`;
+        const drift = Math.hypot(x, y);
+        ring.setAttribute('aria-label', `${label}: x ${x.toFixed(3)}, y ${y.toFixed(3)}`);
+        caption.textContent = `${text}${drift > 0.05 && drift < 0.3 ? ' (drift?)' : ''}`;
+      };
+      return { el, update };
+    };
+    const view = (p: Gamepad): { el: HTMLElement; view: View } => {
+      const sticks: ReturnType<typeof stick>[] = [];
+      for (let a = 0; a + 1 < p.axes.length; a += 2) sticks.push(stick(a === 0 ? 'Left stick' : a === 2 ? 'Right stick' : `Axes ${a}–${a + 1}`));
+      const keys = p.buttons.map((_, i) => {
+        const name = p.mapping === 'standard' ? STANDARD_BUTTONS[i] : undefined;
+        // Pressed shows as colour on screen and as hidden words for screen readers.
+        const state = h('span', { className: 'wa-sr' });
+        const li = h('li', { textContent: name ? `${name} ` : `${i}` }, name ? h('small', { textContent: String(i) }) : null, state);
+        return { li, state, last: '' };
+      });
+      const el = h('section', { className: 'wa-panel wa-gamepad', attrs: { 'aria-label': p.id } },
+        h('h3', { textContent: `${p.index + 1}. ${p.id}` }),
+        h('p', { className: 'wa-note', textContent: `Mapping: ${p.mapping || 'not standard'} · ${p.buttons.length} buttons · ${p.axes.length} axes` }),
+        h('div', { className: 'wa-row' }, ...sticks.map((s) => s.el)),
+        h('ul', { className: 'wa-keys' }, ...keys.map((k) => k.li)));
+      const update = (pad: Gamepad) => {
+        sticks.forEach((s, n) => s.update(pad.axes[n * 2] ?? 0, pad.axes[n * 2 + 1] ?? 0));
+        pad.buttons.forEach((b, i) => {
+          const key = keys[i];
+          if (!key) return;
+          const down = b.pressed || b.value > 0.05;
+          const partial = b.value > 0 && b.value < 1 ? ` ${Math.round(b.value * 100)}%` : '';
+          const now = `${down}${partial}`;
+          if (now === key.last) return;
+          key.last = now;
+          key.li.classList.toggle('down', down);
+          key.state.textContent = down ? ', pressed' : '';
+          key.li.dataset.value = partial.trim();
+        });
+      };
+      return { el, view: { update } };
     };
     const tick = () => {
       const list = [...navigator.getGamepads()].filter((p): p is Gamepad => p !== null);
-      const key = list.map((p) => `${p.index}:${p.id}`).join('|');
+      const key = list.map((p) => `${p.index}:${p.id}:${p.mapping}`).join('|');
       if (key !== seen) {
         seen = key;
         setStatus(status, list.length ? `${list.length} controller${list.length === 1 ? '' : 's'} connected.` : 'Connect a controller and press any button on it.', list.length ? 'ok' : '');
+        const built = list.map(view);
+        views = built.map((b) => b.view);
+        pads.replaceChildren(...built.map((b) => b.el));
       }
-      pads.replaceChildren(...list.map((p) => {
-        const sticks: HTMLElement[] = [];
-        for (let a = 0; a + 1 < p.axes.length; a += 2) sticks.push(stick(p.axes[a]!, p.axes[a + 1]!, a === 0 ? 'Left stick' : a === 2 ? 'Right stick' : `Axes ${a}–${a + 1}`));
-        return h('section', { className: 'wa-panel wa-gamepad', attrs: { 'aria-label': p.id } },
-          h('h3', { textContent: `${p.index + 1}. ${p.id}` }),
-          h('p', { className: 'wa-note', textContent: `Mapping: ${p.mapping || 'not standard'} · ${p.buttons.length} buttons · ${p.axes.length} axes` }),
-          h('div', { className: 'wa-row' }, ...sticks),
-          h('ul', { className: 'wa-keys' }, ...p.buttons.map((b, i) => {
-            const li = h('li', { textContent: `${i}${b.value > 0 && b.value < 1 ? ` ${Math.round(b.value * 100)}%` : ''}` });
-            if (b.pressed || b.value > 0.05) li.classList.add('down');
-            return li;
-          })));
-      }));
+      list.forEach((p, i) => views[i]?.update(p));
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -265,7 +306,9 @@ export const gamepadTester: WebApp = {
       const p = [...navigator.getGamepads()].find((g): g is Gamepad => g !== null);
       const actuator = (p as (Gamepad & { vibrationActuator?: { playEffect?: (type: string, params: object) => Promise<unknown> } }) | undefined)?.vibrationActuator;
       if (!actuator?.playEffect) return setStatus(status, 'No controller that can rumble was found here.', 'error');
-      void actuator.playEffect('dual-rumble', { duration: 600, strongMagnitude: 1, weakMagnitude: 1 });
+      actuator.playEffect('dual-rumble', { duration: 600, strongMagnitude: 1, weakMagnitude: 1 }).then(
+        () => setStatus(status, `Rumble sent to controller ${p!.index + 1} for 0.6 s. If it did not shake, its motors may not work.`, 'ok'),
+        () => setStatus(status, `Controller ${p!.index + 1} refused the rumble.`, 'error'));
     });
     root.append(status, pads, row(rumble),
       note('Browsers show a controller only after one of its buttons is pressed. A stick at rest should read close to 0; a value that stays above about 0.05 is drift.'));
@@ -335,6 +378,8 @@ export const breathingExercise: WebApp = {
       }, 1000);
     };
     const startButton = button('Start', start, 'primary');
+    // A new pace or length mid-session starts the session again with it, rather than being ignored until Stop.
+    for (const choice of [pattern, minutes]) choice.addEventListener('change', () => { if (running) { stop(); start(); } });
     scope.add(() => clearInterval(timer));
     circle.dataset.size = 'small';
     root.append(row(field('Pace', pattern), field('Length', minutes)), h('div', { className: 'wa-breath' }, circle, h('div', { className: 'wa-breath-text' }, phase, count)), status, row(startButton),

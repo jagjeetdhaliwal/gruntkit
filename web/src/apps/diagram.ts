@@ -167,6 +167,8 @@ export const diagramEditor: WebApp = {
     const stage = h('div', { className: 'wa-diagram', attrs: { role: 'img', 'aria-label': 'Diagram preview' } });
     const stageWrap = h('div', { className: 'wa-diagram-wrap' }, stage);
     const status = statusLine('Loading the diagram renderer…');
+    // Keep the line breaks of a syntax error, so its ^ points under the right place.
+    status.style.whiteSpace = 'pre-wrap';
     let mermaid: Mermaid | undefined;
     let current: SVGSVGElement | undefined;
     let pending = 0;
@@ -203,8 +205,10 @@ export const diagramEditor: WebApp = {
       } catch (error) {
         if (ticket !== renders || scope.done) return;
         // Keep the last good drawing on screen while the text is being fixed.
-        const message = (error instanceof Error ? error.message : String(error)).split('\n').slice(0, 4).join('\n');
-        setStatus(status, `Not drawn yet: ${message}`, 'error');
+        // Mermaid's list of expected tokens means nothing to most people: keep the line and the pointer, and say what to check.
+        const lines = (error instanceof Error ? error.message : String(error)).split('\n').filter((line) => !/^Expecting /.test(line)).slice(0, 3);
+        const parse = /parse error/i.test(lines[0] ?? '');
+        setStatus(status, `Not drawn yet: ${lines.join('\n')}${parse ? '\nCheck the brackets and arrows on that line or the line before it.' : ''}`, 'error');
       } finally {
         // Mermaid measures text in a temporary element; make sure none is left behind.
         document.getElementById(`dwa-mermaid-${ticket}`)?.remove();

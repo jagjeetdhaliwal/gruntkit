@@ -142,6 +142,12 @@ function playground(focus: Focus, meta: Pick<WebApp, 'id' | 'name' | 'descriptio
       root.append(note('Your code runs in a sandboxed frame that cannot reach this page, its storage or your cookies. It can still make network requests, and an endless loop can freeze the tab. Ctrl+Enter (or ⌘+Enter) in an editor runs the code.'));
       if (focus !== 'js') run();
       scope.add(() => { frame.srcdoc = ''; });
+      // Nothing typed here is kept, so ask before a reload or closing the tab throws away edited code.
+      scope.on(window, 'beforeunload', (event: BeforeUnloadEvent) => {
+        if (html.value === sample.html && css.value === sample.css && js.value === sample.js) return;
+        event.preventDefault();
+        event.returnValue = '';
+      });
       return scope.dispose;
     },
   };

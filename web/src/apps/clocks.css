@@ -5,3 +5,11 @@
 .wa-clock-face:fullscreen { display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--bg); border: 0; }
 .wa-clock-face:fullscreen .wa-clock-time { font-size: 22vw; }
 .wa-clock-face:fullscreen .wa-clock-date { font-size: 3.2vw; }
+.wa-clock-zone { font: 600 clamp(13px, 2vw, 20px) var(--mono); color: var(--dim); margin-top: 6px; }
+.wa-clock-zone:empty { display: none; }
+.wa-clock-face:fullscreen .wa-clock-zone { font-size: 2.4vw; }
+
+/* Alarm clock: a ringing alarm flashes the big clock and enlarges Stop and Snooze. */
+.wa-big[data-ringing] { color: var(--accent); animation: wa-ring 1s steps(2, jump-none) infinite; }
+@keyframes wa-ring { from { opacity: 1; } to { opacity: 0.35; } }
+.app button.wa-alarm-act { font-size: 18px; padding: 14px 26px; }

@@ -11,13 +11,14 @@ const SHOW_ROWS = 500;
 /** A result table of at most SHOW_ROWS rows, numbers right-aligned. */
 function tableOf(result: Table): HTMLElement {
   const names = result.schema.fields.map((f) => f.name);
-  const numeric = result.schema.fields.map((f) => /^(Int|Uint|Float|Decimal)/.test(String(f.type)));
+  const types = result.schema.fields.map((f) => String(f.type));
+  const numeric = types.map((type) => /^(Int|Uint|Float|Decimal)/.test(type));
   const rows = result.toArray().slice(0, SHOW_ROWS) as Record<string, unknown>[];
   return h('div', { className: 'wa-table-wrap', tabIndex: 0, attrs: { role: 'region', 'aria-label': 'Result rows' } },
     h('table', { className: 'wa-table' },
       h('thead', {}, h('tr', {}, h('th', { textContent: '#' }), ...names.map((name) => h('th', { textContent: name, attrs: { scope: 'col' } })))),
       h('tbody', {}, ...rows.map((r, i) => h('tr', {}, h('th', { textContent: String(i + 1), attrs: { scope: 'row' } }),
-        ...names.map((name, c) => h('td', { textContent: cellText((r as Record<string, unknown>)[name]), className: numeric[c] ? 'num' : '' })))))));
+        ...names.map((name, c) => h('td', { textContent: cellText((r as Record<string, unknown>)[name], types[c]), className: numeric[c] ? 'num' : '' })))))));
 }
 
 /** Run `sql` and write the whole result to CSV through DuckDB's own writer. */
@@ -32,6 +33,16 @@ async function resultCsv({ db, conn }: Duck, sql: string): Promise<Uint8Array> {
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error)).replace(/^Error: /, '');
+
+/** A query error with DuckDB's "LINE n: … ^" pointer said once, not twice. */
+const queryMessage = (error: unknown) => message(error).replace(/(LINE \d+:[^\n]*\n *\^)(?:\s*\1)+/g, '$1');
+
+/** Why an added file could not be loaded, without DuckDB's internal file path and option dump. */
+function addMessage(fileName: string, error: unknown): string {
+  const text = message(error);
+  if (/sniff/i.test(text)) return `${fileName} could not be read as CSV: no consistent delimiter or columns were found. Check that it is a text CSV or TSV file.`;
+  return `${fileName} could not be loaded: ${text.split('\n')[0]!.replace(new RegExp(`"?${FILES}[^"\\s]*"?`, 'g'), fileName)}`;
+}
 
 const SAMPLE = `city,country,population,area_km2
 London,GB,8866180,1572
@@ -57,7 +68,9 @@ export const csvSqlQuery: WebApp = {
   mount(root) {
     const scope = new Scope();
     const status = statusLine('Add CSV files, or use the sample table "cities", then run a query.');
-    const sql = h('textarea', { rows: 6, spellcheck: false, autocapitalize: 'off', autocomplete: 'off', value: 'SELECT country, city, population\nFROM cities\nWHERE population > 2000000\nORDER BY population DESC;', attrs: { 'aria-label': 'SQL query' } });
+    // Keep the line breaks of a SQL error, so the ^ under "LINE 1:" points at the right place.
+    status.style.whiteSpace = 'pre-wrap';
+    const sql = h('textarea', { rows: 6, spellcheck: false, autocapitalize: 'off', autocomplete: 'off', value: 'SELECT country, city, population\nFROM cities\nWHERE population > 2000000\nORDER BY population DESC;' });
     const tablesList = h('ul', { className: 'wa-sql-tables' });
     const output = h('div');
     const tables = new Map<string, { file: string; columns: string }>();
@@ -83,7 +96,7 @@ export const csvSqlQuery: WebApp = {
     // Files are added one at a time, in the order they were chosen.
     let queue: Promise<unknown> = Promise.resolve();
     const add = (file: File) => {
-      queue = queue.then(async () => addTable(file.name, new Uint8Array(await file.arrayBuffer()))).catch((error: unknown) => setStatus(status, message(error), 'error'));
+      queue = queue.then(async () => addTable(file.name, new Uint8Array(await file.arrayBuffer()))).catch((error: unknown) => setStatus(status, addMessage(file.name, error), 'error'));
     };
 
     let lastSql = '';
@@ -105,7 +118,7 @@ export const csvSqlQuery: WebApp = {
       } catch (error) {
         output.replaceChildren();
         download.disabled = true;
-        setStatus(status, message(error), 'error');
+        setStatus(status, queryMessage(error), 'error');
       }
     };
 

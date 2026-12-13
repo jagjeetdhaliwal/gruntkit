@@ -126,7 +126,8 @@ export const browserInfo: WebApp = {
       facts = collect(gpu);
       tables.replaceChildren(...facts.flatMap(([group, rows]) => [
         h('h3', { textContent: group }),
-        h('div', { className: 'wa-table-wrap' }, h('table', { className: 'wa-table' },
+        // These tables are short: show every row, never a scroll box that hides the last few.
+        h('div', { className: 'wa-table-wrap full' }, h('table', { className: 'wa-table' },
           h('caption', { className: 'skip', textContent: group }),
           h('tbody', {}, ...rows.map(([label, value]) => h('tr', {}, h('th', { scope: 'row', textContent: label }), h('td', { textContent: value })))))),
       ]));

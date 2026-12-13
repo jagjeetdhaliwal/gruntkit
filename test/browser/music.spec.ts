@@ -77,13 +77,13 @@ test('virtual-piano plays the key pressed, by mouse or computer keyboard', async
 test('drum-machine plays the pattern at the set tempo and steps can be toggled', async ({ page }) => {
   await openPage(page, '/drum-machine');
   await page.getByLabel('Pattern').selectOption('four-on-the-floor');
-  await expect(page.getByRole('gridcell', { name: 'Kick step 5', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('gridcell', { name: 'Kick step 3', exact: true }).click();
-  await expect(page.getByRole('gridcell', { name: 'Kick step 3', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('gridcell', { name: 'Kick step 3', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Kick step 5', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Kick step 3', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Kick step 3', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Kick step 3', exact: true }).click();
   // Only kicks: one every beat at 120 BPM is a hit every 0.5 s.
   for (const drum of ['Snare', 'Hi-hat', 'Clap']) for (let i = 1; i <= 16; i++) {
-    const cell = page.getByRole('gridcell', { name: `${drum} step ${i}`, exact: true });
+    const cell = page.getByRole('button', { name: `${drum} step ${i}`, exact: true });
     if (await cell.getAttribute('aria-pressed') === 'true') await cell.click();
   }
   await page.getByLabel('Tempo (beats per minute)').fill('120');

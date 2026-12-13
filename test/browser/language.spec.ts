@@ -45,7 +45,7 @@ test('grammar-checker loads Harper on first run, marks each problem and fixes it
   const statuses = await recordStatuses(page);
   const input = page.getByLabel('input (required)');
   await input.fill('This is an test. I has a apple.');
-  await page.getByRole('button', { name: 'Run grammar-checker' }).click();
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Done', { timeout: 90_000 });
   await expect(page.getByLabel('Output')).toContainText('3 problems found.\n1. Line 1, column 9, "an" (Miscellaneous): Incorrect indefinite article. Suggestion: "a".');
   await expect(page.getByLabel('Output')).toContainText('With the first suggestion for each:\nThis is a test. I have an apple.');
@@ -102,8 +102,8 @@ test('translator-offline downloads a pair\'s model with progress and translates 
   expect(net.paths.filter((p) => p.startsWith('/vendor/') || p.startsWith('/bergamot/'))).toEqual([]);
   const statuses = await recordStatuses(page);
   await page.getByLabel('input (required)').fill('Where is the train station? It is next to the old bridge.');
-  await page.getByLabel('to', { exact: true }).selectOption('de');
-  await page.getByRole('button', { name: 'Run translator-offline' }).click();
+  await page.getByLabel('To', { exact: true }).selectOption('de');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Done', { timeout: 120_000 });
   await expect(page.getByLabel('Output')).toHaveText('Wo ist der Bahnhof? Es ist neben der alten Brücke.');
   expect((await statuses()).some((text) => /Downloading the English to German model \(once\): model [\d.]+ of [\d.]+ MB/.test(text))).toBe(true);
@@ -157,7 +157,7 @@ test('csv-sql-query runs SQL over CSV files with DuckDB, joins two, downloads th
   ]);
   await expect(status).toHaveText('Loaded orders.csv as table orders: 3 rows.');
   await expect(page.locator('.app .wa-sql-tables li')).toHaveText(['cities (cities.csv): city VARCHAR, country VARCHAR, population BIGINT, area_km2 BIGINT', 'orders (orders.csv): id BIGINT, city VARCHAR, amount DOUBLE']);
-  await page.getByLabel('SQL query').fill('SELECT c.country, sum(o.amount) AS total FROM orders o JOIN cities c USING (city) GROUP BY ALL ORDER BY total DESC');
+  await page.getByLabel('SQL (DuckDB dialect)').fill('SELECT c.country, sum(o.amount) AS total FROM orders o JOIN cities c USING (city) GROUP BY ALL ORDER BY total DESC');
   await page.getByRole('button', { name: 'Run query' }).click();
   await expect(status).toHaveText(/^2 rows in \d+ ms\.$/);
   const file = await download(page, () => page.getByRole('button', { name: 'Download result as CSV' }).click());
@@ -165,7 +165,7 @@ test('csv-sql-query runs SQL over CSV files with DuckDB, joins two, downloads th
   expect(file.bytes.toString()).toBe('country,total\nGB,25.0\nFR,10.0\n');
 
   // A query cannot fetch anything from the network or read other files.
-  await page.getByLabel('SQL query').fill("SELECT * FROM read_csv('https://example.com/data.csv')");
+  await page.getByLabel('SQL (DuckDB dialect)').fill("SELECT * FROM read_csv('https://example.com/data.csv')");
   await page.getByRole('button', { name: 'Run query' }).click();
   await expect(status).toHaveAttribute('data-state', 'error');
   expect([...new Set(net.paths.filter((p) => p.includes('duckdb-eh.wasm')))]).toEqual([expect.stringMatching(/^\/vendor\/duckdb\/[\d.]+\/duckdb-eh\.wasm\.gz$/)]);

@@ -5,7 +5,7 @@
 // nothing heard is recorded or sent anywhere.
 import type { WebApp } from './types.ts';
 import { speakerTestMeta, soundMeterMeta, hearingTestMeta, spectrumAnalyzerMeta, virtualPianoMeta, drumMachineMeta, earTrainerMeta } from './music-meta.ts';
-import { Scope, button, check, cssVar, field, h, note, numberInput, rangeInput, readNumber, row, select, setStatus, statusLine } from './dom.ts';
+import { Scope, button, check, cssVar, field, h, note, numberInput, rangeInput, readNumber, row, select, setStatus, statusLine, uid } from './dom.ts';
 import './music.css';
 
 /** One AudioContext per app, opened on the first user action and closed on unmount. */
@@ -589,7 +589,16 @@ export const drumMachine: WebApp = {
     const swing = rangeInput(0, 0, 60);
     const grid: Record<Drum, boolean[]> = { kick: [], snare: [], hat: [], clap: [] };
     const cells: Record<Drum, HTMLButtonElement[]> = { kick: [], snare: [], hat: [], clap: [] };
-    const table = h('div', { className: 'wa-drums', attrs: { role: 'grid', 'aria-label': 'Steps' } });
+    // Plain toggle buttons in one labelled group per drum: each says whether it is on, and Tab moves through them.
+    const table = h('div', { className: 'wa-drums', attrs: { role: 'group', 'aria-label': 'Steps' } });
+    // The beat lives in the address after #, so a reload or a shared link brings it back.
+    const remember = () => {
+      const params = new URLSearchParams();
+      for (const drum of DRUMS) params.set(drum, grid[drum].map((on) => (on ? 'x' : '-')).join(''));
+      params.set('bpm', bpm.value);
+      params.set('swing', swing.value);
+      history.replaceState(history.state, '', `${location.pathname}${location.search}#${params.toString()}`);
+    };
     const load = (name: string) => {
       const p = PATTERNS[name]!;
       for (const drum of DRUMS) grid[drum] = [...p.steps[drum]].map((c) => c === 'x');
@@ -598,16 +607,22 @@ export const drumMachine: WebApp = {
     };
     const paint = () => {
       for (const drum of DRUMS) cells[drum].forEach((cell, i) => { cell.setAttribute('aria-pressed', String(grid[drum][i])); });
+      remember();
     };
-    table.append(...DRUMS.map((drum) => h('div', { className: 'wa-drum-row', attrs: { role: 'row' } },
-      h('span', { attrs: { role: 'rowheader' } }, DRUM_NAMES[drum]),
-      ...Array.from({ length: 16 }, (_, i) => {
-        const cell = h('button', { type: 'button', className: i % 4 === 0 ? 'beat' : '', attrs: { 'aria-label': `${DRUM_NAMES[drum]} step ${i + 1}`, 'aria-pressed': 'false', role: 'gridcell' } });
-        cell.addEventListener('click', () => { grid[drum][i] = !grid[drum][i]; paint(); });
-        cells[drum].push(cell);
-        return cell;
-      }))));
+    table.append(...DRUMS.map((drum) => {
+      const name = h('span', { id: uid(), textContent: DRUM_NAMES[drum] });
+      return h('div', { className: 'wa-drum-row', attrs: { role: 'group', 'aria-labelledby': name.id } },
+        name,
+        ...Array.from({ length: 16 }, (_, i) => {
+          const cell = h('button', { type: 'button', className: i % 4 === 0 ? 'beat' : '', attrs: { 'aria-label': `${DRUM_NAMES[drum]} step ${i + 1}`, 'aria-pressed': 'false' } });
+          cell.addEventListener('click', () => { grid[drum][i] = !grid[drum][i]; paint(); });
+          cells[drum].push(cell);
+          return cell;
+        }));
+    }));
     patternPick.addEventListener('change', () => load(patternPick.value));
+    bpm.addEventListener('input', remember);
+    swing.addEventListener('input', remember);
     let noise: AudioBuffer | undefined;
     let stopLoop: (() => void) | undefined;
     const light = (step: number) => { for (const drum of DRUMS) cells[drum].forEach((cell, i) => cell.classList.toggle('now', i === step)); };
@@ -651,6 +666,13 @@ export const drumMachine: WebApp = {
     }
     scope.add(() => stopLoop?.());
     load(startPattern);
+    const saved = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (DRUMS.every((drum) => /^[x-]{16}$/.test(saved.get(drum) ?? ''))) {
+      for (const drum of DRUMS) grid[drum] = [...saved.get(drum)!].map((c) => c === 'x');
+      if (/^\d{2,3}$/.test(saved.get('bpm') ?? '')) bpm.value = saved.get('bpm')!;
+      if (/^\d{1,2}$/.test(saved.get('swing') ?? '')) swing.value = saved.get('swing')!;
+      paint();
+    }
     root.append(
       row(play, button('Clear', () => { for (const drum of DRUMS) grid[drum].fill(false); paint(); })), status,
       table,
@@ -678,6 +700,7 @@ export const earTrainer: WebApp = {
     const picks = INTERVALS.map(([n, , label]) => check(label, [3, 4, 5, 7, 12].includes(n)));
     const score = h('output', { className: 'wa-mid', attrs: { 'aria-label': 'Score' } }, '0 of 0');
     let right = 0, asked = 0;
+    const resetScore = button('Reset score', () => { right = asked = 0; score.textContent = '0 of 0'; setStatus(status, 'Score reset.'); });
     let question: { low: number; size: number; answered: boolean } | undefined;
     const playQuestion = () => {
       if (!question) return;
@@ -709,15 +732,17 @@ export const earTrainer: WebApp = {
     function answer(n: number) {
       if (!question) return setStatus(status, 'Press New interval first.');
       const name = INTERVALS.find(([k]) => k === question!.size)![2];
-      const notes = `${noteName(question.low)} to ${noteName(question.low + question.size)}`;
+      // The notes in the order they were heard.
+      const low = noteName(question.low), high = noteName(question.low + question.size);
+      const notes = direction.value === 'down' ? `${high} down to ${low}` : direction.value === 'together' ? `${low} with ${high}` : `${low} up to ${high}`;
       if (!question.answered) { asked++; if (n === question.size) right++; question.answered = true; }
       score.textContent = `${right} of ${asked}`;
       if (n === question.size) setStatus(status, `Correct: ${name} (${notes}).`, 'ok');
-      else setStatus(status, `Not quite: that was a ${name} (${notes}). Listen again, or press New interval.`, 'error');
+      else setStatus(status, `Not quite: that was ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name} (${notes}). Listen again, or press New interval.`, 'error');
     }
     drawAnswers();
     root.append(
-      row(button('New interval', ask, 'primary'), button('Play again', playQuestion), h('span', {}, 'Score: '), score),
+      row(button('New interval', ask, 'primary'), button('Play again', playQuestion), h('span', { className: 'wa-score-pair' }, 'Score: ', score), resetScore),
       status, answers,
       field('Direction', direction),
       h('fieldset', { className: 'wa-picks' }, h('legend', {}, 'Intervals to practise'), ...picks.map((p) => p.el)),

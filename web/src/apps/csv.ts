@@ -46,6 +46,9 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
       let descending = false;
       let shown = PAGE;
       let view: string[][] = [];
+      // Columns holding only numbers, and the opened file's name (downloads are named after it).
+      let numericColumns: number[] = [];
+      let baseName: string | undefined;
 
       // --- table
       const table = h('table', { className: 'wa-table' });
@@ -66,7 +69,7 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
       };
       const renderTable = () => {
         const head = h('tr', {}, h('th', { scope: 'col', textContent: '#' }), ...header.map((name, i) => {
-          const th = h('th', { scope: 'col' }, button(`${name}${sortBy === i ? (descending ? ' ↓' : ' ↑') : ''}`, () => {
+          const sortButton = button(`${name}${sortBy === i ? (descending ? ' ↓' : ' ↑') : ''}`, () => {
             if (sortBy !== i) { sortBy = i; descending = false; }
             else if (!descending) descending = true;
             else sortBy = -1;
@@ -74,7 +77,10 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
             computeView();
             renderTable();
             setStatus(status, sortBy < 0 ? 'Back to the original order.' : `Sorted by ${name}, ${descending ? 'descending' : 'ascending'}.`);
-          }));
+          });
+          // A faint arrow says an unsorted heading can be clicked; it is left out of the button's name.
+          if (sortBy !== i) sortButton.append(h('span', { className: 'sortable', textContent: ' ↕', attrs: { 'aria-hidden': 'true' } }));
+          const th = h('th', { scope: 'col' }, sortButton);
           th.setAttribute('aria-sort', sortBy === i ? (descending ? 'descending' : 'ascending') : 'none');
           return th;
         }));
@@ -92,8 +98,8 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
       const exportJson = () => JSON.stringify(view.map((r) => Object.fromEntries(header.map((name, i) => [name, r[i] ?? '']))), null, 2);
       const tablePanel = h('div', {},
         h('div', { className: 'wa-row end' }, field('Filter', filter), copyButton(exportCsv, 'Copy as CSV'),
-          button('Download CSV', () => saveBlob(new Blob([exportCsv()], { type: 'text/csv' }), 'table.csv')),
-          button('Download JSON', () => saveBlob(new Blob([exportJson()], { type: 'application/json' }), 'table.json'))),
+          button('Download CSV', () => saveBlob(new Blob([exportCsv()], { type: 'text/csv' }), `${baseName ?? 'table'}${filter.value.trim() ? '-filtered' : ''}.csv`)),
+          button('Download JSON', () => saveBlob(new Blob([exportJson()], { type: 'application/json' }), `${baseName ?? 'table'}${filter.value.trim() ? '-filtered' : ''}.json`))),
         tableWrap, row(count, more),
         note('Click a column heading to sort by it. Copy and download give the rows as filtered and sorted here.'));
 
@@ -141,7 +147,14 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         xColumn.disabled = histogram;
         const { spec, skipped, cut } = buildChart({ header, rows }, chosen, xi, yi, combine.value as Combine);
         const yName = header[yi]!, xName = header[xi]!;
-        if (spec.ys.length === 0) return setStatus(chartStatus, `Nothing to draw: "${yName}"${scatter ? ` and "${xName}" need` : ' needs'} numbers.`, 'error');
+        if (spec.ys.length === 0) {
+          // Name only the columns that are not numbers, and say so when they are numbers with a decimal comma.
+          const columns = (scatter ? [xi, yi] : [yi]).filter((c, n, all) => all.indexOf(c) === n && !numericColumns.includes(c));
+          const names = (columns.length ? columns : scatter ? [xi, yi] : [yi]).map((c) => `"${header[c]}"`);
+          const commas = columns.some((c) => rows.filter((r) => /^-?\d+(\.\d{3})*,\d+$/.test((r[c] ?? '').trim())).length > rows.length / 2);
+          return setStatus(chartStatus, `Nothing to draw: ${names.join(' and ')} ${names.length > 1 ? 'need' : 'needs'} numbers.`
+            + (commas ? ' Its numbers use a comma for decimals; only dot decimals are read (1.5, not 1,5).' : ''), 'error');
+        }
         if ((chosen === 'pie' || chosen === 'donut') && spec.ys.some((value) => value < 0)) return setStatus(chartStatus, `A ${chosen} chart cannot show negative values; choose bars or a line for "${yName}".`, 'error');
         if ((chosen === 'pie' || chosen === 'donut') && spec.ys.every((value) => value === 0)) return setStatus(chartStatus, `Every value is 0, so a ${chosen} chart has nothing to show.`, 'error');
         chart = drawChart(spec);
@@ -149,8 +162,15 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         const what = scatter ? 'points' : histogram ? `bins of ${yName}` : box ? `boxes of ${yName}` : 'values';
         setStatus(chartStatus, `${spec.ys.length} ${what} drawn.${skipped ? ` ${skipped} rows without a number were left out.` : ''}${cut ? ` ${cut}` : ''}`, 'ok');
       };
+      // A scatter plot needs numbers both ways: moving to it, a text X column gives way to a numeric one.
+      kind.addEventListener('change', () => {
+        if (kind.value !== 'scatter' || numericColumns.includes(xColumn.selectedIndex)) return;
+        const other = numericColumns.find((c) => c !== yColumn.selectedIndex);
+        if (other !== undefined) xColumn.selectedIndex = other;
+      });
       for (const control of [kind, xColumn, yColumn, combine]) control.addEventListener('change', renderChart);
       const svgText = () => (chart ? new XMLSerializer().serializeToString(chart) : '');
+      const chartName = (ext: string) => (baseName ? `${baseName}-chart.${ext}` : `chart.${ext}`);
       const savePng = () => {
         if (!chart) return;
         const url = URL.createObjectURL(new Blob([svgText()], { type: 'image/svg+xml' }));
@@ -159,7 +179,7 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
           const canvas = h('canvas', { width: 1520, height: 860 });
           canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
           URL.revokeObjectURL(url);
-          canvas.toBlob((blob) => { if (blob) saveBlob(blob, 'chart.png'); }, 'image/png');
+          canvas.toBlob((blob) => { if (blob) saveBlob(blob, chartName('png')); }, 'image/png');
         };
         image.onerror = () => { URL.revokeObjectURL(url); setStatus(chartStatus, 'The browser could not make the PNG.', 'error'); };
         image.src = url;
@@ -167,7 +187,7 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
       const chartPanel = h('div', {},
         h('div', { className: 'wa-row end' }, field('Chart', kind), field('Across (X)', xColumn), field('Up (Y)', yColumn), field('Rows sharing an X value', combine)),
         chartBox, chartStatus,
-        row(button('Download SVG', () => { if (chart) saveBlob(new Blob([svgText()], { type: 'image/svg+xml' }), 'chart.svg'); }), button('Download PNG', savePng)),
+        row(button('Download SVG', () => { if (chart) saveBlob(new Blob([svgText()], { type: 'image/svg+xml' }), chartName('svg')); }), button('Download PNG', savePng)),
         note('The chart is a picture of the numbers in the table view; hover a bar, slice or point for its value. The Columns view gives the same figures as text.'));
 
       // --- loading
@@ -195,21 +215,32 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         shown = PAGE;
         const previous = [xColumn.selectedIndex, yColumn.selectedIndex];
         const numeric = header.map((_, c) => c).filter((c) => rows.length > 0 && rows.every((r) => (r[c] ?? '').trim() === '' || toNumber(r[c] ?? '') !== undefined) && rows.some((r) => (r[c] ?? '').trim() !== ''));
+        numericColumns = numeric;
         const numericGuess = numeric[0] ?? -1;
+        // Up (Y) starts on the first column of numbers other than X (an id column first must not push Y onto text).
         // A scatter plot needs numbers both ways, so it starts on the first two numeric columns.
         const scatterStart = kind.value === 'scatter' && numeric.length >= 2 ? numeric : undefined;
         for (const [i, control] of [xColumn, yColumn].entries()) {
           control.replaceChildren(...header.map((name, c) => h('option', { value: String(c), textContent: name })));
           const keep = previous[i]!;
-          control.selectedIndex = keep >= 0 && keep < width ? keep : scatterStart ? scatterStart[i]! : i === 0 ? 0 : Math.max(numericGuess, Math.min(1, width - 1));
+          control.selectedIndex = keep >= 0 && keep < width ? keep : scatterStart ? scatterStart[i]! : i === 0 ? 0 : (numeric.find((c) => c !== 0) ?? Math.max(numericGuess, Math.min(1, width - 1)));
         }
         computeView();
         renderTable();
         renderColumns();
         if (currentTab === 'chart') renderChart();
-        const ragged = parsed.filter((r) => r.length !== width).length;
+        // Odd rows are those that differ from the usual (most common) number of fields, named by their place in the file.
+        const all = hasHeader.input.checked ? [first, ...rows] : rows;
+        const lengths = new Map<number, number>();
+        for (const r of all) lengths.set(r.length, (lengths.get(r.length) ?? 0) + 1);
+        const usual = [...lengths].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? width;
+        const odd = all.flatMap((r, i) => (r.length === usual ? [] : [i + 1]));
+        const list = odd.length > 5 ? `${odd.slice(0, 5).join(', ')} …` : odd.join(', ');
+        const raggedText = odd.length === 0 ? ''
+          : odd.length === 1 ? ` 1 row (row ${list}) has ${all[odd[0]! - 1]!.length} fields; the others have ${usual}.`
+          : ` ${odd.length} rows (rows ${list}) do not have the usual ${usual} fields.`;
         const name = DELIMITERS.find(([value]) => value === used)?.[1].toLowerCase() ?? used;
-        setStatus(status, `${rows.length} rows, ${width} columns, split on ${name}.${ragged ? ` ${ragged} rows have a different number of fields.` : ''}`, ragged ? '' : 'ok');
+        setStatus(status, `${rows.length} rows, ${width} columns, split on ${name}.${raggedText}`, odd.length ? '' : 'ok');
       };
       let pending = 0;
       scope.add(() => clearTimeout(pending));
@@ -223,6 +254,7 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         const text = await file.text();
         if (scope.done) return;
         source.value = text;
+        baseName = file.name.replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|]+/g, '-') || undefined;
         xColumn.selectedIndex = yColumn.selectedIndex = -1;
         xColumn.replaceChildren();
         yColumn.replaceChildren();

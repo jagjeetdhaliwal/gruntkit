@@ -84,14 +84,24 @@ export const alarmClock: WebApp = {
       sync();
     }, 'primary');
     const setIn = button('Set', () => {
-      arm(Date.now() + readNumber(minutes, 20, 1, 1440) * 60_000);
+      // Refuse rather than fall back, so an emptied box never arms an alarm the person did not ask for.
+      const value = Number(minutes.value);
+      if (minutes.value.trim() === '' || !Number.isFinite(value) || value < 1 || value > 1440) {
+        return setStatus(status, 'Enter minutes from 1 to 1440.', 'error');
+      }
+      arm(Date.now() + value * 60_000);
       sync();
     });
     const snooze = button('Snooze 5 min', () => { arm(Date.now() + 5 * 60_000); sync(); });
     const off = button('Stop', () => stop('Alarm off.'));
     function sync() {
-      snooze.hidden = ringingSince === null;
+      const ringing = ringingSince !== null;
+      snooze.hidden = !ringing;
       off.hidden = alarmAt === null;
+      // While ringing the clock flashes and Stop and Snooze become large, so a glance at the tab shows it.
+      now.toggleAttribute('data-ringing', ringing);
+      for (const b of [off, snooze]) b.classList.toggle('wa-alarm-act', ringing);
+      off.classList.toggle('primary', ringing);
     }
     sync();
     tick();
@@ -233,12 +243,24 @@ export const fullscreenClock: WebApp = {
     const scope = new Scope();
     const time = h('div', { className: 'wa-clock-time', attrs: { role: 'timer', 'aria-label': 'Current time' } });
     const date = h('div', { className: 'wa-clock-date' });
-    const face = h('div', { className: 'wa-clock-face' }, time, date);
-    const twentyFour = check('24-hour', true);
-    const seconds = check('Seconds', true);
-    const zone = h('input', { type: 'text', placeholder: 'local', spellcheck: false });
+    // Names the zone on the face itself, so a fullscreen clock never passes for local time.
+    const place = h('div', { className: 'wa-clock-zone' });
+    const face = h('div', { className: 'wa-clock-face' }, time, date, place);
+    // The settings live in the address after #, so a reload or a saved link reopens the same clock.
+    const saved = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const twentyFour = check('24-hour', saved.get('h') !== '12');
+    const seconds = check('Seconds', saved.get('s') !== '0');
+    const zone = h('input', { type: 'text', placeholder: 'local', spellcheck: false, value: (saved.get('z') ?? '').slice(0, 80) });
     const status = statusLine('');
     let formatter: { time: Intl.DateTimeFormat; date: Intl.DateTimeFormat } | undefined;
+    const remember = () => {
+      const params = new URLSearchParams();
+      if (zone.value.trim()) params.set('z', zone.value.trim());
+      if (!twentyFour.input.checked) params.set('h', '12');
+      if (!seconds.input.checked) params.set('s', '0');
+      const hash = params.toString();
+      history.replaceState(history.state, '', `${location.pathname}${location.search}${hash ? `#${hash}` : ''}`);
+    };
     const configure = () => {
       let timeZone: string | undefined;
       try {
@@ -247,6 +269,8 @@ export const fullscreenClock: WebApp = {
       } catch {
         setStatus(status, `Unknown time zone "${zone.value.trim()}"; showing this device's time.`, 'error');
       }
+      place.textContent = timeZone ? timeZone.replace(/_/g, ' ') : '';
+      remember();
       formatter = {
         time: new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', second: seconds.input.checked ? '2-digit' : undefined, hourCycle: twentyFour.input.checked ? 'h23' : 'h12' }),
         date: new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
@@ -265,6 +289,20 @@ export const fullscreenClock: WebApp = {
       if (document.fullscreenElement) void document.exitFullscreen();
       else void face.requestFullscreen?.().catch(() => setStatus(status, 'This browser did not allow fullscreen.', 'error'));
     }, 'primary');
+    // Keep the screen on while the clock is fullscreen; the browser drops the lock when the tab is hidden, so ask again
+    // when it comes back.
+    let lock: WakeLockSentinel | null = null;
+    const keepAwake = async () => {
+      if (lock || document.fullscreenElement !== face || document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        lock.addEventListener('release', () => { lock = null; });
+      } catch { /* Not allowed here (battery saver, no permission): the screen may sleep as usual. */ }
+    };
+    const letSleep = () => { void lock?.release(); lock = null; };
+    scope.on(document, 'fullscreenchange', () => { if (document.fullscreenElement === face) void keepAwake(); else letSleep(); });
+    scope.on(document, 'visibilitychange', () => void keepAwake());
+    scope.add(letSleep);
     configure();
     scope.interval(tick, 250);
     scope.add(() => { if (document.fullscreenElement === face) void document.exitFullscreen(); });
@@ -276,6 +314,20 @@ export const fullscreenClock: WebApp = {
 // ----- event countdown -----
 
 /** The event lives in the address after #: t=2026-12-25T00:00, z=zone (optional), n=name. */
+/** "5 years 11 months", "3 days" or "2 hours": how long ago, roughly. */
+function ago(ms: number): string {
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const days = Math.floor(ms / 86_400_000);
+  if (days >= 365) {
+    const years = Math.floor(days / 365.25);
+    const months = Math.floor((days - years * 365.25) / 30.44);
+    return months > 0 ? `${plural(years, 'year')} ${plural(months, 'month')}` : plural(years, 'year');
+  }
+  if (days >= 60) return plural(Math.floor(days / 30.44), 'month');
+  if (days >= 1) return plural(days, 'day');
+  return plural(Math.max(1, Math.floor(ms / 3_600_000)), 'hour');
+}
+
 function readFragment(hash: string): { title: string; at: string; zone: string } | undefined {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const at = params.get('t') ?? '';
@@ -318,7 +370,9 @@ export const eventCountdown: WebApp = {
       const [y, m, d] = day.value.split('-').map(Number);
       const [hh, mm] = (at.value || '00:00').split(':').map(Number);
       target = null;
-      if (!y || !m || !d) { setStatus(status, 'Choose a date.', 'error'); return; }
+      // On an error, clear what describes the old event so nothing stale sits next to the message.
+      const fail = (message: string) => { when.textContent = ''; setTitle(null); setStatus(status, message, 'error'); };
+      if (!y || !m || !d) { fail('Choose a date.'); return; }
       try {
         const timeZone = zoneOrLocal(zone.value);
         target = timeZone
@@ -326,7 +380,7 @@ export const eventCountdown: WebApp = {
           : new Date(y, m - 1, d, hh ?? 0, mm ?? 0).getTime();
         setStatus(status, '');
       } catch (error) {
-        setStatus(status, error instanceof Error ? error.message : 'That time zone is not known.', 'error');
+        fail(error instanceof Error ? error.message : 'That time zone is not known.');
         return;
       }
       heading.textContent = name.value.trim() || 'Countdown';
@@ -340,8 +394,14 @@ export const eventCountdown: WebApp = {
       const left = target - Date.now();
       if (left <= 0) {
         display.textContent = '0d 00:00:00';
-        setTitle(`${heading.textContent} is here`);
-        setStatus(status, `${heading.textContent} is here.`, 'ok');
+        // Within the first hour it is happening now; long after, the date has passed (perhaps a mistyped year).
+        if (left > -3_600_000) {
+          setTitle(`${heading.textContent} is here`);
+          setStatus(status, `${heading.textContent} is here.`, 'ok');
+        } else {
+          setTitle(`${heading.textContent} has passed`);
+          setStatus(status, `${heading.textContent} was ${ago(-left)} ago. Check the date if that is not right.`);
+        }
         return;
       }
       const s = Math.ceil(left / 1000);

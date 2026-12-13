@@ -62,6 +62,22 @@ export const epubReader: WebApp = {
     const MARK = /#gk-(go|out)=(.*)$/s;
     let anchorAfterLoad = '';
 
+    const pageStyle = () => {
+      const [bg, fg] = THEMES[theme.value as keyof typeof THEMES];
+      return `html { background: ${bg} !important; color: ${fg} !important; font-size: ${fontSize}% !important; } body { max-width: 40em; margin: 1em auto !important; padding: 0 1em; line-height: 1.55; } img, svg { max-width: 100%; height: auto; } a { color: inherit; }`;
+    };
+
+    /** New text size or colours: change the style in the page on show, keeping the reader's place in it. */
+    const restyle = () => {
+      const inner = frame.contentDocument;
+      const style = inner?.querySelector('style[data-gk-reader]');
+      const scroller = inner?.scrollingElement;
+      if (!style || !scroller) { show(index); return; }
+      const at = scroller.scrollHeight > 0 ? scroller.scrollTop / scroller.scrollHeight : 0;
+      style.textContent = pageStyle();
+      scroller.scrollTop = at * scroller.scrollHeight;
+    };
+
     /** Section `n` as a cleaned document, its links pointing at `blank`. */
     const render = (n: number, blank: string): Document => {
       const item = book!.spine[n]!;
@@ -86,9 +102,9 @@ export const epubReader: WebApp = {
         else if (target === n) link.setAttribute('href', `#${hash}`);
         else link.setAttribute('href', `${blank}#gk-go=${target},${encodeURIComponent(hash)}`);
       }
-      const [bg, fg] = THEMES[theme.value as keyof typeof THEMES];
       const style = html.createElementNS('http://www.w3.org/1999/xhtml', 'style');
-      style.textContent = `html { background: ${bg} !important; color: ${fg} !important; font-size: ${fontSize}% !important; } body { max-width: 40em; margin: 1em auto !important; padding: 0 1em; line-height: 1.55; } img, svg { max-width: 100%; height: auto; } a { color: inherit; }`;
+      style.setAttribute('data-gk-reader', '');
+      style.textContent = pageStyle();
       (html.head ?? html.documentElement).append(style);
       html.documentElement.setAttribute('data-section', String(n));
       return html;
@@ -184,10 +200,10 @@ export const epubReader: WebApp = {
     };
 
     chapters.addEventListener('change', () => show(Number(chapters.value)));
-    theme.addEventListener('change', () => show(index));
+    theme.addEventListener('change', restyle);
     const controls = h('div', { className: 'wa-row', hidden: true },
       button('Previous', () => show(index - 1)), button('Next', () => show(index + 1)), chapters,
-      button('Smaller text', () => { fontSize = Math.max(60, fontSize - 10); show(index); }), button('Larger text', () => { fontSize = Math.min(240, fontSize + 10); show(index); }),
+      button('Smaller text', () => { fontSize = Math.max(60, fontSize - 10); restyle(); }), button('Larger text', () => { fontSize = Math.min(240, fontSize + 10); restyle(); }),
       theme, position);
     root.append(filePicker('EPUB file', '.epub,application/epub+zip', (file) => void open(file), root, 'EPUB 2 or 3 without DRM. Arrow keys turn the sections.'), status, controls, frame);
     return scope.dispose;
@@ -228,6 +244,15 @@ export const comicReader: WebApp = {
     };
     const forward = () => show(spread.input.checked ? (index === 0 ? 1 : index + 2) : index + 1);
     const back = () => show(spread.input.checked ? (index <= 1 ? 0 : index - 2) : index - 1);
+    // Tapping the page turns it, so a phone reader need not scroll back up to the buttons: the right half goes on,
+    // the left half back (the other way round in manga order).
+    stage.addEventListener('click', (event) => {
+      if (!pages.length) return;
+      const box = stage.getBoundingClientRect();
+      const rightHalf = event.clientX - box.left > box.width / 2;
+      if (rightHalf !== manga.input.checked) forward(); else back();
+      if (box.top < 0) stage.scrollIntoView({ block: 'start' });
+    });
     scope.on(document, 'keydown', (event: KeyboardEvent) => {
       if (!pages.length || (event.target as HTMLElement).closest?.('input, select, textarea')) return;
       const next = manga.input.checked ? 'ArrowLeft' : 'ArrowRight';
@@ -247,7 +272,12 @@ export const comicReader: WebApp = {
         show(0);
         setStatus(status, `${file.name}: ${pages.length} pages.`, 'ok');
       } catch (error) {
-        setStatus(status, `${file.name}: ${(error as Error).message}`, 'error');
+        // The message often names the file already; say it once, as a sentence, with what to do.
+        let message = (error as Error).message;
+        if (!message.includes(file.name)) message = `${file.name}: ${message}`;
+        if (!/[.!?]$/.test(message)) message += '.';
+        if (/no pictures/i.test(message)) message += ' Choose a CBZ, CBR or CB7 made of page images.';
+        setStatus(status, message, 'error');
       }
     };
     scope.add(() => { for (const p of pages) URL.revokeObjectURL(p.url); });
@@ -255,7 +285,7 @@ export const comicReader: WebApp = {
     spread.input.addEventListener('change', () => show(index));
     manga.input.addEventListener('change', () => show(index));
     const controls = h('div', { className: 'wa-row', hidden: true }, button('Previous page', back), button('Next page', forward), pageSelect, spread.el, manga.el, position);
-    root.append(filePicker('Comic file', '.cbz,.cbr,.cb7,.zip,.rar,.7z,application/vnd.comicbook+zip,application/vnd.comicbook-rar', (file) => void open(file), root, 'CBZ, CBR or CB7: a ZIP, RAR or 7-Zip archive of page pictures.'), status, controls, stage);
+    root.append(filePicker('Comic file', '.cbz,.cbr,.cb7,.zip,.rar,.7z,application/vnd.comicbook+zip,application/vnd.comicbook-rar', (file) => void open(file), root, 'CBZ, CBR or CB7: a ZIP, RAR or 7-Zip archive of page pictures. Tap the right or left half of a page to turn it.'), status, controls, stage);
     return scope.dispose;
   },
 };
