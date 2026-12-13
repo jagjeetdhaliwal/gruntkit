@@ -1,0 +1,599 @@
+{
+ "tool": "image-resize",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Sizes worked out by hand from the stated rules (JS rounding: half up); colours of flat blocks; the smoothing check uses Pillow BOX resize as the reference.",
+ "cases": [
+  {
+   "id": "n-width",
+   "kind": "normal",
+   "title": "width 20: height follows (40 x 30 -> 20 x 15), flat blocks keep their colour",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "width": 20
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 20,
+      "height": 15
+     },
+     "pixels": [
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 16,
+       "y": 3,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 3,
+       "y": 11,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 16,
+       "y": 11,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 3
+      }
+     ]
+    }
+   },
+   "source": "30 x 20 / 40 = 15"
+  },
+  {
+   "id": "n-percent",
+   "kind": "normal",
+   "title": "percent 50",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "percent": 50
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 20,
+      "height": 15
+     },
+     "pixels": [
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 16,
+       "y": 3,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 3,
+       "y": 11,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 16,
+       "y": 11,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 3
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-contain",
+   "kind": "normal",
+   "title": "contain in 10 x 10: 10 x 8 (7.5 rounds up)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "width": 10,
+    "height": 10
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 10,
+      "height": 8
+     }
+    }
+   },
+   "source": "scale min(10/40, 10/30) = 0.25: 10 x 7.5 -> 8 (round half up)"
+  },
+  {
+   "id": "n-cover",
+   "kind": "normal",
+   "title": "cover 20 x 20: the centre 30 x 30 of the source, scaled",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "width": 20,
+    "height": 20,
+    "fit": "cover"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 20,
+      "height": 20
+     },
+     "pixels": [
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 16,
+       "y": 3,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 3,
+       "y": 16,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 16,
+       "y": 16,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 3
+      }
+     ]
+    }
+   },
+   "source": "scale max(0.5, 0.667): source crop 30 x 30 from x = 5; quadrant split stays at the middle"
+  },
+  {
+   "id": "n-smooth-quality",
+   "kind": "normal",
+   "title": "64 x 64 smooth picture to 16 x 16: close to a box average (high-quality smoothing)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAFgUlEQVR4nM1a7bLbKhDDvkmf+z5325jOOSQbsZIWes6fMkyGOI4taT9gsY/W/r+1H69+h8EY3+7P8Q36f69+Qj9urb0+26310e/tuj37A/rvV//12X/f2s/XeAx+jn6fv8Kv4+Rft4+72dbbP99uQKB/A/f4y7F3Kf61t6+22gJ8yzGOHkck9DFOJ6dfU4u/uDZudCwJJMQ1jsPfUjJ3J3ylBQFpVlQxHUw92tAG/+X+wibqK2LHPP7o0gJSJHk/KWoBnXXpq7vXNLILSaWXKjrlemvXfFp8XZJsxAS9/ygskKJzp1+tnUpIBO2Y9D3nYSbP8SDAjJ32A2uMRzs/x0OSgsNmJOzEgLXApt7x/2SByKeIKSwwejrSS5/sBfRx8NbujjHjTvLjRTlDs8NIX+rGkQr5kcmZZmIneUBH+S9PIHkFao+m6N6RJJ8kfxXEjsZkPrhu9zHA0JnGtW2HTIMtIBPIsIAk0D9/YlbjUug2DzJFV9Zw8wPeQhBwqVM6T/jJQD8+2U2T9ZLwhS/1GZIL4g/hZAxwCCb0SenBoQjixCFMcZnAKOay1J9BXMjvnCfOCfTShVwMPPYCGpvOpOhCSAOhu9jF1egOga6gXyqIUwy4SeBMabQpv0/ypzNZ/lQYyES0yWHhPANeMQ8s0Tv5ozzYDIOLOOBdUpvQt49Se8pCf4t+nMbyO0X2OXS4iDTCZAEnmPR7PHPMx+xCnBV2QvlahQFz6BzESwJRQ7L/1BZI81ediEZLHN64o7sgjtWOSztxWkxh0lCuMNjMp9wWFghYsdyXExMufoIkB7EzglsadRUDjBvtYLNQoL9MknVzM6dRWdkg6MeKAwdAlB/PmjgJhuil8Jz7NwkUvnTNXiTTKGr/pMEulG4TXBE6z82OAC+xUJSLrLE5kb1L8KULpeWa054jOF220Kj7+Tg15jCthVKNi9GZQpa1dwScHSSHPg94FgsYZ5wQMRCpI8VoSvYO+g6BgkZXLiS9aGyCvBdssqjnDMMOw05/7BEonKoRdDkfj/aczuT2etikENsJz0G8z6QRGSlNuPo7jSYvwniVGteqyyb33vrGJ+LGgLQxkLbL0+5Dal8jII90NUYY+BTinSG5qJc3k20f/V9d1jVt9iIGNm//TbbH9lf9Exc0zhHlEndfVAnlmAfhusndq/whCxqXH5Z8dggUgA6DPv4osnmxFuJUzXxqJqw6Iz7msTOUO1lvbLmpUeZpmfIK4WVxeMw9PS5J85cmwLsg7rFKQaMmUEA/Z+guiYvzOQZ4L7/YQ+57BJbQ22scK7E4zgY88VPGQPFMpQgVtKQLWda7z9vD72Xmq8tICA5VSSk3kwtTIIFa+xC4z+ij8SNDabqJABevO3U3L32dBZJ4WH6cM9CdguaJ3m1scbU66u66dEIObjsWoUuZL+CQ5BD+42IgceD9s+RLsgB38uOTwj67HKJ3lUAVA4nJcke/MALeDJM3eo48+YIznf/YGCgCYKCXGzhoBBnEAQt3BopNh26sKvNvtbmbyBQcagskZHJReQBDh16HQfGk3tlhDIoHjJxDI/PgRhN69vm6IIZHQEoccBo5sagv5rJvbogn12f0F4V4W5k0z8RsBLeN/Pg2gYTpWiUoGwDL5XThQl8jwHKe8/qnzqEiDHbeVqldyG0GosvitBX+gwnqKr0foef5mN8XqpcSnI7qzUBc8PBPhxJ+Z2JZ1APSCMsXNlx25+Vampiv+Tp1cZeDoX7Zw70p43JRYQGH/vTa77hQ9c5cQQOXSe65EC4iGEc4z+X9R7a8OqyD2L2p5+oEt/zCg/gawEUceH9Xom/1uxIFk2UYLAmkpVH32rMLCTvUb2zxvObSq5t60qt1NXSmwdV9dqE/Iv+n7U2oJ2IAAAAASUVORK5CYII="
+     }
+    },
+    "width": 16
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 16,
+      "height": 16
+     },
+     "pixels": [
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        38,
+        38,
+        177,
+        255
+       ],
+       "tolerance": 8
+      },
+      {
+       "x": 8,
+       "y": 8,
+       "rgba": [
+        136,
+        136,
+        139,
+        255
+       ],
+       "tolerance": 8
+      },
+      {
+       "x": 13,
+       "y": 3,
+       "rgba": [
+        217,
+        55,
+        128,
+        255
+       ],
+       "tolerance": 8
+      },
+      {
+       "x": 4,
+       "y": 12,
+       "rgba": [
+        71,
+        200,
+        81,
+        255
+       ],
+       "tolerance": 8
+      },
+      {
+       "x": 12,
+       "y": 12,
+       "rgba": [
+        200,
+        200,
+        116,
+        255
+       ],
+       "tolerance": 8
+      }
+     ]
+    }
+   },
+   "source": "Pillow BOX resize of the same picture; within 8 levels"
+  },
+  {
+   "id": "e-no-enlarge",
+   "kind": "edge",
+   "title": "width 80 without upscale: kept at 40 x 30, with a note",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "width": 80
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 40,
+      "height": 30
+     }
+    },
+    "contains": [
+     "Not enlarged"
+    ],
+    "data": {
+     "limitedBySource": true
+    }
+   }
+  },
+  {
+   "id": "e-upscale",
+   "kind": "edge",
+   "title": "width 80 with upscale",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "width": 80,
+    "upscale": true
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 80,
+      "height": 60
+     },
+     "pixels": [
+      {
+       "x": 13,
+       "y": 10,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 66,
+       "y": 10,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 13,
+       "y": 49,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 66,
+       "y": 49,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 3
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-tiny-percent",
+   "kind": "edge",
+   "title": "percent 1 of 40 x 30 is at least 1 x 1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "percent": 1
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 1,
+      "height": 1
+     }
+    }
+   },
+   "source": "max(1, round(0.4)) and max(1, round(0.3))"
+  },
+  {
+   "id": "e-cover-limited",
+   "kind": "edge",
+   "title": "cover 80 x 20 without upscale: shrunk in proportion to 40 x 10",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "width": 80,
+    "height": 20,
+    "fit": "cover"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 40,
+      "height": 10
+     }
+    }
+   },
+   "source": "scale max(2, 0.667) = 2 > 1, so the box is divided by 2"
+  },
+  {
+   "id": "e-exif",
+   "kind": "edge",
+   "title": "a sideways JPEG (orientation 6) resized by height 20: upright 10 x 20",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAYAAAAAAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAUACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw8h/aq/wCYD/29f+0a8hr179qr/mA/9vX/ALRryGv9/voS/wDKMWQf9zX/AKm4k/xD+l9/ykTnf/ct/wComHCiiiv6qP5rPryiiiv+Vc/6UDyH9qr/AJgP/b1/7RryGiiv9/voS/8AKMWQf9zX/qbiT/EP6X3/ACkTnf8A3Lf+omHCiiiv6qP5rP/Z"
+     }
+    },
+    "height": 20,
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 10,
+      "height": 20
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 14
+      },
+      {
+       "x": 5,
+       "y": 15,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 14
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "percent and width together",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "percent": 50,
+    "width": 10
+   },
+   "expect": {
+    "error": "not both"
+   }
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "width 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "width": 0
+   },
+   "expect": {
+    "error": "whole number of pixels"
+   }
+  },
+  {
+   "id": "b-percent-over",
+   "kind": "breaking",
+   "title": "percent 150 without upscale",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "percent": 150
+   },
+   "expect": {
+    "error": "upscale"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "upscale to 100000 px wide",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "width": 100000,
+    "upscale": true
+   },
+   "expect": {
+    "error": "megapixel"
+   }
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a PNG header claiming 100000 x 100000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+     }
+    },
+    "width": 10
+   },
+   "outcome": "refused"
+  }
+ ]
+}

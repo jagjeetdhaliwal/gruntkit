@@ -1,0 +1,354 @@
+{
+ "tool": "image-to-webp",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Inputs made with Pillow 12; lossy tolerances.",
+ "cases": [
+  {
+   "id": "n-png-to-webp",
+   "kind": "normal",
+   "title": "PNG to WebP quality 100 keeps the flat colours",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAQElEQVR4nO3UsQ0AAAgCQXD/nXUEYmHlX29IvtCtHS8PSseKgYREEYkiEj1IZGn34Lv9LFExkJAoIlFEoug80QBLigU8WcCZSQAAAABJRU5ErkJggg=="
+     }
+    },
+    "quality": 100
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/webp",
+     "image": {
+      "width": 32,
+      "height": 32
+     },
+     "pixels": [
+      {
+       "x": 8,
+       "y": 8,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 10
+      },
+      {
+       "x": 24,
+       "y": 8,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 10
+      },
+      {
+       "x": 8,
+       "y": 24,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 10
+      },
+      {
+       "x": 24,
+       "y": 24,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 10
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-webp-alpha",
+   "kind": "normal",
+   "title": "WebP keeps transparency",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAQElEQVR4nO2VQQoAQAgC1Zfvvtz9wUJ46FBzjUJUiAgxcJJ9oRmNF8C6A/Z3Ct6NoILQjFYApkfA9MD+gpT2DjwTgAabreKp3wAAAABJRU5ErkJggg=="
+     }
+    },
+    "quality": 100
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 4,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 28,
+       "y": 8,
+       "rgba": [
+        255,
+        0,
+        0,
+        128
+       ],
+       "tolerance": 12
+      },
+      {
+       "x": 16,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-jpeg-to-webp",
+   "kind": "normal",
+   "title": "JPEG to WebP",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAgACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw/Siiiiv5bP+Fc/Buiiiv+0w/1YP7FKKKK/wCAM/qg/9k="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp",
+     "pixels": [
+      {
+       "x": 8,
+       "y": 8,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 14
+      },
+      {
+       "x": 24,
+       "y": 8,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 14
+      },
+      {
+       "x": 8,
+       "y": 24,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 14
+      },
+      {
+       "x": 24,
+       "y": 24,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 14
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-webp-quality-1",
+   "kind": "edge",
+   "title": "quality 1: still decodable, same size",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.png",
+      "base64": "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"
+     }
+    },
+    "quality": 1
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp",
+     "image": {
+      "width": 32,
+      "height": 24
+     }
+    }
+   }
+  },
+  {
+   "id": "e-webp-all-clear",
+   "kind": "edge",
+   "title": "a fully transparent picture stays transparent",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAADUlEQVR4nGNgGAVUAwABTQABagvCoAAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-webp-1x1",
+   "kind": "edge",
+   "title": "a 1 x 1 picture",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgaPgPAAIDAYAkYfWXAAAAAElFTkSuQmCC"
+     }
+    },
+    "quality": 100
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 1,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        128,
+        255,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-quality-0",
+   "kind": "breaking",
+   "title": "quality 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAQElEQVR4nO3UsQ0AAAgCQXD/nXUEYmHlX29IvtCtHS8PSseKgYREEYkiEj1IZGn34Lv9LFExkJAoIlFEoug80QBLigU8WcCZSQAAAABJRU5ErkJggg=="
+     }
+    },
+    "quality": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-tiff",
+   "kind": "breaking",
+   "title": "a TIFF, which the description does not list",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.tif",
+      "base64": "SUkqAAgAAAAKAAABBAABAAAAIAAAAAEBBAABAAAAIAAAAAIBAwADAAAAhgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAAjAAAABUBAwABAAAAAwAAABYBBAABAAAAIAAAABcBBAABAAAAAAwAABwBAwABAAAAAQAAAAAAAAAIAAgACAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP///wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wD//wA="
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "expect": {
+    "error": "cannot be read as an image"
+   }
+  },
+  {
+   "id": "b-truncated-jpeg",
+   "kind": "breaking",
+   "title": "a JPEG cut in half",
+   "args": {
+    "input": {
+     "fromFixture": "jpeg",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a PNG header claiming 100000 x 100000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

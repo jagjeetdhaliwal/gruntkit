@@ -1,0 +1,286 @@
+{
+ "tool": "gif-add-text",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "GIFs made by Pillow 12; font size from the stated percentage of the height.",
+ "cases": [
+  {
+   "id": "n-bottom",
+   "kind": "normal",
+   "title": "a caption at the bottom of a 100 x 60 GIF: frames and timing kept, the top untouched",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhZAA8AIEAAChaoAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAZAA8AAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAAh+QQBDwABACwAAAAAZAA8AIGgWigAAAAAAAAAAAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAA7"
+     }
+    },
+    "text": "Hello"
+   },
+   "expect": {
+    "files": {
+     "type": "image/gif",
+     "image": {
+      "width": 100,
+      "height": 60
+     },
+     "media": {
+      "frames": 2
+     },
+     "pixels": [
+      {
+       "x": 50,
+       "y": 5,
+       "rgba": [
+        40,
+        90,
+        160,
+        255
+       ],
+       "tolerance": 0
+      },
+      {
+       "x": 2,
+       "y": 58,
+       "rgba": [
+        40,
+        90,
+        160,
+        255
+       ],
+       "tolerance": 0
+      }
+     ]
+    },
+    "data": {
+     "frames": 2,
+     "delays": [
+      100,
+      150
+     ],
+     "lines": [
+      "Hello"
+     ],
+     "fontSize": 7
+    }
+   },
+   "source": "font size max(6, round(60 x 12 / 100)) = 7"
+  },
+  {
+   "id": "n-uppercase",
+   "kind": "normal",
+   "title": "uppercase",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhZAA8AIEAAChaoAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAZAA8AAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAAh+QQBDwABACwAAAAAZAA8AIGgWigAAAAAAAAAAAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAA7"
+     }
+    },
+    "text": "when it works",
+    "uppercase": true,
+    "size": 10
+   },
+   "expect": {
+    "data": {
+     "lines": [
+      "WHEN IT WORKS"
+     ],
+     "fontSize": 6
+    }
+   }
+  },
+  {
+   "id": "n-top-large",
+   "kind": "normal",
+   "title": "top, size 20: bottom untouched",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhZAA8AIEAAChaoAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAZAA8AAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAAh+QQBDwABACwAAAAAZAA8AIGgWigAAAAAAAAAAAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAA7"
+     }
+    },
+    "text": "TOP",
+    "position": "top",
+    "size": 20
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 50,
+       "y": 55,
+       "rgba": [
+        40,
+        90,
+        160,
+        255
+       ],
+       "tolerance": 0
+      }
+     ]
+    },
+    "data": {
+     "fontSize": 12
+    }
+   }
+  },
+  {
+   "id": "e-wraps",
+   "kind": "edge",
+   "title": "a long caption wraps onto several lines",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhZAA8AIEAAChaoAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAZAA8AAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAAh+QQBDwABACwAAAAAZAA8AIGgWigAAAAAAAAAAAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAA7"
+     }
+    },
+    "text": "this caption is far too long to fit on one line of a small gif",
+    "size": 15
+   },
+   "expect": {
+    "matches": "added \\d+ lines of text"
+   }
+  },
+  {
+   "id": "e-newline",
+   "kind": "edge",
+   "title": "a new line in the text starts a new line",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhZAA8AIEAAChaoAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAZAA8AAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAAh+QQBDwABACwAAAAAZAA8AIGgWigAAAAAAAAAAAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAA7"
+     }
+    },
+    "text": "one\ntwo",
+    "size": 10
+   },
+   "expect": {
+    "data": {
+     "lines": [
+      "one",
+      "two"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Arabic and emoji text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhZAA8AIEAAChaoAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAZAA8AAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAAh+QQBDwABACwAAAAAZAA8AIGgWigAAAAAAAAAAAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAA7"
+     }
+    },
+    "text": "مرحبا 😀"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-no-outline",
+   "kind": "edge",
+   "title": "outline \"none\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhZAA8AIEAAChaoAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAZAA8AAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAAh+QQBDwABACwAAAAAZAA8AIGgWigAAAAAAAAAAAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAA7"
+     }
+    },
+    "text": "x",
+    "outline": "none"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "only spaces",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhZAA8AIEAAChaoAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAZAA8AAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAAh+QQBDwABACwAAAAAZAA8AIGgWigAAAAAAAAAAAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAA7"
+     }
+    },
+    "text": "   "
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-too-tall",
+   "kind": "breaking",
+   "title": "a caption far taller than the GIF",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhZAA8AIEAAChaoAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAZAA8AAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAAh+QQBDwABACwAAAAAZAA8AIGgWigAAAAAAAAAAAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAA7"
+     }
+    },
+    "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word",
+    "size": 40
+   },
+   "expect": {
+    "error": "taller"
+   }
+  },
+  {
+   "id": "b-size",
+   "kind": "breaking",
+   "title": "size 50",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhZAA8AIEAAChaoAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAZAA8AAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAAh+QQBDwABACwAAAAAZAA8AIGgWigAAAAAAAAAAAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAA7"
+     }
+    },
+    "text": "x",
+    "size": 50
+   },
+   "expect": {
+    "error": "size"
+   }
+  },
+  {
+   "id": "b-colour",
+   "kind": "breaking",
+   "title": "colour \"nope\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhZAA8AIEAAChaoAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAZAA8AAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAAh+QQBDwABACwAAAAAZAA8AIGgWigAAAAAAAAAAAAIfgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltm3BgAA7"
+     }
+    },
+    "text": "x",
+    "color": "nope"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    },
+    "text": "x"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,562 @@
+{
+ "tool": "image-canvas-size",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Offsets worked out by hand from the gravity and CSS padding rules; pixels from the numpy source.",
+ "cases": [
+  {
+   "id": "n-width-height-center",
+   "kind": "normal",
+   "title": "10 x 8 onto 20 x 12, centred, transparent: picture at (5, 2)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "width": 20,
+    "height": 12
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 20,
+      "height": 12
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        175,
+        196,
+        25,
+        255
+       ]
+      },
+      {
+       "x": 14,
+       "y": 9,
+       "rgba": [
+        173,
+        181,
+        32,
+        255
+       ]
+      },
+      {
+       "x": 15,
+       "y": 9,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 14,
+       "y": 10,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    "data": {
+     "canvas": {
+      "width": 20,
+      "height": 12
+     },
+     "offset": {
+      "x": 5,
+      "y": 2
+     },
+     "cropped": false
+    }
+   },
+   "source": "(20 - 10) / 2 = 5, (12 - 8) / 2 = 2"
+  },
+  {
+   "id": "n-padding-4",
+   "kind": "normal",
+   "title": "padding \"1 2 3 4\" (top, right, bottom, left) in red",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "padding": "1 2 3 4",
+    "color": "#ff0000"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 16,
+      "height": 12
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        175,
+        196,
+        25,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 13,
+       "y": 8,
+       "rgba": [
+        173,
+        181,
+        32,
+        255
+       ]
+      },
+      {
+       "x": 14,
+       "y": 8,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 13,
+       "y": 9,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      }
+     ]
+    },
+    "data": {
+     "offset": {
+      "x": 4,
+      "y": 1
+     }
+    }
+   },
+   "source": "CSS order: 10 + 2 + 4 = 16 wide, 8 + 1 + 3 = 12 high; picture at (left 4, top 1)"
+  },
+  {
+   "id": "n-padding-2",
+   "kind": "normal",
+   "title": "padding \"3 5\": 3 top and bottom, 5 left and right",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "padding": "3 5",
+    "color": "#0000ff"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 20,
+      "height": 14
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        175,
+        196,
+        25,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "CSS two-value padding"
+  },
+  {
+   "id": "n-ratio-square",
+   "kind": "normal",
+   "title": "ratio 1:1 grows 10 x 8 to 10 x 10 with the picture centred (y = 1)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "ratio": "1:1",
+    "color": "#ffffff"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 10,
+      "height": 10
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        175,
+        196,
+        25,
+        255
+       ]
+      },
+      {
+       "x": 9,
+       "y": 9,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    },
+    "data": {
+     "offset": {
+      "x": 0,
+      "y": 1
+     }
+    }
+   }
+  },
+  {
+   "id": "e-gravity-bottom-right",
+   "kind": "edge",
+   "title": "width 14 only, gravity bottom-right: picture flush right at x = 4",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "width": 14,
+    "gravity": "bottom-right"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 14,
+      "height": 8
+     },
+     "pixels": [
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        175,
+        196,
+        25,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    "data": {
+     "offset": {
+      "x": 4,
+      "y": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "e-smaller-crops",
+   "kind": "edge",
+   "title": "a canvas smaller than the picture crops it (6 x 4, centred: from (2, 2))",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "width": 6,
+    "height": 4
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 6,
+      "height": 4
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        42,
+        96,
+        34,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        88,
+        188,
+        214,
+        255
+       ]
+      }
+     ]
+    },
+    "data": {
+     "cropped": true
+    }
+   },
+   "source": "offset floor(-4 / 2) = -2 on both axes"
+  },
+  {
+   "id": "e-jpeg-transparent",
+   "kind": "edge",
+   "title": "transparent space written as JPEG gets the background colour",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "padding": "4",
+    "format": "jpeg",
+    "background": "#00ff00"
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "image": {
+      "width": 18,
+      "height": 16
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 10
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-padding-zero",
+   "kind": "edge",
+   "title": "padding \"0\" leaves the picture as it is",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "padding": "0"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 10,
+      "height": 8
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        175,
+        196,
+        25,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-two-ways",
+   "kind": "breaking",
+   "title": "width and padding together",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "width": 20,
+    "padding": "4"
+   },
+   "expect": {
+    "error": "only one"
+   }
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "no size, padding or ratio",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "error": "Give a new"
+   }
+  },
+  {
+   "id": "b-three-values",
+   "kind": "breaking",
+   "title": "padding with three values",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "padding": "1 2 3"
+   },
+   "expect": {
+    "error": "Cannot read padding"
+   }
+  },
+  {
+   "id": "b-ratio-zero",
+   "kind": "breaking",
+   "title": "ratio \"0:1\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "ratio": "0:1"
+   },
+   "expect": {
+    "error": "Cannot read ratio"
+   }
+  },
+  {
+   "id": "b-huge-canvas",
+   "kind": "breaking",
+   "title": "a 100000 x 100000 canvas",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "width": 100000,
+    "height": 100000
+   },
+   "expect": {
+    "error": "megapixel limit"
+   }
+  }
+ ]
+}

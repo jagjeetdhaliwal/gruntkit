@@ -1,0 +1,243 @@
+{
+ "tool": "blur-background",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "MODNet output checked by properties: size, the face pixel against the source, and (offline) lower local variance in the background than in the source; two runs gave identical bytes.",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "the portrait: the face stays sharp, the radius is 12 per 1000 px",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/jpeg",
+     "image": {
+      "width": 160,
+      "height": 160
+     },
+     "pixels": [
+      {
+       "x": 80,
+       "y": 45,
+       "rgba": [
+        168,
+        143,
+        112,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    },
+    "data": {
+     "blurRadius": 1.9
+    }
+   },
+   "source": "12 x 160 / 1000 = 1.92; the face pixel is compared with the source decoded by Pillow; offline, the background (top-right wall) lost most of its local variation while the face did not",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-strong-png",
+   "kind": "normal",
+   "title": "blur 100 as PNG: radius 16, face kept",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "blur": 100,
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "type": "image/png",
+     "image": {
+      "width": 160,
+      "height": 160
+     },
+     "pixels": [
+      {
+       "x": 80,
+       "y": 45,
+       "rgba": [
+        168,
+        143,
+        112,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    },
+    "data": {
+     "blurRadius": 16
+    }
+   },
+   "source": "100 x 160 / 1000 = 16",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-webp",
+   "kind": "normal",
+   "title": "WebP output keeps the face",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "format": "webp"
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp",
+     "image": {
+      "width": 160,
+      "height": 160
+     },
+     "pixels": [
+      {
+       "x": 80,
+       "y": 45,
+       "rgba": [
+        168,
+        143,
+        112,
+        255
+       ],
+       "tolerance": 14
+      }
+     ]
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-grey",
+   "kind": "edge",
+   "title": "a black-and-white portrait",
+   "args": {
+    "input": {
+     "fixture": "portrait-grey"
+    }
+   },
+   "expect": {
+    "files": {
+     "type": "image/png",
+     "image": {
+      "width": 160,
+      "height": 160
+     },
+     "pixels": [
+      {
+       "x": 80,
+       "y": 45,
+       "rgba": [
+        147,
+        147,
+        147,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-feather",
+   "kind": "edge",
+   "title": "feather 10",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "feather": 10
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 160,
+      "height": 160
+     }
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-no-person",
+   "kind": "edge",
+   "title": "a flat picture with nobody in it is refused with a clear message",
+   "args": {
+    "input": {
+     "file": {
+      "name": "flat.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAaElEQVR4nNXOQREAIAzAsFKZaEIYshCxB9coyNrnUiZxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEufvwNQDtfMCDjlMFT0AAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-blur-0",
+   "kind": "breaking",
+   "title": "blur 0",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "blur": 0
+   },
+   "expect": {
+    "error": "blur must be a number from 1 to 100"
+   }
+  },
+  {
+   "id": "b-feather-11",
+   "kind": "breaking",
+   "title": "feather 11",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "feather": 11
+   },
+   "expect": {
+    "error": "feather"
+   }
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a text file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a PNG header claiming 100000 x 100000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

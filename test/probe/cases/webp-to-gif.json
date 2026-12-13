@@ -1,0 +1,238 @@
+{
+ "tool": "webp-to-gif",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Animated WebP made by Pillow 12 (lossless); GIF outputs re-read with Pillow and ffprobe.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "animated WebP with 3 frames to gif: frames, delays and loop kept",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.webp",
+      "base64": "UklGRrQAAABXRUJQVlA4WAoAAAACAAAAEwAACQAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAABMAAAkAAGkAAAJWUDhMDwAAAC8TQAIABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAAPoAAABWUDhMDwAAAC8TQAIAB9D/iP4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAACwBAABWUDhMDwAAAC8TQAIABxDR//4HIqL/AQA="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/gif",
+     "image": {
+      "width": 20,
+      "height": 10
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 0
+      }
+     ]
+    },
+    "data": {
+     "format": "gif",
+     "frames": 3,
+     "delays": [
+      105,
+      250,
+      300
+     ],
+     "loops": 0,
+     "width": 20,
+     "height": 10
+    }
+   },
+   "source": "input made by Pillow with these durations and loop=0; output re-read with Pillow offline (frame count, durations, loop)"
+  },
+  {
+   "id": "n-delays-rounded",
+   "kind": "normal",
+   "title": "delays are stored in hundredths: 105 ms is written as 110",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.webp",
+      "base64": "UklGRrQAAABXRUJQVlA4WAoAAAACAAAAEwAACQAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAABMAAAkAAGkAAAJWUDhMDwAAAC8TQAIABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAAPoAAABWUDhMDwAAAC8TQAIAB9D/iP4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAACwBAABWUDhMDwAAAC8TQAIABxDR//4HIqL/AQA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "rounded to 10 ms"
+    ]
+   },
+   "source": "round(10.5) = 11 hundredths (JS Math.round)",
+   "then": {
+    "tool": "gif-to-apng",
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "delays": [
+       110,
+       250,
+       300
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-media",
+   "kind": "normal",
+   "title": "ffprobe sees a 3-frame GIF",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.webp",
+      "base64": "UklGRrQAAABXRUJQVlA4WAoAAAACAAAAEwAACQAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAABMAAAkAAGkAAAJWUDhMDwAAAC8TQAIABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAAPoAAABWUDhMDwAAAC8TQAIAB9D/iP4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAACwBAABWUDhMDwAAAC8TQAIABxDR//4HIqL/AQA="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "media": {
+      "frames": 3,
+      "width": 20,
+      "height": 10,
+      "container": "gif"
+     }
+    }
+   }
+  },
+  {
+   "id": "e-many-colours",
+   "kind": "edge",
+   "title": "noise frames over 256 colours are reduced, with a note",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.webp",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "reduced to 256 colours"
+    ],
+    "data": {
+     "frames": 2
+    }
+   }
+  },
+  {
+   "id": "e-loop-once",
+   "kind": "edge",
+   "title": "loop once: no NETSCAPE block, plays once",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.webp",
+      "base64": "UklGRrQAAABXRUJQVlA4WAoAAAACAAAAEwAACQAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAABMAAAkAAGkAAAJWUDhMDwAAAC8TQAIABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAAPoAAABWUDhMDwAAAC8TQAIAB9D/iP4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAACwBAABWUDhMDwAAAC8TQAIABxDR//4HIqL/AQA="
+     }
+    },
+    "loop": "once"
+   },
+   "expect": {
+    "data": {
+     "loops": 1
+    }
+   },
+   "then": {
+    "tool": "gif-to-webp",
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "loops": 1
+     }
+    }
+   }
+  },
+  {
+   "id": "e-still-webp",
+   "kind": "edge",
+   "title": "a still WebP",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.webp",
+      "base64": "UklGRkQAAABXRUJQVlA4IDgAAADQAgCdASoUAAoAPm0skUWkIqGYBABABsSgB2AAEDYAAP75Hdv//kB//kB//kB//ID//iF3sgMAAA=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "frames": 1
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-not-webp",
+   "kind": "breaking",
+   "title": "text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.webp",
+      "text": "RIFF....WEBPVP8 "
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "WebP cut in half",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.webp",
+      "base64": "UklGRrQAAABXRUJQVlA4WAoAAAACAAAAEwAACQAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAABMAAAkAAGkAAAJWUDhMDwAAAC8TQAIABxD9j/4HIqL/AQBBTg=="
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.webp",
+      "base64": ""
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

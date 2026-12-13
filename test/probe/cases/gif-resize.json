@@ -1,0 +1,285 @@
+{
+ "tool": "gif-resize",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "GIFs made by Pillow 12; outputs re-read with Pillow and ffprobe (frame counts, durations, loop).",
+ "cases": [
+  {
+   "id": "n-width",
+   "kind": "normal",
+   "title": "width 10: 20 x 10 -> 10 x 5, every frame and delay kept",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "width": 10
+   },
+   "expect": {
+    "files": {
+     "type": "image/gif",
+     "image": {
+      "width": 10,
+      "height": 5
+     },
+     "media": {
+      "frames": 3,
+      "width": 10,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 0
+      },
+      {
+       "x": 8,
+       "y": 2,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 0
+      }
+     ]
+    },
+    "data": {
+     "frames": 3,
+     "delays": [
+      100,
+      200,
+      300
+     ],
+     "loops": 0
+    }
+   },
+   "source": "halves of flat colour keep their colour; ffprobe frame count"
+  },
+  {
+   "id": "n-height",
+   "kind": "normal",
+   "title": "height 20: 40 x 20",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "height": 20
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 40,
+      "height": 20
+     }
+    },
+    "data": {
+     "frames": 3
+    }
+   }
+  },
+  {
+   "id": "n-stretch",
+   "kind": "normal",
+   "title": "both given: stretched to 30 x 30",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "width": 30,
+    "height": 30
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 30,
+      "height": 30
+     }
+    }
+   }
+  },
+  {
+   "id": "e-webp-same",
+   "kind": "edge",
+   "title": "an animated WebP stays WebP",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.webp",
+      "base64": "UklGRrQAAABXRUJQVlA4WAoAAAACAAAAEwAACQAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAABMAAAkAAGkAAAJWUDhMDwAAAC8TQAIABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAAPoAAABWUDhMDwAAAC8TQAIAB9D/iP4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAACwBAABWUDhMDwAAAC8TQAIABxDR//4HIqL/AQA="
+     }
+    },
+    "width": 10
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp",
+     "image": {
+      "width": 10,
+      "height": 5
+     }
+    },
+    "data": {
+     "format": "webp",
+     "frames": 3
+    }
+   }
+  },
+  {
+   "id": "e-apng-out",
+   "kind": "edge",
+   "title": "GIF in, APNG out",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "width": 10,
+    "format": "apng"
+   },
+   "expect": {
+    "files": {
+     "type": "image/png",
+     "media": {
+      "frames": 3
+     }
+    }
+   }
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "width 1: height at least 1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "width": 1
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 1,
+      "height": 1
+     }
+    }
+   }
+  },
+  {
+   "id": "e-loop-kept",
+   "kind": "edge",
+   "title": "the loop count is kept (plays 3 times)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwECAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEAQoAAQAsAAAAABQACgCBAP8AAAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgADs="
+     }
+    },
+    "width": 10
+   },
+   "expect": {
+    "data": {
+     "loops": 3
+    }
+   },
+   "then": {
+    "tool": "gif-to-webp",
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "loops": 3
+     }
+    }
+   }
+  },
+  {
+   "id": "b-none",
+   "kind": "breaking",
+   "title": "no width or height",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEARQAAQAsAAAAABQACgCBAP8AAAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgACH5BAEeAAEALAAAAAAUAAoAgQAA/wAAAAAAAAAAAAgZAAEIHEiwoMGDCBMqXMiwocOHECNKnKgwIAA7"
+     }
+    }
+   },
+   "expect": {
+    "error": "Give a width"
+   }
+  },
+  {
+   "id": "b-too-wide",
+   "kind": "breaking",
+   "title": "width 4001",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEARQAAQAsAAAAABQACgCBAP8AAAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgACH5BAEeAAEALAAAAAAUAAoAgQAA/wAAAAAAAAAAAAgZAAEIHEiwoMGDCBMqXMiwocOHECNKnKgwIAA7"
+     }
+    },
+    "width": 4001
+   },
+   "expect": {
+    "error": "width"
+   }
+  },
+  {
+   "id": "b-too-much",
+   "kind": "breaking",
+   "title": "13 frames at 4000 x 4000",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhAgACAIEAAAAAAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgACAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIETAAAAAAAAAAAAAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIEmAAAAAAAAAAAAAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIE5AAAAAAAAAAAAAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIFMAAAAAAAAAAAAAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIFfAAAAAAAAAAAAAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIFyAAAAAAAAAAAAAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIGFAAAAAAAAAAAAAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIGYAAAAAAAAAAAAAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIGrAAAAAAAAAAAAAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIG+AAAAAAAAAAAAAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIHRAAAAAAAAAAAAAAAIBgABCAQQEAAh+QQBCgABACwAAAAAAgACAIHkAAAAAAAAAAAAAAAIBgABCAQQEAA7"
+     }
+    },
+    "width": 4000,
+    "height": 4000
+   },
+   "expect": {
+    "error": "too much"
+   }
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    },
+    "width": 10
+   },
+   "outcome": "refused"
+  }
+ ]
+}

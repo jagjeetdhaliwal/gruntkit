@@ -1,0 +1,384 @@
+{
+ "tool": "change-image-dpi",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Density values from the PNG (pixels per metre), JFIF and BMP specifications; outputs re-read offline with Pillow and exiftool.",
+ "cases": [
+  {
+   "id": "n-png-300",
+   "kind": "normal",
+   "title": "PNG to 300 DPI: a pHYs chunk of 11811 pixels per metre, pixels unchanged",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAJ0lEQVR4nGP8z4AdMOKQYGIgETANAw2MDAzYg+P/f8YBchLT4NMAANGkBRTAGyN3AAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "pHYs"
+     ],
+     "image": {
+      "width": 16,
+      "height": 12
+     },
+     "pixels": [
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 13,
+       "y": 9,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    },
+    "data": {
+     "dpi": 300,
+     "width": 16,
+     "height": 12
+    },
+    "contains": [
+     "11811"
+    ]
+   },
+   "source": "300 / 0.0254 = 11811.02 -> 11811 (PNG spec pHYs unit 1 = metre); Pillow reads the output back as 299.9994 dpi"
+  },
+  {
+   "id": "n-jpeg-jfif",
+   "kind": "normal",
+   "title": "JPEG with a JFIF header: density set to 300 x 300 dpi; print size reported",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4A/4Xz8KP+hq/8kZ//iK/aP8A4Y8/aM/6J3/5V7P/AOPV/OfX9ilfj37T3wV4W+i7/qn/AKq1q1f+0Pr/ALT61KE+X6v9S5OT2VOja/tp83NzXtG3LZ37/HDMa/00f7P/ANdksN/ZXtfY/Ur0+b617P2ntPbvEXt9XhycvJa8ubmuuX//2Q=="
+     }
+    },
+    "dpi": 300
+   },
+   "expect": {
+    "data": {
+     "dpi": 300,
+     "print": {
+      "inches": {
+       "width": 0.05,
+       "height": 0.04
+      },
+      "cm": {
+       "width": 0.14,
+       "height": 0.1
+      }
+     }
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 6
+      }
+     ]
+    }
+   },
+   "source": "16 / 300 = 0.0533 in, 12 / 300 = 0.04 in; x 2.54 = 0.135 and 0.1016 cm; exiftool reads XResolution 300, ResolutionUnit inches"
+  },
+  {
+   "id": "n-bmp",
+   "kind": "normal",
+   "title": "BMP to 96 DPI: 3780 pixels per metre",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.bmp",
+      "base64": "Qk12AgAAAAAAADYAAAAoAAAAEAAAAAwAAAABABgAAAAAAEACAADEDgAAxA4AAAAAAAAAAAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAAAP//AP//AP//AP//AP//AP//AP//AP///wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAAAP//AP//AP//AP//AP//AP//AP//AP///wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAAAP//AP//AP//AP//AP//AP//AP//AP///wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAAAP//AP//AP//AP//AP//AP//AP//AP///wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAAAP//AP//AP//AP//AP//AP//AP//AP///wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAAAP//AP//AP//AP//AP//AP//AP//AP//AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8A"
+     }
+    },
+    "dpi": 96
+   },
+   "expect": {
+    "contains": [
+     "3780"
+    ],
+    "data": {
+     "width": 16,
+     "height": 12
+    }
+   },
+   "source": "96 / 0.0254 = 3779.5 -> 3780"
+  },
+  {
+   "id": "n-print-size",
+   "kind": "normal",
+   "title": "600 x 300 px at 300 DPI print at 2 x 1 in",
+   "args": {
+    "input": {
+     "file": {
+      "name": "w.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAlgAAAEsCAIAAACQX1rBAAACI0lEQVR4nO3BMQEAAADCoPVPbQZ/oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgywA/BAABkx7R4wAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "print": {
+      "inches": {
+       "width": 2,
+       "height": 1
+      },
+      "cm": {
+       "width": 5.08,
+       "height": 2.54
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "e-replace-phys",
+   "kind": "edge",
+   "title": "a PNG already at 72 DPI: the pHYs chunk is replaced, not doubled",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q72.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAJ0lEQVR4nGP8z4AdMOKQYGIgETANAw2MDAzYg+P/f8YBchLT4NMAANGkBRTAGyN3AAAAAElFTkSuQmCC"
+     }
+    },
+    "dpi": 150
+   },
+   "expect": {
+    "data": {
+     "bytes": 117
+    },
+    "contains": [
+     "5906"
+    ]
+   },
+   "source": "same chunk length, so the same file size; 150 / 0.0254 = 5905.5 -> 5906"
+  },
+  {
+   "id": "e-jpeg-no-jfif",
+   "kind": "edge",
+   "title": "a JPEG with no JFIF header gets one",
+   "args": {
+    "input": {
+     "file": {
+      "name": "raw.jpg",
+      "base64": "/9j/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4A/4Xz8KP+hq/8kZ//iK/aP8A4Y8/aM/6J3/5V7P/AOPV/OfX9ilfj37T3wV4W+i7/qn/AKq1q1f+0Pr/ALT61KE+X6v9S5OT2VOja/tp83NzXtG3LZ37/HDMa/00f7P/ANdksN/ZXtfY/Ur0+b617P2ntPbvEXt9XhycvJa8ubmuuX//2Q=="
+     }
+    },
+    "dpi": 200
+   },
+   "expect": {
+    "contains": [
+     "Added a JFIF header"
+    ],
+    "data": {
+     "bytes": 757
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 6
+      }
+     ]
+    }
+   },
+   "source": "a JFIF APP0 segment is 18 bytes (marker 2 + length 16)"
+  },
+  {
+   "id": "e-jpeg-exif",
+   "kind": "edge",
+   "title": "a JPEG with EXIF resolution 72: EXIF updated to match",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/4QBKRXhpZgAATU0AKgAAAAgAAwEaAAUAAAABAAAAMgEbAAUAAAABAAAAOgEoAAMAAAABAAIAAAAAAAAAAABIAAAAAQAAAEgAAAAB/9sAQwACAQEBAQECAQEBAgICAgIEAwICAgIFBAQDBAYFBgYGBQYGBgcJCAYHCQcGBggLCAkKCgoKCgYICwwLCgwJCgoK/9sAQwECAgICAgIFAwMFCgcGBwoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoK/8AAEQgADAAQAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/aAAwDAQACEQMRAD8A+AP+F8/Cj/oav/JGf/4iv2j/AOGPP2jP+id/+Vez/wDj1fzn1/YpX49+098FeFvou/6p/wCqtatX/tD6/wC0+tShPl+r/UuTk9lTo2v7afNzc17Rty2d+/xwzGv9NH+z/wDXZLDf2V7X2P1K9Pm+tez9p7T27xF7fV4cnLyWvLm5rrl//9k="
+     }
+    },
+    "dpi": 300
+   },
+   "expect": {
+    "contains": [
+     "EXIF resolution was updated"
+    ]
+   },
+   "source": "exiftool on the output: XResolution 300, YResolution 300, ResolutionUnit inches"
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "dpi 65535",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4A/4Xz8KP+hq/8kZ//iK/aP8A4Y8/aM/6J3/5V7P/AOPV/OfX9ilfj37T3wV4W+i7/qn/AKq1q1f+0Pr/ALT61KE+X6v9S5OT2VOja/tp83NzXtG3LZ37/HDMa/00f7P/ANdksN/ZXtfY/Ur0+b617P2ntPbvEXt9XhycvJa8ubmuuX//2Q=="
+     }
+    },
+    "dpi": 65535
+   },
+   "expect": {
+    "data": {
+     "dpi": 65535
+    }
+   }
+  },
+  {
+   "id": "e-os2-bmp",
+   "kind": "edge",
+   "title": "an OS/2 BMP (12-byte header, which has no resolution fields): must not write into the pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "os2.bmp",
+      "base64": "Qk0yAAAAAAAAABoAAAAMAAAABAACAAEAGAAeFAoeFAoeFAoeFAoeFAoeFAoeFAoeFAo=",
+      "type": "image/bmp"
+     }
+    },
+    "dpi": 300
+   },
+   "expect": {
+    "data": {
+     "width": 4,
+     "height": 2
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        10,
+        20,
+        30,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        10,
+        20,
+        30,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "BITMAPCOREHEADER: 16-bit width and height and no resolution fields; Pillow reads the source as 4 x 2 of (10, 20, 30)"
+  },
+  {
+   "id": "b-webp",
+   "kind": "breaking",
+   "title": "a WebP",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.webp",
+      "base64": "UklGRmwAAABXRUJQVlA4IGAAAADwAgCdASoQAAwAAUAmJagCdLoBJgMEA/oHt/geF7d/cAD+9onfgCXyo/K9mar+mH9uqs8AZv5VS2X/Nl//BvAb6iQ/9Lg/9Nm/++jr+JSm//BD/9kY/seM/ubzYsAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "error": "WebP has no standard field"
+   }
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "dpi 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAJ0lEQVR4nGP8z4AdMOKQYGIgETANAw2MDAzYg+P/f8YBchLT4NMAANGkBRTAGyN3AAAAAElFTkSuQmCC"
+     }
+    },
+    "dpi": 0
+   },
+   "expect": {
+    "error": "dpi"
+   }
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "dpi 72.5",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAJ0lEQVR4nGP8z4AdMOKQYGIgETANAw2MDAzYg+P/f8YBchLT4NMAANGkBRTAGyN3AAAAAElFTkSuQmCC"
+     }
+    },
+    "dpi": 72.5
+   },
+   "expect": {
+    "error": "dpi"
+   }
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "a text file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated-png",
+   "kind": "breaking",
+   "title": "a PNG cut after its signature",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAAN"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

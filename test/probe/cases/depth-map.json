@@ -1,0 +1,247 @@
+{
+ "tool": "depth-map",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Depth Anything checked by properties: the helmet in front is near, the wall behind is far; invert swaps them; size kept.",
+ "cases": [
+  {
+   "id": "n-grey",
+   "kind": "normal",
+   "title": "near is white (helmet), far is black (wall)",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    }
+   },
+   "expect": {
+    "files": {
+     "type": "image/png",
+     "image": {
+      "width": 160,
+      "height": 160
+     },
+     "pixels": [
+      {
+       "x": 120,
+       "y": 140,
+       "rgba": [
+        246,
+        246,
+        246,
+        255
+       ],
+       "tolerance": 60
+      },
+      {
+       "x": 150,
+       "y": 8,
+       "rgba": [
+        5,
+        5,
+        5,
+        255
+       ],
+       "tolerance": 60
+      }
+     ]
+    },
+    "data": {
+     "colors": "grey",
+     "invert": false
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-invert",
+   "kind": "normal",
+   "title": "invert: the helmet is dark, the wall light",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "invert": true
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 120,
+       "y": 140,
+       "rgba": [
+        9,
+        9,
+        9,
+        255
+       ],
+       "tolerance": 60
+      },
+      {
+       "x": 150,
+       "y": 8,
+       "rgba": [
+        250,
+        250,
+        250,
+        255
+       ],
+       "tolerance": 60
+      }
+     ]
+    },
+    "data": {
+     "invert": true
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-heat",
+   "kind": "normal",
+   "title": "heat colours: near red, far blue",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "colors": "heat"
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 120,
+       "y": 140,
+       "rgba": [
+        150,
+        30,
+        10,
+        255
+       ],
+       "tolerance": 70
+      },
+      {
+       "x": 150,
+       "y": 8,
+       "rgba": [
+        48,
+        18,
+        59,
+        255
+       ],
+       "tolerance": 40
+      }
+     ]
+    },
+    "data": {
+     "colors": "heat"
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-wide",
+   "kind": "edge",
+   "title": "a 200 x 100 picture gives a 200 x 100 map",
+   "args": {
+    "input": {
+     "file": {
+      "name": "w.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAIAAABM5OhcAAABGUlEQVR4nO3UsREAIAwDMWDqjM8S+U4awNWf78wc2PbWF0FYVDwWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWp/AB2N4CMGSCF1IAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 200,
+      "height": 100
+     }
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "an 8 x 8 picture gives an 8 x 8 map",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGM0MjJiwAaYsIoOWgkAewwApnMVPAUAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 8,
+      "height": 8
+     }
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-jpeg-out",
+   "kind": "edge",
+   "title": "JPEG output",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "format": "jpeg"
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "image": {
+      "width": 160,
+      "height": 160
+     }
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-bad-colours",
+   "kind": "breaking",
+   "title": "colors \"rainbow\"",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "colors": "rainbow"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a text file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a PNG header claiming 100000 x 100000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

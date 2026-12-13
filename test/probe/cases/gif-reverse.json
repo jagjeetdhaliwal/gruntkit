@@ -1,0 +1,251 @@
+{
+ "tool": "gif-reverse",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "GIFs made by Pillow 12; outputs re-read with Pillow offline.",
+ "cases": [
+  {
+   "id": "n-reverse",
+   "kind": "normal",
+   "title": "red, green, blue at 100, 200, 300 ms play blue, green, red at 300, 200, 100",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEARQAAQAsAAAAABQACgCBAP8AAAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgACH5BAEeAAEALAAAAAAUAAoAgQAA/wAAAAAAAAAAAAgZAAEIHEiwoMGDCBMqXMiwocOHECNKnKgwIAA7"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      }
+     ],
+     "media": {
+      "frames": 3
+     }
+    },
+    "data": {
+     "frames": 3,
+     "delays": [
+      300,
+      200,
+      100
+     ],
+     "loops": 0
+    }
+   }
+  },
+  {
+   "id": "n-bounce",
+   "kind": "normal",
+   "title": "bounce: 0, 1, 2, 1 (the turning frames not doubled)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEARQAAQAsAAAAABQACgCBAP8AAAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgACH5BAEeAAEALAAAAAAUAAoAgQAA/wAAAAAAAAAAAAgZAAEIHEiwoMGDCBMqXMiwocOHECNKnKgwIAA7"
+     }
+    },
+    "bounce": true
+   },
+   "expect": {
+    "data": {
+     "frames": 4,
+     "delays": [
+      100,
+      200,
+      300,
+      200
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-apng",
+   "kind": "normal",
+   "title": "an APNG stays APNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAKCAIAAAA7N+mxAAAACGFjVEwAAAADAAAAAM7tusAAAAAaZmNUTAAAAAAAAAAUAAAACgAAAAAAAAAAAAEACgAAqUMgngAAABhJREFUeJxj/M9APmCiQC/DqGYSwRANMAB48wETrDWO2QAAABpmY1RMAAAAAQAAABQAAAAKAAAAAAAAAAAAAQAFAAA5bI13AAAAHWZkQVQAAAACeJxjZPjPQDZgIl8rw6hmUsEQDW0Ad/QBE82RYhQAAAAaZmNUTAAAAAMAAAAUAAAACgAAAAAAAAAAAAMACgAApWZKwwAAAB5mZEFUAAAABHicY2Rg+M9ALmAiWyfDqGaSwRANbQB29QETgw5A0AAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "type": "image/png",
+     "pixels": [
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    },
+    "data": {
+     "format": "apng",
+     "delays": [
+      300,
+      200,
+      100
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-two-bounce",
+   "kind": "edge",
+   "title": "two frames with bounce: still two frames",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH5BAAKAAAALAAAAAAUAAoAAAgZAAEIHEiwoMGDCBMqXMiwocOHECNKnKgwIAAh+QQBCgABACwAAAAAFAAKAIEA/wAAAAAAAAAAAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAOw=="
+     }
+    },
+    "bounce": true
+   },
+   "expect": {
+    "data": {
+     "frames": 2
+    }
+   }
+  },
+  {
+   "id": "e-still",
+   "kind": "edge",
+   "title": "a still GIF",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODdhFAAKAIEAAP8AAAAAAAAAAAAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAOw=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "frames": 1
+    }
+   }
+  },
+  {
+   "id": "e-transparency",
+   "kind": "edge",
+   "title": "frame 2 with a clear left half comes first, still clear",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQICgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkECQoAAQAsAAAAABQACgCBAAD/AAAAAAAAAAAACC0AAwgcSBCAwYMICSoMgLAhgIUFHR6EOFDiRIoMLT7EqHEjxY4YM1oMCZKjxoAAOw=="
+     }
+    },
+    "format": "apng"
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 3,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 15,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-webp-out",
+   "kind": "edge",
+   "title": "GIF in, WebP out",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEARQAAQAsAAAAABQACgCBAP8AAAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgACH5BAEeAAEALAAAAAAUAAoAgQAA/wAAAAAAAAAAAAgZAAEIHEiwoMGDCBMqXMiwocOHECNKnKgwIAA7"
+     }
+    },
+    "format": "webp"
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp"
+    }
+   }
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-format",
+   "kind": "breaking",
+   "title": "format \"mp4\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEARQAAQAsAAAAABQACgCBAP8AAAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgACH5BAEeAAEALAAAAAAUAAoAgQAA/wAAAAAAAAAAAAgZAAEIHEiwoMGDCBMqXMiwocOHECNKnKgwIAA7"
+     }
+    },
+    "format": "mp4"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "GIF cut in half",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEARQAAQAsAAAAAA=="
+     }
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

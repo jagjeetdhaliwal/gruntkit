@@ -1,0 +1,245 @@
+{
+ "tool": "apng-to-gif",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "APNG made by Pillow 12 (duration, loop, blend); GIF outputs re-read with Pillow.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "APNG with 3 frames to gif: frames, delays and loop kept",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAKCAIAAAA7N+mxAAAACGFjVEwAAAADAAAAAM7tusAAAAAaZmNUTAAAAAAAAAAUAAAACgAAAAAAAAAAAAEACgAAqUMgngAAABhJREFUeJxj/M9APmCiQC/DqGYSwRANMAB48wETrDWO2QAAABpmY1RMAAAAAQAAABQAAAAKAAAAAAAAAAAAAQAFAAA5bI13AAAAHWZkQVQAAAACeJxjZPjPQDZgIl8rw6hmUsEQDW0Ad/QBE82RYhQAAAAaZmNUTAAAAAMAAAAUAAAACgAAAAAAAAAAAAMACgAApWZKwwAAAB5mZEFUAAAABHicY2Rg+M9ALmAiWyfDqGaSwRANbQB29QETgw5A0AAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/gif",
+     "image": {
+      "width": 20,
+      "height": 10
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 0
+      }
+     ]
+    },
+    "data": {
+     "format": "gif",
+     "frames": 3,
+     "delays": [
+      100,
+      200,
+      300
+     ],
+     "loops": 0,
+     "width": 20,
+     "height": 10
+    }
+   },
+   "source": "input made by Pillow with these durations and loop=0; output re-read with Pillow offline (frame count, durations, loop)"
+  },
+  {
+   "id": "n-blend-over",
+   "kind": "normal",
+   "title": "blend \"over\": frame 2 (clear left, blue right) is drawn over red",
+   "args": {
+    "input": {
+     "file": {
+      "name": "o.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAKCAYAAAC0VX7mAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAAUAAAACgAAAAAAAAAAAAEACgAB3kQQCAAAACFJREFUeJxj/M/A8J+BioCJmoaBwKiBlAMmKpjBMMINBABr2QIScoBNTAAAABpmY1RMAAAAAQAAABQAAAAKAAAAAAAAAAAAAQAKAAFFN/rcAAAAJmZkQVQAAAACeJxjZGD4z0AkIEohEwOVAdOogRQDJsqNYBjpBgIAQgMCEhcD7A8AAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "frames": 2
+    }
+   },
+   "source": "APNG spec: APNG_BLEND_OP_OVER; Pillow composites the second frame the same way",
+   "then": {
+    "tool": "gif-reverse",
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "pixels": [
+       {
+        "x": 3,
+        "y": 5,
+        "rgba": [
+         255,
+         0,
+         0,
+         255
+        ],
+        "tolerance": 0
+       },
+       {
+        "x": 15,
+        "y": 5,
+        "rgba": [
+         0,
+         0,
+         255,
+         255
+        ],
+        "tolerance": 0
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-plays",
+   "kind": "normal",
+   "title": "num_plays 2 is kept: plays twice",
+   "args": {
+    "input": {
+     "file": {
+      "name": "p.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAKCAIAAAA7N+mxAAAACGFjVEwAAAACAAAAAh2D8lwAAAAaZmNUTAAAAAAAAAAUAAAACgAAAAAAAAAAAAEACgAAqUMgngAAABhJREFUeJxj/M9APmCiQC/DqGYSwRANMAB48wETrDWO2QAAABpmY1RMAAAAAQAAABQAAAAKAAAAAAAAAAAAAQAKAAAyMMpKAAAAHWZkQVQAAAACeJxjZPjPQDZgIl8rw6hmUsEQDW0Ad/QBE82RYhQAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "loops": 2
+    },
+    "contains": [
+     "plays 2 times"
+    ]
+   },
+   "source": "acTL num_plays = 2"
+  },
+  {
+   "id": "e-plain-png",
+   "kind": "edge",
+   "title": "a plain PNG becomes a one-frame GIF",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAKCAIAAAA7N+mxAAAAGUlEQVR4nGNk+M9ANmAiXyvDqGZSwRANbQB39AETWAjWBQAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "frames": 1
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-forever",
+   "kind": "edge",
+   "title": "loop forever",
+   "args": {
+    "input": {
+     "file": {
+      "name": "p.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAKCAIAAAA7N+mxAAAACGFjVEwAAAACAAAAAh2D8lwAAAAaZmNUTAAAAAAAAAAUAAAACgAAAAAAAAAAAAEACgAAqUMgngAAABhJREFUeJxj/M9APmCiQC/DqGYSwRANMAB48wETrDWO2QAAABpmY1RMAAAAAQAAABQAAAAKAAAAAAAAAAAAAQAKAAAyMMpKAAAAHWZkQVQAAAACeJxjZPjPQDZgIl8rw6hmUsEQDW0Ad/QBE82RYhQAAAAASUVORK5CYII="
+     }
+    },
+    "loop": "forever"
+   },
+   "expect": {
+    "data": {
+     "loops": 0
+    }
+   }
+  },
+  {
+   "id": "e-semi-alpha",
+   "kind": "edge",
+   "title": "half-transparent pixels become fully clear or fully opaque in GIF; the note must not claim every colour was kept exactly",
+   "args": {
+    "input": {
+     "file": {
+      "name": "h.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAAIAAAACAAAAAAAAAAAAAEACgAA8k66YgAAABVJREFUeJxjZGD4n8KABzDhkxw+CgBy4gFzpA6AjQAAABpmY1RMAAAAAQAAAAgAAAAIAAAAAAAAAAAAAQAKAABpPVC2AAAAGmZkQVQAAAACeJxjZGD4f4IBD2DCJzl8FAAA2HIB13QYHgAAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "frames": 2
+    },
+    "matches": "^(?![\\s\\S]*kept exactly)",
+    "files": {
+     "pixels": [
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 0
+      }
+     ]
+    }
+   },
+   "source": "GIF has 1-bit transparency; alpha 100 of 255 is under half, so clear"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "APNG cut in half",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAKCAIAAAA7N+mxAAAACGFjVEwAAAADAAAAAM7tusAAAAAaZmNUTAAAAAAAAAAUAAAACgAAAAAAAAAAAAEACgAAqUMgngAAABhJREFUeJxj/M9APmCiQC/DqGYSwRANMAB48wETrDWO2QAAABpmY1RMAAAAAQAAABQAAAAKAAA="
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}
