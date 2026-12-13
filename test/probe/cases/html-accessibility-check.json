@@ -1,0 +1,185 @@
+{
+ "tool": "html-accessibility-check",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Rules checked against WCAG 2.2 success criteria and the HTML parsing rules for raw text elements.",
+ "cases": [
+  {
+   "id": "n-img-alt",
+   "kind": "normal",
+   "title": "image without alt",
+   "args": {
+    "input": "<p><img src=\"cat.jpg\"></p>"
+   },
+   "expect": {
+    "contains": [
+     "WCAG 1.1.1",
+     "cat.jpg"
+    ]
+   },
+   "source": "WCAG 2.2 SC 1.1.1; HTML: img needs alt"
+  },
+  {
+   "id": "n-label",
+   "kind": "normal",
+   "title": "unlabelled text field",
+   "args": {
+    "input": "<form><input type=\"text\" name=\"q\"></form>"
+   },
+   "expect": {
+    "contains": [
+     "4.1.2"
+    ]
+   },
+   "source": "WCAG 2.2 SC 1.3.1 / 4.1.2"
+  },
+  {
+   "id": "n-vague-link",
+   "kind": "normal",
+   "title": "\"click here\" link",
+   "args": {
+    "input": "<a href=\"/r\">click here</a>"
+   },
+   "expect": {
+    "contains": [
+     "2.4.4",
+     "click here"
+    ]
+   },
+   "source": "WCAG 2.2 SC 2.4.4"
+  },
+  {
+   "id": "n-heading-jump",
+   "kind": "normal",
+   "title": "heading level skips h2",
+   "args": {
+    "input": "<h1>A</h1><h3>B</h3>"
+   },
+   "expect": {
+    "contains": [
+     "h1",
+     "h3"
+    ]
+   },
+   "source": "WCAG technique G141 (heading order)"
+  },
+  {
+   "id": "n-zoom",
+   "kind": "normal",
+   "title": "viewport blocks zoom",
+   "args": {
+    "input": "<html lang=\"en\"><head><title>t</title><meta name=\"viewport\" content=\"width=device-width, user-scalable=no\"></head><body><main></main></body></html>"
+   },
+   "expect": {
+    "contains": [
+     "1.4.4"
+    ],
+    "data": {
+     "errors": 1
+    }
+   },
+   "source": "WCAG 2.2 SC 1.4.4"
+  },
+  {
+   "id": "e-clean-page",
+   "kind": "edge",
+   "title": "a correct page has no errors or warnings",
+   "args": {
+    "input": "<!doctype html><html lang=\"en\"><head><title>Ok</title><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head><body><main><h1>Hi</h1><img src=\"a.png\" alt=\"\"><label for=\"n\">Name</label><input id=\"n\"><label>Mail <input type=\"email\"></label><input aria-label=\"Search\"><input type=\"hidden\" name=\"t\"><button>Send</button><a href=\"/x\">Read the annual report</a></main></body></html>"
+   },
+   "expect": {
+    "data": {
+     "errors": 0,
+     "warnings": 0
+    }
+   },
+   "source": "label for, wrapping label, aria-label, hidden input, alt=\"\" decorative are all valid (HTML, WCAG H44, ARIA14, H67)"
+  },
+  {
+   "id": "e-textarea-rcdata",
+   "kind": "edge",
+   "title": "markup inside a <textarea> is text, not an image",
+   "args": {
+    "input": "<label>Note <textarea><img src=z></textarea></label>"
+   },
+   "expect": {
+    "data": {
+     "errors": 0
+    }
+   },
+   "source": "HTML Living Standard 13.1.2.2: textarea content is escapable raw text"
+  },
+  {
+   "id": "e-script-comment",
+   "kind": "edge",
+   "title": "markup inside <script> and comments is ignored",
+   "args": {
+    "input": "<script>var s = \"<img src=x>\";</script><!-- <img src=y> -->"
+   },
+   "expect": {
+    "data": {
+     "errors": 0
+    }
+   },
+   "source": "HTML: script is raw text; comments are not elements"
+  },
+  {
+   "id": "e-unquoted-attrs",
+   "kind": "edge",
+   "title": "unquoted and upper-case attributes",
+   "args": {
+    "input": "<IMG SRC=a.png ALT=Logo>"
+   },
+   "expect": {
+    "data": {
+     "errors": 0
+    }
+   },
+   "source": "HTML attributes are case-insensitive and may be unquoted"
+  },
+  {
+   "id": "e-iframe-title",
+   "kind": "edge",
+   "title": "iframe without a title",
+   "args": {
+    "input": "<iframe src=\"https://example.com\"></iframe>"
+   },
+   "expect": {
+    "contains": [
+     "4.1.2"
+    ]
+   },
+   "source": "WCAG technique H64"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-malformed",
+   "kind": "breaking",
+   "title": "badly nested and unclosed tags",
+   "args": {
+    "input": "<div><span><p>unclosed <b><i>nest</b></i><img src=x"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "20,000 images without alt",
+   "args": {
+    "input": {
+     "repeat": "<img src=a>",
+     "times": 20000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

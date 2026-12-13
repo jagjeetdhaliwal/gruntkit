@@ -1,0 +1,190 @@
+{
+ "tool": "unicode-inspector",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Categories from python3.12 unicodedata.",
+ "cases": [
+  {
+   "id": "n-zwsp",
+   "kind": "normal",
+   "title": "an invisible zero-width space",
+   "args": {
+    "input": "a\u200b"
+   },
+   "expect": {
+    "contains": [
+     "U+200B",
+     "Cf",
+     "e2 80 8b"
+    ],
+    "data": {
+     "count": 2
+    }
+   },
+   "source": "python3.12 unicodedata.category; UTF-8 of U+200B"
+  },
+  {
+   "id": "n-emoji",
+   "kind": "normal",
+   "title": "an emoji: 4 UTF-8 bytes and a surrogate pair",
+   "args": {
+    "input": "\ud83d\ude42"
+   },
+   "expect": {
+    "contains": [
+     "U+1F642",
+     "f0 9f 99 82",
+     "d83d de42",
+     "So"
+    ],
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "python3.12 unicodedata; UTF-8/UTF-16 of U+1F642"
+  },
+  {
+   "id": "n-hebrew",
+   "kind": "normal",
+   "title": "Hebrew letter",
+   "args": {
+    "input": "\u05e9"
+   },
+   "expect": {
+    "contains": [
+     "U+05E9",
+     "Lo",
+     "d7 a9"
+    ],
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "python3.12 unicodedata"
+  },
+  {
+   "id": "e-combining",
+   "kind": "edge",
+   "title": "a combining accent is its own entry, category Mn",
+   "args": {
+    "input": "e\u0301"
+   },
+   "expect": {
+    "contains": [
+     "U+0301",
+     "Mn"
+    ],
+    "data": {
+     "count": 2
+    }
+   },
+   "source": "python3.12 unicodedata.category"
+  },
+  {
+   "id": "e-bom-nbsp",
+   "kind": "edge",
+   "title": "BOM, no-break space and right-to-left mark",
+   "args": {
+    "input": "\ufeff\u00a0\u200f"
+   },
+   "expect": {
+    "contains": [
+     "U+FEFF",
+     "U+00A0",
+     "Zs",
+     "U+200F"
+    ],
+    "data": {
+     "count": 3
+    }
+   },
+   "source": "python3.12 unicodedata.category"
+  },
+  {
+   "id": "e-controls",
+   "kind": "edge",
+   "title": "NUL and DEL are Cc",
+   "args": {
+    "input": "\u0000\u007f"
+   },
+   "expect": {
+    "contains": [
+     "U+0000",
+     "U+007F",
+     "Cc"
+    ],
+    "data": {
+     "count": 2
+    }
+   },
+   "source": "python3.12 unicodedata.category"
+  },
+  {
+   "id": "e-2000",
+   "kind": "edge",
+   "title": "exactly 2000 code points",
+   "args": {
+    "input": {
+     "repeat": "\ud83d\ude42",
+     "times": 2000
+    }
+   },
+   "expect": {
+    "data": {
+     "count": 2000
+    }
+   },
+   "source": "description limit"
+  },
+  {
+   "id": "e-unassigned",
+   "kind": "edge",
+   "title": "an unassigned code point is Cn",
+   "args": {
+    "input": "\udb40\udc80"
+   },
+   "expect": {
+    "contains": [
+     "Cn"
+    ]
+   },
+   "source": "python3.12 unicodedata.category"
+  },
+  {
+   "id": "b-over-limit",
+   "kind": "breaking",
+   "title": "2001 code points",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 2001
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate is reported as Cs",
+   "args": {
+    "input": "\ud800"
+   },
+   "expect": {
+    "contains": [
+     "U+D800",
+     "Cs"
+    ]
+   },
+   "source": "Unicode: surrogates are category Cs"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  }
+ ]
+}

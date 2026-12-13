@@ -1,0 +1,163 @@
+{
+ "tool": "base85-encoder",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "python3.12 base64.a85encode/a85decode and an independent Z85 encoder checked against the ZeroMQ spec vector.",
+ "cases": [
+  {
+   "id": "n-hello",
+   "kind": "normal",
+   "title": "Ascii85 of \"hello\"",
+   "args": {
+    "input": "hello"
+   },
+   "expect": {
+    "text": "BOu!rDZ"
+   },
+   "source": "python3.12 base64.a85encode"
+  },
+  {
+   "id": "n-delims",
+   "kind": "normal",
+   "title": "Ascii85 with <~ ~>",
+   "args": {
+    "input": "Man is distinguished",
+    "delimiters": true
+   },
+   "expect": {
+    "text": "<~9jqo^BlbD-BleB1DJ+*+F(f,q~>"
+   },
+   "source": "python3.12 base64.a85encode(adobe=True); Wikipedia Ascii85 example"
+  },
+  {
+   "id": "n-z85",
+   "kind": "normal",
+   "title": "Z85 spec test vector",
+   "args": {
+    "input": "864FD26FB559F75B",
+    "bytes": "hex",
+    "variant": "z85"
+   },
+   "expect": {
+    "text": "HelloWorld"
+   },
+   "source": "ZeroMQ RFC 32 (Z85) test vector"
+  },
+  {
+   "id": "n-decode",
+   "kind": "normal",
+   "title": "decode Ascii85 with delimiters",
+   "args": {
+    "input": "<~87cURD]j7BEbo7~>",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "Hello world"
+   },
+   "source": "python3.12 base64.a85decode"
+  },
+  {
+   "id": "e-zero-group",
+   "kind": "edge",
+   "title": "four zero bytes become \"z\"",
+   "args": {
+    "input": "0000000041",
+    "bytes": "hex"
+   },
+   "expect": {
+    "text": "z5l"
+   },
+   "source": "python3.12 base64.a85encode; Adobe PLRM"
+  },
+  {
+   "id": "e-decode-whitespace",
+   "kind": "edge",
+   "title": "decode ignores whitespace",
+   "args": {
+    "input": "BOu!\n  rDZ",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "hello"
+   },
+   "source": "description and Adobe PLRM"
+  },
+  {
+   "id": "e-z85-decode-hex",
+   "kind": "edge",
+   "title": "Z85 decode to hex",
+   "args": {
+    "input": "HelloWorld",
+    "direction": "decode",
+    "variant": "z85",
+    "bytes": "hex"
+   },
+   "expect": {
+    "matches": "^864[fF][dD]26[fF][bB]559[fF]75[bB]$"
+   },
+   "source": "ZeroMQ RFC 32"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode text as UTF-8",
+   "args": {
+    "input": "héllo wörld 🙂 שלום"
+   },
+   "expect": {
+    "text": "BZ$fcCi:G?_mXT%A0CB6R=ZR5WRmZlQ.MQ"
+   },
+   "source": "python3.12 base64.a85encode"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode",
+   "args": {
+    "input": "héllo wörld 🙂 שלום"
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "héllo wörld 🙂 שלום"
+    }
+   }
+  },
+  {
+   "id": "b-z85-partial",
+   "kind": "breaking",
+   "title": "Z85 of 5 bytes (not whole groups)",
+   "args": {
+    "input": "hello",
+    "variant": "z85"
+   },
+   "outcome": "refused",
+   "source": "ZeroMQ RFC 32: input length must be divisible by 4"
+  },
+  {
+   "id": "b-bad-char",
+   "kind": "breaking",
+   "title": "Ascii85 character above \"u\"",
+   "args": {
+    "input": "BOu!v",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "Ascii85 group over 2^32 (\"s8W-\\\"\")",
+   "args": {
+    "input": "uuuuu",
+    "direction": "decode"
+   },
+   "outcome": "refused",
+   "source": "\"uuuuu\" = 84*(85^4+...+1) > 2^32-1"
+  }
+ ]
+}

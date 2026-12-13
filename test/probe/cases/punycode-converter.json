@@ -1,0 +1,151 @@
+{
+ "tool": "punycode-converter",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "python3.12 idna/punycode codecs and RFC 3492 section 7.1 samples.",
+ "cases": [
+  {
+   "id": "n-muenchen",
+   "kind": "normal",
+   "title": "münchen.de",
+   "args": {
+    "input": "münchen.de"
+   },
+   "expect": {
+    "text": "xn--mnchen-3ya.de"
+   },
+   "source": "python3.12 \"münchen\".encode(\"idna\")"
+  },
+  {
+   "id": "n-to-unicode",
+   "kind": "normal",
+   "title": "xn-- back to Unicode",
+   "args": {
+    "input": "xn--bcher-kva.example",
+    "direction": "to-unicode"
+   },
+   "expect": {
+    "text": "bücher.example"
+   },
+   "source": "python3.12 idna codec"
+  },
+  {
+   "id": "n-several-lines",
+   "kind": "normal",
+   "title": "several domains and an email address",
+   "args": {
+    "input": "bücher.de\nuser@münchen.de\nexample.com"
+   },
+   "expect": {
+    "text": "xn--bcher-kva.de\nuser@xn--mnchen-3ya.de\nexample.com"
+   },
+   "source": "python3.12 idna codec"
+  },
+  {
+   "id": "n-raw-rfc3492",
+   "kind": "normal",
+   "title": "RFC 3492 sample (A) Arabic, raw",
+   "args": {
+    "input": "ليهمابتكلموشعربي؟",
+    "raw": true
+   },
+   "expect": {
+    "text": "egbpdaj6bu4bxfgehfvwxn"
+   },
+   "source": "RFC 3492 section 7.1 (A): egbpdaj6bu4bxfgehfvwxn"
+  },
+  {
+   "id": "e-uppercase",
+   "kind": "edge",
+   "title": "upper case is lower-cased",
+   "args": {
+    "input": "MÜNCHEN.DE"
+   },
+   "expect": {
+    "text": "xn--mnchen-3ya.de"
+   },
+   "source": "description; UTS 46 mapping"
+  },
+  {
+   "id": "e-nfc",
+   "kind": "edge",
+   "title": "decomposed ü is NFC-normalised first",
+   "args": {
+    "input": "münchen.de"
+   },
+   "expect": {
+    "text": "xn--mnchen-3ya.de"
+   },
+   "source": "description (NFC)"
+  },
+  {
+   "id": "e-emoji",
+   "kind": "edge",
+   "title": "an emoji label",
+   "args": {
+    "input": "☕.us"
+   },
+   "expect": {
+    "text": "xn--53h.us"
+   },
+   "source": "python3.12 \"☕\".encode(\"punycode\")"
+  },
+  {
+   "id": "e-sharp-s",
+   "kind": "edge",
+   "title": "faß.de (IDNA 2008 keeps ß)",
+   "args": {
+    "input": "faß.de"
+   },
+   "expect": {
+    "text": "xn--fa-hia.de"
+   },
+   "source": "IDNA 2008 / UTS 46 nontransitional (WHATWG URL)"
+  },
+  {
+   "id": "e-raw-decode",
+   "kind": "edge",
+   "title": "raw decode",
+   "args": {
+    "input": "egbpdaj6bu4bxfgehfvwxn",
+    "raw": true,
+    "direction": "to-unicode"
+   },
+   "expect": {
+    "text": "ليهمابتكلموشعربي؟"
+   },
+   "source": "RFC 3492 section 7.1 (A)"
+  },
+  {
+   "id": "b-bad-punycode",
+   "kind": "breaking",
+   "title": "xn-- label that is not valid Punycode",
+   "args": {
+    "input": "xn--a-ecp.ru\nxn--zz!!.com",
+    "direction": "to-unicode"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-long-label",
+   "kind": "breaking",
+   "title": "a label longer than 63 characters",
+   "args": {
+    "input": "üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü.de"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge-delta",
+   "kind": "breaking",
+   "title": "raw Punycode that overflows",
+   "args": {
+    "input": "zzzzzzzzzzzzzzzzzzzz",
+    "raw": true,
+    "direction": "to-unicode"
+   },
+   "outcome": "refused",
+   "source": "RFC 3492 section 6.2 overflow check"
+  }
+ ]
+}

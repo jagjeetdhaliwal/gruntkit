@@ -1,0 +1,187 @@
+{
+ "tool": "scrypt-hash",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "RFC 7914 section 12 vectors and python3.12 hashlib.scrypt. Passwords are UTF-8.",
+ "cases": [
+  {
+   "id": "n-rfc7914-2",
+   "kind": "normal",
+   "title": "RFC 7914 vector 2 (N=1024, r=8, p=16)",
+   "args": {
+    "password": "password",
+    "salt": "NaCl",
+    "cost": 1024,
+    "blockSize": 8,
+    "parallelism": 16,
+    "length": 64
+   },
+   "expect": {
+    "text": "fdbabe1c9d3472007856e7190d01e9fe7c6ad7cbc8237830e77376634b3731622eaf30d92e22a3886ff109279d9830dac727afb94a83ee6d8360cbdfa2cc0640"
+   },
+   "source": "RFC 7914 section 12"
+  },
+  {
+   "id": "n-rfc7914-3",
+   "kind": "normal",
+   "title": "RFC 7914 vector 3 (N=16384, r=8, p=1)",
+   "args": {
+    "password": "pleaseletmein",
+    "salt": "SodiumChloride",
+    "cost": 16384,
+    "blockSize": 8,
+    "parallelism": 1,
+    "length": 64
+   },
+   "expect": {
+    "text": "7023bdcb3afd7348461c06cd81fd38ebfda8fbba904f8e3ea9b543f6545da1f2d5432955613f0fcf62d49705242a9af9e61e85dc0d651e40dfcf017b45575887"
+   },
+   "source": "RFC 7914 section 12"
+  },
+  {
+   "id": "n-defaults-b64",
+   "kind": "normal",
+   "title": "default N, r, p with Base64 output",
+   "args": {
+    "password": "hunter2",
+    "salt": "saltsalt",
+    "output": "base64"
+   },
+   "expect": {
+    "text": "wibjVGX9E4NpqL3/CDtcvgnDquiob+t40EjzQap4Yyc=",
+    "data": {
+     "N": 16384,
+     "r": 8,
+     "p": 1
+    }
+   },
+   "source": "python3.12 hashlib.scrypt"
+  },
+  {
+   "id": "e-rfc7914-1-empty",
+   "kind": "edge",
+   "title": "RFC 7914 vector 1: empty password and salt",
+   "args": {
+    "password": "",
+    "salt": "",
+    "cost": 16,
+    "blockSize": 1,
+    "parallelism": 1,
+    "length": 64
+   },
+   "outcome": "either",
+   "source": "RFC 7914 vector 1 (77d65762...); an empty salt means a random one here, so refusing or a random salt are both fine"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode password, hex salt, N=2",
+   "args": {
+    "password": "пароль 🙂",
+    "salt": "0001fffe",
+    "saltEncoding": "hex",
+    "cost": 2,
+    "blockSize": 1,
+    "parallelism": 1,
+    "length": 16
+   },
+   "expect": {
+    "text": "fcfe84d43593442fc2e04448befc2eab"
+   },
+   "source": "python3.12 hashlib.scrypt with UTF-8 password"
+  },
+  {
+   "id": "e-length-1",
+   "kind": "edge",
+   "title": "1-byte key",
+   "args": {
+    "password": "p",
+    "salt": "saltsalt",
+    "cost": 16,
+    "blockSize": 1,
+    "length": 1
+   },
+   "expect": {
+    "text": "4d"
+   },
+   "source": "python3.12 hashlib.scrypt"
+  },
+  {
+   "id": "e-length-1024",
+   "kind": "edge",
+   "title": "1024-byte key",
+   "args": {
+    "password": "p",
+    "salt": "saltsalt",
+    "cost": 16,
+    "blockSize": 1,
+    "length": 1024
+   },
+   "expect": {
+    "text": "4dc1754afdd903fce718611969e618b1a9b919e0a38b4ea709df6544145cd2793ba4a60a8dc6905140910c0ca86da7f9a1e62a2b0d2d25bcd7fead461f4561beb60ee3a9e3e5ecb53053eea08a62bd50eaf95cf3c2ce924bf9aa742f243b7dffc3822fe5cafee589560d6875a08912841ea661679756da2516c9c1be0dc299b039bdcb008828d0296f2e338dbc41d1afd9c21035e52607cc977e6ea83d2dbc6a8cf1183e08fd98b10abc7f3b7379b014b358a49c10b419c3d085ff9477c9b1146d3e1e5b26dad453719942cf74d2189815871362182c625b3941adedec8bcf2e54bba4666dac71343065817cdafa96a8526bd40c8a464c5d860c8ba7c6b721658fde3d5378f2bbdf0a1073f7e730e3dc9567d433cfe50b30e14ca7868b5d39a2f6604ed063c8cfdddbb694605773ceb32112432d833f5d2493695f499f9cbd1f332557b9a408418bda77859d70e94c0a2f83a30b0cfbe5e58c57335c99e80fecf20c8a8d6cca88c562e92da3818d48ffa1109f0a4e4afe5fdc03efb6a02de9636fbe2313875df5ff64d76434197111ef200d38fc52d62a4b6b865a8b3faaf63a995963d2d71cf089b7b2b8629132bf0419bf5f4a4517c6628d433ddde25709d073752a9d359a3b5a8faa94f1604fa04b3847b137ac9899238dff48c690adfbf3f3c047a2286716eee21ef8501dc55699ee5f69dc5489d7e8ca8e195365f3ad2692841cc6b0217749d42568248f30a65f923b433505d2a0a9db866f449b75547256c7d1645694568ce042851b3cf95a7ebc87299f0d6cddd7ee6ccef29086949cd5a5d2832f7456af600a9b095c074665e4a79c4e785adcddd2e3e10836099c6de8e300aafc6fbb27d834c0689a594357f455bf36d54b85de90d46469e7fd5b133436b196236dcf4188bc019a283805093d3c0a70c3f67546640a62ced6451eecc4f475f6ea138956bce20411c8aadd96c551db9bab07d0ae035d4b416abbd087b1407371a01d4fe890fa86ad7f9ca813ea00036b583250dcf6f097241ef332c307ea9434ed549635fe90e02a657ef53f2841d022a75e7f05f204303e99aa483d0549d1429718a21c91bca0dbdd7a66ca3dc760da41d8d785e1c21e686889f2566c6a0c52c5e3809b869d89769fd3c0b3d92309516cddcf7a0a193e7b7d786c5163f050eacff9d7fbbe9006333cd394811c81d6de9aaf3c4591d43f71bf829f7426c753de9eb018561995cadb41201dfc06b2c785dcc611f3a56bb7fbf59e9bd6cfd30d4e67a4c1aa79268ba7049cb24fd59e0747e46fa311f1e4a01dffaf751a5ac1b770592d081d8ffa1c849626d6030e8a7638ed51dce281225049ff3f9f91da67dee8a551b186a30bdc6faab02da263044520f0ec6a31691e462ee2f721db912ee8204f00a9a5d74ffa9b0abdb4757f668cae20ea22ab300a047d9a6cb233"
+   },
+   "source": "python3.12 hashlib.scrypt"
+  },
+  {
+   "id": "e-random-salt-reported",
+   "kind": "edge",
+   "title": "empty salt gives 16 random bytes, reported",
+   "args": {
+    "password": "p",
+    "cost": 16,
+    "blockSize": 1
+   },
+   "expect": {
+    "matches": "^[0-9a-f]{64}$"
+   },
+   "source": "description: 16 random bytes, reported"
+  },
+  {
+   "id": "b-cost-not-power",
+   "kind": "breaking",
+   "title": "N that is not a power of 2",
+   "args": {
+    "password": "p",
+    "salt": "salt",
+    "cost": 1000
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-cost-1",
+   "kind": "breaking",
+   "title": "N = 1",
+   "args": {
+    "password": "p",
+    "salt": "salt",
+    "cost": 1
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-memory",
+   "kind": "breaking",
+   "title": "N=1048576 with r=64 (64 GiB)",
+   "args": {
+    "password": "p",
+    "salt": "salt",
+    "cost": 1048576,
+    "blockSize": 64
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-p17",
+   "kind": "breaking",
+   "title": "parallelism 17",
+   "args": {
+    "password": "p",
+    "salt": "salt",
+    "cost": 16,
+    "parallelism": 17
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,180 @@
+{
+ "tool": "youtube-embed-generator",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "YouTube IFrame Player API parameter reference.",
+ "cases": [
+  {
+   "id": "n-watch-t",
+   "kind": "normal",
+   "title": "watch link with t=1m30s",
+   "args": {
+    "input": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m30s"
+   },
+   "expect": {
+    "contains": [
+     "src=\"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=90"
+    ],
+    "data": {
+     "id": "dQw4w9WgXcQ",
+     "start": 90
+    }
+   },
+   "source": "YouTube IFrame Player parameters: start in seconds; 1m30s = 90"
+  },
+  {
+   "id": "n-youtu-be-fixed",
+   "kind": "normal",
+   "title": "youtu.be link, not privacy-enhanced, fixed size",
+   "args": {
+    "input": "https://youtu.be/dQw4w9WgXcQ?t=42",
+    "privacy": false,
+    "responsive": false
+   },
+   "expect": {
+    "contains": [
+     "width=\"560\"",
+     "height=\"315\"",
+     "https://www.youtube.com/embed/dQw4w9WgXcQ?start=42"
+    ]
+   },
+   "source": "YouTube embed defaults 560 x 315"
+  },
+  {
+   "id": "n-shorts-options",
+   "kind": "normal",
+   "title": "shorts link with autoplay, loop, captions, no controls",
+   "args": {
+    "input": "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+    "autoplay": true,
+    "loop": true,
+    "captions": true,
+    "controls": false
+   },
+   "expect": {
+    "contains": [
+     "autoplay=1",
+     "mute=1",
+     "loop=1",
+     "playlist=dQw4w9WgXcQ",
+     "controls=0",
+     "cc_load_policy=1"
+    ]
+   },
+   "source": "IFrame Player API: loop needs playlist=ID; autoplay only works muted"
+  },
+  {
+   "id": "e-hms",
+   "kind": "edge",
+   "title": "start and end as h:mm:ss",
+   "args": {
+    "input": "dQw4w9WgXcQ",
+    "start": "1:02:03",
+    "end": "1h2m13s"
+   },
+   "expect": {
+    "contains": [
+     "start=3723",
+     "end=3733"
+    ]
+   },
+   "source": "3600 + 120 + 3 = 3723"
+  },
+  {
+   "id": "e-mobile-live",
+   "kind": "edge",
+   "title": "m.youtube.com with v not first",
+   "args": {
+    "input": "https://m.youtube.com/watch?feature=share&v=dQw4w9WgXcQ"
+   },
+   "expect": {
+    "data": {
+     "id": "dQw4w9WgXcQ"
+    }
+   },
+   "source": "URL query parsing"
+  },
+  {
+   "id": "e-live",
+   "kind": "edge",
+   "title": "/live/ link",
+   "args": {
+    "input": "https://www.youtube.com/live/dQw4w9WgXcQ?si=abc"
+   },
+   "expect": {
+    "data": {
+     "id": "dQw4w9WgXcQ"
+    }
+   },
+   "source": "YouTube live URL form"
+  },
+  {
+   "id": "e-title-escaped",
+   "kind": "edge",
+   "title": "title with quotes and markup is escaped",
+   "args": {
+    "input": "dQw4w9WgXcQ",
+    "title": "My \"video\" <b> & co"
+   },
+   "expect": {
+    "contains": [
+     "title=\"My &quot;video&quot; &lt;b&gt; &amp; co\""
+    ]
+   },
+   "source": "HTML attribute escaping"
+  },
+  {
+   "id": "e-huge-end",
+   "kind": "edge",
+   "title": "a huge end time must not become a broken parameter",
+   "args": {
+    "input": "dQw4w9WgXcQ",
+    "end": "99999999999999999999999"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*end=(1e|Infinity|NaN))"
+   },
+   "source": "end must be a whole number of seconds (IFrame Player parameters)"
+  },
+  {
+   "id": "b-end-before-start",
+   "kind": "breaking",
+   "title": "end before start",
+   "args": {
+    "input": "dQw4w9WgXcQ",
+    "start": "50",
+    "end": "10"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-other-host",
+   "kind": "breaking",
+   "title": "a look-alike host",
+   "args": {
+    "input": "https://evil.example/watch?v=dQw4w9WgXcQ"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-id-injection",
+   "kind": "breaking",
+   "title": "an ID trying to break out of the attribute",
+   "args": {
+    "input": "dQw4w9WgXc\"><script>"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-width",
+   "kind": "breaking",
+   "title": "negative width",
+   "args": {
+    "input": "dQw4w9WgXcQ",
+    "width": -1,
+    "responsive": false
+   },
+   "outcome": "refused"
+  }
+ ]
+}

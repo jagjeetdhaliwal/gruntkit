@@ -1,0 +1,173 @@
+{
+ "tool": "xslt-transformer",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Expected output from xsltproc (libxslt 1.1) on the same input, trailing newline removed. Open: b-infinite-recursion crashes with RangeError (Maximum call stack size exceeded) instead of a clear refusal.",
+ "cases": [
+  {
+   "id": "n-sort-number",
+   "kind": "normal",
+   "title": "numeric descending sort",
+   "args": {
+    "input": "<r><i n='3'>c</i><i n='10'>a</i><i n='2'>b</i></r>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:output method='text'/><xsl:template match='/'><xsl:for-each select='r/i'><xsl:sort select='@n' data-type='number' order='descending'/><xsl:value-of select='.'/><xsl:text>,</xsl:text></xsl:for-each></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "text": "a,c,b,"
+   },
+   "source": "xsltproc (libxslt) on the same input"
+  },
+  {
+   "id": "n-identity",
+   "kind": "normal",
+   "title": "identity transform with one rename",
+   "args": {
+    "input": "<doc><p class='x'>Hi <b>there</b></p><!--note--></doc>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:output method='xml' omit-xml-declaration='yes'/><xsl:template match='@*|node()'><xsl:copy><xsl:apply-templates select='@*|node()'/></xsl:copy></xsl:template><xsl:template match='b'><strong><xsl:apply-templates/></strong></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "text": "<doc><p class=\"x\">Hi <strong>there</strong></p><!--note--></doc>"
+   },
+   "source": "xsltproc (libxslt) on the same input"
+  },
+  {
+   "id": "n-muenchian",
+   "kind": "normal",
+   "title": "Muenchian grouping with xsl:key",
+   "args": {
+    "input": "<o><i c='fruit'>apple</i><i c='veg'>leek</i><i c='fruit'>pear</i></o>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:output method='text'/><xsl:key name='k' match='i' use='@c'/><xsl:template match='/'><xsl:for-each select='o/i[generate-id()=generate-id(key(\"k\",@c)[1])]'><xsl:value-of select='@c'/>:<xsl:value-of select='count(key(\"k\",@c))'/>;</xsl:for-each></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "text": "fruit:2;veg:1;"
+   },
+   "source": "xsltproc (libxslt) on the same input"
+  },
+  {
+   "id": "n-number-mode-var",
+   "kind": "normal",
+   "title": "xsl:number format=\"i\", modes and a variable",
+   "args": {
+    "input": "<l><x>a</x><x>b</x><x>c</x></l>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:output method='text'/><xsl:variable name='sep' select=\"' | '\"/><xsl:template match='/'><xsl:apply-templates select='l/x' mode='num'/></xsl:template><xsl:template match='x' mode='num'><xsl:number format='i'/>.<xsl:value-of select='.'/><xsl:if test='position()!=last()'><xsl:value-of select='$sep'/></xsl:if></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "text": "i.a | ii.b | iii.c"
+   },
+   "source": "xsltproc (libxslt) on the same input"
+  },
+  {
+   "id": "e-html-output",
+   "kind": "edge",
+   "title": "html output method: escaped text, <br> without a slash",
+   "args": {
+    "input": "<items><i>a &lt; b</i></items>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:output method='html'/><xsl:template match='/'><html><body><ul><xsl:for-each select='items/i'><li><xsl:value-of select='.'/></li></xsl:for-each></ul><br/></body></html></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "contains": [
+     "<li>a &lt; b</li>",
+     "<br>"
+    ],
+    "matches": "^(?![\\s\\S]*<br/>)"
+   },
+   "source": "xsltproc (libxslt) on the same input"
+  },
+  {
+   "id": "e-recursion-params",
+   "kind": "edge",
+   "title": "recursive named template (7!)",
+   "args": {
+    "input": "<n v='7'/>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:output method='text'/><xsl:template match='n'><xsl:call-template name='f'><xsl:with-param name='k' select='@v'/></xsl:call-template></xsl:template><xsl:template name='f'><xsl:param name='k'/><xsl:choose><xsl:when test='$k &lt;= 1'>1</xsl:when><xsl:otherwise><xsl:variable name='r'><xsl:call-template name='f'><xsl:with-param name='k' select='$k - 1'/></xsl:call-template></xsl:variable><xsl:value-of select='$k * $r'/></xsl:otherwise></xsl:choose></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "text": "5040"
+   },
+   "source": "xsltproc (libxslt) on the same input"
+  },
+  {
+   "id": "e-unicode-cdata",
+   "kind": "edge",
+   "title": "CDATA and Unicode with translate()",
+   "args": {
+    "input": "<m><![CDATA[<b>x</b> & é]]> 🙂 שלום</m>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:output method='text'/><xsl:template match='/'><xsl:value-of select='translate(m, \"é\", \"E\")'/></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "text": "<b>x</b> & E 🙂 שלום"
+   },
+   "source": "xsltproc (libxslt) on the same input"
+  },
+  {
+   "id": "e-avt",
+   "kind": "edge",
+   "title": "attribute value templates",
+   "args": {
+    "input": "<links><a href='/x?a=1&amp;b=2'>X</a></links>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:output method='xml' omit-xml-declaration='yes'/><xsl:template match='/'><nav><xsl:for-each select='links/a'><link url='{@href}' n='{position()}'/></xsl:for-each></nav></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "text": "<nav><link url=\"/x?a=1&amp;b=2\" n=\"1\"/></nav>"
+   },
+   "source": "xsltproc (libxslt) on the same input"
+  },
+  {
+   "id": "b-infinite-recursion",
+   "kind": "breaking",
+   "title": "a template that calls itself forever",
+   "args": {
+    "input": "<a/>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:template match='/'><xsl:call-template name='f'/></xsl:template><xsl:template name='f'><xsl:call-template name='f'/></xsl:template></xsl:stylesheet>"
+   },
+   "outcome": "refused",
+   "source": "xsltproc stops with \"maximum template depth exceeded\""
+  },
+  {
+   "id": "b-document-local-file",
+   "kind": "breaking",
+   "title": "document() must not read local files",
+   "args": {
+    "input": "<a/>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:output method='text'/><xsl:template match='/'><xsl:value-of select=\"document('/etc/passwd')\"/></xsl:template></xsl:stylesheet>"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-terminate",
+   "kind": "breaking",
+   "title": "xsl:message terminate=\"yes\"",
+   "args": {
+    "input": "<a/>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:template match='/'><xsl:message terminate='yes'>stop here</xsl:message></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "error": "stop here"
+   },
+   "source": "XSLT 1.0 section 13"
+  },
+  {
+   "id": "b-not-xml",
+   "kind": "breaking",
+   "title": "a stylesheet that is not XML",
+   "args": {
+    "input": "<a/>",
+    "stylesheet": "not xml"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-string-doubling",
+   "kind": "breaking",
+   "title": "a recursion that doubles a string to 4 MB",
+   "args": {
+    "input": "<a/>",
+    "stylesheet": "<xsl:stylesheet version='1.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'><xsl:output method='text'/><xsl:template match='/'><xsl:call-template name='f'><xsl:with-param name='s' select=\"'ab'\"/></xsl:call-template></xsl:template><xsl:template name='f'><xsl:param name='s'/><xsl:choose><xsl:when test='string-length($s) &gt; 4000000'><xsl:value-of select='string-length($s)'/></xsl:when><xsl:otherwise><xsl:call-template name='f'><xsl:with-param name='s' select='concat($s,$s)'/></xsl:call-template></xsl:otherwise></xsl:choose></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "text": "4194304"
+   },
+   "source": "2 * 2^21"
+  }
+ ]
+}

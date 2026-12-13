@@ -1,0 +1,187 @@
+{
+ "tool": "pbkdf2-hash",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "RFC 6070 (PBKDF2-HMAC-SHA1) vectors and python3.12 hashlib.pbkdf2_hmac. Passwords are taken as UTF-8.",
+ "cases": [
+  {
+   "id": "n-rfc6070-1",
+   "kind": "normal",
+   "title": "RFC 6070 vector 1 (SHA-1, 1 iteration)",
+   "args": {
+    "password": "password",
+    "salt": "salt",
+    "iterations": 1,
+    "hash": "SHA-1",
+    "length": 20
+   },
+   "expect": {
+    "text": "0c60c80f961f0e71f3a9b524af6012062fe037a6"
+   },
+   "source": "RFC 6070"
+  },
+  {
+   "id": "n-rfc6070-4096",
+   "kind": "normal",
+   "title": "RFC 6070 vector 3 (SHA-1, 4096 iterations)",
+   "args": {
+    "password": "password",
+    "salt": "salt",
+    "iterations": 4096,
+    "hash": "SHA-1",
+    "length": 20
+   },
+   "expect": {
+    "text": "4b007901b765489abead49d926f721d065a429c1"
+   },
+   "source": "RFC 6070"
+  },
+  {
+   "id": "n-rfc6070-long",
+   "kind": "normal",
+   "title": "RFC 6070 vector 5 (25-byte key)",
+   "args": {
+    "password": "passwordPASSWORDpassword",
+    "salt": "saltSALTsaltSALTsaltSALTsaltSALTsalt",
+    "iterations": 4096,
+    "hash": "SHA-1",
+    "length": 25
+   },
+   "expect": {
+    "text": "3d2eec4fe41c849b80c8d83662c0e44a8b291a964cf2f07038"
+   },
+   "source": "RFC 6070"
+  },
+  {
+   "id": "n-sha256",
+   "kind": "normal",
+   "title": "HMAC-SHA-256, 1000 iterations",
+   "args": {
+    "password": "password",
+    "salt": "salt",
+    "iterations": 1000
+   },
+   "expect": {
+    "text": "632c2812e46d4604102ba7618e9d6d7d2f8128f6266b4a03264d2a0460b7dcb3"
+   },
+   "source": "python3.12 hashlib.pbkdf2_hmac"
+  },
+  {
+   "id": "n-sha512-b64",
+   "kind": "normal",
+   "title": "HMAC-SHA-512, Base64 output",
+   "args": {
+    "password": "password",
+    "salt": "salt",
+    "iterations": 1000,
+    "hash": "SHA-512",
+    "length": 64,
+    "output": "base64"
+   },
+   "expect": {
+    "text": "r+bFUweFtsxrHGRTOEcxvV7kMu5Un9QvtmlXea2KHFv1neacSPd078QAfVKY+QM8AkHVq2kwXntk7O642DTP7A=="
+   },
+   "source": "python3.12 hashlib.pbkdf2_hmac"
+  },
+  {
+   "id": "e-nul",
+   "kind": "edge",
+   "title": "RFC 6070 vector 6: NUL inside password and salt",
+   "args": {
+    "password": "pass\u0000word",
+    "salt": "sa\u0000lt",
+    "iterations": 4096,
+    "hash": "SHA-1",
+    "length": 16
+   },
+   "expect": {
+    "text": "56fa6aa75548099dcc37d7f03425e0c3"
+   },
+   "source": "RFC 6070"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode password, hex salt, SHA-384",
+   "args": {
+    "password": "pässwörd 🙂",
+    "salt": "00ff10ee",
+    "saltEncoding": "hex",
+    "iterations": 10,
+    "hash": "SHA-384",
+    "length": 48
+   },
+   "expect": {
+    "text": "956398c4e5a7a43092b63def8654178f03b920a4112a21dc57239d3b379ba199a541221ee16c834efcbb8ee6bb2fccac"
+   },
+   "source": "python3.12 hashlib.pbkdf2_hmac with UTF-8 password"
+  },
+  {
+   "id": "e-len-256",
+   "kind": "edge",
+   "title": "256-byte key (more than one block)",
+   "args": {
+    "password": "p",
+    "salt": "saltsalt",
+    "iterations": 2,
+    "length": 256
+   },
+   "expect": {
+    "text": "56b6cf68a7d94aa91d4e443d06896d79081b5d2bd84d2b88db49250b0ad4c54ec916069aceafe82af9da2b4039c410ed600f3a52c83285f18c8f03450c8987518bfc06b3b37344c7c69b874d7005b74c8852e2e33d28d8a19514fbc5bb5a6e6e1d02fb6d197ec3c0be96ac06bb126f85a3e87bfe9ffbc70384094b0833362b16182f7f3f711e485f8cebd1df04f6379e361ee524e98883371f62b1dafa46033e29b0e21257879df8e27b34cd767adb7562abeb093e5d3e2cebc636d20d840ca3de854bf25b4449da84af5d55dd85ce7913a05dd41e56dc26c859730cc98d360f6155e04852f3c26f89d809ea81687525058df372e842b7de1e6c4a08039df464"
+   },
+   "source": "python3.12 hashlib.pbkdf2_hmac"
+  },
+  {
+   "id": "e-salt-base64",
+   "kind": "edge",
+   "title": "salt given as Base64",
+   "args": {
+    "password": "password",
+    "salt": "c2FsdA==",
+    "saltEncoding": "base64",
+    "iterations": 1,
+    "hash": "SHA-1",
+    "length": 20
+   },
+   "expect": {
+    "text": "0c60c80f961f0e71f3a9b524af6012062fe037a6"
+   },
+   "source": "RFC 6070 vector 1, salt \"salt\" in Base64"
+  },
+  {
+   "id": "b-zero-iterations",
+   "kind": "breaking",
+   "title": "zero iterations",
+   "args": {
+    "password": "p",
+    "salt": "salt",
+    "iterations": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-length-257",
+   "kind": "breaking",
+   "title": "key length 257",
+   "args": {
+    "password": "p",
+    "salt": "salt",
+    "iterations": 1,
+    "length": 257
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-base64-salt",
+   "kind": "breaking",
+   "title": "salt that is not Base64",
+   "args": {
+    "password": "p",
+    "salt": "***",
+    "saltEncoding": "base64",
+    "iterations": 1
+   },
+   "outcome": "refused"
+  }
+ ]
+}

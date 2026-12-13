@@ -1,0 +1,136 @@
+{
+ "tool": "html-entities",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Expected strings from the HTML spec and python3.12 html.escape/unescape.",
+ "cases": [
+  {
+   "id": "n-five",
+   "kind": "normal",
+   "title": "the five special characters",
+   "args": {
+    "input": "<a href=\"x?a=1&b=2\">it's</a>"
+   },
+   "expect": {
+    "text": "&lt;a href=&quot;x?a=1&amp;b=2&quot;&gt;it&#39;s&lt;/a&gt;"
+   },
+   "source": "OWASP XSS prevention rule #1; same as python html.escape up to the spelling of the apostrophe"
+  },
+  {
+   "id": "n-named",
+   "kind": "normal",
+   "title": "non-ASCII as named references",
+   "args": {
+    "input": "caf\u00e9 \u00a9",
+    "nonAscii": "named"
+   },
+   "expect": {
+    "text": "caf&eacute; &copy;"
+   },
+   "source": "HTML 4 entity names"
+  },
+  {
+   "id": "n-numeric",
+   "kind": "normal",
+   "title": "non-ASCII as hex references",
+   "args": {
+    "input": "\u00e9",
+    "nonAscii": "numeric"
+   },
+   "expect": {
+    "matches": "^&#x0*[eE]9;$"
+   },
+   "source": "U+00E9"
+  },
+  {
+   "id": "e-astral",
+   "kind": "edge",
+   "title": "an emoji is one reference, not two surrogates",
+   "args": {
+    "input": "\ud83d\ude42",
+    "nonAscii": "numeric"
+   },
+   "expect": {
+    "matches": "^&#x0*1[fF]642;$"
+   },
+   "source": "HTML character references name code points"
+  },
+  {
+   "id": "e-named-fallback",
+   "kind": "edge",
+   "title": "named mode falls back to hex where HTML 4 has no name",
+   "args": {
+    "input": "\u05e9\ud83d\ude42",
+    "nonAscii": "named"
+   },
+   "expect": {
+    "matches": "^&#x0*5[eE]9;&#x0*1[fF]642;$"
+   },
+   "source": "description: hex otherwise"
+  },
+  {
+   "id": "e-keep",
+   "kind": "edge",
+   "title": "keep leaves Unicode as it is",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+   },
+   "expect": {
+    "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-already-escaped",
+   "kind": "edge",
+   "title": "an existing reference is escaped again",
+   "args": {
+    "input": "&amp;"
+   },
+   "expect": {
+    "text": "&amp;amp;"
+   },
+   "source": "escaping is not idempotent"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "escape then decode",
+   "args": {
+    "input": "<a href=\"x?a=1&b=2\">it's</a> h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd",
+    "nonAscii": "named"
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "html-decode",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "<a href=\"x?a=1&b=2\">it's</a> h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+    }
+   }
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate in numeric mode",
+   "args": {
+    "input": "a\ud800",
+    "nonAscii": "numeric"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB of markup",
+   "args": {
+    "input": {
+     "repeat": "<&>",
+     "times": 300000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

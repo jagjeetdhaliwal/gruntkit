@@ -1,0 +1,186 @@
+{
+ "tool": "crc32-checksum",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Expected values from the reveng CRC catalogue check values and an independent bitwise Rocksoft-model CRC written in python3.12 (checked against the catalogue), zlib.crc32/adler32 and binascii.crc_hqx. Text is hashed as UTF-8.",
+ "cases": [
+  {
+   "id": "n-check-all",
+   "kind": "normal",
+   "title": "all algorithms on the catalogue check string \"123456789\"",
+   "args": {
+    "input": "123456789",
+    "algorithm": "all"
+   },
+   "expect": {
+    "matches": "CRC-32:\\s+cbf43926[\\s\\S]*CRC-32C:\\s+e3069283[\\s\\S]*CRC-32/BZIP2:\\s+fc891918[\\s\\S]*CRC-32/MPEG-2:\\s+0376e6e7[\\s\\S]*CRC-16/ARC:\\s+bb3d[\\s\\S]*CRC-16/MODBUS:\\s+4b37[\\s\\S]*CRC-16/CCITT-FALSE:\\s+29b1[\\s\\S]*CRC-16/XMODEM:\\s+31c3[\\s\\S]*CRC-16/KERMIT:\\s+2189[\\s\\S]*CRC-16/X-25:\\s+906e[\\s\\S]*CRC-8:\\s+f4[\\s\\S]*CRC-8/MAXIM:\\s+a1[\\s\\S]*CRC-64/ECMA-182:\\s+6c40df5f0b497347[\\s\\S]*CRC-64/XZ:\\s+995dc9bbdf1939fa[\\s\\S]*Adler-32:\\s+091e01de"
+   },
+   "source": "reveng CRC catalogue check values; Adler-32 from python zlib.adler32"
+  },
+  {
+   "id": "n-fox-crc32",
+   "kind": "normal",
+   "title": "CRC-32 of the quick brown fox",
+   "args": {
+    "input": "The quick brown fox jumps over the lazy dog"
+   },
+   "expect": {
+    "text": "414fa339",
+    "data": {
+     "decimal": "1095738169"
+    }
+   },
+   "source": "python3.12 zlib.crc32"
+  },
+  {
+   "id": "n-adler-wikipedia",
+   "kind": "normal",
+   "title": "Adler-32 of \"Wikipedia\"",
+   "args": {
+    "input": "Wikipedia",
+    "algorithm": "Adler-32"
+   },
+   "expect": {
+    "text": "11e60398"
+   },
+   "source": "Wikipedia Adler-32 article example; python zlib.adler32"
+  },
+  {
+   "id": "n-crc32c-fox",
+   "kind": "normal",
+   "title": "CRC-32C of the quick brown fox",
+   "args": {
+    "input": "The quick brown fox jumps over the lazy dog",
+    "algorithm": "CRC-32C"
+   },
+   "expect": {
+    "text": "22620404"
+   },
+   "source": "bitwise Rocksoft-model CRC in python with catalogue parameters"
+  },
+  {
+   "id": "n-xmodem-hex",
+   "kind": "normal",
+   "title": "CRC-16/XMODEM of hex bytes",
+   "args": {
+    "input": "0102030405ff",
+    "bytes": "hex",
+    "algorithm": "CRC-16/XMODEM"
+   },
+   "expect": {
+    "text": "a73a"
+   },
+   "source": "python3.12 binascii.crc_hqx"
+  },
+  {
+   "id": "e-empty-crc32",
+   "kind": "edge",
+   "title": "empty input, CRC-32",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "00000000"
+   },
+   "source": "zlib.crc32(b\"\") = 0"
+  },
+  {
+   "id": "e-empty-adler",
+   "kind": "edge",
+   "title": "empty input, Adler-32 is 1",
+   "args": {
+    "input": "",
+    "algorithm": "Adler-32"
+   },
+   "expect": {
+    "text": "00000001"
+   },
+   "source": "zlib.adler32(b\"\") = 1 (RFC 1950)"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode text is hashed as UTF-8",
+   "args": {
+    "input": "héllo wörld 🙂 שלום"
+   },
+   "expect": {
+    "text": "faf4ab42"
+   },
+   "source": "python3.12 zlib.crc32 of the UTF-8 bytes"
+  },
+  {
+   "id": "e-million-a",
+   "kind": "edge",
+   "title": "one million \"a\", CRC-64/XZ",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 1000000
+    },
+    "algorithm": "CRC-64/XZ"
+   },
+   "expect": {
+    "text": "7a0d29398112e1ba"
+   },
+   "source": "python Rocksoft-model CRC-64/XZ"
+  },
+  {
+   "id": "e-binary-hex-modbus",
+   "kind": "edge",
+   "title": "binary bytes with NUL and high bits, CRC-16/MODBUS",
+   "args": {
+    "input": "00ff80fe7f0d0a00",
+    "bytes": "hex",
+    "algorithm": "CRC-16/MODBUS"
+   },
+   "expect": {
+    "text": "a7f7"
+   },
+   "source": "python Rocksoft-model CRC"
+  },
+  {
+   "id": "e-hex-spaced-upper",
+   "kind": "edge",
+   "title": "hex with spaces and upper case",
+   "args": {
+    "input": "DE AD BE EF",
+    "bytes": "hex"
+   },
+   "expect": {
+    "text": "7c9ca35a"
+   },
+   "source": "python zlib.crc32"
+  },
+  {
+   "id": "b-odd-hex",
+   "kind": "breaking",
+   "title": "odd number of hex digits",
+   "args": {
+    "input": "abc",
+    "bytes": "hex"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-non-hex",
+   "kind": "breaking",
+   "title": "not hex at all",
+   "args": {
+    "input": "xyz!",
+    "bytes": "hex"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-algorithm",
+   "kind": "breaking",
+   "title": "an algorithm that is not in the list",
+   "args": {
+    "input": "a",
+    "algorithm": "CRC-12"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

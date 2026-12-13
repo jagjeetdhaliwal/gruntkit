@@ -1,0 +1,183 @@
+{
+ "tool": "xpath-tester",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "Expected answers from xmllint --xpath (libxml2) and the XPath 1.0 recommendation. Open: e-default-namespace - names are matched as written, so //b matches <b> inside xmlns=\"urn:x\" (documented only in a code comment), unlike any conformant XPath 1.0 engine.",
+ "fuzzAccepted": {
+  "xpath:long-line-of-digits": "A 300-digit number literal is +Infinity as an IEEE double, and XPath 1.0 writes it \"Infinity\" (section 4.2); data.value is null because JSON has no Infinity."
+ },
+ "cases": [
+  {
+   "id": "n-predicate",
+   "kind": "normal",
+   "title": "books over 30",
+   "args": {
+    "input": "<lib><book p='35'><t>A</t></book><book p='20'><t>B</t></book><book p='40'><t>C &amp; D</t></book></lib>",
+    "xpath": "//book[@p > 30]/t"
+   },
+   "expect": {
+    "contains": [
+     "<t>A</t>",
+     "<t>C &amp; D</t>"
+    ],
+    "data": {
+     "count": 2
+    }
+   },
+   "source": "xmllint --xpath"
+  },
+  {
+   "id": "n-number",
+   "kind": "normal",
+   "title": "average price",
+   "args": {
+    "input": "<lib><book p='35'><t>A</t></book><book p='20'><t>B</t></book><book p='40'><t>C &amp; D</t></book></lib>",
+    "xpath": "sum(//@p) div count(//book)"
+   },
+   "expect": {
+    "text": "31.666666666666668"
+   },
+   "source": "xmllint --xpath (31.6667 shown rounded); XPath 1.0 section 4.2 number to string"
+  },
+  {
+   "id": "n-string",
+   "kind": "normal",
+   "title": "last title, entity decoded",
+   "args": {
+    "input": "<lib><book p='35'><t>A</t></book><book p='20'><t>B</t></book><book p='40'><t>C &amp; D</t></book></lib>",
+    "xpath": "string(//book[last()]/t)"
+   },
+   "expect": {
+    "text": "C & D"
+   },
+   "source": "xmllint --xpath"
+  },
+  {
+   "id": "n-paths",
+   "kind": "normal",
+   "title": "show paths",
+   "args": {
+    "input": "<lib><book p='35'><t>A</t></book><book p='20'><t>B</t></book><book p='40'><t>C &amp; D</t></book></lib>",
+    "xpath": "//book[t='B']/t",
+    "show": "paths"
+   },
+   "expect": {
+    "contains": [
+     "/lib/book[2]/t"
+    ]
+   },
+   "source": "xmllint"
+  },
+  {
+   "id": "e-default-namespace",
+   "kind": "edge",
+   "title": "an unprefixed name does not match an element in a default namespace",
+   "args": {
+    "input": "<a xmlns='urn:x'><b>1</b></a>",
+    "xpath": "//b"
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "XPath 1.0 section 2.3: a QName without prefix has a null namespace URI; xmllint --xpath //b gives an empty set"
+  },
+  {
+   "id": "e-local-name",
+   "kind": "edge",
+   "title": "local-name() works across namespaces",
+   "args": {
+    "input": "<a xmlns='urn:x'><b>1</b></a>",
+    "xpath": "count(//*[local-name()='b'])"
+   },
+   "expect": {
+    "text": "1"
+   },
+   "source": "xmllint"
+  },
+  {
+   "id": "e-cdata",
+   "kind": "edge",
+   "title": "CDATA counts as text",
+   "args": {
+    "input": "<a><![CDATA[<raw> & stuff]]></a>",
+    "xpath": "string(/a)"
+   },
+   "expect": {
+    "text": "<raw> & stuff"
+   },
+   "source": "XPath 1.0 data model: CDATA is text"
+  },
+  {
+   "id": "e-variable",
+   "kind": "edge",
+   "title": "a $variable",
+   "args": {
+    "input": "<a><b n='x'/><b n='y'/></a>",
+    "xpath": "//b[@n=$want]",
+    "variables": "want=y"
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "XPath 1.0 variable references"
+  },
+  {
+   "id": "e-substring-rounding",
+   "kind": "edge",
+   "title": "substring('12345', 1.5, 2.6)",
+   "args": {
+    "input": "<a/>",
+    "xpath": "substring('12345', 1.5, 2.6)"
+   },
+   "expect": {
+    "text": "234"
+   },
+   "source": "XPath 1.0 section 4.2 worked example"
+  },
+  {
+   "id": "b-malformed-xml",
+   "kind": "breaking",
+   "title": "XML that never closes",
+   "args": {
+    "input": "<a><b>",
+    "xpath": "/a"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-xpath",
+   "kind": "breaking",
+   "title": "a broken expression",
+   "args": {
+    "input": "<a/>",
+    "xpath": "//["
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-xxe",
+   "kind": "breaking",
+   "title": "an external entity must not read local files",
+   "args": {
+    "input": "<!DOCTYPE a [<!ENTITY e SYSTEM 'file:///etc/passwd'>]><a>&e;</a>",
+    "xpath": "string(/a)"
+   },
+   "outcome": "either",
+   "source": "OWASP XXE prevention: the tool refuses any internal DTD subset, which is safe"
+  },
+  {
+   "id": "b-billion-laughs",
+   "kind": "breaking",
+   "title": "nested entity expansion",
+   "args": {
+    "input": "<!DOCTYPE l [<!ENTITY a 'aaaaaaaaaa'><!ENTITY b '&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;'><!ENTITY c '&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;'><!ENTITY d '&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;'><!ENTITY e '&d;&d;&d;&d;&d;&d;&d;&d;&d;&d;'><!ENTITY f '&e;&e;&e;&e;&e;&e;&e;&e;&e;&e;'><!ENTITY g '&f;&f;&f;&f;&f;&f;&f;&f;&f;&f;'><!ENTITY h '&g;&g;&g;&g;&g;&g;&g;&g;&g;&g;'><!ENTITY i '&h;&h;&h;&h;&h;&h;&h;&h;&h;&h;'>]><l>&i;</l>",
+    "xpath": "string-length(/l)"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

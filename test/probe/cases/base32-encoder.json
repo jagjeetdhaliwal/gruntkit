@@ -1,0 +1,160 @@
+{
+ "tool": "base32-encoder",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "RFC 4648 section 10 vectors; python3.12 base64.b32encode.",
+ "cases": [
+  {
+   "id": "n-foobar",
+   "kind": "normal",
+   "title": "RFC 4648 vector \"foobar\"",
+   "args": {
+    "input": "foobar"
+   },
+   "expect": {
+    "text": "MZXW6YTBOI======"
+   },
+   "source": "RFC 4648 section 10"
+  },
+  {
+   "id": "n-foob",
+   "kind": "normal",
+   "title": "RFC 4648 vector \"foob\" (one pad)",
+   "args": {
+    "input": "foob"
+   },
+   "expect": {
+    "text": "MZXW6YQ="
+   },
+   "source": "RFC 4648 section 10"
+  },
+  {
+   "id": "n-f",
+   "kind": "normal",
+   "title": "RFC 4648 vector \"f\" (six pads)",
+   "args": {
+    "input": "f"
+   },
+   "expect": {
+    "text": "MY======"
+   },
+   "source": "RFC 4648 section 10"
+  },
+  {
+   "id": "n-decode",
+   "kind": "normal",
+   "title": "decode RFC 4648 vector",
+   "args": {
+    "input": "MZXW6YTB",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "fooba"
+   },
+   "source": "RFC 4648 section 10"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode text as UTF-8",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+   },
+   "expect": {
+    "text": "NDB2S3DMN4QHPQ5WOJWGIIHQT6MYEIGXVHLZZV4V26OQ===="
+   },
+   "source": "python3.12 base64.b32encode"
+  },
+  {
+   "id": "e-decode-lower",
+   "kind": "edge",
+   "title": "decode lower case",
+   "args": {
+    "input": "mzxw6ytboi======",
+    "direction": "decode"
+   },
+   "outcome": "either",
+   "source": "RFC 4648 alphabet is upper case; accepting lower case is common"
+  },
+  {
+   "id": "e-decode-no-padding",
+   "kind": "edge",
+   "title": "decode without padding",
+   "args": {
+    "input": "MZXW6YTBOI",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "foobar"
+   },
+   "source": "RFC 4648 section 3.2 allows omitting padding by agreement"
+  },
+  {
+   "id": "e-decode-whitespace",
+   "kind": "edge",
+   "title": "decode with a line break inside",
+   "args": {
+    "input": "MZXW6\nYTBOI======",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "encode then decode Unicode",
+   "args": {
+    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+   },
+   "source": "round trip",
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+    }
+   }
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either",
+   "source": "RFC 4648: BASE32(\"\") = \"\""
+  },
+  {
+   "id": "b-bad-char",
+   "kind": "breaking",
+   "title": "a digit outside the alphabet (1)",
+   "args": {
+    "input": "MZ1W6===",
+    "direction": "decode"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-utf8",
+   "kind": "breaking",
+   "title": "decodes to bytes that are not UTF-8 (0xff)",
+   "args": {
+    "input": "74======",
+    "direction": "decode"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate",
+   "args": {
+    "input": "a\ud800"
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,129 @@
+{
+ "tool": "json-escape",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "python3.12 json.dumps(ensure_ascii=False).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "quotes, backslash and control characters",
+   "args": {
+    "input": "He said \"hi\"\\ \n\t\r\b\f \u0001 \u001f \u00e9 \ud83d\ude42 </script>"
+   },
+   "expect": {
+    "text": "He said \\\"hi\\\"\\\\ \\n\\t\\r\\b\\f \\u0001 \\u001f \u00e9 \ud83d\ude42 </script>"
+   },
+   "source": "python3.12 json.dumps(ensure_ascii=False) (RFC 8259 section 7)"
+  },
+  {
+   "id": "n-quotes",
+   "kind": "normal",
+   "title": "complete literal with quotes",
+   "args": {
+    "input": "a\"b",
+    "quotes": true
+   },
+   "expect": {
+    "text": "\"a\\\"b\""
+   },
+   "source": "RFC 8259"
+  },
+  {
+   "id": "n-plain",
+   "kind": "normal",
+   "title": "nothing to escape",
+   "args": {
+    "input": "plain text"
+   },
+   "expect": {
+    "text": "plain text"
+   },
+   "source": "RFC 8259"
+  },
+  {
+   "id": "e-del-and-2028",
+   "kind": "edge",
+   "title": "DEL and U+2028 are valid unescaped in JSON",
+   "args": {
+    "input": "\u007f\u2028"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-nul",
+   "kind": "edge",
+   "title": "NUL becomes \\u0000",
+   "args": {
+    "input": "a\u0000b"
+   },
+   "expect": {
+    "text": "a\\u0000b"
+   },
+   "source": "RFC 8259 section 7"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "escape then unescape",
+   "args": {
+    "input": "He said \"hi\"\\ \n\t\r\b\f \u0001 \u001f \u00e9 \ud83d\ude42 </script>"
+   },
+   "source": "round trip",
+   "then": {
+    "tool": "json-unescape",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "He said \"hi\"\\ \n\t\r\b\f \u0001 \u001f \u00e9 \ud83d\ude42 </script>"
+    }
+   }
+  },
+  {
+   "id": "e-valid-json",
+   "kind": "edge",
+   "title": "quoted output parses as JSON to the input",
+   "args": {
+    "input": "He said \"hi\"\\ \n\t\r\b\f \u0001 \u001f \u00e9 \ud83d\ude42 </script>",
+    "quotes": true
+   },
+   "expect": {
+    "text": "\"He said \\\"hi\\\"\\\\ \\n\\t\\r\\b\\f \\u0001 \\u001f \u00e9 \ud83d\ude42 </script>\""
+   },
+   "source": "python3.12 json.dumps"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate must come out as \\ud800 (well-formed JSON.stringify)",
+   "args": {
+    "input": "a\ud800"
+   },
+   "expect": {
+    "text": "a\\ud800"
+   },
+   "source": "ECMAScript 2019 well-formed JSON.stringify"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB",
+   "args": {
+    "input": {
+     "repeat": "\"\n",
+     "times": 500000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

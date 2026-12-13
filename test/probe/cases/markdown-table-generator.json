@@ -1,0 +1,162 @@
+{
+ "tool": "markdown-table-generator",
+ "testedBy": "code tester (agent): hashes, markup, encode",
+ "updated": "2026-12-13",
+ "notes": "GFM spec (tables extension). The \"caption\" option is described as \"HTML only\" and is silently ignored here, as this tool writes only Markdown.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "pipe-separated input with alignment",
+   "args": {
+    "input": "Name|Age\nAnn|3\nBob | 10",
+    "align": "left,right"
+   },
+   "expect": {
+    "matches": "^\\| Name +\\| Age +\\|\\n\\| :-+ +\\| -+: +\\|\\n\\| Ann +\\| 3 +\\|\\n\\| Bob +\\| 10 +\\|$",
+    "data": {
+     "rows": 2,
+     "columns": 2
+    }
+   },
+   "source": "GFM spec section 4.10 (tables, alignment colons)"
+  },
+  {
+   "id": "n-tabs-center",
+   "kind": "normal",
+   "title": "tab-separated, centred",
+   "args": {
+    "input": "a\tb\n1\t2",
+    "align": "center"
+   },
+   "expect": {
+    "matches": "\\| :-+: +\\| :-+: +\\|"
+   },
+   "source": "GFM tables: :---: centres"
+  },
+  {
+   "id": "n-csv",
+   "kind": "normal",
+   "title": "CSV with a quoted comma and doubled quotes",
+   "args": {
+    "input": "name,note\nAnn,\"Paris, FR\"\nBob,\"say \"\"hi\"\"\""
+   },
+   "expect": {
+    "contains": [
+     "| Paris, FR |",
+     "| say \"hi\"  |"
+    ]
+   },
+   "source": "RFC 4180; GFM tables"
+  },
+  {
+   "id": "e-pipe-escaped",
+   "kind": "edge",
+   "title": "a | inside a cell is escaped",
+   "args": {
+    "input": "a|b\tc\nx\ty"
+   },
+   "expect": {
+    "contains": [
+     "a\\|b"
+    ]
+   },
+   "source": "GFM spec example 200: escape | in cells"
+  },
+  {
+   "id": "e-blank",
+   "kind": "edge",
+   "title": "a blank 2 x 2 grid",
+   "args": {
+    "input": "",
+    "rows": 2,
+    "columns": 2
+   },
+   "expect": {
+    "data": {
+     "rows": 2,
+     "columns": 2
+    }
+   },
+   "source": "by construction"
+  },
+  {
+   "id": "e-no-header",
+   "kind": "edge",
+   "title": "no header row: all lines are body rows",
+   "args": {
+    "input": "a,b\n1,2",
+    "header": false
+   },
+   "expect": {
+    "data": {
+     "rows": 2
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode and right-to-left text",
+   "args": {
+    "input": "名前,ville\nשלום,Zürich"
+   },
+   "expect": {
+    "contains": [
+     "名前",
+     "שלום",
+     "Zürich"
+    ]
+   },
+   "source": "by construction"
+  },
+  {
+   "id": "e-newline-crlf",
+   "kind": "edge",
+   "title": "Windows line endings",
+   "args": {
+    "input": "a,b\r\n1,2\r\n"
+   },
+   "expect": {
+    "data": {
+     "rows": 1,
+     "columns": 2
+    }
+   },
+   "source": "CRLF rows"
+  },
+  {
+   "id": "b-cols-51",
+   "kind": "breaking",
+   "title": "51 columns",
+   "args": {
+    "input": "",
+    "columns": 51
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-align",
+   "kind": "breaking",
+   "title": "an unknown alignment",
+   "args": {
+    "input": "a,b",
+    "align": "middle"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "5,000 rows pasted",
+   "args": {
+    "input": {
+     "repeat": "a,b,c\n",
+     "times": 5000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}
