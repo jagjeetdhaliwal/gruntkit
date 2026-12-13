@@ -1,0 +1,204 @@
+{
+ "tool": "meeting-planner",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Overlaps from a Python zoneinfo scan of the first zone's day in 15-minute steps.",
+ "cases": [
+  {
+   "id": "n-london-ny",
+   "kind": "normal",
+   "title": "London and New York in June: 14:00-17:00 London",
+   "args": {
+    "zones": "Europe/London, America/New_York",
+    "date": "2024-06-12"
+   },
+   "expect": {
+    "data": {
+     "everyoneOverlaps": true
+    },
+    "contains": [
+     "180 minutes",
+     "14:00 ",
+     "09:00 "
+    ]
+   },
+   "source": "Python zoneinfo, minute-by-minute (15 min) scan of the first zone's day"
+  },
+  {
+   "id": "n-kathmandu-chatham",
+   "kind": "normal",
+   "title": "Kathmandu (+5:45) and Chatham (+12:45): one hour",
+   "args": {
+    "zones": "Asia/Kathmandu, Pacific/Chatham",
+    "date": "2024-06-12"
+   },
+   "expect": {
+    "data": {
+     "everyoneOverlaps": true
+    },
+    "contains": [
+     "60 minutes",
+     "09:00 ",
+     "16:00 "
+    ]
+   },
+   "source": "Python zoneinfo, minute-by-minute (15 min) scan of the first zone's day"
+  },
+  {
+   "id": "n-berlin-kolkata",
+   "kind": "normal",
+   "title": "Berlin and Kolkata",
+   "args": {
+    "zones": "Europe/Berlin, Asia/Kolkata",
+    "date": "2024-01-10"
+   },
+   "expect": {
+    "data": {
+     "everyoneOverlaps": true
+    },
+    "contains": [
+     "210 minutes",
+     "09:00 ",
+     "13:30 "
+    ]
+   },
+   "source": "Python zoneinfo, minute-by-minute (15 min) scan of the first zone's day"
+  },
+  {
+   "id": "n-no-overlap",
+   "kind": "normal",
+   "title": "Los Angeles and Tokyo never overlap 9 to 5",
+   "args": {
+    "zones": "America/Los_Angeles, Asia/Tokyo",
+    "date": "2024-06-12"
+   },
+   "expect": {
+    "data": {
+     "everyoneOverlaps": false,
+     "windows": []
+    }
+   },
+   "source": "16 h apart: 09:00 LA is 01:00 Tokyo"
+  },
+  {
+   "id": "e-dst-mismatch",
+   "kind": "edge",
+   "title": "20 Mar 2024: New York already on DST, London not: a 4-hour gap",
+   "args": {
+    "zones": "Europe/London, America/New_York",
+    "date": "2024-03-20"
+   },
+   "expect": {
+    "data": {
+     "everyoneOverlaps": true
+    },
+    "contains": [
+     "240 minutes",
+     "13:00 ",
+     "09:00 "
+    ]
+   },
+   "source": "Python zoneinfo, minute-by-minute (15 min) scan of the first zone's day"
+  },
+  {
+   "id": "e-weekend-on",
+   "kind": "edge",
+   "title": "a Sunday with weekends counted, the day London changes clocks",
+   "args": {
+    "zones": "Europe/London, America/New_York",
+    "date": "2024-03-31",
+    "weekends": true
+   },
+   "expect": {
+    "data": {
+     "everyoneOverlaps": true
+    },
+    "contains": [
+     "180 minutes",
+     "14:00 ",
+     "09:00 "
+    ]
+   },
+   "source": "Python zoneinfo, minute-by-minute (15 min) scan of the first zone's day"
+  },
+  {
+   "id": "e-weekend-off",
+   "kind": "edge",
+   "title": "a Sunday without weekends: no one works",
+   "args": {
+    "zones": "Europe/London, America/New_York",
+    "date": "2024-03-31"
+   },
+   "expect": {
+    "data": {
+     "everyoneOverlaps": false,
+     "mostAtWork": 0
+    }
+   },
+   "source": "Saturday and Sunday are days off by default"
+  },
+  {
+   "id": "e-gap-day",
+   "kind": "edge",
+   "title": "New York on its spring-forward day has a 23-hour table",
+   "args": {
+    "zones": "America/New_York, Europe/London",
+    "date": "2024-03-10",
+    "weekends": true
+   },
+   "expect": {
+    "matches": "01:00 Sun\\s+06:00 Sun[^\\n]*\\n03:00 Sun"
+   },
+   "source": "02:00-03:00 does not exist in New York on 2024-03-10"
+  },
+  {
+   "id": "b-bad-zone",
+   "kind": "breaking",
+   "title": "unknown zone",
+   "args": {
+    "zones": "Europe/London, Foo/Bar",
+    "date": "2024-03-31"
+   },
+   "expect": {
+    "error": "Unknown time zone"
+   }
+  },
+  {
+   "id": "b-reversed-hours",
+   "kind": "breaking",
+   "title": "end before start",
+   "args": {
+    "zones": "Europe/London, America/New_York",
+    "date": "2024-06-12",
+    "start": "17:00",
+    "end": "09:00"
+   },
+   "expect": {
+    "error": "end must be later"
+   }
+  },
+  {
+   "id": "b-25h",
+   "kind": "breaking",
+   "title": "start 25:00",
+   "args": {
+    "zones": "Europe/London, America/New_York",
+    "date": "2024-06-12",
+    "start": "25:00"
+   },
+   "expect": {
+    "error": "start must be a time"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no zones",
+   "args": {
+    "zones": "",
+    "date": "2024-06-12"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

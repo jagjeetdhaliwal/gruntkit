@@ -1,0 +1,154 @@
+{
+ "tool": "world-clock",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected local times from Python zoneinfo. A zone listed twice is shown twice (harmless).",
+ "cases": [
+  {
+   "id": "n-odd-offsets",
+   "kind": "normal",
+   "title": "Kolkata, Kathmandu, Chatham, St Johns",
+   "args": {
+    "zones": "Asia/Kolkata, Asia/Kathmandu, Pacific/Chatham, America/St_Johns",
+    "at": "2024-01-15T12:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "2024-01-15T17:30:00+05:30  Monday",
+     "2024-01-15T17:45:00+05:45  Monday",
+     "2024-01-16T01:45:00+13:45  Tuesday",
+     "2024-01-15T08:30:00-03:30  Monday"
+    ]
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "n-summer",
+   "kind": "normal",
+   "title": "London, New York, Sydney in July",
+   "args": {
+    "zones": "Europe/London\nAmerica/New_York\nAustralia/Sydney",
+    "at": "2024-07-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "2024-07-01T01:00:00+01:00  Monday",
+     "2024-06-30T20:00:00-04:00  Sunday",
+     "2024-07-01T10:00:00+10:00  Monday"
+    ]
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "n-date-line",
+   "kind": "normal",
+   "title": "Kiritimati (+14) and Pago Pago (-11): different days",
+   "args": {
+    "zones": "Pacific/Kiritimati, Pacific/Pago_Pago",
+    "at": "2024-03-01T11:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "2024-03-02T01:00:00+14:00  Saturday",
+     "2024-03-01T00:00:00-11:00  Friday"
+    ]
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "e-unix",
+   "kind": "edge",
+   "title": "Unix timestamp 0",
+   "args": {
+    "zones": "UTC, Asia/Tokyo",
+    "at": "0"
+   },
+   "expect": {
+    "contains": [
+     "1970-01-01T00:00:00+00:00  Thursday",
+     "1970-01-01T09:00:00+09:00  Thursday"
+    ]
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "e-offset-at",
+   "kind": "edge",
+   "title": "an instant with an offset",
+   "args": {
+    "zones": "UTC",
+    "at": "2024-06-01T00:30:00+05:45"
+   },
+   "expect": {
+    "contains": [
+     "2024-05-31T18:45:00+00:00  Friday"
+    ]
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "e-alias",
+   "kind": "edge",
+   "title": "old alias Asia/Calcutta",
+   "args": {
+    "zones": "Asia/Calcutta",
+    "at": "2024-07-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "2024-07-01T05:30:00+05:30  Monday"
+    ]
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "e-historic",
+   "kind": "edge",
+   "title": "Kathmandu in 1985 was +05:30",
+   "args": {
+    "zones": "Asia/Kathmandu",
+    "at": "1985-06-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "1985-06-01T05:30:00+05:30  Saturday"
+    ]
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no zones",
+   "args": {
+    "zones": "",
+    "at": "0"
+   },
+   "expect": {
+    "error": "at least one"
+   }
+  },
+  {
+   "id": "b-bad-zone",
+   "kind": "breaking",
+   "title": "unknown zone",
+   "args": {
+    "zones": "Europe/Atlantis",
+    "at": "0"
+   },
+   "expect": {
+    "error": "Unknown time zone"
+   }
+  },
+  {
+   "id": "b-bad-at",
+   "kind": "breaking",
+   "title": "bad instant",
+   "args": {
+    "zones": "UTC",
+    "at": "teatime"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

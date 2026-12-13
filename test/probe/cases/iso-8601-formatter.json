@@ -1,0 +1,234 @@
+{
+ "tool": "iso-8601-formatter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python zoneinfo and datetime.isocalendar. Leap seconds (23:59:60) are refused, which the description does not mention.",
+ "cases": [
+  {
+   "id": "n-ms-chatham",
+   "kind": "normal",
+   "title": "milliseconds in Chatham (+13:45 in summer)",
+   "args": {
+    "input": "1735689600000",
+    "timeZone": "Pacific/Chatham"
+   },
+   "expect": {
+    "data": {
+     "utc": "2025-01-01T00:00:00Z",
+     "local": "2025-01-01T13:45:00+13:45",
+     "date": "2025-01-01",
+     "weekDate": "2025-W01-3",
+     "ordinalDate": "2025-001",
+     "unixSeconds": 1735689600
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "n-week53",
+   "kind": "normal",
+   "title": "3 Jan 2021 is in ISO week 53 of 2020",
+   "args": {
+    "input": "2021-01-03T12:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "utc": "2021-01-03T12:00:00Z",
+     "local": "2021-01-03T12:00:00Z",
+     "date": "2021-01-03",
+     "weekDate": "2020-W53-7",
+     "ordinalDate": "2021-003",
+     "unixSeconds": 1609675200
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "n-kolkata",
+   "kind": "normal",
+   "title": "Kolkata +05:30",
+   "args": {
+    "input": "2024-06-01T12:00:00Z",
+    "timeZone": "Asia/Kolkata"
+   },
+   "expect": {
+    "data": {
+     "utc": "2024-06-01T12:00:00Z",
+     "local": "2024-06-01T17:30:00+05:30",
+     "date": "2024-06-01",
+     "weekDate": "2024-W22-6",
+     "ordinalDate": "2024-153",
+     "unixSeconds": 1717243200
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "n-new-york-dst",
+   "kind": "normal",
+   "title": "New York in summer",
+   "args": {
+    "input": "2024-07-04T16:00:00Z",
+    "timeZone": "America/New_York"
+   },
+   "expect": {
+    "data": {
+     "utc": "2024-07-04T16:00:00Z",
+     "local": "2024-07-04T12:00:00-04:00",
+     "date": "2024-07-04",
+     "weekDate": "2024-W27-4",
+     "ordinalDate": "2024-186",
+     "unixSeconds": 1720108800
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "e-epoch-kathmandu",
+   "kind": "edge",
+   "title": "Unix 0 in Kathmandu was +05:30 then (+05:45 only from 1986)",
+   "args": {
+    "input": "0",
+    "timeZone": "Asia/Kathmandu"
+   },
+   "expect": {
+    "data": {
+     "utc": "1970-01-01T00:00:00Z",
+     "local": "1970-01-01T05:30:00+05:30",
+     "date": "1970-01-01",
+     "weekDate": "1970-W01-4",
+     "ordinalDate": "1970-001",
+     "unixSeconds": 0
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "Unix -1",
+   "args": {
+    "input": "-1"
+   },
+   "expect": {
+    "data": {
+     "utc": "1969-12-31T23:59:59Z",
+     "local": "1969-12-31T23:59:59Z",
+     "date": "1969-12-31",
+     "weekDate": "1970-W01-3",
+     "ordinalDate": "1969-365",
+     "unixSeconds": -1
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "e-2038",
+   "kind": "edge",
+   "title": "one second past the 32-bit limit",
+   "args": {
+    "input": "2147483648"
+   },
+   "expect": {
+    "data": {
+     "utc": "2038-01-19T03:14:08Z",
+     "local": "2038-01-19T03:14:08Z",
+     "date": "2038-01-19",
+     "weekDate": "2038-W03-2",
+     "ordinalDate": "2038-019",
+     "unixSeconds": 2147483648
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "e-11-digits",
+   "kind": "edge",
+   "title": "11 digits are seconds (year 5138)",
+   "args": {
+    "input": "99999999999"
+   },
+   "expect": {
+    "data": {
+     "utc": "5138-11-16T09:46:39Z",
+     "local": "5138-11-16T09:46:39Z",
+     "date": "5138-11-16",
+     "weekDate": "5138-W46-3",
+     "ordinalDate": "5138-320",
+     "unixSeconds": 99999999999
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "e-12-digits",
+   "kind": "edge",
+   "title": "12 digits are milliseconds",
+   "args": {
+    "input": "100000000000"
+   },
+   "expect": {
+    "data": {
+     "utc": "1973-03-03T09:46:40Z",
+     "local": "1973-03-03T09:46:40Z",
+     "date": "1973-03-03",
+     "weekDate": "1973-W09-6",
+     "ordinalDate": "1973-062",
+     "unixSeconds": 100000000
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "e-offset-input",
+   "kind": "edge",
+   "title": "input with an offset",
+   "args": {
+    "input": "2024-02-29T23:30:00-02:30"
+   },
+   "expect": {
+    "data": {
+     "utc": "2024-03-01T02:00:00Z",
+     "local": "2024-03-01T02:00:00Z",
+     "date": "2024-03-01",
+     "weekDate": "2024-W09-5",
+     "ordinalDate": "2024-061",
+     "unixSeconds": 1709258400
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "b-zone",
+   "kind": "breaking",
+   "title": "unknown zone",
+   "args": {
+    "input": "2024-01-01",
+    "timeZone": "Mars/Olympus"
+   },
+   "expect": {
+    "error": "Unknown time zone"
+   }
+  },
+  {
+   "id": "b-feb29",
+   "kind": "breaking",
+   "title": "29 Feb 2023",
+   "args": {
+    "input": "2023-02-29T00:00:00Z"
+   },
+   "expect": {
+    "error": "no day 29"
+   }
+  },
+  {
+   "id": "b-leap-second",
+   "kind": "breaking",
+   "title": "leap second 23:59:60",
+   "args": {
+    "input": "2016-12-31T23:59:60Z"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

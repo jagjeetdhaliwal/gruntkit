@@ -1,0 +1,260 @@
+{
+ "tool": "fiscal-quarter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected quarters and dates computed from each system's start month (US federal October, UK/India/Japan/Canada April, Australia July).",
+ "cases": [
+  {
+   "id": "n-us-federal",
+   "kind": "normal",
+   "title": "US federal: 13 Dec 2026 is Q1 FY2027",
+   "args": {
+    "date": "2026-12-13"
+   },
+   "expect": {
+    "data": {
+     "quarter": "Q1",
+     "fiscalMonth": 3,
+     "yearStart": "2026-10-01",
+     "yearEnd": "2027-09-30",
+     "quarterStart": "2026-10-01",
+     "quarterEnd": "2026-12-31",
+     "dayOfFiscalYear": 74,
+     "daysInFiscalYear": 365,
+     "daysLeftInQuarter": 18,
+     "calendarQuarter": "Q4",
+     "fiscalYear": "FY2027"
+    }
+   },
+   "source": "by hand from the start month; FY names: US federal by end year (31 USC 1102), UK/India/Australia as 2026-27"
+  },
+  {
+   "id": "n-uk",
+   "kind": "normal",
+   "title": "UK government: 5 Apr 2026 is Q1 of 2026-27",
+   "args": {
+    "date": "2026-04-05",
+    "system": "uk-government"
+   },
+   "expect": {
+    "data": {
+     "quarter": "Q1",
+     "fiscalMonth": 1,
+     "yearStart": "2026-04-01",
+     "yearEnd": "2027-03-31",
+     "quarterStart": "2026-04-01",
+     "quarterEnd": "2026-06-30",
+     "dayOfFiscalYear": 5,
+     "daysInFiscalYear": 365,
+     "daysLeftInQuarter": 86,
+     "calendarQuarter": "Q2",
+     "fiscalYear": "FY2026-27"
+    }
+   },
+   "source": "by hand from the start month; FY names: US federal by end year (31 USC 1102), UK/India/Australia as 2026-27"
+  },
+  {
+   "id": "n-india-last-day",
+   "kind": "normal",
+   "title": "India: 31 Mar 2026 is the last day of FY2025-26",
+   "args": {
+    "date": "2026-03-31",
+    "system": "india"
+   },
+   "expect": {
+    "data": {
+     "quarter": "Q4",
+     "fiscalMonth": 12,
+     "yearStart": "2025-04-01",
+     "yearEnd": "2026-03-31",
+     "quarterStart": "2026-01-01",
+     "quarterEnd": "2026-03-31",
+     "dayOfFiscalYear": 365,
+     "daysInFiscalYear": 365,
+     "daysLeftInQuarter": 0,
+     "calendarQuarter": "Q1",
+     "fiscalYear": "FY2025-26"
+    }
+   },
+   "source": "by hand from the start month; FY names: US federal by end year (31 USC 1102), UK/India/Australia as 2026-27"
+  },
+  {
+   "id": "n-australia",
+   "kind": "normal",
+   "title": "Australia: 1 Jul 2026 starts FY2026-27",
+   "args": {
+    "date": "2026-07-01",
+    "system": "australia"
+   },
+   "expect": {
+    "data": {
+     "quarter": "Q1",
+     "fiscalMonth": 1,
+     "yearStart": "2026-07-01",
+     "yearEnd": "2027-06-30",
+     "quarterStart": "2026-07-01",
+     "quarterEnd": "2026-09-30",
+     "dayOfFiscalYear": 1,
+     "daysInFiscalYear": 365,
+     "daysLeftInQuarter": 91,
+     "calendarQuarter": "Q3",
+     "fiscalYear": "FY2026-27"
+    }
+   },
+   "source": "by hand from the start month; FY names: US federal by end year (31 USC 1102), UK/India/Australia as 2026-27"
+  },
+  {
+   "id": "e-custom-span",
+   "kind": "edge",
+   "title": "custom May start, span naming",
+   "args": {
+    "date": "2026-05-15",
+    "system": "custom",
+    "startMonth": 5,
+    "naming": "span"
+   },
+   "expect": {
+    "data": {
+     "quarter": "Q1",
+     "fiscalMonth": 1,
+     "yearStart": "2026-05-01",
+     "yearEnd": "2027-04-30",
+     "quarterStart": "2026-05-01",
+     "quarterEnd": "2026-07-31",
+     "dayOfFiscalYear": 15,
+     "daysInFiscalYear": 365,
+     "daysLeftInQuarter": 77,
+     "calendarQuarter": "Q2",
+     "fiscalYear": "FY2026-27"
+    }
+   },
+   "source": "by hand from the start month; FY names: US federal by end year (31 USC 1102), UK/India/Australia as 2026-27"
+  },
+  {
+   "id": "e-custom-end",
+   "kind": "edge",
+   "title": "custom February start, end naming, leap day",
+   "args": {
+    "date": "2024-02-29",
+    "system": "custom",
+    "startMonth": 2,
+    "naming": "end"
+   },
+   "expect": {
+    "data": {
+     "quarter": "Q1",
+     "fiscalMonth": 1,
+     "yearStart": "2024-02-01",
+     "yearEnd": "2025-01-31",
+     "quarterStart": "2024-02-01",
+     "quarterEnd": "2024-04-30",
+     "dayOfFiscalYear": 29,
+     "daysInFiscalYear": 366,
+     "daysLeftInQuarter": 61,
+     "calendarQuarter": "Q1",
+     "fiscalYear": "FY2025"
+    }
+   },
+   "source": "by hand from the start month; FY names: US federal by end year (31 USC 1102), UK/India/Australia as 2026-27"
+  },
+  {
+   "id": "e-leap-fy",
+   "kind": "edge",
+   "title": "US federal FY2024 has 366 days (contains 29 Feb 2024)",
+   "args": {
+    "date": "2024-09-30"
+   },
+   "expect": {
+    "data": {
+     "quarter": "Q4",
+     "fiscalMonth": 12,
+     "yearStart": "2023-10-01",
+     "yearEnd": "2024-09-30",
+     "quarterStart": "2024-07-01",
+     "quarterEnd": "2024-09-30",
+     "dayOfFiscalYear": 366,
+     "daysInFiscalYear": 366,
+     "daysLeftInQuarter": 0,
+     "calendarQuarter": "Q3",
+     "fiscalYear": "FY2024"
+    }
+   },
+   "source": "by hand from the start month; FY names: US federal by end year (31 USC 1102), UK/India/Australia as 2026-27"
+  },
+  {
+   "id": "e-calendar",
+   "kind": "edge",
+   "title": "calendar year 31 Dec",
+   "args": {
+    "date": "2026-12-31",
+    "system": "calendar"
+   },
+   "expect": {
+    "data": {
+     "quarter": "Q4",
+     "fiscalMonth": 12,
+     "yearStart": "2026-01-01",
+     "yearEnd": "2026-12-31",
+     "quarterStart": "2026-10-01",
+     "quarterEnd": "2026-12-31",
+     "dayOfFiscalYear": 365,
+     "daysInFiscalYear": 365,
+     "daysLeftInQuarter": 0,
+     "calendarQuarter": "Q4"
+    }
+   },
+   "source": "by hand from the start month; FY names: US federal by end year (31 USC 1102), UK/India/Australia as 2026-27"
+  },
+  {
+   "id": "e-custom-dec",
+   "kind": "edge",
+   "title": "custom December start (wraps the year)",
+   "args": {
+    "date": "2026-01-15",
+    "system": "custom",
+    "startMonth": 12,
+    "naming": "start"
+   },
+   "expect": {
+    "data": {
+     "quarter": "Q1",
+     "fiscalMonth": 2,
+     "yearStart": "2025-12-01",
+     "yearEnd": "2026-11-30",
+     "quarterStart": "2025-12-01",
+     "quarterEnd": "2026-02-28",
+     "dayOfFiscalYear": 46,
+     "daysInFiscalYear": 365,
+     "daysLeftInQuarter": 44,
+     "calendarQuarter": "Q1",
+     "fiscalYear": "FY2025"
+    }
+   },
+   "source": "by hand from the start month; FY names: US federal by end year (31 USC 1102), UK/India/Australia as 2026-27"
+  },
+  {
+   "id": "b-month-13",
+   "kind": "breaking",
+   "title": "start month 13",
+   "args": {
+    "date": "2026-05-15",
+    "system": "custom",
+    "startMonth": 13
+   },
+   "expect": {
+    "error": "startMonth"
+   }
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "bad date",
+   "args": {
+    "date": "2026-02-29"
+   },
+   "expect": {
+    "error": "no day 29"
+   }
+  }
+ ]
+}

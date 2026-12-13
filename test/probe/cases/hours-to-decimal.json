@@ -1,0 +1,203 @@
+{
+ "tool": "hours-to-decimal",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values by hand. Open (low): a number of hours beyond the double range gives \"Infinity:NaN\" instead of a refusal (fuzz F0160, case b-huge-number).",
+ "cases": [
+  {
+   "id": "n-timesheet",
+   "kind": "normal",
+   "title": "a week of times, mixed directions",
+   "args": {
+    "input": "7:45\n8:20\n7.75"
+   },
+   "expect": {
+    "data": {
+     "totalMinutes": 1430,
+     "totalClock": "23:50",
+     "totalHours": 23.83
+    }
+   },
+   "source": "by hand: 465 + 500 + 465 minutes"
+  },
+  {
+   "id": "n-units",
+   "kind": "normal",
+   "title": "7h 45m and 7:45:30 to 4 places",
+   "args": {
+    "input": "7h 45m\n7:45:30",
+    "decimals": 4
+   },
+   "expect": {
+    "data": {
+     "totalHours": 15.5083,
+     "totalClock": "15:30:30"
+    }
+   },
+   "source": "by hand: 7.75 + 7.758333"
+  },
+  {
+   "id": "n-to-clock",
+   "kind": "normal",
+   "title": "8.6 hours is 8:36",
+   "args": {
+    "input": "8.6"
+   },
+   "expect": {
+    "data": {
+     "rows": [
+      {
+       "input": "8.6",
+       "direction": "to-clock",
+       "hours": 8.6,
+       "clock": "8:36",
+       "minutes": 516
+      }
+     ]
+    }
+   },
+   "source": "0.6 x 60 = 36 by hand"
+  },
+  {
+   "id": "n-third",
+   "kind": "normal",
+   "title": "0:20 is 0.33 hours",
+   "args": {
+    "input": "0:20"
+   },
+   "expect": {
+    "contains": [
+     "0:20 = 0.33 hours"
+    ]
+   },
+   "source": "20/60 by hand"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "zero",
+   "args": {
+    "input": "0:00"
+   },
+   "expect": {
+    "data": {
+     "totalHours": 0,
+     "totalMinutes": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-one-minute",
+   "kind": "edge",
+   "title": "one minute to 2 places is 0.02",
+   "args": {
+    "input": "0:01",
+    "decimals": 2
+   },
+   "expect": {
+    "data": {
+     "totalHours": 0.02
+    }
+   },
+   "source": "1/60 = 0.0167 rounds to 0.02"
+  },
+  {
+   "id": "e-rounding-up",
+   "kind": "edge",
+   "title": "1.999999 hours rounds to 2:00, not 1:60",
+   "args": {
+    "input": "1.999999"
+   },
+   "expect": {
+    "data": {
+     "totalClock": "2:00"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "a negative correction",
+   "args": {
+    "input": "-1:30"
+   },
+   "expect": {
+    "data": {
+     "totalHours": -1.5
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-total-rounding",
+   "kind": "edge",
+   "title": "total of rounded lines: three 0:20 lines total 1.00, not 0.99",
+   "args": {
+    "input": "0:20\n0:20\n0:20"
+   },
+   "expect": {
+    "data": {
+     "totalHours": 1,
+     "totalMinutes": 60
+    }
+   },
+   "source": "60 minutes is 1 hour"
+  },
+  {
+   "id": "b-60-minutes",
+   "kind": "breaking",
+   "title": "7:60",
+   "args": {
+    "input": "7:60"
+   },
+   "expect": {
+    "error": "up to 59"
+   }
+  },
+  {
+   "id": "b-blank",
+   "kind": "breaking",
+   "title": "only spaces",
+   "args": {
+    "input": "   "
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-decimals",
+   "kind": "breaking",
+   "title": "decimals 7",
+   "args": {
+    "input": "7:45",
+    "decimals": 7
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "words",
+   "args": {
+    "input": "lunch"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-number",
+   "kind": "breaking",
+   "title": "a 400-digit number of hours",
+   "args": {
+    "input": {
+     "repeat": "9",
+     "times": 400
+    }
+   },
+   "outcome": "refused",
+   "source": "a number beyond the double range must not print Infinity:NaN (fuzz F0160)"
+  }
+ ]
+}

@@ -1,0 +1,260 @@
+{
+ "tool": "days-until",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Holiday dates from dateutil.easter, hijri-converter (Umm al-Qura), lunardate, convertdate.hebrew and jdatetime; counts from Python. Weekdays counted after the start up to and including the target.",
+ "cases": [
+  {
+   "id": "n-christmas",
+   "kind": "normal",
+   "title": "Christmas from 13 Dec 2026",
+   "args": {
+    "target": "christmas",
+    "from": "2026-12-13"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-12-25",
+     "weekday": "Friday",
+     "days": 12,
+     "weeks": 1,
+     "remainingDays": 5,
+     "weekdays": 10
+    }
+   },
+   "source": "Python datetime"
+  },
+  {
+   "id": "n-easter",
+   "kind": "normal",
+   "title": "next Easter from Dec 2026",
+   "args": {
+    "target": "easter",
+    "from": "2026-12-13"
+   },
+   "expect": {
+    "data": {
+     "date": "2027-03-28",
+     "weekday": "Sunday",
+     "days": 105,
+     "weeks": 15,
+     "remainingDays": 0,
+     "weekdays": 75
+    }
+   },
+   "source": "dateutil.easter (Western)"
+  },
+  {
+   "id": "n-ramadan",
+   "kind": "normal",
+   "title": "Ramadan 1448 (Umm al-Qura)",
+   "args": {
+    "target": "ramadan",
+    "from": "2026-12-13"
+   },
+   "expect": {
+    "data": {
+     "date": "2027-02-08",
+     "weekday": "Monday",
+     "days": 57,
+     "weeks": 8,
+     "remainingDays": 1,
+     "weekdays": 41
+    }
+   },
+   "source": "hijri-converter (Umm al-Qura)"
+  },
+  {
+   "id": "n-cny",
+   "kind": "normal",
+   "title": "Chinese New Year 2027",
+   "args": {
+    "target": "chinese-new-year",
+    "from": "2026-12-13"
+   },
+   "expect": {
+    "data": {
+     "date": "2027-02-06",
+     "weekday": "Saturday",
+     "days": 55,
+     "weeks": 7,
+     "remainingDays": 6,
+     "weekdays": 40
+    }
+   },
+   "source": "lunardate"
+  },
+  {
+   "id": "n-rosh-hashanah",
+   "kind": "normal",
+   "title": "Rosh Hashanah 5787",
+   "args": {
+    "target": "rosh-hashanah",
+    "from": "2026-01-01"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-09-12",
+     "weekday": "Saturday",
+     "days": 254,
+     "weeks": 36,
+     "remainingDays": 2,
+     "weekdays": 181
+    }
+   },
+   "source": "convertdate.hebrew"
+  },
+  {
+   "id": "n-nowruz",
+   "kind": "normal",
+   "title": "Nowruz 1405",
+   "args": {
+    "target": "nowruz",
+    "from": "2026-01-01"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-03-21",
+     "weekday": "Saturday",
+     "days": 79,
+     "weeks": 11,
+     "remainingDays": 2,
+     "weekdays": 56
+    }
+   },
+   "source": "jdatetime"
+  },
+  {
+   "id": "e-eid",
+   "kind": "edge",
+   "title": "Eid al-Fitr 1447",
+   "args": {
+    "target": "eid-al-fitr",
+    "from": "2026-01-01"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-03-20",
+     "weekday": "Friday",
+     "days": 78,
+     "weeks": 11,
+     "remainingDays": 1,
+     "weekdays": 56
+    }
+   },
+   "source": "hijri-converter (Umm al-Qura)"
+  },
+  {
+   "id": "e-thanksgiving-today",
+   "kind": "edge",
+   "title": "on Thanksgiving itself: 0 days",
+   "args": {
+    "target": "thanksgiving",
+    "from": "2026-11-26"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-11-26",
+     "weekday": "Thursday",
+     "days": 0,
+     "weeks": 0,
+     "remainingDays": 0,
+     "weekdays": 0
+    }
+   },
+   "source": "4th Thursday of November"
+  },
+  {
+   "id": "e-mothers-day",
+   "kind": "edge",
+   "title": "US Mother's Day 2026",
+   "args": {
+    "target": "mothers-day",
+    "from": "2026-01-01"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-05-10",
+     "weekday": "Sunday",
+     "days": 129,
+     "weeks": 18,
+     "remainingDays": 3,
+     "weekdays": 91
+    }
+   },
+   "source": "2nd Sunday of May"
+  },
+  {
+   "id": "e-past-date",
+   "kind": "edge",
+   "title": "a date in the past",
+   "args": {
+    "target": "2026-12-01",
+    "from": "2026-12-13"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-12-01",
+     "weekday": "Tuesday",
+     "days": -12,
+     "weeks": 1,
+     "remainingDays": 5,
+     "weekdays": 8
+    }
+   },
+   "source": "Python datetime"
+  },
+  {
+   "id": "e-leap-span",
+   "kind": "edge",
+   "title": "across 29 Feb 2028",
+   "args": {
+    "target": "2028-03-01",
+    "from": "2028-02-01"
+   },
+   "expect": {
+    "data": {
+     "date": "2028-03-01",
+     "weekday": "Wednesday",
+     "days": 29,
+     "weeks": 4,
+     "remainingDays": 1,
+     "weekdays": 21
+    }
+   },
+   "source": "Python datetime"
+  },
+  {
+   "id": "b-unknown-event",
+   "kind": "breaking",
+   "title": "an event not in the list",
+   "args": {
+    "target": "diwali",
+    "from": "2026-12-25"
+   },
+   "expect": {
+    "error": "one of"
+   }
+  },
+  {
+   "id": "b-bad-from",
+   "kind": "breaking",
+   "title": "bad from date",
+   "args": {
+    "target": "christmas",
+    "from": "2026-02-30"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-zone",
+   "kind": "breaking",
+   "title": "unknown time zone",
+   "args": {
+    "target": "christmas",
+    "timeZone": "Moon/Base"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

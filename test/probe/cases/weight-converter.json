@@ -1,0 +1,231 @@
+{
+ "tool": "weight-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected results from exact NIST SP 811 definitions (pound = 0.45359237 kg) with Python fractions.",
+ "cases": [
+  {
+   "id": "n-lb-kg",
+   "kind": "normal",
+   "title": "pound is exactly 0.45359237 kg",
+   "args": {
+    "value": 1,
+    "from": "lb",
+    "to": "kg"
+   },
+   "expect": {
+    "data": {
+     "result": "0.45359237",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-oz-g",
+   "kind": "normal",
+   "title": "avoirdupois ounce in grams",
+   "args": {
+    "value": 1,
+    "from": "oz",
+    "to": "g"
+   },
+   "expect": {
+    "data": {
+     "result": "28.349523125",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-st-lb",
+   "kind": "normal",
+   "title": "stone is 14 lb",
+   "args": {
+    "value": 1,
+    "from": "st",
+    "to": "lb"
+   },
+   "expect": {
+    "data": {
+     "result": "14",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-ton-kg",
+   "kind": "normal",
+   "title": "short ton",
+   "args": {
+    "value": 1,
+    "from": "ton",
+    "to": "kg"
+   },
+   "expect": {
+    "data": {
+     "result": "907.18474",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-lton-kg",
+   "kind": "normal",
+   "title": "long ton",
+   "args": {
+    "value": 1,
+    "from": "lton",
+    "to": "kg"
+   },
+   "expect": {
+    "data": {
+     "result": "1016.0469088",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-kg-lb",
+   "kind": "normal",
+   "title": "1 kg in pounds",
+   "args": {
+    "value": 1,
+    "from": "kg",
+    "to": "lb"
+   },
+   "expect": {
+    "data": {
+     "result": "2.20462262185",
+     "exact": false
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "negative mass converts (a change in mass)",
+   "args": {
+    "value": -5,
+    "from": "kg",
+    "to": "lb"
+   },
+   "expect": {
+    "data": {
+     "result": "-11.0231131092"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-alias-lbs-mcg",
+   "kind": "edge",
+   "title": "aliases lbs and mcg",
+   "args": {
+    "value": 1,
+    "from": "lbs",
+    "to": "mcg"
+   },
+   "expect": {
+    "data": {
+     "result": "453592370"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-metric-ton",
+   "kind": "edge",
+   "title": "\"metric ton\" is the tonne",
+   "args": {
+    "value": 2.5,
+    "from": "metric ton",
+    "to": "ton"
+   },
+   "expect": {
+    "data": {
+     "result": "2.75577827731"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-ug-mg",
+   "kind": "edge",
+   "title": "microgram to milligram with the µ sign",
+   "args": {
+    "value": 1,
+    "from": "µg",
+    "to": "mg"
+   },
+   "expect": {
+    "data": {
+     "result": "0.001",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "5e-324 kg (smallest double) in grams",
+   "args": {
+    "value": 5e-324,
+    "from": "kg",
+    "to": "g"
+   },
+   "expect": {
+    "data": {
+     "result": "5e-321"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "b-wrong-kind",
+   "kind": "breaking",
+   "title": "metres are not a mass",
+   "args": {
+    "value": 1,
+    "from": "kg",
+    "to": "m"
+   },
+   "expect": {
+    "error": "Unknown mass unit"
+   }
+  },
+  {
+   "id": "b-volume-oz",
+   "kind": "breaking",
+   "title": "fluid ounce is not a mass",
+   "args": {
+    "value": 1,
+    "from": "fl oz",
+    "to": "g"
+   },
+   "expect": {
+    "error": "Unknown mass unit"
+   }
+  },
+  {
+   "id": "b-digits-0",
+   "kind": "breaking",
+   "title": "digits 0",
+   "args": {
+    "value": 1,
+    "from": "kg",
+    "to": "g",
+    "digits": 0
+   },
+   "expect": {
+    "error": "digits must be a whole number"
+   }
+  }
+ ]
+}

@@ -1,0 +1,208 @@
+{
+ "tool": "working-days",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected counts from a Python day-by-day loop.",
+ "cases": [
+  {
+   "id": "n-jan",
+   "kind": "normal",
+   "title": "January 2024",
+   "args": {
+    "from": "2024-01-01",
+    "to": "2024-01-31"
+   },
+   "expect": {
+    "data": {
+     "workingDays": 23,
+     "calendarDays": 31,
+     "weekendDays": 8,
+     "holidaysExcluded": []
+    }
+   },
+   "source": "Python day-by-day count"
+  },
+  {
+   "id": "n-holidays",
+   "kind": "normal",
+   "title": "January 2024 less New Year and MLK day (a Saturday holiday is not double counted)",
+   "args": {
+    "from": "2024-01-01",
+    "to": "2024-01-31",
+    "holidays": "2024-01-01, 2024-01-15, 2024-01-06"
+   },
+   "expect": {
+    "data": {
+     "workingDays": 21,
+     "calendarDays": 31,
+     "weekendDays": 8,
+     "holidaysExcluded": [
+      "2024-01-01",
+      "2024-01-15"
+     ]
+    }
+   },
+   "source": "Python day-by-day count"
+  },
+  {
+   "id": "n-fri-sat",
+   "kind": "normal",
+   "title": "a Friday-Saturday weekend",
+   "args": {
+    "from": "2024-03-01",
+    "to": "2024-03-31",
+    "weekend": "fri-sat"
+   },
+   "expect": {
+    "data": {
+     "workingDays": 21,
+     "calendarDays": 31,
+     "weekendDays": 10,
+     "holidaysExcluded": []
+    }
+   },
+   "source": "Python day-by-day count"
+  },
+  {
+   "id": "n-year",
+   "kind": "normal",
+   "title": "all of 2024",
+   "args": {
+    "from": "2024-01-01",
+    "to": "2024-12-31"
+   },
+   "expect": {
+    "data": {
+     "workingDays": 262,
+     "calendarDays": 366,
+     "weekendDays": 104,
+     "holidaysExcluded": []
+    }
+   },
+   "source": "Python day-by-day count"
+  },
+  {
+   "id": "e-weekend-only",
+   "kind": "edge",
+   "title": "a Saturday and Sunday",
+   "args": {
+    "from": "2024-01-06",
+    "to": "2024-01-07"
+   },
+   "expect": {
+    "data": {
+     "workingDays": 0,
+     "calendarDays": 2,
+     "weekendDays": 2,
+     "holidaysExcluded": []
+    }
+   },
+   "source": "Python day-by-day count"
+  },
+  {
+   "id": "e-one-day-holiday",
+   "kind": "edge",
+   "title": "a single day that is a holiday, no weekend",
+   "args": {
+    "from": "2024-01-01",
+    "to": "2024-01-01",
+    "weekend": "none",
+    "holidays": "2024-01-01"
+   },
+   "expect": {
+    "data": {
+     "workingDays": 0,
+     "calendarDays": 1,
+     "weekendDays": 0,
+     "holidaysExcluded": [
+      "2024-01-01"
+     ]
+    }
+   },
+   "source": "Python day-by-day count"
+  },
+  {
+   "id": "e-duplicate-holiday",
+   "kind": "edge",
+   "title": "the same holiday twice, on separate lines",
+   "args": {
+    "from": "2024-01-01",
+    "to": "2024-12-31",
+    "holidays": "2024-01-01\n2024-01-01"
+   },
+   "expect": {
+    "data": {
+     "workingDays": 261,
+     "calendarDays": 366,
+     "weekendDays": 104,
+     "holidaysExcluded": [
+      "2024-01-01"
+     ]
+    }
+   },
+   "source": "Python day-by-day count"
+  },
+  {
+   "id": "e-sun-only",
+   "kind": "edge",
+   "title": "Sunday-only weekend over February 2024 (leap)",
+   "args": {
+    "from": "2024-02-01",
+    "to": "2024-02-29",
+    "weekend": "sun"
+   },
+   "expect": {
+    "data": {
+     "workingDays": 25,
+     "calendarDays": 29,
+     "weekendDays": 4,
+     "holidaysExcluded": []
+    }
+   },
+   "source": "Python day-by-day count"
+  },
+  {
+   "id": "e-span",
+   "kind": "edge",
+   "title": "the whole supported range is fast",
+   "args": {
+    "from": "1900-01-01",
+    "to": "9999-12-31"
+   },
+   "expect": {
+    "data": {
+     "workingDays": 2113190,
+     "calendarDays": 2958464,
+     "weekendDays": 845274,
+     "holidaysExcluded": []
+    }
+   },
+   "source": "Python day-by-day count"
+  },
+  {
+   "id": "b-reversed",
+   "kind": "breaking",
+   "title": "to before from",
+   "args": {
+    "from": "2024-01-31",
+    "to": "2024-01-01"
+   },
+   "expect": {
+    "error": "before"
+   }
+  },
+  {
+   "id": "b-holiday-garbage",
+   "kind": "breaking",
+   "title": "a holiday that is not a date",
+   "args": {
+    "from": "2024-01-01",
+    "to": "2024-01-31",
+    "holidays": "garbage"
+   },
+   "expect": {
+    "error": "YYYY-MM-DD"
+   }
+  }
+ ]
+}

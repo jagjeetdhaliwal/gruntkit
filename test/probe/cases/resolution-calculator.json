@@ -1,0 +1,174 @@
+{
+ "tool": "resolution-calculator",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from exact fractions. A print size so small it rounds to 0 x 0 pixels is answered with 0 px and 0 megapixels rather than a minimum of 1 px or a warning (e-tiny, accepted as either).",
+ "cases": [
+  {
+   "id": "n-8x10",
+   "kind": "normal",
+   "title": "8 x 10 in at 300 dpi",
+   "args": {
+    "width": 8,
+    "height": 10
+   },
+   "expect": {
+    "data": {
+     "widthPx": 2400,
+     "heightPx": 3000,
+     "exactWidthPx": 2400.0,
+     "exactHeightPx": 3000.0,
+     "megapixels": 7.2
+    }
+   },
+   "source": "size / (2.54 cm per inch) x dpi in Python fractions; A4 at 300 dpi = 2480 x 3508 is the published figure"
+  },
+  {
+   "id": "n-a4-cm",
+   "kind": "normal",
+   "title": "A4 in cm at 300 dpi",
+   "args": {
+    "width": 21,
+    "height": 29.7,
+    "unit": "cm"
+   },
+   "expect": {
+    "data": {
+     "widthPx": 2480,
+     "heightPx": 3508,
+     "exactWidthPx": 2480.31496063,
+     "exactHeightPx": 3507.87401575,
+     "megapixels": 8.69984
+    }
+   },
+   "source": "size / (2.54 cm per inch) x dpi in Python fractions; A4 at 300 dpi = 2480 x 3508 is the published figure"
+  },
+  {
+   "id": "n-a4-mm",
+   "kind": "normal",
+   "title": "A4 in mm at 300 dpi",
+   "args": {
+    "width": 210,
+    "height": 297,
+    "unit": "mm"
+   },
+   "expect": {
+    "data": {
+     "widthPx": 2480,
+     "heightPx": 3508,
+     "exactWidthPx": 2480.31496063,
+     "exactHeightPx": 3507.87401575,
+     "megapixels": 8.69984
+    }
+   },
+   "source": "size / (2.54 cm per inch) x dpi in Python fractions; A4 at 300 dpi = 2480 x 3508 is the published figure"
+  },
+  {
+   "id": "n-4x6-150",
+   "kind": "normal",
+   "title": "4 x 6 in at 150 dpi",
+   "args": {
+    "width": 4,
+    "height": 6,
+    "dpi": 150
+   },
+   "expect": {
+    "data": {
+     "widthPx": 600,
+     "heightPx": 900,
+     "exactWidthPx": 600.0,
+     "exactHeightPx": 900.0,
+     "megapixels": 0.54
+    }
+   },
+   "source": "size / (2.54 cm per inch) x dpi in Python fractions; A4 at 300 dpi = 2480 x 3508 is the published figure"
+  },
+  {
+   "id": "e-half-pixel",
+   "kind": "edge",
+   "title": "0.5 px rounds to 1 (1/600 in at 300 dpi)",
+   "args": {
+    "width": 0.005,
+    "height": 1,
+    "dpi": 100
+   },
+   "expect": {
+    "data": {
+     "widthPx": 1,
+     "heightPx": 100,
+     "exactWidthPx": 0.5,
+     "exactHeightPx": 100.0,
+     "megapixels": 0.0001
+    }
+   },
+   "source": "size / (2.54 cm per inch) x dpi in Python fractions; A4 at 300 dpi = 2480 x 3508 is the published figure"
+  },
+  {
+   "id": "e-a3-600",
+   "kind": "edge",
+   "title": "A3 in mm at 600 dpi",
+   "args": {
+    "width": 297,
+    "height": 420,
+    "unit": "mm",
+    "dpi": 600
+   },
+   "expect": {
+    "data": {
+     "widthPx": 7016,
+     "heightPx": 9921,
+     "exactWidthPx": 7015.7480315,
+     "exactHeightPx": 9921.25984252,
+     "megapixels": 69.605736
+    }
+   },
+   "source": "size / (2.54 cm per inch) x dpi in Python fractions; A4 at 300 dpi = 2480 x 3508 is the published figure"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "a 0.0001 in print rounds to 0 pixels",
+   "args": {
+    "width": 0.0001,
+    "height": 0.0001
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-zero-dpi",
+   "kind": "breaking",
+   "title": "dpi 0",
+   "args": {
+    "width": 4,
+    "height": 6,
+    "dpi": 0
+   },
+   "expect": {
+    "error": "dpi"
+   }
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "values whose product overflows",
+   "args": {
+    "width": 1e+200,
+    "height": 1e+200,
+    "dpi": 1e+200
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative height",
+   "args": {
+    "width": 4,
+    "height": -6
+   },
+   "expect": {
+    "error": "height"
+   }
+  }
+ ]
+}

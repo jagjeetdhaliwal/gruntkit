@@ -1,0 +1,223 @@
+{
+ "tool": "day-of-year",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python datetime; JDN from the proleptic Gregorian ordinal.",
+ "cases": [
+  {
+   "id": "n-dec31-leap",
+   "kind": "normal",
+   "title": "31 Dec 2024 is day 366",
+   "args": {
+    "input": "2024-12-31"
+   },
+   "expect": {
+    "data": {
+     "date": "2024-12-31",
+     "dayOfYear": 366,
+     "daysInYear": 366,
+     "daysLeft": 0,
+     "ordinalDate": "2024-366",
+     "julianDateYYDDD": "24366",
+     "julianDateYYYYDDD": "2024366",
+     "julianDayNumber": 2460676,
+     "julianDateMidnight": 2460675.5,
+     "modifiedJulianDate": 60675
+    }
+   },
+   "source": "Python date.toordinal() + 1721425 = JDN (J2000: 2000-01-01 is JDN 2451545); MJD = JD - 2400000.5"
+  },
+  {
+   "id": "n-j2000",
+   "kind": "normal",
+   "title": "1 Jan 2000: JDN 2451545",
+   "args": {
+    "input": "2000-01-01"
+   },
+   "expect": {
+    "data": {
+     "date": "2000-01-01",
+     "dayOfYear": 1,
+     "daysInYear": 366,
+     "daysLeft": 365,
+     "ordinalDate": "2000-001",
+     "julianDateYYDDD": "00001",
+     "julianDateYYYYDDD": "2000001",
+     "julianDayNumber": 2451545,
+     "julianDateMidnight": 2451544.5,
+     "modifiedJulianDate": 51544
+    }
+   },
+   "source": "Python date.toordinal() + 1721425 = JDN (J2000: 2000-01-01 is JDN 2451545); MJD = JD - 2400000.5"
+  },
+  {
+   "id": "n-ordinal-in",
+   "kind": "normal",
+   "title": "ordinal 2026-345 back to a date",
+   "args": {
+    "input": "2026-345"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-12-11",
+     "dayOfYear": 345,
+     "daysInYear": 365,
+     "daysLeft": 20,
+     "ordinalDate": "2026-345",
+     "julianDateYYDDD": "26345",
+     "julianDateYYYYDDD": "2026345",
+     "julianDayNumber": 2461386,
+     "julianDateMidnight": 2461385.5,
+     "modifiedJulianDate": 61385
+    }
+   },
+   "source": "Python date.toordinal() + 1721425 = JDN (J2000: 2000-01-01 is JDN 2451545); MJD = JD - 2400000.5"
+  },
+  {
+   "id": "n-mar1",
+   "kind": "normal",
+   "title": "1 Mar in a common year is day 60",
+   "args": {
+    "input": "2023-03-01"
+   },
+   "expect": {
+    "data": {
+     "date": "2023-03-01",
+     "dayOfYear": 60,
+     "daysInYear": 365,
+     "daysLeft": 305,
+     "ordinalDate": "2023-060",
+     "julianDateYYDDD": "23060",
+     "julianDateYYYYDDD": "2023060",
+     "julianDayNumber": 2460005,
+     "julianDateMidnight": 2460004.5,
+     "modifiedJulianDate": 60004
+    }
+   },
+   "source": "Python date.toordinal() + 1721425 = JDN (J2000: 2000-01-01 is JDN 2451545); MJD = JD - 2400000.5"
+  },
+  {
+   "id": "e-mjd-zero",
+   "kind": "edge",
+   "title": "17 Nov 1858 is MJD 0",
+   "args": {
+    "input": "1858-11-17"
+   },
+   "expect": {
+    "data": {
+     "date": "1858-11-17",
+     "dayOfYear": 321,
+     "daysInYear": 365,
+     "daysLeft": 44,
+     "ordinalDate": "1858-321",
+     "julianDateYYDDD": "58321",
+     "julianDateYYYYDDD": "1858321",
+     "julianDayNumber": 2400001,
+     "julianDateMidnight": 2400000.5,
+     "modifiedJulianDate": 0
+    }
+   },
+   "source": "Python date.toordinal() + 1721425 = JDN (J2000: 2000-01-01 is JDN 2451545); MJD = JD - 2400000.5"
+  },
+  {
+   "id": "e-year-1",
+   "kind": "edge",
+   "title": "1 Jan of year 1",
+   "args": {
+    "input": "0001-01-01"
+   },
+   "expect": {
+    "data": {
+     "date": "0001-01-01",
+     "dayOfYear": 1,
+     "daysInYear": 365,
+     "daysLeft": 364,
+     "ordinalDate": "0001-001",
+     "julianDateYYDDD": "01001",
+     "julianDateYYYYDDD": "0001001",
+     "julianDayNumber": 1721426,
+     "julianDateMidnight": 1721425.5,
+     "modifiedJulianDate": -678575
+    }
+   },
+   "source": "Python date.toordinal() + 1721425 = JDN (J2000: 2000-01-01 is JDN 2451545); MJD = JD - 2400000.5"
+  },
+  {
+   "id": "e-ordinal-366",
+   "kind": "edge",
+   "title": "ordinal 2024-366",
+   "args": {
+    "input": "2024-366"
+   },
+   "expect": {
+    "data": {
+     "date": "2024-12-31",
+     "dayOfYear": 366,
+     "daysInYear": 366,
+     "daysLeft": 0,
+     "ordinalDate": "2024-366",
+     "julianDateYYDDD": "24366",
+     "julianDateYYYYDDD": "2024366",
+     "julianDayNumber": 2460676,
+     "julianDateMidnight": 2460675.5,
+     "modifiedJulianDate": 60675
+    }
+   },
+   "source": "Python date.toordinal() + 1721425 = JDN (J2000: 2000-01-01 is JDN 2451545); MJD = JD - 2400000.5"
+  },
+  {
+   "id": "e-1900-060",
+   "kind": "edge",
+   "title": "day 60 of 1900 is 1 Mar (no leap day)",
+   "args": {
+    "input": "1900-060"
+   },
+   "expect": {
+    "data": {
+     "date": "1900-03-01",
+     "dayOfYear": 60,
+     "daysInYear": 365,
+     "daysLeft": 305,
+     "ordinalDate": "1900-060",
+     "julianDateYYDDD": "00060",
+     "julianDateYYYYDDD": "1900060",
+     "julianDayNumber": 2415080,
+     "julianDateMidnight": 2415079.5,
+     "modifiedJulianDate": 15079
+    }
+   },
+   "source": "Python date.toordinal() + 1721425 = JDN (J2000: 2000-01-01 is JDN 2451545); MJD = JD - 2400000.5"
+  },
+  {
+   "id": "b-2023-366",
+   "kind": "breaking",
+   "title": "day 366 of a common year",
+   "args": {
+    "input": "2023-366"
+   },
+   "expect": {
+    "error": "not 366"
+   }
+  },
+  {
+   "id": "b-day-0",
+   "kind": "breaking",
+   "title": "day 0",
+   "args": {
+    "input": "2024-000"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-feb30",
+   "kind": "breaking",
+   "title": "30 Feb",
+   "args": {
+    "input": "2024-02-30"
+   },
+   "expect": {
+    "error": "no day 30"
+   }
+  }
+ ]
+}

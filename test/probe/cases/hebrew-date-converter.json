@@ -1,0 +1,215 @@
+{
+ "tool": "hebrew-date-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected dates from convertdate.hebrew; the tool numbers months from Tishri (1) where convertdate numbers from Nisan, so months were renumbered. Gregorian years 1000 to 2999 are supported; the description does not say so.",
+ "cases": [
+  {
+   "id": "n-rosh-hashanah",
+   "kind": "normal",
+   "title": "12 Sep 2026 is 1 Tishri 5787",
+   "args": {
+    "date": "2026-09-12"
+   },
+   "expect": {
+    "data": {
+     "year": 5787,
+     "month": 1,
+     "monthName": "Tishri",
+     "day": 1,
+     "formatted": "1 Tishri 5787 AM",
+     "monthsInYear": 13
+    }
+   },
+   "source": "convertdate.hebrew (months renumbered from Tishri as the tool does)"
+  },
+  {
+   "id": "n-purim-leap",
+   "kind": "normal",
+   "title": "Purim 2024 is 14 Adar II 5784 (leap year)",
+   "args": {
+    "date": "2024-03-24"
+   },
+   "expect": {
+    "data": {
+     "year": 5784,
+     "month": 7,
+     "monthName": "Adar II",
+     "day": 14,
+     "formatted": "14 Adar II 5784 AM",
+     "monthsInYear": 13
+    }
+   },
+   "source": "convertdate.hebrew (months renumbered from Tishri as the tool does)"
+  },
+  {
+   "id": "n-purim-common",
+   "kind": "normal",
+   "title": "Purim 2025 is 14 Adar 5785",
+   "args": {
+    "date": "2025-03-14"
+   },
+   "expect": {
+    "data": {
+     "year": 5785,
+     "month": 6,
+     "monthName": "Adar",
+     "day": 14,
+     "formatted": "14 Adar 5785 AM",
+     "monthsInYear": 12
+    }
+   },
+   "source": "convertdate.hebrew (months renumbered from Tishri as the tool does)"
+  },
+  {
+   "id": "n-from-name",
+   "kind": "normal",
+   "title": "14 Adar II 5784 by name",
+   "args": {
+    "direction": "from",
+    "date": "5784-Adar II-14"
+   },
+   "expect": {
+    "data": {
+     "gregorian": "2024-03-24",
+     "weekday": "Sunday"
+    }
+   },
+   "source": "convertdate.hebrew"
+  },
+  {
+   "id": "n-from-number",
+   "kind": "normal",
+   "title": "5784-12-14 is 14 Av in a leap year",
+   "args": {
+    "direction": "from",
+    "date": "5784-12-14"
+   },
+   "expect": {
+    "data": {
+     "gregorian": "2024-08-18",
+     "weekday": "Sunday"
+    }
+   },
+   "source": "convertdate.hebrew"
+  },
+  {
+   "id": "e-adar-i",
+   "kind": "edge",
+   "title": "30 Adar I 5784",
+   "args": {
+    "date": "2024-03-10"
+   },
+   "expect": {
+    "data": {
+     "year": 5784,
+     "month": 6,
+     "monthName": "Adar I",
+     "day": 30,
+     "formatted": "30 Adar I 5784 AM",
+     "monthsInYear": 13
+    }
+   },
+   "source": "convertdate.hebrew (months renumbered from Tishri as the tool does)"
+  },
+  {
+   "id": "e-gregorian-leap-day",
+   "kind": "edge",
+   "title": "29 Feb 2000",
+   "args": {
+    "date": "2000-02-29"
+   },
+   "expect": {
+    "data": {
+     "year": 5760,
+     "month": 6,
+     "monthName": "Adar I",
+     "day": 23,
+     "formatted": "23 Adar I 5760 AM",
+     "monthsInYear": 13
+    }
+   },
+   "source": "convertdate.hebrew (months renumbered from Tishri as the tool does)"
+  },
+  {
+   "id": "e-yom-kippur-1000",
+   "kind": "edge",
+   "title": "a date in 1000 (bottom of the range)",
+   "args": {
+    "date": "1000-06-15"
+   },
+   "expect": {
+    "data": {
+     "year": 4760,
+     "month": 10,
+     "monthName": "Tamuz",
+     "day": 4,
+     "formatted": "4 Tamuz 4760 AM",
+     "monthsInYear": 12
+    }
+   },
+   "source": "convertdate.hebrew (months renumbered from Tishri as the tool does)"
+  },
+  {
+   "id": "e-heshvan-30",
+   "kind": "edge",
+   "title": "30 Heshvan 5785 (a complete year, if it exists)",
+   "args": {
+    "direction": "from",
+    "date": "5785-Heshvan-30"
+   },
+   "expect": {
+    "data": {
+     "gregorian": "2024-12-01",
+     "weekday": "Sunday"
+    }
+   },
+   "source": "convertdate.hebrew"
+  },
+  {
+   "id": "b-month-13",
+   "kind": "breaking",
+   "title": "month 13 in a common year",
+   "args": {
+    "direction": "from",
+    "date": "5785-13-01"
+   },
+   "expect": {
+    "error": "not 13"
+   }
+  },
+  {
+   "id": "b-adar-ii-common",
+   "kind": "breaking",
+   "title": "Adar II in a common year",
+   "args": {
+    "direction": "from",
+    "date": "5785-Adar II-1"
+   },
+   "expect": {
+    "error": "no month"
+   }
+  },
+  {
+   "id": "b-range",
+   "kind": "breaking",
+   "title": "year 1 (outside the supported range)",
+   "args": {
+    "date": "0001-01-01"
+   },
+   "expect": {
+    "error": "supported"
+   }
+  },
+  {
+   "id": "b-day-31",
+   "kind": "breaking",
+   "title": "day 31",
+   "args": {
+    "direction": "from",
+    "date": "5785-01-31"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

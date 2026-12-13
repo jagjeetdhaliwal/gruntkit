@@ -1,0 +1,224 @@
+{
+ "tool": "ring-size",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Chart values from common conversion tables; the tool uses d = 11.6332 + 0.8128 x US (0.458 in + 0.032 in a size). Open (low): Number() parsing accepts hexadecimal and exponent forms, so \"0x10\" is read as US 16 (b-hex). \"1e1\" is read as 10.",
+ "cases": [
+  {
+   "id": "n-us7",
+   "kind": "normal",
+   "title": "US 7",
+   "args": {
+    "size": "7",
+    "from": "us"
+   },
+   "expect": {
+    "data": {
+     "us": 7,
+     "uk": "N½",
+     "eu": 54,
+     "jp": 14,
+     "diameterMm": 17.32,
+     "circumferenceMm": 54.42
+    }
+   },
+   "source": "common ring-size charts (e.g. Wikipedia \"Ring size\" and jewellers' conversion tables): US 7 = UK N½ = EU 54 = JP 14 = 17.3 mm inside diameter; formulas d = 11.63 + 0.8128 x US, UK A = 37.5 mm + 1.25 mm a letter"
+  },
+  {
+   "id": "n-uk-n-half",
+   "kind": "normal",
+   "title": "UK N½ back to US 7",
+   "args": {
+    "size": "N½",
+    "from": "uk"
+   },
+   "expect": {
+    "data": {
+     "us": 7,
+     "uk": "N½",
+     "eu": 54,
+     "circumferenceMm": 54.38
+    }
+   },
+   "source": "common ring-size charts (e.g. Wikipedia \"Ring size\" and jewellers' conversion tables): US 7 = UK N½ = EU 54 = JP 14 = 17.3 mm inside diameter; formulas d = 11.63 + 0.8128 x US, UK A = 37.5 mm + 1.25 mm a letter"
+  },
+  {
+   "id": "n-diameter",
+   "kind": "normal",
+   "title": "17.3 mm inside diameter",
+   "args": {
+    "size": "17.3",
+    "from": "diameter-mm"
+   },
+   "expect": {
+    "data": {
+     "us": 7,
+     "uk": "N½",
+     "eu": 54,
+     "circumferenceMm": 54.35
+    }
+   },
+   "source": "common ring-size charts (e.g. Wikipedia \"Ring size\" and jewellers' conversion tables): US 7 = UK N½ = EU 54 = JP 14 = 17.3 mm inside diameter; formulas d = 11.63 + 0.8128 x US, UK A = 37.5 mm + 1.25 mm a letter"
+  },
+  {
+   "id": "n-us10",
+   "kind": "normal",
+   "title": "US 10",
+   "args": {
+    "size": "10",
+    "from": "us"
+   },
+   "expect": {
+    "data": {
+     "us": 10,
+     "uk": "T½",
+     "eu": 62,
+     "jp": 22,
+     "diameterMm": 19.76
+    }
+   },
+   "source": "common ring-size charts (e.g. Wikipedia \"Ring size\" and jewellers' conversion tables): US 7 = UK N½ = EU 54 = JP 14 = 17.3 mm inside diameter; formulas d = 11.63 + 0.8128 x US, UK A = 37.5 mm + 1.25 mm a letter"
+  },
+  {
+   "id": "n-jp9",
+   "kind": "normal",
+   "title": "JP 9 is 49 mm circumference, US 5",
+   "args": {
+    "size": "9",
+    "from": "jp"
+   },
+   "expect": {
+    "data": {
+     "us": 5,
+     "uk": "J",
+     "eu": 49,
+     "circumferenceMm": 49
+    }
+   },
+   "source": "common ring-size charts (e.g. Wikipedia \"Ring size\" and jewellers' conversion tables): US 7 = UK N½ = EU 54 = JP 14 = 17.3 mm inside diameter; formulas d = 11.63 + 0.8128 x US, UK A = 37.5 mm + 1.25 mm a letter"
+  },
+  {
+   "id": "e-half-symbol",
+   "kind": "edge",
+   "title": "US 7½ written with the ½ sign",
+   "args": {
+    "size": "7½",
+    "from": "us"
+   },
+   "expect": {
+    "data": {
+     "us": 7.5,
+     "diameterMm": 17.73
+    }
+   },
+   "source": "common ring-size charts (e.g. Wikipedia \"Ring size\" and jewellers' conversion tables): US 7 = UK N½ = EU 54 = JP 14 = 17.3 mm inside diameter; formulas d = 11.63 + 0.8128 x US, UK A = 37.5 mm + 1.25 mm a letter"
+  },
+  {
+   "id": "e-uk-1-2",
+   "kind": "edge",
+   "title": "UK \"n 1/2\", lower case",
+   "args": {
+    "size": "n 1/2",
+    "from": "uk"
+   },
+   "expect": {
+    "data": {
+     "uk": "N½",
+     "us": 7
+    }
+   },
+   "source": "common ring-size charts (e.g. Wikipedia \"Ring size\" and jewellers' conversion tables): US 7 = UK N½ = EU 54 = JP 14 = 17.3 mm inside diameter; formulas d = 11.63 + 0.8128 x US, UK A = 37.5 mm + 1.25 mm a letter"
+  },
+  {
+   "id": "e-uk-z",
+   "kind": "edge",
+   "title": "UK Z, the top letter",
+   "args": {
+    "size": "Z",
+    "from": "uk"
+   },
+   "expect": {
+    "data": {
+     "uk": "Z",
+     "circumferenceMm": 68.75
+    }
+   },
+   "source": "common ring-size charts (e.g. Wikipedia \"Ring size\" and jewellers' conversion tables): US 7 = UK N½ = EU 54 = JP 14 = 17.3 mm inside diameter; formulas d = 11.63 + 0.8128 x US, UK A = 37.5 mm + 1.25 mm a letter"
+  },
+  {
+   "id": "e-us0",
+   "kind": "edge",
+   "title": "US 0 (below UK A, no Japanese size)",
+   "args": {
+    "size": "0",
+    "from": "us"
+   },
+   "expect": {
+    "data": {
+     "us": 0,
+     "diameterMm": 11.63
+    }
+   },
+   "source": "common ring-size charts (e.g. Wikipedia \"Ring size\" and jewellers' conversion tables): US 7 = UK N½ = EU 54 = JP 14 = 17.3 mm inside diameter; formulas d = 11.63 + 0.8128 x US, UK A = 37.5 mm + 1.25 mm a letter"
+  },
+  {
+   "id": "b-hex",
+   "kind": "breaking",
+   "title": "\"0x10\" is not a ring size",
+   "args": {
+    "size": "0x10",
+    "from": "us"
+   },
+   "outcome": "refused",
+   "source": "JavaScript Number() reads 0x10 as 16; a size of \"0x10\" is a typo, not 16"
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "letters for a US size",
+   "args": {
+    "size": "abc",
+    "from": "us"
+   },
+   "expect": {
+    "error": "must be a number"
+   }
+  },
+  {
+   "id": "b-uk-number",
+   "kind": "breaking",
+   "title": "a number given as a UK size",
+   "args": {
+    "size": "7",
+    "from": "uk"
+   },
+   "expect": {
+    "error": "letter A to Z"
+   }
+  },
+  {
+   "id": "b-out-of-range",
+   "kind": "breaking",
+   "title": "EU 100 is not a ring",
+   "args": {
+    "size": "100",
+    "from": "eu"
+   },
+   "expect": {
+    "error": "outside the range"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty size",
+   "args": {
+    "size": "",
+    "from": "eu"
+   },
+   "expect": {
+    "error": "must be a number"
+   }
+  }
+ ]
+}

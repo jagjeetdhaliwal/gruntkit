@@ -1,0 +1,185 @@
+{
+ "tool": "leap-year-checker",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from the Gregorian rule (Python calendar.isleap).",
+ "cases": [
+  {
+   "id": "n-2024",
+   "kind": "normal",
+   "title": "2024 is a leap year",
+   "args": {
+    "year": 2024
+   },
+   "expect": {
+    "data": {
+     "leap": true,
+     "daysInYear": 366,
+     "februaryDays": 29,
+     "previousLeapYear": 2020,
+     "nextLeapYear": 2028
+    }
+   },
+   "source": "Gregorian rule (calendar.isleap)"
+  },
+  {
+   "id": "n-1900",
+   "kind": "normal",
+   "title": "1900 is not (century not divisible by 400)",
+   "args": {
+    "year": 1900
+   },
+   "expect": {
+    "data": {
+     "leap": false,
+     "daysInYear": 365,
+     "februaryDays": 28,
+     "previousLeapYear": 1896,
+     "nextLeapYear": 1904
+    }
+   },
+   "source": "Gregorian rule (calendar.isleap)"
+  },
+  {
+   "id": "n-2000",
+   "kind": "normal",
+   "title": "2000 is (divisible by 400)",
+   "args": {
+    "year": 2000
+   },
+   "expect": {
+    "data": {
+     "leap": true,
+     "daysInYear": 366,
+     "februaryDays": 29,
+     "previousLeapYear": 1996,
+     "nextLeapYear": 2004
+    }
+   },
+   "source": "Gregorian rule (calendar.isleap)"
+  },
+  {
+   "id": "n-2026",
+   "kind": "normal",
+   "title": "2026 is not",
+   "args": {
+    "year": 2026
+   },
+   "expect": {
+    "data": {
+     "leap": false,
+     "daysInYear": 365,
+     "februaryDays": 28,
+     "previousLeapYear": 2024,
+     "nextLeapYear": 2028
+    }
+   },
+   "source": "Gregorian rule (calendar.isleap)"
+  },
+  {
+   "id": "e-year-1",
+   "kind": "edge",
+   "title": "year 1: no previous leap year",
+   "args": {
+    "year": 1
+   },
+   "expect": {
+    "data": {
+     "leap": false,
+     "daysInYear": 365,
+     "februaryDays": 28,
+     "previousLeapYear": null,
+     "nextLeapYear": 4
+    }
+   },
+   "source": "Gregorian rule (calendar.isleap)"
+  },
+  {
+   "id": "e-9999",
+   "kind": "edge",
+   "title": "9999: next leap year is 10000",
+   "args": {
+    "year": 9999
+   },
+   "expect": {
+    "data": {
+     "leap": false,
+     "daysInYear": 365,
+     "februaryDays": 28,
+     "previousLeapYear": 9996,
+     "nextLeapYear": 10000
+    }
+   },
+   "source": "Gregorian rule (calendar.isleap)"
+  },
+  {
+   "id": "e-2096",
+   "kind": "edge",
+   "title": "2096: next leap year skips 2100 to 2104",
+   "args": {
+    "year": 2096
+   },
+   "expect": {
+    "data": {
+     "leap": true,
+     "daysInYear": 366,
+     "februaryDays": 29,
+     "previousLeapYear": 2092,
+     "nextLeapYear": 2104
+    }
+   },
+   "source": "Gregorian rule (calendar.isleap)"
+  },
+  {
+   "id": "e-1582",
+   "kind": "edge",
+   "title": "1582 (before the reform year rule)",
+   "args": {
+    "year": 1582
+   },
+   "expect": {
+    "data": {
+     "leap": false,
+     "daysInYear": 365,
+     "februaryDays": 28,
+     "previousLeapYear": 1580,
+     "nextLeapYear": 1584
+    }
+   },
+   "source": "Gregorian rule (calendar.isleap)"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "year 0",
+   "args": {
+    "year": 0
+   },
+   "expect": {
+    "error": "1 to 9999"
+   }
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "fractional year",
+   "args": {
+    "year": 2024.5
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-10000",
+   "kind": "breaking",
+   "title": "year 10000",
+   "args": {
+    "year": 10000
+   },
+   "expect": {
+    "error": "1 to 9999"
+   }
+  }
+ ]
+}

@@ -1,0 +1,194 @@
+{
+ "tool": "feet-inches-to-cm",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values by hand from inch = 2.54 cm.",
+ "cases": [
+  {
+   "id": "n-5-10",
+   "kind": "normal",
+   "title": "5 ft 10 in",
+   "args": {
+    "feet": 5,
+    "inches": 10
+   },
+   "expect": {
+    "data": {
+     "cm": "177.8",
+     "m": "1.778",
+     "totalInches": "70"
+    }
+   },
+   "source": "70 x 2.54 = 177.8 by hand"
+  },
+  {
+   "id": "n-6-0",
+   "kind": "normal",
+   "title": "6 ft exactly",
+   "args": {
+    "feet": 6
+   },
+   "expect": {
+    "data": {
+     "cm": "182.88",
+     "m": "1.8288"
+    }
+   },
+   "source": "72 x 2.54 by hand"
+  },
+  {
+   "id": "n-180cm",
+   "kind": "normal",
+   "title": "180 cm in feet and inches",
+   "args": {
+    "cm": 180
+   },
+   "expect": {
+    "data": {
+     "totalInches": "70.8661417323",
+     "feet": 5,
+     "inches": "10.8661417323",
+     "rounded": "5 ft 10.9 in"
+    }
+   },
+   "source": "180 / 2.54 in Python fractions"
+  },
+  {
+   "id": "n-half-inches",
+   "kind": "normal",
+   "title": "5.5 ft 0.25 in",
+   "args": {
+    "feet": 5.5,
+    "inches": 0.25
+   },
+   "expect": {
+    "data": {
+     "totalInches": "66.25",
+     "cm": "168.275"
+    }
+   },
+   "source": "66.25 x 2.54 by hand"
+  },
+  {
+   "id": "e-carry",
+   "kind": "edge",
+   "title": "182.87 cm rounds up to 6 ft 0 in, carrying 12 inches into a foot",
+   "args": {
+    "cm": 182.87
+   },
+   "expect": {
+    "data": {
+     "feet": 5,
+     "rounded": "6 ft 0 in"
+    }
+   },
+   "source": "182.87 / 2.54 = 71.996 in"
+  },
+  {
+   "id": "e-zero-cm",
+   "kind": "edge",
+   "title": "0 cm",
+   "args": {
+    "cm": 0
+   },
+   "expect": {
+    "data": {
+     "totalInches": "0",
+     "rounded": "0 ft 0 in"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-inches-over-12",
+   "kind": "edge",
+   "title": "5 ft 14 in is accepted as 74 in",
+   "args": {
+    "feet": 5,
+    "inches": 14
+   },
+   "expect": {
+    "data": {
+     "totalInches": "74",
+     "cm": "187.96"
+    }
+   },
+   "source": "74 x 2.54 by hand"
+  },
+  {
+   "id": "e-round-trip",
+   "kind": "edge",
+   "title": "177.8 cm back to 5 ft 10 in exactly",
+   "args": {
+    "cm": 177.8
+   },
+   "expect": {
+    "data": {
+     "totalInches": "70",
+     "feet": 5,
+     "inches": "10"
+    }
+   },
+   "source": "inverse of n-5-10"
+  },
+  {
+   "id": "e-both",
+   "kind": "edge",
+   "title": "feet and cm both given: cm wins, as documented (\"instead\")",
+   "args": {
+    "feet": 6,
+    "cm": 100
+   },
+   "expect": {
+    "data": {
+     "cm": 100,
+     "feet": 3
+    }
+   },
+   "source": "100 / 2.54 = 39.37 in = 3 ft 3.37 in"
+  },
+  {
+   "id": "b-negative-cm",
+   "kind": "breaking",
+   "title": "negative cm",
+   "args": {
+    "cm": -5
+   },
+   "expect": {
+    "error": "0 or more"
+   }
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "no height at all",
+   "args": {},
+   "expect": {
+    "error": "Give a height"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "10 million feet",
+   "args": {
+    "feet": 10000000.0
+   },
+   "expect": {
+    "error": "too large"
+   }
+  },
+  {
+   "id": "b-negative-inches",
+   "kind": "breaking",
+   "title": "negative inches",
+   "args": {
+    "feet": 6,
+    "inches": -2
+   },
+   "expect": {
+    "error": "0 or more"
+   }
+  }
+ ]
+}

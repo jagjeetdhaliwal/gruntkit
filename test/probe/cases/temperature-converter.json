@@ -1,0 +1,224 @@
+{
+ "tool": "temperature-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from the NIST SP 811 formulas in Python fractions. Converts temperatures (points on a scale), not temperature differences; the description does not promise differences.",
+ "cases": [
+  {
+   "id": "n-boil",
+   "kind": "normal",
+   "title": "boiling water 100 C is 212 F",
+   "args": {
+    "value": 100,
+    "from": "C",
+    "to": "F"
+   },
+   "expect": {
+    "data": {
+     "result": "212",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 section 4.2.1.1 and B.8: F = C x 9/5 + 32, K = C + 273.15, R = F + 459.67"
+  },
+  {
+   "id": "n-body",
+   "kind": "normal",
+   "title": "98.6 F is exactly 37 C",
+   "args": {
+    "value": 98.6,
+    "from": "F",
+    "to": "C"
+   },
+   "expect": {
+    "data": {
+     "result": "37",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 section 4.2.1.1 and B.8: F = C x 9/5 + 32, K = C + 273.15, R = F + 459.67"
+  },
+  {
+   "id": "n-k-r",
+   "kind": "normal",
+   "title": "300 K in Rankine",
+   "args": {
+    "value": 300,
+    "from": "K",
+    "to": "R"
+   },
+   "expect": {
+    "data": {
+     "result": "540"
+    }
+   },
+   "source": "NIST SP 811 section 4.2.1.1 and B.8: F = C x 9/5 + 32, K = C + 273.15, R = F + 459.67"
+  },
+  {
+   "id": "n-f-k",
+   "kind": "normal",
+   "title": "0 F in kelvin (offset, not just factor)",
+   "args": {
+    "value": 0,
+    "from": "F",
+    "to": "K"
+   },
+   "expect": {
+    "data": {
+     "result": "255.372222222"
+    }
+   },
+   "source": "NIST SP 811 section 4.2.1.1 and B.8: F = C x 9/5 + 32, K = C + 273.15, R = F + 459.67"
+  },
+  {
+   "id": "n-c-f-frac",
+   "kind": "normal",
+   "title": "37.5 C in F",
+   "args": {
+    "value": 37.5,
+    "from": "C",
+    "to": "F"
+   },
+   "expect": {
+    "data": {
+     "result": "99.5"
+    }
+   },
+   "source": "NIST SP 811 section 4.2.1.1 and B.8: F = C x 9/5 + 32, K = C + 273.15, R = F + 459.67"
+  },
+  {
+   "id": "e-minus-40",
+   "kind": "edge",
+   "title": "-40 is the same in C and F",
+   "args": {
+    "value": -40,
+    "from": "C",
+    "to": "F"
+   },
+   "expect": {
+    "data": {
+     "result": "-40",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 section 4.2.1.1 and B.8: F = C x 9/5 + 32, K = C + 273.15, R = F + 459.67"
+  },
+  {
+   "id": "e-abs-zero-c",
+   "kind": "edge",
+   "title": "-273.15 C is exactly 0 K (boundary is allowed)",
+   "args": {
+    "value": -273.15,
+    "from": "C",
+    "to": "K"
+   },
+   "expect": {
+    "data": {
+     "result": "0",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 section 4.2.1.1 and B.8: F = C x 9/5 + 32, K = C + 273.15, R = F + 459.67"
+  },
+  {
+   "id": "e-zero-r",
+   "kind": "edge",
+   "title": "0 R is -459.67 F",
+   "args": {
+    "value": 0,
+    "from": "R",
+    "to": "F"
+   },
+   "expect": {
+    "data": {
+     "result": "-459.67"
+    }
+   },
+   "source": "NIST SP 811 section 4.2.1.1 and B.8: F = C x 9/5 + 32, K = C + 273.15, R = F + 459.67"
+  },
+  {
+   "id": "e-aliases",
+   "kind": "edge",
+   "title": "degree sign and name aliases",
+   "args": {
+    "value": 20,
+    "from": "°C",
+    "to": "fahrenheit"
+   },
+   "expect": {
+    "data": {
+     "result": "68"
+    }
+   },
+   "source": "NIST SP 811 section 4.2.1.1 and B.8: F = C x 9/5 + 32, K = C + 273.15, R = F + 459.67"
+  },
+  {
+   "id": "e-huge",
+   "kind": "edge",
+   "title": "1e300 K in F",
+   "args": {
+    "value": 1e+300,
+    "from": "K",
+    "to": "F"
+   },
+   "expect": {
+    "data": {
+     "result": "1.8e300"
+    }
+   },
+   "source": "NIST SP 811 section 4.2.1.1 and B.8: F = C x 9/5 + 32, K = C + 273.15, R = F + 459.67"
+  },
+  {
+   "id": "b-below-zero-c",
+   "kind": "breaking",
+   "title": "-273.16 C is below absolute zero",
+   "args": {
+    "value": -273.16,
+    "from": "C",
+    "to": "K"
+   },
+   "expect": {
+    "error": "below absolute zero"
+   }
+  },
+  {
+   "id": "b-negative-k",
+   "kind": "breaking",
+   "title": "negative kelvin",
+   "args": {
+    "value": -1,
+    "from": "K",
+    "to": "C"
+   },
+   "expect": {
+    "error": "below absolute zero"
+   }
+  },
+  {
+   "id": "b-below-zero-f",
+   "kind": "breaking",
+   "title": "-459.68 F",
+   "args": {
+    "value": -459.68,
+    "from": "F",
+    "to": "C"
+   },
+   "expect": {
+    "error": "below absolute zero"
+   }
+  },
+  {
+   "id": "b-not-temperature",
+   "kind": "breaking",
+   "title": "metres are not a temperature",
+   "args": {
+    "value": 20,
+    "from": "C",
+    "to": "m"
+   },
+   "expect": {
+    "error": "Unknown temperature unit"
+   }
+  }
+ ]
+}

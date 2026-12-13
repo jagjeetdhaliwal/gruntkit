@@ -1,0 +1,174 @@
+{
+ "tool": "persian-date-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected dates from jdatetime. The 33-year arithmetic rule and the astronomical (Tehran noon) rule agree for these years.",
+ "cases": [
+  {
+   "id": "n-nowruz-1405",
+   "kind": "normal",
+   "title": "21 Mar 2026 is 1 Farvardin 1405",
+   "args": {
+    "date": "2026-03-21"
+   },
+   "expect": {
+    "data": {
+     "year": 1405,
+     "month": 1,
+     "day": 1,
+     "date": "1405-01-01"
+    }
+   },
+   "source": "jdatetime (33-year cycle rule)"
+  },
+  {
+   "id": "n-nowruz-1403",
+   "kind": "normal",
+   "title": "20 Mar 2024 is 1 Farvardin 1403",
+   "args": {
+    "date": "2024-03-20"
+   },
+   "expect": {
+    "data": {
+     "year": 1403,
+     "month": 1,
+     "day": 1,
+     "date": "1403-01-01"
+    }
+   },
+   "source": "jdatetime (33-year cycle rule)"
+  },
+  {
+   "id": "n-from-leap",
+   "kind": "normal",
+   "title": "30 Esfand 1403 (leap year)",
+   "args": {
+    "direction": "from",
+    "date": "1403-12-30"
+   },
+   "expect": {
+    "data": {
+     "gregorian": "2025-03-20",
+     "weekday": "Thursday"
+    }
+   },
+   "source": "jdatetime"
+  },
+  {
+   "id": "n-from-name",
+   "kind": "normal",
+   "title": "29 Esfand 1404 by name",
+   "args": {
+    "direction": "from",
+    "date": "1404-Esfand-29"
+   },
+   "expect": {
+    "data": {
+     "gregorian": "2026-03-20",
+     "weekday": "Friday"
+    }
+   },
+   "source": "jdatetime"
+  },
+  {
+   "id": "e-gregorian-leap-day",
+   "kind": "edge",
+   "title": "29 Feb 2024",
+   "args": {
+    "date": "2024-02-29"
+   },
+   "expect": {
+    "data": {
+     "year": 1402,
+     "month": 12,
+     "day": 10,
+     "date": "1402-12-10"
+    }
+   },
+   "source": "jdatetime (33-year cycle rule)"
+  },
+  {
+   "id": "e-yalda",
+   "kind": "edge",
+   "title": "21 Dec 2025 (Yalda, 30 Azar)",
+   "args": {
+    "date": "2025-12-21"
+   },
+   "expect": {
+    "data": {
+     "year": 1404,
+     "month": 9,
+     "day": 30,
+     "date": "1404-09-30"
+    }
+   },
+   "source": "jdatetime (33-year cycle rule)"
+  },
+  {
+   "id": "e-mehr",
+   "kind": "edge",
+   "title": "23 Sep 2025, start of Mehr (31-day months end)",
+   "args": {
+    "date": "2025-09-23"
+   },
+   "expect": {
+    "data": {
+     "year": 1404,
+     "month": 7,
+     "day": 1,
+     "date": "1404-07-01"
+    }
+   },
+   "source": "jdatetime (33-year cycle rule)"
+  },
+  {
+   "id": "e-1979",
+   "kind": "edge",
+   "title": "11 Feb 1979",
+   "args": {
+    "date": "1979-02-11"
+   },
+   "expect": {
+    "data": {
+     "year": 1357,
+     "month": 11,
+     "day": 22,
+     "date": "1357-11-22"
+    }
+   },
+   "source": "jdatetime (33-year cycle rule)"
+  },
+  {
+   "id": "b-esfand-30",
+   "kind": "breaking",
+   "title": "30 Esfand 1404 (not a leap year)",
+   "args": {
+    "direction": "from",
+    "date": "1404-12-30"
+   },
+   "expect": {
+    "error": "29 days"
+   }
+  },
+  {
+   "id": "b-month-13",
+   "kind": "breaking",
+   "title": "month 13",
+   "args": {
+    "direction": "from",
+    "date": "1404-13-01"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-mehr-31",
+   "kind": "breaking",
+   "title": "31 Mehr (30-day month)",
+   "args": {
+    "direction": "from",
+    "date": "1404-07-31"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

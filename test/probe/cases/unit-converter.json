@@ -1,0 +1,246 @@
+{
+ "tool": "unit-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from NIST SP 811 Appendix B (psi = lbf/in2 with standard gravity 9.80665; mmHg conventional 133.322387415 Pa; BTU IT 1055.05585262 J; eV 1.602176634e-19 J), Python fractions. Rounding is half away from zero, as rational.ts says.",
+ "cases": [
+  {
+   "id": "n-atm-pa",
+   "kind": "normal",
+   "title": "standard atmosphere is 101325 Pa",
+   "args": {
+    "value": 1,
+    "from": "atm",
+    "to": "Pa"
+   },
+   "expect": {
+    "data": {
+     "result": "101325",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-psi-pa-20",
+   "kind": "normal",
+   "title": "psi in pascals, 20 digits",
+   "args": {
+    "value": 1,
+    "from": "psi",
+    "to": "Pa",
+    "digits": 20
+   },
+   "expect": {
+    "data": {
+     "result": "6894.7572931683613367"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-torr-atm",
+   "kind": "normal",
+   "title": "760 Torr is 1 atm",
+   "args": {
+    "value": 760,
+    "from": "Torr",
+    "to": "atm"
+   },
+   "expect": {
+    "data": {
+     "result": "1",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-kwh-btu",
+   "kind": "normal",
+   "title": "kWh in BTU (IT)",
+   "args": {
+    "value": 1,
+    "from": "kWh",
+    "to": "BTU"
+   },
+   "expect": {
+    "data": {
+     "result": "3412.14163313"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-bar-psi",
+   "kind": "normal",
+   "title": "1 bar in psi",
+   "args": {
+    "value": 1,
+    "from": "bar",
+    "to": "psi"
+   },
+   "expect": {
+    "data": {
+     "result": "14.503773773"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-week-h",
+   "kind": "normal",
+   "title": "a week is 168 hours",
+   "args": {
+    "value": 1,
+    "from": "wk",
+    "to": "h"
+   },
+   "expect": {
+    "data": {
+     "result": "168",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-kcal-kj",
+   "kind": "normal",
+   "title": "kilocalorie (thermochemical) in kJ",
+   "args": {
+    "value": 1,
+    "from": "kcal",
+    "to": "kJ"
+   },
+   "expect": {
+    "data": {
+     "result": "4.184",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-ev-j",
+   "kind": "edge",
+   "title": "electronvolt in joules, exponent form",
+   "args": {
+    "value": 1,
+    "from": "eV",
+    "to": "J",
+    "digits": 30
+   },
+   "expect": {
+    "data": {
+     "result": "1.602176634e-19"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-half-up",
+   "kind": "edge",
+   "title": "rounding 0.125 to 2 digits goes away from zero",
+   "args": {
+    "value": 0.125,
+    "from": "m",
+    "to": "m",
+    "digits": 2
+   },
+   "expect": {
+    "data": {
+     "result": "0.13"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-half-up-neg",
+   "kind": "edge",
+   "title": "rounding -0.125 to 2 digits goes away from zero",
+   "args": {
+    "value": -0.125,
+    "from": "m",
+    "to": "m",
+    "digits": 2
+   },
+   "expect": {
+    "data": {
+     "result": "-0.13"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-category",
+   "kind": "edge",
+   "title": "category given explicitly",
+   "args": {
+    "value": 1,
+    "from": "mmHg",
+    "to": "Pa",
+    "category": "pressure"
+   },
+   "expect": {
+    "data": {
+     "result": "133.322387415"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "b-mismatch",
+   "kind": "breaking",
+   "title": "metres to kilograms",
+   "args": {
+    "value": 1,
+    "from": "m",
+    "to": "kg"
+   },
+   "expect": {
+    "error": "measure different things"
+   }
+  },
+  {
+   "id": "b-category",
+   "kind": "breaking",
+   "title": "a length under category mass",
+   "args": {
+    "value": 1,
+    "from": "m",
+    "to": "ft",
+    "category": "mass"
+   },
+   "expect": {
+    "error": "Unknown mass unit"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty unit",
+   "args": {
+    "value": 1,
+    "from": "",
+    "to": "m"
+   },
+   "expect": {
+    "error": "Unknown unit"
+   }
+  },
+  {
+   "id": "b-ambiguous",
+   "kind": "breaking",
+   "title": "\"b\" (bit or byte)",
+   "args": {
+    "value": 1,
+    "from": "b",
+    "to": "kB"
+   },
+   "expect": {
+    "error": "ambiguous"
+   }
+  }
+ ]
+}

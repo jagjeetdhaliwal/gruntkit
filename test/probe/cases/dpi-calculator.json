@@ -1,0 +1,174 @@
+{
+ "tool": "dpi-calculator",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from exact fractions (inch = 2.54 cm), 12 significant digits. A fractional pixel count (2.5 px) is accepted without comment.",
+ "cases": [
+  {
+   "id": "n-6000x4000",
+   "kind": "normal",
+   "title": "24 MP photo at 300 dpi",
+   "args": {
+    "widthPx": 6000,
+    "heightPx": 4000
+   },
+   "expect": {
+    "data": {
+     "widthIn": 20.0,
+     "heightIn": 13.3333333333,
+     "widthCm": 50.8,
+     "heightCm": 33.8666666667,
+     "widthMm": 508.0,
+     "heightMm": 338.666666667,
+     "megapixels": 24.0
+    }
+   },
+   "source": "pixels / dpi, inch = 2.54 cm exactly (Python fractions)"
+  },
+  {
+   "id": "n-a4-300",
+   "kind": "normal",
+   "title": "A4 pixels 2480 x 3508 at 300 dpi is about 21 x 29.7 cm",
+   "args": {
+    "widthPx": 2480,
+    "heightPx": 3508
+   },
+   "expect": {
+    "data": {
+     "widthIn": 8.26666666667,
+     "heightIn": 11.6933333333,
+     "widthCm": 20.9973333333,
+     "heightCm": 29.7010666667,
+     "widthMm": 209.973333333,
+     "heightMm": 297.010666667,
+     "megapixels": 8.69984
+    }
+   },
+   "source": "pixels / dpi, inch = 2.54 cm exactly (Python fractions)"
+  },
+  {
+   "id": "n-72dpi",
+   "kind": "normal",
+   "title": "1024 x 768 at 72 dpi",
+   "args": {
+    "widthPx": 1024,
+    "heightPx": 768,
+    "dpi": 72
+   },
+   "expect": {
+    "data": {
+     "widthIn": 14.2222222222,
+     "heightIn": 10.6666666667,
+     "widthCm": 36.1244444444,
+     "heightCm": 27.0933333333,
+     "widthMm": 361.244444444,
+     "heightMm": 270.933333333,
+     "megapixels": 0.786432
+    }
+   },
+   "source": "pixels / dpi, inch = 2.54 cm exactly (Python fractions)"
+  },
+  {
+   "id": "e-one-pixel",
+   "kind": "edge",
+   "title": "one pixel at 72 dpi",
+   "args": {
+    "widthPx": 1,
+    "heightPx": 1,
+    "dpi": 72
+   },
+   "expect": {
+    "data": {
+     "widthIn": 0.0138888888889,
+     "heightIn": 0.0138888888889,
+     "widthCm": 0.0352777777778,
+     "heightCm": 0.0352777777778,
+     "widthMm": 0.352777777778,
+     "heightMm": 0.352777777778,
+     "megapixels": 1e-06
+    }
+   },
+   "source": "pixels / dpi, inch = 2.54 cm exactly (Python fractions)"
+  },
+  {
+   "id": "e-fractional-dpi",
+   "kind": "edge",
+   "title": "fractional dpi 299.5",
+   "args": {
+    "widthPx": 3000,
+    "heightPx": 2000,
+    "dpi": 299.5
+   },
+   "expect": {
+    "data": {
+     "widthIn": 10.0166944908,
+     "heightIn": 6.67779632721,
+     "widthCm": 25.4424040067,
+     "heightCm": 16.9616026711,
+     "widthMm": 254.424040067,
+     "heightMm": 169.616026711,
+     "megapixels": 6.0
+    }
+   },
+   "source": "pixels / dpi, inch = 2.54 cm exactly (Python fractions)"
+  },
+  {
+   "id": "e-huge-dpi",
+   "kind": "edge",
+   "title": "1,000,000 dpi",
+   "args": {
+    "widthPx": 4000,
+    "heightPx": 3000,
+    "dpi": 1000000
+   },
+   "expect": {
+    "data": {
+     "widthIn": 0.004,
+     "heightIn": 0.003,
+     "widthCm": 0.01016,
+     "heightCm": 0.00762,
+     "widthMm": 0.1016,
+     "heightMm": 0.0762,
+     "megapixels": 12.0
+    }
+   },
+   "source": "pixels / dpi, inch = 2.54 cm exactly (Python fractions)"
+  },
+  {
+   "id": "b-zero-dpi",
+   "kind": "breaking",
+   "title": "dpi 0",
+   "args": {
+    "widthPx": 6000,
+    "heightPx": 4000,
+    "dpi": 0
+   },
+   "expect": {
+    "error": "dpi"
+   }
+  },
+  {
+   "id": "b-negative-px",
+   "kind": "breaking",
+   "title": "negative pixels",
+   "args": {
+    "widthPx": -1,
+    "heightPx": 4000
+   },
+   "expect": {
+    "error": "widthPx"
+   }
+  },
+  {
+   "id": "b-tiny-dpi",
+   "kind": "breaking",
+   "title": "dpi 1e-300 (absurd)",
+   "args": {
+    "widthPx": 6000,
+    "heightPx": 4000,
+    "dpi": 1e-300
+   },
+   "outcome": "either"
+  }
+ ]
+}

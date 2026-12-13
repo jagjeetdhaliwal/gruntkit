@@ -1,0 +1,153 @@
+{
+ "tool": "relative-time",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected phrases by hand and dateutil.relativedelta for calendar months and years.",
+ "cases": [
+  {
+   "id": "n-3-days-ago",
+   "kind": "normal",
+   "title": "3 days ago",
+   "args": {
+    "input": "2024-01-01T00:00:00Z",
+    "now": "2024-01-04T00:00:00Z"
+   },
+   "expect": {
+    "text": "3 days ago",
+    "data": {
+     "seconds": -259200,
+     "unit": "day",
+     "value": 3
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-in-2-hours",
+   "kind": "normal",
+   "title": "in 2 hours (not rounded up from 2h59m)",
+   "args": {
+    "input": "2024-01-01T02:59:00Z",
+    "now": "2024-01-01T00:00:00Z"
+   },
+   "expect": {
+    "text": "in 2 hours"
+   },
+   "source": "by hand; the description says never rounded up"
+  },
+  {
+   "id": "n-weeks",
+   "kind": "normal",
+   "title": "20 days ahead is 2 weeks",
+   "args": {
+    "input": "2024-01-21T00:00:00Z",
+    "now": "2024-01-01T00:00:00Z"
+   },
+   "expect": {
+    "text": "in 2 weeks"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-epoch",
+   "kind": "normal",
+   "title": "Unix 0 from 2024",
+   "args": {
+    "input": "0",
+    "now": "2024-01-01T00:00:00Z"
+   },
+   "expect": {
+    "text": "54 years ago"
+   },
+   "source": "1970 to 2024 by hand"
+  },
+  {
+   "id": "e-now",
+   "kind": "edge",
+   "title": "the same moment",
+   "args": {
+    "input": "2024-01-01T00:00:00Z",
+    "now": "2024-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "direction": "present",
+     "seconds": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-1-second",
+   "kind": "edge",
+   "title": "one second before",
+   "args": {
+    "input": "2023-12-31T23:59:59Z",
+    "now": "2024-01-01T00:00:00Z"
+   },
+   "expect": {
+    "text": "1 second ago"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-feb29-year",
+   "kind": "edge",
+   "title": "29 Feb 2024 to 28 Feb 2025 is one calendar year (clamped)",
+   "args": {
+    "input": "2025-02-28T00:00:00Z",
+    "now": "2024-02-29T00:00:00Z"
+   },
+   "expect": {
+    "text": "in 1 year"
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "e-11-months",
+   "kind": "edge",
+   "title": "364 days in a leap year is 11 months, not a year",
+   "args": {
+    "input": "2024-12-30T00:00:00Z",
+    "now": "2024-01-01T00:00:00Z"
+   },
+   "expect": {
+    "text": "in 11 months"
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "e-offset",
+   "kind": "edge",
+   "title": "a +05:45 offset: 5 h 45 min before is 5 hours ago",
+   "args": {
+    "input": "2024-01-01T00:00:00+05:45",
+    "now": "2024-01-01T00:00:00Z"
+   },
+   "expect": {
+    "text": "5 hours ago"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not a time",
+   "args": {
+    "input": "next tuesday",
+    "now": "2024-01-01T00:00:00Z"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-feb30",
+   "kind": "breaking",
+   "title": "30 Feb",
+   "args": {
+    "input": "2024-02-30T00:00:00Z",
+    "now": "2024-01-01T00:00:00Z"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

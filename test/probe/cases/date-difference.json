@@ -1,0 +1,202 @@
+{
+ "tool": "date-difference",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from dateutil.relativedelta (months stepped from the earlier date and clamped to month ends) and Python date subtraction.",
+ "cases": [
+  {
+   "id": "n-year",
+   "kind": "normal",
+   "title": "a calendar year",
+   "args": {
+    "from": "2023-03-15",
+    "to": "2024-03-15"
+   },
+   "expect": {
+    "data": {
+     "years": 1,
+     "months": 0,
+     "days": 0,
+     "totalDays": 366,
+     "totalWeeks": 52,
+     "remainingDays": 2
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "n-jan31-mar1",
+   "kind": "normal",
+   "title": "31 Jan to 1 Mar 2024",
+   "args": {
+    "from": "2024-01-31",
+    "to": "2024-03-01"
+   },
+   "expect": {
+    "data": {
+     "years": 0,
+     "months": 1,
+     "days": 1,
+     "totalDays": 30,
+     "totalWeeks": 4,
+     "remainingDays": 2
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "n-long",
+   "kind": "normal",
+   "title": "Moon landing to Y2K",
+   "args": {
+    "from": "1969-07-20",
+    "to": "2000-01-01"
+   },
+   "expect": {
+    "data": {
+     "years": 30,
+     "months": 5,
+     "days": 12,
+     "totalDays": 11122,
+     "totalWeeks": 1588,
+     "remainingDays": 6
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "e-backward",
+   "kind": "edge",
+   "title": "end before start gives negative total days",
+   "args": {
+    "from": "2024-03-01",
+    "to": "2024-01-31"
+   },
+   "expect": {
+    "data": {
+     "years": 0,
+     "months": 1,
+     "days": 1,
+     "totalDays": -30,
+     "totalWeeks": 4,
+     "remainingDays": 2
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "e-same",
+   "kind": "edge",
+   "title": "same day",
+   "args": {
+    "from": "2024-05-05",
+    "to": "2024-05-05"
+   },
+   "expect": {
+    "data": {
+     "years": 0,
+     "months": 0,
+     "days": 0,
+     "totalDays": 0,
+     "totalWeeks": 0,
+     "remainingDays": 0
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "e-feb29-birthday",
+   "kind": "edge",
+   "title": "29 Feb 2000 to 28 Feb 2024",
+   "args": {
+    "from": "2000-02-29",
+    "to": "2024-02-28"
+   },
+   "expect": {
+    "data": {
+     "years": 23,
+     "months": 11,
+     "days": 30,
+     "totalDays": 8765,
+     "totalWeeks": 1252,
+     "remainingDays": 1
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "e-jan31-feb29",
+   "kind": "edge",
+   "title": "31 Jan to 29 Feb 2024 is one month (clamped)",
+   "args": {
+    "from": "2024-01-31",
+    "to": "2024-02-29"
+   },
+   "expect": {
+    "data": {
+     "years": 0,
+     "months": 1,
+     "days": 0,
+     "totalDays": 29,
+     "totalWeeks": 4,
+     "remainingDays": 1
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "e-1900",
+   "kind": "edge",
+   "title": "across 1900, which has no 29 Feb",
+   "args": {
+    "from": "1900-02-01",
+    "to": "1900-03-01"
+   },
+   "expect": {
+    "data": {
+     "years": 0,
+     "months": 1,
+     "days": 0,
+     "totalDays": 28,
+     "totalWeeks": 4,
+     "remainingDays": 0
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "b-month13",
+   "kind": "breaking",
+   "title": "month 13",
+   "args": {
+    "from": "2024-13-01",
+    "to": "2024-05-05"
+   },
+   "expect": {
+    "error": "month 13"
+   }
+  },
+  {
+   "id": "b-1900-feb29",
+   "kind": "breaking",
+   "title": "29 Feb 1900 does not exist",
+   "args": {
+    "from": "1900-02-29",
+    "to": "2024-05-05"
+   },
+   "expect": {
+    "error": "no day 29"
+   }
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "words instead of dates",
+   "args": {
+    "from": "yesterday",
+    "to": "today"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

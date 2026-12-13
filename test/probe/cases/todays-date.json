@@ -1,0 +1,214 @@
+{
+ "tool": "todays-date",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python datetime and isocalendar. Open (low): years below 1000 are not zero-padded in the written forms: 0001-01-01 gives us \"01/01/1\" and compact \"10101\" (should be 00010101), e-year-1.",
+ "cases": [
+  {
+   "id": "n-leap-day",
+   "kind": "normal",
+   "title": "29 Feb 2024",
+   "args": {
+    "date": "2024-02-29"
+   },
+   "expect": {
+    "data": {
+     "iso": "2024-02-29",
+     "weekday": "Thursday",
+     "us": "02/29/2024",
+     "isoWeek": "2024-W09-4",
+     "week": 9,
+     "dayOfYear": 60,
+     "daysLeftInYear": 306,
+     "quarter": "Q1",
+     "compact": "20240229",
+     "unixMidnightUtc": 1709164800
+    }
+   },
+   "source": "Python 3.12 datetime"
+  },
+  {
+   "id": "n-mid-year",
+   "kind": "normal",
+   "title": "4 July 2026",
+   "args": {
+    "date": "2026-07-04"
+   },
+   "expect": {
+    "data": {
+     "iso": "2026-07-04",
+     "weekday": "Saturday",
+     "us": "07/04/2026",
+     "isoWeek": "2026-W27-6",
+     "week": 27,
+     "dayOfYear": 185,
+     "daysLeftInYear": 180,
+     "quarter": "Q3",
+     "compact": "20260704",
+     "unixMidnightUtc": 1783123200
+    }
+   },
+   "source": "Python 3.12 datetime"
+  },
+  {
+   "id": "n-today-given",
+   "kind": "normal",
+   "title": "13 Dec 2026",
+   "args": {
+    "date": "2026-12-13"
+   },
+   "expect": {
+    "data": {
+     "iso": "2026-12-13",
+     "weekday": "Sunday",
+     "us": "12/13/2026",
+     "isoWeek": "2026-W50-7",
+     "week": 50,
+     "dayOfYear": 347,
+     "daysLeftInYear": 18,
+     "quarter": "Q4",
+     "compact": "20261213",
+     "unixMidnightUtc": 1797120000
+    }
+   },
+   "source": "Python 3.12 datetime"
+  },
+  {
+   "id": "e-week1-next-year",
+   "kind": "edge",
+   "title": "30 Dec 2024 is in ISO week 1 of 2025",
+   "args": {
+    "date": "2024-12-30"
+   },
+   "expect": {
+    "data": {
+     "iso": "2024-12-30",
+     "weekday": "Monday",
+     "us": "12/30/2024",
+     "isoWeek": "2025-W01-1",
+     "week": 1,
+     "dayOfYear": 365,
+     "daysLeftInYear": 1,
+     "quarter": "Q4",
+     "compact": "20241230",
+     "unixMidnightUtc": 1735516800
+    }
+   },
+   "source": "Python 3.12 datetime"
+  },
+  {
+   "id": "e-week53-prev-year",
+   "kind": "edge",
+   "title": "1 Jan 2021 is in ISO week 53 of 2020",
+   "args": {
+    "date": "2021-01-01"
+   },
+   "expect": {
+    "data": {
+     "iso": "2021-01-01",
+     "weekday": "Friday",
+     "us": "01/01/2021",
+     "isoWeek": "2020-W53-5",
+     "week": 53,
+     "dayOfYear": 1,
+     "daysLeftInYear": 364,
+     "quarter": "Q1",
+     "compact": "20210101",
+     "unixMidnightUtc": 1609459200
+    }
+   },
+   "source": "Python 3.12 datetime"
+  },
+  {
+   "id": "e-year-1",
+   "kind": "edge",
+   "title": "1 Jan of year 1",
+   "args": {
+    "date": "0001-01-01"
+   },
+   "expect": {
+    "data": {
+     "iso": "0001-01-01",
+     "weekday": "Monday",
+     "us": "01/01/0001",
+     "isoWeek": "0001-W01-1",
+     "week": 1,
+     "dayOfYear": 1,
+     "daysLeftInYear": 364,
+     "quarter": "Q1",
+     "compact": "00010101"
+    }
+   },
+   "source": "Python 3.12 datetime"
+  },
+  {
+   "id": "e-1900",
+   "kind": "edge",
+   "title": "1 Mar 1900 (no leap day before it)",
+   "args": {
+    "date": "1900-03-01"
+   },
+   "expect": {
+    "data": {
+     "iso": "1900-03-01",
+     "weekday": "Thursday",
+     "us": "03/01/1900",
+     "isoWeek": "1900-W09-4",
+     "week": 9,
+     "dayOfYear": 60,
+     "daysLeftInYear": 305,
+     "quarter": "Q1",
+     "compact": "19000301"
+    }
+   },
+   "source": "Python 3.12 datetime"
+  },
+  {
+   "id": "e-today-kiritimati",
+   "kind": "edge",
+   "title": "\"today\" in UTC+14",
+   "args": {
+    "date": "today",
+    "timeZone": "Pacific/Kiritimati"
+   },
+   "expect": {
+    "data": {
+     "timeZone": "Pacific/Kiritimati"
+    }
+   },
+   "source": "zone echoed"
+  },
+  {
+   "id": "b-1900-feb29",
+   "kind": "breaking",
+   "title": "29 Feb 1900",
+   "args": {
+    "date": "1900-02-29"
+   },
+   "expect": {
+    "error": "no day 29"
+   }
+  },
+  {
+   "id": "b-zone",
+   "kind": "breaking",
+   "title": "unknown zone",
+   "args": {
+    "date": "today",
+    "timeZone": "Nowhere/Land"
+   },
+   "expect": {
+    "error": "Unknown time zone"
+   }
+  },
+  {
+   "id": "b-format",
+   "kind": "breaking",
+   "title": "US-style date",
+   "args": {
+    "date": "12/13/2026"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

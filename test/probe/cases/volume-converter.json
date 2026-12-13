@@ -1,0 +1,201 @@
+{
+ "tool": "volume-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from exact definitions (US gallon 231 in3, imperial gallon 4.54609 L) with Python fractions.",
+ "cases": [
+  {
+   "id": "n-gal-l",
+   "kind": "normal",
+   "title": "US gallon is 3.785411784 L",
+   "args": {
+    "value": 1,
+    "from": "gal",
+    "to": "L"
+   },
+   "expect": {
+    "data": {
+     "result": "3.785411784",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-impgal-gal",
+   "kind": "normal",
+   "title": "imperial gallon in US gallons",
+   "args": {
+    "value": 1,
+    "from": "impgal",
+    "to": "gal"
+   },
+   "expect": {
+    "data": {
+     "result": "1.2009499255"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-cup-ml",
+   "kind": "normal",
+   "title": "US cup in mL",
+   "args": {
+    "value": 1,
+    "from": "cup",
+    "to": "mL"
+   },
+   "expect": {
+    "data": {
+     "result": "236.5882365",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-tsp-ml",
+   "kind": "normal",
+   "title": "US teaspoon in mL",
+   "args": {
+    "value": 1,
+    "from": "tsp",
+    "to": "mL"
+   },
+   "expect": {
+    "data": {
+     "result": "4.92892159375",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-impfloz-ml",
+   "kind": "normal",
+   "title": "imperial fluid ounce in mL",
+   "args": {
+    "value": 1,
+    "from": "impfloz",
+    "to": "mL"
+   },
+   "expect": {
+    "data": {
+     "result": "28.4130625",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-ft3-l",
+   "kind": "normal",
+   "title": "cubic foot in litres",
+   "args": {
+    "value": 1,
+    "from": "ft3",
+    "to": "L"
+   },
+   "expect": {
+    "data": {
+     "result": "28.316846592",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-in3-cc",
+   "kind": "edge",
+   "title": "cubic inch in cc (alias)",
+   "args": {
+    "value": 1,
+    "from": "cu in",
+    "to": "cc"
+   },
+   "expect": {
+    "data": {
+     "result": "16.387064",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-floz-impfloz",
+   "kind": "edge",
+   "title": "US fl oz in imperial fl oz",
+   "args": {
+    "value": 1,
+    "from": "fl oz",
+    "to": "uk fl oz"
+   },
+   "expect": {
+    "data": {
+     "result": "1.04084273079"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-liter-spelling",
+   "kind": "edge",
+   "title": "US spelling \"liters\" and m³",
+   "args": {
+    "value": 1500,
+    "from": "liters",
+    "to": "m³"
+   },
+   "expect": {
+    "data": {
+     "result": "1.5",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-pint",
+   "kind": "edge",
+   "title": "imperial pint in US pints",
+   "args": {
+    "value": 1,
+    "from": "imppt",
+    "to": "pt"
+   },
+   "expect": {
+    "data": {
+     "result": "1.2009499255"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "b-length",
+   "kind": "breaking",
+   "title": "km is not a volume",
+   "args": {
+    "value": 1,
+    "from": "km",
+    "to": "L"
+   },
+   "expect": {
+    "error": "Unknown volume unit"
+   }
+  },
+  {
+   "id": "b-oz-mass",
+   "kind": "breaking",
+   "title": "ounce (mass) is not a volume",
+   "args": {
+    "value": 1,
+    "from": "oz",
+    "to": "mL"
+   },
+   "expect": {
+    "error": "Unknown volume unit"
+   }
+  }
+ ]
+}

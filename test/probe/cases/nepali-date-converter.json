@@ -1,0 +1,174 @@
+{
+ "tool": "nepali-date-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected dates from the nepali-datetime Python package (an independent month-length table). A day-by-day sweep of 2000-2090 BS found 62 days of disagreement: Baisakh/Jestha 2062 BS (May 2005: the tool gives Baisakh 30 days, nepali-datetime 31) and two months in 2087-2088 BS (2030-2031, projected years). The tool cites two open-source tables that agree; which is right for 2062 could not be settled offline, so no case pins it.",
+ "cases": [
+  {
+   "id": "n-new-year-2081",
+   "kind": "normal",
+   "title": "13 Apr 2024 is 1 Baisakh 2081",
+   "args": {
+    "date": "2024-04-13"
+   },
+   "expect": {
+    "data": {
+     "year": 2081,
+     "month": 1,
+     "day": 1,
+     "date": "2081-01-01"
+    }
+   },
+   "source": "nepali-datetime package"
+  },
+  {
+   "id": "n-from",
+   "kind": "normal",
+   "title": "1 Baisakh 2081 to Gregorian",
+   "args": {
+    "direction": "from",
+    "date": "2081-01-01"
+   },
+   "expect": {
+    "data": {
+     "gregorian": "2024-04-13",
+     "weekday": "Saturday"
+    }
+   },
+   "source": "nepali-datetime package"
+  },
+  {
+   "id": "n-dashain",
+   "kind": "normal",
+   "title": "12 Oct 2024",
+   "args": {
+    "date": "2024-10-12"
+   },
+   "expect": {
+    "data": {
+     "year": 2081,
+     "month": 6,
+     "day": 26,
+     "date": "2081-06-26"
+    }
+   },
+   "source": "nepali-datetime package"
+  },
+  {
+   "id": "n-from-mid",
+   "kind": "normal",
+   "title": "15 Poush 2080",
+   "args": {
+    "direction": "from",
+    "date": "2080-09-15"
+   },
+   "expect": {
+    "data": {
+     "gregorian": "2023-12-31",
+     "weekday": "Sunday"
+    }
+   },
+   "source": "nepali-datetime package"
+  },
+  {
+   "id": "e-range-start",
+   "kind": "edge",
+   "title": "14 Apr 1943 is 1 Baisakh 2000, the first day covered",
+   "args": {
+    "date": "1943-04-14"
+   },
+   "expect": {
+    "data": {
+     "year": 2000,
+     "month": 1,
+     "day": 1,
+     "date": "2000-01-01"
+    }
+   },
+   "source": "nepali-datetime package"
+  },
+  {
+   "id": "e-range-end",
+   "kind": "edge",
+   "title": "30 Chaitra 2090, the last day covered",
+   "args": {
+    "direction": "from",
+    "date": "2090-12-30"
+   },
+   "expect": {
+    "data": {
+     "gregorian": "2034-04-13",
+     "weekday": "Thursday"
+    }
+   },
+   "source": "nepali-datetime package"
+  },
+  {
+   "id": "e-leap-day",
+   "kind": "edge",
+   "title": "29 Feb 2024",
+   "args": {
+    "date": "2024-02-29"
+   },
+   "expect": {
+    "data": {
+     "year": 2080,
+     "month": 11,
+     "day": 17,
+     "date": "2080-11-17"
+    }
+   },
+   "source": "nepali-datetime package"
+  },
+  {
+   "id": "e-year-end",
+   "kind": "edge",
+   "title": "31 Dec 2025",
+   "args": {
+    "date": "2025-12-31"
+   },
+   "expect": {
+    "data": {
+     "year": 2082,
+     "month": 9,
+     "day": 16,
+     "date": "2082-09-16"
+    }
+   },
+   "source": "nepali-datetime package"
+  },
+  {
+   "id": "b-after-range",
+   "kind": "breaking",
+   "title": "2091 BS is outside the table",
+   "args": {
+    "direction": "from",
+    "date": "2091-01-01"
+   },
+   "expect": {
+    "error": "2000 to 2090"
+   }
+  },
+  {
+   "id": "b-before-range",
+   "kind": "breaking",
+   "title": "13 Apr 1943 is before 2000 BS",
+   "args": {
+    "date": "1943-04-13"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-day-32",
+   "kind": "breaking",
+   "title": "Baisakh 2081 has 31 days",
+   "args": {
+    "direction": "from",
+    "date": "2081-01-32"
+   },
+   "expect": {
+    "error": "not 32"
+   }
+  }
+ ]
+}

@@ -1,0 +1,184 @@
+{
+ "tool": "angle-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Pi to 100 digits from Python Decimal literal; results rounded half away from zero. \"mil\" is accepted as an alias for the milliradian; in US usage \"mil\" is often a thousandth of an inch, and the NATO mil is 1/6400 turn, which differs from 1 mrad by about 1.9%. The alias is not documented in the description.",
+ "cases": [
+  {
+   "id": "n-180-rad",
+   "kind": "normal",
+   "title": "180 degrees is pi radians",
+   "args": {
+    "value": 180,
+    "from": "deg",
+    "to": "rad"
+   },
+   "expect": {
+    "data": {
+     "result": "3.14159265359"
+    }
+   },
+   "source": "pi to 100 digits"
+  },
+  {
+   "id": "n-turn-arcsec",
+   "kind": "normal",
+   "title": "a turn is 1,296,000 arcseconds",
+   "args": {
+    "value": 1,
+    "from": "turn",
+    "to": "arcsec"
+   },
+   "expect": {
+    "data": {
+     "result": "1296000",
+     "exact": true
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "n-grad-turn",
+   "kind": "normal",
+   "title": "400 gradians is one turn",
+   "args": {
+    "value": 400,
+    "from": "grad",
+    "to": "turn"
+   },
+   "expect": {
+    "data": {
+     "result": "1",
+     "exact": true
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "n-90-grad",
+   "kind": "normal",
+   "title": "90 degrees is 100 gradians",
+   "args": {
+    "value": 90,
+    "from": "deg",
+    "to": "grad"
+   },
+   "expect": {
+    "data": {
+     "result": "100",
+     "exact": true
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "n-mrad-arcmin",
+   "kind": "normal",
+   "title": "milliradian in arcminutes",
+   "args": {
+    "value": 1,
+    "from": "mrad",
+    "to": "arcmin"
+   },
+   "expect": {
+    "data": {
+     "result": "3.43774677078"
+    }
+   },
+   "source": "pi to 100 digits"
+  },
+  {
+   "id": "e-rad-30",
+   "kind": "edge",
+   "title": "1 radian in degrees to 30 digits",
+   "args": {
+    "value": 1,
+    "from": "rad",
+    "to": "deg",
+    "digits": 30
+   },
+   "expect": {
+    "data": {
+     "result": "57.2957795130823208767981548141"
+    }
+   },
+   "source": "pi to 100 digits"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "-720 degrees is -2 turns",
+   "args": {
+    "value": -720,
+    "from": "deg",
+    "to": "turn"
+   },
+   "expect": {
+    "data": {
+     "result": "-2",
+     "exact": true
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "e-names",
+   "kind": "edge",
+   "title": "plural names",
+   "args": {
+    "value": 3,
+    "from": "radians",
+    "to": "degrees"
+   },
+   "expect": {
+    "data": {
+     "result": "171.887338539"
+    }
+   },
+   "source": "pi to 100 digits"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "1e15 arcsec in turns",
+   "args": {
+    "value": 1000000000000000.0,
+    "from": "arcsec",
+    "to": "turn"
+   },
+   "expect": {
+    "data": {
+     "result": "771604938.272"
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "b-length",
+   "kind": "breaking",
+   "title": "metres are not an angle",
+   "args": {
+    "value": 1,
+    "from": "deg",
+    "to": "m"
+   },
+   "expect": {
+    "error": "Unknown angle unit"
+   }
+  },
+  {
+   "id": "b-digits",
+   "kind": "breaking",
+   "title": "digits -1",
+   "args": {
+    "value": 1,
+    "from": "deg",
+    "to": "rad",
+    "digits": -1
+   },
+   "expect": {
+    "error": "digits must be a whole number"
+   }
+  }
+ ]
+}

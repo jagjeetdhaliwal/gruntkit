@@ -1,0 +1,203 @@
+{
+ "tool": "grams-to-cups",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Grams per cup are the tool's typical figures (King Arthur and USDA agree for flour 120 g and butter 227 g); arithmetic checked with Python fractions. Open (low): any result below 1/16 of the unit reads \"about 0 cups\" (e-tiny-measure); results are rounded to 3 decimals so 0.001 g of flour shows result 0.",
+ "cases": [
+  {
+   "id": "n-flour",
+   "kind": "normal",
+   "title": "125 g flour in cups (120 g a cup)",
+   "args": {
+    "amount": 125,
+    "from": "g",
+    "to": "cup",
+    "ingredient": "all-purpose-flour"
+   },
+   "expect": {
+    "data": {
+     "result": 1.042,
+     "unit": "cup",
+     "grams": 125.0
+    }
+   },
+   "source": "King Arthur weight chart: 1 cup all-purpose flour = 120 g"
+  },
+  {
+   "id": "n-butter-cup",
+   "kind": "normal",
+   "title": "1 cup butter in grams",
+   "args": {
+    "amount": 1,
+    "from": "cup",
+    "to": "g",
+    "ingredient": "butter"
+   },
+   "expect": {
+    "data": {
+     "result": 227.0,
+     "unit": "g",
+     "grams": 227.0
+    }
+   },
+   "source": "USDA: 1 cup butter = 227 g (2 sticks)"
+  },
+  {
+   "id": "n-butter-lb",
+   "kind": "normal",
+   "title": "1 lb butter in cups",
+   "args": {
+    "amount": 1,
+    "from": "lb",
+    "to": "cup",
+    "ingredient": "butter"
+   },
+   "expect": {
+    "data": {
+     "result": 1.998,
+     "unit": "cup",
+     "grams": 453.59
+    }
+   },
+   "source": "453.59237 / 227"
+  },
+  {
+   "id": "n-sugar-tbsp",
+   "kind": "normal",
+   "title": "25 g sugar in tablespoons",
+   "args": {
+    "amount": 25,
+    "from": "g",
+    "to": "tbsp",
+    "ingredient": "granulated-sugar"
+   },
+   "expect": {
+    "data": {
+     "result": 2.0,
+     "unit": "tbsp",
+     "grams": 25.0
+    }
+   },
+   "source": "200 g a cup, 16 tbsp a cup"
+  },
+  {
+   "id": "e-volume-only",
+   "kind": "edge",
+   "title": "1 cup to teaspoons needs no density",
+   "args": {
+    "amount": 1,
+    "from": "cup",
+    "to": "tsp",
+    "ingredient": "water"
+   },
+   "expect": {
+    "data": {
+     "result": 48.0,
+     "unit": "tsp",
+     "grams": 236.6
+    }
+   },
+   "source": "48 tsp per US cup"
+  },
+  {
+   "id": "e-mass-only",
+   "kind": "edge",
+   "title": "1 kg honey in pounds needs no density",
+   "args": {
+    "amount": 1,
+    "from": "kg",
+    "to": "lb",
+    "ingredient": "honey"
+   },
+   "expect": {
+    "data": {
+     "result": 2.205,
+     "unit": "lb",
+     "grams": 1000.0
+    }
+   },
+   "source": "pound = 453.59237 g"
+  },
+  {
+   "id": "e-metric-cup",
+   "kind": "edge",
+   "title": "1 metric cup of water in US cups",
+   "args": {
+    "amount": 1,
+    "from": "metric-cup",
+    "to": "cup",
+    "ingredient": "water"
+   },
+   "expect": {
+    "data": {
+     "result": 1.057,
+     "unit": "cup",
+     "grams": 250.01
+    }
+   },
+   "source": "250 / 236.5882365"
+  },
+  {
+   "id": "e-tiny-measure",
+   "kind": "edge",
+   "title": "0.06 cup is about a tablespoon, not \"about 0 cups\"",
+   "args": {
+    "amount": 0.06,
+    "from": "cup",
+    "to": "cup"
+   },
+   "expect": {
+    "matches": "kitchenMeasure: about (?!0 )"
+   },
+   "source": "0.06 cup = 0.96 tbsp; \"about 0 cups\" tells the cook to leave it out"
+  },
+  {
+   "id": "e-tiny-amount",
+   "kind": "edge",
+   "title": "0.001 g of flour",
+   "args": {
+    "amount": 0.001,
+    "from": "g",
+    "to": "cup"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "zero amount",
+   "args": {
+    "amount": 0,
+    "from": "g",
+    "to": "cup"
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative amount",
+   "args": {
+    "amount": -100,
+    "from": "g",
+    "to": "cup"
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a billion grams",
+   "args": {
+    "amount": 1000000000.0,
+    "from": "g",
+    "to": "tsp"
+   },
+   "outcome": "either"
+  }
+ ]
+}

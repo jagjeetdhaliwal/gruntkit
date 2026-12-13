@@ -1,0 +1,186 @@
+{
+ "tool": "day-of-week",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected weekdays from Python datetime (proleptic Gregorian); doomsday of a year is the weekday of 4/4.",
+ "cases": [
+  {
+   "id": "n-moon-landing",
+   "kind": "normal",
+   "title": "20 July 1969 was a Sunday",
+   "args": {
+    "date": "1969-07-20"
+   },
+   "expect": {
+    "data": {
+     "weekday": "Sunday",
+     "isoWeekday": 7,
+     "doomsday": "Friday",
+     "sameWeekdayLater": [
+      "1975-07-20",
+      "1980-07-20",
+      "1986-07-20"
+     ]
+    }
+   },
+   "source": "Python datetime; doomsday = weekday of 4 April (Conway)"
+  },
+  {
+   "id": "n-y2k",
+   "kind": "normal",
+   "title": "1 Jan 2000 was a Saturday",
+   "args": {
+    "date": "2000-01-01"
+   },
+   "expect": {
+    "data": {
+     "weekday": "Saturday",
+     "isoWeekday": 6,
+     "doomsday": "Tuesday",
+     "sameWeekdayLater": [
+      "2005-01-01",
+      "2011-01-01",
+      "2022-01-01"
+     ]
+    }
+   },
+   "source": "Python datetime; doomsday = weekday of 4 April (Conway)"
+  },
+  {
+   "id": "n-1900",
+   "kind": "normal",
+   "title": "1 Jan 1900 was a Monday",
+   "args": {
+    "date": "1900-01-01"
+   },
+   "expect": {
+    "data": {
+     "weekday": "Monday",
+     "isoWeekday": 1,
+     "doomsday": "Wednesday",
+     "sameWeekdayLater": [
+      "1906-01-01",
+      "1912-01-01",
+      "1917-01-01"
+     ]
+    }
+   },
+   "source": "Python datetime; doomsday = weekday of 4 April (Conway)"
+  },
+  {
+   "id": "e-leap-day-10",
+   "kind": "edge",
+   "title": "29 Feb 2024: next Thursday 29 Febs (skipping 2100, 2200, 2300)",
+   "args": {
+    "date": "2024-02-29",
+    "years": 10
+   },
+   "expect": {
+    "data": {
+     "weekday": "Thursday",
+     "isoWeekday": 4,
+     "doomsday": "Thursday",
+     "sameWeekdayLater": [
+      "2052-02-29",
+      "2080-02-29",
+      "2120-02-29",
+      "2148-02-29",
+      "2176-02-29",
+      "2216-02-29",
+      "2244-02-29",
+      "2272-02-29",
+      "2312-02-29",
+      "2340-02-29"
+     ]
+    }
+   },
+   "source": "Python datetime; doomsday = weekday of 4 April (Conway)"
+  },
+  {
+   "id": "e-year-1",
+   "kind": "edge",
+   "title": "1 Jan of year 1 (proleptic), no later years",
+   "args": {
+    "date": "0001-01-01",
+    "years": 0
+   },
+   "expect": {
+    "data": {
+     "weekday": "Monday",
+     "isoWeekday": 1,
+     "doomsday": "Wednesday",
+     "sameWeekdayLater": []
+    }
+   },
+   "source": "Python datetime; doomsday = weekday of 4 April (Conway)"
+  },
+  {
+   "id": "e-9999",
+   "kind": "edge",
+   "title": "31 Dec 9999: a Friday, no later years to list",
+   "args": {
+    "date": "9999-12-31"
+   },
+   "expect": {
+    "data": {
+     "weekday": "Friday",
+     "doomsday": "Sunday"
+    }
+   },
+   "source": "Python datetime"
+  },
+  {
+   "id": "e-1582",
+   "kind": "edge",
+   "title": "15 Oct 1582, first Gregorian day, a Friday",
+   "args": {
+    "date": "1582-10-15"
+   },
+   "expect": {
+    "data": {
+     "weekday": "Friday",
+     "isoWeekday": 5,
+     "doomsday": "Sunday",
+     "sameWeekdayLater": [
+      "1593-10-15",
+      "1599-10-15",
+      "1604-10-15"
+     ]
+    }
+   },
+   "source": "Python datetime; doomsday = weekday of 4 April (Conway)"
+  },
+  {
+   "id": "b-years-11",
+   "kind": "breaking",
+   "title": "years above 10",
+   "args": {
+    "date": "2024-02-29",
+    "years": 11
+   },
+   "expect": {
+    "error": "0 to 10"
+   }
+  },
+  {
+   "id": "b-1900-feb29",
+   "kind": "breaking",
+   "title": "29 Feb 1900",
+   "args": {
+    "date": "1900-02-29"
+   },
+   "expect": {
+    "error": "no day 29"
+   }
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "not a date",
+   "args": {
+    "date": "Tuesday"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

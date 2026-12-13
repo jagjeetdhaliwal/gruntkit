@@ -1,0 +1,245 @@
+{
+ "tool": "length-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected results from exact NIST SP 811 definitions with Python fractions, rounded half away from zero to the requested significant digits. Not a failing case but a flaw: for results beyond the double range (1.7976931348623157e308 mi to nm) `data.result` is the right string \"2.89310666043e320\" but `data.resultNumber` becomes Infinity (null in JSON); results below 5e-324 give resultNumber 0. The text shows the input as \"1e+21\" but results as \"1e24\" (mixed exponent styles).",
+ "cases": [
+  {
+   "id": "n-in-mm",
+   "kind": "normal",
+   "title": "1 inch is exactly 25.4 mm",
+   "args": {
+    "value": 1,
+    "from": "in",
+    "to": "mm"
+   },
+   "expect": {
+    "data": {
+     "result": "25.4",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-mi-km",
+   "kind": "normal",
+   "title": "1 mile in km",
+   "args": {
+    "value": 1,
+    "from": "mi",
+    "to": "km"
+   },
+   "expect": {
+    "data": {
+     "result": "1.609344",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-nmi-ft",
+   "kind": "normal",
+   "title": "nautical mile in feet (rounded to 12 digits)",
+   "args": {
+    "value": 1,
+    "from": "nmi",
+    "to": "ft"
+   },
+   "expect": {
+    "data": {
+     "result": "6076.11548556",
+     "exact": false
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-100m-yd",
+   "kind": "normal",
+   "title": "100 m in yards",
+   "args": {
+    "value": 100,
+    "from": "m",
+    "to": "yd"
+   },
+   "expect": {
+    "data": {
+     "result": "109.361329834"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-marathon",
+   "kind": "normal",
+   "title": "marathon 42.195 km in miles",
+   "args": {
+    "value": 42.195,
+    "from": "km",
+    "to": "mi"
+   },
+   "expect": {
+    "data": {
+     "result": "26.2187574565"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "negative length is converted (a displacement)",
+   "args": {
+    "value": -3,
+    "from": "ft",
+    "to": "in"
+   },
+   "expect": {
+    "data": {
+     "result": "-36",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-tiny-30-digits",
+   "kind": "edge",
+   "title": "1e-30 nm in miles to 30 digits",
+   "args": {
+    "value": 1e-30,
+    "from": "nm",
+    "to": "mi",
+    "digits": 30
+   },
+   "expect": {
+    "data": {
+     "result": "6.21371192237333969617434184363e-43"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-names",
+   "kind": "edge",
+   "title": "US spellings \"meters\" and \"feet\"",
+   "args": {
+    "value": 1,
+    "from": "meters",
+    "to": "feet"
+   },
+   "expect": {
+    "data": {
+     "result": "3.28083989501"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-quote-symbol",
+   "kind": "edge",
+   "title": "the inch symbol \" as a unit",
+   "args": {
+    "value": 1,
+    "from": "\"",
+    "to": "cm"
+   },
+   "expect": {
+    "data": {
+     "result": "2.54"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-round-3",
+   "kind": "edge",
+   "title": "0.1 m to inches, 3 significant digits",
+   "args": {
+    "value": 0.1,
+    "from": "m",
+    "to": "in",
+    "digits": 3
+   },
+   "expect": {
+    "data": {
+     "result": "3.94",
+     "exact": false
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-huge",
+   "kind": "edge",
+   "title": "1e21 km stays exact in exponent form",
+   "args": {
+    "value": 1e+21,
+    "from": "km",
+    "to": "m"
+   },
+   "expect": {
+    "data": {
+     "result": "1e24"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "b-wrong-kind",
+   "kind": "breaking",
+   "title": "kilograms are not a length",
+   "args": {
+    "value": 5,
+    "from": "kg",
+    "to": "lb"
+   },
+   "expect": {
+    "error": "Unknown length unit"
+   }
+  },
+  {
+   "id": "b-digits-31",
+   "kind": "breaking",
+   "title": "digits above 30",
+   "args": {
+    "value": 1,
+    "from": "in",
+    "to": "m",
+    "digits": 31
+   },
+   "expect": {
+    "error": "digits must be a whole number"
+   }
+  },
+  {
+   "id": "b-digits-fraction",
+   "kind": "breaking",
+   "title": "fractional digits",
+   "args": {
+    "value": 1,
+    "from": "in",
+    "to": "m",
+    "digits": 2.5
+   },
+   "expect": {
+    "error": "digits must be a whole number"
+   }
+  },
+  {
+   "id": "b-empty-unit",
+   "kind": "breaking",
+   "title": "empty unit",
+   "args": {
+    "value": 1,
+    "from": "",
+    "to": "m"
+   },
+   "expect": {
+    "error": "Unknown length unit"
+   }
+  }
+ ]
+}

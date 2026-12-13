@@ -1,0 +1,167 @@
+{
+ "tool": "zodiac-sign",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Sign table is the common tropical one; cusp case checked against the 2000 March equinox time.",
+ "cases": [
+  {
+   "id": "n-aries",
+   "kind": "normal",
+   "title": "21 March is Aries",
+   "args": {
+    "date": "03-21"
+   },
+   "expect": {
+    "data": {
+     "sign": "Aries",
+     "element": "fire",
+     "modality": "cardinal"
+    }
+   },
+   "source": "tropical zodiac date table (Aries 21 Mar - 19 Apr ... Pisces 19 Feb - 20 Mar)"
+  },
+  {
+   "id": "n-cancer",
+   "kind": "normal",
+   "title": "4 July is Cancer",
+   "args": {
+    "date": "07-04"
+   },
+   "expect": {
+    "data": {
+     "sign": "Cancer",
+     "element": "water",
+     "modality": "cardinal"
+    }
+   },
+   "source": "tropical zodiac date table (Aries 21 Mar - 19 Apr ... Pisces 19 Feb - 20 Mar)"
+  },
+  {
+   "id": "n-scorpio",
+   "kind": "normal",
+   "title": "31 October is Scorpio",
+   "args": {
+    "date": "1990-10-31"
+   },
+   "expect": {
+    "data": {
+     "sign": "Scorpio",
+     "element": "water",
+     "modality": "fixed"
+    }
+   },
+   "source": "tropical zodiac date table (Aries 21 Mar - 19 Apr ... Pisces 19 Feb - 20 Mar)"
+  },
+  {
+   "id": "n-aquarius",
+   "kind": "normal",
+   "title": "1 February is Aquarius",
+   "args": {
+    "date": "02-01"
+   },
+   "expect": {
+    "data": {
+     "sign": "Aquarius",
+     "element": "air",
+     "modality": "fixed"
+    }
+   },
+   "source": "tropical zodiac date table (Aries 21 Mar - 19 Apr ... Pisces 19 Feb - 20 Mar)"
+  },
+  {
+   "id": "e-leap-day",
+   "kind": "edge",
+   "title": "29 February (no year) is Pisces",
+   "args": {
+    "date": "02-29"
+   },
+   "expect": {
+    "data": {
+     "sign": "Pisces",
+     "element": "water",
+     "modality": "mutable"
+    }
+   },
+   "source": "tropical zodiac date table (Aries 21 Mar - 19 Apr ... Pisces 19 Feb - 20 Mar)"
+  },
+  {
+   "id": "e-cusp-2000",
+   "kind": "edge",
+   "title": "20 Mar 2000: table says Pisces, the sun was already in Aries (equinox 07:35 UTC)",
+   "args": {
+    "date": "2000-03-20"
+   },
+   "expect": {
+    "data": {
+     "sign": "Pisces",
+     "signBySunPosition": "Aries"
+    }
+   },
+   "source": "equinox 2000-03-20 07:35 UTC (USNO); PyEphem sun longitude at 12:00 UTC"
+  },
+  {
+   "id": "e-capricorn-start",
+   "kind": "edge",
+   "title": "22 Dec 1990: sun in Capricorn",
+   "args": {
+    "date": "1990-12-22"
+   },
+   "expect": {
+    "data": {
+     "sign": "Capricorn",
+     "signBySunPosition": "Capricorn"
+    }
+   },
+   "source": "solstice 1990-12-22 03:07 UTC"
+  },
+  {
+   "id": "e-dec31",
+   "kind": "edge",
+   "title": "31 December wraps to Capricorn",
+   "args": {
+    "date": "12-31"
+   },
+   "expect": {
+    "data": {
+     "sign": "Capricorn",
+     "element": "earth",
+     "modality": "cardinal"
+    }
+   },
+   "source": "tropical zodiac date table (Aries 21 Mar - 19 Apr ... Pisces 19 Feb - 20 Mar)"
+  },
+  {
+   "id": "b-feb30",
+   "kind": "breaking",
+   "title": "30 February",
+   "args": {
+    "date": "02-30"
+   },
+   "expect": {
+    "error": "not a real day"
+   }
+  },
+  {
+   "id": "b-month-13",
+   "kind": "breaking",
+   "title": "month 13",
+   "args": {
+    "date": "13-01"
+   },
+   "expect": {
+    "error": "not a real day"
+   }
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "a sign name instead of a date",
+   "args": {
+    "date": "Leo"
+   },
+   "expect": {
+    "error": "YYYY-MM-DD or MM-DD"
+   }
+  }
+ ]
+}

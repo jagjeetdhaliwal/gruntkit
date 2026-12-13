@@ -1,0 +1,190 @@
+{
+ "tool": "military-time",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected readings by hand from the usual US military conventions (0000 \"zero hundred\", minutes read as pairs).",
+ "cases": [
+  {
+   "id": "n-7pm",
+   "kind": "normal",
+   "title": "7 pm",
+   "args": {
+    "input": "7pm"
+   },
+   "expect": {
+    "data": {
+     "twentyFourHour": "19:00",
+     "military": "1900",
+     "spoken": "nineteen hundred hours",
+     "twelveHour": "7:00 PM",
+     "nextDay": false
+    }
+   },
+   "source": "by hand (US military time conventions)"
+  },
+  {
+   "id": "n-1930",
+   "kind": "normal",
+   "title": "1930 hours",
+   "args": {
+    "input": "1930 hours"
+   },
+   "expect": {
+    "data": {
+     "twentyFourHour": "19:30",
+     "military": "1930",
+     "spoken": "nineteen thirty hours",
+     "twelveHour": "7:30 PM",
+     "nextDay": false
+    }
+   },
+   "source": "by hand (US military time conventions)"
+  },
+  {
+   "id": "n-0705",
+   "kind": "normal",
+   "title": "0705",
+   "args": {
+    "input": "0705"
+   },
+   "expect": {
+    "data": {
+     "twentyFourHour": "07:05",
+     "military": "0705",
+     "spoken": "zero seven zero five hours",
+     "twelveHour": "7:05 AM",
+     "nextDay": false
+    }
+   },
+   "source": "by hand (US military time conventions)"
+  },
+  {
+   "id": "n-noon",
+   "kind": "normal",
+   "title": "noon",
+   "args": {
+    "input": "noon"
+   },
+   "expect": {
+    "data": {
+     "twentyFourHour": "12:00",
+     "military": "1200",
+     "spoken": "twelve hundred hours",
+     "twelveHour": "12:00 PM",
+     "nextDay": false
+    }
+   },
+   "source": "by hand (US military time conventions)"
+  },
+  {
+   "id": "e-midnight",
+   "kind": "edge",
+   "title": "midnight",
+   "args": {
+    "input": "midnight"
+   },
+   "expect": {
+    "data": {
+     "twentyFourHour": "00:00",
+     "military": "0000",
+     "spoken": "zero hundred hours",
+     "twelveHour": "12:00 AM",
+     "nextDay": false
+    }
+   },
+   "source": "by hand (US military time conventions)"
+  },
+  {
+   "id": "e-1230am",
+   "kind": "edge",
+   "title": "12:30 am is 0030",
+   "args": {
+    "input": "12:30 am"
+   },
+   "expect": {
+    "data": {
+     "twentyFourHour": "00:30",
+     "military": "0030",
+     "spoken": "zero zero thirty hours",
+     "twelveHour": "12:30 AM",
+     "nextDay": false
+    }
+   },
+   "source": "by hand (US military time conventions)"
+  },
+  {
+   "id": "e-2400",
+   "kind": "edge",
+   "title": "2400 is the end of the day",
+   "args": {
+    "input": "2400"
+   },
+   "expect": {
+    "data": {
+     "twentyFourHour": "00:00",
+     "military": "0000",
+     "spoken": "zero hundred hours",
+     "twelveHour": "12:00 AM",
+     "nextDay": true
+    }
+   },
+   "source": "by hand (US military time conventions)"
+  },
+  {
+   "id": "e-1215pm",
+   "kind": "edge",
+   "title": "12:15 pm",
+   "args": {
+    "input": "12:15 PM"
+   },
+   "expect": {
+    "data": {
+     "twentyFourHour": "12:15",
+     "military": "1215",
+     "spoken": "twelve fifteen hours",
+     "twelveHour": "12:15 PM",
+     "nextDay": false
+    }
+   },
+   "source": "by hand (US military time conventions)"
+  },
+  {
+   "id": "b-13pm",
+   "kind": "breaking",
+   "title": "13pm",
+   "args": {
+    "input": "13pm"
+   },
+   "expect": {
+    "error": "1 to 12"
+   }
+  },
+  {
+   "id": "b-2460",
+   "kind": "breaking",
+   "title": "2460",
+   "args": {
+    "input": "2460"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "teatime",
+   "args": {
+    "input": "teatime"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-2401",
+   "kind": "breaking",
+   "title": "2401",
+   "args": {
+    "input": "2401"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

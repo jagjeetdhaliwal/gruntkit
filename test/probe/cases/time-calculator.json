@@ -1,0 +1,169 @@
+{
+ "tool": "time-calculator",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected totals by hand.",
+ "cases": [
+  {
+   "id": "n-mixed",
+   "kind": "normal",
+   "title": "1:45:00 + 2h 30m - 15m is 4 hours",
+   "args": {
+    "input": "1:45:00 + 2h 30m - 15m"
+   },
+   "expect": {
+    "data": {
+     "clock": "4:00:00",
+     "totalSeconds": 14400
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-units",
+   "kind": "normal",
+   "title": "every unit",
+   "args": {
+    "input": "1w 2d 3h 4m 5s 6ms"
+   },
+   "expect": {
+    "data": {
+     "clock": "219:04:05.006",
+     "totalSeconds": 788645.006,
+     "days": 9
+    }
+   },
+   "source": "9 x 86400 + 3 x 3600 + 245.006 by hand"
+  },
+  {
+   "id": "n-hmm",
+   "kind": "normal",
+   "title": "H:MM sums over 24 h",
+   "args": {
+    "input": "23:30 + 0:45"
+   },
+   "expect": {
+    "data": {
+     "clock": "24:15:00",
+     "totalMinutes": 1455
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-decimals",
+   "kind": "normal",
+   "title": "decimal units",
+   "args": {
+    "input": "1.5h + 0.25m"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": 5415
+    }
+   },
+   "source": "5400 + 15 by hand"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "a negative total",
+   "args": {
+    "input": "1h - 2h"
+   },
+   "expect": {
+    "data": {
+     "clock": "-1:00:00",
+     "negative": true,
+     "totalSeconds": -3600
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-leading-minus",
+   "kind": "edge",
+   "title": "a leading minus",
+   "args": {
+    "input": "-30m"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": -1800
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "zero",
+   "args": {
+    "input": "0s"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-ms-carry",
+   "kind": "edge",
+   "title": "milliseconds carry into seconds",
+   "args": {
+    "input": "999ms + 1ms"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": 1,
+     "clock": "0:00:01"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-75-minutes",
+   "kind": "breaking",
+   "title": "1:75 (minutes over 59)",
+   "args": {
+    "input": "1:75"
+   },
+   "expect": {
+    "error": "Could not read"
+   }
+  },
+  {
+   "id": "b-double-plus",
+   "kind": "breaking",
+   "title": "two operators in a row (a unary plus is fine)",
+   "args": {
+    "input": "5m + + 3m"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a huge number of weeks",
+   "args": {
+    "input": "99999999w"
+   },
+   "expect": {
+    "error": "too large"
+   }
+  }
+ ]
+}

@@ -1,0 +1,175 @@
+{
+ "tool": "fuel-economy-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from exact definitions with Python fractions, rounded as the tool documents its fields (2 places for mpg and L/100 km, 3 for km/L and mi/L). With extreme figures the fixed decimal places hide the answer: 1,000,000 mpg shows litresPer100km 0 and 1e-9 km/L shows 0 mpg (e-extreme, accepted as either; low).",
+ "cases": [
+  {
+   "id": "n-30-mpg-us",
+   "kind": "normal",
+   "title": "30 US mpg",
+   "args": {
+    "value": 30.0,
+    "from": "mpg-us"
+   },
+   "expect": {
+    "data": {
+     "mpgUs": 30.0,
+     "mpgUk": 36.03,
+     "litresPer100km": 7.84,
+     "kmPerLitre": 12.754,
+     "milesPerLitre": 7.925
+    }
+   },
+   "source": "exact mile, US and imperial gallon definitions (NIST SP 811), Python fractions"
+  },
+  {
+   "id": "n-5-l100",
+   "kind": "normal",
+   "title": "5 L/100 km",
+   "args": {
+    "value": 5.0,
+    "from": "l-per-100km"
+   },
+   "expect": {
+    "data": {
+     "mpgUs": 47.04,
+     "mpgUk": 56.5,
+     "litresPer100km": 5.0,
+     "kmPerLitre": 20.0,
+     "milesPerLitre": 12.427
+    }
+   },
+   "source": "exact mile, US and imperial gallon definitions (NIST SP 811), Python fractions"
+  },
+  {
+   "id": "n-40-mpg-uk",
+   "kind": "normal",
+   "title": "40 UK mpg",
+   "args": {
+    "value": 40.0,
+    "from": "mpg-uk"
+   },
+   "expect": {
+    "data": {
+     "mpgUs": 33.31,
+     "mpgUk": 40.0,
+     "litresPer100km": 7.06,
+     "kmPerLitre": 14.16,
+     "milesPerLitre": 8.799
+    }
+   },
+   "source": "exact mile, US and imperial gallon definitions (NIST SP 811), Python fractions"
+  },
+  {
+   "id": "n-15-kml",
+   "kind": "normal",
+   "title": "15 km/L",
+   "args": {
+    "value": 15.0,
+    "from": "km-per-l"
+   },
+   "expect": {
+    "data": {
+     "mpgUs": 35.28,
+     "mpgUk": 42.37,
+     "litresPer100km": 6.67,
+     "kmPerLitre": 15.0,
+     "milesPerLitre": 9.321
+    }
+   },
+   "source": "exact mile, US and imperial gallon definitions (NIST SP 811), Python fractions"
+  },
+  {
+   "id": "e-mi-per-l",
+   "kind": "edge",
+   "title": "10 miles per litre",
+   "args": {
+    "value": 10.0,
+    "from": "mi-per-l"
+   },
+   "expect": {
+    "data": {
+     "mpgUs": 37.85,
+     "mpgUk": 45.46,
+     "litresPer100km": 6.21,
+     "kmPerLitre": 16.093,
+     "milesPerLitre": 10.0
+    }
+   },
+   "source": "exact mile, US and imperial gallon definitions (NIST SP 811), Python fractions"
+  },
+  {
+   "id": "e-235",
+   "kind": "edge",
+   "title": "235.215 L/100 km is about 1 US mpg (the reciprocal constant)",
+   "args": {
+    "value": 235.215,
+    "from": "l-per-100km"
+   },
+   "expect": {
+    "data": {
+     "mpgUs": 1.0,
+     "mpgUk": 1.2,
+     "litresPer100km": 235.22,
+     "kmPerLitre": 0.425,
+     "milesPerLitre": 0.264
+    }
+   },
+   "source": "exact mile, US and imperial gallon definitions (NIST SP 811), Python fractions"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "0.5 mpg (a tank)",
+   "args": {
+    "value": 0.5,
+    "from": "mpg-us"
+   },
+   "expect": {
+    "data": {
+     "mpgUs": 0.5,
+     "mpgUk": 0.6,
+     "litresPer100km": 470.43,
+     "kmPerLitre": 0.213,
+     "milesPerLitre": 0.132
+    }
+   },
+   "source": "exact mile, US and imperial gallon definitions (NIST SP 811), Python fractions"
+  },
+  {
+   "id": "e-extreme",
+   "kind": "edge",
+   "title": "1,000,000 US mpg gives 0 L/100 km after rounding to 2 places",
+   "args": {
+    "value": 1000000.0,
+    "from": "mpg-us"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "zero economy",
+   "args": {
+    "value": 0,
+    "from": "mpg-us"
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative",
+   "args": {
+    "value": -3,
+    "from": "mi-per-l"
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  }
+ ]
+}

@@ -1,0 +1,198 @@
+{
+ "tool": "sunrise-sunset",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Near the start of polar night the times are very sensitive to the model (Tromso 26 Nov 2024, noon altitude -0.7 deg: tool 11:06-11:57, astral 11:11-11:50, PyEphem 10:44-12:17 local), so no case pins them. Sunrise, sunset, solar noon and civil twilight checked against astral 3.2 (same NOAA equations, standard -0.833 deg refraction) within one minute. Polar day and night checked from geometry.",
+ "cases": [
+  {
+   "id": "n-london-solstice",
+   "kind": "normal",
+   "title": "London, 21 June 2024",
+   "args": {
+    "place": "London",
+    "date": "2024-06-21"
+   },
+   "expect": {
+    "matches": "(?=[\\s\\S]*sunrise: (?:04:42|04:43|04:44))(?=[\\s\\S]*sunset: (?:21:20|21:21|21:22))(?=[\\s\\S]*solar noon: (?:13:01|13:02|13:03))(?=[\\s\\S]*civil dawn and dusk: (?:03:53|03:54|03:55), (?:22:08|22:09|22:10))"
+   },
+   "source": "astral 3.2 (NOAA equations, -0.833 deg), +-1 minute"
+  },
+  {
+   "id": "n-sydney",
+   "kind": "normal",
+   "title": "Sydney, 21 Dec 2024 (southern summer)",
+   "args": {
+    "place": "Sydney",
+    "date": "2024-12-21"
+   },
+   "expect": {
+    "matches": "(?=[\\s\\S]*sunrise: (?:05:40|05:41|05:42))(?=[\\s\\S]*sunset: (?:20:04|20:05|20:06))(?=[\\s\\S]*solar noon: (?:12:52|12:53|12:54))(?=[\\s\\S]*civil dawn and dusk: (?:05:10|05:11|05:12), (?:20:34|20:35|20:36))"
+   },
+   "source": "astral 3.2 (NOAA equations, -0.833 deg), +-1 minute"
+  },
+  {
+   "id": "n-equator-equinox",
+   "kind": "normal",
+   "title": "0, 0 on the March equinox, UTC",
+   "args": {
+    "place": "0, 0",
+    "date": "2024-03-20",
+    "timeZone": "UTC"
+   },
+   "expect": {
+    "matches": "(?=[\\s\\S]*sunrise: (?:06:03|06:04|06:05))(?=[\\s\\S]*sunset: (?:18:09|18:10|18:11))(?=[\\s\\S]*solar noon: (?:12:06|12:07|12:08))(?=[\\s\\S]*civil dawn and dusk: (?:05:42|05:43|05:44), (?:18:30|18:31|18:32))"
+   },
+   "source": "astral 3.2 (NOAA equations, -0.833 deg), +-1 minute"
+  },
+  {
+   "id": "n-delhi",
+   "kind": "normal",
+   "title": "Delhi, 1 Jan 2025 (+05:30)",
+   "args": {
+    "place": "Delhi",
+    "date": "2025-01-01"
+   },
+   "expect": {
+    "matches": "(?=[\\s\\S]*sunrise: (?:07:13|07:14|07:15))(?=[\\s\\S]*sunset: (?:17:34|17:35|17:36))(?=[\\s\\S]*solar noon: (?:12:23|12:24|12:25))(?=[\\s\\S]*civil dawn and dusk: (?:06:46|06:47|06:48), (?:18:00|18:01|18:02))"
+   },
+   "source": "astral 3.2 (NOAA equations, -0.833 deg), +-1 minute"
+  },
+  {
+   "id": "e-midnight-sun",
+   "kind": "edge",
+   "title": "Longyearbyen on 21 June: no sunrise or sunset",
+   "args": {
+    "place": "78.22, 15.65",
+    "date": "2024-06-21",
+    "timeZone": "Arctic/Longyearbyen"
+   },
+   "expect": {
+    "data": {
+     "sunrise": null,
+     "sunset": null,
+     "daylightMinutes": null
+    },
+    "contains": [
+     "midnight sun"
+    ]
+   },
+   "source": "sun stays above the horizon at 78 N in June (minimum altitude about 11.7 deg)"
+  },
+  {
+   "id": "e-polar-night",
+   "kind": "edge",
+   "title": "Longyearbyen on 21 Dec: polar night, nautical twilight only",
+   "args": {
+    "place": "78.22, 15.65",
+    "date": "2024-12-21",
+    "timeZone": "Arctic/Longyearbyen"
+   },
+   "expect": {
+    "data": {
+     "sunrise": null,
+     "sunset": null,
+     "civilTwilight": {
+      "dawn": null,
+      "dusk": null
+     }
+    },
+    "contains": [
+     "polar night"
+    ]
+   },
+   "source": "noon altitude 90 - 78.22 - 23.44 = -11.7 deg: below -6 (civil) but above -12 (nautical)"
+  },
+  {
+   "id": "e-tromso-polar-night",
+   "kind": "edge",
+   "title": "Tromso on 10 Dec: polar night with civil twilight at midday",
+   "args": {
+    "place": "Tromso",
+    "date": "2024-12-10"
+   },
+   "expect": {
+    "data": {
+     "sunrise": null,
+     "sunset": null
+    },
+    "matches": "civil dawn and dusk: \\d\\d:\\d\\d, \\d\\d:\\d\\d"
+   },
+   "source": "noon altitude 90 - 69.65 - 22.9 = -2.6 deg: no sunrise, but above -6 deg (civil twilight)"
+  },
+  {
+   "id": "e-date-line-east",
+   "kind": "edge",
+   "title": "Kiritimati (UTC+14)",
+   "args": {
+    "place": "1.87, -157.4",
+    "date": "2024-06-01",
+    "timeZone": "Pacific/Kiritimati"
+   },
+   "expect": {
+    "matches": "(?=[\\s\\S]*sunrise: (?:06:19|06:20|06:21))(?=[\\s\\S]*sunset: (?:18:32|18:33|18:34))(?=[\\s\\S]*solar noon: (?:12:26|12:27|12:28))(?=[\\s\\S]*civil dawn and dusk: (?:05:57|05:58|05:59), (?:18:55|18:56|18:57))"
+   },
+   "source": "astral 3.2 (NOAA equations, -0.833 deg), +-1 minute"
+  },
+  {
+   "id": "e-date-line-west",
+   "kind": "edge",
+   "title": "Pago Pago (UTC-11), same longitude band, other side of the date line",
+   "args": {
+    "place": "-14.28, -170.7",
+    "date": "2024-06-01",
+    "timeZone": "Pacific/Pago_Pago"
+   },
+   "expect": {
+    "matches": "(?=[\\s\\S]*sunrise: (?:06:40|06:41|06:42))(?=[\\s\\S]*sunset: (?:17:59|18:00|18:01))(?=[\\s\\S]*solar noon: (?:12:19|12:20|12:21))(?=[\\s\\S]*civil dawn and dusk: (?:06:16|06:17|06:18), (?:18:22|18:23|18:24))"
+   },
+   "source": "astral 3.2 (NOAA equations, -0.833 deg), +-1 minute"
+  },
+  {
+   "id": "b-atlantis",
+   "kind": "breaking",
+   "title": "unknown city",
+   "args": {
+    "place": "Atlantis",
+    "date": "2024-06-21"
+   },
+   "expect": {
+    "error": "not in the built-in city list"
+   }
+  },
+  {
+   "id": "b-lat-91",
+   "kind": "breaking",
+   "title": "latitude 91",
+   "args": {
+    "place": "91, 0",
+    "date": "2024-06-21"
+   },
+   "expect": {
+    "error": "outside -90 to 90"
+   }
+  },
+  {
+   "id": "b-year",
+   "kind": "breaking",
+   "title": "year 1700",
+   "args": {
+    "place": "London",
+    "date": "1700-06-21"
+   },
+   "expect": {
+    "error": "between the years"
+   }
+  },
+  {
+   "id": "b-zone",
+   "kind": "breaking",
+   "title": "unknown zone",
+   "args": {
+    "place": "London",
+    "date": "2024-06-21",
+    "timeZone": "Europe/Atlantis"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

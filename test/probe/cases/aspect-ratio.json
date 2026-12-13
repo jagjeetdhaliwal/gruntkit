@@ -1,0 +1,205 @@
+{
+ "tool": "aspect-ratio",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected ratios from exact fractions of the decimal inputs (Python fractions.Fraction), decimals rounded to 12 significant digits.",
+ "cases": [
+  {
+   "id": "n-fhd",
+   "kind": "normal",
+   "title": "1920 x 1080 is 16:9, scaled to 1280 wide",
+   "args": {
+    "width": 1920,
+    "height": 1080,
+    "targetWidth": 1280
+   },
+   "expect": {
+    "data": {
+     "ratio": "16:9",
+     "ratioWidth": 16,
+     "ratioHeight": 9,
+     "decimal": 1.77777777778,
+     "heightForTargetWidth": 720.0
+    }
+   },
+   "source": "gcd by hand / Python math.gcd"
+  },
+  {
+   "id": "n-1366",
+   "kind": "normal",
+   "title": "1366 x 768 reduces to 683:384 (not 16:9)",
+   "args": {
+    "width": 1366,
+    "height": 768
+   },
+   "expect": {
+    "data": {
+     "ratio": "683:384",
+     "ratioWidth": 683,
+     "ratioHeight": 384,
+     "decimal": 1.77864583333
+    }
+   },
+   "source": "gcd by hand / Python math.gcd"
+  },
+  {
+   "id": "n-dci4k",
+   "kind": "normal",
+   "title": "DCI 4K 4096 x 2160",
+   "args": {
+    "width": 4096,
+    "height": 2160
+   },
+   "expect": {
+    "data": {
+     "ratio": "256:135",
+     "ratioWidth": 256,
+     "ratioHeight": 135,
+     "decimal": 1.8962962963
+    }
+   },
+   "source": "gcd by hand / Python math.gcd"
+  },
+  {
+   "id": "n-portrait",
+   "kind": "normal",
+   "title": "portrait 1080 x 1920 scaled to 1280 high",
+   "args": {
+    "width": 1080,
+    "height": 1920,
+    "targetHeight": 1280
+   },
+   "expect": {
+    "data": {
+     "ratio": "9:16",
+     "ratioWidth": 9,
+     "ratioHeight": 16,
+     "decimal": 0.5625,
+     "widthForTargetHeight": 720.0
+    }
+   },
+   "source": "gcd by hand / Python math.gcd"
+  },
+  {
+   "id": "e-decimal",
+   "kind": "edge",
+   "title": "2.35 : 1 (decimal width)",
+   "args": {
+    "width": 2.35,
+    "height": 1
+   },
+   "expect": {
+    "data": {
+     "ratio": "47:20",
+     "ratioWidth": 47,
+     "ratioHeight": 20,
+     "decimal": 2.35
+    }
+   },
+   "source": "gcd by hand / Python math.gcd"
+  },
+  {
+   "id": "e-small-decimals",
+   "kind": "edge",
+   "title": "0.1 : 0.3 is 1:3 exactly, despite binary floats",
+   "args": {
+    "width": 0.1,
+    "height": 0.3
+   },
+   "expect": {
+    "data": {
+     "ratio": "1:3",
+     "ratioWidth": 1,
+     "ratioHeight": 3,
+     "decimal": 0.333333333333
+    }
+   },
+   "source": "gcd by hand / Python math.gcd"
+  },
+  {
+   "id": "e-square",
+   "kind": "edge",
+   "title": "square",
+   "args": {
+    "width": 7,
+    "height": 7
+   },
+   "expect": {
+    "data": {
+     "ratio": "1:1",
+     "ratioWidth": 1,
+     "ratioHeight": 1,
+     "decimal": 1.0
+    }
+   },
+   "source": "gcd by hand / Python math.gcd"
+  },
+  {
+   "id": "e-non-integer-target",
+   "kind": "edge",
+   "title": "target width that gives a fractional height",
+   "args": {
+    "width": 16,
+    "height": 9,
+    "targetWidth": 100
+   },
+   "expect": {
+    "data": {
+     "ratio": "16:9",
+     "ratioWidth": 16,
+     "ratioHeight": 9,
+     "decimal": 1.77777777778,
+     "heightForTargetWidth": 56.25
+    }
+   },
+   "source": "gcd by hand / Python math.gcd"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "zero width",
+   "args": {
+    "width": 0,
+    "height": 5
+   },
+   "expect": {
+    "error": "must be greater than 0"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative width",
+   "args": {
+    "width": -16,
+    "height": 9
+   },
+   "expect": {
+    "error": "must be greater than 0"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1e300 width",
+   "args": {
+    "width": 1e+300,
+    "height": 3
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-target-zero",
+   "kind": "breaking",
+   "title": "target width 0",
+   "args": {
+    "width": 16,
+    "height": 9,
+    "targetWidth": 0
+   },
+   "expect": {
+    "error": "targetWidth"
+   }
+  }
+ ]
+}

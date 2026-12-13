@@ -1,0 +1,185 @@
+{
+ "tool": "hijri-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected dates from hijri-converter (Umm al-Qura tables for 1343-1500 AH, 1924-2077). A day-by-day sweep 1924-2077 found the tool (ICU's islamic-umalqura table) agrees with hijri-converter on every day from 2000 to 2028 but differs by a day on about 40% of days before 1999 (pre-1420 AH, when Saudi Arabia used other criteria) and from 2029 on (future, computed tables). Which compilation is the official one for those years could not be settled offline, so normal cases stay in 2000-2028; the description could say that dates outside the official published years may differ. Outside 1300-1600 AH ICU falls back to the tabular calendar without saying so (1 Jan 1900 = 29 Shaban 1317).",
+ "cases": [
+  {
+   "id": "n-eid-2026",
+   "kind": "normal",
+   "title": "20 Mar 2026 is 1 Shawwal 1447",
+   "args": {
+    "date": "2026-03-20"
+   },
+   "expect": {
+    "data": {
+     "year": 1447,
+     "month": 10,
+     "day": 1,
+     "monthName": "Shawwal",
+     "daysInMonth": 29
+    }
+   },
+   "source": "hijri-converter (Umm al-Qura tables, 1343-1500 AH)"
+  },
+  {
+   "id": "n-ramadan-name",
+   "kind": "normal",
+   "title": "1 Ramadan 1448 by name",
+   "args": {
+    "direction": "from",
+    "date": "1448-Ramadan-1"
+   },
+   "expect": {
+    "data": {
+     "gregorian": "2027-02-08",
+     "weekday": "Monday"
+    }
+   },
+   "source": "hijri-converter (Umm al-Qura)"
+  },
+  {
+   "id": "n-ramadan-2024",
+   "kind": "normal",
+   "title": "11 Mar 2024 is 1 Ramadan 1445",
+   "args": {
+    "date": "2024-03-11"
+   },
+   "expect": {
+    "data": {
+     "year": 1445,
+     "month": 9,
+     "day": 1,
+     "monthName": "Ramadan",
+     "daysInMonth": 30
+    }
+   },
+   "source": "hijri-converter (Umm al-Qura tables, 1343-1500 AH)"
+  },
+  {
+   "id": "n-adha",
+   "kind": "normal",
+   "title": "10 Dhu al-Hijjah 1445 (Eid al-Adha 2024)",
+   "args": {
+    "direction": "from",
+    "date": "1445-12-10"
+   },
+   "expect": {
+    "data": {
+     "gregorian": "2024-06-16",
+     "weekday": "Sunday"
+    }
+   },
+   "source": "hijri-converter (Umm al-Qura)"
+  },
+  {
+   "id": "e-1937",
+   "kind": "edge",
+   "title": "14 Mar 1937 (early in the Umm al-Qura table)",
+   "args": {
+    "date": "1937-03-14"
+   },
+   "expect": {
+    "data": {
+     "year": 1356,
+     "month": 1,
+     "day": 1,
+     "monthName": "Muharram",
+     "daysInMonth": 29
+    }
+   },
+   "source": "hijri-converter (Umm al-Qura tables, 1343-1500 AH)"
+  },
+  {
+   "id": "e-table-start",
+   "kind": "edge",
+   "title": "1 Aug 1924: hijri-converter says 1 Muharram 1343, ICU 29 Dhu al-Hijjah 1342 (tables differ before 1420 AH)",
+   "args": {
+    "date": "1924-08-01"
+   },
+   "outcome": "either",
+   "source": "hijri-converter vs ICU disagree; not decided"
+  },
+  {
+   "id": "e-table-end",
+   "kind": "edge",
+   "title": "16 Nov 2077, last day of 1500 AH",
+   "args": {
+    "date": "2077-11-16"
+   },
+   "expect": {
+    "data": {
+     "year": 1500,
+     "month": 12,
+     "day": 30,
+     "monthName": "Dhuʻl-Hijjah",
+     "daysInMonth": 30
+    }
+   },
+   "source": "hijri-converter (Umm al-Qura tables, 1343-1500 AH)"
+  },
+  {
+   "id": "e-leap-day",
+   "kind": "edge",
+   "title": "29 Feb 2024",
+   "args": {
+    "date": "2024-02-29"
+   },
+   "expect": {
+    "data": {
+     "year": 1445,
+     "month": 8,
+     "day": 19,
+     "monthName": "Shaʻban",
+     "daysInMonth": 29
+    }
+   },
+   "source": "hijri-converter (Umm al-Qura tables, 1343-1500 AH)"
+  },
+  {
+   "id": "b-day-30",
+   "kind": "breaking",
+   "title": "30 Ramadan 1448, a 29-day month",
+   "args": {
+    "direction": "from",
+    "date": "1448-09-30"
+   },
+   "expect": {
+    "error": "29 days"
+   }
+  },
+  {
+   "id": "b-month-13",
+   "kind": "breaking",
+   "title": "month 13",
+   "args": {
+    "direction": "from",
+    "date": "1448-13-01"
+   },
+   "expect": {
+    "error": "not 13"
+   }
+  },
+  {
+   "id": "b-month-name",
+   "kind": "breaking",
+   "title": "unknown month name",
+   "args": {
+    "direction": "from",
+    "date": "1448-Foo-1"
+   },
+   "expect": {
+    "error": "no month"
+   }
+  },
+  {
+   "id": "e-before-table",
+   "kind": "edge",
+   "title": "1 Jan 1900, before the Umm al-Qura tables",
+   "args": {
+    "date": "1900-01-01"
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,223 @@
+{
+ "tool": "add-days",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected dates from Python datetime and dateutil.relativedelta, which clamp month steps to the month end as the description says. Proleptic Gregorian before 1582 (1582-10-04 + 1 day is 1582-10-05), as Python does.",
+ "cases": [
+  {
+   "id": "n-jan31-plus-month-leap",
+   "kind": "normal",
+   "title": "31 Jan 2024 + 1 month clamps to 29 Feb",
+   "args": {
+    "input": "2024-01-31",
+    "amount": 1,
+    "unit": "months"
+   },
+   "expect": {
+    "data": {
+     "date": "2024-02-29",
+     "weekday": "Thursday"
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "n-jan31-plus-month",
+   "kind": "normal",
+   "title": "31 Jan 2023 + 1 month clamps to 28 Feb",
+   "args": {
+    "input": "2023-01-31",
+    "amount": 1,
+    "unit": "months"
+   },
+   "expect": {
+    "data": {
+     "date": "2023-02-28",
+     "weekday": "Tuesday"
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "n-100-days",
+   "kind": "normal",
+   "title": "1 Mar 2024 + 100 days",
+   "args": {
+    "input": "2024-03-01",
+    "amount": 100
+   },
+   "expect": {
+    "data": {
+     "date": "2024-06-09",
+     "weekday": "Sunday"
+    }
+   },
+   "source": "Python 3.12 datetime"
+  },
+  {
+   "id": "n-minus-weeks",
+   "kind": "normal",
+   "title": "31 Dec 2024 - 12 weeks",
+   "args": {
+    "input": "2024-12-31",
+    "amount": -12,
+    "unit": "weeks"
+   },
+   "expect": {
+    "data": {
+     "date": "2024-10-08",
+     "weekday": "Tuesday"
+    }
+   },
+   "source": "Python 3.12 datetime"
+  },
+  {
+   "id": "e-feb29-plus-year",
+   "kind": "edge",
+   "title": "29 Feb 2024 + 1 year is 28 Feb 2025",
+   "args": {
+    "input": "2024-02-29",
+    "amount": 1,
+    "unit": "years"
+   },
+   "expect": {
+    "data": {
+     "date": "2025-02-28",
+     "weekday": "Friday"
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "e-feb29-plus-4y",
+   "kind": "edge",
+   "title": "29 Feb 2024 + 4 years is 29 Feb 2028",
+   "args": {
+    "input": "2024-02-29",
+    "amount": 4,
+    "unit": "years"
+   },
+   "expect": {
+    "data": {
+     "date": "2028-02-29",
+     "weekday": "Tuesday"
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "e-1900",
+   "kind": "edge",
+   "title": "28 Feb 1900 + 1 day (1900 is not a leap year)",
+   "args": {
+    "input": "1900-02-28",
+    "amount": 1
+   },
+   "expect": {
+    "data": {
+     "date": "1900-03-01",
+     "weekday": "Thursday"
+    }
+   },
+   "source": "Python 3.12 datetime"
+  },
+  {
+   "id": "e-2000",
+   "kind": "edge",
+   "title": "28 Feb 2000 + 1 day (2000 is a leap year)",
+   "args": {
+    "input": "2000-02-28",
+    "amount": 1
+   },
+   "expect": {
+    "data": {
+     "date": "2000-02-29",
+     "weekday": "Tuesday"
+    }
+   },
+   "source": "Python 3.12 datetime"
+  },
+  {
+   "id": "e-two-months",
+   "kind": "edge",
+   "title": "31 Jan + 2 months is 31 Mar, not clamped twice",
+   "args": {
+    "input": "2024-01-31",
+    "amount": 2,
+    "unit": "months"
+   },
+   "expect": {
+    "data": {
+     "date": "2024-03-31",
+     "weekday": "Sunday"
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "e-minus-month",
+   "kind": "edge",
+   "title": "31 Mar 2024 - 1 month",
+   "args": {
+    "input": "2024-03-31",
+    "amount": -1,
+    "unit": "months"
+   },
+   "expect": {
+    "data": {
+     "date": "2024-02-29",
+     "weekday": "Thursday"
+    }
+   },
+   "source": "Python dateutil.relativedelta (clamps to the month end)"
+  },
+  {
+   "id": "b-before-year-1",
+   "kind": "breaking",
+   "title": "before year 1",
+   "args": {
+    "input": "0001-01-01",
+    "amount": -1
+   },
+   "expect": {
+    "error": "outside the supported range"
+   }
+  },
+  {
+   "id": "b-feb30",
+   "kind": "breaking",
+   "title": "30 February",
+   "args": {
+    "input": "2024-02-30",
+    "amount": 1
+   },
+   "expect": {
+    "error": "no day 30"
+   }
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "fractional amount",
+   "args": {
+    "input": "2024-01-05",
+    "amount": 1.5
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-short-date",
+   "kind": "breaking",
+   "title": "date without zero padding",
+   "args": {
+    "input": "2024-1-5",
+    "amount": 1
+   },
+   "expect": {
+    "error": "YYYY-MM-DD"
+   }
+  }
+ ]
+}

@@ -1,0 +1,177 @@
+{
+ "tool": "duration-calculator",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python aware datetimes. Leap seconds: the tool, like POSIX time and Python, ignores them (23:59:59 to 00:00:00 across 2016-12-31 is 1 s, really 2 SI seconds) and refuses 23:59:60; the description says nothing about leap seconds.",
+ "cases": [
+  {
+   "id": "n-dst-spring",
+   "kind": "normal",
+   "title": "across the US spring-forward: 01:00 EST to 03:00 EDT is one hour",
+   "args": {
+    "start": "2024-03-10T01:00:00-05:00",
+    "end": "2024-03-10T03:00:00-04:00"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": 3600.0,
+     "iso8601": "PT1H",
+     "totalHours": 1.0
+    }
+   },
+   "source": "Python 3.12 datetime aware datetimes"
+  },
+  {
+   "id": "n-day-and-half",
+   "kind": "normal",
+   "title": "date-only start, fractional seconds end",
+   "args": {
+    "start": "2024-01-01",
+    "end": "2024-01-02T12:30:15.5"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": 131415.5,
+     "iso8601": "P1DT12H30M15.5S",
+     "totalHours": 36.5043055556
+    }
+   },
+   "source": "Python 3.12 datetime aware datetimes"
+  },
+  {
+   "id": "n-leap-year",
+   "kind": "normal",
+   "title": "the whole of 2024 is 366 days",
+   "args": {
+    "start": "2024-01-01T00:00:00Z",
+    "end": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": 31622400.0,
+     "iso8601": "P366D",
+     "totalHours": 8784.0
+    }
+   },
+   "source": "Python 3.12 datetime aware datetimes"
+  },
+  {
+   "id": "n-offsets",
+   "kind": "normal",
+   "title": "Kathmandu to Chatham offsets",
+   "args": {
+    "start": "2024-06-01T09:00:00+05:45",
+    "end": "2024-06-01T21:00:00+12:45"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": 18000.0,
+     "iso8601": "PT5H",
+     "totalHours": 5.0
+    }
+   },
+   "source": "Python 3.12 datetime aware datetimes"
+  },
+  {
+   "id": "e-unix",
+   "kind": "edge",
+   "title": "Unix seconds 0 to 86400",
+   "args": {
+    "start": "0",
+    "end": "86400"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": 86400,
+     "iso8601": "P1D"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "end before start",
+   "args": {
+    "start": "2024-01-01T00:00:00Z",
+    "end": "2023-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": -31536000.0,
+     "iso8601": "-P365D",
+     "totalHours": -8760.0
+    }
+   },
+   "source": "Python 3.12 datetime aware datetimes"
+  },
+  {
+   "id": "e-leap-second",
+   "kind": "edge",
+   "title": "over the 2016 leap second: UTC-SLS style, POSIX time counts 1 s",
+   "args": {
+    "start": "2016-12-31T23:59:59Z",
+    "end": "2017-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": 1.0,
+     "iso8601": "PT1S",
+     "totalHours": 0.000277777777778
+    }
+   },
+   "source": "Python 3.12 datetime aware datetimes"
+  },
+  {
+   "id": "e-same",
+   "kind": "edge",
+   "title": "zero duration",
+   "args": {
+    "start": "2024-01-01T00:00:00Z",
+    "end": "2024-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "totalSeconds": 0.0,
+     "iso8601": "PT0S",
+     "totalHours": 0.0
+    }
+   },
+   "source": "Python 3.12 datetime aware datetimes"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not a time",
+   "args": {
+    "start": "abc",
+    "end": "2024-01-01"
+   },
+   "expect": {
+    "error": "start must be"
+   }
+  },
+  {
+   "id": "b-feb29",
+   "kind": "breaking",
+   "title": "29 Feb 2023",
+   "args": {
+    "start": "2023-02-29",
+    "end": "2023-03-01"
+   },
+   "expect": {
+    "error": "no day 29"
+   }
+  },
+  {
+   "id": "b-23-59-60",
+   "kind": "breaking",
+   "title": "a leap second 23:59:60 is refused",
+   "args": {
+    "start": "2016-12-31T23:59:60Z",
+    "end": "2017-01-01T00:00:00Z"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

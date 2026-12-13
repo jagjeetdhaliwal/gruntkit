@@ -1,0 +1,181 @@
+{
+ "tool": "speed-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from exact definitions (mile 1609.344 m, nautical mile 1852 m) with Python fractions.",
+ "cases": [
+  {
+   "id": "n-kmh-mph",
+   "kind": "normal",
+   "title": "100 km/h in mph",
+   "args": {
+    "value": 100,
+    "from": "km/h",
+    "to": "mph"
+   },
+   "expect": {
+    "data": {
+     "result": "62.1371192237"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-kn-kmh",
+   "kind": "normal",
+   "title": "1 knot is 1.852 km/h",
+   "args": {
+    "value": 1,
+    "from": "kn",
+    "to": "km/h"
+   },
+   "expect": {
+    "data": {
+     "result": "1.852",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-mph-ms",
+   "kind": "normal",
+   "title": "1 mph is 0.44704 m/s exactly",
+   "args": {
+    "value": 1,
+    "from": "mph",
+    "to": "m/s"
+   },
+   "expect": {
+    "data": {
+     "result": "0.44704",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-ms-fts",
+   "kind": "normal",
+   "title": "1 m/s in ft/s",
+   "args": {
+    "value": 1,
+    "from": "m/s",
+    "to": "ft/s"
+   },
+   "expect": {
+    "data": {
+     "result": "3.28083989501"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-light",
+   "kind": "normal",
+   "title": "speed of light in mph",
+   "args": {
+    "value": 299792458,
+    "from": "m/s",
+    "to": "mph"
+   },
+   "expect": {
+    "data": {
+     "result": "670616629.384"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "negative speed (velocity)",
+   "args": {
+    "value": -10,
+    "from": "m/s",
+    "to": "km/h"
+   },
+   "expect": {
+    "data": {
+     "result": "-36"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-names",
+   "kind": "edge",
+   "title": "names \"kilometres per hour\" and \"kts\"",
+   "args": {
+    "value": 50,
+    "from": "kilometres per hour",
+    "to": "kts"
+   },
+   "expect": {
+    "data": {
+     "result": "26.9978401728"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "zero",
+   "args": {
+    "value": 0,
+    "from": "mph",
+    "to": "kn"
+   },
+   "expect": {
+    "data": {
+     "result": "0"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-one-digit",
+   "kind": "edge",
+   "title": "1 significant digit",
+   "args": {
+    "value": 88,
+    "from": "mph",
+    "to": "km/h",
+    "digits": 1
+   },
+   "expect": {
+    "data": {
+     "result": "100"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "b-length",
+   "kind": "breaking",
+   "title": "a length is not a speed",
+   "args": {
+    "value": 1,
+    "from": "m/s",
+    "to": "m"
+   },
+   "expect": {
+    "error": "Unknown speed unit"
+   }
+  },
+  {
+   "id": "b-mach",
+   "kind": "breaking",
+   "title": "unknown unit mach",
+   "args": {
+    "value": 1,
+    "from": "mach",
+    "to": "m/s"
+   },
+   "expect": {
+    "error": "Unknown speed unit"
+   }
+  }
+ ]
+}

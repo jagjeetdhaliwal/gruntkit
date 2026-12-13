@@ -1,0 +1,216 @@
+{
+ "tool": "timezone-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected local times from Python zoneinfo (fold=0 for repeated times, matching the documented \"first occurrence\"). The Samoa 2011 skipped day is reported as \"at a daylight-saving change\", though it was a move across the date line (wording only).",
+ "cases": [
+  {
+   "id": "n-half-hour-zones",
+   "kind": "normal",
+   "title": "UTC noon to Kolkata, Kathmandu and Chatham",
+   "args": {
+    "input": "2024-06-01T12:00",
+    "from": "UTC",
+    "to": "Asia/Kolkata, Asia/Kathmandu, Pacific/Chatham"
+   },
+   "expect": {
+    "contains": [
+     "2024-06-01T12:00:00+00:00  Saturday",
+     "2024-06-01T17:30:00+05:30  Saturday",
+     "2024-06-01T17:45:00+05:45  Saturday",
+     "2024-06-02T00:45:00+12:45  Sunday"
+    ],
+    "data": {
+     "utc": "2024-06-01T12:00:00.000Z"
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "n-london-ny",
+   "kind": "normal",
+   "title": "London to New York in winter",
+   "args": {
+    "input": "2024-01-15T09:00",
+    "from": "Europe/London",
+    "to": "America/New_York"
+   },
+   "expect": {
+    "contains": [
+     "2024-01-15T09:00:00+00:00  Monday",
+     "2024-01-15T04:00:00-05:00  Monday"
+    ],
+    "data": {
+     "utc": "2024-01-15T09:00:00.000Z"
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "n-tokyo-la",
+   "kind": "normal",
+   "title": "Tokyo to Los Angeles across the date line",
+   "args": {
+    "input": "2024-07-01T08:00",
+    "from": "Asia/Tokyo",
+    "to": "America/Los_Angeles"
+   },
+   "expect": {
+    "contains": [
+     "2024-07-01T08:00:00+09:00  Monday",
+     "2024-06-30T16:00:00-07:00  Sunday"
+    ],
+    "data": {
+     "utc": "2024-06-30T23:00:00.000Z"
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "e-overlap",
+   "kind": "edge",
+   "title": "New York 01:30 on fall-back day happens twice; the first is used",
+   "args": {
+    "input": "2024-11-03T01:30",
+    "from": "America/New_York",
+    "to": "UTC"
+   },
+   "expect": {
+    "contains": [
+     "2024-11-03T01:30:00-04:00  Sunday",
+     "2024-11-03T05:30:00+00:00  Sunday"
+    ],
+    "data": {
+     "utc": "2024-11-03T05:30:00.000Z"
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database), fold=0"
+  },
+  {
+   "id": "e-london-overlap",
+   "kind": "edge",
+   "title": "London 01:30 on 27 Oct 2024 happens twice",
+   "args": {
+    "input": "2024-10-27T01:30",
+    "from": "Europe/London",
+    "to": "Asia/Tokyo"
+   },
+   "expect": {
+    "contains": [
+     "2024-10-27T01:30:00+01:00  Sunday",
+     "2024-10-27T09:30:00+09:00  Sunday"
+    ],
+    "data": {
+     "utc": "2024-10-27T00:30:00.000Z"
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database), fold=0"
+  },
+  {
+   "id": "e-lord-howe",
+   "kind": "edge",
+   "title": "Lord Howe, whose DST shift is 30 minutes, at its overlap",
+   "args": {
+    "input": "2024-04-07T01:45",
+    "from": "Australia/Lord_Howe",
+    "to": "UTC"
+   },
+   "expect": {
+    "contains": [
+     "2024-04-07T01:45:00+11:00  Sunday",
+     "2024-04-06T14:45:00+00:00  Saturday"
+    ],
+    "data": {
+     "utc": "2024-04-06T14:45:00.000Z"
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database), fold=0"
+  },
+  {
+   "id": "e-st-johns",
+   "kind": "edge",
+   "title": "St John's -03:30 / -02:30",
+   "args": {
+    "input": "2024-07-01T12:00",
+    "from": "America/St_Johns",
+    "to": "Asia/Kathmandu"
+   },
+   "expect": {
+    "contains": [
+     "2024-07-01T12:00:00-02:30  Monday",
+     "2024-07-01T20:15:00+05:45  Monday"
+    ],
+    "data": {
+     "utc": "2024-07-01T14:30:00.000Z"
+    }
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "b-gap",
+   "kind": "breaking",
+   "title": "New York 02:30 on spring-forward day does not exist",
+   "args": {
+    "input": "2024-03-10T02:30",
+    "from": "America/New_York",
+    "to": "UTC"
+   },
+   "expect": {
+    "error": "does not exist"
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "b-lord-howe-gap",
+   "kind": "breaking",
+   "title": "Lord Howe 02:15 on 6 Oct 2024 does not exist",
+   "args": {
+    "input": "2024-10-06T02:15",
+    "from": "Australia/Lord_Howe",
+    "to": "UTC"
+   },
+   "expect": {
+    "error": "does not exist"
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "b-samoa-skipped-day",
+   "kind": "breaking",
+   "title": "Samoa skipped 30 Dec 2011 entirely",
+   "args": {
+    "input": "2011-12-30T12:00",
+    "from": "Pacific/Apia",
+    "to": "UTC"
+   },
+   "expect": {
+    "error": "does not exist"
+   },
+   "source": "Python 3.12 zoneinfo (IANA tz database)"
+  },
+  {
+   "id": "b-zone",
+   "kind": "breaking",
+   "title": "unknown zone",
+   "args": {
+    "input": "2024-06-01T12:00",
+    "from": "UTC",
+    "to": "Foo/Bar"
+   },
+   "expect": {
+    "error": "Unknown time zone"
+   }
+  },
+  {
+   "id": "b-24h",
+   "kind": "breaking",
+   "title": "T24:00",
+   "args": {
+    "input": "2024-06-01T24:00",
+    "from": "UTC",
+    "to": "UTC"
+   },
+   "outcome": "either"
+  }
+ ]
+}

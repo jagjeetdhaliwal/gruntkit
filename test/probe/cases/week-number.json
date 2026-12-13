@@ -1,0 +1,197 @@
+{
+ "tool": "week-number",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python isocalendar; weeks in a year from the ISO week of 28 December.",
+ "cases": [
+  {
+   "id": "n-mid",
+   "kind": "normal",
+   "title": "an ordinary date",
+   "args": {
+    "input": "2024-06-15"
+   },
+   "expect": {
+    "data": {
+     "week": 24,
+     "weekYear": 2024,
+     "weeksInYear": 52,
+     "isoWeekDate": "2024-W24-6",
+     "weekStart": "2024-06-10",
+     "weekEnd": "2024-06-16"
+    }
+   },
+   "source": "Python 3.12 datetime isocalendar (ISO 8601)"
+  },
+  {
+   "id": "n-2026-end",
+   "kind": "normal",
+   "title": "31 Dec 2026 is week 53",
+   "args": {
+    "input": "2026-12-31"
+   },
+   "expect": {
+    "data": {
+     "week": 53,
+     "weekYear": 2026,
+     "weeksInYear": 53,
+     "isoWeekDate": "2026-W53-4",
+     "weekStart": "2026-12-28",
+     "weekEnd": "2027-01-03"
+    }
+   },
+   "source": "Python 3.12 datetime isocalendar (ISO 8601)"
+  },
+  {
+   "id": "n-leap",
+   "kind": "normal",
+   "title": "29 Feb 2024",
+   "args": {
+    "input": "2024-02-29"
+   },
+   "expect": {
+    "data": {
+     "week": 9,
+     "weekYear": 2024,
+     "weeksInYear": 52,
+     "isoWeekDate": "2024-W09-4",
+     "weekStart": "2024-02-26",
+     "weekEnd": "2024-03-03"
+    }
+   },
+   "source": "Python 3.12 datetime isocalendar (ISO 8601)"
+  },
+  {
+   "id": "e-jan3-2021",
+   "kind": "edge",
+   "title": "3 Jan 2021 is week 53 of 2020",
+   "args": {
+    "input": "2021-01-03"
+   },
+   "expect": {
+    "data": {
+     "week": 53,
+     "weekYear": 2020,
+     "weeksInYear": 53,
+     "isoWeekDate": "2020-W53-7",
+     "weekStart": "2020-12-28",
+     "weekEnd": "2021-01-03"
+    }
+   },
+   "source": "Python 3.12 datetime isocalendar (ISO 8601)"
+  },
+  {
+   "id": "e-jan1-2027",
+   "kind": "edge",
+   "title": "1 Jan 2027 is week 53 of 2026",
+   "args": {
+    "input": "2027-01-01"
+   },
+   "expect": {
+    "data": {
+     "week": 53,
+     "weekYear": 2026,
+     "weeksInYear": 53,
+     "isoWeekDate": "2026-W53-5",
+     "weekStart": "2026-12-28",
+     "weekEnd": "2027-01-03"
+    }
+   },
+   "source": "Python 3.12 datetime isocalendar (ISO 8601)"
+  },
+  {
+   "id": "e-jan1-2022",
+   "kind": "edge",
+   "title": "1 Jan 2022 is week 52 of 2021",
+   "args": {
+    "input": "2022-01-01"
+   },
+   "expect": {
+    "data": {
+     "week": 52,
+     "weekYear": 2021,
+     "weeksInYear": 52,
+     "isoWeekDate": "2021-W52-6",
+     "weekStart": "2021-12-27",
+     "weekEnd": "2022-01-02"
+    }
+   },
+   "source": "Python 3.12 datetime isocalendar (ISO 8601)"
+  },
+  {
+   "id": "e-dec30-2024",
+   "kind": "edge",
+   "title": "30 Dec 2024 is week 1 of 2025",
+   "args": {
+    "input": "2024-12-30"
+   },
+   "expect": {
+    "data": {
+     "week": 1,
+     "weekYear": 2025,
+     "weeksInYear": 52,
+     "isoWeekDate": "2025-W01-1",
+     "weekStart": "2024-12-30",
+     "weekEnd": "2025-01-05"
+    }
+   },
+   "source": "Python 3.12 datetime isocalendar (ISO 8601)"
+  },
+  {
+   "id": "e-year-1",
+   "kind": "edge",
+   "title": "1 Jan of year 1 (a Monday, proleptic)",
+   "args": {
+    "input": "0001-01-01"
+   },
+   "expect": {
+    "data": {
+     "week": 1,
+     "weekYear": 1,
+     "weeksInYear": 52,
+     "isoWeekDate": "0001-W01-1",
+     "weekStart": "0001-01-01",
+     "weekEnd": "0001-01-07"
+    }
+   },
+   "source": "Python 3.12 datetime isocalendar (ISO 8601)"
+  },
+  {
+   "id": "e-9999",
+   "kind": "edge",
+   "title": "31 Dec 9999, whose week ends in year 10000",
+   "args": {
+    "input": "9999-12-31"
+   },
+   "expect": {
+    "data": {
+     "week": 52,
+     "weekYear": 9999,
+     "isoWeekDate": "9999-W52-5",
+     "weekStart": "9999-12-27"
+    }
+   },
+   "source": "Python 3.12 datetime isocalendar"
+  },
+  {
+   "id": "b-bad",
+   "kind": "breaking",
+   "title": "not a date",
+   "args": {
+    "input": "2024-W10"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-feb30",
+   "kind": "breaking",
+   "title": "30 Feb",
+   "args": {
+    "input": "2024-02-30"
+   },
+   "expect": {
+    "error": "no day 30"
+   }
+  }
+ ]
+}

@@ -1,0 +1,197 @@
+{
+ "tool": "shoe-size",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Formulas from Wikipedia \"Shoe size\", computed with Python fractions and rounded to the nearest half. The women's offset (US = UK + 2) and the 1 cm toe room are the tool's documented choices; charts differ (Brannock uses women = men + 1.5).",
+ "cases": [
+  {
+   "id": "n-us10-men",
+   "kind": "normal",
+   "title": "US men 10",
+   "args": {
+    "size": 10,
+    "from": "us",
+    "fit": "men"
+   },
+   "expect": {
+    "data": {
+     "us": 10.0,
+     "uk": 9.0,
+     "eu": 43.0,
+     "jp": 28.0
+    }
+   },
+   "source": "Wikipedia \"Shoe size\": UK adult = 3 x last(in) - 25, UK child = 3 x last(in) - 12, EU (Paris point) = 1.5 x last(cm); US men = UK + 1; tool's documented women +2 and toe room 1 cm"
+  },
+  {
+   "id": "n-uk8-men",
+   "kind": "normal",
+   "title": "UK 8 men",
+   "args": {
+    "size": 8,
+    "from": "uk",
+    "fit": "men"
+   },
+   "expect": {
+    "data": {
+     "us": 9.0,
+     "uk": 8.0,
+     "eu": 42.0,
+     "jp": 27.0
+    }
+   },
+   "source": "Wikipedia \"Shoe size\": UK adult = 3 x last(in) - 25, UK child = 3 x last(in) - 12, EU (Paris point) = 1.5 x last(cm); US men = UK + 1; tool's documented women +2 and toe room 1 cm"
+  },
+  {
+   "id": "n-eu38-women",
+   "kind": "normal",
+   "title": "EU 38 women",
+   "args": {
+    "size": 38,
+    "from": "eu",
+    "fit": "women"
+   },
+   "expect": {
+    "data": {
+     "us": 7.0,
+     "uk": 5.0,
+     "eu": 38.0,
+     "jp": 24.5
+    }
+   },
+   "source": "Wikipedia \"Shoe size\": UK adult = 3 x last(in) - 25, UK child = 3 x last(in) - 12, EU (Paris point) = 1.5 x last(cm); US men = UK + 1; tool's documented women +2 and toe room 1 cm"
+  },
+  {
+   "id": "n-jp25",
+   "kind": "normal",
+   "title": "JP 25 (foot length 25 cm) men",
+   "args": {
+    "size": 25,
+    "from": "jp",
+    "fit": "men"
+   },
+   "expect": {
+    "data": {
+     "us": 6.5,
+     "uk": 5.5,
+     "eu": 39.0,
+     "jp": 25.0
+    }
+   },
+   "source": "Wikipedia \"Shoe size\": UK adult = 3 x last(in) - 25, UK child = 3 x last(in) - 12, EU (Paris point) = 1.5 x last(cm); US men = UK + 1; tool's documented women +2 and toe room 1 cm"
+  },
+  {
+   "id": "e-kids",
+   "kind": "edge",
+   "title": "kids US 12",
+   "args": {
+    "size": 12,
+    "from": "us",
+    "fit": "kids"
+   },
+   "expect": {
+    "data": {
+     "us": 12.0,
+     "uk": 11.0,
+     "eu": 29.0,
+     "jp": 18.5
+    }
+   },
+   "source": "Wikipedia \"Shoe size\": UK adult = 3 x last(in) - 25, UK child = 3 x last(in) - 12, EU (Paris point) = 1.5 x last(cm); US men = UK + 1; tool's documented women +2 and toe room 1 cm"
+  },
+  {
+   "id": "e-foot-cm",
+   "kind": "edge",
+   "title": "foot length 26.5 cm",
+   "args": {
+    "size": 26.5,
+    "from": "foot-cm",
+    "fit": "men"
+   },
+   "expect": {
+    "data": {
+     "us": 8.5,
+     "uk": 7.5,
+     "eu": 41.5,
+     "jp": 26.5
+    }
+   },
+   "source": "Wikipedia \"Shoe size\": UK adult = 3 x last(in) - 25, UK child = 3 x last(in) - 12, EU (Paris point) = 1.5 x last(cm); US men = UK + 1; tool's documented women +2 and toe room 1 cm"
+  },
+  {
+   "id": "e-half-size",
+   "kind": "edge",
+   "title": "US men 9.5",
+   "args": {
+    "size": 9.5,
+    "from": "us",
+    "fit": "men"
+   },
+   "expect": {
+    "data": {
+     "us": 9.5,
+     "uk": 8.5,
+     "eu": 42.5,
+     "jp": 27.5
+    }
+   },
+   "source": "Wikipedia \"Shoe size\": UK adult = 3 x last(in) - 25, UK child = 3 x last(in) - 12, EU (Paris point) = 1.5 x last(cm); US men = UK + 1; tool's documented women +2 and toe room 1 cm"
+  },
+  {
+   "id": "e-smallest-adult",
+   "kind": "edge",
+   "title": "US men 1 is UK 0",
+   "args": {
+    "size": 1,
+    "from": "us",
+    "fit": "men"
+   },
+   "expect": {
+    "data": {
+     "us": 1.0,
+     "uk": 0.0,
+     "eu": 32.0,
+     "jp": 20.0
+    }
+   },
+   "source": "Wikipedia \"Shoe size\": UK adult = 3 x last(in) - 25, UK child = 3 x last(in) - 12, EU (Paris point) = 1.5 x last(cm); US men = UK + 1; tool's documented women +2 and toe room 1 cm"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "size 0",
+   "args": {
+    "size": 0,
+    "from": "us"
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-eu100",
+   "kind": "breaking",
+   "title": "EU 100",
+   "args": {
+    "size": 100,
+    "from": "eu"
+   },
+   "expect": {
+    "error": "outside the range"
+   }
+  },
+  {
+   "id": "b-below-adult",
+   "kind": "breaking",
+   "title": "UK size that falls below the adult chart",
+   "args": {
+    "size": 0.5,
+    "from": "us",
+    "fit": "men"
+   },
+   "expect": {
+    "error": "kids"
+   }
+  }
+ ]
+}

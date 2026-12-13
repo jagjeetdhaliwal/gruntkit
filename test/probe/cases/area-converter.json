@@ -1,0 +1,183 @@
+{
+ "tool": "area-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from exact definitions (international foot 0.3048 m, acre 43560 ft2) with Python fractions.",
+ "cases": [
+  {
+   "id": "n-ac-m2",
+   "kind": "normal",
+   "title": "international acre in m2",
+   "args": {
+    "value": 1,
+    "from": "ac",
+    "to": "m2"
+   },
+   "expect": {
+    "data": {
+     "result": "4046.8564224",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-ha-ac",
+   "kind": "normal",
+   "title": "hectare in acres",
+   "args": {
+    "value": 1,
+    "from": "ha",
+    "to": "ac"
+   },
+   "expect": {
+    "data": {
+     "result": "2.47105381467"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-mi2-km2",
+   "kind": "normal",
+   "title": "square mile in km2",
+   "args": {
+    "value": 1,
+    "from": "mi2",
+    "to": "km2"
+   },
+   "expect": {
+    "data": {
+     "result": "2.58998811034",
+     "exact": false
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-ft2-m2",
+   "kind": "normal",
+   "title": "square foot in m2",
+   "args": {
+    "value": 1,
+    "from": "ft2",
+    "to": "m2"
+   },
+   "expect": {
+    "data": {
+     "result": "0.09290304",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "n-in2-cm2",
+   "kind": "normal",
+   "title": "square inch in cm2",
+   "args": {
+    "value": 1,
+    "from": "in2",
+    "to": "cm2"
+   },
+   "expect": {
+    "data": {
+     "result": "6.4516",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-sq-ft-name",
+   "kind": "edge",
+   "title": "\"square feet\" to \"sq m\"",
+   "args": {
+    "value": 1000,
+    "from": "square feet",
+    "to": "sq m"
+   },
+   "expect": {
+    "data": {
+     "result": "92.90304"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-superscript",
+   "kind": "edge",
+   "title": "superscript m² and km²",
+   "args": {
+    "value": 2500000,
+    "from": "m²",
+    "to": "km²"
+   },
+   "expect": {
+    "data": {
+     "result": "2.5"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "1e-12 mm2 in mi2 (tiny result)",
+   "args": {
+    "value": 1e-12,
+    "from": "mm2",
+    "to": "mi2"
+   },
+   "expect": {
+    "data": {
+     "result": "3.86102158542e-25"
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "e-yd2",
+   "kind": "edge",
+   "title": "square yards to square metres",
+   "args": {
+    "value": 1,
+    "from": "yd2",
+    "to": "m2"
+   },
+   "expect": {
+    "data": {
+     "result": "0.83612736",
+     "exact": true
+    }
+   },
+   "source": "NIST SP 811 Appendix B exact definitions, Python fractions"
+  },
+  {
+   "id": "b-length",
+   "kind": "breaking",
+   "title": "a length is not an area",
+   "args": {
+    "value": 1,
+    "from": "m",
+    "to": "ft"
+   },
+   "expect": {
+    "error": "Unknown area unit"
+   }
+  },
+  {
+   "id": "b-mass",
+   "kind": "breaking",
+   "title": "kg is not an area",
+   "args": {
+    "value": 1,
+    "from": "kg",
+    "to": "g"
+   },
+   "expect": {
+    "error": "Unknown area unit"
+   }
+  }
+ ]
+}

@@ -1,0 +1,213 @@
+{
+ "tool": "bytes-converter",
+ "testedBy": "numbers time/units tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from the IEC 80000-13 prefix definitions with Python fractions. \"KB\" is read as the decimal kilobyte (1000 B), as the description lists kB; many people mean 1024 B by KB, which the tool does not mention.",
+ "cases": [
+  {
+   "id": "n-gib-mb",
+   "kind": "normal",
+   "title": "1 GiB in MB",
+   "args": {
+    "value": 1,
+    "from": "GiB",
+    "to": "MB"
+   },
+   "expect": {
+    "data": {
+     "result": "1073.741824",
+     "exact": true
+    }
+   },
+   "source": "IEC 80000-13 binary prefixes"
+  },
+  {
+   "id": "n-gbit-mib",
+   "kind": "normal",
+   "title": "1 Gbit in MiB",
+   "args": {
+    "value": 1,
+    "from": "Gbit",
+    "to": "MiB"
+   },
+   "expect": {
+    "data": {
+     "result": "119.209289551",
+     "exact": false
+    }
+   },
+   "source": "IEC 80000-13"
+  },
+  {
+   "id": "n-tb-gib",
+   "kind": "normal",
+   "title": "a \"1 TB\" disk in GiB",
+   "args": {
+    "value": 1,
+    "from": "TB",
+    "to": "GiB"
+   },
+   "expect": {
+    "data": {
+     "result": "931.322574615"
+    }
+   },
+   "source": "IEC 80000-13"
+  },
+  {
+   "id": "n-mb-kib",
+   "kind": "normal",
+   "title": "1 MB in KiB",
+   "args": {
+    "value": 1,
+    "from": "MB",
+    "to": "KiB"
+   },
+   "expect": {
+    "data": {
+     "result": "976.5625",
+     "exact": true
+    }
+   },
+   "source": "IEC 80000-13"
+  },
+  {
+   "id": "n-byte-bit",
+   "kind": "normal",
+   "title": "1 B is 8 bit",
+   "args": {
+    "value": 1,
+    "from": "B",
+    "to": "bit"
+   },
+   "expect": {
+    "data": {
+     "result": "8",
+     "exact": true
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "e-half-bit",
+   "kind": "edge",
+   "title": "half a bit",
+   "args": {
+    "value": 0.5,
+    "from": "bit",
+    "to": "B"
+   },
+   "expect": {
+    "data": {
+     "result": "0.0625",
+     "exact": true
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "e-kb-upper",
+   "kind": "edge",
+   "title": "\"KB\" read as decimal kilobyte",
+   "args": {
+    "value": 1,
+    "from": "KB",
+    "to": "B"
+   },
+   "expect": {
+    "data": {
+     "result": "1000"
+    }
+   },
+   "source": "SI kilo"
+  },
+  {
+   "id": "e-pib-pb",
+   "kind": "edge",
+   "title": "PiB to PB",
+   "args": {
+    "value": 1,
+    "from": "PiB",
+    "to": "PB"
+   },
+   "expect": {
+    "data": {
+     "result": "1.12589990684"
+    }
+   },
+   "source": "IEC 80000-13"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "zero bytes",
+   "args": {
+    "value": 0,
+    "from": "GB",
+    "to": "bit"
+   },
+   "expect": {
+    "data": {
+     "result": "0"
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "e-names",
+   "kind": "edge",
+   "title": "unit names",
+   "args": {
+    "value": 3,
+    "from": "mebibytes",
+    "to": "kilobits"
+   },
+   "expect": {
+    "data": {
+     "result": "25165.824"
+    }
+   },
+   "source": "IEC 80000-13"
+  },
+  {
+   "id": "b-ambiguous-b",
+   "kind": "breaking",
+   "title": "lower-case b is ambiguous between bit and byte",
+   "args": {
+    "value": 1,
+    "from": "b",
+    "to": "B"
+   },
+   "expect": {
+    "error": "ambiguous"
+   }
+  },
+  {
+   "id": "b-wrong-kind",
+   "kind": "breaking",
+   "title": "metres are not data",
+   "args": {
+    "value": 1,
+    "from": "m",
+    "to": "ft"
+   },
+   "expect": {
+    "error": "Unknown data unit"
+   }
+  },
+  {
+   "id": "b-digits",
+   "kind": "breaking",
+   "title": "digits 100",
+   "args": {
+    "value": 1,
+    "from": "B",
+    "to": "bit",
+    "digits": 100
+   },
+   "expect": {
+    "error": "digits must be a whole number"
+   }
+  }
+ ]
+}
