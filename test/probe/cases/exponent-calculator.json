@@ -1,0 +1,213 @@
+{
+ "tool": "exponent-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Open: a base of 2^53 or more (e-2-53-base) is treated as inexact and shown as 9007199254740000 (12 significant digits), though whole-number powers are promised exact; (2^53)^2 also falls back to floating point.",
+ "cases": [
+  {
+   "id": "n-2-64",
+   "kind": "normal",
+   "title": "2^64 is exact",
+   "args": {
+    "base": 2,
+    "exponent": 64
+   },
+   "expect": {
+    "data": {
+     "result": "18446744073709551616",
+     "exact": true
+    }
+   },
+   "source": "Python 2**64"
+  },
+  {
+   "id": "n-3-40",
+   "kind": "normal",
+   "title": "3^40 is exact",
+   "args": {
+    "base": 3,
+    "exponent": 40
+   },
+   "expect": {
+    "data": {
+     "result": "12157665459056928801",
+     "exact": true
+    }
+   },
+   "source": "Python 3**40"
+  },
+  {
+   "id": "n-cube-root",
+   "kind": "normal",
+   "title": "cube root of 27",
+   "args": {
+    "base": 27,
+    "exponent": 3,
+    "operation": "root"
+   },
+   "expect": {
+    "data": {
+     "result": 3,
+     "exact": true
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-sqrt2",
+   "kind": "normal",
+   "title": "2^0.5 is floating point",
+   "args": {
+    "base": 2,
+    "exponent": 0.5
+   },
+   "expect": {
+    "data": {
+     "result": 1.41421356237,
+     "exact": false
+    }
+   },
+   "source": "Python 2**0.5"
+  },
+  {
+   "id": "e-zero-zero",
+   "kind": "edge",
+   "title": "0^0",
+   "args": {
+    "base": 0,
+    "exponent": 0
+   },
+   "expect": {
+    "data": {
+     "result": 1
+    }
+   },
+   "source": "convention 0^0 = 1 (Python, IEEE pow)"
+  },
+  {
+   "id": "e-negative-base",
+   "kind": "edge",
+   "title": "(-2)^63 exactly",
+   "args": {
+    "base": -2,
+    "exponent": 63
+   },
+   "expect": {
+    "data": {
+     "result": "-9223372036854775808",
+     "exact": true
+    }
+   },
+   "source": "Python (-2)**63"
+  },
+  {
+   "id": "e-negative-root",
+   "kind": "edge",
+   "title": "cube root of -8",
+   "args": {
+    "base": -8,
+    "exponent": 3,
+    "operation": "root"
+   },
+   "expect": {
+    "data": {
+     "result": -2
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-negative-exponent",
+   "kind": "edge",
+   "title": "2^-2",
+   "args": {
+    "base": 2,
+    "exponent": -2
+   },
+   "expect": {
+    "data": {
+     "result": 0.25
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-2-53-base",
+   "kind": "edge",
+   "title": "2^53 to the first power is a whole-number power and must stay exact",
+   "args": {
+    "base": 9007199254740992,
+    "exponent": 1
+   },
+   "expect": {
+    "contains": [
+     "9007199254740992"
+    ]
+   },
+   "source": "hand: x^1 = x; 2^53 is exactly representable"
+  },
+  {
+   "id": "e-2-53-squared",
+   "kind": "edge",
+   "title": "(2^53)^2 exactly",
+   "args": {
+    "base": 9007199254740992,
+    "exponent": 2
+   },
+   "expect": {
+    "data": {
+     "result": "81129638414606681695789005144064"
+    }
+   },
+   "source": "Python 2**106"
+  },
+  {
+   "id": "b-zero-negative",
+   "kind": "breaking",
+   "title": "0 to a negative power",
+   "args": {
+    "base": 0,
+    "exponent": -1
+   },
+   "expect": {
+    "error": "negative power"
+   }
+  },
+  {
+   "id": "b-even-root-negative",
+   "kind": "breaking",
+   "title": "square root of a negative number",
+   "args": {
+    "base": -8,
+    "exponent": 2,
+    "operation": "root"
+   },
+   "expect": {
+    "error": "real root"
+   }
+  },
+  {
+   "id": "b-root-zero",
+   "kind": "breaking",
+   "title": "a zeroth root",
+   "args": {
+    "base": 16,
+    "exponent": 0,
+    "operation": "root"
+   },
+   "expect": {
+    "error": "must not be 0"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "2^1000000",
+   "args": {
+    "base": 2,
+    "exponent": 1000000
+   },
+   "outcome": "either"
+  }
+ ]
+}

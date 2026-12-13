@@ -1,0 +1,167 @@
+{
+ "tool": "prime-factorization",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from sympy.factorint, divisor_count and divisor_sigma. Low: the description promises to break any number up to 40 digits into primes, but a product of two 20-digit primes (e-hard-semiprime) is only reported as composite (honestly, complete: false).",
+ "cases": [
+  {
+   "id": "n-360",
+   "kind": "normal",
+   "title": "360",
+   "args": {
+    "n": "360"
+   },
+   "expect": {
+    "data": {
+     "factorisation": "2^3 × 3^2 × 5",
+     "divisorCount": 24,
+     "divisorSum": "1170",
+     "complete": true
+    }
+   },
+   "source": "sympy.factorint, divisor_count, divisor_sigma"
+  },
+  {
+   "id": "n-euler3",
+   "kind": "normal",
+   "title": "600851475143",
+   "args": {
+    "n": "600851475143"
+   },
+   "expect": {
+    "data": {
+     "factorisation": "71 × 839 × 1471 × 6857"
+    }
+   },
+   "source": "sympy.factorint"
+  },
+  {
+   "id": "n-fermat5",
+   "kind": "normal",
+   "title": "2^32 + 1",
+   "args": {
+    "n": "4294967297"
+   },
+   "expect": {
+    "data": {
+     "factorisation": "641 × 6700417"
+    }
+   },
+   "source": "sympy.factorint (Euler)"
+  },
+  {
+   "id": "n-40-digits",
+   "kind": "normal",
+   "title": "a 40-digit number",
+   "args": {
+    "n": "1234567890123456789012345678901234567890"
+   },
+   "expect": {
+    "data": {
+     "factorisation": "2 × 3^2 × 5 × 73 × 101 × 137 × 3541 × 3607 × 3803 × 27961 × 1676321 × 5964848081",
+     "divisorCount": 6144,
+     "complete": true
+    }
+   },
+   "source": "sympy.factorint, divisor_count"
+  },
+  {
+   "id": "e-two",
+   "kind": "edge",
+   "title": "the smallest input",
+   "args": {
+    "n": "2"
+   },
+   "expect": {
+    "data": {
+     "prime": true,
+     "divisorCount": 2
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "e-prime",
+   "kind": "edge",
+   "title": "a 10-digit prime",
+   "args": {
+    "n": "9999999967"
+   },
+   "expect": {
+    "data": {
+     "prime": true,
+     "factorisation": "9999999967"
+    }
+   },
+   "source": "sympy.isprime"
+  },
+  {
+   "id": "e-power",
+   "kind": "edge",
+   "title": "2^64",
+   "args": {
+    "n": "18446744073709551616"
+   },
+   "expect": {
+    "data": {
+     "factorisation": "2^64",
+     "divisorCount": 65,
+     "divisorSum": "36893488147419103231"
+    }
+   },
+   "source": "sympy; sigma(2^64) = 2^65 - 1"
+  },
+  {
+   "id": "e-hard-semiprime",
+   "kind": "edge",
+   "title": "two 20-digit primes: honestly reported as composite but not factored",
+   "args": {
+    "n": "100000000000000001980000000000000007497"
+   },
+   "expect": {
+    "data": {
+     "prime": false,
+     "complete": false
+    },
+    "contains": [
+     "composite"
+    ]
+   },
+   "source": "sympy: 10000000000000000051 × 10000000000000000147",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-one",
+   "kind": "breaking",
+   "title": "1",
+   "args": {
+    "n": "1"
+   },
+   "expect": {
+    "error": "2 or more"
+   }
+  },
+  {
+   "id": "b-41-digits",
+   "kind": "breaking",
+   "title": "41 digits",
+   "args": {
+    "n": "12345678901234567890123456789012345678901"
+   },
+   "expect": {
+    "error": "40 digits"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "-12",
+   "args": {
+    "n": "-12"
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  }
+ ]
+}

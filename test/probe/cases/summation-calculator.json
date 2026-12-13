@@ -1,0 +1,243 @@
+{
+ "tool": "summation-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python fractions sums. Open: past some tens of thousands of terms the sum switches to floating point and says \"the terms are not all exact fractions\", which is untrue for whole-number terms; Σ n^3 to 1,000,000 (e-million) comes out as 2.500005e+23 instead of 250000500000250000000000.",
+ "cases": [
+  {
+   "id": "n-squares",
+   "kind": "normal",
+   "title": "Σ n² for 1..10",
+   "args": {
+    "expression": "n^2",
+    "to": 10
+   },
+   "expect": {
+    "data": {
+     "sum": "385",
+     "terms": 10,
+     "exact": true
+    }
+   },
+   "source": "Python sum"
+  },
+  {
+   "id": "n-basel",
+   "kind": "normal",
+   "title": "Σ 1/k² for 1..5",
+   "args": {
+    "expression": "1/k^2",
+    "from": 1,
+    "to": 5
+   },
+   "expect": {
+    "data": {
+     "sum": "5269/3600",
+     "variable": "k"
+    }
+   },
+   "source": "Python Fraction sum"
+  },
+  {
+   "id": "n-geometric",
+   "kind": "normal",
+   "title": "Σ (1/2)^n for 0..10",
+   "args": {
+    "expression": "(1/2)^n",
+    "from": 0,
+    "to": 10
+   },
+   "expect": {
+    "data": {
+     "sum": "2047/1024",
+     "decimal": 1.9990234375
+    }
+   },
+   "source": "Python Fraction sum"
+  },
+  {
+   "id": "n-cubes",
+   "kind": "normal",
+   "title": "Σ n³ for 1..100",
+   "args": {
+    "expression": "n^3",
+    "from": 1,
+    "to": 100
+   },
+   "expect": {
+    "data": {
+     "sum": "25502500"
+    }
+   },
+   "source": "Python sum; (100·101/2)²"
+  },
+  {
+   "id": "n-harmonic",
+   "kind": "normal",
+   "title": "H₁₀",
+   "args": {
+    "expression": "1/n",
+    "from": 1,
+    "to": 10
+   },
+   "expect": {
+    "data": {
+     "sum": "7381/2520"
+    }
+   },
+   "source": "Python Fraction sum"
+  },
+  {
+   "id": "e-telescoping",
+   "kind": "edge",
+   "title": "Σ 1/(n(n+1)) for 1..99",
+   "args": {
+    "expression": "1/(n(n+1))",
+    "from": 1,
+    "to": 99
+   },
+   "expect": {
+    "data": {
+     "sum": "99/100"
+    }
+   },
+   "source": "telescoping: 1 - 1/100"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "Σ 2^n for 0..100 is exact beyond 2^53",
+   "args": {
+    "expression": "2^n",
+    "from": 0,
+    "to": 100
+   },
+   "expect": {
+    "data": {
+     "sum": "2535301200456458802993406410751"
+    }
+   },
+   "source": "2^101 - 1"
+  },
+  {
+   "id": "e-leibniz",
+   "kind": "edge",
+   "title": "alternating signs",
+   "args": {
+    "expression": "(-1)^n/(2n+1)",
+    "from": 0,
+    "to": 4
+   },
+   "expect": {
+    "data": {
+     "sum": "263/315"
+    }
+   },
+   "source": "Python Fraction sum"
+  },
+  {
+   "id": "e-one-term",
+   "kind": "edge",
+   "title": "from = to",
+   "args": {
+    "expression": "n",
+    "from": 3,
+    "to": 3
+   },
+   "expect": {
+    "data": {
+     "sum": "3",
+     "terms": 1
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-irrational",
+   "kind": "edge",
+   "title": "Σ √n in floating point",
+   "args": {
+    "expression": "sqrt(n)",
+    "from": 1,
+    "to": 4
+   },
+   "expect": {
+    "data": {
+     "decimal": 6.14626436994,
+     "exact": false
+    }
+   },
+   "source": "Python sum of math.sqrt"
+  },
+  {
+   "id": "e-million",
+   "kind": "edge",
+   "title": "a million whole-number terms stay exact",
+   "args": {
+    "expression": "n^3",
+    "from": 1,
+    "to": 1000000
+   },
+   "expect": {
+    "data": {
+     "sum": "250000500000250000000000",
+     "exact": true
+    }
+   },
+   "source": "Python sum(n**3); (n(n+1)/2)^2",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-div-zero",
+   "kind": "breaking",
+   "title": "1/n from 0",
+   "args": {
+    "expression": "1/n",
+    "from": 0,
+    "to": 3
+   },
+   "expect": {
+    "error": "Division by zero"
+   }
+  },
+  {
+   "id": "b-reversed",
+   "kind": "breaking",
+   "title": "to < from",
+   "args": {
+    "expression": "n",
+    "from": 5,
+    "to": 1
+   },
+   "expect": {
+    "error": "at least"
+   }
+  },
+  {
+   "id": "b-too-many",
+   "kind": "breaking",
+   "title": "2,000,000 terms",
+   "args": {
+    "expression": "n",
+    "from": 1,
+    "to": 2000000
+   },
+   "expect": {
+    "error": "1,000,000"
+   }
+  },
+  {
+   "id": "b-fraction-bound",
+   "kind": "breaking",
+   "title": "a non-integer bound",
+   "args": {
+    "expression": "n",
+    "from": 1.5,
+    "to": 3
+   },
+   "expect": {
+    "error": "whole numbers"
+   }
+  }
+ ]
+}

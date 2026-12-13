@@ -1,0 +1,224 @@
+{
+ "tool": "integral-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from sympy integrate. A path such as ../../../etc/passwd (b-path, fuzz F0172) is now refused cleanly; no open problems found.",
+ "cases": [
+  {
+   "id": "n-power",
+   "kind": "normal",
+   "title": "∫ x^2 dx",
+   "args": {
+    "expression": "x^2"
+   },
+   "expect": {
+    "data": {
+     "found": true,
+     "result": "(1/3)*x^3"
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "n-definite",
+   "kind": "normal",
+   "title": "∫₀³ x^2 dx = 9",
+   "args": {
+    "expression": "x^2",
+    "lower": "0",
+    "upper": "3"
+   },
+   "expect": {
+    "data": {
+     "result": "9",
+     "decimal": 9
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "n-sine",
+   "kind": "normal",
+   "title": "∫₀^π sin x dx = 2",
+   "args": {
+    "expression": "sin(x)",
+    "lower": "0",
+    "upper": "pi"
+   },
+   "expect": {
+    "data": {
+     "result": "2"
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "n-arctan",
+   "kind": "normal",
+   "title": "∫₀¹ 1/(1+x²) dx = π/4",
+   "args": {
+    "expression": "1/(1+x^2)",
+    "lower": "0",
+    "upper": "1"
+   },
+   "expect": {
+    "data": {
+     "result": "(1/4)*pi",
+     "decimal": 0.785398163397
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "n-by-parts",
+   "kind": "normal",
+   "title": "∫₀¹ x e^x dx = 1",
+   "args": {
+    "expression": "x*e^x",
+    "lower": "0",
+    "upper": "1"
+   },
+   "expect": {
+    "data": {
+     "decimal": 1
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "e-improper-inf",
+   "kind": "edge",
+   "title": "∫₁^∞ 1/x² dx = 1",
+   "args": {
+    "expression": "1/x^2",
+    "lower": "1",
+    "upper": "Infinity"
+   },
+   "expect": {
+    "data": {
+     "result": "1"
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "e-improper-zero",
+   "kind": "edge",
+   "title": "∫₀¹ ln x dx = -1",
+   "args": {
+    "expression": "ln(x)",
+    "lower": "0",
+    "upper": "1"
+   },
+   "expect": {
+    "data": {
+     "result": "-1"
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "e-reversed",
+   "kind": "edge",
+   "title": "reversed limits",
+   "args": {
+    "expression": "x",
+    "lower": "3",
+    "upper": "0"
+   },
+   "expect": {
+    "data": {
+     "result": "-9/2"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-gaussian",
+   "kind": "edge",
+   "title": "the Gaussian over the real line, numerically",
+   "args": {
+    "expression": "e^(-x^2)",
+    "lower": "-Infinity",
+    "upper": "Infinity"
+   },
+   "expect": {
+    "data": {
+     "decimal": 1.772453851
+    }
+   },
+   "source": "√π = 1.7724538509055159"
+  },
+  {
+   "id": "e-abs",
+   "kind": "edge",
+   "title": "∫₋₁² |x| dx = 5/2",
+   "args": {
+    "expression": "abs(x)",
+    "lower": "-1",
+    "upper": "2"
+   },
+   "expect": {
+    "data": {
+     "decimal": 2.5
+    }
+   },
+   "source": "hand: 1/2 + 2"
+  },
+  {
+   "id": "b-pole-odd",
+   "kind": "breaking",
+   "title": "∫₋₁¹ 1/x dx diverges",
+   "args": {
+    "expression": "1/x",
+    "lower": "-1",
+    "upper": "1"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-pole-even",
+   "kind": "breaking",
+   "title": "∫₋₁¹ 1/x² dx diverges (the naive antiderivative gives -2)",
+   "args": {
+    "expression": "1/x^2",
+    "lower": "-1",
+    "upper": "1"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-harmonic",
+   "kind": "breaking",
+   "title": "∫₁^∞ 1/x dx diverges",
+   "args": {
+    "expression": "1/x",
+    "lower": "1",
+    "upper": "infinity"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-one-limit",
+   "kind": "breaking",
+   "title": "only one limit",
+   "args": {
+    "expression": "x^2",
+    "lower": "0",
+    "upper": ""
+   },
+   "expect": {
+    "error": "both limits"
+   }
+  },
+  {
+   "id": "b-path",
+   "kind": "breaking",
+   "title": "a file path as the expression",
+   "args": {
+    "expression": "../../../etc/passwd"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

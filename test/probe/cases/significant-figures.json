@@ -1,0 +1,189 @@
+{
+ "tool": "significant-figures",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Hand-checked against the usual school rules. Open: rounding that carries into a new digit keeps one figure too many: 9.996 to 3 s.f. gives \"10.00\" (4 s.f.) and 0.09996 gives \"0.1000\", while roundedScientific is right (1.00 × 10^1).",
+ "cases": [
+  {
+   "id": "n-zeros",
+   "kind": "normal",
+   "title": "0.004050 has 4",
+   "args": {
+    "input": "0.004050"
+   },
+   "expect": {
+    "data": {
+     "figures": 4,
+     "decimals": 6,
+     "scientific": "4.050 × 10^-3"
+    }
+   },
+   "source": "sig-fig rules"
+  },
+  {
+   "id": "n-ambiguous",
+   "kind": "normal",
+   "title": "1200 is ambiguous",
+   "args": {
+    "input": "1200"
+   },
+   "expect": {
+    "data": {
+     "figures": 2,
+     "ambiguous": true
+    }
+   },
+   "source": "sig-fig rules"
+  },
+  {
+   "id": "n-e-notation",
+   "kind": "normal",
+   "title": "6.02e23 has 3",
+   "args": {
+    "input": "6.02e23"
+   },
+   "expect": {
+    "data": {
+     "figures": 3
+    }
+   },
+   "source": "sig-fig rules"
+  },
+  {
+   "id": "n-mixed-ops",
+   "kind": "normal",
+   "title": "2.50 × 3.1 + 4.0",
+   "args": {
+    "input": "2.50 * 3.1 + 4.0"
+   },
+   "expect": {
+    "data": {
+     "result": "11.8",
+     "unrounded": "11.75"
+    }
+   },
+   "source": "rules: product to 2 s.f., sum to 1 d.p."
+  },
+  {
+   "id": "n-round",
+   "kind": "normal",
+   "title": "12.345 to 3",
+   "args": {
+    "input": "12.345",
+    "round": 3
+   },
+   "expect": {
+    "data": {
+     "rounded": "12.3",
+     "roundedScientific": "1.23 × 10^1"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-round-carry",
+   "kind": "edge",
+   "title": "9.996 to 3 figures is 10.0 (three figures), not 10.00",
+   "args": {
+    "input": "9.996",
+    "round": 3
+   },
+   "expect": {
+    "data": {
+     "rounded": "10.0",
+     "roundedScientific": "1.00 × 10^1"
+    }
+   },
+   "source": "hand: 3 s.f. of 9.996 = 10.0"
+  },
+  {
+   "id": "e-round-carry-small",
+   "kind": "edge",
+   "title": "0.09996 to 3 figures is 0.100",
+   "args": {
+    "input": "0.09996",
+    "round": 3
+   },
+   "expect": {
+    "data": {
+     "rounded": "0.100"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-decimal-point",
+   "kind": "edge",
+   "title": "\"100.\" has 3",
+   "args": {
+    "input": "100."
+   },
+   "expect": {
+    "data": {
+     "figures": 3,
+     "ambiguous": false
+    }
+   },
+   "source": "sig-fig rules"
+  },
+  {
+   "id": "e-sum",
+   "kind": "edge",
+   "title": "1.2 + 3.45 rounds to 1 decimal",
+   "args": {
+    "input": "1.2 + 3.45"
+   },
+   "expect": {
+    "data": {
+     "result": "4.7",
+     "unrounded": "4.65"
+    }
+   },
+   "source": "rules (4.65 half-up)"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0",
+   "args": {
+    "input": "0"
+   },
+   "expect": {
+    "data": {
+     "figures": 1
+    }
+   },
+   "source": "convention"
+  },
+  {
+   "id": "b-div-zero",
+   "kind": "breaking",
+   "title": "1/0",
+   "args": {
+    "input": "1/0"
+   },
+   "expect": {
+    "error": "Division by zero"
+   }
+  },
+  {
+   "id": "b-word",
+   "kind": "breaking",
+   "title": "not a number",
+   "args": {
+    "input": "abc"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-round-limit",
+   "kind": "breaking",
+   "title": "round to 101",
+   "args": {
+    "input": "1.5",
+    "round": 101
+   },
+   "outcome": "refused"
+  }
+ ]
+}

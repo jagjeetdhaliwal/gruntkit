@@ -1,0 +1,199 @@
+{
+ "tool": "prime-checker",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from sympy.isprime and sympy.factorint.",
+ "cases": [
+  {
+   "id": "n-97",
+   "kind": "normal",
+   "title": "97 is prime",
+   "args": {
+    "input": "97"
+   },
+   "expect": {
+    "data": {
+     "n": 97,
+     "isPrime": true
+    }
+   },
+   "source": "sympy.isprime"
+  },
+  {
+   "id": "n-carmichael",
+   "kind": "normal",
+   "title": "the Carmichael number 561",
+   "args": {
+    "input": "561"
+   },
+   "expect": {
+    "data": {
+     "isPrime": false,
+     "smallestFactor": 3
+    }
+   },
+   "source": "sympy.factorint(561) = 3 × 11 × 17"
+  },
+  {
+   "id": "n-mersenne",
+   "kind": "normal",
+   "title": "2^61 - 1 is prime",
+   "args": {
+    "input": "2305843009213693951"
+   },
+   "expect": {
+    "data": {
+     "isPrime": true
+    }
+   },
+   "source": "sympy.isprime"
+  },
+  {
+   "id": "n-semiprime",
+   "kind": "normal",
+   "title": "(1e9+7)(1e9+9) is not prime",
+   "args": {
+    "input": "1000000016000000063"
+   },
+   "expect": {
+    "data": {
+     "isPrime": false
+    }
+   },
+   "source": "sympy.factorint"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0",
+   "args": {
+    "input": "0"
+   },
+   "expect": {
+    "data": {
+     "isPrime": false
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "e-one",
+   "kind": "edge",
+   "title": "1",
+   "args": {
+    "input": "1"
+   },
+   "expect": {
+    "data": {
+     "isPrime": false
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "e-two",
+   "kind": "edge",
+   "title": "2",
+   "args": {
+    "input": "2"
+   },
+   "expect": {
+    "data": {
+     "isPrime": true
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "-7",
+   "args": {
+    "input": "-7"
+   },
+   "expect": {
+    "data": {
+     "isPrime": false
+    }
+   },
+   "source": "primes are greater than 1"
+  },
+  {
+   "id": "e-pseudoprime",
+   "kind": "edge",
+   "title": "strong pseudoprime to bases 2, 3, 5 and 7",
+   "args": {
+    "input": "3215031751"
+   },
+   "expect": {
+    "data": {
+     "isPrime": false,
+     "smallestFactor": 151
+    }
+   },
+   "source": "sympy.factorint = 151 × 751 × 28351"
+  },
+  {
+   "id": "e-near-limit",
+   "kind": "edge",
+   "title": "just under the limit",
+   "args": {
+    "input": "3317044064679887385961979"
+   },
+   "expect": {
+    "data": {
+     "isPrime": false,
+     "smallestFactor": 17
+    }
+   },
+   "source": "sympy.factorint"
+  },
+  {
+   "id": "e-largest-64",
+   "kind": "edge",
+   "title": "the largest prime below 2^64",
+   "args": {
+    "input": "18446744073709551557"
+   },
+   "expect": {
+    "data": {
+     "isPrime": true
+    }
+   },
+   "source": "sympy.isprime"
+  },
+  {
+   "id": "b-limit",
+   "kind": "breaking",
+   "title": "the limit itself",
+   "args": {
+    "input": "3317044064679887385961981"
+   },
+   "expect": {
+    "error": "too large"
+   }
+  },
+  {
+   "id": "b-decimal",
+   "kind": "breaking",
+   "title": "7.0",
+   "args": {
+    "input": "7.0"
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-exponent",
+   "kind": "breaking",
+   "title": "1e9",
+   "args": {
+    "input": "1e9"
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  }
+ ]
+}

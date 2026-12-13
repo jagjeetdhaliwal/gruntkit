@@ -1,0 +1,174 @@
+{
+ "tool": "gcd-lcm",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python math.gcd and math.lcm.",
+ "cases": [
+  {
+   "id": "n-pair",
+   "kind": "normal",
+   "title": "gcd and lcm of 12 and 18",
+   "args": {
+    "input": "12 18"
+   },
+   "expect": {
+    "data": {
+     "gcd": 6,
+     "lcm": 36
+    }
+   },
+   "source": "Python math.gcd/lcm"
+  },
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "three numbers, commas",
+   "args": {
+    "input": "84, 126, 210"
+   },
+   "expect": {
+    "data": {
+     "gcd": 42,
+     "lcm": 1260
+    }
+   },
+   "source": "Python math.gcd/lcm"
+  },
+  {
+   "id": "n-four",
+   "kind": "normal",
+   "title": "four numbers on lines",
+   "args": {
+    "input": "4\n6\n8\n10"
+   },
+   "expect": {
+    "data": {
+     "gcd": 2,
+     "lcm": 120
+    }
+   },
+   "source": "Python math.lcm"
+  },
+  {
+   "id": "n-big",
+   "kind": "normal",
+   "title": "30-digit numbers",
+   "args": {
+    "input": "123456789012345678901234567890 987654321098765432109876543210"
+   },
+   "expect": {
+    "data": {
+     "gcd": "9000000000900000000090",
+     "lcm": "13548070124980948012498094801236261410"
+    }
+   },
+   "source": "Python math.gcd/lcm"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "gcd(0, 5) = 5, lcm = 0",
+   "args": {
+    "input": "0 5"
+   },
+   "expect": {
+    "data": {
+     "gcd": 5,
+     "lcm": 0
+    }
+   },
+   "source": "Python math.gcd/lcm"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "a negative number",
+   "args": {
+    "input": "-12 18"
+   },
+   "expect": {
+    "data": {
+     "gcd": 6,
+     "lcm": 36
+    }
+   },
+   "source": "Python math.gcd/lcm (non-negative results)"
+  },
+  {
+   "id": "e-mersenne",
+   "kind": "edge",
+   "title": "coprime Mersenne primes 2^89-1 and 2^61-1",
+   "args": {
+    "input": "618970019642690137449562111 2305843009213693951"
+   },
+   "expect": {
+    "data": {
+     "gcd": 1,
+     "lcm": "1427247692705959880439315947500961989719490561"
+    }
+   },
+   "source": "Python math.lcm"
+  },
+  {
+   "id": "e-both-zero",
+   "kind": "edge",
+   "title": "gcd(0, 0)",
+   "args": {
+    "input": "0 0"
+   },
+   "expect": {
+    "data": {
+     "gcd": 0,
+     "lcm": 0
+    }
+   },
+   "source": "Python math.gcd(0, 0) = 0, math.lcm(0, 0) = 0"
+  },
+  {
+   "id": "e-safe-boundary",
+   "kind": "edge",
+   "title": "numbers just past 2^53 stay exact",
+   "args": {
+    "input": "9007199254740993 3"
+   },
+   "expect": {
+    "data": {
+     "gcd": 3,
+     "lcm": "9007199254740993"
+    }
+   },
+   "source": "Python: 9007199254740993 = 3 × 3002399751580331"
+  },
+  {
+   "id": "b-decimal",
+   "kind": "breaking",
+   "title": "a decimal",
+   "args": {
+    "input": "1.5 3"
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-single",
+   "kind": "breaking",
+   "title": "only one number",
+   "args": {
+    "input": "7"
+   },
+   "expect": {
+    "error": "at least two"
+   }
+  },
+  {
+   "id": "b-word",
+   "kind": "breaking",
+   "title": "a word",
+   "args": {
+    "input": "12 abc"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

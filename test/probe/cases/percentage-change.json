@@ -1,0 +1,131 @@
+{
+ "tool": "percentage-change",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Hand-checked.",
+ "fuzzAccepted": {
+  "from:zero": "the refusal is clear (\"from\" must not be 0: percentage change from zero is undefined); the harness flags the word \"undefined\""
+ },
+ "cases": [
+  {
+   "id": "n-increase",
+   "kind": "normal",
+   "title": "50 to 75",
+   "args": {
+    "from": 50,
+    "to": 75
+   },
+   "expect": {
+    "data": {
+     "percentChange": 50,
+     "difference": 25,
+     "direction": "increase"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-decrease",
+   "kind": "normal",
+   "title": "40 to 30",
+   "args": {
+    "from": 40,
+    "to": 30
+   },
+   "expect": {
+    "data": {
+     "percentChange": -25,
+     "difference": -10,
+     "direction": "decrease"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-negative-start",
+   "kind": "normal",
+   "title": "-10 to -5 divides by |from|",
+   "args": {
+    "from": -10,
+    "to": -5
+   },
+   "expect": {
+    "data": {
+     "percentChange": 50,
+     "direction": "increase"
+    }
+   },
+   "source": "formula in the description"
+  },
+  {
+   "id": "e-no-change",
+   "kind": "edge",
+   "title": "no change",
+   "args": {
+    "from": 5,
+    "to": 5
+   },
+   "expect": {
+    "data": {
+     "percentChange": 0,
+     "direction": "no change"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-tenths",
+   "kind": "edge",
+   "title": "0.1 to 0.3 is exactly 200%",
+   "args": {
+    "from": 0.1,
+    "to": 0.3
+   },
+   "expect": {
+    "data": {
+     "percentChange": 200,
+     "difference": 0.2
+    },
+    "exact": true
+   },
+   "source": "hand (doubles give 199.99999999999997)"
+  },
+  {
+   "id": "e-cross-zero",
+   "kind": "edge",
+   "title": "-5 to 5",
+   "args": {
+    "from": -5,
+    "to": 5
+   },
+   "expect": {
+    "data": {
+     "percentChange": 200
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-from-zero",
+   "kind": "breaking",
+   "title": "from 0",
+   "args": {
+    "from": 0,
+    "to": 5
+   },
+   "expect": {
+    "error": "must not be 0"
+   }
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "text for a number",
+   "args": {
+    "from": "abc",
+    "to": 5
+   },
+   "outcome": "refused"
+  }
+ ]
+}

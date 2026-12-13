@@ -1,0 +1,144 @@
+{
+ "tool": "percent-error",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Open: a measurement beyond the double range (fuzz F0161, b-huge) gives \"Infinity%\" in the text or null in data; it should refuse or stay exact.",
+ "cases": [
+  {
+   "id": "n-gravity",
+   "kind": "normal",
+   "title": "g measured as 9.6",
+   "args": {
+    "measured": "9.6",
+    "accepted": "9.81"
+   },
+   "expect": {
+    "data": {
+     "percentError": 2.14067278287,
+     "signedPercent": -2.14067278287,
+     "absoluteError": 0.21
+    }
+   },
+   "source": "Python Fraction: 0.21/9.81*100 = 700/327"
+  },
+  {
+   "id": "n-above",
+   "kind": "normal",
+   "title": "52 against 50",
+   "args": {
+    "measured": "52",
+    "accepted": "50"
+   },
+   "expect": {
+    "data": {
+     "percentError": 4,
+     "signedPercent": 4,
+     "absoluteError": 2
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-negative-values",
+   "kind": "normal",
+   "title": "negative values use |accepted|",
+   "args": {
+    "measured": "-5",
+    "accepted": "-4"
+   },
+   "expect": {
+    "data": {
+     "percentError": 25,
+     "absoluteError": 1
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-tenths",
+   "kind": "edge",
+   "title": "0.3 against 0.1 is exactly 200%",
+   "args": {
+    "measured": "0.3",
+    "accepted": "0.1"
+   },
+   "expect": {
+    "data": {
+     "percentError": 200,
+     "absoluteError": 0.2
+    },
+    "exact": true,
+    "contains": [
+     "percent error: 200%"
+    ]
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-equal",
+   "kind": "edge",
+   "title": "a perfect measurement",
+   "args": {
+    "measured": "9.81",
+    "accepted": "9.81"
+   },
+   "expect": {
+    "data": {
+     "percentError": 0
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-zero-measured",
+   "kind": "edge",
+   "title": "measured 0",
+   "args": {
+    "measured": "0",
+    "accepted": "5"
+   },
+   "expect": {
+    "data": {
+     "percentError": 100
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-zero-accepted",
+   "kind": "breaking",
+   "title": "accepted 0",
+   "args": {
+    "measured": "10",
+    "accepted": "0"
+   },
+   "expect": {
+    "error": "must not be 0"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty measured value",
+   "args": {
+    "measured": "",
+    "accepted": "1"
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a measurement beyond a double gives no Infinity or null",
+   "args": {
+    "measured": "1e309",
+    "accepted": "9.81"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*(Infinity|NaN))"
+   }
+  }
+ ]
+}

@@ -1,0 +1,202 @@
+{
+ "tool": "long-division",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python divmod and Fraction; the 1/97 period from integer long division.",
+ "cases": [
+  {
+   "id": "n-remainder",
+   "kind": "normal",
+   "title": "1235 ÷ 4",
+   "args": {
+    "dividend": "1235",
+    "divisor": "4"
+   },
+   "expect": {
+    "data": {
+     "quotient": "308",
+     "remainder": "3",
+     "decimal": "308.75",
+     "terminates": true,
+     "fraction": "1235/4"
+    }
+   },
+   "source": "Python divmod(1235, 4)"
+  },
+  {
+   "id": "n-sevenths",
+   "kind": "normal",
+   "title": "1 ÷ 7 repeats",
+   "args": {
+    "dividend": "1",
+    "divisor": "7"
+   },
+   "expect": {
+    "data": {
+     "decimal": "0.(142857)",
+     "repeating": "142857",
+     "terminates": false
+    }
+   },
+   "source": "long division by hand"
+  },
+  {
+   "id": "n-decimals",
+   "kind": "normal",
+   "title": "12.5 ÷ 0.25",
+   "args": {
+    "dividend": "12.5",
+    "divisor": "0.25"
+   },
+   "expect": {
+    "data": {
+     "quotient": "50",
+     "remainder": "0",
+     "decimal": "50"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-22-7",
+   "kind": "normal",
+   "title": "22 ÷ 7",
+   "args": {
+    "dividend": "22",
+    "divisor": "7"
+   },
+   "expect": {
+    "data": {
+     "quotient": "3",
+     "remainder": "1",
+     "decimal": "3.(142857)",
+     "fraction": "22/7"
+    }
+   },
+   "source": "Python Fraction(22, 7)"
+  },
+  {
+   "id": "e-long-period",
+   "kind": "edge",
+   "title": "1 ÷ 97 has a 96-digit period",
+   "args": {
+    "dividend": "1",
+    "divisor": "97",
+    "decimalPlaces": 200
+   },
+   "expect": {
+    "data": {
+     "repeating": "010309278350515463917525773195876288659793814432989690721649484536082474226804123711340206185567"
+    }
+   },
+   "source": "Python: digits of 1/97 by integer long division"
+  },
+  {
+   "id": "e-short-limit",
+   "kind": "edge",
+   "title": "1 ÷ 97 with only 10 places stops without claiming a period",
+   "args": {
+    "dividend": "1",
+    "divisor": "97",
+    "decimalPlaces": 10
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0 ÷ 3",
+   "args": {
+    "dividend": "0",
+    "divisor": "3"
+   },
+   "expect": {
+    "data": {
+     "quotient": "0",
+     "remainder": "0",
+     "decimal": "0"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-mixed-period",
+   "kind": "edge",
+   "title": "1 ÷ 6 = 0.1(6)",
+   "args": {
+    "dividend": "1",
+    "divisor": "6"
+   },
+   "expect": {
+    "data": {
+     "decimal": "0.1(6)",
+     "repeating": "6"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "a 40-digit dividend",
+   "args": {
+    "dividend": "1234567890123456789012345678901234567890",
+    "divisor": "9"
+   },
+   "expect": {
+    "data": {
+     "quotient": "137174210013717421001371742100137174210",
+     "remainder": "0"
+    }
+   },
+   "source": "Python divmod"
+  },
+  {
+   "id": "b-zero-divisor",
+   "kind": "breaking",
+   "title": "divide by 0",
+   "args": {
+    "dividend": "5",
+    "divisor": "0"
+   },
+   "expect": {
+    "error": "must not be 0"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "a negative dividend",
+   "args": {
+    "dividend": "-7",
+    "divisor": "2"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-exponent",
+   "kind": "breaking",
+   "title": "exponent notation",
+   "args": {
+    "dividend": "1e5",
+    "divisor": "3"
+   },
+   "expect": {
+    "error": "written in digits"
+   }
+  },
+  {
+   "id": "b-too-long",
+   "kind": "breaking",
+   "title": "a 201-digit dividend",
+   "args": {
+    "dividend": {
+     "repeat": "9",
+     "times": 201
+    },
+    "divisor": "7"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,183 @@
+{
+ "tool": "unit-circle",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from sympy and Python math. Angles on an axis (0, 90, 180, 270) are left out: they rightly print \"undefined\" for tan, sec, csc or cot, which the harness flags.",
+ "cases": [
+  {
+   "id": "n-30",
+   "kind": "normal",
+   "title": "30°",
+   "args": {
+    "angle": "30"
+   },
+   "expect": {
+    "data": {
+     "degrees": 30,
+     "radiansInPi": "π/6",
+     "sin": 0.5,
+     "exact": {
+      "sin": "1/2",
+      "cos": "√3/2",
+      "tan": "√3/3",
+      "csc": "2",
+      "sec": "2√3/3",
+      "cot": "√3"
+     },
+     "quadrant": "I"
+    }
+   },
+   "source": "sympy sin/cos/tan(pi/6)"
+  },
+  {
+   "id": "n-3pi-4",
+   "kind": "normal",
+   "title": "3π/4",
+   "args": {
+    "angle": "3π/4"
+   },
+   "expect": {
+    "data": {
+     "degrees": 135,
+     "exact": {
+      "sin": "√2/2",
+      "cos": "-√2/2",
+      "tan": "-1"
+     },
+     "quadrant": "II",
+     "referenceAngle": 45
+    }
+   },
+   "source": "sympy"
+  },
+  {
+   "id": "n-300",
+   "kind": "normal",
+   "title": "300°",
+   "args": {
+    "angle": "300"
+   },
+   "expect": {
+    "data": {
+     "exact": {
+      "sin": "-√3/2",
+      "cos": "1/2",
+      "tan": "-√3"
+     },
+     "quadrant": "IV",
+     "referenceAngle": 60
+    }
+   },
+   "source": "sympy sin/cos/tan(5π/3)"
+  },
+  {
+   "id": "n-radians",
+   "kind": "normal",
+   "title": "1.2 rad",
+   "args": {
+    "angle": "1.2",
+    "unit": "rad"
+   },
+   "expect": {
+    "data": {
+     "sin": 0.932039085967,
+     "cos": 0.362357754477,
+     "tan": 2.57215162213,
+     "degrees": 68.7549354157
+    }
+   },
+   "source": "Python math.sin/cos/tan/degrees"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "-45°",
+   "args": {
+    "angle": "-45"
+   },
+   "expect": {
+    "data": {
+     "quadrant": "IV",
+     "coterminal": 315,
+     "exact": {
+      "sin": "-√2/2"
+     }
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-over-360",
+   "kind": "edge",
+   "title": "405°",
+   "args": {
+    "angle": "405"
+   },
+   "expect": {
+    "data": {
+     "coterminal": 45,
+     "quadrant": "I",
+     "exact": {
+      "tan": "1"
+     }
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-15",
+   "kind": "edge",
+   "title": "15° with nested surds",
+   "args": {
+    "angle": "15"
+   },
+   "expect": {
+    "data": {
+     "exact": {
+      "sin": "(√6 - √2)/4",
+      "cos": "(√6 + √2)/4",
+      "tan": "2 - √3",
+      "cot": "2 + √3"
+     }
+    }
+   },
+   "source": "sympy: cot(π/12) = 2 + √3"
+  },
+  {
+   "id": "e-pi-text",
+   "kind": "edge",
+   "title": "\"pi/6\" in words",
+   "args": {
+    "angle": "pi/6"
+   },
+   "expect": {
+    "data": {
+     "degrees": 30
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-word",
+   "kind": "breaking",
+   "title": "not an angle",
+   "args": {
+    "angle": "abc"
+   },
+   "expect": {
+    "error": "must be a number"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1e300 degrees",
+   "args": {
+    "angle": "1e300"
+   },
+   "expect": {
+    "error": "too large"
+   }
+  }
+ ]
+}

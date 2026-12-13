@@ -1,0 +1,206 @@
+{
+ "tool": "sequence-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python fractions.",
+ "cases": [
+  {
+   "id": "n-arithmetic",
+   "kind": "normal",
+   "title": "3, 7, 11",
+   "args": {
+    "terms": "3, 7, 11",
+    "n": 10
+   },
+   "expect": {
+    "data": {
+     "type": "arithmetic",
+     "step": "4",
+     "nthTerm": "39",
+     "sum": "210"
+    }
+   },
+   "source": "a + (n-1)d; n(a1+an)/2"
+  },
+  {
+   "id": "n-geometric",
+   "kind": "normal",
+   "title": "2, 6, 18",
+   "args": {
+    "terms": "2, 6, 18",
+    "n": 5
+   },
+   "expect": {
+    "data": {
+     "type": "geometric",
+     "step": "3",
+     "nthTerm": "162",
+     "sum": "242"
+    }
+   },
+   "source": "a r^(n-1); a(r^n - 1)/(r - 1)"
+  },
+  {
+   "id": "n-halves",
+   "kind": "normal",
+   "title": "1, 1/2, 1/4 with its sum to infinity",
+   "args": {
+    "terms": "1, 1/2, 1/4",
+    "n": 10
+   },
+   "expect": {
+    "data": {
+     "nthTerm": "1/512",
+     "sum": "1023/512",
+     "sumToInfinity": "2"
+    }
+   },
+   "source": "Python Fraction"
+  },
+  {
+   "id": "n-first-step",
+   "kind": "normal",
+   "title": "first and step instead of terms",
+   "args": {
+    "first": "5",
+    "step": "-2",
+    "type": "arithmetic",
+    "n": 100
+   },
+   "expect": {
+    "data": {
+     "nthTerm": "-193",
+     "sum": "-9400"
+    }
+   },
+   "source": "Python sum(5 - 2k for k in range(100))"
+  },
+  {
+   "id": "e-tenths",
+   "kind": "edge",
+   "title": "decimal terms stay exact",
+   "args": {
+    "terms": "0.1, 0.2, 0.3",
+    "n": 10
+   },
+   "expect": {
+    "data": {
+     "step": "1/10",
+     "nthTerm": "1",
+     "sum": "11/2"
+    }
+   },
+   "source": "Python Fraction"
+  },
+  {
+   "id": "e-ratio-one",
+   "kind": "edge",
+   "title": "a geometric ratio of 1",
+   "args": {
+    "first": "2",
+    "step": "1",
+    "type": "geometric",
+    "n": 7
+   },
+   "expect": {
+    "data": {
+     "sum": "14"
+    }
+   },
+   "source": "n × a"
+  },
+  {
+   "id": "e-ratio-minus-one",
+   "kind": "edge",
+   "title": "a ratio of -1",
+   "args": {
+    "first": "1",
+    "step": "-1",
+    "type": "geometric",
+    "n": 5
+   },
+   "expect": {
+    "data": {
+     "nthTerm": "1",
+     "sum": "1"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-zeros",
+   "kind": "edge",
+   "title": "all zeros",
+   "args": {
+    "terms": "0, 0, 0"
+   },
+   "expect": {
+    "data": {
+     "nthTerm": "0",
+     "sum": "0"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-ratio-zero",
+   "kind": "edge",
+   "title": "3, 0, 0 is geometric with ratio 0",
+   "args": {
+    "terms": "3, 0, 0",
+    "n": 4
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-big-n",
+   "kind": "edge",
+   "title": "term 100000 of 2 × 3^(n-1) is exact",
+   "args": {
+    "first": "2",
+    "step": "3",
+    "type": "geometric",
+    "n": 100000
+   },
+   "expect": {
+    "data": {
+     "type": "geometric"
+    },
+    "contains": [
+     "term 100000"
+    ]
+   },
+   "source": "exact BigInt",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-no-pattern",
+   "kind": "breaking",
+   "title": "neither arithmetic nor geometric",
+   "args": {
+    "terms": "1, 2, 4, 7"
+   },
+   "expect": {
+    "error": "neither"
+   }
+  },
+  {
+   "id": "b-one-term",
+   "kind": "breaking",
+   "title": "one term",
+   "args": {
+    "terms": "5"
+   },
+   "expect": {
+    "error": "at least two"
+   }
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "no terms, no first term",
+   "args": {},
+   "outcome": "refused"
+  }
+ ]
+}

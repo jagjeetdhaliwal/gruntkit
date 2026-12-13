@@ -1,0 +1,220 @@
+{
+ "tool": "triangle-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python math (law of sines and cosines). Open: (1) SSA where b sin A equals a exactly (e-ssa-right: 4, 8, 30°) gives two triangles with B = 89.9999991462° and 90.0000008538° instead of one right triangle; (2) sides 0.1, 0.2, 0.3 (e-tenths-degenerate) are solved as a flat triangle with area 0 and circumradius null, though 1, 2, 3 is refused; (3) a needle triangle 1e-10, 1, 1 (e-needle) is classed \"isosceles, right\" with A = 0 and area 0 (law-of-cosines cancellation).",
+ "cases": [
+  {
+   "id": "n-sss",
+   "kind": "normal",
+   "title": "three sides 3, 4, 5",
+   "args": {
+    "a": 3,
+    "b": 4,
+    "c": 5
+   },
+   "expect": {
+    "data": {
+     "case": "SSS",
+     "A": 36.8698976458,
+     "B": 53.1301023542,
+     "C": 90,
+     "area": 6,
+     "inradius": 1,
+     "circumradius": 2.5,
+     "type": "scalene, right"
+    }
+   },
+   "source": "Python math.acos"
+  },
+  {
+   "id": "n-sas",
+   "kind": "normal",
+   "title": "SAS 7, 10, 60°",
+   "args": {
+    "a": 7,
+    "b": 10,
+    "C": 60
+   },
+   "expect": {
+    "data": {
+     "case": "SAS",
+     "c": 8.88819441732,
+     "area": 30.3108891325
+    }
+   },
+   "source": "Python: √79; ½ab sin C"
+  },
+  {
+   "id": "n-asa",
+   "kind": "normal",
+   "title": "ASA 40°, 60°, c 10",
+   "args": {
+    "A": 40,
+    "B": 60,
+    "c": 10
+   },
+   "expect": {
+    "data": {
+     "C": 80,
+     "a": 6.52703644666,
+     "b": 8.79385241572
+    }
+   },
+   "source": "Python law of sines"
+  },
+  {
+   "id": "n-equilateral",
+   "kind": "normal",
+   "title": "an equilateral triangle",
+   "args": {
+    "a": 1,
+    "b": 1,
+    "c": 1
+   },
+   "expect": {
+    "data": {
+     "A": 60,
+     "B": 60,
+     "C": 60,
+     "area": 0.433012701892,
+     "type": "equilateral, acute"
+    }
+   },
+   "source": "√3/4"
+  },
+  {
+   "id": "e-ambiguous",
+   "kind": "edge",
+   "title": "the ambiguous case gives two triangles",
+   "args": {
+    "a": 6,
+    "b": 8,
+    "A": 35
+   },
+   "expect": {
+    "data": {
+     "case": "SSA",
+     "count": 2
+    }
+   },
+   "source": "b sin A = 4.59 < a = 6 < b = 8"
+  },
+  {
+   "id": "e-ssa-right",
+   "kind": "edge",
+   "title": "SSA with b sin A = a exactly has one right triangle",
+   "args": {
+    "a": 4,
+    "b": 8,
+    "A": 30
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "B": 90,
+     "C": 60,
+     "c": 6.92820323028
+    }
+   },
+   "source": "8 sin 30° = 4 = a, so B = 90° and c = 4√3"
+  },
+  {
+   "id": "e-tenths-degenerate",
+   "kind": "edge",
+   "title": "sides 0.1, 0.2, 0.3 make no triangle",
+   "args": {
+    "a": 0.1,
+    "b": 0.2,
+    "c": 0.3
+   },
+   "expect": {
+    "error": "triangle inequality"
+   },
+   "source": "0.1 + 0.2 = 0.3 exactly"
+  },
+  {
+   "id": "e-needle",
+   "kind": "edge",
+   "title": "a very thin isosceles triangle is not a right triangle",
+   "args": {
+    "a": 1e-10,
+    "b": 1,
+    "c": 1
+   },
+   "expect": {
+    "data": {
+     "A": 5.72957795131e-09,
+     "B": 89.9999999971
+    }
+   },
+   "source": "Python: A = 2 asin(0.5e-10) in degrees; B = C = 90 - A/2"
+  },
+  {
+   "id": "b-degenerate",
+   "kind": "breaking",
+   "title": "sides 1, 2, 3",
+   "args": {
+    "a": 1,
+    "b": 2,
+    "c": 3
+   },
+   "expect": {
+    "error": "triangle inequality"
+   }
+  },
+  {
+   "id": "b-angles-only",
+   "kind": "breaking",
+   "title": "three angles",
+   "args": {
+    "A": 60,
+    "B": 60,
+    "C": 60
+   },
+   "expect": {
+    "error": "at least one side"
+   }
+  },
+  {
+   "id": "b-angle-sum",
+   "kind": "breaking",
+   "title": "two right angles",
+   "args": {
+    "A": 90,
+    "B": 90,
+    "c": 1
+   },
+   "expect": {
+    "error": "180°"
+   }
+  },
+  {
+   "id": "b-four",
+   "kind": "breaking",
+   "title": "four values",
+   "args": {
+    "a": 3,
+    "b": 4,
+    "c": 5,
+    "A": 30
+   },
+   "expect": {
+    "error": "exactly three"
+   }
+  },
+  {
+   "id": "b-no-solution",
+   "kind": "breaking",
+   "title": "SSA with sin B > 1",
+   "args": {
+    "a": 3,
+    "b": 8,
+    "A": 30
+   },
+   "expect": {
+    "error": "no triangle"
+   }
+  }
+ ]
+}

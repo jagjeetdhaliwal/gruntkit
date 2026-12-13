@@ -1,0 +1,156 @@
+{
+ "tool": "logarithm-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python math.log, rounded to the 12 significant digits the tool shows.",
+ "cases": [
+  {
+   "id": "n-log10",
+   "kind": "normal",
+   "title": "log10 1000 is exactly 3",
+   "args": {
+    "value": 1000,
+    "base": 10
+   },
+   "expect": {
+    "data": {
+     "result": 3,
+     "log10": 3
+    },
+    "contains": [
+     "result: 3\n"
+    ]
+   },
+   "source": "hand (Python math.log(1000, 10) gives 2.9999999999999996)"
+  },
+  {
+   "id": "n-log2",
+   "kind": "normal",
+   "title": "log2 8",
+   "args": {
+    "value": 8,
+    "base": 2
+   },
+   "expect": {
+    "data": {
+     "result": 3,
+     "log2": 3,
+     "ln": 2.07944154168
+    }
+   },
+   "source": "Python math.log"
+  },
+  {
+   "id": "n-base3",
+   "kind": "normal",
+   "title": "log base 3 of 100",
+   "args": {
+    "value": 100,
+    "base": 3
+   },
+   "expect": {
+    "data": {
+     "result": 4.19180654858
+    }
+   },
+   "source": "Python math.log(100)/math.log(3) = 4.19180654857877"
+  },
+  {
+   "id": "n-ln2",
+   "kind": "normal",
+   "title": "natural log of 2",
+   "args": {
+    "value": 2,
+    "base": 2.718281828459045
+   },
+   "expect": {
+    "data": {
+     "ln": 0.69314718056,
+     "log10": 0.301029995664
+    }
+   },
+   "source": "Python math.log(2), math.log10(2)"
+  },
+  {
+   "id": "e-one",
+   "kind": "edge",
+   "title": "log of 1 in a base below 1",
+   "args": {
+    "value": 1,
+    "base": 0.5
+   },
+   "expect": {
+    "data": {
+     "result": 0
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "1e-300",
+   "args": {
+    "value": 1e-300,
+    "base": 10
+   },
+   "expect": {
+    "data": {
+     "result": -300
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-fractional-base",
+   "kind": "edge",
+   "title": "log base 0.5 of 0.25",
+   "args": {
+    "value": 0.25,
+    "base": 0.5
+   },
+   "expect": {
+    "data": {
+     "result": 2
+    }
+   },
+   "source": "hand: 0.5^2 = 0.25"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "log of 0",
+   "args": {
+    "value": 0,
+    "base": 10
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-base-one",
+   "kind": "breaking",
+   "title": "base 1",
+   "args": {
+    "value": 5,
+    "base": 1
+   },
+   "expect": {
+    "error": "not equal to 1"
+   }
+  },
+  {
+   "id": "b-negative-base",
+   "kind": "breaking",
+   "title": "a negative base",
+   "args": {
+    "value": 5,
+    "base": -2
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  }
+ ]
+}

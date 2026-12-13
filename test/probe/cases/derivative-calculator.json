@@ -1,0 +1,213 @@
+{
+ "tool": "derivative-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected derivatives from sympy. Open: (1) |x| at 0 (e-abs-at-zero) is answered as 0 (sign(0)) although the derivative does not exist there; (2) tan x at π/2 (b-tan-pole) escapes as a plain Error \"sec is undefined for odd multiples of pi/2!\" (a crash). A path such as ../../../etc/passwd (b-path, fuzz F0171/F0173) is now refused cleanly.",
+ "cases": [
+  {
+   "id": "n-product",
+   "kind": "normal",
+   "title": "x^3 sin x at π/2",
+   "args": {
+    "expression": "x^3*sin(x)",
+    "at": "pi/2"
+   },
+   "expect": {
+    "data": {
+     "order": 1,
+     "decimal": 7.40220330082
+    },
+    "contains": [
+     "3*x^2*sin(x)",
+     "x^3*cos(x)"
+    ]
+   },
+   "source": "sympy 1.14: 3x²sin x + x³cos x; at π/2 = 3π²/4 = 7.4022033008170185"
+  },
+  {
+   "id": "n-ln",
+   "kind": "normal",
+   "title": "d/dx ln x at 2",
+   "args": {
+    "expression": "ln(x)",
+    "at": "2"
+   },
+   "expect": {
+    "data": {
+     "value": "1/2",
+     "decimal": 0.5
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "n-third-order",
+   "kind": "normal",
+   "title": "third derivative of e^(2x)",
+   "args": {
+    "expression": "e^(2x)",
+    "order": 3
+   },
+   "expect": {
+    "contains": [
+     "8*e^(2*x)"
+    ]
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "n-sin",
+   "kind": "normal",
+   "title": "sin x at π/4",
+   "args": {
+    "expression": "sin(x)",
+    "at": "pi/4"
+   },
+   "expect": {
+    "data": {
+     "result": "cos(x)",
+     "decimal": 0.707106781187
+    }
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "n-x-to-x",
+   "kind": "normal",
+   "title": "x^x at 1",
+   "args": {
+    "expression": "x^x",
+    "at": "1"
+   },
+   "expect": {
+    "data": {
+     "decimal": 1
+    }
+   },
+   "source": "sympy 1.14: x^x(1 + ln x)"
+  },
+  {
+   "id": "e-constant",
+   "kind": "edge",
+   "title": "a constant",
+   "args": {
+    "expression": "5"
+   },
+   "expect": {
+    "data": {
+     "result": "0"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-tenth-order",
+   "kind": "edge",
+   "title": "tenth derivative of x^10",
+   "args": {
+    "expression": "x^10",
+    "order": 10
+   },
+   "expect": {
+    "data": {
+     "result": "3628800"
+    }
+   },
+   "source": "10!"
+  },
+  {
+   "id": "e-other-letters",
+   "kind": "edge",
+   "title": "other letters are constants",
+   "args": {
+    "expression": "a*x^2 + b",
+    "order": 2
+   },
+   "expect": {
+    "contains": [
+     "2*a"
+    ]
+   },
+   "source": "sympy 1.14"
+  },
+  {
+   "id": "e-other-variable",
+   "kind": "edge",
+   "title": "differentiate in t",
+   "args": {
+    "expression": "t^2 + x",
+    "variable": "t",
+    "at": "3"
+   },
+   "expect": {
+    "data": {
+     "decimal": 6
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-abs-at-zero",
+   "kind": "edge",
+   "title": "|x| has no derivative at 0",
+   "args": {
+    "expression": "abs(x)",
+    "at": "0"
+   },
+   "outcome": "refused",
+   "source": "|x| is not differentiable at 0 (left slope -1, right slope 1)"
+  },
+  {
+   "id": "e-pole",
+   "kind": "edge",
+   "title": "1/x at 0",
+   "args": {
+    "expression": "1/x",
+    "at": "0"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-tan-pole",
+   "kind": "breaking",
+   "title": "tan x at π/2",
+   "args": {
+    "expression": "tan(x)",
+    "at": "pi/2"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-order",
+   "kind": "breaking",
+   "title": "order 11",
+   "args": {
+    "expression": "x^2",
+    "order": 11
+   },
+   "expect": {
+    "error": "order"
+   }
+  },
+  {
+   "id": "b-malformed",
+   "kind": "breaking",
+   "title": "a dangling operator",
+   "args": {
+    "expression": "x^2 +"
+   },
+   "expect": {
+    "error": "well-formed"
+   }
+  },
+  {
+   "id": "b-path",
+   "kind": "breaking",
+   "title": "a file path as the expression",
+   "args": {
+    "expression": "../../../etc/passwd"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

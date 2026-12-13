@@ -1,0 +1,234 @@
+{
+ "tool": "binary-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python int, bin, oct and hex.",
+ "cases": [
+  {
+   "id": "n-add",
+   "kind": "normal",
+   "title": "binary addition",
+   "args": {
+    "a": "1011",
+    "b": "110",
+    "operation": "add"
+   },
+   "expect": {
+    "data": {
+     "result": "10001",
+     "decimal": "17",
+     "hex": "11",
+     "octal": "21"
+    }
+   },
+   "source": "Python bin(0b1011 + 0b110)"
+  },
+  {
+   "id": "n-multiply",
+   "kind": "normal",
+   "title": "binary multiplication",
+   "args": {
+    "a": "1101",
+    "b": "101",
+    "operation": "multiply"
+   },
+   "expect": {
+    "data": {
+     "result": "1000001",
+     "decimal": "65"
+    }
+   },
+   "source": "Python bin(13 * 5)"
+  },
+  {
+   "id": "n-xor-hex",
+   "kind": "normal",
+   "title": "hex XOR",
+   "args": {
+    "a": "DEADBEEF",
+    "b": "FFFFFFFF",
+    "operation": "xor",
+    "base": "16"
+   },
+   "expect": {
+    "data": {
+     "result": "21524110"
+    }
+   },
+   "source": "Python hex(0xDEADBEEF ^ 0xFFFFFFFF)"
+  },
+  {
+   "id": "n-octal",
+   "kind": "normal",
+   "title": "octal 777 + 1",
+   "args": {
+    "a": "777",
+    "b": "1",
+    "operation": "add",
+    "base": "8"
+   },
+   "expect": {
+    "data": {
+     "result": "1000",
+     "decimal": "512"
+    }
+   },
+   "source": "Python oct(0o777 + 1)"
+  },
+  {
+   "id": "n-divide",
+   "kind": "normal",
+   "title": "division with remainder",
+   "args": {
+    "a": "1101",
+    "b": "10",
+    "operation": "divide"
+   },
+   "expect": {
+    "data": {
+     "result": "110",
+     "remainder": "1"
+    }
+   },
+   "source": "Python divmod(13, 2)"
+  },
+  {
+   "id": "e-64-bit-carry",
+   "kind": "edge",
+   "title": "64 ones plus one carries past 2^64 exactly",
+   "args": {
+    "a": "1111111111111111111111111111111111111111111111111111111111111111",
+    "b": "1",
+    "operation": "add"
+   },
+   "expect": {
+    "data": {
+     "decimal": "18446744073709551616",
+     "hex": "10000000000000000"
+    }
+   },
+   "source": "Python 2**64"
+  },
+  {
+   "id": "e-not",
+   "kind": "edge",
+   "title": "NOT 0 in 8 bits",
+   "args": {
+    "a": "0",
+    "operation": "not",
+    "bits": 8
+   },
+   "expect": {
+    "data": {
+     "result": "11111111",
+     "decimal": "255"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-shift-left",
+   "kind": "edge",
+   "title": "shift left 3",
+   "args": {
+    "a": "1011",
+    "b": "3",
+    "operation": "shift-left"
+   },
+   "expect": {
+    "data": {
+     "result": "1011000",
+     "decimal": "88"
+    }
+   },
+   "source": "Python 0b1011 << 3"
+  },
+  {
+   "id": "e-shift-right",
+   "kind": "edge",
+   "title": "shift right 2",
+   "args": {
+    "a": "101100",
+    "b": "2",
+    "operation": "shift-right"
+   },
+   "expect": {
+    "data": {
+     "result": "1011",
+     "decimal": "11"
+    }
+   },
+   "source": "Python 0b101100 >> 2"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "subtraction below zero",
+   "args": {
+    "a": "11",
+    "b": "101",
+    "operation": "subtract"
+   },
+   "expect": {
+    "data": {
+     "decimal": "-2"
+    }
+   },
+   "source": "hand: 3 - 5 = -2"
+  },
+  {
+   "id": "e-prefix",
+   "kind": "edge",
+   "title": "a 0x prefix overrides the base",
+   "args": {
+    "a": "0xff",
+    "b": "1",
+    "operation": "add",
+    "base": "2"
+   },
+   "expect": {
+    "data": {
+     "decimal": "256"
+    }
+   },
+   "source": "hand: 255 + 1"
+  },
+  {
+   "id": "b-div-zero",
+   "kind": "breaking",
+   "title": "division by zero",
+   "args": {
+    "a": "101",
+    "b": "0",
+    "operation": "divide"
+   },
+   "expect": {
+    "error": "Division by zero"
+   }
+  },
+  {
+   "id": "b-bad-digit",
+   "kind": "breaking",
+   "title": "a 2 in a binary number",
+   "args": {
+    "a": "102",
+    "b": "1",
+    "operation": "add"
+   },
+   "expect": {
+    "error": "not a binary number"
+   }
+  },
+  {
+   "id": "b-too-many-bits",
+   "kind": "breaking",
+   "title": "NOT over 4096 bits",
+   "args": {
+    "a": "1",
+    "operation": "not",
+    "bits": 5000
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,174 @@
+{
+ "tool": "quadratic-solver",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected roots from numpy.roots, each substituted back.",
+ "cases": [
+  {
+   "id": "n-whole",
+   "kind": "normal",
+   "title": "x^2 - 5x + 6",
+   "args": {
+    "a": 1,
+    "b": -5,
+    "c": 6
+   },
+   "expect": {
+    "data": {
+     "roots": [
+      2,
+      3
+     ],
+     "discriminant": 1,
+     "vertex": {
+      "x": 2.5,
+      "y": -0.25
+     }
+    }
+   },
+   "source": "numpy.roots; substituted back"
+  },
+  {
+   "id": "n-leading-2",
+   "kind": "normal",
+   "title": "2x^2 - 4x - 6",
+   "args": {
+    "a": 2,
+    "b": -4,
+    "c": -6
+   },
+   "expect": {
+    "data": {
+     "roots": [
+      -1,
+      3
+     ],
+     "discriminant": 64
+    }
+   },
+   "source": "numpy.roots"
+  },
+  {
+   "id": "n-complex",
+   "kind": "normal",
+   "title": "x^2 + 2x + 5",
+   "args": {
+    "a": 1,
+    "b": 2,
+    "c": 5
+   },
+   "expect": {
+    "data": {
+     "roots": [
+      "-1 - 2i",
+      "-1 + 2i"
+     ],
+     "discriminant": -16,
+     "real": -1,
+     "imaginary": 2
+    }
+   },
+   "source": "numpy.roots: -1 ± 2j"
+  },
+  {
+   "id": "e-repeated",
+   "kind": "edge",
+   "title": "a repeated root",
+   "args": {
+    "a": 1,
+    "b": -2,
+    "c": 1
+   },
+   "expect": {
+    "data": {
+     "roots": [
+      1
+     ],
+     "discriminant": 0
+    }
+   },
+   "source": "(x - 1)^2"
+  },
+  {
+   "id": "e-cancellation",
+   "kind": "edge",
+   "title": "b much larger than a and c: the small root keeps its digits",
+   "args": {
+    "a": 1,
+    "b": 100000000.0,
+    "c": 1
+   },
+   "expect": {
+    "data": {
+     "roots": [
+      -100000000,
+      -1e-08
+     ]
+    },
+    "exact": true
+   },
+   "source": "numpy.roots; the naive formula gives -7.45e-9"
+  },
+  {
+   "id": "e-zero-root",
+   "kind": "edge",
+   "title": "2x^2 = 0",
+   "args": {
+    "a": 2,
+    "b": 0,
+    "c": 0
+   },
+   "expect": {
+    "data": {
+     "roots": [
+      0
+     ]
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-irrational",
+   "kind": "edge",
+   "title": "x^2 - 2",
+   "args": {
+    "a": 1,
+    "b": 0,
+    "c": -2
+   },
+   "expect": {
+    "data": {
+     "roots": [
+      -1.41421356237,
+      1.41421356237
+     ]
+    }
+   },
+   "source": "±√2"
+  },
+  {
+   "id": "b-linear",
+   "kind": "breaking",
+   "title": "a = 0",
+   "args": {
+    "a": 0,
+    "b": 2,
+    "c": 1
+   },
+   "expect": {
+    "error": "must not be 0"
+   }
+  },
+  {
+   "id": "b-tiny-a",
+   "kind": "breaking",
+   "title": "a = 1e-300",
+   "args": {
+    "a": 1e-300,
+    "b": 1,
+    "c": 1
+   },
+   "outcome": "either"
+  }
+ ]
+}

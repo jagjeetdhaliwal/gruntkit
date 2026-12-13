@@ -1,0 +1,195 @@
+{
+ "tool": "square-root-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from sympy (sqrt, root, N).",
+ "cases": [
+  {
+   "id": "n-72",
+   "kind": "normal",
+   "title": "√72 = 6√2",
+   "args": {
+    "value": "72"
+   },
+   "expect": {
+    "data": {
+     "exact": "6√2",
+     "decimal": "8.4852813742385702928",
+     "coefficient": "6",
+     "radicand": "2"
+    }
+   },
+   "source": "sympy sqrt(72); N(…, 20)"
+  },
+  {
+   "id": "n-cube-fraction",
+   "kind": "normal",
+   "title": "∛(8/27) = 2/3",
+   "args": {
+    "value": "8/27",
+    "index": 3
+   },
+   "expect": {
+    "data": {
+     "exact": "2/3",
+     "perfect": true
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-50-digits",
+   "kind": "normal",
+   "title": "√2 to 50 digits",
+   "args": {
+    "value": "2",
+    "digits": 50
+   },
+   "expect": {
+    "data": {
+     "decimal": "1.4142135623730950488016887242096980785696718753769"
+    }
+   },
+   "source": "mpmath/sympy N(sqrt(2), 50)"
+  },
+  {
+   "id": "n-cube-250",
+   "kind": "normal",
+   "title": "∛250 = 5∛2",
+   "args": {
+    "value": "250",
+    "index": 3
+   },
+   "expect": {
+    "data": {
+     "coefficient": "5",
+     "radicand": "2",
+     "decimal": "6.2996052494743658238"
+    }
+   },
+   "source": "sympy root(250, 3)"
+  },
+  {
+   "id": "e-half",
+   "kind": "edge",
+   "title": "√0.5 rationalised",
+   "args": {
+    "value": "0.5"
+   },
+   "expect": {
+    "data": {
+     "exact": "√2/2",
+     "decimal": "0.70710678118654752440"
+    }
+   },
+   "source": "sympy sqrt(1/2)"
+  },
+  {
+   "id": "e-odd-negative",
+   "kind": "edge",
+   "title": "∛(-8) = -2",
+   "args": {
+    "value": "-8",
+    "index": 3
+   },
+   "expect": {
+    "data": {
+     "exact": "-2",
+     "imaginary": false
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-imaginary",
+   "kind": "edge",
+   "title": "√(-4) = 2i",
+   "args": {
+    "value": "-4"
+   },
+   "expect": {
+    "data": {
+     "exact": "2i",
+     "imaginary": true
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "√0",
+   "args": {
+    "value": "0"
+   },
+   "expect": {
+    "data": {
+     "exact": "0"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-big-perfect",
+   "kind": "edge",
+   "title": "√(10^42) = 10^21 exactly",
+   "args": {
+    "value": "1000000000000000000000000000000000000000000"
+   },
+   "expect": {
+    "data": {
+     "exact": "1000000000000000000000",
+     "perfect": true
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-palindrome",
+   "kind": "edge",
+   "title": "√12345678987654321 = 111111111",
+   "args": {
+    "value": "12345678987654321"
+   },
+   "expect": {
+    "data": {
+     "exact": "111111111"
+    }
+   },
+   "source": "111111111^2"
+  },
+  {
+   "id": "b-index-1",
+   "kind": "breaking",
+   "title": "index 1",
+   "args": {
+    "value": "16",
+    "index": 1
+   },
+   "expect": {
+    "error": "from 2 to 100"
+   }
+  },
+  {
+   "id": "b-word",
+   "kind": "breaking",
+   "title": "not a number",
+   "args": {
+    "value": "abc"
+   },
+   "expect": {
+    "error": "must be a number"
+   }
+  },
+  {
+   "id": "b-digits",
+   "kind": "breaking",
+   "title": "1001 digits",
+   "args": {
+    "value": "2",
+    "digits": 1001
+   },
+   "outcome": "refused"
+  }
+ ]
+}

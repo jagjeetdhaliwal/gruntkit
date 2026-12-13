@@ -1,0 +1,186 @@
+{
+ "tool": "rounding-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python decimal.Decimal.quantize.",
+ "cases": [
+  {
+   "id": "n-bankers",
+   "kind": "normal",
+   "title": "2.5 half-even",
+   "args": {
+    "value": "2.5",
+    "places": 0,
+    "method": "half-even"
+   },
+   "expect": {
+    "data": {
+     "result": "2"
+    }
+   },
+   "source": "Python Decimal ROUND_HALF_EVEN"
+  },
+  {
+   "id": "n-1005",
+   "kind": "normal",
+   "title": "1.005 to 2 places (doubles get this wrong)",
+   "args": {
+    "value": "1.005",
+    "places": 2
+   },
+   "expect": {
+    "data": {
+     "result": "1.01"
+    }
+   },
+   "source": "Python Decimal ROUND_HALF_UP"
+  },
+  {
+   "id": "n-hundreds",
+   "kind": "normal",
+   "title": "1234.5678 to the nearest 100",
+   "args": {
+    "value": "1234.5678",
+    "places": -2
+   },
+   "expect": {
+    "data": {
+     "result": "1200"
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-nearest",
+   "kind": "normal",
+   "title": "1.37 to the nearest 0.05",
+   "args": {
+    "value": "1.37",
+    "nearest": "0.05"
+   },
+   "expect": {
+    "data": {
+     "result": "1.35"
+    }
+   },
+   "source": "hand: 27.4 → 27 × 0.05"
+  },
+  {
+   "id": "e-negative-half",
+   "kind": "edge",
+   "title": "-2.5 half-up goes away from zero",
+   "args": {
+    "value": "-2.5",
+    "places": 0
+   },
+   "expect": {
+    "data": {
+     "result": "-3",
+     "allMethods": {
+      "half-even": "-2",
+      "ceiling": "-2",
+      "floor": "-3",
+      "down": "-2"
+     }
+    }
+   },
+   "source": "Python Decimal"
+  },
+  {
+   "id": "e-half-down",
+   "kind": "edge",
+   "title": "2.675 half-down",
+   "args": {
+    "value": "2.675",
+    "places": 2,
+    "method": "half-down"
+   },
+   "expect": {
+    "data": {
+     "result": "2.67"
+    }
+   },
+   "source": "Python Decimal ROUND_HALF_DOWN"
+  },
+  {
+   "id": "e-beyond-2-53",
+   "kind": "edge",
+   "title": "a 21-digit value",
+   "args": {
+    "value": "99999999999999999999.5",
+    "places": 0
+   },
+   "expect": {
+    "data": {
+     "result": "100000000000000000000"
+    }
+   },
+   "source": "Python Decimal"
+  },
+  {
+   "id": "e-fraction-step",
+   "kind": "edge",
+   "title": "nearest 1/8",
+   "args": {
+    "value": "0.3",
+    "nearest": "1/8"
+   },
+   "expect": {
+    "data": {
+     "result": "0.250",
+     "resultNumber": 0.25
+    }
+   },
+   "source": "hand: 2.4 → 2 × 1/8 (shown to the step's three places)"
+  },
+  {
+   "id": "e-pi",
+   "kind": "edge",
+   "title": "3.14159 to 4 places, half-even",
+   "args": {
+    "value": "3.14159",
+    "places": 4,
+    "method": "half-even"
+   },
+   "expect": {
+    "data": {
+     "result": "3.1416"
+    }
+   },
+   "source": "Python Decimal"
+  },
+  {
+   "id": "b-nearest-zero",
+   "kind": "breaking",
+   "title": "nearest 0",
+   "args": {
+    "value": "5",
+    "nearest": "0"
+   },
+   "expect": {
+    "error": "must not be 0"
+   }
+  },
+  {
+   "id": "b-word",
+   "kind": "breaking",
+   "title": "not a number",
+   "args": {
+    "value": "abc"
+   },
+   "expect": {
+    "error": "must be a number"
+   }
+  },
+  {
+   "id": "b-huge-places",
+   "kind": "breaking",
+   "title": "a million places",
+   "args": {
+    "value": "1.5",
+    "places": 1000000
+   },
+   "outcome": "either"
+  }
+ ]
+}

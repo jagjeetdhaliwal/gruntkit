@@ -1,0 +1,216 @@
+{
+ "tool": "volume-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Hand-checked formulas. Huge sizes print the decimal as \"≈ Infinity\" (fuzz F0168, F0169), left open. Low: giving both radius and diameter is refused with \"A sphere needs radius or diameter\", which does not say that they conflict.",
+ "cases": [
+  {
+   "id": "n-cylinder",
+   "kind": "normal",
+   "title": "a cylinder r 3, h 5",
+   "args": {
+    "shape": "cylinder",
+    "radius": 3,
+    "height": 5
+   },
+   "expect": {
+    "data": {
+     "volume": {
+      "exact": "45π",
+      "value": 141.371669412
+     }
+    }
+   },
+   "source": "πr²h"
+  },
+  {
+   "id": "n-sphere",
+   "kind": "normal",
+   "title": "a sphere r 3",
+   "args": {
+    "shape": "sphere",
+    "radius": 3
+   },
+   "expect": {
+    "data": {
+     "volume": {
+      "exact": "36π"
+     }
+    }
+   },
+   "source": "4/3 πr³"
+  },
+  {
+   "id": "n-cone",
+   "kind": "normal",
+   "title": "a cone r 3, h 4",
+   "args": {
+    "shape": "cone",
+    "radius": 3,
+    "height": 4
+   },
+   "expect": {
+    "data": {
+     "volume": {
+      "exact": "12π"
+     }
+    }
+   },
+   "source": "⅓πr²h"
+  },
+  {
+   "id": "n-frustum",
+   "kind": "normal",
+   "title": "a frustum R 2, r 1, h 3",
+   "args": {
+    "shape": "frustum",
+    "radius": 2,
+    "topRadius": 1,
+    "height": 3
+   },
+   "expect": {
+    "data": {
+     "volume": {
+      "exact": "7π"
+     },
+     "slantHeight": {
+      "exact": "√10"
+     },
+     "surfaceArea": {
+      "exact": "5π + 3√10π"
+     }
+    }
+   },
+   "source": "⅓πh(R² + Rr + r²); l = √10"
+  },
+  {
+   "id": "n-pyramid",
+   "kind": "normal",
+   "title": "a 6 × 4 × 5 pyramid",
+   "args": {
+    "shape": "pyramid",
+    "length": 6,
+    "width": 4,
+    "height": 5
+   },
+   "expect": {
+    "data": {
+     "volume": {
+      "exact": "40"
+     }
+    }
+   },
+   "source": "⅓lwh"
+  },
+  {
+   "id": "e-tenth-cube",
+   "kind": "edge",
+   "title": "a cube of side 0.1 is exactly 1/1000",
+   "args": {
+    "shape": "cube",
+    "side": 0.1
+   },
+   "expect": {
+    "data": {
+     "volume": {
+      "exact": "1/1000",
+      "value": 0.001
+     }
+    },
+    "exact": true
+   },
+   "source": "hand (doubles give 0.0010000000000000002)"
+  },
+  {
+   "id": "e-diameter",
+   "kind": "edge",
+   "title": "a sphere from its diameter",
+   "args": {
+    "shape": "sphere",
+    "diameter": 6
+   },
+   "expect": {
+    "data": {
+     "volume": {
+      "exact": "36π"
+     }
+    }
+   },
+   "source": "r = 3"
+  },
+  {
+   "id": "e-capsule",
+   "kind": "edge",
+   "title": "a capsule",
+   "args": {
+    "shape": "capsule",
+    "radius": 1,
+    "height": 2
+   },
+   "expect": {
+    "data": {
+     "volume": {
+      "exact": "10π/3"
+     }
+    }
+   },
+   "source": "πr²h + 4/3 πr³"
+  },
+  {
+   "id": "e-prism",
+   "kind": "edge",
+   "title": "a 3-4-5 prism",
+   "args": {
+    "shape": "triangular-prism",
+    "a": 3,
+    "b": 4,
+    "c": 5,
+    "length": 10
+   },
+   "expect": {
+    "data": {
+     "volume": {
+      "exact": "60"
+     }
+    }
+   },
+   "source": "6 × 10"
+  },
+  {
+   "id": "b-degenerate-prism",
+   "kind": "breaking",
+   "title": "a prism on sides 1, 1, 2",
+   "args": {
+    "shape": "triangular-prism",
+    "a": 1,
+    "b": 1,
+    "c": 2,
+    "length": 3
+   },
+   "expect": {
+    "error": "no triangle"
+   }
+  },
+  {
+   "id": "b-both-sizes",
+   "kind": "breaking",
+   "title": "radius and diameter that disagree",
+   "args": {
+    "shape": "sphere",
+    "radius": 3,
+    "diameter": 8
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "a cube of side 0",
+   "args": {
+    "shape": "cube",
+    "side": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

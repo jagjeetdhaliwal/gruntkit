@@ -1,0 +1,202 @@
+{
+ "tool": "scientific-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Hand-checked; results are doubles rounded to 15 significant digits.",
+ "cases": [
+  {
+   "id": "n-mixed",
+   "kind": "normal",
+   "title": "brackets, powers and sqrt",
+   "args": {
+    "input": "2 * (3 + 4)^2 - sqrt(16)"
+   },
+   "expect": {
+    "data": {
+     "result": 94
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-degrees",
+   "kind": "normal",
+   "title": "sin(30) + log(100) in degrees",
+   "args": {
+    "input": "sin(30) + log(100)",
+    "angle": "deg"
+   },
+   "expect": {
+    "data": {
+     "result": 2.5
+    },
+    "exact": true
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-tenths",
+   "kind": "normal",
+   "title": "0.1 + 0.2 shows 0.3",
+   "args": {
+    "input": "0.1 + 0.2"
+   },
+   "expect": {
+    "text": "0.3"
+   },
+   "source": "rounded to 15 significant digits, as described"
+  },
+  {
+   "id": "n-right-assoc",
+   "kind": "normal",
+   "title": "2^3^2 is 2^9",
+   "args": {
+    "input": "2^3^2"
+   },
+   "expect": {
+    "data": {
+     "result": 512
+    }
+   },
+   "source": "right-associative powers (Python 2**3**2)"
+  },
+  {
+   "id": "e-unary-minus",
+   "kind": "edge",
+   "title": "-2^2 = -4",
+   "args": {
+    "input": "-2^2"
+   },
+   "expect": {
+    "data": {
+     "result": -4
+    }
+   },
+   "source": "usual precedence (Python -2**2)"
+  },
+  {
+   "id": "e-cos-90",
+   "kind": "edge",
+   "title": "cos(90°) is exactly 0, no 6e-17",
+   "args": {
+    "input": "cos(90)",
+    "angle": "deg"
+   },
+   "expect": {
+    "text": "0"
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-atan2",
+   "kind": "edge",
+   "title": "atan2(1, 1) in degrees",
+   "args": {
+    "input": "atan2(1, 1)",
+    "angle": "deg"
+   },
+   "expect": {
+    "data": {
+     "result": 45
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-factorial",
+   "kind": "edge",
+   "title": "5! and 170!",
+   "args": {
+    "input": "5!"
+   },
+   "expect": {
+    "data": {
+     "result": 120
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-root",
+   "kind": "edge",
+   "title": "root(27, 3)",
+   "args": {
+    "input": "root(27, 3)"
+   },
+   "expect": {
+    "data": {
+     "result": 3
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-constants",
+   "kind": "edge",
+   "title": "tau - 2 pi",
+   "args": {
+    "input": "tau - 2*pi"
+   },
+   "expect": {
+    "data": {
+     "result": 0
+    }
+   },
+   "source": "tau = 2π"
+  },
+  {
+   "id": "b-div-zero",
+   "kind": "breaking",
+   "title": "1/0",
+   "args": {
+    "input": "1/0"
+   },
+   "expect": {
+    "error": "Division by zero"
+   }
+  },
+  {
+   "id": "b-sqrt-negative",
+   "kind": "breaking",
+   "title": "sqrt(-1)",
+   "args": {
+    "input": "sqrt(-1)"
+   },
+   "expect": {
+    "error": "not a real number"
+   }
+  },
+  {
+   "id": "b-factorial-overflow",
+   "kind": "breaking",
+   "title": "171!",
+   "args": {
+    "input": "171!"
+   },
+   "expect": {
+    "error": "170!"
+   }
+  },
+  {
+   "id": "b-tan-90",
+   "kind": "breaking",
+   "title": "tan(90°)",
+   "args": {
+    "input": "tan(90)",
+    "angle": "deg"
+   },
+   "expect": {
+    "error": "undefined"
+   }
+  },
+  {
+   "id": "b-dangling",
+   "kind": "breaking",
+   "title": "a dangling operator",
+   "args": {
+    "input": "2 +"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,234 @@
+{
+ "tool": "equation-solver",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Each expected root was substituted back by hand or with sympy/numpy.",
+ "cases": [
+  {
+   "id": "n-linear",
+   "kind": "normal",
+   "title": "a linear equation",
+   "args": {
+    "input": "2x + 3 = 7"
+   },
+   "expect": {
+    "data": {
+     "kind": "linear",
+     "solutions": {
+      "x": "2"
+     }
+    }
+   },
+   "source": "hand, substituted back: 2*2 + 3 = 7"
+  },
+  {
+   "id": "n-quadratic",
+   "kind": "normal",
+   "title": "a quadratic with whole roots",
+   "args": {
+    "input": "x^2 - 5x + 6 = 0"
+   },
+   "expect": {
+    "data": {
+     "kind": "quadratic",
+     "roots": [
+      "2",
+      "3"
+     ],
+     "discriminant": "1"
+    }
+   },
+   "source": "sympy solve; 4 - 10 + 6 = 0 and 9 - 15 + 6 = 0"
+  },
+  {
+   "id": "n-system-2",
+   "kind": "normal",
+   "title": "two equations in two unknowns",
+   "args": {
+    "input": "2x + y = 5, x - y = 1"
+   },
+   "expect": {
+    "data": {
+     "kind": "system",
+     "unique": true,
+     "solutions": {
+      "x": "2",
+      "y": "1"
+     }
+    }
+   },
+   "source": "hand, substituted back"
+  },
+  {
+   "id": "n-system-3",
+   "kind": "normal",
+   "title": "three equations in three unknowns",
+   "args": {
+    "input": "x + y + z = 6\n2x - y + z = 3\nx + 2y - z = 2"
+   },
+   "expect": {
+    "data": {
+     "unique": true,
+     "solutions": {
+      "x": "1",
+      "y": "2",
+      "z": "3"
+     }
+    }
+   },
+   "source": "numpy.linalg.solve; substituted back"
+  },
+  {
+   "id": "e-complex",
+   "kind": "edge",
+   "title": "complex roots",
+   "args": {
+    "input": "x^2 + 1 = 0"
+   },
+   "expect": {
+    "data": {
+     "roots": [
+      "-i",
+      "i"
+     ],
+     "complex": true
+    }
+   },
+   "source": "i^2 + 1 = 0"
+  },
+  {
+   "id": "e-surd",
+   "kind": "edge",
+   "title": "irrational roots in surd form",
+   "args": {
+    "input": "x^2 - 2 = 0"
+   },
+   "expect": {
+    "data": {
+     "roots": [
+      "-√2",
+      "√2"
+     ],
+     "decimals": [
+      -1.41421356237,
+      1.41421356237
+     ]
+    }
+   },
+   "source": "sympy solve"
+  },
+  {
+   "id": "e-decimals",
+   "kind": "edge",
+   "title": "decimal coefficients give an exact answer",
+   "args": {
+    "input": "0.1x + 0.2 = 0.3"
+   },
+   "expect": {
+    "data": {
+     "solutions": {
+      "x": "1"
+     }
+    },
+    "exact": true
+   },
+   "source": "hand: 0.1 * 1 + 0.2 = 0.3"
+  },
+  {
+   "id": "e-repeated",
+   "kind": "edge",
+   "title": "a repeated root",
+   "args": {
+    "input": "x^2 - 2x + 1 = 0"
+   },
+   "expect": {
+    "data": {
+     "roots": [
+      "1"
+     ],
+     "discriminant": "0"
+    }
+   },
+   "source": "(x - 1)^2"
+  },
+  {
+   "id": "e-zero-leading",
+   "kind": "edge",
+   "title": "a zero x^2 coefficient makes it linear",
+   "args": {
+    "input": "0x^2 + 2x - 4 = 0"
+   },
+   "expect": {
+    "data": {
+     "kind": "linear",
+     "solutions": {
+      "x": "2"
+     }
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-dependent",
+   "kind": "edge",
+   "title": "dependent equations have infinitely many solutions",
+   "args": {
+    "input": "x + y = 1, 2x + 2y = 2"
+   },
+   "expect": {
+    "data": {
+     "consistent": true,
+     "unique": false
+    }
+   },
+   "source": "second equation is twice the first"
+  },
+  {
+   "id": "e-identity",
+   "kind": "edge",
+   "title": "x = x holds for every value",
+   "args": {
+    "input": "x = x"
+   },
+   "expect": {
+    "data": {
+     "kind": "constant",
+     "holds": true
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-inconsistent",
+   "kind": "breaking",
+   "title": "contradictory equations",
+   "args": {
+    "input": "x + y = 1, x + y = 2"
+   },
+   "expect": {
+    "data": {
+     "consistent": false
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-cubic",
+   "kind": "breaking",
+   "title": "a cubic, beyond what it solves",
+   "args": {
+    "input": "x^3 = 8"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-malformed",
+   "kind": "breaking",
+   "title": "a dangling operator",
+   "args": {
+    "input": "2x + = 5"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

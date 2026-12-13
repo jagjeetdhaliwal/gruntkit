@@ -1,0 +1,147 @@
+{
+ "tool": "percentage-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Hand-checked percentages.",
+ "cases": [
+  {
+   "id": "n-percent-of",
+   "kind": "normal",
+   "title": "15% of 200",
+   "args": {
+    "operation": "percent-of",
+    "x": 15,
+    "y": 200
+   },
+   "expect": {
+    "data": {
+     "result": 30
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "n-what-percent",
+   "kind": "normal",
+   "title": "1 is what percent of 3",
+   "args": {
+    "operation": "what-percent",
+    "x": 1,
+    "y": 3
+   },
+   "expect": {
+    "data": {
+     "percent": 33.3333333333
+    }
+   },
+   "source": "hand: 100/3"
+  },
+  {
+   "id": "n-increase",
+   "kind": "normal",
+   "title": "50 increased by 10%",
+   "args": {
+    "operation": "increase",
+    "x": 10,
+    "y": 50
+   },
+   "expect": {
+    "data": {
+     "result": 55,
+     "change": 5
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-decrease-past-zero",
+   "kind": "edge",
+   "title": "50 decreased by 150%",
+   "args": {
+    "operation": "decrease",
+    "x": 150,
+    "y": 50
+   },
+   "expect": {
+    "data": {
+     "result": -25,
+     "change": -75
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-noise",
+   "kind": "edge",
+   "title": "7% of 0.1 has no floating-point noise",
+   "args": {
+    "operation": "percent-of",
+    "x": 7,
+    "y": 0.1
+   },
+   "expect": {
+    "data": {
+     "result": 0.007
+    },
+    "exact": true
+   },
+   "source": "hand (7/100*0.1 in doubles is 0.007000000000000001)"
+  },
+  {
+   "id": "e-zero-part",
+   "kind": "edge",
+   "title": "0 is 0% of 5",
+   "args": {
+    "operation": "what-percent",
+    "x": 0,
+    "y": 5
+   },
+   "expect": {
+    "data": {
+     "percent": 0
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "e-negative-increase",
+   "kind": "edge",
+   "title": "a -10% increase",
+   "args": {
+    "operation": "increase",
+    "x": -10,
+    "y": 100
+   },
+   "expect": {
+    "data": {
+     "result": 90
+    }
+   },
+   "source": "hand"
+  },
+  {
+   "id": "b-zero-whole",
+   "kind": "breaking",
+   "title": "what percent of 0",
+   "args": {
+    "operation": "what-percent",
+    "x": 1,
+    "y": 0
+   },
+   "expect": {
+    "error": "must not be 0"
+   }
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "text for a number",
+   "args": {
+    "operation": "percent-of",
+    "x": "abc",
+    "y": 3
+   },
+   "outcome": "refused"
+  }
+ ]
+}
