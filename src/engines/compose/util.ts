@@ -3,6 +3,7 @@
 import { ToolError, type FileData, type Param } from '../../registry.ts';
 import { MAX_SURFACE_PIXELS, type Graphics, type ImageFormat, type Surface } from '../../platform.ts';
 import { parseColor, round, type Rgba } from '../design/util.ts';
+import { encode, imageDataOf, loadImage, surfaceOf } from '../images/io.ts';
 
 export type Ctx = Surface['context'];
 export interface Rect { x: number; y: number; width: number; height: number }
@@ -30,16 +31,9 @@ export function blank(graphics: Graphics, width: number, height: number, fill?: 
 }
 
 export async function load(graphics: Graphics, file: FileData): Promise<Surface> {
-  if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty`);
-  let surface: Surface;
-  try {
-    surface = await graphics.decode(file.bytes);
-  } catch (error) {
-    if (error instanceof ToolError) throw new ToolError(`${file.name}: ${error.message}`);
-    throw error;
-  }
-  checkSize(surface.width, surface.height, file.name);
-  return surface;
+  // Through the image tools' loader: semi-transparent PNGs are read exactly (a canvas would round their colours,
+  // Firefox's by up to 9 levels at low alpha), and EXIF orientation is applied the same way on every platform.
+  return (await loadImage(file, graphics)).surface;
 }
 
 // Channels are rounded with round(), which first drops floating-point noise: 85.49999999999999 from
@@ -93,12 +87,8 @@ export interface Produced { file: FileData; width: number; height: number; line:
 /** Encode a surface as `<base>.<ext>`. */
 export async function produce(graphics: Graphics, surface: Surface, base: string, format: ImageFormat, quality = 90): Promise<Produced> {
   if (!(quality >= 1 && quality <= 100)) throw new ToolError('quality must be a number from 1 to 100');
-  let source = surface;
-  if (format === 'jpeg') {
-    source = blank(graphics, surface.width, surface.height, '#ffffff');
-    source.context.drawImage(surface.source, 0, 0);
-  }
-  const bytes = await graphics.encode(source, format, quality / 100);
+  // JPEG goes over white; a PNG keeps exact pixels where the canvas would have rounded them.
+  const bytes = await encode(graphics, surface, format, quality, '#ffffff');
   const name = `${base}.${EXTENSION[format]}`;
   const file: FileData = { name, type: `image/${format}`, bytes };
   return {
@@ -108,13 +98,12 @@ export async function produce(graphics: Graphics, surface: Surface, base: string
   };
 }
 
-export const getPixels = (surface: Surface): ImageData => surface.context.getImageData(0, 0, surface.width, surface.height);
+export const getPixels = (surface: Surface): ImageData => imageDataOf(surface);
 
-/** A surface holding these pixels. */
+/** A surface holding these pixels, which remembers them exactly (see images/io.ts). */
 export function fromPixels(graphics: Graphics, image: ImageData): Surface {
-  const surface = blank(graphics, image.width, image.height);
-  surface.context.putImageData(image, 0, 0);
-  return surface;
+  checkSize(image.width, image.height);
+  return surfaceOf(graphics, { data: image.data, width: image.width, height: image.height });
 }
 
 /** A length in pixels: "40" is pixels, "25%" is a share of `total`. */

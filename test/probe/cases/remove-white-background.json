@@ -160,9 +160,9 @@
        "x": 2,
        "y": 0,
        "rgba": [
-        226,
-        226,
-        226,
+        230,
+        230,
+        230,
         26
        ],
        "tolerance": 1
@@ -219,7 +219,8 @@
       }
      ]
     }
-   }
+   },
+   "source": "Pixel values are the exact result; before batch 12 a canvas round trip (premultiplied alpha) rounded them."
   },
   {
    "id": "n3",

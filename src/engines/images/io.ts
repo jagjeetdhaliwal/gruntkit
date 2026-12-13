@@ -7,7 +7,7 @@ import { parseColor } from '../design/util.ts';
 import { inspect, jpegOrientation, KIND_LABEL, pngOrientation, sniff, type Kind } from './formats.ts';
 import { reorient, type Raster } from './pixels.ts';
 import { decodeExactPng } from './exact-png.ts';
-import { encodePng } from './animation.ts';
+import { checkImageBytes } from '../image-safety.ts';
 
 export const FORMATS = ['png', 'jpeg', 'webp', 'avif'] as const;
 const EXTENSION: Record<ImageFormat, string> = { png: 'png', jpeg: 'jpg', webp: 'webp', avif: 'avif' };
@@ -47,7 +47,7 @@ function remember(surface: Surface, exact: Uint8ClampedArray): void {
 }
 
 /** The surface's pixels, and whether any came from its exact raster rather than the canvas. */
-function pixelsOf(surface: Surface): { raster: Raster; exact: boolean } {
+function pixelsOf(surface: Surface): { raster: Raster; exact: boolean; image: ImageData } {
   const image = surface.context.getImageData(0, 0, surface.width, surface.height);
   const raster = { data: image.data, width: image.width, height: image.height };
   const kept = exactPixels.get(surface);
@@ -64,10 +64,12 @@ function pixelsOf(surface: Surface): { raster: Raster; exact: boolean } {
       }
     }
   }
-  return { raster, exact };
+  return { raster, exact, image };
 }
 
 export const rasterOf = (surface: Surface): Raster => pixelsOf(surface).raster;
+/** The surface's pixels as ImageData, exact where the canvas would have rounded them (see rasterOf). */
+export const imageDataOf = (surface: Surface): ImageData => pixelsOf(surface).image;
 
 export function surfaceOf(graphics: Graphics, raster: Raster): Surface {
   checkSize(raster.width, raster.height);
@@ -86,6 +88,8 @@ export function surfaceOf(graphics: Graphics, raster: Raster): Surface {
  */
 export async function loadImage(file: FileData, graphics: Graphics): Promise<Loaded> {
   if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty`);
+  // A header that claims too many pixels is refused here, by name, before the decoder's general "cannot be read" below.
+  checkImageBytes(file.bytes, file.name);
   const kind = sniff(file.bytes);
   const oriented = kind === 'jpeg' ? jpegOrientation(file.bytes) : kind === 'png' ? pngOrientation(file.bytes) : undefined;
   let surface: Surface;
@@ -121,7 +125,8 @@ export async function encode(graphics: Graphics, surface: Surface, format: Image
   if (format === 'png') {
     // Write the exact pixels when the canvas would have changed some (see rasterOf).
     const { raster, exact } = pixelsOf(surface);
-    if (exact) return encodePng(raster);
+    // Loaded here, not at the top: animation.ts imports the compose helpers, which import this module.
+    if (exact) return (await import('./animation.ts')).encodePng(raster);
   }
   if (format === 'jpeg') {
     target = graphics.create(surface.width, surface.height);
