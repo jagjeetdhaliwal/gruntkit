@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getTool, runTool } from '../src/index.ts';
+import { readMidi } from '../src/engines/media/midi.ts';
 import { nodePlatform } from '../src/node/platform.ts';
 
 const call = async (id: string, args: Record<string, unknown> = {}) => {
@@ -88,6 +89,22 @@ test('srt-to-text removes a scrolling repeat only at a word boundary', async () 
   const srt = (a: string, b: string) => `1\n00:00:01,000 --> 00:00:02,000\n${a}\n\n2\n00:00:02,000 --> 00:00:03,000\n${b}\n`;
   assert.equal(await text('srt-to-text', { input: srt('No', 'Nobody knows.') }), 'No Nobody knows.');
   assert.equal(await text('srt-to-text', { input: srt('Hello there', 'Hello there my friend') }), 'Hello there my friend');
+});
+
+test('subtitles: backslashes survive ASS, empty rows do not end an SRT cue, a huge shift is refused', async () => {
+  const srt = '1\n00:00:01,000 --> 00:00:02,000\nSaved in C:\\Users\\Nina\\notes\n';
+  const ass = await text('subtitle-converter', { input: srt, to: 'ass' });
+  assert.match(await text('subtitle-converter', { input: ass, to: 'srt' }), /C:\\Users\\Nina\\notes/);
+  const rows = '[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,One\\N\\NTwo\n';
+  assert.match(await text('subtitle-converter', { input: rows, to: 'srt' }), /One\nTwo\n/);
+  await assert.rejects(call('subtitle-shift', { input: srt, shift: '9'.repeat(400) }), /at most 100 hours/);
+});
+
+test('midi: a note switched on and off at the same tick has no length', () => {
+  // C4 on and off at tick 0, then C5 a while later (test/probe/cases/midi-to-wav.json, e-zero-length).
+  const song = readMidi(Buffer.from('TVRoZAAAAAYAAAABAGBNVHJrAAAAHwD/UQMHoSAAwBAAkDxkAIA8AIFAkEhkYIBIAAD/LwA=', 'base64'));
+  assert.equal(song.notes.length, 2);
+  assert.equal(song.notes[0]!.end, song.notes[0]!.start);
 });
 
 // ------------------------------------------------------------ graphemes

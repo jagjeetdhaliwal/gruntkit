@@ -64,7 +64,16 @@ export function readMidi(bytes: Uint8Array): MidiSong {
   const open = new Map<number, MidiNote[]>();
   const notes: MidiNote[] = [];
   let name = '';
+  // Note-offs sort before note-ons at the same tick, so a note played again at once is closed first. An
+  // off with nothing open belongs to a note switched on at that same tick (a zero-length note): it is
+  // kept here and applied once the tick's note-ons are in, so the note does not sound to the end.
+  let pending: number[] = [];
+  const flush = () => {
+    for (const id of pending) { const note = open.get(id)?.shift(); if (note) note.end = seconds; }
+    pending = [];
+  };
   for (const e of events) {
+    if (e.tick !== lastTick) flush();
     seconds += ((e.tick - lastTick) * tempo) / 1e6 / division;
     lastTick = e.tick;
     if (e.type === 'tempo') { if (e.a > 0) { tempo = e.a; tempos++; } continue; }
@@ -81,8 +90,10 @@ export function readMidi(bytes: Uint8Array): MidiSong {
       const list = open.get(id);
       const note = list?.shift();
       if (note) note.end = seconds;
+      else pending.push(id);
     }
   }
+  flush();
   for (const list of open.values()) for (const note of list) note.end = Math.max(note.end, seconds);
   if (notes.length === 0) throw new ToolError('This MIDI file has no notes to play');
   return { format, tracks: trackCount, division, notes, duration: maxOf(notes.map((n) => n.end), seconds), tempos, name };

@@ -146,7 +146,8 @@ function fromAss(text: string): string {
       }
       continue;
     }
-    if (!drawing) out += part.replace(/\\N/g, '\n').replace(/\\n/g, '\n').replace(/\\h/g, ' ');
+    // A backslash that the writer kept from reading as \N, \n or \h has a word joiner after it (see assText).
+    if (!drawing) out += part.replace(/\\N/g, '\n').replace(/\\n/g, '\n').replace(/\\h/g, ' ').replace(/\\\u2060(?=[Nnh])/g, '\\');
   }
   return out;
 }
@@ -477,15 +478,18 @@ function writeScc(cues: Cue[]): { text: string; notes: string[] } {
 
 const sortCues = (cues: Cue[]) => [...cues].sort((a, b) => a.start - b.start || a.end - b.end);
 
+// A blank line ends an SRT cue, so empty rows inside one (an ASS line with \N\N) are dropped.
 function writeSrt(cues: Cue[]): string {
-  return cues.map((cue, i) => `${i + 1}\n${stamp(cue.start)} --> ${stamp(cue.end)}\n${cue.text}\n`).join('\n');
+  return cues.map((cue, i) => `${i + 1}\n${stamp(cue.start)} --> ${stamp(cue.end)}\n${cue.text.replace(/\n(?:[ \t]*\n)+/g, '\n')}\n`).join('\n');
 }
 
 function writeVtt(cues: Cue[]): string {
   return `WEBVTT\n\n${cues.map((cue) => `${stamp(cue.start, '.')} --> ${stamp(cue.end, '.')}\n${toHtml(cue.text).replace(/\n{2,}/g, '\n')}\n`).join('\n')}`;
 }
 
-const assText = (text: string) => text.replace(/\{/g, '(').replace(/\}/g, ')').replace(/<(\/?)([ibu])>/g, (_, close: string, tag: string) => `{\\${tag}${close ? 0 : 1}}`).replace(/\n/g, '\\N');
+// ASS has no escape for a backslash, and reads \N, \n and \h in the text as breaks and a space; a word
+// joiner (U+2060, invisible) after a backslash before N, n or h keeps it as written.
+const assText = (text: string) => text.replace(/\\(?=[Nnh])/g, '\\\u2060').replace(/\{/g, '(').replace(/\}/g, ')').replace(/<(\/?)([ibu])>/g, (_, close: string, tag: string) => `{\\${tag}${close ? 0 : 1}}`).replace(/\n/g, '\\N');
 
 export interface AssStyle { name: string; alignment: number; size: number; colour: string }
 
@@ -591,6 +595,8 @@ export const subtitleConvert: Engine = {
 };
 
 /** Milliseconds from "1.5", "-2", "+0:01.250" or "-1:02:03.5". */
+const MAX_OFFSET_MS = 100 * 3_600_000;
+
 function offsetMs(value: unknown, what: string): number {
   const text = String(value ?? '').trim();
   if (!text) return 0;
@@ -598,6 +604,8 @@ function offsetMs(value: unknown, what: string): number {
   const body = text.replace(/^[+-]/, '');
   const ms = /^\d+(\.\d+)?$/.test(body) ? Math.round(Number(body) * 1000) : readClock(body);
   if (ms === undefined) throw new ToolError(`${what} must be seconds (such as -1.5) or a time code (such as 0:01.250), not "${text}"`);
+  // A number too long to be a time (400 digits reads as Infinity) would write Infinity:NaN time codes.
+  if (!(ms <= MAX_OFFSET_MS)) throw new ToolError(`${what} must be at most 100 hours (360000 seconds), not "${text.length > 40 ? `${text.slice(0, 40)}…` : text}"`);
   return sign * ms;
 }
 
