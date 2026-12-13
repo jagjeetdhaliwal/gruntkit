@@ -207,7 +207,7 @@ export const imagesTools: Tool[] = [
     description: 'List the metadata embedded in a JPEG, PNG, WebP or TIFF: EXIF camera, lens, exposure and date tags, orientation, GPS latitude and longitude in decimal degrees, and whether XMP, an ICC profile or text comments are present.',
     keywords: ['exif', 'gps', 'location', 'privacy', 'camera', 'photo data'] }),
   defineTool(removeMetadata, { id: 'remove-metadata', name: 'Remove Metadata', category: 'images',
-    description: 'Strip EXIF, GPS, XMP, IPTC, comments and text chunks from a JPEG, PNG or WebP by cutting those blocks out of the file, leaving the compressed image data byte-for-byte unchanged (the orientation tag and ICC profile are kept by default); method "reencode" instead rebuilds any readable image from its pixels.',
+    description: 'Strip EXIF, GPS, XMP, IPTC, comments, text chunks and unknown or private blocks (such as C2PA content credentials) from a JPEG, PNG or WebP by cutting those blocks out of the file, leaving the compressed image data byte-for-byte unchanged (the orientation tag and ICC profile are kept by default; animations keep all their frames); method "reencode" instead rebuilds any readable image from its pixels, which keeps only the first frame of an animation.',
     keywords: ['exif remover', 'strip metadata', 'privacy', 'gps', 'location', 'clean', 'anonymize'] }),
 
   defineTool(metadataEditor, { id: 'image-metadata-editor', name: 'Edit Photo EXIF', category: 'images',

@@ -617,14 +617,15 @@ test('remove-metadata: PNG and WebP containers, re-encoding, unsupported formats
   const plain = await graphics.encode(surfaceOf([[R, G], [B, [9, 8, 7, 100]]]), 'png');
   const idat = pngChunks(plain).chunks.find((chunk) => chunk.type === 'IDAT')!.start;
   const phys = pngChunk('pHYs', Uint8Array.from([0, 0, 0x2e, 0x23, 0, 0, 0x2e, 0x23, 1]));
-  const extras = [pngChunk('tEXt', Uint8Array.from(text('Comment\0private'))), pngChunk('eXIf', cameraTiff(1)), pngChunk('tIME', Uint8Array.from([7, 232, 5, 1, 12, 0, 0]))];
+  const extras = [pngChunk('tEXt', Uint8Array.from(text('Comment\0private'))), pngChunk('eXIf', cameraTiff(1)), pngChunk('tIME', Uint8Array.from([7, 232, 5, 1, 12, 0, 0])),
+    pngChunk('caBX', Uint8Array.from(text('c2pa: Jane Doe'))), pngChunk('prVt', Uint8Array.from(text('editor data')))];
   const tagged = Uint8Array.from([...plain.subarray(0, idat), ...phys, ...extras.flatMap((chunk) => [...chunk]), ...plain.subarray(idat)]);
   const before = (await call('image-metadata', { input: file('p.png', tagged) })).data as Record<string, any>;
   assert.deepEqual([before.hasGps, before.exif.make, before.details.modified], [true, 'Gruntcam', '2024-05-01T12:00:00Z']);
   const stripped = await call('remove-metadata', { input: file('p.png', tagged) });
   assert.equal(stripped.files![0]!.name, 'p-clean.png');
   assert.deepEqual(Array.from(stripped.files![0]!.bytes), [...plain.subarray(0, idat), ...phys, ...plain.subarray(idat)]);
-  assert.deepEqual((stripped.data as any).removed.map((item: any) => item.what), ['tEXt (text)', 'eXIf (EXIF)', 'tIME (modification time)']);
+  assert.deepEqual((stripped.data as any).removed.map((item: any) => item.what), ['tEXt (text)', 'eXIf (EXIF)', 'tIME (modification time)', 'caBX (C2PA content credentials)', 'prVt (unknown or private chunk)']);
   assert.deepEqual((await decode(stripped.files![0]!.bytes)).at(1, 1), (await decode(plain)).at(1, 1));
   // A chunk CRC is the standard CRC-32 (check value for "123456789").
   assert.equal(crc32(Uint8Array.from(text('123456789'))), 0xcbf43926);
@@ -633,14 +634,14 @@ test('remove-metadata: PNG and WebP containers, re-encoding, unsupported formats
   const webp = await graphics.encode(surfaceOf(solid(16, 16, R)), 'webp', 0.9);
   const original = webpChunks(webp);
   assert.equal(original[0]!.type, 'VP8X');
-  const withMeta = Uint8Array.from([...webp, ...webpChunk('EXIF', cameraTiff(1)), ...webpChunk('XMP ', Uint8Array.from(text('<x/>')))]);
+  const withMeta = Uint8Array.from([...webp, ...webpChunk('EXIF', cameraTiff(1)), ...webpChunk('XMP ', Uint8Array.from(text('<x/>'))), ...webpChunk('C2PA', Uint8Array.from(text('Jane')))]);
   new DataView(withMeta.buffer).setUint32(4, withMeta.length - 8, true);
   withMeta[20] = withMeta[20]! | 0x08 | 0x04;
   const webpBefore = (await call('image-metadata', { input: file('w.webp', withMeta) })).data as Record<string, any>;
   assert.deepEqual([webpBefore.hasExif, webpBefore.hasGps, webpBefore.hasXmp, webpBefore.exif.model], [true, true, true, 'Model X1']);
   const webpOut = await call('remove-metadata', { input: file('w.webp', withMeta) });
   assert.deepEqual(Array.from(webpOut.files![0]!.bytes), Array.from(webp));
-  assert.deepEqual((webpOut.data as any).removed.map((item: any) => item.what), ['EXIF', 'XMP']);
+  assert.deepEqual((webpOut.data as any).removed.map((item: any) => item.what), ['EXIF', 'XMP', 'C2PA (unknown or private chunk)']);
   // With an orientation to preserve, a minimal EXIF chunk and its flag remain.
   const turned = Uint8Array.from([...webp, ...webpChunk('EXIF', cameraTiff(8))]);
   new DataView(turned.buffer).setUint32(4, turned.length - 8, true);
@@ -657,6 +658,12 @@ test('remove-metadata: PNG and WebP containers, re-encoding, unsupported formats
   const redoneMeta = (await call('image-metadata', { input: redone.files![0]! })).data as Record<string, any>;
   assert.deepEqual([redoneMeta.width, redoneMeta.height, redoneMeta.hasExif], [32, 64, false]);
   assert.match(redone.text, /JPEG was recompressed at quality 92, so the pixels are not identical\. EXIF orientation 6 was applied to the pixels\.$/);
+  // A PNG's eXIf orientation is applied too, the same on every platform.
+  const tall = await graphics.encode(surfaceOf(solid(16, 12, R)), 'png');
+  const at = pngChunks(tall).chunks.find((chunk) => chunk.type === 'IDAT')!.start;
+  const turnedPng = file('t.png', Uint8Array.from([...tall.subarray(0, at), ...pngChunk('eXIf', cameraTiff(6)), ...tall.subarray(at)]));
+  const upright = await call('remove-metadata', { input: turnedPng, method: 'reencode' });
+  assert.deepEqual([(upright.data as any).width, (upright.data as any).height, (upright.data as any).orientationApplied], [12, 16, 6]);
 
   const gif = file('g.gif', Uint8Array.from(atob('R0lGODlhAQABAIAAAP8AAAAAACwAAAAAAQABAAACAkQBADs='), (ch) => ch.charCodeAt(0)));
   await assert.rejects(call('remove-metadata', { input: gif }), /Lossless removal works on JPEG, PNG and WebP; g\.gif is GIF\. Set method to "reencode"/);

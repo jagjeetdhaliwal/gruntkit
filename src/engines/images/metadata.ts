@@ -129,15 +129,22 @@ export const removeMetadata: Engine = {
       const graphics = need(platform, 'graphics');
       const image = await loadImage(file, graphics);
       const format = sameFormat(image.kind);
+      // The decoder gives one picture: an animation keeps only its first frame.
+      const details = inspect(file.bytes).details;
+      const frames = details.animated ? Number(details.frames ?? 0) : 0;
       const bytes = await encode(graphics, image.surface, format, args.quality, '#ffffff');
       const name = outputName(file.name, 'clean', format);
       const text = `${name}: ${image.surface.width} x ${image.surface.height} ${FORMAT_LABEL[format]}, ${bytes.length} bytes (from ${file.bytes.length} bytes). `
         + 'Re-encoded from decoded pixels: none of the original\'s metadata blocks remain, including any ICC colour profile (pixel values were not converted; the encoder may add its own standard sRGB profile)'
         + (format === 'png' ? '' : `; ${FORMAT_LABEL[format]} was recompressed at quality ${args.quality}, so the pixels are not identical`)
-        + (image.orientation !== 1 ? `. EXIF orientation ${image.orientation} was applied to the pixels` : '') + '.';
+        + (image.orientation !== 1 ? `. EXIF orientation ${image.orientation} was applied to the pixels` : '')
+        + (details.animated ? `. The image is animated${frames > 1 ? ` (${frames} frames)` : ''}: only the first frame was kept; use lossless to keep the animation` : '') + '.';
       return {
         text,
-        data: { name, method: 'reencode', format, width: image.surface.width, height: image.surface.height, bytes: bytes.length, originalBytes: file.bytes.length, orientationApplied: image.orientation },
+        data: {
+          name, method: 'reencode', format, width: image.surface.width, height: image.surface.height, bytes: bytes.length, originalBytes: file.bytes.length, orientationApplied: image.orientation,
+          ...(details.animated ? { animated: true, framesKept: 1, ...(frames > 1 ? { frames } : {}) } : {}),
+        },
         files: [{ name, type: `image/${format}`, bytes }],
       };
     }

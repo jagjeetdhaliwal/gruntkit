@@ -4,7 +4,7 @@
 import { MAX_SURFACE_PIXELS, need, type Graphics, type ImageFormat, type Surface } from '../../platform.ts';
 import { ToolError, type Args, type Engine, type FileData, type Param } from '../../registry.ts';
 import { parseColor } from '../design/util.ts';
-import { inspect, jpegOrientation, KIND_LABEL, sniff, type Kind } from './formats.ts';
+import { inspect, jpegOrientation, KIND_LABEL, pngOrientation, sniff, type Kind } from './formats.ts';
 import { reorient, type Raster } from './pixels.ts';
 
 export const FORMATS = ['png', 'jpeg', 'webp', 'avif'] as const;
@@ -41,14 +41,14 @@ export function surfaceOf(graphics: Graphics, raster: Raster): Surface {
 }
 
 /**
- * Decode an image file. For JPEG the EXIF orientation tag is read here, hidden
- * from the decoder and applied by moving pixels, so the result is upright and
- * identical on every platform, whether or not its decoder honours the tag.
+ * Decode an image file. For JPEG and PNG (eXIf) the EXIF orientation tag is read
+ * here, hidden from the decoder and applied by moving pixels, so the result is
+ * upright and identical on every platform, whether or not its decoder honours the tag.
  */
 export async function loadImage(file: FileData, graphics: Graphics): Promise<Loaded> {
   if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty`);
   const kind = sniff(file.bytes);
-  const oriented = kind === 'jpeg' ? jpegOrientation(file.bytes) : undefined;
+  const oriented = kind === 'jpeg' ? jpegOrientation(file.bytes) : kind === 'png' ? pngOrientation(file.bytes) : undefined;
   let surface: Surface;
   try {
     surface = await graphics.decode(oriented?.neutral ?? file.bytes);

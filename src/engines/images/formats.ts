@@ -419,8 +419,27 @@ export function pngChunk(type: string, data: Uint8Array): Uint8Array {
 }
 
 const PNG_METADATA: Record<string, string> = { tEXt: 'text', zTXt: 'compressed text', iTXt: 'international text (may hold XMP)', eXIf: 'EXIF', tIME: 'modification time' };
+/**
+ * Ancillary PNG chunks that describe the image itself (transparency, colour, resolution, APNG frames),
+ * from the PNG 3rd edition. Any other ancillary chunk is unknown or private (caBX holds C2PA content
+ * credentials, which can name the creator; editors write their own) and is removed, as JPEG APP11 is.
+ */
+const PNG_IMAGE_CHUNKS = new Set(['tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP', 'sBIT', 'cICP', 'mDCV', 'mDCv', 'cLLI', 'cLLi', 'bKGD', 'hIST', 'pHYs', 'sPLT', 'acTL', 'fcTL', 'fdAT']);
 
-/** Remove text, EXIF and time chunks from a PNG. Every other chunk is copied byte for byte. */
+/**
+ * The EXIF orientation of a PNG (eXIf chunk), and a copy without that chunk so every decoder returns the
+ * stored pixels and the caller applies the orientation itself. Undefined when there is none other than 1.
+ */
+export function pngOrientation(bytes: Uint8Array): { orientation: number; neutral: Uint8Array } | undefined {
+  let chunks: PngChunk[];
+  try { chunks = pngChunks(bytes).chunks; } catch { return undefined; }
+  const exif = chunks.find((chunk) => chunk.type === 'eXIf');
+  const orientation = exif && parseTiff(bytes.subarray(exif.dataStart, exif.dataEnd))?.orientation;
+  if (!exif || !orientation || orientation === 1) return undefined;
+  return { orientation, neutral: concat([bytes.subarray(0, exif.start), bytes.subarray(exif.end)]) };
+}
+
+/** Remove text, EXIF, time and unknown or private chunks from a PNG. Image chunks are copied byte for byte. */
 export function stripPng(bytes: Uint8Array, options: StripOptions): StripResult {
   const { chunks, end } = pngChunks(bytes);
   const exifChunk = chunks.find((chunk) => chunk.type === 'eXIf');
@@ -437,7 +456,12 @@ export function stripPng(bytes: Uint8Array, options: StripOptions): StripResult 
       kept.push(`orientation tag (${orientation}) in a new minimal eXIf chunk`);
     }
     const label = PNG_METADATA[chunk.type];
+    // Bit 5 of the first letter clear: a critical chunk, which a decoder must understand, so it stays.
+    const ancillary = (bytes[chunk.start + 4]! & 0x20) !== 0;
     if (label) removed.push({ what: `${chunk.type} (${label})`, bytes: raw.length });
+    else if (ancillary && !PNG_IMAGE_CHUNKS.has(chunk.type)) {
+      removed.push({ what: `${chunk.type} (${chunk.type === 'caBX' ? 'C2PA content credentials' : 'unknown or private chunk'})`, bytes: raw.length });
+    }
     else if (chunk.type === 'iCCP' && !options.keepColorProfile) removed.push({ what: 'iCCP (ICC colour profile)', bytes: raw.length });
     else {
       if (chunk.type === 'iCCP') kept.push('ICC colour profile');
@@ -479,7 +503,10 @@ export function webpChunk(type: string, data: Uint8Array): Uint8Array {
 const webpTiff = (bytes: Uint8Array, chunk: WebpChunk): Uint8Array =>
   bytes.subarray(chunk.dataStart + (startsWith(bytes, chunk.dataStart, 'Exif\0\0') ? 6 : 0), chunk.dataEnd);
 
-/** Remove EXIF and XMP chunks from a WebP and clear their VP8X flags. Image chunks are copied byte for byte. */
+/** The WebP chunks that hold or describe the image; any other chunk is unknown or private and is removed. */
+const WEBP_IMAGE_CHUNKS = new Set(['VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF', 'ICCP']);
+
+/** Remove EXIF, XMP and unknown chunks from a WebP and clear their VP8X flags. Image chunks are copied byte for byte. */
 export function stripWebp(bytes: Uint8Array, options: StripOptions): StripResult {
   const chunks = webpChunks(bytes);
   const exifChunk = chunks.find((chunk) => chunk.type === 'EXIF');
@@ -502,6 +529,7 @@ export function stripWebp(bytes: Uint8Array, options: StripOptions): StripResult
       }
     } else if (chunk.type === 'XMP ') removed.push({ what: 'XMP', bytes: raw.length });
     else if (chunk.type === 'ICCP' && !options.keepColorProfile) removed.push({ what: 'ICC colour profile', bytes: raw.length });
+    else if (!WEBP_IMAGE_CHUNKS.has(chunk.type)) removed.push({ what: `${chunk.type.trim() || 'unnamed'} (unknown or private chunk)`, bytes: raw.length });
     else {
       if (chunk.type === 'ICCP') kept.push('ICC colour profile');
       parts.push(raw);
