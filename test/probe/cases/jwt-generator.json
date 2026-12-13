@@ -1,0 +1,155 @@
+{
+ "tool": "jwt-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Signatures checked with python3.12 hmac/hashlib and the jwt.io HS256 example. Open bug (high): an integer claim past 2^53 is silently rounded before signing ({\"n\":12345678901234567890} is signed as 12345678901234567000), so the token carries a different value than given; json-to-sql refuses the same input.",
+ "cases": [
+  {
+   "id": "n-jwtio",
+   "kind": "normal",
+   "title": "the jwt.io HS256 example",
+   "args": {
+    "input": "{\"sub\":\"1234567890\",\"name\":\"John Doe\",\"iat\":1516239022}",
+    "secret": "your-256-bit-secret"
+   },
+   "expect": {
+    "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+   },
+   "source": "jwt.io debugger default token"
+  },
+  {
+   "id": "n-hs384-kid-b64",
+   "kind": "normal",
+   "title": "HS384, kid header, Base64 secret",
+   "args": {
+    "input": "{\"sub\":\"42\",\"exp\":1700000000}",
+    "secret": "c2VjcmV0",
+    "secretEncoding": "base64",
+    "algorithm": "HS384",
+    "header": "{\"kid\":\"k1\"}"
+   },
+   "expect": {
+    "text": "eyJhbGciOiJIUzM4NCIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiI0MiIsImV4cCI6MTcwMDAwMDAwMH0.T3VBDjErZ2uIMM27yuRlxelaTFv6I4cMJDwmJsn8Q9bVruhEvreeqvWqub123jxH"
+   },
+   "source": "python hmac.new(b\"secret\", header.payload, sha384)"
+  },
+  {
+   "id": "n-hs512-hex",
+   "kind": "normal",
+   "title": "HS512 with a hex secret",
+   "args": {
+    "input": "{\"a\":1}",
+    "secret": "00ff",
+    "secretEncoding": "hex",
+    "algorithm": "HS512"
+   },
+   "expect": {
+    "text": "eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJhIjoxfQ.98fGwF2y14FUJ2XFRN2D4jLnYk6DwztOb73oO7-0XqDQ672VCTEZgdKcK55f5xfZcLf-gfdYe_JHMJ6diQ9ABg"
+   },
+   "source": "python hmac.new(bytes.fromhex(\"00ff\"), ..., sha512)"
+  },
+  {
+   "id": "e-unicode-claim",
+   "kind": "edge",
+   "title": "non-ASCII claim",
+   "args": {
+    "input": "{\"name\":\"Zoë 😀\"}",
+    "secret": "s"
+   },
+   "expect": {
+    "matches": "^eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{43}$"
+   }
+  },
+  {
+   "id": "e-proto-claim",
+   "kind": "edge",
+   "title": "__proto__ claim is kept as data",
+   "args": {
+    "input": "{\"__proto__\":{\"polluted\":1}}",
+    "secret": "s"
+   },
+   "expect": {
+    "contains": [
+     ".eyJfX3Byb3RvX18iOnsicG9sbHV0ZWQiOjF9fQ."
+    ]
+   },
+   "source": "base64url of {\"__proto__\":{\"polluted\":1}}"
+  },
+  {
+   "id": "e-typ-override",
+   "kind": "edge",
+   "title": "typ from header replaces JWT",
+   "args": {
+    "input": "{\"a\":1}",
+    "secret": "k",
+    "header": "{\"typ\":\"at+jwt\"}"
+   },
+   "expect": {
+    "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6ImF0K2p3dCJ9.eyJhIjoxfQ.Ux13dlJRdioIeXDsy6SztVXW3GFUJLRGyegYQxsUO3M"
+   },
+   "source": "python hmac sha256 over {\"alg\":\"HS256\",\"typ\":\"at+jwt\"}.{\"a\":1}; RFC 9068 typ at+jwt"
+  },
+  {
+   "id": "b-alg-none",
+   "kind": "breaking",
+   "title": "header alg none is refused",
+   "args": {
+    "input": "{\"a\":1}",
+    "secret": "s",
+    "algorithm": "HS512",
+    "header": "{\"kid\":\"k1\",\"alg\":\"none\"}"
+   },
+   "expect": {
+    "error": "contradicts"
+   }
+  },
+  {
+   "id": "b-empty-secret",
+   "kind": "breaking",
+   "title": "empty secret",
+   "args": {
+    "input": "{\"a\":1}",
+    "secret": ""
+   },
+   "expect": {
+    "error": "secret is empty"
+   }
+  },
+  {
+   "id": "b-array",
+   "kind": "breaking",
+   "title": "payload not an object",
+   "args": {
+    "input": "[1,2]",
+    "secret": "s"
+   },
+   "expect": {
+    "error": "JSON object"
+   }
+  },
+  {
+   "id": "b-bad-hex",
+   "kind": "breaking",
+   "title": "odd hex secret",
+   "args": {
+    "input": "{\"a\":1}",
+    "secret": "zz",
+    "secretEncoding": "hex"
+   },
+   "expect": {
+    "error": "hex"
+   }
+  },
+  {
+   "id": "b-unsafe-int",
+   "kind": "breaking",
+   "title": "an integer past 2^53 must not be rounded silently",
+   "args": {
+    "input": "{\"n\":12345678901234567890}",
+    "secret": "s"
+   },
+   "outcome": "refused",
+   "source": "JSON.parse rounds to 12345678901234567000; json-to-sql refuses the same value"
+  }
+ ]
+}

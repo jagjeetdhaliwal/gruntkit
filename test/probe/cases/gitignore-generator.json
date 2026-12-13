@@ -1,0 +1,120 @@
+{
+ "tool": "gitignore-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Patterns checked with `git check-ignore` in a temporary repository (with the global excludes file switched off): node_modules/, .env, .env.local, .DS_Store, dist/ ignored; .env.example and src/index.js kept. No bugs found.",
+ "cases": [
+  {
+   "id": "n-node-macos",
+   "kind": "normal",
+   "title": "node then macos, in order",
+   "args": {
+    "input": "node, macos"
+   },
+   "expect": {
+    "contains": [
+     "# Node.js\nnode_modules/",
+     "!.env.example",
+     "# macOS\n.DS_Store"
+    ]
+   },
+   "source": "git check-ignore"
+  },
+  {
+   "id": "n-python-vscode",
+   "kind": "normal",
+   "title": "case-insensitive names",
+   "args": {
+    "input": "Python\nVSCode"
+   },
+   "expect": {
+    "contains": [
+     "__pycache__/",
+     "*.py[cod]",
+     ".vscode/*\n!.vscode/settings.json"
+    ]
+   },
+   "source": "github/gitignore Python and VisualStudioCode templates"
+  },
+  {
+   "id": "n-order",
+   "kind": "normal",
+   "title": "order follows the input",
+   "args": {
+    "input": "macos, node"
+   },
+   "expect": {
+    "matches": "# macOS[\\s\\S]*# Node\\.js"
+   }
+  },
+  {
+   "id": "e-duplicate",
+   "kind": "edge",
+   "title": "a template named twice appears once",
+   "args": {
+    "input": "node,node"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*# Node\\.js[\\s\\S]*# Node\\.js)"
+   }
+  },
+  {
+   "id": "e-all-os",
+   "kind": "edge",
+   "title": "three OS templates",
+   "args": {
+    "input": "macos\nwindows\nlinux"
+   },
+   "expect": {
+    "contains": [
+     ".DS_Store",
+     "Thumbs.db"
+    ]
+   }
+  },
+  {
+   "id": "e-spaces-blank",
+   "kind": "edge",
+   "title": "spaces and blank entries around names",
+   "args": {
+    "input": " node , \n\n"
+   },
+   "expect": {
+    "contains": [
+     "# Node.js\nnode_modules/"
+    ]
+   }
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "unknown template",
+   "args": {
+    "input": "cobol"
+   },
+   "expect": {
+    "error": "cobol"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-proto",
+   "kind": "breaking",
+   "title": "__proto__ as a template name",
+   "args": {
+    "input": "__proto__"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,179 @@
+{
+ "tool": "security-txt-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against RFC 9116 §2.3 (field syntax), §2.5.3 (Contact), §2.5.5 (Expires: RFC 3339 date-time). Open bugs: (high) a newline in preferredLanguages is copied into the file, adding any field (\"en\\nHiring: https://evil\"); (medium) Expires accepts dates that do not exist, such as 2025-02-30 and 25:00, and writes them out; (low) language tags are not checked.",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "contacts, expiry and optional fields",
+   "args": {
+    "contact": "security@example.com\nhttps://example.com/report",
+    "expires": "2025-06-30",
+    "today": "2025-01-01",
+    "encryption": "https://example.com/pgp.asc",
+    "preferredLanguages": "en, de",
+    "canonical": "https://example.com/.well-known/security.txt"
+   },
+   "expect": {
+    "text": "Contact: mailto:security@example.com\nContact: https://example.com/report\nExpires: 2025-06-30T23:59:59Z\nEncryption: https://example.com/pgp.asc\nPreferred-Languages: en, de\nCanonical: https://example.com/.well-known/security.txt\n"
+   },
+   "source": "RFC 9116 §2.5"
+  },
+  {
+   "id": "n-tel-offset",
+   "kind": "normal",
+   "title": "tel: contact and an offset",
+   "args": {
+    "contact": "tel:+1-201-555-0123",
+    "expires": "2025-06-30T12:00:00+02:00",
+    "today": "2025-01-01"
+   },
+   "expect": {
+    "text": "Contact: tel:+1-201-555-0123\nExpires: 2025-06-30T12:00:00+02:00\n"
+   },
+   "source": "RFC 9116 §2.5.3, RFC 3339"
+  },
+  {
+   "id": "n-mailto",
+   "kind": "normal",
+   "title": "mailto: kept once",
+   "args": {
+    "contact": "mailto:a@b.com",
+    "expires": "2025-06-30",
+    "today": "2025-01-01"
+   },
+   "expect": {
+    "text": "Contact: mailto:a@b.com\nExpires: 2025-06-30T23:59:59Z\n"
+   }
+  },
+  {
+   "id": "e-far-expiry",
+   "kind": "edge",
+   "title": "expiry over a year ahead warns",
+   "args": {
+    "contact": "a@b.com",
+    "expires": "2027-06-30",
+    "today": "2025-01-01"
+   },
+   "expect": {
+    "data": {
+     "warnings": [
+      "the expiry is more than a year away; RFC 9116 recommends less than a year"
+     ]
+    }
+   },
+   "source": "RFC 9116 §2.5.5"
+  },
+  {
+   "id": "e-past",
+   "kind": "edge",
+   "title": "past expiry warns",
+   "args": {
+    "contact": "a@b.com",
+    "expires": "2024-06-30",
+    "today": "2025-01-01"
+   },
+   "expect": {
+    "data": {
+     "warnings": [
+      "the expiry date has passed; researchers will treat the file as stale"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-all-links",
+   "kind": "edge",
+   "title": "policy, acknowledgments and hiring",
+   "args": {
+    "contact": "a@b.com",
+    "expires": "2025-06-30",
+    "today": "2025-01-01",
+    "policy": "https://example.com/policy",
+    "acknowledgments": "https://example.com/thanks",
+    "hiring": "https://example.com/jobs"
+   },
+   "expect": {
+    "contains": [
+     "Acknowledgments: https://example.com/thanks",
+     "Policy: https://example.com/policy",
+     "Hiring: https://example.com/jobs"
+    ]
+   },
+   "source": "RFC 9116 §2.5.1, §2.5.7, §2.5.6, §2.5.8"
+  },
+  {
+   "id": "b-http-contact",
+   "kind": "breaking",
+   "title": "http contact",
+   "args": {
+    "contact": "http://example.com/x",
+    "expires": "2025-06-30",
+    "today": "2025-01-01"
+   },
+   "expect": {
+    "error": "https"
+   }
+  },
+  {
+   "id": "b-contact-injection",
+   "kind": "breaking",
+   "title": "a field line inside contact",
+   "args": {
+    "contact": "a@b.com\nExpires: 2099",
+    "expires": "2025-06-30",
+    "today": "2025-01-01"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty-contact",
+   "kind": "breaking",
+   "title": "no contact",
+   "args": {
+    "contact": "",
+    "expires": "2025-06-30"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-languages-newline",
+   "kind": "breaking",
+   "title": "a newline in preferredLanguages must not add a field",
+   "args": {
+    "contact": "a@b.com",
+    "expires": "2025-06-30",
+    "today": "2025-01-01",
+    "preferredLanguages": "en\nHiring: https://evil.example"
+   },
+   "outcome": "refused",
+   "source": "RFC 9116 §2.3: one field per line"
+  },
+  {
+   "id": "b-feb-30",
+   "kind": "breaking",
+   "title": "Expires on a date that does not exist",
+   "args": {
+    "contact": "a@b.com",
+    "expires": "2025-02-30",
+    "today": "2025-01-01"
+   },
+   "outcome": "refused",
+   "source": "RFC 3339 §5.7: day must exist in the month"
+  },
+  {
+   "id": "b-hour-25",
+   "kind": "breaking",
+   "title": "Expires at 25:00",
+   "args": {
+    "contact": "a@b.com",
+    "expires": "2025-06-30T25:00",
+    "today": "2025-01-01"
+   },
+   "outcome": "refused",
+   "source": "RFC 3339 §5.6: time-hour 00-23"
+  }
+ ]
+}

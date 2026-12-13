@@ -1,0 +1,190 @@
+{
+ "tool": "schema-markup-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "JSON-LD checked against schema.org types (FAQPage, BreadcrumbList, Article, Product/Offer, Organization). </script> inside values is escaped as <\\/script>, so the script element cannot be closed early. No bugs found.",
+ "cases": [
+  {
+   "id": "n-faq",
+   "kind": "normal",
+   "title": "FAQ, with </script> in an answer",
+   "args": {
+    "type": "faq",
+    "input": "Q: What is it?\nA: A tool.\nQ: Is it free?\nA: Yes </script><script>alert(1)</script>"
+   },
+   "expect": {
+    "contains": [
+     "\"@type\": \"FAQPage\"",
+     "\"name\": \"What is it?\"",
+     "\"text\": \"A tool.\"",
+     "<\\/script>"
+    ],
+    "matches": "^<script type=\"application/ld\\+json\">\\n[^<]*(<\\\\/|<[^/])*[\\s\\S]*\\n</script>\\n?$"
+   },
+   "source": "schema.org FAQPage; HTML script data state"
+  },
+  {
+   "id": "n-breadcrumb",
+   "kind": "normal",
+   "title": "breadcrumb positions",
+   "args": {
+    "type": "breadcrumb",
+    "input": "Home | https://example.com/\nBlog | https://example.com/blog"
+   },
+   "expect": {
+    "data": {
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://example.com/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Blog",
+       "item": "https://example.com/blog"
+      }
+     ]
+    }
+   },
+   "source": "schema.org BreadcrumbList / Google breadcrumb docs"
+  },
+  {
+   "id": "n-article",
+   "kind": "normal",
+   "title": "article with an author",
+   "args": {
+    "type": "article",
+    "input": "headline: Hello\nauthor: Ann\ndatePublished: 2024-05-01"
+   },
+   "expect": {
+    "data": {
+     "@type": "Article",
+     "headline": "Hello",
+     "author": {
+      "@type": "Person",
+      "name": "Ann"
+     },
+     "datePublished": "2024-05-01"
+    }
+   }
+  },
+  {
+   "id": "n-product",
+   "kind": "normal",
+   "title": "product with an offer",
+   "args": {
+    "type": "product",
+    "input": "name: Widget\nprice: 9.99\ncurrency: USD"
+   },
+   "expect": {
+    "data": {
+     "@type": "Product",
+     "name": "Widget",
+     "offers": {
+      "@type": "Offer",
+      "price": "9.99",
+      "priceCurrency": "USD"
+     }
+    }
+   }
+  },
+  {
+   "id": "e-org",
+   "kind": "edge",
+   "title": "organization",
+   "args": {
+    "type": "organization",
+    "input": "name: Acme\nurl: https://acme.example"
+   },
+   "expect": {
+    "data": {
+     "@type": "Organization",
+     "name": "Acme",
+     "url": "https://acme.example"
+    }
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode question",
+   "args": {
+    "type": "faq",
+    "input": "Q: ¿Qué es? 日本\nA: Sí 😀"
+   },
+   "expect": {
+    "contains": [
+     "¿Qué es? 日本",
+     "Sí 😀"
+    ]
+   }
+  },
+  {
+   "id": "e-local-business",
+   "kind": "edge",
+   "title": "local business with an address",
+   "args": {
+    "type": "local-business",
+    "input": "name: Cafe\nstreet: 1 Main St\ncity: Springfield\ncountry: US"
+   },
+   "expect": {
+    "contains": [
+     "\"LocalBusiness\"",
+     "1 Main St",
+     "Springfield"
+    ]
+   },
+   "source": "schema.org LocalBusiness / PostalAddress"
+  },
+  {
+   "id": "b-unknown-field",
+   "kind": "breaking",
+   "title": "unknown field",
+   "args": {
+    "type": "article",
+    "input": "bogus: x"
+   },
+   "expect": {
+    "error": "bogus"
+   }
+  },
+  {
+   "id": "b-no-answer",
+   "kind": "breaking",
+   "title": "question without answer",
+   "args": {
+    "type": "faq",
+    "input": "Q: only question"
+   },
+   "expect": {
+    "error": "no answer"
+   }
+  },
+  {
+   "id": "b-js-url",
+   "kind": "breaking",
+   "title": "javascript: URL in a breadcrumb",
+   "args": {
+    "type": "breadcrumb",
+    "input": "Home | javascript:alert(1)"
+   },
+   "expect": {
+    "error": "http or https"
+   }
+  },
+  {
+   "id": "b-proto",
+   "kind": "breaking",
+   "title": "__proto__ as a field",
+   "args": {
+    "type": "organization",
+    "input": "name: Acme\n__proto__: x\nconstructor: y"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

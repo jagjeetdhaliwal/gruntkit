@@ -1,0 +1,201 @@
+{
+ "tool": "htaccess-redirects",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Apache output checked against mod_alias RedirectMatch and ap_pregsub in httpd 2.4 server/util.c (only $0-$9 and backslash are special in the target, so escaping $ as \\$ is right and & needs nothing). nginx output checked against the nginx config grammar (no nginx on this machine for nginx -t). Open bug (high): for nginx the new location is written unquoted after return, so a ; } or { in it ends the directive and adds new ones (\"/x /y;internal\" writes \"return 301 /y;internal;\"), and a $ is expanded as an nginx variable (\"/b$host\"). Redirect loops (/a to /b and back, or /x to /x) are answered and listed in data.chains, which is fine.",
+ "cases": [
+  {
+   "id": "n-apache",
+   "kind": "normal",
+   "title": "Apache RedirectMatch, separators space comma and ->",
+   "args": {
+    "input": "/old /new\n/a.html -> https://example.com/b?x=1&y=2\n/c, /d"
+   },
+   "expect": {
+    "text": "RedirectMatch 301 ^/old$ /new\nRedirectMatch 301 ^/a\\.html$ https://example.com/b?x=1&y=2\nRedirectMatch 301 ^/c$ /d"
+   },
+   "source": "httpd mod_alias docs; ap_pregsub treats only $n and \\ specially"
+  },
+  {
+   "id": "n-nginx",
+   "kind": "normal",
+   "title": "nginx exact locations with 308",
+   "args": {
+    "input": "/old /new\n/a.html -> https://example.com/b?x=1&y=2",
+    "server": "nginx",
+    "status": "308"
+   },
+   "expect": {
+    "text": "location = /old {\n    return 308 /new;\n}\nlocation = /a.html {\n    return 308 https://example.com/b?x=1&y=2;\n}"
+   },
+   "source": "nginx docs: location = exact match, return code URL"
+  },
+  {
+   "id": "n-netlify",
+   "kind": "normal",
+   "title": "Netlify _redirects",
+   "args": {
+    "input": "/old /new",
+    "server": "netlify",
+    "status": "302"
+   },
+   "expect": {
+    "text": "/old /new 302"
+   },
+   "source": "Netlify _redirects format: from to status"
+  },
+  {
+   "id": "n-vercel",
+   "kind": "normal",
+   "title": "vercel.json",
+   "args": {
+    "input": "/old /new",
+    "server": "vercel",
+    "status": "307"
+   },
+   "expect": {
+    "data": {
+     "redirects": 1
+    },
+    "contains": [
+     "\"source\": \"/old\"",
+     "\"destination\": \"/new\"",
+     "\"statusCode\": 307"
+    ]
+   },
+   "source": "Vercel project configuration docs: redirects[].statusCode"
+  },
+  {
+   "id": "e-regex-chars",
+   "kind": "edge",
+   "title": "regex metacharacters escaped for Apache",
+   "args": {
+    "input": "/a.b+c(d)[e] /x"
+   },
+   "expect": {
+    "text": "RedirectMatch 301 ^/a\\.b\\+c\\(d\\)\\[e\\]$ /x"
+   }
+  },
+  {
+   "id": "e-dollar-apache",
+   "kind": "edge",
+   "title": "$ in the target is escaped for Apache",
+   "args": {
+    "input": "/a /b?q=$1"
+   },
+   "expect": {
+    "text": "RedirectMatch 301 ^/a$ /b?q=\\$1"
+   },
+   "source": "ap_pregsub: \\$ is a literal $"
+  },
+  {
+   "id": "e-vercel-pattern-chars",
+   "kind": "edge",
+   "title": "path-to-regexp characters escaped for Vercel",
+   "args": {
+    "input": "/a/:id /c",
+    "server": "vercel"
+   },
+   "expect": {
+    "contains": [
+     "\"source\": \"/a/\\\\:id\""
+    ]
+   }
+  },
+  {
+   "id": "e-nginx-quoted-old",
+   "kind": "edge",
+   "title": "old path with ; and braces is quoted for nginx",
+   "args": {
+    "input": "/a;b /c\n/d{x} /e",
+    "server": "nginx"
+   },
+   "expect": {
+    "contains": [
+     "location = \"/a;b\" {",
+     "location = \"/d{x}\" {"
+    ]
+   }
+  },
+  {
+   "id": "e-loop-reported",
+   "kind": "edge",
+   "title": "a redirect loop is reported",
+   "args": {
+    "input": "/a /b\n/b /a"
+   },
+   "expect": {
+    "data": {
+     "chains": [
+      "/a",
+      "/b"
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-twice",
+   "kind": "breaking",
+   "title": "one path redirected twice",
+   "args": {
+    "input": "/old /new\n/old /other"
+   },
+   "expect": {
+    "error": "redirected twice"
+   }
+  },
+  {
+   "id": "b-query",
+   "kind": "breaking",
+   "title": "old path with a query string",
+   "args": {
+    "input": "/p.html?id=1 /q"
+   },
+   "expect": {
+    "error": "query string"
+   }
+  },
+  {
+   "id": "b-directive-line",
+   "kind": "breaking",
+   "title": "an Apache directive in the list",
+   "args": {
+    "input": "/x /y\nRewriteRule .* evil"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "at least one"
+   }
+  },
+  {
+   "id": "b-nginx-semicolon-injection",
+   "kind": "breaking",
+   "title": "nginx: ; in the new location must not add a directive",
+   "args": {
+    "input": "/x /y;internal",
+    "server": "nginx"
+   },
+   "outcome": "refused",
+   "source": "nginx grammar: ; ends a directive, so \"return 301 /y;internal;\" adds an internal directive"
+  },
+  {
+   "id": "b-nginx-variable",
+   "kind": "breaking",
+   "title": "nginx: $ in the new location must not expand a variable",
+   "args": {
+    "input": "/a /b$host",
+    "server": "nginx"
+   },
+   "outcome": "refused",
+   "source": "nginx docs: return URL may contain variables"
+  }
+ ]
+}

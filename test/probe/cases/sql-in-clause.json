@@ -1,0 +1,137 @@
+{
+ "tool": "sql-in-clause",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Quoting checked by hand as for csv-to-sql. No bugs found.",
+ "cases": [
+  {
+   "id": "n-numbers-unique",
+   "kind": "normal",
+   "title": "numbers, duplicates dropped",
+   "args": {
+    "input": "1\n2\n3\n2",
+    "column": "id"
+   },
+   "expect": {
+    "text": "id IN (1, 2, 3)"
+   }
+  },
+  {
+   "id": "n-text-negate",
+   "kind": "normal",
+   "title": "text with a quote, NOT IN",
+   "args": {
+    "input": "O'Brien\nSmith\n007",
+    "column": "name",
+    "negate": true
+   },
+   "expect": {
+    "text": "name NOT IN ('O''Brien', 'Smith', '007')"
+   },
+   "source": "SQL standard; 007 forces text"
+  },
+  {
+   "id": "n-mysql",
+   "kind": "normal",
+   "title": "MySQL backslash",
+   "args": {
+    "input": "a\\'b",
+    "dialect": "mysql"
+   },
+   "expect": {
+    "text": "IN ('a\\\\''b')"
+   },
+   "source": "MySQL 8 manual 11.1.1"
+  },
+  {
+   "id": "n-sqlserver",
+   "kind": "normal",
+   "title": "SQL Server N literals",
+   "args": {
+    "input": "a\nb",
+    "dialect": "sqlserver",
+    "type": "text"
+   },
+   "expect": {
+    "text": "IN (N'a', N'b')"
+   }
+  },
+  {
+   "id": "e-mixed-number-shapes",
+   "kind": "edge",
+   "title": "one non-plain number makes everything text",
+   "args": {
+    "input": "1\n01\n1.0\n-1\n+1"
+   },
+   "expect": {
+    "text": "IN ('1', '01', '1.0', '-1', '+1')"
+   }
+  },
+  {
+   "id": "e-specials",
+   "kind": "edge",
+   "title": "exponent, Infinity, NaN stay text",
+   "args": {
+    "input": "1e3\nInfinity\nNaN"
+   },
+   "expect": {
+    "text": "IN ('1e3', 'Infinity', 'NaN')"
+   }
+  },
+  {
+   "id": "e-keep-dupes",
+   "kind": "edge",
+   "title": "unique off keeps repeats",
+   "args": {
+    "input": "a\na",
+    "unique": false
+   },
+   "expect": {
+    "text": "IN ('a', 'a')"
+   }
+  },
+  {
+   "id": "e-spaces",
+   "kind": "edge",
+   "title": "surrounding spaces and blank lines",
+   "args": {
+    "input": "  x  \n\n y\n"
+   },
+   "expect": {
+    "text": "IN ('x', 'y')"
+   }
+  },
+  {
+   "id": "b-not-number",
+   "kind": "breaking",
+   "title": "type number with text",
+   "args": {
+    "input": "abc",
+    "type": "number"
+   },
+   "expect": {
+    "error": "not a plain decimal"
+   }
+  },
+  {
+   "id": "b-blank",
+   "kind": "breaking",
+   "title": "only blank lines",
+   "args": {
+    "input": "\n  \n"
+   },
+   "expect": {
+    "error": "at least one value"
+   }
+  },
+  {
+   "id": "b-nul",
+   "kind": "breaking",
+   "title": "NUL in a value",
+   "args": {
+    "input": "a\u0000b"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

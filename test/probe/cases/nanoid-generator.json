@@ -1,0 +1,122 @@
+{
+ "tool": "nanoid-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Random IDs checked by length, alphabet and count. No bugs found.",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "default 21 URL-safe characters",
+   "args": {},
+   "expect": {
+    "matches": "^[A-Za-z0-9_-]{21}$"
+   },
+   "source": "nanoid default alphabet and size"
+  },
+  {
+   "id": "n-custom",
+   "kind": "normal",
+   "title": "custom alphabet, length and count",
+   "args": {
+    "length": 10,
+    "count": 3,
+    "alphabet": "abc"
+   },
+   "expect": {
+    "matches": "^[abc]{10}\\n[abc]{10}\\n[abc]{10}$"
+   }
+  },
+  {
+   "id": "n-hex",
+   "kind": "normal",
+   "title": "hex alphabet",
+   "args": {
+    "length": 32,
+    "count": 2,
+    "alphabet": "0123456789abcdef"
+   },
+   "expect": {
+    "matches": "^[0-9a-f]{32}\\n[0-9a-f]{32}$"
+   }
+  },
+  {
+   "id": "e-length-1",
+   "kind": "edge",
+   "title": "length 1",
+   "args": {
+    "length": 1,
+    "count": 5,
+    "alphabet": "xy"
+   },
+   "expect": {
+    "matches": "^[xy](\\n[xy]){4}$"
+   }
+  },
+  {
+   "id": "e-emoji",
+   "kind": "edge",
+   "title": "astral characters count as one each",
+   "args": {
+    "length": 6,
+    "alphabet": "😀😁"
+   },
+   "expect": {
+    "matches": "^(?:😀|😁){6}$"
+   }
+  },
+  {
+   "id": "e-max-length",
+   "kind": "edge",
+   "title": "length 256",
+   "args": {
+    "length": 256
+   },
+   "expect": {
+    "matches": "^[A-Za-z0-9_-]{256}$"
+   }
+  },
+  {
+   "id": "b-repeat",
+   "kind": "breaking",
+   "title": "repeated character in the alphabet",
+   "args": {
+    "alphabet": "aa"
+   },
+   "expect": {
+    "error": "repeat"
+   }
+  },
+  {
+   "id": "b-length-0",
+   "kind": "breaking",
+   "title": "length 0",
+   "args": {
+    "length": 0
+   },
+   "expect": {
+    "error": "1 to 256"
+   }
+  },
+  {
+   "id": "b-length-257",
+   "kind": "breaking",
+   "title": "length 257",
+   "args": {
+    "length": 257
+   },
+   "expect": {
+    "error": "1 to 256"
+   }
+  },
+  {
+   "id": "b-one-char",
+   "kind": "breaking",
+   "title": "one-character alphabet",
+   "args": {
+    "alphabet": "a"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+{
+ "tool": "git-commands",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Commands checked against git documentation (git-reset(1), git-branch(1), git-push(1), git-stash(1)). Open bug (low): searching the task in the description's own words, \"delete a branch\", returns only the remote deletion; the local \"git branch -d\" row is missed because its wording is \"Delete a merged local branch\".",
+ "cases": [
+  {
+   "id": "n-undo",
+   "kind": "normal",
+   "title": "undo a commit",
+   "args": {
+    "input": "undo"
+   },
+   "expect": {
+    "contains": [
+     "git reset --soft HEAD~1",
+     "git revert <commit>"
+    ]
+   },
+   "source": "git-reset(1), git-revert(1)"
+  },
+  {
+   "id": "n-stash",
+   "kind": "normal",
+   "title": "stash changes",
+   "args": {
+    "input": "stash"
+   },
+   "expect": {
+    "contains": [
+     "git stash",
+     "git stash pop",
+     "git stash list"
+    ]
+   },
+   "source": "git-stash(1)"
+  },
+  {
+   "id": "n-delete-branch",
+   "kind": "normal",
+   "title": "delete a branch (the example in the description)",
+   "args": {
+    "input": "delete a branch"
+   },
+   "expect": {
+    "contains": [
+     "git branch -d",
+     "git push origin --delete"
+    ]
+   },
+   "source": "git-branch(1): -d deletes a local branch"
+  },
+  {
+   "id": "e-empty-lists-all",
+   "kind": "edge",
+   "title": "empty input lists the whole table",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "contains": [
+     "git stash",
+     "git branch -D <branch>",
+     "git fetch --prune"
+    ]
+   }
+  },
+  {
+   "id": "e-case",
+   "kind": "edge",
+   "title": "case-insensitive search",
+   "args": {
+    "input": "STASH"
+   },
+   "expect": {
+    "contains": [
+     "git stash"
+    ]
+   }
+  },
+  {
+   "id": "e-exact-command",
+   "kind": "edge",
+   "title": "search by command column",
+   "args": {
+    "input": "git fetch --prune"
+   },
+   "expect": {
+    "contains": [
+     "git fetch --prune"
+    ]
+   }
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "no match",
+   "args": {
+    "input": "zzzzqqq"
+   },
+   "expect": {
+    "error": "Nothing"
+   }
+  },
+  {
+   "id": "b-regex-chars",
+   "kind": "breaking",
+   "title": "regex metacharacters are taken literally",
+   "args": {
+    "input": ".*("
+   },
+   "outcome": "refused"
+  }
+ ]
+}

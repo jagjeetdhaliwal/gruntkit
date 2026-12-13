@@ -1,0 +1,165 @@
+{
+ "tool": "meta-tag-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Escaping checked against the HTML attribute and text rules; tag names checked against the Open Graph protocol and X card docs. No bugs found.",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "every field, with characters to escape",
+   "args": {
+    "title": "Tom & Jerry \"<script>\"",
+    "description": "A 'quoted' desc > here",
+    "url": "https://example.com/a?b=1&c=2",
+    "image": "https://example.com/i.png",
+    "siteName": "Ex",
+    "twitterSite": "@ex",
+    "locale": "en_GB",
+    "themeColor": "#0f172a",
+    "noindex": true,
+    "type": "article",
+    "imageAlt": "alt"
+   },
+   "expect": {
+    "contains": [
+     "<title>Tom &amp; Jerry &quot;&lt;script&gt;&quot;</title>",
+     "<link rel=\"canonical\" href=\"https://example.com/a?b=1&amp;c=2\">",
+     "<meta name=\"robots\" content=\"noindex, nofollow\">",
+     "<meta property=\"og:type\" content=\"article\">",
+     "<meta property=\"og:locale\" content=\"en_GB\">",
+     "<meta property=\"og:image:alt\" content=\"alt\">",
+     "<meta name=\"twitter:card\" content=\"summary_large_image\">",
+     "<meta name=\"twitter:site\" content=\"@ex\">"
+    ]
+   },
+   "source": "ogp.me; developer.x.com cards markup"
+  },
+  {
+   "id": "n-minimal",
+   "kind": "normal",
+   "title": "title only gives a summary card",
+   "args": {
+    "title": "Hello"
+   },
+   "expect": {
+    "contains": [
+     "<title>Hello</title>",
+     "<meta property=\"og:title\" content=\"Hello\">",
+     "<meta name=\"twitter:card\" content=\"summary\">"
+    ]
+   }
+  },
+  {
+   "id": "n-description",
+   "kind": "normal",
+   "title": "description copied to og:description",
+   "args": {
+    "title": "T",
+    "description": "D"
+   },
+   "expect": {
+    "contains": [
+     "<meta name=\"description\" content=\"D\">",
+     "<meta property=\"og:description\" content=\"D\">"
+    ]
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode title",
+   "args": {
+    "title": "Café — 日本 😀"
+   },
+   "expect": {
+    "contains": [
+     "<title>Café — 日本 😀</title>"
+    ]
+   }
+  },
+  {
+   "id": "e-long-title",
+   "kind": "edge",
+   "title": "over-long title still answers",
+   "args": {
+    "title": {
+     "repeat": "word ",
+     "times": 40
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-noindex",
+   "kind": "edge",
+   "title": "noindex alone",
+   "args": {
+    "title": "Private",
+    "noindex": true
+   },
+   "expect": {
+    "contains": [
+     "<meta name=\"robots\" content=\"noindex, nofollow\">"
+    ]
+   }
+  },
+  {
+   "id": "b-js-url",
+   "kind": "breaking",
+   "title": "javascript: URL",
+   "args": {
+    "title": "x",
+    "url": "javascript:alert(1)"
+   },
+   "expect": {
+    "error": "http or https"
+   }
+  },
+  {
+   "id": "b-relative-image",
+   "kind": "breaking",
+   "title": "relative image",
+   "args": {
+    "title": "x",
+    "image": "/relative.png"
+   },
+   "expect": {
+    "error": "full URL"
+   }
+  },
+  {
+   "id": "b-empty-title",
+   "kind": "breaking",
+   "title": "empty title",
+   "args": {
+    "title": ""
+   },
+   "expect": {
+    "error": "title is empty"
+   }
+  },
+  {
+   "id": "b-theme-injection",
+   "kind": "breaking",
+   "title": "theme colour breaking out of the attribute",
+   "args": {
+    "title": "x",
+    "themeColor": "red\"><script>"
+   },
+   "expect": {
+    "error": "hex colour"
+   }
+  },
+  {
+   "id": "b-handle",
+   "kind": "breaking",
+   "title": "handle without @",
+   "args": {
+    "title": "x",
+    "twitterSite": "ex"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

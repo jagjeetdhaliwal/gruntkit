@@ -1,0 +1,160 @@
+{
+ "tool": "github-url-parser",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked by hand against GitHub URL layouts. Ambiguous refs with slashes are flagged with refMayContinueIntoPath, which is right. Issue number 0 is accepted (low, not a case).",
+ "cases": [
+  {
+   "id": "n-blob-lines",
+   "kind": "normal",
+   "title": "file with a line range",
+   "args": {
+    "input": "https://github.com/nodejs/node/blob/v20.0.0/lib/fs.js#L10-L20"
+   },
+   "expect": {
+    "data": {
+     "owner": "nodejs",
+     "repo": "node",
+     "type": "file",
+     "ref": "v20.0.0",
+     "path": "lib/fs.js",
+     "lineStart": 10,
+     "lineEnd": 20
+    }
+   },
+   "source": "GitHub blob URL layout"
+  },
+  {
+   "id": "n-ssh",
+   "kind": "normal",
+   "title": "SSH clone URL",
+   "args": {
+    "input": "git@github.com:owner/repo.git"
+   },
+   "expect": {
+    "data": {
+     "owner": "owner",
+     "repo": "repo",
+     "type": "repository",
+     "cloneHttps": "https://github.com/owner/repo.git"
+    }
+   }
+  },
+  {
+   "id": "n-pr",
+   "kind": "normal",
+   "title": "pull request files tab",
+   "args": {
+    "input": "https://github.com/owner/repo/pull/123/files"
+   },
+   "expect": {
+    "data": {
+     "type": "pull-request",
+     "number": 123
+    }
+   }
+  },
+  {
+   "id": "n-compare",
+   "kind": "normal",
+   "title": "compare URL",
+   "args": {
+    "input": "https://github.com/owner/repo/compare/v1.0...v2.0"
+   },
+   "expect": {
+    "data": {
+     "type": "compare",
+     "base": "v1.0",
+     "head": "v2.0"
+    }
+   }
+  },
+  {
+   "id": "e-raw",
+   "kind": "edge",
+   "title": "raw.githubusercontent.com",
+   "args": {
+    "input": "https://raw.githubusercontent.com/owner/repo/main/src/a.ts"
+   },
+   "expect": {
+    "data": {
+     "type": "raw",
+     "ref": "main",
+     "path": "src/a.ts"
+    }
+   }
+  },
+  {
+   "id": "e-encoded-path",
+   "kind": "edge",
+   "title": "percent-encoded path and single line",
+   "args": {
+    "input": "https://github.com/owner/repo/blob/main/a%20b.md#L5"
+   },
+   "expect": {
+    "data": {
+     "path": "a b.md",
+     "lineStart": 5,
+     "lineEnd": 5
+    }
+   }
+  },
+  {
+   "id": "e-ssh-scheme",
+   "kind": "edge",
+   "title": "ssh:// URL form",
+   "args": {
+    "input": "ssh://git@github.com/owner/repo.git"
+   },
+   "expect": {
+    "data": {
+     "owner": "owner",
+     "repo": "repo"
+    }
+   }
+  },
+  {
+   "id": "e-release",
+   "kind": "edge",
+   "title": "release tag",
+   "args": {
+    "input": "https://github.com/owner/repo/releases/tag/v1.2.3"
+   },
+   "expect": {
+    "data": {
+     "type": "release",
+     "tag": "v1.2.3"
+    }
+   }
+  },
+  {
+   "id": "b-gitlab",
+   "kind": "breaking",
+   "title": "not GitHub",
+   "args": {
+    "input": "https://gitlab.com/owner/repo"
+   },
+   "expect": {
+    "error": "gitlab.com"
+   }
+  },
+  {
+   "id": "b-lookalike-host",
+   "kind": "breaking",
+   "title": "github.com.evil.com",
+   "args": {
+    "input": "https://github.com.evil.com/owner/repo"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-owner-only",
+   "kind": "breaking",
+   "title": "owner without repo",
+   "args": {
+    "input": "https://github.com/owner"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

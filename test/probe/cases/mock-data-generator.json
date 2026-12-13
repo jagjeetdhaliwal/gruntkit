@@ -1,0 +1,149 @@
+{
+ "tool": "mock-data-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Random output checked by its properties: ranges, formats, reserved example domains (RFC 2606), counts. Enum values are written to CSV as given, so a value starting with = could be read as a formula by a spreadsheet; that is the user's own value, not a bug.",
+ "cases": [
+  {
+   "id": "n-csv-ranges",
+   "kind": "normal",
+   "title": "id start, int range, boolean, date range, enum as CSV",
+   "args": {
+    "fields": "id:id(100); age:int(18,65); ok:boolean; d:date(2024-02-28,2024-03-01); c:enum(a,b,c)",
+    "count": 3,
+    "format": "csv"
+   },
+   "expect": {
+    "matches": "^id,age,ok,d,c\\n100,(1[89]|[2-5]\\d|6[0-5]),(true|false),2024-(02-2[89]|03-01),[abc]\\n101,(1[89]|[2-5]\\d|6[0-5]),(true|false),2024-(02-2[89]|03-01),[abc]\\n102,(1[89]|[2-5]\\d|6[0-5]),(true|false),2024-(02-2[89]|03-01),[abc]\\n?$"
+   },
+   "source": "field spec: ranges inclusive, 2024 is a leap year"
+  },
+  {
+   "id": "n-email-domains",
+   "kind": "normal",
+   "title": "emails use reserved example domains",
+   "args": {
+    "fields": "x:email",
+    "count": 20,
+    "format": "csv"
+   },
+   "expect": {
+    "matches": "^x(\\n[a-z0-9._-]+@example\\.(com|org|net))+\\n?$"
+   },
+   "source": "RFC 2606 reserved domains"
+  },
+  {
+   "id": "n-uuid",
+   "kind": "normal",
+   "title": "uuid v4 format",
+   "args": {
+    "fields": "u:uuid",
+    "count": 5,
+    "format": "csv"
+   },
+   "expect": {
+    "matches": "^u(\\n[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})+\\n?$"
+   },
+   "source": "RFC 9562 version 4 layout"
+  },
+  {
+   "id": "e-fixed-int",
+   "kind": "edge",
+   "title": "int(1,1) is always 1; float has 2 decimals",
+   "args": {
+    "fields": "x:int(1,1); y:float(0,1,2)",
+    "count": 3,
+    "format": "csv"
+   },
+   "expect": {
+    "matches": "^x,y(\\n1,(0(\\.\\d{1,2})?|1(\\.0{1,2})?))+\\n?$"
+   }
+  },
+  {
+   "id": "e-one-record",
+   "kind": "edge",
+   "title": "count 1 as JSON",
+   "args": {
+    "fields": "id:id",
+    "count": 1
+   },
+   "expect": {
+    "matches": "^\\[\\s*\\{\\s*\"id\": 1\\s*\\}\\s*\\]\\s*$"
+   }
+  },
+  {
+   "id": "e-csv-quoting",
+   "kind": "edge",
+   "title": "enum value with a comma-free quote is CSV-quoted",
+   "args": {
+    "fields": "x:enum(a\"b)",
+    "count": 2,
+    "format": "csv"
+   },
+   "expect": {
+    "text": "x\n\"a\"\"b\"\n\"a\"\"b\""
+   },
+   "source": "RFC 4180: a field with \" is quoted and the quote doubled"
+  },
+  {
+   "id": "b-min-over-max",
+   "kind": "breaking",
+   "title": "int min above max",
+   "args": {
+    "fields": "x:int(5,1)"
+   },
+   "expect": {
+    "error": "greater than max"
+   }
+  },
+  {
+   "id": "b-unknown-type",
+   "kind": "breaking",
+   "title": "unknown type",
+   "args": {
+    "fields": "x:nope"
+   },
+   "expect": {
+    "error": "unknown type"
+   }
+  },
+  {
+   "id": "b-count",
+   "kind": "breaking",
+   "title": "count over 1000",
+   "args": {
+    "fields": "x:id",
+    "count": 1001
+   },
+   "expect": {
+    "error": "1 to 1000"
+   }
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "Feb 30",
+   "args": {
+    "fields": "x:date(2024-02-30,2024-03-01)"
+   },
+   "expect": {
+    "error": "real date"
+   }
+  },
+  {
+   "id": "b-proto-fields",
+   "kind": "breaking",
+   "title": "__proto__ and constructor as field names",
+   "args": {
+    "fields": "__proto__:int(1,1); constructor:int(2,2)",
+    "count": 1
+   },
+   "expect": {
+    "contains": [
+     "\"__proto__\": 1",
+     "\"constructor\": 2"
+    ]
+   }
+  }
+ ]
+}

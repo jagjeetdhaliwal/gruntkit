@@ -1,0 +1,190 @@
+{
+ "tool": "docker-run-to-compose",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Outputs checked by loading them with `docker compose -f x.yaml config` (Docker Compose v2): the password with a space and $ resolves to \"p a$s\", and the multi-line -e value resolves to the two-line string. Duplicate container_name values on two services are not flagged (low; not a case). --detach-keys is dropped without a comment (it only affects an attached terminal, fine).",
+ "cases": [
+  {
+   "id": "n-nginx",
+   "kind": "normal",
+   "title": "ports, bind volume, env, restart",
+   "args": {
+    "input": "docker run -d --name web -p 8080:80 -v /data:/usr/share/nginx/html:ro -e FOO=bar --restart unless-stopped nginx:1.27"
+   },
+   "expect": {
+    "text": "services:\n  web:\n    image: \"nginx:1.27\"\n    container_name: web\n    restart: unless-stopped\n    ports:\n      - \"8080:80\"\n    volumes:\n      - \"/data:/usr/share/nginx/html:ro\"\n    environment:\n      - \"FOO=bar\""
+   },
+   "source": "Compose spec service keys; checked with docker compose config"
+  },
+  {
+   "id": "n-postgres",
+   "kind": "normal",
+   "title": "command args, named volume, network, $ escaped",
+   "args": {
+    "input": "docker run --rm -it --name db -e 'POSTGRES_PASSWORD=p a$s' --network backend -v pgdata:/var/lib/postgresql/data postgres:16 postgres -c max_connections=200"
+   },
+   "expect": {
+    "contains": [
+     "- \"POSTGRES_PASSWORD=p a$$s\"",
+     "- postgres\n      - \"-c\"\n      - \"max_connections=200\"",
+     "stdin_open: true",
+     "tty: true",
+     "networks:\n  backend:\n    external: true"
+    ]
+   },
+   "source": "Compose spec: $$ is a literal $; docker compose config shows the value p a$s"
+  },
+  {
+   "id": "n-mount",
+   "kind": "normal",
+   "title": "--mount bind readonly to long syntax",
+   "args": {
+    "input": "docker container run --mount type=bind,source=/a,target=/b,readonly alpine"
+   },
+   "expect": {
+    "contains": [
+     "type: bind",
+     "source: \"/a\"",
+     "target: \"/b\"",
+     "read_only: true"
+    ]
+   },
+   "source": "Compose spec volumes long syntax"
+  },
+  {
+   "id": "n-health-limits",
+   "kind": "normal",
+   "title": "health check, memory and cpus",
+   "args": {
+    "input": "docker run --privileged --cap-add NET_ADMIN --memory 512m --cpus 1.5 --health-cmd 'curl -f http://localhost/ || exit 1' --health-interval 30s alpine"
+   },
+   "expect": {
+    "contains": [
+     "privileged: true",
+     "- NET_ADMIN",
+     "mem_limit: \"512m\"",
+     "cpus: 1.5",
+     "- CMD-SHELL\n        - \"curl -f http://localhost/ || exit 1\"",
+     "interval: \"30s\""
+    ]
+   },
+   "source": "Compose spec healthcheck"
+  },
+  {
+   "id": "e-newline-in-env",
+   "kind": "edge",
+   "title": "a quoted newline in -e stays inside the value",
+   "args": {
+    "input": "docker run -e 'A=x\ny: injected' alpine"
+   },
+   "expect": {
+    "contains": [
+     "- \"A=x\\ny: injected\""
+    ]
+   },
+   "source": "docker compose config parses it as one two-line value"
+  },
+  {
+   "id": "e-yaml-specials",
+   "kind": "edge",
+   "title": "values YAML would misread are quoted",
+   "args": {
+    "input": "docker run -e \"X=#notcomment\" -e Z=on alpine echo 'hi: there' '#x'"
+   },
+   "expect": {
+    "contains": [
+     "- \"hi: there\"",
+     "- \"#x\"",
+     "- \"X=#notcomment\"",
+     "- \"Z=on\""
+    ]
+   }
+  },
+  {
+   "id": "e-udp-entrypoint",
+   "kind": "edge",
+   "title": "udp port on an address and entrypoint",
+   "args": {
+    "input": "docker run -p 127.0.0.1:53:53/udp --entrypoint /bin/sh alpine -c 'echo $HOME'"
+   },
+   "expect": {
+    "contains": [
+     "- \"127.0.0.1:53:53/udp\"",
+     "entrypoint: \"/bin/sh\"",
+     "- \"echo $$HOME\""
+    ]
+   }
+  },
+  {
+   "id": "e-two-commands",
+   "kind": "edge",
+   "title": "two commands with the same name get distinct services",
+   "args": {
+    "input": "docker run --name web nginx\ndocker run --name web redis"
+   },
+   "expect": {
+    "contains": [
+     "  web:\n",
+     "  web-2:\n"
+    ]
+   }
+  },
+  {
+   "id": "e-name-colon",
+   "kind": "edge",
+   "title": "container name with a colon",
+   "args": {
+    "input": "docker run --name 'a: b' alpine"
+   },
+   "expect": {
+    "contains": [
+     "container_name: \"a: b\""
+    ]
+   }
+  },
+  {
+   "id": "b-not-docker",
+   "kind": "breaking",
+   "title": "not a docker run command",
+   "args": {
+    "input": "ls -la"
+   },
+   "expect": {
+    "error": "docker run"
+   }
+  },
+  {
+   "id": "b-no-image",
+   "kind": "breaking",
+   "title": "no image",
+   "args": {
+    "input": "docker run"
+   },
+   "expect": {
+    "error": "No image"
+   }
+  },
+  {
+   "id": "b-unterminated",
+   "kind": "breaking",
+   "title": "unterminated quote",
+   "args": {
+    "input": "docker run 'unterminated alpine"
+   },
+   "expect": {
+    "error": "Unterminated"
+   }
+  },
+  {
+   "id": "b-unknown-flag",
+   "kind": "breaking",
+   "title": "unknown option",
+   "args": {
+    "input": "docker run --unknown-flag alpine"
+   },
+   "expect": {
+    "error": "--unknown-flag"
+   }
+  }
+ ]
+}

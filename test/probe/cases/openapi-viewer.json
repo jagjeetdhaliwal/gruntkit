@@ -1,0 +1,143 @@
+{
+ "tool": "openapi-viewer",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against the OpenAPI 3.0/3.1 and Swagger 2.0 specifications. Circular $refs (A to B to A) are accepted without hanging, which is fine (OpenAPI allows recursive schemas). Open bug (medium): 50,000 nested [ crash the YAML parser with an uncaught RangeError (Maximum call stack size exceeded) instead of a ToolError.",
+ "cases": [
+  {
+   "id": "n-pets",
+   "kind": "normal",
+   "title": "one tagged operation with a schema ref",
+   "args": {
+    "input": "openapi: 3.0.3\ninfo:\n  title: Pets\n  version: '1'\nservers:\n  - url: https://api.example.com\npaths:\n  /pets/{id}:\n    get:\n      tags: [pets]\n      summary: Get pet\n      operationId: getPet\n      parameters:\n        - name: id\n          in: path\n          required: true\n          schema: {type: string}\n      responses:\n        '200':\n          description: ok\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Pet'\ncomponents:\n  schemas:\n    Pet:\n      type: object\n"
+   },
+   "expect": {
+    "contains": [
+     "Pets 1 · OpenAPI 3.0.3",
+     "Servers: https://api.example.com",
+     "pets:\n  GET /pets/{id}  Get pet [getPet]",
+     "Schemas: Pet",
+     "valid"
+    ]
+   },
+   "source": "OpenAPI 3.0.3 spec"
+  },
+  {
+   "id": "n-errors",
+   "kind": "normal",
+   "title": "undeclared path parameter, no responses, duplicate operationId, broken $ref",
+   "args": {
+    "input": "openapi: 3.1.0\ninfo: {title: T, version: '1'}\npaths:\n  /a/{x}:\n    get:\n      operationId: dup\n      responses: {}\n  /b:\n    post:\n      operationId: dup\n      responses:\n        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Missing'}}}}\n"
+   },
+   "expect": {
+    "contains": [
+     "invalid: 4 errors",
+     "#/components/schemas/Missing points at nothing",
+     "{x} is not declared",
+     "at least one response",
+     "\"dup\" is also used"
+    ]
+   },
+   "source": "OpenAPI 3.x: path templating params must be declared; operationId unique"
+  },
+  {
+   "id": "n-swagger",
+   "kind": "normal",
+   "title": "Swagger 2.0 host and basePath",
+   "args": {
+    "input": "{\"swagger\":\"2.0\",\"info\":{\"title\":\"S\",\"version\":\"1\"},\"host\":\"api.ex.com\",\"basePath\":\"/v1\",\"paths\":{\"/u\":{\"get\":{\"responses\":{\"200\":{\"description\":\"ok\"}}}}}}"
+   },
+   "expect": {
+    "contains": [
+     "Swagger 2.0",
+     "Servers: https://api.ex.com/v1",
+     "GET /u"
+    ]
+   },
+   "source": "Swagger 2.0: scheme defaults to the one used to fetch the spec; https assumed"
+  },
+  {
+   "id": "e-circular",
+   "kind": "edge",
+   "title": "circular schema refs",
+   "args": {
+    "input": "openapi: 3.0.0\ninfo: {title: T, version: '1'}\npaths: {}\ncomponents:\n  schemas:\n    A:\n      $ref: '#/components/schemas/B'\n    B:\n      $ref: '#/components/schemas/A'\n"
+   },
+   "expect": {
+    "contains": [
+     "Schemas: A, B"
+    ]
+   }
+  },
+  {
+   "id": "e-external-ref",
+   "kind": "edge",
+   "title": "external $ref is not fetched",
+   "args": {
+    "input": "openapi: 3.0.0\ninfo: {title: T, version: '1'}\npaths:\n  /x:\n    get:\n      responses:\n        '200': {$ref: 'https://evil.example/r.yaml'}\n"
+   },
+   "expect": {
+    "contains": [
+     "refers to another file"
+    ]
+   }
+  },
+  {
+   "id": "e-proto-path",
+   "kind": "edge",
+   "title": "__proto__ as a path",
+   "args": {
+    "input": "openapi: 3.0.0\ninfo: {title: T, version: '1'}\npaths:\n  /__proto__:\n    get:\n      operationId: p\n      responses: {'200': {description: ok}}\n"
+   },
+   "expect": {
+    "contains": [
+     "GET /__proto__ [p]"
+    ]
+   }
+  },
+  {
+   "id": "b-not-object",
+   "kind": "breaking",
+   "title": "a plain string",
+   "args": {
+    "input": "hello"
+   },
+   "expect": {
+    "error": "JSON or YAML object"
+   }
+  },
+  {
+   "id": "b-not-openapi",
+   "kind": "breaking",
+   "title": "an object without openapi or swagger",
+   "args": {
+    "input": "a: 1\n"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-deep-json",
+   "kind": "breaking",
+   "title": "deeply nested unclosed JSON",
+   "args": {
+    "input": {
+     "repeat": "{\"a\":",
+     "times": 20000
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-deep-yaml",
+   "kind": "breaking",
+   "title": "deeply nested YAML flow sequences",
+   "args": {
+    "input": {
+     "repeat": "[",
+     "times": 50000
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

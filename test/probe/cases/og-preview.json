@@ -1,0 +1,135 @@
+{
+ "tool": "og-preview",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked by hand against the HTML attribute grammar and the Open Graph protocol. Open bug (medium): a > inside a quoted attribute value ends the tag, so <meta property=\"og:title\" content=\"a > b\"> is not read at all and the card reports no title.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "og tags with an entity and a relative image",
+   "args": {
+    "html": "<head><meta property=\"og:title\" content=\"Hello &amp; bye\"><meta property=\"og:image\" content=\"/img.png\"><meta name=\"description\" content=\"desc\"><title>T</title></head>"
+   },
+   "expect": {
+    "contains": [
+     "title: Hello & bye",
+     "description: desc",
+     "image: /img.png",
+     "not a full URL"
+    ]
+   },
+   "source": "HTML entity decoding; ogp.me"
+  },
+  {
+   "id": "n-title-fallback",
+   "kind": "normal",
+   "title": "<title> fallback",
+   "args": {
+    "html": "<head><title>Only title</title></head>"
+   },
+   "expect": {
+    "contains": [
+     "title: Only title",
+     "no og:title"
+    ]
+   }
+  },
+  {
+   "id": "n-twitter",
+   "kind": "normal",
+   "title": "attribute order and twitter card",
+   "args": {
+    "html": "<meta content=\"X\" property=\"og:title\"><meta property=\"og:image\" content=\"https://e.com/a.png\"><meta name=\"twitter:card\" content=\"summary_large_image\">"
+   },
+   "expect": {
+    "contains": [
+     "title: X",
+     "image: https://e.com/a.png",
+     "twitterCard: summary_large_image"
+    ]
+   }
+  },
+  {
+   "id": "e-unquoted",
+   "kind": "edge",
+   "title": "unquoted attribute values",
+   "args": {
+    "html": "<meta property=og:title content=Plain>"
+   },
+   "expect": {
+    "contains": [
+     "title: Plain"
+    ]
+   },
+   "source": "HTML: unquoted attribute value syntax"
+  },
+  {
+   "id": "e-upper",
+   "kind": "edge",
+   "title": "upper-case tag and attribute names",
+   "args": {
+    "html": "<META PROPERTY=\"OG:TITLE\" CONTENT=\"Upper\">"
+   },
+   "expect": {
+    "contains": [
+     "title: Upper"
+    ]
+   }
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty HTML",
+   "args": {
+    "html": ""
+   },
+   "expect": {
+    "contains": [
+     "no og:title and no <title>"
+    ]
+   }
+  },
+  {
+   "id": "e-gt-in-value",
+   "kind": "edge",
+   "title": "a > inside a quoted attribute value",
+   "args": {
+    "html": "<meta property=\"og:title\" content=\"a > b\"><meta property=\"og:description\" content=\"D\">"
+   },
+   "expect": {
+    "contains": [
+     "title: a > b",
+     "description: D"
+    ]
+   },
+   "source": "HTML attribute-value (double-quoted) state: > is ordinary text"
+  },
+  {
+   "id": "b-script-in-value",
+   "kind": "breaking",
+   "title": "markup inside a value",
+   "args": {
+    "html": "<meta property=og:title content='<script>alert(1)</script>'>"
+   },
+   "expect": {
+    "contains": [
+     "title: <script>alert(1)</script>"
+    ]
+   },
+   "source": "HTML single-quoted attribute value state"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "many unclosed tags",
+   "args": {
+    "html": {
+     "repeat": "<meta property=\"og:title\" content=\"",
+     "times": 20000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

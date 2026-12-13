@@ -1,0 +1,148 @@
+{
+ "tool": "json-to-sql",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Quoting checked by hand as for csv-to-sql. Open bug (low): the input parameter is documented as \"CSV with a header row, or a JSON array of objects\", but CSV is refused as invalid JSON. Unsafe big integers are refused clearly (good).",
+ "cases": [
+  {
+   "id": "n-union",
+   "kind": "normal",
+   "title": "union of keys, null, booleans, nested JSON text",
+   "args": {
+    "input": "[{\"id\":1,\"name\":\"Ann\",\"tags\":[\"a\",\"b\"]},{\"id\":2,\"active\":true,\"name\":null}]",
+    "table": "users"
+   },
+   "expect": {
+    "text": "INSERT INTO \"users\" (\"id\", \"name\", \"tags\", \"active\") VALUES (1, 'Ann', '[\"a\",\"b\"]', NULL);\nINSERT INTO \"users\" (\"id\", \"name\", \"tags\", \"active\") VALUES (2, NULL, NULL, TRUE);"
+   },
+   "source": "tool description; SQL standard literals"
+  },
+  {
+   "id": "n-mysql",
+   "kind": "normal",
+   "title": "MySQL quote and backslash",
+   "args": {
+    "input": "[{\"s\":\"it's \\\\ done\"}]",
+    "table": "t",
+    "dialect": "mysql"
+   },
+   "expect": {
+    "text": "INSERT INTO `t` (`s`) VALUES ('it''s \\\\ done');"
+   },
+   "source": "MySQL 8 manual 11.1.1"
+  },
+  {
+   "id": "n-sqlserver",
+   "kind": "normal",
+   "title": "SQL Server",
+   "args": {
+    "input": "[{\"a\":\"x\"}]",
+    "table": "dbo.t",
+    "dialect": "sqlserver"
+   },
+   "expect": {
+    "text": "INSERT INTO [dbo].[t] ([a]) VALUES (N'x');"
+   }
+  },
+  {
+   "id": "e-single-object",
+   "kind": "edge",
+   "title": "a single object",
+   "args": {
+    "input": "{\"a\":1}",
+    "table": "t"
+   },
+   "expect": {
+    "text": "INSERT INTO \"t\" (\"a\") VALUES (1);"
+   }
+  },
+  {
+   "id": "e-multirow",
+   "kind": "edge",
+   "title": "rows per statement",
+   "args": {
+    "input": "[{\"a\":1},{\"a\":2},{\"a\":3}]",
+    "table": "t",
+    "rowsPerStatement": 3
+   },
+   "expect": {
+    "text": "INSERT INTO \"t\" (\"a\") VALUES\n  (1),\n  (2),\n  (3);"
+   }
+  },
+  {
+   "id": "e-csv-documented",
+   "kind": "edge",
+   "title": "CSV input, as the parameter description promises",
+   "args": {
+    "input": "a,b\n1,2",
+    "table": "t"
+   },
+   "expect": {
+    "contains": [
+     "INSERT INTO \"t\" (\"a\", \"b\")"
+    ]
+   },
+   "source": "parameter description: \"CSV with a header row, or a JSON array of objects\""
+  },
+  {
+   "id": "b-huge-number",
+   "kind": "breaking",
+   "title": "number too large",
+   "args": {
+    "input": "[{\"n\":1e400}]",
+    "table": "t"
+   },
+   "expect": {
+    "error": "too large"
+   }
+  },
+  {
+   "id": "b-unsafe-int",
+   "kind": "breaking",
+   "title": "integer past 2^53",
+   "args": {
+    "input": "[{\"n\":12345678901234567890}]",
+    "table": "t"
+   },
+   "expect": {
+    "error": "exactly"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty array",
+   "args": {
+    "input": "[]",
+    "table": "t"
+   },
+   "expect": {
+    "error": "no data rows"
+   }
+  },
+  {
+   "id": "b-array-of-numbers",
+   "kind": "breaking",
+   "title": "array of numbers",
+   "args": {
+    "input": "[1,2]",
+    "table": "t"
+   },
+   "expect": {
+    "error": "array of objects"
+   }
+  },
+  {
+   "id": "b-proto-keys",
+   "kind": "breaking",
+   "title": "__proto__, constructor and prototype as column names",
+   "args": {
+    "input": "[{\"__proto__\":1,\"constructor\":2,\"prototype\":3}]",
+    "table": "t"
+   },
+   "expect": {
+    "text": "INSERT INTO \"t\" (\"__proto__\", \"constructor\", \"prototype\") VALUES (1, 2, 3);"
+   }
+  }
+ ]
+}

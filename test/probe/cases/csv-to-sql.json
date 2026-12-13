@@ -1,0 +1,201 @@
+{
+ "tool": "csv-to-sql",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Quoting checked by hand against the SQL standard (doubled quotes), MySQL default sql_mode string literals (backslash is an escape, so it is doubled) and T-SQL (brackets with ] doubled, N'' literals). No bugs found.",
+ "cases": [
+  {
+   "id": "n-standard",
+   "kind": "normal",
+   "title": "numbers, NULL and a quote in standard SQL",
+   "args": {
+    "input": "id,name,score\n1,Ann,9.5\n2,O'Brien,\n3,007,-3",
+    "table": "public.users"
+   },
+   "expect": {
+    "text": "INSERT INTO \"public\".\"users\" (\"id\", \"name\", \"score\") VALUES (1, 'Ann', 9.5);\nINSERT INTO \"public\".\"users\" (\"id\", \"name\", \"score\") VALUES (2, 'O''Brien', NULL);\nINSERT INTO \"public\".\"users\" (\"id\", \"name\", \"score\") VALUES (3, '007', -3);"
+   },
+   "source": "SQL standard quoting; 007 has a leading zero so it stays text (tool description)"
+  },
+  {
+   "id": "n-mysql-backslash",
+   "kind": "normal",
+   "title": "MySQL doubles backslashes and quotes",
+   "args": {
+    "input": "id,name\n1,a\\'b",
+    "table": "t",
+    "dialect": "mysql"
+   },
+   "expect": {
+    "text": "INSERT INTO `t` (`id`, `name`) VALUES (1, 'a\\\\''b');"
+   },
+   "source": "MySQL 8 manual 11.1.1 String Literals"
+  },
+  {
+   "id": "n-sqlserver",
+   "kind": "normal",
+   "title": "SQL Server N literal and brackets",
+   "args": {
+    "input": "id,name\n1,Zoë",
+    "table": "t",
+    "dialect": "sqlserver"
+   },
+   "expect": {
+    "text": "INSERT INTO [t] ([id], [name]) VALUES (1, N'Zoë');"
+   },
+   "source": "T-SQL docs: N prefix for Unicode"
+  },
+  {
+   "id": "n-multirow",
+   "kind": "normal",
+   "title": "two rows per statement",
+   "args": {
+    "input": "a,b\n1,2\n3,4\n5,6",
+    "table": "t",
+    "rowsPerStatement": 2
+   },
+   "expect": {
+    "text": "INSERT INTO \"t\" (\"a\", \"b\") VALUES\n  (1, 2),\n  (3, 4);\nINSERT INTO \"t\" (\"a\", \"b\") VALUES\n  (5, 6);"
+   }
+  },
+  {
+   "id": "e-weird-identifiers-std",
+   "kind": "edge",
+   "title": "quote characters in column names (standard)",
+   "args": {
+    "input": "we\"ird,b]c,d`e\n1,2,3",
+    "table": "t"
+   },
+   "expect": {
+    "contains": [
+     "(\"we\"\"ird\", \"b]c\", \"d`e\")"
+    ]
+   },
+   "source": "SQL standard: double the \" in a delimited identifier"
+  },
+  {
+   "id": "e-weird-identifiers-mssql",
+   "kind": "edge",
+   "title": "quote characters in column names (SQL Server)",
+   "args": {
+    "input": "we\"ird,b]c,d`e\n1,2,3",
+    "table": "t",
+    "dialect": "sqlserver"
+   },
+   "expect": {
+    "contains": [
+     "([we\"ird], [b]]c], [d`e])"
+    ]
+   },
+   "source": "T-SQL QUOTENAME rules: ] doubled"
+  },
+  {
+   "id": "e-weird-identifiers-mysql",
+   "kind": "edge",
+   "title": "quote characters in column names (MySQL)",
+   "args": {
+    "input": "we\"ird,b]c,d`e\n1,2,3",
+    "table": "t",
+    "dialect": "mysql"
+   },
+   "expect": {
+    "contains": [
+     "(`we\"ird`, `b]c`, `d``e`)"
+    ]
+   },
+   "source": "MySQL: double the backtick"
+  },
+  {
+   "id": "e-number-shapes",
+   "kind": "edge",
+   "title": "only plain decimals become numbers",
+   "args": {
+    "input": "a\n1e5\n0x10\n.5\n1.",
+    "table": "t"
+   },
+   "expect": {
+    "contains": [
+     "('1e5')",
+     "('0x10')",
+     "('.5')",
+     "('1.')"
+    ]
+   }
+  },
+  {
+   "id": "e-tab-newline",
+   "kind": "edge",
+   "title": "tab delimiter",
+   "args": {
+    "input": "a\tb\n1\t2",
+    "table": "t",
+    "delimiter": "\\t"
+   },
+   "expect": {
+    "text": "INSERT INTO \"t\" (\"a\", \"b\") VALUES (1, 2);"
+   }
+  },
+  {
+   "id": "e-quoted-newline",
+   "kind": "edge",
+   "title": "quoted field with a newline",
+   "args": {
+    "input": "a\n\"x\ny\"",
+    "table": "t"
+   },
+   "expect": {
+    "text": "INSERT INTO \"t\" (\"a\") VALUES ('x\ny');"
+   },
+   "source": "RFC 4180 quoted field"
+  },
+  {
+   "id": "b-unquoted-injection",
+   "kind": "breaking",
+   "title": "table name with SQL when quoting is off",
+   "args": {
+    "input": "a\n1",
+    "table": "x; DROP TABLE y",
+    "quoteIdentifiers": false
+   },
+   "expect": {
+    "error": "cannot be written without quotes"
+   }
+  },
+  {
+   "id": "b-ragged",
+   "kind": "breaking",
+   "title": "row shorter than the header",
+   "args": {
+    "input": "a,b\n1",
+    "table": "t"
+   },
+   "expect": {
+    "error": "Row 2"
+   }
+  },
+  {
+   "id": "b-dup-column",
+   "kind": "breaking",
+   "title": "duplicate column",
+   "args": {
+    "input": "a,a\n1,2",
+    "table": "t"
+   },
+   "expect": {
+    "error": "more than once"
+   }
+  },
+  {
+   "id": "b-nul",
+   "kind": "breaking",
+   "title": "NUL in a value",
+   "args": {
+    "input": "a\nline\u0000nul",
+    "table": "t"
+   },
+   "expect": {
+    "error": "NUL"
+   }
+  }
+ ]
+}

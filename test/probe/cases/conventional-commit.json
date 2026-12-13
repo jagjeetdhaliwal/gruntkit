@@ -1,0 +1,170 @@
+{
+ "tool": "conventional-commit",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against the Conventional Commits 1.0.0 spec. Open bug (low): a newline in breakingDescription is copied into the footer as is, so \"line1\\nfoo: bar\" becomes a second footer \"foo: bar\" when parsed (spec: a footer value ends at the next token/separator pair). Text in body that looks like a footer (\"BREAKING CHANGE: ...\") is also not flagged.",
+ "cases": [
+  {
+   "id": "n-scope",
+   "kind": "normal",
+   "title": "type, scope and description",
+   "args": {
+    "input": "add login page",
+    "type": "feat",
+    "scope": "auth"
+   },
+   "expect": {
+    "text": "feat(auth): add login page"
+   },
+   "source": "Conventional Commits 1.0.0 grammar: type(scope): description"
+  },
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "breaking change with body and footers",
+   "args": {
+    "input": "drop node 14",
+    "type": "chore",
+    "breaking": true,
+    "breakingDescription": "Node 14 is no longer supported",
+    "body": "We now need Node 18.",
+    "footers": "Refs: #123\nReviewed-by: Z"
+   },
+   "expect": {
+    "text": "chore!: drop node 14\n\nWe now need Node 18.\n\nBREAKING CHANGE: Node 14 is no longer supported\nRefs: #123\nReviewed-by: Z"
+   },
+   "source": "Conventional Commits 1.0.0 spec items 1-16 (body after one blank line, footers after one blank line, ! before :)"
+  },
+  {
+   "id": "n-breaking-desc-adds-bang",
+   "kind": "normal",
+   "title": "breakingDescription alone adds the !",
+   "args": {
+    "input": "remove v1 API",
+    "type": "feat",
+    "breakingDescription": "v1 endpoints are gone"
+   },
+   "expect": {
+    "text": "feat!: remove v1 API\n\nBREAKING CHANGE: v1 endpoints are gone"
+   },
+   "source": "tool description: breakingDescription adds the footer and the \"!\""
+  },
+  {
+   "id": "n-hash-footer",
+   "kind": "normal",
+   "title": "Token #value footer form",
+   "args": {
+    "input": "fix crash",
+    "type": "fix",
+    "footers": "Refs #12"
+   },
+   "expect": {
+    "text": "fix: fix crash\n\nRefs #12"
+   },
+   "source": "spec item 8: footer separator \": \" or \" #\""
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "non-Latin description and emoji",
+   "args": {
+    "input": "Добавить 日本語 😀",
+    "type": "docs"
+   },
+   "expect": {
+    "text": "docs: Добавить 日本語 😀"
+   }
+  },
+  {
+   "id": "e-breaking-hyphen-footer",
+   "kind": "edge",
+   "title": "BREAKING-CHANGE token is a synonym",
+   "args": {
+    "input": "x",
+    "type": "fix",
+    "footers": "BREAKING-CHANGE: y"
+   },
+   "expect": {
+    "contains": [
+     "fix",
+     "BREAKING-CHANGE: y"
+    ]
+   },
+   "source": "spec item 16"
+  },
+  {
+   "id": "e-revert",
+   "kind": "edge",
+   "title": "revert type",
+   "args": {
+    "input": "let us never again speak of the noodle incident",
+    "type": "revert",
+    "footers": "Refs: 676104e"
+   },
+   "expect": {
+    "text": "revert: let us never again speak of the noodle incident\n\nRefs: 676104e"
+   },
+   "source": "conventionalcommits.org revert example"
+  },
+  {
+   "id": "b-multiline-description",
+   "kind": "breaking",
+   "title": "a newline in the description is refused",
+   "args": {
+    "input": "x\nBREAKING CHANGE: injected",
+    "type": "fix"
+   },
+   "expect": {
+    "error": "one-line"
+   }
+  },
+  {
+   "id": "b-scope-paren",
+   "kind": "breaking",
+   "title": "scope with a parenthesis",
+   "args": {
+    "input": "x",
+    "type": "fix",
+    "scope": "a)b"
+   },
+   "expect": {
+    "error": "scope"
+   }
+  },
+  {
+   "id": "b-bad-footer",
+   "kind": "breaking",
+   "title": "a footer without a token",
+   "args": {
+    "input": "x",
+    "type": "fix",
+    "footers": "not a footer"
+   },
+   "expect": {
+    "error": "Token"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty description",
+   "args": {
+    "input": "",
+    "type": "fix"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-breaking-desc-newline-footer",
+   "kind": "breaking",
+   "title": "a newline in breakingDescription must not create a new footer",
+   "args": {
+    "input": "x",
+    "type": "fix",
+    "breakingDescription": "line1\nSigned-off-by: Mallory"
+   },
+   "outcome": "refused",
+   "source": "spec item 10: a footer value ends at the next valid token/separator pair, so the second line becomes a separate Signed-off-by footer"
+  }
+ ]
+}

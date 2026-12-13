@@ -1,0 +1,206 @@
+{
+ "tool": "license-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Licence texts compared with the SPDX license-list texts (MIT, BSD-3-Clause, ISC, Apache-2.0 header boilerplate). Open bugs: (high) the header output does not escape the holder: \"*/\" ends a block comment and \"-->\" an HTML comment, and a newline puts the rest of the holder on an uncommented line, so a generated header can carry code; (low) a backwards year range 2024-2019 is accepted.",
+ "cases": [
+  {
+   "id": "n-mit",
+   "kind": "normal",
+   "title": "MIT",
+   "args": {
+    "license": "MIT",
+    "holder": "Ada Lovelace",
+    "year": "2024"
+   },
+   "expect": {
+    "contains": [
+     "MIT License\n\nCopyright (c) 2024 Ada Lovelace\n\nPermission is hereby granted, free of charge, to any person obtaining a copy",
+     "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR"
+    ],
+    "files": {
+     "count": 1,
+     "contains": [
+      "Copyright (c) 2024 Ada Lovelace"
+     ]
+    }
+   },
+   "source": "SPDX MIT text"
+  },
+  {
+   "id": "n-bsd3",
+   "kind": "normal",
+   "title": "BSD 3-Clause with a range",
+   "args": {
+    "license": "BSD-3-Clause",
+    "holder": "Ada",
+    "year": "2019-2024"
+   },
+   "expect": {
+    "contains": [
+     "Copyright (c) 2019-2024, Ada\nAll rights reserved.",
+     "3. Neither the name of the copyright holder nor the names of its"
+    ]
+   },
+   "source": "SPDX BSD-3-Clause text"
+  },
+  {
+   "id": "n-apache-header",
+   "kind": "normal",
+   "title": "Apache header with # comments",
+   "args": {
+    "license": "Apache-2.0",
+    "holder": "Ada",
+    "year": "2024",
+    "output": "header",
+    "comment": "hash"
+   },
+   "expect": {
+    "contains": [
+     "# Copyright 2024 Ada\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");",
+     "#     http://www.apache.org/licenses/LICENSE-2.0"
+    ]
+   },
+   "source": "Apache License 2.0 appendix boilerplate"
+  },
+  {
+   "id": "n-isc",
+   "kind": "normal",
+   "title": "ISC",
+   "args": {
+    "license": "ISC",
+    "holder": "Ada",
+    "year": "2024"
+   },
+   "expect": {
+    "contains": [
+     "Copyright (c) 2024 Ada\n\nPermission to use, copy, modify, and/or distribute this software for any"
+    ]
+   },
+   "source": "SPDX ISC text"
+  },
+  {
+   "id": "e-block-header",
+   "kind": "edge",
+   "title": "SPDX block header",
+   "args": {
+    "license": "MIT",
+    "holder": "Ada",
+    "year": "2024",
+    "output": "header",
+    "comment": "block"
+   },
+   "expect": {
+    "text": "/*\n * Copyright (c) 2024 Ada\n * SPDX-License-Identifier: MIT\n */"
+   },
+   "source": "SPDX short identifier convention"
+  },
+  {
+   "id": "e-unlicense-no-holder",
+   "kind": "edge",
+   "title": "Unlicense needs no holder",
+   "args": {
+    "license": "Unlicense",
+    "holder": "",
+    "year": "2024"
+   },
+   "expect": {
+    "contains": [
+     "This is free and unencumbered software released into the public domain."
+    ]
+   }
+  },
+  {
+   "id": "e-compare",
+   "kind": "edge",
+   "title": "comparison table",
+   "args": {
+    "output": "compare"
+   },
+   "expect": {
+    "contains": [
+     "MIT",
+     "Apache-2.0",
+     "MPL-2.0",
+     "BSL-1.0"
+    ]
+   }
+  },
+  {
+   "id": "b-short-year",
+   "kind": "breaking",
+   "title": "two-digit year",
+   "args": {
+    "license": "MIT",
+    "holder": "A",
+    "year": "24"
+   },
+   "expect": {
+    "error": "year"
+   }
+  },
+  {
+   "id": "b-no-holder",
+   "kind": "breaking",
+   "title": "MIT without a holder",
+   "args": {
+    "license": "MIT",
+    "holder": "",
+    "year": "2024"
+   },
+   "expect": {
+    "error": "holder"
+   }
+  },
+  {
+   "id": "b-backwards-range",
+   "kind": "breaking",
+   "title": "year range backwards",
+   "args": {
+    "license": "MIT",
+    "holder": "A",
+    "year": "2024-2019"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-block-breakout",
+   "kind": "breaking",
+   "title": "*/ in the holder must not end the comment",
+   "args": {
+    "license": "MIT",
+    "holder": "Evil */ code(); /*",
+    "year": "2024",
+    "output": "header",
+    "comment": "block"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-html-breakout",
+   "kind": "breaking",
+   "title": "--> in the holder must not end the comment",
+   "args": {
+    "license": "MIT",
+    "holder": "Evil --> <script>",
+    "year": "2024",
+    "output": "header",
+    "comment": "html"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-newline-holder",
+   "kind": "breaking",
+   "title": "a newline in the holder must not leave an uncommented line",
+   "args": {
+    "license": "MIT",
+    "holder": "Evil\nrm -rf /",
+    "year": "2024",
+    "output": "header",
+    "comment": "hash"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,171 @@
+{
+ "tool": "k8s-yaml-validator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against the Kubernetes API reference and the deprecated API migration guide. Open bugs (medium): a Service port 99999 and targetPort 0 pass as valid, and an Ingress path \"api\" (not starting with /) passes as valid, though the description says ports, Services and Ingress paths are checked; the API server rejects both. Deeply nested YAML is refused with \"Maximum call stack size exceeded\" (b-deep, medium).",
+ "cases": [
+  {
+   "id": "n-unquoted-env",
+   "kind": "normal",
+   "title": "env value must be a string",
+   "args": {
+    "input": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n        - name: web\n          image: nginx:1.27\n          env:\n            - name: A\n              value: 1\n"
+   },
+   "expect": {
+    "contains": [
+     "env[0].value: must be text"
+    ]
+   },
+   "source": "Kubernetes EnvVar.value is a string"
+  },
+  {
+   "id": "n-removed-api",
+   "kind": "normal",
+   "title": "extensions/v1beta1, bad name, selector mismatch, no containers",
+   "args": {
+    "input": "apiVersion: extensions/v1beta1\nkind: Deployment\nmetadata:\n  name: Web\nspec:\n  selector:\n    matchLabels:\n      app: x\n  template:\n    metadata:\n      labels:\n        app: y\n    spec:\n      containers: []\n"
+   },
+   "expect": {
+    "contains": [
+     "extensions/v1beta1 was removed",
+     "\"Web\" must be lowercase",
+     "must carry the label app: x",
+     "needs at least one container"
+    ]
+   },
+   "source": "Kubernetes deprecated API migration guide (1.16)"
+  },
+  {
+   "id": "n-quantities",
+   "kind": "normal",
+   "title": "bad cpu and memory quantities",
+   "args": {
+    "input": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: p\nspec:\n  containers:\n    - name: c\n      image: x:1\n      resources:\n        requests:\n          cpu: 2 cores\n          memory: 1GB\n"
+   },
+   "expect": {
+    "contains": [
+     "\"2 cores\" is not a cpu quantity",
+     "\"1GB\" is not a memory quantity"
+    ]
+   },
+   "source": "Kubernetes resource.Quantity format (1GB is not a valid suffix; 1G or 1Gi is)"
+  },
+  {
+   "id": "n-secret",
+   "kind": "normal",
+   "title": "Secret data must be Base64",
+   "args": {
+    "input": "apiVersion: v1\nkind: Secret\nmetadata:\n  name: x\ndata:\n  k: not-base64!!\n"
+   },
+   "expect": {
+    "contains": [
+     "must be Base64"
+    ]
+   }
+  },
+  {
+   "id": "e-psp",
+   "kind": "edge",
+   "title": "PodSecurityPolicy removed in 1.25",
+   "args": {
+    "input": "apiVersion: policy/v1beta1\nkind: PodSecurityPolicy\nmetadata:\n  name: p\n"
+   },
+   "expect": {
+    "contains": [
+     "removed in Kubernetes 1.25"
+    ]
+   },
+   "source": "Kubernetes deprecation guide v1.25"
+  },
+  {
+   "id": "e-generator-output",
+   "kind": "edge",
+   "title": "a clean Deployment and Service",
+   "args": {
+    "input": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n        - name: web\n          image: nginx:1.27\n          ports:\n            - containerPort: 80\n          resources:\n            requests:\n              cpu: 100m\n              memory: 128Mi\n            limits:\n              memory: 128Mi\n          readinessProbe:\n            httpGet:\n              path: /\n              port: 80\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: web\nspec:\n  selector:\n    app: web\n  ports:\n    - port: 80\n      targetPort: 80\n"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "errors": 0,
+     "documents": [
+      "Deployment/web",
+      "Service/web"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-service-port-range",
+   "kind": "edge",
+   "title": "Service port 99999 and targetPort 0",
+   "args": {
+    "input": "apiVersion: v1\nkind: Service\nmetadata:\n  name: s\nspec:\n  selector:\n    app: a\n  ports:\n    - port: 99999\n      targetPort: 0\n"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   },
+   "source": "Kubernetes ServicePort: port 1-65535; targetPort number 1-65535"
+  },
+  {
+   "id": "e-ingress-relative-path",
+   "kind": "edge",
+   "title": "Ingress Prefix path without a leading /",
+   "args": {
+    "input": "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: i\nspec:\n  rules:\n    - http:\n        paths:\n          - path: api\n            pathType: Prefix\n            backend:\n              service:\n                name: s\n                port:\n                  number: 80\n"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   },
+   "source": "Kubernetes Ingress: paths must begin with /"
+  },
+  {
+   "id": "b-empty-docs",
+   "kind": "breaking",
+   "title": "only separators",
+   "args": {
+    "input": "---\n---\n"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-yaml",
+   "kind": "breaking",
+   "title": "broken YAML",
+   "args": {
+    "input": "a: [b"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "deeply nested flow sequences",
+   "args": {
+    "input": {
+     "repeat": "[",
+     "times": 50000
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-proto-label",
+   "kind": "breaking",
+   "title": "__proto__ label key and constructor data key",
+   "args": {
+    "input": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: c\n  labels:\n    __proto__: x\ndata:\n  constructor: y\n"
+   },
+   "expect": {
+    "contains": [
+     "labels.__proto__: is not a valid label key"
+    ]
+   },
+   "source": "Kubernetes label key syntax: must start with an alphanumeric"
+  }
+ ]
+}

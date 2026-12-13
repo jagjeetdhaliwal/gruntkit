@@ -1,0 +1,154 @@
+{
+ "tool": "web-manifest-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against the W3C Web App Manifest spec and MDN. Not made cases (low): a start_url outside scope is not warned about (browsers then ignore scope), a javascript: start_url and a malformed lang tag are written as given.",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "names, colours, icons with purpose",
+   "args": {
+    "name": "My App",
+    "shortName": "App",
+    "description": "d",
+    "themeColor": "#0f172a",
+    "icons": "/icon-192.png 192x192\n/icon-512.png 512x512 maskable",
+    "lang": "en-GB",
+    "orientation": "portrait"
+   },
+   "expect": {
+    "contains": [
+     "\"name\": \"My App\"",
+     "\"short_name\": \"App\"",
+     "\"start_url\": \"/\"",
+     "\"display\": \"standalone\"",
+     "\"orientation\": \"portrait\"",
+     "\"theme_color\": \"#0f172a\"",
+     "\"lang\": \"en-GB\"",
+     "\"src\": \"/icon-512.png\",\n      \"sizes\": \"512x512\",\n      \"type\": \"image/png\",\n      \"purpose\": \"maskable\""
+    ],
+    "data": {
+     "warnings": []
+    }
+   },
+   "source": "W3C appmanifest members; MDN"
+  },
+  {
+   "id": "n-types",
+   "kind": "normal",
+   "title": "image types from extensions",
+   "args": {
+    "name": "X",
+    "icons": "/a.webp 192x192\n/b.jpg 512x512"
+   },
+   "expect": {
+    "contains": [
+     "\"type\": \"image/webp\"",
+     "\"type\": \"image/jpeg\""
+    ],
+    "data": {
+     "warnings": []
+    }
+   }
+  },
+  {
+   "id": "n-svg-any",
+   "kind": "normal",
+   "title": "SVG any size warns about the PNG sizes",
+   "args": {
+    "name": "X",
+    "icons": "/a.svg any"
+   },
+   "expect": {
+    "contains": [
+     "\"sizes\": \"any\"",
+     "\"type\": \"image/svg+xml\""
+    ],
+    "data": {
+     "warnings": [
+      "installable apps need a 192x192 and a 512x512 icon"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-long-short-name",
+   "kind": "edge",
+   "title": "short name over 12 characters",
+   "args": {
+    "name": "X",
+    "shortName": "A very long short name"
+   },
+   "expect": {
+    "data": {
+     "warnings": [
+      "short_name is over 12 characters and may be cut off"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-quote-in-name",
+   "kind": "edge",
+   "title": "a quote in the name is JSON-escaped",
+   "args": {
+    "name": "X\"y",
+    "icons": ""
+   },
+   "expect": {
+    "contains": [
+     "\"name\": \"X\\\"y\"",
+     "\"icons\": []"
+    ]
+   }
+  },
+  {
+   "id": "e-css-colour-name",
+   "kind": "edge",
+   "title": "CSS colour name accepted",
+   "args": {
+    "name": "X",
+    "themeColor": "red"
+   },
+   "expect": {
+    "contains": [
+     "\"theme_color\": \"red\""
+    ]
+   }
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "bad hex colour",
+   "args": {
+    "name": "X",
+    "themeColor": "#zzzzzz"
+   },
+   "expect": {
+    "error": "themeColor"
+   }
+  },
+  {
+   "id": "b-empty-name",
+   "kind": "breaking",
+   "title": "empty name",
+   "args": {
+    "name": ""
+   },
+   "expect": {
+    "error": "name is empty"
+   }
+  },
+  {
+   "id": "b-bad-icon",
+   "kind": "breaking",
+   "title": "icon line without a size",
+   "args": {
+    "name": "X",
+    "icons": "/a.png big"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
