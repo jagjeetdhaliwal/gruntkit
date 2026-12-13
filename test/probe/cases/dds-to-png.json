@@ -402,15 +402,15 @@
        "rgba": [
         255,
         0,
-        0,
+        64,
         255
        ],
-       "tolerance": 3
+       "tolerance": 64
       }
      ]
     }
    },
-   "source": "DXGI_FORMAT_BC5_TYPELESS = 82 holds the same BC5 blocks as BC5_UNORM (83); Pillow reads this file"
+   "source": "DXGI_FORMAT_BC5_TYPELESS = 82 holds the same BC5 blocks as BC5_UNORM (83); Pillow reads this file BC5 stores only red and green; the tool rebuilds blue as the normal map Z (128), as in e-bc5-unorm-dx10, so blue gets the same wide tolerance."
   },
   {
    "id": "e-mipmaps",

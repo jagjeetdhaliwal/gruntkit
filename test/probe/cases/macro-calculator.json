@@ -39,7 +39,7 @@
      "fatGrams": 208.3
     },
     "contains": [
-     "carbohydrate and fat share is outside"
+     "carbohydrate and fat shares are outside"
     ]
    },
    "source": "Atwater factors 4/4/9 kcal per gram; split percentages as stated; python3.12 decimal; AMDR carbs 45-65%, fat 20-35% (IOM 2005)"
@@ -100,7 +100,7 @@
      "fatGrams": 0
     },
     "contains": [
-     "protein and carbohydrate and fat share is outside"
+     "The protein, carbohydrate and fat shares are outside"
     ]
    },
    "source": "Atwater factors 4/4/9 kcal per gram; split percentages as stated; python3.12 decimal"

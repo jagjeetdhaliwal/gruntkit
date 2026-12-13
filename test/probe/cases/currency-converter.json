@@ -239,8 +239,10 @@
     "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"USD\": 1.1, \"GBP\": 0.85, \"JPY\": 160.5, \"KWD\": 0.3375, \"INR\": 94.12}}"
    },
    "expect": {
-    "matches": "^(?![\\s\\S]*(Infinity|NaN|undefined))"
-   }
+    "error": "10^15"
+   },
+   "outcome": "refused",
+   "source": "batch 11: amounts above 10^15 are refused, since a double cannot hold every cent past that"
   }
  ]
 }
