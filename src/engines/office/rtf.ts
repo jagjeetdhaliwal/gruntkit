@@ -10,6 +10,7 @@ import {
   type Border, type CharFormat, type ListDef, type ListLevel, type ParaFormat, type PnDef, type RowDef, type Story,
 } from './rtf-doc.ts';
 import { charCodes } from '../extremes.ts';
+import { safeHtml } from './safe-html.ts';
 
 export type RtfKind = 'html' | 'text' | 'rtf';
 
@@ -330,6 +331,7 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
   /** The previous token was \* : the destination may be ignored. */
   let starred = false;
   let depth = 0;
+  let rootClosed = false;
 
   /** Not copied to the output (still read for state). */
   const hidden = () => state.skip || state.fonttbl || state.pict !== undefined
@@ -339,6 +341,7 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
   for (const token of tokens(bytes.subarray(start))) {
     if (token.t === 'byte') {
       if (skipChars > 0) { skipChars--; continue; }
+      if (rootClosed && !token.escaped && (token.byte === 0x20 || token.byte === 0x09)) continue;
       if (state.pict) { if (!token.escaped) state.pict.hex += String.fromCharCode(token.byte); continue; }
       if (state.skip) continue;
       if (native && state.colortbl) {
@@ -400,7 +403,9 @@ export function readRtf(bytes: Uint8Array, mode: 'auto' | 'rtf' = 'auto'): RtfRe
       state = parent;
       groupStart = false;
       starred = false;
-      if (depth === 0) break;
+      // The outermost group closed. Anything after it that is not blank means a stray "}" closed it early
+      // and the rest is read too, so no text is lost; a further unmatched "}" ends the reading.
+      if (depth === 0) rootClosed = true;
       continue;
     }
     if (skipChars > 0) {
@@ -698,10 +703,16 @@ export const rtfConvert: Engine = {
     }
     const result = readRtf(bytes, args.encapsulated === false ? 'rtf' : 'auto');
     const to = args.to as 'html' | 'text';
+    // Encapsulated HTML is whatever the sender wrote, scripts included: only safe formatting is kept.
+    if (to === 'html' && result.kind === 'html' && result.html !== undefined) {
+      const safe = safeHtml(result.html);
+      result.html = safe.html;
+      if (safe.removed) result.notes.push(`${safe.removed} unsafe or unsupported part${safe.removed === 1 ? ' was' : 's were'} removed from the encapsulated HTML (scripts, styles, frames, forms, event handlers, unsafe links)`);
+    }
     const output = to === 'html' ? result.html ?? textAsHtml(result.text ?? '') : result.text ?? htmlToText(result.html ?? '');
     const stem = file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'document';
     const files: FileData[] = !args.save ? [] : to === 'html'
-      ? [{ name: `${stem}.html`, type: 'text/html', bytes: new TextEncoder().encode(result.kind === 'html' ? output : `<!DOCTYPE html>\n<meta charset="utf-8">\n${output}\n`) }]
+      ? [{ name: `${stem}.html`, type: 'text/html', bytes: new TextEncoder().encode(`<!DOCTYPE html>\n<meta charset="utf-8">\n${output}\n`) }]
       : [{ name: `${stem}.txt`, type: 'text/plain', bytes: new TextEncoder().encode(output) }];
     const summary = `${compressed ? `Compressed RTF (${compressed.type}, ${compressed.compSize + 4} bytes to ${compressed.rawSize}); ` : ''}${KIND_LABEL[result.kind]}`;
     return {
