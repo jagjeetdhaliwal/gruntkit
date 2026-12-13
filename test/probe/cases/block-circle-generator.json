@@ -1,0 +1,31 @@
+{
+ "tool": "block-circle-generator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected layouts from an independent Python script: a block is in when its centre is within the radius (d/2) of the centre, (x+0.5-d/2)^2 + (y+0.5-d/2)^2 <= (d/2)^2 (for spheres the same in 3D); an outline keeps the blocks with a 4-neighbour (6 for spheres) outside. This is the usual pixel-circle rule (the 5-block circle is the familiar .###. / #...# shape). The SVG was not checked beyond being produced.",
+ "cases": [
+  {"id": "n-circle-5", "kind": "normal", "title": "a 5-block outline", "args": {"diameter": 5},
+   "expect": {"data": {"blocks": 12, "rows": [".###.", "#...#", "#...#", "#...#", ".###."]}}, "source": "Python, centre-distance rule"},
+  {"id": "n-circle-10", "kind": "normal", "title": "an even 10-block outline", "args": {"diameter": 10},
+   "expect": {"data": {"blocks": 28, "rows": ["...####...", ".##....##.", ".#......#.", "#........#", "#........#", "#........#", "#........#", ".#......#.", ".##....##.", "...####..."]}}, "source": "Python, centre-distance rule"},
+  {"id": "n-circle-7-filled", "kind": "normal", "title": "a filled 7-block disc", "args": {"diameter": 7, "filled": true},
+   "expect": {"data": {"blocks": 37}}, "source": "Python, centre-distance rule"},
+  {"id": "n-sphere-5", "kind": "normal", "title": "a hollow 5-block sphere", "args": {"diameter": 5, "shape": "sphere"},
+   "expect": {"data": {"blocks": 54, "layers": [9, 12, 12, 12, 9]}}, "source": "Python, 3D centre-distance rule with 6-neighbour shell"},
+  {"id": "n-sphere-6-filled", "kind": "normal", "title": "a filled 6-block ball", "args": {"diameter": 6, "shape": "sphere", "filled": true},
+   "expect": {"data": {"blocks": 136, "layers": [12, 24, 32, 32, 24, 12]}}, "source": "Python, 3D centre-distance rule"},
+  {"id": "e-one", "kind": "edge", "title": "a 1-block circle", "args": {"diameter": 1},
+   "expect": {"data": {"blocks": 1, "rows": ["#"]}}, "source": "one block"},
+  {"id": "e-two-sphere", "kind": "edge", "title": "a 2-block sphere is a 2x2x2 cube", "args": {"diameter": 2, "shape": "sphere"},
+   "expect": {"data": {"blocks": 8, "layers": [4, 4]}}, "source": "each corner centre is sqrt(0.75) < 1 from the centre"},
+  {"id": "e-three-sphere", "kind": "edge", "title": "a 3-block hollow sphere leaves the centre out", "args": {"diameter": 3, "shape": "sphere"},
+   "expect": {"data": {"blocks": 18, "layers": [5, 8, 5]}}, "source": "Python; the centre block is surrounded on all 6 sides"},
+  {"id": "e-largest-circle", "kind": "edge", "title": "the largest circle, 128 filled", "args": {"diameter": 128, "filled": true},
+   "expect": {"data": {"blocks": 12892}}, "source": "Python, centre-distance rule"},
+  {"id": "e-largest-sphere", "kind": "edge", "title": "the largest sphere, 64", "args": {"diameter": 64, "shape": "sphere"}, "outcome": "ok"},
+  {"id": "b-zero", "kind": "breaking", "title": "diameter 0", "args": {"diameter": 0}, "outcome": "refused"},
+  {"id": "b-fraction", "kind": "breaking", "title": "diameter 2.5", "args": {"diameter": 2.5}, "outcome": "refused"},
+  {"id": "b-too-big-circle", "kind": "breaking", "title": "a 129-block circle", "args": {"diameter": 129}, "outcome": "refused"},
+  {"id": "b-too-big-sphere", "kind": "breaking", "title": "a 65-block sphere", "args": {"diameter": 65, "shape": "sphere"}, "outcome": "refused"}
+ ]
+}

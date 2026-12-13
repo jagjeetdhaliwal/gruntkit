@@ -1,0 +1,33 @@
+{
+ "tool": "cgpa-to-percentage",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Formulas from the bodies named: CBSE (CCE scheme, 10-point): indicative percentage = 9.5 x CGPA (CBSE circulars and marks statements); AICTE (2020 notification on CGPA conversion, also used by VTU): percentage = (CGPA - 0.75) x 10; University of Mumbai: percentage = 7.1 x CGPI + 11 (its conversion circular, which applies this line to the 10-point CGPI; the university's piecewise variants for low CGPIs were not checked). Arithmetic by hand. Not a bug, but worth knowing: the Mumbai rule gives 11% for a CGPI of 0, as the formula says.",
+ "cases": [
+  {"id": "n-cbse", "kind": "normal", "title": "CBSE 8.6", "args": {"value": 8.6, "rule": "cbse"},
+   "expect": {"data": {"percentage": 81.7, "cgpa": 8.6}}, "source": "8.6 x 9.5 = 81.7 (CBSE)"},
+  {"id": "n-aicte", "kind": "normal", "title": "AICTE 8.6", "args": {"value": 8.6, "rule": "aicte"},
+   "expect": {"data": {"percentage": 78.5}}, "source": "(8.6 - 0.75) x 10 = 78.5 (AICTE)"},
+  {"id": "n-mumbai", "kind": "normal", "title": "Mumbai CGPI 8", "args": {"value": 8, "rule": "mumbai"},
+   "expect": {"data": {"percentage": 67.8}}, "source": "7.1 x 8 + 11 = 67.8 (University of Mumbai)"},
+  {"id": "n-linear-4", "kind": "normal", "title": "a 3.6 GPA on 4 points", "args": {"value": 3.6, "rule": "linear-4"},
+   "expect": {"data": {"percentage": 90}}, "source": "3.6 / 4 x 100 = 90"},
+  {"id": "n-back-cbse", "kind": "normal", "title": "76% back to a CBSE CGPA", "args": {"value": 76, "rule": "cbse", "direction": "to-cgpa"},
+   "expect": {"data": {"cgpa": 8, "cgpaRounded": 8}}, "source": "76 / 9.5 = 8"},
+  {"id": "e-recurring", "kind": "edge", "title": "80% to CBSE CGPA, rounded", "args": {"value": 80, "rule": "cbse", "direction": "to-cgpa"},
+   "expect": {"data": {"cgpaRounded": 8.42}}, "source": "80 / 9.5 = 8.42105..."},
+  {"id": "e-top", "kind": "edge", "title": "a perfect 10 under CBSE", "args": {"value": 10, "rule": "cbse"},
+   "expect": {"data": {"percentage": 95}}, "source": "10 x 9.5 = 95"},
+  {"id": "e-aicte-floor", "kind": "edge", "title": "AICTE 0.75 is 0%", "args": {"value": 0.75, "rule": "aicte"},
+   "expect": {"data": {"percentage": 0}}, "source": "(0.75 - 0.75) x 10 = 0"},
+  {"id": "e-binary-noise", "kind": "edge", "title": "AICTE 7.3 without floating-point noise", "args": {"value": 7.3, "rule": "aicte"},
+   "expect": {"data": {"percentage": 65.5}, "exact": true}, "source": "(7.3 - 0.75) x 10 = 65.5"},
+  {"id": "e-mumbai-back", "kind": "edge", "title": "Mumbai 82% is CGPI 10", "args": {"value": 82, "rule": "mumbai", "direction": "to-cgpa"},
+   "expect": {"data": {"cgpa": 10}}, "source": "(82 - 11) / 7.1 = 10"},
+  {"id": "b-aicte-negative", "kind": "breaking", "title": "AICTE CGPA 0.5 would be negative", "args": {"value": 0.5, "rule": "aicte"}, "outcome": "refused"},
+  {"id": "b-aicte-100", "kind": "breaking", "title": "100% is CGPA 10.75 under AICTE, beyond the scale", "args": {"value": 100, "rule": "aicte", "direction": "to-cgpa"}, "outcome": "refused"},
+  {"id": "b-above-scale", "kind": "breaking", "title": "a GPA of 4.5 on 4 points", "args": {"value": 4.5, "rule": "linear-4"}, "outcome": "refused"},
+  {"id": "b-percent-over", "kind": "breaking", "title": "101%", "args": {"value": 101, "direction": "to-cgpa"}, "outcome": "refused"},
+  {"id": "b-negative", "kind": "breaking", "title": "a negative CGPA", "args": {"value": -1}, "outcome": "refused"}
+ ]
+}

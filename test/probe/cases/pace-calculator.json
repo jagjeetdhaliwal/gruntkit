@@ -1,0 +1,27 @@
+{
+ "tool": "pace-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "pace = time / distance, speed = distance / time, 1 mile = 1.609344 km exactly (international mile, 1959). Values from Python; clock paces rounded to the nearest second; other numbers to 12 significant digits. The marathon is 42.195 km (World Athletics).",
+ "cases": [
+  {"id": "n-10k", "kind": "normal", "title": "10 km in 50:00", "args": {"distance": 10, "time": "50:00"},
+   "expect": {"data": {"pacePerKm": "5:00", "pacePerMile": "8:03", "speedKmh": 12, "speedMph": 7.45645430685, "secondsPerKm": 300, "secondsPerMile": 482.8032, "totalSeconds": 3000}}, "source": "300 s/km x 1.609344 = 482.8 s/mile"},
+  {"id": "n-marathon", "kind": "normal", "title": "a marathon in 3:30:00", "args": {"distance": 42.195, "time": "3:30:00"},
+   "expect": {"data": {"pacePerKm": "4:59", "pacePerMile": "8:01", "speedKmh": 12.0557142857, "totalSeconds": 12600}}, "source": "12600 / 42.195 = 298.61 s"},
+  {"id": "n-miles", "kind": "normal", "title": "5 miles in 40:00", "args": {"distance": 5, "time": "40:00", "unit": "mi"},
+   "expect": {"data": {"pacePerMile": "8:00", "pacePerKm": "4:58", "speedMph": 7.5, "speedKmh": 12.07008}}, "source": "480 s/mile; 480 / 1.609344 = 298.26 s/km"},
+  {"id": "e-decimal-seconds", "kind": "edge", "title": "5 km in 0:25:30.5", "args": {"distance": 5, "time": "0:25:30.5"},
+   "expect": {"data": {"pacePerKm": "5:06", "secondsPerKm": 306.1, "totalSeconds": 1530.5}}, "source": "1530.5 / 5 = 306.1"},
+  {"id": "e-slow", "kind": "edge", "title": "a walk slower than an hour a km", "args": {"distance": 1, "time": "1:05:00"},
+   "expect": {"data": {"pacePerKm": "1:05:00", "pacePerMile": "1:44:36"}}, "source": "3900 s; 6276.44 s = 1:44:36"},
+  {"id": "e-long-minutes", "kind": "edge", "title": "minutes above 59 in mm:ss form", "args": {"distance": 10, "time": "90:00"},
+   "expect": {"data": {"pacePerKm": "9:00", "totalSeconds": 5400}}, "source": "90 minutes"},
+  {"id": "e-tiny", "kind": "edge", "title": "100 m in 0:10", "args": {"distance": 0.1, "time": "0:10"},
+   "expect": {"data": {"pacePerKm": "1:40", "speedKmh": 36}}, "source": "10 s per 100 m"},
+  {"id": "b-60-seconds", "kind": "breaking", "title": "60 seconds", "args": {"distance": 5, "time": "25:60"}, "outcome": "refused"},
+  {"id": "b-60-minutes", "kind": "breaking", "title": "60 minutes with hours", "args": {"distance": 5, "time": "1:60:00"}, "outcome": "refused"},
+  {"id": "b-zero-time", "kind": "breaking", "title": "zero time", "args": {"distance": 5, "time": "0:00"}, "outcome": "refused"},
+  {"id": "b-zero-distance", "kind": "breaking", "title": "zero distance", "args": {"distance": 0, "time": "25:00"}, "outcome": "refused"},
+  {"id": "b-words", "kind": "breaking", "title": "a time in words", "args": {"distance": 5, "time": "25 minutes"}, "outcome": "refused"}
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "tool": "ovulation-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Calendar method as described (and as in e.g. ACOG / NHS descriptions of the fertile window): ovulation = next period - luteal phase (14 days by default); fertile window = the 5 days before ovulation, the day itself and the day after. Dates from Python 3.12 datetime.",
+ "cases": [
+  {"id": "n-standard", "kind": "normal", "title": "a 28-day cycle from 1 January 2026", "args": {"lastPeriod": "2026-01-01", "cycles": 1},
+   "expect": {"data": {"cycles": [{"periodStart": "2026-01-01", "fertileFrom": "2026-01-10", "fertileTo": "2026-01-16", "ovulation": "2026-01-15", "nextPeriod": "2026-01-29"}]}}, "source": "day 15 = 28 - 14 days on"},
+  {"id": "n-long-cycle", "kind": "normal", "title": "35-day cycles across a year end", "args": {"lastPeriod": "2026-12-20", "cycleLength": 35, "cycles": 2},
+   "expect": {"data": {"cycles": [{"periodStart": "2026-12-20", "fertileFrom": "2027-01-05", "fertileTo": "2027-01-11", "ovulation": "2027-01-10", "nextPeriod": "2027-01-24"}, {"periodStart": "2027-01-24", "fertileFrom": "2027-02-09", "fertileTo": "2027-02-15", "ovulation": "2027-02-14", "nextPeriod": "2027-02-28"}]}},
+   "source": "Python datetime"},
+  {"id": "n-short-cycle", "kind": "normal", "title": "a 21-day cycle with a 12-day luteal phase", "args": {"lastPeriod": "2026-03-01", "cycleLength": 21, "lutealDays": 12, "cycles": 1},
+   "expect": {"data": {"cycles": [{"periodStart": "2026-03-01", "fertileFrom": "2026-03-05", "fertileTo": "2026-03-11", "ovulation": "2026-03-10", "nextPeriod": "2026-03-22"}]}}, "source": "ovulation 9 days on"},
+  {"id": "e-leap-day", "kind": "edge", "title": "a fertile window starting on 29 February 2028", "args": {"lastPeriod": "2028-02-20", "cycles": 1},
+   "expect": {"data": {"cycles": [{"periodStart": "2028-02-20", "fertileFrom": "2028-02-29", "fertileTo": "2028-03-06", "ovulation": "2028-03-05", "nextPeriod": "2028-03-19"}]}}, "source": "2028 is a leap year"},
+  {"id": "e-45-days", "kind": "edge", "title": "the longest cycle and shortest luteal phase", "args": {"lastPeriod": "2026-03-01", "cycleLength": 45, "lutealDays": 9, "cycles": 1},
+   "expect": {"data": {"cycles": [{"periodStart": "2026-03-01", "fertileFrom": "2026-04-01", "fertileTo": "2026-04-07", "ovulation": "2026-04-06", "nextPeriod": "2026-04-15"}]}}, "source": "Python datetime"},
+  {"id": "e-twelve", "kind": "edge", "title": "12 cycles ahead", "args": {"lastPeriod": "2026-01-01", "cycles": 12},
+   "expect": {"contains": ["cycle 12: fertile 2026-11-14 to 2026-11-20, ovulation about 2026-11-19, next period about 2026-12-03"]}, "source": "Python datetime, 11 x 28 days on"},
+  {"id": "b-bad-date", "kind": "breaking", "title": "31 April", "args": {"lastPeriod": "2026-04-31"}, "outcome": "refused"},
+  {"id": "b-cycle-short", "kind": "breaking", "title": "a 20-day cycle", "args": {"lastPeriod": "2026-01-01", "cycleLength": 20}, "outcome": "refused"},
+  {"id": "b-luteal-long", "kind": "breaking", "title": "an 18-day luteal phase in a 21-day cycle", "args": {"lastPeriod": "2026-01-01", "cycleLength": 21, "lutealDays": 18}, "outcome": "refused"},
+  {"id": "b-13-cycles", "kind": "breaking", "title": "13 cycles", "args": {"lastPeriod": "2026-01-01", "cycles": 13}, "outcome": "refused"},
+  {"id": "b-fraction", "kind": "breaking", "title": "a 28.5-day cycle", "args": {"lastPeriod": "2026-01-01", "cycleLength": 28.5}, "outcome": "refused"}
+ ]
+}

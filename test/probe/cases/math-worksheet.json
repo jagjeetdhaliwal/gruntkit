@@ -1,0 +1,30 @@
+{
+ "tool": "math-worksheet",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Answer keys checked offline with an independent Python script that parses each question and evaluates it with exact integers/fractions: 500 mixed questions from -50 to 50 with and without negatives, 500 divisions 0 to 12, 500 subtractions and 500 multiplications at +-1,000,000; every answer right, no non-whole quotient, and no negative difference unless negatives is on. In the harness, min = max makes the sheet independent of the seed, so those cases have exact answers.",
+ "cases": [
+  {"id": "n-add", "kind": "normal", "title": "addition with min = max = 7", "args": {"operation": "add", "count": 3, "min": 7, "max": 7, "seed": "a"},
+   "expect": {"data": {"questions": [{"question": "7 + 7 =", "answer": 14}, {"question": "7 + 7 =", "answer": 14}, {"question": "7 + 7 =", "answer": 14}], "seed": "a"}}, "source": "7 + 7 = 14"},
+  {"id": "n-divide", "kind": "normal", "title": "whole-number division, min = max = 3", "args": {"operation": "divide", "count": 2, "min": 3, "max": 3, "seed": "a"},
+   "expect": {"data": {"questions": [{"question": "9 ÷ 3 =", "answer": 3}, {"question": "9 ÷ 3 =", "answer": 3}]}}, "source": "divisor 3, answer 3, so 9 ÷ 3"},
+  {"id": "n-multiply", "kind": "normal", "title": "multiplication, min = max = 12", "args": {"operation": "multiply", "count": 1, "min": 12, "max": 12, "columns": 1, "seed": "a"},
+   "expect": {"text": "Multiplication: 1 question, numbers 12 to 12\nName: ____________  Date: ________  Score: ___ / 1\n\n1. 12 × 12 = ____\n\nAnswers\n\n1. 12 × 12 = 144\n\nSeed: a"}, "source": "144"},
+  {"id": "n-subtract-negative", "kind": "normal", "title": "negative numbers in brackets", "args": {"operation": "subtract", "count": 1, "min": -4, "max": -4, "seed": "a"},
+   "expect": {"data": {"questions": [{"question": "(-4) − (-4) =", "answer": 0}]}}, "source": "-4 - -4 = 0"},
+  {"id": "e-mixed-500", "kind": "edge", "title": "500 mixed questions, 6 columns", "args": {"operation": "mixed", "count": 500, "min": -50, "max": 50, "columns": 6, "seed": "a"},
+   "expect": {"contains": ["500. ", "Score: ___ / 500"]}, "source": "answers checked offline"},
+  {"id": "e-divide-zero-min", "kind": "edge", "title": "division with min 0: 0 is never a divisor", "args": {"operation": "divide", "count": 1, "min": 0, "max": 1, "seed": "z"},
+   "expect": {"matches": "\\n1\\. [01] ÷ 1 = [01]\\n"}, "source": "the divisor is at least 1, so it is 1 here"},
+  {"id": "e-zero-range", "kind": "edge", "title": "all zeros", "args": {"operation": "multiply", "count": 1, "min": 0, "max": 0, "seed": "a"},
+   "expect": {"data": {"questions": [{"question": "0 × 0 =", "answer": 0}]}}, "source": "0"},
+  {"id": "e-large", "kind": "edge", "title": "a million times a million", "args": {"operation": "multiply", "count": 1, "min": 1000000, "max": 1000000, "seed": "a"},
+   "expect": {"data": {"questions": [{"question": "1000000 × 1000000 =", "answer": 1000000000000}]}}, "source": "10^12, an exact integer"},
+  {"id": "b-count-zero", "kind": "breaking", "title": "0 questions", "args": {"count": 0}, "outcome": "refused"},
+  {"id": "b-count-501", "kind": "breaking", "title": "501 questions", "args": {"count": 501}, "outcome": "refused"},
+  {"id": "b-min-over-max", "kind": "breaking", "title": "min above max", "args": {"min": 10, "max": 5}, "outcome": "refused"},
+  {"id": "b-divide-no-divisor", "kind": "breaking", "title": "division with max 0", "args": {"operation": "divide", "min": -5, "max": 0}, "outcome": "refused"},
+  {"id": "b-decimal-range", "kind": "breaking", "title": "decimal min", "args": {"min": 1.5, "max": 5}, "outcome": "refused"},
+  {"id": "b-too-big", "kind": "breaking", "title": "max beyond a million", "args": {"max": 1000001}, "outcome": "refused"}
+ ]
+}

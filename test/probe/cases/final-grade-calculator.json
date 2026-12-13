@@ -1,0 +1,31 @@
+{
+ "tool": "final-grade-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python fractions with the weighted-average rule overall = current x (1 - w) + final x w, solved for the final (the formula in the description). The tool prints 12 significant digits, so 256/3 shows as 85.3333333333. A current grade above 100% is accepted (extra credit happens), so it is an 'either' case.",
+ "cases": [
+  {"id": "n-unreachable", "kind": "normal", "title": "85% now, want 90%, final worth 20%", "args": {"currentPercent": 85, "targetPercent": 90, "finalWeightPercent": 20},
+   "expect": {"data": {"neededOnFinal": 110, "verdict": "not reachable even with 100% on the final", "overallWith100": 88, "overallWith0": 68}},
+   "source": "(90 - 85 x 0.8) / 0.2 = 110"},
+  {"id": "n-recurring", "kind": "normal", "title": "92% now, want 90%, final worth 30%", "args": {"currentPercent": 92, "targetPercent": 90, "finalWeightPercent": 30},
+   "expect": {"data": {"neededOnFinal": 85.3333333333, "overallWith100": 94.4, "overallWith0": 64.4}, "contains": ["reachable with 85.3333333333% or more"]},
+   "source": "(90 - 64.4) / 0.3 = 256/3"},
+  {"id": "n-pass", "kind": "normal", "title": "70% now, want 60%, final worth 40%", "args": {"currentPercent": 70, "targetPercent": 60, "finalWeightPercent": 40},
+   "expect": {"data": {"neededOnFinal": 45, "overallWith100": 82, "overallWith0": 42}}, "source": "(60 - 42) / 0.4 = 45"},
+  {"id": "n-decimal", "kind": "normal", "title": "83.3% now, want 85%, final worth 15%", "args": {"currentPercent": 83.3, "targetPercent": 85, "finalWeightPercent": 15},
+   "expect": {"data": {"overallWith100": 85.805, "overallWith0": 70.805}, "contains": ["94.6333333333"]}, "source": "2839/30 = 94.6333..."},
+  {"id": "e-exactly-100", "kind": "edge", "title": "needing exactly 100% is still reachable", "args": {"currentPercent": 80, "targetPercent": 85, "finalWeightPercent": 25},
+   "expect": {"data": {"neededOnFinal": 100, "verdict": "reachable with 100% or more on the final"}}, "source": "(85 - 60) / 0.25 = 100"},
+  {"id": "e-secured", "kind": "edge", "title": "already secured", "args": {"currentPercent": 95, "targetPercent": 50, "finalWeightPercent": 10},
+   "expect": {"data": {"neededOnFinal": -355, "verdict": "already secured whatever you score on the final", "overallWith0": 85.5}}, "source": "(50 - 85.5) / 0.1 = -355"},
+  {"id": "e-whole-grade", "kind": "edge", "title": "the final is the whole grade", "args": {"currentPercent": 88, "targetPercent": 93, "finalWeightPercent": 100},
+   "expect": {"data": {"neededOnFinal": 93, "overallWith0": 0, "overallWith100": 100}}, "source": "w = 1: needed = target"},
+  {"id": "e-zero-target", "kind": "edge", "title": "a 0% target", "args": {"currentPercent": 0, "targetPercent": 0, "finalWeightPercent": 50},
+   "expect": {"data": {"neededOnFinal": 0, "verdict": "already secured whatever you score on the final"}}, "source": "0"},
+  {"id": "e-extra-credit", "kind": "edge", "title": "a current grade above 100%", "args": {"currentPercent": 105, "targetPercent": 100, "finalWeightPercent": 20}, "outcome": "either"},
+  {"id": "b-zero-weight", "kind": "breaking", "title": "a final worth 0%", "args": {"currentPercent": 80, "targetPercent": 90, "finalWeightPercent": 0}, "outcome": "refused"},
+  {"id": "b-weight-over", "kind": "breaking", "title": "a final worth 120%", "args": {"currentPercent": 80, "targetPercent": 90, "finalWeightPercent": 120}, "outcome": "refused"},
+  {"id": "b-negative", "kind": "breaking", "title": "a negative current grade", "args": {"currentPercent": -5, "targetPercent": 90, "finalWeightPercent": 20}, "outcome": "refused"},
+  {"id": "b-hex", "kind": "breaking", "title": "a grade in hex", "args": {"currentPercent": "0x50", "targetPercent": 90, "finalWeightPercent": 20}, "outcome": "refused"}
+ ]
+}

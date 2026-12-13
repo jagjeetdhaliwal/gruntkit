@@ -1,0 +1,33 @@
+{
+ "tool": "team-generator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Rating balance worked out by hand from the rule in the description (strongest first, each into the team with the lowest total that still has room): with distinct ratings the result does not depend on the seed. Random splits are checked by team sizes only (sizes differ by at most one). 10+9+8+7+6+5 = 45 split 23/22 is also the best possible split.",
+ "cases": [
+  {"id": "n-balanced", "kind": "normal", "title": "six rated players into two teams", "args": {"names": "A, 10\nB, 9\nC, 8\nD, 7\nE, 6\nF, 5", "ratings": true, "seed": "r"},
+   "expect": {"data": {"teams": [{"team": 1, "members": ["A", "D", "E"], "total": 23}, {"team": 2, "members": ["B", "C", "F"], "total": 22}]}},
+   "source": "by hand: 10->T1, 9->T2, 8->T2 (9<10), 7->T1 (10<17), 6->T1 (tie, first), 5->T2"},
+  {"id": "n-team-size", "kind": "normal", "title": "7 people in teams of 3", "args": {"names": "a\nb\nc\nd\ne\nf\ng", "teamSize": 3, "seed": "t"},
+   "expect": {"matches": "^Team 1 \\(3\\): [^\\n]+\\nTeam 2 \\(2\\): [^\\n]+\\nTeam 3 \\(2\\): [^\\n]+\\n\\nSeed: t$"}, "source": "ceil(7/3) = 3 teams, sizes 3, 2, 2"},
+  {"id": "n-three-teams", "kind": "normal", "title": "10 people into 3 teams", "args": {"names": "a\nb\nc\nd\ne\nf\ng\nh\ni\nj", "teams": 3, "seed": "t"},
+   "expect": {"matches": "^Team 1 \\(4\\): [^\\n]+\\nTeam 2 \\(3\\): [^\\n]+\\nTeam 3 \\(3\\): "}, "source": "10 = 4 + 3 + 3"},
+  {"id": "n-ratings-uneven", "kind": "normal", "title": "5 rated players, 2 teams of 3 and 2", "args": {"names": "A, 5\nB, 4\nC, 3\nD, 2\nE, 1", "ratings": true},
+   "expect": {"data": {"teams": [{"team": 1, "members": ["A", "D", "E"], "total": 8}, {"team": 2, "members": ["B", "C"], "total": 7}]}},
+   "source": "by hand: 5->T1, 4->T2, 3->T2 (4<5), 2->T1 (5<7), 1->T1 (7 = 7, a tie, so the first team; one team may have 3)"},
+  {"id": "e-one-team", "kind": "edge", "title": "everyone in one team", "args": {"names": "a\nb\nc", "teams": 1},
+   "expect": {"matches": "^Team 1 \\(3\\): "}, "source": "one team"},
+  {"id": "e-each-alone", "kind": "edge", "title": "as many teams as people", "args": {"names": "a\nb\nc", "teams": 3},
+   "expect": {"matches": "^Team 1 \\(1\\): \\w\\nTeam 2 \\(1\\): \\w\\nTeam 3 \\(1\\): \\w\\n"}, "source": "one each"},
+  {"id": "e-negative-ratings", "kind": "edge", "title": "negative and decimal ratings", "args": {"names": "A, -1.5\nB, 2\nC, 0.5\nD, -3", "ratings": true},
+   "expect": {"data": {"teams": [{"team": 1, "members": ["B", "D"], "total": -1}, {"team": 2, "members": ["C", "A"], "total": -1}]}},
+   "source": "by hand: 2->T1, 0.5->T2, -1.5->T2 (0.5<2), -3->T1"},
+  {"id": "e-name-with-comma", "kind": "edge", "title": "a rated name containing a comma", "args": {"names": "Smith, Jo, 5\nLee, Al, 4", "ratings": true, "teams": 2},
+   "expect": {"contains": ["Smith, Jo", "Lee, Al"]}, "source": "the number after the last comma is the rating"},
+  {"id": "b-too-many-teams", "kind": "breaking", "title": "more teams than people", "args": {"names": "a\nb", "teams": 3}, "outcome": "refused"},
+  {"id": "b-zero-teams", "kind": "breaking", "title": "0 teams", "args": {"names": "a\nb", "teams": 0}, "outcome": "refused"},
+  {"id": "b-fraction-teams", "kind": "breaking", "title": "2.5 teams", "args": {"names": "a\nb\nc", "teams": 2.5}, "outcome": "refused"},
+  {"id": "b-missing-rating", "kind": "breaking", "title": "ratings on, a line without a number", "args": {"names": "A, 5\nB", "ratings": true}, "outcome": "refused"},
+  {"id": "b-duplicate", "kind": "breaking", "title": "a repeated name", "args": {"names": "Ada\nada"}, "expect": {"error": "listed twice"}},
+  {"id": "b-empty", "kind": "breaking", "title": "no names", "args": {"names": "\n\n"}, "outcome": "refused"}
+ ]
+}

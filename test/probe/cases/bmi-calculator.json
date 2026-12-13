@@ -1,0 +1,28 @@
+{
+ "tool": "bmi-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "BMI = kg / m^2 with the WHO adult cut-offs (WHO, 'A healthy lifestyle - WHO recommendations': underweight < 18.5, normal 18.5-24.9, overweight 25-29.9, obese >= 30); 1 lb = 0.45359237 kg and 1 in = 0.0254 m exactly. Values from Python fractions; the tool keeps 12 significant digits. Open: a metric height given in metres (1.75 instead of 175) is accepted and gives a BMI of 228,571, 'obese', with no warning (b-height-in-metres); an adult height under about 50 cm or a BMI in the thousands should be refused or flagged.",
+ "cases": [
+  {"id": "n-normal", "kind": "normal", "title": "70 kg, 175 cm", "args": {"weight": 70, "height": 175},
+   "expect": {"data": {"bmi": 22.8571428571, "category": "normal weight", "healthyWeightRangeKg": [56.65625, 76.5625]}}, "source": "70 / 1.75^2 = 22.857...; 18.5 x 3.0625, 25 x 3.0625"},
+  {"id": "n-imperial", "kind": "normal", "title": "150 lb, 65 in", "args": {"weight": 150, "height": 65, "units": "imperial"},
+   "expect": {"data": {"bmi": 24.9610501647, "category": "normal weight", "healthyWeightRangeKg": [50.4273185, 68.145025]}}, "source": "68.0388555 kg / 1.651^2 m^2 = 24.96105..."},
+  {"id": "n-under", "kind": "normal", "title": "50 kg, 170 cm", "args": {"weight": 50, "height": 170},
+   "expect": {"data": {"bmi": 17.3010380623, "category": "underweight"}}, "source": "50 / 2.89"},
+  {"id": "n-over", "kind": "normal", "title": "95 kg, 180 cm", "args": {"weight": 95, "height": 180},
+   "expect": {"data": {"bmi": 29.3209876543, "category": "overweight"}}, "source": "95 / 3.24"},
+  {"id": "n-obese", "kind": "normal", "title": "120 kg, 170 cm", "args": {"weight": 120, "height": 170},
+   "expect": {"data": {"bmi": 41.5224913495, "category": "obese"}}, "source": "120 / 2.89"},
+  {"id": "e-exactly-25", "kind": "edge", "title": "a BMI of exactly 25 is overweight", "args": {"weight": 25, "height": 100},
+   "expect": {"data": {"bmi": 25, "category": "overweight"}}, "source": "WHO: 25.0 and over is overweight"},
+  {"id": "e-exactly-18-5", "kind": "edge", "title": "a BMI of exactly 18.5 is normal", "args": {"weight": 18.5, "height": 100},
+   "expect": {"data": {"bmi": 18.5, "category": "normal weight"}}, "source": "WHO: 18.5 and over is normal"},
+  {"id": "e-exactly-30", "kind": "edge", "title": "a BMI of exactly 30 is obese", "args": {"weight": 30, "height": 100},
+   "expect": {"data": {"bmi": 30, "category": "obese"}}, "source": "WHO: 30 and over is obese"},
+  {"id": "b-height-in-metres", "kind": "breaking", "title": "metric height typed in metres (1.75)", "args": {"weight": 70, "height": 1.75}, "outcome": "refused"},
+  {"id": "b-zero-weight", "kind": "breaking", "title": "weight 0", "args": {"weight": 0, "height": 170}, "outcome": "refused"},
+  {"id": "b-negative-height", "kind": "breaking", "title": "negative height", "args": {"weight": 70, "height": -170}, "outcome": "refused"},
+  {"id": "b-unit", "kind": "breaking", "title": "an unknown unit system", "args": {"weight": 70, "height": 170, "units": "stones"}, "outcome": "refused"}
+ ]
+}

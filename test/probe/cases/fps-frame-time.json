@@ -1,0 +1,27 @@
+{
+ "tool": "fps-frame-time",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "frame time (ms) = 1000 / fps, worked out by hand; the tool rounds to 3 decimals.",
+ "cases": [
+  {"id": "n-144", "kind": "normal", "title": "144 fps (the description's own example)", "args": {"value": 144},
+   "expect": {"data": {"fps": 144, "frameTime": "6.944 ms", "framesPerMinute": 8640}}, "source": "1000/144 = 6.9444...; 144 x 60 = 8640"},
+  {"id": "n-60", "kind": "normal", "title": "60 Hz", "args": {"value": 60},
+   "expect": {"data": {"frameTime": "16.667 ms", "framesPerMinute": 3600}}, "source": "1000/60 = 16.666..."},
+  {"id": "n-ms-to-fps", "kind": "normal", "title": "an 8 ms frame budget", "args": {"value": 8, "unit": "ms"},
+   "expect": {"data": {"fps": 125, "frameTime": "8 ms", "framesPerMinute": 7500}}, "source": "1000/8 = 125"},
+  {"id": "n-165", "kind": "normal", "title": "165 Hz rounds up at the third decimal", "args": {"value": 165},
+   "expect": {"data": {"frameTime": "6.061 ms"}}, "source": "1000/165 = 6.0606..."},
+  {"id": "e-ms-recurring", "kind": "edge", "title": "16.6667 ms is 60 fps to 3 decimals", "args": {"value": 16.6667, "unit": "ms"},
+   "expect": {"data": {"fps": 60, "frameTime": "16.667 ms"}}, "source": "1000/16.6667 = 59.99988 -> 60.000"},
+  {"id": "e-one-fps", "kind": "edge", "title": "1 fps, a whole second a frame", "args": {"value": 1},
+   "expect": {"data": {"fps": 1, "frameTime": "1000 ms", "framesPerMinute": 60}}, "source": "1000/1"},
+  {"id": "e-half-fps", "kind": "edge", "title": "a fractional frame rate", "args": {"value": 0.5},
+   "expect": {"data": {"frameTime": "2000 ms", "framesPerMinute": 30}}, "source": "1000/0.5"},
+  {"id": "e-million", "kind": "edge", "title": "a million fps", "args": {"value": 1000000},
+   "expect": {"data": {"frameTime": "0.001 ms"}}, "source": "1000/1e6"},
+  {"id": "b-zero", "kind": "breaking", "title": "0 fps", "args": {"value": 0}, "outcome": "refused"},
+  {"id": "b-negative", "kind": "breaking", "title": "negative frame time", "args": {"value": -16, "unit": "ms"}, "outcome": "refused"},
+  {"id": "b-subnormal", "kind": "breaking", "title": "a subnormal frame rate whose frame time overflows", "args": {"value": 1e-320}, "outcome": "either"}
+ ]
+}

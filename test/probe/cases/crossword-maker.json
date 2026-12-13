@@ -1,0 +1,163 @@
+{
+ "tool": "crossword-maker",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Grids checked offline with an independent Python checker: every run of 2 or more letters across and down in the grid is found, the start squares numbered row by row (standard crossword numbering), and the result compared with the tool's across and down lists. It matched for 8 seeds of 8 capitals and for 60 random words (seed big), so there are no stray words from touching letters and the numbering is right. Some seeds leave 1-2 capitals out ('could not cross the others'), which the tool reports, so that is accepted. Open: an answer written with a hyphen ('ICE-CREAM: dessert') is cut at the hyphen, giving the answer ICE and the clue 'CREAM: dessert' without a warning (e-hyphen); since the format says 'ANSWER: clue', the colon should win, or the line be refused.",
+ "cases": [
+  {
+   "id": "n-capitals",
+   "kind": "normal",
+   "title": "8 capitals, seed a",
+   "args": {
+    "entries": "OSLO: Capital of Norway\nPARIS: Capital of France\nROME: Capital of Italy\nLIMA: Capital of Peru\nMADRID: Capital of Spain\nBERLIN: Capital of Germany\nVIENNA: Capital of Austria\nDUBLIN: Capital of Ireland",
+    "seed": "a"
+   },
+   "expect": {
+    "data": {
+     "width": 13,
+     "height": 9,
+     "skipped": []
+    },
+    "contains": [
+     "Capital of Norway (4): OSLO",
+     "Capital of Ireland (6): DUBLIN",
+     "seed: a"
+    ]
+   },
+   "source": "Python checker: grid runs and numbering match the clue lists"
+  },
+  {
+   "id": "n-two-words",
+   "kind": "normal",
+   "title": "two words with no shared letter: one is reported as not crossing",
+   "args": {
+    "entries": "CAT: Pet\nDOG: Other pet",
+    "seed": "x"
+   },
+   "expect": {
+    "contains": [
+     "could not cross the others: "
+    ]
+   },
+   "source": "CAT and DOG share no letter, so one of them cannot cross"
+  },
+  {
+   "id": "n-cross",
+   "kind": "normal",
+   "title": "two words sharing one letter make a cross",
+   "args": {
+    "entries": "CAT: Pet\nOX: Farm animal\nTOP: Summit",
+    "seed": "x"
+   },
+   "expect": {
+    "data": {
+     "skipped": []
+    }
+   },
+   "source": "T and O are shared, so all three can cross"
+  },
+  {
+   "id": "n-sixty",
+   "kind": "normal",
+   "title": "60 answers",
+   "args": {
+    "entries": "OSLO: a\nPARIS: b\nROME: c\nLIMA: d\nMADRID: e\nBERLIN: f\nVIENNA: g\nDUBLIN: h\nLONDON: i\nATHENS: j\nWARSAW: k\nPRAGUE: l\nBERN: m\nKYIV: n\nRIGA: o\nSOFIA: p\nTALLINN: q\nVILNIUS: r\nZAGREB: s\nSKOPJE: t\nTIRANA: u\nVALLETTA: v\nNICOSIA: w\nANKARA: x\nTBILISI: y\nYEREVAN: z\nBAKU: aa\nMINSK: ab\nMOSCOW: ac\nHELSINKI: ad\nSTOCKHOLM: ae\nCOPENHAGEN: af\nREYKJAVIK: ag\nLISBON: ah\nBRUSSELS: ai\nAMSTERDAM: aj\nLUXEMBOURG: ak\nMONACO: al\nANDORRA: am\nVADUZ: an\nBUDAPEST: ao\nBRATISLAVA: ap\nLJUBLJANA: aq\nBELGRADE: ar\nPODGORICA: as\nSARAJEVO: at\nPRISTINA: au\nBUCHAREST: av\nCHISINAU: aw\nOTTAWA: ax\nLIMERICK: ay\nCAIRO: az\nTUNIS: ba\nRABAT: bb\nALGIERS: bc\nTRIPOLI: bd\nDAKAR: be\nACCRA: bf\nABUJA: bg\nNAIROBI: bh",
+    "seed": "big"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-accent",
+   "kind": "edge",
+   "title": "an accented answer",
+   "args": {
+    "entries": "CAFÉ: Coffee shop\nFACE: Front of the head",
+    "seed": "x"
+   },
+   "expect": {
+    "contains": [
+     "(4): CAFE"
+    ]
+   },
+   "source": "accents folded (NFD)"
+  },
+  {
+   "id": "e-hyphen",
+   "kind": "edge",
+   "title": "a hyphenated answer is not cut at the hyphen",
+   "args": {
+    "entries": "ICE-CREAM: dessert\nCREAM: dairy",
+    "seed": "x"
+   },
+   "expect": {
+    "contains": [
+     "ICECREAM"
+    ]
+   },
+   "source": "the line is 'ANSWER: clue'; the answer is ICE-CREAM, letters ICECREAM"
+  },
+  {
+   "id": "e-no-clue",
+   "kind": "edge",
+   "title": "an answer with an empty clue",
+   "args": {
+    "entries": "CAT:\nTOP: Summit",
+    "seed": "x"
+   },
+   "expect": {
+    "contains": [
+     "(no clue)"
+    ]
+   },
+   "source": "empty clue placeholder"
+  },
+  {
+   "id": "b-all-same-letter",
+   "kind": "breaking",
+   "title": "60 answers of only the letter A, 2 to 61 long (every square matches, so many placements to try)",
+   "args": {
+    "entries": "AA: a\nAAA: a\nAAAA: a\nAAAAA: a\nAAAAAA: a\nAAAAAAA: a\nAAAAAAAA: a\nAAAAAAAAA: a\nAAAAAAAAAA: a\nAAAAAAAAAAA: a\nAAAAAAAAAAAA: a\nAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: a",
+    "seed": "x"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-one",
+   "kind": "breaking",
+   "title": "a single answer",
+   "args": {
+    "entries": "CAT: Pet"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-duplicate",
+   "kind": "breaking",
+   "title": "the same answer twice, different case",
+   "args": {
+    "entries": "Oslo: a\nOSLO: b"
+   },
+   "expect": {
+    "error": "different"
+   }
+  },
+  {
+   "id": "b-no-colon",
+   "kind": "breaking",
+   "title": "a line without a separator",
+   "args": {
+    "entries": "CAT Pet\nDOG Pet"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-one-letter",
+   "kind": "breaking",
+   "title": "a one-letter answer",
+   "args": {
+    "entries": "A: first letter\nCAT: Pet"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
