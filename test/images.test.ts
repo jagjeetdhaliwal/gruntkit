@@ -503,7 +503,7 @@ test('image-metadata, image-dimensions, exif-viewer: headers and EXIF tags', asy
   assert.deepEqual(data.texts, [{ key: 'comment', value: 'shot on a test bench' }]);
   assert.equal(data.details.encoding, 'baseline');
   assert.equal(data.details.components, 3);
-  assert.match(meta.text, /^File: photo\.jpg\nFormat: JPEG\nSize: \d+ bytes\nDimensions: 48 x 32 px \(aspect ratio 3:2, 0 megapixels\)/);
+  assert.match(meta.text, /^File: photo\.jpg\nFormat: JPEG\nSize: \d+ bytes\nDimensions: 48 x 32 px \(aspect ratio 3:2, 0\.0015 megapixels\)/);
   assert.match(meta.text, /Camera make: Gruntcam/);
   assert.match(meta.text, /EXIF orientation: 6 \(rotate 90 degrees clockwise to display\), so it displays as 32 x 48/);
   assert.match(meta.text, /GPS location: 37\.7749, -122\.4194, altitude 12\.5 m/);
@@ -514,8 +514,8 @@ test('image-metadata, image-dimensions, exif-viewer: headers and EXIF tags', asy
   assert.match(exif.text, /Exposure time: 1\/250 s/);
 
   const dims = await call('image-dimensions', { input });
-  assert.equal(dims.text, 'photo.jpg: 48 x 32 px (aspect ratio 3:2, 0 megapixels), JPEG\nEXIF orientation: 6 (rotate 90 degrees clockwise to display), so it displays as 32 x 48');
-  assert.deepEqual(dims.data, { name: 'photo.jpg', format: 'jpeg', width: 48, height: 32, aspectRatio: '3:2', megapixels: 0, displayWidth: 32, displayHeight: 48, orientation: 6 });
+  assert.equal(dims.text, 'photo.jpg: 48 x 32 px (aspect ratio 3:2, 0.0015 megapixels), JPEG\nEXIF orientation: 6 (rotate 90 degrees clockwise to display), so it displays as 32 x 48');
+  assert.deepEqual(dims.data, { name: 'photo.jpg', format: 'jpeg', width: 48, height: 32, aspectRatio: '3:2', megapixels: 0.0015, displayWidth: 32, displayHeight: 48, orientation: 6 });
 
   // Little-endian TIFF with a southern, eastern position.
   const le = Uint8Array.from([
@@ -558,7 +558,7 @@ test('image-metadata, image-dimensions, exif-viewer: headers and EXIF tags', asy
   assert.deepEqual([gifMeta.format, gifMeta.width, gifMeta.height, gifMeta.details.frames, gifMeta.details.animated], ['gif', 1, 1, 1, false]);
   // AVIF and HEIC sizes come from the primary item's ispe property, without decoding.
   const avif = await call('image-dimensions', { input: file('a.avif', await graphics.encode(surfaceOf(solid(24, 16, R)), 'avif', 0.8)) });
-  assert.equal(avif.text, 'a.avif: 24 x 16 px (aspect ratio 3:2, 0 megapixels), AVIF');
+  assert.equal(avif.text, 'a.avif: 24 x 16 px (aspect ratio 3:2, 0.00038 megapixels), AVIF');
   assert.equal(((await call('image-dimensions', { input: await png(solid(4000, 3000, K)) })).data as any).megapixels, 12);
 
   await assert.rejects(call('image-metadata', { input: file('x.bin', Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8])) }), /not a recognised image/);
