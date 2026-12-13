@@ -33,7 +33,7 @@ export const geoTools: Tool[] = [
     description: 'Convert a position between decimal degrees, degrees-minutes-seconds, UTM, MGRS and geohash on WGS 84, typed in any of those forms.',
     keywords: ['dms to decimal', 'decimal to dms', 'utm converter', 'mgrs', 'lat long converter', 'gps coordinates'] }),
   defineTool(distanceBetween, { id: 'distance-between-coordinates', name: 'Distance Between Coordinates', category: 'data',
-    description: 'Distance between two latitude and longitude points on the WGS 84 ellipsoid (Vincenty) and the great circle, with bearings and the midpoint.',
+    description: 'Distance between two latitude and longitude points on the WGS 84 ellipsoid (the geodesic, by Karney\'s method, which converges for any two points) and the great circle, with bearings and the midpoint.',
     keywords: ['haversine', 'great circle distance', 'distance between two points', 'lat long distance', 'vincenty', 'bearing'] }),
   defineTool(polylineCodec, { id: 'polyline-codec', name: 'Encoded Polyline Decoder', category: 'data',
     description: 'Decode a Google encoded polyline into latitude and longitude points, or encode points into one, at precision 5 or 6.',

@@ -3,6 +3,7 @@
 // encoded polylines. Everything is worked out locally from the numbers typed.
 import type { Engine } from '../../registry.ts';
 import { clean, need, num, out } from '../calc/util.ts';
+import { geodesicInverse } from './geodesic.ts';
 
 const A = 6378137;
 const F = 1 / 298.257223563;
@@ -265,39 +266,6 @@ export const coordinateConverter: Engine = {
 
 const R_MEAN = 6371008.8;
 
-/** Vincenty's inverse formula on WGS 84: distance in metres and the two azimuths, or null if it does not converge. */
-export function vincenty(p1: LatLon, p2: LatLon): { distance: number; initial: number; final: number } | null {
-  const b = A * (1 - F);
-  const L = (p2.lon - p1.lon) * RAD;
-  const U1 = Math.atan((1 - F) * Math.tan(p1.lat * RAD)), U2 = Math.atan((1 - F) * Math.tan(p2.lat * RAD));
-  const sinU1 = Math.sin(U1), cosU1 = Math.cos(U1), sinU2 = Math.sin(U2), cosU2 = Math.cos(U2);
-  let lambda = L, sinSigma = 0, cosSigma = 1, sigma = 0, cos2Alpha = 1, cos2SigmaM = 0, sinLambda = 0, cosLambda = 1;
-  for (let i = 0; i < 1000; i++) {
-    sinLambda = Math.sin(lambda); cosLambda = Math.cos(lambda);
-    sinSigma = Math.hypot(cosU2 * sinLambda, cosU1 * sinU2 - sinU1 * cosU2 * cosLambda);
-    if (sinSigma === 0) return { distance: 0, initial: 0, final: 0 };
-    cosSigma = sinU1 * sinU2 + cosU1 * cosU2 * cosLambda;
-    sigma = Math.atan2(sinSigma, cosSigma);
-    const sinAlpha = (cosU1 * cosU2 * sinLambda) / sinSigma;
-    cos2Alpha = 1 - sinAlpha * sinAlpha;
-    cos2SigmaM = cos2Alpha === 0 ? 0 : cosSigma - (2 * sinU1 * sinU2) / cos2Alpha;
-    const C = (F / 16) * cos2Alpha * (4 + F * (4 - 3 * cos2Alpha));
-    const prev = lambda;
-    lambda = L + (1 - C) * F * sinAlpha * (sigma + C * sinSigma * (cos2SigmaM + C * cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM)));
-    if (Math.abs(lambda - prev) < 1e-13) {
-      const u2 = (cos2Alpha * (A * A - b * b)) / (b * b);
-      const AAv = 1 + (u2 / 16384) * (4096 + u2 * (-768 + u2 * (320 - 175 * u2)));
-      const BB = (u2 / 1024) * (256 + u2 * (-128 + u2 * (74 - 47 * u2)));
-      const dSigma = BB * sinSigma * (cos2SigmaM + (BB / 4) * (cosSigma * (-1 + 2 * cos2SigmaM ** 2) - (BB / 6) * cos2SigmaM * (-3 + 4 * sinSigma ** 2) * (-3 + 4 * cos2SigmaM ** 2)));
-      const distance = b * AAv * (sigma - dSigma);
-      const a1 = Math.atan2(cosU2 * sinLambda, cosU1 * sinU2 - sinU1 * cosU2 * cosLambda);
-      const a2 = Math.atan2(cosU1 * sinLambda, -sinU1 * cosU2 + cosU1 * sinU2 * cosLambda);
-      return { distance, initial: ((a1 / RAD) + 360) % 360, final: ((a2 / RAD) + 360) % 360 };
-    }
-  }
-  return null;
-}
-
 export function haversine(p1: LatLon, p2: LatLon): number {
   const dLat = (p2.lat - p1.lat) * RAD, dLon = (p2.lon - p1.lon) * RAD;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(p1.lat * RAD) * Math.cos(p2.lat * RAD) * Math.sin(dLon / 2) ** 2;
@@ -315,12 +283,12 @@ export const distanceBetween: Engine = {
   },
   run({ from, to }) {
     const p1 = parsePoint(from), p2 = parsePoint(to);
-    const v = vincenty(p1, p2);
+    const v = geodesicInverse(p1, p2);
     const g = haversine(p1, p2);
-    const metres = v?.distance ?? g;
-    // Great-circle initial bearing and midpoint on the sphere.
+    const metres = v.distance;
+    // The midpoint on the sphere.
     const φ1 = p1.lat * RAD, φ2 = p2.lat * RAD, Δλ = (p2.lon - p1.lon) * RAD;
-    const bearing = v ? v.initial : ((Math.atan2(Math.sin(Δλ) * Math.cos(φ2), Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ)) / RAD) + 360) % 360;
+    const bearing = v.initial;
     const Bx = Math.cos(φ2) * Math.cos(Δλ), By = Math.cos(φ2) * Math.sin(Δλ);
     const midLat = Math.atan2(Math.sin(φ1) + Math.sin(φ2), Math.hypot(Math.cos(φ1) + Bx, By)) / RAD;
     const midLon = ((p1.lon * RAD + Math.atan2(By, Math.cos(φ1) + Bx)) / RAD + 540) % 360 - 180;
@@ -329,10 +297,10 @@ export const distanceBetween: Engine = {
       miles: `${clean(metres / 1609.344)} mi`,
       nauticalMiles: `${clean(metres / 1852)} nmi`,
       metres: Number(metres.toFixed(3)),
-      method: v ? 'Vincenty on the WGS 84 ellipsoid (accurate to well under a millimetre)' : 'haversine (Vincenty did not converge for these nearly opposite points)',
+      method: 'geodesic on the WGS 84 ellipsoid (Karney 2013; accurate to well under a millimetre for any two points)',
       greatCircle: `${clean(g / 1000)} km on a sphere of radius 6371.0088 km (haversine)`,
       initialBearing: `${clean(bearing)}° (${compass(bearing)})`,
-      finalBearing: v ? `${clean(v.final)}° (${compass(v.final)})` : undefined,
+      finalBearing: `${clean(v.final)}° (${compass(v.final)})`,
       midpoint: decimal({ lat: midLat, lon: midLon }),
     });
   },

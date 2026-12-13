@@ -144,3 +144,11 @@ test('emoji-search reads hyphens, word-cloud named colours, braille accents', as
   assert.deepEqual(((await call('braille-translator', { input: 'ạ' })).data as { unsupported: string[] }).unsupported, ['ạ']);
 });
 
+// ------------------------------------------------------------ numbers
+
+test('the geodesic converges for nearly antipodal points and agrees with GeographicLib', async () => {
+  const metres = async (from: string, to: string) => ((await call('distance-between-coordinates', { from, to })).data as { metres: number }).metres;
+  assert.equal(await metres('0, 0', '0.5, 179.7'), 19944127.421);
+  assert.equal(await metres('48.8584, 2.2945', '40.6892, -74.0445'), 5853103.677);
+  assert.equal(await metres('90, 0', '-90, 0'), 20003931.459);
+});
