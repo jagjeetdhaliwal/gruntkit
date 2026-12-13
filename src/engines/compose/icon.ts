@@ -1,6 +1,7 @@
 // Favicon and app icon sets, and the ICO container.
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { need, type Graphics, type Surface } from '../../platform.ts';
+import { graphemeCount } from '../text/shared.ts';
 import { IMAGE_ACCEPT, blank, color, drawFit, kb, load, numberInRange, produce, roundedRect, stem, type Produced } from './util.ts';
 
 /** An ICO file whose entries are PNG images (supported since Windows Vista and by all browsers). Sizes are 1-256. */
@@ -153,7 +154,7 @@ export const textFavicon: Engine = {
   async run(args, platform) {
     const graphics = need(platform, 'graphics');
     const text = (args.input as string).trim();
-    const length = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].length;
+    const length = graphemeCount(text);
     if (length < 1 || length > 3) throw new ToolError('Give one to three characters (a letter, initials or one emoji)');
     const fill = color(args.background, 'background');
     const ink = color(args.color, 'color');

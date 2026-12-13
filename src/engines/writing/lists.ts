@@ -1,7 +1,6 @@
 // Two-list comparison, and delimited text to a Markdown, HTML or plain-text table.
 import { ToolError, type Engine } from '../../registry.ts';
-import { splitLines } from '../text/shared.ts';
-import { graphemes } from './transform.ts';
+import { graphemes, splitLines } from '../text/shared.ts';
 import { maxOf } from '../extremes.ts';
 
 // ----- compare two lists -----

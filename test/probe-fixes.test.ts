@@ -89,3 +89,19 @@ test('srt-to-text removes a scrolling repeat only at a word boundary', async () 
   assert.equal(await text('srt-to-text', { input: srt('No', 'Nobody knows.') }), 'No Nobody knows.');
   assert.equal(await text('srt-to-text', { input: srt('Hello there', 'Hello there my friend') }), 'Hello there my friend');
 });
+
+// ------------------------------------------------------------ graphemes
+
+test('text tools work on whole graphemes: accents, flags, emoji sequences and CRLF stay whole', async () => {
+  assert.equal(await text('upside-down-text', { input: 'hi 🇺🇸' }), '🇺🇸 ᴉɥ');
+  assert.equal(await text('upside-down-text', { input: 'cafe\u0301' }), 'ǝ\u0301ɟɐɔ');
+  assert.equal(await text('upside-down-text', { input: 'ab\r\ncd' }), 'pɔ\r\nqɐ');
+  assert.equal(await text('strikethrough-text', { input: '👍🏽' }), '👍🏽\u0336');
+  assert.equal(await text('wrap-text', { input: 'cafe\u0301 cafe\u0301', width: 9 }), 'cafe\u0301 cafe\u0301');
+  assert.deepEqual((await call('split-text', { input: 'ab👨‍👩‍👧', size: 4 })).data, { chunks: ['ab👨‍👩‍👧'], count: 1 });
+  assert.match(await text('glitch-text', { input: '👨‍👩‍👧', seed: 'k', intensity: 20 }), /^👨‍👩‍👧/);
+  assert.equal(await text('glitch-text-remover', { input: 'press 1️⃣ a\u0301\u0316' }), 'press 1️⃣ a');
+  assert.deepEqual(Object.keys(getTool('glitch-text-remover')!.params), ['input']);
+  assert.equal(await text('pig-latin', { input: 'café' }), 'afécay');
+});
+

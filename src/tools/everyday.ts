@@ -3,7 +3,7 @@ import { tournament } from '../engines/everyday/bracket.ts';
 import { citation } from '../engines/everyday/citation.ts';
 import { secretSanta, teamGenerator } from '../engines/everyday/draws.ts';
 import { elementLookup } from '../engines/everyday/elements.ts';
-import { glitchText } from '../engines/everyday/glitch.ts';
+import { glitchText, glitchTextRemover } from '../engines/everyday/glitch.ts';
 import { listJoin, removeLineBreaks } from '../engines/everyday/lists.ts';
 import { symbolSearch } from '../engines/everyday/symbols.ts';
 import { wordleHelp, wordUnscramble } from '../engines/everyday/words.ts';
@@ -14,7 +14,7 @@ export const everydayTools: Tool[] = [
   defineTool(glitchText, { id: 'glitch-text', name: 'Glitch Text Generator', category: 'text', preset: { mode: 'add' },
     description: 'Make "glitch" (zalgo) text by stacking random Unicode combining marks above, through and below each character; choose how heavy it gets, and use a seed to get the same result again.',
     keywords: ['zalgo', 'creepy text', 'cursed text', 'combining marks', 'corrupted'] }),
-  defineTool(glitchText, { id: 'glitch-text-remover', name: 'Glitch Text Remover', category: 'text', preset: { mode: 'remove' },
+  defineTool(glitchTextRemover, { id: 'glitch-text-remover', name: 'Glitch Text Remover', category: 'text',
     description: 'Clean glitch (zalgo) text by deleting Unicode combining marks; accented letters typed as single characters, such as é, are kept.',
     keywords: ['unzalgo', 'remove zalgo', 'combining marks', 'clean text'] }),
   defineTool(symbolSearch, { id: 'symbol-search', name: 'Symbol Search', category: 'text',

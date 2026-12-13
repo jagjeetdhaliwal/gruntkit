@@ -41,14 +41,29 @@ export function wholeNumber(value: number, name: string, min: number, max: numbe
   return value;
 }
 
-/** Number of user-perceived characters; falls back to code points without Intl.Segmenter. */
+let segmenter: Intl.Segmenter | null | undefined;
+const graphemeSegmenter = (): Intl.Segmenter | null =>
+  (segmenter ??= typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null);
+
+/**
+ * Split into user-perceived characters (extended grapheme clusters, UAX #29): "é" typed as e + accent,
+ * a flag, an emoji with a skin tone or a ZWJ family, and CRLF each stay one unit. Every text tool
+ * that counts, cuts, reverses or decorates characters goes through this. Falls back to code points
+ * without Intl.Segmenter, keeping CRLF together.
+ */
+export function graphemes(text: string): string[] {
+  const seg = graphemeSegmenter();
+  if (seg) return Array.from(seg.segment(text), (s) => s.segment);
+  return text.match(/\r\n|[\s\S]/gu) ?? [];
+}
+
+/** Number of user-perceived characters (see graphemes). */
 export function graphemeCount(text: string): number {
-  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
-    let count = 0;
-    for (const _ of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)) count++;
-    return count;
-  }
-  return [...text].length;
+  const seg = graphemeSegmenter();
+  if (!seg) return graphemes(text).length;
+  let count = 0;
+  for (const _ of seg.segment(text)) count++;
+  return count;
 }
 
 /** A random integer in [0, bound) without modulo bias. */
