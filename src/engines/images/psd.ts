@@ -149,10 +149,11 @@ export function readPsd(bytes: Uint8Array, options: { layers: boolean }): Psd {
   const colorChannels = COLOR_CHANNELS[modeNumber]!;
   const modeLength = r.u32();
   const palette = modeNumber === 2 ? r.take(modeLength) : (r.take(modeLength), undefined);
-  { const skip = r.u32(); r.at += skip; } // image resources
+  { const skip = r.u32(); r.need(skip); r.at += skip; } // image resources
 
   const layers: PsdLayer[] = [];
   const sectionLength = r.len();
+  r.need(sectionLength); // A section running past the end means the file was cut short.
   const sectionEnd = r.at + sectionLength;
   // A negative layer count says the merged image's first extra channel is its transparency.
   let mergedAlpha = false;
@@ -235,7 +236,9 @@ export function readPsd(bytes: Uint8Array, options: { layers: boolean }): Psd {
   }
   r.at = sectionEnd;
 
-  // The merged image: all channels, in order, one compression method for all.
+  // The merged image: all channels, in order, one compression method for all. Every PSD has this
+  // section (blank when saved without "Maximise compatibility"), so a file that ends before it is cut short.
+  r.need(2);
   let composite: Raster | undefined;
   if (r.at + 2 <= bytes.length) {
     const compression = r.u16();

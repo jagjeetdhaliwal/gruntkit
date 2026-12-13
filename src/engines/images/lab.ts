@@ -431,7 +431,8 @@ export function initialsOf(name: string, count: number): string {
   const words = name.trim().split(/[\s\-_.]+/).filter((w) => /\p{L}|\p{N}/u.test(w));
   const first = (w: string) => graphemes(w.replace(/^[^\p{L}\p{N}]+/u, ''))[0] ?? '';
   if (words.length === 0) return '';
-  const picked = words.length <= count ? words : [...words.slice(0, count - 1), words[words.length - 1]!];
+  // One initial is the first name's; more add the last name's, then middle names' in between.
+  const picked = count === 1 ? words.slice(0, 1) : words.length <= count ? words : [...words.slice(0, count - 1), words[words.length - 1]!];
   return picked.map(first).join('').toLocaleUpperCase();
 }
 
@@ -547,8 +548,10 @@ export const lithophane: Engine = {
     const ny = Math.max(2, Math.round((nx * raster.height) / raster.width));
     if (ny > 1200) throw new ToolError('The photo is too tall and narrow; crop it first');
     const grey = areaResize(greyOf(raster), raster.width, raster.height, nx, ny);
+    // The plate keeps the photo's shape; ny is rounded, so the row spacing differs slightly from the column spacing.
     const pitch = widthMm / (nx - 1);
-    const heightMm = pitch * (ny - 1);
+    const heightMm = (widthMm * raster.height) / raster.width;
+    const pitchY = heightMm / (ny - 1);
     const round = (v: number) => Math.round(v * 1000) / 1000;
     const positions: number[] = [];
     // Top surface, then the flat bottom; row 0 of the photo is at the far (+y) edge.
@@ -557,7 +560,7 @@ export const lithophane: Engine = {
         for (let i = 0; i < nx; i++) {
           const g = grey[j * nx + i]! / 255;
           const z = top ? thin + (thick - thin) * (args.invert ? g : 1 - g) : 0;
-          positions.push(round(i * pitch), round((ny - 1 - j) * pitch), round(z));
+          positions.push(round(i * pitch), round((ny - 1 - j) * pitchY), round(z));
         }
       }
     }

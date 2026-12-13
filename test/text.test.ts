@@ -21,6 +21,20 @@ test('case style tools', async () => {
   assert.equal(await text('dot-case', '!!!'), '');
 });
 
+test('case tools drop only Latin-style accents and return NFC', async () => {
+  // Kana voicing marks, Devanagari vowel signs and Hangul are part of their letters.
+  assert.equal(await text('snake-case', 'がっこう パソコン'), 'がっこう_パソコン');
+  assert.equal(await text('slugify', 'हिन्दी भाषा'), 'हिन्दी-भाषा');
+  assert.equal(await text('dot-case', '한국어 사전'), '한국어.사전');
+  assert.equal(await text('camel-case', 'Café Ελλάδα Ёлка'), 'cafeΕλλαδαЕлка');
+  assert.equal(await text('title-case', '𐐨𐐯 word'), '𐐀𐐯 Word');
+  assert.equal(await text('sentence-case', 'I ❤\ufe0f code'), 'I code');
+  // Linear on a long run of capitals.
+  const started = performance.now();
+  assert.equal((await text('camel-case', 'A'.repeat(200_000))).length, 200_000);
+  assert.ok(performance.now() - started < 2000);
+});
+
 test('fancy text maps to the right code points and back', async () => {
   assert.equal(await text('bold-text-generator', 'Ab1'), '\u{1D400}\u{1D41B}\u{1D7CF}');
   // h is the one italic letter outside the mathematical block (Planck constant).
@@ -192,6 +206,9 @@ test('markdown-toc and markdown-link-extractor', async () => {
   );
   assert.equal(await text('markdown-toc', doc, { minLevel: 3, links: false }), '- code & stuff');
   assert.equal(await text('markdown-toc', 'no headings'), '');
+  // GitHub's slugger: a numbered anchor counts as taken; a deep first heading is not a code block.
+  assert.equal(await text('markdown-toc', '# Intro\n# Intro\n# Intro-1'), '- [Intro](#intro)\n- [Intro](#intro-1)\n- [Intro-1](#intro-1-1)');
+  assert.equal(await text('markdown-toc', '### Deep first\n# Top\n### Skipped a level', { links: false }), '- Deep first\n- Top\n  - Skipped a level');
   await assert.rejects(call('markdown-toc', { input: doc, minLevel: 4, maxLevel: 2 }), ToolError);
 
   const links = await call('markdown-link-extractor', {
@@ -274,6 +291,40 @@ test('extractors', async () => {
   assert.deepEqual((await data('extract-numbers', 'Costs -3.5 and 1,234,567.89', { thousands: true })).values, [-3.5, 1234567.89]);
   assert.deepEqual(await call('extract-emails', { input: 'a@b.io A@b.io a@b.io', unique: false }), { text: 'a@b.io\nA@b.io\na@b.io', data: { count: 3, matches: ['a@b.io', 'A@b.io', 'a@b.io'] } });
   assert.equal(await text('extract-urls', 'none here'), '');
+  // Internationalised addresses whole (never "rg@example.de"); ASCII ones inside unspaced Japanese text alone.
+  assert.equal(await text('extract-emails', 'Mail jörg@exämple.de or राम@उदाहरण.भारत; お問い合わせはinfo@example.comまで'), 'jörg@exämple.de\nराम@उदाहरण.भारत\ninfo@example.com');
+  assert.equal(await text('extract-urls', "Type https:// then. See https://example.com/O'Brien/page and 'https://x.com/a'."), "https://example.com/O'Brien/page\nhttps://x.com/a");
+  assert.equal(await text('extract-hashtags', '#हिन्दी #cafe\u0301 https://example.com/#top x.com/page#a'), '#हिन्दी\n#cafe\u0301');
+  assert.equal(await text('extract-mentions', '@über @日本 @José jörg@example.de'), '@über\n@日本\n@José');
+});
+
+test('word tools keep combining marks (Indic scripts) and count in NFC', async () => {
+  assert.equal(await text('word-frequency', 'हिन्दी हिन्दी भाषा'), 'हिन्दी\t2\t66.67%\nभाषा\t1\t33.33%');
+  assert.equal((await data('word-frequency', 'café cafe\u0301')).uniqueWords, 1);
+  assert.deepEqual((await data('duplicate-word-finder', 'यह किताब किताब है')).found, [{ word: 'किताब', line: 1, repeats: 2 }]);
+  assert.equal(await text('repeated-phrase-finder', 'मेरा नाम राम है. मेरा नाम राम है.'), '2x मेरा नाम राम है');
+  const analysed = await data('text-analyzer', 'मैं हिन्दी बोलता café cafe\u0301');
+  assert.equal(analysed.longestWord, 'हिन्दी');
+  assert.equal(analysed.uniqueWords, 4);
+  // A ZWNJ inside a Persian word does not split it.
+  assert.equal(await text('word-frequency', 'می\u200cخواهم'), 'می\u200cخواهم\t1\t100%');
+});
+
+test('zero-width joiners are removed only where they join nothing', async () => {
+  const family = '\u{1F468}\u200d\u{1F469}\u200d\u{1F467}';
+  const kssa = '\u0915\u094d\u200d\u0937';
+  const persian = '\u0645\u06cc\u200c\u062e\u0648';
+  assert.equal(await text('text-cleaner', `a\u200db\u200c c\u200b ${family} ${kssa} ${persian}`), `ab c ${family} ${kssa} ${persian}`);
+  assert.equal(await text('remove-emojis', `${kssa} ${persian} \u{1F600} x\u200d`), `${kssa} ${persian} x`);
+});
+
+test('mojibake-fixer repairs only when the result is more plausible', async () => {
+  // Correct text whose letters happen to form valid UTF-8 when read as Windows-1252 stays as it is.
+  for (const correct of ['The sign said “RÉSUMÉ” in capitals.', 'She wrote “café…” and left.', 'Dijo “sí–” y “ÄRGER”.']) {
+    assert.deepEqual(await call('mojibake-fixer', { input: correct }), { text: correct, data: { changed: false, rounds: 0, note: 'No mojibake pattern found; the text is unchanged' } });
+  }
+  assert.equal(await text('mojibake-fixer', 'æ—¥æœ¬èªž ÐŸÑ€Ð¸Ð²ÐµÑ‚ cafÃƒÂ© ðŸ˜€'), '日本語 Привет café 😀');
+  assert.equal(await text('mojibake-fixer', '“RÉSUMÉ” and rÃ©sumÃ©'), '“RÉSUMÉ” and résumé');
 });
 
 test('repeated words and phrases', async () => {
@@ -334,4 +385,28 @@ test('thread-splitter keeps every post within the limit', async () => {
   assert.equal(await text('thread-splitter', 'One two. Three four.', { limit: 16, numbering: 'prefix' }), '1/2 One two.\n\n---\n\n2/2 Three four.');
   await assert.rejects(call('thread-splitter', { input: 'x', limit: 5 }), ToolError);
   await assert.rejects(call('thread-splitter', { input: '  ' }), ToolError);
+});
+
+test('Unicode-aware counting, comparing and splitting in the small text tools', async () => {
+  const data = async (id: string, args: Record<string, unknown>) => (await call(id, args)).data as Record<string, any>;
+  // Dutch ij is a letter pair, not every i and j.
+  assert.equal((await data('language-detector', { input: 'I think it is just fine if Jim joins in with his skis and kit' })).language, 'en');
+  // 830 words at 200 wpm is exactly 249 s, not 250.
+  assert.match((await call('reading-time', { input: Array(830).fill('word').join(' ') })).text, /4 min 9 s/);
+  const stats = await data('text-stats', { input: 'a\r\n\u{1F469}\u{1F3FD}\u200d\u{1F4BB}\u{1F1EB}\u{1F1F7}' });
+  assert.deepEqual([stats.characters, stats.codePoints], [5, 9]);
+  const freq = await data('character-frequency', { input: 'zｚ\u{10428}a e\u0301é', order: 'alphabet' });
+  assert.deepEqual(freq.characters.map((c: { char: string }) => c.char), ['a', 'z', 'é', 'ｚ', '\u{10428}']);
+  assert.equal((await data('palindrome-checker', { input: 'ΣΑΣ' })).palindrome, true);
+  assert.equal((await data('palindrome-checker', { input: 'がか' })).palindrome, false);
+  assert.match((await call('palindrome-checker', { input: '\u{1F44D}\u{1F3FD}ab', ignore: 'nothing' })).text, /backwards is "ba\u{1F44D}\u{1F3FD}"/u);
+  assert.equal((await data('compare-lists', { a: 'Straße\ncafe\u0301', b: 'STRASSE\ncafé' })).counts.both, 2);
+  assert.equal((await call('remove-duplicate-lines', { input: 'Straße\nSTRASSE', caseSensitive: false })).text, 'Straße');
+  assert.equal((await call('comma-to-list', { input: ' a, b ', trim: false })).text, ' a\nb ');
+  assert.match((await call('text-to-table', { input: '名前,x\n田中,30', format: 'ascii' })).text, /^\+------\+----\+$/m);
+  assert.deepEqual(await data('folder-tree', { input: 'a/x.txt\rb/y.txt' }), { directories: 2, files: 2 });
+  await assert.rejects(call('folder-tree', { input: 'a/'.repeat(2000) + 'f' }), /too deep/);
+  assert.equal((await data('passive-voice-finder', { input: 'It cost 3.5 dollars and it was paid.' })).sentences, 1);
+  assert.equal((await data('readability-score', { input: "Don't stop the well-known show." })).syllables, 6);
+  assert.equal((await data('whitespace-visualizer', { input: 'a\u202f!' })).noBreakSpaces, 1);
 });

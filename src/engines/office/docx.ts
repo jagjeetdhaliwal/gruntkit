@@ -155,7 +155,7 @@ class Numbering {
    * The marker of the next paragraph in a list, advancing its counters. Lists that share a numbering
    * definition count on together, as in Word, unless a list restarts its numbers.
    */
-  marker(ref: NumRef): string | undefined {
+  marker(ref: NumRef): { text: string; counter?: { value: number; kind: CounterKind } } | undefined {
     const num = this.nums.get(ref.numId);
     const levels = num ? this.abstracts.get(num.abstractId) : undefined;
     if (!num || !levels) return undefined;
@@ -172,7 +172,7 @@ class Numbering {
     const current = counters[ref.level];
     counters[ref.level] = current === undefined ? (num.overrides.get(ref.level)?.level?.start ?? def.start) : current + 1;
     counters.length = ref.level + 1; // Deeper levels start again.
-    if (def.format === 'bullet') return '•';
+    if (def.format === 'bullet') return { text: '•' };
     const text = def.text.replace(/%([1-9])/g, (_, digit: string) => {
       const level = Number(digit) - 1;
       const format = levelDef(level)?.format ?? 'decimal';
@@ -180,7 +180,8 @@ class Numbering {
       if (format === 'decimalZero') return String(value).padStart(2, '0');
       return formatCounter(value, COUNTER_KINDS[format] ?? 'decimal', true);
     });
-    return def.format === 'none' ? text.trim() : text;
+    const kind = COUNTER_KINDS[def.format] ?? (def.format === 'decimalZero' ? 'decimal' : undefined);
+    return { text: def.format === 'none' ? text.trim() : text, ...(kind ? { counter: { value: counters[ref.level] ?? 1, kind } } : {}) };
   }
 }
 
@@ -267,7 +268,8 @@ class Reader {
         if (first && num && num.numId !== '0') {
           const marker = this.numbering.marker(num);
           if (marker !== undefined) {
-            block.marker = marker;
+            block.marker = marker.text;
+            if (marker.counter) block.counter = marker.counter;
             block.indent = 18 * (num.level + 1);
             this.counts.listItems++;
           }
@@ -295,9 +297,10 @@ class Reader {
         case 'w:r': this.run(node, base, sink); break;
         case 'w:hyperlink': {
           let text = '';
-          this.inline(node, base, { ...sink, text: (span) => { text += span.text; sink.text(span); } });
           const rel = this.rels.get(node.attrs['r:id'] ?? '');
-          if (rel?.external && rel.target !== '' && text.trim() !== '' && text.trim() !== rel.target) sink.text({ text: ` (${rel.target})` });
+          const link = rel?.external && rel.target !== '' ? rel.target : undefined;
+          this.inline(node, base, { ...sink, text: (span) => { text += span.text; sink.text(link ? { ...span, link } : span); } });
+          if (link && text.trim() !== '' && text.trim() !== link) sink.text({ text: ` (${link})`, linkAddress: true });
           break;
         }
         case 'w:ins': case 'w:moveTo': case 'w:smartTag': case 'w:customXml': case 'w:fldSimple': case 'w:dir': case 'w:bdo':
@@ -328,7 +331,7 @@ class Reader {
       if (!isEl(node)) continue;
       switch (node.name) {
         case 'w:t': emit(textOf(node).replace(/[\r\n]+/g, ' ')); break;
-        case 'w:tab': case 'w:ptab': emit(' '); break;
+        case 'w:tab': case 'w:ptab': emit('\t'); break;
         case 'w:br': {
           const type = node.attrs['w:type'];
           if (type === 'page') sink.pageBreak(); else emit('\n');

@@ -317,14 +317,15 @@ const SCRIPTS: { re: RegExp; lang: Lang }[] = [
 ];
 
 /** Very common words of each language written in Latin letters (or, for some, Cyrillic, Arabic or Devanagari). */
-const STOPWORDS: Record<string, { name: string; words: string; letters?: string }> = {
+// letters: characters (or, as a list, letter pairs such as Dutch ij) more common in that language than in others.
+const STOPWORDS: Record<string, { name: string; words: string; letters?: string | string[] }> = {
   en: { name: 'English', words: 'the of and to in is that it was for on are with as his they be at one have this from or had by not but what all were we when your can said there an each which she do how their if will up about out them these so some her would him into has more than been who its now my me you i our', letters: '' },
   fr: { name: 'French', words: 'le la les de des du un une et est en que qui dans pour pas sur au aux avec ce cette il elle ne se plus par sont mais nous vous ils je on être été très leur', letters: 'çéèêëàâîïôûù' },
   de: { name: 'German', words: 'der die das und ist nicht ein eine zu den von mit sich des auf für im dem sie es auch an als wir ich er aber wie oder noch nach bei wird sind war', letters: 'äöüß' },
   es: { name: 'Spanish', words: 'el la los las de que y en un una es por con no para se lo del al como más pero sus le ya este sí porque muy también fue hay está', letters: 'ñáéíóú¿¡' },
   it: { name: 'Italian', words: 'il lo la gli le di che e è un una per non in con del della si sono ma come anche più al alla questo ho ci nel sei', letters: 'àèéìòù' },
   pt: { name: 'Portuguese', words: 'o a os as de que e do da em um uma para é com não se na no por mais dos das como mas foi ao ele ela muito também você são', letters: 'ãõçáâêéíóôú' },
-  nl: { name: 'Dutch', words: 'de het een en van is dat niet in op te zijn voor met die er maar ook als aan bij om dan wat nog ik je we hij zij wordt', letters: 'ij' },
+  nl: { name: 'Dutch', words: 'de het een en van is dat niet in op te zijn voor met die er maar ook als aan bij om dan wat nog ik je we hij zij wordt', letters: ['ij'] },
   sv: { name: 'Swedish', words: 'och att det som en är på för av med till den har inte om ett jag de var vi men så från eller hon han också inte', letters: 'åäö' },
   da: { name: 'Danish', words: 'og at det som en er på for af med til den har ikke om et jeg de var vi men så fra eller hun han hvad efter meget nogen', letters: 'æøå' },
   nb: { name: 'Norwegian', words: 'og at det som en er på for av med til den har ikke om et jeg de var vi men så fra eller hun han hva etter mye noen ble', letters: 'æøå' },
@@ -380,7 +381,8 @@ export const languageDetect: Engine = {
     const lower = text.toLowerCase();
     const scores = Object.entries(STOPWORDS).map(([code, entry]) => {
       const hits = tokens.filter((t) => STOP[code]!.has(t)).length;
-      const marks = entry.letters ? [...lower].filter((ch) => entry.letters!.includes(ch)).length : 0;
+      const marks = typeof entry.letters === 'string' ? [...lower].filter((ch) => entry.letters!.includes(ch)).length
+        : (entry.letters ?? []).reduce((sum, pair) => sum + lower.split(pair).length - 1, 0);
       return { language: code, name: entry.name, score: hits / tokens.length + Math.min(0.3, (marks / Math.max(1, letters.length)) * 3) };
     }).filter((s) => s.score > 0).sort((a, b) => b.score - a.score || a.language.localeCompare(b.language));
     if (scores.length === 0) {

@@ -1,6 +1,6 @@
 // Two-list comparison, and delimited text to a Markdown, HTML or plain-text table.
 import { ToolError, type Engine } from '../../registry.ts';
-import { graphemes, splitLines } from '../text/shared.ts';
+import { displayWidth, foldCase, splitLines } from '../text/shared.ts';
 import { maxOf } from '../extremes.ts';
 
 // ----- compare two lists -----
@@ -22,7 +22,8 @@ export const compareLists: Engine = {
       const parts = separator === 'lines' ? splitLines(text).lines : text.split(separator === 'commas' ? ',' : /,|\r\n|\r|\n/);
       return parts.map((item) => (trim ? item.trim() : item)).filter((item) => item.trim() !== '');
     };
-    const key = (item: string) => (caseSensitive ? item : item.toLowerCase());
+    // NFC, so composed and decomposed accents match; without caseSensitive, full case folding (Straße = STRASSE).
+    const key = (item: string) => (caseSensitive ? item.normalize('NFC') : foldCase(item));
     const unique = (items: string[]) => {
       const seen = new Map<string, string>();
       for (const item of items) if (!seen.has(key(item))) seen.set(key(item), item);
@@ -78,7 +79,8 @@ function detect(lines: string[]): { name: string; delimiter: string | RegExp } {
 }
 
 const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const width = (text: string) => graphemes(text).length;
+// Columns in a monospace font, so CJK and emoji cells (two columns wide) keep the borders straight.
+const width = displayWidth;
 const pad = (text: string, size: number, align: string) => {
   const gap = size - width(text);
   if (align === 'right') return ' '.repeat(gap) + text;

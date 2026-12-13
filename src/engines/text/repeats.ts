@@ -1,7 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { wholeNumber } from './shared.ts';
-
-const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
+import { WORD_PATTERN as WORD, wholeNumber } from './shared.ts';
 
 /** Words typed twice in a row, such as "the the". */
 export const doubledWords: Engine = {
@@ -12,7 +10,7 @@ export const doubledWords: Engine = {
   },
   run({ input, caseSensitive }) {
     const tokens = [...input.matchAll(WORD)];
-    const fold = (word: string) => (caseSensitive ? word : word.toLowerCase());
+    const fold = (word: string) => (caseSensitive ? word : word.toLowerCase()).normalize('NFC');
     const found: { word: string; line: number; repeats: number }[] = [];
     for (let i = 0; i < tokens.length; i++) {
       let j = i;
@@ -55,7 +53,7 @@ export const repeatedPhrases: Engine = {
     const counts = new Map<string, number>();
     // Phrases never run across sentence punctuation or a blank line.
     for (const segment of input.split(/[.!?;:…]+|(?:\r\n|\r|\n)[^\S\r\n]*(?:\r\n|\r|\n)/)) {
-      const words: string[] = (segment.match(WORD) ?? []).map((word: string) => (caseSensitive ? word : word.toLowerCase()));
+      const words: string[] = (segment.match(WORD) ?? []).map((word: string) => (caseSensitive ? word : word.toLowerCase()).normalize('NFC'));
       for (let n = minWords; n <= maxWords; n++) {
         for (let i = 0; i + n <= words.length; i++) {
           const key = words.slice(i, i + n).join(' ');

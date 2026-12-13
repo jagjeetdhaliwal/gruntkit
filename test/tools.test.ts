@@ -62,7 +62,7 @@ test('jwt-decode reads claims without verifying', async () => {
 });
 
 test('text tools', async () => {
-  assert.deepEqual((await call('text-stats', { input: 'one two\nthrée 👍' })).data, { characters: 15, charactersNoSpaces: 12, words: 4, lines: 2, bytesUtf8: 19 });
+  assert.deepEqual((await call('text-stats', { input: 'one two\nthrée 👍' })).data, { characters: 15, charactersNoSpaces: 12, words: 4, lines: 2, bytesUtf8: 19, codePoints: 15 });
   assert.equal((await call('slugify', { input: '  Héllo, World! parseHTTPResponse ' })).text, 'hello-world-parse-http-response');
   assert.equal((await call('case-convert', { input: 'user_first-name', to: 'camel' })).text, 'userFirstName');
   assert.equal((await call('case-convert', { input: 'userFirstName', to: 'constant' })).text, 'USER_FIRST_NAME');

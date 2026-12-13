@@ -419,8 +419,27 @@ export function pngChunk(type: string, data: Uint8Array): Uint8Array {
 }
 
 const PNG_METADATA: Record<string, string> = { tEXt: 'text', zTXt: 'compressed text', iTXt: 'international text (may hold XMP)', eXIf: 'EXIF', tIME: 'modification time' };
+/**
+ * Ancillary PNG chunks that describe the image itself (transparency, colour, resolution, APNG frames),
+ * from the PNG 3rd edition. Any other ancillary chunk is unknown or private (caBX holds C2PA content
+ * credentials, which can name the creator; editors write their own) and is removed, as JPEG APP11 is.
+ */
+const PNG_IMAGE_CHUNKS = new Set(['tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP', 'sBIT', 'cICP', 'mDCV', 'mDCv', 'cLLI', 'cLLi', 'bKGD', 'hIST', 'pHYs', 'sPLT', 'acTL', 'fcTL', 'fdAT']);
 
-/** Remove text, EXIF and time chunks from a PNG. Every other chunk is copied byte for byte. */
+/**
+ * The EXIF orientation of a PNG (eXIf chunk), and a copy without that chunk so every decoder returns the
+ * stored pixels and the caller applies the orientation itself. Undefined when there is none other than 1.
+ */
+export function pngOrientation(bytes: Uint8Array): { orientation: number; neutral: Uint8Array } | undefined {
+  let chunks: PngChunk[];
+  try { chunks = pngChunks(bytes).chunks; } catch { return undefined; }
+  const exif = chunks.find((chunk) => chunk.type === 'eXIf');
+  const orientation = exif && parseTiff(bytes.subarray(exif.dataStart, exif.dataEnd))?.orientation;
+  if (!exif || !orientation || orientation === 1) return undefined;
+  return { orientation, neutral: concat([bytes.subarray(0, exif.start), bytes.subarray(exif.end)]) };
+}
+
+/** Remove text, EXIF, time and unknown or private chunks from a PNG. Image chunks are copied byte for byte. */
 export function stripPng(bytes: Uint8Array, options: StripOptions): StripResult {
   const { chunks, end } = pngChunks(bytes);
   const exifChunk = chunks.find((chunk) => chunk.type === 'eXIf');
@@ -437,7 +456,12 @@ export function stripPng(bytes: Uint8Array, options: StripOptions): StripResult 
       kept.push(`orientation tag (${orientation}) in a new minimal eXIf chunk`);
     }
     const label = PNG_METADATA[chunk.type];
+    // Bit 5 of the first letter clear: a critical chunk, which a decoder must understand, so it stays.
+    const ancillary = (bytes[chunk.start + 4]! & 0x20) !== 0;
     if (label) removed.push({ what: `${chunk.type} (${label})`, bytes: raw.length });
+    else if (ancillary && !PNG_IMAGE_CHUNKS.has(chunk.type)) {
+      removed.push({ what: `${chunk.type} (${chunk.type === 'caBX' ? 'C2PA content credentials' : 'unknown or private chunk'})`, bytes: raw.length });
+    }
     else if (chunk.type === 'iCCP' && !options.keepColorProfile) removed.push({ what: 'iCCP (ICC colour profile)', bytes: raw.length });
     else {
       if (chunk.type === 'iCCP') kept.push('ICC colour profile');
@@ -479,7 +503,10 @@ export function webpChunk(type: string, data: Uint8Array): Uint8Array {
 const webpTiff = (bytes: Uint8Array, chunk: WebpChunk): Uint8Array =>
   bytes.subarray(chunk.dataStart + (startsWith(bytes, chunk.dataStart, 'Exif\0\0') ? 6 : 0), chunk.dataEnd);
 
-/** Remove EXIF and XMP chunks from a WebP and clear their VP8X flags. Image chunks are copied byte for byte. */
+/** The WebP chunks that hold or describe the image; any other chunk is unknown or private and is removed. */
+const WEBP_IMAGE_CHUNKS = new Set(['VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF', 'ICCP']);
+
+/** Remove EXIF, XMP and unknown chunks from a WebP and clear their VP8X flags. Image chunks are copied byte for byte. */
 export function stripWebp(bytes: Uint8Array, options: StripOptions): StripResult {
   const chunks = webpChunks(bytes);
   const exifChunk = chunks.find((chunk) => chunk.type === 'EXIF');
@@ -502,6 +529,7 @@ export function stripWebp(bytes: Uint8Array, options: StripOptions): StripResult
       }
     } else if (chunk.type === 'XMP ') removed.push({ what: 'XMP', bytes: raw.length });
     else if (chunk.type === 'ICCP' && !options.keepColorProfile) removed.push({ what: 'ICC colour profile', bytes: raw.length });
+    else if (!WEBP_IMAGE_CHUNKS.has(chunk.type)) removed.push({ what: `${chunk.type.trim() || 'unnamed'} (unknown or private chunk)`, bytes: raw.length });
     else {
       if (chunk.type === 'ICCP') kept.push('ICC colour profile');
       parts.push(raw);
@@ -696,6 +724,59 @@ function inspectIco(bytes: Uint8Array, info: ImageInfo): void {
   info.details.sizes = sizes.join(', ');
 }
 
+/**
+ * HEIC and AVIF (ISO/IEC 23008-12): the size of the primary item, from the image spatial extents
+ * ('ispe') property that the item property association ('ipma') gives it.
+ */
+function inspectHeif(bytes: Uint8Array, info: ImageInfo): void {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  /** The boxes inside [start, end): type, where the content starts, and the end. */
+  const boxes = (start: number, end: number) => {
+    const out: { type: string; body: number; end: number }[] = [];
+    for (let at = start; at + 8 <= end;) {
+      let size = view.getUint32(at);
+      let head = 8;
+      if (size === 1 && at + 16 <= end) { size = Number(view.getBigUint64(at + 8)); head = 16; } else if (size === 0) size = end - at;
+      if (size < head || at + size > end) break;
+      out.push({ type: ascii(bytes, at + 4, 4), body: at + head, end: at + size });
+      at += size;
+    }
+    return out;
+  };
+  const meta = boxes(0, bytes.length).find((box) => box.type === 'meta');
+  if (!meta) return;
+  const inMeta = boxes(meta.body + 4, meta.end);
+  const pitm = inMeta.find((box) => box.type === 'pitm');
+  const primary = pitm ? (bytes[pitm.body] === 0 ? view.getUint16(pitm.body + 4) : view.getUint32(pitm.body + 4)) : undefined;
+  const iprp = inMeta.find((box) => box.type === 'iprp');
+  if (!iprp || primary === undefined) return;
+  const inIprp = boxes(iprp.body, iprp.end);
+  const ipco = inIprp.find((box) => box.type === 'ipco');
+  const ipma = inIprp.find((box) => box.type === 'ipma');
+  if (!ipco || !ipma) return;
+  const properties = boxes(ipco.body, ipco.end);
+  const version = bytes[ipma.body]!;
+  const wideIndex = (bytes[ipma.body + 3]! & 1) === 1;
+  let at = ipma.body + 4;
+  const entries = view.getUint32(at);
+  at += 4;
+  for (let n = 0; n < entries && at < ipma.end; n++) {
+    const item = version < 1 ? view.getUint16(at) : view.getUint32(at);
+    at += version < 1 ? 2 : 4;
+    const count = bytes[at++]!;
+    for (let k = 0; k < count && at < ipma.end; k++) {
+      const index = wideIndex ? view.getUint16(at) & 0x7fff : bytes[at]! & 0x7f;
+      at += wideIndex ? 2 : 1;
+      const property = properties[index - 1];
+      if (item === primary && property?.type === 'ispe' && property.body + 12 <= property.end) {
+        info.width = view.getUint32(property.body + 4);
+        info.height = view.getUint32(property.body + 8);
+        return;
+      }
+    }
+  }
+}
+
 /** Read what an image file's own headers say, without decoding pixels. */
 export function inspect(bytes: Uint8Array): ImageInfo {
   const info: ImageInfo = { format: sniff(bytes), bytes: bytes.length, details: {}, hasXmp: false, hasIccProfile: false, texts: [] };
@@ -706,6 +787,7 @@ export function inspect(bytes: Uint8Array): ImageInfo {
     case 'gif': inspectGif(bytes, info); break;
     case 'bmp': inspectBmp(bytes, info); break;
     case 'ico': inspectIco(bytes, info); break;
+    case 'heic': case 'avif': try { inspectHeif(bytes, info); } catch { /* A damaged box: the size stays unknown. */ } break;
     case 'tiff':
       info.exif = parseTiff(bytes);
       info.width = info.exif?.width;

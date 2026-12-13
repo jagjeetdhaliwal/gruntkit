@@ -284,14 +284,13 @@ export const documentsExamples: Examples = {
       source: "Windows-1252 0xE9 = é and 0x80 = €; Windows-1250 (\\fcharset238) 0xBF 0xF3 0xB3 0xE6 = żółć; \\u-10179 \\u-8704 = U+D83D U+DE00 = 😀",
     },
     {
-      title: 'HTML that Outlook encapsulated (\\fromhtml1) comes back as it was',
+      title: 'HTML that Outlook encapsulated (\\fromhtml1) is recovered, with the script, head and styles taken out',
       args: { input: { fixture: 'rtf-html' } },
       expect: {
-        text: '<html><head><title>ignored</title><style>p { color: red }</style></head><body><p>Hello <b>Ada</b>, the café budget is €120.</p>'
-          + '<p>See <a href="https://example.com/budget">the sheet</a>.</p><script>alert(1)</script></body></html>',
+        text: '<p>Hello <b>Ada</b>, the café budget is €120.</p><p>See <a href="https://example.com/budget">the sheet</a>.</p>',
         data: { source: 'html' },
       },
-      source: 'MS-OXRTFEX 2.2.3.2: \\*\\htmltag content copied, \\htmlrtf regions skipped',
+      source: 'MS-OXRTFEX 2.2.3.2: \\*\\htmltag content copied, \\htmlrtf regions skipped; then only safe formatting elements kept',
     },
     {
       title: 'the same RTF converted as RTF, ignoring the encapsulated HTML',

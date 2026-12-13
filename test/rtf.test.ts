@@ -250,3 +250,25 @@ test('ordinary RTF: list numbering continues across other paragraphs and restart
   assert.equal(result.html, '<ol><li>a</li><li>b</li></ol>\n<p>note</p>\n<ol start="3"><li>c</li></ol>\n<ol type="i"><li>i</li></ol>\n<ul><li>unknown</li></ul>');
   assert.equal(result.text, '1. a\n2. b\nnote\n3. c\ni. i\n• unknown');
 });
+
+test('rtf-to-html: encapsulated HTML keeps its formatting but loses scripts, handlers, styles and unsafe links', async () => {
+  const spec = await call('rtf-to-html', { input: { name: 'spec.rtf', type: 'application/rtf', bytes: bytes(SPEC_RTF) } });
+  assert.match(spec.text!, /^<p class="MsoNormal">Note the line break inside a P tag\. <b>This is a bold text<\/b> <\/p>/);
+  assert.ok(!/style>|<head|MsoNormal \{/.test(spec.text!), spec.text);
+  const html = '<p onclick="x()">Hi <a href="javascript:alert(1)">a</a> <a href="https://e.com/?a=1&amp;b=2">b</a>'
+    + '<img src="x" onerror="alert(1)"><span style="color:red">c</span><span style="background:url(http://t/)">d</span></p>'
+    + '<script>alert(1)</script><iframe src="https://e.com"></iframe><svg><script>alert(2)</script></svg><scr<script>ipt>x</p>';
+  const rtf = `{\\rtf1\\ansi\\fromhtml1 {\\*\\htmltag ${html.replace(/[{}\\]/g, '\\$&')}}}`;
+  const result = await call('rtf-to-html', { input: { name: 'evil.rtf', type: 'application/rtf', bytes: bytes(rtf) }, save: true });
+  assert.equal(result.data!.source, 'html');
+  assert.ok(!/<script|<iframe|<svg|onclick|onerror|javascript:|url\(/i.test(result.text!), result.text);
+  assert.ok(result.text!.includes('<a href="https://e.com/?a=1&amp;b=2">b</a>'), result.text);
+  assert.ok(result.text!.includes('<span style="color:red">c</span><span>d</span>'), result.text);
+  assert.ok(!new TextDecoder().decode(result.files![0]!.bytes).includes('<script'));
+});
+
+test('rtf-to-html: a stray "}" that closes the document early does not lose the text after it', async () => {
+  const result = await call('rtf-to-html', { input: { name: 'junk.rtf', type: 'application/rtf', bytes: bytes('{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}junk;}}\\f0 text\\par}') } });
+  assert.equal(result.text, '<p><span style="font-family:\'Arial\'">text</span></p>');
+  assert.equal((await call('rtf-to-html', { input: { name: 'ok.rtf', type: 'application/rtf', bytes: bytes('{\\rtf1\\ansi text\\par}  \r\n\0') } })).text, '<p>text</p>');
+});

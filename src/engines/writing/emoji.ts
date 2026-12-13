@@ -1,6 +1,7 @@
 // Emoji: find one by name or by a word people use for it, and strip emoji out of text.
 import { ToolError, type Engine } from '../../registry.ts';
 import { EMOJI_DATA } from './emoji-data.ts';
+import { removeStrayJoiners } from '../text/shared.ts';
 
 export interface Emoji { char: string; code: string; name: string; extra: string }
 
@@ -144,11 +145,13 @@ export const removeEmojis: Engine = {
   run({ input, keepSymbols, tidySpaces }) {
     let removed = 0;
     // Each removal leaves a marker, so the spaces around it can be tidied without touching other spacing.
-    const marked = String(input).replace(EMOJI_RUN, (match) => {
+    let marked = String(input).replace(EMOJI_RUN, (match) => {
       if (keepSymbols && /^\P{Emoji_Presentation}\uFE0F?$/u.test(match) && !/^\p{Emoji_Modifier}$/u.test(match)) return match.replace(/\uFE0F/g, '');
       removed++;
       return '\u0000';
-    }).replace(/[\uFE0F\u200D]/g, '');
+    }).replace(/\uFE0F/g, '');
+    // A ZWJ left over from a broken emoji sequence goes; one inside a Devanagari or Persian word stays.
+    marked = removeStrayJoiners(marked, /\u200d/g);
     const out = tidySpaces
       ? marked.replace(/[ \t]*\u0000[\u0000 \t]*/g, (run, at: number, all: string) => {
         const before = at === 0 || /[\r\n]/.test(all[at - 1]!);

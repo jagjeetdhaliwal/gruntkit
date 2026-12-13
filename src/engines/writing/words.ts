@@ -2,11 +2,11 @@
 // syllables, readability scores and passive voice.
 import { ToolError, type Engine } from '../../registry.ts';
 import { countSentences } from '../text/analyze.ts';
-import { graphemes, splitLines } from '../text/shared.ts';
+import { graphemes, splitLines, wordsIn } from '../text/shared.ts';
 import { CMU_CREDIT, loadPronunciations } from '../everyday/pronounce.ts';
 
-const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
-export const wordsOf = (text: string): string[] => text.match(WORD) ?? [];
+/** The words of a text in NFC, so that canonically equivalent spellings count as one word. */
+export const wordsOf = (text: string): string[] => wordsIn(text.normalize('NFC'));
 
 /** Common English function words, left out of keyword lists when asked. */
 export const STOP_WORDS = new Set(`a about above after again against all also am an and any are aren't as at be because been before being below between
@@ -118,6 +118,17 @@ export const keywordDensity: Engine = {
 
 const SHOW: Record<string, string> = { ' ': 'space', '\t': 'tab', '\n': 'newline', '\r': 'return', ' ': 'no-break space' };
 
+/** Code point order (JavaScript's < compares UTF-16 units, which puts U+FF5A after U+10428). */
+function byCodePoint(a: string, b: string): number {
+  const x = [...a];
+  const y = [...b];
+  for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    const d = x[i]!.codePointAt(0)! - y[i]!.codePointAt(0)!;
+    if (d) return d;
+  }
+  return x.length - y.length;
+}
+
 export const characterFrequency: Engine = {
   id: 'character-frequency',
   params: {
@@ -130,7 +141,8 @@ export const characterFrequency: Engine = {
     const keep = { letters: /^\p{L}/u, 'letters-digits': /^[\p{L}\p{N}]/u, visible: /^\S/u, all: /^[\s\S]/u }[count as 'letters']!;
     const counts = new Map<string, number>();
     let total = 0;
-    for (let char of graphemes(input.replace(/\r\n/g, '\n'))) {
+    // NFC first, so a precomposed and a decomposed é are the same character.
+    for (let char of graphemes(input.replace(/\r\n/g, '\n').normalize('NFC'))) {
       if (!keep.test(char)) continue;
       if (!caseSensitive) char = char.toLowerCase();
       counts.set(char, (counts.get(char) ?? 0) + 1);
@@ -138,7 +150,7 @@ export const characterFrequency: Engine = {
     }
     if (total === 0) return { text: 'No characters to count.', data: { total: 0, distinct: 0, characters: [] } };
     const rows = [...counts].map(([char, n]) => ({ char, count: n, percent: round((n / total) * 100) }));
-    rows.sort(order === 'alphabet' ? (a, b) => (a.char < b.char ? -1 : 1) : (a, b) => b.count - a.count || (a.char < b.char ? -1 : 1));
+    rows.sort(order === 'alphabet' ? (a, b) => byCodePoint(a.char, b.char) : (a, b) => b.count - a.count || byCodePoint(a.char, b.char));
     return {
       text: rows.map((r) => `${SHOW[r.char] ?? r.char}\t${r.count}\t${r.percent}%`).join('\n'),
       data: { total, distinct: rows.length, characters: rows },
@@ -252,7 +264,8 @@ export const readabilityScore: Engine = {
     const words = wordsOf(input).filter((word) => /\p{L}/u.test(word));
     const sentences = Math.max(1, countSentences(input));
     if (words.length === 0) throw new ToolError('The text has no words');
-    const counts = words.map((word) => word.split(/['’-]/).reduce((sum, part) => sum + syllables(part), 0));
+    // Hyphenated words count part by part (well-known); an apostrophe adds no syllable (don't, it's).
+    const counts = words.map((word) => word.replace(/['’]/g, '').split('-').reduce((sum, part) => sum + syllables(part), 0));
     const syllableTotal = counts.reduce((a, b) => a + b, 0);
     const polysyllables = counts.filter((n) => n >= 3).length;
     const letters = words.reduce((sum, word) => sum + (word.match(/[\p{L}\p{N}]/gu)?.length ?? 0), 0);
@@ -309,7 +322,8 @@ export const passiveVoice: Engine = {
   run({ input, maxWords, passive }) {
     if (!Number.isInteger(maxWords) || maxWords < 0) throw new ToolError('"maxWords" must be a whole number, 0 or more');
     const findings: { sentence: number; line: number; kind: 'passive' | 'long'; match: string; words: number; text: string }[] = [];
-    const re = /[^.!?…]+(?:[.!?…]+["'’”)\]]*|$)/g;
+    // A point between digits (3.5) does not end a sentence.
+    const re = /(?:[^.!?…]|(?<=\d)\.(?=\d))+(?:[.!?…]+["'’”)\]]*|$)/g;
     let index = 0;
     for (const m of input.matchAll(re)) {
       const sentence = m[0].trim();

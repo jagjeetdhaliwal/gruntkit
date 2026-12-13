@@ -3,7 +3,8 @@
 // this file only writes their content out again.
 import { ToolError, type Engine, type FileData, type ToolResult } from '../../registry.ts';
 import { plural, stem } from '../pdf/util.ts';
-import { decodeEntities, htmlToMarkdown, parseHtml, type El, type Node } from '../text/html.ts';
+import { decodeEntities, htmlToMarkdown, parseHtml, tableGrid, type El, type Node } from '../text/html.ts';
+import { formatCounter, type CounterKind } from './layout.ts';
 import { readDocx } from './docx.ts';
 import type { Block, ImageSource, Span, TableBlock, TableCell } from './layout.ts';
 import { readOdt } from './odf.ts';
@@ -18,9 +19,27 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function spansHtml(spans: readonly Span[]): string {
+const safeLink = (href: string) => /^(?:https?:|mailto:)/i.test(href.trim());
+
+/** Inline HTML for spans; consecutive spans of one hyperlink become one link (http, https and mailto only). */
+function spansHtml(spans: readonly Span[], keepTabs = false): string {
+  const groups: { link?: string; spans: Span[] }[] = [];
+  for (const span of spans) {
+    const link = span.link && safeLink(span.link) ? span.link : undefined;
+    if (span.linkAddress && groups.at(-1)?.link) continue; // The link itself is made; its address in brackets is not needed.
+    const last = groups.at(-1);
+    if (last && last.link === link) last.spans.push(span); else groups.push({ link, spans: [span] });
+  }
+  return groups.map((group) => {
+    const inner = formattedHtml(group.spans, keepTabs);
+    return group.link && inner.trim() !== '' ? `<a href="${esc(group.link.trim())}">${inner}</a>` : inner;
+  }).join('');
+}
+
+/** Spans as HTML; a tab is a space in HTML, unless kept for the plain-text writer. */
+function formattedHtml(spans: readonly Span[], keepTabs: boolean): string {
   return spans.map((span) => {
-    let out = esc(span.text).replace(/\n/g, '<br>');
+    let out = esc(keepTabs ? span.text : span.text.replace(/\t/g, ' ')).replace(/\n/g, '<br>');
     if (out.trim() === '') return out;
     if (span.code) out = `<code>${out}</code>`;
     if (span.script === 'super') out = `<sup>${out}</sup>`;
@@ -35,11 +54,15 @@ function spansHtml(spans: readonly Span[]): string {
 
 type ImageMode = 'embed' | 'files' | 'drop';
 
+const LIST_TYPE: Record<string, string> = { lowerLetter: 'a', upperLetter: 'A', lowerRoman: 'i', upperRoman: 'I' };
+
 class HtmlWriter {
   images: FileData[] = [];
   dropped = 0;
   private readonly mode: ImageMode;
-  constructor(mode: ImageMode) { this.mode = mode; }
+  /** For the plain-text writer: keep tabs, and write each list item's own marker (such as "a)") in a data-marker attribute. */
+  private readonly markers: boolean;
+  constructor(mode: ImageMode, markers = false) { this.mode = mode; this.markers = markers; }
 
   image(source: ImageSource): string {
     if (this.mode === 'drop') { this.dropped++; return ''; }
@@ -55,7 +78,7 @@ class HtmlWriter {
     const tag = header ? 'th' : 'td';
     const attrs = `${cell.span && cell.span > 1 ? ` colspan="${cell.span}"` : ''}${cell.rowSpan && cell.rowSpan > 1 ? ` rowspan="${cell.rowSpan}"` : ''}`;
     const inner = cell.content.map((item) => {
-      if (Array.isArray(item)) return spansHtml(item);
+      if (Array.isArray(item)) return spansHtml(item, this.markers);
       if (item.kind === 'table') return this.table(item);
       if (item.kind === 'imageSource') return this.image(item);
       return '';
@@ -89,14 +112,18 @@ class HtmlWriter {
         const top = open[open.length - 1];
         if (top && top.indent === indent) tail('</li>');
         else open.push({ indent, tag });
-        if (!top || top.indent !== indent) out.push(`<${tag}>`);
-        out.push(`<li>${spansHtml(block.spans)}`);
+        if (!top || top.indent !== indent) {
+          // A numbered list keeps its first number and its style (5., a), iv.).
+          const counter = tag === 'ol' ? block.counter : undefined;
+          out.push(`<${tag}${counter && counter.value !== 1 ? ` start="${counter.value}"` : ''}${counter && LIST_TYPE[counter.kind] ? ` type="${LIST_TYPE[counter.kind]}"` : ''}>`);
+        }
+        out.push(`<li${this.markers ? ` data-marker="${esc(block.marker.trim())}"` : ''}>${spansHtml(block.spans, this.markers)}`);
         continue;
       }
       closeAll();
       switch (block.kind) {
         case 'text': {
-          const inner = spansHtml(block.spans);
+          const inner = spansHtml(block.spans, this.markers);
           if (block.marker !== undefined) out.push(`<p>${esc(block.marker)} ${inner}</p>`);
           else if (block.heading !== undefined) { const level = Math.max(1, Math.min(6, block.heading)); out.push(`<h${level}>${inner}</h${level}>`); }
           else if (block.pre) out.push(`<pre>${inner}</pre>`);
@@ -120,34 +147,53 @@ class HtmlWriter {
 const isEl = (node: Node): node is El => typeof node !== 'string';
 const SKIP = new Set(['img', 'style', 'script', 'head', 'title']);
 
-/** The text of inline content on one line; <br> becomes a line break and a footnote number [1]. */
+/**
+ * The text of inline content; <br> and paragraphs inside become line breaks, a footnote number [1], and
+ * a link its text with the address in brackets. The HTML comes from the document readers, whose text
+ * nodes hold the document's own spaces and tabs, so those are kept.
+ */
 function inlineOf(nodes: Node[]): string {
   return nodes.map((node) => {
-    if (!isEl(node)) return decodeEntities(node.replace(/\s+/g, ' '));
+    if (!isEl(node)) return decodeEntities(node);
     if (SKIP.has(node.name)) return '';
     if (node.name === 'br') return '\n';
     if (node.name === 'sup' && /^\s*\d+\s*$/.test(inlineOf(node.children))) return `[${inlineOf(node.children).trim()}]`;
-    if (node.name === 'p' || node.name === 'div') return ` ${inlineOf(node.children)} `;
+    if (node.name === 'p' || node.name === 'div') return `\n${inlineOf(node.children)}\n`;
+    if (node.name === 'a' && node.attrs.href) {
+      const text = inlineOf(node.children);
+      return text.trim() && text.trim() !== node.attrs.href ? `${text} (${node.attrs.href})` : text;
+    }
     return inlineOf(node.children);
-  }).join('').replace(/[ \t]*\n[ \t]*/g, '\n').replace(/ {2,}/g, ' ');
+  }).join('').replace(/[ \t]*\n[ \t]*/g, '\n');
 }
+
+const OL_KINDS: Record<string, CounterKind> = { a: 'lowerLetter', A: 'upperLetter', i: 'lowerRoman', I: 'upperRoman' };
 
 /** HTML as plain text: paragraphs apart, list items marked "- " or "1. " and indented by depth, table rows with tab-separated cells. */
 export function documentText(html: string): string {
   const blocks: string[] = [];
   const list = (el: El, depth: number, lines: string[]) => {
     let n = Number(el.attrs.start ?? 1) || 1;
+    const kind = OL_KINDS[el.attrs.type ?? ''] ?? 'decimal';
     for (const item of el.children.filter(isEl).filter((c) => c.name === 'li')) {
-      const marker = el.name === 'ol' ? `${n++}. ` : '- ';
-      const own = inlineOf(item.children.filter((c) => !isEl(c) || (c.name !== 'ul' && c.name !== 'ol'))).trim();
-      lines.push(`${'  '.repeat(depth)}${marker}${own.replace(/\n/g, `\n${'  '.repeat(depth + 1)}`)}`);
+      const own = item.attrs['data-marker'];
+      const marker = own && own !== '•' ? `${own} ` : el.name === 'ol' ? `${formatCounter(n, kind)}. ` : '- ';
+      n++;
+      const body = inlineOf(item.children.filter((c) => !isEl(c) || (c.name !== 'ul' && c.name !== 'ol'))).trim();
+      lines.push(`${'  '.repeat(depth)}${marker}${body.replace(/\n/g, `\n${'  '.repeat(depth + 1)}`)}`);
       for (const sub of item.children.filter(isEl).filter((c) => c.name === 'ul' || c.name === 'ol')) list(sub, depth + 1, lines);
     }
   };
+  // Table rows as tab-separated cells; a cell merged across or down leaves its other columns empty, so
+  // later cells stay in their own columns.
   const rows = (el: El, lines: string[]) => {
-    for (const child of el.children.filter(isEl)) {
-      if (child.name === 'tr') lines.push(child.children.filter(isEl).filter((c) => c.name === 'td' || c.name === 'th').map((c) => inlineOf(c.children).replace(/\s*\n\s*/g, ' ').trim()).join('\t'));
-      else rows(child, lines);
+    const trs: El[] = [];
+    const collect = (parent: El) => { for (const child of parent.children.filter(isEl)) if (child.name === 'tr') trs.push(child); else if (child.name !== 'table') collect(child); };
+    collect(el);
+    const cells = (tr: El) => tr.children.filter(isEl).filter((c) => c.name === 'td' || c.name === 'th');
+    for (const row of tableGrid(trs.map(cells))) {
+      while (row.length && row[row.length - 1] === undefined) row.pop();
+      lines.push(row.map((c) => (c ? inlineOf(c.children).replace(/\s*\n\s*/g, ' ').trim() : '')).join('\t'));
     }
   };
   const walk = (nodes: Node[]) => {
@@ -173,9 +219,9 @@ export function documentText(html: string): string {
 
 const accept = ['.docx'];
 
-function docxBody(file: FileData, mode: ImageMode): { html: string; writer: HtmlWriter; summary: string } {
+function docxBody(file: FileData, mode: ImageMode, markers = false): { html: string; writer: HtmlWriter; summary: string } {
   const { blocks, counts: c } = readDocx(file);
-  const writer = new HtmlWriter(mode);
+  const writer = new HtmlWriter(mode, markers);
   const html = writer.blocks(blocks);
   const skipped = [
     c.deletedRuns ? `${plural(c.deletedRuns, 'tracked deletion')} left out` : '', c.textBoxes ? `${plural(c.textBoxes, 'text box')} dropped` : '',
@@ -215,7 +261,7 @@ export const docxToHtml: Engine = {
     const name = `${title}.html`;
     const notes = [summary, imageNote(writer, args.images)].filter(Boolean).join('; ');
     return {
-      text: `${name}: ${page.length} characters. ${notes}.\nStructure and basic formatting only (bold, italic, underline, lists, tables, links as text); Word's fonts, colours and page layout are not carried over.`,
+      text: `${name}: ${page.length} characters. ${notes}.\nStructure and basic formatting only (bold, italic, underline, lists, tables, links); Word's fonts, colours and page layout are not carried over.`,
       data: { name, characters: page.length, images: writer.images.length, html: page.length <= 200_000 ? page : undefined },
       files: [{ name, type: 'text/html', bytes: new TextEncoder().encode(page) }, ...writer.images],
     };
@@ -250,7 +296,7 @@ export const docxToText: Engine = {
   },
   run(args): ToolResult {
     const file = args.input as FileData;
-    const { html, summary } = docxBody(file, 'drop');
+    const { html, summary } = docxBody(file, 'drop', true);
     const text = documentText(html);
     if (text.trim() === '') throw new ToolError(`${file.name} has no text in its body`);
     return { text, data: { text, characters: text.length, summary } };

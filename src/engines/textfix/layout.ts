@@ -118,7 +118,7 @@ export const folderTree: Engine = {
     root: { type: 'string', description: 'Name shown on the first line; "." when empty.', default: '.' },
   },
   run({ input, style, sort, root }) {
-    const lines = String(input).split(/\r?\n/).filter((l) => l.trim() !== '');
+    const lines = String(input).split(/\r\n|\r|\n/).filter((l) => l.trim() !== '');
     if (lines.length === 0) throw new ToolError('Give some paths, one per line');
     const outline = !lines.some((l) => l.includes('/') && !/\/\s*$/.test(l)) && lines.some((l) => /^[ \t]+\S/.test(l));
     const entries = outline ? indentedToPaths(lines) : lines.map((l) => {
@@ -126,7 +126,12 @@ export const folderTree: Engine = {
       return { path: p, dir: p.endsWith('/') };
     });
     const tree: TreeNode = { name: root || '.', children: new Map(), dir: true };
-    for (const e of entries) addPath(tree, e.path, e.dir);
+    // The drawing grows with the square of the depth (each line repeats the guides of its parents).
+    const MAX_DEPTH = 1000;
+    for (const e of entries) {
+      if (e.path.split('/').length > MAX_DEPTH + 1) throw new ToolError(`A path is more than ${MAX_DEPTH} folders deep; that tree is too deep to draw`);
+      addPath(tree, e.path, e.dir);
+    }
     const [branch, last, pipe, blank] = style === 'ascii' ? ['|-- ', '`-- ', '|   ', '    '] : ['├── ', '└── ', '│   ', '    '];
     const out: string[] = [tree.name];
     let dirs = 0;

@@ -84,7 +84,7 @@ export const spellCheck: Engine = {
     const where = (offset: number) => {
       for (; reached < offset; reached++) {
         const code = input.charCodeAt(reached);
-        if (code === 10) { line++; lineStart = reached + 1; column = 1; continue; }
+        if (code === 10 || (code === 13 && input.charCodeAt(reached + 1) !== 10)) { line++; lineStart = reached + 1; column = 1; continue; }
         // Count code points: the low half of a surrogate pair does not add a column.
         const low = code >= 0xdc00 && code <= 0xdfff;
         const afterHigh = reached > lineStart && (input.charCodeAt(reached - 1) & 0xfc00) === 0xd800;

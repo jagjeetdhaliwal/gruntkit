@@ -13,7 +13,7 @@ import { emailSignature } from '../engines/text/signature.ts';
 import { doubledWords, repeatedPhrases } from '../engines/text/repeats.ts';
 import { captionFormat, hashtagFormat, socialCount, threadSplit } from '../engines/text/social.ts';
 
-const WORD_SPLIT = 'Words are split at spaces, punctuation and camelCase boundaries; punctuation and accents are dropped.';
+const WORD_SPLIT = 'Words are split at spaces, punctuation and camelCase boundaries; punctuation and the accents of Latin, Greek and Cyrillic letters are dropped (é becomes e), while marks that are part of a letter (Japanese voicing, Indic vowel signs) stay.';
 
 const fancy = (id: string, name: string, style: string, description: string, keywords: string[]): Tool =>
   defineTool(fancyText, { id, name, category: 'text', preset: { style, direction: 'fancy' }, description, keywords: ['unicode', 'font', ...keywords] });
@@ -128,11 +128,11 @@ export const textTools: Tool[] = [
 
   // Extractors
   defineTool(extract, { id: 'extract-emails', name: 'Extract Emails', category: 'text', preset: { kind: 'emails' },
-    description: 'List the email addresses found in text, one per line (ASCII addresses of the form name@domain.tld).', keywords: ['find', 'scrape', 'addresses'] }),
+    description: 'List the email addresses found in text, one per line: addresses of the form name@domain.tld, internationalised ones included (RFC 6531, such as jörg@exämple.de). In Chinese, Japanese or Thai text, written without spaces, only the letters of other scripts are read as part of an address.', keywords: ['find', 'scrape', 'addresses'] }),
   defineTool(extract, { id: 'extract-urls', name: 'Extract URLs', category: 'text', preset: { kind: 'urls' },
     description: 'List the links found in text, one per line: anything starting with http://, https://, ftp:// or www., without trailing sentence punctuation.', keywords: ['find', 'links', 'scrape'] }),
   defineTool(extract, { id: 'extract-hashtags', name: 'Extract Hashtags', category: 'text', preset: { kind: 'hashtags' },
-    description: 'List the #hashtags found in text, one per line: # followed by letters, digits or underscores with at least one letter.', keywords: ['find', 'tags', 'social'] }),
+    description: 'List the #hashtags found in text, one per line: # followed by letters (with their combining marks), digits or underscores, with at least one letter. A # inside a link is the link\'s fragment, not a hashtag.', keywords: ['find', 'tags', 'social'] }),
   defineTool(extract, { id: 'extract-mentions', name: 'Extract Mentions', category: 'text', preset: { kind: 'mentions' },
     description: 'List the @mentions found in text, one per line: @ followed by letters, digits, underscores or inner dots, not part of an email address.', keywords: ['find', 'usernames', 'handles', 'social'] }),
   defineTool(phoneExtract, { id: 'extract-phone-numbers', name: 'Extract Phone Numbers', category: 'text',

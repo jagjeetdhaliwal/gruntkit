@@ -93,10 +93,28 @@ function as1252(text: string): Uint8Array | null {
 // A run that may be UTF-8 misread as Windows-1252: a lead byte (Â-ô) followed by one or more continuation characters.
 const SUSPECT = /[Â-ô][\u0080-¿ŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™]+/g;
 
+// The sequences mojibake is usually made of: UTF-8 for Latin-1 letters, symbols, Central European,
+// Greek, Cyrillic, Hebrew and Arabic (2 bytes), punctuation, Indic and CJK (3 bytes) and emoji (4 bytes),
+// read as Windows-1252. Leads that real text puts before a curly quote or a dash (É, Ö, Ü...) are not here.
+const CONT = String.raw`[\u0080-¿ŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™]`;
+const TYPICAL = new RegExp(String.raw`[ÂÃÄÅÎÏÐÑØÙ×]${CONT}|[à-ï]${CONT}{2}|ð${CONT}{3}`, 'g');
+const EAST_ASIAN = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/gu;
+const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
+
+/**
+ * Re-decode a run, but only when the result is clearly more plausible: it has fewer typical mojibake
+ * sequences, no new U+FFFD, and no lone new Chinese, Japanese or Korean character ("café…”" is not
+ * "caf酔"; a run that decodes to two or more of them, such as 日本語, is a real repair).
+ */
 function fixRun(run: string): string {
   const bytes = as1252(run);
   if (!bytes) return run;
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return run; }
+  let fixed: string;
+  try { fixed = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return run; }
+  if (count(fixed, TYPICAL) >= count(run, TYPICAL)) return run;
+  if (count(fixed, /�/g) > count(run, /�/g)) return run;
+  if (count(fixed, EAST_ASIAN) - count(run, EAST_ASIAN) === 1) return run;
+  return fixed;
 }
 
 /** Undo one round of UTF-8-read-as-1252 in every place where doing so gives valid UTF-8. */

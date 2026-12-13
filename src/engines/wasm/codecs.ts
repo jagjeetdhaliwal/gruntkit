@@ -115,6 +115,22 @@ function codestream(bytes: Uint8Array): Uint8Array {
   return new Uint8Array(0);
 }
 
+/** Decode JPEG 2000 with ImageMagick; components, bits and sign come from the codestream's SIZ marker. */
+async function jpeg2000ByMagick(bytes: Uint8Array, stream: Uint8Array, container: Jpeg2000Info['container'], name: string, platform: Platform): Promise<Pixels & { info: Jpeg2000Info }> {
+  const siz = stream[2] === 0xff && stream[3] === 0x51 && stream.length > 42 ? { components: (stream[40]! << 8) | stream[41]!, bits: (stream[42]! & 0x7f) + 1, signed: (stream[42]! & 0x80) !== 0 } : undefined;
+  if (!siz || siz.components < 1 || siz.components > 4) throw bad(name, 'JPEG 2000', siz ? `${siz.components} components are not supported (1 to 4 are)` : undefined);
+  const magick = await need(platform, 'libraries').magick();
+  const settings = new magick.MagickReadSettings();
+  settings.format = container === 'j2k' ? magick.MagickFormat.J2k : magick.MagickFormat.Jp2;
+  try {
+    const pixels = magick.ImageMagick.read(bytes, settings, (image) => pixelsOf(magick, image));
+    return { ...pixels, info: { container, components: siz.components, bitsPerSample: siz.bits, signed: siz.signed } };
+  } catch (error) {
+    if (error instanceof ToolError) throw error;
+    throw bad(name, 'JPEG 2000');
+  }
+}
+
 export async function decodeJpeg2000(bytes: Uint8Array, name: string, platform: Platform): Promise<Pixels & { info: Jpeg2000Info }> {
   const container = jpeg2000Container(bytes);
   if (!container) throw bad(name, 'JPEG 2000', 'it starts with neither a JP2 signature nor a codestream marker');
@@ -127,7 +143,9 @@ export async function decodeJpeg2000(bytes: Uint8Array, name: string, platform: 
     try {
       decoder.decode();
     } catch {
-      throw bad(name, 'JPEG 2000');
+      // This OpenJPEG build refuses some valid files (four components with a channel definition, as
+      // Pillow writes RGBA); ImageMagick's own OpenJPEG reads them.
+      return await jpeg2000ByMagick(bytes, stream, container, name, platform);
     }
     const frame = decoder.getFrameInfo();
     const { width, height, componentCount: components, bitsPerSample: bits, isSigned: signed } = frame;
@@ -219,7 +237,8 @@ export async function decodeWithMagick(bytes: Uint8Array, name: string, kind: Ma
       return magick.MagickImageCollection.use((collection) => {
         collection.read(bytes, settings);
         const layers: MagickLayer[] = [...collection].reverse().map((layer) => ({ name: layer.label ?? '', left: layer.page.x, top: layer.page.y, width: layer.width, height: layer.height }));
-        const flat = collection.merge((merged) => pixelsOf(magick, merged));
+        // Flattened onto the image's canvas: a layer partly off the canvas is cut at its edge, as GIMP shows it.
+        const flat = collection.flatten((merged) => pixelsOf(magick, merged));
         return { ...flat, format: 'XCF', depth: 8, properties: {}, layers };
       });
     }

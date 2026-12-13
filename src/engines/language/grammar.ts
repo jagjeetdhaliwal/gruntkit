@@ -34,7 +34,7 @@ function locator(text: string): (offset: number) => { line: number; column: numb
   return (offset) => {
     for (; reached < offset; reached++) {
       const code = text.charCodeAt(reached);
-      if (code === 10) { line++; lineStart = reached + 1; column = 1; continue; }
+      if (code === 10 || (code === 13 && text.charCodeAt(reached + 1) !== 10)) { line++; lineStart = reached + 1; column = 1; continue; }
       // The low half of a surrogate pair does not start a new character.
       const low = code >= 0xdc00 && code <= 0xdfff;
       if (!(low && reached > lineStart && (text.charCodeAt(reached - 1) & 0xfc00) === 0xd800)) column++;

@@ -77,9 +77,11 @@ export interface ToolSpec {
   keywords?: string[];
   /** Engine arguments fixed by this tool; they are hidden from callers. */
   preset?: Args;
+  /** Descriptions of engine params rewritten for this tool, where the engine's own text covers other modes. */
+  paramDescriptions?: Record<string, string>;
 }
 
-export interface Tool extends Required<ToolSpec> {
+export interface Tool extends Required<Omit<ToolSpec, 'paramDescriptions'>> {
   engine: Engine;
   /** Engine params minus the ones the preset fixes. */
   params: Record<string, Param>;
@@ -91,8 +93,13 @@ export function defineTool(engine: Engine, spec: ToolSpec): Tool {
   for (const key of Object.keys(preset)) {
     if (!(key in engine.params)) throw new Error(`${spec.id}: preset key "${key}" is not a param of ${engine.id}`);
   }
-  const params = Object.fromEntries(Object.entries(engine.params).filter(([key]) => !(key in preset)));
-  return { keywords: [], ...spec, preset, engine, params };
+  const { paramDescriptions = {}, ...rest } = spec;
+  for (const key of Object.keys(paramDescriptions)) {
+    if (!(key in engine.params) || key in preset) throw new Error(`${spec.id}: described param "${key}" is not a param of ${engine.id} it offers`);
+  }
+  const params = Object.fromEntries(Object.entries(engine.params).filter(([key]) => !(key in preset))
+    .map(([key, param]) => [key, key in paramDescriptions ? { ...param, description: paramDescriptions[key]! } : param]));
+  return { keywords: [], ...rest, preset, engine, params };
 }
 
 function coerce(tool: Tool, key: string, param: Param, value: unknown): unknown {

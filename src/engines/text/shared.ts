@@ -57,6 +57,33 @@ export function graphemes(text: string): string[] {
   return text.match(/\r\n|[\s\S]/gu) ?? [];
 }
 
+// East Asian Wide and Fullwidth characters (Unicode UAX #11): Hangul Jamo, CJK punctuation and ideographs,
+// kana, Hangul syllables, fullwidth forms, Tangut, kana supplements and the supplementary ideograph planes.
+const WIDE = /^[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\ua960-\ua97f\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{17000}-\u{18aff}\u{1b000}-\u{1b2ff}\u{20000}-\u{3fffd}]/u;
+const VS16 = String.fromCharCode(0xfe0f);
+
+/**
+ * Columns the text takes in a monospace font: two for East Asian Wide and Fullwidth characters and
+ * for emoji shown as emoji, none for a lone combining mark or control character, one otherwise.
+ */
+export function displayWidth(text: string): number {
+  let width = 0;
+  for (const g of graphemes(text)) {
+    if (WIDE.test(g) || /\p{Emoji_Presentation}|\p{Regional_Indicator}/u.test(g) || (g.includes(VS16) && /\p{Extended_Pictographic}/u.test(g))) width += 2;
+    else if (!/^[\p{M}\p{Cc}\p{Cf}]+$/u.test(g)) width += 1;
+  }
+  return width;
+}
+
+/**
+ * Case-insensitive comparison key: full case folding as far as JavaScript offers it (upper-casing
+ * first turns ß into SS, final ς into Σ and ligatures such as ﬁ into FI), in NFC so composed and
+ * decomposed accents match.
+ */
+export function foldCase(text: string): string {
+  return text.normalize('NFC').toUpperCase().toLowerCase().normalize('NFC');
+}
+
 /** Number of user-perceived characters (see graphemes). */
 export function graphemeCount(text: string): number {
   const seg = graphemeSegmenter();
@@ -64,6 +91,69 @@ export function graphemeCount(text: string): number {
   let count = 0;
   for (const _ of seg.segment(text)) count++;
   return count;
+}
+
+/**
+ * Characters that continue a word: letters, digits and combining marks (the vowel signs and viramas of
+ * Indic scripts, accents typed separately), and a ZWNJ or ZWJ between two of them (Persian and Indic
+ * words). Every word-counting tool builds its pattern from these, so no script is shredded.
+ */
+export const WORD_BODY = String.raw`(?:[\p{L}\p{M}\p{N}]|[\u200c\u200d](?=[\p{L}\p{M}\p{N}]))*`;
+/** One word: a letter or digit, then WORD_BODY; apostrophes and hyphens inside a word keep it whole. */
+export const WORD_SOURCE = String.raw`[\p{L}\p{N}]${WORD_BODY}(?:['’-][\p{L}\p{N}]${WORD_BODY})*`;
+/** WORD_SOURCE as a global pattern (use with matchAll or match). */
+export const WORD_PATTERN = new RegExp(WORD_SOURCE, 'gu');
+/** The words of a text, as written. Tools that count words normalise to NFC first, so "café" typed two ways is one word. */
+export const wordsIn = (text: string): string[] => text.match(WORD_PATTERN) ?? [];
+
+/**
+ * Drop Latin-style accents: the combining diacritics of U+0300 to U+036F on a Latin, Greek or Cyrillic
+ * letter (café to cafe, Ελλάδα to Ελλαδα). Other marks are part of their letters and stay: the kana
+ * voicing marks (が is not か), Indic vowel signs and viramas, Hangul. Compatibility forms are folded
+ * (ﬁ to fi, full-width letters to ASCII) and the result is NFC.
+ */
+export function stripAccents(text: string): string {
+  return text.normalize('NFKD').replace(/([\p{sc=Latin}\p{sc=Greek}\p{sc=Cyrillic}])[\u0300-\u036f]+/gu, '$1').normalize('NFC');
+}
+
+/**
+ * The words of an identifier or phrase, for the case tools: split on spaces, punctuation and camelCase
+ * boundaries (XMLParser is XML and Parser), with Latin-style accents dropped (see stripAccents).
+ * Linear in the input: no pattern here backtracks over a long run of capitals.
+ */
+export function caseWords(input: string): string[] {
+  return stripAccents(input)
+    .replace(/([\p{Ll}\p{N}])(?=\p{Lu})/gu, '$1 ')
+    .replace(/(\p{Lu})(?=\p{Lu}\p{Ll})/gu, '$1 ')
+    // A word starts with a letter or digit, so a lone mark (an emoji's variation selector) is not one.
+    .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) ?? [];
+}
+
+/** Upper-case the first character (a whole code point, so letters outside the BMP work) and lower-case the rest. */
+export const capitalise = (word: string): string => {
+  const first = String.fromCodePoint(word.codePointAt(0) ?? 0x20).trimStart();
+  return first.toUpperCase() + word.slice(first.length).toLowerCase();
+};
+
+/** Scripts whose letters a ZWJ or ZWNJ joins or keeps apart on purpose (conjuncts, Persian half-spaces). */
+const JOINING_SCRIPT = String.raw`\p{scx=Arabic}\p{scx=Syriac}\p{scx=Nko}\p{scx=Mongolian}\p{scx=Devanagari}\p{scx=Bengali}\p{scx=Gurmukhi}\p{scx=Gujarati}`
+  + String.raw`\p{scx=Oriya}\p{scx=Tamil}\p{scx=Telugu}\p{scx=Kannada}\p{scx=Malayalam}\p{scx=Sinhala}\p{scx=Tibetan}\p{scx=Myanmar}\p{scx=Khmer}`;
+const JOINED_BEFORE = new RegExp(String.raw`[${JOINING_SCRIPT}]$`, 'u');
+const JOINED_AFTER = new RegExp(String.raw`^[${JOINING_SCRIPT}]`, 'u');
+
+/**
+ * Remove zero-width joiners (U+200D) and non-joiners (U+200C) where they join nothing, keeping them
+ * where they do: inside an emoji ZWJ sequence (a family of three), and between two letters or marks of a
+ * script that uses them (Devanagari conjuncts, Persian half-spaces). `which` limits the characters removed.
+ */
+export function removeStrayJoiners(text: string, which: RegExp = /[\u200c\u200d]/g): string {
+  return text.replace(which, (joiner: string, at: number) => {
+    const before = text.slice(Math.max(0, at - 2), at);
+    const after = text.slice(at + 1, at + 3);
+    if (JOINED_BEFORE.test(before) && JOINED_AFTER.test(after)) return joiner;
+    if (joiner === '\u200d' && /[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f]$/u.test(before) && /^\p{Extended_Pictographic}/u.test(after)) return joiner;
+    return '';
+  });
 }
 
 /** A random integer in [0, bound) without modulo bias. */

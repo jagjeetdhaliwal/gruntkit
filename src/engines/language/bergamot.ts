@@ -6,6 +6,10 @@ import { UnsupportedError } from '../../errors.ts';
 import type { Translator } from '../../platform.ts';
 import { PAIRS } from './translate-models.ts';
 
+/** A run of emoji (with skin tones, joiners and flags) and the same as a global pattern. */
+const EMOJI_RUN = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\p{Emoji_Modifier}\p{Regional_Indicator}\p{Extended_Pictographic}\u200d\ufe0f\u20e3]*/u;
+const EMOJI_RUNS = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\p{Emoji_Modifier}\p{Regional_Indicator}\p{Extended_Pictographic}\u200d\ufe0f\u20e3]*/gu;
+
 /** The two ends of a worker: send a message, and listen for replies. */
 export interface WorkerPort {
   post(message: unknown, transfer?: ArrayBuffer[]): void;
@@ -86,10 +90,44 @@ export function bergamotTranslator(start: () => WorkerPort, file: (name: string)
       const lang = { from: pair.slice(0, 2), to: pair.slice(2, 4) };
       // One request per paragraph keeps blank lines and line breaks where they were.
       const parts = text.split(/(\n\s*\n)/);
-      const texts = parts.filter((_, i) => i % 2 === 0).map((part) => ({ text: part, html: false, qualityScores: false }));
-      const replies = await call('translate', [{ models: [lang], texts: texts.filter((t) => t.text.trim() !== '') }]) as { target: { text: string } }[];
-      let next = 0;
-      return parts.map((part, i) => (i % 2 === 1 || part.trim() === '' ? part : replies[next++]!.target.text)).join('');
+      // The models drop emoji (they have no words for them), so a paragraph with emoji goes in HTML mode,
+      // each emoji run replaced by an empty element that the translator moves along with its words.
+      const emoji: string[][] = [];
+      const spaced: [boolean, boolean][][] = [];
+      const texts = parts.filter((_, i) => i % 2 === 0).map((part, n) => {
+        const found: string[] = [];
+        emoji[n] = found;
+        if (!EMOJI_RUN.test(part)) return { text: part, html: false, qualityScores: false };
+        const html = part.replace(/[&<>]/g, (ch) => (ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : '&gt;'))
+          .replace(EMOJI_RUNS, (run, at: number, whole: string) => {
+            // Spaces the emoji had around it are noted, as the translator attaches the element to a word.
+            const k = found.push(run) - 1;
+            spaced[n] ??= [];
+            spaced[n]![k] = [/\s/.test(whole[at - 1] ?? ' '), /\s/.test(whole[at + run.length] ?? ' ')];
+            return `<img id="e${k}">`;
+          });
+        return { text: html, html: true, qualityScores: false };
+      });
+      const wanted = texts.filter((t) => t.text.trim() !== '');
+      const replies = await call('translate', [{ models: [lang], texts: wanted }]) as { target: { text: string } }[];
+      const out = texts.map((t, n) => {
+        if (t.text.trim() === '') return t.text;
+        const reply = replies[wanted.indexOf(t)]!.target.text;
+        if (!t.html) return reply;
+        const found = emoji[n]!;
+        const used = new Set<number>();
+        let back = reply.replace(/(\S?)<img id="e(\d+)">(\S?)/g, (_, before: string, k: string, after: string) => {
+          used.add(Number(k));
+          const [spaceBefore, spaceAfter] = spaced[n]?.[Number(k)] ?? [false, false];
+          return `${before}${before && spaceBefore ? ' ' : ''}${found[Number(k)] ?? ''}${after && spaceAfter ? ' ' : ''}${after}`;
+        })
+          .replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: '\u00a0' } as Record<string, string>)[e]!);
+        // An emoji the translator lost is put back at the end rather than dropped.
+        const lost = found.filter((_, k) => !used.has(k));
+        if (lost.length) back = `${back.trimEnd()} ${lost.join(' ')}`;
+        return back;
+      });
+      return parts.map((part, i) => (i % 2 === 1 ? part : out[i / 2]!)).join('');
     },
   };
 }

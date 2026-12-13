@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { unzipSync } from 'fflate';
+import { strToU8, unzipSync, zipSync } from 'fflate';
 import { formatOfName, formatOfText, FORMATS, INPUT_FORMATS, OUTPUT_FORMATS } from '../src/engines/pandoc/formats.ts';
 import { PANDOC_VERSION, PANDOC_WASM_ZIP } from '../src/engines/pandoc/version.ts';
 import { jobOptions, programArgs } from '../src/engines/pandoc/wasm.ts';
@@ -101,6 +101,38 @@ test('input mistakes are caught before pandoc runs', async () => {
   await assert.rejects(runTool(hub, { file: { name: 'mystery', type: '', bytes: new Uint8Array([0x50, 0x4b, 3, 4, 0]) }, to: 'html' }, none), /not clear from its name: set "from"/);
   await assert.rejects(runTool(tool('docx-to-odt'), {}, none), /missing required parameter "file"/);
   await assert.rejects(runTool(hub, { input: '# x', to: 'html' }, none), (error: unknown) => error instanceof UnsupportedError && /"pandoc"/.test(error.message));
+  // The wrong kind of zip is named, not left to pandoc's "couldn't parse docx file".
+  const xlsx = { name: 'sheet.docx', type: '', bytes: zipSync({ '[Content_Types].xml': strToU8('<Types><Override ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>'), 'xl/workbook.xml': strToU8('<workbook/>') }) };
+  await assert.rejects(runTool(tool('docx-to-latex'), { file: xlsx }, none), /sheet\.docx is an Excel workbook \(\.xlsx\), not a Word file \(\.docx\): set "from" to xlsx/);
+  const ods = { name: 'calc.odt', type: '', bytes: zipSync({ mimetype: strToU8('application/vnd.oasis.opendocument.spreadsheet'), 'content.xml': strToU8('<x/>') }) };
+  await assert.rejects(runTool(tool('odt-to-docx'), { file: ods }, none), /calc\.odt is an OpenDocument spreadsheet \(\.ods\), not a OpenDocument text file/);
+  await assert.rejects(runTool(hub, { file: { name: 'photos.docx', type: '', bytes: zipSync({ 'a.jpg': new Uint8Array(4) }) }, to: 'html' }, none), /photos\.docx is a zip archive that is not a document/);
+  // Input that would make pandoc's parsers take minutes is refused first.
+  await assert.rejects(runTool(tool('mediawiki-to-markdown'), { input: '{{a|'.repeat(20) }, none), /leaves 20 templates \(\{\{\) or links \(\[\[\) unclosed/);
+  await assert.rejects(runTool(tool('mediawiki-to-markdown'), { input: '[[a|'.repeat(16) }, none), /leaves 16 templates/);
+  const deep = Array.from({ length: 60 }, (_, i) => `${' '.repeat(2 * i)}x`).join('\n\n');
+  await assert.rejects(runTool(tool('rst-to-markdown'), { input: deep }, none), /indented 60 levels deep/);
+  // Nesting that is closed, or shallow, goes on to pandoc.
+  await assert.rejects(runTool(tool('mediawiki-to-markdown'), { input: `${'{{a|'.repeat(30)}x${'}}'.repeat(30)}` }, none), UnsupportedError);
+  await assert.rejects(runTool(tool('rst-to-markdown'), { input: deep.split('\n\n').slice(0, 40).join('\n\n') }, none), UnsupportedError);
+});
+
+test('Word hidden text is left out, and an ODT without styles.xml converts', { skip: NO_WASM }, async () => {
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const docx = zipSync({
+    '[Content_Types].xml': strToU8('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
+    '_rels/.rels': strToU8('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+    'word/document.xml': strToU8(`<w:document xmlns:w="${W}"><w:body><w:p><w:r><w:t>Shown</w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:t xml:space="preserve"> secret</w:t></w:r><w:r><w:rPr><w:vanish w:val="0"/></w:rPr><w:t xml:space="preserve"> visible</w:t></w:r></w:p></w:body></w:document>`),
+  });
+  const latex = await runTool(tool('docx-to-latex'), { file: { name: 'h.docx', type: '', bytes: docx } }, platform);
+  assert.equal(latex.text.trim(), 'Shown visible');
+  assert.deepEqual((latex.data as any).warnings, ['1 run of hidden text in word/document.xml left out']);
+  const odt = zipSync({
+    mimetype: strToU8('application/vnd.oasis.opendocument.text'),
+    'content.xml': strToU8('<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.3"><office:body><office:text><text:p>Hello</text:p></office:text></office:body></office:document-content>'),
+  });
+  const word = await runTool(tool('odt-to-docx'), { file: { name: 'n.odt', type: '', bytes: odt } }, platform);
+  assert.ok(new TextDecoder().decode(unzipSync(word.files![0]!.bytes)['word/document.xml']).includes('Hello'));
 });
 
 test('a pandoc program on PATH is run with --sandbox in a private folder, and its output and warnings come back', async () => {

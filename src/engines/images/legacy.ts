@@ -488,6 +488,10 @@ const DXGI: Record<number, { format: BlockFormat | 'RGBA8' | 'BGRA8' | 'BGRX8'; 
   77: { format: 'BC3', name: 'BC3_UNORM' }, 78: { format: 'BC3', name: 'BC3_UNORM_SRGB' },
   80: { format: 'BC4', name: 'BC4_UNORM' }, 83: { format: 'BC5', name: 'BC5_UNORM' },
   87: { format: 'BGRA8', name: 'B8G8R8A8_UNORM' }, 88: { format: 'BGRX8', name: 'B8G8R8X8_UNORM' }, 91: { format: 'BGRA8', name: 'B8G8R8A8_UNORM_SRGB' },
+  // TYPELESS formats leave the reading to the program; tools that write them (texconv, game engines) mean UNORM.
+  27: { format: 'RGBA8', name: 'R8G8B8A8_TYPELESS' }, 70: { format: 'BC1', name: 'BC1_TYPELESS' }, 73: { format: 'BC2', name: 'BC2_TYPELESS' },
+  76: { format: 'BC3', name: 'BC3_TYPELESS' }, 79: { format: 'BC4', name: 'BC4_TYPELESS' }, 82: { format: 'BC5', name: 'BC5_TYPELESS' },
+  90: { format: 'BGRA8', name: 'B8G8R8A8_TYPELESS' }, 92: { format: 'BGRX8', name: 'B8G8R8X8_TYPELESS' },
 };
 
 /** Decode the first (largest) image of a DDS texture. */

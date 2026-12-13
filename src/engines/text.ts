@@ -1,31 +1,25 @@
 import { ToolError, type Engine } from '../registry.ts';
+import { capitalise, caseWords, graphemeCount } from './text/shared.ts';
 
 export const textStats: Engine = {
   id: 'text-stats',
   params: { input: { type: 'text', description: 'The text to measure.', required: true } },
   run({ input }) {
-    const data = {
-      characters: [...input].length,
-      charactersNoSpaces: [...input.replace(/\s/g, '')].length,
+    // Characters as people see them (grapheme clusters): an emoji with a skin tone, a flag or e plus a
+    // combining accent is one. A CRLF line ending still counts as its two characters, as editors count it.
+    const crlf = input.match(/\r\n/g)?.length ?? 0;
+    const shown = {
+      characters: graphemeCount(input) + crlf,
+      charactersNoSpaces: graphemeCount(input.replace(/\s/g, '')),
       words: input.match(/\S+/g)?.length ?? 0,
       lines: input === '' ? 0 : input.split(/\r\n|\r|\n/).length,
       bytesUtf8: new TextEncoder().encode(input).length,
     };
-    return { text: Object.entries(data).map(([key, value]) => `${key}: ${value}`).join('\n'), data };
+    // Unicode code points too, for limits that count them; in the data only, so the text stays as it was.
+    return { text: Object.entries(shown).map(([key, value]) => `${key}: ${value}`).join('\n'), data: { ...shown, codePoints: [...input].length } };
   },
 };
 
-/** Split on spaces, punctuation and camelCase boundaries. */
-function words(input: string): string[] {
-  return input
-    .normalize('NFKD').replace(/\p{M}/gu, '')
-    .replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2')
-    .replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, '$1 $2')
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-}
-
-const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
 
 const styles = ['lower', 'upper', 'title', 'camel', 'pascal', 'snake', 'kebab', 'constant'] as const;
 
@@ -38,7 +32,7 @@ export const textCase: Engine = {
   run({ input, to }) {
     if (to === 'lower') return { text: input.toLowerCase() };
     if (to === 'upper') return { text: input.toUpperCase() };
-    const parts = words(input);
+    const parts = caseWords(input);
     const lower = parts.map((word) => word.toLowerCase());
     switch (to as (typeof styles)[number]) {
       case 'title': return { text: parts.map(capitalise).join(' ') };

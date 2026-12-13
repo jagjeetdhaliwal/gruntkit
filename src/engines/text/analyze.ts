@@ -37,19 +37,20 @@ export const textAnalyze: Engine = {
     const lines = input === '' ? 0 : input.split(/\r\n|\r|\n/).length;
     const paragraphs = input.split(/(?:\r\n|\r|\n)[^\S\r\n]*(?:(?:\r\n|\r|\n)[^\S\r\n]*)+/).filter((block: string) => block.trim() !== '').length;
     const sentences = countSentences(input);
-    // Letters and digits only, so punctuation does not inflate word lengths.
-    const cores = wordList.map((word) => [...word.replace(/[^\p{L}\p{N}]/gu, '')]).filter((core) => core.length > 0);
+    // Letters, digits and their combining marks only, so punctuation does not inflate word lengths.
+    const cores = wordList.map((word) => [...word.replace(/[^\p{L}\p{M}\p{N}]/gu, '')]).filter((core) => core.length > 0);
     const letters = cores.reduce((sum, core) => sum + core.length, 0);
     const longest = cores.reduce((best, core) => (core.length > best.length ? core : best), [] as string[]).join('');
     const round = (value: number) => Math.round(value * 100) / 100;
-    const readingSeconds = Math.ceil((words / wordsPerMinute) * 60);
-    const speakingSeconds = Math.ceil((words / speakingWordsPerMinute) * 60);
+    // words * 60 first: (words / wpm) * 60 can land just above a whole number (249.00000000000003) and round up.
+    const readingSeconds = Math.ceil((words * 60) / wordsPerMinute);
+    const speakingSeconds = Math.ceil((words * 60) / speakingWordsPerMinute);
     const data = {
       characters: [...input].length,
       charactersNoSpaces: [...input.replace(/\s/g, '')].length,
       graphemes: graphemeCount(input),
       words,
-      uniqueWords: new Set(cores.map((core) => core.join('').toLowerCase())).size,
+      uniqueWords: new Set(cores.map((core) => core.join('').normalize('NFC').toLowerCase())).size,
       sentences,
       paragraphs,
       lines,

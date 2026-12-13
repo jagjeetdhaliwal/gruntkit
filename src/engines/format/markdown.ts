@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { renderMarkdown } from '../text/markdown.ts';
+import { displayWidth } from '../text/shared.ts';
 import { maxOf, pushAll } from '../extremes.ts';
 
 // Markdown formatter. The source is cut into units: runs of non-blank lines ("blocks", with fenced code
@@ -110,7 +111,8 @@ function splitCells(line: string): string[] {
   return cells.map((value) => value.trim());
 }
 
-const width = (s: string) => [...s].length;
+// Columns in a monospace font: CJK and emoji take two.
+const width = displayWidth;
 
 function formatTable(rows: string[]): string[] {
   const cells = rows.map(splitCells);
