@@ -310,6 +310,14 @@ test('word tools keep combining marks (Indic scripts) and count in NFC', async (
   assert.equal(await text('word-frequency', 'می\u200cخواهم'), 'می\u200cخواهم\t1\t100%');
 });
 
+test('zero-width joiners are removed only where they join nothing', async () => {
+  const family = '\u{1F468}\u200d\u{1F469}\u200d\u{1F467}';
+  const kssa = '\u0915\u094d\u200d\u0937';
+  const persian = '\u0645\u06cc\u200c\u062e\u0648';
+  assert.equal(await text('text-cleaner', `a\u200db\u200c c\u200b ${family} ${kssa} ${persian}`), `ab c ${family} ${kssa} ${persian}`);
+  assert.equal(await text('remove-emojis', `${kssa} ${persian} \u{1F600} x\u200d`), `${kssa} ${persian} x`);
+});
+
 test('mojibake-fixer repairs only when the result is more plausible', async () => {
   // Correct text whose letters happen to form valid UTF-8 when read as Windows-1252 stays as it is.
   for (const correct of ['The sign said “RÉSUMÉ” in capitals.', 'She wrote “café…” and left.', 'Dijo “sí–” y “ÄRGER”.']) {

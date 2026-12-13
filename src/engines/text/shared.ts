@@ -108,6 +108,27 @@ export const capitalise = (word: string): string => {
   return first.toUpperCase() + word.slice(first.length).toLowerCase();
 };
 
+/** Scripts whose letters a ZWJ or ZWNJ joins or keeps apart on purpose (conjuncts, Persian half-spaces). */
+const JOINING_SCRIPT = String.raw`\p{scx=Arabic}\p{scx=Syriac}\p{scx=Nko}\p{scx=Mongolian}\p{scx=Devanagari}\p{scx=Bengali}\p{scx=Gurmukhi}\p{scx=Gujarati}`
+  + String.raw`\p{scx=Oriya}\p{scx=Tamil}\p{scx=Telugu}\p{scx=Kannada}\p{scx=Malayalam}\p{scx=Sinhala}\p{scx=Tibetan}\p{scx=Myanmar}\p{scx=Khmer}`;
+const JOINED_BEFORE = new RegExp(String.raw`[${JOINING_SCRIPT}]$`, 'u');
+const JOINED_AFTER = new RegExp(String.raw`^[${JOINING_SCRIPT}]`, 'u');
+
+/**
+ * Remove zero-width joiners (U+200D) and non-joiners (U+200C) where they join nothing, keeping them
+ * where they do: inside an emoji ZWJ sequence (a family of three), and between two letters or marks of a
+ * script that uses them (Devanagari conjuncts, Persian half-spaces). `which` limits the characters removed.
+ */
+export function removeStrayJoiners(text: string, which: RegExp = /[\u200c\u200d]/g): string {
+  return text.replace(which, (joiner: string, at: number) => {
+    const before = text.slice(Math.max(0, at - 2), at);
+    const after = text.slice(at + 1, at + 3);
+    if (JOINED_BEFORE.test(before) && JOINED_AFTER.test(after)) return joiner;
+    if (joiner === '\u200d' && /[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f]$/u.test(before) && /^\p{Extended_Pictographic}/u.test(after)) return joiner;
+    return '';
+  });
+}
+
 /** A random integer in [0, bound) without modulo bias. */
 export function randomBelow(bound: number): number {
   const limit = Math.floor(0x1_0000_0000 / bound) * bound;

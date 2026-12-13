@@ -1,5 +1,5 @@
 import type { Engine } from '../../registry.ts';
-import { compareCodePoints, joinLines, randomBelow, splitLines } from './shared.ts';
+import { compareCodePoints, joinLines, randomBelow, removeStrayJoiners, splitLines } from './shared.ts';
 import { htmlToText } from './html.ts';
 
 const input = { type: 'text', description: 'The text, one item per line.', required: true } as const;
@@ -135,7 +135,7 @@ export const textCleaner: Engine = {
   params: {
     input: { type: 'text', description: 'The text to clean.', required: true },
     stripHtml: flag('Step 1: remove HTML tags and decode entities.', false),
-    removeInvisible: flag('Step 2: delete zero-width characters, byte order marks and soft hyphens (U+200B-U+200D, U+2060, U+FEFF, U+00AD).', true),
+    removeInvisible: flag('Step 2: delete zero-width characters, byte order marks and soft hyphens (U+200B-U+200D, U+2060, U+FEFF, U+00AD). A zero-width joiner or non-joiner is kept where it joins: inside an emoji sequence, or between Indic, Arabic-script or other letters that use it.', true),
     normalizeSpaces: flag('Step 3: turn no-break and other Unicode space characters into plain spaces.', true),
     straightQuotes: flag('Step 4: replace curly quotes and apostrophes with straight ones.', false),
     trimLines: flag('Step 5: remove whitespace at the start and end of every line.', true),
@@ -147,7 +147,7 @@ export const textCleaner: Engine = {
   run(args) {
     let text: string = args.input;
     if (args.stripHtml) text = htmlToText(text);
-    if (args.removeInvisible) text = text.replace(/[​-‍⁠﻿­]/g, '');
+    if (args.removeInvisible) text = removeStrayJoiners(text.replace(/[\u200b\u2060\ufeff\u00ad]/g, ''));
     if (args.normalizeSpaces) text = text.replace(/[   -   　]/g, ' ');
     if (args.straightQuotes) text = straightenQuotes(text);
     const split = splitLines(text);
