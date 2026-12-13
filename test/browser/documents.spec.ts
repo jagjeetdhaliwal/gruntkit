@@ -26,8 +26,8 @@ test('a document converter loads pandoc on first run, shows progress, and conver
     const status = document.querySelector('.status')!;
     new MutationObserver(() => seen.push(status.textContent ?? '')).observe(status, { childList: true, characterData: true, subtree: true });
   });
-  await page.getByLabel('input', { exact: true }).fill('# Trip notes\n\nPack **light**.\n\n- Passport\n- Charger\n');
-  await page.getByRole('button', { name: 'Run markdown-to-docx' }).click();
+  await page.getByLabel('Input', { exact: true }).fill('# Trip notes\n\nPack **light**.\n\n- Passport\n- Charger\n');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText(/Done/, { timeout: 90_000 });
   await expect(page.getByLabel('Output')).toContainText('Markdown (Pandoc) to Word: document.docx');
 
@@ -44,10 +44,10 @@ test('a document converter loads pandoc on first run, shows progress, and conver
   // The same page session keeps pandoc started: the hub converts text without fetching it again.
   await page.locator('main a[href="/document-converter"]').first().click();
   await expect(page).toHaveURL(/\/document-converter$/);
-  await page.getByLabel('input', { exact: true }).fill('Title\n=====\n\nSee `the docs <https://example.com>`_.\n');
+  await page.getByLabel('Input', { exact: true }).fill('Title\n=====\n\nSee `the docs <https://example.com>`_.\n');
   await page.getByLabel('from').selectOption('rst');
-  await page.getByLabel('to', { exact: true }).selectOption('gfm');
-  await page.getByRole('button', { name: 'Run document-converter' }).click();
+  await page.getByLabel('To', { exact: true }).selectOption('gfm');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.getByLabel('Output')).toHaveText('# Title\n\nSee [the docs](https://example.com).', { timeout: 30_000 });
   expect(vendor).toHaveLength(1);
 });

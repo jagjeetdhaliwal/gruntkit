@@ -147,15 +147,15 @@ test('old #/ addresses move to the real ones', async ({ page }) => {
 test('an alias page starts from the options its name implies', async ({ page }) => {
   const input = '{"b":1,"a":[2,1]}';
   await openPage(page, '/json-sort-keys');
-  await expect(page.getByLabel('sortKeys')).toBeChecked();
+  await expect(page.getByLabel('Sort keys', { exact: true })).toBeChecked();
   await expect(page.locator('main')).toContainText('This is the json-format tool with its options set for this job.');
   // json-format runs as you type: there is no Run button.
   await page.getByLabel('input (required)').fill(input);
   await expect(page.getByLabel('Output')).toHaveText(cli('json-format', '--input', input, '--sort-keys'));
-  await expect(page.getByRole('button', { name: 'Run json-format' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Run', exact: true })).toHaveCount(0);
 
   await openPage(page, '/json-format');
-  await expect(page.getByLabel('sortKeys')).not.toBeChecked();
+  await expect(page.getByLabel('Sort keys', { exact: true })).not.toBeChecked();
   await page.getByLabel('input (required)').fill(input);
   await expect(page.getByLabel('Output')).toHaveText(cli('json-format', '--input', input));
 
@@ -184,7 +184,7 @@ test('a tool run on its page gives the same output as the command line', async (
 test('a file tool reads an upload and offers its result as a download', async ({ page }) => {
   await openPage(page, '/png-to-jpg');
   await page.getByLabel('input (required)').setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer: makePng(120, 80) });
-  await page.getByRole('button', { name: 'Run image-to-jpg' }).click();
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText(/^Done/);
   const file = await download(page, () => page.getByRole('link', { name: /^Download halves\.jpg/ }).click());
   expect(file.bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));

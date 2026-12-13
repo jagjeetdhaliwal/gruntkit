@@ -10,7 +10,7 @@ const FORMAT = 'gruntkit-favourites';
 export function parseFavourites(text: string): string[] {
   const value: unknown = JSON.parse(text);
   const list = Array.isArray(value) ? value : (value as { format?: string; favourites?: unknown }).format === FORMAT ? (value as { favourites: unknown }).favourites : null;
-  if (!Array.isArray(list)) throw new Error('This is not a Gruntkit favourites file.');
+  if (!Array.isArray(list)) throw new Error('This is not a Gruntkit favourites file. Choose the gruntkit-favourites.json you saved with “Export as a file”.');
   return list.filter((id): id is string => typeof id === 'string' && lookup(id) !== undefined);
 }
 
@@ -79,7 +79,7 @@ export function renderManage(main: HTMLElement): () => void {
       setFavourites([...before, ...added]);
       say(`Imported ${added.length} new favourite${added.length === 1 ? '' : 's'} from ${file.name}.`);
     } catch (error) {
-      say(error instanceof SyntaxError ? 'That file is not valid JSON.' : error instanceof Error ? error.message : 'That file could not be read.');
+      say(error instanceof SyntaxError ? `${file.name} is not a favourites file. Choose the gruntkit-favourites.json you saved with “Export as a file”.` : error instanceof Error ? error.message : 'That file could not be read.');
     }
   });
 

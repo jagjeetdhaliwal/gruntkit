@@ -6,6 +6,7 @@ import { chromium, type Page } from '@playwright/test';
 import { nodePlatform } from '../../src/node/platform.ts';
 import type { FileData, Tool } from '../../src/registry.ts';
 import { getTool } from '../../src/tools.ts';
+import { fieldLabel } from '../../web/src/labels.ts';
 import { buildArgs } from './inputs.ts';
 import { isUnexpected, judge, type Outcome } from './judge.ts';
 import type { CaseRun, ProbeCase } from './types.ts';
@@ -27,7 +28,8 @@ export async function fill(page: Page, tool: Tool, args: Record<string, unknown>
   for (const [key, param] of Object.entries(tool.params)) {
     if (param.online || param.agentOnly) continue;
     const value = args[key];
-    const control = page.getByLabel(param.required ? `${key} (required)` : key, { exact: true });
+    // Within the form: a page region named after the tool (Threshold) shares the field's name.
+    const control = page.locator('form.tool-form').getByLabel(fieldLabel(key, param), { exact: true });
     if (value === undefined) {
       // A required field left empty: a live page waits for it, so a visitor would never see a result.
       if (param.required && param.type !== 'file') throw new NotOnPage(`the page waits until "${key}" is filled in`);

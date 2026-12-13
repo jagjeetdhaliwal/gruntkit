@@ -34,11 +34,28 @@ function applyCollapsed(): void {
   }
 }
 
+/** Everything a phone menu covers: made inert while the menu is open, so Tab stays in the menu and its button. */
+const covered = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.page > :not(.top), .top > :not(#menu-btn)')];
+
 function setMenu(open: boolean): void {
   root.classList.toggle('menu-open', open);
   menu?.setAttribute('aria-expanded', String(open));
   if (phone.matches) sidebar.inert = !open;
-  if (open) nav.querySelector<HTMLElement>('a')?.focus();
+  for (const element of covered()) element.inert = open && phone.matches;
+  // The drawer is still hidden in this frame (it slides in), and a hidden link cannot take focus.
+  if (open) requestAnimationFrame(() => requestAnimationFrame(() => sidebar.querySelector<HTMLElement>('a')?.focus()));
+}
+
+/** In the open phone menu, Tab goes round the menu's links and the menu button, as in a dialog. */
+function keepFocusInMenu(event: KeyboardEvent): void {
+  if (event.key !== 'Tab' || !root.classList.contains('menu-open') || !menu) return;
+  const links = [...sidebar.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')].filter((element) => element.offsetParent !== null);
+  const ring = [menu, ...links];
+  const at = ring.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return;
+  const next = (at + (event.shiftKey ? -1 : 1) + ring.length) % ring.length;
+  event.preventDefault();
+  ring[next]!.focus();
 }
 
 export function initShell(): void {
@@ -54,6 +71,7 @@ export function initShell(): void {
 
   menu?.addEventListener('click', () => setMenu(!root.classList.contains('menu-open')));
   document.getElementById('menu-scrim')?.addEventListener('click', () => setMenu(false));
+  addEventListener('keydown', keepFocusInMenu);
   addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && root.classList.contains('menu-open')) {
       setMenu(false);
@@ -61,7 +79,7 @@ export function initShell(): void {
     }
   });
   const fit = () => { sidebar.inert = phone.matches && !root.classList.contains('menu-open'); };
-  phone.addEventListener('change', () => { root.classList.remove('menu-open'); fit(); });
+  phone.addEventListener('change', () => { if (root.classList.contains('menu-open')) setMenu(false); fit(); });
   fit();
 }
 

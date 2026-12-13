@@ -18,3 +18,5 @@ vendor-build
 # Agent worktrees
 .claude/worktrees
 test/manual/shots/
+web/dist-next
+web/dist-old

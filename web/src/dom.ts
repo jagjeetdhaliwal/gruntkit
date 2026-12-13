@@ -15,14 +15,28 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props<K>
 }
 
 /** Copy text and say so on the button for a moment. */
+let liveRegion: HTMLElement | undefined;
+/** Say something to screen readers without moving focus (one polite live region for the whole site). */
+export function say(message: string): void {
+  if (!liveRegion?.isConnected) {
+    liveRegion = h('div', { className: 'vh', attrs: { role: 'status', 'aria-live': 'polite' } });
+    document.body.append(liveRegion);
+  }
+  // Emptied first, so the same words said twice are announced twice.
+  liveRegion.textContent = '';
+  setTimeout(() => { liveRegion!.textContent = message; }, 50);
+}
+
 export async function copyText(text: string, button: HTMLButtonElement): Promise<void> {
   const label = button.dataset.label ?? button.textContent ?? 'Copy';
   button.dataset.label = label;
   try {
     await navigator.clipboard.writeText(text);
     button.textContent = 'Copied';
+    say('Copied to the clipboard');
   } catch {
     button.textContent = 'Copy failed';
+    say('Copy failed: the browser did not allow access to the clipboard');
   }
   setTimeout(() => (button.textContent = label), 1500);
 }

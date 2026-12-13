@@ -22,20 +22,29 @@ export type Lookup = (id: string) => Entry | undefined;
  * A description that fits a search result or a link preview: about 160 characters at most.
  * Long ones keep whole sentences where they can; short ones say what every page offers.
  */
+/** Added to a short description: true of every page, and worded for text tools as well as file tools. */
+const TAGLINE = ' Free, and it runs in your browser: nothing you enter is uploaded.';
+/** Sentence ends, but not the stops inside "e.g.", "i.e.", "etc." or "vs.", which are followed by more of the sentence. */
+// A new sentence starts with a capital or a quote: "Rec. 709" and "e.g. a list" do not end one.
+const SENTENCE_END = /(?<!\b(?:e\.g|i\.e|etc|vs|approx|incl|cf|no|fig|ca|rec|ref|ver|vol)\.)(?<=[.!?])\s+(?=[\p{Lu}"“‘(])/iu;
+
 export function snippet(text: string): string {
   const clean = text.replace(/\s+/g, ' ').trim();
-  if (clean.length <= 160) {
-    const extra = ' Free, runs in your browser, your files never leave your device.';
-    return clean.length < 100 && clean.length + extra.length <= 160 ? (/[.!?:]$/.test(clean) ? clean : `${clean}.`) + extra : clean;
-  }
+  const withTagline = (lead: string) => {
+    const ended = /[.!?:]$/.test(lead) ? lead : `${lead}.`;
+    // Not added when the text already says it (the category pages end "… free tools that run in your browser.").
+    return ended.length + TAGLINE.length <= 160 && !/in your browser/i.test(ended) ? ended + TAGLINE : lead;
+  };
+  if (clean.length <= 160) return clean.length < 100 ? withTagline(clean) : clean;
   let kept = '';
   // Whole sentences from the start. (Matching sentences with a global regex skipped text it could not match, so
   // "… H.264 and AAC." lost everything before "264".)
-  for (const part of clean.split(/(?<=[.!?])\s+/)) {
+  for (const part of clean.split(SENTENCE_END)) {
     if (!/[.!?]$/.test(part) || `${kept} ${part}`.trim().length > 158) break;
     kept = `${kept} ${part}`;
   }
-  if (kept.trim().length >= 70) return kept.trim();
+  // A whole first sentence, even a short one, reads better than a longer text cut off mid-way.
+  if (kept.trim().length >= 40) return kept.trim().length < 100 ? withTagline(kept.trim()) : kept.trim();
   const cut = clean.slice(0, 156);
   const at = Math.max(cut.lastIndexOf('; '), cut.lastIndexOf(', '), cut.lastIndexOf(': '));
   const end = at > 90 ? at : cut.lastIndexOf(' ');
@@ -192,7 +201,7 @@ export function categoryHtml(section: Section, lookup: Lookup): string {
   const name = (id: string, label: string) => label || lookup(id)?.name || id;
   const featured = section.featured.map((item, i) => {
     const entry = lookup(item.id);
-    return `<a class="feature${i === 0 ? ' feature-dark' : ''}" href="/${esc(item.id)}"><span class="eyebrow">${esc(item.kicker)}</span><span class="feature-name">${esc(entry?.name ?? item.id)}</span><span class="feature-text">${esc(entry?.description ?? '')}</span></a>`;
+    return `<a class="feature${i === 0 ? ' feature-dark' : ''}" href="/${esc(item.id)}"><span class="eyebrow">${esc(item.kicker)}</span><span class="feature-name">${esc(entry?.name ?? item.id)}</span><span class="feature-text">${esc(item.blurb)}</span></a>`;
   }).join('');
   const groups = section.groups.map((group) => `<section class="group" id="${esc(group.id)}" aria-labelledby="g-${esc(group.id)}">
 <div class="sec-head"><h2 id="g-${esc(group.id)}">${esc(group.title)}</h2><span class="count">${plural(group.items.length, 'tool')}</span></div>

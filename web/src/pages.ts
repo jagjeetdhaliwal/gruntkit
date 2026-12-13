@@ -16,7 +16,7 @@ const MCP_CONFIG = `{
 }`;
 
 function snippet(label: string, code: string): HTMLElement {
-  const button = h('button', { type: 'button', className: 'btn copy', textContent: 'Copy' });
+  const button = h('button', { type: 'button', className: 'btn copy', textContent: 'Copy', attrs: { 'aria-label': `Copy: ${label}` } });
   button.addEventListener('click', () => void copyText(code, button));
   return h('div', { className: 'snippet' }, h('span', { className: 'label', textContent: label }), h('pre', {}, h('code', { textContent: code })), button);
 }
@@ -87,13 +87,13 @@ export function renderRecent(main: HTMLElement): () => void {
   return () => removeEventListener(CHANGED, draw);
 }
 
-const KEPT: { key: string; what: string; why: string; where: string }[] = [
+const KEPT: { key: string; what: string; why: string; where: string; href?: string }[] = [
   { key: KEYS.theme, what: 'Theme', why: 'Light or dark, if you picked one with the header button.', where: 'Header button' },
   { key: KEYS.sidebar, what: 'Sidebar size', why: 'Whether you collapsed the sidebar.', where: 'Sidebar button' },
-  { key: KEYS.recent, what: 'Recently visited tools', why: 'The last 20 tools you opened and when. Shown on the home page and used to order search results.', where: 'Clear on the home page' },
-  { key: KEYS.favourites, what: 'Favourites', why: 'The tools you starred. Export them to move to another browser.', where: 'Manage on the favourites page' },
-  { key: KEYS.whiteboard, what: 'Whiteboard drawing', why: 'What you drew on the whiteboard, so it is still there next time.', where: 'Clear on the whiteboard' },
-  { key: KEYS.ruler, what: 'Screen ruler calibration', why: 'How many pixels make a millimetre on your screen, once you calibrate the ruler.', where: 'Forget calibration on the ruler' },
+  { key: KEYS.recent, what: 'Recently visited tools', why: 'The last 20 tools you opened and when. Shown on the home page and used to order search results.', where: 'Clear on the recent page', href: '/recent' },
+  { key: KEYS.favourites, what: 'Favourites', why: 'The tools you starred. Export them to move to another browser.', where: 'Manage on the favourites page', href: '/favourites' },
+  { key: KEYS.whiteboard, what: 'Whiteboard drawing', why: 'What you drew on the whiteboard, so it is still there next time.', where: 'Clear on the whiteboard', href: '/whiteboard' },
+  { key: KEYS.ruler, what: 'Screen ruler calibration', why: 'How many pixels make a millimetre on your screen, once you calibrate the ruler.', where: 'Forget calibration on the ruler', href: '/ruler' },
 ];
 
 export function renderYourData(main: HTMLElement): () => void {
@@ -109,7 +109,7 @@ export function renderYourData(main: HTMLElement): () => void {
     rows.replaceChildren(...KEPT.map((item) => h('div', { className: 'kept-row' },
       h('div', { className: 'kept-what' }, h('span', { className: 'kept-name', textContent: item.what }), h('span', { className: 'small', textContent: item.why })),
       h('span', { className: 'kept-size', textContent: size.has(item.key) ? formatBytes(size.get(item.key)!) : 'Not stored' }),
-      h('span', { className: 'kept-where', textContent: item.where }))));
+      item.href ? h('a', { className: 'kept-where', href: item.href, textContent: item.where }) : h('span', { className: 'kept-where', textContent: item.where }))));
     // Anything else on this site's storage is listed too, so the page is the whole truth.
     const known = new Set(KEPT.map((item) => item.key));
     for (const entry of all.filter((item) => !known.has(item.key))) {

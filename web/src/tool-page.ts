@@ -3,6 +3,7 @@
 // Quick text tools run as you type; the others keep a Run button.
 import type { Alias } from '../../src/aliases.ts';
 import { unexpectedMessage } from '../../src/errors.ts';
+import { fieldLabel, humanName } from './labels.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
 import { HEAVY, placeOf } from '../../src/taxonomy.ts';
 import type { WebApp } from './apps/types.ts';
@@ -86,6 +87,21 @@ function localToday(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+/**
+ * A text box turns CR LF and lone CR into LF, so a file opened into one would lose its line endings. The file's own
+ * text is kept beside the box and used for as long as the box still shows it unchanged.
+ */
+const opened = new WeakMap<Element, { shown: string; text: string }>();
+function putText(box: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, text: string): void {
+  box.value = text;
+  opened.set(box, { shown: box.value, text });
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+}
+const keptText = (box: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement): string => {
+  const file = opened.get(box);
+  return file && file.shown === box.value ? file.text : box.value;
+};
+
 function field(key: string, declared: Param, preset?: unknown): Field {
   // An alias page starts from the defaults its name implies (json-sort-keys ticks sortKeys).
   // A preset of "today" is shown as the visitor's own date: the engines read "today" in UTC,
@@ -94,7 +110,7 @@ function field(key: string, declared: Param, preset?: unknown): Field {
   const param: Param = preset === undefined ? declared : { ...declared, default: preset as Param['default'] };
   const id = `f-${key}`;
   const hint = h('span', { className: 'hint', id: `${id}-hint`, textContent: param.description });
-  const labelText = param.required ? `${key} (required)` : key;
+  const labelText = fieldLabel(key, param);
   if (param.type === 'file') {
     const input = h('input', { type: 'file', id, multiple: param.multiple === true, accept: param.accept?.join(',') ?? '', required: param.required === true });
     input.setAttribute('aria-describedby', hint.id);
@@ -108,7 +124,7 @@ function field(key: string, declared: Param, preset?: unknown): Field {
   if (param.type === 'boolean') {
     const input = h('input', { type: 'checkbox', id, checked: param.default === true });
     input.setAttribute('aria-describedby', hint.id);
-    return { key, param, control: input, el: h('div', { className: 'field check' }, input, h('div', {}, h('label', { htmlFor: id, textContent: key }), hint)), read: () => input.checked };
+    return { key, param, control: input, el: h('div', { className: 'field check' }, input, h('div', {}, h('label', { htmlFor: id, textContent: humanName(key) }), hint)), read: () => input.checked };
   }
   if (param.secret) {
     // A secret is typed into a masked box, never saved, and only shown on request. A multi-line secret (a private
@@ -143,7 +159,7 @@ function field(key: string, declared: Param, preset?: unknown): Field {
   if (param.required) input.setAttribute('aria-required', 'true');
   // An empty optional number box means "use the default", so it is left out of the call. A one-line field or text
   // box starts out holding its default, so emptying it is a choice: an empty separator, no label, no icons.
-  const read = () => (input.value === '' && !param.required && !((param.type === 'string' || param.type === 'text') && param.default !== undefined && param.default !== '') ? undefined : input.value);
+  const read = () => (input.value === '' && !param.required && !((param.type === 'string' || param.type === 'text') && param.default !== undefined && param.default !== '') ? undefined : keptText(input));
   return { key, param, control: input, el: h('div', { className: `field${param.type === 'text' ? ' wide' : ''}` }, h('label', { htmlFor: id, textContent: labelText }), input, hint), read };
 }
 
@@ -165,15 +181,19 @@ function sizeClass(element: Element | null, text: string): void {
  * 16 seconds, and nobody reads that much in a box.
  */
 const SHOWN_TEXT = 50_000;
-function shortened(text: string): string {
-  if (text.length <= SHOWN_TEXT) return text;
-  let cut = SHOWN_TEXT;
+/** The agent box shows what a command prints, so a few lines are enough: a whole Base64 photo made the page 17,000 px long. */
+const AGENT_TEXT = 1_500;
+function shortened(text: string, limit = SHOWN_TEXT): string {
+  if (text.length <= limit) return text;
+  let cut = limit;
   if (/[\uDC00-\uDFFF]/.test(text[cut] ?? '')) cut--; // Never split a surrogate pair.
   return `${text.slice(0, cut)}\n\n… and ${(text.length - cut).toLocaleString('en')} more characters, not shown here: Copy result copies all ${text.length.toLocaleString('en')}.`;
 }
-function showText(element: HTMLElement, text: string): void {
+function showText(element: HTMLElement, text: string, empty?: string): void {
   const shown = shortened(text);
-  element.textContent = shown;
+  // An empty result looked like a page that had not finished; say what it means instead (the text itself stays empty).
+  element.textContent = text === '' && empty ? empty : shown;
+  element.classList.toggle('empty-result', text === '' && Boolean(empty));
   (element as HTMLElement & { fullText?: string }).fullText = text;
   sizeClass(element, shown);
 }
@@ -282,7 +302,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   const status = h('span', { className: 'status', textContent: live ? 'Type to see the result' : 'No output yet', attrs: { role: 'status' } });
   const bar = h('div', { className: 'pane-head bar' }, h('span', { className: 'eyebrow', textContent: 'Result' }), status);
   const tileBox = h('div');
-  const outputText = h('pre', { className: 'output-text', tabIndex: 0, attrs: { 'aria-label': 'Output' } });
+  const outputText = h('pre', { className: `output-text${tool.engine.display?.pre ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}`, tabIndex: 0, attrs: { 'aria-label': 'Output' } });
   const downloads = h('ul', { className: 'downloads' });
   const copyResult = h('button', { type: 'button', className: 'btn-ink', textContent: 'Copy result', disabled: true });
   const copyJson = h('button', { type: 'button', className: 'btn', textContent: 'Copy as JSON', disabled: true });
@@ -352,14 +372,14 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       const result = await runTool(tool, args, browserPlatform).finally(() => removeEventListener('gruntkit:media', onMedia));
       if (turn !== runs) return; // A newer run has started.
       last = { text: result.text, data: result.data };
-      showText(outputText, result.text);
-      tileBox.replaceChildren(tiles(result.data), diagram(result.data));
+      showText(outputText, result.text, result.files?.length ? undefined : 'Nothing to show: the result is empty (nothing was found, or there was nothing to work on).');
+      tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tiles(result.data), diagram(result.data));
       showFiles(result.files ?? []);
       showPreview?.(result.data);
       status.textContent = 'Done';
       bar.dataset.state = 'ok';
       copyResult.disabled = copyJson.disabled = false;
-      agentCode.textContent = `$ ${cliCommand(tool, args)}\n${shortened(result.text)}`;
+      agentCode.textContent = `$ ${cliCommand(tool, args)}\n${shortened(result.text, AGENT_TEXT)}`;
       sizeClass(agentCode.parentElement, agentCode.textContent);
     } catch (error) {
       // A bug rather than a refusal still ends the run: show it as an error instead of "Working…" forever.
@@ -393,7 +413,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   };
 
   const form = h('form', { className: 'tool-form' }, ...fields.map((f) => f.el),
-    !live && h('div', { className: 'actions' }, h('button', { type: 'submit', className: 'btn-fill', textContent: `Run ${tool.id}` })));
+    !live && h('div', { className: 'actions' }, h('button', { type: 'submit', className: 'btn-fill', textContent: 'Run' })));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     // Typing waits for the required fields (see schedule); submitting with Enter is a request to run as things are,
@@ -425,28 +445,38 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     void import('./geo-button.ts').then(({ geoButton }) => extras.replaceChildren(geoButton(placeControl)));
   }
 
-  // Text tools can take their text from a file, and be cleared in one go.
-  const textField = fields.find((f) => f.param.type === 'text');
+  // Text tools can take their text from a file, and be cleared in one go. With several text boxes (text-diff's before
+  // and after), each box gets its own Open file, and Clear empties them all.
+  const textFields = fields.filter((f) => f.param.type === 'text');
+  const textField = textFields[0];
   const inputTools: Child[] = [];
-  if (textField) {
-    const picker = h('input', { type: 'file', className: 'vh', tabIndex: -1, attrs: { 'aria-label': `Open a file into ${textField.key}` } });
+  const opener = (field: Field, name: string) => {
+    const picker = h('input', { type: 'file', className: 'vh', tabIndex: -1, attrs: { 'aria-label': `Open a file into ${name}` } });
     picker.addEventListener('change', async () => {
       const file = picker.files?.[0];
       if (!file) return;
-      textField.control.value = await file.text();
-      textField.control.dispatchEvent(new Event('input', { bubbles: true }));
+      putText(field.control, await file.text());
     });
-    const open = h('button', { type: 'button', className: 'link-btn', textContent: 'Open file' });
+    const open = h('button', { type: 'button', className: 'link-btn', textContent: 'Open file', attrs: textFields.length > 1 ? { 'aria-label': `Open a file into ${name}` } : {} });
     open.addEventListener('click', () => picker.click());
+    return [open, picker] as const;
+  };
+  if (textField) {
     const clear = h('button', { type: 'button', className: 'link-btn', textContent: 'Clear' });
     clear.addEventListener('click', () => {
-      textField.control.value = '';
-      textField.control.dispatchEvent(new Event('input', { bubbles: true }));
+      for (const field of textFields) {
+        field.control.value = '';
+        field.control.dispatchEvent(new Event('input', { bubbles: true }));
+      }
       textField.control.focus();
     });
-    // Opening a file into a password box makes no sense; Clear still helps.
-    if (textField.param.secret) inputTools.push(clear);
-    else inputTools.push(open, clear, picker);
+    const files = textFields.filter((field) => !field.param.secret);
+    if (files.length === 1) inputTools.push(...opener(files[0]!, humanName(files[0]!.key)), clear);
+    else {
+      // Opening a file into a password box makes no sense, so secret boxes get none.
+      for (const field of files) field.el.querySelector('label')?.after(h('span', { className: 'field-open' }, ...opener(field, humanName(field.key))));
+      inputTools.push(clear);
+    }
   }
 
   // A file chosen on the home page arrives here, already loaded.
@@ -459,10 +489,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       transfer.items.add(handed);
       (fileField.control as HTMLInputElement).files = transfer.files;
     } else if (textField) {
-      void handed.text().then((text) => {
-        textField.control.value = text;
-        textField.control.dispatchEvent(new Event('input', { bubbles: true }));
-      });
+      void handed.text().then((text) => putText(textField.control, text));
     }
     handedNote = h('p', { className: 'handed' }, 'Loaded ', h('strong', { textContent: handed.name }), live ? '.' : '. Check the options, then run it.');
   }
@@ -482,7 +509,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       h('div', { className: 'agent-box' },
         h('h2', { textContent: 'Use it from an AI agent' }),
         h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
-        h('pre', { className: 'cli agent-cli' }, agentCode),
+        h('pre', { className: `cli agent-cli${tool.engine.display?.pre ? ' keep-lines' : ''}` }, agentCode),
         tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : '',
         usesPandoc(tool) ? pandocNotice() : '',
         tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : '',

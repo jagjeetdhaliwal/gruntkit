@@ -9,6 +9,7 @@ import { renderCategory } from './category.ts';
 import { h, setNavigator } from './dom.ts';
 import { index, loadTool, loaders } from './entries.ts';
 import { renderHome } from './home.ts';
+import { rankScored } from './search-box.ts';
 import { initPalette } from './palette.ts';
 import { afterRoute, initShell } from './shell.ts';
 import { addRecent } from './storage.ts';
@@ -134,9 +135,13 @@ const placeCount = (slug: string) => sectionBySlug(slug)!.groups.reduce((total, 
 
 function renderNotFoundPage(path: string) {
   setMeta('Not found · Gruntkit', HOME_DESCRIPTION, `/${path}`);
+  // A mistyped address (/json-formater) most often means a tool with a near name: offer the closest few.
+  const near = rankScored(path.replace(/[-_/.]+/g, ' ').trim(), 5).map((match) => match.entry);
   main.replaceChildren(h('div', { className: 'prose' }, h('header', { className: 'page-head' },
     h('h1', { className: 'tool-title', textContent: 'No such page' }),
-    h('p', { className: 'lede' }, `There is no tool called “${path}”. `, h('a', { href: '/', textContent: 'See every tool' }), '.'))));
+    h('p', { className: 'lede' }, `There is no tool called “${path.length > 60 ? `${path.slice(0, 60)}…` : path}”. `, near.length ? 'Did you mean one of these?' : h('a', { href: '/', textContent: 'See every tool' }), near.length ? '' : '.')),
+    near.length ? h('ul', { className: 'near-list' }, ...near.map((entry) => h('li', {}, h('a', { href: `/${entry.id}`, textContent: entry.name }), ` · ${snippet(entry.description).replace(/ Free, runs in your browser.*$/, '')}`))) : '',
+    near.length ? h('p', {}, 'Or ', h('a', { href: '/', textContent: 'see every tool' }), '.') : ''));
   afterRoute(path, [['Not found']]);
 }
 

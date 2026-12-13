@@ -76,8 +76,8 @@ test('typescript-check passes its worked examples with TypeScript 5.9, fetching 
 test('the typescript-check page runs TypeScript 5.9 and says so', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/typescript-check');
-  await page.getByLabel('input', { exact: true }).fill("const port: number = '8080';\n");
-  await page.getByRole('button', { name: 'Run typescript-check' }).click();
+  await page.getByLabel('Input', { exact: true }).fill("const port: number = '8080';\n");
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.getByLabel('Output')).toHaveText("1 error in 1 file (TypeScript 5.9.3, strict)\n\ninput.ts:1:7 error TS2322: Type 'string' is not assignable to type 'number'.", { timeout: 45_000 });
 });
 

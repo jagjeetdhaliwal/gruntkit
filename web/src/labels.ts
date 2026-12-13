@@ -1,0 +1,24 @@
+// How tool parameters are named on the page: kept apart from tool-page.ts (which needs a DOM) so tests in Node can
+// find fields by the same labels.
+import type { Param } from '../../src/registry.ts';
+
+/** Short words in parameter names that are written in capitals (or another fixed way) in a label. */
+const SPELLED: Record<string, string> = {
+  kb: 'KB', mb: 'MB', gb: 'GB', url: 'URL', urls: 'URLs', id: 'ID', ids: 'IDs', json: 'JSON', csv: 'CSV', tsv: 'TSV', svg: 'SVG',
+  pdf: 'PDF', pdfs: 'PDFs', html: 'HTML', css: 'CSS', dpi: 'DPI', ppi: 'PPI', fps: 'FPS', ip: 'IP', utc: 'UTC', iso: 'ISO', rgb: 'RGB',
+  rgba: 'RGBA', hsl: 'HSL', cmyk: 'CMYK', api: 'API', uuid: 'UUID', jwt: 'JWT', sql: 'SQL', xml: 'XML', yaml: 'YAML', png: 'PNG',
+  jpeg: 'JPEG', jpg: 'JPEG', gif: 'GIF', webp: 'WebP', avif: 'AVIF', mp3: 'MP3', mp4: 'MP4', gps: 'GPS', http: 'HTTP', dns: 'DNS',
+  utf8: 'UTF-8', ascii: 'ASCII', pin: 'PIN', iban: 'IBAN', vat: 'VAT', ocr: 'OCR', doi: 'DOI', isbn: 'ISBN', issn: 'ISSN', pmid: 'PMID', exif: 'EXIF', bpm: 'BPM', db: 'dB', hz: 'Hz',
+  khz: 'kHz', rtl: 'right-to-left', gfm: 'GitHub Markdown', ttl: 'TTL', mime: 'MIME', regex: 'regex', crlf: 'CR LF', lf: 'LF',
+  wcag: 'WCAG', bmi: 'BMI', apr: 'APR', qr: 'QR', ssid: 'SSID', ics: 'ICS', srt: 'SRT', vtt: 'VTT', ui: 'UI', os: 'OS',
+};
+
+/** A parameter name as a person reads it: fontSize is "Font size", maxKb is "Max KB", asOf is "As of". */
+export function humanName(key: string): string {
+  const words = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').split(/[\s_-]+/).filter(Boolean);
+  const text = words.map((word) => SPELLED[word.toLowerCase()] ?? word.toLowerCase()).join(' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The label of a form field: the readable name, marked when the tool cannot run without it. */
+export const fieldLabel = (key: string, param: Param): string => (param.required ? `${humanName(key)} (required)` : humanName(key));

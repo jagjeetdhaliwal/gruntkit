@@ -33,7 +33,7 @@ test('a media tool loads FFmpeg on first run, shows progress and plays the resul
   });
   await page.getByLabel('input (required)').setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: toneWav() });
   await page.getByLabel('tempo (required)').fill('2');
-  await page.getByRole('button', { name: 'Run audio-tempo' }).click();
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText(/Done/, { timeout: 90_000 });
   await expect(page.getByLabel('Output')).toContainText('tone-tempo-2x.wav: WAV 16-bit');
 

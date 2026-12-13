@@ -13,7 +13,11 @@ import type { WebApp } from '../web/src/apps/types.ts';
 import { categoryHtml, crumbHtml, esc, homeHtml, homeTitle, snippet, LEAVES, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
-const dist = new URL('../web/dist/', import.meta.url);
+/** A capital first letter, unless upper-casing would change the letter itself: ß becomes SS, so "ß becomes SS" stays. */
+const capitalFirst = (text: string): string => { const up = text.charAt(0).toUpperCase(); return (up.length === 1 ? up : text.charAt(0)) + text.slice(1); };
+
+// GRUNTKIT_DIST names another build folder under web/ (a build made beside the one being served, then swapped in).
+const dist = new URL(`../web/${process.env.GRUNTKIT_DIST ?? 'dist'}/`, import.meta.url);
 const template = readFileSync(new URL('index.html', dist), 'utf8');
 
 // The browser apps are only importable through Vite (they use browser-only modules).
@@ -137,7 +141,7 @@ function details(pageId: string, tool: Tool, command: string): { html: string; f
   const shown = shownExamples(tool, command);
   const params = Object.entries(tool.params);
   const html = `<section class="details" id="details" data-path="${esc(pageId)}">`
-    + (shown.length ? `<h2>Examples</h2>` + shown.map((example) => `<div class="example">${example.title ? `<p>${esc(example.title.charAt(0).toUpperCase() + example.title.slice(1))}.</p>` : ''}<pre class="cli"><code>$ ${esc(example.command)}\n${esc(example.output)}</code></pre></div>`).join('') : '')
+    + (shown.length ? `<h2>Examples</h2>` + shown.map((example) => `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli"><code>$ ${esc(example.command)}\n${esc(example.output)}</code></pre></div>`).join('') : '')
     + (params.length ? `<h2>Options</h2><dl>${params.map(([key, param]) => `<dt>${esc(key)}</dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${param.values!.map((value) => `<code>${esc(value)}</code>`).join(', ')}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
     + `<p class="note">Runs on your device: nothing you enter is uploaded. Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
   const first = shown[0];

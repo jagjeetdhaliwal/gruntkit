@@ -21,6 +21,8 @@ export interface Featured {
   id: string;
   /** Small line above the name, such as "Most used". */
   kicker: string;
+  /** What the card says: one short sentence for a person (the tool's own description is written for agents). */
+  blurb: string;
 }
 
 export interface Section {
@@ -57,7 +59,7 @@ export const SECTIONS: Section[] = [
     slug: 'images', title: 'Images', heading: 'Image tools', glyph: 'IMG', category: 'images',
     blurb: 'Convert, shrink, crop and touch up pictures. Everything runs on your device.',
     verbs: 'Convert · compress · resize · crop · edit · strip metadata',
-    featured: [{ id: 'photo-editor', kicker: 'Editor · in your browser' }, { id: 'image-compress', kicker: 'Most used' }],
+    featured: [{ id: 'photo-editor', kicker: 'Editor · in your browser', blurb: 'Crop, adjust, draw and add text to a photo, with layers and undo.' }, { id: 'image-compress', kicker: 'Most used', blurb: 'Make photos smaller for email and the web, with a size and quality you choose.' }],
     groups: [
       group('convert', 'Convert', 'image-convert=Any format, image-to-png=To PNG, image-to-jpg=To JPG, image-to-webp=To WebP, image-to-avif=To AVIF, image-to-ico=To ICO, image-to-base64=To Base64, image-to-ascii=To ASCII art, image-to-bmp=To BMP, batch-convert=Many at once'),
       group('formats', 'Other formats', 'raw-to-jpg=Camera RAW, heic-to-png=HEIC to PNG, heic-to-pdf=HEIC to PDF, jxl-to-jpg=JPEG XL to JPG, jpg-to-jxl=To JPEG XL, jp2-to-jpg=JPEG 2000, exr-to-png=OpenEXR, xcf-to-png=GIMP XCF, psd-to-png=Photoshop PSD, ai-to-png=Illustrator AI, tga-to-png=TGA, png-to-tga=To TGA, dds-to-png=DDS texture, ico-to-png=ICO to PNG, netpbm-to-png=PPM and PGM'),
@@ -71,14 +73,14 @@ export const SECTIONS: Section[] = [
       group('combine', 'Combine', 'panorama-stitch=Panorama, image-collage-maker=Collage, image-combine=Combine, screenshot-stitch-vertical=Stitch vertically, screenshot-stitch-horizontal=Stitch side by side, contact-sheet=Contact sheet, sprite-sheet-generator=Sprite sheet, gif-maker=GIF'),
       group('animation', 'Animations', 'apng-maker=APNG maker, gif-to-webp=GIF to WebP, webp-to-gif=WebP to GIF, apng-to-gif=APNG to GIF, gif-to-apng=GIF to APNG, gif-resize=Resize a GIF, gif-crop=Crop a GIF, gif-speed=GIF speed, gif-reverse=Reverse a GIF, gif-add-text=Text on a GIF, animated-webp-maker=Animated WebP maker'),
       group('print', 'Print', 'photo-print-layout=Photo print sheet, poster-tile-print=Poster on several pages, change-image-dpi=Change DPI'),
-      group('make', 'Make', 'photo-editor=Photo editor, whiteboard=Whiteboard, favicon-generator=Favicon, text-favicon=Letter favicon, app-icon-generator=App icons, meme-generator=Meme, image-watermark=Watermark, add-caption=Caption, add-text-to-image=Add text, screenshot-studio=Screenshot backdrop, browser-mockup=Browser mockup, macos-window-frame=macOS frame, windows-window-frame=Windows frame, phone-mockup=Phone mockup, laptop-mockup=Laptop mockup, placeholder-image=Placeholder, sticker-maker=Sticker, image-drop-shadow=Drop shadow, polaroid-frame=Polaroid frame, photo-date-stamp=Date stamp, image-tile-pattern=Seamless tile, emoji-to-image=Emoji to image, letter-avatar=Initials avatar, identicon-generator=Identicon, image-to-stl-lithophane=Lithophane STL'),
+      group('make', 'Make', 'photo-editor=Photo editor, whiteboard=Whiteboard, diagram-editor=Diagram editor, favicon-generator=Favicon, text-favicon=Letter favicon, app-icon-generator=App icons, meme-generator=Meme, image-watermark=Watermark, add-caption=Caption, add-text-to-image=Add text, screenshot-studio=Screenshot backdrop, browser-mockup=Browser mockup, macos-window-frame=macOS frame, windows-window-frame=Windows frame, phone-mockup=Phone mockup, laptop-mockup=Laptop mockup, placeholder-image=Placeholder, sticker-maker=Sticker, image-drop-shadow=Drop shadow, polaroid-frame=Polaroid frame, photo-date-stamp=Date stamp, image-tile-pattern=Seamless tile, emoji-to-image=Emoji to image, letter-avatar=Initials avatar, identicon-generator=Identicon, image-to-stl-lithophane=Lithophane STL'),
     ],
   },
   {
     slug: 'pdf', title: 'PDFs', heading: 'PDF tools', glyph: 'PDF', category: 'pdf',
     blurb: 'Merge, split, reorder, sign and convert PDFs without uploading them.',
     verbs: 'Merge · split · reorder · sign · redact · to images',
-    featured: [{ id: 'pdf-organizer', kicker: 'Editor · in your browser' }, { id: 'pdf-merge', kicker: 'Most used' }],
+    featured: [{ id: 'pdf-organizer', kicker: 'Editor · in your browser', blurb: 'Reorder, rotate, delete and combine pages by dragging thumbnails.' }, { id: 'pdf-merge', kicker: 'Most used', blurb: 'Join several PDFs into one file, in the order you choose.' }],
     groups: [
       group('pages', 'Organise pages', 'pdf-organizer=Page organiser, pdf-merge=Merge, pdf-split=Split, pdf-extract=Extract pages, pdf-delete-pages=Delete pages, pdf-extract-odd-even=Odd or even pages, pdf-reorder=Reorder, pdf-reverse=Reverse, pdf-duplicate=Duplicate pages, pdf-rotate=Rotate, pdf-interleave=Interleave two, pdf-split-by-size=Split by size, pdf-split-by-bookmarks=Split by bookmarks, pdf-split-in-half=Split pages in half, pdf-add-blank-pages=Add blank pages'),
       group('edit', 'Edit & stamp', 'pdf-editor=PDF editor, pdf-annotate=Annotate, pdf-studio=PDF studio, pdf-sign=Sign, pdf-page-numbers=Page numbers, pdf-header-footer=Header and footer, pdf-add-date=Add a date, pdf-bates=Bates numbers, pdf-watermark=Watermark, pdf-overlay=Letterhead or background, pdf-add-qr=QR code, pdf-bookmarks=Bookmarks, pdf-metadata-editor=Edit metadata, pdf-mail-merge=Mail merge'),
@@ -93,7 +95,7 @@ export const SECTIONS: Section[] = [
     slug: 'text', title: 'Text', heading: 'Text tools', glyph: 'TXT', category: 'text',
     blurb: 'Count, change case, compare, clean up and pull things out of text.',
     verbs: 'Count · change case · diff · clean up · extract',
-    featured: [{ id: 'word-counter', kicker: 'Most used' }, { id: 'diff-checker', kicker: 'Compare two texts' }],
+    featured: [{ id: 'text-stats', kicker: 'Most used', blurb: 'Count words, characters, sentences and lines as you type.' }, { id: 'text-diff', kicker: 'Compare two texts', blurb: 'See exactly what changed between two versions of a text.' }],
     groups: [
       group('count', 'Count', 'text-stats=Words & characters, text-analyzer=Analyse, reading-time=Reading time, sentence-counter=Sentences, paragraph-counter=Paragraphs, word-frequency=Word frequency, character-frequency=Letter frequency, keyword-density=Keyword density, duplicate-word-finder=Duplicate words, repeated-phrase-finder=Repeated phrases, language-detector=Detect language'),
       group('style', 'Check writing', 'readability-score=Readability, passive-voice-finder=Passive voice & long sentences, syllable-counter=Syllables, palindrome-checker=Palindromes'),
@@ -116,7 +118,7 @@ export const SECTIONS: Section[] = [
     slug: 'code', title: 'Code', heading: 'Code tools', glyph: '{ }', category: 'developer',
     blurb: 'Encode and decode, format, test regular expressions and build requests, exactly.',
     verbs: 'Format · minify · encode · decode · generate',
-    featured: [{ id: 'html-playground', kicker: 'Playground · in your browser' }, { id: 'base64-encode', kicker: 'Most used' }],
+    featured: [{ id: 'html-playground', kicker: 'Playground · in your browser', blurb: 'Write HTML, CSS and JavaScript and see the page update as you type.' }, { id: 'base64-encode', kicker: 'Most used', blurb: 'Turn text or a file into Base64, and back again.' }],
     groups: [
       group('encode', 'Encode & decode', 'base64-encode=Base64 encode, base64-decode=Base64 decode, url-encode=URL encode, url-decode=URL decode, html-entities=HTML encode, html-decode=HTML decode, json-escape=JSON escape, json-unescape=JSON unescape, hex-encoder=Hex encode, hex-decoder=Hex decode, base32-encoder=Base32, binary-converter=To binary, ascii-converter=To ASCII codes, octal-converter=To octal, unicode-converter=Unicode escape, code-point-converter=Code points, unicode-inspector=Inspect Unicode, rot13=ROT13, morse-code=Morse code, base58-encoder=Base58, base85-encoder=Base85 / Ascii85, base45-encoder=Base45, quoted-printable=Quoted-printable, punycode-converter=Punycode, string-escape=Escape for code'),
       group('hashes', 'Hashes & checksums', 'hash-blake3=BLAKE3 / BLAKE2, crc32-checksum=CRC and Adler-32, sri-hash=SRI hash, argon2-hash=Argon2, scrypt-hash=scrypt, pbkdf2-hash=PBKDF2, htpasswd-generator=.htpasswd'),
@@ -144,10 +146,10 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    slug: 'data', title: 'Data', heading: 'Data tools', glyph: 'CSV', category: 'data',
+    slug: 'data', title: 'Data', heading: 'Data tools', glyph: 'DAT', category: 'data',
     blurb: 'Format and check JSON, clean and convert CSV, and work out statistics.',
     verbs: 'CSV ⇄ JSON · validate · query · chart',
-    featured: [{ id: 'csv-studio', kicker: 'Workbench · in your browser' }, { id: 'json-format', kicker: 'Most used' }],
+    featured: [{ id: 'csv-studio', kicker: 'Workbench · in your browser', blurb: 'Open a spreadsheet file to sort, filter, edit and chart it.' }, { id: 'json-format', kicker: 'Most used', blurb: 'Tidy messy JSON into readable, indented text and spot errors.' }],
     groups: [
       group('json', 'JSON', 'json-format=Format, json-validate=Validate, json-minify=Minify, json-diff=Compare, json-schema=Schema, json-studio=JSON workbench, json-viewer=Tree viewer'),
       group('csv', 'CSV', 'csv-studio=CSV workbench, csv-validator=Validate, csv-analyzer=Analyse columns, csv-cleaner=Clean, csv-duplicates=Duplicate rows, csv-split-column=Split a column, csv-merge-columns=Merge columns, csv-sort-filter=Sort and filter, csv-transpose=Transpose, csv-sample=Random sample, csv-split=Split into files, csv-combine=Combine files, csv-join=Join two (VLOOKUP), data-anonymizer=Anonymise columns, email-list-cleaner=Clean an email list, csv-sql-query=Query with SQL'),
@@ -165,7 +167,7 @@ export const SECTIONS: Section[] = [
     slug: 'numbers', title: 'Numbers & dates', heading: 'Number and date tools', glyph: '123', category: 'utilities',
     blurb: 'Calculators, unit converters, dates and time zones, random picks and QR codes.',
     verbs: 'Calculators · units · time zones · durations',
-    featured: [{ id: 'scientific-calculator', kicker: 'Most used' }, { id: 'unit-converter', kicker: 'Every unit' }],
+    featured: [{ id: 'scientific-calculator', kicker: 'Most used', blurb: 'Trigonometry, logarithms, powers and roots, typed as a formula.' }, { id: 'unit-converter', kicker: 'Every unit', blurb: 'Length, weight, temperature, volume, speed and hundreds more.' }],
     groups: [
       group('maths', 'Maths', 'scientific-calculator=Calculator, percentage-calculator=Percentage, percentage-change=Percent change, ratio-calculator=Ratio, proportion-calculator=Proportion, average-calculator=Average, weighted-average=Weighted average, exponent-calculator=Powers and roots, factorial-calculator=Factorial, fraction-calculator=Fractions, gcd-lcm=GCD and LCM, prime-checker=Prime check, modulo-calculator=Modulo, logarithm-calculator=Logarithm, quadratic-solver=Quadratic, equation-solver=Equations, long-division=Long division, graphing-calculator=Graphing calculator, function-table=Table of values, unit-circle=Unit circle, square-root-calculator=Square roots, prime-factorization=Prime factors, summation-calculator=Sigma sums, rounding-calculator=Rounding, significant-figures=Significant figures, scientific-notation=Scientific notation, percent-error=Percent error, big-number-calculator=Big numbers, binary-calculator=Binary and hex'),
       group('money', 'Money', 'loan-calculator=Loan, mortgage-calculator=Mortgage, compound-interest=Compound interest, simple-interest=Simple interest, cagr-calculator=CAGR, rule-of-72=Rule of 72, sip-calculator=SIP, savings-goal=Savings goal, inflation-calculator=Inflation, inflation-by-country=Inflation by country, currency-converter=Currency converter, historical-exchange-rates=Past exchange rates, currency-chart=Currency chart, discount-calculator=Discount, vat-calculator=VAT and sales tax, tip-calculator=Tip and split, unit-price=Unit price, apy-calculator=APY, cd-calculator=CD and term deposit, present-value=Present and future value, npv-irr-calculator=NPV and IRR, annuity-calculator=Annuity payout, rd-calculator=Recurring deposit, ppf-calculator=PPF'),
@@ -197,7 +199,7 @@ export const SECTIONS: Section[] = [
       group('formats', 'Number formats', 'number-base-converter=Number bases, roman-numerals=Roman numerals, number-to-words=Number to words, amount-in-words=Amount in words'),
       group('random', 'Random', 'random-number=Number, random-picker=Pick from a list, dice-roller=Dice, coin-flip=Coin flip, random-name=Name, random-color=Colour, random-date=Date, random-country=Country, random-animal=Animal, answer-ball=Yes or no, random-word=Word, random-sentence=Sentence, random-letter=Letter, username-generator=Username, fantasy-name-generator=Fantasy name'),
       group('codes', 'QR & barcodes', 'qr-generator=QR code, wifi-qr=Wi-Fi QR, vcard-qr=Contact QR, upi-qr=UPI payment QR, qr-scanner=Read a QR code, barcode-generator=Barcode, ean-barcode=EAN-13, upc-barcode=UPC-A'),
-      group('plan', 'Plan & focus', 'todo-list=To-do list, kanban-board=Kanban board, habit-tracker=Habit tracker, mind-map=Mind map, diagram-editor=Diagram editor, breathing-exercise=Breathing'),
+      group('plan', 'Plan & focus', 'todo-list=To-do list, kanban-board=Kanban board, habit-tracker=Habit tracker, mind-map=Mind map, breathing-exercise=Breathing'),
       group('games', 'Games & draws', 'secret-santa=Secret Santa, team-generator=Teams, tournament-bracket=Tournament bracket, click-speed-test=Click speed, scoreboard=Scoreboard, tally-counter=Tally counter, chess-clock=Chess clock, bingo-caller=Bingo caller, love-calculator=Love calculator'),
       group('sports', 'Sports & ratings', 'golf-handicap=Golf handicap, bowling-score=Bowling score, batting-average=Batting average and ERA, cricket-run-rate=Cricket run rate, climbing-grade-converter=Climbing grades, elo-calculator=Elo rating'),
       group('gaming', 'Video games', 'block-circle-generator=Block circles and spheres, nether-calculator=Nether portals, sensitivity-converter=Mouse sensitivity, fps-frame-time=FPS and frame time, drop-chance=Drop chance, poker-odds=Poker odds, reaction-time-test=Reaction time, mouse-test=Mouse buttons, gamepad-tester=Gamepad tester'),
@@ -211,7 +213,7 @@ export const SECTIONS: Section[] = [
     slug: 'security', title: 'Security', heading: 'Security tools', glyph: 'KEY', category: 'security',
     blurb: 'Hashes, passwords, keys and encryption, from a secure random source.',
     verbs: 'Hashes · passwords · keys · tokens',
-    featured: [{ id: 'password-generator', kicker: 'Most used' }, { id: 'hash-sha256', kicker: 'Exact hashes' }],
+    featured: [{ id: 'password-generate', kicker: 'Most used', blurb: 'Strong random passwords, made on your device and never sent anywhere.' }, { id: 'hash-sha256', kicker: 'Exact hashes', blurb: 'The SHA-256 fingerprint of a text or file, to check it has not changed.' }],
     groups: [
       group('passwords', 'Passwords & secrets', 'password-strength-checker=Check a password, password-generate=Password, passphrase-generator=Passphrase, pin-generator=PIN, secret-generator=Secret key, random-string=Random string, random-hex=Random hex, random-base64=Random Base64, uuid-generate=UUID, totp-generator=TOTP code'),
       group('hashes', 'Hashes', 'hash-sha256=SHA-256, hash-sha512=SHA-512, hash-sha1=SHA-1, hash-md5=MD5, file-hash=Hash a file, sha256sums=SHA256SUMS lists'),
@@ -225,7 +227,7 @@ export const SECTIONS: Section[] = [
     slug: 'design', title: 'Design', heading: 'Design tools', glyph: 'CLR', category: 'design',
     blurb: 'Colours, CSS effects, type scales, fonts and SVG.',
     verbs: 'Colours · gradients · CSS · fonts · icons',
-    featured: [{ id: 'color-convert', kicker: 'Most used' }, { id: 'contrast-checker', kicker: 'Accessibility' }],
+    featured: [{ id: 'color-convert', kicker: 'Most used', blurb: 'Convert a colour between hex, RGB, HSL and more.' }, { id: 'contrast-checker', kicker: 'Accessibility', blurb: 'Check that text is readable on its background, to the WCAG standard.' }],
     groups: [
       group('colour', 'Colour', 'color-convert=Convert colours, palette-generator=Palette, contrast-checker=Contrast, gradient-generator=Gradient, mesh-gradient-generator=Mesh gradient, color-blindness-simulator=Colour-blindness, color-name-finder=Name a colour, css-color-names=CSS named colours, color-mixer=Mix two colours, tailwind-palette=50–950 scale, accessible-palette=Accessible pairs'),
       group('css', 'CSS effects', 'css-shadow=Box shadow, border-radius=Border radius, text-shadow-generator=Text shadow, css-button-generator=Button, glassmorphism-generator=Glassmorphism, neumorphism-generator=Neumorphism, neo-brutalism-generator=Neo-brutalism, css-blob-generator=Blob, pattern-generator=Pattern, css-noise-generator=Noise background, noise-texture-generator=Noise texture'),
@@ -240,7 +242,7 @@ export const SECTIONS: Section[] = [
     slug: 'files', title: 'Files', heading: 'File tools', glyph: 'ZIP', category: 'files',
     blurb: 'Zip and unzip, inspect, compare and rename files.',
     verbs: 'Zip · unzip · checksums · hex view',
-    featured: [{ id: 'file-inspector', kicker: 'Most used' }, { id: 'zip-extract', kicker: 'Archives' }],
+    featured: [{ id: 'file-inspector', kicker: 'Most used', blurb: 'Find out what a file really is, whatever its name says.' }, { id: 'zip-extract', kicker: 'Archives', blurb: 'Open a ZIP file and save the files inside, without installing anything.' }],
     groups: [
       group('archives', 'Archives', 'zip-create=Make a ZIP, zip-extract=Unzip, zip-browser=List a ZIP, zip-password=Password ZIP, tar-extract=Open TAR.GZ, tar-create=Make TAR.GZ, gzip-tool=Gzip, xz-bz2-extract=Open XZ or BZ2, 7z-extract=Open 7Z or RAR, rar-to-zip=RAR to ZIP'),
       group('split', 'Split, join & test files', 'file-splitter=Split a file, file-joiner=Join pieces, dummy-file-generator=Dummy file, file-to-base64=File to Base64'),
@@ -255,7 +257,7 @@ export const SECTIONS: Section[] = [
     slug: 'audio-video', title: 'Audio & video', heading: 'Audio and video tools', glyph: 'A/V', category: 'media',
     blurb: 'Trim, convert, compress and record sound and video on your device.',
     verbs: 'Record · trim · convert · compress · extract audio',
-    featured: [{ id: 'voice-recorder', kicker: 'Recorder · in your browser' }, { id: 'video-compress', kicker: 'Most used' }],
+    featured: [{ id: 'voice-recorder', kicker: 'Recorder · in your browser', blurb: 'Record from your microphone and save the recording.' }, { id: 'video-compress', kicker: 'Most used', blurb: 'Shrink a video to share or upload, keeping it watchable.' }],
     groups: [
       group('record', 'Record', 'voice-recorder=Voice, screen-recorder=Screen, webcam-recorder=Webcam video, webcam-photo=Webcam photo, photo-booth=Photo booth'),
       group('convert', 'Convert', 'audio-converter=Convert audio, video-converter=Convert video, extract-audio=Audio from video, video-to-gif=Video to GIF, video-to-webp=Video to WebP'),
@@ -276,7 +278,7 @@ export const SECTIONS: Section[] = [
     slug: 'social', title: 'Social', heading: 'Social media tools', glyph: 'SOC', category: 'social', minor: true,
     blurb: 'Write posts that fit, and size images for every platform.',
     verbs: 'Character limits · captions · threads · image sizes',
-    featured: [{ id: 'social-image-resizer', kicker: 'Most used' }, { id: 'social-character-counter', kicker: 'Before you post' }],
+    featured: [{ id: 'social-image-resizer', kicker: 'Most used', blurb: 'Fit a picture to the right size for each social network.' }, { id: 'social-character-counter', kicker: 'Before you post', blurb: "Check a post against each network's length limit before you share it." }],
     groups: [
       group('write', 'Write posts', 'social-character-counter=Character limits, caption-formatter=Caption line breaks, hashtag-formatter=Hashtags, thread-splitter=Split a thread, whatsapp-text-formatter=WhatsApp formatting'),
       group('links', 'Links & numbers', 'whatsapp-link=WhatsApp link, youtube-timestamp-link=YouTube chapters, engagement-rate=Engagement rate'),
@@ -288,7 +290,7 @@ export const SECTIONS: Section[] = [
     slug: 'business', title: 'Business', heading: 'Business tools', glyph: 'BIZ', category: 'business', minor: true,
     blurb: 'Invoices and letters, payroll and staff, start-up metrics, stock and cash, and payment codes.',
     verbs: 'Invoices · payroll · SaaS metrics · payment QR codes',
-    featured: [{ id: 'invoice-generator', kicker: 'Most used' }, { id: 'profit-margin', kicker: 'Pricing' }],
+    featured: [{ id: 'invoice-generator', kicker: 'Most used', blurb: 'Fill in a clean invoice and save it as a PDF.' }, { id: 'profit-margin', kicker: 'Pricing', blurb: 'Work out margin, markup and price from cost and profit.' }],
     groups: [
       group('documents', 'Documents', 'invoice-generator=Invoice, invoice-hours=Timesheet invoice, bill-generator=Bill, proforma-invoice=Pro forma invoice, quote-generator=Quote, purchase-order=Purchase order, receipt-generator=Receipt, credit-note=Credit note, packing-slip=Packing slip, expense-report=Expense report, payslip-generator=Payslip, work-order=Work order, statement-of-account=Statement of account, payment-reminder=Payment reminder, offer-letter=Offer letter, letterhead-maker=Letterhead, label-maker=Labels, email-signature-generator=Email signature, business-card-maker=Business cards'),
       group('pricing', 'Pricing & pay', 'profit-margin=Profit margin, markup-calculator=Markup, break-even-calculator=Break-even, revenue-calculator=Revenue, commission-calculator=Commission, salary-calculator=Salary, freelance-rate-calculator=Freelance rate'),

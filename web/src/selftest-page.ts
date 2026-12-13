@@ -67,7 +67,20 @@ export async function renderSelftest(main: HTMLElement, loadAll: () => Promise<T
   const lede = document.createElement('p');
   lede.className = 'lede';
   lede.textContent = 'Runs every tool’s worked examples in this browser and checks the results. Nothing is uploaded.';
-  main.replaceChildren(heading, lede, status, failures);
+  const skippedList = document.createElement('ul');
+  skippedList.className = 'selftest-failures';
+  const skippedBox = document.createElement('details');
+  skippedBox.hidden = true;
+  const skippedSummary = document.createElement('summary');
+  skippedBox.append(skippedSummary, skippedList);
+  // The same heading block as every other page, so the spacing matches.
+  const head = document.createElement('header');
+  head.className = 'page-head';
+  head.append(heading, lede);
+  const page = document.createElement('div');
+  page.className = 'prose';
+  page.append(head, status, failures, skippedBox);
+  main.replaceChildren(page);
 
   if (only?.[0] === 'probe') return exposeProbe(status, loadAll);
 
@@ -78,17 +91,25 @@ export async function renderSelftest(main: HTMLElement, loadAll: () => Promise<T
   let passed = 0;
   let failed = 0;
   let skipped = 0;
+  const reached = new Set<string>();
   await selftest(tools, browserPlatform, (result) => {
     state.results.push(result);
+    reached.add(result.tool);
     if (result.ok) passed++;
-    else if (result.problem?.startsWith('skipped:')) skipped++;
-    else {
+    else if (result.problem?.startsWith('skipped:')) {
+      skipped++;
+      const item = document.createElement('li');
+      item.textContent = `${result.tool}#${result.index}${result.title ? ` (${result.title})` : ''}: ${result.problem.replace(/^skipped:\s*/, '')}`;
+      skippedList.append(item);
+      skippedBox.hidden = false;
+      skippedSummary.textContent = `${skipped} skipped, and why`;
+    } else {
       failed++;
       const item = document.createElement('li');
       item.textContent = `${result.tool}#${result.index}${result.title ? ` (${result.title})` : ''}: ${result.problem}`;
       failures.append(item);
     }
-    status.textContent = `${passed} passed, ${failed} failed, ${skipped} skipped…`;
+    status.textContent = `${reached.size} of ${tools.length} tools: ${passed} passed, ${failed} failed, ${skipped} skipped…`;
   });
   status.textContent = `${passed} passed, ${failed} failed, ${skipped} skipped (${tools.length} tools).`;
   state.done = true;

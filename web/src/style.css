@@ -79,7 +79,7 @@ input[type="file"] { width: 100%; font: 13px var(--sans); color: var(--dim); pad
 .field label, .field .legend { display: block; font: 600 12px var(--mono); letter-spacing: 0.04em; color: var(--text-2); margin-bottom: 6px; }
 .field .hint { display: block; font-size: 13px; color: var(--dim); margin-top: 5px; line-height: 1.45; }
 .field.check { display: flex; gap: 10px; align-items: flex-start; }
-.field.check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--fill); }
+.field.check input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--fill); }
 .field.check label { margin: 0; }
 .secret-show { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--text-2); }
 .secret-show input { width: 16px; height: 16px; margin: 0; accent-color: var(--fill); }
@@ -180,6 +180,8 @@ main:focus { outline: none; }
 .row-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 0; text-decoration: none; font-size: 14px; min-height: 40px; }
 .row-link .small { margin-left: auto; }
 .row-name { font-weight: 500; flex: 1; min-width: 0; }
+/* On a phone the tool id would squeeze the name (and was drawn over it): the name gets the room. */
+@media (max-width: 520px) { .row-link .tid { display: none; } }
 .empty-row { padding: 10px 0; font-size: 14px; color: var(--dim); }
 .prose { max-width: 880px; display: flex; flex-direction: column; gap: 24px; }
 .prose h2 { font: 600 24px var(--head); margin: 16px 0 0; }
@@ -226,6 +228,11 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .r-desc { color: var(--dim); }
 .result .tid { flex: none; max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .r-note { font-size: 12px; color: var(--dim); text-align: right; }
+/* The ask row's label must stay readable: it keeps its width, and the note goes under it when space is short. */
+.ask-row { flex-wrap: wrap; row-gap: 2px; }
+.ask-row .r-text { flex: 1 0 auto; white-space: normal; overflow: visible; }
+.ask-row .r-note { flex: 1 1 14em; }
+@media (max-width: 600px) { .ask-row .r-note { flex-basis: 100%; padding-left: 44px; text-align: left; } }
 /* Suggestions from the search service: a group in the same list, under the local matches. */
 .ai-group > ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .ai-head { padding: 12px 18px 6px; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
@@ -373,7 +380,8 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 
 /* ----- your data, favourites ----- */
 .kept { background: var(--panel); border: 1px solid var(--line); }
-.kept-row { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line-soft); }
+.kept-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 220px; gap: 8px 16px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line-soft); }
+@media (max-width: 700px) { .kept-row { grid-template-columns: minmax(0, 1fr) auto; } .kept-row .kept-what { grid-column: 1 / -1; } }
 .kept-row:last-child { border-bottom: 0; }
 .kept-what { flex: 1 1 340px; display: flex; flex-direction: column; gap: 4px; }
 .kept-name { font-weight: 600; font-size: 15px; }
@@ -463,3 +471,13 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 }
 /* Very large text (see sizeClass in tool-page.ts): wrap at spaces only, so layout stays fast. */
 .huge { overflow-wrap: normal; word-break: normal; }
+/* A tool with several text boxes: each box's own Open file link, under its label. */
+.field-open { display: block; margin: -2px 0 6px; font-size: 13px; }
+/* An empty result, said in words rather than shown as a blank box. */
+.output-text.empty-result { color: var(--dim); font-style: italic; font-family: var(--sans); }
+/* JetBrains Mono joins -->, != and => into single symbols; in code and text boxes the typed characters must show. */
+code, pre, kbd, samp, textarea, input, .tid { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+/* Results whose lines must not wrap (ASCII art) scroll sideways instead; text with stacked marks uses a sans font. */
+.output-text.keep-lines, pre.cli.keep-lines { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.output-text.sans-text { font-family: var(--sans); }
+.result-note { margin: 0 0 10px; font-size: 14px; }

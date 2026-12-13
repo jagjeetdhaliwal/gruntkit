@@ -48,7 +48,35 @@ const boost = () => {
   };
 };
 
-export const rankScored = (query: string, limit: number): Match<Entry>[] => searchScored(entries, query, { limit, boost: boost() });
+/**
+ * The best matches, one per page that does the job: an alias page ("Merge PDFs") and the tool it opens ("Merge
+ * PDF") are the same thing to a visitor, so only the better-ranked of them is listed.
+ */
+export const rankScored = (query: string, limit: number): Match<Entry>[] => {
+  const seen = new Set<string>();
+  return searchScored(entries, query, { limit: limit * 3, boost: boost() }).filter((match) => {
+    const page = match.entry.target ?? match.entry.id;
+    if (seen.has(page)) return false;
+    seen.add(page);
+    return true;
+  }).slice(0, limit);
+};
+
+const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'into', 'that', 'this', 'my', 'a', 'an', 'to', 'of', 'in', 'on', 'it', 'make', 'how', 'can', 'want', 'need', 'some']);
+
+/** When the search service cannot be reached: the pages that best match the query's words taken one at a time. */
+function byWords(query: string, limit: number, leaveOut: Set<string>): Entry[] {
+  const score = new Map<string, { entry: Entry; score: number }>();
+  for (const word of query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w))) {
+    for (const match of rankScored(word, 12)) {
+      const page = match.entry.target ?? match.entry.id;
+      if (leaveOut.has(page)) continue;
+      const was = score.get(page);
+      score.set(page, { entry: was?.entry ?? match.entry, score: (was?.score ?? 0) + match.score });
+    }
+  }
+  return [...score.values()].sort((x, y) => y.score - x.score).slice(0, limit).map((item) => item.entry);
+}
 
 /** Recently used pages, else the common jobs: what a palette shows before typing. */
 export const starters = (): Entry[] => {
@@ -63,7 +91,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 type Suggestions =
   | { state: 'off' }
   | { state: 'loading' }
-  | { state: 'failed' }
+  | { state: 'failed'; nearby: Entry[] }
   | { state: 'done'; found: Entry[] };
 
 let boxes = 0;
@@ -117,7 +145,11 @@ export function searchBox(options: BoxOptions) {
     const status = (text: string) => h('li', { className: 'ai-status', attrs: { role: 'presentation' }, textContent: text });
     let body: HTMLElement[];
     if (ai.state === 'loading') body = [status('Searching…')];
-    else if (ai.state === 'failed') body = [status('Suggestions are unavailable right now.')];
+    else if (ai.state === 'failed') {
+      body = ai.nearby.length
+        ? [status('Our search service is unavailable right now. Closest matches for your words:'), ...ai.nearby.map((entry, i) => row(`${prefix}-near-${i}`, entry, ' ai-row'))]
+        : [status('Our search service is unavailable right now; try fewer, simpler words.')];
+    }
     else if (ai.state === 'done') {
       body = ai.found.length
         ? ai.found.map((entry, i) => row(`${prefix}-ai-${i}`, entry, i === 0 ? ' ai-row ai-first' : ' ai-row', i === 0 ? 'Best match' : undefined))
@@ -135,6 +167,7 @@ export function searchBox(options: BoxOptions) {
     const was = keep ? options_()[active]?.id : undefined;
     const query = input.value.trim();
     const rows: HTMLElement[] = items.map((entry, i) => row(`${prefix}-${i}`, entry));
+    if (query && !items.length && ai.state === 'off') rows.push(h('li', { className: 'ai-status no-match', attrs: { role: 'presentation' }, textContent: `No tool names match “${query.length > 40 ? `${query.slice(0, 40)}…` : query}”. Describe the job instead:` }));
     const group = query ? aiGroup() : undefined;
     if (group) rows.push(group);
     if (query) {
@@ -186,9 +219,10 @@ export function searchBox(options: BoxOptions) {
       ids = await suggest(query, controller.signal, onPurpose);
     } catch {
       if (mine !== turn) return;
-      ai = { state: 'failed' };
+      const nearby = byWords(query, AI_MORE + 1, new Set(items.map((entry) => entry.target ?? entry.id)));
+      ai = { state: 'failed', nearby };
       draw(true);
-      announce.textContent = 'Suggestions are unavailable right now.';
+      announce.textContent = nearby.length ? `Our search service is unavailable; ${plural(nearby.length, 'close match')} for your words.` : 'Our search service is unavailable right now.';
       return;
     } finally {
       if (request === controller) request = undefined;
