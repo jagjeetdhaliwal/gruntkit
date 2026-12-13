@@ -416,7 +416,8 @@ test('effects: neighbourhood operations', async () => {
   // Halftone: black fills its cell, white leaves it empty, and a 128 grey 2x2 cell keeps 3 of 16 samples white per pixel.
   assert.deepEqual(await effect('halftone-generator', solid(4, 4, K), { cell: 4 }), solid(4, 4, grey(0)).map((row) => row.map((px) => px.slice(0, 3))));
   assert.deepEqual((await effect('halftone-generator', solid(4, 4, W), { cell: 4 }))[1]![1], grey(255));
-  assert.deepEqual(await effect('halftone-generator', solid(2, 2, grey(128)), { cell: 2 }), [[grey(48), grey(48)], [grey(48), grey(48)]]);
+  // A dot covers the share of its cell that the cell is dark, so a mid grey stays mid grey on average.
+  assert.deepEqual(await effect('halftone-generator', solid(2, 2, grey(128)), { cell: 2 }), [[grey(128), grey(128)], [grey(128), grey(128)]]);
 
   // Vignette on 2x2: every pixel is half way to the corner, so factor = 1 - 1 x 0.5^2 = 0.75.
   assert.deepEqual(await effect('vignette-effect', solid(2, 2, grey(200)), { amount: 100, start: 0 }), [[grey(150), grey(150)], [grey(150), grey(150)]]);

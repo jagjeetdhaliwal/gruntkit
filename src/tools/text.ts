@@ -31,7 +31,7 @@ export const textTools: Tool[] = [
   defineTool(textCase, { id: 'constant-case', name: 'CONSTANT_CASE', category: 'text', preset: { to: 'constant' },
     description: `Convert text or an identifier to CONSTANT_CASE (upper snake case). ${WORD_SPLIT}`, keywords: ['screaming snake', 'env var', 'macro'] }),
   defineTool(textCase, { id: 'title-case', name: 'Title Case', category: 'text', preset: { to: 'title' },
-    description: `Capitalise the first letter of every word and join the words with single spaces. ${WORD_SPLIT}`, keywords: ['capitalize', 'heading', 'start case'] }),
+    description: 'Capitalise the first letter of every word, keeping punctuation, accents and line breaks as typed; text in all capitals is lowered first. A single identifier with no spaces (userAccountID) is split into words: User Account Id.', keywords: ['capitalize', 'heading', 'start case'] }),
   defineTool(textCase, { id: 'uppercase', name: 'UPPERCASE', category: 'text', preset: { to: 'upper' },
     description: 'Convert every letter to upper case, leaving everything else as it is.', keywords: ['capitals', 'caps', 'upper'] }),
   defineTool(textCase, { id: 'lowercase', name: 'lowercase', category: 'text', preset: { to: 'lower' },
@@ -41,7 +41,7 @@ export const textTools: Tool[] = [
   defineTool(caseStyle, { id: 'path-case', name: 'path/case', category: 'text', preset: { to: 'path' },
     description: `Convert text or an identifier to path/case: lower-case words joined by slashes. ${WORD_SPLIT}`, keywords: ['identifier', 'slash', 'route'] }),
   defineTool(caseStyle, { id: 'sentence-case', name: 'Sentence case', category: 'text', preset: { to: 'sentence' },
-    description: `Convert text or an identifier to Sentence case: lower-case words joined by spaces, first letter capitalised. ${WORD_SPLIT}`, keywords: ['identifier to label', 'humanize', 'capitalize first'] }),
+    description: 'Lower-case text with a capital at the start of each sentence and line, and for the word I, keeping punctuation and line breaks; names lose their capitals, so check them. A single identifier with no spaces (userAccountID) becomes words: User account id.', keywords: ['identifier to label', 'humanize', 'capitalize first'] }),
 
   // Unicode text styles
   defineTool(fancyText, { id: 'fancy-text-generator', name: 'Fancy Text Generator', category: 'text', preset: { direction: 'fancy' },

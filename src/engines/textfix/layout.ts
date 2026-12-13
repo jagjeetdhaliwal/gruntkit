@@ -18,7 +18,11 @@ export const lineEndings: Engine = {
     if (finalNewline === 'add' && out !== '' && !out.endsWith(ending)) out += ending;
     if (finalNewline === 'remove') while (out.endsWith(ending)) out = out.slice(0, -ending.length);
     const mixed = [before.crlf, before.lf, before.cr].filter(Boolean).length > 1;
-    return { text: out, data: { before, mixed, to, lines: out === '' ? 0 : out.split(ending).length } };
+    const found = ([['CR LF', before.crlf], ['LF', before.lf], ['CR', before.cr]] as const).filter(([, n]) => n > 0).map(([name, n]) => `${n} ${name}`);
+    const target = to === 'crlf' ? 'CR LF (Windows)' : to === 'cr' ? 'CR (classic Mac)' : 'LF (Unix, macOS)';
+    const note = found.length === 0 ? `No line endings found; the text is one line.`
+      : `${mixed ? 'Mixed line endings' : 'Line endings'} found: ${found.join(', ')}. All are now ${target}.`;
+    return { text: out, data: { before, mixed, to, lines: out === '' ? 0 : out.split(ending).length }, note };
   },
 };
 
@@ -26,6 +30,8 @@ export const lineEndings: Engine = {
 const nextStop = (column: number, size: number) => (Math.floor(column / size) + 1) * size;
 
 export const tabsSpaces: Engine = {
+  // Columns and trees line up only when lines are not wrapped.
+  display: { pre: true },
   id: 'tabs-spaces',
   params: {
     input: { type: 'text', description: 'The text or code.', required: true },
@@ -110,6 +116,8 @@ function indentedToPaths(lines: string[]): { path: string; dir: boolean }[] {
 }
 
 export const folderTree: Engine = {
+  // Columns and trees line up only when lines are not wrapped.
+  display: { pre: true },
   id: 'folder-tree',
   params: {
     input: { type: 'text', description: 'Paths, one per line (as from find . or git ls-files; a trailing / marks an empty folder), or an indented outline of names.', required: true },

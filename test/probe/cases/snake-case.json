@@ -108,9 +108,9 @@
     "input": "one\r\ntwo\rthree"
    },
    "expect": {
-    "text": "one_two_three"
+    "text": "one\r\ntwo\rthree"
    },
-   "source": "line breaks are separators, like spaces"
+   "source": "line breaks are separators, like spaces Changed after the by-hand review (2026-12-13): prose keeps its punctuation, accents and emoji in title and sentence case, and a list is converted line by line, keeping each line ending."
   },
   {
    "id": "e-kana-voicing",

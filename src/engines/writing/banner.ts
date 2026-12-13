@@ -121,6 +121,8 @@ function paint(rows: string[], style: { ink: string; shadow?: string }, hardblan
 }
 
 export const asciiBanner: Engine = {
+  // Wrapping a banner's rows at the pane's edge scatters the letters.
+  display: { pre: true },
   id: 'ascii-banner',
   params: {
     input: { type: 'text', description: 'The text to set in big letters. Each line becomes its own banner.', required: true },

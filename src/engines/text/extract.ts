@@ -74,7 +74,11 @@ export const extract: Engine = {
       }
       default: found = all(input, MENTION).map((m) => m.text);
     }
-    const matches = unique ? [...new Set(found)] : found;
+    // Email addresses, hashtags and mentions are the same whatever their case (ADA@Example.COM is ada@example.com), so
+    // "unique" keeps the first spelling of each. A link's path can differ by case, so links are compared as written.
+    const key = kind === 'urls' ? (text: string) => text : (text: string) => text.toLowerCase();
+    const seen = new Set<string>();
+    const matches = unique ? found.filter((text) => !seen.has(key(text)) && Boolean(seen.add(key(text)))) : found;
     return { text: matches.join('\n'), data: { count: matches.length, matches } };
   },
 };
@@ -87,9 +91,10 @@ export const extractNumbers: Engine = {
   },
   run({ input, thousands }) {
     const body = thousands ? '(?:\\d{1,3}(?:,\\d{3})+(?!\\d)|\\d+)' : '\\d+';
-    const pattern = new RegExp(`(?:(?<![\\p{L}\\p{N}])-)?${body}(?:\\.\\d+)?`, 'gu');
+    // The minus may be the typographic one (U+2212, as in "−4 °C") or a hyphen; values read either as negative.
+    const pattern = new RegExp(`(?:(?<![\\p{L}\\p{N}])[-\u2212])?${body}(?:\\.\\d+)?`, 'gu');
     const matches = all(input, pattern).map((m) => m.text);
-    const values = matches.map((match) => Number(match.replace(/,/g, '')));
+    const values = matches.map((match) => Number(match.replace(/,/g, '').replace('\u2212', '-')));
     return { text: matches.join('\n'), data: { count: matches.length, matches, values } };
   },
 };

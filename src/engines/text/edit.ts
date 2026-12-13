@@ -38,7 +38,7 @@ export const lineNumbers: Engine = {
   id: 'line-numbers',
   params: {
     input: { type: 'text', description: 'The text.', required: true },
-    mode: { type: 'enum', values: ['add', 'remove'], description: 'add: prefix each line with its number; remove: strip a leading number, one optional separator character (. ) : |) and one following space or tab from each line.', default: 'add' },
+    mode: { type: 'enum', values: ['add', 'remove'], description: 'add: prefix each line with its number; remove: strip the leading number of each line with its separator character (. ) : |) and one following space or tab; a number with no separator is taken off only when the numbers count up line by line from below 1000, so lines starting 2024 and 2025 keep their years.', default: 'add' },
     start: { type: 'number', description: 'Number of the first line.', default: 1 },
     step: { type: 'number', description: 'Increase per line.', default: 1 },
     separator: { type: 'string', description: 'Text between the number and the line.', default: '. ' },
@@ -48,7 +48,12 @@ export const lineNumbers: Engine = {
   run({ input, mode, start, step, separator, pad, skipBlank }) {
     const split = splitLines(input);
     if (mode === 'remove') {
-      return { text: joinLines(split.lines.map((line) => line.replace(/^[ \t]*\d+[.):|]?[ \t]?/, '')), split) };
+      // A bare number ("2024 was good") is content unless the numbers count up line by line, as numbering does;
+      // otherwise only a number with its separator ("1. ", "2) ", "3: ", "4| ") is taken off.
+      const leading = split.lines.map((line) => /^[ \t]*(\d+)/.exec(line)?.[1]).filter((n): n is string => n !== undefined).map(Number);
+      const counting = leading.length > 1 && leading[0]! < 1000 && leading.every((n, i) => i === 0 || n === leading[i - 1]! + 1);
+      const numbering = counting ? /^[ \t]*\d+[.):|]?[ \t]?/ : /^[ \t]*\d+[.):|][ \t]?/;
+      return { text: joinLines(split.lines.map((line) => line.replace(numbering, '')), split) };
     }
     wholeNumber(start, 'start', -1_000_000_000, 1_000_000_000);
     wholeNumber(step, 'step', -1_000_000, 1_000_000);

@@ -86,13 +86,22 @@ function compareNatural(a: string, b: string): number {
 }
 
 const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
-const sortModes = ['alphabetical', 'natural', 'length', 'numeric'] as const;
+/** A number with thousands commas, such as 1,000 or -12,345.6. */
+const GROUPED = /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
+const numberOf = (line: string): number | undefined => {
+  const text = line.trim();
+  return NUMBER.test(text) ? Number(text) : GROUPED.test(text) ? Number(text.replace(/,/g, '')) : undefined;
+};
+const sortModes = ['dictionary', 'alphabetical', 'natural', 'length', 'numeric'] as const;
+/** Root-locale Unicode collation: accented letters sort with their base letter (ápple beside apple, not after Z). */
+const COLLATOR = new Intl.Collator('und', { sensitivity: 'variant', numeric: false });
+const FOLDED = new Intl.Collator('und', { sensitivity: 'accent', numeric: false });
 
 export const sortLines: Engine = {
   id: 'sort-lines',
   params: {
     input,
-    by: { type: 'enum', values: sortModes, description: 'alphabetical: by Unicode code point; natural: digit runs compare as numbers ("item2" before "item10"); length: by character count; numeric: lines that are numbers by value, other lines last.', default: 'alphabetical' },
+    by: { type: 'enum', values: sortModes, description: 'dictionary: as a dictionary orders words, accented letters beside their plain ones (Unicode collation); alphabetical: by Unicode code point (exact and the same everywhere, but É comes after Z); natural: digit runs compare as numbers ("item2" before "item10"); length: by character count; numeric: lines that are numbers by value (1,000 counts as a thousand), other lines last.', default: 'dictionary' },
     descending: { type: 'boolean', description: 'Reverse the order.', default: false },
     caseSensitive: { type: 'boolean', description: 'When false, lines are compared in lower case.', default: false },
   },
@@ -102,16 +111,19 @@ export const sortLines: Engine = {
     const direction = descending ? -1 : 1;
     let sorted: string[];
     if (by === 'numeric') {
-      const numbers = split.lines.filter((line) => NUMBER.test(line.trim()));
-      const rest = split.lines.filter((line) => !NUMBER.test(line.trim()));
-      numbers.sort((a, b) => direction * (Number(a.trim()) - Number(b.trim())));
+      const numbers = split.lines.filter((line) => numberOf(line) !== undefined);
+      const rest = split.lines.filter((line) => numberOf(line) === undefined);
+      numbers.sort((a, b) => direction * (numberOf(a)! - numberOf(b)!));
       sorted = [...numbers, ...rest];
     } else {
       const compare = by === 'natural'
         ? (a: string, b: string) => compareNatural(fold(a), fold(b))
         : by === 'length'
           ? (a: string, b: string) => [...a].length - [...b].length
-          : (a: string, b: string) => compareCodePoints(fold(a), fold(b));
+          : by === 'dictionary'
+            // Case-sensitive ties broken by code point so the order is total; otherwise equal lines keep their order.
+            ? (a: string, b: string) => (caseSensitive ? COLLATOR.compare(a, b) || compareCodePoints(a, b) : FOLDED.compare(a, b))
+            : (a: string, b: string) => compareCodePoints(fold(a), fold(b));
       // Array.prototype.sort is stable, so equal lines keep their input order.
       sorted = [...split.lines].sort((a, b) => direction * compare(a, b));
     }

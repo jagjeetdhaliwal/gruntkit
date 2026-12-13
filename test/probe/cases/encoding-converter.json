@@ -354,7 +354,8 @@
      }
     }
    },
-   "outcome": "ok"
+   "outcome": "refused",
+   "source": "Changed after the by-hand review (2026-12-13): bytes that text never holds (NUL and other control bytes) are refused as not a text file."
   }
  ]
 }

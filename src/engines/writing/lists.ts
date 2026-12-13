@@ -89,6 +89,8 @@ const pad = (text: string, size: number, align: string) => {
 };
 
 export const textToTable: Engine = {
+  // Columns and trees line up only when lines are not wrapped.
+  display: { pre: true },
   id: 'text-to-table',
   params: {
     input: { type: 'text', description: 'Rows of text, one per line, with cells separated by tabs (as copied from a spreadsheet), commas, semicolons, pipes or runs of two or more spaces.', required: true },

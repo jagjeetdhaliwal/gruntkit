@@ -1,5 +1,5 @@
 import type { Engine } from '../../registry.ts';
-import { caseWords } from './shared.ts';
+import { caseWords, isProse, sentenceProse } from './shared.ts';
 
 /** Split on spaces, punctuation and camelCase boundaries, dropping Latin-style accents. */
 const words = (input: string): string[] => caseWords(input).map((word) => word.toLowerCase());
@@ -14,15 +14,22 @@ export const caseStyle: Engine = {
     to: { type: 'enum', values: styles, description: 'Target style.', required: true },
   },
   run({ input, to }) {
-    const parts = words(input);
-    switch (to as (typeof styles)[number]) {
-      case 'dot': return { text: parts.join('.') };
-      case 'path': return { text: parts.join('/') };
-      default: {
-        const joined = parts.join(' ');
-        const first = String.fromCodePoint(joined.codePointAt(0) ?? 0x20).trim();
-        return { text: first.toUpperCase() + joined.slice(first.length) };
-      }
-    }
+    if (to === 'sentence' && isProse(input)) return { text: sentenceProse(input) };
+    // A list, one name a line, becomes one name a line.
+    if (/[\r\n]/.test(input.trim())) return { text: input.split(/(\r\n|\r|\n)/).map((line: string, i: number) => (i % 2 === 0 && line.trim() ? convert(line, to as string) : line)).join('') };
+    return { text: convert(input, to as string) };
   },
 };
+
+function convert(input: string, to: string): string {
+  const parts = words(input);
+  switch (to as (typeof styles)[number]) {
+    case 'dot': return parts.join('.');
+    case 'path': return parts.join('/');
+    default: {
+      const joined = parts.join(' ');
+      const first = String.fromCodePoint(joined.codePointAt(0) ?? 0x20).trim();
+      return first.toUpperCase() + joined.slice(first.length);
+    }
+  }
+}

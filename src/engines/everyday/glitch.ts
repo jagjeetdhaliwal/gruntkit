@@ -17,6 +17,8 @@ const MIDDLE = span(0x0334, 0x0338);
  */
 const COMBINING = /(?<![#*0-9]\uFE0F?)\u20E3|[\u0300-\u036F\u0483-\u0489\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20E2\u20E4-\u20FF\uFE20-\uFE2F]/gu;
 
+const COMBINING_TEST = new RegExp(COMBINING.source, 'u');
+
 /** Remove glitch marks: its own engine, so the remover shows only the text to clean. */
 export const glitchTextRemover: Engine = {
   id: 'glitch-text-remover',
@@ -25,12 +27,24 @@ export const glitchTextRemover: Engine = {
   },
   run({ input }) {
     let removed = 0;
-    const out = String(input).replace(COMBINING, () => { removed++; return ''; });
+    const text = String(input);
+    // Real accents stored as letter + mark (é as e + U+0301, as macOS file names and some PDFs keep them) look like
+    // light glitch text. The text counts as real accents when every mark joins its letter into one character, all
+    // marks are ordinary accents (U+0300-036F) and at most a quarter of the letters have one; it is then composed
+    // and kept. Anything else is glitch, and every mark goes.
+    const composed = text.normalize('NFC');
+    const marked = text.match(/\p{L}[\u0300-\u036F]/gu)?.length ?? 0;
+    const letters = text.match(/\p{L}/gu)?.length ?? 0;
+    const accentsOnly = !COMBINING_TEST.test(composed) && !/[\u0483-\u0489\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20E2\u20E4-\u20FF\uFE20-\uFE2F]/u.test(text) && marked <= letters / 4;
+    if (accentsOnly && marked > 0) return { text: composed, data: { removed: 0, accentsKept: marked } };
+    const out = text.replace(COMBINING, () => { removed++; return ''; });
     return { text: out, data: { removed } };
   },
 };
 
 export const glitchText: Engine = {
+  // The code font has few combining marks; a proportional font stacks them as intended.
+  display: { sans: true },
   id: 'glitch-text',
   params: {
     input: { type: 'text', description: 'The text.', required: true },

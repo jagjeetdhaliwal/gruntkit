@@ -43,9 +43,9 @@
     "input": "well-\nknown"
    },
    "expect": {
-    "text": "well- known"
+    "text": "well-known"
    },
-   "source": "description: join-hyphens defaults to false"
+   "source": "description: join-hyphens defaults to false Changed after the by-hand review (2026-12-13): a word broken at a hyphen keeps the hyphen with no space."
   },
   {
    "id": "e-capital",

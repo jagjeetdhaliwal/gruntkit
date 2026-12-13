@@ -72,7 +72,12 @@ export function niceTicks(min: number, max: number, target = 5, whole = false): 
   const unit = raw / magnitude;
   const step = Math.max(whole ? 1 : 0, (unit < 1.5 ? 1 : unit < 3 ? 2 : unit < 7 ? 5 : 10) * magnitude);
   const ticks: number[] = [];
-  for (let v = Math.floor(min / step) * step; v <= max + step * 0.5; v += step) ticks.push(+v.toPrecision(12));
+  // Up to the first tick at or above the largest value: stopping at max + step/2 could end below it (273 on an axis
+  // to 250), and the tallest bars ran off the top.
+  for (let v = Math.floor(min / step) * step; ; v += step) {
+    ticks.push(+v.toPrecision(12));
+    if (v >= max - step * 1e-9 || ticks.length > 1000) break;
+  }
   return ticks;
 }
 

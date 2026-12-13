@@ -12,13 +12,24 @@ test('case style tools', async () => {
   assert.equal(await text('pascal-case', input), 'HelloWorldFooBarXmlParser');
   assert.equal(await text('snake-case', input), 'hello_world_foo_bar_xml_parser');
   assert.equal(await text('constant-case', input), 'HELLO_WORLD_FOO_BAR_XML_PARSER');
-  assert.equal(await text('title-case', 'the quick_brown fox'), 'The Quick Brown Fox');
+  assert.equal(await text('title-case', 'the quick_brown fox'), 'The Quick_Brown Fox');
+  assert.equal(await text('title-case', 'quick_brownFox'), 'Quick Brown Fox');
   assert.equal(await text('dot-case', input), 'hello.world.foo.bar.xml.parser');
   assert.equal(await text('path-case', 'Some Folder-name'), 'some/folder/name');
   assert.equal(await text('sentence-case', 'someVariable_name'), 'Some variable name');
   assert.equal(await text('uppercase', 'Straße 1!'), 'STRASSE 1!');
   assert.equal(await text('lowercase', 'ÀB c!'), 'àb c!');
   assert.equal(await text('dot-case', '!!!'), '');
+});
+
+test('title and sentence case keep prose as written; identifier styles convert a list line by line', async () => {
+  // Reported in the by-hand review: prose was split like an identifier, losing apostrophes, punctuation and lines.
+  assert.equal(await text('title-case', "don't stop: a café review\nchapter two"), "Don't Stop: A Café Review\nChapter Two");
+  assert.equal(await text('title-case', 'HELLO WORLD'), 'Hello World');
+  assert.equal(await text('title-case', 'my iPhone and NASA'), 'My IPhone And NASA');
+  assert.equal(await text('sentence-case', "HELLO THERE. HOW ARE YOU? i'm fine, ši."), "Hello there. How are you? I'm fine, ši.");
+  assert.equal(await text('camel-case', 'first name\nlast name\n\nemail'), 'firstName\nlastName\n\nemail');
+  assert.equal(await text('slugify', 'Ærøskøbing Straße Łódź ÆRØ'), 'aeroskobing-strasse-lodz-aero');
 });
 
 test('case tools drop only Latin-style accents and return NFC', async () => {
@@ -28,7 +39,7 @@ test('case tools drop only Latin-style accents and return NFC', async () => {
   assert.equal(await text('dot-case', '한국어 사전'), '한국어.사전');
   assert.equal(await text('camel-case', 'Café Ελλάδα Ёлка'), 'cafeΕλλαδαЕлка');
   assert.equal(await text('title-case', '𐐨𐐯 word'), '𐐀𐐯 Word');
-  assert.equal(await text('sentence-case', 'I ❤\ufe0f code'), 'I code');
+  assert.equal(await text('sentence-case', 'I ❤\ufe0f code'), 'I ❤\ufe0f code');
   // Linear on a long run of capitals.
   const started = performance.now();
   assert.equal((await text('camel-case', 'A'.repeat(200_000))).length, 200_000);
@@ -254,13 +265,16 @@ test('line tools', async () => {
 
 test('sort-lines orders', async () => {
   assert.equal(await text('sort-lines', 'b\nC\na'), 'a\nb\nC');
-  assert.equal(await text('sort-lines', 'b\nC\na', { caseSensitive: true }), 'C\na\nb');
+  assert.equal(await text('sort-lines', 'b\nC\na', { caseSensitive: true }), 'a\nb\nC');
+  assert.equal(await text('sort-lines', 'b\nC\na', { by: 'alphabetical', caseSensitive: true }), 'C\na\nb');
+  assert.equal(await text('sort-lines', 'Zebra\nápple\nÉclair\napple'), 'apple\nápple\nÉclair\nZebra');
+  assert.equal(await text('sort-lines', '1,000\n5\n20', { by: 'numeric' }), '5\n20\n1,000');
   assert.equal(await text('sort-lines', 'item10\nitem2\nItem1\nitem02', { by: 'natural' }), 'Item1\nitem2\nitem02\nitem10');
   assert.equal(await text('sort-lines', 'ccc\na\nbb\nzz', { by: 'length' }), 'a\nbb\nzz\nccc');
   assert.equal(await text('sort-lines', '10\n9\nabc\n-1.5\n1e3', { by: 'numeric' }), '-1.5\n9\n10\n1e3\nabc');
   assert.equal(await text('sort-lines', '10\n9\n-1.5', { by: 'numeric', descending: true }), '10\n9\n-1.5');
   // Code point order, not UTF-16 order: U+FF5E sorts before U+1F600.
-  assert.equal(await text('sort-lines', '\u{1F600}\n～', { caseSensitive: true }), '～\n\u{1F600}');
+  assert.equal(await text('sort-lines', '\u{1F600}\n～', { by: 'alphabetical', caseSensitive: true }), '～\n\u{1F600}');
   await assert.rejects(call('sort-lines', { input: 'a', by: 'random' }), ToolError);
 });
 

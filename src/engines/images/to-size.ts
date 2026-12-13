@@ -71,6 +71,19 @@ export const imageCompressToSize: Engine = {
     const sizeAt = (scale: number) => ({ width: Math.max(1, Math.round(W * scale)), height: Math.max(1, Math.round(H * scale)) });
     const surfaceAt = (scale: number): Surface => (scale === 1 ? image.surface : resample(graphics, image.surface, sizeAt(scale).width, sizeAt(scale).height));
 
+    // Already within the limit, in the format asked for, at an allowed size and the right way up: re-encoding could
+    // only make it worse (a 3.8 KB PNG under a 10 KB limit came back smaller in pixels and bigger in bytes).
+    const fitsAsIs = file.bytes.length <= maxBytes && file.bytes.length >= minBytes && image.kind === format
+      && !(maxSide > 0 && longer > maxSide) && image.orientation === 1;
+    if (fitsAsIs) {
+      const name = outputName(file.name, 'compressed', format);
+      return {
+        text: `${name}: ${file.bytes.length} bytes (${kb(file.bytes.length)}), ${W} x ${H}, unchanged: ${file.name} is already within the limit of ${minBytes > 0 ? `${args.minKb} to ` : 'at most '}${args.maxKb} KB (${minBytes > 0 ? `${minBytes} to ` : 'at most '}${maxBytes} bytes), so it was not re-encoded.`,
+        data: { name, format, bytes: file.bytes.length, quality: null, width: W, height: H, resized: false, inRange: true, unchanged: true, maxBytes, minBytes, source: { name: file.name, format: image.kind, width: W, height: H, bytes: file.bytes.length } },
+        files: [{ name, type: MIME[format], bytes: file.bytes }],
+      };
+    }
+
     let scale = maxSide > 0 && longer > maxSide ? maxSide / longer : 1;
     let found: Attempt | undefined;
     let steps = 0;

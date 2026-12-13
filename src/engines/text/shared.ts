@@ -121,8 +121,47 @@ export function stripAccents(text: string): string {
  * boundaries (XMLParser is XML and Parser), with Latin-style accents dropped (see stripAccents).
  * Linear in the input: no pattern here backtracks over a long run of capitals.
  */
+/** Latin letters that are not a base letter plus an accent, so stripAccents leaves them: their usual ASCII spelling. */
+const FOLD: Record<string, string> = { ß: 'ss', ẞ: 'SS', æ: 'ae', Æ: 'AE', œ: 'oe', Œ: 'OE', ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', đ: 'd', Đ: 'D', ð: 'd', Ð: 'D', þ: 'th', Þ: 'Th', ı: 'i', ħ: 'h', Ħ: 'H', ŧ: 't', Ŧ: 'T', ĸ: 'k', ŀ: 'l', Ŀ: 'L' };
+const FOLDABLE = new RegExp(`[${Object.keys(FOLD).join('')}]`, 'g');
+
+/** One-word-per-identifier text loses nothing by folding: Ærøskøbing becomes Aeroskobing, Straße becomes Strasse. */
+export const foldLatin = (text: string): string => stripAccents(text).replace(FOLDABLE, (ch, at: number, all: string) => {
+  const out = FOLD[ch]!;
+  // A capital that becomes two letters takes the case of what follows: Ærø is Aero (one word), ÆRØ is AERO.
+  return out.length > 1 && out === out.toUpperCase() && /\p{Ll}/u.test(all[at + 1] ?? '') ? out[0] + out.slice(1).toLowerCase() : out;
+});
+
+/** True when the text reads as prose (it has spaces or line breaks) rather than one identifier such as userAccountID. */
+export const isProse = (text: string): boolean => /\s/.test(text.trim());
+
+const WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’][\p{L}\p{M}\p{N}]+)*/gu;
+const upperFirst = (word: string): string => {
+  const first = String.fromCodePoint(word.codePointAt(0) ?? 0x20);
+  return first.toUpperCase() + word.slice(first.length);
+};
+
+/**
+ * Title Case for prose, in place: each word gets a capital first letter and everything else (punctuation, accents,
+ * line breaks, the rest of each word: iPhone, NASA) stays as typed. Text typed all in capitals is lowered first.
+ */
+export function titleProse(text: string): string {
+  const base = /\p{Ll}/u.test(text) ? text : text.toLowerCase();
+  return base.replace(WORD, upperFirst);
+}
+
+/**
+ * Sentence case for prose, in place: lower case, then a capital at the start of each sentence and line, and the
+ * pronoun I. Punctuation and line breaks stay. (Names lose their capitals, as in any sentence-case tool.)
+ */
+export function sentenceProse(text: string): string {
+  return text.toLowerCase()
+    .replace(/(?<![\p{L}\p{M}\p{N}'’])i(?=$|['’](?:m|ve|ll|d)(?![\p{L}\p{M}\p{N}])|[^\p{L}\p{M}\p{N}'’])/gmu, 'I')
+    .replace(/(^|[.!?…][\s"'’”)\]]*\s|[\r\n]\s*)([^\p{L}\p{N}\n]*)(\p{L})/gu, (_, before: string, gap: string, letter: string) => before + gap + letter.toUpperCase());
+}
+
 export function caseWords(input: string): string[] {
-  return stripAccents(input)
+  return foldLatin(input)
     .replace(/([\p{Ll}\p{N}])(?=\p{Lu})/gu, '$1 ')
     .replace(/(\p{Lu})(?=\p{Lu}\p{Ll})/gu, '$1 ')
     // A word starts with a letter or digit, so a lone mark (an emoji's variation selector) is not one.

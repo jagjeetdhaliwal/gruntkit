@@ -39,8 +39,10 @@ function countryName(code: string | undefined): string | undefined {
 
 /** Read the default-country argument: blank, or a two-letter code the metadata knows. */
 async function defaultCountry(value: unknown): Promise<CountryCode | undefined> {
-  const code = String(value ?? '').trim().toUpperCase();
-  if (!code) return undefined;
+  const typed = String(value ?? '').trim().toUpperCase();
+  if (!typed) return undefined;
+  // Common names that are not the ISO code: the United Kingdom's is GB, not UK.
+  const code = ({ UK: 'GB', EL: 'GR' } as Record<string, string>)[typed] ?? typed;
   const { isSupportedCountry } = await load();
   if (!isSupportedCountry(code)) throw new ToolError(`Unknown country "${code}": give a two-letter ISO 3166 code such as GB, US, DE or IN, or leave it blank.`);
   return code;

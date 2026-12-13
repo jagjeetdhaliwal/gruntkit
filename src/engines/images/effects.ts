@@ -38,6 +38,28 @@ const setGrey = (raster: Raster, fn: (index: number) => number, opaque = false):
   }
 };
 
+/**
+ * The radius of a dot centred in a square cell of side `side` whose area inside the cell is `darkness` (0 to 1) of the
+ * cell: so a 50% grey cell is half covered. Until the dot reaches the cell's sides its area is pi r^2; beyond that
+ * the four parts past the sides are cut off, so the radius is found by bisection on the clipped area.
+ */
+function dotRadius(side: number, darkness: number): number {
+  const half = side / 2;
+  const covered = (r: number) => {
+    if (r <= half) return Math.PI * r * r;
+    if (r >= half * Math.SQRT2) return side * side;
+    // Each side cuts off a circular segment at distance `half` from the centre.
+    return Math.PI * r * r - 4 * (r * r * Math.acos(half / r) - half * Math.sqrt(r * r - half * half));
+  };
+  const target = darkness * side * side;
+  let low = 0, high = half * Math.SQRT2;
+  for (let i = 0; i < 40; i++) {
+    const mid = (low + high) / 2;
+    if (covered(mid) < target) low = mid; else high = mid;
+  }
+  return (low + high) / 2;
+}
+
 const EFFECTS: Effect[] = [
   {
     key: 'grayscale',
@@ -142,7 +164,7 @@ const EFFECTS: Effect[] = [
           let sum = 0;
           for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) sum += grey[y * width + x]!;
           const darkness = 1 - sum / ((right - left) * (bottom - top)) / 255;
-          const radius = (cell / Math.SQRT2) * Math.sqrt(Math.max(0, darkness));
+          const radius = dotRadius(cell, Math.max(0, darkness));
           for (let y = top; y < bottom; y++) {
             for (let x = left; x < right; x++) out[y * width + x] = 255 * (1 - circleCoverage(x, y, left + cell / 2, top + cell / 2, radius));
           }
@@ -547,12 +569,15 @@ export function ditherPalette(text: string): [number, number, number][] {
 }
 
 const byKey = new Map(EFFECTS.map((effect) => [effect.key, effect]));
+const SHARP = new Set(['dither', 'halftone', 'pixelate']);
 
 /** One engine per effect, so each tool shows only its own parameters. */
 export const effectEngines: Record<string, Engine> = Object.fromEntries(EFFECTS.map((effect) => [effect.key, imageEngine({
   id: `image-effect-${effect.key}`,
   suffix: effect.key,
   params: effect.params,
+  // Few colours and hard edges: JPEG would smear them into noise and grow the file, so these default to PNG.
+  ...(SHARP.has(effect.key) ? { format: { type: 'enum', values: ['png', 'same', 'webp', 'avif', 'jpeg'], default: 'png', description: 'Output format. PNG (the default) keeps the few colours and hard edges exact; "same" keeps the input\'s format, and JPEG blurs them into noise.' } as const } : {}),
   run(image, args, graphics) {
     const raster = rasterOf(image.surface);
     const note = effect.apply(raster, args);

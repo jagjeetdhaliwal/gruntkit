@@ -53,6 +53,11 @@ export interface ToolResult {
   data?: unknown;
   /** Files the tool produced. Adapters save them and report where. */
   files?: FileData[];
+  /**
+   * One sentence the web page shows above the result, for a finding the text itself cannot show (whether two texts
+   * match, which line endings came in). Agents get the same facts in `data`.
+   */
+  note?: string;
 }
 
 export type Args = Record<string, any>;
@@ -62,6 +67,11 @@ export interface Engine {
   params: Record<string, Param>;
   /** Set when `run` returns `files`; adapters then offer a place to save them. */
   outputsFiles?: boolean;
+  /**
+   * How the web page shows the result text. `pre`: lines are never wrapped (ASCII art, which wrapping scatters);
+   * `sans`: a proportional font, for text the code font draws badly (stacked combining marks).
+   */
+  display?: { pre?: boolean; sans?: boolean };
   /** `platform` supplies what differs between Node and browsers (see platform.ts). */
   run(args: Args, platform: Platform): ToolResult | Promise<ToolResult>;
 }
@@ -171,12 +181,33 @@ export function resolveArgs(tool: Tool, raw: Args = {}): Args {
 export async function runTool(tool: Tool, raw: Args = {}, platform: Platform = {}): Promise<ToolResult> {
   const args = resolveArgs(tool, raw);
   try {
-    return await tool.engine.run(args, platform);
+    return distinctNames(await tool.engine.run(args, platform));
   } catch (error) {
     // A damaged PDF makes pdf.js throw from wherever it is first read (a page, its text, its drawing):
     // that is a refusal of the input, even where an engine does not catch it itself.
     throw pdfjsError(error) ?? error;
   }
+}
+
+/**
+ * Output files with distinct names: two inputs both called IMG.jpg made two IMG.webp, and a page offered two downloads
+ * of the same name (the second saved over the first). Later ones become IMG-2.webp, IMG-3.webp.
+ */
+function distinctNames(result: ToolResult): ToolResult {
+  if (!result.files || result.files.length < 2) return result;
+  const taken = new Set<string>();
+  let changed = false;
+  const files = result.files.map((file) => {
+    let name = file.name;
+    if (taken.has(name.toLowerCase())) {
+      const dot = name.lastIndexOf('.') > 0 ? name.lastIndexOf('.') : name.length;
+      for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${file.name.slice(0, dot)}-${n}${file.name.slice(dot)}`;
+      changed = true;
+    }
+    taken.add(name.toLowerCase());
+    return name === file.name ? file : { ...file, name };
+  });
+  return changed ? { ...result, files } : result;
 }
 
 /** True when a tool takes at least one file. */

@@ -77,9 +77,9 @@
     "caseSensitive": true
    },
    "expect": {
-    "text": "b\na\nB"
+    "text": "B\nb\na"
    },
-   "source": "Python sorted(reverse=True)"
+   "source": "Python sorted(reverse=True) Default order is now dictionary (Unicode collation) after the by-hand review (2026-12-13)."
   },
   {
    "id": "e-stable",
@@ -98,10 +98,10 @@
    "kind": "edge",
    "title": "code point order, not UTF-16 order: U+FF61 before U+1F600",
    "args": {
-    "input": "\ud83d\ude00\n\uff61"
+    "input": "😀\n｡"
    },
    "expect": {
-    "text": "\uff61\n\ud83d\ude00"
+    "text": "｡\n😀"
    },
    "source": "Python sorted compares code points"
   },

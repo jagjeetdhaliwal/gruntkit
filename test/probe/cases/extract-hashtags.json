@@ -50,16 +50,15 @@
     "input": "#Go #go #Go"
    },
    "expect": {
-    "text": "#Go\n#go",
+    "text": "#Go",
     "data": {
-     "count": 2,
+     "count": 1,
      "matches": [
-      "#Go",
-      "#go"
+      "#Go"
      ]
     }
    },
-   "source": "description: distinct matches"
+   "source": "description: distinct matches Hashtags are compared without case for \"unique\" after the by-hand review (2026-12-13): platforms treat #Go and #go as one tag."
   },
   {
    "id": "n-unicode-letters",

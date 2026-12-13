@@ -61,7 +61,7 @@ export const sheetsExamples: Examples = {
       source: PHONE_SOURCE,
     },
     { title: 'a national number needs a default country', args: { input: '020 7946 0958', output: 'check' }, expect: { text: 'invalid   020 7946 0958: no country: start with + and the country calling code, or choose a default country' } },
-    { title: 'an unknown country code is refused', args: { input: '020 7946 0958', country: 'UK' }, expect: { error: 'Unknown country "UK"' } },
+    { title: 'an unknown country code is refused', args: { input: '020 7946 0958', country: 'XY' }, expect: { error: 'Unknown country "XY"' } },
   ],
   'csv-split': [
     {

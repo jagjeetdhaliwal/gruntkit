@@ -36,9 +36,9 @@
     "input": "foo_bar-baz qux"
    },
    "expect": {
-    "text": "Foo bar baz qux"
+    "text": "Foo_bar-baz qux"
    },
-   "source": "lodash-es words() + deburr(), joined by hand per the description"
+   "source": "lodash-es words() + deburr(), joined by hand per the description Changed after the by-hand review (2026-12-13): prose keeps its punctuation, accents and emoji in title and sentence case, and a list is converted line by line, keeping each line ending."
   },
   {
    "id": "n-accents",
@@ -48,9 +48,9 @@
     "input": "Crème brûlée à la mode"
    },
    "expect": {
-    "text": "Creme brulee a la mode"
+    "text": "Crème brûlée à la mode"
    },
-   "source": "lodash-es words() + deburr(), joined by hand per the description; description: accents are dropped"
+   "source": "lodash-es words() + deburr(), joined by hand per the description; description: accents are dropped Changed after the by-hand review (2026-12-13): prose keeps its punctuation, accents and emoji in title and sentence case, and a list is converted line by line, keeping each line ending."
   },
   {
    "id": "n-inner-acronym",
@@ -96,9 +96,9 @@
     "input": "I ❤️ 👩🏽‍💻 code 🇫🇷"
    },
    "expect": {
-    "text": "I code"
+    "text": "I ❤️ 👩🏽‍💻 code 🇫🇷"
    },
-   "source": "description: words split at punctuation; lodash words() drops the emoji"
+   "source": "description: words split at punctuation; lodash words() drops the emoji Changed after the by-hand review (2026-12-13): prose keeps its punctuation, accents and emoji in title and sentence case, and a list is converted line by line, keeping each line ending."
   },
   {
    "id": "e-crlf",
@@ -108,9 +108,9 @@
     "input": "one\r\ntwo\rthree"
    },
    "expect": {
-    "text": "One two three"
+    "text": "One\r\nTwo\rThree"
    },
-   "source": "line breaks are separators, like spaces"
+   "source": "line breaks are separators, like spaces Changed after the by-hand review (2026-12-13): prose keeps its punctuation, accents and emoji in title and sentence case, and a list is converted line by line, keeping each line ending."
   },
   {
    "id": "e-kana-voicing",

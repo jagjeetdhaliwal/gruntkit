@@ -8,7 +8,7 @@ export const removeLineBreaks: Engine = {
   params: {
     input: { type: 'text', description: 'The text, for example copied from a PDF or an email with a break at the end of every line.', required: true },
     keepParagraphs: { type: 'boolean', description: 'Keep blank lines as paragraph breaks and join only the lines inside each paragraph. When false, everything becomes one line.', default: true },
-    joinHyphens: { type: 'boolean', description: 'When a line ends in a letter and a hyphen and the next starts with a lower-case letter, join the word without the hyphen ("exam-\\nple" becomes "example").', default: false },
+    joinHyphens: { type: 'boolean', description: 'When a line ends in a letter and a hyphen and the next starts with a lower-case letter, join the word without the hyphen ("exam-\\nple" becomes "example"). When false such a word keeps its hyphen with no space ("self-service").', default: false },
   },
   run({ input, keepParagraphs, joinHyphens }) {
     const lines = String(input).split(LINE).map((line) => line.trim());
@@ -20,7 +20,11 @@ export const removeLineBreaks: Engine = {
     if (paragraphs[paragraphs.length - 1]!.length === 0) paragraphs.pop();
     const join = (parts: string[]) => parts.reduce((out, line) => {
       if (out === '') return line;
-      if (joinHyphens && /\p{L}-$/u.test(out) && /^\p{Ll}/u.test(line)) return out.slice(0, -1) + line;
+      if (/\p{L}-$/u.test(out) && /^\p{Ll}/u.test(line)) {
+        // A word broken over two lines: joined without the hyphen when asked, else kept as a hyphenated word
+        // ("self-" and "service" is "self-service", never "self- service").
+        return joinHyphens ? out.slice(0, -1) + line : out + line;
+      }
       return `${out} ${line}`;
     }, '');
     const text = keepParagraphs ? paragraphs.map(join).join('\n\n') : join(paragraphs.flat());

@@ -223,6 +223,8 @@ function readColumns(spec: string): { from: number; to: number }[] {
 }
 
 export const textColumns: Engine = {
+  // Columns and trees line up only when lines are not wrapped.
+  display: { pre: true },
   id: 'text-columns',
   params: {
     input: { type: 'text', description: 'The text, one record per line.', required: true },
@@ -415,7 +417,15 @@ export const unicodeNormalize: Engine = {
       data.equalAsTyped = input === compareWith;
       data.equalAfterNormalising = out === compareWith.normalize(form);
     }
-    return { text: out, data };
+    const count = (n: number) => `${n} code point${n === 1 ? '' : 's'}`;
+    const changedNote = out === input
+      ? `Already in ${form}: nothing changed.`
+      : `Changed to ${form}: ${count([...input].length)} became ${count([...out].length)}, though it may look the same.`;
+    const compareNote = compareWith === '' ? ''
+      : data.equalAfterNormalising
+        ? data.equalAsTyped ? ' The two texts are identical.' : ` The two texts differ as typed but match once both are in ${form}.`
+        : ` The two texts differ, even in ${form}.`;
+    return { text: out, data, note: changedNote + compareNote };
   },
 };
 

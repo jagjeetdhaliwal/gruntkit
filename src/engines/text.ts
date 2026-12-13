@@ -1,5 +1,5 @@
 import { ToolError, type Engine } from '../registry.ts';
-import { capitalise, caseWords, graphemeCount } from './text/shared.ts';
+import { capitalise, caseWords, graphemeCount, isProse, titleProse } from './text/shared.ts';
 
 export const textStats: Engine = {
   id: 'text-stats',
@@ -32,18 +32,27 @@ export const textCase: Engine = {
   run({ input, to }) {
     if (to === 'lower') return { text: input.toLowerCase() };
     if (to === 'upper') return { text: input.toUpperCase() };
+    if (to === 'title' && isProse(input)) return { text: titleProse(input) };
+    // A list, one name a line, becomes one identifier a line rather than one long joined identifier.
+    if (/[\r\n]/.test(input.trim())) return { text: input.split(/(\r\n|\r|\n)/).map((line: string, i: number) => (i % 2 === 0 && line.trim() ? identifier(line, to as string) : line)).join('') };
+    return { text: identifier(input, to as string) };
+  },
+};
+
+function identifier(input: string, to: string): string {
+  {
     const parts = caseWords(input);
     const lower = parts.map((word) => word.toLowerCase());
     switch (to as (typeof styles)[number]) {
-      case 'title': return { text: parts.map(capitalise).join(' ') };
-      case 'pascal': return { text: parts.map(capitalise).join('') };
-      case 'camel': return { text: lower.map((word, i) => (i === 0 ? word : capitalise(word))).join('') };
-      case 'snake': return { text: lower.join('_') };
-      case 'kebab': return { text: lower.join('-') };
-      default: return { text: lower.join('_').toUpperCase() };
+      case 'title': return parts.map(capitalise).join(' ');
+      case 'pascal': return parts.map(capitalise).join('');
+      case 'camel': return lower.map((word, i) => (i === 0 ? word : capitalise(word))).join('');
+      case 'snake': return lower.join('_');
+      case 'kebab': return lower.join('-');
+      default: return lower.join('_').toUpperCase();
     }
-  },
-};
+  }
+}
 
 const MAX_DIFF_CELLS = 4_000_000;
 

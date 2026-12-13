@@ -96,7 +96,7 @@ function charsets(password: string) {
 export const passwordStrength: Engine = {
   id: 'password-strength',
   params: {
-    password: { type: 'text', description: 'The password to check. It is checked where the tool runs and is not stored or sent anywhere.', required: true, secret: true },
+    password: { type: 'string', description: 'The password to check. It is checked where the tool runs and is not stored or sent anywhere.', required: true, secret: true },
     checkBreaches: { type: 'boolean', default: false, online: true, description: 'Also look it up in Have I Been Pwned’s Pwned Passwords, with k-anonymity: only the first 5 characters of the password’s SHA-1 are sent, and the match is made where the tool runs. Off by default, as it needs the network.' },
   },
   async run({ password, checkBreaches }, platform) {

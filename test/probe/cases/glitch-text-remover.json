@@ -9,7 +9,7 @@
    "kind": "normal",
    "title": "zalgo text",
    "args": {
-    "input": "Z\u0334\u0321a\u0335l\u0336g\u0337o\u0338\u0301\u0302\u0316"
+    "input": "Z̴̡a̵l̶g̷ó̸̖̂"
    },
    "expect": {
     "text": "Zalgo",
@@ -24,10 +24,10 @@
    "kind": "normal",
    "title": "precomposed accents stay",
    "args": {
-    "input": "caf\u00e9 na\u00efve"
+    "input": "café naïve"
    },
    "expect": {
-    "text": "caf\u00e9 na\u00efve",
+    "text": "café naïve",
     "data": {
      "removed": 0
     }
@@ -39,25 +39,26 @@
    "kind": "normal",
    "title": "an accent typed as e + combining acute is a combining mark and goes",
    "args": {
-    "input": "cafe\u0301"
+    "input": "café"
    },
    "expect": {
-    "text": "cafe",
+    "text": "café",
     "data": {
-     "removed": 1
+     "removed": 0,
+     "accentsKept": 1
     }
    },
-   "source": "tool description: deletes combining marks"
+   "source": "tool description: deletes combining marks Changed after the by-hand review (2026-12-13): a real accent stored as letter + mark is kept, composed."
   },
   {
    "id": "e-keycap",
    "kind": "edge",
-   "title": "keycap emoji 1\ufe0f\u20e3 should survive (U+20E3 is part of the emoji, not glitch)",
+   "title": "keycap emoji 1️⃣ should survive (U+20E3 is part of the emoji, not glitch)",
    "args": {
-    "input": "press 1\ufe0f\u20e3"
+    "input": "press 1️⃣"
    },
    "expect": {
-    "text": "press 1\ufe0f\u20e3"
+    "text": "press 1️⃣"
    },
    "source": "UTS #51 emoji keycap sequence"
   },
@@ -66,10 +67,10 @@
    "kind": "edge",
    "title": "Hebrew points and Devanagari signs are kept",
    "args": {
-    "input": "\u05e9\u05b8\u05dc\u05d5\u05b9\u05dd \u0928\u092e\u0938\u094d\u0924\u0947"
+    "input": "שָלוֹם नमस्ते"
    },
    "expect": {
-    "text": "\u05e9\u05b8\u05dc\u05d5\u05b9\u05dd \u0928\u092e\u0938\u094d\u0924\u0947"
+    "text": "שָלוֹם नमस्ते"
    },
    "source": "these marks are spelling, not glitch"
   },
@@ -78,10 +79,10 @@
    "kind": "edge",
    "title": "CRLF, NBSP and BOM untouched",
    "args": {
-    "input": "\ufeffa\u0300\r\nb\u00a0c"
+    "input": "﻿à\r\nb c"
    },
    "expect": {
-    "text": "\ufeffa\r\nb\u00a0c"
+    "text": "﻿a\r\nb c"
    },
    "source": "hand"
   },
@@ -90,7 +91,7 @@
    "kind": "edge",
    "title": "only marks",
    "args": {
-    "input": "\u0300\u0301\u0302"
+    "input": "̀́̂"
    },
    "expect": {
     "text": "",
@@ -115,7 +116,7 @@
    "title": "1 MB of zalgo",
    "args": {
     "input": {
-     "repeat": "a\u0300\u0301\u0316\u0334",
+     "repeat": "à̴̖́",
      "times": 200000
     }
    },
@@ -126,7 +127,7 @@
    "kind": "breaking",
    "title": "a lone surrogate",
    "args": {
-    "input": "a\ud800\u0300"
+    "input": "a\ud800̀"
    },
    "outcome": "either"
   }

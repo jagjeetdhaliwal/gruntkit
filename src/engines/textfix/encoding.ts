@@ -48,6 +48,14 @@ export const encodingConvert: Engine = {
   run({ input, from, bom, lineEndings }) {
     const file = input as FileData;
     const detected = from === 'auto' ? detectEncoding(file.bytes) : { encoding: from as string, reason: 'chosen' };
+    // Pictures, archives and programs are not text: NUL and other control bytes give them away, except in UTF-16.
+    if (!/^utf-16/i.test(detected.encoding)) {
+      const head = file.bytes.subarray(0, 8192);
+      const control = head.filter((b) => b < 9 || (b > 13 && b < 32 && b !== 27)).length;
+      if (head.includes(0) || control > head.length / 20) {
+        throw new ToolError(`${file.name} does not look like a text file: it holds bytes that text never contains (a picture, an archive or a program, say). Choose a text file such as CSV, TXT or SRT.`);
+      }
+    }
     let text = decodeAs(file.bytes, detected.encoding);
     const replaced = (text.match(/�/g) ?? []).length;
     const ending = LINE_ENDINGS[lineEndings as keyof typeof LINE_ENDINGS];
