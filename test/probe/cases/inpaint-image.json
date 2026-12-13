@@ -1,0 +1,352 @@
+{
+ "tool": "inpaint-image",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "LaMa checked by properties: the filled count from the grow rule, untouched pixels unchanged, and a hole in a flat colour filled with that colour.",
+ "cases": [
+  {
+   "id": "n-region",
+   "kind": "normal",
+   "title": "the space shuttle region: 34 x 92 pixels filled; a pixel far away unchanged",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "regions": "120,0,30,90",
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "filledPixels": 3128
+    },
+    "files": {
+     "type": "image/png",
+     "image": {
+      "width": 160,
+      "height": 160
+     },
+     "pixels": [
+      {
+       "x": 10,
+       "y": 150,
+       "rgba": [
+        98,
+        14,
+        3,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 60,
+       "y": 100,
+       "rgba": [
+        231,
+        108,
+        66,
+        255
+       ],
+       "tolerance": 3
+      }
+     ]
+    }
+   },
+   "source": "30 x 90 grown by 2 px each side (max(2, round(160/250))) = 34 x 92 = 3128; untouched pixels compared with the source decoded by Pillow",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-flat-object",
+   "kind": "normal",
+   "title": "a red square on flat blue is removed: the hole is filled with blue",
+   "args": {
+    "input": {
+     "file": {
+      "name": "scene.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAnUlEQVR4nO3ZsQmEYBAF4XGwGCPLuOgquDqNrMDYiqxB/EEG7osfuwsv3Gn5HZRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJ3Dxq0Ll/b+XXzzZkb74BiZM4iZM4iZM4iZM4iZM4iZM4iZO46f8nfpnESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzE+fYBT11W9QYVVldxwwAAAABJRU5ErkJggg=="
+     }
+    },
+    "regions": "24,24,16,16"
+   },
+   "expect": {
+    "files": {
+     "type": "image/png",
+     "pixels": [
+      {
+       "x": 32,
+       "y": 32,
+       "rgba": [
+        40,
+        90,
+        200,
+        255
+       ],
+       "tolerance": 25
+      },
+      {
+       "x": 25,
+       "y": 38,
+       "rgba": [
+        40,
+        90,
+        200,
+        255
+       ],
+       "tolerance": 25
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        40,
+        90,
+        200,
+        255
+       ],
+       "tolerance": 0
+      }
+     ]
+    }
+   },
+   "source": "the only sensible fill for a hole in a flat colour is that colour",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-mask",
+   "kind": "normal",
+   "title": "the same square marked with a mask picture",
+   "args": {
+    "input": {
+     "file": {
+      "name": "scene.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAnUlEQVR4nO3ZsQmEYBAF4XGwGCPLuOgquDqNrMDYiqxB/EEG7osfuwsv3Gn5HZRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJ3Dxq0Ll/b+XXzzZkb74BiZM4iZM4iZM4iZM4iZM4iZM4iZO46f8nfpnESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzE+fYBT11W9QYVVldxwwAAAABJRU5ErkJggg=="
+     }
+    },
+    "mask": {
+     "file": {
+      "name": "m.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAUElEQVR4nO3OgQmEQAADwZj+e76vQREk/EwB2SQAAAAA/KPrraFzzr3w9U66GdeMa8Y145pxzbhmXDOuGdeMa8Y145pxzbh+fQAAAAAA8sAPwPwDIGCRezgAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 32,
+       "y": 32,
+       "rgba": [
+        40,
+        90,
+        200,
+        255
+       ],
+       "tolerance": 25
+      }
+     ]
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-percent",
+   "kind": "edge",
+   "title": "a region in percent",
+   "args": {
+    "input": {
+     "file": {
+      "name": "scene.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAnUlEQVR4nO3ZsQmEYBAF4XGwGCPLuOgquDqNrMDYiqxB/EEG7osfuwsv3Gn5HZRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJ3Dxq0Ll/b+XXzzZkb74BiZM4iZM4iZM4iZM4iZM4iZM4iZO46f8nfpnESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzE+fYBT11W9QYVVldxwwAAAABJRU5ErkJggg=="
+     }
+    },
+    "regions": "37.5%,37.5%,25%,25%"
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 32,
+       "y": 32,
+       "rgba": [
+        40,
+        90,
+        200,
+        255
+       ],
+       "tolerance": 25
+      }
+     ]
+    }
+   },
+   "source": "37.5% of 64 = 24, 25% = 16",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-small-mask",
+   "kind": "edge",
+   "title": "a mask of another size is scaled to the photo",
+   "args": {
+    "input": {
+     "file": {
+      "name": "scene.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAnUlEQVR4nO3ZsQmEYBAF4XGwGCPLuOgquDqNrMDYiqxB/EEG7osfuwsv3Gn5HZRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJ3Dxq0Ll/b+XXzzZkb74BiZM4iZM4iZM4iZM4iZM4iZM4iZO46f8nfpnESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzE+fYBT11W9QYVVldxwwAAAABJRU5ErkJggg=="
+     }
+    },
+    "mask": {
+     "file": {
+      "name": "m.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAI0lEQVR4nGNgGAWEASOm0P///xHSjOgKmIgwlM4aRgEDEQAAkFEDCCHc8ZoAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 32,
+       "y": 32,
+       "rgba": [
+        40,
+        90,
+        200,
+        255
+       ],
+       "tolerance": 25
+      }
+     ]
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-jpeg",
+   "kind": "edge",
+   "title": "a JPEG photo stays JPEG; far pixels barely change",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "regions": "0,0,20,20"
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "image": {
+      "width": 160,
+      "height": 160
+     },
+     "pixels": [
+      {
+       "x": 100,
+       "y": 120,
+       "rgba": [
+        10,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 10
+      }
+     ]
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "nothing marked",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    }
+   },
+   "expect": {
+    "error": "Mark what to remove"
+   }
+  },
+  {
+   "id": "b-everything",
+   "kind": "breaking",
+   "title": "the whole picture marked",
+   "args": {
+    "input": {
+     "file": {
+      "name": "scene.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAnUlEQVR4nO3ZsQmEYBAF4XGwGCPLuOgquDqNrMDYiqxB/EEG7osfuwsv3Gn5HZRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJ3Dxq0Ll/b+XXzzZkb74BiZM4iZM4iZM4iZM4iZM4iZM4iZO46f8nfpnESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzE+fYBT11W9QYVVldxwwAAAABJRU5ErkJggg=="
+     }
+    },
+    "regions": "0,0,64,64"
+   },
+   "expect": {
+    "error": "whole picture"
+   }
+  },
+  {
+   "id": "b-empty-mask",
+   "kind": "breaking",
+   "title": "an all-black mask",
+   "args": {
+    "input": {
+     "file": {
+      "name": "scene.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAnUlEQVR4nO3ZsQmEYBAF4XGwGCPLuOgquDqNrMDYiqxB/EEG7osfuwsv3Gn5HZRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJ3Dxq0Ll/b+XXzzZkb74BiZM4iZM4iZM4iZM4iZM4iZM4iZO46f8nfpnESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzE+fYBT11W9QYVVldxwwAAAABJRU5ErkJggg=="
+     }
+    },
+    "mask": {
+     "file": {
+      "name": "m.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAIklEQVR4nO3BAQ0AAADCoPdPbQ8HFAAAAAAAAAAAAAAA8G4wQAABiwCo9wAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "error": "marks nothing"
+   }
+  },
+  {
+   "id": "b-bad-region",
+   "kind": "breaking",
+   "title": "region \"a,b,c,d\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "scene.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAnUlEQVR4nO3ZsQmEYBAF4XGwGCPLuOgquDqNrMDYiqxB/EEG7osfuwsv3Gn5HZRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJ3Dxq0Ll/b+XXzzZkb74BiZM4iZM4iZM4iZM4iZM4iZM4iZO46f8nfpnESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzE+fYBT11W9QYVVldxwwAAAABJRU5ErkJggg=="
+     }
+    },
+    "regions": "a,b,c,d"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-region-outside",
+   "kind": "breaking",
+   "title": "a region wholly outside the picture",
+   "args": {
+    "input": {
+     "file": {
+      "name": "scene.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAnUlEQVR4nO3ZsQmEYBAF4XGwGCPLuOgquDqNrMDYiqxB/EEG7osfuwsv3Gn5HZRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJnMRJ3Dxq0Ll/b+XXzzZkb74BiZM4iZM4iZM4iZM4iZM4iZM4iZO46f8nfpnESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzE+fYBT11W9QYVVldxwwAAAABJRU5ErkJggg=="
+     }
+    },
+    "regions": "100,100,10,10"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a PNG header claiming 100000 x 100000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+     }
+    },
+    "regions": "0,0,1,1"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

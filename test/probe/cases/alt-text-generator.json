@@ -1,0 +1,156 @@
+{
+ "tool": "alt-text-generator",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Florence-2 checked by properties (key words), since the wording is the model's. Each run takes 60-120 s on this laptop without WebGPU, so only two model runs are included; \"detailed\" took 122 s here (over the 120 s limit) and is left out.",
+ "cases": [
+  {
+   "id": "n-portrait",
+   "kind": "normal",
+   "title": "the astronaut portrait",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    }
+   },
+   "expect": {
+    "matches": "^A .*\\b(woman|astronaut|man|person)\\b.*\\.$",
+    "data": {
+     "detail": "short"
+    }
+   },
+   "source": "the fixture is the NASA portrait of an astronaut in an orange suit; two runs gave the same sentence",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-red-circle",
+   "kind": "normal",
+   "title": "a red disc on white is described as red and round",
+   "args": {
+    "input": {
+     "file": {
+      "name": "disc.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAIAAAAErfB6AAAC0klEQVR4nO3c0Y0bMRAE0V3BmTD/kByLnIKNM9k9xarv+1jOw1CCcNL7/X4f4/ZJP4DtTWB4AsMTGJ7A8ASGJzA8geEJDE9geALDExiewPAEhicwPIHhCQxPYHgCwxMYnsDwBIYnMDyB4QkMT2B4AsMTGJ7A8H493H6/79//8YJ+y/IlfX30n0Qv8SYA/0dXnvRg4K2uGOmRwIdpRzMPAw7SDmUeA1xCO455AHAh7SDm9g86ynWf+ifs3eDywU1Z5dINHqf7tD5zI3DnpIY+edcVXTig6dd10QZjdJ+ms7QA90wEdqIK4JJZIM+VB26YAvh0n8vPjz9jfoMNC3zD+sZPGgO+Rzd73gzwbbrBU/saDC8AfOf6ps5+Gvhm3cgEvKLhHQV2fc/PwQ2Gdw7Y9Y1Mww2GdwjY9U3NxA2GdwLY9Q1Oxg2GJzC87cDez9n5uMHwBIa3F9j7OT4lNxiewPAEhicwvI3AvsNqmJUbDE9geALDExiewPAEhicwPIHhCQxPYHgCwxMYnsDwBIb3ueEXV/vbNys3GJ7A8ASGJzC8vcC+z4pPyQ2GJzC87cDe0tn5uMHwBIZ3AthbOjgZNxjeIWCXODUTNxjeOWCXODINNxjeUWCX+Pwc3GB4p4Fd4nX2P5kCG3yz8Tp+dq9oeBngO5d4JU4d2+DbjFfovMkr+h7jlTupr8HwwsA3LPGKnjG/wWzjlT5dHrhhCuBzVQCXzAJ5ohbgnonAzvJ+ax6F8TO1q2yeRRtcO6PRT94I3Dmpoc/ceEWPu65X8QxLN3jE7EY8YfsGN6/ymjC6McBVzGvO0IYBx5nXtHGNBI4wr5mDGgx8RnoNnw8BeIf0oowFBfwT7wWdAxnYBnzQYT9MYHgCwxMYnsDwBIYnMDyB4QkMT2B4AsMTGJ7A8ASGJzA8geEJDE9geALDExiewPAEhicwPIHhCQxPYHgCwxP4YfcHdNLt81gl4OYAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "matches": "\\b[Rr]ed\\b"
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-grey",
+   "kind": "normal",
+   "title": "the black-and-white portrait",
+   "args": {
+    "input": {
+     "fixture": "portrait-grey"
+    }
+   },
+   "expect": {
+    "matches": "\\b(woman|astronaut|man|person|people)\\b"
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "an 8 x 8 picture still gets a sentence",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGNkYDjBgA0wYRUdtBIAoPAA2DNQFIEAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "ok",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-transparent",
+   "kind": "edge",
+   "title": "a fully transparent PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAJ0lEQVR4nO3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAIDODUBAAAENBzWNAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-strip",
+   "kind": "edge",
+   "title": "a 400 x 20 strip",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAZAAAAAUCAIAAAAsi/zhAAAAYUlEQVR4nO3UQQ0AIBDAMMC/sJOFBX5kSatgr+2ZBZBwfgcAvDIsIMOwgAzDAjIMC8gwLCDDsIAMwwIyDAvIMCwgw7CADMMCMgwLyDAsIMOwgAzDAjIMC8gwLCDDsIBVcQFUUgG4mevgsgAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "outcome": "ok",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a text file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.png",
+      "base64": ""
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-detail",
+   "kind": "breaking",
+   "title": "detail \"novel\"",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "detail": "novel"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a PNG header claiming 100000 x 100000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

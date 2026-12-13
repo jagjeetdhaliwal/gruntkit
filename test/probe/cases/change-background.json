@@ -1,0 +1,261 @@
+{
+ "tool": "change-background",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "MODNet output checked by properties: alpha 0 on the wall and 255 on the face, colours of the backdrop; two runs gave identical bytes.",
+ "cases": [
+  {
+   "id": "n-colour",
+   "kind": "normal",
+   "title": "a blue backdrop: the corner is blue, the face kept",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "background": "#3366ff"
+   },
+   "expect": {
+    "files": {
+     "type": "image/png",
+     "image": {
+      "width": 160,
+      "height": 160
+     },
+     "pixels": [
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        51,
+        102,
+        255,
+        255
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 80,
+       "y": 45,
+       "rgba": [
+        168,
+        143,
+        112,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    },
+    "data": {
+     "background": "#3366ff"
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-transparent",
+   "kind": "normal",
+   "title": "cut out: clear where the wall is, opaque on the face",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "background": "transparent"
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 10
+      },
+      {
+       "x": 150,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 10
+      },
+      {
+       "x": 80,
+       "y": 45,
+       "rgba": [
+        168,
+        143,
+        112,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    },
+    "data": {
+     "background": "transparent"
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "n-picture",
+   "kind": "normal",
+   "title": "a green picture behind the person",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "backgroundImage": {
+     "file": {
+      "name": "green.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAQ0lEQVR4nO3QQQ0AMAzDwC78gRXW3iHgfmwCJ/nNzkm5YUeYK6BVCWOFozphrHBUJ4wVjuqEscJRnTBWOKoTxjpb/QHKpgEEfsJRXwAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        0,
+        200,
+        0,
+        255
+       ],
+       "tolerance": 8
+      },
+      {
+       "x": 80,
+       "y": 45,
+       "rgba": [
+        168,
+        143,
+        112,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    },
+    "data": {
+     "background": "green.png"
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-jpeg-transparent",
+   "kind": "edge",
+   "title": "transparent as JPEG: the background becomes white",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "background": "transparent",
+    "format": "jpeg"
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "pixels": [
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 10
+      }
+     ]
+    }
+   },
+   "timeoutMs": 120000
+  },
+  {
+   "id": "e-no-person",
+   "kind": "edge",
+   "title": "a flat picture with nobody in it",
+   "args": {
+    "input": {
+     "file": {
+      "name": "flat.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAaElEQVR4nNXOQREAIAzAsFKZaEIYshCxB9coyNrnUiZxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEidxEufvwNQDtfMCDjlMFT0AAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "background \"nope\"",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "background": "nope"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-feather",
+   "kind": "breaking",
+   "title": "feather -1",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "feather": -1
+   },
+   "expect": {
+    "error": "feather"
+   }
+  },
+  {
+   "id": "b-bad-picture",
+   "kind": "breaking",
+   "title": "the background picture is not an image",
+   "args": {
+    "input": {
+     "fixture": "portrait"
+    },
+    "backgroundImage": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a PNG header claiming 100000 x 100000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}
