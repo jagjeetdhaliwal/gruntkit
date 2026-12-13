@@ -1,0 +1,194 @@
+{
+ "tool": "inflation-by-country",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values are computed from the tool's bundled World Bank data (checked against well-known published US figures; not re-fetched, no network). Open (fuzz F0256/F0257 and b-big-amount): an amount of 1e21 or more prints as \"1e+21.undefined\".",
+ "cases": [
+  {
+   "id": "n-us",
+   "kind": "normal",
+   "title": "100 dollars of 2020 in 2023",
+   "args": {
+    "country": "United States",
+    "amount": 100,
+    "fromYear": 2020,
+    "toYear": 2023,
+    "showYears": true
+   },
+   "expect": {
+    "data": {
+     "iso3": "USA",
+     "result": 117.73,
+     "factor": 1.177312,
+     "averagePercent": 5.59
+    },
+    "contains": [
+     "2021      +4.70%",
+     "2022      +8.00%",
+     "2023      +4.12%"
+    ]
+   },
+   "source": "python fractions over the World Bank FP.CPI.TOTL.ZG yearly rates (US 2021 4.70%, 2022 8.00%, 2023 4.12%, 2024 2.95% are the well-known published values; not re-fetched, no network); product of (1 + rate) for each year after the earlier year"
+  },
+  {
+   "id": "n-india-back",
+   "kind": "normal",
+   "title": "100 rupees of 2023 in 2020 (backwards)",
+   "args": {
+    "country": "IND",
+    "fromYear": 2023,
+    "toYear": 2020
+   },
+   "expect": {
+    "data": {
+     "iso3": "IND",
+     "result": 84.38,
+     "factor": 0.843804,
+     "averagePercent": 5.82
+    }
+   },
+   "source": "python fractions over the World Bank FP.CPI.TOTL.ZG yearly rates (US 2021 4.70%, 2022 8.00%, 2023 4.12%, 2024 2.95% are the well-known published values; not re-fetched, no network); product of (1 + rate) for each year after the earlier year"
+  },
+  {
+   "id": "n-uk-code",
+   "kind": "normal",
+   "title": "1,000 pounds of 1990 in 2020 by ISO2 code",
+   "args": {
+    "country": "GB",
+    "amount": 1000,
+    "fromYear": 1990,
+    "toYear": 2020
+   },
+   "expect": {
+    "data": {
+     "iso3": "GBR",
+     "result": 1977.3,
+     "factor": 1.977297,
+     "averagePercent": 2.3
+    }
+   },
+   "source": "python fractions over the World Bank FP.CPI.TOTL.ZG yearly rates (US 2021 4.70%, 2022 8.00%, 2023 4.12%, 2024 2.95% are the well-known published values; not re-fetched, no network); product of (1 + rate) for each year after the earlier year"
+  },
+  {
+   "id": "e-same-year",
+   "kind": "edge",
+   "title": "the same year",
+   "args": {
+    "country": "Japan",
+    "fromYear": 2010,
+    "toYear": 2010
+   },
+   "expect": {
+    "data": {
+     "result": 100,
+     "factor": 1
+    },
+    "contains": [
+     "nothing changes"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-alias",
+   "kind": "edge",
+   "title": "\"uk\" and the latest year",
+   "args": {
+    "country": "uk",
+    "fromYear": 2015
+   },
+   "expect": {
+    "data": {
+     "iso3": "GBR",
+     "toYear": 2025,
+     "result": 138.01,
+     "factor": 1.380116,
+     "averagePercent": 3.27
+    }
+   },
+   "source": "python fractions over the World Bank FP.CPI.TOTL.ZG yearly rates (US 2021 4.70%, 2022 8.00%, 2023 4.12%, 2024 2.95% are the well-known published values; not re-fetched, no network); product of (1 + rate) for each year after the earlier year"
+  },
+  {
+   "id": "e-first-year",
+   "kind": "edge",
+   "title": "the year before the first figure (1959 for the US)",
+   "args": {
+    "country": "USA",
+    "fromYear": 1959,
+    "toYear": 1961
+   },
+   "expect": {
+    "data": {
+     "result": 102.54,
+     "factor": 1.025443,
+     "averagePercent": 1.26
+    }
+   },
+   "source": "python fractions over the World Bank FP.CPI.TOTL.ZG yearly rates (US 2021 4.70%, 2022 8.00%, 2023 4.12%, 2024 2.95% are the well-known published values; not re-fetched, no network); product of (1 + rate) for each year after the earlier year"
+  },
+  {
+   "id": "e-hyper",
+   "kind": "edge",
+   "title": "Venezuela, high inflation: no overflow",
+   "args": {
+    "country": "Venezuela",
+    "amount": 1,
+    "fromYear": 2009,
+    "toYear": 2016
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*(Infinity|NaN|undefined))"
+   },
+   "source": "property"
+  },
+  {
+   "id": "b-too-early",
+   "kind": "breaking",
+   "title": "1900",
+   "args": {
+    "country": "USA",
+    "fromYear": 1900
+   },
+   "expect": {
+    "error": "outside that"
+   }
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "Atlantis",
+   "args": {
+    "country": "Atlantis"
+   },
+   "expect": {
+    "error": "is not a country"
+   }
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "a fractional year",
+   "args": {
+    "country": "USA",
+    "fromYear": 2000.5
+   },
+   "expect": {
+    "error": "whole year"
+   }
+  },
+  {
+   "id": "b-big-amount",
+   "kind": "breaking",
+   "title": "an amount of 1e21 prints without \"undefined\"",
+   "args": {
+    "country": "USA",
+    "amount": 1e+21,
+    "fromYear": 2020,
+    "toYear": 2023
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*(Infinity|NaN|undefined))"
+   }
+  }
+ ]
+}

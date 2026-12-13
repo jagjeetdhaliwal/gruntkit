@@ -1,0 +1,178 @@
+{
+ "tool": "currency-chart",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Offline: each case passes its own series. Cosmetic: a series given without \"group\" is called \"daily points\" even when the dates are a month apart (the group defaults to day).",
+ "cases": [
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "USD to GBP over three points",
+   "args": {
+    "from": "USD",
+    "to": "GBP",
+    "rates": "{\"base\": \"EUR\", \"dates\": [\"2026-01-01\", \"2026-02-01\", \"2026-03-01\"], \"rates\": {\"USD\": [1.1, 1.12, 1.08], \"GBP\": [0.85, 0.86, 0.84]}}"
+   },
+   "expect": {
+    "data": {
+     "points": 3,
+     "first": "2026-01-01",
+     "last": "2026-03-01",
+     "changePercent": 0.65,
+     "high": {
+      "date": "2026-03-01"
+     },
+     "low": {
+      "date": "2026-02-01"
+     }
+    },
+    "contains": [
+     "Start: 1 USD = 0.772727 GBP on 2026-01-01",
+     "End:   1 USD = 0.777778 GBP on 2026-03-01",
+     "Low:   0.767857 on 2026-02-01"
+    ]
+   },
+   "source": "python fractions: 0.85/1.1, 0.86/1.12, 0.84/1.08"
+  },
+  {
+   "id": "n-nulls",
+   "kind": "normal",
+   "title": "EUR to USD monthly with a missing month",
+   "args": {
+    "from": "EUR",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"group\": \"month\", \"dates\": [\"2025-01-01\", \"2025-02-01\", \"2025-03-01\", \"2025-04-01\"], \"rates\": {\"USD\": [1.04, null, 1.08, 1.1]}}"
+   },
+   "expect": {
+    "data": {
+     "points": 3,
+     "start": 1.04,
+     "end": 1.1,
+     "changePercent": 5.77
+    },
+    "contains": [
+     "3 monthly points"
+    ]
+   },
+   "source": "by hand: the null month is left out"
+  },
+  {
+   "id": "n-inverse",
+   "kind": "normal",
+   "title": "INR to USD from a USD-based series",
+   "args": {
+    "from": "INR",
+    "to": "USD",
+    "rates": "{\"base\": \"USD\", \"group\": \"week\", \"dates\": [\"2026-01-05\", \"2026-01-12\"], \"rates\": {\"INR\": [90.1, 89.5]}}"
+   },
+   "expect": {
+    "data": {
+     "changePercent": 0.67
+    },
+    "contains": [
+     "weekly"
+    ]
+   },
+   "source": "python: (1/89.5)/(1/90.1) - 1"
+  },
+  {
+   "id": "e-flat",
+   "kind": "edge",
+   "title": "a flat series",
+   "args": {
+    "from": "EUR",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"dates\": [\"2026-01-01\", \"2026-01-02\"], \"rates\": {\"USD\": [1.1, 1.1]}}"
+   },
+   "expect": {
+    "data": {
+     "changePercent": 0
+    },
+    "contains": [
+     "Change: 0.00%"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-lower",
+   "kind": "edge",
+   "title": "lower-case codes",
+   "args": {
+    "from": "eur",
+    "to": "usd",
+    "rates": "{\"base\": \"eur\", \"dates\": [\"2026-01-01\", \"2026-01-02\"], \"rates\": {\"usd\": [1.0, 1.25]}}"
+   },
+   "expect": {
+    "data": {
+     "changePercent": 25
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-same",
+   "kind": "breaking",
+   "title": "the same currency twice",
+   "args": {
+    "from": "USD",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"dates\": [\"2026-01-01\", \"2026-02-01\", \"2026-03-01\"], \"rates\": {\"USD\": [1.1, 1.12, 1.08], \"GBP\": [0.85, 0.86, 0.84]}}"
+   },
+   "expect": {
+    "error": "two different currencies"
+   }
+  },
+  {
+   "id": "b-order",
+   "kind": "breaking",
+   "title": "dates out of order",
+   "args": {
+    "from": "EUR",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"dates\": [\"2026-02-01\", \"2026-01-01\"], \"rates\": {\"USD\": [1.1, 1.2]}}"
+   },
+   "expect": {
+    "error": "in order"
+   }
+  },
+  {
+   "id": "b-one-point",
+   "kind": "breaking",
+   "title": "only one usable point",
+   "args": {
+    "from": "EUR",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"dates\": [\"2026-01-01\", \"2026-01-02\"], \"rates\": {\"USD\": [1.1, null]}}"
+   },
+   "expect": {
+    "error": "fewer than two"
+   }
+  },
+  {
+   "id": "b-length",
+   "kind": "breaking",
+   "title": "a list shorter than the dates",
+   "args": {
+    "from": "EUR",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"dates\": [\"2026-01-01\", \"2026-01-02\"], \"rates\": {\"USD\": [1.1]}}"
+   },
+   "expect": {
+    "error": "one for each date"
+   }
+  },
+  {
+   "id": "b-offline",
+   "kind": "breaking",
+   "title": "no series and no network",
+   "args": {
+    "from": "USD",
+    "to": "EUR"
+   },
+   "expect": {
+    "error": "Could not get exchange rates"
+   }
+  }
+ ]
+}

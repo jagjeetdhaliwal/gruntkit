@@ -1,0 +1,177 @@
+{
+ "tool": "unit-price",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-two",
+   "kind": "normal",
+   "title": "large box against small",
+   "args": {
+    "input": "Large box, 4.99, 750\nSmall, 2.49, 350"
+   },
+   "expect": {
+    "data": {
+     "cheapest": [
+      "Large box"
+     ]
+    },
+    "contains": [
+     "Large box: 0.00665333333333 per unit",
+     "Small: 0.00711428571429 per unit"
+    ]
+   },
+   "source": "python fractions, 12 significant digits"
+  },
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "three packs, the middle one cheapest",
+   "args": {
+    "input": "A, 3.00, 12\nB, 5.00, 24\nC, 9.60, 40"
+   },
+   "expect": {
+    "data": {
+     "cheapest": [
+      "B"
+     ]
+    },
+    "contains": [
+     "A: 0.25 per unit",
+     "B: 0.208333333333 per unit",
+     "C: 0.24 per unit"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-no-names",
+   "kind": "normal",
+   "title": "lines without names",
+   "args": {
+    "input": "1.20, 6\n2.00, 12"
+   },
+   "expect": {
+    "data": {
+     "cheapest": [
+      "item 2"
+     ]
+    },
+    "contains": [
+     "item 1: 0.2 per unit",
+     "item 2: 0.166666666667 per unit"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-tie",
+   "kind": "edge",
+   "title": "a tie, including a float tie (0.3/3 vs 0.1/1)",
+   "args": {
+    "input": "X, 0.3, 3\nY, 0.1, 1"
+   },
+   "expect": {
+    "data": {
+     "cheapest": [
+      "X",
+      "Y"
+     ]
+    }
+   },
+   "source": "by hand: both 0.1 a unit"
+  },
+  {
+   "id": "e-free",
+   "kind": "edge",
+   "title": "a free item",
+   "args": {
+    "input": "Free, 0, 5\nPaid, 1, 5"
+   },
+   "expect": {
+    "data": {
+     "cheapest": [
+      "Free"
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-tabs-crlf",
+   "kind": "edge",
+   "title": "tab separated with CRLF and blank lines",
+   "args": {
+    "input": "A\t2\t4\r\n\r\nB\t3\t5\r\n"
+   },
+   "expect": {
+    "data": {
+     "cheapest": [
+      "A"
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode names",
+   "args": {
+    "input": "Café crème, 3.5, 7\n牛奶, 2, 5"
+   },
+   "expect": {
+    "data": {
+     "cheapest": [
+      "牛奶"
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-zero-qty",
+   "kind": "breaking",
+   "title": "quantity 0",
+   "args": {
+    "input": "A, 2, 0"
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-bad-line",
+   "kind": "breaking",
+   "title": "four fields",
+   "args": {
+    "input": "A, 2, 3, 4"
+   },
+   "expect": {
+    "error": "must be \"name, price, quantity\""
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "only blank lines",
+   "args": {
+    "input": "\n\n"
+   },
+   "expect": {
+    "error": "at least one line"
+   }
+  },
+  {
+   "id": "b-text-price",
+   "kind": "breaking",
+   "title": "a price with a currency sign",
+   "args": {
+    "input": "A, $2, 3"
+   },
+   "expect": {
+    "error": "not a valid"
+   }
+  }
+ ]
+}

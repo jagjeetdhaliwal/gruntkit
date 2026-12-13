@@ -1,0 +1,187 @@
+{
+ "tool": "investment-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-monthly",
+   "kind": "normal",
+   "title": "1,000 plus 100 a month at 6% for 2 years",
+   "args": {
+    "initialAmount": 1000,
+    "contribution": 100,
+    "annualReturnPercent": 6,
+    "years": 2
+   },
+   "expect": {
+    "data": {
+     "finalValue": 3670.36,
+     "totalContributions": 3400,
+     "totalGrowth": 270.36,
+     "byYear": [
+      {
+       "year": 1,
+       "contributions": 1200,
+       "growth": 95.23,
+       "balance": 2295.23
+      },
+      {
+       "year": 2,
+       "contributions": 1200,
+       "growth": 175.12,
+       "balance": 3670.36
+      }
+     ]
+    }
+   },
+   "source": "python decimal month by month at rate/12 (balance kept unrounded, as the tool states), contributions in whole cents; numpy_financial.fv cross-check where the contribution is level"
+  },
+  {
+   "id": "n-start-30y",
+   "kind": "normal",
+   "title": "500 at the start of each month for 30 years at 7%",
+   "args": {
+    "contribution": 500,
+    "contributionTiming": "start",
+    "annualReturnPercent": 7,
+    "years": 30
+   },
+   "expect": {
+    "data": {
+     "finalValue": 613543.75,
+     "totalContributions": 180000,
+     "totalGrowth": 433543.75
+    }
+   },
+   "source": "python decimal month by month at rate/12 (balance kept unrounded, as the tool states), contributions in whole cents; numpy_financial.fv cross-check where the contribution is level"
+  },
+  {
+   "id": "n-yearly-increase",
+   "kind": "normal",
+   "title": "6,000 a year rising 3% a year, 10 years at 8%",
+   "args": {
+    "initialAmount": 10000,
+    "contribution": 6000,
+    "contributionFrequency": "yearly",
+    "annualReturnPercent": 8,
+    "years": 10,
+    "contributionIncreasePercent": 3
+   },
+   "expect": {
+    "data": {
+     "finalValue": 121335.85,
+     "totalContributions": 78783.26,
+     "totalGrowth": 42552.59
+    }
+   },
+   "source": "python decimal month by month at rate/12 (balance kept unrounded, as the tool states), contributions in whole cents; numpy_financial.fv cross-check where the contribution is level"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "0% return",
+   "args": {
+    "initialAmount": 100,
+    "contribution": 10,
+    "annualReturnPercent": 0,
+    "years": 1
+   },
+   "expect": {
+    "data": {
+     "finalValue": 220,
+     "totalGrowth": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "a -20% return for 3 years, no contributions",
+   "args": {
+    "initialAmount": 50000,
+    "annualReturnPercent": -20,
+    "years": 3
+   },
+   "expect": {
+    "data": {
+     "finalValue": 27302.19,
+     "totalGrowth": -22697.81
+    }
+   },
+   "source": "python decimal month by month at rate/12 (balance kept unrounded, as the tool states), contributions in whole cents; numpy_financial.fv cross-check where the contribution is level"
+  },
+  {
+   "id": "e-100y",
+   "kind": "edge",
+   "title": "1 for 100 years at 10%",
+   "args": {
+    "initialAmount": 1,
+    "annualReturnPercent": 10,
+    "years": 100
+   },
+   "expect": {
+    "data": {
+     "finalValue": 21132.41
+    }
+   },
+   "source": "python decimal month by month at rate/12 (balance kept unrounded, as the tool states), contributions in whole cents; numpy_financial.fv cross-check where the contribution is level"
+  },
+  {
+   "id": "e-yearly-start",
+   "kind": "edge",
+   "title": "one yearly contribution at the start",
+   "args": {
+    "contribution": 100,
+    "contributionFrequency": "yearly",
+    "contributionTiming": "start",
+    "annualReturnPercent": 5,
+    "years": 1
+   },
+   "expect": {
+    "data": {
+     "finalValue": 105.12
+    }
+   },
+   "source": "python decimal month by month at rate/12 (balance kept unrounded, as the tool states), contributions in whole cents; numpy_financial.fv cross-check where the contribution is level"
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "no money at all",
+   "args": {
+    "annualReturnPercent": 5,
+    "years": 10
+   },
+   "expect": {
+    "error": "Give an initial amount"
+   }
+  },
+  {
+   "id": "b-years-frac",
+   "kind": "breaking",
+   "title": "2.5 years",
+   "args": {
+    "initialAmount": 100,
+    "annualReturnPercent": 5,
+    "years": 2.5
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-rate",
+   "kind": "breaking",
+   "title": "-100%",
+   "args": {
+    "initialAmount": 100,
+    "annualReturnPercent": -100,
+    "years": 2
+   },
+   "expect": {
+    "error": "above -100"
+   }
+  }
+ ]
+}

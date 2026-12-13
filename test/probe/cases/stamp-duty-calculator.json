@@ -1,0 +1,233 @@
+{
+ "tool": "stamp-duty-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Rates checked against well-known published figures (GOV.UK SDLT from 1 April 2025, Revenue Scotland LBTT with 8% ADS from 5 Dec 2024, WRA LTT main and higher rates from 11 Dec 2024); no network, so not re-fetched today.",
+ "cases": [
+  {
+   "id": "n-295k",
+   "kind": "normal",
+   "title": "GOV.UK worked example: 295,000 home mover",
+   "args": {
+    "price": 295000
+   },
+   "expect": {
+    "data": {
+     "tax": 4750
+    },
+    "contains": [
+     "Stamp Duty Land Tax (SDLT): 4,750.00"
+    ]
+   },
+   "source": "GOV.UK example (from April 2025): £295,000 -> £4,750"
+  },
+  {
+   "id": "n-first-time-500k",
+   "kind": "normal",
+   "title": "first-time buyer at exactly 500,000: relief still applies",
+   "args": {
+    "price": 500000,
+    "buyer": "first-time"
+   },
+   "expect": {
+    "data": {
+     "tax": 10000
+    }
+   },
+   "source": "GOV.UK FTB relief: 0% to £300k, 5% to £500k -> £10,000"
+  },
+  {
+   "id": "n-additional",
+   "kind": "normal",
+   "title": "additional home 300,000: 5% surcharge on every band",
+   "args": {
+    "price": 300000,
+    "buyer": "additional-home"
+   },
+   "expect": {
+    "data": {
+     "tax": 20000
+    }
+   },
+   "source": "GOV.UK SDLT residential rates from 1 April 2025 (0/2/5/10/12% at 125k/250k/925k/1.5m), worked by hand + 5%: 6,250 + 8,750 + 5,000"
+  },
+  {
+   "id": "n-non-res",
+   "kind": "normal",
+   "title": "non-resident buyer 300,000: 2% surcharge",
+   "args": {
+    "price": 300000,
+    "nonResident": true
+   },
+   "expect": {
+    "data": {
+     "tax": 11000
+    }
+   },
+   "source": "GOV.UK SDLT residential rates from 1 April 2025 (0/2/5/10/12% at 125k/250k/925k/1.5m), worked by hand + 2%: 5,000 + 6,000"
+  },
+  {
+   "id": "n-commercial",
+   "kind": "normal",
+   "title": "GOV.UK example: 275,000 non-residential",
+   "args": {
+    "price": 275000,
+    "propertyType": "non-residential"
+   },
+   "expect": {
+    "data": {
+     "tax": 3250
+    }
+   },
+   "source": "GOV.UK non-residential example: £275,000 -> £3,250"
+  },
+  {
+   "id": "n-scotland-ads",
+   "kind": "normal",
+   "title": "Scotland 300,000 second home: LBTT plus 8% ADS",
+   "args": {
+    "price": 300000,
+    "nation": "scotland",
+    "buyer": "additional-home"
+   },
+   "expect": {
+    "data": {
+     "tax": 28600,
+     "supplement": 24000
+    }
+   },
+   "source": "Revenue Scotland LBTT: 2% of 105k + 5% of 50k = 4,600; ADS 8% of 300k = 24,000"
+  },
+  {
+   "id": "n-wales-higher",
+   "kind": "normal",
+   "title": "Wales 300,000 second home at the higher rates",
+   "args": {
+    "price": 300000,
+    "nation": "wales",
+    "buyer": "additional-home"
+   },
+   "expect": {
+    "data": {
+     "tax": 19950
+    }
+   },
+   "source": "WRA LTT higher rates from 11 Dec 2024: 9,000 + 5,950 + 5,000"
+  },
+  {
+   "id": "e-ftb-over",
+   "kind": "edge",
+   "title": "first-time buyer at 500,000.01 loses the relief",
+   "args": {
+    "price": 500000.01,
+    "buyer": "first-time"
+   },
+   "expect": {
+    "data": {
+     "tax": 15000
+    },
+    "contains": [
+     "does not apply above"
+    ]
+   },
+   "source": "GOV.UK SDLT residential rates from 1 April 2025 (0/2/5/10/12% at 125k/250k/925k/1.5m), worked by hand: 2,500 + 12,500.0005 -> 15,000.00"
+  },
+  {
+   "id": "e-40k-line",
+   "kind": "edge",
+   "title": "additional home under 40,000 has no surcharge; at 40,000 it has",
+   "args": {
+    "price": 39999.99,
+    "buyer": "additional-home"
+   },
+   "expect": {
+    "data": {
+     "tax": 0
+    }
+   },
+   "source": "HMRC: higher rates do not apply below £40,000"
+  },
+  {
+   "id": "e-40k",
+   "kind": "edge",
+   "title": "additional home at exactly 40,000",
+   "args": {
+    "price": 40000,
+    "buyer": "additional-home"
+   },
+   "expect": {
+    "data": {
+     "tax": 2000
+    }
+   },
+   "source": "HMRC: 5% on 40,000"
+  },
+  {
+   "id": "e-top-band",
+   "kind": "edge",
+   "title": "2,000,000 home mover reaches the 12% band",
+   "args": {
+    "price": 2000000
+   },
+   "expect": {
+    "data": {
+     "tax": 153750
+    }
+   },
+   "source": "GOV.UK SDLT residential rates from 1 April 2025 (0/2/5/10/12% at 125k/250k/925k/1.5m), worked by hand: 2,500 + 33,750 + 57,500 + 60,000"
+  },
+  {
+   "id": "e-scotland-ftb",
+   "kind": "edge",
+   "title": "Scotland first-time buyer 200,000",
+   "args": {
+    "price": 200000,
+    "nation": "scotland",
+    "buyer": "first-time"
+   },
+   "expect": {
+    "data": {
+     "tax": 500
+    }
+   },
+   "source": "LBTT FTB nil band 175k: 2% of 25k"
+  },
+  {
+   "id": "b-scotland-nonres",
+   "kind": "breaking",
+   "title": "non-resident surcharge asked for Scotland",
+   "args": {
+    "price": 300000,
+    "nation": "scotland",
+    "nonResident": true
+   },
+   "expect": {
+    "error": "only offered for England"
+   }
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "price 0",
+   "args": {
+    "price": 0
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-commercial-ftb",
+   "kind": "breaking",
+   "title": "non-residential first-time buyer",
+   "args": {
+    "price": 300000,
+    "propertyType": "non-residential",
+    "buyer": "first-time"
+   },
+   "expect": {
+    "error": "do not use the buyer type"
+   }
+  }
+ ]
+}

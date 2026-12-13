@@ -1,0 +1,143 @@
+{
+ "tool": "discount-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-25",
+   "kind": "normal",
+   "title": "25% off 80",
+   "args": {
+    "price": 80,
+    "discountPercent": 25
+   },
+   "expect": {
+    "data": {
+     "finalPrice": 60,
+     "saved": 20
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-15",
+   "kind": "normal",
+   "title": "15% off 19.99",
+   "args": {
+    "price": 19.99,
+    "discountPercent": 15
+   },
+   "expect": {
+    "data": {
+     "finalPrice": 16.99,
+     "saved": 3
+    }
+   },
+   "source": "python decimal: 2.9985 -> 3.00"
+  },
+  {
+   "id": "n-third",
+   "kind": "normal",
+   "title": "33.33% off 1,299",
+   "args": {
+    "price": 1299,
+    "discountPercent": 33.33
+   },
+   "expect": {
+    "data": {
+     "finalPrice": 866.04,
+     "saved": 432.96
+    }
+   },
+   "source": "python decimal: 432.9567 -> 432.96"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "saving of exactly half a cent rounds up, and the parts still add up",
+   "args": {
+    "price": 0.15,
+    "discountPercent": 50
+   },
+   "expect": {
+    "data": {
+     "finalPrice": 0.07,
+     "saved": 0.08
+    }
+   },
+   "source": "python decimal: 0.075 half-up 0.08; 0.15 - 0.08"
+  },
+  {
+   "id": "e-free",
+   "kind": "edge",
+   "title": "100% off",
+   "args": {
+    "price": 49.99,
+    "discountPercent": 100
+   },
+   "expect": {
+    "data": {
+     "finalPrice": 0,
+     "saved": 49.99
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0% off",
+   "args": {
+    "price": 49.99,
+    "discountPercent": 0
+   },
+   "expect": {
+    "data": {
+     "finalPrice": 49.99,
+     "saved": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "10% off 99,999,999,999.99",
+   "args": {
+    "price": 99999999999.99,
+    "discountPercent": 10
+   },
+   "expect": {
+    "contains": [
+     "finalPrice: 89999999999.99",
+     "saved: 10000000000"
+    ]
+   },
+   "source": "python decimal: 9,999,999,999.999 -> 10,000,000,000.00"
+  },
+  {
+   "id": "b-over-100",
+   "kind": "breaking",
+   "title": "101% off",
+   "args": {
+    "price": 10,
+    "discountPercent": 101
+   },
+   "expect": {
+    "error": "between 0 and 100"
+   }
+  },
+  {
+   "id": "b-negative-price",
+   "kind": "breaking",
+   "title": "negative price",
+   "args": {
+    "price": -10,
+    "discountPercent": 10
+   },
+   "expect": {
+    "error": "0 or greater"
+   }
+  }
+ ]
+}

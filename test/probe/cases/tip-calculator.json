@@ -1,0 +1,170 @@
+{
+ "tool": "tip-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-split-3",
+   "kind": "normal",
+   "title": "100 + 15% among 3",
+   "args": {
+    "bill": 100,
+    "tipPercent": 15,
+    "people": 3
+   },
+   "expect": {
+    "data": {
+     "tip": 15,
+     "total": 115,
+     "shares": [
+      {
+       "people": 1,
+       "amount": 38.34
+      },
+      {
+       "people": 2,
+       "amount": 38.33
+      }
+     ]
+    }
+   },
+   "source": "by hand: 11500 cents = 3834 + 2 x 3833"
+  },
+  {
+   "id": "n-one",
+   "kind": "normal",
+   "title": "84.37 + 18% for one",
+   "args": {
+    "bill": 84.37,
+    "tipPercent": 18
+   },
+   "expect": {
+    "data": {
+     "tip": 15.19,
+     "total": 99.56,
+     "perPerson": 99.56
+    }
+   },
+   "source": "python decimal: 15.1866 -> 15.19"
+  },
+  {
+   "id": "n-even",
+   "kind": "normal",
+   "title": "250 + 20% among 4",
+   "args": {
+    "bill": 250,
+    "tipPercent": 20,
+    "people": 4
+   },
+   "expect": {
+    "data": {
+     "tip": 50,
+     "total": 300,
+     "perPerson": 75,
+     "shares": [
+      {
+       "people": 4,
+       "amount": 75
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "a tip of exactly half a cent rounds up",
+   "args": {
+    "bill": 10.1,
+    "tipPercent": 15
+   },
+   "expect": {
+    "data": {
+     "tip": 1.52,
+     "total": 11.62
+    }
+   },
+   "source": "python decimal: 1.515 -> 1.52"
+  },
+  {
+   "id": "e-zero-bill",
+   "kind": "edge",
+   "title": "a bill of 0",
+   "args": {
+    "bill": 0,
+    "people": 2
+   },
+   "expect": {
+    "data": {
+     "tip": 0,
+     "total": 0,
+     "perPerson": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-many-people",
+   "kind": "edge",
+   "title": "1.00 among 10,000 people",
+   "args": {
+    "bill": 1,
+    "tipPercent": 0,
+    "people": 10000
+   },
+   "expect": {
+    "data": {
+     "total": 1,
+     "shares": [
+      {
+       "people": 100,
+       "amount": 0.01
+      },
+      {
+       "people": 9900,
+       "amount": 0
+      }
+     ]
+    }
+   },
+   "source": "by hand: 100 cents"
+  },
+  {
+   "id": "b-people-0",
+   "kind": "breaking",
+   "title": "no people",
+   "args": {
+    "bill": 10,
+    "people": 0
+   },
+   "expect": {
+    "error": "from 1 to 10000"
+   }
+  },
+  {
+   "id": "b-people-frac",
+   "kind": "breaking",
+   "title": "2.5 people",
+   "args": {
+    "bill": 10,
+    "people": 2.5
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a bill of 1e20",
+   "args": {
+    "bill": 1e+20,
+    "people": 3
+   },
+   "expect": {
+    "error": "too large"
+   }
+  }
+ ]
+}

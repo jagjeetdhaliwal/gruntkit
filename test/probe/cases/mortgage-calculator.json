@@ -1,0 +1,166 @@
+{
+ "tool": "mortgage-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-30y",
+   "kind": "normal",
+   "title": "400,000 with 80,000 down at 6.5% over 30 years",
+   "args": {
+    "homePrice": 400000,
+    "downPayment": 80000,
+    "annualRatePercent": 6.5
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 2022.62,
+     "totalPaid": 728142.36,
+     "totalInterest": 408142.36,
+     "months": 360,
+     "loanAmount": 320000,
+     "downPaymentPercent": 20
+    }
+   },
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+  },
+  {
+   "id": "n-15y",
+   "kind": "normal",
+   "title": "15 years at 5.75%",
+   "args": {
+    "homePrice": 350000,
+    "downPayment": 35000,
+    "annualRatePercent": 5.75,
+    "years": 15
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 2615.79,
+     "totalPaid": 470842.52,
+     "totalInterest": 155842.52,
+     "months": 180,
+     "loanAmount": 315000,
+     "downPaymentPercent": 10
+    }
+   },
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+  },
+  {
+   "id": "n-12-5y",
+   "kind": "normal",
+   "title": "12.5 years is 150 months",
+   "args": {
+    "homePrice": 220000,
+    "downPayment": 20000,
+    "annualRatePercent": 4.25,
+    "years": 12.5
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 1721.02,
+     "totalPaid": 258152.56,
+     "totalInterest": 58152.56,
+     "months": 150,
+     "loanAmount": 200000
+    }
+   },
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+  },
+  {
+   "id": "e-no-down",
+   "kind": "edge",
+   "title": "no down payment, 0%",
+   "args": {
+    "homePrice": 360000,
+    "annualRatePercent": 0
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 1000,
+     "totalInterest": 0,
+     "downPaymentPercent": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-tiny-loan",
+   "kind": "edge",
+   "title": "down payment one cent short of the price",
+   "args": {
+    "homePrice": 100000,
+    "downPayment": 99999.99,
+    "annualRatePercent": 6,
+    "years": 1
+   },
+   "expect": {
+    "data": {
+     "loanAmount": 0.01,
+     "monthlyPayment": 0
+    }
+   },
+   "source": "by hand: a cent over 12 months rounds to 0.00"
+  },
+  {
+   "id": "e-40y",
+   "kind": "edge",
+   "title": "40-year term",
+   "args": {
+    "homePrice": 500000,
+    "downPayment": 100000,
+    "annualRatePercent": 7.125,
+    "years": 40
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 2522.13,
+     "totalPaid": 1210620.16,
+     "totalInterest": 810620.16,
+     "months": 480,
+     "loanAmount": 400000
+    }
+   },
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+  },
+  {
+   "id": "b-down-equal",
+   "kind": "breaking",
+   "title": "down payment equal to the price",
+   "args": {
+    "homePrice": 300000,
+    "downPayment": 300000,
+    "annualRatePercent": 6
+   },
+   "expect": {
+    "error": "less than \"homePrice\""
+   }
+  },
+  {
+   "id": "b-years-frac",
+   "kind": "breaking",
+   "title": "10.01 years",
+   "args": {
+    "homePrice": 300000,
+    "annualRatePercent": 6,
+    "years": 10.01
+   },
+   "expect": {
+    "error": "whole number of months"
+   }
+  },
+  {
+   "id": "b-negative-down",
+   "kind": "breaking",
+   "title": "negative down payment",
+   "args": {
+    "homePrice": 300000,
+    "downPayment": -1,
+    "annualRatePercent": 6
+   },
+   "expect": {
+    "error": "0 or greater"
+   }
+  }
+ ]
+}

@@ -1,0 +1,192 @@
+{
+ "tool": "historical-exchange-rates",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Offline: each case passes its own table. Open (e-half): an exact half cent (1.015) comes out as 1.01 because the amount is rounded with binary toFixed; half-up and half-even both give 1.02.",
+ "cases": [
+  {
+   "id": "n-weekend",
+   "kind": "normal",
+   "title": "Monday 2020-03-16 with the Friday table",
+   "args": {
+    "date": "2020-03-16",
+    "amount": 100,
+    "from": "USD",
+    "to": "EUR",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2020-03-13\", \"rates\": {\"USD\": 1.1104, \"GBP\": 0.89755}}"
+   },
+   "expect": {
+    "data": {
+     "tableDate": "2020-03-13",
+     "results": [
+      {
+       "to": "EUR",
+       "amount": 90.06
+      }
+     ]
+    },
+    "contains": [
+     "On 2020-03-16 (the table given is for 2020-03-13):",
+     "100 USD = 90.06 EUR"
+    ]
+   },
+   "source": "cross rate = rate[to] / rate[from] from the given table, python fractions, rounded half-up to the currency's minor units (ISO 4217)"
+  },
+  {
+   "id": "n-same-day",
+   "kind": "normal",
+   "title": "the table for the same day",
+   "args": {
+    "date": "2020-03-13",
+    "amount": 1000,
+    "from": "GBP",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2020-03-13\", \"rates\": {\"USD\": 1.1104, \"GBP\": 0.89755}}"
+   },
+   "expect": {
+    "contains": [
+     "On 2020-03-13:",
+     "1,000 GBP = 1,237.15 USD"
+    ]
+   },
+   "source": "cross rate = rate[to] / rate[from] from the given table, python fractions, rounded half-up to the currency's minor units (ISO 4217)"
+  },
+  {
+   "id": "n-multi",
+   "kind": "normal",
+   "title": "to two currencies",
+   "args": {
+    "date": "2020-03-13",
+    "amount": 1,
+    "from": "EUR",
+    "to": "USD GBP",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2020-03-13\", \"rates\": {\"USD\": 1.1104, \"GBP\": 0.89755}}"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "to": "USD",
+       "amount": 1.11
+      },
+      {
+       "to": "GBP",
+       "amount": 0.9
+      }
+     ]
+    }
+   },
+   "source": "by hand: 1.1104 -> 1.11, 0.89755 -> 0.90"
+  },
+  {
+   "id": "e-first-day",
+   "kind": "edge",
+   "title": "the first day, 1999-01-04",
+   "args": {
+    "date": "1999-01-04",
+    "amount": 1,
+    "from": "EUR",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"date\": \"1999-01-04\", \"rates\": {\"USD\": 1.1789}}"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "to": "USD",
+       "amount": 1.18
+      }
+     ]
+    }
+   },
+   "source": "ECB first reference rate 1.1789"
+  },
+  {
+   "id": "e-leap",
+   "kind": "edge",
+   "title": "a leap day",
+   "args": {
+    "date": "2020-02-29",
+    "from": "EUR",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2020-02-28\", \"rates\": {\"USD\": 1.0977}}"
+   },
+   "expect": {
+    "contains": [
+     "On 2020-02-29 (the table given is for 2020-02-28)"
+    ]
+   },
+   "source": "calendar"
+  },
+  {
+   "id": "e-half",
+   "kind": "edge",
+   "title": "a result exactly half a cent: 0.5 EUR at 2.03 is 1.015",
+   "args": {
+    "date": "2020-03-13",
+    "amount": 0.5,
+    "from": "EUR",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2020-03-13\", \"rates\": {\"USD\": 2.03}}"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "to": "USD",
+       "amount": 1.02
+      }
+     ]
+    }
+   },
+   "source": "python decimal: 1.015 -> 1.02 under half-up and half-even alike"
+  },
+  {
+   "id": "b-before",
+   "kind": "breaking",
+   "title": "1998-12-31",
+   "args": {
+    "date": "1998-12-31",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2020-03-13\", \"rates\": {\"USD\": 1.1104, \"GBP\": 0.89755}}"
+   },
+   "expect": {
+    "error": "Rates start on 1999-01-04"
+   }
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "2020-02-30",
+   "args": {
+    "date": "2020-02-30",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2020-03-13\", \"rates\": {\"USD\": 1.1104, \"GBP\": 0.89755}}"
+   },
+   "expect": {
+    "error": "YYYY-MM-DD"
+   }
+  },
+  {
+   "id": "b-format",
+   "kind": "breaking",
+   "title": "16/03/2020",
+   "args": {
+    "date": "16/03/2020",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2020-03-13\", \"rates\": {\"USD\": 1.1104, \"GBP\": 0.89755}}"
+   },
+   "expect": {
+    "error": "YYYY-MM-DD"
+   }
+  },
+  {
+   "id": "b-offline",
+   "kind": "breaking",
+   "title": "no table and no network",
+   "args": {
+    "date": "2020-03-16"
+   },
+   "expect": {
+    "error": "Could not get exchange rates"
+   }
+  }
+ ]
+}

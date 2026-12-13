@@ -1,0 +1,287 @@
+{
+ "tool": "debt-payoff",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "three debts, compare",
+   "args": {
+    "debts": "Visa, 4200, 22.9, 120\nCar, 9000, 6.5, 250\nStore, 800, 26.99, 35",
+    "monthlyBudget": 700
+   },
+   "expect": {
+    "data": {
+     "totalDebt": 14000,
+     "avalanche": {
+      "months": 22,
+      "totalInterest": 1393.99,
+      "totalPaid": 15393.99,
+      "payoffOrder": [
+       {
+        "name": "Store",
+        "paidOffMonth": 3
+       },
+       {
+        "name": "Visa",
+        "paidOffMonth": 13
+       },
+       {
+        "name": "Car",
+        "paidOffMonth": 22
+       }
+      ]
+     },
+     "snowball": {
+      "months": 22,
+      "totalInterest": 1393.99,
+      "totalPaid": 15393.99,
+      "payoffOrder": [
+       {
+        "name": "Store",
+        "paidOffMonth": 3
+       },
+       {
+        "name": "Visa",
+        "paidOffMonth": 13
+       },
+       {
+        "name": "Car",
+        "paidOffMonth": 22
+       }
+      ]
+     },
+     "avalancheSaves": 0.0
+    }
+   },
+   "source": "python3.12 decimal: each month interest at APR/12 half-up per debt, minimums first, the rest to the first debt in the order (avalanche: highest APR; snowball: smallest balance), as the tool documents"
+  },
+  {
+   "id": "n-orders-differ",
+   "kind": "normal",
+   "title": "a small cheap debt and a big dear one: the orders differ",
+   "args": {
+    "debts": "Small, 500, 5, 25\nBig, 6000, 24, 150",
+    "monthlyBudget": 400
+   },
+   "expect": {
+    "data": {
+     "totalDebt": 6500,
+     "avalanche": {
+      "months": 20,
+      "totalInterest": 1327.24,
+      "totalPaid": 7827.24,
+      "payoffOrder": [
+       {
+        "name": "Small",
+        "paidOffMonth": 20
+       },
+       {
+        "name": "Big",
+        "paidOffMonth": 20
+       }
+      ]
+     },
+     "snowball": {
+      "months": 20,
+      "totalInterest": 1422.41,
+      "totalPaid": 7922.41,
+      "payoffOrder": [
+       {
+        "name": "Small",
+        "paidOffMonth": 3
+       },
+       {
+        "name": "Big",
+        "paidOffMonth": 20
+       }
+      ]
+     },
+     "avalancheSaves": 95.17
+    }
+   },
+   "source": "python3.12 decimal: each month interest at APR/12 half-up per debt, minimums first, the rest to the first debt in the order (avalanche: highest APR; snowball: smallest balance), as the tool documents"
+  },
+  {
+   "id": "n-four",
+   "kind": "normal",
+   "title": "four debts with a bigger budget",
+   "args": {
+    "debts": "Card A, 2500, 19.99, 60\nCard B, 7800, 24.99, 190\nLoan, 12000, 8.5, 300\nMedical, 900, 0, 50",
+    "monthlyBudget": 1200
+   },
+   "expect": {
+    "data": {
+     "totalDebt": 23200,
+     "avalanche": {
+      "months": 22,
+      "totalInterest": 2866.48,
+      "totalPaid": 26066.48,
+      "payoffOrder": [
+       {
+        "name": "Card B",
+        "paidOffMonth": 12
+       },
+       {
+        "name": "Card A",
+        "paidOffMonth": 14
+       },
+       {
+        "name": "Medical",
+        "paidOffMonth": 18
+       },
+       {
+        "name": "Loan",
+        "paidOffMonth": 22
+       }
+      ]
+     },
+     "snowball": {
+      "months": 22,
+      "totalInterest": 3160.63,
+      "totalPaid": 26360.63,
+      "payoffOrder": [
+       {
+        "name": "Medical",
+        "paidOffMonth": 2
+       },
+       {
+        "name": "Card A",
+        "paidOffMonth": 6
+       },
+       {
+        "name": "Card B",
+        "paidOffMonth": 15
+       },
+       {
+        "name": "Loan",
+        "paidOffMonth": 22
+       }
+      ]
+     },
+     "avalancheSaves": 294.15
+    }
+   },
+   "source": "python3.12 decimal: each month interest at APR/12 half-up per debt, minimums first, the rest to the first debt in the order (avalanche: highest APR; snowball: smallest balance), as the tool documents"
+  },
+  {
+   "id": "e-single",
+   "kind": "edge",
+   "title": "one debt, budget equal to its minimum, avalanche only",
+   "args": {
+    "debts": "Only, 1000, 12, 100",
+    "monthlyBudget": 100,
+    "strategy": "avalanche"
+   },
+   "expect": {
+    "data": {
+     "extraEachMonth": 0,
+     "avalanche": {
+      "months": 11,
+      "totalInterest": 58.98
+     }
+    }
+   },
+   "source": "python3.12 decimal: each month interest at APR/12 half-up per debt, minimums first, the rest to the first debt in the order (avalanche: highest APR; snowball: smallest balance), as the tool documents"
+  },
+  {
+   "id": "e-zero-and-comments",
+   "kind": "edge",
+   "title": "a paid-off debt, a 0% debt, a comment and blank lines; ; as separator and % and $ signs",
+   "args": {
+    "debts": "# my debts\n\nA; $0; 10%; 20\nB; $300; 0%; 100\n",
+    "monthlyBudget": 150,
+    "strategy": "snowball"
+   },
+   "expect": {
+    "data": {
+     "totalDebt": 300,
+     "snowball": {
+      "months": 2,
+      "totalInterest": 0,
+      "totalPaid": 300
+     }
+    }
+   },
+   "source": "by hand: 150 then 150"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "Windows line endings",
+   "args": {
+    "debts": "X, 100, 0, 50\r\nY, 100, 0, 50\r\n",
+    "monthlyBudget": 100
+   },
+   "expect": {
+    "data": {
+     "avalanche": {
+      "months": 2
+     }
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-budget-short",
+   "kind": "breaking",
+   "title": "budget below the minimums",
+   "args": {
+    "debts": "Visa, 4200, 22.9, 120\nCar, 9000, 6.5, 250",
+    "monthlyBudget": 300
+   },
+   "expect": {
+    "error": "must cover the minimum payments"
+   }
+  },
+  {
+   "id": "b-bad-line",
+   "kind": "breaking",
+   "title": "a line with three fields",
+   "args": {
+    "debts": "Visa, 4200, 22.9",
+    "monthlyBudget": 300
+   },
+   "expect": {
+    "error": "must be \"name, balance, APR %, minimum payment\""
+   }
+  },
+  {
+   "id": "b-51",
+   "kind": "breaking",
+   "title": "51 debts",
+   "args": {
+    "debts": "D0, 10, 1, 1\nD1, 10, 1, 1\nD2, 10, 1, 1\nD3, 10, 1, 1\nD4, 10, 1, 1\nD5, 10, 1, 1\nD6, 10, 1, 1\nD7, 10, 1, 1\nD8, 10, 1, 1\nD9, 10, 1, 1\nD10, 10, 1, 1\nD11, 10, 1, 1\nD12, 10, 1, 1\nD13, 10, 1, 1\nD14, 10, 1, 1\nD15, 10, 1, 1\nD16, 10, 1, 1\nD17, 10, 1, 1\nD18, 10, 1, 1\nD19, 10, 1, 1\nD20, 10, 1, 1\nD21, 10, 1, 1\nD22, 10, 1, 1\nD23, 10, 1, 1\nD24, 10, 1, 1\nD25, 10, 1, 1\nD26, 10, 1, 1\nD27, 10, 1, 1\nD28, 10, 1, 1\nD29, 10, 1, 1\nD30, 10, 1, 1\nD31, 10, 1, 1\nD32, 10, 1, 1\nD33, 10, 1, 1\nD34, 10, 1, 1\nD35, 10, 1, 1\nD36, 10, 1, 1\nD37, 10, 1, 1\nD38, 10, 1, 1\nD39, 10, 1, 1\nD40, 10, 1, 1\nD41, 10, 1, 1\nD42, 10, 1, 1\nD43, 10, 1, 1\nD44, 10, 1, 1\nD45, 10, 1, 1\nD46, 10, 1, 1\nD47, 10, 1, 1\nD48, 10, 1, 1\nD49, 10, 1, 1\nD50, 10, 1, 1",
+    "monthlyBudget": 1000
+   },
+   "expect": {
+    "error": "At most 50"
+   }
+  },
+  {
+   "id": "b-never",
+   "kind": "breaking",
+   "title": "minimum below the interest and no extra",
+   "args": {
+    "debts": "Card, 10000, 30, 100",
+    "monthlyBudget": 100
+   },
+   "expect": {
+    "error": "100 years"
+   }
+  },
+  {
+   "id": "b-thousands",
+   "kind": "breaking",
+   "title": "a thousands comma splits the line into too many fields",
+   "args": {
+    "debts": "Visa, 4,200, 22.9, 120",
+    "monthlyBudget": 300
+   },
+   "expect": {
+    "error": "must be \"name, balance, APR %, minimum payment\""
+   }
+  }
+ ]
+}

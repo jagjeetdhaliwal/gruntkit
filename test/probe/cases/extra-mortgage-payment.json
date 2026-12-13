@@ -1,0 +1,184 @@
+{
+ "tool": "extra-mortgage-payment",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-monthly",
+   "kind": "normal",
+   "title": "200,000 at 6% over 30 years, 100 extra a month",
+   "args": {
+    "balance": 200000,
+    "annualRatePercent": 6,
+    "years": 30,
+    "extraMonthly": 100
+   },
+   "expect": {
+    "data": {
+     "normalPayment": 1199.1,
+     "monthsBefore": 360,
+     "monthsAfter": 295,
+     "monthsSaved": 65,
+     "interestBefore": 231677.04,
+     "interestAfter": 182538.19,
+     "interestSaved": 49138.85,
+     "totalPaidAfter": 382538.19
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; overpayments come off the principal, the original term's last payment absorbs rounding"
+  },
+  {
+   "id": "n-lump-yearly",
+   "kind": "normal",
+   "title": "20,000 lump sum now and 1,000 every 12th payment",
+   "args": {
+    "balance": 320000,
+    "annualRatePercent": 5.25,
+    "years": 25,
+    "lumpSum": 20000,
+    "extraYearly": 1000
+   },
+   "expect": {
+    "data": {
+     "normalPayment": 1917.59,
+     "monthsBefore": 300,
+     "monthsAfter": 246,
+     "monthsSaved": 54,
+     "interestBefore": 255278.75,
+     "interestAfter": 189909.06,
+     "interestSaved": 65369.69,
+     "totalPaidAfter": 509909.06
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; overpayments come off the principal, the original term's last payment absorbs rounding"
+  },
+  {
+   "id": "n-known-payment",
+   "kind": "normal",
+   "title": "own payment of 1,500 with 250 extra",
+   "args": {
+    "balance": 180000,
+    "annualRatePercent": 4.75,
+    "years": 20,
+    "payment": 1500,
+    "extraMonthly": 250
+   },
+   "expect": {
+    "data": {
+     "normalPayment": 1500,
+     "monthsBefore": 164,
+     "monthsAfter": 133,
+     "monthsSaved": 31,
+     "interestBefore": 64660.62,
+     "interestAfter": 51591.38,
+     "interestSaved": 13069.24,
+     "totalPaidAfter": 231591.38
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; overpayments come off the principal, the original term's last payment absorbs rounding; with a given payment the schedule runs until cleared"
+  },
+  {
+   "id": "e-lump-clears",
+   "kind": "edge",
+   "title": "a lump sum bigger than the balance",
+   "args": {
+    "balance": 50000,
+    "annualRatePercent": 5,
+    "years": 10,
+    "lumpSum": 60000
+   },
+   "expect": {
+    "data": {
+     "monthsAfter": 0,
+     "interestAfter": 0,
+     "totalPaidAfter": 50000,
+     "monthsSaved": 120
+    }
+   },
+   "source": "by hand: the lump sum is capped at the balance"
+  },
+  {
+   "id": "e-half-year",
+   "kind": "edge",
+   "title": "12.5 years is 150 months, no extras",
+   "args": {
+    "balance": 100000,
+    "annualRatePercent": 3.5,
+    "years": 12.5
+   },
+   "expect": {
+    "data": {
+     "normalPayment": 824.06,
+     "monthsBefore": 150,
+     "monthsAfter": 150,
+     "monthsSaved": 0,
+     "interestBefore": 23608.27,
+     "interestAfter": 23608.27,
+     "interestSaved": 0,
+     "totalPaidAfter": 123608.27
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; overpayments come off the principal, the original term's last payment absorbs rounding"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "0% with 100 extra",
+   "args": {
+    "balance": 12000,
+    "annualRatePercent": 0,
+    "years": 10,
+    "extraMonthly": 100
+   },
+   "expect": {
+    "data": {
+     "normalPayment": 100,
+     "monthsAfter": 60,
+     "interestSaved": 0
+    }
+   },
+   "source": "by hand: 12000 / 200"
+  },
+  {
+   "id": "b-fraction-month",
+   "kind": "breaking",
+   "title": "0.1 years is not whole months",
+   "args": {
+    "balance": 1000,
+    "annualRatePercent": 5,
+    "years": 0.1
+   },
+   "expect": {
+    "error": "whole number of months"
+   }
+  },
+  {
+   "id": "b-payment-low",
+   "kind": "breaking",
+   "title": "own payment below the interest",
+   "args": {
+    "balance": 300000,
+    "annualRatePercent": 6,
+    "years": 30,
+    "payment": 1000
+   },
+   "expect": {
+    "error": "does not cover"
+   }
+  },
+  {
+   "id": "b-negative-extra",
+   "kind": "breaking",
+   "title": "negative extra",
+   "args": {
+    "balance": 300000,
+    "annualRatePercent": 6,
+    "years": 30,
+    "extraMonthly": -100
+   },
+   "expect": {
+    "error": "0 or greater"
+   }
+  }
+ ]
+}

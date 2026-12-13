@@ -1,0 +1,147 @@
+{
+ "tool": "cagr-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-double-5y",
+   "kind": "normal",
+   "title": "1,000 to 2,000 in 5 years",
+   "args": {
+    "startValue": 1000,
+    "endValue": 2000,
+    "years": 5
+   },
+   "expect": {
+    "data": {
+     "cagrPercent": 14.8698354997,
+     "totalGrowthPercent": 100
+    }
+   },
+   "source": "python: (2^(1/5) - 1) x 100 = 14.869835499703..."
+  },
+  {
+   "id": "n-fraction",
+   "kind": "normal",
+   "title": "10,000 to 13,500 over 3.5 years",
+   "args": {
+    "startValue": 10000,
+    "endValue": 13500,
+    "years": 3.5
+   },
+   "expect": {
+    "data": {
+     "cagrPercent": 8.95275580188,
+     "totalGrowthPercent": 35
+    }
+   },
+   "source": "python math"
+  },
+  {
+   "id": "n-loss",
+   "kind": "normal",
+   "title": "a fall from 500 to 320 over 4 years",
+   "args": {
+    "startValue": 500,
+    "endValue": 320,
+    "years": 4
+   },
+   "expect": {
+    "data": {
+     "cagrPercent": -10.5572809,
+     "totalGrowthPercent": -36
+    }
+   },
+   "source": "python: 0.64^(1/4) = 0.894427..."
+  },
+  {
+   "id": "e-zero-end",
+   "kind": "edge",
+   "title": "everything lost",
+   "args": {
+    "startValue": 100,
+    "endValue": 0,
+    "years": 2
+   },
+   "expect": {
+    "data": {
+     "cagrPercent": -100,
+     "totalGrowthPercent": -100
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-flat",
+   "kind": "edge",
+   "title": "no change",
+   "args": {
+    "startValue": 100,
+    "endValue": 100,
+    "years": 7
+   },
+   "expect": {
+    "data": {
+     "cagrPercent": 0,
+     "totalGrowthPercent": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-short",
+   "kind": "edge",
+   "title": "a quarter of a year: annualised growth is large",
+   "args": {
+    "startValue": 100,
+    "endValue": 110,
+    "years": 0.25
+   },
+   "expect": {
+    "data": {
+     "cagrPercent": 46.41
+    }
+   },
+   "source": "python: 1.1^4 - 1 = 46.41%"
+  },
+  {
+   "id": "b-start-zero",
+   "kind": "breaking",
+   "title": "start of 0",
+   "args": {
+    "startValue": 0,
+    "endValue": 100,
+    "years": 2
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-years-zero",
+   "kind": "breaking",
+   "title": "0 years",
+   "args": {
+    "startValue": 1,
+    "endValue": 100,
+    "years": 0
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "tiny time, huge growth",
+   "args": {
+    "startValue": 1,
+    "endValue": 1e+300,
+    "years": 0.001
+   },
+   "expect": {
+    "error": "not a finite number"
+   }
+  }
+ ]
+}

@@ -1,0 +1,155 @@
+{
+ "tool": "vat-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Open (e-parts-add-up): net and tax are rounded separately, so they need not add up to the gross: 10.05 including 20% VAT gives net 8.38 + VAT 1.68 = 10.06. The net 8.375 is half a cent and both parts round up. Same with a sub-cent net when adding tax (0.125 -> 0.13 + 0.03 vs gross 0.15).",
+ "cases": [
+  {
+   "id": "n-add",
+   "kind": "normal",
+   "title": "add 20% to 100",
+   "args": {
+    "amount": 100,
+    "ratePercent": 20
+   },
+   "expect": {
+    "data": {
+     "net": 100,
+     "tax": 20,
+     "gross": 120
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-extract",
+   "kind": "normal",
+   "title": "take 20% out of 120",
+   "args": {
+    "amount": 120,
+    "ratePercent": 20,
+    "amountIncludesTax": true
+   },
+   "expect": {
+    "data": {
+     "net": 100,
+     "tax": 20,
+     "gross": 120
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-sales-tax",
+   "kind": "normal",
+   "title": "NYC 8.875% sales tax on 49.99",
+   "args": {
+    "amount": 49.99,
+    "ratePercent": 8.875
+   },
+   "expect": {
+    "data": {
+     "net": 49.99,
+     "tax": 4.44,
+     "gross": 54.43
+    }
+   },
+   "source": "python decimal: 4.4366125 -> 4.44"
+  },
+  {
+   "id": "n-gst",
+   "kind": "normal",
+   "title": "India GST 18% out of 1,180",
+   "args": {
+    "amount": 1180,
+    "ratePercent": 18,
+    "amountIncludesTax": true
+   },
+   "expect": {
+    "data": {
+     "net": 1000,
+     "tax": 180,
+     "gross": 1180
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-parts-add-up",
+   "kind": "edge",
+   "title": "UK VAT out of 10.05 at 20%: net 8.375 is half a cent, net + VAT must still be 10.05",
+   "args": {
+    "amount": 10.05,
+    "ratePercent": 20,
+    "amountIncludesTax": true
+   },
+   "expect": {
+    "data": {
+     "net": 8.38,
+     "tax": 1.67,
+     "gross": 10.05
+    }
+   },
+   "source": "python decimal: net = 10.05/1.2 = 8.375 -> 8.38 half-up; VAT = gross - net = 1.67 (HMRC: the VAT fraction 1/6 of 10.05 = 1.675, and net + VAT = gross)"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "0% rate",
+   "args": {
+    "amount": 59.99,
+    "ratePercent": 0,
+    "amountIncludesTax": true
+   },
+   "expect": {
+    "data": {
+     "net": 59.99,
+     "tax": 0,
+     "gross": 59.99
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-refund",
+   "kind": "edge",
+   "title": "a negative amount (refund)",
+   "args": {
+    "amount": -100,
+    "ratePercent": 20
+   },
+   "expect": {
+    "data": {
+     "net": -100,
+     "tax": -20,
+     "gross": -120
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-negative-rate",
+   "kind": "breaking",
+   "title": "negative rate",
+   "args": {
+    "amount": 100,
+    "ratePercent": -5
+   },
+   "expect": {
+    "error": "0 or greater"
+   }
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "amount 1e308 at 100%",
+   "args": {
+    "amount": 1e+308,
+    "ratePercent": 100
+   },
+   "expect": {
+    "error": "not a finite number"
+   }
+  }
+ ]
+}

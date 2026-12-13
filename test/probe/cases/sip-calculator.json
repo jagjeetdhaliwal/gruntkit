@@ -1,0 +1,160 @@
+{
+ "tool": "sip-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-classic",
+   "kind": "normal",
+   "title": "5,000 a month at 12% for 10 years",
+   "args": {
+    "monthlyInvestment": 5000,
+    "annualRatePercent": 12,
+    "years": 10
+   },
+   "expect": {
+    "data": {
+     "futureValue": 1161695.38,
+     "totalInvested": 600000,
+     "estimatedReturns": 561695.38,
+     "months": 120
+    }
+   },
+   "source": "FV = P((1+i)^n - 1)/i (1+i), python decimal; numpy_financial.fv(when=\"begin\") agrees"
+  },
+  {
+   "id": "n-small",
+   "kind": "normal",
+   "title": "1,500 a month at 10.5% for 15 years",
+   "args": {
+    "monthlyInvestment": 1500,
+    "annualRatePercent": 10.5,
+    "years": 15
+   },
+   "expect": {
+    "data": {
+     "futureValue": 656741.35,
+     "totalInvested": 270000,
+     "estimatedReturns": 386741.35,
+     "months": 180
+    }
+   },
+   "source": "FV = P((1+i)^n - 1)/i (1+i), python decimal; numpy_financial.fv(when=\"begin\") agrees"
+  },
+  {
+   "id": "n-short",
+   "kind": "normal",
+   "title": "25,000 a month at 8% for 3 years",
+   "args": {
+    "monthlyInvestment": 25000,
+    "annualRatePercent": 8,
+    "years": 3
+   },
+   "expect": {
+    "data": {
+     "futureValue": 1020144.87,
+     "totalInvested": 900000,
+     "estimatedReturns": 120144.87,
+     "months": 36
+    }
+   },
+   "source": "FV = P((1+i)^n - 1)/i (1+i), python decimal; numpy_financial.fv(when=\"begin\") agrees"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0% for 2 years",
+   "args": {
+    "monthlyInvestment": 1000,
+    "annualRatePercent": 0,
+    "years": 2
+   },
+   "expect": {
+    "data": {
+     "futureValue": 24000,
+     "totalInvested": 24000,
+     "estimatedReturns": 0,
+     "months": 24
+    }
+   },
+   "source": "FV = P((1+i)^n - 1)/i (1+i), python decimal; numpy_financial.fv(when=\"begin\") agrees"
+  },
+  {
+   "id": "e-half-year",
+   "kind": "edge",
+   "title": "half a year",
+   "args": {
+    "monthlyInvestment": 2000,
+    "annualRatePercent": 12,
+    "years": 0.5
+   },
+   "expect": {
+    "data": {
+     "futureValue": 12427.07,
+     "totalInvested": 12000,
+     "estimatedReturns": 427.07,
+     "months": 6
+    }
+   },
+   "source": "FV = P((1+i)^n - 1)/i (1+i), python decimal; numpy_financial.fv(when=\"begin\") agrees"
+  },
+  {
+   "id": "e-40y",
+   "kind": "edge",
+   "title": "40 years at 15%",
+   "args": {
+    "monthlyInvestment": 10000,
+    "annualRatePercent": 15,
+    "years": 40
+   },
+   "expect": {
+    "data": {
+     "futureValue": 314037554.59,
+     "totalInvested": 4800000,
+     "estimatedReturns": 309237554.59,
+     "months": 480
+    }
+   },
+   "source": "FV = P((1+i)^n - 1)/i (1+i), python decimal; numpy_financial.fv(when=\"begin\") agrees"
+  },
+  {
+   "id": "b-years-frac",
+   "kind": "breaking",
+   "title": "0.1 years",
+   "args": {
+    "monthlyInvestment": 1000,
+    "annualRatePercent": 12,
+    "years": 0.1
+   },
+   "expect": {
+    "error": "whole number of months"
+   }
+  },
+  {
+   "id": "b-zero-invest",
+   "kind": "breaking",
+   "title": "nothing invested",
+   "args": {
+    "monthlyInvestment": 0,
+    "annualRatePercent": 12,
+    "years": 1
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-negative-rate",
+   "kind": "breaking",
+   "title": "negative return",
+   "args": {
+    "monthlyInvestment": 1000,
+    "annualRatePercent": -5,
+    "years": 1
+   },
+   "expect": {
+    "error": "0 or greater"
+   }
+  }
+ ]
+}

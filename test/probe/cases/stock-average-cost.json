@@ -1,0 +1,154 @@
+{
+ "tool": "stock-average-cost",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "two lots, one with a fee, and the shares to average down to 135 at 120",
+   "args": {
+    "purchases": "10 @ 152.30\n5, 140, 1.50",
+    "nextPrice": 120,
+    "targetAverage": 135
+   },
+   "expect": {
+    "data": {
+     "totalShares": 15,
+     "totalCost": 2224.5,
+     "averageCost": 148.3,
+     "sharesToBuy": 13.3,
+     "wholeSharesToBuy": 14,
+     "costOfPurchase": 1680,
+     "newAverage": 134.6379
+    }
+   },
+   "source": "by hand: (1523 + 701.5)/15; x = (2224.5 - 135 x 15)/(135 - 120) = 13.3"
+  },
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "three lots with \"at\" and tabs",
+   "args": {
+    "purchases": "100 at 12.50\n50\t11.20\t4.95\n25 @ 13.05"
+   },
+   "expect": {
+    "data": {
+     "totalShares": 175,
+     "totalCost": 2141.2,
+     "averageCost": 12.2354
+    }
+   },
+   "source": "python decimal"
+  },
+  {
+   "id": "n-average-up",
+   "kind": "normal",
+   "title": "averaging up to 60 at 70",
+   "args": {
+    "purchases": "20 @ 50",
+    "nextPrice": 70,
+    "targetAverage": 60
+   },
+   "expect": {
+    "data": {
+     "sharesToBuy": 20,
+     "wholeSharesToBuy": 20,
+     "newAverage": 60
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-fractional",
+   "kind": "edge",
+   "title": "fractional crypto-style quantities",
+   "args": {
+    "purchases": "0.015 @ 61234.56\n0.0025, 58000.10, 0.99"
+   },
+   "expect": {
+    "data": {
+     "totalShares": 0.0175,
+     "totalCost": 1064.51,
+     "averageCost": 60829.0657
+    }
+   },
+   "source": "python decimal"
+  },
+  {
+   "id": "e-currency-signs",
+   "kind": "edge",
+   "title": "currency signs and a comment",
+   "args": {
+    "purchases": "# lots\n10 @ $25\n10 @ £35"
+   },
+   "expect": {
+    "data": {
+     "averageCost": 30
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-free-shares",
+   "kind": "edge",
+   "title": "a lot at price 0",
+   "args": {
+    "purchases": "10 @ 0\n10 @ 20"
+   },
+   "expect": {
+    "data": {
+     "averageCost": 10
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-target-outside",
+   "kind": "breaking",
+   "title": "a target not between the price and the average",
+   "args": {
+    "purchases": "10 @ 100",
+    "nextPrice": 90,
+    "targetAverage": 80
+   },
+   "expect": {
+    "error": "must lie between"
+   }
+  },
+  {
+   "id": "b-bad-line",
+   "kind": "breaking",
+   "title": "a line with one number",
+   "args": {
+    "purchases": "10"
+   },
+   "expect": {
+    "error": "must be \"shares, price\""
+   }
+  },
+  {
+   "id": "b-zero-shares",
+   "kind": "breaking",
+   "title": "zero shares",
+   "args": {
+    "purchases": "0 @ 10"
+   },
+   "expect": {
+    "error": "shares must be above 0"
+   }
+  },
+  {
+   "id": "b-only-next",
+   "kind": "breaking",
+   "title": "next price without target",
+   "args": {
+    "purchases": "10 @ 10",
+    "nextPrice": 9
+   },
+   "expect": {
+    "error": "Give both"
+   }
+  }
+ ]
+}

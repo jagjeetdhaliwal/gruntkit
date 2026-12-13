@@ -1,0 +1,141 @@
+{
+ "tool": "ppf-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Open: the monthly rate is 7.1/1200 truncated at 30 decimals, so year 2 of n-monthly (interest exactly 13,462.665) rounds down to 13,462.66; maturity is off by one paisa. The yearly plan (n-max) matches the widely published Rs 40,68,209.",
+ "cases": [
+  {
+   "id": "n-max",
+   "kind": "normal",
+   "title": "the maximum 1,50,000 a year for 15 years at 7.1%",
+   "args": {
+    "yearlyDeposit": 150000
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 4068209.23,
+     "totalDeposited": 2250000
+    },
+    "contains": [
+     "maturity value: 4,068,209.23"
+    ]
+   },
+   "source": "python decimal: interest at rate/12 on each month's balance (deposit before the 5th), credited once a year rounded to the paisa; matches the widely published Rs 40,68,209 for this plan"
+  },
+  {
+   "id": "n-monthly",
+   "kind": "normal",
+   "title": "1,20,000 a year paid monthly",
+   "args": {
+    "yearlyDeposit": 120000,
+    "depositTiming": "monthly-by-5th"
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 3155679.38,
+     "totalDeposited": 1800000
+    },
+    "contains": [
+     "13,462.67"
+    ]
+   },
+   "source": "python decimal: interest at rate/12 on each month's balance (deposit before the 5th), credited once a year rounded to the paisa; year 2 interest is exactly 13,462.665, half-up 13,462.67"
+  },
+  {
+   "id": "n-20y",
+   "kind": "normal",
+   "title": "50,000 a year for 20 years at 7.1%",
+   "args": {
+    "yearlyDeposit": 50000,
+    "years": 20
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 2219429.37
+    }
+   },
+   "source": "python decimal: interest at rate/12 on each month's balance (deposit before the 5th), credited once a year rounded to the paisa"
+  },
+  {
+   "id": "e-min",
+   "kind": "edge",
+   "title": "the minimum 500 a year",
+   "args": {
+    "yearlyDeposit": 500
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 13560.7
+    }
+   },
+   "source": "python decimal: interest at rate/12 on each month's balance (deposit before the 5th), credited once a year rounded to the paisa"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "0%",
+   "args": {
+    "yearlyDeposit": 10000,
+    "annualRatePercent": 0
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 150000,
+     "interestEarned": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-50y",
+   "kind": "edge",
+   "title": "50 years, 8% rate",
+   "args": {
+    "yearlyDeposit": 150000,
+    "years": 50,
+    "annualRatePercent": 8
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 92950765.29
+    }
+   },
+   "source": "python decimal: interest at rate/12 on each month's balance (deposit before the 5th), credited once a year rounded to the paisa"
+  },
+  {
+   "id": "b-over-limit",
+   "kind": "breaking",
+   "title": "1,50,001",
+   "args": {
+    "yearlyDeposit": 150001
+   },
+   "expect": {
+    "error": "from 500 to 1,50,000"
+   }
+  },
+  {
+   "id": "b-16y",
+   "kind": "breaking",
+   "title": "16 years",
+   "args": {
+    "yearlyDeposit": 1000,
+    "years": 16
+   },
+   "expect": {
+    "error": "five-year extensions"
+   }
+  },
+  {
+   "id": "b-monthly-paise",
+   "kind": "breaking",
+   "title": "a yearly amount that does not split into 12",
+   "args": {
+    "yearlyDeposit": 1000.01,
+    "depositTiming": "monthly-by-5th"
+   },
+   "expect": {
+    "error": "splits into 12"
+   }
+  }
+ ]
+}

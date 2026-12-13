@@ -1,0 +1,189 @@
+{
+ "tool": "house-affordability",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "100,000 income, 6.5%, 50,000 down",
+   "args": {
+    "grossAnnualIncome": 100000,
+    "annualRatePercent": 6.5,
+    "downPayment": 50000
+   },
+   "expect": {
+    "data": {
+     "maxHomePrice": 419158.57,
+     "loanAmount": 369158.57,
+     "monthlyPrincipalInterest": 2333.33,
+     "monthlyPropertyTax": 0,
+     "monthlyInsurance": 0,
+     "monthlyHousingTotal": 2333.33,
+     "maxHousingBudget": 2333.33,
+     "limitedBy": "housing ratio (28%)"
+    }
+   },
+   "source": "closed form: budget = min(income/12 x front, income/12 x back - debts); budget - insurance/12 - HOA = loan x PMT(1) + price x tax/12; price floored to the cent (python decimal); PMT(1) cross-checked with numpy_financial.pmt"
+  },
+  {
+   "id": "n-debts-costs",
+   "kind": "normal",
+   "title": "debts 1,200 and tax, insurance, HOA: the debt ratio binds",
+   "args": {
+    "grossAnnualIncome": 120000,
+    "monthlyDebts": 1200,
+    "downPayment": 40000,
+    "annualRatePercent": 7,
+    "propertyTaxPercent": 1.2,
+    "insurancePerYear": 1800,
+    "hoaPerMonth": 150
+   },
+   "expect": {
+    "data": {
+     "maxHomePrice": 309174.6,
+     "loanAmount": 269174.6,
+     "monthlyPrincipalInterest": 1790.83,
+     "monthlyPropertyTax": 309.17,
+     "monthlyInsurance": 150,
+     "monthlyHousingTotal": 2400,
+     "maxHousingBudget": 2400,
+     "limitedBy": "debt ratio (36%)"
+    }
+   },
+   "source": "closed form: budget = min(income/12 x front, income/12 x back - debts); budget - insurance/12 - HOA = loan x PMT(1) + price x tax/12; price floored to the cent (python decimal); PMT(1) cross-checked with numpy_financial.pmt"
+  },
+  {
+   "id": "n-15y",
+   "kind": "normal",
+   "title": "15-year term with custom 31/43 ratios",
+   "args": {
+    "grossAnnualIncome": 85000,
+    "annualRatePercent": 5.75,
+    "years": 15,
+    "downPayment": 30000,
+    "propertyTaxPercent": 0.9,
+    "housingRatioPercent": 31,
+    "debtRatioPercent": 43,
+    "monthlyDebts": 400
+   },
+   "expect": {
+    "data": {
+     "maxHomePrice": 270038.55,
+     "loanAmount": 240038.55,
+     "monthlyPrincipalInterest": 1993.3,
+     "monthlyPropertyTax": 202.53,
+     "monthlyInsurance": 0,
+     "monthlyHousingTotal": 2195.83,
+     "maxHousingBudget": 2195.83
+    }
+   },
+   "source": "closed form: budget = min(income/12 x front, income/12 x back - debts); budget - insurance/12 - HOA = loan x PMT(1) + price x tax/12; price floored to the cent (python decimal); PMT(1) cross-checked with numpy_financial.pmt"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "0% mortgage",
+   "args": {
+    "grossAnnualIncome": 60000,
+    "annualRatePercent": 0,
+    "years": 30
+   },
+   "expect": {
+    "data": {
+     "maxHomePrice": 504000,
+     "loanAmount": 504000,
+     "monthlyPrincipalInterest": 1400,
+     "monthlyPropertyTax": 0,
+     "monthlyInsurance": 0,
+     "monthlyHousingTotal": 1400,
+     "maxHousingBudget": 1400
+    }
+   },
+   "source": "closed form: budget = min(income/12 x front, income/12 x back - debts); budget - insurance/12 - HOA = loan x PMT(1) + price x tax/12; price floored to the cent (python decimal); PMT(1) cross-checked with numpy_financial.pmt; at 0% PMT(1) = 1/360"
+  },
+  {
+   "id": "e-no-down",
+   "kind": "edge",
+   "title": "nothing down, 10% rate",
+   "args": {
+    "grossAnnualIncome": 75000,
+    "annualRatePercent": 10
+   },
+   "expect": {
+    "data": {
+     "maxHomePrice": 199413.93,
+     "loanAmount": 199413.93,
+     "monthlyPrincipalInterest": 1750,
+     "monthlyPropertyTax": 0,
+     "monthlyInsurance": 0,
+     "monthlyHousingTotal": 1750,
+     "maxHousingBudget": 1750
+    }
+   },
+   "source": "closed form: budget = min(income/12 x front, income/12 x back - debts); budget - insurance/12 - HOA = loan x PMT(1) + price x tax/12; price floored to the cent (python decimal); PMT(1) cross-checked with numpy_financial.pmt"
+  },
+  {
+   "id": "e-income-cents",
+   "kind": "edge",
+   "title": "income with cents and a 40-year term",
+   "args": {
+    "grossAnnualIncome": 98765.43,
+    "annualRatePercent": 6.125,
+    "years": 40,
+    "downPayment": 12345.67
+   },
+   "expect": {
+    "data": {
+     "maxHomePrice": 424639.75,
+     "loanAmount": 412294.08,
+     "monthlyPrincipalInterest": 2304.53,
+     "monthlyPropertyTax": 0,
+     "monthlyInsurance": 0,
+     "monthlyHousingTotal": 2304.53,
+     "maxHousingBudget": 2304.53
+    }
+   },
+   "source": "closed form: budget = min(income/12 x front, income/12 x back - debts); budget - insurance/12 - HOA = loan x PMT(1) + price x tax/12; price floored to the cent (python decimal); PMT(1) cross-checked with numpy_financial.pmt"
+  },
+  {
+   "id": "b-no-room",
+   "kind": "breaking",
+   "title": "debts eat the whole back-end allowance",
+   "args": {
+    "grossAnnualIncome": 50000,
+    "monthlyDebts": 1600,
+    "annualRatePercent": 6
+   },
+   "expect": {
+    "error": "nothing left"
+   }
+  },
+  {
+   "id": "b-ratio-0",
+   "kind": "breaking",
+   "title": "housing ratio 0",
+   "args": {
+    "grossAnnualIncome": 50000,
+    "annualRatePercent": 6,
+    "housingRatioPercent": 0
+   },
+   "expect": {
+    "error": "housingRatioPercent"
+   }
+  },
+  {
+   "id": "b-years-0",
+   "kind": "breaking",
+   "title": "a 0-year term",
+   "args": {
+    "grossAnnualIncome": 50000,
+    "annualRatePercent": 6,
+    "years": 0
+   },
+   "expect": {
+    "error": "whole number of months"
+   }
+  }
+ ]
+}

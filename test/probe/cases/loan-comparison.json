@@ -1,0 +1,286 @@
+{
+ "tool": "loan-comparison",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Open (e-huge-fee, high): same APR search limit as apr-calculator (monthly rate 0..100%, else 0), so an offer whose fees make it cost over 100% a month shows an APR of 0.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "6% 60 months with 500 fee against 7% 48 months",
+   "args": {
+    "amount": 20000,
+    "rateA": 6,
+    "monthsA": 60,
+    "feesA": 500,
+    "rateB": 7,
+    "monthsB": 48,
+    "feesB": 0
+   },
+   "expect": {
+    "data": {
+     "a": {
+      "monthlyPayment": 386.66,
+      "totalInterest": 3199.35,
+      "fees": 500,
+      "totalCost": 3699.35,
+      "totalPaid": 23699.35,
+      "aprPercent": 7.058
+     },
+     "b": {
+      "monthlyPayment": 478.92,
+      "totalInterest": 2988.44,
+      "fees": 0,
+      "totalCost": 2988.44,
+      "totalPaid": 22988.44,
+      "aprPercent": 7.0
+     },
+     "cheaper": "B",
+     "saving": 710.91
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; APR = 12 x numpy_financial.irr of the payments against amount - fees"
+  },
+  {
+   "id": "n-mortgage",
+   "kind": "normal",
+   "title": "two mortgages: 5.9% 30y with 3,000 fees against 5.5% 30y with 8,000 points",
+   "args": {
+    "amount": 350000,
+    "rateA": 5.9,
+    "monthsA": 360,
+    "feesA": 3000,
+    "rateB": 5.5,
+    "monthsB": 360,
+    "feesB": 8000
+   },
+   "expect": {
+    "data": {
+     "a": {
+      "monthlyPayment": 2075.98,
+      "totalInterest": 397350.64,
+      "fees": 3000,
+      "totalCost": 400350.64,
+      "totalPaid": 750350.64,
+      "aprPercent": 5.98
+     },
+     "b": {
+      "monthlyPayment": 1987.26,
+      "totalInterest": 365415.19,
+      "fees": 8000,
+      "totalCost": 373415.19,
+      "totalPaid": 723415.19,
+      "aprPercent": 5.711
+     },
+     "cheaper": "B",
+     "saving": 26935.45
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; APR = 12 x numpy_financial.irr of the payments against amount - fees"
+  },
+  {
+   "id": "n-short",
+   "kind": "normal",
+   "title": "short personal loans",
+   "args": {
+    "amount": 5000,
+    "rateA": 12.5,
+    "monthsA": 24,
+    "feesA": 99,
+    "rateB": 9.9,
+    "monthsB": 36,
+    "feesB": 250
+   },
+   "expect": {
+    "data": {
+     "a": {
+      "monthlyPayment": 236.54,
+      "totalInterest": 676.85,
+      "fees": 99,
+      "totalCost": 775.85,
+      "totalPaid": 5775.85,
+      "aprPercent": 14.528
+     },
+     "b": {
+      "monthlyPayment": 161.1,
+      "totalInterest": 799.63,
+      "fees": 250,
+      "totalCost": 1049.63,
+      "totalPaid": 6049.63,
+      "aprPercent": 13.46
+     },
+     "cheaper": "A",
+     "saving": 273.78
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; APR = 12 x numpy_financial.irr of the payments against amount - fees"
+  },
+  {
+   "id": "e-same",
+   "kind": "edge",
+   "title": "identical offers",
+   "args": {
+    "amount": 10000,
+    "rateA": 5,
+    "monthsA": 36,
+    "rateB": 5,
+    "monthsB": 36
+   },
+   "expect": {
+    "data": {
+     "cheaper": "neither",
+     "saving": 0
+    },
+    "contains": [
+     "Both cost the same"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "0% with a fee against 3% with none",
+   "args": {
+    "amount": 6000,
+    "rateA": 0,
+    "monthsA": 12,
+    "feesA": 300,
+    "rateB": 3,
+    "monthsB": 12,
+    "feesB": 0
+   },
+   "expect": {
+    "data": {
+     "a": {
+      "monthlyPayment": 500,
+      "totalInterest": 0,
+      "fees": 300,
+      "totalCost": 300,
+      "totalPaid": 6300,
+      "aprPercent": 9.577
+     },
+     "b": {
+      "monthlyPayment": 508.16,
+      "totalInterest": 97.94,
+      "fees": 0,
+      "totalCost": 97.94,
+      "totalPaid": 6097.94,
+      "aprPercent": 3.0
+     },
+     "cheaper": "B",
+     "saving": 202.06
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; APR = 12 x numpy_financial.irr of the payments against amount - fees"
+  },
+  {
+   "id": "e-one-month",
+   "kind": "edge",
+   "title": "one-month loans",
+   "args": {
+    "amount": 1000,
+    "rateA": 12,
+    "monthsA": 1,
+    "feesA": 0,
+    "rateB": 0,
+    "monthsB": 1,
+    "feesB": 15
+   },
+   "expect": {
+    "data": {
+     "a": {
+      "monthlyPayment": 1010,
+      "totalInterest": 10,
+      "fees": 0,
+      "totalCost": 10,
+      "totalPaid": 1010,
+      "aprPercent": 12.0
+     },
+     "b": {
+      "monthlyPayment": 1000,
+      "totalInterest": 0,
+      "fees": 15,
+      "totalCost": 15,
+      "totalPaid": 1015,
+      "aprPercent": 18.274
+     },
+     "cheaper": "A",
+     "saving": 5
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; APR = 12 x numpy_financial.irr of the payments against amount - fees"
+  },
+  {
+   "id": "e-huge-fee",
+   "kind": "edge",
+   "title": "a fee of 95% of the amount: the APR must not read 0",
+   "args": {
+    "amount": 1000,
+    "rateA": 0,
+    "monthsA": 1,
+    "feesA": 600,
+    "rateB": 0,
+    "monthsB": 1,
+    "feesB": 0
+   },
+   "expect": {
+    "data": {
+     "a": {
+      "aprPercent": 1800
+     },
+     "b": {
+      "aprPercent": 0
+     }
+    }
+   },
+   "source": "by hand: 400 received, 1000 repaid after a month: m = 1.5, APR 1800% (Reg Z actuarial)"
+  },
+  {
+   "id": "b-601",
+   "kind": "breaking",
+   "title": "601 months",
+   "args": {
+    "amount": 1000,
+    "rateA": 5,
+    "monthsA": 601,
+    "rateB": 5,
+    "monthsB": 12
+   },
+   "expect": {
+    "error": "from 1 to 600"
+   }
+  },
+  {
+   "id": "b-fee-amount",
+   "kind": "breaking",
+   "title": "fee equal to the amount",
+   "args": {
+    "amount": 1000,
+    "rateA": 5,
+    "monthsA": 12,
+    "feesA": 1000,
+    "rateB": 5,
+    "monthsB": 12
+   },
+   "expect": {
+    "error": "less than the amount"
+   }
+  },
+  {
+   "id": "b-rate",
+   "kind": "breaking",
+   "title": "rate above 100",
+   "args": {
+    "amount": 1000,
+    "rateA": 150,
+    "monthsA": 12,
+    "rateB": 5,
+    "monthsB": 12
+   },
+   "expect": {
+    "error": "from 0 to 100"
+   }
+  }
+ ]
+}

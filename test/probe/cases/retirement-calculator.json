@@ -1,0 +1,183 @@
+{
+ "tool": "retirement-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "The inflation adjustment divides by (1 + inflation/12) each month, i.e. treats the inflation rate as monthly-compounded nominal; the tool states this formula, so it is not flagged, though a yearly CPI figure would usually be converted as (1+inflation)^(1/12).",
+ "cases": [
+  {
+   "id": "n-fire",
+   "kind": "normal",
+   "title": "30-year-old, 50,000 saved, 1,000 a month, 40,000 spending, 7% return, 3% inflation",
+   "args": {
+    "currentAge": 30,
+    "currentSavings": 50000,
+    "monthlyContribution": 1000,
+    "annualSpending": 40000,
+    "annualReturnPercent": 7,
+    "inflationPercent": 3
+   },
+   "expect": {
+    "data": {
+     "targetNestEgg": 1000000,
+     "projectedAtRetirement": 1113374.47,
+     "onTrack": true,
+     "surplusOrShortfall": 113374.47,
+     "monthlyContributionNeeded": 875.66,
+     "sustainableAnnualSpending": 44534.98,
+     "financialIndependenceAge": 62.9166666667
+    }
+   },
+   "source": "python decimal: target = spending / withdrawal rate; monthly real rate (1+r/12)/(1+inflation/12)-1 as the tool states; contributions at month end; needed saving by the sinking-fund formula rounded up"
+  },
+  {
+   "id": "n-short",
+   "kind": "normal",
+   "title": "behind: 55-year-old retiring at 67",
+   "args": {
+    "currentAge": 55,
+    "retirementAge": 67,
+    "currentSavings": 300000,
+    "monthlyContribution": 1500,
+    "annualSpending": 60000,
+    "annualReturnPercent": 6,
+    "inflationPercent": 2.5
+   },
+   "expect": {
+    "data": {
+     "targetNestEgg": 1500000,
+     "projectedAtRetirement": 723747.42,
+     "onTrack": false,
+     "surplusOrShortfall": -776252.58,
+     "monthlyContributionNeeded": 5847.38,
+     "sustainableAnnualSpending": 28949.9,
+     "financialIndependenceAge": 81.0
+    }
+   },
+   "source": "python decimal: target = spending / withdrawal rate; monthly real rate (1+r/12)/(1+inflation/12)-1 as the tool states; contributions at month end; needed saving by the sinking-fund formula rounded up"
+  },
+  {
+   "id": "n-3pct-rule",
+   "kind": "normal",
+   "title": "a 3.5% withdrawal rate, no inflation",
+   "args": {
+    "currentAge": 40,
+    "retirementAge": 60,
+    "currentSavings": 100000,
+    "monthlyContribution": 2000,
+    "annualSpending": 50000,
+    "annualReturnPercent": 5,
+    "withdrawalRatePercent": 3.5
+   },
+   "expect": {
+    "data": {
+     "targetNestEgg": 1428571.43,
+     "projectedAtRetirement": 1093331.37,
+     "onTrack": false,
+     "surplusOrShortfall": -335240.06,
+     "monthlyContributionNeeded": 2815.61,
+     "sustainableAnnualSpending": 38266.6,
+     "financialIndependenceAge": 63.9166666667
+    }
+   },
+   "source": "python decimal: target = spending / withdrawal rate; monthly real rate (1+r/12)/(1+inflation/12)-1 as the tool states; contributions at month end; needed saving by the sinking-fund formula rounded up"
+  },
+  {
+   "id": "e-already",
+   "kind": "edge",
+   "title": "already at the target",
+   "args": {
+    "currentAge": 50,
+    "currentSavings": 1000000,
+    "annualSpending": 40000,
+    "annualReturnPercent": 0
+   },
+   "expect": {
+    "data": {
+     "monthlyContributionNeeded": 0,
+     "financialIndependenceAge": 50,
+     "onTrack": true
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero-real",
+   "kind": "edge",
+   "title": "return equal to inflation: zero real growth",
+   "args": {
+    "currentAge": 60,
+    "currentSavings": 0,
+    "annualSpending": 12000,
+    "annualReturnPercent": 3,
+    "inflationPercent": 3
+   },
+   "expect": {
+    "data": {
+     "targetNestEgg": 300000,
+     "monthlyContributionNeeded": 5000,
+     "projectedAtRetirement": 0
+    }
+   },
+   "source": "by hand: 300,000 over 60 months"
+  },
+  {
+   "id": "e-never",
+   "kind": "edge",
+   "title": "never reaches the target: no FI age",
+   "args": {
+    "currentAge": 60,
+    "retirementAge": 61,
+    "annualSpending": 100000,
+    "annualReturnPercent": 1
+   },
+   "expect": {
+    "data": {
+     "onTrack": false
+    },
+    "matches": "^(?![\\s\\S]*financialIndependenceAge)"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-ages",
+   "kind": "breaking",
+   "title": "retirement age equal to current age",
+   "args": {
+    "currentAge": 65,
+    "retirementAge": 65,
+    "annualSpending": 40000,
+    "annualReturnPercent": 5
+   },
+   "expect": {
+    "error": "above \"currentAge\""
+   }
+  },
+  {
+   "id": "b-spending-0",
+   "kind": "breaking",
+   "title": "no spending",
+   "args": {
+    "currentAge": 30,
+    "annualSpending": 0,
+    "annualReturnPercent": 5
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-wr-0",
+   "kind": "breaking",
+   "title": "withdrawal rate 0",
+   "args": {
+    "currentAge": 30,
+    "annualSpending": 40000,
+    "annualReturnPercent": 5,
+    "withdrawalRatePercent": 0
+   },
+   "expect": {
+    "error": "withdrawalRatePercent"
+   }
+  }
+ ]
+}

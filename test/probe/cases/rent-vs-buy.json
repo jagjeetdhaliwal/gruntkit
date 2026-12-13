@@ -1,0 +1,232 @@
+{
+ "tool": "rent-vs-buy",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected figures from an independent python decimal implementation of the method the tool states in its output (see source). Tax effects are not modelled by the tool, as it says. Open (root cause in src/engines/money/fixed.ts use: the monthly rate is pct(annual) / 12n, an integer division that truncates at 30 decimals): when balance x rate/12 is exactly half a cent (e.g. 234,570.00 x 7%/12 = 1,368.325) the truncated rate gives 1,368.3249... and the interest rounds down instead of half away from zero as documented. Here it hits the mortgage, the monthly tax/upkeep rates and the investment rate (rate/12). An emulation of the truncation in Python reproduces the tool's figures exactly, so the method is otherwise right.",
+ "cases": [
+  {
+   "id": "n-defaults",
+   "kind": "normal",
+   "title": "400,000 home, 20% down, 6%, rent 2,000, the default assumptions",
+   "args": {
+    "homePrice": 400000,
+    "downPayment": 80000,
+    "annualRatePercent": 6,
+    "monthlyRent": 2000
+   },
+   "expect": {
+    "data": {
+     "better": "buying",
+     "advantage": 22561.8,
+     "buyerNetWorth": 237517.95,
+     "renterNetWorth": 214956.15,
+     "homeValueAtEnd": 537566.55,
+     "loanBalanceAtEnd": 267794.61,
+     "equityAfterSale": 237517.95,
+     "buyerInvestments": 0,
+     "totalSpentBuying": 413937.92,
+     "totalRentPaid": 275133.12,
+     "monthlyMortgagePayment": 1918.56
+    }
+   },
+   "source": "python3.12 decimal re-implementation of the documented method: both sides start with the same cash, renter invests down payment + buying costs; each month whoever pays less invests the difference at return/12 (interest half-up to the cent); home value and rent step once a year; mortgage from a cent-by-cent schedule; sale value less selling costs and the loan left"
+  },
+  {
+   "id": "n-renting-wins",
+   "kind": "normal",
+   "title": "dear home, cheap rent, 7 years: renting should win",
+   "args": {
+    "homePrice": 650000,
+    "downPayment": 130000,
+    "annualRatePercent": 7.5,
+    "monthlyRent": 2600,
+    "years": 7,
+    "rentIncreasePercent": 4,
+    "homeGrowthPercent": 2,
+    "propertyTaxPercent": 1.25,
+    "maintenancePercent": 1.5,
+    "insurancePerYear": 1800,
+    "investmentReturnPercent": 7
+   },
+   "expect": {
+    "data": {
+     "better": "renting",
+     "advantage": 284776.4,
+     "buyerNetWorth": 224310.46,
+     "renterNetWorth": 509086.86,
+     "homeValueAtEnd": 746645.68,
+     "loanBalanceAtEnd": 477536.48,
+     "equityAfterSale": 224310.46,
+     "buyerInvestments": 0,
+     "totalSpentBuying": 600405.4,
+     "totalRentPaid": 246426.84,
+     "monthlyMortgagePayment": 3635.92
+    }
+   },
+   "source": "python3.12 decimal re-implementation of the documented method: both sides start with the same cash, renter invests down payment + buying costs; each month whoever pays less invests the difference at return/12 (interest half-up to the cent); home value and rent step once a year; mortgage from a cent-by-cent schedule; sale value less selling costs and the loan left"
+  },
+  {
+   "id": "n-paid-off",
+   "kind": "normal",
+   "title": "stay exactly the loan term: the loan is gone at the end",
+   "args": {
+    "homePrice": 250000,
+    "downPayment": 50000,
+    "annualRatePercent": 4.5,
+    "monthlyRent": 1900,
+    "years": 15,
+    "loanYears": 15,
+    "homeGrowthPercent": 4,
+    "investmentReturnPercent": 4
+   },
+   "expect": {
+    "data": {
+     "better": "buying",
+     "advantage": 376247.03,
+     "buyerNetWorth": 482041.61,
+     "renterNetWorth": 105794.58,
+     "homeValueAtEnd": 450235.88,
+     "loanBalanceAtEnd": 0,
+     "equityAfterSale": 423221.73,
+     "buyerInvestments": 58819.88,
+     "totalSpentBuying": 433015.24,
+     "totalRentPaid": 424055.16,
+     "monthlyMortgagePayment": 1529.99
+    }
+   },
+   "source": "python3.12 decimal re-implementation of the documented method: both sides start with the same cash, renter invests down payment + buying costs; each month whoever pays less invests the difference at return/12 (interest half-up to the cent); home value and rent step once a year; mortgage from a cent-by-cent schedule; sale value less selling costs and the loan left"
+  },
+  {
+   "id": "e-cash-buyer",
+   "kind": "edge",
+   "title": "cash purchase, no mortgage",
+   "args": {
+    "homePrice": 300000,
+    "downPayment": 300000,
+    "annualRatePercent": 6,
+    "monthlyRent": 1500,
+    "years": 5
+   },
+   "expect": {
+    "data": {
+     "better": "buying",
+     "advantage": 2355.34,
+     "buyerNetWorth": 398913.17,
+     "renterNetWorth": 396557.83,
+     "homeValueAtEnd": 347782.22,
+     "loanBalanceAtEnd": 0,
+     "equityAfterSale": 326915.29,
+     "buyerInvestments": 71997.88,
+     "totalSpentBuying": 340854.96,
+     "totalRentPaid": 95564.4,
+     "monthlyMortgagePayment": 0
+    }
+   },
+   "source": "python3.12 decimal re-implementation of the documented method: both sides start with the same cash, renter invests down payment + buying costs; each month whoever pays less invests the difference at return/12 (interest half-up to the cent); home value and rent step once a year; mortgage from a cent-by-cent schedule; sale value less selling costs and the loan left"
+  },
+  {
+   "id": "e-falling",
+   "kind": "edge",
+   "title": "one year with falling prices and no investment return",
+   "args": {
+    "homePrice": 300000,
+    "downPayment": 60000,
+    "annualRatePercent": 6,
+    "monthlyRent": 1500,
+    "years": 1,
+    "homeGrowthPercent": -10,
+    "rentIncreasePercent": -5,
+    "investmentReturnPercent": 0
+   },
+   "expect": {
+    "data": {
+     "better": "renting",
+     "advantage": 57519.83,
+     "buyerNetWorth": 16747.21,
+     "renterNetWorth": 74267.04,
+     "homeValueAtEnd": 270000,
+     "loanBalanceAtEnd": 237052.79,
+     "equityAfterSale": 16747.21,
+     "buyerInvestments": 0,
+     "totalSpentBuying": 92267.04,
+     "totalRentPaid": 18000,
+     "monthlyMortgagePayment": 1438.92
+    }
+   },
+   "source": "python3.12 decimal re-implementation of the documented method: both sides start with the same cash, renter invests down payment + buying costs; each month whoever pays less invests the difference at return/12 (interest half-up to the cent); home value and rent step once a year; mortgage from a cent-by-cent schedule; sale value less selling costs and the loan left"
+  },
+  {
+   "id": "e-outlive-loan",
+   "kind": "edge",
+   "title": "stay longer than a 0% 10-year loan",
+   "args": {
+    "homePrice": 200000,
+    "downPayment": 40000,
+    "annualRatePercent": 0,
+    "monthlyRent": 900,
+    "years": 12,
+    "loanYears": 10
+   },
+   "expect": {
+    "data": {
+     "better": "buying",
+     "advantage": 85135.29,
+     "buyerNetWorth": 287503.71,
+     "renterNetWorth": 202368.42,
+     "homeValueAtEnd": 285152.18,
+     "loanBalanceAtEnd": 0,
+     "equityAfterSale": 268043.05,
+     "buyerInvestments": 19460.66,
+     "totalSpentBuying": 262768.4,
+     "totalRentPaid": 153273.96,
+     "monthlyMortgagePayment": 1333.33
+    }
+   },
+   "source": "python3.12 decimal re-implementation of the documented method: both sides start with the same cash, renter invests down payment + buying costs; each month whoever pays less invests the difference at return/12 (interest half-up to the cent); home value and rent step once a year; mortgage from a cent-by-cent schedule; sale value less selling costs and the loan left"
+  },
+  {
+   "id": "b-years-0",
+   "kind": "breaking",
+   "title": "zero years",
+   "args": {
+    "homePrice": 400000,
+    "downPayment": 80000,
+    "annualRatePercent": 6,
+    "monthlyRent": 2000,
+    "years": 0
+   },
+   "expect": {
+    "error": "from 1 to 50"
+   }
+  },
+  {
+   "id": "b-down-too-big",
+   "kind": "breaking",
+   "title": "down payment above the price",
+   "args": {
+    "homePrice": 400000,
+    "downPayment": 500000,
+    "annualRatePercent": 6,
+    "monthlyRent": 2000
+   },
+   "expect": {
+    "error": "must not be more than"
+   }
+  },
+  {
+   "id": "b-growth",
+   "kind": "breaking",
+   "title": "home growth of -60%",
+   "args": {
+    "homePrice": 400000,
+    "downPayment": 80000,
+    "annualRatePercent": 6,
+    "monthlyRent": 2000,
+    "homeGrowthPercent": -60
+   },
+   "expect": {
+    "error": "above -50"
+   }
+  }
+ ]
+}

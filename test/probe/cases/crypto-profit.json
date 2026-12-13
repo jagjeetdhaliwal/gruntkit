@@ -1,0 +1,166 @@
+{
+ "tool": "crypto-profit",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Open (e-tiny, low): one satoshi (0.00000001 coin) costs 0.0006, which rounds to a cost of 0.00; the tool then refuses with the bare message \"Division by zero\" instead of answering or explaining.",
+ "cases": [
+  {
+   "id": "n-investment",
+   "kind": "normal",
+   "title": "1,000 in at 30,000, out at 45,000, 0.5% fees each side",
+   "args": {
+    "buyPrice": 30000,
+    "sellPrice": 45000,
+    "investment": 1000,
+    "buyFeePercent": 0.5,
+    "sellFeePercent": 0.5
+   },
+   "expect": {
+    "data": {
+     "coins": 0.03316667,
+     "totalCost": 1000,
+     "buyFee": 5,
+     "saleValue": 1492.5,
+     "sellFee": 7.46,
+     "profit": 485.04,
+     "breakEvenPrice": 30302.27
+    }
+   },
+   "source": "python decimal: coins = 995/30000"
+  },
+  {
+   "id": "n-quantity",
+   "kind": "normal",
+   "title": "0.5 coin bought at 2,400.50, sold at 2,100 with 0.1% fees",
+   "args": {
+    "buyPrice": 2400.5,
+    "sellPrice": 2100,
+    "quantity": 0.5,
+    "buyFeePercent": 0.1,
+    "sellFeePercent": 0.1
+   },
+   "expect": {
+    "data": {
+     "totalCost": 1201.45,
+     "buyFee": 1.2,
+     "saleValue": 1050,
+     "sellFee": 1.05,
+     "profit": -152.5
+    }
+   },
+   "source": "python decimal"
+  },
+  {
+   "id": "n-no-fees",
+   "kind": "normal",
+   "title": "no fees: break-even is the buy price",
+   "args": {
+    "buyPrice": 0.42,
+    "sellPrice": 0.63,
+    "quantity": 10000
+   },
+   "expect": {
+    "data": {
+     "profit": 2100,
+     "roiPercent": 50,
+     "breakEvenPrice": 0.42
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-sell-zero",
+   "kind": "edge",
+   "title": "sold at 0",
+   "args": {
+    "buyPrice": 10,
+    "sellPrice": 0,
+    "quantity": 3
+   },
+   "expect": {
+    "data": {
+     "profit": -30,
+     "roiPercent": -100
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "a satoshi",
+   "args": {
+    "buyPrice": 60000,
+    "sellPrice": 70000,
+    "quantity": 1e-08
+   },
+   "expect": {
+    "data": {
+     "coins": 1e-08,
+     "totalCost": 0,
+     "saleValue": 0
+    }
+   },
+   "source": "by hand: 0.0006 rounds to 0.00"
+  },
+  {
+   "id": "e-half-fee",
+   "kind": "edge",
+   "title": "a fee of exactly half a cent: 0.5% of 1.00",
+   "args": {
+    "buyPrice": 1,
+    "sellPrice": 1,
+    "quantity": 1,
+    "buyFeePercent": 0.5
+   },
+   "expect": {
+    "data": {
+     "buyFee": 0.01,
+     "totalCost": 1.01
+    }
+   },
+   "source": "python decimal: 0.005 -> 0.01"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "quantity and investment",
+   "args": {
+    "buyPrice": 1,
+    "sellPrice": 2,
+    "quantity": 1,
+    "investment": 1
+   },
+   "expect": {
+    "error": "exactly one"
+   }
+  },
+  {
+   "id": "b-fee-100",
+   "kind": "breaking",
+   "title": "a fee of 100%",
+   "args": {
+    "buyPrice": 1,
+    "sellPrice": 2,
+    "quantity": 1,
+    "sellFeePercent": 100
+   },
+   "expect": {
+    "error": "below 100"
+   }
+  },
+  {
+   "id": "b-buy-0",
+   "kind": "breaking",
+   "title": "buy price 0",
+   "args": {
+    "buyPrice": 0,
+    "sellPrice": 2,
+    "quantity": 1
+   },
+   "expect": {
+    "error": "above 0"
+   }
+  }
+ ]
+}

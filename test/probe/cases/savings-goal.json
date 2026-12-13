@@ -1,0 +1,154 @@
+{
+ "tool": "savings-goal",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "10,000 in 24 months at 5%",
+   "args": {
+    "goal": 10000,
+    "months": 24,
+    "annualRatePercent": 5
+   },
+   "expect": {
+    "data": {
+     "monthlyContribution": 397.05,
+     "totalContributions": 9529.13,
+     "interestEarned": 470.87,
+     "alreadyOnTrack": false
+    }
+   },
+   "source": "PMT = (goal - current(1+i)^n) i / ((1+i)^n - 1) in python decimal (numpy_financial.pmt agrees), half-up"
+  },
+  {
+   "id": "n-current",
+   "kind": "normal",
+   "title": "50,000 in 60 months with 8,000 saved at 4.5%",
+   "args": {
+    "goal": 50000,
+    "months": 60,
+    "currentSavings": 8000,
+    "annualRatePercent": 4.5
+   },
+   "expect": {
+    "data": {
+     "monthlyContribution": 595.51,
+     "totalContributions": 35730.41,
+     "interestEarned": 6269.59,
+     "alreadyOnTrack": false
+    }
+   },
+   "source": "PMT = (goal - current(1+i)^n) i / ((1+i)^n - 1) in python decimal (numpy_financial.pmt agrees), half-up"
+  },
+  {
+   "id": "n-no-rate",
+   "kind": "normal",
+   "title": "6,000 in 18 months, no interest",
+   "args": {
+    "goal": 6000,
+    "months": 18
+   },
+   "expect": {
+    "data": {
+     "monthlyContribution": 333.33,
+     "totalContributions": 6000,
+     "interestEarned": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-on-track",
+   "kind": "edge",
+   "title": "current savings already grow past the goal",
+   "args": {
+    "goal": 1000,
+    "months": 12,
+    "currentSavings": 990,
+    "annualRatePercent": 5
+   },
+   "expect": {
+    "data": {
+     "monthlyContribution": 0,
+     "totalContributions": 0,
+     "interestEarned": 50.65,
+     "alreadyOnTrack": true
+    }
+   },
+   "source": "PMT = (goal - current(1+i)^n) i / ((1+i)^n - 1) in python decimal (numpy_financial.pmt agrees), half-up"
+  },
+  {
+   "id": "e-one-month",
+   "kind": "edge",
+   "title": "one month",
+   "args": {
+    "goal": 500,
+    "months": 1,
+    "annualRatePercent": 12
+   },
+   "expect": {
+    "data": {
+     "monthlyContribution": 500
+    }
+   },
+   "source": "by hand: an end-of-month deposit earns nothing"
+  },
+  {
+   "id": "e-long",
+   "kind": "edge",
+   "title": "1,000,000 over 480 months at 7%",
+   "args": {
+    "goal": 1000000,
+    "months": 480,
+    "annualRatePercent": 7
+   },
+   "expect": {
+    "data": {
+     "monthlyContribution": 380.98,
+     "totalContributions": 182870.14,
+     "interestEarned": 817129.86,
+     "alreadyOnTrack": false
+    }
+   },
+   "source": "PMT = (goal - current(1+i)^n) i / ((1+i)^n - 1) in python decimal (numpy_financial.pmt agrees), half-up"
+  },
+  {
+   "id": "b-months-0",
+   "kind": "breaking",
+   "title": "0 months",
+   "args": {
+    "goal": 500,
+    "months": 0
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-months-frac",
+   "kind": "breaking",
+   "title": "2.5 months",
+   "args": {
+    "goal": 500,
+    "months": 2.5
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-goal-0",
+   "kind": "breaking",
+   "title": "goal 0",
+   "args": {
+    "goal": 0,
+    "months": 12
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  }
+ ]
+}

@@ -1,0 +1,176 @@
+{
+ "tool": "position-size",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-long",
+   "kind": "normal",
+   "title": "long 100 with stop 95 risking 1% of 50,000, target 115",
+   "args": {
+    "accountSize": 50000,
+    "riskPercent": 1,
+    "entryPrice": 100,
+    "stopPrice": 95,
+    "targetPrice": 115
+   },
+   "expect": {
+    "data": {
+     "direction": "long",
+     "units": 100,
+     "riskAmount": 500,
+     "riskPerUnit": 5,
+     "actualRisk": 500,
+     "positionValue": 10000,
+     "positionPercentOfAccount": 20,
+     "rewardToRisk": 3,
+     "potentialProfit": 1500
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-short",
+   "kind": "normal",
+   "title": "short 42.50 with stop 44.10, 2% of 25,000",
+   "args": {
+    "accountSize": 25000,
+    "riskPercent": 2,
+    "entryPrice": 42.5,
+    "stopPrice": 44.1,
+    "targetPrice": 38
+   },
+   "expect": {
+    "data": {
+     "direction": "short",
+     "units": 312,
+     "riskAmount": 500,
+     "actualRisk": 499.2,
+     "positionValue": 13260,
+     "rewardToRisk": 2.81,
+     "potentialProfit": 1404
+    }
+   },
+   "source": "by hand: 500 / 1.6 = 312.5 -> 312"
+  },
+  {
+   "id": "n-fraction",
+   "kind": "normal",
+   "title": "fractional units (crypto)",
+   "args": {
+    "accountSize": 10000,
+    "riskPercent": 1.5,
+    "entryPrice": 64000,
+    "stopPrice": 62000,
+    "wholeUnits": false
+   },
+   "expect": {
+    "data": {
+     "units": 0.075,
+     "actualRisk": 150,
+     "positionValue": 4800
+    }
+   },
+   "source": "by hand: 150 / 2000"
+  },
+  {
+   "id": "e-leverage",
+   "kind": "edge",
+   "title": "a tight stop needs leverage: warning",
+   "args": {
+    "accountSize": 10000,
+    "riskPercent": 1,
+    "entryPrice": 50,
+    "stopPrice": 49.9
+   },
+   "expect": {
+    "data": {
+     "units": 1000,
+     "positionValue": 50000
+    },
+    "contains": [
+     "needs leverage"
+    ]
+   },
+   "source": "by hand: 100 / 0.1"
+  },
+  {
+   "id": "e-stop-zero",
+   "kind": "edge",
+   "title": "stop at 0",
+   "args": {
+    "accountSize": 10000,
+    "riskPercent": 1,
+    "entryPrice": 20,
+    "stopPrice": 0
+   },
+   "expect": {
+    "data": {
+     "units": 5,
+     "riskPerUnit": 20
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-risk-half-cent",
+   "kind": "edge",
+   "title": "risk amount exactly half a cent: 0.5% of 1,001",
+   "args": {
+    "accountSize": 1001,
+    "riskPercent": 0.5,
+    "entryPrice": 1,
+    "stopPrice": 0.5,
+    "wholeUnits": false
+   },
+   "expect": {
+    "data": {
+     "riskAmount": 5.01,
+     "units": 10.02
+    }
+   },
+   "source": "python decimal: 1001 x 0.005 = 5.005 -> 5.01 half-up; 5.01 / 0.5"
+  },
+  {
+   "id": "b-too-small",
+   "kind": "breaking",
+   "title": "risk smaller than one unit",
+   "args": {
+    "accountSize": 100,
+    "riskPercent": 1,
+    "entryPrice": 500,
+    "stopPrice": 400
+   },
+   "expect": {
+    "error": "smaller than the loss on one unit"
+   }
+  },
+  {
+   "id": "b-same",
+   "kind": "breaking",
+   "title": "stop equal to entry",
+   "args": {
+    "accountSize": 100,
+    "entryPrice": 50,
+    "stopPrice": 50
+   },
+   "expect": {
+    "error": "must differ"
+   }
+  },
+  {
+   "id": "b-target-wrong-side",
+   "kind": "breaking",
+   "title": "a long trade with the target below the entry",
+   "args": {
+    "accountSize": 1000,
+    "entryPrice": 50,
+    "stopPrice": 45,
+    "targetPrice": 40
+   },
+   "expect": {
+    "error": "must be above the entry"
+   }
+  }
+ ]
+}
