@@ -1,7 +1,7 @@
 // Video tools. Each builds one ffmpeg command from checked numbers. Sizes are
 // worked out here from the probed display size (players' rotation applied, as
 // ffmpeg applies it when it decodes), so the reported size is the real one.
-import type { Platform } from '../../platform.ts';
+import type { MediaFile, Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData, type ToolResult } from '../../registry.ts';
 import {
   atempoChain, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, parseTime, range, stem, VIDEO_ACCEPT,
@@ -68,7 +68,43 @@ export async function render(platform: Platform, src: Loaded, plan: Plan): Promi
     ...(audio && plan.af?.length ? ['-af', plan.af.join(',')] : []),
     ...(plan.encode ?? encoder(plan.format, plan.crf, plan.audioKbps)), ...CLEAN, out,
   ];
-  return only(await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [args]), out);
+  const bytes = only(await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [args]), out);
+  // A start inside the last frame seeks past every frame, and ffmpeg writes the audio alone. Then the
+  // clip is that last frame, held for the clip's length, with the audio from the start.
+  if (plan.start && !(await hasVideo(platform, out, plan.format, bytes))) return renderHeld(platform, src, plan);
+  return bytes;
+}
+
+/** Whether ffmpeg wrote a video stream (a file with no stream at all has none). */
+async function hasVideo(platform: Platform, name: string, format: VideoFormat, bytes: Uint8Array): Promise<boolean> {
+  try {
+    return Boolean((await probe(platform, { name, type: MIME[format], bytes })).video);
+  } catch (error) {
+    if (error instanceof ToolError) return false;
+    throw error;
+  }
+}
+
+/** A clip whose start is inside the last frame: that frame held still, with the sound from the start. */
+async function renderHeld(platform: Platform, src: Loaded, plan: Plan): Promise<Uint8Array> {
+  const start = plan.start ?? 0;
+  const length = (plan.end ?? src.duration) - start;
+  const still = await frameHeldAt(platform, src, start, ['-c:v', 'png'], 'held.png');
+  if (!still) throw new ToolError(`No video frame could be read at ${clock(start)} from this video`);
+  const rate = src.video.frameRate && src.video.frameRate > 0 && src.video.frameRate <= 240 ? src.video.frameRate : 25;
+  const out = `out.${plan.format}`;
+  const audio = Boolean(src.info.audio) && !plan.mute;
+  const args = [
+    ...input(still.name, ['-loop', '1', '-framerate', num(rate), '-t', num(length)]),
+    ...(audio ? input(src.name, ['-ss', num(start), '-t', num(length)]) : []),
+    '-map', '0:v:0', ...(audio ? ['-map', '1:a:0'] : ['-an']), '-sn', '-dn',
+    ...(plan.vf?.length ? ['-vf', plan.vf.join(',')] : []),
+    ...(audio && plan.af?.length ? ['-af', plan.af.join(',')] : []),
+    ...(plan.encode ?? encoder(plan.format, plan.crf, plan.audioKbps)), ...CLEAN, out,
+  ];
+  const bytes = only(await ffmpeg(platform, [still, { name: src.name, bytes: src.file.bytes }], [args]), out);
+  if (!(await hasVideo(platform, out, plan.format, bytes))) throw new ToolError(`No video could be written from ${clock(start)}: the video has no frame there`);
+  return bytes;
 }
 
 export function done(src: Loaded, suffix: string, format: VideoFormat, bytes: Uint8Array, lines: string[], data: Record<string, unknown>): ToolResult {
@@ -212,6 +248,11 @@ const MARGIN = 0.95;
 const SIDES = [1920, 1280, 960, 854, 640, 480, 426, 320, 240];
 /** Bits per pixel per frame below which a size looks smeared at H.264 or VP8. */
 const MIN_BPP = 0.05;
+/**
+ * The highest video bit rate used, 100 Mbit/s (well above Blu-ray's 40): a target far above the file
+ * would otherwise ask for a rate whose buffer (-bufsize, twice the rate) overflows FFmpeg's 2^31 bits.
+ */
+const MAX_VIDEO_KBPS = 100_000;
 
 /** Encoder options for an average bit rate in one pass, with a buffer that keeps peaks near it. */
 function rateEncoder(format: VideoFormat, videoKbps: number, audioKbps: number): string[] {
@@ -248,6 +289,8 @@ export const videoCompressToSize: Engine = {
     // The whole budget, less the margin, spread over the length; the sound takes its share first.
     const totalKbps = (targetBytes * 8 * MARGIN) / duration / 1000;
     let videoKbps = Math.floor(totalKbps - audioKbps);
+    const capped = videoKbps > MAX_VIDEO_KBPS;
+    if (capped) videoKbps = MAX_VIDEO_KBPS;
     let audioLowered = false;
     if (videoKbps < 64 && audioKbps > 32) { audioKbps = 32; audioLowered = true; videoKbps = Math.floor(totalKbps - audioKbps); }
     if (videoKbps < 16) {
@@ -283,6 +326,7 @@ export const videoCompressToSize: Engine = {
       `${size(src.file.bytes.length)} became ${size(bytes.length)} (${bytes.length} bytes), within the ${target} MB target (${targetBytes} bytes).`,
       `${num(round3(duration))} s at ${videoKbps} kbit/s video${audioKbps ? ` and ${audioKbps} kbit/s audio` : src.info.audio ? ', sound removed' : ', no sound'}, ${dims(w, h)}${w !== W || h !== H ? ` (from ${dims(W, H)})` : ''}${tries > 1 ? '; encoded twice, the first try was over' : ''}.`,
       ...(audioLowered ? ['The audio was lowered to 32 kbit/s to leave room for the picture.'] : []),
+      ...(capped ? [`The target allows more than ${MAX_VIDEO_KBPS / 1000} Mbit/s, the most used for the picture, so the file is smaller than it could be.`] : []),
     ];
     return done(src, `${num(target)}mb`, format, bytes, lines, {
       width: w, height: h, before: src.file.bytes.length, after: bytes.length, targetBytes, fits: true, videoKbps, audioKbps, tries, duration: round3(duration), ...(audioKbps === 0 && src.info.audio ? { mute: true } : {}),
@@ -401,17 +445,10 @@ async function grab(platform: Platform, src: Loaded, times: number[], width: num
     ...input(src.name, ['-ss', num(time)]), '-map', '0:v:0', '-frames:v', '1', ...vf, ...codec, ...CLEAN, '-update', '1', names[i]!,
   ]));
   const found = (name: string) => files.find((f) => f.name === name && f.bytes.length > 0);
-  // A seek gives the first frame starting at or after the time, so a time inside the last frame (which
-  // starts before it and is still on screen) finds none. Then take the last frame: decode the tail from a
-  // little before the time and keep overwriting one picture, so the frame left is the last one; if the
-  // last frame started earlier still (a long GIF frame, a still), decode from the start.
   for (const [i, time] of times.entries()) {
     if (found(names[i]!)) continue;
-    for (const from of time > LAST_FRAME_WINDOW ? [time - LAST_FRAME_WINDOW, 0] : [0]) {
-      const again = await ffmpeg(platform, inputs, [[...input(src.name, from > 0 ? ['-ss', num(from)] : []), '-map', '0:v:0', ...vf, ...codec, ...CLEAN, '-update', '1', names[i]!]]);
-      const file = again.find((f) => f.name === names[i] && f.bytes.length > 0);
-      if (file) { files.push(file); break; }
-    }
+    const file = await frameHeldAt(platform, src, time, [...vf, ...codec], names[i]!);
+    if (file) files.push(file);
   }
   return times.map((time, i) => {
     const file = found(names[i]!);
@@ -422,6 +459,23 @@ async function grab(platform: Platform, src: Loaded, times: number[], width: num
 
 /** How far before a time inside the last frame to start decoding to find that frame. */
 const LAST_FRAME_WINDOW = 2;
+
+/**
+ * The frame on screen at `time` when a seek there finds none. A seek gives the first frame starting at
+ * or after the time, so a time inside the last frame (which starts before it and is still on screen)
+ * finds none. Then take the last frame: decode the tail from a little before the time and keep
+ * overwriting one picture (`args` are its filters and codec), so the frame left is the last one; if the
+ * last frame started earlier still (a long GIF frame, a still), decode from the start.
+ */
+async function frameHeldAt(platform: Platform, src: Loaded, time: number, args: string[], name: string): Promise<MediaFile | undefined> {
+  const inputs = [{ name: src.name, bytes: src.file.bytes }];
+  for (const from of time > LAST_FRAME_WINDOW ? [time - LAST_FRAME_WINDOW, 0] : [0]) {
+    const again = await ffmpeg(platform, inputs, [[...input(src.name, from > 0 ? ['-ss', num(from)] : []), '-map', '0:v:0', ...args, ...CLEAN, '-update', '1', name]]);
+    const file = again.find((f) => f.name === name && f.bytes.length > 0);
+    if (file) return file;
+  }
+  return undefined;
+}
 
 function parseTimes(text: string, duration: number): number[] {
   const parts = text.split(',').map((part) => part.trim()).filter(Boolean);

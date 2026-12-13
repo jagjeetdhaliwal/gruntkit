@@ -548,9 +548,11 @@ export const videoBoomerang: Engine = {
     const graph = [
       `[0:v:0]trim=start=${num(start)}:end=${num(end)},setpts=PTS-STARTPTS,${clean},split=${n}${Array.from({ length: n }, (_, i) => `[c${i}]`).join('')}`,
       ...runs,
-      `${Array.from({ length: n }, (_, i) => `[r${i}]`).join('')}concat=n=${n}:v=1:a=0,setpts=PTS/${num(speed)}[v]`,
+      // Back to the source rate with the fps filter, which goes by the new times. Output -r went by the frames'
+      // own durations, which setpts leaves at the source's, and held the first frames at speeds other than 1.
+      `${Array.from({ length: n }, (_, i) => `[r${i}]`).join('')}concat=n=${n}:v=1:a=0,setpts=PTS/${num(speed)},fps=${num(fps)}[v]`,
     ].join(';');
-    const bytes = await renderGraph(platform, { inputs: [{ name: src.name, bytes: src.file.bytes }], graph, video: '[v]', audio: null, format: args.format, crf: args.crf, extra: ['-r', num(fps)] });
+    const bytes = await renderGraph(platform, { inputs: [{ name: src.name, bytes: src.file.bytes }], graph, video: '[v]', audio: null, format: args.format, crf: args.crf });
     const clip = end - start;
     return done(src, 'boomerang', args.format, bytes, [`${num(round3(clip))} s played forwards and back ${loops} time${loops === 1 ? '' : 's'} at ${num(speed)}x: about ${num(round3((clip * n) / speed))} s, no sound.`],
       { width: w, height: h, loops, speed, duration: round3((clip * n) / speed), mute: true });
