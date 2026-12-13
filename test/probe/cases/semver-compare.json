@@ -1,0 +1,148 @@
+{
+ "tool": "semver-compare",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected results from the SemVer 2.0.0 spec, section 11 (precedence) and its example chain. No bugs found.",
+ "cases": [
+  {
+   "id": "n-alpha-vs-alpha1",
+   "kind": "normal",
+   "title": "1.0.0-alpha < 1.0.0-alpha.1",
+   "args": {
+    "input": "1.0.0-alpha",
+    "other": "1.0.0-alpha.1"
+   },
+   "expect": {
+    "text": "1.0.0-alpha < 1.0.0-alpha.1"
+   },
+   "source": "SemVer 2.0.0 §11.4"
+  },
+  {
+   "id": "n-alpha-beta",
+   "kind": "normal",
+   "title": "alpha.beta < beta",
+   "args": {
+    "input": "1.0.0-alpha.beta",
+    "other": "1.0.0-beta"
+   },
+   "expect": {
+    "text": "1.0.0-alpha.beta < 1.0.0-beta"
+   },
+   "source": "SemVer 2.0.0 §11.4"
+  },
+  {
+   "id": "n-rc-release",
+   "kind": "normal",
+   "title": "rc before release",
+   "args": {
+    "input": "1.0.0-rc.1",
+    "other": "1.0.0"
+   },
+   "expect": {
+    "text": "1.0.0-rc.1 < 1.0.0"
+   },
+   "source": "SemVer 2.0.0 §11.3"
+  },
+  {
+   "id": "n-numeric-major",
+   "kind": "normal",
+   "title": "10.0.0 > 9.99.99",
+   "args": {
+    "input": "10.0.0",
+    "other": "9.99.99"
+   },
+   "expect": {
+    "text": "10.0.0 > 9.99.99"
+   },
+   "source": "SemVer 2.0.0 §11.2"
+  },
+  {
+   "id": "e-build-ignored",
+   "kind": "edge",
+   "title": "build metadata ignored",
+   "args": {
+    "input": "1.0.0+a",
+    "other": "1.0.0+b"
+   },
+   "expect": {
+    "text": "1.0.0+a = 1.0.0+b"
+   },
+   "source": "SemVer 2.0.0 §10"
+  },
+  {
+   "id": "e-numeric-ids",
+   "kind": "edge",
+   "title": "numeric identifiers compare numerically",
+   "args": {
+    "input": "1.0.0-2",
+    "other": "1.0.0-10"
+   },
+   "expect": {
+    "text": "1.0.0-2 < 1.0.0-10"
+   },
+   "source": "SemVer 2.0.0 §11.4.1"
+  },
+  {
+   "id": "e-alnum-ascii",
+   "kind": "edge",
+   "title": "alphanumeric identifiers compare in ASCII order",
+   "args": {
+    "input": "1.0.0-a10",
+    "other": "1.0.0-a9"
+   },
+   "expect": {
+    "text": "1.0.0-a10 < 1.0.0-a9"
+   },
+   "source": "SemVer 2.0.0 §11.4.2"
+  },
+  {
+   "id": "e-numeric-before-alpha",
+   "kind": "edge",
+   "title": "numeric identifier sorts before alphanumeric",
+   "args": {
+    "input": "1.0.0-1",
+    "other": "1.0.0-a"
+   },
+   "expect": {
+    "text": "1.0.0-1 < 1.0.0-a"
+   },
+   "source": "SemVer 2.0.0 §11.4.3"
+  },
+  {
+   "id": "e-huge",
+   "kind": "edge",
+   "title": "numbers past 2^53",
+   "args": {
+    "input": "99999999999999999999.0.0",
+    "other": "99999999999999999998.0.0"
+   },
+   "expect": {
+    "contains": [
+     ">"
+    ]
+   }
+  },
+  {
+   "id": "b-leading-zero",
+   "kind": "breaking",
+   "title": "leading zero",
+   "args": {
+    "input": "01.0.0",
+    "other": "1.0.0"
+   },
+   "expect": {
+    "error": "not a SemVer"
+   }
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not a version",
+   "args": {
+    "input": "abc",
+    "other": "1.0.0"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,133 @@
+{
+ "tool": "sitemap-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against the sitemaps.org 0.9 protocol (entity escaping, W3C Datetime lastmod, priority 0.0-1.0). Open bugs: (medium) duplicate URLs are kept although the description promises de-duplication; (medium) lastmod 2024-02-30 is accepted and written, which is not a valid W3C date.",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "escaping, per-line date, defaults",
+   "args": {
+    "urls": "https://example.com/\nhttps://example.com/a?x=1&y=<2> 2024-05-01",
+    "lastmod": "2024-01-01",
+    "changefreq": "weekly",
+    "priority": "0.8"
+   },
+   "expect": {
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url>\n    <loc>https://example.com/</loc>\n    <lastmod>2024-01-01</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n  <url>\n    <loc>https://example.com/a?x=1&amp;y=%3C2%3E</loc>\n    <lastmod>2024-05-01</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n</urlset>\n"
+   },
+   "source": "sitemaps.org protocol: entity escaping, URL percent-encoding"
+  },
+  {
+   "id": "n-minimal",
+   "kind": "normal",
+   "title": "one URL",
+   "args": {
+    "urls": "https://example.com/"
+   },
+   "expect": {
+    "contains": [
+     "<url>\n    <loc>https://example.com/</loc>\n  </url>"
+    ]
+   }
+  },
+  {
+   "id": "n-unicode-url",
+   "kind": "normal",
+   "title": "non-ASCII path percent-encoded",
+   "args": {
+    "urls": "https://example.com/café"
+   },
+   "expect": {
+    "contains": [
+     "<loc>https://example.com/caf%C3%A9</loc>"
+    ]
+   },
+   "source": "sitemaps.org: URLs must be URL-escaped (RFC 3986)"
+  },
+  {
+   "id": "e-datetime",
+   "kind": "edge",
+   "title": "W3C datetime with offset",
+   "args": {
+    "urls": "https://example.com/ 2024-05-01T10:00:00+02:00"
+   },
+   "expect": {
+    "contains": [
+     "<lastmod>2024-05-01T10:00:00+02:00</lastmod>"
+    ]
+   },
+   "source": "W3C Datetime"
+  },
+  {
+   "id": "e-xml-specials",
+   "kind": "edge",
+   "title": "apostrophe, quote and ]]>",
+   "args": {
+    "urls": "https://example.com/'\"]]>"
+   },
+   "expect": {
+    "contains": [
+     "<loc>https://example.com/&apos;%22]]%3E</loc>"
+    ]
+   }
+  },
+  {
+   "id": "e-dedupe",
+   "kind": "edge",
+   "title": "duplicate URLs appear once (as described)",
+   "args": {
+    "urls": "https://example.com/\nhttps://example.com/b\nhttps://example.com/"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*<loc>https://example\\.com/</loc>[\\s\\S]*<loc>https://example\\.com/</loc>)"
+   },
+   "source": "tool description: URLs are de-duplicated"
+  },
+  {
+   "id": "b-relative",
+   "kind": "breaking",
+   "title": "relative URL",
+   "args": {
+    "urls": "/relative"
+   },
+   "expect": {
+    "error": "full URL"
+   }
+  },
+  {
+   "id": "b-js",
+   "kind": "breaking",
+   "title": "javascript: URL",
+   "args": {
+    "urls": "javascript:alert(1)"
+   },
+   "expect": {
+    "error": "http or https"
+   }
+  },
+  {
+   "id": "b-priority",
+   "kind": "breaking",
+   "title": "priority 1.5",
+   "args": {
+    "urls": "https://example.com/",
+    "priority": "1.5"
+   },
+   "expect": {
+    "error": "priority"
+   }
+  },
+  {
+   "id": "b-feb-30",
+   "kind": "breaking",
+   "title": "lastmod on a date that does not exist",
+   "args": {
+    "urls": "https://example.com/ 2024-02-30"
+   },
+   "outcome": "refused",
+   "source": "W3C Datetime / sitemaps.org: lastmod must be a valid date"
+  }
+ ]
+}

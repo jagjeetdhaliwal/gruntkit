@@ -1,0 +1,151 @@
+{
+ "tool": "compose-validator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against the Compose specification (service name pattern ^[a-zA-Z0-9][a-zA-Z0-9_.-]+$, ports, depends_on, top-level networks/volumes/secrets). Limitation (low, not a failing case): YAML anchors and aliases are refused with a clear message, though x- extension fields with anchors and <<: merge keys are common in real compose files. Open bug (medium): deeply nested input (50,000 [ or 5,000 \"- \") is refused with the internal message \"Maximum call stack size exceeded\" (b-deep); the same YAML parser does this in github-actions-validator and k8s-yaml-validator.",
+ "cases": [
+  {
+   "id": "n-valid",
+   "kind": "normal",
+   "title": "two services, depends_on",
+   "args": {
+    "input": "services:\n  web:\n    image: nginx:1.27\n    ports:\n      - \"8080:80\"\n    depends_on:\n      - db\n  db:\n    image: postgres:16\n"
+   },
+   "expect": {
+    "data": {
+     "valid": true
+    }
+   },
+   "source": "docker compose config accepts it"
+  },
+  {
+   "id": "n-errors",
+   "kind": "normal",
+   "title": "typo, no image, clashing port, missing service and network",
+   "args": {
+    "input": "services:\n  web:\n    imagee: nginx\n    ports:\n      - \"8080:80\"\n      - \"8080:81\"\n    depends_on: [ghost]\n    networks: [front]\n"
+   },
+   "expect": {
+    "contains": [
+     "\"imagee\" is not a service key",
+     "needs an image or a build",
+     "host port 8080 is already published",
+     "\"ghost\" is not a service",
+     "\"front\" is not defined"
+    ]
+   },
+   "source": "Compose spec; docker compose config reports the same problems"
+  },
+  {
+   "id": "n-loop",
+   "kind": "normal",
+   "title": "depends_on loop",
+   "args": {
+    "input": "services:\n  a:\n    image: x:1\n    depends_on: [b]\n  b:\n    image: x:1\n    depends_on: [a]\n"
+   },
+   "expect": {
+    "contains": [
+     "a -> b -> a"
+    ]
+   }
+  },
+  {
+   "id": "n-undefined-volume-secret",
+   "kind": "normal",
+   "title": "named volume and secret not declared",
+   "args": {
+    "input": "services:\n  a:\n    build: .\n    volumes:\n      - data:/d\n    secrets: [s]\n"
+   },
+   "expect": {
+    "contains": [
+     "\"data\" looks like a named volume",
+     "\"s\" is not defined under the top-level secrets"
+    ]
+   }
+  },
+  {
+   "id": "e-port-range",
+   "kind": "edge",
+   "title": "port above 65535",
+   "args": {
+    "input": "services:\n  a:\n    image: x:1\n    ports:\n      - \"70000:80\"\n"
+   },
+   "expect": {
+    "contains": [
+     "70000 is not a port number"
+    ]
+   }
+  },
+  {
+   "id": "e-port-clash-services",
+   "kind": "edge",
+   "title": "same host port on two services, quoted and unquoted",
+   "args": {
+    "input": "services:\n  a:\n    image: x:1\n    ports:\n      - 8080:80\n  b:\n    image: y:1\n    ports:\n      - \"8080:80\"\n"
+   },
+   "expect": {
+    "contains": [
+     "host port 8080 is already published by a"
+    ]
+   }
+  },
+  {
+   "id": "e-no-services",
+   "kind": "edge",
+   "title": "empty services",
+   "args": {
+    "input": "services: {}\n"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   }
+  },
+  {
+   "id": "b-bad-yaml",
+   "kind": "breaking",
+   "title": "unclosed flow collection",
+   "args": {
+    "input": "not: [valid"
+   },
+   "expect": {
+    "error": "never closed"
+   }
+  },
+  {
+   "id": "b-alias-bomb",
+   "kind": "breaking",
+   "title": "billion laughs aliases",
+   "args": {
+    "input": "x: &x [a,a,a,a,a,a,a,a,a]\ny: &y [*x,*x,*x,*x,*x,*x,*x,*x,*x]\nz: &z [*y,*y,*y,*y,*y,*y,*y,*y,*y]\nw: &w [*z,*z,*z,*z,*z,*z,*z,*z,*z]\nv: &v [*w,*w,*w,*w,*w,*w,*w,*w,*w]\nu: [*v,*v,*v,*v,*v,*v,*v,*v,*v]\n"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "deeply nested flow sequences",
+   "args": {
+    "input": {
+     "repeat": "[",
+     "times": 50000
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-proto-services",
+   "kind": "breaking",
+   "title": "__proto__ and constructor as service names",
+   "args": {
+    "input": "services:\n  __proto__:\n    image: x:1\n  constructor:\n    image: y:1\n"
+   },
+   "expect": {
+    "contains": [
+     "services.__proto__: a service name may hold only"
+    ]
+   }
+  }
+ ]
+}

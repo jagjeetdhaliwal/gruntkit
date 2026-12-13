@@ -1,0 +1,170 @@
+{
+ "tool": "semver-calculator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected versions worked out from npm semver inc() rules (semver 7). No bugs found.",
+ "cases": [
+  {
+   "id": "n-all",
+   "kind": "normal",
+   "title": "every increment of 1.2.3",
+   "args": {
+    "input": "1.2.3"
+   },
+   "expect": {
+    "contains": [
+     "major: 2.0.0",
+     "minor: 1.3.0",
+     "patch: 1.2.4",
+     "premajor: 2.0.0-0",
+     "preminor: 1.3.0-0",
+     "prepatch: 1.2.4-0",
+     "prerelease: 1.2.4-0"
+    ]
+   },
+   "source": "npm semver inc()"
+  },
+  {
+   "id": "n-prerelease-bump",
+   "kind": "normal",
+   "title": "prerelease bumps the last number",
+   "args": {
+    "input": "1.2.3-beta.1",
+    "release": "prerelease"
+   },
+   "expect": {
+    "text": "1.2.3-beta.2"
+   },
+   "source": "npm semver inc()"
+  },
+  {
+   "id": "n-preid",
+   "kind": "normal",
+   "title": "prerelease with preid on a release",
+   "args": {
+    "input": "1.2.3",
+    "release": "prerelease",
+    "preid": "rc"
+   },
+   "expect": {
+    "text": "1.2.4-rc.0"
+   },
+   "source": "npm semver inc()"
+  },
+  {
+   "id": "n-premajor",
+   "kind": "normal",
+   "title": "premajor beta",
+   "args": {
+    "input": "1.2.3",
+    "release": "premajor",
+    "preid": "beta"
+   },
+   "expect": {
+    "text": "2.0.0-beta.0"
+   },
+   "source": "npm semver inc()"
+  },
+  {
+   "id": "e-patch-of-pre",
+   "kind": "edge",
+   "title": "patch of a prerelease drops the tag",
+   "args": {
+    "input": "1.2.3-rc.1",
+    "release": "patch"
+   },
+   "expect": {
+    "text": "1.2.3"
+   },
+   "source": "npm semver inc()"
+  },
+  {
+   "id": "e-major-of-pre",
+   "kind": "edge",
+   "title": "major of 1.0.0-rc.1 is 1.0.0",
+   "args": {
+    "input": "1.0.0-rc.1",
+    "release": "major"
+   },
+   "expect": {
+    "text": "1.0.0"
+   },
+   "source": "npm semver inc()"
+  },
+  {
+   "id": "e-no-number",
+   "kind": "edge",
+   "title": "prerelease without a numeric part",
+   "args": {
+    "input": "1.2.3-alpha",
+    "release": "prerelease"
+   },
+   "expect": {
+    "text": "1.2.3-alpha.0"
+   },
+   "source": "npm semver inc()"
+  },
+  {
+   "id": "e-build-v",
+   "kind": "edge",
+   "title": "leading v and build metadata",
+   "args": {
+    "input": "v1.2.3+build.5",
+    "release": "patch"
+   },
+   "expect": {
+    "text": "1.2.4"
+   }
+  },
+  {
+   "id": "e-switch-preid",
+   "kind": "edge",
+   "title": "new preid restarts at 0",
+   "args": {
+    "input": "1.2.3-rc.1",
+    "release": "prerelease",
+    "preid": "beta"
+   },
+   "expect": {
+    "text": "1.2.3-beta.0"
+   },
+   "source": "npm semver inc()"
+  },
+  {
+   "id": "b-partial",
+   "kind": "breaking",
+   "title": "partial version",
+   "args": {
+    "input": "1.2",
+    "release": "patch"
+   },
+   "expect": {
+    "error": "not a SemVer"
+   }
+  },
+  {
+   "id": "b-numeric-preid",
+   "kind": "breaking",
+   "title": "numeric preid",
+   "args": {
+    "input": "1.2.3",
+    "release": "prerelease",
+    "preid": "1"
+   },
+   "expect": {
+    "error": "preid"
+   }
+  },
+  {
+   "id": "b-space-preid",
+   "kind": "breaking",
+   "title": "preid with a space",
+   "args": {
+    "input": "1.2.3",
+    "release": "prerelease",
+    "preid": "a b"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

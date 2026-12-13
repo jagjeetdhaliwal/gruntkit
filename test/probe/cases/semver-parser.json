@@ -1,0 +1,162 @@
+{
+ "tool": "semver-parser",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Valid and invalid strings taken from the SemVer 2.0.0 spec and the official regex test list (semver/semver issue 232). No bugs found.",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "prerelease and build",
+   "args": {
+    "input": "1.4.0-rc.1+build.5"
+   },
+   "expect": {
+    "data": {
+     "major": "1",
+     "minor": "4",
+     "patch": "0",
+     "prerelease": [
+      "rc",
+      "1"
+     ],
+     "build": [
+      "build",
+      "5"
+     ],
+     "isStable": false
+    },
+    "contains": [
+     "prerelease: rc.1",
+     "build: build.5",
+     "stable: false"
+    ]
+   },
+   "source": "SemVer 2.0.0 §9, §10"
+  },
+  {
+   "id": "n-v",
+   "kind": "normal",
+   "title": "leading v",
+   "args": {
+    "input": "v2.0.0"
+   },
+   "expect": {
+    "contains": [
+     "version: 2.0.0",
+     "stable: true"
+    ]
+   }
+  },
+  {
+   "id": "n-build-only",
+   "kind": "normal",
+   "title": "long build metadata",
+   "args": {
+    "input": "1.0.0+0.build.1-rc.10000aaa-kk-0.1"
+   },
+   "expect": {
+    "contains": [
+     "build: 0.build.1-rc.10000aaa-kk-0.1",
+     "prerelease: (none)"
+    ]
+   },
+   "source": "SemVer regex valid list"
+  },
+  {
+   "id": "e-leading-zero-alnum",
+   "kind": "edge",
+   "title": "0A is legal (alphanumeric)",
+   "args": {
+    "input": "1.0.0-0A.is.legal"
+   },
+   "expect": {
+    "contains": [
+     "prerelease: 0A.is.legal"
+    ]
+   },
+   "source": "SemVer regex valid list"
+  },
+  {
+   "id": "e-hyphens",
+   "kind": "edge",
+   "title": "identifiers of hyphens",
+   "args": {
+    "input": "1.0.0-x-y-z.--"
+   },
+   "expect": {
+    "contains": [
+     "prerelease: x-y-z.--"
+    ]
+   },
+   "source": "SemVer regex valid list"
+  },
+  {
+   "id": "e-huge",
+   "kind": "edge",
+   "title": "numbers past 2^53 kept exactly",
+   "args": {
+    "input": "99999999999999999999999.999999999999999999.99999999999999999"
+   },
+   "expect": {
+    "contains": [
+     "major: 99999999999999999999999",
+     "patch: 99999999999999999"
+    ]
+   },
+   "source": "SemVer regex valid list"
+  },
+  {
+   "id": "e-spaces",
+   "kind": "edge",
+   "title": "surrounding spaces",
+   "args": {
+    "input": " 1.2.3 "
+   },
+   "expect": {
+    "contains": [
+     "version: 1.2.3"
+    ]
+   }
+  },
+  {
+   "id": "b-leading-zero-num",
+   "kind": "breaking",
+   "title": "1.0.0-01",
+   "args": {
+    "input": "1.0.0-01"
+   },
+   "expect": {
+    "error": "not a SemVer"
+   },
+   "source": "SemVer §9: numeric identifiers must not include leading zeros"
+  },
+  {
+   "id": "b-empty-pre",
+   "kind": "breaking",
+   "title": "empty prerelease",
+   "args": {
+    "input": "1.0.0-"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty-id",
+   "kind": "breaking",
+   "title": "empty identifier",
+   "args": {
+    "input": "1.0.0-alpha..1"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-four-parts",
+   "kind": "breaking",
+   "title": "four parts",
+   "args": {
+    "input": "1.2.3.4"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

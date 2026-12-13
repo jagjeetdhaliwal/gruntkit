@@ -1,0 +1,134 @@
+{
+ "tool": "git-branch-name",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Names checked by hand against git check-ref-format rules (no .., no ~^:?*[\\, no @{, no .lock suffix, no leading -). Open bug (low): the description promises a cut at a word boundary, but when the first word does not fit it is cut mid-word (\"feature/he\"). Not made a failing case: there is no better answer short of refusing.",
+ "cases": [
+  {
+   "id": "n-type-issue",
+   "kind": "normal",
+   "title": "type, issue and title",
+   "args": {
+    "input": "Fix login bug on Safari",
+    "type": "fix",
+    "issue": "PROJ-42"
+   },
+   "expect": {
+    "text": "fix/PROJ-42-fix-login-bug-on-safari"
+   },
+   "source": "tool description form type/ISSUE-lowercase-words"
+  },
+  {
+   "id": "n-plain",
+   "kind": "normal",
+   "title": "title only",
+   "args": {
+    "input": "Add user profile page"
+   },
+   "expect": {
+    "text": "add-user-profile-page"
+   }
+  },
+  {
+   "id": "n-word-boundary",
+   "kind": "normal",
+   "title": "cut at a word boundary",
+   "args": {
+    "input": "This is a very long issue title that goes on and on",
+    "maxLength": 30
+   },
+   "expect": {
+    "text": "this-is-a-very-long-issue"
+   },
+   "source": "by hand: \"this-is-a-very-long-issue-title\" is 31 > 30, so the last whole word that fits is \"issue\""
+  },
+  {
+   "id": "e-accents",
+   "kind": "edge",
+   "title": "accents folded to ASCII",
+   "args": {
+    "input": "Ünïcödé café naïve résumé"
+   },
+   "expect": {
+    "text": "unicode-cafe-naive-resume"
+   }
+  },
+  {
+   "id": "e-forbidden-chars",
+   "kind": "edge",
+   "title": "characters git forbids",
+   "args": {
+    "input": "a..b ~^:?*[ \\ @{ .lock"
+   },
+   "expect": {
+    "matches": "^[a-z0-9][a-z0-9-]*[a-z0-9]$"
+   },
+   "source": "git check-ref-format rules"
+  },
+  {
+   "id": "e-type-dots",
+   "kind": "edge",
+   "title": "type with ../",
+   "args": {
+    "input": "x",
+    "type": "feat/../x"
+   },
+   "expect": {
+    "matches": "^(?!.*\\.\\.)(?!.*//)[^/].*/x$"
+   }
+  },
+  {
+   "id": "e-lock-suffix",
+   "kind": "edge",
+   "title": "title ending in .lock",
+   "args": {
+    "input": "release.lock"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*\\.lock$)"
+   }
+  },
+  {
+   "id": "b-cjk-only",
+   "kind": "breaking",
+   "title": "no ASCII letters at all",
+   "args": {
+    "input": "日本語のタイトル"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-issue",
+   "kind": "breaking",
+   "title": "issue with @{",
+   "args": {
+    "input": "x",
+    "issue": "@{"
+   },
+   "expect": {
+    "error": "issue"
+   }
+  },
+  {
+   "id": "b-max-too-small",
+   "kind": "breaking",
+   "title": "maxLength under 10",
+   "args": {
+    "input": "x",
+    "maxLength": 9
+   },
+   "expect": {
+    "error": "10 to 244"
+   }
+  },
+  {
+   "id": "b-punct-only",
+   "kind": "breaking",
+   "title": "punctuation only",
+   "args": {
+    "input": "!!!"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

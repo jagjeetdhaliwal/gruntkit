@@ -1,0 +1,111 @@
+{
+ "tool": "semver-sort",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Order checked against the SemVer 2.0.0 §11 example chain. Builds with equal precedence keep input order (stable). A leading v is dropped in the output.",
+ "cases": [
+  {
+   "id": "n-spec-chain",
+   "kind": "normal",
+   "title": "the spec example chain, shuffled",
+   "args": {
+    "input": "1.0.0\n1.0.0-rc.1\n1.0.0-beta.11\n1.0.0-beta.2\n1.0.0-beta\n1.0.0-alpha.beta\n1.0.0-alpha.1\n1.0.0-alpha"
+   },
+   "expect": {
+    "contains": [
+     "1.0.0-alpha\n1.0.0-alpha.1\n1.0.0-alpha.beta\n1.0.0-beta\n1.0.0-beta.2\n1.0.0-beta.11\n1.0.0-rc.1\n1.0.0"
+    ]
+   },
+   "source": "SemVer 2.0.0 §11 example"
+  },
+  {
+   "id": "n-descending",
+   "kind": "normal",
+   "title": "descending numeric order",
+   "args": {
+    "input": "2.0.0\n10.0.0\n1.10.0\n1.9.0",
+    "descending": true
+   },
+   "expect": {
+    "contains": [
+     "10.0.0\n2.0.0\n1.10.0\n1.9.0"
+    ]
+   },
+   "source": "SemVer 2.0.0 §11.2"
+  },
+  {
+   "id": "n-low-high",
+   "kind": "normal",
+   "title": "lowest and highest",
+   "args": {
+    "input": "0.1.0\n3.0.0-rc.1\n2.5.0"
+   },
+   "expect": {
+    "contains": [
+     "0.1.0\n2.5.0\n3.0.0-rc.1"
+    ]
+   }
+  },
+  {
+   "id": "e-crlf-blank",
+   "kind": "edge",
+   "title": "CRLF and blank lines",
+   "args": {
+    "input": "\n\n1.2.3\r\n0.1.0\r\n"
+   },
+   "expect": {
+    "contains": [
+     "0.1.0\n1.2.3"
+    ]
+   }
+  },
+  {
+   "id": "e-build-stable",
+   "kind": "edge",
+   "title": "equal precedence keeps input order",
+   "args": {
+    "input": "1.0.0+b\n1.0.0+a\n1.0.0"
+   },
+   "expect": {
+    "contains": [
+     "1.0.0+b\n1.0.0+a\n1.0.0"
+    ]
+   }
+  },
+  {
+   "id": "e-single",
+   "kind": "edge",
+   "title": "one version",
+   "args": {
+    "input": "4.2.0"
+   },
+   "expect": {
+    "contains": [
+     "4.2.0"
+    ]
+   }
+  },
+  {
+   "id": "b-invalid",
+   "kind": "breaking",
+   "title": "an invalid line",
+   "args": {
+    "input": "1.0.0\nnot-a-version"
+   },
+   "expect": {
+    "error": "not-a-version"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "empty"
+   }
+  }
+ ]
+}

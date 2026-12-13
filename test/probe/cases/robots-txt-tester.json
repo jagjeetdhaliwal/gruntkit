@@ -1,0 +1,222 @@
+{
+ "tool": "robots-txt-tester",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Matching checked against RFC 9309 and python3.12 urllib.robotparser. Open bugs: (medium) percent-encoding is not normalised: \"Disallow: /%7Ejoe/\" does not block /~joe/index.html, though RFC 9309 §2.2.2 says unreserved octets are decoded before comparing (robotparser blocks it); (medium) the wildcard matcher backtracks exponentially: a rule with eight * and a path of 60 characters runs past the time limit (b-wildcard-backtracking; an RFC matcher is linear).",
+ "cases": [
+  {
+   "id": "n-longest",
+   "kind": "normal",
+   "title": "longest match wins",
+   "args": {
+    "robots": "User-agent: *\nDisallow: /private/\nAllow: /private/public\n",
+    "url": "/private/public/x.html"
+   },
+   "expect": {
+    "contains": [
+     "ALLOWED",
+     "line 3"
+    ]
+   },
+   "source": "RFC 9309 §2.2.2"
+  },
+  {
+   "id": "n-blocked",
+   "kind": "normal",
+   "title": "a disallowed path",
+   "args": {
+    "robots": "User-agent: *\nDisallow: /private/\nAllow: /private/public\n",
+    "url": "/private/x"
+   },
+   "expect": {
+    "contains": [
+     "BLOCKED",
+     "line 2"
+    ]
+   },
+   "source": "python urllib.robotparser"
+  },
+  {
+   "id": "n-specific-group",
+   "kind": "normal",
+   "title": "the named group beats *",
+   "args": {
+    "robots": "User-agent: *\nDisallow: /\nUser-agent: Googlebot\nAllow: /\n",
+    "url": "/a",
+    "userAgent": "Googlebot"
+   },
+   "expect": {
+    "contains": [
+     "ALLOWED"
+    ]
+   },
+   "source": "RFC 9309 §2.2.1"
+  },
+  {
+   "id": "n-dollar",
+   "kind": "normal",
+   "title": "$ anchors the end",
+   "args": {
+    "robots": "User-agent: *\nDisallow: /*.php$\n",
+    "url": "/index.php"
+   },
+   "expect": {
+    "contains": [
+     "BLOCKED"
+    ]
+   },
+   "source": "RFC 9309 §2.2.3"
+  },
+  {
+   "id": "e-dollar-query",
+   "kind": "edge",
+   "title": "$ does not match when a query follows",
+   "args": {
+    "robots": "User-agent: *\nDisallow: /*.php$\n",
+    "url": "/index.php?x=1"
+   },
+   "expect": {
+    "contains": [
+     "ALLOWED"
+    ]
+   },
+   "source": "RFC 9309 §2.2.3"
+  },
+  {
+   "id": "e-tie-allow",
+   "kind": "edge",
+   "title": "Allow wins a tie",
+   "args": {
+    "robots": "User-agent: *\nAllow: /p\nDisallow: /p\n",
+    "url": "/page"
+   },
+   "expect": {
+    "contains": [
+     "ALLOWED"
+    ]
+   },
+   "source": "RFC 9309 §2.2.2: least restrictive on equal length"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty robots.txt allows all",
+   "args": {
+    "robots": "",
+    "url": "/a"
+   },
+   "expect": {
+    "contains": [
+     "ALLOWED"
+    ]
+   }
+  },
+  {
+   "id": "e-product-token",
+   "kind": "edge",
+   "title": "googlebot-news does not match Googlebot",
+   "args": {
+    "robots": "User-agent: googlebot-news\nDisallow: /\n",
+    "url": "/a",
+    "userAgent": "Googlebot"
+   },
+   "expect": {
+    "contains": [
+     "ALLOWED"
+    ]
+   },
+   "source": "RFC 9309 §2.2.1"
+  },
+  {
+   "id": "e-shared-group",
+   "kind": "edge",
+   "title": "two user-agent lines share rules",
+   "args": {
+    "robots": "User-agent: a\nUser-agent: b\nDisallow: /x\n",
+    "url": "/x",
+    "userAgent": "b"
+   },
+   "expect": {
+    "contains": [
+     "BLOCKED"
+    ]
+   },
+   "source": "RFC 9309 §2.1"
+  },
+  {
+   "id": "e-case-sensitive-path",
+   "kind": "edge",
+   "title": "paths are case-sensitive",
+   "args": {
+    "robots": "User-agent: *\nDisallow: /fish\n",
+    "url": "/Fish.asp"
+   },
+   "expect": {
+    "contains": [
+     "ALLOWED"
+    ]
+   },
+   "source": "RFC 9309 §2.2.2 / Google robots.txt examples"
+  },
+  {
+   "id": "e-full-url",
+   "kind": "edge",
+   "title": "full URL reduced to path and query",
+   "args": {
+    "robots": "User-agent: *\nDisallow: /a\n",
+    "url": "https://example.com/a?b"
+   },
+   "expect": {
+    "contains": [
+     "BLOCKED"
+    ]
+   }
+  },
+  {
+   "id": "e-percent-encoding",
+   "kind": "edge",
+   "title": "%7E in a rule matches ~ in the path",
+   "args": {
+    "robots": "User-agent: *\nDisallow: /%7Ejoe/\n",
+    "url": "/~joe/index.html"
+   },
+   "expect": {
+    "contains": [
+     "BLOCKED"
+    ]
+   },
+   "source": "RFC 9309 §2.2.2; python urllib.robotparser can_fetch returns False"
+  },
+  {
+   "id": "b-huge-robots",
+   "kind": "breaking",
+   "title": "20,000 groups",
+   "args": {
+    "robots": {
+     "repeat": "User-agent: *\nDisallow: /x\n",
+     "times": 20000
+    },
+    "url": "/x"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-wildcard-backtracking",
+   "kind": "breaking",
+   "title": "many wildcards against a long path must not hang",
+   "args": {
+    "robots": "User-agent: *\nDisallow: /*a*a*a*a*a*a*a*a*b\n",
+    "url": {
+     "repeat": "a",
+     "times": 60
+    }
+   },
+   "expect": {
+    "contains": [
+     "ALLOWED"
+    ]
+   },
+   "source": "no b in the path, so the rule cannot match"
+  }
+ ]
+}

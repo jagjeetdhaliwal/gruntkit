@@ -1,0 +1,139 @@
+{
+ "tool": "github-actions-validator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against the GitHub Actions workflow syntax docs and GitHub Security Lab guidance on untrusted input. Open bug (medium): ${{ github.head_ref }} pasted into run: is not flagged, though head_ref is an attacker-chosen branch name (the tool's own warning mentions branch names). Cosmetic: the unclosed-expression path starts with a stray dot (\".jobs.deploy...\"). Deeply nested YAML is refused with \"Maximum call stack size exceeded\" (b-deep, medium).",
+ "cases": [
+  {
+   "id": "n-valid",
+   "kind": "normal",
+   "title": "a minimal valid workflow",
+   "args": {
+    "input": "name: CI\non: [push]\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: npm test\n"
+   },
+   "expect": {
+    "data": {
+     "valid": true
+    }
+   },
+   "source": "GitHub workflow syntax docs"
+  },
+  {
+   "id": "n-problems",
+   "kind": "normal",
+   "title": "missing runs-on, uses+run, branch pin, injection, bad needs, unclosed expression",
+   "args": {
+    "input": "on: push\njobs:\n  build:\n    steps:\n      - uses: actions/checkout@main\n        run: echo hi\n      - run: echo \"${{ github.event.issue.title }}\"\n  deploy:\n    runs-on: ubuntu-latest\n    needs: [nope]\n    steps:\n      - run: echo ${{ x\n"
+   },
+   "expect": {
+    "contains": [
+     "jobs.build.runs-on: is required",
+     "needs exactly one of uses: or run:",
+     "follows a branch",
+     "puts event text",
+     "\"nope\" is not a job",
+     "never closed"
+    ]
+   },
+   "source": "workflow syntax docs; Security Lab \"untrusted input\""
+  },
+  {
+   "id": "n-permissions-loop",
+   "kind": "normal",
+   "title": "unknown permission and needs loop",
+   "args": {
+    "input": "on: push\npermissions:\n  contents: write\n  bogus: read\njobs:\n  a:\n    runs-on: ubuntu-latest\n    needs: b\n    steps: [{run: x}]\n  b:\n    runs-on: ubuntu-latest\n    needs: a\n    steps: [{run: x}]\n"
+   },
+   "expect": {
+    "contains": [
+     "\"bogus\" is not a permission scope",
+     "a -> b -> a"
+    ]
+   }
+  },
+  {
+   "id": "e-env-safe",
+   "kind": "edge",
+   "title": "event text through env: is fine",
+   "args": {
+    "input": "on: push\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - env:\n          T: ${{ github.event.issue.title }}\n        run: echo \"$T\"\n"
+   },
+   "expect": {
+    "data": {
+     "valid": true
+    },
+    "matches": "^(?![\\s\\S]*event text)"
+   }
+  },
+  {
+   "id": "e-sha-pin",
+   "kind": "edge",
+   "title": "action pinned to a commit SHA gives no pin warning",
+   "args": {
+    "input": "on: push\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab\n"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*follows a branch)"
+   }
+  },
+  {
+   "id": "e-head-ref-injection",
+   "kind": "edge",
+   "title": "github.head_ref in run: is flagged",
+   "args": {
+    "input": "on:\n  pull_request_target:\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ${{ github.head_ref }}\n"
+   },
+   "expect": {
+    "contains": [
+     "puts event text"
+    ]
+   },
+   "source": "GitHub Security Lab: github.head_ref is untrusted input"
+  },
+  {
+   "id": "b-bad-event",
+   "kind": "breaking",
+   "title": "misspelt event",
+   "args": {
+    "input": "on: pushh\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps: [{run: x}]\n"
+   },
+   "expect": {
+    "contains": [
+     "\"pushh\" is not a workflow event"
+    ]
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-not-mapping",
+   "kind": "breaking",
+   "title": "a YAML list instead of a workflow",
+   "args": {
+    "input": "- a\n- b\n"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "deeply nested flow sequences",
+   "args": {
+    "input": {
+     "repeat": "[",
+     "times": 50000
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

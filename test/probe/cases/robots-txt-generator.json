@@ -1,0 +1,193 @@
+{
+ "tool": "robots-txt-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Format checked against RFC 9309 (groups, Allow/Disallow, Sitemap as a non-group line). No bugs found.",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "disallow, allow, sitemap and crawl-delay",
+   "args": {
+    "disallow": "/admin/\n/tmp/*.bak$",
+    "allow": "/admin/public/",
+    "sitemap": "https://example.com/sitemap.xml",
+    "crawlDelay": 5
+   },
+   "expect": {
+    "contains": [
+     "User-agent: *\nAllow: /admin/public/\nDisallow: /admin/\nDisallow: /tmp/*.bak$\nCrawl-delay: 5",
+     "Sitemap: https://example.com/sitemap.xml"
+    ]
+   },
+   "source": "RFC 9309 §2.2"
+  },
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "empty Disallow allows all",
+   "args": {},
+   "expect": {
+    "contains": [
+     "User-agent: *\nDisallow:"
+    ]
+   },
+   "source": "RFC 9309 §2.2.2: empty Disallow matches nothing"
+  },
+  {
+   "id": "n-ai",
+   "kind": "normal",
+   "title": "AI crawler group",
+   "args": {
+    "aiCrawlers": "block"
+   },
+   "expect": {
+    "contains": [
+     "User-agent: GPTBot",
+     "User-agent: ClaudeBot",
+     "User-agent: Google-Extended",
+     "User-agent: CCBot",
+     "Disallow: /\n\nUser-agent: *"
+    ]
+   },
+   "source": "crawler tokens published by OpenAI, Anthropic, Google, Common Crawl"
+  },
+  {
+   "id": "n-block-all",
+   "kind": "normal",
+   "title": "block all wins",
+   "args": {
+    "blockAll": true,
+    "disallow": "/x"
+   },
+   "expect": {
+    "contains": [
+     "User-agent: *\nDisallow: /"
+    ]
+   }
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "the generated file blocks /admin/ for the tester",
+   "args": {
+    "disallow": "/admin/",
+    "allow": "/admin/public/"
+   },
+   "expect": {
+    "contains": [
+     "Disallow: /admin/"
+    ]
+   },
+   "then": {
+    "tool": "robots-txt-tester",
+    "into": "robots",
+    "args": {
+     "url": "/admin/secret",
+     "userAgent": "Bingbot"
+    },
+    "expect": {
+     "contains": [
+      "BLOCKED"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-roundtrip-allow",
+   "kind": "edge",
+   "title": "the allow exception works in the tester",
+   "args": {
+    "disallow": "/admin/",
+    "allow": "/admin/public/"
+   },
+   "expect": {
+    "contains": [
+     "Allow: /admin/public/"
+    ]
+   },
+   "then": {
+    "tool": "robots-txt-tester",
+    "into": "robots",
+    "args": {
+     "url": "/admin/public/a.html"
+    },
+    "expect": {
+     "contains": [
+      "ALLOWED"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-wildcards",
+   "kind": "edge",
+   "title": "wildcard and end anchor kept",
+   "args": {
+    "disallow": "/*.pdf$\n/search?*"
+   },
+   "expect": {
+    "contains": [
+     "Disallow: /*.pdf$",
+     "Disallow: /search?*"
+    ]
+   },
+   "source": "RFC 9309 §2.2.3"
+  },
+  {
+   "id": "b-newline-injection",
+   "kind": "breaking",
+   "title": "a new group line inside disallow",
+   "args": {
+    "disallow": "/x\nUser-agent: evil"
+   },
+   "expect": {
+    "error": "must start with /"
+   }
+  },
+  {
+   "id": "b-no-slash",
+   "kind": "breaking",
+   "title": "path without /",
+   "args": {
+    "disallow": "admin"
+   },
+   "expect": {
+    "error": "must start with /"
+   }
+  },
+  {
+   "id": "b-relative-sitemap",
+   "kind": "breaking",
+   "title": "relative sitemap",
+   "args": {
+    "sitemap": "/sitemap.xml"
+   },
+   "expect": {
+    "error": "full URL"
+   }
+  },
+  {
+   "id": "b-negative-delay",
+   "kind": "breaking",
+   "title": "negative crawl delay",
+   "args": {
+    "crawlDelay": -1
+   },
+   "expect": {
+    "error": "crawlDelay"
+   }
+  },
+  {
+   "id": "b-space",
+   "kind": "breaking",
+   "title": "space in a path",
+   "args": {
+    "disallow": "/a b#c"
+   },
+   "expect": {
+    "error": "space"
+   }
+  }
+ ]
+}

@@ -1,0 +1,211 @@
+{
+ "tool": "k8s-manifest-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Generated YAML parsed with python3.12 yaml.safe_load: env values that look like numbers, booleans, null or ~ are quoted strings; probe paths with \": #\" stay one string. The promise that the output passes k8s-yaml-validator is tested with then. Duplicate env names (A=1, A=2) are written twice without a warning (low, not a case).",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "deployment, NodePort service, ingress, env, probes",
+   "args": {
+    "name": "web",
+    "image": "nginx:1.27",
+    "port": 8080,
+    "replicas": 3,
+    "namespace": "prod",
+    "service": "NodePort",
+    "env": "A=1\nB=hello world\nC=true",
+    "ingressHost": "app.example.com",
+    "probePath": "/healthz"
+   },
+   "expect": {
+    "contains": [
+     "kind: Deployment",
+     "replicas: 3",
+     "namespace: prod",
+     "containerPort: 8080",
+     "- name: A\n              value: \"1\"",
+     "- name: C\n              value: \"true\"",
+     "type: NodePort",
+     "kind: Ingress",
+     "host: app.example.com",
+     "number: 8080",
+     "path: \"/healthz\""
+    ]
+   },
+   "source": "Kubernetes API reference apps/v1 Deployment, v1 Service, networking.k8s.io/v1 Ingress"
+  },
+  {
+   "id": "n-validates",
+   "kind": "normal",
+   "title": "output passes k8s-yaml-validator",
+   "args": {
+    "name": "web",
+    "image": "nginx:1.27",
+    "port": 8080,
+    "env": "A=1\nB=yes",
+    "ingressHost": "app.example.com",
+    "probePath": "/healthz"
+   },
+   "expect": {
+    "contains": [
+     "kind: Service"
+    ]
+   },
+   "source": "tool description promise",
+   "then": {
+    "tool": "k8s-yaml-validator",
+    "into": "input",
+    "expect": {
+     "data": {
+      "valid": true,
+      "errors": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "n-no-port",
+   "kind": "normal",
+   "title": "port 0 gives no Service",
+   "args": {
+    "name": "worker",
+    "image": "busybox:1.36",
+    "port": 0
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*kind: Service)"
+   }
+  },
+  {
+   "id": "e-yaml-specials",
+   "kind": "edge",
+   "title": "env values YAML would retype are quoted",
+   "args": {
+    "name": "web",
+    "image": "nginx:1.27",
+    "env": "A=null\nB=0123\nC=~\nD=1e3\nE=yes"
+   },
+   "expect": {
+    "contains": [
+     "value: \"null\"",
+     "value: \"0123\"",
+     "value: \"~\"",
+     "value: \"1e3\"",
+     "value: \"yes\""
+    ]
+   },
+   "source": "YAML 1.1/1.2 core schema scalars"
+  },
+  {
+   "id": "e-comment-chars",
+   "kind": "edge",
+   "title": "probe path and env with \": \" and \" #\"",
+   "args": {
+    "name": "web",
+    "image": "nginx:1.27",
+    "probePath": "/h: x #y",
+    "env": "A=\"q\" #c: d"
+   },
+   "expect": {
+    "contains": [
+     "path: \"/h: x #y\"",
+     "value: \"\\\"q\\\" #c: d\""
+    ]
+   }
+  },
+  {
+   "id": "e-proto-env",
+   "kind": "edge",
+   "title": "__proto__ and constructor as env names",
+   "args": {
+    "name": "web",
+    "image": "nginx:1.27",
+    "env": "__proto__=1\nconstructor=2"
+   },
+   "expect": {
+    "contains": [
+     "- name: __proto__",
+     "- name: constructor"
+    ]
+   }
+  },
+  {
+   "id": "b-bad-name",
+   "kind": "breaking",
+   "title": "upper case and underscore",
+   "args": {
+    "name": "Web_App",
+    "image": "nginx:1.27"
+   },
+   "expect": {
+    "error": "lowercase"
+   }
+  },
+  {
+   "id": "b-env-injection",
+   "kind": "breaking",
+   "title": "YAML lines inside env",
+   "args": {
+    "name": "web",
+    "image": "nginx:1.27",
+    "env": "A=x\n  injected: true"
+   },
+   "expect": {
+    "error": "NAME=value"
+   }
+  },
+  {
+   "id": "b-image-injection",
+   "kind": "breaking",
+   "title": "newline in image",
+   "args": {
+    "name": "web",
+    "image": "nginx:1.27\n  evil: 1"
+   },
+   "expect": {
+    "error": "image"
+   }
+  },
+  {
+   "id": "b-cpu",
+   "kind": "breaking",
+   "title": "bad CPU quantity",
+   "args": {
+    "name": "web",
+    "image": "nginx:1.27",
+    "cpuRequest": "lots"
+   },
+   "expect": {
+    "error": "CPU quantity"
+   }
+  },
+  {
+   "id": "b-port",
+   "kind": "breaking",
+   "title": "port 70000",
+   "args": {
+    "name": "web",
+    "image": "nginx:1.27",
+    "port": 70000
+   },
+   "expect": {
+    "error": "65535"
+   }
+  },
+  {
+   "id": "b-host",
+   "kind": "breaking",
+   "title": "host with a space",
+   "args": {
+    "name": "web",
+    "image": "nginx:1.27",
+    "ingressHost": "a b.com"
+   },
+   "expect": {
+    "error": "host name"
+   }
+  }
+ ]
+}

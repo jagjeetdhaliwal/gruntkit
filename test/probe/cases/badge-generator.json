@@ -1,0 +1,163 @@
+{
+ "tool": "badge-generator",
+ "testedBy": "code tester 4 (agent)",
+ "updated": "2026-12-13",
+ "notes": "SVG text and attributes are XML-escaped. Badge widths are estimates, not checked against shields.io. Open bugs: (medium) a javascript: link is accepted and put into the HTML snippet's href (data.html); (low) the Markdown snippet does not escape ] in the label or ) in the link. The earlier fuzz findings F0198/F0199 (lone surrogate crash) no longer reproduce; b-lone-surrogate covers them.",
+ "cases": [
+  {
+   "id": "n-flat",
+   "kind": "normal",
+   "title": "build passing",
+   "args": {
+    "label": "build",
+    "message": "passing"
+   },
+   "expect": {
+    "contains": [
+     "<title>build: passing</title>",
+     "aria-label=\"build: passing\"",
+     ">build</text>",
+     ">passing</text>",
+     "fill=\"#555555\"",
+     "fill=\"#44cc11\""
+    ],
+    "data": {
+     "height": 20,
+     "markdown": "![build: passing](badge.svg)"
+    },
+    "files": {
+     "count": 1,
+     "type": "image/svg+xml"
+    }
+   },
+   "source": "shields.io colours: grey #555, brightgreen #4c1"
+  },
+  {
+   "id": "n-hex-link",
+   "kind": "normal",
+   "title": "hex colour, link in snippets",
+   "args": {
+    "label": "licence",
+    "message": "MIT",
+    "color": "#ff0000",
+    "link": "https://example.com/LICENSE"
+   },
+   "expect": {
+    "contains": [
+     "fill=\"#ff0000\""
+    ],
+    "data": {
+     "markdown": "[![licence: MIT](badge.svg)](https://example.com/LICENSE)",
+     "html": "<a href=\"https://example.com/LICENSE\"><img src=\"badge.svg\" alt=\"licence: MIT\"></a>"
+    }
+   }
+  },
+  {
+   "id": "n-for-the-badge",
+   "kind": "normal",
+   "title": "one-part tall badge in capitals",
+   "args": {
+    "label": "",
+    "message": "solo",
+    "style": "for-the-badge"
+   },
+   "expect": {
+    "contains": [
+     "height=\"28\"",
+     "<title>SOLO</title>"
+    ],
+    "data": {
+     "height": 28
+    }
+   }
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "markup in label and message is escaped",
+   "args": {
+    "label": "<x>&\"",
+    "message": "a</text><script>"
+   },
+   "expect": {
+    "contains": [
+     "<title>&lt;x&gt;&amp;&quot;: a&lt;/text&gt;&lt;script&gt;</title>"
+    ],
+    "matches": "^(?![\\s\\S]*<script>)"
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "non-Latin text",
+   "args": {
+    "label": "\u0441\u0442\u0430\u0442\u0443\u0441",
+    "message": "\u901a\u8fc7 \u2713"
+   },
+   "expect": {
+    "contains": [
+     ">\u0441\u0442\u0430\u0442\u0443\u0441</text>",
+     ">\u901a\u8fc7 \u2713</text>"
+    ]
+   }
+  },
+  {
+   "id": "e-flat-square",
+   "kind": "edge",
+   "title": "flat-square has square corners and no gradient",
+   "args": {
+    "message": "ok",
+    "style": "flat-square"
+   },
+   "expect": {
+    "contains": [
+     "rx=\"0\""
+    ],
+    "matches": "^(?![\\s\\S]*linearGradient)"
+   }
+  },
+  {
+   "id": "b-colour-injection",
+   "kind": "breaking",
+   "title": "colour breaking out of the attribute",
+   "args": {
+    "message": "x",
+    "color": "red\"/><script>"
+   },
+   "expect": {
+    "error": "color"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty message",
+   "args": {
+    "message": ""
+   },
+   "expect": {
+    "error": "message must not be empty"
+   }
+  },
+  {
+   "id": "b-js-link",
+   "kind": "breaking",
+   "title": "javascript: link must not reach the HTML href",
+   "args": {
+    "message": "x",
+    "link": "javascript:alert(1)"
+   },
+   "outcome": "refused",
+   "source": "a javascript: href runs script when the snippet is pasted into a page"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "lone surrogate in the message",
+   "args": {
+    "message": "a\ud800"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
