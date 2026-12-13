@@ -1,0 +1,171 @@
+{
+ "tool": "overtime-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-45h",
+   "kind": "normal",
+   "title": "20/h for 45 h",
+   "args": {
+    "hourlyRate": 20,
+    "hoursWorked": 45
+   },
+   "expect": {
+    "data": {
+     "totalPay": 950,
+     "regularPay": 800,
+     "overtimeHours": 5,
+     "overtimePay": 150,
+     "overtimeRate": 30
+    },
+    "exact": true
+   },
+   "source": "FLSA: hours over 40 at 1.5x (29 U.S.C. 207); double time as given; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-double",
+   "kind": "normal",
+   "title": "25/h for 60 h, double after 50",
+   "args": {
+    "hourlyRate": 25,
+    "hoursWorked": 60,
+    "doubleTimeAfter": 50
+   },
+   "expect": {
+    "data": {
+     "totalPay": 1875,
+     "overtimePay": 375,
+     "doubleTimeHours": 10,
+     "doubleTimePay": 500
+    },
+    "exact": true
+   },
+   "source": "FLSA: hours over 40 at 1.5x (29 U.S.C. 207); double time as given; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-cents",
+   "kind": "normal",
+   "title": "15.75/h for 42.5 h",
+   "args": {
+    "hourlyRate": 15.75,
+    "hoursWorked": 42.5
+   },
+   "expect": {
+    "data": {
+     "regularPay": 630,
+     "overtimePay": 59.06,
+     "totalPay": 689.06
+    },
+    "exact": true
+   },
+   "source": "FLSA: hours over 40 at 1.5x (29 U.S.C. 207); double time as given; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "no hours",
+   "args": {
+    "hourlyRate": 20,
+    "hoursWorked": 0
+   },
+   "expect": {
+    "data": {
+     "totalPay": 0
+    }
+   },
+   "source": "FLSA: hours over 40 at 1.5x (29 U.S.C. 207); double time as given; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-threshold",
+   "kind": "edge",
+   "title": "exactly 40 h",
+   "args": {
+    "hourlyRate": 20,
+    "hoursWorked": 40
+   },
+   "expect": {
+    "data": {
+     "totalPay": 800,
+     "overtimeHours": 0
+    }
+   },
+   "source": "FLSA: hours over 40 at 1.5x (29 U.S.C. 207); double time as given; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-daily-8",
+   "kind": "edge",
+   "title": "8 h threshold, double after 12 (a California-style day)",
+   "args": {
+    "hourlyRate": 30,
+    "hoursWorked": 14,
+    "overtimeAfter": 8,
+    "doubleTimeAfter": 12
+   },
+   "expect": {
+    "data": {
+     "totalPay": 540
+    },
+    "exact": true
+   },
+   "source": "California Labor Code 510"
+  },
+  {
+   "id": "e-tiny-rate",
+   "kind": "edge",
+   "title": "rate 0.005 for 1 hour rounds to a cent",
+   "args": {
+    "hourlyRate": 0.005,
+    "hoursWorked": 1
+   },
+   "expect": {
+    "data": {
+     "totalPay": 0.01
+    }
+   },
+   "source": "FLSA: hours over 40 at 1.5x (29 U.S.C. 207); double time as given; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "b-745",
+   "kind": "breaking",
+   "title": "745 hours",
+   "args": {
+    "hourlyRate": 20,
+    "hoursWorked": 745
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-rate-0",
+   "kind": "breaking",
+   "title": "rate 0",
+   "args": {
+    "hourlyRate": 0,
+    "hoursWorked": 40
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-mult",
+   "kind": "breaking",
+   "title": "multiplier 0.5",
+   "args": {
+    "hourlyRate": 20,
+    "hoursWorked": 45,
+    "overtimeMultiplier": 0.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-dt-before-ot",
+   "kind": "breaking",
+   "title": "double time before overtime",
+   "args": {
+    "hourlyRate": 20,
+    "hoursWorked": 45,
+    "doubleTimeAfter": 30
+   },
+   "outcome": "refused"
+  }
+ ]
+}

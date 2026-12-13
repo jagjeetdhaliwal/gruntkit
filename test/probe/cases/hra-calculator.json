@@ -1,0 +1,167 @@
+{
+ "tool": "hra-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-metro-tie",
+   "kind": "normal",
+   "title": "metro: HRA and rent-minus-10% tie at 2,40,000",
+   "args": {
+    "basicSalary": 600000,
+    "hraReceived": 240000,
+    "rentPaid": 300000,
+    "city": "metro"
+   },
+   "expect": {
+    "data": {
+     "exemptHra": 240000,
+     "taxableHra": 0
+    },
+    "exact": true
+   },
+   "source": "Income-tax Act s.10(13A) and rule 2A: least of HRA received, rent - 10% of salary, 50% (metro) / 40% of salary; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-non-metro",
+   "kind": "normal",
+   "title": "non-metro, limited by rent",
+   "args": {
+    "basicSalary": 500000,
+    "hraReceived": 250000,
+    "rentPaid": 180000
+   },
+   "expect": {
+    "data": {
+     "exemptHra": 130000,
+     "taxableHra": 120000,
+     "limitedBy": "rent paid minus 10% of salary",
+     "salaryCap": 200000
+    },
+    "exact": true
+   },
+   "source": "Income-tax Act s.10(13A) and rule 2A: least of HRA received, rent - 10% of salary, 50% (metro) / 40% of salary; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-cap",
+   "kind": "normal",
+   "title": "metro, limited by 50% of salary",
+   "args": {
+    "basicSalary": 400000,
+    "hraReceived": 250000,
+    "rentPaid": 400000,
+    "city": "metro"
+   },
+   "expect": {
+    "data": {
+     "exemptHra": 200000,
+     "limitedBy": "50% of salary"
+    },
+    "exact": true
+   },
+   "source": "Income-tax Act s.10(13A) and rule 2A: least of HRA received, rent - 10% of salary, 50% (metro) / 40% of salary; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-low-rent",
+   "kind": "edge",
+   "title": "rent below 10% of salary",
+   "args": {
+    "basicSalary": 600000,
+    "hraReceived": 100000,
+    "rentPaid": 50000
+   },
+   "expect": {
+    "data": {
+     "exemptHra": 0,
+     "taxableHra": 100000
+    },
+    "exact": true
+   },
+   "source": "Income-tax Act s.10(13A) and rule 2A: least of HRA received, rent - 10% of salary, 50% (metro) / 40% of salary; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-no-rent",
+   "kind": "edge",
+   "title": "no rent",
+   "args": {
+    "basicSalary": 600000,
+    "hraReceived": 100000,
+    "rentPaid": 0
+   },
+   "expect": {
+    "data": {
+     "exemptHra": 0
+    }
+   },
+   "source": "Income-tax Act s.10(13A) and rule 2A: least of HRA received, rent - 10% of salary, 50% (metro) / 40% of salary; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-paise",
+   "kind": "edge",
+   "title": "paise: 10% of 1,00,000.05",
+   "args": {
+    "basicSalary": 100000.05,
+    "hraReceived": 50000,
+    "rentPaid": 30000
+   },
+   "expect": {
+    "data": {
+     "exemptHra": 19999.99
+    },
+    "exact": true
+   },
+   "source": "Income-tax Act s.10(13A) and rule 2A: least of HRA received, rent - 10% of salary, 50% (metro) / 40% of salary; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-no-hra",
+   "kind": "edge",
+   "title": "no HRA received",
+   "args": {
+    "basicSalary": 600000,
+    "hraReceived": 0,
+    "rentPaid": 200000
+   },
+   "expect": {
+    "data": {
+     "exemptHra": 0,
+     "limitedBy": "HRA received"
+    }
+   },
+   "source": "Income-tax Act s.10(13A) and rule 2A: least of HRA received, rent - 10% of salary, 50% (metro) / 40% of salary; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "b-basic-0",
+   "kind": "breaking",
+   "title": "basic 0",
+   "args": {
+    "basicSalary": 0,
+    "hraReceived": 1000,
+    "rentPaid": 1000
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neg-rent",
+   "kind": "breaking",
+   "title": "negative rent",
+   "args": {
+    "basicSalary": 600000,
+    "hraReceived": 1000,
+    "rentPaid": -1000
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-city",
+   "kind": "breaking",
+   "title": "city \"delhi\"",
+   "args": {
+    "basicSalary": 600000,
+    "hraReceived": 1000,
+    "rentPaid": 1000,
+    "city": "delhi"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,195 @@
+{
+ "tool": "a1c-converter",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against ADAG and the NGSP-IFCC master equation. Case b-hex fails because number parameters given as text go through Number(), which accepts \"0x7\" (= 7); this is in the registry, so it affects every number parameter.",
+ "cases": [
+  {
+   "id": "n-7pct",
+   "kind": "normal",
+   "title": "A1C 7% (ADA table: 154 mg/dL, 53 mmol/mol)",
+   "args": {
+    "value": 7
+   },
+   "expect": {
+    "data": {
+     "percent": 7,
+     "mmolPerMol": 53,
+     "averageGlucoseMgDl": 154,
+     "averageGlucoseMmolL": 8.6,
+     "adaRange": "6.5% or more: the diabetes range"
+    }
+   },
+   "source": "ADAG (Nathan et al., Diabetes Care 2008): eAG mg/dL = 28.7 x A1C - 46.7; NGSP = 0.09148 x IFCC + 2.152 (IFCC-NGSP master equation); ADA cut-offs 5.7 and 6.5%. Computed in python3.12 decimal"
+  },
+  {
+   "id": "n-6pct",
+   "kind": "normal",
+   "title": "A1C 6% (ADA table: 126 mg/dL; 125.5 rounds up)",
+   "args": {
+    "value": 6
+   },
+   "expect": {
+    "data": {
+     "mmolPerMol": 42,
+     "averageGlucoseMgDl": 126,
+     "averageGlucoseMmolL": 7.0,
+     "adaRange": "5.7 to 6.4%: the prediabetes range"
+    }
+   },
+   "source": "ADAG (Nathan et al., Diabetes Care 2008): eAG mg/dL = 28.7 x A1C - 46.7; NGSP = 0.09148 x IFCC + 2.152 (IFCC-NGSP master equation); ADA cut-offs 5.7 and 6.5%. Computed in python3.12 decimal"
+  },
+  {
+   "id": "n-48-mmolmol",
+   "kind": "normal",
+   "title": "48 mmol/mol is 6.5% (the IFCC diagnostic cut-off)",
+   "args": {
+    "value": 48,
+    "from": "mmol/mol"
+   },
+   "expect": {
+    "data": {
+     "percent": 6.5,
+     "mmolPerMol": 48,
+     "averageGlucoseMgDl": 141,
+     "adaRange": "6.5% or more: the diabetes range"
+    }
+   },
+   "source": "ADAG (Nathan et al., Diabetes Care 2008): eAG mg/dL = 28.7 x A1C - 46.7; NGSP = 0.09148 x IFCC + 2.152 (IFCC-NGSP master equation); ADA cut-offs 5.7 and 6.5%. Computed in python3.12 decimal"
+  },
+  {
+   "id": "n-eag",
+   "kind": "normal",
+   "title": "eAG 154 mg/dL back to 7.0%",
+   "args": {
+    "value": 154,
+    "from": "eag-mg/dL"
+   },
+   "expect": {
+    "data": {
+     "percent": 7.0,
+     "averageGlucoseMgDl": 154
+    }
+   },
+   "source": "ADAG (Nathan et al., Diabetes Care 2008): eAG mg/dL = 28.7 x A1C - 46.7; NGSP = 0.09148 x IFCC + 2.152 (IFCC-NGSP master equation); ADA cut-offs 5.7 and 6.5%. Computed in python3.12 decimal"
+  },
+  {
+   "id": "n-eag-mmol",
+   "kind": "normal",
+   "title": "eAG 8.6 mmol/L to A1C",
+   "args": {
+    "value": 8.6,
+    "from": "eag-mmol/L"
+   },
+   "expect": {
+    "data": {
+     "percent": 7.0
+    }
+   },
+   "source": "ADAG (Nathan et al., Diabetes Care 2008): eAG mg/dL = 28.7 x A1C - 46.7; NGSP = 0.09148 x IFCC + 2.152 (IFCC-NGSP master equation); ADA cut-offs 5.7 and 6.5%. Computed in python3.12 decimal"
+  },
+  {
+   "id": "e-5.7",
+   "kind": "edge",
+   "title": "5.7% exactly is prediabetes",
+   "args": {
+    "value": 5.7
+   },
+   "expect": {
+    "data": {
+     "adaRange": "5.7 to 6.4%: the prediabetes range"
+    }
+   },
+   "source": "ADA Standards of Care: 5.7-6.4% prediabetes"
+  },
+  {
+   "id": "e-6.5",
+   "kind": "edge",
+   "title": "6.5% exactly is the diabetes range",
+   "args": {
+    "value": 6.5
+   },
+   "expect": {
+    "data": {
+     "adaRange": "6.5% or more: the diabetes range"
+    }
+   },
+   "source": "ADA: A1C >= 6.5%"
+  },
+  {
+   "id": "e-low-bound",
+   "kind": "edge",
+   "title": "3% is the lowest accepted",
+   "args": {
+    "value": 3
+   },
+   "expect": {
+    "data": {
+     "averageGlucoseMgDl": 39
+    }
+   },
+   "source": "ADAG (Nathan et al., Diabetes Care 2008): eAG mg/dL = 28.7 x A1C - 46.7; NGSP = 0.09148 x IFCC + 2.152 (IFCC-NGSP master equation); ADA cut-offs 5.7 and 6.5%. Computed in python3.12 decimal"
+  },
+  {
+   "id": "e-20",
+   "kind": "edge",
+   "title": "20% is the highest accepted",
+   "args": {
+    "value": 20
+   },
+   "expect": {
+    "data": {
+     "averageGlucoseMgDl": 527
+    }
+   },
+   "source": "ADAG (Nathan et al., Diabetes Care 2008): eAG mg/dL = 28.7 x A1C - 46.7; NGSP = 0.09148 x IFCC + 2.152 (IFCC-NGSP master equation); ADA cut-offs 5.7 and 6.5%. Computed in python3.12 decimal"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "A1C 0 refused",
+   "args": {
+    "value": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-25pct",
+   "kind": "breaking",
+   "title": "A1C 25% is impossible",
+   "args": {
+    "value": 25
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-mmol-huge",
+   "kind": "breaking",
+   "title": "mmol/mol 1000 refused",
+   "args": {
+    "value": 1000,
+    "from": "mmol/mol"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-hex",
+   "kind": "breaking",
+   "title": "hexadecimal text \"0x7\" refused",
+   "args": {
+    "value": "0x7"
+   },
+   "outcome": "refused",
+   "source": "A number given as the text \"0x..\" is hexadecimal, not a plain decimal; it should be refused (the registry coerces number strings with Number(), which accepts 0x, 0b and 0o)"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative A1C refused",
+   "args": {
+    "value": -7
+   },
+   "outcome": "refused"
+  }
+ ]
+}

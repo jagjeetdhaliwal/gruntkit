@@ -1,0 +1,204 @@
+{
+ "tool": "macro-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "The e-all-carbs message reads \"The protein and carbohydrate and fat share\" when all three are outside (grammar only); the case checks the current wording.",
+ "cases": [
+  {
+   "id": "n-balanced",
+   "kind": "normal",
+   "title": "2000 kcal balanced 20/50/30",
+   "args": {
+    "calories": 2000
+   },
+   "expect": {
+    "data": {
+     "proteinGrams": 100.0,
+     "carbGrams": 250.0,
+     "fatGrams": 66.7,
+     "split": "20/50/30"
+    },
+    "contains": [
+     "33.3 g protein, 83.3 g carbs, 22.2 g fat"
+    ]
+   },
+   "source": "Atwater factors 4/4/9 kcal per gram; split percentages as stated; python3.12 decimal"
+  },
+  {
+   "id": "n-keto",
+   "kind": "normal",
+   "title": "2500 kcal keto flags carbs and fat outside the AMDR",
+   "args": {
+    "calories": 2500,
+    "split": "keto"
+   },
+   "expect": {
+    "data": {
+     "proteinGrams": 125.0,
+     "carbGrams": 31.3,
+     "fatGrams": 208.3
+    },
+    "contains": [
+     "carbohydrate and fat share is outside"
+    ]
+   },
+   "source": "Atwater factors 4/4/9 kcal per gram; split percentages as stated; python3.12 decimal; AMDR carbs 45-65%, fat 20-35% (IOM 2005)"
+  },
+  {
+   "id": "n-custom",
+   "kind": "normal",
+   "title": "custom 30/40/30 over 4 meals",
+   "args": {
+    "calories": 1800,
+    "split": "custom",
+    "proteinPercent": 30,
+    "carbPercent": 40,
+    "fatPercent": 30,
+    "meals": 4
+   },
+   "expect": {
+    "data": {
+     "proteinGrams": 135.0,
+     "carbGrams": 180.0,
+     "fatGrams": 60.0,
+     "perMeal": "33.8 g protein, 45 g carbs, 15 g fat"
+    }
+   },
+   "source": "Atwater factors 4/4/9 kcal per gram; split percentages as stated; python3.12 decimal"
+  },
+  {
+   "id": "e-500",
+   "kind": "edge",
+   "title": "500 kcal, the lowest accepted",
+   "args": {
+    "calories": 500
+   },
+   "expect": {
+    "data": {
+     "proteinGrams": 25.0,
+     "carbGrams": 62.5,
+     "fatGrams": 16.7
+    }
+   },
+   "source": "Atwater factors 4/4/9 kcal per gram; split percentages as stated; python3.12 decimal"
+  },
+  {
+   "id": "e-all-carbs",
+   "kind": "edge",
+   "title": "custom 0/100/0 flags protein and fat",
+   "args": {
+    "calories": 2000,
+    "split": "custom",
+    "proteinPercent": 0,
+    "carbPercent": 100,
+    "fatPercent": 0
+   },
+   "expect": {
+    "data": {
+     "proteinGrams": 0,
+     "carbGrams": 500,
+     "fatGrams": 0
+    },
+    "contains": [
+     "protein and carbohydrate and fat share is outside"
+    ]
+   },
+   "source": "Atwater factors 4/4/9 kcal per gram; split percentages as stated; python3.12 decimal"
+  },
+  {
+   "id": "e-one-meal",
+   "kind": "edge",
+   "title": "one meal a day",
+   "args": {
+    "calories": 2000,
+    "meals": 1
+   },
+   "expect": {
+    "contains": [
+     "100 g protein, 250 g carbs, 66.7 g fat"
+    ]
+   },
+   "source": "Atwater factors 4/4/9 kcal per gram; split percentages as stated; python3.12 decimal"
+  },
+  {
+   "id": "e-decimal-split",
+   "kind": "edge",
+   "title": "custom 33.3/33.3/33.4 adds to 100",
+   "args": {
+    "calories": 3000,
+    "split": "custom",
+    "proteinPercent": 33.3,
+    "carbPercent": 33.3,
+    "fatPercent": 33.4
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-sum-99",
+   "kind": "breaking",
+   "title": "custom split adding to 99",
+   "args": {
+    "calories": 2000,
+    "split": "custom",
+    "proteinPercent": 30,
+    "carbPercent": 40,
+    "fatPercent": 29
+   },
+   "expect": {
+    "error": "add up to 100"
+   }
+  },
+  {
+   "id": "b-low-cal",
+   "kind": "breaking",
+   "title": "499 kcal refused",
+   "args": {
+    "calories": 499
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-pct-with-preset",
+   "kind": "breaking",
+   "title": "percentages with a named split",
+   "args": {
+    "calories": 2000,
+    "proteinPercent": 30
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-missing",
+   "kind": "breaking",
+   "title": "custom without the percentages",
+   "args": {
+    "calories": 2000,
+    "split": "custom"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-meals-frac",
+   "kind": "breaking",
+   "title": "2.5 meals refused",
+   "args": {
+    "calories": 2000,
+    "meals": 2.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-pct",
+   "kind": "breaking",
+   "title": "a negative custom percentage",
+   "args": {
+    "calories": 2000,
+    "split": "custom",
+    "proteinPercent": -10,
+    "carbPercent": 80,
+    "fatPercent": 30
+   },
+   "outcome": "refused"
+  }
+ ]
+}

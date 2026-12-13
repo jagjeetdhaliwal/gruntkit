@@ -1,0 +1,183 @@
+{
+ "tool": "chocolate-toxicity-dog",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Merck figures and thresholds match. BUG (b-dog-5000, b-dog-1g, medium): dog weight has no plausible range (0.001 kg and 5000 kg are answered; a 5000 kg dog is told the dose is \"below the dose where signs usually appear\"); the advice to call a vet is always shown, which limits the harm.",
+ "cases": [
+  {
+   "id": "n-dark",
+   "kind": "normal",
+   "title": "10 kg dog, 100 g dark",
+   "args": {
+    "dogWeight": 10,
+    "amount": 100,
+    "chocolate": "dark"
+   },
+   "expect": {
+    "data": {
+     "methylxanthinesMg": 547,
+     "dosePerKg": "54.7 mg/kg",
+     "risk": "serious: heart effects (racing heart, abnormal rhythm) are likely"
+    }
+   },
+   "source": "Merck Veterinary Manual, chocolate toxicosis: methylxanthines per oz white 0.25, milk 64, dark/semisweet ~155 (150-160), baking 450, cocoa powder 800, cocoa mulch 255; signs at 20 (mild), 40 (cardiac), 60 mg/kg (seizures); 1 oz = 28.349523125 g"
+  },
+  {
+   "id": "n-milk-lb-oz",
+   "kind": "normal",
+   "title": "20 lb dog, 2 oz milk",
+   "args": {
+    "dogWeight": 20,
+    "weightUnit": "lb",
+    "amount": 2,
+    "amountUnit": "oz"
+   },
+   "expect": {
+    "data": {
+     "methylxanthinesMg": 128,
+     "dosePerKg": "14.1 mg/kg",
+     "risk": "below the dose where signs usually appear, but a sensitive dog can still be affected"
+    }
+   },
+   "source": "Merck Veterinary Manual, chocolate toxicosis: methylxanthines per oz white 0.25, milk 64, dark/semisweet ~155 (150-160), baking 450, cocoa powder 800, cocoa mulch 255; signs at 20 (mild), 40 (cardiac), 60 mg/kg (seizures); 1 oz = 28.349523125 g"
+  },
+  {
+   "id": "n-baking",
+   "kind": "normal",
+   "title": "5 kg dog, 1 oz baking chocolate",
+   "args": {
+    "dogWeight": 5,
+    "amount": 1,
+    "amountUnit": "oz",
+    "chocolate": "baking"
+   },
+   "expect": {
+    "data": {
+     "methylxanthinesMg": 450,
+     "dosePerKg": "90 mg/kg",
+     "risk": "severe: seizures and heart rhythm problems are possible"
+    },
+    "contains": [
+     "Call your vet"
+    ]
+   },
+   "source": "Merck Veterinary Manual, chocolate toxicosis: methylxanthines per oz white 0.25, milk 64, dark/semisweet ~155 (150-160), baking 450, cocoa powder 800, cocoa mulch 255; signs at 20 (mild), 40 (cardiac), 60 mg/kg (seizures); 1 oz = 28.349523125 g"
+  },
+  {
+   "id": "n-white",
+   "kind": "normal",
+   "title": "30 kg dog, 100 g white",
+   "args": {
+    "dogWeight": 30,
+    "amount": 100,
+    "chocolate": "white"
+   },
+   "expect": {
+    "data": {
+     "methylxanthinesMg": 1
+    }
+   },
+   "source": "Merck Veterinary Manual, chocolate toxicosis: methylxanthines per oz white 0.25, milk 64, dark/semisweet ~155 (150-160), baking 450, cocoa powder 800, cocoa mulch 255; signs at 20 (mild), 40 (cardiac), 60 mg/kg (seizures); 1 oz = 28.349523125 g"
+  },
+  {
+   "id": "e-20",
+   "kind": "edge",
+   "title": "exactly 20 mg/kg is mild",
+   "args": {
+    "dogWeight": 3.2,
+    "amount": 1,
+    "amountUnit": "oz"
+   },
+   "expect": {
+    "data": {
+     "dosePerKg": "20 mg/kg",
+     "risk": "mild to moderate: vomiting, diarrhoea, thirst and restlessness are likely"
+    }
+   },
+   "source": "Merck Veterinary Manual, chocolate toxicosis: methylxanthines per oz white 0.25, milk 64, dark/semisweet ~155 (150-160), baking 450, cocoa powder 800, cocoa mulch 255; signs at 20 (mild), 40 (cardiac), 60 mg/kg (seizures); 1 oz = 28.349523125 g"
+  },
+  {
+   "id": "e-60",
+   "kind": "edge",
+   "title": "exactly 60 mg/kg is severe",
+   "args": {
+    "dogWeight": 2.5,
+    "amount": 1,
+    "amountUnit": "oz",
+    "chocolate": "cocoa-powder"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-mulch",
+   "kind": "edge",
+   "title": "cocoa mulch",
+   "args": {
+    "dogWeight": 25,
+    "amount": 1,
+    "amountUnit": "oz",
+    "chocolate": "cocoa-mulch"
+   },
+   "expect": {
+    "data": {
+     "methylxanthinesMg": 255
+    }
+   },
+   "source": "Merck Veterinary Manual, chocolate toxicosis: methylxanthines per oz white 0.25, milk 64, dark/semisweet ~155 (150-160), baking 450, cocoa powder 800, cocoa mulch 255; signs at 20 (mild), 40 (cardiac), 60 mg/kg (seizures); 1 oz = 28.349523125 g"
+  },
+  {
+   "id": "e-always-vet",
+   "kind": "edge",
+   "title": "even a tiny dose says to call the vet",
+   "args": {
+    "dogWeight": 40,
+    "amount": 1
+   },
+   "expect": {
+    "contains": [
+     "Call your vet or a pet poison helpline now"
+    ]
+   }
+  },
+  {
+   "id": "b-dog-0",
+   "kind": "breaking",
+   "title": "dog weight 0",
+   "args": {
+    "dogWeight": 0,
+    "amount": 100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-amount-0",
+   "kind": "breaking",
+   "title": "amount 0",
+   "args": {
+    "dogWeight": 10,
+    "amount": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-dog-5000",
+   "kind": "breaking",
+   "title": "a 5000 kg dog should be refused, not told the dose is below the danger level",
+   "args": {
+    "dogWeight": 5000,
+    "amount": 100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-dog-1g",
+   "kind": "breaking",
+   "title": "a 1 g dog should be refused",
+   "args": {
+    "dogWeight": 0.001,
+    "amount": 100
+   },
+   "outcome": "refused"
+  }
+ ]
+}

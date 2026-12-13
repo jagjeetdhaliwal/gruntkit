@@ -1,0 +1,156 @@
+{
+ "tool": "gratuity-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-10y",
+   "kind": "normal",
+   "title": "50,000 for 10 years",
+   "args": {
+    "monthlySalary": 50000,
+    "years": 10
+   },
+   "expect": {
+    "data": {
+     "gratuity": 288461.54,
+     "yearsCounted": 10,
+     "eligible": true,
+     "taxable": 0
+    },
+    "exact": true
+   },
+   "source": "Payment of Gratuity Act 1972 s.4(2): 15 days per completed year at last pay / 26, part year over six months counts as a year; not covered: 15/30; s.10(10) tax-free limit 20 lakh; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-6y7m",
+   "kind": "normal",
+   "title": "6 years 7 months counts as 7",
+   "args": {
+    "monthlySalary": 40000,
+    "years": 6,
+    "months": 7
+   },
+   "expect": {
+    "data": {
+     "gratuity": 161538.46,
+     "yearsCounted": 7
+    },
+    "exact": true
+   },
+   "source": "Payment of Gratuity Act 1972 s.4(2): 15 days per completed year at last pay / 26, part year over six months counts as a year; not covered: 15/30; s.10(10) tax-free limit 20 lakh; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-not-covered",
+   "kind": "normal",
+   "title": "employer not covered: 15/30 and completed years",
+   "args": {
+    "monthlySalary": 30000,
+    "years": 8,
+    "months": 11,
+    "coveredByAct": false
+   },
+   "expect": {
+    "data": {
+     "gratuity": 120000,
+     "yearsCounted": 8
+    },
+    "exact": true
+   },
+   "source": "Payment of Gratuity Act 1972 s.4(2): 15 days per completed year at last pay / 26, part year over six months counts as a year; not covered: 15/30; s.10(10) tax-free limit 20 lakh; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-6-months",
+   "kind": "edge",
+   "title": "exactly 6 extra months does not round up",
+   "args": {
+    "monthlySalary": 40000,
+    "years": 6,
+    "months": 6
+   },
+   "expect": {
+    "data": {
+     "yearsCounted": 6
+    }
+   },
+   "source": "Payment of Gratuity Act 1972 s.4(2): 15 days per completed year at last pay / 26, part year over six months counts as a year; not covered: 15/30; s.10(10) tax-free limit 20 lakh; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-over-limit",
+   "kind": "edge",
+   "title": "above the 20 lakh limit",
+   "args": {
+    "monthlySalary": 500000,
+    "years": 30
+   },
+   "expect": {
+    "data": {
+     "gratuity": 8653846.15,
+     "taxExempt": 2000000,
+     "taxable": 6653846.15
+    },
+    "exact": true
+   },
+   "source": "Payment of Gratuity Act 1972 s.4(2): 15 days per completed year at last pay / 26, part year over six months counts as a year; not covered: 15/30; s.10(10) tax-free limit 20 lakh; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-under-5",
+   "kind": "edge",
+   "title": "3 years is normally not payable",
+   "args": {
+    "monthlySalary": 30000,
+    "years": 3
+   },
+   "expect": {
+    "data": {
+     "eligible": false
+    },
+    "contains": [
+     "only after five years"
+    ]
+   },
+   "source": "Payment of Gratuity Act 1972 s.4(2): 15 days per completed year at last pay / 26, part year over six months counts as a year; not covered: 15/30; s.10(10) tax-free limit 20 lakh; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "b-61",
+   "kind": "breaking",
+   "title": "61 years",
+   "args": {
+    "monthlySalary": 30000,
+    "years": 61
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-12-months",
+   "kind": "breaking",
+   "title": "12 months",
+   "args": {
+    "monthlySalary": 30000,
+    "years": 5,
+    "months": 12
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-salary-0",
+   "kind": "breaking",
+   "title": "salary 0",
+   "args": {
+    "monthlySalary": 0,
+    "years": 5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-years-frac",
+   "kind": "breaking",
+   "title": "2.5 years",
+   "args": {
+    "monthlySalary": 30000,
+    "years": 2.5
+   },
+   "outcome": "refused"
+  }
+ ]
+}

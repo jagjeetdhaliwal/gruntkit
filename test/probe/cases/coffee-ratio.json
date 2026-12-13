@@ -1,0 +1,180 @@
+{
+ "tool": "coffee-ratio",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "BUG (e-ratio-1, low): ratios from 1 up to 2 are accepted, but cups are worked out as water x (1 - 2/ratio) / 240, so ratio 1 reports \"cups: -0.1\".",
+ "cases": [
+  {
+   "id": "n-pourover",
+   "kind": "normal",
+   "title": "pour-over, 20 g coffee",
+   "args": {
+    "coffee": 20
+   },
+   "expect": {
+    "data": {
+     "coffee": 20.0,
+     "water": 320,
+     "ratio": "1:16",
+     "tablespoons": 4.0,
+     "cups": 1.2
+    }
+   },
+   "source": "SCA golden ratio about 1:16 to 1:17 (55 g/L); method ratios as documented; grounds hold about 2 g water per g; 1 cup = 240 mL"
+  },
+  {
+   "id": "n-press",
+   "kind": "normal",
+   "title": "French press, 500 g water",
+   "args": {
+    "method": "french-press",
+    "water": 500
+   },
+   "expect": {
+    "data": {
+     "coffee": 33.3,
+     "water": 500,
+     "ratio": "1:15",
+     "tablespoons": 6.7,
+     "cups": 1.8
+    }
+   },
+   "source": "SCA golden ratio about 1:16 to 1:17 (55 g/L); method ratios as documented; grounds hold about 2 g water per g; 1 cup = 240 mL"
+  },
+  {
+   "id": "n-espresso",
+   "kind": "normal",
+   "title": "espresso 18 g in, 36 g out",
+   "args": {
+    "method": "espresso",
+    "coffee": 18
+   },
+   "expect": {
+    "data": {
+     "coffee": 18,
+     "water": 36,
+     "ratio": "1:2"
+    },
+    "contains": [
+     "weight of drink in the cup"
+    ]
+   },
+   "source": "1:2 espresso normale"
+  },
+  {
+   "id": "n-own-ratio",
+   "kind": "normal",
+   "title": "own ratio 15.5 for 250 g water",
+   "args": {
+    "water": 250,
+    "ratio": 15.5
+   },
+   "expect": {
+    "data": {
+     "coffee": 16.1,
+     "water": 250,
+     "ratio": "1:15.5",
+     "tablespoons": 3.2,
+     "cups": 0.9
+    }
+   },
+   "source": "SCA golden ratio about 1:16 to 1:17 (55 g/L); method ratios as documented; grounds hold about 2 g water per g; 1 cup = 240 mL"
+  },
+  {
+   "id": "e-ratio-1",
+   "kind": "edge",
+   "title": "ratio 1 must not give negative cups",
+   "args": {
+    "coffee": 20,
+    "ratio": 1
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*cups: -)"
+   },
+   "source": "a volume of drink cannot be negative"
+  },
+  {
+   "id": "e-ratio-30",
+   "kind": "edge",
+   "title": "ratio 30",
+   "args": {
+    "coffee": 10,
+    "ratio": 30
+   },
+   "expect": {
+    "data": {
+     "coffee": 10.0,
+     "water": 300,
+     "ratio": "1:30",
+     "tablespoons": 2.0,
+     "cups": 1.2
+    }
+   },
+   "source": "SCA golden ratio about 1:16 to 1:17 (55 g/L); method ratios as documented; grounds hold about 2 g water per g; 1 cup = 240 mL"
+  },
+  {
+   "id": "e-moka",
+   "kind": "edge",
+   "title": "moka 1:8",
+   "args": {
+    "method": "moka",
+    "coffee": 15
+   },
+   "expect": {
+    "data": {
+     "coffee": 15.0,
+     "water": 120,
+     "ratio": "1:8",
+     "tablespoons": 3.0,
+     "cups": 0.4
+    }
+   },
+   "source": "SCA golden ratio about 1:16 to 1:17 (55 g/L); method ratios as documented; grounds hold about 2 g water per g; 1 cup = 240 mL"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "coffee and water",
+   "args": {
+    "coffee": 20,
+    "water": 300
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neither",
+   "kind": "breaking",
+   "title": "neither",
+   "args": {},
+   "outcome": "refused"
+  },
+  {
+   "id": "b-ratio-0.5",
+   "kind": "breaking",
+   "title": "ratio 0.5",
+   "args": {
+    "coffee": 20,
+    "ratio": 0.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-coffee-0",
+   "kind": "breaking",
+   "title": "coffee 0",
+   "args": {
+    "coffee": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-coffee-neg",
+   "kind": "breaking",
+   "title": "coffee -5",
+   "args": {
+    "coffee": -5
+   },
+   "outcome": "refused"
+  }
+ ]
+}

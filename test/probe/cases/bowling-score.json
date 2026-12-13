@@ -1,0 +1,206 @@
+{
+ "tool": "bowling-score",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-perfect",
+   "kind": "normal",
+   "title": "perfect game",
+   "args": {
+    "rolls": "XXXXXXXXXXXX"
+   },
+   "expect": {
+    "data": {
+     "score": 300,
+     "complete": true
+    }
+   },
+   "source": "ten-pin scoring rules (USBC): strike 10 + next two balls, spare 10 + next ball; the Wikipedia \"Ten-pin bowling\" example X 7/ 9- X -8 8/ -6 X X X81 = 167"
+  },
+  {
+   "id": "n-nines",
+   "kind": "normal",
+   "title": "nine and a miss every frame",
+   "args": {
+    "rolls": "9- 9- 9- 9- 9- 9- 9- 9- 9- 9-"
+   },
+   "expect": {
+    "data": {
+     "score": 90,
+     "complete": true
+    }
+   },
+   "source": "ten-pin scoring rules (USBC): strike 10 + next two balls, spare 10 + next ball; the Wikipedia \"Ten-pin bowling\" example X 7/ 9- X -8 8/ -6 X X X81 = 167"
+  },
+  {
+   "id": "n-spares",
+   "kind": "normal",
+   "title": "all 5 spares",
+   "args": {
+    "rolls": "5/5/5/5/5/5/5/5/5/5/5"
+   },
+   "expect": {
+    "data": {
+     "score": 150,
+     "complete": true
+    }
+   },
+   "source": "ten-pin scoring rules (USBC): strike 10 + next two balls, spare 10 + next ball; the Wikipedia \"Ten-pin bowling\" example X 7/ 9- X -8 8/ -6 X X X81 = 167"
+  },
+  {
+   "id": "n-example",
+   "kind": "normal",
+   "title": "X 7/ 9- X -8 8/ -6 X X X81",
+   "args": {
+    "rolls": "X 7/ 9- X -8 8/ -6 X X X81"
+   },
+   "expect": {
+    "data": {
+     "score": 167,
+     "complete": true
+    },
+    "contains": [
+     "frame 10: X81 19 → 167"
+    ]
+   },
+   "source": "ten-pin scoring rules (USBC): strike 10 + next two balls, spare 10 + next ball; the Wikipedia \"Ten-pin bowling\" example X 7/ 9- X -8 8/ -6 X X X81 = 167"
+  },
+  {
+   "id": "n-numbers",
+   "kind": "normal",
+   "title": "the same game as pin counts",
+   "args": {
+    "rolls": "10 7 3 9 0 10 0 8 8 2 0 6 10 10 10 8 1"
+   },
+   "expect": {
+    "data": {
+     "score": 167,
+     "complete": true
+    }
+   },
+   "source": "ten-pin scoring rules (USBC): strike 10 + next two balls, spare 10 + next ball; the Wikipedia \"Ten-pin bowling\" example X 7/ 9- X -8 8/ -6 X X X81 = 167"
+  },
+  {
+   "id": "e-unfinished",
+   "kind": "edge",
+   "title": "two strikes only",
+   "args": {
+    "rolls": "X X"
+   },
+   "expect": {
+    "data": {
+     "score": 0,
+     "complete": false
+    }
+   },
+   "source": "ten-pin scoring rules (USBC): strike 10 + next two balls, spare 10 + next ball; the Wikipedia \"Ten-pin bowling\" example X 7/ 9- X -8 8/ -6 X X X81 = 167"
+  },
+  {
+   "id": "e-gutter",
+   "kind": "edge",
+   "title": "gutter game",
+   "args": {
+    "rolls": "--------------------"
+   },
+   "expect": {
+    "data": {
+     "score": 0,
+     "complete": true
+    }
+   },
+   "source": "ten-pin scoring rules (USBC): strike 10 + next two balls, spare 10 + next ball; the Wikipedia \"Ten-pin bowling\" example X 7/ 9- X -8 8/ -6 X X X81 = 167"
+  },
+  {
+   "id": "e-tenth-spare-strike",
+   "kind": "edge",
+   "title": "tenth frame 9/X",
+   "args": {
+    "rolls": "------------------9/X"
+   },
+   "expect": {
+    "data": {
+     "score": 20,
+     "complete": true
+    }
+   },
+   "source": "ten-pin scoring rules (USBC): strike 10 + next two balls, spare 10 + next ball; the Wikipedia \"Ten-pin bowling\" example X 7/ 9- X -8 8/ -6 X X X81 = 167"
+  },
+  {
+   "id": "e-lowercase",
+   "kind": "edge",
+   "title": "lower-case x",
+   "args": {
+    "rolls": "xxxxxxxxxxxx"
+   },
+   "expect": {
+    "data": {
+     "score": 300
+    }
+   },
+   "source": "ten-pin scoring rules (USBC): strike 10 + next two balls, spare 10 + next ball; the Wikipedia \"Ten-pin bowling\" example X 7/ 9- X -8 8/ -6 X X X81 = 167"
+  },
+  {
+   "id": "e-tenth-strike-spare",
+   "kind": "edge",
+   "title": "tenth frame X7/",
+   "args": {
+    "rolls": "------------------X7/"
+   },
+   "expect": {
+    "data": {
+     "score": 20
+    },
+    "contains": [
+     "X7/"
+    ]
+   },
+   "source": "ten-pin scoring rules (USBC): strike 10 + next two balls, spare 10 + next ball; the Wikipedia \"Ten-pin bowling\" example X 7/ 9- X -8 8/ -6 X X X81 = 167"
+  },
+  {
+   "id": "b-too-many-pins",
+   "kind": "breaking",
+   "title": "9 then 8 in a frame",
+   "args": {
+    "rolls": "98"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-mark",
+   "kind": "breaking",
+   "title": "letter A",
+   "args": {
+    "rolls": "X A"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-extra",
+   "kind": "breaking",
+   "title": "a roll after the tenth frame",
+   "args": {
+    "rolls": "XXXXXXXXXXXXX"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-slash-first",
+   "kind": "breaking",
+   "title": "a spare mark first",
+   "args": {
+    "rolls": "/ 5"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-11-pins",
+   "kind": "breaking",
+   "title": "11 pins",
+   "args": {
+    "rolls": "11 0"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

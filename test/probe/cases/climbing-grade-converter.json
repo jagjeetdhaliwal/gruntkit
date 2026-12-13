@@ -1,0 +1,186 @@
+{
+ "tool": "climbing-grade-converter",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-v5",
+   "kind": "normal",
+   "title": "V5",
+   "args": {
+    "grade": "V5"
+   },
+   "expect": {
+    "data": {
+     "system": "V scale (Hueco), bouldering",
+     "vScale": "V5",
+     "font": "6C / 6C+"
+    }
+   },
+   "source": "common grade conversion tables (Wikipedia \"Grade (climbing)\", theCrag): 5.11d = 7a, 5.12a = 7a+, 5.13b = 8a, 5.14d = 9a, 5.15a = 9a+; V6 = 7A, V10 = 7C+, V15 = 8C"
+  },
+  {
+   "id": "n-yds",
+   "kind": "normal",
+   "title": "5.12a",
+   "args": {
+    "grade": "5.12a"
+   },
+   "expect": {
+    "data": {
+     "system": "Yosemite Decimal System, routes",
+     "french": "7a+"
+    }
+   },
+   "source": "common grade conversion tables (Wikipedia \"Grade (climbing)\", theCrag): 5.11d = 7a, 5.12a = 7a+, 5.13b = 8a, 5.14d = 9a, 5.15a = 9a+; V6 = 7A, V10 = 7C+, V15 = 8C"
+  },
+  {
+   "id": "n-french-8a",
+   "kind": "normal",
+   "title": "French 8a",
+   "args": {
+    "grade": "8a"
+   },
+   "expect": {
+    "data": {
+     "yds": "5.13b"
+    }
+   },
+   "source": "common grade conversion tables (Wikipedia \"Grade (climbing)\", theCrag): 5.11d = 7a, 5.12a = 7a+, 5.13b = 8a, 5.14d = 9a, 5.15a = 9a+; V6 = 7A, V10 = 7C+, V15 = 8C"
+  },
+  {
+   "id": "n-9a",
+   "kind": "normal",
+   "title": "French 9a",
+   "args": {
+    "grade": "9a"
+   },
+   "expect": {
+    "data": {
+     "yds": "5.14d"
+    }
+   },
+   "source": "common grade conversion tables (Wikipedia \"Grade (climbing)\", theCrag): 5.11d = 7a, 5.12a = 7a+, 5.13b = 8a, 5.14d = 9a, 5.15a = 9a+; V6 = 7A, V10 = 7C+, V15 = 8C"
+  },
+  {
+   "id": "n-font-7a",
+   "kind": "normal",
+   "title": "Font 7A",
+   "args": {
+    "grade": "7A"
+   },
+   "expect": {
+    "data": {
+     "system": "Fontainebleau, bouldering",
+     "vScale": "V6"
+    }
+   },
+   "source": "common grade conversion tables (Wikipedia \"Grade (climbing)\", theCrag): 5.11d = 7a, 5.12a = 7a+, 5.13b = 8a, 5.14d = 9a, 5.15a = 9a+; V6 = 7A, V10 = 7C+, V15 = 8C"
+  },
+  {
+   "id": "e-lower-v",
+   "kind": "edge",
+   "title": "lower-case v10",
+   "args": {
+    "grade": "v10"
+   },
+   "expect": {
+    "data": {
+     "font": "7C+"
+    }
+   },
+   "source": "common grade conversion tables (Wikipedia \"Grade (climbing)\", theCrag): 5.11d = 7a, 5.12a = 7a+, 5.13b = 8a, 5.14d = 9a, 5.15a = 9a+; V6 = 7A, V10 = 7C+, V15 = 8C"
+  },
+  {
+   "id": "e-case",
+   "kind": "edge",
+   "title": "6a is a route grade, 6A a boulder grade",
+   "args": {
+    "grade": "6a"
+   },
+   "expect": {
+    "data": {
+     "system": "French sport grade, routes"
+    }
+   }
+  },
+  {
+   "id": "e-vb",
+   "kind": "edge",
+   "title": "VB",
+   "args": {
+    "grade": "VB"
+   },
+   "expect": {
+    "data": {
+     "font": "3"
+    }
+   }
+  },
+  {
+   "id": "e-uiaa",
+   "kind": "edge",
+   "title": "UIAA VIII+",
+   "args": {
+    "grade": "VIII+"
+   },
+   "expect": {
+    "data": {
+     "system": "UIAA, routes",
+     "yds": "5.11d",
+     "french": "7a"
+    }
+   },
+   "source": "common grade conversion tables (Wikipedia \"Grade (climbing)\", theCrag): 5.11d = 7a, 5.12a = 7a+, 5.13b = 8a, 5.14d = 9a, 5.15a = 9a+; V6 = 7A, V10 = 7C+, V15 = 8C"
+  },
+  {
+   "id": "e-spaces",
+   "kind": "edge",
+   "title": "surrounding spaces",
+   "args": {
+    "grade": "  V5  "
+   },
+   "expect": {
+    "data": {
+     "vScale": "V5"
+    }
+   }
+  },
+  {
+   "id": "b-v18",
+   "kind": "breaking",
+   "title": "V18",
+   "args": {
+    "grade": "V18"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "grade": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-5.16",
+   "kind": "breaking",
+   "title": "5.16a",
+   "args": {
+    "grade": "5.16a"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-word",
+   "kind": "breaking",
+   "title": "banana",
+   "args": {
+    "grade": "banana"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

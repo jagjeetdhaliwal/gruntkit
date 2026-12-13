@@ -1,0 +1,212 @@
+{
+ "tool": "oven-temperature",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "BUG (b-hex, low): the value is read with Number(), so \"0x15E\" is taken as 350 °F, \"0b11111111\" as 255 and \"1e2\" as 100. The note says \"Gas mark n is 250 + 25n °F\", which does not hold for 1/4 (225) and 1/2 (250); the table itself is right.",
+ "cases": [
+  {
+   "id": "n-180c",
+   "kind": "normal",
+   "title": "180 °C",
+   "args": {
+    "value": "180"
+   },
+   "expect": {
+    "data": {
+     "celsius": 180,
+     "fahrenheit": 356,
+     "fanCelsius": 160,
+     "gasMark": "4",
+     "description": "moderate"
+    }
+   },
+   "source": "F = C x 9/5 + 32; British gas marks 1/4 = 225 F, 1/2 = 250 F, mark n = 250 + 25n F (Delia Smith / BBC Good Food conversion charts); fan ovens 20 C lower"
+  },
+  {
+   "id": "n-350f",
+   "kind": "normal",
+   "title": "350 °F",
+   "args": {
+    "value": "350",
+    "from": "F"
+   },
+   "expect": {
+    "data": {
+     "celsius": 177,
+     "fahrenheit": 350,
+     "fanCelsius": 157,
+     "gasMark": "4",
+     "description": "moderate"
+    }
+   },
+   "source": "F = C x 9/5 + 32; British gas marks 1/4 = 225 F, 1/2 = 250 F, mark n = 250 + 25n F (Delia Smith / BBC Good Food conversion charts); fan ovens 20 C lower"
+  },
+  {
+   "id": "n-gas-6",
+   "kind": "normal",
+   "title": "gas mark 6",
+   "args": {
+    "value": "6",
+    "from": "gas-mark"
+   },
+   "expect": {
+    "data": {
+     "celsius": 204,
+     "fahrenheit": 400,
+     "fanCelsius": 184,
+     "gasMark": "6",
+     "description": "moderately hot"
+    }
+   },
+   "source": "F = C x 9/5 + 32; British gas marks 1/4 = 225 F, 1/2 = 250 F, mark n = 250 + 25n F (Delia Smith / BBC Good Food conversion charts); fan ovens 20 C lower"
+  },
+  {
+   "id": "n-fan-160",
+   "kind": "normal",
+   "title": "fan 160 °C is conventional 180 °C",
+   "args": {
+    "value": "160",
+    "from": "fan-C"
+   },
+   "expect": {
+    "data": {
+     "celsius": 180,
+     "fahrenheit": 356
+    }
+   },
+   "source": "F = C x 9/5 + 32; British gas marks 1/4 = 225 F, 1/2 = 250 F, mark n = 250 + 25n F (Delia Smith / BBC Good Food conversion charts); fan ovens 20 C lower"
+  },
+  {
+   "id": "n-gas-half",
+   "kind": "normal",
+   "title": "gas mark 1/2",
+   "args": {
+    "value": "1/2",
+    "from": "gas-mark"
+   },
+   "expect": {
+    "data": {
+     "celsius": 121,
+     "fahrenheit": 250,
+     "fanCelsius": 101,
+     "gasMark": "1/2",
+     "description": "very cool"
+    }
+   },
+   "source": "F = C x 9/5 + 32; British gas marks 1/4 = 225 F, 1/2 = 250 F, mark n = 250 + 25n F (Delia Smith / BBC Good Food conversion charts); fan ovens 20 C lower"
+  },
+  {
+   "id": "e-unicode-half",
+   "kind": "edge",
+   "title": "gas mark ½",
+   "args": {
+    "value": "½",
+    "from": "gas-mark"
+   },
+   "expect": {
+    "data": {
+     "fahrenheit": 250
+    }
+   },
+   "source": "F = C x 9/5 + 32; British gas marks 1/4 = 225 F, 1/2 = 250 F, mark n = 250 + 25n F (Delia Smith / BBC Good Food conversion charts); fan ovens 20 C lower"
+  },
+  {
+   "id": "e-0.25",
+   "kind": "edge",
+   "title": "gas mark 0.25",
+   "args": {
+    "value": "0.25",
+    "from": "gas-mark"
+   },
+   "expect": {
+    "data": {
+     "fahrenheit": 225
+    }
+   },
+   "source": "F = C x 9/5 + 32; British gas marks 1/4 = 225 F, 1/2 = 250 F, mark n = 250 + 25n F (Delia Smith / BBC Good Food conversion charts); fan ovens 20 C lower"
+  },
+  {
+   "id": "e-300c",
+   "kind": "edge",
+   "title": "300 °C is off the gas-mark scale",
+   "args": {
+    "value": "300"
+   },
+   "expect": {
+    "data": {
+     "celsius": 300,
+     "fahrenheit": 572,
+     "fanCelsius": 280,
+     "gasMark": "off the gas-mark scale",
+     "description": "very hot"
+    }
+   },
+   "source": "F = C x 9/5 + 32; British gas marks 1/4 = 225 F, 1/2 = 250 F, mark n = 250 + 25n F (Delia Smith / BBC Good Food conversion charts); fan ovens 20 C lower"
+  },
+  {
+   "id": "e-220c",
+   "kind": "edge",
+   "title": "220 °C nearest mark 7",
+   "args": {
+    "value": "220"
+   },
+   "expect": {
+    "data": {
+     "celsius": 220,
+     "fahrenheit": 428,
+     "fanCelsius": 200,
+     "gasMark": "7",
+     "description": "hot"
+    }
+   },
+   "source": "F = C x 9/5 + 32; British gas marks 1/4 = 225 F, 1/2 = 250 F, mark n = 250 + 25n F (Delia Smith / BBC Good Food conversion charts); fan ovens 20 C lower"
+  },
+  {
+   "id": "b-hex",
+   "kind": "breaking",
+   "title": "\"0x15E\" °F should be refused, not read as 350",
+   "args": {
+    "value": "0x15E",
+    "from": "F"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-infinity",
+   "kind": "breaking",
+   "title": "Infinity",
+   "args": {
+    "value": "Infinity"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-1000c",
+   "kind": "breaking",
+   "title": "1000 °C",
+   "args": {
+    "value": "1000"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-mark-11",
+   "kind": "breaking",
+   "title": "gas mark 11",
+   "args": {
+    "value": "11",
+    "from": "gas-mark"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "abc",
+   "args": {
+    "value": "abc"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

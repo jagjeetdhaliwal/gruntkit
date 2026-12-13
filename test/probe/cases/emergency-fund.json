@@ -1,0 +1,176 @@
+{
+ "tool": "emergency-fund",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "2500 a month, 6 months, 5000 saved",
+   "args": {
+    "monthlyExpenses": 2500,
+    "currentSavings": 5000
+   },
+   "expect": {
+    "data": {
+     "target": 15000,
+     "monthsCoveredNow": 2,
+     "stillToSave": 10000,
+     "funded": false
+    },
+    "exact": true
+   },
+   "source": "target = monthly essentials x months; months covered = savings / expenses; monthly compounding, interest rounded to the cent each month; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-no-interest",
+   "kind": "normal",
+   "title": "saving 1000 a month at 0%",
+   "args": {
+    "monthlyExpenses": 2500,
+    "currentSavings": 5000,
+    "monthlySaving": 1000
+   },
+   "expect": {
+    "data": {
+     "monthsToTarget": 10
+    }
+   },
+   "source": "target = monthly essentials x months; months covered = savings / expenses; monthly compounding, interest rounded to the cent each month; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-interest",
+   "kind": "normal",
+   "title": "saving 1000 a month at 12%",
+   "args": {
+    "monthlyExpenses": 2500,
+    "currentSavings": 5000,
+    "monthlySaving": 1000,
+    "annualRatePercent": 12
+   },
+   "expect": {
+    "data": {
+     "monthsToTarget": 10
+    }
+   },
+   "source": "target = monthly essentials x months; months covered = savings / expenses; monthly compounding, interest rounded to the cent each month; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-3-months",
+   "kind": "normal",
+   "title": "3 months of 1800.40",
+   "args": {
+    "monthlyExpenses": 1800.4,
+    "months": 3,
+    "currentSavings": 1000
+   },
+   "expect": {
+    "data": {
+     "target": 5401.2,
+     "stillToSave": 4401.2,
+     "monthsCoveredNow": 0.6
+    },
+    "exact": true
+   },
+   "source": "target = monthly essentials x months; months covered = savings / expenses; monthly compounding, interest rounded to the cent each month; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-funded",
+   "kind": "edge",
+   "title": "already funded",
+   "args": {
+    "monthlyExpenses": 1000,
+    "currentSavings": 7000,
+    "monthlySaving": 100
+   },
+   "expect": {
+    "data": {
+     "funded": true,
+     "stillToSave": 0
+    }
+   },
+   "source": "target = monthly essentials x months; months covered = savings / expenses; monthly compounding, interest rounded to the cent each month; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-fraction-months",
+   "kind": "edge",
+   "title": "4.5 months",
+   "args": {
+    "monthlyExpenses": 2500,
+    "months": 4.5
+   },
+   "expect": {
+    "data": {
+     "target": 11250
+    },
+    "exact": true
+   },
+   "source": "target = monthly essentials x months; months covered = savings / expenses; monthly compounding, interest rounded to the cent each month; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "expenses 1234.565 round to 1234.57",
+   "args": {
+    "monthlyExpenses": 1234.565,
+    "months": 1
+   },
+   "expect": {
+    "data": {
+     "target": 1234.57
+    },
+    "exact": true
+   },
+   "source": "target = monthly essentials x months; months covered = savings / expenses; monthly compounding, interest rounded to the cent each month; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "no expenses",
+   "args": {
+    "monthlyExpenses": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-months-0",
+   "kind": "breaking",
+   "title": "0 months",
+   "args": {
+    "monthlyExpenses": 1000,
+    "months": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-months-121",
+   "kind": "breaking",
+   "title": "121 months",
+   "args": {
+    "monthlyExpenses": 1000,
+    "months": 121
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-tiny-saving",
+   "kind": "breaking",
+   "title": "saving 0.001 a month rounds to nothing",
+   "args": {
+    "monthlyExpenses": 1000,
+    "monthlySaving": 0.001
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-100-years",
+   "kind": "breaking",
+   "title": "target not reached in 100 years",
+   "args": {
+    "monthlyExpenses": 100000,
+    "monthlySaving": 0.01
+   },
+   "outcome": "refused"
+  }
+ ]
+}

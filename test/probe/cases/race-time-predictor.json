@@ -1,0 +1,209 @@
+{
+ "tool": "race-time-predictor",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "BUG (b-tiny, fuzz F0208; b-huge-target): no limits on distance or target, so extreme ratios print \"Infinity:NaN:NaN\". Riegel is said to suit 3 min to 4 h, but a 1 km to 1000 km prediction is still answered without a warning.",
+ "cases": [
+  {
+   "id": "n-10k",
+   "kind": "normal",
+   "title": "10K in 50:00 to the four standard races",
+   "args": {
+    "distance": 10,
+    "time": "50:00"
+   },
+   "expect": {
+    "data": {
+     "predictions": [
+      {
+       "race": "5K",
+       "time": "23:59",
+       "pace": "4:48/km, 7:43/mi"
+      },
+      {
+       "race": "10K",
+       "time": "50:00",
+       "pace": "5:00/km, 8:03/mi"
+      },
+      {
+       "race": "half marathon",
+       "time": "1:50:19",
+       "pace": "5:14/km, 8:25/mi"
+      },
+      {
+       "race": "marathon",
+       "time": "3:50:01",
+       "pace": "5:27/km, 8:46/mi"
+      }
+     ]
+    }
+   },
+   "source": "Riegel 1977/1981: T2 = T1 x (D2/D1)^1.06; half marathon 21.0975 km, marathon 42.195 km; python3.12"
+  },
+  {
+   "id": "n-target",
+   "kind": "normal",
+   "title": "5K in 25:00 to a marathon",
+   "args": {
+    "distance": 5,
+    "time": "25:00",
+    "target": 42.195
+   },
+   "expect": {
+    "data": {
+     "predicted": "3:59:47",
+     "seconds": 14387,
+     "pace": "5:41/km, 9:09/mi"
+    }
+   },
+   "source": "Riegel 1977/1981: T2 = T1 x (D2/D1)^1.06; half marathon 21.0975 km, marathon 42.195 km; python3.12"
+  },
+  {
+   "id": "n-miles",
+   "kind": "normal",
+   "title": "1 mile in 7:00 to 13.1 miles",
+   "args": {
+    "distance": 1,
+    "time": "7:00",
+    "unit": "mi",
+    "target": 13.1
+   },
+   "expect": {
+    "data": {
+     "predicted": "1:47:00",
+     "seconds": 6420
+    }
+   },
+   "source": "Riegel 1977/1981: T2 = T1 x (D2/D1)^1.06; half marathon 21.0975 km, marathon 42.195 km; python3.12"
+  },
+  {
+   "id": "n-exponent",
+   "kind": "normal",
+   "title": "exponent 1.15",
+   "args": {
+    "distance": 10,
+    "time": "45:00",
+    "target": 21.0975,
+    "exponent": 1.15
+   },
+   "expect": {
+    "data": {
+     "seconds": 6371
+    }
+   },
+   "source": "Riegel 1977/1981: T2 = T1 x (D2/D1)^1.06; half marathon 21.0975 km, marathon 42.195 km; python3.12"
+  },
+  {
+   "id": "e-same",
+   "kind": "edge",
+   "title": "same distance returns the same time",
+   "args": {
+    "distance": 10,
+    "time": "50:00",
+    "target": 10
+   },
+   "expect": {
+    "data": {
+     "predicted": "50:00",
+     "seconds": 3000
+    }
+   },
+   "source": "(D/D)^e = 1"
+  },
+  {
+   "id": "e-hms",
+   "kind": "edge",
+   "title": "time written h:mm:ss",
+   "args": {
+    "distance": 21.0975,
+    "time": "1:45:00",
+    "target": 42.195
+   },
+   "expect": {
+    "data": {
+     "seconds": 13135
+    }
+   },
+   "source": "Riegel 1977/1981: T2 = T1 x (D2/D1)^1.06; half marathon 21.0975 km, marathon 42.195 km; python3.12"
+  },
+  {
+   "id": "e-metres",
+   "kind": "edge",
+   "title": "1500 m in 5:00 to 5000 m",
+   "args": {
+    "distance": 1500,
+    "time": "5:00",
+    "unit": "m",
+    "target": 5000
+   },
+   "expect": {
+    "data": {
+     "predicted": "17:55"
+    }
+   },
+   "source": "Riegel 1977/1981: T2 = T1 x (D2/D1)^1.06; half marathon 21.0975 km, marathon 42.195 km; python3.12"
+  },
+  {
+   "id": "b-tiny",
+   "kind": "breaking",
+   "title": "a distance of 1e-300 km should be refused, not give \"Infinity:NaN:NaN\"",
+   "args": {
+    "distance": 1e-300,
+    "time": "20:00"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-text-time",
+   "kind": "breaking",
+   "title": "time \"abc\"",
+   "args": {
+    "distance": 5,
+    "time": "abc"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-exp-2",
+   "kind": "breaking",
+   "title": "exponent 2",
+   "args": {
+    "distance": 5,
+    "time": "20:00",
+    "exponent": 2
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-time",
+   "kind": "breaking",
+   "title": "time 0:00",
+   "args": {
+    "distance": 5,
+    "time": "0:00"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-60s",
+   "kind": "breaking",
+   "title": "time 10:60",
+   "args": {
+    "distance": 5,
+    "time": "10:60"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-target",
+   "kind": "breaking",
+   "title": "a 1e300 km target should be refused, not overflow",
+   "args": {
+    "distance": 5,
+    "time": "20:00",
+    "target": 1e+300
+   },
+   "outcome": "refused"
+  }
+ ]
+}

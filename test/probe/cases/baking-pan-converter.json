@@ -1,0 +1,170 @@
+{
+ "tool": "baking-pan-converter",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "BUG (b-huge, fuzz F0206): sizes have no upper limit and 1e308 prints \"Infinity in2\". Areas are shown as text with units, so the area checks are on strings.",
+ "cases": [
+  {
+   "id": "n-8-to-9",
+   "kind": "normal",
+   "title": "8 in round to 9 in round",
+   "args": {
+    "fromSize": 8,
+    "toSize": 9
+   },
+   "expect": {
+    "data": {
+     "recipeArea": "50.27 in2",
+     "yourArea": "63.62 in2",
+     "scaleRecipeBy": 1.266
+    }
+   },
+   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area"
+  },
+  {
+   "id": "n-rect-to-square",
+   "kind": "normal",
+   "title": "9x13 to 8 in square",
+   "args": {
+    "fromShape": "rectangle",
+    "fromSize": 9,
+    "fromSize2": 13,
+    "toShape": "square",
+    "toSize": 8
+   },
+   "expect": {
+    "data": {
+     "recipeArea": "117 in2",
+     "yourArea": "64 in2",
+     "scaleRecipeBy": 0.547
+    }
+   },
+   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area"
+  },
+  {
+   "id": "n-same-area",
+   "kind": "normal",
+   "title": "equal tins for an 8 in round",
+   "args": {
+    "fromSize": 8
+   },
+   "expect": {
+    "data": {
+     "sameArea": {
+      "round": "8 in across",
+      "square": "7.09 in a side"
+     }
+    }
+   },
+   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area"
+  },
+  {
+   "id": "n-cm",
+   "kind": "normal",
+   "title": "20 cm round to 20 cm square",
+   "args": {
+    "fromSize": 20,
+    "toShape": "square",
+    "toSize": 20,
+    "unit": "cm"
+   },
+   "expect": {
+    "data": {
+     "recipeArea": "314.16 cm2",
+     "scaleRecipeBy": 1.273
+    }
+   },
+   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area"
+  },
+  {
+   "id": "e-same",
+   "kind": "edge",
+   "title": "the same tin",
+   "args": {
+    "fromSize": 8,
+    "toSize": 8
+   },
+   "expect": {
+    "data": {
+     "scaleRecipeBy": 1
+    },
+    "contains": [
+     "use the recipe as it is"
+    ]
+   },
+   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "a 0.001 in tin",
+   "args": {
+    "fromSize": 0.001,
+    "toSize": 0.002
+   },
+   "expect": {
+    "data": {
+     "scaleRecipeBy": 4
+    }
+   },
+   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area"
+  },
+  {
+   "id": "e-rect-to-rect",
+   "kind": "edge",
+   "title": "9x13 to 13x9 is the same",
+   "args": {
+    "fromShape": "rectangle",
+    "fromSize": 9,
+    "fromSize2": 13,
+    "toShape": "rectangle",
+    "toSize": 13,
+    "toSize2": 9
+   },
+   "expect": {
+    "data": {
+     "scaleRecipeBy": 1
+    }
+   },
+   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area"
+  },
+  {
+   "id": "b-rect-one-side",
+   "kind": "breaking",
+   "title": "rectangle with one side",
+   "args": {
+    "fromShape": "rectangle",
+    "fromSize": 9
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "size 0",
+   "args": {
+    "fromSize": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "size 1e308 should be refused, not \"Infinity in2\"",
+   "args": {
+    "fromSize": 1e+308
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neg-to",
+   "kind": "breaking",
+   "title": "negative target size",
+   "args": {
+    "fromSize": 8,
+    "toSize": -9
+   },
+   "outcome": "refused"
+  }
+ ]
+}

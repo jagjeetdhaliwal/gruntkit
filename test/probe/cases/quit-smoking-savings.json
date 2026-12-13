@@ -1,0 +1,205 @@
+{
+ "tool": "quit-smoking-savings",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Money is computed in binary floating point and rounded to the cent; fine at these sizes.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "20 a day, 10 a pack, Jan 1 to Mar 1 2026",
+   "args": {
+    "perDay": 20,
+    "packPrice": 10,
+    "quitDate": "2026-01-01",
+    "asOf": "2026-03-01"
+   },
+   "expect": {
+    "data": {
+     "daysSmokeFree": 59,
+     "cigarettesNotSmoked": 1180,
+     "moneySaved": 590.0,
+     "perWeek": 70.0,
+     "perMonth": 304.38,
+     "perYear": 3652.5,
+     "perTenYears": 36525.0
+    }
+   },
+   "source": "days by python3.12 datetime; savings = per day x pack price / pack size x days; month = 365.25/12 days"
+  },
+  {
+   "id": "n-leap",
+   "kind": "normal",
+   "title": "over 29 February 2024",
+   "args": {
+    "perDay": 10,
+    "packPrice": 12.5,
+    "quitDate": "2024-02-28",
+    "asOf": "2024-03-01"
+   },
+   "expect": {
+    "data": {
+     "daysSmokeFree": 2,
+     "cigarettesNotSmoked": 20,
+     "moneySaved": 12.5,
+     "perWeek": 43.75,
+     "perMonth": 190.23,
+     "perYear": 2282.81,
+     "perTenYears": 22828.13
+    }
+   },
+   "source": "days by python3.12 datetime; savings = per day x pack price / pack size x days; month = 365.25/12 days"
+  },
+  {
+   "id": "n-year",
+   "kind": "normal",
+   "title": "15 a day, 8.99 a pack of 25, one year",
+   "args": {
+    "perDay": 15,
+    "packPrice": 8.99,
+    "packSize": 25,
+    "quitDate": "2025-06-15",
+    "asOf": "2026-06-15"
+   },
+   "expect": {
+    "data": {
+     "daysSmokeFree": 365,
+     "cigarettesNotSmoked": 5475,
+     "moneySaved": 1968.81,
+     "perWeek": 37.76,
+     "perMonth": 164.18,
+     "perYear": 1970.16,
+     "perTenYears": 19701.59
+    }
+   },
+   "source": "days by python3.12 datetime; savings = per day x pack price / pack size x days; month = 365.25/12 days"
+  },
+  {
+   "id": "e-same-day",
+   "kind": "edge",
+   "title": "quit today",
+   "args": {
+    "perDay": 20,
+    "packPrice": 10,
+    "quitDate": "2026-03-01",
+    "asOf": "2026-03-01"
+   },
+   "expect": {
+    "data": {
+     "daysSmokeFree": 0,
+     "moneySaved": 0,
+     "cigarettesNotSmoked": 0
+    }
+   },
+   "source": "zero days"
+  },
+  {
+   "id": "e-half",
+   "kind": "edge",
+   "title": "half a cigarette a day",
+   "args": {
+    "perDay": 0.5,
+    "packPrice": 10,
+    "quitDate": "2026-01-01",
+    "asOf": "2026-01-04"
+   },
+   "expect": {
+    "data": {
+     "daysSmokeFree": 3,
+     "cigarettesNotSmoked": 2,
+     "moneySaved": 0.75,
+     "perWeek": 1.75,
+     "perMonth": 7.61,
+     "perYear": 91.31,
+     "perTenYears": 913.13
+    }
+   },
+   "source": "days by python3.12 datetime; savings = per day x pack price / pack size x days; month = 365.25/12 days"
+  },
+  {
+   "id": "e-pack-1",
+   "kind": "edge",
+   "title": "pack size 1",
+   "args": {
+    "perDay": 3,
+    "packPrice": 0.5,
+    "packSize": 1,
+    "quitDate": "2026-01-01",
+    "asOf": "2026-01-11"
+   },
+   "expect": {
+    "data": {
+     "daysSmokeFree": 10,
+     "cigarettesNotSmoked": 30,
+     "moneySaved": 15.0,
+     "perWeek": 10.5,
+     "perMonth": 45.66,
+     "perYear": 547.88,
+     "perTenYears": 5478.75
+    }
+   },
+   "source": "days by python3.12 datetime; savings = per day x pack price / pack size x days; month = 365.25/12 days"
+  },
+  {
+   "id": "b-future",
+   "kind": "breaking",
+   "title": "quit date after the as-of date",
+   "args": {
+    "perDay": 20,
+    "packPrice": 10,
+    "quitDate": "2026-05-01",
+    "asOf": "2026-03-01"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "2026-02-30 is not a date",
+   "args": {
+    "perDay": 20,
+    "packPrice": 10,
+    "quitDate": "2026-02-30",
+    "asOf": "2026-03-01"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-201",
+   "kind": "breaking",
+   "title": "201 a day refused",
+   "args": {
+    "perDay": 201,
+    "packPrice": 10,
+    "quitDate": "2026-01-01",
+    "asOf": "2026-03-01"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-price-0",
+   "kind": "breaking",
+   "title": "free cigarettes refused",
+   "args": {
+    "perDay": 20,
+    "packPrice": 0,
+    "quitDate": "2026-01-01",
+    "asOf": "2026-03-01"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-pack-frac",
+   "kind": "breaking",
+   "title": "pack of 2.5 refused",
+   "args": {
+    "perDay": 20,
+    "packPrice": 10,
+    "packSize": 2.5,
+    "quitDate": "2026-01-01",
+    "asOf": "2026-03-01"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,198 @@
+{
+ "tool": "roast-time",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "BUG (e-60-min, low): the hours-and-minutes text rounds the minutes separately, so 119.55 minutes reads \"1 h 60 min\". Beef, lamb, pork and chicken have no weight limit (a 1000 kg joint is given 733 hours).",
+ "cases": [
+  {
+   "id": "n-turkey-16",
+   "kind": "normal",
+   "title": "16 lb turkey, unstuffed",
+   "args": {
+    "weight": 16,
+    "unit": "lb"
+   },
+   "expect": {
+    "data": {
+     "minutesFrom": 225,
+     "minutesTo": 255,
+     "time": "3 h 45 min to 4 h 15 min"
+    }
+   },
+   "source": "USDA FSIS \"Let's Talk Turkey\" roasting chart at 325 F: unstuffed 8-12 lb 2.75-3 h, 12-14 lb 3-3.75, 14-18 lb 3.75-4.25, 18-20 lb 4.25-4.5, 20-24 lb 4.5-5; stuffed 3-3.5, 3.5-4, 4-4.25, 4.25-4.75, 4.75-5.25; USDA safe temperatures 165 F poultry, 145 F + 3 min rest for beef, lamb, pork"
+  },
+  {
+   "id": "n-turkey-16-stuffed",
+   "kind": "normal",
+   "title": "16 lb turkey, stuffed",
+   "args": {
+    "weight": 16,
+    "unit": "lb",
+    "stuffed": true
+   },
+   "expect": {
+    "data": {
+     "minutesFrom": 240,
+     "minutesTo": 255
+    }
+   },
+   "source": "USDA FSIS \"Let's Talk Turkey\" roasting chart at 325 F: unstuffed 8-12 lb 2.75-3 h, 12-14 lb 3-3.75, 14-18 lb 3.75-4.25, 18-20 lb 4.25-4.5, 20-24 lb 4.5-5; stuffed 3-3.5, 3.5-4, 4-4.25, 4.25-4.75, 4.75-5.25; USDA safe temperatures 165 F poultry, 145 F + 3 min rest for beef, lamb, pork"
+  },
+  {
+   "id": "n-chicken-2kg",
+   "kind": "normal",
+   "title": "2 kg chicken",
+   "args": {
+    "meat": "chicken",
+    "weight": 2
+   },
+   "expect": {
+    "data": {
+     "time": "1 h 48 min",
+     "minutes": 108
+    },
+    "contains": [
+     "74 °C (165 °F)"
+    ]
+   },
+   "source": "USDA FSIS \"Let's Talk Turkey\" roasting chart at 325 F: unstuffed 8-12 lb 2.75-3 h, 12-14 lb 3-3.75, 14-18 lb 3.75-4.25, 18-20 lb 4.25-4.5, 20-24 lb 4.5-5; stuffed 3-3.5, 3.5-4, 4-4.25, 4.25-4.75, 4.75-5.25; USDA safe temperatures 165 F poultry, 145 F + 3 min rest for beef, lamb, pork; chicken rule of thumb 44 min/kg + 20 as documented"
+  },
+  {
+   "id": "n-beef-rare",
+   "kind": "normal",
+   "title": "1.5 kg beef, rare",
+   "args": {
+    "meat": "beef",
+    "weight": 1.5,
+    "doneness": "rare"
+   },
+   "expect": {
+    "data": {
+     "time": "1 h 05 min",
+     "minutes": 65
+    }
+   },
+   "source": "33 min/kg + 15 as documented; 64.5 rounds to 65"
+  },
+  {
+   "id": "e-turkey-8",
+   "kind": "edge",
+   "title": "8 lb turkey (smallest)",
+   "args": {
+    "weight": 8,
+    "unit": "lb"
+   },
+   "expect": {
+    "data": {
+     "minutesFrom": 165,
+     "minutesTo": 180
+    }
+   },
+   "source": "USDA FSIS \"Let's Talk Turkey\" roasting chart at 325 F: unstuffed 8-12 lb 2.75-3 h, 12-14 lb 3-3.75, 14-18 lb 3.75-4.25, 18-20 lb 4.25-4.5, 20-24 lb 4.5-5; stuffed 3-3.5, 3.5-4, 4-4.25, 4.25-4.75, 4.75-5.25; USDA safe temperatures 165 F poultry, 145 F + 3 min rest for beef, lamb, pork"
+  },
+  {
+   "id": "e-turkey-24",
+   "kind": "edge",
+   "title": "24 lb turkey (largest)",
+   "args": {
+    "weight": 24,
+    "unit": "lb",
+    "stuffed": true
+   },
+   "expect": {
+    "data": {
+     "minutesFrom": 285,
+     "minutesTo": 315
+    }
+   },
+   "source": "USDA FSIS \"Let's Talk Turkey\" roasting chart at 325 F: unstuffed 8-12 lb 2.75-3 h, 12-14 lb 3-3.75, 14-18 lb 3.75-4.25, 18-20 lb 4.25-4.5, 20-24 lb 4.5-5; stuffed 3-3.5, 3.5-4, 4-4.25, 4.25-4.75, 4.75-5.25; USDA safe temperatures 165 F poultry, 145 F + 3 min rest for beef, lamb, pork"
+  },
+  {
+   "id": "e-turkey-12",
+   "kind": "edge",
+   "title": "12 lb falls in the 8-12 lb row",
+   "args": {
+    "weight": 12,
+    "unit": "lb"
+   },
+   "expect": {
+    "data": {
+     "minutesFrom": 165,
+     "minutesTo": 180
+    }
+   },
+   "source": "USDA FSIS \"Let's Talk Turkey\" roasting chart at 325 F: unstuffed 8-12 lb 2.75-3 h, 12-14 lb 3-3.75, 14-18 lb 3.75-4.25, 18-20 lb 4.25-4.5, 20-24 lb 4.5-5; stuffed 3-3.5, 3.5-4, 4-4.25, 4.25-4.75, 4.75-5.25; USDA safe temperatures 165 F poultry, 145 F + 3 min rest for beef, lamb, pork"
+  },
+  {
+   "id": "e-turkey-kg",
+   "kind": "edge",
+   "title": "5 kg turkey (11.02 lb)",
+   "args": {
+    "weight": 5
+   },
+   "expect": {
+    "data": {
+     "minutesFrom": 165,
+     "weightLb": 11.02
+    }
+   },
+   "source": "USDA FSIS \"Let's Talk Turkey\" roasting chart at 325 F: unstuffed 8-12 lb 2.75-3 h, 12-14 lb 3-3.75, 14-18 lb 3.75-4.25, 18-20 lb 4.25-4.5, 20-24 lb 4.5-5; stuffed 3-3.5, 3.5-4, 4-4.25, 4.25-4.75, 4.75-5.25; USDA safe temperatures 165 F poultry, 145 F + 3 min rest for beef, lamb, pork"
+  },
+  {
+   "id": "e-60-min",
+   "kind": "edge",
+   "title": "119.55 minutes shows as 2 h 00 min, not 1 h 60 min",
+   "args": {
+    "meat": "chicken",
+    "weight": 2.2625
+   },
+   "expect": {
+    "data": {
+     "time": "2 h 00 min",
+     "minutes": 120
+    }
+   },
+   "source": "44 x 2.2625 + 20 = 119.55 minutes"
+  },
+  {
+   "id": "b-turkey-30",
+   "kind": "breaking",
+   "title": "30 lb turkey",
+   "args": {
+    "weight": 30,
+    "unit": "lb"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-turkey-7",
+   "kind": "breaking",
+   "title": "7 lb turkey",
+   "args": {
+    "weight": 7,
+    "unit": "lb"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "weight 0",
+   "args": {
+    "meat": "beef",
+    "weight": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-beef-1000",
+   "kind": "breaking",
+   "title": "a 1000 kg beef joint",
+   "args": {
+    "meat": "beef",
+    "weight": 1000
+   },
+   "outcome": "either"
+  }
+ ]
+}

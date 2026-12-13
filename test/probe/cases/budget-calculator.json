@@ -1,0 +1,231 @@
+{
+ "tool": "budget-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-4000",
+   "kind": "normal",
+   "title": "4000 by 50/30/20",
+   "args": {
+    "monthlyIncome": 4000
+   },
+   "expect": {
+    "data": {
+     "needs": 2000,
+     "wants": 1200,
+     "savings": 800
+    },
+    "exact": true
+   },
+   "source": "50/30/20 rule (Warren, All Your Worth, 2005); parts split in whole cents by largest remainder so they add up to the income; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-odd-cents",
+   "kind": "normal",
+   "title": "3333.33: parts still add up",
+   "args": {
+    "monthlyIncome": 3333.33
+   },
+   "expect": {
+    "data": {
+     "needs": 1666.66,
+     "wants": 1000,
+     "savings": 666.67
+    },
+    "exact": true
+   },
+   "source": "50/30/20 rule (Warren, All Your Worth, 2005); parts split in whole cents by largest remainder so they add up to the income; python3.12 decimal, cents rounded half up; sum 3333.33"
+  },
+  {
+   "id": "n-expenses",
+   "kind": "normal",
+   "title": "custom 60/25/15 checked against spending",
+   "args": {
+    "monthlyIncome": 5000,
+    "needsPercent": 60,
+    "wantsPercent": 25,
+    "savingsPercent": 15,
+    "expenses": "Rent, 1,800.50, needs\nGroceries 420.25 needs\nCinema; 35; wants\nISA, 500, savings"
+   },
+   "expect": {
+    "data": {
+     "needs": 3000,
+     "wants": 1250,
+     "savings": 750,
+     "actual": {
+      "needs": 2220.75,
+      "wants": 35,
+      "savings": 500
+     },
+     "leftOver": 2244.25
+    },
+    "exact": true
+   },
+   "source": "50/30/20 rule (Warren, All Your Worth, 2005); parts split in whole cents by largest remainder so they add up to the income; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-big",
+   "kind": "normal",
+   "title": "9,999,999,999,999.99 split exactly",
+   "args": {
+    "monthlyIncome": 9999999999999.99
+   },
+   "expect": {
+    "contains": [
+     "needs (50%): 4,999,999,999,999.99",
+     "wants (30%): 3,000,000,000,000.00",
+     "savings (20%): 2,000,000,000,000.00"
+    ]
+   },
+   "source": "50/30/20 rule (Warren, All Your Worth, 2005); parts split in whole cents by largest remainder so they add up to the income; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "income 0.005 rounds to one cent",
+   "args": {
+    "monthlyIncome": 0.005
+   },
+   "expect": {
+    "data": {
+     "needs": 0.01,
+     "wants": 0,
+     "savings": 0
+    },
+    "exact": true
+   },
+   "source": "50/30/20 rule (Warren, All Your Worth, 2005); parts split in whole cents by largest remainder so they add up to the income; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-all-savings",
+   "kind": "edge",
+   "title": "0/0/100",
+   "args": {
+    "monthlyIncome": 1234.56,
+    "needsPercent": 0,
+    "wantsPercent": 0,
+    "savingsPercent": 100
+   },
+   "expect": {
+    "data": {
+     "needs": 0,
+     "wants": 0,
+     "savings": 1234.56
+    },
+    "exact": true
+   },
+   "source": "50/30/20 rule (Warren, All Your Worth, 2005); parts split in whole cents by largest remainder so they add up to the income; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-thirds",
+   "kind": "edge",
+   "title": "33.33/33.33/33.34 of 100",
+   "args": {
+    "monthlyIncome": 100,
+    "needsPercent": 33.33,
+    "wantsPercent": 33.33,
+    "savingsPercent": 33.34
+   },
+   "expect": {
+    "data": {
+     "needs": 33.33,
+     "wants": 33.33,
+     "savings": 33.34
+    },
+    "exact": true
+   },
+   "source": "50/30/20 rule (Warren, All Your Worth, 2005); parts split in whole cents by largest remainder so they add up to the income; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-float-sum",
+   "kind": "edge",
+   "title": "10.1 + 29.9 + 60 is exactly 100",
+   "args": {
+    "monthlyIncome": 1000,
+    "needsPercent": 10.1,
+    "wantsPercent": 29.9,
+    "savingsPercent": 60
+   },
+   "expect": {
+    "data": {
+     "needs": 101,
+     "wants": 299,
+     "savings": 600
+    },
+    "exact": true
+   },
+   "source": "50/30/20 rule (Warren, All Your Worth, 2005); parts split in whole cents by largest remainder so they add up to the income; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-overspent",
+   "kind": "edge",
+   "title": "spending over income",
+   "args": {
+    "monthlyIncome": 1000,
+    "expenses": "Rent, 1200, needs"
+   },
+   "expect": {
+    "data": {
+     "leftOver": -200
+    },
+    "contains": [
+     "over income by: 200.00"
+    ]
+   },
+   "source": "50/30/20 rule (Warren, All Your Worth, 2005); parts split in whole cents by largest remainder so they add up to the income; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "b-sum-99",
+   "kind": "breaking",
+   "title": "percentages adding to 99",
+   "args": {
+    "monthlyIncome": 4000,
+    "needsPercent": 49
+   },
+   "expect": {
+    "error": "add up to 100"
+   }
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "no income",
+   "args": {
+    "monthlyIncome": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-1e13",
+   "kind": "breaking",
+   "title": "income 1e13",
+   "args": {
+    "monthlyIncome": 10000000000000.0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-bucket",
+   "kind": "breaking",
+   "title": "expense line without a bucket",
+   "args": {
+    "monthlyIncome": 4000,
+    "expenses": "Rent, 1200"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neg-pct",
+   "kind": "breaking",
+   "title": "negative percentage",
+   "args": {
+    "monthlyIncome": 4000,
+    "needsPercent": 80,
+    "wantsPercent": 40,
+    "savingsPercent": -20
+   },
+   "outcome": "refused"
+  }
+ ]
+}
