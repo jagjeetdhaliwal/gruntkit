@@ -29,9 +29,11 @@ export function snippet(text: string): string {
     return clean.length < 100 && clean.length + extra.length <= 160 ? (/[.!?:]$/.test(clean) ? clean : `${clean}.`) + extra : clean;
   }
   let kept = '';
-  for (const part of clean.match(/[^.!?]+[.!?]+(\s|$)/g) ?? []) {
-    if ((kept + part).trim().length > 158) break;
-    kept += part;
+  // Whole sentences from the start. (Matching sentences with a global regex skipped text it could not match, so
+  // "… H.264 and AAC." lost everything before "264".)
+  for (const part of clean.split(/(?<=[.!?])\s+/)) {
+    if (!/[.!?]$/.test(part) || `${kept} ${part}`.trim().length > 158) break;
+    kept = `${kept} ${part}`;
   }
   if (kept.trim().length >= 70) return kept.trim();
   const cut = clean.slice(0, 156);

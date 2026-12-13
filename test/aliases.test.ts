@@ -4,6 +4,7 @@ import test from 'node:test';
 import { aliases } from '../src/aliases.ts';
 import { searchTools } from '../src/search.ts';
 import { getTool, resolveTool, tools } from '../src/tools.ts';
+import { snippet } from '../web/src/views.ts';
 import { nodePlatform } from '../src/node/platform.ts';
 import { runOnNode } from '../src/node/run.ts';
 import { runTool } from '../src/registry.ts';
@@ -144,4 +145,15 @@ test('searching by an alias name finds the tool', () => {
   assert.equal(searchTools(tools, 'word counter')[0]?.id, 'text-stats');
   assert.equal(searchTools(tools, 'webp to png')[0]?.id, 'image-to-png');
   assert.equal(searchTools(tools, 'emi calculator')[0]?.id, 'loan-calculator');
+});
+
+test('page descriptions start where the text starts', () => {
+  // Sentences were once matched with a global regex that skipped what it could not match: "… H.264 and AAC." became
+  // "264 and AAC." on 76 pages.
+  for (const [id, text] of [...tools.map((t) => [t.id, t.description]), ...aliases.map((a) => [a.id, a.blurb])] as [string, string][]) {
+    const clean = text.replace(/\s+/g, ' ').trim();
+    const short = snippet(text).replace(/…$/, '');
+    assert.ok(clean.startsWith(short.slice(0, 40)) || short.startsWith(clean), `${id}: ${short}`);
+    assert.ok(short.length <= 170, `${id} is ${short.length} characters`);
+  }
 });
