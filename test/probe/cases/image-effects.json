@@ -1,0 +1,1443 @@
+{
+ "tool": "image-effects",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "grayscale then contrast 20 (rounded between steps)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "grayscale; brightness-contrast contrast=20"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        17,
+        17,
+        17,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        209,
+        209,
+        209,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        113,
+        113,
+        113,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        189,
+        189,
+        189,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        20,
+        20,
+        20,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        49,
+        49,
+        49,
+        255
+       ]
+      }
+     ]
+    },
+    "data": {
+     "applied": [
+      {
+       "effect": "grayscale"
+      },
+      {
+       "effect": "brightness-contrast",
+       "contrast": 20,
+       "brightness": 0
+      }
+     ]
+    }
+   },
+   "source": "Rec. 709 luma rounded, then F(v-128)+128 with C = 51, numpy"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "invert twice is the identity",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAaklEQVR4nAFfAKD/APGgr+WUxtU5DkxI3+kBf9IhzAIt1yJow4HjCO8lMqKsjAMsrf4Bs59XStjg27KkxPQw1ewZEu9TAM7q0qFwg0R/YT/+Axgx+LHhMwLqdKtfLlFlqCcF+d4XUfgn1HAqEDAvRWOobgAAAABJRU5ErkJggg=="
+     }
+    },
+    "effects": "invert\ninvert"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        241,
+        160,
+        175,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        229,
+        148,
+        198,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        213,
+        57,
+        14,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        76,
+        72,
+        223,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        233,
+        1,
+        127,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        210,
+        33,
+        204,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        30,
+        119,
+        209,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        77,
+        87,
+        71,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        184,
+        65,
+        253,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        113,
+        122,
+        129,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        149,
+        141,
+        130,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        254,
+        206,
+        202,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        179,
+        159,
+        87,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        253,
+        119,
+        55,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        216,
+        41,
+        219,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        156,
+        29,
+        11,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        113,
+        9,
+        36,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        131,
+        248,
+        119,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        206,
+        234,
+        210,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        161,
+        112,
+        131,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        68,
+        127,
+        97,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        63,
+        254,
+        3,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        24,
+        49,
+        248,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        177,
+        225,
+        51,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        184,
+        94,
+        125,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        0,
+        158,
+        212,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        169,
+        39,
+        136,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        68,
+        247,
+        225,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        47,
+        130,
+        240,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        216,
+        181,
+        163,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "255 - (255 - v) = v"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "sepia amount=50 then posterize levels=4",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "sepia amount=50; posterize levels=4"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        170,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        85,
+        255,
+        85,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        170,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        170,
+        170,
+        85,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        170,
+        85,
+        85,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        85,
+        255,
+        170,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        170,
+        170,
+        85,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        85,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        85,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        170,
+        85,
+        170,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "numpy, rounded after each step"
+  },
+  {
+   "id": "n4",
+   "kind": "normal",
+   "title": "grain with a seed matches film-grain arithmetic",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "grain seed=42"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        5,
+        5,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        252,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        18,
+        18,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        129,
+        129,
+        129,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        188,
+        88,
+        38,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        16,
+        226,
+        136,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        146,
+        147,
+        148,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        254,
+        254,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        17,
+        47,
+        77,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        34,
+        199,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    },
+    "contains": [
+     "Grain seed 42"
+    ]
+   },
+   "source": "mulberry32 in Python (same as the film-grain cases)"
+  },
+  {
+   "id": "e-case-spacing",
+   "kind": "edge",
+   "title": "upper-case names, extra spaces, blank lines and a trailing semicolon",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "  GRAYSCALE  \n\n ; Invert ;"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        201,
+        201,
+        201,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        73,
+        73,
+        73,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        237,
+        237,
+        237,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        127,
+        127,
+        127,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        137,
+        137,
+        137,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        86,
+        86,
+        86,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        127,
+        127,
+        127,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        18,
+        18,
+        18,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        199,
+        199,
+        199,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        180,
+        180,
+        180,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "255 - luma, numpy"
+  },
+  {
+   "id": "e-many",
+   "kind": "edge",
+   "title": "1000 inverts in one chain (even: identity)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": {
+     "repeat": "invert;",
+     "times": 1000
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        200,
+        100,
+        50,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        10,
+        220,
+        130,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        127,
+        128,
+        129,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        30,
+        60,
+        90,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        240,
+        15,
+        180,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "grayscale on semi-transparent pixels keeps alpha",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ga.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAAOUlEQVR4nGP4z8Dwn+E/QwOY+v+fkYGBgcGhoaHh/4kUoxNcd5oYGOobGv///8/AJWcT9f8D/5YGAB2nFjVb1LAlAAAAAElFTkSuQmCC"
+     }
+    },
+    "effects": "grayscale"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        54,
+        54,
+        54,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        181,
+        181,
+        181,
+        128
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        117,
+        117,
+        117,
+        200
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        76,
+        76,
+        76,
+        128
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-gamma-chain",
+   "kind": "edge",
+   "title": "gamma=1 and hue-saturation defaults: identity",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "gamma gamma=1; hue-saturation"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        200,
+        100,
+        50,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        10,
+        220,
+        130,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        127,
+        128,
+        129,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        30,
+        60,
+        90,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        240,
+        15,
+        180,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "only separators",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": " ; \n ; "
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "unknown effect name",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "grayscale; explode"
+   },
+   "expect": {
+    "error": "Unknown effect \"explode\""
+   }
+  },
+  {
+   "id": "b-missing-gamma",
+   "kind": "breaking",
+   "title": "gamma without its required value",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "gamma"
+   },
+   "expect": {
+    "error": "gamma"
+   }
+  },
+  {
+   "id": "b-bad-number",
+   "kind": "breaking",
+   "title": "blur radius=abc",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "blur radius=abc"
+   },
+   "expect": {
+    "error": "must be a number"
+   }
+  },
+  {
+   "id": "b-bad-bool",
+   "kind": "breaking",
+   "title": "edges invert=yes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "edges invert=yes"
+   },
+   "expect": {
+    "error": "true or false"
+   }
+  },
+  {
+   "id": "b-out-of-range",
+   "kind": "breaking",
+   "title": "sepia amount=500 in a chain",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "sepia amount=500"
+   },
+   "expect": {
+    "error": "\"amount\""
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "truncated PNG (first 60 bytes)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

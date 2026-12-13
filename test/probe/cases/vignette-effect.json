@@ -1,0 +1,1059 @@
+{
+ "tool": "vignette-effect",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "defaults on the 4 x 3 grid",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        211,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        244,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        244,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        211,
+        211,
+        211,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        200,
+        100,
+        50,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        9,
+        208,
+        123,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        105,
+        106,
+        107,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        244,
+        244,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        29,
+        57,
+        86,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        199,
+        12,
+        149,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "d = distance to centre over distance to corner (pixel centres), numpy"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "amount 100 start 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "amount": 100,
+    "start": 0
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        127,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        190,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        190,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        127,
+        127,
+        127,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        124,
+        124,
+        124,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        194,
+        97,
+        48,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        7,
+        158,
+        93,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        63,
+        64,
+        64,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        190,
+        190,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        22,
+        45,
+        67,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        119,
+        7,
+        89,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "amount 80 start 60",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "amount": 80,
+    "start": 60
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        240,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        240,
+        240,
+        240,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        200,
+        100,
+        50,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        10,
+        220,
+        130,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        119,
+        120,
+        121,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        30,
+        60,
+        90,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        226,
+        14,
+        169,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "e-1x1",
+   "kind": "edge",
+   "title": "1 x 1 image",
+   "args": {
+    "input": {
+     "file": {
+      "name": "one.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4kWIEAANWAV/oF4RSAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 1,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        200,
+        100,
+        50,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "vignette 50/30 computed with numpy"
+  },
+  {
+   "id": "e-grey-png",
+   "kind": "edge",
+   "title": "8-bit greyscale PNG (L mode) is read as grey RGB",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grey.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAAAAAC4HznGAAAAEElEQVR4nGNkcHBgOPBfEAAHHwJSXRpuggAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 3,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        64,
+        64,
+        64,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        117,
+        117,
+        117,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        176,
+        176,
+        176,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        254,
+        254,
+        254,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        16,
+        16,
+        16,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "vignette 50/30 on the grey values, numpy"
+  },
+  {
+   "id": "e-16bit",
+   "kind": "edge",
+   "title": "16-bit greyscale PNG (values whose high byte is exact)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g16.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACEAAAAADoj+WFAAAAFklEQVR4nGNgYGho+P+fwcHhwAEBAQAjrQUfhyQtTAAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 3,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        233,
+        233,
+        233,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        59,
+        59,
+        59,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        191,
+        191,
+        191,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        15,
+        15,
+        15,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "vignette 50/30 on value >> 8, numpy; tolerance 1 for 16-to-8-bit rounding"
+  },
+  {
+   "id": "e-alpha-kept",
+   "kind": "edge",
+   "title": "semi-transparent pixels: alpha is kept unchanged",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ga.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAAOUlEQVR4nGP4z8Dwn+E/QwOY+v+fkYGBgcGhoaHh/4kUoxNcd5oYGOobGv///8/AJWcT9f8D/5YGAB2nFjVb1LAlAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        211,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        243,
+        0,
+        128
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        64
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        200,
+        99,
+        50,
+        200
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        197,
+        14,
+        147,
+        128
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "vignette 50/30 on straight-alpha RGB, alpha unchanged; colours of semi-transparent pixels modelled through a premultiplied 8-bit surface (tolerance 1)"
+  },
+  {
+   "id": "e-exif-jpeg",
+   "kind": "edge",
+   "title": "JPEG with EXIF orientation 6: output is upright (4 x 8) and stays JPEG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "rot.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAYAAAAAAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAEAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDn6KKKAP/Z"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/jpeg",
+     "image": {
+      "width": 4,
+      "height": 8
+     }
+    }
+   },
+   "source": "EXIF orientation 6 swaps width and height; PIL ImageOps.exif_transpose gives 4 x 8"
+  },
+  {
+   "id": "e-amount0",
+   "kind": "edge",
+   "title": "amount 0 is the identity",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "amount": 0
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        200,
+        100,
+        50,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        10,
+        220,
+        130,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        127,
+        128,
+        129,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        30,
+        60,
+        90,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        240,
+        15,
+        180,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "factor 1"
+  },
+  {
+   "id": "e-centre",
+   "kind": "edge",
+   "title": "9 x 9 flat: centre unchanged, corners darkest, symmetric",
+   "args": {
+    "input": {
+     "file": {
+      "name": "w9.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAIAAABv85FHAAAAFUlEQVR4nGM8ceIEAw7AhEtimMgBAFPmAmpqClNmAAAAAElFTkSuQmCC"
+     }
+    },
+    "amount": 100,
+    "start": 0
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 9,
+      "height": 9
+     },
+     "pixels": [
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        200,
+        200,
+        200,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        42,
+        42,
+        42,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 8,
+       "rgba": [
+        42,
+        42,
+        42,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 0,
+       "rgba": [
+        42,
+        42,
+        42,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 8,
+       "rgba": [
+        42,
+        42,
+        42,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        121,
+        121,
+        121,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        121,
+        121,
+        121,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "truncated PNG (first 60 bytes)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a text file named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "base64": "dGhpcyBpcyBwbGFpbiB0ZXh0LCBub3QgYW4gaW1hZ2UgYXQgYWxsCg=="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-param-range",
+   "kind": "breaking",
+   "title": "start=100 is out of range",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "start": 100
+   },
+   "expect": {
+    "error": "\"start\""
+   }
+  }
+ ]
+}

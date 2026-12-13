@@ -1,0 +1,1816 @@
+{
+ "tool": "photo-to-sketch",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "All-black input: the blur is 0 and the tool defines the output as white (255), which reads oddly (a black photo becomes a blank sketch) but follows its rule.",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "sigma 4 (default) on noise",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAaklEQVR4nAFfAKD/APGgr+WUxtU5DkxI3+kBf9IhzAIt1yJow4HjCO8lMqKsjAMsrf4Bs59XStjg27KkxPQw1ewZEu9TAM7q0qFwg0R/YT/+Axgx+LHhMwLqdKtfLlFlqCcF+d4XUfgn1HAqEDAvRWOobgAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        165,
+        165,
+        165,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        163,
+        163,
+        163,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        117,
+        117,
+        117,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        164,
+        164,
+        164,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        192,
+        192,
+        192,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        154,
+        154,
+        154,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        194,
+        194,
+        194,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        228,
+        228,
+        228,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        168,
+        168,
+        168,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        101,
+        101,
+        101,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        60,
+        60,
+        60,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        226,
+        226,
+        226,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        204,
+        204,
+        204,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        103,
+        103,
+        103,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        213,
+        213,
+        213,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        235,
+        235,
+        235,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        133,
+        133,
+        133,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        208,
+        208,
+        208,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "colour dodge of Rec. 709 luma by its Gaussian blur, numpy"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "sigma 1 on the grid",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "radius": 1
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        180,
+        180,
+        180,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        36,
+        36,
+        36,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        243,
+        243,
+        243,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        123,
+        123,
+        123,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        184,
+        184,
+        184,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "dark dot on white, sigma 1: dark line at the dot",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAIAAABLMMCEAAAAHklEQVR4nGP8//8/AwZgwhQiQpSRkRGLKLIFpJgLAHBoBguSY5+xAAAAAElFTkSuQmCC"
+     }
+    },
+    "radius": 1
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 7,
+      "height": 7
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 6,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 6,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 6,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 6,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 6,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 5,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 5,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 5,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 5,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 5,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 6,
+       "y": 5,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 6,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 6,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 6,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 6,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 6,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 6,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 6,
+       "y": 6,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "e-flat",
+   "kind": "edge",
+   "title": "flat grey: dodge gives white",
+   "args": {
+    "input": {
+     "file": {
+      "name": "flat.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAE0lEQVR4nGP09fVlAAMmCIXCAgAZvADtxxU2ogAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 3,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "grey/blur = 1"
+  },
+  {
+   "id": "e-black",
+   "kind": "edge",
+   "title": "all black: blurred 0, defined as white",
+   "args": {
+    "input": {
+     "file": {
+      "name": "black.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAC0lEQVR4nGNgwAcAAB4AAfb96ZYAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-transparent",
+   "kind": "edge",
+   "title": "semi-transparent grid composited on white; output opaque",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ga.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAAOUlEQVR4nGP4z8Dwn+E/QwOY+v+fkYGBgcGhoaHh/4kUoxNcd5oYGOobGv///8/AJWcT9f8D/5YGAB2nFjVb1LAlAAAAAElFTkSuQmCC"
+     }
+    },
+    "radius": 0.5
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        165,
+        165,
+        165,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        214,
+        214,
+        214,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        235,
+        235,
+        235,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        224,
+        224,
+        224,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        148,
+        148,
+        148,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "e-1x1",
+   "kind": "edge",
+   "title": "1 x 1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "one.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4kWIEAANWAV/oF4RSAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 1,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "grey = blur"
+  },
+  {
+   "id": "e-sigma50",
+   "kind": "edge",
+   "title": "sigma 50 (upper limit)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAaklEQVR4nAFfAKD/APGgr+WUxtU5DkxI3+kBf9IhzAIt1yJow4HjCO8lMqKsjAMsrf4Bs59XStjg27KkxPQw1ewZEu9TAM7q0qFwg0R/YT/+Axgx+LHhMwLqdKtfLlFlqCcF+d4XUfgn1HAqEDAvRWOobgAAAABJRU5ErkJggg=="
+     }
+    },
+    "radius": 50
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        158,
+        158,
+        158,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        152,
+        152,
+        152,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        108,
+        108,
+        108,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        150,
+        150,
+        150,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        192,
+        192,
+        192,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        151,
+        151,
+        151,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        188,
+        188,
+        188,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        218,
+        218,
+        218,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        164,
+        164,
+        164,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        99,
+        99,
+        99,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        60,
+        60,
+        60,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        223,
+        223,
+        223,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        202,
+        202,
+        202,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        105,
+        105,
+        105,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        208,
+        208,
+        208,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        231,
+        231,
+        231,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        133,
+        133,
+        133,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        217,
+        217,
+        217,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "truncated PNG (first 60 bytes)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a text file named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "base64": "dGhpcyBpcyBwbGFpbiB0ZXh0LCBub3QgYW4gaW1hZ2UgYXQgYWxsCg=="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-param-range",
+   "kind": "breaking",
+   "title": "radius=0.4 is out of range",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "radius": 0.4
+   },
+   "expect": {
+    "error": "\"radius\""
+   }
+  }
+ ]
+}

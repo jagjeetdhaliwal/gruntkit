@@ -1,0 +1,998 @@
+{
+ "tool": "pixel-sort-effect",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "rows: runs between luma 60 and 220 sorted ascending, out-of-range pixels break the runs",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ps.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAACCAIAAAD0PzoJAAAAL0lEQVR4nGM4ceJESkrKtGnTuLi4tmzZ4ubmxvifgYGxgYGh4X9DQ+OtW7cYGBgBOFUPYz5GYd4AAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        100,
+        100,
+        100,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        150,
+        150,
+        150,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        200,
+        200,
+        200,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        10,
+        10,
+        10,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        70,
+        70,
+        70,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        180,
+        180,
+        180,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        0,
+        128,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        90,
+        90,
+        90,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        90,
+        90,
+        91,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Python sort of each run by Rec. 709 luma (stable)"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "descending",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ps.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAACCAIAAAD0PzoJAAAAL0lEQVR4nGM4ceJESkrKtGnTuLi4tmzZ4ubmxvifgYGxgYGh4X9DQ+OtW7cYGBgBOFUPYz5GYd4AAAAASUVORK5CYII="
+     }
+    },
+    "order": "descending"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        200,
+        200,
+        200,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        150,
+        150,
+        150,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        100,
+        100,
+        100,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        10,
+        10,
+        10,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        180,
+        180,
+        180,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        70,
+        70,
+        70,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        0,
+        128,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        90,
+        90,
+        91,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        90,
+        90,
+        90,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Python"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "vertical on noise, low 0 high 255 (every column fully sorted)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAaklEQVR4nAFfAKD/APGgr+WUxtU5DkxI3+kBf9IhzAIt1yJow4HjCO8lMqKsjAMsrf4Bs59XStjg27KkxPQw1ewZEu9TAM7q0qFwg0R/YT/+Axgx+LHhMwLqdKtfLlFlqCcF+d4XUfgn1HAqEDAvRWOobgAAAABJRU5ErkJggg=="
+     }
+    },
+    "direction": "vertical",
+    "low": 0,
+    "high": 255
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        30,
+        119,
+        209,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        77,
+        87,
+        71,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        169,
+        39,
+        136,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        156,
+        29,
+        11,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        113,
+        9,
+        36,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        210,
+        33,
+        204,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        184,
+        94,
+        125,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        161,
+        112,
+        131,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        213,
+        57,
+        14,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        76,
+        72,
+        223,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        24,
+        49,
+        248,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        216,
+        181,
+        163,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        179,
+        159,
+        87,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        0,
+        158,
+        212,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        216,
+        41,
+        219,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        113,
+        122,
+        129,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        233,
+        1,
+        127,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        177,
+        225,
+        51,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        241,
+        160,
+        175,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        253,
+        119,
+        55,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        184,
+        65,
+        253,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        63,
+        254,
+        3,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        47,
+        130,
+        240,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        131,
+        248,
+        119,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        206,
+        234,
+        210,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        229,
+        148,
+        198,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        68,
+        127,
+        97,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        68,
+        247,
+        225,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        149,
+        141,
+        130,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        254,
+        206,
+        202,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Python stable sort by luma"
+  },
+  {
+   "id": "e-ties",
+   "kind": "edge",
+   "title": "equal luma pixels keep their order (stable sort)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAABCAIAAACUgoPjAAAAEklEQVR4nGNISUlh6GHoSVoGAA80A01F/FQuAAAAAElFTkSuQmCC"
+     }
+    },
+    "low": 0,
+    "high": 255
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 3,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        100,
+        100,
+        100,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        140,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        140,
+        98,
+        166,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Python stable sort"
+  },
+  {
+   "id": "e-low-eq-high",
+   "kind": "edge",
+   "title": "low = high = 128: only luma exactly 128 counts",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "low": 128,
+    "high": 128
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        200,
+        100,
+        50,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        10,
+        220,
+        130,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        127,
+        128,
+        129,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        30,
+        60,
+        90,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        240,
+        15,
+        180,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "single pixel runs do nothing"
+  },
+  {
+   "id": "e-1x1",
+   "kind": "edge",
+   "title": "1 x 1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "one.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4kWIEAANWAV/oF4RSAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 1,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        200,
+        100,
+        50,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-alpha-moves",
+   "kind": "edge",
+   "title": "alpha travels with its pixel",
+   "args": {
+    "input": {
+     "file": {
+      "name": "pa.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGM4ceKEUUpKyn8AFe4EtpQrGE4AAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 2,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        100,
+        100,
+        100,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        200,
+        200,
+        200,
+        50
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "whole pixels are sorted"
+  },
+  {
+   "id": "n4",
+   "kind": "normal",
+   "title": "runs counted in the text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ps.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAACCAIAAAD0PzoJAAAAL0lEQVR4nGM4ceJESkrKtGnTuLi4tmzZ4ubmxvifgYGxgYGh4X9DQ+OtW7cYGBgBOFUPYz5GYd4AAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Sorted 3 runs"
+    ]
+   },
+   "source": "row 0: [200,100,150] (run of 3), [180,70] (run 2); row 1: luma 54 | 91.6, 18.4 breaks, 128,90,90 run: 3 runs"
+  },
+  {
+   "id": "b-low-high",
+   "kind": "breaking",
+   "title": "low above high",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ps.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAACCAIAAAD0PzoJAAAAL0lEQVR4nGM4ceJESkrKtGnTuLi4tmzZ4ubmxvifgYGxgYGh4X9DQ+OtW7cYGBgBOFUPYz5GYd4AAAAASUVORK5CYII="
+     }
+    },
+    "low": 200,
+    "high": 100
+   },
+   "expect": {
+    "error": "low"
+   }
+  },
+  {
+   "id": "b-dir",
+   "kind": "breaking",
+   "title": "direction diagonal",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ps.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAACCAIAAAD0PzoJAAAAL0lEQVR4nGM4ceJESkrKtGnTuLi4tmzZ4ubmxvifgYGxgYGh4X9DQ+OtW7cYGBgBOFUPYz5GYd4AAAAASUVORK5CYII="
+     }
+    },
+    "direction": "diagonal"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "truncated PNG (first 60 bytes)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a text file named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "base64": "dGhpcyBpcyBwbGFpbiB0ZXh0LCBub3QgYW4gaW1hZ2UgYXQgYWxsCg=="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}
