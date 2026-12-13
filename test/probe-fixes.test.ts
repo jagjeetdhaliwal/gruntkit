@@ -180,3 +180,12 @@ test('number parameters given as text accept plain decimals only (no 0x, 0b, 0o 
   assert.equal(parseDecimal('1e-6'), 1e-6);
   for (const bad of ['0x10', '0b1', '0o7', 'Infinity', '', '1,000', '12px', '1e400']) assert.equal(parseDecimal(bad), undefined, bad);
 });
+
+test('sequence-calculator: geometric terms past the digit limit come from logarithms, with only true digits', async () => {
+  const r = await runTool(getTool('sequence-calculator')!, { first: '2', step: '3', type: 'geometric', n: 100000 });
+  // Exact: 2 × 3^99999 = 8.899809428202... × 10^47711; 3^100000 - 1 = 1.334971414230... × 10^47712.
+  assert.match(r.text, /term 100000: ≈ 8\.89980943 × 10\^47711/);
+  assert.match(r.text, /sum of the first 100000 terms: ≈ 1\.33497141 × 10\^47712/);
+  const small = await runTool(getTool('sequence-calculator')!, { first: '-2', step: '-1/3', type: 'geometric', n: 100000 });
+  assert.match(small.text, /sum of the first 100000 terms: -3\/2/);
+});

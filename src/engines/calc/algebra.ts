@@ -6,7 +6,7 @@ import { clean, need } from './util.ts';
 import {
   ONE, ZERO, lcmBig, q, qAbs, qAdd, qDiv, qEq, qIsZero, qMul, qNeg, qNumber, qSub, qText, type Q,
 } from './exact.ts';
-import { Inexact, RATIONAL, exactRoot, parseWith, qPow, qShow, readQ, sqrtExact, surd, type NumberKind } from './exact-expr.ts';
+import { Inexact, MAX_RESULT_DIGITS, RATIONAL, exactRoot, parseWith, qPow, qShow, readQ, sqrtExact, surd, type NumberKind } from './exact-expr.ts';
 import { factorise, withSteps } from './numeric.ts';
 import { gcdBig } from './util.ts';
 
@@ -875,6 +875,23 @@ export const vectorCalculator: Engine = {
 /** A fraction as written when it is short, otherwise its decimal value. */
 const short = (x: Q) => (qText(x).length <= 40 ? qText(x) : `≈ ${qShow(x)}`);
 
+/** log10 of a positive BigInt, accurate to about 15 digits however long it is. */
+function log10Big(b: bigint): number {
+  const s = b.toString();
+  return s.length <= 17 ? Math.log10(Number(s)) : Math.log10(Number(s.slice(0, 17))) + (s.length - 17);
+}
+/** log10 |x| for a non-zero fraction. */
+const log10Q = (x: Q) => log10Big(x.n < 0n ? -x.n : x.n) - log10Big(x.d);
+/** "≈ -1.234567890123 × 10^47712" from a sign and a base-10 logarithm, for values too long to write out. */
+function fromLog(negative: boolean, log: number): string {
+  // A double carries about 15.9 significant digits of the logarithm; its integer part uses some, and the multiplication
+  // that built it loses about one more, so only the rest are true digits of the mantissa.
+  const digits = Math.max(3, Math.floor(14.5 - Math.log10(Math.abs(log) + 1)));
+  let e = Math.floor(log), m = Number((10 ** (log - e)).toPrecision(digits));
+  if (m >= 10) { m = 1; e += 1; }
+  return `≈ ${negative ? '-' : ''}${m} × 10^${e}`;
+}
+
 export const sequenceCalculator: Engine = {
   id: 'calc-sequence',
   params: {
@@ -930,6 +947,28 @@ export const sequenceCalculator: Engine = {
       for (let i = 0; i < Math.min(n, 20); i++) list.push(qAdd(a1, qMul(q(BigInt(i)), step)));
     } else {
       need(!qIsZero(step), 'A geometric sequence needs a ratio other than 0');
+      // rⁿ written out exactly would pass the digit limit: give the term and the sum from logarithms instead.
+      const rLog = log10Q(step);
+      if (!qIsZero(a1) && !qEq(qAbs(step), ONE) && Math.abs(rLog) * n + Math.abs(log10Q(a1)) > MAX_RESULT_DIGITS) {
+        const nthNegative = (a1.n < 0n) !== (step.n < 0n && (n - 1) % 2 === 1);
+        const nthText = fromLog(nthNegative, log10Q(a1) + (n - 1) * rLog);
+        // |r| > 1: Sₙ = a₁(rⁿ - 1)/(r - 1), and the 1 is far below the digits shown. |r| < 1: rⁿ is below 10^-20000, so Sₙ = a₁/(1 - r).
+        const big = Math.abs(rLog) > 0 && rLog > 0;
+        const sumText = big
+          ? fromLog((a1.n < 0n) !== (step.n < 0n && n % 2 === 1) !== (qNumber(step) < 1), log10Q(a1) + n * rLog - log10Q(qSub(step, ONE)))
+          : `${short(qDiv(a1, qSub(ONE, step)))} (rⁿ is below 10^-${MAX_RESULT_DIGITS}, so the sum equals a₁ / (1 - r) to every digit shown)`;
+        const firstTerms: Q[] = [];
+        for (let i = 0, t = a1; i < 20; i++, t = qMul(t, step)) firstTerms.push(t);
+        const formulaText = `aₙ = ${qText(a1)} × ${br(step)}^(n - 1)`;
+        const lines = [
+          `type: geometric (r = ${qText(step)})`,
+          `nth term: ${formulaText}`,
+          `term ${n}: ${nthText} (more than ${MAX_RESULT_DIGITS.toLocaleString('en')} digits, so shown from logarithms)`,
+          `sum of the first ${n} terms: ${sumText}`,
+          `first terms: ${firstTerms.map(qText).join(', ')}, ...`,
+        ];
+        return { text: lines.join('\n'), data: { type: kind, first: qText(a1), step: qText(step), formula: formulaText, sumFormula: 'Sₙ = a₁(1 - rⁿ) / (1 - r)', nthTerm: nthText, sum: sumText, terms: firstTerms.map(qText), exact: false } };
+      }
       nth = qMul(a1, qPow(step, q(BigInt(n - 1))));
       sum = qEq(step, ONE) ? qMul(a1, N) : qDiv(qMul(a1, qSub(ONE, qPow(step, N))), qSub(ONE, step));
       formula = `aₙ = ${qText(a1)} × ${br(step)}^(n - 1)`;
