@@ -1,5 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { graphemeCount, wholeNumber } from './shared.ts';
+import { graphemeCount, graphemes, wholeNumber } from './shared.ts';
 
 const LINK = /https?:\/\/[^\s]+/g;
 const methods = ['graphemes', 'codepoints', 'utf16', 'bytes'] as const;
@@ -10,7 +10,7 @@ const MENTION = /(^|[^\p{L}\p{N}_@.])@([A-Za-z0-9_](?:[A-Za-z0-9_.]{0,29}[A-Za-z
 
 /** Emoji (one per user-perceived character), hashtags and @mentions in a post. */
 function extras(text: string): { emoji: string[]; hashtags: string[]; mentions: string[] } {
-  const emoji = [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(text)].map((s) => s.segment).filter((g) => EMOJI.test(g) && !/^[#*0-9©®™]$/u.test(g));
+  const emoji = graphemes(text).filter((g) => EMOJI.test(g) && !/^[#*0-9©®™]$/u.test(g));
   const hashtags = [...text.matchAll(HASHTAG)].map((m) => `#${m[2]}`);
   const mentions = [...withoutEmails(text).matchAll(MENTION)].map((m) => `@${m[2]}`);
   return { emoji, hashtags, mentions };

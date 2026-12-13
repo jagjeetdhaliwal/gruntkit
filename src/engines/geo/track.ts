@@ -2,7 +2,7 @@
 // elevation profile. Shared by the gpx-track-stats tool and the gpx-viewer app; all local.
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { chartSvg, LIGHT_THEME, type ChartTheme } from '../data/chart.ts';
-import { haversine, vincenty } from './coords.ts';
+import { geodesicInverse } from './geodesic.ts';
 import { readGeoFile, type FeatureCollection, type Geometry, type Position } from './formats.ts';
 import { maxOf, minOf } from '../extremes.ts';
 
@@ -36,10 +36,10 @@ export interface TrackStats {
   profile: { metres: number; ele: number }[];
 }
 
-/** Metres between two [lon, lat] positions on WGS 84 (Vincenty, or the great circle when it does not converge). */
+/** Metres between two [lon, lat] positions on WGS 84 (the geodesic). */
 export const stepMetres = (a: Position, b: Position): number => {
   const p = { lat: a[1]!, lon: a[0]! }, q = { lat: b[1]!, lon: b[0]! };
-  return vincenty(p, q)?.distance ?? haversine(p, q);
+  return geodesicInverse(p, q).distance;
 };
 
 /** Lines (tracks, routes, LineStrings) and point count of a feature collection. */

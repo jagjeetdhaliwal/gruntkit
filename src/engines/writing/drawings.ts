@@ -1,7 +1,8 @@
 // Pictures made from text, as SVG: a word cloud, and text on a page in a
 // handwriting-style font.
 import { ToolError, type Engine } from '../../registry.ts';
-import { escapeXml, parseColor, randomSource, toHex } from '../design/util.ts';
+import { readColor } from '../design/colorkit.ts';
+import { escapeXml, randomSource, toHex } from '../design/util.ts';
 import { STOP_WORDS, wordsOf } from './words.ts';
 
 const whole = (value: number, name: string, min: number, max: number): number => {
@@ -55,10 +56,10 @@ export const wordCloud: Engine = {
     whole(width, 'width', 100, 4000);
     whole(height, 'height', 100, 4000);
     const colours = palette === 'custom'
-      ? String(colors).split(',').map((c) => c.trim()).filter(Boolean).map((c) => toHex(parseColor(c, 'colors')))
+      ? String(colors).split(',').map((c) => c.trim()).filter(Boolean).map((c) => toHex(readColor(c, 'colors')))
       : PALETTES[palette]!;
     if (colours.length === 0) throw new ToolError('Give at least one colour in "colors"');
-    const bg = String(background).trim().toLowerCase() === 'none' ? '' : toHex(parseColor(background, 'background'));
+    const bg = String(background).trim().toLowerCase() === 'none' ? '' : toHex(readColor(background, 'background'));
 
     // Count words, or read "word count" lines when every line looks like one.
     const counts = new Map<string, number>();
@@ -170,7 +171,7 @@ export const textToHandwriting: Engine = {
   run({ input, hand, ink, paper, page, fontSize, wobble, seed }) {
     whole(fontSize, 'fontSize', 12, 60);
     if (!(wobble >= 0 && wobble <= 10)) throw new ToolError('"wobble" must be from 0 to 10');
-    const colour = toHex(parseColor(ink, 'ink'));
+    const colour = toHex(readColor(ink, 'ink'));
     const [W, H] = PAGE_SIZES[page]!;
     const random = randomSource(seed);
     const lineGap = Math.round(fontSize * 1.6);

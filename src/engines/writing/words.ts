@@ -2,8 +2,7 @@
 // syllables, readability scores and passive voice.
 import { ToolError, type Engine } from '../../registry.ts';
 import { countSentences } from '../text/analyze.ts';
-import { splitLines } from '../text/shared.ts';
-import { graphemes } from './transform.ts';
+import { graphemes, splitLines } from '../text/shared.ts';
 import { CMU_CREDIT, loadPronunciations } from '../everyday/pronounce.ts';
 
 const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;

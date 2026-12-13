@@ -117,7 +117,7 @@ export const geoExamples: Examples = {
       expect: { data: { metres: 54972.271, initialBearing: '306.868159203° (NW)' } },
       source: 'Vincenty (1975): 54 972.271 m, azimuth 306°52′05.37″',
     },
-    { title: 'London to New York', args: { from: '51.5074, -0.1278', to: '40.7128, -74.0060' }, expect: { contains: ['distance: 5585.23357895 km', 'greatCircle: 5570.22987366 km on a sphere of radius 6371.0088 km (haversine)'] }, source: 'haversine worked in Python 3' },
+    { title: 'London to New York', args: { from: '51.5074, -0.1278', to: '40.7128, -74.0060' }, expect: { contains: ['distance: 5585.23357893 km', 'greatCircle: 5570.22987366 km on a sphere of radius 6371.0088 km (haversine)'] }, source: 'GeographicLib Geodesic.WGS84.Inverse (s12 5585233.5789313 m); haversine worked in Python 3' },
   ],
   'polyline-codec': [
     { title: 'decode', args: { input: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' }, expect: { text: '38.5, -120.2\n40.7, -120.95\n43.252, -126.453' }, source: 'Google encoded polyline algorithm format, worked example' },

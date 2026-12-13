@@ -71,15 +71,42 @@ const PUNCTUATION: Record<string, string> = {
 };
 const DIGIT_CELLS = 'jabcdefghi'; // 0 is j, 1 is a, … 9 is i.
 
+/** UEB modifiers (Rules of UEB §4.2), written before the letter they mark, keyed by combining mark. */
+const MODIFIERS: Record<string, string> = {
+  '\u0301': cell('45') + cell('34'), // acute
+  '\u0300': cell('45') + cell('16'), // grave
+  '\u0302': cell('45') + cell('146'), // circumflex
+  '\u030C': cell('45') + cell('346'), // caron
+  '\u0308': cell('45') + cell('25'), // diaeresis
+  '\u0303': cell('45') + cell('12456'), // tilde
+  '\u030A': cell('45') + cell('1246'), // ring
+  '\u0327': cell('45') + cell('12346'), // cedilla
+  '\u0306': cell('4') + cell('346'), // breve
+  '\u0304': cell('4') + cell('36'), // macron
+};
+const FROM_MODIFIER = new Map(Object.entries(MODIFIERS).map(([mark, cells]) => [cells, mark]));
+
 function toBraille(text: string): { braille: string; unsupported: string[] } {
   const unsupported = new Set<string>();
   let out = '';
-  const chars = [...text.normalize('NFD').replace(/\p{M}/gu, '')];
+  // Each character with the accents on it (taken apart, so é is e + acute).
+  const chars: string[] = [];
+  const marks: string[][] = [];
+  for (const c of text.normalize('NFD')) {
+    if (!/\p{M}/u.test(c)) { chars.push(c); marks.push([]); } else if (chars.length > 0) marks[chars.length - 1]!.push(c); else unsupported.add(c);
+  }
+  // The modifier signs for letter k; an accent UEB has no sign for is reported, with its letter.
+  const modified = (k: number): string => marks[k]!.map((mark) => {
+    const sign = MODIFIERS[mark];
+    if (!sign) unsupported.add(`${chars[k]}${mark}`.normalize('NFC'));
+    return sign ?? '';
+  }).join('');
   let numeric = false;
   let wordEnd = 0;
   let capsFrom = 0;
   for (let i = 0; i < chars.length; i++) {
     const c = chars[i]!;
+    if (marks[i]!.length > 0 && !/[a-zA-Z]/.test(c)) unsupported.add(`${c}${marks[i]!.join('')}`.normalize('NFC'));
     if (/[0-9]/.test(c)) {
       if (!numeric) { out += NUMBER; numeric = true; }
       out += LETTERS.get(DIGIT_CELLS[Number(c)]!)!;
@@ -101,11 +128,12 @@ function toBraille(text: string): { braille: string; unsupported: string[] } {
         while (capsFrom > i && /[A-Z]/.test(chars[capsFrom - 1]!)) capsFrom--;
       }
       if (i >= capsFrom && wordEnd - i > 1) {
-        out += CAPITAL + CAPITAL + chars.slice(i, wordEnd).map((l) => LETTERS.get(l.toLowerCase())).join('');
+        out += CAPITAL + CAPITAL + chars.slice(i, wordEnd).map((l, k) => modified(i + k) + LETTERS.get(l.toLowerCase())).join('');
         i = wordEnd - 1;
         continue;
       }
-      out += (c !== c.toLowerCase() ? CAPITAL : '') + LETTERS.get(c.toLowerCase());
+      // The capital sign comes first, then any modifier, then the letter.
+      out += (c !== c.toLowerCase() ? CAPITAL : '') + modified(i) + LETTERS.get(c.toLowerCase());
       continue;
     }
     numeric = false;
@@ -135,6 +163,15 @@ function fromBraille(text: string): { text: string; unknown: string[] } {
     if (numeric && FROM_LETTER.has(c) && 'abcdefghij'.includes(FROM_LETTER.get(c)!)) { out += String(DIGIT_CELLS.indexOf(FROM_LETTER.get(c)!)); continue; }
     if (numeric && (c === PUNCTUATION['.'] || c === PUNCTUATION[',']) && FROM_LETTER.has(cells[i + 1] ?? '')) { out += c === PUNCTUATION['.'] ? '.' : ','; continue; }
     numeric = false;
+    // A modifier before a letter puts its accent on that letter.
+    const mark = FROM_MODIFIER.get(cells.slice(i, i + 2).join(''));
+    if (mark && FROM_LETTER.has(cells[i + 2] ?? '')) {
+      const letter = FROM_LETTER.get(cells[i + 2]!)!;
+      out += `${capsWord || capNext ? letter.toUpperCase() : letter}${mark}`.normalize('NFC');
+      capNext = false;
+      i += 2;
+      continue;
+    }
     const sign = FROM_SIGN.find(([, cs]) => cs.length > 1 && rest.startsWith(cs));
     if (sign) { out += sign[0]; i += [...sign[1]].length - 1; continue; }
     if (c === CAPITAL) {

@@ -2,7 +2,7 @@
 // city coordinates (GeoNames, CC BY 4.0). Nothing is looked up online.
 import type { Engine } from '../../registry.ts';
 import { clean, need, num, out, positive, nonNegative, roundTo } from '../calc/util.ts';
-import { haversine, vincenty } from '../geo/coords.ts';
+import { geodesicInverse } from '../geo/geodesic.ts';
 import { CITIES, COUNTRIES } from './geonames.ts';
 
 const KM_PER_MI = 1.609344;
@@ -110,19 +110,19 @@ export const cityDistance: Engine = {
   run({ from, to, speed }) {
     positive('speed', speed);
     const a = findCity(from), b = findCity(to);
-    const v = vincenty(a, b);
-    const metres = v?.distance ?? haversine(a, b);
+    const v = geodesicInverse(a, b);
+    const metres = v.distance;
     const km = metres / 1000;
     const minutes = Math.round((km / speed) * 60);
     const countryName = (iso: string) => allCountries().find((c) => c.iso2 === iso)?.name ?? iso;
-    const bearing = v?.initial;
+    const bearing = v.initial;
     return out({
       from: `${a.name}, ${countryName(a.country)} (${a.lat}, ${a.lon})`,
       to: `${b.name}, ${countryName(b.country)} (${b.lat}, ${b.lon})`,
       distance: `${Math.round(km)} km`,
       miles: `${Math.round(km / KM_PER_MI)} mi`,
       nauticalMiles: `${Math.round(metres / 1852)} nmi`,
-      initialBearing: bearing === undefined ? undefined : `${Math.round(bearing)}° (${COMPASS[Math.round(bearing / 22.5) % 16]})`,
+      initialBearing: `${Math.round(bearing)}° (${COMPASS[Math.round(bearing / 22.5) % 16]})`,
       travelTime: `${Math.floor(minutes / 60)} h ${two(minutes % 60)} min in a straight line at ${clean(speed)} km/h`,
       note: 'Straight-line (great-circle) distance between city centres on the WGS 84 ellipsoid; roads and flight paths are longer.',
     });

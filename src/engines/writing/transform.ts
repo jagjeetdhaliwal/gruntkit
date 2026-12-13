@@ -2,7 +2,7 @@
 // prefixes, wrapping, columns, filtering, chunking, and removing punctuation,
 // accents or Unicode differences.
 import { ToolError, type Engine } from '../../registry.ts';
-import { joinLines, splitLines } from '../text/shared.ts';
+import { graphemes, joinLines, splitLines } from '../text/shared.ts';
 import { maxOf } from '../extremes.ts';
 import { checkRegexTime, userRegExp } from '../patterns.ts';
 
@@ -10,14 +10,6 @@ const whole = (value: number, name: string, min: number, max: number): number =>
   if (!Number.isInteger(value) || value < min || value > max) throw new ToolError(`"${name}" must be a whole number from ${min} to ${max}`);
   return value;
 };
-
-/** Split into user-perceived characters, so "é" typed as e + accent and emoji stay whole. */
-export function graphemes(text: string): string[] {
-  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
-    return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map((s) => s.segment);
-  }
-  return [...text];
-}
 
 /** Turn \n, \t and \\ typed in a short option into the characters. */
 export const unescape = (value: string): string => value.replace(/\\(n|t|r|\\)/g, (_, c: string) => ({ n: '\n', t: '\t', r: '\r', '\\': '\\' })[c]!);
@@ -151,13 +143,16 @@ function wrapLine(line: string, width: number, breakWords: boolean): string[] {
   const indent = /^[ \t]*/.exec(line)![0];
   const words = line.slice(indent.length).split(/[ \t]+/).filter(Boolean);
   if (words.length === 0) return [line.replace(/[ \t]+$/, '')];
-  const room = Math.max(1, width - [...indent].length);
+  const room = Math.max(1, width - indent.length);
   const out: string[] = [];
+  // Widths are counted in graphemes, so an accent typed as a separate mark or an emoji sequence is one character.
   let current = '';
-  const push = () => { if (current) out.push(indent + current); current = ''; };
+  let currentWidth = 0;
+  const push = () => { if (current) out.push(indent + current); current = ''; currentWidth = 0; };
   for (let word of words) {
-    let chars = [...word];
-    if ([...current].length + (current ? 1 : 0) + chars.length <= room) {
+    let chars = graphemes(word);
+    if (currentWidth + (current ? 1 : 0) + chars.length <= room) {
+      currentWidth += (current ? 1 : 0) + chars.length;
       current = current ? `${current} ${word}` : word;
       continue;
     }
@@ -170,6 +165,7 @@ function wrapLine(line: string, width: number, breakWords: boolean): string[] {
       word = chars.join('');
     }
     current = word;
+    currentWidth = chars.length;
   }
   push();
   return out;
@@ -197,7 +193,7 @@ export const wrapText: Engine = {
       flush();
     }
     const lines = source.flatMap((line) => wrapLine(line, width, breakWords));
-    const longest = maxOf(lines.map((line) => [...line].length), 0);
+    const longest = maxOf(lines.map((line) => graphemes(line).length), 0);
     return { text: joinLines(lines, split), data: { lines: lines.length, longest } };
   },
 };
@@ -309,7 +305,7 @@ export const splitText: Engine = {
     if (overlap >= size) throw new ToolError('"overlap" must be smaller than "size"');
     const chunks: string[] = [];
     if (by === 'characters') {
-      const chars = [...input];
+      const chars = graphemes(input);
       let at = 0;
       while (at < chars.length) {
         let end = Math.min(at + size, chars.length);

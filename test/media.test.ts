@@ -187,6 +187,11 @@ test('a time inside the last frame gives that frame, for frames and thumbnails',
   assert.deepEqual(frames.files![1]!.bytes, frames.files![0]!.bytes);
   const sheet = await runTool(tool('video-thumbnails'), { input: gif, count: 2, width: 16, gap: 0 }, platform);
   assert.equal((sheet.data as Record<string, unknown>).width, 32);
+  // A trim or a split part that starts there holds that frame instead of coming out as sound alone.
+  const trimmed = await runTool(tool('video-trim'), { input: gif, start: '0.6' }, platform);
+  assert.ok((await probe(platform, trimmed.files![0]!)).video);
+  const split = await runTool(tool('video-split'), { input: gif, every: 0.6 }, platform);
+  for (const part of split.files!) assert.ok((await probe(platform, part)).video, part.name);
 });
 
 test('video-compress-to-size: dropping the sound gives the picture the whole budget, on ffmpeg and ffmpeg.wasm', { skip: NO_FFMPEG }, async () => {

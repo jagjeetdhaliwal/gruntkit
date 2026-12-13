@@ -4,6 +4,7 @@
 import { need, type Graphics } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { writeStl } from '../cad/mesh.ts';
+import { graphemes } from '../text/shared.ts';
 import { encode, loadImage, rasterOf, surfaceOf, checkSize } from './io.ts';
 import { newRaster, type Raster } from './pixels.ts';
 
@@ -352,7 +353,7 @@ const EMOJI_FONTS = 'Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,Twemoji M
 
 function oneGrapheme(text: string): string {
   const trimmed = text.trim();
-  const parts = [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(trimmed)].map((s) => s.segment);
+  const parts = graphemes(trimmed);
   if (parts.length !== 1) throw new ToolError(`Give exactly one emoji; "${trimmed}" is ${parts.length} characters`);
   if (!/\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣/u.test(trimmed)) throw new ToolError(`"${trimmed}" is not an emoji`);
   return trimmed;
@@ -428,7 +429,7 @@ const fnv1a = (text: string) => {
 
 export function initialsOf(name: string, count: number): string {
   const words = name.trim().split(/[\s\-_.]+/).filter((w) => /\p{L}|\p{N}/u.test(w));
-  const first = (w: string) => [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(w.replace(/^[^\p{L}\p{N}]+/u, ''))][0]?.segment ?? '';
+  const first = (w: string) => graphemes(w.replace(/^[^\p{L}\p{N}]+/u, ''))[0] ?? '';
   if (words.length === 0) return '';
   const picked = words.length <= count ? words : [...words.slice(0, count - 1), words[words.length - 1]!];
   return picked.map(first).join('').toLocaleUpperCase();

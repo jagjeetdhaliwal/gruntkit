@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getTool, runTool } from '../src/index.ts';
+import { readMidi } from '../src/engines/media/midi.ts';
 import { nodePlatform } from '../src/node/platform.ts';
 
 const call = async (id: string, args: Record<string, unknown> = {}) => {
@@ -80,4 +81,83 @@ test('vanity phone numbers, couples, hashtags, WhatsApp, long emoji posts', asyn
   const started = Date.now();
   assert.match(await text('social-character-counter', { input: 'a😀'.repeat(200_000) }), /^400000 \//);
   assert.ok(Date.now() - started < 10_000);
+});
+
+// ------------------------------------------------------------ subtitles
+
+test('srt-to-text removes a scrolling repeat only at a word boundary', async () => {
+  const srt = (a: string, b: string) => `1\n00:00:01,000 --> 00:00:02,000\n${a}\n\n2\n00:00:02,000 --> 00:00:03,000\n${b}\n`;
+  assert.equal(await text('srt-to-text', { input: srt('No', 'Nobody knows.') }), 'No Nobody knows.');
+  assert.equal(await text('srt-to-text', { input: srt('Hello there', 'Hello there my friend') }), 'Hello there my friend');
+});
+
+test('subtitles: backslashes survive ASS, empty rows do not end an SRT cue, a huge shift is refused', async () => {
+  const srt = '1\n00:00:01,000 --> 00:00:02,000\nSaved in C:\\Users\\Nina\\notes\n';
+  const ass = await text('subtitle-converter', { input: srt, to: 'ass' });
+  assert.match(await text('subtitle-converter', { input: ass, to: 'srt' }), /C:\\Users\\Nina\\notes/);
+  const rows = '[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,One\\N\\NTwo\n';
+  assert.match(await text('subtitle-converter', { input: rows, to: 'srt' }), /One\nTwo\n/);
+  await assert.rejects(call('subtitle-shift', { input: srt, shift: '9'.repeat(400) }), /at most 100 hours/);
+});
+
+test('midi: a note switched on and off at the same tick has no length', () => {
+  // C4 on and off at tick 0, then C5 a while later (test/probe/cases/midi-to-wav.json, e-zero-length).
+  const song = readMidi(Buffer.from('TVRoZAAAAAYAAAABAGBNVHJrAAAAHwD/UQMHoSAAwBAAkDxkAIA8AIFAkEhkYIBIAAD/LwA=', 'base64'));
+  assert.equal(song.notes.length, 2);
+  assert.equal(song.notes[0]!.end, song.notes[0]!.start);
+});
+
+// ------------------------------------------------------------ graphemes
+
+test('text tools work on whole graphemes: accents, flags, emoji sequences and CRLF stay whole', async () => {
+  assert.equal(await text('upside-down-text', { input: 'hi 🇺🇸' }), '🇺🇸 ᴉɥ');
+  assert.equal(await text('upside-down-text', { input: 'cafe\u0301' }), 'ǝ\u0301ɟɐɔ');
+  assert.equal(await text('upside-down-text', { input: 'ab\r\ncd' }), 'pɔ\r\nqɐ');
+  assert.equal(await text('strikethrough-text', { input: '👍🏽' }), '👍🏽\u0336');
+  assert.equal(await text('wrap-text', { input: 'cafe\u0301 cafe\u0301', width: 9 }), 'cafe\u0301 cafe\u0301');
+  assert.deepEqual((await call('split-text', { input: 'ab👨‍👩‍👧', size: 4 })).data, { chunks: ['ab👨‍👩‍👧'], count: 1 });
+  assert.match(await text('glitch-text', { input: '👨‍👩‍👧', seed: 'k', intensity: 20 }), /^👨‍👩‍👧/);
+  assert.equal(await text('glitch-text-remover', { input: 'press 1️⃣ a\u0301\u0316' }), 'press 1️⃣ a');
+  assert.deepEqual(Object.keys(getTool('glitch-text-remover')!.params), ['input']);
+  assert.equal(await text('pig-latin', { input: 'café' }), 'afécay');
+});
+
+// ------------------------------------------------------------ line breaks and lookups
+
+test('find-replace anchors treat CRLF as one line break', async () => {
+  assert.equal(await text('find-replace', { input: 'x\ny\r\nz', find: '^', replace: '> ', regex: true }), '> x\n> y\r\n> z');
+  assert.equal(await text('find-replace', { input: 'a\r\nb', find: '$', replace: ';', regex: true }), 'a;\r\nb;');
+  assert.equal(await text('find-replace', { input: 'a$b^c', find: '[$^]', replace: '_', regex: true }), 'a_b_c');
+});
+
+test('text-diff reads an empty text as no lines and a lone CR as a line break', async () => {
+  assert.deepEqual((await call('text-diff', { before: '', after: 'a' })).data, { added: 1, removed: 0, identical: false });
+  assert.deepEqual((await call('text-diff', { before: 'a\rb', after: 'a\rc' })).data, { added: 1, removed: 1, identical: false });
+  assert.match(await text('text-diff', { before: 'a\nb', after: 'a\r\nb' }), /only the line endings differ/);
+});
+
+test('emoji-search reads hyphens, word-cloud named colours, braille accents', async () => {
+  assert.match(await text('emoji-search', { query: 'thumbs-up' }), /👍/);
+  assert.match(await text('word-cloud', { input: 'alpha beta', palette: 'custom', colors: 'crimson, #08f' }), /fill="#dc143c"/);
+  assert.equal(await text('braille-translator', { input: 'café' }), '⠉⠁⠋⠘⠌⠑');
+  assert.equal(await text('braille-translator', { input: '⠉⠁⠋⠘⠌⠑' }), 'café');
+  assert.deepEqual(((await call('braille-translator', { input: 'ạ' })).data as { unsupported: string[] }).unsupported, ['ạ']);
+});
+
+// ------------------------------------------------------------ numbers
+
+test('the geodesic converges for nearly antipodal points and agrees with GeographicLib', async () => {
+  const metres = async (from: string, to: string) => ((await call('distance-between-coordinates', { from, to })).data as { metres: number }).metres;
+  assert.equal(await metres('0, 0', '0.5, 179.7'), 19944127.421);
+  assert.equal(await metres('48.8584, 2.2945', '40.6892, -74.0445'), 5853103.677);
+  assert.equal(await metres('90, 0', '-90, 0'), 20003931.459);
+});
+
+test('F tail probabilities with both degrees of freedom large (ln B for large arguments)', async () => {
+  // scipy.stats.f.sf(2, 20, 40) = 0.03071417286992073
+  assert.match(await text('p-value-calculator', { statistic: 2, distribution: 'f', df: 20, df2: 40, tail: 'right' }), /^p: 0\.0307141728699\n/);
+  // scipy.stats.f.sf(1.2, 30, 60) = 0.2696309817870459
+  assert.match(await text('p-value-calculator', { statistic: 1.2, distribution: 'f', df: 30, df2: 60, tail: 'right' }), /^p: 0\.269630981787\n/);
+  // 10,000 groups: F = 0.800080008001 on 9999 and 20000 df; scipy.stats.f.sf gives 1.0.
+  assert.match(await text('anova-calculator', { groups: '1 2 3\n2 3 5\n'.repeat(5000) }), /^F: 0\.800080008001\np: 1\n/);
 });

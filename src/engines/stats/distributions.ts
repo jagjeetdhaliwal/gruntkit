@@ -60,7 +60,8 @@ export function lnBeta(a: number, b: number): number {
   const share = q / (p + q);
   if (q >= 10) {
     const correction = stirlingCorrection(p) + stirlingCorrection(q) - stirlingCorrection(p + q);
-    return -0.5 * Math.log(q) + 0.5 * Math.log(2 * Math.PI) + correction + (p - 0.5) * Math.log(share) + q * Math.log1p(-share);
+    // ln(p / (p + q)) is log1p(-share), and ln(q / (p + q)) is ln(share).
+    return -0.5 * Math.log(q) + 0.5 * Math.log(2 * Math.PI) + correction + (p - 0.5) * Math.log1p(-share) + q * Math.log(share);
   }
   const correction = stirlingCorrection(p) - stirlingCorrection(p + q);
   return lnGamma(q) + correction + q - q * Math.log(p + q) + (p - 0.5) * Math.log1p(-share);

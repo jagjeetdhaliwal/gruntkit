@@ -60,8 +60,10 @@ export const textDiff: Engine = {
     after: { type: 'text', description: 'The changed text.', required: true },
   },
   run({ before, after }) {
-    const a: string[] = before.split('\n');
-    const b: string[] = after.split('\n');
+    // CRLF, LF and a lone CR all end a line, as in the other line tools; an empty text has no lines.
+    const lineList = (text: string): string[] => (text === '' ? [] : text.split(/\r\n|\r|\n/));
+    const a = lineList(before);
+    const b = lineList(after);
     if (a.length * b.length > MAX_DIFF_CELLS) throw new ToolError('Inputs are too large to diff (line counts multiply past 4,000,000)');
 
     // Longest common subsequence table, filled from the end.
@@ -81,6 +83,9 @@ export const textDiff: Engine = {
       else if (j < b.length && (i === a.length || table[i * width + j + 1]! > table[(i + 1) * width + j]!)) { lines.push(`+ ${b[j]}`); added++; j++; }
       else { lines.push(`- ${a[i]}`); removed++; i++; }
     }
-    return { text: lines.join('\n'), data: { added, removed, identical: added === 0 && removed === 0 } };
+    // Same lines but different text: only the line endings changed (CRLF, LF or CR).
+    const endingsOnly = added === 0 && removed === 0 && before !== after;
+    if (endingsOnly) lines.push('(only the line endings differ)');
+    return { text: lines.join('\n'), data: { added, removed, identical: before === after } };
   },
 };

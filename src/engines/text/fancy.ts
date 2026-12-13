@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { graphemes } from './shared.ts';
 
 type CharMap = Map<string, string>;
 
@@ -66,12 +67,20 @@ const UNDERLINE = '̲';
 const mapStyles = Object.keys(MAPS);
 export const FANCY_STYLES = [...mapStyles, 'strikethrough', 'underline', 'upside-down'] as const;
 
-const overlay = (input: string, mark: string) => [...input].map((ch) => (/[\r\n]/.test(ch) ? ch : ch + mark)).join('');
+// Marks go after each whole grapheme, so an emoji with a skin tone or a ZWJ sequence is not split.
+const overlay = (input: string, mark: string) => graphemes(input).map((g) => (/[\r\n]/.test(g) ? g : g + mark)).join('');
+
+/** Turn one grapheme over: its base letter (accents taken apart) is swapped, its marks are kept. */
+function upsideDown(g: string): string {
+  const parts = [...g.normalize('NFD')];
+  const turned = UPSIDE_DOWN.get(parts[0]!);
+  return turned === undefined ? g : turned + parts.slice(1).join('');
+}
 
 function apply(input: string, style: string): string {
   if (style === 'strikethrough') return overlay(input, STRIKE);
   if (style === 'underline') return overlay(input, UNDERLINE);
-  if (style === 'upside-down') return [...input].reverse().map((ch) => UPSIDE_DOWN.get(ch) ?? ch).join('');
+  if (style === 'upside-down') return graphemes(input).reverse().map(upsideDown).join('');
   const map = MAPS[style]!;
   return [...input].map((ch) => map.get(ch) ?? ch).join('');
 }

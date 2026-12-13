@@ -1,5 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { checkRegexTime, userRegExp } from '../patterns.ts';
+import { checkRegexTime, crlfLineAnchors, userRegExp } from '../patterns.ts';
 import { joinLines, splitLines, wholeNumber } from './shared.ts';
 import { maxOf } from '../extremes.ts';
 
@@ -9,7 +9,7 @@ export const findReplace: Engine = {
     input: { type: 'text', description: 'The text to search.', required: true },
     find: { type: 'string', description: 'What to look for: literal text, or a JavaScript regular expression when "regex" is true.', required: true },
     replace: { type: 'string', description: 'The replacement. In regex mode $1, $<name> and $& refer to the match; otherwise it is inserted literally.', default: '' },
-    regex: { type: 'boolean', description: 'Treat "find" as a regular expression (flags u and m: Unicode mode, ^ and $ match at line breaks).', default: false },
+    regex: { type: 'boolean', description: 'Treat "find" as a regular expression (flags u and m: Unicode mode, ^ and $ match at line breaks; CRLF counts as one break).', default: false },
     caseSensitive: { type: 'boolean', description: 'Match upper and lower case exactly.', default: true },
     wholeWord: { type: 'boolean', description: 'Only match when not touching a letter, digit or underscore on either side.', default: false },
     firstOnly: { type: 'boolean', description: 'Replace only the first match instead of all.', default: false },
@@ -18,7 +18,11 @@ export const findReplace: Engine = {
     if (find === '') throw new ToolError('"find" is empty; pass the text or pattern to look for');
     let source: string = regex ? find : find.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
     if (wholeWord) source = `(?<![\\p{L}\\p{N}_])(?:${source})(?![\\p{L}\\p{N}_])`;
-    const pattern = userRegExp(source, `gmu${caseSensitive ? '' : 'i'}`, '"find"');
+    const flags = `gmu${caseSensitive ? '' : 'i'}`;
+    userRegExp(source, flags, '"find"');
+    // ^ and $ treat CRLF as one line break (plain m-flag anchors also match between CR and LF).
+    if (regex) source = crlfLineAnchors(source);
+    const pattern = userRegExp(source, flags, '"find"');
     if (regex) await checkRegexTime(platform, [{ source, flags: pattern.flags, inputs: [input], what: '"find"' }]);
     const matches = [...(input as string).matchAll(pattern)].length;
     const target = firstOnly ? new RegExp(source, pattern.flags.replace('g', '')) : pattern;

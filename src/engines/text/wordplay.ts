@@ -3,6 +3,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { randomSource } from '../design/util.ts';
 import { seedOf } from '../games/puzzles.ts';
+import { graphemes } from './shared.ts';
 
 const seedParam = { type: 'string', default: '', description: 'Any text; the same seed and settings give the same result. Empty picks a random seed, which is reported.' } as const;
 
@@ -25,13 +26,16 @@ function caseLike(like: string, word: string): string {
 // ---------------------------------------------------------------- Pig Latin
 
 function pigWord(word: string, vowelSuffix: string): string {
-  const lower = word.toLowerCase();
-  const vowel = (i: number) => 'aeiou'.includes(lower[i]!) || (lower[i] === 'y' && i > 0);
+  // Letters are whole graphemes, judged by their base letter: é is a vowel, ç a consonant.
+  const letters = graphemes(word.toLowerCase());
+  const base = letters.map((g) => g.normalize('NFD')[0]!);
+  const vowel = (i: number) => 'aeiou'.includes(base[i]!) || (base[i] === 'y' && i > 0);
   let i = 0;
-  while (i < lower.length && !vowel(i)) i++;
+  while (i < letters.length && !vowel(i)) i++;
   // "qu" travels together: queen -> eenquay, square -> aresquay.
-  if (i > 0 && i < lower.length && lower[i] === 'u' && lower[i - 1] === 'q') i++;
-  const out = i === 0 ? `${lower}${vowelSuffix}` : i >= lower.length ? `${lower}ay` : `${lower.slice(i)}${lower.slice(0, i)}ay`;
+  if (i > 0 && i < letters.length && base[i] === 'u' && base[i - 1] === 'q') i++;
+  const lower = letters.join('');
+  const out = i === 0 ? `${lower}${vowelSuffix}` : i >= letters.length ? `${lower}ay` : `${letters.slice(i).join('')}${letters.slice(0, i).join('')}ay`;
   return caseLike(word, out);
 }
 
@@ -43,8 +47,8 @@ export const pigLatin: Engine = {
   },
   run({ input, vowelSuffix }) {
     let changed = 0;
-    // A word is letters with inner apostrophes (don't); everything else is kept as it is.
-    const text = String(input).replace(/[A-Za-z]+(?:'[A-Za-z]+)*/g, (word) => {
+    // A word is Latin letters (with their accents) and inner apostrophes (don't); everything else is kept as it is.
+    const text = String(input).replace(/\p{Script=Latin}[\p{Script=Latin}\p{M}]*(?:'\p{Script=Latin}[\p{Script=Latin}\p{M}]*)*/gu, (word) => {
       changed++;
       const bare = word.replace(/'/g, '');
       return pigWord(bare, vowelSuffix);
