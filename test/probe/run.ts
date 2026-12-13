@@ -1,5 +1,6 @@
 // Runs probe jobs (one tool's cases each) across a few worker threads. A case over its time limit is
 // recorded as a hang and its worker replaced; a worker that runs out of memory records an oom.
+import { execFileSync } from 'node:child_process';
 import { Worker } from 'node:worker_threads';
 import type { Job, WorkerMessage } from './worker.ts';
 import type { CaseRun, ProbeCase } from './types.ts';
@@ -10,6 +11,15 @@ const MEMORY_MB = 1536;
 interface Options { workers?: number; timeoutMs?: number; onRun?: (run: CaseRun) => void }
 
 /** Runs every job and returns every case's result, in no particular order. */
+/**
+ * Stops the programs this process started (ffmpeg, mostly). A stopped worker thread leaves its child
+ * processes running, and a hung ffmpeg would otherwise spin on after the probe ends.
+ */
+export function stopChildren(): void {
+  try { execFileSync('pkill', ['-KILL', '-P', String(process.pid)], { stdio: 'ignore' }); } catch { /* none left */ }
+}
+process.on('exit', stopChildren);
+
 export async function runJobs(jobs: Job[], options: Options = {}): Promise<CaseRun[]> {
   const queue = jobs.filter((job) => job.cases.length > 0).map((job) => ({ ...job, cases: [...job.cases] }));
   const results: CaseRun[] = [];
@@ -34,6 +44,8 @@ export async function runJobs(jobs: Job[], options: Options = {}): Promise<CaseR
         settled = true;
         clearTimeout(timer);
         void worker.terminate();
+        // With one worker, whatever is still running belongs to the case that just ended.
+        if ((options.workers ?? 2) === 1) stopChildren();
         resolve();
       };
       const lose = (verdict: 'hang' | 'oom' | 'crash', detail: string) => {

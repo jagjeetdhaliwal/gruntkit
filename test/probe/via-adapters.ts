@@ -1,7 +1,7 @@
 // Replays probe cases through the two Node adapters people and agents actually use: the real CLI
 // (a `gruntkit` process per case, with files on disk) and the MCP server (one `gruntkit mcp --all`
 // process, called with the official MCP client). Both turn what came back into an Outcome for judge.ts.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -65,7 +65,7 @@ function cliOutcome(tool: Tool, args: Record<string, unknown>, dir: string, time
   return new Promise((resolve) => {
     // macOS allows about 1 MB of arguments and environment together; a longer case cannot be typed at all.
     if (flags.reduce((sum, flag) => sum + Buffer.byteLength(flag) + 1, 0) > 512 * 1024) return resolve({ kind: 'not-applicable', reason: 'the arguments are too long for a command line' });
-    const child = spawn(process.execPath, [...NO_NETWORK, CLI, tool.id, '--json', ...flags], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GRUNTKIT_PROBE: '1' } });
+    const child = spawn(process.execPath, [...NO_NETWORK, CLI, tool.id, '--json', ...flags], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GRUNTKIT_PROBE: '1' }, detached: true });
     child.on('error', (error: NodeJS.ErrnoException) => {
       clearTimeout(timer);
       resolve(error.code === 'E2BIG' ? { kind: 'not-applicable', reason: 'the arguments are too long for a command line' } : { kind: 'crash', detail: `the CLI could not be started: ${error.message}` });
@@ -74,7 +74,8 @@ function cliOutcome(tool: Tool, args: Record<string, unknown>, dir: string, time
     let stderr = '';
     child.stdout.on('data', (chunk) => { stdout += chunk; });
     child.stderr.on('data', (chunk) => { stderr += chunk; });
-    const timer = setTimeout(() => { child.kill('SIGKILL'); resolve('hang'); }, timeoutMs);
+    // The CLI runs in its own process group, so a hang stops ffmpeg and anything else it started too.
+    const timer = setTimeout(() => { try { process.kill(-child.pid!, 'SIGKILL'); } catch { child.kill('SIGKILL'); } resolve('hang'); }, timeoutMs);
     child.on('close', (code) => {
       clearTimeout(timer);
       const last = stdout.trim().split('\n').pop() ?? '';
@@ -101,7 +102,9 @@ async function startMcp(): Promise<McpSession> {
   const transport = new StdioClientTransport({ command: process.execPath, args: [...NO_NETWORK, CLI, 'mcp', '--all'], stderr: 'ignore', env: { ...process.env, GRUNTKIT_PROBE: '1' } as Record<string, string> });
   const client = new Client({ name: 'gruntkit-probe', version: '1' });
   await client.connect(transport);
-  return { client, close: () => client.close().catch(() => {}) };
+  // Closing the server leaves what it started (a hung ffmpeg) running: stop its children first.
+  const stopChildren = () => { if (transport.pid) { try { execFileSync('pkill', ['-KILL', '-P', String(transport.pid)], { stdio: 'ignore' }); } catch { /* none */ } } };
+  return { client, close: async () => { stopChildren(); await client.close().catch(() => {}); } };
 }
 
 async function mcpOutcome(session: McpSession, tool: Tool, args: Record<string, unknown>, dir: string, timeoutMs: number): Promise<Outcome | 'hang'> {
