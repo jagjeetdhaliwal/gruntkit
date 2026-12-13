@@ -1,5 +1,20 @@
 import type { Engine } from '../../registry.ts';
 import { clean, integer, money, need, nonNegative, num, optNum, out, positive } from './util.ts';
+import { div, exact, fx, mul, ONE, pct, round, type Fx } from '../money/fixed.ts';
+
+/**
+ * A number as typed, as an exact fixed-point decimal (so 0.1 is one tenth and 19999.99 has its
+ * cents), after checking that the plain floating-point result is finite (so 1e308 x 1e10 is refused
+ * as before rather than carried as a huge exact number).
+ */
+function exactIn(value: number, ...checks: number[]): Fx {
+  need(checks.every(Number.isFinite), 'The result is not a finite number; check that the inputs are in a sensible range');
+  return fx(value);
+}
+/** An exact amount rounded half away from zero to the cent, as a number. */
+const cent = (a: Fx): number => round(a, 2);
+/** Round an exact amount to the cent, keeping it exact. */
+const toCent = (a: Fx): Fx => fx(round(a, 2));
 
 /** Level payment that repays `principal` over `periods` at periodic rate `i`. */
 function payment(principal: number, i: number, periods: number): number {
@@ -169,8 +184,9 @@ export const discount: Engine = {
   run({ price, discountPercent }) {
     nonNegative('price', price);
     need(discountPercent >= 0 && discountPercent <= 100, '"discountPercent" must be between 0 and 100');
-    const saved = money((price * discountPercent) / 100);
-    return out({ finalPrice: money(price - saved), saved });
+    const p = exactIn(price, price * discountPercent);
+    const saved = toCent(mul(p, pct(discountPercent)));
+    return out({ finalPrice: cent(p - saved), saved: cent(saved) });
   },
 };
 
@@ -183,9 +199,11 @@ export const vat: Engine = {
   },
   run({ amount, ratePercent, amountIncludesTax }) {
     nonNegative('ratePercent', ratePercent);
-    const net = amountIncludesTax ? amount / (1 + ratePercent / 100) : amount;
-    const gross = amountIncludesTax ? amount : amount * (1 + ratePercent / 100);
-    return out({ net: money(net), tax: money(gross - net), gross: money(gross) });
+    const a = exactIn(amount, amount * (1 + ratePercent / 100));
+    const factor = ONE + pct(ratePercent);
+    const net = amountIncludesTax ? div(a, factor) : a;
+    const gross = amountIncludesTax ? a : mul(a, factor);
+    return out({ net: cent(net), tax: cent(gross - net), gross: cent(gross) });
   },
 };
 
@@ -220,10 +238,15 @@ export const breakEven: Engine = {
     nonNegative('variableCostPerUnit', variableCostPerUnit);
     need(pricePerUnit > variableCostPerUnit, '"pricePerUnit" must be greater than "variableCostPerUnit", otherwise no volume breaks even');
     const margin = pricePerUnit - variableCostPerUnit;
-    const units = clean(fixedCosts / margin);
+    // Exact decimals throughout, rounded only for display: revenue is fixed x price / margin, not
+    // the rounded unit count times the price.
+    const fixedX = exactIn(fixedCosts, fixedCosts / margin, (fixedCosts / margin) * pricePerUnit);
+    const marginX = fx(pricePerUnit) - fx(variableCostPerUnit);
+    const unitsX = div(fixedX, marginX);
+    const whole = unitsX / ONE + (unitsX % ONE > 0n ? 1n : 0n);
     return out({
-      breakEvenUnits: units, wholeUnits: Math.ceil(units), breakEvenRevenue: clean(units * pricePerUnit),
-      contributionMargin: clean(margin), contributionMarginPercent: clean((margin / pricePerUnit) * 100),
+      breakEvenUnits: exact(unitsX), wholeUnits: Number(whole), breakEvenRevenue: exact(div(mul(fixedX, fx(pricePerUnit)), marginX)),
+      contributionMargin: exact(marginX), contributionMarginPercent: exact(div(marginX * 100n, fx(pricePerUnit))),
     });
   },
 };
@@ -232,8 +255,10 @@ export const commission: Engine = {
   id: 'calc-commission',
   params: { sales: num('Sales amount the commission is paid on.'), ratePercent: num('Commission rate in percent.') },
   run({ sales, ratePercent }) {
-    const amount = (sales * ratePercent) / 100;
-    return out({ commission: money(amount), salesAfterCommission: money(sales - amount) });
+    // The commission is rounded to the cent; what remains is the sale minus that commission, so the two add up to the sale.
+    const s = exactIn(sales, (sales * ratePercent) / 100);
+    const paid = toCent(mul(s, pct(ratePercent)));
+    return out({ commission: cent(paid), salesAfterCommission: cent(s - paid) });
   },
 };
 
@@ -271,7 +296,8 @@ export const roi: Engine = {
   },
   run({ invested, returned, years }) {
     positive('invested', invested);
-    const result: Record<string, unknown> = { roiPercent: clean(((returned - invested) / invested) * 100), netProfit: clean(returned - invested) };
+    const net = exactIn(returned, invested) - fx(invested);
+    const result: Record<string, unknown> = { roiPercent: exact(div(net * 100n, fx(invested))), netProfit: exact(net) };
     if (years !== undefined) {
       positive('years', years);
       nonNegative('returned', returned);
@@ -286,7 +312,7 @@ export const revenue: Engine = {
   params: { unitsSold: num('Number of units sold.'), pricePerUnit: num('Selling price per unit.') },
   run({ unitsSold, pricePerUnit }) {
     nonNegative('unitsSold', unitsSold);
-    return out({ revenue: clean(unitsSold * pricePerUnit) });
+    return out({ revenue: exact(mul(exactIn(unitsSold, unitsSold * pricePerUnit), fx(pricePerUnit))) });
   },
 };
 
@@ -300,11 +326,12 @@ export const markup: Engine = {
   run({ cost, markupPercent, sellingPrice }) {
     positive('cost', cost);
     need((markupPercent === undefined) !== (sellingPrice === undefined), 'Give exactly one of "markupPercent" or "sellingPrice"');
-    const price = sellingPrice ?? cost * (1 + markupPercent / 100);
-    const profit = price - cost;
+    const c = exactIn(cost, sellingPrice ?? cost * (1 + markupPercent / 100));
+    const price = sellingPrice !== undefined ? fx(sellingPrice) : mul(c, ONE + pct(markupPercent));
+    const profit = price - c;
     return out({
-      sellingPrice: clean(price), profit: clean(profit), markupPercent: clean((profit / cost) * 100),
-      marginPercent: price !== 0 ? clean((profit / price) * 100) : undefined,
+      sellingPrice: exact(price), profit: exact(profit), markupPercent: exact(div(profit * 100n, c)),
+      marginPercent: price !== 0n ? exact(div(profit * 100n, price)) : undefined,
     });
   },
 };
@@ -315,10 +342,12 @@ export const profitMargin: Engine = {
   run({ cost, revenue: income }) {
     nonNegative('cost', cost);
     positive('revenue', income);
-    const profit = income - cost;
+    const c = exactIn(cost, income);
+    const r = fx(income);
+    const profit = r - c;
     return out({
-      profit: clean(profit), marginPercent: clean((profit / income) * 100),
-      markupPercent: cost > 0 ? clean((profit / cost) * 100) : undefined,
+      profit: exact(profit), marginPercent: exact(div(profit * 100n, r)),
+      markupPercent: cost > 0 ? exact(div(profit * 100n, c)) : undefined,
     });
   },
 };
