@@ -1,0 +1,21 @@
+{
+ "tool": "random-number",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Read src/engines/convert/random.ts: randomBelow(span) masks crypto.getRandomValues bytes to the bit length of span - 1 and rejects values >= span, so there is no modulo bias at any size; bounds are inclusive; min and max are limited to safe integers (±2^53 - 1) with a clear refusal past that. Unique draws use a partial Fisher-Yates up to a span of 4000, else a set.",
+ "cases": [
+  {"id": "n-default", "kind": "normal", "title": "1 to 100", "args": {}, "expect": {"matches": "^([1-9]|[1-9][0-9]|100)$"}, "source": "description"},
+  {"id": "n-unique-all", "kind": "normal", "title": "all of 1 to 10, unique", "args": {"min": 1, "max": 10, "count": 10, "unique": true}, "expect": {"matches": "^(?=[\\s\\S]*\\b1\\b)(?=[\\s\\S]*\\b2\\b)(?=[\\s\\S]*\\b3\\b)(?=[\\s\\S]*\\b4\\b)(?=[\\s\\S]*\\b5\\b)(?=[\\s\\S]*\\b6\\b)(?=[\\s\\S]*\\b7\\b)(?=[\\s\\S]*\\b8\\b)(?=[\\s\\S]*\\b9\\b)(?=[\\s\\S]*\\b10\\b)(\\d+\\n){9}\\d+$"}, "source": "a permutation of 1..10"},
+  {"id": "n-lottery", "kind": "normal", "title": "6 unique from 1 to 49", "args": {"min": 1, "max": 49, "count": 6, "unique": true}, "expect": {"matches": "^(?![\\s\\S]*?(?:^|\\n)([^\\n]+)\\n(?:[^\\n]*\\n)*?\\1(?:\\n|$))(([1-9]|[1-3][0-9]|4[0-9])(\\n|$)){6}$"}, "source": "no repeats, in range"},
+  {"id": "n-negative", "kind": "normal", "title": "-5 to -1", "args": {"min": -5, "max": -1, "count": 5}, "expect": {"matches": "^(-[1-5]\\n){4}-[1-5]$"}, "source": "inclusive bounds"},
+  {"id": "e-min-equals-max", "kind": "edge", "title": "min = max", "args": {"min": 5, "max": 5}, "expect": {"exact": true, "data": {"numbers": [5]}}, "source": "only one value"},
+  {"id": "e-safe-extremes", "kind": "edge", "title": "the whole safe-integer range", "args": {"min": -9007199254740991, "max": 9007199254740991, "count": 3}, "expect": {"matches": "^(-?\\d{1,16}\\n){2}-?\\d{1,16}$"}, "source": "description"},
+  {"id": "e-zero-one", "kind": "edge", "title": "1000 bits", "args": {"min": 0, "max": 1, "count": 1000}, "expect": {"matches": "^([01]\\n){999}[01]$"}, "source": "inclusive bounds"},
+  {"id": "e-unique-large-span", "kind": "edge", "title": "1000 unique from 1 to 5000 (set path)", "args": {"min": 1, "max": 5000, "count": 1000, "unique": true}, "outcome": "ok"},
+  {"id": "b-past-2-53", "kind": "breaking", "title": "max above 2^53 - 1", "args": {"min": 1, "max": 9007199254740992}, "expect": {"error": "9007199254740991"}},
+  {"id": "b-reversed", "kind": "breaking", "title": "min > max", "args": {"min": 6, "max": 5}, "expect": {"error": "must not be smaller"}},
+  {"id": "b-unique-too-many", "kind": "breaking", "title": "11 unique from 10", "args": {"min": 1, "max": 10, "count": 11, "unique": true}, "expect": {"error": "Only 10 different numbers"}},
+  {"id": "b-fraction", "kind": "breaking", "title": "fractional min", "args": {"min": 1.5, "max": 3}, "expect": {"error": "whole numbers"}},
+  {"id": "b-count", "kind": "breaking", "title": "count 1001", "args": {"count": 1001}, "expect": {"error": "from 1 to 1000"}}
+ ]
+}

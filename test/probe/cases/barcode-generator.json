@@ -1,0 +1,23 @@
+{
+ "tool": "barcode-generator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Module strings checked against .probe-scratch/bars.py, an encoder written from the GS1 General Specifications 5.2.1.2 tables (L/G/R sets and first-digit parity for EAN-13), ISO/IEC 16388 Code 39 and ITF patterns with a 3:1 wide-to-narrow ratio; every format and value tried matched. Check digits also checked with python-stdnum ean.calc_check_digit. Colours are validated (an attribute-injection attempt is refused).",
+ "cases": [
+  {"id": "n-ean13-add-check", "kind": "normal", "title": "EAN-13 from 12 digits", "args": {"input": "400638133393"}, "expect": {"data": {"format": "ean13", "value": "4006381333931", "checkDigit": 1, "modules": "10100011010100111010111101111010001001011001101010100001010000101000010111010010000101100110101", "moduleCount": 95}}, "source": "bars.py (GS1 tables); stdnum ean.calc_check_digit = 1"},
+  {"id": "n-ean13-isbn", "kind": "normal", "title": "an ISBN-13 as EAN-13", "args": {"input": "9780306406157"}, "expect": {"data": {"value": "9780306406157", "modules": "10101110110001001010011101111010100111010111101010101110011100101010000110011010011101000100101"}}, "source": "bars.py; stdnum ean.is_valid"},
+  {"id": "n-ean8", "kind": "normal", "title": "EAN-8 from 7 digits", "args": {"input": "9638507", "format": "ean8"}, "expect": {"data": {"value": "96385074", "checkDigit": 4, "modules": "1010001011010111101111010110111010101001110111001010001001011100101", "moduleCount": 67}}, "source": "bars.py; stdnum = 4"},
+  {"id": "n-upca", "kind": "normal", "title": "UPC-A from 11 digits", "args": {"input": "03600029145", "format": "upca"}, "expect": {"data": {"value": "036000291452", "checkDigit": 2, "modules": "10100011010111101010111100011010001101000110101010110110011101001100110101110010011101101100101"}}, "source": "bars.py; stdnum = 2 (the GS1 textbook example)"},
+  {"id": "n-code39", "kind": "normal", "title": "Code 39 with a space", "args": {"input": "CODE 39", "format": "code39"}, "expect": {"data": {"modules": "10001011101110101110111010001010111010111010001010101110001011101110101110001010100011101011101011101110001010101011100010111010100010111011101", "moduleCount": 143, "checkDigit": null}}, "source": "bars.py (ISO/IEC 16388 patterns, * start/stop)"},
+  {"id": "n-itf", "kind": "normal", "title": "ITF, ten digits", "args": {"input": "1234567890", "format": "itf"}, "expect": {"data": {"modules": "101011101000101011100011101110100010100011101000111000101010001010111000111010111010001110001011101", "moduleCount": 99}}, "source": "bars.py (interleaved 2 of 5)"},
+  {"id": "e-code39-symbols", "kind": "edge", "title": "Code 39 special characters", "args": {"input": "A-1.$/+%", "format": "code39"}, "expect": {"data": {"modules": "100010111011101011101010001011101000101011101110111010001010111011100010101110101000100010001010100010001010001010001010001000101010001000100010100010111011101", "moduleCount": 159}}, "source": "bars.py"},
+  {"id": "e-all-zero", "kind": "edge", "title": "EAN-13 of all zeros", "args": {"input": "0000000000000"}, "expect": {"data": {"modules": "10100011010001101000110100011010001101000110101010111001011100101110010111001011100101110010101"}}, "source": "bars.py"},
+  {"id": "e-small-svg", "kind": "edge", "title": "1 px modules, no margin, no text", "args": {"input": "9780306406157", "moduleWidth": 1, "height": 10, "margin": 0, "showText": false}, "expect": {"contains": ["width=\"95\" height=\"10\""]}, "source": "95 modules x 1 px"},
+  {"id": "e-itf-two", "kind": "edge", "title": "ITF of two digits", "args": {"input": "00", "format": "itf"}, "expect": {"data": {"modules": "101010101110001110001011101"}}, "source": "bars.py"},
+  {"id": "b-bad-check", "kind": "breaking", "title": "a wrong EAN-13 check digit", "args": {"input": "4006381333932"}, "expect": {"error": "should end in 1, not 2"}},
+  {"id": "b-itf-odd", "kind": "breaking", "title": "ITF with an odd digit count", "args": {"input": "12345", "format": "itf"}, "expect": {"error": "even number of digits"}},
+  {"id": "b-code39-lower", "kind": "breaking", "title": "lower case in Code 39", "args": {"input": "code39", "format": "code39"}, "expect": {"error": "cannot encode \"c\""}},
+  {"id": "b-code39-star", "kind": "breaking", "title": "* typed in Code 39", "args": {"input": "*A*", "format": "code39"}, "expect": {"error": "start and stop"}},
+  {"id": "b-color-injection", "kind": "breaking", "title": "a colour that tries to add an attribute", "args": {"input": "9780306406157", "color": "#00f\" onload=\"x"}, "expect": {"error": "Cannot read color"}}
+ ]
+}

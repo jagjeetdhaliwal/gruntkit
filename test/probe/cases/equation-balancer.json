@@ -1,0 +1,23 @@
+{
+ "tool": "equation-balancer",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected coefficients from textbook results, each checked by counting atoms and charge by hand (the ferrocyanide/permanganate one is the well-known 10, 122, 299, 162, 5, 122, 60, 60, 188). Charge is balanced too (Cr2O7^2- with Fe^2+). Noted, not failing: \"Fe^3+ = Fe^2+\" is refused saying the atoms do not match, when it is the charge that does not (low wording); repeating a species (H2 + O2 = H2O + H2O) is refused as 'more than one independent way'.",
+ "cases": [
+  {"id": "n-propane", "kind": "normal", "title": "propane combustion", "args": {"equation": "C3H8 + O2 = CO2 + H2O"}, "expect": {"data": {"balanced": "C3H8 + 5O2 = 3CO2 + 4H2O"}}, "source": "textbook"},
+  {"id": "n-permanganate-hcl", "kind": "normal", "title": "KMnO4 and HCl", "args": {"equation": "KMnO4 + HCl = KCl + MnCl2 + H2O + Cl2"}, "expect": {"data": {"balanced": "2KMnO4 + 16HCl = 2KCl + 2MnCl2 + 8H2O + 5Cl2"}}, "source": "textbook"},
+  {"id": "n-copper-nitric", "kind": "normal", "title": "copper and dilute nitric acid, with ->", "args": {"equation": "Cu + HNO3 -> Cu(NO3)2 + NO + H2O"}, "expect": {"data": {"balanced": "3Cu + 8HNO3 = 3Cu(NO3)2 + 2NO + 4H2O"}}, "source": "textbook"},
+  {"id": "n-ionic", "kind": "normal", "title": "permanganate and iron(II), ionic", "args": {"equation": "MnO4^- + Fe^2+ + H^+ = Mn^2+ + Fe^3+ + H2O"}, "expect": {"data": {"balanced": "MnO4^- + 5Fe^2+ + 8H^+ = Mn^2+ + 5Fe^3+ + 4H2O"}}, "source": "textbook; charge 17+ = 17+"},
+  {"id": "n-dichromate", "kind": "normal", "title": "dichromate and iron(II)", "args": {"equation": "Cr2O7^2- + Fe^2+ + H^+ = Cr^3+ + Fe^3+ + H2O"}, "expect": {"data": {"balanced": "Cr2O7^2- + 6Fe^2+ + 14H^+ = 2Cr^3+ + 6Fe^3+ + 7H2O"}}, "source": "textbook; charge 24+ = 24+"},
+  {"id": "e-big", "kind": "edge", "title": "ferrocyanide with permanganate", "args": {"equation": "K4[Fe(CN)6] + KMnO4 + H2SO4 = KHSO4 + Fe2(SO4)3 + MnSO4 + HNO3 + CO2 + H2O"}, "expect": {"data": {"coefficients": {"K4[Fe(CN)6]": 10, "KMnO4": 122, "H2SO4": 299, "KHSO4": 162, "Fe2(SO4)3": 5, "MnSO4": 122, "HNO3": 60, "CO2": 60, "H2O": 188}}}, "source": "well-known result; atom counts checked"},
+  {"id": "e-hydrate", "kind": "edge", "title": "a hydrate with *", "args": {"equation": "CuSO4*5H2O = CuSO4 + H2O"}, "expect": {"data": {"coefficients": {"CuSO4*5H2O": 1, "CuSO4": 1, "H2O": 5}}}, "source": "hand"},
+  {"id": "e-typed-coefficients", "kind": "edge", "title": "coefficients typed are ignored", "args": {"equation": "2H2 + O2 = 2H2O"}, "expect": {"data": {"balanced": "2H2 + O2 = 2H2O"}}, "source": "description"},
+  {"id": "e-unicode-arrow", "kind": "edge", "title": "the → arrow", "args": {"equation": "C3H8 + O2 → CO2 + H2O"}, "expect": {"data": {"balanced": "C3H8 + 5O2 = 3CO2 + 4H2O"}}, "source": "textbook"},
+  {"id": "e-electron", "kind": "edge", "title": "a half-equation with an electron", "args": {"equation": "Fe^3+ + e^- = Fe^2+"}, "expect": {"data": {"coefficients": {"Fe^3+": 1, "e^-": 1, "Fe^2+": 1}}}, "source": "charge 2+ = 2+"},
+  {"id": "b-impossible", "kind": "breaking", "title": "H2 = O2", "args": {"equation": "H2 = O2"}, "expect": {"error": "cannot be balanced"}},
+  {"id": "b-two-reactions", "kind": "breaking", "title": "two independent reactions", "args": {"equation": "H2 + O2 = H2O + H2O2"}, "expect": {"error": "more than one independent way"}},
+  {"id": "b-unknown-element", "kind": "breaking", "title": "Xy", "args": {"equation": "Xy + O2 = XyO"}, "expect": {"error": "not an element symbol"}},
+  {"id": "b-no-equals", "kind": "breaking", "title": "no products", "args": {"equation": "H2 + O2"}, "expect": {"error": "reactants = products"}},
+  {"id": "b-bracket", "kind": "breaking", "title": "an unclosed bracket", "args": {"equation": "(((H2 = H2"}, "expect": {"error": "not closed"}}
+ ]
+}

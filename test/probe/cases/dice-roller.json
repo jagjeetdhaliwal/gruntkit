@@ -1,0 +1,23 @@
+{
+ "tool": "dice-roller",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Read src/engines/convert/random.ts: each die is randomBelow(sides) + 1 from crypto.getRandomValues with rejection sampling (no modulo bias). Unseeded, so the cases check format, ranges and arithmetic with regular expressions and constant-only expressions. Open: each constant is checked to be a safe integer but the total is not, so \"9007199254740991+2\" answers 9007199254740992 (e-unsafe-total, low).",
+ "cases": [
+  {"id": "n-2d6-plus-3", "kind": "normal", "title": "2d6+3", "args": {"input": "2d6+3"}, "expect": {"matches": "^2d6 \\[[1-6], [1-6]\\] \\+ 3 = ([5-9]|1[0-5])$"}, "source": "dice notation: 2..12 plus 3"},
+  {"id": "n-d20-minus-1", "kind": "normal", "title": "D20 - 1, upper case and spaces", "args": {"input": "D20 - 1"}, "expect": {"matches": "^1d20 \\[([1-9]|1[0-9]|20)\\] - 1 = ([0-9]|1[0-9])$"}, "source": "dice notation"},
+  {"id": "n-percentile", "kind": "normal", "title": "d% is a d100", "args": {"input": "d%"}, "expect": {"matches": "^1d100 \\[([1-9]|[1-9][0-9]|100)\\] = ([1-9]|[1-9][0-9]|100)$"}, "source": "description"},
+  {"id": "n-constant", "kind": "normal", "title": "constants only", "args": {"input": "10 - 3 + 4"}, "expect": {"exact": true, "data": {"total": 11}}, "source": "arithmetic"},
+  {"id": "e-negative-first", "kind": "edge", "title": "a leading minus", "args": {"input": "-1d4"}, "expect": {"matches": "^- 1d4 \\[[1-4]\\] = -[1-4]$"}, "source": "dice notation"},
+  {"id": "e-million-sides", "kind": "edge", "title": "1,000,000-sided dice", "args": {"input": "3d1000000"}, "expect": {"matches": "^3d1000000 \\[\\d{1,7}, \\d{1,7}, \\d{1,7}\\] = \\d+$"}, "source": "the documented maximum"},
+  {"id": "e-1000-dice", "kind": "edge", "title": "1000 coins as d2", "args": {"input": "1000d2"}, "expect": {"matches": " = (1[0-9]{3}|2000)$"}, "source": "1000 to 2000"},
+  {"id": "e-unsafe-total", "kind": "edge", "title": "a total past 2^53", "args": {"input": "9007199254740991+2"}, "expect": {"contains": ["= 9007199254740993"]}, "source": "integer arithmetic; or the tool could refuse a total past 2^53"},
+  {"id": "b-zero-dice", "kind": "breaking", "title": "0d6", "args": {"input": "0d6"}, "expect": {"error": "1 to 1000 dice"}},
+  {"id": "b-one-side", "kind": "breaking", "title": "a one-sided die", "args": {"input": "1d1"}, "expect": {"error": "2 to 1,000,000 sides"}},
+  {"id": "b-too-many", "kind": "breaking", "title": "1001 dice over two terms", "args": {"input": "500d6+501d6"}, "expect": {"error": "At most 1000 dice"}},
+  {"id": "b-trailing-plus", "kind": "breaking", "title": "trailing operator", "args": {"input": "2d6+"}, "expect": {"error": "Could not read"}},
+  {"id": "b-no-operator", "kind": "breaking", "title": "two terms without an operator", "args": {"input": "2d6 3"}, "expect": {"error": "Could not read"}},
+  {"id": "b-huge-constant", "kind": "breaking", "title": "a 20-digit constant", "args": {"input": "99999999999999999999"}, "expect": {"error": "too large"}},
+  {"id": "b-empty", "kind": "breaking", "title": "only spaces", "args": {"input": "   "}, "expect": {"error": "empty"}}
+ ]
+}

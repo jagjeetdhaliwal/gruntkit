@@ -1,0 +1,17 @@
+{
+ "tool": "random-color",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Read src/engines/convert/random.ts: one randomBelow(0x1000000) per colour from crypto.getRandomValues with rejection sampling, so uniform over all 16,777,216 values. Checked 500 drawn colours with .probe-scratch/colorcheck.py: rgb() always matches the hex, and hsl() matches Python colorsys rounded half up except 3 of 500 that sit exactly on .5 (e.g. #a1f1db, hue 163.5, shown 163): floating-point ties, not reported.",
+ "cases": [
+  {"id": "n-hex", "kind": "normal", "title": "one hex colour", "args": {}, "expect": {"matches": "^#[0-9a-f]{6}$"}, "source": "description"},
+  {"id": "n-rgb", "kind": "normal", "title": "five rgb colours", "args": {"count": 5, "format": "rgb"}, "expect": {"matches": "^(rgb\\((25[0-5]|2[0-4]\\d|1?\\d?\\d), (25[0-5]|2[0-4]\\d|1?\\d?\\d), (25[0-5]|2[0-4]\\d|1?\\d?\\d)\\)\\n){4}rgb\\([^)]*\\)$"}, "source": "CSS rgb()"},
+  {"id": "n-hsl", "kind": "normal", "title": "three hsl colours", "args": {"count": 3, "format": "hsl"}, "expect": {"matches": "^(hsl\\((3[0-5]\\d|[12]?\\d?\\d), (100|\\d?\\d)%, (100|\\d?\\d)%\\)\\n?){3}$"}, "source": "CSS hsl(): hue 0-359"},
+  {"id": "e-max", "kind": "edge", "title": "100 colours", "args": {"count": 100}, "expect": {"matches": "^(#[0-9a-f]{6}\\n){99}#[0-9a-f]{6}$"}, "source": "description"},
+  {"id": "e-string-count", "kind": "edge", "title": "count as text", "args": {"count": "2"}, "outcome": "either"},
+  {"id": "e-hsl-format-default-data", "kind": "edge", "title": "data has all three notations", "args": {"format": "rgb"}, "expect": {"matches": "^rgb\\("}, "source": "description"},
+  {"id": "b-count-101", "kind": "breaking", "title": "101 colours", "args": {"count": 101}, "expect": {"error": "from 1 to 100"}},
+  {"id": "b-count-zero", "kind": "breaking", "title": "zero colours", "args": {"count": 0}, "expect": {"error": "from 1 to 100"}},
+  {"id": "b-format", "kind": "breaking", "title": "unknown format", "args": {"format": "cmyk"}, "outcome": "refused"}
+ ]
+}

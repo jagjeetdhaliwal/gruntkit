@@ -1,0 +1,20 @@
+{
+ "tool": "projectile-motion",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from the no-drag equations in Python 3.12 (t = (vy + sqrt(vy² + 2gh))/g, range vx t, peak h + vy²/2g), with standard gravity 9.80665. Open: fuzz F0189/F0190, a launch speed of 1e200 or a height of 1e308 gives \"Infinity m\" and an impact angle of 90 degrees instead of a refusal (b-huge-speed, low).",
+ "cases": [
+  {"id": "n-45", "kind": "normal", "title": "20 m/s at 45 degrees", "args": {"speed": 20, "angle": 45}, "expect": {"contains": ["range: 40.7886485191 m", "timeOfFlight: 2.88419299633 s", "maxHeight: 10.1971621298 m", "impactSpeed: 20 m/s"]}, "source": "Python: R = v² sin 2θ / g"},
+  {"id": "n-from-height", "kind": "normal", "title": "20 m/s at 30 degrees from 10 m", "args": {"speed": 20, "angle": 30, "height": 10}, "expect": {"contains": ["range: 48.0556876782 m", "timeOfFlight: 2.77449642171 s", "maxHeight: 15.0985810649 m", "impactSpeed: 24.4158350257 m/s", "44.8141653513° below the horizontal"]}, "source": "Python, as above"},
+  {"id": "n-moon", "kind": "normal", "title": "on the Moon", "args": {"speed": 20, "angle": 45, "gravity": 1.62}, "expect": {"contains": ["range: 246.913580247 m", "timeOfFlight: 17.459426696 s"]}, "source": "Python with g = 1.62"},
+  {"id": "e-vertical", "kind": "edge", "title": "straight up", "args": {"speed": 10, "angle": 90}, "expect": {"contains": ["range: 0 m", "timeOfFlight: 2.03943242596 s", "maxHeight: 5.09858106489 m"]}, "source": "t = 2v/g"},
+  {"id": "e-horizontal-from-height", "kind": "edge", "title": "horizontal from 5 m", "args": {"speed": 10, "angle": 0, "height": 5}, "expect": {"contains": ["range: 10.0980998855 m", "impactSpeed: 14.0736100557 m/s", "44.7203384994° below the horizontal"]}, "source": "t = sqrt(2h/g)"},
+  {"id": "e-downward", "kind": "edge", "title": "thrown 30 degrees down from 20 m", "args": {"speed": 10, "angle": -30, "height": 20}, "expect": {"contains": ["range: 13.6236652905 m", "impactSpeed: 22.1870683057 m/s", "67.0250337334° below the horizontal"]}, "source": "Python"},
+  {"id": "e-higher-ground", "kind": "edge", "title": "landing 5 m above the launch", "args": {"speed": 20, "angle": 45, "height": -5}, "expect": {"contains": ["range: 34.9540364617 m", "timeOfFlight: 2.47162362119 s"]}, "source": "Python with h = -5"},
+  {"id": "b-into-ground", "kind": "breaking", "title": "horizontal from ground level", "args": {"speed": 10, "angle": 0, "height": 0}, "expect": {"error": "no flight"}},
+  {"id": "b-angle", "kind": "breaking", "title": "angle 91", "args": {"speed": 20, "angle": 91}, "expect": {"error": "from -90 to 90"}},
+  {"id": "b-speed-zero", "kind": "breaking", "title": "speed 0", "args": {"speed": 0, "angle": 45, "height": 10}, "expect": {"error": "greater than 0"}},
+  {"id": "b-gravity-zero", "kind": "breaking", "title": "no gravity", "args": {"speed": 20, "angle": 45, "gravity": 0}, "expect": {"error": "greater than 0"}},
+  {"id": "b-huge-speed", "kind": "breaking", "title": "a launch speed of 1e200", "args": {"speed": 1e200, "angle": 45}, "outcome": "either"}
+ ]
+}

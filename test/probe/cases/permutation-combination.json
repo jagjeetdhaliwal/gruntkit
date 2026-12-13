@@ -1,0 +1,23 @@
+{
+ "tool": "permutation-combination",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python 3.12 math.perm and math.comb (exact integers). Open: (1) with repetition, n = 0 and r > 0 gives combinations C(r - 1, r) = 1 and \"1 in 1\"; there are no multisets of size r from nothing, so it should be 0 (e-rep-empty-set, choose() swaps r for n - r when r > n and returns 1); (2) a long result is shown as a power of ten with its leading digits cut off rather than rounded: 1000000P10000 starts 1.6395014133778..., shown as 1.63950141337 × 10^59978 instead of 1.63950141338 (e-huge-rounding, low).",
+ "cases": [
+  {"id": "n-10-3", "kind": "normal", "title": "10P3 and 10C3", "args": {"n": 10, "r": 3}, "expect": {"data": {"permutations": "720", "combinations": "120"}}, "source": "math.perm(10,3), math.comb(10,3)"},
+  {"id": "n-lottery", "kind": "normal", "title": "6 from 49 lottery", "args": {"n": 49, "r": 6}, "expect": {"data": {"permutations": "10068347520", "combinations": "13983816"}, "contains": ["1 in 13983816"]}, "source": "math.comb(49,6) = 13983816"},
+  {"id": "n-poker", "kind": "normal", "title": "five-card hands", "args": {"n": 52, "r": 5}, "expect": {"data": {"permutations": "311875200", "combinations": "2598960"}}, "source": "math.perm(52,5), math.comb(52,5)"},
+  {"id": "n-repetition", "kind": "normal", "title": "with repetition", "args": {"n": 10, "r": 3, "repetition": true}, "expect": {"data": {"permutations": "1000", "combinations": "220"}}, "source": "10^3; math.comb(12,3)"},
+  {"id": "n-past-2-53", "kind": "normal", "title": "60C30 is past 2^53 and must stay exact", "args": {"n": 60, "r": 30}, "expect": {"data": {"combinations": "118264581564861424"}}, "source": "math.comb(60,30)"},
+  {"id": "e-zero-zero", "kind": "edge", "title": "0C0 is 1", "args": {"n": 0, "r": 0}, "expect": {"data": {"permutations": "1", "combinations": "1"}}, "source": "convention 0! = 1"},
+  {"id": "e-r-zero", "kind": "edge", "title": "choose none", "args": {"n": 5, "r": 0}, "expect": {"data": {"permutations": "1", "combinations": "1"}}, "source": "math.comb(5,0)"},
+  {"id": "e-r-equals-n", "kind": "edge", "title": "20P20 is 20!", "args": {"n": 20, "r": 20}, "expect": {"data": {"permutations": "2432902008176640000", "combinations": "1"}}, "source": "math.factorial(20)"},
+  {"id": "e-rep-empty-set", "kind": "edge", "title": "3 with repetition from an empty set", "args": {"n": 0, "r": 3, "repetition": true}, "expect": {"data": {"permutations": "0", "combinations": "0"}}, "source": "multisets of size 3 from 0 kinds: C(0+3-1, 3) = C(2,3) = 0 (math.comb(2,3) = 0)"},
+  {"id": "e-huge", "kind": "edge", "title": "the largest allowed: 1,000,000 choose 10,000", "args": {"n": 1000000, "r": 10000}, "expect": {"data": {"digits": {"permutations": 59979, "combinations": 24319}}}, "source": "len(str(math.perm(10**6, 10**4))), len(str(math.comb(10**6, 10**4)))", "timeoutMs": 60000},
+  {"id": "e-huge-rounding", "kind": "edge", "title": "leading digits of a huge result are rounded", "args": {"n": 1000000, "r": 10000}, "expect": {"contains": ["1.63950141338 × 10^59978", "5.76019617736 × 10^24318"]}, "source": "math.perm = 16395014133778..., math.comb = 57601961773550...; rounded to 12 significant digits", "timeoutMs": 60000},
+  {"id": "b-r-over-n", "kind": "breaking", "title": "r larger than n without repetition", "args": {"n": 3, "r": 5}, "expect": {"error": "at most"}},
+  {"id": "b-negative", "kind": "breaking", "title": "negative n", "args": {"n": -1, "r": 0}, "expect": {"error": "0 or more"}},
+  {"id": "b-fraction", "kind": "breaking", "title": "fractional n", "args": {"n": 5.5, "r": 2}, "expect": {"error": "whole number"}},
+  {"id": "b-too-large", "kind": "breaking", "title": "n over the limit", "args": {"n": 1000001, "r": 1}, "expect": {"error": "limited"}}
+ ]
+}

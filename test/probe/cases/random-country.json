@@ -1,0 +1,17 @@
+{
+ "tool": "random-country",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Seeded output is repeatable (two runs matched); draws are without replacement. Unlike the other seeded tools it does not report the random seed it used when none is given (the description only says \"Empty is random\", so not a bug). Open (low): the country table (GeoNames, 199 rows) leaves out ten sovereign states, among them Tuvalu, Nauru, Palau, the Marshall Islands, Vatican City, Monaco, San Marino, Liechtenstein, Andorra and Saint Kitts and Nevis, while it includes territories such as Guam, New Caledonia and French Guiana; so drawing every Oceania 'country' gives 14 entries that are not the 14 Oceanian states (e-oceania-complete). Timor-Leste is filed under Oceania.",
+ "cases": [
+  {"id": "n-seeded", "kind": "normal", "title": "two countries, seed x", "args": {"count": 2, "seed": "x"}, "expect": {"text": "🇰🇵 North Korea (KP), capital Pyongyang, Asia\n🇧🇷 Brazil (BR), capital Brasilia, South America", "data": {"countries": [{"code": "KP", "capital": "Pyongyang", "continent": "Asia", "currency": "KPW"}, {"code": "BR", "capital": "Brasilia", "currency": "BRL"}]}}, "source": "repeatability: two runs matched; capitals and ISO 4217 codes checked by hand"},
+  {"id": "n-europe", "kind": "normal", "title": "three European countries", "args": {"count": 3, "continent": "Europe", "seed": "eu"}, "expect": {"matches": "^(\\S+ [^\\n]+ \\([A-Z]{2}\\), capital [^\\n]+, Europe\\n?){3}$", "data": {"countries": [{"name": "Montenegro", "capital": "Podgorica"}, {"name": "Lithuania", "capital": "Vilnius"}, {"name": "Serbia", "capital": "Belgrade"}]}}, "source": "repeatability; capitals checked by hand"},
+  {"id": "n-flag", "kind": "normal", "title": "the flag is the regional-indicator pair of the code", "args": {"count": 2, "seed": "x"}, "expect": {"contains": ["🇰🇵 North Korea (KP)", "🇧🇷 Brazil (BR)"]}, "source": "Unicode regional indicator symbols"},
+  {"id": "e-all-south-america", "kind": "edge", "title": "every South American entry", "args": {"count": 13, "continent": "South America", "seed": "a"}, "expect": {"contains": ["Argentina", "Bolivia", "Brazil", "Chile", "Colombia", "Ecuador", "Guyana", "Paraguay", "Peru", "Suriname", "Uruguay", "Venezuela"]}, "source": "the 12 sovereign states of South America"},
+  {"id": "e-oceania-complete", "kind": "edge", "title": "every Oceania entry includes the small island states", "args": {"count": 14, "continent": "Oceania", "seed": "a"}, "expect": {"contains": ["Tuvalu", "Nauru", "Palau", "Marshall Islands"]}, "source": "UN member states in Oceania"},
+  {"id": "e-fifty", "kind": "edge", "title": "50 countries, no repeats", "args": {"count": 50, "seed": "fifty"}, "expect": {"matches": "^(?![\\s\\S]*?(?:^|\\n)([^\\n]+)\\n(?:[^\\n]*\\n)*?\\1(?:\\n|$))"}, "source": "drawn without replacement"},
+  {"id": "b-too-many-oceania", "kind": "breaking", "title": "50 from Oceania", "args": {"count": 50, "continent": "Oceania"}, "expect": {"error": "only"}},
+  {"id": "b-count-zero", "kind": "breaking", "title": "count 0", "args": {"count": 0}, "expect": {"error": "from 1 to 50"}},
+  {"id": "b-antarctica", "kind": "breaking", "title": "Antarctica is not offered", "args": {"continent": "Antarctica"}, "outcome": "refused"}
+ ]
+}

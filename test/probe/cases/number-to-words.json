@@ -1,0 +1,23 @@
+{
+ "tool": "number-to-words",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected words written by hand under the tool's stated convention (short scale, no \"and\", hyphenated tens, decimals digit by digit after \"point\"). Numbers are limited to 36 digits before the point (up to 999 decillion), refused clearly beyond. Separators are dropped anywhere, so \"1,2,3\" reads as 123 (consistent with the description).",
+ "cases": [
+  {"id": "n-1234", "kind": "normal", "title": "1234", "args": {"input": "1234"}, "expect": {"text": "one thousand two hundred thirty-four"}, "source": "description's own example"},
+  {"id": "n-negative-decimal", "kind": "normal", "title": "-0.56", "args": {"input": "-0.56"}, "expect": {"text": "minus zero point five six"}, "source": "convention: digits after point"},
+  {"id": "n-million-one", "kind": "normal", "title": "1000001", "args": {"input": "1000001"}, "expect": {"text": "one million one"}, "source": "short scale, no and"},
+  {"id": "n-teens", "kind": "normal", "title": "115", "args": {"input": "115"}, "expect": {"text": "one hundred fifteen"}, "source": "hand"},
+  {"id": "e-zero", "kind": "edge", "title": "0", "args": {"input": "0"}, "expect": {"text": "zero"}, "source": "hand"},
+  {"id": "e-minus-zero", "kind": "edge", "title": "-0", "args": {"input": "-0"}, "expect": {"text": "zero"}, "source": "zero has no sign"},
+  {"id": "e-trailing-zero", "kind": "edge", "title": "1.50 keeps its trailing zero", "args": {"input": "1.50"}, "expect": {"text": "one point five zero"}, "source": "digit by digit"},
+  {"id": "e-zero-inside", "kind": "edge", "title": "20.07", "args": {"input": "20.07"}, "expect": {"text": "twenty point zero seven"}, "source": "digit by digit"},
+  {"id": "e-quintillion", "kind": "edge", "title": "21 nines", "args": {"input": "999999999999999999999"}, "expect": {"text": "nine hundred ninety-nine quintillion nine hundred ninety-nine quadrillion nine hundred ninety-nine trillion nine hundred ninety-nine billion nine hundred ninety-nine million nine hundred ninety-nine thousand nine hundred ninety-nine"}, "source": "short scale: 10^18 quintillion, 10^15 quadrillion"},
+  {"id": "e-separators", "kind": "edge", "title": "thousands separators", "args": {"input": "1,000,000"}, "expect": {"text": "one million"}, "source": "description"},
+  {"id": "e-36-digits", "kind": "edge", "title": "10^35 (36 digits)", "args": {"input": "100000000000000000000000000000000000"}, "expect": {"text": "one hundred decillion"}, "source": "short scale: 10^33 decillion"},
+  {"id": "b-37-digits", "kind": "breaking", "title": "37 digits", "args": {"input": "1000000000000000000000000000000000000"}, "expect": {"error": "more than 36 digits"}},
+  {"id": "b-exponent", "kind": "breaking", "title": "1e6", "args": {"input": "1e6"}, "expect": {"error": "written in digits"}},
+  {"id": "b-letters", "kind": "breaking", "title": "letters", "args": {"input": "twelve"}, "outcome": "refused"},
+  {"id": "b-empty", "kind": "breaking", "title": "empty", "args": {"input": ""}, "outcome": "refused"}
+ ]
+}

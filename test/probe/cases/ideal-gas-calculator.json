@@ -1,0 +1,20 @@
+{
+ "tool": "ideal-gas-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "The tool uses R = 8.31446261815324 J/(mol K), the exact CODATA 2018 value (unchanged in CODATA 2022). Expected values from PV = nRT in Python 3.12 with atm = 101325 Pa, torr = 101325/760 Pa, conventional mmHg = 133.322387415 Pa, psi = 6894.757293168 Pa, ft³ = 0.028316846592 m³. Open: fuzz F0186/F0187, moles or temperature of 1e308 give \"Infinity L\" instead of a refusal (b-huge-moles, low).",
+ "cases": [
+  {"id": "n-molar-volume", "kind": "normal", "title": "1 mol at 273.15 K and 101.325 kPa", "args": {"moles": 1, "temperature": 273.15, "pressure": 101.325}, "expect": {"data": {"volume": "22.413969545 L"}}, "source": "CODATA molar volume of an ideal gas 22.41396954 L/mol"},
+  {"id": "n-celsius-atm", "kind": "normal", "title": "0 °C and 1 atm", "args": {"moles": 1, "temperature": 0, "temperatureUnit": "C", "pressure": 1, "pressureUnit": "atm"}, "expect": {"data": {"volume": "22.413969545 L"}}, "source": "same state"},
+  {"id": "n-moles", "kind": "normal", "title": "moles in 1 m³ at 1 bar and 25 °C", "args": {"pressure": 1, "pressureUnit": "bar", "volume": 1, "volumeUnit": "m3", "temperature": 25, "temperatureUnit": "C"}, "expect": {"data": {"moles": "40.3395455451 mol"}}, "source": "100000 / (R x 298.15) = 40.33954554510349"},
+  {"id": "n-temperature-imperial", "kind": "normal", "title": "temperature from psi and ft³", "args": {"pressure": 14.696, "pressureUnit": "psi", "volume": 1, "volumeUnit": "ft3", "moles": 1}, "expect": {"data": {"temperature": "345.08718286 K"}}, "source": "14.696 x 6894.757293168 x 0.028316846592 / R = 345.0871828595475"},
+  {"id": "n-pressure", "kind": "normal", "title": "pressure from 22.414 L", "args": {"volume": 22.414, "moles": 1, "temperature": 273.15}, "expect": {"data": {"pressure": "101.324862325 kPa"}}, "source": "R x 273.15 / 0.022414"},
+  {"id": "e-torr", "kind": "edge", "title": "760 torr is exactly 1 atm", "args": {"moles": 1, "temperature": 273.15, "pressure": 760, "pressureUnit": "torr"}, "expect": {"data": {"volume": "22.413969545 L", "si": "P 101325 Pa, V 0.022413969545 m³, T 273.15 K"}}, "source": "torr = 101325/760 Pa"},
+  {"id": "e-mmhg", "kind": "edge", "title": "760 mmHg is slightly more than 1 atm", "args": {"moles": 1, "temperature": 32, "temperatureUnit": "F", "pressure": 760, "pressureUnit": "mmHg"}, "expect": {"contains": ["P 101325.014435 Pa", "T 273.15 K"]}, "source": "conventional mmHg 133.322387415 Pa; 32 °F = 273.15 K"},
+  {"id": "b-absolute-zero", "kind": "breaking", "title": "-273.15 °C", "args": {"moles": 1, "temperature": -273.15, "temperatureUnit": "C", "pressure": 1}, "expect": {"error": "above absolute zero"}},
+  {"id": "b-below-zero", "kind": "breaking", "title": "-300 °C", "args": {"moles": 1, "temperature": -300, "temperatureUnit": "C", "pressure": 1}, "expect": {"error": "above absolute zero"}},
+  {"id": "b-one-given", "kind": "breaking", "title": "only moles", "args": {"moles": 1}, "expect": {"error": "are empty"}},
+  {"id": "b-huge-moles", "kind": "breaking", "title": "1e308 mol", "args": {"moles": 1e308, "temperature": 300, "pressure": 100}, "outcome": "either"},
+  {"id": "b-huge-temperature", "kind": "breaking", "title": "1e308 K", "args": {"moles": 1, "temperature": 1e308, "pressure": 100}, "outcome": "either"}
+ ]
+}

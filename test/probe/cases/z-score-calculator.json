@@ -1,0 +1,21 @@
+{
+ "tool": "z-score-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from scipy.stats.norm 1.18, rounded to 12 significant digits. Open: (1) with neither x nor z the message says \"Give either x ... or z ..., not both\", which describes the opposite mistake (b-neither, low); (2) x and mean of opposite sign near 1e308 give z = Infinity in the text and null in data instead of a refusal (b-overflow, low).",
+ "cases": [
+  {"id": "n-iq", "kind": "normal", "title": "130 with mean 100, sd 15", "args": {"x": 130, "mean": 100, "sd": 15},
+   "expect": {"data": {"z": 2, "below": 0.977249868052, "above": 0.0227501319482, "within": 0.954499736104, "percentile": 97.7249868052}}, "source": "scipy norm.cdf(2), norm.cdf(2) - norm.cdf(-2) = 0.9544997361036416"},
+  {"id": "n-reverse", "kind": "normal", "title": "z = -1.5 back to a value", "args": {"z": -1.5, "mean": 70, "sd": 8},
+   "expect": {"data": {"x": 58, "below": 0.0668072012689, "within": 0.866385597462}}, "source": "70 - 12 = 58; scipy norm.cdf(-1.5) = 0.06680720126885806"},
+  {"id": "n-fraction", "kind": "normal", "title": "a test score", "args": {"x": 88, "mean": 75, "sd": 6.5}, "expect": {"data": {"z": 2, "below": 0.977249868052}}, "source": "(88 - 75) / 6.5 = 2"},
+  {"id": "e-at-mean", "kind": "edge", "title": "x equal to the mean", "args": {"x": 5, "mean": 5, "sd": 1}, "expect": {"exact": true, "data": {"z": 0, "below": 0.5, "above": 0.5, "within": 0}}, "source": "symmetry"},
+  {"id": "e-far-below", "kind": "edge", "title": "z = -9", "args": {"x": -9, "mean": 0, "sd": 1}, "expect": {"exact": true, "data": {"below": 1.12858840595e-19}}, "source": "scipy norm.cdf(-9) = 1.1285884059538324e-19"},
+  {"id": "e-far-above", "kind": "edge", "title": "z = 40", "args": {"x": 40}, "expect": {"exact": true, "data": {"z": 40, "below": 1, "above": 0}}, "source": "norm.sf(40) underflows to about 0 in doubles"},
+  {"id": "e-negative-mean", "kind": "edge", "title": "negative mean and tiny sd", "args": {"x": -0.999, "mean": -1, "sd": 0.001}, "expect": {"data": {"z": 1}}, "source": "hand (within float rounding)"},
+  {"id": "b-sd-zero", "kind": "breaking", "title": "sd = 0", "args": {"x": 0, "mean": 0, "sd": 0}, "expect": {"error": "greater than 0"}},
+  {"id": "b-both", "kind": "breaking", "title": "both x and z", "args": {"x": 1, "z": 2}, "expect": {"error": "not both"}},
+  {"id": "b-neither", "kind": "breaking", "title": "neither x nor z: the message should ask for one", "args": {"mean": 0, "sd": 1}, "expect": {"error": "Give either x"}},
+  {"id": "b-overflow", "kind": "breaking", "title": "x - mean overflows", "args": {"x": 1e308, "mean": -1e308, "sd": 1}, "expect": {"matches": "^(?![\\s\\S]*Infinity)"}}
+ ]
+}

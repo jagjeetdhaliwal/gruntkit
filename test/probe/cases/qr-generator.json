@@ -1,0 +1,277 @@
+{
+ "tool": "qr-generator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked outside the harness: the module matrix in data (rows) was drawn to a PNG and decoded with zxing-cpp 2.x for every case (.probe-scratch/qrcheck.py): text, bytes and level all match, including a NUL byte, an emoji ZWJ sequence and version 40-L with 2953 bytes. Versions agree with the python qrcode package (byte mode) everywhere; masks sometimes differ (both choose by penalty score and python qrcode's scoring differs slightly), and where they agree the whole matrix is identical (HELLO at H, a version-16 and a version-40 code), so n-hello-h pins that matrix. Noted, not failing: dark and light can be the same colour, which makes an unreadable code without a warning. Open (low): a lone surrogate is silently encoded as U+FFFD while data.payload still shows the original string (b-lone-surrogate); upi-qr refuses the same input clearly.",
+ "cases": [
+  {
+   "id": "n-hello-h",
+   "kind": "normal",
+   "title": "HELLO at level H, whole matrix",
+   "args": {
+    "input": "HELLO",
+    "errorCorrection": "H"
+   },
+   "expect": {
+    "data": {
+     "payload": "HELLO",
+     "version": 1,
+     "errorCorrection": "H",
+     "mask": 4,
+     "modules": 21,
+     "rows": [
+      "111111100100101111111",
+      "100000101110001000001",
+      "101110100101101011101",
+      "101110100111001011101",
+      "101110100110101011101",
+      "100000101110001000001",
+      "111111101010101111111",
+      "000000001110100000000",
+      "000011110100101100010",
+      "101110011100011101111",
+      "110011110110100110010",
+      "011101001011101010000",
+      "111100111111000000110",
+      "000000001110000001011",
+      "111111101000111001010",
+      "100000101111011100010",
+      "101110101001000110101",
+      "101110100101001001011",
+      "101110100101010111000",
+      "100000100001011000000",
+      "111111100101100110101"
+     ]
+    }
+   },
+   "source": "python qrcode 8 with QRData(b'HELLO', MODE_8BIT_BYTE), level H, gives the identical matrix (mask 4); zxing-cpp decodes it"
+  },
+  {
+   "id": "n-url",
+   "kind": "normal",
+   "title": "a URL at level M",
+   "args": {
+    "input": "https://example.com"
+   },
+   "expect": {
+    "data": {
+     "version": 2,
+     "modules": 25,
+     "errorCorrection": "M"
+    },
+    "contains": [
+     "width=\"264\" height=\"264\""
+    ]
+   },
+   "source": "ISO/IEC 18004 table 7: 19 bytes exceed 1-M (14), fit 2-M (26); (25 + 8) x 8 = 264; zxing-cpp decodes"
+  },
+  {
+   "id": "n-unicode",
+   "kind": "normal",
+   "title": "UTF-8 text with emoji and Arabic",
+   "args": {
+    "input": "\u017d\ud835\udd18 \u00e9 \u0645\u0631\u062d\u0628\u0627\ud83d\ude42"
+   },
+   "expect": {
+    "data": {
+     "payload": "\u017d\ud835\udd18 \u00e9 \u0645\u0631\u062d\u0628\u0627\ud83d\ude42",
+     "version": 2
+    }
+   },
+   "source": "python qrcode version; zxing-cpp decodes the same text"
+  },
+  {
+   "id": "n-numeric-text",
+   "kind": "normal",
+   "title": "300 digits at Q (byte mode)",
+   "args": {
+    "input": {
+     "repeat": "0123456789",
+     "times": 30
+    },
+    "errorCorrection": "Q"
+   },
+   "expect": {
+    "data": {
+     "version": 16,
+     "modules": 81
+    }
+   },
+   "source": "python qrcode in byte mode gives version 16 and the same matrix"
+  },
+  {
+   "id": "e-version-boundary-14",
+   "kind": "edge",
+   "title": "14 bytes is the most version 1-M holds",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 14
+    }
+   },
+   "expect": {
+    "data": {
+     "version": 1
+    }
+   },
+   "source": "ISO/IEC 18004 table 7: 1-M byte capacity 14"
+  },
+  {
+   "id": "e-version-boundary-15",
+   "kind": "edge",
+   "title": "15 bytes needs version 2",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 15
+    }
+   },
+   "expect": {
+    "data": {
+     "version": 2
+    }
+   },
+   "source": "ISO/IEC 18004 table 7"
+  },
+  {
+   "id": "e-version-40",
+   "kind": "edge",
+   "title": "2953 bytes at L fills version 40",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 2953
+    },
+    "errorCorrection": "L"
+   },
+   "expect": {
+    "data": {
+     "version": 40,
+     "modules": 177
+    }
+   },
+   "source": "ISO/IEC 18004 table 7: 40-L holds 2953 bytes; zxing-cpp decodes it"
+  },
+  {
+   "id": "e-nul",
+   "kind": "edge",
+   "title": "a NUL byte",
+   "args": {
+    "input": "a\u0000b"
+   },
+   "expect": {
+    "data": {
+     "version": 1,
+     "payload": "a\u0000b"
+    }
+   },
+   "source": "zxing-cpp decodes bytes 61 00 62"
+  },
+  {
+   "id": "e-spaces-only",
+   "kind": "edge",
+   "title": "three spaces",
+   "args": {
+    "input": "   "
+   },
+   "expect": {
+    "data": {
+     "payload": "   ",
+     "version": 1
+    }
+   },
+   "source": "zxing-cpp decodes 202020"
+  },
+  {
+   "id": "e-no-margin-scale-1",
+   "kind": "edge",
+   "title": "scale 1, no margin",
+   "args": {
+    "input": "HELLO",
+    "errorCorrection": "H",
+    "scale": 1,
+    "margin": 0
+   },
+   "expect": {
+    "contains": [
+     "width=\"21\" height=\"21\""
+    ]
+   },
+   "source": "21 modules"
+  },
+  {
+   "id": "b-too-long",
+   "kind": "breaking",
+   "title": "2954 bytes at L",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 2954
+    },
+    "errorCorrection": "L"
+   },
+   "expect": {
+    "error": "holds at most 2953"
+   }
+  },
+  {
+   "id": "b-too-long-multibyte",
+   "kind": "breaking",
+   "title": "1477 two-byte characters (2954 bytes)",
+   "args": {
+    "input": {
+     "repeat": "\u00e9",
+     "times": 1477
+    },
+    "errorCorrection": "L"
+   },
+   "expect": {
+    "error": "2954 bytes"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-scale-zero",
+   "kind": "breaking",
+   "title": "scale 0",
+   "args": {
+    "input": "x",
+    "scale": 0
+   },
+   "expect": {
+    "error": "from 1 to 100"
+   }
+  },
+  {
+   "id": "b-margin-21",
+   "kind": "breaking",
+   "title": "margin 21",
+   "args": {
+    "input": "x",
+    "margin": 21
+   },
+   "expect": {
+    "error": "from 0 to 20"
+   }
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate has no UTF-8 form: refuse (as upi-qr does) rather than encode U+FFFD",
+   "args": {
+    "input": "a\ud800b"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "tool": "speed-distance-time",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values worked in Python 3.12 with exact unit factors (mile 1.609344 km, nautical mile 1.852 km). Open: (1) a time of 1:75:00 is read as 2:15:00 instead of being refused (b-minutes-75, low); (2) a 9.58 s time is shown as 0:00:10, rounding away the seconds' decimals on a sprint (e-sprint, low); (3) fuzz F0188, a distance of 1e308 km gives \"Infinity km/h\" (b-huge, low).",
+ "cases": [
+  {"id": "n-marathon", "kind": "normal", "title": "marathon in 2:01:09", "args": {"distance": 42.195, "time": "2:01:09"}, "expect": {"contains": ["speed: 20.8972348329 km/h", "pace: 2:52 per km, 4:37 per mile", "12.9849397226 mph"]}, "source": "Python: 42.195 / (7269/3600); pace 7269/42.195 = 172.3 s; 7269/26.2188 = 277.2 s"},
+  {"id": "n-time", "kind": "normal", "title": "10 miles at 60 mph", "args": {"distance": 10, "distanceUnit": "mi", "speed": 60, "speedUnit": "mph"}, "expect": {"contains": ["time: 0:10:00 (0.166666666667 h)", "96.56064 km/h"]}, "source": "10/60 h; 60 x 1.609344"},
+  {"id": "n-distance", "kind": "normal", "title": "100 km/h for 1:30", "args": {"speed": 100, "time": "1:30"}, "expect": {"contains": ["distance: 150 km", "93.2056788356 mi"]}, "source": "150 / 1.609344"},
+  {"id": "n-knots", "kind": "normal", "title": "1 nautical mile at 1 knot", "args": {"distance": 1, "distanceUnit": "nmi", "speed": 1, "speedUnit": "knots"}, "expect": {"contains": ["time: 1:00:00 (1 h)", "1.852 km/h"]}, "source": "definition of the knot"},
+  {"id": "e-minutes", "kind": "edge", "title": "45 min", "args": {"distance": 5, "time": "45 min"}, "expect": {"contains": ["speed: 6.66666666667 km/h", "pace: 9:00 per km"]}, "source": "5 / 0.75"},
+  {"id": "e-hm", "kind": "edge", "title": "2h 15m", "args": {"distance": 5, "time": "2h 15m"}, "expect": {"contains": ["time: 2:15:00 (2.25 h)"]}, "source": "hand"},
+  {"id": "e-decimal-hours", "kind": "edge", "title": "a plain number of hours", "args": {"distance": 5, "time": "1.5"}, "expect": {"contains": ["time: 1:30:00 (1.5 h)"]}, "source": "description"},
+  {"id": "e-sprint", "kind": "edge", "title": "100 m in 9.58 s keeps the decimals of the time", "args": {"distance": 100, "distanceUnit": "m", "time": "9.58 s"}, "expect": {"contains": ["37.5782881002 km/h", "9.58"]}, "source": "0.1 km / (9.58/3600) h"},
+  {"id": "b-minutes-75", "kind": "breaking", "title": "1:75:00 is not a time", "args": {"distance": 5, "time": "1:75:00"}, "outcome": "refused"},
+  {"id": "b-zero-time", "kind": "breaking", "title": "0:00:00", "args": {"distance": 5, "time": "0:00:00"}, "expect": {"error": "greater than 0"}},
+  {"id": "b-negative-time", "kind": "breaking", "title": "-1 hours", "args": {"distance": 5, "time": "-1"}, "expect": {"error": "is not a time"}},
+  {"id": "b-all-three", "kind": "breaking", "title": "all three given", "args": {"distance": 5, "time": "1:00", "speed": 5}, "expect": {"error": "none is empty"}},
+  {"id": "b-huge", "kind": "breaking", "title": "1e308 km", "args": {"distance": 1e308, "time": "1:30:00"}, "outcome": "either"}
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "tool": "amount-in-words",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected words written by hand under the cheque convention in the description (whole part in words, first letter capital, hundredths as NN/100, then the currency word). Noted (low, description): the input help text, shared with number-to-words, gives -0.56 as an example, but a negative amount is refused (b-negative; refusing is right for a cheque, the example is wrong). Also \"12.340\" is refused as having three decimals although its value has two (noted, not failing).",
+ "cases": [
+  {"id": "n-example", "kind": "normal", "title": "1234.56", "args": {"input": "1234.56"}, "expect": {"text": "One thousand two hundred thirty-four and 56/100 dollars", "data": {"whole": "1234", "hundredths": "56"}}, "source": "description's own example"},
+  {"id": "n-one-decimal", "kind": "normal", "title": "one decimal becomes 50/100", "args": {"input": "1,000,000.5"}, "expect": {"text": "One million and 50/100 dollars"}, "source": "0.5 = 50/100"},
+  {"id": "n-euros", "kind": "normal", "title": ".5 euros", "args": {"input": ".5", "currency": "euros"}, "expect": {"text": "Zero and 50/100 euros"}, "source": "hand"},
+  {"id": "n-big", "kind": "normal", "title": "999999999999.99", "args": {"input": "999999999999.99"}, "expect": {"text": "Nine hundred ninety-nine billion nine hundred ninety-nine million nine hundred ninety-nine thousand nine hundred ninety-nine and 99/100 dollars"}, "source": "short scale"},
+  {"id": "e-zero", "kind": "edge", "title": "0", "args": {"input": "0"}, "expect": {"text": "Zero and 00/100 dollars"}, "source": "hand"},
+  {"id": "e-no-currency", "kind": "edge", "title": "empty currency, trailing point", "args": {"input": "1.", "currency": ""}, "expect": {"text": "One and 00/100"}, "source": "description: empty for none"},
+  {"id": "e-indian-grouping", "kind": "edge", "title": "Indian grouping 1,00,000", "args": {"input": "1,00,000"}, "expect": {"text": "One hundred thousand and 00/100 dollars"}, "source": "separators ignored"},
+  {"id": "e-septillion", "kind": "edge", "title": "10^24", "args": {"input": "1000000000000000000000000"}, "expect": {"text": "One septillion and 00/100 dollars"}, "source": "short scale: 10^24 septillion"},
+  {"id": "b-three-decimals", "kind": "breaking", "title": "12.345", "args": {"input": "12.345"}, "expect": {"error": "at most two decimal places"}},
+  {"id": "b-negative", "kind": "breaking", "title": "-0.56", "args": {"input": "-0.56"}, "expect": {"error": "cannot be negative"}},
+  {"id": "b-exponent", "kind": "breaking", "title": "1e3", "args": {"input": "1e3"}, "expect": {"error": "written in digits"}},
+  {"id": "b-fullwidth", "kind": "breaking", "title": "full-width digits", "args": {"input": "１２"}, "outcome": "refused"},
+  {"id": "b-too-long", "kind": "breaking", "title": "67 digits", "args": {"input": "1000000000000000000000000000000000000000000000000000000000000000000"}, "expect": {"error": "more than 36 digits"}}
+ ]
+}

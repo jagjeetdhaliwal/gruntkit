@@ -1,0 +1,32 @@
+{
+ "tool": "normal-distribution",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from scipy.stats.norm 1.18 (cdf, sf, ppf) and mpmath.ncdf at 40 digits for the far tail, rounded to the tool's 12 significant digits. Far tails are right down to 4.6e-308 (z = -37.5). Open: fuzz F0178, a huge sd (1e308) puts \"-Infinity\" on the bell curve's axis label in the SVG (mean - 4 sd overflows); low, kept open.",
+ "cases": [
+  {"id": "n-iq-below", "kind": "normal", "title": "IQ below 130 (mean 100, sd 15)", "args": {"mean": 100, "sd": 15, "upper": 130},
+   "expect": {"data": {"probability": 0.977249868052, "complement": 0.0227501319482}, "contains": ["z = (130 - 100) / 15 = 2"]}, "source": "scipy.stats.norm.cdf(2) = 0.9772498680518208"},
+  {"id": "n-between", "kind": "normal", "title": "between -1.96 and 1.96", "args": {"lower": -1.96, "upper": 1.96},
+   "expect": {"data": {"probability": 0.950004209704}}, "source": "scipy: norm.cdf(1.96) - norm.cdf(-1.96) = 0.950004209703559"},
+  {"id": "n-inverse", "kind": "normal", "title": "the 97.5th percentile", "args": {"probability": 0.975},
+   "expect": {"data": {"x": 1.95996398454, "z": 1.95996398454, "centralInterval": [-2.2414027276, 2.2414027276]}}, "source": "scipy: norm.ppf(0.975) = 1.959963984540054; norm.ppf(0.9875) = 2.241402727604947"},
+  {"id": "n-inverse-scaled", "kind": "normal", "title": "5th percentile with mean 50, sd 10", "args": {"mean": 50, "sd": 10, "probability": 0.05},
+   "expect": {"data": {"x": 33.5514637305, "z": -1.64485362695}}, "source": "scipy: 50 + 10 * norm.ppf(0.05) = 33.55146373048527"},
+  {"id": "n-shifted", "kind": "normal", "title": "between with a negative mean", "args": {"mean": -1, "sd": 1, "lower": -0.5, "upper": 0.5},
+   "expect": {"data": {"probability": 0.241730337457}}, "source": "scipy: norm.cdf(1.5) - norm.cdf(0.5) = 0.24173033745712882"},
+  {"id": "e-upper-tail", "kind": "edge", "title": "P(X > 10) for a standard normal", "args": {"lower": 10},
+   "expect": {"exact": true, "data": {"probability": 7.61985302416e-24}}, "source": "scipy: norm.sf(10) = 7.619853024160474e-24"},
+  {"id": "e-far-tail", "kind": "edge", "title": "P(X < -37.5) near the double limit", "args": {"upper": -37.5},
+   "expect": {"exact": true, "data": {"probability": 4.60535300958e-308}}, "source": "mpmath.ncdf(-37.5) = 4.605353009581954e-308"},
+  {"id": "e-inverse-tiny", "kind": "edge", "title": "inverse of 1e-300", "args": {"probability": 1e-300},
+   "expect": {"data": {"x": -37.0470962994}}, "source": "scipy: norm.ppf(1e-300) = -37.0470962993612"},
+  {"id": "e-inverse-near-1", "kind": "edge", "title": "inverse of 1 - 1e-15", "args": {"probability": 0.999999999999999},
+   "expect": {"data": {"x": 7.94144448742}}, "source": "scipy: norm.ppf(1 - 1e-15) = 7.941444487415979 (the input is 0.999999999999999, 1e-15 below 1 within rounding)"},
+  {"id": "e-median", "kind": "edge", "title": "inverse of 0.5", "args": {"probability": 0.5}, "expect": {"exact": true, "data": {"x": 0, "z": 0}}, "source": "symmetry"},
+  {"id": "b-p-one", "kind": "breaking", "title": "inverse of 1", "args": {"probability": 1}, "expect": {"error": "between 0 and 1"}},
+  {"id": "b-sd-negative", "kind": "breaking", "title": "negative sd", "args": {"sd": -1, "upper": 1}, "expect": {"error": "greater than 0"}},
+  {"id": "b-reversed", "kind": "breaking", "title": "upper below lower", "args": {"lower": 2, "upper": 1}, "expect": {"error": "greater than"}},
+  {"id": "b-nothing", "kind": "breaking", "title": "no bound and no probability", "args": {"mean": 5, "sd": 2}, "expect": {"error": "Give a lower bound"}},
+  {"id": "b-huge-sd-svg", "kind": "breaking", "title": "sd 1e308 must not print Infinity in the chart", "args": {"sd": 1e308, "upper": 1}, "outcome": "ok"}
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "tool": "random-date",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Seeded draw checked with .probe-scratch/prng.py (Python mulberry32: day offset floor(r * span)). Weekday and leap-day facts from Python datetime. Open (low): any year from 0001 to 0099 is refused as \"must be a real date written YYYY-MM-DD\", because Date.UTC maps two-digit years to 19xx (e-year-0050, e-full-range).",
+ "cases": [
+  {"id": "n-seeded-eu", "kind": "normal", "title": "five dates with repeats, European format", "args": {"from": "2024-01-01", "to": "2024-01-03", "count": 5, "unique": false, "seed": "r", "format": "eu"}, "expect": {"data": {"dates": ["01/01/2024", "01/01/2024", "02/01/2024", "03/01/2024", "02/01/2024"], "seed": "r"}}, "source": "prng.py: offsets [0, 0, 1, 2, 1]"},
+  {"id": "n-weekdays-sorted", "kind": "normal", "title": "all six weekdays of 1-10 March 2024, sorted, US format", "args": {"from": "2024-03-01", "to": "2024-03-10", "count": 6, "weekdaysOnly": true, "sort": true, "format": "us"}, "expect": {"data": {"dates": ["03/01/2024", "03/04/2024", "03/05/2024", "03/06/2024", "03/07/2024", "03/08/2024"]}}, "source": "Python datetime: 2 and 3 March, 9 and 10 March 2024 are weekend days"},
+  {"id": "n-leap-day-long", "kind": "normal", "title": "29 February 2024, long format", "args": {"from": "2024-02-29", "to": "2024-02-29", "format": "long"}, "expect": {"data": {"dates": ["Thursday 29 February 2024"]}}, "source": "Python datetime.date(2024,2,29).strftime('%A') = Thursday"},
+  {"id": "n-iso-range", "kind": "normal", "title": "ten unique dates in 2024, sorted", "args": {"from": "2024-01-01", "to": "2024-12-31", "count": 10, "sort": true}, "expect": {"matches": "^(2024-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])\\n){10}\\nseed: "}, "source": "description"},
+  {"id": "e-all-days-unique", "kind": "edge", "title": "every day of a 7-day range, unique", "args": {"from": "2023-12-29", "to": "2024-01-04", "count": 7, "sort": true}, "expect": {"data": {"dates": ["2023-12-29", "2023-12-30", "2023-12-31", "2024-01-01", "2024-01-02", "2024-01-03", "2024-01-04"]}}, "source": "unique and sorted over exactly 7 days"},
+  {"id": "e-trimmed", "kind": "edge", "title": "spaces around a date", "args": {"from": " 2024-01-01 ", "to": "2024-01-01"}, "expect": {"data": {"dates": ["2024-01-01"]}}, "source": "hand"},
+  {"id": "e-year-0050", "kind": "edge", "title": "a date in the year 50", "args": {"from": "0050-03-01", "to": "0050-03-01"}, "expect": {"data": {"dates": ["0050-03-01"]}}, "source": "proleptic Gregorian, valid ISO 8601 (Python datetime.date(50,3,1))"},
+  {"id": "e-full-range", "kind": "edge", "title": "years 0001 to 9999", "args": {"from": "0001-01-01", "to": "9999-12-31", "count": 3, "seed": "s"}, "outcome": "ok"},
+  {"id": "b-feb-29-non-leap", "kind": "breaking", "title": "29 February 2023", "args": {"from": "2023-02-29"}, "expect": {"error": "real date"}},
+  {"id": "b-reversed", "kind": "breaking", "title": "from after to", "args": {"from": "2024-03-10", "to": "2024-03-01"}, "expect": {"error": "must not be after"}},
+  {"id": "b-no-weekdays", "kind": "breaking", "title": "a weekend only, weekdays wanted", "args": {"from": "2024-03-09", "to": "2024-03-10", "weekdaysOnly": true}, "expect": {"error": "no weekdays"}},
+  {"id": "b-too-few-days", "kind": "breaking", "title": "7 unique weekdays in a range with 6", "args": {"from": "2024-03-01", "to": "2024-03-10", "count": 7, "weekdaysOnly": true}, "expect": {"error": "only 6 weekdays"}},
+  {"id": "b-short-format", "kind": "breaking", "title": "2024-1-1", "args": {"from": "2024-1-1"}, "expect": {"error": "YYYY-MM-DD"}}
+ ]
+}

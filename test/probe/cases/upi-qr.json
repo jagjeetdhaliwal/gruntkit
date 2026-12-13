@@ -1,0 +1,23 @@
+{
+ "tool": "upi-qr",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected links built by hand from the NPCI UPI deep-link format (upi://pay?pa=&pn=&am=&cu=INR&tn=&tr=) with Python urllib.parse.quote(safe='') for pn and tn; every QR was decoded with zxing-cpp back to the same link (.probe-scratch/qrcheck.py) and its version agrees with python qrcode. Fuzz F0019/F0020 (lone surrogate in name or note crashed in encodeURIComponent) no longer reproduce: both now refuse with a clear message (b-surrogate-name, b-surrogate-note). Noted: amounts have no upper limit (100000000 is accepted), and \"1,000\" is read as 1000.",
+ "cases": [
+  {"id": "n-full", "kind": "normal", "title": "every field", "args": {"input": "shop@okhdfcbank", "name": "Ravi & Sons", "amount": "99.5", "note": "Order #12 / café", "reference": "ORD-12_a"}, "expect": {"data": {"link": "upi://pay?pa=shop@okhdfcbank&pn=Ravi%20%26%20Sons&am=99.50&cu=INR&tn=Order%20%2312%20%2F%20caf%C3%A9&tr=ORD-12_a", "version": 7}}, "source": "NPCI deep-link format; urllib.parse.quote; zxing-cpp decode; python qrcode version 7"},
+  {"id": "n-minimal", "kind": "normal", "title": "ID and name only", "args": {"input": "shop@okhdfcbank", "name": "Shop"}, "expect": {"data": {"link": "upi://pay?pa=shop@okhdfcbank&pn=Shop&cu=INR", "version": 4, "modules": 33}}, "source": "NPCI format; python qrcode version 4"},
+  {"id": "n-unicode-name-h", "kind": "normal", "title": "a Devanagari name at level H", "args": {"input": "A.B-c_9@ybl", "name": "Ünïcode नाम", "errorCorrection": "H"}, "expect": {"data": {"link": "upi://pay?pa=A.B-c_9@ybl&pn=%C3%9Cn%C3%AFcode%20%E0%A4%A8%E0%A4%BE%E0%A4%AE&cu=INR", "version": 8, "errorCorrection": "H"}}, "source": "urllib.parse.quote of the UTF-8 name; python qrcode version 8"},
+  {"id": "e-amount-trimmed", "kind": "edge", "title": "amount with spaces", "args": {"input": "ab@ybl", "name": "S", "amount": " 250 "}, "expect": {"data": {"link": "upi://pay?pa=ab@ybl&pn=S&am=250.00&cu=INR"}}, "source": "hand"},
+  {"id": "e-big-amount", "kind": "edge", "title": "a very large amount", "args": {"input": "ab@ybl", "name": "S", "amount": "100000000"}, "expect": {"data": {"link": "upi://pay?pa=ab@ybl&pn=S&am=100000000.00&cu=INR"}}, "source": "hand"},
+  {"id": "e-note-80", "kind": "edge", "title": "an 80-character note", "args": {"input": "ab@ybl", "name": "S", "note": {"repeat": "x", "times": 80}}, "outcome": "ok"},
+  {"id": "b-not-upi-id", "kind": "breaking", "title": "no @", "args": {"input": "shop", "name": "Shop"}, "expect": {"error": "is not a UPI ID"}},
+  {"id": "b-injection", "kind": "breaking", "title": "a UPI ID that smuggles a parameter", "args": {"input": "ab@ybl&am=1", "name": "S"}, "expect": {"error": "is not a UPI ID"}},
+  {"id": "b-zero", "kind": "breaking", "title": "amount 0", "args": {"input": "ab@ybl", "name": "S", "amount": "0"}, "expect": {"error": "more than zero"}},
+  {"id": "b-three-decimals", "kind": "breaking", "title": "1.234 rupees", "args": {"input": "ab@ybl", "name": "S", "amount": "1.234"}, "expect": {"error": "up to two decimals"}},
+  {"id": "b-negative", "kind": "breaking", "title": "a negative amount", "args": {"input": "ab@ybl", "name": "S", "amount": "-5"}, "expect": {"error": "up to two decimals"}},
+  {"id": "b-note-81", "kind": "breaking", "title": "an 81-character note", "args": {"input": "ab@ybl", "name": "S", "note": {"repeat": "x", "times": 81}}, "expect": {"error": "longer than 80"}},
+  {"id": "b-reference", "kind": "breaking", "title": "a reference with a space and !", "args": {"input": "ab@ybl", "name": "S", "reference": "bad ref!"}, "expect": {"error": "1 to 35 letters"}},
+  {"id": "b-surrogate-name", "kind": "breaking", "title": "a lone surrogate in the name", "args": {"input": "ab@ybl", "name": "x\ud800y"}, "expect": {"error": "lone surrogate"}},
+  {"id": "b-surrogate-note", "kind": "breaking", "title": "a lone surrogate in the note", "args": {"input": "ab@ybl", "name": "S", "note": "x\ud800y"}, "expect": {"error": "lone surrogate"}}
+ ]
+}

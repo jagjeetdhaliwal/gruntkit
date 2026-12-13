@@ -1,0 +1,17 @@
+{
+ "tool": "random-name",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Read src/engines/convert/random.ts: 64 distinct given names and 64 distinct surnames (counted), each drawn with randomBelow over crypto.getRandomValues. Unseeded; cases check the shape and that names come from the lists.",
+ "cases": [
+  {"id": "n-full", "kind": "normal", "title": "three full names", "args": {"count": 3}, "expect": {"matches": "^([A-Z][a-z]+ [A-Z][a-z]+\\n){2}[A-Z][a-z]+ [A-Z][a-z]+$"}, "source": "description"},
+  {"id": "n-first", "kind": "normal", "title": "given names only, from the list", "args": {"part": "first", "count": 5}, "expect": {"matches": "^((Ada|Alan|Alice|Amir|Anna|Ben|Bella|Carl|Chloe|Clara|Daniel|Diana|Eli|Elena|Emma|Ethan|Felix|Fiona|Grace|Hana|Harry|Helen|Hugo|Ian|Iris|Isaac|Ivy|Jack|Jane|Jonah|Julia|Kai|Kara|Leo|Lena|Liam|Lily|Lucas|Maria|Mark|Maya|Mia|Milo|Nadia|Nina|Noah|Nora|Olive|Omar|Oscar|Paul|Petra|Quinn|Rosa|Ruth|Sam|Sara|Simon|Tara|Theo|Tom|Vera|Will|Zoe)(\\n|$)){5}$"}, "source": "FIRST_NAMES in random.ts"},
+  {"id": "n-last", "kind": "normal", "title": "a surname", "args": {"part": "last"}, "expect": {"matches": "^[A-Z][a-z]+$"}, "source": "description"},
+  {"id": "e-max", "kind": "edge", "title": "100 names", "args": {"count": 100}, "expect": {"matches": "^([A-Z][a-z]+ [A-Z][a-z]+\\n){99}[A-Z][a-z]+ [A-Z][a-z]+$"}, "source": "description"},
+  {"id": "e-default", "kind": "edge", "title": "defaults", "args": {}, "expect": {"matches": "^[A-Z][a-z]+ [A-Z][a-z]+$"}, "source": "description"},
+  {"id": "e-count-text", "kind": "edge", "title": "count as text", "args": {"count": "2"}, "outcome": "either"},
+  {"id": "b-zero", "kind": "breaking", "title": "count 0", "args": {"count": 0}, "expect": {"error": "from 1 to 100"}},
+  {"id": "b-over", "kind": "breaking", "title": "count 101", "args": {"count": 101}, "expect": {"error": "from 1 to 100"}},
+  {"id": "b-part", "kind": "breaking", "title": "unknown part", "args": {"part": "middle"}, "outcome": "refused"}
+ ]
+}

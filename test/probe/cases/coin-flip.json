@@ -1,0 +1,18 @@
+{
+ "tool": "coin-flip",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Read src/engines/convert/random.ts: each flip is randomBelow(2), rejection sampling over crypto.getRandomValues bytes (no modulo bias). Unseeded, so only format, counts and bounds are checked.",
+ "cases": [
+  {"id": "n-one", "kind": "normal", "title": "one flip has no summary line", "args": {"count": 1}, "expect": {"matches": "^(heads|tails)$"}, "source": "description"},
+  {"id": "n-five", "kind": "normal", "title": "five flips with counts", "args": {"count": 5}, "expect": {"matches": "^((heads|tails)\\n){5}heads: [0-5], tails: [0-5]$"}, "source": "description"},
+  {"id": "n-counts-add-up", "kind": "normal", "title": "counts add up to 10", "args": {"count": 10}, "expect": {"matches": "heads: (0, tails: 10|1, tails: 9|2, tails: 8|3, tails: 7|4, tails: 6|5, tails: 5|6, tails: 4|7, tails: 3|8, tails: 2|9, tails: 1|10, tails: 0)$"}, "source": "heads + tails = count"},
+  {"id": "e-max", "kind": "edge", "title": "1000 flips (the maximum)", "args": {"count": 1000}, "expect": {"matches": "^((heads|tails)\\n){1000}heads: \\d+, tails: \\d+$"}, "source": "description"},
+  {"id": "e-default", "kind": "edge", "title": "no arguments", "args": {}, "expect": {"matches": "^(heads|tails)$"}, "source": "default count 1"},
+  {"id": "e-string-count", "kind": "edge", "title": "count given as text", "args": {"count": "3"}, "outcome": "either"},
+  {"id": "b-zero", "kind": "breaking", "title": "zero flips", "args": {"count": 0}, "expect": {"error": "from 1 to 1000"}},
+  {"id": "b-over", "kind": "breaking", "title": "1001 flips", "args": {"count": 1001}, "expect": {"error": "from 1 to 1000"}},
+  {"id": "b-fraction", "kind": "breaking", "title": "1.5 flips", "args": {"count": 1.5}, "expect": {"error": "whole number"}},
+  {"id": "b-negative", "kind": "breaking", "title": "negative count", "args": {"count": -3}, "expect": {"error": "whole number"}}
+ ]
+}

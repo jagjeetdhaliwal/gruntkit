@@ -1,0 +1,20 @@
+{
+ "tool": "molarity-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from M = (m / molar mass) / V by hand, molar masses from IUPAC 2021 abridged weights. Open: (1) fuzz F0185, a molarity of 1e308 gives \"Infinity g\" instead of a refusal (b-huge, low); (2) when both a formula and a different molar mass are given, the formula wins without a word (e-conflict; 58 is ignored for NaCl), noted, not failing; (3) a formula with zero mass such as \"H0\" is refused with \"Give the solute's formula or its molar mass\", which is misleading (low, noted).",
+ "cases": [
+  {"id": "n-mass", "kind": "normal", "title": "250 mL of 0.1 M NaCl", "args": {"molarity": 0.1, "volume": 250, "formula": "NaCl"}, "expect": {"data": {"mass": "1.461 g", "moles": "0.025 mol", "molarMass": "58.44 g/mol"}}, "source": "0.1 x 0.25 x 58.44 (the description's own example)"},
+  {"id": "n-molarity", "kind": "normal", "title": "5.844 g in 1 L", "args": {"mass": 5.844, "volume": 1, "volumeUnit": "L", "formula": "NaCl"}, "expect": {"data": {"molarity": "0.1 mol/L"}}, "source": "5.844 / 58.44"},
+  {"id": "n-volume", "kind": "normal", "title": "volume from molar mass", "args": {"molarity": 2, "mass": 117, "molarMass": 58.5}, "expect": {"data": {"volume": "1000 mL", "moles": "2 mol"}}, "source": "117 / 58.5 / 2 L"},
+  {"id": "n-hydrate", "kind": "normal", "title": "1 M copper sulfate pentahydrate, 1 dm³", "args": {"molarity": 1, "volume": 1, "volumeUnit": "dm3", "formula": "CuSO4·5H2O"}, "expect": {"data": {"mass": "249.677 g"}}, "source": "249.677 g/mol"},
+  {"id": "e-microlitre", "kind": "edge", "title": "1 µL of 1 M", "args": {"molarity": 1, "volume": 1, "volumeUnit": "µL", "molarMass": 100}, "expect": {"data": {"mass": "0.0001 g", "moles": "0.000001 mol"}}, "source": "1e-6 L x 1 M x 100 g/mol"},
+  {"id": "e-conflict", "kind": "edge", "title": "formula and a different molar mass", "args": {"molarity": 0.1, "volume": 250, "formula": "NaCl", "molarMass": 58}, "outcome": "either"},
+  {"id": "e-m3", "kind": "edge", "title": "0.001 m³", "args": {"molarity": 1, "volume": 0.001, "volumeUnit": "m3", "molarMass": 10}, "expect": {"data": {"mass": "10 g"}}, "source": "1 L x 1 M x 10"},
+  {"id": "b-no-molar-mass", "kind": "breaking", "title": "no formula or molar mass", "args": {"molarity": 0.1, "volume": 250}, "expect": {"error": "formula or its molar mass"}},
+  {"id": "b-zero", "kind": "breaking", "title": "molarity 0", "args": {"molarity": 0, "volume": 250, "formula": "NaCl"}, "expect": {"error": "greater than 0"}},
+  {"id": "b-one-given", "kind": "breaking", "title": "only mass", "args": {"mass": 1, "formula": "NaCl"}, "expect": {"error": "are empty"}},
+  {"id": "b-bad-formula", "kind": "breaking", "title": "an unknown element", "args": {"molarity": 1, "volume": 1, "formula": "Xx"}, "outcome": "refused"},
+  {"id": "b-huge", "kind": "breaking", "title": "1e308 M", "args": {"molarity": 1e308, "volume": 250, "formula": "NaCl"}, "outcome": "either"}
+ ]
+}

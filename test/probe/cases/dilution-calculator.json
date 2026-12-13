@@ -1,0 +1,20 @@
+{
+ "tool": "dilution-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from C1V1 = C2V2 by hand. Open (low): with very small inputs the product C1 x V1 underflows: c1 = v1 = c2 = 1e-300 gives v2 = 0 and a negative solvent volume (-1e-300) instead of v2 = 1e-300 (computing C1/C2 x V1 would avoid it) (e-tiny).",
+ "cases": [
+  {"id": "n-v2", "kind": "normal", "title": "tenfold dilution", "args": {"c1": 1, "v1": 10, "c2": 0.1}, "expect": {"data": {"v2": 100, "solventToAdd": 90, "dilutionFactor": 10}}, "source": "1 x 10 / 0.1"},
+  {"id": "n-v1", "kind": "normal", "title": "stock volume needed", "args": {"c1": 5, "c2": 1, "v2": 100}, "expect": {"data": {"v1": 20, "solventToAdd": 80, "dilutionFactor": 5}}, "source": "1 x 100 / 5"},
+  {"id": "n-c1", "kind": "normal", "title": "stock concentration", "args": {"v1": 10, "c2": 2, "v2": 50}, "expect": {"data": {"c1": 10, "dilutionFactor": 5}}, "source": "2 x 50 / 10"},
+  {"id": "n-c2", "kind": "normal", "title": "final concentration", "args": {"c1": 1, "v1": 10, "v2": 40}, "expect": {"data": {"c2": 0.25, "solventToAdd": 30, "dilutionFactor": 4}}, "source": "10 / 40"},
+  {"id": "e-no-dilution", "kind": "edge", "title": "same concentration", "args": {"c1": 1, "v1": 10, "c2": 1}, "expect": {"data": {"v2": 10, "solventToAdd": 0, "dilutionFactor": 1}}, "source": "hand"},
+  {"id": "e-decimals", "kind": "edge", "title": "0.3 x 0.1 / 0.1 is shown as 0.3", "args": {"c1": 0.3, "v1": 0.1, "c2": 0.1}, "expect": {"exact": true, "data": {"v2": 0.3, "solventToAdd": 0.2, "dilutionFactor": 3}}, "source": "hand (12 significant digits hide float noise)"},
+  {"id": "e-tiny", "kind": "edge", "title": "values of 1e-300", "args": {"c1": 1e-300, "v1": 1e-300, "c2": 1e-300}, "expect": {"exact": true, "data": {"v2": 1e-300, "solventToAdd": 0}}, "source": "C1 = C2, so V2 = V1"},
+  {"id": "b-concentrate", "kind": "breaking", "title": "c2 above c1", "args": {"c1": 1, "v1": 10, "c2": 2}, "expect": {"error": "cannot be higher"}},
+  {"id": "b-smaller-v2", "kind": "breaking", "title": "v2 smaller than v1", "args": {"c1": 1, "v1": 10, "v2": 5}, "expect": {"error": "cannot be higher"}},
+  {"id": "b-zero", "kind": "breaking", "title": "c1 = 0", "args": {"c1": 0, "v1": 10, "c2": 1}, "expect": {"error": "greater than 0"}},
+  {"id": "b-two-given", "kind": "breaking", "title": "two values", "args": {"c1": 1, "v1": 10}, "expect": {"error": "are empty"}},
+  {"id": "b-overflow", "kind": "breaking", "title": "1e300 x 1e300 / 1e-300", "args": {"c1": 1e300, "v1": 1e300, "c2": 1e-300}, "expect": {"error": "not a finite number"}}
+ ]
+}

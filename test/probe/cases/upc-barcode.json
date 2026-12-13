@@ -1,0 +1,18 @@
+{
+ "tool": "upc-barcode",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Same engine as barcode-generator with UPC-A fixed; module strings checked against .probe-scratch/bars.py (GS1 tables: UPC-A is L codes left, R codes right) and check digits against python-stdnum. The input help text is shared and lists formats this tool refuses (low).",
+ "cases": [
+  {"id": "n-11-digits", "kind": "normal", "title": "11 digits, check digit added", "args": {"input": "03600029145"}, "expect": {"data": {"value": "036000291452", "checkDigit": 2, "modules": "10100011010111101010111100011010001101000110101010110110011101001100110101110010011101101100101", "moduleCount": 95}}, "source": "bars.py; stdnum = 2"},
+  {"id": "n-12-digits", "kind": "normal", "title": "12 digits verified", "args": {"input": "012345678905"}, "expect": {"data": {"value": "012345678905", "modules": "10100011010011001001001101111010100011011000101010101000010001001001000111010011100101001110101"}}, "source": "bars.py; stdnum ean.is_valid"},
+  {"id": "n-svg", "kind": "normal", "title": "the SVG prints the 12 digits", "args": {"input": "03600029145"}, "expect": {"matches": "^<svg [\\s\\S]*>036000291452</text></svg>$"}, "source": "description"},
+  {"id": "e-check-zero", "kind": "edge", "title": "a check digit of 0", "args": {"input": "00000000000"}, "expect": {"data": {"value": "000000000000", "checkDigit": 0}}, "source": "sum 0, so check 0"},
+  {"id": "e-no-text", "kind": "edge", "title": "no printed digits", "args": {"input": "03600029145", "showText": false}, "expect": {"matches": "^(?![\\s\\S]*<text)"}, "source": "description"},
+  {"id": "e-big-margin", "kind": "edge", "title": "margin 50 modules", "args": {"input": "03600029145", "margin": 50}, "expect": {"contains": ["width=\"390\""]}, "source": "(95 + 100) x 2"},
+  {"id": "b-bad-check", "kind": "breaking", "title": "wrong check digit", "args": {"input": "036000291453"}, "expect": {"error": "should end in 2, not 3"}},
+  {"id": "b-ean13-length", "kind": "breaking", "title": "13 digits", "args": {"input": "4006381333931"}, "expect": {"error": "UPC-A needs 11 digits"}},
+  {"id": "b-letters", "kind": "breaking", "title": "letters", "args": {"input": "ABCDEFGHIJK"}, "outcome": "refused"},
+  {"id": "b-height", "kind": "breaking", "title": "height 5", "args": {"input": "03600029145", "height": 5}, "outcome": "refused"}
+ ]
+}

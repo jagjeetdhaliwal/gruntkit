@@ -1,0 +1,19 @@
+{
+ "tool": "vcard-qr",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected payloads written by hand from RFC 2426 (vCard 3.0): CRLF line ends, N = family;given;additional;prefix;suffix, text values escape \\\\ ; , and newline. Every QR decoded with zxing-cpp back to the payload; versions agree with python qrcode. Noted, not failing: lines longer than 75 octets are not folded (RFC 2426 says SHOULD; phone readers accept long lines), and the email is not checked. Open (low): a lone surrogate in a field is encoded silently as U+FFFD (data.payload still shows the original string), where upi-qr refuses it with a clear message (b-surrogate).",
+ "cases": [
+  {"id": "n-basic", "kind": "normal", "title": "name, phone and email", "args": {"input": "Ada Lovelace", "phone": "+44 20 7946 0000", "email": "ada@example.com"}, "expect": {"data": {"payload": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Lovelace;Ada;;;\r\nFN:Ada Lovelace\r\nTEL;TYPE=CELL:+44 20 7946 0000\r\nEMAIL:ada@example.com\r\nEND:VCARD", "version": 8}}, "source": "RFC 2426; zxing-cpp decode; python qrcode version 8"},
+  {"id": "n-split-last-space", "kind": "normal", "title": "the full name splits at its last space", "args": {"input": "Ludwig van Beethoven"}, "expect": {"data": {"payload": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Beethoven;Ludwig van;;;\r\nFN:Ludwig van Beethoven\r\nEND:VCARD"}}, "source": "description; RFC 2426 N"},
+  {"id": "n-address", "kind": "normal", "title": "structured names, URL and address", "args": {"input": "José Ñúñez", "firstName": "José", "lastName": "Ñúñez", "street": "1 Rue; Haute", "city": "Paris", "postalCode": "75001", "country": "France", "url": "https://example.com"}, "expect": {"data": {"payload": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Ñúñez;José;;;\r\nFN:José Ñúñez\r\nURL:https://example.com\r\nADR:;;1 Rue\\; Haute;Paris;;75001;France\r\nEND:VCARD"}}, "source": "RFC 2426 ADR = po box;extended;street;locality;region;postal code;country"},
+  {"id": "e-one-word", "kind": "edge", "title": "a single-word name", "args": {"input": "Madonna"}, "expect": {"data": {"payload": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:;Madonna;;;\r\nFN:Madonna\r\nEND:VCARD"}}, "source": "RFC 2426"},
+  {"id": "e-escaping", "kind": "edge", "title": "commas, semicolons, backslash and a newline", "args": {"input": "Ada Lovelace", "organization": "A;B,C", "note": "line1\nline2", "title": "Dr\\Eng", "errorCorrection": "L"}, "expect": {"data": {"payload": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Lovelace;Ada;;;\r\nFN:Ada Lovelace\r\nORG:A\\;B\\,C\r\nTITLE:Dr\\\\Eng\r\nNOTE:line1\\nline2\r\nEND:VCARD"}}, "source": "RFC 2426 section 4 escaping"},
+  {"id": "e-long-note", "kind": "edge", "title": "a 1000-character note", "args": {"input": "A", "note": {"repeat": "n", "times": 1000}}, "outcome": "ok"},
+  {"id": "e-level-h", "kind": "edge", "title": "level H", "args": {"input": "Ada Lovelace", "errorCorrection": "H"}, "expect": {"data": {"errorCorrection": "H"}}, "source": "parameter"},
+  {"id": "b-empty", "kind": "breaking", "title": "empty name", "args": {"input": ""}, "expect": {"error": "name is empty"}},
+  {"id": "b-spaces", "kind": "breaking", "title": "a name of spaces", "args": {"input": "   "}, "expect": {"error": "name is empty"}},
+  {"id": "b-too-big", "kind": "breaking", "title": "a note too long for any QR code", "args": {"input": "A", "note": {"repeat": "n", "times": 3000}}, "expect": {"error": "holds at most"}},
+  {"id": "b-surrogate", "kind": "breaking", "title": "a lone surrogate in the note is refused, as upi-qr does, not replaced by U+FFFD", "args": {"input": "A", "note": "x\ud800y"}, "outcome": "refused"}
+ ]
+}

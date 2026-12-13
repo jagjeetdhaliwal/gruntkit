@@ -1,0 +1,23 @@
+{
+ "tool": "number-base-converter",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected digits from Python 3.12 int(s, base) and format()/numpy-free base conversion. With an explicit from base, a 0x/0b/0o prefix is only read as a prefix when it is not made of valid digits (0b11 in base 16 is 0xB11 = 2833, as Python int('0b11', 16) also gives), which is correct. A 50,000-digit number converts in about 1.5 s.",
+ "cases": [
+  {"id": "n-255", "kind": "normal", "title": "255 to all four", "args": {"input": "255"}, "expect": {"text": "binary: 11111111\noctal: 377\ndecimal: 255\nhex: ff", "data": {"fromBase": 10}}, "source": "Python bin/oct/hex(255)"},
+  {"id": "n-hex-prefix", "kind": "normal", "title": "0xFF read by prefix", "args": {"input": "0xFF"}, "expect": {"data": {"fromBase": 16, "decimal": "255"}}, "source": "Python int('0xFF', 0)"},
+  {"id": "n-base36", "kind": "normal", "title": "zz in base 36 to base 10", "args": {"input": "zz", "from": 36, "to": 10}, "expect": {"data": {"result": "1295"}}, "source": "Python int('zz', 36) = 1295"},
+  {"id": "n-octal-to-36", "kind": "normal", "title": "0o777 to base 36", "args": {"input": "0o777", "to": 36}, "expect": {"data": {"decimal": "511", "result": "e7"}}, "source": "511 = 14 x 36 + 7"},
+  {"id": "e-2-64", "kind": "edge", "title": "2^64 stays exact", "args": {"input": "18446744073709551616", "to": 16}, "expect": {"data": {"result": "10000000000000000", "octal": "2000000000000000000000"}}, "source": "Python hex(2**64), oct(2**64)"},
+  {"id": "e-negative-binary", "kind": "edge", "title": "-0b1010", "args": {"input": "-0b1010"}, "expect": {"data": {"decimal": "-10", "hex": "-a", "octal": "-12"}}, "source": "Python int('-0b1010', 0)"},
+  {"id": "e-underscores", "kind": "edge", "title": "underscores between digits", "args": {"input": "1_0000_0000", "from": 2}, "expect": {"data": {"decimal": "256"}}, "source": "Python int('1_0000_0000', 2)"},
+  {"id": "e-minus-zero", "kind": "edge", "title": "-0", "args": {"input": "-0", "to": 2}, "expect": {"data": {"result": "0", "decimal": "0"}}, "source": "zero has no sign"},
+  {"id": "e-b-is-hex-digit", "kind": "edge", "title": "0b11 with from 16 is the hex number b11", "args": {"input": "0b11", "from": 16}, "expect": {"data": {"decimal": "2833"}}, "source": "Python int('0b11', 16) = 2833"},
+  {"id": "e-huge", "kind": "edge", "title": "50,000 nines to base 7", "args": {"input": {"repeat": "9", "times": 50000}, "to": 7}, "outcome": "ok"},
+  {"id": "b-bad-digit", "kind": "breaking", "title": "2 in base 2", "args": {"input": "12", "from": 2}, "expect": {"error": "not a digit in base 2"}},
+  {"id": "b-prefix-only", "kind": "breaking", "title": "0x alone", "args": {"input": "0x", "to": 10}, "expect": {"error": "no digits"}},
+  {"id": "b-fraction", "kind": "breaking", "title": "1.5", "args": {"input": "1.5"}, "expect": {"error": "not a digit"}},
+  {"id": "b-base-1", "kind": "breaking", "title": "from base 1", "args": {"input": "10", "from": 1}, "expect": {"error": "from 2 to 36"}},
+  {"id": "b-base-37", "kind": "breaking", "title": "to base 37", "args": {"input": "10", "to": 37}, "expect": {"error": "from 2 to 36"}}
+ ]
+}

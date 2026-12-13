@@ -1,0 +1,272 @@
+{
+ "tool": "qr-scanner",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Every image was encoded with the python qrcode package (independent of the tool) and confirmed with zxing-cpp before use (.probe-scratch/mkqr.py). Numeric, alphanumeric, UTF-8 and ISO-8859-1 byte data, all four levels, version 7, 90/180-degree turns, inverted colours and a damaged code all read correctly. Not tested: Kanji mode and ECI (the python encoder cannot make Kanji segments), perspective (documented as unsupported).",
+ "cases": [
+  {
+   "id": "n-numeric",
+   "kind": "normal",
+   "title": "numeric mode",
+   "args": {
+    "input": {
+     "file": {
+      "name": "numeric.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAFcAAABXCAAAAABUo4awAAAA50lEQVR42u1XQQ7DMAjD0/7/Ze8wTUoDJqcd6pJTqyAkHMA2GH85r5i8k3fy3j3ve/1BFcEIRPAXwDbSA4etlq1eXG+bSAMc1opKKlnRaCINcFCjocbBbz+ogwWK5+DAdlX2kTY4oO0HnijjtjhgdHWpH9RbMzVG3hv0mguK2svBwZVQnOYidwVT1TmMRjjg1P/53RWVeOiHzA55KL63Kzh05wskYRmiN7z9ZjkC6vtRfjN7T3jxpnKRJXUq0nT1WaH1gzdfHH03KytKd78ZlX7eEICXjoqT6d4KpwlfjN+cvJN38qrzAaygVsSs0c3iAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "text": "0123456789012345",
+    "data": {
+     "version": 1,
+     "errorCorrection": "M",
+     "inverted": false
+    }
+   },
+   "source": "PNG made with python qrcode 8 (an independent encoder) and decoded to the same text by zxing-cpp; version and level from the encoder"
+  },
+  {
+   "id": "n-alphanumeric",
+   "kind": "normal",
+   "title": "alphanumeric mode with every symbol, level Q",
+   "args": {
+    "input": {
+     "file": {
+      "name": "alnum.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAGMAAABjCAAAAACqUOFJAAABOUlEQVR42u2Z2wrDMAxDrbH//2Xtoaxk8SXdxmBEzkNJocH04CiyA9rPx806RsfoGB3j+3EfXxB9QTM8nzZMjnmxam9W0z+OHE5ciBBlq/ZmZS5tzFEa0TFfpcAqG4xwyerVElQha5qswmzBKs2oxwoJKLrnctV2rHBRcz5Tqr1ZTRzg9Go0DIy4QcxfhW6TrzB9mh0Tyvir2pOHJoouIanBatJwOqPOlZhDhlV9wDFSMJ9d2FOvwCglkBd6TI7FQu33rgfPfw89FfJ6B3r1IKLa2YYTEBe8q049yGgnFmqG9u25IiHHSOG+qCViBedOobQHi4IFDki4Q6W0PTMMjNQMF/o5ar2+yXp5N4X9vegbfVHL9RyJCxXsi4a7Enlri8J9UTorRZdd46WYCdSDfe/cMTpGx/jjGA+EjX3tWW1+uQAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "text": "HELLO WORLD $%*+-./:",
+    "data": {
+     "version": 2,
+     "errorCorrection": "Q"
+    }
+   },
+   "source": "PNG made with python qrcode 8 (an independent encoder) and decoded to the same text by zxing-cpp; version and level from the encoder"
+  },
+  {
+   "id": "n-utf8",
+   "kind": "normal",
+   "title": "UTF-8 bytes with CJK and an emoji, level L",
+   "args": {
+    "input": {
+     "file": {
+      "name": "utf8.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAGMAAABjCAAAAACqUOFJAAABMklEQVR42u1ZW4rEMAyzhr3/lbV/QxI/GlgKi+V8lMYkmAo/ZBW019fHxsf4GB/j4+/rZ90gOsHdzv0w81u9sTq+cQXku8WyZXmrPVbrl3I3cjFiN2a32mNlF5kYYiJVr24W9uiiNlZMIGKSdI9h1hUrPAF1PItb7bAC38k7EX7F/YWusCM6Y1HTbM+vPAjYcTPHTlFGXUusGJFPupejnvuyT4F6hXyE4UUpsyS0umJljpxbFEiWlywozYNIGh+Swm5JbirwqzDSjnnQovEZqn3QhxkSBSbriSLzIBcFxpJahFydUIgrJqpUwQcYEVRlXZRPOciygUrpokdywZGHglyp6aJFfuHCoqn1FcSggFQKKyZENFS3xHVRXIuBo4sWE2JY5yGsi85/5/ExPsbHP/DxC1rwfO0vi/5jAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "text": "Grüße, 世界 🙂",
+    "data": {
+     "encoding": "utf-8",
+     "byteLength": 20,
+     "version": 2,
+     "errorCorrection": "L"
+    }
+   },
+   "source": "PNG made with python qrcode 8 (an independent encoder) and decoded to the same text by zxing-cpp; version and level from the encoder"
+  },
+  {
+   "id": "n-url-h",
+   "kind": "normal",
+   "title": "a URL at level H",
+   "args": {
+    "input": {
+     "file": {
+      "name": "h.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAHsAAAB7CAAAAABxrKCjAAAB90lEQVR42u2bUWsDMQyDrbH//5e9h9EjF1tyjhU2mPp07UIM31xFtlNk/NrrIxzbsR3bsR37Xa/P9Q26Fbn8dXvGawGWlduHbDczb5lcAAXSun6l3e5m5vWjSuwbY03gvOf/9ZByNzM/XNdm7/pfyOXBev4W5iDC3uqPmT9lnhx4zWdM34U084k5plRv3ctGGwe7/WPmyDNhETof/FS1tjxiXkWjJrk+ZMHtvZkzXwduV5JIfTXzIvPNnMmI0PATSRens89QUfLX9M7ytlJt89/Mmba0Mj52V1g3JoikO8+FD2Gdq5VqVf4kK828tStbg4VZkVyK0CQaspZR1hZdhwqPF4Uzsy6QO5g5a8kmT3iQBL6+Jnnvxpg5O0NFC3GskpL481bSnedjrtZe+uZY2KFpbTmfWUSnMNV+JDGH1cZ4TsT6LeBGRQ9GxTzOeT7OoJOYxvZUjaDzOPfPR+Zt5yoI5+TyIuZ3Zi60ZSxCmdQzr2Lfor1iqw/gYztwbRHyYuZxPJXDpN5stGFteXqPq53ysxbidt3FdejTe1x1NsHyHN0hi3uFZeYn97jaehOyOQDeNDPzOL7ExWZwSTow4DNTMz+/yhUcezsMbRvsZn5yj4sVoegUO47vRZu5vj6EqQNWW+vheegP/Ll/Z+HYju3Yjv3nY38BpSL8BoUFDVsAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "text": "https://example.org/a?b=c",
+    "data": {
+     "version": 4,
+     "modules": 33,
+     "errorCorrection": "H"
+    }
+   },
+   "source": "PNG made with python qrcode 8 (an independent encoder) and decoded to the same text by zxing-cpp; version and level from the encoder"
+  },
+  {
+   "id": "n-fixture",
+   "kind": "normal",
+   "title": "the compose-qr fixture",
+   "args": {
+    "input": {
+     "fixture": "compose-qr"
+    }
+   },
+   "expect": {
+    "text": "https://example.com/gruntkit",
+    "data": {
+     "version": 3
+    }
+   },
+   "source": "macOS CoreImage CIDetector (worked example)"
+  },
+  {
+   "id": "e-latin1",
+   "kind": "edge",
+   "title": "ISO-8859-1 bytes (the QR default byte encoding)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "latin1.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAFcAAABXCAAAAABUo4awAAAA3UlEQVR42u1ZwQpDIQxrxvv/X85Og6q1usEOxnp7rAQak9gy0P5yXla4hVu4p+M+/gNRRRcgMONG5dE8hF3PKJpVavDgO2KkAaaV5TeT00N40GrjBh6SNruEpC4P2GMgqTyTB/AbUyxlIDM/MOqaw69LZgR8Qdcp08fRWmao4gusUhGT+WFkSTgfuBqtqcUD3NV3phhdc/N7YVF0COdDsk9xkq7a+yZWuXG+Hrb2TWsTg4L58PzipQ8VXgO8iYdRDBCdJ8OmGF09XDJcsm8ivXoqvBeo/3EKt3ALd3LelRdLus6THVUAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "text": "café crème",
+    "data": {
+     "encoding": "iso-8859-1",
+     "byteLength": 10
+    }
+   },
+   "source": "PNG made with python qrcode 8 (an independent encoder) and decoded to the same text by zxing-cpp; version and level from the encoder; ISO/IEC 18004 default byte charset is ISO-8859-1"
+  },
+  {
+   "id": "e-rotated-90",
+   "kind": "edge",
+   "title": "turned 90 degrees",
+   "args": {
+    "input": {
+     "file": {
+      "name": "rot90.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAFcAAABXCAAAAABUo4awAAAA7UlEQVR42u1Yyw7DMAjD0/7/l73TKloerTTtEIccIjVNkHAMmID2l/GysTt2x+7qdt/+A9kOul8Mm+lOUQWHiy+Hs3D+IuDD72xCOFh2vxdPGVCyAIUADv3wNGAWL8I4ePJ7BHjODyvjAAZ/rV2J6ZSKcYE7StiZG9Wppfnw9ExdX5T0A1vmIwRCWjpX50Ojl3bjwxOGHIvIBIZG3WQRAggiinVeFYiLXjBXe8TyQy+lNu83kc2V5BbuN5mxgq0Ak+w3cef7Jn0W6/5aMj/8IqT1cGDNB4T3GVUcUBdNPutM9+k35x187I7dPex+AGIhWMIXWWW0AAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "text": "ROTATED"
+   },
+   "source": "PNG made with python qrcode 8 (an independent encoder) and decoded to the same text by zxing-cpp; version and level from the encoder"
+  },
+  {
+   "id": "e-rotated-180",
+   "kind": "edge",
+   "title": "upside down",
+   "args": {
+    "input": {
+     "file": {
+      "name": "rot180.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAFcAAABXCAAAAABUo4awAAAA8klEQVR42u1YQQ4EIQiDzfz/y92bcS2wXuZgxcNkNIbECm3RYa+Mj3XcjttxT4/7zBM3A03Hd4xlOq9r4LCAEP4j2myEzNE48P369MNp4AkmAnXBhwLVizw/4PeKx/Hn9U1MBPJhOa/niQEdHDykO6YC5PKhpxdcGqEW2EZpHJ0Pcy0gIk8nEckwEagLUIEg91qZymjg4JGtwr+zK+HAdjo01ShBU+KHwliGMupn64XvmCKmynt81CKRiERE2z9ktgobO5X6zdBHhbyh2m/WFIFr+s2dgWtwQPkgY5r95mMl3WX9ZrFT2D/0O3jH7bhXxv0CGRlbspF6eGcAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "text": "upside down"
+   },
+   "source": "PNG made with python qrcode 8 (an independent encoder) and decoded to the same text by zxing-cpp; version and level from the encoder"
+  },
+  {
+   "id": "e-version-7",
+   "kind": "edge",
+   "title": "version 7 (version information blocks)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "v7.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAGoAAABqCAAAAABxSptLAAACaklEQVR42u1a0W7DMAjkpvz/L7OHJbGBw506qWAtldpEcZsYwx0HLlQ+9fqS51HPo/7Jo47rBOayntf0/MR5FecY7vMxMn7D7vVRq6C3VYM3hjXD3jh/PzLG4r2qfDXPcvYd7rl6fygZ4feqtcrGDe54u9Z/xB7cFeabDrjKbbs+cR/F+JFhqZNVcZUx+QwuQv2IyvpeNVaB2MPec5RZdsTEFz18xdHgbeF8Mo5Y3KuG2S1LD1sREMb8ZL+hhDkqrLIMNvtIXeZimckzX/xtna+8P+K8LWo0rIQY3kADbeF1g7p1F5eVQKJQFiqjJgK5H1jm4licVSJjoCodyBguKsL9cGXP4bTffrjy3mJ8viOufCVldcKeuJKkmtgbVzO3Z/y+Y75SwhOzxtgRVyBz89X7b3RgXo1UMjte5iulvQ0NSlLqcHXEqJGpG2Et07veUFLhj0gdv0ejqnFebVvh28hCUvtrWKfqzhkoqlaY8zmuAa4O3oPxdaMa1vf9Pw3f+FkfNMhXmW7iWUkDU8RKs4MO9FlI3UyjL9ZRWJivjlWnzOcyhB6N7ZzZyLTdz1pfceUTY0xovmK+1AZ7IqD9dNt3VjriewKF+YrowJknOGra44pUIgj6FLTrt7IZZJ+kg68sJ8peuEryleeLffNVVgv+DVd9qkYEVL2rA9FAW/BIzFDDcSWt6qtsLwSmvoKzKB7Rob5K9/CRVOz5zn72r4YuHWnWC9yqb7Hcw1eDeD0rJnEV13yUsKPayyrGFPYs61tEDd8LV1xNrKNP6ZrU7guLU+V83ljkKwn/aOqUr+T5e9vzqOdR776+AWddIdGB0IexAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "data": {
+     "version": 7,
+     "modules": 45,
+     "errorCorrection": "L"
+    }
+   },
+   "source": "PNG made with python qrcode 8 (an independent encoder) and decoded to the same text by zxing-cpp; version and level from the encoder"
+  },
+  {
+   "id": "e-inverted",
+   "kind": "edge",
+   "title": "light modules on dark",
+   "args": {
+    "input": {
+     "file": {
+      "name": "inverted.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAFcAAABXCAAAAABUo4awAAAA1UlEQVR42u1XQQ7DMAjDU///ZXYlCRAOrbY6+FApEaqKawyINBqNhg/Yg24jRFQEhcjPQ9/71HuvbdYTA5VIAh5sRkh14kYy8ZBAf/69f8ADDuMBMQkTFeDlQW+qkbfxgGLKMLmDsC6wnQ0q8wPo9KCjG6z90WoDwWjBoQfxzDCiIioTAn9Qr1di+enRPZkeUCBEx/vT+kVSMjR6iCIiDSiJP5T2zalM1Jsz5YB9MxJGogrWPWs1Q8vGgXs3xqeQ+oObF+LjSgtxv0h6hJLsF41GoxHhC/XOS407gT1bAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "text": "INVERTED",
+    "data": {
+     "inverted": true
+    }
+   },
+   "source": "PNG made with python qrcode 8 (an independent encoder) and decoded to the same text by zxing-cpp; version and level from the encoder, then inverted with PIL"
+  },
+  {
+   "id": "e-damaged",
+   "kind": "edge",
+   "title": "a 5x5-module hole, corrected by Reed-Solomon",
+   "args": {
+    "input": {
+     "file": {
+      "name": "damaged.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAGMAAABjCAAAAACqUOFJAAABNUlEQVR42u1ZywrDMAyzRv//l7VTRxI/ahiDYTunlqaYCEuVVVB+vl4yNabG1Jga369rvYG1g/sG7tuYeKskVscZP+jhfsQbLlkuvLfKY7WelHvzYLnWcMHBrTZW4nMKOzJsrFfB0oxDb233SASl8Hob+2GFp9ZaP4XI9VgVrMAcAQNVH70KTNSB2EFJDWPJvgqsJh2Z0nChrBdFoOTw4YKi5AEvG8w4fHJQtOCKRay2Xh2KxH3eoW8S0FXbqfoHquWoAKyr7ZfnJxnSEInPX6sZhwnh0u6LPbwo/FSKuQGQzTxDPN1khuvmuWgABazsVLrmoploSyxf0TAXDXoGiUinVdYX0JAJGnbLRc1M5rCgrbyohMMLrUn58Fet9AqJ0E+sbEGsfzoN/dX8d54aU2Nq/EGNN3d8f9f4XR+LAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "text": "DAMAGED BUT READABLE",
+    "data": {
+     "errorCorrection": "H"
+    }
+   },
+   "source": "PNG made with python qrcode 8 (an independent encoder) and decoded to the same text by zxing-cpp; version and level from the encoder; a white 5x5 block painted over data modules; zxing-cpp still reads it"
+  },
+  {
+   "id": "b-no-code",
+   "kind": "breaking",
+   "title": "a blank image",
+   "args": {
+    "input": {
+     "file": {
+      "name": "blank.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAAAAACpleexAAAAHElEQVR4nGP4TyRgGFU4qnBU4ajCUYWjCklXCAAsljobf4fAtQAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "error": "No readable QR code"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "half a PNG",
+   "args": {
+    "input": {
+     "fromFixture": "compose-qr",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a text file named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "fake.png",
+      "text": "not an image"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

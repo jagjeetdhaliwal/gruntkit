@@ -1,0 +1,23 @@
+{
+ "tool": "suvat-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from the five constant-acceleration equations worked in Python 3.12. Open: (1) with a = 0 and s, u (or s, v) given, the tool returns a second 'solution' with the opposite velocity (s = 10, u = 5, a = 0 gives v = 5 and also v = -5 with t = 2; with a = 0 the velocity cannot change, and s = (u + v)t/2 = 0 for that pair, not 10). It comes from taking both roots of v^2 = u^2 + 2as, which only gives two answers when a is not 0 (e-a-zero, e-a-zero-v; high: a wrong answer given confidently). (2) Float noise is shown as a value: s = 44.145, a = 9.81, t = 3 gives u = 2.36847578587e-15 instead of 0 (e-float-noise, low).",
+ "cases": [
+  {"id": "n-free-fall", "kind": "normal", "title": "dropped for 3 s", "args": {"u": 0, "a": 9.81, "t": 3}, "expect": {"data": {"solutions": [{"s": 44.145, "u": 0, "v": 29.43, "a": 9.81, "t": 3}]}}, "source": "s = ½at² = 44.145; v = at = 29.43"},
+  {"id": "n-throw-up", "kind": "normal", "title": "thrown up at 20 m/s, to the top", "args": {"u": 20, "v": 0, "a": -9.81}, "expect": {"data": {"solutions": [{"s": 20.3873598369, "t": 2.03873598369}]}}, "source": "s = u²/2g = 400/19.62; t = 20/9.81"},
+  {"id": "n-two-times", "kind": "normal", "title": "passes 10 m twice, going up and coming down", "args": {"s": 10, "u": 20, "a": -9.81}, "expect": {"data": {"solutions": [{"v": 14.2758537398, "t": 0.583501147829}, {"v": -14.2758537398, "t": 3.49397081955}]}}, "source": "Python: v = ±sqrt(400 - 196.2); t = (v - u)/a"},
+  {"id": "n-s-u-v", "kind": "normal", "title": "s, u and v", "args": {"s": 100, "u": 0, "v": 20}, "expect": {"data": {"solutions": [{"a": 2, "t": 10}]}}, "source": "a = v²/2s = 2; t = 2s/(u+v) = 10"},
+  {"id": "n-u-v-t", "kind": "normal", "title": "u, v and t", "args": {"u": 3, "v": 5, "t": 2}, "expect": {"data": {"solutions": [{"s": 8, "a": 1}]}}, "source": "s = (u+v)t/2 = 8"},
+  {"id": "n-s-u-t", "kind": "normal", "title": "s, u and t", "args": {"s": 10, "u": 0, "t": 2}, "expect": {"data": {"solutions": [{"v": 10, "a": 5}]}}, "source": "a = 2s/t² = 5"},
+  {"id": "e-back-to-start", "kind": "edge", "title": "s = 0 with deceleration: at the start and back again", "args": {"s": 0, "u": 5, "a": -2}, "expect": {"data": {"solutions": [{"v": 5, "t": 0}, {"v": -5, "t": 5}]}}, "source": "ut + ½at² = 0 at t = 0 and t = 5"},
+  {"id": "e-a-zero", "kind": "edge", "title": "a = 0: one answer only, v = u", "args": {"s": 10, "u": 5, "a": 0}, "expect": {"data": {"solutions": [{"s": 10, "u": 5, "v": 5, "a": 0, "t": 2}]}}, "source": "with a = 0, v = u and t = s/u = 2"},
+  {"id": "e-a-zero-v", "kind": "edge", "title": "a = 0 with s and v: u = v only", "args": {"s": 10, "v": 5, "a": 0}, "expect": {"data": {"solutions": [{"s": 10, "u": 5, "v": 5, "a": 0, "t": 2}]}}, "source": "with a = 0, u = v"},
+  {"id": "e-float-noise", "kind": "edge", "title": "s, a, t from a drop gives u = 0", "args": {"s": 44.145, "a": 9.81, "t": 3}, "expect": {"exact": true, "data": {"solutions": [{"u": 0}]}}, "source": "u = (s - ½at²)/t = (44.145 - 44.145)/3 = 0"},
+  {"id": "e-negative-s", "kind": "edge", "title": "falls 10 m below", "args": {"s": -10, "u": 0, "a": -9.81}, "expect": {"data": {"solutions": [{"v": -14.0071410359, "t": 1.42784312293}]}}, "source": "v = -sqrt(196.2); t = v/a"},
+  {"id": "b-never-reaches", "kind": "breaking", "title": "a height it never reaches", "args": {"s": 30, "u": 20, "a": -9.81}, "expect": {"error": "never covers"}},
+  {"id": "b-two-given", "kind": "breaking", "title": "two values", "args": {"u": 1, "v": 2}, "expect": {"error": "exactly three"}},
+  {"id": "b-five-given", "kind": "breaking", "title": "all five", "args": {"s": 1, "u": 1, "v": 1, "a": 1, "t": 1}, "expect": {"error": "exactly three"}},
+  {"id": "b-zero-time", "kind": "breaking", "title": "t = 0 with s = 10", "args": {"s": 10, "v": 0, "t": 0}, "outcome": "refused"}
+ ]
+}
