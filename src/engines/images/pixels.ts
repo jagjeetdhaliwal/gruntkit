@@ -1,10 +1,20 @@
 // Pixel maths on straight-alpha RGBA rasters. Everything works on the 8-bit
 // sRGB-encoded values as stored (no linearisation) and rounds half up.
 
+import { MAX_SURFACE_PIXELS } from '../../platform.ts';
+import { ToolError } from '../../registry.ts';
+
 /** RGBA pixels, four bytes each, rows top to bottom. */
 export interface Raster { data: Uint8ClampedArray; width: number; height: number }
 
-export const newRaster = (width: number, height: number): Raster => ({ data: new Uint8ClampedArray(width * height * 4), width, height });
+/**
+ * A blank raster. A file's header can claim any size (65535 x 65535 is 17 GB of pixels): over the shared limit it is
+ * refused here, before the memory is asked for, so every decoder answers the same way in Node and in a browser.
+ */
+export function newRaster(width: number, height: number): Raster {
+  if (width * height > MAX_SURFACE_PIXELS) throw new ToolError(`The image would be ${width} x ${height} pixels, over the ${MAX_SURFACE_PIXELS / 1e6} megapixel limit`);
+  return { data: new Uint8ClampedArray(width * height * 4), width, height };
+}
 
 /** Round half up and clamp to 0-255. */
 export const to8 = (value: number): number => (value <= 0 ? 0 : value >= 255 ? 255 : Math.round(value));

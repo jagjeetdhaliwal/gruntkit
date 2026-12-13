@@ -1,6 +1,7 @@
 // Readers and writers for image formats that browsers and canvas libraries do
 // not handle: TGA, Netpbm (PBM, PGM, PPM, PAM), ICO and CUR, DDS textures,
 // and writers for BMP. Everything works on straight-alpha RGBA rasters.
+import { MAX_SURFACE_PIXELS } from '../../platform.ts';
 import { ToolError } from '../../registry.ts';
 import { newRaster, type Raster } from './pixels.ts';
 import { charCodes } from '../extremes.ts';
@@ -66,6 +67,7 @@ export function decodeTga(bytes: Uint8Array): { raster: Raster; details: Record<
   }
   const size = Math.ceil(depth / 8);
   const count = width * height;
+  if (count > MAX_SURFACE_PIXELS) fail('TGA', `it claims ${width} x ${height} pixels, over the ${MAX_SURFACE_PIXELS / 1e6} megapixel limit`);
   const pixels = new Uint8Array(count * size);
   if (type >= 9) {
     let n = 0;
