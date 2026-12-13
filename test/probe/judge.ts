@@ -31,11 +31,44 @@ export function garbled(message: string): boolean {
   return message.trim().length < 6 || /\[object Object\]|Cannot read propert|is not a function$|is not a function \(|is not iterable|Maximum call stack|\bundefined is not\b/.test(message);
 }
 
-/** NaN, undefined and the like in the output, when the input did not contain them. */
+const WORD = /^\p{L}[\p{L}'’-]*$/u;
+
+/**
+ * Whether a NaN, undefined or Infinity at `index` is one item of a list of plain words, at least three
+ * long: one word per line, words separated by commas, or a JSON array of such words. Word tools (rhymes,
+ * anagrams, word finders) list the dictionary word "undefined" there; a value that leaked into a
+ * sentence or next to numbers is still reported.
+ */
+export function inWordList(output: string, index: number, length: number): boolean {
+  const start = output.lastIndexOf('\n', index - 1) + 1;
+  const stop = output.indexOf('\n', index) < 0 ? output.length : output.indexOf('\n', index);
+  const line = output.slice(start, stop).trim();
+  // Comma-separated on one line.
+  const items = line.split(/\s*,\s*/);
+  if (items.length >= 3 && items.every((item) => WORD.test(item))) return true;
+  // One per line: this line and its neighbours, as far as they are single words.
+  if (WORD.test(line)) {
+    const all = output.split('\n').map((l) => l.trim());
+    const at = output.slice(0, start).split('\n').length - 1;
+    let from = at, to = at;
+    while (from > 0 && WORD.test(all[from - 1]!)) from--;
+    while (to < all.length - 1 && WORD.test(all[to + 1]!)) to++;
+    if (to - from + 1 >= 3) return true;
+  }
+  // An item of a JSON array of words (the data).
+  const open = output.lastIndexOf('[', index), close = output.indexOf(']', index + length);
+  if (open < 0 || close < 0) return false;
+  const array = output.slice(open + 1, close);
+  if (/[[\]{}]/.test(array)) return false;
+  const words = array.split(',');
+  return words.length >= 3 && words.every((w) => /^"(?:[^"\\])*"$/.test(w) && WORD.test(w.slice(1, -1)));
+}
+
+/** NaN, undefined and the like in the output, when the input did not contain them (words in a word list aside). */
 export function oddOutput(text: string, data: unknown, args: Record<string, unknown>): string | undefined {
   const input = JSON.stringify(args) ?? '';
   const output = `${text}\n${JSON.stringify(data) ?? ''}`;
-  const match = ODD.exec(output);
+  const match = [...output.matchAll(new RegExp(ODD.source, 'g'))].find((m) => !inWordList(output, m.index, m[0].length));
   if (!match || input.includes(match[0].replace(/^-/, ''))) return undefined;
   const at = Math.max(0, match.index - 60);
   return `output contains "${match[0]}": …${output.slice(at, match.index + 60).replace(/\s+/g, ' ')}…`;

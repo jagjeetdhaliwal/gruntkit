@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { isUnexpected, judge } from './probe/judge.ts';
+import { isUnexpected, judge, oddOutput } from './probe/judge.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'gruntkit-adapters-'));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -55,6 +55,15 @@ test('the probe still grades these as crashes, not refusals', async () => {
   assert.ok(!isUnexpected('The input is empty', 'hash-sha256'));
   const judged = await judge({ id: 'x', kind: 'normal', title: 'x', args: {}, outcome: 'either' }, { kind: 'refused', message: 'hash-sha256 failed unexpectedly: boom' }, {});
   assert.equal(judged.verdict, 'crash');
+});
+
+test('the probe lets a word list hold the word "undefined", and still flags it elsewhere', () => {
+  assert.equal(oddOutput('defined\nundefined\nrefined', { words: ['defined', 'undefined', 'refined'] }, {}), undefined);
+  assert.equal(oddOutput('defined, undefined, refined', null, {}), undefined);
+  assert.match(oddOutput('Hello undefined', null, {}) ?? '', /undefined/);
+  assert.match(oddOutput('undefined', null, {}) ?? '', /undefined/);
+  assert.match(oddOutput('volume NaN cm³', null, {}) ?? '', /NaN/);
+  assert.match(oddOutput('words\n2, undefined, 4', null, {}) ?? '', /undefined/);
 });
 
 test('an output folder that cannot be written is a clear refusal on the CLI and over MCP', { skip: process.getuid?.() === 0 && 'root can write anywhere' }, async () => {
