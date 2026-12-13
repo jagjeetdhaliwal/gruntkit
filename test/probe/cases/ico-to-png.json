@@ -1,0 +1,334 @@
+{
+ "tool": "ico-to-png",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "ICO and CUR files written by hand from the Microsoft ICO layout, plus one by Pillow; expected pixels by construction.",
+ "cases": [
+  {
+   "id": "n-png-entries",
+   "kind": "normal",
+   "title": "Pillow ICO with 16, 32 and 48 px PNG images: the largest is 48",
+   "args": {
+    "input": {
+     "file": {
+      "name": "fav.ico",
+      "base64": "AAABAAMAEBAAAAAAIAAlAQAANgAAACAgAAAAACAAXAIAAFsBAAAwMAAAAAAgALQAAAC3AwAAiVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA7ElEQVR4nMWTwZKCMAyGvzI+21Ic9W3wQPe48EoLB/WozuArEScJHbn3YNrA3/yZJmnaICAUSPhhEoYOJEDqYaqh650dEtQT9J2v0+C8+qn/0LGrWEA0jwCKF/VckzKsfI634dW2QCgtAQt/i8Jlr3sJOpqrqw61XRvXzO8vQrwZ3o1EaF9rHtEmr9b3Vpx5tvxZj89wVZh+eQmh+B7UjGJ9lgp+/2CM3meVPkEc/a+iduXVb9F7kMrPIHz/HvzTQDuveTQ2mbXPvrTPeV6DbflguPgteAnPg3A/fVI8PlxzCY+ja+ZPd+HwNPwGXITW3pM9JagAAAAASUVORK5CYIKJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIBgAAAHN6evQAAAIjSURBVHic7ZYxTiNBEEXf2O0AC48lIiQ4CFeAgAAS4ABwAY7BBSCEaFeQYuQT+BROAIkEJA/IXuyxa/Wn7DWylqRXq3Hgskb9+0/9UXe7uqqSEcGQJQbVcQEZV8ESxyH3UXPxMvnJX5YH/kWfGEy/VI6Fu+TAV7f1DDsdZzs78LwFtRHstnzUXLxMfvIf1aC162OM3nRKwXQIxlHLmP2ExTXNsKZzrSPn9AgXv6b7ROuDVSjZktvkwL7/C3LYu4fwzRHmNbjfg1GI01uyBEGYkTrSatf6jgd135VipPGuO+S77a/5+/rAdyWH94ZvIUoPpOHVUnqW7l9b2sMfYXGNR0sfG85d7zunR1ic3sknVv8aLGRs+ErWN5kdRoE1qaSwPY3TzXXnZlgwrUBlO14PhEP7qdQE3Q7cTT/QbQMZDPtwM4S6AqvLH4d2t3hNfwjDG51pnH5s5QdhhZItOaz+sKJI6G6eXzh7ce53VlF9eeZRq7l4mfzkr6g+u/Soj9GPq19S8Ul7nkqFF1Np+2SeSoUXU3GUPlhIedMq4OPFA0MmrMkkg6eJR+zLh3NMsWA2gcmTR3eMPoekR2plJqJkyfuB/L8XI1b9wO2qH2DVD2z41Vj1AyVZheXuBwZwderj3+r5YA1Or3yM0Y+/9gPHD/N6LrxYzx+O5/VceLEfiNIHC4Ff3g989or6XJiwJpbBm3k97306JxMWzPQ99RNpnD6H3/e+KRaOtFboAAAAAElFTkSuQmCCiVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAe0lEQVR4nO3VIRIDAQjAwJD///mqe7aCZoa1IDBM5oGHMImTOIkbeL5/4JnXxutF/mwucRIncXMdWCZxEjfXgWUSJ3FzHVgmcRI314FlEidxcx1YJnESN9eBZRIncXMdWCZxEjfXgWUSJ3FzHVgmcRI314FlEuf2Ab/6AKY/Wj3SX91uAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "kind": "ico",
+     "images": 3,
+     "files": [
+      {
+       "width": 48,
+       "height": 48,
+       "storedAs": "png"
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 48,
+      "height": 48
+     }
+    }
+   },
+   "source": "Pillow ICO writer stores PNG images; Pillow reads 3 sizes"
+  },
+  {
+   "id": "n-all",
+   "kind": "normal",
+   "title": "which=all writes every size",
+   "args": {
+    "input": {
+     "file": {
+      "name": "fav.ico",
+      "base64": "AAABAAMAEBAAAAAAIAAlAQAANgAAACAgAAAAACAAXAIAAFsBAAAwMAAAAAAgALQAAAC3AwAAiVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA7ElEQVR4nMWTwZKCMAyGvzI+21Ic9W3wQPe48EoLB/WozuArEScJHbn3YNrA3/yZJmnaICAUSPhhEoYOJEDqYaqh650dEtQT9J2v0+C8+qn/0LGrWEA0jwCKF/VckzKsfI634dW2QCgtAQt/i8Jlr3sJOpqrqw61XRvXzO8vQrwZ3o1EaF9rHtEmr9b3Vpx5tvxZj89wVZh+eQmh+B7UjGJ9lgp+/2CM3meVPkEc/a+iduXVb9F7kMrPIHz/HvzTQDuveTQ2mbXPvrTPeV6DbflguPgteAnPg3A/fVI8PlxzCY+ja+ZPd+HwNPwGXITW3pM9JagAAAAASUVORK5CYIKJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIBgAAAHN6evQAAAIjSURBVHic7ZYxTiNBEEXf2O0AC48lIiQ4CFeAgAAS4ABwAY7BBSCEaFeQYuQT+BROAIkEJA/IXuyxa/Wn7DWylqRXq3Hgskb9+0/9UXe7uqqSEcGQJQbVcQEZV8ESxyH3UXPxMvnJX5YH/kWfGEy/VI6Fu+TAV7f1DDsdZzs78LwFtRHstnzUXLxMfvIf1aC162OM3nRKwXQIxlHLmP2ExTXNsKZzrSPn9AgXv6b7ROuDVSjZktvkwL7/C3LYu4fwzRHmNbjfg1GI01uyBEGYkTrSatf6jgd135VipPGuO+S77a/5+/rAdyWH94ZvIUoPpOHVUnqW7l9b2sMfYXGNR0sfG85d7zunR1ic3sknVv8aLGRs+ErWN5kdRoE1qaSwPY3TzXXnZlgwrUBlO14PhEP7qdQE3Q7cTT/QbQMZDPtwM4S6AqvLH4d2t3hNfwjDG51pnH5s5QdhhZItOaz+sKJI6G6eXzh7ce53VlF9eeZRq7l4mfzkr6g+u/Soj9GPq19S8Ul7nkqFF1Np+2SeSoUXU3GUPlhIedMq4OPFA0MmrMkkg6eJR+zLh3NMsWA2gcmTR3eMPoekR2plJqJkyfuB/L8XI1b9wO2qH2DVD2z41Vj1AyVZheXuBwZwderj3+r5YA1Or3yM0Y+/9gPHD/N6LrxYzx+O5/VceLEfiNIHC4Ff3g989or6XJiwJpbBm3k97306JxMWzPQ99RNpnD6H3/e+KRaOtFboAAAAAElFTkSuQmCCiVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAe0lEQVR4nO3VIRIDAQjAwJD///mqe7aCZoa1IDBM5oGHMImTOIkbeL5/4JnXxutF/mwucRIncXMdWCZxEjfXgWUSJ3FzHVgmcRI314FlEidxcx1YJnESN9eBZRIncXMdWCZxEjfXgWUSJ3FzHVgmcRI314FlEuf2Ab/6AKY/Wj3SX91uAAAAAElFTkSuQmCC"
+     }
+    },
+    "which": "all"
+   },
+   "expect": {
+    "files": {
+     "count": 3,
+     "type": "image/png"
+    },
+    "data": {
+     "files": [
+      {
+       "width": 16
+      },
+      {
+       "width": 32
+      },
+      {
+       "width": 48
+      }
+     ]
+    }
+   },
+   "source": "3 directory entries"
+  },
+  {
+   "id": "n-bmp-32bit",
+   "kind": "normal",
+   "title": "32-bit BMP entry with alpha: bottom-up rows, doubled height in the header",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.ico",
+      "base64": "AAABAAEABAQAAAEAIAB4AAAAFgAAACgAAAAEAAAACAAAAAEAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/AACA/wAAgP8AAID/AACA/wAAgP8AAID/AACA/wAAgAAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAAAAAAAAAAAAAAAAAAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "width": 4,
+       "height": 4,
+       "storedAs": "bmp"
+      }
+     ]
+    },
+    "files": {
+     "image": {
+      "width": 4,
+      "height": 4
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        255,
+        128
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   },
+   "source": "ICO BMP layout written by hand (BITMAPINFOHEADER height x 2, XOR then AND mask)"
+  },
+  {
+   "id": "n-bmp-24bit-mask",
+   "kind": "normal",
+   "title": "24-bit entry: the AND mask makes the top-left pixel transparent",
+   "args": {
+    "input": {
+     "file": {
+      "name": "m.ico",
+      "base64": "AAABAAEABAQAAAEAGABoAAAAFgAAACgAAAAEAAAACAAAAAEAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAAAAAAAAAAAAAAACAAAAA"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        200,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        0,
+        200,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "AND mask bit 1 = transparent"
+  },
+  {
+   "id": "e-8bit-palette",
+   "kind": "edge",
+   "title": "8-bit palette entry",
+   "args": {
+    "input": {
+     "file": {
+      "name": "p.ico",
+      "base64": "AAABAAEABAQAAAEACABQAAAAFgAAACgAAAAEAAAACAAAAAEACAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAA//8AgAAAAAABAAEAAQABAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAA"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        128,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "palette written by hand"
+  },
+  {
+   "id": "e-cur",
+   "kind": "edge",
+   "title": "a .cur cursor (type 2, hotspot in the planes/bpp fields)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.cur",
+      "base64": "AAACAAEABAQAAAIAAwB4AAAAFgAAACgAAAAEAAAACAAAAAEAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/AACA/wAAgP8AAID/AACA/wAAgP8AAID/AACA/wAAgAAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAAAAAAAAAAAAAAAAAAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "kind": "cur"
+    },
+    "files": {
+     "image": {
+      "width": 4,
+      "height": 4
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "ICO/CUR directory: type 2 = cursor"
+  },
+  {
+   "id": "e-256",
+   "kind": "edge",
+   "title": "a 256 px PNG entry stored with width byte 0 is the largest",
+   "args": {
+    "input": {
+     "file": {
+      "name": "big.ico",
+      "base64": "AAABAAIAAAAAAAEAIABaAwAAJgAAAAQEAAABACAAeAAAAIADAACJUE5HDQoaCgAAAA1JSERSAAABAAAAAQAIBgAAAFxyqGYAAAMhSURBVHic7dSxDcAgAMAwqAT8f3E5gyH2BZky1z7/AJK+1wHAOwYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAYQYAo+sCijQDET0FZyYAAAAASUVORK5CYIIoAAAABAAAAAgAAAABACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAgP8AAID/AACA/wAAgP8AAID/AACA/wAAgP8AAIAAAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAAAAAAAAAAAAAAAAAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 256,
+      "height": 256
+     },
+     "pixels": [
+      {
+       "x": 100,
+       "y": 100,
+       "rgba": [
+        5,
+        6,
+        7,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "ICO directory: 0 means 256"
+  },
+  {
+   "id": "b-entry-past-end",
+   "kind": "breaking",
+   "title": "directory entry pointing past the end of the file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "lie.ico",
+      "base64": "AAABAAEABAQAAAEAGACfhgEAFgAAACgAAAAEAAAACAAAAAEAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAyAAAAAAAAAAAAAAAAACAAAAA"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-png-not-ico",
+   "kind": "breaking",
+   "title": "a PNG named .ico",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.ico",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAECAYAAACtBE5DAAAAJ0lEQVR4nGP8z8DwnwELYGT4jynBJSrHwMjA8B+rDpb//xkasUkAAPX7CL48dDXNAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-images",
+   "kind": "breaking",
+   "title": "an ICO header with no images",
+   "args": {
+    "input": {
+     "file": {
+      "name": "z.ico",
+      "base64": "AAABAAAA"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

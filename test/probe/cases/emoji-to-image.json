@@ -1,0 +1,196 @@
+{
+ "tool": "emoji-to-image",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Code points from the Unicode emoji data files; PNG drawing depends on the machine's emoji font.",
+ "cases": [
+  {
+   "id": "n-svg",
+   "kind": "normal",
+   "title": "SVG with the emoji and a favicon link",
+   "args": {
+    "emoji": "🎉"
+   },
+   "expect": {
+    "data": {
+     "codepoints": "U+1F389",
+     "name": "emoji.svg"
+    },
+    "contains": [
+     "<link rel=\"icon\" href=\"data:image/svg+xml,"
+    ],
+    "files": {
+     "count": 1,
+     "type": "image/svg+xml",
+     "contains": [
+      "🎉",
+      "width=\"128\""
+     ]
+    }
+   },
+   "source": "U+1F389 PARTY POPPER"
+  },
+  {
+   "id": "n-skin-tone",
+   "kind": "normal",
+   "title": "thumbs up with a skin tone is one emoji",
+   "args": {
+    "emoji": "👍🏽"
+   },
+   "expect": {
+    "data": {
+     "codepoints": "U+1F44D U+1F3FD"
+    }
+   },
+   "source": "Unicode: U+1F44D + U+1F3FD modifier"
+  },
+  {
+   "id": "n-circle-background",
+   "kind": "normal",
+   "title": "a circle background in the SVG",
+   "args": {
+    "emoji": "🙂",
+    "background": "#ffd54f",
+    "shape": "circle"
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "<circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"#ffd54f\"/>"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-png",
+   "kind": "normal",
+   "title": "PNG at 64 px",
+   "args": {
+    "emoji": "🙂",
+    "format": "png",
+    "size": 64
+   },
+   "expect": {
+    "data": {
+     "width": 64,
+     "height": 64
+    },
+    "files": {
+     "type": "image/png",
+     "image": {
+      "width": 64,
+      "height": 64
+     }
+    }
+   }
+  },
+  {
+   "id": "e-zwj-family",
+   "kind": "edge",
+   "title": "a ZWJ family sequence is one grapheme",
+   "args": {
+    "emoji": "👨‍👩‍👧"
+   },
+   "expect": {
+    "data": {
+     "codepoints": "U+1F468 U+200D U+1F469 U+200D U+1F467"
+    }
+   }
+  },
+  {
+   "id": "e-flag",
+   "kind": "edge",
+   "title": "flag of Japan (two regional indicators)",
+   "args": {
+    "emoji": "🇯🇵"
+   },
+   "expect": {
+    "data": {
+     "codepoints": "U+1F1EF U+1F1F5"
+    }
+   }
+  },
+  {
+   "id": "e-keycap",
+   "kind": "edge",
+   "title": "keycap one",
+   "args": {
+    "emoji": "1️⃣"
+   },
+   "expect": {
+    "data": {
+     "codepoints": "U+0031 U+FE0F U+20E3"
+    }
+   }
+  },
+  {
+   "id": "e-png-square-bg",
+   "kind": "edge",
+   "title": "PNG with a square background colour: the corner is that colour",
+   "args": {
+    "emoji": "🙂",
+    "format": "png",
+    "size": 32,
+    "background": "#00ff00"
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-letter",
+   "kind": "breaking",
+   "title": "a letter is not an emoji",
+   "args": {
+    "emoji": "A"
+   },
+   "expect": {
+    "error": "is not an emoji"
+   }
+  },
+  {
+   "id": "b-two",
+   "kind": "breaking",
+   "title": "two emoji",
+   "args": {
+    "emoji": "🎉🎉"
+   },
+   "expect": {
+    "error": "exactly one emoji"
+   }
+  },
+  {
+   "id": "b-size-15",
+   "kind": "breaking",
+   "title": "size 15",
+   "args": {
+    "emoji": "🎉",
+    "size": 15
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-svg-injection",
+   "kind": "breaking",
+   "title": "a background trying to break out of the attribute",
+   "args": {
+    "emoji": "🎉",
+    "background": "\"/><script>alert(1)</script>"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

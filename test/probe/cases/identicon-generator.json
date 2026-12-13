@@ -1,0 +1,193 @@
+{
+ "tool": "identicon-generator",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected colours and patterns from an independent Python implementation of the scheme in the code comments (SHA-256 bytes 0-3 for the colour, bits from 32 on for the cells); symmetry follows.",
+ "cases": [
+  {
+   "id": "n-0",
+   "kind": "normal",
+   "title": "\"ada\" on a 5 x 5 grid",
+   "args": {
+    "input": "ada",
+    "grid": 5
+   },
+   "expect": {
+    "data": {
+     "colour": "hsl(206, 52%, 53%)",
+     "pattern": [
+      "..#..",
+      "#.#.#",
+      "..#..",
+      ".###.",
+      "....."
+     ],
+     "filled": 8
+    }
+   },
+   "source": "Python hashlib.sha256: hue from bytes 0-1 mod 360, saturation 45 + byte 2 mod 30, lightness 40 + byte 3 mod 20, cells from bits 32 on, column by column, mirrored"
+  },
+  {
+   "id": "n-1",
+   "kind": "normal",
+   "title": "\"Ada\" on a 5 x 5 grid",
+   "args": {
+    "input": "Ada",
+    "grid": 5
+   },
+   "expect": {
+    "data": {
+     "colour": "hsl(93, 54%, 51%)",
+     "pattern": [
+      ".###.",
+      ".#.#.",
+      "#####",
+      "..#..",
+      "#####"
+     ],
+     "filled": 16
+    }
+   },
+   "source": "Python hashlib.sha256: hue from bytes 0-1 mod 360, saturation 45 + byte 2 mod 30, lightness 40 + byte 3 mod 20, cells from bits 32 on, column by column, mirrored"
+  },
+  {
+   "id": "n-2",
+   "kind": "normal",
+   "title": "\"alice@example.com\" on a 8 x 8 grid",
+   "args": {
+    "input": "alice@example.com",
+    "grid": 8
+   },
+   "expect": {
+    "data": {
+     "colour": "hsl(261, 47%, 45%)",
+     "pattern": [
+      "#..##..#",
+      "#......#",
+      "#..##..#",
+      "#.####.#",
+      "##.##.##",
+      "##.##.##",
+      ".######.",
+      "...##..."
+     ],
+     "filled": 36
+    }
+   },
+   "source": "Python hashlib.sha256: hue from bytes 0-1 mod 360, saturation 45 + byte 2 mod 30, lightness 40 + byte 3 mod 20, cells from bits 32 on, column by column, mirrored"
+  },
+  {
+   "id": "e-grid-4",
+   "kind": "edge",
+   "title": "even grid 4: every row is a mirror",
+   "args": {
+    "input": "x",
+    "grid": 4
+   },
+   "expect": {
+    "data": {
+     "pattern": [
+      "#..#",
+      ".##.",
+      "####",
+      "####"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode text hashed as UTF-8",
+   "args": {
+    "input": "名前",
+    "grid": 5
+   },
+   "expect": {
+    "data": {
+     "colour": "hsl(50, 53%, 46%)",
+     "pattern": [
+      ".....",
+      "#...#",
+      ".###.",
+      ".....",
+      ".###."
+     ]
+    }
+   },
+   "source": "hashlib.sha256 of the UTF-8 bytes"
+  },
+  {
+   "id": "e-transparent",
+   "kind": "edge",
+   "title": "transparent background: no background rect",
+   "args": {
+    "input": "ada",
+    "background": "transparent"
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "<g fill="
+     ]
+    },
+    "matches": "^<svg[^>]*><g "
+   }
+  },
+  {
+   "id": "e-size",
+   "kind": "edge",
+   "title": "size 16",
+   "args": {
+    "input": "ada",
+    "size": 16
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "width=\"16\" height=\"16\""
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty text",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-grid-3",
+   "kind": "breaking",
+   "title": "grid 3",
+   "args": {
+    "input": "a",
+    "grid": 3
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-grid-9",
+   "kind": "breaking",
+   "title": "grid 9",
+   "args": {
+    "input": "a",
+    "grid": 9
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-named-colour",
+   "kind": "breaking",
+   "title": "background \"red\" (hex only)",
+   "args": {
+    "input": "a",
+    "background": "red"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
