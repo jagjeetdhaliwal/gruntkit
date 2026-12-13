@@ -24,9 +24,9 @@ export function userRegExp(source: string, flags: string, what: string): RegExp 
     regex.test('');
     regex.lastIndex = 0;
   } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
     const reason = reasonOf(error);
-    if (/too large/i.test(reason)) {
+    // V8 says "too large" in a SyntaxError; Firefox throws InternalError ("too much recursion") or runs out of memory.
+    if (!(error instanceof SyntaxError) || /too large/i.test(reason)) {
       throw new ToolError(`${what} is too long to search for: the regular-expression engine cannot compile a pattern this large; shorten it or split it into several smaller ones`);
     }
     throw new ToolError(`${what} is not a valid regular expression: ${reason}`);

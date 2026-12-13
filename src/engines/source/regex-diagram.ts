@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { userRegExp } from '../patterns.ts';
 
 // A railroad diagram of a JavaScript regular expression, as SVG, with the
 // same structure written out as an indented outline. The pattern is parsed
@@ -37,11 +38,7 @@ function countGroups(source: string): number {
 }
 
 export function parseRegex(source: string, flags: string): Node {
-  try {
-    new RegExp(source, flags);
-  } catch (error) {
-    throw new ToolError(`Invalid regular expression: ${(error as Error).message.replace(/^Invalid regular expression: /, '')}`);
-  }
+  userRegExp(source, flags, 'The pattern');
   let pos = 0;
   let groups = 0;
   // Without the u flag, \N is a back reference only when the pattern has N groups; otherwise it is a

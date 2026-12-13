@@ -76,7 +76,7 @@
    "kind": "breaking",
    "title": "unterminated group",
    "args": { "pattern": "(a" },
-   "expect": { "error": "Unterminated group" }
+   "expect": { "error": "The pattern is not a valid regular expression" }
   },
   {
    "id": "b-quantifier-order",
@@ -90,7 +90,7 @@
    "kind": "breaking",
    "title": "repeated flag",
    "args": { "pattern": "x", "flags": "gg" },
-   "expect": { "error": "Invalid flags" }
+   "expect": { "error": "The pattern is not a valid regular expression" }
   },
   {
    "id": "b-huge",
