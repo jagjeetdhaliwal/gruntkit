@@ -172,7 +172,9 @@
      "times": 100000
     }
    },
-   "outcome": "either"
+   "outcome": "either",
+   "timeoutMs": 60000,
+   "source": "On the web page this takes about 25 s in Chrome (laying out 400,000 dashes); the other layers answer at once."
   }
  ]
 }

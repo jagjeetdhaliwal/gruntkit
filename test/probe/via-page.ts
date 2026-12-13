@@ -48,7 +48,11 @@ async function fill(page: Page, tool: Tool, args: Record<string, unknown>): Prom
       if (value !== null && typeof value === 'object') throw new NotOnPage(`"${key}" would need a JSON value`);
       const text = String(value);
       if (LONE_SURROGATE.test(text)) throw new NotOnPage('a form field cannot hold a lone UTF-16 surrogate');
-      if (param.type === 'number' && text !== '' && !Number.isFinite(Number(text))) throw new NotOnPage(`"${key}" is a number box; it does not take ${JSON.stringify(text.slice(0, 40))}`);
+      // The HTML standard normalises what a form field holds: a text box turns CR LF and CR into LF, and a one-line
+      // field drops line breaks altogether, so such text reaches the tool changed whatever the page does.
+      if (param.type === 'text' && text.includes('\r')) throw new NotOnPage('a text box turns CR LF into LF (HTML standard), so a carriage return cannot be typed');
+      if (param.type !== 'text' && param.type !== 'number' && /[\r\n]/.test(text)) throw new NotOnPage(`"${key}" is a one-line field; it cannot hold a line break`);
+      if (param.type === 'number' && text !== '' && !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text.trim())) throw new NotOnPage(`"${key}" is a number box; it does not take ${JSON.stringify(text.slice(0, 40))}`);
       // Setting the value directly: typing 100,000 characters one by one would take minutes.
       await control.evaluate((element, next) => { (element as HTMLInputElement).value = next; element.dispatchEvent(new Event('input', { bubbles: true })); }, text);
     }
@@ -80,7 +84,9 @@ async function submit(page: Page, limit: number): Promise<PageReply | 'hang'> {
   await page.waitForTimeout(250); // A live page may still be finishing a newer run.
   return page.evaluate(async () => {
     const state = document.querySelector<HTMLElement>('.pane-head.bar')!.dataset.state as 'ok' | 'error';
-    const text = document.querySelector('pre.output-text')?.textContent ?? '';
+    // The page shows a very long result cut short; the element keeps the whole text as fullText.
+    const output = document.querySelector<HTMLElement & { fullText?: string }>('pre.output-text');
+    const text = output?.fullText ?? output?.textContent ?? '';
     const files = await Promise.all(Array.from(document.querySelectorAll<HTMLAnchorElement>('ul.downloads a[download]')).map(async (link) => {
       const blob = await (await fetch(link.href)).blob();
       const bytes = new Uint8Array(await blob.arrayBuffer());
