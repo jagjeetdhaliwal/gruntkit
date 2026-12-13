@@ -1,0 +1,124 @@
+{
+ "tool": "svg-path-editor",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Absolute/relative conversion and bounding boxes worked out by hand from SVG 2 section 9.3 (path data); arc results checked with a Python implementation of the SVG 2 endpoint-to-centre arc conversion (B.2.4), sampling the arc and comparing with the transformed original (.probe-scratch/arc.py). Open: (1) a flip of a rotated elliptical arc keeps the rotation angle (A20 40 30 ... under scale -1,1 must become rotation -30; the tool's arc is off by up to 0.74 units) (n-flip-rotated-arc); (2) a non-uniform scale of a rotated ellipse just multiplies rx by sx and ry by sy, which is wrong unless the rotation is 0 or 90; scale 2,1 even changes the arc's height, 0.927 -> 1.27, though only x was scaled (e-nonuniform-rotated-arc; correct is A57.72 27.72 -27.091); (3) numbers in exponent form (1e2, 1E2, 1e-1), which the SVG path grammar allows, are refused with 'L needs 2 numbers' (e-exponent); (4) fuzz F0203: a huge fit prints Infinity (still open, a real bug).",
+ "cases": [
+  {
+   "id": "n-to-relative",
+   "kind": "normal",
+   "title": "absolute to relative, first M stays absolute",
+   "args": { "input": "M10 10 L20 20 h5 v5 z", "to": "relative" },
+   "expect": { "contains": ["M10 10 l10 10 h5 v5 z"], "data": { "d": "M10 10 l10 10 h5 v5 z", "bbox": { "x": 10, "y": 10, "width": 15, "height": 15 }, "viewBox": "10 10 15 15", "commands": 5 } },
+   "source": "SVG 2 section 9.3.3: a relative moveto at the start is treated as absolute"
+  },
+  {
+   "id": "n-to-absolute-subpath",
+   "kind": "normal",
+   "title": "relative to absolute across a closed subpath",
+   "args": { "input": "m10 10 l10 10 h5 v5 z m5 5 l1 1", "to": "absolute" },
+   "expect": { "data": { "d": "M10 10 L20 20 H25 V25 Z M15 15 L16 16" } },
+   "source": "SVG 2 section 9.3.4: after z the current point is the subpath's start (10,10), so m5 5 goes to 15,15"
+  },
+  {
+   "id": "n-curves-relative",
+   "kind": "normal",
+   "title": "C, S, Q, T and A to relative, with the curve bounding box",
+   "args": { "input": "M0 0 C10 0 10 10 0 10 S-10 20 0 20 Q5 25 10 20 T20 20 A5 5 0 0 1 30 20", "to": "relative" },
+   "expect": { "data": { "d": "M0 0 c10 0 10 10 0 10 s-10 10 0 10 q5 5 10 0 t10 0 a5 5 0 0 1 10 0", "bbox": { "x": -7.5, "y": 0, "width": 37.5, "height": 22.5 } } },
+   "source": "by hand: the C bulges to x 7.5 and the reflected S to x -7.5 at t=0.5; Q peaks at y 22.5; the arc rises to y 15"
+  },
+  {
+   "id": "n-flip-translate",
+   "kind": "normal",
+   "title": "flip vertically then move down",
+   "args": { "input": "M0 0 L10 0 L10 10", "scale": "1,-1", "translate": "0,10" },
+   "expect": { "matches": "^M0 10 L10 10 L?10 0\\n" },
+   "source": "(x, -y + 10) for each point"
+  },
+  {
+   "id": "n-flip-rotated-arc",
+   "kind": "normal",
+   "title": "mirror a rotated elliptical arc",
+   "args": { "input": "M0 0 A20 40 30 0 1 10 0", "scale": "-1,1" },
+   "expect": { "matches": "^M0 0 A20 40 (-30|330) 0 0 -10 0\\n" },
+   "source": "a mirror negates the ellipse's rotation and flips the sweep; Python arc sampling: rotation -30 matches the mirrored arc to 2e-14, rotation 30 is off by 0.74"
+  },
+  {
+   "id": "n-precision",
+   "kind": "normal",
+   "title": "a whole <path> element rounded to 2 places",
+   "args": { "input": "<path d=\"M1.23456 2.34567L3 4\" fill=\"red\"/>", "precision": 2 },
+   "expect": { "data": { "d": "M1.23 2.35 L3 4" } },
+   "source": "rounding half up"
+  },
+  {
+   "id": "e-compact-numbers",
+   "kind": "edge",
+   "title": "numbers run together without separators",
+   "args": { "input": "M0,0L.5.5-1-1" },
+   "expect": { "matches": "^M0 0 L0\\.5 0\\.5 L?-1 -1\\n" },
+   "source": "SVG 2 path grammar: '.5.5-1-1' is 0.5, 0.5, -1, -1"
+  },
+  {
+   "id": "e-compact-arc-flags",
+   "kind": "edge",
+   "title": "arc flags written together",
+   "args": { "input": "M0 0 a5 5 0 1010 0" },
+   "expect": { "data": { "d": "M0 0 A5 5 0 1 0 10 0" } },
+   "source": "SVG 2 path grammar: flags are single characters, so '1010' is 1, 0, 10"
+  },
+  {
+   "id": "e-exponent",
+   "kind": "edge",
+   "title": "numbers in exponent form",
+   "args": { "input": "M0 0 L1e2 1E-1" },
+   "expect": { "matches": "^M0 0 L100 0\\.1\\n" },
+   "source": "SVG 2 path grammar: number ::= ... exponent?"
+  },
+  {
+   "id": "e-small-radii-bbox",
+   "kind": "edge",
+   "title": "arc radii too small are scaled up",
+   "args": { "input": "M0 0 A1 1 0 0 1 10 0" },
+   "expect": { "data": { "bbox": { "x": 0, "y": -5, "width": 10, "height": 5 } } },
+   "source": "SVG 2 B.2.5: radii are scaled up to reach the end point, giving a half circle of radius 5"
+  },
+  {
+   "id": "e-nonuniform-rotated-arc",
+   "kind": "edge",
+   "title": "stretch a rotated elliptical arc sideways",
+   "args": { "input": "M0 0 A20 40 30 0 1 10 0", "scale": "2,1" },
+   "expect": { "data": { "bbox": { "x": 0, "y": -0.927, "width": 20, "height": 0.927 } } },
+   "source": "scaling x alone cannot change the height; Python arc sampling of the stretched arc: bbox 0, -0.927, 20, 0.927"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no path",
+   "args": { "input": "" },
+   "expect": { "error": "No path commands" }
+  },
+  {
+   "id": "b-no-moveto",
+   "kind": "breaking",
+   "title": "starts with a line",
+   "args": { "input": "L10 10" },
+   "expect": { "error": "move command" }
+  },
+  {
+   "id": "b-odd-args",
+   "kind": "breaking",
+   "title": "an L missing its y",
+   "args": { "input": "M0 0 L10" },
+   "expect": { "error": "L needs 2 numbers" }
+  },
+  {
+   "id": "b-zero-scale",
+   "kind": "breaking",
+   "title": "scale 0",
+   "args": { "input": "M0 0 L10 10", "scale": "0" },
+   "expect": { "error": "scale" }
+  }
+ ]
+}

@@ -1,0 +1,251 @@
+{
+ "tool": "font-face-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Test fonts built with Python fontTools 4 FontBuilder (.probe-scratch/mkfont.py) so family, weight, style, format and fvar range are known independently; checked against CSS Fonts 4 @font-face and the preload spec (as=font needs crossorigin). The family override and the path are validated. Open: the family name read from the font file is written into the CSS string unescaped, so a font named Bad\"Name\\</style><script> gives font-family: \"Bad\"Name\\</style><script>\"; - the string ends early and, pasted into a <style> element as the usage suggests, the markup closes it (e-font-name-escaped; security: a font file from elsewhere can inject markup).",
+ "cases": [
+  {
+   "id": "n-woff-and-ttf",
+   "kind": "normal",
+   "title": "a WOFF and a TTF of a light italic face share one rule, WOFF first",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "OpenTest-LightItalic.ttf",
+       "base64": "AAEAAAAKAIAAAwAgT1MvMkDUQXoAAAEoAAAAYGNtYXAADACUAAABkAAAADRnbHlmCHsoEQAAAcwAAAAWaGVhZC+Tj8IAAACsAAAANmhoZWEFFgEuAAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQALAAAAAAHEAAAABm1heHAABAAFAAABCAAAACBuYW1looMLQgAAAeQAAAB1cG9zdAAoAAAAAAJcAAAAJgABAAAAAQAAYDKQDF8PPPUAAwPoAAAAAOdDphMAAAAA50OmEwAAAAAB9AK8AAIAAwACAAAAAAAAAAEAAAMg/zgAAAH0AAAAAAH0AAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAMAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0ASwABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwABAEEAQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAQf//AAAAQf///8AAAQAAAAAAAAAAAAsAAAABAAAAAAH0ArwAAgAAMSEDAfT6ArwAAAAAAAQANgABAAAAAAABAAkAAAABAAAAAAACAAwACQADAAEECQABABIAFQADAAEECQACABgAJ09wZW4gVGVzdExpZ2h0IEl0YWxpYwBPAHAAZQBuACAAVABlAHMAdABMAGkAZwBoAHQAIABJAHQAYQBsAGkAYwAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAkAAA="
+      }
+     },
+     {
+      "file": {
+       "name": "OpenTest-LightItalic.woff",
+       "base64": "d09GRgABAAAAAAJMAAoAAAAAAoQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABYAAAACMAAABgQNRBemNtYXAAAAGMAAAAKQAAADQADACUZ2x5ZgAAAcAAAAAWAAAAFgh7KBFoZWFkAAAA9AAAADYAAAA2L5OPwmhoZWEAAAEsAAAAHAAAACQFFgEuaG10eAAAAYQAAAAGAAAABgH0AABsb2NhAAABuAAAAAYAAAAGAAsAAG1heHAAAAFIAAAAFgAAACAABAAFbmFtZQAAAdgAAABhAAAAdaKDC0Jwb3N0AAACPAAAAA8AAAAmACgAAAABAAAAAQAAYDKQDF8PPPUAAwPoAAAAAOdDphMAAAAA50OmEwAAAAAB9AK8AAIAAwACAAAAAAAAeJxjYGRgYFb4b8HAwPiFgQFMMjKgAkYAUvEDSHicY2BkYGBgYmBmANEgFhoAAAD5AAoAAHicY2Bm/MKow8DKwMJAGDAic+yBACjiCIS4gAIDAwChdgLPAAH0AAAAAAAAeJxjYGBgYmBgYAZiESDJCKZZGBSANAsQgviO//9DyP8HwHwGAFKXBp0AAAAAAAAAAAsAAAABAAAAAAH0ArwAAgAAMSEDAfT6ArwAAHicLYhNCoAgFAZHayO0CoKW7rpBdxCENl0gREyQCPL+9IxmMd8P0LOiaCjM54ZmkNWheiPPyPR3zcyy3fGye3yqz+ms1tWj5MDGTeTCsks+VDyZxCnN4sQHRZ7wAofCEGkAAAB4nGNgYsAPQPIqAACeACkA"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "@font-face {\n  font-family: \"Open Test\";\n  src: url(\"/fonts/OpenTest-LightItalic.woff\") format(\"woff\"),\n       url(\"/fonts/OpenTest-LightItalic.ttf\") format(\"truetype\");\n  font-weight: 300;\n  font-style: italic;\n  font-display: swap;\n}",
+     "<link rel=\"preload\" href=\"/fonts/OpenTest-LightItalic.woff\" as=\"font\" type=\"font/woff\" crossorigin>"
+    ],
+    "data": {
+     "faces": [
+      {
+       "family": "Open Test",
+       "weight": "300",
+       "style": "italic",
+       "files": [
+        "OpenTest-LightItalic.woff",
+        "OpenTest-LightItalic.ttf"
+       ]
+      }
+     ]
+    }
+   },
+   "source": "fonts built with Python fontTools FontBuilder: name ID 1 \"Open Test\", OS/2 usWeightClass 300, fsSelection italic; CSS Fonts 4 @font-face src order (smaller formats first)"
+  },
+  {
+   "id": "n-cff-otf",
+   "kind": "normal",
+   "title": "a CFF OpenType font, CDN path, no preload",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "CffSans-Bold.otf",
+       "base64": "T1RUTwAJAIAAAwAQQ0ZGIHv1Ku8AAAIQAAAAWE9TLzJCZEG5AAABAAAAAGBjbWFwAAwAlAAAAbwAAAA0aGVhZC+Rj8IAAACcAAAANmhoZWEFFgEuAAAA1AAAACRobXR4AfQAAAAAAmgAAAAGbWF4cAACUAAAAAD4AAAABm5hbWVDkuOQAAABYAAAAFpwb3N0AAMAAAAAAfAAAAAgAAEAAAABAAB1qX1jXw889QADA+gAAAAA50OmEwAAAADnQ6YTAAAAAAH0ArwAAAADAAIAAAAAAAAAAQAAAyD/OAAAAfQAAAAAAfQAAQAAAAAAAAAAAAAAAAAAAAEAAFAAAAIAAAADAfQCvAAFAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAA/Pz8/AEAAQQBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAQANgABAAAAAAABAAgAAAABAAAAAAACAAQACAADAAEECQABABAADAADAAEECQACAAgAHENmZiBTYW5zQm9sZABDAGYAZgAgAFMAYQBuAHMAQgBvAGwAZAAAAAAAAgAAAAMAAAAUAAMAAQAAABQABAAgAAAABAAEAAEAAABB//8AAABB////wAABAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAEAQABAQENQ2ZmU2Fucy1Cb2xkAAEBARL4GwKLi/iI+VAFyg+L4xLNEQABAQEOQ2ZmIFNhbnMgQm9sZAAAAAAiAAIBAQQR+IgO+IiLFviIBvuO+VAFDgH0AAAAAAAA"
+      }
+     }
+    ],
+    "path": "https://cdn.example.com/f",
+    "display": "optional",
+    "preload": false
+   },
+   "expect": {
+    "contains": [
+     "font-family: \"Cff Sans\";\n  src: url(\"https://cdn.example.com/f/CffSans-Bold.otf\") format(\"opentype\");\n  font-weight: 700;",
+     "font-display: optional;"
+    ],
+    "data": {
+     "preload": []
+    }
+   },
+   "source": "fontTools: OTTO/CFF font, usWeightClass 700; CSS Fonts 4 format(\"opentype\")"
+  },
+  {
+   "id": "n-variable",
+   "kind": "normal",
+   "title": "a variable font gets a weight range",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "Vary.ttf",
+       "base64": "AAEAAAALAIAAAwAwT1MvMkE4QbkAAAE4AAAAYGNtYXAADACUAAABoAAAADRmdmFyfPFpkgAAAqAAAAAkZ2x5Zgh7KBEAAAHcAAAAFmhlYWQvkY/CAAAAvAAAADZoaGVhBRYBLgAAAPQAAAAkaG10eAH0AAAAAAGYAAAABmxvY2EACwAAAAAB1AAAAAZtYXhwAAQABQAAARgAAAAgbmFtZVVpN/AAAAH0AAAAgXBvc3QAKAAAAAACeAAAACYAAQAAAAEAAJlH/hBfDzz1AAMD6AAAAADnQ6YTAAAAAOdDphMAAAAAAfQCvAAAAAMAAgAAAAAAAAABAAADIP84AAAB9AAAAAAB9AABAAAAAAAAAAAAAAAAAAAAAQABAAAAAgADAAEAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAMB9AGQAAUABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAD8/Pz8AQABBAEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAfQAAAAAAAAAAAACAAAAAwAAABQAAwABAAAAFAAEACAAAAAEAAQAAQAAAEH//wAAAEH////AAAEAAAAAAAAAAAALAAAAAQAAAAAB9AK8AAIAADEhAwH0+gK8AAAAAAAGAE4AAQAAAAAAAQAEAAAAAQAAAAAAAgAHAAQAAQAAAAABAAAGAAsAAwABBAkAAQAIABEAAwABBAkAAgAOABkAAwABBAkBAAAMACdWYXJ5UmVndWxhcldlaWdodABWAGEAcgB5AFIAZQBnAHUAbABhAHIAVwBlAGkAZwBoAHQAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAJAAAAAEAAAAQAAIAAQAUAAAACHdnaHQAZAAAAZAAAAOEAAAAAAEA"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "font-weight: 100 900;"
+    ],
+    "data": {
+     "faces": [
+      {
+       "family": "Vary",
+       "weight": "100 900"
+      }
+     ]
+    }
+   },
+   "source": "fontTools fvar wght axis 100..900; CSS Fonts 4 font-weight range in @font-face"
+  },
+  {
+   "id": "n-family-override-embed",
+   "kind": "normal",
+   "title": "family override and embedding",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "OpenTest-LightItalic.woff",
+       "base64": "d09GRgABAAAAAAJMAAoAAAAAAoQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABYAAAACMAAABgQNRBemNtYXAAAAGMAAAAKQAAADQADACUZ2x5ZgAAAcAAAAAWAAAAFgh7KBFoZWFkAAAA9AAAADYAAAA2L5OPwmhoZWEAAAEsAAAAHAAAACQFFgEuaG10eAAAAYQAAAAGAAAABgH0AABsb2NhAAABuAAAAAYAAAAGAAsAAG1heHAAAAFIAAAAFgAAACAABAAFbmFtZQAAAdgAAABhAAAAdaKDC0Jwb3N0AAACPAAAAA8AAAAmACgAAAABAAAAAQAAYDKQDF8PPPUAAwPoAAAAAOdDphMAAAAA50OmEwAAAAAB9AK8AAIAAwACAAAAAAAAeJxjYGRgYFb4b8HAwPiFgQFMMjKgAkYAUvEDSHicY2BkYGBgYmBmANEgFhoAAAD5AAoAAHicY2Bm/MKow8DKwMJAGDAic+yBACjiCIS4gAIDAwChdgLPAAH0AAAAAAAAeJxjYGBgYmBgYAZiESDJCKZZGBSANAsQgviO//9DyP8HwHwGAFKXBp0AAAAAAAAAAAsAAAABAAAAAAH0ArwAAgAAMSEDAfT6ArwAAHicLYhNCoAgFAZHayO0CoKW7rpBdxCENl0gREyQCPL+9IxmMd8P0LOiaCjM54ZmkNWheiPPyPR3zcyy3fGye3yqz+ms1tWj5MDGTeTCsks+VDyZxCnN4sQHRZ7wAofCEGkAAAB4nGNgYsAPQPIqAACeACkA"
+      }
+     }
+    ],
+    "family": "Brand",
+    "embed": true
+   },
+   "expect": {
+    "matches": "font-family: \"Brand\";\\n  src: url\\(\"data:font/woff;base64,d09GRg"
+   },
+   "source": "RFC 2397; WOFF files start with wOFF = d09GRg in Base64"
+  },
+  {
+   "id": "e-file-name-space",
+   "kind": "edge",
+   "title": "a file name with a space",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "Open Test.ttf",
+       "base64": "AAEAAAAKAIAAAwAgT1MvMkDUQXoAAAEoAAAAYGNtYXAADACUAAABkAAAADRnbHlmCHsoEQAAAcwAAAAWaGVhZC+Tj8IAAACsAAAANmhoZWEFFgEuAAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQALAAAAAAHEAAAABm1heHAABAAFAAABCAAAACBuYW1looMLQgAAAeQAAAB1cG9zdAAoAAAAAAJcAAAAJgABAAAAAQAAYDKQDF8PPPUAAwPoAAAAAOdDphMAAAAA50OmEwAAAAAB9AK8AAIAAwACAAAAAAAAAAEAAAMg/zgAAAH0AAAAAAH0AAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAMAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0ASwABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwABAEEAQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAQf//AAAAQf///8AAAQAAAAAAAAAAAAsAAAABAAAAAAH0ArwAAgAAMSEDAfT6ArwAAAAAAAQANgABAAAAAAABAAkAAAABAAAAAAACAAwACQADAAEECQABABIAFQADAAEECQACABgAJ09wZW4gVGVzdExpZ2h0IEl0YWxpYwBPAHAAZQBuACAAVABlAHMAdABMAGkAZwBoAHQAIABJAHQAYQBsAGkAYwAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAkAAA="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "matches": "url\\(\"/fonts/Open(%20| )Test\\.ttf\"\\)"
+   },
+   "source": "CSS Values 4: a quoted url() may hold spaces"
+  },
+  {
+   "id": "e-font-name-escaped",
+   "kind": "edge",
+   "title": "a family name read from the font with a quote and markup is escaped",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "bad.ttf",
+       "base64": "AAEAAAAKAIAAAwAgT1MvMkE4QbkAAAEoAAAAYGNtYXAADACUAAABkAAAADRnbHlmCHsoEQAAAcwAAAAWaGVhZC+Rj8IAAACsAAAANmhoZWEFFgEuAAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQALAAAAAAHEAAAABm1heHAABAAFAAABCAAAACBuYW1lHsPUMAAAAeQAAACWcG9zdAAoAAAAAAJ8AAAAJgABAAAAAQAAZuz9cV8PPPUAAwPoAAAAAOdDphMAAAAA50OmEwAAAAAB9AK8AAAAAwACAAAAAAAAAAEAAAMg/zgAAAH0AAAAAAH0AAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAMAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwBAAEEAQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAQf//AAAAQf///8AAAQAAAAAAAAAAAAsAAAABAAAAAAH0ArwAAgAAMSEDAfT6ArwAAAAAAAQANgABAAAAAAABABkAAAABAAAAAAACAAcAGQADAAEECQABADIAIAADAAEECQACAA4AUkJhZCJOYW1lXDwvc3R5bGU+PHNjcmlwdD5SZWd1bGFyAEIAYQBkACIATgBhAG0AZQBcADwALwBzAHQAeQBsAGUAPgA8AHMAYwByAGkAcAB0AD4AUgBlAGcAdQBsAGEAcgAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAACQAAA=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "matches": "font-family: \"Bad\\\\\"Name\\\\\\\\(\\\\3c |<)/style(\\\\3e |>)"
+   },
+   "source": "CSS Syntax 3 string escaping: \" and \\ must be escaped in a quoted string; and </style> should not appear raw where the CSS will be pasted into a <style> element (HTML spec, raw text elements)"
+  },
+  {
+   "id": "b-family-injection",
+   "kind": "breaking",
+   "title": "a family override that tries to close the rule",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.ttf",
+       "base64": "AAEAAAAKAIAAAwAgT1MvMkDUQXoAAAEoAAAAYGNtYXAADACUAAABkAAAADRnbHlmCHsoEQAAAcwAAAAWaGVhZC+Tj8IAAACsAAAANmhoZWEFFgEuAAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQALAAAAAAHEAAAABm1heHAABAAFAAABCAAAACBuYW1looMLQgAAAeQAAAB1cG9zdAAoAAAAAAJcAAAAJgABAAAAAQAAYDKQDF8PPPUAAwPoAAAAAOdDphMAAAAA50OmEwAAAAAB9AK8AAIAAwACAAAAAAAAAAEAAAMg/zgAAAH0AAAAAAH0AAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAMAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0ASwABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwABAEEAQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAQf//AAAAQf///8AAAQAAAAAAAAAAAAsAAAABAAAAAAH0ArwAAgAAMSEDAfT6ArwAAAAAAAQANgABAAAAAAABAAkAAAABAAAAAAACAAwACQADAAEECQABABIAFQADAAEECQACABgAJ09wZW4gVGVzdExpZ2h0IEl0YWxpYwBPAHAAZQBuACAAVABlAHMAdABMAGkAZwBoAHQAIABJAHQAYQBsAGkAYwAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAkAAA="
+      }
+     }
+    ],
+    "family": "Brand\"; } body {x:y"
+   },
+   "expect": {
+    "error": "family must not contain"
+   }
+  },
+  {
+   "id": "b-path-quote",
+   "kind": "breaking",
+   "title": "a path with a quote",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.ttf",
+       "base64": "AAEAAAAKAIAAAwAgT1MvMkDUQXoAAAEoAAAAYGNtYXAADACUAAABkAAAADRnbHlmCHsoEQAAAcwAAAAWaGVhZC+Tj8IAAACsAAAANmhoZWEFFgEuAAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQALAAAAAAHEAAAABm1heHAABAAFAAABCAAAACBuYW1looMLQgAAAeQAAAB1cG9zdAAoAAAAAAJcAAAAJgABAAAAAQAAYDKQDF8PPPUAAwPoAAAAAOdDphMAAAAA50OmEwAAAAAB9AK8AAIAAwACAAAAAAAAAAEAAAMg/zgAAAH0AAAAAAH0AAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAMAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0ASwABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwABAEEAQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAQf//AAAAQf///8AAAQAAAAAAAAAAAAsAAAABAAAAAAH0ArwAAgAAMSEDAfT6ArwAAAAAAAQANgABAAAAAAABAAkAAAABAAAAAAACAAwACQADAAEECQABABIAFQADAAEECQACABgAJ09wZW4gVGVzdExpZ2h0IEl0YWxpYwBPAHAAZQBuACAAVABlAHMAdABMAGkAZwBoAHQAIABJAHQAYQBsAGkAYwAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAkAAA="
+      }
+     }
+    ],
+    "path": "/f\")"
+   },
+   "expect": {
+    "error": "path must not contain"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a font cut in half",
+   "args": {
+    "inputs": [
+     {
+      "fromFixture": "files-font",
+      "truncate": 0.5
+     }
+    ]
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-fake-woff2",
+   "kind": "breaking",
+   "title": "a WOFF2 signature followed by garbage",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.woff2",
+       "text": "wOF2garbage"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "WOFF2"
+   }
+  },
+  {
+   "id": "b-not-font",
+   "kind": "breaking",
+   "title": "a text file",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.ttf",
+       "text": "hello"
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  }
+ ]
+}

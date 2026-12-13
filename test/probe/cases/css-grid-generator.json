@@ -1,0 +1,122 @@
+{
+ "tool": "css-grid-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Checked against CSS Grid 2: grid-template-areas strings must have equal cell counts and each name must form a rectangle; gap's first value is the row gap, the second the column gap. Area names, class names and gaps are validated. Open: a track list with unbalanced brackets ('1fr )', 'minmax(100px,', '(((') is written into grid-template-columns as is, giving an invalid declaration that browsers drop (b-unbalanced-parens); a negative gap (-4px) is written out though negative gaps are invalid (b-negative-gap).",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "three equal columns",
+   "args": {},
+   "expect": { "contains": [".grid {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 16px;\n}", "<div>6</div>\n</div>"] },
+   "source": "CSS Grid 2 repeat()"
+  },
+  {
+   "id": "n-tracks-two-gaps",
+   "kind": "normal",
+   "title": "track lists for columns and rows, row and column gap",
+   "args": { "columns": "200px 1fr", "rows": "auto 1fr auto", "gap": "16px 24px", "items": 3 },
+   "expect": { "contains": ["grid-template-columns: 200px 1fr;", "grid-template-rows: auto 1fr auto;", "gap: 16px 24px;", "<div>3</div>\n</div>"] },
+   "source": "CSS Box Alignment 3: gap = <row-gap> <column-gap>"
+  },
+  {
+   "id": "n-areas",
+   "kind": "normal",
+   "title": "holy-grail areas",
+   "args": { "areas": "header header\nsidebar main\nfooter footer" },
+   "expect": { "contains": ["grid-template-columns: repeat(2, 1fr);", "grid-template-areas: \"header header\"\n    \"sidebar main\"\n    \"footer footer\";", ".grid__sidebar { grid-area: sidebar; }", "<div class=\"grid__main\">main</div>"] },
+   "source": "CSS Grid 2 section 7.3 example"
+  },
+  {
+   "id": "n-auto-fill",
+   "kind": "normal",
+   "title": "responsive auto-fill columns",
+   "args": { "columns": "repeat(auto-fill, minmax(160px, 1fr))" },
+   "expect": { "contains": ["grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));"] },
+   "source": "CSS Grid 2 auto-repeat"
+  },
+  {
+   "id": "e-empty-cell-dots",
+   "kind": "edge",
+   "title": "a null cell token",
+   "args": { "areas": "a a\n. b" },
+   "expect": { "contains": ["\"a a\"\n    \". b\"", ".grid__b { grid-area: b; }"] },
+   "source": "CSS Grid 2: a sequence of . is a null cell token"
+  },
+  {
+   "id": "e-quoted-areas",
+   "kind": "edge",
+   "title": "area rows pasted with their quotes",
+   "args": { "areas": "\"a b\"\n'c d'" },
+   "expect": { "contains": ["grid-template-areas: \"a b\"\n    \"c d\";"] }
+  },
+  {
+   "id": "e-largest",
+   "kind": "edge",
+   "title": "24 columns, 48 items, alignment",
+   "args": { "columns": "24", "items": 48, "justifyItems": "center", "alignItems": "end" },
+   "expect": { "contains": ["repeat(24, 1fr)", "justify-items: center;", "align-items: end;", "<div>48</div>"] }
+  },
+  {
+   "id": "e-zero-gap",
+   "kind": "edge",
+   "title": "a unitless zero gap",
+   "args": { "gap": "0" },
+   "expect": { "contains": ["gap: 0;"] },
+   "source": "CSS Values 4: 0 needs no unit"
+  },
+  {
+   "id": "b-ragged-areas",
+   "kind": "breaking",
+   "title": "area rows of different lengths",
+   "args": { "areas": "a b\nc" },
+   "expect": { "error": "same number of cells" },
+   "source": "CSS Grid 2: otherwise the declaration is invalid"
+  },
+  {
+   "id": "b-non-rectangle",
+   "kind": "breaking",
+   "title": "an L-shaped area",
+   "args": { "areas": "a b\nb a" },
+   "expect": { "error": "not a rectangle" }
+  },
+  {
+   "id": "b-areas-vs-columns",
+   "kind": "breaking",
+   "title": "column tracks that do not match the areas",
+   "args": { "areas": "a b", "columns": "200px 1fr 1fr" },
+   "expect": { "error": "areas have 2 columns" }
+  },
+  {
+   "id": "b-injection",
+   "kind": "breaking",
+   "title": "columns trying to close the rule",
+   "args": { "columns": "1fr; } body { x: y" },
+   "expect": { "error": "columns must be" }
+  },
+  {
+   "id": "b-unbalanced-parens",
+   "kind": "breaking",
+   "title": "a track list with an unclosed function",
+   "args": { "columns": "minmax(100px," },
+   "outcome": "refused",
+   "source": "CSS Syntax 3: an unclosed function makes grid-template-columns invalid"
+  },
+  {
+   "id": "b-negative-gap",
+   "kind": "breaking",
+   "title": "a negative gap",
+   "args": { "gap": "-4px" },
+   "outcome": "refused",
+   "source": "CSS Box Alignment 3 section 8.1: negative gap values are invalid"
+  },
+  {
+   "id": "b-markup-area",
+   "kind": "breaking",
+   "title": "an area name holding markup",
+   "args": { "areas": "<script> x" },
+   "expect": { "error": "not an area name" }
+  }
+ ]
+}

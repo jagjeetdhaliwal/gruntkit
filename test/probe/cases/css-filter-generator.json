@@ -1,0 +1,114 @@
+{
+ "tool": "css-filter-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "The tint filters' claimed results were checked by applying the filter chain to black with the Filter Effects 1 matrices in Python (.probe-scratch/filt.py, clamping after each function): seed a / #ff0000 gives #ff0000, seed x / #e11d48 gives #e01d48 as the tool says, seed a / #ffffff gives #ffffff. Named colours (red) are refused in tint mode; the message lists the accepted forms, so it is accepted as a limitation.",
+ "cases": [
+  {
+   "id": "n-all-functions",
+   "kind": "normal",
+   "title": "every build function, in order",
+   "args": { "blur": 4, "brightness": 120, "contrast": 90, "grayscale": 50, "hueRotate": -45, "invert": 10, "opacity": 80, "saturate": 150, "sepia": 30 },
+   "expect": { "text": "filter: blur(4px) brightness(120%) contrast(90%) grayscale(50%) hue-rotate(-45deg) invert(10%) opacity(80%) saturate(150%) sepia(30%);" },
+   "source": "Filter Effects 1 section 13 function syntax"
+  },
+  {
+   "id": "n-defaults-none",
+   "kind": "normal",
+   "title": "all values unchanged gives filter: none",
+   "args": {},
+   "expect": { "text": "filter: none;", "data": { "value": "none" } },
+   "source": "Filter Effects 1: identity values; none is the initial value"
+  },
+  {
+   "id": "n-blur-only",
+   "kind": "normal",
+   "title": "only the changed values are written",
+   "args": { "blur": 2, "grayscale": 100 },
+   "expect": { "text": "filter: blur(2px) grayscale(100%);" },
+   "source": "Filter Effects 1"
+  },
+  {
+   "id": "n-tint-red",
+   "kind": "normal",
+   "title": "tint to pure red",
+   "args": { "mode": "tint", "target": "#ff0000", "seed": "a" },
+   "expect": { "contains": ["filter: brightness(0) saturate(100%) ", "gives #ff0000"], "data": { "result": "#ff0000" } },
+   "source": "the returned chain applied to black in Python with the Filter Effects 1 matrices gives #ff0000"
+  },
+  {
+   "id": "n-tint-rose",
+   "kind": "normal",
+   "title": "tint to #e11d48, result reported honestly",
+   "args": { "mode": "tint", "target": "#e11d48", "seed": "x" },
+   "expect": { "data": { "result": "#e01d48" } },
+   "source": "the returned chain applied to black in Python with the Filter Effects 1 matrices gives #e01d48"
+  },
+  {
+   "id": "e-tint-white",
+   "kind": "edge",
+   "title": "tint to white",
+   "args": { "mode": "tint", "target": "#fff", "seed": "a" },
+   "expect": { "data": { "result": "#ffffff" } },
+   "source": "invert(100%) of black is white"
+  },
+  {
+   "id": "e-tint-black",
+   "kind": "edge",
+   "title": "tint to black",
+   "args": { "mode": "tint", "target": "#000000", "seed": "a" },
+   "expect": { "data": { "result": "#000000" } },
+   "source": "Filter Effects 1"
+  },
+  {
+   "id": "e-tint-rgb",
+   "kind": "edge",
+   "title": "target given as rgb()",
+   "args": { "mode": "tint", "target": "rgb(0, 128, 255)", "seed": "a" },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-tint-named",
+   "kind": "edge",
+   "title": "a named colour",
+   "args": { "mode": "tint", "target": "red" },
+   "outcome": "either"
+  },
+  {
+   "id": "e-max-values",
+   "kind": "edge",
+   "title": "upper limits",
+   "args": { "blur": 100, "brightness": 500, "hueRotate": 360 },
+   "expect": { "text": "filter: blur(100px) brightness(500%) hue-rotate(360deg);" }
+  },
+  {
+   "id": "b-negative-blur",
+   "kind": "breaking",
+   "title": "a negative blur",
+   "args": { "blur": -1 },
+   "expect": { "error": "blur" },
+   "source": "Filter Effects 1: negative blur is invalid"
+  },
+  {
+   "id": "b-grayscale-over",
+   "kind": "breaking",
+   "title": "greyscale over 100%",
+   "args": { "grayscale": 150 },
+   "expect": { "error": "grayscale" }
+  },
+  {
+   "id": "b-bad-target",
+   "kind": "breaking",
+   "title": "a target that is not a colour",
+   "args": { "mode": "tint", "target": "#zzz</style>" },
+   "expect": { "error": "Cannot read target" }
+  },
+  {
+   "id": "b-huge-hue",
+   "kind": "breaking",
+   "title": "an enormous hue rotation",
+   "args": { "hueRotate": 1e308 },
+   "expect": { "error": "hue-rotate" }
+  }
+ ]
+}

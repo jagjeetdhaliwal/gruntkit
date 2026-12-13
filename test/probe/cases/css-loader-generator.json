@@ -1,0 +1,97 @@
+{
+ "tool": "css-loader-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Checked the colour conversions by hand (#4f46e5 = rgb(79, 70, 229)), the role=status label and the visually-hidden label pattern, and the reduced-motion slowdown. Open: for ring and dual-ring the border is added outside the width (no box-sizing: border-box), so size 48 draws a 60px spinner and size 200 a 250px one, not the size asked for (n-ring-size, e-dual-ring-200). Named colours are refused with a clear message (accepted limitation).",
+ "cases": [
+  {
+   "id": "n-ring-default",
+   "kind": "normal",
+   "title": "default ring",
+   "args": {},
+   "expect": { "contains": ["<div class=\"loader\" role=\"status\"><span class=\"loader__label\">Loading…</span></div>", "border: 6px solid rgba(79, 70, 229, 0.2);", "border-top-color: #4f46e5;", "animation: loader-spin 1s linear infinite;", "to { transform: rotate(360deg); }", "@media (prefers-reduced-motion: reduce)"] },
+   "source": "#4f46e5 = rgb(79, 70, 229); WAI-ARIA role=status"
+  },
+  {
+   "id": "n-ring-size",
+   "kind": "normal",
+   "title": "the ring is as wide as the size asked for",
+   "args": { "size": 48 },
+   "expect": { "matches": "box-sizing: border-box|width: 36px" },
+   "source": "CSS Box Sizing 3: with the initial content-box, a 6px border on a 48px box gives 60px"
+  },
+  {
+   "id": "n-dots",
+   "kind": "normal",
+   "title": "dots in rgb() colour, 800 ms",
+   "args": { "style": "dots", "size": 30, "color": "rgb(255, 0, 0)", "speed": 800, "name": "spin" },
+   "expect": { "contains": ["<span></span><span></span><span></span><span class=\"spin__label\">Loading…</span>", "background: #ff0000;", "animation: spin-bounce 0.8s", "@keyframes spin-bounce"] },
+   "source": "rgb(255,0,0) = #ff0000; 800 ms = 0.8s"
+  },
+  {
+   "id": "n-pulse-hsl",
+   "kind": "normal",
+   "title": "pulse in hsl()",
+   "args": { "style": "pulse", "color": "hsl(0, 100%, 50%)" },
+   "expect": { "contains": ["width: 48px;", "background: #ff0000;", "@keyframes loader-pulse"] },
+   "source": "CSS Color 4: hsl(0,100%,50%) = #ff0000"
+  },
+  {
+   "id": "e-dual-ring-200",
+   "kind": "edge",
+   "title": "largest dual ring is 200px across",
+   "args": { "style": "dual-ring", "size": 200 },
+   "expect": { "matches": "box-sizing: border-box|width: 150px" },
+   "source": "CSS Box Sizing 3: 200px + 2 x 25px border = 250px with content-box"
+  },
+  {
+   "id": "e-smallest",
+   "kind": "edge",
+   "title": "smallest size",
+   "args": { "size": 12, "style": "bars" },
+   "expect": { "contains": ["height: 12px;"] }
+  },
+  {
+   "id": "e-fraction-size",
+   "kind": "edge",
+   "title": "a fractional size",
+   "args": { "size": 12.5 },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-named-colour",
+   "kind": "edge",
+   "title": "a named colour",
+   "args": { "color": "red" },
+   "outcome": "either"
+  },
+  {
+   "id": "b-size-small",
+   "kind": "breaking",
+   "title": "size below the limit",
+   "args": { "size": 11 },
+   "expect": { "error": "12 to 200" }
+  },
+  {
+   "id": "b-colour-injection",
+   "kind": "breaking",
+   "title": "a colour trying to close the rule",
+   "args": { "color": "#fff; } body {x:y" },
+   "expect": { "error": "Cannot read color" }
+  },
+  {
+   "id": "b-speed-zero",
+   "kind": "breaking",
+   "title": "zero speed",
+   "args": { "speed": 0 },
+   "expect": { "error": "speed" }
+  },
+  {
+   "id": "b-markup-name",
+   "kind": "breaking",
+   "title": "a class name with markup",
+   "args": { "name": "x\"><script>" },
+   "expect": { "error": "class name" }
+  }
+ ]
+}

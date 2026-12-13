@@ -1,0 +1,92 @@
+{
+ "tool": "flexbox-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Checked against CSS Flexbox 1 (initial values row / nowrap / flex-start / stretch / normal are left out) and CSS Box Alignment 3 (gap = row-gap column-gap; negative values invalid). Open: (1) a three-value gap ('1px 2px 3px') is written out though gap takes at most two values (css-grid-generator refuses it) (b-three-gaps); (2) a negative gap is written out though it is invalid (b-negative-gap). calc() gaps are refused with a clear message (accepted limitation).",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "defaults leave out initial values",
+   "args": {},
+   "expect": { "text": ".flex {\n  display: flex;\n  gap: 12px;\n}\n\n<div class=\"flex\">\n  <div>1</div>\n  <div>2</div>\n  <div>3</div>\n  <div>4</div>\n</div>" },
+   "source": "CSS Flexbox 1 initial values"
+  },
+  {
+   "id": "n-everything",
+   "kind": "normal",
+   "title": "every option set",
+   "args": { "direction": "column", "wrap": "wrap", "justifyContent": "space-between", "alignItems": "center", "alignContent": "space-around", "gap": "1rem 2rem", "items": 2, "grow": true, "selector": "toolbar" },
+   "expect": { "contains": [".toolbar {\n  display: flex;\n  flex-direction: column;\n  flex-wrap: wrap;\n  justify-content: space-between;\n  align-items: center;\n  align-content: space-around;\n  gap: 1rem 2rem;\n}", ".toolbar > * { flex: 1; }", "<div>2</div>\n</div>"] },
+   "source": "CSS Flexbox 1; flex: 1 = 1 1 0%"
+  },
+  {
+   "id": "n-row-reverse-center",
+   "kind": "normal",
+   "title": "row-reverse centred",
+   "args": { "direction": "row-reverse", "justifyContent": "center", "alignItems": "baseline" },
+   "expect": { "contains": ["flex-direction: row-reverse;", "justify-content: center;", "align-items: baseline;"] },
+   "source": "CSS Flexbox 1"
+  },
+  {
+   "id": "e-single-item",
+   "kind": "edge",
+   "title": "one item",
+   "args": { "items": 1 },
+   "expect": { "contains": ["<div class=\"flex\">\n  <div>1</div>\n</div>"] }
+  },
+  {
+   "id": "e-zero-gap",
+   "kind": "edge",
+   "title": "unitless zero gap",
+   "args": { "gap": "0" },
+   "expect": { "contains": ["gap: 0;"] },
+   "source": "CSS Values 4"
+  },
+  {
+   "id": "e-align-content-nowrap",
+   "kind": "edge",
+   "title": "align-content on a single line",
+   "args": { "alignContent": "center", "wrap": "nowrap" },
+   "outcome": "ok",
+   "source": "CSS Flexbox 1: align-content only affects multi-line containers, so leaving it out is fine"
+  },
+  {
+   "id": "b-three-gaps",
+   "kind": "breaking",
+   "title": "three gap values",
+   "args": { "gap": "1px 2px 3px" },
+   "outcome": "refused",
+   "source": "CSS Box Alignment 3: gap = <'row-gap'> <'column-gap'>?"
+  },
+  {
+   "id": "b-negative-gap",
+   "kind": "breaking",
+   "title": "a negative gap",
+   "args": { "gap": "-4px" },
+   "outcome": "refused",
+   "source": "CSS Box Alignment 3 section 8.1: negative values are invalid"
+  },
+  {
+   "id": "b-too-many-items",
+   "kind": "breaking",
+   "title": "25 items",
+   "args": { "items": 25 },
+   "expect": { "error": "1 to 24" }
+  },
+  {
+   "id": "b-bad-selector",
+   "kind": "breaking",
+   "title": "a selector with a space",
+   "args": { "selector": "a b" },
+   "expect": { "error": "class name" }
+  },
+  {
+   "id": "b-gap-injection",
+   "kind": "breaking",
+   "title": "a gap trying to add a declaration",
+   "args": { "gap": "1px; color: red" },
+   "expect": { "error": "gap must be" }
+  }
+ ]
+}

@@ -1,0 +1,101 @@
+{
+ "tool": "svg-to-data-uri",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Checked against RFC 2397 (data URLs), the WHATWG URL percent-encode sets and the approach of mini-svg-data-uri (double quotes to single, escape only < > # % { } and the like). Base64 checked with Python base64.b64encode. Decoded outputs were parsed with Python xml.etree. Open: (1) every double quote becomes a single quote, so an attribute value holding an apostrophe (font-family=\"Bob's font\") becomes font-family='Bob's font', which is not well-formed XML and the image fails to load (b-apostrophe-attribute); (2) double quotes in text content are changed to single quotes, changing the text (e-quotes-in-text); (3) the <img> output puts the URI into an HTML attribute without escaping &, so entity references in the SVG (a&amp;b, &lt;) are decoded by the HTML parser and the SVG becomes malformed (e-entities-in-html).",
+ "cases": [
+  {
+   "id": "n-circle-all",
+   "kind": "normal",
+   "title": "a small icon in all three forms",
+   "args": { "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\" fill=\"#f00\"/></svg>" },
+   "expect": { "data": { "uri": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='4' fill='%23f00'/%3E%3C/svg%3E" }, "contains": ["background-image: url(\"data:image/svg+xml,%3Csvg", "<img src=\"data:image/svg+xml,%3Csvg", "alt=\"\">"] },
+   "source": "RFC 2397; # must be %23 (fragment), < > as %3C %3E; mini-svg-data-uri style"
+  },
+  {
+   "id": "n-base64",
+   "kind": "normal",
+   "title": "Base64",
+   "args": { "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect/></svg>", "encoding": "base64", "output": "uri" },
+   "expect": { "text": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0Lz48L3N2Zz4=" },
+   "source": "Python base64.b64encode of the input"
+  },
+  {
+   "id": "n-percent-hash",
+   "kind": "normal",
+   "title": "percent and hash in text are escaped",
+   "args": { "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>#1 100%</text></svg>", "output": "uri" },
+   "expect": { "contains": ["%3Ctext%3E%231 100%25%3C/text%3E"] },
+   "source": "WHATWG URL: % starts an escape and # a fragment"
+  },
+  {
+   "id": "e-prolog-stripped",
+   "kind": "edge",
+   "title": "XML declaration, comment and indentation removed",
+   "args": { "input": "<?xml version=\"1.0\"?>\n<!-- comment -->\n<svg xmlns=\"http://www.w3.org/2000/svg\">\n  <rect/>\n</svg>\n", "output": "uri" },
+   "expect": { "text": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect/%3E%3C/svg%3E" },
+   "source": "the prolog and comment do not change the image"
+  },
+  {
+   "id": "e-missing-xmlns",
+   "kind": "edge",
+   "title": "an svg without xmlns gets one (needed outside HTML)",
+   "args": { "input": "<svg><rect/></svg>", "output": "uri" },
+   "expect": { "contains": ["xmlns='http://www.w3.org/2000/svg'"] },
+   "source": "SVG as an image is parsed as XML and needs the SVG namespace"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "non-ASCII text",
+   "args": { "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>é 😀</text></svg>", "output": "uri" },
+   "expect": { "matches": "%3Ctext%3E(é 😀|%C3%A9 %F0%9F%98%80)%3C/text%3E" },
+   "source": "raw or UTF-8 percent-encoded are both read correctly by browsers"
+  },
+  {
+   "id": "e-quotes-in-text",
+   "kind": "edge",
+   "title": "double quotes in text content are kept",
+   "args": { "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>say \"hi\"</text></svg>", "output": "uri" },
+   "expect": { "matches": "%3Ctext%3Esay (\"|%22|&quot;)hi(\"|%22|&quot;)%3C/text%3E" },
+   "source": "the text content must not change"
+  },
+  {
+   "id": "e-entities-in-html",
+   "kind": "edge",
+   "title": "entity references survive the <img> attribute",
+   "args": { "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>a&amp;b &lt;c&gt;</text></svg>", "output": "html" },
+   "expect": { "matches": "a(&amp;amp;|%26amp;)b" },
+   "source": "WHATWG HTML: character references in attribute values are decoded; Python html.unescape + xml.etree then fails on 'a&b <c>'"
+  },
+  {
+   "id": "b-apostrophe-attribute",
+   "kind": "breaking",
+   "title": "an attribute value holding an apostrophe stays well-formed",
+   "args": { "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><text font-family=\"Bob's font\">x</text></svg>", "output": "uri" },
+   "expect": { "matches": "font-family=(\"Bob's font\"|%22Bob's font%22|'Bob(&apos;|%27|&#39;)s font')" },
+   "source": "XML 1.0 AttValue: ' cannot appear inside a '-quoted value; Python xml.etree rejects the tool's output"
+  },
+  {
+   "id": "b-not-svg",
+   "kind": "breaking",
+   "title": "text that is not SVG",
+   "args": { "input": "not svg" },
+   "expect": { "error": "not an SVG document" }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": { "input": "" },
+   "expect": { "error": "not an SVG document" }
+  },
+  {
+   "id": "b-unclosed-element",
+   "kind": "breaking",
+   "title": "malformed SVG",
+   "args": { "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect></svg>" },
+   "outcome": "either"
+  }
+ ]
+}

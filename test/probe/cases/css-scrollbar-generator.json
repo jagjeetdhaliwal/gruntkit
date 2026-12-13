@@ -1,0 +1,90 @@
+{
+ "tool": "css-scrollbar-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Checked against CSS Scrollbars Styling 1 (scrollbar-color thumb then track; scrollbar-width auto|thin) and the WebKit pseudo-elements. Default hover darkening checked by hand: #94a3b8 x 0.8 per channel = #768293. Open: (1) the thumb always gets a 2px border in the track colour, so at width 4 the 4px thumb is all border and cannot be seen (e-width-4-thumb-visible); (2) a translucent thumb (#00000080) gets an opaque hover colour (#000000): the alpha is dropped (e-alpha-hover).",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "default page scrollbar",
+   "args": {},
+   "expect": { "contains": ["html {\n  scrollbar-width: auto;\n  scrollbar-color: #94a3b8 #f1f5f9;\n}", "@supports not (scrollbar-color: auto)", "::-webkit-scrollbar { width: 10px; height: 10px; }", "::-webkit-scrollbar-track { background: #f1f5f9; }", "::-webkit-scrollbar-thumb:hover { background: #768293; }"] },
+   "source": "CSS Scrollbars 1; #94a3b8 darkened 20% by hand = #768293"
+  },
+  {
+   "id": "n-panel",
+   "kind": "normal",
+   "title": "a class scope with every colour set",
+   "args": { "width": 8, "thumb": "#000", "thumbHover": "#333333", "track": "rgb(255,255,255)", "radius": 0, "scope": ".panel" },
+   "expect": { "contains": [".panel {\n  scrollbar-width: thin;\n  scrollbar-color: #000000 #ffffff;\n}", ".panel::-webkit-scrollbar { width: 8px; height: 8px; }", ".panel::-webkit-scrollbar-thumb:hover { background: #333333; }"] },
+   "source": "CSS Scrollbars 1; #000 = #000000"
+  },
+  {
+   "id": "n-id-scope",
+   "kind": "normal",
+   "title": "an id scope",
+   "args": { "scope": "#sidebar" },
+   "expect": { "contains": ["#sidebar {", "#sidebar::-webkit-scrollbar {"] }
+  },
+  {
+   "id": "e-width-4-thumb-visible",
+   "kind": "edge",
+   "title": "at the thinnest width the thumb must still show",
+   "args": { "width": 4, "thumb": "#000000", "track": "#ffffff" },
+   "expect": { "matches": "-thumb \\{(?![^}]*border: 2px)" },
+   "source": "CSS Backgrounds 3: a 2px opaque border on each side of a 4px box covers it entirely"
+  },
+  {
+   "id": "e-alpha-hover",
+   "kind": "edge",
+   "title": "translucent thumb keeps its alpha on hover",
+   "args": { "thumb": "#00000080" },
+   "expect": { "matches": "thumb:hover \\{ background: (#[0-9a-f]{6}80|rgba\\([^)]*0\\.5\\d*\\)); \\}" },
+   "source": "darkening a colour should not change its opacity"
+  },
+  {
+   "id": "e-white-thumb",
+   "kind": "edge",
+   "title": "white thumb darkens on hover",
+   "args": { "thumb": "#ffffff" },
+   "expect": { "contains": ["thumb:hover { background: #cccccc; }"] },
+   "source": "255 x 0.8 = 204 = 0xcc"
+  },
+  {
+   "id": "e-max-width",
+   "kind": "edge",
+   "title": "widest scrollbar",
+   "args": { "width": 24, "radius": 24 },
+   "expect": { "contains": ["width: 24px; height: 24px;", "border-radius: 24px;"] }
+  },
+  {
+   "id": "b-complex-scope",
+   "kind": "breaking",
+   "title": "a selector with markup",
+   "args": { "scope": "html{}</style><script>" },
+   "expect": { "error": "scope must be" }
+  },
+  {
+   "id": "b-width-small",
+   "kind": "breaking",
+   "title": "width below the limit",
+   "args": { "width": 3 },
+   "expect": { "error": "4 to 24" }
+  },
+  {
+   "id": "b-negative-radius",
+   "kind": "breaking",
+   "title": "a negative radius",
+   "args": { "radius": -1 },
+   "expect": { "error": "radius" }
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "a colour trying to close the rule",
+   "args": { "track": "#fff; } * { display: none" },
+   "expect": { "error": "Cannot read track" }
+  }
+ ]
+}

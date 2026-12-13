@@ -1,0 +1,92 @@
+{
+ "tool": "css-triangle",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Border-trick geometry worked out by hand from CSS Backgrounds 3 (border joins split on the diagonal; a zero-size box with a coloured border on one side and transparent neighbours draws a triangle), and the CSS-Tricks 'CSS Triangle' reference. clip-path polygons checked against CSS Shapes 1. Colours other than hex/rgb/hsl are refused with a clear message.",
+ "cases": [
+  {
+   "id": "n-up",
+   "kind": "normal",
+   "title": "default upward triangle",
+   "args": {},
+   "expect": { "text": ".triangle {\n  width: 0;\n  height: 0;\n  border-left: 20px solid transparent;\n  border-right: 20px solid transparent;\n  border-bottom: 30px solid #4f46e5;\n}" },
+   "source": "CSS-Tricks CSS Triangle: up = coloured bottom border, half the width on each side"
+  },
+  {
+   "id": "n-down",
+   "kind": "normal",
+   "title": "downward caret",
+   "args": { "direction": "down", "width": 20, "height": 10, "color": "#000" },
+   "expect": { "text": ".triangle {\n  width: 0;\n  height: 0;\n  border-left: 10px solid transparent;\n  border-right: 10px solid transparent;\n  border-top: 10px solid #000000;\n}" },
+   "source": "CSS-Tricks CSS Triangle"
+  },
+  {
+   "id": "n-right",
+   "kind": "normal",
+   "title": "right-pointing triangle",
+   "args": { "direction": "right", "width": 40, "height": 30 },
+   "expect": { "contains": ["border-top: 15px solid transparent;", "border-bottom: 15px solid transparent;", "border-left: 40px solid #4f46e5;"] },
+   "source": "CSS-Tricks CSS Triangle"
+  },
+  {
+   "id": "n-up-left",
+   "kind": "normal",
+   "title": "corner triangle pointing up-left",
+   "args": { "direction": "up-left", "width": 40, "height": 30 },
+   "expect": { "contains": ["border-top: 30px solid #4f46e5;", "border-right: 40px solid transparent;"] },
+   "source": "CSS Backgrounds 3: top border then fills the triangle (0,0) (40,0) (0,30)"
+  },
+  {
+   "id": "n-clip-left",
+   "kind": "normal",
+   "title": "clip-path left",
+   "args": { "direction": "left", "method": "clip-path" },
+   "expect": { "text": ".triangle {\n  width: 40px;\n  height: 30px;\n  background: #4f46e5;\n  clip-path: polygon(0 50%, 100% 0, 100% 100%);\n}" },
+   "source": "CSS Shapes 1 polygon()"
+  },
+  {
+   "id": "e-clip-down-right",
+   "kind": "edge",
+   "title": "clip-path corner",
+   "args": { "direction": "down-right", "method": "clip-path" },
+   "expect": { "contains": ["clip-path: polygon(100% 0, 100% 100%, 0 100%);"] },
+   "source": "right angle at the bottom-right corner"
+  },
+  {
+   "id": "e-odd-width",
+   "kind": "edge",
+   "title": "an odd width halves to a fraction",
+   "args": { "width": 41 },
+   "expect": { "contains": ["border-left: 20.5px solid transparent;"] },
+   "source": "41 / 2 = 20.5"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "1px by 1px",
+   "args": { "width": 1, "height": 1, "direction": "down" },
+   "expect": { "contains": ["border-left: 0.5px solid transparent;", "border-top: 1px solid"] }
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "zero width",
+   "args": { "width": 0 },
+   "expect": { "error": "1 to 2000" }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a billion pixels",
+   "args": { "height": 1e9 },
+   "expect": { "error": "1 to 2000" }
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "a colour with injection",
+   "args": { "color": "#000; } * {x:y" },
+   "expect": { "error": "Cannot read color" }
+  }
+ ]
+}

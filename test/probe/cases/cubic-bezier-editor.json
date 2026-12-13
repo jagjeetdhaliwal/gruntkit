@@ -1,0 +1,101 @@
+{
+ "tool": "cubic-bezier-editor",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Progress values from a Python bisection solver of the CSS Easing 1 cubic Bezier (x(t) solved for t, then y(t)), rounded to 4 places. Named easings from CSS Easing 1 (ease, ease-in-out...) and easings.net (easeOutBack = cubic-bezier(0.34, 1.56, 0.64, 1)). Open: a y value of 1e308 is accepted and the table prints NaN and Infinity (b-huge-y); CSS Easing allows any y, but the tool should refuse what it cannot compute. Cosmetic, not cased: with 41 steps the 0.025-spaced times are printed to 2 places, so 0.075 shows as 0.07 and 0.125 as 0.13.",
+ "cases": [
+  {
+   "id": "n-ease",
+   "kind": "normal",
+   "title": "the default ease curve",
+   "args": {},
+   "expect": { "contains": ["cubic-bezier(0.25, 0.1, 0.25, 1)\nsame as the keyword: ease", "transition: transform 300ms ease;", " 0.10  0.0948", " 0.30  0.5133", " 0.50  0.8024", " 0.60  0.8852"], "data": { "keyword": "ease", "overshoot": false } },
+   "source": "CSS Easing 1 (ease = 0.25, 0.1, 0.25, 1); Python bisection solver"
+  },
+  {
+   "id": "n-ease-in-out",
+   "kind": "normal",
+   "title": "four numbers matching ease-in-out, 5 samples",
+   "args": { "curve": "0.42, 0, 0.58, 1", "steps": 5 },
+   "expect": { "data": { "keyword": "ease-in-out", "samples": [{ "time": 0, "progress": 0 }, { "time": 0.25, "progress": 0.1292 }, { "time": 0.5, "progress": 0.5 }, { "time": 0.75, "progress": 0.8708 }, { "time": 1, "progress": 1 }] } },
+   "source": "CSS Easing 1; Python bisection solver"
+  },
+  {
+   "id": "n-back-named",
+   "kind": "normal",
+   "title": "ease-out-back by name overshoots",
+   "args": { "curve": "ease-out-back" },
+   "expect": { "contains": ["cubic-bezier(0.34, 1.56, 0.64, 1)", "overshoots", " 0.50  1.0874", " 0.60  1.0966"], "data": { "overshoot": true } },
+   "source": "easings.net easeOutBack; Python bisection solver"
+  },
+  {
+   "id": "n-css-function",
+   "kind": "normal",
+   "title": "a cubic-bezier() value",
+   "args": { "curve": "cubic-bezier(0, 0, 0.58, 1)", "steps": 3, "duration": 150 },
+   "expect": { "contains": ["same as the keyword: ease-out", "transition: transform 150ms ease-out;", " 0.50  0.6846"] },
+   "source": "CSS Easing 1 ease-out = 0, 0, 0.58, 1; Python bisection solver"
+  },
+  {
+   "id": "e-linear-two-steps",
+   "kind": "edge",
+   "title": "linear with the fewest steps",
+   "args": { "curve": "linear", "steps": 2 },
+   "expect": { "data": { "keyword": "linear", "points": [0, 0, 1, 1], "samples": [{ "time": 0, "progress": 0 }, { "time": 1, "progress": 1 }] } },
+   "source": "CSS Easing 1"
+  },
+  {
+   "id": "e-degenerate",
+   "kind": "edge",
+   "title": "all-zero control points are a straight line",
+   "args": { "curve": "0,0,0,0", "steps": 41 },
+   "expect": { "contains": [" 0.50  0.5000"], "data": { "overshoot": false } },
+   "source": "x(t) = y(t) for all t when P1 = P2 on the diagonal"
+  },
+  {
+   "id": "e-x-extremes",
+   "kind": "edge",
+   "title": "x values at the limits 1 and 0",
+   "args": { "curve": "1,0,0,1", "steps": 3 },
+   "expect": { "contains": [" 0.50  0.5000"] },
+   "source": "symmetric curve: x(0.5) = y(0.5) = 0.5"
+  },
+  {
+   "id": "b-x-out-of-range",
+   "kind": "breaking",
+   "title": "x1 above 1",
+   "args": { "curve": "1.5, 0, 0, 1" },
+   "expect": { "error": "between 0 and 1" },
+   "source": "CSS Easing 1"
+  },
+  {
+   "id": "b-three-numbers",
+   "kind": "breaking",
+   "title": "only three numbers",
+   "args": { "curve": "0,0,1" },
+   "expect": { "error": "four numbers" }
+  },
+  {
+   "id": "b-steps-function",
+   "kind": "breaking",
+   "title": "a steps() value",
+   "args": { "curve": "steps(4)" },
+   "expect": { "error": "four numbers" }
+  },
+  {
+   "id": "b-one-step",
+   "kind": "breaking",
+   "title": "one sample",
+   "args": { "steps": 1 },
+   "expect": { "error": "2 to 41" }
+  },
+  {
+   "id": "b-huge-y",
+   "kind": "breaking",
+   "title": "an enormous y value",
+   "args": { "curve": "0.25, 0.1, 0.25, 1e308" },
+   "outcome": "refused",
+   "source": "must not print NaN or Infinity"
+  }
+ ]
+}

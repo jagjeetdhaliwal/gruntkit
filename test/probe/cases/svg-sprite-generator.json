@@ -1,0 +1,100 @@
+{
+ "tool": "svg-sprite-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Checked against SVG 2 <symbol>/<use> (section 5.6, 5.5) and the usual sprite conventions (svgstore): each icon's viewBox moves to its symbol, ids inside an icon are prefixed so two icons' ids cannot clash, references (url(#id), href) follow. Open: remove-colors replaces fill and stroke attributes but leaves colours in style attributes, which override them, so style=\"fill: #ff0000\" keeps the icon red (e-style-fill). Not cased: <script> and on* attributes in icons are copied into the sprite, which the usage text says to paste into <body>; most sprite tools do the same, but stripping them would be safer.",
+ "cases": [
+  {
+   "id": "n-two-icons",
+   "kind": "normal",
+   "title": "two icons become two symbols",
+   "args": { "inputs": [
+     { "file": { "name": "star.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"#f00\" d=\"M1 1h22v22z\"/></svg>" } },
+     { "file": { "name": "ring.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\" stroke=\"blue\" fill=\"none\"/></svg>" } }
+   ] },
+   "expect": {
+     "data": { "symbols": [{ "id": "icon-star", "viewBox": "0 0 24 24" }, { "id": "icon-ring", "viewBox": "0 0 10 10" }] },
+     "contains": ["<use href=\"#icon-star\"></use>", "<use href=\"#icon-ring\"></use>", "<use href=\"sprite.svg#icon-star\"></use>"],
+     "files": { "count": 1, "type": "image/svg+xml", "contains": ["<symbol id=\"icon-star\" viewBox=\"0 0 24 24\">", "<path fill=\"#f00\" d=\"M1 1h22v22z\"/>", "<symbol id=\"icon-ring\" viewBox=\"0 0 10 10\">", "stroke=\"blue\""] }
+   },
+   "source": "SVG 2 section 5.6 symbol, 5.5 use"
+  },
+  {
+   "id": "n-clashing-ids",
+   "kind": "normal",
+   "title": "the same inner id in two icons is renamed, references follow",
+   "args": { "inputs": [
+     { "file": { "name": "a.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/></linearGradient></defs><rect fill=\"url(#g)\" width=\"24\" height=\"24\"/></svg>" } },
+     { "file": { "name": "b.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><defs><clipPath id=\"g\"><rect width=\"5\" height=\"5\"/></clipPath></defs><use href=\"#g\"/><circle clip-path=\"url(#g)\" r=\"9\"/></svg>" } }
+   ] },
+   "expect": { "files": { "contains": ["id=\"icon-a-g\"", "fill=\"url(#icon-a-g)\"", "id=\"icon-b-g\"", "<use href=\"#icon-b-g\"/>", "clip-path=\"url(#icon-b-g)\""] } },
+   "source": "HTML: ids must be unique in a document; SVG 2 IRI references"
+  },
+  {
+   "id": "n-remove-colours",
+   "kind": "normal",
+   "title": "remove-colors keeps none and gradients",
+   "args": { "inputs": [
+     { "file": { "name": "ring.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\" stroke=\"#00f\" fill=\"none\"/><rect fill=\"#123456\" width=\"2\" height=\"2\"/></svg>" } }
+   ], "removeColors": true },
+   "expect": { "files": { "contains": ["stroke=\"currentColor\"", "fill=\"none\"", "<rect fill=\"currentColor\""] } },
+   "source": "fill=none must stay none or the ring becomes a disc"
+  },
+  {
+   "id": "e-viewbox-from-size",
+   "kind": "edge",
+   "title": "width and height but no viewBox; file names that clash once cleaned",
+   "args": { "inputs": [
+     { "file": { "name": "My Icon (1).svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect width=\"16\" height=\"16\"/></svg>" } },
+     { "file": { "name": "my-icon-1.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>" } }
+   ], "prefix": "" },
+   "expect": { "data": { "symbols": [{ "id": "my-icon-1", "viewBox": "0 0 16 16" }, { "id": "my-icon-1-2", "viewBox": "0 0 1 1" }] } },
+   "source": "a viewBox of 0 0 width height keeps the drawing the same; ids must be unique"
+  },
+  {
+   "id": "e-style-fill",
+   "kind": "edge",
+   "title": "remove-colors also reaches colours in style attributes",
+   "args": { "inputs": [
+     { "file": { "name": "s.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle r=\"9\" fill=\"#000\" style=\"fill: #ff0000\"/></svg>" } }
+   ], "removeColors": true },
+   "expect": { "files": { "contains": ["fill: currentColor"] } },
+   "source": "CSS Cascade: a style attribute beats the fill presentation attribute, so #ff0000 left in style keeps the icon red"
+  },
+  {
+   "id": "e-single-icon",
+   "kind": "edge",
+   "title": "one icon",
+   "args": { "inputs": [{ "file": { "name": "one.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>" } }] },
+   "expect": { "contains": ["1 symbol: icon-one"] }
+  },
+  {
+   "id": "b-not-svg",
+   "kind": "breaking",
+   "title": "a file that is not SVG",
+   "args": { "inputs": [{ "file": { "name": "x.svg", "text": "not svg" } }] },
+   "expect": { "error": "not an SVG document" }
+  },
+  {
+   "id": "b-bad-prefix",
+   "kind": "breaking",
+   "title": "a prefix with markup",
+   "args": { "inputs": [{ "file": { "name": "x.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>" } }], "prefix": "\"><script>" },
+   "expect": { "error": "prefix" }
+  },
+  {
+   "id": "b-markup-file-name",
+   "kind": "breaking",
+   "title": "a file name with markup becomes a clean id",
+   "args": { "inputs": [{ "file": { "name": "x\"><script>.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>" } }] },
+   "expect": { "data": { "symbols": [{ "id": "icon-x-script", "viewBox": "0 0 1 1" }] } }
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "malformed SVG",
+   "args": { "inputs": [{ "file": { "name": "bad.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><g><rect></svg>" } }] },
+   "outcome": "either"
+  }
+ ]
+}

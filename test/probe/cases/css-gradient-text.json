@@ -1,0 +1,94 @@
+{
+ "tool": "css-gradient-text",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Checked against CSS Backgrounds 4 (background-clip: text), CSS Images 3/4 gradient syntax. Sample text is HTML-escaped in the html and the SVG preview. Open: (1) a huge angle prints 'linear-gradient(Infinitydeg, ...)' (b-huge-angle); (2) named colours are not read: 'red blue green' is refused with 'Give at least two colours', which is confusing when three were given (e-named-colours); (3) text that is not a colour is dropped silently, so '#f00, #00f); } body { x: y' gives a gradient of the two colours with no word about the rest (b-junk-in-colours; safe, but the input is not checked).",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "default linear gradient with fallback colour",
+   "args": {},
+   "expect": { "contains": [".gradient-text {\n  color: #6366f1;\n  background-image: linear-gradient(90deg, #6366f1, #ec4899);\n  -webkit-background-clip: text;\n  background-clip: text;\n  -webkit-text-fill-color: transparent;\n}", "<h1 class=\"gradient-text\">Gradient text</h1>"] },
+   "source": "CSS Backgrounds 4 background-clip: text; CSS Images 3 linear-gradient()"
+  },
+  {
+   "id": "n-conic-animated",
+   "kind": "normal",
+   "title": "conic gradient, mixed colour notations, animated",
+   "args": { "colors": "#f00, rgb(0, 0, 255), hsl(120, 100%, 50%)", "type": "conic", "angle": 30, "animate": true, "name": "hero" },
+   "expect": { "contains": ["conic-gradient(from 30deg, #ff0000, #0000ff, #00ff00", "@keyframes hero-shift", "prefers-reduced-motion: reduce"] },
+   "source": "CSS Images 4 conic-gradient(from <angle>); hsl(120,100%,50%) = #00ff00 (CSS Color 4)"
+  },
+  {
+   "id": "n-radial",
+   "kind": "normal",
+   "title": "radial gradient",
+   "args": { "colors": "#000000 #ffffff", "type": "radial" },
+   "expect": { "contains": ["radial-gradient(", "#000000, #ffffff)"] },
+   "source": "CSS Images 3 radial-gradient()"
+  },
+  {
+   "id": "e-alpha-colours",
+   "kind": "edge",
+   "title": "colours with alpha",
+   "args": { "colors": "rgba(255, 0, 0, 0.5) #0000ff80" },
+   "expect": { "contains": ["linear-gradient(90deg, #ff000080, #0000ff80)"] },
+   "source": "CSS Color 4: 0.5*255 = 127.5 rounds to 128 = 0x80"
+  },
+  {
+   "id": "e-negative-angle",
+   "kind": "edge",
+   "title": "a negative angle",
+   "args": { "angle": -90 },
+   "expect": { "contains": ["linear-gradient(-90deg, "] },
+   "source": "CSS Values 4: angles may be negative"
+  },
+  {
+   "id": "e-named-colours",
+   "kind": "edge",
+   "title": "named colours",
+   "args": { "colors": "red blue green" },
+   "expect": { "contains": ["#ff0000", "#0000ff", "#008000"] },
+   "source": "CSS Color 4 named colours; refusing three colours with 'give at least two' is at least a confusing message"
+  },
+  {
+   "id": "e-escaped-text",
+   "kind": "edge",
+   "title": "sample text holding markup is escaped",
+   "args": { "text": "]]></style><img src=x onerror=alert(1)>" },
+   "expect": { "contains": ["&lt;img src=x onerror=alert(1)&gt;</h1>"], "data": { "html": "<h1 class=\"gradient-text\">]]&gt;&lt;/style&gt;&lt;img src=x onerror=alert(1)&gt;</h1>" } },
+   "source": "HTML: text content must escape < and >"
+  },
+  {
+   "id": "b-one-colour",
+   "kind": "breaking",
+   "title": "only one colour",
+   "args": { "colors": "#f00" },
+   "expect": { "error": "two colours" }
+  },
+  {
+   "id": "b-junk-in-colours",
+   "kind": "breaking",
+   "title": "colours followed by text that tries to close the rule",
+   "args": { "colors": "#f00, #00f); } body { x: y" },
+   "outcome": "refused",
+   "source": "input that is not a colour should be reported, not dropped"
+  },
+  {
+   "id": "b-huge-angle",
+   "kind": "breaking",
+   "title": "an enormous angle",
+   "args": { "angle": 1e308 },
+   "outcome": "refused",
+   "source": "must not print Infinitydeg; other tools here range-check angles (css-filter-generator refuses hue-rotate beyond 360)"
+  },
+  {
+   "id": "b-bad-name",
+   "kind": "breaking",
+   "title": "a class name with spaces",
+   "args": { "name": "a b{}" },
+   "expect": { "error": "class name" }
+  }
+ ]
+}
