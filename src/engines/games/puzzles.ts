@@ -222,14 +222,22 @@ function letterGridSvg(grid: string[][], title: string, words: string[]): string
 export const wordSearch: Engine = {
   id: 'word-search',
   params: {
-    words: { type: 'text', required: true, description: 'The words to hide, one per line (letters only; spaces are removed).' },
+    words: { type: 'text', required: true, description: 'The words to hide, one per line, in letters A to Z (accents are dropped, spaces removed; a word in another script is listed as skipped).' },
     size: num('Grid size in letters across and down, 5 to 30; 0 picks one to fit.', 0),
     difficulty: { type: 'enum', values: Object.keys(DIRS), default: 'medium', description: 'easy: across and down; medium: also diagonals; hard: also backwards.' },
     seed: seedParam,
   },
   run({ words, size, difficulty, seed }) {
-    const list = [...new Set(lines(words).map((w) => w.toUpperCase().normalize('NFD').replace(/[^A-Z]/g, '')).filter(Boolean))];
-    need(list.length >= 1 && list.length <= 60, 'Give from 1 to 60 words, one per line');
+    // The grid is filled with A to Z, so a word is hidden by its letters A to Z, accents folded
+    // (CAFÉ as CAFE). A word in another script has none of those: it is reported, not dropped.
+    const given = lines(words);
+    const fold = (w: string) => w.toUpperCase().normalize('NFD').replace(/[^A-Z]/g, '');
+    const notLatin = [...new Set(given.filter((w) => /\p{L}/u.test(w) && fold(w) === ''))];
+    const list = [...new Set(given.map(fold).filter(Boolean))];
+    need(list.length + notLatin.length <= 60, 'Give from 1 to 60 words, one per line');
+    need(list.length >= 1, notLatin.length
+      ? `The grid uses the letters A to Z, and none of these words has any: ${notLatin.join(', ')}; give words written in the Latin alphabet`
+      : 'Give from 1 to 60 words, one per line');
     const longest = Math.max(...list.map((w) => w.length));
     const n = size || Math.min(30, Math.max(longest, Math.ceil(Math.sqrt(list.reduce((s, w) => s + w.length, 0) * 2.2)), 8));
     need(Number.isInteger(n) && n >= 5 && n <= 30, '"size" must be from 5 to 30, or 0');
@@ -256,9 +264,10 @@ export const wordSearch: Engine = {
     const filled = grid.map((row) => row.map((v) => v ?? ALPHABET[Math.floor(random() * 26)]!));
     const hidden = list.filter((w) => !skipped.includes(w));
     const text = [filled.map((row) => row.join(' ')).join('\n'), '', `words: ${hidden.join(', ')}`,
-      ...(skipped.length ? [`did not fit: ${skipped.join(', ')}; use a bigger grid`] : []), '',
+      ...(skipped.length ? [`did not fit: ${skipped.join(', ')}; use a bigger grid`] : []),
+      ...(notLatin.length ? [`skipped, no letters A to Z to hide: ${notLatin.join(', ')}`] : []), '',
       'answers (row, column from the top left):', ...answers.map((a) => `${a.word}: ${a.row}, ${a.col} ${a.direction}`), '', `seed: ${used}`].join('\n');
-    return { text, data: { seed: used, size: n, grid: filled.map((row) => row.join('')), answers, skipped, svg: letterGridSvg(filled, 'Word search', hidden) } };
+    return { text, data: { seed: used, size: n, grid: filled.map((row) => row.join('')), answers, skipped, ...(notLatin.length ? { notLatin } : {}), svg: letterGridSvg(filled, 'Word search', hidden) } };
   },
 };
 
@@ -329,15 +338,22 @@ function layCrossword(entries: { word: string; clue: string }[], random: () => n
 export const crossword: Engine = {
   id: 'crossword',
   params: {
-    entries: { type: 'text', required: true, description: 'One answer and its clue per line, as "ANSWER: clue", such as "OSLO: Capital of Norway". Letters only in answers.' },
+    entries: { type: 'text', required: true, description: 'One answer and its clue per line, as "ANSWER: clue", such as "OSLO: Capital of Norway". Answers keep only their letters A to Z: ICE-CREAM is entered as ICECREAM.' },
     seed: seedParam,
   },
   run({ entries, seed }) {
+    const changed: string[] = [];
     const list = lines(entries).map((line) => {
-      const at = line.search(/[:\-–=]/);
+      // The colon separates answer and clue. Only a line without one falls back to "=", a dash
+      // with spaces around it, or a bare dash, so ICE-CREAM: dessert keeps its whole answer.
+      const separator = [/:/, /=/, /\s[-–]\s/, /[-–]/].find((re) => re.test(line));
+      const found = separator ? separator.exec(line)! : undefined;
+      const at = found ? found.index + (found[0].length === 3 ? 1 : 0) : -1;
       need(at > 0, `"${line}": write each line as "ANSWER: clue"`);
-      const word = line.slice(0, at).toUpperCase().normalize('NFD').replace(/[^A-Z]/g, '');
+      const typed = line.slice(0, at).trim();
+      const word = typed.toUpperCase().normalize('NFD').replace(/[^A-Z]/g, '');
       need(word.length >= 2, `"${line}": answers need at least 2 letters`);
+      if (/[^\p{L}\p{M}\s]/u.test(typed)) changed.push(`${typed} is entered as ${word}`);
       return { word, clue: line.slice(at + 1).trim() || '(no clue)' };
     });
     need(list.length >= 2 && list.length <= 60, 'Give from 2 to 60 answers with clues');
@@ -369,8 +385,9 @@ export const crossword: Engine = {
     const svg = svgDoc(Math.max(o * 2 + width * cell, 480), clueTop + clueLines.length * 20 + o, 'Crossword', `<rect x="${o}" y="${o}" width="${width * cell}" height="${height * cell}" fill="#222"/>${parts.join('')}`);
     const text = [grid.map((row) => row.map((v) => v ?? '#').join(' ')).join('\n'), '', 'across:', ...acrossClues.map((x) => `${x.number}. ${x.clue} (${x.length}): ${x.answer}`),
       'down:', ...downClues.map((x) => `${x.number}. ${x.clue} (${x.length}): ${x.answer}`),
-      ...(skipped.length ? ['', `could not cross the others: ${skipped.join(', ')}`] : []), '', `seed: ${used}`].join('\n');
-    return { text, data: { seed: used, width, height, grid: grid.map((row) => row.map((v) => v ?? '#').join('')), across: acrossClues, down: downClues, skipped, svg } };
+      ...(skipped.length ? ['', `could not cross the others: ${skipped.join(', ')}`] : []),
+      ...(changed.length ? ['', `note: answers are letters only: ${changed.join(', ')}`] : []), '', `seed: ${used}`].join('\n');
+    return { text, data: { seed: used, width, height, grid: grid.map((row) => row.map((v) => v ?? '#').join('')), across: acrossClues, down: downClues, skipped, ...(changed.length ? { note: `Answers are letters only: ${changed.join(', ')}` } : {}), svg } };
   },
 };
 

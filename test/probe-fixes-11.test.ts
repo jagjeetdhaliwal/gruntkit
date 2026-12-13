@@ -68,6 +68,23 @@ test('calorie calculator refuses bodies that give a negative BMR', async () => {
   assert.equal((await data('calorie-calculator', { sex: 'female', weightKg: 60, heightCm: 165, age: 25 })).bmr, 1345.25);
 });
 
+// ------------------------------------------------------------ puzzles
+
+test('crossword keeps a hyphenated answer whole, as letters only, and says so', async () => {
+  const r = await call('crossword-maker', { entries: 'ICE-CREAM: dessert\nCREAM: dairy', seed: 'x' });
+  assert.match(r.text, /dessert \(8\): ICECREAM/);
+  assert.match(r.text, /ICE-CREAM is entered as ICECREAM/);
+  // A line without a colon still splits at a dash.
+  assert.match(await text('crossword-maker', { entries: 'OSLO - Capital of Norway\nLIMA-Peru', seed: 'x' }), /Peru \(4\): LIMA/);
+});
+
+test('word search lists a word with no letters A to Z instead of dropping it', async () => {
+  const r = await call('word-search-maker', { words: 'cat\nΑλφα', seed: 'p' });
+  assert.match(r.text, /skipped, no letters A to Z to hide: Αλφα/);
+  assert.deepEqual((r.data as Record<string, unknown>).notLatin, ['Αλφα']);
+  await refuses('word-search-maker', { words: 'Αλφα\nБета' }, /Latin alphabet/);
+});
+
 test('multiplication table refuses multipliers that overflow', async () => {
   await refuses('multiplication-table', { tables: '1000000', from: 1e308, to: 1e308 }, /1,000,000/);
   assert.match(await text('multiplication-table', { tables: '7', from: 1, to: 3 }), /7 × 3 = 21/);
