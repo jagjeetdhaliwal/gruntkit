@@ -1,0 +1,1053 @@
+{
+ "tool": "film-grain",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "seed 42, amount 10: mulberry32 noise added to all channels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "seed": 42
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        5,
+        5,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        252,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        18,
+        18,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        129,
+        129,
+        129,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        188,
+        88,
+        38,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        16,
+        226,
+        136,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        146,
+        147,
+        148,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        254,
+        254,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        17,
+        47,
+        77,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        34,
+        199,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    },
+    "contains": [
+     "seed 42"
+    ]
+   },
+   "source": "mulberry32 (reference algorithm by Tommy Ettinger) in Python, one value per pixel in row order"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "seed 7, amount 50",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "seed": 7,
+    "amount": 50
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        130,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        143,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        122,
+        122,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        5,
+        5,
+        5,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        104,
+        104,
+        104,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        191,
+        91,
+        41,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        0,
+        154,
+        64,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        141,
+        142,
+        143,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        59,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        28,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        152,
+        0,
+        92,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "mulberry32 in Python"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "grey image: noise is monochrome (R = G = B stays equal)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAFElEQVR4nGNsaGhgAAMmCMXAwAAAGzwBhC8efmgAAAAASUVORK5CYII="
+     }
+    },
+    "seed": 99,
+    "amount": 20
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 3,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        104,
+        104,
+        104,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        159,
+        159,
+        159,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        132,
+        132,
+        132,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        147,
+        147,
+        147,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        77,
+        77,
+        77,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        160,
+        160,
+        160,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "mulberry32 in Python"
+  },
+  {
+   "id": "e-amount0",
+   "kind": "edge",
+   "title": "amount 0 is the identity",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "amount": 0,
+    "seed": 1
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        200,
+        100,
+        50,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        10,
+        220,
+        130,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        127,
+        128,
+        129,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        30,
+        60,
+        90,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        240,
+        15,
+        180,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "noise x 0"
+  },
+  {
+   "id": "e-seed0",
+   "kind": "edge",
+   "title": "seed 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "seed": 0
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        243,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        230,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        241,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        237,
+        237,
+        237,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        130,
+        130,
+        130,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        206,
+        106,
+        56,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        18,
+        228,
+        138,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        125,
+        126,
+        127,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        4,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        17,
+        47,
+        77,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        219,
+        0,
+        159,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "mulberry32 in Python"
+  },
+  {
+   "id": "e-seedmax",
+   "kind": "edge",
+   "title": "seed 4294967295 (largest)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "seed": 4294967295
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        20,
+        20,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        239,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        11,
+        11,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        18,
+        18,
+        18,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        130,
+        130,
+        130,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        209,
+        109,
+        59,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        9,
+        219,
+        129,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        108,
+        109,
+        110,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        25,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        49,
+        79,
+        109,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        224,
+        0,
+        164,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "mulberry32 in Python"
+  },
+  {
+   "id": "e-noseed",
+   "kind": "edge",
+   "title": "no seed: a random seed is reported",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "matches": "seed \\d+",
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     }
+    }
+   }
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "alpha kept",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ga.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAAOUlEQVR4nGP4z8Dwn+E/QwOY+v+fkYGBgcGhoaHh/4kUoxNcd5oYGOobGv///8/AJWcT9f8D/5YGAB2nFjVb1LAlAAAAAElFTkSuQmCC"
+     }
+    },
+    "seed": 42
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        251,
+        0,
+        128
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        64
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        36,
+        197,
+        128
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "mulberry32; alpha unchanged"
+  },
+  {
+   "id": "b-seed-neg",
+   "kind": "breaking",
+   "title": "seed -1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "seed": -1
+   },
+   "expect": {
+    "error": "\"seed\""
+   }
+  },
+  {
+   "id": "b-seed-frac",
+   "kind": "breaking",
+   "title": "seed 1.5",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "seed": 1.5
+   },
+   "expect": {
+    "error": "\"seed\""
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "truncated PNG (first 60 bytes)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a text file named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "base64": "dGhpcyBpcyBwbGFpbiB0ZXh0LCBub3QgYW4gaW1hZ2UgYXQgYWxsCg=="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-amount",
+   "kind": "breaking",
+   "title": "amount 101",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "amount": 101
+   },
+   "expect": {
+    "error": "\"amount\""
+   }
+  }
+ ]
+}

@@ -1,0 +1,361 @@
+{
+ "tool": "color-extractor",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Pixels with alpha under 128 are left out of the colours (not stated in the description, but reported as transparentPercent).",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "four colours with counts 6, 3, 2, 1: exact shares, most common first",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c4.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAI0lEQVR4nGPkEpFjgAEWCLXvzSMQdYKBgaHhP0PD/////wMAV9EJkZPciaAAAAAASUVORK5CYII="
+     }
+    },
+    "count": 8
+   },
+   "expect": {
+    "data": {
+     "colors": [
+      {
+       "hex": "#0a141e",
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "share": 50
+      },
+      {
+       "hex": "#c80000",
+       "r": 200,
+       "g": 0,
+       "b": 0,
+       "share": 25
+      },
+      {
+       "hex": "#0080ff",
+       "r": 0,
+       "g": 128,
+       "b": 255,
+       "share": 16.67
+      },
+      {
+       "hex": "#ffffff",
+       "r": 255,
+       "g": 255,
+       "b": 255,
+       "share": 8.33
+      }
+     ],
+     "exact": true
+    },
+    "contains": [
+     "#0a141e  50.00%  rgb(10, 20, 30)",
+     "#ffffff  8.33%  rgb(255, 255, 255)"
+    ]
+   },
+   "source": "counted by hand: 12 pixels, 6/12 = 50%, 3/12 = 25%, 2/12 = 16.67%, 1/12 = 8.33%"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "two clusters, count 2: median cut splits on red at the population median, each box its mean",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cl.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8xcDwjYuBkYHhFxfDNwAbxwP36xKHRAAAAABJRU5ErkJggg=="
+     }
+    },
+    "count": 2
+   },
+   "expect": {
+    "data": {
+     "colors": [
+      {
+       "hex": "#0500f5",
+       "r": 5,
+       "g": 0,
+       "b": 245,
+       "share": 50
+      },
+      {
+       "hex": "#f50500",
+       "r": 245,
+       "g": 5,
+       "b": 0,
+       "share": 50
+      }
+     ],
+     "exact": false
+    }
+   },
+   "source": "median cut (Heckbert 1982) by hand: widest channel red (range 250), split 2 | 2; means (5,0,245) and (245,5,0); ties ordered by hex"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "count 1: the population mean of all pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c4.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAI0lEQVR4nGPkEpFjgAEWCLXvzSMQdYKBgaHhP0PD/////wMAV9EJkZPciaAAAAAASUVORK5CYII="
+     }
+    },
+    "count": 1
+   },
+   "expect": {
+    "data": {
+     "colors": [
+      {
+       "hex": "#4c354f",
+       "r": 76,
+       "g": 53,
+       "b": 79,
+       "share": 100
+      }
+     ]
+    }
+   },
+   "source": "numpy mean of the 12 pixels, rounded half up"
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "pixels under alpha 128 are left out of the colours",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tr.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAABCAYAAAD5PA/NAAAAGUlEQVR4nGP4z8Dwn+E/QwMDw/96Tk5OBgA1LwUXnBdT3wAAAABJRU5ErkJggg=="
+     }
+    },
+    "count": 8
+   },
+   "expect": {
+    "data": {
+     "colors": [
+      {
+       "hex": "#00ff00",
+       "r": 0,
+       "g": 255,
+       "b": 0,
+       "share": 50
+      },
+      {
+       "hex": "#ff0000",
+       "r": 255,
+       "g": 0,
+       "b": 0,
+       "share": 50
+      }
+     ],
+     "transparentPercent": 50,
+     "pixelsSampled": 4
+    }
+   },
+   "source": "alpha 255 and 128 counted, 127 and 0 left out"
+  },
+  {
+   "id": "e-1x1",
+   "kind": "edge",
+   "title": "1 x 1 image",
+   "args": {
+    "input": {
+     "file": {
+      "name": "one.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgZGIGAAAOAAfXb+R4AAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "colors": [
+      {
+       "hex": "#010203",
+       "r": 1,
+       "g": 2,
+       "b": 3,
+       "share": 100
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-palette",
+   "kind": "edge",
+   "title": "palette (P mode) PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "pal.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADAgMAAADJmkZVAAAADFBMVEX///8AgP8KFB7IAAAiADjXAAAADklEQVR4nGNYxcTKpAoAA5gA2dlmIo4AAAAASUVORK5CYII="
+     }
+    },
+    "count": 8
+   },
+   "expect": {
+    "data": {
+     "colors": [
+      {
+       "hex": "#0a141e",
+       "r": 10,
+       "g": 20,
+       "b": 30,
+       "share": 50
+      },
+      {
+       "hex": "#c80000",
+       "r": 200,
+       "g": 0,
+       "b": 0,
+       "share": 25
+      },
+      {
+       "hex": "#0080ff",
+       "r": 0,
+       "g": 128,
+       "b": 255,
+       "share": 16.67
+      },
+      {
+       "hex": "#ffffff",
+       "r": 255,
+       "g": 255,
+       "b": 255,
+       "share": 8.33
+      }
+     ]
+    }
+   },
+   "source": "same colours as n1"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "1001 x 1000 image (over one megapixel) is sampled on a grid and marked not exact",
+   "args": {
+    "input": {
+     "file": {
+      "name": "big.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAA+kAAAPoCAIAAAAtAyiNAAAUKUlEQVR4nO3WMRHAIADAQMqMiqqof2VYYKO5+1eQMc96vwEAAPzevB0AAAAc8e4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAAAavDsAADR4dwAAaPDuAADQ4N0BAKDBuwMAQIN3BwCABu8OAAAN3h0AABq8OwAANHh3AABo8O4AANDg3QEAoMG7AwBAg3cHAIAG7w4AAA3eHQAAGrw7AAA0eHcAAGjw7gAA0ODdAQCgwbsDAECDdwcAgAbvDgAADd4dAABGwgY5vgg2247NuQAAAABJRU5ErkJggg=="
+     }
+    },
+    "count": 3
+   },
+   "expect": {
+    "data": {
+     "colors": [
+      {
+       "hex": "#0c2238",
+       "r": 12,
+       "g": 34,
+       "b": 56,
+       "share": 100
+      }
+     ],
+     "exact": false,
+     "pixelsSampled": 250500
+    }
+   },
+   "source": "one colour; step 2 sampling",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-clear",
+   "kind": "edge",
+   "title": "fully transparent image: refused with a reason",
+   "args": {
+    "input": {
+     "file": {
+      "name": "clear.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAADElEQVR4nGNgIAoAAAAnAAHKRxGqAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "error": "fully transparent"
+   }
+  },
+  {
+   "id": "b-count0",
+   "kind": "breaking",
+   "title": "count 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c4.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAI0lEQVR4nGPkEpFjgAEWCLXvzSMQdYKBgaHhP0PD/////wMAV9EJkZPciaAAAAAASUVORK5CYII="
+     }
+    },
+    "count": 0
+   },
+   "expect": {
+    "error": "count"
+   }
+  },
+  {
+   "id": "b-count65",
+   "kind": "breaking",
+   "title": "count 65",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c4.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAI0lEQVR4nGPkEpFjgAEWCLXvzSMQdYKBgaHhP0PD/////wMAV9EJkZPciaAAAAAASUVORK5CYII="
+     }
+    },
+    "count": 65
+   },
+   "expect": {
+    "error": "count"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "truncated PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.png",
+      "base64": "dGhpcyBpcyBwbGFpbiB0ZXh0LCBub3QgYW4gaW1hZ2UgYXQgYWxsCg=="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bomb",
+   "kind": "breaking",
+   "title": "PNG header claiming 30000 x 30000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAdTAAAHUwCAIAAADpRW/tAAABdElEQVR4nO3BMQEAAADCoPVPbQo/oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICnAX6PAAGqNIIxAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

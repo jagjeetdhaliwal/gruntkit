@@ -1,0 +1,2071 @@
+{
+ "tool": "image-filters",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Box blur is checked against three box passes of radius round(blur) with edge clamping (the description says only \"three box blurs\"). Bug (low): blur values between 0 and 1 pass the \"nothing to do\" check but are skipped, so the call answers \"Applied \" with an unchanged image.",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "sepia (CSS matrix, clamped)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "filter": "sepia"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        100,
+        89,
+        69,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        196,
+        175,
+        136,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        48,
+        43,
+        33,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        239,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        173,
+        154,
+        120,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        165,
+        147,
+        114,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        198,
+        176,
+        137,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        173,
+        154,
+        120,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        206,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        75,
+        67,
+        52,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        140,
+        124,
+        97,
+        255
+       ]
+      }
+     ]
+    },
+    "data": {
+     "applied": [
+      "sepia"
+     ]
+    }
+   },
+   "source": "W3C Filter Effects sepia matrix, numpy, rounded half up"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "grayscale then contrast 150",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "filter": "grayscale",
+    "contrast": 150
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        18,
+        18,
+        18,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        210,
+        210,
+        210,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        113,
+        113,
+        113,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        190,
+        190,
+        190,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        20,
+        20,
+        20,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        48,
+        48,
+        48,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "(luma - 127.5) x 1.5 + 127.5, numpy"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "warm with brightness 120",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "filter": "warm",
+    "brightness": 120
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        169,
+        154,
+        138,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        255,
+        120,
+        54,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        13,
+        255,
+        140,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        168,
+        154,
+        139,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        40,
+        72,
+        97,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        18,
+        194,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "n4",
+   "kind": "normal",
+   "title": "vintage",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "filter": "vintage"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        173,
+        53,
+        44,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        101,
+        206,
+        74,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        34,
+        32,
+        143,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        235,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        13,
+        13,
+        13,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        148,
+        140,
+        124,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        177,
+        124,
+        87,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        106,
+        191,
+        133,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        148,
+        140,
+        125,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        246,
+        105,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        60,
+        70,
+        77,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        184,
+        75,
+        137,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "half sepia, then contrast 90% about 127.5, numpy"
+  },
+  {
+   "id": "n5",
+   "kind": "normal",
+   "title": "noir, cool and saturation 0 / 250",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "filter": "noir"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        32,
+        32,
+        32,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        199,
+        199,
+        199,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        115,
+        115,
+        115,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        181,
+        181,
+        181,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        34,
+        34,
+        34,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        59,
+        59,
+        59,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "n6",
+   "kind": "normal",
+   "title": "saturation 250 on the grid",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "saturation": 250
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        255,
+        74,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        0,
+        255,
+        72,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        126,
+        128,
+        131,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        0,
+        66,
+        141,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "clamp, then luma + (v - luma) x 2.5, numpy"
+  },
+  {
+   "id": "n7",
+   "kind": "normal",
+   "title": "blur 1 on a 9 x 9 dot: three 3-wide box passes each way",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dot.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAIAAABv85FHAAAAEklEQVR4nGNgGEDw////gbQeAHmRAv6XmLxvAAAAAElFTkSuQmCC"
+     }
+    },
+    "blur": 1
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 9,
+      "height": 9
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 7,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        1,
+        1,
+        1,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 1,
+       "rgba": [
+        1,
+        1,
+        1,
+        255
+       ]
+      },
+      {
+       "x": 7,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        1,
+        1,
+        1,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        3,
+        3,
+        3,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        6,
+        6,
+        6,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        7,
+        7,
+        7,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        6,
+        6,
+        6,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 2,
+       "rgba": [
+        3,
+        3,
+        3,
+        255
+       ]
+      },
+      {
+       "x": 7,
+       "y": 2,
+       "rgba": [
+        1,
+        1,
+        1,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        6,
+        6,
+        6,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        13,
+        13,
+        13,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        15,
+        15,
+        15,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        13,
+        13,
+        13,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 3,
+       "rgba": [
+        6,
+        6,
+        6,
+        255
+       ]
+      },
+      {
+       "x": 7,
+       "y": 3,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        7,
+        7,
+        7,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        15,
+        15,
+        15,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        17,
+        17,
+        17,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        15,
+        15,
+        15,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 4,
+       "rgba": [
+        7,
+        7,
+        7,
+        255
+       ]
+      },
+      {
+       "x": 7,
+       "y": 4,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 5,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 5,
+       "rgba": [
+        6,
+        6,
+        6,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 5,
+       "rgba": [
+        13,
+        13,
+        13,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 5,
+       "rgba": [
+        15,
+        15,
+        15,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        13,
+        13,
+        13,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 5,
+       "rgba": [
+        6,
+        6,
+        6,
+        255
+       ]
+      },
+      {
+       "x": 7,
+       "y": 5,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 6,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 6,
+       "rgba": [
+        1,
+        1,
+        1,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 6,
+       "rgba": [
+        3,
+        3,
+        3,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 6,
+       "rgba": [
+        6,
+        6,
+        6,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 6,
+       "rgba": [
+        7,
+        7,
+        7,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 6,
+       "rgba": [
+        6,
+        6,
+        6,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 6,
+       "rgba": [
+        3,
+        3,
+        3,
+        255
+       ]
+      },
+      {
+       "x": 7,
+       "y": 6,
+       "rgba": [
+        1,
+        1,
+        1,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 6,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 7,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 7,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 7,
+       "rgba": [
+        1,
+        1,
+        1,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 7,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 7,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 7,
+       "rgba": [
+        2,
+        2,
+        2,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 7,
+       "rgba": [
+        1,
+        1,
+        1,
+        255
+       ]
+      },
+      {
+       "x": 7,
+       "y": 7,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 7,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 7,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 8,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "three box blurs of radius 1 with edge clamping, numpy"
+  },
+  {
+   "id": "e-contrast0",
+   "kind": "edge",
+   "title": "contrast 0: every channel 127.5, rounds to 128",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "contrast": 0
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Math.round(127.5) = 128"
+  },
+  {
+   "id": "e-nothing",
+   "kind": "edge",
+   "title": "no filter and all defaults: refused as nothing to do",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "error": "Nothing to do"
+   }
+  },
+  {
+   "id": "e-blur-half",
+   "kind": "edge",
+   "title": "blur 0.5 is in range (0-200) but is silently skipped",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dot.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAIAAABv85FHAAAAEklEQVR4nGNgGEDw////gbQeAHmRAv6XmLxvAAAAAElFTkSuQmCC"
+     }
+    },
+    "blur": 0.5
+   },
+   "expect": {
+    "contains": [
+     "blur"
+    ]
+   },
+   "source": "description: blur 0-200, 0 is off; 0.5 passes the \"nothing to do\" check but nothing is applied and the text says only \"Applied\""
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "invert keeps alpha",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ga.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAAOUlEQVR4nGP4z8Dwn+E/QwOY+v+fkYGBgcGhoaHh/4kUoxNcd5oYGOobGv///8/AJWcT9f8D/5YGAB2nFjVb1LAlAAAAAElFTkSuQmCC"
+     }
+    },
+    "filter": "invert"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        255,
+        128
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        55,
+        156,
+        205,
+        200
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        16,
+        239,
+        76,
+        128
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-jpeg",
+   "kind": "edge",
+   "title": "JPEG input stays JPEG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "flat.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/2wBDAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD5nooor/UA/wA5z//Z"
+     }
+    },
+    "filter": "invert"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/jpeg",
+     "image": {
+      "width": 8,
+      "height": 8
+     },
+     "pixels": [
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        195,
+        135,
+        75,
+        255
+       ],
+       "tolerance": 3
+      }
+     ]
+    }
+   },
+   "source": "255 - (60,120,180)"
+  },
+  {
+   "id": "b-brightness",
+   "kind": "breaking",
+   "title": "brightness 401",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "brightness": 401
+   },
+   "expect": {
+    "error": "brightness"
+   }
+  },
+  {
+   "id": "b-filter",
+   "kind": "breaking",
+   "title": "unknown filter",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "filter": "sparkle"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "truncated PNG (first 60 bytes)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,1826 @@
+{
+ "tool": "sharpen-image",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Sharpen (like emboss) convolves the stored RGB of transparent neighbours too, so a visible pixel next to a fully transparent one changes with the hidden colour of that transparent pixel. The description does not promise otherwise; blur-image does weight by alpha.",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "amount 100 on 6 x 5 noise: [0 -1 0; -1 5 -1; 0 -1 0]",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAaklEQVR4nAFfAKD/APGgr+WUxtU5DkxI3+kBf9IhzAIt1yJow4HjCO8lMqKsjAMsrf4Bs59XStjg27KkxPQw1ewZEu9TAM7q0qFwg0R/YT/+Axgx+LHhMwLqdKtfLlFlqCcF+d4XUfgn1HAqEDAvRWOobgAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        213,
+        118,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        108,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        143,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        70,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        255,
+        18,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        0,
+        255,
+        28,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        32,
+        255,
+        156,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        227,
+        164,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        196,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        105,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        0,
+        255,
+        187,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        255,
+        0,
+        81,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        0,
+        189,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        0,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        255,
+        0,
+        10,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        0,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        0,
+        43,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        255,
+        188,
+        198,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "numpy correlation, edge padding"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "amount 50",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAaklEQVR4nAFfAKD/APGgr+WUxtU5DkxI3+kBf9IhzAIt1yJow4HjCO8lMqKsjAMsrf4Bs59XStjg27KkxPQw1ewZEu9TAM7q0qFwg0R/YT/+Axgx+LHhMwLqdKtfLlFlqCcF+d4XUfgn1HAqEDAvRWOobgAAAABJRU5ErkJggg=="
+     }
+    },
+    "amount": 50
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        187,
+        147,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        218,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        90,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        39,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        177,
+        0,
+        244,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        95,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        0,
+        36,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        243,
+        42,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        57,
+        213,
+        79,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        91,
+        254,
+        143,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        203,
+        162,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        158,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        216,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        109,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        56,
+        255,
+        153,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        253,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        220,
+        17,
+        106,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        0,
+        158,
+        47,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        31,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        255,
+        0,
+        39,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        0,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        255,
+        0,
+        73,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        31,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        0,
+        87,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        255,
+        185,
+        181,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "amount 250 on the grid",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "amount": 250
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        255,
+        80,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        125,
+        131,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        190,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "e-amount0",
+   "kind": "edge",
+   "title": "amount 0 is the identity",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAaklEQVR4nAFfAKD/APGgr+WUxtU5DkxI3+kBf9IhzAIt1yJow4HjCO8lMqKsjAMsrf4Bs59XStjg27KkxPQw1ewZEu9TAM7q0qFwg0R/YT/+Axgx+LHhMwLqdKtfLlFlqCcF+d4XUfgn1HAqEDAvRWOobgAAAABJRU5ErkJggg=="
+     }
+    },
+    "amount": 0
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        241,
+        160,
+        175,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        229,
+        148,
+        198,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        213,
+        57,
+        14,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        76,
+        72,
+        223,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        233,
+        1,
+        127,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        210,
+        33,
+        204,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        30,
+        119,
+        209,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        77,
+        87,
+        71,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        184,
+        65,
+        253,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        113,
+        122,
+        129,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        149,
+        141,
+        130,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        254,
+        206,
+        202,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        179,
+        159,
+        87,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        253,
+        119,
+        55,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        216,
+        41,
+        219,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        156,
+        29,
+        11,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        113,
+        9,
+        36,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        131,
+        248,
+        119,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        206,
+        234,
+        210,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        161,
+        112,
+        131,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        68,
+        127,
+        97,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        63,
+        254,
+        3,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        24,
+        49,
+        248,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        177,
+        225,
+        51,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        184,
+        94,
+        125,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        0,
+        158,
+        212,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        169,
+        39,
+        136,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        68,
+        247,
+        225,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        47,
+        130,
+        240,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        216,
+        181,
+        163,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "kernel [0 0 0; 0 1 0; 0 0 0]"
+  },
+  {
+   "id": "e-amount500",
+   "kind": "edge",
+   "title": "amount 500 (upper limit)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAaklEQVR4nAFfAKD/APGgr+WUxtU5DkxI3+kBf9IhzAIt1yJow4HjCO8lMqKsjAMsrf4Bs59XStjg27KkxPQw1ewZEu9TAM7q0qFwg0R/YT/+Axgx+LHhMwLqdKtfLlFlqCcF+d4XUfgn1HAqEDAvRWOobgAAAABJRU5ErkJggg=="
+     }
+    },
+    "amount": 500
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        252,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        0,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        255,
+        184,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        73,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        0,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        0,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        0,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        255,
+        216,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "numpy"
+  },
+  {
+   "id": "e-1x1",
+   "kind": "edge",
+   "title": "1 x 1 image",
+   "args": {
+    "input": {
+     "file": {
+      "name": "one.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4kWIEAANWAV/oF4RSAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 1,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        200,
+        100,
+        50,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "sharpen computed with numpy"
+  },
+  {
+   "id": "e-grey-png",
+   "kind": "edge",
+   "title": "8-bit greyscale PNG (L mode) is read as grey RGB",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grey.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAAAAAC4HznGAAAAEElEQVR4nGNkcHBgOPBfEAAHHwJSXRpuggAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 3,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "sharpen on the grey values, numpy"
+  },
+  {
+   "id": "e-16bit",
+   "kind": "edge",
+   "title": "16-bit greyscale PNG (values whose high byte is exact)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g16.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACEAAAAADoj+WFAAAAFklEQVR4nGNgYGho+P+fwcHhwAEBAQAjrQUfhyQtTAAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 3,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        65,
+        65,
+        65,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "sharpen on value >> 8, numpy; tolerance 1 for 16-to-8-bit rounding"
+  },
+  {
+   "id": "e-alpha-kept",
+   "kind": "edge",
+   "title": "semi-transparent pixels: alpha is kept unchanged",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ga.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAAOUlEQVR4nGP4z8Dwn+E/QwOY+v+fkYGBgcGhoaHh/4kUoxNcd5oYGOobGv///8/AJWcT9f8D/5YGAB2nFjVb1LAlAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        128
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        64
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        32,
+        200
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        255,
+        128
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "sharpen on straight-alpha RGB, alpha unchanged; colours of semi-transparent pixels modelled through a premultiplied 8-bit surface (tolerance 1)"
+  },
+  {
+   "id": "e-exif-jpeg",
+   "kind": "edge",
+   "title": "JPEG with EXIF orientation 6: output is upright (4 x 8) and stays JPEG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "rot.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAYAAAAAAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAEAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDn6KKKAP/Z"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/jpeg",
+     "image": {
+      "width": 4,
+      "height": 8
+     }
+    }
+   },
+   "source": "EXIF orientation 6 swaps width and height; PIL ImageOps.exif_transpose gives 4 x 8"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "truncated PNG (first 60 bytes)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a text file named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "base64": "dGhpcyBpcyBwbGFpbiB0ZXh0LCBub3QgYW4gaW1hZ2UgYXQgYWxsCg=="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-param-range",
+   "kind": "breaking",
+   "title": "amount=501 is out of range",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "amount": 501
+   },
+   "expect": {
+    "error": "\"amount\""
+   }
+  }
+ ]
+}

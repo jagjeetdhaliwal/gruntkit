@@ -1,0 +1,641 @@
+{
+ "tool": "sprite-sheet-generator",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "4 sprites, grid (2 columns): cell = largest width and height",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DwnwEKmGAMEA0ALx8CArQqqWoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "b.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAECAYAAABGM/VAAAAAFUlEQVR4nGNkYPj/nwENMKELkCYIAKIDAgaWpruUAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "c.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAGCAYAAADpJ08yAAAAFklEQVR4nGP8/5/hPwMDAwMTiCCWAQCb3wMJM0HleQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "d.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNg+M/wHwAEAQH/cetH5QAAAABJRU5ErkJggg=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "columns": 2,
+     "rows": 2,
+     "cellWidth": 5,
+     "cellHeight": 6,
+     "frames": [
+      {
+       "name": "a",
+       "x": 0,
+       "y": 0,
+       "width": 3,
+       "height": 2
+      },
+      {
+       "name": "b",
+       "x": 5,
+       "y": 0,
+       "width": 5,
+       "height": 4
+      },
+      {
+       "name": "c",
+       "x": 0,
+       "y": 6,
+       "width": 2,
+       "height": 6
+      },
+      {
+       "name": "d",
+       "x": 5,
+       "y": 6,
+       "width": 1,
+       "height": 1
+      }
+     ]
+    },
+    "contains": [
+     ".sprite-b { width: 5px; height: 4px; background-position: -5px 0; }",
+     ".sprite-c { width: 2px; height: 6px; background-position: 0 -6px; }"
+    ],
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 10,
+      "height": 12
+     },
+     "pixels": [
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 9,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 11,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 6,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 6,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "source": "ceil(sqrt 4) = 2 columns; by hand"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "horizontal with padding 2",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DwnwEKmGAMEA0ALx8CArQqqWoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "b.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAECAYAAABGM/VAAAAAFUlEQVR4nGNkYPj/nwENMKELkCYIAKIDAgaWpruUAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "c.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAGCAYAAADpJ08yAAAAFklEQVR4nGP8/5/hPwMDAwMTiCCWAQCb3wMJM0HleQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "d.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNg+M/wHwAEAQH/cetH5QAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "layout": "horizontal",
+    "padding": 2
+   },
+   "expect": {
+    "data": {
+     "columns": 4,
+     "rows": 1,
+     "frames": [
+      {
+       "x": 0
+      },
+      {
+       "x": 7
+      },
+      {
+       "x": 14
+      },
+      {
+       "x": 21
+      }
+     ]
+    },
+    "contains": [
+     "background-position: -21px 0"
+    ],
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 26,
+      "height": 6
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 7,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 21,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "4 x (5 + 2) - 2 = 26"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "vertical with prefix icon",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DwnwEKmGAMEA0ALx8CArQqqWoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "b.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAECAYAAABGM/VAAAAAFUlEQVR4nGNkYPj/nwENMKELkCYIAKIDAgaWpruUAAAAAElFTkSuQmCC"
+      }
+     }
+    ],
+    "layout": "vertical",
+    "prefix": "icon"
+   },
+   "expect": {
+    "data": {
+     "columns": 1,
+     "rows": 2,
+     "frames": [
+      {
+       "name": "a",
+       "y": 0
+      },
+      {
+       "name": "b",
+       "y": 4
+      }
+     ]
+    },
+    "contains": [
+     ".icon { background-image: url(\"sprites.png\")",
+     ".icon-b { width: 5px; height: 4px; background-position: 0 -4px; }"
+    ]
+   }
+  },
+  {
+   "id": "n4",
+   "kind": "normal",
+   "title": "5 sprites, columns 0: ceil(sqrt 5) = 3 columns, 2 rows",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DwnwEKmGAMEA0ALx8CArQqqWoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "b.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAECAYAAABGM/VAAAAAFUlEQVR4nGNkYPj/nwENMKELkCYIAKIDAgaWpruUAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "c.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAGCAYAAADpJ08yAAAAFklEQVR4nGP8/5/hPwMDAwMTiCCWAQCb3wMJM0HleQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "d.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNg+M/wHwAEAQH/cetH5QAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "e.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "columns": 3,
+     "rows": 2
+    }
+   }
+  },
+  {
+   "id": "e-dup-names",
+   "kind": "edge",
+   "title": "a.png, a.png and a-2.png: every CSS class is unique",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "a.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/5ncLrgAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "a-2.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNg+M/wHwAEAQH/cetH5QAAAABJRU5ErkJggg=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*\\.sprite-a-2 \\{[\\s\\S]*\\.sprite-a-2 \\{)"
+   },
+   "source": "CSS classes that repeat make the later rule override the earlier one"
+  },
+  {
+   "id": "e-odd-names",
+   "kind": "edge",
+   "title": "names with spaces, capitals and only non-Latin letters",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "My Icon (1).png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "图标.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/5ncLrgAAAABJRU5ErkJggg=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "frames": [
+      {
+       "name": "my-icon-1"
+      },
+      {
+       "name": "frame-2"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-columns-cap",
+   "kind": "edge",
+   "title": "columns 100 with 3 sprites: 3 columns",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DwnwEKmGAMEA0ALx8CArQqqWoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "b.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAECAYAAABGM/VAAAAAFUlEQVR4nGNkYPj/nwENMKELkCYIAKIDAgaWpruUAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "c.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAGCAYAAADpJ08yAAAAFklEQVR4nGP8/5/hPwMDAwMTiCCWAQCb3wMJM0HleQAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "columns": 100
+   },
+   "expect": {
+    "data": {
+     "columns": 3,
+     "rows": 1
+    }
+   }
+  },
+  {
+   "id": "e-one",
+   "kind": "edge",
+   "title": "one sprite",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "only.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z8Dwn4GBgYEJRIAwAB8XAgICR7MUAAAAAElFTkSuQmCC"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "columns": 1,
+     "rows": 1
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 2,
+      "height": 2
+     }
+    }
+   }
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "semi-transparent sprite keeps its alpha",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "s.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DQAAAEgQGALFXOsAAAAABJRU5ErkJggg=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 1,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        128
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-prefix",
+   "kind": "breaking",
+   "title": "prefix starting with a digit",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DwnwEKmGAMEA0ALx8CArQqqWoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "b.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAECAYAAABGM/VAAAAAFUlEQVR4nGNkYPj/nwENMKELkCYIAKIDAgaWpruUAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "c.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAGCAYAAADpJ08yAAAAFklEQVR4nGP8/5/hPwMDAwMTiCCWAQCb3wMJM0HleQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "d.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNg+M/wHwAEAQH/cetH5QAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "prefix": "1x"
+   },
+   "expect": {
+    "error": "prefix"
+   }
+  },
+  {
+   "id": "b-prefix-css",
+   "kind": "breaking",
+   "title": "prefix with CSS injection",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DwnwEKmGAMEA0ALx8CArQqqWoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "b.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAECAYAAABGM/VAAAAAFUlEQVR4nGNkYPj/nwENMKELkCYIAKIDAgaWpruUAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "c.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAGCAYAAADpJ08yAAAAFklEQVR4nGP8/5/hPwMDAwMTiCCWAQCb3wMJM0HleQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "d.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNg+M/wHwAEAQH/cetH5QAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "prefix": "a{}body{display:none}"
+   },
+   "expect": {
+    "error": "prefix"
+   }
+  },
+  {
+   "id": "b-padding",
+   "kind": "breaking",
+   "title": "padding 257",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DwnwEKmGAMEA0ALx8CArQqqWoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "b.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAECAYAAABGM/VAAAAAFUlEQVR4nGNkYPj/nwENMKELkCYIAKIDAgaWpruUAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "c.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAGCAYAAADpJ08yAAAAFklEQVR4nGP8/5/hPwMDAwMTiCCWAQCb3wMJM0HleQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "d.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNg+M/wHwAEAQH/cetH5QAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "padding": 257
+   },
+   "expect": {
+    "error": "padding"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a truncated sprite",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "cut.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no sprites",
+   "args": {
+    "inputs": []
+   },
+   "outcome": "refused"
+  }
+ ]
+}

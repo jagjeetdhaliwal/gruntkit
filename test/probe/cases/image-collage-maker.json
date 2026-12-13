@@ -1,0 +1,949 @@
+{
+ "tool": "image-collage-maker",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "3 photos, auto (one over two), 100 px square, PNG",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p2.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd+ZM2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEqMDOZ4t/v8AAAAASUVORK5CYII="
+      }
+     }
+    ],
+    "width": 100,
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "width": 100,
+     "height": 100,
+     "cells": [
+      {
+       "x": 10,
+       "y": 10,
+       "width": 80,
+       "height": 35
+      },
+      {
+       "x": 10,
+       "y": 55,
+       "width": 35,
+       "height": 35
+      },
+      {
+       "x": 55,
+       "y": 55,
+       "width": 35,
+       "height": 35
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 100,
+      "height": 100
+     },
+     "pixels": [
+      {
+       "x": 50,
+       "y": 27,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 27,
+       "y": 72,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 72,
+       "y": 72,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 50,
+       "y": 50,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "cut rule by hand: inner 80 x 80, rows of 35 with a 10 gap"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "5 photos, auto (two over three), 16:9 at 300 px",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p2.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd+ZM2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEqMDOZ4t/v8AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p3.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+5c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8u8COnAsnsEAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p4.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd85M2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEaQDOQK2IE4AAAAASUVORK5CYII="
+      }
+     }
+    ],
+    "width": 300,
+    "aspect": "16:9",
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "width": 300,
+     "height": 169,
+     "cells": [
+      {
+       "x": 10,
+       "y": 10,
+       "width": 135,
+       "height": 70
+      },
+      {
+       "x": 155,
+       "y": 10,
+       "width": 135,
+       "height": 70
+      },
+      {
+       "x": 10,
+       "y": 90,
+       "width": 87,
+       "height": 69
+      },
+      {
+       "x": 107,
+       "y": 90,
+       "width": 86,
+       "height": 69
+      },
+      {
+       "x": 203,
+       "y": 90,
+       "width": 87,
+       "height": 69
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 300,
+      "height": 169
+     },
+     "pixels": [
+      {
+       "x": 77,
+       "y": 45,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 222,
+       "y": 45,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 53,
+       "y": 124,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 150,
+       "y": 124,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 246,
+       "y": 124,
+       "rgba": [
+        255,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "height round(168.75) = 169; cells by hand"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "big-left with 3 photos",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p2.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd+ZM2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEqMDOZ4t/v8AAAAASUVORK5CYII="
+      }
+     }
+    ],
+    "layout": "big-left",
+    "width": 100,
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "cells": [
+      {
+       "x": 10,
+       "y": 10,
+       "width": 35,
+       "height": 80
+      },
+      {
+       "x": 55,
+       "y": 10,
+       "width": 35,
+       "height": 35
+      },
+      {
+       "x": 55,
+       "y": 55,
+       "width": 35,
+       "height": 35
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 100,
+      "height": 100
+     },
+     "pixels": [
+      {
+       "x": 27,
+       "y": 50,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 72,
+       "y": 27,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 72,
+       "y": 72,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n4",
+   "kind": "normal",
+   "title": "grid of 3 in 2 columns, no gap or border: the last row is stretched",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p2.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd+ZM2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEqMDOZ4t/v8AAAAASUVORK5CYII="
+      }
+     }
+    ],
+    "layout": "grid",
+    "columns": 2,
+    "width": 100,
+    "gap": 0,
+    "border": 0,
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "cells": [
+      {
+       "x": 0,
+       "y": 0,
+       "width": 50,
+       "height": 50
+      },
+      {
+       "x": 50,
+       "y": 0,
+       "width": 50,
+       "height": 50
+      },
+      {
+       "x": 0,
+       "y": 50,
+       "width": 100,
+       "height": 50
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 100,
+      "height": 100
+     },
+     "pixels": [
+      {
+       "x": 25,
+       "y": 25,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 75,
+       "y": 25,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 50,
+       "y": 75,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 99,
+       "y": 99,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-contain",
+   "kind": "edge",
+   "title": "contain: a 40x10 photo in a 35x80 cell leaves background above and below",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "w.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAKCAYAAADGmhxQAAAAK0lEQVR4nM3OMQEAMAyAMIZ/z52EniUK8gaGMImTOImTOImTOImTOK8Dmw/IUwISSHRlqAAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     }
+    ],
+    "width": 100,
+    "fit": "contain",
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 100,
+      "height": 100
+     },
+     "pixels": [
+      {
+       "x": 27,
+       "y": 50,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 27,
+       "y": 20,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 27,
+       "y": 80,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "scale 35/40, drawn 35 x 8.75 centred at y 50"
+  },
+  {
+   "id": "e-transparent",
+   "kind": "edge",
+   "title": "transparent background with PNG output",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     }
+    ],
+    "width": 100,
+    "background": "transparent",
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 100,
+      "height": 100
+     },
+     "pixels": [
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 50,
+       "y": 50,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-jpeg-default",
+   "kind": "edge",
+   "title": "default output is JPEG, 1080 square",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/jpeg",
+     "image": {
+      "width": 1080,
+      "height": 1080
+     }
+    }
+   }
+  },
+  {
+   "id": "e-nine",
+   "kind": "edge",
+   "title": "9 photos, 9:16",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p2.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd+ZM2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEqMDOZ4t/v8AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p3.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+5c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8u8COnAsnsEAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p4.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd85M2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEaQDOQK2IE4AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p5.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd8zM2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEKUDOWWomIkAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p6.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARUlEQVR4nO3QsQ0AMQzDQD8nz+YfpNQCdKNbgAC/M/PPAjaiT8MavFRqWIOXSg1r8FKpYQ1eKjWswUulhjV4qdSwZm31BesyAbt+wl0aAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "p7.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARUlEQVR4nO3QsQ0AMQzDQD8nz+YfpNQCdKNbgAC/OfPPAjaiT8MavFRqWIOXSg1r8FKpYQ1eKjWswUulhjV4qdSwZm31BeqyAbv5K5RqAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "p8.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARUlEQVR4nO3QsQ0AMQzDQD8nz+YfpNQCdKNbgAC/mfPPAjaiT8MavFRqWIOXSg1r8FKpYQ1eKjWswUulhjV4qdSwZm31BeoyAbuTf+gwAAAAAElFTkSuQmCC"
+      }
+     }
+    ],
+    "aspect": "9:16",
+    "width": 360,
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "height": 640,
+     "cells": [
+      {
+       "x": 10,
+       "y": 10,
+       "width": 107,
+       "height": 200
+      },
+      {
+       "x": 127,
+       "y": 10,
+       "width": 106,
+       "height": 200
+      },
+      {
+       "x": 243,
+       "y": 10,
+       "width": 107,
+       "height": 200
+      },
+      {
+       "x": 10,
+       "y": 220,
+       "width": 107,
+       "height": 200
+      },
+      {
+       "x": 127,
+       "y": 220,
+       "width": 106,
+       "height": 200
+      },
+      {
+       "x": 243,
+       "y": 220,
+       "width": 107,
+       "height": 200
+      },
+      {
+       "x": 10,
+       "y": 430,
+       "width": 107,
+       "height": 200
+      },
+      {
+       "x": 127,
+       "y": 430,
+       "width": 106,
+       "height": 200
+      },
+      {
+       "x": 243,
+       "y": 430,
+       "width": 107,
+       "height": 200
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-no-room",
+   "kind": "edge",
+   "title": "border and gap leave no room",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p2.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd+ZM2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEqMDOZ4t/v8AAAAASUVORK5CYII="
+      }
+     }
+    ],
+    "width": 100,
+    "border": 50
+   },
+   "expect": {
+    "error": "no room"
+   }
+  },
+  {
+   "id": "b-one",
+   "kind": "breaking",
+   "title": "one photo",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "between 2 and 9"
+   }
+  },
+  {
+   "id": "b-ten",
+   "kind": "breaking",
+   "title": "ten photos",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p2.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd+ZM2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEqMDOZ4t/v8AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p3.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+5c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8u8COnAsnsEAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p4.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd85M2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEaQDOQK2IE4AAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p5.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDQMj+OxfxzALux7eAJd8zM2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoBEKUDOWWomIkAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p6.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARUlEQVR4nO3QsQ0AMQzDQD8nz+YfpNQCdKNbgAC/M/PPAjaiT8MavFRqWIOXSg1r8FKpYQ1eKjWswUulhjV4qdSwZm31BesyAbt+wl0aAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "p7.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARUlEQVR4nO3QsQ0AMQzDQD8nz+YfpNQCdKNbgAC/OfPPAjaiT8MavFRqWIOXSg1r8FKpYQ1eKjWswUulhjV4qdSwZm31BeqyAbv5K5RqAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "p8.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARUlEQVR4nO3QsQ0AMQzDQD8nz+YfpNQCdKNbgAC/mfPPAjaiT8MavFRqWIOXSg1r8FKpYQ1eKjWswUulhjV4qdSwZm31BeoyAbuTf+gwAAAAAElFTkSuQmCC"
+      }
+     },
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "between 2 and 9"
+   }
+  },
+  {
+   "id": "b-width",
+   "kind": "breaking",
+   "title": "width 99",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     }
+    ],
+    "width": 99
+   },
+   "expect": {
+    "error": "width"
+   }
+  },
+  {
+   "id": "b-aspect",
+   "kind": "breaking",
+   "title": "aspect 5:4 is not offered",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "p1.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ+Ze2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8fACOmW/d/4AAAAASUVORK5CYII="
+      }
+     }
+    ],
+    "aspect": "5:4"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a truncated photo",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAARElEQVR4nO3QwQ0AIAzDwJL9dwbxzALux7eAJZ87c2dBNqKfYUy4VDOMCZdqhjHhUs0wJlyqGcaESzXDmHCpZhiztvoB8+4COlMzmwoAAAAASUVORK5CYII="
+      }
+     },
+     {
+      "file": {
+       "name": "cut.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+      }
+     }
+    ]
+   },
+   "outcome": "refused"
+  }
+ ]
+}

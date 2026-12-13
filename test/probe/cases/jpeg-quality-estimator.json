@@ -1,0 +1,256 @@
+{
+ "tool": "jpeg-quality-estimator",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "Pillow quality 75, default 4:2:0 baseline",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q75.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAQABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCt58FpfyQYWGBl326iJG+UMMEk7ip3DO4bgCT9wkmtTUyxiuI7JDsDSED5VWU/wx4IwqneSEPJPZss1VZlna7uGSEWcblYGiXewYfOzopz82G3rz8uSxIXFOdbiOa2mn8yKwtgJUjmkeLzQJDjJw5VCTtGW6Atxnhcnu81vm+rff0fTW2plNKdoyeqvd337aeu1t7WvpolkHKXcNrJEbj7NJJFcnZI0u4ldqnn5QS3UEtk8jHzFUfPkEQiltlNtZnIeU7ZFDL5jkqxxghyuOOCcMzLlSrWJq0pN005J9tbevb009Bc1Ki3Gum2+3Lt3fM079+3nu//2Q=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "quality": 75,
+     "exact": true,
+     "process": "baseline",
+     "subsampling": "4:2:0",
+     "width": 24,
+     "height": 16,
+     "tables": 2
+    }
+   },
+   "source": "ImageMagick identify %Q = 75; Pillow libjpeg tables"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "cjpeg -quality 30 -progressive -sample 1x1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q30.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABsSFBcUERsXFhceHBsgKEIrKCUlKFE6PTBCYFVlZF9VXVtqeJmBanGQc1tdhbWGkJ6jq62rZ4C8ybqmx5moq6T/2wBDARweHigjKE4rK06kbl1upKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKT/wgARCAAQABgDAREAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAgAB/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAEC/9oADAMBAAIQAxAAAAEw2cqWDL//xAAXEAEAAwAAAAAAAAAAAAAAAAABACBB/9oACAEBAAEFAtYU/8QAGBEBAQEBAQAAAAAAAAAAAAAAACEBInH/2gAIAQMBAT8Bzp6iI2XH/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAEQETFBcf/aAAgBAgEBPwGtnR2jI4//xAAZEAEAAgMAAAAAAAAAAAAAAAAAECFRYXH/2gAIAQEABj8CVGGnH//EABoQAAIDAQEAAAAAAAAAAAAAAAERACFRMUH/2gAIAQEAAT8hYCcHk9x6A6u7C2axLYJoLunHorU//9oADAMBAAIAAwAAABDZGL//xAAhEQABBAIBBQEAAAAAAAAAAAABABEh8DFRYUGBkcHh8f/aAAgBAwEBPxB89WumJwxbPGk5M+dY6avCJd7s+JQZADk8T+JxEjH7Bvdl/8QAIhEAAQMDAwUAAAAAAAAAAAAAASEx8AARcUGRoVFhgcHR/9oACAECAQE/EBcpoO2yH2AXcnXF5pREBYNM5q1ivzEYc0ABAMOs3o2IR8J4nyv/xAAgEAACAQMEAwAAAAAAAAAAAAABESEAMVFBYYGxodHw/9oACAEBAAE/EGUEOAMeVOs8UyAIZwAcDYTbuaZGiUiJLQh9PYEYIKIBzckDMsYvaiBaQQI3OUNL70yQc10hmOV7Vf/Z"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "quality": 30,
+     "exact": true,
+     "process": "progressive",
+     "subsampling": "4:4:4"
+    }
+   },
+   "source": "ImageMagick identify %Q = 30; cjpeg flags"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "Pillow quality 95 with 4:2:2",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q95.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAQABgDASEAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDmk8WeD/h78S7/AMGNb2+haHcWIu/CFtDollOwtoLiLypHmma8ms3a8h8z7XG13HbyzSACymkmkHqPxyk1B9I1/RvhPpEjWSXmqSwRFraC21eRcfZtI8q4jEVlbSC8nlSxkVnldmVobxpru4rijl2Joxp1sR7WrTqqpiKnLOvzP3W6HNCmsOoSjVjW55woUG5JTgnNToUvFzelmWcZPhM3dOlUpYv2jqpwqc8fZpy9pUlFzjpyRpSVSnRjCXOouNevUpy5n4Yw6nNp3izwn8PNd0qbxCvgnVdT0LxpIllqNxrS3EklstpZyDezW8U805UvDJJdK8rF4igW4K/QeHeMv9W8wxuEzXDwm+aLjCpToc1JWtyfv8wwk3ayi5L20JSjJxnFP2UOjhzJ8i4lhWr0speLnzJ1JUKeFUYVHGPNT9lWq0HQaa9o6UIuEHUcZP2yqjPElp4uvfG3iHUdM8LweCNOvrm20K80W0+3TpdQt/aF5e2VvL55F0Yrtr21DTD7MHnuJ5YrcQBhZ1K08d6Nrvh3xT4uTUdI8B+Eoo9W0/SPEWq6jpH9txxarOsTSTGO/ktdOknmW1Tzbk4iSS7VUMzLF8fWwOX4nLXmeI9pJTdGM7yoVHVqczhJTpqftfaNqKrOc6MJe7CD5vY8sutw1DM5VZ0Y1qtOdSEKdVKtKdSTUKdXmqVFySk0vYVqnsZzdH97GaWHgcEPFWuwaOnh/wAR+A7aXw14FmVodS1yYQarbwXNqmqai81vczbGjeK+ezWEhA0UspS4u7i2D25XzGcZL4iZ7OnX4BjVqwcebEewp5nRjCrP3lTjHBxlB0YRssPOWro8qTlyuT4+IuIOOuF8f9UyXiStgKU+etKnTpLE2q1qk51uac6Vf33Vc6krOFnU5UpwhCrU/9k="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "quality": 95,
+     "exact": true,
+     "subsampling": "4:2:2"
+    }
+   },
+   "source": "ImageMagick identify %Q = 95"
+  },
+  {
+   "id": "n4",
+   "kind": "normal",
+   "title": "greyscale JPEG quality 50: one table, one component",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g50.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/wAALCAAQABgBAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/AIvMSK4aPASMjMYCg8A8cnJHI684z2OatXWdsiwL8uWI6AN6Lg8Ack47+hyTUcGSsyRMpk8pmWXhi+eMD2BJ7c/zRw5lkIQQqSEKjJyPmJAOecHI545JwMU5hIrxvJuS3i+cK7Mm/DHvzhcnHXpz34r72C7XjBih/ic4YAjc2QT74x6HqSOP/9k="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "quality": 50,
+     "exact": true,
+     "subsampling": "greyscale",
+     "tables": 1,
+     "averageLumaQuantiser": 57.63
+    }
+   },
+   "source": "at quality 50 the table is the Annex K table; its mean is 57.625, rounded half up to 57.63"
+  },
+  {
+   "id": "e-q100",
+   "kind": "edge",
+   "title": "quality 100: every quantiser 1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q100.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/2wBDAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAARCAAQABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDzVPFng/4e/EvXvBjW+n+BvA2oaFF4h+EWm2fgj4e69Onhvwt4n0F9A1a/8R+Jbz40eMPhpqmo/FXwwniKP4s+GdS+N/hf4Z+MPE/iC2tLb9n74jeJPHHiOy+ovjlJqD6R490b4T6RcSaJDq/xPvrG0MvhTQfDXxGvrFUbwR8DW0LxdokPhX4afD/xJB8SfFPivwz8E/FGm6r4g8b+IrzUNK1f4ffHXXPHHxr+KTeWeJLTxde+NviFqOmeF7L4I+Htb1Hw18KdY8F6UPiLrljrujXx+MPxI+J3w98G6+njK5t/Hk3hD4m3nxO+Gdvf+N4U+Ettr3iz4h/E3xv4F+Fdj4Dh1Kz09StPHeja78OvFPi5PEXhH4D/AAktbD4h+H/CPxD8V/Ff4Qj4o6f4f+NHiq00S51fxFcaD+0H4g8BfAjxD4x8TWfwz0B/FPxVuWtvBen+I/j9pOiaDfeNNQ0nwTzVMjccroZ/RyrD47C1FhcRic7z+Ma2V8T8ZcWzxOV08fxB/amW42lXzbh3OaNPMMNwpg814mlkuZVM5xeFxFPB46MMF8jnOEw+eUsryvNs2yjFZ/l2P4pwnG3FEs7xGLqcb4+hCVDJMNhuBMVlOJxuYZjUzl4WjktXIZY/HZ6siw2S1s7wmXcO1qGQ1PhjDqc2nfFnwn8PNd8LXnxDj+CfxT8deBPjRcw/D74ieIfidB4y1LWPBVl4I+HOs2z65f3fgnwn4x8S+K5NKn1rwD4s8V/GTTtT8S6lfa54SutHsdN+KZXh48Va7Bo8Ph/xH4D0y6+GvwLvIJ7PxJ44vU0P4paPovjjwXYfHX4yX/ibwf4z8WPol5o2seH/AIpah8H9N8H3sHh6y1PwX4h8S3ugfFv41/Fv4V22vfC8r2cJ4qcc8DZpm+J4MyXibjjJeKJYPN8LhuD6+D8Q6eQYeNOdLCwzn+yKWPyzhbNs3o2zGpw1DCZHi8BhnhoYjI8rw0cFgqGUc28PvD3GZhlfizw5xjxJn2Y4vEZrgcbwJlHgJg8NjMlji8Rk+W51xDjPGjxHyHi/F8X5pg8oo0eJcJXw9smzTLK+XSrZ+qdPjvjT/9k="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "quality": 100,
+     "exact": true,
+     "averageLumaQuantiser": 1
+    }
+   }
+  },
+  {
+   "id": "e-q1",
+   "kind": "edge",
+   "title": "quality 1: tables clamped at 255",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q1.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAAQABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwA/z/n/AD+VFFH+f89aACiiigD/2Q=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "quality": 1,
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "e-custom",
+   "kind": "edge",
+   "title": "non-libjpeg tables (all 10): nearest libjpeg quality, not exact",
+   "args": {
+    "input": {
+     "file": {
+      "name": "flat10.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/2wBDAQoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAQABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCDzIoLh4sLDCyb7ZRFA58uORNjM8hupYGa5j3/AGmNruO3lkcAWU8k0g0LvdtmS2U7A1wQP3aRzkf6q02SoI7eGQTySR2kis8rllaC8ea7uKryCUyzssYtEdo7Zol89w6n7VPcQRP5pExiuDcW4aUfZg8k9xNDbiEMFYTK8Eku+KztgJ0inkubb7QqXUgQs5S9eGzeWQW6eZcnESveqiGVliXJ7qmoprRuc9Y1KtS8bz5otOUJrmVNSqckudp2emUkpqMZSi5xlUVWpzt+2a0glRcW5S57KHJdz5FBzUYNQS3DFbmOB4zP9kuJoboiCd7gSs0QigcbyYo5ZJNpeGSS6VpGLxFQtwVU8xwoSSFTBZkESTHZcKk0S3l00kUsmwoyXDWqxEIGieQpc3dzbh7cq1iK1GUnShUrQqWklSar8i2XPyqUacpL3vZ2g0rXhFWSOajQco4mnVqTk3JOjHBpOF3GM5vFV4VXVkopVE17kouN5/xqv//Z"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "quality": 95,
+     "exact": false,
+     "averageError": 2.87
+    },
+    "contains": [
+     "About quality"
+    ]
+   },
+   "source": "jcparam.c scaling in Python, smallest summed absolute difference"
+  },
+  {
+   "id": "e-exif",
+   "kind": "edge",
+   "title": "EXIF block before the tables",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ex.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAMAAAAAAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAQABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCHzI4LlosCOMruiARTwCMHJyR8wzkZwSfunNXb3OyVbZTtyxA4Af0TB4AO4naevock1BIJDPKyxi3RiIyg3HI+ZmUHPODuHPHJJAxTmEqyRSS7ktoRvVJGZPMw5xk4YhcnHJ6ZPfhcul7f8O/62Ikuayb11u+/yEtgxWeOB0Mvku6TfKxfPGFPoCT2JPPTuVW8xwmySIGG3PDOcOARubIJ9G249CeSRwVSrTg3yq6fbX/hhc0KbtUTb8uX9Xe/9eb/AP/Z"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "quality": 60,
+     "exact": true
+    }
+   },
+   "source": "Pillow quality 60"
+  },
+  {
+   "id": "b-png",
+   "kind": "breaking",
+   "title": "a PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "error": "not a JPEG"
+   }
+  },
+  {
+   "id": "b-soi-only",
+   "kind": "breaking",
+   "title": "just FF D8 FF D9",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.jpg",
+      "base64": "/9j/2Q=="
+     }
+    }
+   },
+   "expect": {
+    "error": "no quantisation tables"
+   }
+  },
+  {
+   "id": "b-cut-dqt",
+   "kind": "breaking",
+   "title": "cut in the middle of the quantisation table",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.jpg",
+      "base64": ""
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "text named .jpg",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.jpg",
+      "base64": "dGhpcyBpcyBwbGFpbiB0ZXh0LCBub3QgYW4gaW1hZ2UgYXQgYWxsCg=="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

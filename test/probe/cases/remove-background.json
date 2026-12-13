@@ -1,0 +1,1265 @@
+{
+ "tool": "remove-background",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "white border auto-detected; the white hole inside the subject is kept (connected)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "sub.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAKElEQVR4nGP8//8/AypgYWBgEJXXhPNfP7zOBGe9fngdoQpNISOmWQAGwQ6q+NAXvQAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "color": "#ffffff",
+     "scope": "connected",
+     "clearedPixels": 18
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "source": "flood fill from the border by hand: the 18 border pixels"
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "scope everywhere also clears the hole",
+   "args": {
+    "input": {
+     "file": {
+      "name": "sub.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAKElEQVR4nGP8//8/AypgYWBgEJXXhPNfP7zOBGe9fngdoQpNISOmWQAGwQ6q+NAXvQAAAABJRU5ErkJggg=="
+     }
+    },
+    "scope": "everywhere"
+   },
+   "expect": {
+    "data": {
+     "clearedPixels": 20
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 5,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "given colour #00ff00, tolerance 10, softness 20: partial alpha in between",
+   "args": {
+    "input": {
+     "file": {
+      "name": "soft.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAIElEQVR4nGNg+M8g8p+B4TU/w38GBob/DKy/WDVOgBgAaQYH/nKverkAAAAASUVORK5CYII="
+     }
+    },
+    "color": "#00ff00",
+    "tolerance": 10,
+    "softness": 20
+   },
+   "expect": {
+    "data": {
+     "color": "#00ff00"
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        20,
+        255,
+        0,
+        128
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        235,
+        16,
+        128
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        40,
+        200,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "source": "largest channel difference d: alpha 255 x (d - 10)/20; (20,255,0) -> 128, (0,235,15) -> 128"
+  },
+  {
+   "id": "e-corner-tie",
+   "kind": "edge",
+   "title": "four different corners: the top-left wins",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAHUlEQVR4nGP4z8DAycnJ8J+BEUTBwH9OTs7//xkARAMFTq8xtpIAAAAASUVORK5CYII="
+     }
+    },
+    "tolerance": 0,
+    "scope": "everywhere"
+   },
+   "expect": {
+    "data": {
+     "color": "#ff0000",
+     "clearedPixels": 1
+    }
+   }
+  },
+  {
+   "id": "e-corner-majority",
+   "kind": "edge",
+   "title": "three blue corners out-vote the red one",
+   "args": {
+    "input": {
+     "file": {
+      "name": "m.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAG0lEQVR4nGNgYPjPycnJwPCfEUyBwX8GBogYAD8IBE8cviV0AAAAAElFTkSuQmCC"
+     }
+    },
+    "tolerance": 0,
+    "scope": "everywhere"
+   },
+   "expect": {
+    "data": {
+     "color": "#0000ff",
+     "clearedPixels": 3
+    }
+   }
+  },
+  {
+   "id": "e-4-neighbour",
+   "kind": "edge",
+   "title": "a white pocket touching the outside only diagonally is kept",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAIAAAACDbGyAAAAKUlEQVR4nGP8//8/AxJgYWBgEJXXhHBeP7zOBGdBGFC+qLwmRIgRTT8AWEIOqMARl7EAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 5,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 3,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 1,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "source": "4-neighbour flood fill by hand: (2,2) is enclosed"
+  },
+  {
+   "id": "e-trim",
+   "kind": "edge",
+   "title": "trim to the subject",
+   "args": {
+    "input": {
+     "file": {
+      "name": "sub.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAKElEQVR4nGP8//8/AypgYWBgEJXXhPNfP7zOBGe9fngdoQpNISOmWQAGwQ6q+NAXvQAAAABJRU5ErkJggg=="
+     }
+    },
+    "trim": true
+   },
+   "expect": {
+    "data": {
+     "trimmedTo": {
+      "x": 1,
+      "y": 1,
+      "width": 4,
+      "height": 3
+     }
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        20,
+        30,
+        40,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-clear-corners",
+   "kind": "edge",
+   "title": "corners already transparent and no colour given",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cl.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAADElEQVR4nGNgIAoAAAAnAAHKRxGqAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "error": "already transparent"
+   }
+  },
+  {
+   "id": "e-tol255",
+   "kind": "edge",
+   "title": "tolerance 255 removes everything",
+   "args": {
+    "input": {
+     "file": {
+      "name": "sub.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAKElEQVR4nGP8//8/AypgYWBgEJXXhPNfP7zOBGe9fngdoQpNISOmWQAGwQ6q+NAXvQAAAABJRU5ErkJggg=="
+     }
+    },
+    "tolerance": 255
+   },
+   "expect": {
+    "data": {
+     "clearedPixels": 30,
+     "clearedPercent": 100
+    }
+   }
+  },
+  {
+   "id": "b-tolerance",
+   "kind": "breaking",
+   "title": "tolerance 256",
+   "args": {
+    "input": {
+     "file": {
+      "name": "sub.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAKElEQVR4nGP8//8/AypgYWBgEJXXhPNfP7zOBGe9fngdoQpNISOmWQAGwQ6q+NAXvQAAAABJRU5ErkJggg=="
+     }
+    },
+    "tolerance": 256
+   },
+   "expect": {
+    "error": "tolerance"
+   }
+  },
+  {
+   "id": "b-color",
+   "kind": "breaking",
+   "title": "colour not readable",
+   "args": {
+    "input": {
+     "file": {
+      "name": "sub.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAKElEQVR4nGP8//8/AypgYWBgEJXXhPNfP7zOBGe9fngdoQpNISOmWQAGwQ6q+NAXvQAAAABJRU5ErkJggg=="
+     }
+    },
+    "color": "nope"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-scope",
+   "kind": "breaking",
+   "title": "scope nowhere",
+   "args": {
+    "input": {
+     "file": {
+      "name": "sub.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAKElEQVR4nGP8//8/AypgYWBgEJXXhPNfP7zOBGe9fngdoQpNISOmWQAGwQ6q+NAXvQAAAABJRU5ErkJggg=="
+     }
+    },
+    "scope": "nowhere"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "truncated PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.png",
+      "base64": "dGhpcyBpcyBwbGFpbiB0ZXh0LCBub3QgYW4gaW1hZ2UgYXQgYWxsCg=="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

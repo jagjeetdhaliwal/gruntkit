@@ -1,0 +1,328 @@
+{
+ "tool": "image-color-blindness",
+ "testedBy": "images effects/look/combine/backgrounds tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Each returned file is checked with the same expectations, so per-type colours are checked only for protanopia (first file) through color-extractor; the others are checked on greys, which all four simulations keep.",
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "normal",
+   "title": "four files, named by type, same size",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "types": [
+      "protanopia",
+      "deuteranopia",
+      "tritanopia",
+      "achromatopsia"
+     ]
+    },
+    "files": {
+     "count": 4,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     }
+    }
+   }
+  },
+  {
+   "id": "n2",
+   "kind": "normal",
+   "title": "greys are unchanged by every simulation (matrix rows sum to 1)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "greys.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAABCAIAAACUgoPjAAAAEklEQVR4nGNgYGBoaGj4//8/AA2EBH5WTbLBAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 4,
+     "type": "image/png",
+     "image": {
+      "width": 3,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "Machado 2009 rows sum to 1.000; Rec. 709 weights sum to 1"
+  },
+  {
+   "id": "n3",
+   "kind": "normal",
+   "title": "protanopia colours (first file) read back with color-extractor",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAABCAIAAABol6gpAAAAFElEQVR4nGP8z4AAjHAOmHUixRgAOXUEYHSp02oAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 4,
+     "type": "image/png"
+    }
+   },
+   "source": "Machado, Oliveira and Fernandes (2009) protanopia matrix, severity 1, on IEC 61966-2-1 linear sRGB, numpy",
+   "then": {
+    "tool": "color-extractor",
+    "into": "input",
+    "from": "file",
+    "args": {
+     "count": 8
+    },
+    "expect": {
+     "data": {
+      "colors": [
+       {
+        "hex": "#6d5f00",
+        "r": 109,
+        "g": 95,
+        "b": 0
+       },
+       {
+        "hex": "#ffe500",
+        "r": 255,
+        "g": 229,
+        "b": 0
+       },
+       {
+        "hex": "#0059ff",
+        "r": 0,
+        "g": 89,
+        "b": 255
+       },
+       {
+        "hex": "#80722c",
+        "r": 128,
+        "g": 114,
+        "b": 44
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-jpeg",
+   "kind": "edge",
+   "title": "JPEG input gives JPEG files",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwAooooA/9k="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 4,
+     "type": "image/jpeg",
+     "image": {
+      "width": 8,
+      "height": 8
+     },
+     "pixels": [
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ],
+       "tolerance": 3
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-format-png",
+   "kind": "edge",
+   "title": "format png for a JPEG input",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwAooooA/9k="
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 4,
+     "type": "image/png",
+     "image": {
+      "width": 8,
+      "height": 8
+     }
+    }
+   }
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "alpha kept",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tr.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAABCAYAAAD5PA/NAAAAGUlEQVR4nGP4z8Dwn+E/QwMDw/96Tk5OBgA1LwUXnBdT3wAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 4,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-1x1",
+   "kind": "edge",
+   "title": "1 x 1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "one.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 4,
+     "type": "image/png",
+     "image": {
+      "width": 1,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "truncated PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAATUlEQVR4nO3NMQHAMAzEQEcwzR9I1zwB"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.png",
+      "base64": "dGhpcyBpcyBwbGFpbiB0ZXh0LCBub3QgYW4gaW1hZ2UgYXQgYWxsCg=="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-format",
+   "kind": "breaking",
+   "title": "format gif",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "format": "gif"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
