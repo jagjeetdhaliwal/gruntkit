@@ -335,9 +335,11 @@ export function mountEditor(root: HTMLElement, options: EditorOptions = {}): Mou
   const status = statusLine('Choose a PDF or drop one here.');
   const say = (text: string, state: 'ok' | 'error' | '' = '') => setStatus(status, text, state);
   const canvas = h('canvas', { attrs: { 'aria-hidden': 'true' } });
-  const layer = s('svg', { class: 'pe-layer', role: 'group', 'aria-label': 'Objects added to this page' }) as SVGSVGElement;
+  // Not a Tab stop itself: focus goes from the page straight to the objects in it.
+  const layer = s('svg', { class: 'pe-layer', role: 'group', 'aria-label': 'Objects added to this page', tabindex: '-1' }) as SVGSVGElement;
   const sheet = h('div', { className: 'pe-sheet' }, canvas);
   sheet.append(layer);
+  const narrow = matchMedia('(max-width: 700px)');
   const stage = h('div', { className: 'pe-stage', tabIndex: 0, hidden: true, attrs: { role: 'region', 'aria-label': 'Page' } }, sheet);
   root.classList.add('pe-root');
   scope.add(() => {
@@ -954,6 +956,8 @@ export function mountEditor(root: HTMLElement, options: EditorOptions = {}): Mou
       stage.hidden = toolRow.hidden = navRow.hidden = panel.hidden = saveRow.hidden = false;
       refresh();
       await fit();
+      // On a phone the controls fill the screen: bring the status line and the tools up so the page follows soon after.
+      if (narrow.matches) status.scrollIntoView({ block: 'start' });
       say(`${file.name}: ${opened.view.numPages} page${opened.view.numPages === 1 ? '' : 's'}. ${TOOL_HINTS[tool]}`, 'ok');
     } catch (error) {
       if (!scope.done) say(error instanceof PdfOpenError ? error.message : `Could not open ${file.name}: ${(error as Error)?.message ?? error}`, 'error');
@@ -1039,6 +1043,9 @@ export function mountEditor(root: HTMLElement, options: EditorOptions = {}): Mou
     else say('Drop a PDF to open it, or a PNG or JPEG picture to add it to the page.', 'error');
   });
 
+  // On a narrow screen the properties panel goes below the page, so the page is not two screens down.
+  const placePanel = () => (narrow.matches ? stage.after(panel) : stage.before(panel));
+  scope.on(narrow, 'change', placePanel);
   root.append(
     opener.el, status, toolRow, navRow, panel, stage, saveRow,
     h('p', { className: 'wa-note' },
@@ -1048,6 +1055,7 @@ export function mountEditor(root: HTMLElement, options: EditorOptions = {}): Mou
     note('Text is written with the fonts built into every PDF reader (Helvetica, Times, Courier), which cover Latin letters only: other scripts and emoji are refused rather than saved as blanks. What you add becomes part of the page content (real text, lines and pictures, not comments), so it prints and shows in every reader, and it cannot be edited again after saving.'),
     note('Keys: Tab reaches each added object. With one focused, the arrow keys move it by 1 pt (Shift: 10 pt), Alt + arrow keys resize it, Delete removes it, Enter edits a text, Escape lets go. With the page focused, Page Up and Page Down change page and Enter places the chosen tool’s object in the middle. Ctrl or ⌘ + Z undoes, with Shift it redoes. Left, Top, Width and Height are in points (1/72 inch) from the top left corner of the page as shown.'),
   );
+  placePanel();
   layer.dataset.tool = tool;
   refresh();
   return { dispose: scope.dispose, open };

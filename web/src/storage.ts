@@ -21,6 +21,7 @@ export const KEYS = {
   teleprompter: `${PREFIX}teleprompter`,
   slides: `${PREFIX}slides`,
   diagram: `${PREFIX}diagram`,
+  latex: `${PREFIX}latex`,
 } as const;
 
 export const RECENT_LIMIT = 20;

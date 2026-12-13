@@ -505,6 +505,16 @@ export const metronome: WebApp = {
     bpm.addEventListener('input', () => { slider.value = String(tempo()); });
     slider.addEventListener('input', () => { bpm.value = slider.value; });
     perBar.addEventListener('input', drawDots);
+    // When typing is done, write back the number actually used and say why it differs.
+    const settle = (input: HTMLInputElement, used: () => number, name: string, rule: string) => {
+      const typed = input.value.trim();
+      const value = used();
+      if (typed === String(value)) return;
+      input.value = String(value);
+      setStatus(status, typed === '' ? `${name} was empty, so ${value} is used.` : `${rule}, so ${value} is used.`, 'error');
+    };
+    bpm.addEventListener('change', () => { settle(bpm, tempo, 'Tempo', 'Tempo must be 30 to 300 beats per minute'); slider.value = bpm.value; });
+    perBar.addEventListener('change', () => { settle(perBar, beats, 'Beats in a bar', 'Beats in a bar must be a whole number from 1 to 12'); drawDots(); });
 
     const pending = new Set<number>();
     const toggle = playToggle(() => {

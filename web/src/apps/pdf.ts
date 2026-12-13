@@ -306,7 +306,7 @@ export const pdfPresentation: WebApp = {
         timer.textContent = '00:00';
         stage.hidden = actions.hidden = false;
         await show();
-        setStatus(status, `${file.name}: ${pages} slides. Press Start, or click the slide and use the arrow keys.`, 'ok');
+        setStatus(status, `${file.name}: ${pages} slides. Press Start presenting, or click the slide and use the arrow keys.`, 'ok');
       } catch (error) {
         if (!scope.done) setStatus(status, openError(error), 'error');
       }
@@ -365,6 +365,13 @@ export const pdfReadAloud: WebApp = {
     let run = 0;
     let playing = false;
     let paused = false;
+    // The "opened" line depends on the voices, which can arrive after the file: it is said again when they change.
+    let opened = '';
+    let openedLine = '';
+    const sayOpened = () => {
+      if (!voices.length) setStatus(status, openedLine = `${opened}, but this device has no speech voices installed.`, 'error');
+      else setStatus(status, openedLine = `${opened}. Choose Read aloud to start.`);
+    };
 
     const updateButtons = () => {
       playButton.disabled = !speech || !voices.length || !texts.length || playing;
@@ -383,6 +390,7 @@ export const pdfReadAloud: WebApp = {
       const keep = voices.findIndex((voice) => voice.voiceURI === previous);
       voiceSelect.value = String(Math.max(0, keep));
       voiceSelect.disabled = !voices.length;
+      if (openedLine && status.textContent === openedLine) sayOpened();
       updateButtons();
     };
     const showPage = (pageNumber: number, chunks: string[], current = -1) => {
@@ -461,10 +469,13 @@ export const pdfReadAloud: WebApp = {
         controls.hidden = textView.hidden = false;
         showPage(1, speechChunks(pages[0] ?? ''));
         const size = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}, ${words} ${words === 1 ? 'word' : 'words'}`;
+        openedLine = '';
         if (!words) setStatus(status, 'No text found in this PDF. It may hold scanned pictures of pages, which need text recognition (OCR) first.', 'error');
         else if (!speech) setStatus(status, `${size}, but this browser cannot speak text.`, 'error');
-        else if (!voices.length) setStatus(status, `${size}, but this device has no speech voices installed.`, 'error');
-        else setStatus(status, `${size}. Choose Read aloud to start.`);
+        else {
+          opened = size;
+          sayOpened();
+        }
         updateButtons();
       } catch (error) {
         if (!scope.done) setStatus(status, openError(error), 'error');

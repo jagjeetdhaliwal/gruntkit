@@ -1,6 +1,6 @@
 // The site at phone width: the sidebar becomes a menu and the grids stack.
 import type { Page } from '@playwright/test';
-import { expect, openPage, test } from './helpers.ts';
+import { expect, makePdf, openPage, test } from './helpers.ts';
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
@@ -23,7 +23,7 @@ test('the sidebar is a menu on a phone, and no page is wider than the screen', a
   const columns = await page.locator('.tool-grid').first().evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
   expect(columns).toBe(1);
 
-  for (const path of ['/', '/images', '/word-counter', '/stopwatch', '/your-data', '/agents']) {
+  for (const path of ['/', '/images', '/word-counter', '/stopwatch', '/your-data', '/agents', '/latex-editor']) {
     await openPage(page, path);
     expect(await overflow(page), path).toBeLessThanOrEqual(0);
   }
@@ -34,4 +34,11 @@ test('the sidebar is a menu on a phone, and no page is wider than the screen', a
   // The search still opens from the top bar.
   await page.getByRole('button', { name: /Search \d+ tools/ }).tap();
   await expect(page.getByRole('dialog', { name: 'Search tools' })).toBeVisible();
+});
+
+test('the PDF presenter\'s slide bar fits a phone screen', async ({ page }) => {
+  await openPage(page, '/pdf-presentation');
+  await page.getByLabel('PDF file').setInputFiles({ name: 'deck.pdf', mimeType: 'application/pdf', buffer: await makePdf(['One', 'Two']) });
+  await expect(page.getByRole('button', { name: 'Full screen' })).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
 });

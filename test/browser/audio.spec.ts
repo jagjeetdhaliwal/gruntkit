@@ -180,6 +180,20 @@ test('metronome clicks at the set tempo with the first beat of each bar accented
   accented.forEach((strong, i) => expect(strong, `click ${i}`).toBe((i - first) % 3 === 0));
 });
 
+test('metronome shows the tempo it uses when the typed one is out of range', async ({ page }) => {
+  await openPage(page, '/metronome');
+  const box = page.getByLabel('Tempo (beats per minute)');
+  await box.fill('500');
+  await box.press('Tab');
+  await expect(box).toHaveValue('300');
+  await expect(page.getByLabel('Tempo slider')).toHaveValue('300');
+  await expect(page.locator('.app [role=status]').first()).toHaveText('Tempo must be 30 to 300 beats per minute, so 300 is used.');
+  const perBar = page.getByLabel('Beats in a bar');
+  await perBar.fill('0');
+  await perBar.press('Tab');
+  await expect(perBar).toHaveValue('1');
+});
+
 /** Stand in for the microphone: getUserMedia gives a stream from an oscillator the test can retune. */
 async function fakeMicrophone(page: Page, hz: number): Promise<void> {
   await page.addInitScript((start) => {

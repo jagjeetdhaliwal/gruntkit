@@ -37,6 +37,7 @@
 .wa-mindmap-layout textarea { width: 100%; font: 14px/1.5 var(--mono); }
 .wa-mindmap { border: 1px solid var(--line); overflow: auto; max-height: 70vh; background: var(--panel); }
 .wa-mindmap svg { display: block; max-width: none; }
+.wa-mindmap.fit svg { max-width: 100%; height: auto; }
 @media (max-width: 760px) { .wa-mindmap-layout { grid-template-columns: 1fr; } }
 
 .wa-prompter { position: relative; overflow: hidden; height: 60vh; min-height: 280px; background: #000; color: #fff; border: 1px solid var(--line); }
@@ -50,7 +51,9 @@
 
 .wa-slides-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .wa-slides-layout textarea { width: 100%; font: 14px/1.5 var(--mono); }
-.wa-slide { aspect-ratio: 16 / 9; background: #fff; color: #1d1d1f; border: 1px solid var(--line); overflow: hidden; container-type: size; display: flex; flex-direction: column; justify-content: center; padding: 4cqh 7cqw; font-family: var(--sans); font-size: 4.6cqh; line-height: 1.35; }
+.wa-slide { aspect-ratio: 16 / 9; background: #fff; color: #1d1d1f; border: 1px solid var(--line); overflow: hidden; container-type: size; }
+/* cq units measure the nearest container above, so the text sizes on this inner box, not on .wa-slide itself. */
+.wa-slide-body { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 4cqh 7cqw; font-family: var(--sans); font-size: 4.6cqh; line-height: 1.35; }
 .wa-slide h1 { font-size: 2.1em; margin: 0 0 0.3em; }
 .wa-slide h2 { font-size: 1.6em; margin: 0 0 0.4em; }
 .wa-slide h3 { font-size: 1.25em; margin: 0 0 0.4em; }

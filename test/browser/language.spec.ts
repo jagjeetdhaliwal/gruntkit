@@ -189,6 +189,8 @@ test('parquet-viewer shows a Parquet file\'s columns and rows a page at a time a
   await expect(page.locator('.app .wa-table tbody tr').first()).toHaveText('11item 10false');
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(status).toHaveText('Rows 101 to 120 of 120.');
+  // The # column counts on from the page, matching the status line.
+  await expect(page.locator('.app .wa-table tbody tr').first()).toHaveText('101101item 101150false');
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
   const file = await download(page, () => page.getByRole('button', { name: 'Download as CSV' }).click());
   expect(file.name).toBe('stock.csv');
@@ -197,6 +199,6 @@ test('parquet-viewer shows a Parquet file\'s columns and rows a page at a time a
   expect(lines.slice(0, 3)).toEqual(['id,name,price,in_stock', '1,item 1,0.0,false', '2,item 2,1.5,true']);
 
   await page.getByLabel('Open a Parquet file').setInputFiles({ name: 'not.parquet', mimeType: 'application/octet-stream', buffer: Buffer.from('hello') });
-  await expect(status).toHaveText(/^This file could not be read as Parquet: /);
+  await expect(status).toHaveText('not.parquet is not a Parquet file (it has no Parquet footer). If it is a CSV, open it in Query CSV with SQL.');
   expect(net.elsewhere).toEqual([]);
 });

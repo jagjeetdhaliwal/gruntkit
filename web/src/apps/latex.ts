@@ -3,6 +3,7 @@ import { latexEditorMeta } from './meta.ts';
 // latex-parse.ts and has no DOM in it; this file turns its tree into elements
 // (createElement, createElementNS and textContent only, never markup built
 // from what was typed) and wraps an editor around it.
+import { KEYS, readSetting, writeSetting } from '../storage.ts';
 import type { WebApp } from './types.ts';
 import { Scope, button, fileStamp, filePicker, h, note, row, saveBlob, select, setStatus, statusLine, uid } from './dom.ts';
 import { parseLatex, type Block, type Inline, type LatexDoc, type MNode, type Style } from './latex-parse.ts';
@@ -265,7 +266,7 @@ export const latexEditor: WebApp = {
   ...latexEditorMeta,
   mount(root) {
     const scope = new Scope();
-    const editor = h('textarea', { className: 'lx-source', value: SAMPLE, spellcheck: false, autocapitalize: 'off', autocomplete: 'off', wrap: 'off', id: uid() });
+    const editor = h('textarea', { className: 'lx-source', value: readSetting(KEYS.latex) ?? SAMPLE, spellcheck: false, autocapitalize: 'off', autocomplete: 'off', wrap: 'off', id: uid() });
     const gutter = h('div', { className: 'lx-gutter', attrs: { 'aria-hidden': 'true' } });
     const page = h('article', { className: 'lx-page', tabIndex: 0, attrs: { 'aria-label': 'Preview' } });
     const problems = h('ol', { className: 'lx-problems' });
@@ -303,6 +304,7 @@ export const latexEditor: WebApp = {
     };
 
     const update = () => {
+      writeSetting(KEYS.latex, editor.value === SAMPLE ? null : editor.value);
       const started = performance.now();
       try {
         doc = parseLatex(editor.value);
@@ -353,10 +355,22 @@ export const latexEditor: WebApp = {
       update();
     });
 
+    // Typed work is anything other than the sample or an empty box; ask before replacing it.
+    const mayReplace = (what: string) => editor.value.trim() === '' || editor.value === SAMPLE || confirm(`${what} This replaces the document you have typed.`);
+
     const open = filePicker('Open a .tex file', '.tex,.ltx,.txt,text/plain,text/x-tex,application/x-tex', async (file) => {
       if (file.size > 2_000_000) { setStatus(status, 'That file is over 2 MB, which is more than this editor is meant for.', 'error'); return; }
-      const text = await file.text();
+      const bytes = new Uint8Array(await file.arrayBuffer());
       if (scope.done) return;
+      let text: string;
+      try {
+        if (bytes.includes(0)) throw new Error('NUL byte');
+        text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      } catch {
+        setStatus(status, `${file.name} does not look like a text .tex file, so it was not opened. The current document is unchanged.`, 'error');
+        return;
+      }
+      if (!mayReplace(`Open ${file.name}?`)) return;
       editor.value = text;
       editor.scrollTop = 0;
       update();
@@ -386,8 +400,8 @@ export const latexEditor: WebApp = {
       row(snippets,
         button('Download .tex', () => saveBlob(new Blob([editor.value], { type: 'application/x-tex' }), `document-${fileStamp()}.tex`)),
         button('Print or save as PDF', () => { update(); window.print(); }),
-        button('Load the sample', () => { editor.value = SAMPLE; editor.scrollTop = 0; update(); }),
-        button('Clear', () => { editor.value = ''; update(); editor.focus(); })),
+        button('Load the sample', () => { if (!mayReplace('Load the sample?')) return; editor.value = SAMPLE; editor.scrollTop = 0; update(); }),
+        button('Clear', () => { if (!mayReplace('Clear the editor?')) return; editor.value = ''; update(); editor.focus(); })),
       h('div', { className: 'lx-cols' },
         h('div', {}, h('label', { className: 'lx-caption', htmlFor: editor.id, textContent: 'LaTeX source' }), h('div', { className: 'lx-editor' }, gutter, editor)),
         h('div', {}, h('p', { className: 'lx-caption', textContent: 'Preview' }), page)),
@@ -395,7 +409,7 @@ export const latexEditor: WebApp = {
       h('h3', { textContent: 'Problems' }),
       problems,
       open,
-      note('Print or save as PDF opens the browser\'s own print dialog with only the preview on the page. That is the browser laying out HTML, not TeX typesetting: page breaks, margins and hyphenation are the browser\'s. For a real PDF, download the .tex file and run it through a TeX distribution. Nothing you type leaves this page.'),
+      note('Print or save as PDF opens the browser\'s own print dialog with only the preview on the page. That is the browser laying out HTML, not TeX typesetting: page breaks, margins and hyphenation are the browser\'s. For a real PDF, download the .tex file and run it through a TeX distribution. What you type is kept in this browser until you clear it, and never leaves this page.'),
     );
     update();
     return scope.dispose;

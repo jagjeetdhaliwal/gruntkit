@@ -864,6 +864,24 @@ test('latex-editor previews typed maths as MathML and flags what it does not kno
   expect(tex.bytes.toString()).toBe(await source.inputValue());
 });
 
+test('latex-editor keeps typed work across a reload and refuses a binary file', async ({ page }) => {
+  await openPage(page, '/latex-editor');
+  await page.getByRole('button', { name: 'Clear' }).click();
+  const source = page.getByLabel('LaTeX source');
+  await source.fill('\\section{Kept}');
+  await expect(page.getByRole('article', { name: 'Preview' }).locator('h2')).toHaveText('1Kept');
+  await page.reload();
+  await expect(source).toHaveValue('\\section{Kept}');
+  // Opening a file that is not text leaves the document alone.
+  await page.getByLabel('Open a .tex file').setInputFiles({ name: 'junk.tex', mimeType: 'application/x-tex', buffer: Buffer.from(Array.from({ length: 512 }, (_, i) => i % 256)) });
+  await expect(status(page)).toHaveText('junk.tex does not look like a text .tex file, so it was not opened. The current document is unchanged.');
+  await expect(source).toHaveValue('\\section{Kept}');
+  // Clearing typed work asks first; saying no keeps it.
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(source).toHaveValue('\\section{Kept}');
+});
+
 // ----- PDF -----
 
 const pages3 = () => makePdf(['Page one', 'Page two', 'Page three']);
@@ -897,7 +915,7 @@ test('pdf-viewer reads pages, their text, and saves a page as PNG', async ({ pag
 test('pdf-presentation steps through slides with the keyboard', async ({ page }) => {
   await openPage(page, '/pdf-presentation');
   await page.getByLabel('PDF file').setInputFiles({ name: 'deck.pdf', mimeType: 'application/pdf', buffer: await pages3() });
-  await expect(status(page)).toHaveText('deck.pdf: 3 slides. Press Start, or click the slide and use the arrow keys.');
+  await expect(status(page)).toHaveText('deck.pdf: 3 slides. Press Start presenting, or click the slide and use the arrow keys.');
   const slide = page.getByRole('region', { name: /^Slide/ });
   const counter = slide.getByRole('status');
   await expect(counter).toHaveText('1 / 3');
@@ -918,6 +936,11 @@ test('pdf-presentation steps through slides with the keyboard', async ({ page })
   await expect(slide.locator('canvas')).toHaveCSS('visibility', 'visible');
   await slide.getByRole('button', { name: 'Next' }).click();
   await expect(counter).toHaveText('2 / 3');
+  // The bar's buttons are readable in either theme, and in the page the bar sits under the slide, not over it.
+  const look = await slide.getByRole('button', { name: 'Next' }).evaluate((el) => { const css = getComputedStyle(el); return [css.color, css.backgroundColor]; });
+  expect(look[0]).not.toBe(look[1]);
+  const [art, bar] = await Promise.all([slide.locator('canvas').boundingBox(), slide.locator('.hud').boundingBox()]);
+  expect(bar!.y).toBeGreaterThanOrEqual(art!.y + art!.height - 1);
 });
 
 test('pdf-read-aloud speaks each page with an on-device voice only', async ({ page }) => {
@@ -956,6 +979,25 @@ test('pdf-read-aloud speaks each page with an on-device voice only', async ({ pa
   expect(await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)).toEqual(['Device voice@1.5: Page two', 'Device voice@1.5: Page three']);
   await expect(page.getByRole('button', { name: 'Read aloud' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Stop' })).toBeDisabled();
+});
+
+test('pdf-read-aloud updates its message when the voices arrive after the file', async ({ page }) => {
+  // A speech engine whose voice list is empty until the page asks it to arrive, as browsers deliver it late.
+  await page.addInitScript(() => {
+    let voices: unknown[] = [];
+    const engine = Object.assign(new EventTarget(), { getVoices: () => voices, speak: () => {}, cancel: () => {}, pause: () => {}, resume: () => {} });
+    (window as unknown as { voicesArrive: () => void }).voicesArrive = () => {
+      voices = [{ name: 'Device voice', lang: 'en-GB', localService: true, default: true, voiceURI: 'device' }];
+      engine.dispatchEvent(new Event('voiceschanged'));
+    };
+    Object.defineProperty(window, 'speechSynthesis', { value: engine, configurable: true });
+  });
+  await openPage(page, '/pdf-read-aloud');
+  await page.getByLabel('PDF file').setInputFiles({ name: 'three.pdf', mimeType: 'application/pdf', buffer: await pages3() });
+  await expect(status(page)).toHaveText('3 pages, 6 words, but this device has no speech voices installed.');
+  await page.evaluate(() => (window as unknown as { voicesArrive: () => void }).voicesArrive());
+  await expect(status(page)).toHaveText('3 pages, 6 words. Choose Read aloud to start.');
+  await expect(page.getByRole('button', { name: 'Read aloud' })).toBeEnabled();
 });
 
 /** A PDF whose pages can be told apart by width alone: 600, 610, 620 … points. */
@@ -1025,6 +1067,10 @@ test('pdf-editor adds text, drawing and shapes and writes them into the PDF', as
   await page.getByLabel('PDF file').setInputFiles({ name: 'letter.pdf', mimeType: 'application/pdf', buffer: await pages3() });
   await expect(status(page)).toHaveText(/^letter\.pdf: 3 pages\./);
   await wholePage(page);
+  // Tab from the page does not stop on the drawing layer, which takes no keys.
+  await page.locator('.pe-stage').focus();
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.classList.contains('pe-layer'))).toBe(false);
 
   await page.getByRole('button', { name: 'Text', exact: true }).click();
   const point = await onPage(page, 100, 300);
@@ -1672,9 +1718,21 @@ test('model-viewer-3d reads an STL, measures it and draws it', async ({ page }) 
     if (Math.abs(r! - 32) + Math.abs(g! - 36) + Math.abs(b! - 42) > 30) drawn++;
   }
   expect(drawn).toBeGreaterThan(5);
+  // The picture is named after the model, and the view turns from the keyboard too.
+  const picture = await download(page, () => page.getByRole('button', { name: 'Save picture' }).click());
+  expect(picture.name).toBe('tetra.png');
+  const view = page.getByRole('img', { name: '3D model view' });
+  await view.focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('+');
+  expect((await view.screenshot()).equals(shot)).toBe(false);
   await page.getByLabel('Wireframe').check();
   await page.getByLabel('Model file').setInputFiles({ name: 'broken.stl', mimeType: 'model/stl', buffer: Buffer.from('solid x\nfacet\nvertex 1 2\nendsolid') });
   await expect(status(page)).toHaveText('broken.stl: The ASCII STL is malformed (a facet does not have three numeric vertices)');
+  // The last model and its figures go, so they are not taken for the broken file's.
+  await expect(view).toBeHidden();
+  await expect(page.getByRole('rowheader', { name: 'Volume' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save picture' })).toBeHidden();
 });
 
 test('step-viewer reads a STEP model with Open CASCADE, measures it and draws it', async ({ page }) => {
@@ -1827,6 +1885,19 @@ test('mind-map draws the outline and saves it as SVG', async ({ page }) => {
   expect(bytes.toString()).toContain('>Beans</text>');
 });
 
+test('mind-map indents with Tab but lets Escape then Tab leave the outline', async ({ page }) => {
+  await openPage(page, '/mind-map');
+  const outline = page.getByRole('textbox', { name: /^Outline/ });
+  await outline.fill('Garden\nVeg');
+  await outline.press('Tab');
+  await expect(outline).toHaveValue('Garden\n  Veg');
+  await expect(outline).toBeFocused();
+  await outline.press('Escape');
+  await outline.press('Tab');
+  await expect(outline).not.toBeFocused();
+  await expect(outline).toHaveValue('Garden\n  Veg');
+});
+
 test('diagram-editor loads mermaid only when opened, draws every template safely and saves SVG and PNG', async ({ page }) => {
   const scripts: string[] = [];
   page.on('request', (request) => { if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname); });
@@ -1906,6 +1977,10 @@ test('markdown-slides previews each slide, strips scripts and saves a deck', asy
   await expect(preview.getByRole('heading', { level: 1 })).toHaveText('Quarterly update');
   await page.getByRole('button', { name: 'Next →' }).click();
   await expect(preview.getByRole('heading', { level: 2 })).toHaveText('What we shipped');
+  // Text is sized from the slide, so the whole slide fits in the preview.
+  const fit = await preview.evaluate((el) => ({ box: el.clientHeight, content: el.firstElementChild!.scrollHeight, font: parseFloat(getComputedStyle(el.firstElementChild!).fontSize) }));
+  expect(fit.content).toBeLessThanOrEqual(fit.box + 1);
+  expect(Math.abs(fit.font - fit.box * 0.046)).toBeLessThan(1);
   await page.getByLabel('Slides in Markdown').fill('# Hello\n\n<img src="x" onerror="window.hit=1">\n\n---\n\n## Two\n\n```\n---\n```\n\n---\n\n## Three');
   await page.getByRole('button', { name: '← Previous' }).click();
   await expect(page.getByText('Slide 1 of 3')).toBeVisible();

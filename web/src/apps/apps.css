@@ -34,7 +34,11 @@
 .wa-table-wrap { overflow: auto; max-height: 520px; border: 1px solid var(--line); background: var(--panel); margin: 0 0 14px; }
 .wa-table-wrap.full { max-height: none; }
 .wa-table { border-collapse: collapse; width: 100%; font: 13px/1.45 var(--mono); }
-.wa-table th, .wa-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.wa-table th, .wa-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); vertical-align: top; overflow-wrap: break-word; }
+/* Only words longer than the column break; short values keep a little room and the wrapper scrolls sideways instead. */
+.wa-table:not(.wa-habits) td { min-width: 6ch; }
+/* A fact table (a row header, then one value) can hold long unbroken values such as file names, hashes or header tokens. */
+.wa-table tr > th[scope=row]:first-child + td:last-child { overflow-wrap: anywhere; }
 .wa-table thead th { position: sticky; top: 0; background: var(--bg); z-index: 1; white-space: nowrap; }
 .wa-table thead th button { border: 0; padding: 0; font: inherit; font-weight: 700; background: transparent; color: inherit; min-height: 0; width: 100%; justify-content: flex-start; gap: 0; }
 .wa-table thead th button .sortable { color: var(--dim); font-weight: 400; opacity: 0.7; }
@@ -84,12 +88,14 @@
 .wa-stage[data-bg="dark"] { background: #000000; }
 .wa-inline-field { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .wa-stage img, .wa-stage canvas { display: block; margin: 0 auto; max-width: none; }
-.wa-present { background: #000; display: grid; place-items: center; min-height: 240px; border: 1px solid var(--line); margin: 0 0 14px; position: relative; }
+.wa-present { background: #000; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-height: 240px; max-width: 100%; border: 1px solid var(--line); margin: 0 0 14px; position: relative; }
 .wa-present canvas { max-width: 100%; max-height: 100%; display: block; }
 .wa-present:fullscreen { border: 0; width: 100vw; height: 100vh; }
-.wa-present .hud { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: center; gap: 10px; padding: 10px; background: rgb(0 0 0 / 0.6); color: #fff; font: 13px var(--mono); opacity: 0; }
-.wa-present:hover .hud, .wa-present .hud:focus-within, .wa-present:not(:fullscreen) .hud { opacity: 1; }
-.wa-present .hud button { color: #fff; border-color: #777; }
+.wa-present .hud { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 10px; background: rgb(0 0 0 / 0.6); color: #fff; font: 13px var(--mono); opacity: 0; }
+.wa-present:hover .hud, .wa-present .hud:focus-within { opacity: 1; }
+/* In the page the bar sits under the slide rather than over its bottom edge. */
+.wa-present:not(:fullscreen) .hud { position: static; justify-self: stretch; opacity: 1; }
+.wa-present .hud button { color: #fff; border-color: #777; background: transparent; }
 
 /* Playground */
 .wa-editor textarea { min-height: 200px; tab-size: 2; white-space: pre; overflow-wrap: normal; overflow-x: auto; }

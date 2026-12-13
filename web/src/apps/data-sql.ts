@@ -8,8 +8,8 @@ import type { WebApp } from './types.ts';
 
 const SHOW_ROWS = 500;
 
-/** A result table of at most SHOW_ROWS rows, numbers right-aligned. */
-function tableOf(result: Table): HTMLElement {
+/** A result table of at most SHOW_ROWS rows, numbers right-aligned. Rows are numbered from first + 1. */
+function tableOf(result: Table, first = 0): HTMLElement {
   const names = result.schema.fields.map((f) => f.name);
   const types = result.schema.fields.map((f) => String(f.type));
   const numeric = types.map((type) => /^(Int|Uint|Float|Decimal)/.test(type));
@@ -17,7 +17,7 @@ function tableOf(result: Table): HTMLElement {
   return h('div', { className: 'wa-table-wrap', tabIndex: 0, attrs: { role: 'region', 'aria-label': 'Result rows' } },
     h('table', { className: 'wa-table' },
       h('thead', {}, h('tr', {}, h('th', { textContent: '#' }), ...names.map((name) => h('th', { textContent: name, attrs: { scope: 'col' } })))),
-      h('tbody', {}, ...rows.map((r, i) => h('tr', {}, h('th', { textContent: String(i + 1), attrs: { scope: 'row' } }),
+      h('tbody', {}, ...rows.map((r, i) => h('tr', {}, h('th', { textContent: String(first + i + 1), attrs: { scope: 'row' } }),
         ...names.map((name, c) => h('td', { textContent: cellText((r as Record<string, unknown>)[name], types[c]), className: numeric[c] ? 'num' : '' })))))));
 }
 
@@ -42,6 +42,14 @@ function addMessage(fileName: string, error: unknown): string {
   const text = message(error);
   if (/sniff/i.test(text)) return `${fileName} could not be read as CSV: no consistent delimiter or columns were found. Check that it is a text CSV or TSV file.`;
   return `${fileName} could not be loaded: ${text.split('\n')[0]!.replace(new RegExp(`"?${FILES}[^"\\s]*"?`, 'g'), fileName)}`;
+}
+
+/** Why a file could not be opened as Parquet, without DuckDB's internal file path and SQL. */
+function parquetMessage(fileName: string, error: unknown): string {
+  const text = message(error);
+  if (/magic bytes|too small/i.test(text)) return `${fileName} is not a Parquet file (it has no Parquet footer). If it is a CSV, open it in Query CSV with SQL.`;
+  const first = text.split('\n')[0]!.replace(new RegExp(`'?"?${FILES}[^'"\\s]*'?"?`, 'g'), fileName);
+  return `${fileName} could not be read as Parquet: ${first}`;
 }
 
 const SAMPLE = `city,country,population,area_km2
@@ -189,7 +197,7 @@ export const parquetViewer: WebApp = {
       const size = Number(pageSize.value);
       offset = Math.max(0, Math.min(from, Math.max(0, total - 1)));
       const result = await duck.conn.query(`SELECT * FROM read_parquet(${literal(source)}) LIMIT ${size} OFFSET ${offset}`);
-      output.replaceChildren(tableOf(result));
+      output.replaceChildren(tableOf(result, offset));
       prev.disabled = offset === 0;
       next.disabled = offset + size >= total;
       setStatus(status, total === 0 ? 'The file has no rows.' : `Rows ${(offset + 1).toLocaleString('en-GB')} to ${Math.min(total, offset + size).toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')}.`, 'ok');
@@ -216,7 +224,7 @@ export const parquetViewer: WebApp = {
         schema.replaceChildren();
         output.replaceChildren();
         for (const b of [prev, next, csv]) b.disabled = true;
-        setStatus(status, `This file could not be read as Parquet: ${message(error)}`, 'error');
+        setStatus(status, parquetMessage(file.name, error), 'error');
       }
     };
 

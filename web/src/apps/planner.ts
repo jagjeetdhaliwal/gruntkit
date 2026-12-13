@@ -3,7 +3,7 @@
 // in storage.ts; nothing is sent anywhere.
 import { KEYS, readSetting, writeSetting } from '../storage.ts';
 import { currentTheme } from '../theme.ts';
-import { Scope, button, copyButton, field, h, note, row, saveBlob, setStatus, statusLine } from './dom.ts';
+import { Scope, button, check, copyButton, field, h, note, row, saveBlob, setStatus, statusLine } from './dom.ts';
 import { habitTrackerMeta, kanbanBoardMeta, mindMapMeta, todoListMeta } from './planner-meta.ts';
 import type { WebApp } from './types.ts';
 import './planner.css';
@@ -418,7 +418,7 @@ function layoutMap(root: MapNode, measure: (text: string, depth: number) => numb
 const xmlEscape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
 
-function mapSvg(root: MapNode, dark: boolean): { svg: string; width: number; height: number } {
+function mapSvg(root: MapNode, dark: boolean): { svg: string; width: number; height: number; centre: { x: number; y: number } } {
   const probe = document.createElement('canvas').getContext('2d')!;
   const measure = (text: string, depth: number) => {
     probe.font = `${depth === 0 ? 600 : depth === 1 ? 600 : 400} ${depth === 0 ? 18 : 14}px ${FONT}`;
@@ -441,7 +441,8 @@ function mapSvg(root: MapNode, dark: boolean): { svg: string; width: number; hei
     return `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" fill="${ink}" font-size="14" text-anchor="middle" dominant-baseline="central">${xmlEscape(p.node.text)}</text>`;
   });
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}"><rect width="100%" height="100%" fill="${paper}"/>${paths.join('')}${boxes.join('')}</svg>`;
-  return { svg, width, height };
+  const middle = placed.find((p) => p.depth === 0);
+  return { svg, width, height, centre: { x: middle?.x ?? width / 2, y: middle?.y ?? height / 2 } };
 }
 
 const SAMPLE_OUTLINE = 'Trip to Lisbon\n  Travel\n    Flights\n    Airport transfer\n  Stay\n    Alfama flat\n  See\n    Belém Tower\n    Tram 28\n    LX Factory\n  Eat\n    Pastéis de nata\n    Seafood';
@@ -453,7 +454,16 @@ export const mindMap: WebApp = {
     const area = h('textarea', { rows: 16, spellcheck: true, value: readSetting(KEYS.mindMap) ?? SAMPLE_OUTLINE, attrs: { 'aria-label': 'Outline' } });
     const stage = h('div', { className: 'wa-mindmap', attrs: { role: 'img', 'aria-label': 'Mind map' } });
     const status = statusLine('');
-    let current: { svg: string; width: number; height: number } | undefined;
+    const fit = check('Fit the map to the panel', true);
+    let current: ReturnType<typeof mapSvg> | undefined;
+    // Fitted, the map shrinks to the panel; at actual size the panel scrolls, so bring the centre idea into view.
+    const place = () => {
+      stage.classList.toggle('fit', fit.input.checked);
+      if (!current || fit.input.checked) return;
+      stage.scrollLeft = current.centre.x - stage.clientWidth / 2;
+      stage.scrollTop = current.centre.y - stage.clientHeight / 2;
+    };
+    fit.input.addEventListener('change', place);
     const draw = () => {
       const tree = parseOutline(area.value);
       if (!tree) { stage.replaceChildren(); current = undefined; setStatus(status, 'Type a central idea on the first line, then indented ideas below it.'); return; }
@@ -463,6 +473,7 @@ export const mindMap: WebApp = {
       const doc = new DOMParser().parseFromString(current.svg, 'image/svg+xml');
       stage.replaceChildren(document.importNode(doc.documentElement, true));
       stage.setAttribute('aria-label', `Mind map of ${tree.text} with ${count(tree) - 1} ideas`);
+      place();
       setStatus(status, `${count(tree) - 1} idea${count(tree) === 2 ? '' : 's'} around "${tree.text}".`);
     };
     let pending = 0;
@@ -472,9 +483,13 @@ export const mindMap: WebApp = {
       pending = window.setTimeout(draw, 150);
     });
     scope.add(() => clearTimeout(pending));
+    // Tab and Shift+Tab indent and outdent the current line. Escape lets the next Tab leave the box, so it is not a trap.
+    let release = false;
+    area.addEventListener('focus', () => { release = false; });
     area.addEventListener('keydown', (event) => {
-      // Tab and Shift+Tab indent and outdent the current line instead of leaving the box.
-      if (event.key !== 'Tab') return;
+      if (event.key === 'Escape') { release = true; return; }
+      if (event.key !== 'Tab') { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) release = false; return; }
+      if (release) return;
       event.preventDefault();
       const start = area.value.lastIndexOf('\n', area.selectionStart - 1) + 1;
       const line = area.value.slice(start);
@@ -502,11 +517,13 @@ export const mindMap: WebApp = {
       c.drawImage(image, 0, 0);
       canvas.toBlob((blob) => { if (blob) saveBlob(blob, 'mind-map.png'); }, 'image/png');
     });
-    const reset = button('Start again', () => { area.value = SAMPLE_OUTLINE; writeSetting(KEYS.mindMap, null); draw(); });
+    const reset = button('Start again', () => {
+      if (area.value !== SAMPLE_OUTLINE && !confirm('Start again from the sample outline? Your outline will be replaced.')) return;
+      area.value = SAMPLE_OUTLINE; writeSetting(KEYS.mindMap, null); draw(); });
     draw();
     root.append(
-      h('div', { className: 'wa-mindmap-layout' }, field('Outline: one idea per line, indent to branch off', area, 'Tab indents, Shift+Tab outdents.'), stage),
-      status, row(saveSvg, savePng, reset),
+      h('div', { className: 'wa-mindmap-layout' }, field('Outline: one idea per line, indent to branch off', area, 'Tab indents, Shift+Tab outdents. Press Esc, then Tab, to leave the box.'), stage),
+      status, row(saveSvg, savePng, reset, fit.el),
       note('The first line is the centre; each indented line hangs off the line above it. The outline is kept in this browser only.'),
     );
     return scope.dispose;

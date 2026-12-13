@@ -208,10 +208,10 @@ export const markdownSlides: WebApp = {
   mount(root) {
     const scope = new Scope();
     const area = h('textarea', { rows: 18, value: readSetting(KEYS.slides) ?? SAMPLE_DECK, spellcheck: true, attrs: { 'aria-label': 'Slides in Markdown' } });
-    const preview = h('div', { className: 'wa-slide', attrs: { role: 'region', 'aria-label': 'Slide preview' } });
+    const preview = h('div', { className: 'wa-slide-body' });
     const show = h('div', { className: 'wa-slides-show', tabIndex: -1 });
-    const showSlide = h('div', { className: 'wa-slide' });
-    show.append(showSlide);
+    const showSlide = h('div', { className: 'wa-slide-body' });
+    show.append(h('div', { className: 'wa-slide' }, showSlide));
     const position = h('span', { className: 'wa-habit-range', attrs: { 'aria-live': 'polite' } });
     const status = statusLine('');
     let slides: string[] = [];
@@ -268,10 +268,13 @@ export const markdownSlides: WebApp = {
       saveBlob(new Blob([html], { type: 'text/html' }), 'slides.html');
       setStatus(status, `Saved ${slides.length} slide${slides.length === 1 ? '' : 's'} as slides.html: open it in any browser and use the arrow keys (f for full screen).`, 'ok');
     });
-    const reset = button('Start again', () => { area.value = SAMPLE_DECK; writeSetting(KEYS.slides, null); index = 0; draw(); });
+    const reset = button('Start again', () => {
+      if (area.value !== SAMPLE_DECK && !confirm('Start again from the sample deck? Your slides will be replaced.')) return;
+      area.value = SAMPLE_DECK; writeSetting(KEYS.slides, null); index = 0; draw(); });
     draw();
     root.append(
-      h('div', { className: 'wa-slides-layout' }, field('Markdown, slides separated by a line with ---', area), h('div', {}, preview, row(prev, position, next))),
+      h('div', { className: 'wa-slides-layout' }, field('Markdown, slides separated by a line with ---', area),
+        h('div', {}, h('div', { className: 'wa-slide', attrs: { role: 'region', 'aria-label': 'Slide preview' } }, preview), row(prev, position, next))),
       status, row(present, exportDeck, reset), show,
       note('Present shows the slides full screen: arrow keys, space or a click move on, Escape ends. Your deck is kept in this browser only.'),
     );

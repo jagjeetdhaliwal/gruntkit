@@ -77,7 +77,7 @@ function viewerApp(meta: AppMeta, options: ViewerOptions): WebApp {
 function mountViewer(root: HTMLElement, options: ViewerOptions) {
   const scope = new Scope();
   const status = statusLine(options.prompt);
-  const canvas = h('canvas', { attrs: { role: 'img', 'aria-label': '3D model view' } });
+  const canvas = h('canvas', { tabIndex: 0, attrs: { role: 'img', 'aria-label': '3D model view. Arrow keys turn it, + and - zoom.' } });
   canvas.style.width = '100%';
   canvas.style.height = '60vh';
   canvas.style.touchAction = 'none';
@@ -88,6 +88,7 @@ function mountViewer(root: HTMLElement, options: ViewerOptions) {
   const upZ = check('Z is up (3D printing and CAD)', true);
   let draw: (() => void) | undefined;
   let yaw = -0.6, pitch = 0.5, distance = 2.6;
+  let pictureName = 'model.png';
 
   const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
   let program: WebGLProgram | undefined;
@@ -180,6 +181,18 @@ function mountViewer(root: HTMLElement, options: ViewerOptions) {
     draw?.();
   });
   scope.on(canvas, 'wheel', (e: WheelEvent) => { e.preventDefault(); distance = Math.min(20, Math.max(0.8, distance * Math.exp(e.deltaY * 0.001))); draw?.(); }, { passive: false });
+  // The keyboard does the same: arrows turn, + and - zoom.
+  scope.on(canvas, 'keydown', (e: KeyboardEvent) => {
+    const turn: Record<string, [number, number]> = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] };
+    const zoom: Record<string, number> = { '+': 0.9, '=': 0.9, '-': 1.1, _: 1.1 };
+    if (turn[e.key]) {
+      yaw += turn[e.key]![0];
+      pitch = Math.max(-1.55, Math.min(1.55, pitch + turn[e.key]![1]));
+    } else if (zoom[e.key]) distance = Math.min(20, Math.max(0.8, distance * zoom[e.key]!));
+    else return;
+    e.preventDefault();
+    draw?.();
+  });
   scope.on(window, 'resize', () => draw?.());
   wire.input.addEventListener('change', () => draw?.());
   upZ.input.addEventListener('change', () => draw?.());
@@ -195,22 +208,27 @@ function mountViewer(root: HTMLElement, options: ViewerOptions) {
       if (scope.done) return;
       canvas.hidden = controls.hidden = false;
       [yaw, pitch, distance] = [-0.6, 0.5, 2.6];
+      pictureName = `${file.name.replace(/\.[^.]*$/, '') || 'model'}.png`;
       const drawn = show(mesh);
       setStatus(status, drawn ? `${file.name} (${mesh.format}): ${(mesh.triangles.length / 3).toLocaleString('en')} triangles.` : `${file.name} (${mesh.format}) was read, but this browser cannot draw WebGL.`, drawn ? 'ok' : 'error');
     } catch (error) {
+      // Clear the last model, so its figures are not taken for this file's.
+      canvas.hidden = controls.hidden = true;
+      facts.replaceChildren();
+      draw = undefined;
       setStatus(status, `${file.name}: ${(error as Error).message}`, 'error');
     }
   };
   const controls = h('div', { className: 'wa-row', hidden: true },
     button('Reset view', () => { [yaw, pitch, distance] = [-0.6, 0.5, 2.6]; draw?.(); }), wire.el, upZ.el,
-    button('Save picture', () => { if (draw) { draw(); canvas.toBlob((blob) => { if (blob) { const a = h('a', { href: scope.url(blob), download: 'model.png' }); a.click(); } }); } }));
+    button('Save picture', () => { if (draw) { draw(); canvas.toBlob((blob) => { if (blob) { const a = h('a', { href: scope.url(blob), download: pictureName }); a.click(); } }); } }));
   root.append(filePicker('Model file', options.accept, (file) => void open(file), root, options.hint), status, controls, canvas, facts, ...options.notes());
   return scope.dispose;
 }
 
 export const modelViewer = viewerApp(modelViewerMeta, {
   accept: '.stl,.obj,.ply,.glb,.gltf,.fbx,.dae,.3ds',
-  hint: 'STL, OBJ, PLY, GLB, a .gltf with its data embedded, or FBX, Collada (.dae) and 3DS. Drag to turn, scroll to zoom.',
+  hint: 'STL, OBJ, PLY, GLB, a .gltf with its data embedded, or FBX, Collada (.dae) and 3DS. Drag to turn, scroll to zoom, or use the arrow keys and + and - on the view.',
   prompt: 'Open an STL, OBJ, PLY, GLB, FBX, DAE or 3DS model. It is drawn in this page and not uploaded.',
   converters: { fbx: ['fbx-to-glb', {}], dae: ['fbx-to-glb', {}], '3ds': ['fbx-to-glb', {}] },
   notes: () => [assimpNotice()],
@@ -218,7 +236,7 @@ export const modelViewer = viewerApp(modelViewerMeta, {
 
 export const stepViewer = viewerApp(stepViewerMeta, {
   accept: '.step,.stp,.iges,.igs',
-  hint: 'A STEP (.step, .stp) or IGES (.iges, .igs) CAD file. Drag to turn, scroll to zoom.',
+  hint: 'A STEP (.step, .stp) or IGES (.iges, .igs) CAD file. Drag to turn, scroll to zoom, or use the arrow keys and + and - on the view.',
   prompt: 'Open a STEP or IGES CAD file. It is read and drawn in this page and not uploaded.',
   converters: { step: ['step-to-glb', { to: 'stl' }], stp: ['step-to-glb', { to: 'stl' }], iges: ['step-to-glb', { to: 'stl' }], igs: ['step-to-glb', { to: 'stl' }] },
   notes: () => [occtNotice()],
