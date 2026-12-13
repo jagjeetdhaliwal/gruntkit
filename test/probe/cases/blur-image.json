@@ -1519,23 +1519,13 @@
       {
        "x": 2,
        "y": 0,
-       "rgba": [
-        112,
-        156,
-        48,
-        59
-       ],
+       "rgba": [114, 155, 47, 59],
        "tolerance": 1
       },
       {
        "x": 3,
        "y": 0,
-       "rgba": [
-        170,
-        106,
-        64,
-        12
-       ],
+       "rgba": [180, 113, 72, 12],
        "tolerance": 1
       },
       {
@@ -1563,23 +1553,13 @@
       {
        "x": 2,
        "y": 1,
-       "rgba": [
-        140,
-        98,
-        78,
-        140
-       ],
+       "rgba": [140, 100, 79, 140],
        "tolerance": 1
       },
       {
        "x": 3,
        "y": 1,
-       "rgba": [
-        180,
-        62,
-        110,
-        58
-       ],
+       "rgba": [179, 63, 108, 58],
        "tolerance": 1
       },
       {
@@ -1618,18 +1598,13 @@
       {
        "x": 3,
        "y": 2,
-       "rgba": [
-        168,
-        36,
-        142,
-        129
-       ],
+       "rgba": [170, 36, 142, 129],
        "tolerance": 1
       }
      ]
     }
    },
-   "source": "numpy"
+   "source": "numpy Semi-transparent colours are exact since fix batch 8 (no premultiplied 8-bit drift)."
   },
   {
    "id": "e-1x1",

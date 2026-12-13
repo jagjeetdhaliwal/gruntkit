@@ -770,18 +770,13 @@
       {
        "x": 3,
        "y": 2,
-       "rgba": [
-        8,
-        60,
-        143,
-        128
-       ],
+       "rgba": [7, 58, 143, 128],
        "tolerance": 1
       }
      ]
     }
    },
-   "source": "colorize #3b82f6 on straight-alpha RGB, alpha unchanged; colours of semi-transparent pixels modelled through a premultiplied 8-bit surface (tolerance 1)"
+   "source": "colorize #3b82f6 on straight-alpha RGB, alpha unchanged; colours of semi-transparent pixels modelled through a premultiplied 8-bit surface (tolerance 1) Semi-transparent colours are exact since fix batch 8 (no premultiplied 8-bit drift)."
   },
   {
    "id": "e-exif-jpeg",

@@ -1445,12 +1445,7 @@
       {
        "x": 2,
        "y": 2,
-       "rgba": [
-        203,
-        203,
-        203,
-        255
-       ],
+       "rgba": [205, 205, 205, 255],
        "tolerance": 1
       },
       {
@@ -1467,7 +1462,7 @@
      ]
     }
    },
-   "source": "luma composited on white, Sobel, numpy; alpha 255"
+   "source": "luma composited on white, Sobel, numpy; alpha 255 Semi-transparent colours are exact since fix batch 8 (no premultiplied 8-bit drift)."
   },
   {
    "id": "e-exif-jpeg",

@@ -764,12 +764,7 @@
       {
        "x": 2,
        "y": 1,
-       "rgba": [
-        77,
-        200,
-        50,
-        200
-       ],
+       "rgba": [75, 200, 50, 200],
        "tolerance": 1
       },
       {
@@ -786,7 +781,7 @@
      ]
     }
    },
-   "source": "hue +90 on straight-alpha RGB, alpha unchanged; colours of semi-transparent pixels modelled through a premultiplied 8-bit surface (tolerance 1)"
+   "source": "hue +90 on straight-alpha RGB, alpha unchanged; colours of semi-transparent pixels modelled through a premultiplied 8-bit surface (tolerance 1) Semi-transparent colours are exact since fix batch 8 (no premultiplied 8-bit drift)."
   },
   {
    "id": "e-exif-jpeg",

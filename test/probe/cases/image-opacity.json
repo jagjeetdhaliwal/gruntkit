@@ -210,23 +210,13 @@
       {
        "x": 2,
        "y": 2,
-       "rgba": [
-        32,
-        60,
-        92,
-        64
-       ],
+       "rgba": [30, 60, 90, 64],
        "tolerance": 1
       },
       {
        "x": 3,
        "y": 2,
-       "rgba": [
-        239,
-        16,
-        175,
-        32
-       ],
+       "rgba": [240, 15, 180, 32],
        "tolerance": 1
       },
       {
@@ -242,7 +232,7 @@
      ]
     }
    },
-   "source": "alpha x 0.25 rounded: 255->64 (63.75), 128->32; colours within 8-bit premultiplied precision"
+   "source": "alpha x 0.25 rounded: 255->64 (63.75), 128->32; colours within 8-bit premultiplied precision Semi-transparent colours are exact since fix batch 8 (no premultiplied 8-bit drift)."
   },
   {
    "id": "n3",

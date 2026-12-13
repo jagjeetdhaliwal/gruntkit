@@ -957,18 +957,13 @@
       {
        "x": 3,
        "y": 2,
-       "rgba": [
-        255,
-        36,
-        197,
-        128
-       ],
+       "rgba": [255, 34, 199, 128],
        "tolerance": 1
       }
      ]
     }
    },
-   "source": "mulberry32; alpha unchanged"
+   "source": "mulberry32; alpha unchanged Semi-transparent colours are exact since fix batch 8 (no premultiplied 8-bit drift)."
   },
   {
    "id": "b-seed-neg",
