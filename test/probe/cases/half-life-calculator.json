@@ -1,0 +1,21 @@
+{
+ "tool": "half-life-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from N = N0 (1/2)^(t/T) in Python 3.12 (math.log2, math.log). Open (low): when the remaining amount underflows (100 after 1,000,000 half-lives), the tool refuses with \"Amounts and the half-life must be greater than 0, and the time 0 or more\", which blames valid input; it should answer about 0 (or give the power of ten) or say the result is too small (b-underflow).",
+ "cases": [
+  {"id": "n-carbon-remaining", "kind": "normal", "title": "carbon-14 after two half-lives", "args": {"initial": 100, "time": 11460, "halfLife": 5730}, "expect": {"data": {"remaining": 25, "halfLives": 2, "decayConstant": 0.000120968094339, "meanLifetime": 8266.64258429}}, "source": "ln 2 / 5730 = 0.00012096809433855938; 5730 / ln 2 = 8266.64258429376"},
+  {"id": "n-initial", "kind": "normal", "title": "starting amount", "args": {"remaining": 25, "time": 11460, "halfLife": 5730}, "expect": {"data": {"initial": 100}}, "source": "25 x 2^2"},
+  {"id": "n-time", "kind": "normal", "title": "time to fall to 30%", "args": {"initial": 100, "remaining": 30, "halfLife": 5730}, "expect": {"data": {"time": 9952.81285457}}, "source": "5730 x log2(100/30) = 9952.812854572363"},
+  {"id": "n-half-life", "kind": "normal", "title": "half-life from the decay", "args": {"initial": 100, "remaining": 25, "time": 11460}, "expect": {"data": {"halfLife": 5730}}, "source": "11460 / log2(4)"},
+  {"id": "n-fraction", "kind": "normal", "title": "1000 years of carbon-14", "args": {"initial": 100, "time": 1000, "halfLife": 5730}, "expect": {"data": {"remaining": 88.6062229543}}, "source": "100 x 0.5^(1000/5730) = 88.60622295433986"},
+  {"id": "e-half-a-half-life", "kind": "edge", "title": "half a half-life", "args": {"initial": 100, "time": 0.5, "halfLife": 1}, "expect": {"data": {"remaining": 70.7106781187}}, "source": "100 / sqrt 2"},
+  {"id": "e-time-zero", "kind": "edge", "title": "no time passed", "args": {"initial": 100, "time": 0, "halfLife": 5}, "expect": {"data": {"remaining": 100, "halfLives": 0}}, "source": "definition"},
+  {"id": "e-iodine", "kind": "edge", "title": "iodine-131, one half-life", "args": {"initial": 100, "time": 8.02, "halfLife": 8.02}, "expect": {"data": {"remaining": 50, "decayConstant": 0.0864273292469}}, "source": "ln 2 / 8.02"},
+  {"id": "b-growth", "kind": "breaking", "title": "remaining more than initial", "args": {"initial": 100, "remaining": 150, "halfLife": 5}, "expect": {"error": "less than the starting amount"}},
+  {"id": "b-zero-remaining", "kind": "breaking", "title": "nothing left", "args": {"initial": 100, "remaining": 0, "halfLife": 5}, "expect": {"error": "greater than 0"}},
+  {"id": "b-negative-time", "kind": "breaking", "title": "negative time", "args": {"initial": 1, "time": -5, "halfLife": 5}, "expect": {"error": "time 0 or more"}},
+  {"id": "b-underflow", "kind": "breaking", "title": "a million half-lives: about nothing is left (valid input, so an answer)", "args": {"initial": 100, "time": 1000000, "halfLife": 1}, "outcome": "ok"},
+  {"id": "b-none-missing", "kind": "breaking", "title": "all four given", "args": {"initial": 100, "remaining": 50, "time": 1, "halfLife": 1}, "outcome": "refused"}
+ ]
+}

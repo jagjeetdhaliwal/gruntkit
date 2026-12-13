@@ -1,0 +1,23 @@
+{
+ "tool": "roman-numerals",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "All 3999 numbers were converted and converted back outside the harness (.probe-scratch/romanall.ts) and compared with a Python greedy subtractive encoder: no differences, and every numeral reads back to its number.",
+ "cases": [
+  {"id": "n-1994", "kind": "normal", "title": "1994 to Roman", "args": {"input": "1994"}, "expect": {"text": "MCMXCIV", "data": {"number": 1994, "roman": "MCMXCIV"}}, "source": "standard subtractive form"},
+  {"id": "n-back", "kind": "normal", "title": "MCMXCIV to a number", "args": {"input": "MCMXCIV"}, "expect": {"data": {"number": 1994}}, "source": "standard form"},
+  {"id": "n-2024", "kind": "normal", "title": "2024", "args": {"input": "2024"}, "expect": {"text": "MMXXIV"}, "source": "standard form"},
+  {"id": "n-lower", "kind": "normal", "title": "lower-case numeral", "args": {"input": "mcmxciv"}, "expect": {"data": {"number": 1994, "roman": "MCMXCIV"}}, "source": "case-insensitive"},
+  {"id": "e-max", "kind": "edge", "title": "3999", "args": {"input": "3999"}, "expect": {"text": "MMMCMXCIX"}, "source": "largest standard numeral"},
+  {"id": "e-one", "kind": "edge", "title": "1", "args": {"input": "1"}, "expect": {"text": "I"}, "source": "smallest"},
+  {"id": "e-spaces", "kind": "edge", "title": "spaces around", "args": {"input": " XIV "}, "expect": {"data": {"number": 14}}, "source": "hand"},
+  {"id": "e-leading-zero", "kind": "edge", "title": "leading zero", "args": {"input": "0049"}, "expect": {"text": "XLIX"}, "source": "49 = XL + IX"},
+  {"id": "b-4000", "kind": "breaking", "title": "4000", "args": {"input": "4000"}, "expect": {"error": "1 to 3999"}},
+  {"id": "b-zero", "kind": "breaking", "title": "0", "args": {"input": "0"}, "expect": {"error": "1 to 3999"}},
+  {"id": "b-iiii", "kind": "breaking", "title": "IIII", "args": {"input": "IIII"}, "expect": {"error": "standard form"}},
+  {"id": "b-im", "kind": "breaking", "title": "IM (non-standard subtraction)", "args": {"input": "IM"}, "expect": {"error": "standard form"}},
+  {"id": "b-xcx", "kind": "breaking", "title": "XCX", "args": {"input": "XCX"}, "expect": {"error": "standard form"}},
+  {"id": "b-unicode-numeral", "kind": "breaking", "title": "the single character Ⅻ", "args": {"input": "Ⅻ"}, "outcome": "either"},
+  {"id": "b-negative", "kind": "breaking", "title": "-5", "args": {"input": "-5"}, "outcome": "refused"}
+ ]
+}

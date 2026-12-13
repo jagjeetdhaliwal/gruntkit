@@ -1,0 +1,18 @@
+{
+ "tool": "random-word",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Seeded output repeatable (two runs matched); drawn without replacement, with a note when fewer words fit than asked. Noted, not failing: the \"common\" list (speech frequency) lets through names and interjections such as abigail, mm, hm, aa and xu, which are odd for drawing games.",
+ "cases": [
+  {"id": "n-qu", "kind": "normal", "title": "five 5-letter words starting qu, seed w", "args": {"count": 5, "seed": "w", "minLength": 5, "maxLength": 5, "startsWith": "qu"}, "expect": {"data": {"words": ["query", "quiet", "quick", "quack", "queer"], "pool": 20}}, "source": "repeatability; all five are English words of 5 letters starting qu"},
+  {"id": "n-shape", "kind": "normal", "title": "ten words of 4 to 6 letters", "args": {"count": 10, "minLength": 4, "maxLength": 6}, "expect": {"matches": "^([a-z]{4,6}\\n){10}\\nDrawn from \\d+ words; seed: [a-km-z2-9]{8}$"}, "source": "description"},
+  {"id": "n-rare-15", "kind": "normal", "title": "15-letter words from the full ENABLE list", "args": {"count": 3, "minLength": 15, "maxLength": 15, "common": false, "seed": "l"}, "expect": {"matches": "^([a-z]{15}\\n){3}\\n"}, "source": "description"},
+  {"id": "e-upper-prefix", "kind": "edge", "title": "starts-with in capitals", "args": {"startsWith": "Ab", "count": 3, "seed": "a"}, "expect": {"matches": "^(ab[a-z]*\\n){3}"}, "source": "case-insensitive prefix"},
+  {"id": "e-two-letter-all", "kind": "edge", "title": "more 2-letter words asked than exist", "args": {"count": 100, "minLength": 2, "maxLength": 2, "seed": "t"}, "expect": {"contains": ["Only 92 words fit, so each appears once."]}, "source": "the pool size is reported as 92"},
+  {"id": "e-unique", "kind": "edge", "title": "no repeats in 100 words", "args": {"count": 100, "seed": "u"}, "expect": {"matches": "^(?![\\s\\S]*?(?:^|\\n)([^\\n]+)\\n(?:[^\\n]*\\n)*?\\1(?:\\n|$))"}, "source": "drawn without replacement"},
+  {"id": "b-no-match", "kind": "breaking", "title": "a prefix no word has", "args": {"count": 3, "startsWith": "xyzq"}, "expect": {"error": "No words fit"}},
+  {"id": "b-min-over-max", "kind": "breaking", "title": "min above max", "args": {"minLength": 9, "maxLength": 3}, "expect": {"error": "more than"}},
+  {"id": "b-accent", "kind": "breaking", "title": "an accented prefix", "args": {"startsWith": "é"}, "expect": {"error": "only the letters a to z"}},
+  {"id": "b-length-1", "kind": "breaking", "title": "minLength 1", "args": {"minLength": 1}, "expect": {"error": "from 2 to 15"}}
+ ]
+}

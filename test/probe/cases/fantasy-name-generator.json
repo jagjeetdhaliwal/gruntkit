@@ -1,0 +1,18 @@
+{
+ "tool": "fantasy-name-generator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Seeded output is repeatable (two runs of each seeded case matched byte for byte); the pinned names are a regression check on the seeded stream, with the generator itself checked against an independent Python mulberry32 in answer-ball. Other cases check the shape: given names built from the folk's syllables, a family name of two capitalised parts, none for dragons, no repeats.",
+ "cases": [
+  {"id": "n-dragon-seed", "kind": "normal", "title": "three dragon names, seeded", "args": {"kind": "dragon", "count": 3, "seed": "d"}, "expect": {"data": {"names": ["Balkaraxa", "Balrion", "Tiamithar"], "kind": "dragon", "seed": "d"}}, "source": "repeatability: two runs matched"},
+  {"id": "n-dwarf-no-family", "kind": "normal", "title": "dwarves without clan names", "args": {"kind": "dwarf", "count": 3, "seed": "d", "familyName": false}, "expect": {"matches": "^(Bar|Bor|Brom|Dur|Dwal|Gim|Gor|Grun|Kil|Mor|Nor|Thor|Thra|Ung|Vor)[a-z]+\\n(Bar|Bor|Brom|Dur|Dwal|Gim|Gor|Grun|Kil|Mor|Nor|Thor|Thra|Ung|Vor)[a-z]+\\n(Bar|Bor|Brom|Dur|Dwal|Gim|Gor|Grun|Kil|Mor|Nor|Thor|Thra|Ung|Vor)[a-z]+\\n\\nDwarf names; seed: d$"}, "source": "dwarf syllables in src/engines/text/wordplay.ts"},
+  {"id": "n-elf-family", "kind": "normal", "title": "elves have a family name of two parts", "args": {"kind": "elf", "count": 5}, "expect": {"matches": "^([A-Z][a-z]+ (Moon|Star|Silver|Dawn|Leaf|Mist|River|Wind|Night|Sun)(whisper|song|bough|glade|petal|brook|shade|weaver|bloom|fall)\\n){5}\\nElf names; seed: [a-km-z2-9]{8}$"}, "source": "elf family parts in wordplay.ts"},
+  {"id": "n-human", "kind": "normal", "title": "a human name", "args": {"kind": "human", "count": 1}, "expect": {"matches": "^[A-Z][a-z]+ [A-Z][a-z]+\\n\\nHuman names; seed: "}, "source": "description"},
+  {"id": "e-dragon-family-ignored", "kind": "edge", "title": "dragons go by one name even with familyName on", "args": {"kind": "dragon", "count": 4, "familyName": true}, "expect": {"matches": "^([A-Z][a-z]+\\n){4}\\nDragon names"}, "source": "description"},
+  {"id": "e-fifty-unique", "kind": "edge", "title": "50 orc names, all different", "args": {"kind": "orc", "count": 50, "seed": "o"}, "expect": {"matches": "^(?![\\s\\S]*?(?:^|\\n)([^\\n]+)\\n(?:[^\\n]*\\n)*?\\1(?:\\n|$))(?:[^\\n]+\\n){50}\\n"}, "source": "a Set is used; the pattern refuses any repeated line"},
+  {"id": "e-no-doubled-vowels", "kind": "edge", "title": "doubled vowels at the joins are folded", "args": {"kind": "elf", "count": 50, "familyName": false, "seed": "v"}, "expect": {"matches": "^(?:(?!([aeiouy])\\1)[\\s\\S])*\\n\\nElf names; seed"}, "source": "comment in wordplay.ts"},
+  {"id": "b-count-zero", "kind": "breaking", "title": "count 0", "args": {"count": 0}, "outcome": "refused"},
+  {"id": "b-count-51", "kind": "breaking", "title": "count 51", "args": {"count": 51}, "outcome": "refused"},
+  {"id": "b-kind-unknown", "kind": "breaking", "title": "an unknown people", "args": {"kind": "goblin"}, "outcome": "refused"}
+ ]
+}

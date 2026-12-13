@@ -1,0 +1,18 @@
+{
+ "tool": "answer-ball",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Seeded draws were checked independently: .probe-scratch/prng.py reimplements the seed hash (FNV-1a) and the generator (mulberry32) from src/engines/design/util.ts randomSource in Python, and gives the same kind and answer for seeds abc, x67acug2, 🙂 and 42. Two runs with one seed match. Without a seed the tool draws a seed from crypto.getRandomValues, reports it, and that seed replays the draw (checked by hand: x67acug2).",
+ "cases": [
+  {"id": "n-seed-abc", "kind": "normal", "title": "seed abc", "args": {"question": "Will it rain?", "seed": "abc"}, "expect": {"text": "Will it rain?\nAsk me after lunch.\n\n(maybe; seed: abc. For fun only.)", "data": {"kind": "maybe", "seed": "abc"}}, "source": "Python mulberry32 reimplementation (prng.py)"},
+  {"id": "n-seed-42", "kind": "normal", "title": "seed 42", "args": {"seed": "42"}, "expect": {"data": {"answer": "Go for it.", "kind": "yes"}}, "source": "Python mulberry32 reimplementation (prng.py)"},
+  {"id": "n-reported-seed", "kind": "normal", "title": "a seed reported by an unseeded run replays it", "args": {"seed": "x67acug2"}, "expect": {"data": {"answer": "Could go either way.", "kind": "maybe"}}, "source": "an unseeded run reported x67acug2 with this answer; prng.py agrees"},
+  {"id": "n-random", "kind": "normal", "title": "no seed: one of the listed answers, seed reported", "args": {}, "expect": {"matches": "^(Yes, without a doubt\\.|All signs say yes\\.|Go for it\\.|The odds are on your side\\.|Yes, but take your time\\.|Absolutely\\.|It looks good from here\\.|Too foggy to tell; ask again\\.|Sleep on it\\.|Could go either way\\.|Ask me after lunch\\.|The answer is still forming\\.|Flip a coin and see how you feel\\.|Not this time\\.|Doubtful\\.|The signs point away\\.|Better not\\.|No, and do not ask twice\\.|Unlikely, sorry\\.|Wait for a better moment\\.)\\n\\n\\((yes|maybe|no); seed: [a-km-z2-9]{8}\\. For fun only\\.\\)$"}, "source": "answer lists in src/engines/games/fun.ts"},
+  {"id": "e-emoji-seed", "kind": "edge", "title": "an emoji seed", "args": {"seed": "🙂"}, "expect": {"data": {"answer": "Sleep on it.", "kind": "maybe"}}, "source": "prng.py (UTF-8 bytes of the seed)"},
+  {"id": "e-question-trimmed", "kind": "edge", "title": "question with spaces around it", "args": {"question": "   x   ", "seed": "abc"}, "expect": {"text": "x\nAsk me after lunch.\n\n(maybe; seed: abc. For fun only.)"}, "source": "prng.py; question is trimmed"},
+  {"id": "e-blank-seed", "kind": "edge", "title": "a seed of spaces is a real seed", "args": {"seed": "  "}, "expect": {"data": {"seed": "  "}}, "source": "description: any text"},
+  {"id": "b-long-question", "kind": "breaking", "title": "a 100,000-character question", "args": {"question": {"repeat": "why ", "times": 25000}, "seed": "abc"}, "expect": {"data": {"answer": "Ask me after lunch."}}, "source": "the question is not read"},
+  {"id": "b-long-seed", "kind": "breaking", "title": "a 100,000-character seed", "args": {"seed": {"repeat": "s", "times": 100000}}, "outcome": "ok"},
+  {"id": "b-html-question", "kind": "breaking", "title": "HTML in the question", "args": {"question": "<script>alert(1)</script>", "seed": "abc"}, "outcome": "ok"}
+ ]
+}

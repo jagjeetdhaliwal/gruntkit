@@ -1,0 +1,22 @@
+{
+ "tool": "molar-mass-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values summed by hand from the IUPAC 2021 abridged standard atomic weights (H 1.008, C 12.011, N 14.007, O 15.999, Na 22.990, S 32.06, Cl 35.45, K 39.098, Ca 40.078, Fe 55.845, Cu 63.546). Open: a zero count (\"H0\") gives \"0 g/mol\" and \"NaN%\" in the composition instead of a refusal (b-zero-count, low). Noted: a leading number multiplies the whole formula (\"2H2O\" is 36.03), and charges such as Fe^3+ are ignored.",
+ "cases": [
+  {"id": "n-water", "kind": "normal", "title": "H2O", "args": {"formula": "H2O"}, "expect": {"data": {"exact": 18.015, "atoms": 3, "composition": ["H 2 × 1.008 = 2.016 g/mol (11.191%)", "O 1 × 15.999 = 15.999 g/mol (88.809%)"]}}, "source": "2 x 1.008 + 15.999; 2.016/18.015 = 11.1907%"},
+  {"id": "n-brackets", "kind": "normal", "title": "Ca(OH)2", "args": {"formula": "Ca(OH)2"}, "expect": {"data": {"exact": 74.092, "atoms": 5}}, "source": "40.078 + 2 x 17.007"},
+  {"id": "n-hydrate", "kind": "normal", "title": "CuSO4·5H2O", "args": {"formula": "CuSO4·5H2O"}, "expect": {"data": {"exact": 249.677, "atoms": 21}}, "source": "63.546 + 32.06 + 4 x 15.999 + 5 x 18.015"},
+  {"id": "n-square-brackets", "kind": "normal", "title": "K4[Fe(CN)6]", "args": {"formula": "K4[Fe(CN)6]"}, "expect": {"data": {"exact": 368.345, "atoms": 17}}, "source": "4 x 39.098 + 55.845 + 6 x 26.018"},
+  {"id": "n-grams-to-moles", "kind": "normal", "title": "10 g of CuSO4*5H2O", "args": {"formula": "CuSO4*5H2O", "grams": 10}, "expect": {"data": {"moles in 10 g": 0.0400517468569}}, "source": "10 / 249.677"},
+  {"id": "n-moles-to-grams", "kind": "normal", "title": "2 mol NaCl", "args": {"formula": "NaCl", "moles": 2}, "expect": {"data": {"exact": 58.44, "grams in 2 mol": 116.88}}, "source": "2 x (22.990 + 35.45)"},
+  {"id": "e-glucose-one-mole", "kind": "edge", "title": "180.156 g of glucose is 1 mol", "args": {"formula": "C6H12O6", "grams": 180.156}, "expect": {"data": {"exact": 180.156, "moles in 180.156 g": 1}}, "source": "6 x 12.011 + 12 x 1.008 + 6 x 15.999"},
+  {"id": "e-no-standard-weight", "kind": "edge", "title": "Og uses its mass number", "args": {"formula": "Og"}, "expect": {"data": {"exact": 294}, "contains": ["no standard atomic weight"]}, "source": "IUPAC"},
+  {"id": "e-big-count", "kind": "edge", "title": "(H2O)1000000000", "args": {"formula": "(H2O)1000000000"}, "expect": {"data": {"exact": 18015000000}}, "source": "10^9 x 18.015"},
+  {"id": "b-zero-count", "kind": "breaking", "title": "H0", "args": {"formula": "H0"}, "outcome": "either"},
+  {"id": "b-lower-case", "kind": "breaking", "title": "h2o", "args": {"formula": "h2o"}, "expect": {"error": "start with a capital"}},
+  {"id": "b-bracket", "kind": "breaking", "title": "an extra bracket", "args": {"formula": "H2O)"}, "expect": {"error": "Brackets do not match"}},
+  {"id": "b-unknown", "kind": "breaking", "title": "Xx2", "args": {"formula": "Xx2"}, "expect": {"error": "not an element symbol"}},
+  {"id": "b-empty", "kind": "breaking", "title": "empty", "args": {"formula": ""}, "expect": {"error": "Give a chemical formula"}}
+ ]
+}

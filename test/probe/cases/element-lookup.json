@@ -1,0 +1,23 @@
+{
+ "tool": "element-lookup",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against the IUPAC 2021 abridged standard atomic weights and NIST ground-state configurations (including the exceptions Cr, Cu, Nb, Pd, Pt, Au, Gd, Ce, Th, Pa, U, Lr), and the IUPAC group-3 placement of Lu/Lr (La in the f-block). Noted, not failing: the old name 'wolfram' is not recognised (b-wolfram accepts either).",
+ "cases": [
+  {"id": "n-iron", "kind": "normal", "title": "Fe", "args": {"query": "Fe"}, "expect": {"data": {"number": 26, "name": "Iron", "mass": 55.845, "group": 8, "period": 4, "block": "d", "configuration": "[Ar] 3d6 4s2", "state": "solid"}}, "source": "IUPAC 2021 abridged; NIST"},
+  {"id": "n-american-name", "kind": "normal", "title": "aluminum", "args": {"query": "aluminum"}, "expect": {"data": {"symbol": "Al", "mass": 26.982, "configuration": "[Ne] 3s2 3p1"}}, "source": "IUPAC"},
+  {"id": "n-number", "kind": "normal", "title": "number 1", "args": {"query": "1"}, "expect": {"data": {"symbol": "H", "mass": 1.008, "state": "gas"}}, "source": "IUPAC"},
+  {"id": "n-chromium", "kind": "normal", "title": "Cr configuration exception", "args": {"query": "Cr"}, "expect": {"data": {"configuration": "[Ar] 3d5 4s1", "mass": 51.996}}, "source": "NIST"},
+  {"id": "n-copper", "kind": "normal", "title": "Cu configuration exception", "args": {"query": "Cu"}, "expect": {"data": {"configuration": "[Ar] 3d10 4s1", "mass": 63.546}}, "source": "NIST"},
+  {"id": "e-palladium", "kind": "edge", "title": "Pd has no 5s electrons", "args": {"query": "Pd"}, "expect": {"data": {"configuration": "[Kr] 4d10"}}, "source": "NIST"},
+  {"id": "e-oganesson", "kind": "edge", "title": "118, mass number used", "args": {"query": "118"}, "expect": {"data": {"symbol": "Og", "mass": 294, "massIsotope": true, "group": 18, "predicted": true}}, "source": "IUPAC: no standard weight"},
+  {"id": "e-liquid", "kind": "edge", "title": "bromine is a liquid", "args": {"query": "bromine"}, "expect": {"data": {"state": "liquid", "mass": 79.904}}, "source": "room temperature"},
+  {"id": "e-caesium-spellings", "kind": "edge", "title": "cesium", "args": {"query": "cesium"}, "expect": {"data": {"symbol": "Cs", "mass": 132.91}}, "source": "IUPAC"},
+  {"id": "e-upper-symbol", "kind": "edge", "title": "FE in capitals with spaces", "args": {"query": " FE "}, "expect": {"data": {"number": 26}}, "source": "case-insensitive"},
+  {"id": "e-lutetium", "kind": "edge", "title": "Lu in group 3, d-block", "args": {"query": "Lu"}, "expect": {"data": {"group": 3, "block": "d", "configuration": "[Xe] 4f14 5d1 6s2"}}, "source": "IUPAC 2021 group 3"},
+  {"id": "b-zero", "kind": "breaking", "title": "0", "args": {"query": "0"}, "expect": {"error": "1 to 118"}},
+  {"id": "b-119", "kind": "breaking", "title": "119", "args": {"query": "119"}, "expect": {"error": "1 to 118"}},
+  {"id": "b-decimal", "kind": "breaking", "title": "26.0", "args": {"query": "26.0"}, "outcome": "either"},
+  {"id": "b-wolfram", "kind": "breaking", "title": "wolfram", "args": {"query": "wolfram"}, "outcome": "either"}
+ ]
+}

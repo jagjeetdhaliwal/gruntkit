@@ -1,0 +1,33 @@
+{
+ "tool": "probability-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Open: trials = 100000, the documented maximum, takes about 30 s (exact (1 - P(A))^trials with BigInt fractions, then shown), so the probe times out (e-many-trials, medium); 20000 takes 2 s. Expected fractions worked out with Python 3.12 fractions. Fuzz F0179-F0181 (pA empty, spaces or newlines crashed in qSub) no longer reproduce: the tool now refuses with '\"pA\" is empty'. Noted, not failing: with many trials the at-least-once line drops its exact fraction (fine) but says \"= 1 (100%)\" rather than \"≈ 1\" for 1 - (2/3)^100000.",
+ "cases": [
+  {"id": "n-independent", "kind": "normal", "title": "independent 1/6 and 1/2", "args": {"pA": "1/6", "pB": "1/2"},
+   "expect": {"data": {"both": {"exact": "1/12"}, "either": {"exact": "7/12"}, "onlyB": {"exact": "5/12"}, "exactlyOne": {"exact": "1/2"}, "neither": {"exact": "5/12"}, "aGivenB": {"exact": "1/6"}, "independent": true, "mutuallyExclusive": false}},
+   "source": "Python fractions"},
+  {"id": "n-exclusive", "kind": "normal", "title": "mutually exclusive 30% and 0.2", "args": {"pA": "30%", "pB": "0.2", "relation": "mutually-exclusive"},
+   "expect": {"data": {"both": {"exact": "0"}, "either": {"exact": "1/2"}, "neither": {"exact": "1/2"}, "aGivenB": {"exact": "0"}, "independent": false, "mutuallyExclusive": true}},
+   "source": "hand: 3/10 + 1/5 = 1/2"},
+  {"id": "n-given", "kind": "normal", "title": "overlap given: 0.5, 0.4 and 0.2", "args": {"pA": "0.5", "pB": "0.4", "relation": "given", "pAandB": "0.2"},
+   "expect": {"data": {"either": {"exact": "7/10"}, "onlyA": {"exact": "3/10"}, "neither": {"exact": "3/10"}, "aGivenB": {"exact": "1/2"}, "bGivenA": {"exact": "2/5"}, "independent": true}},
+   "source": "hand: 0.5 x 0.4 = 0.2 so independent"},
+  {"id": "n-trials", "kind": "normal", "title": "at least one six in four rolls", "args": {"pA": "1/6", "trials": 4},
+   "expect": {"contains": ["P(A at least once in 4 tries) = 671/1296", "P(A every time in 4 tries) = 1/1296"]}, "source": "Python: 1 - Fraction(5,6)**4, Fraction(1,6)**4"},
+  {"id": "e-zero", "kind": "edge", "title": "both zero (conditional undefined)", "args": {"pA": "0", "pB": "0"},
+   "expect": {"data": {"either": {"exact": "0"}, "neither": {"exact": "1"}, "mutuallyExclusive": true}}, "source": "definition"},
+  {"id": "e-one", "kind": "edge", "title": "both certain", "args": {"pA": "1", "pB": "1"},
+   "expect": {"data": {"both": {"exact": "1"}, "neither": {"exact": "0"}, "aGivenB": {"exact": "1"}}}, "source": "definition"},
+  {"id": "e-small-percent", "kind": "edge", "title": "0.1% and 1e-3", "args": {"pA": "0.1%", "pB": "1e-3"},
+   "expect": {"data": {"both": {"exact": "1/1000000"}, "either": {"exact": "1999/1000000"}, "neither": {"exact": "998001/1000000"}}}, "source": "Python fractions"},
+  {"id": "e-only-a", "kind": "edge", "title": "P(A) alone", "args": {"pA": "1/6"}, "expect": {"data": {"notA": {"exact": "5/6"}}}, "source": "hand"},
+  {"id": "e-many-trials", "kind": "edge", "title": "100,000 trials, the documented maximum, should answer within the time limit (takes about 30 s)", "args": {"pA": "1/3", "trials": 100000}, "outcome": "ok"},
+  {"id": "b-empty-a", "kind": "breaking", "title": "P(A) empty with P(B) given", "args": {"pA": "", "pB": "1/2"}, "expect": {"error": "\"pA\" is empty"}},
+  {"id": "b-exclusive-over", "kind": "breaking", "title": "mutually exclusive adding to more than 1", "args": {"pA": "0.7", "pB": "0.5", "relation": "mutually-exclusive"}, "expect": {"error": "above 1"}},
+  {"id": "b-given-too-big", "kind": "breaking", "title": "P(A and B) larger than P(B)", "args": {"pA": "0.5", "pB": "0.4", "relation": "given", "pAandB": "0.45"}, "expect": {"error": "cannot be more"}},
+  {"id": "b-inconsistent", "kind": "breaking", "title": "union over 1", "args": {"pA": "0.9", "pB": "0.9", "relation": "given", "pAandB": "0.1"}, "expect": {"error": "inconsistent"}},
+  {"id": "b-div-zero", "kind": "breaking", "title": "1/0", "args": {"pA": "1/0", "pB": "1/2"}, "expect": {"error": "denominator of 0"}},
+  {"id": "b-over-one", "kind": "breaking", "title": "150%", "args": {"pA": "150%"}, "outcome": "refused"}
+ ]
+}

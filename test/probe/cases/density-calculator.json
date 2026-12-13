@@ -1,0 +1,20 @@
+{
+ "tool": "density-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values worked in Python 3.12 with exact unit factors (lb 0.45359237 kg, ft 0.3048 m, US gallon 3.785411784 L). 1 g/cm³ = 62.42796057614462 lb/ft³. The float verdict compares with water at 4 °C (999.97 kg/m³): exactly 1 g/cm³ is reported as not floating, which is right.",
+ "cases": [
+  {"id": "n-gold", "kind": "normal", "title": "19.3 g in 1 cm³", "args": {"mass": 19.3, "volume": 1}, "expect": {"data": {"densityKgM3": 19300, "densityGCm3": 19.3, "densityLbFt3": 1204.85963912, "floatsInWater": "no"}}, "source": "19.3 x 62.42796057614462"},
+  {"id": "n-mass", "kind": "normal", "title": "mass of 10 cm³ of iron", "args": {"density": 7.874, "volume": 10}, "expect": {"data": {"mass": "78.74 g", "densityKgM3": 7874}}, "source": "7.874 x 10"},
+  {"id": "n-volume-imperial", "kind": "normal", "title": "volume of 1 lb at 62.4 lb/ft³", "args": {"mass": 1, "massUnit": "lb", "density": 62.4, "densityUnit": "lb/ft3"}, "expect": {"data": {"volume": "453.795618462 cm3", "densityKgM3": 999.552114535, "floatsInWater": "yes (less dense than water at 4 °C)"}}, "source": "Python: 0.45359237 / (62.4 x 0.45359237 / 0.3048**3) m³"},
+  {"id": "n-litre", "kind": "normal", "title": "1000 g in 1 L", "args": {"mass": 1000, "massUnit": "g", "volume": 1, "volumeUnit": "L"}, "expect": {"data": {"densityGCm3": 1, "densityKgM3": 1000, "floatsInWater": "no"}}, "source": "hand"},
+  {"id": "e-us-gallon", "kind": "edge", "title": "1 kg in a US gallon", "args": {"mass": 1, "massUnit": "kg", "volume": 1, "volumeUnit": "gal (US)"}, "expect": {"data": {"densityKgM3": 264.172052358, "densityLbFt3": 16.4917224699}}, "source": "1 / 0.003785411784"},
+  {"id": "e-tiny", "kind": "edge", "title": "1 mg in 1 m³", "args": {"mass": 1, "massUnit": "mg", "volume": 1, "volumeUnit": "m3"}, "expect": {"exact": true, "data": {"densityKgM3": 0.000001}}, "source": "1e-6 kg / 1 m³"},
+  {"id": "e-uk-gallon", "kind": "edge", "title": "density in lb/gal (US) to volume in UK gallons", "args": {"mass": 10, "massUnit": "lb", "density": 8.345, "densityUnit": "lb/gal (US)", "volumeUnit": "gal (UK)"}, "expect": {"contains": ["volume: 0.997812084636 gal (UK)"]}, "source": "Python: 10/8.345 x 3.785411784/4.54609 = 0.9978120846362956"},
+  {"id": "b-zero-mass", "kind": "breaking", "title": "mass 0", "args": {"mass": 0, "volume": 1}, "expect": {"error": "greater than 0"}},
+  {"id": "b-negative", "kind": "breaking", "title": "negative mass", "args": {"mass": -1, "volume": 1}, "expect": {"error": "greater than 0"}},
+  {"id": "b-all-three", "kind": "breaking", "title": "all three given", "args": {"mass": 1, "volume": 1, "density": 1}, "expect": {"error": "none is empty"}},
+  {"id": "b-one-given", "kind": "breaking", "title": "only mass", "args": {"mass": 1}, "expect": {"error": "are empty"}},
+  {"id": "b-overflow", "kind": "breaking", "title": "1e308 t in 1e-308 cm³", "args": {"mass": 1e308, "massUnit": "t", "volume": 1e-308}, "expect": {"error": "not a finite number"}}
+ ]
+}

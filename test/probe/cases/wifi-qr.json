@@ -1,0 +1,177 @@
+{
+ "tool": "wifi-qr",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected payloads written by hand from the ZXing Wi-Fi network config format (WIFI:T:;S:;P:;H:;; with \\ ; , \" : escaped by a backslash). Every QR decoded with zxing-cpp back to the payload. Noted, not failing (the tool only builds the payload): it does not check that a WPA passphrase is 8 to 63 characters (7 is accepted), that an SSID fits 32 bytes (33 is accepted) or that a WEP key is 5/13 characters or 10/26 hex digits; a code built from such values cannot join any network. Open (low): a lone surrogate in the SSID or password is encoded silently as U+FFFD, so the code carries a password other than the one typed (b-surrogate); upi-qr refuses the same input.",
+ "cases": [
+  {
+   "id": "n-escaping",
+   "kind": "normal",
+   "title": "; in the SSID and : \" in the password",
+   "args": {
+    "input": "Home;Net",
+    "password": "p:ss\"1"
+   },
+   "expect": {
+    "data": {
+     "payload": "WIFI:T:WPA;S:Home\\;Net;P:p\\:ss\\\"1;;",
+     "version": 3
+    }
+   },
+   "source": "ZXing Wi-Fi format; zxing-cpp decode"
+  },
+  {
+   "id": "n-open-hidden",
+   "kind": "normal",
+   "title": "an open hidden network",
+   "args": {
+    "input": "Cafe",
+    "encryption": "nopass",
+    "hidden": true
+   },
+   "expect": {
+    "data": {
+     "payload": "WIFI:T:nopass;S:Cafe;H:true;;"
+    }
+   },
+   "source": "ZXing Wi-Fi format"
+  },
+  {
+   "id": "n-wep",
+   "kind": "normal",
+   "title": "WEP",
+   "args": {
+    "input": "Old",
+    "encryption": "WEP",
+    "password": "abcde"
+   },
+   "expect": {
+    "data": {
+     "payload": "WIFI:T:WEP;S:Old;P:abcde;;"
+    }
+   },
+   "source": "ZXing Wi-Fi format"
+  },
+  {
+   "id": "n-unicode",
+   "kind": "normal",
+   "title": "UTF-8 SSID and password",
+   "args": {
+    "input": "Caf\u00e9 \ud83d\udcf6",
+    "password": "p\u00e4ssw\u00f6rd"
+   },
+   "expect": {
+    "data": {
+     "payload": "WIFI:T:WPA;S:Caf\u00e9 \ud83d\udcf6;P:p\u00e4ssw\u00f6rd;;",
+     "version": 3
+    }
+   },
+   "source": "ZXing format; zxing-cpp decode; python qrcode version 3"
+  },
+  {
+   "id": "e-backslash-comma",
+   "kind": "edge",
+   "title": "backslash and comma",
+   "args": {
+    "input": "Back\\slash,comma",
+    "password": "a,b\\c",
+    "errorCorrection": "Q"
+   },
+   "expect": {
+    "data": {
+     "payload": "WIFI:T:WPA;S:Back\\\\slash\\,comma;P:a\\,b\\\\c;;",
+     "errorCorrection": "Q"
+    }
+   },
+   "source": "ZXing Wi-Fi format"
+  },
+  {
+   "id": "e-nopass-drops-password",
+   "kind": "edge",
+   "title": "a password given for an open network is left out",
+   "args": {
+    "input": "Cafe",
+    "encryption": "nopass",
+    "password": "secret"
+   },
+   "expect": {
+    "data": {
+     "payload": "WIFI:T:nopass;S:Cafe;;"
+    }
+   },
+   "source": "ZXing format"
+  },
+  {
+   "id": "e-63-char",
+   "kind": "edge",
+   "title": "a 63-character passphrase",
+   "args": {
+    "input": "Long",
+    "password": {
+     "repeat": "p",
+     "times": 63
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-hidden-wpa",
+   "kind": "edge",
+   "title": "hidden WPA",
+   "args": {
+    "input": "Secret",
+    "password": "12345678",
+    "hidden": true
+   },
+   "expect": {
+    "data": {
+     "payload": "WIFI:T:WPA;S:Secret;P:12345678;H:true;;"
+    }
+   },
+   "source": "ZXing format"
+  },
+  {
+   "id": "b-no-password",
+   "kind": "breaking",
+   "title": "WPA without a password",
+   "args": {
+    "input": "Home"
+   },
+   "expect": {
+    "error": "password is required"
+   }
+  },
+  {
+   "id": "b-empty-ssid",
+   "kind": "breaking",
+   "title": "empty SSID",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "SSID"
+   }
+  },
+  {
+   "id": "b-encryption",
+   "kind": "breaking",
+   "title": "unknown encryption",
+   "args": {
+    "input": "x",
+    "password": "12345678",
+    "encryption": "WPA3"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate in the password is refused, as upi-qr does, not replaced by U+FFFD",
+   "args": {
+    "input": "x",
+    "password": "a\ud800b"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

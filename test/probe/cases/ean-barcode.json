@@ -1,0 +1,20 @@
+{
+ "tool": "ean-barcode",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Same engine as barcode-generator with the format fixed to EAN-13; module strings checked against .probe-scratch/bars.py (GS1 tables) and check digits against python-stdnum. Hyphens and spaces in the input are ignored. Noted (low, description): the input parameter's help text is shared with barcode-generator and still lists EAN-8, UPC-A, Code 39 and ITF, which this tool refuses (b-ean8).",
+ "cases": [
+  {"id": "n-12-digits", "kind": "normal", "title": "12 digits, check digit added", "args": {"input": "400638133393"}, "expect": {"data": {"value": "4006381333931", "checkDigit": 1, "modules": "10100011010100111010111101111010001001011001101010100001010000101000010111010010000101100110101"}}, "source": "bars.py; stdnum ean.calc_check_digit"},
+  {"id": "n-13-digits", "kind": "normal", "title": "13 digits verified", "args": {"input": "9780306406157"}, "expect": {"data": {"value": "9780306406157", "modules": "10101110110001001010011101111010100111010111101010101110011100101010000110011010011101000100101"}}, "source": "bars.py"},
+  {"id": "n-svg", "kind": "normal", "title": "an SVG with the digits printed", "args": {"input": "9780306406157"}, "expect": {"matches": "^<svg [^>]*width=\"230\" height=\"100\"[\\s\\S]*>9780306406157</text></svg>$"}, "source": "(95 + 2 x 10) modules x 2 px = 230"},
+  {"id": "e-hyphens", "kind": "edge", "title": "ISBN with hyphens", "args": {"input": "978-0-306-40615-7"}, "expect": {"data": {"value": "9780306406157"}}, "source": "hyphens dropped"},
+  {"id": "e-spaces", "kind": "edge", "title": "spaces around 12 digits", "args": {"input": " 978030640615 "}, "expect": {"data": {"value": "9780306406157", "checkDigit": 7}}, "source": "stdnum ean.calc_check_digit('978030640615') = 7"},
+  {"id": "e-fractional-width", "kind": "edge", "title": "module width 1.5", "args": {"input": "9780306406157", "moduleWidth": 1.5}, "expect": {"contains": ["width=\"172.5\""]}, "source": "115 modules x 1.5"},
+  {"id": "e-colors", "kind": "edge", "title": "rgb and hsl colours", "args": {"input": "9780306406157", "color": "rgb(0, 0, 255)", "background": "hsl(60, 100%, 90%)"}, "outcome": "ok"},
+  {"id": "b-ean8", "kind": "breaking", "title": "7 digits (EAN-8 length)", "args": {"input": "9638507"}, "expect": {"error": "EAN-13 needs 12 digits"}},
+  {"id": "b-fullwidth-digit", "kind": "breaking", "title": "a full-width digit", "args": {"input": "97803064061５"}, "expect": {"error": "EAN-13 needs"}},
+  {"id": "b-bad-check", "kind": "breaking", "title": "wrong check digit", "args": {"input": "9780306406158"}, "expect": {"error": "check digit is wrong"}},
+  {"id": "b-color-name", "kind": "breaking", "title": "a colour name", "args": {"input": "9780306406157", "color": "red"}, "expect": {"error": "Cannot read color"}},
+  {"id": "b-module-width", "kind": "breaking", "title": "module width 21", "args": {"input": "9780306406157", "moduleWidth": 21}, "expect": {"error": "from 1 to 20"}}
+ ]
+}

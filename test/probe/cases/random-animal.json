@@ -1,0 +1,17 @@
+{
+ "tool": "random-animal",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Seeded draws checked against .probe-scratch/prng.py (Python FNV-1a + mulberry32, drawing without replacement from the group's list in source order). Draws never repeat within one result.",
+ "cases": [
+  {"id": "n-reptiles", "kind": "normal", "title": "three reptiles, seed zoo", "args": {"group": "reptile", "count": 3, "seed": "zoo"}, "expect": {"data": {"animals": [{"name": "rattlesnake", "group": "reptile"}, {"name": "cobra", "group": "reptile"}, {"name": "iguana", "group": "reptile"}], "seed": "zoo"}}, "source": "prng.py"},
+  {"id": "n-all-amphibians", "kind": "normal", "title": "all six amphibians, seed frogs", "args": {"group": "amphibian", "count": 6, "seed": "frogs"}, "expect": {"text": "newt (amphibian)\naxolotl (amphibian)\nsalamander (amphibian)\ntoad (amphibian)\ntree frog (amphibian)\nbullfrog (amphibian)\n\nseed: frogs"}, "source": "prng.py"},
+  {"id": "n-random-one", "kind": "normal", "title": "one random bird", "args": {"group": "bird"}, "expect": {"matches": "^[a-z ]+ \\(bird\\)\\n\\nseed: [a-km-z2-9]{8}$"}, "source": "description"},
+  {"id": "e-fifty-unique", "kind": "edge", "title": "50 animals, no repeats", "args": {"count": 50, "seed": "many"}, "expect": {"matches": "^(?![\\s\\S]*?(?:^|\\n)([^\\n]+)\\n(?:[^\\n]*\\n)*?\\1(?:\\n|$))"}, "source": "drawn without replacement"},
+  {"id": "e-group-size", "kind": "edge", "title": "exactly the group size", "args": {"group": "reptile", "count": 11}, "outcome": "ok"},
+  {"id": "e-emoji-seed", "kind": "edge", "title": "emoji seed", "args": {"seed": "🦊"}, "expect": {"data": {"seed": "🦊"}}, "source": "description"},
+  {"id": "b-too-many-in-group", "kind": "breaking", "title": "7 amphibians", "args": {"group": "amphibian", "count": 7}, "expect": {"error": "only 6 animals"}},
+  {"id": "b-count-51", "kind": "breaking", "title": "count 51", "args": {"count": 51}, "expect": {"error": "from 1 to 50"}},
+  {"id": "b-group-unknown", "kind": "breaking", "title": "an unknown group", "args": {"group": "dinosaur"}, "outcome": "refused"}
+ ]
+}

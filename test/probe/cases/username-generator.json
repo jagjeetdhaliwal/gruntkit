@@ -1,0 +1,19 @@
+{
+ "tool": "username-generator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Seeded output repeatable (two runs matched). Open (low): the own word is cut down to a-z and 0-9 by deleting everything else, so accented letters vanish instead of folding: \"Ana-María\" becomes \"anamara\" rather than \"anamaria\" (e-accented-word).",
+ "cases": [
+  {"id": "n-snake", "kind": "normal", "title": "five snake_case names without digits, seed u", "args": {"count": 5, "seed": "u", "style": "snake_case", "digits": 0}, "expect": {"data": {"usernames": ["keen_tundra", "indigo_willow", "swift_arrow", "rusty_newt", "dapper_willow"]}}, "source": "repeatability; each is an adjective and a noun from the lists"},
+  {"id": "n-pascal", "kind": "normal", "title": "PascalCase with two digits", "args": {"count": 10}, "expect": {"matches": "^([A-Z][a-z]+[A-Z][a-z]+\\d\\d\\n){10}\\nseed: "}, "source": "description"},
+  {"id": "n-kebab-word", "kind": "normal", "title": "kebab-case built around a word", "args": {"count": 5, "word": "chess", "style": "kebab-case", "digits": 3}, "expect": {"matches": "^(([a-z]+-chess|chess-[a-z]+)\\d{3}\\n){5}\\n"}, "source": "description: the word takes the place of the noun or the adjective"},
+  {"id": "n-dot", "kind": "normal", "title": "dot.case", "args": {"count": 3, "style": "dot.case", "digits": 1}, "expect": {"matches": "^([a-z]+\\.[a-z]+\\d\\n){3}"}, "source": "description"},
+  {"id": "e-max-length", "kind": "edge", "title": "50 names of at most 8 characters", "args": {"count": 50, "maxLength": 8, "digits": 0, "seed": "z"}, "expect": {"matches": "^([A-Za-z]{3,8}\\n)+\\nseed: z"}, "source": "description"},
+  {"id": "e-accented-word", "kind": "edge", "title": "an accented word is folded, not cut", "args": {"count": 3, "word": "Ana-María", "style": "kebab-case", "digits": 0, "seed": "k"}, "expect": {"contains": ["anamaria"]}, "source": "NFD fold: María -> maria"},
+  {"id": "e-four-digits", "kind": "edge", "title": "four digits keep leading zeros", "args": {"count": 20, "digits": 4, "style": "lowercase"}, "expect": {"matches": "^([a-z]+\\d{4}\\n){20}"}, "source": "description"},
+  {"id": "b-nothing-fits", "kind": "breaking", "title": "a word too long for maxLength", "args": {"count": 3, "word": "averyveryverylongwordindeed", "maxLength": 10}, "expect": {"error": "No username fits"}},
+  {"id": "b-symbol-word", "kind": "breaking", "title": "a word of symbols", "args": {"word": "!!!"}, "expect": {"error": "letters a to z"}},
+  {"id": "b-digits", "kind": "breaking", "title": "5 digits", "args": {"digits": 5}, "expect": {"error": "from 0 to 4"}},
+  {"id": "b-max-length-2", "kind": "breaking", "title": "maxLength 2", "args": {"maxLength": 2}, "outcome": "refused"}
+ ]
+}

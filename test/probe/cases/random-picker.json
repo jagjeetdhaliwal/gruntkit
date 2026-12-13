@@ -1,0 +1,19 @@
+{
+ "tool": "random-picker",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Read src/engines/convert/random.ts: partial Fisher-Yates over crypto.getRandomValues with rejection sampling (unbiased). Lines are trimmed; blank lines dropped; identical lines count as separate options, so \"unique\" can still return the same text twice when the list repeats it (e-duplicate-lines; documented as \"no option is chosen twice\", which holds per line, so not reported).",
+ "cases": [
+  {"id": "n-shuffle", "kind": "normal", "title": "picking all three shuffles them", "args": {"input": "a\nb\nc", "count": 3}, "expect": {"matches": "^(?=[\\s\\S]*a)(?=[\\s\\S]*b)(?=[\\s\\S]*c)[abc]\\n[abc]\\n[abc]$", "data": {"options": 3}}, "source": "description"},
+  {"id": "n-one", "kind": "normal", "title": "one pick", "args": {"input": "red\ngreen\nblue"}, "expect": {"matches": "^(red|green|blue)$"}, "source": "description"},
+  {"id": "n-with-replacement", "kind": "normal", "title": "more picks than options with unique off", "args": {"input": "a\nb", "count": 3, "unique": false}, "expect": {"matches": "^[ab]\\n[ab]\\n[ab]$"}, "source": "description"},
+  {"id": "e-blank-and-crlf", "kind": "edge", "title": "blank lines, spaces and CR line endings", "args": {"input": "a\n\n  b  \r\nc\r", "count": 3}, "expect": {"matches": "^(?=[\\s\\S]*a)(?=[\\s\\S]*b)(?=[\\s\\S]*c)[abc]\\n[abc]\\n[abc]$", "data": {"options": 3}}, "source": "description: blank lines ignored"},
+  {"id": "e-single", "kind": "edge", "title": "one option", "args": {"input": "only"}, "expect": {"text": "only"}, "source": "only choice"},
+  {"id": "e-duplicate-lines", "kind": "edge", "title": "identical lines", "args": {"input": "a\na\na", "count": 3}, "expect": {"text": "a\na\na"}, "source": "each line is an option"},
+  {"id": "e-unicode", "kind": "edge", "title": "emoji and right-to-left options", "args": {"input": "🙂\nمرحبا", "count": 2}, "expect": {"matches": "^(🙂\\nمرحبا|مرحبا\\n🙂)$"}, "source": "description"},
+  {"id": "b-too-many-unique", "kind": "breaking", "title": "3 unique from 2", "args": {"input": "a\nb", "count": 3}, "expect": {"error": "Cannot pick 3 different options from 2"}},
+  {"id": "b-empty", "kind": "breaking", "title": "only blank lines", "args": {"input": "\n\n"}, "expect": {"error": "no options"}},
+  {"id": "b-count", "kind": "breaking", "title": "count 10001", "args": {"input": "x", "count": 10001, "unique": false}, "expect": {"error": "from 1 to 10000"}},
+  {"id": "b-big-list", "kind": "breaking", "title": "100,000 options, pick 10,000", "args": {"input": {"repeat": "option\n", "times": 100000}, "count": 10000}, "outcome": "ok"}
+ ]
+}
