@@ -2,7 +2,7 @@
  "tool": "image-to-stl-lithophane",
  "testedBy": "images make/formats/privacy tester (agent)",
  "updated": "2026-12-13",
- "notes": "STL checked with stl-print-cost (closed mesh, bounding box) and independently with a Python reader of the binary STL (every edge shared by exactly two triangles with opposite directions; z range). Open (low): the plate height is width x (rows - 1) / (columns - 1), not width x photo height / width, so a 20 x 10 photo at 20 columns gives 9.474 mm instead of 10 (e-aspect).",
+ "notes": "STL checked with stl-print-cost (closed mesh, bounding box) and independently with a Python reader of the binary STL (every edge shared by exactly two triangles with opposite directions; z range). The plate height follows the photo: 20 x 10 at 20 mm wide is 10 mm (fixed in batch 7; e-aspect).",
  "cases": [
   {
    "id": "n-black-is-thick",
@@ -38,7 +38,7 @@
       "closed": true,
       "size": [
        20,
-       9.474,
+       10,
        3
       ]
      }
@@ -69,7 +69,7 @@
       "closed": true,
       "size": [
        20,
-       9.474,
+       10,
        0.8
       ]
      }
@@ -101,7 +101,7 @@
      "data": {
       "size": [
        20,
-       9.474,
+       10,
        2.5
       ]
      }
