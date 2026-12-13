@@ -222,6 +222,11 @@ function unflatten(flat: Record<string, unknown>): unknown {
     let node: object = root;
     parts.forEach((part, depth) => {
       if (Array.isArray(node) !== (typeof part === 'number')) conflict();
+      // Arrays must be dense, so no index can reach the number of paths. This also refuses 2^32 - 1 and up,
+      // which JavaScript would keep as a plain property and drop from the array.
+      if (typeof part === 'number' && part >= paths.length) {
+        throw new ToolError(`Index ${part} at "${formatPath(parts.slice(0, depth + 1))}" leaves a gap: with ${paths.length} path${paths.length === 1 ? '' : 's'}, array indexes must run from 0 without gaps`);
+      }
       const holder = node as Record<PathPart, unknown>;
       const exists = Object.hasOwn(holder, part);
       if (depth === parts.length - 1) {

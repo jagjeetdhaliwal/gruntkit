@@ -161,3 +161,13 @@ test('F tail probabilities with both degrees of freedom large (ln B for large ar
   // 10,000 groups: F = 0.800080008001 on 9999 and 20000 df; scipy.stats.f.sf gives 1.0.
   assert.match(await text('anova-calculator', { groups: '1 2 3\n2 3 5\n'.repeat(5000) }), /^F: 0\.800080008001\np: 1\n/);
 });
+
+test('config readers: __proto__ and constructor are ordinary keys, and nothing reaches Object.prototype', async () => {
+  const ini = await runTool(getTool('ini-to-json')!, { input: '[__proto__]\npolluted = 1\n[constructor]\nx = 2' });
+  const props = await runTool(getTool('properties-to-yaml')!, { input: '__proto__.polluted=1\nconstructor.prototype.x=1' });
+  assert.equal(({} as Record<string, unknown>).polluted, undefined);
+  assert.match(ini.text, /"__proto__"/);
+  assert.match(ini.text, /"constructor"/);
+  assert.match(props.text, /__proto__/);
+  await assert.rejects(runTool(getTool('json-unflatten')!, { input: '{"a[4294967295]":1}' }), /leaves a gap/);
+});

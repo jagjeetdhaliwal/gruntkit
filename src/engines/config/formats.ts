@@ -37,7 +37,8 @@ export function parseIni(input: string, { types }: IniOptions): { value: Record<
     if (header) {
       sectionName = header[1]!.trim();
       if (!sectionName) throw new ToolError(`INI line ${i + 1}: a section name cannot be empty`);
-      const existing = root[sectionName];
+      // Own keys only: `[__proto__]` or `[constructor]` must not find what every object inherits.
+      const existing = Object.hasOwn(root, sectionName) ? root[sectionName] : undefined;
       if (existing !== undefined && !isObject(existing)) throw new ToolError(`INI line ${i + 1}: [${sectionName}] clashes with a key of the same name above the first section`);
       if (existing !== undefined) warnings.push(`line ${i + 1}: section [${sectionName}] appears again; its keys are merged`);
       section = (existing as Record<string, unknown>) ?? {};
@@ -138,7 +139,7 @@ export function nestPairs(pairs: [string, string][]): Record<string, unknown> {
     let node: Record<string, unknown> | unknown[] = root;
     parts.forEach((part, i) => {
       const last = i === parts.length - 1;
-      const here = (node as Record<string, unknown>)[part as string];
+      const here = Object.hasOwn(node, part) ? (node as Record<string, unknown>)[part as string] : undefined;
       if (last) {
         if (here !== undefined) {
           throw new ToolError(typeof here === 'object' ? `"${key}" has a value and also keys below it; a nested file cannot hold both` : `"${key}" is set twice`);
