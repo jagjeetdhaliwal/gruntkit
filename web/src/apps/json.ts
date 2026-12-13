@@ -25,13 +25,74 @@ function jsonLines(text: string): unknown[] | null {
   }
 }
 
+/** Where JSON.parse gives up, as an offset into the text; browsers do not all say. Undefined when the text parses. */
+export function jsonErrorAt(text: string): number | undefined {
+  let i = 0;
+  const NUMBER = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
+  const space = () => { while (i < text.length && ' \t\n\r'.includes(text[i]!)) i++; };
+  const fail = (): never => { throw i; };
+  const string = () => {
+    i++;
+    for (;;) {
+      const c = text[i];
+      if (c === undefined || c < ' ') fail();
+      if (c === '"') { i++; return; }
+      if (c === '\\') {
+        i++;
+        if (text[i] === 'u') { if (!/^[0-9a-fA-F]{4}$/.test(text.slice(i + 1, i + 5))) fail(); i += 5; continue; }
+        if (!'"\\/bfnrt'.includes(text[i] ?? 'x')) fail();
+      }
+      i++;
+    }
+  };
+  const value = (): void => {
+    space();
+    const c = text[i];
+    if (c === '{' || c === '[') {
+      const close = c === '{' ? '}' : ']';
+      i++;
+      space();
+      if (text[i] === close) { i++; return; }
+      for (;;) {
+        if (c === '{') {
+          space();
+          if (text[i] !== '"') fail();
+          string();
+          space();
+          if (text[i] !== ':') fail();
+          i++;
+        }
+        value();
+        space();
+        if (text[i] === ',') { i++; continue; }
+        if (text[i] === close) { i++; return; }
+        fail();
+      }
+    }
+    if (c === '"') return string();
+    for (const word of ['true', 'false', 'null']) if (text.startsWith(word, i)) { i += word.length; return; }
+    NUMBER.lastIndex = i;
+    if (NUMBER.exec(text)) { i = NUMBER.lastIndex; return; }
+    fail();
+  };
+  try {
+    value();
+    space();
+    if (i < text.length) fail();
+    return undefined;
+  } catch (at) {
+    return typeof at === 'number' ? at : undefined; // a stack overflow on very deep nesting says nothing
+  }
+}
+
 function keyLabel(key: string | number | null): HTMLElement | null {
   return key === null ? null : h('span', { className: 'k', textContent: typeof key === 'number' ? `${key}: ` : `${JSON.stringify(key)}: ` });
 }
 
 function buildNode(key: string | number | null, value: unknown, path: string, depth: number): HTMLElement {
   if (!isBranch(value)) {
-    return h('div', { className: 'leaf', attrs: { 'data-path': path } }, keyLabel(key), h('span', { className: `v-${typeOf(value)}`, textContent: JSON.stringify(value) }));
+    // Focusable, so the path of a plain value can be got from the keyboard too.
+    return h('div', { className: 'leaf', tabIndex: 0, attrs: { 'data-path': path } }, keyLabel(key), h('span', { className: `v-${typeOf(value)}`, textContent: JSON.stringify(value) }));
   }
   const kids = h('div', { className: 'kids' });
   const node = h('details', { attrs: { 'data-path': path } }, h('summary', {}, keyLabel(key), h('span', { className: 'meta', textContent: summaryOf(value) })), kids);
@@ -107,6 +168,14 @@ function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description'
       const status = statusLine('');
       let data: unknown;
       let valid = false;
+      let fileName: string | undefined; // of the opened file, for Download
+      let errorAt: number | undefined;
+      const goToError = button('Go to the error', () => {
+        if (errorAt === undefined) return;
+        source.focus();
+        source.setSelectionRange(errorAt, Math.min(source.value.length, errorAt + 1));
+      });
+      goToError.hidden = true;
 
       // --- tree
       const tree = h('div', { className: 'wa-tree', tabIndex: 0, attrs: { role: 'region', 'aria-label': 'JSON tree' } });
@@ -119,6 +188,16 @@ function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description'
       };
       tree.addEventListener('click', pick);
       tree.addEventListener('focusin', pick);
+      // Up and Down step through the visible rows, branches and values alike.
+      tree.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        const rows = [...tree.querySelectorAll<HTMLElement>('summary, .leaf')].filter((el) => el.offsetParent !== null);
+        const at = rows.indexOf(document.activeElement as HTMLElement);
+        const next = rows[at < 0 ? 0 : at + (event.key === 'ArrowDown' ? 1 : -1)];
+        if (!next) return;
+        event.preventDefault();
+        next.focus();
+      });
       const setAll = (open: boolean) => {
         // Opening fills a branch, which adds more branches, so this walks level by level up to a limit.
         let budget = 3000;
@@ -170,7 +249,7 @@ function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description'
       sorted.input.addEventListener('change', renderText);
       const textPanel = h('div', {},
         h('div', { className: 'wa-row end' }, field('Indent', indent), sorted.el, copyButton(formatted),
-          button('Download', () => saveBlob(new Blob([formatted()], { type: 'application/json' }), 'data.json')),
+          button('Download', () => saveBlob(new Blob([formatted()], { type: 'application/json' }), `${fileName ?? 'data'}${fileName && indent.value === '0' ? '.min' : ''}.json`)),
           button('Put back in the editor', () => { source.value = formatted(); load(); })),
         output);
 
@@ -196,6 +275,7 @@ function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description'
       function load() {
         const text = source.value.replace(/^﻿/, '');
         pathBox.value = '$';
+        errorAt = undefined;
         if (text.trim() === '') {
           valid = false;
           tree.replaceChildren();
@@ -216,10 +296,29 @@ function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description'
             } else {
               valid = false;
               tree.replaceChildren();
-              setStatus(status, `Not valid JSON: ${(error as Error).message}`, 'error');
+              errorAt = jsonErrorAt(text);
+              // Several lines, one of them bad: point into that line rather than at the second value.
+              const lines = text.split('\n');
+              if (lines.filter((line) => line.trim()).length > 1 && errorAt !== undefined && jsonErrorAt(text.slice(0, errorAt)) === undefined) {
+                let start = 0;
+                for (const line of lines) {
+                  const bad = line.trim() ? jsonErrorAt(line) : undefined;
+                  if (bad !== undefined) { errorAt = start + bad; break; }
+                  start += line.length + 1;
+                }
+              }
+              const where = errorAt === undefined ? '' : ` at line ${text.slice(0, errorAt).split('\n').length}, column ${errorAt - text.lastIndexOf('\n', errorAt - 1)}`;
+              // The BOM taken off the front shifts the box's offsets by one.
+              if (errorAt !== undefined && text !== source.value) errorAt += source.value.length - text.length;
+              // The browser's own position counts from the start of the whole text (wrong for JSON Lines), so
+              // when ours is given, its position is left out.
+              const reason = where ? (error as Error).message.replace(/,? (?:in JSON )?at position \d+(?: \(line \d+ column \d+\))?/, '') : (error as Error).message;
+              setStatus(status, `Not valid JSON${where}: ${reason}`, 'error');
             }
           }
         }
+        goToError.hidden = errorAt === undefined;
+        if (text.trim() === '') fileName = undefined;
         runSearch();
         if (full) { renderText(); renderFacts(); }
       }
@@ -232,10 +331,11 @@ function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description'
       const picker = filePicker('Open a JSON file', '.json,.jsonc,.jsonl,.ndjson,.geojson,.txt,application/json', async (file) => {
         const text = await file.text();
         if (scope.done) return;
+        fileName = file.name.replace(/\.[^.]*$/, '') || undefined;
         source.value = text;
         load();
       }, root, 'The file is read in this page and not uploaded.');
-      root.append(h('div', { className: 'wa-cols' }, h('div', {}, field('JSON text', source)), picker), status);
+      root.append(h('div', { className: 'wa-cols' }, h('div', {}, field('JSON text', source)), picker), status, goToError);
       if (full) root.append(switcher.el, treePanel, textPanel, factsPanel);
       else root.append(treePanel);
       root.append(note('Numbers are read the way JavaScript reads them, so integers beyond 9,007,199,254,740,991 lose precision here. The json-format and json-path tools do these jobs from an agent or a shell.'));

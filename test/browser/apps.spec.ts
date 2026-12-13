@@ -138,8 +138,17 @@ test('json-studio shows, searches, formats and measures JSON', async ({ page }) 
   await expect(fact('Keys in all objects')).toHaveText('6');
   await expect(fact('number values')).toHaveText('2');
 
-  await page.getByLabel('JSON text').fill('{"broken": }');
-  await expect(status(page)).toHaveText(/^Not valid JSON: /);
+  await page.getByLabel('JSON text').fill('{\n  "a": 1,\n  "broken": }');
+  await expect(status(page)).toHaveText(/^Not valid JSON at line 3, column 13: /);
+  await page.getByRole('button', { name: 'Go to the error' }).click();
+  await expect(page.getByLabel('JSON text')).toBeFocused();
+  expect(await page.getByLabel('JSON text').evaluate((box: HTMLTextAreaElement) => box.selectionStart)).toBe(24);
+
+  // A file's own name is kept for Download.
+  await page.getByLabel('Open a JSON file').setInputFiles({ name: 'shop.json', mimeType: 'application/json', buffer: Buffer.from('{"a": 1}') });
+  await page.getByRole('button', { name: 'Format' }).click();
+  const named = await download(page, () => page.getByRole('button', { name: 'Download' }).click());
+  expect(named.name).toBe('shop.min.json');
 });
 
 test('json-viewer opens a file as a tree and finds paths', async ({ page }) => {
@@ -156,6 +165,10 @@ test('json-viewer opens a file as a tree and finds paths', async ({ page }) => {
   await expect(page.getByLabel('Path of the selected node')).toHaveValue('$.users[1]["e-mail"]');
   await page.getByLabel('Search').fill('ada');
   await expect(page.getByRole('button', { name: '$.users[0].name' })).toBeVisible();
+  // Plain values take focus too, so their path can be copied without a mouse.
+  await tree.locator('.leaf', { hasText: '"Lin"' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByLabel('Path of the selected node')).toHaveValue('$.users[1]["e-mail"]');
   await page.getByRole('button', { name: 'Close all' }).click();
   await expect(tree.locator('details[open]')).toHaveCount(0);
 });
@@ -169,7 +182,8 @@ test('jsonl-viewer reads JSON Lines as one array', async ({ page }) => {
   await page.getByRole('region', { name: 'JSON tree' }).getByText('"close"').click();
   await expect(page.getByLabel('Path of the selected node')).toHaveValue('$[1].event');
   await page.getByLabel('JSON text').fill('{"id": 1}\n{"id": }');
-  await expect(status(page)).toHaveText(/^Not valid JSON: /);
+  // The second line is the broken one: its eighth character, the stray }.
+  await expect(status(page)).toHaveText(/^Not valid JSON at line 2, column 8: (?!.*position)/);
 });
 
 test('sql-playground queries pasted CSV and opened SQL, then saves the result and the database', async ({ page }) => {
@@ -262,6 +276,11 @@ test('keyboard-tester shows what each key press sends', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Keys pressed so far' }).getByRole('listitem')).toHaveText(['KeyA', 'ShiftLeft', 'KeyB', 'ArrowLeft', 'ControlLeft']);
   await expect(page.locator('.wa-table tbody tr')).toHaveCount(5);
   await expect(status(page)).toHaveText('Control (ControlLeft) pressed. 5 different keys so far.');
+  // After Clear, Space is tested rather than pressing Clear again.
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await page.keyboard.press('KeyX');
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('list', { name: 'Keys pressed so far' }).getByRole('listitem')).toHaveText(['KeyX', 'Space']);
 
   // Blocking keeps Tab from moving the focus; Escape turns blocking off again.
   await page.getByLabel(/Stop the browser acting on keys/).check();
@@ -321,6 +340,19 @@ test('javascript-playground runs a snippet and shows its console', async ({ page
   await expect(lines.filter({ hasText: /^error: Unhandled promise rejection: Error: later\n/ })).toHaveCount(1);
   await page.getByRole('button', { name: 'Clear console' }).click();
   await expect(lines).toHaveText(['Console output appears here.']);
+});
+
+test('javascript-playground shows Map, Set, NaN and loops as they are', async ({ page }) => {
+  await openPage(page, '/javascript-playground');
+  const lines = page.getByRole('log', { name: 'Console output' }).getByRole('listitem');
+  await page.getByLabel('JavaScript').fill('const o = { a: 1 }; o.self = o;\nconsole.log(new Map([["a", 1]]), new Set([2]), NaN, Infinity);\nconsole.log(o);\nconsole.table([1]);\nfor (let i = 0; i < 502; i++) console.log(i);');
+  await page.getByLabel('JavaScript').press('ControlOrMeta+Enter');
+  await expect(lines.first()).toHaveText('… 5 earlier lines not shown');
+  await expect(lines.nth(1)).toHaveText('2');
+  await expect(lines.last()).toHaveText('501');
+  await page.getByLabel('JavaScript').fill('const o = { a: 1 }; o.self = o;\nconsole.log(new Map([["a", 1]]), new Set([2]), NaN, Infinity);\nconsole.log(o);\nconsole.table([1]);');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(lines).toHaveText(['Map(1) {\n  "a" => 1\n} Set(1) {\n  2\n} NaN Infinity', '{\n  "a": 1,\n  "self": [Circular]\n}', '[\n  1\n]']);
 });
 
 test('http-client fetches this site\'s catalog and shows the response', async ({ page, baseURL }) => {
@@ -583,6 +615,20 @@ test('image-viewer opens a picture, zooms and turns it', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Image' })).toHaveAttribute('data-bg', 'dark');
   await page.getByLabel('Image file').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') });
   await expect(status(page)).toHaveText('notes.txt: The browser could not display this file.');
+});
+
+test('image-viewer fits a wide picture again when it is turned', async ({ page }) => {
+  await openPage(page, '/image-viewer');
+  await page.getByLabel('Image file').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: makePng(2400, 400) });
+  const image = page.getByRole('img', { name: 'wide.png' });
+  await expect(image).toBeVisible();
+  const room = await page.getByRole('region', { name: 'Image' }).evaluate((stage) => stage.clientWidth - 2);
+  expect(room).toBeGreaterThan(400);
+  expect(Math.abs(await image.evaluate((img) => parseFloat(img.style.width)) - room)).toBeLessThan(1);
+  await page.getByRole('button', { name: 'Rotate' }).click();
+  // Turned, the 400-pixel side now runs across, so the fitted zoom is the full size.
+  await expect(image).toHaveCSS('width', '2400px');
+  await expect(image).toHaveCSS('height', '400px');
 });
 
 test('image-color-picker reads the pixel that is clicked on the picture', async ({ page }) => {
@@ -1281,6 +1327,9 @@ test('interval-timer runs work and rest rounds to the end', async ({ page }) => 
   await expect(display).toHaveText('00:05');
   await expect(page.getByText('Round 1 of 2 · 00:13 left in the workout')).toBeVisible();
   await page.getByRole('button', { name: 'Start' }).click();
+  // The lengths are locked while the workout runs, so the progress line cannot disagree with it.
+  await expect(page.getByLabel('Rounds')).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Tabata/ })).toBeDisabled();
   await page.clock.runFor(5_500);
   await expect(page.locator('.wa-phase')).toHaveText('Rest');
   await expect(display).toHaveText('00:03');
@@ -1290,6 +1339,7 @@ test('interval-timer runs work and rest rounds to the end', async ({ page }) => 
   await page.clock.runFor(5_000);
   await expect(status(page)).toHaveText('Workout finished.');
   await expect(page.getByRole('button', { name: 'Start again' })).toBeVisible();
+  await expect(page.getByLabel('Rounds')).toBeEnabled();
 });
 
 test('tabata-timer starts at 20 seconds of work, 10 of rest, 8 rounds', async ({ page }) => {
@@ -1723,6 +1773,29 @@ test('kanban-board adds a card, moves it along and remembers the board', async (
   // Drag it on to Done by its handle (Firefox starts no drag from inside the text box).
   await page.locator('[data-card] .wa-kanban-grip').first().dragTo(page.getByRole('region', { name: 'Done' }));
   await expect(page.getByRole('region', { name: 'Done' }).locator('[data-card]')).toHaveCount(1);
+});
+
+test('kanban-board drops a card above the one under it in the same column and keeps focus', async ({ page }) => {
+  await openPage(page, '/kanban-board');
+  const add = page.getByLabel('New card in To do');
+  for (const text of ['Write report', 'Call plumber', 'Buy milk']) { await add.fill(text); await add.press('Enter'); }
+  const todo = page.getByRole('region', { name: 'To do' });
+  await todo.locator('[data-card]').first().locator('.wa-kanban-grip').dragTo(todo.locator('[data-card]').nth(2));
+  await expect(todo.locator('[data-card] textarea').nth(0)).toHaveValue('Call plumber');
+  await expect(todo.locator('[data-card] textarea').nth(1)).toHaveValue('Write report');
+  await expect(todo.locator('[data-card] textarea').nth(2)).toHaveValue('Buy milk');
+  // Deleting a card moves focus to the card that took its place.
+  await page.getByRole('button', { name: 'Delete "Write report"' }).click();
+  await expect(todo.getByRole('textbox', { name: 'Card: Buy milk' })).toBeFocused();
+  // Two columns with one name: each keeps its own add box and labels.
+  await page.getByLabel('Column 2 name').fill('Done');
+  await page.getByLabel('Column 2 name').press('Enter');
+  await expect(page.getByLabel('Column 2 name')).toBeFocused();
+  const second = page.getByLabel('New card in Done (column 2)');
+  await second.fill('Ship it');
+  await second.press('Enter');
+  await expect(second).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Done (column 2)' }).locator('[data-card]')).toHaveCount(1);
 });
 
 test('habit-tracker ticks today, counts the streak and keeps it after a reload', async ({ page }) => {

@@ -159,7 +159,8 @@ export const intervalTimer: WebApp = {
       const total = steps.slice(index + 1).reduce((sum, s) => sum + s.ms, 0) + remaining;
       label.textContent = step ? step.phase : 'Done';
       display.textContent = clock(remaining);
-      progress.textContent = step ? `Round ${step.round} of ${readNumber(rounds, 8, 1, 100)} · ${clock(total)} left in the workout` : 'Workout finished.';
+      // The round count comes from the workout being run, not the box, which may have changed since.
+      progress.textContent = step ? `Round ${step.round} of ${steps[steps.length - 1]!.round} · ${clock(total)} left in the workout` : 'Workout finished.';
       if (endAt !== null && step) setTitle(`${clock(remaining)} ${step.phase}`);
     };
     const halt = () => { stopTick?.(); stopTick = undefined; };
@@ -214,8 +215,25 @@ export const intervalTimer: WebApp = {
       paint();
       sync();
     }, 'primary');
+    // Keep the screen on during a workout; the browser drops the lock when the tab is hidden, so ask again on return.
+    let lock: WakeLockSentinel | null = null;
+    const keepAwake = async () => {
+      if (lock || endAt === null || document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        lock.addEventListener('release', () => { lock = null; });
+        if (endAt === null) { void lock.release(); lock = null; }
+      } catch { /* Not allowed here (battery saver, no permission): the screen may sleep as usual. */ }
+    };
+    const letSleep = () => { void lock?.release(); lock = null; };
+    scope.on(document, 'visibilitychange', () => void keepAwake());
+    scope.add(letSleep);
     function sync() {
-      startButton.textContent = endAt !== null ? 'Pause' : index === 0 && remaining === steps[0]?.ms ? 'Start' : index >= steps.length ? 'Start again' : 'Resume';
+      const running = endAt !== null;
+      startButton.textContent = running ? 'Pause' : index === 0 && remaining === steps[0]?.ms ? 'Start' : index >= steps.length ? 'Start again' : 'Resume';
+      // The lengths cannot change mid-workout: a running workout keeps the plan it started with.
+      for (const control of [work, rest, rounds, prepare, ...presets]) control.disabled = running;
+      if (running) void keepAwake(); else letSleep();
     }
     const presets = ([['Tabata 20/10 × 8', 20, 10, 8], ['HIIT 40/20 × 10', 40, 20, 10], ['EMOM 60 × 10', 60, 0, 10]] as const).map(([name, w, r, n]) => button(name, () => {
       work.value = String(w);
@@ -230,6 +248,7 @@ export const intervalTimer: WebApp = {
       h('div', { className: 'wa-row end' }, field('Work (seconds)', work), field('Rest (seconds)', rest), field('Rounds', rounds), field('Get ready (seconds)', prepare)),
       h('div', { className: 'wa-row', attrs: { role: 'group', 'aria-label': 'Workouts' } }, ...presets),
       row(sound.el),
+      note('Pause to change the lengths; a change starts the workout again. Keep this tab open: the screen stays on while the timer runs, where the browser allows it.'),
     );
     return scope.dispose;
   },

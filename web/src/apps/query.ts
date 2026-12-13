@@ -174,7 +174,7 @@ export const jqPlayground: WebApp = {
     root.append(
       field('Filter', filter, 'jq syntax, such as .items[] | .name'),
       row(...Object.values(options).map((o) => o.el)),
-      h('div', { className: 'wa-cols' },
+      h('div', { className: 'wa-cols wa-jq-cols' },
         h('div', {}, field('JSON input', input, 'One value, or several in a row (JSON Lines).'), field('Or open a JSON file', fileInput), field('Variables as JSON (--argjson)', variables)),
         h('div', {}, h('h3', { textContent: 'Output' }), output, status, row(copyButton(() => output.textContent ?? '', 'Copy output')))),
       note('jq 1.8 compiled to WebAssembly runs in this page; your JSON is never uploaded. It has no access to files or your environment.'),

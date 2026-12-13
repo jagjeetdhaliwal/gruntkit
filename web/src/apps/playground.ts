@@ -26,20 +26,63 @@ const SAMPLES: Record<Focus, { html: string; css: string; js: string }> = {
 
 /** Script that runs first inside the frame and passes console output to the page as plain strings. */
 const bridge = (token: string) => `(function () {
-  function show(value) {
-    if (typeof value === 'string') return value;
+  function error(value) {
     // Firefox and Safari leave the name and message out of the stack, so they are put back in front.
-    if (value instanceof Error) { var head = String(value), stack = value.stack || ''; return stack.indexOf(head) === 0 ? stack : stack ? head + '\\n' + stack : head; }
-    if (typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint' || value === undefined) return String(value);
-    try { var text = JSON.stringify(value, null, 2); return text === undefined ? String(value) : text; } catch (e) { return String(value); }
+    var head = String(value), stack = value.stack || '';
+    return stack.indexOf(head) === 0 ? stack : stack ? head + '\\n' + stack : head;
+  }
+  // Like JSON, but also shows Map, Set, NaN, Infinity, undefined and BigInt, and marks loops as [Circular].
+  function show(value, depth, seen) {
+    depth = depth || 0;
+    seen = seen || [];
+    var type = typeof value;
+    if (type === 'string') return depth ? JSON.stringify(value) : value;
+    if (type === 'number') return Object.is(value, -0) ? '-0' : String(value);
+    if (type === 'bigint') return value + 'n';
+    if (value === null || type !== 'object' && type !== 'function') return String(value);
+    if (type === 'function') return depth ? '[Function' + (value.name ? ': ' + value.name : '') + ']' : String(value);
+    if (value instanceof Error) return depth ? String(value) : error(value);
+    if (seen.indexOf(value) >= 0) return '[Circular]';
+    if (value instanceof Date) return isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString();
+    if (value instanceof RegExp) return String(value);
+    if (typeof Node !== 'undefined' && value instanceof Node) return value.outerHTML ? value.outerHTML.slice(0, 300) : value.nodeName;
+    if (depth > 8) return Array.isArray(value) ? '[Array]' : '[Object]';
+    seen.push(value);
+    var pad = '  '.repeat(depth + 1), end = '  '.repeat(depth);
+    var list = function (items, total, open, close) {
+      if (total > items.length) items.push('… ' + (total - items.length) + ' more');
+      return items.length ? open + '\\n' + pad + items.join(',\\n' + pad) + '\\n' + end + close : open + close;
+    };
+    var inner = function (x) { return show(x, depth + 1, seen); };
+    var out;
+    if (Array.isArray(value)) out = list(value.slice(0, 200).map(inner), value.length, '[', ']');
+    else if (value instanceof Map) out = 'Map(' + value.size + ') ' + list(Array.from(value).slice(0, 200).map(function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }), value.size, '{', '}');
+    else if (value instanceof Set) out = 'Set(' + value.size + ') ' + list(Array.from(value).slice(0, 200).map(inner), value.size, '{', '}');
+    else {
+      var keys = Object.keys(value);
+      out = list(keys.slice(0, 200).map(function (k) { return JSON.stringify(k) + ': ' + inner(value[k]); }), keys.length, '{', '}');
+    }
+    seen.pop();
+    return out;
   }
   function send(level, items) {
-    try { parent.postMessage({ token: ${JSON.stringify(token)}, level: level, text: Array.prototype.map.call(items, show).join(' ') }, '*'); } catch (e) {}
+    try { parent.postMessage({ token: ${JSON.stringify(token)}, level: level, text: Array.prototype.map.call(items, function (x) { return show(x); }).join(' ') }, '*'); } catch (e) {}
   }
-  ['log', 'info', 'debug', 'warn', 'error'].forEach(function (level) {
-    var original = console[level];
-    console[level] = function () { send(level, arguments); original.apply(console, arguments); };
+  function wrap(name, level, before) {
+    var original = console[name];
+    if (typeof original !== 'function') return;
+    console[name] = function () {
+      var items = before ? before.apply(null, arguments) : arguments;
+      if (items) send(level, items);
+      return original.apply(console, arguments);
+    };
+  }
+  ['log', 'info', 'debug', 'warn', 'error', 'table', 'dir', 'dirxml'].forEach(function (name) {
+    wrap(name, name === 'warn' || name === 'error' ? name : 'log');
   });
+  // Only the lines of the stack that point into the person's own code.
+  wrap('trace', 'log', function () { var stack = (new Error().stack || '').split('\\n').filter(function (line) { return line.indexOf('javascript.js') >= 0; }).join('\\n'); return ['Trace:'].concat(Array.prototype.slice.call(arguments), stack ? ['\\n' + stack] : []); });
+  wrap('assert', 'error', function (ok) { return ok ? null : ['Assertion failed' + (arguments.length > 1 ? ':' : '')].concat(Array.prototype.slice.call(arguments, 1)); });
   addEventListener('error', function (event) { send('error', [event.message || 'Script error']); });
   addEventListener('unhandledrejection', function (event) { send('error', ['Unhandled promise rejection: ' + show(event.reason)]); });
 })();`;
@@ -55,7 +98,8 @@ function buildDocument(html: string, css: string, js: string, token: string | nu
     css.trim() ? `<style>\n${inStyle(css)}\n</style>` : '',
     token ? `<script>${bridge(token)}</script>` : '',
     '</head>', '<body>', html,
-    js.trim() ? `<script>\n${inScript(js)}\n</script>` : '',
+    // Named and starting on its first line, so errors read "javascript.js:5:16" with the line in the JavaScript box.
+    js.trim() ? `<script>${inScript(js)}${token ? '\n//# sourceURL=javascript.js' : ''}\n</script>` : '',
     '</body>', '</html>',
   ].filter(Boolean).join('\n');
 }
@@ -81,9 +125,17 @@ function playground(focus: Focus, meta: Pick<WebApp, 'id' | 'name' | 'descriptio
 
       const frame = h('iframe', { className: 'wa-frame', title: 'Result', referrerPolicy: 'no-referrer' });
       frame.setAttribute('sandbox', 'allow-scripts');
+      // Browsers do not match :focus on a frame whose content has the focus, so a class shows the ring instead.
+      const markFocus = () => frame.classList.toggle('focused', document.activeElement === frame);
+      frame.addEventListener('focus', markFocus);
+      frame.addEventListener('blur', markFocus);
       const lines = h('ol', { className: 'wa-console', tabIndex: 0, attrs: { 'aria-label': 'Console output', role: 'log' } });
       const status = statusLine('Not run yet.');
-      const empty = () => lines.replaceChildren(h('li', { className: 'empty', textContent: 'Console output appears here.' }));
+      // Only the last 500 lines are kept; the first line then says how many went.
+      const MAX_LINES = 500;
+      const trimmed = h('li', { className: 'trimmed', attrs: { 'data-level': 'info' } });
+      let dropped = 0;
+      const empty = () => { dropped = 0; lines.replaceChildren(h('li', { className: 'empty', textContent: 'Console output appears here.' })); };
       empty();
 
       scope.on(window, 'message', (event: MessageEvent) => {
@@ -94,7 +146,14 @@ function playground(focus: Focus, meta: Pick<WebApp, 'id' | 'name' | 'descriptio
         const level = typeof data.level === 'string' ? data.level : 'log';
         const text = data.text.length > 20_000 ? `${data.text.slice(0, 20_000)}… (cut)` : data.text;
         lines.append(h('li', { textContent: level === 'warn' || level === 'error' ? `${level}: ${text}` : text, attrs: { 'data-level': level } }));
-        while (lines.children.length > 500) lines.firstElementChild!.remove();
+        while (lines.children.length - (dropped ? 1 : 0) > MAX_LINES) {
+          (dropped ? trimmed.nextElementSibling : lines.firstElementChild)?.remove();
+          dropped++;
+        }
+        if (dropped) {
+          trimmed.textContent = `… ${dropped} earlier line${dropped === 1 ? '' : 's'} not shown`;
+          if (lines.firstElementChild !== trimmed) lines.prepend(trimmed);
+        }
         lines.scrollTop = lines.scrollHeight;
       });
 
@@ -109,6 +168,8 @@ function playground(focus: Focus, meta: Pick<WebApp, 'id' | 'name' | 'descriptio
       // Typing JavaScript runs half-finished code, so the JavaScript playground waits for Run.
       const auto = check('Run as I type', focus !== 'js');
       scope.add(() => clearTimeout(pending));
+      scope.on(window, 'blur', () => window.setTimeout(markFocus));
+      scope.on(window, 'focus', markFocus);
       for (const area of [html, css, js]) {
         area.addEventListener('input', () => {
           if (!auto.input.checked) return;

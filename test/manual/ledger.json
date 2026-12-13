@@ -856,6 +856,90 @@
   ],
   "batch": "apps-03"
  },
+ "json-studio": {
+  "page": "json-studio",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample; 28 KB shop.json opened from file (450 items: Show 200 more paging, path of items[3][\"my key\"], search A44 (10 hits) and zzz (No matches), Open all); Format minified + sort keys + Download; Facts; broken JSON; three JSON Lines; 20-digit integer; phone width; Tab order",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Format, Download",
+    "what": "Download always saves 'data.json', even when the JSON came from a file the person opened (shop.json), so the reformatted copy has to be renamed and can be confused with other downloads.",
+    "suggestion": "Remember the opened file's name and save '<name>.json' (or '<name>.min.json' for one line) in the Download handler (web/src/apps/json.ts textPanel); keep data.json for pasted text."
+   },
+   {
+    "severity": "ux",
+    "where": "status line, invalid JSON",
+    "what": "The error gives the browser's message with a snippet but no line or column ('Not valid JSON: Unexpected token '}', \"{\"a\": 1, \"b\": [1,2,}\" is not valid JSON'). In a pasted or opened file of hundreds of lines there is no way to find the fault, and the textarea is not moved to it.",
+    "suggestion": "Work out the line and column from the error position (V8 gives 'at position N' for most errors; otherwise scan) and say 'line 12, column 8', and select that spot in the JSON text box. Same code serves json-viewer."
+   }
+  ],
+  "batch": "apps-03"
+ },
+ "json-viewer": {
+  "page": "json-viewer",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "200-record orders.jsonl (JSON Lines as one array); keyboard: Enter on a branch, Tab onward; search user1 (100+ hits, first 100 shown) and clicking a hit path; not json; a bare string; empty box; 28 KB shop.json; phone width; Tab order",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "JSON tree, leaf values",
+    "what": "Only branches (<summary>) can take focus; leaf values (div.leaf) cannot, so a keyboard user who opens $[5] and presses Tab jumps straight to $[6]. 'Copy the path to the one you need' then works only for objects and arrays: the path of a value such as $[5].user.name can be got only with the mouse or by searching for it.",
+    "suggestion": "Give leaves tabindex=-1 and move through the tree with arrow keys (a roving tabindex, ARIA tree pattern), or at least tabindex=0 on leaves so focusin sets the path. buildNode in web/src/apps/json.ts (shared by json-studio)."
+   }
+  ],
+  "batch": "apps-03"
+ },
+ "kanban-board": {
+  "page": "kanban-board",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "three cards added with Enter and +; drag a card onto a later card in the same column; drag into Doing; arrow buttons; delete a card; rename Doing to Done (two columns with one name) and add a card there; reload (kept); phone width; Tab order",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "dragging a card down within its own column",
+    "what": "Dropping a card onto a card below it in the same column puts it one place too low. With To do = Write report, Call plumber, Buy milk, dragging 'Write report' onto 'Buy milk' gives Call plumber, Buy milk, Write report instead of Call plumber, Write report, Buy milk ('drop above the card under the pointer'). The drop index is taken from column.cards before moveCard removes the dragged card, so every later index is off by one.",
+    "suggestion": "In the drop handler (web/src/apps/planner.ts kanbanBoard), when from === column and the dragged card's index is below 'at', subtract 1 (or compute 'at' after removing the card)."
+   },
+   {
+    "severity": "a11y",
+    "where": "Delete card (×), column rename",
+    "what": "Deleting a card or renaming a column redraws the whole board and focus falls to the page body (document.activeElement is BODY), so a keyboard user has to Tab from the top of the page again.",
+    "suggestion": "After delete, focus the next card's text (or the column's 'Add a card' box); after a rename, refocus that column's name box."
+   },
+   {
+    "severity": "bug",
+    "where": "columns with the same name",
+    "what": "Columns may share a name (rename Doing to Done). Then adding a card in the second 'Done' column moves focus to the first one's 'Add a card' box (focus is found by aria-label 'New card in Done'), and the buttons read 'Move \"x\" to Done' for two different columns, so a screen-reader user cannot tell them apart.",
+    "suggestion": "Find the input by column id (data-column) instead of its label, and either refuse a duplicate name or add the position to labels ('to Done (column 3)')."
+   },
+   {
+    "severity": "ux",
+    "where": "breadcrumb / category",
+    "what": "Kanban Board is filed under 'Numbers & dates' (breadcrumb Home / Numbers & dates / Kanban Board), where nobody would look for a task board; the habit tracker and to-do list share the same odd home.",
+    "suggestion": "Move the planner apps to a better-fitting category (utilities/business) in web/src/apps/planner-meta.ts."
+   }
+  ],
+  "batch": "apps-03"
+ },
+ "keyboard-tester": {
+  "page": "keyboard-tester",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "a, Shift+A, ArrowLeft, Numpad5, ControlRight, F5 (values and locations right); Clear then x, Space, Enter; block mode on with Tab, Space, Ctrl+S (kept on the page and logged); Shift+Q held (Held down now); Escape turns block off; phone width; Tab order",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Clear button",
+    "what": "After pressing Clear, focus stays on the Clear button, so the next Space or Enter the person presses to test those keys clicks Clear again and wipes everything: pressing x then Space left 'Cleared. Press a key.' with nothing in Pressed so far. The same happens when Tab moves focus to Clear during testing.",
+    "suggestion": "Blur the button after clearing (or focus the key-facts panel), and ignore click activations of Clear that come from Space/Enter keydown while testing, e.g. by making the clear action a pointer-only click or putting a tabindex=0 'test area' that takes focus."
+   }
+  ],
+  "batch": "apps-03"
+ },
  "agents": {
   "page": "agents",
   "status": "issues",

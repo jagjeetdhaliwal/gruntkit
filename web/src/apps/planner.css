@@ -24,6 +24,10 @@
 .wa-kanban-add input { flex: 1; min-width: 0; }
 
 .wa-habits th input { width: 100%; min-width: 120px; font-weight: 600; }
+/* Keep the habit names in view while the days scroll sideways on a phone. */
+.wa-habits tbody th { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+.wa-habits thead th:first-child { left: 0; z-index: 2; }
+@media (max-width: 600px) { .wa-habits th input { min-width: 96px; } }
 .wa-habits thead th.today { color: var(--accent); }
 .app .wa-habit-day { width: 36px; height: 36px; padding: 0; font-weight: 700; }
 .app .wa-habit-day[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }

@@ -167,7 +167,7 @@ export const keyboardTester: WebApp = {
     const scope = new Scope();
     const facts = ['key', 'code', 'keyCode', 'location', 'modifiers', 'repeat'] as const;
     const cells = new Map<string, HTMLElement>();
-    const grid = h('dl', { className: 'wa-facts' }, ...facts.map((name) => {
+    const grid = h('dl', { className: 'wa-facts', tabIndex: -1, attrs: { 'aria-label': 'Last key pressed' } }, ...facts.map((name) => {
       const value = h('dd', { textContent: '–' });
       cells.set(name, value);
       return h('div', {}, h('dt', { textContent: name === 'keyCode' ? 'keyCode (legacy)' : name }), value);
@@ -217,7 +217,9 @@ export const keyboardTester: WebApp = {
     });
     scope.on(window, 'blur', () => { down.clear(); chips(held, down, 'down'); });
 
-    const reset = button('Clear', () => {
+    const reset = button('Clear', (event) => {
+      // Space or Enter on a focused Clear is more likely a key being tested than a wish to clear, so ask first.
+      if (event.detail === 0 && tested.size > 0 && !confirm('Clear all the keys pressed so far?')) return;
       down.clear();
       tested.clear();
       chips(held, down);
@@ -225,6 +227,8 @@ export const keyboardTester: WebApp = {
       log.replaceChildren();
       for (const cell of cells.values()) cell.textContent = '–';
       setStatus(status, 'Cleared. Press a key.');
+      // Take focus off the button, so the next Space or Enter is tested rather than clearing again.
+      grid.focus();
     });
     root.append(
       grid, status, row(reset, block.el),

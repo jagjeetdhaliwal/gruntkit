@@ -1,0 +1,257 @@
+[
+ {
+  "page": "guitar-tuner",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "fake microphone (sawtooth oscillator): 108 Hz (A2 -32 cents, Tune up), 110 Hz (in tune), 335 Hz (E4 +28), string D3 held while 335 Hz plays (Far above D3), chromatic C4; A4 500 (clamped to 466 and shown), A4 empty (back to 440); phone width; Tab order"
+ },
+ {
+  "page": "habit-tracker",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "add two habits (Enter and Add), empty Add, tick 4 days this week and 3 last week (streak 4, best 4, month 7 all right), Space to untick, reload (kept), blank rename (kept old name), delete with confirm dismissed; phone width; Tab order",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone (390px), week grid",
+    "what": "The grid is 864px wide in a 356px scroll box and starts scrolled to the left, so today's column (the one a person ticks every day, at the far right) and the Streak/Best columns are off screen; swiping right to reach them scrolls the habit names away, so you cannot see which row you are ticking.",
+    "suggestion": "Make the habit-name column sticky (position: sticky; left: 0) and scroll .wa-table-wrap to its right end (today) on first draw at narrow widths, or narrow the day columns (single-letter weekday) on phones. web/src/apps/planner.ts habitTracker draw().",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "hearing-test",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "both ears by keyboard (Enter on Start, I hear it x9, I can't hear it at 13 kHz: 12 kHz, 40s); left ear can't hear first tone; left ear up to 4 kHz; all 17 tones heard; phone width; Tab order",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "end of the test",
+    "what": "When the test finishes, 'I hear it', 'I can't hear it' and 'Play again' are disabled while one of them has focus, so keyboard focus falls to the page body (next Tab starts again from 'Skip to content'). The result is announced but the keyboard user is lost.",
+    "suggestion": "In finish() (web/src/apps/music.ts hearingTest) move focus to the Start button (or the result) before disabling the answer buttons.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result line",
+    "what": "Low limits read oddly and blame age: hearing only up to 4 kHz gives 'The highest tone you heard in your left ear was 4 kHz, many people over 70.' (no verb, and a 4 kHz ceiling, or 125 Hz to 2 kHz, is far below normal at any age, more likely the volume, the headphones or real hearing loss). 8 kHz gives '\u2026was 8 kHz, many people over 50.'",
+    "suggestion": "Phrase every band as a sentence ('\u2026, which is common for people over 50.'), and below about 8 kHz say to check the volume and headphones, and to see a hearing professional if it is right.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Volume slider",
+    "what": "The instructions say to set a comfortable volume on the first tone, but the Volume slider sits below the answer buttons and the result, away from Start and the tone; on a phone it is below the fold once the result appears.",
+    "suggestion": "Put the Volume control next to Ear and Start, above the answer buttons.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "html-playground",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample counter clicked twice in the result (console shows presses); own list page built by JS with console.log of an object, failing fetch, rejected promise; syntax error via Ctrl+Enter; ReferenceError with Run as I type; Download as one HTML file (playground-YYYYMMDD-HHMMSS.html, text/html, the code without the console bridge); phone width; Tab order",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Console, error stack lines",
+    "what": "Error positions refer to the generated document, not the JavaScript box: a rejected promise on line 5 of my JavaScript was shown as 'Error: boom at about:srcdoc:38:16'. Line 38 does not exist in anything the person typed (the doctype, head, CSS and the console bridge come first).",
+    "suggestion": "Put the user's script in its own <script> with a //# sourceURL=javascript.js comment (stack lines then read javascript.js:5:16), or subtract the offset of the script's first line when showing stacks (web/src/apps/playground.ts buildDocument/bridge).",
+    "fixed": true
+   },
+   {
+    "severity": "a11y",
+    "where": "Result frame",
+    "what": "The Tab order reaches the Result iframe, which shows no focus ring (look.ts flags 'iframe (NO VISIBLE FOCUS)'), so a keyboard user loses track of where they are between 'Download as one HTML file' and the Console.",
+    "suggestion": "Add a :focus-visible outline to .wa-frame (also used by the CSS and JavaScript playgrounds).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "http-client",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "empty address; address without scheme; header line without colon; GET llms.txt with headers (200, text shown); GET catalog.json 2 MB (pretty JSON, Download body -> response.json, 2,091,517 bytes, valid); 404; favicon.ico (binary note); POST JSON body; https://example.com (CORS message); unreachable 10.255.255.1 with 2 s limit (timed out message); Enter in the address submits; phone width; Tab order",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Request body, after switching POST to GET",
+    "what": "Switching the method to GET or HEAD disables the body box but leaves the typed body in it at full contrast (the placeholder change is hidden by the text), so it looks as if {\"a\":1} will be sent with the GET. Nothing says it is ignored.",
+    "suggestion": "Dim the disabled textarea (opacity / --dim colour) and add a hint such as 'GET requests carry no body; this text is kept for when you switch back.' in syncBody (web/src/apps/http.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "image-viewer",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "text file named fake.png (clear refusal); 2400x800 PNG (fits at 39%, info table right); Rotate, Fit width, Zoom in x3; Black backdrop; 2400x800 JPEG; phone width; Tab order",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "controls row, desktop",
+    "what": "The Backdrop select stretches across the whole content width (1240px) on its own line, with the zoom readout '39%' dropped to a line below it, and the select has no visible label: it just says 'Checkerboard' / 'Black', so it is not clear what it changes.",
+    "suggestion": "Give the select an auto width (flex: 0 0 auto) in the .wa-row and a visible 'Backdrop' label (or prefix the options, 'Backdrop: black'); keep the % readout on the same row. makeStage in web/src/apps/viewers.ts, shared with the SVG viewer.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Rotate",
+    "what": "Rotating a wide image keeps the zoom chosen for the unturned image, so a 2400x800 picture turned 90\u00b0 at 39% becomes a 311x932 strip that runs past the stage and needs scrolling, with most of the stage empty.",
+    "suggestion": "Re-fit after Rotate when the zoom was at the fitted value (call fit() in the Rotate handler unless the person had zoomed by hand).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "interval-timer",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "Tabata preset, Start, fake clock through get-ready, work, rest, round 2, pause/resume, to the end (Start again, title 'Workout done'); Rounds changed to 3 while running; Work 0 (clamped to 1); Rest empty (back to 10); EMOM preset; phone width; Tab order",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Work / Rest / Rounds boxes while running",
+    "what": "The boxes stay editable during a workout, but a change is ignored by the running workout (the 'input' handler only rebuilds when stopped), while the progress line reads the box live. Changing Rounds from 8 to 3 in round 2 and pausing shows 'Round 2 of 3 \u00b7 03:20 left in the workout', yet the workout still runs all 8 rounds (3:20 left is the 8-round figure).",
+    "suggestion": "Either disable the four boxes and presets while running, or take the round count for the progress line from steps (the last step's round) rather than readNumber(rounds) in paint() (web/src/apps/clocks.ts intervalTimer), and say 'Changes apply after Reset'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone, during a workout",
+    "what": "Nothing keeps the screen awake, and there is no note saying the tab must stay open and the screen on (the alarm clock has one). On a phone propped up during a workout the screen dims and locks after 30 s to a few minutes, and the timer and beeps are throttled or stop.",
+    "suggestion": "Request a screen wake lock while running (navigator.wakeLock.request('screen'), re-requested on visibilitychange, as fullscreen-clock does) and add a one-line note.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "javascript-playground",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample (Run); own snippet with Cmd+Enter logging a number, Map, Set, Date, BigInt, null, undefined, NaN, nested array, a circular object, console.table and a delayed console.info; 2,000 log lines; writing to document.body (shown in Result); phone width; Tab order",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Console output",
+    "what": "Values are shown through JSON.stringify, so several common ones come out wrong: console.log(new Map([['a',1]]), new Set([1,2])) shows '{} {}', NaN and Infinity show as 'null', and an object that refers to itself shows '[object Object]'. A person checking their code is told their Map is empty and their NaN is null.",
+    "suggestion": "In the bridge's show() (web/src/apps/playground.ts), special-case Map (Map(1) {\"a\" => 1}), Set, NaN/\u00b1Infinity (typeof number -> String(value)) and use a replacer that marks repeated objects as [Circular] instead of falling back to String(value).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Console output",
+    "what": "console.table (and console.dir, console.trace, console.assert) print nothing at all, with no sign the call happened; and after 500 lines the earliest lines are dropped silently (2,000 logs show 1500..1999 with no note).",
+    "suggestion": "Pass table/dir/trace/assert through the bridge (as log, with the data), and put a first line '\u2026 N earlier lines not shown' when trimming.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "jq-playground",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample; 200-line orders.jsonl opened from file: select by country (66 names), -r, -s with group_by/add and -c, --argjson {\"min\":700}; bad variables JSON, incomplete filter, empty filter, unfinished JSON input, error(\"nope\") (all clear messages); phone width; Tab order",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone (390px), Output",
+    "what": "On a phone the Output box sits about 750px below the Filter box (after the 14-row JSON input, the file picker and the variables box), so while typing a filter, which is the whole point of the playground, the result and any error are off screen; you have to scroll down and back up for each try.",
+    "suggestion": "At narrow widths put Output (and its status line) directly under the Filter and the flags, before the JSON input, e.g. with CSS order in the .wa-cols column layout (web/src/apps/query.ts jqPlayground), or shorten the input to ~6 rows on phones.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-studio",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample; 28 KB shop.json opened from file (450 items: Show 200 more paging, path of items[3][\"my key\"], search A44 (10 hits) and zzz (No matches), Open all); Format minified + sort keys + Download; Facts; broken JSON; three JSON Lines; 20-digit integer; phone width; Tab order",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Format, Download",
+    "what": "Download always saves 'data.json', even when the JSON came from a file the person opened (shop.json), so the reformatted copy has to be renamed and can be confused with other downloads.",
+    "suggestion": "Remember the opened file's name and save '<name>.json' (or '<name>.min.json' for one line) in the Download handler (web/src/apps/json.ts textPanel); keep data.json for pasted text.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "status line, invalid JSON",
+    "what": "The error gives the browser's message with a snippet but no line or column ('Not valid JSON: Unexpected token '}', \"{\"a\": 1, \"b\": [1,2,}\" is not valid JSON'). In a pasted or opened file of hundreds of lines there is no way to find the fault, and the textarea is not moved to it.",
+    "suggestion": "Work out the line and column from the error position (V8 gives 'at position N' for most errors; otherwise scan) and say 'line 12, column 8', and select that spot in the JSON text box. Same code serves json-viewer.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-viewer",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "200-record orders.jsonl (JSON Lines as one array); keyboard: Enter on a branch, Tab onward; search user1 (100+ hits, first 100 shown) and clicking a hit path; not json; a bare string; empty box; 28 KB shop.json; phone width; Tab order",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "JSON tree, leaf values",
+    "what": "Only branches (<summary>) can take focus; leaf values (div.leaf) cannot, so a keyboard user who opens $[5] and presses Tab jumps straight to $[6]. 'Copy the path to the one you need' then works only for objects and arrays: the path of a value such as $[5].user.name can be got only with the mouse or by searching for it.",
+    "suggestion": "Give leaves tabindex=-1 and move through the tree with arrow keys (a roving tabindex, ARIA tree pattern), or at least tabindex=0 on leaves so focusin sets the path. buildNode in web/src/apps/json.ts (shared by json-studio).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "kanban-board",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "three cards added with Enter and +; drag a card onto a later card in the same column; drag into Doing; arrow buttons; delete a card; rename Doing to Done (two columns with one name) and add a card there; reload (kept); phone width; Tab order",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "dragging a card down within its own column",
+    "what": "Dropping a card onto a card below it in the same column puts it one place too low. With To do = Write report, Call plumber, Buy milk, dragging 'Write report' onto 'Buy milk' gives Call plumber, Buy milk, Write report instead of Call plumber, Write report, Buy milk ('drop above the card under the pointer'). The drop index is taken from column.cards before moveCard removes the dragged card, so every later index is off by one.",
+    "suggestion": "In the drop handler (web/src/apps/planner.ts kanbanBoard), when from === column and the dragged card's index is below 'at', subtract 1 (or compute 'at' after removing the card).",
+    "fixed": true
+   },
+   {
+    "severity": "a11y",
+    "where": "Delete card (\u00d7), column rename",
+    "what": "Deleting a card or renaming a column redraws the whole board and focus falls to the page body (document.activeElement is BODY), so a keyboard user has to Tab from the top of the page again.",
+    "suggestion": "After delete, focus the next card's text (or the column's 'Add a card' box); after a rename, refocus that column's name box.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "columns with the same name",
+    "what": "Columns may share a name (rename Doing to Done). Then adding a card in the second 'Done' column moves focus to the first one's 'Add a card' box (focus is found by aria-label 'New card in Done'), and the buttons read 'Move \"x\" to Done' for two different columns, so a screen-reader user cannot tell them apart.",
+    "suggestion": "Find the input by column id (data-column) instead of its label, and either refuse a duplicate name or add the position to labels ('to Done (column 3)').",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "breadcrumb / category",
+    "what": "Kanban Board is filed under 'Numbers & dates' (breadcrumb Home / Numbers & dates / Kanban Board), where nobody would look for a task board; the habit tracker and to-do list share the same odd home.",
+    "suggestion": "Move the planner apps to a better-fitting category (utilities/business) in web/src/apps/planner-meta.ts."
+   }
+  ]
+ },
+ {
+  "page": "keyboard-tester",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "a, Shift+A, ArrowLeft, Numpad5, ControlRight, F5 (values and locations right); Clear then x, Space, Enter; block mode on with Tab, Space, Ctrl+S (kept on the page and logged); Shift+Q held (Held down now); Escape turns block off; phone width; Tab order",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Clear button",
+    "what": "After pressing Clear, focus stays on the Clear button, so the next Space or Enter the person presses to test those keys clicks Clear again and wipes everything: pressing x then Space left 'Cleared. Press a key.' with nothing in Pressed so far. The same happens when Tab moves focus to Clear during testing.",
+    "suggestion": "Blur the button after clearing (or focus the key-facts panel), and ignore click activations of Clear that come from Space/Enter keydown while testing, e.g. by making the clear action a pointer-only click or putting a tabindex=0 'test area' that takes focus.",
+    "fixed": true
+   }
+  ]
+ }
+]

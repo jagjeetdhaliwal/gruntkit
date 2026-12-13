@@ -47,10 +47,16 @@ export const httpClient: WebApp = {
     let lastBody: { bytes: Uint8Array; type: string; text: string | null } | undefined;
     scope.add(() => controller?.abort());
 
+    const BODY_HINT = 'Sent as typed. If you set no Content-Type, JSON is sent as application/json and anything else as text/plain.';
+    const bodyField = field('Request body', body, BODY_HINT);
+    const bodyHint = bodyField.querySelector('.hint')!;
     const syncBody = () => {
       const bodyless = method.value === 'GET' || method.value === 'HEAD';
       body.disabled = bodyless;
+      // Dimmed, and said in words, so typed text is not taken to be sent.
+      body.style.opacity = bodyless ? '0.5' : '';
       body.placeholder = bodyless ? `${method.value} requests carry no body.` : '{"name": "example"}';
+      bodyHint.textContent = bodyless && body.value ? `${method.value} requests carry no body; this text is kept for when you switch back.` : BODY_HINT;
     };
     method.addEventListener('change', syncBody);
     syncBody();
@@ -138,7 +144,7 @@ export const httpClient: WebApp = {
       h('div', { className: 'wa-row end' }, (() => { const box = field('Method', method); box.style.flex = '0 0 130px'; return box; })(), (() => { const box = field('Address', url); box.style.flexGrow = '4'; return box; })()),
       h('div', { className: 'wa-cols' },
         field('Request headers', headers, 'One per line, as Name: value. Browsers refuse to let a page set some headers, such as Host, Cookie and User-Agent.'),
-        field('Request body', body, 'Sent as typed. If you set no Content-Type, JSON is sent as application/json and anything else as text/plain.')),
+        bodyField),
       h('div', { className: 'wa-row end' }, (() => { const box = field('Give up after (seconds)', timeout); box.style.flex = '0 0 200px'; return box; })(), cookies.el),
       row(sendButton, cancelButton));
     form.addEventListener('submit', (event) => {

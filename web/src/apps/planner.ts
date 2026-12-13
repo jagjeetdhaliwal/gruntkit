@@ -117,19 +117,39 @@ export const kanbanBoard: WebApp = {
     const status = statusLine('');
     const save = () => writeSetting(KEYS.kanban, JSON.stringify(board));
     let dragging: { card: Card; from: Column } | undefined;
+    // A column's name for labels, with its position when another column shares the name.
+    const nameOf = (column: Column) => {
+      const i = board.indexOf(column);
+      return board.some((c) => c !== column && c.title === column.title) ? `${column.title} (column ${i + 1})` : column.title;
+    };
+    const inColumn = (column: Column, selector: string) => grid.querySelector<HTMLElement>(`[data-column="${column.id}"] ${selector}`);
     const moveCard = (card: Card, from: Column, to: Column, at = to.cards.length) => {
       from.cards = from.cards.filter((c) => c !== card);
       to.cards.splice(Math.min(at, to.cards.length), 0, card);
       save();
       draw();
-      setStatus(status, `Moved "${card.text}" to ${to.title}.`);
+      setStatus(status, `Moved "${card.text}" to ${nameOf(to)}.`);
       (grid.querySelector(`[data-card="${card.id}"] textarea`) as HTMLElement | null)?.focus();
     };
     const draw = () => {
       grid.replaceChildren(...board.map((column, ci) => {
+        const label = nameOf(column);
         const title = h('input', { type: 'text', value: column.title, maxLength: 40, className: 'wa-kanban-title', attrs: { 'aria-label': `Column ${ci + 1} name` } });
-        title.addEventListener('change', () => { column.title = title.value.trim() || column.title; save(); draw(); });
-        const cards = h('ul', { className: 'wa-kanban-cards', attrs: { 'aria-label': `${column.title} cards` } });
+        title.addEventListener('change', () => {
+          column.title = title.value.trim() || column.title;
+          save();
+          // Change also fires when Tab leaves the box: redraw once focus has moved, and put it back on the control
+          // in the same place, so Tab goes on to the next control instead of back to the title.
+          setTimeout(() => {
+            const controls = () => [...grid.querySelectorAll<HTMLElement>('input, textarea, button, select')];
+            const at = controls().indexOf(document.activeElement as HTMLElement);
+            const elsewhere = at < 0 && document.activeElement !== document.body;
+            draw();
+            // Focus that left the board stays where it went.
+            if (!elsewhere) (at >= 0 ? controls()[at] : inColumn(column, '.wa-kanban-title'))?.focus();
+          });
+        });
+        const cards = h('ul', { className: 'wa-kanban-cards', attrs: { 'aria-label': `${label} cards` } });
         for (const [k, card] of column.cards.entries()) {
           const text = h('textarea', { value: card.text, rows: 2, maxLength: 500, attrs: { 'aria-label': `Card: ${card.text}` } });
           text.addEventListener('change', () => {
@@ -142,16 +162,24 @@ export const kanbanBoard: WebApp = {
             h('div', { className: 'wa-kanban-tools' },
               // A handle to drag by: Firefox starts no drag from inside the card's text box.
               h('span', { className: 'wa-kanban-grip', textContent: '⠿', title: 'Drag to move', attrs: { 'aria-hidden': 'true' } }),
-              ci > 0 ? iconButton(`Move "${card.text}" to ${board[ci - 1]!.title}`, '←', () => moveCard(card, column, board[ci - 1]!)) : null,
+              ci > 0 ? iconButton(`Move "${card.text}" to ${nameOf(board[ci - 1]!)}`, '←', () => moveCard(card, column, board[ci - 1]!)) : null,
               k > 0 ? iconButton(`Move "${card.text}" up`, '↑', () => moveCard(card, column, column, k - 1)) : null,
               k < column.cards.length - 1 ? iconButton(`Move "${card.text}" down`, '↓', () => moveCard(card, column, column, k + 1)) : null,
-              ci < board.length - 1 ? iconButton(`Move "${card.text}" to ${board[ci + 1]!.title}`, '→', () => moveCard(card, column, board[ci + 1]!)) : null,
-              iconButton(`Delete "${card.text}"`, '×', () => { column.cards = column.cards.filter((c) => c !== card); save(); draw(); setStatus(status, `Deleted "${card.text}".`); })));
+              ci < board.length - 1 ? iconButton(`Move "${card.text}" to ${nameOf(board[ci + 1]!)}`, '→', () => moveCard(card, column, board[ci + 1]!)) : null,
+              iconButton(`Delete "${card.text}"`, '×', () => {
+                column.cards = column.cards.filter((c) => c !== card);
+                save();
+                draw();
+                setStatus(status, `Deleted "${card.text}".`);
+                // Keep the keyboard in place: the card that took its spot, else the one above, else the add box.
+                const next = column.cards[k] ?? column.cards[k - 1];
+                (next ? grid.querySelector<HTMLElement>(`[data-card="${next.id}"] textarea`) : inColumn(column, '.wa-kanban-add input'))?.focus();
+              })));
           item.addEventListener('dragstart', (event) => { dragging = { card, from: column }; event.dataTransfer?.setData('text/plain', card.text); item.classList.add('dragging'); });
           item.addEventListener('dragend', () => { dragging = undefined; item.classList.remove('dragging'); });
           cards.append(item);
         }
-        const section = h('section', { className: 'wa-kanban-col', attrs: { 'aria-label': column.title } });
+        const section = h('section', { className: 'wa-kanban-col', attrs: { 'aria-label': label, 'data-column': column.id } });
         section.addEventListener('dragover', (event) => { if (dragging) { event.preventDefault(); section.classList.add('over'); } });
         section.addEventListener('dragleave', () => section.classList.remove('over'));
         section.addEventListener('drop', (event) => {
@@ -160,10 +188,14 @@ export const kanbanBoard: WebApp = {
           if (!dragging) return;
           // Drop above the card under the pointer, or at the end.
           const target = (event.target as HTMLElement).closest<HTMLElement>('[data-card]');
-          const at = target ? column.cards.findIndex((c) => c.id === target.dataset.card) : column.cards.length;
-          moveCard(dragging.card, dragging.from, column, at < 0 ? column.cards.length : at);
+          let at = target ? column.cards.findIndex((c) => c.id === target.dataset.card) : column.cards.length;
+          if (at < 0) at = column.cards.length;
+          // Within one column the dragged card is taken out first, so later places shift up by one.
+          const own = dragging.from === column ? column.cards.indexOf(dragging.card) : -1;
+          if (own >= 0 && own < at) at--;
+          moveCard(dragging.card, dragging.from, column, at);
         });
-        const input = h('input', { type: 'text', maxLength: 500, placeholder: 'Add a card', attrs: { 'aria-label': `New card in ${column.title}` } });
+        const input = h('input', { type: 'text', maxLength: 500, placeholder: 'Add a card', attrs: { 'aria-label': `New card in ${label}` } });
         const addCard = () => {
           const text = input.value.trim();
           if (!text) return;
@@ -171,17 +203,18 @@ export const kanbanBoard: WebApp = {
           column.cards.push({ id: newId(), text });
           save();
           draw();
-          (grid.querySelector(`[aria-label="New card in ${CSS.escape(column.title)}"]`) as HTMLInputElement | null)?.focus();
+          inColumn(column, '.wa-kanban-add input')?.focus();
         };
         input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); addCard(); } });
-        const remove = board.length > 1 ? iconButton(`Delete column ${column.title}`, '×', () => {
+        const remove = board.length > 1 ? iconButton(`Delete column ${label}`, '×', () => {
           if (column.cards.length && !confirm(`Delete "${column.title}" and its ${column.cards.length} card${column.cards.length === 1 ? '' : 's'}?`)) return;
           board = board.filter((c) => c !== column);
           save();
           draw();
+          grid.querySelectorAll<HTMLElement>('.wa-kanban-title')[Math.max(0, ci - 1)]?.focus();
         }) : null;
         section.append(h('div', { className: 'wa-kanban-head' }, title, h('span', { className: 'wa-kanban-count', textContent: String(column.cards.length) }), remove), cards,
-          h('div', { className: 'wa-kanban-add' }, input, iconButton(`Add card to ${column.title}`, '+', addCard)));
+          h('div', { className: 'wa-kanban-add' }, input, iconButton(`Add card to ${label}`, '+', addCard)));
         return section;
       }));
     };
@@ -300,12 +333,15 @@ export const habitTracker: WebApp = {
     input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); add(); } });
     const prev = button('← Earlier week', () => { offset++; draw(); });
     const next = button('Later week →', () => { offset = Math.max(0, offset - 1); draw(); });
+    const wrap = h('div', { className: 'wa-table-wrap' }, table);
     draw();
     root.append(
       h('div', { className: 'wa-row end' }, field('New habit', input), button('Add', add, 'primary')),
-      row(prev, range, next), h('div', { className: 'wa-table-wrap' }, table), status,
+      row(prev, range, next), wrap, status,
       note('Tap a day to tick it. A streak counts days in a row up to today (or yesterday, until you tick today). Kept in this browser only.'),
     );
+    // On a narrow screen start at the right end, so today and the streaks show beside the sticky names.
+    requestAnimationFrame(() => { wrap.scrollLeft = wrap.scrollWidth; });
     return scope.dispose;
   },
 };

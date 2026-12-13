@@ -11,6 +11,7 @@ function makeStage(label: string) {
   const stage = h('div', { className: 'wa-stage', tabIndex: 0, hidden: true, attrs: { role: 'region', 'aria-label': label, 'data-bg': 'check' } }, image);
   const readout = h('span', { className: 'wa-note' });
   let zoom = 1;
+  let fitted = true; // still at the fitted zoom, so turning the picture fits it again
   let turn = 0;
   let natural = { width: 0, height: 0 };
   const apply = () => {
@@ -27,6 +28,7 @@ function makeStage(label: string) {
   };
   const setZoom = (value: number) => {
     zoom = Math.min(32, Math.max(0.02, value));
+    fitted = false;
     apply();
   };
   const fit = () => {
@@ -34,15 +36,17 @@ function makeStage(label: string) {
     const sideways = turn % 180 !== 0;
     const room = Math.max(100, stage.clientWidth - 2);
     setZoom(Math.min(1, room / (sideways ? natural.height : natural.width)));
+    fitted = true;
   };
   const background = select(BACKGROUNDS, 'check');
-  background.setAttribute('aria-label', 'Backdrop');
+  background.style.width = 'auto';
   background.addEventListener('change', () => { stage.dataset.bg = background.value; });
+  const backdrop = h('label', { className: 'wa-inline-field' }, 'Backdrop', background);
   const controls = h('div', { className: 'wa-row', hidden: true },
     button('Zoom out', () => setZoom(zoom / 1.25)), button('Zoom in', () => setZoom(zoom * 1.25)),
     button('Fit width', fit), button('Actual size', () => setZoom(1)),
-    button('Rotate', () => { turn = (turn + 90) % 360; apply(); }),
-    background, readout);
+    button('Rotate', () => { turn = (turn + 90) % 360; if (fitted) fit(); else apply(); }),
+    backdrop, readout);
   return {
     stage, controls, image,
     show(url: string, alt: string, size?: { width: number; height: number }): Promise<{ width: number; height: number }> {

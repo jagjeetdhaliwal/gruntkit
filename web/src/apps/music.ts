@@ -265,8 +265,8 @@ export const soundMeter: WebApp = {
 // Hearing test
 
 const HEARING = [125, 250, 500, 1000, 2000, 4000, 8000, 10000, 12000, 13000, 14000, 15000, 16000, 17000, 18000, 19000, 20000];
-/** Rough upper limits by age, for context only. */
-const AGES: [number, string][] = [[8000, 'many people over 70'], [12000, 'many people over 50'], [14000, 'typical for people in their 40s'], [15000, 'typical for people in their 30s'], [17000, 'typical up to about 25'], [Infinity, 'typical of children and teenagers']];
+/** Rough upper limits by age, for context only. Below 8 kHz the result points at the setup or a hearing check instead. */
+const AGES: [number, string][] = [[12000, 'which is common for people over 50'], [14000, 'which is typical for people in their 40s'], [15000, 'which is typical for people in their 30s'], [17000, 'which is typical up to about 25'], [Infinity, 'which is typical of children and teenagers']];
 
 export const hearingTest: WebApp = {
   ...hearingTestMeta,
@@ -308,6 +308,8 @@ export const hearingTest: WebApp = {
     }
     function finish() {
       stop?.();
+      // Move focus off the answer buttons before they are disabled, so the keyboard is not lost.
+      if ([yes, no, again].includes(document.activeElement as HTMLButtonElement)) startButton.focus();
       answering(false);
       current.textContent = '–';
       const where = ear.value === 'both' ? '' : ` in your ${ear.value} ear`;
@@ -315,7 +317,9 @@ export const hearingTest: WebApp = {
         result.textContent = `You did not hear the lowest tone${where}. Check the volume and that sound is playing, then start again.`;
       } else {
         const label = heard >= 1000 ? `${heard / 1000} kHz` : `${heard} Hz`;
-        result.textContent = `The highest tone you heard${where} was ${label}, ${AGES.find(([limit]) => heard! < limit)![1]}.`;
+        result.textContent = heard < 8000
+          ? `The highest tone you heard${where} was ${label}. That is well below normal at any age: check the volume and the headphones, and if they are right, consider seeing a hearing professional.`
+          : `The highest tone you heard${where} was ${label}, ${AGES.find(([limit]) => heard! < limit)![1]}.`;
       }
       setStatus(status, 'Done. This is a rough check: speakers and headphones often cannot play the highest tones.');
     }
@@ -329,9 +333,8 @@ export const hearingTest: WebApp = {
     }
     root.append(
       note('Use headphones in a quiet room. Set a comfortable volume on the first tone and do not raise it later: high tones can be loud without being heard.'),
-      row(field('Ear', ear), startButton),
+      row(field('Ear', ear), speakers.control(30), startButton),
       current, row(yes, no, again), status, result,
-      speakers.control(30),
     );
     return scope.dispose;
   },

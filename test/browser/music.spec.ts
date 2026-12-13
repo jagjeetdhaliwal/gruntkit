@@ -113,8 +113,10 @@ test('hearing-test steps up through the tones and reports the highest heard', as
   await page.waitForTimeout(200);
   sound = await listen(page, 500);
   near(peaks(sound.left, sound.rate)[0]!, 1000, 3);
-  await page.getByRole('button', { name: 'I can\'t hear it' }).click();
-  await expect(page.locator('.wa-result')).toHaveText('The highest tone you heard was 500 Hz, many people over 70.');
+  await page.getByRole('button', { name: 'I can\'t hear it' }).press('Enter');
+  await expect(page.locator('.wa-result')).toHaveText(/^The highest tone you heard was 500 Hz\. That is well below normal at any age: check the volume/);
+  // The answer buttons are now disabled, so focus moves to Start rather than the page.
+  await expect(page.getByRole('button', { name: 'Start' })).toBeFocused();
 });
 
 test('ear-trainer plays an interval and marks the answer', async ({ page }) => {
