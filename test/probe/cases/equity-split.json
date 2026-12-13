@@ -1,0 +1,107 @@
+{
+ "tool": "equity-split",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "The tool shares each factor's weight among the founders in proportion to their scores on that factor (the worked example confirms this: Asha 20 x 8/10 + 50 x 10/15 = 49.33), then rounds to basis points by largest remainder so the split is exactly 100.00%. Expected values by hand / Python fractions under that method. Design note, not a failing case: because each factor is normalised, absolute scores do not matter (scores 10 vs 0 on one factor and 0 vs 1 on another, equally weighted, give 50/50); a plain weighted-score sum would give 90.9/9.1. Open: b-all-weights-zero: when every weight is 0 the refusal says 'Every score is 0' although the scores are not 0 (low, misleading message). Duplicate founder names are accepted (e-duplicate-names, either).",
+ "cases": [
+  {
+   "id": "n-two-founders",
+   "kind": "normal",
+   "title": "three factors, two founders",
+   "args": { "factors": "Time, 50\nIdea, 20\nCapital, 30", "scores": "Asha: 10, 6, 2\nBen: 5, 4, 8" },
+   "expect": { "data": { "split": [{ "name": "Asha", "percent": 51.33 }, { "name": "Ben", "percent": 48.67 }], "factors": ["Time", "Idea", "Capital"] }, "text": "founder  percent\nAsha       51.33\nBen        48.67" },
+   "source": "Python fractions: Asha 50 x 10/15 + 20 x 6/10 + 30 x 2/10 = 33.333 + 12 + 6 = 51.333"
+  },
+  {
+   "id": "n-three-founders",
+   "kind": "normal",
+   "title": "three founders, weights that do not add to 100",
+   "args": { "factors": "Commitment, 3\nExperience, 1", "scores": "A: 10, 2\nB: 10, 4\nC: 5, 4" },
+   "expect": { "data": { "split": [{ "name": "A", "percent": 35 }, { "name": "B", "percent": 40 }, { "name": "C", "percent": 25 }] } },
+   "source": "by hand: A = (3 x 10/25 + 1 x 2/10) / 4 = 1.4 / 4; B = (1.2 + 0.4) / 4; C = (0.6 + 0.4) / 4"
+  },
+  {
+   "id": "n-equal",
+   "kind": "normal",
+   "title": "two equal founders",
+   "args": { "factors": "Everything, 1", "scores": "X = 7\nY = 7" },
+   "expect": { "data": { "split": [{ "name": "X", "percent": 50 }, { "name": "Y", "percent": 50 }] } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-thirds",
+   "kind": "edge",
+   "title": "three equal shares still add up to 100.00",
+   "args": { "factors": "A, 1", "scores": "X: 5\nY: 5\nZ: 5" },
+   "expect": { "data": { "split": [{ "name": "X", "percent": 33.34 }, { "name": "Y", "percent": 33.33 }, { "name": "Z", "percent": 33.33 }] } },
+   "source": "largest remainder on 10,000 basis points: 3333.33 each, the spare point to the first"
+  },
+  {
+   "id": "e-zero-factor",
+   "kind": "edge",
+   "title": "a factor where everyone scores 0 is left out",
+   "args": { "factors": "A, 50\nB, 50", "scores": "X: 3, 0\nY: 1, 0" },
+   "expect": { "data": { "split": [{ "name": "X", "percent": 75 }, { "name": "Y", "percent": 25 }] } },
+   "source": "by hand: only factor A counts"
+  },
+  {
+   "id": "e-one-gets-all",
+   "kind": "edge",
+   "title": "one founder scores 0 everywhere",
+   "args": { "factors": "A, 1\nB, 2", "scores": "X: 1, 9\nY: 0, 0" },
+   "expect": { "data": { "split": [{ "name": "X", "percent": 100 }, { "name": "Y", "percent": 0 }] } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode names",
+   "args": { "factors": "Zeit, 1", "scores": "Zoë: 6\n李明: 4" },
+   "expect": { "data": { "split": [{ "name": "Zoë", "percent": 60 }, { "name": "李明", "percent": 40 }] } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-duplicate-names",
+   "kind": "edge",
+   "title": "the same founder name twice",
+   "args": { "factors": "A, 1", "scores": "X: 1\nX: 2" },
+   "outcome": "either"
+  },
+  {
+   "id": "b-one-founder",
+   "kind": "breaking",
+   "title": "only one founder",
+   "args": { "factors": "A, 1", "scores": "X: 5" },
+   "expect": { "error": "at least two founders" }
+  },
+  {
+   "id": "b-score-11",
+   "kind": "breaking",
+   "title": "a score above 10",
+   "args": { "factors": "A, 1", "scores": "X: 11\nY: 5" },
+   "expect": { "error": "from 0 to 10" }
+  },
+  {
+   "id": "b-all-weights-zero",
+   "kind": "breaking",
+   "title": "every weight 0: the message should be about the weights",
+   "args": { "factors": "A, 0\nB, 0", "scores": "X: 1, 2\nY: 2, 1" },
+   "expect": { "error": "weight" },
+   "source": "the scores are not 0; the weights are"
+  },
+  {
+   "id": "b-missing-score",
+   "kind": "breaking",
+   "title": "a founder with too few scores",
+   "args": { "factors": "A, 1\nB, 1", "scores": "X: 1\nY: 1, 2" },
+   "expect": { "error": "give one for each of the 2 factors" }
+  },
+  {
+   "id": "b-negative-weight",
+   "kind": "breaking",
+   "title": "a negative weight",
+   "args": { "factors": "A, -1", "scores": "X: 1\nY: 2" },
+   "expect": { "error": "0 or more" }
+  }
+ ]
+}

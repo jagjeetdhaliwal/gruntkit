@@ -1,0 +1,109 @@
+{
+ "tool": "burn-runway",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from a Python 3.12 decimal month-by-month simulation: each month's net (revenue - spending) is rounded to the cent, growth is applied after the month, and the last part month is cash / net burn rounded down to 2 decimals (the tool rounds runway down, which is the cautious choice). Open: e-zero-cash-break-even: with no cash and revenue exactly equal to spending, the balance stays at 0 for ever, but the tool reports runwayMonths 1 (the money 'runs out' after a month) instead of null (wrong answer).",
+ "cases": [
+  {
+   "id": "n-steady",
+   "kind": "normal",
+   "title": "100,000 cash, 30,000 a month, no revenue",
+   "args": { "cash": 100000, "monthlyExpenses": 30000, "startMonth": "2026-11" },
+   "expect": { "data": { "netBurnFirstMonth": 30000, "grossBurnFirstMonth": 30000, "runwayMonths": 3.33, "fullMonthsCovered": 3, "lastFundedMonth": "2027-01", "cashRunsOutIn": "2027-02" } },
+   "source": "by hand: 100,000 / 30,000 = 3.33 (rounded down); Nov, Dec, Jan funded across the year end"
+  },
+  {
+   "id": "n-spend-growth",
+   "kind": "normal",
+   "title": "spending growing 5% a month",
+   "args": { "cash": 250000, "monthlyExpenses": 40000, "monthlyRevenue": 10000, "expenseGrowthPercent": 5, "startMonth": "2026-12" },
+   "expect": { "data": { "runwayMonths": 6.86, "fullMonthsCovered": 6, "lastFundedMonth": "2027-05", "cashRunsOutIn": "2027-06" } },
+   "source": "Python decimal simulation: 37,923.49 left after 6 months, month 7 burns 43,603.83"
+  },
+  {
+   "id": "n-both-grow",
+   "kind": "normal",
+   "title": "revenue growing 3% and spending 2% a month",
+   "args": { "cash": 1000000, "monthlyExpenses": 120000, "monthlyRevenue": 45000, "revenueGrowthPercent": 3, "expenseGrowthPercent": 2 },
+   "expect": { "data": { "netBurnFirstMonth": 75000, "grossBurnFirstMonth": 120000, "runwayMonths": 12.33, "fullMonthsCovered": 12 } },
+   "source": "Python decimal simulation"
+  },
+  {
+   "id": "e-exact-months",
+   "kind": "edge",
+   "title": "cash that lasts exactly 3 months",
+   "args": { "cash": 90000, "monthlyExpenses": 30000, "startMonth": "2026-11" },
+   "expect": { "data": { "runwayMonths": 3, "fullMonthsCovered": 3, "lastFundedMonth": "2027-01", "cashRunsOutIn": "2027-02" } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-profitable",
+   "kind": "edge",
+   "title": "revenue above spending: never runs out",
+   "args": { "cash": 100000, "monthlyExpenses": 10000, "monthlyRevenue": 20000 },
+   "expect": { "data": { "netBurnFirstMonth": -10000, "runwayMonths": null } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero-cash-burning",
+   "kind": "edge",
+   "title": "no cash and a burn: out in the first month",
+   "args": { "cash": 0, "monthlyExpenses": 5000, "monthlyRevenue": 1000, "startMonth": "2027-01" },
+   "expect": { "data": { "runwayMonths": 0, "fullMonthsCovered": 0, "cashRunsOutIn": "2027-01" } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero-cash-break-even",
+   "kind": "edge",
+   "title": "no cash, revenue exactly covers spending: never runs out",
+   "args": { "cash": 0, "monthlyExpenses": 5000, "monthlyRevenue": 5000 },
+   "expect": { "data": { "netBurnFirstMonth": 0, "runwayMonths": null } },
+   "source": "by hand: the balance stays at 0 every month"
+  },
+  {
+   "id": "e-revenue-collapses",
+   "kind": "edge",
+   "title": "revenue falling 50% a month turns a profit into a burn",
+   "args": { "cash": 50000, "monthlyExpenses": 20000, "monthlyRevenue": 12000, "revenueGrowthPercent": -50 },
+   "expect": { "data": { "runwayMonths": 3.59, "fullMonthsCovered": 3 } },
+   "source": "Python decimal simulation: -8,000, -14,000, -17,000 leaves 11,000; month 4 burns 18,500 -> 0.594, rounded down to 0.59"
+  },
+  {
+   "id": "e-december",
+   "kind": "edge",
+   "title": "start in December, out in the next year",
+   "args": { "cash": 15000, "monthlyExpenses": 10000, "startMonth": "2026-12" },
+   "expect": { "data": { "runwayMonths": 1.5, "lastFundedMonth": "2026-12", "cashRunsOutIn": "2027-01" } },
+   "source": "by hand"
+  },
+  {
+   "id": "b-bad-month",
+   "kind": "breaking",
+   "title": "startMonth 2027-13",
+   "args": { "cash": 1000, "monthlyExpenses": 100, "startMonth": "2027-13" },
+   "expect": { "error": "YYYY-MM" }
+  },
+  {
+   "id": "b-negative-cash",
+   "kind": "breaking",
+   "title": "negative cash",
+   "args": { "cash": -1000, "monthlyExpenses": 100 },
+   "expect": { "error": "cash" }
+  },
+  {
+   "id": "b-growth",
+   "kind": "breaking",
+   "title": "growth of 500% a month",
+   "args": { "cash": 1000, "monthlyExpenses": 100, "expenseGrowthPercent": 500 },
+   "expect": { "error": "Growth rates" }
+  },
+  {
+   "id": "b-tiny-burn",
+   "kind": "breaking",
+   "title": "a burn of 1 cent a month on a huge balance (600-month cap)",
+   "args": { "cash": 9999999999999, "monthlyExpenses": 0.01 },
+   "expect": { "data": { "runwayMonths": null } },
+   "source": "the cash outlasts 50 years"
+  }
+ ]
+}

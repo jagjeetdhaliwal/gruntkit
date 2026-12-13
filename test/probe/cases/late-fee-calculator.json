@@ -1,0 +1,107 @@
+{
+ "tool": "late-fee-calculator",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python 3.12 decimal: interest = amount x rate x days / basis, ROUND_HALF_UP to the cent. UK rules from the Late Payment of Commercial Debts (Interest) Act 1998 and the 2002 Regulations (8 points over the Bank of England reference rate; fixed sums £40 below £1,000, £70 from £1,000 to £9,999.99, £100 from £10,000); EU Directive 2011/7/EU art. 6 (EUR 40 fixed sum, 8 points over the ECB rate); checked from memory of the published texts (no network), unverified offline. Open: (1) e-on-time: a payment made on its due date is not late, yet the uk-statutory and eu-directive rules still add the £40 / EUR 40 fixed sum to the claim (wrong answer); (2) e-big-total: totalClaim for a large debt is printed and returned via a double, 109999999999999.88 instead of the exact 109,999,999,999,999.89 (one cent off; the text shows the same rounded double).",
+ "cases": [
+  {
+   "id": "n-uk-under-1000",
+   "kind": "normal",
+   "title": "UK statutory, £999.99 over a leap day",
+   "args": { "amount": 999.99, "dueDate": "2024-02-28", "paidDate": "2024-03-01", "rule": "uk-statutory", "referenceRatePercent": 5.25 },
+   "expect": { "data": { "daysLate": 2, "annualRatePercent": 13.25, "interest": 0.73, "compensation": 40, "totalClaim": 1040.72 } },
+   "source": "Python decimal: 999.99 x 13.25% x 2 / 365 = 0.72602; 2024-02-29 exists, so 2 days; £40 below £1,000"
+  },
+  {
+   "id": "n-uk-10000",
+   "kind": "normal",
+   "title": "UK statutory at exactly £10,000: the £100 sum",
+   "args": { "amount": 10000, "dueDate": "2025-01-31", "paidDate": "2025-03-03", "rule": "uk-statutory", "referenceRatePercent": 4.75 },
+   "expect": { "data": { "daysLate": 31, "annualRatePercent": 12.75, "interest": 108.29, "compensation": 100, "totalClaim": 10208.29 } },
+   "source": "Python decimal: 10,000 x 12.75% x 31 / 365 = 108.2877"
+  },
+  {
+   "id": "n-eu",
+   "kind": "normal",
+   "title": "EU directive, ECB rate 2.15%",
+   "args": { "amount": 2500, "dueDate": "2026-01-10", "paidDate": "2026-02-10", "rule": "eu-directive", "referenceRatePercent": 2.15 },
+   "expect": { "data": { "daysLate": 31, "annualRatePercent": 10.15, "interest": 21.55, "compensation": 40, "totalClaim": 2561.55 } },
+   "source": "Python decimal: 2500 x 10.15% x 31 / 365 = 21.5514"
+  },
+  {
+   "id": "n-simple-360",
+   "kind": "normal",
+   "title": "your own 7.5% on a 360-day basis",
+   "args": { "amount": 12345.67, "dueDate": "2025-12-31", "paidDate": "2026-12-31", "annualRatePercent": 7.5, "dayBasis": 360 },
+   "expect": { "data": { "daysLate": 365, "interest": 938.79, "totalClaim": 13284.46 } },
+   "source": "Python decimal: 12,345.67 x 7.5% x 365 / 360 = 938.7853"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "interest of exactly half a cent",
+   "args": { "amount": 182.5, "dueDate": "2026-01-01", "paidDate": "2026-01-02", "annualRatePercent": 1 },
+   "expect": { "data": { "daysLate": 1, "interest": 0.01, "totalClaim": 182.51 } },
+   "source": "182.50 x 1% / 365 = 0.005, half up 0.01"
+  },
+  {
+   "id": "e-uk-boundary-1000",
+   "kind": "edge",
+   "title": "UK statutory at exactly £1,000: the £70 sum",
+   "args": { "amount": 1000, "dueDate": "2026-01-01", "paidDate": "2026-01-02", "rule": "uk-statutory", "referenceRatePercent": 4 },
+   "expect": { "data": { "daysLate": 1, "interest": 0.33, "compensation": 70, "totalClaim": 1070.33 } },
+   "source": "by hand: 1000 x 12% / 365 = 0.3288; £70 from £1,000"
+  },
+  {
+   "id": "e-on-time",
+   "kind": "edge",
+   "title": "paid on the due date: nothing is late, so no fixed sum",
+   "args": { "amount": 10000, "dueDate": "2026-01-01", "paidDate": "2026-01-01", "rule": "eu-directive", "referenceRatePercent": 2.15 },
+   "expect": { "data": { "daysLate": 0, "interest": 0, "totalClaim": 10000 } },
+   "source": "Directive 2011/7/EU art. 6: the fixed sum is due where late payment interest becomes payable; with 0 days late there is none"
+  },
+  {
+   "id": "e-big-total",
+   "kind": "edge",
+   "title": "a debt near the 1e13 limit, 10 years at 100%: exact to the cent",
+   "args": { "amount": 9999999999999.99, "dueDate": "2016-01-01", "paidDate": "2025-12-29", "annualRatePercent": 100 },
+   "expect": { "data": { "daysLate": 3650 }, "contains": ["109999999999999.89"] },
+   "source": "Python decimal: interest 99,999,999,999,999.90; total 109,999,999,999,999.89"
+  },
+  {
+   "id": "b-paid-before-due",
+   "kind": "breaking",
+   "title": "paid before the due date",
+   "args": { "amount": 1000, "dueDate": "2026-06-01", "paidDate": "2026-03-01", "annualRatePercent": 5 },
+   "expect": { "error": "on or after dueDate" }
+  },
+  {
+   "id": "b-feb-30",
+   "kind": "breaking",
+   "title": "30 February",
+   "args": { "amount": 1000, "dueDate": "2026-02-30", "paidDate": "2026-03-01", "annualRatePercent": 5 },
+   "expect": { "error": "not a real date" }
+  },
+  {
+   "id": "b-no-rate",
+   "kind": "breaking",
+   "title": "simple interest without a rate",
+   "args": { "amount": 1000, "dueDate": "2026-01-01", "paidDate": "2026-02-01" },
+   "expect": { "error": "annualRatePercent" }
+  },
+  {
+   "id": "b-day-basis",
+   "kind": "breaking",
+   "title": "a 300-day year",
+   "args": { "amount": 1000, "dueDate": "2026-01-01", "paidDate": "2026-02-01", "annualRatePercent": 5, "dayBasis": 300 },
+   "expect": { "error": "dayBasis" }
+  },
+  {
+   "id": "b-date-format",
+   "kind": "breaking",
+   "title": "a date written 01/02/2026",
+   "args": { "amount": 1000, "dueDate": "01/02/2026", "paidDate": "2026-03-01", "annualRatePercent": 5 },
+   "expect": { "error": "YYYY-MM-DD" }
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+{
+ "tool": "mrr-arr",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python 3.12 decimal: ARR = price x periods a year (weekly 52, monthly 12, quarterly 4, half-yearly 2, annual 1) x customers; MRR = ARR / 12 and ARPA = ARR / 12 / customers, ROUND_HALF_UP to the cent. Open: b-unsafe-customers: a customer count above 2^53 (9007199254740993) is read as a JavaScript number and silently becomes 9007199254740992; cap-table refuses such counts (low).",
+ "cases": [
+  {
+   "id": "n-mixed",
+   "kind": "normal",
+   "title": "weekly, half-yearly and monthly plans",
+   "args": { "subscriptions": "Starter, 9.99, weekly, 3\nGrowth, 99.95, half-yearly, 7\nScale, 1, monthly" },
+   "expect": {
+    "data": { "mrr": 247.48, "arr": 2969.74, "customers": 11, "arpa": 22.5, "plans": [{ "name": "Starter", "customers": 3, "mrr": 129.87, "arr": 1558.44 }, { "name": "Growth", "customers": 7, "mrr": 116.61, "arr": 1399.3 }, { "name": "Scale", "customers": 1, "mrr": 1, "arr": 12 }] },
+    "contains": ["MRR: 247.48", "ARR: 2,969.74", "ARPA per month: 22.50"]
+   },
+   "source": "Python decimal: 9.99 x 52 x 3 = 1558.44; 99.95 x 2 x 7 = 1399.30; total 2969.74 / 12 = 247.478; / 11 = 22.498"
+  },
+  {
+   "id": "n-three-plans",
+   "kind": "normal",
+   "title": "monthly, annual and quarterly plans",
+   "args": { "subscriptions": "Solo, 19.99, monthly, 250\nTeam, 199, annual, 31\nAgency, 54.50, quarterly, 12" },
+   "expect": { "data": { "mrr": 5729.58, "arr": 68755, "customers": 293, "arpa": 19.55 }, "contains": ["ARR: 68,755.00"] },
+   "source": "Python decimal: 59,970 + 6,169 + 2,616 = 68,755; / 12 = 5729.583; / 293 / 12 = 19.555"
+  },
+  {
+   "id": "n-currency-sign",
+   "kind": "normal",
+   "title": "a price with a currency sign and interval synonyms",
+   "args": { "subscriptions": "Pro, $49, Month, 10\nBiz, €1200, yearly, 2" },
+   "expect": { "data": { "mrr": 690, "arr": 8280, "customers": 12, "arpa": 57.5 } },
+   "source": "by hand: 49 x 12 x 10 = 5880; 1200 x 2 = 2400; 8280 / 12 = 690"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "MRR that ends exactly half a cent (ARR 0.06)",
+   "args": { "subscriptions": "Tiny, 0.06, annual, 1" },
+   "expect": { "data": { "mrr": 0.01, "arr": 0.06, "arpa": 0.01 } },
+   "source": "0.06 / 12 = 0.005, half up to 0.01"
+  },
+  {
+   "id": "e-zero-customers",
+   "kind": "edge",
+   "title": "a plan with no customers: no ARPA",
+   "args": { "subscriptions": "Free, 0, monthly, 0" },
+   "expect": { "data": { "mrr": 0, "arr": 0, "customers": 0 } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-comment-blank",
+   "kind": "edge",
+   "title": "comment and blank lines are skipped, tabs separate",
+   "args": { "subscriptions": "# plans\n\nBasic\t10\tmonthly\t5\r\n" },
+   "expect": { "data": { "mrr": 50, "arr": 600, "customers": 5 } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "a large ARR stays exact in the text",
+   "args": { "subscriptions": "Enterprise, 9999999999.99, monthly, 1000" },
+   "expect": { "contains": ["ARR: 119,999,999,999,880.00", "MRR: 9,999,999,999,990.00"] },
+   "source": "Python decimal: 9,999,999,999.99 x 12 x 1000"
+  },
+  {
+   "id": "b-thousands",
+   "kind": "breaking",
+   "title": "a price with a thousands comma",
+   "args": { "subscriptions": "Pro, 1,000, monthly, 2" },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-interval",
+   "kind": "breaking",
+   "title": "an unknown interval",
+   "args": { "subscriptions": "Pro, 10, fortnightly, 2" },
+   "expect": { "error": "interval must be" }
+  },
+  {
+   "id": "b-fractional-customers",
+   "kind": "breaking",
+   "title": "2.5 customers",
+   "args": { "subscriptions": "Pro, 10, monthly, 2.5" },
+   "expect": { "error": "whole number" }
+  },
+  {
+   "id": "b-negative-price",
+   "kind": "breaking",
+   "title": "a negative price",
+   "args": { "subscriptions": "Pro, -10, monthly, 2" },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no plans",
+   "args": { "subscriptions": "\n# nothing\n" },
+   "expect": { "error": "at least one plan" }
+  },
+  {
+   "id": "b-unsafe-customers",
+   "kind": "breaking",
+   "title": "a customer count beyond exact integers",
+   "args": { "subscriptions": "Pro, 1, annual, 9007199254740993" },
+   "outcome": "refused",
+   "source": "9007199254740993 is not representable as a JavaScript number; the count silently becomes ...992"
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+{
+ "tool": "roas-calculator",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python 3.12 decimal, rounded to 12 significant digits. Negative revenue (refunds above sales) is accepted and gives a negative ROAS ('-5:1'); defensible, so e-negative-revenue is 'either'.",
+ "cases": [
+  {
+   "id": "n-even",
+   "kind": "normal",
+   "title": "5,000 from 1,250 spend",
+   "args": { "revenue": 5000, "adSpend": 1250 },
+   "expect": { "data": { "roas": 4, "roasPercent": 400, "ratio": "4:1" }, "text": "roas: 4\nroasPercent: 400\nratio: 4:1" },
+   "source": "by hand"
+  },
+  {
+   "id": "n-repeating",
+   "kind": "normal",
+   "title": "12,999.99 from 3,250",
+   "args": { "revenue": 12999.99, "adSpend": 3250 },
+   "expect": { "text": "roas: 3.99999692308\nroasPercent: 399.999692308\nratio: 3.99999692308:1" },
+   "source": "Python decimal, 12 significant digits"
+  },
+  {
+   "id": "n-third",
+   "kind": "normal",
+   "title": "1,000 from 3",
+   "args": { "revenue": 1000, "adSpend": 3 },
+   "expect": { "contains": ["roas: 333.333333333", "roasPercent: 33333.3333333"] },
+   "source": "Python decimal"
+  },
+  {
+   "id": "e-zero-revenue",
+   "kind": "edge",
+   "title": "no revenue",
+   "args": { "revenue": 0, "adSpend": 100 },
+   "expect": { "data": { "roas": 0, "roasPercent": 0, "ratio": "0:1" } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-break-even",
+   "kind": "edge",
+   "title": "revenue equals spend",
+   "args": { "revenue": 0.3, "adSpend": 0.3 },
+   "expect": { "data": { "roas": 1, "roasPercent": 100, "ratio": "1:1" } },
+   "source": "by hand"
+  },
+  {
+   "id": "e-negative-revenue",
+   "kind": "edge",
+   "title": "negative revenue",
+   "args": { "revenue": -500, "adSpend": 100 },
+   "outcome": "either"
+  },
+  {
+   "id": "b-zero-spend",
+   "kind": "breaking",
+   "title": "no ad spend",
+   "args": { "revenue": 100, "adSpend": 0 },
+   "expect": { "error": "\"adSpend\"" }
+  },
+  {
+   "id": "b-negative-spend",
+   "kind": "breaking",
+   "title": "negative ad spend",
+   "args": { "revenue": 100, "adSpend": -1 },
+   "expect": { "error": "\"adSpend\"" }
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "a ratio beyond the double range",
+   "args": { "revenue": 1e308, "adSpend": 1e-300 },
+   "outcome": "refused"
+  }
+ ]
+}

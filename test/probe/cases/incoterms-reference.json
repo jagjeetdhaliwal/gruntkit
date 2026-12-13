@@ -1,0 +1,85 @@
+{
+ "tool": "incoterms-reference",
+ "testedBy": "business tester part 2 (agent)",
+ "updated": "2026-12-13",
+ "notes": "Facts checked against ICC Incoterms 2020 (from memory of the ICC text; no network): 11 rules, 7 for any mode and 4 (FAS, FOB, CFR, CIF) for sea and inland waterway; EXW buyer clears export; DDP seller clears import; DPU is the only rule where the seller unloads; CIP needs Institute Cargo Clauses (A) and CIF clauses (C), both at 110%; under CPT/CIP/CFR/CIF risk passes at shipment, not destination; DAT was renamed DPU in 2020. All passed. A lower-case rule code ('fob') is refused by the enum (e-lowercase, either).",
+ "cases": [
+  {
+   "id": "n-exw",
+   "kind": "normal",
+   "title": "EXW: the buyer clears export",
+   "args": { "rule": "EXW" },
+   "expect": { "data": { "code": "EXW", "name": "Ex Works", "mode": "any", "exportClearance": "buyer", "importClearance": "buyer" }, "contains": ["EXW: Ex Works (Incoterms 2020)"] },
+   "source": "ICC Incoterms 2020, EXW A7/B7"
+  },
+  {
+   "id": "n-ddp",
+   "kind": "normal",
+   "title": "DDP: the seller clears import and pays duties",
+   "args": { "rule": "DDP" },
+   "expect": { "data": { "code": "DDP", "exportClearance": "seller", "unloading": "buyer" }, "contains": ["import clearance and duties: seller"] },
+   "source": "ICC Incoterms 2020, DDP A7"
+  },
+  {
+   "id": "n-cip",
+   "kind": "normal",
+   "title": "CIP: all-risks cover (clauses A)",
+   "args": { "rule": "CIP" },
+   "expect": { "data": { "code": "CIP", "mode": "any" }, "contains": ["Institute Cargo Clauses A", "110%", "risk passes to the buyer: when handed to the first carrier"] },
+   "source": "ICC Incoterms 2020, CIP A5 (raised from clauses C in 2010)"
+  },
+  {
+   "id": "n-cif",
+   "kind": "normal",
+   "title": "CIF: minimum cover (clauses C), sea only",
+   "args": { "rule": "CIF" },
+   "expect": { "data": { "code": "CIF", "mode": "sea and inland waterway" }, "contains": ["Institute Cargo Clauses C", "on board the ship at the port of shipment"] },
+   "source": "ICC Incoterms 2020, CIF A5 and A3"
+  },
+  {
+   "id": "n-dpu",
+   "kind": "normal",
+   "title": "DPU: the seller unloads",
+   "args": { "rule": "DPU" },
+   "expect": { "data": { "code": "DPU", "name": "Delivered at Place Unloaded", "unloading": "seller" } },
+   "source": "ICC Incoterms 2020, DPU A2"
+  },
+  {
+   "id": "e-all",
+   "kind": "edge",
+   "title": "the default lists all eleven, insurance only under CIP and CIF",
+   "args": {},
+   "expect": { "contains": ["EXW | Ex Works", "FCA | Free Carrier", "CPT | Carriage Paid To", "CIP | Carriage and Insurance Paid To | any | when handed to the first carrier | seller", "DAP | Delivered at Place", "DPU | Delivered at Place Unloaded", "DDP | Delivered Duty Paid | any | at the named destination, ready for unloading | none required", "FAS | Free Alongside Ship | sea and inland waterway", "FOB | Free on Board", "CFR | Cost and Freight | sea and inland waterway | when the goods are on board the ship at the port of shipment | none required", "CIF | Cost, Insurance and Freight"] },
+   "source": "ICC Incoterms 2020"
+  },
+  {
+   "id": "e-fca",
+   "kind": "edge",
+   "title": "FCA: the seller loads only at its own premises",
+   "args": { "rule": "FCA" },
+   "expect": { "data": { "mode": "any", "exportClearance": "seller" }, "contains": ["loaded, if that is the seller's premises"] },
+   "source": "ICC Incoterms 2020, FCA A2"
+  },
+  {
+   "id": "e-lowercase",
+   "kind": "edge",
+   "title": "a lower-case code",
+   "args": { "rule": "fob" },
+   "outcome": "either"
+  },
+  {
+   "id": "b-dat",
+   "kind": "breaking",
+   "title": "DAT, an Incoterms 2010 rule that 2020 replaced",
+   "args": { "rule": "DAT" },
+   "expect": { "error": "must be one of" }
+  },
+  {
+   "id": "b-number",
+   "kind": "breaking",
+   "title": "a number for the rule",
+   "args": { "rule": 7 },
+   "outcome": "refused"
+  }
+ ]
+}
