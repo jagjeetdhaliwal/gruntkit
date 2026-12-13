@@ -201,9 +201,18 @@ test('CLI files: same-named inputs keep their paths, and very long output names 
   writeFileSync(join(dir, 'x', 'a.txt'), 'same');
   const tool = getTool('duplicate-files')!;
   const key = Object.entries(tool.params).find(([, p]) => p.type === 'file')![0];
-  const args = await loadFileArgs(tool, { [key]: [join(dir, 'a.txt'), join(dir, 'x', 'a.txt')] });
-  const names = (args[key] as { name: string }[]).map((f) => f.name);
-  assert.notEqual(names[0], names[1]);
+  const before = process.cwd();
+  process.chdir(dir);
+  try {
+    // Relative paths as typed tell the two apart, as zip does.
+    const args = await loadFileArgs(tool, { [key]: ['a.txt', 'x/a.txt'] });
+    assert.deepEqual((args[key] as { name: string }[]).map((f) => f.name), ['a.txt', 'x/a.txt']);
+  } finally {
+    process.chdir(before);
+  }
+  // Absolute paths keep the bare name, so no machine folders reach archives or reports.
+  const absolute = await loadFileArgs(tool, { [key]: [join(dir, 'a.txt'), join(dir, 'x', 'a.txt')] });
+  assert.deepEqual((absolute[key] as { name: string }[]).map((f) => f.name), ['a.txt', 'a.txt']);
   const out = join(dir, 'out');
   const long = `${'é'.repeat(300)}.pdf`;
   const saved = await saveOutputs([{ name: long, type: 'application/pdf', bytes: new Uint8Array([1]) }, { name: long, type: 'application/pdf', bytes: new Uint8Array([2]) }], out);

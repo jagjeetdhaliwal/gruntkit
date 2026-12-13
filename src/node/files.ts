@@ -2,7 +2,7 @@
 // FileData that engines take, and save the files they return.
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { basename, extname, join, resolve } from 'node:path';
+import { basename, extname, isAbsolute, join, resolve } from 'node:path';
 import { ToolError, type Args, type FileData, type Tool } from '../registry.ts';
 
 const MIME: Record<string, string> = {
@@ -47,11 +47,15 @@ export async function loadFileArgs(tool: Tool, args: Args): Promise<Args> {
     const paths: unknown[] = Array.isArray(loaded[key]) ? loaded[key] : [loaded[key]];
     if (paths.some((path) => typeof path !== 'string')) throw new ToolError(`${tool.id}: "${key}" must be a file path`);
     const files = await Promise.all((paths as string[]).map(readFileInput));
-    // Two inputs with the same name (dirA/a.txt, dirB/a.txt) would be told apart by nothing: name those by the path as given.
+    // Two inputs with the same name (dirA/a.txt, dirB/a.txt) would be told apart by nothing: name those by the relative
+    // path as typed, as zip does. An absolute path, or one that climbs with "..", keeps the bare name: it would put the
+    // machine's folders into archives and reports.
     const counts = new Map<string, number>();
     for (const file of files) counts.set(file.name, (counts.get(file.name) ?? 0) + 1);
     files.forEach((file, i) => {
-      if ((counts.get(file.name) ?? 0) > 1) file.name = (paths[i] as string).replace(/\\/g, '/').replace(/^\.\//, '');
+      const typed = (paths[i] as string).replace(/\\/g, '/').replace(/^(\.\/)+/, '');
+      const plain = !isAbsolute(paths[i] as string) && !/^[A-Za-z]:/.test(typed) && !typed.split('/').includes('..');
+      if ((counts.get(file.name) ?? 0) > 1 && plain) file.name = typed;
     });
     loaded[key] = param.multiple ? files : files[0];
   }

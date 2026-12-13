@@ -56,6 +56,11 @@ function readBack(text: string, data: unknown, saved: string[]): ToolResult {
 
 /** Why a case cannot be written as a command line at all, if it cannot. */
 function notOnCommandLine(args: Record<string, unknown>, tool: Tool): string | undefined {
+  // Two files of one name cannot sit in one folder, so they reach the command line from different folders, and the CLI
+  // then names them by those paths ("a.txt", "0/a.txt"): a different question from the case's.
+  const names = Object.entries(args).flatMap(([key, value]) => (tool.params[key]?.type === 'file' ? (Array.isArray(value) ? value : [value]) : []))
+    .filter(isFile).map((file) => file.name);
+  if (new Set(names).size < names.length) return 'two input files share a name, which a folder on disk cannot hold';
   for (const [key, value] of Object.entries(args)) {
     if (tool.params[key]?.type === 'file') continue;
     if (Array.isArray(value) && value.length === 0 && tool.params[key]) return `an empty list for --${kebab(key)} cannot be written as a command line`;
