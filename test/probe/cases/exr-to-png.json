@@ -1,0 +1,497 @@
+{
+ "tool": "exr-to-png",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "EXR files written by hand from the OpenEXR file layout (scan-line, NONE, ZIPS and ZIP, half and float); expected values from the IEC 61966-2-1 sRGB transfer function computed in Python.",
+ "cases": [
+  {
+   "id": "n-ramp-none",
+   "kind": "normal",
+   "title": "uncompressed half-float ramp: linear values become sRGB, over 1 clips",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ramp.exr",
+      "base64": "di8xAQIAAABjaGFubmVscwBjaGxpc3QANwAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAAGRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAABwAAAAEAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAAcAAAABAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/AEkBAAAAAAAAgQEAAAAAAAAAAAAAMAAAAAAAGRQZGB8lwzEAOAA8AEQAABkUGRgfJcMxADgAPABEAAAZFBkYHyXDMQA4ADwARAEAAAAwAAAAAAAZFBkYHyXDMQA4ADwARAAAGRQZGB8lwzEAOAA8AEQAABkUGRgfJcMxADgAPABE"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "width": 8,
+     "height": 2
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 8,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        39,
+        39,
+        39,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        118,
+        118,
+        118,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        188,
+        188,
+        188,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 6,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 7,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "IEC 61966-2-1 sRGB transfer, round(255 x f(v)): 0.02 -> 39, 0.18 -> 118, 0.5 -> 188, 1 and 4 -> 255"
+  },
+  {
+   "id": "n-zips",
+   "kind": "normal",
+   "title": "ZIPS compression (one line per zlib block, predictor + byte split)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "zips.exr",
+      "base64": "di8xAQIAAABjaGFubmVscwBjaGxpc3QANwAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAAmRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAAPwAAAAMAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAD8AAAADAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/AFkBAAAAAAAAhAEAAAAAAACvAQAAAAAAANoBAAAAAAAAAAAAACMAAAB42mNooAw4U6h/L4X69xCQbyEgX0ih/e0E5D0IyAMAvWG/gQEAAAAjAAAAeNpjaKAMOFOofy+F+vcQkG8hIF9Iof3tBOQ9CMgDAL1hv4ECAAAAIwAAAHjaY2igDDhTqH8vhfr3EJBvISBfSKH97QTkPQjIAwC9Yb+BAwAAACMAAAB42mNooAw4U6h/L4X69xCQbyEgX0ih/e0E5D0IyAMAvWG/gQ=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 64,
+      "height": 4
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        188,
+        118,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 63,
+       "y": 3,
+       "rgba": [
+        0,
+        118,
+        255,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "OpenEXR file layout: ZIPS = zlib of the reordered, delta-coded line; sRGB of 0.5 = 188, 0.18 = 118"
+  },
+  {
+   "id": "n-zip16",
+   "kind": "normal",
+   "title": "ZIP compression (16 lines per block), 20 lines so the last block is short",
+   "args": {
+    "input": {
+     "file": {
+      "name": "zip.exr",
+      "base64": "di8xAQIAAABjaGFubmVscwBjaGxpc3QANwAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAA2RhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAAPwAAABMAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAD8AAAATAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/AEkBAAAAAAAAoAEAAAAAAAAAAAAATwAAAHja7c6xDQAhDARBeiOhHTogeImmoDdKcGCkD5hLV5anjNxq8n6Pf8fPz8/Pz8/Pz8//kn8F/Qt6T/6fQW/8/Pz8/Pz8/Pz8/Nf8B8AtADUQAAAALgAAAHjaY2igDDhTqH9vw8CCUfePbPfvISDfQkC+kEL72wnIe4y6f9T9NHQ/AFrx/58="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 64,
+      "height": 20
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        188,
+        118,
+        255,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 40,
+       "y": 19,
+       "rgba": [
+        0,
+        118,
+        255,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "OpenEXR: ZIP blocks of 16 scan lines"
+  },
+  {
+   "id": "n-alpha",
+   "kind": "normal",
+   "title": "RGBA: alpha is kept in PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.exr",
+      "base64": "di8xAQIAAABjaGFubmVscwBjaGxpc3QASQAAAEEAAQAAAAAAAAABAAAAAQAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAAGRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAABwAAAAEAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAAcAAAABAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/AFsBAAAAAAAAowEAAAAAAAAAAAAAQAAAAAA8ADwAPAA8ADgAOAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGRQZGB8lwzEAOAA8AEQBAAAAQAAAAAA8ADwAPAA8ADgAOAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGRQZGB8lwzEAOAA8AEQ="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        188,
+        0,
+        0,
+        128
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 6,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "source": "alpha 0.5 -> 128; colour 0.5 -> 188 (straight alpha)"
+  },
+  {
+   "id": "e-dark-tones",
+   "kind": "edge",
+   "title": "dark linear values (0.001, 0.002) keep their sRGB levels instead of being rounded to 8 bits first",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ramp.exr",
+      "base64": "di8xAQIAAABjaGFubmVscwBjaGxpc3QANwAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAAGRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAABwAAAAEAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAAcAAAABAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/AEkBAAAAAAAAgQEAAAAAAAAAAAAAMAAAAAAAGRQZGB8lwzEAOAA8AEQAABkUGRgfJcMxADgAPABEAAAZFBkYHyXDMQA4ADwARAEAAAAwAAAAAAAZFBkYHyXDMQA4ADwARAAAGRQZGB8lwzEAOAA8AEQAABkUGRgfJcMxADgAPABE"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        3,
+        3,
+        3,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        7,
+        7,
+        7,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "sRGB: 0.001 x 12.92 = 0.0129 -> 3; 0.002 x 12.92 = 0.0258 -> 7. Quantising linear to 8 bits first gives 0 and 13"
+  },
+  {
+   "id": "e-float32",
+   "kind": "edge",
+   "title": "32-bit float channels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.exr",
+      "base64": "di8xAQIAAABjaGFubmVscwBjaGxpc3QANwAAAEIAAgAAAAAAAAABAAAAAQAAAEcAAgAAAAAAAAABAAAAAQAAAFIAAgAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAAGRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAABwAAAAEAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAAcAAAABAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/AEkBAAAAAAAAsQEAAAAAAAAAAAAAYAAAAAAAAABvEoM6bxIDOwrXozzsUTg+AAAAPwAAgD8AAIBAAAAAAG8SgzpvEgM7CtejPOxROD4AAAA/AACAPwAAgEAAAAAAbxKDOm8SAzsK16M87FE4PgAAAD8AAIA/AACAQAEAAABgAAAAAAAAAG8SgzpvEgM7CtejPOxROD4AAAA/AACAPwAAgEAAAAAAbxKDOm8SAzsK16M87FE4PgAAAD8AAIA/AACAQAAAAABvEoM6bxIDOwrXozzsUTg+AAAAPwAAgD8AAIBA"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        118,
+        118,
+        118,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        188,
+        188,
+        188,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 7,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "same ramp stored as 32-bit FLOAT; ffmpeg decodes it to the same values"
+  },
+  {
+   "id": "e-negative-nan-inf",
+   "kind": "edge",
+   "title": "negative, NaN and infinite samples become black, black (or anything finite) and white",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.exr",
+      "base64": "di8xAQIAAABjaGFubmVscwBjaGxpc3QANwAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAAGRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAAAwAAAAEAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAAMAAAABAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/AEkBAAAAAAAAaQEAAAAAAAAAAAAAGAAAAAA4ADgAOAA4ADgAOAA4ADgAvAB+AHwAOAEAAAAYAAAAADgAOAA4ADgAOAA4ADgAOAC8AH4AfAA4"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        188,
+        188,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        188,
+        188,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "negative clips to 0; +inf clips to 1"
+  },
+  {
+   "id": "e-single-row",
+   "kind": "edge",
+   "title": "an image one scan line high",
+   "args": {
+    "input": {
+     "file": {
+      "name": "row.exr",
+      "base64": "di8xAQIAAABjaGFubmVscwBjaGxpc3QANwAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAAGRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAABwAAAAAAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAAcAAAAAAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/AEEBAAAAAAAAAAAAADAAAAAAABkUGRgfJcMxADgAPABEAAAZFBkYHyXDMQA4ADwARAAAGRQZGB8lwzEAOAA8AEQ="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 8,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 4,
+       "y": 0,
+       "rgba": [
+        118,
+        118,
+        118,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        188,
+        188,
+        188,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "ffmpeg's EXR decoder reads the same file (8 x 1, values 0..4); the same ramp two lines high converts fine"
+  },
+  {
+   "id": "e-jpeg",
+   "kind": "edge",
+   "title": "JPEG output",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ramp.exr",
+      "base64": "di8xAQIAAABjaGFubmVscwBjaGxpc3QANwAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAAGRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAABwAAAAEAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAAcAAAABAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/AEkBAAAAAAAAgQEAAAAAAAAAAAAAMAAAAAAAGRQZGB8lwzEAOAA8AEQAABkUGRgfJcMxADgAPABEAAAZFBkYHyXDMQA4ADwARAEAAAAwAAAAAAAZFBkYHyXDMQA4ADwARAAAGRQZGB8lwzEAOAA8AEQAABkUGRgfJcMxADgAPABE"
+     }
+    },
+    "format": "jpeg"
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "image": {
+      "width": 8,
+      "height": 2
+     }
+    }
+   }
+  },
+  {
+   "id": "b-window-bomb",
+   "kind": "breaking",
+   "title": "dataWindow claims 100000 x 100000",
+   "args": {
+    "input": {
+     "file": {
+      "name": "big.exr",
+      "base64": "di8xAQIAAABjaGFubmVscwBjaGxpc3QANwAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAAGRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAAn4YBAJ+GAQBkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAAcAAAABAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/AEkBAAAAAAAAgQEAAAAAAAAAAAAAMAAAAAAAGRQZGB8lwzEAOAA8AEQAABkUGRgfJcMxADgAPABEAAAZFBkYHyXDMQA4ADwARAEAAAAwAAAAAAAZFBkYHyXDMQA4ADwARAAAGRQZGB8lwzEAOAA8AEQAABkUGRgfJcMxADgAPABE"
+     }
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "EXR cut in the middle of its pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.exr",
+      "base64": "di8xAQIAAABjaGFubmVscwBjaGxpc3QANwAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAAmRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAAPwAAAAMAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAD8AAAADAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dD"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-exr",
+   "kind": "breaking",
+   "title": "a PNG named .exr",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.exr",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAABdWlDQ1BJQ0MgUHJvZmlsZQAAeJx1kc8rBGEYxz92iVg5UCSHPSAHSpQcWQeXTdta5ddl5zWzq3Z2p5ndJFfl4rDlIC5+HfwHXJUrpRQpydnRr4s0nteoldb79s7z6Tvv9+mZ70AonlO2VzsGdr7oJidj0dm5+Wj9ExHZ7bQylFaeM55IxPl3vd9Qo+v1gO71/72qq2nJ9BTUNAiPKMctCss0xFeKjuZN4TaVTS8J7wv3uzKg8IXWjYAfNWcCftXsppITENI9o5lfbPxilXVt4T7hbjtXUj/z6C+JmPmZaamdcrrwSDJJjCgGJZbJUWRAal4yq+4b/PZNURCPkqfDKq44MmTF2y9qSbqaUi3RTdk5VnXuf/P0rOGhoHskBnUPvv/SA/Vb8Fn2/Y8D3/88hPA9nOUr/oLkNPomermide9ByzqcnFc0YxtON6Djzkm76W8pLCdkWfB8DM1z0HoFjQtBVj/vObqF1Jr8okvY2YVeud+y+AU1mGgi0IonyAAAACdJREFUeJxj/M+AHTDikGBiIBEwDQMNjAwM2IPj/3/GAXIS0+DTAADRpAUUwBsjdwAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

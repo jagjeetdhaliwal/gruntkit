@@ -1,0 +1,229 @@
+{
+ "tool": "text-favicon",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "The .ico is read back with ico-to-png. Glyph pixels depend on fonts.",
+ "cases": [
+  {
+   "id": "n-letter",
+   "kind": "normal",
+   "title": "one letter: 8 files, the .ico holds 16, 32 and 48",
+   "args": {
+    "input": "A"
+   },
+   "expect": {
+    "files": {
+     "count": 8
+    },
+    "contains": [
+     "favicon.ico (16, 32, 48 px"
+    ],
+    "data": {
+     "manifest": {
+      "theme_color": "#2563eb",
+      "background_color": "#2563eb"
+     }
+    }
+   },
+   "then": {
+    "tool": "ico-to-png",
+    "into": "input",
+    "from": "file",
+    "args": {
+     "which": "all"
+    },
+    "expect": {
+     "files": {
+      "count": 3
+     },
+     "data": {
+      "images": 3
+     }
+    }
+   }
+  },
+  {
+   "id": "n-square-colour",
+   "kind": "normal",
+   "title": "square shape in a given colour: the 48 px icon's corner is that colour",
+   "args": {
+    "input": "B",
+    "shape": "square",
+    "background": "#ff0000"
+   },
+   "then": {
+    "tool": "ico-to-png",
+    "into": "input",
+    "from": "file",
+    "args": {},
+    "expect": {
+     "files": {
+      "image": {
+       "width": 48,
+       "height": 48
+      },
+      "pixels": [
+       {
+        "x": 0,
+        "y": 0,
+        "rgba": [
+         255,
+         0,
+         0,
+         255
+        ]
+       },
+       {
+        "x": 47,
+        "y": 47,
+        "rgba": [
+         255,
+         0,
+         0,
+         255
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "n-circle-corners-clear",
+   "kind": "normal",
+   "title": "circle: the corners are transparent",
+   "args": {
+    "input": "C",
+    "shape": "circle"
+   },
+   "source": "#2563eb = (37,99,235)",
+   "then": {
+    "tool": "ico-to-png",
+    "into": "input",
+    "from": "file",
+    "args": {},
+    "expect": {
+     "files": {
+      "pixels": [
+       {
+        "x": 0,
+        "y": 0,
+        "rgba": [
+         0,
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "x": 24,
+        "y": 2,
+        "rgba": [
+         37,
+         99,
+         235,
+         255
+        ],
+        "tolerance": 4
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-three-initials",
+   "kind": "edge",
+   "title": "three characters",
+   "args": {
+    "input": "ABC"
+   },
+   "expect": {
+    "files": {
+     "count": 8
+    }
+   }
+  },
+  {
+   "id": "e-emoji-flag",
+   "kind": "edge",
+   "title": "a flag emoji counts as one character",
+   "args": {
+    "input": "🇯🇵"
+   },
+   "expect": {
+    "files": {
+     "count": 8
+    }
+   }
+  },
+  {
+   "id": "e-transparent",
+   "kind": "edge",
+   "title": "transparent background",
+   "args": {
+    "input": "Z",
+    "background": "transparent"
+   },
+   "then": {
+    "tool": "ico-to-png",
+    "into": "input",
+    "from": "file",
+    "args": {},
+    "expect": {
+     "files": {
+      "pixels": [
+       {
+        "x": 0,
+        "y": 0,
+        "rgba": [
+         0,
+         0,
+         0,
+         0
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "b-four",
+   "kind": "breaking",
+   "title": "four characters",
+   "args": {
+    "input": "ABCD"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-whitespace",
+   "kind": "breaking",
+   "title": "only spaces",
+   "args": {
+    "input": "   "
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "background \"#12\"",
+   "args": {
+    "input": "A",
+    "background": "#12"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

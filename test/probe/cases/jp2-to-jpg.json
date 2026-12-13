@@ -1,0 +1,437 @@
+{
+ "tool": "jp2-to-jpg",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "JPEG 2000 files written by Pillow 12 (OpenJPEG 2.5, lossless) and opj_compress; expected pixels by construction. A truncated codestream may legitimately decode partially (outcome either).",
+ "cases": [
+  {
+   "id": "n-jp2-png-exact",
+   "kind": "normal",
+   "title": "lossless JP2 to PNG: every pixel",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.jp2",
+      "base64": "AAAADGpQICANCocKAAAAFGZ0eXBqcDIgAAAAAGpwMiAAAAAtanAyaAAAABZpaGRyAAAACgAAAA4AAwcHAAAAAAAPY29scgEAAAAAABAAAAGUanAyY/9P/1EALwAAAAAADgAAAAoAAAAAAAAAAAAAAA4AAAAKAAAAAAAAAAAAAwcBAQcBAQcBAf9SAAwAAAABAAMEBAAB/1wADUBASEhQSEhQSEhQ/2QAJQABQ3JlYXRlZCBieSBPcGVuSlBFRyB2ZXJzaW9uIDIuNS40/5AACgAAAAABEwAB/5PfgDAA4PA3ao/fgCgI/2UDPN+AMAnK9qlhn8/AFj7QOH2gYAFILXl/Asz3BTDJz8AWD5wUB8gIDFlAXzEMIQOfz8AaPtA4PqAwC5aRBCh/B9KfB+S/z8AqPtCIfaDAFNBvOwhT7az/fwwRnGSNDnUfEJx67Eavx9oRB84aA+QIEDATfwQ1/38TrjW7fM8Qm2Gnx9oPH2hMH1AoE28FkaPX3wsr1Ohp4uQqHw/XrTmfz8AmfgFw+0FAJCoDxxrV2L8pKMJGzwd/Lo9+TQsjoWz/f8faDwfOFgPkBiIZK2liSn4orfi+MSOhW8faDR9oVB9QGCTX0WtQiQnGke2AJyFoo38i9Wv/2Q=="
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "source": {
+      "container": "jp2",
+      "components": 3,
+      "bitsPerSample": 8
+     }
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 14,
+      "height": 10
+     },
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        200,
+        30,
+        30,
+        255
+       ]
+      },
+      {
+       "x": 12,
+       "y": 1,
+       "rgba": [
+        30,
+        200,
+        30,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 8,
+       "rgba": [
+        30,
+        30,
+        200,
+        255
+       ]
+      },
+      {
+       "x": 12,
+       "y": 8,
+       "rgba": [
+        250,
+        250,
+        5,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Pillow (OpenJPEG) writes reversible 5/3 = lossless; Pillow reads back the same pixels"
+  },
+  {
+   "id": "n-j2k-codestream",
+   "kind": "normal",
+   "title": "bare codestream from opj_compress",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.j2k",
+      "base64": "/0//UQAvAAAAAAAOAAAACgAAAAAAAAAAAAAADgAAAAoAAAAAAAAAAAADBwEBBwEBBwEB/1IADAAAAAEBAgQEAAH/XAAKQEBISFBISFD/ZAAlAAFDcmVhdGVkIGJ5IE9wZW5KUEVHIHZlcnNpb24gMi41LjT/kAAKAAAAAADxAAH/k8+0NBSD3tdQ5KhBeHlmAo//GHgS4lt781q8JKzLvI6eVrLfgIABc8PDIirG58G0uz+Isq8sw+oGh9QPA+cIFMiovzIBE6+vM9/ctxCjGbTPwCI+0Jg+oFATYlwEMPRtMQsqiUmGHbw6tw/WsZq8z8AiPtCIfaDAD3puqsbFBL8MEaLspCE62RCkSLu6X8PqB4fUDQPnBiQdNZaxPkcorg4+0r8jo2/PwCY+0Jg+oEAk2Kv7YbBDzdMJxpLB5Xkk+AYi9TXfz8AiPtCYfaCAIV1yBNcS024HFsBB/zBfIC8joxIf/9k="
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "source": {
+      "container": "j2k"
+     }
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        200,
+        30,
+        30,
+        255
+       ]
+      },
+      {
+       "x": 12,
+       "y": 1,
+       "rgba": [
+        30,
+        200,
+        30,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 8,
+       "rgba": [
+        30,
+        30,
+        200,
+        255
+       ]
+      },
+      {
+       "x": 12,
+       "y": 8,
+       "rgba": [
+        250,
+        250,
+        5,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "opj_compress default = lossless"
+  },
+  {
+   "id": "n-jpeg-default",
+   "kind": "normal",
+   "title": "default JPEG output",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.jp2",
+      "base64": "AAAADGpQICANCocKAAAAFGZ0eXBqcDIgAAAAAGpwMiAAAAAtanAyaAAAABZpaGRyAAAACgAAAA4AAwcHAAAAAAAPY29scgEAAAAAABAAAAGUanAyY/9P/1EALwAAAAAADgAAAAoAAAAAAAAAAAAAAA4AAAAKAAAAAAAAAAAAAwcBAQcBAQcBAf9SAAwAAAABAAMEBAAB/1wADUBASEhQSEhQSEhQ/2QAJQABQ3JlYXRlZCBieSBPcGVuSlBFRyB2ZXJzaW9uIDIuNS40/5AACgAAAAABEwAB/5PfgDAA4PA3ao/fgCgI/2UDPN+AMAnK9qlhn8/AFj7QOH2gYAFILXl/Asz3BTDJz8AWD5wUB8gIDFlAXzEMIQOfz8AaPtA4PqAwC5aRBCh/B9KfB+S/z8AqPtCIfaDAFNBvOwhT7az/fwwRnGSNDnUfEJx67Eavx9oRB84aA+QIEDATfwQ1/38TrjW7fM8Qm2Gnx9oPH2hMH1AoE28FkaPX3wsr1Ohp4uQqHw/XrTmfz8AmfgFw+0FAJCoDxxrV2L8pKMJGzwd/Lo9+TQsjoWz/f8faDwfOFgPkBiIZK2liSn4orfi+MSOhW8faDR9oVB9QGCTX0WtQiQnGke2AJyFoo38i9Wv/2Q=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "image": {
+      "width": 14,
+      "height": 10
+     },
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        200,
+        30,
+        30,
+        255
+       ],
+       "tolerance": 12
+      },
+      {
+       "x": 12,
+       "y": 1,
+       "rgba": [
+        30,
+        200,
+        30,
+        255
+       ],
+       "tolerance": 12
+      },
+      {
+       "x": 1,
+       "y": 8,
+       "rgba": [
+        30,
+        30,
+        200,
+        255
+       ],
+       "tolerance": 12
+      },
+      {
+       "x": 12,
+       "y": 8,
+       "rgba": [
+        250,
+        250,
+        5,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    }
+   },
+   "source": "JPEG quality 92 of flat blocks"
+  },
+  {
+   "id": "e-grey",
+   "kind": "edge",
+   "title": "one grey component",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.jp2",
+      "base64": "AAAADGpQICANCocKAAAAFGZ0eXBqcDIgAAAAAGpwMiAAAAAtanAyaAAAABZpaGRyAAAAAwAAAAQAAQcHAAAAAAAPY29scgEAAAAAABEAAACSanAyY/9P/1EAKQAAAAAABAAAAAMAAAAAAAAAAAAAAAQAAAADAAAAAAAAAAAAAQcBAf9SAAwAAAABAAEEBAAB/1wAB0BASEhQ/2QAJQABQ3JlYXRlZCBieSBPcGVuSlBFRyB2ZXJzaW9uIDIuNS40/5AACgAAAAAAHQAB/5PfgCgI8UBE28PqAwAM+hv/2Q=="
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "source": {
+      "components": 1
+     }
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        100,
+        100,
+        100,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Pillow L"
+  },
+  {
+   "id": "e-alpha",
+   "kind": "edge",
+   "title": "RGBA: alpha kept in PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.jp2",
+      "base64": "AAAADGpQICANCocKAAAAFGZ0eXBqcDIgAAAAAGpwMiAAAABPanAyaAAAABZpaGRyAAAABAAAAAQABAcHAAAAAAAPY29scgEAAAAAABAAAAAiY2RlZgAEAAAAAAABAAEAAAACAAIAAAADAAMAAQAAAAAAs2pwMmP/T/9RADIAAAAAAAQAAAAEAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAAQHAQEHAQEHAQEHAQH/UgAMAAAAAQACBAQAAf9cAApAQEhIUEhIUP9kACUAAUNyZWF0ZWQgYnkgT3BlbkpQRUcgdmVyc2lvbiAyLjUuNP+QAAoAAAAAADIAAf+Tz7QICZfPtAgIH8+0CAifx9QCAYCAgN+YGAcif4CAgM/ACAKn/9k="
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        10,
+        20,
+        30,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Pillow RGBA JP2; opj_decompress 2.5 decodes it to (10,20,30,255) and alpha 0 on the right half"
+  },
+  {
+   "id": "e-16bit-scaled",
+   "kind": "edge",
+   "title": "16-bit grey scaled to 8 bits",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.jp2",
+      "base64": "AAAADGpQICANCocKAAAAFGZ0eXBqcDIgAAAAAGpwMiAAAAAtanAyaAAAABZpaGRyAAAAAgAAAAQAAQ8HAAAAAAAPY29scgEAAAAAABEAAACVanAyY/9P/1EAKQAAAAAABAAAAAIAAAAAAAAAAAAAAAQAAAACAAAAAAAAAAAAAQ8BAf9SAAwAAAABAAEEBAAB/1wAB0CAiIiQ/2QAJQABQ3JlYXRlZCBieSBPcGVuSlBFRyB2ZXJzaW9uIDIuNS40/5AACgAAAAAAIAAB/5PP/DAUCWl1V1/P/EgUDASaSn//2Q=="
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "source": {
+      "bitsPerSample": 16
+     }
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        4,
+        4,
+        4,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "round(v x 255 / 65535): 32768 -> 128, 1000 -> 4"
+  },
+  {
+   "id": "e-webp",
+   "kind": "edge",
+   "title": "WebP output",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.jp2",
+      "base64": "AAAADGpQICANCocKAAAAFGZ0eXBqcDIgAAAAAGpwMiAAAAAtanAyaAAAABZpaGRyAAAACgAAAA4AAwcHAAAAAAAPY29scgEAAAAAABAAAAGUanAyY/9P/1EALwAAAAAADgAAAAoAAAAAAAAAAAAAAA4AAAAKAAAAAAAAAAAAAwcBAQcBAQcBAf9SAAwAAAABAAMEBAAB/1wADUBASEhQSEhQSEhQ/2QAJQABQ3JlYXRlZCBieSBPcGVuSlBFRyB2ZXJzaW9uIDIuNS40/5AACgAAAAABEwAB/5PfgDAA4PA3ao/fgCgI/2UDPN+AMAnK9qlhn8/AFj7QOH2gYAFILXl/Asz3BTDJz8AWD5wUB8gIDFlAXzEMIQOfz8AaPtA4PqAwC5aRBCh/B9KfB+S/z8AqPtCIfaDAFNBvOwhT7az/fwwRnGSNDnUfEJx67Eavx9oRB84aA+QIEDATfwQ1/38TrjW7fM8Qm2Gnx9oPH2hMH1AoE28FkaPX3wsr1Ohp4uQqHw/XrTmfz8AmfgFw+0FAJCoDxxrV2L8pKMJGzwd/Lo9+TQsjoWz/f8faDwfOFgPkBiIZK2liSn4orfi+MSOhW8faDR9oVB9QGCTX0WtQiQnGke2AJyFoo38i9Wv/2Q=="
+     }
+    },
+    "format": "webp"
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp",
+     "image": {
+      "width": 14,
+      "height": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "JP2 cut in half",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.jp2",
+      "base64": "AAAADGpQICANCocKAAAAFGZ0eXBqcDIgAAAAAGpwMiAAAAAtanAyaAAAABZpaGRyAAAACgAAAA4AAwcHAAAAAAAPY29scgEAAAAAABAAAAGUanAyY/9P/1EALwAAAAAADgAAAAoAAAAAAAAAAAAAAA4AAAAKAAAAAAAAAAAAAwcBAQcBAQcBAf9SAAwAAAABAAMEBAAB/1wADUBASEhQSEhQSEhQ/2QAJQABQ3JlYXRlZCBieSBPcGVuSlBFRyB2ZXJzaW9uIDIuNS40/5AACgAAAAABEwAB/5PfgDAA4PA3ao/fgCgI/2UDPN+AMAnK"
+     }
+    },
+    "format": "png"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-not-jp2",
+   "kind": "breaking",
+   "title": "a PNG",
+   "args": {
+    "input": {
+     "fixture": "png"
+    }
+   },
+   "expect": {
+    "error": "is not a JPEG 2000 image"
+   }
+  },
+  {
+   "id": "b-random-after-signature",
+   "kind": "breaking",
+   "title": "JP2 signature box followed by random bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.jp2",
+      "base64": "AAAADGpQICANCocK/+QiefO9BoNmqFLBu5ZR880Y7Aj2pOck0m+s0q6w2vKpcs0/oC/UT0hweN5FH19sJG3uRTNR5NPKOspBTEbBaCr60aQCLLKMYgLzFTIdDgc1MpfdLjzmwKScf9aawsOJSJlK0TpMaVQK1eJzqHbWyUUZuR8kLZ5NLgzaHwxwGHQLghb6gY5QIl21IGKlaTJnVSVk54SkFTTs/ZOAkvcmQ/MWEwUx5hfARZfgD03eyEd2/Ix/x3k1fE2m7x3XlxH7ADXFv3QqL/beI5QXZNWLuQqhC0vc142KuUfI7IlX4kYZ8tK5c30gKQJQlFIpCE34LlnOayESHYTY/P9KaF6pHUSPsmxNBp2foR2idF+01MbW0ONcysjtnLOM1cW6BdTqx2JkbT7CIgrVbfG3PqBRh+OlQd9SCZd1A3I6Xlsk9g8hPAl1OBUupHpnI8VMJUbaKgMAN4n7ypcn/e/ND7+VQl8hOlixeQLXXAXilHRSboJAanasKp3Jgnb4HvtylsbA8n/bDfI33iU85ImLgQ7T0Q=="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,261 @@
+{
+ "tool": "heic-to-png",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "HEIC made with macOS sips (heif-enc on this machine is broken: missing libx265); reference colours from sips decoding the same file. Could not make a multi-image or rotated (irot) HEIC here.",
+ "cases": [
+  {
+   "id": "n-png",
+   "kind": "normal",
+   "title": "landscape HEIC made by macOS sips to PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "h.heic",
+      "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "images": 1,
+     "files": [
+      {
+       "name": "h.png",
+       "width": 48,
+       "height": 32,
+       "primary": true,
+       "alpha": false
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 48,
+      "height": 32
+     },
+     "pixels": [
+      {
+       "x": 4,
+       "y": 16,
+       "rgba": [
+        220,
+        40,
+        41,
+        255
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 44,
+       "y": 16,
+       "rgba": [
+        40,
+        60,
+        218,
+        255
+       ],
+       "tolerance": 6
+      }
+     ]
+    }
+   },
+   "source": "sips -s format png of the same HEIC (Apple's decoder) gives these colours"
+  },
+  {
+   "id": "n-portrait",
+   "kind": "normal",
+   "title": "portrait HEIC",
+   "args": {
+    "input": {
+     "file": {
+      "name": "p.heic",
+      "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAIAAAADAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHAgxOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABBAAAAAW1kYXQAAAAAAAAAUQAAAD0oAa+jWSq0//uhv/7LOy7aUvKvv9KZD+BJplzj7rbPSkYwBz2//F48huE1/x1EmOJbJUOpnVFkTNVTHumH"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 32,
+      "height": 48
+     },
+     "pixels": [
+      {
+       "x": 16,
+       "y": 4,
+       "rgba": [
+        220,
+        40,
+        40,
+        255
+       ],
+       "tolerance": 10
+      },
+      {
+       "x": 16,
+       "y": 44,
+       "rgba": [
+        40,
+        60,
+        220,
+        255
+       ],
+       "tolerance": 10
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-jpeg",
+   "kind": "normal",
+   "title": "JPEG output",
+   "args": {
+    "input": {
+     "file": {
+      "name": "h.heic",
+      "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+     }
+    },
+    "format": "jpeg"
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "image": {
+      "width": 48,
+      "height": 32
+     },
+     "pixels": [
+      {
+       "x": 4,
+       "y": 16,
+       "rgba": [
+        220,
+        40,
+        41,
+        255
+       ],
+       "tolerance": 12
+      },
+      {
+       "x": 44,
+       "y": 16,
+       "rgba": [
+        40,
+        60,
+        218,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-all-single",
+   "kind": "edge",
+   "title": "which=all on a single-picture file gives one file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "h.heic",
+      "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+     }
+    },
+    "which": "all"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   }
+  },
+  {
+   "id": "e-webp",
+   "kind": "edge",
+   "title": "WebP output",
+   "args": {
+    "input": {
+     "file": {
+      "name": "h.heic",
+      "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+     }
+    },
+    "format": "webp"
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp",
+     "image": {
+      "width": 48,
+      "height": 32
+     }
+    }
+   }
+  },
+  {
+   "id": "e-fixture",
+   "kind": "edge",
+   "title": "the worked-example HEIC",
+   "args": {
+    "input": {
+     "fixture": "heic"
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 24,
+      "height": 16
+     }
+    }
+   }
+  },
+  {
+   "id": "b-jpeg",
+   "kind": "breaking",
+   "title": "a JPEG is not HEIC",
+   "args": {
+    "input": {
+     "fixture": "jpeg"
+    }
+   },
+   "expect": {
+    "error": "cannot be read as HEIC or HEIF"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "HEIC cut in half",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.heic",
+      "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgI"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-ftyp-only",
+   "kind": "breaking",
+   "title": "just an ftyp box",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.heic",
+      "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEI="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

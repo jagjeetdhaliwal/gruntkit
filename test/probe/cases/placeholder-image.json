@@ -1,0 +1,160 @@
+{
+ "tool": "placeholder-image",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-default-label",
+   "kind": "normal",
+   "title": "600 x 400 default label and font size",
+   "args": {
+    "width": 600,
+    "height": 400
+   },
+   "expect": {
+    "data": {
+     "width": 600,
+     "height": 400,
+     "label": "600 × 400",
+     "fontSize": 80
+    },
+    "contains": [
+     "width=\"600\" height=\"400\"",
+     "fill=\"#cccccc\"",
+     ">600 × 400</text>"
+    ]
+   },
+   "source": "a fifth of 400 = 80"
+  },
+  {
+   "id": "n-custom",
+   "kind": "normal",
+   "title": "custom label and colours",
+   "args": {
+    "width": 300,
+    "height": 100,
+    "input": "Logo",
+    "background": "rgb(0, 0, 0)",
+    "color": "#fff"
+   },
+   "expect": {
+    "data": {
+     "label": "Logo",
+     "fontSize": 20
+    },
+    "contains": [
+     ">Logo</text>"
+    ]
+   }
+  },
+  {
+   "id": "n-data-uri",
+   "kind": "normal",
+   "title": "data URI",
+   "args": {
+    "width": 10,
+    "height": 10,
+    "format": "data-uri"
+   },
+   "expect": {
+    "matches": "^data:image/svg\\+xml,%3Csvg"
+   }
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "label with < & \" is escaped",
+   "args": {
+    "width": 300,
+    "height": 100,
+    "input": "<b>&\""
+   },
+   "expect": {
+    "contains": [
+     "&lt;b&gt;&amp;"
+    ]
+   }
+  },
+  {
+   "id": "e-1x1",
+   "kind": "edge",
+   "title": "1 x 1",
+   "args": {
+    "width": 1,
+    "height": 1
+   },
+   "expect": {
+    "data": {
+     "width": 1,
+     "height": 1
+    }
+   }
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "10000 x 10000 with a one-letter label",
+   "args": {
+    "width": 10000,
+    "height": 10000,
+    "input": "x"
+   },
+   "expect": {
+    "data": {
+     "fontSize": 2000
+    }
+   },
+   "source": "a fifth of 10000"
+  },
+  {
+   "id": "e-long-label-narrower",
+   "kind": "edge",
+   "title": "a long label gets a smaller font than a short one",
+   "args": {
+    "width": 300,
+    "height": 300,
+    "input": "a very long label for a small box"
+   },
+   "expect": {
+    "matches": "font-size=\"([1-9]|[1-5][0-9])\""
+   },
+   "source": "a fifth of 300 = 60 would overflow; narrowed for long labels"
+  },
+  {
+   "id": "b-width-0",
+   "kind": "breaking",
+   "title": "width 0",
+   "args": {
+    "width": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-width-10001",
+   "kind": "breaking",
+   "title": "width 10001",
+   "args": {
+    "width": 10001
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "colour \"nope\"",
+   "args": {
+    "color": "nope"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-css-injection",
+   "kind": "breaking",
+   "title": "colour with a quote",
+   "args": {
+    "background": "#fff\" onload=\"alert(1)"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

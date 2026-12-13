@@ -1,0 +1,562 @@
+{
+ "tool": "dds-to-png",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "DDS files written by Pillow 12 (DXT1/3/5, BC5 with DX10 header, uncompressed) and ImageMagick 7 (mipmaps); expected pixels from Pillow decoding the same files.",
+ "cases": [
+  {
+   "id": "n-dxt1",
+   "kind": "normal",
+   "title": "DXT1 with three flat colours",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.dds",
+      "base64": "RERTIHwAAAAHEAgACAAAAAgAAAAsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAEAAAARFhUMSAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAA+AD4AAAAAAD4APgAAAAAHwAfAAAAAADgB+AHAAAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "width": 8,
+     "height": 8,
+     "source": {
+      "format": "DXT1 (BC1)",
+      "mipmaps": 1,
+      "cubemap": false
+     }
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 6,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 1,
+       "y": 6,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 6,
+       "y": 6,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   },
+   "source": "Pillow wrote and decodes the DXT1 file"
+  },
+  {
+   "id": "n-dxt5-alpha",
+   "kind": "normal",
+   "title": "DXT5 with a fully transparent block",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a5.dds",
+      "base64": "RERTIHwAAAAHEAgACAAAAAgAAAAsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAEAAAARFhUNSAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAD//////////wD4APgAAAAA//////////8A+AD4AAAAAAAAtm3btm3bHwAfAAAAAAD//////////+AH4AcAAAAA"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "source": {
+      "format": "DXT5 (BC3)"
+     }
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 6,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 1,
+       "y": 6,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 6,
+       "y": 6,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   },
+   "source": "Pillow decodes the same file"
+  },
+  {
+   "id": "n-dxt3-alpha",
+   "kind": "normal",
+   "title": "DXT3 (explicit 4-bit alpha)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a3.dds",
+      "base64": "RERTIHwAAAAHEAgACAAAAAgAAAAsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAEAAAARFhUMyAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAD//////////wD4APgAAAAA//////////8A+AD4AAAAAAAAAAAAAAAAHwAfAAAAAAD//////////+AH4AcAAAAA"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "source": {
+      "format": "DXT3 (BC2)"
+     }
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 6,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 1,
+       "y": 6,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 6,
+       "y": 6,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   },
+   "source": "Pillow decodes the same file"
+  },
+  {
+   "id": "n-uncompressed-rgba",
+   "kind": "normal",
+   "title": "uncompressed 32-bit RGBA keeps every pixel",
+   "args": {
+    "input": {
+     "file": {
+      "name": "u.dds",
+      "base64": "RERTIHwAAAAPEAAACAAAAAgAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAABBAAAAAAAAACAAAAAAAP8AAP8AAP8AAAAAAAD/ABAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD///8AAAD/AAAA/wAAAP8AAAAA/wD/AP8A/wD/AP8A/wD//wAAAP8AAAD/AAAA/wAAAAD/AP8A/wD/AP8A/wD/AP//AAAA/wAAAP8AAAD/AAAAAP8A/wD/AP8A/wD/AP8A//8AAAD/AAAA/wAAAP8AAAAA/wD/AP8A/wD/AP8A/wD/"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 6,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 6,
+       "y": 6,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Pillow wrote it from known pixels"
+  },
+  {
+   "id": "e-luminance",
+   "kind": "edge",
+   "title": "uncompressed 8-bit luminance",
+   "args": {
+    "input": {
+     "file": {
+      "name": "l.dds",
+      "base64": "RERTIHwAAAAPEAAABAAAAAQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAIAAAAAAAgAAAD/AAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAQID/AECA/wBAgP8AQID/"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 4,
+      "height": 4
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        64,
+        64,
+        64,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "grey levels written by Pillow"
+  },
+  {
+   "id": "e-bc5-unorm-dx10",
+   "kind": "edge",
+   "title": "BC5_UNORM (DXGI 83) in a DX10 header: red and green kept",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n.dds",
+      "base64": "RERTIHwAAAAHEAgACAAAAAgAAAAsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAEAAAARFgxMBgAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAABTAAAAAwAAAAAAAAAAAAAAAQAAAP//////////AAC2bdu2bdv//////////wAAtm3btm3bAAC2bdu2bdsAALZt27Zt2wAAtm3btm3b//////////8="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 8,
+      "height": 8
+     },
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        64,
+        255
+       ],
+       "tolerance": 64
+      },
+      {
+       "x": 6,
+       "y": 6,
+       "rgba": [
+        0,
+        255,
+        64,
+        255
+       ],
+       "tolerance": 64
+      }
+     ]
+    }
+   },
+   "source": "BC5 stores two channels; Pillow decodes red (255,0) and green (0,255) blocks; blue is not stored (Pillow gives 0, this tool 128), so blue gets a wide tolerance"
+  },
+  {
+   "id": "e-bc5-typeless-dx10",
+   "kind": "edge",
+   "title": "BC5_TYPELESS (DXGI 82), as Pillow 12 writes BC5: the same block data",
+   "args": {
+    "input": {
+     "file": {
+      "name": "n2.dds",
+      "base64": "RERTIHwAAAAHEAgACAAAAAgAAAAsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAEAAAARFgxMBgAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAABSAAAAAwAAAAAAAAAAAAAAAQAAAP//////////AAC2bdu2bdv//////////wAAtm3btm3bAAC2bdu2bdsAALZt27Zt2wAAtm3btm3b//////////8="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 8,
+      "height": 8
+     },
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 3
+      }
+     ]
+    }
+   },
+   "source": "DXGI_FORMAT_BC5_TYPELESS = 82 holds the same BC5 blocks as BC5_UNORM (83); Pillow reads this file"
+  },
+  {
+   "id": "e-mipmaps",
+   "kind": "edge",
+   "title": "DXT5 with 3 mip levels from ImageMagick: only the main 16 x 16 image is written",
+   "args": {
+    "input": {
+     "file": {
+      "name": "m.dds",
+      "base64": "RERTIHwAAAAHEAoAEAAAABAAAAAAAQAAAAAAAAQAAABJTUFHRU1BR0lDSwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAEAAAARFhUNQAAAAAAAAAAAAAAAAAAAAAAAAAACBBAAAAAAAAAAAAAAAAAAAAAAAAABf///////wD4APgAAAAAAAX///////8A+AD4AAAAAAAF////////APgA+AAAAAAABf///////wD4APgAAAAAAAX///////8fAB8AAAAAAAAF////////4AfgBwAAAAAABf///////x8AHwAAAAAAAAX////////gB+AHAAAAAAAF////////APgA+AAAAAAABf///////wD4APgAAAAAAAX///////8A+AD4AAAAAAAF////////APgA+AAAAAAABf///////x8AHwAAAAAAAAX////////gB+AHAAAAAAAF////////HwAfAAAAAAAABf///////+AH4AcAAAAAAAX///////8A+BsgAAD19QAF////////APjgJgAAX18ABf///////+DYHwAAAK2lAAX///////8j2OAHAAB6WgAF////////JNjUIQDdAN0ABT/wAwAAAIiR6mmgpaqq"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "width": 16,
+     "height": 16,
+     "source": {
+      "mipmaps": 4
+     }
+    },
+    "files": {
+     "count": 1,
+     "image": {
+      "width": 16,
+      "height": 16
+     }
+    }
+   },
+   "source": "magick -define dds:mipmaps=3 (3 below the base: header mipMapCount 4)"
+  },
+  {
+   "id": "e-rgb24",
+   "kind": "edge",
+   "title": "uncompressed 24-bit RGB",
+   "args": {
+    "input": {
+     "file": {
+      "name": "rgb.dds",
+      "base64": "RERTIHwAAAAPEAAACAAAAAgAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAABAAAAAAAAAABgAAAAAAP8AAP8AAP8AAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP//AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wA="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 6,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 6,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-size-bomb",
+   "kind": "breaking",
+   "title": "a DXT1 header claiming 60000 x 60000 with no data",
+   "args": {
+    "input": {
+     "file": {
+      "name": "big.dds",
+      "base64": "RERTIHwAAAAHEAgAYOoAAGDqAAAsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAEAAAARFhUMSAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAA="
+     }
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-unknown-fourcc",
+   "kind": "breaking",
+   "title": "unknown compression ZZZZ",
+   "args": {
+    "input": {
+     "file": {
+      "name": "z.dds",
+      "base64": "RERTIHwAAAAHEAgACAAAAAgAAAAsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAEAAAAWlpaWiAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAA+AD4AAAAAAD4APgAAAAAHwAfAAAAAADgB+AHAAAAAA=="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "DXT1 cut after the header",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.dds",
+      "base64": "RERTIHwAAAAHEAgACAAAAAgAAAAsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAEAAAARFhUMSAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAA+AD4AAAAAAD4APg="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-dds",
+   "kind": "breaking",
+   "title": "a PNG renamed .dds",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.dds",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAECAYAAACtBE5DAAAAJ0lEQVR4nGP8z8DwnwELYGT4jynBJSrHwMjA8B+rDpb//xkasUkAAPX7CL48dDXNAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

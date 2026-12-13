@@ -1,0 +1,364 @@
+{
+ "tool": "psd-to-png",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "PSDs written by ImageMagick 7 from known pixels (8 and 16 bit, grey, CMYK, PackBits); references from Pillow reading the same files.",
+ "cases": [
+  {
+   "id": "n-rgba-magick",
+   "kind": "normal",
+   "title": "RGBA PSD from ImageMagick: composite with alpha",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.psd",
+      "base64": "OEJQUwABAAAAAAAAAAQAAAAGAAAACAAIAAMAAAAAAAAAAAAAAJsAAACU//8AAAAAAAAAAAAAAAYAAAAIAAQAAAAAABQAAQAAABIAAgAAABL//wAAABM4QklNbm9ybf8AAQAAAAAMAAAAAAAAAAACTDEAAAJ4nPv/HwQYGP6j0bgAAKCrEe8AAnicY2AAgf//GYikAQE9C/UAAnicY2DADv6DASYNAPI9Ee8AAnic+/8fBBoa/hNJAwAT1indAAAAAAABAAYABgAGAAMAAwADAAYABgAGAAYABgAGAAMAAwADAAYABgAGAAYABgAGAAYABgAG+/8BAACA+/8BAACA+/8BAACA+QCA+QCA+QCA+wAB//+A+wAB//+A+wAB//+A+wAB//+A+wAB//+A+wAB//+A+QCA+QCA+QCA+/8BAACA+/8BAACA+/8BAACA+/8BgICA+/8BgICA+/8BgICA+/8BgICA+/8BgICA+/8BgICA"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "width": 8,
+     "height": 6,
+     "mode": "RGB",
+     "depth": 8
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 7,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        128
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "pixels written by Pillow, PSD by magick; Pillow reads the composite back the same"
+  },
+  {
+   "id": "n-16bit",
+   "kind": "normal",
+   "title": "16 bits per channel",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.psd",
+      "base64": "OEJQUwABAAAAAAAAAAQAAAAGAAAACAAQAAMAAAAAAAAAAAAAAJ0AAACW//8AAAAAAAAAAAAAAAYAAAAIAAQAAAAAABUAAQAAABMAAgAAABL//wAAABM4QklNbm9ybf8AAQAAAAAMAAAAAAAAAAACTDEAAAJ4nPv/HwEYgOA/AT6pAABwfCPdAAJ4nGNgQID/QMBAZT4A+JEX6QACeJxjYCAN/EcCxPABttMj3QACeJz7/x8BGoDgP5X5ACUcU7kAAAAAAAEABQAFAAUAAwADAAMABQAFAAUABQAFAAUAAwADAAMABQAFAAUABQAFAAUABQAFAAX1//0AgPX//QCA9f/9AIDxAIDxAIDxAID1AP3/gPUA/f+A9QD9/4D1AP3/gPUA/f+A9QD9/4DxAIDxAIDxAID1//0AgPX//QCA9f/9AID1//2AgPX//YCA9f/9gID1//2AgPX//YCA9f/9gIA="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "depth": 16
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 7,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        128
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "magick -depth 16; 255 x 257 -> 65535 -> 255"
+  },
+  {
+   "id": "n-greyscale",
+   "kind": "normal",
+   "title": "greyscale mode",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.psd",
+      "base64": "OEJQUwABAAAAAAAAAAEAAAAGAAAACAAIAAEAAAAAAAAAAAAAAFQAAABMAAEAAAAAAAAAAAAAAAYAAAAIAAEAAAAAABY4QklNbm9ybf8AAQAAAAAMAAAAAAAAAAACTDEAAAJ4nDMzA4Ft28zQaCEwwKQBVyMNmQAAAAAAAQAGAAYABgAGAAYABvs2Aba2gPs2Aba2gPs2Aba2gPsSAba2gPsSAba2gPsSAba2gA=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "mode": "greyscale"
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        54,
+        54,
+        54,
+        255
+       ],
+       "tolerance": 1
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        18,
+        18,
+        18,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "Pillow reads the same file"
+  },
+  {
+   "id": "n-layers-visible",
+   "kind": "normal",
+   "title": "fixture: visible layers written cropped, hidden one listed",
+   "args": {
+    "input": {
+     "fixture": "psd"
+    },
+    "layers": "all"
+   },
+   "expect": {
+    "files": {
+     "count": 4,
+     "type": "image/png"
+    },
+    "data": {
+     "layers": [
+      {
+       "name": "Hidden",
+       "hidden": true
+      },
+      {
+       "name": "Dot",
+       "left": 2,
+       "top": 1,
+       "width": 2,
+       "height": 2
+      },
+      {
+       "name": "Base"
+      }
+     ]
+    }
+   },
+   "source": "the fixture has three layers, one hidden; all = composite + 3"
+  },
+  {
+   "id": "e-cmyk",
+   "kind": "edge",
+   "title": "CMYK mode",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.psd",
+      "base64": "OEJQUwABAAAAAAAAAAQAAAAGAAAACAAIAAQAAAAAAAAAAAAAAJYAAACOAAEAAAAAAAAAAAAAAAYAAAAIAAQAAAAAABQAAQAAABIAAgAAABIAAwAAAA44QklNbm9ybf8AAQAAAAAMAAAAAAAAAAACTDEAAAJ4nPv/HwQYGP6j0bgAAKCrEe8AAnicY2AAgf//GYikAQE9C/UAAnicY2DADv6DASYNAPI9Ee8AAnic+/+fNAAAk9Qv0QAAAAAAAQAGAAYABgADAAMAAwAGAAYABgAGAAYABgADAAMAAwAGAAYABgADAAMAAwADAAMAA/v/AQAAgPv/AQAAgPv/AQAAgPkAgPkAgPkAgPsAAf//gPsAAf//gPsAAf//gPsAAf//gPsAAf//gPsAAf//gPkAgPkAgPkAgPv/AQAAgPv/AQAAgPv/AQAAgPn/gPn/gPn/gPn/gPn/gPn/gA=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 8,
+      "height": 6
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 8
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 8
+      }
+     ]
+    }
+   },
+   "source": "Pillow reads the same CMYK PSD (naive CMYK to RGB)"
+  },
+  {
+   "id": "e-rle-no-alpha",
+   "kind": "edge",
+   "title": "PackBits-compressed RGB",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.psd",
+      "base64": "OEJQUwABAAAAAAAAAAMAAAAGAAAACAAIAAMAAAAAAAAAAAAAAM4AAADGAAEAAAAAAAAAAAAAAAYAAAAIAAMAAAAAACkAAQAAADIAAgAAACk4QklNbm9ybf8AAQAAAAAMAAAAAAAAAAACTDEAAAEABgAGAAYAAwADAAP7/wEAAID7/wEAAID7/wEAAID5AID5AID5AIAAAQAGAAYABgAGAAYABvsAAf//gPsAAf//gPsAAf//gPsAAf//gPsAAf//gPsAAf//gAABAAMAAwADAAYABgAG+QCA+QCA+QCA+/8BAACA+/8BAACA+/8BAACAAAAAAAABAAYABgAGAAMAAwADAAYABgAGAAYABgAGAAMAAwADAAYABgAG+/8BAACA+/8BAACA+/8BAACA+QCA+QCA+QCA+wAB//+A+wAB//+A+wAB//+A+wAB//+A+wAB//+A+wAB//+A+QCA+QCA+QCA+/8BAACA+/8BAACA+/8BAACA"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-jpeg",
+   "kind": "edge",
+   "title": "JPEG output",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.psd",
+      "base64": "OEJQUwABAAAAAAAAAAQAAAAGAAAACAAIAAMAAAAAAAAAAAAAAJsAAACU//8AAAAAAAAAAAAAAAYAAAAIAAQAAAAAABQAAQAAABIAAgAAABL//wAAABM4QklNbm9ybf8AAQAAAAAMAAAAAAAAAAACTDEAAAJ4nPv/HwQYGP6j0bgAAKCrEe8AAnicY2AAgf//GYikAQE9C/UAAnicY2DADv6DASYNAPI9Ee8AAnic+/8fBBoa/hNJAwAT1indAAAAAAABAAYABgAGAAMAAwADAAYABgAGAAYABgAGAAMAAwADAAYABgAGAAYABgAGAAYABgAG+/8BAACA+/8BAACA+/8BAACA+QCA+QCA+QCA+wAB//+A+wAB//+A+wAB//+A+wAB//+A+wAB//+A+wAB//+A+QCA+QCA+QCA+/8BAACA+/8BAACA+/8BAACA+/8BgICA+/8BgICA+/8BgICA+/8BgICA+/8BgICA+/8BgICA"
+     }
+    },
+    "format": "jpeg"
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "image": {
+      "width": 8,
+      "height": 6
+     }
+    }
+   }
+  },
+  {
+   "id": "b-size-bomb",
+   "kind": "breaking",
+   "title": "header claims 30000 x 30000",
+   "args": {
+    "input": {
+     "file": {
+      "name": "big.psd",
+      "base64": "OEJQUwABAAAAAAAAAAQAAHUwAAB1MAAIAAMAAAAAAAAAAAAAAJsAAACU//8AAAAAAAAAAAAAAAYAAAAIAAQAAAAAABQAAQAAABIAAgAAABL//wAAABM4QklNbm9ybf8AAQAAAAAMAAAAAAAAAAACTDEAAAJ4nPv/HwQYGP6j0bgAAKCrEe8AAnicY2AAgf//GYikAQE9C/UAAnicY2DADv6DASYNAPI9Ee8AAnic+/8fBBoa/hNJAwAT1indAAAAAAABAAYABgAGAAMAAwADAAYABgAGAAYABgAGAAMAAwADAAYABgAGAAYABgAGAAYABgAG+/8BAACA+/8BAACA+/8BAACA+QCA+QCA+QCA+wAB//+A+wAB//+A+wAB//+A+wAB//+A+wAB//+A+wAB//+A+QCA+QCA+QCA+/8BAACA+/8BAACA+/8BAACA+/8BgICA+/8BgICA+/8BgICA+/8BgICA+/8BgICA+/8BgICA"
+     }
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-bad-version",
+   "kind": "breaking",
+   "title": "version 7",
+   "args": {
+    "input": {
+     "file": {
+      "name": "v.psd",
+      "base64": "OEJQUwAHAAAAAAAAAAQAAAAGAAAACAAIAAMAAAAAAAAAAAAAAJsAAACU//8AAAAAAAAAAAAAAAYAAAAIAAQAAAAAABQAAQAAABIAAgAAABL//wAAABM4QklNbm9ybf8AAQAAAAAMAAAAAAAAAAACTDEAAAJ4nPv/HwQYGP6j0bgAAKCrEe8AAnicY2AAgf//GYikAQE9C/UAAnicY2DADv6DASYNAPI9Ee8AAnic+/8fBBoa/hNJAwAT1indAAAAAAABAAYABgAGAAMAAwADAAYABgAGAAYABgAGAAMAAwADAAYABgAGAAYABgAGAAYABgAG+/8BAACA+/8BAACA+/8BAACA+QCA+QCA+QCA+wAB//+A+wAB//+A+wAB//+A+wAB//+A+wAB//+A+wAB//+A+QCA+QCA+QCA+/8BAACA+/8BAACA+/8BAACA+/8BgICA+/8BgICA+/8BgICA+/8BgICA+/8BgICA+/8BgICA"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "cut after the header",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.psd",
+      "base64": "OEJQUwABAAAAAAAAAAQAAAAGAAAACAAIAAMAAAAAAAAAAAAAAJsAAACU//8AAAAAAAAAAAAAAAYAAAAI"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-png",
+   "kind": "breaking",
+   "title": "a PNG",
+   "args": {
+    "input": {
+     "fixture": "png"
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,355 @@
+{
+ "tool": "jxl-to-jpg",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "JXL files made with libjxl cjxl 0.11 (-d 0 lossless, -d 2 lossy, animated from GIF); expected pixels by construction, also decoded with djxl.",
+ "cases": [
+  {
+   "id": "n-lossless-png",
+   "kind": "normal",
+   "title": "lossless JXL (cjxl -d 0) to PNG: exact pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.jxl",
+      "base64": "/wpIABqASAgEAQCgAEsYk46DgwCoTTFGxugLBAGw+v9pQH97+UY1RTWlMZMuqWQEgB4Gph0="
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "width": 14,
+     "height": 10
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        200,
+        30,
+        30,
+        255
+       ]
+      },
+      {
+       "x": 12,
+       "y": 1,
+       "rgba": [
+        30,
+        200,
+        30,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 8,
+       "rgba": [
+        30,
+        30,
+        200,
+        255
+       ]
+      },
+      {
+       "x": 12,
+       "y": 8,
+       "rgba": [
+        250,
+        250,
+        5,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "djxl decodes the same file to the same PNG"
+  },
+  {
+   "id": "n-alpha",
+   "kind": "normal",
+   "title": "alpha kept in PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.jxl",
+      "base64": "/woYELASCBAQAFwASxiLFcIJqhe/YhcQASASPZEJ748DAAA="
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        10,
+        20,
+        30,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "source": "cjxl -d 0 of an RGBA PNG"
+  },
+  {
+   "id": "n-jpeg",
+   "kind": "normal",
+   "title": "default JPEG output",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.jxl",
+      "base64": "/wpIABqASAgEAQCgAEsYk46DgwCoTTFGxugLBAGw+v9pQH97+UY1RTWlMZMuqWQEgB4Gph0="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "image": {
+      "width": 14,
+      "height": 10
+     },
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        200,
+        30,
+        30,
+        255
+       ],
+       "tolerance": 12
+      },
+      {
+       "x": 12,
+       "y": 1,
+       "rgba": [
+        30,
+        200,
+        30,
+        255
+       ],
+       "tolerance": 12
+      },
+      {
+       "x": 1,
+       "y": 8,
+       "rgba": [
+        30,
+        30,
+        200,
+        255
+       ],
+       "tolerance": 12
+      },
+      {
+       "x": 12,
+       "y": 8,
+       "rgba": [
+        250,
+        250,
+        5,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-lossy",
+   "kind": "edge",
+   "title": "lossy JXL (-d 2): close colours",
+   "args": {
+    "input": {
+     "file": {
+      "name": "l.jxl",
+      "base64": "/wpIABoMACVIANQC008SAIAKlVHGDV7O9Xz5ocNi2sZ1hrbatrCEsdleGCQkHIE7HHj15vMIa/7DZIK/msQ96KeZWh/G4bA4odUaqJACia0k5ilTOsYqppjMS93/lQAzZdXVWKTzbP6iw0lx6lLmtdubw4o02aXwcTiVFTjWAFeX0wu+IxVvoGBgOOHSXIqMRZBcO88r++C7FzLsNMf+4ub5cna7VuHFUScTD9hSqVO+oeyvWSlqtBM3mf3gzOA7AQ=="
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        199,
+        30,
+        35,
+        255
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 12,
+       "y": 1,
+       "rgba": [
+        44,
+        200,
+        30,
+        255
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 1,
+       "y": 8,
+       "rgba": [
+        31,
+        30,
+        199,
+        255
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 12,
+       "y": 8,
+       "rgba": [
+        249,
+        249,
+        29,
+        255
+       ],
+       "tolerance": 6
+      }
+     ]
+    }
+   },
+   "source": "djxl (libjxl 0.11) decodes the same file to these colours"
+  },
+  {
+   "id": "e-animated",
+   "kind": "edge",
+   "title": "animated JXL: the first frame",
+   "args": {
+    "input": {
+     "file": {
+      "name": "an.jxl",
+      "base64": "/woYQEEA1gQIEKACAABgAEsYixXCSUEeQAQAAAAAAOgPAADoDwAAAAgQoEIAAGAASxiLFcJJQR5ABAAA6A8AAAAAAOgPAAAA"
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 6,
+      "height": 4
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "cjxl of a 2-frame GIF"
+  },
+  {
+   "id": "e-alpha-to-jpeg",
+   "kind": "edge",
+   "title": "transparency becomes white in JPEG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.jxl",
+      "base64": "/woYELASCBAQAFwASxiLFcIJqhe/YhcQASASPZEJ748DAAA="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 6
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-not-jxl",
+   "kind": "breaking",
+   "title": "a PNG",
+   "args": {
+    "input": {
+     "fixture": "png"
+    }
+   },
+   "expect": {
+    "error": "does not start with a JPEG XL signature"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "JXL codestream cut short",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.jxl",
+      "base64": "/wpIABqASAgEAQCgAEsYk46DgwCoTTFGxug="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-signature-then-garbage",
+   "kind": "breaking",
+   "title": "JXL signature followed by random bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.jxl",
+      "base64": "/wrBWGvWSAP5QmRx+xtj6mlMHrHvaR8ZcdD9b4Zznc2HF9XkulUlMKCZaSwt0FPxgroR+yv+5EgaMJ+eVuHgFh4ObeTnjnpkZEbLyYszsodNqLmOQk55pPCPgtWZQgF7aiYWLcq/OeTAbtQTwK1YEVerTYr78cidO2x9p0A4b18Yohj0WO/w4an3Xi8u3hBW3a4u6FJhaoZBZKQZLwrPyO8vQKA+VdDgkFjKcmmUOjjVgukERbHDTCbkvtSE4Mhbi8as5QL6PA5yUbwaTeiAepns7wxKOd2MjXj4Y8SR8i2asb/XSbMr8HEbpVcZetxdwxpnCjT12zSwM5i493I3S2vi5DSyhbofCK4pGtB/PI1n2WUeDZh8xvmkROQvdJ4pE2haMfaX8Xc+hEl86cg="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

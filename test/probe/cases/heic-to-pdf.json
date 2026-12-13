@@ -1,0 +1,239 @@
+{
+ "tool": "heic-to-pdf",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Page sizes from ISO 216 and ANSI Letter in points; HEIC inputs made with macOS sips.",
+ "cases": [
+  {
+   "id": "n-a4-landscape",
+   "kind": "normal",
+   "title": "a landscape photo on A4 auto-turns the page",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "h.heic",
+       "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1
+    },
+    "data": {
+     "pages": 1,
+     "images": [
+      {
+       "widthPx": 48,
+       "heightPx": 32,
+       "pageWidth": 841.89,
+       "pageHeight": 595.28
+      }
+     ]
+    }
+   },
+   "source": "ISO 216 A4 = 210 x 297 mm = 595.28 x 841.89 pt"
+  },
+  {
+   "id": "n-fit",
+   "kind": "normal",
+   "title": "fit: page = photo at 72 px/in plus margins",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "h.heic",
+       "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+      }
+     }
+    ],
+    "pageSize": "fit",
+    "margin": 10
+   },
+   "expect": {
+    "data": {
+     "images": [
+      {
+       "pageWidth": 68,
+       "pageHeight": 52
+      }
+     ]
+    }
+   },
+   "source": "48 + 2 x 10, 32 + 2 x 10"
+  },
+  {
+   "id": "n-two-photos-letter",
+   "kind": "normal",
+   "title": "two photos on Letter, one landscape and one portrait",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "h.heic",
+       "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+      }
+     },
+     {
+      "file": {
+       "name": "p.heic",
+       "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAIAAAADAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHAgxOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABBAAAAAW1kYXQAAAAAAAAAUQAAAD0oAa+jWSq0//uhv/7LOy7aUvKvv9KZD+BJplzj7rbPSkYwBz2//F48huE1/x1EmOJbJUOpnVFkTNVTHumH"
+      }
+     }
+    ],
+    "pageSize": "letter"
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 2
+    },
+    "data": {
+     "pages": 2,
+     "images": [
+      {
+       "pageWidth": 792,
+       "pageHeight": 612
+      },
+      {
+       "pageWidth": 612,
+       "pageHeight": 792
+      }
+     ]
+    }
+   },
+   "source": "US Letter 8.5 x 11 in = 612 x 792 pt"
+  },
+  {
+   "id": "e-forced-portrait",
+   "kind": "edge",
+   "title": "orientation portrait keeps A4 upright for a landscape photo",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "h.heic",
+       "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+      }
+     }
+    ],
+    "orientation": "portrait"
+   },
+   "expect": {
+    "data": {
+     "images": [
+      {
+       "pageWidth": 595.28,
+       "pageHeight": 841.89
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-a5-zero-margin",
+   "kind": "edge",
+   "title": "A5 with no margin",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "p.heic",
+       "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAIAAAADAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHAgxOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABBAAAAAW1kYXQAAAAAAAAAUQAAAD0oAa+jWSq0//uhv/7LOy7aUvKvv9KZD+BJplzj7rbPSkYwBz2//F48huE1/x1EmOJbJUOpnVFkTNVTHumH"
+      }
+     }
+    ],
+    "pageSize": "a5",
+    "margin": 0
+   },
+   "expect": {
+    "data": {
+     "images": [
+      {
+       "pageWidth": 419.53,
+       "pageHeight": 595.28
+      }
+     ]
+    }
+   },
+   "source": "A5 = 148 x 210 mm = 419.53 x 595.28 pt"
+  },
+  {
+   "id": "e-quality-1",
+   "kind": "edge",
+   "title": "JPEG quality 1 still gives a PDF",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "h.heic",
+       "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+      }
+     }
+    ],
+    "quality": 1
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 1
+    }
+   }
+  },
+  {
+   "id": "b-png-input",
+   "kind": "breaking",
+   "title": "a PNG among the inputs",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "h.heic",
+       "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+      }
+     },
+     {
+      "fixture": "png"
+     }
+    ]
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-margin",
+   "kind": "breaking",
+   "title": "margin -5",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "h.heic",
+       "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+      }
+     }
+    ],
+    "margin": -5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-margin",
+   "kind": "breaking",
+   "title": "margin bigger than the page",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "h.heic",
+       "base64": "AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABhm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAOZpcHJwAAAAxWlwY28AAAATY29scm5jbHgAAgACAAaAAAAADGNsbGkAywBAAAAAFGlzcGUAAAAAAAAAMAAAACAAAAAJaXJvdAAAAAAQcGl4aQAAAAADCAgIAAAAcWh2Y0MBA3AAAACwAAAAAAAe8AD8/fj4AAALA6AAAQAXQAEMAf//A3AAAAMAsAAAAwAAAwAecCShAAEAI0IBAQNwAAADALAAAAMAAAMAHqAUIEHBzCOIe5FlU3AgIGAIogABAAlEAcBhcshEU2QAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAboAAABLAAAAAW1kYXQAAAAAAAAAWwAAAEcoAa+jXSq0//uhv/7LOy7Z4X5sBf5j5GzKXzm///eurzQ12MqekAgY58S8T/bVHRtlf5WdPwYU2v/xeTCYdQfz9zSB2vKwMA=="
+      }
+     }
+    ],
+    "margin": 400
+   },
+   "outcome": "refused"
+  }
+ ]
+}

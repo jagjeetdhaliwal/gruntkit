@@ -1,0 +1,522 @@
+{
+ "tool": "tga-to-png",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Every input built by hand from the TGA 2.0 specification; the 32-bit ones also decoded with Pillow to the same pixels.",
+ "cases": [
+  {
+   "id": "n-raw-bottom-left",
+   "kind": "normal",
+   "title": "uncompressed 32-bit, bottom-left origin (the default)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.tga",
+      "base64": "AAACAAAAAAAAAAAABgAEACAI////gP///4D///+A////gP///4D///+A/wAA//8AAP//AAD//wAA//8AAP//AAD/AP8A/wD/AP8A/wD/AP8A/wD/AP8eFAr/AAD//wAA//8AAP//AAD//wAA//8AAP//"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "width": 6,
+     "height": 4,
+     "source": {
+      "type": "true colour",
+      "rle": false,
+      "bitsPerPixel": 32,
+      "origin": "bottom-left"
+     }
+    },
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 6,
+      "height": 4
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        10,
+        20,
+        30,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        128
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   },
+   "source": "TGA 2.0 spec: rows stored bottom first; Pillow decodes the same file to the same pixels"
+  },
+  {
+   "id": "n-top-right",
+   "kind": "normal",
+   "title": "origin top-right (descriptor bits 4 and 5): rows top first, pixels right to left",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tr.tga",
+      "base64": "AAACAAAAAAAAAAAABgAEACA4AAD//wAA//8AAP//AAD//wAA//8AAP//HhQK/wD/AP8A/wD/AP8A/wD/AP8A/wD//wAA//8AAP//AAD//wAA//8AAP//AAD/////gP///4D///+A////gP///4D///+A"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "source": {
+      "origin": "top-right"
+     }
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        10,
+        20,
+        30,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        128
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   },
+   "source": "TGA spec image descriptor bits 4-5"
+  },
+  {
+   "id": "n-24bit-image-id",
+   "kind": "normal",
+   "title": "24-bit with a 5-byte image ID field to skip",
+   "args": {
+    "input": {
+     "file": {
+      "name": "id.tga",
+      "base64": "BQACAAAAAAAAAAAABgAEABggaGVsbG8AAP8AAP8AAP8AAP8AAP8AAP8A/wAA/wAA/wAA/wAA/wAeFAr/AAD/AAD/AAD/AAD/AAD/AAD///////////////////////8="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 6,
+      "height": 4
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rgba": [
+        10,
+        20,
+        30,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "TGA spec: ID field length in byte 0"
+  },
+  {
+   "id": "n-grey-rle",
+   "kind": "normal",
+   "title": "greyscale, run-length encoded (type 11)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.tga",
+      "base64": "AAALAAAAAAAAAAAABgADAAgggwABgP+DAAGA/4MAAYD/"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "source": {
+      "rle": true
+     }
+    },
+    "files": {
+     "image": {
+      "width": 6,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "packets built by hand: a run of four 0s, then literals 128, 255"
+  },
+  {
+   "id": "e-colour-mapped-first-entry",
+   "kind": "edge",
+   "title": "colour-mapped with the palette starting at index 2",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cm.tga",
+      "base64": "AAEBAgADABgAAAAAAwACAAggAAD/AIAA/wAAAgMEBAMC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 3,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        128,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "TGA spec: colour map first entry index; pixel value 2 is the first stored entry"
+  },
+  {
+   "id": "e-16bit-attribute",
+   "kind": "edge",
+   "title": "16-bit A1R5G5B5 with alpha bits",
+   "args": {
+    "input": {
+     "file": {
+      "name": "16.tga",
+      "base64": "AAACAAAAAAAAAAAAAgABABAhAPzgAw=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 2,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 8
+      }
+     ]
+    }
+   },
+   "source": "5-bit 31 expands to 255; the second pixel has its attribute bit clear (alpha 0 or opaque depending on the alpha-bits field, which is 1 here)"
+  },
+  {
+   "id": "e-webp-output",
+   "kind": "edge",
+   "title": "WebP output",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.tga",
+      "base64": "AAACAAAAAAAAAAAABgAEACAI////gP///4D///+A////gP///4D///+A/wAA//8AAP//AAD//wAA//8AAP//AAD/AP8A/wD/AP8A/wD/AP8A/wD/AP8eFAr/AAD//wAA//8AAP//AAD//wAA//8AAP//"
+     }
+    },
+    "format": "webp"
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp",
+     "image": {
+      "width": 6,
+      "height": 4
+     }
+    }
+   }
+  },
+  {
+   "id": "b-not-tga",
+   "kind": "breaking",
+   "title": "a text file",
+   "args": {
+    "input": {
+     "fixture": "txt"
+    }
+   },
+   "expect": {
+    "error": "cannot be read"
+   }
+  },
+  {
+   "id": "b-header-bomb",
+   "kind": "breaking",
+   "title": "header claims 65535 x 65535 (4.3 G pixels) with 64 bytes of data",
+   "args": {
+    "input": {
+     "file": {
+      "name": "big.tga",
+      "base64": "AAACAAAAAAAAAAAA/////yAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+     }
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-rle-overrun",
+   "kind": "breaking",
+   "title": "an RLE packet runs past the end of the file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "o.tga",
+      "base64": "AAAKAAAAAAAAAAAABgAEACAI/wECAwQ="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "raw TGA cut in half",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.tga",
+      "base64": "AAACAAAAAAAAAAAABgAEACAI////gP///4D///+A////gP///4D//w=="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,184 @@
+{
+ "tool": "letter-avatar",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Auto colours recomputed in Python with FNV-1a over the lower-cased UTF-8 name.",
+ "cases": [
+  {
+   "id": "n-two",
+   "kind": "normal",
+   "title": "Ada Lovelace -> AL",
+   "args": {
+    "name": "Ada Lovelace"
+   },
+   "expect": {
+    "data": {
+     "initials": "AL",
+     "background": "#a16207"
+    },
+    "files": {
+     "count": 1,
+     "type": "image/svg+xml",
+     "contains": [
+      ">AL</text>",
+      "width=\"256\""
+     ]
+    }
+   },
+   "source": "FNV-1a 32-bit of the lower-cased name mod 12 picks the colour (computed in Python)"
+  },
+  {
+   "id": "n-same-colour-any-case",
+   "kind": "normal",
+   "title": "the same name in another case gets the same colour",
+   "args": {
+    "name": "ADA LOVELACE"
+   },
+   "expect": {
+    "data": {
+     "background": "#a16207"
+    }
+   }
+  },
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "Jean-Luc Picard with 3 letters -> JLP",
+   "args": {
+    "name": "Jean-Luc Picard",
+    "letters": 3
+   },
+   "expect": {
+    "data": {
+     "initials": "JLP"
+    }
+   }
+  },
+  {
+   "id": "n-two-of-three",
+   "kind": "normal",
+   "title": "Jean-Luc Picard with 2 letters: first and last -> JP",
+   "args": {
+    "name": "Jean-Luc Picard"
+   },
+   "expect": {
+    "data": {
+     "initials": "JP"
+    }
+   }
+  },
+  {
+   "id": "e-accented",
+   "kind": "edge",
+   "title": "élise durand -> ÉD",
+   "args": {
+    "name": "élise durand"
+   },
+   "expect": {
+    "data": {
+     "initials": "ÉD"
+    }
+   }
+  },
+  {
+   "id": "e-cjk",
+   "kind": "edge",
+   "title": "CJK names",
+   "args": {
+    "name": "李 小龙"
+   },
+   "expect": {
+    "data": {
+     "initials": "李小"
+    }
+   }
+  },
+  {
+   "id": "e-one-letter",
+   "kind": "edge",
+   "title": "letters 1 shows the first name's initial",
+   "args": {
+    "name": "Grace Hopper",
+    "letters": 1
+   },
+   "expect": {
+    "data": {
+     "initials": "G"
+    }
+   },
+   "source": "description: initials are \"first name, last name, and a middle one with 3\", so one initial is the first name's"
+  },
+  {
+   "id": "e-xml-escape",
+   "kind": "edge",
+   "title": "a name with < and & is escaped in the SVG",
+   "args": {
+    "name": "Tom & <Jerry>"
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "aria-label=\"Tom &amp; &lt;Jerry&gt;\""
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-square-custom",
+   "kind": "edge",
+   "title": "square, custom colours",
+   "args": {
+    "name": "X",
+    "shape": "square",
+    "background": "#000",
+    "color": "#fff"
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "<rect width=\"100\" height=\"100\" fill=\"#000\"/>"
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-no-letters",
+   "kind": "breaking",
+   "title": "a name with no letters",
+   "args": {
+    "name": "--- !!!"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-letters-4",
+   "kind": "breaking",
+   "title": "letters 4",
+   "args": {
+    "name": "A B C D",
+    "letters": 4
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "colour \"white\" (hex only)",
+   "args": {
+    "name": "A",
+    "color": "white"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-size-15",
+   "kind": "breaking",
+   "title": "size 15",
+   "args": {
+    "name": "A",
+    "size": 15
+   },
+   "outcome": "refused"
+  }
+ ]
+}

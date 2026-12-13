@@ -1,0 +1,459 @@
+{
+ "tool": "netpbm-to-png",
+ "testedBy": "images make/formats/privacy tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Inputs written by hand from the Netpbm man pages (pbm, pgm, ppm, pam); scaling round(v x 255 / maxval) as the description says.",
+ "cases": [
+  {
+   "id": "n-p1-plain-pbm",
+   "kind": "normal",
+   "title": "plain PBM: 1 is black, with a comment and wrapped rows",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.pbm",
+      "base64": "UDEKIyBwbGFpbiBiaXRtYXAKNCAyCjEgMCAxIDAKMCAxCjAgMQo="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "source": {
+      "format": "PBM (plain)",
+      "maxval": 1
+     }
+    },
+    "files": {
+     "image": {
+      "width": 4,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Netpbm pbm(5): 1 = black"
+  },
+  {
+   "id": "n-p4-raw-padding",
+   "kind": "normal",
+   "title": "raw PBM 9 wide: each row padded to 2 bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "b.pbm",
+      "base64": "UDQKOSAyCoCAfwA="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 9,
+      "height": 2
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 8,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "pbm(5): rows padded to whole bytes"
+  },
+  {
+   "id": "n-p2-maxval-15",
+   "kind": "normal",
+   "title": "plain PGM with maxval 15",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.pgm",
+      "base64": "UDIKMyAxCjE1CjAgNyAxNQo="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "source": {
+      "maxval": 15
+     }
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        119,
+        119,
+        119,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "round(7 x 255 / 15) = 119"
+  },
+  {
+   "id": "n-p3-comments",
+   "kind": "normal",
+   "title": "plain PPM with comments after values",
+   "args": {
+    "input": {
+     "file": {
+      "name": "d.ppm",
+      "base64": "UDMKIyBjb21tZW50IGxpbmUKMiAxICMgdHJhaWxpbmcgY29tbWVudAoyNTUKMjU1IDAgMCAgIDAgMCAyNTUK"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 2,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "ppm(5)"
+  },
+  {
+   "id": "n-p6-pillow",
+   "kind": "normal",
+   "title": "raw PPM written by Pillow",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.ppm",
+      "base64": "UDYKMTYgMTIKMjU1Cv8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA////AP//AP//AP//AP//AP//AP//AP//AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA////AP//AP//AP//AP//AP//AP//AP//AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA////AP//AP//AP//AP//AP//AP//AP//AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA////AP//AP//AP//AP//AP//AP//AP//AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA////AP//AP//AP//AP//AP//AP//AP//AAAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA////AP//AP//AP//AP//AP//AP//AP//AA=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 16,
+      "height": 12
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 15,
+       "y": 11,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Pillow PPM writer"
+  },
+  {
+   "id": "e-p5-16bit",
+   "kind": "edge",
+   "title": "16-bit PGM with maxval 1000",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.pgm",
+      "base64": "UDUKMiAxCjEwMDAKA+gBTQ=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        85,
+        85,
+        85,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "round(333 x 255 / 1000) = 85 (84.915)"
+  },
+  {
+   "id": "e-pam-rgba",
+   "kind": "edge",
+   "title": "PAM RGB_ALPHA",
+   "args": {
+    "input": {
+     "file": {
+      "name": "f.pam",
+      "base64": "UDcKV0lEVEggMgpIRUlHSFQgMQpERVBUSCA0Ck1BWFZBTCAyNTUKVFVQTFRZUEUgUkdCX0FMUEhBCkVOREhEUgr/AACAAP8A/w=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "source": {
+      "format": "PAM"
+     }
+    },
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        128
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "pam(5)"
+  },
+  {
+   "id": "e-pam-grey-alpha-16",
+   "kind": "edge",
+   "title": "PAM GRAYSCALE_ALPHA at 16 bits",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.pam",
+      "base64": "UDcKV0lEVEggMQpIRUlHSFQgMQpERVBUSCAyCk1BWFZBTCA2NTUzNQpUVVBMVFlQRSBHUkFZU0NBTEVfQUxQSEEKRU5ESERSCoAA//8="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ],
+       "tolerance": 1
+      }
+     ]
+    }
+   },
+   "source": "round(32768 x 255 / 65535) = 128"
+  },
+  {
+   "id": "b-maxval-zero",
+   "kind": "breaking",
+   "title": "maxval 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "z.pgm",
+      "base64": "UDIKMSAxCjAKMAo="
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-dimensions",
+   "kind": "breaking",
+   "title": "100000 x 100000 PBM header with no data",
+   "args": {
+    "input": {
+     "file": {
+      "name": "h.pbm",
+      "base64": "UDQKMTAwMDAwIDEwMDAwMAoAAAAAAAAAAAAA"
+     }
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-short-data",
+   "kind": "breaking",
+   "title": "P6 with fewer bytes than the header promises",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.ppm",
+      "base64": "UDYKNCA0CjI1NQoBAQEBAQEBAQEB"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-value-over-maxval",
+   "kind": "breaking",
+   "title": "plain PGM sample 20 with maxval 15",
+   "args": {
+    "input": {
+     "file": {
+      "name": "o.pgm",
+      "base64": "UDIKMSAxCjE1CjIwCg=="
+     }
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}
