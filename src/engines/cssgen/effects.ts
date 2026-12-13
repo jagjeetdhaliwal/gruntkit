@@ -338,6 +338,33 @@ export const gradientText: Engine = {
 
 // ------------------------------------------------------------------ filters
 
+/**
+ * cos and sin of an angle in degrees, from + - * / only. Browsers' Math.sin and Math.cos differ in the last bit from
+ * Node's (and from each other), and the seeded tint search amplifies one bit into a different filter; plain arithmetic
+ * is the same everywhere, so a seed gives the same filter in every browser and on the command line.
+ */
+function cosSinDegrees(degrees: number): [number, number] {
+  let d = degrees % 360;
+  if (d < 0) d += 360;
+  // Fold into a quarter turn, then [0, 45] degrees, where the series below converge fast.
+  const quadrant = Math.floor(d / 90);
+  let rest = d - quadrant * 90;
+  const swap = rest > 45;
+  if (swap) rest = 90 - rest;
+  const x = (rest * 3.141592653589793) / 180;
+  const x2 = x * x;
+  let c = 1, s = x, termC = 1, termS = x;
+  for (let n = 1; n <= 12; n++) {
+    termC = (-termC * x2) / ((2 * n - 1) * (2 * n));
+    termS = (-termS * x2) / ((2 * n) * (2 * n + 1));
+    c += termC;
+    s += termS;
+  }
+  let [cos, sin] = swap ? [s, c] : [c, s];
+  for (let q = 0; q < quadrant; q++) [cos, sin] = [-sin, cos];
+  return [cos, sin];
+}
+
 /** Apply a CSS filter chain (Filter Effects spec matrices) to an RGB colour in 0-255. */
 function applyFilters(rgb: [number, number, number], f: { invert: number; sepia: number; saturate: number; hueRotate: number; brightness: number; contrast: number }): [number, number, number] {
   let [r, g, b] = rgb;
@@ -349,8 +376,7 @@ function applyFilters(rgb: [number, number, number], f: { invert: number; sepia:
   matrix([0.393 + 0.607 * (1 - s), 0.769 - 0.769 * (1 - s), 0.189 - 0.189 * (1 - s), 0.349 - 0.349 * (1 - s), 0.686 + 0.314 * (1 - s), 0.168 - 0.168 * (1 - s), 0.272 - 0.272 * (1 - s), 0.534 - 0.534 * (1 - s), 0.131 + 0.869 * (1 - s)]);
   const sat = f.saturate / 100;
   matrix([0.213 + 0.787 * sat, 0.715 - 0.715 * sat, 0.072 - 0.072 * sat, 0.213 - 0.213 * sat, 0.715 + 0.285 * sat, 0.072 - 0.072 * sat, 0.213 - 0.213 * sat, 0.715 - 0.715 * sat, 0.072 + 0.928 * sat]);
-  const a = (f.hueRotate * Math.PI) / 180;
-  const [cos, sin] = [Math.cos(a), Math.sin(a)];
+  const [cos, sin] = cosSinDegrees(f.hueRotate);
   matrix([0.213 + cos * 0.787 - sin * 0.213, 0.715 - cos * 0.715 - sin * 0.715, 0.072 - cos * 0.072 + sin * 0.928, 0.213 - cos * 0.213 + sin * 0.143, 0.715 + cos * 0.285 + sin * 0.14, 0.072 - cos * 0.072 - sin * 0.283, 0.213 - cos * 0.213 - sin * 0.787, 0.715 - cos * 0.715 + sin * 0.715, 0.072 + cos * 0.928 + sin * 0.072]);
   linear(f.brightness / 100, 0);
   linear(f.contrast / 100, -(0.5 * f.contrast / 100) + 0.5);

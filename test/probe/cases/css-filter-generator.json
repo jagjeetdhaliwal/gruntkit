@@ -2,7 +2,7 @@
  "tool": "css-filter-generator",
  "testedBy": "code tester (agent), part 2",
  "updated": "2026-12-13",
- "notes": "The tint filters' claimed results were checked by applying the filter chain to black with the Filter Effects 1 matrices in Python (.probe-scratch/filt.py, clamping after each function): seed a / #ff0000 gives #ff0000, seed x / #e11d48 gives #e01d48 as the tool says, seed a / #ffffff gives #ffffff. Named colours (red) are refused in tint mode; the message lists the accepted forms, so it is accepted as a limitation.",
+ "notes": "The tint filters' claimed results were checked by applying the filter chain to black with the Filter Effects 1 matrices in Python (.probe-scratch/filt.py, clamping after each function): seed a / #ff0000 gives #ff0000, seed x / #e11d48 gives #e11c48 as the tool says, seed a / #ffffff gives #ffffff. Named colours (red) are refused in tint mode; the message lists the accepted forms, so it is accepted as a limitation.",
  "cases": [
   {
    "id": "n-all-functions",
@@ -41,8 +41,8 @@
    "kind": "normal",
    "title": "tint to #e11d48, result reported honestly",
    "args": { "mode": "tint", "target": "#e11d48", "seed": "x" },
-   "expect": { "data": { "result": "#e01d48" } },
-   "source": "the returned chain applied to black in Python with the Filter Effects 1 matrices gives #e01d48"
+   "expect": { "data": { "result": "#e11c48" } },
+   "source": "the returned chain applied to black in Python with the Filter Effects 1 matrices gives #e11c48 (search uses arithmetic-only cos and sin since batch 12, so Node and browsers find the same chain)"
   },
   {
    "id": "e-tint-white",
