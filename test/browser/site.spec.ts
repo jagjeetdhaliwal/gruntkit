@@ -675,3 +675,13 @@ test('the SCSS, Less, TypeScript and WOFF2 compilers load only when their tool r
     else expect(loaded(name), ids).toHaveLength(1);
   }
 });
+
+test('Open file puts a Word file in the file field instead of pouring its bytes into the text box', async ({ page }) => {
+  await openPage(page, '/document-converter');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Open file' }).click();
+  // A .docx is a ZIP: it starts with "PK".
+  await (await chooser).setFiles({ name: 'report.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.from('PK\u0003\u0004 not really a document') });
+  await expect(page.getByRole('status').first()).toHaveText('report.docx is not plain text, so it was put in the file field instead.');
+  expect(await page.locator('form.tool-form textarea').first().inputValue()).not.toContain('PK');
+});

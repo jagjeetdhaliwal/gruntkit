@@ -29,7 +29,7 @@ export const mouseTestMeta: AppMeta = {
   id: 'mouse-test',
   name: 'Mouse Button Test',
   description: 'Check every mouse button and the scroll wheel, and catch a worn switch that double-clicks on its own, from the time between clicks.',
-  category: 'utilities',
+  category: 'design',
   keywords: ['mouse test', 'double click test', 'mouse button test', 'mouse double clicking', 'scroll wheel test', 'click test'],
 };
 
@@ -37,7 +37,7 @@ export const gamepadTesterMeta: AppMeta = {
   id: 'gamepad-tester',
   name: 'Gamepad Tester',
   description: 'Check a game controller: every button and trigger, both sticks with their exact values, and stick drift when they are at rest.',
-  category: 'utilities',
+  category: 'design',
   keywords: ['gamepad tester', 'controller test', 'stick drift test', 'xbox controller test', 'ps5 controller test', 'joystick test'],
 };
 

@@ -455,6 +455,24 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     picker.addEventListener('change', async () => {
       const file = picker.files?.[0];
       if (!file) return;
+      // A Word file, a PDF or a picture is not text: read as text it fills the box with gibberish. It goes to the
+      // page's file field when there is one, else it is refused.
+      const head = new Uint8Array(await file.slice(0, 8192).arrayBuffer());
+      if (head.includes(0) || (head[0] === 0x50 && head[1] === 0x4b) || String.fromCharCode(...head.subarray(0, 5)) === '%PDF-') {
+        const fileInput = fields.find((f) => f.param.type === 'file')?.control as HTMLInputElement | undefined;
+        if (fileInput) {
+          const transfer = new DataTransfer();
+          transfer.items.add(file);
+          fileInput.files = transfer.files;
+          fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+          status.textContent = `${file.name} is not plain text, so it was put in the file field instead.`;
+          fileInput.focus();
+        } else {
+          status.textContent = `${file.name} is not a text file, so it was not opened. Choose a text file such as TXT, CSV or Markdown.`;
+        }
+        picker.value = '';
+        return;
+      }
       putText(field.control, await file.text());
     });
     const open = h('button', { type: 'button', className: 'link-btn', textContent: 'Open file', attrs: textFields.length > 1 ? { 'aria-label': `Open a file into ${name}` } : {} });
