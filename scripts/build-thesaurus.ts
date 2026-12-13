@@ -1,8 +1,9 @@
 // Builds src/data/wordnet.txt, the data behind the thesaurus tool, from WordNet 3.1
 // (Princeton University; WordNet licence, see src/data/wordnet-LICENSE.txt and src/data/README.md).
 // Get the database files from the WordNet 3.1 "dict" folder (wn3.1.dict.tar.gz from
-// https://wordnet.princeton.edu/download/current-version, or the dict/ folder of the
-// wordnet-db npm package, which holds the same files), then:
+// https://wordnet.princeton.edu/download/current-version, https://wordnetcode.princeton.edu/wn3.1.dict.tar.gz).
+// The dict/ folder of the wordnet-db npm package holds the same data and index files but not the
+// exception lists (*.exc), which this script needs too. Then:
 //
 //   node scripts/build-thesaurus.ts <path to the dict folder> [output file]
 //
@@ -10,6 +11,8 @@
 // its definition with the example sentences, and three kinds of links: antonyms, "similar to"
 // (between adjectives) and the broader term (hypernym). Each word keeps its sense rank from the
 // index files, so the meanings of a word are listed most common first, as WordNet orders them.
+// After the synsets come WordNet's exception lists (noun.exc, verb.exc, adj.exc, adv.exc): the
+// irregular forms its "morphy" maps to their base forms, such as mice to mouse and went to go.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -86,7 +89,19 @@ const lines = synsets.map((s) => {
   return `${s.pos}\t${words.join('|')}\t${clean(s.gloss)}\t${s.links.map(([kind, target]) => `${kind}${id(target)}`).join(' ')}`;
 });
 
+// Irregular forms: "=" and the part of speech, the form, then its base forms joined by "|".
+const exceptions: string[] = [];
+for (const [file, pos] of POS) {
+  const raw = readFileSync(join(dir, `${file}.exc`));
+  hash.update(raw);
+  for (const line of raw.toString('latin1').split('\n')) {
+    const [form, ...bases] = line.trim().split(' ');
+    if (!form || bases.length === 0) continue;
+    exceptions.push(`=${pos}\t${form.replace(/_/g, ' ')}\t${bases.map((b) => b.replace(/_/g, ' ')).join('|')}`);
+  }
+}
+
 const sha = hash.digest('hex');
-const text = `# WordNet 3.1 (Princeton University; WordNet licence, see wordnet-LICENSE.txt). Data and index files SHA-256 ${sha}. Built by scripts/build-thesaurus.ts; format in src/data/README.md.\n${lines.join('\n')}\n`;
+const text = `# WordNet 3.1 (Princeton University; WordNet licence, see wordnet-LICENSE.txt). Data, index and exception files SHA-256 ${sha}. Built by scripts/build-thesaurus.ts; format in src/data/README.md.\n${lines.join('\n')}\n${exceptions.join('\n')}\n`;
 writeFileSync(output, text);
-console.log(`${synsets.length} synsets: ${Buffer.byteLength(text)} bytes, ${gzipSync(text, { level: 9 }).length} gzipped -> ${output}`);
+console.log(`${synsets.length} synsets, ${exceptions.length} irregular forms: ${Buffer.byteLength(text)} bytes, ${gzipSync(text, { level: 9 }).length} gzipped -> ${output}`);

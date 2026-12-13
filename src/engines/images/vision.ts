@@ -143,6 +143,10 @@ export const perspectiveCorrect: Engine = {
 
 /** Features are found on copies no larger than this across, for speed; transforms are scaled back. */
 const FEATURE_SIZE = 1200;
+const MIN_FEATURE_SIZE = 800;
+/** A pair is accepted only with this many consistent matches, making up at least this share of all matches. */
+const MIN_INLIERS = 12;
+const MIN_INLIER_SHARE = 0.25;
 
 interface Placed { pixels: Pixels; transform: number[] }
 
@@ -170,8 +174,11 @@ function pairTransform(cv: OpenCv, previous: Pixels, next: Pixels, model: 'persp
       const rgba = toMat(cv, scope, pixels);
       const grey = scope.keep(new cv.Mat());
       cv.cvtColor(rgba, grey, cv.COLOR_RGBA2GRAY);
-      const scale = Math.min(1, FEATURE_SIZE / Math.max(pixels.width, pixels.height));
-      if (scale < 1) cv.resize(grey, grey, new cv.Size(Math.round(pixels.width * scale), Math.round(pixels.height * scale)), 0, 0, cv.INTER_AREA);
+      // Large photos are shrunk for speed; small ones enlarged, since ORB finds no features within
+      // about 31 px of an edge, which is much of a narrow overlap.
+      const longest = Math.max(pixels.width, pixels.height);
+      const scale = longest > FEATURE_SIZE ? FEATURE_SIZE / longest : longest < MIN_FEATURE_SIZE ? MIN_FEATURE_SIZE / longest : 1;
+      if (scale !== 1) cv.resize(grey, grey, new cv.Size(Math.round(pixels.width * scale), Math.round(pixels.height * scale)), 0, 0, scale < 1 ? cv.INTER_AREA : cv.INTER_CUBIC);
       const keypoints = scope.keep(new cv.KeyPointVector());
       const descriptors = scope.keep(new cv.Mat());
       const orb = scope.keep(new cv.ORB(3000));
@@ -218,7 +225,14 @@ function pairTransform(cv: OpenCv, previous: Pixels, next: Pixels, model: 'persp
     }
     let inliers = 0;
     for (let i = 0; i < mask.rows; i++) if (mask.data[i]) inliers++;
-    if (inliers < 8) throw new ToolError(`Photos ${n} and ${n + 1} do not overlap enough to be lined up (${inliers} consistent matching points; at least 8 are needed)`);
+    const weak = `Photos ${n} and ${n + 1} could not be lined up reliably (${inliers} of ${matches} matching points agree; at least ${MIN_INLIERS}, and a quarter of them, are needed). Give them in order, each overlapping the next by about a third`;
+    if (inliers < MIN_INLIERS || inliers < MIN_INLIER_SHARE * matches) throw new ToolError(weak);
+    // A plausible overlap: the photo is not shrunk, stretched or folded much, and its corners stay in front of the camera.
+    const [a0, a1, , a3, a4] = transform as [number, number, number, number, number];
+    const det = a0 * a4 - a1 * a3;
+    const corners: Point[] = [[0, 0], [next.width, 0], [next.width, next.height], [0, next.height]];
+    const inFront = corners.every(([x, y]) => transform[6]! * x + transform[7]! * y + transform[8]! > 0.2);
+    if (!(det > 0.25 && det < 4) || !inFront) throw new ToolError(`${weak.replace(/\. Give.*$/, '')}: the matches imply an implausible distortion. Give them in order, each overlapping the next by about a third`);
     return { transform, matches, inliers };
   } finally {
     scope.free();

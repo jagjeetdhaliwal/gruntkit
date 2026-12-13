@@ -88,7 +88,8 @@ export function buildGif(width: number, height: number, frames: readonly GifFram
     out.push(3, 1, repeats & 0xff, repeats >> 8, 0); // repeats after the first play; 0 = forever
   }
   frames.forEach((frame, index) => {
-    const delay = Math.round((typeof delayMs === 'number' ? delayMs : delayMs[index] ?? 100) / 10);
+    // A 16-bit count of hundredths: 655.35 s at most (a longer one would wrap round to a short one).
+    const delay = Math.min(65535, Math.round((typeof delayMs === 'number' ? delayMs : delayMs[index] ?? 100) / 10));
     const entries = frame.palette.length + (frame.transparent >= 0 ? 1 : 0);
     let bits = 1;
     while ((1 << bits) < entries) bits++;

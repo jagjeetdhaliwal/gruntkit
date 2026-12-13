@@ -35,7 +35,11 @@ const shellQuote = (text: string) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(text) ? te
 const MYSQL: Record<string, string> = { '\0': '\\0', "'": "\\'", '"': '\\"', '\b': '\\b', '\n': '\\n', '\r': '\\r', '\t': '\\t', '\x1a': '\\Z', '\\': '\\\\' };
 
 function escape(text: string, language: Language, ascii: boolean, quotes: boolean): string {
-  if (language === 'shell') return shellQuote(text);
+  if (language === 'shell') {
+    // Arguments and variables are C strings: no quoting can carry a NUL, which would cut the word short.
+    if (text.includes('\0')) throw new ToolError(`The text has a NUL character (at character ${text.indexOf('\0') + 1}), which no shell word can hold; remove it`);
+    return shellQuote(text);
+  }
   if (language === 'sql') { const body = text.replaceAll("'", "''"); return quotes ? `'${body}'` : body; }
   if (language === 'mysql') { const body = text.replace(/[\0'"\b\n\r\t\x1a\\]/g, (ch) => MYSQL[ch]!); return quotes ? `'${body}'` : body; }
   if (!wellFormed(text)) throw new ToolError('The text contains an unpaired UTF-16 surrogate');

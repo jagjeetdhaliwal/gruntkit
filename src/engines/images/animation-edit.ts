@@ -6,7 +6,7 @@ import { need, type Graphics } from '../../platform.ts';
 import { ToolError, type Engine, type FileData, type Param, type ToolResult } from '../../registry.ts';
 import { color, wrapText } from '../compose/util.ts';
 import { readAnimation, type Animation, type Frame } from './animation.ts';
-import { loopText, writeAnimation } from './convert-formats.ts';
+import { cutNote, loopText, writeAnimation } from './convert-formats.ts';
 import { checkSize, rasterOf, resample, surfaceOf } from './io.ts';
 import { cropRaster } from './pixels.ts';
 
@@ -29,7 +29,10 @@ async function load(file: FileData, graphics: Graphics): Promise<Animation> {
 async function finish(file: FileData, animation: Animation, edited: Edited, format: string, suffix: string, graphics: Graphics): Promise<ToolResult> {
   const out = format === 'same' ? (animation.format === 'png' ? 'apng' : animation.format) : format;
   checkSize(edited.width, edited.height);
-  const { bytes, notes } = await writeAnimation(graphics, out, edited.width, edited.height, edited.frames, animation.loops, 90);
+  const written = await writeAnimation(graphics, out, edited.width, edited.height, edited.frames, animation.loops, 90);
+  const { bytes } = written;
+  const notes = [...(animation.truncated ? [cutNote(animation)] : []), ...written.notes];
+  edited = { ...edited, frames: written.frames };
   const base = file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'animation';
   const name = `${base}-${suffix}.${EXT[out]}`;
   const total = edited.frames.reduce((sum, frame) => sum + frame.delay, 0);

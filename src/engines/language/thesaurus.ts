@@ -10,13 +10,24 @@ const POS_NAMES = { n: 'noun', v: 'verb', a: 'adjective', r: 'adverb' } as const
 type Pos = keyof typeof POS_NAMES;
 
 interface Synset { pos: Pos; words: string[]; gloss: string; links: string }
-interface WordNet { synsets: Synset[]; index: Map<string, { id: number; rank: number }[]> }
+interface WordNet {
+  synsets: Synset[];
+  index: Map<string, { id: number; rank: number }[]>;
+  /** Irregular forms from WordNet's exception lists: "<pos> <form>" to its base forms. */
+  irregular: Map<string, string[]>;
+}
 
 export function parseWordNet(text: string): WordNet {
   const synsets: Synset[] = [];
   const index = new Map<string, { id: number; rank: number }[]>();
+  const irregular = new Map<string, string[]>();
   for (const line of text.split('\n')) {
     if (line === '' || line.startsWith('#')) continue;
+    if (line.startsWith('=')) {
+      const [pos, form, bases] = line.slice(1).split('\t') as [string, string, string];
+      irregular.set(`${pos} ${form}`, bases.split('|'));
+      continue;
+    }
     const [pos, wordList, gloss, links] = line.split('\t') as [Pos, string, string, string];
     const id = synsets.length;
     const words: string[] = [];
@@ -31,7 +42,7 @@ export function parseWordNet(text: string): WordNet {
     }
     synsets.push({ pos, words, gloss, links: links ?? '' });
   }
-  return { synsets, index };
+  return { synsets, index, irregular };
 }
 
 let loaded: Promise<WordNet> | undefined;
@@ -43,7 +54,8 @@ const loadWordNet = (platform: Platform) => {
   return loaded;
 };
 
-// WordNet's detachment rules for inflected forms (its "morphy"), without the exception lists.
+// WordNet's detachment rules for inflected forms (its "morphy"); its exception lists, for
+// irregular forms such as mice and went, are tried first.
 const ENDINGS: Record<Pos, [string, string][]> = {
   n: [['s', ''], ['ses', 's'], ['xes', 'x'], ['zes', 'z'], ['ches', 'ch'], ['shes', 'sh'], ['men', 'man'], ['ies', 'y']],
   v: [['s', ''], ['ies', 'y'], ['es', 'e'], ['es', ''], ['ed', 'e'], ['ed', ''], ['ing', 'e'], ['ing', '']],
@@ -58,8 +70,13 @@ function senses(wn: WordNet, word: string): Sense[] {
   const exact = (wn.index.get(word) ?? []).map((s) => ({ ...s, lemma: word }));
   const posWithExact = new Set(exact.map((s) => wn.synsets[s.id]!.pos));
   const extra: Sense[] = [];
-  for (const pos of ['n', 'v', 'a'] as Pos[]) {
+  for (const pos of ['n', 'v', 'a', 'r'] as Pos[]) {
     if (posWithExact.has(pos)) continue;
+    const listed = (wn.irregular.get(`${pos} ${word}`) ?? []).filter((b) => (wn.index.get(b) ?? []).some((s) => wn.synsets[s.id]!.pos === pos));
+    if (listed.length) {
+      for (const base of listed) extra.push(...wn.index.get(base)!.filter((s) => wn.synsets[s.id]!.pos === pos && !extra.some((e) => e.id === s.id)).map((s) => ({ ...s, lemma: base })));
+      continue;
+    }
     for (const [from, to] of ENDINGS[pos]) {
       if (!word.endsWith(from) || word.length <= from.length + 1) continue;
       const stem = word.slice(0, -from.length);

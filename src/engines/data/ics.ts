@@ -410,7 +410,14 @@ export const icsViewer: Engine = {
 
 // ---------------------------------------------------------------- writing
 
-const escapeText = (text: string) => text.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+// Every kind of line break becomes \n, so no text can start a property line of its own.
+const escapeText = (text: string) => text.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|[\r\n\v\f\u0085\u2028\u2029]/g, '\\n').replace(/[\u0000-\u0008\u000e-\u001f\u007f]/g, '');
+
+/** A value written unescaped (a link or address): refuse whitespace and control characters, which could start a new property line. */
+function plainValue(value: string, what: string): string {
+  if (/[\s\u0000-\u001f\u007f\u0085\u2028\u2029]/.test(value)) throw new ToolError(`The ${what} ("${value.slice(0, 40).replace(/[\s\u0000-\u001f]/g, ' ')}") contains a space, line break or control character; give a single link`);
+  return value;
+}
 
 /** Fold a content line at 75 octets without splitting a UTF-8 character (RFC 5545 section 3.1). */
 function fold(line: string): string {
@@ -493,8 +500,8 @@ export function writeIcs(events: NewEvent[], stamp: string, name = '', zones: st
     lines.push('BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${stamp}`, `DTSTART${icsDate(e.start, e.allDay)}`, `DTEND${icsDate(e.end, e.allDay)}`, `SUMMARY:${escapeText(e.summary)}`);
     if (e.location) lines.push(`LOCATION:${escapeText(e.location)}`);
     if (e.description) lines.push(`DESCRIPTION:${escapeText(e.description)}`);
-    if (e.url) lines.push(`URL:${e.url}`);
-    if (e.organizer) lines.push(`ORGANIZER:mailto:${e.organizer}`);
+    if (e.url) lines.push(`URL:${plainValue(e.url, 'event link')}`);
+    if (e.organizer) lines.push(`ORGANIZER:mailto:${plainValue(e.organizer, 'organiser address')}`);
     if (e.rrule) lines.push(`RRULE:${e.rrule}`);
     if (e.alarm !== undefined) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(e.summary)}`, `TRIGGER:-PT${e.alarm}M`, 'END:VALARM');
     lines.push('END:VEVENT');

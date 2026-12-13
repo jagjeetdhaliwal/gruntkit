@@ -40,7 +40,11 @@ export const squareImage: Engine = {
     const graphics = need(platform, 'graphics');
     const source = await load(graphics, args.input);
     const size = wholeInRange('size', args.size, 0, 8000) || Math.max(source.width, source.height);
-    if (size < 16) throw new ToolError('size must be 0 or a whole number from 16 to 8000');
+    if (size < 16) {
+      throw new ToolError(args.size === 0
+        ? `The image is only ${source.width} x ${source.height} px, and size 0 would make a ${size} px square; the smallest is 16, so set size to 16 or more`
+        : 'size must be 0 or a whole number from 16 to 8000');
+    }
     const padding = wholeInRange('padding', args.padding, 0, 2000);
     if (padding * 2 >= size) throw new ToolError(`padding ${padding} leaves no room for the picture in a ${size} px square`);
     const blurRadius = wholeInRange('blur', args.blur, 0, 200) || Math.max(1, Math.round(size / 20));

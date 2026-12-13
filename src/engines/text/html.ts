@@ -49,6 +49,8 @@ export type Node = El | string;
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const RAW = new Set(['script', 'style']);
+/** Escapable raw text (RCDATA): the content is text, with entities, up to the closing tag. */
+const RCDATA = new Set(['textarea', 'title']);
 const DROP = new Set(['script', 'style', 'head', 'title', 'template', 'svg', 'iframe']);
 const CLOSES_P = new Set(['address', 'article', 'aside', 'blockquote', 'details', 'div', 'dl', 'fieldset', 'figcaption', 'figure', 'footer', 'form',
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
@@ -126,8 +128,9 @@ export function parseHtml(source: string): El {
     }
     const el: El = { name, attrs, children: [] };
     top().children.push(el);
-    if (RAW.has(name)) {
+    if (RAW.has(name) || RCDATA.has(name)) {
       const stop = lowered.indexOf(`</${name}`, pos);
+      if (RCDATA.has(name) && end[1] !== '/') { const inner = html.slice(pos, stop === -1 ? html.length : stop); if (inner) el.children.push(inner); }
       const after = stop === -1 ? -1 : html.indexOf('>', stop);
       pos = after === -1 ? html.length : after + 1;
     } else if (!VOID.has(name) && end[1] !== '/' && stack.length < MAX_DEPTH) {

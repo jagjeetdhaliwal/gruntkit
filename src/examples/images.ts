@@ -226,8 +226,8 @@ export const imagesExamples: Examples = {
     { title: 'not an image', args: { input: { fixture: 'bin' } }, expect: { error: 'not a recognised image' } },
   ],
   'image-dimensions': [
-    { args: { input: png }, expect: { text: 'sample.png: 64 x 48 px (aspect ratio 4:3, 0 megapixels), PNG', data: { width: 64, height: 48, aspectRatio: '4:3', megapixels: 0 } }, source: 'sips -g pixelWidth -g pixelHeight' },
-    { title: 'a sideways JPEG reports the display size too', args: { input: { fixture: 'images-exif-jpeg' } }, expect: { text: 'camera.jpg: 64 x 48 px (aspect ratio 4:3, 0 megapixels), JPEG\nEXIF orientation: 6 (rotate 90 degrees clockwise to display), so it displays as 48 x 64', data: { displayWidth: 48, displayHeight: 64 } } },
+    { args: { input: png }, expect: { text: 'sample.png: 64 x 48 px (aspect ratio 4:3, 0.0031 megapixels), PNG', data: { width: 64, height: 48, aspectRatio: '4:3', megapixels: 0.0031 } }, source: 'sips -g pixelWidth -g pixelHeight' },
+    { title: 'a sideways JPEG reports the display size too', args: { input: { fixture: 'images-exif-jpeg' } }, expect: { text: 'camera.jpg: 64 x 48 px (aspect ratio 4:3, 0.0031 megapixels), JPEG\nEXIF orientation: 6 (rotate 90 degrees clockwise to display), so it displays as 48 x 64', data: { displayWidth: 48, displayHeight: 64 } } },
   ],
   'exif-viewer': [
     { args: { input: { fixture: 'images-exif-jpeg' } }, expect: { data: { exif: { make: 'Gruntcam', model: 'GK-1' }, gps: { latitude: 51.5, longitude: -0.125 } }, matches: '^camera\\.jpg \\(JPEG\\)\\nEXIF:\\n  Camera make: Gruntcam\\n  Camera model: GK-1\\n' }, source: 'exiftool' },

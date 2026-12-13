@@ -328,9 +328,24 @@ export const skuGenerator: Engine = {
       }
       return { name: match[1]!.trim(), values };
     });
+    const names = new Map<string, number>();
+    attributes.forEach((a, i) => {
+      const key = a.name.toLowerCase();
+      const first = names.get(key);
+      if (first !== undefined) throw new ToolError(`The attribute "${a.name}" is listed twice; put all its values on one line, such as "${a.name}: ${[...attributes[first]!.values, ...a.values].map((v) => v.label).slice(0, 4).join(', ')}"`);
+      names.set(key, i);
+    });
     let combos: { sku: string[]; labels: string[] }[] = [{ sku: [head], labels: [] }];
     for (const attr of attributes) combos = combos.flatMap((c) => attr.values.map((v) => ({ sku: [...c.sku, v.code], labels: [...c.labels, v.label] })));
     need(combos.length <= 5000, `That makes ${combos.length} SKUs; the limit is 5,000`);
+    // Different variants can still join into the same SKU (A + BC and AB + C with no separator).
+    const made = new Map<string, string[]>();
+    for (const c of combos) {
+      const sku = c.sku.join(sep);
+      const other = made.get(sku);
+      if (other) throw new ToolError(`Two variants get the same SKU ${sku}: ${other.join(' / ')} and ${c.labels.join(' / ')}; use a separator or give the values codes of the same length`);
+      made.set(sku, c.labels);
+    }
     const skus = combos.map((c) => ({ sku: c.sku.join(sep), ...Object.fromEntries(attributes.map((a, i) => [a.name, c.labels[i]])) }));
     const quote = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
     const csv = [['sku', ...attributes.map((a) => a.name)].map(quote).join(','), ...combos.map((c) => [c.sku.join(sep), ...c.labels].map(quote).join(','))].join('\n');
@@ -380,6 +395,34 @@ export const incoterms: Engine = {
 
 const svgParams = { scale: 6, margin: 4, dark: '#000000', light: '#ffffff' };
 
+/** Line breaks of every kind: a payload whose fields are separated by line breaks cannot hold one inside a field. */
+const LINE_BREAK = /[\r\n\v\f\u0085\u2028\u2029]/;
+
+/**
+ * Refuse a field that would break the line-per-field layout of a payment payload. A line break
+ * would move every later field down a line, so a crafted name could put a different IBAN where
+ * the payer's app reads the IBAN. Other control characters are refused too.
+ */
+function oneLine(value: string, field: string): string {
+  need(!LINE_BREAK.test(value), `"${field}" must be on one line: a line break would shift every later field of the payment code`);
+  need(!/[\u0000-\u001f\u007f]/.test(value), `"${field}" contains a control character (such as a tab); remove it`);
+  return value;
+}
+
+/**
+ * The characters the Swiss QR-bill permits (Implementation Guidelines v2.3, section 4.1.1): Basic
+ * Latin, Latin-1 Supplement, Latin Extended-A, Ș ș Ț ț and the euro sign.
+ */
+function swissText(value: string, field: string): string {
+  oneLine(value, field);
+  for (const ch of value) {
+    const c = ch.codePointAt(0)!;
+    const ok = (c >= 0x20 && c <= 0x7e) || (c >= 0xa0 && c <= 0x17f) || (c >= 0x218 && c <= 0x21b) || c === 0x20ac;
+    need(ok, `"${field}" contains "${ch}" (U+${c.toString(16).toUpperCase().padStart(4, '0')}), which the Swiss QR-bill does not permit; use Latin letters, digits and common punctuation`);
+  }
+  return value;
+}
+
 export const sepaQr: Engine = {
   id: 'business-epc-qr',
   params: {
@@ -393,6 +436,7 @@ export const sepaQr: Engine = {
     information: { type: 'string', default: '', description: 'A note shown to the payer (up to 70 characters).' },
   },
   run(args) {
+    for (const key of ['name', 'iban', 'bic', 'reference', 'text', 'purpose', 'information']) oneLine(String(args[key] ?? '').trim(), key);
     const name = String(args.name).trim();
     need(name && name.length <= 70, '"name" must be 1 to 70 characters');
     const iban = checkIban(args.iban);
@@ -436,6 +480,7 @@ export function mod10Recursive(digits: string): number {
 }
 
 function address(prefix: string, a: Record<string, any>, required: boolean): string[] {
+  for (const key of ['Name', 'Street', 'BuildingNumber', 'Postcode', 'Town', 'Country']) swissText(String(a[`${prefix}${key}`] ?? '').trim(), `${prefix}${key}`);
   const name = String(a[`${prefix}Name`] ?? '').trim();
   if (!name && !required) return ['', '', '', '', '', '', ''];
   need(name && name.length <= 70, `"${prefix}Name" must be 1 to 70 characters`);
@@ -472,6 +517,7 @@ export const swissQrBill: Engine = {
     billingInformation: { type: 'string', default: '', description: 'Optional structured billing information (such as Swico S1), up to 140 characters with the message.' },
   },
   run(args) {
+    for (const key of ['iban', 'reference', 'message', 'billingInformation']) swissText(String(args[key] ?? '').trim(), key);
     const iban = String(args.iban).replace(/\s+/g, '').toUpperCase();
     need(/^(CH|LI)\d{19}$/.test(iban.slice(0, 4) + iban.slice(4).replace(/[A-Z]/g, '0')) && iban.length === 21, '"iban" must be a 21-character CH or LI IBAN');
     need(mod97(iban.slice(4) + iban.slice(0, 4)) === 1, '"iban": the check digits are wrong (mod 97 check failed)');

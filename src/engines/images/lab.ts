@@ -87,6 +87,7 @@ function readJpegHeader(bytes: Uint8Array): JpegInfo {
     if (marker === 0xd9 || marker === 0xda) break; // end of image, or start of scan: the tables come before
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { i += 2; continue; }
     const length = (bytes[i + 2]! << 8) | bytes[i + 3]!;
+    if (length < 2 || i + 2 + length > bytes.length) throw new ToolError(`The JPEG is cut short or damaged: a segment at byte ${i} runs past the end of the file`);
     const body = bytes.subarray(i + 4, i + 2 + length);
     if (marker === 0xdb) {
       let k = 0;
@@ -94,6 +95,7 @@ function readJpegHeader(bytes: Uint8Array): JpegInfo {
         const precision = body[k]! >> 4;
         const id = body[k]! & 15;
         k++;
+        if (precision > 1 || id > 3 || k + (precision ? 128 : 64) > body.length) throw new ToolError('The JPEG\'s quantisation table (DQT) is damaged or cut short, so its quality cannot be estimated');
         const zig: number[] = [];
         for (let n = 0; n < 64; n++) { zig.push(precision ? (body[k]! << 8) | body[k + 1]! : body[k]!); k += precision ? 2 : 1; }
         const natural = new Array<number>(64);
@@ -229,6 +231,9 @@ function pHash(grey: Float64Array, W: number, H: number): string {
       low.push(s);
     }
   }
+  // Coefficients that are zero but for rounding noise (a flat or symmetric image) count as zero.
+  const scale = low.reduce((m, v) => Math.max(m, Math.abs(v)), 0) * 1e-9;
+  for (let i = 0; i < low.length; i++) if (Math.abs(low[i]!) <= scale) low[i] = 0;
   const sorted = [...low].sort((a, b) => a - b);
   const median = (sorted[31]! + sorted[32]!) / 2;
   return hex(low.map((v) => (v > median ? 1 : 0)));
@@ -238,7 +243,8 @@ function pHash(grey: Float64Array, W: number, H: number): string {
 function dHash(grey: Float64Array, W: number, H: number): string {
   const small = areaResize(grey, W, H, 9, 8);
   const bits: number[] = [];
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits.push(small[y * 9 + x]! > small[y * 9 + x + 1]! ? 1 : 0);
+  // Brighter by more than rounding noise: equal neighbours (a flat image) give 0 bits.
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits.push(small[y * 9 + x]! > small[y * 9 + x + 1]! + 1e-9 ? 1 : 0);
   return hex(bits);
 }
 
@@ -261,17 +267,18 @@ export const perceptualHash: Engine = {
       hashes.push({ name: file.name, width: raster.width, height: raster.height, phash: pHash(grey, raster.width, raster.height), dhash: dHash(grey, raster.width, raster.height) });
     }
     const pairs: { a: string; b: string; distance: number }[] = [];
+    // Group near-duplicates that are linked through any chain of close pairs, by position in the
+    // list, since two files from different folders can share a name.
+    const parent = hashes.map((_, i) => i);
+    const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i]!)));
     for (let i = 0; i < hashes.length; i++) {
       for (let j = i + 1; j < hashes.length; j++) {
         const d = distance(hashes[i]!.phash, hashes[j]!.phash);
-        if (d <= threshold) pairs.push({ a: hashes[i]!.name, b: hashes[j]!.name, distance: d });
+        if (d > threshold) continue;
+        pairs.push({ a: hashes[i]!.name, b: hashes[j]!.name, distance: d });
+        parent[find(i)] = find(j);
       }
     }
-    // Group near-duplicates that are linked through any chain of close pairs.
-    const parent = hashes.map((_, i) => i);
-    const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i]!)));
-    const index = new Map(hashes.map((h, i) => [h.name, i]));
-    for (const p of pairs) parent[find(index.get(p.a)!)] = find(index.get(p.b)!);
     const groups = [...hashes.reduce((map, h, i) => map.set(find(i), [...(map.get(find(i)) ?? []), h.name]), new Map<number, string[]>()).values()].filter((g) => g.length > 1);
     const table = hashes.map((h) => `${h.phash}  ${h.dhash}  ${h.width} x ${h.height}  ${h.name}`).join('\n');
     const summary = hashes.length < 2 ? '' : groups.length === 0

@@ -47,8 +47,10 @@ export interface Expect {
   contains?: string[];
   /** A regular expression (source) the text output must match. */
   matches?: string;
-  /** Fields that `data` must have; objects match partially, arrays and values exactly. */
+  /** Fields that `data` must have; objects match partially, arrays and values exactly (numbers within 1e-9, unless `exact`). */
   data?: unknown;
+  /** Compare the numbers in `data` exactly, with no 1e-9 tolerance. */
+  exact?: boolean;
   files?: FileExpect;
   /** The call must fail with a ToolError whose message contains this. */
   error?: string;

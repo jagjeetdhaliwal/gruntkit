@@ -104,6 +104,9 @@ pasting large data. Do not set `online` parameters to true.
 
 - **Argument names are camelCase** in cases (`inputFormat`), though the CLI shows them in kebab case
   (`--input-format`).
+- **Numbers in `data` match within 1e-9** (so 0.1 + 0.2 equals 0.3). Where that would hide an
+  error (a very small value, or an amount that must be exactly the decimal given), add
+  `"exact": true` to `expect`: every number in its `data` must then be exactly the one given.
 - **`contains` and `matches` check `text` only.** When the answer is in `data`, use `data`, which
   matches objects partly (only the keys you give) but **arrays exactly**, element by element. To check
   one item of a long list, use `contains` on the text instead.

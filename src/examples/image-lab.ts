@@ -68,7 +68,7 @@ export const imageLabExamples: Examples = {
     { args: { input: { fixture: 'jpeg' } }, expect: { files: { count: 1, type: 'image/png', image: { width: 64, height: 48 } }, data: { name: 'sample-ela.png', quality: 90, scale: 20 } } },
   ],
   'perceptual-image-hash': [
-    { title: 'a photo and a half-size copy', args: { inputs: [PNG, { fixture: 'png-half' }] }, expect: { data: { groups: [['sample.png', 'sample-small.png']], images: [{ phash: 'ecf8f8f807070707', dhash: '5c5c5c5c5c5c5c5c' }, { phash: 'ecf8f8f807070707' }] } } },
+    { title: 'a photo and a half-size copy', args: { inputs: [PNG, { fixture: 'png-half' }] }, expect: { data: { groups: [['sample.png', 'sample-small.png']], images: [{ phash: 'e4f0f0f007070707', dhash: '5858181818181818' }, { phash: 'e4f0f0f007070707' }] } } },
     { title: 'unrelated pictures', args: { inputs: [PNG, { fixture: 'compose-qr' }], threshold: 4 }, expect: { data: { groups: [], pairs: [] }, contains: ['No near-duplicates within 4 bits.'] } },
   ],
   'image-tile-pattern': [

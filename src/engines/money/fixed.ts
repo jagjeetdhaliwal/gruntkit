@@ -98,6 +98,21 @@ export function round(a: Fx, dp: number): number {
   return Number(scaled) / 10 ** dp + 0;
 }
 
+/**
+ * A fixed-point value as a number, exactly when its decimal form has at most 15 significant digits
+ * (a money amount to the cent up to about 1e13, or 0.3 from 3 x 0.1), so no cent is lost; a longer
+ * one (a repeating fraction such as 100 / 3) to 12 significant digits, like `toNumber`.
+ */
+export function exact(a: Fx): number {
+  const negative = a < 0n;
+  const abs = negative ? -a : a;
+  const whole = (abs / ONE).toString();
+  const fraction = (abs % ONE).toString().padStart(PLACES, '0').replace(/0+$/, '');
+  const digits = `${whole === '0' ? '' : whole}${fraction}`.replace(/^0+/, '').replace(/0+$/, '');
+  if (digits.length > 15) return toNumber(a);
+  return Number(`${negative ? '-' : ''}${whole}${fraction ? `.${fraction}` : ''}`) + 0;
+}
+
 /** A fraction as a percentage number with 12 significant digits. */
 export const toPercent = (a: Fx): number => toNumber(a * 100n);
 
@@ -122,6 +137,17 @@ export const fromCents = (c: Cents): Fx => c * PER_CENT;
 export const num = (c: Cents): number => Number(c) / 100 + 0;
 /** Cents times a rate, rounded to the cent. */
 export const centsTimes = (c: Cents, rate: Fx): Cents => roundDiv(c * rate, ONE);
+
+/**
+ * Cents as a plain decimal, as a number would print but exact at any size: 4000n is "40", 119910n
+ * is "1199.1", and 10999999999999989n is "109999999999999.89" (beyond a double's 15-16 digits).
+ */
+export function centsText(c: Cents): string {
+  const negative = c < 0n;
+  const abs = negative ? -c : c;
+  const fraction = (abs % 100n).toString().padStart(2, '0').replace(/0+$/, '');
+  return `${negative ? '-' : ''}${abs / 100n}${fraction ? `.${fraction}` : ''}`;
+}
 
 /** "1,199.10". */
 export function money(c: Cents): string {

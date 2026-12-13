@@ -7,7 +7,7 @@ import { xpathTest, xsltTransform } from '../engines/webdev/xml-tools.ts';
 export const webdevTools: Tool[] = [
   // XML
   defineTool(xpathTest, { id: 'xpath-tester', name: 'XPath Tester', category: 'developer',
-    description: 'Run an XPath 1.0 expression against XML and see every matched node (as XML, text or a path) or the number, string or boolean it returns.',
+    description: 'Run an XPath 1.0 expression against XML and see every matched node (as XML, text or a path) or the number, string or boolean it returns. Names follow XPath 1.0 namespace rules: prefixes are those the document declares plus any you give, and an unprefixed name matches only elements in no namespace, so under xmlns="..." give that URI a prefix (or use *[local-name()="item"]).',
     keywords: ['xpath', 'xml query', 'xpath evaluator', 'select nodes', 'xml path', 'xpath 1.0'] }),
   defineTool(xsltTransform, { id: 'xslt-transformer', name: 'XSLT Transformer', category: 'developer',
     description: 'Transform XML with an XSLT 1.0 stylesheet into XML, HTML or text: templates, modes, sorting, variables, keys and numbering, all on your device.',
@@ -31,7 +31,7 @@ export const webdevTools: Tool[] = [
   defineTool(tableGenerate, { id: 'html-table-generator', name: 'HTML Table Generator', category: 'developer', preset: { format: 'html' },
     description: 'Make an HTML table with a header row, caption and column alignment, from cells pasted from a spreadsheet or as a blank grid of any size.',
     keywords: ['html table', 'table generator', 'table maker', 'table code', 'spreadsheet to html'] }),
-  defineTool(tableGenerate, { id: 'markdown-table-generator', name: 'Markdown Table Generator', category: 'developer', preset: { format: 'markdown' },
+  defineTool(tableGenerate, { id: 'markdown-table-generator', name: 'Markdown Table Generator', category: 'developer', preset: { format: 'markdown', caption: '' },
     description: 'Make a Markdown table for a README or issue, with lined-up columns and alignment, from pasted cells or as a blank grid of any size.',
     keywords: ['markdown table', 'md table', 'github table', 'readme table', 'table generator'] }),
   defineTool(mailtoBuild, { id: 'mailto-generator', name: 'mailto: Link Builder', category: 'developer',

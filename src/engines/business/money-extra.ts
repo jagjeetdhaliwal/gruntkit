@@ -145,7 +145,9 @@ export const cashCounter: Engine = {
       const value = Number(match[1]);
       need(value > 0, `Line ${at}: the denomination must be above 0`);
       need(!allowed || allowed.includes(value), `Line ${at}: ${match[1]} is not a ${currency} note or coin (${allowed?.join(', ')})`);
-      const key = cents(value, 'denomination').toString();
+      const valueCents = cents(value, 'denomination');
+      need(fromCents(valueCents) === fx(value), `Line ${at}: ${match[1]} is not a whole number of cents; the smallest denomination counted is 0.01`);
+      const key = valueCents.toString();
       seen.set(key, (seen.get(key) ?? 0n) + BigInt(match[2]!));
     }
     need(seen.size > 0, 'List at least one denomination and count, such as "20 x 12"');

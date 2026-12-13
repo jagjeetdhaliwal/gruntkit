@@ -31,7 +31,7 @@ export const imageLabTools: Tool[] = [
     description: 'Look for pasted-in or retouched areas in a photo: resave it as JPEG and map how much each part changes. A hint for closer looks, not proof.',
     keywords: ['ela', 'photo forensics', 'fake photo check', 'image tampering', 'photoshopped detector', 'error level'] }),
   defineTool(perceptualHash, { id: 'perceptual-image-hash', name: 'Perceptual Hash and Near-Duplicate Finder', category: 'images',
-    description: 'Fingerprint images with pHash and dHash and group near-duplicates, such as resized, recompressed or lightly edited copies of the same photo.',
+    description: 'Fingerprint images with pHash and dHash (on BT.601 grey, transparency over white) and group near-duplicates, such as resized, recompressed or lightly edited copies of the same photo.',
     keywords: ['phash', 'dhash', 'image hash', 'duplicate photos', 'similar images', 'near duplicate finder'] }),
   defineTool(seamlessTile, { id: 'image-tile-pattern', name: 'Seamless Tile Maker', category: 'images',
     description: 'Turn a texture or photo into a tile that repeats without visible seams, by blending its edges or mirroring it, with a 3 x 3 preview.',

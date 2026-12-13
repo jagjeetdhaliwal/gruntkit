@@ -125,7 +125,10 @@ export const mailtoBuild: Engine = {
     const url = `mailto:${toList.map(encodeAddress).join(',')}${fields.length ? `?${fields.join('&')}` : ''}`;
     const label = text.trim() || toList[0] || 'Email us';
     const html = `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`;
-    const markdown = `[${label.replace(/[[\]]/g, '\\$&')}](${url.replace(/[()]/g, (ch) => (ch === '(' ? '%28' : '%29'))})`;
+    // Markdown link text: backslashes and brackets escaped, and <, > and & written as entities so
+    // the text cannot open raw HTML (CommonMark 6.6) or an entity of its own.
+    const markdownText = label.replace(/[\\[\]]/g, '\\$&').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const markdown = `[${markdownText}](${url.replace(/[()]/g, (ch) => (ch === '(' ? '%28' : '%29'))})`;
     return { text: `${url}\n\n${html}\n\n${markdown}`, data: { url, html, markdown, length: url.length } };
   },
 };
@@ -149,21 +152,28 @@ function videoId(input: string): { id: string; start?: number } {
 }
 
 /** 90, 1:30, 1:02:03, 1m30s or 1h2m3s to seconds. */
+/** Longest start or end time taken: 100 hours, well past YouTube's 12-hour upload limit. */
+const MAX_SECONDS = 360000;
+
 function seconds(text: string, label: string): number {
   const value = text.trim();
-  if (/^\d+s?$/.test(value)) return parseInt(value, 10);
-  if (/^\d+(:\d{1,2}){1,2}$/.test(value)) return value.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
-  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(value);
-  if (m && value) return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
-  throw new ToolError(`${label} must be seconds (90), mm:ss (1:30) or 1m30s`);
+  let total: number | undefined;
+  if (/^\d+s?$/.test(value)) total = parseInt(value, 10);
+  else if (/^\d+(:\d{1,2}){1,2}$/.test(value)) total = value.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  else {
+    const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(value);
+    if (m && value) total = Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
+  }
+  if (total === undefined) throw new ToolError(`${label} must be seconds (90), mm:ss (1:30) or 1m30s`);
+  return total;
 }
 
 export const youtubeEmbed: Engine = {
   id: 'youtube-embed',
   params: {
     input: { type: 'string', description: 'A YouTube link (watch, youtu.be, shorts, live or embed) or the 11-character video ID.', required: true },
-    start: { type: 'string', description: 'Start time: seconds, mm:ss or 1m30s. Empty uses the link\'s t= value, if any.', default: '' },
-    end: { type: 'string', description: 'Stop time, in the same forms. Empty plays to the end.', default: '' },
+    start: { type: 'string', description: 'Start time: seconds, mm:ss or 1m30s, up to 100 hours. Empty uses the link\'s t= value, if any.', default: '' },
+    end: { type: 'string', description: 'Stop time, in the same forms. Empty (or a time past 100 hours) plays to the end.', default: '' },
     privacy: { type: 'boolean', description: 'Use youtube-nocookie.com, so YouTube stores no cookies until the visitor plays the video.', default: true },
     autoplay: { type: 'boolean', description: 'Start playing on load. Browsers only allow that muted, so mute is turned on too.', default: false },
     mute: { type: 'boolean', description: 'Start muted.', default: false },
@@ -171,14 +181,23 @@ export const youtubeEmbed: Engine = {
     controls: { type: 'boolean', description: 'Show the player controls.', default: true },
     captions: { type: 'boolean', description: 'Turn captions on by default.', default: false },
     responsive: { type: 'boolean', description: 'Fill the width of the container at 16:9 instead of a fixed size.', default: true },
-    width: { type: 'number', description: 'Width in pixels when not responsive.', default: 560 },
-    height: { type: 'number', description: 'Height in pixels when not responsive.', default: 315 },
+    width: { type: 'number', description: 'Width in pixels when not responsive (1-10000).', default: 560 },
+    height: { type: 'number', description: 'Height in pixels when not responsive (1-10000).', default: 315 },
     title: { type: 'string', description: 'Title for screen readers; describe the video.', default: 'YouTube video player' },
   },
   run({ input, start, end, privacy, autoplay, mute, loop, controls, captions, responsive, width, height, title }) {
     const found = videoId(input);
+    if (!responsive) {
+      for (const [key, value] of [['width', width], ['height', height]] as const) {
+        if (!(Number.isInteger(value) && value >= 1 && value <= 10000)) throw new ToolError(`${key} must be a whole number of pixels from 1 to 10000`);
+      }
+    }
     const from = start.trim() ? seconds(start, 'start') : found.start;
-    const to = end.trim() ? seconds(end, 'end') : undefined;
+    if (from !== undefined && from > MAX_SECONDS) throw new ToolError(`start is ${start.trim() || from}; times up to ${MAX_SECONDS} seconds (100 hours) are accepted`);
+    let to = end.trim() ? seconds(end, 'end') : undefined;
+    let note: string | undefined;
+    // An end past any video's length plays to the end, so it is left out rather than written as 1e+23.
+    if (to !== undefined && to > MAX_SECONDS) { note = `end ${end.trim()} is past 100 hours, longer than any video, so it was left out: the video plays to the end`; to = undefined; }
     if (from !== undefined && to !== undefined && to <= from) throw new ToolError('end must come after start');
     const params = new URLSearchParams();
     if (from) params.set('start', String(from));
@@ -195,9 +214,9 @@ export const youtubeEmbed: Engine = {
     const common = `src="${escapeHtml(src)}" title="${escapeHtml(title)}" loading="lazy" allow="${allow}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen`;
     const html = responsive
       ? `<iframe style="width: 100%; aspect-ratio: 16 / 9; border: 0" ${common}></iframe>`
-      : `<iframe width="${Math.round(width)}" height="${Math.round(height)}" style="border: 0" ${common}></iframe>`;
+      : `<iframe width="${width}" height="${height}" style="border: 0" ${common}></iframe>`;
     const watch = `https://www.youtube.com/watch?v=${found.id}${from ? `&t=${from}s` : ''}`;
-    return { text: html, data: { id: found.id, src, watch, start: from ?? null, end: to ?? null, html } };
+    return { text: html, data: { id: found.id, src, watch, start: from ?? null, end: to ?? null, html, ...(note ? { note } : {}) } };
   },
 };
 

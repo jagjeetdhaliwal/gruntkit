@@ -6,6 +6,7 @@ import { fixtures } from './examples/fixtures.ts';
 import type { Example, Expect, FixtureRef } from './examples/types.ts';
 import type { Platform } from './platform.ts';
 import { UnsupportedError } from './errors.ts';
+import { decodeExactPng } from './engines/images/exact-png.ts';
 import { runTool, ToolError, type FileData, type Tool, type ToolResult } from './registry.ts';
 
 export interface CaseResult {
@@ -32,13 +33,17 @@ async function resolveArgs(args: Record<string, unknown>, platform: Platform): P
   return out;
 }
 
-/** True when `actual` has everything in `expected` (objects partially, everything else exactly). */
-export function matches(actual: unknown, expected: unknown): boolean {
-  if (expected === null || typeof expected !== 'object') return Object.is(actual, expected) || (typeof expected === 'number' && typeof actual === 'number' && Math.abs(actual - expected) < 1e-9);
-  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((item, i) => matches(actual[i], item));
+/**
+ * True when `actual` has everything in `expected` (objects partially, everything else exactly).
+ * Numbers may differ by less than 1e-9, unless `exact` is set (a money amount, say, where a cent
+ * lost to rounding must show).
+ */
+export function matches(actual: unknown, expected: unknown, exact = false): boolean {
+  if (expected === null || typeof expected !== 'object') return Object.is(actual, expected) || (!exact && typeof expected === 'number' && typeof actual === 'number' && Math.abs(actual - expected) < 1e-9);
+  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((item, i) => matches(actual[i], item, exact));
   if (actual === null || typeof actual !== 'object') return false;
   // Own keys only: an expected "__proto__" or "constructor" must not match what every object inherits.
-  return Object.entries(expected).every(([key, value]) => Object.hasOwn(actual, key) && matches((actual as Record<string, unknown>)[key], value));
+  return Object.entries(expected).every(([key, value]) => Object.hasOwn(actual, key) && matches((actual as Record<string, unknown>)[key], value, exact));
 }
 
 async function checkFiles(files: FileData[], expect: NonNullable<Example['expect']['files']>, platform: Platform): Promise<string | undefined> {
@@ -47,10 +52,13 @@ async function checkFiles(files: FileData[], expect: NonNullable<Example['expect
     if (expect.type && file.type !== expect.type) return `${file.name}: type ${file.type}, expected ${expect.type}`;
     if (expect.image || expect.pixels) {
       if (!platform.graphics) return 'skipped: no graphics to decode the output';
-      const surface = await platform.graphics.decode(file.bytes);
-      if (expect.image && (surface.width !== expect.image.width || surface.height !== expect.image.height)) return `${file.name}: ${surface.width}x${surface.height}, expected ${expect.image.width}x${expect.image.height}`;
+      // A PNG with partial transparency is read exactly: a canvas would round its colours.
+      const exact = decodeExactPng(file.bytes);
+      const surface = exact ? undefined : await platform.graphics.decode(file.bytes);
+      const width = exact?.width ?? surface!.width, height = exact?.height ?? surface!.height;
+      if (expect.image && (width !== expect.image.width || height !== expect.image.height)) return `${file.name}: ${width}x${height}, expected ${expect.image.width}x${expect.image.height}`;
       for (const { x, y, rgba, tolerance = 0 } of expect.pixels ?? []) {
-        const got = Array.from(surface.context.getImageData(x, y, 1, 1).data);
+        const got = exact ? Array.from(exact.data.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)) : Array.from(surface!.context.getImageData(x, y, 1, 1).data);
         if (got.some((value, i) => Math.abs(value - rgba[i]!) > tolerance)) return `${file.name}: pixel (${x}, ${y}) is rgba(${got.join(', ')}), expected rgba(${rgba.join(', ')})${tolerance ? ` within ${tolerance}` : ''}`;
       }
     }
@@ -120,7 +128,7 @@ export async function checkResult(result: ToolResult, expect: Expect, platform: 
   if (expect.text !== undefined && result.text !== expect.text) return `text was ${JSON.stringify(short(result.text))}, expected ${JSON.stringify(short(expect.text))}`;
   for (const part of expect.contains ?? []) if (!result.text.includes(part)) return `text does not contain ${JSON.stringify(part)}: ${JSON.stringify(short(result.text))}`;
   if (expect.matches !== undefined && !new RegExp(expect.matches).test(result.text)) return `text does not match /${expect.matches}/: ${JSON.stringify(short(result.text))}`;
-  if (expect.data !== undefined && !options.noData && !matches(result.data, expect.data)) return `data ${short(JSON.stringify(result.data))} does not match ${short(JSON.stringify(expect.data))}`;
+  if (expect.data !== undefined && !options.noData && !matches(result.data, expect.data, expect.exact === true)) return `data ${short(JSON.stringify(result.data))} does not match ${short(JSON.stringify(expect.data))}`;
   if (expect.files) return checkFiles(result.files ?? [], expect.files, platform);
   return undefined;
 }

@@ -27,14 +27,16 @@ export const ltvCac: Engine = {
     const margin = fx(monthlyRevenuePerCustomer) * fx(grossMarginPercent) / (100n * ONE);
     const churn = fx(monthlyChurnPercent) / 100n;
     const ltv = div(margin, churn);
-    const ratio = cac > 0 ? round(div(ltv, fx(cac)), 2) : undefined;
+    const exactRatio = cac > 0 ? div(ltv, fx(cac)) : undefined;
+    const ratio = exactRatio === undefined ? undefined : round(exactRatio, 2);
     return out({
       customerLifetimeMonths: round(div(ONE, churn), 2),
       grossProfitPerMonth: round(margin, 2),
       ltv: round(ltv, 2),
       ltvToCac: ratio,
       cacPaybackMonths: round(div(fx(cac), margin), 2),
-      verdict: ratio === undefined ? undefined : ratio >= 3 ? 'healthy: LTV is at least 3 times CAC' : ratio >= 1 ? 'thin: LTV is below 3 times CAC' : 'losing money: each customer costs more to win than they bring in',
+      // The verdict compares the exact ratio: 2.999 shows as 3 but is still below 3 times CAC.
+      verdict: exactRatio === undefined ? undefined : exactRatio >= 3n * ONE ? 'healthy: LTV is at least 3 times CAC' : exactRatio >= ONE ? 'thin: LTV is below 3 times CAC' : 'losing money: each customer costs more to win than they bring in',
     });
   },
 };
@@ -61,6 +63,9 @@ export const churnRate: Engine = {
     if (lost === undefined) {
       need(customersAtEnd !== undefined, 'Give customersLost, or customersAtEnd (with newCustomers)');
       lost = customersAtStart + newCustomers - customersAtEnd;
+    } else if (customersAtEnd !== undefined) {
+      const implied = customersAtStart + newCustomers - customersAtEnd;
+      need(implied === lost, `customersLost (${lost}) disagrees with customersAtStart + newCustomers - customersAtEnd (${implied}); give one or make them agree`);
     }
     need(Number.isInteger(lost) && lost >= 0 && lost <= customersAtStart, `Customers lost (${lost}) must be a whole number from 0 to customersAtStart`);
     const rate = lost / customersAtStart;
@@ -112,6 +117,7 @@ export const mrrArr: Engine = {
       need(per, `Line ${at}: the interval must be weekly, monthly, quarterly, half-yearly or annual (got "${parts[2]}")`);
       const customers = parts[3] === undefined ? 1 : amountText(parts[3], `Line ${at} customers`);
       need(Number.isInteger(customers) && customers >= 0, `Line ${at}: customers must be a whole number`);
+      need(Number.isSafeInteger(customers), `Line ${at}: ${parts[3]?.trim()} customers is more than can be counted exactly (at most ${Number.MAX_SAFE_INTEGER})`);
       const yearly = price * BigInt(per) * BigInt(customers);
       annual += yearly;
       count += customers;
@@ -169,7 +175,8 @@ export const burnRunway: Engine = {
       }
       balance += net;
       months++;
-      if (balance === 0n) { runway = months; break; }
+      // Spending the last of the cash runs out; a balance that is 0 and stays 0 (break-even) does not.
+      if (balance === 0n && net < 0n) { runway = months; break; }
       income = mul(income, growRevenue);
       spend = mul(spend, growSpend);
     }
@@ -293,7 +300,8 @@ export const equitySplit: Engine = {
       if (sum === 0n) return;
       founders.forEach((f, i) => { weights[i]! += div(mul(factor.weight, f.scores[k]!), sum); });
     });
-    need(weights.some((w) => w > 0n), 'Every score is 0; nothing to split');
+    need(list.some((f) => f.weight > 0n), 'Every factor weight is 0; give at least one factor a weight above 0');
+    need(weights.some((w) => w > 0n), 'Every factor with a weight has all scores 0; nothing to split');
     // Basis points that add up to exactly 100.00%.
     const parts = share(10000n, weights);
     const result = founders.map((f, i) => ({ name: f.name, percent: Number(parts[i]!) / 100 }));
@@ -321,6 +329,7 @@ export const inventoryTurnover: Engine = {
     let average = averageInventory;
     if (average === undefined) {
       need(beginningInventory !== undefined && endingInventory !== undefined, 'Give beginningInventory and endingInventory, or averageInventory');
+      need(beginningInventory >= 0 && endingInventory >= 0, 'beginningInventory and endingInventory must be 0 or more');
       average = (beginningInventory + endingInventory) / 2;
     }
     need(average > 0, 'The average inventory must be greater than 0');
@@ -348,6 +357,7 @@ export const reorderPoint: Engine = {
     let safety = safetyStock ?? 0;
     let z: number | undefined;
     if (safetyStock === undefined && demandStdDev !== undefined) {
+      need(demandStdDev >= 0, '"demandStdDev" must be 0 or more');
       need(serviceLevelPercent > 50 && serviceLevelPercent < 100, '"serviceLevelPercent" must be above 50 and below 100');
       z = normalQuantile(serviceLevelPercent / 100);
       safety = Math.ceil(clean(z * demandStdDev * Math.sqrt(leadTimeDays)));
@@ -392,6 +402,7 @@ export const dso: Engine = {
     if (accountsReceivable === 0) delete result.receivablesTurnover;
     if (inventory !== undefined || accountsPayable !== undefined) {
       need(costOfGoodsSold !== undefined && costOfGoodsSold > 0, 'Give costOfGoodsSold (above 0) with inventory or accountsPayable');
+      need((inventory ?? 0) >= 0 && (accountsPayable ?? 0) >= 0, 'inventory and accountsPayable must be 0 or more');
       const dio = inventory === undefined ? undefined : (inventory / costOfGoodsSold) * periodDays;
       const dpo = accountsPayable === undefined ? undefined : (accountsPayable / costOfGoodsSold) * periodDays;
       Object.assign(result, {
@@ -531,6 +542,7 @@ export const cpa: Engine = {
   run({ cost, conversions, leads, clicks }) {
     need(cost >= 0, '"cost" must be 0 or more');
     need(conversions > 0, '"conversions" must be greater than 0');
+    need((leads ?? 0) >= 0 && (clicks ?? 0) >= 0, '"leads" and "clicks" must be 0 or more');
     const spend = fx(cost);
     return out({
       cpa: round(div(spend, fx(conversions)), 2),

@@ -124,9 +124,9 @@ export const visionExamples: Examples = {
     { title: 'three points are not enough', args: { input: { fixture: 'page-photo' }, corners: '40,25 170,35 180,130' }, expect: { error: 'needs four x,y points' } },
   ],
   'panorama-stitch': [
-    { args: { inputs: [{ fixture: 'pano-left' }, { fixture: 'pano-right' }], format: 'png' }, expect: { files: { count: 1, type: 'image/png', image: { width: 481, height: 238 } }, data: { name: 'street-1-panorama.png', width: 481, height: 238, canvas: { width: 481, height: 241 }, photos: 2, model: 'perspective', pairs: [{ matches: 64, inliers: 61 }] } },
+    { args: { inputs: [{ fixture: 'pano-left' }, { fixture: 'pano-right' }], format: 'png' }, expect: { files: { count: 1, type: 'image/png', image: { width: 479, height: 238 } }, data: { name: 'street-1-panorama.png', width: 479, height: 238, canvas: { width: 480, height: 240 }, photos: 2, model: 'perspective', pairs: [{ matches: 402, inliers: 363 }] } },
       source: 'two 300 x 240 crops of one 480 x 240 scene, overlapping by 120 pixels: the scene comes back within a pixel or two' },
-    { title: 'flat pieces with the affine model', args: { inputs: [{ fixture: 'pano-left' }, { fixture: 'pano-right' }], model: 'affine', format: 'png' }, expect: { files: { count: 1, type: 'image/png', image: { width: 481, height: 239 } }, data: { canvas: { width: 481, height: 241 }, photos: 2, model: 'affine' } } },
+    { title: 'flat pieces with the affine model', args: { inputs: [{ fixture: 'pano-left' }, { fixture: 'pano-right' }], model: 'affine', format: 'png' }, expect: { files: { count: 1, type: 'image/png', image: { width: 480, height: 239 } }, data: { canvas: { width: 480, height: 240 }, photos: 2, model: 'affine' } } },
     { title: 'one photo is not a panorama', args: { inputs: [{ fixture: 'pano-left' }] }, expect: { error: 'Give at least two overlapping photos' } },
   ],
   'image-deskew': [

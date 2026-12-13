@@ -10,7 +10,11 @@ import { rasterOf, surfaceOf } from './io.ts';
 import { cropRaster, newRaster, type Raster } from './pixels.ts';
 
 export interface Frame { raster: Raster; delay: number }
-export interface Animation { width: number; height: number; frames: Frame[]; loops: number; format: 'gif' | 'apng' | 'webp' | 'png' }
+export interface Animation {
+  width: number; height: number; frames: Frame[]; loops: number; format: 'gif' | 'apng' | 'webp' | 'png';
+  /** The file ends before its end marker, so frames after the cut are missing. */
+  truncated?: boolean;
+}
 
 /** Largest total pixel count (frames x width x height) read or written at once. */
 const MAX_TOTAL = 200_000_000;
@@ -125,9 +129,10 @@ export function decodeGif(bytes: Uint8Array): Animation {
     for (const part of parts) { out.set(part, o); o += part.length; }
     return out;
   };
+  let ended = false;
   while (at < bytes.length) {
     const block = bytes[at++]!;
-    if (block === 0x3b) break;
+    if (block === 0x3b) { ended = true; break; }
     if (block === 0x21) {
       const label = bytes[at++]!;
       const body = subBlocks();
@@ -173,7 +178,7 @@ export function decodeGif(bytes: Uint8Array): Animation {
     control = { disposal: 0, delay: 0, transparent: -1 };
   }
   if (frames.length === 0) throw new ToolError('This GIF has no frames');
-  return { width, height, frames, loops, format: 'gif' };
+  return { width, height, frames, loops, format: 'gif', ...(ended ? {} : { truncated: true }) };
 }
 
 // ------------------------------------------------------------------- PNG / APNG
@@ -310,9 +315,12 @@ export function encodeApng(width: number, height: number, frames: readonly Frame
     v.setUint32(8, rect.height);
     v.setUint32(12, rect.x);
     v.setUint32(16, rect.y);
-    // Delays are stored as a fraction; milliseconds over 1000 keeps them exact.
-    v.setUint16(20, Math.min(65535, Math.round(frame.delay)));
-    v.setUint16(22, 1000);
+    // Delays are stored as a fraction of 16-bit numbers: milliseconds over 1000 keeps them exact
+    // up to 65.535 s; longer ones use hundredths, tenths or whole seconds.
+    const ms = Math.round(frame.delay);
+    const den = [1000, 100, 10, 1].find((d) => Math.round((ms * d) / 1000) <= 65535) ?? 1;
+    v.setUint16(20, Math.min(65535, Math.round((ms * den) / 1000)));
+    v.setUint16(22, den);
     fctl[24] = 0; // dispose: none, so the next frame paints over this one
     fctl[25] = 0; // blend: source, so its rectangle replaces what was there
     chunks.push({ type: 'fcTL', data: fctl });
@@ -414,7 +422,9 @@ export async function decodeWebpAnimation(bytes: Uint8Array, graphics: Graphics)
     dispose = flags & 0x01 ? { x, y, w, h } : undefined;
   }
   if (frames.length === 0) throw new ToolError('This animated WebP has no frames');
-  return { width, height, frames, loops, format: 'webp' };
+  // The RIFF header gives the file's length; a shorter file was cut.
+  const declared = (bytes[4]! | (bytes[5]! << 8) | (bytes[6]! << 16) | (bytes[7]! << 24)) >>> 0;
+  return { width, height, frames, loops, format: 'webp', ...(declared + 8 > bytes.length ? { truncated: true } : {}) };
 }
 
 /** Write an animated WebP from whole frames, each encoded by the platform at `quality` (0-1). */

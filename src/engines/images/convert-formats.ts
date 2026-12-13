@@ -108,10 +108,12 @@ export const imageExport: Engine = {
     const raster = rasterOf(image.surface);
     let bytes: Uint8Array;
     let detail: string;
+    let note = '';
     if (args.format === 'bmp') {
       const out = encodeBmp(raster, args.bits);
       bytes = out.bytes;
       detail = `${out.bits}-bit${out.bits === 32 ? ' with alpha' : ''}`;
+      if (out.flattened) note = '. A 24-bit BMP has no transparency, so transparent pixels were placed on white';
     } else {
       bytes = encodeTga(raster, args.rle);
       detail = `32-bit BGRA${args.rle ? ', run-length encoded' : ''}`;
@@ -119,7 +121,7 @@ export const imageExport: Engine = {
     const base = (args.input.name as string).replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'image';
     const name = `${base}.${args.format}`;
     return {
-      text: `${name}: ${raster.width} x ${raster.height} ${args.format.toUpperCase()} (${detail}), ${bytes.length} bytes (from ${args.input.name}: ${image.surface.width} x ${image.surface.height})`,
+      text: `${name}: ${raster.width} x ${raster.height} ${args.format.toUpperCase()} (${detail}), ${bytes.length} bytes (from ${args.input.name}: ${image.surface.width} x ${image.surface.height})${note}`,
       data: { name, width: raster.width, height: raster.height, format: args.format, detail, bytes: bytes.length },
       files: [{ name, type: args.format === 'bmp' ? 'image/bmp' : 'image/x-tga', bytes }],
     };
@@ -211,16 +213,30 @@ export const aiConvert: Engine = {
 const ANIMATION_MIME: Record<string, string> = { gif: 'image/gif', webp: 'image/webp', apng: 'image/png' };
 const EXT: Record<string, string> = { gif: 'gif', webp: 'webp', apng: 'png' };
 
-export async function writeAnimation(graphics: Graphics, format: string, width: number, height: number, frames: Frame[], loops: number, quality: number): Promise<{ bytes: Uint8Array; notes: string[] }> {
+/** The longest delay each format can store for a frame, in milliseconds. */
+const MAX_DELAY: Record<string, number> = { gif: 655350, apng: 65535000, webp: 0xffffff };
+
+/** Write an animation. `frames` comes back with the delays as written (a delay too long for the format is shortened). */
+export async function writeAnimation(graphics: Graphics, format: string, width: number, height: number, input: Frame[], loops: number, quality: number): Promise<{ bytes: Uint8Array; notes: string[]; frames: Frame[] }> {
+  const limit = MAX_DELAY[format] ?? Infinity;
+  const frames = input.map((frame) => (frame.delay > limit ? { ...frame, delay: limit } : frame));
+  const shortened = input.filter((frame) => frame.delay > limit).length;
+  const longNote = shortened ? [`${format === 'gif' ? 'GIF' : format === 'apng' ? 'APNG' : 'WebP'} can show a frame for at most ${limit / 1000} s, so ${shortened} longer delay${shortened === 1 ? ' was' : 's were'} shortened to that`] : [];
   if (format === 'gif') {
     const { bytes, reduced } = encodeGifAnimation(width, height, frames, loops);
-    const notes = [reduced ? `${reduced} frame${reduced === 1 ? ' was' : 's were'} reduced to 256 colours (median cut, no dithering), and GIF pixels are either fully clear or fully opaque` : 'All colours were kept exactly'];
+    // GIF transparency is on or off, so a semi-transparent pixel cannot be kept as it was.
+    const semi = frames.some((frame) => { const d = frame.raster.data; for (let i = 3; i < d.length; i += 4) if (d[i] !== 0 && d[i] !== 255) return true; return false; });
+    const notes = [reduced ? `${reduced} frame${reduced === 1 ? ' was' : 's were'} reduced to 256 colours (median cut, no dithering), and GIF pixels are either fully clear or fully opaque`
+      : semi ? 'Colours were kept, but GIF pixels are either fully clear or fully opaque, so semi-transparent pixels became clear or opaque' : 'All colours were kept exactly'];
     if (frames.some((frame) => frame.delay % 10 !== 0)) notes.push('GIF stores delays in hundredths of a second, so they were rounded to 10 ms');
-    return { bytes, notes };
+    return { bytes, notes: [...notes, ...longNote], frames };
   }
-  if (format === 'apng') return { bytes: encodeApng(width, height, frames, loops), notes: ['APNG is lossless: every pixel and level of transparency is kept'] };
-  return { bytes: await encodeWebpAnimation(width, height, frames, loops, quality / 100, graphics), notes: [`Each frame was encoded as WebP at quality ${quality}`] };
+  if (format === 'apng') return { bytes: encodeApng(width, height, frames, loops), notes: ['APNG is lossless: every pixel and level of transparency is kept', ...longNote], frames };
+  return { bytes: await encodeWebpAnimation(width, height, frames, loops, quality / 100, graphics), notes: [`Each frame was encoded as WebP at quality ${quality}`, ...longNote], frames };
 }
+
+/** A note for an animation whose file was cut short. */
+export const cutNote = (animation: { frames: unknown[] }) => `The file is cut short, so only the ${animation.frames.length} frame${animation.frames.length === 1 ? '' : 's'} before the cut ${animation.frames.length === 1 ? 'was' : 'were'} read`;
 
 export const loopText = (loops: number) => (loops === 0 ? 'loops forever' : loops === 1 ? 'plays once' : `plays ${loops} times`);
 
@@ -239,9 +255,11 @@ export const animationConvert: Engine = {
     if (!(args.quality >= 1 && args.quality <= 100)) throw new ToolError('"quality" must be between 1 and 100');
     const animation = await readAnimation(file.bytes, graphics);
     // Browsers show a GIF delay of 0 or 10 ms as 100 ms; keep that timing.
-    const frames = animation.frames.map((frame) => ({ ...frame, delay: animation.format === 'gif' && frame.delay <= 10 ? 100 : frame.delay || 100 }));
+    const shown = animation.frames.map((frame) => ({ ...frame, delay: animation.format === 'gif' && frame.delay <= 10 ? 100 : frame.delay || 100 }));
     const loops = args.loop === 'forever' ? 0 : args.loop === 'once' ? 1 : animation.loops;
-    const { bytes, notes } = await writeAnimation(graphics, args.format, animation.width, animation.height, frames, loops, args.quality);
+    const written = await writeAnimation(graphics, args.format, animation.width, animation.height, shown, loops, args.quality);
+    const { bytes, frames } = written;
+    const notes = [...(animation.truncated ? [cutNote(animation)] : []), ...written.notes];
     const base = file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'animation';
     const name = `${base}${EXT[args.format] === 'png' && file.name.toLowerCase().endsWith('.png') ? '-apng' : ''}.${EXT[args.format]}`;
     const total = frames.reduce((sum, frame) => sum + frame.delay, 0);

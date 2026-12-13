@@ -161,11 +161,12 @@ export function encodeTga(raster: Raster, rle: boolean): Uint8Array {
 // ------------------------------------------------------------------- BMP
 
 /** Encode a BMP: 24-bit when every pixel is opaque, otherwise 32-bit with an alpha mask (BITMAPV4HEADER). */
-export function encodeBmp(raster: Raster, mode: 'auto' | '24' | '32'): { bytes: Uint8Array; bits: number } {
+export function encodeBmp(raster: Raster, mode: 'auto' | '24' | '32'): { bytes: Uint8Array; bits: number; flattened: boolean } {
   const { data, width, height } = raster;
   let opaque = true;
   for (let i = 3; i < data.length; i += 4) if (data[i] !== 255) { opaque = false; break; }
   const bits = mode === '24' || (mode === 'auto' && opaque) ? 24 : 32;
+  const flattened = bits === 24 && !opaque;
   const headerSize = bits === 24 ? 40 : 108;
   const stride = bits === 24 ? Math.ceil((width * 3) / 4) * 4 : width * 4;
   const offset = 14 + headerSize;
@@ -195,11 +196,16 @@ export function encodeBmp(raster: Raster, mode: 'auto' | '24' | '32'): { bytes: 
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       const o = row + x * (bits / 8);
-      out[o] = data[i + 2]!; out[o + 1] = data[i + 1]!; out[o + 2] = data[i]!;
-      if (bits === 32) out[o + 3] = data[i + 3]!;
+      if (bits === 32) { out[o] = data[i + 2]!; out[o + 1] = data[i + 1]!; out[o + 2] = data[i]!; out[o + 3] = data[i + 3]!; }
+      else {
+        // 24-bit has no alpha: transparent pixels are placed on white, as image-to-jpg does.
+        const a = data[i + 3]! / 255;
+        const on = (v: number) => Math.round(v * a + 255 * (1 - a));
+        out[o] = on(data[i + 2]!); out[o + 1] = on(data[i + 1]!); out[o + 2] = on(data[i]!);
+      }
     }
   }
-  return { bytes: out, bits };
+  return { bytes: out, bits, flattened };
 }
 
 /** Decode a DIB (a BMP without its 14-byte file header), as stored inside ICO files, with its AND mask. */
