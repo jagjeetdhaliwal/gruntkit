@@ -328,9 +328,24 @@ export const skuGenerator: Engine = {
       }
       return { name: match[1]!.trim(), values };
     });
+    const names = new Map<string, number>();
+    attributes.forEach((a, i) => {
+      const key = a.name.toLowerCase();
+      const first = names.get(key);
+      if (first !== undefined) throw new ToolError(`The attribute "${a.name}" is listed twice; put all its values on one line, such as "${a.name}: ${[...attributes[first]!.values, ...a.values].map((v) => v.label).slice(0, 4).join(', ')}"`);
+      names.set(key, i);
+    });
     let combos: { sku: string[]; labels: string[] }[] = [{ sku: [head], labels: [] }];
     for (const attr of attributes) combos = combos.flatMap((c) => attr.values.map((v) => ({ sku: [...c.sku, v.code], labels: [...c.labels, v.label] })));
     need(combos.length <= 5000, `That makes ${combos.length} SKUs; the limit is 5,000`);
+    // Different variants can still join into the same SKU (A + BC and AB + C with no separator).
+    const made = new Map<string, string[]>();
+    for (const c of combos) {
+      const sku = c.sku.join(sep);
+      const other = made.get(sku);
+      if (other) throw new ToolError(`Two variants get the same SKU ${sku}: ${other.join(' / ')} and ${c.labels.join(' / ')}; use a separator or give the values codes of the same length`);
+      made.set(sku, c.labels);
+    }
     const skus = combos.map((c) => ({ sku: c.sku.join(sep), ...Object.fromEntries(attributes.map((a, i) => [a.name, c.labels[i]])) }));
     const quote = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
     const csv = [['sku', ...attributes.map((a) => a.name)].map(quote).join(','), ...combos.map((c) => [c.sku.join(sep), ...c.labels].map(quote).join(','))].join('\n');

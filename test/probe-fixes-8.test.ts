@@ -32,3 +32,27 @@ test('vCard and iCalendar escape every kind of line break, and refuse one in a l
   assert.match(ics, /SUMMARY:A\\nB\\nC\r\n/);
   await assert.rejects(call('ics-event-generator', { title: 'A', start: '2025-06-01 10:00', url: 'https://a.example\nATTENDEE:x' }), /line break/);
 });
+
+// ------------------------------------------------------------ exact money
+
+test('pricing calculators keep every cent, and commission plus remainder is the sale', async () => {
+  assert.equal((await data('revenue-calculator', { unitsSold: 1000003, pricePerUnit: 19999.99 })).revenue, 20000049999.97);
+  assert.deepEqual(await data('commission-calculator', { sales: 10.05, ratePercent: 10 }), { commission: 1.01, salesAfterCommission: 9.04 });
+  assert.match(await text('break-even-calculator', { fixedCosts: 100, pricePerUnit: 3, variableCostPerUnit: 0 }), /breakEvenRevenue: 100\n/);
+  assert.equal((await data('vat-calculator', { amount: 9999999999.99, ratePercent: 20 })).gross, 11999999999.99);
+  assert.match(await text('late-fee-calculator', { amount: 9999999999999.99, dueDate: '2016-01-01', paidDate: '2025-12-29', annualRatePercent: 100 }), /totalClaim: 109999999999999\.89\n/);
+  assert.equal((await data('late-fee-calculator', { amount: 10000, dueDate: '2026-01-01', paidDate: '2026-01-01', rule: 'eu-directive', referenceRatePercent: 2.15 })).totalClaim, 10000);
+  await assert.rejects(call('cash-counter', { counts: '0.005 x 100' }), /whole number of cents/);
+});
+
+// ------------------------------------------------------------ payroll and stock
+
+test('payroll columns follow the deduction lines, and labels must differ', async () => {
+  const run = await call('gross-to-net-pay', { deductions: 'Income tax, 20%\nPension, 5%, pre-tax', employees: 'Ann, 1000' });
+  assert.match(run.text, /employee +gross +Income tax +Pension +net\nAnn +1,000\.00 +190\.00 +50\.00/);
+  assert.deepEqual((run.data as any).totals.deductions, { 'Income tax': 190, Pension: 50 });
+  await assert.rejects(call('gross-to-net-pay', { deductions: 'Tax, 10%\nTax, 5%', employees: 'Ann, 1000' }), /listed twice/);
+  assert.equal((await data('burn-runway', { cash: 0, monthlyExpenses: 5000, monthlyRevenue: 5000 })).runwayMonths, null);
+  await assert.rejects(call('sku-generator', { base: 'X', options: 'A: One=A, Two=AB\nB: Three=BC, Four=C', separator: '' }), /same SKU XABC/);
+  await assert.rejects(call('sku-generator', { base: 'MUG', options: 'Colour: Red\nColour: Blue' }), /listed twice/);
+});

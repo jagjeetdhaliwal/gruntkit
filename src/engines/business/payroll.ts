@@ -2,7 +2,7 @@
 // pro-rata pay, take-home pay under published tax bands, mileage and late-payment interest.
 import type { Engine } from '../../registry.ts';
 import { clean, need, num as numParam, optNum, out, roundTo } from '../calc/util.ts';
-import { ONE, cents, div, fromCents, fx, money, mul, num, round, table, toCents, type Cents } from '../money/fixed.ts';
+import { ONE, cents, centsText, div, fromCents, fx, money, mul, num, round, table, toCents, type Cents } from '../money/fixed.ts';
 import {
   ESTIMATE, amountText, bandTax, bandsOf, dayNumber, fields, lines, parseBands, percentOf, rateOrAmount, type Band,
 } from './shared.ts';
@@ -12,11 +12,15 @@ import {
 interface Deduction { label: string; percent?: number; amount?: Cents; preTax: boolean }
 
 function readDeductions(input: string): Deduction[] {
+  const seen = new Set<string>();
   return lines(input).map(({ line, at }) => {
     const parts = fields(line);
     need(parts.length >= 2 && parts.length <= 3, `Deduction line ${at} ("${line.slice(0, 40)}") must be "label, rate% or amount", with "pre-tax" as an optional third part`);
     const flag = (parts[2] ?? '').toLowerCase().replace(/[\s_]/g, '-');
     need(!parts[2] || flag === 'pre-tax' || flag === 'pretax', `Deduction line ${at}: the third part may only be "pre-tax"`);
+    // Labels name the columns and the data keys, so two lines cannot share one.
+    need(!seen.has(parts[0]!.toLowerCase()), `Deduction line ${at}: "${parts[0]}" is listed twice; give each deduction its own label, such as "${parts[0]} 2"`);
+    seen.add(parts[0]!.toLowerCase());
     return { label: parts[0]!, ...rateOrAmount(parts[1]!, `Deduction line ${at}`), preTax: Boolean(parts[2]) };
   });
 }
@@ -24,17 +28,17 @@ function readDeductions(input: string): Deduction[] {
 function netOf(gross: Cents, deductions: Deduction[]) {
   const preTax = deductions.filter((d) => d.preTax);
   const after = deductions.filter((d) => !d.preTax);
-  const rows: { label: string; amount: Cents; base: string }[] = [];
+  const rows: { label: string; amount: Cents; base: string; index: number }[] = [];
   let pre = 0n;
   for (const d of preTax) {
     const amount = d.amount ?? percentOf(gross, d.percent!);
     pre += amount;
-    rows.push({ label: d.label, amount, base: d.amount === undefined ? `${d.percent}% of gross` : 'fixed' });
+    rows.push({ label: d.label, amount, base: d.amount === undefined ? `${d.percent}% of gross` : 'fixed', index: deductions.indexOf(d) });
   }
   const taxable = gross - pre;
   for (const d of after) {
     const amount = d.amount ?? percentOf(taxable > 0n ? taxable : 0n, d.percent!);
-    rows.push({ label: d.label, amount, base: d.amount === undefined ? `${d.percent}% of ${preTax.length ? 'pay after pre-tax deductions' : 'gross'}` : 'fixed' });
+    rows.push({ label: d.label, amount, base: d.amount === undefined ? `${d.percent}% of ${preTax.length ? 'pay after pre-tax deductions' : 'gross'}` : 'fixed', index: deductions.indexOf(d) });
   }
   const total = rows.reduce((sum, r) => sum + r.amount, 0n);
   return { rows, taxable, total, net: gross - total };
@@ -73,6 +77,8 @@ export const grossToNet: Engine = {
     const people = staff.map((person) => {
       const run = netOf(person.gross, list);
       need(run.net >= 0n, `${person.name}: the deductions are more than the gross pay`);
+      // Pre-tax lines are worked out first; put every amount back in the column of its line.
+      run.rows.sort((a, b) => a.index - b.index);
       run.rows.forEach((r, i) => { totals[i]! += r.amount; });
       grossSum += person.gross;
       netSum += run.net;
@@ -457,7 +463,9 @@ export const lateFee: Engine = {
     } else {
       need(referenceRatePercent !== undefined && referenceRatePercent >= -1 && referenceRatePercent <= 25, `Give referenceRatePercent: the ${rule === 'uk-statutory' ? 'Bank of England base rate' : 'ECB main refinancing rate'} on the reference date`);
       rate = clean(referenceRatePercent + 8);
-      if (rule === 'uk-statutory') {
+      // The fixed sum is due only once the debt is late: nothing is owed on the due date itself.
+      if (days === 0) note = 'Paid on the due date: the payment is not late, so no interest or fixed sum is due.';
+      else if (rule === 'uk-statutory') {
         compensation = debt < 100000n ? 4000n : debt < 1000000n ? 7000n : 10000n;
         note = 'UK statutory interest applies between businesses; the fixed sum is £40 under £1,000, £70 from £1,000 to £9,999.99 and £100 from £10,000.';
       } else {
@@ -467,10 +475,11 @@ export const lateFee: Engine = {
     }
     const daily = div(mul(fromCents(debt), fx(rate) / 100n), fx(dayBasis));
     const interest = toCents(daily * BigInt(days));
-    const result = out({
-      daysLate: days, annualRatePercent: rate, dailyInterest: round(daily, 4),
-      interest: num(interest), compensation: compensation ? num(compensation) : undefined, totalClaim: num(debt + interest + compensation),
-    });
-    return { text: [result.text, '', `Simple interest: amount × ${rate}% × ${days} / ${dayBasis} days.`, note].filter(Boolean).join('\n'), data: result.data };
+    const total = debt + interest + compensation;
+    const record = { daysLate: days, annualRatePercent: rate, dailyInterest: round(daily, 4) };
+    const result = out({ ...record, interest: num(interest), compensation: compensation ? num(compensation) : undefined, totalClaim: num(total) });
+    // The text shows the amounts exactly from the cents; a double cannot hold a total above about 9e13 to the cent.
+    const shown = out({ ...record, interest: centsText(interest), compensation: compensation ? centsText(compensation) : undefined, totalClaim: centsText(total) });
+    return { text: [shown.text, '', `Simple interest: amount × ${rate}% × ${days} / ${dayBasis} days.`, note].filter(Boolean).join('\n'), data: result.data };
   },
 };

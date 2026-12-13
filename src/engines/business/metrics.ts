@@ -27,14 +27,16 @@ export const ltvCac: Engine = {
     const margin = fx(monthlyRevenuePerCustomer) * fx(grossMarginPercent) / (100n * ONE);
     const churn = fx(monthlyChurnPercent) / 100n;
     const ltv = div(margin, churn);
-    const ratio = cac > 0 ? round(div(ltv, fx(cac)), 2) : undefined;
+    const exactRatio = cac > 0 ? div(ltv, fx(cac)) : undefined;
+    const ratio = exactRatio === undefined ? undefined : round(exactRatio, 2);
     return out({
       customerLifetimeMonths: round(div(ONE, churn), 2),
       grossProfitPerMonth: round(margin, 2),
       ltv: round(ltv, 2),
       ltvToCac: ratio,
       cacPaybackMonths: round(div(fx(cac), margin), 2),
-      verdict: ratio === undefined ? undefined : ratio >= 3 ? 'healthy: LTV is at least 3 times CAC' : ratio >= 1 ? 'thin: LTV is below 3 times CAC' : 'losing money: each customer costs more to win than they bring in',
+      // The verdict compares the exact ratio: 2.999 shows as 3 but is still below 3 times CAC.
+      verdict: exactRatio === undefined ? undefined : exactRatio >= 3n * ONE ? 'healthy: LTV is at least 3 times CAC' : exactRatio >= ONE ? 'thin: LTV is below 3 times CAC' : 'losing money: each customer costs more to win than they bring in',
     });
   },
 };
@@ -169,7 +171,8 @@ export const burnRunway: Engine = {
       }
       balance += net;
       months++;
-      if (balance === 0n) { runway = months; break; }
+      // Spending the last of the cash runs out; a balance that is 0 and stays 0 (break-even) does not.
+      if (balance === 0n && net < 0n) { runway = months; break; }
       income = mul(income, growRevenue);
       spend = mul(spend, growSpend);
     }
