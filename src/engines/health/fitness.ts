@@ -1,7 +1,7 @@
 // Training numbers: heart-rate zones, VO2 max field tests, one-rep max, powerlifting scores,
 // calories burned by MET, steps to distance, race-time prediction and cycling power.
 import { ToolError, type Engine } from '../../registry.ts';
-import { need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
+import { assertFiniteResult, finite, need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
 
 const LB = 0.45359237;
 const MILE_M = 1609.344;
@@ -18,7 +18,7 @@ function seconds(text: string, name: string): number {
 }
 
 function clock(total: number): string {
-  const s = Math.round(total);
+  const s = Math.round(finite(total));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -147,6 +147,7 @@ export const oneRepMax: Engine = {
       `training loads: ${table.map((t) => `${t.percent}% ${t.weight}`).join(', ')}`,
       'Epley (1985) is w × (1 + reps / 30) and Brzycki (1993) w × 36 / (37 − reps). Use a spotter and work up to heavy singles gradually.',
     ];
+    assertFiniteResult({ text, by, table });
     return { text: text.join('\n'), data: { oneRepMax: roundTo(average, 1), formulas: by, percentages: table } };
   },
 };

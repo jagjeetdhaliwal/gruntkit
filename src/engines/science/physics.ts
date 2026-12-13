@@ -1,7 +1,7 @@
 // Mechanics for school physics: the SUVAT equations, speed, distance and time, and
 // projectile motion without air resistance.
 import type { Engine } from '../../registry.ts';
-import { clean, need, num, optNum, out } from '../calc/util.ts';
+import { clean, finite, need, num, optNum, out } from '../calc/util.ts';
 import { missingOne } from './chemistry.ts';
 
 type Suvat = { s?: number; u?: number; v?: number; a?: number; t?: number };
@@ -89,12 +89,13 @@ export function parseDuration(text: string): number {
 }
 
 export function hms(seconds: number): string {
+  finite(seconds);
   const whole = Math.round(seconds);
   const h = Math.floor(whole / 3600), m = Math.floor((whole % 3600) / 60), s = whole % 60;
   return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-const pace = (secondsPerUnit: number) => { const m = Math.floor(Math.round(secondsPerUnit) / 60); return `${m}:${String(Math.round(secondsPerUnit) % 60).padStart(2, '0')}`; };
+const pace = (secondsPerUnit: number) => { finite(secondsPerUnit); const m = Math.floor(Math.round(secondsPerUnit) / 60); return `${m}:${String(Math.round(secondsPerUnit) % 60).padStart(2, '0')}`; };
 
 export const speedDistanceTime: Engine = {
   id: 'phys-speed-distance-time',

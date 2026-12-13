@@ -135,7 +135,9 @@ function bellSvg(mean: number, sd: number, from: number, to: number, label: stri
   };
   const a = Math.max(lo, Math.min(hi, from)), b = Math.max(lo, Math.min(hi, to));
   const shade = b > a ? `<path d="M${px(a)} ${py(0)} L${curve(a, b).join(' L')} L${px(b)} ${py(0)} Z" fill="#93b4f5"/>` : '';
-  const ticks = [-3, -2, -1, 0, 1, 2, 3].map((z) => `<line x1="${px(z)}" y1="${py(0)}" x2="${px(z)}" y2="${py(0) + 4}" stroke="#555"/><text x="${px(z)}" y="${py(0) + 16}" text-anchor="middle">${clean(mean + z * sd)}</text>`).join('');
+  // Where μ ± zσ passes the largest double, the tick says so in symbols instead of "Infinity".
+  const tick = (z: number) => (Number.isFinite(mean + z * sd) ? String(clean(mean + z * sd)) : `μ${z < 0 ? '−' : '+'}${Math.abs(z)}σ`);
+  const ticks = [-3, -2, -1, 0, 1, 2, 3].map((z) => `<line x1="${px(z)}" y1="${py(0)}" x2="${px(z)}" y2="${py(0) + 4}" stroke="#555"/><text x="${px(z)}" y="${py(0) + 16}" text-anchor="middle">${tick(z)}</text>`).join('');
   const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="sans-serif" font-size="11"><title>${esc(label)}</title><rect width="${W}" height="${H}" fill="#fff"/>${shade}<path d="M${curve(lo, hi).join(' L')}" fill="none" stroke="#1a56db" stroke-width="2"/><line x1="${P}" y1="${py(0)}" x2="${W - P}" y2="${py(0)}" stroke="#555"/>${ticks}<text x="${W / 2}" y="16" text-anchor="middle" font-size="13">${esc(label)}</text></svg>`;
 }
@@ -158,6 +160,7 @@ export const normalDistribution: Engine = {
       const zp = normalQuantile(probability);
       const x = mean + zp * sd;
       const half = normalQuantile(0.5 + probability / 2);
+      need(Number.isFinite(x) && Number.isFinite(mean - half * sd) && Number.isFinite(mean + half * sd), 'x works out beyond the largest number (about 1.8e308); use a smaller mean or standard deviation');
       steps.push(`z with Φ(z) = ${probability}: ${clean(zp)}`, `x = μ + zσ = ${mean} + ${b(clean(zp))} × ${sd} = ${clean(x)}`);
       return {
         text: withSteps([

@@ -32,6 +32,7 @@ export const speedEta: Engine = {
     const driveMinutes = (distance / speed) * 60;
     const total = Math.round(driveMinutes + breaks);
     const arrive = new Date(start + total * 60_000);
+    need(Number.isFinite(arrive.getTime()) && arrive.getUTCFullYear() <= 9999, 'The trip is too long to give an arrival time; check the distance, speed and breaks');
     const days = Math.floor((Date.UTC(arrive.getUTCFullYear(), arrive.getUTCMonth(), arrive.getUTCDate()) - Date.UTC(Number(y ?? 2000), Number(mo ?? 1) - 1, Number(d ?? 1))) / 86_400_000);
     const hm = (minutes: number) => `${Math.floor(minutes / 60)} h ${two(minutes % 60)} min`;
     const clock = `${two(arrive.getUTCHours())}:${two(arrive.getUTCMinutes())}`;

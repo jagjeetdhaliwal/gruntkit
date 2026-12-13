@@ -129,6 +129,7 @@ const round = (n: number, places: number) => Number(n.toFixed(places));
 export const distanceText = (metres: number, units: 'metric' | 'imperial') => (units === 'imperial' ? `${(metres / 1609.344).toFixed(2)} mi` : `${(metres / 1000).toFixed(2)} km`);
 export const heightText = (metres: number, units: 'metric' | 'imperial') => (units === 'imperial' ? `${Math.round(metres / 0.3048)} ft` : `${Math.round(metres)} m`);
 export function durationText(seconds: number): string {
+  if (!Number.isFinite(seconds)) throw new ToolError('A duration works out too large (or not a number); check the track\'s times');
   const s = Math.round(seconds);
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
   return h ? `${h} h ${String(m).padStart(2, '0')} min` : m ? `${m} min ${String(r).padStart(2, '0')} s` : `${r} s`;

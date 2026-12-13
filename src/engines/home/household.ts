@@ -216,13 +216,14 @@ export const rentSplit: Engine = {
   },
   run({ rent, rooms, sharedPercent }) {
     positive('rent', rent);
+    need(Number.isSafeInteger(Math.round(rent * 100)), '"rent" is too large to split to the cent; give at most 90 trillion');
     need(sharedPercent >= 0 && sharedPercent <= 100, '"sharedPercent" must be from 0 to 100');
     const list = String(rooms).split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
       const m = /^(.*?)[\s,:;]+(\d+(?:\.\d+)?)(?:\s*(?:m2|m²|ft2|ft²|sq\s*ft|sqft))?(?:\s*[x×]\s*(\d+))?$/i.exec(line);
       need(m, `Could not read "${line.slice(0, 40)}"; write a name and an area, such as "Sam 14"`);
       const area = Number(m[2]);
       const people = m[3] === undefined ? 1 : Number(m[3]);
-      need(area > 0, `"${line.slice(0, 40)}": the area must be greater than 0`);
+      need(area > 0 && Number.isFinite(area), `"${line.slice(0, 40)}": the area must be a number greater than 0`);
       need(people >= 1 && people <= 10, `"${line.slice(0, 40)}": people in a room must be 1 to 10`);
       return { name: m[1]!.trim() || `Room`, area, people };
     });

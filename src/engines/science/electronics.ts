@@ -1,12 +1,13 @@
 // Electronics for the bench: Ohm's law with power, resistor colour codes both ways
 // (IEC 60062), the series resistor for an LED, voltage drop on a cable run, and battery life.
 import type { Engine } from '../../registry.ts';
-import { clean, need, num, optNum, out } from '../calc/util.ts';
+import { clean, finite, need, num, optNum, out } from '../calc/util.ts';
 
 const PREFIXES: [number, string][] = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']];
 
 /** 4700 Ω as "4.7 kΩ". */
 export function si(x: number, unit: string): string {
+  finite(x);
   if (x === 0) return `0 ${unit}`;
   const [scale, prefix] = PREFIXES.find(([s]) => Math.abs(x) >= s * 0.9999999999) ?? PREFIXES.at(-1)!;
   return `${clean(x / scale)} ${prefix}${unit}`;

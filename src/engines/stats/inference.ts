@@ -3,7 +3,7 @@
 // correlation and regression, p-values, expected value and A/B tests.
 import type { Engine } from '../../registry.ts';
 import { clean, integer, need, num, optNum, out, parseNumber, parseNumbers } from '../calc/util.ts';
-import { ONE, ZERO, q, qAdd, qDiv, qMul, qNumber, qParse, qSub, qText, type Q } from '../calc/exact.ts';
+import { ONE, ZERO, q, qAdd, qApprox, qDiv, qMul, qNumber, qParse, qSub, qText, type Q } from '../calc/exact.ts';
 import { chiSquareSf, fSf, lnGamma, normalCdf, normalQuantile, normalSf, tCdf, tQuantile, tSf } from './distributions.ts';
 
 const sum = (values: readonly number[]): number => {
@@ -598,6 +598,15 @@ export const anova: Engine = {
 
 // ---------------------------------------------------------------- expected value
 
+/** The square root of a positive number written "1.5e+600", in the same form. */
+function sqrtScientific(text: string): number | string {
+  const [m, e] = text.split('e').map(Number) as [number, number];
+  const [mantissa, exponent] = e % 2 === 0 ? [m, e] : [m * 10, e - 1];
+  const root = Number(Math.sqrt(mantissa).toPrecision(12));
+  const half = exponent / 2;
+  return Math.abs(half) < 300 ? Number(`${root}e${half}`) : `${root}e${half < 0 ? '-' : '+'}${Math.abs(half)}`;
+}
+
 /** A probability as 0.25, 25% or 1/4, exactly. */
 function readProbability(text: string): Q {
   const t = text.trim();
@@ -623,7 +632,8 @@ export const expectedValue: Engine = {
     const items = lines.map((line) => {
       const parts = line.split(/[\s,;]+/).filter(Boolean);
       need(parts.length <= 2, `"${line}" should be a value and a probability, such as "35, 1/38"`);
-      const value = qParse(parts[0]!.replace(/^\$|^£|^€/, ''));
+      // A currency sign may lead, after a minus sign for a loss: $10, -$5, £-3.
+      const value = qParse(parts[0]!.replace(/^([+-]?)[$£€]/, '$1'));
       need(value, `"${parts[0]}" is not a number`);
       return { value: value!, probability: parts[1] === undefined ? null : readProbability(parts[1]) };
     });
@@ -641,12 +651,14 @@ export const expectedValue: Engine = {
     for (const item of items) ev = qAdd(ev, qMul(item.value, item.probability!));
     let variance = ZERO;
     for (const item of items) { const d = qSub(item.value, ev); variance = qAdd(variance, qMul(qMul(d, d), item.probability!)); }
-    const evNumber = qNumber(ev);
+    // Beyond a double's range the decimals are scientific text worked out from the exact values.
+    const evNumber = qApprox(ev);
+    const varianceNumber = qApprox(variance);
     return out({
       expectedValue: qText(ev) === String(evNumber) ? evNumber : `${qText(ev)} ≈ ${evNumber}`,
       verdict: ev.n > 0n ? 'favourable: on average you gain this much per play' : ev.n < 0n ? 'unfavourable: on average you lose this much per play' : 'fair: on average you break even',
-      variance: qNumber(variance),
-      standardDeviation: clean(Math.sqrt(qNumber(variance))),
+      variance: varianceNumber,
+      standardDeviation: typeof varianceNumber === 'number' ? clean(Math.sqrt(varianceNumber)) : sqrtScientific(varianceNumber),
       outcomes: items.map((item) => `${qText(item.value)} × ${qText(item.probability!)} = ${qText(qMul(item.value, item.probability!))}`),
     });
   },

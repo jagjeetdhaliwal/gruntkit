@@ -1,7 +1,7 @@
 // Kitchen numbers: oven temperatures and gas marks, swapping baking tins, roasting times,
 // baker's percentages, pizza dough and coffee brew ratios.
 import { ToolError, type Engine } from '../../registry.ts';
-import { need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
+import { finite, need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
 
 // ----- oven temperature and gas marks -----
 
@@ -120,7 +120,11 @@ const SAFE: Record<string, string> = {
   pork: '63 °C (145 °F), then rest 3 minutes',
 };
 
-const hm = (minutes: number) => `${Math.floor(minutes / 60)} h ${String(Math.round(minutes % 60)).padStart(2, '0')} min`;
+/** Minutes as "1 h 05 min", rounded to the minute first so 119.6 is "2 h 00 min", not "1 h 60 min". */
+const hm = (minutes: number) => {
+  const whole = Math.round(finite(minutes));
+  return `${Math.floor(whole / 60)} h ${String(whole % 60).padStart(2, '0')} min`;
+};
 
 export const roastTime: Engine = {
   id: 'home-roast-time',

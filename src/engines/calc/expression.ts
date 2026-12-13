@@ -20,8 +20,11 @@ function tokenize(source: string): Token[] {
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(source)) !== null) {
     const at = match.index;
-    if (match[1] !== undefined) tokens.push({ kind: 'num', value: Number(match[1]), at });
-    else if (match[2] !== undefined) tokens.push({ kind: 'id', text: match[2].toLowerCase(), at });
+    if (match[1] !== undefined) {
+      const value = Number(match[1]);
+      if (!Number.isFinite(value)) throw new ToolError(`The number ${match[1].slice(0, 30)} at position ${at + 1} is too large; numbers go up to about 1.8e308`);
+      tokens.push({ kind: 'num', value, at });
+    } else if (match[2] !== undefined) tokens.push({ kind: 'id', text: match[2].toLowerCase(), at });
     else if (match[3] !== undefined) {
       const text = ({ '**': '^', '×': '*', '·': '*', '÷': '/', '−': '-' } as Record<string, string>)[match[3]] ?? match[3];
       tokens.push({ kind: 'op', text, at });

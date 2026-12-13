@@ -7,7 +7,10 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 /** Round after removing binary floating-point noise, so exact halves and wholes behave. */
 export const round = (value: number, places = 0): number => {
+  if (!Number.isFinite(value)) throw new ToolError('A value is too large (or not a number) to write out; check that the inputs are in a sensible range');
   const factor = 10 ** places;
+  // A value this large has no decimals left to round (and scaling it up would overflow).
+  if (!Number.isFinite(value * factor)) return value;
   const result = Math.round(Number((value * factor).toFixed(6))) / factor;
   return result === 0 ? 0 : result;
 };

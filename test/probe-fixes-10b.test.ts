@@ -142,3 +142,46 @@ test('docker run to Compose warns about two containers with one name', async () 
 test('JSON to SQL says when it is given CSV', async () => {
   await refuses('json-to-sql', { input: 'a,b\n1,2', table: 't' }, /csv-to-sql/);
 });
+
+// ------------------------------------------------------------ Infinity and NaN written into text
+
+test('results with Infinity or NaN in their text are refused, not printed', async () => {
+  const notFinite = /not a finite number|too large|too long/;
+  await refuses('led-resistor', { supply: 1e308, forwardVoltage: 2, current: 20 }, notFinite);
+  await refuses('horsepower-torque', { torque: 1e308, rpm: 5000 }, notFinite);
+  await refuses('speed-eta', { distance: 1e308, speed: 100 }, notFinite);
+  await refuses('race-time-predictor', { distance: 1e-300, time: '20:00' }, notFinite);
+  await refuses('one-rep-max', { weight: 1e308, reps: 5 }, notFinite);
+  await refuses('hours-to-decimal', { input: '9'.repeat(400) }, notFinite);
+  await refuses('rent-split-by-room', { rent: 1e308, rooms: 'Sam 14\nAlex 12' }, /too large/);
+  await refuses('gear-ratio', { gears: '3.36', finalDrive: 1e308, tyre: '632' }, notFinite);
+  await refuses('function-table', { expression: '-1e309*x' }, /too large/);
+});
+
+test('exact results beyond the range of a double are shown in scientific notation', async () => {
+  const area = await data('area-calculator', { shape: 'circle', radius: 1e300 });
+  assert.equal(area.area.exact, `${'1' + '0'.repeat(600)}π`);
+  assert.equal(area.area.value, '3.14159265359e+600');
+  const ev = await data('expected-value', { outcomes: `1${'0'.repeat(400)} 1/2\n0 1/2` });
+  assert.match(String(ev.expectedValue), /≈ 5e\+399$/);
+  assert.equal(ev.standardDeviation, '5e+399');
+  const pe = await text('percent-error', { measured: `1${'0'.repeat(400)}`, accepted: '3' });
+  assert.match(pe, /percent error: 3.33333333333e\+401%/);
+  // Ordinary values are unchanged.
+  assert.equal((await data('area-calculator', { shape: 'circle', radius: 2 })).area.value, 12.5663706144);
+});
+
+test('the normal-distribution chart labels ticks past the largest double in symbols', async () => {
+  const out = await data('normal-distribution', { sd: 1e308, upper: 1 });
+  assert.doesNotMatch(out.svg, /Infinity/);
+  assert.match(out.svg, /μ\+3σ/);
+});
+
+test('expected value reads a loss written -$5', async () => {
+  assert.equal((await data('expected-value', { outcomes: '$10 25%\n-$5 75%' })).expectedValue, '-5/4 ≈ -1.25');
+});
+
+test('roast times are rounded before they are split into hours and minutes', async () => {
+  const out = await data('roast-time', { meat: 'beef', weight: 1.5, unit: 'kg', doneness: 'medium' });
+  assert.doesNotMatch(JSON.stringify(out), /60 min/);
+});
