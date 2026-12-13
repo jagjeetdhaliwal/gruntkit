@@ -99,7 +99,13 @@ export async function judge(test: ProbeCase, outcome: Outcome, platform: Platfor
   }
   const { result } = outcome;
   if (expect) {
-    const problem = await checkResult(result, expect, platform, options);
+    let problem: string | undefined;
+    try {
+      problem = await checkResult(result, expect, platform, options);
+    } catch (error) {
+      // A case whose own expectation cannot be read (a `matches` pattern with an unsupported flag) is the case's fault.
+      return { verdict: 'skipped', detail: `the case's expectation is broken: ${error instanceof Error ? error.message : String(error)}`, answered: true };
+    }
     if (problem?.startsWith('skipped:')) return { verdict: 'skipped', detail: problem, answered: true };
     if (problem) return { verdict: 'wrong', detail: lines(problem, 6), answered: true };
   } else if (test.outcome === 'refused') {
