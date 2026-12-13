@@ -72,6 +72,25 @@ export const age: Engine = {
 const LB = 0.45359237; // kilograms per pound, exact by definition
 const INCH = 0.0254; // metres per inch, exact by definition
 
+/**
+ * Refuse a weight or height no person has: the tallest and shortest adults measured were about
+ * 272 and 55 cm, the heaviest about 635 kg. A height under 3 typed as centimetres (or under 9 as
+ * inches) is almost certainly metres (or feet), and the refusal says so.
+ */
+function bodyInRange(units: 'metric' | 'imperial', weightName: string, heightName: string, kg: number, cm: number, typedHeight: number): void {
+  const imperial = units === 'imperial';
+  if (!(cm >= 50 && cm <= 280)) {
+    const hint = !imperial && typedHeight < 3 ? `; that looks like metres: ${typedHeight} m is ${roundTo(typedHeight * 100, 1)} cm`
+      : imperial && typedHeight < 9 ? `; that looks like feet: give inches (5 ft 9 in is 69 in)` : '';
+    throw new ToolError(`"${heightName}" of ${typedHeight} ${imperial ? 'in' : 'cm'} is outside the range of human heights (50 to 280 cm, or 20 to 110 in)${hint}`);
+  }
+  if (!(kg >= 2 && kg <= 650)) {
+    throw new ToolError(`"${weightName}" of ${roundTo(imperial ? kg / LB : kg, 1)} ${imperial ? 'lb' : 'kg'} is outside the range of human weights (2 to 650 kg, or 4.4 to 1430 lb); check the value and the unit`);
+  }
+}
+
+const roundTo = (x: number, digits: number) => Number(x.toFixed(digits));
+
 export const bmi: Engine = {
   id: 'calc-bmi',
   params: {
@@ -84,6 +103,7 @@ export const bmi: Engine = {
     positive('height', height);
     const kg = units === 'imperial' ? weight * LB : weight;
     const m = units === 'imperial' ? height * INCH : height / 100;
+    bodyInRange(units === 'imperial' ? 'imperial' : 'metric', 'weight', 'height', kg, m * 100, height);
     const value = kg / (m * m);
     const category = value < 18.5 ? 'underweight' : value < 25 ? 'normal weight' : value < 30 ? 'overweight' : 'obese';
     return out({
@@ -112,7 +132,12 @@ export const calories: Engine = {
     positive('weightKg', weightKg);
     positive('heightCm', heightCm);
     positive('age', years);
+    // Mifflin-St Jeor was fitted to adults of about 19 to 78; far outside human bodies it goes
+    // below zero (1 kg, 1 cm and 100 years is -645 kcal).
+    bodyInRange('metric', 'weightKg', 'heightCm', weightKg, heightCm, heightCm);
+    need(years <= 120, `"age" of ${years} is beyond any recorded human age (the oldest was 122); give the age in years`);
     const bmr = 10 * weightKg + 6.25 * heightCm - 5 * years + (sex === 'male' ? 5 : -161);
+    need(bmr > 0, `${weightKg} kg, ${heightCm} cm at ${years} years gives a resting energy of ${clean(bmr)} kcal a day, which no living body has; the equation is for adults, so check the weight, height and age`);
     const factor = ACTIVITY[activity as keyof typeof ACTIVITY];
     const tdee = bmr * factor;
     if (goalKgPerWeek === undefined) return out({ bmr: clean(bmr), tdee: clean(tdee), activityFactor: factor });

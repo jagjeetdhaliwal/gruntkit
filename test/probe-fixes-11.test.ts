@@ -50,3 +50,20 @@ test('secret Santa draws a hard but possible draw without backtracking', async (
     assert.ok(ahead === 0 ? false : ahead > 300, `${giver} → ${receiver} is allowed`);
   }
 });
+
+// ------------------------------------------------------------ implausible bodies
+
+test('BMI refuses a height no person has, and spots metres typed as centimetres', async () => {
+  await refuses('bmi-calculator', { weight: 70, height: 1.75 }, /50 to 280 cm.*looks like metres: 1\.75 m is 175 cm/);
+  await refuses('bmi-calculator', { weight: 150, height: 5.9, units: 'imperial' }, /looks like feet/);
+  await refuses('bmi-calculator', { weight: 7000, height: 175 }, /2 to 650 kg/);
+  assert.equal((await data('bmi-calculator', { weight: 70, height: 175 })).bmi, 22.8571428571);
+  assert.equal((await data('bmi-calculator', { weight: 18.5, height: 100 })).bmi, 18.5);
+});
+
+test('calorie calculator refuses bodies that give a negative BMR', async () => {
+  await refuses('calorie-calculator', { sex: 'female', weightKg: 1, heightCm: 1, age: 100 }, /50 to 280 cm/);
+  await refuses('calorie-calculator', { sex: 'female', weightKg: 2, heightCm: 50, age: 120 }, /-428\.5 kcal/);
+  await refuses('calorie-calculator', { sex: 'male', weightKg: 80, heightCm: 180, age: 300 }, /oldest/);
+  assert.equal((await data('calorie-calculator', { sex: 'female', weightKg: 60, heightCm: 165, age: 25 })).bmr, 1345.25);
+});
