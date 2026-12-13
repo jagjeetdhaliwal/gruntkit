@@ -1,6 +1,27 @@
 /** An error caused by the caller's input, safe to show as-is. */
 export class ToolError extends Error {
   override name = 'ToolError';
+  constructor(message?: string, options?: ErrorOptions) {
+    super(message === undefined ? message : shortenQuotes(message), options);
+  }
+}
+
+/** Quoted input past this many characters is cut short in a refusal. */
+const QUOTE_LIMIT = 200;
+
+/**
+ * Many refusals quote the input ("Cannot read colour "…""). Quoting a 100,000-character input made the message as
+ * long as the input, which then filled the page, the terminal or an agent's context. A long quoted run keeps its
+ * start and says how much was left out.
+ */
+function shortenQuotes(message: string): string {
+  if (message.length <= QUOTE_LIMIT) return message;
+  return message.replace(/"([^"]*)"/g, (whole, inner: string) => {
+    if (inner.length <= QUOTE_LIMIT) return whole;
+    let cut = 80;
+    if (/[\uDC00-\uDFFF]/.test(inner[cut] ?? '')) cut--; // Never split a surrogate pair.
+    return `"${inner.slice(0, cut)}…" (${inner.length.toLocaleString('en')} characters)`;
+  });
 }
 
 /** The caller's request is fine, but this environment cannot do it (a browser without an AVIF encoder, say). */
