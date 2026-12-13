@@ -1,0 +1,204 @@
+{
+ "tool": "x509-decoder",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Certificates made with openssl 4.1.1 (EC P-256 root, RSA-2048 leaf, Ed25519 self-signed, an imposter root with the same name but another key). Checked: chain signature, imposter root, tampered leaf, expired leaf, not-yet-valid root, inclusive notAfter, CSR signature, Base64 DER, truncation. Note (not a failing case): a self-issued certificate whose signature is broken shows only 'Self-signed: no'; it does not say the signature is bad. Malformed ECDSA DER in a chain signature gives 'issuer name matches; signature not checked' (null) rather than NO.",
+ "cases": [
+  {
+   "id": "n-chain",
+   "kind": "normal",
+   "title": "leaf + root chain, checked mid-validity",
+   "args": {
+    "input": "-----BEGIN CERTIFICATE-----\nMIICczCCAhmgAwIBAgICEjQwCgYIKoZIzj0EAwIwOjELMAkGA1UEBhMCR0IxEzAR\nBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVByb2JlIFJvb3QgQ0EwHhcNMjUw\nMTAxMDAwMDAwWhcNMjYwMTAxMDAwMDAwWjAaMRgwFgYDVQQDDA93d3cuZXhhbXBs\nZS5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCblkbDQ0TB+nSA\nTVmza6f0vaOWJF8XQ0lCOFV78++NkTSfim5xqGHkxedo1IliLoZX5T1ejbblyG6o\n4HQe9mI7XRgBkFodCXd938CJ9Uat/t3Xmme9ouXb+erGNpTfe/NoEs/bOhzIdqnH\nW/euuH/pOphJ5kk0LHpM3YGubZbchcsMaPxAp+zXNSM4RvaFlCCDZaID8fsNlnj+\n8bNBC1x0xTb1rzA7BB+Ulm9Jh8n2a+617O/8oDAUb4v5ze+21m5nwXIouM97Lv4T\nuroE2TVql4aFSpimIEToBF0HTz8+1f/dxCnvoayA0Q0s9RW1XqRohudSeD93NyPH\nKYZ18tG3AgMBAAGjZDBiMC0GA1UdEQQmMCSCD3d3dy5leGFtcGxlLmNvbYILZXhh\nbXBsZS5jb22HBMAAAgEwDgYDVR0PAQH/BAQDAgWgMBMGA1UdJQQMMAoGCCsGAQUF\nBwMBMAwGA1UdEwEB/wQCMAAwCgYIKoZIzj0EAwIDSAAwRQIhAMc/9GCocp5OHajw\nMxCDyjJcaPzjppioL87GioK7rHJ3AiBl7ZwU8QEKdpOgRp/nyjFdShL+t9Ow6n+t\ntoiLHiH+wg==\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIBqTCCAU6gAwIBAgIUEEANktBQudkbsOSGyEcR1MPMgP0wCgYIKoZIzj0EAwIw\nOjELMAkGA1UEBhMCR0IxEzARBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVBy\nb2JlIFJvb3QgQ0EwHhcNMjQwMTAxMDAwMDAwWhcNMzQwMTAxMDAwMDAwWjA6MQsw\nCQYDVQQGEwJHQjETMBEGA1UECgwKUHJvYmUgUm9vdDEWMBQGA1UEAwwNUHJvYmUg\nUm9vdCBDQTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABDWM9L0Ir8OYge8xpMqj\ne7eh1iXX3IwHoolE53uE5cSA+1OcMkQ0xEZ3K0NQEKx6WxBvP58TzGYEBJ8peVrk\nW4WjMjAwMB0GA1UdDgQWBBTA71DiI1tALx1guk5UqPrXyzODnDAPBgNVHRMBAf8E\nBTADAQH/MAoGCCqGSM49BAMCA0kAMEYCIQDosaKZmhWJucX+B0k2dsqXIXHPkNpb\nK0F7s3pLznb7gwIhAO+pTXyYCoKrM8kwyVX8/NozGebjlGE++nv1ZzI1sHM6\n-----END CERTIFICATE-----\n",
+    "at": "2025-06-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "Subject: CN=www.example.com",
+     "Alternative names: DNS:www.example.com, DNS:example.com, IP:192.0.2.1",
+     "(valid, 214 days left)",
+     "Public key: RSA 2048 bits",
+     "Serial: 12:34",
+     "SHA-256 fingerprint: C8:A3:99:11:14:2C:0B:0B:34:10:10:A6:A3:C1:36:AC:74:85:10:CE:85:48:B1:63:B1:C6:F2:11:8F:C0:B4:21",
+     "Signed by the next certificate: yes",
+     "Self-signed: yes",
+     "Key usage: digitalSignature, keyEncipherment",
+     "Extended key usage: serverAuth"
+    ]
+   },
+   "source": "openssl 4.1.1 x509 -fingerprint -dates -serial; openssl verify (OK); 214 days from 2025-06-01 to 2026-01-01 by python date arithmetic"
+  },
+  {
+   "id": "n-ed25519",
+   "kind": "normal",
+   "title": "Ed25519 self-signed certificate",
+   "args": {
+    "input": "-----BEGIN CERTIFICATE-----\nMIIBFzCByqADAgECAhR/ckrflcEhSGXmnsbmvv/DFcvNHDAFBgMrZXAwEjEQMA4G\nA1UEAwwHZWQudGVzdDAeFw0yNTAxMDEwMDAwMDBaFw0zMDAxMDEwMDAwMDBaMBIx\nEDAOBgNVBAMMB2VkLnRlc3QwKjAFBgMrZXADIQDoomSrTE3cmM+/d+HcHzg63q+t\nGJI6BDVLKuPKnBAPc6MyMDAwHQYDVR0OBBYEFHTxZcwNExhiW4jMKN/mjhAQbdDH\nMA8GA1UdEwEB/wQFMAMBAf8wBQYDK2VwA0EA5JW31tcgp16am1NfSNvaQF1GK9ga\nQjibJMQMo3Pz9VHYG+VPRdimASoplU09Phr/Iy5t9PMnKuW1dVQqhKz2BA==\n-----END CERTIFICATE-----\n",
+    "at": "2025-06-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "Public key: Ed25519",
+     "Self-signed: yes",
+     "SHA-256 fingerprint: F9:2D:9C:C0:13:FC:D4:6A:5B:6F:36:82:F3:F5:66:88:70:17:04:51:EB:36:B1:03:8F:13:17:CF:C4:1A:94:3E"
+    ],
+    "data": {
+     "subject": "CN=ed.test",
+     "status": "valid",
+     "selfSigned": true
+    }
+   },
+   "source": "openssl 4.1.1 x509 -fingerprint -dates -serial; openssl verify"
+  },
+  {
+   "id": "n-csr",
+   "kind": "normal",
+   "title": "a CSR with DNS and email alternative names",
+   "args": {
+    "input": "-----BEGIN CERTIFICATE REQUEST-----\nMIIBIDCBxwIBADApMRgwFgYDVQQDDA9jc3IuZXhhbXBsZS5vcmcxDTALBgNVBAoM\nBEFjbWUwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQ1jPS9CK/DmIHvMaTKo3u3\nodYl19yMB6KJROd7hOXEgPtTnDJENMRGdytDUBCselsQbz+fE8xmBASfKXla5FuF\noDwwOgYJKoZIhvcNAQkOMS0wKzApBgNVHREEIjAggg9jc3IuZXhhbXBsZS5vcmeB\nDWFAZXhhbXBsZS5vcmcwCgYIKoZIzj0EAwIDSAAwRQIgGNBZWHtbg154mc+uFLpf\nPz4qanlDW46gF7OI8HQ9Md8CIQCm1zyvsa/F6Lq+qz+OmagV0NQNpWrx1NtTuQWX\nGeSUnw==\n-----END CERTIFICATE REQUEST-----\n"
+   },
+   "expect": {
+    "data": {
+     "type": "certificate request",
+     "subject": "O=Acme, CN=csr.example.org",
+     "signatureValid": true,
+     "subjectAltName": [
+      {
+       "type": "DNS",
+       "value": "csr.example.org"
+      },
+      {
+       "type": "email",
+       "value": "a@example.org"
+      }
+     ]
+    }
+   },
+   "source": "openssl req -verify (self-signature verify OK); subject in RFC 4514 order (last RDN first)"
+  },
+  {
+   "id": "e-base64-der-notafter",
+   "kind": "edge",
+   "title": "bare Base64 DER, checked at the exact notAfter second",
+   "args": {
+    "input": "MIICczCCAhmgAwIBAgICEjQwCgYIKoZIzj0EAwIwOjELMAkGA1UEBhMCR0IxEzARBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVByb2JlIFJvb3QgQ0EwHhcNMjUwMTAxMDAwMDAwWhcNMjYwMTAxMDAwMDAwWjAaMRgwFgYDVQQDDA93d3cuZXhhbXBsZS5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCblkbDQ0TB+nSATVmza6f0vaOWJF8XQ0lCOFV78++NkTSfim5xqGHkxedo1IliLoZX5T1ejbblyG6o4HQe9mI7XRgBkFodCXd938CJ9Uat/t3Xmme9ouXb+erGNpTfe/NoEs/bOhzIdqnHW/euuH/pOphJ5kk0LHpM3YGubZbchcsMaPxAp+zXNSM4RvaFlCCDZaID8fsNlnj+8bNBC1x0xTb1rzA7BB+Ulm9Jh8n2a+617O/8oDAUb4v5ze+21m5nwXIouM97Lv4TuroE2TVql4aFSpimIEToBF0HTz8+1f/dxCnvoayA0Q0s9RW1XqRohudSeD93NyPHKYZ18tG3AgMBAAGjZDBiMC0GA1UdEQQmMCSCD3d3dy5leGFtcGxlLmNvbYILZXhhbXBsZS5jb22HBMAAAgEwDgYDVR0PAQH/BAQDAgWgMBMGA1UdJQQMMAoGCCsGAQUFBwMBMAwGA1UdEwEB/wQCMAAwCgYIKoZIzj0EAwIDSAAwRQIhAMc/9GCocp5OHajwMxCDyjJcaPzjppioL87GioK7rHJ3AiBl7ZwU8QEKdpOgRp/nyjFdShL+t9Ow6n+ttoiLHiH+wg==",
+    "at": "2026-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "status": "valid",
+     "daysLeft": 0,
+     "notAfter": "2026-01-01T00:00:00.000Z"
+    }
+   },
+   "source": "RFC 5280 4.1.2.5: the validity period includes notAfter"
+  },
+  {
+   "id": "e-expired",
+   "kind": "edge",
+   "title": "expired leaf with a not-yet-valid root",
+   "args": {
+    "input": "-----BEGIN CERTIFICATE-----\nMIICcjCCAhmgAwIBAgICAJkwCgYIKoZIzj0EAwIwOjELMAkGA1UEBhMCR0IxEzAR\nBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVByb2JlIFJvb3QgQ0EwHhcNMjAw\nMTAxMDAwMDAwWhcNMjAwMjAxMDAwMDAwWjAaMRgwFgYDVQQDDA93d3cuZXhhbXBs\nZS5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCblkbDQ0TB+nSA\nTVmza6f0vaOWJF8XQ0lCOFV78++NkTSfim5xqGHkxedo1IliLoZX5T1ejbblyG6o\n4HQe9mI7XRgBkFodCXd938CJ9Uat/t3Xmme9ouXb+erGNpTfe/NoEs/bOhzIdqnH\nW/euuH/pOphJ5kk0LHpM3YGubZbchcsMaPxAp+zXNSM4RvaFlCCDZaID8fsNlnj+\n8bNBC1x0xTb1rzA7BB+Ulm9Jh8n2a+617O/8oDAUb4v5ze+21m5nwXIouM97Lv4T\nuroE2TVql4aFSpimIEToBF0HTz8+1f/dxCnvoayA0Q0s9RW1XqRohudSeD93NyPH\nKYZ18tG3AgMBAAGjZDBiMC0GA1UdEQQmMCSCD3d3dy5leGFtcGxlLmNvbYILZXhh\nbXBsZS5jb22HBMAAAgEwDgYDVR0PAQH/BAQDAgWgMBMGA1UdJQQMMAoGCCsGAQUF\nBwMBMAwGA1UdEwEB/wQCMAAwCgYIKoZIzj0EAwIDRwAwRAIgGm/NF2pyBUXa2vbl\n+IvYHWZfdi2zw2Hg8DTqhJsj3CkCID5F2/K9S1FtluYLZtS4jFXMobZSAAymGLjV\n3EiGpMPc\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIBqTCCAU6gAwIBAgIUEEANktBQudkbsOSGyEcR1MPMgP0wCgYIKoZIzj0EAwIw\nOjELMAkGA1UEBhMCR0IxEzARBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVBy\nb2JlIFJvb3QgQ0EwHhcNMjQwMTAxMDAwMDAwWhcNMzQwMTAxMDAwMDAwWjA6MQsw\nCQYDVQQGEwJHQjETMBEGA1UECgwKUHJvYmUgUm9vdDEWMBQGA1UEAwwNUHJvYmUg\nUm9vdCBDQTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABDWM9L0Ir8OYge8xpMqj\ne7eh1iXX3IwHoolE53uE5cSA+1OcMkQ0xEZ3K0NQEKx6WxBvP58TzGYEBJ8peVrk\nW4WjMjAwMB0GA1UdDgQWBBTA71DiI1tALx1guk5UqPrXyzODnDAPBgNVHRMBAf8E\nBTADAQH/MAoGCCqGSM49BAMCA0kAMEYCIQDosaKZmhWJucX+B0k2dsqXIXHPkNpb\nK0F7s3pLznb7gwIhAO+pTXyYCoKrM8kwyVX8/NozGebjlGE++nv1ZzI1sHM6\n-----END CERTIFICATE-----\n",
+    "at": "1700000000"
+   },
+   "expect": {
+    "contains": [
+     "(expired, ",
+     "(not yet valid, ",
+     "Signed by the next certificate: yes"
+    ]
+   },
+   "source": "openssl verify -attime 1700000000: certificate has expired"
+  },
+  {
+   "id": "e-imposter-root",
+   "kind": "edge",
+   "title": "root with the same name but another key must not verify the leaf",
+   "args": {
+    "input": "-----BEGIN CERTIFICATE-----\nMIICczCCAhmgAwIBAgICEjQwCgYIKoZIzj0EAwIwOjELMAkGA1UEBhMCR0IxEzAR\nBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVByb2JlIFJvb3QgQ0EwHhcNMjUw\nMTAxMDAwMDAwWhcNMjYwMTAxMDAwMDAwWjAaMRgwFgYDVQQDDA93d3cuZXhhbXBs\nZS5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCblkbDQ0TB+nSA\nTVmza6f0vaOWJF8XQ0lCOFV78++NkTSfim5xqGHkxedo1IliLoZX5T1ejbblyG6o\n4HQe9mI7XRgBkFodCXd938CJ9Uat/t3Xmme9ouXb+erGNpTfe/NoEs/bOhzIdqnH\nW/euuH/pOphJ5kk0LHpM3YGubZbchcsMaPxAp+zXNSM4RvaFlCCDZaID8fsNlnj+\n8bNBC1x0xTb1rzA7BB+Ulm9Jh8n2a+617O/8oDAUb4v5ze+21m5nwXIouM97Lv4T\nuroE2TVql4aFSpimIEToBF0HTz8+1f/dxCnvoayA0Q0s9RW1XqRohudSeD93NyPH\nKYZ18tG3AgMBAAGjZDBiMC0GA1UdEQQmMCSCD3d3dy5leGFtcGxlLmNvbYILZXhh\nbXBsZS5jb22HBMAAAgEwDgYDVR0PAQH/BAQDAgWgMBMGA1UdJQQMMAoGCCsGAQUF\nBwMBMAwGA1UdEwEB/wQCMAAwCgYIKoZIzj0EAwIDSAAwRQIhAMc/9GCocp5OHajw\nMxCDyjJcaPzjppioL87GioK7rHJ3AiBl7ZwU8QEKdpOgRp/nyjFdShL+t9Ow6n+t\ntoiLHiH+wg==\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIBqDCCAU6gAwIBAgIUSec3DY4Q7QNlOIxn9CN36PYbuOAwCgYIKoZIzj0EAwIw\nOjELMAkGA1UEBhMCR0IxEzARBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVBy\nb2JlIFJvb3QgQ0EwHhcNMjQwMTAxMDAwMDAwWhcNMzQwMTAxMDAwMDAwWjA6MQsw\nCQYDVQQGEwJHQjETMBEGA1UECgwKUHJvYmUgUm9vdDEWMBQGA1UEAwwNUHJvYmUg\nUm9vdCBDQTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABHmqTGOKyb18GnWTqQ1C\nsWkT9eIsP8ztJV+S88SX9YNorVNDozLgL+Bw4YcF+n7D3gnOGo14Q3A70GFa9/Ci\ncPajMjAwMB0GA1UdDgQWBBQMwrD5soiTYBk3PW21xvbt9OlBHzAPBgNVHRMBAf8E\nBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCIQCFbTS7HnYJGNVm0aXDJCc54fCUw3Nz\nsC7pS6+9hGl9FQIgbhlLJXC73cxNSNDHMdwaV8h8cKTHbi86dXKIVIqjONw=\n-----END CERTIFICATE-----\n",
+    "at": "2025-06-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "Signed by the next certificate: NO"
+    ]
+   },
+   "source": "openssl verify -CAfile evil.pem: certificate signature failure"
+  },
+  {
+   "id": "e-tampered",
+   "kind": "edge",
+   "title": "leaf with its serial changed after signing",
+   "args": {
+    "input": "-----BEGIN CERTIFICATE-----\nMIICczCCAhmgAwIBAgICEjUwCgYIKoZIzj0EAwIwOjELMAkGA1UEBhMCR0IxEzAR\nBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVByb2JlIFJvb3QgQ0EwHhcNMjUw\nMTAxMDAwMDAwWhcNMjYwMTAxMDAwMDAwWjAaMRgwFgYDVQQDDA93d3cuZXhhbXBs\nZS5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCblkbDQ0TB+nSA\nTVmza6f0vaOWJF8XQ0lCOFV78++NkTSfim5xqGHkxedo1IliLoZX5T1ejbblyG6o\n4HQe9mI7XRgBkFodCXd938CJ9Uat/t3Xmme9ouXb+erGNpTfe/NoEs/bOhzIdqnH\nW/euuH/pOphJ5kk0LHpM3YGubZbchcsMaPxAp+zXNSM4RvaFlCCDZaID8fsNlnj+\n8bNBC1x0xTb1rzA7BB+Ulm9Jh8n2a+617O/8oDAUb4v5ze+21m5nwXIouM97Lv4T\nuroE2TVql4aFSpimIEToBF0HTz8+1f/dxCnvoayA0Q0s9RW1XqRohudSeD93NyPH\nKYZ18tG3AgMBAAGjZDBiMC0GA1UdEQQmMCSCD3d3dy5leGFtcGxlLmNvbYILZXhh\nbXBsZS5jb22HBMAAAgEwDgYDVR0PAQH/BAQDAgWgMBMGA1UdJQQMMAoGCCsGAQUF\nBwMBMAwGA1UdEwEB/wQCMAAwCgYIKoZIzj0EAwIDSAAwRQIhAMc/9GCocp5OHajw\nMxCDyjJcaPzjppioL87GioK7rHJ3AiBl7ZwU8QEKdpOgRp/nyjFdShL+t9Ow6n+t\ntoiLHiH+wg==\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIBqTCCAU6gAwIBAgIUEEANktBQudkbsOSGyEcR1MPMgP0wCgYIKoZIzj0EAwIw\nOjELMAkGA1UEBhMCR0IxEzARBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVBy\nb2JlIFJvb3QgQ0EwHhcNMjQwMTAxMDAwMDAwWhcNMzQwMTAxMDAwMDAwWjA6MQsw\nCQYDVQQGEwJHQjETMBEGA1UECgwKUHJvYmUgUm9vdDEWMBQGA1UEAwwNUHJvYmUg\nUm9vdCBDQTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABDWM9L0Ir8OYge8xpMqj\ne7eh1iXX3IwHoolE53uE5cSA+1OcMkQ0xEZ3K0NQEKx6WxBvP58TzGYEBJ8peVrk\nW4WjMjAwMB0GA1UdDgQWBBTA71DiI1tALx1guk5UqPrXyzODnDAPBgNVHRMBAf8E\nBTADAQH/MAoGCCqGSM49BAMCA0kAMEYCIQDosaKZmhWJucX+B0k2dsqXIXHPkNpb\nK0F7s3pLznb7gwIhAO+pTXyYCoKrM8kwyVX8/NozGebjlGE++nv1ZzI1sHM6\n-----END CERTIFICATE-----\n",
+    "at": "2025-06-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "Serial: 12:35",
+     "Signed by the next certificate: NO"
+    ]
+   },
+   "source": "RFC 5280 6.1.3: signature over tbsCertificate"
+  },
+  {
+   "id": "e-ed-badsig",
+   "kind": "edge",
+   "title": "self-issued Ed25519 certificate with one signature bit flipped",
+   "args": {
+    "input": "-----BEGIN CERTIFICATE-----\nMIIBFzCByqADAgECAhR/ckrflcEhSGXmnsbmvv/DFcvNHDAFBgMrZXAwEjEQMA4G\nA1UEAwwHZWQudGVzdDAeFw0yNTAxMDEwMDAwMDBaFw0zMDAxMDEwMDAwMDBaMBIx\nEDAOBgNVBAMMB2VkLnRlc3QwKjAFBgMrZXADIQDoomSrTE3cmM+/d+HcHzg63q+t\nGJI6BDVLKuPKnBAPc6MyMDAwHQYDVR0OBBYEFHTxZcwNExhiW4jMKN/mjhAQbdDH\nMA8GA1UdEwEB/wQFMAMBAf8wBQYDK2VwA0EA5JW31tcgp16am1NfSNvaQF1GK9ga\nQjibJMQMo3Pz9VHYG+VPRdimASoplU09Phr/Iy5t9PMnKuW1dVQqhKz2BQ==\n-----END CERTIFICATE-----\n",
+    "at": "2025-06-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "selfSigned": false
+    }
+   },
+   "source": "RFC 8032 verification fails"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "certificate cut short",
+   "args": {
+    "input": "-----BEGIN CERTIFICATE-----\nMIICczCCAhmgAwIBAgICEjQwCgYIKoZIzj0EAwIwOjELMAkGA1UEBhMCR0IxEzAR\nBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVByb2JlIFJvb3QgQ0EwHhcNMjUw\nMTAxMDAwMDAwWhcNMjYwMTAxMDAwMDAwWjAaMRgwFgYDVQQDDA93d3cuZXhhbXBs\nZS5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCblkbDQ0TB+nSA\nTVmza6f0vaOWJF8XQ0lCOFV78++NkTSfim5xqGHkxedo1IliLoZX5T1ejbblyG6o\n4HQe9mI7XRgBkFodCXd938CJ9Uat/t3Xmme9ouXb+erGNpTfe/NoEs/bOhzIdqnH\nW/euuH/pOphJ5kk0\n-----END CERTIFICATE-----\n"
+   },
+   "expect": {
+    "error": "not valid DER"
+   }
+  },
+  {
+   "id": "b-public-key",
+   "kind": "breaking",
+   "title": "a PUBLIC KEY block, not a certificate",
+   "args": {
+    "input": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAENYz0vQivw5iB7zGkyqN7t6HWJdfc\njAeiiUTne4TlxID7U5wyRDTERncrQ1AQrHpbEG8/nxPMZgQEnyl5WuRbhQ==\n-----END PUBLIC KEY-----\n"
+   },
+   "expect": {
+    "error": "No certificate found"
+   }
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "plain text",
+   "args": {
+    "input": "hello world, not a certificate"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long-chain",
+   "kind": "breaking",
+   "title": "the same root repeated 200 times",
+   "args": {
+    "input": {
+     "repeat": "-----BEGIN CERTIFICATE-----\nMIIBqTCCAU6gAwIBAgIUEEANktBQudkbsOSGyEcR1MPMgP0wCgYIKoZIzj0EAwIw\nOjELMAkGA1UEBhMCR0IxEzARBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVBy\nb2JlIFJvb3QgQ0EwHhcNMjQwMTAxMDAwMDAwWhcNMzQwMTAxMDAwMDAwWjA6MQsw\nCQYDVQQGEwJHQjETMBEGA1UECgwKUHJvYmUgUm9vdDEWMBQGA1UEAwwNUHJvYmUg\nUm9vdCBDQTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABDWM9L0Ir8OYge8xpMqj\ne7eh1iXX3IwHoolE53uE5cSA+1OcMkQ0xEZ3K0NQEKx6WxBvP58TzGYEBJ8peVrk\nW4WjMjAwMB0GA1UdDgQWBBTA71DiI1tALx1guk5UqPrXyzODnDAPBgNVHRMBAf8E\nBTADAQH/MAoGCCqGSM49BAMCA0kAMEYCIQDosaKZmhWJucX+B0k2dsqXIXHPkNpb\nK0F7s3pLznb7gwIhAO+pTXyYCoKrM8kwyVX8/NozGebjlGE++nv1ZzI1sHM6\n-----END CERTIFICATE-----\n",
+     "times": 200
+    },
+    "at": "2025-06-01T00:00:00Z"
+   },
+   "outcome": "ok"
+  }
+ ]
+}

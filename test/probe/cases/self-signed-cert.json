@@ -1,0 +1,264 @@
+{
+ "tool": "self-signed-cert",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Certificates checked with openssl 4.1.1 (x509 -text, verify -attime -CAfile self, asn1parse): signature verifies, CA:TRUE + keyCertSign/cRLSign for ca, CA:FALSE + serverAuth/clientAuth otherwise, serial as given, UTCTime to 2049 and GeneralizedTime from 2050. Random serials use crypto.getRandomValues; keys crypto.subtle.generateKey. Open: (1) e-pre-1950: a notBefore before 1950 is written as UTCTime with a two-digit year, so 1945 comes back as 2045 (RFC 5280 4.1.2.5 requires GeneralizedTime outside 1950-2049); openssl x509 -dates shows notBefore=May 8 2045 while the tool's data says 1945. (2) b-past-9999: notBefore 9999-01-01 with 3650 days writes the GeneralizedTime \"+01000812290000Z\", an invalid certificate that openssl calls 'Bad time value' and x509-decoder refuses; it should be refused up front.",
+ "cases": [
+  {
+   "id": "n-p384-fixed",
+   "kind": "normal",
+   "title": "P-384, fixed start, 30 days, serial 0x00ff, localhost with IPv4 and IPv6",
+   "args": {
+    "commonName": "localhost",
+    "altNames": "127.0.0.1 ::1",
+    "days": 30,
+    "notBefore": "2025-03-01T12:00:00Z",
+    "serial": "0x00ff",
+    "keyType": "ecdsa-p384"
+   },
+   "expect": {
+    "data": {
+     "keyType": "EC P-384",
+     "notBefore": "2025-03-01T12:00:00.000Z",
+     "notAfter": "2025-03-31T12:00:00.000Z",
+     "altNames": [
+      "DNS:localhost",
+      "IP:127.0.0.1",
+      "IP:::1"
+     ]
+    }
+   },
+   "source": "openssl x509 -text: Serial 255 (0xff), ecdsa-with-SHA384, Mar 1 12:00 - Mar 31 12:00 2025, CA:FALSE, TLS server+client auth; openssl verify OK",
+   "then": {
+    "tool": "x509-decoder",
+    "into": "input",
+    "args": {
+     "at": "2025-03-15T00:00:00Z"
+    },
+    "expect": {
+     "contains": [
+      "Self-signed: yes",
+      "CA: no",
+      "Key usage: digitalSignature",
+      "Extended key usage: serverAuth, clientAuth",
+      "Signature: ecdsa-with-SHA384",
+      "(valid, 16 days left)"
+     ],
+     "data": {
+      "serial": "FF"
+     }
+    }
+   }
+  },
+  {
+   "id": "n-ca",
+   "kind": "normal",
+   "title": "a CA certificate from Unix seconds",
+   "args": {
+    "commonName": "Probe CA",
+    "ca": true,
+    "days": 10,
+    "notBefore": "1735689600"
+   },
+   "expect": {
+    "data": {
+     "notBefore": "2025-01-01T00:00:00.000Z",
+     "notAfter": "2025-01-11T00:00:00.000Z",
+     "altNames": []
+    }
+   },
+   "source": "openssl x509 -text: CA:TRUE critical, Digital Signature, Certificate Sign, CRL Sign; 1735689600 = 2025-01-01T00:00:00Z (python datetime)",
+   "then": {
+    "tool": "x509-decoder",
+    "into": "input",
+    "args": {
+     "at": "2025-01-05T00:00:00Z"
+    },
+    "expect": {
+     "contains": [
+      "CA: yes",
+      "Key usage: digitalSignature, keyCertSign, cRLSign",
+      "Self-signed: yes"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-given-rsa-key",
+   "kind": "normal",
+   "title": "with an existing PKCS #1 RSA key: the certificate carries that key",
+   "args": {
+    "commonName": "rsa.test",
+    "privateKey": "-----BEGIN RSA PRIVATE KEY-----\nMIIEogIBAAKCAQEAm5ZGw0NEwfp0gE1Zs2un9L2jliRfF0NJQjhVe/PvjZE0n4pu\ncahh5MXnaNSJYi6GV+U9Xo225chuqOB0HvZiO10YAZBaHQl3fd/AifVGrf7d15pn\nvaLl2/nqxjaU33vzaBLP2zocyHapx1v3rrh/6TqYSeZJNCx6TN2Brm2W3IXLDGj8\nQKfs1zUjOEb2hZQgg2WiA/H7DZZ4/vGzQQtcdMU29a8wOwQflJZvSYfJ9mvutezv\n/KAwFG+L+c3vttZuZ8FyKLjPey7+E7q6BNk1apeGhUqYpiBE6ARdB08/PtX/3cQp\n76GsgNENLPUVtV6kaIbnUng/dzcjxymGdfLRtwIDAQABAoIBAC6wqy2fuzuHAH0c\nOUX5kZ6FZlkBMzQU8iAYLbcT3hiasbMK5Nfg0vfHWAmCdnPrSE+KMJ92YaOVQXgW\nW2KLR7FO34xgmFpMY/p3Mh10aLCAYmx4HpevEdGwrv6qlIR4evQJaSz9xHN4AL0d\n4TcikOgZuGe83sz0aAM3GdqRcotcd2jMCkrvHV650FF5YY9D4cFZmrwgLDU4jPId\nJAf6IU3I08laek9gk16eTKLanJAKLPpGPvNT7+K4amiuDJnAUJev9SHUjXJezbT8\np5N5Tfu7w1LUr/B/wBYGRFJ6dfHO7/isUhO+ocKBCt5JJuMEXgo8CWzvpkKWTMGV\nlMTnvXECgYEAyIkfBCeF1LeAXvfzunyHLiVuq86CuFEqScXf3g2wqOPhCRQW+3EH\n1+5XsQfjEAXSscCLRnOgU1nP8dxl9q9d6Iqt06wfrUK4EvIMUtSM5hPXLkfZlFST\nIohKvDt8U3QvSplt0Jixu4ZqnwpjaSoNGdOh3of/MQ0qsMSGUiPSeVkCgYEAxp6U\nRHe4bvk57Vq2xeMZ30FmvDxZAsDxSpalUs985Ik5ByDJjpfitI7OZ89xyVSEteQe\nT45ZzhbyelOnZk6lubw3GuPt18q68WHgA/k2fOjyDglz2DB+K6G6dOg3WkYrIU+U\nd9Ls5uAYi9kTiibdeG2v8YsbQVUmRR1lQM9/MY8CgYAIL2ifr8lLpG3N8or1Oq39\n2TNKOfSl91IljrkThDWIvzxpNXO2sadjTewwYqUG+2XdMYG9z2xk2o6dTaSvy/qm\nSjrMIANu/AEtbMnJ+7kAjyDCV9ZusoEK8Ms0Ia1ybpSbk+WilQj0IYlqkm76VOgR\n/Mxnm99zrhjm/C6LXcDyiQKBgDq1rUX/zXigGstaQSSFWKRxhJinjfgOaESP+xZb\nVqOHHGBLBMkthEmy3Lg6zXuhjAjoAT2q6kjM56fZCmZnYP1h8Tf1n9xlhJTNRZZn\nGAAcK1CS4rdIvkLPb3oXGiWJED6sc0poArbMDvVnmSsBCf4LDjLr14acUM+lPMTH\nkOVpAoGAN4SIwkuXmdLZFkHufhWiLod/MLbfTTW225uqVm7IGCnRaPdfGD4gDmW9\nH9BD1Dk/JWjDm/vzF19Jr3QW4EAX9x1Que0ZfA9AL+WzAIV6RLhWYLuc+f+7HegJ\n88V0yPjTwpc2gy5qxV57UFB1EKNHfVtogypTPb0shiGBLUPg8l8=\n-----END RSA PRIVATE KEY-----\n",
+    "notBefore": "2025-01-01T00:00:00Z"
+   },
+   "source": "RFC 7638 thumbprint of the key's public half, python hashlib",
+   "then": {
+    "tool": "pem-jwk-converter",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "contains": [
+      "\"kid\": \"cHhKEO2mrs1ztomD5HyoecfqWxlQL8CU-hAlPS4yUJc\""
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-2049-2050",
+   "kind": "edge",
+   "title": "validity crossing from 2049 into 2050 switches to GeneralizedTime",
+   "args": {
+    "commonName": "y2049.test",
+    "days": 2,
+    "notBefore": "2049-12-31T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "notAfter": "2050-01-02T00:00:00.000Z"
+    }
+   },
+   "source": "openssl asn1parse: UTCTIME 491231000000Z, GENERALIZEDTIME 20500102000000Z (RFC 5280 4.1.2.5)",
+   "then": {
+    "tool": "x509-decoder",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "data": {
+      "notBefore": "2049-12-31T00:00:00.000Z",
+      "notAfter": "2050-01-02T00:00:00.000Z"
+     }
+    }
+   }
+  },
+  {
+   "id": "e-pre-1950",
+   "kind": "edge",
+   "title": "a start before 1950 must not be read back as 20xx",
+   "args": {
+    "commonName": "old.test",
+    "days": 10,
+    "notBefore": "1945-05-08T00:00:00Z"
+   },
+   "source": "RFC 5280 4.1.2.5: dates before 1950 MUST be GeneralizedTime; openssl x509 -dates reads the tool's output as May 8 2045",
+   "then": {
+    "tool": "x509-decoder",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "data": {
+      "notBefore": "1945-05-08T00:00:00.000Z",
+      "notAfter": "1945-05-18T00:00:00.000Z"
+     }
+    }
+   }
+  },
+  {
+   "id": "e-one-day-ed25519",
+   "kind": "edge",
+   "title": "Ed25519, one day, wildcard SAN",
+   "args": {
+    "commonName": "*.example.test",
+    "keyType": "ed25519",
+    "days": 1,
+    "notBefore": "2030-06-30T23:59:59.999Z"
+   },
+   "expect": {
+    "data": {
+     "keyType": "Ed25519",
+     "notBefore": "2030-06-30T23:59:59.000Z",
+     "notAfter": "2030-07-01T23:59:59.000Z",
+     "altNames": [
+      "DNS:*.example.test"
+     ]
+    }
+   },
+   "source": "milliseconds dropped as X.509 times have whole seconds; RFC 8410",
+   "then": {
+    "tool": "x509-decoder",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "contains": [
+      "Public key: Ed25519",
+      "Self-signed: yes"
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-days-zero",
+   "kind": "breaking",
+   "title": "0 days",
+   "args": {
+    "commonName": "x.test",
+    "days": 0
+   },
+   "expect": {
+    "error": "days must be"
+   }
+  },
+  {
+   "id": "b-days-too-many",
+   "kind": "breaking",
+   "title": "3651 days",
+   "args": {
+    "commonName": "x.test",
+    "days": 3651
+   },
+   "expect": {
+    "error": "days must be"
+   }
+  },
+  {
+   "id": "b-serial-zero",
+   "kind": "breaking",
+   "title": "serial 0",
+   "args": {
+    "commonName": "x.test",
+    "serial": "00"
+   },
+   "expect": {
+    "error": "not be zero"
+   },
+   "source": "RFC 5280 4.1.2.2: positive integer"
+  },
+  {
+   "id": "b-serial-long",
+   "kind": "breaking",
+   "title": "41 hex digits of serial",
+   "args": {
+    "commonName": "x.test",
+    "serial": "11111111111111111111111111111111111111111"
+   },
+   "expect": {
+    "error": "1 to 40 hex"
+   },
+   "source": "RFC 5280 4.1.2.2: at most 20 octets"
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "notBefore that is not a date",
+   "args": {
+    "commonName": "x.test",
+    "notBefore": "next tuesday"
+   },
+   "expect": {
+    "error": "not a date"
+   }
+  },
+  {
+   "id": "b-past-9999",
+   "kind": "breaking",
+   "title": "validity running past the year 9999",
+   "args": {
+    "commonName": "far.test",
+    "days": 3650,
+    "notBefore": "9999-01-01T00:00:00Z"
+   },
+   "outcome": "refused",
+   "source": "GeneralizedTime has a four-digit year; today the tool writes \"+01000812290000Z\", which openssl calls 'Bad time value'"
+  }
+ ]
+}

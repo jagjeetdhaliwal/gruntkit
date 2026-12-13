@@ -1,0 +1,242 @@
+{
+ "tool": "csp-builder",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expectations from CSP Level 3 (W3C) and the CSP Evaluator checks (unsafe-inline, missing object-src, base-uri, frame-ancestors). Open: (1) e-meta-tag: a <meta> tag whose content uses single-quoted keywords (as every real policy does) is cut at the first single quote, because the content regex stops at either quote kind; 'default-src 'self'; object-src 'none'...' is read as 'default-src' with no value, and the audit then gives false warnings. The tool's own build output is such a meta tag (n-build-roundtrip). (2) b-proto-directive: directive names __proto__ and constructor hit the DEPRECATED lookup through Object.prototype and print 'warning: __proto__ [object Object]' and 'warning: constructor function Object() { [native code] }' instead of 'is not a CSP directive'. Object.prototype is not polluted.",
+ "cases": [
+  {
+   "id": "n-parse-weak",
+   "kind": "normal",
+   "title": "a policy with unsafe-inline and no object-src",
+   "args": {
+    "input": "Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https:"
+   },
+   "expect": {
+    "contains": [
+     "script-src: 'unsafe-inline' allows any inline script",
+     "script-src: allows scripts from https:",
+     "object-src is not 'none'",
+     "no base-uri",
+     "no frame-ancestors"
+    ]
+   },
+   "source": "CSP Evaluator checks; CSP3 6.1.1"
+  },
+  {
+   "id": "n-build",
+   "kind": "normal",
+   "title": "build from bare keywords: quoted for you; frame-ancestors kept out of the meta tag",
+   "args": {
+    "mode": "build",
+    "input": "default-src self\nscript-src self nonce-abc123 https://cdn.example.com\nobject-src none\nbase-uri none\nframe-ancestors none\nimg-src self data:"
+   },
+   "expect": {
+    "data": {
+     "policy": "default-src 'self'; script-src 'self' 'nonce-abc123' https://cdn.example.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; img-src 'self' data:",
+     "warnings": []
+    },
+    "contains": [
+     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self' 'nonce-abc123' https://cdn.example.com; object-src 'none'; base-uri 'none'; img-src 'self' data:\">"
+    ]
+   },
+   "source": "CSP3 2.3.1 source expressions; frame-ancestors is not supported in <meta> (CSP3 6.4.2)"
+  },
+  {
+   "id": "n-strict",
+   "kind": "normal",
+   "title": "a strict nonce-based policy has no warnings",
+   "args": {
+    "input": "script-src 'nonce-r4nd0m' 'strict-dynamic'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+   },
+   "expect": {
+    "data": {
+     "warnings": []
+    }
+   },
+   "source": "web.dev strict CSP"
+  },
+  {
+   "id": "e-meta-tag",
+   "kind": "edge",
+   "title": "a meta tag with quoted keywords",
+   "args": {
+    "input": "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; object-src 'none'; base-uri 'none'\">"
+   },
+   "expect": {
+    "data": {
+     "directives": [
+      {
+       "name": "default-src",
+       "sources": [
+        "'self'"
+       ]
+      },
+      {
+       "name": "object-src",
+       "sources": [
+        "'none'"
+       ]
+      },
+      {
+       "name": "base-uri",
+       "sources": [
+        "'none'"
+       ]
+      }
+     ],
+     "warnings": []
+    }
+   },
+   "source": "HTML meta http-equiv; nothing is weak in this policy (frame-ancestors cannot be set in meta)"
+  },
+  {
+   "id": "e-unquoted-keyword",
+   "kind": "edge",
+   "title": "an unquoted self means a host named self",
+   "args": {
+    "input": "default-src self; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+   },
+   "expect": {
+    "contains": [
+     "self needs single quotes"
+    ]
+   },
+   "source": "CSP3 2.3.1: keywords are quoted"
+  },
+  {
+   "id": "e-duplicate",
+   "kind": "edge",
+   "title": "a repeated directive: the first wins",
+   "args": {
+    "input": "script-src 'self'; script-src *; object-src 'none'"
+   },
+   "expect": {
+    "contains": [
+     "script-src appears twice; browsers use the first"
+    ],
+    "data": {
+     "directives": [
+      {
+       "name": "script-src",
+       "sources": [
+        "'self'"
+       ]
+      },
+      {
+       "name": "object-src",
+       "sources": [
+        "'none'"
+       ]
+      }
+     ]
+    }
+   },
+   "source": "CSP3 2.2.1 parse a serialized CSP step 2.4"
+  },
+  {
+   "id": "e-two-policies",
+   "kind": "edge",
+   "title": "two policies separated by a comma",
+   "args": {
+    "input": "default-src 'self', img-src *"
+   },
+   "expect": {
+    "contains": [
+     "there are 2 policies"
+    ]
+   },
+   "source": "CSP3 2.2.2 (comma-separated list)"
+  },
+  {
+   "id": "n-build-roundtrip",
+   "kind": "edge",
+   "title": "the tool's own meta tag parsed back keeps its sources",
+   "args": {
+    "mode": "build",
+    "input": "default-src self\nobject-src none\nbase-uri none"
+   },
+   "source": "round trip; the build text holds the header line and the meta tag, and the meta tag is what parse reads",
+   "then": {
+    "into": "input",
+    "args": {
+     "mode": "parse"
+    },
+    "expect": {
+     "data": {
+      "directives": [
+       {
+        "name": "default-src",
+        "sources": [
+         "'self'"
+        ]
+       },
+       {
+        "name": "object-src",
+        "sources": [
+         "'none'"
+        ]
+       },
+       {
+        "name": "base-uri",
+        "sources": [
+         "'none'"
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty header value",
+   "args": {
+    "input": "Content-Security-Policy:"
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-bad-json",
+   "kind": "breaking",
+   "title": "build from broken JSON",
+   "args": {
+    "mode": "build",
+    "input": "{\"default-src\": "
+   },
+   "expect": {
+    "error": "not valid JSON"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "10,000 directives",
+   "args": {
+    "input": {
+     "repeat": "img-src a.example; ",
+     "times": 10000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-proto-directive",
+   "kind": "breaking",
+   "title": "directive names __proto__ and constructor (runs last)",
+   "args": {
+    "mode": "build",
+    "input": "{\"__proto__\":[\"self\"],\"constructor\":\"none\",\"default-src\":\"self\"}"
+   },
+   "expect": {
+    "contains": [
+     "__proto__ is not a CSP directive",
+     "constructor is not a CSP directive"
+    ]
+   },
+   "source": "CSP3: unknown directive names are ignored; Object.prototype.polluted checked out of band"
+  }
+ ]
+}

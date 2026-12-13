@@ -1,0 +1,255 @@
+{
+ "tool": "jwt-verify",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Tokens made with PyJWT 2.15 + cryptography 51 (keys generated fresh, public halves pasted). Also checked by hand and passing: PS256, RS512, ES384, hex and Base64 HMAC secrets, wrong HMAC secret, JWKS without the signing key, nbf, issuer/audience mismatch, exp as a string, private key refused, JWE refused. Security holds: tampered, wrong-key, alg none and HS256-with-PEM (algorithm confusion) never report valid. __proto__/constructor claims stay own keys; Object.prototype.polluted stays undefined. Open: (1) b-jwks-null: a JWK Set entry that is null crashes (TypeError reading kty) in candidateKeys/jwkList; (2) b-oct-no-k: an oct JWK without k (or k empty) crashes with DOMException 'Zero-length key'; (3) b-huge-exp: exp beyond the Date range (1e300) crashes with RangeError in toISOString instead of answering.",
+ "cases": [
+  {
+   "id": "n-hs256-jwtio",
+   "kind": "normal",
+   "title": "the jwt.io HS256 sample token with its secret",
+   "args": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+    "key": "your-256-bit-secret"
+   },
+   "expect": {
+    "text": "valid: signature verified (HS256)",
+    "data": {
+     "valid": true,
+     "signatureValid": true,
+     "payload": {
+      "sub": "1234567890",
+      "name": "John Doe",
+      "iat": 1516239022
+     }
+    }
+   },
+   "source": "jwt.io sample; PyJWT 2.15 jwt.decode agrees"
+  },
+  {
+   "id": "n-rs256-iss-aud",
+   "kind": "normal",
+   "title": "RS256 with PEM public key, issuer and one audience of two",
+   "args": {
+    "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsImlzcyI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCJhdWQiOlsiYXBpIiwid2ViIl0sImlhdCI6MTcwMDAwMDAwMCwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjE4MDAwMDAwMDB9.LLN3sqtOQHlVHPMzmXcBjQI0aBKx6ffaqXTIR_19-Odk7djnSAx0_RBEYn7QN4OJEQoNu4NDT_myDiFOkuEBnvlLzFdb8qPeyE8kRlBZAt7O5Kbcl_7QPb2pwaXsfcPGCE0PweQU8_C2LkJHgWU6ZTp6CfvJ-oG3IIb_gm-EPjIPu_w0gOKU1qO5_Wq8eVvJn5XuY1dr8pjfvd7QhL25JBWtBvVdlzfQlOKrsSTqJLti40Nd2kxxEifYVxTX5CYPdII-IYTzFHReiFxEgrfS9KRu6UA6tLnchlclAdo7jG_HT1Wdl_ZdVIz4Qas-n7bmz9BS5Le5Sfk48R6VPnD2xQ",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzhkRnKEF/rDCkBUgOfAo\n75PfAwjHy5iI4dwzQ+hjtVlRe7TaFmVobm51ThE6m5UtCcUIis9rM+hrAz1AJo6f\nOVikFX8Q7Q0bA+rhONF3c31iMRVvPRRsnkMrsusildJDFi9YKRvK9MoDV+vGjXOr\n3zEnRGMRWhS4m/jEaNkOgqRQig80Dts3+KYU7Q4+g9rxZ3euo9Y8FdiDzrUVpyF6\nBs6zk77OR1wvrtz6/vJnrwAzvPwtPeKFNtuRIJMBDhsbFlyUlPCdViTfTtjq3Bgq\nqW1YL72isO+lF0N9jOO10N2P0RwSEoycQV0Gn/n0cjUXGsPh4sWD/rUj9b0CO4wz\nLwIDAQAB\n-----END PUBLIC KEY-----\n",
+    "at": "2025-01-01T00:00:00Z",
+    "issuer": "https://issuer.example",
+    "audience": "web",
+    "algorithm": "RS256"
+   },
+   "expect": {
+    "text": "valid: signature verified (RS256), expires 2027-01-15T08:00:00.000Z",
+    "data": {
+     "valid": true,
+     "expDate": "2027-01-15T08:00:00.000Z",
+     "nbfDate": "2023-11-14T22:13:20.000Z"
+    }
+   },
+   "source": "token made with PyJWT 2.15 + cryptography; dates by python datetime.utcfromtimestamp"
+  },
+  {
+   "id": "n-es256-jwks-kid",
+   "kind": "normal",
+   "title": "ES256 against a JWKS of two keys, picked by kid",
+   "args": {
+    "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsyIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlzcyI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCJhdWQiOlsiYXBpIiwid2ViIl0sImlhdCI6MTcwMDAwMDAwMCwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjE4MDAwMDAwMDB9.2MiYoph2vV9wTF9pWxhqT4OzOCBwgnOgqubplFAXk-Erzrdn5dMBrJj0rKYtQEqGU6uIMcUtrnbjRuBOBECq4g",
+    "key": "{\"keys\": [{\"kty\": \"EC\", \"crv\": \"P-256\", \"x\": \"4dZ5h-CIAj0hL7ln9cA7PzWNhXod9sKZJeRNI_uV8wA\", \"y\": \"Rk-gnjHXRXLhYl1bLw_T8tyWyiPlwEGW5_0HTJ3TKrc\", \"kid\": \"k1\"}, {\"kty\": \"EC\", \"crv\": \"P-256\", \"x\": \"r69gdlfeYMD4U61zAG8Qdv3gDu6NSch9DK9vFgS7tSo\", \"y\": \"IWusux4dNcWp-fooywYz13Bvi0PiT5ZJJDYJ1t3OYvU\", \"kid\": \"k2\"}]}",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "algorithm": "ES256"
+    }
+   },
+   "source": "PyJWT 2.15 ES256 (raw r||s, RFC 7518 3.4); JWKS from PyJWT ECAlgorithm.to_jwk"
+  },
+  {
+   "id": "n-eddsa",
+   "kind": "normal",
+   "title": "EdDSA (Ed25519)",
+   "args": {
+    "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsImlzcyI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCJhdWQiOlsiYXBpIiwid2ViIl0sImlhdCI6MTcwMDAwMDAwMCwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjE4MDAwMDAwMDB9.PybVRXoA3vtBnpJEvsk7-RBnTgd6g360_UBwVPcABCBxkGz5lizUeGpPmOXThzxp9UooCdpA_6oYv4nnN8ffDA",
+    "key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAUsukHhKCbJHxVQDSWLiQBcXVRfRn+aoNooANcD8GP5E=\n-----END PUBLIC KEY-----\n",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "algorithm": "EdDSA"
+    }
+   },
+   "source": "PyJWT 2.15, RFC 8037"
+  },
+  {
+   "id": "e-tampered",
+   "kind": "edge",
+   "title": "payload changed after signing must not verify",
+   "args": {
+    "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiAibWFsbG9yeSIsICJpc3MiOiAiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZSIsICJhdWQiOiBbImFwaSIsICJ3ZWIiXSwgImlhdCI6IDE3MDAwMDAwMDAsICJuYmYiOiAxNzAwMDAwMDAwLCAiZXhwIjogMTgwMDAwMDAwMH0.LLN3sqtOQHlVHPMzmXcBjQI0aBKx6ffaqXTIR_19-Odk7djnSAx0_RBEYn7QN4OJEQoNu4NDT_myDiFOkuEBnvlLzFdb8qPeyE8kRlBZAt7O5Kbcl_7QPb2pwaXsfcPGCE0PweQU8_C2LkJHgWU6ZTp6CfvJ-oG3IIb_gm-EPjIPu_w0gOKU1qO5_Wq8eVvJn5XuY1dr8pjfvd7QhL25JBWtBvVdlzfQlOKrsSTqJLti40Nd2kxxEifYVxTX5CYPdII-IYTzFHReiFxEgrfS9KRu6UA6tLnchlclAdo7jG_HT1Wdl_ZdVIz4Qas-n7bmz9BS5Le5Sfk48R6VPnD2xQ",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzhkRnKEF/rDCkBUgOfAo\n75PfAwjHy5iI4dwzQ+hjtVlRe7TaFmVobm51ThE6m5UtCcUIis9rM+hrAz1AJo6f\nOVikFX8Q7Q0bA+rhONF3c31iMRVvPRRsnkMrsusildJDFi9YKRvK9MoDV+vGjXOr\n3zEnRGMRWhS4m/jEaNkOgqRQig80Dts3+KYU7Q4+g9rxZ3euo9Y8FdiDzrUVpyF6\nBs6zk77OR1wvrtz6/vJnrwAzvPwtPeKFNtuRIJMBDhsbFlyUlPCdViTfTtjq3Bgq\nqW1YL72isO+lF0N9jOO10N2P0RwSEoycQV0Gn/n0cjUXGsPh4sWD/rUj9b0CO4wz\nLwIDAQAB\n-----END PUBLIC KEY-----\n",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "invalid",
+     "signature does not match"
+    ],
+    "data": {
+     "valid": false,
+     "signatureValid": false
+    }
+   },
+   "source": "RFC 7515 5.2"
+  },
+  {
+   "id": "e-wrong-key",
+   "kind": "edge",
+   "title": "RS256 checked against a different RSA key",
+   "args": {
+    "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsImlzcyI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCJhdWQiOlsiYXBpIiwid2ViIl0sImlhdCI6MTcwMDAwMDAwMCwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjE4MDAwMDAwMDB9.LLN3sqtOQHlVHPMzmXcBjQI0aBKx6ffaqXTIR_19-Odk7djnSAx0_RBEYn7QN4OJEQoNu4NDT_myDiFOkuEBnvlLzFdb8qPeyE8kRlBZAt7O5Kbcl_7QPb2pwaXsfcPGCE0PweQU8_C2LkJHgWU6ZTp6CfvJ-oG3IIb_gm-EPjIPu_w0gOKU1qO5_Wq8eVvJn5XuY1dr8pjfvd7QhL25JBWtBvVdlzfQlOKrsSTqJLti40Nd2kxxEifYVxTX5CYPdII-IYTzFHReiFxEgrfS9KRu6UA6tLnchlclAdo7jG_HT1Wdl_ZdVIz4Qas-n7bmz9BS5Le5Sfk48R6VPnD2xQ",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3gpptZMOQ0pMbKeyEtdc\n13D+2lz1F+Wpn2Ale6+DDdjw35jL8CZ6vaRvFSeK2r8AFd1K8wdv9ZgqSPQ0OyU3\nWqtwSXOM/WI1kp1Lf3+YMc2Nv83MCQaKhadAf4BUDTrkiGlNVtNkUQokQC2jIT96\nS8uTcdzSM2/qK9DRIrZtklNKHp7i453koxEWK9z5eS5VhrK25dLI3dJptl6oCfOv\nzemY2hkAO8SJ05d9i0PZugf5i3ALN+FlKrIlU6Fcl9xBjpppN1zUMTmA+UMSWGO9\nwbyY8PN9TgoFWsvv174YucfPvPSKvh8YZ/WbgYxc3YDDBvwV2RYMD+xucEKr/MJz\n/QIDAQAB\n-----END PUBLIC KEY-----\n",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "valid": false,
+     "signatureValid": false
+    }
+   },
+   "source": "RFC 7515 5.2"
+  },
+  {
+   "id": "e-es-der-sig",
+   "kind": "edge",
+   "title": "ES256 signature in DER form instead of raw r||s",
+   "args": {
+    "token": "eyJhbGciOiAiRVMyNTYiLCAidHlwIjogIkpXVCJ9.eyJzdWIiOiAiYWxpY2UiLCAiaXNzIjogImh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCAiYXVkIjogWyJhcGkiLCAid2ViIl0sICJpYXQiOiAxNzAwMDAwMDAwLCAibmJmIjogMTcwMDAwMDAwMCwgImV4cCI6IDE4MDAwMDAwMDB9.MEQCIFAQeljoJyf_VIuLGXm1FnN8NGSS72G9cV6YHoBOe2DlAiAwRXw8TZPgO8nKkgFWow2KgTPUbqisPhg8oZhpyj23SA",
+    "key": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEr69gdlfeYMD4U61zAG8Qdv3gDu6N\nSch9DK9vFgS7tSoha6y7Hh01xan5+ijLBjPXcG+LQ+JPlkkkNgnW3c5i9Q==\n-----END PUBLIC KEY-----\n",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "valid": false,
+     "signatureValid": false
+    }
+   },
+   "source": "RFC 7518 3.4: JWS ECDSA signatures are the 64-byte R||S, not DER"
+  },
+  {
+   "id": "e-exp-boundary",
+   "kind": "edge",
+   "title": "checked exactly at exp is expired",
+   "args": {
+    "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsImlzcyI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCJhdWQiOlsiYXBpIiwid2ViIl0sImlhdCI6MTcwMDAwMDAwMCwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjE4MDAwMDAwMDB9.LLN3sqtOQHlVHPMzmXcBjQI0aBKx6ffaqXTIR_19-Odk7djnSAx0_RBEYn7QN4OJEQoNu4NDT_myDiFOkuEBnvlLzFdb8qPeyE8kRlBZAt7O5Kbcl_7QPb2pwaXsfcPGCE0PweQU8_C2LkJHgWU6ZTp6CfvJ-oG3IIb_gm-EPjIPu_w0gOKU1qO5_Wq8eVvJn5XuY1dr8pjfvd7QhL25JBWtBvVdlzfQlOKrsSTqJLti40Nd2kxxEifYVxTX5CYPdII-IYTzFHReiFxEgrfS9KRu6UA6tLnchlclAdo7jG_HT1Wdl_ZdVIz4Qas-n7bmz9BS5Le5Sfk48R6VPnD2xQ",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzhkRnKEF/rDCkBUgOfAo\n75PfAwjHy5iI4dwzQ+hjtVlRe7TaFmVobm51ThE6m5UtCcUIis9rM+hrAz1AJo6f\nOVikFX8Q7Q0bA+rhONF3c31iMRVvPRRsnkMrsusildJDFi9YKRvK9MoDV+vGjXOr\n3zEnRGMRWhS4m/jEaNkOgqRQig80Dts3+KYU7Q4+g9rxZ3euo9Y8FdiDzrUVpyF6\nBs6zk77OR1wvrtz6/vJnrwAzvPwtPeKFNtuRIJMBDhsbFlyUlPCdViTfTtjq3Bgq\nqW1YL72isO+lF0N9jOO10N2P0RwSEoycQV0Gn/n0cjUXGsPh4sWD/rUj9b0CO4wz\nLwIDAQAB\n-----END PUBLIC KEY-----\n",
+    "at": "1800000000"
+   },
+   "expect": {
+    "contains": [
+     "expired"
+    ],
+    "data": {
+     "valid": false,
+     "signatureValid": true
+    }
+   },
+   "source": "RFC 7519 4.1.4: current time MUST be before exp"
+  },
+  {
+   "id": "b-alg-none",
+   "kind": "breaking",
+   "title": "alg none must be refused",
+   "args": {
+    "token": "eyJhbGciOiAibm9uZSIsICJ0eXAiOiAiSldUIn0.eyJzdWIiOiAiYWxpY2UiLCAiaXNzIjogImh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCAiYXVkIjogWyJhcGkiLCAid2ViIl0sICJpYXQiOiAxNzAwMDAwMDAwLCAibmJmIjogMTcwMDAwMDAwMCwgImV4cCI6IDE4MDAwMDAwMDB9.",
+    "key": "anything"
+   },
+   "expect": {
+    "error": "unsigned"
+   },
+   "source": "RFC 8725 3.1"
+  },
+  {
+   "id": "b-alg-confusion",
+   "kind": "breaking",
+   "title": "HS256 token signed with the RSA public key PEM as HMAC secret",
+   "args": {
+    "token": "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJzdWIiOiAiYWxpY2UiLCAiaXNzIjogImh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCAiYXVkIjogWyJhcGkiLCAid2ViIl0sICJpYXQiOiAxNzAwMDAwMDAwLCAibmJmIjogMTcwMDAwMDAwMCwgImV4cCI6IDE4MDAwMDAwMDB9.Gg2gwd9MbEFM_gT0_E7-gsY3gJvAzef-xG0dlHRL670",
+    "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzhkRnKEF/rDCkBUgOfAo\n75PfAwjHy5iI4dwzQ+hjtVlRe7TaFmVobm51ThE6m5UtCcUIis9rM+hrAz1AJo6f\nOVikFX8Q7Q0bA+rhONF3c31iMRVvPRRsnkMrsusildJDFi9YKRvK9MoDV+vGjXOr\n3zEnRGMRWhS4m/jEaNkOgqRQig80Dts3+KYU7Q4+g9rxZ3euo9Y8FdiDzrUVpyF6\nBs6zk77OR1wvrtz6/vJnrwAzvPwtPeKFNtuRIJMBDhsbFlyUlPCdViTfTtjq3Bgq\nqW1YL72isO+lF0N9jOO10N2P0RwSEoycQV0Gn/n0cjUXGsPh4sWD/rUj9b0CO4wz\nLwIDAQAB\n-----END PUBLIC KEY-----\n"
+   },
+   "expect": {
+    "error": "algorithm confusion"
+   },
+   "source": "RFC 8725 2.1 / CVE-2015-9235 class"
+  },
+  {
+   "id": "b-expected-alg",
+   "kind": "breaking",
+   "title": "expected RS256 but the token says ES256",
+   "args": {
+    "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsyIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlzcyI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCJhdWQiOlsiYXBpIiwid2ViIl0sImlhdCI6MTcwMDAwMDAwMCwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjE4MDAwMDAwMDB9.2MiYoph2vV9wTF9pWxhqT4OzOCBwgnOgqubplFAXk-Erzrdn5dMBrJj0rKYtQEqGU6uIMcUtrnbjRuBOBECq4g",
+    "key": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEr69gdlfeYMD4U61zAG8Qdv3gDu6N\nSch9DK9vFgS7tSoha6y7Hh01xan5+ijLBjPXcG+LQ+JPlkkkNgnW3c5i9Q==\n-----END PUBLIC KEY-----\n",
+    "algorithm": "RS256"
+   },
+   "expect": {
+    "error": "RS256 was expected"
+   },
+   "source": "RFC 8725 3.1"
+  },
+  {
+   "id": "b-jwks-null",
+   "kind": "breaking",
+   "title": "a JWK set whose entry is null",
+   "args": {
+    "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsImlzcyI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCJhdWQiOlsiYXBpIiwid2ViIl0sImlhdCI6MTcwMDAwMDAwMCwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjE4MDAwMDAwMDB9.LLN3sqtOQHlVHPMzmXcBjQI0aBKx6ffaqXTIR_19-Odk7djnSAx0_RBEYn7QN4OJEQoNu4NDT_myDiFOkuEBnvlLzFdb8qPeyE8kRlBZAt7O5Kbcl_7QPb2pwaXsfcPGCE0PweQU8_C2LkJHgWU6ZTp6CfvJ-oG3IIb_gm-EPjIPu_w0gOKU1qO5_Wq8eVvJn5XuY1dr8pjfvd7QhL25JBWtBvVdlzfQlOKrsSTqJLti40Nd2kxxEifYVxTX5CYPdII-IYTzFHReiFxEgrfS9KRu6UA6tLnchlclAdo7jG_HT1Wdl_ZdVIz4Qas-n7bmz9BS5Le5Sfk48R6VPnD2xQ",
+    "key": "{\"keys\":[null]}",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-oct-no-k",
+   "kind": "breaking",
+   "title": "an oct JWK with no k member",
+   "args": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsImlzcyI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCJhdWQiOlsiYXBpIiwid2ViIl0sImlhdCI6MTcwMDAwMDAwMCwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjE4MDAwMDAwMDB9.BZqOO6UTec_R8cib4-rffm7N42QcAc18Ix9xfTRPRQc",
+    "key": "{\"kty\":\"oct\"}",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "outcome": "refused",
+   "source": "RFC 7518 6.4.1: k is required"
+  },
+  {
+   "id": "b-huge-exp",
+   "kind": "breaking",
+   "title": "exp of 1e300 seconds (far future, past the Date range)",
+   "args": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsImlzcyI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUiLCJhdWQiOlsiYXBpIiwid2ViIl0sImlhdCI6MTcwMDAwMDAwMCwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjFlKzMwMH0.JcbPlk_n45923vP4cBVbhq1EvRIKRvICDO_ynTucWD0",
+    "key": "topsecret",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "outcome": "ok",
+   "source": "RFC 7519 NumericDate may be any JSON number; a far-future exp is not expired"
+  },
+  {
+   "id": "b-proto-claims",
+   "kind": "breaking",
+   "title": "__proto__ and constructor claims stay data (runs last)",
+   "args": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ4IiwiX19wcm90b19fIjp7InBvbGx1dGVkIjoieWVzIn0sImNvbnN0cnVjdG9yIjp7InByb3RvdHlwZSI6eyJwb2xsdXRlZCI6InllcyJ9fX0.hV3DNnJTrsyR8VU-95wEXEBvmvY5wDhm8Wr1bao_Xkw",
+    "key": "topsecret",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "payload": {
+      "sub": "x"
+     }
+    }
+   },
+   "source": "security: claims are own keys; Object.prototype.polluted checked out of band"
+  }
+ ]
+}
