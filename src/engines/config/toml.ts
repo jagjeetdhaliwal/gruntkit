@@ -1,14 +1,15 @@
 import { ToolError } from '../../registry.ts';
 import { isObject, setOwn } from '../data/json-tools.ts';
 import { pushAll } from '../extremes.ts';
+import { depthGuard } from '../json-deep.ts';
 
 // TOML 1.0, read and written.
 //
 // Reading: every value type, including multi-line strings, inline tables,
 // arrays of tables and dotted keys, with the spec's rules on redefinition.
-// Dates and times have no JSON equivalent, so they become strings as written
-// (with "T" for a space between date and time). Integers beyond
-// Number.MAX_SAFE_INTEGER are rejected rather than rounded.
+// Dates and times have no JSON equivalent, so they become strings exactly as
+// written. Integers cover TOML's whole 64-bit range: those beyond
+// Number.MAX_SAFE_INTEGER are read as BigInt so no digit is lost.
 //
 // Writing: an object becomes key/value pairs, then [tables], then
 // [[arrays of tables]]. null has no TOML form and is an error.
@@ -23,6 +24,10 @@ const TIME = /^\d{2}:\d{2}:\d{2}(?:\.\d+)?$/;
 
 /** Tables made with [header] or implicitly, and whether each may still be extended. */
 interface Meta { explicit: boolean; inline: boolean; dotted: boolean; arrayOfTables: boolean }
+
+// Sticky patterns match at a position without copying the rest of the document for every key.
+const BARE_KEY = /[A-Za-z0-9_-]+/y;
+const VALUE_TEXT = /[^\s,\]}#]+(?: [0-9][^\s,\]}#]*)?/y;
 
 export function parseToml(input: string): Record<string, unknown> {
   const text = input.replace(/^﻿/, '').replace(/\r\n/g, '\n');
@@ -155,7 +160,8 @@ export function parseToml(input: string): Record<string, unknown> {
         if (text.startsWith("'''", pos)) err('a key cannot be a multi-line string');
         parts.push(literalString());
       } else {
-        const match = /^[A-Za-z0-9_-]+/.exec(text.slice(pos));
+        BARE_KEY.lastIndex = pos;
+        const match = BARE_KEY.exec(text);
         if (!match) err(c === undefined || c === '\n' ? 'expected a key' : `"${c}" cannot start a key; quote keys with other characters`);
         parts.push(match![0]);
         pos += match![0].length;
@@ -166,29 +172,42 @@ export function parseToml(input: string): Record<string, unknown> {
     }
   };
 
-  const number = (raw: string): number => {
+  const number = (raw: string): number | bigint => {
     const clean = (digits: string, allowed: RegExp) => {
       if (!allowed.test(digits) || /__|^_|_$/.test(digits)) err(`"${raw}" is not a valid number`);
       return digits.replaceAll('_', '');
     };
-    let value: number;
+    let value = 0;
     let integer = true;
-    if (/^0x/.test(raw)) value = parseInt(clean(raw.slice(2), /^[0-9A-Fa-f_]+$/), 16);
-    else if (/^0o/.test(raw)) value = parseInt(clean(raw.slice(2), /^[0-7_]+$/), 8);
-    else if (/^0b/.test(raw)) value = parseInt(clean(raw.slice(2), /^[01_]+$/), 2);
+    let exact: bigint | undefined;
+    if (/^0x/.test(raw)) exact = BigInt(`0x${clean(raw.slice(2), /^[0-9A-Fa-f_]+$/)}`);
+    else if (/^0o/.test(raw)) exact = BigInt(`0o${clean(raw.slice(2), /^[0-7_]+$/)}`);
+    else if (/^0b/.test(raw)) exact = BigInt(`0b${clean(raw.slice(2), /^[01_]+$/)}`);
     else if (/^[+-]?(inf|nan)$/.test(raw)) {
       err(`${raw} has no JSON equivalent`);
       value = 0;
     } else {
       if (!/^[+-]?(0|[1-9](_?[0-9])*)(\.[0-9](_?[0-9])*)?([eE][+-]?[0-9](_?[0-9])*)?$/.test(raw)) err(`"${raw}" is not a valid value`);
       integer = !/[.eE]/.test(raw);
+      if (integer) exact = BigInt(raw.replaceAll('_', ''));
       value = Number(raw.replaceAll('_', ''));
+    }
+    if (exact !== undefined) {
+      // TOML 1.0: integers are 64-bit signed; outside that range is an error.
+      if (exact > 9223372036854775807n || exact < -9223372036854775808n) err(`the integer ${raw} is outside the 64-bit range TOML allows`);
+      return Number.isSafeInteger(Number(exact)) ? Number(exact) : exact;
     }
     if (integer && !Number.isSafeInteger(value)) err(`the integer ${raw} is too large to convert exactly`);
     return value;
   };
 
+  // Arrays and inline tables nest; a limit keeps a deep document from overflowing the call stack.
+  const depth = depthGuard('The TOML');
   const value = (): unknown => {
+    depth.enter();
+    try { return valueAt(); } finally { depth.leave(); }
+  };
+  const valueAt = (): unknown => {
     const c = text[pos];
     if (c === '"') return basicString();
     if (c === "'") return literalString();
@@ -219,7 +238,8 @@ export function parseToml(input: string): Record<string, unknown> {
         err('expected , or } in an inline table (inline tables stay on one line)');
       }
     }
-    const match = /^[^\s,\]}#]+(?: [0-9][^\s,\]}#]*)?/.exec(text.slice(pos));
+    VALUE_TEXT.lastIndex = pos;
+    const match = VALUE_TEXT.exec(text);
     if (!match) return err('expected a value');
     let raw = match[0];
     // "1979-05-27 07:32:00" is one date-time; anything else stops at the space.
@@ -229,9 +249,8 @@ export function parseToml(input: string): Record<string, unknown> {
     if (raw === 'false') return false;
     const date = DATE_TIME.exec(raw);
     if (date) {
-      const [, day, time, offset] = date;
-      if (Number.isNaN(Date.parse(day!))) err(`"${raw}" is not a real date`);
-      return time ? `${day}T${time}${offset ? offset.toUpperCase() : ''}` : day;
+      if (Number.isNaN(Date.parse(date[1]!))) err(`"${raw}" is not a real date`);
+      return raw;
     }
     if (TIME.test(raw)) return raw;
     return number(raw);
@@ -330,7 +349,7 @@ const isTableArray = (v: unknown): v is Record<string, unknown>[] => Array.isArr
 function inlineValue(v: unknown, path: string): string {
   if (v === null || v === undefined) throw new ToolError(`${path || 'the value'} is null, which TOML cannot hold; remove it or use a string`);
   if (typeof v === 'string') return quote(v);
-  if (typeof v === 'boolean') return String(v);
+  if (typeof v === 'boolean' || typeof v === 'bigint') return String(v);
   if (typeof v === 'number') {
     if (!Number.isFinite(v)) throw new ToolError(`${path} is not a finite number`);
     return Number.isInteger(v) && !Object.is(v, -0) && Math.abs(v) >= 1e21 ? v.toExponential() : String(v).replace(/^(-?\d+)e/, '$1.0e');

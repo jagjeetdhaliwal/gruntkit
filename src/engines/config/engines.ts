@@ -1,6 +1,8 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { readTable, resolveDelimiter, writeCsv } from '../data/csv.ts';
 import { isObject, parseJson } from '../data/json-tools.ts';
+import { assertJsonDepth } from '../json-deep.ts';
+import { jsonWithBigints } from '../payloads/bytes.ts';
 import { parseYaml, toYaml } from '../data/yaml.ts';
 import { findRecords, xmlRecord } from '../office/sheet-tools.ts';
 import { parseXml as parseLooseXml } from '../office/xml.ts';
@@ -11,15 +13,31 @@ import {
 } from './formats.ts';
 import { parseToml, toToml } from './toml.ts';
 
-const json = (value: unknown, indent: number) => JSON.stringify(value, null, Math.min(10, Math.max(0, Math.trunc(indent))));
+const json = (value: unknown, indent: number) => jsonWithBigints(value, Math.min(10, Math.max(0, Math.trunc(indent))));
+
+/**
+ * The tree as plain JSON data. A TOML integer beyond Number.MAX_SAFE_INTEGER is a BigInt, which
+ * JSON.stringify cannot write: it becomes raw JSON digits where JSON.rawJSON exists, else a string.
+ */
+function plainData(value: unknown): unknown {
+  const raw = (JSON as unknown as { rawJSON?: (text: string) => unknown }).rawJSON;
+  const walk = (v: unknown): unknown => {
+    if (typeof v === 'bigint') return raw ? raw(v.toString()) : v.toString();
+    if (Array.isArray(v)) return v.map(walk);
+    if (isObject(v)) return Object.fromEntries(Object.entries(v).map(([k, item]) => [k, walk(item)]));
+    return v;
+  };
+  return walk(value);
+}
 const indentParam = { type: 'number' as const, description: 'Spaces per indent level in JSON output (0 for one line).', default: 2 };
 
 /** Read structured text in one of the tree formats. */
 function readTree(input: string, from: string): unknown {
   if (!String(input).trim()) throw new ToolError('"input" is empty');
-  if (from === 'toml') return parseToml(input);
-  if (from === 'yaml') return parseYaml(input);
-  return parseJson(input);
+  const value = from === 'toml' ? parseToml(input) : from === 'yaml' ? parseYaml(input) : parseJson(input);
+  // The writers walk the tree recursively; refuse what would overflow the call stack.
+  assertJsonDepth(value, `The ${from === 'toml' ? 'TOML' : from === 'yaml' ? 'YAML' : 'JSON'}`);
+  return value;
 }
 
 function writeTree(value: unknown, to: string, indent: number): string {
@@ -39,7 +57,7 @@ export const tomlConvert: Engine = {
   run({ input, from, to, indent }) {
     if (from === to) throw new ToolError('"from" and "to" are the same format');
     const value = readTree(input, from);
-    return { text: writeTree(value, to, indent), data: value };
+    return { text: writeTree(value, to, indent), data: plainData(value) };
   },
 };
 

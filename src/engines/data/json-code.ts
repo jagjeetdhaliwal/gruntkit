@@ -67,6 +67,16 @@ const goName = (key: string) => {
 const GO_TAG = /^[\p{L}\p{Nd}!#$%&()*+\-./:;<=>?@[\]^_{|}~ ]+$/u;
 
 const PLAIN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/**
+ * Dart identifiers are ASCII only (IDENTIFIER_START is a-z, A-Z, _ or $): accents are dropped (ö becomes o)
+ * and other letters left out. The JSON key itself is still read and written as it is.
+ */
+const asciiName = (make: (key: string) => string, fallback: string) => (key: string): string => {
+  const name = make(key).normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9_$]/g, '');
+  if (!name) return fallback;
+  return /^[0-9]/.test(name) ? `${fallback}${name}` : name;
+};
 const set = (list: string) => new Set(list.split(' '));
 
 const RUST_KEYWORDS = set('as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self static struct super trait true type unsafe use where while abstract become box do final macro override priv try typeof unsized virtual yield');
@@ -108,7 +118,7 @@ const SPECS: Record<Language, Spec> = {
   // Properties named after object's own members would hide them (warning CS0108).
   csharp: { field: pascal, keywords: set('Equals GetHashCode GetType MemberwiseClone ReferenceEquals ToString'), suffix: 'Value', type: pascal, reserved: ['List', 'String', 'Object', 'JsonPropertyName', 'JsonIgnore', 'JsonIgnoreCondition', 'JsonConverter', 'BigInteger', 'BigIntegerConverter'] },
   swift: { field: camel, keywords: SWIFT_KEYWORDS, type: pascal, reserved: ['String', 'Int', 'Double', 'Bool', 'JSONValue', 'CodingKeys', 'Codable'] },
-  dart: { field: camel, keywords: DART_KEYWORDS, type: pascal, reserved: ['List', 'Map', 'String', 'Object', 'Function', 'Type', 'Null', 'Never'] },
+  dart: { field: asciiName(camel, 'field'), keywords: DART_KEYWORDS, type: asciiName(pascal, 'Type'), reserved: ['List', 'Map', 'String', 'Object', 'Function', 'Type', 'Null', 'Never'] },
   zod: { field: (key) => key, type: pascal, reserved: ['z'], unions: true, doubles: true },
   php: { field: (key) => (PLAIN.test(key) ? key : camel(key)), keywords: set('this'), type: pascal, reserved: 'Array List Self Parent Static Object String Int Float Bool Mixed Iterable Callable Void Null True False Never Match Enum Class Interface Trait Fn Function Namespace Use New Readonly Resource Numeric Exception Empty Isset Unset Eval Exit Die Echo Print Include Require Global Abstract Final Const Clone Declare Default Do Else For Foreach If Switch Case While Var Goto Instanceof Insteadof Or And Xor Catch Try Throw Return Break Continue Extends Implements Private Protected Public Yield Finally Abstract List'.split(' ') },
 };

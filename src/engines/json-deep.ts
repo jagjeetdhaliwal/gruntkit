@@ -55,26 +55,62 @@ export function stringifyJson(root: unknown, indent = 0, sortKeys = false): stri
   return out.join('');
 }
 
-/** How deeply arrays and objects nest: 0 for a plain value, 1 for [1], 2 for [[1]]. */
+/**
+ * How deeply arrays and objects nest: 0 for a plain value, 1 for [1], 2 for [[1]]. Shared parts (YAML
+ * aliases, say) are measured once, and a value that contains itself is Infinity deep.
+ */
 export function jsonDepth(root: unknown): number {
-  let deepest = 0;
-  const stack: [unknown, number][] = [[root, 0]];
+  if (root === null || typeof root !== 'object') return 0;
+  interface Frame { node: object; children: unknown[]; i: number; deepest: number }
+  const done = new Map<object, number>();
+  const open = new Set<object>();
+  const frame = (node: object): Frame => { open.add(node); return { node, children: Object.values(node), i: 0, deepest: 0 }; };
+  const stack: Frame[] = [frame(root)];
   while (stack.length) {
-    const [value, depth] = stack.pop()!;
-    if (value === null || typeof value !== 'object') continue;
-    if (depth + 1 > deepest) deepest = depth + 1;
-    for (const inner of Object.values(value)) if (inner !== null && typeof inner === 'object') stack.push([inner, depth + 1]);
+    const top = stack[stack.length - 1]!;
+    if (top.i === top.children.length) {
+      stack.pop();
+      open.delete(top.node);
+      done.set(top.node, top.deepest + 1);
+      if (stack.length) stack[stack.length - 1]!.deepest = Math.max(stack[stack.length - 1]!.deepest, top.deepest + 1);
+      continue;
+    }
+    const child = top.children[top.i++];
+    if (child === null || typeof child !== 'object') continue;
+    if (open.has(child)) return Infinity;
+    const known = done.get(child);
+    if (known !== undefined) top.deepest = Math.max(top.deepest, known);
+    else stack.push(frame(child));
   }
-  return deepest;
+  return done.get(root)!;
 }
 
-/** Deepest nesting the recursive JSON tools accept: far beyond real documents, well within the call stack. */
+/** Deepest nesting the recursive tools accept: far beyond real documents, well within the call stack. */
 export const MAX_JSON_DEPTH = 1000;
+
+/** The refusal for data nested deeper than MAX_JSON_DEPTH (depth: how deep it is, when known). */
+export function tooDeepError(label: string, depth?: number): ToolError {
+  if (depth === Infinity) return new ToolError(`${label} contains itself (an alias inside its own anchor), so it has no end`);
+  const how = depth === undefined ? `more than ${MAX_JSON_DEPTH.toLocaleString('en-US')} levels deep` : `${depth.toLocaleString('en-US')} levels deep`;
+  return new ToolError(`${label} is nested ${how}; this tool handles at most ${MAX_JSON_DEPTH.toLocaleString('en-US')} levels`);
+}
 
 /** Refuse a document nested deeper than MAX_JSON_DEPTH, before a recursive walk would overflow the stack. */
 export function assertJsonDepth(value: unknown, label = 'The JSON'): void {
   const depth = jsonDepth(value);
-  if (depth > MAX_JSON_DEPTH) throw new ToolError(`${label} is nested ${depth.toLocaleString('en-US')} levels deep; this tool handles at most ${MAX_JSON_DEPTH.toLocaleString('en-US')} levels`);
+  if (depth > MAX_JSON_DEPTH) throw tooDeepError(label, depth);
+}
+
+/**
+ * A nesting counter for a recursive parser: call enter() as a level opens and leave() as it closes;
+ * enter() refuses past MAX_JSON_DEPTH levels, long before the call stack would run out.
+ */
+export function depthGuard(label: string): { enter(): void; leave(): void } {
+  let depth = 0;
+  return {
+    enter() { if (++depth > MAX_JSON_DEPTH) throw tooDeepError(label); },
+    leave() { depth--; },
+  };
 }
 
 /** How deeply brackets nest in JSON text (outside strings), without parsing it. */
@@ -94,5 +130,5 @@ export function jsonTextDepth(text: string): number {
 /** Refuse JSON text nested deeper than MAX_JSON_DEPTH, before a recursive parse or walk would overflow the stack. */
 export function assertJsonTextDepth(text: string, label = 'The JSON'): void {
   const depth = jsonTextDepth(text);
-  if (depth > MAX_JSON_DEPTH) throw new ToolError(`${label} is nested ${depth.toLocaleString('en-US')} levels deep; this tool handles at most ${MAX_JSON_DEPTH.toLocaleString('en-US')} levels`);
+  if (depth > MAX_JSON_DEPTH) throw tooDeepError(label, depth);
 }
