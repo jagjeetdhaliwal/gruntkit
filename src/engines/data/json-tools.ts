@@ -222,9 +222,10 @@ function unflatten(flat: Record<string, unknown>): unknown {
     let node: object = root;
     parts.forEach((part, depth) => {
       if (Array.isArray(node) !== (typeof part === 'number')) conflict();
-      // Arrays must be dense, so no index can reach the number of paths. This also refuses 2^32 - 1 and up,
-      // which JavaScript would keep as a plain property and drop from the array.
-      if (typeof part === 'number' && part >= paths.length) {
+      // Arrays must be dense, so no index can reach the number of paths. Small gaps are named precisely by
+      // checkDense below; a huge index is refused here, before the gap check walks millions of slots (and
+      // 2^32 - 1 and up, which JavaScript keeps as a plain property and drops from the array).
+      if (typeof part === 'number' && part >= paths.length && part >= 1_000_000) {
         throw new ToolError(`Index ${part} at "${formatPath(parts.slice(0, depth + 1))}" leaves a gap: with ${paths.length} path${paths.length === 1 ? '' : 's'}, array indexes must run from 0 without gaps`);
       }
       const holder = node as Record<PathPart, unknown>;

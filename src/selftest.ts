@@ -37,7 +37,8 @@ export function matches(actual: unknown, expected: unknown): boolean {
   if (expected === null || typeof expected !== 'object') return Object.is(actual, expected) || (typeof expected === 'number' && typeof actual === 'number' && Math.abs(actual - expected) < 1e-9);
   if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((item, i) => matches(actual[i], item));
   if (actual === null || typeof actual !== 'object') return false;
-  return Object.entries(expected).every(([key, value]) => matches((actual as Record<string, unknown>)[key], value));
+  // Own keys only: an expected "__proto__" or "constructor" must not match what every object inherits.
+  return Object.entries(expected).every(([key, value]) => Object.hasOwn(actual, key) && matches((actual as Record<string, unknown>)[key], value));
 }
 
 async function checkFiles(files: FileData[], expect: NonNullable<Example['expect']['files']>, platform: Platform): Promise<string | undefined> {
