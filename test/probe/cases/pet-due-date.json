@@ -1,0 +1,149 @@
+{
+ "tool": "pet-due-date",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-dog",
+   "kind": "normal",
+   "title": "dog mated 2026-01-01",
+   "args": {
+    "matingDate": "2026-01-01",
+    "asOf": "2026-02-01"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2026-03-05",
+     "earliest": "2026-02-28",
+     "latest": "2026-03-10",
+     "dayOfPregnancy": 31,
+     "daysToGo": 32
+    }
+   },
+   "source": "gestation from mating: dog 63 (58-68), cat 65 (63-67), horse 340 (320-370), pig 114, rabbit 31 (Merck Veterinary Manual ranges, as the tool states); python3.12 datetime"
+  },
+  {
+   "id": "n-cat",
+   "kind": "normal",
+   "title": "cat mated 2026-03-10",
+   "args": {
+    "species": "cat",
+    "matingDate": "2026-03-10",
+    "asOf": "2026-03-10"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2026-05-14",
+     "gestationDays": 65
+    }
+   },
+   "source": "gestation from mating: dog 63 (58-68), cat 65 (63-67), horse 340 (320-370), pig 114, rabbit 31 (Merck Veterinary Manual ranges, as the tool states); python3.12 datetime"
+  },
+  {
+   "id": "n-horse",
+   "kind": "normal",
+   "title": "mare covered 2025-05-01",
+   "args": {
+    "species": "horse",
+    "matingDate": "2025-05-01",
+    "asOf": "2025-05-01"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2026-04-06",
+     "latest": "2026-05-06"
+    }
+   },
+   "source": "gestation from mating: dog 63 (58-68), cat 65 (63-67), horse 340 (320-370), pig 114, rabbit 31 (Merck Veterinary Manual ranges, as the tool states); python3.12 datetime"
+  },
+  {
+   "id": "n-pig",
+   "kind": "normal",
+   "title": "pig: 3 months, 3 weeks, 3 days",
+   "args": {
+    "species": "pig",
+    "matingDate": "2026-01-01",
+    "asOf": "2026-01-01"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2026-04-25"
+    }
+   },
+   "source": "gestation from mating: dog 63 (58-68), cat 65 (63-67), horse 340 (320-370), pig 114, rabbit 31 (Merck Veterinary Manual ranges, as the tool states); python3.12 datetime"
+  },
+  {
+   "id": "e-leap",
+   "kind": "edge",
+   "title": "rabbit across 29 February 2028",
+   "args": {
+    "species": "rabbit",
+    "matingDate": "2028-02-01",
+    "asOf": "2028-02-01"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2028-03-03"
+    }
+   },
+   "source": "gestation from mating: dog 63 (58-68), cat 65 (63-67), horse 340 (320-370), pig 114, rabbit 31 (Merck Veterinary Manual ranges, as the tool states); python3.12 datetime"
+  },
+  {
+   "id": "e-day-0",
+   "kind": "edge",
+   "title": "as of the mating day",
+   "args": {
+    "matingDate": "2026-01-01",
+    "asOf": "2026-01-01"
+   },
+   "expect": {
+    "data": {
+     "dayOfPregnancy": 0,
+     "daysToGo": 63
+    }
+   },
+   "source": "gestation from mating: dog 63 (58-68), cat 65 (63-67), horse 340 (320-370), pig 114, rabbit 31 (Merck Veterinary Manual ranges, as the tool states); python3.12 datetime"
+  },
+  {
+   "id": "e-overdue",
+   "kind": "edge",
+   "title": "after the latest date: no day count",
+   "args": {
+    "matingDate": "2026-01-01",
+    "asOf": "2026-04-01"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*dayOfPregnancy)"
+   }
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "2026-13-01",
+   "args": {
+    "matingDate": "2026-13-01"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-species",
+   "kind": "breaking",
+   "title": "elephant",
+   "args": {
+    "species": "elephant",
+    "matingDate": "2026-01-01"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-asof",
+   "kind": "breaking",
+   "title": "asOf \"yesterday\"",
+   "args": {
+    "matingDate": "2026-01-01",
+    "asOf": "yesterday"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

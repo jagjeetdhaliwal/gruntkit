@@ -1,0 +1,196 @@
+{
+ "tool": "powerlifting-score",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Coefficients checked against the published Wilks, DOTS and IPF GL (2020) tables. No upper limit on the total (a 100,000 kg total is answered).",
+ "cases": [
+  {
+   "id": "n-male-83",
+   "kind": "normal",
+   "title": "man 83 kg, 700 kg total, raw",
+   "args": {
+    "sex": "male",
+    "bodyweight": 83,
+    "total": 700
+   },
+   "expect": {
+    "data": {
+     "wilks": 467.25,
+     "dots": 472.56,
+     "ipfGlPoints": 96.9
+    }
+   },
+   "source": "Wilks original coefficients (Wilks 1995), DOTS (2019, bodyweight limits 40-210/150 kg), IPF GL 2020 coefficient table (IPF technical rules); computed in python3.12"
+  },
+  {
+   "id": "n-female-63",
+   "kind": "normal",
+   "title": "woman 63 kg, 400 kg total, raw",
+   "args": {
+    "sex": "female",
+    "bodyweight": 63,
+    "total": 400
+   },
+   "expect": {
+    "data": {
+     "wilks": 429.58,
+     "dots": 430.21,
+     "ipfGlPoints": 87.51
+    }
+   },
+   "source": "Wilks original coefficients (Wilks 1995), DOTS (2019, bodyweight limits 40-210/150 kg), IPF GL 2020 coefficient table (IPF technical rules); computed in python3.12"
+  },
+  {
+   "id": "n-bench-eq",
+   "kind": "normal",
+   "title": "man 93 kg equipped bench 250",
+   "args": {
+    "sex": "male",
+    "bodyweight": 93,
+    "total": 250,
+    "event": "bench",
+    "equipment": "equipped"
+   },
+   "expect": {
+    "data": {
+     "ipfGlPoints": 82.69
+    }
+   },
+   "source": "Wilks original coefficients (Wilks 1995), DOTS (2019, bodyweight limits 40-210/150 kg), IPF GL 2020 coefficient table (IPF technical rules); computed in python3.12"
+  },
+  {
+   "id": "n-lb",
+   "kind": "normal",
+   "title": "198.4 lb, 1500 lb total",
+   "args": {
+    "sex": "male",
+    "bodyweight": 198.4,
+    "total": 1500,
+    "unit": "lb"
+   },
+   "expect": {
+    "data": {
+     "wilks": 434.37,
+     "dots": 439.96,
+     "ipfGlPoints": 90.46,
+     "totalKg": 680.39
+    }
+   },
+   "source": "Wilks original coefficients (Wilks 1995), DOTS (2019, bodyweight limits 40-210/150 kg), IPF GL 2020 coefficient table (IPF technical rules); computed in python3.12; 1 lb = 0.45359237 kg"
+  },
+  {
+   "id": "n-female-bench-raw",
+   "kind": "normal",
+   "title": "woman 57 kg raw bench 100",
+   "args": {
+    "sex": "female",
+    "bodyweight": 57,
+    "total": 100,
+    "event": "bench"
+   },
+   "expect": {
+    "data": {
+     "ipfGlPoints": 88.93
+    }
+   },
+   "source": "Wilks original coefficients (Wilks 1995), DOTS (2019, bodyweight limits 40-210/150 kg), IPF GL 2020 coefficient table (IPF technical rules); computed in python3.12"
+  },
+  {
+   "id": "e-female-30",
+   "kind": "edge",
+   "title": "woman 30 kg, lowest bodyweight",
+   "args": {
+    "sex": "female",
+    "bodyweight": 30,
+    "total": 200
+   },
+   "expect": {
+    "data": {
+     "wilks": 332.22,
+     "dots": 296.96,
+     "ipfGlPoints": 104.55
+    }
+   },
+   "source": "Wilks original coefficients (Wilks 1995), DOTS (2019, bodyweight limits 40-210/150 kg), IPF GL 2020 coefficient table (IPF technical rules); computed in python3.12"
+  },
+  {
+   "id": "e-male-250",
+   "kind": "edge",
+   "title": "man 250 kg (Wilks and DOTS clamp)",
+   "args": {
+    "sex": "male",
+    "bodyweight": 250,
+    "total": 1000
+   },
+   "expect": {
+    "data": {
+     "wilks": 531.5,
+     "dots": 495.62,
+     "ipfGlPoints": 91.14
+    }
+   },
+   "source": "Wilks original coefficients (Wilks 1995), DOTS (2019, bodyweight limits 40-210/150 kg), IPF GL 2020 coefficient table (IPF technical rules); computed in python3.12"
+  },
+  {
+   "id": "e-male-35",
+   "kind": "edge",
+   "title": "man 35 kg (clamped to 40 for Wilks and DOTS)",
+   "args": {
+    "sex": "male",
+    "bodyweight": 35,
+    "total": 300
+   },
+   "expect": {
+    "data": {
+     "wilks": 400.63,
+     "dots": 381.33,
+     "ipfGlPoints": 65.64
+    }
+   },
+   "source": "Wilks original coefficients (Wilks 1995), DOTS (2019, bodyweight limits 40-210/150 kg), IPF GL 2020 coefficient table (IPF technical rules); computed in python3.12"
+  },
+  {
+   "id": "b-bw-0",
+   "kind": "breaking",
+   "title": "bodyweight 0",
+   "args": {
+    "sex": "male",
+    "bodyweight": 0,
+    "total": 500
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bw-300",
+   "kind": "breaking",
+   "title": "bodyweight 300 kg",
+   "args": {
+    "sex": "male",
+    "bodyweight": 300,
+    "total": 500
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-total-neg",
+   "kind": "breaking",
+   "title": "negative total",
+   "args": {
+    "sex": "male",
+    "bodyweight": 80,
+    "total": -1
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-sex",
+   "kind": "breaking",
+   "title": "sex missing",
+   "args": {
+    "bodyweight": 80,
+    "total": 500
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,164 @@
+{
+ "tool": "water-intake",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "The drinks figure does not depend on weight (EFSA AI by sex only), as documented; weight only feeds the 35 mL/kg comparison.",
+ "cases": [
+  {
+   "id": "n-male-30min",
+   "kind": "normal",
+   "title": "man, 30 min exercise",
+   "args": {
+    "sex": "male",
+    "weight": 70,
+    "exerciseMinutes": 30
+   },
+   "expect": {
+    "data": {
+     "litresFromDrinks": 2.3,
+     "glasses250ml": 9,
+     "usFluidOunces": 78,
+     "totalWaterEfsaLitres": 2.5,
+     "byWeightTotalLitres": 2.5
+    }
+   },
+   "source": "EFSA 2010 adequate intake of total water 2.5 L men / 2.0 L women, about 80% from drinks, + 0.6 L per hour of exercise, + 0.5 L hot weather (as the tool states); 1 US fl oz = 29.5735295625 mL"
+  },
+  {
+   "id": "n-female-hot",
+   "kind": "normal",
+   "title": "woman, hot weather",
+   "args": {
+    "sex": "female",
+    "weight": 60,
+    "hotWeather": true
+   },
+   "expect": {
+    "data": {
+     "litresFromDrinks": 2.1,
+     "glasses250ml": 8,
+     "usFluidOunces": 71,
+     "byWeightTotalLitres": 2.1
+    }
+   },
+   "source": "EFSA 2010 adequate intake of total water 2.5 L men / 2.0 L women, about 80% from drinks, + 0.6 L per hour of exercise, + 0.5 L hot weather (as the tool states); 1 US fl oz = 29.5735295625 mL"
+  },
+  {
+   "id": "n-lb",
+   "kind": "normal",
+   "title": "154 lb by the 35 mL/kg rule",
+   "args": {
+    "sex": "male",
+    "weight": 154,
+    "unit": "lb"
+   },
+   "expect": {
+    "data": {
+     "byWeightTotalLitres": 2.4,
+     "litresFromDrinks": 2
+    }
+   },
+   "source": "EFSA 2010 adequate intake of total water 2.5 L men / 2.0 L women, about 80% from drinks, + 0.6 L per hour of exercise, + 0.5 L hot weather (as the tool states); 1 US fl oz = 29.5735295625 mL"
+  },
+  {
+   "id": "e-600min",
+   "kind": "edge",
+   "title": "600 minutes of exercise",
+   "args": {
+    "sex": "male",
+    "weight": 70,
+    "exerciseMinutes": 600
+   },
+   "expect": {
+    "data": {
+     "litresFromDrinks": 8
+    }
+   },
+   "source": "EFSA 2010 adequate intake of total water 2.5 L men / 2.0 L women, about 80% from drinks, + 0.6 L per hour of exercise, + 0.5 L hot weather (as the tool states); 1 US fl oz = 29.5735295625 mL"
+  },
+  {
+   "id": "e-20kg",
+   "kind": "edge",
+   "title": "20 kg accepted",
+   "args": {
+    "sex": "female",
+    "weight": 20
+   },
+   "expect": {
+    "data": {
+     "byWeightTotalLitres": 0.7
+    }
+   },
+   "source": "EFSA 2010 adequate intake of total water 2.5 L men / 2.0 L women, about 80% from drinks, + 0.6 L per hour of exercise, + 0.5 L hot weather (as the tool states); 1 US fl oz = 29.5735295625 mL"
+  },
+  {
+   "id": "e-zero-ex",
+   "kind": "edge",
+   "title": "no exercise, not hot",
+   "args": {
+    "sex": "female",
+    "weight": 60
+   },
+   "expect": {
+    "data": {
+     "exerciseAndHeatLitres": 0,
+     "litresFromDrinks": 1.6
+    }
+   },
+   "source": "EFSA 2010 adequate intake of total water 2.5 L men / 2.0 L women, about 80% from drinks, + 0.6 L per hour of exercise, + 0.5 L hot weather (as the tool states); 1 US fl oz = 29.5735295625 mL"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "weight 0",
+   "args": {
+    "sex": "male",
+    "weight": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-500kg",
+   "kind": "breaking",
+   "title": "500 kg refused",
+   "args": {
+    "sex": "male",
+    "weight": 500
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neg-ex",
+   "kind": "breaking",
+   "title": "negative exercise",
+   "args": {
+    "sex": "male",
+    "weight": 70,
+    "exerciseMinutes": -10
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-601",
+   "kind": "breaking",
+   "title": "601 minutes refused",
+   "args": {
+    "sex": "male",
+    "weight": 70,
+    "exerciseMinutes": 601
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-hex",
+   "kind": "breaking",
+   "title": "weight \"0x46\" refused",
+   "args": {
+    "sex": "male",
+    "weight": "0x46"
+   },
+   "outcome": "refused",
+   "source": "A number given as the text \"0x..\" is hexadecimal, not a plain decimal; it should be refused (the registry coerces number strings with Number(), which accepts 0x, 0b and 0o)"
+  }
+ ]
+}

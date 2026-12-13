@@ -1,0 +1,216 @@
+{
+ "tool": "cricket-run-rate",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "BUG (b-overs-huge, b-overs-neg = fuzz F0227/F0228): totalOvers is not range-checked, so the projection prints \"Infinity in 1e+308 overs\". b-totalovers-frac: 20.5 overs is accepted and gives 123 balls left (a half over of 3 balls). Duckworth-Lewis is not offered.",
+ "cases": [
+  {
+   "id": "n-run-rate",
+   "kind": "normal",
+   "title": "250 in 45.3 overs",
+   "args": {
+    "runs": 250,
+    "overs": "45.3"
+   },
+   "expect": {
+    "data": {
+     "runRate": 5.49,
+     "projected": "275 in 50 overs at this rate"
+    }
+   },
+   "source": "ICC playing conditions: overs written o.b (b balls of 6); run rate = runs x 6 / balls; NRR = runs/overs faced - runs/overs bowled"
+  },
+  {
+   "id": "n-required",
+   "kind": "normal",
+   "title": "150 for 30 overs chasing 280 in 50",
+   "args": {
+    "mode": "required",
+    "runs": 150,
+    "overs": "30",
+    "target": 280
+   },
+   "expect": {
+    "data": {
+     "runsNeeded": 130,
+     "ballsLeft": 120,
+     "requiredRate": 6.5,
+     "currentRate": 5,
+     "summary": "130 needed from 120 balls"
+    }
+   },
+   "source": "ICC playing conditions: overs written o.b (b balls of 6); run rate = runs x 6 / balls; NRR = runs/overs faced - runs/overs bowled"
+  },
+  {
+   "id": "n-nrr",
+   "kind": "normal",
+   "title": "NRR: 1000 in 180 overs, 950 conceded in 190.2",
+   "args": {
+    "mode": "net",
+    "runs": 1000,
+    "overs": "180",
+    "runsAgainst": 950,
+    "oversBowled": "190.2"
+   },
+   "expect": {
+    "data": {
+     "netRunRate": "+0.564",
+     "runRateAgainst": 4.991
+    }
+   },
+   "source": "ICC playing conditions: overs written o.b (b balls of 6); run rate = runs x 6 / balls; NRR = runs/overs faced - runs/overs bowled"
+  },
+  {
+   "id": "n-t20",
+   "kind": "normal",
+   "title": "T20 chase: 80 off 12.4 chasing 170",
+   "args": {
+    "mode": "required",
+    "runs": 80,
+    "overs": "12.4",
+    "target": 170,
+    "totalOvers": 20
+   },
+   "expect": {
+    "data": {
+     "runsNeeded": 90,
+     "ballsLeft": 44,
+     "requiredRate": 12.27
+    }
+   },
+   "source": "ICC playing conditions: overs written o.b (b balls of 6); run rate = runs x 6 / balls; NRR = runs/overs faced - runs/overs bowled"
+  },
+  {
+   "id": "e-reached",
+   "kind": "edge",
+   "title": "target reached",
+   "args": {
+    "mode": "required",
+    "runs": 281,
+    "overs": "48.2",
+    "target": 280
+   },
+   "expect": {
+    "data": {
+     "result": "target reached",
+     "runsNeeded": 0
+    }
+   },
+   "source": "ICC playing conditions: overs written o.b (b balls of 6); run rate = runs x 6 / balls; NRR = runs/overs faced - runs/overs bowled"
+  },
+  {
+   "id": "e-8-ball",
+   "kind": "edge",
+   "title": "8-ball overs: 10.7",
+   "args": {
+    "runs": 100,
+    "overs": "10.7",
+    "ballsPerOver": 8
+   },
+   "expect": {
+    "data": {
+     "runRate": 9.2
+    }
+   },
+   "source": "8-ball overs: 10.7 = 87 balls"
+  },
+  {
+   "id": "e-negative-nrr",
+   "kind": "edge",
+   "title": "negative NRR keeps its sign",
+   "args": {
+    "mode": "net",
+    "runs": 900,
+    "overs": "200",
+    "runsAgainst": 1000,
+    "oversBowled": "200"
+   },
+   "expect": {
+    "data": {
+     "netRunRate": "-0.500"
+    }
+   },
+   "source": "ICC playing conditions: overs written o.b (b balls of 6); run rate = runs x 6 / balls; NRR = runs/overs faced - runs/overs bowled"
+  },
+  {
+   "id": "b-6-balls",
+   "kind": "breaking",
+   "title": "overs 45.6",
+   "args": {
+    "runs": 250,
+    "overs": "45.6"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-7-bpo",
+   "kind": "breaking",
+   "title": "7 balls an over",
+   "args": {
+    "runs": 250,
+    "overs": "45",
+    "ballsPerOver": 7
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-overs-huge",
+   "kind": "breaking",
+   "title": "totalOvers 1e308 should be refused, not projected as Infinity",
+   "args": {
+    "runs": 250,
+    "overs": "46.3",
+    "totalOvers": 1e+308
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-overs-neg",
+   "kind": "breaking",
+   "title": "totalOvers -1e308 should be refused",
+   "args": {
+    "runs": 250,
+    "overs": "46.3",
+    "totalOvers": -1e+308
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-beyond",
+   "kind": "breaking",
+   "title": "more overs faced than the innings",
+   "args": {
+    "mode": "required",
+    "runs": 100,
+    "overs": "51",
+    "target": 200
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-balls",
+   "kind": "breaking",
+   "title": "no balls left",
+   "args": {
+    "mode": "required",
+    "runs": 100,
+    "overs": "50",
+    "target": 200
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-totalovers-frac",
+   "kind": "breaking",
+   "title": "totalOvers 20.5 is not a whole number of overs",
+   "args": {
+    "mode": "required",
+    "runs": 100,
+    "overs": "10",
+    "target": 200,
+    "totalOvers": 20.5
+   },
+   "outcome": "refused"
+  }
+ ]
+}

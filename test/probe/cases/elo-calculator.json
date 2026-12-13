@@ -1,0 +1,180 @@
+{
+ "tool": "elo-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-even",
+   "kind": "normal",
+   "title": "1500 v 1500, A wins, K 32",
+   "args": {
+    "ratingA": 1500,
+    "ratingB": 1500
+   },
+   "expect": {
+    "data": {
+     "newRatingA": 1516.0,
+     "newRatingB": 1484.0,
+     "expectedScoreA": 0.5,
+     "expectedScoreB": 0.5,
+     "change": "+16 for A, -16 for B"
+    }
+   },
+   "source": "Elo: E_A = 1/(1 + 10^((R_B - R_A)/400)); R' = R + K(S - E) (FIDE Handbook B.02 8.5)"
+  },
+  {
+   "id": "n-draw",
+   "kind": "normal",
+   "title": "2000 v 1600 draw, K 20",
+   "args": {
+    "ratingA": 2000,
+    "ratingB": 1600,
+    "result": "draw",
+    "k": 20
+   },
+   "expect": {
+    "data": {
+     "newRatingA": 1991.8,
+     "newRatingB": 1608.2,
+     "expectedScoreA": 0.9091,
+     "expectedScoreB": 0.0909
+    }
+   },
+   "source": "Elo: E_A = 1/(1 + 10^((R_B - R_A)/400)); R' = R + K(S - E) (FIDE Handbook B.02 8.5)"
+  },
+  {
+   "id": "n-upset",
+   "kind": "normal",
+   "title": "1400 beats 1800, K 40",
+   "args": {
+    "ratingA": 1400,
+    "ratingB": 1800,
+    "k": 40
+   },
+   "expect": {
+    "data": {
+     "newRatingA": 1436.4,
+     "newRatingB": 1763.6,
+     "expectedScoreA": 0.0909,
+     "expectedScoreB": 0.9091
+    }
+   },
+   "source": "Elo: E_A = 1/(1 + 10^((R_B - R_A)/400)); R' = R + K(S - E) (FIDE Handbook B.02 8.5)"
+  },
+  {
+   "id": "n-b-wins",
+   "kind": "normal",
+   "title": "1650 v 1700, B wins, K 10",
+   "args": {
+    "ratingA": 1650,
+    "ratingB": 1700,
+    "result": "B wins",
+    "k": 10
+   },
+   "expect": {
+    "data": {
+     "newRatingA": 1645.7,
+     "newRatingB": 1704.3,
+     "expectedScoreA": 0.4285,
+     "expectedScoreB": 0.5715
+    }
+   },
+   "source": "Elo: E_A = 1/(1 + 10^((R_B - R_A)/400)); R' = R + K(S - E) (FIDE Handbook B.02 8.5)"
+  },
+  {
+   "id": "e-k-100",
+   "kind": "edge",
+   "title": "K 100",
+   "args": {
+    "ratingA": 1500,
+    "ratingB": 1500,
+    "k": 100
+   },
+   "expect": {
+    "data": {
+     "newRatingA": 1550.0,
+     "newRatingB": 1450.0,
+     "expectedScoreA": 0.5,
+     "expectedScoreB": 0.5
+    }
+   },
+   "source": "Elo: E_A = 1/(1 + 10^((R_B - R_A)/400)); R' = R + K(S - E) (FIDE Handbook B.02 8.5)"
+  },
+  {
+   "id": "e-huge-gap",
+   "kind": "edge",
+   "title": "4000-point gap",
+   "args": {
+    "ratingA": 5000,
+    "ratingB": 1000
+   },
+   "expect": {
+    "data": {
+     "newRatingA": 5000,
+     "expectedScoreA": 1
+    }
+   },
+   "source": "Elo: E_A = 1/(1 + 10^((R_B - R_A)/400)); R' = R + K(S - E) (FIDE Handbook B.02 8.5)"
+  },
+  {
+   "id": "e-draw-equal",
+   "kind": "edge",
+   "title": "equal draw changes nothing",
+   "args": {
+    "ratingA": 1800,
+    "ratingB": 1800,
+    "result": "draw"
+   },
+   "expect": {
+    "data": {
+     "newRatingA": 1800,
+     "newRatingB": 1800
+    }
+   },
+   "source": "Elo: E_A = 1/(1 + 10^((R_B - R_A)/400)); R' = R + K(S - E) (FIDE Handbook B.02 8.5)"
+  },
+  {
+   "id": "b-k-0",
+   "kind": "breaking",
+   "title": "K 0",
+   "args": {
+    "ratingA": 1500,
+    "ratingB": 1500,
+    "k": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-k-101",
+   "kind": "breaking",
+   "title": "K 101",
+   "args": {
+    "ratingA": 1500,
+    "ratingB": 1500,
+    "k": 101
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-extreme",
+   "kind": "breaking",
+   "title": "ratings of +-1e308",
+   "args": {
+    "ratingA": 1e+308,
+    "ratingB": -1e+308
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-result",
+   "kind": "breaking",
+   "title": "unknown result",
+   "args": {
+    "ratingA": 1500,
+    "ratingB": 1500,
+    "result": "A forfeits"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

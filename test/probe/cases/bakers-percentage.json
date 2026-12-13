@@ -1,0 +1,183 @@
+{
+ "tool": "bakers-percentage",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "flour 500, water 350, salt 10, yeast 5",
+   "args": {
+    "ingredients": "bread flour 500\nwater 350\nsalt 10\nyeast 5"
+   },
+   "expect": {
+    "data": {
+     "flour": 500,
+     "dough": 865,
+     "hydration": 70,
+     "ingredients": [
+      {
+       "name": "bread flour",
+       "grams": 500,
+       "percent": 100
+      },
+      {
+       "name": "water",
+       "grams": 350,
+       "percent": 70
+      },
+      {
+       "name": "salt",
+       "grams": 10,
+       "percent": 2
+      },
+      {
+       "name": "yeast",
+       "grams": 5,
+       "percent": 1
+      }
+     ]
+    }
+   },
+   "source": "baker's percentages: each ingredient / total flour x 100; starter split by its hydration (King Arthur / Hamelman, Bread, 2004)"
+  },
+  {
+   "id": "n-starter",
+   "kind": "normal",
+   "title": "sourdough with a 100% starter",
+   "args": {
+    "ingredients": "flour 450\nwater 315\nstarter 100\nsalt 9"
+   },
+   "expect": {
+    "data": {
+     "hydration": 70,
+     "overallHydration": 73.0
+    }
+   },
+   "source": "baker's percentages: each ingredient / total flour x 100; starter split by its hydration (King Arthur / Hamelman, Bread, 2004)"
+  },
+  {
+   "id": "n-percent-flour",
+   "kind": "normal",
+   "title": "percentages for 1000 g flour",
+   "args": {
+    "ingredients": "flour 100%\nwater 65%\nsalt 2%",
+    "flourWeight": 1000
+   },
+   "expect": {
+    "data": {
+     "flour": 1000,
+     "dough": 1670,
+     "hydration": 65
+    }
+   },
+   "source": "baker's percentages: each ingredient / total flour x 100; starter split by its hydration (King Arthur / Hamelman, Bread, 2004)"
+  },
+  {
+   "id": "n-percent-dough",
+   "kind": "normal",
+   "title": "percentages for 1670 g dough",
+   "args": {
+    "ingredients": "flour 100%\nwater 65%\nsalt 2%",
+    "doughWeight": 1670
+   },
+   "expect": {
+    "data": {
+     "flour": 1000,
+     "dough": 1670
+    }
+   },
+   "source": "baker's percentages: each ingredient / total flour x 100; starter split by its hydration (King Arthur / Hamelman, Bread, 2004)"
+  },
+  {
+   "id": "e-two-flours",
+   "kind": "edge",
+   "title": "two flours",
+   "args": {
+    "ingredients": "bread flour 400\nwhole wheat flour 100\nwater 375"
+   },
+   "expect": {
+    "data": {
+     "flour": 500,
+     "hydration": 75
+    }
+   },
+   "source": "baker's percentages: each ingredient / total flour x 100; starter split by its hydration (King Arthur / Hamelman, Bread, 2004)"
+  },
+  {
+   "id": "e-stiff-starter",
+   "kind": "edge",
+   "title": "a 50% starter",
+   "args": {
+    "ingredients": "flour 400\nwater 280\nlevain 150",
+    "starterHydration": 50
+   },
+   "expect": {
+    "data": {
+     "overallHydration": 66.0
+    }
+   },
+   "source": "baker's percentages: each ingredient / total flour x 100; starter split by its hydration (King Arthur / Hamelman, Bread, 2004); 150 g at 50% = 100 g flour + 50 g water"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF lines and a unit",
+   "args": {
+    "ingredients": "flour 500g\r\nwater 300 g\r\n"
+   },
+   "expect": {
+    "data": {
+     "hydration": 60
+    }
+   },
+   "source": "baker's percentages: each ingredient / total flour x 100; starter split by its hydration (King Arthur / Hamelman, Bread, 2004)"
+  },
+  {
+   "id": "b-no-flour",
+   "kind": "breaking",
+   "title": "no flour line",
+   "args": {
+    "ingredients": "water 300\nsalt 5"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-mixed",
+   "kind": "breaking",
+   "title": "grams and percentages mixed",
+   "args": {
+    "ingredients": "flour 500\nwater 70%"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-flour-90",
+   "kind": "breaking",
+   "title": "flour percentages add up to 90",
+   "args": {
+    "ingredients": "flour 90%\nwater 60%",
+    "flourWeight": 500
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "nothing",
+   "args": {
+    "ingredients": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-pct-no-weight",
+   "kind": "breaking",
+   "title": "percentages without a weight",
+   "args": {
+    "ingredients": "flour 100%\nwater 65%"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "tool": "protein-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-rda",
+   "kind": "normal",
+   "title": "70 kg RDA",
+   "args": {
+    "weight": 70
+   },
+   "expect": {
+    "data": {
+     "gramsPerDay": "56 g",
+     "gramsPerKg": 0.8,
+     "perMeal": "19 g"
+    }
+   },
+   "source": "g/kg ranges: RDA 0.8 (IOM 2005), PROT-AGE 1.0-1.2, ACSM 2016 1.2-2.0, Morton 2018 1.6-2.2; 1 lb = 0.45359237 kg"
+  },
+  {
+   "id": "n-athlete",
+   "kind": "normal",
+   "title": "70 kg athlete",
+   "args": {
+    "weight": 70,
+    "goal": "athlete"
+   },
+   "expect": {
+    "data": {
+     "gramsPerDay": "84 to 140 g",
+     "perMeal": "28 to 47 g"
+    }
+   },
+   "source": "g/kg ranges: RDA 0.8 (IOM 2005), PROT-AGE 1.0-1.2, ACSM 2016 1.2-2.0, Morton 2018 1.6-2.2; 1 lb = 0.45359237 kg"
+  },
+  {
+   "id": "n-lb-muscle",
+   "kind": "normal",
+   "title": "150 lb muscle gain",
+   "args": {
+    "weight": 150,
+    "unit": "lb",
+    "goal": "muscle-gain"
+   },
+   "expect": {
+    "data": {
+     "gramsPerDay": "109 to 150 g"
+    }
+   },
+   "source": "g/kg ranges: RDA 0.8 (IOM 2005), PROT-AGE 1.0-1.2, ACSM 2016 1.2-2.0, Morton 2018 1.6-2.2; 1 lb = 0.45359237 kg"
+  },
+  {
+   "id": "n-older",
+   "kind": "normal",
+   "title": "80 kg older adult",
+   "args": {
+    "weight": 80,
+    "goal": "older-adult"
+   },
+   "expect": {
+    "data": {
+     "gramsPerDay": "80 to 96 g"
+    }
+   },
+   "source": "g/kg ranges: RDA 0.8 (IOM 2005), PROT-AGE 1.0-1.2, ACSM 2016 1.2-2.0, Morton 2018 1.6-2.2; 1 lb = 0.45359237 kg"
+  },
+  {
+   "id": "e-20kg",
+   "kind": "edge",
+   "title": "20 kg, the lowest accepted",
+   "args": {
+    "weight": 20
+   },
+   "expect": {
+    "data": {
+     "gramsPerDay": "16 g"
+    }
+   },
+   "source": "g/kg ranges: RDA 0.8 (IOM 2005), PROT-AGE 1.0-1.2, ACSM 2016 1.2-2.0, Morton 2018 1.6-2.2; 1 lb = 0.45359237 kg"
+  },
+  {
+   "id": "e-300kg",
+   "kind": "edge",
+   "title": "300 kg, the highest accepted",
+   "args": {
+    "weight": 300
+   },
+   "expect": {
+    "data": {
+     "gramsPerDay": "240 g"
+    }
+   },
+   "source": "g/kg ranges: RDA 0.8 (IOM 2005), PROT-AGE 1.0-1.2, ACSM 2016 1.2-2.0, Morton 2018 1.6-2.2; 1 lb = 0.45359237 kg"
+  },
+  {
+   "id": "e-10-meals",
+   "kind": "edge",
+   "title": "10 meals",
+   "args": {
+    "weight": 100,
+    "meals": 10
+   },
+   "expect": {
+    "data": {
+     "perMeal": "8 g"
+    }
+   },
+   "source": "g/kg ranges: RDA 0.8 (IOM 2005), PROT-AGE 1.0-1.2, ACSM 2016 1.2-2.0, Morton 2018 1.6-2.2; 1 lb = 0.45359237 kg"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "weight 0",
+   "args": {
+    "weight": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-1000kg",
+   "kind": "breaking",
+   "title": "1000 kg refused",
+   "args": {
+    "weight": 1000
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-19.9",
+   "kind": "breaking",
+   "title": "19.9 kg refused",
+   "args": {
+    "weight": 19.9
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "-70 kg refused",
+   "args": {
+    "weight": -70
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-meals-0",
+   "kind": "breaking",
+   "title": "0 meals refused",
+   "args": {
+    "weight": 70,
+    "meals": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,167 @@
+{
+ "tool": "blood-sugar-converter",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Factor 18.0156 checked from the molar mass of glucose. b-hex: the registry accepts \"0x64\" as 100 for a number parameter.",
+ "cases": [
+  {
+   "id": "n-5.5",
+   "kind": "normal",
+   "title": "5.5 mmol/L to mg/dL",
+   "args": {
+    "value": 5.5
+   },
+   "expect": {
+    "data": {
+     "mmolPerL": 5.5,
+     "mgPerDl": 99.1
+    }
+   },
+   "source": "1 mmol/L glucose = 18.0156 mg/dL (molar mass 180.156 g/mol); python3.12 decimal"
+  },
+  {
+   "id": "n-100mg",
+   "kind": "normal",
+   "title": "100 mg/dL to mmol/L",
+   "args": {
+    "value": 100,
+    "from": "mg/dL"
+   },
+   "expect": {
+    "data": {
+     "mmolPerL": 5.55,
+     "mgPerDl": 100
+    }
+   },
+   "source": "1 mmol/L glucose = 18.0156 mg/dL (molar mass 180.156 g/mol); python3.12 decimal"
+  },
+  {
+   "id": "n-7",
+   "kind": "normal",
+   "title": "7.0 mmol/L (126 mg/dL fasting diabetes cut-off)",
+   "args": {
+    "value": 7
+   },
+   "expect": {
+    "data": {
+     "mgPerDl": 126.1
+    }
+   },
+   "source": "1 mmol/L glucose = 18.0156 mg/dL (molar mass 180.156 g/mol); python3.12 decimal; WHO/ADA fasting 7.0 mmol/L = 126 mg/dL"
+  },
+  {
+   "id": "n-180mg",
+   "kind": "normal",
+   "title": "180 mg/dL to mmol/L",
+   "args": {
+    "value": 180,
+    "from": "mg/dL"
+   },
+   "expect": {
+    "data": {
+     "mmolPerL": 9.99
+    }
+   },
+   "source": "1 mmol/L glucose = 18.0156 mg/dL (molar mass 180.156 g/mol); python3.12 decimal"
+  },
+  {
+   "id": "e-2000mg",
+   "kind": "edge",
+   "title": "2000 mg/dL, the stated ceiling",
+   "args": {
+    "value": 2000,
+    "from": "mg/dL"
+   },
+   "expect": {
+    "data": {
+     "mmolPerL": 111.01
+    }
+   },
+   "source": "1 mmol/L glucose = 18.0156 mg/dL (molar mass 180.156 g/mol); python3.12 decimal"
+  },
+  {
+   "id": "e-over-ceiling",
+   "kind": "edge",
+   "title": "111.02 mmol/L is just over 2000 mg/dL",
+   "args": {
+    "value": 111.02
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "0.1 mmol/L",
+   "args": {
+    "value": 0.1
+   },
+   "expect": {
+    "data": {
+     "mgPerDl": 1.8
+    }
+   },
+   "source": "1 mmol/L glucose = 18.0156 mg/dL (molar mass 180.156 g/mol); python3.12 decimal"
+  },
+  {
+   "id": "e-text-number",
+   "kind": "edge",
+   "title": "a plain decimal given as text",
+   "args": {
+    "value": "5.5"
+   },
+   "expect": {
+    "data": {
+     "mgPerDl": 99.1
+    }
+   },
+   "source": "1 mmol/L glucose = 18.0156 mg/dL (molar mass 180.156 g/mol); python3.12 decimal"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative reading refused",
+   "args": {
+    "value": -5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "zero reading refused",
+   "args": {
+    "value": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-hex",
+   "kind": "breaking",
+   "title": "hexadecimal text \"0x64\" refused",
+   "args": {
+    "value": "0x64",
+    "from": "mg/dL"
+   },
+   "outcome": "refused",
+   "source": "A number given as the text \"0x..\" is hexadecimal, not a plain decimal; it should be refused (the registry coerces number strings with Number(), which accepts 0x, 0b and 0o)"
+  },
+  {
+   "id": "b-infinity",
+   "kind": "breaking",
+   "title": "\"Infinity\" refused",
+   "args": {
+    "value": "Infinity"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1e308 refused",
+   "args": {
+    "value": 1e+308
+   },
+   "outcome": "refused"
+  }
+ ]
+}

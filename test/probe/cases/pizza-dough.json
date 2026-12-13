@@ -1,0 +1,168 @@
+{
+ "tool": "pizza-dough",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "4 x 250 g at 65%",
+   "args": {},
+   "expect": {
+    "data": {
+     "flour": 595.6,
+     "water": 387.1,
+     "salt": 14.9,
+     "yeast": 2.4,
+     "totalDough": 1000
+    }
+   },
+   "source": "baker's percentages: flour = total / (1 + sum of percentages/100); active dry = 1.25 x instant, fresh = 3 x instant (common substitution ratios, e.g. King Arthur); python3.12 decimal"
+  },
+  {
+   "id": "n-active-dry",
+   "kind": "normal",
+   "title": "6 x 280 g at 62%, active dry",
+   "args": {
+    "pizzas": 6,
+    "ballWeight": 280,
+    "hydration": 62,
+    "yeastType": "active-dry"
+   },
+   "expect": {
+    "data": {
+     "flour": 1018.2,
+     "water": 631.3,
+     "salt": 25.5,
+     "yeast": 5.1,
+     "totalDough": 1680
+    }
+   },
+   "source": "baker's percentages: flour = total / (1 + sum of percentages/100); active dry = 1.25 x instant, fresh = 3 x instant (common substitution ratios, e.g. King Arthur); python3.12 decimal"
+  },
+  {
+   "id": "n-oil-sugar",
+   "kind": "normal",
+   "title": "pan pizza with oil and sugar",
+   "args": {
+    "pizzas": 2,
+    "ballWeight": 400,
+    "hydration": 70,
+    "oilPercent": 3,
+    "sugarPercent": 2
+   },
+   "expect": {
+    "data": {
+     "flour": 449.7,
+     "water": 314.8,
+     "salt": 11.2,
+     "yeast": 1.8,
+     "totalDough": 800,
+     "oil": 13.5,
+     "sugar": 9.0
+    }
+   },
+   "source": "baker's percentages: flour = total / (1 + sum of percentages/100); active dry = 1.25 x instant, fresh = 3 x instant (common substitution ratios, e.g. King Arthur); python3.12 decimal"
+  },
+  {
+   "id": "e-one",
+   "kind": "edge",
+   "title": "one ball",
+   "args": {
+    "pizzas": 1
+   },
+   "expect": {
+    "data": {
+     "flour": 148.9,
+     "water": 96.8,
+     "salt": 3.7,
+     "yeast": 0.6,
+     "totalDough": 250
+    }
+   },
+   "source": "baker's percentages: flour = total / (1 + sum of percentages/100); active dry = 1.25 x instant, fresh = 3 x instant (common substitution ratios, e.g. King Arthur); python3.12 decimal"
+  },
+  {
+   "id": "e-100",
+   "kind": "edge",
+   "title": "hydration 100",
+   "args": {
+    "hydration": 100
+   },
+   "expect": {
+    "data": {
+     "flour": 492.9,
+     "water": 492.9,
+     "salt": 12.3,
+     "yeast": 2.0,
+     "totalDough": 1000
+    }
+   },
+   "source": "baker's percentages: flour = total / (1 + sum of percentages/100); active dry = 1.25 x instant, fresh = 3 x instant (common substitution ratios, e.g. King Arthur); python3.12 decimal"
+  },
+  {
+   "id": "e-fresh",
+   "kind": "edge",
+   "title": "fresh yeast",
+   "args": {
+    "yeastType": "fresh",
+    "yeastPercent": 0.1
+   },
+   "expect": {
+    "data": {
+     "flour": 595.9,
+     "water": 387.4,
+     "salt": 14.9,
+     "yeast": 1.8,
+     "totalDough": 1000
+    }
+   },
+   "source": "baker's percentages: flour = total / (1 + sum of percentages/100); active dry = 1.25 x instant, fresh = 3 x instant (common substitution ratios, e.g. King Arthur); python3.12 decimal"
+  },
+  {
+   "id": "b-0",
+   "kind": "breaking",
+   "title": "no pizzas",
+   "args": {
+    "pizzas": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-hyd-39",
+   "kind": "breaking",
+   "title": "hydration 39",
+   "args": {
+    "hydration": 39
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-frac",
+   "kind": "breaking",
+   "title": "2.5 pizzas",
+   "args": {
+    "pizzas": 2.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-salt-25",
+   "kind": "breaking",
+   "title": "salt 25%",
+   "args": {
+    "saltPercent": 25
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-ball-neg",
+   "kind": "breaking",
+   "title": "negative ball weight",
+   "args": {
+    "ballWeight": -250
+   },
+   "outcome": "refused"
+  }
+ ]
+}

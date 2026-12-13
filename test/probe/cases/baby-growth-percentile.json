@@ -1,0 +1,252 @@
+{
+ "tool": "baby-growth-percentile",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against the CDC LMS CSVs downloaded from cdc.gov at table ages. BUG (b-300kg-baby, medium): no plausibility check, so a 300 kg one-year-old gets \"percentile > 99.9, z 22.91\". \"ageYears\" is described as \"from 2 to 20\" but 1 year (12 months) is accepted (harmless).",
+ "cases": [
+  {
+   "id": "n-boy-weight",
+   "kind": "normal",
+   "title": "boy 12.5 months, 12 kg",
+   "args": {
+    "sex": "male",
+    "ageMonths": 12.5,
+    "weight": 12
+   },
+   "expect": {
+    "data": {
+     "weightForAge": {
+      "percentile": 89.1,
+      "z": 1.23,
+      "median": 10.46
+     }
+    }
+   },
+   "source": "CDC 2000 growth chart LMS files (wtageinf.csv, statage.csv, hcageinf.csv, bmiagerev.csv from cdc.gov), z = ((x/M)^L - 1)/(L S), percentile from the normal CDF (python3.12 statistics.NormalDist); ages chosen on table rows"
+  },
+  {
+   "id": "n-girl-height",
+   "kind": "normal",
+   "title": "girl 120.5 months, 145 cm",
+   "args": {
+    "sex": "female",
+    "ageMonths": 120.5,
+    "height": 145
+   },
+   "expect": {
+    "data": {
+     "heightForAge": {
+      "percentile": 83.9,
+      "z": 0.99,
+      "median": 138.21
+     }
+    }
+   },
+   "source": "CDC 2000 growth chart LMS files (wtageinf.csv, statage.csv, hcageinf.csv, bmiagerev.csv from cdc.gov), z = ((x/M)^L - 1)/(L S), percentile from the normal CDF (python3.12 statistics.NormalDist); ages chosen on table rows"
+  },
+  {
+   "id": "n-girl-bmi",
+   "kind": "normal",
+   "title": "girl 120.5 months, 40 kg, 145 cm: BMI for age",
+   "args": {
+    "sex": "female",
+    "ageMonths": 120.5,
+    "weight": 40,
+    "height": 145
+   },
+   "expect": {
+    "data": {
+     "bmiForAge": {
+      "percentile": 78.1,
+      "z": 0.77,
+      "median": 16.86
+     },
+     "bmi": 19.0,
+     "bmiCategory": "healthy weight (5th to under 85th)"
+    }
+   },
+   "source": "CDC 2000 growth chart LMS files (wtageinf.csv, statage.csv, hcageinf.csv, bmiagerev.csv from cdc.gov), z = ((x/M)^L - 1)/(L S), percentile from the normal CDF (python3.12 statistics.NormalDist); ages chosen on table rows; CDC BMI categories 5th/85th/95th"
+  },
+  {
+   "id": "n-boy-head",
+   "kind": "normal",
+   "title": "boy 6.5 months, head 45 cm",
+   "args": {
+    "sex": "male",
+    "ageMonths": 6.5,
+    "head": 45
+   },
+   "expect": {
+    "data": {
+     "headForAge": {
+      "percentile": 76.8,
+      "z": 0.73,
+      "median": 44.04
+     }
+    }
+   },
+   "source": "CDC 2000 growth chart LMS files (wtageinf.csv, statage.csv, hcageinf.csv, bmiagerev.csv from cdc.gov), z = ((x/M)^L - 1)/(L S), percentile from the normal CDF (python3.12 statistics.NormalDist); ages chosen on table rows"
+  },
+  {
+   "id": "n-boy-bmi-5y",
+   "kind": "normal",
+   "title": "boy 60.5 months, 20 kg, 110 cm",
+   "args": {
+    "sex": "male",
+    "ageMonths": 60.5,
+    "weight": 20,
+    "height": 110
+   },
+   "expect": {
+    "data": {
+     "bmiForAge": {
+      "percentile": 79.9,
+      "z": 0.84,
+      "median": 15.42
+     },
+     "bmi": 16.5,
+     "bmiCategory": "healthy weight (5th to under 85th)"
+    }
+   },
+   "source": "CDC 2000 growth chart LMS files (wtageinf.csv, statage.csv, hcageinf.csv, bmiagerev.csv from cdc.gov), z = ((x/M)^L - 1)/(L S), percentile from the normal CDF (python3.12 statistics.NormalDist); ages chosen on table rows"
+  },
+  {
+   "id": "e-birth",
+   "kind": "edge",
+   "title": "birth, 3.53 kg is the median",
+   "args": {
+    "sex": "male",
+    "ageMonths": 0,
+    "weight": 3.530203168
+   },
+   "expect": {
+    "data": {
+     "weightForAge": {
+      "percentile": 50,
+      "z": 0
+     }
+    }
+   },
+   "source": "CDC 2000 growth chart LMS files (wtageinf.csv, statage.csv, hcageinf.csv, bmiagerev.csv from cdc.gov), z = ((x/M)^L - 1)/(L S), percentile from the normal CDF (python3.12 statistics.NormalDist); ages chosen on table rows"
+  },
+  {
+   "id": "e-years",
+   "kind": "edge",
+   "title": "age given in years (10.0417 years = 120.5 months)",
+   "args": {
+    "sex": "female",
+    "ageYears": 10.041666666666666,
+    "height": 145
+   },
+   "expect": {
+    "data": {
+     "heightForAge": {
+      "percentile": 83.9,
+      "z": 0.99,
+      "median": 138.21
+     }
+    }
+   },
+   "source": "CDC 2000 growth chart LMS files (wtageinf.csv, statage.csv, hcageinf.csv, bmiagerev.csv from cdc.gov), z = ((x/M)^L - 1)/(L S), percentile from the normal CDF (python3.12 statistics.NormalDist); ages chosen on table rows"
+  },
+  {
+   "id": "e-imperial",
+   "kind": "edge",
+   "title": "imperial: 26.455 lb at 12.5 months",
+   "args": {
+    "sex": "male",
+    "ageMonths": 12.5,
+    "weight": 26.455471462185308,
+    "units": "imperial"
+   },
+   "expect": {
+    "data": {
+     "weightForAge": {
+      "percentile": 89.1,
+      "z": 1.23,
+      "median": 10.46
+     }
+    }
+   },
+   "source": "CDC 2000 growth chart LMS files (wtageinf.csv, statage.csv, hcageinf.csv, bmiagerev.csv from cdc.gov), z = ((x/M)^L - 1)/(L S), percentile from the normal CDF (python3.12 statistics.NormalDist); ages chosen on table rows"
+  },
+  {
+   "id": "e-240",
+   "kind": "edge",
+   "title": "240 months, the end of the charts",
+   "args": {
+    "sex": "male",
+    "ageMonths": 240,
+    "height": 177
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-both-ages",
+   "kind": "breaking",
+   "title": "age in months and years",
+   "args": {
+    "sex": "male",
+    "ageMonths": 12,
+    "ageYears": 1,
+    "weight": 10
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-241",
+   "kind": "breaking",
+   "title": "241 months",
+   "args": {
+    "sex": "male",
+    "ageMonths": 241,
+    "weight": 70
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-head-40m",
+   "kind": "breaking",
+   "title": "head circumference at 40 months",
+   "args": {
+    "sex": "male",
+    "ageMonths": 40,
+    "head": 50
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-weight-0",
+   "kind": "breaking",
+   "title": "weight 0",
+   "args": {
+    "sex": "male",
+    "ageMonths": 12,
+    "weight": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neg-age",
+   "kind": "breaking",
+   "title": "negative age",
+   "args": {
+    "sex": "male",
+    "ageMonths": -1,
+    "weight": 3
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-300kg-baby",
+   "kind": "breaking",
+   "title": "a 12-month-old weighing 300 kg should be refused, not ranked above the 99.9th percentile",
+   "args": {
+    "sex": "male",
+    "ageMonths": 12,
+    "weight": 300
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,201 @@
+{
+ "tool": "vo2-max",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Cooper accepts up to 5000 m in 12 minutes (faster than the men's 5000 m world record, 12:35) and answers VO2max 100.5; harmless, left as \"either\". Rockport has no upper weight limit.",
+ "cases": [
+  {
+   "id": "n-cooper",
+   "kind": "normal",
+   "title": "Cooper 2400 m",
+   "args": {
+    "distance": 2400
+   },
+   "expect": {
+    "data": {
+     "vo2Max": 42.4,
+     "unit": "mL/kg/min"
+    }
+   },
+   "source": "Cooper 1968: VO2max = (metres in 12 min - 504.9) / 44.73"
+  },
+  {
+   "id": "n-rockport-m",
+   "kind": "normal",
+   "title": "Rockport, man 70 kg, 40, 15:00, HR 140",
+   "args": {
+    "test": "rockport",
+    "time": "15:00",
+    "heartRate": 140,
+    "weight": 70,
+    "age": 40
+   },
+   "expect": {
+    "data": {
+     "vo2Max": 40.9
+    }
+   },
+   "source": "Kline et al. 1987 (Rockport): 132.853 - 0.0769 W(lb) - 0.3877 age + 6.315 sex - 3.2649 t(min) - 0.1565 HR"
+  },
+  {
+   "id": "n-rockport-f-lb",
+   "kind": "normal",
+   "title": "Rockport, woman 150 lb, 35, 16:30, HR 150",
+   "args": {
+    "test": "rockport",
+    "time": "16:30",
+    "heartRate": 150,
+    "weight": 150,
+    "weightUnit": "lb",
+    "age": 35,
+    "sex": "female"
+   },
+   "expect": {
+    "data": {
+     "vo2Max": 30.4
+    }
+   },
+   "source": "Kline et al. 1987 (Rockport): 132.853 - 0.0769 W(lb) - 0.3877 age + 6.315 sex - 3.2649 t(min) - 0.1565 HR"
+  },
+  {
+   "id": "n-hr-ratio",
+   "kind": "normal",
+   "title": "HR ratio 190/60",
+   "args": {
+    "test": "heart-rate-ratio",
+    "maxHr": 190,
+    "restingHr": 60
+   },
+   "expect": {
+    "data": {
+     "vo2Max": 48.5
+    }
+   },
+   "source": "Uth et al. 2004: 15.3 x HRmax / HRrest"
+  },
+  {
+   "id": "e-cooper-600",
+   "kind": "edge",
+   "title": "Cooper 600 m gives under 5 and is refused",
+   "args": {
+    "distance": 600
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-rockport-8min",
+   "kind": "edge",
+   "title": "Rockport 8:00, the fastest accepted",
+   "args": {
+    "test": "rockport",
+    "time": "8:00",
+    "heartRate": 120,
+    "weight": 70,
+    "age": 30
+   },
+   "expect": {
+    "data": {
+     "vo2Max": 70.8
+    }
+   },
+   "source": "Kline et al. 1987 (Rockport): 132.853 - 0.0769 W(lb) - 0.3877 age + 6.315 sex - 3.2649 t(min) - 0.1565 HR"
+  },
+  {
+   "id": "e-cooper-5000",
+   "kind": "edge",
+   "title": "Cooper 5000 m (faster than the 5000 m world record) is answered or refused",
+   "args": {
+    "distance": 5000
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-hms",
+   "kind": "edge",
+   "title": "Rockport time written h:mm:ss",
+   "args": {
+    "test": "rockport",
+    "time": "0:15:00",
+    "heartRate": 140,
+    "weight": 70,
+    "age": 40
+   },
+   "expect": {
+    "data": {
+     "vo2Max": 40.9
+    }
+   },
+   "source": "Kline et al. 1987 (Rockport): 132.853 - 0.0769 W(lb) - 0.3877 age + 6.315 sex - 3.2649 t(min) - 0.1565 HR"
+  },
+  {
+   "id": "b-no-distance",
+   "kind": "breaking",
+   "title": "Cooper without distance",
+   "args": {},
+   "outcome": "refused"
+  },
+  {
+   "id": "b-time-75s",
+   "kind": "breaking",
+   "title": "time 15:75 refused",
+   "args": {
+    "test": "rockport",
+    "time": "15:75",
+    "heartRate": 140,
+    "weight": 70,
+    "age": 40
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-hr-300",
+   "kind": "breaking",
+   "title": "heart rate 300",
+   "args": {
+    "test": "rockport",
+    "time": "15:00",
+    "heartRate": 300,
+    "weight": 70,
+    "age": 40
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-rest-over-max",
+   "kind": "breaking",
+   "title": "resting above max",
+   "args": {
+    "test": "heart-rate-ratio",
+    "maxHr": 60,
+    "restingHr": 190
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-age-150",
+   "kind": "breaking",
+   "title": "age 150 refused",
+   "args": {
+    "test": "rockport",
+    "time": "15:00",
+    "heartRate": 140,
+    "weight": 70,
+    "age": 150
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-weight-0",
+   "kind": "breaking",
+   "title": "weight 0 refused",
+   "args": {
+    "test": "rockport",
+    "time": "15:00",
+    "heartRate": 140,
+    "weight": 0,
+    "age": 40
+   },
+   "outcome": "refused"
+  }
+ ]
+}

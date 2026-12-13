@@ -1,0 +1,180 @@
+{
+ "tool": "epf-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "The employer share is 12% of full basic minus EPS on capped pay; many employers pay 12% of the capped 15,000 only, which the tool does not offer.",
+ "cases": [
+  {
+   "id": "n-one-year",
+   "kind": "normal",
+   "title": "15,000 basic for one year",
+   "args": {
+    "monthlyBasic": 15000,
+    "currentAge": 57
+   },
+   "expect": {
+    "data": {
+     "balanceAtRetirement": 29266.31,
+     "yourContributions": 21600,
+     "employerContributions": 6600,
+     "toPensionSchemeEps": 15000,
+     "interestEarned": 1066.31
+    },
+    "exact": true
+   },
+   "source": "EPF scheme: employee 12% of basic + DA, employer 12% less 8.33% of pay up to 15,000 to EPS (EPS 1995); contributions to the rupee; 8.25% for 2024-25 (EPFO), interest on monthly running balance credited yearly; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-career",
+   "kind": "normal",
+   "title": "50,000 basic from 30 to 58, 5% rises",
+   "args": {
+    "monthlyBasic": 50000,
+    "currentAge": 30,
+    "salaryIncreasePercent": 5
+   },
+   "expect": {
+    "data": {
+     "balanceAtRetirement": 22749551.41,
+     "yourContributions": 4205028,
+     "employerContributions": 3785028,
+     "toPensionSchemeEps": 420000,
+     "interestEarned": 14759495.41
+    }
+   },
+   "source": "EPF scheme: employee 12% of basic + DA, employer 12% less 8.33% of pay up to 15,000 to EPS (EPS 1995); contributions to the rupee; 8.25% for 2024-25 (EPFO), interest on monthly running balance credited yearly; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-balance",
+   "kind": "normal",
+   "title": "25,000 basic, 1 lakh balance, 3 years",
+   "args": {
+    "monthlyBasic": 25000,
+    "currentAge": 40,
+    "retirementAge": 43,
+    "currentBalance": 100000
+   },
+   "expect": {
+    "data": {
+     "balanceAtRetirement": 319357.53,
+     "yourContributions": 108000,
+     "employerContributions": 63000,
+     "toPensionSchemeEps": 45000,
+     "interestEarned": 48357.53
+    },
+    "exact": true
+   },
+   "source": "EPF scheme: employee 12% of basic + DA, employer 12% less 8.33% of pay up to 15,000 to EPS (EPS 1995); contributions to the rupee; 8.25% for 2024-25 (EPFO), interest on monthly running balance credited yearly; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-10pct",
+   "kind": "edge",
+   "title": "employee 10%",
+   "args": {
+    "monthlyBasic": 20000,
+    "currentAge": 50,
+    "retirementAge": 51,
+    "employeePercent": 10
+   },
+   "expect": {
+    "data": {
+     "balanceAtRetirement": 39229.31,
+     "yourContributions": 24000,
+     "employerContributions": 13800,
+     "toPensionSchemeEps": 15000,
+     "interestEarned": 1429.31
+    },
+    "exact": true
+   },
+   "source": "EPF scheme: employee 12% of basic + DA, employer 12% less 8.33% of pay up to 15,000 to EPS (EPS 1995); contributions to the rupee; 8.25% for 2024-25 (EPFO), interest on monthly running balance credited yearly; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "basic of 1 rupee",
+   "args": {
+    "monthlyBasic": 1,
+    "currentAge": 57
+   },
+   "expect": {
+    "data": {
+     "balanceAtRetirement": 0,
+     "yourContributions": 0,
+     "employerContributions": 0,
+     "toPensionSchemeEps": 0,
+     "interestEarned": 0
+    },
+    "exact": true
+   },
+   "source": "EPF scheme: employee 12% of basic + DA, employer 12% less 8.33% of pay up to 15,000 to EPS (EPS 1995); contributions to the rupee; 8.25% for 2024-25 (EPFO), interest on monthly running balance credited yearly; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "0% interest",
+   "args": {
+    "monthlyBasic": 10000,
+    "currentAge": 57,
+    "annualRatePercent": 0
+   },
+   "expect": {
+    "data": {
+     "interestEarned": 0
+    }
+   },
+   "source": "EPF scheme: employee 12% of basic + DA, employer 12% less 8.33% of pay up to 15,000 to EPS (EPS 1995); contributions to the rupee; 8.25% for 2024-25 (EPFO), interest on monthly running balance credited yearly; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "b-ret-equal",
+   "kind": "breaking",
+   "title": "retirement age equal to age",
+   "args": {
+    "monthlyBasic": 15000,
+    "currentAge": 58
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-age-frac",
+   "kind": "breaking",
+   "title": "age 30.5",
+   "args": {
+    "monthlyBasic": 15000,
+    "currentAge": 30.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-emp-9",
+   "kind": "breaking",
+   "title": "employee 9%",
+   "args": {
+    "monthlyBasic": 15000,
+    "currentAge": 30,
+    "employeePercent": 9
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-rate-25",
+   "kind": "breaking",
+   "title": "interest 25%",
+   "args": {
+    "monthlyBasic": 15000,
+    "currentAge": 30,
+    "annualRatePercent": 25
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-basic-0",
+   "kind": "breaking",
+   "title": "basic 0",
+   "args": {
+    "monthlyBasic": 0,
+    "currentAge": 30
+   },
+   "outcome": "refused"
+  }
+ ]
+}

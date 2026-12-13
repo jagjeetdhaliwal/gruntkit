@@ -1,0 +1,167 @@
+{
+ "tool": "dog-age",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "The description says 2020 for the epigenetic formula (published Cell Systems 2020; preprint 2019). b-hex: the registry reads \"0x5\" as 5.",
+ "cases": [
+  {
+   "id": "n-5-medium",
+   "kind": "normal",
+   "title": "5-year-old medium dog",
+   "args": {
+    "age": 5
+   },
+   "expect": {
+    "data": {
+     "humanYears": 39,
+     "epigeneticHumanYears": 56.8
+    }
+   },
+   "source": "size chart as documented (15, then 9, then 4/5/6/7 a year by size, as in the AVMA guidance); epigenetic 16 ln(age) + 31 (Wang et al., Cell Systems 2020, bioRxiv 2019)"
+  },
+  {
+   "id": "n-10-giant",
+   "kind": "normal",
+   "title": "10-year-old giant dog",
+   "args": {
+    "age": 10,
+    "size": "giant"
+   },
+   "expect": {
+    "data": {
+     "humanYears": 80,
+     "epigeneticHumanYears": 67.8
+    }
+   },
+   "source": "size chart as documented (15, then 9, then 4/5/6/7 a year by size, as in the AVMA guidance); epigenetic 16 ln(age) + 31 (Wang et al., Cell Systems 2020, bioRxiv 2019)"
+  },
+  {
+   "id": "n-1-small",
+   "kind": "normal",
+   "title": "1-year-old small dog",
+   "args": {
+    "age": 1,
+    "size": "small"
+   },
+   "expect": {
+    "data": {
+     "humanYears": 15,
+     "epigeneticHumanYears": 31
+    }
+   },
+   "source": "size chart as documented (15, then 9, then 4/5/6/7 a year by size, as in the AVMA guidance); epigenetic 16 ln(age) + 31 (Wang et al., Cell Systems 2020, bioRxiv 2019)"
+  },
+  {
+   "id": "n-8-large",
+   "kind": "normal",
+   "title": "8-year-old large dog",
+   "args": {
+    "age": 8,
+    "size": "large"
+   },
+   "expect": {
+    "data": {
+     "humanYears": 60
+    }
+   },
+   "source": "size chart as documented (15, then 9, then 4/5/6/7 a year by size, as in the AVMA guidance); epigenetic 16 ln(age) + 31 (Wang et al., Cell Systems 2020, bioRxiv 2019)"
+  },
+  {
+   "id": "e-puppy",
+   "kind": "edge",
+   "title": "6-month puppy: no epigenetic figure",
+   "args": {
+    "age": 0.5
+   },
+   "expect": {
+    "data": {
+     "humanYears": 7.5
+    },
+    "matches": "^(?![\\s\\S]*epigeneticHumanYears)"
+   },
+   "source": "size chart as documented (15, then 9, then 4/5/6/7 a year by size, as in the AVMA guidance); epigenetic 16 ln(age) + 31 (Wang et al., Cell Systems 2020, bioRxiv 2019)"
+  },
+  {
+   "id": "e-2",
+   "kind": "edge",
+   "title": "2 years is 24 for any size",
+   "args": {
+    "age": 2,
+    "size": "giant"
+   },
+   "expect": {
+    "data": {
+     "humanYears": 24,
+     "epigeneticHumanYears": 42.1
+    }
+   },
+   "source": "size chart as documented (15, then 9, then 4/5/6/7 a year by size, as in the AVMA guidance); epigenetic 16 ln(age) + 31 (Wang et al., Cell Systems 2020, bioRxiv 2019)"
+  },
+  {
+   "id": "e-30",
+   "kind": "edge",
+   "title": "30 years, the oldest accepted",
+   "args": {
+    "age": 30,
+    "size": "small"
+   },
+   "expect": {
+    "data": {
+     "humanYears": 136
+    }
+   },
+   "source": "size chart as documented (15, then 9, then 4/5/6/7 a year by size, as in the AVMA guidance); epigenetic 16 ln(age) + 31 (Wang et al., Cell Systems 2020, bioRxiv 2019)"
+  },
+  {
+   "id": "e-1.5",
+   "kind": "edge",
+   "title": "18 months",
+   "args": {
+    "age": 1.5
+   },
+   "expect": {
+    "data": {
+     "humanYears": 19.5,
+     "epigeneticHumanYears": 37.5
+    }
+   },
+   "source": "size chart as documented (15, then 9, then 4/5/6/7 a year by size, as in the AVMA guidance); epigenetic 16 ln(age) + 31 (Wang et al., Cell Systems 2020, bioRxiv 2019)"
+  },
+  {
+   "id": "b-0",
+   "kind": "breaking",
+   "title": "age 0",
+   "args": {
+    "age": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-31",
+   "kind": "breaking",
+   "title": "age 31",
+   "args": {
+    "age": 31
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neg",
+   "kind": "breaking",
+   "title": "age -1",
+   "args": {
+    "age": -1
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-hex",
+   "kind": "breaking",
+   "title": "age \"0x5\" refused",
+   "args": {
+    "age": "0x5"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,187 @@
+{
+ "tool": "one-rep-max",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "BUG (b-huge, also fuzz F0207): with no upper weight limit, 1e308 x 5 prints \"estimated one-rep max: Infinity\" and loads of Infinity. The 1RM average is of the seven values already rounded to 0.1, not checked further.",
+ "cases": [
+  {
+   "id": "n-100x5",
+   "kind": "normal",
+   "title": "100 x 5",
+   "args": {
+    "weight": 100,
+    "reps": 5
+   },
+   "expect": {
+    "data": {
+     "formulas": {
+      "epley": 116.7,
+      "brzycki": 112.5,
+      "oconner": 112.5,
+      "lombardi": 117.5
+     }
+    }
+   },
+   "source": "Epley 1985 w(1 + r/30); Brzycki 1993 36w/(37 - r); O'Conner w(1 + 0.025r); Lombardi w r^0.1"
+  },
+  {
+   "id": "n-225x10",
+   "kind": "normal",
+   "title": "225 x 10: Epley and Brzycki both 300",
+   "args": {
+    "weight": 225,
+    "reps": 10
+   },
+   "expect": {
+    "data": {
+     "formulas": {
+      "epley": 300,
+      "brzycki": 300
+     }
+    }
+   },
+   "source": "Epley 1985 w(1 + r/30); Brzycki 1993 36w/(37 - r)"
+  },
+  {
+   "id": "n-60x3",
+   "kind": "normal",
+   "title": "60 x 3",
+   "args": {
+    "weight": 60,
+    "reps": 3
+   },
+   "expect": {
+    "data": {
+     "formulas": {
+      "epley": 66,
+      "brzycki": 63.5,
+      "lander": 64.3,
+      "mayhew": 68.4,
+      "wathen": 65.4
+     }
+    }
+   },
+   "source": "Epley 1985 w(1 + r/30); Brzycki 1993 36w/(37 - r); Lander 100w/(101.3 - 2.67123r); Mayhew 100w/(52.2 + 41.9e^-0.055r); Wathen 100w/(48.8 + 53.8e^-0.075r)"
+  },
+  {
+   "id": "e-single",
+   "kind": "edge",
+   "title": "one rep is the weight itself",
+   "args": {
+    "weight": 100,
+    "reps": 1
+   },
+   "expect": {
+    "data": {
+     "oneRepMax": 100,
+     "formulas": {
+      "epley": 100,
+      "brzycki": 100,
+      "mayhew": 100
+     }
+    }
+   },
+   "source": "a single is a 1RM by definition"
+  },
+  {
+   "id": "e-12",
+   "kind": "edge",
+   "title": "12 reps, the most accepted",
+   "args": {
+    "weight": 100,
+    "reps": 12
+   },
+   "expect": {
+    "data": {
+     "formulas": {
+      "epley": 140,
+      "brzycki": 144
+     }
+    }
+   },
+   "source": "Epley 1985 w(1 + r/30); Brzycki 1993 36w/(37 - r)"
+  },
+  {
+   "id": "e-small",
+   "kind": "edge",
+   "title": "0.5 kg x 5",
+   "args": {
+    "weight": 0.5,
+    "reps": 5
+   },
+   "expect": {
+    "data": {
+     "formulas": {
+      "brzycki": 0.6
+     }
+    }
+   },
+   "source": "Epley 1985 w(1 + r/30); Brzycki 1993 36w/(37 - r)"
+  },
+  {
+   "id": "e-loads",
+   "kind": "edge",
+   "title": "training loads listed from 95% to 50%",
+   "args": {
+    "weight": 225,
+    "reps": 10
+   },
+   "expect": {
+    "contains": [
+     "training loads: 95%",
+     ", 50% "
+    ]
+   }
+  },
+  {
+   "id": "b-13",
+   "kind": "breaking",
+   "title": "13 reps refused",
+   "args": {
+    "weight": 100,
+    "reps": 13
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-0",
+   "kind": "breaking",
+   "title": "0 reps refused",
+   "args": {
+    "weight": 100,
+    "reps": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-frac",
+   "kind": "breaking",
+   "title": "2.5 reps refused",
+   "args": {
+    "weight": 100,
+    "reps": 2.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neg",
+   "kind": "breaking",
+   "title": "negative weight",
+   "args": {
+    "weight": -100,
+    "reps": 5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "weight 1e308 overflows: should be refused, not \"Infinity\"",
+   "args": {
+    "weight": 1e+308,
+    "reps": 5
+   },
+   "outcome": "refused"
+  }
+ ]
+}

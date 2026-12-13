@@ -1,0 +1,178 @@
+{
+ "tool": "cycling-power",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Rider weight has no upper limit (b-rider-huge is answered).",
+ "cases": [
+  {
+   "id": "n-30kmh",
+   "kind": "normal",
+   "title": "30 km/h on the flat, 75 kg",
+   "args": {
+    "speed": 30,
+    "riderWeight": 75
+   },
+   "expect": {
+    "data": {
+     "powerWatts": 151.5,
+     "speedMph": 18.64
+    }
+   },
+   "source": "steady-state P = (m g sin + m g cos Crr + 0.5 rho CdA (v+w)^2) v / (1 - loss), g = 9.80665, bisection in python3.12 (standard bicycle power model, e.g. Martin et al. 1998)"
+  },
+  {
+   "id": "n-250w-5pct",
+   "kind": "normal",
+   "title": "250 W up 5%",
+   "args": {
+    "power": 250,
+    "riderWeight": 75,
+    "gradePercent": 5
+   },
+   "expect": {
+    "data": {
+     "speedKmh": 17.58,
+     "wattsPerKg": 3.33
+    }
+   },
+   "source": "steady-state P = (m g sin + m g cos Crr + 0.5 rho CdA (v+w)^2) v / (1 - loss), g = 9.80665, bisection in python3.12 (standard bicycle power model, e.g. Martin et al. 1998)"
+  },
+  {
+   "id": "n-headwind",
+   "kind": "normal",
+   "title": "25 km/h into a 15 km/h headwind",
+   "args": {
+    "speed": 25,
+    "riderWeight": 70,
+    "bikeWeight": 8,
+    "headwind": 15,
+    "cda": 0.4
+   },
+   "expect": {
+    "data": {
+     "powerWatts": 242.7
+    }
+   },
+   "source": "steady-state P = (m g sin + m g cos Crr + 0.5 rho CdA (v+w)^2) v / (1 - loss), g = 9.80665, bisection in python3.12 (standard bicycle power model, e.g. Martin et al. 1998)"
+  },
+  {
+   "id": "e-coast",
+   "kind": "edge",
+   "title": "0 W down 5% still rolls",
+   "args": {
+    "power": 0,
+    "riderWeight": 75,
+    "gradePercent": -5
+   },
+   "expect": {
+    "data": {
+     "speedKmh": 49.48
+    }
+   },
+   "source": "steady-state P = (m g sin + m g cos Crr + 0.5 rho CdA (v+w)^2) v / (1 - loss), g = 9.80665, bisection in python3.12 (standard bicycle power model, e.g. Martin et al. 1998)"
+  },
+  {
+   "id": "e-0w-flat",
+   "kind": "edge",
+   "title": "0 W on the flat cannot move",
+   "args": {
+    "power": 0,
+    "riderWeight": 75
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-grade-30",
+   "kind": "edge",
+   "title": "5 km/h up 30%",
+   "args": {
+    "speed": 5,
+    "riderWeight": 75,
+    "gradePercent": 30
+   },
+   "expect": {
+    "data": {
+     "powerWatts": 343.3
+    }
+   },
+   "source": "steady-state P = (m g sin + m g cos Crr + 0.5 rho CdA (v+w)^2) v / (1 - loss), g = 9.80665, bisection in python3.12 (standard bicycle power model, e.g. Martin et al. 1998)"
+  },
+  {
+   "id": "e-no-loss",
+   "kind": "edge",
+   "title": "no drivetrain loss",
+   "args": {
+    "speed": 30,
+    "riderWeight": 75,
+    "drivetrainLossPercent": 0
+   },
+   "expect": {
+    "data": {
+     "powerWatts": 147.7
+    }
+   },
+   "source": "steady-state P = (m g sin + m g cos Crr + 0.5 rho CdA (v+w)^2) v / (1 - loss), g = 9.80665, bisection in python3.12 (standard bicycle power model, e.g. Martin et al. 1998)"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "power and speed",
+   "args": {
+    "power": 200,
+    "speed": 30,
+    "riderWeight": 75
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neither",
+   "kind": "breaking",
+   "title": "neither power nor speed",
+   "args": {
+    "riderWeight": 75
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-grade-31",
+   "kind": "breaking",
+   "title": "grade 31%",
+   "args": {
+    "speed": 10,
+    "riderWeight": 75,
+    "gradePercent": 31
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-power-2501",
+   "kind": "breaking",
+   "title": "2501 W",
+   "args": {
+    "power": 2501,
+    "riderWeight": 75
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-rider-0",
+   "kind": "breaking",
+   "title": "rider weight 0",
+   "args": {
+    "speed": 30,
+    "riderWeight": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-rider-huge",
+   "kind": "breaking",
+   "title": "a 1e9 kg rider",
+   "args": {
+    "speed": 30,
+    "riderWeight": 1000000000.0
+   },
+   "outcome": "either"
+  }
+ ]
+}

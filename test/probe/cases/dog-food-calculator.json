@@ -1,0 +1,155 @@
+{
+ "tool": "dog-food-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-20kg",
+   "kind": "normal",
+   "title": "20 kg neutered adult, 3500 kcal/kg food",
+   "args": {
+    "weight": 20,
+    "kcalPerKg": 3500
+   },
+   "expect": {
+    "data": {
+     "restingKcal": 662,
+     "dailyKcal": 1059,
+     "kcalFromFood": 953,
+     "gramsPerDay": 272,
+     "factor": 1.6
+    }
+   },
+   "source": "RER = 70 x kg^0.75 (WSAVA / NRC 2006); factors neutered 1.6, intact 1.8, puppy <4 mo 3.0; treats share as given"
+  },
+  {
+   "id": "n-puppy",
+   "kind": "normal",
+   "title": "10 kg puppy under 4 months, 400 kcal/cup, no treats",
+   "args": {
+    "weight": 10,
+    "stage": "puppy-under-4-months",
+    "kcalPerCup": 400,
+    "treatsPercent": 0
+   },
+   "expect": {
+    "data": {
+     "restingKcal": 394,
+     "dailyKcal": 1181,
+     "cupsPerDay": 2.95,
+     "kcalForTreats": 0
+    }
+   },
+   "source": "RER = 70 x kg^0.75 (WSAVA / NRC 2006); factors neutered 1.6, intact 1.8, puppy <4 mo 3.0; treats share as given"
+  },
+  {
+   "id": "n-lb",
+   "kind": "normal",
+   "title": "44 lb intact adult",
+   "args": {
+    "weight": 44,
+    "unit": "lb",
+    "stage": "intact-adult"
+   },
+   "expect": {
+    "data": {
+     "restingKcal": 661,
+     "dailyKcal": 1190
+    }
+   },
+   "source": "RER = 70 x kg^0.75 (WSAVA / NRC 2006); factors neutered 1.6, intact 1.8, puppy <4 mo 3.0; treats share as given"
+  },
+  {
+   "id": "e-0.5kg",
+   "kind": "edge",
+   "title": "0.5 kg, the lightest",
+   "args": {
+    "weight": 0.5
+   },
+   "expect": {
+    "data": {
+     "restingKcal": 42
+    }
+   },
+   "source": "RER = 70 x kg^0.75 (WSAVA / NRC 2006); factors neutered 1.6, intact 1.8, puppy <4 mo 3.0; treats share as given"
+  },
+  {
+   "id": "e-120kg",
+   "kind": "edge",
+   "title": "120 kg, the heaviest",
+   "args": {
+    "weight": 120,
+    "stage": "weight-loss"
+   },
+   "expect": {
+    "data": {
+     "restingKcal": 2538,
+     "factor": 1
+    }
+   },
+   "source": "RER = 70 x kg^0.75 (WSAVA / NRC 2006); factors neutered 1.6, intact 1.8, puppy <4 mo 3.0; treats share as given"
+  },
+  {
+   "id": "e-treats-50",
+   "kind": "edge",
+   "title": "treats 50%",
+   "args": {
+    "weight": 20,
+    "treatsPercent": 50
+   },
+   "expect": {
+    "data": {
+     "kcalFromFood": 530
+    }
+   },
+   "source": "RER = 70 x kg^0.75 (WSAVA / NRC 2006); factors neutered 1.6, intact 1.8, puppy <4 mo 3.0; treats share as given"
+  },
+  {
+   "id": "b-0.4",
+   "kind": "breaking",
+   "title": "0.4 kg",
+   "args": {
+    "weight": 0.4
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-121",
+   "kind": "breaking",
+   "title": "121 kg",
+   "args": {
+    "weight": 121
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-treats-60",
+   "kind": "breaking",
+   "title": "treats 60%",
+   "args": {
+    "weight": 20,
+    "treatsPercent": 60
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-kcal-0",
+   "kind": "breaking",
+   "title": "food with 0 kcal/kg",
+   "args": {
+    "weight": 20,
+    "kcalPerKg": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neg",
+   "kind": "breaking",
+   "title": "negative weight",
+   "args": {
+    "weight": -5
+   },
+   "outcome": "refused"
+  }
+ ]
+}

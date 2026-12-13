@@ -1,0 +1,193 @@
+{
+ "tool": "steps-to-distance",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-10000",
+   "kind": "normal",
+   "title": "10,000 steps, woman 170 cm, 70 kg",
+   "args": {
+    "steps": 10000,
+    "height": 170,
+    "weight": 70
+   },
+   "expect": {
+    "data": {
+     "kilometres": 7.02,
+     "miles": 4.36,
+     "stepLengthCm": 70.2,
+     "minutes": 88,
+     "calories": 358
+    }
+   },
+   "source": "step length 0.415 x height (men) / 0.413 (women) (as documented); walking MET 2.8/3.5/4.3 at 3.2/4.8/5.6 km/h (Compendium 2011); 1 mi = 1609.344 m"
+  },
+  {
+   "id": "n-male",
+   "kind": "normal",
+   "title": "5,000 steps, man 180 cm",
+   "args": {
+    "steps": 5000,
+    "height": 180,
+    "sex": "male"
+   },
+   "expect": {
+    "data": {
+     "kilometres": 3.74,
+     "miles": 2.32,
+     "stepLengthCm": 74.7,
+     "minutes": 47
+    }
+   },
+   "source": "step length 0.415 x height (men) / 0.413 (women) (as documented); walking MET 2.8/3.5/4.3 at 3.2/4.8/5.6 km/h (Compendium 2011); 1 mi = 1609.344 m"
+  },
+  {
+   "id": "n-measured",
+   "kind": "normal",
+   "title": "8,000 steps of 75 cm, brisk, 80 kg",
+   "args": {
+    "steps": 8000,
+    "stepLength": 75,
+    "pace": "brisk",
+    "weight": 80
+   },
+   "expect": {
+    "data": {
+     "kilometres": 6.0,
+     "miles": 3.73,
+     "stepLengthCm": 75.0,
+     "minutes": 64,
+     "calories": 369
+    }
+   },
+   "source": "step length 0.415 x height (men) / 0.413 (women) (as documented); walking MET 2.8/3.5/4.3 at 3.2/4.8/5.6 km/h (Compendium 2011); 1 mi = 1609.344 m"
+  },
+  {
+   "id": "e-one",
+   "kind": "edge",
+   "title": "one step",
+   "args": {
+    "steps": 1,
+    "stepLength": 70
+   },
+   "expect": {
+    "data": {
+     "kilometres": 0,
+     "stepLengthCm": 70
+    }
+   },
+   "source": "step length 0.415 x height (men) / 0.413 (women) (as documented); walking MET 2.8/3.5/4.3 at 3.2/4.8/5.6 km/h (Compendium 2011); 1 mi = 1609.344 m"
+  },
+  {
+   "id": "e-million",
+   "kind": "edge",
+   "title": "1,000,000 steps",
+   "args": {
+    "steps": 1000000,
+    "stepLength": 70
+   },
+   "expect": {
+    "data": {
+     "kilometres": 700.0,
+     "miles": 434.96,
+     "stepLengthCm": 70.0,
+     "minutes": 8750
+    }
+   },
+   "source": "step length 0.415 x height (men) / 0.413 (women) (as documented); walking MET 2.8/3.5/4.3 at 3.2/4.8/5.6 km/h (Compendium 2011); 1 mi = 1609.344 m"
+  },
+  {
+   "id": "e-inches",
+   "kind": "edge",
+   "title": "man 70 in",
+   "args": {
+    "steps": 10000,
+    "height": 70,
+    "heightUnit": "in",
+    "sex": "male"
+   },
+   "expect": {
+    "data": {
+     "kilometres": 7.38,
+     "miles": 4.58,
+     "stepLengthCm": 73.8,
+     "minutes": 92
+    }
+   },
+   "source": "step length 0.415 x height (men) / 0.413 (women) (as documented); walking MET 2.8/3.5/4.3 at 3.2/4.8/5.6 km/h (Compendium 2011); 1 mi = 1609.344 m"
+  },
+  {
+   "id": "e-slow",
+   "kind": "edge",
+   "title": "slow pace with weight",
+   "args": {
+    "steps": 6000,
+    "stepLength": 60,
+    "pace": "slow",
+    "weight": 60
+   },
+   "expect": {
+    "data": {
+     "kilometres": 3.6,
+     "miles": 2.24,
+     "stepLengthCm": 60.0,
+     "minutes": 68,
+     "calories": 189
+    }
+   },
+   "source": "step length 0.415 x height (men) / 0.413 (women) (as documented); walking MET 2.8/3.5/4.3 at 3.2/4.8/5.6 km/h (Compendium 2011); 1 mi = 1609.344 m"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "height and step length",
+   "args": {
+    "steps": 1000,
+    "height": 170,
+    "stepLength": 70
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-frac",
+   "kind": "breaking",
+   "title": "1.5 steps",
+   "args": {
+    "steps": 1.5,
+    "stepLength": 70
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-300cm",
+   "kind": "breaking",
+   "title": "height 300 cm",
+   "args": {
+    "steps": 1000,
+    "height": 300
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-none",
+   "kind": "breaking",
+   "title": "no height or step length",
+   "args": {
+    "steps": 1000
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-weight-0",
+   "kind": "breaking",
+   "title": "weight 0",
+   "args": {
+    "steps": 1000,
+    "stepLength": 70,
+    "weight": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

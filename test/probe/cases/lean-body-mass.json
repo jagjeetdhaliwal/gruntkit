@@ -1,0 +1,184 @@
+{
+ "tool": "lean-body-mass",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "BUG (e-implausible-build): weight and height are checked separately, so 300 kg at 120 cm (BMI 208) is answered confidently with \"james: -470\" kg and an implied body fat of 256.7%. The James formula turns over at high BMI; the tool should refuse or drop it.",
+ "cases": [
+  {
+   "id": "n-male",
+   "kind": "normal",
+   "title": "man 80 kg 180 cm",
+   "args": {
+    "sex": "male",
+    "weight": 80,
+    "height": 180
+   },
+   "expect": {
+    "data": {
+     "boer": 61.4,
+     "james": 62.7,
+     "hume": 57.8,
+     "unit": "kg",
+     "impliedBodyFatPercent": {
+      "boer": 23.2
+     }
+    }
+   },
+   "source": "Boer 1984, James 1976, Hume 1966 published equations (W kg, H cm); python3.12 decimal"
+  },
+  {
+   "id": "n-female",
+   "kind": "normal",
+   "title": "woman 60 kg 165 cm",
+   "args": {
+    "sex": "female",
+    "weight": 60,
+    "height": 165
+   },
+   "expect": {
+    "data": {
+     "boer": 44.9,
+     "james": 44.6,
+     "hume": 43.4
+    }
+   },
+   "source": "Boer 1984, James 1976, Hume 1966 published equations (W kg, H cm); python3.12 decimal"
+  },
+  {
+   "id": "n-bodyfat",
+   "kind": "normal",
+   "title": "from a measured 20% body fat",
+   "args": {
+    "sex": "male",
+    "weight": 80,
+    "height": 180,
+    "bodyFatPercent": 20
+   },
+   "expect": {
+    "data": {
+     "fromBodyFat": 64
+    }
+   },
+   "source": "80 x (1 - 0.20)"
+  },
+  {
+   "id": "n-imperial",
+   "kind": "normal",
+   "title": "200 lb 72 in, answered in lb",
+   "args": {
+    "sex": "male",
+    "weight": 200,
+    "height": 72,
+    "units": "imperial"
+   },
+   "expect": {
+    "data": {
+     "boer": 146.7,
+     "james": 150.6,
+     "hume": 137.3,
+     "unit": "lb"
+    }
+   },
+   "source": "Boer 1984, James 1976, Hume 1966 published equations (W kg, H cm); python3.12 decimal; 1 in = 2.54 cm"
+  },
+  {
+   "id": "e-25kg",
+   "kind": "edge",
+   "title": "25 kg, the lowest weight",
+   "args": {
+    "sex": "female",
+    "weight": 25,
+    "height": 130
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-bf-69.9",
+   "kind": "edge",
+   "title": "body fat 69.9%",
+   "args": {
+    "sex": "female",
+    "weight": 100,
+    "height": 160,
+    "bodyFatPercent": 69.9
+   },
+   "expect": {
+    "data": {
+     "fromBodyFat": 30.1
+    }
+   },
+   "source": "100 x (1 - 0.699)"
+  },
+  {
+   "id": "e-implausible-build",
+   "kind": "edge",
+   "title": "300 kg at 120 cm (inside the limits) must not give a negative lean mass",
+   "args": {
+    "sex": "male",
+    "weight": 300,
+    "height": 120
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*: -\\d)"
+   },
+   "source": "Lean mass cannot be negative; the James formula is known to turn over above BMI ~40 (James 1976 / Janmahasatian 2005), so it should be refused or flagged"
+  },
+  {
+   "id": "b-bf-0",
+   "kind": "breaking",
+   "title": "body fat 0% refused",
+   "args": {
+    "sex": "male",
+    "weight": 80,
+    "height": 180,
+    "bodyFatPercent": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bf-70",
+   "kind": "breaking",
+   "title": "body fat 70% refused",
+   "args": {
+    "sex": "male",
+    "weight": 80,
+    "height": 180,
+    "bodyFatPercent": 70
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-weight-0",
+   "kind": "breaking",
+   "title": "weight 0 refused",
+   "args": {
+    "sex": "male",
+    "weight": 0,
+    "height": 180
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-height-300",
+   "kind": "breaking",
+   "title": "height 300 cm refused",
+   "args": {
+    "sex": "male",
+    "weight": 80,
+    "height": 300
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-weight-500",
+   "kind": "breaking",
+   "title": "500 kg refused",
+   "args": {
+    "sex": "male",
+    "weight": 500,
+    "height": 180
+   },
+   "outcome": "refused"
+  }
+ ]
+}

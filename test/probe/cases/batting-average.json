@@ -1,0 +1,192 @@
+{
+ "tool": "batting-average",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-hitter",
+   "kind": "normal",
+   "title": "500 AB, 150 H, 30 2B, 5 3B, 25 HR, 60 BB, 5 HBP, 5 SF",
+   "args": {
+    "atBats": 500,
+    "hits": 150,
+    "doubles": 30,
+    "triples": 5,
+    "homeRuns": 25,
+    "walks": 60,
+    "hitByPitch": 5,
+    "sacrificeFlies": 5
+   },
+   "expect": {
+    "data": {
+     "avg": ".300",
+     "obp": ".377",
+     "slg": ".530",
+     "ops": ".907",
+     "totalBases": 265
+    }
+   },
+   "source": "MLB definitions: AVG = H/AB; OBP = (H+BB+HBP)/(AB+BB+HBP+SF); SLG = TB/AB; ERA = 9 ER/IP; WHIP = (BB+H)/IP; Barry Bonds 2004 line from Baseball-Reference (.362/.609/.812, OPS 1.422)"
+  },
+  {
+   "id": "n-bonds-2004",
+   "kind": "normal",
+   "title": "Barry Bonds 2004",
+   "args": {
+    "atBats": 373,
+    "hits": 135,
+    "doubles": 27,
+    "triples": 3,
+    "homeRuns": 45,
+    "walks": 232,
+    "hitByPitch": 9,
+    "sacrificeFlies": 3
+   },
+   "expect": {
+    "data": {
+     "avg": ".362",
+     "obp": ".609",
+     "slg": ".812",
+     "ops": "1.422",
+     "totalBases": 303
+    }
+   },
+   "source": "MLB definitions: AVG = H/AB; OBP = (H+BB+HBP)/(AB+BB+HBP+SF); SLG = TB/AB; ERA = 9 ER/IP; WHIP = (BB+H)/IP; Barry Bonds 2004 line from Baseball-Reference (.362/.609/.812, OPS 1.422)"
+  },
+  {
+   "id": "n-pitcher",
+   "kind": "normal",
+   "title": "200.1 IP, 60 ER, 50 BB, 180 H, 220 K",
+   "args": {
+    "mode": "pitching",
+    "inningsPitched": "200.1",
+    "earnedRuns": 60,
+    "walks": 50,
+    "hits": 180,
+    "strikeouts": 220
+   },
+   "expect": {
+    "data": {
+     "era": "2.70",
+     "whip": "1.15",
+     "strikeoutsPerNine": "9.88"
+    }
+   },
+   "source": "MLB definitions: AVG = H/AB; OBP = (H+BB+HBP)/(AB+BB+HBP+SF); SLG = TB/AB; ERA = 9 ER/IP; WHIP = (BB+H)/IP; Barry Bonds 2004 line from Baseball-Reference (.362/.609/.812, OPS 1.422); 200.1 IP = 200 1/3"
+  },
+  {
+   "id": "e-hitless",
+   "kind": "edge",
+   "title": "no hits",
+   "args": {
+    "atBats": 10
+   },
+   "expect": {
+    "data": {
+     "avg": ".000",
+     "slg": ".000"
+    }
+   },
+   "source": "MLB definitions: AVG = H/AB; OBP = (H+BB+HBP)/(AB+BB+HBP+SF); SLG = TB/AB; ERA = 9 ER/IP; WHIP = (BB+H)/IP; Barry Bonds 2004 line from Baseball-Reference (.362/.609/.812, OPS 1.422)"
+  },
+  {
+   "id": "e-perfect",
+   "kind": "edge",
+   "title": "a hit every at-bat",
+   "args": {
+    "atBats": 4,
+    "hits": 4
+   },
+   "expect": {
+    "data": {
+     "avg": "1.000",
+     "obp": "1.000"
+    }
+   },
+   "source": "MLB definitions: AVG = H/AB; OBP = (H+BB+HBP)/(AB+BB+HBP+SF); SLG = TB/AB; ERA = 9 ER/IP; WHIP = (BB+H)/IP; Barry Bonds 2004 line from Baseball-Reference (.362/.609/.812, OPS 1.422)"
+  },
+  {
+   "id": "e-one-out",
+   "kind": "edge",
+   "title": "one out, one earned run",
+   "args": {
+    "mode": "pitching",
+    "inningsPitched": "0.1",
+    "earnedRuns": 1
+   },
+   "expect": {
+    "data": {
+     "era": "27.00"
+    }
+   },
+   "source": "MLB definitions: AVG = H/AB; OBP = (H+BB+HBP)/(AB+BB+HBP+SF); SLG = TB/AB; ERA = 9 ER/IP; WHIP = (BB+H)/IP; Barry Bonds 2004 line from Baseball-Reference (.362/.609/.812, OPS 1.422)"
+  },
+  {
+   "id": "e-two-thirds",
+   "kind": "edge",
+   "title": "6.2 innings, 2 ER",
+   "args": {
+    "mode": "pitching",
+    "inningsPitched": "6.2",
+    "earnedRuns": 2
+   },
+   "expect": {
+    "data": {
+     "era": "2.70"
+    }
+   },
+   "source": "MLB definitions: AVG = H/AB; OBP = (H+BB+HBP)/(AB+BB+HBP+SF); SLG = TB/AB; ERA = 9 ER/IP; WHIP = (BB+H)/IP; Barry Bonds 2004 line from Baseball-Reference (.362/.609/.812, OPS 1.422)"
+  },
+  {
+   "id": "b-no-ab",
+   "kind": "breaking",
+   "title": "no at-bats",
+   "args": {
+    "hits": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-hits-over-ab",
+   "kind": "breaking",
+   "title": "more hits than at-bats",
+   "args": {
+    "atBats": 3,
+    "hits": 4
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-6.3",
+   "kind": "breaking",
+   "title": "6.3 innings",
+   "args": {
+    "mode": "pitching",
+    "inningsPitched": "6.3",
+    "earnedRuns": 1
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-frac-hits",
+   "kind": "breaking",
+   "title": "2.5 hits",
+   "args": {
+    "atBats": 10,
+    "hits": 2.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-xbh",
+   "kind": "breaking",
+   "title": "more extra-base hits than hits",
+   "args": {
+    "atBats": 10,
+    "hits": 2,
+    "homeRuns": 3
+   },
+   "outcome": "refused"
+  }
+ ]
+}

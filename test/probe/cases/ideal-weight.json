@@ -1,0 +1,171 @@
+{
+ "tool": "ideal-weight",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-male-180",
+   "kind": "normal",
+   "title": "man 180 cm",
+   "args": {
+    "sex": "male",
+    "height": 180
+   },
+   "expect": {
+    "data": {
+     "devine": 75.0,
+     "robinson": 72.6,
+     "miller": 71.5,
+     "hamwi": 77.3,
+     "healthyBmiRangeKg": [
+      59.9,
+      80.7
+     ]
+    }
+   },
+   "source": "Devine 1974 (50/45.5 kg + 2.3 kg/in), Robinson 1983 (52+1.9 / 49+1.7), Miller 1983 (56.2+1.41 / 53.1+1.36), Hamwi 1964 (48+2.7 / 45.5+2.2) per inch over 5 ft; WHO normal BMI 18.5-24.9"
+  },
+  {
+   "id": "n-female-165",
+   "kind": "normal",
+   "title": "woman 165 cm",
+   "args": {
+    "sex": "female",
+    "height": 165
+   },
+   "expect": {
+    "data": {
+     "devine": 56.9,
+     "robinson": 57.4,
+     "miller": 59.8,
+     "hamwi": 56.4,
+     "healthyBmiRangeKg": [
+      50.4,
+      67.8
+     ]
+    }
+   },
+   "source": "Devine 1974 (50/45.5 kg + 2.3 kg/in), Robinson 1983 (52+1.9 / 49+1.7), Miller 1983 (56.2+1.41 / 53.1+1.36), Hamwi 1964 (48+2.7 / 45.5+2.2) per inch over 5 ft; WHO normal BMI 18.5-24.9"
+  },
+  {
+   "id": "n-male-70in",
+   "kind": "normal",
+   "title": "man 70 in",
+   "args": {
+    "sex": "male",
+    "height": 70,
+    "unit": "in"
+   },
+   "expect": {
+    "data": {
+     "devine": 73.0,
+     "robinson": 71.0,
+     "miller": 70.3,
+     "hamwi": 75.0
+    }
+   },
+   "source": "Devine 1974 (50/45.5 kg + 2.3 kg/in), Robinson 1983 (52+1.9 / 49+1.7), Miller 1983 (56.2+1.41 / 53.1+1.36), Hamwi 1964 (48+2.7 / 45.5+2.2) per inch over 5 ft; WHO normal BMI 18.5-24.9"
+  },
+  {
+   "id": "e-5ft",
+   "kind": "edge",
+   "title": "exactly 60 in gives the base weights",
+   "args": {
+    "sex": "female",
+    "height": 60,
+    "unit": "in"
+   },
+   "expect": {
+    "data": {
+     "devine": 45.5,
+     "robinson": 49,
+     "miller": 53.1,
+     "hamwi": 45.5
+    }
+   },
+   "source": "Devine 1974 (50/45.5 kg + 2.3 kg/in), Robinson 1983 (52+1.9 / 49+1.7), Miller 1983 (56.2+1.41 / 53.1+1.36), Hamwi 1964 (48+2.7 / 45.5+2.2) per inch over 5 ft; WHO normal BMI 18.5-24.9"
+  },
+  {
+   "id": "e-137",
+   "kind": "edge",
+   "title": "137 cm, below 5 ft, accepted",
+   "args": {
+    "sex": "female",
+    "height": 137
+   },
+   "expect": {
+    "data": {
+     "devine": 31.6,
+     "robinson": 38.7,
+     "miller": 44.9,
+     "hamwi": 32.2
+    }
+   },
+   "source": "Devine 1974 (50/45.5 kg + 2.3 kg/in), Robinson 1983 (52+1.9 / 49+1.7), Miller 1983 (56.2+1.41 / 53.1+1.36), Hamwi 1964 (48+2.7 / 45.5+2.2) per inch over 5 ft; WHO normal BMI 18.5-24.9"
+  },
+  {
+   "id": "e-230",
+   "kind": "edge",
+   "title": "230 cm, the top of the range",
+   "args": {
+    "sex": "male",
+    "height": 230
+   },
+   "expect": {
+    "data": {
+     "devine": 120.3
+    }
+   },
+   "source": "Devine 1974 (50/45.5 kg + 2.3 kg/in), Robinson 1983 (52+1.9 / 49+1.7), Miller 1983 (56.2+1.41 / 53.1+1.36), Hamwi 1964 (48+2.7 / 45.5+2.2) per inch over 5 ft; WHO normal BMI 18.5-24.9"
+  },
+  {
+   "id": "b-300cm",
+   "kind": "breaking",
+   "title": "300 cm refused",
+   "args": {
+    "sex": "male",
+    "height": 300
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "height 0 refused",
+   "args": {
+    "sex": "male",
+    "height": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-136.9",
+   "kind": "breaking",
+   "title": "136.9 cm refused",
+   "args": {
+    "sex": "female",
+    "height": 136.9
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "-170 cm refused",
+   "args": {
+    "sex": "female",
+    "height": -170
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-sex",
+   "kind": "breaking",
+   "title": "sex missing",
+   "args": {
+    "height": 170
+   },
+   "outcome": "refused"
+  }
+ ]
+}

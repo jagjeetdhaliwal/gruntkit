@@ -1,0 +1,256 @@
+{
+ "tool": "take-home-pay",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "UK, Scotland and India 2025-26 checked by an independent python implementation of the published rates. Custom bands that do not end with \"above\" leave income past the last threshold untaxed without saying so.",
+ "cases": [
+  {
+   "id": "n-uk-30k",
+   "kind": "normal",
+   "title": "UK 30,000",
+   "args": {
+    "grossAnnual": 30000,
+    "rates": "uk-2025-26"
+   },
+   "expect": {
+    "data": {
+     "incomeTax": 3486,
+     "nationalInsurance": 1394.4,
+     "netAnnual": 25119.6
+    },
+    "exact": true
+   },
+   "source": "GOV.UK rates 2025-26: personal allowance 12,570 tapered by 1 per 2 over 100,000; rUK 20% to 50,270, 40% to 125,140, 45%; Scotland 19/20/21/42/45/48% (bands 2,827 / 14,921 / 31,092 / 62,430 above the allowance, 45% to 125,140); employee NI 8% 12,570-50,270, 2% above; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-uk-60k",
+   "kind": "normal",
+   "title": "UK 60,000",
+   "args": {
+    "grossAnnual": 60000,
+    "rates": "uk-2025-26"
+   },
+   "expect": {
+    "data": {
+     "incomeTax": 11432,
+     "nationalInsurance": 3210.6,
+     "netAnnual": 45357.4,
+     "marginalRatePercent": 42
+    },
+    "exact": true
+   },
+   "source": "GOV.UK rates 2025-26: personal allowance 12,570 tapered by 1 per 2 over 100,000; rUK 20% to 50,270, 40% to 125,140, 45%; Scotland 19/20/21/42/45/48% (bands 2,827 / 14,921 / 31,092 / 62,430 above the allowance, 45% to 125,140); employee NI 8% 12,570-50,270, 2% above; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-uk-110k",
+   "kind": "normal",
+   "title": "UK 110,000 in the allowance taper (62% marginal)",
+   "args": {
+    "grossAnnual": 110000,
+    "rates": "uk-2025-26"
+   },
+   "expect": {
+    "data": {
+     "incomeTax": 33432,
+     "nationalInsurance": 4210.6,
+     "netAnnual": 72357.4,
+     "marginalRatePercent": 62
+    },
+    "exact": true
+   },
+   "source": "GOV.UK rates 2025-26: personal allowance 12,570 tapered by 1 per 2 over 100,000; rUK 20% to 50,270, 40% to 125,140, 45%; Scotland 19/20/21/42/45/48% (bands 2,827 / 14,921 / 31,092 / 62,430 above the allowance, 45% to 125,140); employee NI 8% 12,570-50,270, 2% above; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-scot-30k",
+   "kind": "normal",
+   "title": "Scotland 30,000",
+   "args": {
+    "grossAnnual": 30000,
+    "rates": "uk-scotland-2025-26"
+   },
+   "expect": {
+    "data": {
+     "incomeTax": 3482.82,
+     "nationalInsurance": 1394.4,
+     "netAnnual": 25122.78
+    },
+    "exact": true
+   },
+   "source": "GOV.UK rates 2025-26: personal allowance 12,570 tapered by 1 per 2 over 100,000; rUK 20% to 50,270, 40% to 125,140, 45%; Scotland 19/20/21/42/45/48% (bands 2,827 / 14,921 / 31,092 / 62,430 above the allowance, 45% to 125,140); employee NI 8% 12,570-50,270, 2% above; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-india-12.75L",
+   "kind": "normal",
+   "title": "India 12,75,000: no tax after the 87A rebate",
+   "args": {
+    "grossAnnual": 1275000,
+    "rates": "india-new-2025-26"
+   },
+   "expect": {
+    "data": {
+     "netAnnual": 1275000,
+     "totalDeductions": 0
+    },
+    "exact": true
+   },
+   "source": "Finance Act 2025, section 115BAC new regime FY 2025-26: slabs 0-4L nil, 5/10/15/20/25/30%; standard deduction 75,000; s.87A rebate to 12L taxable with marginal relief; surcharge 10% over 50L with marginal relief; 4% cess; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-india-15L",
+   "kind": "normal",
+   "title": "India 15,00,000",
+   "args": {
+    "grossAnnual": 1500000,
+    "rates": "india-new-2025-26"
+   },
+   "expect": {
+    "data": {
+     "incomeTax": 93750,
+     "surcharge": 0,
+     "healthAndEducationCess": 3750,
+     "netAnnual": 1402500
+    },
+    "exact": true
+   },
+   "source": "Finance Act 2025, section 115BAC new regime FY 2025-26: slabs 0-4L nil, 5/10/15/20/25/30%; standard deduction 75,000; s.87A rebate to 12L taxable with marginal relief; surcharge 10% over 50L with marginal relief; 4% cess; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-india-relief",
+   "kind": "normal",
+   "title": "India 12,85,000: 87A marginal relief",
+   "args": {
+    "grossAnnual": 1285000,
+    "rates": "india-new-2025-26"
+   },
+   "expect": {
+    "data": {
+     "incomeTax": 10000,
+     "surcharge": 0,
+     "healthAndEducationCess": 400,
+     "netAnnual": 1274600
+    },
+    "exact": true
+   },
+   "source": "Finance Act 2025, section 115BAC new regime FY 2025-26: slabs 0-4L nil, 5/10/15/20/25/30%; standard deduction 75,000; s.87A rebate to 12L taxable with marginal relief; surcharge 10% over 50L with marginal relief; 4% cess; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-india-60L",
+   "kind": "normal",
+   "title": "India 60,00,000 with surcharge",
+   "args": {
+    "grossAnnual": 6000000,
+    "rates": "india-new-2025-26"
+   },
+   "expect": {
+    "data": {
+     "incomeTax": 1357500,
+     "surcharge": 135750,
+     "healthAndEducationCess": 59730,
+     "netAnnual": 4447020
+    },
+    "exact": true
+   },
+   "source": "Finance Act 2025, section 115BAC new regime FY 2025-26: slabs 0-4L nil, 5/10/15/20/25/30%; standard deduction 75,000; s.87A rebate to 12L taxable with marginal relief; surcharge 10% over 50L with marginal relief; 4% cess; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-custom",
+   "kind": "normal",
+   "title": "own bands 12570/0, 50270/20, above/40",
+   "args": {
+    "grossAnnual": 60000,
+    "taxBands": "12570, 0\n50270, 20\nabove, 40"
+   },
+   "expect": {
+    "data": {
+     "incomeTax": 11432,
+     "netAnnual": 48568
+    },
+    "exact": true
+   },
+   "source": "(50270-12570) x 20% + (60000-50270) x 40%"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "no pay",
+   "args": {
+    "grossAnnual": 0,
+    "rates": "uk-2025-26"
+   },
+   "expect": {
+    "data": {
+     "netAnnual": 0,
+     "effectiveRatePercent": 0
+    }
+   },
+   "source": "GOV.UK rates 2025-26: personal allowance 12,570 tapered by 1 per 2 over 100,000; rUK 20% to 50,270, 40% to 125,140, 45%; Scotland 19/20/21/42/45/48% (bands 2,827 / 14,921 / 31,092 / 62,430 above the allowance, 45% to 125,140); employee NI 8% 12,570-50,270, 2% above; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-uk-125140",
+   "kind": "edge",
+   "title": "UK 125,140: no personal allowance left",
+   "args": {
+    "grossAnnual": 125140,
+    "rates": "uk-2025-26"
+   },
+   "expect": {
+    "data": {
+     "incomeTax": 42516,
+     "nationalInsurance": 4513.4,
+     "netAnnual": 78110.6
+    },
+    "exact": true
+   },
+   "source": "GOV.UK rates 2025-26: personal allowance 12,570 tapered by 1 per 2 over 100,000; rUK 20% to 50,270, 40% to 125,140, 45%; Scotland 19/20/21/42/45/48% (bands 2,827 / 14,921 / 31,092 / 62,430 above the allowance, 45% to 125,140); employee NI 8% 12,570-50,270, 2% above; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-uk-100001",
+   "kind": "edge",
+   "title": "UK 100,001: the taper counts whole pounds",
+   "args": {
+    "grossAnnual": 100001,
+    "rates": "uk-2025-26"
+   },
+   "expect": {
+    "data": {
+     "incomeTax": 27432.4,
+     "nationalInsurance": 4010.62,
+     "netAnnual": 68557.98
+    },
+    "exact": true
+   },
+   "source": "GOV.UK rates 2025-26: personal allowance 12,570 tapered by 1 per 2 over 100,000; rUK 20% to 50,270, 40% to 125,140, 45%; Scotland 19/20/21/42/45/48% (bands 2,827 / 14,921 / 31,092 / 62,430 above the allowance, 45% to 125,140); employee NI 8% 12,570-50,270, 2% above; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "b-bands-fall",
+   "kind": "breaking",
+   "title": "thresholds that go down",
+   "args": {
+    "grossAnnual": 50000,
+    "taxBands": "50000, 20\n10000, 40"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bands-with-named",
+   "kind": "breaking",
+   "title": "bands with a named system",
+   "args": {
+    "grossAnnual": 50000,
+    "rates": "uk-2025-26",
+    "taxBands": "10000, 10"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-rate-150",
+   "kind": "breaking",
+   "title": "a 150% band",
+   "args": {
+    "grossAnnual": 50000,
+    "taxBands": "above, 150"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

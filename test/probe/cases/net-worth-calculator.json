@@ -1,0 +1,169 @@
+{
+ "tool": "net-worth-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "house, savings, car; mortgage and car loan",
+   "args": {
+    "assets": "Savings, 12000\nHouse: 350,000\nCar, 8500.50",
+    "liabilities": "Mortgage, 210000\nCar loan, 4200.25"
+   },
+   "expect": {
+    "data": {
+     "netWorth": 156300.25,
+     "totalAssets": 370500.5,
+     "totalLiabilities": 214200.25,
+     "debtToAssetPercent": 57.81
+    },
+    "exact": true
+   },
+   "source": "net worth = assets - liabilities; debt-to-asset = liabilities / assets x 100; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-no-debt",
+   "kind": "normal",
+   "title": "no liabilities",
+   "args": {
+    "assets": "Cash, 500\nShares, 1500.75"
+   },
+   "expect": {
+    "data": {
+     "netWorth": 2000.75,
+     "totalLiabilities": 0,
+     "debtToAssetPercent": 0
+    },
+    "exact": true
+   },
+   "source": "net worth = assets - liabilities; debt-to-asset = liabilities / assets x 100; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-negative",
+   "kind": "normal",
+   "title": "more owed than owned",
+   "args": {
+    "assets": "Car, 3000",
+    "liabilities": "Student loan, 45000\nCard, 1999.99"
+   },
+   "expect": {
+    "data": {
+     "netWorth": -43999.99
+    },
+    "exact": true
+   },
+   "source": "net worth = assets - liabilities; debt-to-asset = liabilities / assets x 100; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-only-debt",
+   "kind": "edge",
+   "title": "only liabilities",
+   "args": {
+    "assets": "",
+    "liabilities": "Loan, 100"
+   },
+   "expect": {
+    "data": {
+     "netWorth": -100,
+     "totalAssets": 0
+    }
+   },
+   "source": "net worth = assets - liabilities; debt-to-asset = liabilities / assets x 100; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-currency",
+   "kind": "edge",
+   "title": "currency signs and thousands commas",
+   "args": {
+    "assets": "ISA £1,234.56\nCash: $10"
+   },
+   "expect": {
+    "data": {
+     "totalAssets": 1244.56
+    },
+    "exact": true
+   },
+   "source": "net worth = assets - liabilities; debt-to-asset = liabilities / assets x 100; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-point-one",
+   "kind": "edge",
+   "title": "0.1 + 0.2 is exactly 0.3",
+   "args": {
+    "assets": "a, 0.1\nb, 0.2"
+   },
+   "expect": {
+    "data": {
+     "totalAssets": 0.3
+    },
+    "exact": true
+   },
+   "source": "net worth = assets - liabilities; debt-to-asset = liabilities / assets x 100; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-comments",
+   "kind": "edge",
+   "title": "comment and blank lines skipped",
+   "args": {
+    "assets": "# what I own\n\nHouse, 100000\n"
+   },
+   "expect": {
+    "data": {
+     "totalAssets": 100000
+    }
+   },
+   "source": "net worth = assets - liabilities; debt-to-asset = liabilities / assets x 100; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "two 9,999,999,999,999.99 assets",
+   "args": {
+    "assets": "a, 9999999999999.99\nb, 9999999999999.99"
+   },
+   "expect": {
+    "contains": [
+     "19999999999999.98"
+    ]
+   },
+   "source": "net worth = assets - liabilities; debt-to-asset = liabilities / assets x 100; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "no lines",
+   "args": {
+    "assets": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative asset",
+   "args": {
+    "assets": "Car, -500"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-amount",
+   "kind": "breaking",
+   "title": "a line without an amount",
+   "args": {
+    "assets": "House"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-too-big",
+   "kind": "breaking",
+   "title": "asset 1e13",
+   "args": {
+    "assets": "a, 10000000000000"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

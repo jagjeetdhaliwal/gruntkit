@@ -1,0 +1,221 @@
+{
+ "tool": "baby-name-explorer",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Facts checked against SSA published figures. Recent-year counts are not asserted (SSA revises them between releases); ranks are.",
+ "cases": [
+  {
+   "id": "n-1880",
+   "kind": "normal",
+   "title": "1880 number ones",
+   "args": {
+    "year": 1880,
+    "limit": 1
+   },
+   "expect": {
+    "data": {
+     "lists": [
+      {
+       "sex": "female",
+       "names": [
+        {
+         "rank": 1,
+         "name": "Mary",
+         "count": 7065
+        }
+       ]
+      },
+      {
+       "sex": "male",
+       "names": [
+        {
+         "rank": 1,
+         "name": "John",
+         "count": 9655
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "source": "US Social Security Administration national baby-name data (ssa.gov/oact/babynames): 1880 #1 Mary 7,065 and John 9,655; 2023 top three Olivia, Emma, Charlotte / Liam, Noah, Oliver; Jennifer #1 1970-1984; Linda #1 1947-1952"
+  },
+  {
+   "id": "n-2023-top3",
+   "kind": "normal",
+   "title": "2023 top three",
+   "args": {
+    "year": 2023,
+    "limit": 3
+   },
+   "expect": {
+    "matches": "1\\s+Olivia[\\s\\S]*2\\s+Emma[\\s\\S]*3\\s+Charlotte[\\s\\S]*1\\s+Liam[\\s\\S]*2\\s+Noah[\\s\\S]*3\\s+Oliver"
+   },
+   "source": "US Social Security Administration national baby-name data (ssa.gov/oact/babynames): 1880 #1 Mary 7,065 and John 9,655; 2023 top three Olivia, Emma, Charlotte / Liam, Noah, Oliver; Jennifer #1 1970-1984; Linda #1 1947-1952"
+  },
+  {
+   "id": "n-jennifer",
+   "kind": "normal",
+   "title": "Jennifer was #1 from 1970 to 1984",
+   "args": {
+    "name": "Jennifer",
+    "sex": "female"
+   },
+   "expect": {
+    "data": {
+     "records": [
+      {
+       "bestRank": 1,
+       "bestRankYears": [
+        1970,
+        1971,
+        1972,
+        1973,
+        1974,
+        1975,
+        1976,
+        1977,
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984
+       ]
+      }
+     ]
+    }
+   },
+   "source": "US Social Security Administration national baby-name data (ssa.gov/oact/babynames): 1880 #1 Mary 7,065 and John 9,655; 2023 top three Olivia, Emma, Charlotte / Liam, Noah, Oliver; Jennifer #1 1970-1984; Linda #1 1947-1952"
+  },
+  {
+   "id": "n-linda",
+   "kind": "normal",
+   "title": "Linda peaked in 1947",
+   "args": {
+    "name": "Linda",
+    "sex": "female"
+   },
+   "expect": {
+    "contains": [
+     "Peak year: 1947",
+     "Best rank: 1, in 1947-1952"
+    ]
+   },
+   "source": "US Social Security Administration national baby-name data (ssa.gov/oact/babynames): 1880 #1 Mary 7,065 and John 9,655; 2023 top three Olivia, Emma, Charlotte / Liam, Noah, Oliver; Jennifer #1 1970-1984; Linda #1 1947-1952"
+  },
+  {
+   "id": "e-lowercase",
+   "kind": "edge",
+   "title": "lower-case name",
+   "args": {
+    "name": "mary",
+    "sex": "female",
+    "year": 1880
+   },
+   "expect": {
+    "contains": [
+     "Mary (girls)",
+     "In 1880: rank 1, 7,065 births"
+    ]
+   },
+   "source": "US Social Security Administration national baby-name data (ssa.gov/oact/babynames): 1880 #1 Mary 7,065 and John 9,655; 2023 top three Olivia, Emma, Charlotte / Liam, Noah, Oliver; Jennifer #1 1970-1984; Linda #1 1947-1952"
+  },
+  {
+   "id": "e-not-found",
+   "kind": "edge",
+   "title": "a name with no record",
+   "args": {
+    "name": "Zzzzq"
+   },
+   "expect": {
+    "contains": [
+     "No record of \"Zzzzq\""
+    ]
+   }
+  },
+  {
+   "id": "e-filter",
+   "kind": "edge",
+   "title": "names starting with X, 4 letters",
+   "args": {
+    "startsWith": "x",
+    "length": 4,
+    "year": 2025,
+    "limit": 3
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-both-sexes",
+   "kind": "edge",
+   "title": "a name used for both sexes lists both",
+   "args": {
+    "name": "Jordan",
+    "year": 2000
+   },
+   "expect": {
+    "contains": [
+     "Jordan (boys)",
+     "Jordan (girls)"
+    ]
+   }
+  },
+  {
+   "id": "b-trend-1889",
+   "kind": "breaking",
+   "title": "trend needs ten years of history",
+   "args": {
+    "year": 1889,
+    "trend": "rising"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-hyphen",
+   "kind": "breaking",
+   "title": "hyphenated name",
+   "args": {
+    "name": "Mary-Jane"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-1879",
+   "kind": "breaking",
+   "title": "year 1879",
+   "args": {
+    "year": 1879
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-limit-0",
+   "kind": "breaking",
+   "title": "limit 0",
+   "args": {
+    "limit": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-limit-1001",
+   "kind": "breaking",
+   "title": "limit 1001",
+   "args": {
+    "limit": 1001
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-year-frac",
+   "kind": "breaking",
+   "title": "year 2023.5",
+   "args": {
+    "year": 2023.5
+   },
+   "outcome": "refused"
+  }
+ ]
+}

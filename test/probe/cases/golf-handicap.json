@@ -1,0 +1,207 @@
+{
+ "tool": "golf-handicap",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "WHS 2024 table and course-handicap formula checked. BUG (b-hex, low): round lines are read with Number(), so \"0x58\" is taken as a differential of 88 (also \"1e1\" as 10). Soft/hard caps and exceptional-score reductions are not applied (the note says so). A plus handicap is shown as \"-6.0\" rather than the conventional \"+6.0\".",
+ "cases": [
+  {
+   "id": "n-3-rounds",
+   "kind": "normal",
+   "title": "three rounds: lowest one minus 2.0",
+   "args": {
+    "rounds": "88, 71.8, 131\n92, 72.5, 135\n85, 70.1, 128"
+   },
+   "expect": {
+    "data": {
+     "handicapIndex": "11.2",
+     "lowest": "13.2",
+     "differentials": "14.0, 16.3, 13.2"
+    }
+   },
+   "source": "World Handicap System Rules (2024 edition) rule 5.2 table (3 rounds: lowest 1 - 2.0 ... 20: lowest 8), differential = 113/slope x (AGS - CR - PCC) rounded to 0.1, course handicap = index x slope/113 + (CR - par); computed in python3.12"
+  },
+  {
+   "id": "n-20-diffs",
+   "kind": "normal",
+   "title": "20 differentials: average of the lowest 8",
+   "args": {
+    "rounds": "12.3\n15.1\n9.8\n11.4\n14.0\n10.2\n13.3\n16.8\n8.9\n12.0\n11.1\n17.2\n10.7\n9.5\n13.9\n12.8\n15.5\n10.0\n14.4\n11.9"
+   },
+   "expect": {
+    "data": {
+     "handicapIndex": "10.2",
+     "lowest": "8.9, 9.5, 9.8, 10.0, 10.2, 10.7, 11.1, 11.4",
+     "differentials": "12.3, 15.1, 9.8, 11.4, 14.0, 10.2, 13.3, 16.8, 8.9, 12.0, 11.1, 17.2, 10.7, 9.5, 13.9, 12.8, 15.5, 10.0, 14.4, 11.9"
+    }
+   },
+   "source": "World Handicap System Rules (2024 edition) rule 5.2 table (3 rounds: lowest 1 - 2.0 ... 20: lowest 8), differential = 113/slope x (AGS - CR - PCC) rounded to 0.1, course handicap = index x slope/113 + (CR - par); computed in python3.12"
+  },
+  {
+   "id": "n-course",
+   "kind": "normal",
+   "title": "5 rounds and a course handicap",
+   "args": {
+    "rounds": "90, 72.1, 125\n86, 71.0, 120\n95, 73.4, 133\n88, 70.5, 118\n84, 69.8, 115",
+    "slope": 125,
+    "rating": 72.1,
+    "par": 72
+   },
+   "expect": {
+    "data": {
+     "handicapIndex": "14.0",
+     "lowest": "14.0",
+     "differentials": "16.2, 14.1, 18.4, 16.8, 14.0",
+     "courseHandicap": 16
+    }
+   },
+   "source": "World Handicap System Rules (2024 edition) rule 5.2 table (3 rounds: lowest 1 - 2.0 ... 20: lowest 8), differential = 113/slope x (AGS - CR - PCC) rounded to 0.1, course handicap = index x slope/113 + (CR - par); computed in python3.12"
+  },
+  {
+   "id": "n-pcc",
+   "kind": "normal",
+   "title": "rounds with a PCC adjustment",
+   "args": {
+    "rounds": "90, 72.1, 125, 1\n86, 71.0, 120, -1\n95, 73.4, 133, 2\n88, 70.5, 118, 0"
+   },
+   "expect": {
+    "data": {
+     "handicapIndex": "14.1",
+     "lowest": "15.1",
+     "differentials": "15.3, 15.1, 16.7, 16.8"
+    }
+   },
+   "source": "World Handicap System Rules (2024 edition) rule 5.2 table (3 rounds: lowest 1 - 2.0 ... 20: lowest 8), differential = 113/slope x (AGS - CR - PCC) rounded to 0.1, course handicap = index x slope/113 + (CR - par); computed in python3.12"
+  },
+  {
+   "id": "e-6",
+   "kind": "edge",
+   "title": "6 rounds: lowest 2 minus 1.0",
+   "args": {
+    "rounds": "14.2\n18.0\n11.6\n16.3\n12.9\n20.1"
+   },
+   "expect": {
+    "data": {
+     "handicapIndex": "11.3",
+     "lowest": "11.6, 12.9",
+     "differentials": "14.2, 18.0, 11.6, 16.3, 12.9, 20.1"
+    }
+   },
+   "source": "World Handicap System Rules (2024 edition) rule 5.2 table (3 rounds: lowest 1 - 2.0 ... 20: lowest 8), differential = 113/slope x (AGS - CR - PCC) rounded to 0.1, course handicap = index x slope/113 + (CR - par); computed in python3.12"
+  },
+  {
+   "id": "e-25",
+   "kind": "edge",
+   "title": "25 rounds: only the last 20 count",
+   "args": {
+    "rounds": "30.0\n30.0\n30.0\n30.0\n30.0\n12.3\n15.1\n9.8\n11.4\n14.0\n10.2\n13.3\n16.8\n8.9\n12.0\n11.1\n17.2\n10.7\n9.5\n13.9\n12.8\n15.5\n10.0\n14.4\n11.9"
+   },
+   "expect": {
+    "data": {
+     "handicapIndex": "10.2",
+     "lowest": "8.9, 9.5, 9.8, 10.0, 10.2, 10.7, 11.1, 11.4",
+     "differentials": "12.3, 15.1, 9.8, 11.4, 14.0, 10.2, 13.3, 16.8, 8.9, 12.0, 11.1, 17.2, 10.7, 9.5, 13.9, 12.8, 15.5, 10.0, 14.4, 11.9"
+    }
+   },
+   "source": "World Handicap System Rules (2024 edition) rule 5.2 table (3 rounds: lowest 1 - 2.0 ... 20: lowest 8), differential = 113/slope x (AGS - CR - PCC) rounded to 0.1, course handicap = index x slope/113 + (CR - par); computed in python3.12"
+  },
+  {
+   "id": "e-cap-54",
+   "kind": "edge",
+   "title": "index capped at 54.0",
+   "args": {
+    "rounds": "80\n80\n80"
+   },
+   "expect": {
+    "data": {
+     "handicapIndex": "54.0"
+    }
+   },
+   "source": "WHS rule 5.3: maximum index 54.0"
+  },
+  {
+   "id": "e-plus",
+   "kind": "edge",
+   "title": "scores below the rating give a plus handicap",
+   "args": {
+    "rounds": "68, 72, 113\n69, 72, 113\n70, 72, 113"
+   },
+   "expect": {
+    "data": {
+     "handicapIndex": "-6.0"
+    }
+   },
+   "source": "World Handicap System Rules (2024 edition) rule 5.2 table (3 rounds: lowest 1 - 2.0 ... 20: lowest 8), differential = 113/slope x (AGS - CR - PCC) rounded to 0.1, course handicap = index x slope/113 + (CR - par); computed in python3.12"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF line endings",
+   "args": {
+    "rounds": "88, 71.8, 131\r\n92, 72.5, 135\r\n85, 70.1, 128"
+   },
+   "expect": {
+    "data": {
+     "handicapIndex": "11.2",
+     "lowest": "13.2",
+     "differentials": "14.0, 16.3, 13.2"
+    }
+   },
+   "source": "World Handicap System Rules (2024 edition) rule 5.2 table (3 rounds: lowest 1 - 2.0 ... 20: lowest 8), differential = 113/slope x (AGS - CR - PCC) rounded to 0.1, course handicap = index x slope/113 + (CR - par); computed in python3.12"
+  },
+  {
+   "id": "b-2-rounds",
+   "kind": "breaking",
+   "title": "two rounds",
+   "args": {
+    "rounds": "88, 71.8, 131\n92, 72.5, 135"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-slope-160",
+   "kind": "breaking",
+   "title": "slope 160",
+   "args": {
+    "rounds": "88, 71.8, 160\n92, 72.5, 135\n85, 70.1, 128"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-two-numbers",
+   "kind": "breaking",
+   "title": "a line with two numbers",
+   "args": {
+    "rounds": "88, 71.8\n92, 72.5, 135\n85, 70.1, 128"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-hex",
+   "kind": "breaking",
+   "title": "a differential written \"0x58\" should be refused, not read as 88",
+   "args": {
+    "rounds": "0x58\n90\n91"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-infinity",
+   "kind": "breaking",
+   "title": "a differential \"Infinity\"",
+   "args": {
+    "rounds": "Infinity\n90\n91"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-course-no-par",
+   "kind": "breaking",
+   "title": "slope for a course handicap without rating and par",
+   "args": {
+    "rounds": "88, 71.8, 131\n92, 72.5, 135\n85, 70.1, 128",
+    "slope": 125
+   },
+   "outcome": "refused"
+  }
+ ]
+}

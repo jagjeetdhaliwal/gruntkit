@@ -1,0 +1,220 @@
+{
+ "tool": "due-date-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Naegele's rule and ACOG term dates checked with python datetime. BUG (b-lmp-future, medium): a last period after the as-of date is answered as a normal pregnancy with daysToGo 2047 (data), with no warning; a pregnancy at minus 260 weeks should be refused. The fertile window is given as LMP+9 to LMP+15 (7 days, one past ovulation), and the text says it is an estimate.",
+ "cases": [
+  {
+   "id": "n-lmp",
+   "kind": "normal",
+   "title": "LMP 2026-01-01, as of 2026-03-01",
+   "args": {
+    "date": "2026-01-01",
+    "asOf": "2026-03-01"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2026-10-08",
+     "conception": "2026-01-15",
+     "weeks": 8,
+     "days": 3,
+     "trimester": "first",
+     "daysToGo": 221,
+     "fullTerm": "2026-10-01"
+    }
+   },
+   "source": "Naegele's rule: due = LMP + 280 days (+ cycle - 28); conception = LMP + 14; IVF day-5 transfer + 261, day-3 + 263; ACOG term definitions (full term 39w0d); python3.12 datetime"
+  },
+  {
+   "id": "n-cycle-35",
+   "kind": "normal",
+   "title": "35-day cycle moves the due date 7 days later",
+   "args": {
+    "date": "2026-01-01",
+    "cycleLength": 35,
+    "asOf": "2026-03-01"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2026-10-15"
+    }
+   },
+   "source": "Naegele's rule: due = LMP + 280 days (+ cycle - 28); conception = LMP + 14; IVF day-5 transfer + 261, day-3 + 263; ACOG term definitions (full term 39w0d); python3.12 datetime"
+  },
+  {
+   "id": "n-conception",
+   "kind": "normal",
+   "title": "from conception 2026-02-14",
+   "args": {
+    "from": "conception",
+    "date": "2026-02-14",
+    "asOf": "2026-03-01"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2026-11-07"
+    }
+   },
+   "source": "Naegele's rule: due = LMP + 280 days (+ cycle - 28); conception = LMP + 14; IVF day-5 transfer + 261, day-3 + 263; ACOG term definitions (full term 39w0d); python3.12 datetime"
+  },
+  {
+   "id": "n-ivf5",
+   "kind": "normal",
+   "title": "IVF day-5 transfer 2026-03-01",
+   "args": {
+    "from": "ivf-day-5",
+    "date": "2026-03-01",
+    "asOf": "2026-03-01"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2026-11-17"
+    }
+   },
+   "source": "Naegele's rule: due = LMP + 280 days (+ cycle - 28); conception = LMP + 14; IVF day-5 transfer + 261, day-3 + 263; ACOG term definitions (full term 39w0d); python3.12 datetime"
+  },
+  {
+   "id": "n-ivf3",
+   "kind": "normal",
+   "title": "IVF day-3 transfer 2026-03-01",
+   "args": {
+    "from": "ivf-day-3",
+    "date": "2026-03-01",
+    "asOf": "2026-03-01"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2026-11-19"
+    }
+   },
+   "source": "Naegele's rule: due = LMP + 280 days (+ cycle - 28); conception = LMP + 14; IVF day-5 transfer + 261, day-3 + 263; ACOG term definitions (full term 39w0d); python3.12 datetime"
+  },
+  {
+   "id": "n-from-due",
+   "kind": "normal",
+   "title": "from a due date of 2026-12-25, as of 2026-06-01",
+   "args": {
+    "from": "due-date",
+    "date": "2026-12-25",
+    "asOf": "2026-06-01"
+   },
+   "expect": {
+    "data": {
+     "lastPeriod": "2026-03-20",
+     "weeks": 10,
+     "days": 3
+    }
+   },
+   "source": "Naegele's rule: due = LMP + 280 days (+ cycle - 28); conception = LMP + 14; IVF day-5 transfer + 261, day-3 + 263; ACOG term definitions (full term 39w0d); python3.12 datetime"
+  },
+  {
+   "id": "e-leap",
+   "kind": "edge",
+   "title": "LMP on 29 February 2024",
+   "args": {
+    "date": "2024-02-29",
+    "asOf": "2024-03-01"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2024-12-05"
+    }
+   },
+   "source": "Naegele's rule: due = LMP + 280 days (+ cycle - 28); conception = LMP + 14; IVF day-5 transfer + 261, day-3 + 263; ACOG term definitions (full term 39w0d); python3.12 datetime"
+  },
+  {
+   "id": "e-14-weeks",
+   "kind": "edge",
+   "title": "day 98 is the second trimester",
+   "args": {
+    "date": "2026-01-01",
+    "asOf": "2026-04-09"
+   },
+   "expect": {
+    "data": {
+     "weeks": 14,
+     "days": 0,
+     "trimester": "second"
+    }
+   },
+   "source": "Naegele's rule: due = LMP + 280 days (+ cycle - 28); conception = LMP + 14; IVF day-5 transfer + 261, day-3 + 263; ACOG term definitions (full term 39w0d); python3.12 datetime"
+  },
+  {
+   "id": "e-past-43",
+   "kind": "edge",
+   "title": "more than 43 weeks after the LMP",
+   "args": {
+    "date": "2025-01-01",
+    "asOf": "2026-01-01"
+   },
+   "expect": {
+    "contains": [
+     "past 43 weeks"
+    ]
+   }
+  },
+  {
+   "id": "e-says-estimate",
+   "kind": "edge",
+   "title": "the conception date and fertile window are labelled as an estimate",
+   "args": {
+    "date": "2026-01-01",
+    "asOf": "2026-03-01"
+   },
+   "expect": {
+    "contains": [
+     "likely conception",
+     "An estimate, not medical advice"
+    ]
+   }
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "2026-02-30",
+   "args": {
+    "date": "2026-02-30"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-cycle-20",
+   "kind": "breaking",
+   "title": "cycle 20 days",
+   "args": {
+    "date": "2026-01-01",
+    "cycleLength": 20
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-cycle-frac",
+   "kind": "breaking",
+   "title": "cycle 28.5 days",
+   "args": {
+    "date": "2026-01-01",
+    "cycleLength": 28.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty date",
+   "args": {
+    "date": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-lmp-future",
+   "kind": "breaking",
+   "title": "a last period five years after the as-of date (a negative pregnancy week) should be refused",
+   "args": {
+    "date": "2031-01-01",
+    "asOf": "2026-03-01"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

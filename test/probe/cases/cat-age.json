@@ -1,0 +1,167 @@
+{
+ "tool": "cat-age",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "BUG (n-18mo, low): the tool says it follows the AAHA/AAFP chart but interpolates linearly from 15 at 1 year to 24 at 2, so 18 months gives 19.5 instead of the chart's 21.",
+ "cases": [
+  {
+   "id": "n-5",
+   "kind": "normal",
+   "title": "5 years",
+   "args": {
+    "age": 5
+   },
+   "expect": {
+    "data": {
+     "humanYears": 36,
+     "lifeStage": "young adult (1 to 6 years)"
+    }
+   },
+   "source": "AAHA/AAFP Feline Life Stage Guidelines (2010, kept in 2021) human-age chart: 1 mo 1, 3 mo 4, 6 mo 10, 12 mo 15, 18 mo 21, 2 y 24, then +4 a year; life stages kitten <1, young adult 1-6, mature adult 7-10, senior >10"
+  },
+  {
+   "id": "n-6mo",
+   "kind": "normal",
+   "title": "6 months",
+   "args": {
+    "age": 0.5
+   },
+   "expect": {
+    "data": {
+     "humanYears": 10,
+     "lifeStage": "kitten (up to 1 year)"
+    }
+   },
+   "source": "AAHA/AAFP Feline Life Stage Guidelines (2010, kept in 2021) human-age chart: 1 mo 1, 3 mo 4, 6 mo 10, 12 mo 15, 18 mo 21, 2 y 24, then +4 a year; life stages kitten <1, young adult 1-6, mature adult 7-10, senior >10"
+  },
+  {
+   "id": "n-12",
+   "kind": "normal",
+   "title": "12 years",
+   "args": {
+    "age": 12
+   },
+   "expect": {
+    "data": {
+     "humanYears": 64,
+     "lifeStage": "senior (over 10 years)"
+    }
+   },
+   "source": "AAHA/AAFP Feline Life Stage Guidelines (2010, kept in 2021) human-age chart: 1 mo 1, 3 mo 4, 6 mo 10, 12 mo 15, 18 mo 21, 2 y 24, then +4 a year; life stages kitten <1, young adult 1-6, mature adult 7-10, senior >10"
+  },
+  {
+   "id": "n-1",
+   "kind": "normal",
+   "title": "1 year",
+   "args": {
+    "age": 1
+   },
+   "expect": {
+    "data": {
+     "humanYears": 15,
+     "lifeStage": "young adult (1 to 6 years)"
+    }
+   },
+   "source": "AAHA/AAFP Feline Life Stage Guidelines (2010, kept in 2021) human-age chart: 1 mo 1, 3 mo 4, 6 mo 10, 12 mo 15, 18 mo 21, 2 y 24, then +4 a year; life stages kitten <1, young adult 1-6, mature adult 7-10, senior >10"
+  },
+  {
+   "id": "n-18mo",
+   "kind": "normal",
+   "title": "18 months is 21 on the AAHA/AAFP chart",
+   "args": {
+    "age": 1.5
+   },
+   "expect": {
+    "data": {
+     "humanYears": 21
+    }
+   },
+   "source": "AAHA/AAFP Feline Life Stage Guidelines (2010, kept in 2021) human-age chart: 1 mo 1, 3 mo 4, 6 mo 10, 12 mo 15, 18 mo 21, 2 y 24, then +4 a year; life stages kitten <1, young adult 1-6, mature adult 7-10, senior >10"
+  },
+  {
+   "id": "e-7",
+   "kind": "edge",
+   "title": "7 years starts mature adult",
+   "args": {
+    "age": 7
+   },
+   "expect": {
+    "data": {
+     "humanYears": 44,
+     "lifeStage": "mature adult (7 to 10 years)"
+    }
+   },
+   "source": "AAHA/AAFP Feline Life Stage Guidelines (2010, kept in 2021) human-age chart: 1 mo 1, 3 mo 4, 6 mo 10, 12 mo 15, 18 mo 21, 2 y 24, then +4 a year; life stages kitten <1, young adult 1-6, mature adult 7-10, senior >10"
+  },
+  {
+   "id": "e-1mo",
+   "kind": "edge",
+   "title": "one month",
+   "args": {
+    "age": 0.08333333333333333
+   },
+   "expect": {
+    "data": {
+     "humanYears": 1
+    }
+   },
+   "source": "AAHA/AAFP Feline Life Stage Guidelines (2010, kept in 2021) human-age chart: 1 mo 1, 3 mo 4, 6 mo 10, 12 mo 15, 18 mo 21, 2 y 24, then +4 a year; life stages kitten <1, young adult 1-6, mature adult 7-10, senior >10"
+  },
+  {
+   "id": "e-35",
+   "kind": "edge",
+   "title": "35 years, the oldest accepted",
+   "args": {
+    "age": 35
+   },
+   "expect": {
+    "data": {
+     "humanYears": 156
+    }
+   },
+   "source": "AAHA/AAFP Feline Life Stage Guidelines (2010, kept in 2021) human-age chart: 1 mo 1, 3 mo 4, 6 mo 10, 12 mo 15, 18 mo 21, 2 y 24, then +4 a year; life stages kitten <1, young adult 1-6, mature adult 7-10, senior >10"
+  },
+  {
+   "id": "e-11",
+   "kind": "edge",
+   "title": "11 years is senior",
+   "args": {
+    "age": 11
+   },
+   "expect": {
+    "data": {
+     "humanYears": 60,
+     "lifeStage": "senior (over 10 years)"
+    }
+   },
+   "source": "AAHA/AAFP Feline Life Stage Guidelines (2010, kept in 2021) human-age chart: 1 mo 1, 3 mo 4, 6 mo 10, 12 mo 15, 18 mo 21, 2 y 24, then +4 a year; life stages kitten <1, young adult 1-6, mature adult 7-10, senior >10"
+  },
+  {
+   "id": "b-0",
+   "kind": "breaking",
+   "title": "age 0",
+   "args": {
+    "age": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-36",
+   "kind": "breaking",
+   "title": "age 36",
+   "args": {
+    "age": 36
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neg",
+   "kind": "breaking",
+   "title": "age -2",
+   "args": {
+    "age": -2
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,177 @@
+{
+ "tool": "calories-burned",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "BUG (b-weight-5000, low): weight and minutes have no upper bound, so a 5000 kg person or a 10^6-minute session is answered as real. Other health tools in the group cap weight at 300 kg.",
+ "cases": [
+  {
+   "id": "n-run",
+   "kind": "normal",
+   "title": "running 6 mph, 30 min, 70 kg",
+   "args": {
+    "activity": "running-6mph",
+    "minutes": 30,
+    "weight": 70
+   },
+   "expect": {
+    "data": {
+     "calories": 343,
+     "kilojoules": 1435,
+     "met": 9.8,
+     "perHour": 686
+    }
+   },
+   "source": "kcal = MET x kg x hours; METs from the 2011 Compendium (running 6 mph 9.8, walking 3 mph 3.5, yoga hatha 2.5); 1 kcal = 4.184 kJ"
+  },
+  {
+   "id": "n-walk-lb",
+   "kind": "normal",
+   "title": "walking 60 min, 154 lb",
+   "args": {
+    "minutes": 60,
+    "weight": 154,
+    "unit": "lb"
+   },
+   "expect": {
+    "data": {
+     "calories": 244,
+     "met": 3.5
+    }
+   },
+   "source": "kcal = MET x kg x hours; METs from the 2011 Compendium (running 6 mph 9.8, walking 3 mph 3.5, yoga hatha 2.5); 1 kcal = 4.184 kJ"
+  },
+  {
+   "id": "n-own-met",
+   "kind": "normal",
+   "title": "own MET 5, 45 min, 80 kg",
+   "args": {
+    "minutes": 45,
+    "weight": 80,
+    "met": 5
+   },
+   "expect": {
+    "data": {
+     "calories": 300,
+     "activity": "your own MET value"
+    }
+   },
+   "source": "kcal = MET x kg x hours; METs from the 2011 Compendium (running 6 mph 9.8, walking 3 mph 3.5, yoga hatha 2.5); 1 kcal = 4.184 kJ"
+  },
+  {
+   "id": "n-yoga",
+   "kind": "normal",
+   "title": "yoga 90 min 55 kg",
+   "args": {
+    "activity": "yoga",
+    "minutes": 90,
+    "weight": 55
+   },
+   "expect": {
+    "data": {
+     "calories": 206
+    }
+   },
+   "source": "kcal = MET x kg x hours; METs from the 2011 Compendium (running 6 mph 9.8, walking 3 mph 3.5, yoga hatha 2.5); 1 kcal = 4.184 kJ"
+  },
+  {
+   "id": "e-met-25",
+   "kind": "edge",
+   "title": "MET 25 (highest)",
+   "args": {
+    "minutes": 60,
+    "weight": 70,
+    "met": 25
+   },
+   "expect": {
+    "data": {
+     "calories": 1750
+    }
+   },
+   "source": "kcal = MET x kg x hours; METs from the 2011 Compendium (running 6 mph 9.8, walking 3 mph 3.5, yoga hatha 2.5); 1 kcal = 4.184 kJ"
+  },
+  {
+   "id": "e-met-1",
+   "kind": "edge",
+   "title": "MET 1 (rest)",
+   "args": {
+    "minutes": 60,
+    "weight": 70,
+    "met": 1
+   },
+   "expect": {
+    "data": {
+     "calories": 70
+    }
+   },
+   "source": "kcal = MET x kg x hours; METs from the 2011 Compendium (running 6 mph 9.8, walking 3 mph 3.5, yoga hatha 2.5); 1 kcal = 4.184 kJ"
+  },
+  {
+   "id": "e-short",
+   "kind": "edge",
+   "title": "half a minute",
+   "args": {
+    "minutes": 0.5,
+    "weight": 70,
+    "activity": "jumping-rope"
+   },
+   "expect": {
+    "data": {
+     "calories": 7
+    }
+   },
+   "source": "kcal = MET x kg x hours; METs from the 2011 Compendium (running 6 mph 9.8, walking 3 mph 3.5, yoga hatha 2.5); 1 kcal = 4.184 kJ"
+  },
+  {
+   "id": "b-met-low",
+   "kind": "breaking",
+   "title": "MET 0.5 refused",
+   "args": {
+    "minutes": 60,
+    "weight": 70,
+    "met": 0.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-met-30",
+   "kind": "breaking",
+   "title": "MET 30 refused",
+   "args": {
+    "minutes": 60,
+    "weight": 70,
+    "met": 30
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-weight-0",
+   "kind": "breaking",
+   "title": "weight 0",
+   "args": {
+    "minutes": 60,
+    "weight": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-minutes-neg",
+   "kind": "breaking",
+   "title": "negative minutes",
+   "args": {
+    "minutes": -10,
+    "weight": 70
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-weight-5000",
+   "kind": "breaking",
+   "title": "a 5000 kg person should be refused",
+   "args": {
+    "minutes": 60,
+    "weight": 5000
+   },
+   "outcome": "refused"
+  }
+ ]
+}

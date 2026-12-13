@@ -1,0 +1,181 @@
+{
+ "tool": "pay-raise-calculator",
+ "testedBy": "numbers health/fitness/family/pets/sports/kitchen/budget tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-3pct",
+   "kind": "normal",
+   "title": "50,000 a year, 3% raise",
+   "args": {
+    "currentPay": 50000,
+    "raisePercent": 3
+   },
+   "expect": {
+    "data": {
+     "newPay": 51500,
+     "increase": 1500,
+     "raisePercent": 3,
+     "before": {
+      "hourly": 24.04,
+      "monthly": 4166.67
+     },
+     "after": {
+      "hourly": 24.76,
+      "weekly": 990.38
+     }
+    },
+    "exact": true
+   },
+   "source": "new = old x (1 + raise); period conversions with 40 h x 52 weeks = 2080 h, 12 months; real raise = (1 + raise)/(1 + inflation) - 1; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-new-pay",
+   "kind": "normal",
+   "title": "20 to 21.50 an hour",
+   "args": {
+    "currentPay": 20,
+    "period": "hourly",
+    "newPay": 21.5
+   },
+   "expect": {
+    "data": {
+     "raisePercent": 7.5,
+     "annualIncrease": 3120,
+     "after": {
+      "annual": 44720
+     }
+    },
+    "exact": true
+   },
+   "source": "new = old x (1 + raise); period conversions with 40 h x 52 weeks = 2080 h, 12 months; real raise = (1 + raise)/(1 + inflation) - 1; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "n-inflation",
+   "kind": "normal",
+   "title": "3% raise with 2% inflation",
+   "args": {
+    "currentPay": 50000,
+    "raisePercent": 3,
+    "inflationPercent": 2
+   },
+   "expect": {
+    "data": {
+     "realRaisePercent": 0.9804
+    },
+    "exact": true
+   },
+   "source": "new = old x (1 + raise); period conversions with 40 h x 52 weeks = 2080 h, 12 months; real raise = (1 + raise)/(1 + inflation) - 1; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-cut",
+   "kind": "edge",
+   "title": "a 10% pay cut",
+   "args": {
+    "currentPay": 3000,
+    "period": "monthly",
+    "raisePercent": -10
+   },
+   "expect": {
+    "data": {
+     "newPay": 2700,
+     "increase": -300,
+     "annualIncrease": -3600
+    },
+    "exact": true
+   },
+   "source": "new = old x (1 + raise); period conversions with 40 h x 52 weeks = 2080 h, 12 months; real raise = (1 + raise)/(1 + inflation) - 1; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "0.5% of 33.33 is 33.49665, rounded to 33.50",
+   "args": {
+    "currentPay": 33.33,
+    "period": "hourly",
+    "raisePercent": 0.5
+   },
+   "expect": {
+    "data": {
+     "newPay": 33.5,
+     "increase": 0.17
+    },
+    "exact": true
+   },
+   "source": "new = old x (1 + raise); period conversions with 40 h x 52 weeks = 2080 h, 12 months; real raise = (1 + raise)/(1 + inflation) - 1; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "e-part-time",
+   "kind": "edge",
+   "title": "20 h a week, 48 weeks",
+   "args": {
+    "currentPay": 15,
+    "period": "hourly",
+    "raisePercent": 10,
+    "hoursPerWeek": 20,
+    "weeksPerYear": 48
+   },
+   "expect": {
+    "data": {
+     "after": {
+      "annual": 15840
+     }
+    },
+    "exact": true
+   },
+   "source": "new = old x (1 + raise); period conversions with 40 h x 52 weeks = 2080 h, 12 months; real raise = (1 + raise)/(1 + inflation) - 1; python3.12 decimal, cents rounded half up"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "raise and new pay",
+   "args": {
+    "currentPay": 100,
+    "raisePercent": 3,
+    "newPay": 103
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neither",
+   "kind": "breaking",
+   "title": "neither",
+   "args": {
+    "currentPay": 100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-minus-100",
+   "kind": "breaking",
+   "title": "raise -100%",
+   "args": {
+    "currentPay": 100,
+    "raisePercent": -100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-hours-0",
+   "kind": "breaking",
+   "title": "0 hours a week",
+   "args": {
+    "currentPay": 100,
+    "raisePercent": 3,
+    "hoursPerWeek": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-54-weeks",
+   "kind": "breaking",
+   "title": "54 weeks a year",
+   "args": {
+    "currentPay": 100,
+    "raisePercent": 3,
+    "weeksPerYear": 54
+   },
+   "outcome": "refused"
+  }
+ ]
+}
