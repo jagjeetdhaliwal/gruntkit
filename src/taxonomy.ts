@@ -164,8 +164,8 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    slug: 'numbers', title: 'Numbers & dates', heading: 'Number and date tools', glyph: '123', category: 'utilities',
-    blurb: 'Calculators, unit converters, dates and time zones, random picks and QR codes.',
+    slug: 'numbers', title: 'Numbers & everyday', heading: 'Numbers and everyday tools', glyph: '123', category: 'utilities',
+    blurb: 'Calculators, unit converters, dates and time zones, planners, timers, games and QR codes.',
     verbs: 'Calculators · units · time zones · durations',
     featured: [{ id: 'scientific-calculator', kicker: 'Most used', blurb: 'Trigonometry, logarithms, powers and roots, typed as a formula.' }, { id: 'unit-converter', kicker: 'Every unit', blurb: 'Length, weight, temperature, volume, speed and hundreds more.' }],
     groups: [

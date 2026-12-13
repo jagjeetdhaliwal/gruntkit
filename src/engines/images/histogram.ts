@@ -68,9 +68,15 @@ export const imageHistogram: Engine = {
     }
     const stats = Object.fromEntries(CHANNELS.map((channel, n) => [channel, statsOf(bins[n]!, total)])) as Record<(typeof CHANNELS)[number], ChannelStats>;
     const lumaStats = stats.luma;
+    // A single colour channel can clip (a saturated blue sky at 255) while brightness does not, so each is checked.
+    const clipped = (['red', 'green', 'blue'] as const).flatMap((channel) => {
+      const s = stats[channel];
+      return [s.shadowsClipped >= 1 ? `${channel} at 0 in ${s.shadowsClipped}%` : '', s.highlightsClipped >= 1 ? `${channel} at 255 in ${s.highlightsClipped}%` : ''].filter(Boolean);
+    });
     const verdict = lumaStats.shadowsClipped >= 1 || lumaStats.highlightsClipped >= 1
-      ? `Clipping: ${lumaStats.shadowsClipped}% of pixels are pure black and ${lumaStats.highlightsClipped}% pure white in luma`
-      : lumaStats.mean < 70 ? 'Mostly dark (mean luma below 70)' : lumaStats.mean > 185 ? 'Mostly bright (mean luma above 185)' : 'No clipping: under 1% of pixels at pure black or pure white';
+      ? `Clipping: ${lumaStats.shadowsClipped}% of pixels are pure black and ${lumaStats.highlightsClipped}% pure white in luma${clipped.length ? `; by channel, ${clipped.join(', ')}` : ''}`
+      : clipped.length ? `Colour clipping: ${clipped.join(', ')} of pixels, though brightness is not clipped`
+      : lumaStats.mean < 70 ? 'Mostly dark (mean luma below 70)' : lumaStats.mean > 185 ? 'Mostly bright (mean luma above 185)' : 'No clipping: under 1% of pixels at 0 or 255 in brightness and in each colour channel';
     const lines = [
       `${name}: ${image.surface.width} x ${image.surface.height}, ${total} pixels counted${skipped ? ` (${skipped} fully transparent left out)` : ''}`,
       'channel  mean    median  min  max  std dev  at 0     at 255',

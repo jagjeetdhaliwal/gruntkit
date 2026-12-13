@@ -70,8 +70,9 @@ export interface Engine {
   /**
    * How the web page shows the result text. `pre`: lines are never wrapped (ASCII art, which wrapping scatters);
    * `sans`: a proportional font, for text the code font draws badly (stacked combining marks).
+   * `crisp`: image previews are scaled without smoothing, so dithering and pixel blocks stay visible.
    */
-  display?: { pre?: boolean; sans?: boolean };
+  display?: { pre?: boolean; sans?: boolean; crisp?: boolean };
   /** `platform` supplies what differs between Node and browsers (see platform.ts). */
   run(args: Args, platform: Platform): ToolResult | Promise<ToolResult>;
 }

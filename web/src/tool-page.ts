@@ -323,7 +323,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       objectUrls.push(url);
       const size = file.bytes.length < 1024 ? `${file.bytes.length} B` : `${(file.bytes.length / 1024).toFixed(1)} KB`;
       return h('li', {},
-        file.type.startsWith('image/') && h('img', { src: url, alt: `Preview of ${file.name}` }),
+        file.type.startsWith('image/') && h('img', { src: url, alt: `Preview of ${file.name}`, className: tool.engine.display?.crisp ? 'crisp' : '' }),
         file.type.startsWith('audio/') && h('audio', { src: url, controls: true, preload: 'metadata' }),
         file.type.startsWith('video/') && h('video', { src: url, controls: true, preload: 'metadata', muted: true }),
         h('a', { href: url, download: file.name, className: 'btn', textContent: `Download ${file.name}` }),

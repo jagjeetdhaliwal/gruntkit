@@ -387,7 +387,7 @@ export const redEye = imageEngine({
   suffix: 'redeye',
   params: {
     regions: { type: 'text', required: true, description: 'Boxes round each red eye as x,y,width,height in pixels or percent of the image, separated by semicolons or new lines, for example "120,80,40,40; 200,82,40,40"' },
-    strength: { type: 'number', default: 150, description: 'How red a pixel must be to count, as a percentage, 100-400: red has to exceed this share of the mean of green and blue (and be at least 50)' },
+    strength: { type: 'number', default: 200, description: 'How red a pixel must be to count, as a percentage, 100-400: red has to exceed this share of the mean of green and blue (and be at least 50). The default, 200, leaves brown and hazel eyes alone; lower it for a pale pink glow' },
   },
   run(image, args, graphics): Step {
     const raster = rasterOf(image.surface);

@@ -570,9 +570,11 @@ export function ditherPalette(text: string): [number, number, number][] {
 
 const byKey = new Map(EFFECTS.map((effect) => [effect.key, effect]));
 const SHARP = new Set(['dither', 'halftone', 'pixelate']);
+/** Previews of few-colour, hard-edged results are drawn without smoothing. */
+const withDisplay = (key: string, engine: Engine): Engine => (SHARP.has(key) ? { ...engine, display: { crisp: true } } : engine);
 
 /** One engine per effect, so each tool shows only its own parameters. */
-export const effectEngines: Record<string, Engine> = Object.fromEntries(EFFECTS.map((effect) => [effect.key, imageEngine({
+export const effectEngines: Record<string, Engine> = Object.fromEntries(EFFECTS.map((effect) => [effect.key, withDisplay(effect.key, imageEngine({
   id: `image-effect-${effect.key}`,
   suffix: effect.key,
   params: effect.params,
@@ -583,7 +585,7 @@ export const effectEngines: Record<string, Engine> = Object.fromEntries(EFFECTS.
     const note = effect.apply(raster, args);
     return { surface: surfaceOf(graphics, raster), notes: note ? [note] : [] };
   },
-})]));
+}))]));
 
 function parseStep(line: string): { effect: Effect; args: Args } {
   const [name = '', ...pairs] = line.trim().split(/\s+/);

@@ -89,9 +89,9 @@ test('links inside the site change the page without reloading it, and back and f
 
   await page.getByRole('link', { name: 'Gruntkit home' }).click();
   await expect(page).toHaveURL('/');
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Numbers & dates/ }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Numbers & everyday/ }).click();
   await expect(page).toHaveURL('/numbers');
-  await expect(page.locator('main h1')).toHaveText('Number and date tools');
+  await expect(page.locator('main h1')).toHaveText('Numbers and everyday tools');
   await page.locator('main').getByRole('link', { name: /^Stopwatch/ }).click();
   await expect(page).toHaveURL('/stopwatch');
   await expect(page.getByRole('timer', { name: 'Elapsed time' })).toBeVisible();
