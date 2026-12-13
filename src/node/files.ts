@@ -47,6 +47,12 @@ export async function loadFileArgs(tool: Tool, args: Args): Promise<Args> {
     const paths: unknown[] = Array.isArray(loaded[key]) ? loaded[key] : [loaded[key]];
     if (paths.some((path) => typeof path !== 'string')) throw new ToolError(`${tool.id}: "${key}" must be a file path`);
     const files = await Promise.all((paths as string[]).map(readFileInput));
+    // Two inputs with the same name (dirA/a.txt, dirB/a.txt) would be told apart by nothing: name those by the path as given.
+    const counts = new Map<string, number>();
+    for (const file of files) counts.set(file.name, (counts.get(file.name) ?? 0) + 1);
+    files.forEach((file, i) => {
+      if ((counts.get(file.name) ?? 0) > 1) file.name = (paths[i] as string).replace(/\\/g, '/').replace(/^\.\//, '');
+    });
     loaded[key] = param.multiple ? files : files[0];
   }
   return loaded;
@@ -73,10 +79,17 @@ export async function saveOutputs(files: FileData[], directory: string): Promise
   }
   const saved: string[] = [];
   for (const file of files) {
-    const safe = basename(file.name) || 'output';
-    const extension = extname(safe);
-    const stem = safe.slice(0, safe.length - extension.length);
-    let target = join(directory, safe);
+    const safe = basename(file.name.replace(/\\/g, '/')) || 'output';
+    const extension = extname(safe).length <= 16 ? extname(safe) : '';
+    let stem = safe.slice(0, safe.length - extension.length);
+    // File systems allow 255 bytes per name: keep room for the extension and a "-99" suffix, cutting whole characters.
+    const fits = (text: string) => Buffer.byteLength(`${text}-99${extension}`) <= 240;
+    if (!fits(stem)) {
+      const chars = Array.from(stem);
+      while (chars.length > 1 && !fits(chars.join(''))) chars.pop();
+      stem = chars.join('');
+    }
+    let target = join(directory, `${stem}${extension}`);
     for (let n = 1; existsSync(target) || saved.includes(resolve(target)); n++) target = join(directory, `${stem}-${n}${extension}`);
     // `wx` fails instead of overwriting if the name is taken between the check and the write.
     try {

@@ -189,3 +189,24 @@ test('sequence-calculator: geometric terms past the digit limit come from logari
   const small = await runTool(getTool('sequence-calculator')!, { first: '-2', step: '-1/3', type: 'geometric', n: 100000 });
   assert.match(small.text, /sum of the first 100000 terms: -3\/2/);
 });
+
+test('CLI files: same-named inputs keep their paths, and very long output names are shortened', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, readdirSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const { loadFileArgs, saveOutputs } = await import('../src/node/files.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'gk-files-'));
+  mkdirSync(join(dir, 'x'));
+  writeFileSync(join(dir, 'a.txt'), 'same');
+  writeFileSync(join(dir, 'x', 'a.txt'), 'same');
+  const tool = getTool('duplicate-files')!;
+  const key = Object.entries(tool.params).find(([, p]) => p.type === 'file')![0];
+  const args = await loadFileArgs(tool, { [key]: [join(dir, 'a.txt'), join(dir, 'x', 'a.txt')] });
+  const names = (args[key] as { name: string }[]).map((f) => f.name);
+  assert.notEqual(names[0], names[1]);
+  const out = join(dir, 'out');
+  const long = `${'é'.repeat(300)}.pdf`;
+  const saved = await saveOutputs([{ name: long, type: 'application/pdf', bytes: new Uint8Array([1]) }, { name: long, type: 'application/pdf', bytes: new Uint8Array([2]) }], out);
+  assert.equal(saved.length, 2);
+  for (const name of readdirSync(out)) { assert.ok(Buffer.byteLength(name) <= 255, name); assert.ok(name.endsWith('.pdf')); }
+});
