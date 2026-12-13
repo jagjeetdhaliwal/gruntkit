@@ -1,0 +1,278 @@
+{
+ "tool": "gif-crop",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "GIFs made by Pillow 12; crops worked out by hand.",
+ "cases": [
+  {
+   "id": "n-rect",
+   "kind": "normal",
+   "title": "area 10 x 5 at (5, 2): the middle of the two halves, every frame kept",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "x": 5,
+    "y": 2,
+    "width": 10,
+    "height": 5
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 10,
+      "height": 5
+     },
+     "media": {
+      "frames": 3,
+      "width": 10,
+      "height": 5
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 9,
+       "y": 4,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    },
+    "data": {
+     "frames": 3,
+     "delays": [
+      100,
+      200,
+      300
+     ],
+     "crop": {
+      "x": 5,
+      "y": 2,
+      "width": 10,
+      "height": 5
+     }
+    }
+   },
+   "source": "columns 5-9 red and 10-14 green in frame 1"
+  },
+  {
+   "id": "n-square",
+   "kind": "normal",
+   "title": "square: the centred 10 x 10",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "square": true
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 10,
+      "height": 10
+     }
+    },
+    "data": {
+     "crop": {
+      "x": 5,
+      "y": 0,
+      "width": 10,
+      "height": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "n-to-edge",
+   "kind": "normal",
+   "title": "width 0 runs to the right edge: x = 12 keeps 8 columns of green",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "x": 12
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 8,
+      "height": 10
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-last-frame",
+   "kind": "edge",
+   "title": "the last frame is cropped too (seen by reversing)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "x": 0,
+    "width": 5
+   },
+   "expect": {
+    "data": {
+     "frames": 3
+    }
+   },
+   "then": {
+    "tool": "gif-reverse",
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "files": {
+      "image": {
+       "width": 5,
+       "height": 10
+      },
+      "pixels": [
+       {
+        "x": 2,
+        "y": 5,
+        "rgba": [
+         0,
+         0,
+         255,
+         255
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-clamped",
+   "kind": "edge",
+   "title": "a width past the edge is cut at the edge",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "x": 15,
+    "width": 100
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 5,
+      "height": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "e-webp",
+   "kind": "edge",
+   "title": "an animated WebP",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.webp",
+      "base64": "UklGRrQAAABXRUJQVlA4WAoAAAACAAAAEwAACQAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAABMAAAkAAGkAAAJWUDhMDwAAAC8TQAIABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAAPoAAABWUDhMDwAAAC8TQAIAB9D/iP4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAACwBAABWUDhMDwAAAC8TQAIABxDR//4HIqL/AQA="
+     }
+    },
+    "square": true
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp",
+     "image": {
+      "width": 10,
+      "height": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "b-outside",
+   "kind": "breaking",
+   "title": "x at the right edge",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "x": 20
+   },
+   "expect": {
+    "error": "starts outside"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "y -1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    },
+    "y": -1
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

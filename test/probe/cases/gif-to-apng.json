@@ -1,0 +1,217 @@
+{
+ "tool": "gif-to-apng",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "GIF inputs made by Pillow 12; APNG outputs re-read with Pillow and ffprobe (apng demuxer).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "GIF with 3 frames to apng: frames, delays and loop kept",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEARQAAQAsAAAAABQACgCBAP8AAAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgACH5BAEeAAEALAAAAAAUAAoAgQAA/wAAAAAAAAAAAAgZAAEIHEiwoMGDCBMqXMiwocOHECNKnKgwIAA7"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 20,
+      "height": 10
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 0
+      }
+     ]
+    },
+    "data": {
+     "format": "apng",
+     "frames": 3,
+     "delays": [
+      100,
+      200,
+      300
+     ],
+     "loops": 0,
+     "width": 20,
+     "height": 10
+    }
+   },
+   "source": "input made by Pillow with these durations and loop=0; output re-read with Pillow offline (frame count, durations, loop)"
+  },
+  {
+   "id": "n-media",
+   "kind": "normal",
+   "title": "ffprobe sees a 3-frame APNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEARQAAQAsAAAAABQACgCBAP8AAAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgACH5BAEeAAEALAAAAAAUAAoAgQAA/wAAAAAAAAAAAAgZAAEIHEiwoMGDCBMqXMiwocOHECNKnKgwIAA7"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "media": {
+      "frames": 3,
+      "width": 20,
+      "height": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "n-round-trip",
+   "kind": "normal",
+   "title": "back to GIF: delays and loop",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEARQAAQAsAAAAABQACgCBAP8AAAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgACH5BAEeAAEALAAAAAAUAAoAgQAA/wAAAAAAAAAAAAgZAAEIHEiwoMGDCBMqXMiwocOHECNKnKgwIAA7"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   },
+   "then": {
+    "tool": "apng-to-gif",
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "frames": 3,
+      "delays": [
+       100,
+       200,
+       300
+      ],
+      "loops": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "e-webp-in",
+   "kind": "edge",
+   "title": "an animated WebP in (the description allows it)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.webp",
+      "base64": "UklGRrQAAABXRUJQVlA4WAoAAAACAAAAEwAACQAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAABMAAAkAAGkAAAJWUDhMDwAAAC8TQAIABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAAPoAAABWUDhMDwAAAC8TQAIAB9D/iP4HIqL/AQBBTk1GKAAAAAAAAAAAABMAAAkAACwBAABWUDhMDwAAAC8TQAIABxDR//4HIqL/AQA="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "frames": 3,
+     "delays": [
+      105,
+      250,
+      300
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-long-delay",
+   "kind": "edge",
+   "title": "a 100-second GIF frame keeps its 100 s delay in the APNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAECcAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEAQoAAQAsAAAAABQACgCBAP8AAAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgADs="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "delays": [
+      100000,
+      100
+     ]
+    }
+   },
+   "source": "GIF delay 10000 hundredths = 100 s; APNG fcTL can hold it as 100/1 or 10000/100",
+   "then": {
+    "tool": "gif-to-webp",
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "delays": [
+       100000,
+       100
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "e-name",
+   "kind": "edge",
+   "title": "a .png input gets \"-apng\" in its name, so it is not overwritten",
+   "args": {
+    "input": {
+     "file": {
+      "name": "anim.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAKCAIAAAA7N+mxAAAACGFjVEwAAAADAAAAAM7tusAAAAAaZmNUTAAAAAAAAAAUAAAACgAAAAAAAAAAAAEACgAAqUMgngAAABhJREFUeJxj/M9APmCiQC/DqGYSwRANMAB48wETrDWO2QAAABpmY1RMAAAAAQAAABQAAAAKAAAAAAAAAAAAAQAFAAA5bI13AAAAHWZkQVQAAAACeJxjZPjPQDZgIl8rw6hmUsEQDW0Ad/QBE82RYhQAAAAaZmNUTAAAAAMAAAAUAAAACgAAAAAAAAAAAAMACgAApWZKwwAAAB5mZEFUAAAABHicY2Rg+M9ALmAiWyfDqGaSwRANbQB29QETgw5A0AAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "name": "anim-apng.png"
+    }
+   }
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "GIF cut short",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.gif",
+      "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAw=="
+     }
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}
