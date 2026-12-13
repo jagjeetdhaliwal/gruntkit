@@ -1,0 +1,200 @@
+{
+ "tool": "cbm-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked volumes, cubic feet (0.3048^3), the LCL weight-or-measure rule and container counts. Container capacities are the tool's typical figures (33.2, 67.7, 76.3 m3), close to published inside volumes.",
+ "cases": [
+  {
+   "id": "n-cm",
+   "kind": "normal",
+   "title": "100 cartons of 50 x 40 x 30 cm",
+   "args": {
+    "length": 50,
+    "width": 40,
+    "height": 30,
+    "cartons": 100
+   },
+   "expect": {
+    "data": {
+     "cbmPerCarton": 0.06,
+     "totalCbm": 6,
+     "totalCubicFeet": 211.89,
+     "containers": {
+      "20ft": {
+       "capacityM3": 33.2,
+       "fillPercent": 18.1,
+       "containersNeeded": 1,
+       "cartonsPerContainer": 470
+      }
+     }
+    }
+   },
+   "source": "by hand: 0.06 m3 x 100 = 6 m3 = 211.89 ft3; 33.2 x 0.85 / 0.06 = 470.3 -> 470"
+  },
+  {
+   "id": "n-inches",
+   "kind": "normal",
+   "title": "10 cartons of 20 x 16 x 12 in",
+   "args": {
+    "length": 20,
+    "width": 16,
+    "height": 12,
+    "unit": "in",
+    "cartons": 10
+   },
+   "expect": {
+    "data": {
+     "cbmPerCarton": 0.0629,
+     "totalCbm": 0.629,
+     "totalCubicFeet": 22.22
+    }
+   },
+   "source": "by hand: 3,840 in3 = 2.2222 ft3 = 0.06293 m3 per carton"
+  },
+  {
+   "id": "n-weight-chargeable",
+   "kind": "normal",
+   "title": "10 cartons of 0.06 m3 at 200 kg each: LCL charges 2 tonnes, not 0.6 m3",
+   "args": {
+    "length": 50,
+    "width": 40,
+    "height": 30,
+    "cartons": 10,
+    "cartonWeightKg": 200
+   },
+   "expect": {
+    "data": {
+     "totalCbm": 0.6,
+     "totalWeightKg": 2000,
+     "chargeableUnitsLcl": 2
+    }
+   },
+   "source": "LCL W/M rule: the larger of m3 and tonnes"
+  },
+  {
+   "id": "n-volume-chargeable",
+   "kind": "normal",
+   "title": "100 light cartons: LCL charges the 6 m3",
+   "args": {
+    "length": 50,
+    "width": 40,
+    "height": 30,
+    "cartons": 100,
+    "cartonWeightKg": 25
+   },
+   "expect": {
+    "data": {
+     "totalWeightKg": 2500,
+     "chargeableUnitsLcl": 6
+    }
+   },
+   "source": "LCL W/M rule"
+  },
+  {
+   "id": "e-metres-full",
+   "kind": "edge",
+   "title": "1 m cubes, 100% load factor: 33 fit in a 33.2 m3 box, 34 need two",
+   "args": {
+    "length": 1,
+    "width": 1,
+    "height": 1,
+    "unit": "m",
+    "cartons": 34,
+    "loadFactorPercent": 100
+   },
+   "expect": {
+    "data": {
+     "totalCbm": 34,
+     "containers": {
+      "20ft": {
+       "cartonsPerContainer": 33,
+       "containersNeeded": 2
+      }
+     }
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-many-containers",
+   "kind": "edge",
+   "title": "1,000 cartons of 0.06 m3 = 60 m3: three 20 ft boxes at 85%",
+   "args": {
+    "length": 50,
+    "width": 40,
+    "height": 30,
+    "cartons": 1000
+   },
+   "expect": {
+    "data": {
+     "totalCbm": 60,
+     "containers": {
+      "20ft": {
+       "containersNeeded": 3
+      },
+      "40ft": {
+       "containersNeeded": 2
+      },
+      "40ft-high-cube": {
+       "containersNeeded": 1
+      }
+     }
+    }
+   },
+   "source": "by hand: 60 / 28.22 = 2.13 -> 3; 60 / 57.545 = 1.04 -> 2; 60 / 64.855 -> 1"
+  },
+  {
+   "id": "b-zero-cartons",
+   "kind": "breaking",
+   "title": "zero cartons",
+   "args": {
+    "length": 50,
+    "width": 40,
+    "height": 30,
+    "cartons": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-load-factor",
+   "kind": "breaking",
+   "title": "load factor over 100",
+   "args": {
+    "length": 50,
+    "width": 40,
+    "height": 30,
+    "loadFactorPercent": 120
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative side",
+   "args": {
+    "length": -50,
+    "width": 40,
+    "height": 30
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-one-carton-m",
+   "kind": "edge",
+   "title": "one 0.5 m cube in metres",
+   "args": {
+    "length": 0.5,
+    "width": 0.5,
+    "height": 0.5,
+    "unit": "m"
+   },
+   "expect": {
+    "data": {
+     "cbmPerCarton": 0.125,
+     "totalCbm": 0.125
+    }
+   },
+   "source": "0.5^3"
+  }
+ ]
+}

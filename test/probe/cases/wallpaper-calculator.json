@@ -1,0 +1,149 @@
+{
+ "tool": "wallpaper-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked the strip method (drops of height + 10 cm trim rounded up to whole repeats, whole drops per roll, strips round the room, rolls rounded up) as used by e.g. Graham & Brown and B&Q guides.",
+ "cases": [
+  {
+   "id": "n-plain",
+   "kind": "normal",
+   "title": "4 x 3 m room, 2.4 m high, standard 53 cm x 10.05 m rolls",
+   "args": {
+    "roomLength": 4,
+    "roomWidth": 3,
+    "wallHeight": 2.4
+   },
+   "expect": {
+    "data": {
+     "strips": 27,
+     "stripsPerRoll": 4,
+     "rollsWithoutSpare": 7,
+     "rolls": 8,
+     "dropLength": "250 cm"
+    }
+   },
+   "source": "by hand: 1400/53 = 26.4 -> 27 strips; 1005/250 = 4 per roll; 27/4 -> 7 rolls + 1 spare"
+  },
+  {
+   "id": "n-repeat",
+   "kind": "normal",
+   "title": "same room, 64 cm pattern repeat",
+   "args": {
+    "roomLength": 4,
+    "roomWidth": 3,
+    "wallHeight": 2.4,
+    "patternRepeat": 64
+   },
+   "expect": {
+    "data": {
+     "dropLength": "256 cm",
+     "stripsPerRoll": 3,
+     "rollsWithoutSpare": 9,
+     "rolls": 10
+    }
+   },
+   "source": "by hand: 250 cm -> 4 repeats = 256 cm; 1005/256 = 3.9 -> 3; 27/3 = 9"
+  },
+  {
+   "id": "n-imperial",
+   "kind": "normal",
+   "title": "40 ft of wall, 8 ft high, US rolls, 21 in repeat",
+   "args": {
+    "units": "imperial",
+    "wallWidth": 40,
+    "wallHeight": 8,
+    "patternRepeat": 21
+   },
+   "expect": {
+    "data": {
+     "dropLength": "105 in",
+     "stripsPerRoll": 3,
+     "strips": 24,
+     "rollsWithoutSpare": 8
+    }
+   },
+   "source": "by hand: 100 in -> 5 x 21 = 105; 396/105 = 3.77 -> 3; 480/20.5 = 23.4 -> 24 strips -> 8 rolls"
+  },
+  {
+   "id": "e-exact-fit",
+   "kind": "edge",
+   "title": "5.3 m of wall = exactly 10 strips; 10 m rolls hold exactly 4 drops of 250 cm",
+   "args": {
+    "wallWidth": 5.3,
+    "wallHeight": 2.4,
+    "rollLength": 10,
+    "extraRolls": 0
+   },
+   "expect": {
+    "data": {
+     "strips": 10,
+     "stripsPerRoll": 4,
+     "rolls": 3
+    }
+   },
+   "source": "by hand: 530/53 = 10; 1000/250 = 4; 10/4 -> 3"
+  },
+  {
+   "id": "e-repeat-exact",
+   "kind": "edge",
+   "title": "drop already a whole number of repeats: 250 cm with a 50 cm repeat",
+   "args": {
+    "wallWidth": 5.3,
+    "wallHeight": 2.4,
+    "patternRepeat": 50,
+    "extraRolls": 0
+   },
+   "expect": {
+    "data": {
+     "dropLength": "250 cm",
+     "stripsPerRoll": 4
+    }
+   },
+   "source": "250 = 5 x 50"
+  },
+  {
+   "id": "e-too-tall",
+   "kind": "edge",
+   "title": "a 12 m wall is taller than a roll",
+   "args": {
+    "wallWidth": 5,
+    "wallHeight": 12
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "wall width and room together",
+   "args": {
+    "wallWidth": 5,
+    "roomLength": 4,
+    "roomWidth": 3,
+    "wallHeight": 2.4
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-repeat",
+   "kind": "breaking",
+   "title": "negative repeat",
+   "args": {
+    "wallWidth": 5,
+    "wallHeight": 2.4,
+    "patternRepeat": -10
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fraction-spare",
+   "kind": "breaking",
+   "title": "1.5 spare rolls",
+   "args": {
+    "wallWidth": 5,
+    "wallHeight": 2.4,
+    "extraRolls": 1.5
+   },
+   "outcome": "refused"
+  }
+ ]
+}

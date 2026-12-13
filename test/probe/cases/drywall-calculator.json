@@ -1,0 +1,141 @@
+{
+ "tool": "drywall-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked four walls plus ceiling, openings, sheet areas (imperial and metric sheets in either unit) and rounding up.",
+ "cases": [
+  {
+   "id": "n-imperial",
+   "kind": "normal",
+   "title": "12 x 10 x 8 ft room with ceiling, one door and window, 4 x 8 sheets",
+   "args": {
+    "units": "imperial",
+    "roomLength": 12,
+    "roomWidth": 10,
+    "wallHeight": 8,
+    "includeCeiling": true,
+    "doors": 1,
+    "windows": 1
+   },
+   "expect": {
+    "data": {
+     "boardArea": 437.0,
+     "sheets": 16,
+     "screws": 512
+    }
+   },
+   "source": "by hand: 437 ft2 x 1.1 / 32 = 15.02 -> 16 sheets"
+  },
+  {
+   "id": "n-metric",
+   "kind": "normal",
+   "title": "4 x 3 x 2.4 m room, 1200 x 2400 sheets",
+   "args": {
+    "roomLength": 4,
+    "roomWidth": 3,
+    "wallHeight": 2.4,
+    "sheet": "1200x2400"
+   },
+   "expect": {
+    "data": {
+     "boardArea": 33.6,
+     "sheets": 13,
+     "screws": 390
+    }
+   },
+   "source": "by hand: 33.6 x 1.1 / 2.88 = 12.8 -> 13"
+  },
+  {
+   "id": "n-mixed",
+   "kind": "normal",
+   "title": "30 m2 with imperial 4 x 8 sheets (2.973 m2)",
+   "args": {
+    "wallArea": 30,
+    "sheet": "4x8"
+   },
+   "expect": {
+    "data": {
+     "sheets": 12
+    }
+   },
+   "source": "by hand: 33 / 2.9729 = 11.1 -> 12"
+  },
+  {
+   "id": "e-exact",
+   "kind": "edge",
+   "title": "320 ft2, no waste: exactly 10 sheets",
+   "args": {
+    "units": "imperial",
+    "wallArea": 320,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "sheets": 10
+    }
+   },
+   "source": "320/32"
+  },
+  {
+   "id": "e-noise",
+   "kind": "edge",
+   "title": "320 ft2 plus 10% is 11 sheets (float gives 11.000000000000002)",
+   "args": {
+    "units": "imperial",
+    "wallArea": 320
+   },
+   "expect": {
+    "data": {
+     "sheets": 11
+    }
+   },
+   "source": "exact: 352 / 32 = 11"
+  },
+  {
+   "id": "e-metric-sheets-imperial",
+   "kind": "edge",
+   "title": "imperial room with metric 1200 x 3000 sheets",
+   "args": {
+    "units": "imperial",
+    "wallArea": 400,
+    "sheet": "1200x3000",
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "sheets": 11
+    }
+   },
+   "source": "by hand: 37.16 m2 / 3.6 = 10.3 -> 11"
+  },
+  {
+   "id": "b-openings",
+   "kind": "breaking",
+   "title": "openings larger than the walls",
+   "args": {
+    "wallArea": 3,
+    "doors": 2
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fraction-door",
+   "kind": "breaking",
+   "title": "1.5 doors",
+   "args": {
+    "wallArea": 30,
+    "doors": 1.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-partial-room",
+   "kind": "breaking",
+   "title": "room length only",
+   "args": {
+    "roomLength": 4
+   },
+   "outcome": "refused"
+  }
+ ]
+}

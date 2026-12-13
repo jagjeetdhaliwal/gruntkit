@@ -1,0 +1,166 @@
+{
+ "tool": "stair-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked risers = rise / max riser rounded up, treads = risers - 1, and the stated checks: UK Approved Document K (2R+G 550-700 mm, 42 degree private stair) and IRC R311.7.5 (7.75 in riser, 10 in tread). The default 190 mm is not the IRC limit (196.85 mm); the description attaches \"the US IRC limit\" to 7.75 in, which is right. Open fuzz F0204 (tread 1e308 prints Infinity): b-huge-tread is its regression test (low).",
+ "cases": [
+  {
+   "id": "n-metric",
+   "kind": "normal",
+   "title": "2600 mm floor to floor, defaults (190 mm max riser, 250 mm going)",
+   "args": {
+    "totalRise": 2600
+   },
+   "expect": {
+    "data": {
+     "risers": 14,
+     "treads": 13,
+     "riserHeight": "185.71 mm",
+     "totalRun": "3250 mm",
+     "angleDegrees": 36.6
+    },
+    "contains": [
+     "2 × riser + going = 621.4 mm (within the 550 to 700 mm",
+     "at or under the 42° UK limit",
+     "under the 10 in IRC minimum"
+    ]
+   },
+   "source": "by hand: 2600/190 = 13.7 -> 14 risers of 185.71 mm; UK Approved Document K (2R+G 550-700, 42 degrees); IRC R311.7.5 (7.75 in riser, 10 in tread)"
+  },
+  {
+   "id": "n-imperial",
+   "kind": "normal",
+   "title": "108 in rise, IRC defaults",
+   "args": {
+    "units": "in",
+    "totalRise": 108
+   },
+   "expect": {
+    "data": {
+     "risers": 14,
+     "treads": 13,
+     "riserHeight": "7.71 in",
+     "totalRun": "130 in",
+     "angleDegrees": 37.6
+    },
+    "contains": [
+     "within the 7.75 in US IRC limit",
+     "meets the 10 in IRC minimum"
+    ]
+   },
+   "source": "by hand: 108/7.75 = 13.9 -> 14 risers of 7.714 in; IRC R311.7.5"
+  },
+  {
+   "id": "n-uk-steep",
+   "kind": "normal",
+   "title": "UK private stair at the 220 mm limits: 45 degrees is over 42",
+   "args": {
+    "totalRise": 2640,
+    "maxRiser": 220,
+    "tread": 220
+   },
+   "expect": {
+    "data": {
+     "risers": 12,
+     "riserHeight": "220 mm",
+     "angleDegrees": 45
+    },
+    "contains": [
+     "over the 42° UK limit",
+     "2 × riser + going = 660 mm (within"
+    ]
+   },
+   "source": "Approved Document K: max rise 220, min going 220, max pitch 42 degrees, so 220/220 breaks the pitch rule"
+  },
+  {
+   "id": "e-exact-multiple",
+   "kind": "edge",
+   "title": "2660 mm at 190 max: exactly 14 risers of 190, not 15",
+   "args": {
+    "totalRise": 2660
+   },
+   "expect": {
+    "data": {
+     "risers": 14,
+     "riserHeight": "190 mm"
+    }
+   },
+   "source": "2660/190 = 14"
+  },
+  {
+   "id": "e-exact-imperial",
+   "kind": "edge",
+   "title": "108.5 in at 7.75 max: exactly 14 risers",
+   "args": {
+    "units": "in",
+    "totalRise": 108.5
+   },
+   "expect": {
+    "data": {
+     "risers": 14,
+     "riserHeight": "7.75 in"
+    },
+    "contains": [
+     "within the 7.75 in US IRC limit"
+    ]
+   },
+   "source": "108.5/7.75 = 14"
+  },
+  {
+   "id": "e-riser-over-irc",
+   "kind": "edge",
+   "title": "a 200 mm riser is reported over the IRC limit",
+   "args": {
+    "totalRise": 400,
+    "maxRiser": 200
+   },
+   "expect": {
+    "data": {
+     "risers": 2
+    },
+    "contains": [
+     "over the 7.75 in US IRC limit"
+    ]
+   },
+   "source": "200 mm = 7.874 in > 7.75 in"
+  },
+  {
+   "id": "b-one-step",
+   "kind": "breaking",
+   "title": "a 150 mm rise is one step",
+   "args": {
+    "totalRise": 150
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-tread",
+   "kind": "breaking",
+   "title": "zero tread",
+   "args": {
+    "totalRise": 2600,
+    "tread": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative rise",
+   "args": {
+    "totalRise": -2600
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-tread",
+   "kind": "breaking",
+   "title": "a 1e308 mm tread should be refused, not print Infinity",
+   "args": {
+    "totalRise": 2600,
+    "tread": 1e+308
+   },
+   "outcome": "refused"
+  }
+ ]
+}

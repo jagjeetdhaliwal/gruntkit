@@ -1,0 +1,152 @@
+{
+ "tool": "led-resistor",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked R = (Vs - n Vf) / I and the next E12/E24 value (IEC 60063). Open fuzz F0191 (supply 1e308 prints \"Infinity GΩ\", low); b-huge-supply is its regression test.",
+ "cases": [
+  {
+   "id": "n-red-5v",
+   "kind": "normal",
+   "title": "5 V, red LED 2 V, 20 mA: 150 ohms",
+   "args": {
+    "supply": 5
+   },
+   "expect": {
+    "data": {
+     "resistance": "150 Ω",
+     "standardE12": "150 Ω (current 20 mA)",
+     "standardE24": "150 Ω (current 20 mA)",
+     "resistorPower": "60 mW at E12; use a 1/8 W resistor or larger"
+    }
+   },
+   "source": "R = (5 - 2) / 0.020 = 150 (IEC 60063 E12 contains 150); P = 3 x 0.02 = 60 mW, doubled 0.12 W -> 1/8 W"
+  },
+  {
+   "id": "n-string",
+   "kind": "normal",
+   "title": "12 V, three 3.2 V LEDs in series, 20 mA",
+   "args": {
+    "supply": 12,
+    "forwardVoltage": 3.2,
+    "ledCount": 3
+   },
+   "expect": {
+    "data": {
+     "resistance": "120 Ω",
+     "standardE12": "120 Ω (current 20 mA)"
+    }
+   },
+   "source": "R = (12 - 9.6) / 0.02 = 120"
+  },
+  {
+   "id": "n-9v",
+   "kind": "normal",
+   "title": "9 V, 2.1 V, 15 mA: 460 ohms -> 470",
+   "args": {
+    "supply": 9,
+    "forwardVoltage": 2.1,
+    "current": 15
+   },
+   "expect": {
+    "data": {
+     "resistance": "460 Ω",
+     "standardE12": "470 Ω (current 14.6808510638 mA)",
+     "standardE24": "470 Ω (current 14.6808510638 mA)"
+    }
+   },
+   "source": "IEC 60063: next E12 and E24 above 460 is 470"
+  },
+  {
+   "id": "n-blue",
+   "kind": "normal",
+   "title": "5 V, 3.3 V, 10 mA: 170 ohms -> 180",
+   "args": {
+    "supply": 5,
+    "forwardVoltage": 3.3,
+    "current": 10
+   },
+   "expect": {
+    "data": {
+     "resistance": "170 Ω",
+     "standardE12": "180 Ω (current 9.44444444444 mA)",
+     "standardE24": "180 Ω (current 9.44444444444 mA)"
+    }
+   },
+   "source": "IEC 60063"
+  },
+  {
+   "id": "e-e24-boundary",
+   "kind": "edge",
+   "title": "3.3 V, 2 V, 10 mA: exactly 130 ohms, an E24 value (float gives 129.99999999999997)",
+   "args": {
+    "supply": 3.3,
+    "current": 10
+   },
+   "expect": {
+    "data": {
+     "resistance": "130 Ω",
+     "standardE24": "130 Ω (current 10 mA)",
+     "standardE12": "150 Ω (current 8.66666666667 mA)"
+    }
+   },
+   "source": "IEC 60063 E24 contains 130; E12 next above is 150"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "230 V, 2 V, 1 mA: 228 k -> 270 k E12, 240 k E24",
+   "args": {
+    "supply": 230,
+    "current": 1
+   },
+   "expect": {
+    "data": {
+     "resistance": "228 kΩ"
+    },
+    "contains": [
+     "standardE12: 270 kΩ",
+     "standardE24: 240 kΩ"
+    ]
+   },
+   "source": "IEC 60063"
+  },
+  {
+   "id": "e-no-headroom",
+   "kind": "edge",
+   "title": "supply equal to the forward voltage",
+   "args": {
+    "supply": 2
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-leds",
+   "kind": "breaking",
+   "title": "no LEDs",
+   "args": {
+    "supply": 5,
+    "ledCount": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-current",
+   "kind": "breaking",
+   "title": "negative current",
+   "args": {
+    "supply": 5,
+    "current": -20
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-supply",
+   "kind": "breaking",
+   "title": "a 1e308 V supply should be refused, not print Infinity",
+   "args": {
+    "supply": 1e+308
+   },
+   "outcome": "refused"
+  }
+ ]
+}

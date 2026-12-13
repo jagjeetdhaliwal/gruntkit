@@ -1,0 +1,156 @@
+{
+ "tool": "power-converter",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked P = V I PF (single), sqrt(3) V I PF (three, line to line), P = V I (DC), and the NEC 125% continuous-load figure.",
+ "cases": [
+  {
+   "id": "n-single",
+   "kind": "normal",
+   "title": "230 V x 10 A single phase, PF 1",
+   "args": {
+    "volts": 230,
+    "amps": 10
+   },
+   "expect": {
+    "data": {
+     "watts": 2300,
+     "kva": 2.3,
+     "amps": 10,
+     "volts": 230,
+     "continuousLoadAmps": 12.5
+    }
+   },
+   "source": "P = V I PF; NEC 125% continuous load"
+  },
+  {
+   "id": "n-three",
+   "kind": "normal",
+   "title": "20 kW three-phase 400 V motor at PF 0.85",
+   "args": {
+    "watts": 20000,
+    "volts": 400,
+    "phase": "three",
+    "powerFactor": 0.85
+   },
+   "expect": {
+    "data": {
+     "watts": 20000,
+     "kva": 23.5294,
+     "amps": 33.962
+    }
+   },
+   "source": "I = P / (sqrt(3) V PF) = 33.96 A"
+  },
+  {
+   "id": "n-dc",
+   "kind": "normal",
+   "title": "60 W at 12 V DC",
+   "args": {
+    "watts": 60,
+    "volts": 12,
+    "phase": "dc"
+   },
+   "expect": {
+    "data": {
+     "amps": 5,
+     "formula": "P = V × I"
+    }
+   },
+   "source": "P = V I"
+  },
+  {
+   "id": "n-kva",
+   "kind": "normal",
+   "title": "5 kVA at 240 V single phase, PF 0.8",
+   "args": {
+    "kva": 5,
+    "volts": 240,
+    "powerFactor": 0.8
+   },
+   "expect": {
+    "data": {
+     "watts": 4000,
+     "amps": 20.833
+    }
+   },
+   "source": "W = kVA x PF; I = VA / V"
+  },
+  {
+   "id": "e-dc-ignores-pf",
+   "kind": "edge",
+   "title": "DC ignores a power factor of 0.5",
+   "args": {
+    "watts": 60,
+    "volts": 12,
+    "phase": "dc",
+    "powerFactor": 0.5
+   },
+   "expect": {
+    "data": {
+     "amps": 5,
+     "powerFactor": 1
+    }
+   },
+   "source": "DC has no power factor"
+  },
+  {
+   "id": "e-watts-amps",
+   "kind": "edge",
+   "title": "volts from watts and amps, three phase",
+   "args": {
+    "watts": 10000,
+    "amps": 20,
+    "phase": "three"
+   },
+   "expect": {
+    "data": {
+     "volts": 288.68
+    }
+   },
+   "source": "V = P / (sqrt(3) I)"
+  },
+  {
+   "id": "e-watts-kva",
+   "kind": "edge",
+   "title": "watts and kVA together fix only the power factor",
+   "args": {
+    "watts": 1000,
+    "kva": 2
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-pf-over-1",
+   "kind": "breaking",
+   "title": "power factor 1.2",
+   "args": {
+    "watts": 1000,
+    "volts": 230,
+    "powerFactor": 1.2
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-three-given",
+   "kind": "breaking",
+   "title": "three values given",
+   "args": {
+    "watts": 1000,
+    "volts": 230,
+    "amps": 5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative volts",
+   "args": {
+    "watts": 1000,
+    "volts": -230
+   },
+   "outcome": "refused"
+  }
+ ]
+}

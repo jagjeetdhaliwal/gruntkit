@@ -1,0 +1,154 @@
+{
+ "tool": "engine-displacement",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked pi/4 x bore^2 x stroke x cylinders and 16.387064 cm3 per in3. Open fuzz F0214/F0215 (bore or stroke 1e308 print \"Infinity cc\"): b-huge-bore is the regression test (low). The 1 mm engine shows \"0 cc\", which is right at one decimal but could use more digits.",
+ "cases": [
+  {
+   "id": "n-square-2l",
+   "kind": "normal",
+   "title": "86 x 86 mm four (a classic 2.0 L square engine)",
+   "args": {
+    "bore": 86,
+    "stroke": 86
+   },
+   "expect": {
+    "data": {
+     "displacement": "1998.2 cc",
+     "litres": "2 L",
+     "cubicInches": "121.9 cu in",
+     "boreStrokeRatio": "1 (square)"
+    }
+   },
+   "source": "pi/4 x 8.6^2 x 8.6 x 4 = 1998.3 cc; 1 in3 = 16.387064 cm3 exactly"
+  },
+  {
+   "id": "n-chevy-350",
+   "kind": "normal",
+   "title": "Chevrolet 350: 4.00 x 3.48 in V8",
+   "args": {
+    "bore": 4,
+    "stroke": 3.48,
+    "cylinders": 8,
+    "unit": "in"
+   },
+   "expect": {
+    "data": {
+     "cubicInches": "349.8 cu in",
+     "displacement": "5733 cc",
+     "boreStrokeRatio": "1.149 (oversquare)"
+    }
+   },
+   "source": "published: small-block 350 = 4.00 in bore x 3.48 in stroke = 349.85 in3"
+  },
+  {
+   "id": "n-single",
+   "kind": "normal",
+   "title": "50 x 50.6 mm single (a 99 cc engine)",
+   "args": {
+    "bore": 50,
+    "stroke": 50.6,
+    "cylinders": 1
+   },
+   "expect": {
+    "data": {
+     "displacement": "99.4 cc",
+     "boreStrokeRatio": "0.988 (undersquare)"
+    }
+   },
+   "source": "by hand: 99.4 cc"
+  },
+  {
+   "id": "e-32-cyl",
+   "kind": "edge",
+   "title": "32 cylinders, the most allowed",
+   "args": {
+    "bore": 100,
+    "stroke": 100,
+    "cylinders": 32
+   },
+   "expect": {
+    "data": {
+     "perCylinder": "785.4 cc"
+    }
+   },
+   "source": "pi/4 x 10^2 x 10"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "a 1 mm model engine",
+   "args": {
+    "bore": 1,
+    "stroke": 1,
+    "cylinders": 1
+   },
+   "expect": {
+    "data": {
+     "displacement": "0 cc"
+    }
+   },
+   "source": "0.000785 cc rounds to 0.0"
+  },
+  {
+   "id": "b-33-cyl",
+   "kind": "breaking",
+   "title": "33 cylinders",
+   "args": {
+    "bore": 80,
+    "stroke": 80,
+    "cylinders": 33
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fraction-cyl",
+   "kind": "breaking",
+   "title": "4.5 cylinders",
+   "args": {
+    "bore": 80,
+    "stroke": 80,
+    "cylinders": 4.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-bore",
+   "kind": "breaking",
+   "title": "zero bore",
+   "args": {
+    "bore": 0,
+    "stroke": 80
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-bore",
+   "kind": "breaking",
+   "title": "a 1e200 mm bore should be refused, not print Infinity",
+   "args": {
+    "bore": 1e+200,
+    "stroke": 80
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-inch-square",
+   "kind": "edge",
+   "title": "3 x 3 in twin",
+   "args": {
+    "bore": 3,
+    "stroke": 3,
+    "cylinders": 2,
+    "unit": "in"
+   },
+   "expect": {
+    "data": {
+     "cubicInches": "42.4 cu in",
+     "boreStrokeRatio": "1 (square)"
+    }
+   },
+   "source": "pi/4 x 9 x 3 x 2 = 42.4 in3"
+  }
+ ]
+}

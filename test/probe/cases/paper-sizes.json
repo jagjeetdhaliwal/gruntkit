@@ -1,0 +1,191 @@
+{
+ "tool": "paper-sizes",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked A, B (ISO 216), C (ISO 269), JIS B (JIS P 0138) series from A0/B0/C0 by halving and flooring, North American sizes in inches, points at 72 per inch and pixels at the dpi.",
+ "cases": [
+  {
+   "id": "n-a4",
+   "kind": "normal",
+   "title": "A4 at 300 dpi",
+   "args": {},
+   "expect": {
+    "data": {
+     "size": "A4",
+     "millimetres": "210 × 297",
+     "inches": "8.27 × 11.69",
+     "points": "595.28 × 841.89",
+     "pixels": "2480 × 3508 at 300 dpi"
+    }
+   },
+   "source": "ISO 216: A4 = 210 x 297 mm; 1 pt = 1/72 in"
+  },
+  {
+   "id": "n-letter",
+   "kind": "normal",
+   "title": "Letter at 96 dpi",
+   "args": {
+    "size": "Letter",
+    "dpi": 96
+   },
+   "expect": {
+    "data": {
+     "millimetres": "215.9 × 279.4",
+     "pixels": "816 × 1056 at 96 dpi",
+     "points": "612 × 792"
+    }
+   },
+   "source": "ANSI: 8.5 x 11 in"
+  },
+  {
+   "id": "n-b5",
+   "kind": "normal",
+   "title": "ISO B5",
+   "args": {
+    "size": "B5"
+   },
+   "expect": {
+    "data": {
+     "millimetres": "176 × 250"
+    }
+   },
+   "source": "ISO 216 B5"
+  },
+  {
+   "id": "n-c5",
+   "kind": "normal",
+   "title": "C5 envelope",
+   "args": {
+    "size": "C5"
+   },
+   "expect": {
+    "data": {
+     "millimetres": "162 × 229"
+    }
+   },
+   "source": "ISO 269 C5"
+  },
+  {
+   "id": "n-jis-b5",
+   "kind": "normal",
+   "title": "JIS B5",
+   "args": {
+    "size": "JIS-B5"
+   },
+   "expect": {
+    "data": {
+     "millimetres": "182 × 257"
+    }
+   },
+   "source": "JIS P 0138 B5"
+  },
+  {
+   "id": "e-a10",
+   "kind": "edge",
+   "title": "A10",
+   "args": {
+    "size": "A10"
+   },
+   "expect": {
+    "data": {
+     "millimetres": "26 × 37"
+    }
+   },
+   "source": "ISO 216 A10"
+  },
+  {
+   "id": "e-b10-c10",
+   "kind": "edge",
+   "title": "C10",
+   "args": {
+    "size": "c10"
+   },
+   "expect": {
+    "data": {
+     "millimetres": "28 × 40"
+    }
+   },
+   "source": "ISO 269 C10"
+  },
+  {
+   "id": "e-a0-landscape",
+   "kind": "edge",
+   "title": "A0 landscape",
+   "args": {
+    "size": "A0",
+    "orientation": "landscape"
+   },
+   "expect": {
+    "data": {
+     "millimetres": "1189 × 841"
+    }
+   },
+   "source": "ISO 216 A0"
+  },
+  {
+   "id": "e-jis-alias",
+   "kind": "edge",
+   "title": "\"jis b4\" with a space",
+   "args": {
+    "size": "jis b4"
+   },
+   "expect": {
+    "data": {
+     "size": "JIS-B4",
+     "millimetres": "257 × 364"
+    }
+   },
+   "source": "JIS P 0138 B4"
+  },
+  {
+   "id": "e-ledger",
+   "kind": "edge",
+   "title": "Ledger landscape",
+   "args": {
+    "size": "Ledger",
+    "orientation": "landscape"
+   },
+   "expect": {
+    "data": {
+     "inches": "17 × 11"
+    }
+   },
+   "source": "ANSI ledger 17 x 11 in"
+  },
+  {
+   "id": "e-all",
+   "kind": "edge",
+   "title": "the whole table",
+   "args": {
+    "size": "all",
+    "dpi": 72
+   },
+   "expect": {
+    "contains": [
+     "A4: 210 × 297 mm",
+     "JIS-B10: 32 × 45 mm",
+     "DL: 110 × 220 mm"
+    ]
+   },
+   "source": "ISO 216, JIS, DL envelope"
+  },
+  {
+   "id": "b-a11",
+   "kind": "breaking",
+   "title": "A11",
+   "args": {
+    "size": "A11"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-dpi-zero",
+   "kind": "breaking",
+   "title": "dpi 0",
+   "args": {
+    "dpi": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

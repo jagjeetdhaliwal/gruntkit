@@ -1,0 +1,176 @@
+{
+ "tool": "gear-ratio",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked road speed = rpm / (gear x final drive) x tyre circumference, and the rpm at 100 km/h. Gear ratios are read with JavaScript Number(), so \"0x3\" is taken as 3 and \"1e1\" as 10 (e-hex-ratio, low). Open fuzz F0209-F0211 (1e308 inputs print Infinity, low); b-huge-rpm is the regression test.",
+ "cases": [
+  {
+   "id": "n-five-speed",
+   "kind": "normal",
+   "title": "five-speed, 3.94 final drive, 205/55R16, 3000 rpm",
+   "args": {
+    "gears": "3.36, 2.09, 1.47, 1.10, 0.87",
+    "finalDrive": 3.94,
+    "tyre": "205/55R16"
+   },
+   "expect": {
+    "data": {
+     "tyreDiameterMm": 631.9
+    },
+    "contains": [
+     "gear 1",
+     "gear 2",
+     "gear 3",
+     "gear 4",
+     "gear 5",
+     "104.2 km/h",
+     "27 km/h"
+    ]
+   },
+   "source": "speed = rpm / (gear x final) x pi x D; D = 16 x 25.4 + 2 x 205 x 0.55 = 631.9 mm"
+  },
+  {
+   "id": "n-diameter",
+   "kind": "normal",
+   "title": "tyre as a diameter in mm",
+   "args": {
+    "gears": "1",
+    "finalDrive": 4.1,
+    "tyre": "632",
+    "rpm": 2500
+   },
+   "expect": {
+    "data": {
+     "tyreDiameterMm": 632,
+     "gears": [
+      {
+       "gear": 1,
+       "ratio": 1,
+       "overall": 4.1,
+       "kmh": 72.6,
+       "mph": 45.1,
+       "rpmAt100kmh": 3442
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-top-speed",
+   "kind": "normal",
+   "title": "0.8 top gear, 3.5 final, 225/40R18 at 6000 rpm",
+   "args": {
+    "gears": "0.8",
+    "finalDrive": 3.5,
+    "tyre": "225/40R18",
+    "rpm": 6000
+   },
+   "expect": {
+    "contains": [
+     "257.4 km/h"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-semicolons",
+   "kind": "edge",
+   "title": "ratios separated by semicolons and spaces",
+   "args": {
+    "gears": "3.5; 2.1 1.4",
+    "finalDrive": 4,
+    "tyre": "632"
+   },
+   "expect": {
+    "contains": [
+     "gear 3"
+    ]
+   },
+   "source": "format"
+  },
+  {
+   "id": "e-hex-ratio",
+   "kind": "edge",
+   "title": "a ratio written \"0x3\" should not be read as 3",
+   "args": {
+    "gears": "0x3",
+    "finalDrive": 4,
+    "tyre": "632"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-letters",
+   "kind": "breaking",
+   "title": "gears \"abc\"",
+   "args": {
+    "gears": "abc",
+    "finalDrive": 4,
+    "tyre": "632"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-thirteen",
+   "kind": "breaking",
+   "title": "13 ratios",
+   "args": {
+    "gears": "1,1,1,1,1,1,1,1,1,1,1,1,1",
+    "finalDrive": 4,
+    "tyre": "632"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-final",
+   "kind": "breaking",
+   "title": "final drive 0",
+   "args": {
+    "gears": "1",
+    "finalDrive": 0,
+    "tyre": "632"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-tyre",
+   "kind": "breaking",
+   "title": "tyre \"big\"",
+   "args": {
+    "gears": "1",
+    "finalDrive": 4,
+    "tyre": "big"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-rpm",
+   "kind": "breaking",
+   "title": "rpm 1e308 should be refused, not print Infinity km/h",
+   "args": {
+    "gears": "1",
+    "finalDrive": 4,
+    "tyre": "632",
+    "rpm": 1e+308
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-p-tyre",
+   "kind": "edge",
+   "title": "P-metric tyre with a load index",
+   "args": {
+    "gears": "1",
+    "finalDrive": 4,
+    "tyre": "P205/55 R16 91V"
+   },
+   "expect": {
+    "data": {
+     "tyreDiameterMm": 631.9
+    }
+   },
+   "source": "16 x 25.4 + 2 x 112.75"
+  }
+ ]
+}

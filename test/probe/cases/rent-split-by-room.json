@@ -1,0 +1,169 @@
+{
+ "tool": "rent-split-by-room",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked the weights (shared part per head, the rest by area) and that cents add up exactly (largest remainder). Open fuzz F0205: a rent of 1e308 prints \"Infinity\" instead of a refusal (low).",
+ "cases": [
+  {
+   "id": "n-two-rooms",
+   "kind": "normal",
+   "title": "3,000 rent, rooms 10 and 20, 50% shared",
+   "args": {
+    "rent": 3000,
+    "rooms": "A 10\nB 20"
+   },
+   "expect": {
+    "contains": [
+     "A: 1250.00",
+     "B: 1750.00",
+     "total: 3000.00"
+    ]
+   },
+   "source": "by hand: A = 0.5 x 1/2 + 0.5 x 10/30 = 41.667%"
+  },
+  {
+   "id": "n-cents",
+   "kind": "normal",
+   "title": "equal rooms, 100.00 among three: the odd cent goes to one person and it adds up",
+   "args": {
+    "rent": 100,
+    "rooms": "A 10\nB 10\nC 10",
+    "sharedPercent": 0
+   },
+   "expect": {
+    "contains": [
+     "A: 33.34",
+     "B: 33.33",
+     "C: 33.33",
+     "total: 100.00"
+    ]
+   },
+   "source": "largest remainder: 10000 cents / 3"
+  },
+  {
+   "id": "n-shared-room",
+   "kind": "normal",
+   "title": "a room for two: shared part per person",
+   "args": {
+    "rent": 1000,
+    "rooms": "Sam 14\nAlex 12 x2"
+   },
+   "expect": {
+    "contains": [
+     "Sam: 435.90",
+     "Alex: 564.10",
+     "shared by 2"
+    ]
+   },
+   "source": "by hand: Sam 0.5/3 + 0.5 x 14/26 = 43.59%"
+  },
+  {
+   "id": "n-all-by-area",
+   "kind": "normal",
+   "title": "sharedPercent 0: by area only",
+   "args": {
+    "rent": 1200,
+    "rooms": "A 12\nB 24\nC 24",
+    "sharedPercent": 0
+   },
+   "expect": {
+    "contains": [
+     "A: 240.00",
+     "B: 480.00",
+     "C: 480.00"
+    ]
+   },
+   "source": "by hand: 12/60, 24/60"
+  },
+  {
+   "id": "e-units-and-commas",
+   "kind": "edge",
+   "title": "areas written with units and commas",
+   "args": {
+    "rent": 2000,
+    "rooms": "Sam, 14 m²\nJo: 14 sqft"
+   },
+   "expect": {
+    "contains": [
+     "Sam: 1000.00",
+     "Jo: 1000.00"
+    ]
+   },
+   "source": "equal areas"
+  },
+  {
+   "id": "e-all-shared",
+   "kind": "edge",
+   "title": "sharedPercent 100: equal split per person whatever the rooms",
+   "args": {
+    "rent": 900,
+    "rooms": "A 5\nB 50\nC 500",
+    "sharedPercent": 100
+   },
+   "expect": {
+    "contains": [
+     "A: 300.00",
+     "B: 300.00",
+     "C: 300.00"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF line endings",
+   "args": {
+    "rent": 100,
+    "rooms": "A 10\r\nB 10\r\n"
+   },
+   "expect": {
+    "contains": [
+     "A: 50.00",
+     "B: 50.00"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-one-room",
+   "kind": "breaking",
+   "title": "only one room",
+   "args": {
+    "rent": 1000,
+    "rooms": "A 10"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-area",
+   "kind": "breaking",
+   "title": "room of zero area",
+   "args": {
+    "rent": 1000,
+    "rooms": "A 0\nB 10"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "a line with no area",
+   "args": {
+    "rent": 1000,
+    "rooms": "A ten\nB 10"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-eleven-people",
+   "kind": "breaking",
+   "title": "11 people in one room",
+   "args": {
+    "rent": 1000,
+    "rooms": "A 10 x11\nB 10"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

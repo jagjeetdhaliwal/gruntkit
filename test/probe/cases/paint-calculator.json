@@ -1,0 +1,196 @@
+{
+ "tool": "paint-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked: four-wall area 2(L+W)H, openings 1.9 m2 / 20 ft2 per door and 1.5 m2 / 15 ft2 per window as described, tins rounded up with a 1e-9 guard (exact multiples stay exact). Open: number parameters given as strings go through JavaScript Number(), so \"0x10\" reads as 16 (registry-wide coercion in src/registry.ts, not this engine).",
+ "cases": [
+  {
+   "id": "n-room-metric",
+   "kind": "normal",
+   "title": "4 x 3 m room, 2.5 m walls, defaults",
+   "args": {
+    "roomLength": 4,
+    "roomWidth": 3,
+    "wallHeight": 2.5
+   },
+   "expect": {
+    "data": {
+     "paint": 6.32,
+     "unit": "litres",
+     "tins": 3,
+     "paintableArea": 31.6,
+     "perCoat": 3.16
+    }
+   },
+   "source": "by hand: 2(L+W)H - 1.9 - 1.5 = 31.6 m2; x2 coats / 10 m2 per L = 6.32 L; 6.32/2.5 -> 3 tins"
+  },
+  {
+   "id": "n-room-imperial",
+   "kind": "normal",
+   "title": "12 x 10 ft room, 8 ft walls, US gallons",
+   "args": {
+    "units": "imperial",
+    "roomLength": 12,
+    "roomWidth": 10,
+    "wallHeight": 8
+   },
+   "expect": {
+    "data": {
+     "paint": 1.81,
+     "unit": "gallons",
+     "tins": 2,
+     "paintableArea": 317.0,
+     "perCoat": 0.91
+    }
+   },
+   "source": "by hand: 352 - 35 = 317 ft2; 634/350 = 1.811 gal -> 2 one-gallon cans"
+  },
+  {
+   "id": "n-ceiling",
+   "kind": "normal",
+   "title": "5 x 4 m room with the ceiling",
+   "args": {
+    "roomLength": 5,
+    "roomWidth": 4,
+    "wallHeight": 2.4,
+    "includeCeiling": true
+   },
+   "expect": {
+    "data": {
+     "paintableArea": 59.8,
+     "paint": 11.96,
+     "tins": 5
+    }
+   },
+   "source": "by hand: 43.2 walls + 20 ceiling - 3.4 = 59.8 m2; 11.96 L; 4.784 tins -> 5"
+  },
+  {
+   "id": "n-wall-area",
+   "kind": "normal",
+   "title": "50 m2 wall, one coat at 12 m2/L, 1 L tins, no openings",
+   "args": {
+    "wallArea": 50,
+    "doors": 0,
+    "windows": 0,
+    "coats": 1,
+    "coverage": 12,
+    "tinSize": 1
+   },
+   "expect": {
+    "data": {
+     "paint": 4.17,
+     "tins": 5,
+     "paintableArea": 50
+    }
+   },
+   "source": "by hand: 50/12 = 4.1667 L -> 5 tins"
+  },
+  {
+   "id": "e-exact-tins",
+   "kind": "edge",
+   "title": "exactly two tins of paint: must not round up to three",
+   "args": {
+    "wallArea": 25,
+    "doors": 0,
+    "windows": 0
+   },
+   "expect": {
+    "data": {
+     "paint": 5,
+     "tins": 2
+    }
+   },
+   "source": "by hand: 25 x 2 / 10 = 5 L = 2 x 2.5 L"
+  },
+  {
+   "id": "e-float-noise",
+   "kind": "edge",
+   "title": "65.4 m2 less a door and window, 4 coats at 8 m2/L, 1 L tins: exactly 31 tins (float gives 31.000000000000004)",
+   "args": {
+    "wallArea": 65.4,
+    "coats": 4,
+    "coverage": 8,
+    "tinSize": 1
+   },
+   "expect": {
+    "data": {
+     "tins": 31,
+     "paint": 31
+    }
+   },
+   "source": "exact decimal arithmetic: (65.4 - 3.4) x 4 / 8 = 31"
+  },
+  {
+   "id": "e-ten-coats",
+   "kind": "edge",
+   "title": "the most coats allowed",
+   "args": {
+    "wallArea": 10,
+    "doors": 0,
+    "windows": 0,
+    "coats": 10,
+    "tinSize": 10
+   },
+   "expect": {
+    "data": {
+     "paint": 10,
+     "tins": 1
+    }
+   },
+   "source": "by hand: 10 x 10 / 10 = 10 L, one 10 L tin"
+  },
+  {
+   "id": "b-openings-cover-all",
+   "kind": "breaking",
+   "title": "more doors than wall",
+   "args": {
+    "wallArea": 10,
+    "doors": 10
+   },
+   "expect": {
+    "error": "doors and windows cover all"
+   }
+  },
+  {
+   "id": "b-both-inputs",
+   "kind": "breaking",
+   "title": "wall area and room sizes together",
+   "args": {
+    "wallArea": 30,
+    "roomLength": 4,
+    "roomWidth": 3,
+    "wallHeight": 2.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-coverage-zero",
+   "kind": "breaking",
+   "title": "zero coverage would divide by zero",
+   "args": {
+    "wallArea": 30,
+    "coverage": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fraction-coats",
+   "kind": "breaking",
+   "title": "1.5 coats",
+   "args": {
+    "wallArea": 30,
+    "coats": 1.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-hex-number",
+   "kind": "breaking",
+   "title": "a hexadecimal string \"0x10\" for the wall area should not be read as 16",
+   "args": {
+    "wallArea": "0x10"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

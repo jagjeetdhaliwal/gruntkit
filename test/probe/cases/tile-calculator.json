@@ -1,0 +1,201 @@
+{
+ "tool": "tile-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked: each tile covers (L + joint) x (W + joint); waste applied before rounding up; grout from the published (A+B)/(A x B) x joint width x depth x 1.6 kg/L formula. Bug (low): the round-up guard is an absolute 1e-9, so at very large counts float noise (110000000.00000001) adds a tile (e-large-exact); the same up(x - 1e-9) pattern is used across the building calculators.",
+ "cases": [
+  {
+   "id": "n-metric",
+   "kind": "normal",
+   "title": "3 x 4 m floor, 30 x 30 cm tiles, 3 mm joints, 10% waste",
+   "args": {
+    "areaLength": 3,
+    "areaWidth": 4,
+    "tileLength": 30,
+    "tileWidth": 30
+   },
+   "expect": {
+    "data": {
+     "tiles": 144,
+     "tilesWithoutWaste": 131,
+     "areaM2": 12,
+     "groutKg": 3.07
+    }
+   },
+   "source": "by hand: 12 / (0.303 x 0.303) = 130.7 -> 131; x1.1 = 143.8 -> 144; grout (A+B)/(AB) x joint x depth x 1.6 (published grout formula, e.g. Mapei/Weber)"
+  },
+  {
+   "id": "n-imperial",
+   "kind": "normal",
+   "title": "10 x 12 ft floor, 12 x 12 in tiles",
+   "args": {
+    "units": "imperial",
+    "areaLength": 10,
+    "areaWidth": 12,
+    "tileLength": 12,
+    "tileWidth": 12
+   },
+   "expect": {
+    "data": {
+     "tiles": 130,
+     "tilesWithoutWaste": 118,
+     "areaFt2": 120
+    }
+   },
+   "source": "by hand: 11.148 m2 / (0.3078 m)^2 = 117.7 -> 118; x1.1 -> 130"
+  },
+  {
+   "id": "n-boxes",
+   "kind": "normal",
+   "title": "2 x 2 m wall, 20 x 20 cm tiles, no joint, no waste, 25 a box: exactly 100 tiles, 4 boxes",
+   "args": {
+    "areaLength": 2,
+    "areaWidth": 2,
+    "tileLength": 20,
+    "tileWidth": 20,
+    "jointMm": 0,
+    "wastePercent": 0,
+    "tilesPerBox": 25
+   },
+   "expect": {
+    "data": {
+     "tiles": 100,
+     "tilesWithoutWaste": 100,
+     "boxes": 4,
+     "groutKg": 0
+    }
+   },
+   "source": "by hand: 4 / 0.04 = 100 exactly"
+  },
+  {
+   "id": "e-waste-noise",
+   "kind": "edge",
+   "title": "100 tiles plus 10%: 110, not 111 (100 x 1.1 is 110.00000000000001 in floating point)",
+   "args": {
+    "areaLength": 2,
+    "areaWidth": 2,
+    "tileLength": 20,
+    "tileWidth": 20,
+    "jointMm": 0,
+    "wastePercent": 10
+   },
+   "expect": {
+    "data": {
+     "tiles": 110
+    }
+   },
+   "source": "exact: 100 x 1.10 = 110"
+  },
+  {
+   "id": "e-waste-15",
+   "kind": "edge",
+   "title": "100 tiles plus 15% (114.99999999999999 in floating point): 115",
+   "args": {
+    "areaLength": 2,
+    "areaWidth": 2,
+    "tileLength": 20,
+    "tileWidth": 20,
+    "jointMm": 0,
+    "wastePercent": 15
+   },
+   "expect": {
+    "data": {
+     "tiles": 115
+    }
+   },
+   "source": "exact: 100 x 1.15 = 115"
+  },
+  {
+   "id": "e-large-exact",
+   "kind": "edge",
+   "title": "2 km x 2 km of 20 cm tiles plus 10%: exactly 110,000,000 (float gives 110000000.00000001, past the 1e-9 guard)",
+   "args": {
+    "areaLength": 2000,
+    "areaWidth": 2000,
+    "tileLength": 20,
+    "tileWidth": 20,
+    "jointMm": 0,
+    "wastePercent": 10
+   },
+   "expect": {
+    "data": {
+     "tilesWithoutWaste": 100000000,
+     "tiles": 110000000
+    }
+   },
+   "source": "exact: 4,000,000 m2 / 0.04 m2 = 100,000,000; x 1.10 = 110,000,000"
+  },
+  {
+   "id": "e-rect-tile",
+   "kind": "edge",
+   "title": "rectangular 60 x 30 cm tiles with 2 mm joints on 5 x 3.2 m",
+   "args": {
+    "areaLength": 5,
+    "areaWidth": 3.2,
+    "tileLength": 60,
+    "tileWidth": 30,
+    "jointMm": 2,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "tiles": 89
+    }
+   },
+   "source": "by hand: 16 / (0.602 x 0.302) = 88.007 -> 89"
+  },
+  {
+   "id": "e-waste-over-100",
+   "kind": "edge",
+   "title": "waste above 100 percent",
+   "args": {
+    "areaLength": 2,
+    "areaWidth": 2,
+    "tileLength": 20,
+    "tileWidth": 20,
+    "wastePercent": 150
+   },
+   "expect": {
+    "error": "wastePercent"
+   }
+  },
+  {
+   "id": "b-zero-tile",
+   "kind": "breaking",
+   "title": "a tile of zero length",
+   "args": {
+    "areaLength": 2,
+    "areaWidth": 2,
+    "tileLength": 0,
+    "tileWidth": 20
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-joint",
+   "kind": "breaking",
+   "title": "negative joint",
+   "args": {
+    "areaLength": 2,
+    "areaWidth": 2,
+    "tileLength": 20,
+    "tileWidth": 20,
+    "jointMm": -3
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fraction-box",
+   "kind": "breaking",
+   "title": "2.5 tiles a box",
+   "args": {
+    "areaLength": 2,
+    "areaWidth": 2,
+    "tileLength": 20,
+    "tileWidth": 20,
+    "tilesPerBox": 2.5
+   },
+   "outcome": "refused"
+  }
+ ]
+}

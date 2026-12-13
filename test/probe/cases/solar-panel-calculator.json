@@ -1,0 +1,155 @@
+{
+ "tool": "solar-panel-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked production = kW x sun hours x 365 x (1 - losses) (the PVWatts-style simplification the note states), panels rounded up, savings capped at use.",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "900 kWh a month, 4 sun hours, 400 W panels, 14% losses",
+   "args": {
+    "monthlyKwh": 900
+   },
+   "expect": {
+    "data": {
+     "panels": 22,
+     "systemSizeKw": 8.8,
+     "annualProductionKwh": 11049.0,
+     "annualUseKwh": 10800,
+     "coversPercent": 102.3
+    }
+   },
+   "source": "by hand: 10,800 / (4 x 365 x 0.86) = 8.60 kW / 0.4 = 21.5 -> 22 panels (PVWatts-style yield)"
+  },
+  {
+   "id": "n-payback",
+   "kind": "normal",
+   "title": "payback with 30% incentive",
+   "args": {
+    "monthlyKwh": 500,
+    "sunHours": 5,
+    "panelWatts": 350,
+    "lossesPercent": 10,
+    "costPerWatt": 2.5,
+    "electricityPrice": 0.2,
+    "incentivePercent": 30
+   },
+   "expect": {
+    "data": {
+     "panels": 11,
+     "annualSavings": 1200.0,
+     "netCost": 6737.5,
+     "paybackYears": 5.6
+    }
+   },
+   "source": "by hand: 11 panels = 3.85 kW; savings capped at use 6000 x 0.2 = 1200; 6737.5/1200 = 5.6 years"
+  },
+  {
+   "id": "n-half-offset",
+   "kind": "normal",
+   "title": "cover half the use",
+   "args": {
+    "monthlyKwh": 730,
+    "sunHours": 6,
+    "lossesPercent": 0,
+    "offsetPercent": 50
+   },
+   "expect": {
+    "data": {
+     "panels": 5,
+     "systemSizeKw": 2
+    }
+   },
+   "source": "by hand: 8,760 x 0.5 / 2,190 = 2 kW = 5 x 400 W"
+  },
+  {
+   "id": "e-exact-panels",
+   "kind": "edge",
+   "title": "needs exactly 4 kW: 10 panels, not 11",
+   "args": {
+    "monthlyKwh": 730,
+    "sunHours": 6,
+    "lossesPercent": 0
+   },
+   "expect": {
+    "data": {
+     "panels": 10,
+     "systemSizeKw": 4,
+     "coversPercent": 100
+    }
+   },
+   "source": "by hand: 8,760 / (6 x 365) = 4 kW"
+  },
+  {
+   "id": "e-offset-200",
+   "kind": "edge",
+   "title": "offset 200% (the maximum)",
+   "args": {
+    "monthlyKwh": 730,
+    "sunHours": 6,
+    "lossesPercent": 0,
+    "offsetPercent": 200
+   },
+   "expect": {
+    "data": {
+     "panels": 20
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-cost-without-price",
+   "kind": "breaking",
+   "title": "cost per watt without an electricity price",
+   "args": {
+    "monthlyKwh": 500,
+    "costPerWatt": 2.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-sun-13",
+   "kind": "breaking",
+   "title": "13 peak sun hours",
+   "args": {
+    "monthlyKwh": 500,
+    "sunHours": 13
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-losses-100",
+   "kind": "breaking",
+   "title": "100% losses",
+   "args": {
+    "monthlyKwh": 500,
+    "lossesPercent": 100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-use",
+   "kind": "breaking",
+   "title": "zero use",
+   "args": {
+    "monthlyKwh": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-tiny-use",
+   "kind": "edge",
+   "title": "1 kWh a month: one panel",
+   "args": {
+    "monthlyKwh": 1
+   },
+   "expect": {
+    "data": {
+     "panels": 1
+    }
+   },
+   "source": "by hand"
+  }
+ ]
+}

@@ -1,0 +1,157 @@
+{
+ "tool": "btu-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked the chart rows and the four adjustments against the ENERGY STAR room air conditioner sizing chart (energystar.gov). The 100 ft2 floor and 2,500 ft2 ceiling are the chart limits.",
+ "cases": [
+  {
+   "id": "n-200ft2",
+   "kind": "normal",
+   "title": "200 ft2 room: ENERGY STAR 150-250 row = 6,000 BTU/h",
+   "args": {
+    "area": 200,
+    "unit": "ft2"
+   },
+   "expect": {
+    "data": {
+     "btuPerHour": 6000,
+     "baseFromChart": 6000,
+     "tons": 0.5,
+     "kilowatts": 1.76
+    }
+   },
+   "source": "ENERGY STAR room AC sizing chart; 1 BTU/h = 0.29307107 W"
+  },
+  {
+   "id": "n-sunny-people",
+   "kind": "normal",
+   "title": "30 m2 (322.9 ft2), sunny, 4 people: 8,000 + 10% + 2 x 600",
+   "args": {
+    "area": 30,
+    "sun": "sunny",
+    "people": 4
+   },
+   "expect": {
+    "data": {
+     "btuPerHour": 10000,
+     "baseFromChart": 8000,
+     "areaFt2": 322.9
+    }
+   },
+   "source": "ENERGY STAR chart 300-350 ft2 = 8,000; adjustments +10% sunny, +600 per person over 2"
+  },
+  {
+   "id": "n-kitchen-shaded",
+   "kind": "normal",
+   "title": "400 ft2 kitchen, shaded: 10,000 - 10% + 4,000",
+   "args": {
+    "area": 400,
+    "unit": "ft2",
+    "sun": "shaded",
+    "kitchen": true
+   },
+   "expect": {
+    "data": {
+     "btuPerHour": 13000,
+     "baseFromChart": 10000
+    }
+   },
+   "source": "ENERGY STAR chart 400-450 ft2 = 10,000; shaded -10%, kitchen +4,000"
+  },
+  {
+   "id": "e-boundary-150",
+   "kind": "edge",
+   "title": "exactly 150 ft2 starts the 6,000 row (\"150 up to 250\")",
+   "args": {
+    "area": 150,
+    "unit": "ft2"
+   },
+   "expect": {
+    "data": {
+     "btuPerHour": 6000
+    }
+   },
+   "source": "ENERGY STAR chart rows are \"from x up to y\""
+  },
+  {
+   "id": "e-boundary-100",
+   "kind": "edge",
+   "title": "exactly 100 ft2, the chart start",
+   "args": {
+    "area": 100,
+    "unit": "ft2"
+   },
+   "expect": {
+    "data": {
+     "btuPerHour": 5000
+    }
+   },
+   "source": "ENERGY STAR chart 100 up to 150 = 5,000"
+  },
+  {
+   "id": "e-top-row",
+   "kind": "edge",
+   "title": "2,499 ft2: the last row, 34,000",
+   "args": {
+    "area": 2499,
+    "unit": "ft2"
+   },
+   "expect": {
+    "data": {
+     "btuPerHour": 34000
+    }
+   },
+   "source": "ENERGY STAR chart 2,000 up to 2,500 = 34,000"
+  },
+  {
+   "id": "e-off-chart",
+   "kind": "edge",
+   "title": "2,500 ft2 is past the chart",
+   "args": {
+    "area": 2500,
+    "unit": "ft2"
+   },
+   "expect": {
+    "error": "Manual J"
+   }
+  },
+  {
+   "id": "e-too-small",
+   "kind": "edge",
+   "title": "9 m2 (96.9 ft2) is under the chart",
+   "args": {
+    "area": 9
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative area",
+   "args": {
+    "area": -20
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-people-fraction",
+   "kind": "breaking",
+   "title": "2.5 people",
+   "args": {
+    "area": 20,
+    "people": 2.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-people-zero",
+   "kind": "breaking",
+   "title": "no people",
+   "args": {
+    "area": 20,
+    "people": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

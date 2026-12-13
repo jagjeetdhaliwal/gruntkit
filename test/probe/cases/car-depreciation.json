@@ -1,0 +1,173 @@
+{
+ "tool": "car-depreciation",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked declining balance: first-year rate, then the yearly rate on what is left, rounded to cents only for display.",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "30,000 over 5 years at 20% then 15%",
+   "args": {
+    "price": 30000
+   },
+   "expect": {
+    "data": {
+     "value": 12528.15,
+     "depreciation": 17471.85,
+     "percentLost": 58.2,
+     "schedule": [
+      {
+       "year": 1,
+       "value": 24000.0,
+       "lost": 6000.0
+      },
+      {
+       "year": 2,
+       "value": 20400.0,
+       "lost": 3600.0
+      },
+      {
+       "year": 3,
+       "value": 17340.0,
+       "lost": 3060.0
+      },
+      {
+       "year": 4,
+       "value": 14739.0,
+       "lost": 2601.0
+      },
+      {
+       "year": 5,
+       "value": 12528.15,
+       "lost": 2210.85
+      }
+     ]
+    }
+   },
+   "source": "by hand: 30000 x 0.8 x 0.85^4 = 12,528.15"
+  },
+  {
+   "id": "n-one-year",
+   "kind": "normal",
+   "title": "20,000, one year at 25%",
+   "args": {
+    "price": 20000,
+    "years": 1,
+    "firstYearPercent": 25
+   },
+   "expect": {
+    "data": {
+     "value": 15000,
+     "depreciation": 5000,
+     "percentLost": 25
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-ten-years",
+   "kind": "normal",
+   "title": "45,000 over 10 years at 15% then 10%",
+   "args": {
+    "price": 45000,
+    "years": 10,
+    "firstYearPercent": 15,
+    "yearlyPercent": 10
+   },
+   "expect": {
+    "data": {
+     "value": 14818.83
+    }
+   },
+   "source": "by hand: 45000 x 0.85 x 0.9^9"
+  },
+  {
+   "id": "e-zero-rates",
+   "kind": "edge",
+   "title": "0% loss keeps the value",
+   "args": {
+    "price": 10000,
+    "years": 3,
+    "firstYearPercent": 0,
+    "yearlyPercent": 0
+   },
+   "expect": {
+    "data": {
+     "value": 10000,
+     "depreciation": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-thirty-years",
+   "kind": "edge",
+   "title": "30 years, the most allowed",
+   "args": {
+    "price": 10000,
+    "years": 30
+   },
+   "expect": {
+    "data": {
+     "value": 71.82
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-cents",
+   "kind": "edge",
+   "title": "price with cents",
+   "args": {
+    "price": 999.99,
+    "years": 1
+   },
+   "expect": {
+    "data": {
+     "value": 799.99
+    }
+   },
+   "source": "999.99 x 0.8 = 799.992"
+  },
+  {
+   "id": "b-31-years",
+   "kind": "breaking",
+   "title": "31 years",
+   "args": {
+    "price": 10000,
+    "years": 31
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-100-percent",
+   "kind": "breaking",
+   "title": "first year loses 100%",
+   "args": {
+    "price": 10000,
+    "firstYearPercent": 100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-price",
+   "kind": "breaking",
+   "title": "price 0",
+   "args": {
+    "price": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fraction-years",
+   "kind": "breaking",
+   "title": "2.5 years",
+   "args": {
+    "price": 10000,
+    "years": 2.5
+   },
+   "outcome": "refused"
+  }
+ ]
+}

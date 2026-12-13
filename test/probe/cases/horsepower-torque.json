@@ -1,0 +1,160 @@
+{
+ "tool": "horsepower-torque",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked P = T x omega with exact unit definitions (lbf = 4.4482216152605 N, ft = 0.3048 m, PS = 735.49875 W); the \"5252\" in the formula text is rounded (5252.113). Open fuzz F0212/F0213 (1e308 prints Infinity, low); b-huge is the regression test.",
+ "cases": [
+  {
+   "id": "n-5252",
+   "kind": "normal",
+   "title": "300 lb-ft at 5252 rpm is 299.99 hp (5252 is 5252.113)",
+   "args": {
+    "torque": 300,
+    "rpm": 5252
+   },
+   "expect": {
+    "data": {
+     "power": "299.99 hp, 223.71 kW, 304.15 PS"
+    }
+   },
+   "source": "hp = lb-ft x rpm x 2 pi / 33000; 1 hp = 550 ft lbf/s = 745.69987158227022 W; 1 PS = 735.49875 W"
+  },
+  {
+   "id": "n-torque",
+   "kind": "normal",
+   "title": "400 hp at 6000 rpm",
+   "args": {
+    "power": 400,
+    "rpm": 6000
+   },
+   "expect": {
+    "data": {
+     "torque": "350.14 lb-ft, 474.73 Nm"
+    }
+   },
+   "source": "T = P / omega; 350.15 lb-ft"
+  },
+  {
+   "id": "n-rpm",
+   "kind": "normal",
+   "title": "100 kW and 300 Nm: rpm",
+   "args": {
+    "power": 100,
+    "powerUnit": "kW",
+    "torque": 300,
+    "torqueUnit": "Nm"
+   },
+   "expect": {
+    "data": {
+     "rpm": 3183.1
+    }
+   },
+   "source": "rpm = P / T x 60 / 2 pi = 3183.1"
+  },
+  {
+   "id": "n-ps",
+   "kind": "normal",
+   "title": "150 PS at 5000 rpm",
+   "args": {
+    "power": 150,
+    "powerUnit": "PS",
+    "rpm": 5000
+   },
+   "expect": {
+    "data": {
+     "torque": "155.41 lb-ft, 210.7 Nm"
+    }
+   },
+   "source": "DIN 66036 PS = 75 kgf m/s = 735.49875 W"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "1 Nm at 1 rpm",
+   "args": {
+    "torque": 1,
+    "torqueUnit": "Nm",
+    "rpm": 1
+   },
+   "expect": {
+    "data": {
+     "power": "0 hp, 0 kW, 0 PS"
+    }
+   },
+   "source": "0.1047 W"
+  },
+  {
+   "id": "b-three",
+   "kind": "breaking",
+   "title": "all three given",
+   "args": {
+    "power": 100,
+    "torque": 100,
+    "rpm": 100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-one",
+   "kind": "breaking",
+   "title": "only power",
+   "args": {
+    "power": 100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative rpm",
+   "args": {
+    "torque": 100,
+    "rpm": -100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "torque 1e308 should be refused, not print Infinity hp",
+   "args": {
+    "torque": 1e+308,
+    "rpm": 5000
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-kw-9549",
+   "kind": "edge",
+   "title": "1 kW at 9549.3 rpm is 1 Nm",
+   "args": {
+    "power": 1,
+    "powerUnit": "kW",
+    "rpm": 9549.29658551372
+   },
+   "expect": {
+    "data": {
+     "torque": "0.74 lb-ft, 1 Nm"
+    }
+   },
+   "source": "kW = Nm x rpm / 9549.3"
+  },
+  {
+   "id": "e-ps-nm",
+   "kind": "edge",
+   "title": "100 PS and 200 Nm: rpm",
+   "args": {
+    "power": 100,
+    "powerUnit": "PS",
+    "torque": 200,
+    "torqueUnit": "Nm"
+   },
+   "expect": {
+    "data": {
+     "rpm": 3511.7
+    }
+   },
+   "source": "rpm = P / T x 60 / 2 pi"
+  }
+ ]
+}

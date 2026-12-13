@@ -1,0 +1,200 @@
+{
+ "tool": "voltage-drop",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked Vd = k I rho(T) L / A (k = 2 single-phase/DC, sqrt 3 three-phase) with IEC copper/aluminium resistivity and the ASTM B258 AWG diameter formula. Bugs: \"00 AWG\"/\"000 AWG\" are read as 1/0 (e-00-awg); temperatures below -234 C give negative resistance and a negative drop (b-below-absolute-zero); a 0 mm2 size is accepted (b-zero-size). Open fuzz F0192-F0194 (1e308 inputs and a long line of digits print Infinity, low).",
+ "cases": [
+  {
+   "id": "n-mm2",
+   "kind": "normal",
+   "title": "16 A over 20 m of 2.5 mm2 copper at 230 V",
+   "args": {
+    "current": 16,
+    "length": 20
+   },
+   "expect": {
+    "data": {
+     "voltageDrop": "4.41344 V",
+     "percent": "1.91888695652%"
+    }
+   },
+   "source": "Vd = 2 I rho L / A, rho(Cu, 20 C) = 1.724e-8 ohm m (IEC 60028 annealed copper)"
+  },
+  {
+   "id": "n-awg",
+   "kind": "normal",
+   "title": "20 A over 100 ft of 12 AWG at 120 V",
+   "args": {
+    "current": 20,
+    "length": 100,
+    "lengthUnit": "ft",
+    "size": "12 AWG",
+    "voltage": 120
+   },
+   "expect": {
+    "data": {
+     "voltageDrop": "6.35250855438 V",
+     "conductor": "12 AWG copper, 3.30877287611 mm², 5.21039087466 Ω/km at 20 °C"
+    }
+   },
+   "source": "ASTM B258: d = 0.127 mm x 92^((36-n)/39); 12 AWG = 3.31 mm2, about 5.21 ohm/km (1.588 ohm/kft)"
+  },
+  {
+   "id": "n-three-phase",
+   "kind": "normal",
+   "title": "50 A three-phase 400 V over 50 m of 10 mm2",
+   "args": {
+    "current": 50,
+    "length": 50,
+    "size": "10 mm2",
+    "voltage": 400,
+    "system": "three-phase"
+   },
+   "expect": {
+    "data": {
+     "voltageDrop": "7.46513898062 V",
+     "powerLost": "646.5 W"
+    }
+   },
+   "source": "Vd = sqrt(3) I R L; loss = 3 I^2 R L"
+  },
+  {
+   "id": "n-4-0",
+   "kind": "normal",
+   "title": "4/0 AWG is 107.2 mm2",
+   "args": {
+    "current": 100,
+    "length": 10,
+    "size": "4/0 AWG"
+   },
+   "expect": {
+    "contains": [
+     "4/0 AWG copper, 107.219302577 mm²"
+    ]
+   },
+   "source": "ASTM B258: 4/0 = 0.46 in = 11.684 mm"
+  },
+  {
+   "id": "e-alu-hot",
+   "kind": "edge",
+   "title": "aluminium at 75 C",
+   "args": {
+    "current": 30,
+    "length": 40,
+    "size": "16",
+    "material": "aluminium",
+    "temperature": 75
+   },
+   "expect": {
+    "data": {
+     "voltageDrop": "5.17857435 V"
+    }
+   },
+   "source": "rho(Al) 2.826e-8 ohm m, alpha 0.00403 /K"
+  },
+  {
+   "id": "e-00-awg",
+   "kind": "edge",
+   "title": "\"00 AWG\" is 2/0 AWG (67.4 mm2), not 1/0",
+   "args": {
+    "current": 100,
+    "length": 10,
+    "size": "00 AWG"
+   },
+   "expect": {
+    "contains": [
+     "2/0 AWG copper, 67.4308822359 mm²"
+    ]
+   },
+   "source": "ASTM B258: 00 = 2/0 = 0.3648 in"
+  },
+  {
+   "id": "e-0-awg",
+   "kind": "edge",
+   "title": "\"0 AWG\" is 1/0",
+   "args": {
+    "current": 100,
+    "length": 10,
+    "size": "0 AWG"
+   },
+   "expect": {
+    "contains": [
+     "1/0 AWG copper"
+    ]
+   },
+   "source": "ASTM B258"
+  },
+  {
+   "id": "e-dc",
+   "kind": "edge",
+   "title": "12 V DC, 10 A, 5 m of 4 mm2: suggests a size",
+   "args": {
+    "current": 10,
+    "length": 5,
+    "size": "4 mm2",
+    "voltage": 12,
+    "system": "dc"
+   },
+   "expect": {
+    "data": {
+     "voltageDrop": "0.431 V"
+    }
+   },
+   "source": "same formula"
+  },
+  {
+   "id": "b-below-absolute-zero",
+   "kind": "breaking",
+   "title": "-300 C gives a negative resistance; should be refused",
+   "args": {
+    "current": 16,
+    "length": 20,
+    "temperature": -300
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-size",
+   "kind": "breaking",
+   "title": "a 0 mm2 conductor should be refused, not give an Infinity drop",
+   "args": {
+    "current": 16,
+    "length": 20,
+    "size": "0 mm2"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-size",
+   "kind": "breaking",
+   "title": "size \"thick\"",
+   "args": {
+    "current": 16,
+    "length": 20,
+    "size": "thick"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-50-awg",
+   "kind": "breaking",
+   "title": "50 AWG",
+   "args": {
+    "current": 16,
+    "length": 20,
+    "size": "50 AWG"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-current",
+   "kind": "breaking",
+   "title": "zero current",
+   "args": {
+    "current": 0,
+    "length": 20
+   },
+   "outcome": "refused"
+  }
+ ]
+}

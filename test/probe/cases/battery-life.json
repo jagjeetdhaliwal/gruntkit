@@ -1,0 +1,191 @@
+{
+ "tool": "battery-life",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked hours = capacity / average draw (duty-cycle weighted) x usable share, in mAh/mA or Wh/W, with the voltage bridge. Open fuzz F0195 (load 1e308 prints \"averageLoad: Infinity mA\", low); b-huge-load is its regression test.",
+ "cases": [
+  {
+   "id": "n-mah",
+   "kind": "normal",
+   "title": "2000 mAh at 100 mA: 20 h",
+   "args": {
+    "capacity": 2000,
+    "load": 100
+   },
+   "expect": {
+    "data": {
+     "runtime": "20 hours",
+     "readable": "20 h 0 min",
+     "averageLoad": "100 mA"
+    }
+   },
+   "source": "hours = mAh / mA"
+  },
+  {
+   "id": "n-wh",
+   "kind": "normal",
+   "title": "10 Wh at 2 W: 5 h",
+   "args": {
+    "capacity": 10,
+    "capacityUnit": "Wh",
+    "load": 2,
+    "loadUnit": "W"
+   },
+   "expect": {
+    "data": {
+     "runtime": "5 hours",
+     "readable": "5 h 0 min"
+    }
+   },
+   "source": "hours = Wh / W"
+  },
+  {
+   "id": "n-duty",
+   "kind": "normal",
+   "title": "1000 mAh, 20 mA awake 10% of the time, 50 µA asleep",
+   "args": {
+    "capacity": 1000,
+    "load": 20,
+    "activePercent": 10,
+    "sleepLoad": 0.05
+   },
+   "expect": {
+    "data": {
+     "averageLoad": "2.045 mA",
+     "runtime": "488.997555012 hours",
+     "readable": "20.3748981255 days"
+    }
+   },
+   "source": "average = 20 x 0.1 + 0.05 x 0.9 = 2.045 mA; 1000/2.045 = 489 h"
+  },
+  {
+   "id": "n-mixed",
+   "kind": "normal",
+   "title": "3000 mAh 3.7 V cell driving 1 W: 11.1 h",
+   "args": {
+    "capacity": 3000,
+    "load": 1,
+    "loadUnit": "W",
+    "voltage": 3.7
+   },
+   "expect": {
+    "data": {
+     "runtime": "11.1 hours",
+     "readable": "11 h 6 min"
+    }
+   },
+   "source": "3 Ah x 3.7 V = 11.1 Wh / 1 W"
+  },
+  {
+   "id": "e-usable",
+   "kind": "edge",
+   "title": "80% usable",
+   "args": {
+    "capacity": 2000,
+    "load": 100,
+    "usablePercent": 80
+   },
+   "expect": {
+    "data": {
+     "runtime": "16 hours"
+    }
+   },
+   "source": "20 x 0.8"
+  },
+  {
+   "id": "e-amps",
+   "kind": "edge",
+   "title": "2 Ah at 0.5 A",
+   "args": {
+    "capacity": 2,
+    "capacityUnit": "Ah",
+    "load": 0.5,
+    "loadUnit": "A"
+   },
+   "expect": {
+    "data": {
+     "runtime": "4 hours"
+    }
+   },
+   "source": "2/0.5"
+  },
+  {
+   "id": "e-wh-ma",
+   "kind": "edge",
+   "title": "37 Wh battery at 3.7 V and 500 mA",
+   "args": {
+    "capacity": 37,
+    "capacityUnit": "Wh",
+    "load": 500,
+    "voltage": 3.7
+   },
+   "expect": {
+    "data": {
+     "runtime": "20 hours"
+    }
+   },
+   "source": "37 / (0.5 x 3.7)"
+  },
+  {
+   "id": "e-minutes-roll",
+   "kind": "edge",
+   "title": "59.999 minutes must not show \"0 h 60 min\"",
+   "args": {
+    "capacity": 9999.9,
+    "load": 10000
+   },
+   "expect": {
+    "data": {
+     "readable": "1 h 0 min"
+    }
+   },
+   "source": "0.99999 h = 59.9994 min -> 60 min = 1 h 0 min"
+  },
+  {
+   "id": "b-no-voltage",
+   "kind": "breaking",
+   "title": "Wh capacity and mA load without a voltage",
+   "args": {
+    "capacity": 10,
+    "capacityUnit": "Wh",
+    "load": 100
+   },
+   "expect": {
+    "error": "voltage"
+   }
+  },
+  {
+   "id": "b-active-zero",
+   "kind": "breaking",
+   "title": "awake 0% of the time",
+   "args": {
+    "capacity": 1000,
+    "load": 10,
+    "activePercent": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative capacity",
+   "args": {
+    "capacity": -1000,
+    "load": 10
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-load",
+   "kind": "breaking",
+   "title": "a 1e308 mA load should be refused, not print Infinity",
+   "args": {
+    "capacity": 1000,
+    "load": 1e+308,
+    "activePercent": 50,
+    "sleepLoad": 1e+308
+   },
+   "outcome": "refused"
+  }
+ ]
+}

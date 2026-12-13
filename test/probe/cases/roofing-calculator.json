@@ -1,0 +1,157 @@
+{
+ "tool": "roofing-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked area = footprint x sqrt(1 + (pitch/12)^2) against the standard pitch-factor table, squares of 100 ft2 and bundles rounded up.",
+ "cases": [
+  {
+   "id": "n-imperial",
+   "kind": "normal",
+   "title": "40 x 30 ft footprint, 6/12, 10% waste",
+   "args": {
+    "units": "imperial",
+    "length": 40,
+    "width": 30
+   },
+   "expect": {
+    "data": {
+     "roofArea": 1341.64,
+     "withWaste": 1475.8,
+     "squares": 14.76,
+     "bundles": 45,
+     "pitchFactor": 1.118
+    }
+   },
+   "source": "pitch factor sqrt(1 + (6/12)^2) = 1.118 (standard roofing pitch-factor table)"
+  },
+  {
+   "id": "n-metric",
+   "kind": "normal",
+   "title": "10 x 8 m, 4/12",
+   "args": {
+    "length": 10,
+    "width": 8,
+    "pitch": 4
+   },
+   "expect": {
+    "data": {
+     "roofArea": 84.33,
+     "withWaste": 92.76,
+     "squares": 9.98,
+     "bundles": 30,
+     "pitchFactor": 1.0541
+    }
+   },
+   "source": "pitch factor table 4/12 = 1.054"
+  },
+  {
+   "id": "n-12-12",
+   "kind": "normal",
+   "title": "12/12 pitch: factor 1.4142, 45 degrees",
+   "args": {
+    "units": "imperial",
+    "length": 10,
+    "width": 10,
+    "pitch": 12,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "pitchFactor": 1.4142,
+     "angleDegrees": 45,
+     "roofArea": 141.42
+    }
+   },
+   "source": "sqrt 2"
+  },
+  {
+   "id": "e-exact-square",
+   "kind": "edge",
+   "title": "10 x 10 ft flat, no waste: exactly 1 square, 3 bundles",
+   "args": {
+    "units": "imperial",
+    "length": 10,
+    "width": 10,
+    "pitch": 0,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "squares": 1,
+     "bundles": 3
+    }
+   },
+   "source": "definition of a square (100 ft2)"
+  },
+  {
+   "id": "e-pitch-36",
+   "kind": "edge",
+   "title": "pitch 36, the top of the range",
+   "args": {
+    "units": "imperial",
+    "length": 10,
+    "width": 10,
+    "pitch": 36,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "pitchFactor": 3.1623
+    }
+   },
+   "source": "sqrt(1 + 9)"
+  },
+  {
+   "id": "b-pitch-37",
+   "kind": "breaking",
+   "title": "pitch 37",
+   "args": {
+    "length": 10,
+    "width": 10,
+    "pitch": 37
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bundles-zero",
+   "kind": "breaking",
+   "title": "zero bundles a square",
+   "args": {
+    "length": 10,
+    "width": 10,
+    "bundlesPerSquare": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-waste-101",
+   "kind": "breaking",
+   "title": "waste 101%",
+   "args": {
+    "length": 10,
+    "width": 10,
+    "wastePercent": 101
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-hip",
+   "kind": "edge",
+   "title": "12 x 9 m hip roof at 8/12, 15% waste",
+   "args": {
+    "length": 12,
+    "width": 9,
+    "pitch": 8,
+    "wastePercent": 15
+   },
+   "expect": {
+    "data": {
+     "withWaste": 149.27,
+     "bundles": 49,
+     "angleDegrees": 33.69
+    }
+   },
+   "source": "pitch factor 8/12 = 1.2019"
+  }
+ ]
+}

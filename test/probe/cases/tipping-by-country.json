@@ -1,0 +1,108 @@
+{
+ "tool": "tipping-by-country",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Guidance text, so only spot checks against common published guidance; lookups by name, code and alias.",
+ "cases": [
+  {
+   "id": "n-japan",
+   "kind": "normal",
+   "title": "Japan",
+   "args": {
+    "country": "Japan"
+   },
+   "expect": {
+    "contains": [
+     "restaurants: no tipping"
+    ]
+   },
+   "source": "JNTO: tipping is not customary in Japan"
+  },
+  {
+   "id": "n-us",
+   "kind": "normal",
+   "title": "United States",
+   "args": {
+    "country": "US"
+   },
+   "expect": {
+    "contains": [
+     "15 to 20%"
+    ]
+   },
+   "source": "common US guidance (e.g. Emily Post Institute)"
+  },
+  {
+   "id": "n-uk",
+   "kind": "normal",
+   "title": "UK alias",
+   "args": {
+    "country": "uk"
+   },
+   "expect": {
+    "data": {
+     "country": "United Kingdom"
+    },
+    "contains": [
+     "10 to 12.5%"
+    ]
+   },
+   "source": "UK custom of a 10-12.5% discretionary service charge"
+  },
+  {
+   "id": "e-accent",
+   "kind": "edge",
+   "title": "Türkiye spelling",
+   "args": {
+    "country": "Türkiye"
+   },
+   "expect": {
+    "contains": [
+     "5 to 10%"
+    ]
+   },
+   "source": "alias table"
+  },
+  {
+   "id": "e-iso3",
+   "kind": "edge",
+   "title": "ISO 3 code",
+   "args": {
+    "country": "FRA"
+   },
+   "expect": {
+    "data": {
+     "country": "France"
+    }
+   },
+   "source": "ISO 3166-1 alpha-3"
+  },
+  {
+   "id": "e-no-notes",
+   "kind": "edge",
+   "title": "a country without notes",
+   "args": {
+    "country": "Mongolia"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "country": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not a country",
+   "args": {
+    "country": "!!!"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

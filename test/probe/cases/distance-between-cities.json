@@ -1,0 +1,197 @@
+{
+ "tool": "distance-between-cities",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Distances checked with an independent Vincenty inverse (WGS 84) in Python from the coordinates the table holds; all agree to the metre with the Karney geodesic the tool uses. Bug: the description's own example \"Hyderabad, Pakistan\" is refused; the table has only Hyderabad, India (e-described-example, low).",
+ "cases": [
+  {
+   "id": "n-london-paris",
+   "kind": "normal",
+   "title": "London to Paris",
+   "args": {
+    "from": "London",
+    "to": "Paris"
+   },
+   "expect": {
+    "data": {
+     "distance": "344 km",
+     "miles": "214 mi",
+     "nauticalMiles": "186 nmi",
+     "initialBearing": "148° (SSE)"
+    }
+   },
+   "source": "Vincenty inverse on WGS 84 (own Python) from the table coordinates 51.509,-0.126 / 48.853,2.349: 344.237 km, 148.1 degrees"
+  },
+  {
+   "id": "n-nyc-la",
+   "kind": "normal",
+   "title": "New York to Los Angeles",
+   "args": {
+    "from": "New York",
+    "to": "Los Angeles"
+   },
+   "expect": {
+    "data": {
+     "distance": "3944 km",
+     "miles": "2451 mi",
+     "nauticalMiles": "2130 nmi",
+     "initialBearing": "274° (W)",
+     "travelTime": "4 h 56 min in a straight line at 800 km/h"
+    }
+   },
+   "source": "Vincenty WGS 84: 3944.448 km, 273.7 degrees"
+  },
+  {
+   "id": "n-sydney-london",
+   "kind": "normal",
+   "title": "Sydney to London",
+   "args": {
+    "from": "Sydney",
+    "to": "London"
+   },
+   "expect": {
+    "data": {
+     "distance": "16989 km",
+     "miles": "10556 mi",
+     "initialBearing": "319° (NW)"
+    }
+   },
+   "source": "Vincenty WGS 84: 16988.893 km"
+  },
+  {
+   "id": "e-near-antipodal",
+   "kind": "edge",
+   "title": "Madrid to Wellington, nearly antipodal",
+   "args": {
+    "from": "Madrid",
+    "to": "Wellington"
+   },
+   "expect": {
+    "data": {
+     "distance": "19854 km",
+     "nauticalMiles": "10721 nmi"
+    }
+   },
+   "source": "Vincenty WGS 84 (converged): 19854.449 km"
+  },
+  {
+   "id": "e-quito-singapore",
+   "kind": "edge",
+   "title": "Quito to Singapore (near the equator, long way round)",
+   "args": {
+    "from": "Quito",
+    "to": "Singapore"
+   },
+   "expect": {
+    "data": {
+     "distance": "19742 km"
+    }
+   },
+   "source": "Vincenty WGS 84: 19741.557 km"
+  },
+  {
+   "id": "e-aliases",
+   "kind": "edge",
+   "title": "old name and accents: Bombay to São Paulo",
+   "args": {
+    "from": "Bombay",
+    "to": "São Paulo"
+   },
+   "expect": {
+    "data": {
+     "distance": "13782 km"
+    },
+    "contains": [
+     "Mumbai, India"
+    ]
+   },
+   "source": "Vincenty WGS 84: 13781.740 km"
+  },
+  {
+   "id": "e-same",
+   "kind": "edge",
+   "title": "Paris to Paris",
+   "args": {
+    "from": "Paris",
+    "to": "Paris"
+   },
+   "expect": {
+    "data": {
+     "distance": "0 km"
+    }
+   },
+   "source": "same point"
+  },
+  {
+   "id": "e-car-speed",
+   "kind": "edge",
+   "title": "at 100 km/h",
+   "args": {
+    "from": "London",
+    "to": "Paris",
+    "speed": 100
+   },
+   "expect": {
+    "data": {
+     "travelTime": "3 h 27 min in a straight line at 100 km/h"
+    }
+   },
+   "source": "344.237 / 100 h = 206.5 min"
+  },
+  {
+   "id": "e-described-example",
+   "kind": "edge",
+   "title": "the description's own example \"Hyderabad, Pakistan\"",
+   "args": {
+    "from": "Hyderabad, Pakistan",
+    "to": "Karachi"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-country-tiebreak",
+   "kind": "edge",
+   "title": "\"Valencia, Spain\" picks the Spanish city",
+   "args": {
+    "from": "Valencia, Spain",
+    "to": "Madrid"
+   },
+   "expect": {
+    "contains": [
+     "Valencia, Spain"
+    ]
+   },
+   "source": "table has Valencia ES and VE"
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "a made-up city",
+   "args": {
+    "from": "Atlantis",
+    "to": "Paris"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-country",
+   "kind": "breaking",
+   "title": "unknown country",
+   "args": {
+    "from": "Paris, Narnia",
+    "to": "London"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty city",
+   "args": {
+    "from": "",
+    "to": "London"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
