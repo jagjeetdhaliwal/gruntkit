@@ -4,7 +4,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { decodeEntities, decodeEntity, htmlToMarkdown } from './html.ts';
 import { wholeNumber } from './shared.ts';
-import { minOf } from '../extremes.ts';
 
 export interface LinkRecord { kind: 'link' | 'image' | 'autolink'; text: string; url: string; title?: string }
 interface Heading { level: number; text: string }
@@ -702,19 +701,31 @@ export const markdownToc: Engine = {
     wholeNumber(minLevel, 'minLevel', 1, 6);
     wholeNumber(maxLevel, 'maxLevel', 1, 6);
     if (maxLevel < minLevel) throw new ToolError('"maxLevel" must be at least "minLevel"');
+    // Anchors are numbered over every heading, as a renderer would, before filtering by level. As in
+    // GitHub's slugger, a numbered anchor is itself taken: "Intro", "Intro", "Intro-1" give intro,
+    // intro-1 and intro-1-1.
     const used = new Map<string, number>();
-    // Anchors are numbered over every heading, as a renderer would, before filtering by level.
     const all = renderMarkdown(input, true).headings.map((heading) => {
       const base = anchorOf(heading.text);
-      const seen = used.get(base) ?? 0;
-      used.set(base, seen + 1);
-      return { ...heading, anchor: seen === 0 ? base : `${base}-${seen}` };
+      let anchor = base;
+      while (used.has(anchor)) {
+        const next = used.get(base)! + 1;
+        used.set(base, next);
+        anchor = `${base}-${next}`;
+      }
+      used.set(anchor, 0);
+      return { ...heading, anchor };
     });
     const headings = all.filter((heading) => heading.level >= minLevel && heading.level <= maxLevel);
-    const top = minOf(headings.map((heading) => heading.level));
+    // Each entry is nested one step under the nearest shallower heading before it, so the list stays a
+    // list: a deep first heading, or a skipped level, never indents by 4 spaces (which is a code block).
+    const open: number[] = [];
     const text = headings.map((heading) => {
+      while (open.length && open[open.length - 1]! >= heading.level) open.pop();
+      const depth = open.length;
+      open.push(heading.level);
       const label = heading.text.replace(/[\\`*_[\]<>~]/g, '\\$&');
-      return `${'  '.repeat(heading.level - top)}- ${links ? `[${label}](#${heading.anchor})` : label}`;
+      return `${'  '.repeat(depth)}- ${links ? `[${label}](#${heading.anchor})` : label}`;
     }).join('\n');
     return { text, data: { count: headings.length, headings } };
   },

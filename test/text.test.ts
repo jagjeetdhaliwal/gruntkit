@@ -206,6 +206,9 @@ test('markdown-toc and markdown-link-extractor', async () => {
   );
   assert.equal(await text('markdown-toc', doc, { minLevel: 3, links: false }), '- code & stuff');
   assert.equal(await text('markdown-toc', 'no headings'), '');
+  // GitHub's slugger: a numbered anchor counts as taken; a deep first heading is not a code block.
+  assert.equal(await text('markdown-toc', '# Intro\n# Intro\n# Intro-1'), '- [Intro](#intro)\n- [Intro](#intro-1)\n- [Intro-1](#intro-1-1)');
+  assert.equal(await text('markdown-toc', '### Deep first\n# Top\n### Skipped a level', { links: false }), '- Deep first\n- Top\n  - Skipped a level');
   await assert.rejects(call('markdown-toc', { input: doc, minLevel: 4, maxLevel: 2 }), ToolError);
 
   const links = await call('markdown-link-extractor', {
