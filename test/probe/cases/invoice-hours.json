@@ -1,0 +1,222 @@
+{
+ "tool": "invoice-hours",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Totals computed with Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed. Tabs and line breaks in single-line fields (fuzz F0023-F0083) now print as spaces (e-tab-number), confirmed with pdftotext. Not caught by a case: a single line item taller than a page (a description of about 60 or more wrapped lines), or a from/to block taller than the page, is drawn past the bottom edge of the page and lost on paper (a 120-line description: pdftotext shows rows 1-59 only, and page 1 holds just the table header); pdf.js still extracts text drawn off the page, so pdfText cannot show it.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "design and meetings",
+   "args": {
+    "input": "[{\"description\": \"Design work\", \"hours\": 1.5, \"rate\": \"80.00\"}, {\"description\": \"Meetings\", \"hours\": \"2.25\", \"rate\": \"60\"}]"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "255.00",
+     "discount": "0.00",
+     "tax": "0.00",
+     "shipping": "0.00",
+     "total": "255.00"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "255.00"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line hours x rate rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "n-tax",
+   "kind": "normal",
+   "title": "odd minutes with 20% VAT",
+   "args": {
+    "input": "[{\"description\": \"Dev\", \"hours\": \"7.25\", \"rate\": \"65.50\"}, {\"description\": \"Call\", \"hours\": \"0.1\", \"rate\": \"33.33\"}]",
+    "taxPercent": 20,
+    "taxLabel": "VAT"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "478.21",
+     "discount": "0.00",
+     "tax": "95.64",
+     "shipping": "0.00",
+     "total": "573.85"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "573.85"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line hours x rate rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "n-discount",
+   "kind": "normal",
+   "title": "40 hours at 95 with a 5% discount",
+   "args": {
+    "input": "[{\"description\": \"Week\", \"hours\": 40, \"rate\": \"95\"}]",
+    "discountPercent": 5,
+    "shipping": 0
+   },
+   "expect": {
+    "data": {
+     "subtotal": "3800.00",
+     "discount": "190.00",
+     "tax": "0.00",
+     "shipping": "0.00",
+     "total": "3610.00"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "3,610.00"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line hours x rate rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-minutes",
+   "kind": "edge",
+   "title": "20 minutes written as 0.333333 hours",
+   "args": {
+    "input": "[{\"description\": \"Short call\", \"hours\": \"0.333333\", \"rate\": \"90\"}]"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "30.00",
+     "discount": "0.00",
+     "tax": "0.00",
+     "shipping": "0.00",
+     "total": "30.00"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "30.00"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line hours x rate rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-zero-hours",
+   "kind": "edge",
+   "title": "zero hours",
+   "args": {
+    "input": "[{\"description\": \"Nothing\", \"hours\": 0, \"rate\": \"50\"}]"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "0.00",
+     "discount": "0.00",
+     "tax": "0.00",
+     "shipping": "0.00",
+     "total": "0.00"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "0.00"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line hours x rate rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-negative-rate",
+   "kind": "edge",
+   "title": "a negative rate (write-off)",
+   "args": {
+    "input": "[{\"description\": \"Work\", \"hours\": 2, \"rate\": \"50\"}, {\"description\": \"Goodwill\", \"hours\": 1, \"rate\": \"-25.005\"}]"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "74.99",
+     "discount": "0.00",
+     "tax": "0.00",
+     "shipping": "0.00",
+     "total": "74.99"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "74.99"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line hours x rate rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-tab-number",
+   "kind": "edge",
+   "title": "a tab in the invoice number",
+   "args": {
+    "input": "[{\"description\": \"x\", \"hours\": 1, \"rate\": \"1\"}]",
+    "number": "T\t1"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "INVOICE"
+     ]
+    }
+   },
+   "source": "Tabs and line breaks in single-line fields (fuzz F0023-F0083) now print as spaces (e-tab-number), confirmed with pdftotext. Not caught by a case: a single line item taller than a page (a description of about 60 or more wrapped lines), or a from/to block taller than the page, is drawn past the bottom edge of the page and lost on paper (a 120-line description: pdftotext shows rows 1-59 only, and page 1 holds just the table header); pdf.js still extracts text drawn off the page, so pdfText cannot show it."
+  },
+  {
+   "id": "b-quantity-field",
+   "kind": "breaking",
+   "title": "priced-item fields instead of hours",
+   "args": {
+    "input": "[{\"description\": \"x\", \"quantity\": 1, \"unitPrice\": \"5\"}]"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-missing-rate",
+   "kind": "breaking",
+   "title": "hours without a rate",
+   "args": {
+    "input": "[{\"description\": \"x\", \"hours\": 1}]"
+   },
+   "expect": {
+    "error": "rate"
+   }
+  },
+  {
+   "id": "b-seven-decimals",
+   "kind": "breaking",
+   "title": "hours with seven decimals",
+   "args": {
+    "input": "[{\"description\": \"x\", \"hours\": \"0.3333333\", \"rate\": \"90\"}]"
+   },
+   "expect": {
+    "error": "decimal places"
+   }
+  },
+  {
+   "id": "b-not-json",
+   "kind": "breaking",
+   "title": "not JSON",
+   "args": {
+    "input": "1.5h design"
+   },
+   "expect": {
+    "error": "not valid JSON"
+   }
+  }
+ ]
+}

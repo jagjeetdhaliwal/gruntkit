@@ -1,0 +1,163 @@
+{
+ "tool": "gstin-validator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Check character compared with python-stdnum 2.2 (in_.gstin, luhn over base 36) on 600 generated GSTINs: the only differences were state code 99 (Centre Jurisdiction), which the GST portal uses and stdnum does not list. PAN compared on 300 generated values, no difference. Special GSTIN formats (UN bodies, non-resident OIDAR such as 9917USA...) are not covered by the tool; not tested as bugs.",
+ "cases": [
+  {
+   "id": "n-gstin",
+   "kind": "normal",
+   "title": "a valid GSTIN",
+   "args": {
+    "code": "27AAPFU0939F1ZV"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "kind": "GSTIN",
+     "state": "27 Maharashtra",
+     "pan": "AAPFU0939F",
+     "holderType": "firm or LLP",
+     "registrationNumber": "1",
+     "checkCharacter": "passed"
+    }
+   },
+   "source": "python-stdnum 2.2 in_.gstin; GST state code list"
+  },
+  {
+   "id": "n-karnataka",
+   "kind": "normal",
+   "title": "a company in Karnataka",
+   "args": {
+    "code": "29AAGCB7383J1Z4"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "state": "29 Karnataka",
+     "holderType": "company"
+    }
+   },
+   "source": "python-stdnum 2.2 luhn base 36 check = 4"
+  },
+  {
+   "id": "n-pan",
+   "kind": "normal",
+   "title": "a PAN on its own",
+   "args": {
+    "code": "AAPFU0939F"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "kind": "PAN",
+     "holderType": "firm or LLP"
+    }
+   },
+   "source": "python-stdnum 2.2 in_.pan"
+  },
+  {
+   "id": "n-lower",
+   "kind": "normal",
+   "title": "lower case with spaces",
+   "args": {
+    "code": "07aaacr 5055k 1z9"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "gstin": "07AAACR5055K1Z9",
+     "state": "07 Delhi"
+    }
+   },
+   "source": "python-stdnum 2.2 luhn base 36 check = 9"
+  },
+  {
+   "id": "e-check-wrong",
+   "kind": "edge",
+   "title": "a wrong check character",
+   "args": {
+    "code": "27AAPFU0939F1ZA"
+   },
+   "expect": {
+    "data": {
+     "valid": false,
+     "checkCharacter": "failed"
+    },
+    "contains": [
+     "should be V"
+    ]
+   },
+   "source": "python-stdnum 2.2"
+  },
+  {
+   "id": "e-state-00",
+   "kind": "edge",
+   "title": "state code 00 is not used",
+   "args": {
+    "code": "00AAPFU0939F1ZV"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   }
+  },
+  {
+   "id": "e-pan-holder",
+   "kind": "edge",
+   "title": "PAN with an unknown holder letter (X)",
+   "args": {
+    "code": "AAAXU0939F"
+   },
+   "expect": {
+    "data": {
+     "valid": false,
+     "kind": "PAN"
+    }
+   },
+   "source": "python-stdnum 2.2 in_.pan rejects it"
+  },
+  {
+   "id": "e-centre",
+   "kind": "edge",
+   "title": "state code 99, centre jurisdiction",
+   "args": {
+    "code": "99AAPFU0939F1ZV"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-14",
+   "kind": "breaking",
+   "title": "14 characters",
+   "args": {
+    "code": "27AAPFU0939F1Z"
+   },
+   "expect": {
+    "error": "15 characters"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "code": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "a long string",
+   "args": {
+    "code": {
+     "repeat": "27AAPFU0939F1ZV",
+     "times": 5000
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

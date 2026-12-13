@@ -1,0 +1,172 @@
+{
+ "tool": "commission-calculator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python decimal ROUND_HALF_UP (the tool rounds half away from zero; the description says only \"rounded to 2 decimals\"). Open: e-half-cent and e-one-cent: commission and salesAfterCommission are each rounded on their own, so at a half cent they add up to a cent more than the sale (10.05 -> 1.01 + 9.05; 0.01 -> 0.01 + 0.01).",
+ "cases": [
+  {
+   "id": "n-simple",
+   "kind": "normal",
+   "title": "5% of 1000",
+   "args": {
+    "sales": 1000,
+    "ratePercent": 5
+   },
+   "expect": {
+    "data": {
+     "commission": 50,
+     "salesAfterCommission": 950
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-cents",
+   "kind": "normal",
+   "title": "7.5% of 1234.56",
+   "args": {
+    "sales": 1234.56,
+    "ratePercent": 7.5
+   },
+   "expect": {
+    "data": {
+     "commission": 92.59,
+     "salesAfterCommission": 1141.97
+    }
+   },
+   "source": "Python 3.12 decimal, ROUND_HALF_UP to 2 decimals (the tool rounds half away from zero)"
+  },
+  {
+   "id": "n-small-rate",
+   "kind": "normal",
+   "title": "2.5% of 19999.99",
+   "args": {
+    "sales": 19999.99,
+    "ratePercent": 2.5
+   },
+   "expect": {
+    "data": {
+     "commission": 500,
+     "salesAfterCommission": 19499.99
+    }
+   },
+   "source": "Python 3.12 decimal, ROUND_HALF_UP to 2 decimals (the tool rounds half away from zero): 499.99975 -> 500.00"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "commission ending in exactly half a cent (10.05 x 10%)",
+   "args": {
+    "sales": 10.05,
+    "ratePercent": 10
+   },
+   "expect": {
+    "data": {
+     "commission": 1.01,
+     "salesAfterCommission": 9.04
+    }
+   },
+   "source": "Python 3.12 decimal, ROUND_HALF_UP to 2 decimals (the tool rounds half away from zero); what remains is sales minus the commission paid, 10.05 - 1.01, so the two add back up to the sale"
+  },
+  {
+   "id": "e-one-cent",
+   "kind": "edge",
+   "title": "50% of one cent",
+   "args": {
+    "sales": 0.01,
+    "ratePercent": 50
+   },
+   "expect": {
+    "data": {
+     "commission": 0.01,
+     "salesAfterCommission": 0
+    }
+   },
+   "source": "half away from zero: 0.005 -> 0.01; the rest is 0.01 - 0.01"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "rate 0",
+   "args": {
+    "sales": 500,
+    "ratePercent": 0
+   },
+   "expect": {
+    "data": {
+     "commission": 0,
+     "salesAfterCommission": 500
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-full-rate",
+   "kind": "edge",
+   "title": "rate 100%",
+   "args": {
+    "sales": 99.99,
+    "ratePercent": 100
+   },
+   "expect": {
+    "data": {
+     "commission": 99.99,
+     "salesAfterCommission": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-refund",
+   "kind": "edge",
+   "title": "a negative sale (refund clawback)",
+   "args": {
+    "sales": -200,
+    "ratePercent": 10
+   },
+   "expect": {
+    "data": {
+     "commission": -20,
+     "salesAfterCommission": -180
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-float-sum",
+   "kind": "edge",
+   "title": "sales of 0.1 + 0.2 as a float",
+   "args": {
+    "sales": 0.30000000000000004,
+    "ratePercent": 10
+   },
+   "expect": {
+    "data": {
+     "commission": 0.03,
+     "salesAfterCommission": 0.27
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "sales x rate overflows",
+   "args": {
+    "sales": 1e+308,
+    "ratePercent": 10000000000.0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-rate",
+   "kind": "breaking",
+   "title": "a rate above 100%",
+   "args": {
+    "sales": 100,
+    "ratePercent": 150
+   },
+   "outcome": "either"
+  }
+ ]
+}

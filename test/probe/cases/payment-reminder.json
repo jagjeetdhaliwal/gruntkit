@@ -1,0 +1,257 @@
+{
+ "tool": "payment-reminder",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Day counts with Python datetime. Open: e-friendly-interest: in a friendly letter the late interest is left out of the text (it only names the invoice amount, 100.00) while data.amountDue is 105, so the letter and the figures disagree. e-payby-past: a pay-by date before the letter is accepted (left as either).",
+ "cases": [
+  {
+   "id": "n-friendly",
+   "kind": "normal",
+   "title": "a friendly reminder",
+   "args": {
+    "yourName": "Sam Lee",
+    "customerName": "Acme Ltd",
+    "invoiceNumber": "INV-42",
+    "amount": 1234.5,
+    "dueDate": "2026-11-01",
+    "letterDate": "2026-11-15"
+   },
+   "expect": {
+    "data": {
+     "daysOverdue": 14,
+     "amountDue": 1234.5
+    },
+    "contains": [
+     "Subject: Reminder: invoice INV-42 is 14 days overdue",
+     "15 November 2026",
+     "Dear Acme Ltd,",
+     "for £1,234.50 was due on 1 November 2026",
+     "Many thanks,\nSam Lee"
+    ]
+   },
+   "source": "Python datetime: 14 days"
+  },
+  {
+   "id": "n-firm",
+   "kind": "normal",
+   "title": "a firm letter with interest and the default pay-by date",
+   "args": {
+    "stage": "firm",
+    "yourName": "Sam",
+    "customerName": "Acme",
+    "invoiceNumber": "7",
+    "amount": 500,
+    "currency": "EUR",
+    "dueDate": "2026-12-20",
+    "letterDate": "2027-01-05",
+    "lateInterest": 12.34
+   },
+   "expect": {
+    "data": {
+     "daysOverdue": 16,
+     "amountDue": 512.34,
+     "payBy": "12 January 2027"
+    },
+    "contains": [
+     "Please pay EUR 512.34 by 12 January 2027, which includes EUR 12.34 of late payment interest"
+    ]
+   },
+   "source": "Python datetime: 2026-12-20 to 2027-01-05 = 16 days; letter + 7 days = 2027-01-12"
+  },
+  {
+   "id": "n-final",
+   "kind": "normal",
+   "title": "a final notice with an explicit pay-by and payment details",
+   "args": {
+    "stage": "final",
+    "yourName": "Sam",
+    "customerName": "Acme",
+    "invoiceNumber": "9",
+    "amount": 99.99,
+    "currency": "$",
+    "dueDate": "2026-06-30",
+    "letterDate": "2026-09-28",
+    "payBy": "2026-10-12",
+    "paymentDetails": "IBAN DE89 3704 0044 0532 0130 00"
+   },
+   "expect": {
+    "data": {
+     "daysOverdue": 90,
+     "amountDue": 99.99,
+     "payBy": "12 October 2026"
+    },
+    "contains": [
+     "Final notice: invoice 9, 90 days overdue",
+     "Unless we receive $99.99 by 12 October 2026",
+     "How to pay:\nIBAN DE89"
+    ]
+   },
+   "source": "Python datetime: 90 days"
+  },
+  {
+   "id": "e-due-today",
+   "kind": "edge",
+   "title": "letter on the due date",
+   "args": {
+    "yourName": "A",
+    "customerName": "B",
+    "invoiceNumber": "1",
+    "amount": 10,
+    "dueDate": "2026-03-01",
+    "letterDate": "2026-03-01"
+   },
+   "expect": {
+    "data": {
+     "daysOverdue": 0
+    },
+    "contains": [
+     "is due today"
+    ]
+   }
+  },
+  {
+   "id": "e-one-day",
+   "kind": "edge",
+   "title": "one day overdue across a leap day",
+   "args": {
+    "yourName": "A",
+    "customerName": "B",
+    "invoiceNumber": "1",
+    "amount": 10,
+    "dueDate": "2028-02-28",
+    "letterDate": "2028-02-29"
+   },
+   "expect": {
+    "data": {
+     "daysOverdue": 1
+    },
+    "contains": [
+     "1 day overdue"
+    ]
+   },
+   "source": "2028 is a leap year"
+  },
+  {
+   "id": "e-1005",
+   "kind": "edge",
+   "title": "amount 1.005 rounds half away from zero",
+   "args": {
+    "yourName": "A",
+    "customerName": "B",
+    "invoiceNumber": "1",
+    "amount": 1.005,
+    "dueDate": "2026-03-01",
+    "letterDate": "2026-03-02"
+   },
+   "expect": {
+    "data": {
+     "amountDue": 1.01
+    }
+   },
+   "source": "Python decimal ROUND_HALF_UP on the typed value 1.005"
+  },
+  {
+   "id": "e-friendly-interest",
+   "kind": "edge",
+   "title": "a friendly letter with late interest: the letter and the data should agree",
+   "args": {
+    "yourName": "A",
+    "customerName": "B",
+    "invoiceNumber": "1",
+    "amount": 100,
+    "lateInterest": 5,
+    "dueDate": "2026-03-01",
+    "letterDate": "2026-03-10"
+   },
+   "expect": {
+    "contains": [
+     "105.00"
+    ],
+    "data": {
+     "amountDue": 105
+    }
+   },
+   "source": "description: \"the amount with any late interest\""
+  },
+  {
+   "id": "e-payby-past",
+   "kind": "edge",
+   "title": "a pay-by date before the letter",
+   "args": {
+    "stage": "firm",
+    "yourName": "A",
+    "customerName": "B",
+    "invoiceNumber": "1",
+    "amount": 10,
+    "dueDate": "2026-03-01",
+    "letterDate": "2026-03-10",
+    "payBy": "2026-03-05"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-before-due",
+   "kind": "breaking",
+   "title": "letter dated before the due date",
+   "args": {
+    "yourName": "A",
+    "customerName": "B",
+    "invoiceNumber": "1",
+    "amount": 10,
+    "dueDate": "2026-03-10",
+    "letterDate": "2026-03-01"
+   },
+   "expect": {
+    "error": "on or after"
+   }
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "amount 0",
+   "args": {
+    "yourName": "A",
+    "customerName": "B",
+    "invoiceNumber": "1",
+    "amount": 0,
+    "dueDate": "2026-03-01",
+    "letterDate": "2026-03-02"
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-date-format",
+   "kind": "breaking",
+   "title": "a date in day/month/year",
+   "args": {
+    "yourName": "A",
+    "customerName": "B",
+    "invoiceNumber": "1",
+    "amount": 5,
+    "dueDate": "01/03/2026",
+    "letterDate": "2026-03-02"
+   },
+   "expect": {
+    "error": "YYYY-MM-DD"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "an amount of 1e15",
+   "args": {
+    "yourName": "A",
+    "customerName": "B",
+    "invoiceNumber": "1",
+    "amount": 1000000000000000.0,
+    "dueDate": "2026-03-01",
+    "letterDate": "2026-03-02"
+   },
+   "expect": {
+    "error": "too large"
+   }
+  }
+ ]
+}

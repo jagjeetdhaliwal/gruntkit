@@ -1,0 +1,230 @@
+{
+ "tool": "offer-letter",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked the letter text against the description: every given term appears, empty ones are left out, benefits and conditions become dashed lists.",
+ "cases": [
+  {
+   "id": "n-minimal",
+   "kind": "normal",
+   "title": "only the required fields",
+   "args": {
+    "company": "Northwind Ltd",
+    "candidate": "Ana María López",
+    "jobTitle": "Data Analyst",
+    "startDate": "5 January 2027",
+    "salary": "£42,000 a year",
+    "letterDate": "1 December 2026",
+    "signer": "Priya Shah, Head of People"
+   },
+   "expect": {
+    "data": {
+     "candidate": "Ana María López",
+     "jobTitle": "Data Analyst"
+    },
+    "contains": [
+     "1 December 2026\n\nDear Ana,",
+     "Offer of employment: Data Analyst",
+     "position of Data Analyst at Northwind Ltd",
+     "Start date: 5 January 2027",
+     "Pay: £42,000 a year",
+     "Contract: permanent, full-time",
+     "Priya Shah, Head of People\nNorthwind Ltd",
+     "Ana María López"
+    ]
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "every optional term, benefits and conditions",
+   "args": {
+    "company": "Northwind Ltd",
+    "candidate": "Ana María López",
+    "jobTitle": "Data Analyst",
+    "startDate": "5 January 2027",
+    "salary": "£42,000 a year",
+    "letterDate": "1 December 2026",
+    "signer": "Priya Shah, Head of People",
+    "hours": "37.5 hours a week",
+    "location": "Hybrid, Leeds",
+    "manager": "Tom Fox",
+    "probation": "3 months",
+    "holiday": "25 days plus public holidays",
+    "benefits": "Pension 5%\n\nPrivate health cover",
+    "conditions": "Two references\nRight-to-work check",
+    "respondBy": "15 December 2026",
+    "contractType": "12-month fixed term"
+   },
+   "expect": {
+    "contains": [
+     "Hours: 37.5 hours a week",
+     "Place of work: Hybrid, Leeds",
+     "Reporting to: Tom Fox",
+     "Probation: 3 months",
+     "Holiday: 25 days plus public holidays",
+     "Benefits:\n- Pension 5%\n- Private health cover",
+     "This offer depends on:\n- Two references\n- Right-to-work check",
+     "by 15 December 2026",
+     "Contract: 12-month fixed term"
+    ]
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "n-hourly",
+   "kind": "normal",
+   "title": "hourly pay in dollars",
+   "args": {
+    "company": "Northwind Ltd",
+    "candidate": "Lee",
+    "jobTitle": "Data Analyst",
+    "startDate": "5 January 2027",
+    "salary": "$28 an hour",
+    "letterDate": "1 December 2026",
+    "signer": "Priya Shah, Head of People"
+   },
+   "expect": {
+    "contains": [
+     "Dear Lee,",
+     "Pay: $28 an hour"
+    ]
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "non-Latin names (a text letter, no font limit)",
+   "args": {
+    "company": "شركة",
+    "candidate": "李 华",
+    "jobTitle": "Data Analyst",
+    "startDate": "5 January 2027",
+    "salary": "£42,000 a year",
+    "letterDate": "1 December 2026",
+    "signer": "Priya Shah, Head of People"
+   },
+   "expect": {
+    "contains": [
+     "Dear 李,",
+     "شركة"
+    ]
+   }
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "Windows line endings and tabs in lists",
+   "args": {
+    "company": "Northwind Ltd",
+    "candidate": "Ana María López",
+    "jobTitle": "Data Analyst",
+    "startDate": "5 January 2027",
+    "salary": "£42,000 a year",
+    "letterDate": "1 December 2026",
+    "signer": "Priya Shah, Head of People",
+    "benefits": "Car\r\nPhone\tallowance"
+   },
+   "expect": {
+    "contains": [
+     "- Car\n- Phone allowance"
+    ]
+   }
+  },
+  {
+   "id": "e-no-contract",
+   "kind": "edge",
+   "title": "contract type left empty",
+   "args": {
+    "company": "Northwind Ltd",
+    "candidate": "Ana María López",
+    "jobTitle": "Data Analyst",
+    "startDate": "5 January 2027",
+    "salary": "£42,000 a year",
+    "letterDate": "1 December 2026",
+    "signer": "Priya Shah, Head of People",
+    "contractType": ""
+   },
+   "expect": {
+    "contains": [
+     "Job title: Data Analyst\nStart date"
+    ]
+   }
+  },
+  {
+   "id": "e-long-lists",
+   "kind": "edge",
+   "title": "a long benefits list near the limit",
+   "args": {
+    "company": "Northwind Ltd",
+    "candidate": "Ana María López",
+    "jobTitle": "Data Analyst",
+    "startDate": "5 January 2027",
+    "salary": "£42,000 a year",
+    "letterDate": "1 December 2026",
+    "signer": "Priya Shah, Head of People",
+    "benefits": {
+     "repeat": "Benefit line\n",
+     "times": 1000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-missing",
+   "kind": "breaking",
+   "title": "no job title",
+   "args": {
+    "company": "Northwind Ltd",
+    "candidate": "Ana María López",
+    "jobTitle": "  ",
+    "startDate": "5 January 2027",
+    "salary": "£42,000 a year",
+    "letterDate": "1 December 2026",
+    "signer": "Priya Shah, Head of People"
+   },
+   "expect": {
+    "error": "jobTitle"
+   }
+  },
+  {
+   "id": "b-too-long",
+   "kind": "breaking",
+   "title": "lists far too long",
+   "args": {
+    "company": "Northwind Ltd",
+    "candidate": "Ana María López",
+    "jobTitle": "Data Analyst",
+    "startDate": "5 January 2027",
+    "salary": "£42,000 a year",
+    "letterDate": "1 December 2026",
+    "signer": "Priya Shah, Head of People",
+    "benefits": {
+     "repeat": "Benefit line\n",
+     "times": 5000
+    }
+   },
+   "expect": {
+    "error": "too long"
+   }
+  },
+  {
+   "id": "b-blank-candidate",
+   "kind": "breaking",
+   "title": "candidate of spaces only",
+   "args": {
+    "company": "Northwind Ltd",
+    "candidate": "   ",
+    "jobTitle": "Data Analyst",
+    "startDate": "5 January 2027",
+    "salary": "£42,000 a year",
+    "letterDate": "1 December 2026",
+    "signer": "Priya Shah, Head of People"
+   },
+   "expect": {
+    "error": "candidate"
+   }
+  }
+ ]
+}

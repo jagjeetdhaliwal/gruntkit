@@ -1,0 +1,237 @@
+{
+ "tool": "sepa-qr",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Payloads written by hand from EPC069-12 (field order and LF separators); IBANs and RF references checked with python-stdnum 2.2. The SVG of n-wikipedia was rendered with ImageMagick and decoded with OpenCV QRCodeDetector: the decoded text equals the payload. Open: b-newline-name and b-newline-text: a line break inside name, text or information is copied into the payload, so every later field moves down a line (the IBAN line then holds \"Corp\"); a crafted name could put a different IBAN in the IBAN position than the one the tool checked. The note in e-montenegro: ME, AL, MD and MK IBANs are refused as \"not a SEPA country\"; they were admitted to the SEPA schemes in 2024-2025, so this list may need updating.",
+ "cases": [
+  {
+   "id": "n-wikipedia",
+   "kind": "normal",
+   "title": "the EPC QR example with BIC, amount, purpose and RF reference",
+   "args": {
+    "name": "Franz Mustermänn",
+    "iban": "DE71110220330123456789",
+    "bic": "BHBLDEHHXXX",
+    "amount": 12.3,
+    "purpose": "GDDS",
+    "reference": "RF18539007547034"
+   },
+   "expect": {
+    "data": {
+     "payload": "BCD\n002\n1\nSCT\nBHBLDEHHXXX\nFranz Mustermänn\nDE71110220330123456789\nEUR12.30\nGDDS\nRF18539007547034",
+     "iban": "DE71110220330123456789",
+     "amount": "EUR12.30"
+    },
+    "contains": [
+     "<svg"
+    ]
+   },
+   "source": "EPC069-12 v3.1 Quick Response Code guidelines, section 3.4 (field order BCD/002/1/SCT/BIC/name/IBAN/amount/purpose/reference/text/information, LF separators, trailing empty fields may be omitted); example from de.wikipedia \"EPC-QR-Code\""
+  },
+  {
+   "id": "n-text",
+   "kind": "normal",
+   "title": "no BIC, remittance text",
+   "args": {
+    "name": "Red Cross",
+    "iban": "BE72 0000 0000 1616",
+    "amount": 1,
+    "text": "Urgency fund"
+   },
+   "expect": {
+    "data": {
+     "payload": "BCD\n002\n1\nSCT\n\nRed Cross\nBE72000000001616\nEUR1.00\n\n\nUrgency fund"
+    }
+   },
+   "source": "EPC069-12 v3.1 Quick Response Code guidelines, section 3.4 (field order BCD/002/1/SCT/BIC/name/IBAN/amount/purpose/reference/text/information, LF separators, trailing empty fields may be omitted); IBAN valid by python-stdnum 2.2"
+  },
+  {
+   "id": "n-no-amount",
+   "kind": "normal",
+   "title": "no amount: payer types it; trailing fields dropped",
+   "args": {
+    "name": "Jane Doe",
+    "iban": "NL91ABNA0417164300"
+   },
+   "expect": {
+    "data": {
+     "payload": "BCD\n002\n1\nSCT\n\nJane Doe\nNL91ABNA0417164300",
+     "amount": null
+    }
+   },
+   "source": "EPC069-12 v3.1 Quick Response Code guidelines, section 3.4 (field order BCD/002/1/SCT/BIC/name/IBAN/amount/purpose/reference/text/information, LF separators, trailing empty fields may be omitted)"
+  },
+  {
+   "id": "n-info",
+   "kind": "normal",
+   "title": "text and a note to the payer",
+   "args": {
+    "name": "ACME",
+    "iban": "AT611904300234573201",
+    "amount": 250,
+    "text": "INV-2026-001",
+    "information": "Thank you"
+   },
+   "expect": {
+    "data": {
+     "payload": "BCD\n002\n1\nSCT\n\nACME\nAT611904300234573201\nEUR250.00\n\n\nINV-2026-001\nThank you"
+    }
+   },
+   "source": "EPC069-12 v3.1 Quick Response Code guidelines, section 3.4 (field order BCD/002/1/SCT/BIC/name/IBAN/amount/purpose/reference/text/information, LF separators, trailing empty fields may be omitted)"
+  },
+  {
+   "id": "e-float-sum",
+   "kind": "edge",
+   "title": "amount 0.1 + 0.2 as a float",
+   "args": {
+    "name": "A",
+    "iban": "DE89370400440532013000",
+    "amount": 0.30000000000000004
+   },
+   "expect": {
+    "data": {
+     "amount": "EUR0.30"
+    }
+   },
+   "source": "0.30 to the cent"
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "largest amount",
+   "args": {
+    "name": "A",
+    "iban": "DE89370400440532013000",
+    "amount": 999999999.99
+   },
+   "expect": {
+    "data": {
+     "amount": "EUR999999999.99"
+    }
+   },
+   "source": "EPC069-12: amount up to 999999999.99"
+  },
+  {
+   "id": "e-min",
+   "kind": "edge",
+   "title": "smallest amount",
+   "args": {
+    "name": "A",
+    "iban": "DE89370400440532013000",
+    "amount": 0.01
+   },
+   "expect": {
+    "data": {
+     "amount": "EUR0.01"
+    }
+   },
+   "source": "EPC069-12"
+  },
+  {
+   "id": "e-three-decimals",
+   "kind": "edge",
+   "title": "amount 1.005 has three decimals",
+   "args": {
+    "name": "A",
+    "iban": "DE89370400440532013000",
+    "amount": 1.005
+   },
+   "expect": {
+    "error": "two decimals"
+   },
+   "source": "EPC069-12: at most 2 decimals"
+  },
+  {
+   "id": "e-montenegro",
+   "kind": "edge",
+   "title": "a Montenegro IBAN (ME joined the SEPA scheme in 2025)",
+   "args": {
+    "name": "A",
+    "iban": "ME25505000012345678951",
+    "amount": 5
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-newline-name",
+   "kind": "breaking",
+   "title": "a line break inside the name would shift every later field",
+   "args": {
+    "name": "Evil\nCorp",
+    "iban": "DE89370400440532013000",
+    "amount": 10
+   },
+   "outcome": "refused",
+   "source": "EPC069-12: fields are separated by line feeds, so a field cannot contain one"
+  },
+  {
+   "id": "b-newline-text",
+   "kind": "breaking",
+   "title": "a line break inside the remittance text",
+   "args": {
+    "name": "Shop",
+    "iban": "DE89370400440532013000",
+    "amount": 10,
+    "text": "Invoice 1\nextra line"
+   },
+   "outcome": "refused",
+   "source": "EPC069-12: fields are separated by line feeds"
+  },
+  {
+   "id": "b-bad-iban",
+   "kind": "breaking",
+   "title": "IBAN with a wrong check digit",
+   "args": {
+    "name": "A",
+    "iban": "DE89370400440532013001"
+   },
+   "expect": {
+    "error": "mod 97"
+   },
+   "source": "python-stdnum 2.2"
+  },
+  {
+   "id": "b-both-refs",
+   "kind": "breaking",
+   "title": "reference and text together",
+   "args": {
+    "name": "A",
+    "iban": "DE89370400440532013000",
+    "reference": "RF18539007547034",
+    "text": "x"
+   },
+   "expect": {
+    "error": "not both"
+   }
+  },
+  {
+   "id": "b-bad-rf",
+   "kind": "breaking",
+   "title": "RF reference with wrong check digits",
+   "args": {
+    "name": "A",
+    "iban": "DE89370400440532013000",
+    "reference": "RF19539007547034"
+   },
+   "expect": {
+    "error": "ISO 11649"
+   },
+   "source": "python-stdnum 2.2 iso11649"
+  },
+  {
+   "id": "b-long-name",
+   "kind": "breaking",
+   "title": "name of 71 characters",
+   "args": {
+    "name": {
+     "repeat": "x",
+     "times": 71
+    },
+    "iban": "DE89370400440532013000"
+   },
+   "expect": {
+    "error": "70"
+   }
+  }
+ ]
+}

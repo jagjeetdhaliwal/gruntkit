@@ -1,0 +1,269 @@
+{
+ "tool": "work-order",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Totals computed independently with Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed. The documented rounding is half away from zero; Python ROUND_HALF_EVEN would differ on e-half-cent (0.04) and n-all-totals (discount 0.02). PDFs read back with pdf.js (pdfText) and, for n-basic, pdftotext/pdffonts: Helvetica WinAnsi standard fonts, totals as computed. Tabs and line breaks in single-line fields (fuzz F0023-F0083) now print as spaces (e-tab-number), confirmed with pdftotext. Not caught by a case: a single line item taller than a page (a description of about 60 or more wrapped lines), or a from/to block taller than the page, is drawn past the bottom edge of the page and lost on paper (a 120-line description: pdftotext shows rows 1-59 only, and page 1 holds just the table header); pdf.js still extracts text drawn off the page, so pdfText cannot show it.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "two lines with 20% tax",
+   "args": {
+    "input": "[{\"description\": \"Widget\", \"quantity\": 2, \"unitPrice\": \"19.99\"}, {\"description\": \"Setup\", \"unitPrice\": \"5.00\"}]",
+    "taxPercent": 20,
+    "number": "DOC-1",
+    "date": "2026-12-01"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "44.98",
+     "discount": "0.00",
+     "tax": "9.00",
+     "shipping": "0.00",
+     "total": "53.98"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total (USD)",
+      "53.98"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "n-all-totals",
+   "kind": "normal",
+   "title": "discount, tax and shipping, float and string amounts mixed",
+   "args": {
+    "input": "[{\"description\": \"Widget\", \"quantity\": 3, \"unitPrice\": 0.1}, {\"description\": \"Correction\", \"unitPrice\": \"-0.05\"}, {\"description\": \"Free item\", \"quantity\": 0, \"unitPrice\": \"5\"}]",
+    "discountPercent": 10,
+    "taxPercent": 20,
+    "shipping": 5
+   },
+   "expect": {
+    "data": {
+     "subtotal": "0.25",
+     "discount": "0.03",
+     "tax": "0.04",
+     "shipping": "5.00",
+     "total": "5.26"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total (USD)",
+      "5.26"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "n-euro",
+   "kind": "normal",
+   "title": "EUR, 19% VAT, a fractional quantity",
+   "args": {
+    "input": "[{\"description\": \"Cable (m)\", \"quantity\": \"2.5\", \"unitPrice\": \"3.99\"}, {\"description\": \"Plug\", \"quantity\": 4, \"unitPrice\": \"1.25\"}]",
+    "taxPercent": 19,
+    "currency": "EUR",
+    "taxLabel": "VAT"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "14.98",
+     "discount": "0.00",
+     "tax": "2.85",
+     "shipping": "0.00",
+     "total": "17.83"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total (EUR)",
+      "17.83"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "a line of exactly half a cent: 1.5 x 0.03 = 0.045",
+   "args": {
+    "input": "[{\"description\": \"Bolt\", \"quantity\": \"1.5\", \"unitPrice\": \"0.03\"}]"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "0.05",
+     "discount": "0.00",
+     "tax": "0.00",
+     "shipping": "0.00",
+     "total": "0.05"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total (USD)",
+      "0.05"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-1005",
+   "kind": "edge",
+   "title": "price 1.005 read exactly (a float would make it 1.00499...)",
+   "args": {
+    "input": "[{\"description\": \"x\", \"unitPrice\": 1.005}, {\"description\": \"y\", \"quantity\": 1000, \"unitPrice\": \"1.005\"}]"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "1006.01",
+     "discount": "0.00",
+     "tax": "0.00",
+     "shipping": "0.00",
+     "total": "1006.01"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total (USD)",
+      "1,006.01"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-large",
+   "kind": "edge",
+   "title": "a large total with thousands separators",
+   "args": {
+    "input": "[{\"description\": \"Plant\", \"quantity\": 999, \"unitPrice\": \"9999999999.99\"}]",
+    "taxPercent": 7.5
+   },
+   "expect": {
+    "data": {
+     "subtotal": "9989999999990.01",
+     "discount": "0.00",
+     "tax": "749249999999.25",
+     "shipping": "0.00",
+     "total": "10739249999989.26"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total (USD)",
+      "10,739,249,999,989.26"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-negative-total",
+   "kind": "edge",
+   "title": "credit lines larger than the charges, with tax",
+   "args": {
+    "input": "[{\"description\": \"Item\", \"unitPrice\": \"10.00\"}, {\"description\": \"Credit\", \"unitPrice\": \"-30.005\"}]",
+    "taxPercent": 10,
+    "discountPercent": 5
+   },
+   "expect": {
+    "data": {
+     "subtotal": "-20.01",
+     "discount": "-1.00",
+     "tax": "-1.90",
+     "shipping": "0.00",
+     "total": "-20.91"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total (USD)",
+      "-20.91"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-tab-number",
+   "kind": "edge",
+   "title": "a tab and line break in the document number",
+   "args": {
+    "input": "[{\"description\": \"x\", \"unitPrice\": \"1\"}]",
+    "number": "A\tB\nC"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "WORK ORDER"
+     ]
+    }
+   },
+   "source": "Tabs and line breaks in single-line fields (fuzz F0023-F0083) now print as spaces (e-tab-number), confirmed with pdftotext. Not caught by a case: a single line item taller than a page (a description of about 60 or more wrapped lines), or a from/to block taller than the page, is drawn past the bottom edge of the page and lost on paper (a 120-line description: pdftotext shows rows 1-59 only, and page 1 holds just the table header); pdf.js still extracts text drawn off the page, so pdfText cannot show it."
+  },
+  {
+   "id": "b-not-json",
+   "kind": "breaking",
+   "title": "line items that are not JSON",
+   "args": {
+    "input": "Widget, 2, 19.99"
+   },
+   "expect": {
+    "error": "not valid JSON"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty list",
+   "args": {
+    "input": "[]"
+   },
+   "expect": {
+    "error": "non-empty"
+   }
+  },
+  {
+   "id": "b-non-latin",
+   "kind": "breaking",
+   "title": "a description the built-in font cannot draw",
+   "args": {
+    "input": "[{\"description\": \"\\u8a2d\\u8a08 work\", \"unitPrice\": \"10\"}]"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-qty",
+   "kind": "breaking",
+   "title": "a negative quantity",
+   "args": {
+    "input": "[{\"description\": \"x\", \"quantity\": -1, \"unitPrice\": \"5\"}]"
+   },
+   "expect": {
+    "error": "negative"
+   }
+  }
+ ]
+}

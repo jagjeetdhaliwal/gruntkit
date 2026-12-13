@@ -1,0 +1,278 @@
+{
+ "tool": "swiss-qr-bill",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Payloads written by hand from the IG v2.3 data element order; QR references checked with python-stdnum 2.2 ch.esr; IBANs with stdnum iban. The SVG of n-ig-example was rendered with ImageMagick and decoded with OpenCV QRCodeDetector: the decoded text equals the payload. Open: b-newline-name: line breaks in any text field are copied into the payload and shift the later elements. b-emoji: characters outside the permitted Latin set are accepted, giving a code Swiss banking apps may reject.",
+ "cases": [
+  {
+   "id": "n-ig-example",
+   "kind": "normal",
+   "title": "the IG example: QR-IBAN, QR reference, debtor and Swico billing information",
+   "args": {
+    "iban": "CH44 3199 9123 0008 8901 2",
+    "amount": 1949.75,
+    "debtorName": "Pia-Maria Rutschmann-Schnyder",
+    "debtorStreet": "Grosse Marktgasse",
+    "debtorBuildingNumber": "28",
+    "debtorPostcode": "9400",
+    "debtorTown": "Rorschach",
+    "reference": "21 00000 00003 13947 14300 09017",
+    "message": "Order dated 18.06.2020",
+    "billingInformation": "//S1/10/10201409/11/200701/20/140.000-53/30/102673831/31/200615/32/7.7/33/7.7:6/40/0:30",
+    "creditorName": "Robert Schneider AG",
+    "creditorStreet": "Rue du Lac",
+    "creditorBuildingNumber": "1268",
+    "creditorPostcode": "2501",
+    "creditorTown": "Biel"
+   },
+   "expect": {
+    "data": {
+     "payload": "SPC\n0200\n1\nCH4431999123000889012\nS\nRobert Schneider AG\nRue du Lac\n1268\n2501\nBiel\nCH\n\n\n\n\n\n\n\n1949.75\nCHF\nS\nPia-Maria Rutschmann-Schnyder\nGrosse Marktgasse\n28\n9400\nRorschach\nCH\nQRR\n210000000003139471430009017\nOrder dated 18.06.2020\nEPD\n//S1/10/10201409/11/200701/20/140.000-53/30/102673831/31/200615/32/7.7/33/7.7:6/40/0:30",
+     "referenceType": "QRR",
+     "qrIban": true
+    },
+    "contains": [
+     "<svg"
+    ]
+   },
+   "source": "Swiss Payment Standards, Implementation Guidelines for the QR-bill v2.3, section 4.3 (data element order); example values from the IG appendix; QR reference check digit by python-stdnum 2.2 ch.esr"
+  },
+  {
+   "id": "n-scor",
+   "kind": "normal",
+   "title": "ordinary IBAN with an RF creditor reference, no debtor, EUR",
+   "args": {
+    "iban": "CH5800791123000889012",
+    "amount": 199.95,
+    "currency": "EUR",
+    "reference": "RF18539007547034",
+    "creditorName": "Robert Schneider AG",
+    "creditorStreet": "Rue du Lac",
+    "creditorBuildingNumber": "1268",
+    "creditorPostcode": "2501",
+    "creditorTown": "Biel"
+   },
+   "expect": {
+    "data": {
+     "payload": "SPC\n0200\n1\nCH5800791123000889012\nS\nRobert Schneider AG\nRue du Lac\n1268\n2501\nBiel\nCH\n\n\n\n\n\n\n\n199.95\nEUR\n\n\n\n\n\n\n\nSCOR\nRF18539007547034\n\nEPD",
+     "referenceType": "SCOR",
+     "qrIban": false
+    }
+   },
+   "source": "Swiss Payment Standards, Implementation Guidelines for the QR-bill v2.3, section 4.3 (data element order)"
+  },
+  {
+   "id": "n-non",
+   "kind": "normal",
+   "title": "no reference, no amount, a message",
+   "args": {
+    "iban": "CH9300762011623852957",
+    "creditorName": "Muster AG",
+    "creditorPostcode": "8000",
+    "creditorTown": "Zürich",
+    "message": "Donation"
+   },
+   "expect": {
+    "data": {
+     "payload": "SPC\n0200\n1\nCH9300762011623852957\nS\nMuster AG\n\n\n8000\nZürich\nCH\n\n\n\n\n\n\n\n\nCHF\n\n\n\n\n\n\n\nNON\n\nDonation\nEPD",
+     "referenceType": "NON"
+    }
+   },
+   "source": "Swiss Payment Standards, Implementation Guidelines for the QR-bill v2.3, section 4.3 (data element order)"
+  },
+  {
+   "id": "e-li-iban",
+   "kind": "edge",
+   "title": "a Liechtenstein IBAN with letters in the account part",
+   "args": {
+    "iban": "LI21088100002324013AA",
+    "creditorName": "Firma",
+    "creditorPostcode": "9490",
+    "creditorTown": "Vaduz",
+    "creditorCountry": "LI",
+    "amount": 10
+   },
+   "expect": {
+    "data": {
+     "referenceType": "NON",
+     "qrIban": false
+    },
+    "contains": [
+     "<svg"
+    ]
+   },
+   "source": "python-stdnum 2.2 iban"
+  },
+  {
+   "id": "e-float-amount",
+   "kind": "edge",
+   "title": "amount 0.1 + 0.2",
+   "args": {
+    "iban": "CH9300762011623852957",
+    "creditorName": "A",
+    "creditorPostcode": "8000",
+    "creditorTown": "Z",
+    "amount": 0.30000000000000004
+   },
+   "expect": {
+    "data": {
+     "payload": "SPC\n0200\n1\nCH9300762011623852957\nS\nA\n\n\n8000\nZ\nCH\n\n\n\n\n\n\n\n0.30\nCHF\n\n\n\n\n\n\n\nNON\n\n\nEPD"
+    }
+   },
+   "source": "Swiss Payment Standards, Implementation Guidelines for the QR-bill v2.3, section 4.3 (data element order)"
+  },
+  {
+   "id": "e-three-decimals",
+   "kind": "edge",
+   "title": "amount 1.005",
+   "args": {
+    "iban": "CH9300762011623852957",
+    "creditorName": "A",
+    "creditorPostcode": "8000",
+    "creditorTown": "Z",
+    "amount": 1.005
+   },
+   "expect": {
+    "error": "two decimals"
+   }
+  },
+  {
+   "id": "e-message-140",
+   "kind": "edge",
+   "title": "message and billing information exactly 140 together",
+   "args": {
+    "iban": "CH9300762011623852957",
+    "creditorName": "A",
+    "creditorPostcode": "8000",
+    "creditorTown": "Z",
+    "message": {
+     "repeat": "m",
+     "times": 100
+    },
+    "billingInformation": {
+     "repeat": "b",
+     "times": 40
+    }
+   },
+   "expect": {
+    "data": {
+     "referenceType": "NON"
+    }
+   },
+   "source": "IG: Ustrd + StrdBkgInf at most 140 together"
+  },
+  {
+   "id": "b-qr-iban-no-ref",
+   "kind": "breaking",
+   "title": "QR-IBAN without a QR reference",
+   "args": {
+    "iban": "CH4431999123000889012",
+    "creditorName": "Robert Schneider AG",
+    "creditorStreet": "Rue du Lac",
+    "creditorBuildingNumber": "1268",
+    "creditorPostcode": "2501",
+    "creditorTown": "Biel"
+   },
+   "expect": {
+    "error": "27-digit"
+   },
+   "source": "IG: QR-IBAN requires QRR"
+  },
+  {
+   "id": "b-qr-ref-normal-iban",
+   "kind": "breaking",
+   "title": "QR reference with an ordinary IBAN",
+   "args": {
+    "iban": "CH9300762011623852957",
+    "reference": "210000000003139471430009017",
+    "creditorName": "Robert Schneider AG",
+    "creditorStreet": "Rue du Lac",
+    "creditorBuildingNumber": "1268",
+    "creditorPostcode": "2501",
+    "creditorTown": "Biel"
+   },
+   "expect": {
+    "error": "QR-IBAN"
+   },
+   "source": "IG: QRR only with a QR-IBAN"
+  },
+  {
+   "id": "b-qr-ref-check",
+   "kind": "breaking",
+   "title": "QR reference with a wrong check digit",
+   "args": {
+    "iban": "CH4431999123000889012",
+    "reference": "210000000003139471430009018",
+    "creditorName": "Robert Schneider AG",
+    "creditorStreet": "Rue du Lac",
+    "creditorBuildingNumber": "1268",
+    "creditorPostcode": "2501",
+    "creditorTown": "Biel"
+   },
+   "expect": {
+    "error": "check digit should be 7"
+   },
+   "source": "python-stdnum 2.2 ch.esr.calc_check_digit = 7"
+  },
+  {
+   "id": "b-de-iban",
+   "kind": "breaking",
+   "title": "a German IBAN",
+   "args": {
+    "iban": "DE89370400440532013000",
+    "creditorName": "Robert Schneider AG",
+    "creditorStreet": "Rue du Lac",
+    "creditorBuildingNumber": "1268",
+    "creditorPostcode": "2501",
+    "creditorTown": "Biel"
+   },
+   "expect": {
+    "error": "CH or LI"
+   }
+  },
+  {
+   "id": "b-message-141",
+   "kind": "breaking",
+   "title": "message of 141 characters",
+   "args": {
+    "iban": "CH9300762011623852957",
+    "creditorName": "A",
+    "creditorPostcode": "8000",
+    "creditorTown": "Z",
+    "message": {
+     "repeat": "m",
+     "times": 141
+    }
+   },
+   "expect": {
+    "error": "140"
+   }
+  },
+  {
+   "id": "b-newline-name",
+   "kind": "breaking",
+   "title": "a line break in the creditor name shifts every later field",
+   "args": {
+    "iban": "CH9300762011623852957",
+    "creditorName": "A\nB",
+    "creditorPostcode": "8000",
+    "creditorTown": "Z"
+   },
+   "outcome": "refused",
+   "source": "IG: elements are separated by CR+LF or LF, so an element cannot contain one"
+  },
+  {
+   "id": "b-emoji",
+   "kind": "breaking",
+   "title": "a character outside the QR-bill Latin character set",
+   "args": {
+    "iban": "CH9300762011623852957",
+    "creditorName": "Café 😀",
+    "creditorPostcode": "8000",
+    "creditorTown": "Z"
+   },
+   "outcome": "refused",
+   "source": "IG v2.3 section 4.1.1: only the Latin character set listed there is permitted"
+  }
+ ]
+}

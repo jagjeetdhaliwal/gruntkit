@@ -1,0 +1,257 @@
+{
+ "tool": "statement-of-account",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Balances and ageing worked out by hand with Python datetime for day counts; payments and credits are set against the invoice due first, as the description says (oldest).",
+ "cases": [
+  {
+   "id": "n-fifo",
+   "kind": "normal",
+   "title": "payments and a credit set against the oldest invoice, then aged",
+   "args": {
+    "transactions": "2026-09-05, INV-101, invoice, 750.50\n2026-09-20, INV-102, invoice, 200\n2026-10-01, PAY-1, payment, 500\n2026-10-10, CN-1, credit, 50.50\n2026-11-15, INV-103, invoice, 99.99",
+    "statementDate": "2026-12-01"
+   },
+   "expect": {
+    "data": {
+     "balance": 499.99,
+     "overdue": 400,
+     "ageing": {
+      "current": 99.99,
+      "1-30 days": 0,
+      "31-60 days": 400,
+      "61-90 days": 0,
+      "over 90 days": 0
+     },
+     "unappliedCredit": 0,
+     "openInvoices": [
+      {
+       "reference": "INV-101",
+       "due": "2026-10-05",
+       "daysOverdue": 57,
+       "outstanding": 200
+      },
+      {
+       "reference": "INV-102",
+       "due": "2026-10-20",
+       "daysOverdue": 42,
+       "outstanding": 200
+      },
+      {
+       "reference": "INV-103",
+       "due": "2026-12-15",
+       "daysOverdue": 0,
+       "outstanding": 99.99
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "STATEMENT OF ACCOUNT",
+      "499.99"
+     ]
+    }
+   },
+   "source": "by hand: 750.50 + 200 + 99.99 - 500 - 50.50 = 499.99; 550.50 set against INV-101 leaves 200.00; due dates = date + 30 days (Python datetime); ages 57 and 42 days"
+  },
+  {
+   "id": "n-buckets",
+   "kind": "normal",
+   "title": "one invoice in each ageing bucket",
+   "args": {
+    "transactions": "2026-01-01, A, invoice, 1, 2026-01-01\n2026-01-01, B, invoice, 2, 2026-03-02\n2026-01-01, C, invoice, 4, 2026-04-01\n2026-01-01, D, invoice, 8, 2026-05-01\n2026-01-01, E, invoice, 16, 2026-06-01",
+    "statementDate": "2026-05-31"
+   },
+   "expect": {
+    "data": {
+     "balance": 31,
+     "ageing": {
+      "current": 16,
+      "1-30 days": 8,
+      "31-60 days": 4,
+      "61-90 days": 2,
+      "over 90 days": 1
+     }
+    }
+   },
+   "source": "Python datetime: 2026-05-31 minus each due date = 150, 90, 60, 30, -1 days"
+  },
+  {
+   "id": "n-explicit-due",
+   "kind": "normal",
+   "title": "a due date on the line and 14-day terms",
+   "args": {
+    "transactions": "2026-11-01, INV-1, invoice, 120.00, 2026-11-30\n2026-11-02, INV-2, invoice, 80.00",
+    "statementDate": "2026-12-01",
+    "termsDays": 14,
+    "currency": "EUR"
+   },
+   "expect": {
+    "data": {
+     "balance": 200,
+     "ageing": {
+      "1-30 days": 200
+     },
+     "openInvoices": [
+      {
+       "reference": "INV-2",
+       "due": "2026-11-16",
+       "daysOverdue": 15,
+       "outstanding": 80
+      },
+      {
+       "reference": "INV-1",
+       "due": "2026-11-30",
+       "daysOverdue": 1,
+       "outstanding": 120
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Balance due (EUR): 200.00"
+     ]
+    }
+   },
+   "source": "by hand: INV-2 due 2026-11-16 (15 days late), INV-1 due 2026-11-30 (1 day)"
+  },
+  {
+   "id": "e-overpaid",
+   "kind": "edge",
+   "title": "payments above the invoices leave a credit balance",
+   "args": {
+    "transactions": "2026-10-01, I, invoice, 100\n2026-10-02, P, payment, 150.25",
+    "statementDate": "2026-10-31"
+   },
+   "expect": {
+    "data": {
+     "balance": -50.25,
+     "unappliedCredit": 50.25,
+     "overdue": 0,
+     "openInvoices": []
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-leap",
+   "kind": "edge",
+   "title": "ageing across 29 February 2028",
+   "args": {
+    "transactions": "2028-01-30, I, invoice, 10",
+    "statementDate": "2028-03-30"
+   },
+   "expect": {
+    "data": {
+     "openInvoices": [
+      {
+       "reference": "I",
+       "due": "2028-02-29",
+       "daysOverdue": 30,
+       "outstanding": 10
+      }
+     ],
+     "ageing": {
+      "1-30 days": 10
+     }
+    }
+   },
+   "source": "Python datetime: 2028-01-30 + 30 days = 2028-02-29; to 2028-03-30 is 30 days"
+  },
+  {
+   "id": "e-exact",
+   "kind": "edge",
+   "title": "cents that do not add up in binary floating point",
+   "args": {
+    "transactions": "2026-01-01, A, invoice, 0.1\n2026-01-01, B, invoice, 0.2\n2026-01-02, P, payment, 0.3",
+    "statementDate": "2026-01-02"
+   },
+   "expect": {
+    "data": {
+     "balance": 0,
+     "unappliedCredit": 0,
+     "openInvoices": []
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-due-today",
+   "kind": "edge",
+   "title": "an invoice due on the statement date is current",
+   "args": {
+    "transactions": "2026-11-01, I, invoice, 5",
+    "statementDate": "2026-12-01"
+   },
+   "expect": {
+    "data": {
+     "ageing": {
+      "current": 5
+     },
+     "overdue": 0
+    }
+   },
+   "source": "by hand: due 2026-12-01"
+  },
+  {
+   "id": "b-future",
+   "kind": "breaking",
+   "title": "a transaction after the statement date",
+   "args": {
+    "transactions": "2026-12-02, I, invoice, 5",
+    "statementDate": "2026-12-01"
+   },
+   "expect": {
+    "error": "on or before"
+   }
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "31 February",
+   "args": {
+    "transactions": "2026-02-31, I, invoice, 5",
+    "statementDate": "2026-12-01"
+   },
+   "expect": {
+    "error": "not a real date"
+   }
+  },
+  {
+   "id": "b-thousands",
+   "kind": "breaking",
+   "title": "an amount with a thousands separator (splits into an extra field)",
+   "args": {
+    "transactions": "2026-01-01, I, invoice, 1,200.00",
+    "statementDate": "2026-12-01"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-payment-due",
+   "kind": "breaking",
+   "title": "a due date on a payment",
+   "args": {
+    "transactions": "2026-01-01, P, payment, 5, 2026-02-01",
+    "statementDate": "2026-12-01"
+   },
+   "expect": {
+    "error": "only invoices"
+   }
+  },
+  {
+   "id": "b-non-latin",
+   "kind": "breaking",
+   "title": "a reference the font cannot draw",
+   "args": {
+    "transactions": "2026-01-01, 請求書, invoice, 5",
+    "statementDate": "2026-12-01"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

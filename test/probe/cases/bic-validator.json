@@ -1,0 +1,214 @@
+{
+ "tool": "bic-validator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Validity compared with python-stdnum 2.2 bic.is_valid for each case. Only format and ISO 3166 country are checked, as documented.",
+ "cases": [
+  {
+   "id": "n-8",
+   "kind": "normal",
+   "title": "an 8-character BIC",
+   "args": {
+    "bic": "DEUTDEFF"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "bic": "DEUTDEFF",
+     "bankCode": "DEUT",
+     "country": "DE",
+     "countryName": "Germany",
+     "location": "FF",
+     "branch": "XXX (head office)"
+    }
+   },
+   "source": "ISO 9362 layout; python-stdnum 2.2 bic.is_valid"
+  },
+  {
+   "id": "n-11",
+   "kind": "normal",
+   "title": "an 11-character BIC with a branch",
+   "args": {
+    "bic": "DEUTDEFF500"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "bankCode": "DEUT",
+     "country": "DE",
+     "location": "FF",
+     "branch": "500"
+    }
+   },
+   "source": "ISO 9362; python-stdnum 2.2"
+  },
+  {
+   "id": "n-gb-spaces",
+   "kind": "normal",
+   "title": "lower case with spaces",
+   "args": {
+    "bic": "nwbk gb 2l"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "bic": "NWBKGB2L",
+     "country": "GB",
+     "countryName": "United Kingdom",
+     "location": "2L"
+    }
+   },
+   "source": "python-stdnum 2.2 (NWBKGB2L valid)"
+  },
+  {
+   "id": "n-xxx",
+   "kind": "normal",
+   "title": "an explicit XXX head-office branch",
+   "args": {
+    "bic": "BHBLDEHHXXX"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "bankCode": "BHBL",
+     "location": "HH"
+    }
+   },
+   "source": "python-stdnum 2.2"
+  },
+  {
+   "id": "e-test-bic",
+   "kind": "edge",
+   "title": "a 0 as the second location character marks a test BIC",
+   "args": {
+    "bic": "DEUTDEF0"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "location": "F0"
+    },
+    "contains": [
+     "test BIC"
+    ]
+   },
+   "source": "SWIFT BIC directory rules: location code second character 0 = test and training"
+  },
+  {
+   "id": "e-passive",
+   "kind": "edge",
+   "title": "a 1 as the second location character marks a passive participant",
+   "args": {
+    "bic": "ABCDCH21"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "country": "CH"
+    },
+    "contains": [
+     "passive participant"
+    ]
+   },
+   "source": "SWIFT: location code second character 1 = passive participant"
+  },
+  {
+   "id": "e-kosovo",
+   "kind": "edge",
+   "title": "Kosovo, XK (user-assigned code used by SWIFT)",
+   "args": {
+    "bic": "RBKOXKPR"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "country": "XK"
+    }
+   },
+   "source": "SWIFT uses XK for Kosovo"
+  },
+  {
+   "id": "e-unknown-country",
+   "kind": "edge",
+   "title": "ZZ is not a country",
+   "args": {
+    "bic": "DEUTZZFF"
+   },
+   "expect": {
+    "data": {
+     "valid": false,
+     "country": "ZZ"
+    }
+   },
+   "source": "python-stdnum 2.2 rejects it"
+  },
+  {
+   "id": "b-length",
+   "kind": "breaking",
+   "title": "9 characters",
+   "args": {
+    "bic": "DEUTDEFF5"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    },
+    "contains": [
+     "8 or 11"
+    ]
+   }
+  },
+  {
+   "id": "b-digit-bank",
+   "kind": "breaking",
+   "title": "a digit in the bank code",
+   "args": {
+    "bic": "1EUTDEFF"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   },
+   "source": "python-stdnum 2.2 rejects it"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty string",
+   "args": {
+    "bic": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-unicode",
+   "kind": "breaking",
+   "title": "non-ASCII letters",
+   "args": {
+    "bic": "DÉUTDEFF"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   }
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "a 100,000-character string",
+   "args": {
+    "bic": {
+     "repeat": "A",
+     "times": 100000
+    }
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   }
+  }
+ ]
+}
