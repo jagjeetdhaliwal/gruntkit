@@ -1,0 +1,156 @@
+{
+ "tool": "ip-geolocation-offline",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Only facts that do not depend on the DB-IP release are asserted: Google Public DNS 8.8.8.8 and 8.8.4.4 are in the US, RFC 1918/loopback/documentation addresses have no country. The tables are read from vendor-build (pinned SHA-256), so nothing is fetched while probing; the addresses are never sent anywhere. Not tested: exact city names (they change between DB-IP releases).",
+ "cases": [
+  {
+   "id": "n-google-dns",
+   "kind": "normal",
+   "title": "Google Public DNS",
+   "args": {
+    "input": "8.8.8.8\n8.8.4.4"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "ip": "8.8.8.8",
+       "country": "US"
+      },
+      {
+       "ip": "8.8.4.4",
+       "country": "US"
+      }
+     ]
+    }
+   },
+   "source": "Google Public DNS is operated from the US (ARIN allocation to Google LLC)"
+  },
+  {
+   "id": "n-private",
+   "kind": "normal",
+   "title": "private, loopback and documentation addresses",
+   "args": {
+    "input": "192.168.1.1\n127.0.0.1\n192.0.2.1"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "ip": "192.168.1.1",
+       "country": "ZZ"
+      },
+      {
+       "ip": "127.0.0.1",
+       "country": "ZZ"
+      },
+      {
+       "ip": "192.0.2.1",
+       "country": "ZZ"
+      }
+     ]
+    }
+   },
+   "source": "RFC 1918, RFC 1122, RFC 5737"
+  },
+  {
+   "id": "n-city",
+   "kind": "normal",
+   "title": "city detail for 8.8.8.8 stays in the US",
+   "args": {
+    "input": "8.8.8.8",
+    "detail": "city"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "ip": "8.8.8.8",
+       "country": "US"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-ipv6",
+   "kind": "edge",
+   "title": "IPv6 documentation and loopback",
+   "args": {
+    "input": "2001:db8::1\n::1"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "country": "ZZ"
+      },
+      {
+       "country": "ZZ"
+      }
+     ]
+    }
+   },
+   "source": "RFC 3849, RFC 4291"
+  },
+  {
+   "id": "e-blank-lines",
+   "kind": "edge",
+   "title": "blank lines and spaces around addresses",
+   "args": {
+    "input": "\n  8.8.8.8  \n\n"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "ip": "8.8.8.8",
+       "country": "US"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-mapped",
+   "kind": "edge",
+   "title": "an IPv4-mapped IPv6 address",
+   "args": {
+    "input": "::ffff:8.8.8.8"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not an address",
+   "args": {
+    "input": "not.an.ip"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-too-many",
+   "kind": "breaking",
+   "title": "1001 addresses",
+   "args": {
+    "input": {
+     "repeat": "8.8.8.8\n",
+     "times": 1001
+    }
+   },
+   "outcome": "refused",
+   "source": "tool description: up to 1000"
+  },
+  {
+   "id": "b-octet",
+   "kind": "breaking",
+   "title": "octet 256",
+   "args": {
+    "input": "1.2.3.256"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

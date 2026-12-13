@@ -1,0 +1,137 @@
+{
+ "tool": "ip-converter",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from python ipaddress (int, hex, reverse_pointer, IPv4-mapped) and format(..., 'o'/'b').",
+ "cases": [
+  {
+   "id": "n-dotted",
+   "kind": "normal",
+   "title": "192.168.1.1",
+   "args": {
+    "input": "192.168.1.1"
+   },
+   "expect": {
+    "data": {
+     "decimal": 3232235777,
+     "hex": "0xC0A80101",
+     "binary": "11000000.10101000.00000001.00000001",
+     "ipv4MappedIpv6": "::ffff:c0a8:101",
+     "reverseDns": "1.1.168.192.in-addr.arpa"
+    }
+   },
+   "source": "python ipaddress"
+  },
+  {
+   "id": "n-decimal",
+   "kind": "normal",
+   "title": "a decimal integer",
+   "args": {
+    "input": "3405803783"
+   },
+   "expect": {
+    "data": {
+     "dotted": "203.0.113.7",
+     "hex": "0xCB007107",
+     "reverseDns": "7.113.0.203.in-addr.arpa"
+    }
+   },
+   "source": "python ipaddress.ip_address(3405803783)"
+  },
+  {
+   "id": "n-hex",
+   "kind": "normal",
+   "title": "hex with 0x",
+   "args": {
+    "input": "0xC0A80101"
+   },
+   "expect": {
+    "data": {
+     "dotted": "192.168.1.1"
+    }
+   }
+  },
+  {
+   "id": "e-binary",
+   "kind": "edge",
+   "title": "32 binary digits",
+   "args": {
+    "input": "11000000101010000000000100000001"
+   },
+   "expect": {
+    "data": {
+     "dotted": "192.168.1.1"
+    }
+   }
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0",
+   "args": {
+    "input": "0"
+   },
+   "expect": {
+    "data": {
+     "dotted": "0.0.0.0",
+     "hex": "0x00000000"
+    }
+   }
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "255.255.255.255",
+   "args": {
+    "input": "255.255.255.255"
+   },
+   "expect": {
+    "data": {
+     "decimal": 4294967295,
+     "hex": "0xFFFFFFFF",
+     "octal": "0377.0377.0377.0377"
+    }
+   },
+   "source": "python format(255,'o')"
+  },
+  {
+   "id": "b-leading-zero",
+   "kind": "breaking",
+   "title": "octets with leading zeros (ambiguous octal)",
+   "args": {
+    "input": "01.02.03.04"
+   },
+   "outcome": "refused",
+   "source": "RFC 6943 3.1.1: leading zeros are ambiguous"
+  },
+  {
+   "id": "b-too-big",
+   "kind": "breaking",
+   "title": "2^32",
+   "args": {
+    "input": "4294967296"
+   },
+   "expect": {
+    "error": "too large"
+   }
+  },
+  {
+   "id": "b-three-parts",
+   "kind": "breaking",
+   "title": "three octets",
+   "args": {
+    "input": "1.2.3"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-ipv6",
+   "kind": "breaking",
+   "title": "an IPv6 address",
+   "args": {
+    "input": "::1"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

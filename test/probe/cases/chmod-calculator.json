@@ -1,0 +1,155 @@
+{
+ "tool": "chmod-calculator",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from python stat.filemode(0o100000 | mode)[1:] and chmod(1) semantics (s/S for setuid/setgid, t/T for sticky).",
+ "cases": [
+  {
+   "id": "n-755",
+   "kind": "normal",
+   "title": "755",
+   "args": {
+    "input": "755"
+   },
+   "expect": {
+    "text": "octal: 755\nsymbolic: rwxr-xr-x\nowner: read, write, execute\ngroup: read, execute\nother: read, execute\nspecial: none\ncommand: chmod 755 <file>"
+   },
+   "source": "stat.filemode"
+  },
+  {
+   "id": "n-ls-setuid",
+   "kind": "normal",
+   "title": "an ls string with the file-type character and setuid",
+   "args": {
+    "input": "-rwsr-xr-x"
+   },
+   "expect": {
+    "data": {
+     "octal": "4755",
+     "setuid": true,
+     "setgid": false,
+     "sticky": false
+    }
+   },
+   "source": "stat.filemode(0o104755)"
+  },
+  {
+   "id": "n-sticky",
+   "kind": "normal",
+   "title": "1777 (/tmp)",
+   "args": {
+    "input": "1777"
+   },
+   "expect": {
+    "data": {
+     "symbolic": "rwxrwxrwt",
+     "sticky": true
+    }
+   },
+   "source": "stat.filemode(0o041777)"
+  },
+  {
+   "id": "e-capital-s-t",
+   "kind": "edge",
+   "title": "S and T mean the special bit without execute",
+   "args": {
+    "input": "rwxrwSrwT"
+   },
+   "expect": {
+    "data": {
+     "octal": "3766",
+     "setgid": true,
+     "sticky": true,
+     "group": {
+      "execute": false
+     },
+     "other": {
+      "execute": false
+     }
+    }
+   },
+   "source": "chmod(1): S/T = special bit set, execute clear; python stat.filemode(0o103766) = -rwxrwSrwT"
+  },
+  {
+   "id": "e-leading-zero",
+   "kind": "edge",
+   "title": "0644",
+   "args": {
+    "input": "0644"
+   },
+   "expect": {
+    "data": {
+     "octal": "644",
+     "symbolic": "rw-r--r--"
+    }
+   }
+  },
+  {
+   "id": "e-all",
+   "kind": "edge",
+   "title": "7777",
+   "args": {
+    "input": "7777"
+   },
+   "expect": {
+    "data": {
+     "symbolic": "rwsrwsrwt"
+    }
+   },
+   "source": "stat.filemode(0o107777)"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "000",
+   "args": {
+    "input": "000"
+   },
+   "expect": {
+    "data": {
+     "symbolic": "---------"
+    }
+   }
+  },
+  {
+   "id": "e-dir",
+   "kind": "edge",
+   "title": "a directory listing",
+   "args": {
+    "input": "drwxr-x---"
+   },
+   "expect": {
+    "data": {
+     "octal": "750"
+    }
+   }
+  },
+  {
+   "id": "b-eight",
+   "kind": "breaking",
+   "title": "the digit 8",
+   "args": {
+    "input": "758"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-short",
+   "kind": "breaking",
+   "title": "six permission characters",
+   "args": {
+    "input": "rwxr-x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-char",
+   "kind": "breaking",
+   "title": "an x in the write slot",
+   "args": {
+    "input": "rxxr-xr-x"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

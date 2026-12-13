@@ -1,0 +1,126 @@
+{
+ "tool": "regex-escape",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected escapes by hand from the tool's documented set (\\ ^ $ . * + ? ( ) [ ] { } | /); each output was also checked to match its input literally with new RegExp(out).test(input) in node. Note: '-' is not escaped, which is safe outside character classes (the tool's stated use).",
+ "cases": [
+  {
+   "id": "n-price",
+   "kind": "normal",
+   "title": "a price with a dot and a dollar",
+   "args": {
+    "input": "$5.00 (approx.)"
+   },
+   "expect": {
+    "text": "\\$5\\.00 \\(approx\\.\\)"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-all-specials",
+   "kind": "normal",
+   "title": "every special character once",
+   "args": {
+    "input": "\\^$.*+?()[]{}|/"
+   },
+   "expect": {
+    "text": "\\\\\\^\\$\\.\\*\\+\\?\\(\\)\\[\\]\\{\\}\\|\\/"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-path",
+   "kind": "normal",
+   "title": "a URL path",
+   "args": {
+    "input": "/api/v1/users?id=1"
+   },
+   "expect": {
+    "text": "\\/api\\/v1\\/users\\?id=1"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-plain",
+   "kind": "edge",
+   "title": "nothing to escape",
+   "args": {
+    "input": "hello world"
+   },
+   "expect": {
+    "text": "hello world"
+   }
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode, emoji and Hebrew stay as they are",
+   "args": {
+    "input": "שלום 😀 é"
+   },
+   "expect": {
+    "text": "שלום 😀 é"
+   }
+  },
+  {
+   "id": "e-newlines",
+   "kind": "edge",
+   "title": "line breaks and tabs stay as they are",
+   "args": {
+    "input": "a\nb\tc"
+   },
+   "expect": {
+    "text": "a\nb\tc"
+   }
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "the escaped text used as a pattern matches the original exactly",
+   "args": {
+    "input": "a.b*c(d)[e]{2}|f"
+   },
+   "then": {
+    "tool": "regex-tester",
+    "into": "pattern",
+    "args": {
+     "input": "a.b*c(d)[e]{2}|f and axbbbc"
+    },
+    "expect": {
+     "data": {
+      "count": 1,
+      "matches": [
+       {
+        "match": "a.b*c(d)[e]{2}|f",
+        "index": 0
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 dots",
+   "args": {
+    "input": {
+     "repeat": ".",
+     "times": 100000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-only-backslashes",
+   "kind": "breaking",
+   "title": "a run of backslashes",
+   "args": {
+    "input": "\\\\\\"
+   },
+   "expect": {
+    "text": "\\\\\\\\\\\\"
+   }
+  }
+ ]
+}

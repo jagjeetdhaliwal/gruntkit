@@ -1,0 +1,144 @@
+{
+ "tool": "ip-range-to-cidr",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected blocks from python ipaddress.summarize_address_range (RFC 4632 aggregation).",
+ "cases": [
+  {
+   "id": "n-5-20",
+   "kind": "normal",
+   "title": "the description's example",
+   "args": {
+    "input": "10.0.0.5 - 10.0.0.20"
+   },
+   "expect": {
+    "text": "10.0.0.5/32\n10.0.0.6/31\n10.0.0.8/29\n10.0.0.16/30\n10.0.0.20/32",
+    "data": {
+     "totalAddresses": 16
+    }
+   },
+   "source": "python summarize_address_range"
+  },
+  {
+   "id": "n-aligned",
+   "kind": "normal",
+   "title": "an aligned /24",
+   "args": {
+    "input": "192.0.2.0-192.0.2.255"
+   },
+   "expect": {
+    "text": "192.0.2.0/24"
+   }
+  },
+  {
+   "id": "n-newline",
+   "kind": "normal",
+   "title": "first and last on two lines",
+   "args": {
+    "input": "192.168.0.1\n192.168.255.254"
+   },
+   "expect": {
+    "data": {
+     "cidrs": [
+      "192.168.0.1/32",
+      "192.168.0.2/31",
+      "192.168.0.4/30",
+      "192.168.0.8/29",
+      "192.168.0.16/28",
+      "192.168.0.32/27",
+      "192.168.0.64/26",
+      "192.168.0.128/25",
+      "192.168.1.0/24",
+      "192.168.2.0/23",
+      "192.168.4.0/22",
+      "192.168.8.0/21",
+      "192.168.16.0/20",
+      "192.168.32.0/19",
+      "192.168.64.0/18",
+      "192.168.128.0/18",
+      "192.168.192.0/19",
+      "192.168.224.0/20",
+      "192.168.240.0/21",
+      "192.168.248.0/22",
+      "192.168.252.0/23",
+      "192.168.254.0/24",
+      "192.168.255.0/25",
+      "192.168.255.128/26",
+      "192.168.255.192/27",
+      "192.168.255.224/28",
+      "192.168.255.240/29",
+      "192.168.255.248/30",
+      "192.168.255.252/31",
+      "192.168.255.254/32"
+     ]
+    }
+   },
+   "source": "python summarize_address_range: 30 blocks"
+  },
+  {
+   "id": "e-single",
+   "kind": "edge",
+   "title": "a one-address range",
+   "args": {
+    "input": "8.8.8.8 8.8.8.8"
+   },
+   "expect": {
+    "text": "8.8.8.8/32"
+   }
+  },
+  {
+   "id": "e-everything",
+   "kind": "edge",
+   "title": "the whole IPv4 space",
+   "args": {
+    "input": "0.0.0.0 - 255.255.255.255"
+   },
+   "expect": {
+    "text": "0.0.0.0/0",
+    "data": {
+     "totalAddresses": 4294967296
+    }
+   }
+  },
+  {
+   "id": "e-boundary",
+   "kind": "edge",
+   "title": "across a /8 boundary",
+   "args": {
+    "input": "9.255.255.255 - 10.0.0.0"
+   },
+   "expect": {
+    "text": "9.255.255.255/32\n10.0.0.0/32"
+   }
+  },
+  {
+   "id": "b-backwards",
+   "kind": "breaking",
+   "title": "last before first",
+   "args": {
+    "input": "10.0.0.20 - 10.0.0.5"
+   },
+   "expect": {
+    "error": "backwards"
+   }
+  },
+  {
+   "id": "b-one-address",
+   "kind": "breaking",
+   "title": "only one address",
+   "args": {
+    "input": "10.0.0.1"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad",
+   "kind": "breaking",
+   "title": "not addresses",
+   "args": {
+    "input": "a - b"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
