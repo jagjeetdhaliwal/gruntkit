@@ -100,6 +100,25 @@
    "source": "TOML 1.0.0; the expected text is read back to the same data by python tomllib, and round-trips through toml-to-json"
   },
   {
+   "id": "e-unicode-keys",
+   "kind": "edge",
+   "title": "non-ASCII and spaced keys are quoted",
+   "args": {
+    "input": "ключ: значение\na b: 1\n"
+   },
+   "expect": {
+    "text": "\"ключ\" = \"значение\"\n\"a b\" = 1"
+   },
+   "then": {
+    "tool": "toml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"ключ\": \"значение\",\n  \"a b\": 1\n}"
+    }
+   },
+   "source": "TOML 1.0.0; the expected text is read back to the same data by python tomllib, and round-trips through toml-to-json"
+  },
+  {
    "id": "b-null",
    "kind": "breaking",
    "title": "null value",
