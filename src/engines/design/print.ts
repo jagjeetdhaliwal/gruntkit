@@ -113,6 +113,8 @@ export function drawCanvas(surface: Surface, sheet: Sheet, scale = 1): void {
 
 export const MM = 72 / 25.4;
 export const trimmed = (value: unknown) => String(value ?? '').replace(/\r\n?/g, '\n').trim();
+/** A one-line field: line breaks become spaces, since a PDF text line cannot hold one. */
+export const oneLine = (value: unknown) => trimmed(value).replace(/\s*\n\s*/g, ' ');
 
 export async function start(family: FontFamily, texts: string[], fontsName?: string): Promise<{ doc: PDFDocument; fonts: FontSet }> {
   const doc = await newPdf();
@@ -147,11 +149,11 @@ export const businessCards: Engine = {
     back: { type: 'string', description: 'Text for the back (such as the company name); empty prints fronts only. Backs are on page 2, mirrored for double-sided printing on the long edge.', default: '' },
   },
   async run(args) {
-    const name = trimmed(args.name);
+    const name = oneLine(args.name);
     if (!name) throw new ToolError('Give the name for the card');
-    const fields = { title: trimmed(args.title), company: trimmed(args.company), phone: trimmed(args.phone), email: trimmed(args.email), website: trimmed(args.website) };
+    const fields = { title: oneLine(args.title), company: oneLine(args.company), phone: oneLine(args.phone), email: oneLine(args.email), website: oneLine(args.website) };
     const address = trimmed(args.address).split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 2);
-    const back = trimmed(args.back);
+    const back = oneLine(args.back);
     const accent = hex(args.accent, 'accent');
     const family = args.font as FontFamily;
     const { doc, fonts } = await start(family, [name, ...Object.values(fields), ...address, back]);

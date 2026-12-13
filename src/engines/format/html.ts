@@ -198,10 +198,16 @@ function analyse(html: string, inline: Set<string>, keep: Set<string>): Analysis
   const gaps: string[] = [''];
   for (const token of tokenize(html, keep)) {
     if (token.kind !== 'text') { items.push(token); gaps.push(''); continue; }
-    const m = /^([\t\n\f\r ]*)([\s\S]*?)([\t\n\f\r ]*)$/.exec(token.raw)!;
-    gaps[gaps.length - 1] += m[1]!;
-    if (m[2]) { items.push({ kind: 'text', raw: m[2], name: '' }); gaps.push(''); }
-    gaps[gaps.length - 1] += m[3]!;
+    // Found by scanning from both ends: a lazy regex for this takes time quadratic in the text.
+    const raw = token.raw;
+    const space = (c: string | undefined) => c === ' ' || c === '\t' || c === '\n' || c === '\f' || c === '\r';
+    let start = 0;
+    let end = raw.length;
+    while (start < end && space(raw[start])) start++;
+    while (end > start && space(raw[end - 1])) end--;
+    gaps[gaps.length - 1] += raw.slice(0, start);
+    if (end > start) { items.push({ kind: 'text', raw: raw.slice(start, end), name: '' }); gaps.push(''); }
+    gaps[gaps.length - 1] += raw.slice(end);
   }
   const m = items.length;
   const isBlockName = (name: string) => BLOCK.has(name) && !inline.has(name);

@@ -21,6 +21,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const longDate = (day: number) => { const d = isoDay(day).split('-').map(Number); return `${d[2]} ${MONTHS[d[1]! - 1]} ${d[0]}`; };
 
 const textOf = (value: unknown) => String(value ?? '').replace(/\r\n?/g, '\n').replace(/\t/g, ' ').trim();
+/** A one-line field: line breaks become spaces, since a PDF text line cannot hold one. */
+const lineOf = (value: unknown) => textOf(value).replace(/\s*\n\s*/g, ' ');
 
 // ----- letterhead -----
 
@@ -43,14 +45,14 @@ export const letterhead: Engine = {
     paper: { type: 'enum', values: ['a4', 'letter'], default: 'a4', description: 'Paper size.' },
   },
   async run(args, platform: Platform) {
-    const company = textOf(args.company);
+    const company = lineOf(args.company);
     need(company, 'Give the company name');
     const doc = await newPdf();
     const fonts = embedFamily(doc, args.font as FontFamily);
-    const contact = [textOf(args.phone), textOf(args.email), textOf(args.website)].filter(Boolean).join('   ·   ');
+    const contact = [lineOf(args.phone), lineOf(args.email), lineOf(args.website)].filter(Boolean).join('   ·   ');
     const address = textOf(args.address).split('\n').map((l) => l.trim()).filter(Boolean);
-    const tagline = textOf(args.tagline);
-    const footer = textOf(args.footer);
+    const tagline = lineOf(args.tagline);
+    const footer = lineOf(args.footer);
     const body = textOf(args.body);
     assertWinAnsi(fonts.regular, [company, tagline, contact, ...address, footer, body].join('\n'), 'letterhead text');
     const accent = colour(args.accent, 'accent');

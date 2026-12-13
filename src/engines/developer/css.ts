@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { wholeNumber } from './util.ts';
+import { depthGuard } from '../json-deep.ts';
 
 // A token-preserving CSS formatter and minifier. It follows CSS Syntax Level 3 closely enough to know
 // where whitespace and comments are insignificant, and changes nothing else: no token is rewritten,
@@ -110,6 +111,8 @@ const isPunct = (tok: Tok | undefined, s: string) => tok?.t === 'punct' && tok.s
 
 function parse(tokens: Tok[]): Node[] {
   let i = 0;
+  // Nested rules recurse here and when the tree is written out; deep nesting is refused instead.
+  const nesting = depthGuard('The CSS');
 
   function block(top: boolean): Node[] {
     const nodes: Node[] = [];
@@ -160,7 +163,10 @@ function parse(tokens: Tok[]): Node[] {
       else if (tok.s === '{') {
         const prelude = tokens.slice(start, i);
         i++;
-        return { kind: 'rule', prelude, children: block(false) };
+        nesting.enter();
+        const children = block(false);
+        nesting.leave();
+        return { kind: 'rule', prelude, children };
       } else if (tok.s === '}') {
         if (top) throw new ToolError('The CSS has a "}" with no matching "{"');
         break;

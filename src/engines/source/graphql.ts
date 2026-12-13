@@ -8,6 +8,9 @@ import { pushAll } from '../extremes.ts';
 type Kind = 'name' | 'punct' | 'string' | 'block' | 'number' | 'comment';
 interface Tok { kind: Kind; text: string; line: number; blankBefore: boolean }
 
+const NAME = /[_A-Za-z][_0-9A-Za-z]*/y;
+const NUMBER = /-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?(?![_A-Za-z.])/y;
+
 export function lexGraphql(source: string): Tok[] {
   const toks: Tok[] = [];
   let pos = 0, line = 1, newlines = 0;
@@ -40,9 +43,12 @@ export function lexGraphql(source: string): Tok[] {
     }
     if (source.startsWith('...', pos)) { push('punct', '...'); continue; }
     if ('!$&()[]{}:=@|'.includes(c)) { push('punct', c); continue; }
-    const name = /^[_A-Za-z][_0-9A-Za-z]*/.exec(source.slice(pos));
+    // Sticky patterns match at pos without copying the rest of the source for every token.
+    NAME.lastIndex = pos;
+    const name = NAME.exec(source);
     if (name) { push('name', name[0]); continue; }
-    const num = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?(?![_A-Za-z.])/.exec(source.slice(pos));
+    NUMBER.lastIndex = pos;
+    const num = NUMBER.exec(source);
     if (num) { push('number', num[0]); continue; }
     fail(`unexpected character "${c}"`);
   }
@@ -53,24 +59,50 @@ const DEFINITIONS = new Set(['query', 'mutation', 'subscription', 'fragment', 't
 const isValueEnd = (t: Tok | undefined) => !!t && (t.kind === 'name' || t.kind === 'string' || t.kind === 'block' || t.kind === 'number' || (t.kind === 'punct' && [')', ']', '}', '!'].includes(t.text)));
 const startsItem = (t: Tok) => t.kind === 'name' || t.kind === 'string' || t.kind === 'block' || t.kind === 'number' || (t.kind === 'punct' && ['$', '[', '{', '...'].includes(t.text));
 
+/** Text without its trailing spaces. A / +$/ regex takes time quadratic in a long run of spaces (a deep indent). */
+function trimSpaces(text: string): string {
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) === 32) end--;
+  return end === text.length ? text : text.slice(0, end);
+}
+
 export function formatGraphql(source: string, indent: string): string {
   const toks = lexGraphql(source);
-  let out = '';
+  // The output is built as a list of pieces; joining once at the end keeps the work linear in the
+  // size of the document (rewriting one growing string for each token made it quadratic).
+  const out: string[] = [];
+  const trimEnd = () => {
+    while (out.length) {
+      const last = out[out.length - 1]!;
+      const trimmed = trimSpaces(last);
+      if (trimmed === last) return;
+      if (trimmed) { out[out.length - 1] = trimmed; return; }
+      out.pop();
+    }
+  };
   const stack: string[] = [];
-  const line = (depth: number, blank = false) => { out = out.replace(/ +$/, '') + (blank ? '\n\n' : '\n') + indent.repeat(depth); };
+  let blocks = 0; // '{b' entries on the stack
+  let values = 0; // '(' and '[' entries on the stack
+  const line = (depth: number, blank = false) => { trimEnd(); out.push(blank ? '\n\n' : '\n', indent.repeat(depth)); };
   // Braces that hold a selection set, fields or enum values are broken over lines; those inside ( ) or [ ] are object values.
-  const inValue = () => stack.some((s) => s === '(' || s === '[');
+  const inValue = () => values > 0;
+  const pop = () => {
+    const open = stack.pop();
+    if (open === '{b') blocks--;
+    else if (open === '(' || open === '[') values--;
+    return open;
+  };
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i]!;
     const prev = toks[i - 1];
     const before = toks[i - 2];
-    const depth = stack.filter((s) => s === '{b').length;
+    const depth = blocks;
     const top = stack.at(-1);
     if (t.kind === 'punct' && (t.text === '}' || t.text === ')' || t.text === ']')) {
-      const open = stack.pop();
-      if (open === '{b') { line(depth - 1); out += '}'; continue; }
-      out = out.replace(/ +$/, '');
-      out += t.text === '}' ? ' }' : t.text;
+      const open = pop();
+      if (open === '{b') { line(depth - 1); out.push('}'); continue; }
+      trimEnd();
+      out.push(t.text === '}' ? ' }' : t.text);
       continue;
     }
     if (!prev) {
@@ -81,19 +113,20 @@ export function formatGraphql(source: string, indent: string): string {
     else if (stack.length === 0 && (prev.kind === 'string' || prev.kind === 'block')) line(0);
     else if (top === '{b' && (t.kind === 'comment' || (startsItem(t) && t.text !== '{' && t.text !== '[' && (prev.text === '{' || isValueEnd(prev))) && !(prev.kind === 'name' && ['on', 'implements'].includes(prev.text)) && !(prev.kind === 'punct' && [':', '=', '@', '$', '|', '&', '...'].includes(prev.text)) && !(before?.kind === 'punct' && before.text === '@' && prev.kind === 'name' && t.kind !== 'name')))
       line(depth, t.blankBefore && prev.text !== '{');
-    else if (top !== '{b' && top !== undefined && startsItem(t) && isValueEnd(prev) && prev.text !== '{' && !(t.text === '{' && prev.kind === 'name')) out = out.replace(/ +$/, '') + ', ';
-    else if (needsSpace(prev, t)) out += ' ';
+    else if (top !== '{b' && top !== undefined && startsItem(t) && isValueEnd(prev) && prev.text !== '{' && !(t.text === '{' && prev.kind === 'name')) { trimEnd(); out.push(', '); }
+    else if (needsSpace(prev, t)) out.push(' ');
     if (t.kind === 'punct' && t.text === '{') {
       const objectValue = inValue();
       stack.push(objectValue ? '{' : '{b');
-      out += objectValue ? '{ ' : '{';
+      if (!objectValue) blocks++;
+      out.push(objectValue ? '{ ' : '{');
       continue;
     }
-    if (t.kind === 'punct' && (t.text === '(' || t.text === '[')) { stack.push(t.text); out += t.text; continue; }
-    out += t.text;
+    if (t.kind === 'punct' && (t.text === '(' || t.text === '[')) { stack.push(t.text); values++; out.push(t.text); continue; }
+    out.push(t.text);
   }
   if (stack.length) throw new ToolError(`"${stack.at(-1)!.replace('b', '')}" is never closed`);
-  const result = out.replace(/^\s+/, '').replace(/ +$/gm, '') + '\n';
+  const result = out.join('').replace(/^\s+/, '').split('\n').map(trimSpaces).join('\n') + '\n';
   const strip = (list: Tok[]) => list.map((x) => `${x.kind}\u0000${x.text}`);
   const a = strip(toks), b = strip(lexGraphql(result));
   if (a.length !== b.length || a.some((x, k) => x !== b[k])) throw new ToolError('Formatting would change the document, so it was stopped');
@@ -245,17 +278,28 @@ export function parseSdl(source: string): Def[] {
 }
 
 const BUILT_IN: Record<string, string> = { ID: 'string', String: 'string', Int: 'number', Float: 'number', Boolean: 'boolean' };
+/** Words TypeScript does not accept as the name of an interface, type alias or enum (TS2427, TS2457, TS1003). */
+const TS_RESERVED = new Set(('break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with '
+  + 'implements interface let package private protected public static yield any unknown number bigint boolean string symbol object never undefined').split(' '));
 
 export function sdlToTs(source: string, { enums, optionalNullable }: { enums: 'union' | 'enum'; optionalNullable: boolean }): string {
   const defs = parseSdl(source);
   if (!defs.length) throw new ToolError('The schema defines no types');
   const known = new Set(defs.map((d) => d.name));
+  // A GraphQL name that TypeScript reserves (type delete, type string) gets a Type suffix; __typename keeps the GraphQL name.
+  const tsName = new Map<string, string>();
+  for (const d of defs) {
+    let name = d.name;
+    if (TS_RESERVED.has(name)) for (let n = 1; known.has(name) || [...tsName.values()].includes(name) || name === d.name; n++) name = `${d.name}Type${n > 1 ? n : ''}`;
+    tsName.set(d.name, name);
+  }
+  const nameOf = (graphql: string) => tsName.get(graphql) ?? graphql;
   const ts = (ref: TypeRef): string => {
     let inner: string;
     if (ref.list) inner = `Array<${ts(ref.list)}>`;
     else {
-      if (!BUILT_IN[ref.name] && !known.has(ref.name)) throw new ToolError(`The type ${ref.name} is used but never defined`);
-      inner = BUILT_IN[ref.name] ?? ref.name;
+      if (!Object.hasOwn(BUILT_IN, ref.name) && !known.has(ref.name)) throw new ToolError(`The type ${ref.name} is used but never defined`);
+      inner = Object.hasOwn(BUILT_IN, ref.name) ? BUILT_IN[ref.name]! : nameOf(ref.name);
     }
     return ref.nonNull ? inner : `${inner} | null`;
   };
@@ -269,20 +313,20 @@ export function sdlToTs(source: string, { enums, optionalNullable }: { enums: 'u
   for (const d of defs) {
     const head = docs(d.description, undefined, '');
     switch (d.kind) {
-      case 'scalar': out.push(`${head}export type ${d.name} = unknown;`); break;
+      case 'scalar': out.push(`${head}export type ${nameOf(d.name)} = unknown;`); break;
       case 'enum':
         out.push(enums === 'enum'
-          ? `${head}export enum ${d.name} {\n${d.values.map((v) => `${docs(v.description, undefined, '  ')}  ${v.name} = '${v.name}',`).join('\n')}\n}`
-          : `${head}export type ${d.name} = ${d.values.map((v) => `'${v.name}'`).join(' | ') || 'never'};`);
+          ? `${head}export enum ${nameOf(d.name)} {\n${d.values.map((v) => `${docs(v.description, undefined, '  ')}  ${v.name} = '${v.name}',`).join('\n')}\n}`
+          : `${head}export type ${nameOf(d.name)} = ${d.values.map((v) => `'${v.name}'`).join(' | ') || 'never'};`);
         break;
-      case 'union': out.push(`${head}export type ${d.name} = ${d.members.join(' | ') || 'never'};`); break;
+      case 'union': out.push(`${head}export type ${nameOf(d.name)} = ${d.members.map(nameOf).join(' | ') || 'never'};`); break;
       default: {
-        const extendsList = d.interfaces.length ? ` extends ${d.interfaces.join(', ')}` : '';
+        const extendsList = d.interfaces.length ? ` extends ${d.interfaces.map(nameOf).join(', ')}` : '';
         const typename = d.kind === 'type' ? `  __typename?: '${d.name}';\n` : '';
-        out.push(`${head}export interface ${d.name}${extendsList} {\n${typename}${d.fields.map((f) => fieldLine(f, d.kind === 'input')).join('\n')}\n}`);
+        out.push(`${head}export interface ${nameOf(d.name)}${extendsList} {\n${typename}${d.fields.map((f) => fieldLine(f, d.kind === 'input')).join('\n')}\n}`);
         for (const f of d.fields) {
           if (!f.args.length) continue;
-          out.push(`export interface ${d.name}${f.name[0]!.toUpperCase()}${f.name.slice(1)}Args {\n${f.args.map((a) => fieldLine(a, true)).join('\n')}\n}`);
+          out.push(`export interface ${nameOf(d.name)}${f.name[0]!.toUpperCase()}${f.name.slice(1)}Args {\n${f.args.map((a) => fieldLine(a, true)).join('\n')}\n}`);
         }
       }
     }
