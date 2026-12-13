@@ -1,0 +1,31 @@
+{
+ "tool": "sensitivity-converter",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Yaw per count at sensitivity 1, as published by the engines and repeated by mouse-sensitivity.com and the games' configs: Source/Source 2 (CS2, TF2), Apex and Quake m_yaw 0.022 deg; Valorant 0.07 deg; Overwatch 2 0.0066 deg. So CS2 -> Valorant divides by 3.1818 (0.07/0.022), CS2 -> Overwatch multiplies by 3.3333. cm per 360 = 360 / (sens x yaw x dpi) x 2.54. Worked out by hand.",
+ "cases": [
+  {"id": "n-cs2-valorant", "kind": "normal", "title": "CS2 2.0 at 800 DPI to Valorant", "args": {"sensitivity": 2, "from": "cs2", "to": "valorant", "dpi": 800},
+   "expect": {"data": {"sensitivity": 0.6286, "valorant eDPI": 502.9, "cs2 eDPI": 1600, "cmPer360": 25.98, "inchesPer360": 10.23}},
+   "source": "2 x 0.022 / 0.07 = 0.628571; 360 / (2 x 0.022 x 800) = 10.2273 in = 25.977 cm"},
+  {"id": "n-valorant-cs2", "kind": "normal", "title": "Valorant 0.5 to CS2", "args": {"sensitivity": 0.5, "from": "valorant", "to": "cs2"},
+   "expect": {"data": {"sensitivity": 1.5909, "cs2 eDPI": 1272.7, "valorant eDPI": 400}},
+   "source": "0.5 x 0.07 / 0.022 = 1.590909; x 800 = 1272.73"},
+  {"id": "n-cs2-overwatch", "kind": "normal", "title": "CS2 1.5 to Overwatch 2", "args": {"sensitivity": 1.5, "from": "cs2", "to": "overwatch-2"},
+   "expect": {"data": {"sensitivity": 5, "overwatch-2 eDPI": 4000}},
+   "source": "1.5 x 0.022 / 0.0066 = 5"},
+  {"id": "n-new-dpi", "kind": "normal", "title": "same game, 400 DPI to 1600 DPI", "args": {"sensitivity": 2, "from": "cs2", "to": "cs2", "dpi": 400, "newDpi": 1600},
+   "expect": {"data": {"sensitivity": 0.5, "cmPer360": 51.95}},
+   "source": "2 x 400 / 1600 = 0.5; 360/(2 x 0.022 x 400) = 20.4545 in = 51.95 cm"},
+  {"id": "e-same-game", "kind": "edge", "title": "Apex to CS2 (same yaw)", "args": {"sensitivity": 3, "from": "apex-legends", "to": "cs2"},
+   "expect": {"data": {"sensitivity": 3}}, "source": "both 0.022"},
+  {"id": "e-tiny", "kind": "edge", "title": "a very low sensitivity", "args": {"sensitivity": 0.001, "from": "cs2", "to": "valorant", "dpi": 400},
+   "expect": {"data": {"sensitivity": 0.0003, "cmPer360": 103909.09}},
+   "source": "0.001 x 0.022/0.07 = 0.000314; 360/(0.001 x 0.022 x 400) = 40909.09 in = 103909.09 cm"},
+  {"id": "e-high-dpi", "kind": "edge", "title": "a 32000 DPI mouse", "args": {"sensitivity": 0.05, "from": "cs2", "to": "quake", "dpi": 32000},
+   "expect": {"data": {"sensitivity": 0.05, "cs2 eDPI": 1600, "cmPer360": 25.98}}, "source": "eDPI 0.05 x 32000 = 1600, the same turn as 2 at 800"},
+  {"id": "b-zero", "kind": "breaking", "title": "sensitivity 0", "args": {"sensitivity": 0}, "outcome": "refused"},
+  {"id": "b-negative-dpi", "kind": "breaking", "title": "negative DPI", "args": {"sensitivity": 1, "dpi": -800}, "outcome": "refused"},
+  {"id": "b-negative-new-dpi", "kind": "breaking", "title": "negative new DPI", "args": {"sensitivity": 1, "newDpi": -1}, "outcome": "refused"},
+  {"id": "b-unknown-game", "kind": "breaking", "title": "a game it does not know", "args": {"sensitivity": 1, "from": "fortnite"}, "outcome": "refused"}
+ ]
+}

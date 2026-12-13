@@ -1,0 +1,26 @@
+{
+ "tool": "fuel-cost-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "fuel = distance x L/100km / 100, or distance / (km per L or mpg); cost = fuel x price (description). Arithmetic by hand; money to cents. mpg works in whatever gallon the price is quoted in (US or imperial), since nothing is converted.",
+ "cases": [
+  {"id": "n-l-per-100", "kind": "normal", "title": "500 km at 7 L/100 km, 1.80 a litre", "args": {"distance": 500, "efficiency": 7, "fuelPrice": 1.8},
+   "expect": {"data": {"cost": 63, "fuelUsed": 35, "fuelUnit": "litres", "costPerDistanceUnit": 0.126}}, "source": "500 x 7 / 100 = 35 L; 35 x 1.8 = 63"},
+  {"id": "n-km-per-l", "kind": "normal", "title": "300 km at 15 km/L, 100 a litre", "args": {"distance": 300, "efficiency": 15, "fuelPrice": 100, "efficiencyUnit": "km-per-l"},
+   "expect": {"data": {"cost": 2000, "fuelUsed": 20, "costPerDistanceUnit": 6.66666666667}}, "source": "300 / 15 = 20 L"},
+  {"id": "n-mpg-shared", "kind": "normal", "title": "300 miles at 30 mpg, $3.50, tolls $5, 2 people", "args": {"distance": 300, "efficiency": 30, "fuelPrice": 3.5, "efficiencyUnit": "mpg", "otherCosts": 5, "people": 2},
+   "expect": {"data": {"cost": 35, "fuelUsed": 10, "fuelUnit": "gallons", "totalCost": 40, "perPerson": 20}}, "source": "10 gal x 3.5 = 35; + 5 = 40; / 2"},
+  {"id": "e-zero-distance", "kind": "edge", "title": "a 0 km trip", "args": {"distance": 0, "efficiency": 7, "fuelPrice": 1.8},
+   "expect": {"text": "cost: 0\nfuelUsed: 0\nfuelUnit: litres"}, "source": "no fuel; no per-km cost"},
+  {"id": "e-split-three", "kind": "edge", "title": "10.00 split three ways", "args": {"distance": 100, "efficiency": 10, "fuelPrice": 1, "people": 3},
+   "expect": {"data": {"cost": 10, "perPerson": 3.33}}, "source": "10 / 3 = 3.333 -> 3.33"},
+  {"id": "e-noise", "kind": "edge", "title": "0.1 L/100 km over 300 km, no floating-point noise", "args": {"distance": 300, "efficiency": 0.1, "fuelPrice": 1},
+   "expect": {"data": {"fuelUsed": 0.3}, "exact": true}, "source": "300 x 0.1 / 100 = 0.3"},
+  {"id": "e-free-fuel", "kind": "edge", "title": "free fuel", "args": {"distance": 100, "efficiency": 5, "fuelPrice": 0},
+   "expect": {"data": {"cost": 0, "fuelUsed": 5}}, "source": "price 0"},
+  {"id": "b-zero-efficiency", "kind": "breaking", "title": "efficiency 0", "args": {"distance": 100, "efficiency": 0, "fuelPrice": 1.8}, "outcome": "refused"},
+  {"id": "b-zero-people", "kind": "breaking", "title": "0 people", "args": {"distance": 100, "efficiency": 7, "fuelPrice": 1.8, "people": 0}, "outcome": "refused"},
+  {"id": "b-half-person", "kind": "breaking", "title": "1.5 people", "args": {"distance": 100, "efficiency": 7, "fuelPrice": 1.8, "people": 1.5}, "outcome": "refused"},
+  {"id": "b-negative-distance", "kind": "breaking", "title": "a negative distance", "args": {"distance": -100, "efficiency": 7, "fuelPrice": 1.8}, "outcome": "refused"}
+ ]
+}

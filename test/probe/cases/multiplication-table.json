@@ -1,0 +1,30 @@
+{
+ "tool": "multiplication-table",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Products by hand. Open: a multiplier near the top of the double range (from = to = 1e308 with table 1,000,000) gives Infinity in the table instead of a refusal (b-overflow). Minor, not counted: the description's range forms '1 to 12' and '1..12' only work without spaces, since the list is split on spaces first.",
+ "cases": [
+  {"id": "n-seven", "kind": "normal", "title": "the 7 times table to 3", "args": {"tables": "7", "to": 3},
+   "expect": {"text": "7 times table\n7 × 1 = 7\n7 × 2 = 14\n7 × 3 = 21", "data": {"tables": [{"table": 7, "products": [7, 14, 21]}], "multipliers": [1, 2, 3]}}, "source": "7, 14, 21"},
+  {"id": "n-grid", "kind": "normal", "title": "a grid of the 2 and 3 tables", "args": {"tables": "2-3", "to": 3, "layout": "grid"},
+   "expect": {"text": " × | 1 2 3\n----------\n 2 | 2 4 6\n 3 | 3 6 9"}, "source": "by hand"},
+  {"id": "n-twelve", "kind": "normal", "title": "the 12 times table, default 1 to 12", "args": {"tables": "12"},
+   "expect": {"data": {"tables": [{"table": 12, "products": [12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 132, 144]}]}, "contains": ["12 × 12 = 144"]}, "source": "12 x n"},
+  {"id": "n-list", "kind": "normal", "title": "a list of tables", "args": {"tables": "2, 5, 10", "to": 2},
+   "expect": {"data": {"tables": [{"table": 2, "products": [2, 4]}, {"table": 5, "products": [5, 10]}, {"table": 10, "products": [10, 20]}]}}, "source": "by hand"},
+  {"id": "e-decimal", "kind": "edge", "title": "the 0.1 table without floating-point noise", "args": {"tables": "0.1", "to": 3},
+   "expect": {"data": {"tables": [{"table": 0.1, "products": [0.1, 0.2, 0.3]}]}, "exact": true, "contains": ["0.1 × 3 = 0.3"]}, "source": "0.1 x 3 = 0.3"},
+  {"id": "e-negative", "kind": "edge", "title": "a negative table across zero", "args": {"tables": "-3", "from": -2, "to": 2},
+   "expect": {"data": {"tables": [{"table": -3, "products": [6, 3, 0, -3, -6]}], "multipliers": [-2, -1, 0, 1, 2]}}, "source": "by hand"},
+  {"id": "e-duplicate", "kind": "edge", "title": "the same table twice", "args": {"tables": "7, 7", "to": 1},
+   "expect": {"data": {"tables": [{"table": 7, "products": [7]}]}}, "source": "listed once"},
+  {"id": "e-million", "kind": "edge", "title": "the largest table", "args": {"tables": "1000000", "from": 12, "to": 12},
+   "expect": {"data": {"tables": [{"table": 1000000, "products": [12000000]}]}}, "source": "12,000,000"},
+  {"id": "e-hundred-rows", "kind": "edge", "title": "100 rows, the most", "args": {"tables": "1-100", "from": 1, "to": 100, "layout": "grid"}, "expect": {"contains": ["10000"]}, "source": "100 x 100"},
+  {"id": "b-overflow", "kind": "breaking", "title": "a multiplier near the largest double", "args": {"tables": "1000000", "from": 1e308, "to": 1e308}, "outcome": "refused"},
+  {"id": "b-backwards", "kind": "breaking", "title": "a range written backwards", "args": {"tables": "12-1"}, "outcome": "refused"},
+  {"id": "b-too-many", "kind": "breaking", "title": "200 tables", "args": {"tables": "1-200"}, "outcome": "refused"},
+  {"id": "b-101-rows", "kind": "breaking", "title": "101 rows", "args": {"tables": "2", "from": 0, "to": 100}, "outcome": "refused"},
+  {"id": "b-word", "kind": "breaking", "title": "a word for a table", "args": {"tables": "seven"}, "outcome": "refused"}
+ ]
+}

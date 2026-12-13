@@ -1,0 +1,201 @@
+{
+ "tool": "tournament-bracket",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Bracket order from the standard seeding (Wikipedia, 'Single-elimination tournament': in an 8-slot bracket 1 v 8, 4 v 5, 2 v 7, 3 v 6, so 1 and 2 can meet only in the final); byes go to the top seeds. A knockout of n teams has n - 1 matches; a round robin has n(n-1)/2 matches in n-1 rounds (n even) or n rounds (n odd), each team resting once when n is odd (circle method). The 5-team round robin was checked by hand to hold all 10 pairs once. Minor: with shuffle on and no seed, the order is random but the seed used is not reported, unlike the other draw tools (not counted as a bug; the description says empty draws a new order).",
+ "cases": [
+  {
+   "id": "n-five-knockout",
+   "kind": "normal",
+   "title": "5 teams: byes for the top 3 seeds",
+   "args": {
+    "teams": "A\nB\nC\nD\nE"
+   },
+   "expect": {
+    "text": "Quarter-finals\nA (1) has a bye\nMatch 1: D (4) v E (5)\nB (2) has a bye\nC (3) has a bye\n\nSemi-finals\nMatch 2: A (1) v Winner of match 1\nMatch 3: B (2) v C (3)\n\nFinal\nMatch 4: Winner of match 2 v Winner of match 3",
+    "data": {
+     "matches": 4
+    }
+   },
+   "source": "standard 8-slot seeding 1-8, 4-5, 2-7, 3-6 with seeds 6-8 as byes; 5 - 1 = 4 matches"
+  },
+  {
+   "id": "n-four-knockout",
+   "kind": "normal",
+   "title": "4 teams",
+   "args": {
+    "teams": "A\nB\nC\nD"
+   },
+   "expect": {
+    "text": "Semi-finals\nMatch 1: A (1) v D (4)\nMatch 2: B (2) v C (3)\n\nFinal\nMatch 3: Winner of match 1 v Winner of match 2",
+    "data": {
+     "matches": 3
+    }
+   },
+   "source": "1 v 4, 2 v 3"
+  },
+  {
+   "id": "n-eight-knockout",
+   "kind": "normal",
+   "title": "8 teams",
+   "args": {
+    "teams": "S1\nS2\nS3\nS4\nS5\nS6\nS7\nS8"
+   },
+   "expect": {
+    "contains": [
+     "Quarter-finals\nMatch 1: S1 (1) v S8 (8)\nMatch 2: S4 (4) v S5 (5)\nMatch 3: S2 (2) v S7 (7)\nMatch 4: S3 (3) v S6 (6)"
+    ],
+    "data": {
+     "matches": 7
+    }
+   },
+   "source": "standard seeding"
+  },
+  {
+   "id": "n-round-robin-5",
+   "kind": "normal",
+   "title": "round robin of 5",
+   "args": {
+    "teams": "A\nB\nC\nD\nE",
+    "type": "round-robin"
+   },
+   "expect": {
+    "data": {
+     "matches": 10
+    },
+    "contains": [
+     "A rests",
+     "B rests",
+     "C rests",
+     "D rests",
+     "E rests",
+     "Round 5"
+    ]
+   },
+   "source": "C(5,2) = 10 matches over 5 rounds, each team resting once"
+  },
+  {
+   "id": "n-round-robin-4",
+   "kind": "normal",
+   "title": "round robin of 4",
+   "args": {
+    "teams": "A\nB\nC\nD",
+    "type": "round-robin"
+   },
+   "expect": {
+    "data": {
+     "matches": 6
+    },
+    "matches": "^Round 1\\n[^\\n]+\\n[^\\n]+\\n\\nRound 2\\n[^\\n]+\\n[^\\n]+\\n\\nRound 3\\n[^\\n]+\\n[^\\n]+$"
+   },
+   "source": "C(4,2) = 6 matches in 3 rounds of 2"
+  },
+  {
+   "id": "e-two",
+   "kind": "edge",
+   "title": "2 teams: just a final",
+   "args": {
+    "teams": "A\nB"
+   },
+   "expect": {
+    "text": "Final\nMatch 1: A (1) v B (2)",
+    "data": {
+     "matches": 1
+    }
+   },
+   "source": "one match"
+  },
+  {
+   "id": "e-seventeen",
+   "kind": "edge",
+   "title": "17 teams: 15 byes",
+   "args": {
+    "teams": "T1\nT2\nT3\nT4\nT5\nT6\nT7\nT8\nT9\nT10\nT11\nT12\nT13\nT14\nT15\nT16\nT17"
+   },
+   "expect": {
+    "data": {
+     "matches": 16
+    },
+    "contains": [
+     "Match 1: T16 (16) v T17 (17)",
+     "T1 (1) has a bye",
+     "T15 (15) has a bye"
+    ]
+   },
+   "source": "32-slot bracket; only seeds 16 and 17 play in round 1; 17 - 1 = 16 matches"
+  },
+  {
+   "id": "e-256",
+   "kind": "edge",
+   "title": "256 teams, the most",
+   "args": {
+    "teams": "Team 1\nTeam 2\nTeam 3\nTeam 4\nTeam 5\nTeam 6\nTeam 7\nTeam 8\nTeam 9\nTeam 10\nTeam 11\nTeam 12\nTeam 13\nTeam 14\nTeam 15\nTeam 16\nTeam 17\nTeam 18\nTeam 19\nTeam 20\nTeam 21\nTeam 22\nTeam 23\nTeam 24\nTeam 25\nTeam 26\nTeam 27\nTeam 28\nTeam 29\nTeam 30\nTeam 31\nTeam 32\nTeam 33\nTeam 34\nTeam 35\nTeam 36\nTeam 37\nTeam 38\nTeam 39\nTeam 40\nTeam 41\nTeam 42\nTeam 43\nTeam 44\nTeam 45\nTeam 46\nTeam 47\nTeam 48\nTeam 49\nTeam 50\nTeam 51\nTeam 52\nTeam 53\nTeam 54\nTeam 55\nTeam 56\nTeam 57\nTeam 58\nTeam 59\nTeam 60\nTeam 61\nTeam 62\nTeam 63\nTeam 64\nTeam 65\nTeam 66\nTeam 67\nTeam 68\nTeam 69\nTeam 70\nTeam 71\nTeam 72\nTeam 73\nTeam 74\nTeam 75\nTeam 76\nTeam 77\nTeam 78\nTeam 79\nTeam 80\nTeam 81\nTeam 82\nTeam 83\nTeam 84\nTeam 85\nTeam 86\nTeam 87\nTeam 88\nTeam 89\nTeam 90\nTeam 91\nTeam 92\nTeam 93\nTeam 94\nTeam 95\nTeam 96\nTeam 97\nTeam 98\nTeam 99\nTeam 100\nTeam 101\nTeam 102\nTeam 103\nTeam 104\nTeam 105\nTeam 106\nTeam 107\nTeam 108\nTeam 109\nTeam 110\nTeam 111\nTeam 112\nTeam 113\nTeam 114\nTeam 115\nTeam 116\nTeam 117\nTeam 118\nTeam 119\nTeam 120\nTeam 121\nTeam 122\nTeam 123\nTeam 124\nTeam 125\nTeam 126\nTeam 127\nTeam 128\nTeam 129\nTeam 130\nTeam 131\nTeam 132\nTeam 133\nTeam 134\nTeam 135\nTeam 136\nTeam 137\nTeam 138\nTeam 139\nTeam 140\nTeam 141\nTeam 142\nTeam 143\nTeam 144\nTeam 145\nTeam 146\nTeam 147\nTeam 148\nTeam 149\nTeam 150\nTeam 151\nTeam 152\nTeam 153\nTeam 154\nTeam 155\nTeam 156\nTeam 157\nTeam 158\nTeam 159\nTeam 160\nTeam 161\nTeam 162\nTeam 163\nTeam 164\nTeam 165\nTeam 166\nTeam 167\nTeam 168\nTeam 169\nTeam 170\nTeam 171\nTeam 172\nTeam 173\nTeam 174\nTeam 175\nTeam 176\nTeam 177\nTeam 178\nTeam 179\nTeam 180\nTeam 181\nTeam 182\nTeam 183\nTeam 184\nTeam 185\nTeam 186\nTeam 187\nTeam 188\nTeam 189\nTeam 190\nTeam 191\nTeam 192\nTeam 193\nTeam 194\nTeam 195\nTeam 196\nTeam 197\nTeam 198\nTeam 199\nTeam 200\nTeam 201\nTeam 202\nTeam 203\nTeam 204\nTeam 205\nTeam 206\nTeam 207\nTeam 208\nTeam 209\nTeam 210\nTeam 211\nTeam 212\nTeam 213\nTeam 214\nTeam 215\nTeam 216\nTeam 217\nTeam 218\nTeam 219\nTeam 220\nTeam 221\nTeam 222\nTeam 223\nTeam 224\nTeam 225\nTeam 226\nTeam 227\nTeam 228\nTeam 229\nTeam 230\nTeam 231\nTeam 232\nTeam 233\nTeam 234\nTeam 235\nTeam 236\nTeam 237\nTeam 238\nTeam 239\nTeam 240\nTeam 241\nTeam 242\nTeam 243\nTeam 244\nTeam 245\nTeam 246\nTeam 247\nTeam 248\nTeam 249\nTeam 250\nTeam 251\nTeam 252\nTeam 253\nTeam 254\nTeam 255\nTeam 256"
+   },
+   "expect": {
+    "data": {
+     "matches": 255
+    },
+    "contains": [
+     "Round 1\nMatch 1: Team 1 (1) v Team 256 (256)"
+    ]
+   },
+   "source": "256 - 1 = 255 matches; 1 v 256 first"
+  },
+  {
+   "id": "e-shuffle-seed",
+   "kind": "edge",
+   "title": "a seeded shuffle keeps the count",
+   "args": {
+    "teams": "A\nB\nC\nD\nE\nF",
+    "shuffle": true,
+    "seed": "x"
+   },
+   "expect": {
+    "data": {
+     "matches": 5
+    }
+   },
+   "source": "6 - 1"
+  },
+  {
+   "id": "e-svg",
+   "kind": "edge",
+   "title": "an SVG drawing with a name needing escaping",
+   "args": {
+    "teams": "Tom & Jerry\n<Bob>",
+    "output": "svg"
+   },
+   "expect": {
+    "matches": "^<svg[\\s\\S]*Tom &amp; Jerry[\\s\\S]*&lt;Bob&gt;[\\s\\S]*</svg>$"
+   },
+   "source": "XML escaping"
+  },
+  {
+   "id": "b-one",
+   "kind": "breaking",
+   "title": "one team",
+   "args": {
+    "teams": "A"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-duplicate",
+   "kind": "breaking",
+   "title": "a repeated team, different case",
+   "args": {
+    "teams": "Reds\nreds"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-257",
+   "kind": "breaking",
+   "title": "257 teams",
+   "args": {
+    "teams": "Team 1\nTeam 2\nTeam 3\nTeam 4\nTeam 5\nTeam 6\nTeam 7\nTeam 8\nTeam 9\nTeam 10\nTeam 11\nTeam 12\nTeam 13\nTeam 14\nTeam 15\nTeam 16\nTeam 17\nTeam 18\nTeam 19\nTeam 20\nTeam 21\nTeam 22\nTeam 23\nTeam 24\nTeam 25\nTeam 26\nTeam 27\nTeam 28\nTeam 29\nTeam 30\nTeam 31\nTeam 32\nTeam 33\nTeam 34\nTeam 35\nTeam 36\nTeam 37\nTeam 38\nTeam 39\nTeam 40\nTeam 41\nTeam 42\nTeam 43\nTeam 44\nTeam 45\nTeam 46\nTeam 47\nTeam 48\nTeam 49\nTeam 50\nTeam 51\nTeam 52\nTeam 53\nTeam 54\nTeam 55\nTeam 56\nTeam 57\nTeam 58\nTeam 59\nTeam 60\nTeam 61\nTeam 62\nTeam 63\nTeam 64\nTeam 65\nTeam 66\nTeam 67\nTeam 68\nTeam 69\nTeam 70\nTeam 71\nTeam 72\nTeam 73\nTeam 74\nTeam 75\nTeam 76\nTeam 77\nTeam 78\nTeam 79\nTeam 80\nTeam 81\nTeam 82\nTeam 83\nTeam 84\nTeam 85\nTeam 86\nTeam 87\nTeam 88\nTeam 89\nTeam 90\nTeam 91\nTeam 92\nTeam 93\nTeam 94\nTeam 95\nTeam 96\nTeam 97\nTeam 98\nTeam 99\nTeam 100\nTeam 101\nTeam 102\nTeam 103\nTeam 104\nTeam 105\nTeam 106\nTeam 107\nTeam 108\nTeam 109\nTeam 110\nTeam 111\nTeam 112\nTeam 113\nTeam 114\nTeam 115\nTeam 116\nTeam 117\nTeam 118\nTeam 119\nTeam 120\nTeam 121\nTeam 122\nTeam 123\nTeam 124\nTeam 125\nTeam 126\nTeam 127\nTeam 128\nTeam 129\nTeam 130\nTeam 131\nTeam 132\nTeam 133\nTeam 134\nTeam 135\nTeam 136\nTeam 137\nTeam 138\nTeam 139\nTeam 140\nTeam 141\nTeam 142\nTeam 143\nTeam 144\nTeam 145\nTeam 146\nTeam 147\nTeam 148\nTeam 149\nTeam 150\nTeam 151\nTeam 152\nTeam 153\nTeam 154\nTeam 155\nTeam 156\nTeam 157\nTeam 158\nTeam 159\nTeam 160\nTeam 161\nTeam 162\nTeam 163\nTeam 164\nTeam 165\nTeam 166\nTeam 167\nTeam 168\nTeam 169\nTeam 170\nTeam 171\nTeam 172\nTeam 173\nTeam 174\nTeam 175\nTeam 176\nTeam 177\nTeam 178\nTeam 179\nTeam 180\nTeam 181\nTeam 182\nTeam 183\nTeam 184\nTeam 185\nTeam 186\nTeam 187\nTeam 188\nTeam 189\nTeam 190\nTeam 191\nTeam 192\nTeam 193\nTeam 194\nTeam 195\nTeam 196\nTeam 197\nTeam 198\nTeam 199\nTeam 200\nTeam 201\nTeam 202\nTeam 203\nTeam 204\nTeam 205\nTeam 206\nTeam 207\nTeam 208\nTeam 209\nTeam 210\nTeam 211\nTeam 212\nTeam 213\nTeam 214\nTeam 215\nTeam 216\nTeam 217\nTeam 218\nTeam 219\nTeam 220\nTeam 221\nTeam 222\nTeam 223\nTeam 224\nTeam 225\nTeam 226\nTeam 227\nTeam 228\nTeam 229\nTeam 230\nTeam 231\nTeam 232\nTeam 233\nTeam 234\nTeam 235\nTeam 236\nTeam 237\nTeam 238\nTeam 239\nTeam 240\nTeam 241\nTeam 242\nTeam 243\nTeam 244\nTeam 245\nTeam 246\nTeam 247\nTeam 248\nTeam 249\nTeam 250\nTeam 251\nTeam 252\nTeam 253\nTeam 254\nTeam 255\nTeam 256\nTeam 257"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

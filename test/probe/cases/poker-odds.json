@@ -1,0 +1,245 @@
+{
+ "tool": "poker-odds",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Exact expectations from an independent brute-force Python evaluator (every 5-card subset of the 7 cards ranked by the standard hand order: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card; A-2-3-4-5 the lowest straight), enumerating every remaining board. Ties split equity. Pre-flop heads-up spots (C(48,5) boards) go to the seeded simulation, which is checked only to land near published equities: AA v KK about 82/18, AA v a random hand about 85%.",
+ "cases": [
+  {
+   "id": "n-ak-v-qq-flop",
+   "kind": "normal",
+   "title": "AK hits a king against queens on the flop",
+   "args": {
+    "hands": "Ah Kh\nQs Qd",
+    "board": "Kd 7h 2c"
+   },
+   "expect": {
+    "contains": [
+     "you (Ah Kh): equity 92.02% (win 92.02%, tie 0.00%)",
+     "player 2 (Qs Qd): equity 7.98%",
+     "your hand now: pair of kings",
+     "every one of the 990 possible boards counted"
+    ],
+    "data": {
+     "method": "exact",
+     "deals": 990
+    }
+   },
+   "source": "Python brute force: 911/990 and 79/990"
+  },
+  {
+   "id": "n-flush-draw-turn",
+   "kind": "normal",
+   "title": "a nut flush and straight draw against jacks on the turn",
+   "args": {
+    "hands": "As Ks\nJh Jd",
+    "board": "Qs Ts 2c 3d"
+   },
+   "expect": {
+    "contains": [
+     "equity 36.36% (win 36.36%",
+     "equity 63.64%",
+     "your hand now: ace high"
+    ],
+    "data": {
+     "deals": 44
+    }
+   },
+   "source": "Python brute force: 16/44 river cards win"
+  },
+  {
+   "id": "n-three-way",
+   "kind": "normal",
+   "title": "three players on the turn",
+   "args": {
+    "hands": "Ah Kh\nQs Qd\nJc Tc",
+    "board": "Kd 7h 2c 9s"
+   },
+   "expect": {
+    "contains": [
+     "you (Ah Kh): equity 85.71%",
+     "player 2 (Qs Qd): equity 0.00%",
+     "player 3 (Jc Tc): equity 14.29%"
+    ],
+    "data": {
+     "deals": 42
+    }
+   },
+   "source": "Python brute force: 36/42, 0/42, 6/42 (the last queen makes QQ trips but JT a straight)"
+  },
+  {
+   "id": "n-combo-draw",
+   "kind": "normal",
+   "title": "a straight flush draw against aces",
+   "args": {
+    "hands": "7s 6s\nAc Ad",
+    "board": "5s 4s 2h Kd"
+   },
+   "expect": {
+    "contains": [
+     "equity 34.09%",
+     "equity 65.91%",
+     "your hand now: king high"
+    ]
+   },
+   "source": "Python brute force: 15 outs of 44"
+  },
+  {
+   "id": "n-ten-written-10",
+   "kind": "normal",
+   "title": "tens written as 10",
+   "args": {
+    "hands": "10h 10d\nAc Kc",
+    "board": "2s 7s 9h"
+   },
+   "expect": {
+    "contains": [
+     "you (Th Td): equity 76.06%",
+     "equity 23.94%",
+     "your hand now: pair of tens"
+    ]
+   },
+   "source": "Python brute force: 753/990"
+  },
+  {
+   "id": "e-board-plays",
+   "kind": "edge",
+   "title": "a straight flush on the board splits the pot",
+   "args": {
+    "hands": "Ah Ad\nKh Kd",
+    "board": "2c 3c 4c 5c 6c"
+   },
+   "expect": {
+    "contains": [
+     "equity 50.00% (win 0.00%, tie 100.00%)",
+     "your hand now: straight flush, six high"
+    ],
+    "data": {
+     "deals": 1
+    }
+   },
+   "source": "both play the board"
+  },
+  {
+   "id": "e-mostly-chop",
+   "kind": "edge",
+   "title": "AK against AK: mostly a chop",
+   "args": {
+    "hands": "Ah Kd\nAs Kc",
+    "board": "Qh 7h 2s"
+   },
+   "expect": {
+    "contains": [
+     "you (Ah Kd): equity 52.27% (win 4.55%, tie 95.45%)",
+     "player 2 (As Kc): equity 47.73% (win 0.00%, tie 95.45%)"
+    ]
+   },
+   "source": "Python brute force: 45 wins (runner-runner hearts), 945 ties"
+  },
+  {
+   "id": "e-wheel",
+   "kind": "edge",
+   "title": "a wheel (A-2-3-4-5) is a five-high straight",
+   "args": {
+    "hands": "5h 4h\nAc Kc",
+    "board": "As 2s 3d 9c"
+   },
+   "expect": {
+    "contains": [
+     "you (5h 4h): equity 100.00%",
+     "your hand now: straight, five high"
+    ]
+   },
+   "source": "A plays low in A-2-3-4-5"
+  },
+  {
+   "id": "e-royal",
+   "kind": "edge",
+   "title": "a royal flush",
+   "args": {
+    "hands": "Ah Kh\n2c 2d",
+    "board": "Qh Jh Th 3s 4d"
+   },
+   "expect": {
+    "contains": [
+     "your hand now: royal flush",
+     "equity 100.00%"
+    ]
+   },
+   "source": "A-K-Q-J-T of hearts"
+  },
+  {
+   "id": "e-boat",
+   "kind": "edge",
+   "title": "a full house beats aces up",
+   "args": {
+    "hands": "Kc 7d\nAh Ad",
+    "board": "Kh Kd 7c 7s 2h"
+   },
+   "expect": {
+    "contains": [
+     "your hand now: full house, kings full of sevens",
+     "you (Kc 7d): equity 100.00%"
+    ]
+   },
+   "source": "KKK77 beats AAKK7"
+  },
+  {
+   "id": "e-sim-aa-kk",
+   "kind": "edge",
+   "title": "AA against KK pre-flop, simulated with a seed",
+   "args": {
+    "hands": "Ah As\nKd Kc",
+    "trials": 200000,
+    "seed": "probe"
+   },
+   "expect": {
+    "matches": "you \\(Ah As\\): equity 8[12]\\.\\d\\d%[\\s\\S]*200000 simulated deals, seed probe"
+   },
+   "source": "published AA v KK pre-flop equity about 82% (e.g. Card Player odds calculator)"
+  },
+  {
+   "id": "e-sim-unknown",
+   "kind": "edge",
+   "title": "AA against one unknown hand",
+   "args": {
+    "hands": "Ah As\n??",
+    "trials": 200000,
+    "seed": "x"
+   },
+   "expect": {
+    "matches": "you \\(Ah As\\): equity 8[45]\\.\\d\\d%[\\s\\S]*player 2 \\(unknown\\)"
+   },
+   "source": "published AA v a random hand: 85.2% equity"
+  },
+  {
+   "id": "b-duplicate",
+   "kind": "breaking",
+   "title": "the same card twice",
+   "args": {
+    "hands": "Ah Kh\nAh Qd"
+   },
+   "expect": {
+    "error": "appears twice"
+   }
+  },
+  {
+   "id": "b-own-unknown",
+   "kind": "breaking",
+   "title": "your own cards unknown",
+   "args": {
+    "hands": "??\nAs Ks"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-eleven-players",
+   "kind": "breaking",
+   "title": "two listed hands plus 9 unknown opponents",
+   "args": {
+    "hands": "Ah Kh\nAs Ks",
+    "opponents": 9
+   },
+   "outcome": "refused"
+  }
+ ]
+}

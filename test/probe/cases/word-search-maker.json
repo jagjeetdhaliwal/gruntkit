@@ -1,0 +1,31 @@
+{
+ "tool": "word-search-maker",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Answer keys checked offline with an independent Python checker: for each answer, reading the grid from its row and column in its direction spells the word; the grid is square and all A-Z; directions stay within the difficulty (easy: right/down; medium adds the two forward diagonals; hard all 8). Held for 10 words hard, 3 words easy, 60 words in a 30 grid, and accented words. Open: a word with no Latin letters (Greek 'Αλφα') disappears without a word: it is neither hidden nor listed under 'did not fit' (e-non-latin). Not checked: whether the random filler letters spell a hidden word a second time.",
+ "cases": [
+  {"id": "n-pets-hard", "kind": "normal", "title": "10 words, hard (backwards allowed)", "args": {"words": "cat\ndog\nbird\nhorse\nrabbit\nturtle\nhamster\nparrot\ngoldfish\nlizard", "difficulty": "hard", "seed": "p"},
+   "expect": {"data": {"size": 11, "skipped": []}, "contains": ["GOLDFISH:", "LIZARD:", "seed: p"]},
+   "source": "Python checker: all 10 answers read correctly from the grid"},
+  {"id": "n-easy", "kind": "normal", "title": "3 words, easy: only right and down", "args": {"words": "cat\ndog\nbird", "difficulty": "easy", "seed": "p"},
+   "expect": {"data": {"size": 8, "skipped": []}, "matches": "answers \\(row, column from the top left\\):\\n(?:[A-Z]+: \\d+, \\d+ (?:right|down)\\n){3}"},
+   "source": "Python checker; easy allows across and down only"},
+  {"id": "n-given-size", "kind": "normal", "title": "a fixed 15 grid", "args": {"words": "planet\norbit\ncomet\nmoon\nstar", "size": 15, "seed": "s"},
+   "expect": {"data": {"size": 15, "skipped": []}, "matches": "^(?:[A-Z](?: [A-Z]){14}\\n){15}"}, "source": "15 rows of 15 letters"},
+  {"id": "e-accents", "kind": "edge", "title": "accents, ß and spaces are folded", "args": {"words": "Café\nStraße\nice cream", "seed": "p"},
+   "expect": {"contains": ["words: CAFE, STRASSE, ICECREAM"]}, "source": "NFD folding drops the accent; ß upper-cases to SS; spaces removed (description)"},
+  {"id": "e-non-latin", "kind": "edge", "title": "a Greek word is not dropped silently", "args": {"words": "cat\nΑλφα", "seed": "p"},
+   "expect": {"matches": "(?:Αλφα|ΑΛΦΑ)"}, "source": "every word given should be hidden, or reported as not fitting"},
+  {"id": "e-sixty", "kind": "edge", "title": "60 words in a 30 grid", "args": {"words": "AAAAA\nBBBBB\nCCCCC\nDDDDD\nEEEEE\nFFFFF\nGGGGG\nHHHHH\nIIIII\nJJJJJ\nAAAAAQ\nBBBBBQ\nCCCCCQ\nDDDDDQ\nEEEEEQ\nFFFFFQ\nGGGGGQ\nHHHHHQ\nIIIIIQ\nJJJJJQ\nAAAAAQQ\nBBBBBQQ\nCCCCCQQ\nDDDDDQQ\nEEEEEQQ\nFFFFFQQ\nGGGGGQQ\nHHHHHQQ\nIIIIIQQ\nJJJJJQQ\nAAAAAQQQ\nBBBBBQQQ\nCCCCCQQQ\nDDDDDQQQ\nEEEEEQQQ\nFFFFFQQQ\nGGGGGQQQ\nHHHHHQQQ\nIIIIIQQQ\nJJJJJQQQ\nAAAAAQQQQ\nBBBBBQQQQ\nCCCCCQQQQ\nDDDDDQQQQ\nEEEEEQQQQ\nFFFFFQQQQ\nGGGGGQQQQ\nHHHHHQQQQ\nIIIIIQQQQ\nJJJJJQQQQ\nAAAAAQQQQQ\nBBBBBQQQQQ\nCCCCCQQQQQ\nDDDDDQQQQQ\nEEEEEQQQQQ\nFFFFFQQQQQ\nGGGGGQQQQQ\nHHHHHQQQQQ\nIIIIIQQQQQ\nJJJJJQQQQQ", "size": 30, "seed": "p"},
+   "expect": {"data": {"size": 30, "skipped": []}}, "source": "Python checker: 60 answers read correctly"},
+  {"id": "e-crowded", "kind": "edge", "title": "six 5-letter words with no shared letters in a 5 grid, easy", "args": {"words": "ABCDE\nFGHIJ\nKLMNO\nPQRST\nUVWXY\nZABCF", "size": 5, "difficulty": "easy", "seed": "c"},
+   "expect": {"contains": ["did not fit"]}, "source": "30 letters cannot fit in 25 squares"},
+  {"id": "e-word-equals-size", "kind": "edge", "title": "a word as long as the grid", "args": {"words": "abcde", "size": 5, "seed": "e"},
+   "expect": {"data": {"skipped": []}}, "source": "fits exactly"},
+  {"id": "b-too-long", "kind": "breaking", "title": "a word longer than the grid", "args": {"words": "abcdefghij", "size": 5}, "expect": {"error": "longer than the grid"}},
+  {"id": "b-no-letters", "kind": "breaking", "title": "only digits and symbols", "args": {"words": "123\n!!!"}, "outcome": "refused"},
+  {"id": "b-too-many", "kind": "breaking", "title": "61 words", "args": {"words": "ab\nac\nad\nae\naf\nag\nah\nai\naj\nak\nal\nam\nan\nao\nap\naq\nar\nas\nat\nau\nav\naw\nax\nay\naz\nba\nbb\nbc\nbd\nbe\nbf\nbg\nbh\nbi\nbj\nbk\nbl\nbm\nbn\nbo\nbp\nbq\nbr\nbs\nbt\nbu\nbv\nbw\nbx\nby\nbz\nca\ncb\ncc\ncd\nce\ncf\ncg\nch\nci\ncj"}, "outcome": "refused"},
+  {"id": "b-size-31", "kind": "breaking", "title": "a 31 grid", "args": {"words": "cat", "size": 31}, "outcome": "refused"},
+  {"id": "b-size-fraction", "kind": "breaking", "title": "size 10.5", "args": {"words": "cat", "size": 10.5}, "outcome": "refused"}
+ ]
+}

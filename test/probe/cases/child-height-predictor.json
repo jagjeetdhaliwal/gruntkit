@@ -1,0 +1,24 @@
+{
+ "tool": "child-height-predictor",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Mid-parental height (Tanner et al., Arch Dis Child 1970): (mother + father + 13 cm) / 2 for a boy, (mother + father - 13 cm) / 2 for a girl, with a target range of about +-8.5 cm. 1 in = 2.54 cm. Worked by hand. In inches the tool converts to cm first, so it adds 6.5 cm (2.56 in), not the 2.5 in of the inch form of the rule; the difference is under 0.1 in, accepted.",
+ "cases": [
+  {"id": "n-boy", "kind": "normal", "title": "a boy, parents 165 and 180 cm", "args": {"motherHeight": 165, "fatherHeight": 180, "sex": "boy"},
+   "expect": {"data": {"predictedCm": 179, "predictedIn": 70.5, "predicted": "5 ft 10.5 in", "rangeCm": [170.5, 187.5], "rangeIn": [67.1, 73.8]}}, "source": "(165 + 180 + 13) / 2 = 179; 179 / 2.54 = 70.47 in = 5 ft 10.5 in"},
+  {"id": "n-girl", "kind": "normal", "title": "a girl, same parents", "args": {"motherHeight": 165, "fatherHeight": 180, "sex": "girl"},
+   "expect": {"data": {"predictedCm": 166, "predictedIn": 65.4, "rangeCm": [157.5, 174.5], "rangeIn": [62, 68.7]}}, "source": "(345 - 13) / 2 = 166"},
+  {"id": "n-inches", "kind": "normal", "title": "parents in inches, 64 and 70", "args": {"motherHeight": 64, "fatherHeight": 70, "sex": "boy", "unit": "in"},
+   "expect": {"data": {"predictedCm": 176.7, "predictedIn": 69.6, "rangeCm": [168.2, 185.2]}}, "source": "(162.56 + 177.8 + 13) / 2 = 176.68 cm = 69.56 in"},
+  {"id": "e-low-bound", "kind": "edge", "title": "both parents 100 cm, the lowest accepted", "args": {"motherHeight": 100, "fatherHeight": 100, "sex": "girl"},
+   "expect": {"data": {"predictedCm": 93.5, "rangeCm": [85, 102]}}, "source": "(200 - 13) / 2"},
+  {"id": "e-high-bound", "kind": "edge", "title": "both parents 250 cm, the highest accepted", "args": {"motherHeight": 250, "fatherHeight": 250, "sex": "boy"},
+   "expect": {"data": {"predictedCm": 256.5}}, "source": "(500 + 13) / 2"},
+  {"id": "e-decimal", "kind": "edge", "title": "half-centimetre heights", "args": {"motherHeight": 158.5, "fatherHeight": 172.5, "sex": "boy"},
+   "expect": {"data": {"predictedCm": 172}}, "source": "(331 + 13) / 2 = 172"},
+  {"id": "b-too-short", "kind": "breaking", "title": "a 99 cm parent", "args": {"motherHeight": 99, "fatherHeight": 180, "sex": "boy"}, "outcome": "refused"},
+  {"id": "b-cm-as-inches", "kind": "breaking", "title": "centimetres given with unit in", "args": {"motherHeight": 165, "fatherHeight": 180, "sex": "girl", "unit": "in"}, "outcome": "refused"},
+  {"id": "b-no-sex", "kind": "breaking", "title": "no sex given", "args": {"motherHeight": 165, "fatherHeight": 180}, "outcome": "refused"},
+  {"id": "b-negative", "kind": "breaking", "title": "a negative height", "args": {"motherHeight": -165, "fatherHeight": 180, "sex": "boy"}, "outcome": "refused"}
+ ]
+}

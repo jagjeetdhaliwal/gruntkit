@@ -1,0 +1,28 @@
+{
+ "tool": "maze-generator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked offline with an independent Python parser of the text maze: 2h+1 lines, the entrance gap at the top left and the exit gap at the bottom right, every other outer wall closed, exactly w*h-1 openings and every cell reachable (a perfect maze, so exactly one way through), and the BFS path length equal to the reported pathLength. That held for 12x12 'probe', 60x60 'probe', 60x2 'long' (with the solution drawn), 2x40 'q' and 2x2. The path lengths of those seeds are pinned here. A 2x2 maze is a 4-cell spanning tree, so the way through is always 3 cells whatever the seed. The SVG was not checked.",
+ "cases": [
+  {"id": "n-default-seeded", "kind": "normal", "title": "12 x 12, seed probe", "args": {"width": 12, "height": 12, "seed": "probe"},
+   "expect": {"data": {"width": 12, "height": 12, "pathLength": 61, "seed": "probe"}, "matches": "^\\+  (\\+--){11}\\+\\n"},
+   "source": "Python parser: perfect maze, BFS path 61 cells"},
+  {"id": "n-largest", "kind": "normal", "title": "60 x 60, the largest", "args": {"width": 60, "height": 60, "seed": "probe"},
+   "expect": {"data": {"pathLength": 595}, "contains": ["the way through is 595 cells long"]},
+   "source": "Python parser: 3599 openings, all connected, BFS path 595"},
+  {"id": "n-solution", "kind": "normal", "title": "60 x 2 with the way through marked", "args": {"width": 60, "height": 2, "seed": "long", "solution": true},
+   "expect": {"data": {"pathLength": 91}, "contains": ["()"]},
+   "source": "Python parser: BFS path 91"},
+  {"id": "e-two-by-two", "kind": "edge", "title": "the smallest maze: the way through is always 3 cells", "args": {"width": 2, "height": 2},
+   "expect": {"data": {"pathLength": 3}, "matches": "^\\+  \\+--\\+\\n\\|"}, "source": "any spanning tree of a 2x2 grid joins opposite corners through one other cell"},
+  {"id": "e-narrow", "kind": "edge", "title": "2 wide, 40 tall", "args": {"width": 2, "height": 40, "seed": "q"},
+   "expect": {"data": {"pathLength": 59}}, "source": "Python parser"},
+  {"id": "e-same-seed", "kind": "edge", "title": "the same seed gives the same maze", "args": {"width": 12, "height": 12, "seed": "probe"},
+   "expect": {"data": {"pathLength": 61}}, "source": "same as n-default-seeded"},
+  {"id": "e-unicode-seed", "kind": "edge", "title": "an emoji seed", "args": {"width": 5, "height": 5, "seed": "🐉 迷路"}, "outcome": "ok"},
+  {"id": "b-one-wide", "kind": "breaking", "title": "width 1", "args": {"width": 1, "height": 10}, "outcome": "refused"},
+  {"id": "b-too-big", "kind": "breaking", "title": "61 x 61", "args": {"width": 61, "height": 61}, "outcome": "refused"},
+  {"id": "b-fraction", "kind": "breaking", "title": "width 10.5", "args": {"width": 10.5, "height": 10}, "outcome": "refused"},
+  {"id": "b-negative", "kind": "breaking", "title": "negative height", "args": {"width": 10, "height": -10}, "outcome": "refused"}
+ ]
+}

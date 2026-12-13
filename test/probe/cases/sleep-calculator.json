@@ -1,0 +1,31 @@
+{
+ "tool": "sleep-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Rule as described: bedtime = wake time - n cycles - time to fall asleep (n = 6, 5, 4, 3), or wake time = bedtime + time to fall asleep + n cycles; 5 or more cycles marked recommended (7.5 h+, in line with the 7-9 h adult guideline of the National Sleep Foundation / AASM). Clock arithmetic by hand, mod 24 h.",
+ "cases": [
+  {"id": "n-wake-7", "kind": "normal", "title": "wake at 07:00", "args": {"time": "07:00"},
+   "expect": {"data": {"mode": "wake-up", "options": [{"time": "21:45", "cycles": 6, "sleep": "9 h", "recommended": true}, {"time": "23:15", "cycles": 5, "sleep": "7 h 30 min", "recommended": true}, {"time": "00:45", "cycles": 4, "sleep": "6 h", "recommended": false}, {"time": "02:15", "cycles": 3, "sleep": "4 h 30 min", "recommended": false}]}},
+   "source": "07:00 - 15 min - 540/450/360/270 min"},
+  {"id": "n-bedtime", "kind": "normal", "title": "in bed at 22:30", "args": {"time": "22:30", "mode": "bedtime"},
+   "expect": {"data": {"options": [{"time": "03:15", "cycles": 3, "sleep": "4 h 30 min", "recommended": false}, {"time": "04:45", "cycles": 4, "sleep": "6 h", "recommended": false}, {"time": "06:15", "cycles": 5, "sleep": "7 h 30 min", "recommended": true}, {"time": "07:45", "cycles": 6, "sleep": "9 h", "recommended": true}]}},
+   "source": "22:45 + 270/360/450/540 min"},
+  {"id": "n-custom", "kind": "normal", "title": "wake at 6:30am, asleep at once, 100-minute cycles", "args": {"time": "6:30am", "fallAsleepMinutes": 0, "cycleMinutes": 100},
+   "expect": {"data": {"options": [{"time": "20:30", "cycles": 6, "sleep": "10 h", "recommended": true}, {"time": "22:10", "cycles": 5, "sleep": "8 h 20 min", "recommended": true}, {"time": "23:50", "cycles": 4, "sleep": "6 h 40 min", "recommended": false}, {"time": "01:30", "cycles": 3, "sleep": "5 h", "recommended": false}]}},
+   "source": "06:30 - 600/500/400/300 min"},
+  {"id": "e-midnight", "kind": "edge", "title": "12am is midnight", "args": {"time": "12am"},
+   "expect": {"contains": ["To wake at 00:00 (12:00 am)", "14:45 (2:45 pm): 6 cycles"]}, "source": "00:00 - 555 min = 14:45 the day before"},
+  {"id": "e-noon", "kind": "edge", "title": "12pm is noon", "args": {"time": "12 pm", "mode": "bedtime"},
+   "expect": {"contains": ["Going to bed at 12:00 (12:00 pm)", "16:45 (4:45 pm): 3 cycles"]}, "source": "12:15 + 270 min"},
+  {"id": "e-hour-only", "kind": "edge", "title": "just an hour, 7", "args": {"time": "7"},
+   "expect": {"contains": ["To wake at 07:00"]}, "source": "7 is 07:00"},
+  {"id": "e-late", "kind": "edge", "title": "in bed at 23:59 with 120-minute cycles", "args": {"time": "23:59", "mode": "bedtime", "cycleMinutes": 120, "fallAsleepMinutes": 1},
+   "expect": {"data": {"options": [{"time": "06:00", "cycles": 3, "sleep": "6 h", "recommended": false}, {"time": "08:00", "cycles": 4, "sleep": "8 h", "recommended": false}, {"time": "10:00", "cycles": 5, "sleep": "10 h", "recommended": true}, {"time": "12:00", "cycles": 6, "sleep": "12 h", "recommended": true}]}},
+   "source": "00:00 + 360/480/600/720 min"},
+  {"id": "b-24", "kind": "breaking", "title": "24:00", "args": {"time": "24:00"}, "outcome": "refused"},
+  {"id": "b-13pm", "kind": "breaking", "title": "13pm", "args": {"time": "13pm"}, "outcome": "refused"},
+  {"id": "b-short-cycle", "kind": "breaking", "title": "50-minute cycles", "args": {"time": "07:00", "cycleMinutes": 50}, "outcome": "refused"},
+  {"id": "b-long-fall", "kind": "breaking", "title": "121 minutes to fall asleep", "args": {"time": "07:00", "fallAsleepMinutes": 121}, "outcome": "refused"},
+  {"id": "b-words", "kind": "breaking", "title": "a time in words", "args": {"time": "seven"}, "outcome": "refused"}
+ ]
+}

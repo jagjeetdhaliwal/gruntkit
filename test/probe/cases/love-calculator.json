@@ -1,0 +1,27 @@
+{
+ "tool": "love-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "The score is a joke by design (the description says so). Expected scores recomputed in Python: FNV-1a 32-bit (offset basis 0x811c9dc5, prime 0x01000193, as published by Fowler, Noll and Vo) over the code points of 'first♥second', the two names NFKD-folded, accents dropped, lower-cased, letters and digits kept, and sorted; score = hash mod 101. Checked: order does not matter, case and accents do not matter, verdict bands (90+, 70+, 50+, 30+, below).",
+ "cases": [
+  {"id": "n-romeo-juliet", "kind": "normal", "title": "Romeo and Juliet", "args": {"name1": "Romeo", "name2": "Juliet"},
+   "expect": {"data": {"score": "26%", "verdict": "opposites attract, sometimes"}}, "source": "Python FNV-1a mod 101"},
+  {"id": "n-order", "kind": "normal", "title": "the same pair the other way round", "args": {"name1": "Juliet", "name2": "Romeo"},
+   "expect": {"data": {"score": "26%"}}, "source": "names are sorted before hashing (description: same in either order)"},
+  {"id": "n-stars", "kind": "normal", "title": "a 90+ score", "args": {"name1": "José", "name2": "Maria"},
+   "expect": {"data": {"score": "91%", "verdict": "written in the stars"}}, "source": "Python FNV-1a mod 101"},
+  {"id": "e-accents-case", "kind": "edge", "title": "accents and case are ignored", "args": {"name1": "Jose", "name2": "MARÍA"},
+   "expect": {"data": {"score": "91%"}}, "source": "same as José + Maria after folding"},
+  {"id": "e-same-name", "kind": "edge", "title": "the same name twice", "args": {"name1": "Ada", "name2": "Ada"},
+   "expect": {"data": {"score": "47%", "verdict": "friends first"}}, "source": "Python FNV-1a mod 101"},
+  {"id": "e-cjk", "kind": "edge", "title": "Chinese names", "args": {"name1": "李", "name2": "王"},
+   "expect": {"data": {"score": "9%"}}, "source": "Python FNV-1a mod 101 on code points"},
+  {"id": "e-punctuation", "kind": "edge", "title": "a hyphenated name", "args": {"name1": "Anne-Marie", "name2": "Bob"},
+   "expect": {"data": {"score": "3%"}}, "source": "hyphen dropped: annemarie♥bob"},
+  {"id": "e-diaeresis", "kind": "edge", "title": "Zoë and Zoe", "args": {"name1": "Zoë", "name2": "Zoe"},
+   "expect": {"data": {"score": "42%"}}, "source": "both fold to zoe"},
+  {"id": "b-empty", "kind": "breaking", "title": "an empty second name", "args": {"name1": "Ada", "name2": ""}, "outcome": "refused"},
+  {"id": "b-symbols", "kind": "breaking", "title": "a name of only symbols", "args": {"name1": "!!!", "name2": "Bob"}, "outcome": "refused"},
+  {"id": "b-long", "kind": "breaking", "title": "a 100,000-letter name", "args": {"name1": {"repeat": "a", "times": 100000}, "name2": "Bob"}, "outcome": "ok"}
+ ]
+}

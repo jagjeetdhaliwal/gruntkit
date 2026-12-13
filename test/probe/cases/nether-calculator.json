@@ -1,0 +1,26 @@
+{
+ "tool": "nether-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Rule from the Minecraft Wiki (Nether portal, 'Portal linking'): Nether X and Z are the Overworld X and Z divided by 8, Y unchanged, and block coordinates are the floor (so -100/8 = -12.5 is block -13). Not checked: the tool passes a Y above the Nether roof (128) or below the floor unchanged, which the game would not allow for a portal; noted, not counted as a bug.",
+ "cases": [
+  {"id": "n-to-nether", "kind": "normal", "title": "a round Overworld position", "args": {"x": 800, "y": 64, "z": -1600},
+   "expect": {"data": {"nether": "100, 64, -200", "overworld": "800, 64, -1600"}}, "source": "800/8 = 100, -1600/8 = -200 (Minecraft Wiki, Nether portal)"},
+  {"id": "n-negative-floor", "kind": "normal", "title": "negative and fractional results round down", "args": {"x": -100, "z": 17},
+   "expect": {"data": {"nether": "-13, 64, 2"}}, "source": "floor(-12.5) = -13, floor(2.125) = 2; Y defaults to 64"},
+  {"id": "n-to-overworld", "kind": "normal", "title": "Nether back to the Overworld", "args": {"x": 100, "y": 70, "z": -25, "from": "nether"},
+   "expect": {"data": {"overworld": "800, 70, -200", "nether": "100, 70, -25"}}, "source": "x8 each way"},
+  {"id": "e-minus-one", "kind": "edge", "title": "-1 is block -1 in the Nether, not 0", "args": {"x": -1, "z": -8},
+   "expect": {"data": {"nether": "-1, 64, -1"}}, "source": "floor(-0.125) = -1, -8/8 = -1"},
+  {"id": "e-origin", "kind": "edge", "title": "the origin", "args": {"x": 0, "y": 0, "z": 0},
+   "expect": {"data": {"nether": "0, 0, 0"}}, "source": "0/8 = 0"},
+  {"id": "e-world-border", "kind": "edge", "title": "the world border, 29,999,984", "args": {"x": 29999984, "z": -29999984},
+   "expect": {"data": {"nether": "3749998, 64, -3749998"}}, "source": "29999984/8 = 3749998"},
+  {"id": "e-just-below-multiple", "kind": "edge", "title": "7 and 15 still map to blocks 0 and 1", "args": {"x": 7, "z": 15},
+   "expect": {"data": {"nether": "0, 64, 1"}}, "source": "floor(7/8) = 0, floor(15/8) = 1"},
+  {"id": "e-fraction-from-nether", "kind": "edge", "title": "a fractional Nether coordinate", "args": {"x": 12.5, "z": -0.25, "from": "nether"},
+   "expect": {"data": {"overworld": "100, 64, -2"}}, "source": "12.5 x 8 = 100, -0.25 x 8 = -2"},
+  {"id": "b-overflow", "kind": "breaking", "title": "a coordinate that overflows when multiplied by 8", "args": {"x": 1e308, "z": 0, "from": "nether"}, "outcome": "refused"},
+  {"id": "b-text", "kind": "breaking", "title": "words for a coordinate", "args": {"x": "north", "z": 0}, "outcome": "refused"}
+ ]
+}
