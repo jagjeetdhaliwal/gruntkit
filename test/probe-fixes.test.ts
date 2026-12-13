@@ -152,3 +152,12 @@ test('the geodesic converges for nearly antipodal points and agrees with Geograp
   assert.equal(await metres('48.8584, 2.2945', '40.6892, -74.0445'), 5853103.677);
   assert.equal(await metres('90, 0', '-90, 0'), 20003931.459);
 });
+
+test('F tail probabilities with both degrees of freedom large (ln B for large arguments)', async () => {
+  // scipy.stats.f.sf(2, 20, 40) = 0.03071417286992073
+  assert.match(await text('p-value-calculator', { statistic: 2, distribution: 'f', df: 20, df2: 40, tail: 'right' }), /^p: 0\.0307141728699\n/);
+  // scipy.stats.f.sf(1.2, 30, 60) = 0.2696309817870459
+  assert.match(await text('p-value-calculator', { statistic: 1.2, distribution: 'f', df: 30, df2: 60, tail: 'right' }), /^p: 0\.269630981787\n/);
+  // 10,000 groups: F = 0.800080008001 on 9999 and 20000 df; scipy.stats.f.sf gives 1.0.
+  assert.match(await text('anova-calculator', { groups: '1 2 3\n2 3 5\n'.repeat(5000) }), /^F: 0\.800080008001\np: 1\n/);
+});
