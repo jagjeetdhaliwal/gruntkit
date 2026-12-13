@@ -4,7 +4,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -23,15 +23,26 @@ const isFile = (value: unknown): value is FileData => typeof value === 'object' 
 const kebab = (key: string) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-/** Writes file arguments to disk and returns the arguments with paths in their place. */
-function filesToPaths(args: Record<string, unknown>, dir: string): Record<string, unknown> {
+/**
+ * Writes file arguments to disk under dir/in and returns the arguments with paths in their place. A file keeps its
+ * name as written in the case, folders included ("x/a.txt"), as a person's files would sit; a name that is taken,
+ * or that would climb out of the folder, goes into a numbered folder instead. With `relative`, the paths are given
+ * relative to dir/in, for a command run from there.
+ */
+function filesToPaths(args: Record<string, unknown>, dir: string, relative = false): Record<string, unknown> {
+  const root = join(dir, 'in');
+  const used = new Set<string>();
   let n = 0;
   const place = (file: FileData) => {
-    const folder = join(dir, 'in', String(n++));
-    mkdirSync(folder, { recursive: true });
-    const path = join(folder, basename(file.name.replace(/\\/g, '/')) || 'file');
+    const wanted = file.name.replace(/\\/g, '/').split('/').filter((part) => part && part !== '.' && part !== '..').join('/') || 'file';
+    let rel = wanted;
+    if (used.has(rel) || file.name.replace(/\\/g, '/').split('/').includes('..')) rel = `${n++}/${basename(wanted)}`;
+    while (used.has(rel)) rel = `${n++}/${basename(wanted)}`;
+    used.add(rel);
+    const path = join(root, rel);
+    mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, file.bytes);
-    return path;
+    return relative ? rel : path;
   };
   return Object.fromEntries(Object.entries(args).map(([key, value]) => [key, isFile(value) ? place(value) : Array.isArray(value) && value.every(isFile) && value.length ? value.map(place) : value]));
 }
@@ -57,15 +68,16 @@ function notOnCommandLine(args: Record<string, unknown>, tool: Tool): string | u
 
 function cliOutcome(tool: Tool, args: Record<string, unknown>, dir: string, timeoutMs: number): Promise<Outcome | 'hang'> {
   const flags: string[] = [];
-  for (const [key, value] of Object.entries(filesToPaths(args, dir))) {
+  for (const [key, value] of Object.entries(filesToPaths(args, dir, true))) {
     for (const item of Array.isArray(value) ? value : [value]) flags.push(`--${kebab(key)}=${String(item)}`);
   }
   if (tool.engine.outputsFiles) flags.push(`--output-dir=${join(dir, 'out')}`);
   mkdirSync(join(dir, 'out'), { recursive: true });
+  mkdirSync(join(dir, 'in'), { recursive: true });
   return new Promise((resolve) => {
     // macOS allows about 1 MB of arguments and environment together; a longer case cannot be typed at all.
     if (flags.reduce((sum, flag) => sum + Buffer.byteLength(flag) + 1, 0) > 512 * 1024) return resolve({ kind: 'not-applicable', reason: 'the arguments are too long for a command line' });
-    const child = spawn(process.execPath, [...NO_NETWORK, CLI, tool.id, '--json', ...flags], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GRUNTKIT_PROBE: '1' }, detached: true });
+    const child = spawn(process.execPath, [...NO_NETWORK, CLI, tool.id, '--json', ...flags], { cwd: join(dir, 'in'), stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GRUNTKIT_PROBE: '1' }, detached: true });
     child.on('error', (error: NodeJS.ErrnoException) => {
       clearTimeout(timer);
       resolve(error.code === 'E2BIG' ? { kind: 'not-applicable', reason: 'the arguments are too long for a command line' } : { kind: 'crash', detail: `the CLI could not be started: ${error.message}` });
