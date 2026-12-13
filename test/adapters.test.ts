@@ -83,6 +83,20 @@ test('a case can mark words such as "undefined" as meant, and expect nothing els
   assert.equal(replayed.verdict, 'pass');
 });
 
+test('with outcome "either", expect grades only an answer, and error only a refusal', async () => {
+  const either = { id: 'x', kind: 'breaking', title: 'x', args: {}, outcome: 'either', expect: { contains: ['50%'] } } as const;
+  const refusal = { kind: 'refused', message: 'Too many tries; give at most 1000' } as const;
+  assert.equal((await judge(either, refusal, {})).verdict, 'pass');
+  assert.equal((await judge(either, { kind: 'answer', result: { text: 'chance: 50%', data: {} } }, {})).verdict, 'pass');
+  assert.equal((await judge(either, { kind: 'answer', result: { text: 'chance: 49%', data: {} } }, {})).verdict, 'wrong');
+  const withError = { ...either, expect: { contains: ['50%'], error: 'at most' } } as const;
+  assert.equal((await judge(withError, refusal, {})).verdict, 'pass');
+  assert.equal((await judge(withError, { kind: 'refused', message: 'Something else' }, {})).verdict, 'wrong');
+  assert.equal((await judge(withError, { kind: 'answer', result: { text: 'chance: 50%', data: {} } }, {})).verdict, 'pass');
+  // Without "either", a refusal still fails a case that expects an answer.
+  assert.equal((await judge({ ...either, outcome: undefined }, refusal, {})).verdict, 'wrong');
+});
+
 test('an output folder that cannot be written is a clear refusal on the CLI and over MCP', { skip: process.getuid?.() === 0 && 'root can write anywhere' }, async () => {
   const input = join(dir, 'in.txt');
   writeFileSync(input, 'abc');

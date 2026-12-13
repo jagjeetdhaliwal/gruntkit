@@ -87,6 +87,10 @@ export async function judge(test: ProbeCase, outcome: Outcome, platform: Platfor
   if (outcome.kind === 'crash') return { verdict: 'crash', detail: lines(outcome.detail), answered: false };
   // allowWords only tunes the odd-output check; a case with nothing else in expect expects nothing more.
   const { allowWords = [], ...expected } = test.expect ?? {};
+  // With outcome "either", a refusal is as good as an answer: `expect` grades the answer when there
+  // is one (and `error` the refusal when there is one), never a refusal against an answer's checks.
+  const either = test.outcome === 'either';
+  if (either && outcome.kind === 'answer') delete expected.error;
   const given = test.expect && Object.keys(expected).length ? expected : undefined;
   const expect = options.noFileType && given?.files ? { ...given, files: { ...given.files, type: undefined } } : given;
   if (outcome.kind === 'refused') {
@@ -99,7 +103,7 @@ export async function judge(test: ProbeCase, outcome: Outcome, platform: Platfor
     if (expect?.error !== undefined) {
       return message.includes(expect.error) ? { verdict: 'pass', detail: message, answered: false } : { verdict: 'wrong', detail: `error ${JSON.stringify(message)} does not contain ${JSON.stringify(expect.error)}`, answered: false };
     }
-    if (expect || test.outcome === 'ok') return { verdict: 'wrong', detail: `refused where an answer was expected: ${message}`, answered: false };
+    if ((expect && !either) || test.outcome === 'ok') return { verdict: 'wrong', detail: `refused where an answer was expected: ${message}`, answered: false };
     return { verdict: 'pass', detail: message, answered: false };
   }
   const { result } = outcome;

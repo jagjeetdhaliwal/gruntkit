@@ -85,7 +85,9 @@ Take one tool at a time.
    - **breaking** (2 or more): input meant to make it fail: malformed files, contradictory options,
      inputs designed to be slow (deep nesting, catastrophic regular expressions, zip bombs), huge
      values. Expect a clear refusal (`"expect": { "error": "..." }` or `"outcome": "refused"`), or
-     `"outcome": "either"` when both an answer and a refusal would be fine. An answer is still
+     `"outcome": "either"` when both an answer and a refusal would be fine. With `"either"`, an
+     `expect` grades only an answer (a refusal passes), and its `error`, if any, only a refusal: so
+     give the answer you would accept in `expect` and the tool may still refuse. An answer is still
      marked suspicious when it prints NaN, Infinity, undefined or [object Object] that the input did
      not hold, with or without a unit stuck to it (`NaN%`, `Infinitydeg`); only worked examples
      (`examples` runs, and the fuzz cases that replay them) are trusted to mean those words. When a
