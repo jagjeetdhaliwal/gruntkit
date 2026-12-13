@@ -1,0 +1,178 @@
+{
+ "tool": "sql-minifier",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "sqlite3 runs input and expected output against the same tables and must return the same rows (standard-dialect cases); minifying twice must be stable. Inputs with an odd token such as '1e - 5' or '1 . 5' come back almost unminified (the tool falls back rather than risk a change) - safe, noted only.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "comments and spaces go, - -1 keeps its space",
+   "args": {
+    "input": "SELECT a -- c\n,  b FROM  t WHERE x - -1 > 0"
+   },
+   "expect": {
+    "text": "SELECT a,b FROM t WHERE x- -1>0"
+   },
+   "then": {
+    "into": "input",
+    "args": {},
+    "expect": {
+     "text": "SELECT a,b FROM t WHERE x- -1>0"
+    }
+   },
+   "source": "sqlite3 returns the same rows for input and expected output; minifying again must not change it"
+  },
+  {
+   "id": "n-strings",
+   "kind": "normal",
+   "title": "strings and quoted names kept, statements joined",
+   "args": {
+    "input": "select 'a  b' ,\"x\" from t /* x */ where a = 1 ;\n\nselect 2"
+   },
+   "expect": {
+    "text": "select'a  b',\"x\"from t where a=1;select 2"
+   },
+   "then": {
+    "into": "input",
+    "args": {},
+    "expect": {
+     "text": "select'a  b',\"x\"from t where a=1;select 2"
+    }
+   },
+   "source": "sqlite3 returns the same rows for input and expected output; minifying again must not change it"
+  },
+  {
+   "id": "n-keep-comments",
+   "kind": "normal",
+   "title": "removeComments off keeps the comment",
+   "args": {
+    "input": "select 1 /* c */ from t",
+    "removeComments": false
+   },
+   "expect": {
+    "text": "select 1/* c */from t"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "removeComments": false
+    },
+    "expect": {
+     "text": "select 1/* c */from t"
+    }
+   },
+   "source": "sqlite3 returns the same rows for input and expected output; minifying again must not change it"
+  },
+  {
+   "id": "e-mysql-dashes",
+   "kind": "edge",
+   "title": "1--1 is subtraction in MySQL (-- needs a space)",
+   "args": {
+    "input": "select 1--1, 2 -- real comment\n from t",
+    "dialect": "mysql"
+   },
+   "expect": {
+    "text": "select 1--1,2 from t"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "dialect": "mysql"
+    },
+    "expect": {
+     "text": "select 1--1,2 from t"
+    }
+   },
+   "source": "minifying again must not change it"
+  },
+  {
+   "id": "e-postgres-operators",
+   "kind": "edge",
+   "title": "PostgreSQL operator runs stay apart",
+   "args": {
+    "input": "select @ -5, 2 # -1, a < - 1 from t",
+    "dialect": "postgresql"
+   },
+   "expect": {
+    "text": "select@ -5,2# -1,a<-1 from t"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "dialect": "postgresql"
+    },
+    "expect": {
+     "text": "select@ -5,2# -1,a<-1 from t"
+    }
+   },
+   "source": "minifying again must not change it"
+  },
+  {
+   "id": "e-hints",
+   "kind": "edge",
+   "title": "optimizer hint and MySQL executable comment kept",
+   "args": {
+    "input": "SELECT /*!40000 SQL_NO_CACHE */ a # x\nFROM t",
+    "dialect": "mysql"
+   },
+   "expect": {
+    "text": "SELECT/*!40000 SQL_NO_CACHE */a FROM t"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "dialect": "mysql"
+    },
+    "expect": {
+     "text": "SELECT/*!40000 SQL_NO_CACHE */a FROM t"
+    }
+   },
+   "source": "minifying again must not change it"
+  },
+  {
+   "id": "e-oracle-slash",
+   "kind": "edge",
+   "title": "SQL*Plus / stays on its own line",
+   "args": {
+    "input": "begin\n  null;\nend;\n/\nselect 1 from dual",
+    "dialect": "oracle"
+   },
+   "expect": {
+    "text": "begin null;end;\n/\nselect 1 from dual"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "dialect": "oracle"
+    },
+    "expect": {
+     "text": "begin null;end;\n/\nselect 1 from dual"
+    }
+   },
+   "source": "minifying again must not change it"
+  },
+  {
+   "id": "b-unterminated",
+   "kind": "breaking",
+   "title": "unterminated quoted name",
+   "args": {
+    "input": "select \"open from t"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "5,000 statements",
+   "args": {
+    "input": {
+     "repeat": "select a ,  b from t where x = 1 ; -- c\n",
+     "times": 5000
+    }
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  }
+ ]
+}

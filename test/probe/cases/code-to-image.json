@@ -1,0 +1,249 @@
+{
+ "tool": "code-to-image",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked by properties: file type, the margin colour at a corner pixel (default, rgb(), hsl(), transparent PNG and JPEG), and line counts. Glyph rendering itself was not compared to a reference.",
+ "cases": [
+  {
+   "id": "n-png",
+   "kind": "normal",
+   "title": "two lines, default dark PNG",
+   "args": {
+    "input": "const x = 1;\nconsole.log(x);"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        108,
+        124,
+        240,
+        255
+       ],
+       "tolerance": 2
+      }
+     ]
+    },
+    "data": {
+     "lines": 2
+    }
+   },
+   "source": "default background #6c7cf0 = rgb(108,124,240) fills the margin, so the corner pixel has it"
+  },
+  {
+   "id": "n-background",
+   "kind": "normal",
+   "title": "custom rgb() background",
+   "args": {
+    "input": "x",
+    "background": "rgb(255, 0, 0)"
+   },
+   "expect": {
+    "files": {
+     "type": "image/png",
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   },
+   "source": "CSS Color 4 rgb()"
+  },
+  {
+   "id": "n-light-numbers-title",
+   "kind": "normal",
+   "title": "light theme with title and line numbers",
+   "args": {
+    "input": "a\nb\nc",
+    "theme": "light",
+    "title": "main.ts",
+    "lineNumbers": true
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png"
+    },
+    "data": {
+     "lines": 3,
+     "theme": "light"
+    }
+   }
+  },
+  {
+   "id": "e-transparent-png",
+   "kind": "edge",
+   "title": "transparent background keeps alpha 0 in the margin",
+   "args": {
+    "input": "x",
+    "background": "transparent"
+   },
+   "expect": {
+    "files": {
+     "type": "image/png",
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 0
+      }
+     ]
+    }
+   },
+   "source": "PNG alpha; only alpha matters here"
+  },
+  {
+   "id": "e-transparent-jpeg",
+   "kind": "edge",
+   "title": "JPEG has no alpha: transparent becomes white",
+   "args": {
+    "input": "x",
+    "background": "transparent",
+    "format": "jpeg"
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 6
+      }
+     ]
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-hsl-webp",
+   "kind": "edge",
+   "title": "hsl() background, WebP",
+   "args": {
+    "input": "x",
+    "background": "hsl(120, 100%, 25%)",
+    "format": "webp",
+    "quality": 100
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp",
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        128,
+        0,
+        255
+       ],
+       "tolerance": 8
+      }
+     ]
+    }
+   },
+   "source": "CSS Color 4: hsl(120,100%,25%) = rgb(0,128,0)"
+  },
+  {
+   "id": "e-unicode-tabs",
+   "kind": "edge",
+   "title": "tabs, CJK, emoji and RTL text",
+   "args": {
+    "input": "\tif (x) {\n\t\treturn '日本語 😀 שלום';\n\t}",
+    "tabSize": 2
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png"
+    },
+    "data": {
+     "lines": 3
+    }
+   }
+  },
+  {
+   "id": "e-scale1-min",
+   "kind": "edge",
+   "title": "scale 1, font 8, no padding, no header",
+   "args": {
+    "input": "x",
+    "scale": 1,
+    "fontSize": 8,
+    "padding": 0,
+    "header": false
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png"
+    }
+   }
+  },
+  {
+   "id": "b-font-too-big",
+   "kind": "breaking",
+   "title": "font size 65",
+   "args": {
+    "input": "x",
+    "fontSize": 65
+   },
+   "expect": {
+    "error": "fontSize"
+   }
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "unreadable background",
+   "args": {
+    "input": "x",
+    "background": "not-a-colour"
+   },
+   "expect": {
+    "error": "background"
+   }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "5,000 long lines at scale 4",
+   "args": {
+    "input": {
+     "repeat": "const value = someFunctionCall(argumentOne, argumentTwo, argumentThree);\n",
+     "times": 5000
+    },
+    "scale": 4
+   },
+   "outcome": "either",
+   "timeoutMs": 120000
+  }
+ ]
+}
