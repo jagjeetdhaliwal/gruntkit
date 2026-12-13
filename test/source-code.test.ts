@@ -46,7 +46,9 @@ test('TOML round-trips through JSON', () => {
   const value = parseToml(doc);
   assert.deepEqual(parseToml(toToml(value)), value);
   assert.throws(() => parseToml('[a]\n[a]'), /defined twice|already/);
-  assert.throws(() => parseToml('big = 9007199254740993'), /exactly|too large|safe/);
+  // TOML 1.0 integers are 64-bit: beyond 2^53 they are kept exactly as BigInt, beyond 2^63 refused.
+  assert.equal(parseToml('big = 9007199254740993').big, 9007199254740993n);
+  assert.throws(() => parseToml('big = 9223372036854775808'), /64-bit|too large|range/);
 });
 
 test('JSON5 numbers are copied exactly', () => {

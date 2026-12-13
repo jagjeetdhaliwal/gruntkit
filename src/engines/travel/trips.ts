@@ -83,7 +83,7 @@ export function findCity(query: string): City {
   need(rawName !== '', 'Give a city name, such as Paris or "Valencia, Spain"');
   const list = allCities();
   let key = fold(rawName);
-  if (OTHER_NAMES[key]) key = fold(OTHER_NAMES[key]!);
+  if (Object.hasOwn(OTHER_NAMES, key)) key = fold(OTHER_NAMES[key]!);
   let country: string | undefined;
   if (rawCountry) {
     const c = fold(rawCountry);

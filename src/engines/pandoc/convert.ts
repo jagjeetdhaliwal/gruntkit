@@ -25,6 +25,8 @@ function inputFormat(chosen: string, file: FileData | undefined, text: string): 
 
 /** Most MediaWiki templates ({{ ) and links ([[ ) left open; pandoc's time doubles with each one. */
 const MAX_UNCLOSED_WIKI = 10;
+/** Most [ brackets open inside one another in Markdown; pandoc's time grows about threefold with each level past this. */
+const MAX_MARKDOWN_BRACKETS = 6;
 /** Most levels of indentation in reStructuredText (each is a nested block quote); pandoc slows sharply past this. */
 const MAX_RST_DEPTH = 50;
 
@@ -33,6 +35,19 @@ const MAX_RST_DEPTH = 50;
  * time: unclosed MediaWiki templates and links, and reStructuredText indented level upon level.
  */
 export function checkNesting(from: string, text: string): void {
+  if (from === 'markdown' || from === 'gfm' || from === 'commonmark' || from === 'markdown_strict') {
+    let depth = 0;
+    let deepest = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (c === '\\') i++;
+      else if (c === '[') deepest = Math.max(deepest, ++depth);
+      else if (c === ']') depth = Math.max(0, depth - 1);
+    }
+    if (deepest > MAX_MARKDOWN_BRACKETS) {
+      throw new ToolError(`This Markdown has [ brackets nested ${deepest} deep; over ${MAX_MARKDOWN_BRACKETS} makes the converter take minutes (each level about triples the time). Escape the brackets that are not links as \\[ and \\]`);
+    }
+  }
   if (from === 'mediawiki') {
     let templates = 0;
     let links = 0;

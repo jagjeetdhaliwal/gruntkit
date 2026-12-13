@@ -110,7 +110,8 @@ export function parseHtml(source: string): El {
       const attr = ATTR.exec(html);
       if (!attr) break;
       const key = attr[1]!.toLowerCase();
-      if (!(key in attrs)) attrs[key] = decodeEntities(attr[2] ?? attr[3] ?? attr[4] ?? '');
+      // Own keys only: an attribute named __proto__ or constructor is kept as data.
+      if (!Object.hasOwn(attrs, key)) Object.defineProperty(attrs, key, { value: decodeEntities(attr[2] ?? attr[3] ?? attr[4] ?? ''), enumerable: true, writable: true, configurable: true });
       cursor = ATTR.lastIndex;
     }
     TAG_END.lastIndex = cursor;
@@ -119,7 +120,7 @@ export function parseHtml(source: string): El {
     pos = TAG_END.lastIndex;
 
     if (CLOSES_P.has(name) && top().name === 'p') stack.pop();
-    const implied = IMPLIED_END[name];
+    const implied = Object.hasOwn(IMPLIED_END, name) ? IMPLIED_END[name] : undefined;
     if (implied) {
       for (let i = stack.length - 1; i > 0; i--) {
         if (implied.within.includes(stack[i]!.name)) break;

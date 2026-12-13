@@ -244,6 +244,43 @@ const decodeAll = (text: string) => decodeEntities(text).replace(/&#(x[0-9a-f]+|
  */
 const isScriptUrl = (value: string) => /^(java|vb)script:/i.test(decodeAll(value).replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+/, ''));
 
+/**
+ * SVG markup (a whole document or a fragment) without what could run script once it is pasted into a
+ * page: <script> elements and their content, on* event-handler attributes, and attributes whose value
+ * (or a ;-separated part of it, as in <animate values>) is a javascript: or vbscript: URL. Everything
+ * else is kept byte for byte.
+ */
+export function stripSvgScripts(markup: string): { markup: string; removed: number } {
+  const tokens = tokenize(markup);
+  let removed = 0;
+  let skipping = 0;
+  let out = '';
+  for (const token of tokens) {
+    const local = token.type === 'open' || token.type === 'close' ? token.name.replace(/^.*:/, '').toLowerCase() : '';
+    if (skipping) {
+      if (token.type === 'open' && local === 'script' && !token.selfClosing) skipping++;
+      else if (token.type === 'close' && local === 'script') skipping--;
+      continue;
+    }
+    if (local === 'script') {
+      removed++;
+      if (token.type === 'open' && !token.selfClosing) skipping = 1;
+      continue;
+    }
+    if (token.type === 'open') {
+      const bad = token.attrs.filter((a) => /^on/i.test(a.name.replace(/^.*:/, '')) || a.value.split(';').some(isScriptUrl));
+      if (bad.length) {
+        removed += bad.length;
+        const kept = token.attrs.filter((a) => !bad.includes(a)).map((a) => ` ${a.name}=${a.raw}`).join('');
+        out += `<${token.name}${kept}${token.selfClosing ? '/>' : '>'}`;
+        continue;
+      }
+    }
+    out += token.raw;
+  }
+  return { markup: out, removed };
+}
+
 /** The url(...) and @import targets in CSS text. */
 function cssUrls(css: string): string[] {
   const urls: string[] = [];

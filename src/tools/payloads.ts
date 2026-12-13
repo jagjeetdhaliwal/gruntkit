@@ -34,6 +34,7 @@ export const payloadsTools: Tool[] = [
     description: 'Look up what usually runs on a TCP or UDP port (5432, 6379, 8080...), search by service name, or list a range, with the IANA name where one is assigned.',
     keywords: ['port number', 'what port', 'tcp port', 'udp port', 'well known ports', 'default port', 'iana'] }),
   defineTool(chmod, { id: 'umask-calculator', name: 'umask Calculator', category: 'developer', preset: { mode: 'umask' },
+    paramDescriptions: { input: 'A umask as 1 to 4 octal digits (022, 0027) or in the umask -S form (u=rwx,g=rx,o=rx).' },
     description: 'Work out the permissions new files and directories get under a umask (022 gives 644 and 755), or turn the umask -S form into octal.',
     keywords: ['umask', 'default permissions', 'umask 022', 'umask 077', 'file creation mask'] }),
 

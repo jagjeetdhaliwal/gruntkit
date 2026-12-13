@@ -113,7 +113,9 @@ export function normaliseBlock(block: PemBlock): ParsedKey {
     return { kind: keyKind(child(node, 1, 'key algorithm')), isPrivate: true, der: block.der, format: 'pkcs8', source: 'PKCS #8' };
   }
   if (first?.tag === 0x30 && node.children[1]?.tag === 0x03) return asSpki(block.der, 'SPKI');
-  throw new ToolError(`"${label || 'DER'}" is not a key this tool reads: use PUBLIC KEY, PRIVATE KEY, RSA PRIVATE KEY, EC PRIVATE KEY or CERTIFICATE`);
+  // A known label whose contents are not that kind of key, or a label this tool does not read.
+  if (label === 'PUBLIC KEY' || label === 'PRIVATE KEY' || !label) throw new ToolError(`The ${label ? `${label} block` : 'DER'} does not hold a ${label === 'PRIVATE KEY' ? 'PKCS #8 private key' : label === 'PUBLIC KEY' ? 'SubjectPublicKeyInfo public key' : 'key this tool reads'}; it may be damaged or a different kind of data`);
+  throw new ToolError(`"${label}" is not a key this tool reads: use PUBLIC KEY, PRIVATE KEY, RSA PRIVATE KEY, EC PRIVATE KEY or CERTIFICATE`);
 }
 
 export async function importParsed(key: ParsedKey, params?: Algorithm, extractable = true): Promise<CryptoKey> {
@@ -148,7 +150,7 @@ const tidy = (jwk: JsonWebKey): Record<string, string> =>
 export function jwkKind(jwk: Record<string, unknown>): KeyKind {
   if (jwk.kty === 'RSA') return { type: 'RSA', name: 'RSA' };
   if (jwk.kty === 'EC') {
-    if (!CURVE_OIDS[jwk.crv as string] || jwk.crv === 'secp256k1') throw new ToolError(`The JWK curve "${String(jwk.crv)}" is not supported (P-256, P-384 and P-521 are)`);
+    if (typeof jwk.crv !== 'string' || !Object.hasOwn(CURVE_OIDS, jwk.crv) || jwk.crv === 'secp256k1') throw new ToolError(`The JWK curve "${String(jwk.crv)}" is not supported (P-256, P-384 and P-521 are)`);
     return { type: 'EC', curve: jwk.crv as string, name: `EC ${jwk.crv}` };
   }
   if (jwk.kty === 'OKP') {
@@ -183,8 +185,13 @@ function parseJson(text: string): Record<string, unknown> {
 /** The JWKs in a JWK or a JWK Set. */
 export const jwkList = (text: string): Record<string, unknown>[] => {
   const value = parseJson(text);
-  if (Array.isArray(value.keys)) return value.keys as Record<string, unknown>[];
-  return [value];
+  if (!Object.hasOwn(value, 'keys')) return [value];
+  if (!Array.isArray(value.keys)) throw new ToolError('"keys" in a JWK Set must be a list of JWK objects');
+  if (value.keys.length === 0) throw new ToolError('The JWK Set is empty: its "keys" list has no keys');
+  value.keys.forEach((jwk, i) => {
+    if (!jwk || typeof jwk !== 'object' || Array.isArray(jwk)) throw new ToolError(`keys[${i}] in the JWK Set is ${jwk === null ? 'null' : Array.isArray(jwk) ? 'a list' : `a ${typeof jwk}`}, not a JWK object`);
+  });
+  return value.keys as Record<string, unknown>[];
 };
 
 async function pemToJwk(text: string, extra: { kid: boolean; use: string; alg: string }) {

@@ -83,7 +83,7 @@ function warnings(params: URLSearchParams, url: URL): string[] {
 
 function inspect(url: URL) {
   const params = url.searchParams;
-  const list = [...params].map(([name, value]) => ({ name, value, meaning: KNOWN[name] ?? '' }));
+  const list = [...params].map(([name, value]) => ({ name, value, meaning: Object.hasOwn(KNOWN, name) ? KNOWN[name]! : '' }));
   const notes = warnings(params, url);
   const width = Math.max(...list.map((p) => p.name.length), 0);
   const text = [

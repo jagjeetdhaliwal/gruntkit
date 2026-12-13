@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { lexJs, type JsToken } from './js-lexer.ts';
+import { MAX_JSON_DEPTH } from '../json-deep.ts';
 
 // A JavaScript and TypeScript formatter that only changes whitespace. It
 // keeps every line break the author wrote (blank-line runs shrink to one),
@@ -20,8 +21,12 @@ const EXPRESSION_BEFORE = new Set(['return', 'case', 'typeof', 'in', 'of', 'new'
 const isComment = (t: JsToken | undefined) => t?.type === 'line-comment' || t?.type === 'block-comment';
 const endsOperand = (t: JsToken | undefined) => !!t && (t.type === 'name' || t.type === 'number' || t.type === 'string' || t.type === 'template' || t.type === 'regex' || (t.type === 'keyword' && VALUE_WORDS.has(t.text)) || (t.type === 'punct' && (t.text === ')' || t.text === ']' || t.text === '}')));
 
-/** In TypeScript, mark < and > that bracket type arguments, so they are not spaced as comparisons. */
-function markGenerics(tokens: JsToken[]): Set<number> {
+/**
+ * In TypeScript, mark < and > that bracket type arguments, so they are not spaced as comparisons.
+ * A list closed by >= (type C<T>=..., Map<K, Set<V>>=...) is closed by its > part: TypeScript reads
+ * the > and the = apart there, so those tokens are listed in `splits` for formatJs to separate.
+ */
+function markGenerics(tokens: JsToken[], splits: Set<number> = new Set()): Set<number> {
   const marked = new Set<number>();
   const ALLOWED = new Set([',', '.', '|', '&', '[', ']', '(', ')', '{', '}', ':', ';', '?', '=>', '=', '<', '>', '>>', '>>>', '...', '-', '?.']);
   for (let i = 1; i < tokens.length; i++) {
@@ -36,6 +41,13 @@ function markGenerics(tokens: JsToken[]): Set<number> {
     for (; j < tokens.length && depth > 0; j++) {
       const u = tokens[j]!;
       if (u.type === 'punct') {
+        if ((u.text === '>=' || u.text === '>>=' || u.text === '>>>=') && !brackets.length && depth === u.text.length - 1) {
+          splits.add(j);
+          inside.push(j);
+          depth = 0;
+          j++;
+          break;
+        }
         if (!ALLOWED.has(u.text)) break;
         if (u.text === '<') depth++;
         else if (u.text === '>' || u.text === '>>' || u.text === '>>>') {
@@ -54,15 +66,27 @@ function markGenerics(tokens: JsToken[]): Set<number> {
 }
 
 export function formatJs(source: string, { indent, typescript, check = true }: { indent: string; typescript: boolean; check?: boolean }): string {
-  const tokens = lexJs(source.replace(/\r\n?/g, '\n'));
+  let tokens = lexJs(source.replace(/\r\n?/g, '\n'));
   if (tokens.length === 0) return '';
+  if (typescript) {
+    // Split the >= that closes a type argument list into > and =, as TypeScript reads it.
+    const splits = new Set<number>();
+    markGenerics(tokens, splits);
+    if (splits.size) {
+      tokens = tokens.flatMap((t, k) => (splits.has(k) ? [{ ...t, text: t.text.slice(0, -1) }, { type: 'punct' as const, text: '=', newline: false, blank: false, space: false }] : [t]));
+    }
+  }
   const generic = typescript ? markGenerics(tokens) : new Set<number>();
   // Matching brackets, and whether the author broke the line inside each { }.
   const partner = new Map<number, number>();
   const opens: number[] = [];
   tokens.forEach((t, i) => {
     if (t.type !== 'punct' || generic.has(i)) return;
-    if (t.text in CLOSE) opens.push(i);
+    if (t.text in CLOSE) {
+      opens.push(i);
+      // Each level is indented on its own lines, so the output grows with the square of the depth.
+      if (opens.length > MAX_JSON_DEPTH) throw new ToolError(`The code nests brackets more than ${MAX_JSON_DEPTH} levels deep, too deep to lay out`);
+    }
     else if (t.text === ')' || t.text === ']' || t.text === '}') {
       const o = opens.pop();
       if (o === undefined || CLOSE[tokens[o]!.text] !== t.text) throw new ToolError(`"${t.text}" does not match an opening bracket; the code is not valid JavaScript`);
@@ -111,7 +135,8 @@ export function formatJs(source: string, { indent, typescript, check = true }: {
     let newline = false;
     if (prev) {
       if (t.newline || prev.type === 'line-comment') newline = true;
-      else if (prev.type === 'punct' && prev.text === ';' && (stack.at(-1)!.index < 0 || brokenBrace.has(stack.at(-1)!.index))) newline = true;
+      // The ; belongs to the bracket that holds it: when this token closes one (the ) of for (;;)), that one.
+      else if (prev.type === 'punct' && prev.text === ';' && ((isClose ? opener! : stack.at(-1)!).index < 0 || brokenBrace.has((isClose ? opener! : stack.at(-1)!).index))) newline = true;
       else if (prev.type === 'punct' && prev.text === '{' && brokenBrace.has(i - 1) && !(t.text === '}' && partner.get(i) === i - 1)) newline = true;
       else if (isClose && t.text === '}' && opener?.broken) newline = true;
       else if (prev.type === 'punct' && prev.text === '}' && brokenBrace.has(partner.get(i - 1)!) && !AFTER_CLOSE_SAME_LINE.has(t.text)) newline = true;
@@ -119,9 +144,14 @@ export function formatJs(source: string, { indent, typescript, check = true }: {
     if (newline) {
       const top = stack.at(-1);
       if (top && top.index === i - 1) top.broken = true;
-      const continued = !!prev && !isClose && !(prev.type === 'punct' && [';', '{', '}', ',', '(', '[', ':'].includes(prev.text)) && !isComment(prev) && !isComment(t) && t.text !== '}';
+      // An operand, then a line break, then something that cannot continue the expression: automatic
+      // semicolon insertion ends the statement there (let x = 5 / let y = x), so the next line is not a continuation.
+      const asiBreak = endsOperand(prev) && startsStatement(t);
+      const continued = !!prev && !isClose && !asiBreak && !(prev.type === 'punct' && [';', '{', '}', ',', '(', '[', ':'].includes(prev.text)) && !isComment(prev) && !isComment(t) && t.text !== '}';
       const depth = level() + (continued ? 1 : 0);
-      out = out.replace(/[ \t]+$/, '');
+      let end = out.length;
+      while (end > 0 && (out[end - 1] === ' ' || out[end - 1] === '\t')) end--;
+      if (end < out.length) out = out.slice(0, end);
       out += (t.blank && out ? '\n\n' : '\n') + indent.repeat(depth);
     } else if (prev) {
       out += spaceBetween(tokens, i, generic, stack) ? ' ' : '';
@@ -143,6 +173,16 @@ export function formatJs(source: string, { indent, typescript, check = true }: {
     throw new ToolError('Formatting would change how this code reads, so it was stopped; the input may use syntax this formatter does not know (such as JSX)');
   }
   return result;
+}
+
+/** Keywords that join two operands, so a line starting with one continues the expression above. */
+const BINARY_WORDS = new Set(['in', 'of', 'instanceof', 'as', 'satisfies', 'extends', 'implements', 'is']);
+
+/** Whether this token, at the start of a line after an operand, begins a new statement rather than continuing. */
+function startsStatement(t: JsToken): boolean {
+  if (t.type === 'name' || t.type === 'number' || t.type === 'string' || t.type === 'regex') return true;
+  if (t.type === 'keyword') return !BINARY_WORDS.has(t.text);
+  return t.type === 'punct' && (t.text === '++' || t.text === '--' || t.text === '!' || t.text === '~' || t.text === '{' || t.text === '@' || t.text === '#');
 }
 
 function isOptionalMarker(tokens: JsToken[], i: number): boolean {

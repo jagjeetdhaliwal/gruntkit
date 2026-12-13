@@ -1,5 +1,6 @@
 import { inflateSync } from 'fflate';
 import { ToolError, type Engine } from '../../registry.ts';
+import { setOwn } from '../data/json-tools.ts';
 import { xml } from '../data/xml.ts';
 import { parseXml, type XmlEl } from '../office/xml.ts';
 
@@ -104,7 +105,7 @@ function summarise(root: XmlEl): Record<string, unknown> {
     for (const statement of kids(assertion, 'AttributeStatement')) {
       for (const at of kids(statement, 'Attribute')) {
         const name = attr(at, 'FriendlyName') ? `${attr(at, 'Name')} (${attr(at, 'FriendlyName')})` : attr(at, 'Name') ?? '';
-        attributes[name] = kids(at, 'AttributeValue').map(text);
+        setOwn(attributes, name, kids(at, 'AttributeValue').map(text));
       }
     }
     if (Object.keys(attributes).length) a.Attributes = attributes;

@@ -1,6 +1,7 @@
 import { ToolError } from '../../registry.ts';
 import { badXmlChar, isQName, readXml, type Element, type Raw } from '../data/xml.ts';
 import { isObject, setOwn } from '../data/json-tools.ts';
+import { assertJsonDepth, depthGuard, MAX_JSON_DEPTH, tooDeepError } from '../json-deep.ts';
 
 // Readers and writers for small config and data formats: INI, Java .properties,
 // XML property lists, JSON5, .env and XML as JSON. Each reader keeps values
@@ -33,9 +34,11 @@ export function parseIni(input: string, { types }: IniOptions): { value: Record<
   lines(input).forEach((line, i) => {
     const text = line.trim();
     if (!text || text.startsWith(';') || text.startsWith('#')) return;
-    const header = /^\[([^\]]*)\]\s*([;#].*)?$/.exec(text);
+    // A section or key name may be quoted ("a]b", 'k=v'); quotes hold the text as written, with no escapes.
+    const quotedHeader = /^\[\s*(?:"([^"]*)"|'([^']*)')\s*\]\s*([;#].*)?$/.exec(text);
+    const header = quotedHeader ?? /^\[([^\]]*)\]\s*([;#].*)?$/.exec(text);
     if (header) {
-      sectionName = header[1]!.trim();
+      sectionName = quotedHeader ? (quotedHeader[1] ?? quotedHeader[2]!) : header[1]!.trim();
       if (!sectionName) throw new ToolError(`INI line ${i + 1}: a section name cannot be empty`);
       // Own keys only: `[__proto__]` or `[constructor]` must not find what every object inherits.
       const existing = Object.hasOwn(root, sectionName) ? root[sectionName] : undefined;
@@ -45,18 +48,33 @@ export function parseIni(input: string, { types }: IniOptions): { value: Record<
       if (existing === undefined) setOwn(root, sectionName, section);
       return;
     }
-    const eq = text.search(/[=:]/);
+    const quotedKey = /^(?:"([^"]*)"|'([^']*)')\s*(?=[=:])/.exec(text);
+    const eq = quotedKey ? quotedKey[0].length : text.search(/[=:]/);
     if (eq <= 0) throw new ToolError(`INI line ${i + 1}: expected key = value or [section], found "${text.slice(0, 40)}"`);
-    const key = text.slice(0, eq).trim();
+    const key = quotedKey ? (quotedKey[1] ?? quotedKey[2]!) : text.slice(0, eq).trim();
     if (Object.hasOwn(section, key)) warnings.push(`line ${i + 1}: "${sectionName ? `${sectionName}.` : ''}${key}" is set again; the later value is kept`);
     setOwn(section, key, iniScalar(text.slice(eq + 1), types));
   });
   return { value: root, warnings };
 }
 
+/** Quote text for INI in whichever quote it does not hold; INI has no escapes, so text with both cannot be written. */
+function iniQuote(text: string, path: string): string {
+  if (/[\r\n]/.test(text)) throw new ToolError(`"${path}" holds a line break, which an INI line cannot`);
+  if (!text.includes('"')) return `"${text}"`;
+  if (!text.includes("'")) return `'${text}'`;
+  throw new ToolError(`"${path}" holds both ' and ", and INI has no way to escape a quote`);
+}
+
+/** A key or section name, quoted when it would otherwise read back as something else. */
+function iniName(name: string, path: string, section: boolean): string {
+  const plain = name !== '' && !/^\s|\s$|^["'\[;#]|[\r\n]/.test(name) && !(section ? /\]/ : /[=:]/).test(name);
+  return plain ? name : iniQuote(name, path);
+}
+
 function iniValue(value: unknown, path: string): string {
   if (value === null) return '';
-  if (typeof value === 'string') return /^\s|\s$|^$|[;#"]/.test(value) && value !== '' ? `"${value.replaceAll('"', '\\"')}"` : value;
+  if (typeof value === 'string') return /^\s|\s$|^$|[;#"'\r\n]/.test(value) && value !== '' ? iniQuote(value, path) : value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   throw new ToolError(`"${path}" is ${Array.isArray(value) ? 'an array' : 'nested too deeply'}; INI holds only key = value pairs inside sections`);
 }
@@ -65,11 +83,11 @@ export function toIni(value: unknown): string {
   if (!isObject(value)) throw new ToolError('INI needs a JSON object at the top level');
   const out: string[] = [];
   const sections = Object.entries(value).filter(([, v]) => isObject(v)) as [string, Record<string, unknown>][];
-  for (const [k, v] of Object.entries(value)) if (!isObject(v)) out.push(`${k} = ${iniValue(v, k)}`);
+  for (const [k, v] of Object.entries(value)) if (!isObject(v)) out.push(`${iniName(k, k, false)} = ${iniValue(v, k)}`);
   for (const [name, body] of sections) {
     if (out.length) out.push('');
-    out.push(`[${name}]`);
-    for (const [k, v] of Object.entries(body)) out.push(`${k} = ${iniValue(v, `${name}.${k}`)}`);
+    out.push(`[${iniName(name, name, true)}]`);
+    for (const [k, v] of Object.entries(body)) out.push(`${iniName(k, `${name}.${k}`, false)} = ${iniValue(v, `${name}.${k}`)}`);
   }
   return out.join('\n');
 }
@@ -136,6 +154,7 @@ export function nestPairs(pairs: [string, string][]): Record<string, unknown> {
       if (m[1]) parts.push(m[1]);
       for (const index of m[2]!.matchAll(/\[(\d+)\]/g)) parts.push(Number(index[1]));
     }
+    if (parts.length > MAX_JSON_DEPTH) throw tooDeepError(`The key "${key.slice(0, 40)}..."`, parts.length);
     let node: Record<string, unknown> | unknown[] = root;
     parts.forEach((part, i) => {
       const last = i === parts.length - 1;
@@ -194,9 +213,17 @@ export function decodeXmlText(raw: string): string {
   });
 }
 
-/** The text content of an element: text and CDATA, with references resolved. */
+/** The text content of an element: text and CDATA, with references resolved, at any depth. */
 export function elementText(el: Element): string {
-  return el.children.map((node) => (node.type === 'text' ? decodeXmlText(node.raw) : node.type === 'cdata' ? node.raw.slice(9, -3) : node.type === 'element' ? elementText(node) : '')).join('');
+  const out: string[] = [];
+  const stack: (Element['children'][number])[] = [...el.children].reverse();
+  while (stack.length) {
+    const node = stack.pop()!;
+    if (node.type === 'text') out.push(decodeXmlText(node.raw));
+    else if (node.type === 'cdata') out.push(node.raw.slice(9, -3));
+    else if (node.type === 'element') for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i]!);
+  }
+  return out.join('');
 }
 
 const childElements = (el: Element) => el.children.filter((node): node is Element => node.type === 'element');
@@ -207,7 +234,12 @@ export function parsePlist(input: string): unknown {
   if (root.name !== 'plist') throw new ToolError(`The root element is <${root.name}>, not <plist>`);
   const kids = childElements(root);
   if (kids.length !== 1) throw new ToolError('<plist> must hold exactly one value');
+  const depth = depthGuard('The property list');
   const read = (el: Element): unknown => {
+    depth.enter();
+    try { return readAt(el); } finally { depth.leave(); }
+  };
+  const readAt = (el: Element): unknown => {
     switch (el.name) {
       case 'dict': {
         const out: Record<string, unknown> = {};
@@ -247,14 +279,23 @@ export function parsePlist(input: string): unknown {
 
 const xmlEscape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/** Text for an XML 1.0 document: some control characters cannot appear in one, not even escaped. */
+function xmlText(text: string, path: string): string {
+  const bad = badXmlChar(text);
+  if (bad) throw new ToolError(`${path || 'The value'} contains the character ${bad}, which an XML property list cannot hold (XML 1.0 has no way to write it); remove it`);
+  return text;
+}
+
 export function toPlist(value: unknown): string {
+  assertJsonDepth(value);
   const out: string[] = [PLIST_HEADER, '<plist version="1.0">'];
   const write = (v: unknown, depth: number, path: string) => {
     const pad = '\t'.repeat(depth);
     if (v === null) throw new ToolError(`${path || 'the value'} is null, which a property list cannot hold`);
-    if (typeof v === 'string') out.push(`${pad}<string>${xmlEscape(v)}</string>`);
+    if (typeof v === 'string') out.push(`${pad}<string>${xmlEscape(xmlText(v, path))}</string>`);
     else if (typeof v === 'boolean') out.push(`${pad}<${v}/>`);
-    else if (typeof v === 'number') out.push(Number.isInteger(v) ? `${pad}<integer>${v}</integer>` : `${pad}<real>${v}</real>`);
+    // <integer> is 64-bit and plain digits: a whole number beyond that range is written as a <real>.
+    else if (typeof v === 'number') out.push(Number.isInteger(v) && Math.abs(v) < 2 ** 63 ? `${pad}<integer>${BigInt(v)}</integer>` : `${pad}<real>${v}</real>`);
     else if (Array.isArray(v)) {
       if (v.length === 0) { out.push(`${pad}<array/>`); return; }
       out.push(`${pad}<array>`);
@@ -265,7 +306,7 @@ export function toPlist(value: unknown): string {
       if (entries.length === 0) { out.push(`${pad}<dict/>`); return; }
       out.push(`${pad}<dict>`);
       for (const [k, item] of entries) {
-        out.push(`${pad}\t<key>${xmlEscape(k)}</key>`);
+        out.push(`${pad}\t<key>${xmlEscape(xmlText(k, path ? `${path}.${k}` : k))}</key>`);
         write(item, depth + 1, path ? `${path}.${k}` : k);
       }
       out.push(`${pad}</dict>`);
@@ -328,8 +369,40 @@ export function json5ToJson(input: string, indent: number): string {
       else out += e;
     }
   };
-  const IDENT = /^[$_\p{ID_Start}][$_\u200c\u200d\p{ID_Continue}]*/u;
+  const ID_START = /[$_\p{ID_Start}]/u;
+  const ID_PART = /[$_\u200c\u200d\p{ID_Continue}]/u;
+  /** An ECMAScript IdentifierName, where \uXXXX or \u{X} escapes may stand for its characters. */
+  const identifier = (): string | undefined => {
+    let name = '';
+    for (;;) {
+      let ch: string;
+      let width: number;
+      if (text[pos] === '\\') {
+        const m = /\\u(?:([0-9A-Fa-f]{4})|\{([0-9A-Fa-f]{1,6})\})/y;
+        m.lastIndex = pos;
+        const found = m.exec(text);
+        if (!found) return name ? fail('a \\ in a key must start a \\uXXXX escape') : undefined;
+        const code = parseInt(found[1] ?? found[2]!, 16);
+        if (code > 0x10ffff) fail('a \\u{...} escape is beyond U+10FFFF');
+        ch = String.fromCodePoint(code);
+        width = found[0].length;
+      } else {
+        const code = text.codePointAt(pos);
+        if (code === undefined) break;
+        ch = String.fromCodePoint(code);
+        width = ch.length;
+      }
+      if (!(name ? ID_PART : ID_START).test(ch)) {
+        if (text[pos] === '\\') fail(`the escape ${text.slice(pos, pos + width)} stands for a character a key cannot hold`);
+        break;
+      }
+      name += ch;
+      pos += width;
+    }
+    return name || undefined;
+  };
   const value = (depth: number): string => {
+    if (depth >= MAX_JSON_DEPTH) throw tooDeepError('The JSON5');
     skip();
     const c = text[pos];
     const pad = indent > 0 ? `\n${' '.repeat(indent * (depth + 1))}` : '';
@@ -345,10 +418,9 @@ export function json5ToJson(input: string, indent: number): string {
           let key: string;
           if (text[pos] === '"' || text[pos] === "'") key = string();
           else {
-            const m = IDENT.exec(text.slice(pos));
-            if (!m) fail(`expected a key, found "${text[pos] ?? 'the end'}"`);
-            key = m![0];
-            pos += key.length;
+            const name = identifier();
+            if (name === undefined) fail(`expected a key, found "${text[pos] ?? 'the end'}"`);
+            key = name!;
           }
           skip();
           if (text[pos] !== ':') fail(`expected : after the key "${key}"`);
@@ -442,7 +514,12 @@ export interface XmlJsonOptions { attributePrefix: string; textKey: string }
 /** Element to JSON: attributes as prefixed keys, repeated children as arrays, text-only elements as strings. */
 export function xmlToJson(input: string, { attributePrefix, textKey }: XmlJsonOptions): Record<string, unknown> {
   const { root } = readXml(input);
+  const depth = depthGuard('The XML');
   const convert = (el: Element): unknown => {
+    depth.enter();
+    try { return convertAt(el); } finally { depth.leave(); }
+  };
+  const convertAt = (el: Element): unknown => {
     const out: Record<string, unknown> = {};
     for (const a of el.attributes) setOwn(out, `${attributePrefix}${a.name}`, decodeXmlText(a.value).replace(/[\t\n]/g, ' '));
     const kids = childElements(el);
@@ -473,6 +550,7 @@ export function xmlToJson(input: string, { attributePrefix, textKey }: XmlJsonOp
 const attrEscape = (s: string) => xmlEscape(s).replace(/"/g, '&quot;').replace(/\n/g, '&#10;').replace(/\t/g, '&#9;');
 
 export function jsonToXml(value: unknown, { attributePrefix, textKey, rootName, indent }: XmlJsonOptions & { rootName: string; indent: number }): string {
+  assertJsonDepth(value);
   const unit = ' '.repeat(indent);
   const nl = indent > 0 ? '\n' : '';
   // Any XML name (Unicode letters, one namespace prefix). Names starting "xml" are reserved, except the

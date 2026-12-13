@@ -54,6 +54,7 @@ export const configFormatsTools: Tool[] = [
     description: 'Read a .env file as dotenv does (export prefixes, comments, single, double and multi-line quoted values) and write it as JSON, YAML, a docker-compose environment: block or docker run -e flags. ${VAR} references are left as written.',
     keywords: ['dotenv', 'environment variables', 'docker', 'compose', 'config'] }),
   defineTool(envConvert, { id: 'json-to-env', name: 'JSON to .env', category: 'developer', preset: { from: 'json', to: 'env' },
+    paramDescriptions: { input: 'A JSON object of names and values, such as {"PORT": 8080, "DEBUG": true}.' },
     description: 'Write a JSON object of names and values as a .env file, quoting only values that need it; nested objects and arrays are errors.',
     keywords: ['dotenv', 'environment variables', 'config'] }),
 

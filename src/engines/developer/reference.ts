@@ -342,6 +342,13 @@ function search(set: keyof typeof SETS, input: string): Row[] {
   }
   let query = input.trim();
   if (query === '') return rows;
+  // 0x41, \x41 and U+0041 name a code in hex, as do 65 (decimal) and 41 (both: the table searches every column).
+  const hex = set === 'ascii' ? /^(?:0x|\\x|u\+)([0-9a-f]{1,4})$/i.exec(query) : null;
+  if (hex) {
+    const code = parseInt(hex[1]!, 16);
+    if (code > 127) throw new ToolError(`${query} is ${code} in decimal, beyond ASCII (0-127)`);
+    return [rows[code]!];
+  }
   if (set === 'http-status' && /^[1-5]xx$/i.test(query)) return rows.filter((row) => row.code![0] === query[0]);
   if (set === 'mime') query = query.includes('/') ? query.replace(/;.*$/, '').trim() : query.replace(/^.*\./, '');
   const lower = query.toLowerCase();

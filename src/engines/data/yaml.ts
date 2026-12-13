@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { isObject, parseJson, setOwn } from './json-tools.ts';
+import { assertJsonDepth, depthGuard } from '../json-deep.ts';
 
 // A YAML subset, read with the YAML 1.2 core schema.
 //
@@ -47,6 +48,8 @@ export function parseYaml(input: string): unknown {
   let here = 0;
   /** Stands in for lines[pos] when the rest of a "- " line is read as a line of its own. */
   let override: { indent: number; content: string } | null = null;
+  /** Nesting is limited, so a deep document is refused instead of overflowing the call stack. */
+  const depth = depthGuard('The YAML');
 
   const fail = (message: string, at = here): never => {
     throw new ToolError(`YAML line ${at + 1}: ${message}`);
@@ -240,6 +243,10 @@ export function parseYaml(input: string): unknown {
       return raw;
     };
     const node = (): unknown => {
+      depth.enter();
+      try { return nodeAt(); } finally { depth.leave(); }
+    };
+    const nodeAt = (): unknown => {
       skip();
       const ch = text[i]!;
       if (ch === '[') {
@@ -319,6 +326,10 @@ export function parseYaml(input: string): unknown {
   };
 
   const parseNode = (parentIndent: number): unknown => {
+    depth.enter();
+    try { return parseNodeAt(parentIndent); } finally { depth.leave(); }
+  };
+  const parseNodeAt = (parentIndent: number): unknown => {
     const line = peek()!;
     if (isSeqLine(line.content)) return parseSeq(line.indent);
     if (line.content === '?' || line.content.startsWith('? ')) unsupported('complex keys (? ...) are');
@@ -429,7 +440,11 @@ export const yaml: Engine = {
     mode: { type: 'enum', values: ['to-json', 'from-json', 'format'], description: 'What to do.', required: true },
   },
   run({ input, mode }) {
-    if (mode === 'from-json') return { text: toYaml(parseJson(input)) };
+    if (mode === 'from-json') {
+      const value = parseJson(input);
+      assertJsonDepth(value);
+      return { text: toYaml(value) };
+    }
     const value = parseYaml(input);
     return mode === 'to-json' ? { text: JSON.stringify(value, null, 2), data: value } : { text: toYaml(value) };
   },

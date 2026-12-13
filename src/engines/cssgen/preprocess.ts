@@ -5,7 +5,8 @@
 // given with it (several stylesheets, or one .zip of the project), which are held in memory
 // and served by our own importer (Sass) or file manager (Less); nothing else is ever loaded.
 import type { Exception, Importer, Logger } from 'sass';
-import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { ToolError, type Args, type Engine, type FileData, type ToolResult } from '../../registry.ts';
+import type { StylesheetLanguage } from '../../platform.ts';
 import { chooseEntry, folderLabel, folderOf, importUrls, isUrl, joinPath, readFileSet, type FileSet } from './stylesheet-files.ts';
 
 /** The exact compiler versions; worked examples depend on their output. package.json pins the same. */
@@ -142,6 +143,26 @@ function sassImporter(set: FileSet, entry: string, text: string, given: boolean)
   };
 }
 
+/**
+ * A stack overflow inside a compiler (a mixin or function that calls itself without end) as a
+ * refusal; anything else is passed on.
+ */
+function tooDeep(error: unknown, compiler: string): never {
+  const text = error instanceof Error ? `${error.name} ${error.message}` : typeof error === 'object' && error !== null ? String((error as { message?: unknown }).message) : String(error);
+  if (error instanceof RangeError || /call stack|stack overflow|too much recursion/i.test(text)) {
+    throw new ToolError(`${compiler} ran out of stack: the stylesheet nests calls too deeply, most likely a mixin or function that calls itself with no end`);
+  }
+  throw error;
+}
+
+/**
+ * Compile here, in this thread. Platforms call this from a worker they can stop, with a time and
+ * memory limit (see platform.stylesheets), as an @while whose condition stays true never ends.
+ */
+export function stylesheetJob(language: StylesheetLanguage, args: Args): Promise<ToolResult> {
+  return language === 'less' ? compileLess(args) : compileScss(args);
+}
+
 export const scssToCss: Engine = {
   id: 'scss-to-css',
   params: {
@@ -151,60 +172,63 @@ export const scssToCss: Engine = {
     syntax: { type: 'enum', values: ['scss', 'sass'], description: 'For pasted text: scss is the braces-and-semicolons syntax (.scss); sass is the older indented syntax (.sass). Files go by their extension.', default: 'scss' },
     style: { type: 'enum', values: ['expanded', 'compressed'], description: 'expanded: one declaration per line, indented; compressed: as small as possible, for production.', default: 'expanded' },
   },
-  async run({ input, files, entry, syntax, style }) {
-    const job = project({ input, files, entry }, SASS_KINDS, `${PASTED}.${syntax === 'sass' ? 'sass' : 'scss'}`, {
-      isPartial: isSassPartial,
-      imports: (set, from, url) => {
-        if (isUrl(url) || url.startsWith('sass:')) return undefined;
-        const path = joinPath(from, url);
-        return path === undefined ? undefined : findSassFile(set, path, true);
-      },
-    });
-    const { compileString } = await loadSass();
-    const notes: string[] = [];
-    const label = (url: URL | undefined) => {
-      const path = url ? fromUrl(url) : undefined;
-      return path && !(job.pasted && path === job.entry) ? `${path}, ` : '';
-    };
-    const logger: Logger = {
-      warn(message, options) {
-        const line = options.span ? `${label(options.span.url)}line ${options.span.start.line + 1}: ` : '';
-        notes.push(`${options.deprecation ? 'deprecated: ' : 'warning: '}${line}${oneLine(message)}`);
-      },
-      debug(message, options) {
-        notes.push(`@debug, ${label(options.span.url)}line ${options.span.start.line + 1}: ${message}`);
-      },
-    };
-    const ext = extension(job.entry);
-    const importer = sassImporter(job.set, job.entry, job.text, job.set.size > 0);
-    let result;
-    try {
-      // Every load goes through the importer, which serves the in-memory files only; there are no load paths.
-      result = compileString(job.text, {
-        syntax: ext === '.sass' ? 'indented' : ext === '.css' ? 'css' : 'scss',
-        style: style === 'compressed' ? 'compressed' : 'expanded',
-        url: toUrl(job.entry),
-        importer,
-        importers: [importer],
-        loadPaths: [],
-        logger,
-      });
-    } catch (error) {
-      const failure = error as Partial<Exception>;
-      if (typeof failure.sassMessage !== 'string') throw error;
-      const span = failure.span;
-      const file = span?.url ? fromUrl(span.url) : undefined;
-      const message = failure.sassMessage === "Can't find stylesheet to import." ? `Can't find "${span?.text ?? ''}" among the files given${job.set.size ? '' : `. No files were given: ${FILES_HINT}`}.` : failure.sassMessage;
-      throw new ToolError(`Sass error${where(file, job.pasted, job.entry, span ? span.start.line + 1 : undefined, span ? span.start.column + 1 : undefined)}: ${message}`);
-    }
-    const css = result.css;
-    const loaded = result.loadedUrls.map((url) => fromUrl(url)).filter((path): path is string => path !== undefined && path !== job.entry);
-    return {
-      text: withNotes(css, 'Sass warnings', notes),
-      data: { css, warnings: notes, entry: job.pasted ? null : job.entry, loaded, syntax: job.pasted ? syntax : ext.slice(1), style, compiler: SASS_LIBRARY },
-    };
-  },
+  run: (args, platform) => (platform.stylesheets ? platform.stylesheets('scss', args) : stylesheetJob('scss', args)),
 };
+
+async function compileScss({ input, files, entry, syntax, style }: Args): Promise<ToolResult> {
+  const job = project({ input, files, entry }, SASS_KINDS, `${PASTED}.${syntax === 'sass' ? 'sass' : 'scss'}`, {
+    isPartial: isSassPartial,
+    imports: (set, from, url) => {
+      if (isUrl(url) || url.startsWith('sass:')) return undefined;
+      const path = joinPath(from, url);
+      return path === undefined ? undefined : findSassFile(set, path, true);
+    },
+  });
+  const { compileString } = await loadSass();
+  const notes: string[] = [];
+  const label = (url: URL | undefined) => {
+    const path = url ? fromUrl(url) : undefined;
+    return path && !(job.pasted && path === job.entry) ? `${path}, ` : '';
+  };
+  const logger: Logger = {
+    warn(message, options) {
+      const line = options.span ? `${label(options.span.url)}line ${options.span.start.line + 1}: ` : '';
+      notes.push(`${options.deprecation ? 'deprecated: ' : 'warning: '}${line}${oneLine(message)}`);
+    },
+    debug(message, options) {
+      notes.push(`@debug, ${label(options.span.url)}line ${options.span.start.line + 1}: ${message}`);
+    },
+  };
+  const ext = extension(job.entry);
+  const importer = sassImporter(job.set, job.entry, job.text, job.set.size > 0);
+  let result;
+  try {
+    // Every load goes through the importer, which serves the in-memory files only; there are no load paths.
+    result = compileString(job.text, {
+      syntax: ext === '.sass' ? 'indented' : ext === '.css' ? 'css' : 'scss',
+      style: style === 'compressed' ? 'compressed' : 'expanded',
+      url: toUrl(job.entry),
+      importer,
+      importers: [importer],
+      loadPaths: [],
+      logger,
+    });
+  } catch (error) {
+    const failure = error as Partial<Exception>;
+    if (typeof failure.sassMessage !== 'string') tooDeep(error, 'Sass');
+    if (/stack overflow|call stack/i.test(failure.sassMessage)) tooDeep(new RangeError(failure.sassMessage), 'Sass');
+    const span = failure.span;
+    const file = span?.url ? fromUrl(span.url) : undefined;
+    const message = failure.sassMessage === "Can't find stylesheet to import." ? `Can't find "${span?.text ?? ''}" among the files given${job.set.size ? '' : `. No files were given: ${FILES_HINT}`}.` : failure.sassMessage;
+    throw new ToolError(`Sass error${where(file, job.pasted, job.entry, span ? span.start.line + 1 : undefined, span ? span.start.column + 1 : undefined)}: ${message}`);
+  }
+  const css = result.css;
+  const loaded = result.loadedUrls.map((url) => fromUrl(url)).filter((path): path is string => path !== undefined && path !== job.entry);
+  return {
+    text: withNotes(css, 'Sass warnings', notes),
+    data: { css, warnings: notes, entry: job.pasted ? null : job.entry, loaded, syntax: job.pasted ? syntax : ext.slice(1), style, compiler: SASS_LIBRARY },
+  };
+}
 
 // ------------------------------------------------------------------ Less
 
@@ -269,29 +293,31 @@ export const lessToCss: Engine = {
     entry: { type: 'string', description: 'The file to compile when nothing is pasted, such as "main.less" or "src/app". Empty: the first .less file that no other file imports.', default: '' },
     style: { type: 'enum', values: ['expanded', 'compressed'], description: 'expanded: one declaration per line, indented; compressed: whitespace removed, using Less\'s own compression.', default: 'expanded' },
   },
-  async run({ input, files, entry, style }) {
-    const job = project({ input, files, entry }, LESS_KINDS, `${PASTED}.less`, {
-      isPartial: () => false,
-      imports: (set, from, url) => {
-        if (isUrl(url)) return undefined;
-        const path = joinPath(from, url);
-        return path === undefined ? undefined : lessCandidates(path).find((candidate) => set.has(candidate));
-      },
-    });
-    const api = await loadLess();
-    const manager = lessFileManager(api, job.set, job.set.size > 0);
-    const plugin = { install(_less: unknown, plugins: { addFileManager(manager: object): void }) { plugins.addFileManager(manager); } };
-    let result: { css: string; imports?: string[] };
-    try {
-      result = await api.render(job.text, { filename: job.entry, compress: style === 'compressed', javascriptEnabled: false, plugins: [plugin] });
-    } catch (error) {
-      const failure = error as LessError;
-      if (typeof failure?.message !== 'string') throw error;
-      const line = typeof failure.line === 'number' ? failure.line : undefined;
-      throw new ToolError(`Less error${where(failure.filename, job.pasted, job.entry, line, line !== undefined && typeof failure.column === 'number' ? failure.column + 1 : undefined)}: ${failure.message}`);
-    }
-    const css = result.css.replace(/\n$/, '');
-    const loaded = (result.imports ?? []).filter((path) => path !== job.entry);
-    return { text: css, data: { css, entry: job.pasted ? null : job.entry, loaded, style, compiler: LESS_LIBRARY } };
-  },
+  run: (args, platform) => (platform.stylesheets ? platform.stylesheets('less', args) : stylesheetJob('less', args)),
 };
+
+async function compileLess({ input, files, entry, style }: Args): Promise<ToolResult> {
+  const job = project({ input, files, entry }, LESS_KINDS, `${PASTED}.less`, {
+    isPartial: () => false,
+    imports: (set, from, url) => {
+      if (isUrl(url)) return undefined;
+      const path = joinPath(from, url);
+      return path === undefined ? undefined : lessCandidates(path).find((candidate) => set.has(candidate));
+    },
+  });
+  const api = await loadLess();
+  const manager = lessFileManager(api, job.set, job.set.size > 0);
+  const plugin = { install(_less: unknown, plugins: { addFileManager(manager: object): void }) { plugins.addFileManager(manager); } };
+  let result: { css: string; imports?: string[] };
+  try {
+    result = await api.render(job.text, { filename: job.entry, compress: style === 'compressed', javascriptEnabled: false, plugins: [plugin] });
+  } catch (error) {
+    const failure = error as LessError;
+    if (typeof failure?.message !== 'string' || error instanceof RangeError || /call stack|too much recursion/i.test(failure.message)) tooDeep(error, 'Less');
+    const line = typeof failure.line === 'number' ? failure.line : undefined;
+    throw new ToolError(`Less error${where(failure.filename, job.pasted, job.entry, line, line !== undefined && typeof failure.column === 'number' ? failure.column + 1 : undefined)}: ${failure.message}`);
+  }
+  const css = result.css.replace(/\n$/, '');
+  const loaded = (result.imports ?? []).filter((path) => path !== job.entry);
+  return { text: css, data: { css, entry: job.pasted ? null : job.entry, loaded, style, compiler: LESS_LIBRARY } };
+}

@@ -5,6 +5,14 @@ import { cssPreview, length, rule } from './preview.ts';
 
 const BOX_CSS = '.gk-item{background:#c7d2fe;border:1px solid #6366f1;border-radius:4px;display:flex;align-items:center;justify-content:center;font:600 12px system-ui;color:#312e81;min-height:24px;min-width:24px;padding:4px}';
 
+/** gap = <'row-gap'> <'column-gap'>? (CSS Box Alignment 3, 8.1): one or two lengths, none negative. */
+function gapList(value: string): string[] {
+  const gaps = String(value).trim().split(/\s+/).filter(Boolean).map((g) => length(g, 'gap'));
+  if (gaps.length > 2) throw new ToolError('gap takes one or two lengths: the row gap, then the column gap');
+  for (const g of gaps) if (g.startsWith('-')) throw new ToolError(`gap cannot be negative ("${g}")`);
+  return gaps;
+}
+
 function track(value: string, label: string): string {
   const text = value.trim();
   if (/^\d+$/.test(text)) {
@@ -13,6 +21,12 @@ function track(value: string, label: string): string {
     return `repeat(${n}, 1fr)`;
   }
   if (text === '' || /[;{}<>"\\]/.test(text)) throw new ToolError(`${label} must be a number of equal tracks (3) or a track list such as "200px 1fr 2fr" or "repeat(auto-fill, minmax(160px, 1fr))"`);
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === '(') depth++;
+    else if (ch === ')' && --depth < 0) break;
+  }
+  if (depth !== 0) throw new ToolError(`${label}: "${text}" has ${depth > 0 ? 'a ( that is never closed' : 'a ) without its ('}`);
   return text;
 }
 
@@ -51,8 +65,7 @@ export const cssGrid: Engine = {
   run({ columns, rows, gap, areas, items, justifyItems, alignItems, selector }) {
     const name = String(selector).trim().replace(/^\./, '');
     if (!/^[A-Za-z_-][\w-]*$/.test(name)) throw new ToolError('selector must be a class name such as grid or page-layout');
-    const gaps = String(gap).trim().split(/\s+/).filter(Boolean).map((g) => length(g, 'gap'));
-    if (gaps.length > 2) throw new ToolError('gap takes one or two lengths');
+    const gaps = gapList(gap);
     const areaRows = String(areas).split(/\r\n|\r|\n/).map((line) => line.trim().replace(/^["']|["']$/g, '').trim()).filter(Boolean);
     const declarations: [string, string | undefined][] = [['display', 'grid']];
     let names: string[] = [];
@@ -121,7 +134,7 @@ export const cssFlex: Engine = {
     const name = String(selector).trim().replace(/^\./, '');
     if (!/^[A-Za-z_-][\w-]*$/.test(name)) throw new ToolError('selector must be a class name such as flex or toolbar');
     if (!Number.isInteger(items) || items < 1 || items > 24) throw new ToolError('items must be a whole number from 1 to 24');
-    const gaps = String(gap).trim().split(/\s+/).filter(Boolean).map((g) => length(g, 'gap'));
+    const gaps = gapList(gap);
     const declarations: [string, string | undefined][] = [
       ['display', 'flex'],
       ['flex-direction', direction === 'row' ? undefined : direction],

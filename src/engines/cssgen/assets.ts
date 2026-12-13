@@ -1,5 +1,7 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { fontInspect } from '../files/font.ts';
+import { cssString, cssValue } from './preview.ts';
+import { setOwn } from '../data/json-tools.ts';
 
 // @font-face rules from font files, and design tokens in CSS, Sass, JS or Tailwind form.
 
@@ -72,7 +74,7 @@ export const fontFace: Engine = {
         return `url("${url}") format("${face.format}")`;
       });
       const { family: name, weight, style } = group[0]!;
-      return `@font-face {\n  font-family: "${name}";\n  src: ${sources.join(',\n       ')};\n  font-weight: ${weight};\n  font-style: ${style};\n  font-display: ${display};\n}`;
+      return `@font-face {\n  font-family: ${cssString(name)};\n  src: ${sources.join(',\n       ')};\n  font-weight: ${weight};\n  font-style: ${style};\n  font-display: ${display};\n}`;
     });
     const css = rules.join('\n\n');
     const links = embed || !preload ? [] : [...groups.values()].map((group) => {
@@ -80,7 +82,7 @@ export const fontFace: Engine = {
       return `<link rel="preload" href="${prefix}${encodeURI(best.file.name)}" as="font" type="font/${best.format === 'opentype' ? 'otf' : best.format === 'truetype' ? 'ttf' : best.format}" crossorigin>`;
     });
     const families = [...new Set([...groups.values()].map((g) => g[0]!.family))];
-    const usage = families.map((name) => `font-family: "${name}", system-ui, sans-serif;`).join('\n');
+    const usage = families.map((name) => `font-family: ${cssString(name)}, system-ui, sans-serif;`).join('\n');
     const text = [css, ...(links.length ? ['', 'In <head>, for the fonts used above the fold:', ...links] : []), '', 'Then use:', usage].join('\n');
     return { text, data: { css, preload: links, faces: [...groups.values()].map((g) => ({ family: g[0]!.family, weight: g[0]!.weight, style: g[0]!.style, files: g.map((f) => f.file.name) })) } };
   },
@@ -150,12 +152,17 @@ function format(value: unknown, type?: string): string {
   if (Array.isArray(value)) {
     if (type === 'cubicBezier' && value.length === 4 && value.every((n) => typeof n === 'number')) return `cubic-bezier(${value.join(', ')})`;
     if (type === 'fontFamily' || value.every((v) => typeof v === 'string')) return value.map((f) => (/\s/.test(String(f)) && !/^["']/.test(String(f)) ? `"${f}"` : String(f))).join(', ');
-    if (type === 'shadow' || value.every((v) => v && typeof v === 'object')) return value.map((v) => format(v, type === 'shadow' ? 'shadow' : undefined)).join(', ');
+    if (type === 'shadow' || type === 'boxShadow' || value.every((v) => v && typeof v === 'object')) return value.map((v) => format(v, type === 'shadow' || type === 'boxShadow' ? type : undefined)).join(', ');
     return value.map((v) => format(v)).join(' ');
   }
   if (value && typeof value === 'object') {
     const o = value as Record<string, unknown>;
     if ('value' in o && 'unit' in o) return dim(o);
+    // Tokens Studio boxShadow: { x, y, blur, spread, color, type: 'dropShadow' | 'innerShadow' }, numbers in pixels.
+    if (type === 'boxShadow' || ('x' in o && 'y' in o && ('blur' in o || 'color' in o))) {
+      const px = (v: unknown): string => (typeof v === 'number' ? (v === 0 ? '0' : `${v}px`) : /^-?\d*\.?\d+$/.test(String(v)) ? (Number(v) === 0 ? '0' : `${v}px`) : dim(v));
+      return `${o.type === 'innerShadow' ? 'inset ' : ''}${px(o.x ?? 0)} ${px(o.y ?? 0)} ${px(o.blur ?? 0)} ${px(o.spread ?? 0)} ${format(o.color ?? 'currentColor')}`;
+    }
     if (type === 'shadow' || ('offsetX' in o && 'offsetY' in o)) return `${o.inset ? 'inset ' : ''}${dim(o.offsetX ?? 0)} ${dim(o.offsetY ?? 0)} ${dim(o.blur ?? 0)} ${dim(o.spread ?? 0)} ${format(o.color ?? 'currentColor')}`;
     if (type === 'border' || ('width' in o && 'style' in o)) return `${dim(o.width)} ${typeof o.style === 'string' ? o.style : 'solid'} ${format(o.color)}`;
     if (type === 'typography' || 'fontFamily' in o) {
@@ -195,12 +202,14 @@ export const designTokens: Engine = {
     const refOnly = (t: Token) => (typeof t.value === 'string' ? /^\{([^{}]+)\}$/.exec(t.value.trim())?.[1] : undefined);
     let text: string;
     if (outputFormat === 'css' || outputFormat === 'scss') {
-      const lines = tokens.map((t) => {
+      // Sass needs a variable declared before it is used, so a token comes after the ones it refers to.
+      const ordered = outputFormat === 'scss' ? referencesFirst(tokens) : tokens;
+      const lines = ordered.map((t) => {
         const ref = references ? refOnly(t) : undefined;
         const varName = outputFormat === 'css' ? `--${name(t.path)}` : `$${name(t.path)}`;
-        const value = ref ? (outputFormat === 'css' ? `var(--${name(ref.split('.'))})` : `$${name(ref.split('.'))}`) : format(resolved.get(keyOf(t)), t.type);
-        const comment = t.description ? ` /* ${t.description.replace(/\*\//g, '')} */` : '';
-        return outputFormat === 'css' ? `  ${varName}: ${value};${comment}` : `${varName}: ${value};${t.description ? ` // ${t.description}` : ''}`;
+        const value = ref ? (outputFormat === 'css' ? `var(--${name(ref.split('.'))})` : `$${name(ref.split('.'))}`) : cssValue(format(resolved.get(keyOf(t)), t.type));
+        const comment = t.description ? ` /* ${t.description.replace(/\*\//g, '').replace(/</g, '‹')} */` : '';
+        return outputFormat === 'css' ? `  ${varName}: ${value};${comment}` : `${varName}: ${value};${t.description ? ` // ${t.description.replace(/[\r\n]+/g, ' ')}` : ''}`;
       });
       const sel = String(selector).trim() || ':root';
       if (/[{};]/.test(sel)) throw new ToolError('selector must be a plain selector such as :root or [data-theme="dark"]');
@@ -213,8 +222,11 @@ export const designTokens: Engine = {
       for (const t of tokens) {
         let node = tree;
         const path = outputFormat === 'tailwind' ? t.path.map((p, i) => (i === 0 ? tailwindKey(p, t.type) : p)) : t.path.map((p) => camel([p]));
-        path.slice(0, -1).forEach((part) => { node = (node[part] ??= {}) as Record<string, unknown>; });
-        node[path[path.length - 1]!] = format(resolved.get(keyOf(t)), t.type);
+        for (const part of path.slice(0, -1)) {
+          if (!Object.hasOwn(node, part)) setOwn(node, part, {});
+          node = node[part] as Record<string, unknown>;
+        }
+        setOwn(node, path[path.length - 1]!, format(resolved.get(keyOf(t)), t.type));
       }
       text = outputFormat === 'js'
         ? `export const tokens = ${JSON.stringify(tree, null, 2)};\n`
@@ -224,11 +236,30 @@ export const designTokens: Engine = {
   },
 };
 
+/** Tokens in input order, except that a token whose value is a reference comes after what it refers to. */
+function referencesFirst(tokens: Token[]): Token[] {
+  const byPath = new Map(tokens.map((t) => [t.path.join('.'), t]));
+  const out: Token[] = [];
+  const placed = new Set<Token>();
+  const place = (t: Token): void => {
+    if (placed.has(t)) return;
+    placed.add(t);
+    for (const [, ref] of JSON.stringify(t.value ?? null).matchAll(REF)) {
+      const target = byPath.get(ref!);
+      if (target) place(target);
+    }
+    out.push(t);
+  };
+  for (const t of tokens) place(t);
+  return out;
+}
+
 /** Tailwind theme keys for common top-level token groups. */
 function tailwindKey(group: string, type?: string): string {
   const g = group.toLowerCase();
   const map: Record<string, string> = { color: 'colors', colors: 'colors', colour: 'colors', colours: 'colors', spacing: 'spacing', space: 'spacing', size: 'spacing', sizes: 'spacing', radius: 'borderRadius', radii: 'borderRadius', borderradius: 'borderRadius', shadow: 'boxShadow', shadows: 'boxShadow', font: 'fontFamily', fonts: 'fontFamily', fontfamily: 'fontFamily', fontsize: 'fontSize', fontsizes: 'fontSize', fontweight: 'fontWeight', fontweights: 'fontWeight', duration: 'transitionDuration', easing: 'transitionTimingFunction', breakpoint: 'screens', breakpoints: 'screens', zindex: 'zIndex' };
-  if (map[g.replace(/[-_]/g, '')]) return map[g.replace(/[-_]/g, '')]!;
+  const flat = g.replace(/[-_]/g, '');
+  if (Object.hasOwn(map, flat)) return map[flat]!;
   const byType: Record<string, string> = { color: 'colors', dimension: 'spacing', shadow: 'boxShadow', fontFamily: 'fontFamily', fontWeight: 'fontWeight', duration: 'transitionDuration', cubicBezier: 'transitionTimingFunction' };
-  return (type && byType[type]) || group;
+  return (type && Object.hasOwn(byType, type) && byType[type]) || group;
 }

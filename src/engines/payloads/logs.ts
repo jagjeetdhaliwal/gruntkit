@@ -28,16 +28,19 @@ const table = (title: string, rows: [string, number][]) =>
 // ------------------------------------------------------------------ HAR
 
 interface HarHeader { name: string; value: string }
+interface HarContent { size?: number; mimeType?: string; text?: string; encoding?: string; comment?: string }
 interface HarEntry {
   startedDateTime?: string;
   time?: number;
   serverIPAddress?: string;
   request: { method: string; url: string; headers?: HarHeader[]; cookies?: { name: string; value: string }[]; postData?: { mimeType?: string; text?: string; params?: { name: string; value?: string }[] }; queryString?: HarHeader[] };
-  response: { status: number; statusText?: string; headers?: HarHeader[]; cookies?: { name: string; value: string }[]; content?: { size?: number; mimeType?: string; text?: string }; bodySize?: number; _transferSize?: number };
+  response?: { status: number; statusText?: string; headers?: HarHeader[]; cookies?: { name: string; value: string }[]; content?: HarContent; bodySize?: number; _transferSize?: number; redirectURL?: string };
 }
 
 const SECRET_HEADERS = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token|x-csrf-token|x-xsrf-token)$/i;
 const SECRET_PARAMS = /token|key|secret|password|passwd|auth|session|code|signature|sig$/i;
+/** A JSON Web Token or similar bearer string: three base64url parts, the first a JSON header. */
+const JWT = /\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
 
 function kindOf(mime: string, url: string): string {
   const m = mime.toLowerCase();
@@ -52,36 +55,87 @@ function kindOf(mime: string, url: string): string {
   return 'other';
 }
 
+/** Name/value pairs as HAR writes them; some tools write an object instead of a list, which is read the same way. */
+function pairs(list: unknown): HarHeader[] | undefined {
+  if (list === undefined || list === null) return undefined;
+  if (Array.isArray(list)) return list.filter((h): h is HarHeader => !!h && typeof h === 'object' && typeof (h as HarHeader).name === 'string').map((h) => ({ ...h, value: typeof h.value === 'string' ? h.value : String(h.value ?? '') }));
+  if (typeof list === 'object') return Object.entries(list).map(([name, value]) => ({ name, value: String(value) }));
+  return undefined;
+}
+
+/** Secret-looking parameters in key=value&... text (a query or a fragment) replaced by REDACTED. */
+function redactParams(text: string): string {
+  return text.split('&').map((part) => {
+    const at = part.indexOf('=');
+    const key = at < 0 ? part : part.slice(0, at);
+    let name = key;
+    try { name = decodeURIComponent(key.replace(/\+/g, ' ')); } catch { /* keep as written */ }
+    return at >= 0 && SECRET_PARAMS.test(name) ? `${key}=REDACTED` : part.replace(JWT, 'REDACTED');
+  }).join('&');
+}
+
 function redactUrl(url: string): string {
   try {
     const parsed = new URL(url);
-    for (const key of [...parsed.searchParams.keys()]) if (SECRET_PARAMS.test(key)) parsed.searchParams.set(key, 'REDACTED');
+    if (parsed.search) parsed.search = redactParams(parsed.search.slice(1));
+    // The implicit flow returns tokens in the fragment (RFC 6749 4.2.2): #access_token=...
+    if (parsed.hash) parsed.hash = redactParams(parsed.hash.slice(1));
     if (parsed.username || parsed.password) { parsed.username = 'REDACTED'; parsed.password = ''; }
-    return parsed.href;
+    return parsed.href.replace(JWT, 'REDACTED');
   } catch {
-    return url;
+    return url.replace(JWT, 'REDACTED');
   }
 }
 
-function redactEntry(entry: HarEntry): HarEntry {
-  const headers = (list?: HarHeader[]) => list?.map((h) => (SECRET_HEADERS.test(h.name) ? { ...h, value: 'REDACTED' } : h));
-  const cookies = (list?: { name: string; value: string }[]) => list?.map((c) => ({ ...c, value: 'REDACTED' }));
+/** JSON with secret-looking fields and JWT-like strings replaced by REDACTED, keeping its shape. */
+function redactJson(value: unknown): unknown {
+  if (typeof value === 'string') return value.replace(JWT, 'REDACTED');
+  if (Array.isArray(value)) return value.map(redactJson);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, SECRET_PARAMS.test(k) && v !== null && typeof v !== 'object' ? 'REDACTED' : redactJson(v)]));
+  }
+  return value;
+}
+
+/**
+ * A response body made safe to share: JSON keeps its shape with secret-looking fields redacted;
+ * any other body is dropped, since HTML and scripts can carry tokens anywhere. Returns whether
+ * anything was removed.
+ */
+function redactContent(content: HarContent | undefined): { content: HarContent | undefined; removed: boolean } {
+  if (!content || typeof content !== 'object' || typeof content.text !== 'string' || content.text === '') return { content, removed: false };
+  if (content.encoding !== 'base64' && /json/i.test(content.mimeType ?? '')) {
+    try {
+      const text = JSON.stringify(redactJson(JSON.parse(content.text)));
+      return { content: { ...content, text }, removed: text !== JSON.stringify(JSON.parse(content.text)) };
+    } catch { /* not JSON after all: drop it below */ }
+  }
+  const { text: _text, encoding: _encoding, ...rest } = content;
+  return { content: { ...rest, comment: 'body removed by redaction' }, removed: true };
+}
+
+function redactEntry(entry: HarEntry, removed: { bodies: number }): HarEntry {
+  const headers = (list?: HarHeader[]) => pairs(list)?.map((h) => (SECRET_HEADERS.test(h.name) ? { ...h, value: 'REDACTED' } : /^(location|content-location|referer)$/i.test(h.name) ? { ...h, value: redactUrl(h.value) } : h));
+  const cookies = (list?: { name: string; value: string }[]) => pairs(list)?.map((c) => ({ ...c, value: 'REDACTED' }));
   const request = { ...entry.request, url: redactUrl(entry.request.url), headers: headers(entry.request.headers), cookies: cookies(entry.request.cookies),
-    queryString: entry.request.queryString?.map((q) => (SECRET_PARAMS.test(q.name) ? { ...q, value: 'REDACTED' } : q)) };
-  if (request.postData) {
-    request.postData = { ...request.postData, params: request.postData.params?.map((p) => (SECRET_PARAMS.test(p.name) ? { ...p, value: 'REDACTED' } : p)) };
+    queryString: pairs(entry.request.queryString)?.map((q) => (SECRET_PARAMS.test(q.name) ? { ...q, value: 'REDACTED' } : { ...q, value: q.value.replace(JWT, 'REDACTED') })) };
+  if (request.postData && typeof request.postData === 'object') {
+    request.postData = { ...request.postData, params: pairs(request.postData.params)?.map((p) => (SECRET_PARAMS.test(p.name) ? { ...p, value: 'REDACTED' } : p)) };
     if (request.postData.text !== undefined) request.postData.text = 'REDACTED';
   }
-  const headerUrl = (list?: HarHeader[]) => list?.map((h) => (/^(location|referer)$/i.test(h.name) ? { ...h, value: redactUrl(h.value) } : h));
-  request.headers = headerUrl(request.headers);
-  return { ...entry, request, response: { ...entry.response, headers: headerUrl(headers(entry.response.headers)), cookies: cookies(entry.response.cookies) } };
+  if (!entry.response || typeof entry.response !== 'object') return { ...entry, request };
+  const body = redactContent(entry.response.content);
+  if (body.removed) removed.bodies++;
+  const response = { ...entry.response, headers: headers(entry.response.headers), cookies: cookies(entry.response.cookies), content: body.content };
+  if (typeof response.redirectURL === 'string' && response.redirectURL) response.redirectURL = redactUrl(response.redirectURL);
+  return { ...entry, request, response };
 }
 
 export const harView: Engine = {
   id: 'har-view',
   params: {
     input: { type: 'text', description: 'A HAR file (HTTP Archive JSON), as saved from a browser\'s network panel.', required: true },
-    output: { type: 'enum', values: ['summary', 'csv', 'redacted'], description: 'summary lists the requests with totals and the slowest and failed ones; csv gives one row per request; redacted returns the HAR with cookies, auth headers, secret-looking query values and request bodies replaced by REDACTED, for sharing.', default: 'summary' },
+    output: { type: 'enum', values: ['summary', 'csv', 'redacted'], description: 'summary lists the requests with totals and the slowest and failed ones; csv gives one row per request; redacted returns the HAR for sharing: cookies, auth headers, secret-looking query and fragment values (also in Location, Referer and redirectURL), JWT-like strings and request bodies are replaced by REDACTED; JSON response bodies keep their shape with secret-looking fields redacted, and other response bodies are removed.', default: 'summary' },
     filter: { type: 'string', description: 'Only requests whose URL contains this text (case-insensitive).', default: '' },
   },
   run({ input, output, filter }) {
@@ -90,16 +144,21 @@ export const harView: Engine = {
     const all = har.log?.entries;
     if (!Array.isArray(all)) throw new ToolError('This JSON is not a HAR file: it has no log.entries list');
     const needle = filter.trim().toLowerCase();
-    const entries = all.filter((e) => e?.request?.url && (needle === '' || e.request.url.toLowerCase().includes(needle)));
+    const entries = all.filter((e) => typeof e?.request?.url === 'string' && e.request.url !== '' && (needle === '' || e.request.url.toLowerCase().includes(needle)));
     if (output === 'redacted') {
-      const redacted = { ...har, log: { ...har.log, entries: entries.map(redactEntry) } };
-      return { text: JSON.stringify(redacted, null, 2), data: { entries: entries.length } };
+      const removed = { bodies: 0 };
+      const redacted = { ...har, log: { ...har.log, entries: entries.map((e) => redactEntry(e, removed)) } };
+      return { text: JSON.stringify(redacted, null, 2), data: { entries: entries.length, responseBodiesRedacted: removed.bodies } };
     }
     const rows = entries.map((e, i) => {
-      const size = e.response._transferSize ?? (e.response.bodySize !== undefined && e.response.bodySize >= 0 ? e.response.bodySize : e.response.content?.size ?? 0);
+      // A request that never got an answer may have no response at all.
+      const response = e.response && typeof e.response === 'object' ? e.response : { status: 0 };
+      const sizes = [response._transferSize, response.bodySize !== undefined && response.bodySize >= 0 ? response.bodySize : undefined, response.content?.size];
+      const size = sizes.find((n): n is number => typeof n === 'number' && Number.isFinite(n)) ?? 0;
       let host = '';
       try { host = new URL(e.request.url).host; } catch { /* keep empty */ }
-      return { n: i + 1, method: e.request.method, status: e.response.status, kind: kindOf(e.response.content?.mimeType ?? '', e.request.url), mime: e.response.content?.mimeType ?? '',
+      const mime = typeof response.content?.mimeType === 'string' ? response.content.mimeType : '';
+      return { n: i + 1, method: String(e.request.method ?? ''), status: typeof response.status === 'number' ? response.status : 0, kind: kindOf(mime, e.request.url), mime,
         size: Math.max(0, size), time: Math.round((e.time ?? 0) * 10) / 10, host, url: e.request.url, started: e.startedDateTime ?? '' };
     });
     if (output === 'csv') {

@@ -370,10 +370,18 @@ function toAxios(request: Request): string {
   return `${comments(merged, '//')}const response = await axios({\n${options.map((option) => `  ${option}`).join(',\n')}\n});`;
 }
 
+/**
+ * A header value as HTTPie reads a request item. HTTPie takes the separator that starts earliest and
+ * is longest there, so "Name:=x" would be a JSON field, "Name:@file" a header read from a local file
+ * and "Name:=@file" a JSON file; a backslash escapes any separator character, and itself. The name is
+ * an HTTP token and holds none of them, so only backslashes and a leading = or @ need escaping.
+ */
+const httpieValue = (value: string): string => value.replaceAll('\\', '\\\\').replace(/^[=@]/, '\\$&');
+
 function toHttpie(request: Request): string {
   const notes = [...request.notes];
   const parts = [`http${request.body !== null ? ` --raw ${sh(request.body)}` : ''} ${sh(request.method)} ${sh(request.url)}`];
-  for (const [name, value] of request.headers) parts.push(sh(value === '' ? `${name};` : `${name}:${value}`));
+  for (const [name, value] of request.headers) parts.push(sh(value === '' ? `${name};` : `${name}:${httpieValue(value)}`));
   if (request.body !== null && !hasHeader(request, 'content-type')) notes.push('HTTPie adds "Content-Type: application/json" to a body when none is set');
   return notes.map((note) => `# ${note}\n`).join('') + parts.join(' \\\n  ');
 }
@@ -414,7 +422,9 @@ export const httpSnippet: Engine = {
     body: { type: 'text', description: 'Request body, sent as given. If no Content-Type header is set, application/json is used when the body parses as JSON and text/plain otherwise.', default: '' },
   },
   run({ input, target, method, headers, body }) {
-    const url = (input as string).trim();
+    // Spaces, control characters and the characters no URL may hold raw are percent-encoded, as the
+    // WHATWG URL parser would; curl and HTTPie send what they are given, and servers reject a raw space.
+    const url = (input as string).trim().replace(/[\0-\x20\x7f"<>^`|]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
     if (!URL.canParse(url) || !/^https?:/i.test(url)) throw new ToolError(`"${url.slice(0, 80)}" is not an absolute http(s) URL; include the scheme, for example https://api.example.com/items`);
     const request: Request = { method: (method as string).trim(), url, headers: [], body: body === '' ? null : body, notes: [] };
     for (const line of lines(headers)) {

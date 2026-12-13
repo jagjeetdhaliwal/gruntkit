@@ -79,7 +79,7 @@ export const daysUntil: Engine = {
   run({ target, from, timeZone }) {
     const start = readDay(from, 'from', resolveZone(timeZone));
     const key = String(target).trim().toLowerCase().replace(/[\s_']+/g, '-').replace(/^valentines?$/, 'valentines-day');
-    const holiday = HOLIDAYS[key];
+    const holiday = Object.hasOwn(HOLIDAYS, key) ? HOLIDAYS[key] : undefined;
     let end: CalendarDate;
     if (holiday) {
       end = holiday.on(start.year);

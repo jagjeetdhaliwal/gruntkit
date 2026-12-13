@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { byteSource, hex, iso, readInstant } from './bytes.ts';
+import { MAX_DATE_MS } from '../iso-date.ts';
 
 // Identifiers that carry a timestamp: UUIDs (RFC 9562), ULIDs, KSUIDs,
 // Snowflake IDs and MongoDB ObjectIds. Decoding reads only what the format
@@ -211,6 +212,7 @@ export const snowflakeDecode: Engine = {
     epoch: { type: 'number', description: 'With custom: the epoch in Unix milliseconds.', default: 0 },
   },
   run({ input, platform, epoch }) {
+    if (platform === 'custom' && (!Number.isSafeInteger(epoch) || Math.abs(epoch) > MAX_DATE_MS)) throw new ToolError('epoch must be a whole number of Unix milliseconds within the range of dates (about ±275,000 years from 1970)');
     const layout: Layout = platform === 'custom' ? { epoch, label: 'custom', fields: [['machine', 10], ['sequence', 12]] } : SNOWFLAKES[platform]!;
     const ids = idLines(input);
     if (ids.length === 0) throw new ToolError('Enter at least one Snowflake ID');

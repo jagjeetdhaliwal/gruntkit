@@ -1,3 +1,4 @@
+import { isoDate } from '../iso-date.ts';
 import { ToolError } from '../../registry.ts';
 
 // Reading binary payloads that arrive as text: hex dumps, Base64 (standard or
@@ -145,4 +146,5 @@ export function readInstant(text: string, label: string): number {
   return ms;
 }
 
-export const iso = (ms: number): string => new Date(ms).toISOString();
+/** Unix ms as ISO 8601; a time outside the range of dates is described instead of throwing. */
+export const iso = (ms: number): string => isoDate(ms);

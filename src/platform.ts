@@ -8,6 +8,13 @@ import type { Args, ToolResult } from './registry.ts';
 import type { SymbolicKind } from './engines/calc/cas.ts';
 import type { HeavyResults, JobOf as HeavyJobOf, Kind as HeavyKind } from './engines/heavy/jobs.ts';
 
+/** The stylesheet languages compiled by the reference compilers (engines/cssgen/preprocess.ts). */
+export type StylesheetLanguage = 'scss' | 'less';
+/** Longest one stylesheet compile may take: an @while whose condition stays true never ends. */
+export const STYLESHEET_LIMIT_MS = 15_000;
+/** The most memory one stylesheet compile may use where that can be limited (Node worker threads). */
+export const STYLESHEET_MEMORY_MB = 512;
+
 /** What one jq run printed; exitCode is jq's own. */
 export interface JqRun { stdout: string; stderr: string; exitCode: number; version: string }
 
@@ -117,6 +124,12 @@ export interface Platform {
    * inputs send the algebra into a search that would otherwise never end. Without it, jobs run in-thread.
    */
   symbolic?: (kind: SymbolicKind, args: Args) => Promise<ToolResult>;
+  /**
+   * Compiles SCSS or Less (engines/cssgen/preprocess.ts) in a worker that is stopped after
+   * STYLESHEET_LIMIT_MS or, in Node, past STYLESHEET_MEMORY_MB, so a stylesheet that loops for ever
+   * cannot take down a long-running server. Without it, compiles run in-thread.
+   */
+  stylesheets?: (language: StylesheetLanguage, args: Args) => Promise<ToolResult>;
   /** SQLite compiled to WebAssembly by sql.js (MIT), loaded on first use: from disk in Node, its .wasm fetched in browsers. */
   sqlite?: () => Promise<SqlJs>;
   /** Runs jq 1.8 (jq-wasm, MIT) once, off the main thread, stopped after JQ_LIMIT_MS: a worker thread in Node, a Web Worker in browsers. */

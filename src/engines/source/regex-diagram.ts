@@ -22,6 +22,20 @@ const ESCAPES: Record<string, string> = {
   n: 'line feed', r: 'carriage return', t: 'tab', v: 'vertical tab', f: 'form feed', '0': 'NUL',
 };
 
+/** Capturing groups in a pattern: ( not followed by ?, and (?<name>, outside classes and escapes. */
+function countGroups(source: string): number {
+  let count = 0;
+  let inClass = false;
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i];
+    if (c === '\\') { i++; continue; }
+    if (inClass) { if (c === ']') inClass = false; continue; }
+    if (c === '[') inClass = true;
+    else if (c === '(' && (source[i + 1] !== '?' || (source[i + 2] === '<' && source[i + 3] !== '=' && source[i + 3] !== '!'))) count++;
+  }
+  return count;
+}
+
 export function parseRegex(source: string, flags: string): Node {
   try {
     new RegExp(source, flags);
@@ -30,6 +44,9 @@ export function parseRegex(source: string, flags: string): Node {
   }
   let pos = 0;
   let groups = 0;
+  // Without the u flag, \N is a back reference only when the pattern has N groups; otherwise it is a
+  // legacy octal escape (\1 is U+0001) or, for \8 and \9, the digit itself (ECMAScript Annex B.1.2).
+  const totalGroups = countGroups(source);
   const alternation = (): Node => {
     const options: Node[] = [sequence()];
     while (source[pos] === '|') { pos++; options.push(sequence()); }
@@ -83,7 +100,15 @@ export function parseRegex(source: string, flags: string): Node {
     if (c === '\\') {
       const e = source[pos + 1]!;
       if (e === 'b' || e === 'B') { pos += 2; return { t: 'anchor', label: e === 'b' ? 'word boundary' : 'not a word boundary' }; }
-      if (/[1-9]/.test(e)) { const m = /^\d+/.exec(source.slice(pos + 1))!; pos += 1 + m[0].length; return { t: 'backref', label: `same as group #${m[0]}` }; }
+      if (/[1-9]/.test(e)) {
+        const m = /^\d+/.exec(source.slice(pos + 1))!;
+        if (Number(m[0]) <= totalGroups || flags.includes('u') || flags.includes('v')) { pos += 1 + m[0].length; return { t: 'backref', label: `same as group #${m[0]}` }; }
+        if (e === '8' || e === '9') { pos += 2; return { t: 'text', text: e }; }
+        const octal = /^(?:[0-3][0-7]{0,2}|[4-7][0-7]?)/.exec(source.slice(pos + 1))![0];
+        pos += 1 + octal.length;
+        const code = parseInt(octal, 8);
+        return { t: 'escape', label: `character U+${code.toString(16).toUpperCase().padStart(4, '0')} (octal escape \\${octal})` };
+      }
       if (e === 'k') { const m = /^k<([^>]+)>/.exec(source.slice(pos + 1)); if (m) { pos += 1 + m[0].length; return { t: 'backref', label: `same as "${m[1]}"` }; } }
       if (e in ESCAPES && e !== '0') { pos += 2; return { t: 'escape', label: ESCAPES[e]! }; }
       const special = /^(x[\da-fA-F]{2}|u\{[\da-fA-F]+\}|u[\da-fA-F]{4}|c[A-Za-z]|[pP]\{[^}]+\}|0)/.exec(source.slice(pos + 1));
@@ -209,15 +234,16 @@ function layout(node: Node): Box {
       const body = layout(node.body);
       const skip = node.min === 0;
       const loop = node.max > 1;
-      const label = node.min === 0 && node.max === 1 ? '' : times(node.min, node.max, node.lazy).replace('any number of times', node.lazy ? 'repeat (lazy)' : 'repeat');
-      const w = body.w + 40;
+      // The same words as the outline; the box widens to fit them.
+      const label = node.min === 0 && node.max === 1 ? '' : times(node.min, node.max, node.lazy);
+      const w = Math.max(body.w + 40, label.length * 6.5 + 12);
       const up = body.up + (skip ? 16 : 0);
       const down = body.down + (loop ? 16 : 0) + (label ? 16 : 0);
       return {
         w, up, down,
         draw: (x, y) => {
-          const bx = x + 20;
-          let s = `<path d="M${x} ${y}h20M${bx + body.w} ${y}H${x + w}"/>${body.draw(bx, y)}`;
+          const bx = x + (w - body.w) / 2;
+          let s = `<path d="M${x} ${y}H${bx}M${bx + body.w} ${y}H${x + w}"/>${body.draw(bx, y)}`;
           if (skip) { const top = y - body.up - 8; s += `<path d="M${x} ${y}q10 0 10 -10V${top + 10}q0 -10 10 -10H${bx + body.w}q10 0 10 10V${y - 10}q0 10 10 10"/>`; }
           if (loop) { const bottom = y + body.down + 8; s += `<path d="M${bx + body.w} ${y}q10 0 10 10V${bottom - 10}q0 10 -10 10H${bx}q-10 0 -10 -10V${y + 10}q0 -10 10 -10" marker-mid="none"/>`; }
           if (label) s += `<text x="${x + w / 2}" y="${y + body.down + (loop ? 30 : 18)}" text-anchor="middle" class="label">${esc(label)}</text>`;

@@ -346,7 +346,8 @@ export const k8sValidate: Engine = {
     if (!docs.length) throw new ToolError('"input" is empty');
     const r = new Report();
     docs.forEach((doc, i) => checkManifest(r, doc, `doc ${i + 1}`));
-    const kinds = docs.map((d) => (isObject(d) ? `${String(d.kind)}/${isObject(d.metadata) ? String(d.metadata.name) : '?'}` : '?'));
+    const named = (v: unknown) => (typeof v === 'string' && v ? v : '?');
+    const kinds = docs.map((d) => (isObject(d) ? `${named(d.kind)}/${isObject(d.metadata) ? named(d.metadata.name) : '?'}` : '?'));
     return r.result(`${docs.length} document${docs.length === 1 ? '' : 's'}: ${kinds.join(', ')}`, { documents: kinds });
   },
 };

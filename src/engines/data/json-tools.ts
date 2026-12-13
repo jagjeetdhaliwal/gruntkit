@@ -1,6 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { assertExactNumbers } from '../json-number.ts';
-import { assertJsonDepth } from '../json-deep.ts';
+import { assertJsonDepth, MAX_JSON_DEPTH, tooDeepError } from '../json-deep.ts';
 
 /** Where a JSON syntax error is: 0-based offset, 1-based line and column, and what was expected there. */
 export interface JsonErrorAt { message: string; position: number; line: number; column: number }
@@ -215,6 +215,7 @@ function unflatten(flat: Record<string, unknown>): unknown {
   let root: object | undefined;
   for (const path of paths) {
     const parts = parsePath(path);
+    if (parts.length > MAX_JSON_DEPTH) throw tooDeepError(`The path ${JSON.stringify(path.slice(0, 40))}...`, parts.length);
     const conflict = (): never => {
       throw new ToolError(`Path ${JSON.stringify(path)} conflicts with another path: the same place cannot be both a value and a container, or both an array and an object`);
     };
@@ -261,10 +262,11 @@ export const jsonFlatten: Engine = {
   params: {
     input: { type: 'text', description: 'The JSON document.', required: true },
     op: { type: 'enum', values: ['flatten', 'unflatten'], description: 'Direction.', required: true },
-    indent: { type: 'number', description: 'Spaces per indent level in the output (0-10).', default: 2 },
+    indent: { type: 'number', description: 'Spaces per indent level in the output (0-10; a larger number counts as 10, a fraction is cut to a whole number).', default: 2 },
   },
   run({ input, op, indent }) {
     const parsed = parseJson(input);
+    assertJsonDepth(parsed);
     if (op === 'flatten') {
       const out: Record<string, unknown> = {};
       flatten(parsed, [], out);

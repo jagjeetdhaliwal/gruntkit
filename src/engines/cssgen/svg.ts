@@ -2,6 +2,7 @@ import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { num } from '../design/util.ts';
 import { escapeXml } from './preview.ts';
 import { maxOf, minOf } from '../extremes.ts';
+import { stripSvgScripts } from '../design/svg.ts';
 
 // SVG for the web: inline data URIs, <symbol> sprites and path data editing.
 
@@ -17,13 +18,20 @@ function svgRoot(text: string, label: string): { attrs: string; body: string } {
 }
 
 const attr = (attrs: string, name: string): string | undefined => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(attrs)?.slice(1).find((v) => v !== undefined);
+/** A raw attribute value (entities left as written) made safe to put back between double quotes. */
+const requote = (raw: string): string => raw.replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 // ------------------------------------------------------------------ data URI
 
-/** Percent-encode only what a data URI in CSS or HTML needs, keeping it readable and short. */
+/**
+ * Percent-encode only what a data URI in CSS or HTML needs, keeping it readable and short. Attribute
+ * values move from double to single quotes (an apostrophe inside becomes &apos;), so the URI fits in
+ * url("…") and src="…"; any other double quote, as in text, is percent-encoded rather than changed.
+ */
 export function svgDataUri(svg: string): string {
-  const text = svg.replace(/<!--[\s\S]*?-->/g, '').replace(/<\?xml[\s\S]*?\?>/g, '').replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ').trim().replace(/"/g, "'");
-  return `data:image/svg+xml,${text.replace(/[\r\n%#()<>?[\\\]^`{|}]/g, encodeURIComponent)}`;
+  const text = svg.replace(/<!--[\s\S]*?-->/g, '').replace(/<\?xml[\s\S]*?\?>/g, '').replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ').trim()
+    .replace(/<!\[CDATA\[[\s\S]*?\]\]>|<(?:[^>"']|"[^"]*"|'[^']*')*>/g, (tag) => (tag.startsWith('<![CDATA[') ? tag : tag.replace(/"([^"]*)"|'[^']*'/g, (quoted, inner: string | undefined) => (inner === undefined ? quoted : `'${inner.replace(/'/g, '&apos;')}'`))));
+  return `data:image/svg+xml,${text.replace(/[\r\n"%#()<>?[\\\]^`{|}]/g, encodeURIComponent)}`;
 }
 
 export const svgToDataUri: Engine = {
@@ -42,7 +50,8 @@ export const svgToDataUri: Engine = {
       ? `data:image/svg+xml;base64,${btoa(Array.from(new TextEncoder().encode(svg), (b) => String.fromCharCode(b)).join(''))}`
       : svgDataUri(svg);
     const css = `background-image: url("${uri}");`;
-    const html = `<img src="${uri.replace(/"/g, '&quot;')}" alt="">`;
+    // In an HTML attribute, & starts a character reference: escape it so &amp; in the SVG survives.
+    const html = `<img src="${uri.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" alt="">`;
     const text2 = output === 'uri' ? uri : output === 'css' ? css : output === 'html' ? html : `${uri}\n\n${css}\n\n${html}`;
     return { text: text2, data: { uri, css, html, length: uri.length, svgBytes: new TextEncoder().encode(text).length } };
   },
@@ -64,6 +73,7 @@ export const svgSprite: Engine = {
     const pre = String(prefix).trim();
     if (pre && !/^[A-Za-z_][\w-]*$/.test(pre)) throw new ToolError('prefix may use letters, digits, - and _, and must start with a letter');
     const used = new Set<string>();
+    let scriptsRemoved = 0;
     const symbols = files.map((file) => {
       const { attrs, body } = svgRoot(decode(file.bytes), file.name);
       let id = pre + file.name.replace(/\.svg$/i, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -75,24 +85,34 @@ export const svgSprite: Engine = {
       const viewBox = attr(attrs, 'viewBox') ?? (width && height ? `0 0 ${parseFloat(width)} ${parseFloat(height)}` : undefined);
       if (!viewBox) throw new ToolError(`${file.name} has no viewBox, width or height, so it cannot be scaled`);
       // Ids inside icons would clash once they share a document: prefix them.
-      let inner = body.replace(/<title>[\s\S]*?<\/title>/i, '').trim();
+      // The sprite is pasted into the page, so nothing in an icon may run script there.
+      const stripped = stripSvgScripts(body.replace(/<title>[\s\S]*?<\/title>/i, '').trim());
+      let inner = stripped.markup;
+      scriptsRemoved += stripped.removed;
       const ids = [...inner.matchAll(/\sid\s*=\s*"([^"]+)"/g)].map((m) => m[1]!);
       for (const old of ids) {
         const fresh = `${id}-${old}`;
         inner = inner.replaceAll(`id="${old}"`, `id="${fresh}"`).replaceAll(`url(#${old})`, `url(#${fresh})`).replaceAll(`href="#${old}"`, `href="#${fresh}"`);
       }
-      if (removeColors) inner = inner.replace(/\s(fill|stroke)\s*=\s*"(?!none|currentColor|url\()[^"]*"/gi, ' $1="currentColor"');
-      const fill = removeColors && !attr(attrs, 'fill') ? '' : attr(attrs, 'fill') ? ` fill="${attr(attrs, 'fill')}"` : '';
-      const title = /<title>([\s\S]*?)<\/title>/i.exec(body)?.[1]?.trim();
-      return { id, viewBox, markup: `  <symbol id="${id}" viewBox="${viewBox}"${fill}>${title ? `<title>${title}</title>` : ''}\n    ${inner.replace(/\n\s*/g, '\n    ')}\n  </symbol>` };
+      if (removeColors) {
+        inner = inner.replace(/\s(fill|stroke)\s*=\s*"(?!none|currentColor|url\()[^"]*"/gi, ' $1="currentColor"');
+        // A colour in a style attribute beats the presentation attribute, so it changes too.
+        inner = inner.replace(/(\sstyle\s*=\s*)("[^"]*"|'[^']*')/gi, (_, lead: string, quoted: string) =>
+          lead + quoted.replace(/(^["']|;)(\s*)(fill|stroke)(\s*:\s*)(?!none\b|currentColor\b|url\()[^;"']*/gi, '$1$2$3$4currentColor'));
+      }
+      const fill = removeColors && !attr(attrs, 'fill') ? '' : attr(attrs, 'fill') ? ` fill="${requote(attr(attrs, 'fill')!)}"` : '';
+      const rawTitle = /<title>([\s\S]*?)<\/title>/i.exec(body)?.[1]?.trim();
+      const title = rawTitle ? stripSvgScripts(rawTitle) : undefined;
+      if (title) scriptsRemoved += title.removed;
+      return { id, viewBox, markup: `  <symbol id="${id}" viewBox="${requote(viewBox)}"${fill}>${title ? `<title>${title.markup}</title>` : ''}\n    ${inner.replace(/\n\s*/g, '\n    ')}\n  </symbol>` };
     });
     const sprite = `<svg xmlns="http://www.w3.org/2000/svg" style="display: none">\n${symbols.map((s) => s.markup).join('\n')}\n</svg>\n`;
     const usage = symbols.map((s) => `<svg class="icon" aria-hidden="true"><use href="#${s.id}"></use></svg>`).join('\n');
     const external = `<svg class="icon" aria-hidden="true"><use href="sprite.svg#${symbols[0]!.id}"></use></svg>`;
     const css = '.icon { width: 1em; height: 1em; fill: currentColor; vertical-align: -0.125em; }';
     return {
-      text: `${symbols.length} symbol${symbols.length === 1 ? '' : 's'}: ${symbols.map((s) => s.id).join(', ')}\n\nPaste sprite.svg at the start of <body>, then use:\n${usage}\n\nOr keep it as a file on the same site:\n${external}\n\n${css}`,
-      data: { symbols: symbols.map(({ id, viewBox }) => ({ id, viewBox })), usage, css },
+      text: `${symbols.length} symbol${symbols.length === 1 ? '' : 's'}: ${symbols.map((s) => s.id).join(', ')}\n\n${scriptsRemoved ? `Removed ${scriptsRemoved} script element${scriptsRemoved === 1 ? '' : 's'} or attribute${scriptsRemoved === 1 ? '' : 's'} (event handlers, javascript: links) that would run in the page.\n\n` : ''}Paste sprite.svg at the start of <body>, then use:\n${usage}\n\nOr keep it as a file on the same site:\n${external}\n\n${css}`,
+      data: { symbols: symbols.map(({ id, viewBox }) => ({ id, viewBox })), usage, css, scriptsRemoved },
       files: [{ name: 'sprite.svg', type: 'image/svg+xml', bytes: new TextEncoder().encode(sprite) }],
     };
   },
@@ -111,7 +131,8 @@ export function parsePath(d: string): Segment[] {
   let i = 0;
   let cmd = '';
   while (i < tokens.length) {
-    if (/[a-z]/i.test(tokens[i]!)) cmd = tokens[i++]!;
+    // A command is a lone letter; 1e2 is a number in exponent form.
+    if (/^[a-z]$/i.test(tokens[i]!)) cmd = tokens[i++]!;
     else if (!cmd) throw new ToolError('Path data must start with a move command (M or m)');
     const n = ARITY[cmd.toUpperCase()]!;
     if (n === 0) { segments.push({ cmd, values: [] }); continue; }
@@ -119,7 +140,7 @@ export function parsePath(d: string): Segment[] {
     // Arc flags may be written without separators (a1 1 0 00 1 1).
     while (values.length < n) {
       const token = tokens[i];
-      if (token === undefined || /[a-z]/i.test(token)) throw new ToolError(`${cmd} needs ${n} numbers`);
+      if (token === undefined || /^[a-z]$/i.test(token)) throw new ToolError(`${cmd} needs ${n} numbers`);
       if (cmd.toUpperCase() === 'A' && (values.length === 3 || values.length === 4) && /^[01]{2,}/.test(token)) {
         values.push(Number(token[0]));
         tokens[i] = token.slice(1);
@@ -184,11 +205,42 @@ function transformAbs(abs: Segment[], sx: number, sy: number, tx: number, ty: nu
     if (cmd === 'H') return { cmd, values: [values[0]! * sx + tx] };
     if (cmd === 'V') return { cmd, values: [values[0]! * sy + ty] };
     if (cmd === 'A') {
+      // A mirror reverses the direction the arc turns.
       const sweep = sx * sy < 0 ? 1 - values[4]! : values[4]!;
-      return { cmd, values: [Math.abs(values[0]! * sx), Math.abs(values[1]! * sy), values[2]!, values[3]!, sweep, values[5]! * sx + tx, values[6]! * sy + ty] };
+      const [rx, ry, rotation] = scaleEllipse(values[0]!, values[1]!, values[2]!, sx, sy);
+      return { cmd, values: [rx, ry, rotation, values[3]!, sweep, values[5]! * sx + tx, values[6]! * sy + ty] };
     }
     return { cmd, values: values.map((n, i) => (i % 2 === 0 ? n * sx + tx : n * sy + ty)) };
   });
+}
+
+/**
+ * The ellipse that diag(sx, sy) makes of one with radii rx, ry turned by `degrees`. A mirror negates the
+ * turn; a uniform scale keeps it. Otherwise the new radii and turn are the singular values and axes of
+ * the matrix diag(sx, sy) * R(degrees) * diag(rx, ry), found from its symmetric square T Tᵀ. The radius
+ * nearest the image of the old x radius stays first, so a small stretch keeps rx and ry in their places.
+ */
+function scaleEllipse(rxIn: number, ryIn: number, degrees: number, sx: number, sy: number): [number, number, number] {
+  const [rx, ry] = [Math.abs(rxIn), Math.abs(ryIn)];
+  const target = sx * sy < 0 ? -degrees : degrees;
+  if (Math.abs(sx) === Math.abs(sy) || rx === 0 || ry === 0) return [rx * Math.abs(sx), ry * Math.abs(sy), target === 0 ? 0 : target];
+  const phi = (degrees * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(phi), Math.sin(phi)];
+  // Columns of T: the images of the two radius vectors.
+  const [ux, uy, vx, vy] = [sx * rx * cos, sy * rx * sin, -sx * ry * sin, sy * ry * cos];
+  const a = ux * ux + vx * vx;
+  const b = ux * uy + vx * vy;
+  const c = uy * uy + vy * vy;
+  const mean = (a + c) / 2;
+  const spread = Math.hypot((a - c) / 2, b);
+  const major = Math.atan2(2 * b, a - c) / 2;
+  const radii = [Math.sqrt(mean + spread), Math.sqrt(Math.max(0, mean - spread))];
+  // Which singular axis lies nearer the image of the old x radius.
+  const along = Math.abs(ux * Math.cos(major) + uy * Math.sin(major)) >= Math.abs(-ux * Math.sin(major) + uy * Math.cos(major));
+  let turn = ((along ? major : major + Math.PI / 2) * 180) / Math.PI;
+  // An axis has no direction: pick the turn, a multiple of 180 degrees away, nearest the mirrored original.
+  turn += Math.round((target - turn) / 180) * 180;
+  return along ? [radii[0]!, radii[1]!, turn] : [radii[1]!, radii[0]!, turn];
 }
 
 /** Bounding box of absolute segments, including curve extremes (arcs are sampled). */
@@ -315,6 +367,7 @@ export const svgPathEdit: Engine = {
       const moved = bounds(abs);
       abs = transformAbs(abs, 1, 1, -moved.x + (fit - moved.width) / 2, -moved.y + (fit - moved.height) / 2);
     }
+    if (abs.some((segment) => segment.values.some((n) => !Number.isFinite(n)))) throw new ToolError('The scaled path has coordinates too large to write as numbers; use a smaller scale, translate or fit');
     const original = to === 'unchanged' && sx === 1 && sy === 1 && tx === 0 && ty === 0 && !fit;
     const outSegments = original ? segments : to === 'relative' ? toRelative(abs) : abs;
     const path = serializePath(outSegments, precision);

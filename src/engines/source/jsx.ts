@@ -1,4 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { setOwn } from '../data/json-tools.ts';
+import { depthGuard } from '../json-deep.ts';
+import { decodeEntities } from '../text/html.ts';
 
 // HTML and SVG to JSX, and CSS declarations to JavaScript style objects.
 //
@@ -10,6 +13,10 @@ import { ToolError, type Engine } from '../../registry.ts';
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 const RAW = new Set(['script', 'style', 'textarea', 'title']);
+/** Elements whose white space shows on the page (CSS white-space: pre); JSX would collapse it. */
+const PREFORMATTED = new Set(['pre', 'listing', 'xmp', 'plaintext']);
+/** HTML boolean attributes: present means true, whatever the value (checked="checked"), so JSX gets the bare name. */
+const BOOLEAN_ATTRS = new Set('allowfullscreen async autofocus autoplay checked controls default defer disabled formnovalidate hidden inert ismap itemscope loop multiple muted nomodule novalidate open playsinline readonly required reversed selected'.split(' '));
 /** Elements closed by the start of a sibling in this list, or by their parent's end. */
 const OPTIONAL_END: Record<string, string[]> = {
   li: ['li'], dt: ['dt', 'dd'], dd: ['dt', 'dd'], option: ['option', 'optgroup'], optgroup: ['optgroup'], tr: ['tr', 'tbody', 'tfoot'],
@@ -176,7 +183,9 @@ export function styleEntries(css: string): { entries: [string, string][]; droppe
 }
 
 const jsString = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`;
-const jsKey = (k: string) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : jsString(k));
+// A key written __proto__: (bare or quoted) sets an object literal's prototype (ECMAScript B.3.1);
+// only a computed key ['__proto__'] makes it a property.
+const jsKey = (k: string) => (k === '__proto__' ? `[${jsString(k)}]` : /^[A-Za-z_$][\w$]*$/.test(k) ? k : jsString(k));
 const UNITLESS = /^-?\d+(\.\d+)?$/;
 
 function styleObject(css: string, notes: string[]): string {
@@ -208,7 +217,7 @@ function attribute(el: El, name: string, value: string | null, { svg, notes }: O
   if (el.name === 'option' && key === 'selected') {
     notes.push('<option selected>: React sets the chosen option with value or defaultValue on <select>; selected was kept as written');
   }
-  if (value === null) return key;
+  if (value === null || (!svg && BOOLEAN_ATTRS.has(lower))) return key;
   if (['tabIndex', 'colSpan', 'rowSpan', 'maxLength', 'minLength', 'cellPadding', 'cellSpacing'].includes(key) && /^-?\d+$/.test(value)) return `${key}={${Number(value)}}`;
   return `${key}=${jsxAttr(value)}`;
 }
@@ -216,9 +225,13 @@ function attribute(el: El, name: string, value: string | null, { svg, notes }: O
 export function toJsx(nodes: Node[], { svg, notes, indent, rootProps }: Options & { indent: number; rootProps: string }): string {
   const unit = ' '.repeat(indent);
   let first = true;
-  const render = (node: Node, depth: number, inSvg: boolean): string[] => {
+  const render = (node: Node, depth: number, inSvg: boolean, inPre = false): string[] => {
     const pad = unit.repeat(depth);
     if (node.type === 'comment') return node.text.trim() ? [`${pad}{/* ${node.text.trim().replace(/\*\//g, '* /')} */}`] : [];
+    if (node.type === 'text' && inPre) {
+      // JSX collapses line breaks and runs of spaces in text, so preformatted text that has them becomes a string.
+      return [/\n|\s\s|^\s|\s$/.test(node.text) ? `{${jsString(decodeEntities(node.text))}}` : jsxText(node.text)];
+    }
     if (node.type === 'text') {
       const text = node.text.replace(/\s+/g, ' ').trim();
       return text ? [`${pad}${jsxText(text)}`] : [];
@@ -232,6 +245,17 @@ export function toJsx(nodes: Node[], { svg, notes, indent, rootProps }: Options 
       const body = (node.children[0] as { text: string }).text;
       if (node.name === 'textarea') return [`${pad}${open} defaultValue={${jsString(body.replace(/^\n/, ''))}} />`];
       return [`${pad}${open}>{\`${body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${')}\`}</${node.name}>`];
+    }
+    if (inPre || PREFORMATTED.has(node.name)) {
+      // Everything inside stays on one line, as written: added line breaks and indents would show.
+      const children = node.children.map((n, i) => {
+        // HTML drops one line break straight after <pre>.
+        const text = i === 0 && !inPre && n.type === 'text' ? n.text.replace(/^\r?\n/, '') : n.type === 'text' ? n.text : '';
+        if (n.type === 'text') return text ? render({ type: 'text', text }, 0, nowSvg, true).join('') : '';
+        if (n.type === 'comment') return '';
+        return render(n, 0, nowSvg, true).join('');
+      }).join('');
+      return [children ? `${pad}${open}>${children}</${node.name}>` : `${pad}${open} />`];
     }
     const kids = node.children.filter((k) => !(k.type === 'text' && !k.text.trim()) && !(k.type === 'comment' && !k.text.trim()));
     if (kids.length === 0) return [`${pad}${open} />`];
@@ -340,7 +364,9 @@ export const cssToJs: Engine = {
     if (!css.includes('{')) value = block(css);
     else {
       // Rules, possibly inside @media blocks.
+      const nesting = depthGuard('The CSS');
       const parse = (text: string): Record<string, unknown> => {
+        nesting.enter();
         const out: Record<string, unknown> = {};
         let i = 0;
         while (i < text.length) {
@@ -356,9 +382,10 @@ export const cssToJs: Engine = {
           const body = text.slice(open + 1, j - 1);
           if (!selector) throw new ToolError('A rule has no selector');
           const content = body.includes('{') ? parse(body) : block(body);
-          out[selector] = Object.hasOwn(out, selector) ? { ...(out[selector] as object), ...content } : content;
+          setOwn(out, selector, Object.hasOwn(out, selector) ? { ...(out[selector] as object), ...content } : content);
           i = j;
         }
+        nesting.leave();
         return out;
       };
       value = parse(css);

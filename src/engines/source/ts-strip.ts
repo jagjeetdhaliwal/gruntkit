@@ -62,6 +62,8 @@ export const tsToJs: Engine = {
       }).code;
     } catch (error) {
       const failure = error as Error & { loc?: { line: number; column: number } };
+      // Sucrase's parser recurses once per bracket level, so very deep nesting runs out of stack.
+      if (failure instanceof RangeError && /call stack/i.test(failure.message)) throw new ToolError('The code nests brackets too deeply to convert (thousands of levels); flatten it');
       if (!(failure instanceof SyntaxError) && !failure.loc) throw error;
       const message = failure.message.replace(/\s*\(\d+:\d+\)$/, '');
       const at = failure.loc ? `Line ${failure.loc.line}, column ${failure.loc.column + 1}` : 'Syntax error';

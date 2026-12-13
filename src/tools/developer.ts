@@ -159,5 +159,6 @@ export const developerTools: Tool[] = [
     description: 'Find the country, or the city, of IPv4 and IPv6 addresses in the DB-IP Lite database, looked up on your device: the addresses are never sent anywhere.',
     keywords: ['ip lookup', 'ip location', 'geoip', 'ip to country', 'ip to city', 'where is this ip', 'db-ip', 'ip geolocation'] }),
   defineTool(chmod, { id: 'chmod-calculator', name: 'chmod Calculate', category: 'developer', preset: { mode: 'permissions' },
+    paramDescriptions: { input: 'A mode as octal (755, 0644, 4755) or as an ls-style string (rwxr-xr-x, or -rwxr-xr-x with the file-type character).' },
     description: 'Convert Unix file permissions between octal (755) and symbolic (rwxr-xr-x) form, including setuid, setgid and sticky bits, and explain who may read, write and execute.', keywords: ['permissions', 'unix', 'octal', 'rwx'] }),
 ];

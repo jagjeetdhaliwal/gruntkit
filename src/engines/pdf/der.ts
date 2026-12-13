@@ -3,6 +3,8 @@
 // (signed attributes, the TBSCertificate) are checked over the bytes exactly as stored.
 // It also reads BER indefinite lengths, which some signing tools write.
 
+import { ToolError } from '../../errors.ts';
+
 export interface Asn1 {
   /** The whole identifier octet: class, constructed bit and tag number (tag numbers below 31). */
   tag: number;
@@ -315,12 +317,16 @@ export const bitString = (bytes: Uint8Array, unused = 0): Uint8Array => tlv(0x03
 export const utf8 = (text: string): Uint8Array => tlv(0x0c, new TextEncoder().encode(text));
 export const bool = (value: boolean): Uint8Array => Uint8Array.of(0x01, 0x01, value ? 0xff : 0x00);
 
-/** UTCTime until 2049, GeneralizedTime from 2050, as RFC 5280 requires. */
+/**
+ * UTCTime for 1950 to 2049 and GeneralizedTime outside those years, as RFC 5280 4.1.2.5 requires
+ * (a two-digit year before 1950 would be read back as 20xx). GeneralizedTime has a four-digit year,
+ * so a time before year 0 or after 9999 cannot be written.
+ */
 export function time(date: Date): Uint8Array {
-  const iso = date.toISOString();
-  const digits = iso.slice(0, 19).replace(/[-:T]/g, '');
   const year = date.getUTCFullYear();
-  return year < 2050
+  if (!Number.isFinite(date.getTime()) || year < 0 || year > 9999) throw new ToolError('A certificate time must fall between the years 0 and 9999 (GeneralizedTime has a four-digit year)');
+  const digits = date.toISOString().slice(0, 19).replace(/[-:T]/g, '');
+  return year >= 1950 && year < 2050
     ? tlv(0x17, new TextEncoder().encode(`${digits.slice(2)}Z`))
     : tlv(0x18, new TextEncoder().encode(`${digits}Z`));
 }
