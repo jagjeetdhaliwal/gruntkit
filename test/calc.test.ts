@@ -204,10 +204,13 @@ test('interest and growth', async () => {
 test('loans, mortgage, SIP and savings goal', async () => {
   const loan = await data('loan-calculator', { principal: 200000, annualRatePercent: 6, months: 360 });
   assert.equal(loan.monthlyPayment, 1199.1);
-  assert.equal(loan.totalPaid, 431676.38);
-  assert.equal(loan.totalInterest, 231676.38);
-  assert.deepEqual(await data('loan-calculator', { principal: 1200, annualRatePercent: 0, months: 12 }),
-    { monthlyPayment: 100, totalPaid: 1200, totalInterest: 0, principal: 1200, months: 12 });
+  // The total is what a cent-by-cent schedule pays: 359 payments of 1,199.10 and a last one of 1,200.14.
+  assert.equal(loan.finalPayment, 1200.14);
+  assert.equal(loan.totalPaid, 431677.04);
+  assert.equal(loan.totalInterest, 231677.04);
+  const { basis, ...zero } = await data('loan-calculator', { principal: 1200, annualRatePercent: 0, months: 12 });
+  assert.match(String(basis), /rounded to the cent/);
+  assert.deepEqual(zero, { monthlyPayment: 100, totalPaid: 1200, totalInterest: 0, principal: 1200, months: 12 });
   await assert.rejects(call('loan-calculator', { principal: 1000, annualRatePercent: 5, months: 0 }), ToolError);
   await assert.rejects(call('loan-calculator', { principal: 1000, annualRatePercent: 5, months: 1.5 }), ToolError);
   await assert.rejects(call('loan-calculator', { principal: -5, annualRatePercent: 5, months: 12 }), ToolError);

@@ -185,21 +185,29 @@ export const leanBodyMass: Engine = {
     const cm = units === 'imperial' ? height * 2.54 : height;
     need(kg >= 25 && kg <= 300, 'The weight must be between 25 and 300 kg');
     need(cm >= 120 && cm <= 230, 'The height must be between 120 and 230 cm');
+    const bmi = kg / (cm / 100) ** 2;
+    // The weight and height ranges allow builds no living adult has; below a BMI of 10 the
+    // equations have nothing to describe.
+    need(bmi >= 10, `${roundTo(kg, 1)} kg at ${roundTo(cm, 1)} cm is a BMI of ${roundTo(bmi, 1)}, below any adult's (about 10 at the lowest); check the weight, height and units`);
     const male = sex === 'male';
     const boer = male ? 0.407 * kg + 0.267 * cm - 19.2 : 0.252 * kg + 0.473 * cm - 48.3;
-    const james = male ? 1.1 * kg - 128 * (kg / cm) ** 2 : 1.07 * kg - 148 * (kg / cm) ** 2;
+    // James's formula peaks at a BMI of about 43 (men) or 36 (women) and then falls, to below zero at
+    // a BMI of about 86 (men) or 72 (women); it is left out above a BMI of 35.
+    const james = bmi <= 35 ? (male ? 1.1 * kg - 128 * (kg / cm) ** 2 : 1.07 * kg - 148 * (kg / cm) ** 2) : undefined;
     const hume = male ? 0.3281 * kg + 0.33929 * cm - 29.5336 : 0.29569 * kg + 0.41813 * cm - 43.2933;
-    const show = (lbm: number) => (units === 'imperial' ? roundTo(lbm / LB, 1) : roundTo(lbm, 1));
-    const fat = (lbm: number) => roundTo((1 - lbm / kg) * 100, 1);
-    let measured: Record<string, number> = {};
+    const show = (lbm: number | undefined) => (lbm === undefined ? undefined : units === 'imperial' ? roundTo(lbm / LB, 1) : roundTo(lbm, 1));
+    const fat = (lbm: number | undefined) => (lbm === undefined ? undefined : roundTo((1 - lbm / kg) * 100, 1));
+    let measured: Record<string, number | undefined> = {};
     if (bodyFatPercent !== undefined) {
       need(bodyFatPercent > 0 && bodyFatPercent < 70, '"bodyFatPercent" must be above 0 and below 70');
       measured = { fromBodyFat: show(kg * (1 - bodyFatPercent / 100)) };
     }
+    const implied = Object.fromEntries(Object.entries({ boer: fat(boer), james: fat(james), hume: fat(hume) }).filter(([, v]) => v !== undefined));
     return out({
       boer: show(boer), james: show(james), hume: show(hume), ...measured, unit: units === 'imperial' ? 'lb' : 'kg',
-      impliedBodyFatPercent: { boer: fat(boer), james: fat(james), hume: fat(hume) },
-      note: `Estimates from height and weight by Boer (1984), James (1976) and Hume (1966). They assume an average build, so they miss muscular or very lean people. ${NOT_ADVICE}`,
+      impliedBodyFatPercent: implied,
+      bmi: roundTo(bmi, 1),
+      note: `Estimates from height and weight by Boer (1984), James (1976) and Hume (1966). They assume an average build, so they miss muscular or very lean people${james === undefined ? `; James's formula is left out above a BMI of 35 (this is ${roundTo(bmi, 1)}), where it turns over and gives far too little lean mass` : ''}${bmi > 60 ? '. At a BMI over 60 all three are well outside the people they were fitted to, so treat them as rough' : ''}. ${NOT_ADVICE}`,
     });
   },
 };
@@ -219,18 +227,26 @@ export const waistRatios: Engine = {
     positive('waist', waist);
     const male = sex === 'male';
     const waistCm = cmOf(waist, unit);
+    // Generous adult ranges: anything outside is a typo or the wrong unit, not a body to rate.
+    const inRange = (name: string, value: number, low: number, high: number) => need(value >= low && value <= high,
+      `"${name}" of ${roundTo(value, 1)} cm is outside the range of adult measurements (${low} to ${high} cm, or ${roundTo(low / 2.54, 0)} to ${roundTo(high / 2.54, 0)} in); check the value and the unit`);
+    inRange('waist', waistCm, 40, 250);
+    if (hip !== undefined && hip > 0) inRange('hip', cmOf(hip, unit), 50, 250);
+    if (height !== undefined && height > 0) inRange('height', cmOf(height, unit), 100, 250);
     const result: Record<string, unknown> = {};
     const waistLimits = male ? [94, 102] : [80, 88];
     result.waistRisk = waistCm >= waistLimits[1]! ? 'substantially increased' : waistCm >= waistLimits[0]! ? 'increased' : 'not increased';
     if (hip !== undefined) {
       positive('hip', hip);
       const whr = waist / hip;
+      need(whr >= 0.5 && whr <= 2, `A waist of ${waist} ${unit} with hips of ${hip} ${unit} is a waist-to-hip ratio of ${roundTo(whr, 2)}; adults range from about 0.6 to 1.3 (0.5 to 2 is allowed), so check the two measurements`);
       result.waistToHip = roundTo(whr, 2);
       result.waistToHipRisk = whr >= (male ? 0.9 : 0.85) ? 'substantially increased' : 'not increased';
     }
     if (height !== undefined) {
       positive('height', height);
       const whtr = waist / height;
+      need(whtr >= 0.25 && whtr <= 1.5, `A waist of ${waist} ${unit} at a height of ${height} ${unit} is a waist-to-height ratio of ${roundTo(whtr, 2)}; adults range from about 0.35 to 1.2 (0.25 to 1.5 is allowed), so check the two measurements`);
       result.waistToHeight = roundTo(whtr, 2);
       result.waistToHeightBand = whtr < 0.4 ? 'under 0.4: ask whether you are underweight' : whtr < 0.5 ? '0.4 to 0.49: healthy' : whtr < 0.6 ? '0.5 to 0.59: increased health risk' : '0.6 or more: high health risk';
     }

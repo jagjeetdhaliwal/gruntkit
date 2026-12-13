@@ -23,6 +23,13 @@ export const dueDate: Engine = {
           : from === 'ivf-day-5' ? given - 19 : given - 280;
     const day = (offset: number) => formatDate(fromDayNumber(lmp + offset));
     const now = dayNumber(readDay(String(asOf), 'asOf', 'UTC'));
+    // A last period, conception or transfer after the day asked about has not happened yet, so there
+    // is no pregnancy to date; nor is there one when a due date is more than 40 weeks away.
+    const event = from === 'due-date' ? lmp : given;
+    const what = from === 'last-period' ? 'last period' : from === 'conception' ? 'conception date' : from === 'due-date' ? 'due date' : 'transfer date';
+    need(event <= now, from === 'due-date'
+      ? `A due date of ${formatDate(fromDayNumber(given))} is more than 40 weeks after ${formatDate(fromDayNumber(now))}, so the pregnancy has not begun; check the date, or set "asOf" to a later day to plan ahead`
+      : `The ${what} ${formatDate(fromDayNumber(given))} is after ${formatDate(fromDayNumber(now))}; it must be a day that has passed (set "asOf" to a later day to plan ahead)`);
     const age = now - lmp;
     const weeks = Math.floor(age / 7);
     const trimester = age < 98 ? 'first' : age < 196 ? 'second' : 'third';

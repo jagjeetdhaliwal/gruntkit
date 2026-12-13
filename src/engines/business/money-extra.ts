@@ -2,7 +2,7 @@
 import type { Engine } from '../../registry.ts';
 import { need, num as numParam, optNum, out } from '../calc/util.ts';
 import {
-  ONE, bisect, cents, div, fromCents, fx, levelPayment, money, mul, num, pct, repay, round, table, toCents, type Cents,
+  ONE, cents, div, fromCents, fx, levelPayment, money, mul, num, pct, perPeriod, rateFromPayments, repay, round, table, toCents, type Cents,
 } from '../money/fixed.ts';
 import { ESTIMATE, bandTax, bandsOf, lines, type Band } from './shared.ts';
 
@@ -74,12 +74,13 @@ export const stampDuty: Engine = {
 // ----- compare two loans -----
 
 function loanFigures(amount: Cents, ratePercent: number, months: number, fees: Cents) {
-  const rate = pct(ratePercent) / 12n;
+  const rate = perPeriod(pct(ratePercent), 12);
   const payment = toCents(levelPayment(fromCents(amount), rate, months));
   const run = repay({ balance: amount, rate, payment: () => payment, term: months });
   const received = Number(amount - fees) / 100;
   const flows = run.rows.map((row) => Number(row.payment) / 100);
-  const monthly = bisect((r) => flows.reduce((sum, p, k) => sum + p / Math.pow(1 + r, k + 1), 0) - received, 0, 1) ?? 0;
+  const monthly = rateFromPayments(flows, received);
+  need(monthly !== undefined, 'No monthly rate makes these payments worth the amount received; check the fees and the amount');
   return {
     monthlyPayment: num(payment), totalInterest: num(run.totalInterest), fees: num(fees), totalCost: num(run.totalInterest + fees),
     totalPaid: num(run.totalPaid + fees), aprPercent: Number((monthly * 1200).toFixed(3)), cost: run.totalInterest + fees,
@@ -203,14 +204,17 @@ export const cryptoProfit: Engine = {
       fee = toCents(mul(fromCents(gross), buyFee));
       cost = gross + fee;
     }
+    need(coins > 0n, 'The number of coins rounds to 0 at 30 decimal places; give a larger quantity or investment');
     const grossSale = toCents(mul(coins, fx(sellPrice)));
     const saleFee = toCents(mul(fromCents(grossSale), sellFee));
     const proceeds = grossSale - saleFee;
     const profit = proceeds - cost;
+    // The sale price at which the proceeds after the sell fee repay the cost (0 when the cost rounds to 0).
     const breakEven = div(fromCents(cost), mul(coins, ONE - sellFee));
     return out({
       coins: round(coins, 8), totalCost: num(cost), buyFee: num(fee), saleValue: num(grossSale), sellFee: num(saleFee), proceeds: num(proceeds),
-      profit: num(profit), roiPercent: round(div(fromCents(profit) * 100n, fromCents(cost)), 2), breakEvenPrice: round(breakEven, 2),
+      profit: num(profit), roiPercent: cost === 0n ? undefined : round(div(fromCents(profit) * 100n, fromCents(cost)), 2), breakEvenPrice: round(breakEven, 2),
+      note: cost === 0n ? 'The cost rounds to 0.00, so there is no return on investment to give.' : undefined,
     });
   },
 };

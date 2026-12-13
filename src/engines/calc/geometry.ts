@@ -242,7 +242,7 @@ export const pythagorean: Engine = {
     if (!c) {
       const total = qAdd(sq(a!), sq(b!));
       sides = { a: t(a!), b: t(b!), c: root(total) };
-      steps.push('c² = a² + b²', `c² = ${qText(a!)}² + ${qText(b!)}² = ${qText(sq(a!))} + ${qText(sq(b!))} = ${qText(total)}`, `c = √${br(total)}${exactText(sides.c) === `√${qText(total)}` ? '' : ` = ${exactText(sides.c)}`}`);
+      steps.push('c² = a² + b²', `c² = ${br(a!)}² + ${br(b!)}² = ${qText(sq(a!))} + ${qText(sq(b!))} = ${qText(total)}`, `c = √${br(total)}${exactText(sides.c) === `√${qText(total)}` ? '' : ` = ${exactText(sides.c)}`}`);
     } else {
       const leg = a ?? b!;
       const known = a ? 'a' : 'b';
@@ -251,7 +251,7 @@ export const pythagorean: Engine = {
       const rest = qSub(sq(c), sq(leg));
       const found = root(rest);
       sides = known === 'a' ? { a: t(leg), b: found, c: t(c) } : { a: found, b: t(leg), c: t(c) };
-      steps.push(`${unknown}² = c² - ${known}²`, `${unknown}² = ${qText(c)}² - ${qText(leg)}² = ${qText(sq(c))} - ${qText(sq(leg))} = ${qText(rest)}`, `${unknown} = √${br(rest)}${exactText(found) === `√${qText(rest)}` ? '' : ` = ${exactText(found)}`}`);
+      steps.push(`${unknown}² = c² - ${known}²`, `${unknown}² = ${br(c)}² - ${br(leg)}² = ${qText(sq(c))} - ${qText(sq(leg))} = ${qText(rest)}`, `${unknown} = √${br(rest)}${exactText(found) === `√${qText(rest)}` ? '' : ` = ${exactText(found)}`}`);
     }
     const area = scale(times(sides.a, sides.b), q(1n, 2n));
     const perimeter = plus(sides.a, sides.b, sides.c);
@@ -361,9 +361,18 @@ export const triangle: Engine = {
     };
     const sssAngles = (S: number[]) => {
       const [a, b, c] = S as [number, number, number];
-      const acosDeg = (x: number) => Math.acos(Math.max(-1, Math.min(1, x))) / RAD;
-      const A = acosDeg((b * b + c * c - a * a) / (2 * b * c));
-      const B = acosDeg((a * a + c * c - b * b) / (2 * a * c));
+      // The half-angle form, tan(A/2) = √((s-b)(s-c) / (s(s-a))), with each difference taken so
+      // that nearly equal sides cancel exactly: acos of the law of cosines loses every digit of a
+      // needle-thin angle (sides 1e-10, 1, 1).
+      const excess = (p: number, q: number, r: number) => {
+        const [big, small] = p >= q ? [p, q] : [q, p];
+        return Math.max(0, (big - r) + small);
+      };
+      const whole = a + b + c;
+      const [xa, xb, xc] = [excess(b, c, a), excess(a, c, b), excess(a, b, c)];
+      const half = (x: number, y: number, z: number) => (2 * Math.atan(Math.sqrt((y * z) / (whole * x)))) / RAD;
+      const A = half(xa, xb, xc);
+      const B = half(xb, xa, xc);
       steps.push(`Law of cosines: A = acos((b² + c² - a²) / 2bc) = ${clean(A)}°`, `B = acos((a² + c² - b²) / 2ac) = ${clean(B)}°`, `C = 180° - A - B = ${clean(180 - A - B)}°`);
       return [A, B, 180 - A - B];
     };
@@ -382,7 +391,10 @@ export const triangle: Engine = {
     } else if (angleCount === 0) {
       method = 'SSS';
       const [a, b, c] = sides as [number, number, number];
-      need(a + b > c && a + c > b && b + c > a, 'Each side must be shorter than the other two together (the triangle inequality), so these sides make no triangle');
+      // Checked in exact decimals, so 0.1 + 0.2 = 0.3 is the flat case it is.
+      const [qa, qb, qc] = [qFromNumber(a), qFromNumber(b), qFromNumber(c)];
+      const longer = (x: Q, y: Q, z: Q) => qSub(qAdd(x, y), z).n > 0n;
+      need(longer(qa, qb, qc) && longer(qa, qc, qb) && longer(qb, qc, qa), 'Each side must be shorter than the other two together (the triangle inequality), so these sides make no triangle');
       const [A, B, C] = sssAngles(sides as number[]) as [number, number, number];
       solutions.push({ a, b, c, A, B, C });
     } else {
@@ -401,7 +413,10 @@ export const triangle: Engine = {
         method = 'SSA';
         // The other known side j: sin J = side_j · sin K / side_k; there may be two answers.
         const j = [0, 1, 2].find((x) => x !== k && sides[x] !== undefined)!;
-        const ratio = (sides[j]! * sine(angle)) / sides[k]!;
+        let ratio = (sides[j]! * sine(angle)) / sides[k]!;
+        // A sine within rounding of 1 is the one right triangle (4, 8 and 30°: sin B = 8 × 0.5 / 4),
+        // not two triangles a hair either side of 90°.
+        if (Math.abs(ratio - 1) < 1e-12) ratio = 1;
         steps.push(`Law of sines: sin ${angleKeys[j]} = ${sideKeys[j]} × sin ${angleKeys[k]} / ${sideKeys[k]} = ${clean(ratio)}`);
         need(ratio <= 1 + 1e-12, `sin ${angleKeys[j]} would be ${clean(ratio)}, more than 1, so no triangle has these measurements`);
         const first = Math.asin(Math.min(1, ratio)) / RAD;
@@ -457,7 +472,9 @@ function radiusOf(args: Record<string, unknown>, shape: string, steps: string[])
   const r = length(args, 'radius');
   const d = length(args, 'diameter');
   const c = length(args, 'circumference');
-  need([r, d, c].filter(Boolean).length === 1, `A ${shape} needs one of "radius", "diameter" or "circumference"`);
+  const given = [r, d, c].filter(Boolean).length;
+  need(given <= 1, `Give only one of "radius", "diameter" or "circumference" for a ${shape}, not ${given === 3 ? 'all three' : 'two'}`);
+  need(given === 1, `A ${shape} needs one of "radius", "diameter" or "circumference"`);
   if (r) return t(r);
   if (d) { steps.push(`r = d / 2 = ${qText(d)} / 2 = ${qText(qDiv(d, q(2n)))}`); return t(qDiv(d, q(2n))); }
   const radius = t(qDiv(c!, q(2n)), 1n, -1);
@@ -471,6 +488,15 @@ const num = (x: Q): Exact => t(x);
 function withUnits(text: string, units: string, power: number): string {
   return units ? `${text} ${units}${power === 1 ? '' : power === 2 ? '²' : '³'}` : text;
 }
+
+/** n / (4 tan(π / n)) as a sum of coefficient × √root terms, for the polygons where it is one. */
+const POLYGON_SURDS: Record<number, [Q, bigint][]> = {
+  3: [[q(1n, 4n), 3n]], // √3 / 4
+  4: [[ONE, 1n]],
+  6: [[q(3n, 2n), 3n]], // 3√3 / 2
+  8: [[q(2n), 1n], [q(2n), 2n]], // 2 + 2√2
+  12: [[q(6n), 1n], [q(3n), 3n]], // 6 + 3√3
+};
 
 export const area: Engine = {
   id: 'calc-area',
@@ -587,9 +613,13 @@ export const area: Engine = {
         need(n !== undefined && Number.isInteger(n) && n >= 3 && n <= 1000, 'A regular polygon needs "sides", a whole number from 3 to 1000');
         formula = 'A = n s² / (4 tan(π / n))';
         const sv = qNumber(s);
-        areaValue = clean((n * sv * sv) / (4 * Math.tan(Math.PI / n)));
+        // Where n / (4 tan(π / n)) is a sum of plain surds, the area is given exactly in them.
+        const surds = POLYGON_SURDS[n];
+        areaValue = surds
+          ? plus(...surds.map(([c, r]) => t(qMul(c, qMul(s, s)), r)))
+          : clean((n * sv * sv) / (4 * Math.tan(Math.PI / n)));
         perimeter = num(qMul(s, q(BigInt(n))));
-        steps.push(`A = ${n} × ${qText(s)}² / (4 tan(180° / ${n})) = ${areaValue}`, `P = n × s = ${exactText(perimeter)}`);
+        steps.push(`A = ${n} × ${qText(s)}² / (4 tan(180° / ${n})) = ${typeof areaValue === 'number' ? areaValue : exactText(areaValue)}`, `P = n × s = ${exactText(perimeter)}`);
         Object.assign(extra, { apothem: clean(sv / (2 * Math.tan(Math.PI / n))), circumradius: clean(sv / (2 * Math.sin(Math.PI / n))), interiorAngle: clean(180 - 360 / n) });
         break;
       }
@@ -659,7 +689,8 @@ export const solid: Engine = {
     const radius = (): Exact => {
       const r = length(args, 'radius');
       const d = length(args, 'diameter');
-      need([r, d].filter(Boolean).length === 1, `A ${shape} needs "radius" or "diameter"`);
+      need(!(r && d), `Give "radius" or "diameter" for a ${shape}, not both`);
+      need(r || d, `A ${shape} needs "radius" or "diameter"`);
       if (d) steps.push(`r = d / 2 = ${qText(qDiv(d, q(2n)))}`);
       return t(r ?? qDiv(d!, q(2n)));
     };

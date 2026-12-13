@@ -439,6 +439,17 @@ export function scientific(value: Q, figures: number): string {
   return `${mantissa} × 10^${exponent}`;
 }
 
+/**
+ * The place of the last significant figure when `value` is rounded to `figures` figures: one place
+ * further left when the rounding carries into a new digit (9.996 to 3 figures is 10.0, not 10.00).
+ */
+function lastPlace(value: Q, figures: number): number {
+  const magnitude = qMagnitude(value);
+  const last = magnitude - figures + 1;
+  const rounded = qRound(value, -last);
+  return rounded.n !== 0n && qMagnitude(rounded) > magnitude ? last + 1 : last;
+}
+
 function mantissaOf(value: Q, figures: number): { mantissa: string; exponent: number } {
   let rounded = qRound(value, figures - 1 - qMagnitude(value));
   let exponent = qMagnitude(rounded);
@@ -477,7 +488,7 @@ function sigExpression(source: string, steps: string[]): Node {
       if (divide) need(right.value.n !== 0n, 'Division by zero');
       const value = divide ? qDiv(left.value, right.value) : qMul(left.value, right.value);
       const figures = Math.min(figuresOf(left.value, left.last), figuresOf(right.value, right.last));
-      const last = value.n === 0n ? 0 : qMagnitude(value) - figures + 1;
+      const last = value.n === 0n ? 0 : lastPlace(value, figures);
       steps.push(`${left.text} ${divide ? '÷' : '×'} ${right.text} = ${qShow(value)}: ${divide ? 'dividing' : 'multiplying'} keeps the fewest significant figures (${figures}): ${sigForm(value, last)}`);
       left = { value, last, text: qShow(value) };
     }
@@ -537,8 +548,7 @@ export const significantFigures: Engine = {
     let rounded: string | undefined;
     if (round > 0) {
       need(m.value.n !== 0n, 'Zero cannot be rounded to significant figures');
-      const last = qMagnitude(m.value) - round + 1;
-      rounded = sigForm(m.value, last);
+      rounded = sigForm(m.value, lastPlace(m.value, round));
       lines.push(`rounded to ${round} significant figure${round === 1 ? '' : 's'}: ${rounded}`);
     }
     if (m.ambiguous) lines.push(`range: ${m.figures} to ${m.figures + (m.digits.length - m.digits.replace(/0+$/, '').length)} significant figures, depending on whether the trailing zeros were measured`);
@@ -623,6 +633,8 @@ export const percentError: Engine = {
 
 const MAX_TERMS = 1_000_000;
 const MAX_EXACT_TERMS = 20_000;
+/** Whole-number terms past MAX_EXACT_TERMS are added exactly while each stays under 2^4096. */
+const HUGE_TERM = 1n << 4096n;
 
 /** The single-letter variable an expression uses, from the usual index names. */
 function indexVariable(expression: string, given: string): string {
@@ -652,16 +664,28 @@ export const summation: Engine = {
     const source = String(expression).trim();
     let exact: Q | undefined;
     const termsShown: string[] = [];
-    if (count <= MAX_EXACT_TERMS) {
+    {
+      // Exact fractions for up to MAX_EXACT_TERMS terms; a longer sum is exact when every term is a
+      // whole number (those add quickly however many there are: Σ n^3 to 1,000,000).
       try {
         const f = parseWith(source, RATIONAL, { variables: [name], implicit: true });
         let sum = ZERO;
-        for (let k = from; k <= to; k++) {
+        let whole = 0n;
+        let k = from;
+        for (; k <= to && count <= MAX_EXACT_TERMS; k++) {
           const term = f({ [name]: q(BigInt(k)) });
           if (termsShown.length < 6 || k === to) termsShown.push(qText(term));
           sum = qAdd(sum, term);
           if (sum.d.toString().length > 3000) throw new Inexact('denominators too large');
         }
+        for (; k <= to; k++) {
+          const term = f({ [name]: q(BigInt(k)) });
+          if (term.d !== 1n) throw new Inexact('a term is a fraction');
+          if (term.n > HUGE_TERM || term.n < -HUGE_TERM) throw new Inexact('a term is too large');
+          if (termsShown.length < 6 || k === to) termsShown.push(qText(term));
+          whole += term.n;
+        }
+        if (whole !== 0n) sum = qAdd(sum, q(whole));
         exact = sum;
       } catch (error) {
         if (!(error instanceof Inexact)) throw error;
@@ -693,7 +717,7 @@ export const summation: Engine = {
       `terms: ${count}`,
       `expanded: ${expansion.replace(/\+ -/g, '- ')}`,
     ];
-    if (!exact) lines.push('computed in floating point (the terms are not all exact fractions)');
+    if (!exact) lines.push(`computed in floating point (${count > MAX_EXACT_TERMS ? `over ${MAX_EXACT_TERMS.toLocaleString('en')} terms that are not all whole numbers` : 'the terms are not all exact fractions'})`);
     return {
       text: lines.join('\n'),
       data: { sum: exact ? qText(exact) : value, decimal: value, terms: count, exact: !!exact, variable: name },

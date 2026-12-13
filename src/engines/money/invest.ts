@@ -4,8 +4,8 @@ import type { Engine } from '../../registry.ts';
 import { dayNumber, parseDate } from '../convert/time-core.ts';
 import { clean, need, num as numParam, optNum, out, parseNumbers } from '../calc/util.ts';
 import {
-  ONE, bisect, ceilCents, cents, centsTimes, div, floorDiv, fromCents, fromFloat, fx, fxInt, money, mul, num, pct, pow, powReal,
-  round, roots, share, span, table, toCents, toNumber, toPercent, type Cents, type Fx,
+  ONE, bisect, ceilCents, cents, centsTimes, div, floorDiv, fromCents, fromFloat, fx, fxInt, money, mul, num, pct, perPeriod, pow, powReal,
+  rateFx, round, roots, share, span, table, times, toCents, toNumber, toPercent, type Cents, type Fx,
 } from './fixed.ts';
 
 const FREQUENCY: Record<string, number> = { annually: 1, semiannually: 2, quarterly: 4, monthly: 12, weekly: 52, daily: 365 };
@@ -44,7 +44,7 @@ export const cdCalculator: Engine = {
       formula = `maturity = deposit × (1 + APY)^years, with years = ${termDays !== undefined ? `${termDays} / 365` : `${termMonths} / 12`}`;
     } else {
       const n = FREQUENCY[compounding]!;
-      const periodic = rate / BigInt(n);
+      const periodic = rateFx(perPeriod(rate, n));
       const periods = termDays !== undefined && n === 365 ? termDays : Number((years * n).toPrecision(12));
       factor = powReal(ONE + periodic, periods);
       apy = pow(ONE + periodic, n) - ONE;
@@ -82,7 +82,7 @@ export const investmentCalculator: Engine = {
     percentIn('contributionIncreasePercent', contributionIncreasePercent, -100, 100);
     need(Number.isInteger(years) && years >= 1 && years <= 100, '"years" must be a whole number from 1 to 100');
     need(initial > 0n || each > 0n, 'Give an initial amount, a contribution, or both');
-    const rate = pct(annualReturnPercent) / 12n;
+    const rate = perPeriod(pct(annualReturnPercent), 12);
     const raise = ONE + pct(contributionIncreasePercent);
     const base = each;
     let balance: Fx = fromCents(initial);
@@ -96,7 +96,7 @@ export const investmentCalculator: Engine = {
       for (let month = 1; month <= 12; month++) {
         const due = contributionFrequency === 'monthly' || (contributionTiming === 'start' ? month === 1 : month === 12);
         if (due && contributionTiming === 'start') { balance += fromCents(each); added += each; }
-        balance += mul(balance, rate);
+        balance += times(balance, rate);
         if (due && contributionTiming === 'end') { balance += fromCents(each); added += each; }
       }
       contributed += added;
@@ -275,7 +275,7 @@ export const annuityCalculator: Engine = {
   run({ solveFor, balance, payment, years, annualRatePercent, frequency, timing }) {
     percentIn('annualRatePercent', annualRatePercent, -100, 100);
     const f = FREQUENCY[frequency]!;
-    const i = pct(annualRatePercent) / BigInt(f);
+    const i = rateFx(perPeriod(pct(annualRatePercent), f));
     const due = timing === 'start' ? ONE + i : ONE;
     // Value of one unit paid each period for n periods.
     const factor = (n: number): Fx => mul(due, i === 0n ? fxInt(n) : div(ONE - div(ONE, pow(ONE + i, n)), i));
@@ -349,7 +349,7 @@ export const bondYield: Engine = {
     const f = FREQUENCY[frequency]!;
     const n = Number((years * f).toPrecision(12));
     need(Number.isInteger(n) && n >= 1 && n <= 1200, '"years" must give a whole number of coupon periods (for example 10 or 7.5 with semiannual coupons)');
-    const coupon = mul(face, pct(couponRatePercent)) / BigInt(f);
+    const coupon = times(face, perPeriod(pct(couponRatePercent), f));
     const priceAt = (j: Fx): Fx => {
       const growth = pow(ONE + j, n);
       const annuity = j === 0n ? fxInt(n) : div(ONE - div(ONE, growth), j);
@@ -369,7 +369,7 @@ export const bondYield: Engine = {
       j = fromFloat(found);
     } else {
       percentIn('yieldPercent', yieldPercent!, -100, 1000);
-      j = pct(yieldPercent!) / BigInt(f);
+      j = rateFx(perPeriod(pct(yieldPercent!), f));
       value = priceAt(j);
     }
     // Macaulay duration: the present-value-weighted average time to each payment.
@@ -393,7 +393,8 @@ export const bondYield: Engine = {
       couponPayment: round(coupon, 2),
       annualCoupon: round(annualCoupon, 2),
       payments: n,
-      tradesAt: value > face ? 'premium' : value < face ? 'discount' : 'par',
+      // Compared at the cent the price is shown to, so a price that rounds to the face value is at par.
+      tradesAt: toCents(value) > toCents(face) ? 'premium' : toCents(value) < toCents(face) ? 'discount' : 'par',
       macaulayDurationYears: Number(macaulay.toFixed(4)),
       modifiedDuration: Number((macaulay / (1 + jf)).toFixed(4)),
       formula: 'price = C × (1 - (1 + y/f)^-n) / (y/f) + face / (1 + y/f)^n; yield to maturity is the nominal yearly y (bond-equivalent), solved numerically from a price',
@@ -678,7 +679,7 @@ export const optionsProfit: Engine = {
     const breakevens: number[] = [];
     for (let k = 0; k < points.length - 1; k++) {
       const [a, b] = [values[k]!, values[k + 1]!];
-      if (a === 0n && k > 0) breakevens.push(round(points[k]!, 4));
+      if (a === 0n) breakevens.push(round(points[k]!, 4));
       if ((a < 0n && b > 0n) || (a > 0n && b < 0n)) breakevens.push(round(points[k]! + div(mul(-a, points[k + 1]! - points[k]!), b - a), 4));
     }
     const last = values.at(-1)!;
@@ -729,7 +730,7 @@ export const retirement: Engine = {
     const saved = cents(currentSavings, 'currentSavings');
     const each = cents(monthlyContribution, 'monthlyContribution');
     // Work in today's money: the monthly real rate is (1 + r/12) / (1 + inflation/12) - 1.
-    const real = div(ONE + pct(annualReturnPercent) / 12n, ONE + pct(inflationPercent) / 12n) - ONE;
+    const real = div(ONE + rateFx(perPeriod(pct(annualReturnPercent), 12)), ONE + rateFx(perPeriod(pct(inflationPercent), 12))) - ONE;
     const target = toCents(div(fromCents(spending), pct(withdrawalRatePercent)));
     const months = (retirementAge - currentAge) * 12;
     let pot: Fx = fromCents(saved);
@@ -790,7 +791,7 @@ export const retirementAccount: Engine = {
     percentIn('annualReturnPercent', annualReturnPercent, -100, 100);
     const limit = contributionLimit === undefined ? undefined : cents(contributionLimit, 'contributionLimit');
     let salary = args.salary === undefined ? 0n : cents(args.salary, 'salary');
-    const rate = pct(annualReturnPercent) / 12n;
+    const rate = perPeriod(pct(annualReturnPercent), 12);
     let balance: Fx = fromCents(cents(args.currentBalance, 'currentBalance'));
     let yours: Cents = 0n;
     let theirs: Cents = 0n;
@@ -805,7 +806,7 @@ export const retirementAccount: Engine = {
       // Paid in twelve equal monthly parts (to the cent), each at the end of its month.
       const ownParts = share(own, Array(12).fill(ONE));
       const matchParts = share(match, Array(12).fill(ONE));
-      for (let m = 0; m < 12; m++) balance += mul(balance, rate) + fromCents(ownParts[m]! + matchParts[m]!);
+      for (let m = 0; m < 12; m++) balance += times(balance, rate) + fromCents(ownParts[m]! + matchParts[m]!);
       yours += own;
       theirs += match;
       byYear.push({ age: age + 1, salary: args.salary === undefined ? undefined : num(salary), yourContribution: num(own), employerContribution: num(match), balance: round(balance, 2) });

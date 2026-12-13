@@ -89,7 +89,8 @@ export const vo2Max: Engine = {
     let source: string;
     if (test === 'cooper') {
       need(distance !== undefined, 'The Cooper test needs "distance" (metres in 12 minutes)');
-      need(distance >= 600 && distance <= 5000, '"distance" must be from 600 to 5000 metres');
+      // 4,800 m in 12 minutes is just past the pace of the men's 5,000 m world record (12:35).
+      need(distance >= 600 && distance <= 4800, '"distance" must be from 600 to 4800 metres: 4800 m in 12 minutes is already faster than the 5000 m world-record pace');
       vo2 = (distance - 504.9) / 44.73;
       source = 'Cooper (1968): (metres − 504.9) / 44.73';
     } else if (test === 'rockport') {
@@ -100,6 +101,7 @@ export const vo2Max: Engine = {
       need(age >= 18 && age <= 90, '"age" must be from 18 to 90');
       positive('weight', weight);
       const lb = weightUnit === 'kg' ? weight / LB : weight;
+      need(lb * LB >= 30 && lb * LB <= 300, '"weight" must be from 30 to 300 kg (66 to 660 lb)');
       vo2 = 132.853 - 0.0769 * lb - 0.3877 * age + 6.315 * (sex === 'male' ? 1 : 0) - 3.2649 * minutes - 0.1565 * heartRate;
       source = 'Kline et al. (1987) Rockport walking test';
     } else {
@@ -109,6 +111,7 @@ export const vo2Max: Engine = {
       source = 'Uth et al. (2004): 15.3 × maximum / resting heart rate';
     }
     need(vo2 > 5, 'The inputs give an implausibly low VO2 max; check them');
+    need(vo2 <= 100, `The inputs give a VO2 max of ${roundTo(vo2, 1)} mL/kg/min, above the highest ever measured (about 97, in elite endurance athletes); check them`);
     return out({
       vo2Max: roundTo(vo2, 1), unit: 'mL/kg/min', formula: source,
       note: 'A field estimate, usually within about 10% of a laboratory test. Not medical advice.',
@@ -232,6 +235,8 @@ export const caloriesBurned: Engine = {
   run({ activity, minutes, weight, unit, met }) {
     positive('minutes', minutes); positive('weight', weight);
     const kg = unit === 'kg' ? weight : weight * LB;
+    need(kg >= 20 && kg <= 300, `The weight must be from 20 to 300 kg (44 to 660 lb); ${roundTo(weight, 1)} ${unit} is outside the range of people the MET values describe`);
+    need(minutes <= 1440, '"minutes" must be at most 1440 (one day)');
     const [listed, label] = ACTIVITIES[activity]!;
     const m = met ?? listed;
     need(m >= 1 && m <= 25, '"met" must be from 1 to 25');

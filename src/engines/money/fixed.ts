@@ -135,8 +135,28 @@ export const floorCents = (a: Fx): Cents => floorDiv(a, PER_CENT);
 export const fromCents = (c: Cents): Fx => c * PER_CENT;
 /** Cents as a number of currency units: 119910 becomes 1199.1. */
 export const num = (c: Cents): number => Number(c) / 100 + 0;
-/** Cents times a rate, rounded to the cent. */
-export const centsTimes = (c: Cents, rate: Fx): Cents => roundDiv(c * rate, ONE);
+/**
+ * A rate per period kept exact as a fraction, such as an annual rate over 12 months: 7% / 12 is
+ * 0.0058333... with no end, so a fixed-point rate would be cut short and a half cent of interest
+ * would round down. Cents times a `Rate` divide once and round once.
+ */
+export interface Fraction { readonly n: Fx; readonly d: bigint }
+export type Rate = Fx | Fraction;
+
+/** `annual` spread over `periods` (12 for a monthly rate), exact. */
+export const perPeriod = (annual: Fx, periods: number | bigint): Rate => {
+  const d = BigInt(periods);
+  return annual % d === 0n ? annual / d : { n: annual, d };
+};
+
+/** A rate as a fixed-point value (rounded to 30 places), for powers and other formulas. */
+export const rateFx = (rate: Rate): Fx => (typeof rate === 'bigint' ? rate : roundDiv(rate.n, rate.d));
+
+/** Cents times a rate, rounded to the cent (once, from the exact product). */
+export const centsTimes = (c: Cents, rate: Rate): Cents => (typeof rate === 'bigint' ? roundDiv(c * rate, ONE) : roundDiv(c * rate.n, ONE * rate.d));
+
+/** A fixed-point value times a rate, rounded once to 30 places. */
+export const times = (a: Fx, rate: Rate): Fx => (typeof rate === 'bigint' ? mul(a, rate) : roundDiv(a * rate.n, ONE * rate.d));
 
 /**
  * Cents as a plain decimal, as a number would print but exact at any size: 4000n is "40", 119910n
@@ -175,17 +195,57 @@ export function share(total: Cents, weights: Fx[]): Cents[] {
 
 // ----- loans -----
 
-/** The level payment, unrounded, that repays `principal` over `periods` at periodic rate `i`. */
-export function levelPayment(principal: Fx, i: Fx, periods: number): Fx {
-  if (i === 0n) return principal / BigInt(periods);
-  const growth = pow(ONE + i, periods);
-  return div(mul(mul(principal, i), growth), growth - ONE);
+/** A rate as an exact fraction of whole numbers, num / den. */
+const ratio = (rate: Rate): { num: bigint; den: bigint } => (typeof rate === 'bigint' ? { num: rate, den: ONE } : { num: rate.n, den: ONE * rate.d });
+
+/**
+ * The level payment that repays `principal` over `periods` at periodic rate `rate`:
+ * P × i × (1 + i)^n / ((1 + i)^n - 1), worked out exactly in whole numbers and rounded once to
+ * 30 places, so a payment of exactly half a cent rounds the documented way.
+ */
+export function levelPayment(principal: Fx, rate: Rate, periods: number): Fx {
+  const { num, den } = levelFactor(rate, periods);
+  return roundDiv(principal * num, den);
 }
 
-/** Present value of `periods` level payments of `payment` at periodic rate `i`, paid at the end of each period. */
-export function annuityValue(payment: Fx, i: Fx, periods: number): Fx {
-  if (i === 0n) return payment * BigInt(periods);
-  return div(mul(payment, ONE - div(ONE, pow(ONE + i, periods))), i);
+/** The level payment per unit borrowed, i × (1 + i)^n / ((1 + i)^n - 1), as an exact fraction num / den. */
+export function levelFactor(rate: Rate, periods: number): { num: bigint; den: bigint } {
+  const { num: n, den: d } = ratio(rate);
+  if (n === 0n) return { num: 1n, den: BigInt(periods) };
+  // With i = n/d: (1 + i)^k = (d + n)^k / d^k.
+  const grown = (d + n) ** BigInt(periods);
+  const base = d ** BigInt(periods);
+  return { num: n * grown, den: d * (grown - base) };
+}
+
+/** A rate as an exact fraction of whole numbers, num / den. */
+export const rateRatio = (rate: Rate): { num: bigint; den: bigint } => ratio(rate);
+
+/** Present value of `periods` level payments of `payment` at periodic rate `rate`, paid at the end of each period (exact, rounded once). */
+export function annuityValue(payment: Fx, rate: Rate, periods: number): Fx {
+  const { num: n, den: d } = ratio(rate);
+  if (n === 0n) return payment * BigInt(periods);
+  const grown = (d + n) ** BigInt(periods);
+  const base = d ** BigInt(periods);
+  return roundDiv(payment * d * (grown - base), n * grown);
+}
+
+/**
+ * The periodic rate r at which `payments` (one per period, at each period's end) are worth exactly
+ * `received` now: the actuarial APR's monthly rate. The bracket starts at 0 to 100% a period and
+ * doubles its upper end until it holds the root; undefined when no rate up to 2^40 per period does.
+ */
+export function rateFromPayments(payments: number[], received: number): number | undefined {
+  const presentValue = (r: number) => payments.reduce((sum, p, k) => sum + p / Math.pow(1 + r, k + 1), 0) - received;
+  const atZero = presentValue(0);
+  if (atZero === 0) return 0;
+  if (atZero < 0) return bisect(presentValue, -0.999999, 0);
+  let hi = 1;
+  while (presentValue(hi) > 0) {
+    hi *= 2;
+    if (hi > 2 ** 40) return undefined;
+  }
+  return bisect(presentValue, 0, hi);
 }
 
 export interface Row { month: number; payment: Cents; interest: Cents; principal: Cents; balance: Cents }
@@ -204,7 +264,7 @@ export interface Run {
  * clears the balance. With `term`, the payment in month `term` clears it whatever its size.
  */
 export function repay(options: {
-  balance: Cents; rate: Fx; payment: (month: number, balance: Cents) => Cents; term?: number; maxMonths?: number;
+  balance: Cents; rate: Rate; payment: (month: number, balance: Cents) => Cents; term?: number; maxMonths?: number;
 }): Run {
   const { rate, term, maxMonths = 1200 } = options;
   let balance = options.balance;

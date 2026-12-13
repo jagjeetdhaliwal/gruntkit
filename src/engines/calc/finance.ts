@@ -1,6 +1,6 @@
 import type { Engine } from '../../registry.ts';
 import { clean, integer, money, need, nonNegative, num, optNum, out, positive } from './util.ts';
-import { div, exact, fx, mul, ONE, pct, round, type Fx } from '../money/fixed.ts';
+import { centsTimes, div, exact, fromCents, fx, levelPayment, mul, num as numCents, ONE, pct, perPeriod, powReal, rateFx, round, toCents, type Fx } from '../money/fixed.ts';
 
 /**
  * A number as typed, as an exact fixed-point decimal (so 0.1 is one tenth and 19999.99 has its
@@ -16,17 +16,30 @@ const cent = (a: Fx): number => round(a, 2);
 /** Round an exact amount to the cent, keeping it exact. */
 const toCent = (a: Fx): Fx => fx(round(a, 2));
 
-/** Level payment that repays `principal` over `periods` at periodic rate `i`. */
-function payment(principal: number, i: number, periods: number): number {
-  if (i === 0) return principal / periods;
-  const growth = Math.pow(1 + i, periods);
-  return (principal * i * growth) / (growth - 1);
-}
-
-function amortised(principal: number, annualRatePercent: number, months: number) {
-  const monthly = payment(principal, annualRatePercent / 1200, months);
-  const total = monthly * months;
-  return { monthlyPayment: money(monthly), totalPaid: money(total), totalInterest: money(total - principal) };
+/**
+ * The level monthly payment, worked out exactly and rounded to the cent, and the totals of paying
+ * it: each month's interest is the balance times rate / 12, rounded to the cent, and the last
+ * payment is whatever clears the balance. So the totals agree with the payment shown.
+ */
+function amortised(principal: Fx, annualRatePercent: number, months: number) {
+  need(months <= 1200, '"months" must be at most 1200 (100 years)');
+  const owed = toCents(principal);
+  need(owed > 0n, 'The loan amount must be at least 0.01');
+  const rate = perPeriod(pct(annualRatePercent), 12);
+  const monthly = toCents(levelPayment(fromCents(owed), rate, months));
+  let balance = owed;
+  let total = 0n;
+  let last = 0n;
+  for (let month = 1; month <= months; month++) {
+    balance += centsTimes(balance, rate);
+    last = month === months || balance < monthly ? balance : monthly;
+    balance -= last;
+    total += last;
+  }
+  return {
+    monthlyPayment: numCents(monthly), finalPayment: last === monthly ? undefined : numCents(last), totalPaid: numCents(total), totalInterest: numCents(total - owed),
+    basis: `totalPaid = the payment rounded to the cent each month, with the last one adjusted to clear the balance (${months - 1} × ${numCents(monthly)} + ${numCents(last)}); interest is charged monthly at rate / 12 and rounded to the cent`,
+  };
 }
 
 export const loan: Engine = {
@@ -41,7 +54,7 @@ export const loan: Engine = {
     nonNegative('annualRatePercent', annualRatePercent);
     integer('months', months);
     positive('months', months);
-    return out({ ...amortised(principal, annualRatePercent, months), principal, months });
+    return out({ ...amortised(exactIn(principal), annualRatePercent, months), principal, months });
   },
 };
 
@@ -60,10 +73,10 @@ export const mortgage: Engine = {
     nonNegative('annualRatePercent', annualRatePercent);
     const months = years * 12;
     need(Number.isInteger(months) && months > 0, '"years" must give a whole number of months greater than 0 (for example 15, 30 or 12.5)');
-    const principal = homePrice - downPayment;
+    const principal = exactIn(homePrice) - fx(downPayment);
     return out({
       ...amortised(principal, annualRatePercent, months),
-      loanAmount: money(principal), downPaymentPercent: clean((downPayment / homePrice) * 100), months,
+      loanAmount: exact(principal), downPaymentPercent: clean((downPayment / homePrice) * 100), months,
     });
   },
 };
@@ -87,13 +100,21 @@ export const compoundInterest: Engine = {
     const i = annualRatePercent / 100 / compoundsPerYear;
     const periods = clean(years * compoundsPerYear);
     need(contribution === 0 || Number.isInteger(periods), 'With a contribution, "years" times "compoundsPerYear" must be a whole number of periods');
-    const growth = Math.pow(1 + i, periods);
-    const fromContributions = i === 0 ? contribution * periods : (contribution * (growth - 1)) / i;
-    const finalAmount = principal * growth + fromContributions;
-    const totalContributions = contribution * periods;
+    // The floating-point result only checks the size; the amounts are exact decimals (the whole
+    // periods by repeated squaring at 30 places), so large amounts keep their cents.
+    const growthFloat = Math.pow(1 + i, periods);
+    exactIn(principal, principal * growthFloat, contribution * growthFloat * periods);
+    const rate = rateFx(perPeriod(pct(annualRatePercent), compoundsPerYear));
+    const growth = powReal(ONE + rate, periods);
+    const p = fx(principal);
+    const c = fx(contribution);
+    const fromContributions = rate === 0n ? c * BigInt(periods) : div(mul(c, growth - ONE), rate);
+    const finalAmount = mul(p, growth) + fromContributions;
+    const totalContributions = Number.isInteger(periods) ? c * BigInt(periods) : 0n;
+    const final = fx(round(finalAmount, 2));
     return out({
-      finalAmount: money(finalAmount), interestEarned: money(finalAmount - principal - totalContributions),
-      totalContributions: money(totalContributions), effectiveAnnualRatePercent: clean((Math.pow(1 + i, compoundsPerYear) - 1) * 100),
+      finalAmount: cent(final), interestEarned: cent(final - p - totalContributions),
+      totalContributions: cent(totalContributions), effectiveAnnualRatePercent: clean((Math.pow(1 + i, compoundsPerYear) - 1) * 100),
     });
   },
 };
@@ -203,7 +224,10 @@ export const vat: Engine = {
     const factor = ONE + pct(ratePercent);
     const net = amountIncludesTax ? div(a, factor) : a;
     const gross = amountIncludesTax ? a : mul(a, factor);
-    return out({ net: cent(net), tax: cent(gross - net), gross: cent(gross) });
+    // Net and gross are rounded to the cent; the tax is the difference, so the parts add up.
+    const netCents = toCent(net);
+    const grossCents = toCent(gross);
+    return out({ net: cent(netCents), tax: cent(grossCents - netCents), gross: cent(grossCents) });
   },
 };
 

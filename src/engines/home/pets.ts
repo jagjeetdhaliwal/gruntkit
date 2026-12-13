@@ -150,6 +150,7 @@ export const chocolateToxicity: Engine = {
   run({ dogWeight, weightUnit, chocolate, amount, amountUnit }) {
     positive('dogWeight', dogWeight); positive('amount', amount);
     const kg = weightUnit === 'kg' ? dogWeight : dogWeight * LB;
+    need(kg >= 0.2 && kg <= 150, `A dog weighs from about 0.2 kg (a newborn toy-breed puppy) to 150 kg (the heaviest mastiffs), or 0.4 to 330 lb; ${roundTo(dogWeight, 3)} ${weightUnit} is outside that, so check the weight and its unit`);
     const oz = amountUnit === 'oz' ? amount : amount / 28.349523125;
     const [perOz, label] = CHOCOLATE[chocolate]!;
     const mg = perOz * oz;

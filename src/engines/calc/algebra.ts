@@ -192,6 +192,48 @@ interface Root { exact?: string; value: number | string; real: boolean; multipli
 
 export interface PolySolution { roots: Root[]; steps: string[]; factored: string }
 
+/** p = d × quotient + remainder, for polynomials with coefficients from the constant up. */
+function polyDivide(p: Poly, d: Poly): { quotient: Poly; remainder: Poly } {
+  const rest = [...p];
+  const quotient: Q[] = new Array(Math.max(1, p.length - d.length + 1)).fill(ZERO);
+  for (let k = p.length - d.length; k >= 0; k--) {
+    const factor = qDiv(rest[k + d.length - 1]!, d.at(-1)!);
+    quotient[k] = factor;
+    d.forEach((c, i) => { rest[k + i] = qSub(rest[k + i]!, qMul(factor, c)); });
+  }
+  return { quotient, remainder: trim(rest.slice(0, d.length - 1)) };
+}
+
+/**
+ * A factor A x² + B x + C (whole numbers, A > 0, no common factor) of a whole-number polynomial,
+ * from a pair of its numerical roots: x² - (r1 + r2)x + r1 r2 scaled by a divisor A of the leading
+ * coefficient and rounded, then kept only when it divides p exactly.
+ */
+function quadraticFactor(p: Poly): Poly | undefined {
+  if (p.length > 11) return undefined;
+  const leads = divisors(p.at(-1)!.n);
+  if (!leads || leads.length > 64) return undefined;
+  const found = numericRoots(p.map(qNumber));
+  for (let i = 0; i < found.length; i++) {
+    for (let j = i + 1; j < found.length; j++) {
+      const [z, w] = [found[i]!, found[j]!];
+      const sum = { re: z.re + w.re, im: z.im + w.im };
+      const product = { re: z.re * w.re - z.im * w.im, im: z.re * w.im + z.im * w.re };
+      if (Math.abs(sum.im) > 1e-6 * Math.max(1, Math.abs(sum.re)) || Math.abs(product.im) > 1e-6 * Math.max(1, Math.abs(product.re))) continue;
+      for (const lead of leads) {
+        const a = Number(lead);
+        const [b, c] = [Math.round(-a * sum.re), Math.round(a * product.re)];
+        if (!Number.isSafeInteger(b) || !Number.isSafeInteger(c)) continue;
+        if (Math.abs(-a * sum.re - b) > 1e-6 * Math.max(1, Math.abs(b)) || Math.abs(a * product.re - c) > 1e-6 * Math.max(1, Math.abs(c))) continue;
+        const g = gcdBig(gcdBig(lead, BigInt(b < 0 ? -b : b)), BigInt(c < 0 ? -c : c)) || 1n;
+        const quad = [q(BigInt(c) / g), q(BigInt(b) / g), q(lead / g)];
+        if (polyDivide(p, quad).remainder.every(qIsZero)) return quad;
+      }
+    }
+  }
+  return undefined;
+}
+
 /** Solve p(x) = 0: rational roots by the rational root theorem, quadratics in surds, the rest numerically. */
 export function solvePolynomial(original: Poly, name: string): PolySolution {
   const steps: string[] = [];
@@ -245,10 +287,10 @@ export function solvePolynomial(original: Poly, name: string): PolySolution {
     p = [qDiv(p[1]!, q(r.d))];
     addRoot(r);
   }
-  if (p.length === 3) {
-    const [c, b, a] = p as [Q, Q, Q];
+  const solveQuadratic = (quad: Poly) => {
+    const [c, b, a] = quad as [Q, Q, Q];
     const disc = qSub(qMul(b, b), qMul(q(4n), qMul(a, c)));
-    steps.push(`Quadratic formula on ${polyText(p, name)}: discriminant b² - 4ac = ${qText(disc)}`);
+    steps.push(`Quadratic formula on ${polyText(quad, name)}: discriminant b² - 4ac = ${qText(disc)}`);
     const center = qDiv(qNeg(b), qMul(q(2n), a));
     const spread = surd(qDiv(qAbs(disc), qMul(q(4n), qMul(a, a))));
     const den = lcmBig(center.d, spread.coefficient.d);
@@ -268,8 +310,34 @@ export function solvePolynomial(original: Poly, name: string): PolySolution {
         ? { exact: make(sign), value: fmtComplex({ re: cv, im: sign === '-' ? -sv : sv }), real: false, multiplicity: 1 }
         : { exact: make(sign), value: clean(cv + (sign === '-' ? -sv : sv)), real: true, multiplicity: 1 });
     }
+  };
+  // With no fraction roots left, look for factors x² + bx + c with whole-number coefficients (found
+  // from pairs of numerical roots, then checked by exact division), so x^4 - 5x^2 + 6 splits into
+  // (x^2 - 2)(x^2 - 3) and its roots come out in surds.
+  const quadratics: Poly[] = [];
+  while (p.length > 3) {
+    const quad = quadraticFactor(p);
+    if (!quad) break;
+    const { quotient } = polyDivide(p, quad);
+    steps.push(`${polyText(p, name)} = (${polyText(quad, name)})(${polyText(quotient, name)})`);
+    quadratics.push(quad);
+    p = quotient;
+  }
+  if (quadratics.length && p.length === 3) {
+    const content = p.reduce((acc, c) => gcdBig(acc, c.n), 0n) * (p.at(-1)!.n < 0n ? -1n : 1n);
+    const last = p.map((c) => qDiv(c, q(content)));
+    quadratics.push(last);
+    p = [q(content)];
+  }
+  quadratics.sort((x, y) => (polyText(x, name) < polyText(y, name) ? -1 : 1));
+  for (const quad of quadratics) {
+    solveQuadratic(quad);
+    factors.push(`(${polyText(quad, name)})`);
+  }
+  if (p.length === 3) {
+    solveQuadratic(p);
   } else if (p.length > 3) {
-    steps.push(`${polyText(p, name)} has no fraction roots, so its roots are found numerically`);
+    steps.push(`${polyText(p, name)} has no fraction roots${quadratics.length ? ' or further quadratic factors' : ''}, so its roots are found numerically`);
     const found = numericRoots(p.map(qNumber));
     const scaleOf = Math.max(1, ...found.map((z) => Math.hypot(z.re, z.im)));
     for (const z of found.sort((x, y) => Number(Math.abs(x.im) >= 1e-9 * scaleOf) - Number(Math.abs(y.im) >= 1e-9 * scaleOf) || x.re - y.re || x.im - y.im)) {
@@ -784,7 +852,12 @@ export const vectorCalculator: Engine = {
       }
       if (!qIsZero(na.sq) && !qIsZero(nb.sq)) {
         const cos = qNumber(d) / (na.n.value * nb.n.value);
-        const angle = clean((Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI);
+        // θ = atan(|a × b| / (a · b)), with |a × b|² = |a|²|b|² - (a · b)² worked out exactly: 0° for
+        // parallel vectors and 90° for orthogonal ones exactly, and small angles keep their digits
+        // (acos of a rounded cosine near 1 does not).
+        const crossSq = qSub(qMul(na.sq, nb.sq), qMul(d, d));
+        const acute = qIsZero(d) ? 90 : (Math.atan(Math.sqrt(qNumber(qDiv(crossSq, qMul(d, d))))) * 180) / Math.PI;
+        const angle = clean(d.n < 0n ? 180 - acute : acute);
         steps.push(`cos θ = (a · b) / (|a||b|) = ${clean(cos)}, so θ = ${angle}°`);
         const projection = b.map((x) => qMul(x, qDiv(d, nb.sq)));
         lines.push(`angle between a and b: ${angle}°`, `projection of a onto b: ${vText(projection)}`);

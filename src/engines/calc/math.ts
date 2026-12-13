@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { qDecimal, qRecurring, readQ } from './exact-expr.ts';
+import { ZERO, q, qAdd, qDiv, qEq, qNumber, qParse, qSub, qText, type Q } from './exact.ts';
 import { absBig, bigOut, clean, gcdBig, need, num, out, parseBigInt, parseNumber, parseNumbers, positive, scaleDecimals } from './util.ts';
 import { maxOf } from '../extremes.ts';
 
@@ -60,22 +61,46 @@ export const proportion: Engine = {
   },
 };
 
+/**
+ * An exact value for display: its full decimal when that ends (any length, so 9007199254740994 and
+ * 123456790.123456789 keep every digit), otherwise 12 significant figures. In the data, a number when
+ * a double holds the value exactly, else the decimal as a string.
+ */
+function exactShow(a: Q): number | string {
+  let d = a.d;
+  let twos = 0;
+  let fives = 0;
+  while (d % 2n === 0n) { d /= 2n; twos++; }
+  while (d % 5n === 0n) { d /= 5n; fives++; }
+  if (d !== 1n) return clean(qNumber(a));
+  const text = qDecimal(a, Math.max(twos, fives)).text;
+  const value = Number(text);
+  const back = Number.isFinite(value) ? qParse(String(value)) : null;
+  return back && qEq(back, a) ? value + 0 : text;
+}
+
 export const average: Engine = {
   id: 'calc-average',
   params: { input: { type: 'text', description: 'Numbers separated by newlines, spaces or commas.', required: true } },
   run({ input }) {
-    const values = parseNumbers(input);
-    const sorted = [...values].sort((a, b) => a - b);
-    const sum = values.reduce((total, v) => total + v, 0);
+    // Each number is read exactly as written, so whole numbers beyond 2^53 and long decimals keep their digits.
+    parseNumbers(input);
+    const values = String(input).split(/[\s,;]+/).filter(Boolean).map((token) => qParse(token)!);
+    const compare = (a: Q, b: Q) => { const diff = qSub(a, b).n; return diff < 0n ? -1 : diff > 0n ? 1 : 0; };
+    const sorted = [...values].sort(compare);
+    const sum = values.reduce(qAdd, ZERO);
     const middle = sorted.length >> 1;
-    const median = sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
-    const counts = new Map<number, number>();
-    for (const v of sorted) counts.set(v, (counts.get(v) ?? 0) + 1);
-    const top = maxOf(counts.values());
-    const mode = top > 1 ? [...counts].filter(([, n]) => n === top).map(([v]) => v) : [];
+    const median = sorted.length % 2 ? sorted[middle]! : qDiv(qAdd(sorted[middle - 1]!, sorted[middle]!), q(2n));
+    const counts = new Map<string, { value: Q; n: number }>();
+    for (const v of sorted) {
+      const key = qText(v);
+      counts.set(key, { value: v, n: (counts.get(key)?.n ?? 0) + 1 });
+    }
+    const top = maxOf([...counts.values()].map((c) => c.n));
+    const mode = top > 1 ? [...counts.values()].filter((c) => c.n === top).map((c) => exactShow(c.value)) : [];
     return out({
-      count: values.length, sum: clean(sum), mean: clean(sum / values.length), median: clean(median),
-      mode: mode.length ? mode : 'none', min: sorted[0], max: sorted.at(-1), range: clean(sorted.at(-1)! - sorted[0]!),
+      count: values.length, sum: exactShow(sum), mean: exactShow(qDiv(sum, q(BigInt(values.length)))), median: exactShow(median),
+      mode: mode.length ? mode : 'none', min: exactShow(sorted[0]!), max: exactShow(sorted.at(-1)!), range: exactShow(qSub(sorted.at(-1)!, sorted[0]!)),
     });
   },
 };
@@ -114,7 +139,8 @@ export const exponent: Engine = {
     if (operation === 'power') {
       need(!(base === 0 && n < 0), '0 cannot be raised to a negative power');
       const digits = base === 0 ? 1 : n * Math.log10(Math.abs(base));
-      if (Number.isSafeInteger(base) && Number.isSafeInteger(n) && n >= 0 && digits <= MAX_EXACT_DIGITS) {
+      // Every whole double is an exact integer (2^53 and beyond too), so whole powers are exact.
+      if (Number.isInteger(base) && Number.isInteger(n) && n >= 0 && digits <= MAX_EXACT_DIGITS) {
         const result = BigInt(base) ** BigInt(n);
         return out({ result: bigOut(result), exact: true });
       }

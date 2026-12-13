@@ -204,7 +204,7 @@ export const businessExamples: Examples = {
   ],
   'ppf-calculator': [
     { title: '₹1.5 lakh before 5 April each year for 15 years', args: { yearlyDeposit: 150000 }, expect: { data: { maturityValue: 4068209.23, totalDeposited: 2250000, interestEarned: 1818209.23 } }, source: PY },
-    { title: 'monthly deposits', args: { yearlyDeposit: 120000, depositTiming: 'monthly-by-5th' }, expect: { data: { maturityValue: 3155679.37, totalDeposited: 1800000 }, contains: ['1     120,000.00    4,615.00    124,615.00'] }, source: 'by hand, year 1: 10,000 × (1 + ... + 12) × 7.1% / 12 = 4,615' },
+    { title: 'monthly deposits', args: { yearlyDeposit: 120000, depositTiming: 'monthly-by-5th' }, expect: { data: { maturityValue: 3155679.38, totalDeposited: 1800000 }, contains: ['1     120,000.00    4,615.00    124,615.00'] }, source: 'by hand, year 1: 10,000 × (1 + ... + 12) × 7.1% / 12 = 4,615' },
     { title: 'over the yearly limit', args: { yearlyDeposit: 200000 }, expect: { error: 'from 500 to 1,50,000' } },
   ],
   'epf-calculator': [

@@ -288,8 +288,10 @@ const derivativeInline: Engine = {
     const f = parse(N, text, 'expression');
     const others = f.variables();
     let current = f;
+    let previous = f;
     let checked = 0;
     for (let k = 1; k <= order; k++) {
+      previous = current;
       const next = N(`diff(${current.toString()},${v})`);
       if (unevaluated(next, 'diff')) throw new ToolError(`No derivative found for ${plain(current)}`);
       const agreed = derivativeAgrees(numeric(current, v, others), numeric(next, v, others));
@@ -303,7 +305,31 @@ const derivativeInline: Engine = {
     const data: Record<string, unknown> = { input: shown(text), variable: v, order, result: plain(current), latex: latex(current), checkedPoints: checked };
     if (String(at).trim()) {
       const where = point(at, 'point');
-      const value = parse(N, current.toString(), 'point', { [v]: where });
+      let value: Expr;
+      try {
+        value = parse(N, current.toString(), 'point', { [v]: where });
+      } catch (error) {
+        if (error instanceof ToolError) throw error;
+        throw new ToolError(`The derivative is not defined at ${v} = ${shown(where)}: ${(error as Error).message.replace(/[.!]$/, '')}`);
+      }
+      // The formula can give a value where the function has no derivative: sign(x) at 0 for |x|.
+      // So the function differentiated last must be defined at the point, with the same slope from
+      // either side.
+      const xp = toNumber(N, where);
+      if (Number.isFinite(xp) && others.every((name) => name === v)) {
+        const before = numeric(previous, v, others);
+        const middle = before(xp);
+        if (!Number.isFinite(middle)) throw new ToolError(`${plain(previous)} is not defined at ${v} = ${shown(where)}, so it has no derivative there`);
+        const slopes = (h: number) => [(middle - before(xp - h)) / h, (before(xp + h) - middle) / h] as const;
+        const h = 1e-5 * Math.max(1, Math.abs(xp));
+        const [left1, right1] = slopes(h);
+        const [left2, right2] = slopes(h / 10);
+        // A smooth function's one-sided slopes close in as the step shrinks; at a corner they stay apart.
+        const gap1 = Math.abs(right1 - left1), gap2 = Math.abs(right2 - left2);
+        if ([left1, right1, left2, right2].every(Number.isFinite) && !close(left2, right2, 1e-3) && gap2 > 0.5 * gap1) {
+          throw new ToolError(`${plain(previous)} has no derivative at ${v} = ${shown(where)}: its slope from the left is about ${Number(left2.toPrecision(6))} and from the right about ${Number(right2.toPrecision(6))}`);
+        }
+      }
       const decimal = toNumber(N, value.toString());
       lines.push(`at ${v} = ${shown(where)}: ${plain(value)}${Number.isFinite(decimal) && !/^-?\d+(\/\d+)?$/.test(value.toString()) ? ` ≈ ${Number(decimal.toPrecision(12))}` : ''}`);
       data.at = shown(where);
@@ -509,6 +535,27 @@ const limitInline: Engine = {
 
 // ----- simplify, expand, factor -----
 
+/**
+ * How many rational points the two expressions agree at exactly, by nerdamer's exact arithmetic on
+ * (f) - (g) with every variable set to the point; 0 if any point gives a non-zero difference or
+ * cannot be worked out exactly.
+ */
+function exactlyEqual(N: Nerdamer, f: Expr, g: Expr, vars: string[]): number {
+  const points = ['2', '3', '1/2', '-3/2', '5/3', '-7/4'];
+  let agreed = 0;
+  for (let k = 0; k < points.length; k++) {
+    const subs = Object.fromEntries(vars.map((name, i) => [name, points[(k + i) % points.length]!]));
+    try {
+      const difference = N(`(${f.toString()})-(${g.toString()})`, subs).toString();
+      if (difference !== '0') return 0;
+      agreed++;
+    } catch {
+      return 0;
+    }
+  }
+  return agreed;
+}
+
 const rewriteInline: Engine = {
   id: 'cas-rewrite',
   params: {
@@ -523,13 +570,26 @@ const rewriteInline: Engine = {
     if (unevaluated(result, operation)) throw new ToolError(`nerdamer could not ${operation} this expression`);
     const vars = f.variables();
     const v = vars[0] ?? 'x';
-    const agreed = sameFunction(numeric(f, v, vars), numeric(result, v, vars));
-    if (agreed < 0) throw new ToolError(`The ${operation}d form nerdamer gave, ${plain(result)}, does not equal the original at sample points, so no answer is given`);
-    const unchanged = result.toString() === f.toString();
+    const done = { simplify: 'simplified', expand: 'expanded', factor: 'factored' }[operation as string] ?? operation;
+    let agreed = sameFunction(numeric(f, v, vars), numeric(result, v, vars));
+    let check = agreed > 0 ? `${exactNote.slice(0, -1)} at ${agreed} points.` : 'Exact, by nerdamer.';
+    if (agreed < 0) {
+      // Floating point loses digits on large coefficients ((x+1)^30 has 155117520 x^15); evaluate
+      // the difference exactly at rational points before turning the answer down.
+      const exactPoints = exactlyEqual(N, f, result, vars);
+      if (exactPoints === 0) throw new ToolError(`The ${done} form nerdamer gave, ${plain(result)}, does not equal the original at sample points, so no answer is given`);
+      agreed = exactPoints;
+      check = `Exact, by nerdamer, and checked exactly at ${exactPoints} rational points.`;
+    }
+    const same = result.toString() === f.toString();
+    // nerdamer may rewrite an expression while reading it (sqrt(x^2) is read as abs(x)), so the result
+    // is unchanged only when it also uses the same functions as the input as typed.
+    const functions = (t: string) => [...new Set(t.match(/[a-z]\w*(?=\()/gi) ?? [])].sort().join(',');
+    const unchanged = same && functions(plain(result)) === functions(shown(text));
     const note = operation === 'factor' && unchanged ? 'It does not factor over the rationals.'
-      : operation === 'simplify' ? (unchanged ? 'nerdamer found no simpler form.' : 'The two are equal wherever the original is defined.') : '';
+      : operation === 'simplify' ? (unchanged ? 'nerdamer found no simpler form.' : same ? `nerdamer reads it as ${plain(result)}; it found no simpler form than that.` : 'The two are equal wherever the original is defined.') : '';
     return {
-      text: [`${shown(text)} = ${plain(result)}`, `LaTeX: ${latex(result)}`, note, agreed > 0 ? `${exactNote.slice(0, -1)} at ${agreed} points.` : 'Exact, by nerdamer.'].filter(Boolean).join('\n'),
+      text: [`${shown(text)} = ${plain(result)}`, `LaTeX: ${latex(result)}`, note, check].filter(Boolean).join('\n'),
       data: { input: shown(text), operation, result: plain(result), latex: latex(result), unchanged },
     };
   },
