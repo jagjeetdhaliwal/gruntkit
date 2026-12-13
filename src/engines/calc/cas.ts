@@ -69,7 +69,11 @@ export function normalise(input: string, what = 'expression'): string {
   const bad = text.match(/[^0-9A-Za-z_\s+\-*/^().,!]/);
   if (bad) throw new ToolError(`The ${what} contains "${bad[0]}", which is not part of an algebraic expression (use + - * / ^ and brackets)`);
   if (text.includes(',')) throw new ToolError(`The ${what} contains a comma; write decimals with a point and give one expression`);
-  text = text.replace(/[A-Za-z_]\w*/g, (name) => RENAMED[name] ?? name);
+  // nerdamer keeps symbols in plain objects, so names every object inherits (constructor, toString,
+  // __proto__) would find those members instead of a symbol.
+  const inherited = text.match(/[A-Za-z_]\w*/g)?.find((name) => name in Object.prototype);
+  if (inherited) throw new ToolError(`"${inherited}" cannot be a name in the ${what}; use a short name such as x, y or a`);
+  text = text.replace(/[A-Za-z_]\w*/g, (name) => (Object.hasOwn(RENAMED, name) ? RENAMED[name]! : name));
   for (const match of text.matchAll(/([A-Za-z_]\w*)\s*\(/g)) {
     const name = match[1]!;
     if (!FUNCTIONS.has(name) && !CONSTANTS.has(name) && name.length > 1) {
@@ -83,6 +87,7 @@ function variableName(name: string): string {
   const v = String(name).trim();
   if (!/^[A-Za-z]\w*$/.test(v)) throw new ToolError(`The variable must be a name such as x or t, not "${name}"`);
   if (CONSTANTS.has(v) || v === 'i' || FUNCTIONS.has(v)) throw new ToolError(`"${v}" is a constant or function name; choose another variable`);
+  if (v in Object.prototype) throw new ToolError(`"${v}" cannot be a variable name; use a short name such as x or t`);
   return v;
 }
 

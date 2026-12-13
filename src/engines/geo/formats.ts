@@ -807,7 +807,7 @@ export const geojsonValidator: Engine = {
           if (!Array.isArray(o.geometries)) errors.push(`${where}: a GeometryCollection needs a "geometries" array`);
           else o.geometries = o.geometries.map((sub, i) => geometry(sub, `${where} geometry ${i}`));
           break;
-        default: errors.push(`${where}: "${String(o.type)}" is not a geometry type`);
+        default: errors.push(o.type === undefined ? `${where}: a geometry needs a "type" (Point, LineString, Polygon...)` : `${where}: ${JSON.stringify(o.type)} is not a geometry type`);
       }
       if (o.type !== 'GeometryCollection' && !('coordinates' in o)) errors.push(`${where}: missing "coordinates"`);
       return o;

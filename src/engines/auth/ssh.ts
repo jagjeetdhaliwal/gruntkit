@@ -16,13 +16,40 @@ function strings(blob: Uint8Array, count: number): Uint8Array[] {
   const out: Uint8Array[] = [];
   let at = 0;
   for (let i = 0; i < count; i++) {
-    if (at + 4 > blob.length) throw new ToolError('The key data is truncated');
+    if (at + 4 > blob.length) throw new ToolError('The key data is truncated: it ends before the key does, so it is not a public key');
     const length = ((blob[at]! << 24) | (blob[at + 1]! << 16) | (blob[at + 2]! << 8) | blob[at + 3]!) >>> 0;
-    if (at + 4 + length > blob.length) throw new ToolError('The key data is truncated');
+    if (at + 4 + length > blob.length) throw new ToolError('The key data is truncated: it ends before the key does, so it is not a public key');
     out.push(blob.subarray(at + 4, at + 4 + length));
     at += 4 + length;
   }
   return out;
+}
+
+/**
+ * The wire strings a plain public key holds (RFC 4253 6.6, RFC 5656 3.1, RFC 8709 4, PROTOCOL.u2f), and
+ * the sizes some must have. Certificates hold other fields too and are not checked this way.
+ */
+const SHAPES: Record<string, { count: number; sizes?: Record<number, number> }> = {
+  'ssh-rsa': { count: 3 }, 'ssh-dss': { count: 5 },
+  'ecdsa-sha2-nistp256': { count: 3 }, 'ecdsa-sha2-nistp384': { count: 3 }, 'ecdsa-sha2-nistp521': { count: 3 },
+  'ssh-ed25519': { count: 2, sizes: { 1: 32 } }, 'ssh-ed448': { count: 2, sizes: { 1: 57 } },
+  'sk-ssh-ed25519@openssh.com': { count: 3, sizes: { 1: 32 } }, 'sk-ecdsa-sha2-nistp256@openssh.com': { count: 4 },
+};
+
+/** Refuse key data that is cut short, has bytes left over, or holds a key of the wrong size, as ssh-keygen does. */
+function checkShape(type: string, blob: Uint8Array): void {
+  if (!Object.hasOwn(SHAPES, type)) return;
+  const shape = SHAPES[type]!;
+  const parts = strings(blob, shape.count);
+  const used = parts.reduce((sum, part) => sum + 4 + part.length, 0);
+  if (used !== blob.length) throw new ToolError(`The ${type} key data has ${blob.length - used} bytes too many; it is not a public key`);
+  for (const [index, size] of Object.entries(shape.sizes ?? {})) {
+    if (parts[Number(index)]!.length !== size) throw new ToolError(`The ${type} key is ${parts[Number(index)]!.length} bytes long, not ${size}; the key data is damaged`);
+  }
+  if (type.startsWith('ecdsa-') || type.startsWith('sk-ecdsa-')) {
+    const curve = new TextDecoder().decode(parts[1]);
+    if (!type.includes(curve)) throw new ToolError(`The ${type} key data names the curve "${curve}"`);
+  }
 }
 
 function bitLength(mpint: Uint8Array): number {
@@ -47,7 +74,7 @@ interface Found { type: string; blob: Uint8Array; comment: string; prefix: strin
 
 function parseLine(line: string): Found | undefined {
   const tokens = line.trim().split(/\s+/);
-  const at = tokens.findIndex((t, i) => (TYPES[t] || CERT.test(t)) && /^[A-Za-z0-9+/]+={0,3}$/.test(tokens[i + 1] ?? ''));
+  const at = tokens.findIndex((t, i) => (Object.hasOwn(TYPES, t) || CERT.test(t)) && /^[A-Za-z0-9+/]+={0,3}$/.test(tokens[i + 1] ?? ''));
   if (at < 0) return undefined;
   const type = tokens[at]!;
   let blob: Uint8Array;
@@ -58,6 +85,7 @@ function parseLine(line: string): Found | undefined {
   }
   const inner = new TextDecoder().decode(strings(blob, 1)[0]);
   if (inner !== type) throw new ToolError(`The line says ${type} but the key data holds a ${inner} key`);
+  checkShape(type, blob);
   // Host names (known_hosts) or options (authorized_keys) may come before the key.
   return { type, blob, comment: tokens.slice(at + 2).join(' '), prefix: tokens.slice(0, at).join(' ') };
 }
@@ -77,7 +105,7 @@ export const sshFingerprint: Engine = {
       if (!found) continue;
       const sha = `SHA256:${toBase64(new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(found.blob)))).replace(/=+$/, '')}`;
       const md = `MD5:${Array.from(md5(found.blob), (b) => b.toString(16).padStart(2, '0')).join(':')}`;
-      const label = (TYPES[found.type.replace(CERT, '')] ?? found.type) + (CERT.test(found.type) ? '-CERT' : '');
+      const label = (Object.hasOwn(TYPES, found.type.replace(CERT, '')) ? TYPES[found.type.replace(CERT, '')]! : found.type) + (CERT.test(found.type) ? '-CERT' : '');
       keys.push({ type: found.type, label, bits: bits(found.type, found.blob), sha256: sha, md5: md, comment: found.comment, ...(found.prefix ? { prefix: found.prefix } : {}) });
     }
     if (keys.length === 0) throw new ToolError('No OpenSSH public key found; a key line looks like "ssh-ed25519 AAAAC3Nza... user@host"');

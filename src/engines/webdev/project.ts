@@ -2,6 +2,7 @@ import { ToolError, type Engine } from '../../registry.ts';
 import { compareVersions, parseVersion, type Version } from '../developer/git-tools.ts';
 import { assertWellFormed } from '../uri.ts';
 import { LICENSE_TEXTS } from './license-texts.ts';
+import { encodeComponent } from '../uri.ts';
 
 // Project files: LICENSE texts, README badges, npm version ranges and patches.
 
@@ -83,7 +84,7 @@ const COLOURS: Record<string, string> = {
 
 function badgeColour(text: string, label: string): string {
   const value = text.trim().toLowerCase();
-  if (COLOURS[value]) return COLOURS[value];
+  if (Object.hasOwn(COLOURS, value)) return COLOURS[value]!;
   const hex = value.replace(/^#/, '');
   if (/^([0-9a-f]{3}|[0-9a-f]{6})$/.test(hex)) return `#${hex}`;
   throw new ToolError(`${label} must be a colour name (${Object.keys(COLOURS).slice(0, 10).join(', ')}...) or a hex colour such as #4c1`);
@@ -144,7 +145,7 @@ export const badge: Engine = {
       '</g></svg>',
     ];
     const svg = parts.filter(Boolean).join('');
-    const dataUri = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
+    const dataUri = `data:image/svg+xml;base64,${btoa(unescape(encodeComponent(svg, 'The badge text')))}`;
     const image = `![${title}](badge.svg)`;
     const markdown = link ? `[${image}](${link})` : image;
     const html = `${link ? `<a href="${esc(link)}">` : ''}<img src="badge.svg" alt="${esc(title)}">${link ? '</a>' : ''}`;

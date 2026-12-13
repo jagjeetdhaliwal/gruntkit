@@ -116,7 +116,7 @@ export const mailtoBuild: Engine = {
     const [toList, ccList, bccList] = [list(to, 'to'), list(cc, 'cc'), list(bcc, 'bcc')];
     if (!toList.length && !ccList.length && !bccList.length && !subject && !body) throw new ToolError('Fill in at least one address, a subject or a body');
     // In the address part, only characters that break the URI are escaped; @ stays readable.
-    const encodeAddress = (a: string) => encodeURIComponent(a).replace(/%40/g, '@');
+    const encodeAddress = (a: string) => encodeComponent(a, 'An address').replace(/%40/g, '@');
     const fields: string[] = [];
     if (ccList.length) fields.push(`cc=${ccList.map(encodeAddress).join(',')}`);
     if (bccList.length) fields.push(`bcc=${bccList.map(encodeAddress).join(',')}`);

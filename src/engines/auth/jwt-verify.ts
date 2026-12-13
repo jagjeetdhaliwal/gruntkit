@@ -1,6 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { fromBase64Url, utf8 } from '../convert/bytes.ts';
 import { importJwk, importParsed, jwkList, normaliseBlock, parsePem } from './keys.ts';
+import { isoDate } from '../iso-date.ts';
 
 // Verify a JSON Web Token (RFC 7519) signed with a JWS algorithm (RFC 7518, RFC 8037): HMAC, RSA,
 // RSA-PSS, ECDSA or Ed25519, then check its time claims and, if asked, its issuer and audience.
@@ -49,7 +50,12 @@ async function candidateKeys(key: string, alg: string, keyEncoding: string): Pro
     if (text.startsWith('{')) {
       const keys = jwkList(text).filter((jwk) => jwk.kty === 'oct');
       if (!keys.length) throw new ToolError(`${alg} needs a shared secret; the JWK has no "oct" key`);
-      return Promise.all(keys.map(async (jwk) => ({ key: await crypto.subtle.importKey('raw', fromBase64Url(String(jwk.k)) ?? new Uint8Array(0), params, false, ['verify']), kid: jwk.kid as string | undefined })));
+      return Promise.all(keys.map(async (jwk) => {
+        // RFC 7518 6.4.1: k, the Base64URL secret, is required.
+        const secret = typeof jwk.k === 'string' ? fromBase64Url(jwk.k) : undefined;
+        if (!secret?.length) throw new ToolError(`The "oct" JWK${typeof jwk.kid === 'string' ? ` "${jwk.kid}"` : ''} has no secret: its "k" member must be the key in Base64URL`);
+        return { key: await crypto.subtle.importKey('raw', secret, params, false, ['verify']), kid: jwk.kid as string | undefined };
+      }));
     }
     if (/-----BEGIN/.test(text)) throw new ToolError(`${alg} is an HMAC algorithm, which uses a shared secret, but key is a PEM key. If the token should be signed with that key, a token claiming ${alg} is a forgery attempt (algorithm confusion)`);
     const bytes = secretBytes(key, keyEncoding);
@@ -127,15 +133,15 @@ export const jwtVerify: Engine = {
     const exp = claimTime('exp');
     const nbf = claimTime('nbf');
     const iat = claimTime('iat');
-    if (exp !== undefined && now >= exp + leeway) problems.push(`expired at ${new Date(exp * 1000).toISOString()}`);
-    if (nbf !== undefined && now < nbf - leeway) problems.push(`not valid before ${new Date(nbf * 1000).toISOString()}`);
+    if (exp !== undefined && now >= exp + leeway) problems.push(`expired at ${isoDate(exp * 1000)}`);
+    if (nbf !== undefined && now < nbf - leeway) problems.push(`not valid before ${isoDate(nbf * 1000)}`);
     if (issuer && payload.iss !== issuer) problems.push(`iss is ${JSON.stringify(payload.iss ?? null)}, not "${issuer}"`);
     if (audience) {
       const aud = payload.aud;
       if (!(aud === audience || (Array.isArray(aud) && aud.includes(audience)))) problems.push(`aud ${JSON.stringify(aud ?? null)} does not include "${audience}"`);
     }
     const valid = problems.length === 0;
-    const dates = Object.fromEntries([['exp', exp], ['nbf', nbf], ['iat', iat]].filter(([, v]) => v !== undefined).map(([k, v]) => [`${k}Date`, new Date((v as number) * 1000).toISOString()]));
+    const dates = Object.fromEntries([['exp', exp], ['nbf', nbf], ['iat', iat]].filter(([, v]) => v !== undefined).map(([k, v]) => [`${k}Date`, isoDate((v as number) * 1000)]));
     const text = valid
       ? `valid: signature verified (${alg})${exp !== undefined ? `, expires ${dates.expDate}` : ''}`
       : `invalid: ${problems.join('; ')}`;

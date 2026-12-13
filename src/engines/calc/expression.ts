@@ -231,7 +231,8 @@ export function compile(source: string, options: CompileOptions = {}): (scope?: 
     if (token.kind === 'id') {
       index++;
       if (isOp('(') && !variables.has(token.text)) {
-        const fn = fns[token.text];
+        // Own names only: "constructor(" or "toString(" must not find what every object inherits.
+        const fn = Object.hasOwn(fns, token.text) ? fns[token.text] : undefined;
         if (!fn) throw new ToolError(`Unknown function "${token.text}" ${where(token)}; available: ${Object.keys(fns).join(', ')}`);
         index++;
         const args: Node[] = [];
@@ -250,9 +251,9 @@ export function compile(source: string, options: CompileOptions = {}): (scope?: 
         const name = token.text;
         return (s) => s[name] ?? NaN;
       }
-      const constant = CONSTANTS[token.text];
+      const constant = Object.hasOwn(CONSTANTS, token.text) ? CONSTANTS[token.text] : undefined;
       if (constant === undefined) {
-        const hint = token.text in fns ? `"${token.text}" is a function; call it with parentheses` : `available constants: ${Object.keys(CONSTANTS).join(', ')}`;
+        const hint = Object.hasOwn(fns, token.text) ? `"${token.text}" is a function; call it with parentheses` : `available constants: ${Object.keys(CONSTANTS).join(', ')}`;
         throw new ToolError(`Unknown name "${token.text}" ${where(token)}; ${hint}`);
       }
       return () => constant;

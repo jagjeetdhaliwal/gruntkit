@@ -1,6 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { NOISE_PARAMS, noiseSvg } from './css.ts';
 import { cssValue, escapeXml, inRange, num, parseColor, randomSource, splitList, toHex } from './util.ts';
+import { encodeComponent } from '../uri.ts';
 
 const lines = (declarations: Array<[string, string]>) => ({
   text: declarations.map(([property, value]) => `${property}: ${value};`).join('\n'),
@@ -111,7 +112,7 @@ export const placeholder: Engine = {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeXml(label)}">`
       + `<rect width="100%" height="100%" fill="${toHex(parseColor(background, 'background'))}"/>`
       + `<text x="50%" y="50%" fill="${toHex(parseColor(color, 'color'))}" font-family="sans-serif" font-size="${num(size)}" text-anchor="middle" dominant-baseline="central">${escapeXml(label)}</text></svg>`;
-    const text = format === 'svg' ? svg : `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    const text = format === 'svg' ? svg : `data:image/svg+xml,${encodeComponent(svg, 'The label')}`;
     return { text, data: { width, height, label, fontSize: size, format } };
   },
 };

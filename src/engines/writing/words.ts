@@ -172,7 +172,7 @@ const SYLLABLE_EXCEPTIONS: Record<string, number> = {
 export function syllables(word: string): number {
   const w = word.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
   if (w === '') return 0;
-  if (SYLLABLE_EXCEPTIONS[w] !== undefined) return SYLLABLE_EXCEPTIONS[w]!;
+  if (Object.hasOwn(SYLLABLE_EXCEPTIONS, w)) return SYLLABLE_EXCEPTIONS[w]!;
   const groups = (text: string) => (text.match(/[aeiouy]+/g) ?? []).length;
   // Short words: a final e after another vowel is silent (one, are, ice).
   if (w.length <= 3) return Math.max(1, groups(w.replace(/([aeiouy][^aeiouy]?)e$/, '$1')));

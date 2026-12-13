@@ -7,6 +7,7 @@ import { writeStl } from '../cad/mesh.ts';
 import { graphemes } from '../text/shared.ts';
 import { encode, loadImage, rasterOf, surfaceOf, checkSize } from './io.ts';
 import { newRaster, type Raster } from './pixels.ts';
+import { encodeComponent } from '../uri.ts';
 
 const stemOf = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'image';
 const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -386,7 +387,7 @@ export const emojiToImage: Engine = {
     const shape = args.shape === 'circle' ? '<circle cx="50" cy="50" r="50"' : args.shape === 'rounded' ? '<rect width="100" height="100" rx="20"' : '<rect width="100" height="100"';
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}">${fill ? `${shape} fill="${esc(fill)}"/>` : ''}`
       + `<text x="50" y="50" text-anchor="middle" dominant-baseline="central" font-size="${fill ? 70 : 88}" font-family="${EMOJI_FONTS}">${emoji}</text></svg>`;
-    const link = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(svg.replace(/ width="\d+" height="\d+"/, ''))}">`;
+    const link = `<link rel="icon" href="data:image/svg+xml,${encodeComponent(svg.replace(/ width="\d+" height="\d+"/, ''), 'emoji')}">`;
     if (args.format === 'svg') {
       const name = 'emoji.svg';
       return {

@@ -168,7 +168,10 @@ async function verifySignature(algorithm: Asn1, signed: Uint8Array, signature: U
     }
     if (info.kind === 'EC' && kind.type === 'EC' && CURVE_SIZE[kind.curve!]) {
       const key = await importParsed(parsed);
-      return await crypto.subtle.verify({ name: 'ECDSA', hash: info.hash! }, key, derToRaw(signature, CURVE_SIZE[kind.curve!]!), Uint8Array.from(signed));
+      // An ECDSA signature that is not a well-formed DER pair of integers cannot verify: it is invalid, not unchecked.
+      let rawSignature: Uint8Array;
+      try { rawSignature = derToRaw(signature, CURVE_SIZE[kind.curve!]!); } catch { return false; }
+      return await crypto.subtle.verify({ name: 'ECDSA', hash: info.hash! }, key, Uint8Array.from(rawSignature), Uint8Array.from(signed));
     }
     if (info.kind === 'Ed25519' && kind.curve === 'Ed25519') {
       const key = await importParsed(parsed);
@@ -187,6 +190,13 @@ function parseAt(at: string): Date {
   const date = /^\d+$/.test(at) ? new Date(Number(at) * 1000) : new Date(at);
   if (Number.isNaN(date.getTime())) throw new ToolError(`at "${at}" is not a date; use ISO 8601 such as 2025-06-01T00:00:00Z, or Unix seconds`);
   return date;
+}
+
+/** Whether a certificate names itself as issuer and, if so, whether its own key verifies its signature. */
+async function selfSignature(cert: ReturnType<typeof readCertificate>, selfIssued: boolean): Promise<{ selfSigned: boolean; selfIssued?: true; selfSignatureValid?: boolean | null }> {
+  if (!selfIssued) return { selfSigned: false };
+  const valid = await verifySignature(cert.signatureAlgorithm, raw(cert.tbs), cert.signature, cert.spki);
+  return { selfSigned: valid === true, selfIssued: true, selfSignatureValid: valid };
 }
 
 async function describeCertificate(der: Uint8Array<ArrayBuffer>, at: Date) {
@@ -211,7 +221,7 @@ async function describeCertificate(der: Uint8Array<ArrayBuffer>, at: Date) {
       daysLeft,
       signatureAlgorithm: SIGNATURES[sigOid]?.name ?? sigOid,
       publicKey: publicKeyInfo(cert.spkiNode),
-      selfSigned: selfIssued ? await verifySignature(cert.signatureAlgorithm, raw(cert.tbs), cert.signature, cert.spki) === true : false,
+      ...await selfSignature(cert, selfIssued),
       fingerprintSha256: colonHex(new Uint8Array(await crypto.subtle.digest('SHA-256', der))),
       fingerprintSha1: colonHex(new Uint8Array(await crypto.subtle.digest('SHA-1', der))),
       ...extensions,
@@ -266,7 +276,11 @@ function textOf(info: Record<string, unknown>): string {
   show('Signature', info.signatureAlgorithm);
   if ('signatureValid' in info) show('Signature valid', info.signatureValid === null ? 'not checked' : info.signatureValid ? 'yes' : 'NO');
   show('Serial', info.serial);
-  if (info.type === 'certificate') show('Self-signed', info.selfSigned ? 'yes' : 'no');
+  if (info.type === 'certificate') {
+    // Issuer and subject the same, but the certificate's own key does not verify it: forged or damaged.
+    show('Self-signed', info.selfSigned ? 'yes' : info.selfIssued && info.selfSignatureValid === false ? 'NO: issuer and subject are the same, but the signature does not verify with the certificate\'s own key'
+      : info.selfIssued && info.selfSignatureValid === null ? 'issuer and subject are the same; signature not checked' : 'no');
+  }
   const bc = info.basicConstraints as { ca: boolean; pathLength?: number } | undefined;
   if (bc) show('CA', bc.ca ? `yes${bc.pathLength !== undefined ? `, path length ${bc.pathLength}` : ''}` : 'no');
   show('Key usage', (info.keyUsage as string[] | undefined)?.join(', '));
@@ -502,6 +516,7 @@ export const selfSignedCert: Engine = {
     const start = parseAt(String(args.notBefore).trim());
     start.setUTCMilliseconds(0);
     const end = new Date(start.getTime() + days * DAY);
+    if (start.getUTCFullYear() < 0 || end.getUTCFullYear() > 9999) throw new ToolError(`The validity would run ${start.getUTCFullYear() < 0 ? 'from before the year 0' : 'past the end of the year 9999'}, which a certificate cannot hold (RFC 5280 GeneralizedTime has a four-digit year); choose an earlier notBefore or fewer days`);
     let serialHex = String(args.serial).trim().replace(/^0x/i, '').replace(/[:\s]/g, '');
     if (serialHex) {
       if (!/^[0-9a-fA-F]{1,40}$/.test(serialHex)) throw new ToolError('serial must be 1 to 40 hex digits');

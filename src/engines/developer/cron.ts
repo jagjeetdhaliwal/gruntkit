@@ -80,7 +80,7 @@ export const cron: Engine = {
     wholeNumber(count, 'count', 0, 100);
     const raw = (input as string).trim();
     if (raw.toLowerCase() === '@reboot') throw new ToolError('@reboot runs once at startup and has no schedule to describe');
-    const expression = MACROS[raw.toLowerCase()] ?? raw;
+    const expression = Object.hasOwn(MACROS, raw.toLowerCase()) ? MACROS[raw.toLowerCase()]! : raw;
     const parts = expression.split(/\s+/);
     if (parts.length !== 5) throw new ToolError(`A cron expression has 5 fields (minute hour day-of-month month day-of-week); got ${parts.length}. Six- and seven-field Quartz expressions are not supported`);
     const [minutes, hours, doms, months, dows] = FIELDS.map((field, i) => parseField(parts[i]!, field)) as [number[], number[], number[], number[], number[]];

@@ -115,7 +115,7 @@ export const queryBuild: Engine = {
       return [line.slice(0, at).trim(), line.slice(at + 1).trim()] as const;
     });
     if (pairs.length === 0) throw new ToolError('input is empty; pass one key=value per line');
-    const queryString = pairs.map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join('&');
+    const queryString = pairs.map(([key, value]) => `${encodeComponent(key, `The key "${key}"`)}=${encodeComponent(value, `The value of ${key}`)}`).join('&');
     if (!base) return { text: queryString, data: { queryString } };
     const url = parseUrl(base);
     url.search = url.search.length > 1 ? `${url.search}&${queryString}` : queryString;

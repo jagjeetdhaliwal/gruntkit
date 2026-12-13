@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { BYTES_PARAM, hex, iso, jsonWithBigints, readBytes } from './bytes.ts';
+import { setOwn } from '../data/json-tools.ts';
 
 // Read MessagePack, CBOR (RFC 8949) and BSON into JSON. Values JSON cannot
 // hold are written as small tagged objects: {"$binary": hex}, {"$ext": type},
@@ -124,7 +125,8 @@ function msgMap(r: Reader, count: number, depth: number): Record<string, Value> 
   const out: Record<string, Value> = {};
   for (let i = 0; i < count; i++) {
     const key = mapKey(readMsgpack(r, depth + 1));
-    out[key] = readMsgpack(r, depth + 1);
+    // Own keys: out["__proto__"] = x would set the prototype and drop the key.
+    setOwn(out, key, readMsgpack(r, depth + 1));
   }
   return out;
 }
@@ -180,6 +182,12 @@ function readCbor(r: Reader, depth: number): Value | typeof BREAK {
       if (length === null) {
         const parts: Uint8Array[] = [];
         for (;;) {
+          // RFC 8949 3.2.3: each chunk is a definite-length string of the same major type.
+          const head = r.bytes[r.at];
+          if (head !== 0xff && (head === undefined || head >> 5 !== major || (head & 0x1f) === 31)) {
+            if (head === undefined) r.need(1);
+            throw new FormatError(`a chunk of an indefinite-length ${major === 2 ? 'byte' : 'text'} string at offset ${r.at} is not a definite-length ${major === 2 ? 'byte' : 'text'} string`);
+          }
           const chunk = readCbor(r, depth + 1);
           if (chunk === BREAK) break;
           parts.push(major === 2 ? decodeHex((chunk as { $binary: string }).$binary) : new TextEncoder().encode(chunk as string));
@@ -207,7 +215,7 @@ function readCbor(r: Reader, depth: number): Value | typeof BREAK {
         if (key === BREAK) { if (length === null) break; throw new FormatError('an unexpected break code'); }
         const value = readCbor(r, depth + 1);
         if (value === BREAK) throw new FormatError('a map key has no value');
-        out[mapKey(key)] = value;
+        setOwn(out, mapKey(key), value);
       }
       return out;
     }
@@ -289,7 +297,7 @@ function readBsonDocument(r: Reader, asArray: boolean, depth: number): Value {
       case 0xff: value = { $minKey: 1 }; break;
       default: throw new FormatError(`element type 0x${type.toString(16)} at offset ${r.at} is not a BSON type this tool reads`);
     }
-    if (asArray) list.push(value); else out[name] = value;
+    if (asArray) list.push(value); else setOwn(out, name, value);
   }
   if (r.u8() !== 0 || r.at !== end) throw new FormatError(`the document at offset ${start} does not end where its size says`);
   return asArray ? list : out;
