@@ -1,0 +1,178 @@
+{
+ "tool": "bond-yield",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Open (e-par): a 6% coupon bond at a 6% yield prices at 1000.00 but is labelled \"discount\", because the fixed-point price is a hair under face; the label should follow the price shown. Yields checked with numpy_financial.rate; prices in python decimal.",
+ "cases": [
+  {
+   "id": "n-price",
+   "kind": "normal",
+   "title": "price of a 5% 10-year semiannual bond at a 6% yield",
+   "args": {
+    "couponRatePercent": 5,
+    "years": 10,
+    "yieldPercent": 6
+   },
+   "expect": {
+    "data": {
+     "price": 925.61,
+     "currentYieldPercent": 5.401828,
+     "macaulayDurationYears": 7.895,
+     "modifiedDuration": 7.665,
+     "tradesAt": "discount",
+     "payments": 20
+    }
+   },
+   "source": "price = C(1-(1+y/f)^-n)/(y/f) + F/(1+y/f)^n in python decimal; yield from numpy_financial.rate x f; Macaulay = PV-weighted time / f, modified = Macaulay / (1 + y/f)"
+  },
+  {
+   "id": "n-yield",
+   "kind": "normal",
+   "title": "yield of the same bond bought at 950",
+   "args": {
+    "couponRatePercent": 5,
+    "years": 10,
+    "price": 950
+   },
+   "expect": {
+    "data": {
+     "yieldToMaturityPercent": 5.661689,
+     "currentYieldPercent": 5.263158,
+     "macaulayDurationYears": 7.9273
+    }
+   },
+   "source": "price = C(1-(1+y/f)^-n)/(y/f) + F/(1+y/f)^n in python decimal; yield from numpy_financial.rate x f; Macaulay = PV-weighted time / f, modified = Macaulay / (1 + y/f)"
+  },
+  {
+   "id": "n-annual",
+   "kind": "normal",
+   "title": "annual coupons, face 100, 4.25% coupon, 7 years at 3.8%",
+   "args": {
+    "faceValue": 100,
+    "couponRatePercent": 4.25,
+    "years": 7,
+    "frequency": "annually",
+    "yieldPercent": 3.8
+   },
+   "expect": {
+    "data": {
+     "price": 102.72,
+     "tradesAt": "premium"
+    }
+   },
+   "source": "price = C(1-(1+y/f)^-n)/(y/f) + F/(1+y/f)^n in python decimal; yield from numpy_financial.rate x f; Macaulay = PV-weighted time / f, modified = Macaulay / (1 + y/f)"
+  },
+  {
+   "id": "e-par",
+   "kind": "edge",
+   "title": "yield equal to coupon: priced at par",
+   "args": {
+    "couponRatePercent": 6,
+    "years": 5,
+    "yieldPercent": 6
+   },
+   "expect": {
+    "data": {
+     "price": 1000,
+     "tradesAt": "par",
+     "currentYieldPercent": 6
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero-coupon",
+   "kind": "edge",
+   "title": "a zero-coupon bond: duration equals maturity",
+   "args": {
+    "couponRatePercent": 0,
+    "years": 10,
+    "yieldPercent": 5
+   },
+   "expect": {
+    "data": {
+     "price": 610.27,
+     "macaulayDurationYears": 10,
+     "currentYieldPercent": 0
+    }
+   },
+   "source": "by hand: 1000/1.025^20"
+  },
+  {
+   "id": "e-half-year",
+   "kind": "edge",
+   "title": "six months to maturity",
+   "args": {
+    "couponRatePercent": 4,
+    "years": 0.5,
+    "yieldPercent": 4
+   },
+   "expect": {
+    "data": {
+     "price": 1000,
+     "payments": 1,
+     "macaulayDurationYears": 0.5
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-monthly-premium",
+   "kind": "edge",
+   "title": "monthly coupons bought at a premium",
+   "args": {
+    "couponRatePercent": 8,
+    "years": 3,
+    "frequency": "monthly",
+    "price": 1100
+   },
+   "expect": {
+    "data": {
+     "yieldToMaturityPercent": 4.433912,
+     "tradesAt": "premium"
+    }
+   },
+   "source": "price = C(1-(1+y/f)^-n)/(y/f) + F/(1+y/f)^n in python decimal; yield from numpy_financial.rate x f; Macaulay = PV-weighted time / f, modified = Macaulay / (1 + y/f)"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "price and yield both given",
+   "args": {
+    "couponRatePercent": 5,
+    "years": 10,
+    "price": 950,
+    "yieldPercent": 6
+   },
+   "expect": {
+    "error": "exactly one"
+   }
+  },
+  {
+   "id": "b-years",
+   "kind": "breaking",
+   "title": "10.3 years with semiannual coupons",
+   "args": {
+    "couponRatePercent": 5,
+    "years": 10.3,
+    "yieldPercent": 6
+   },
+   "expect": {
+    "error": "whole number of coupon periods"
+   }
+  },
+  {
+   "id": "b-no-yield",
+   "kind": "breaking",
+   "title": "a price below what even a 1000% yield gives (coupon 25 / 10 per period)",
+   "args": {
+    "couponRatePercent": 5,
+    "years": 10,
+    "price": 1
+   },
+   "expect": {
+    "error": "No yield"
+   }
+  }
+ ]
+}

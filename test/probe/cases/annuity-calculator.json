@@ -1,0 +1,189 @@
+{
+ "tool": "annuity-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-payment",
+   "kind": "normal",
+   "title": "income from 500,000 over 25 years at 5%, monthly",
+   "args": {
+    "balance": 500000,
+    "years": 25,
+    "annualRatePercent": 5
+   },
+   "expect": {
+    "data": {
+     "payment": 2922.95,
+     "balance": 500000,
+     "payments": 300,
+     "totalPaidOut": 876885,
+     "interestEarned": 376885
+    }
+   },
+   "source": "annuity factor (1-(1+i)^-n)/i (x (1+i) at the start), python decimal half-up; numpy_financial.pmt / pv agree"
+  },
+  {
+   "id": "n-balance-start",
+   "kind": "normal",
+   "title": "the sum for 2,000 a month at the start of each month for 20 years at 4%",
+   "args": {
+    "solveFor": "balance",
+    "payment": 2000,
+    "years": 20,
+    "annualRatePercent": 4,
+    "timing": "start"
+   },
+   "expect": {
+    "data": {
+     "payment": 2000,
+     "balance": 331143.86,
+     "payments": 240
+    }
+   },
+   "source": "annuity factor (1-(1+i)^-n)/i (x (1+i) at the start), python decimal half-up; numpy_financial.pmt / pv agree"
+  },
+  {
+   "id": "n-years",
+   "kind": "normal",
+   "title": "how long 100,000 lasts at 1,000 a month and 5%",
+   "args": {
+    "solveFor": "years",
+    "balance": 100000,
+    "payment": 1000,
+    "annualRatePercent": 5
+   },
+   "expect": {
+    "data": {
+     "payments": 130,
+     "totalPaidOut": 129628.92,
+     "interestEarned": 29628.92,
+     "years": 10.8333333333
+    }
+   },
+   "source": "python decimal run-down: interest half-up each period, last payment smaller"
+  },
+  {
+   "id": "n-quarterly",
+   "kind": "normal",
+   "title": "quarterly payments from 250,000 over 15 years at 6%",
+   "args": {
+    "balance": 250000,
+    "years": 15,
+    "annualRatePercent": 6,
+    "frequency": "quarterly"
+   },
+   "expect": {
+    "data": {
+     "payment": 6348.36,
+     "balance": 250000,
+     "payments": 60,
+     "totalPaidOut": 380901.6,
+     "interestEarned": 130901.6
+    }
+   },
+   "source": "annuity factor (1-(1+i)^-n)/i (x (1+i) at the start), python decimal half-up; numpy_financial.pmt / pv agree"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "0%: the balance split evenly",
+   "args": {
+    "balance": 120000,
+    "years": 10,
+    "annualRatePercent": 0
+   },
+   "expect": {
+    "data": {
+     "payment": 1000,
+     "interestEarned": 0,
+     "payments": 120
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-years-start-annual",
+   "kind": "edge",
+   "title": "yearly payments at the start, run down",
+   "args": {
+    "solveFor": "years",
+    "balance": 50000,
+    "payment": 12000,
+    "annualRatePercent": 3,
+    "frequency": "annually",
+    "timing": "start"
+   },
+   "expect": {
+    "data": {
+     "payments": 5,
+     "totalPaidOut": 52565.81,
+     "interestEarned": 2565.81,
+     "years": 5.0
+    }
+   },
+   "source": "python decimal run-down"
+  },
+  {
+   "id": "e-negative-rate",
+   "kind": "edge",
+   "title": "a negative return of -2%",
+   "args": {
+    "balance": 10000,
+    "years": 5,
+    "annualRatePercent": -2,
+    "frequency": "annually"
+   },
+   "expect": {
+    "data": {
+     "payment": 1881.62,
+     "balance": 10000,
+     "payments": 5,
+     "totalPaidOut": 9408.1,
+     "interestEarned": -591.9
+    }
+   },
+   "source": "annuity factor (1-(1+i)^-n)/i (x (1+i) at the start), python decimal half-up; numpy_financial.pmt / pv agree"
+  },
+  {
+   "id": "b-forever",
+   "kind": "breaking",
+   "title": "interest covers the payment",
+   "args": {
+    "solveFor": "years",
+    "balance": 1000000,
+    "payment": 1000,
+    "annualRatePercent": 5
+   },
+   "expect": {
+    "error": "never runs out"
+   }
+  },
+  {
+   "id": "b-missing",
+   "kind": "breaking",
+   "title": "payment asked without years",
+   "args": {
+    "balance": 1000,
+    "annualRatePercent": 5
+   },
+   "expect": {
+    "error": "Give \"balance\" and \"years\""
+   }
+  },
+  {
+   "id": "b-frac-payments",
+   "kind": "breaking",
+   "title": "2.3 years of annual payments",
+   "args": {
+    "balance": 1000,
+    "years": 2.3,
+    "annualRatePercent": 5,
+    "frequency": "annually"
+   },
+   "expect": {
+    "error": "whole number of payments"
+   }
+  }
+ ]
+}

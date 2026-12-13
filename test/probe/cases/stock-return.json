@@ -1,0 +1,183 @@
+{
+ "tool": "stock-return",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-dates",
+   "kind": "normal",
+   "title": "10 shares 100 -> 150 with 5 fees each way over 2020-01-01..2025-01-01",
+   "args": {
+    "buyPrice": 100,
+    "sellPrice": 150,
+    "shares": 10,
+    "buyFees": 5,
+    "sellFees": 5,
+    "buyDate": "2020-01-01",
+    "sellDate": "2025-01-01"
+   },
+   "expect": {
+    "data": {
+     "gain": 490,
+     "returnPercent": 48.7562,
+     "annualisedReturnPercent": 8.2573,
+     "costBasis": 1005,
+     "proceeds": 1495,
+     "breakEvenSellPrice": 101,
+     "holdingYears": 5.00547945205
+    }
+   },
+   "source": "python: days = 1827, years = days/365"
+  },
+  {
+   "id": "n-dividends",
+   "kind": "normal",
+   "title": "with dividends and fractional shares",
+   "args": {
+    "buyPrice": 37.42,
+    "sellPrice": 41.1,
+    "shares": 12.5,
+    "buyFees": 1.99,
+    "sellFees": 1.99,
+    "dividends": 18.75,
+    "years": 2
+   },
+   "expect": {
+    "data": {
+     "gain": 60.77,
+     "costBasis": 469.74,
+     "breakEvenSellPrice": 36.2384
+    }
+   },
+   "source": "python decimal (cost 467.75 + 1.99; proceeds 513.75 - 1.99)"
+  },
+  {
+   "id": "n-loss",
+   "kind": "normal",
+   "title": "a loss",
+   "args": {
+    "buyPrice": 200,
+    "sellPrice": 150,
+    "shares": 3,
+    "years": 0.5
+   },
+   "expect": {
+    "data": {
+     "gain": -150,
+     "returnPercent": -25,
+     "annualisedReturnPercent": -43.75
+    }
+   },
+   "source": "python: 0.75^2 - 1 = -43.75%"
+  },
+  {
+   "id": "e-leap",
+   "kind": "edge",
+   "title": "one leap year: 2024-01-01 to 2025-01-01 is 366 days",
+   "args": {
+    "buyPrice": 100,
+    "sellPrice": 110,
+    "shares": 1,
+    "buyDate": "2024-01-01",
+    "sellDate": "2025-01-01"
+   },
+   "expect": {
+    "data": {
+     "holdingYears": 1.00273972603,
+     "annualisedReturnPercent": 9.9714
+    }
+   },
+   "source": "python datetime"
+  },
+  {
+   "id": "e-total-loss",
+   "kind": "edge",
+   "title": "sold for 0: no annualised figure",
+   "args": {
+    "buyPrice": 10,
+    "sellPrice": 0,
+    "shares": 100,
+    "years": 1
+   },
+   "expect": {
+    "data": {
+     "gain": -1000,
+     "returnPercent": -100
+    },
+    "matches": "^(?![\\s\\S]*annualisedReturnPercent)"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-half",
+   "kind": "edge",
+   "title": "a return exactly at the 4th-decimal half: 1 / 16 shares",
+   "args": {
+    "buyPrice": 16,
+    "sellPrice": 16.00001,
+    "shares": 1
+   },
+   "expect": {
+    "data": {
+     "returnPercent": 0
+    }
+   },
+   "source": "by hand: 16.00001 x 1 rounds to 16.00 (whole cents), so the gain is 0"
+  },
+  {
+   "id": "b-one-date",
+   "kind": "breaking",
+   "title": "only the buy date",
+   "args": {
+    "buyPrice": 10,
+    "sellPrice": 12,
+    "shares": 1,
+    "buyDate": "2020-01-01"
+   },
+   "expect": {
+    "error": "Give both"
+   }
+  },
+  {
+   "id": "b-dates-reversed",
+   "kind": "breaking",
+   "title": "sold before bought",
+   "args": {
+    "buyPrice": 10,
+    "sellPrice": 12,
+    "shares": 1,
+    "buyDate": "2021-01-01",
+    "sellDate": "2020-01-01"
+   },
+   "expect": {
+    "error": "after \"buyDate\""
+   }
+  },
+  {
+   "id": "b-shares-0",
+   "kind": "breaking",
+   "title": "no shares",
+   "args": {
+    "buyPrice": 10,
+    "sellPrice": 12,
+    "shares": 0
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "an impossible date",
+   "args": {
+    "buyPrice": 10,
+    "sellPrice": 12,
+    "shares": 1,
+    "buyDate": "2021-02-30",
+    "sellDate": "2022-01-01"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

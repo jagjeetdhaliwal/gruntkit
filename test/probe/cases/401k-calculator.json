@@ -1,0 +1,200 @@
+{
+ "tool": "401k-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Contribution limits are typed by the user (the tool does not know the year's IRS limit), so nothing to check against IRS figures.",
+ "cases": [
+  {
+   "id": "n-match-cap",
+   "kind": "normal",
+   "title": "10% of 100,000 with a 50% match up to 6% of salary, 2 years at 6%",
+   "args": {
+    "currentAge": 60,
+    "retirementAge": 62,
+    "salary": 100000,
+    "contributionPercent": 10,
+    "employerMatchPercent": 50,
+    "matchLimitPercent": 6,
+    "annualReturnPercent": 6
+   },
+   "expect": {
+    "data": {
+     "balanceAtRetirement": 27551.29,
+     "yourContributions": 20000,
+     "employerContributions": 6000,
+     "investmentGrowth": 1551.29,
+     "years": 2,
+     "byYear": [
+      {
+       "age": 61,
+       "yourContribution": 10000,
+       "employerContribution": 3000,
+       "balance": 13363.53,
+       "salary": 100000
+      },
+      {
+       "age": 62,
+       "yourContribution": 10000,
+       "employerContribution": 3000,
+       "balance": 27551.29,
+       "salary": 100000
+      }
+     ]
+    }
+   },
+   "source": "python decimal: each year's contribution and match split into 12 cent parts, added at each month end after rate/12 growth (as the tool documents); match = min(own, cap% of salary) x match%"
+  },
+  {
+   "id": "n-career",
+   "kind": "normal",
+   "title": "35 years, 3% pay rises, 100% match to 4%, a 23,500 limit",
+   "args": {
+    "currentAge": 30,
+    "currentBalance": 25000,
+    "salary": 70000,
+    "contributionPercent": 8,
+    "employerMatchPercent": 100,
+    "matchLimitPercent": 4,
+    "salaryIncreasePercent": 3,
+    "contributionLimit": 23500,
+    "annualReturnPercent": 7
+   },
+   "expect": {
+    "data": {
+     "balanceAtRetirement": 2070671.7,
+     "yourContributions": 338587.67,
+     "employerContributions": 169293.85,
+     "investmentGrowth": 1537790.18,
+     "years": 35
+    }
+   },
+   "source": "python decimal: each year's contribution and match split into 12 cent parts, added at each month end after rate/12 growth (as the tool documents); match = min(own, cap% of salary) x match%"
+  },
+  {
+   "id": "n-fixed-ira",
+   "kind": "normal",
+   "title": "an IRA: 7,000 a year for 10 years at 5%",
+   "args": {
+    "currentAge": 45,
+    "retirementAge": 55,
+    "annualContribution": 7000,
+    "annualReturnPercent": 5
+   },
+   "expect": {
+    "data": {
+     "balanceAtRetirement": 90581.34,
+     "yourContributions": 70000,
+     "employerContributions": 0,
+     "investmentGrowth": 20581.34,
+     "years": 10
+    }
+   },
+   "source": "python decimal: each year's contribution and match split into 12 cent parts, added at each month end after rate/12 growth (as the tool documents); match = min(own, cap% of salary) x match%; numpy_financial.fv(5%/12, 120, -583.33...) within cents"
+  },
+  {
+   "id": "e-one-year-zero",
+   "kind": "edge",
+   "title": "one year at 0%",
+   "args": {
+    "currentAge": 64,
+    "annualContribution": 1000,
+    "annualReturnPercent": 0
+   },
+   "expect": {
+    "data": {
+     "balanceAtRetirement": 1000,
+     "investmentGrowth": 0,
+     "years": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-limit",
+   "kind": "edge",
+   "title": "a contribution above the limit is capped; the match follows the capped amount",
+   "args": {
+    "currentAge": 40,
+    "retirementAge": 50,
+    "salary": 500000,
+    "contributionPercent": 20,
+    "contributionLimit": 23500,
+    "employerMatchPercent": 50,
+    "annualReturnPercent": 6
+   },
+   "expect": {
+    "data": {
+     "balanceAtRetirement": 481395.6,
+     "yourContributions": 235000,
+     "employerContributions": 117500,
+     "investmentGrowth": 128895.6,
+     "years": 10
+    }
+   },
+   "source": "python decimal: each year's contribution and match split into 12 cent parts, added at each month end after rate/12 growth (as the tool documents); match = min(own, cap% of salary) x match%"
+  },
+  {
+   "id": "e-odd-cents",
+   "kind": "edge",
+   "title": "1,000.01 a year does not split evenly into 12",
+   "args": {
+    "currentAge": 50,
+    "retirementAge": 53,
+    "annualContribution": 1000.01,
+    "annualReturnPercent": 4
+   },
+   "expect": {
+    "data": {
+     "balanceAtRetirement": 3181.83,
+     "yourContributions": 3000.03,
+     "employerContributions": 0,
+     "investmentGrowth": 181.8,
+     "years": 3
+    }
+   },
+   "source": "python decimal: each year's contribution and match split into 12 cent parts, added at each month end after rate/12 growth (as the tool documents); match = min(own, cap% of salary) x match%"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "percent and fixed both given",
+   "args": {
+    "currentAge": 30,
+    "salary": 50000,
+    "contributionPercent": 5,
+    "annualContribution": 1000,
+    "annualReturnPercent": 5
+   },
+   "expect": {
+    "error": "exactly one"
+   }
+  },
+  {
+   "id": "b-no-salary",
+   "kind": "breaking",
+   "title": "a percent without a salary",
+   "args": {
+    "currentAge": 30,
+    "contributionPercent": 5,
+    "annualReturnPercent": 5
+   },
+   "expect": {
+    "error": "needs \"salary\""
+   }
+  },
+  {
+   "id": "b-ages",
+   "kind": "breaking",
+   "title": "retirement before now",
+   "args": {
+    "currentAge": 70,
+    "retirementAge": 65,
+    "annualContribution": 1000,
+    "annualReturnPercent": 5
+   },
+   "expect": {
+    "error": "above \"currentAge\""
+   }
+  }
+ ]
+}

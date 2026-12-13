@@ -1,0 +1,292 @@
+{
+ "tool": "amortization-schedule",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected figures from an independent Python decimal schedule (half-up cents) with numpy_financial.pmt as a cross-check of the level payment. Open (root cause in src/engines/money/fixed.ts use: the monthly rate is pct(annual) / 12n, an integer division that truncates at 30 decimals): when balance x rate/12 is exactly half a cent (e.g. 234,570.00 x 7%/12 = 1,368.325) the truncated rate gives 1,368.3249... and the interest rounds down instead of half away from zero as documented. Case e-half-cent-7pct shows it in one payment; a 300-month 7% loan of 250,000 is off by 7 cents over its life (see refinance-calculator n-basic). Rates whose twelfth terminates (6%, 4.5%, 12%) are unaffected.",
+ "cases": [
+  {
+   "id": "n-30y",
+   "kind": "normal",
+   "title": "100,000 at 6% over 360 months",
+   "args": {
+    "principal": 100000,
+    "annualRatePercent": 6,
+    "months": 360
+   },
+   "expect": {
+    "contains": [
+     "monthly payment: 599.55",
+     "final payment: 600.00",
+     "total paid: 215,838.45",
+     "total interest: 115,838.45"
+    ],
+    "data": {
+     "monthlyPayment": 599.55,
+     "payments": 360,
+     "finalPayment": 600,
+     "totalPaid": 215838.45,
+     "totalInterest": 115838.45
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears"
+  },
+  {
+   "id": "n-dated-year-end",
+   "kind": "normal",
+   "title": "three dated payments crossing a year end",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": 12,
+    "months": 3,
+    "firstPayment": "2026-11"
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 340.02,
+     "finalPayment": 340.03,
+     "schedule": [
+      {
+       "date": "2026-11",
+       "month": 1,
+       "payment": 340.02,
+       "interest": 10,
+       "principal": 330.02,
+       "balance": 669.98
+      },
+      {
+       "date": "2026-12",
+       "month": 2,
+       "payment": 340.02,
+       "interest": 6.7,
+       "principal": 333.32,
+       "balance": 336.66
+      },
+      {
+       "date": "2027-01",
+       "month": 3,
+       "payment": 340.03,
+       "interest": 3.37,
+       "principal": 336.66,
+       "balance": 0
+      }
+     ]
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; dates counted by hand"
+  },
+  {
+   "id": "n-extra",
+   "kind": "normal",
+   "title": "250,000 at 4.5% over 180 months with 200 extra a month",
+   "args": {
+    "principal": 250000,
+    "annualRatePercent": 4.5,
+    "months": 180,
+    "extraMonthly": 200
+   },
+   "expect": {
+    "contains": [
+     "monthly payment: 1,912.48 + 200.00 extra",
+     "payments: 157 ",
+     "total interest: 81,074.61"
+    ],
+    "data": {
+     "payments": 157,
+     "finalPayment": 1527.73,
+     "totalPaid": 331074.61,
+     "totalInterest": 81074.61
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; principal parts sum to 250,000 exactly"
+  },
+  {
+   "id": "n-car",
+   "kind": "normal",
+   "title": "car loan 18,500 at 7.9% over 60 months: principal paid equals the loan",
+   "args": {
+    "principal": 18500,
+    "annualRatePercent": 7.9,
+    "months": 60
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 374.23,
+     "totalPaid": 22453.71,
+     "totalInterest": 3953.71,
+     "finalPayment": 374.14
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; totalPaid - totalInterest = 18,500"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "0% over 3 months: the last payment takes the odd cent",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": 0,
+    "months": 3
+   },
+   "expect": {
+    "contains": [
+     "monthly payment: 333.33",
+     "final payment: 333.34",
+     "total interest: 0.00"
+    ],
+    "data": {
+     "monthlyPayment": 333.33,
+     "finalPayment": 333.34,
+     "totalPaid": 1000,
+     "totalInterest": 0
+    }
+   },
+   "source": "by hand: 1000/3 = 333.33, last 1000 - 666.66"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "interest exactly half a cent rounds up",
+   "args": {
+    "principal": 1,
+    "annualRatePercent": 6,
+    "months": 1
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 1.01,
+     "totalInterest": 0.01,
+     "payments": 1
+    }
+   },
+   "source": "by hand: 1 x 0.005 = 0.005, half-up 0.01"
+  },
+  {
+   "id": "e-huge",
+   "kind": "edge",
+   "title": "just under 10 trillion over 12 months: every cent kept",
+   "args": {
+    "principal": 9999999999999.99,
+    "annualRatePercent": 5,
+    "months": 12
+   },
+   "expect": {
+    "contains": [
+     "monthly payment: 856,074,817,884.67",
+     "total interest: 272,897,814,616.06",
+     "total paid: 10,272,897,814,616.05"
+    ]
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears"
+  },
+  {
+   "id": "e-1200-months",
+   "kind": "edge",
+   "title": "the longest term, 1200 months",
+   "args": {
+    "principal": 50000,
+    "annualRatePercent": 3,
+    "months": 1200
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 131.58,
+     "payments": 1200,
+     "totalInterest": 107859.59
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears"
+  },
+  {
+   "id": "e-extra-clears",
+   "kind": "edge",
+   "title": "an extra payment bigger than the loan clears it in the first month",
+   "args": {
+    "principal": 500,
+    "annualRatePercent": 12,
+    "months": 12,
+    "extraMonthly": 1000
+   },
+   "expect": {
+    "data": {
+     "payments": 1,
+     "finalPayment": 505,
+     "totalInterest": 5
+    }
+   },
+   "source": "by hand: 500 + 1% interest"
+  },
+  {
+   "id": "e-half-cent-7pct",
+   "kind": "edge",
+   "title": "interest of exactly half a cent at 7% (234,570 x 0.07/12 = 1,368.325) rounds up",
+   "args": {
+    "principal": 234570,
+    "annualRatePercent": 7,
+    "months": 1
+   },
+   "expect": {
+    "data": {
+     "totalInterest": 1368.33,
+     "monthlyPayment": 235938.33
+    },
+    "contains": [
+     "total interest: 1,368.33"
+    ]
+   },
+   "source": "python decimal / fractions: 234570 x 7/1200 = 1368.325 exactly; half-up (the tool documents half away from zero) gives 1,368.33"
+  },
+  {
+   "id": "b-1201",
+   "kind": "breaking",
+   "title": "1201 months",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": 5,
+    "months": 1201
+   },
+   "expect": {
+    "error": "from 1 to 1200"
+   }
+  },
+  {
+   "id": "b-month-13",
+   "kind": "breaking",
+   "title": "first payment in month 13",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": 5,
+    "months": 12,
+    "firstPayment": "2026-13"
+   },
+   "expect": {
+    "error": "YYYY-MM"
+   }
+  },
+  {
+   "id": "b-too-large",
+   "kind": "breaking",
+   "title": "principal of 1e13",
+   "args": {
+    "principal": 10000000000000.0,
+    "annualRatePercent": 5,
+    "months": 12
+   },
+   "expect": {
+    "error": "too large"
+   }
+  },
+  {
+   "id": "b-negative-rate",
+   "kind": "breaking",
+   "title": "negative rate",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": -1,
+    "months": 12
+   },
+   "expect": {
+    "error": "between 0 and 100"
+   }
+  }
+ ]
+}

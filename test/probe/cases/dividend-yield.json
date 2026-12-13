@@ -1,0 +1,204 @@
+{
+ "tool": "dividend-yield",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-yield",
+   "kind": "normal",
+   "title": "50 share price, 2 dividend, 100 shares",
+   "args": {
+    "sharePrice": 50,
+    "annualDividend": 2,
+    "shares": 100
+   },
+   "expect": {
+    "data": {
+     "dividendYieldPercent": 4,
+     "annualIncome": 200,
+     "incomePerPayment": 50
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-drip",
+   "kind": "normal",
+   "title": "DRIP over 2 years",
+   "args": {
+    "sharePrice": 50,
+    "annualDividend": 2,
+    "shares": 100,
+    "years": 2
+   },
+   "expect": {
+    "data": {
+     "finalShares": 108.286,
+     "totalDividends": 414.3,
+     "byYear": [
+      {
+       "year": 1,
+       "shares": 104.0606,
+       "dividends": 203.03,
+       "value": 5203.03
+      },
+      {
+       "year": 2,
+       "shares": 108.286,
+       "dividends": 211.27,
+       "value": 5414.3
+      }
+     ]
+    }
+   },
+   "source": "python decimal: dividends per payment = shares x yearly dividend / payments, rounded to the cent, reinvested at that year's price (as the tool states)"
+  },
+  {
+   "id": "n-growth",
+   "kind": "normal",
+   "title": "investment of 10,000, 5 years, 6% dividend growth, 4% price growth, monthly",
+   "args": {
+    "sharePrice": 80,
+    "annualDividend": 3.2,
+    "investment": 10000,
+    "years": 5,
+    "paymentsPerYear": 12,
+    "dividendGrowthPercent": 6,
+    "priceGrowthPercent": 4
+   },
+   "expect": {
+    "data": {
+     "finalShares": 153.822057,
+     "totalDividends": 2509.6,
+     "byYear": [
+      {
+       "year": 1,
+       "shares": 130.09275,
+       "dividends": 407.42,
+       "value": 10407.42
+      },
+      {
+       "year": 2,
+       "shares": 135.496716,
+       "dividends": 449.61,
+       "value": 11273.33
+      },
+      {
+       "year": 3,
+       "shares": 141.235552,
+       "dividends": 496.57,
+       "value": 12220.83
+      },
+      {
+       "year": 4,
+       "shares": 147.334734,
+       "dividends": 548.86,
+       "value": 13258.52
+      },
+      {
+       "year": 5,
+       "shares": 153.822057,
+       "dividends": 607.14,
+       "value": 14396
+      }
+     ]
+    }
+   },
+   "source": "python decimal: dividends per payment = shares x yearly dividend / payments, rounded to the cent, reinvested at that year's price (as the tool states)"
+  },
+  {
+   "id": "e-no-reinvest",
+   "kind": "edge",
+   "title": "no reinvestment",
+   "args": {
+    "sharePrice": 40,
+    "annualDividend": 1.6,
+    "shares": 250,
+    "years": 3,
+    "reinvest": false
+   },
+   "expect": {
+    "data": {
+     "finalShares": 250,
+     "totalDividends": 1200
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero-div",
+   "kind": "edge",
+   "title": "no dividend",
+   "args": {
+    "sharePrice": 100,
+    "annualDividend": 0,
+    "shares": 10,
+    "years": 2
+   },
+   "expect": {
+    "data": {
+     "dividendYieldPercent": 0,
+     "totalDividends": 0,
+     "finalShares": 10
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-yield-4dp",
+   "kind": "edge",
+   "title": "a yield with many decimals: 1.37 / 97.23",
+   "args": {
+    "sharePrice": 97.23,
+    "annualDividend": 1.37
+   },
+   "expect": {
+    "data": {
+     "dividendYieldPercent": 1.409,
+     "annualIncome": 1.37,
+     "incomePerPayment": 0.34
+    }
+   },
+   "source": "python: 1.409030...%; 1.37/4 = 0.3425 -> 0.34"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "shares and investment",
+   "args": {
+    "sharePrice": 50,
+    "annualDividend": 2,
+    "shares": 10,
+    "investment": 500
+   },
+   "expect": {
+    "error": "not both"
+   }
+  },
+  {
+   "id": "b-ppy",
+   "kind": "breaking",
+   "title": "3 payments a year",
+   "args": {
+    "sharePrice": 50,
+    "annualDividend": 2,
+    "paymentsPerYear": 3
+   },
+   "expect": {
+    "error": "1, 2, 4 or 12"
+   }
+  },
+  {
+   "id": "b-price-0",
+   "kind": "breaking",
+   "title": "share price 0",
+   "args": {
+    "sharePrice": 0,
+    "annualDividend": 2
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  }
+ ]
+}

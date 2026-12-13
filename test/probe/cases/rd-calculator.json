@@ -1,0 +1,146 @@
+{
+ "tool": "rd-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-12m",
+   "kind": "normal",
+   "title": "5,000 a month for 12 months at 7%",
+   "args": {
+    "monthlyDeposit": 5000,
+    "annualRatePercent": 7,
+    "months": 12
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 62310.66,
+     "totalDeposited": 60000
+    }
+   },
+   "source": "standard Indian RD formula: each instalment k months before maturity grows (1 + r/4)^(k/3), python (whole powers in decimal, fractional in float)"
+  },
+  {
+   "id": "n-60m",
+   "kind": "normal",
+   "title": "2,500 a month for 60 months at 6.5%",
+   "args": {
+    "monthlyDeposit": 2500,
+    "annualRatePercent": 6.5,
+    "months": 60
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 177477.05
+    }
+   },
+   "source": "standard Indian RD formula: each instalment k months before maturity grows (1 + r/4)^(k/3), python (whole powers in decimal, fractional in float)"
+  },
+  {
+   "id": "n-monthly",
+   "kind": "normal",
+   "title": "monthly compounding: 10,000 for 24 months at 7.25%",
+   "args": {
+    "monthlyDeposit": 10000,
+    "annualRatePercent": 7.25,
+    "months": 24,
+    "compounding": "monthly"
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 258993.16
+    }
+   },
+   "source": "standard Indian RD formula: each instalment k months before maturity grows (1 + r/4)^(k/3), python (whole powers in decimal, fractional in float) (monthly: (1+r/12)^k)"
+  },
+  {
+   "id": "e-one",
+   "kind": "edge",
+   "title": "one month",
+   "args": {
+    "monthlyDeposit": 1000,
+    "annualRatePercent": 6,
+    "months": 1
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 1004.98
+    }
+   },
+   "source": "standard Indian RD formula: each instalment k months before maturity grows (1 + r/4)^(k/3), python (whole powers in decimal, fractional in float)"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0%",
+   "args": {
+    "monthlyDeposit": 1000,
+    "annualRatePercent": 0,
+    "months": 10
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 10000,
+     "interestEarned": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-yearly",
+   "kind": "edge",
+   "title": "yearly compounding for 600 months at 50%",
+   "args": {
+    "monthlyDeposit": 100,
+    "annualRatePercent": 50,
+    "months": 600,
+    "compounding": "yearly"
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 1919142341974.41
+    }
+   },
+   "source": "standard Indian RD formula: each instalment k months before maturity grows (1 + r/4)^(k/3), python (whole powers in decimal, fractional in float)"
+  },
+  {
+   "id": "b-months",
+   "kind": "breaking",
+   "title": "0 months",
+   "args": {
+    "monthlyDeposit": 1000,
+    "annualRatePercent": 6,
+    "months": 0
+   },
+   "expect": {
+    "error": "from 1 to 600"
+   }
+  },
+  {
+   "id": "b-rate",
+   "kind": "breaking",
+   "title": "51%",
+   "args": {
+    "monthlyDeposit": 1000,
+    "annualRatePercent": 51,
+    "months": 12
+   },
+   "expect": {
+    "error": "from 0 to 50"
+   }
+  },
+  {
+   "id": "b-deposit",
+   "kind": "breaking",
+   "title": "deposit 0",
+   "args": {
+    "monthlyDeposit": 0,
+    "annualRatePercent": 6,
+    "months": 12
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  }
+ ]
+}

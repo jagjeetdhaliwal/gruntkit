@@ -1,0 +1,193 @@
+{
+ "tool": "options-profit",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Open (e-long-put-zero, low): a break-even exactly at an underlying price of 0 is never listed (the scan skips the point 0), so a long put whose premium equals its strike shows no break-even.",
+ "cases": [
+  {
+   "id": "n-long-call",
+   "kind": "normal",
+   "title": "long call 100 at 2.50, expiry 110",
+   "args": {
+    "legs": "long call 100 2.50",
+    "priceAtExpiry": 110
+   },
+   "expect": {
+    "data": {
+     "profitAtExpiry": 750,
+     "maxProfit": "unlimited",
+     "maxLoss": -250,
+     "breakevens": [
+      102.5
+     ],
+     "netCashAtOpen": -250
+    }
+   },
+   "source": "by hand: (110-100-2.5) x 100"
+  },
+  {
+   "id": "n-bull-spread",
+   "kind": "normal",
+   "title": "bull call spread 100/110 for 3.20 net",
+   "args": {
+    "legs": "long call 100 5.00\nshort call 110 1.80",
+    "priceAtExpiry": 105
+   },
+   "expect": {
+    "data": {
+     "profitAtExpiry": 180,
+     "maxProfit": 680,
+     "maxLoss": -320,
+     "breakevens": [
+      103.2
+     ],
+     "netCashAtOpen": -320
+    }
+   },
+   "source": "by hand: max (10-3.2) x 100, loss 3.2 x 100"
+  },
+  {
+   "id": "n-straddle",
+   "kind": "normal",
+   "title": "long straddle at 50, 2 contracts",
+   "args": {
+    "legs": "long call 50 3 2\nlong put 50 2.5 2"
+   },
+   "expect": {
+    "data": {
+     "maxProfit": "unlimited",
+     "maxLoss": -1100,
+     "breakevens": [
+      44.5,
+      55.5
+     ],
+     "netCashAtOpen": -1100
+    }
+   },
+   "source": "by hand: premium 5.5 x 200"
+  },
+  {
+   "id": "n-covered-call",
+   "kind": "normal",
+   "title": "covered call: 100 shares at 98, short call 105 for 2",
+   "args": {
+    "legs": "long stock 98 100\nshort call 105 2",
+    "priceAtExpiry": 120
+   },
+   "expect": {
+    "data": {
+     "profitAtExpiry": 900,
+     "maxProfit": 900,
+     "maxLoss": -9600,
+     "breakevens": [
+      96
+     ]
+    }
+   },
+   "source": "by hand: (105-98+2) x 100; loss at 0: -9800 + 200"
+  },
+  {
+   "id": "e-short-put",
+   "kind": "edge",
+   "title": "short put: max loss at a price of 0",
+   "args": {
+    "legs": "sell put 40 1.25"
+   },
+   "expect": {
+    "data": {
+     "maxProfit": 125,
+     "maxLoss": -3875,
+     "breakevens": [
+      38.75
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-long-put-zero",
+   "kind": "edge",
+   "title": "long put costing its whole strike breaks even only at 0",
+   "args": {
+    "legs": "long put 10 10"
+   },
+   "expect": {
+    "data": {
+     "maxProfit": 0,
+     "maxLoss": -1000,
+     "breakevens": [
+      0
+     ]
+    }
+   },
+   "source": "by hand: at 0 the put is worth 10, minus 10 premium"
+  },
+  {
+   "id": "e-multiplier",
+   "kind": "edge",
+   "title": "mini contracts of 10",
+   "args": {
+    "legs": "long call 100 2.50 3",
+    "multiplier": 10,
+    "priceAtExpiry": 90
+   },
+   "expect": {
+    "data": {
+     "profitAtExpiry": -75
+    }
+   },
+   "source": "by hand: -2.5 x 30"
+  },
+  {
+   "id": "e-naked-call",
+   "kind": "edge",
+   "title": "short call: unlimited loss",
+   "args": {
+    "legs": "short call 100 3"
+   },
+   "expect": {
+    "data": {
+     "maxProfit": 300,
+     "maxLoss": "unlimited",
+     "breakevens": [
+      103
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-bad-side",
+   "kind": "breaking",
+   "title": "a leg without long or short",
+   "args": {
+    "legs": "call 100 2.50"
+   },
+   "expect": {
+    "error": "start with long or short"
+   }
+  },
+  {
+   "id": "b-21-legs",
+   "kind": "breaking",
+   "title": "21 legs",
+   "args": {
+    "legs": "long call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1\nlong call 100 1"
+   },
+   "expect": {
+    "error": "from 1 to 20 legs"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "a negative premium",
+   "args": {
+    "legs": "long call 100 -2"
+   },
+   "expect": {
+    "error": "plain numbers"
+   }
+  }
+ ]
+}

@@ -1,0 +1,186 @@
+{
+ "tool": "cd-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-apy-1y",
+   "kind": "normal",
+   "title": "10,000 at 5% APY for 12 months",
+   "args": {
+    "deposit": 10000,
+    "ratePercent": 5,
+    "termMonths": 12
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 10500,
+     "interestEarned": 500,
+     "apyPercent": 5
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-nominal-monthly",
+   "kind": "normal",
+   "title": "10,000 at 5% nominal monthly for 18 months",
+   "args": {
+    "deposit": 10000,
+    "ratePercent": 5,
+    "rateType": "nominal",
+    "compounding": "monthly",
+    "termMonths": 18
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 10777.16,
+     "apyPercent": 5.11618978817
+    }
+   },
+   "source": "python decimal: 10000(1+0.05/12)^18"
+  },
+  {
+   "id": "n-apy-6m",
+   "kind": "normal",
+   "title": "25,000 at 4.5% APY for 6 months",
+   "args": {
+    "deposit": 25000,
+    "ratePercent": 4.5,
+    "termMonths": 6
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 25556.31
+    }
+   },
+   "source": "python: 25000 x 1.045^0.5"
+  },
+  {
+   "id": "n-days",
+   "kind": "normal",
+   "title": "90-day term deposit at 3.65% daily",
+   "args": {
+    "deposit": 5000,
+    "ratePercent": 3.65,
+    "rateType": "nominal",
+    "compounding": "daily",
+    "termMonths": 3,
+    "termDays": 90
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 5045.2
+    }
+   },
+   "source": "python decimal: 5000(1+0.0365/365)^90"
+  },
+  {
+   "id": "n-quarterly-3y",
+   "kind": "normal",
+   "title": "3-year CD, 4% nominal quarterly",
+   "args": {
+    "deposit": 20000,
+    "ratePercent": 4,
+    "rateType": "nominal",
+    "compounding": "quarterly",
+    "termMonths": 36
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 22536.5
+    }
+   },
+   "source": "python decimal: 20000 x 1.01^12"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "negative rate -0.5% APY for a year",
+   "args": {
+    "deposit": 10000,
+    "ratePercent": -0.5,
+    "termMonths": 12
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 9950,
+     "interestEarned": -50
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "deposit of 9,999,999,999,999.99 at 5% APY for 24 months",
+   "args": {
+    "deposit": 9999999999999.99,
+    "ratePercent": 5,
+    "termMonths": 24
+   },
+   "expect": {
+    "contains": [
+     "maturityValue: 11024999999999.99"
+    ]
+   },
+   "source": "python decimal: x 1.05^2"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "maturity exactly half a cent: 100.10 at 5% APY for 12 months = 105.105",
+   "args": {
+    "deposit": 100.1,
+    "ratePercent": 5,
+    "termMonths": 12
+   },
+   "expect": {
+    "data": {
+     "maturityValue": 105.11
+    }
+   },
+   "source": "python decimal half-up"
+  },
+  {
+   "id": "b-term-0",
+   "kind": "breaking",
+   "title": "0 months",
+   "args": {
+    "deposit": 1000,
+    "ratePercent": 5,
+    "termMonths": 0
+   },
+   "expect": {
+    "error": "from 1 to 1200"
+   }
+  },
+  {
+   "id": "b-rate",
+   "kind": "breaking",
+   "title": "150%",
+   "args": {
+    "deposit": 1000,
+    "ratePercent": 150,
+    "termMonths": 12
+   },
+   "expect": {
+    "error": "at most 100"
+   }
+  },
+  {
+   "id": "b-days",
+   "kind": "breaking",
+   "title": "0 days",
+   "args": {
+    "deposit": 1000,
+    "ratePercent": 5,
+    "termMonths": 12,
+    "termDays": 0
+   },
+   "expect": {
+    "error": "whole number of days"
+   }
+  }
+ ]
+}

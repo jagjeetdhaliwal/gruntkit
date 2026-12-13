@@ -1,0 +1,168 @@
+{
+ "tool": "debt-to-income",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "6,000 income, 500 debts, 1,500 housing",
+   "args": {
+    "grossMonthlyIncome": 6000,
+    "monthlyDebtPayments": 500,
+    "housingPayment": 1500
+   },
+   "expect": {
+    "data": {
+     "debtToIncomePercent": 33.33,
+     "housingRatioPercent": 25,
+     "totalMonthlyDebt": 2000,
+     "withinTarget": true,
+     "roomAtTarget": 160
+    }
+   },
+   "source": "by hand: 2000/6000 = 33.33%, 36% of 6000 = 2160"
+  },
+  {
+   "id": "n-over",
+   "kind": "normal",
+   "title": "over a 43% limit",
+   "args": {
+    "grossMonthlyIncome": 4500,
+    "monthlyDebtPayments": 900,
+    "housingPayment": 1250,
+    "targetPercent": 43
+   },
+   "expect": {
+    "data": {
+     "debtToIncomePercent": 47.78,
+     "housingRatioPercent": 27.78,
+     "withinTarget": false,
+     "roomAtTarget": -215
+    }
+   },
+   "source": "by hand: 2150/4500 = 47.777..%, 43% of 4500 = 1935"
+  },
+  {
+   "id": "n-no-housing",
+   "kind": "normal",
+   "title": "no housing payment: no front-end ratio",
+   "args": {
+    "grossMonthlyIncome": 5200,
+    "monthlyDebtPayments": 650
+   },
+   "expect": {
+    "data": {
+     "debtToIncomePercent": 12.5,
+     "totalMonthlyDebt": 650,
+     "roomAtTarget": 1222
+    },
+    "matches": "^(?![\\s\\S]*housingRatioPercent)"
+   },
+   "source": "by hand: 650/5200 = 12.5%"
+  },
+  {
+   "id": "e-half",
+   "kind": "edge",
+   "title": "a ratio exactly half-way at the 2nd decimal (33.345%) rounds up",
+   "args": {
+    "grossMonthlyIncome": 3000,
+    "monthlyDebtPayments": 1000.35
+   },
+   "expect": {
+    "data": {
+     "debtToIncomePercent": 33.35
+    }
+   },
+   "source": "python decimal: 100035/3000 = 33.345 -> half-up 33.35"
+  },
+  {
+   "id": "e-zero-debt",
+   "kind": "edge",
+   "title": "no debts at all",
+   "args": {
+    "grossMonthlyIncome": 3000,
+    "monthlyDebtPayments": 0
+   },
+   "expect": {
+    "data": {
+     "debtToIncomePercent": 0,
+     "withinTarget": true,
+     "roomAtTarget": 1080
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-over-100",
+   "kind": "edge",
+   "title": "debts above income",
+   "args": {
+    "grossMonthlyIncome": 1000,
+    "monthlyDebtPayments": 1500
+   },
+   "expect": {
+    "data": {
+     "debtToIncomePercent": 150,
+     "withinTarget": false
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-exact-limit",
+   "kind": "edge",
+   "title": "exactly at the limit counts as within",
+   "args": {
+    "grossMonthlyIncome": 5000,
+    "monthlyDebtPayments": 300,
+    "housingPayment": 1500
+   },
+   "expect": {
+    "data": {
+     "debtToIncomePercent": 36,
+     "withinTarget": true,
+     "roomAtTarget": 0
+    }
+   },
+   "source": "by hand: 1800 = 36% of 5000"
+  },
+  {
+   "id": "b-zero-income",
+   "kind": "breaking",
+   "title": "no income",
+   "args": {
+    "grossMonthlyIncome": 0,
+    "monthlyDebtPayments": 100
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-target-0",
+   "kind": "breaking",
+   "title": "target of 0%",
+   "args": {
+    "grossMonthlyIncome": 5000,
+    "monthlyDebtPayments": 100,
+    "targetPercent": 0
+   },
+   "expect": {
+    "error": "targetPercent"
+   }
+  },
+  {
+   "id": "b-negative-debt",
+   "kind": "breaking",
+   "title": "negative debt payments",
+   "args": {
+    "grossMonthlyIncome": 5000,
+    "monthlyDebtPayments": -100
+   },
+   "expect": {
+    "error": "0 or greater"
+   }
+  }
+ ]
+}

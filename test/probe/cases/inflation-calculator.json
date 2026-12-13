@@ -1,0 +1,152 @@
+{
+ "tool": "inflation-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-3pct",
+   "kind": "normal",
+   "title": "1,000 at 3% for 10 years",
+   "args": {
+    "amount": 1000,
+    "annualRatePercent": 3,
+    "years": 10
+   },
+   "expect": {
+    "data": {
+     "futureCost": 1343.92,
+     "purchasingPower": 744.09,
+     "cumulativeInflationPercent": 34.3916379344
+    }
+   },
+   "source": "python fractions: 1.03^10"
+  },
+  {
+   "id": "n-high",
+   "kind": "normal",
+   "title": "250 at 7.5% for 25 years",
+   "args": {
+    "amount": 250,
+    "annualRatePercent": 7.5,
+    "years": 25
+   },
+   "expect": {
+    "data": {
+     "futureCost": 1524.58,
+     "purchasingPower": 40.99,
+     "cumulativeInflationPercent": 509.833961271
+    }
+   },
+   "source": "python fractions"
+  },
+  {
+   "id": "n-deflation",
+   "kind": "normal",
+   "title": "deflation -2% for 5 years",
+   "args": {
+    "amount": 100,
+    "annualRatePercent": -2,
+    "years": 5
+   },
+   "expect": {
+    "data": {
+     "futureCost": 90.39,
+     "purchasingPower": 110.63,
+     "cumulativeInflationPercent": -9.60792032
+    }
+   },
+   "source": "python fractions"
+  },
+  {
+   "id": "e-zero-years",
+   "kind": "edge",
+   "title": "0 years",
+   "args": {
+    "amount": 100,
+    "annualRatePercent": 5,
+    "years": 0
+   },
+   "expect": {
+    "data": {
+     "futureCost": 100,
+     "purchasingPower": 100,
+     "cumulativeInflationPercent": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-fraction",
+   "kind": "edge",
+   "title": "2.5 years",
+   "args": {
+    "amount": 1000,
+    "annualRatePercent": 4,
+    "years": 2.5
+   },
+   "expect": {
+    "data": {
+     "futureCost": 1103.02,
+     "purchasingPower": 906.6,
+     "cumulativeInflationPercent": 10.301990118
+    }
+   },
+   "source": "python math.pow"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "50,000,000,000 at 2% for 30 years: cents exact",
+   "args": {
+    "amount": 50000000000,
+    "annualRatePercent": 2,
+    "years": 30
+   },
+   "expect": {
+    "contains": [
+     "futureCost: 90568079205.17"
+    ]
+   },
+   "source": "python fractions: 1.02^30 exactly"
+  },
+  {
+   "id": "b-rate",
+   "kind": "breaking",
+   "title": "-100%",
+   "args": {
+    "amount": 100,
+    "annualRatePercent": -100,
+    "years": 5
+   },
+   "expect": {
+    "error": "greater than -100"
+   }
+  },
+  {
+   "id": "b-years",
+   "kind": "breaking",
+   "title": "negative years",
+   "args": {
+    "amount": 100,
+    "annualRatePercent": 5,
+    "years": -5
+   },
+   "expect": {
+    "error": "0 or greater"
+   }
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "1000% for 1000 years",
+   "args": {
+    "amount": 100,
+    "annualRatePercent": 1000,
+    "years": 1000
+   },
+   "expect": {
+    "error": "not a finite number"
+   }
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+{
+ "tool": "car-lease-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "30,000 car, 55% residual, MF 0.00125, 36 months (rent charge lands on half a cent)",
+   "args": {
+    "price": 30000,
+    "residualPercent": 55,
+    "months": 36,
+    "moneyFactor": 0.00125
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 433.13,
+     "basePayment": 433.13,
+     "monthlyTax": 0,
+     "adjustedCapitalizedCost": 30000,
+     "residualValue": 16500,
+     "totalOfPayments": 15592.68,
+     "totalLeaseCost": 15592.68
+    }
+   },
+   "source": "standard US lease formula (depreciation (cap - residual)/n + rent charge (cap + residual) x money factor, tax on the payment), python3.12 decimal half-up; 375 + 58.125 = 433.125 -> 433.13"
+  },
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "MSRP 35,000, price 32,000, APR 4.8%, down 2,000, trade 1,000, fee 895, 7.25% tax",
+   "args": {
+    "price": 32000,
+    "msrp": 35000,
+    "residualPercent": 58,
+    "months": 36,
+    "aprPercent": 4.8,
+    "downPayment": 2000,
+    "tradeIn": 1000,
+    "fees": 895,
+    "salesTaxPercent": 7.25
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 393.52,
+     "basePayment": 366.92,
+     "monthlyTax": 26.6,
+     "adjustedCapitalizedCost": 29895,
+     "residualValue": 20300,
+     "totalOfPayments": 14166.72,
+     "totalLeaseCost": 17166.72,
+     "moneyFactor": 0.002
+    }
+   },
+   "source": "standard US lease formula (depreciation (cap - residual)/n + rent charge (cap + residual) x money factor, tax on the payment), python3.12 decimal half-up; MF = APR/2400"
+  },
+  {
+   "id": "n-residual-amount",
+   "kind": "normal",
+   "title": "residual as an amount over 24 months",
+   "args": {
+    "price": 45000,
+    "residualValue": 27000,
+    "months": 24,
+    "moneyFactor": 0.0021,
+    "salesTaxPercent": 6
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 955.27,
+     "basePayment": 901.2,
+     "monthlyTax": 54.07,
+     "adjustedCapitalizedCost": 45000,
+     "residualValue": 27000,
+     "totalOfPayments": 22926.48,
+     "totalLeaseCost": 22926.48
+    }
+   },
+   "source": "standard US lease formula (depreciation (cap - residual)/n + rent charge (cap + residual) x money factor, tax on the payment), python3.12 decimal half-up"
+  },
+  {
+   "id": "e-mf-zero",
+   "kind": "edge",
+   "title": "money factor 0: depreciation only",
+   "args": {
+    "price": 20000,
+    "residualValue": 11000,
+    "months": 36,
+    "moneyFactor": 0
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 250,
+     "rentChargePart": 0
+    }
+   },
+   "source": "by hand: 9000 / 36"
+  },
+  {
+   "id": "e-one-month",
+   "kind": "edge",
+   "title": "one-month lease",
+   "args": {
+    "price": 20000,
+    "residualValue": 19000,
+    "months": 1,
+    "aprPercent": 6
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 1097.5,
+     "basePayment": 1097.5,
+     "monthlyTax": 0,
+     "adjustedCapitalizedCost": 20000,
+     "residualValue": 19000,
+     "totalOfPayments": 1097.5,
+     "totalLeaseCost": 1097.5
+    }
+   },
+   "source": "standard US lease formula (depreciation (cap - residual)/n + rent charge (cap + residual) x money factor, tax on the payment), python3.12 decimal half-up"
+  },
+  {
+   "id": "e-tax-half-cent",
+   "kind": "edge",
+   "title": "sales tax of exactly half a cent rounds up",
+   "args": {
+    "price": 10000,
+    "residualValue": 9700,
+    "months": 1,
+    "moneyFactor": 0,
+    "salesTaxPercent": 0.5
+   },
+   "expect": {
+    "data": {
+     "basePayment": 300,
+     "monthlyTax": 1.5
+    }
+   },
+   "source": "by hand: 300 x 0.5% = 1.50"
+  },
+  {
+   "id": "b-both-residuals",
+   "kind": "breaking",
+   "title": "residual percent and amount both given",
+   "args": {
+    "price": 30000,
+    "residualPercent": 55,
+    "residualValue": 16000,
+    "moneyFactor": 0.001
+   },
+   "expect": {
+    "error": "exactly one of \"residualPercent\" or \"residualValue\""
+   }
+  },
+  {
+   "id": "b-no-rate",
+   "kind": "breaking",
+   "title": "no money factor or APR",
+   "args": {
+    "price": 30000,
+    "residualPercent": 55
+   },
+   "expect": {
+    "error": "exactly one of \"moneyFactor\" or \"aprPercent\""
+   }
+  },
+  {
+   "id": "b-down-too-big",
+   "kind": "breaking",
+   "title": "down payment pushes the cap cost under the residual",
+   "args": {
+    "price": 30000,
+    "residualPercent": 55,
+    "moneyFactor": 0.001,
+    "downPayment": 20000
+   },
+   "expect": {
+    "error": "more than the residual"
+   }
+  },
+  {
+   "id": "b-residual-100",
+   "kind": "breaking",
+   "title": "residual 100%",
+   "args": {
+    "price": 30000,
+    "residualPercent": 100,
+    "moneyFactor": 0.001
+   },
+   "expect": {
+    "error": "between 0 and 100"
+   }
+  }
+ ]
+}

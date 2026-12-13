@@ -1,0 +1,241 @@
+{
+ "tool": "apr-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "APR checked against US Regulation Z (12 CFR 1026 Appendix J) actuarial method: 12 x the monthly IRR of the actual cent payments against the cash received (numpy_financial.irr). The effective APR (UK FCA APRC style) is (1+m)^12-1 on the same monthly rate. Open (e-payday, high): the monthly rate is searched only between 0 and 100% a month (bisect(f, 0, 1) ?? 0), so a loan costing more than that (100 borrowed, 60 fee, repaid in a month: 1800% APR) is reported as an APR of 0%.",
+ "cases": [
+  {
+   "id": "n-fees-paid",
+   "kind": "normal",
+   "title": "10,000 at 6% over 36 months, 300 fee paid up front",
+   "args": {
+    "loanAmount": 10000,
+    "annualRatePercent": 6,
+    "months": 36,
+    "fees": 300
+   },
+   "expect": {
+    "data": {
+     "aprPercent": 8.057,
+     "effectiveAprPercent": 8.362,
+     "monthlyPayment": 304.22,
+     "amountReceived": 9700,
+     "totalPaid": 10951.88,
+     "totalCostOfCredit": 1251.88
+    }
+   },
+   "source": "Reg Z actuarial method: APR = 12 x monthly IRR of the cent schedule against the amount received (numpy_financial.irr); effective = (1+m)^12-1"
+  },
+  {
+   "id": "n-fees-financed",
+   "kind": "normal",
+   "title": "the same fee added to the loan",
+   "args": {
+    "loanAmount": 10000,
+    "annualRatePercent": 6,
+    "months": 36,
+    "fees": 300,
+    "feesFinanced": true
+   },
+   "expect": {
+    "data": {
+     "aprPercent": 7.996,
+     "effectiveAprPercent": 8.296,
+     "monthlyPayment": 313.35,
+     "amountReceived": 10000,
+     "totalPaid": 11280.43,
+     "totalCostOfCredit": 1280.43
+    }
+   },
+   "source": "Reg Z actuarial method: APR = 12 x monthly IRR of the cent schedule against the amount received (numpy_financial.irr); effective = (1+m)^12-1"
+  },
+  {
+   "id": "n-mortgage",
+   "kind": "normal",
+   "title": "300,000 mortgage at 6.5% over 360 months with 6,000 points and fees",
+   "args": {
+    "loanAmount": 300000,
+    "annualRatePercent": 6.5,
+    "months": 360,
+    "fees": 6000
+   },
+   "expect": {
+    "data": {
+     "aprPercent": 6.695,
+     "effectiveAprPercent": 6.905,
+     "monthlyPayment": 1896.2,
+     "amountReceived": 294000,
+     "totalPaid": 682636.71,
+     "totalCostOfCredit": 388636.71
+    }
+   },
+   "source": "Reg Z actuarial method: APR = 12 x monthly IRR of the cent schedule against the amount received (numpy_financial.irr); effective = (1+m)^12-1"
+  },
+  {
+   "id": "n-no-fees",
+   "kind": "normal",
+   "title": "no fees: APR close to the quoted rate",
+   "args": {
+    "loanAmount": 5000,
+    "annualRatePercent": 9.9,
+    "months": 24,
+    "fees": 0
+   },
+   "expect": {
+    "data": {
+     "aprPercent": 9.9,
+     "effectiveAprPercent": 10.362,
+     "monthlyPayment": 230.49,
+     "amountReceived": 5000,
+     "totalPaid": 5531.87,
+     "totalCostOfCredit": 531.87
+    }
+   },
+   "source": "Reg Z actuarial method: APR = 12 x monthly IRR of the cent schedule against the amount received (numpy_financial.irr); effective = (1+m)^12-1"
+  },
+  {
+   "id": "e-zero-rate-fee",
+   "kind": "edge",
+   "title": "0% loan with a fee still has an APR",
+   "args": {
+    "loanAmount": 1200,
+    "annualRatePercent": 0,
+    "months": 12,
+    "fees": 100
+   },
+   "expect": {
+    "data": {
+     "aprPercent": 16.376,
+     "effectiveAprPercent": 17.663,
+     "monthlyPayment": 100,
+     "amountReceived": 1100,
+     "totalPaid": 1200,
+     "totalCostOfCredit": 100
+    }
+   },
+   "source": "Reg Z actuarial method: APR = 12 x monthly IRR of the cent schedule against the amount received (numpy_financial.irr); effective = (1+m)^12-1"
+  },
+  {
+   "id": "e-zero-all",
+   "kind": "edge",
+   "title": "0% and no fees",
+   "args": {
+    "loanAmount": 1200,
+    "annualRatePercent": 0,
+    "months": 12
+   },
+   "expect": {
+    "data": {
+     "aprPercent": 0,
+     "monthlyPayment": 100,
+     "totalCostOfCredit": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-one-month",
+   "kind": "edge",
+   "title": "one payment",
+   "args": {
+    "loanAmount": 1000,
+    "annualRatePercent": 12,
+    "months": 1,
+    "fees": 10
+   },
+   "expect": {
+    "data": {
+     "aprPercent": 24.242,
+     "effectiveAprPercent": 27.126,
+     "monthlyPayment": 1010,
+     "amountReceived": 990,
+     "totalPaid": 1010,
+     "totalCostOfCredit": 20
+    }
+   },
+   "source": "Reg Z actuarial method: APR = 12 x monthly IRR of the cent schedule against the amount received (numpy_financial.irr); effective = (1+m)^12-1"
+  },
+  {
+   "id": "e-payday",
+   "kind": "edge",
+   "title": "payday-style: 100 borrowed, 60 fee, repaid in one month: the APR is 1800%",
+   "args": {
+    "loanAmount": 100,
+    "annualRatePercent": 0,
+    "months": 1,
+    "fees": 60
+   },
+   "expect": {
+    "data": {
+     "aprPercent": 1800,
+     "amountReceived": 40,
+     "totalPaid": 100
+    }
+   },
+   "source": "by hand: 40 x (1 + m) = 100, m = 1.5, APR = 12 x 150% (Reg Z actuarial)"
+  },
+  {
+   "id": "e-high-fee",
+   "kind": "edge",
+   "title": "fee of 90% of the loan over 12 months",
+   "args": {
+    "loanAmount": 1000,
+    "annualRatePercent": 10,
+    "months": 12,
+    "fees": 900
+   },
+   "expect": {
+    "data": {
+     "aprPercent": 1054.494,
+     "effectiveAprPercent": 193281.269,
+     "monthlyPayment": 87.92,
+     "amountReceived": 100,
+     "totalPaid": 1054.99,
+     "totalCostOfCredit": 954.99
+    }
+   },
+   "source": "Reg Z actuarial method: APR = 12 x monthly IRR of the cent schedule against the amount received (numpy_financial.irr); effective = (1+m)^12-1"
+  },
+  {
+   "id": "b-fee-equals-loan",
+   "kind": "breaking",
+   "title": "fees equal to the loan",
+   "args": {
+    "loanAmount": 1000,
+    "annualRatePercent": 5,
+    "months": 12,
+    "fees": 1000
+   },
+   "expect": {
+    "error": "less than"
+   }
+  },
+  {
+   "id": "b-months-0",
+   "kind": "breaking",
+   "title": "zero months",
+   "args": {
+    "loanAmount": 1000,
+    "annualRatePercent": 5,
+    "months": 0
+   },
+   "expect": {
+    "error": "from 1 to 1200"
+   }
+  },
+  {
+   "id": "b-nan-fee",
+   "kind": "breaking",
+   "title": "negative fee",
+   "args": {
+    "loanAmount": 1000,
+    "annualRatePercent": 5,
+    "months": 12,
+    "fees": -50
+   },
+   "expect": {
+    "error": "0 or greater"
+   }
+  }
+ ]
+}

@@ -1,0 +1,168 @@
+{
+ "tool": "student-loan-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-grace-extra",
+   "kind": "normal",
+   "title": "30,000 at 5.5%, 6 months grace, 50 extra",
+   "args": {
+    "balance": 30000,
+    "annualRatePercent": 5.5,
+    "graceMonths": 6,
+    "extraMonthly": 50
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 384.53,
+     "balanceAtRepayment": 30825,
+     "months": 101,
+     "totalInterest": 8507.86,
+     "totalPaid": 38507.86,
+     "standardPayment": 334.53,
+     "monthsSaved": 19,
+     "interestSaved": 1636.12,
+     "interestDuringGrace": 825
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; grace interest is simple (one month's interest, rounded, times the months) and added to the balance"
+  },
+  {
+   "id": "n-standard",
+   "kind": "normal",
+   "title": "20,000 at 5% over 10 years",
+   "args": {
+    "balance": 20000,
+    "annualRatePercent": 5
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 212.13,
+     "balanceAtRepayment": 20000,
+     "months": 120,
+     "totalInterest": 5455.83,
+     "totalPaid": 25455.83
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; grace interest is simple (one month's interest, rounded, times the months) and added to the balance"
+  },
+  {
+   "id": "n-25y",
+   "kind": "normal",
+   "title": "65,000 at 6.8% over 25 years with 9 months grace",
+   "args": {
+    "balance": 65000,
+    "annualRatePercent": 6.8,
+    "years": 25,
+    "graceMonths": 9
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 474.16,
+     "balanceAtRepayment": 68314.97,
+     "months": 300,
+     "totalInterest": 77244.4,
+     "totalPaid": 142244.4,
+     "interestDuringGrace": 3314.97
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; grace interest is simple (one month's interest, rounded, times the months) and added to the balance"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0% interest",
+   "args": {
+    "balance": 12000,
+    "annualRatePercent": 0,
+    "years": 10
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 100,
+     "totalInterest": 0,
+     "months": 120
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-grace-120",
+   "kind": "edge",
+   "title": "the longest grace, 120 months",
+   "args": {
+    "balance": 10000,
+    "annualRatePercent": 4,
+    "graceMonths": 120
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 141.74,
+     "balanceAtRepayment": 13999.6,
+     "months": 120,
+     "totalInterest": 7008.66,
+     "totalPaid": 17008.66,
+     "interestDuringGrace": 3999.6
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; grace interest is simple (one month's interest, rounded, times the months) and added to the balance"
+  },
+  {
+   "id": "e-one-year-big-extra",
+   "kind": "edge",
+   "title": "extra larger than the balance",
+   "args": {
+    "balance": 1000,
+    "annualRatePercent": 6,
+    "years": 1,
+    "extraMonthly": 5000
+   },
+   "expect": {
+    "data": {
+     "months": 1,
+     "totalPaid": 1005
+    }
+   },
+   "source": "by hand: 1000 + 0.5%"
+  },
+  {
+   "id": "b-grace-121",
+   "kind": "breaking",
+   "title": "121 months grace",
+   "args": {
+    "balance": 1000,
+    "annualRatePercent": 5,
+    "graceMonths": 121
+   },
+   "expect": {
+    "error": "from 0 to 120"
+   }
+  },
+  {
+   "id": "b-years-0",
+   "kind": "breaking",
+   "title": "zero years",
+   "args": {
+    "balance": 1000,
+    "annualRatePercent": 5,
+    "years": 0
+   },
+   "expect": {
+    "error": "whole number of months"
+   }
+  },
+  {
+   "id": "b-rate",
+   "kind": "breaking",
+   "title": "rate above 100%",
+   "args": {
+    "balance": 1000,
+    "annualRatePercent": 101
+   },
+   "expect": {
+    "error": "between 0 and 100"
+   }
+  }
+ ]
+}

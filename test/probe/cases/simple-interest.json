@@ -1,0 +1,146 @@
+{
+ "tool": "simple-interest",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "1,000 at 5% for 3 years",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": 5,
+    "years": 3
+   },
+   "expect": {
+    "data": {
+     "interest": 150,
+     "total": 1150
+    }
+   },
+   "source": "by hand: I = Prt"
+  },
+  {
+   "id": "n-cents",
+   "kind": "normal",
+   "title": "2,500.50 at 3.75% for 2.5 years",
+   "args": {
+    "principal": 2500.5,
+    "annualRatePercent": 3.75,
+    "years": 2.5
+   },
+   "expect": {
+    "data": {
+     "interest": 234.42,
+     "total": 2734.92
+    }
+   },
+   "source": "python decimal: 234.421875"
+  },
+  {
+   "id": "n-90-days",
+   "kind": "normal",
+   "title": "90 days as 90/365 of a year",
+   "args": {
+    "principal": 10000,
+    "annualRatePercent": 8,
+    "years": 0.2465753424657534
+   },
+   "expect": {
+    "data": {
+     "interest": 197.26,
+     "total": 10197.26
+    }
+   },
+   "source": "python decimal: 10000 x 0.08 x 90/365 = 197.260..."
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "interest of exactly half a cent rounds up",
+   "args": {
+    "principal": 100.1,
+    "annualRatePercent": 5,
+    "years": 1
+   },
+   "expect": {
+    "data": {
+     "interest": 5.01,
+     "total": 105.11
+    }
+   },
+   "source": "python decimal: 5.005 -> 5.01; 105.105 -> 105.11"
+  },
+  {
+   "id": "e-zero-years",
+   "kind": "edge",
+   "title": "no time",
+   "args": {
+    "principal": 500,
+    "annualRatePercent": 5,
+    "years": 0
+   },
+   "expect": {
+    "data": {
+     "interest": 0,
+     "total": 500
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "12,345,678,901.23 at 4.5% for 1 year",
+   "args": {
+    "principal": 12345678901.23,
+    "annualRatePercent": 4.5,
+    "years": 1
+   },
+   "expect": {
+    "contains": [
+     "interest: 555555550.56",
+     "total: 12901234451.79"
+    ]
+   },
+   "source": "python decimal"
+  },
+  {
+   "id": "b-negative-years",
+   "kind": "breaking",
+   "title": "negative time",
+   "args": {
+    "principal": 500,
+    "annualRatePercent": 5,
+    "years": -1
+   },
+   "expect": {
+    "error": "0 or greater"
+   }
+  },
+  {
+   "id": "b-negative-principal",
+   "kind": "breaking",
+   "title": "negative principal",
+   "args": {
+    "principal": -500,
+    "annualRatePercent": 5,
+    "years": 1
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "a principal of 1e308 at 100% for 10 years",
+   "args": {
+    "principal": 1e+308,
+    "annualRatePercent": 100,
+    "years": 10
+   },
+   "expect": {
+    "error": "not a finite number"
+   }
+  }
+ ]
+}

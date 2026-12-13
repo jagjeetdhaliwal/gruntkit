@@ -1,0 +1,215 @@
+{
+ "tool": "present-value",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-pv",
+   "kind": "normal",
+   "title": "PV of 1,000 in 10 periods at 5%",
+   "args": {
+    "ratePercent": 5,
+    "periods": 10,
+    "futureValue": 1000
+   },
+   "expect": {
+    "data": {
+     "presentValue": -613.91
+    }
+   },
+   "source": "numpy_financial.pv"
+  },
+  {
+   "id": "n-fv",
+   "kind": "normal",
+   "title": "FV of 1,000 now and 100 a period for 12 periods at 1%",
+   "args": {
+    "solveFor": "futureValue",
+    "ratePercent": 1,
+    "periods": 12,
+    "presentValue": -1000,
+    "payment": -100
+   },
+   "expect": {
+    "data": {
+     "futureValue": 2395.08
+    }
+   },
+   "source": "numpy_financial.fv"
+  },
+  {
+   "id": "n-pmt",
+   "kind": "normal",
+   "title": "payment on 20,000 over 60 periods at 0.5%",
+   "args": {
+    "solveFor": "payment",
+    "ratePercent": 0.5,
+    "periods": 60,
+    "presentValue": 20000
+   },
+   "expect": {
+    "data": {
+     "payment": -386.66
+    }
+   },
+   "source": "numpy_financial.pmt"
+  },
+  {
+   "id": "n-nper",
+   "kind": "normal",
+   "title": "periods to pay 5,000 at 200 a period and 1.5%",
+   "args": {
+    "solveFor": "periods",
+    "ratePercent": 1.5,
+    "presentValue": 5000,
+    "payment": -200
+   },
+   "expect": {
+    "data": {
+     "periods": 31.567994
+    }
+   },
+   "source": "numpy_financial.nper"
+  },
+  {
+   "id": "n-rate",
+   "kind": "normal",
+   "title": "rate that doubles 1,000 in 10 periods",
+   "args": {
+    "solveFor": "ratePercent",
+    "periods": 10,
+    "presentValue": -1000,
+    "futureValue": 2000
+   },
+   "expect": {
+    "data": {
+     "ratePercent": 7.177346254
+    }
+   },
+   "source": "python: 2^(1/10) - 1 = 7.177346254%"
+  },
+  {
+   "id": "e-start",
+   "kind": "edge",
+   "title": "annuity due: FV of 100 at the start of 5 periods at 10%",
+   "args": {
+    "solveFor": "futureValue",
+    "ratePercent": 10,
+    "periods": 5,
+    "payment": -100,
+    "timing": "start"
+   },
+   "expect": {
+    "data": {
+     "futureValue": 671.56
+    }
+   },
+   "source": "numpy_financial.fv(when=\"begin\")"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "0% PV",
+   "args": {
+    "ratePercent": 0,
+    "periods": 12,
+    "payment": 100,
+    "futureValue": 0
+   },
+   "expect": {
+    "data": {
+     "presentValue": -1200
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-rate-with-payments",
+   "kind": "edge",
+   "title": "rate of a loan: 10,000 repaid at 332.14 over 36 periods",
+   "args": {
+    "solveFor": "ratePercent",
+    "periods": 36,
+    "presentValue": 10000,
+    "payment": -332.14
+   },
+   "expect": {
+    "data": {
+     "ratePercent": 0.9999459448
+    }
+   },
+   "source": "numpy_financial.rate"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "a present value of exactly -100.005 rounds away from zero",
+   "args": {
+    "ratePercent": 0,
+    "periods": 1,
+    "futureValue": 100.005
+   },
+   "expect": {
+    "data": {
+     "presentValue": -100.01
+    }
+   },
+   "source": "by hand: half away from zero"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "the value to find is also given",
+   "args": {
+    "ratePercent": 5,
+    "periods": 10,
+    "futureValue": 1000,
+    "presentValue": 5
+   },
+   "expect": {
+    "error": "Leave \"presentValue\" out"
+   }
+  },
+  {
+   "id": "b-no-rate",
+   "kind": "breaking",
+   "title": "no rate fits: all flows the same sign",
+   "args": {
+    "solveFor": "ratePercent",
+    "periods": 10,
+    "presentValue": 1000,
+    "futureValue": 2000
+   },
+   "expect": {
+    "error": "No interest rate fits"
+   }
+  },
+  {
+   "id": "b-no-periods",
+   "kind": "breaking",
+   "title": "periods impossible: same signs",
+   "args": {
+    "solveFor": "periods",
+    "ratePercent": 5,
+    "presentValue": 1000,
+    "futureValue": 2000
+   },
+   "expect": {
+    "error": "No number of periods"
+   }
+  },
+  {
+   "id": "b-periods-0",
+   "kind": "breaking",
+   "title": "0 periods",
+   "args": {
+    "ratePercent": 5,
+    "periods": 0,
+    "futureValue": 100
+   },
+   "expect": {
+    "error": "above 0"
+   }
+  }
+ ]
+}

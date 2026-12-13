@@ -1,0 +1,120 @@
+{
+ "tool": "rule-of-72",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Negative rates (halving time) are refused rather than answered; that is a documented choice.",
+ "cases": [
+  {
+   "id": "n-6",
+   "kind": "normal",
+   "title": "6% a period",
+   "args": {
+    "ratePercent": 6
+   },
+   "expect": {
+    "data": {
+     "periodsRuleOf72": 12.0,
+     "periodsExact": 11.8956610459
+    }
+   },
+   "source": "python: 72/r and math.log(2)/math.log1p(r/100), 12 significant digits"
+  },
+  {
+   "id": "n-8",
+   "kind": "normal",
+   "title": "8% a period",
+   "args": {
+    "ratePercent": 8
+   },
+   "expect": {
+    "data": {
+     "periodsRuleOf72": 9.0,
+     "periodsExact": 9.006468342
+    }
+   },
+   "source": "python: 72/r and math.log(2)/math.log1p(r/100), 12 significant digits"
+  },
+  {
+   "id": "n-half",
+   "kind": "normal",
+   "title": "0.5% a period",
+   "args": {
+    "ratePercent": 0.5
+   },
+   "expect": {
+    "data": {
+     "periodsRuleOf72": 144.0,
+     "periodsExact": 138.975721611
+    }
+   },
+   "source": "python: 72/r and math.log(2)/math.log1p(r/100), 12 significant digits"
+  },
+  {
+   "id": "e-100",
+   "kind": "edge",
+   "title": "100% a period",
+   "args": {
+    "ratePercent": 100
+   },
+   "expect": {
+    "data": {
+     "periodsRuleOf72": 0.72,
+     "periodsExact": 1.0
+    }
+   },
+   "source": "python: 72/r and math.log(2)/math.log1p(r/100), 12 significant digits"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "1e-06% a period",
+   "args": {
+    "ratePercent": 1e-06
+   },
+   "expect": {
+    "data": {
+     "periodsRuleOf72": 72000000.0,
+     "periodsExact": 69314718.4026
+    }
+   },
+   "source": "python: 72/r and math.log(2)/math.log1p(r/100), 12 significant digits"
+  },
+  {
+   "id": "e-huge",
+   "kind": "edge",
+   "title": "1000000.0% a period",
+   "args": {
+    "ratePercent": 1000000.0
+   },
+   "expect": {
+    "data": {
+     "periodsRuleOf72": 7.2e-05,
+     "periodsExact": 0.0752566818678
+    }
+   },
+   "source": "python: 72/r and math.log(2)/math.log1p(r/100), 12 significant digits"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "0%",
+   "args": {
+    "ratePercent": 0
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "-5%",
+   "args": {
+    "ratePercent": -5
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  }
+ ]
+}

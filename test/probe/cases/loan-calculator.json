@@ -1,0 +1,167 @@
+{
+ "tool": "loan-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Total paid is the unrounded payment times the months (so it can differ by a few cents from the rounded payment x months, and from amortization-schedule, which pays whole cents); the description does not say which, so not flagged as a bug.",
+ "cases": [
+  {
+   "id": "n-200k",
+   "kind": "normal",
+   "title": "200,000 at 6.5% over 360 months",
+   "args": {
+    "principal": 200000,
+    "annualRatePercent": 6.5,
+    "months": 360
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 1264.14,
+     "totalPaid": 455088.98,
+     "totalInterest": 255088.98,
+     "months": 360
+    }
+   },
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+  },
+  {
+   "id": "n-car",
+   "kind": "normal",
+   "title": "car loan 25,000 at 7.9% over 60 months",
+   "args": {
+    "principal": 25000,
+    "annualRatePercent": 7.9,
+    "months": 60
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 505.71,
+     "totalPaid": 30342.85,
+     "totalInterest": 5342.85,
+     "months": 60
+    }
+   },
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+  },
+  {
+   "id": "n-emi",
+   "kind": "normal",
+   "title": "EMI: 10 lakh at 8.5% over 240 months",
+   "args": {
+    "principal": 1000000,
+    "annualRatePercent": 8.5,
+    "months": 240
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 8678.23,
+     "totalPaid": 2082775.76,
+     "totalInterest": 1082775.76,
+     "months": 240
+    }
+   },
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0% over 3 months",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": 0,
+    "months": 3
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 333.33,
+     "totalPaid": 1000,
+     "totalInterest": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-one",
+   "kind": "edge",
+   "title": "one month at 12%",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": 12,
+    "months": 1
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 1010,
+     "totalInterest": 10
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "a loan of 98,765,432,109.87: cents must be right",
+   "args": {
+    "principal": 98765432109.87,
+    "annualRatePercent": 5,
+    "months": 360
+   },
+   "expect": {
+    "contains": [
+     "monthlyPayment: 530194195.63",
+     "totalPaid: 190869910425.78"
+    ]
+   },
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+  },
+  {
+   "id": "b-months-frac",
+   "kind": "breaking",
+   "title": "1.5 months",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": 5,
+    "months": 1.5
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-negative-rate",
+   "kind": "breaking",
+   "title": "negative rate",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": -5,
+    "months": 12
+   },
+   "expect": {
+    "error": "0 or greater"
+   }
+  },
+  {
+   "id": "b-zero-principal",
+   "kind": "breaking",
+   "title": "nothing borrowed",
+   "args": {
+    "principal": 0,
+    "annualRatePercent": 5,
+    "months": 12
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  },
+  {
+   "id": "b-huge-months",
+   "kind": "breaking",
+   "title": "ten million months",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": 5,
+    "months": 10000000.0
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,246 @@
+{
+ "tool": "currency-converter",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Offline: every case passes its own rate table, and the stated rate date is checked. Open (fuzz F0254/F0255 and b-overflow): an amount near 1e308 answers \"Infinity\" instead of refusing.",
+ "cases": [
+  {
+   "id": "n-cross",
+   "kind": "normal",
+   "title": "100 USD to GBP and JPY through the euro",
+   "args": {
+    "amount": 100,
+    "from": "USD",
+    "to": "GBP,JPY",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"USD\": 1.1, \"GBP\": 0.85, \"JPY\": 160.5, \"KWD\": 0.3375, \"INR\": 94.12}}"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "to": "GBP",
+       "amount": 77.27,
+       "date": "2026-01-02"
+      },
+      {
+       "to": "JPY",
+       "amount": 14591,
+       "date": "2026-01-02"
+      }
+     ]
+    },
+    "contains": [
+     "100 USD = 77.27 GBP",
+     "100 USD = 14,591 JPY",
+     "Rates for 2026-01-02"
+    ]
+   },
+   "source": "cross rate = rate[to] / rate[from] from the given table, python fractions, rounded half-up to the currency's minor units (ISO 4217)"
+  },
+  {
+   "id": "n-kwd",
+   "kind": "normal",
+   "title": "to Kuwaiti dinar, three decimals",
+   "args": {
+    "amount": 1234.56,
+    "from": "GBP",
+    "to": "KWD",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"USD\": 1.1, \"GBP\": 0.85, \"JPY\": 160.5, \"KWD\": 0.3375, \"INR\": 94.12}}"
+   },
+   "expect": {
+    "contains": [
+     "1,234.56 GBP = 490.193 KWD"
+    ]
+   },
+   "source": "cross rate = rate[to] / rate[from] from the given table, python fractions, rounded half-up to the currency's minor units (ISO 4217)"
+  },
+  {
+   "id": "n-direct",
+   "kind": "normal",
+   "title": "EUR to INR at the base rate",
+   "args": {
+    "amount": 250,
+    "from": "EUR",
+    "to": "INR",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"USD\": 1.1, \"GBP\": 0.85, \"JPY\": 160.5, \"KWD\": 0.3375, \"INR\": 94.12}}"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "to": "INR",
+       "amount": 23530
+      }
+     ]
+    },
+    "contains": [
+     "1 EUR = 94.12 INR"
+    ]
+   },
+   "source": "by hand: 250 x 94.12"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "2.03 EUR to USD at 0.5 is exactly 1.015: half-up or half-even both give 1.02",
+   "args": {
+    "amount": 2.03,
+    "from": "EUR",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"USD\": 0.5}}"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "to": "USD",
+       "amount": 1.02
+      }
+     ]
+    },
+    "contains": [
+     "2.03 EUR = 1.02 USD"
+    ]
+   },
+   "source": "python decimal: 2.03 x 0.5 = 1.015 exactly"
+  },
+  {
+   "id": "e-same",
+   "kind": "edge",
+   "title": "same currency, lower case codes",
+   "args": {
+    "amount": 42.5,
+    "from": "usd",
+    "to": "usd",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"USD\": 1.1, \"GBP\": 0.85, \"JPY\": 160.5, \"KWD\": 0.3375, \"INR\": 94.12}}"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "to": "USD",
+       "amount": 42.5
+      }
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-older-rate",
+   "kind": "edge",
+   "title": "a currency whose rate is older than the table: the older date is shown",
+   "args": {
+    "amount": 10,
+    "from": "EUR",
+    "to": "GBP",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"GBP\": 0.85}, \"dates\": {\"GBP\": \"2025-12-31\"}}"
+   },
+   "expect": {
+    "contains": [
+     "Rates for 2025-12-31"
+    ]
+   },
+   "source": "documented: the pair date is the older of the two"
+  },
+  {
+   "id": "e-big",
+   "kind": "edge",
+   "title": "12,345,678,901.23 EUR to GBP",
+   "args": {
+    "amount": 12345678901.23,
+    "from": "EUR",
+    "to": "GBP",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"USD\": 1.1, \"GBP\": 0.85, \"JPY\": 160.5, \"KWD\": 0.3375, \"INR\": 94.12}}"
+   },
+   "expect": {
+    "contains": [
+     "= 10,493,827,066.05 GBP"
+    ]
+   },
+   "source": "python decimal: x 0.85"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "a negative amount",
+   "args": {
+    "amount": -50,
+    "from": "EUR",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"USD\": 1.1, \"GBP\": 0.85, \"JPY\": 160.5, \"KWD\": 0.3375, \"INR\": 94.12}}"
+   },
+   "expect": {
+    "contains": [
+     "-50 EUR = -55.00 USD"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "a currency not in the table",
+   "args": {
+    "amount": 1,
+    "from": "USD",
+    "to": "XYZ",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"USD\": 1.1, \"GBP\": 0.85, \"JPY\": 160.5, \"KWD\": 0.3375, \"INR\": 94.12}}"
+   },
+   "expect": {
+    "error": "is not a currency in the rate table"
+   }
+  },
+  {
+   "id": "b-bad-json",
+   "kind": "breaking",
+   "title": "a rate table that is not JSON",
+   "args": {
+    "amount": 1,
+    "rates": "{base: EUR"
+   },
+   "expect": {
+    "error": "not JSON"
+   }
+  },
+  {
+   "id": "b-zero-rate",
+   "kind": "breaking",
+   "title": "a rate of 0",
+   "args": {
+    "amount": 1,
+    "from": "EUR",
+    "to": "USD",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"USD\": 0}}"
+   },
+   "expect": {
+    "error": "positive number"
+   }
+  },
+  {
+   "id": "b-offline",
+   "kind": "breaking",
+   "title": "no table and no network",
+   "args": {
+    "amount": 1
+   },
+   "expect": {
+    "error": "Could not get exchange rates"
+   }
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "an amount of 1e308 into yen: no Infinity in the answer",
+   "args": {
+    "amount": 1e+308,
+    "from": "USD",
+    "to": "JPY",
+    "rates": "{\"base\": \"EUR\", \"date\": \"2026-01-02\", \"rates\": {\"USD\": 1.1, \"GBP\": 0.85, \"JPY\": 160.5, \"KWD\": 0.3375, \"INR\": 94.12}}"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*(Infinity|NaN|undefined))"
+   }
+  }
+ ]
+}

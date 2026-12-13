@@ -1,0 +1,219 @@
+{
+ "tool": "refinance-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Open (root cause in src/engines/money/fixed.ts use: the monthly rate is pct(annual) / 12n, an integer division that truncates at 30 decimals): when balance x rate/12 is exactly half a cent (e.g. 234,570.00 x 7%/12 = 1,368.325) the truncated rate gives 1,368.3249... and the interest rounds down instead of half away from zero as documented. n-basic: the current loan at 7% totals 280,083.43 interest; exact half-up gives 280,083.50 (month 45 interest 1,368.325).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "250,000 from 7% to 5.5% over 300 months, 4,000 costs",
+   "args": {
+    "balance": 250000,
+    "currentRatePercent": 7,
+    "monthsLeft": 300,
+    "newRatePercent": 5.5,
+    "newMonths": 300,
+    "closingCosts": 4000
+   },
+   "expect": {
+    "data": {
+     "currentPayment": 1766.95,
+     "newPayment": 1535.22,
+     "monthlySaving": 231.73,
+     "currentRemainingCost": 530083.5,
+     "newTotalCost": 464565.12,
+     "lifetimeSaving": 65518.38,
+     "currentInterestLeft": 280083.5,
+     "newInterest": 210565.12,
+     "breakEvenMonths": 18
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; break-even = ceil(costs / monthly saving)"
+  },
+  {
+   "id": "n-financed",
+   "kind": "normal",
+   "title": "costs rolled into a new 30-year loan",
+   "args": {
+    "balance": 180000,
+    "currentRatePercent": 6.75,
+    "monthsLeft": 264,
+    "newRatePercent": 5.25,
+    "newMonths": 360,
+    "closingCosts": 5500,
+    "financeCosts": true
+   },
+   "expect": {
+    "data": {
+     "currentPayment": 1310.59,
+     "newPayment": 1024.34,
+     "monthlySaving": 286.25,
+     "currentRemainingCost": 345995.47,
+     "newTotalCost": 368760.72,
+     "lifetimeSaving": -22765.25,
+     "currentInterestLeft": 165995.47,
+     "newInterest": 183260.72,
+     "breakEvenMonths": 20
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; break-even = ceil(costs / monthly saving)"
+  },
+  {
+   "id": "n-own-payment",
+   "kind": "normal",
+   "title": "current payment given",
+   "args": {
+    "balance": 150000,
+    "currentRatePercent": 6,
+    "monthsLeft": 240,
+    "newRatePercent": 4.5,
+    "newMonths": 180,
+    "closingCosts": 3000,
+    "currentPayment": 1100
+   },
+   "expect": {
+    "data": {
+     "currentPayment": 1100,
+     "newPayment": 1147.49,
+     "monthlySaving": -47.49,
+     "currentRemainingCost": 252559.07,
+     "newTotalCost": 209548.21,
+     "lifetimeSaving": 43010.86,
+     "currentInterestLeft": 102559.07,
+     "newInterest": 56548.21
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; break-even = ceil(costs / monthly saving)"
+  },
+  {
+   "id": "e-worse",
+   "kind": "edge",
+   "title": "a higher new rate: negative saving, no break-even",
+   "args": {
+    "balance": 200000,
+    "currentRatePercent": 4.5,
+    "monthsLeft": 300,
+    "newRatePercent": 6,
+    "newMonths": 300,
+    "closingCosts": 2000
+   },
+   "expect": {
+    "data": {
+     "currentPayment": 1111.66,
+     "newPayment": 1288.6,
+     "monthlySaving": -176.94,
+     "currentRemainingCost": 333500.69,
+     "newTotalCost": 388582.07,
+     "lifetimeSaving": -55081.38,
+     "currentInterestLeft": 133500.69,
+     "newInterest": 186582.07
+    },
+    "matches": "^(?![\\s\\S]*breakEvenMonths)",
+    "contains": [
+     "more in total"
+    ]
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; break-even = ceil(costs / monthly saving)"
+  },
+  {
+   "id": "e-no-costs",
+   "kind": "edge",
+   "title": "no closing costs: break-even at once",
+   "args": {
+    "balance": 100000,
+    "currentRatePercent": 6,
+    "monthsLeft": 120,
+    "newRatePercent": 4.8,
+    "newMonths": 120
+   },
+   "expect": {
+    "data": {
+     "currentPayment": 1110.21,
+     "newPayment": 1050.91,
+     "monthlySaving": 59.3,
+     "currentRemainingCost": 133224.33,
+     "newTotalCost": 126108.61,
+     "lifetimeSaving": 7115.72,
+     "currentInterestLeft": 33224.33,
+     "newInterest": 26108.61,
+     "breakEvenMonths": 0
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; break-even = ceil(costs / monthly saving)"
+  },
+  {
+   "id": "e-zero-rate",
+   "kind": "edge",
+   "title": "refinance to 0%",
+   "args": {
+    "balance": 12000,
+    "currentRatePercent": 5,
+    "monthsLeft": 24,
+    "newRatePercent": 0,
+    "newMonths": 24,
+    "closingCosts": 100
+   },
+   "expect": {
+    "data": {
+     "currentPayment": 526.46,
+     "newPayment": 500,
+     "monthlySaving": 26.46,
+     "currentRemainingCost": 12634.93,
+     "newTotalCost": 12100,
+     "lifetimeSaving": 534.93,
+     "currentInterestLeft": 634.93,
+     "newInterest": 0,
+     "breakEvenMonths": 4
+    }
+   },
+   "source": "python3.12 decimal: cent-by-cent schedule, interest = balance x rate/12 rounded half-up, level payment P*i*(1+i)^n/((1+i)^n-1) rounded half-up (cross-checked with numpy_financial.pmt), last payment clears; break-even = ceil(costs / monthly saving)"
+  },
+  {
+   "id": "b-months-0",
+   "kind": "breaking",
+   "title": "no months left",
+   "args": {
+    "balance": 1000,
+    "currentRatePercent": 5,
+    "monthsLeft": 0,
+    "newRatePercent": 4,
+    "newMonths": 12
+   },
+   "expect": {
+    "error": "from 1 to 1200"
+   }
+  },
+  {
+   "id": "b-payment-low",
+   "kind": "breaking",
+   "title": "current payment below the interest",
+   "args": {
+    "balance": 300000,
+    "currentRatePercent": 6,
+    "monthsLeft": 300,
+    "newRatePercent": 4,
+    "newMonths": 300,
+    "currentPayment": 500
+   },
+   "expect": {
+    "error": "does not cover"
+   }
+  },
+  {
+   "id": "b-balance-0",
+   "kind": "breaking",
+   "title": "zero balance",
+   "args": {
+    "balance": 0,
+    "currentRatePercent": 6,
+    "monthsLeft": 300,
+    "newRatePercent": 4,
+    "newMonths": 300
+   },
+   "expect": {
+    "error": "greater than 0"
+   }
+  }
+ ]
+}

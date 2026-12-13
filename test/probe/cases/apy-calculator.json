@@ -1,0 +1,156 @@
+{
+ "tool": "apy-calculator",
+ "testedBy": "money tester (agent)",
+ "updated": "2026-12-13",
+ "cases": [
+  {
+   "id": "n-monthly",
+   "kind": "normal",
+   "title": "5% compounded monthly",
+   "args": {
+    "ratePercent": 5,
+    "principal": 10000
+   },
+   "expect": {
+    "data": {
+     "apyPercent": 5.11618978817,
+     "aprPercent": 5,
+     "interestOneYear": 511.62
+    }
+   },
+   "source": "python decimal: (1+0.05/12)^12-1"
+  },
+  {
+   "id": "n-daily",
+   "kind": "normal",
+   "title": "4.75% compounded daily",
+   "args": {
+    "ratePercent": 4.75,
+    "compounding": "daily"
+   },
+   "expect": {
+    "data": {
+     "apyPercent": 4.86429603006
+    }
+   },
+   "source": "python decimal: (1+0.0475/365)^365-1"
+  },
+  {
+   "id": "n-reverse",
+   "kind": "normal",
+   "title": "APY 5% back to the monthly APR",
+   "args": {
+    "ratePercent": 5,
+    "direction": "apy-to-apr"
+   },
+   "expect": {
+    "data": {
+     "aprPercent": 4.88894854038,
+     "apyPercent": 5
+    }
+   },
+   "source": "python: 12((1.05)^(1/12)-1)"
+  },
+  {
+   "id": "n-continuous",
+   "kind": "normal",
+   "title": "6% continuously",
+   "args": {
+    "ratePercent": 6,
+    "compounding": "continuously"
+   },
+   "expect": {
+    "data": {
+     "apyPercent": 6.18365465454
+    },
+    "contains": [
+     "APY = e^APR - 1"
+    ]
+   },
+   "source": "python: e^0.06 - 1"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0%",
+   "args": {
+    "ratePercent": 0
+   },
+   "expect": {
+    "data": {
+     "apyPercent": 0,
+     "aprPercent": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-negative",
+   "kind": "edge",
+   "title": "-1% weekly",
+   "args": {
+    "ratePercent": -1,
+    "compounding": "weekly"
+   },
+   "expect": {
+    "data": {
+     "apyPercent": -0.995111834343
+    }
+   },
+   "source": "python decimal"
+  },
+  {
+   "id": "e-annual",
+   "kind": "edge",
+   "title": "annual compounding: APY equals APR",
+   "args": {
+    "ratePercent": 7.25,
+    "compounding": "annually",
+    "principal": 0.5
+   },
+   "expect": {
+    "data": {
+     "apyPercent": 7.25,
+     "interestOneYear": 0.04
+    }
+   },
+   "source": "by hand: 0.03625 -> 0.04 half-up"
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "1000% monthly",
+   "args": {
+    "ratePercent": 1000
+   },
+   "expect": {
+    "data": {
+     "apyPercent": 144077.409235
+    }
+   },
+   "source": "python decimal"
+  },
+  {
+   "id": "b-minus-100",
+   "kind": "breaking",
+   "title": "-100%",
+   "args": {
+    "ratePercent": -100
+   },
+   "expect": {
+    "error": "above -100"
+   }
+  },
+  {
+   "id": "b-over",
+   "kind": "breaking",
+   "title": "1001%",
+   "args": {
+    "ratePercent": 1001
+   },
+   "expect": {
+    "error": "at most 1000"
+   }
+  }
+ ]
+}
