@@ -1,0 +1,201 @@
+{
+ "tool": "extract-emails",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Open: an address whose local part has a non-ASCII letter is cut down to its ASCII tail and reported, e.g. \"jörg@example.de\" gives \"rg@example.de\", which is a different, real-looking address (e-non-ascii-local). Same for \"用户user@example.com\" → \"user@example.com\" (e-cjk-prefix, accepted as ok here). \"a..b@example.com\" (invalid) is reported as an address; minor.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "addresses in a sentence, trailing punctuation dropped",
+   "args": {
+    "input": "Write to ann@example.com, or bob.smith@mail.example.org."
+   },
+   "expect": {
+    "text": "ann@example.com\nbob.smith@mail.example.org",
+    "data": {
+     "count": 2,
+     "matches": [
+      "ann@example.com",
+      "bob.smith@mail.example.org"
+     ]
+    }
+   },
+   "source": "RFC 5322 dot-atom; the sentence comma and full stop are not part of the address"
+  },
+  {
+   "id": "n-plus-subdomain",
+   "kind": "normal",
+   "title": "plus tags, hyphens and digits",
+   "args": {
+    "input": "a+tag@sub.ex-ample.co.uk 1234567890@example.com first-last@example.name"
+   },
+   "expect": {
+    "text": "a+tag@sub.ex-ample.co.uk\n1234567890@example.com\nfirst-last@example.name",
+    "data": {
+     "count": 3,
+     "matches": [
+      "a+tag@sub.ex-ample.co.uk",
+      "1234567890@example.com",
+      "first-last@example.name"
+     ]
+    }
+   },
+   "source": "RFC 5322 atext includes + and -"
+  },
+  {
+   "id": "n-brackets",
+   "kind": "normal",
+   "title": "addresses in angle brackets, parentheses and mailto links",
+   "args": {
+    "input": "Ann <ann@ex.com> (bob@ex.io) mailto:carl@ex.org?subject=hi"
+   },
+   "expect": {
+    "text": "ann@ex.com\nbob@ex.io\ncarl@ex.org",
+    "data": {
+     "count": 3,
+     "matches": [
+      "ann@ex.com",
+      "bob@ex.io",
+      "carl@ex.org"
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-unique",
+   "kind": "normal",
+   "title": "repeats listed once",
+   "args": {
+    "input": "a@ex.com a@ex.com b@ex.com"
+   },
+   "expect": {
+    "text": "a@ex.com\nb@ex.com",
+    "data": {
+     "count": 2,
+     "matches": [
+      "a@ex.com",
+      "b@ex.com"
+     ]
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-not-unique",
+   "kind": "normal",
+   "title": "unique off lists every match",
+   "args": {
+    "input": "a@ex.com a@ex.com",
+    "unique": false
+   },
+   "expect": {
+    "text": "a@ex.com\na@ex.com",
+    "data": {
+     "count": 2,
+     "matches": [
+      "a@ex.com",
+      "a@ex.com"
+     ]
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-non-ascii-local",
+   "kind": "edge",
+   "title": "a non-ASCII local part must not yield a fragment (jörg@ → rg@)",
+   "args": {
+    "input": "Mail jörg@example.de today"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*(^|\\n)rg@example\\.de)"
+   },
+   "source": "description: ASCII addresses only; \"rg@example.de\" is not in the text as an address"
+  },
+  {
+   "id": "e-cjk-prefix",
+   "kind": "edge",
+   "title": "CJK characters right before an ASCII address",
+   "args": {
+    "input": "用户user@example.com"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-no-tld",
+   "kind": "edge",
+   "title": "no top-level domain: not an address by the description",
+   "args": {
+    "input": "root@localhost and x@y"
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "count": 0,
+     "matches": []
+    }
+   },
+   "source": "description: name@domain.tld"
+  },
+  {
+   "id": "e-quoted-local",
+   "kind": "edge",
+   "title": "a quoted local part (RFC 5322) is not in the promised form",
+   "args": {
+    "input": "\"john doe\"@example.com"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-double-dot",
+   "kind": "edge",
+   "title": "consecutive dots in the local part (invalid under RFC 5322)",
+   "args": {
+    "input": "a..b@example.com"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-idn-domain",
+   "kind": "edge",
+   "title": "IDN domain (not ASCII) is not promised",
+   "args": {
+    "input": "x@münchen.de"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 @ signs and dots (catastrophic backtracking)",
+   "args": {
+    "input": {
+     "repeat": "a.a@",
+     "times": 200000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-long-local",
+   "kind": "breaking",
+   "title": "one 1 MB local part without @",
+   "args": {
+    "input": {
+     "repeat": "a.",
+     "times": 500000
+    }
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "count": 0,
+     "matches": []
+    }
+   },
+   "source": "no @"
+  }
+ ]
+}

@@ -1,0 +1,229 @@
+{
+ "tool": "extract-phone-numbers",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-international",
+   "kind": "normal",
+   "title": "numbers with +country codes; the US number without + and without a country is left out",
+   "args": {
+    "input": "Call +44 20 7946 0958 or (202) 555-0143 or +1 650-253-0000. Fax +49 30 901820."
+   },
+   "expect": {
+    "text": "+442079460958\n+16502530000\n+4930901820",
+    "data": {
+     "count": 3,
+     "matches": [
+      "+442079460958",
+      "+16502530000",
+      "+4930901820"
+     ]
+    }
+   },
+   "source": "Python phonenumbers 9.0.45 PhoneNumberMatcher (leniency VALID), E164"
+  },
+  {
+   "id": "n-gb-national",
+   "kind": "normal",
+   "title": "GB national numbers with country GB",
+   "args": {
+    "input": "Call 020 7946 0958 or +1 650 253 0000",
+    "country": "GB"
+   },
+   "expect": {
+    "text": "+442079460958\n+16502530000",
+    "data": {
+     "count": 2,
+     "matches": [
+      "+442079460958",
+      "+16502530000"
+     ]
+    }
+   },
+   "source": "Python phonenumbers PhoneNumberMatcher"
+  },
+  {
+   "id": "n-us-national-format",
+   "kind": "normal",
+   "title": "three spellings of one US number, national format, listed once",
+   "args": {
+    "input": "(650) 253-0000 or 650.253.0000 or 1-650-253-0000",
+    "country": "US",
+    "format": "national"
+   },
+   "expect": {
+    "text": "(650) 253-0000",
+    "data": {
+     "count": 1,
+     "matches": [
+      "(650) 253-0000"
+     ]
+    }
+   },
+   "source": "Python phonenumbers: all three parse to +16502530000; NATIONAL format \"(650) 253-0000\""
+  },
+  {
+   "id": "n-de-in",
+   "kind": "normal",
+   "title": "German and Indian national numbers",
+   "args": {
+    "input": "Ring 030 901820 or 0151 23456789",
+    "country": "DE"
+   },
+   "expect": {
+    "text": "+4930901820\n+4915123456789",
+    "data": {
+     "count": 2,
+     "matches": [
+      "+4930901820",
+      "+4915123456789"
+     ]
+    }
+   },
+   "source": "Python phonenumbers PhoneNumberMatcher"
+  },
+  {
+   "id": "n-in",
+   "kind": "normal",
+   "title": "Indian mobile and Delhi landline",
+   "args": {
+    "input": "Mobile 98765 43210, office 011 2345 6789",
+    "country": "IN"
+   },
+   "expect": {
+    "text": "+919876543210\n+911123456789",
+    "data": {
+     "count": 2,
+     "matches": [
+      "+919876543210",
+      "+911123456789"
+     ]
+    }
+   },
+   "source": "Python phonenumbers PhoneNumberMatcher"
+  },
+  {
+   "id": "e-not-in-digit-run",
+   "kind": "edge",
+   "title": "no number taken from the middle of a longer digit run",
+   "args": {
+    "input": "ID 44207946095812345 then +442079460958",
+    "country": "GB"
+   },
+   "expect": {
+    "text": "+442079460958",
+    "data": {
+     "count": 1,
+     "matches": [
+      "+442079460958"
+     ]
+    }
+   },
+   "source": "Python phonenumbers PhoneNumberMatcher"
+  },
+  {
+   "id": "e-dates-prices",
+   "kind": "edge",
+   "title": "dates, prices and zip codes are not numbers",
+   "args": {
+    "input": "Date 2024-01-15 and price 1234567 and zip 94043",
+    "country": "US"
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "count": 0,
+     "matches": []
+    }
+   },
+   "source": "Python phonenumbers PhoneNumberMatcher finds none"
+  },
+  {
+   "id": "e-extension",
+   "kind": "edge",
+   "title": "an extension in RFC 3966 form",
+   "args": {
+    "input": "Call (650) 253-0000 x123",
+    "country": "US",
+    "format": "rfc3966"
+   },
+   "expect": {
+    "contains": [
+     "tel:+16502530000",
+     "ext=123"
+    ]
+   },
+   "source": "RFC 3966 section 5.1.5 (ext parameter)"
+  },
+  {
+   "id": "e-fr-jp",
+   "kind": "edge",
+   "title": "French and Japanese numbers, international format",
+   "args": {
+    "input": "+33 1 42 68 53 00 and +81 3-1234-5678",
+    "format": "international"
+   },
+   "expect": {
+    "text": "+33 1 42 68 53 00\n+81 3 1234 5678"
+   },
+   "source": "Python phonenumbers INTERNATIONAL (+33 1 42 68 53 00; +81 3-1234-5678, written with spaces by libphonenumber-js)"
+  },
+  {
+   "id": "e-arabic-digits",
+   "kind": "edge",
+   "title": "Arabic-Indic digits",
+   "args": {
+    "input": "+٩٧١٥٠١٢٣٤٥٦٧"
+   },
+   "expect": {
+    "text": "+971501234567",
+    "data": {
+     "count": 1,
+     "matches": [
+      "+971501234567"
+     ]
+    }
+   },
+   "source": "libphonenumber normalises Unicode decimal digits; Python phonenumbers gives +971501234567"
+  },
+  {
+   "id": "e-lowercase-country",
+   "kind": "edge",
+   "title": "lower-case country code",
+   "args": {
+    "input": "020 7946 0958",
+    "country": "gb"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-country",
+   "kind": "breaking",
+   "title": "an unknown country code",
+   "args": {
+    "input": "020 7946 0958",
+    "country": "XX"
+   },
+   "expect": {
+    "error": "Unknown country"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "300,000 digits and separators",
+   "args": {
+    "input": {
+     "repeat": "1-2 ",
+     "times": 75000
+    },
+    "country": "US"
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  }
+ ]
+}

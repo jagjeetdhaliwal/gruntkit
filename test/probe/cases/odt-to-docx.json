@@ -1,0 +1,168 @@
+{
+ "tool": "odt-to-docx",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "The engine is pandoc 3.14 (WebAssembly); no second pandoc is installed here, so expected text was worked out by hand from the target format's syntax and the pandoc manual, and Word/ODT results were unzipped and their XML read. Open: an ODT without styles.xml is refused with pandoc's \"Could not find styles.xml\" (e-no-styles-part); styles.xml is optional in an ODF package and the other ODT tools read such files. The hand-built ODTs in other case files lack styles.xml, so e-unicode is \"either\".",
+ "cases": [
+  {
+   "id": "n-fixture",
+   "kind": "normal",
+   "title": "heading, bold, list and table carried into document.xml",
+   "args": {
+    "file": {
+     "fixture": "odt-minutes"
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+     "zip": {
+      "word/document.xml": [
+       "Team minutes",
+       "<w:b />",
+       "Update the docs",
+       "<w:tbl>",
+       "Ada"
+      ]
+     }
+    }
+   },
+   "source": "ECMA-376 (unzipped and read)",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-title",
+   "kind": "normal",
+   "title": "title in core properties",
+   "args": {
+    "file": {
+     "fixture": "odt-minutes"
+    },
+    "title": "Minutes"
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "docProps/core.xml": [
+       "Minutes"
+      ]
+     }
+    }
+   },
+   "source": "OPC core properties",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-name",
+   "kind": "normal",
+   "title": "output named after the input",
+   "args": {
+    "file": {
+     "fixture": "odt-minutes"
+    }
+   },
+   "expect": {
+    "data": {
+     "name": "minutes.docx"
+    }
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-no-styles-part",
+   "kind": "edge",
+   "title": "an ODT without styles.xml (an optional part) still converts",
+   "args": {
+    "file": {
+     "fixture": "odt"
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "ODF 1.3 part 2 (package): styles.xml is not a required part; odt-to-text reads this file",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-toc",
+   "kind": "edge",
+   "title": "table of contents",
+   "args": {
+    "file": {
+     "fixture": "odt-minutes"
+    },
+    "toc": true
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "word/document.xml": [
+       "TOC \\o"
+      ]
+     }
+    }
+   },
+   "source": "ECMA-376 TOC field",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Hindi, Hebrew and emoji",
+   "args": {
+    "file": {
+     "file": {
+      "name": "u.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQDWkY/wNQEAAN4CAAALAAAAY29udGVudC54bWyNkk9OhDAUxq9CuodKZiMNMDtPoAfolDI2lpbQIszOC0yMC3ea2TBGj+DCeAy2HGGOIJQ/YUwmYdW07/e97/W956/LhFuPNFNMigC4zhWwqCAyYmIbgLvbG/sarENfxjEjFEWS5AkV2iZS6Pa0WrFQqI8GIM8EklgxhQROqEKaIJlSMarQnEbGqn/RtNRL1R17psUbvtjawHO10rvlagPP1bFcKi0Vt2PZti1JsWb/iig5Ew8BuNc6RRAWReEUK0dmW+h6ngdNdEQjMnFpnnFDRQRSTjszBV3HhSObUI2X1texfUnDdGYbsQLT/HGuZdJ+gNimFyr04cXIENjIaDdduuGFvhlhGjbVd1P9NtVnc9w31UdzfLLqr/qtfq3frdPhZX86PP/4cIAnoz4FPMsOL6xn+AdQSwECFAMUAAAAAAAAACEAXsYyDCcAAAAnAAAACAAAAAAAAAAAAAAAgAEAAAAAbWltZXR5cGVQSwECFAMUAAAACAAAACEAWZCQhbIAAABpAQAAFQAAAAAAAAAAAAAAgAFNAAAATUVUQS1JTkYvbWFuaWZlc3QueG1sUEsBAhQDFAAAAAgAAAAhANaRj/A1AQAA3gIAAAsAAAAAAAAAAAAAAIABMgEAAGNvbnRlbnQueG1sUEsFBgAAAAADAAMAsgAAAJACAAAAAA=="
+     }
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-docx",
+   "kind": "breaking",
+   "title": "a Word file given as ODT",
+   "args": {
+    "file": {
+     "fixture": "docx-lists"
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "half an ODT",
+   "args": {
+    "file": {
+     "fromFixture": "odt-minutes",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "a text file",
+   "args": {
+    "file": {
+     "file": {
+      "name": "a.odt",
+      "text": "hello"
+     }
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  }
+ ]
+}

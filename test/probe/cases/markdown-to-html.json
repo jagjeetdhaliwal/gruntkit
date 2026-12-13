@@ -1,0 +1,189 @@
+{
+ "tool": "markdown-to-html",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Expected HTML from markdown-it-py 4.3 (commonmark preset, html off, table and strikethrough on). Entity references are passed through as written (&copy; stays &copy;) where markdown-it decodes them; the rendering is the same, so no case checks that.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "headings, emphasis, code, quote and lists",
+   "args": {
+    "input": "# Title\n\nSome *em* and **strong** and `code`.\n\n> quote\n\n- a\n- b\n\n1. x\n2. y\n"
+   },
+   "expect": {
+    "text": "<h1>Title</h1>\n<p>Some <em>em</em> and <strong>strong</strong> and <code>code</code>.</p>\n<blockquote>\n<p>quote</p>\n</blockquote>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n<ol>\n<li>x</li>\n<li>y</li>\n</ol>"
+   },
+   "source": "markdown-it-py 4.3 (CommonMark 0.31 reference port), commonmark preset with html off"
+  },
+  {
+   "id": "n-lists",
+   "kind": "normal",
+   "title": "loose list, start number, nested lists",
+   "args": {
+    "input": "- a\n\n- b\n\n3. c\n4. d\n\n* x\n  * y\n    * z\n"
+   },
+   "expect": {
+    "text": "<ul>\n<li>\n<p>a</p>\n</li>\n<li>\n<p>b</p>\n</li>\n</ul>\n<ol start=\"3\">\n<li>c</li>\n<li>d</li>\n</ol>\n<ul>\n<li>x\n<ul>\n<li>y\n<ul>\n<li>z</li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>"
+   },
+   "source": "markdown-it-py 4.3 (CommonMark 0.31 reference port), commonmark preset with html off"
+  },
+  {
+   "id": "n-code",
+   "kind": "normal",
+   "title": "fenced with info string, indented and tilde code blocks escape their content",
+   "args": {
+    "input": "```js\nlet a = '<b>';\n```\n\n    indented <x>\n\n~~~\ntilde\n~~~\n"
+   },
+   "expect": {
+    "text": "<pre><code class=\"language-js\">let a = '&lt;b&gt;';\n</code></pre>\n<pre><code>indented &lt;x&gt;\n</code></pre>\n<pre><code>tilde\n</code></pre>"
+   },
+   "source": "markdown-it-py 4.3 (CommonMark 0.31 reference port), commonmark preset with html off"
+  },
+  {
+   "id": "n-refs-autolinks",
+   "kind": "normal",
+   "title": "reference links (case-insensitive label), URL and email autolinks",
+   "args": {
+    "input": "[a][ref] [Ref] <https://auto.com> <a@b.com>\n\n[ref]: https://r.com \"T&\"\n"
+   },
+   "expect": {
+    "text": "<p><a href=\"https://r.com\" title=\"T&amp;\">a</a> <a href=\"https://r.com\" title=\"T&amp;\">Ref</a> <a href=\"https://auto.com\">https://auto.com</a> <a href=\"mailto:a@b.com\">a@b.com</a></p>"
+   },
+   "source": "markdown-it-py 4.3 (CommonMark 0.31 reference port), commonmark preset with html off"
+  },
+  {
+   "id": "n-emphasis-rules",
+   "kind": "normal",
+   "title": "emphasis delimiter rules: intraword _ and *, nested strong",
+   "args": {
+    "input": "*a **b** c* __d__ _e_ snake_case_word ***x*** a*b*c foo**bar**baz"
+   },
+   "expect": {
+    "text": "<p><em>a <strong>b</strong> c</em> <strong>d</strong> <em>e</em> snake_case_word <em><strong>x</strong></em> a<em>b</em>c foo<strong>bar</strong>baz</p>"
+   },
+   "source": "markdown-it-py 4.3 (CommonMark 0.31 reference port), commonmark preset with html off"
+  },
+  {
+   "id": "n-setext-breaks",
+   "kind": "normal",
+   "title": "setext headings, thematic break, hard breaks, escapes",
+   "args": {
+    "input": "H1\n==\n\nH2\n--\n\n***\n\nline  \nbreak\\\nend\n\n\\*not\\*"
+   },
+   "expect": {
+    "text": "<h1>H1</h1>\n<h2>H2</h2>\n<hr />\n<p>line<br />\nbreak<br />\nend</p>\n<p>*not*</p>"
+   },
+   "source": "markdown-it-py 4.3 (CommonMark 0.31 reference port), commonmark preset with html off"
+  },
+  {
+   "id": "n-table",
+   "kind": "normal",
+   "title": "GFM table with an escaped pipe",
+   "args": {
+    "input": "| a | b |\n|---|---|\n| 1 | x\\|y |\n"
+   },
+   "expect": {
+    "text": "<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>x|y</td>\n</tr>\n</tbody>\n</table>"
+   },
+   "source": "markdown-it-py 4.3 (CommonMark 0.31 reference port), commonmark preset with html off + table rule (GFM spec 0.29 example 200)"
+  },
+  {
+   "id": "n-strike",
+   "kind": "normal",
+   "title": "GFM strikethrough",
+   "args": {
+    "input": "~~gone~~"
+   },
+   "expect": {
+    "text": "<p><del>gone</del></p>"
+   },
+   "source": "GFM spec 0.29 section 6.5 (example 491)"
+  },
+  {
+   "id": "e-unicode-crlf",
+   "kind": "edge",
+   "title": "Hindi, emoji, RTL, NFD and CRLF line endings",
+   "args": {
+    "input": "# हिन्दी 👍🏽\n\nשלום עולם\n\ncafé\r\nnext\r\n\r\npara"
+   },
+   "expect": {
+    "text": "<h1>हिन्दी 👍🏽</h1>\n<p>שלום עולם</p>\n<p>café\nnext</p>\n<p>para</p>"
+   },
+   "source": "markdown-it-py 4.3 (CommonMark 0.31 reference port), commonmark preset with html off"
+  },
+  {
+   "id": "e-gfm-off",
+   "kind": "edge",
+   "title": "gfm off: table and strikethrough stay text",
+   "args": {
+    "input": "| a |\n|---|\n| 1 |\n\n~~s~~",
+    "gfm": false
+   },
+   "expect": {
+    "text": "<p>| a |\n|---|\n| 1 |</p>\n<p>~~s~~</p>"
+   },
+   "source": "markdown-it-py 4.3 (CommonMark 0.31 reference port), commonmark preset with html off"
+  },
+  {
+   "id": "e-raw-html-escaped",
+   "kind": "edge",
+   "title": "raw HTML is escaped, not passed through",
+   "args": {
+    "input": "<script>alert(1)</script>\n\nhi <b>x</b>"
+   },
+   "expect": {
+    "text": "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n<p>hi &lt;b&gt;x&lt;/b&gt;</p>"
+   },
+   "source": "markdown-it-py 4.3 (CommonMark 0.31 reference port), commonmark preset with html off; description"
+  },
+  {
+   "id": "e-unsafe-schemes",
+   "kind": "edge",
+   "title": "javascript:, data:, vbscript: and entity-obfuscated javascript: are emptied",
+   "args": {
+    "input": "[j](javascript:alert(1)) [d](data:text/html,x) [v](vbscript:x) [J](JaVaScRiPt:x) [e](&#106;avascript:x) ![i](javascript:x)"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*(href|src)=\"[^\"]*(?i:script|data:))"
+   },
+   "source": "description: other schemes are emptied"
+  },
+  {
+   "id": "b-deep-quotes",
+   "kind": "breaking",
+   "title": "10,000 nested block quotes",
+   "args": {
+    "input": {
+     "repeat": ">",
+     "times": 10000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-open-links",
+   "kind": "breaking",
+   "title": "20,000 unclosed [a]( (quadratic in naive parsers)",
+   "args": {
+    "input": {
+     "repeat": "[a](",
+     "times": 20000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-stars",
+   "kind": "breaking",
+   "title": "30,000 unmatched *a (delimiter-run worst case)",
+   "args": {
+    "input": {
+     "repeat": "*a ",
+     "times": 30000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

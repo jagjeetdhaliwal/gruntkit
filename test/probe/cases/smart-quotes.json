@@ -1,0 +1,110 @@
+{
+ "tool": "smart-quotes",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-double",
+   "kind": "normal",
+   "title": "curly double quotes",
+   "args": {
+    "input": "“Hello”"
+   },
+   "expect": {
+    "text": "\"Hello\""
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-single",
+   "kind": "normal",
+   "title": "curly single quotes and apostrophe",
+   "args": {
+    "input": "‘it’s’"
+   },
+   "expect": {
+    "text": "'it's'"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-low-reversed",
+   "kind": "normal",
+   "title": "low-9 and reversed-9 quotes (U+201A, U+201B, U+201E, U+201F)",
+   "args": {
+    "input": "‚a‛ „b‟"
+   },
+   "expect": {
+    "text": "'a' \"b\""
+   },
+   "source": "description: U+2018 to U+201B and U+201C to U+201F"
+  },
+  {
+   "id": "e-guillemets-kept",
+   "kind": "edge",
+   "title": "guillemets, primes and full-width quotes are outside the ranges",
+   "args": {
+    "input": "«a» ‹b› ′ ″ ＂"
+   },
+   "expect": {
+    "text": "«a» ‹b› ′ ″ ＂"
+   },
+   "source": "description ranges"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty text",
+   "args": {
+    "input": ""
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "line endings kept",
+   "args": {
+    "input": "“a”\r\n‘b’\r\n"
+   },
+   "expect": {
+    "text": "\"a\"\r\n'b'\r\n"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "quotes around Hebrew",
+   "args": {
+    "input": "“שלום”"
+   },
+   "expect": {
+    "text": "\"שלום\""
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "400,000 quotes",
+   "args": {
+    "input": {
+     "repeat": "“”‘’",
+     "times": 100000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-astral",
+   "kind": "breaking",
+   "title": "emoji and lone surrogate next to quotes",
+   "args": {
+    "input": "“😀”\ud800"
+   },
+   "outcome": "either"
+  }
+ ]
+}

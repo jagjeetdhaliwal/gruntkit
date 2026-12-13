@@ -1,0 +1,178 @@
+{
+ "tool": "extract-numbers",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "\".5\" comes out as 5 (the dot is dropped) and \"1e10\" as 1 and 10; the description promises only digit runs with an optional decimal part, so these are not made failing cases.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "integers, decimals and negatives",
+   "args": {
+    "input": "Got 3 apples, -2 pears and 4.75 kg."
+   },
+   "expect": {
+    "text": "3\n-2\n4.75",
+    "data": {
+     "count": 3,
+     "values": [
+      3,
+      -2,
+      4.75
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-thousands-off",
+   "kind": "normal",
+   "title": "commas split numbers by default",
+   "args": {
+    "input": "1,234,567"
+   },
+   "expect": {
+    "text": "1\n234\n567",
+    "data": {
+     "values": [
+      1,
+      234,
+      567
+     ]
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-thousands-on",
+   "kind": "normal",
+   "title": "thousands separators read when asked",
+   "args": {
+    "input": "Pop 1,234,567 and 1,234.5 but 12,34",
+    "thousands": true
+   },
+   "expect": {
+    "text": "1,234,567\n1,234.5\n12\n34",
+    "data": {
+     "values": [
+      1234567,
+      1234.5,
+      12,
+      34
+     ]
+    }
+   },
+   "source": "description: groups of three digits"
+  },
+  {
+   "id": "n-hyphen-not-minus",
+   "kind": "normal",
+   "title": "a hyphen between digits is not a minus sign",
+   "args": {
+    "input": "2024-01-15 and 3-4"
+   },
+   "expect": {
+    "data": {
+     "values": [
+      2024,
+      1,
+      15,
+      3,
+      4
+     ]
+    }
+   },
+   "source": "by hand: 01 and 15 follow a digit, so the hyphen is a separator"
+  },
+  {
+   "id": "e-leading-zero",
+   "kind": "edge",
+   "title": "leading zeros kept in text, value is the number",
+   "args": {
+    "input": "007"
+   },
+   "expect": {
+    "text": "007",
+    "data": {
+     "values": [
+      7
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-bare-decimal",
+   "kind": "edge",
+   "title": "a number written .5",
+   "args": {
+    "input": "about .5 of it"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-sci",
+   "kind": "edge",
+   "title": "scientific notation is not promised",
+   "args": {
+    "input": "1e10"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-unicode-digits",
+   "kind": "edge",
+   "title": "Devanagari and full-width digits",
+   "args": {
+    "input": "१२३ １２"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-unicode-minus",
+   "kind": "edge",
+   "title": "a U+2212 MINUS SIGN",
+   "args": {
+    "input": "Temp −5 C"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-large",
+   "kind": "edge",
+   "title": "a 20-digit number keeps its text exactly",
+   "args": {
+    "input": "12345678901234567890"
+   },
+   "expect": {
+    "text": "12345678901234567890"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB of digits and dots",
+   "args": {
+    "input": {
+     "repeat": "1.",
+     "times": 500000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-thousands-long",
+   "kind": "breaking",
+   "title": "a 600,000-character comma run with thousands on",
+   "args": {
+    "input": {
+     "repeat": ",123",
+     "times": 150000
+    },
+    "thousands": true
+   },
+   "outcome": "ok"
+  }
+ ]
+}

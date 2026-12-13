@@ -1,0 +1,146 @@
+{
+ "tool": "org-to-markdown",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "The engine is pandoc 3.14 (WebAssembly); no second pandoc is installed here, so expected text was worked out by hand from the target format's syntax and the pandoc manual, and Word/ODT results were unzipped and their XML read. TODO keywords and tags come out as raw HTML <span> elements in the GitHub Markdown (pandoc behaviour).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "headings, emphasis, check boxes, table, source block, link",
+   "args": {
+    "input": "* Heading\n** Sub\n*bold* /it/ =code= ~verb~ +strike+\n- [ ] todo\n- [X] done\n| a | b |\n|---+---|\n| 1 | 2 |\n#+BEGIN_SRC python\nprint(1)\n#+END_SRC\n[[https://ex.com][link]]"
+   },
+   "expect": {
+    "text": "# Heading\n\n## Sub\n\n**bold** *it* `code` `verb` ~~strike~~\n\n- [ ] todo\n- [x] done\n\n| a   | b   |\n|-----|-----|\n| 1   | 2   |\n\n``` python\nprint(1)\n```\n\n[link](https://ex.com)\n"
+   },
+   "source": "Org manual (emphasis markers, check boxes, tables, #+BEGIN_SRC, [[url][desc]]); GFM syntax",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-lists-quote",
+   "kind": "normal",
+   "title": "ordered list, description list and quote block",
+   "args": {
+    "input": "1. one\n2. two\n\n#+BEGIN_QUOTE\nq\n#+END_QUOTE\n"
+   },
+   "expect": {
+    "text": "1.  one\n2.  two\n\n> q\n"
+   },
+   "source": "Org manual",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-title-standalone",
+   "kind": "normal",
+   "title": "#+TITLE goes into the metadata of a standalone document",
+   "args": {
+    "input": "#+TITLE: Doc\n\nbody",
+    "standalone": true
+   },
+   "expect": {
+    "contains": [
+     "Doc",
+     "body"
+    ]
+   },
+   "source": "pandoc 3 manual",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-todo",
+   "kind": "edge",
+   "title": "TODO keyword, priority and tags",
+   "args": {
+    "input": "* TODO [#A] Task :work:"
+   },
+   "expect": {
+    "contains": [
+     "TODO",
+     "Task"
+    ]
+   },
+   "source": "Org manual",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Hindi and RTL heading",
+   "args": {
+    "input": "* हिन्दी שלום\ntext 👍🏽"
+   },
+   "expect": {
+    "text": "# हिन्दी שלום\n\ntext 👍🏽\n"
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF line endings",
+   "args": {
+    "input": "* A\r\n\r\ntext\r\n"
+   },
+   "expect": {
+    "text": "# A\n\ntext\n"
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-file",
+   "kind": "edge",
+   "title": "an .org file",
+   "args": {
+    "file": {
+     "file": {
+      "name": "notes.org",
+      "text": "* From file\n"
+     }
+    }
+   },
+   "expect": {
+    "text": "# From file\n",
+    "data": {
+     "name": "notes.md"
+    }
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-unclosed-block",
+   "kind": "breaking",
+   "title": "a source block never closed",
+   "args": {
+    "input": "#+BEGIN_SRC\nnever closed"
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "3,000 heading levels",
+   "args": {
+    "input": {
+     "repeat": "*",
+     "times": 3000
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "nothing given",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

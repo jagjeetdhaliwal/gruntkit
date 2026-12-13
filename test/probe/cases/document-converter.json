@@ -1,0 +1,267 @@
+{
+ "tool": "document-converter",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "The engine is pandoc 3.14 (WebAssembly); no second pandoc is installed here, so expected text was worked out by hand from the target format's syntax and the pandoc manual, and Word/ODT results were unzipped and their XML read. Pasted Markdown that contains a LaTeX command (\\textbf{x}) is read as Pandoc Markdown with raw TeX, so converting to gfm drops the command and its argument silently (\"Use \\textbf{x} in LaTeX.\" becomes \"Use in LaTeX.\"); pandoc behaviour, noted only.",
+ "cases": [
+  {
+   "id": "n-md-rst",
+   "kind": "normal",
+   "title": "Markdown to reStructuredText",
+   "args": {
+    "input": "# Title\n\nSome **bold** text.\n",
+    "to": "rst"
+   },
+   "expect": {
+    "text": "Title\n=====\n\nSome **bold** text.\n",
+    "data": {
+     "from": "markdown",
+     "to": "rst"
+    }
+   },
+   "source": "reStructuredText spec",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-html-detected",
+   "kind": "normal",
+   "title": "pasted HTML is recognised",
+   "args": {
+    "input": "<h2>Plan</h2><p>Ship <em>Friday</em>.</p>",
+    "to": "gfm"
+   },
+   "expect": {
+    "text": "## Plan\n\nShip *Friday*.\n",
+    "data": {
+     "from": "html"
+    }
+   },
+   "source": "description; GFM syntax",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-latex-detected",
+   "kind": "normal",
+   "title": "pasted LaTeX is recognised",
+   "args": {
+    "input": "\\section{A}\nText \\emph{b}.",
+    "to": "gfm"
+   },
+   "expect": {
+    "text": "# A\n\nText *b*.\n",
+    "data": {
+     "from": "latex"
+    }
+   },
+   "source": "description",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-csv",
+   "kind": "normal",
+   "title": "CSV to a GitHub table",
+   "args": {
+    "input": "a,b\n1,2",
+    "from": "csv",
+    "to": "gfm"
+   },
+   "expect": {
+    "text": "| a   | b   |\n|-----|-----|\n| 1   | 2   |\n"
+   },
+   "source": "RFC 4180; GFM tables",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-docx-file",
+   "kind": "normal",
+   "title": "a Word file to GitHub Markdown",
+   "args": {
+    "file": {
+     "fixture": "docx-lists"
+    },
+    "to": "gfm"
+   },
+   "expect": {
+    "contains": [
+     "# Packing list",
+     "Pack **light** and *early*.",
+     "| Rucksack | 7 kg   |"
+    ],
+    "data": {
+     "from": "docx",
+     "name": "packing.md"
+    }
+   },
+   "source": "python-docx reading of the fixture",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-md-with-html-block",
+   "kind": "edge",
+   "title": "Markdown containing an HTML block is still read as Markdown",
+   "args": {
+    "input": "# Title\n\nSome *text*.\n\n<div>raw</div>\n",
+    "to": "gfm"
+   },
+   "expect": {
+    "contains": [
+     "# Title",
+     "Some *text*."
+    ],
+    "data": {
+     "from": "markdown"
+    }
+   },
+   "source": "description: read as Markdown unless it looks like HTML",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-toc-needs-standalone",
+   "kind": "edge",
+   "title": "toc without standalone adds nothing to text output",
+   "args": {
+    "input": "# A\n\n# B",
+    "to": "html",
+    "toc": true
+   },
+   "expect": {
+    "text": "<h1 id=\"a\">A</h1>\n<h1 id=\"b\">B</h1>\n"
+   },
+   "source": "description: in text formats, only with standalone",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-title-escaped",
+   "kind": "edge",
+   "title": "a title with markup is escaped in the HTML head",
+   "args": {
+    "input": "x",
+    "to": "html",
+    "standalone": true,
+    "title": "</title><script>alert(1)</script>"
+   },
+   "expect": {
+    "contains": [
+     "<title>&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt;</title>"
+    ]
+   },
+   "source": "HTML escaping",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-epub",
+   "kind": "edge",
+   "title": "Markdown to EPUB with a title",
+   "args": {
+    "input": "# Ch1\n\nText.",
+    "to": "epub",
+    "title": "Book"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/epub+zip",
+     "zip": {
+      "mimetype": [
+       "application/epub+zip"
+      ]
+     }
+    }
+   },
+   "source": "EPUB 3 OCF",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew heading keeps its letters in the id",
+   "args": {
+    "input": "# שלום\n\nעולם 123",
+    "to": "html"
+   },
+   "expect": {
+    "text": "<h1 id=\"שלום\">שלום</h1>\n<p>עולם 123</p>\n"
+   },
+   "source": "pandoc 3 manual auto_identifiers keep letters",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-wrap-auto",
+   "kind": "edge",
+   "title": "plain text wrapped at 72",
+   "args": {
+    "input": "word word word word word word word word word word word word word word word word word word word word",
+    "to": "plain",
+    "wrap": "auto"
+   },
+   "expect": {
+    "text": "word word word word word word word word word word word word word word\nword word word word word word\n"
+   },
+   "source": "pandoc 3 manual --columns=72",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-docx-as-text",
+   "kind": "breaking",
+   "title": "Word must be given as a file",
+   "args": {
+    "input": "Hello",
+    "from": "docx",
+    "to": "html"
+   },
+   "expect": {
+    "error": "must be given as a file"
+   },
+   "source": "description"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "text and file both given",
+   "args": {
+    "input": "# a",
+    "file": {
+     "file": {
+      "name": "x.md",
+      "text": "# b"
+     }
+    },
+    "to": "gfm"
+   },
+   "expect": {
+    "error": "not both"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-bad-zip",
+   "kind": "breaking",
+   "title": "text renamed .docx",
+   "args": {
+    "file": {
+     "file": {
+      "name": "x.docx",
+      "text": "not a zip"
+     }
+    },
+    "to": "gfm"
+   },
+   "expect": {
+    "error": "not a zip"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-macro-loop",
+   "kind": "breaking",
+   "title": "LaTeX macro that expands forever",
+   "args": {
+    "input": "\\def\\a{\\a\\a}\\a",
+    "from": "latex",
+    "to": "html"
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  }
+ ]
+}

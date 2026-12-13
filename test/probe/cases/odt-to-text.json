@@ -1,0 +1,244 @@
+{
+ "tool": "odt-to-text",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Packages built by hand from ODF 1.3; expected text from odfpy 1.4. Open: (1) text:tab becomes a space and text:s c=\"3\" one space (e-tab-spaces); (2) table:number-rows-repeated is ignored, so a repeated row appears once (e-repeated-rows); (3) a covered (spanned) cell is dropped so later cells shift columns (e-covered-cell). Huge repeats are capped (fine). Hyperlinks keep only their text, which the description does not promise otherwise.",
+ "cases": [
+  {
+   "id": "n-fixture",
+   "kind": "normal",
+   "title": "heading, bold, list and table",
+   "args": {
+    "input": {
+     "fixture": "odt-minutes"
+    }
+   },
+   "expect": {
+    "text": "Team minutes\n\nWe agreed to ship on Friday.\n\n- Update the docs\n- Tag the release\n\nTask\tOwner\nDocs\tAda"
+   },
+   "source": "odfpy 1.4 teletype.extractText per paragraph; cells joined by tabs"
+  },
+  {
+   "id": "n-styled",
+   "kind": "normal",
+   "title": "two headings and paragraphs",
+   "args": {
+    "input": {
+     "file": {
+      "name": "styled.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQA53n9UcAEAAMwDAAALAAAAY29udGVudC54bWyNk99ugyAUxl/FcD1lrjcrUZos2a6bZXsAitiSIYcI1vbtxx9t7LIt3ohHfh/fOYdjtbt0KjuL3krQNSqLR5QJzaGR+lijz4+3/BntaAVtK7kgDfChE9rlHLTza+bF2pK0W6Oh1wSYlZZo1glLHCdghJ5VZEmTaJW+OHFxa9WBvdOyg1ptHeGl2rrrenWEl+oW1kovVuUt+LZ1hjn5I4mLkvqrRifnDMF4HMdi3BTQH3G53W5x3J3Rht84M/QqUg3HQolgZnFZlHhmO+HY2vwCm1KabmcxERt0u382OOh8ATyPvbC0Sj2Jzyy9B5savaApbFkn1bVG4d7QzIcgN71PpHdS2KwF30s/VqOQx5MfhQOoBmFa4cXxPvozi2njAM31FgQPWsVxOWVxgcH5XopcibNQvjJE34WB3lU4URNt6F4xqR+yFFrDdNJHt3yuj4YkJ2lgaDEF5l/XJ0T37BfPV90sDsB3ReC7+vAfPyP9BlBLAQIUAxQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAAAAAAAAAAACAAQAAAABtaW1ldHlwZVBLAQIUAxQAAAAIAAAAIQBZkJCFsgAAAGkBAAAVAAAAAAAAAAAAAACAAU0AAABNRVRBLUlORi9tYW5pZmVzdC54bWxQSwECFAMUAAAACAAAACEAOd5/VHABAADMAwAACwAAAAAAAAAAAAAAgAEyAQAAY29udGVudC54bWxQSwUGAAAAAAMAAwCyAAAAywIAAAAA"
+     }
+    }
+   },
+   "expect": {
+    "text": "Report\n\nPlain, bold.\n\nPart\n\nEnd.",
+    "data": {
+     "headings": 2
+    }
+   },
+   "source": "odfpy 1.4 teletype.extractText"
+  },
+  {
+   "id": "n-nested-list",
+   "kind": "normal",
+   "title": "nested list",
+   "args": {
+    "input": {
+     "file": {
+      "name": "list.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQAmgh37GwEAAHkDAAALAAAAY29udGVudC54bWyNk01ugzAQha8SeQ9TlE1jAdnlBO0BiBlSq7YH4aGQ2xcckkKqSF5h+31vfjwmP47W7H6w85pcIbL0TezQKaq1uxTi8+OUvItjmVPTaIWyJtVbdJwocjx9d5PZeXlTC9F3TlLltZeusuglK0kturtLrmkZUt1OGEeOdc/sxludTXTqAK/dnq/x7gCv3Q3FWkdvkoama7NtxfqpiNFo912IL+ZWAgzDkA77lLoLZIfDAYJ6R2v14Nq+M4GqFaDBOZmHLM3gzlrkKra+mb2VtExn9SL24jH/qmeyUwMqCXfhyxxeKotwpvr62MzDK/MwQqP9eploRrvs25Ic5rCsI3CHnrH+c8AzB6sY/8QXQXmg2Iib7mDTOLz4c8pfUEsBAhQDFAAAAAAAAAAhAF7GMgwnAAAAJwAAAAgAAAAAAAAAAAAAAIABAAAAAG1pbWV0eXBlUEsBAhQDFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAAAAAAAAAAAAAIABTQAAAE1FVEEtSU5GL21hbmlmZXN0LnhtbFBLAQIUAxQAAAAIAAAAIQAmgh37GwEAAHkDAAALAAAAAAAAAAAAAACAATIBAABjb250ZW50LnhtbFBLBQYAAAAAAwADALIAAAB2AgAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "text": "- one\n  - nested\n- two"
+   },
+   "source": "odfpy 1.4 teletype.extractText (list nesting from text:list)"
+  },
+  {
+   "id": "n-note-title",
+   "kind": "normal",
+   "title": "footnote and document title",
+   "args": {
+    "input": {
+     "file": {
+      "name": "note.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQBdk0xWPQEAAHEDAAALAAAAY29udGVudC54bWyNk91ygyAQhV+F4V6pk5uGUTKTiz5B+gAEMWGKu45gNW9fxZ+STjPjlbDnO+wui/lpqC351q0zCAXN0jdKNCgsDdwK+nn5SN7pSeRYVUZpXqLqag0+UQh+/JLRDI7PakG7FjhKZxwHWWvHveLYaFhdPKZ5SDVHvB78XvfEPnnl1e5OHeDY7fxjvzvAsbvCvdbB2aTC8drqRnrzp4jBGvgq6N37hjPW933aH1Jsbyw7Ho8sqCtaqo1rutYGqlRMWz0lcyxLM7aytfZyb30TO5e0TCd6EQe6zV92HuuxAZWEu3AiZy+VRbhi+dg20/BEHkbYiPOozGtAr0lYmbKgkFGyhRNlpXMFrRD9tKcijzTjx5QIIsvZP9GInKtYEl/umqznpYuzEfERM/4bEGR68AY67WLDU1fsqWH24o8RP1BLAQIUAxQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAAAAAAAAAAACAAQAAAABtaW1ldHlwZVBLAQIUAxQAAAAIAAAAIQBZkJCFsgAAAGkBAAAVAAAAAAAAAAAAAACAAU0AAABNRVRBLUlORi9tYW5pZmVzdC54bWxQSwECFAMUAAAACAAAACEAXZNMVj0BAABxAwAACwAAAAAAAAAAAAAAgAEyAQAAY29udGVudC54bWxQSwUGAAAAAAMAAwCyAAAAmAIAAAAA"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Body",
+     "continues.",
+     "The footnote."
+    ]
+   },
+   "source": "description: with notes"
+  },
+  {
+   "id": "e-tab-spaces",
+   "kind": "edge",
+   "title": "text:tab is a tab and text:s c=\"3\" is three spaces",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ws.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQDuz8l/IgEAAA8DAAALAAAAY29udGVudC54bWyNkkuOhCAQhq9i2GuNcTMSpXd9gp4DIJY9pBGM4GjffhAfY0/SiSug6v9Sj5/iMrUq+sHeSqNLkiYfJEItTC31vSRft2v8SS6sME0jBdLaiKFF7WJhtPNn5GFt6ZItydBrariVlmreoqVOUNOh3ih6VNNQaok4nNxZeta+sLxSp0sH8ZG27nmeDuIj3Ziz6GRV3Bi/trbjTv5rYlJSP0ry7VxHAcZxTMYsMf0d0jzPIWQ3aS12XTf0KqhqAahwLmYhTVLYtC06fra/Wbu0tLpz+BEZ2f3ngzOtH0DEYReWFfA2syYqUz/3x2weK4KFHbvxarl6V4DxxmG/vP3AGFc98gcw7QPRHChgxTacLxcbhcPvJSPAqj8ZvNSEl3bgzX9mv1BLAQIUAxQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAAAAAAAAAAACAAQAAAABtaW1ldHlwZVBLAQIUAxQAAAAIAAAAIQBZkJCFsgAAAGkBAAAVAAAAAAAAAAAAAACAAU0AAABNRVRBLUlORi9tYW5pZmVzdC54bWxQSwECFAMUAAAACAAAACEA7s/JfyIBAAAPAwAACwAAAAAAAAAAAAAAgAEyAQAAY29udGVudC54bWxQSwUGAAAAAAMAAwCyAAAAfQIAAAAA"
+     }
+    }
+   },
+   "expect": {
+    "text": "Tab\tafter\nnext line\n\na   b"
+   },
+   "source": "odfpy 1.4 teletype.extractText gives \"Tab\\tafter\\nnext line\" and \"a   b\" (ODF 1.3 part 3, 6.1.3 text:s, 6.1.4 text:tab)"
+  },
+  {
+   "id": "e-repeated-rows",
+   "kind": "edge",
+   "title": "a row repeated twice (table:number-rows-repeated=\"2\") is two rows",
+   "args": {
+    "input": {
+     "file": {
+      "name": "rows.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQB3Edh8TAEAAE0EAAALAAAAY29udGVudC54bWydVEFugzAQ/AryHVySS2MBuVV9QPoAxywtqu1Ftink9zUGUkiViPYCy+4MO7tjOTv2SkZfYGyNOidp8kQi0ALLWr/n5O30Ej+TY5FhVdUCWImiVaBdLFA7/448WVs2VnPSGs2Q29oyzRVY5gTDBvTMYks0C63GjIPebWUP2BWXn+Xm1gG8ZFt32c4O4CW7wq3U3sq4Qr821XBX34joZa0/c/LhXMMo7bou6fYJmneaHg4HGqoztBRXXNMaGVCloCBhaGZpmqR0xipwfKu+ATtKmtxZnIg9ufrPW4fKDyDisAtbZPRuZSqcsbxcPwbzimx0ITyjMR6k5eREVjW/LdkqPUNadQYz5WxsoAHuoMzJjtA1zWB38x+Q0meGg9MUr2lGp9AHv1F3ebuHPPpQgU+sx/CJ9QwPOvf/E3z5o95l5sfX0TG6MpPeuQ2Kb1BLAQIUAxQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAAAAAAAAAAACAAQAAAABtaW1ldHlwZVBLAQIUAxQAAAAIAAAAIQBZkJCFsgAAAGkBAAAVAAAAAAAAAAAAAACAAU0AAABNRVRBLUlORi9tYW5pZmVzdC54bWxQSwECFAMUAAAACAAAACEAdxHYfEwBAABNBAAACwAAAAAAAAAAAAAAgAEyAQAAY29udGVudC54bWxQSwUGAAAAAAMAAwCyAAAApwIAAAAA"
+     }
+    }
+   },
+   "expect": {
+    "text": "H1\tH2\nx\ty\nx\ty"
+   },
+   "source": "ODF 1.3 part 3, 19.677 table:number-rows-repeated"
+  },
+  {
+   "id": "e-covered-cell",
+   "kind": "edge",
+   "title": "a spanned cell keeps the next cell in its own column",
+   "args": {
+    "input": {
+     "file": {
+      "name": "table.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQBW4laseAEAADsFAAALAAAAY29udGVudC54bWylVFtugzAQvAryP7gkP40FVH3lAFV6AMcsKaofCJtCbl+bVyBNItr+gNmdmV3vrIgeGsG9Lyh1rmSMwuAOeSCZSnN5iNH7buvfo4ckUlmWMyCpYpUAaXympLFvz5KlJl02RlUpiaI610RSAZoYRlQBcmCRKZq0pbqIgcYsZTvsjEv3fHHpFjxla3Nczm7BU3amllIbzf1M2bGJgpr8rImG5/IzRh/GFATjuq6Deh2o8oDDzWaD2+wATdmIK6qSt6iUYeDgimkcBiEesAIMXdqfw3Yt9e5MNmKNRv9pZZSwF2B+OwudRPhqpk/sVXocP5x5SdS50D697uxai9EOzXJ2WrwScoBUYg9lH9N+CQVQA2mM1gjPaaWqz3SA88squqBSOpGVK+02q0genyLcH+3hTGYQZsoOCFL/lME/a46SzzcV8c3mL95mVH5Z0OsF2uvfaNv/3WPugQ1MbVydm3/VtKn1Y2tvv2xtGjltcbefeLa6+Mq/L/kGUEsBAhQDFAAAAAAAAAAhAF7GMgwnAAAAJwAAAAgAAAAAAAAAAAAAAIABAAAAAG1pbWV0eXBlUEsBAhQDFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAAAAAAAAAAAAAIABTQAAAE1FVEEtSU5GL21hbmlmZXN0LnhtbFBLAQIUAxQAAAAIAAAAIQBW4laseAEAADsFAAALAAAAAAAAAAAAAACAATIBAABjb250ZW50LnhtbFBLBQYAAAAAAwADALIAAADTAgAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "AB\t\tC\n"
+    ]
+   },
+   "source": "ODF 1.3: table:covered-table-cell holds the place of the spanned column"
+  },
+  {
+   "id": "e-tracked",
+   "kind": "edge",
+   "title": "tracked deletion left out",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tracked.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQAAdOsTbAEAAOcDAAALAAAAY29udGVudC54bWyNU8uOgyAU/RXDHtF2FlOiNLOZzWw7H0Dhak0VjOBo/34QH6OTNjEhgXvPOdwXJOe+KoMfaEyhVYriMEIBKKFlofIUfV8+8Ts6s0RnWSGASi3aCpTFQivr9sCJlaEjmqK2UVRzUxiqeAWGWkF1DWpW0TWb+lCjx0Jv96oH7kbLr+Xu0J68Vhv72K/25LU603ulvSlxpl3bqprb4l8SfVmoe4pu1taUkK7rwu4Y6iYn8el0Ih6dqVIsvLptSs+SgkAJQzBD4jAmM7cCy/fmN3DHlKbprF7EES3z563VlStAYN8LwxLyEpmAq5aPxRiGxxI/QttwcQeJxY2rfOB772hJ3EDuogfeV8gUiRhNDOlqtQ5b7hwluFCZZokUVDTArW7YR0JW1oBIboEdosMbjmK3LlFE/fJEDy7lbC71cWuWawUJmYzp8JcNeZL/7H1ea82+AOp13cHqjKeyCXP/UYarwJtekk2byYt/yn4BUEsBAhQDFAAAAAAAAAAhAF7GMgwnAAAAJwAAAAgAAAAAAAAAAAAAAIABAAAAAG1pbWV0eXBlUEsBAhQDFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAAAAAAAAAAAAAIABTQAAAE1FVEEtSU5GL21hbmlmZXN0LnhtbFBLAQIUAxQAAAAIAAAAIQAAdOsTbAEAAOcDAAALAAAAAAAAAAAAAACAATIBAABjb250ZW50LnhtbFBLBQYAAAAAAwADALIAAADHAgAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "text": "Keep end."
+   },
+   "source": "ODF 1.3 5.5 change tracking: deletions are stored outside the text"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Hindi, Hebrew, ZWJ emoji, NFD",
+   "args": {
+    "input": {
+     "file": {
+      "name": "basic.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQAoLnKV1QEAAD0EAAALAAAAY29udGVudC54bWyNUzuO2zAQvQrBXmIMN7EgcYEUQQ6wOQAljWxhKVIgqZXdbQ6wRYp0CdJ4k90jpMoF0rsVcoIcIfxIjpzFAmo0nOF7nMfHUXq1bzi6BaVrKTK8il9hBKKQZS22GX5//TZ6ja9oKquqLiApZdE1IExUSGFsRJYsdBJ2M9wpkUima50I1oBOTJHIFsTESuboxLcKFQN7s5TtsBdclvPFrT14ztbmsJztwXN2JZdS95pHlbS2NS0z9X8i9rwWNxneGdMmhPR9H/frWKotWW02G+J3J2hZnHFtp7hHlQUBDq6ZJqt4RSZsA4Yt1eewQdL4OrOJWOPz+7POyMZeoIi8F5qmwRP/RWHt2mT4DR7TijU1P2TYvRue8C6JWmWFKFODRpW0Xtqx6qHe7uwo5JKXmNCUzI632Ysqxo1clodz4nrQ1I/LDvkgO2O9hIjDLXB7M0zfAXODnpIAG+GtrXMuUch0y0Tg+27RdD/qRI5Mh6Gol4qX8Vhqz4ddszws7fQRyioDKuReTK6A3RAqbAG5wjM6G2UEDfb919aZ/BlsOP4Yjj+H4+PwcD8cvw0Pd+j0dPp8+nT6gv58/fj4++7ehqcQvqOCVfDrw79TyIVr5MJQ8sLfT/8CUEsBAhQDFAAAAAAAAAAhAF7GMgwnAAAAJwAAAAgAAAAAAAAAAAAAAIABAAAAAG1pbWV0eXBlUEsBAhQDFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAAAAAAAAAAAAAIABTQAAAE1FVEEtSU5GL21hbmlmZXN0LnhtbFBLAQIUAxQAAAAIAAAAIQAoLnKV1QEAAD0EAAALAAAAAAAAAAAAAACAATIBAABjb250ZW50LnhtbFBLBQYAAAAAAwADALIAAAAwAwAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "हिन्दी שלום 👨\u200d👩\u200d👧 café"
+    ]
+   },
+   "source": "odfpy 1.4 teletype.extractText"
+  },
+  {
+   "id": "e-meta-title",
+   "kind": "edge",
+   "title": "title read from meta.xml",
+   "args": {
+    "input": {
+     "file": {
+      "name": "meta.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQA4+uRK/QAAALsCAAALAAAAY29udGVudC54bWyNkt1uhCAQRl/FcK9TszeVqHvXJ2gfgEXckgJDZKzu21fxJ26TTbwS/c5xBobyOlqT/KouaHQVy7M3lignsdHuXrGvz4/0nV3rEttWS8UblL1VjlKJjqZnMsku8CWtWN85jiLowJ2wKnCSHL1ym8WPNI+lli+kRjprz+yTK27mdOkIH+1Aj/N2hI92i2fVMZi0xenYrBek/zUxGu1+KvZN5DnAMAzZcMmwu0NeFAXEdEMbuXO+70ykGgnKqLlYgDzLYWOtInG2v5ldWlqnc7gRF7bPX/SEdtqATONZhLqEl8ka3LB57C/z8OoyjtDXYwnrav/LksOTCi/uXv0HUEsDBBQAAAAIAAAAIQCCBy8D6gAAAHICAAAIAAAAbWV0YS54bWyNks9ugzAMh18F5Q4Z6qVEgd522617gCwxXbT8QcQM+vZdwkB02iE3y/4+2dLP/LJYU3zDGLR3LamrF1KAk15pd2vJ+/W1PJNLx33fawlMeTlZcFhaQFH8mC6wddSSaXTMi6ADc8JCYCiZH8BtCjvSLO1ZOwgL5tqRfXLFh8leneCjHfCebyf4aPc+V12CKXtfSm8HgfrPEYvR7qsln4gDo3Se52o+VX680bppGpqmG6rkzg3TaBKlJAUDcVmgdVXTjY0B5d4X2fWk33QO73Aie/gR67iSDDUa6N7uxTUWnO4tTp9Q+t/XdA9QSwECFAMUAAAAAAAAACEAXsYyDCcAAAAnAAAACAAAAAAAAAAAAAAAgAEAAAAAbWltZXR5cGVQSwECFAMUAAAACAAAACEAWZCQhbIAAABpAQAAFQAAAAAAAAAAAAAAgAFNAAAATUVUQS1JTkYvbWFuaWZlc3QueG1sUEsBAhQDFAAAAAgAAAAhADj65Er9AAAAuwIAAAsAAAAAAAAAAAAAAIABMgEAAGNvbnRlbnQueG1sUEsBAhQDFAAAAAgAAAAhAIIHLwPqAAAAcgIAAAgAAAAAAAAAAAAAAIABWAIAAG1ldGEueG1sUEsFBgAAAAAEAAQA6AAAAGgDAAAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "title": "My Title"
+    }
+   },
+   "source": "ODF meta.xml dc:title"
+  },
+  {
+   "id": "b-docx-renamed",
+   "kind": "breaking",
+   "title": "a docx given as ODT",
+   "args": {
+    "input": {
+     "fixture": "docx-lists"
+    }
+   },
+   "expect": {
+    "error": "content.xml"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge-repeat",
+   "kind": "breaking",
+   "title": "a cell repeated 16,384 times in a row repeated 1,048,576 times",
+   "args": {
+    "input": {
+     "file": {
+      "name": "hugerepeat.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQB55ZbyPgEAAHgDAAALAAAAY29udGVudC54bWyNU1FugzAMvQrKP6SoXddGQP92gu4ANJgNLYlREga9/ZJQOkCqxA8Yv/fws51kl0GK6Be0aVDlJE12JALFsWrUV04+rx/xiVyKDOu64cAq5J0EZWOOyrp35MTKsBHNSacVw9I0hqlSgmGWM2xBTSo2Z7NQasxYGOxWtecutOVNbC4dyHO1sfft6kCeq2vcKh2MiGt0Y5NtaZuViUE06icn39a2jNK+75N+n6D+oun5fKYBnagVf/LaTovAqjgFAb6YoWmS0okrwZZb/XnuaOmxndmJ2JPn/svOonQN8DjMwhQZfYk8gBtW9+eHX16RjVsIz2iMvbWcXMkCizX2E97JG2ifMLGGFkoLlbO2O5ze3o8rFQchljKOopNqoTzuTwev84epLYaMPiIXrH61SjkLy8z/CMbm6KJv+uLiFH9QSwECFAMUAAAAAAAAACEAXsYyDCcAAAAnAAAACAAAAAAAAAAAAAAAgAEAAAAAbWltZXR5cGVQSwECFAMUAAAACAAAACEAWZCQhbIAAABpAQAAFQAAAAAAAAAAAAAAgAFNAAAATUVUQS1JTkYvbWFuaWZlc3QueG1sUEsBAhQDFAAAAAgAAAAhAHnllvI+AQAAeAMAAAsAAAAAAAAAAAAAAIABMgEAAGNvbnRlbnQueG1sUEsFBgAAAAADAAMAsgAAAJkCAAAAAA=="
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-huge-space",
+   "kind": "breaking",
+   "title": "text:s with c=\"999999999\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "hugespace.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQDRQqoXCAEAANgCAAALAAAAY29udGVudC54bWyNksFuhCAQQH/FcNep2Uslyt76Be0HIOKWFBgjY3X/voqrcZtsIhfQeY8ZGMrr5Gzyq/tg0Fcsz95Yor3Cxvhbxb4+P9J3dhUltq1RmjeoBqc9pQo9zXMyyz7wNVqxofccZTCBe+l04KQ4dtpvFj/SPKZa/5Ce6Ky9sE+urO3p1BE+2oHu5+0IH+0Wz6pTsGmL87W5TpL5V8Rkjf+p2DdRxwHGcczGS4b9DfKiKCBGN7RRO9cNvY1Uo0BbvSQLkGc5bKzTJM/Wt7BrSY/uHF7Ehe39lwOhmw+g0ngXQZTwMvII1Njc94+leaKMLeyEXBchidN8sGIbDERdwgPbU6wyPO0LLx6m+ANQSwECFAMUAAAAAAAAACEAXsYyDCcAAAAnAAAACAAAAAAAAAAAAAAAgAEAAAAAbWltZXR5cGVQSwECFAMUAAAACAAAACEAWZCQhbIAAABpAQAAFQAAAAAAAAAAAAAAgAFNAAAATUVUQS1JTkYvbWFuaWZlc3QueG1sUEsBAhQDFAAAAAgAAAAhANFCqhcIAQAA2AIAAAsAAAAAAAAAAAAAAIABMgEAAGNvbnRlbnQueG1sUEsFBgAAAAADAAMAsgAAAGMCAAAAAA=="
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty body",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.odt",
+      "base64": "UEsDBBQAAAAAAAAAIQBexjIMJwAAACcAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQub2FzaXMub3BlbmRvY3VtZW50LnRleHRQSwMEFAAAAAgAAAAhAFmQkIWyAAAAaQEAABUAAABNRVRBLUlORi9tYW5pZmVzdC54bWyNkNEKwjAMRX9l5H2r4ouUdXvzC/QDSpdpoU3Lmon7e7uBcyKCbwnJvecmdfvwrrjjkGwgBftqBwWSCZ2lq4LL+VQeoW1qr8n2mFi+iiLLKK2tgnEgGXSySZL2mCQbGSJSF8zokVh+7ssFtHYb/gE2tN46LLN6mN67/ehcGTXfFIiNhcfO6pKniAp0jM4azdlS3KmrllzVNk7F+GAQ/6NMIJ51+Ywf0NlRzOPsKr7+1TwBUEsDBBQAAAAIAAAAIQDiz2/n8wAAAKkCAAALAAAAY29udGVudC54bWyNksFugzAMQH8F5Q4Z6mVEQG/9gu0D0iR00RIbETPo3w9CYXRSJU6R4/dkx055Hr1LfkwXLELF8uyNJQYUagu3in1+XNJ3dq5LbBqrjNCoem+AUoVA05lMMgSxZCvWdyBQBhsESG+CICWwNbBaYk+LWGq5ITPSUXtmn1x5dYdLR3hvB7oftyO8txs8qo7BpQ1OY/OtJPuvidFZ+K7YF1ErOB+GIRtOGXY3nhdFwWN2RbXauLbvXKS04saZuVjgeZbzlfWG5NH+ZnZp6bGd3Y84sW3/sif00wNUGmcR6pK/zDwSV9T3LZiX9+c8RwvIX/y0+hdQSwECFAMUAAAAAAAAACEAXsYyDCcAAAAnAAAACAAAAAAAAAAAAAAAgAEAAAAAbWltZXR5cGVQSwECFAMUAAAACAAAACEAWZCQhbIAAABpAQAAFQAAAAAAAAAAAAAAgAFNAAAATUVUQS1JTkYvbWFuaWZlc3QueG1sUEsBAhQDFAAAAAgAAAAhAOLPb+fzAAAAqQIAAAsAAAAAAAAAAAAAAIABMgEAAGNvbnRlbnQueG1sUEsFBgAAAAADAAMAsgAAAE4CAAAAAA=="
+     }
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

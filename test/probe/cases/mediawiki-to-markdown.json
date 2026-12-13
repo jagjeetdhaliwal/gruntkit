@@ -1,0 +1,139 @@
+{
+ "tool": "mediawiki-to-markdown",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "The engine is pandoc 3.14 (WebAssembly); no second pandoc is installed here, so expected text was worked out by hand from the target format's syntax and the pandoc manual, and Word/ODT results were unzipped and their XML read. Open: unclosed templates make parsing exponential: 14 \"{{a|\" take 4 s, 18 take 65 s, 20 hang (b-deep-templates); a short pasted fragment can hang the tool. Internal wiki links come out as raw HTML <a class=\"wikilink\"> in the GitHub Markdown rather than [label](Page); that is pandoc's gfm writer, so e-internal-link only checks the label and target.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "heading, bold, italic, external link, nested bullets, numbered list, template dropped, table",
+   "args": {
+    "input": "== Heading ==\n'''bold''' and ''it'' [https://ex.com ext]\n* a\n** b\n# one\n# two\n{{Infobox|x=1}}\n{| class=\"wikitable\"\n! A !! B\n|-\n| 1 || 2\n|}\n"
+   },
+   "expect": {
+    "text": "## Heading\n\n**bold** and *it* [ext](https://ex.com)\n\n- a\n  - b\n\n1.  one\n2.  two\n\n| A   | B   |\n|-----|-----|\n| 1   | 2   |\n"
+   },
+   "source": "MediaWiki markup help (== h2 ==, '''bold''', * / # lists, {| tables); GFM syntax; pandoc 3 manual",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-bold-italic",
+   "kind": "normal",
+   "title": "five quotes are bold italic; level 3 heading",
+   "args": {
+    "input": "=== Level 3 ===\n'''''both'''''"
+   },
+   "expect": {
+    "text": "### Level 3\n\n***both***\n"
+   },
+   "source": "MediaWiki Help:Formatting",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-ref",
+   "kind": "normal",
+   "title": "a <ref> becomes a footnote",
+   "args": {
+    "input": "Fact.<ref>Source</ref>\n"
+   },
+   "expect": {
+    "contains": [
+     "Fact.[^1]",
+     "[^1]: Source"
+    ]
+   },
+   "source": "pandoc 3 manual (MediaWiki reader: ref as note)",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-nowiki-template",
+   "kind": "normal",
+   "title": "nowiki keeps markup literal; templates dropped",
+   "args": {
+    "input": "<nowiki>''not italic''</nowiki> {{cite web|url=x}} after"
+   },
+   "expect": {
+    "text": "''not italic'' after\n"
+   },
+   "source": "MediaWiki Help:Formatting (nowiki); description: templates are dropped",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-internal-link",
+   "kind": "edge",
+   "title": "an internal [[Page|label]] link",
+   "args": {
+    "input": "[[Main Page|home]]"
+   },
+   "expect": {
+    "contains": [
+     "home",
+     "Main_Page"
+    ]
+   },
+   "source": "MediaWiki links",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-unicode-rtl",
+   "kind": "edge",
+   "title": "Hebrew and Hindi headings",
+   "args": {
+    "input": "== שלום ==\nहिन्दी"
+   },
+   "expect": {
+    "text": "## שלום\n\nहिन्दी\n"
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-hr",
+   "kind": "edge",
+   "title": "a ---- rule",
+   "args": {
+    "input": "a\n----\nb"
+   },
+   "expect": {
+    "contains": [
+     "---"
+    ]
+   },
+   "source": "MediaWiki Help:Formatting",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "unclosed table, template and link",
+   "args": {
+    "input": "{| class=x\n| a\n{{ unclosed [[ link"
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-deep-templates",
+   "kind": "breaking",
+   "title": "20 unclosed templates in a row (80 characters): parse time doubles with each one",
+   "args": {
+    "input": {
+     "repeat": "{{a|",
+     "times": 20
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "nothing given",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  }
+ ]
+}

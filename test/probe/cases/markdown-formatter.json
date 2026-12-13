@@ -1,0 +1,154 @@
+{
+ "tool": "markdown-formatter",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Expected outputs worked out by hand from the description, and each checked to render to the same HTML as the input with markdown-it-py 4.3 (the tool's own guarantee). Table padding counts code points, not display width, so CJK tables do not line up visually; cosmetic.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "blank lines, trailing spaces, bullets, numbering, table padding, fences, final newline",
+   "args": {
+    "input": "# Title\n\n\n\nSome text.   \n\n* a\n* b\n\n1. x\n1. y\n5. z\n\n|a|b|\n|-|-|\n|1|22|\n\n~~~\ncode  \n~~~\n\nend   "
+   },
+   "expect": {
+    "text": "# Title\n\nSome text.\n\n- a\n- b\n\n1. x\n2. y\n3. z\n\n| a   | b   |\n| --- | --- |\n| 1   | 22  |\n\n```\ncode  \n```\n\nend\n"
+   },
+   "source": "by hand; both render to the same HTML in markdown-it-py 4.3 (CommonMark 0.31 reference port), commonmark preset with html off"
+  },
+  {
+   "id": "n-star-markers",
+   "kind": "normal",
+   "title": "bullet * and emphasis *",
+   "args": {
+    "input": "- a\n- b\n\n_em_ **s**",
+    "bullet": "*",
+    "emphasis": "*"
+   },
+   "expect": {
+    "text": "* a\n* b\n\n*em* **s**\n"
+   },
+   "source": "by hand; same HTML in markdown-it-py"
+  },
+  {
+   "id": "n-headings",
+   "kind": "normal",
+   "title": "setext and closed ATX headings become plain ATX",
+   "args": {
+    "input": "Title\n=====\n\nSub\n---\n\n# Closed #\n\n##   Spaced   ##"
+   },
+   "expect": {
+    "text": "# Title\n\n## Sub\n\n# Closed\n\n## Spaced\n"
+   },
+   "source": "by hand; same HTML in markdown-it-py"
+  },
+  {
+   "id": "n-hard-breaks",
+   "kind": "normal",
+   "title": "hard-break spaces and backslash kept, other trailing whitespace removed",
+   "args": {
+    "input": "line one  \nline two\\\nthree\t\n"
+   },
+   "expect": {
+    "text": "line one  \nline two\\\nthree\n"
+   },
+   "source": "description; same HTML in markdown-it-py"
+  },
+  {
+   "id": "e-adjacent-lists",
+   "kind": "edge",
+   "title": "two lists that differ only by marker must not be merged by changing the marker",
+   "args": {
+    "input": "- a\n- b\n* c\n* d"
+   },
+   "expect": {
+    "text": "- a\n- b\n* c\n* d\n"
+   },
+   "source": "CommonMark 0.31 section 5.3: changing the bullet char starts a new list; unifying the markers would merge them"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF line endings kept",
+   "args": {
+    "input": "# A\r\n\r\n\r\n* b\r\n* c\r\n"
+   },
+   "expect": {
+    "text": "# A\r\n\r\n- b\r\n- c\r\n"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-html-refdefs-untouched",
+   "kind": "edge",
+   "title": "HTML blocks, reference definitions and link destinations are left as written",
+   "args": {
+    "input": "<div>\n*  keep   *\n</div>\n\n[ref]:   https://x.com   \"t\"\n\n[a]( https://x.com )\n"
+   },
+   "expect": {
+    "text": "<div>\n*  keep   *\n</div>\n\n[ref]:   https://x.com   \"t\"\n\n[a]( https://x.com )\n"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-ordered-start",
+   "kind": "edge",
+   "title": "a list starting at 0 or with ) keeps its start and delimiter",
+   "args": {
+    "input": "0. zero\n0. one\n\n10) c\n10) d"
+   },
+   "expect": {
+    "text": "0. zero\n1. one\n\n10) c\n11) d\n"
+   },
+   "source": "CommonMark: start number from the first item; same HTML in markdown-it-py"
+  },
+  {
+   "id": "e-intraword",
+   "kind": "edge",
+   "title": "intraword * emphasis is not changed to _ (that would stop being emphasis)",
+   "args": {
+    "input": "snake*case*word"
+   },
+   "expect": {
+    "text": "snake*case*word\n"
+   },
+   "source": "CommonMark 0.31 rule: _ does not open intraword emphasis"
+  },
+  {
+   "id": "e-cjk-table",
+   "kind": "edge",
+   "title": "a table with CJK and Hindi cells still renders the same",
+   "args": {
+    "input": "|हिन्दी|日本|\n|-|-|\n|x|ｱ|"
+   },
+   "expect": {
+    "matches": "^\\| हिन्दी +\\| 日本 +\\|\\n\\| -+ \\| -+ \\|\\n\\| x +\\| ｱ +\\|\\n$"
+   },
+   "source": "GFM table syntax"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "20,000 list items",
+   "args": {
+    "input": {
+     "repeat": "* item\n",
+     "times": 20000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-deep-nesting",
+   "kind": "breaking",
+   "title": "5,000 nested block quotes",
+   "args": {
+    "input": {
+     "repeat": ">",
+     "times": 5000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

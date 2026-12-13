@@ -1,0 +1,241 @@
+{
+ "tool": "docx-to-markdown",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Open: (1) hyperlinks are written as \"text (url)\" instead of Markdown links, though the description promises links (e-link, low); (2) merged table cells shift later cells left into the wrong column (e-merged-cells, medium); (3) list numbering ignores w:start (e-numbering-start).",
+ "cases": [
+  {
+   "id": "n-fixture",
+   "kind": "normal",
+   "title": "headings, emphasis, lists, table, picture saved as a file",
+   "args": {
+    "input": {
+     "fixture": "docx-lists"
+    }
+   },
+   "expect": {
+    "data": {
+     "markdown": "# Packing list\n\nPack **light** and *early*.\n\n- Clothes\n  - Socks\n- Toothbrush\n\n1. Lock the door\n2. Water the plants\n\n| Bag | Weight |\n| --- | --- |\n| Rucksack | 7 kg |\n\n![](images/image1.png)\n"
+    },
+    "files": {
+     "count": 2
+    }
+   },
+   "source": "python-docx 1.2 reading of the fixture; GFM table syntax"
+  },
+  {
+   "id": "n-styled",
+   "kind": "normal",
+   "title": "heading levels from the style sheet",
+   "args": {
+    "input": {
+     "file": {
+      "name": "styled.docx",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "markdown": "# Report\n\nPlain, **bold** and *italic*.\n\n## Part\n\nEnd.\n"
+    }
+   },
+   "source": "styles.xml: heading 1 / heading 2"
+  },
+  {
+   "id": "n-images-drop",
+   "kind": "normal",
+   "title": "images dropped",
+   "args": {
+    "input": {
+     "fixture": "docx-lists"
+    },
+    "images": "drop"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    },
+    "contains": [
+     "1 image left out"
+    ]
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-images-embed",
+   "kind": "normal",
+   "title": "images embedded as data URLs",
+   "args": {
+    "input": {
+     "fixture": "docx-lists"
+    },
+    "images": "embed"
+   },
+   "expect": {
+    "contains": [
+     "![](data:image/png;base64,iVBORw0KGgo"
+    ]
+   },
+   "source": "description; PNG signature in base64"
+  },
+  {
+   "id": "e-link",
+   "kind": "edge",
+   "title": "a hyperlink becomes a Markdown link (the description promises links)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "link.docx",
+      "base64": "UEsDBBQAAAAIAAAAIQB5bjPX6AAAAK0BAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH1QyU7DMBD9FWuuKHHggBCK0wPLETiUDxjZk8SqN3nc0v49Tlt6QIXjzFv1+tXeO7GjzDYGBbdtB4KCjsaGScHn+rV5AMEFg0EXAyk4EMNq6NeHRCyqNrCCuZT0KCXrmTxyGxOFiowxeyz1zJNMqDc4kbzrunupYygUSlMWDxj6Zxpx64p42df3qUcmxyCeTsQlSwGm5KzGUnG5C+ZXSnNOaKvyyOHZJr6pBJBXExbk74Cz7r0Ok60h8YG5vKGvLPkVs5Em6q2vyvZ/mys94zhaTRf94pZy1MRcF/euvSAebfjpL49zD99QSwMEFAAAAAgAAAAhAJv9N+qtAAAAKQEAAAsAAABfcmVscy8ucmVsc43POw7CMAwG4KtE3mlaBoRQ0y4IqSsqB7ASN61oHkrCo7cnAwNFDIy2f3+W6/ZpZnanECdnBVRFCYysdGqyWsClP232wGJCq3B2lgQsFKFt6jPNmPJKHCcfWTZsFDCm5A+cRzmSwVg4TzZPBhcMplwGzT3KK2ri27Lc8fBpwNpknRIQOlUB6xdP/9huGCZJRydvhmz6ceIrkWUMmpKAhwuKq3e7yCzwpuarF5sXUEsDBBQAAAAIAAAAIQCewtbDzgAAAEsBAAAcAAAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc43QwWrDMAwG4FcxOuy2OOmhjC1OLtugsF1K9wCarSSmtmxsd6RvX8MotLDDjj+SPgn14+qd+KGUbWAFXdOCINbBWJ4VfB3eH59A5IJs0AUmBWfKMA79nhyWOpIXG7OoBmcFSynxWcqsF/KYmxCJa2UKyWOpMc0yoj7iTHLTtluZbg24N8XOKEg789GBOJwj/QcP02Q1vQZ98sTljx1yqVJylo8VxTRT+WVzdWlFHx01OniJ47fqHmp+0Wpzbf0Mpl7xthZKjA7k0Mu7JwwXUEsDBBQAAAAIAAAAIQB6hcWg6AAAAKYBAAARAAAAd29yZC9kb2N1bWVudC54bWyNkMFOwzAMhl8l8p2m44BQ1XYXhITEDXiAkLhrtCaO7LDStyftJg24wOWPLOf//Nvt/jNM6oQsnmIHu6oGhdGS8/HQwdvr4809KMkmOjNRxA4WFNj37dw4sh8BY1YFEKWZOxhzTo3WYkcMRipKGEtvIA4ml5IPeiZ2icmiSOGHSd/W9Z0Oxke4YPg/GBoGb/HhEuAMYZxMLjvI6JPAGvCd3LK+aRVeZcvaSDK2LJIYBfmE0L8gqlaXdr/q9nNcEvLk41Fx410H/OSed3AF9XlEJT7jD5/+ZvxrqIo0V7/dadNzcH09cf8FUEsBAhQDFAAAAAgAAAAhAHluM9foAAAArQEAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAAAACEAm/036q0AAAApAQAACwAAAAAAAAAAAAAAgAEZAQAAX3JlbHMvLnJlbHNQSwECFAMUAAAACAAAACEAnsLWw84AAABLAQAAHAAAAAAAAAAAAAAAgAHvAQAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1BLAQIUAxQAAAAIAAAAIQB6hcWg6AAAAKYBAAARAAAAAAAAAAAAAACAAfcCAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAABAAEAAMBAAAOBAAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "markdown": "See [the site](https://example.com/a?b=1&c=2) now.\n"
+    }
+   },
+   "source": "description: \"headings, emphasis, lists, tables and links\"; CommonMark inline link"
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "Markdown characters in Word text are escaped",
+   "args": {
+    "input": {
+     "file": {
+      "name": "specialchars.docx",
+      "base64": "UEsDBBQAAAAIAAAAIQB5bjPX6AAAAK0BAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH1QyU7DMBD9FWuuKHHggBCK0wPLETiUDxjZk8SqN3nc0v49Tlt6QIXjzFv1+tXeO7GjzDYGBbdtB4KCjsaGScHn+rV5AMEFg0EXAyk4EMNq6NeHRCyqNrCCuZT0KCXrmTxyGxOFiowxeyz1zJNMqDc4kbzrunupYygUSlMWDxj6Zxpx64p42df3qUcmxyCeTsQlSwGm5KzGUnG5C+ZXSnNOaKvyyOHZJr6pBJBXExbk74Cz7r0Ok60h8YG5vKGvLPkVs5Em6q2vyvZ/mys94zhaTRf94pZy1MRcF/euvSAebfjpL49zD99QSwMEFAAAAAgAAAAhAJv9N+qtAAAAKQEAAAsAAABfcmVscy8ucmVsc43POw7CMAwG4KtE3mlaBoRQ0y4IqSsqB7ASN61oHkrCo7cnAwNFDIy2f3+W6/ZpZnanECdnBVRFCYysdGqyWsClP232wGJCq3B2lgQsFKFt6jPNmPJKHCcfWTZsFDCm5A+cRzmSwVg4TzZPBhcMplwGzT3KK2ri27Lc8fBpwNpknRIQOlUB6xdP/9huGCZJRydvhmz6ceIrkWUMmpKAhwuKq3e7yCzwpuarF5sXUEsDBBQAAAAIAAAAIQDp+cGTewAAAJsAAAAcAAAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1XMQQ4CIQyF4auQ7h3QhTEGmJ0HMHqAZqYCkSmEEqO3l6UuX/68z87vLasXNUmFHewnA4p4KWvi4OB+u+xOoKQjr5gLk4MPCczeXiljHxeJqYoaBouD2Hs9ay1LpA1lKpV4lEdpG/YxW9AVlycG0gdjjrr9GuCt/kP9F1BLAwQUAAAACAAAACEAPYvmpAgBAAAgAgAAEQAAAHdvcmQvZG9jdW1lbnQueG1snZFNT8MwDIb/ipVJFSCt6Tgg1K9dJn4BnACxLHXbSM2H4rCuiB9Pug1x4TDt8lqW5cev7XJ90APs0ZOypmKrNGOARtpGma5iL89Py0cGFIRpxGANVmxCYuu6HPPGyk+NJkAEGMrHivUhuJxzkj1qQal1aGKttV6LEFPf8dH6xnkrkSjy9cDvs+yBa6EMO2P8JRjbtkri5mzgBPE4iBB3oF45YrPBnW2mObpZ/CxHrzk5IeMiziOh3yOrBSRDKHZJFwpIhHYFSLiDD1jA6+H9ZrqF7dcWVim8wTc45bDkEVXP6o/qLpqyAGMDCOhRzMe9DhJdnCiDonAdYgmNoP6fXv57Mv733PoHUEsBAhQDFAAAAAgAAAAhAHluM9foAAAArQEAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAAAACEAm/036q0AAAApAQAACwAAAAAAAAAAAAAAgAEZAQAAX3JlbHMvLnJlbHNQSwECFAMUAAAACAAAACEA6fnBk3sAAACbAAAAHAAAAAAAAAAAAAAAgAHvAQAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1BLAQIUAxQAAAAIAAAAIQA9i+akCAEAACACAAARAAAAAAAAAAAAAACAAaQCAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAABAAEAAMBAADbAwAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "\\# not a heading",
+     "1\\. not a list",
+     "\\- dash",
+     "\\*",
+     "\\_"
+    ]
+   },
+   "source": "CommonMark 0.31 section 2.4"
+  },
+  {
+   "id": "e-merged-cells",
+   "kind": "edge",
+   "title": "a cell spanned across or merged down must not shift later cells into the wrong column",
+   "args": {
+    "input": {
+     "file": {
+      "name": "merged.docx",
+      "base64": "UEsDBBQAAAAIAAAAIQB5bjPX6AAAAK0BAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH1QyU7DMBD9FWuuKHHggBCK0wPLETiUDxjZk8SqN3nc0v49Tlt6QIXjzFv1+tXeO7GjzDYGBbdtB4KCjsaGScHn+rV5AMEFg0EXAyk4EMNq6NeHRCyqNrCCuZT0KCXrmTxyGxOFiowxeyz1zJNMqDc4kbzrunupYygUSlMWDxj6Zxpx64p42df3qUcmxyCeTsQlSwGm5KzGUnG5C+ZXSnNOaKvyyOHZJr6pBJBXExbk74Cz7r0Ok60h8YG5vKGvLPkVs5Em6q2vyvZ/mys94zhaTRf94pZy1MRcF/euvSAebfjpL49zD99QSwMEFAAAAAgAAAAhAJv9N+qtAAAAKQEAAAsAAABfcmVscy8ucmVsc43POw7CMAwG4KtE3mlaBoRQ0y4IqSsqB7ASN61oHkrCo7cnAwNFDIy2f3+W6/ZpZnanECdnBVRFCYysdGqyWsClP232wGJCq3B2lgQsFKFt6jPNmPJKHCcfWTZsFDCm5A+cRzmSwVg4TzZPBhcMplwGzT3KK2ri27Lc8fBpwNpknRIQOlUB6xdP/9huGCZJRydvhmz6ceIrkWUMmpKAhwuKq3e7yCzwpuarF5sXUEsDBBQAAAAIAAAAIQDp+cGTewAAAJsAAAAcAAAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1XMQQ4CIQyF4auQ7h3QhTEGmJ0HMHqAZqYCkSmEEqO3l6UuX/68z87vLasXNUmFHewnA4p4KWvi4OB+u+xOoKQjr5gLk4MPCczeXiljHxeJqYoaBouD2Hs9ay1LpA1lKpV4lEdpG/YxW9AVlycG0gdjjrr9GuCt/kP9F1BLAwQUAAAACAAAACEAQbrafCgBAADJAwAAEQAAAHdvcmQvZG9jdW1lbnQueG1srZNRS8MwEMe/Ssm7S92DSFk7dHPTB0FQP0CWXttAmoRLbB344U3b1KE45rAvdwl398v/H5LF8r2WUQNohVYpuZzFJALFdS5UmZLXl83FNYmsYypnUitIyR4sWWaLNsk1f6tBucgDlE3alFTOmYRSyyuomZ1pA8rXCo01c36LJW015gY1B2s9v5Z0HsdXtGZCkYDBv2B0UQgO6yBggCBI5rwHWwljSSdwp/N9l91OhrRFkXfL0ueVlvT4mn7rd9hHPsQnHHufDVNRmzRMpmROwliomy4Mc521xBrG/fUZBAvYAMlubvv2fgj7aALgcNhJyOo4g37p/kV98whYwqjd4xxDd66D9QQG7iZgbD62/7qGH7bp+QruJ3DxcNIDDW+Zjm+bHn5h9glQSwECFAMUAAAACAAAACEAeW4z1+gAAACtAQAAEwAAAAAAAAAAAAAAgAEAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQIUAxQAAAAIAAAAIQCb/TfqrQAAACkBAAALAAAAAAAAAAAAAACAARkBAABfcmVscy8ucmVsc1BLAQIUAxQAAAAIAAAAIQDp+cGTewAAAJsAAAAcAAAAAAAAAAAAAACAAe8BAAB3b3JkL19yZWxzL2RvY3VtZW50LnhtbC5yZWxzUEsBAhQDFAAAAAgAAAAhAEG62nwoAQAAyQMAABEAAAAAAAAAAAAAAIABpAIAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAAEAAQAAwEAAPsDAAAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "markdown": "| AB |  | C |\n| --- | --- | --- |\n| D | E | F\\|G |\n|  | H | I |\n"
+    }
+   },
+   "source": "python-docx 1.2 rows [AB, AB, C], [D, E, F|G], [D, H, I]; GFM tables cannot merge, so the covered cell is left empty"
+  },
+  {
+   "id": "e-numbering-start",
+   "kind": "edge",
+   "title": "a list defined to start at 5",
+   "args": {
+    "input": {
+     "file": {
+      "name": "numbering.docx",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "5. first"
+    ]
+   },
+   "source": "numbering.xml w:start 5"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Hindi, Hebrew, emoji, NFD",
+   "args": {
+    "input": {
+     "file": {
+      "name": "unicode.docx",
+      "base64": "UEsDBBQAAAAIAAAAIQB5bjPX6AAAAK0BAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH1QyU7DMBD9FWuuKHHggBCK0wPLETiUDxjZk8SqN3nc0v49Tlt6QIXjzFv1+tXeO7GjzDYGBbdtB4KCjsaGScHn+rV5AMEFg0EXAyk4EMNq6NeHRCyqNrCCuZT0KCXrmTxyGxOFiowxeyz1zJNMqDc4kbzrunupYygUSlMWDxj6Zxpx64p42df3qUcmxyCeTsQlSwGm5KzGUnG5C+ZXSnNOaKvyyOHZJr6pBJBXExbk74Cz7r0Ok60h8YG5vKGvLPkVs5Em6q2vyvZ/mys94zhaTRf94pZy1MRcF/euvSAebfjpL49zD99QSwMEFAAAAAgAAAAhAJv9N+qtAAAAKQEAAAsAAABfcmVscy8ucmVsc43POw7CMAwG4KtE3mlaBoRQ0y4IqSsqB7ASN61oHkrCo7cnAwNFDIy2f3+W6/ZpZnanECdnBVRFCYysdGqyWsClP232wGJCq3B2lgQsFKFt6jPNmPJKHCcfWTZsFDCm5A+cRzmSwVg4TzZPBhcMplwGzT3KK2ri27Lc8fBpwNpknRIQOlUB6xdP/9huGCZJRydvhmz6ceIrkWUMmpKAhwuKq3e7yCzwpuarF5sXUEsDBBQAAAAIAAAAIQDp+cGTewAAAJsAAAAcAAAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1XMQQ4CIQyF4auQ7h3QhTEGmJ0HMHqAZqYCkSmEEqO3l6UuX/68z87vLasXNUmFHewnA4p4KWvi4OB+u+xOoKQjr5gLk4MPCczeXiljHxeJqYoaBouD2Hs9ay1LpA1lKpV4lEdpG/YxW9AVlycG0gdjjrr9GuCt/kP9F1BLAwQUAAAACAAAACEAqtsjg5IBAAC8BAAAEQAAAHdvcmQvZG9jdW1lbnQueG1snZS9TsMwFIVfxfJOXRgQippWQgh1rER5ACe5aS0c27JNf7byAB0Y2EAwtNA+AhMSM3vWiCfgEXDTHwSKStrFV0nO/Y5PnJtaY5Bw1ANtmBQ+PqxUMQIRyoiJjo8v2+cHJxgZS0VEuRTg4yEY3KjX+l4kw+sEhEUOIIzX93HXWuURYsIuJNRUpALhnsVSJ9S6S90hfakjpWUIxjh+wslRtXpMEsoEXmF0GYyMYxbC2WoDS4gGTq3LYLpMGbzYYCCj4aKqfGnpvFzYIQfU93qU+7gJdJHzEJN6jWw0+ZLH8oyiocusNBjQPcD1NrMcFlqbd+hl38ZlaysNfjWu1TQgf28VA2hsQRchAl2SIGBgEWdizwTZ5DWbvGWTWTYdZ5PnbDpC6Ty9T+/SB/T1eDv7HI1dmS/LCwppDB83+1mFsiiokbFtDlUXRMnAUhVhhDzVQK92Ig0Kz65Y+/4kgn9i6+Wntj761jZcIHm0gztys4qK9CsXVsaTWcp38dziF6ynrYrLOLvZLnh3ZD3O5OfHU/8GUEsBAhQDFAAAAAgAAAAhAHluM9foAAAArQEAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAAAACEAm/036q0AAAApAQAACwAAAAAAAAAAAAAAgAEZAQAAX3JlbHMvLnJlbHNQSwECFAMUAAAACAAAACEA6fnBk3sAAACbAAAAHAAAAAAAAAAAAAAAgAHvAQAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1BLAQIUAxQAAAAIAAAAIQCq2yODkgEAALwEAAARAAAAAAAAAAAAAACAAaQCAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAABAAEAAMBAABlBAAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "हिन्दी שלום 👨\u200d👩\u200d👧 café"
+    ]
+   },
+   "source": "python-docx 1.2 Paragraph.text"
+  },
+  {
+   "id": "e-custom-heading-style",
+   "kind": "edge",
+   "title": "a custom style named \"heading 2\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "custheading.docx",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "## Custom H"
+    ]
+   },
+   "source": "styles.xml w:name heading 2"
+  },
+  {
+   "id": "b-not-docx",
+   "kind": "breaking",
+   "title": "a zip without document.xml",
+   "args": {
+    "input": {
+     "fixture": "zip"
+    }
+   },
+   "expect": {
+    "error": "document.xml"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-billion-laughs",
+   "kind": "breaking",
+   "title": "nested entity definitions",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.docx",
+      "base64": "UEsDBBQAAAAIABQEjV15bjPX6AAAAK0BAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH1QyU7DMBD9FWuuKHHggBCK0wPLETiUDxjZk8SqN3nc0v49Tlt6QIXjzFv1+tXeO7GjzDYGBbdtB4KCjsaGScHn+rV5AMEFg0EXAyk4EMNq6NeHRCyqNrCCuZT0KCXrmTxyGxOFiowxeyz1zJNMqDc4kbzrunupYygUSlMWDxj6Zxpx64p42df3qUcmxyCeTsQlSwGm5KzGUnG5C+ZXSnNOaKvyyOHZJr6pBJBXExbk74Cz7r0Ok60h8YG5vKGvLPkVs5Em6q2vyvZ/mys94zhaTRf94pZy1MRcF/euvSAebfjpL49zD99QSwMEFAAAAAgAFASNXZv9N+qtAAAAKQEAAAsAAABfcmVscy8ucmVsc43POw7CMAwG4KtE3mlaBoRQ0y4IqSsqB7ASN61oHkrCo7cnAwNFDIy2f3+W6/ZpZnanECdnBVRFCYysdGqyWsClP232wGJCq3B2lgQsFKFt6jPNmPJKHCcfWTZsFDCm5A+cRzmSwVg4TzZPBhcMplwGzT3KK2ri27Lc8fBpwNpknRIQOlUB6xdP/9huGCZJRydvhmz6ceIrkWUMmpKAhwuKq3e7yCzwpuarF5sXUEsDBBQAAAAIABQEjV3p+cGTewAAAJsAAAAcAAAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1XMQQ4CIQyF4auQ7h3QhTEGmJ0HMHqAZqYCkSmEEqO3l6UuX/68z87vLasXNUmFHewnA4p4KWvi4OB+u+xOoKQjr5gLk4MPCczeXiljHxeJqYoaBouD2Hs9ay1LpA1lKpV4lEdpG/YxW9AVlycG0gdjjrr9GuCt/kP9F1BLAwQUAAAACAAUBI1dkYxCBwUBAAAeAwAAEQAAAHdvcmQvZG9jdW1lbnQueG1sjZJPb8IgGIe/CnLwKG3VqqXiYXrYZduhF2N2YC21TcqfAFu3b7++aiJHEp4fEHjeQPKWh185oB9hXa/VHqeLBB9YOTu+v1TnjxMai0bX31Iojy7l7PRWvVZnxBOEBz2EA7PnaYrwnCc0hlDLQEtpDKG2BC2jMYTaCrQljSHU1qCtaAyhloO2pjGE2ga0nMYQalvQNjSGUNuBtqUxYPbJyqA3ph5Srhj3uPPeFIS4uhOSu4U2Qk1nrbaS+2lrr2TUtjFW18K5Xl3lQLIkyYnkvcKPMjamjG7bvhbHxwPuRawYuJ/a2HW9cRge+KWbP5gNhIXwbM53tCSwgrS3NLe83ybPf7F/UEsBAhQDFAAAAAgAFASNXXluM9foAAAArQEAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAAUBI1dm/036q0AAAApAQAACwAAAAAAAAAAAAAAgAEZAQAAX3JlbHMvLnJlbHNQSwECFAMUAAAACAAUBI1d6fnBk3sAAACbAAAAHAAAAAAAAAAAAAAAgAHvAQAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1BLAQIUAxQAAAAIABQEjV2RjEIHBQEAAB4DAAARAAAAAAAAAAAAAACAAaQCAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAABAAEAAMBAADYAwAAAAA="
+     }
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "half a docx",
+   "args": {
+    "input": {
+     "fromFixture": "docx-lists",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

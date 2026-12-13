@@ -1,0 +1,205 @@
+{
+ "tool": "html-to-docx",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "The engine is pandoc 3.14 (WebAssembly); no second pandoc is installed here, so expected text was worked out by hand from the target format's syntax and the pandoc manual, and Word/ODT results were unzipped and their XML read.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "heading, bold, link and table",
+   "args": {
+    "input": "<h1>T</h1><p>Hi <b>b</b> <a href=\"https://ex.com\">l</a></p><table><tr><td>1</td></tr></table>"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+     "zip": {
+      "word/document.xml": [
+       "<w:pStyle w:val=\"Heading1\" />",
+       "<w:b />",
+       "<w:hyperlink",
+       "<w:tbl>"
+      ],
+      "word/_rels/document.xml.rels": [
+       "Target=\"https://ex.com\""
+      ]
+     }
+    }
+   },
+   "source": "ECMA-376 (unzipped and read)",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-lists",
+   "kind": "normal",
+   "title": "ordered list with a nested bullet list, quote and pre",
+   "args": {
+    "input": "<ol><li>one</li><li>two<ul><li>sub</li></ul></li></ol><blockquote>q</blockquote><pre>code</pre>"
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "word/document.xml": [
+       "<w:numPr>",
+       "one",
+       "sub",
+       "BlockText",
+       "code"
+      ]
+     }
+    }
+   },
+   "source": "ECMA-376 numbering",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-title",
+   "kind": "normal",
+   "title": "title in the core properties",
+   "args": {
+    "input": "<p>x</p>",
+    "title": "My Page"
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "docProps/core.xml": [
+       "My Page"
+      ]
+     }
+    }
+   },
+   "source": "OPC core properties",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-html-title",
+   "kind": "normal",
+   "title": "the page <title> is kept when no title is given",
+   "args": {
+    "input": "<html><head><title>Page Title</title></head><body><p>x</p></body></html>"
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "docProps/core.xml": [
+       "Page Title"
+      ]
+     }
+    }
+   },
+   "source": "description: empty keeps the input's own title",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-scripts-styles",
+   "kind": "edge",
+   "title": "scripts and styles ignored",
+   "args": {
+    "input": "<style>p{color:red}</style><script>alert(\"SECRET\")</script><p>keep</p>"
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "word/document.xml": [
+       "keep"
+      ]
+     }
+    },
+    "matches": "^(?![\\s\\S]*SECRET)"
+   },
+   "source": "description",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-remote-image",
+   "kind": "edge",
+   "title": "remote and file: pictures are not fetched",
+   "args": {
+    "input": "<img src=\"https://ex.com/x.png\"><img src=\"file:///etc/passwd\"><p>t</p>"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    },
+    "contains": [
+     "Could not fetch resource"
+    ]
+   },
+   "source": "description: linked pictures are not fetched",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "RTL paragraph and emoji",
+   "args": {
+    "input": "<p dir=\"rtl\">שלום עולם</p><p>हिन्दी 👨\u200d👩\u200d👧</p>"
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "word/document.xml": [
+       "שלום עולם",
+       "हिन्दी 👨\u200d👩\u200d👧"
+      ]
+     }
+    }
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-html-file",
+   "kind": "edge",
+   "title": "from the html fixture file",
+   "args": {
+    "file": {
+     "fixture": "html"
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    }
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "nothing given",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "20,000 nested divs",
+   "args": {
+    "input": {
+     "repeat": "<div>",
+     "times": 20000
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-broken",
+   "kind": "breaking",
+   "title": "unclosed tags and stray brackets",
+   "args": {
+    "input": "<p><b><i>x</p></b><<>><table><tr><td>"
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  }
+ ]
+}

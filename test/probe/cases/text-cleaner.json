@@ -1,0 +1,142 @@
+{
+ "tool": "text-cleaner",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Open: removing invisible characters (on by default) deletes U+200D ZERO WIDTH JOINER and U+200C, which splits emoji ZWJ sequences (family, profession and flag emoji) into separate emoji and changes Devanagari conjuncts and Persian joining (e-zwj-emoji, e-zwj-indic). The description lists U+200B-U+200D, so this is as written, but the output is changed text.",
+ "cases": [
+  {
+   "id": "n-defaults",
+   "kind": "normal",
+   "title": "default steps: invisible characters, Unicode spaces, trim, collapse spaces and blank lines",
+   "args": {
+    "input": "\ufeff  Hello\u200b  world\u00a0\u00a0x  \n\n\n\nnext\u00ad line  "
+   },
+   "expect": {
+    "text": "Hello world x\n\nnext line"
+   },
+   "source": "by hand from the step list"
+  },
+  {
+   "id": "n-html-quotes-dupes",
+   "kind": "normal",
+   "title": "strip HTML, straight quotes, remove duplicate lines",
+   "args": {
+    "input": "<p>“A” &amp; B</p>\n<p>dup</p>\n<p>dup</p>",
+    "stripHtml": true,
+    "straightQuotes": true,
+    "removeDuplicateLines": true
+   },
+   "expect": {
+    "contains": [
+     "\"A\" & B",
+     "dup"
+    ],
+    "matches": "^(?![\\s\\S]*dup[\\s\\S]*dup)"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-remove-empty",
+   "kind": "normal",
+   "title": "remove empty lines",
+   "args": {
+    "input": "a\n\n\nb\n\nc",
+    "removeEmptyLines": true
+   },
+   "expect": {
+    "text": "a\nb\nc"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-all-off",
+   "kind": "normal",
+   "title": "every step off returns the input",
+   "args": {
+    "input": " a  \n\n\n\u00a0b ",
+    "removeInvisible": false,
+    "normalizeSpaces": false,
+    "trimLines": false,
+    "collapseSpaces": false,
+    "collapseBlankLines": false
+   },
+   "expect": {
+    "text": " a  \n\n\n\u00a0b "
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "Windows line endings",
+   "args": {
+    "input": "a  \r\n\r\n\r\nb\r\n"
+   },
+   "expect": {
+    "text": "a\r\n\r\nb\r\n"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zwj-emoji",
+   "kind": "edge",
+   "title": "the ZWJ inside an emoji family is not stray: removing it breaks the emoji into three",
+   "args": {
+    "input": "family 👨\u200d👩\u200d👧"
+   },
+   "expect": {
+    "text": "family 👨\u200d👩\u200d👧"
+   },
+   "source": "UTS #51: U+200D joins an emoji ZWJ sequence"
+  },
+  {
+   "id": "e-zwj-indic",
+   "kind": "edge",
+   "title": "the ZWJ/ZWNJ in Devanagari or Persian changes the shape of the letters",
+   "args": {
+    "input": "क्\u200dष می\u200cخواهم"
+   },
+   "expect": {
+    "text": "क्\u200dष می\u200cخواهم"
+   },
+   "source": "Unicode chapter 12/9: ZWJ/ZWNJ select conjunct and joining forms"
+  },
+  {
+   "id": "e-hindi-marks",
+   "kind": "edge",
+   "title": "Hindi vowel signs and Japanese voicing marks survive",
+   "args": {
+    "input": "हिन्दी かﾞ が"
+   },
+   "expect": {
+    "text": "हिन्दी かﾞ が"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1 MB of messy text",
+   "args": {
+    "input": {
+     "repeat": " a\u200b \u00a0\n\n",
+     "times": 150000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-huge-html",
+   "kind": "breaking",
+   "title": "HTML step on 200,000 unmatched <",
+   "args": {
+    "input": {
+     "repeat": "<a",
+     "times": 200000
+    },
+    "stripHtml": true
+   },
+   "outcome": "either"
+  }
+ ]
+}

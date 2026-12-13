@@ -1,0 +1,154 @@
+{
+ "tool": "whitespace-visualizer",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "U+202F NARROW NO-BREAK SPACE and U+2007 FIGURE SPACE are shown as <U+202F> rather than ⍽; the description says no-break spaces become ⍽, so this is a small description mismatch (not made a failing case).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "space and tab",
+   "args": {
+    "input": "a b\tc"
+   },
+   "expect": {
+    "text": "a·b→c",
+    "data": {
+     "spaces": 1,
+     "tabs": 1
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-line-endings",
+   "kind": "normal",
+   "title": "LF, CRLF and lone CR marked and kept as breaks",
+   "args": {
+    "input": "a\nb\r\nc\rd"
+   },
+   "expect": {
+    "text": "a␊\nb␍␊\nc␍\nd",
+    "data": {
+     "lf": 1,
+     "crlf": 1,
+     "cr": 1
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-nbsp",
+   "kind": "normal",
+   "title": "no-break space",
+   "args": {
+    "input": "a\u00a0b"
+   },
+   "expect": {
+    "text": "a⍽b",
+    "data": {
+     "noBreakSpaces": 1
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-invisible",
+   "kind": "normal",
+   "title": "zero-width space and BOM as code points",
+   "args": {
+    "input": "\u200b\ufeffx"
+   },
+   "expect": {
+    "text": "<U+200B><U+FEFF>x",
+    "data": {
+     "other": 2
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-trailing",
+   "kind": "edge",
+   "title": "lines with trailing whitespace counted",
+   "args": {
+    "input": "a \nb\t\nc"
+   },
+   "expect": {
+    "data": {
+     "linesWithTrailingWhitespace": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-narrow-nbsp",
+   "kind": "edge",
+   "title": "narrow no-break space (U+202F, French punctuation) is a no-break space",
+   "args": {
+    "input": "a\u202f!"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty text",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "spaces": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-emoji-marks",
+   "kind": "edge",
+   "title": "emoji and combining marks are not whitespace",
+   "args": {
+    "input": "👍🏽 é"
+   },
+   "expect": {
+    "text": "👍🏽·é",
+    "data": {
+     "spaces": 1,
+     "other": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "500,000 spaces",
+   "args": {
+    "input": {
+     "repeat": " ",
+     "times": 500000
+    }
+   },
+   "expect": {
+    "data": {
+     "spaces": 500000
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-many-invisible",
+   "kind": "breaking",
+   "title": "100,000 zero-width joiners",
+   "args": {
+    "input": {
+     "repeat": "\u200d",
+     "times": 100000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

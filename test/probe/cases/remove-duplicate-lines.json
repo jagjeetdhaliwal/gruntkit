@@ -1,0 +1,173 @@
+{
+ "tool": "remove-duplicate-lines",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Not made failing cases: with case-insensitive comparison, ß and SS (full case folding) and NFC/NFD forms of the same word are treated as different lines; this is a judgment call.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "later repeats dropped, order kept",
+   "args": {
+    "input": "b\na\nb\nc\na"
+   },
+   "expect": {
+    "text": "b\na\nc",
+    "data": {
+     "removed": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-case-insensitive",
+   "kind": "normal",
+   "title": "case-insensitive comparison keeps the first spelling",
+   "args": {
+    "input": "Apple\napple\nAPPLE\nBanana",
+    "caseSensitive": false
+   },
+   "expect": {
+    "text": "Apple\nBanana",
+    "data": {
+     "removed": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-ignore-whitespace",
+   "kind": "normal",
+   "title": "leading and trailing whitespace ignored",
+   "args": {
+    "input": " a\na \n\ta\t\nb",
+    "ignoreWhitespace": true
+   },
+   "expect": {
+    "text": " a\nb",
+    "data": {
+     "removed": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-case-sensitive-default",
+   "kind": "normal",
+   "title": "by default A and a differ",
+   "args": {
+    "input": "A\na\nA"
+   },
+   "expect": {
+    "text": "A\na",
+    "data": {
+     "removed": 1
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "Windows line endings are kept",
+   "args": {
+    "input": "x\r\ny\r\nx\r\n"
+   },
+   "expect": {
+    "text": "x\r\ny\r\n",
+    "data": {
+     "removed": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-blank-lines",
+   "kind": "edge",
+   "title": "repeated blank lines count as duplicates",
+   "args": {
+    "input": "a\n\nb\n\nc"
+   },
+   "expect": {
+    "text": "a\n\nb\nc",
+    "data": {
+     "removed": 1
+    }
+   },
+   "source": "by hand: the second empty line repeats the first"
+  },
+  {
+   "id": "e-unicode-case",
+   "kind": "edge",
+   "title": "Greek and Turkish letters, case-insensitive",
+   "args": {
+    "input": "ΣΟΦΙΑ\nσοφια\nİstanbul",
+    "caseSensitive": false
+   },
+   "expect": {
+    "text": "ΣΟΦΙΑ\nİstanbul",
+    "data": {
+     "removed": 1
+    }
+   },
+   "source": "Python: \"ΣΟΦΙΑ\".lower() == \"σοφια\""
+  },
+  {
+   "id": "e-emoji-lines",
+   "kind": "edge",
+   "title": "emoji that differ only in skin tone are different lines",
+   "args": {
+    "input": "👍\n👍🏽\n👍"
+   },
+   "expect": {
+    "text": "👍\n👍🏽",
+    "data": {
+     "removed": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-single",
+   "kind": "edge",
+   "title": "one line",
+   "args": {
+    "input": "only"
+   },
+   "expect": {
+    "text": "only",
+    "data": {
+     "removed": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 identical lines",
+   "args": {
+    "input": {
+     "repeat": "same\n",
+     "times": 200000
+    }
+   },
+   "expect": {
+    "text": "same\n"
+   },
+   "source": "by hand: one line plus the final line break (the empty last line is the first empty line)"
+  },
+  {
+   "id": "b-huge-distinct",
+   "kind": "breaking",
+   "title": "one 2 MB line",
+   "args": {
+    "input": {
+     "repeat": "x",
+     "times": 2000000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

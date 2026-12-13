@@ -1,0 +1,157 @@
+{
+ "tool": "remove-emojis",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "single emoji between words",
+   "args": {
+    "input": "Good 😀 morning 🌞!"
+   },
+   "expect": {
+    "text": "Good morning!",
+    "data": {
+     "removed": 2
+    }
+   },
+   "source": "by hand; tidy-spaces keeps one space between words, none before punctuation"
+  },
+  {
+   "id": "n-sequences",
+   "kind": "normal",
+   "title": "skin tone, ZWJ family, flag, keycap and tag flag each count as one emoji",
+   "args": {
+    "input": "a 👍🏽 b 👨\u200d👩\u200d👧\u200d👦 c 🇬🇧 d 1️⃣ e 🏴\udb40\udc67\udb40\udc62\udb40\udc73\udb40\udc63\udb40\udc74\udb40\udc7f f"
+   },
+   "expect": {
+    "text": "a b c d e f",
+    "data": {
+     "removed": 5
+    }
+   },
+   "source": "Unicode emoji sequences (UTS #51): each sequence is one emoji"
+  },
+  {
+   "id": "n-symbols",
+   "kind": "normal",
+   "title": "text-default symbols removed by default",
+   "args": {
+    "input": "© 2024 ™ ok ✔ done"
+   },
+   "expect": {
+    "text": "2024 ok done"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-keep-symbols",
+   "kind": "normal",
+   "title": "keepSymbols keeps ©, ® and ™ and drops only the emoji selector",
+   "args": {
+    "input": "©️ ® ™ 😀",
+    "keepSymbols": true
+   },
+   "expect": {
+    "text": "© ® ™"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-no-tidy",
+   "kind": "edge",
+   "title": "tidySpaces off leaves the spaces",
+   "args": {
+    "input": "a 😀 b",
+    "tidySpaces": false
+   },
+   "expect": {
+    "text": "a  b"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-multiline",
+   "kind": "edge",
+   "title": "emoji at line starts and ends, lines kept",
+   "args": {
+    "input": "😀 start\nmid 😀 dle\nend 😀"
+   },
+   "expect": {
+    "text": "start\nmid dle\nend",
+    "data": {
+     "removed": 3
+    }
+   },
+   "source": "description: none at the start or end of a line"
+  },
+  {
+   "id": "e-digits-hash-kept",
+   "kind": "edge",
+   "title": "bare digits, # and * are not emoji without the keycap",
+   "args": {
+    "input": "#1 * 2"
+   },
+   "expect": {
+    "text": "#1 * 2",
+    "data": {
+     "removed": 0
+    }
+   },
+   "source": "UTS #51: only digit + FE0F + 20E3 is a keycap emoji"
+  },
+  {
+   "id": "e-scripts",
+   "kind": "edge",
+   "title": "Hindi and Japanese text are untouched",
+   "args": {
+    "input": "हिन्दी がぎ שלום"
+   },
+   "expect": {
+    "text": "हिन्दी がぎ שלום",
+    "data": {
+     "removed": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zwj-hindi",
+   "kind": "edge",
+   "title": "a ZWJ inside Devanagari (not an emoji sequence) is kept",
+   "args": {
+    "input": "क्\u200dष 😀"
+   },
+   "expect": {
+    "text": "क्\u200dष"
+   },
+   "source": "ZWJ outside an emoji sequence is part of the script"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "100,000 emoji",
+   "args": {
+    "input": {
+     "repeat": "👨\u200d👩\u200d👧 ",
+     "times": 100000
+    }
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-dangling-zwj",
+   "kind": "breaking",
+   "title": "broken sequences: lone ZWJ, lone modifier, lone regional indicator",
+   "args": {
+    "input": "a\u200d b 🏽 c 🇬 d"
+   },
+   "outcome": "either"
+  }
+ ]
+}
