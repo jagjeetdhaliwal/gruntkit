@@ -94,7 +94,9 @@ export function priceFactor(economy: Economy, from: number, to: number): { facto
 
 const group = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const amount = (value: number) => {
-  const [whole, fraction] = Math.abs(value).toFixed(2).split('.') as [string, string];
+  // toFixed writes 1e21 and above in exponent form ("1e+21", with no decimal point), so those are
+  // written out in full digits; cents mean nothing at that size.
+  const [whole, fraction] = (Math.abs(value) >= 1e21 ? `${BigInt(Math.round(Math.abs(value)))}.00` : Math.abs(value).toFixed(2)).split('.') as [string, string];
   return `${value < 0 ? '-' : ''}${group(whole)}.${fraction}`;
 };
 const percent = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;

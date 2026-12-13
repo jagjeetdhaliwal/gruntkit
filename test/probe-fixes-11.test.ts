@@ -89,6 +89,15 @@ test('macro note lists shares in plain English', async () => {
   assert.match(await text('macro-calculator', { calories: 2000, split: 'custom', proteinPercent: 0, carbPercent: 100, fatPercent: 0 }), /The protein, carbohydrate and fat shares are outside/);
 });
 
+test('money amounts too large to print are refused or written in full', async () => {
+  const rates = JSON.stringify({ base: 'EUR', date: '2026-01-02', rates: { USD: 1.1, JPY: 160.5 } });
+  await refuses('currency-converter', { amount: 1e308, from: 'USD', to: 'JPY', rates }, /10\^15/);
+  assert.match(await text('currency-converter', { amount: 1e15, from: 'USD', to: 'JPY', rates }), /1,000,000,000,000,000 USD = /);
+  const t = await text('inflation-by-country', { country: 'USA', amount: 1e21, fromYear: 2020, toYear: 2023 });
+  assert.match(t, /^1,000,000,000,000,000,000,000\.00 in 2020 is worth 1,177,\d{3},/);
+  assert.doesNotMatch(t, /undefined|e\+/);
+});
+
 test('multiplication table refuses multipliers that overflow', async () => {
   await refuses('multiplication-table', { tables: '1000000', from: 1e308, to: 1e308 }, /1,000,000/);
   assert.match(await text('multiplication-table', { tables: '7', from: 1, to: 3 }), /7 × 3 = 21/);

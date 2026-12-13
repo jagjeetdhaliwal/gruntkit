@@ -211,6 +211,8 @@ interface Conversion { to: string; result: number; rate: number; inverse: number
 
 function convert(table: DayTable, amount: number, fromTyped: string, toTyped: string) {
   if (!Number.isFinite(amount)) throw new ToolError('"amount" must be a number');
+  // Past about 10^15 a double no longer holds every cent, and 1e308 converted overflowed to Infinity.
+  if (Math.abs(amount) > 1e15) throw new ToolError('"amount" must be at most 1,000,000,000,000,000 (10^15) either way; larger sums cannot be kept to the cent');
   const from = code(table, fromTyped, 'from');
   const targets = toTyped.split(/[,\s]+/).filter(Boolean);
   if (targets.length === 0) throw new ToolError('Name one or more currencies for "to", such as EUR or EUR, GBP');
