@@ -281,7 +281,7 @@
         0,
         255
        ],
-       "tolerance": 8
+       "tolerance": 20
       },
       {
        "x": 4,
@@ -297,7 +297,7 @@
      ]
     }
    },
-   "source": "description of background"
+   "source": "description of background JPEG is lossy and encoders differ: Firefox moves this corner by up to 15 levels, so the tolerance is 20."
   },
   {
    "id": "b-bad-colour",

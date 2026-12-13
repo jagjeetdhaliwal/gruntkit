@@ -39,6 +39,26 @@ const toOutcome = (reply: BrowserOutcome): Outcome => {
   return { kind: 'answer', result };
 };
 
+/**
+ * Run one case in the page and bring its answer back. The answer travels as a JSON string, since Playwright cannot
+ * carry an object nested a few thousand levels deep, and without the files' contents, which follow one file per call:
+ * Firefox's automation channel gives up on a single message of a few hundred megabytes (250 large JPEG pages).
+ */
+async function fetchOutcome(page: Page, tool: string, args: unknown): Promise<BrowserOutcome> {
+  const head = JSON.parse(await page.evaluate(async ([id, given]) => {
+    const outcome = await window.gruntkitProbe!(id, given as Record<string, unknown>);
+    (window as unknown as { gruntkitLast?: unknown }).gruntkitLast = outcome;
+    return JSON.stringify(outcome.kind === 'answer' ? { ...outcome, files: outcome.files.map((file) => ({ ...file, base64: '' })) } : outcome);
+  }, [tool, args] as const)) as BrowserOutcome;
+  if (head.kind === 'answer') {
+    for (let i = 0; i < head.files.length; i++) {
+      head.files[i]!.base64 = await page.evaluate((n) => (window as unknown as { gruntkitLast: { files: { base64: string }[] } }).gruntkitLast.files[n]!.base64, i);
+    }
+  }
+  await page.evaluate(() => { delete (window as unknown as { gruntkitLast?: unknown }).gruntkitLast; });
+  return head;
+}
+
 interface Options { port?: number; timeoutMs?: number; skip?: Set<string>; onRun?: (run: CaseRun) => void }
 
 /** Runs every job's cases in one browser, one case at a time. */
@@ -62,8 +82,7 @@ export async function runViaBrowser(layer: BrowserLayer, jobs: Job[], options: O
         const started = performance.now();
         let timer: NodeJS.Timeout | undefined;
         const reply = await Promise.race([
-          // The answer comes back as one JSON string: Playwright cannot carry an object nested a few thousand levels deep.
-          page.evaluate(async ([id, args]) => JSON.stringify(await window.gruntkitProbe!(id, args)), [job.tool, test.args] as const).then((json) => JSON.parse(json) as BrowserOutcome).catch((error: Error) => ({ kind: 'crash', detail: `the page failed: ${error.message}` }) as BrowserOutcome),
+          fetchOutcome(page, job.tool, test.args).catch((error: Error) => ({ kind: 'crash', detail: `the page failed: ${error.message}` }) as BrowserOutcome),
           new Promise<'hang'>((resolve) => { timer = setTimeout(() => resolve('hang'), limit); }),
         ]);
         clearTimeout(timer);

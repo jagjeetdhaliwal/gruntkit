@@ -30,12 +30,10 @@
      "inRange": true,
      "maxBytes": 20000,
      "resized": false,
-     "format": "jpeg",
-     "quality": 93,
-     "bytes": 18662
+     "format": "jpeg"
     }
    },
-   "source": "offline with image-compress (same encoder): this picture is 18662 bytes at JPEG quality 93 and 21175 at 94, so 93 is the highest that fits; range case: 11329 at 87, 12302 at 88; WebP: 5800 at 77, 6112 at 78"
+   "source": "offline with image-compress (same encoder): this picture is 18662 bytes at JPEG quality 93 and 21175 at 94, so 93 is the highest that fits; range case: 11329 at 87, 12302 at 88; WebP: 5800 at 77, 6112 at 78 The quality and byte count found depend on each encoder (Chromium, Firefox, Safari and Node differ), so only the range is checked."
   },
   {
    "id": "n-range",
@@ -55,11 +53,10 @@
     "data": {
      "inRange": true,
      "maxBytes": 12000,
-     "minBytes": 8192,
-     "quality": 87
+     "minBytes": 8192
     }
    },
-   "source": "maximum in thousands, minimum in 1024s: 12000 and 8192 bytes"
+   "source": "maximum in thousands, minimum in 1024s: 12000 and 8192 bytes The quality and byte count found depend on each encoder (Chromium, Firefox, Safari and Node differ), so only the range is checked."
   },
   {
    "id": "n-needs-resize",
@@ -105,10 +102,10 @@
     },
     "data": {
      "inRange": true,
-     "format": "webp",
-     "quality": 77
+     "format": "webp"
     }
-   }
+   },
+   "source": "The quality and byte count found depend on each encoder (Chromium, Firefox, Safari and Node differ), so only the range is checked."
   },
   {
    "id": "e-min-unreachable",

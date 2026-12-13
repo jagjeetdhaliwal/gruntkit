@@ -432,11 +432,12 @@
         0,
         255
        ],
-       "tolerance": 10
+       "tolerance": 20
       }
      ]
     }
-   }
+   },
+   "source": "JPEG is lossy and encoders differ: Firefox moves this corner by up to 15 levels, so the tolerance is 20."
   },
   {
    "id": "e-padding-zero",
