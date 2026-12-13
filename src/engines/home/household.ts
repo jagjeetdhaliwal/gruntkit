@@ -1,14 +1,14 @@
 // Around the house: air-conditioner sizing, pool and tank volumes, solar panels, TV size and
 // viewing distance, splitting rent between rooms, watts, amps and kVA, and fuel economy.
 import type { Engine } from '../../registry.ts';
-import { need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
+import { need, num, optNum, out, positive, roundTo, ceilUp } from '../calc/util.ts';
 
 const FT = 0.3048;
 const FT2 = FT * FT;
 const US_GAL_L = 3.785411784; // litres, exact
 const IMP_GAL_L = 4.54609; // litres, exact
 const MILE_KM = 1.609344; // exact
-const up = (x: number) => Math.ceil(x - 1e-9);
+const up = ceilUp;
 
 // ----- air conditioner (BTU) -----
 
@@ -216,13 +216,14 @@ export const rentSplit: Engine = {
   },
   run({ rent, rooms, sharedPercent }) {
     positive('rent', rent);
+    need(Number.isSafeInteger(Math.round(rent * 100)), '"rent" is too large to split to the cent; give at most 90 trillion');
     need(sharedPercent >= 0 && sharedPercent <= 100, '"sharedPercent" must be from 0 to 100');
     const list = String(rooms).split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
       const m = /^(.*?)[\s,:;]+(\d+(?:\.\d+)?)(?:\s*(?:m2|m²|ft2|ft²|sq\s*ft|sqft))?(?:\s*[x×]\s*(\d+))?$/i.exec(line);
       need(m, `Could not read "${line.slice(0, 40)}"; write a name and an area, such as "Sam 14"`);
       const area = Number(m[2]);
       const people = m[3] === undefined ? 1 : Number(m[3]);
-      need(area > 0, `"${line.slice(0, 40)}": the area must be greater than 0`);
+      need(area > 0 && Number.isFinite(area), `"${line.slice(0, 40)}": the area must be a number greater than 0`);
       need(people >= 1 && people <= 10, `"${line.slice(0, 40)}": people in a room must be 1 to 10`);
       return { name: m[1]!.trim() || `Room`, area, people };
     });
@@ -281,6 +282,9 @@ export const power: Engine = {
 
 // ----- fuel economy -----
 
+/** Rounded to a few places, or to three significant digits when that would show 0 (1,000,000 mpg is 0.000235 L/100 km, not 0). */
+const places = (x: number, digits: number) => { const r = roundTo(x, digits); return r === 0 && x !== 0 ? Number(x.toPrecision(3)) : r; };
+
 export const fuelEconomy: Engine = {
   id: 'home-fuel-economy',
   params: {
@@ -295,8 +299,8 @@ export const fuelEconomy: Engine = {
         : from === 'l-per-100km' ? 100 / value
           : from === 'mi-per-l' ? value * MILE_KM : value;
     return out({
-      mpgUs: roundTo((kmPerL * US_GAL_L) / MILE_KM, 2), mpgUk: roundTo((kmPerL * IMP_GAL_L) / MILE_KM, 2),
-      litresPer100km: roundTo(100 / kmPerL, 2), kmPerLitre: roundTo(kmPerL, 3), milesPerLitre: roundTo(kmPerL / MILE_KM, 3),
+      mpgUs: places((kmPerL * US_GAL_L) / MILE_KM, 2), mpgUk: places((kmPerL * IMP_GAL_L) / MILE_KM, 2),
+      litresPer100km: places(100 / kmPerL, 2), kmPerLitre: places(kmPerL, 3), milesPerLitre: places(kmPerL / MILE_KM, 3),
       note: 'A US gallon is 3.785411784 L and an imperial gallon 4.54609 L, so the same car shows about 20% more mpg in the UK. L/100 km goes down as economy improves.',
     });
   },

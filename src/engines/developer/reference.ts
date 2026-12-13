@@ -352,11 +352,24 @@ function search(set: keyof typeof SETS, input: string): Row[] {
   if (set === 'http-status' && /^[1-5]xx$/i.test(query)) return rows.filter((row) => row.code![0] === query[0]);
   if (set === 'mime') query = query.includes('/') ? query.replace(/;.*$/, '').trim() : query.replace(/^.*\./, '');
   const lower = query.toLowerCase();
+  // Tasks are searched in their own words: every word of "delete a branch" (but a, an, the...)
+  // must start a word of the row, so "Delete a merged local branch" is found as well.
+  const STOP = new Set(['a', 'an', 'the', 'to', 'of', 'my', 'in', 'on', 'for', 'and', 'or', 'how', 'i', 'do']);
+  const words = set === 'git' ? lower.split(/[^a-z0-9-]+/).filter((w) => w && !STOP.has(w)) : [];
   const tiers = [
     (cell: string) => cell === query,
     (cell: string) => cell.toLowerCase() === lower,
     (cell: string) => cell.toLowerCase().includes(lower),
   ];
+  if (words.length > 1) {
+    const tier = (row: Row) => {
+      const text = columns.map((column) => row[column]!).join(' ').toLowerCase();
+      return words.every((w) => new RegExp(`(^|[^a-z0-9])${w.replace(/-/g, '\\-')}`).test(text));
+    };
+    const exact = rows.filter((row) => columns.some((column) => tiers[0]!(row[column]!) || tiers[1]!(row[column]!)));
+    if (exact.length) return exact;
+    return rows.filter((row) => columns.some((column) => tiers[2]!(row[column]!)) || tier(row));
+  }
   for (const matches of tiers) {
     const found = rows.filter((row) => columns.some((column) => matches(row[column]!)));
     if (found.length > 0) return found;

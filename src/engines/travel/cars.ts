@@ -1,7 +1,7 @@
 // Cars, engines and electric vehicles: tyre sizes, gearing, power and torque,
 // displacement, two-stroke mixes, depreciation, EV charging and range, and VINs.
-import type { Engine } from '../../registry.ts';
-import { clean, money, need, num, optNum, out, positive, nonNegative, roundTo } from '../calc/util.ts';
+import { parseDecimal, type Engine } from '../../registry.ts';
+import { assertFiniteResult, clean, money, need, num, optNum, out, positive, nonNegative, roundTo } from '../calc/util.ts';
 
 const MM_PER_IN = 25.4;
 const KM_PER_MI = 1.609344;
@@ -75,13 +75,13 @@ export const gearRatio: Engine = {
     positive('finalDrive', finalDrive);
     positive('rpm', rpm);
     const ratios = String(gears).split(/[\s,;]+/).filter(Boolean).map((g) => {
-      const n = Number(g);
-      need(Number.isFinite(n) && n > 0, `"${g}" is not a gear ratio; use numbers such as 3.36`);
+      const n = parseDecimal(g);
+      need(n !== undefined && n > 0, `"${g}" is not a gear ratio; use numbers such as 3.36`);
       return n;
     });
     need(ratios.length > 0 && ratios.length <= 12, 'Give from 1 to 12 gear ratios');
     const diameter = /^\d+(\.\d+)?$/.test(tyre.trim()) ? Number(tyre) : parseTyre(tyre).diameter;
-    positive('tyre diameter', diameter);
+    need(Number.isFinite(diameter) && diameter > 0, `"tyre" must be a size such as 205/55R16 or a diameter in mm`);
     const circumferenceM = (Math.PI * diameter) / 1000;
     const rows = ratios.map((ratio, i) => {
       const kmh = (rpm / (ratio * finalDrive)) * circumferenceM * 60 / 1000;
@@ -90,6 +90,7 @@ export const gearRatio: Engine = {
     });
     const text = [`at ${rpm} rpm with a ${roundTo(diameter, 1)} mm tyre and ${finalDrive} final drive:`,
       ...rows.map((r) => `gear ${r.gear} (${r.ratio} × ${finalDrive} = ${r.overall}): ${r.kmh} km/h, ${r.mph} mph; ${r.rpmAt100kmh} rpm at 100 km/h`)].join('\n');
+    assertFiniteResult({ text, rows });
     return { text, data: { tyreDiameterMm: roundTo(diameter, 1), gears: rows } };
   },
 };
@@ -268,6 +269,8 @@ export const evRange: Engine = {
     need(charge > 0 && charge <= 100, '"charge" must be above 0 and at most 100');
     need(reserve >= 0 && reserve < 100, '"reserve" must be from 0 to under 100');
     const kwhPerKm = { 'kWh/100km': consumption / 100, 'Wh/km': consumption / 1000, 'mi/kWh': 1 / (consumption * KM_PER_MI), 'kWh/100mi': consumption / 100 / KM_PER_MI }[consumptionUnit as 'Wh/km']!;
+    // From an e-bike (about 1 kWh/100km) to a loaded truck (about 150): anything far outside is a typing slip.
+    need(kwhPerKm * 100 >= 0.1 && kwhPerKm * 100 <= 1000, `"consumption" works out to ${clean(kwhPerKm * 100)} kWh/100km; give a value between 0.1 and 1000 kWh/100km (check consumptionUnit)`);
     const available = (battery * charge) / 100;
     const range = available / kwhPerKm;
     const usable = Math.max(0, (battery * (charge - reserve)) / 100) / kwhPerKm;

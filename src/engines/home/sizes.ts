@@ -38,7 +38,8 @@ export const clothingSize: Engine = {
       const inches = from === 'us' || from === 'uk' ? size : size / 2.54;
       need(inches >= 12 && inches <= 22, 'Collar sizes run from about 12 to 22 inches (30 to 56 cm)');
       const usNearest = Math.round(inches * 2) / 2;
-      return out({ us: usNearest, uk: usNearest, eu: Math.round(usNearest * 2.54), note: 'Collar size: inches in the US and UK, centimetres in Europe (inches × 2.54, rounded).' });
+      // The EU size comes from the inches themselves, not from the half-inch US size: EU 40 is 15.75 in, which would round to 15.5 and back to 39.
+      return out({ us: usNearest, uk: usNearest, eu: Math.round(inches * 2.54), note: 'Collar size: inches in the US and UK, centimetres in Europe (inches × 2.54, rounded).' });
     }
     if (category === 'men-suits') {
       need(['us', 'uk', 'eu', 'it', 'fr'].includes(from), 'Suit sizes are us or uk (chest in inches), or eu, it or fr');

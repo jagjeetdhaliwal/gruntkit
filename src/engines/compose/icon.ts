@@ -1,5 +1,5 @@
 // Favicon and app icon sets, and the ICO container.
-import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { ToolError, type Engine, type FileData, parseDecimal } from '../../registry.ts';
 import { need, type Graphics, type Surface } from '../../platform.ts';
 import { graphemeCount } from '../text/shared.ts';
 import { IMAGE_ACCEPT, blank, color, drawFit, kb, load, numberInRange, produce, roundedRect, stem, type Produced } from './util.ts';
@@ -31,7 +31,7 @@ export function buildIco(images: readonly { size: number; png: Uint8Array }[]): 
 
 function parseSizes(text: string, fallback: readonly number[], max: number): number[] {
   if (text.trim() === '') return [...fallback];
-  const sizes = text.split(/[\s,]+/).filter(Boolean).map(Number);
+  const sizes = text.split(/[\s,]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
   if (sizes.some((size) => !Number.isInteger(size) || size < 1 || size > max)) throw new ToolError(`sizes must be whole numbers from 1 to ${max}, separated by commas (for example 16,32,48)`);
   if (sizes.length > 40) throw new ToolError('At most 40 sizes can be made at once');
   return [...new Set(sizes)].sort((a, b) => a - b);

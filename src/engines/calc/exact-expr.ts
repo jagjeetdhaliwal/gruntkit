@@ -4,7 +4,7 @@
 // when implicit multiplication is on.
 import { ToolError } from '../../registry.ts';
 import { need } from './util.ts';
-import { ONE, ZERO, bigSqrt, q, qAbs, qAdd, qDiv, qMul, qNeg, qParse, qSub, qText, type Q } from './exact.ts';
+import { ONE, ZERO, bigSqrt, q, qApprox, qAbs, qAdd, qDiv, qMul, qNeg, qParse, qSub, qText, type Q } from './exact.ts';
 import { gcdBig } from './util.ts';
 
 /** Thrown when an exact evaluation meets something with no exact answer (pi, sin, a fractional power). */
@@ -403,7 +403,9 @@ export function qSigText(a: Q, digits: number): string {
 export function qShow(a: Q): string {
   const { text, exact } = qDecimal(a, 15);
   if (exact) return text;
-  return String(Number(qSigText(a, 15)));
+  const n = Number(qSigText(a, 15));
+  // Beyond the range of a double (or too small for one), the 12-digit scientific form of the exact value.
+  return Number.isFinite(n) && n !== 0 ? String(n) : String(qApprox(a));
 }
 
 /** A decimal with its repeating block in brackets, "0.1(6)", or with "..." if the block is longer than `limit` digits. */

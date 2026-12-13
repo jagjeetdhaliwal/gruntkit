@@ -1,10 +1,17 @@
 // Mechanics for school physics: the SUVAT equations, speed, distance and time, and
 // projectile motion without air resistance.
 import type { Engine } from '../../registry.ts';
-import { clean, need, num, optNum, out } from '../calc/util.ts';
+import { clean, finite, need, num, optNum, out } from '../calc/util.ts';
 import { missingOne } from './chemistry.ts';
 
 type Suvat = { s?: number; u?: number; v?: number; a?: number; t?: number };
+
+/**
+ * x - y, or exactly 0 when the two agree to within rounding. Without this a dropped stone
+ * (s = 44.145, a = 9.81, t = 3) starts at u = 2.4e-15 m/s instead of 0: 44.145 - ½ × 9.81 × 9 is
+ * not exactly 0 in binary.
+ */
+const minus = (x: number, y: number) => (Math.abs(x - y) <= 8 * Number.EPSILON * Math.max(Math.abs(x), Math.abs(y)) ? 0 : x - y);
 
 /** Solve the two unknowns from three knowns. Some cases have two solutions. */
 function solveSuvat(k: Suvat): { solutions: Required<Suvat>[]; equations: string[] } {
@@ -12,34 +19,42 @@ function solveSuvat(k: Suvat): { solutions: Required<Suvat>[]; equations: string
   const has = (key: keyof Suvat) => k[key] !== undefined;
   const one = (r: Required<Suvat>, ...equations: string[]) => ({ solutions: [r], equations });
   if (has('u') && has('a') && has('t')) return one({ s: u! * t! + 0.5 * a! * t! * t!, u: u!, v: u! + a! * t!, a: a!, t: t! }, 'v = u + at', 's = ut + ½at²');
-  if (has('u') && has('v') && has('t')) return one({ s: ((u! + v!) / 2) * t!, u: u!, v: v!, a: (v! - u!) / t!, t: t! }, 'a = (v - u) / t', 's = (u + v)t / 2');
-  if (has('v') && has('a') && has('t')) return one({ s: v! * t! - 0.5 * a! * t! * t!, u: v! - a! * t!, v: v!, a: a!, t: t! }, 'u = v - at', 's = vt - ½at²');
-  if (has('s') && has('u') && has('t')) return one({ s: s!, u: u!, v: (2 * s!) / t! - u!, a: (2 * (s! - u! * t!)) / (t! * t!), t: t! }, 'a = 2(s - ut) / t²', 'v = 2s / t - u');
-  if (has('s') && has('v') && has('t')) return one({ s: s!, u: (2 * s!) / t! - v!, v: v!, a: (2 * (v! * t! - s!)) / (t! * t!), t: t! }, 'u = 2s / t - v', 'a = 2(vt - s) / t²');
+  if (has('u') && has('v') && has('t')) return one({ s: ((u! + v!) / 2) * t!, u: u!, v: v!, a: minus(v!, u!) / t!, t: t! }, 'a = (v - u) / t', 's = (u + v)t / 2');
+  if (has('v') && has('a') && has('t')) return one({ s: minus(v! * t!, 0.5 * a! * t! * t!), u: minus(v!, a! * t!), v: v!, a: a!, t: t! }, 'u = v - at', 's = vt - ½at²');
+  if (has('s') && has('u') && has('t')) return one({ s: s!, u: u!, v: minus((2 * s!) / t!, u!), a: (2 * minus(s!, u! * t!)) / (t! * t!), t: t! }, 'a = 2(s - ut) / t²', 'v = 2s / t - u');
+  if (has('s') && has('v') && has('t')) return one({ s: s!, u: minus((2 * s!) / t!, v!), v: v!, a: (2 * minus(v! * t!, s!)) / (t! * t!), t: t! }, 'u = 2s / t - v', 'a = 2(vt - s) / t²');
   if (has('s') && has('a') && has('t')) {
-    const uu = (s! - 0.5 * a! * t! * t!) / t!;
+    const uu = minus(s!, 0.5 * a! * t! * t!) / t!;
     return one({ s: s!, u: uu, v: uu + a! * t!, a: a!, t: t! }, 'u = (s - ½at²) / t', 'v = u + at');
   }
   if (has('u') && has('v') && has('a')) {
     need(a !== 0, 'With a = 0, u and v must be equal and the time cannot be found; give s or t instead');
-    return one({ s: (v! * v! - u! * u!) / (2 * a!), u: u!, v: v!, a: a!, t: (v! - u!) / a! }, 't = (v - u) / a', 's = (v² - u²) / 2a');
+    return one({ s: minus(v! * v!, u! * u!) / (2 * a!), u: u!, v: v!, a: a!, t: minus(v!, u!) / a! }, 't = (v - u) / a', 's = (v² - u²) / 2a');
   }
   if (has('s') && has('u') && has('v')) {
     need(u! + v! !== 0, 'u + v is 0, so the time cannot be found');
-    return one({ s: s!, u: u!, v: v!, a: s === 0 ? 0 : (v! * v! - u! * u!) / (2 * s!), t: (2 * s!) / (u! + v!) }, 't = 2s / (u + v)', 'a = (v² - u²) / 2s');
+    return one({ s: s!, u: u!, v: v!, a: s === 0 ? 0 : minus(v! * v!, u! * u!) / (2 * s!), t: (2 * s!) / (u! + v!) }, 't = 2s / (u + v)', 'a = (v² - u²) / 2s');
+  }
+  // With no acceleration the speed never changes: v = u, one answer, t = s / u.
+  if (a === 0 && (has('u') || has('v'))) {
+    const speed = (u ?? v)!;
+    need(speed !== 0 || s === 0, 'With a = 0 and no speed, the object never moves; it cannot cover that distance');
+    const time = speed === 0 ? 0 : s! / speed;
+    need(time >= 0, 'With a = 0 the object moves the other way and never reaches that displacement');
+    return one({ s: s!, u: speed, v: speed, a: 0, t: time }, has('u') ? 'v = u (a = 0)' : 'u = v (a = 0)', 't = s / u');
   }
   if (has('s') && has('u') && has('a')) {
-    const v2 = u! * u! + 2 * a! * s!;
+    const v2 = minus(u! * u!, -2 * a! * s!);
     need(v2 >= 0, 'v² = u² + 2as is negative: the object never covers that distance');
     const roots = v2 === 0 ? [0] : [Math.sqrt(v2), -Math.sqrt(v2)];
-    const solutions = roots.map((vv) => ({ s: s!, u: u!, v: vv, a: a!, t: a === 0 ? s! / u! : (vv - u!) / a! })).filter((r) => r.t >= 0 && Number.isFinite(r.t));
+    const solutions = roots.map((vv) => ({ s: s!, u: u!, v: vv, a: a!, t: minus(vv, u!) / a! })).filter((r) => r.t >= 0 && Number.isFinite(r.t));
     return { solutions, equations: ['v² = u² + 2as', 't = (v - u) / a'] };
   }
   if (has('s') && has('v') && has('a')) {
-    const u2 = v! * v! - 2 * a! * s!;
+    const u2 = minus(v! * v!, 2 * a! * s!);
     need(u2 >= 0, 'u² = v² - 2as is negative: no starting speed fits');
     const roots = u2 === 0 ? [0] : [Math.sqrt(u2), -Math.sqrt(u2)];
-    const solutions = roots.map((uu) => ({ s: s!, u: uu, v: v!, a: a!, t: a === 0 ? s! / v! : (v! - uu) / a! })).filter((r) => r.t >= 0 && Number.isFinite(r.t));
+    const solutions = roots.map((uu) => ({ s: s!, u: uu, v: v!, a: a!, t: minus(v!, uu) / a! })).filter((r) => r.t >= 0 && Number.isFinite(r.t));
     return { solutions, equations: ['u² = v² - 2as', 't = (v - u) / a'] };
   }
   throw new Error('unreachable');
@@ -76,7 +91,10 @@ export function parseDuration(text: string): number {
   const t = text.trim().toLowerCase();
   if (/^\d+(\.\d+)?$/.test(t)) return Number(t) * 3600;
   const colon = /^(\d+):(\d{1,2})(?::(\d{1,2}(?:\.\d+)?))?$/.exec(t);
-  if (colon) return Number(colon[1]) * 3600 + Number(colon[2]) * 60 + Number(colon[3] ?? 0);
+  if (colon) {
+    need(Number(colon[2]) < 60 && Number(colon[3] ?? 0) < 60, `"${text}" is not a time: minutes and seconds run 0 to 59`);
+    return Number(colon[1]) * 3600 + Number(colon[2]) * 60 + Number(colon[3] ?? 0);
+  }
   let total = 0, matched = '';
   for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(d|days?|h|hrs?|hours?|m|mins?|minutes?|s|secs?|seconds?)\b/g)) {
     const n = Number(m[1]);
@@ -88,13 +106,19 @@ export function parseDuration(text: string): number {
   return total;
 }
 
+/**
+ * h:mm:ss. Under ten minutes hundredths of a second are kept when there are any (a 9.58 s sprint
+ * is 0:00:09.58, not 0:00:10); longer times are rounded to the second (a marathon is 3:30:59).
+ */
 export function hms(seconds: number): string {
-  const whole = Math.round(seconds);
+  finite(seconds);
+  const hundredths = seconds < 600 ? Math.round(seconds * 100) : Math.round(seconds) * 100;
+  const whole = Math.floor(hundredths / 100), fraction = hundredths % 100;
   const h = Math.floor(whole / 3600), m = Math.floor((whole % 3600) / 60), s = whole % 60;
-  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}${fraction ? `.${String(fraction).padStart(2, '0').replace(/0$/, '')}` : ''}`;
 }
 
-const pace = (secondsPerUnit: number) => { const m = Math.floor(Math.round(secondsPerUnit) / 60); return `${m}:${String(Math.round(secondsPerUnit) % 60).padStart(2, '0')}`; };
+const pace = (secondsPerUnit: number) => { finite(secondsPerUnit); const m = Math.floor(Math.round(secondsPerUnit) / 60); return `${m}:${String(Math.round(secondsPerUnit) % 60).padStart(2, '0')}`; };
 
 export const speedDistanceTime: Engine = {
   id: 'phys-speed-distance-time',

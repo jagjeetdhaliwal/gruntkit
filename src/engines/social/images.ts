@@ -1,5 +1,5 @@
 import { need } from '../../platform.ts';
-import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { ToolError, type Engine, type FileData, parseDecimal } from '../../registry.ts';
 import { blank, checkSize, drawFit, IMAGE_ACCEPT, load, produce, result } from '../compose/util.ts';
 import { drawCanvas, drawPdf, hex, Sheet, start, toSvg, trimmed } from '../design/print.ts';
 import { pdfFile, savePdf, type FontFamily } from '../pdf/util.ts';
@@ -206,7 +206,7 @@ export const safeZone: Engine = {
     let check = '';
     let inside: boolean | null = null;
     if (String(args.box).trim()) {
-      const parts = String(args.box).split(/[\s,]+/).filter(Boolean).map(Number);
+      const parts = String(args.box).split(/[\s,]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
       if (parts.length !== 4 || parts.some((p) => !Number.isFinite(p)) || parts[2]! <= 0 || parts[3]! <= 0) throw new ToolError('box must be four numbers: x,y,width,height');
       const [bx, by, bw, bh] = parts as [number, number, number, number];
       const over: string[] = [];

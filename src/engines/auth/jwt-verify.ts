@@ -1,7 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { fromBase64Url, utf8 } from '../convert/bytes.ts';
 import { importJwk, importParsed, jwkList, normaliseBlock, parsePem } from './keys.ts';
-import { isoDate } from '../iso-date.ts';
+import { isoDate, assertRealDate } from '../iso-date.ts';
 
 // Verify a JSON Web Token (RFC 7519) signed with a JWS algorithm (RFC 7518, RFC 8037): HMAC, RSA,
 // RSA-PSS, ECDSA or Ed25519, then check its time claims and, if asked, its issuer and audience.
@@ -86,6 +86,7 @@ async function candidateKeys(key: string, alg: string, keyEncoding: string): Pro
 function parseTime(text: string): number {
   if (!text) return Math.floor(Date.now() / 1000);
   if (/^\d+$/.test(text)) return Number(text);
+  assertRealDate(text, 'at');
   const ms = Date.parse(text);
   if (Number.isNaN(ms)) throw new ToolError(`at "${text}" is not a date; use ISO 8601 or Unix seconds`);
   return Math.floor(ms / 1000);

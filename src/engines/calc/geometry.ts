@@ -4,7 +4,7 @@
 // 6√2 or 9π as well as decimals.
 import { ToolError, type Engine } from '../../registry.ts';
 import { clean, need, optNum } from './util.ts';
-import { ONE, ZERO, lcmBig, q, qAbs, qAdd, qDiv, qEq, qFromNumber, qMul, qNeg, qNumber, qSub, qText, type Q } from './exact.ts';
+import { ONE, ZERO, approxSum, lcmBig, qApprox, q, qAbs, qAdd, qDiv, qEq, qFromNumber, qMul, qNeg, qNumber, qSub, qText, type Q } from './exact.ts';
 import { qShow, readOptQ, readQ, surd } from './exact-expr.ts';
 import { withSteps } from './numeric.ts';
 import { gcdBig } from './util.ts';
@@ -49,6 +49,9 @@ function root(value: Q): Exact {
 const valueOf = (x: Exact): number =>
   clean(x.reduce((sum, term) => sum + (Number(term.c.n) / Number(term.c.d)) * Math.sqrt(Number(term.root)) * Math.PI ** term.pi, 0));
 
+/** The decimal to show: a number, or scientific text worked out from the exact value when it is beyond a double's range. */
+const approxOf = (x: Exact): number | string => approxSum(x.map((term) => ({ c: term.c, factor: Math.sqrt(Number(term.root)) * Math.PI ** term.pi })));
+
 function termText(term: Term, first: boolean): string {
   const n = term.c.n < 0n ? -term.c.n : term.c.n;
   const d = term.c.d;
@@ -65,14 +68,14 @@ const exactText = (x: Exact): string => (x.length === 0 ? '0' : x.map((term, i) 
 /** "6√2 ≈ 8.48528137424", or just "12" when it is a plain number. */
 function both(x: Exact): string {
   const text = exactText(x);
-  const value = valueOf(x);
+  const value = approxOf(x);
   return x.length <= 1 && (x[0]?.root ?? 1n) === 1n && (x[0]?.pi ?? 0) === 0 && qShow(x[0]?.c ?? ZERO) === text ? text : `${text} ≈ ${value}`;
 }
 
 const isRational = (x: Exact) => x.every((term) => term.root === 1n && term.pi === 0);
 
 /** Report an exact value: its exact form and its decimal. */
-const report = (x: Exact) => ({ exact: exactText(x), value: valueOf(x) });
+const report = (x: Exact) => ({ exact: exactText(x), value: approxOf(x) });
 
 // ----- lines through two points -----
 
@@ -166,7 +169,7 @@ export const slope: Engine = {
       `perpendicular slope: ${m.n === 0n ? 'undefined (vertical)' : qText(qDiv(q(-1n), m))}`,
     ];
     const data: Record<string, unknown> = {
-      slope: qText(m), slopeDecimal: qNumber(m), yIntercept: qText(b), xIntercept: xIntercept ? qText(xIntercept) : null,
+      slope: qText(m), slopeDecimal: qApprox(m), yIntercept: qText(b), xIntercept: xIntercept ? qText(xIntercept) : null,
       equation, pointSlope, standardForm: standardForm(qNeg(m), ONE, b), angleDegrees: angle,
       perpendicularSlope: m.n === 0n ? null : qText(qDiv(q(-1n), m)),
     };

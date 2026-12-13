@@ -27,6 +27,7 @@ const UNITS = ['KiB', 'MiB', 'GiB', 'TiB'];
 
 /** Bytes in binary units (1 KiB = 1024 bytes), two decimals; plain bytes below 1 KiB. */
 export function formatBytes(size: number): string {
+  if (!Number.isFinite(size)) throw new ToolError('A size works out too large (or not a number) to write out');
   if (size < 1024) return `${size} B`;
   let value = size;
   let unit = -1;

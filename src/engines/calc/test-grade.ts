@@ -2,7 +2,7 @@
 // grading table for every score on the test, like a teacher's grade chart.
 import type { Engine } from '../../registry.ts';
 import { clean, need, num } from './util.ts';
-import { q, qDiv, qFromNumber, qMul, qNumber, qSub, type Q } from './exact.ts';
+import { q, qApprox, qDiv, qFromNumber, qMul, qNumber, qSub, type Q } from './exact.ts';
 
 // Lower bound of each letter, in percent. The first scale is the common US plus/minus one.
 const SCALES: Record<string, [string, number][]> = {
@@ -33,11 +33,11 @@ export const testGrade: Engine = {
     need(score >= 0, '"score" must be 0 or more');
     const s = qFromNumber(score), t = qFromNumber(total);
     const fraction = qDiv(s, t);
-    const pct = qNumber(qMul(fraction, q(100n)));
+    const pct = qApprox(qMul(fraction, q(100n)));
     const grade = scale === 'none' ? '' : letter(fraction, scale);
-    const wrong = qNumber(qSub(t, s));
-    const lines = [`${score}/${total} = ${pct}%${grade ? ` = ${grade}` : ''}`, `missed: ${clean(wrong)}`];
-    const data: Record<string, unknown> = { percent: pct, grade, missed: clean(wrong) };
+    const wrong = qApprox(qSub(t, s));
+    const lines = [`${score}/${total} = ${pct}%${grade ? ` = ${grade}` : ''}`, `missed: ${wrong}`];
+    const data: Record<string, unknown> = { percent: pct, grade, missed: wrong };
     if (score > total) lines.push('note: the score is above the total (extra credit)');
     if (table) {
       need(Number.isInteger(total) && total <= 1000, 'A grading table needs a whole-number total of at most 1000');

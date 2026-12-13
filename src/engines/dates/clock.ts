@@ -64,6 +64,7 @@ const UNITS = /^(-)?(?:(\d+(?:\.\d+)?)\s*h(?:ours?|rs?)?)?\s*(?:(\d+(?:\.\d+)?)\
 
 /** Seconds as H:MM, or H:MM:SS when there are seconds left over. */
 const clockText = (totalSeconds: number) => {
+  if (!Number.isSafeInteger(totalSeconds)) throw new ToolError('The time is too large to write as hours and minutes; use at most about 2.5 trillion hours');
   const sign = totalSeconds < 0 ? '-' : '';
   const s = Math.abs(totalSeconds);
   const h = Math.floor(s / 3600);
@@ -104,6 +105,7 @@ export const hoursDecimal: Engine = {
         } else throw new ToolError(`"${line}" is not a time; write 7:45, 7h 45m or 7.75`);
         direction = 'to-decimal';
       }
+      if (!Number.isSafeInteger(seconds)) throw new ToolError(`"${line.slice(0, 40)}" is too large a time; use at most about 2.5 trillion hours`);
       total += seconds;
       const hours = roundTo(seconds / 3600, decimals);
       return { input: line, direction, hours, clock: clockText(seconds), minutes: seconds / 60 };

@@ -39,6 +39,35 @@ export function qNumber(a: Q): number {
   return Number((Number(a.n / scale) / Number(a.d / scale)).toPrecision(12)) + 0;
 }
 
+/** Roughly log10 of |a|, from the lengths of its parts (within 1). */
+const magnitude = (a: Q): number => (a.n < 0n ? -a.n : a.n).toString().length - a.d.toString().length;
+
+/**
+ * A sum of exact rationals times plain factors (such as √2 or π) to 12 significant digits: a number
+ * when it fits a double, otherwise scientific notation worked out from the exact parts ("1.5e+400"),
+ * where a double would give Infinity or 0.
+ */
+export function approxSum(terms: { c: Q; factor: number }[]): number | string {
+  const live = terms.filter((t) => t.c.n !== 0n && t.factor !== 0);
+  if (live.length === 0) return 0;
+  const plain = live.reduce((sum, t) => sum + (Number(t.c.n) / Number(t.c.d)) * t.factor, 0);
+  if (Number.isFinite(plain) && Math.abs(plain) > 1e-290 && live.every((t) => Math.abs(magnitude(t.c)) < 290)) return Number(plain.toPrecision(12)) + 0;
+  // Scale every term by the same power of ten, add, and put the power back in the text.
+  const shift = Math.max(...live.map((t) => magnitude(t.c)));
+  const ten = 10n ** BigInt(Math.abs(shift));
+  const scaled = live.reduce((sum, t) => sum + qNumber(shift >= 0 ? q(t.c.n, t.c.d * ten) : q(t.c.n * ten, t.c.d)) * t.factor, 0);
+  if (scaled === 0 || !Number.isFinite(scaled)) return 0;
+  const e = Math.floor(Math.log10(Math.abs(scaled)));
+  let mantissa = Number((scaled / 10 ** e).toPrecision(12));
+  let exponent = e + shift;
+  if (Math.abs(mantissa) >= 10) { mantissa /= 10; exponent++; }
+  if (Number.isFinite(Number(`${mantissa}e${exponent}`)) && Math.abs(exponent) < 300) return Number(`${mantissa}e${exponent}`);
+  return `${mantissa}e${exponent < 0 ? '-' : '+'}${Math.abs(exponent)}`;
+}
+
+/** An exact rational to 12 significant digits: a number when it fits a double, else scientific text. */
+export const qApprox = (a: Q): number | string => approxSum([{ c: a, factor: 1 }]);
+
 /** Read "12", "-3.25", ".5" or "1e3" exactly. */
 export function qParse(text: string): Q | null {
   const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,3}))?$/.exec(text.trim());

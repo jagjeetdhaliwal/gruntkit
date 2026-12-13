@@ -1,6 +1,7 @@
 // Small helpers shared by the business and pay engines: dates typed as YYYY-MM-DD,
 // "label, amount" lines and thresholds given as numbers. Money is whole cents (see ../money/fixed.ts).
 import { need } from '../calc/util.ts';
+import { utcMs } from '../convert/time-core.ts';
 import { cents, fromCents, money, pct, toCents, mul, type Cents } from '../money/fixed.ts';
 
 const DAY = 86400000;
@@ -11,7 +12,7 @@ export function dayNumber(text: unknown, name: string): number {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   need(match, `"${name}" must be a date written YYYY-MM-DD, such as 2026-03-31`);
   const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const time = Date.UTC(y, m - 1, d);
+  const time = utcMs({ year: y, month: m, day: d });
   const back = new Date(time);
   need(back.getUTCFullYear() === y && back.getUTCMonth() === m - 1 && back.getUTCDate() === d, `"${name}" (${value}) is not a real date`);
   return time / DAY;
@@ -102,6 +103,8 @@ export function parseBands(input: string, what: string): Band[] {
     bands.push({ from, to: top, percent });
     if (top !== null) from = top;
   });
+  // Without a top band, income past the last threshold would be left out without a word.
+  need(bands.at(-1)!.to === null, `${what}s must end with an "above, rate" line for income past ${money(from)} (write "above, 0" if it is not taxed)`);
   return bands;
 }
 

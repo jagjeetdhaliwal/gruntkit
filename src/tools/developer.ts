@@ -124,7 +124,7 @@ export const developerTools: Tool[] = [
   defineTool(conventionalCommit, { id: 'conventional-commit', name: 'Conventional Commit Build', category: 'developer',
     description: 'Compose a commit message in Conventional Commits 1.0.0 form, type(scope)!: description with optional body, BREAKING CHANGE and footers, validating each part.', keywords: ['commit message', 'feat', 'fix', 'changelog'] }),
   defineTool(branchName, { id: 'git-branch-name', name: 'Git Branch Name', category: 'developer',
-    description: 'Turn an issue title into a valid git branch name of the form type/ISSUE-lowercase-words, cut at a word boundary to a maximum length.', keywords: ['branch', 'slug', 'naming'] }),
+    description: 'Turn an issue title into a valid git branch name of the form type/ISSUE-lowercase-words, cut at a word boundary to a maximum length (only a first word longer than the room left is cut inside the word).', keywords: ['branch', 'slug', 'naming'] }),
   defineTool(semverParse, { id: 'semver-parser', name: 'SemVer Parse', category: 'developer',
     description: 'Validate a version against Semantic Versioning 2.0.0 and split it into major, minor, patch, prerelease identifiers and build metadata.', keywords: ['semantic version', 'validate'] }),
   defineTool(semverBump, { id: 'semver-calculator', name: 'SemVer Bump', category: 'developer',

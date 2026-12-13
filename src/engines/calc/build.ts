@@ -1,7 +1,7 @@
 // Materials and shipping: concrete, paint and tiles for a job, the volumetric weight
 // couriers charge by, and cubic metres for freight and container loading.
 import type { Engine } from '../../registry.ts';
-import { need, nonNegative, num, optNum, out, positive, roundTo } from './util.ts';
+import { need, nonNegative, num, optNum, out, positive, roundTo, ceilUp } from './util.ts';
 
 const FT = 0.3048; // metres per foot, exact
 const IN = 0.0254; // metres per inch, exact
@@ -46,8 +46,8 @@ export const concrete: Engine = {
     need(wastePercent >= 0 && wastePercent <= 100, '"wastePercent" must be between 0 and 100');
     const net = one * quantity;
     const total = net * (1 + wastePercent / 100);
-    const bagsKg = Object.fromEntries(BAGS_KG.map((kg) => [`${kg}kg`, Math.ceil(total / (kg / MIX_KG_PER_M3) - 1e-9)]));
-    const bagsLb = Object.fromEntries(BAGS_LB.map((lb) => [`${lb}lb`, Math.ceil(total / ((lb * LB) / MIX_KG_PER_M3) - 1e-9)]));
+    const bagsKg = Object.fromEntries(BAGS_KG.map((kg) => [`${kg}kg`, ceilUp(total / (kg / MIX_KG_PER_M3))]));
+    const bagsLb = Object.fromEntries(BAGS_LB.map((lb) => [`${lb}lb`, ceilUp(total / ((lb * LB) / MIX_KG_PER_M3))]));
     const result = out({
       cubicMetres: roundTo(total, 3), cubicYards: roundTo(total / YD3, 3), cubicFeet: roundTo(total / FT3, 2),
       withoutWasteCubicMetres: roundTo(net, 3),
@@ -109,7 +109,7 @@ export const paint: Engine = {
     const amount = (paintable * coats) / spread;
     const unit = metric ? 'litres' : 'gallons';
     return out({
-      paint: roundTo(amount, 2), unit, tins: Math.ceil(amount / tin - 1e-9), tinSize: tin,
+      paint: roundTo(amount, 2), unit, tins: ceilUp(amount / tin), tinSize: tin,
       paintableArea: roundTo(paintable, 2), areaUnit: metric ? 'm2' : 'ft2', perCoat: roundTo(amount / coats, 2),
       note: `Assumes ${spread} ${metric ? 'm² per litre' : 'ft² per gallon'} for each coat; rough or porous walls and strong colour changes take more.`,
     });
@@ -138,7 +138,7 @@ export const tiles: Engine = {
     const [a, b] = [tileLength, tileWidth].map((side) => side * (metric ? 10 : 25.4)) as [number, number]; // mm
     const perTile = ((a + jointMm) * (b + jointMm)) / 1e6; // m² each tile covers with its joint
     const exact = areaM2 / perTile;
-    const needed = Math.ceil(exact * (1 + wastePercent / 100) - 1e-9);
+    const needed = ceilUp(exact * (1 + wastePercent / 100));
     // Grout: kg per m² = (A + B) / (A × B) × joint width × joint depth × 1.6 (mm, and a density of 1.6 kg/L).
     const groutKg = jointMm > 0 ? ((a + b) / (a * b)) * jointMm * tileThicknessMm * 1.6 * areaM2 : 0;
     if (tilesPerBox !== undefined) need(Number.isInteger(tilesPerBox) && tilesPerBox >= 1, '"tilesPerBox" must be a whole number, 1 or more');

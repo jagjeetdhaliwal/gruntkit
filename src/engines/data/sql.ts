@@ -67,6 +67,7 @@ export const sqlInsert: Engine = {
         return detectNumbers && NUMERIC.test(value) ? value : stringLiteral(value, dialect);
       }));
     } else {
+      if (!/^\s*[[{]/.test(input) && /^[^\n]*[,;\t][^\n]*\n/.test(input)) throw new ToolError('The input looks like CSV, not JSON; give a JSON array of objects, or use csv-to-sql for CSV');
       const parsed = parseJson(input);
       const records = isObject(parsed) ? [parsed] : parsed;
       if (!Array.isArray(records) || records.some((item) => !isObject(item))) throw new ToolError('Expected a JSON array of objects (or one object)');

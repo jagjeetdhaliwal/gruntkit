@@ -1,4 +1,4 @@
-import { ToolError, type Engine } from '../../registry.ts';
+import { ToolError, type Engine, parseDecimal } from '../../registry.ts';
 import { num, parseColor, randomSource, round, toHex, type Rgba } from '../design/util.ts';
 import { cssPreview, escapeXml, rule } from './preview.ts';
 import { namedColor } from '../design/named.ts';
@@ -130,7 +130,7 @@ export const cubicBezier: Engine = {
     const text = String(curve).trim().toLowerCase();
     let points = Object.hasOwn(NAMED_EASING, text) ? NAMED_EASING[text] : undefined;
     if (!points) {
-      const numbers = text.replace(/^cubic-bezier\(|\)$/g, '').split(/[\s,]+/).filter(Boolean).map(Number);
+      const numbers = text.replace(/^cubic-bezier\(|\)$/g, '').split(/[\s,]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
       if (numbers.length !== 4 || numbers.some((n) => !Number.isFinite(n))) throw new ToolError(`Give four numbers such as 0.25, 0.1, 0.25, 1, or a name (${Object.keys(NAMED_EASING).slice(0, 6).join(', ')}...)`);
       points = numbers as [number, number, number, number];
     }

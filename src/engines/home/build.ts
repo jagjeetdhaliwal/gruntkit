@@ -2,7 +2,7 @@
 // wallpaper, bricks, fences, decks, stairs and board feet. Every answer is plain geometry
 // plus a waste allowance; the notes say what each one assumes.
 import type { Engine } from '../../registry.ts';
-import { need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
+import { need, num, optNum, out, positive, roundTo, ceilUp } from '../calc/util.ts';
 
 const FT = 0.3048; // metres per foot, exact
 const IN = 0.0254; // metres per inch, exact
@@ -11,7 +11,7 @@ const FT3 = FT ** 3;
 const YD3 = (3 * FT) ** 3;
 
 const units = { type: 'enum' as const, values: ['metric', 'imperial'], default: 'metric' };
-const up = (x: number) => Math.ceil(x - 1e-9);
+const up = ceilUp;
 
 function waste(value: number) {
   need(value >= 0 && value <= 100, '"wastePercent" must be between 0 and 100');
@@ -262,7 +262,7 @@ export const wallpaper: Engine = {
     positive('rollWidth', width); positive('rollLength', length);
     const trim = metric ? 10 : 4; // 5 cm (2 in) at top and bottom
     const plain = wallHeight * big + trim;
-    const drop = patternRepeat > 0 ? Math.ceil(plain / patternRepeat - 1e-9) * patternRepeat : plain;
+    const drop = patternRepeat > 0 ? ceilUp(plain / patternRepeat) * patternRepeat : plain;
     const perRoll = Math.floor(length / drop + 1e-9);
     need(perRoll >= 1, 'One drop is longer than a roll; check the wall height and roll length');
     const strips = up((around * big) / width);

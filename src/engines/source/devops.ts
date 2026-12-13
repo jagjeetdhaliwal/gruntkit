@@ -31,7 +31,7 @@ export function yamlDocuments(input: string): unknown[] {
   for (const part of parts) {
     if (part.replace(/#.*$/gm, '').trim()) {
       try {
-        docs.push(parseYaml(part));
+        docs.push(parseYaml(part, { anchors: true }));
       } catch (error) {
         throw new ToolError(`${(error as Error).message.replace(/^YAML line (\d+)/, (_, n: string) => `YAML line ${Number(n) + line - 1}`)}`);
       }
@@ -190,6 +190,8 @@ const DNS_SUBDOMAIN = /^(?=.{1,253}$)[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-
 const DNS_LABEL = /^(?=.{1,63}$)[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
 const LABEL_VALUE = /^(([A-Za-z0-9][-A-Za-z0-9_.]{0,61})?[A-Za-z0-9])?$/;
 const LABEL_KEY = /^(([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)\/)?[A-Za-z0-9]([-A-Za-z0-9_.]{0,61}[A-Za-z0-9])?$/;
+const IANA_SVC_NAME = /^(?=.{1,15}$)(?=.*[a-z])[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
+const isPortNumber = (v: unknown) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 65535;
 const CPU = /^(\d+(\.\d+)?|\d+m)$/;
 const MEMORY = /^\d+(\.\d+)?(E|P|T|G|M|k|Ei|Pi|Ti|Gi|Mi|Ki)?$/;
 
@@ -313,6 +315,11 @@ export function checkManifest(r: Report, doc: unknown, at: string): void {
       if (!Array.isArray(spec.ports) || spec.ports.length === 0) r.error(`${p}.spec.ports`, 'needs at least one port');
       else spec.ports.forEach((port, i) => {
         if (!isObject(port) || !Number.isInteger(port.port)) { r.error(`${p}.spec.ports[${i}].port`, 'must be a whole number'); return; }
+        if (!isPortNumber(port.port)) r.error(`${p}.spec.ports[${i}].port`, 'must be from 1 to 65535');
+        const target = port.targetPort;
+        if (target !== undefined && !(isPortNumber(target) || (typeof target === 'string' && IANA_SVC_NAME.test(target)))) {
+          r.error(`${p}.spec.ports[${i}].targetPort`, 'must be a port number from 1 to 65535 or a named container port (15 characters at most: lowercase letters, digits and -)');
+        }
         if (spec.ports && (spec.ports as unknown[]).length > 1 && !port.name) r.error(`${p}.spec.ports[${i}].name`, 'is required when a Service has more than one port');
         if (port.nodePort !== undefined && (!Number.isInteger(port.nodePort) || (port.nodePort as number) < 30000 || (port.nodePort as number) > 32767)) r.error(`${p}.spec.ports[${i}].nodePort`, 'must be from 30000 to 32767 (the default range)');
       });
@@ -331,8 +338,12 @@ export function checkManifest(r: Report, doc: unknown, at: string): void {
         const pp = `${p}.spec.rules[${i}].http.paths[${j}]`;
         if (!isObject(pathRule)) return;
         if (!['Exact', 'Prefix', 'ImplementationSpecific'].includes(String(pathRule.pathType))) r.error(`${pp}.pathType`, 'is required in networking.k8s.io/v1: Exact, Prefix or ImplementationSpecific');
+        if (pathRule.path !== undefined && (typeof pathRule.path !== 'string' || !pathRule.path.startsWith('/'))) r.error(`${pp}.path`, 'must be an absolute path starting with /');
         const backend = pathRule.backend;
         if (!isObject(backend) || !(isObject(backend.service) || isObject(backend.resource))) r.error(`${pp}.backend`, 'needs service: with name and port (the v1 shape)');
+        else if (isObject(backend.service) && isObject(backend.service.port) && backend.service.port.number !== undefined && !isPortNumber(backend.service.port.number)) {
+          r.error(`${pp}.backend.service.port.number`, 'must be from 1 to 65535');
+        }
       });
     });
   }
@@ -428,13 +439,20 @@ const CALLER_KEYS = ['name', 'permissions', 'needs', 'if', 'uses', 'with', 'secr
 const STEP_KEYS = ['id', 'if', 'name', 'uses', 'run', 'working-directory', 'shell', 'with', 'env', 'continue-on-error', 'timeout-minutes'];
 const PERMISSION_SCOPES = ['actions', 'attestations', 'checks', 'contents', 'deployments', 'discussions', 'id-token', 'issues', 'models', 'packages', 'pages', 'pull-requests', 'repository-projects', 'security-events', 'statuses'];
 
+/**
+ * An expression that reads text an outsider can choose (GitHub Security Lab, "Untrusted input"):
+ * github.head_ref, and under github.event titles, bodies, commit messages, branch names and labels,
+ * author names and e-mails, and wiki page names.
+ */
+const UNTRUSTED_IN_EXPRESSION = /\$\{\{[^}]*?\b(?:github\.head_ref\b|github\.event\.[\w.*[\]'"-]*?\b(?:title|body|message|page_name|head_branch|default_branch|label|head\.ref|author\.(?:email|name))\b)/;
+
 function checkExpressions(r: Report, value: unknown, path: string) {
   if (typeof value === 'string') {
     const opens = (value.match(/\$\{\{/g) ?? []).length;
     const closes = (value.match(/\}\}/g) ?? []).length;
     if (opens > closes) r.error(path, 'a ${{ expression is never closed with }}');
   } else if (Array.isArray(value)) value.forEach((v, i) => checkExpressions(r, v, `${path}[${i}]`));
-  else if (isObject(value)) for (const [k, v] of Object.entries(value)) checkExpressions(r, v, `${path}.${k}`);
+  else if (isObject(value)) for (const [k, v] of Object.entries(value)) checkExpressions(r, v, join(path, k));
 }
 
 function checkPermissions(r: Report, value: unknown, path: string) {
@@ -510,7 +528,7 @@ export function checkWorkflow(doc: unknown): Report {
         if (ids.has(step.id)) r.error(`${sp}.id`, `"${step.id}" is used by two steps`);
         ids.add(step.id);
       }
-      if (typeof step.run === 'string' && /\$\{\{\s*github\.event\.(issue|pull_request|comment|review|head_commit)\.(title|body|message|head\.ref)/.test(step.run)) r.warn(`${sp}.run`, 'puts event text (a title, body or branch name) straight into a shell script, where crafted text can run commands; pass it through env: instead');
+      if (typeof step.run === 'string' && UNTRUSTED_IN_EXPRESSION.test(step.run)) r.warn(`${sp}.run`, 'puts event text (a title, body or branch name) straight into a shell script, where crafted text can run commands; pass it through env: instead');
     });
   }
   // needs cycles

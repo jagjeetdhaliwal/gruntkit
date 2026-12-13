@@ -144,8 +144,9 @@ export const numberWords: Engine = {
 
     if (style === 'cheque') {
       if (negative) throw new ToolError('An amount on a cheque cannot be negative');
-      if (fraction.length > 2) throw new ToolError('An amount on a cheque has at most two decimal places; round it first');
-      const cents = fraction.padEnd(2, '0');
+      // Trailing zeros past the cents change nothing: 12.340 is 12.34.
+      if (fraction.replace(/0+$/, '').length > 2) throw new ToolError('An amount on a cheque has at most two decimal places; round it first');
+      const cents = fraction.slice(0, 2).padEnd(2, '0');
       const unit = String(currency).trim();
       const text = `${capitalise(integerWords(whole))} and ${cents}/100${unit ? ` ${unit}` : ''}`;
       return { text, data: { words: text, whole: whole.replace(/^0+(?=\d)/, ''), hundredths: cents } };

@@ -346,8 +346,15 @@ export const dockerRunToCompose: Engine = {
     const volumes = new Set<string>();
     const networks = new Set<string>();
     const services: Record<string, Service> = {};
+    const containerNames = new Map<string, string>();
     for (const command of splitCommands(words)) {
       const { name, service } = convertOne(command, warnings, volumes, networks);
+      // Docker refuses a second container with the same name, so Compose would fail to start both.
+      const container = service.container_name;
+      if (typeof container === 'string') {
+        if (containerNames.has(container)) warnings.push(`two commands use --name ${container}; Docker cannot run two containers with one name, so give each its own container_name`);
+        else containerNames.set(container, name);
+      }
       let key = name;
       for (let n = 2; key in services; n++) key = `${name}-${n}`;
       services[key] = service;

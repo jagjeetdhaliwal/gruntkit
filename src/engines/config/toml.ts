@@ -1,4 +1,5 @@
 import { ToolError } from '../../registry.ts';
+import { impossibleDate } from '../iso-date.ts';
 import { isObject, setOwn } from '../data/json-tools.ts';
 import { pushAll } from '../extremes.ts';
 import { depthGuard } from '../json-deep.ts';
@@ -249,7 +250,8 @@ export function parseToml(input: string): Record<string, unknown> {
     if (raw === 'false') return false;
     const date = DATE_TIME.exec(raw);
     if (date) {
-      if (Number.isNaN(Date.parse(date[1]!))) err(`"${raw}" is not a real date`);
+      // Date.parse rolls 2024-02-30 over to 1 March, so the day is checked against its month.
+      if (Number.isNaN(Date.parse(date[1]!)) || impossibleDate(raw)) err(`"${raw}" is not a real date`);
       return raw;
     }
     if (TIME.test(raw)) return raw;

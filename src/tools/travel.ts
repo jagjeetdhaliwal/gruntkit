@@ -50,7 +50,7 @@ export const travelTools: Tool[] = [
     description: 'How much to tip in restaurants, taxis and hotels in about 50 countries, as general guidance for travellers. City and country names from GeoNames (CC BY 4.0).',
     keywords: ['tipping guide', 'how much to tip', 'tipping in japan', 'service charge', 'gratuity abroad', 'travel etiquette'] }),
   defineTool(randomCountry, { id: 'random-country', name: 'Random Country Generator', category: 'utilities',
-    description: 'Pick random countries with their flag, capital and continent, from one continent or all, for quizzes and games; repeatable with a seed. City and country names from GeoNames (CC BY 4.0).',
+    description: 'Pick random countries with their flag, capital and continent, from one continent or all, for quizzes and games; repeatable with a seed. The list holds every sovereign state and the territories of 100,000 people or more (such as Puerto Rico, Hong Kong and Guam), so a territory can come up. City and country names from GeoNames (CC BY 4.0).',
     keywords: ['random country', 'country generator', 'geography quiz', 'pick a country', 'random flag', 'capital cities'] }),
 
   // Garden

@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { assertRealDate } from '../iso-date.ts';
 import { fromBase64Url, toHex } from '../convert/bytes.ts';
 import {
   Asn1Error, bitString, bool, child, concat, content, explicit, formatName, integerHex, namesSelfIssued, NULL, octets, octetString, oid,
@@ -187,7 +188,8 @@ const DAY = 86_400_000;
 
 function parseAt(at: string): Date {
   if (!at) return new Date();
-  const date = /^\d+$/.test(at) ? new Date(Number(at) * 1000) : new Date(at);
+  if (!/^\d+$/.test(at)) assertRealDate(at, 'at');
+  const date =/^\d+$/.test(at) ? new Date(Number(at) * 1000) : new Date(at);
   if (Number.isNaN(date.getTime())) throw new ToolError(`at "${at}" is not a date; use ISO 8601 such as 2025-06-01T00:00:00Z, or Unix seconds`);
   return date;
 }

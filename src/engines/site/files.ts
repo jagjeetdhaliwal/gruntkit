@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { parseDate, parseDateTime, utcMs } from '../convert/time-core.ts';
 
 // Files a website serves for crawlers, browsers and security researchers:
 // robots.txt, sitemap.xml, head tags, JSON-LD, site.webmanifest, security.txt
@@ -91,14 +92,39 @@ export function parseRobots(text: string): Group[] {
   return groups;
 }
 
-/** Percent-encode what should be encoded and normalise escapes, so paths compare alike. */
-const normalisePath = (path: string) => path.replace(/%[0-9a-f]{2}/gi, (e) => e.toUpperCase()).replace(/[^\x21-\x7e]/gu, (c) => [...new TextEncoder().encode(c)].map((b) => `%${b.toString(16).toUpperCase().padStart(2, '0')}`).join(''));
+/**
+ * Normalise a path so rules and URLs compare alike (RFC 9309 §2.2.2): escapes of unreserved
+ * characters (letters, digits, - . _ ~) are decoded, other escapes are upper-cased, and characters
+ * outside printable ASCII are percent-encoded as UTF-8.
+ */
+const normalisePath = (path: string) => path
+  .replace(/%([0-9a-f]{2})/gi, (e, hex: string) => {
+    const c = String.fromCharCode(parseInt(hex, 16));
+    return /[A-Za-z0-9\-._~]/.test(c) ? c : e.toUpperCase();
+  })
+  .replace(/[^\x21-\x7e]/gu, (c) => [...new TextEncoder().encode(c)].map((b) => `%${b.toString(16).toUpperCase().padStart(2, '0')}`).join(''));
 
-function ruleMatches(pattern: string, path: string): boolean {
+/**
+ * Whether a robots.txt rule matches a path. * matches any run of characters and a final $ anchors
+ * the end. Each literal piece is found leftmost in turn, which is exact for patterns made only of
+ * literals and *, and takes time linear in the pattern times the path (a regular expression with
+ * many .* backtracks exponentially on a path that does not match).
+ */
+export function ruleMatches(pattern: string, path: string): boolean {
   const anchored = pattern.endsWith('$');
-  const body = normalisePath(anchored ? pattern.slice(0, -1) : pattern);
-  const regex = new RegExp(`^${body.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}${anchored ? '$' : ''}`);
-  return regex.test(path);
+  const parts = normalisePath(anchored ? pattern.slice(0, -1) : pattern).split('*');
+  const first = parts[0]!;
+  if (!path.startsWith(first)) return false;
+  if (parts.length === 1) return anchored ? path === first : true;
+  let at = first.length;
+  for (let i = 1; i < parts.length - 1; i++) {
+    const found = path.indexOf(parts[i]!, at);
+    if (found < 0) return false;
+    at = found + parts[i]!.length;
+  }
+  const last = parts.at(-1)!;
+  if (!anchored) return path.indexOf(last, at) >= 0;
+  return path.length - last.length >= at && path.endsWith(last);
 }
 
 export const robotsTest: Engine = {
@@ -156,9 +182,10 @@ export const sitemapGenerate: Engine = {
   },
   run({ urls, lastmod, changefreq, priority }) {
     const date = (value: string, line: string) => {
-      if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/.test(value) || Number.isNaN(Date.parse(value.slice(0, 10)))) {
-        throw new ToolError(`"${value}"${line ? ` on ${line}` : ''} is not a W3C date such as 2024-05-01`);
-      }
+      const bad = () => new ToolError(`"${value}"${line ? ` on ${line}` : ''} is not a W3C date such as 2024-05-01`);
+      if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/.test(value)) throw bad();
+      // Refuses dates that do not exist (2024-02-30) and times past 23:59:59.
+      try { parseDateTime(value, line || 'lastmod'); } catch { throw bad(); }
       return value;
     };
     if (priority && !/^(0(\.\d)?|1(\.0)?)$/.test(priority)) throw new ToolError('priority must be between 0.0 and 1.0, with one decimal place');
@@ -171,10 +198,14 @@ export const sitemapGenerate: Engine = {
       if (rest.length) throw new ToolError(`Line ${i + 1} has more than a URL and a date: "${line}"`);
       const url = absoluteUrl(raw!, `Line ${i + 1}:`);
       hosts.add(url.host);
-      if (seen.has(url.href)) warnings.push(`${url.href} is listed twice`);
+      const lastmod = own ? date(own, `line ${i + 1}`) : fallback;
+      if (seen.has(url.href)) {
+        warnings.push(`${url.href} is listed more than once; it is written once`);
+        return undefined;
+      }
       seen.add(url.href);
-      return { loc: url.href, lastmod: own ? date(own, `line ${i + 1}`) : fallback };
-    });
+      return { loc: url.href, lastmod };
+    }).filter((e) => e !== undefined);
     if (entries.length === 0) throw new ToolError('Give at least one URL');
     if (entries.length > 50000) throw new ToolError(`A sitemap holds at most 50,000 URLs; this list has ${entries.length}. Split it and list the parts in a sitemap index`);
     if (hosts.size > 1) warnings.push(`URLs span several hosts (${[...hosts].join(', ')}); a sitemap should list only URLs on its own host`);
@@ -250,19 +281,67 @@ const decodeEntities = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|qu
   return ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" } as Record<string, string>)[lower]!;
 });
 
+/**
+ * The start tags named `name` in HTML, each with its attributes, read as the HTML tokenizer reads
+ * them: a > or other markup inside a quoted value is part of the value, not the end of the tag.
+ * Comments are skipped. Gives each tag's attributes and the index just after its >.
+ */
+export function startTags(html: string, name: string): { attrs: Map<string, string>; end: number }[] {
+  const out: { attrs: Map<string, string>; end: number }[] = [];
+  const open = new RegExp(`<${name}(?=[\\s/>])`, 'iy');
+  let i = 0;
+  while (i < html.length) {
+    const lt = html.indexOf('<', i);
+    if (lt < 0) break;
+    if (html.startsWith('<!--', lt)) {
+      const close = html.indexOf('-->', lt + 4);
+      i = close < 0 ? html.length : close + 3;
+      continue;
+    }
+    open.lastIndex = lt;
+    if (!open.test(html)) { i = lt + 1; continue; }
+    let p = lt + 1 + name.length;
+    const attrs = new Map<string, string>();
+    while (p < html.length && html[p] !== '>') {
+      if (/[\s/]/.test(html[p]!)) { p++; continue; }
+      let key = '';
+      while (p < html.length && !/[\s/>=]/.test(html[p]!)) key += html[p++];
+      while (p < html.length && /\s/.test(html[p]!)) p++;
+      let value = '';
+      if (html[p] === '=') {
+        p++;
+        while (p < html.length && /\s/.test(html[p]!)) p++;
+        const quote = html[p];
+        if (quote === '"' || quote === "'") {
+          const close = html.indexOf(quote, p + 1);
+          value = html.slice(p + 1, close < 0 ? html.length : close);
+          p = close < 0 ? html.length : close + 1;
+        } else {
+          while (p < html.length && !/[\s>]/.test(html[p]!)) value += html[p++];
+        }
+      }
+      const lower = key.toLowerCase();
+      if (lower && !attrs.has(lower)) attrs.set(lower, decodeEntities(value));
+    }
+    out.push({ attrs, end: Math.min(p + 1, html.length) });
+    i = p + 1;
+  }
+  return out;
+}
+
 /** Read <meta>, <title> and <link rel=canonical> from pasted HTML. */
 export function readHead(html: string): { meta: Map<string, string>; title: string; canonical: string } {
   const meta = new Map<string, string>();
-  for (const m of html.matchAll(/<meta\b([^>]*)>/gi)) {
-    const attrs = new Map<string, string>();
-    for (const a of m[1]!.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) attrs.set(a[1]!.toLowerCase(), decodeEntities(a[2] ?? a[3] ?? a[4] ?? ''));
+  for (const { attrs } of startTags(html, 'meta')) {
     const key = (attrs.get('property') ?? attrs.get('name'))?.toLowerCase();
     const content = attrs.get('content');
     if (key && content !== undefined && !meta.has(key)) meta.set(key, content.trim());
   }
-  const title = decodeEntities(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '').trim().replace(/\s+/g, ' ');
-  const canonical = /<link\b[^>]*rel\s*=\s*["']?canonical[^>]*>/i.exec(html)?.[0].match(/href\s*=\s*["']([^"']*)/i)?.[1] ?? '';
-  return { meta, title, canonical: decodeEntities(canonical) };
+  const titleTag = startTags(html, 'title')[0];
+  const titleEnd = titleTag ? html.slice(titleTag.end).search(/<\/title\s*>/i) : -1;
+  const title = titleTag && titleEnd >= 0 ? decodeEntities(html.slice(titleTag.end, titleTag.end + titleEnd)).trim().replace(/\s+/g, ' ') : '';
+  const link = startTags(html, 'link').find(({ attrs }) => (attrs.get('rel') ?? '').toLowerCase().split(/\s+/).includes('canonical'));
+  return { meta, title, canonical: link?.attrs.get('href') ?? '' };
 }
 
 const cut = (s: string, n: number) => ([...s].length > n ? `${[...s].slice(0, n - 1).join('')}…` : s);
@@ -442,9 +521,22 @@ export const webManifest: Engine = {
       if (purpose.length !== flags.length) throw new ToolError(`Icon line ${i + 1}: only "maskable", "any" or "monochrome" may follow the size`);
       return { src, sizes, ...(ext && ICON_TYPES[ext] ? { type: ICON_TYPES[ext] } : {}), ...(purpose.length ? { purpose: purpose.join(' ') } : {}) };
     });
+    for (const [key, value] of [['name', name], ['shortName', shortName], ['description', description], ['startUrl', startUrl], ['scope', scope], ['lang', lang]] as const) {
+      if (/[\r\n]/.test(String(value))) throw new ToolError(`${key} must be one line`);
+    }
+    const start = startUrl.trim() || '/';
+    const resolve = (value: string, key: string) => {
+      let url: URL;
+      try { url = new URL(value, 'https://app.invalid/'); } catch { throw new ToolError(`${key} "${value}" is not a path or URL`); }
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new ToolError(`${key} "${value}" must be a path such as / or an http(s) URL`);
+      return url;
+    };
+    const startParsed = resolve(start, 'startUrl');
+    const scopeParsed = scope.trim() ? resolve(scope.trim(), 'scope') : undefined;
+    if (lang.trim() && !/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(lang.trim())) throw new ToolError(`lang "${lang.trim()}" is not a language tag such as en or en-GB`);
     const manifest = {
       name: name.trim(), short_name: shortName.trim() || undefined, description: description.trim() || undefined,
-      start_url: startUrl.trim() || '/', scope: scope.trim() || undefined, display, orientation: orientation || undefined,
+      start_url: start, scope: scope.trim() || undefined, display, orientation: orientation || undefined,
       theme_color: themeColor.trim() || undefined, background_color: backgroundColor.trim() || undefined,
       lang: lang.trim() || undefined, icons: iconList,
     };
@@ -453,6 +545,9 @@ export const webManifest: Engine = {
     if (!sizes.includes('192x192') || !sizes.includes('512x512')) warnings.push('installable apps need a 192x192 and a 512x512 icon');
     if (!shortName.trim() && [...name.trim()].length > 12) warnings.push('the name is long and there is no short_name; home screens may cut it off');
     if (shortName && [...shortName.trim()].length > 12) warnings.push('short_name is over 12 characters and may be cut off');
+    if (scopeParsed && (startParsed.origin !== scopeParsed.origin || !startParsed.pathname.startsWith(scopeParsed.pathname))) {
+      warnings.push(`start_url ${start} is outside the scope ${scope.trim()}; browsers then ignore the scope`);
+    }
     const text = JSON.stringify(manifest, null, 2);
     return { text, data: { warnings, link: '<link rel="manifest" href="/site.webmanifest">' } };
   },
@@ -482,12 +577,17 @@ export const securityTxt: Engine = {
       return url.href;
     });
     if (!contacts.length) throw new ToolError('Give at least one contact');
+    // Every value becomes one line of the file: a line break in one would add fields of its own.
+    const oneLine = { expires, encryption, policy, acknowledgments, preferredLanguages, canonical, hiring, today };
+    for (const [key, value] of Object.entries(oneLine)) {
+      if (/[\r\n]/.test(String(value))) throw new ToolError(`${key} must be one line; a line break would add a field to the file`);
+    }
     const m = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?)(Z|[+-]\d{2}:\d{2})?)?$/.exec(String(expires).trim());
-    if (!m || Number.isNaN(Date.parse(m[1]!))) throw new ToolError('expires must be a date such as 2026-12-31 or 2026-12-31T23:59:00Z');
+    if (!m) throw new ToolError('expires must be a date such as 2026-12-31 or 2026-12-31T23:59:00Z');
+    try { parseDateTime(`${m[1]}${m[2] ? `T${m[2]}` : ''}`, 'expires'); } catch { throw new ToolError(`expires "${String(expires).trim()}" is not a real date and time`); }
     const stamp = `${m[1]}T${m[2] ? (m[2].length === 5 ? `${m[2]}:00` : m[2]) : '23:59:59'}${m[3] ?? 'Z'}`.replace(/\+00:00$/, 'Z');
     const expiry = new Date(stamp);
-    const base = today.trim() ? new Date(`${today.trim()}T00:00:00Z`) : new Date();
-    if (Number.isNaN(base.getTime())) throw new ToolError('today must be a date such as 2026-01-31');
+    const base = today.trim() ? new Date(utcMs(parseDate(today.trim(), 'today'))) : new Date();
     const warnings: string[] = [];
     const days = (expiry.getTime() - base.getTime()) / 86400000;
     if (days < 0) warnings.push('the expiry date has passed; researchers will treat the file as stale');
@@ -502,7 +602,10 @@ export const securityTxt: Engine = {
     lines.push(`Expires: ${stamp}`);
     const optional: [string, string | undefined][] = [
       ['Encryption', https(encryption, 'encryption')], ['Acknowledgments', https(acknowledgments, 'acknowledgments')],
-      ['Preferred-Languages', preferredLanguages.trim() ? String(preferredLanguages).split(',').map((l) => l.trim()).filter(Boolean).join(', ') : undefined],
+      ['Preferred-Languages', preferredLanguages.trim() ? String(preferredLanguages).split(',').map((l) => l.trim()).filter(Boolean).map((tag) => {
+        if (!/^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$/.test(tag)) throw new ToolError(`"${tag}" in preferredLanguages is not a language tag such as en or de-AT`);
+        return tag;
+      }).join(', ') : undefined],
       ['Canonical', https(canonical, 'canonical')], ['Policy', https(policy, 'policy')], ['Hiring', https(hiring, 'hiring')],
     ];
     for (const [key, value] of optional) if (value) lines.push(`${key}: ${value}`);
@@ -548,6 +651,15 @@ export const redirects: Engine = {
       // RedirectMatch with anchors: plain Redirect would also catch /old-page/anything.
       text = pairs.map(({ from, to }) => `RedirectMatch ${status} ^${regexEscape(from)}$ ${to.replace(/\$/g, '\\$')}`).join('\n');
     } else if (server === 'nginx') {
+      // The new location is written unquoted after return: ; { } would end the directive or the
+      // block and start new ones, and $ expands a variable. Quotes and backslashes would break the
+      // quoting of the old path.
+      for (const { from, to } of pairs) {
+        for (const [value, chars] of [[to, /[;{}$"'\\]/], [from, /[$"'\\]/]] as const) {
+          const bad = chars.exec(value)?.[0];
+          if (bad) throw new ToolError(`"${value}" contains ${bad}, which nginx would read as configuration; percent-encode it as %${bad.charCodeAt(0).toString(16).toUpperCase()}`);
+        }
+      }
       text = pairs.map(({ from, to }) => `location = ${/[\s;{}]/.test(from) ? `"${from}"` : from} {\n    return ${status} ${to};\n}`).join('\n');
     } else if (server === 'vercel') {
       text = JSON.stringify({ redirects: pairs.map(({ from, to }) => ({ source: from.replace(/[:()*+?{}]/g, '\\$&'), destination: to, statusCode: Number(status) })) }, null, 2);

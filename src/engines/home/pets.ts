@@ -34,7 +34,7 @@ export const dogAge: Engine = {
 // ----- cat age -----
 
 // Human-year equivalents used in the AAHA/AAFP Feline Life Stage Guidelines (2021): points up to 2 years.
-const CAT_POINTS: [number, number][] = [[0, 0], [1 / 12, 1], [0.25, 4], [0.5, 10], [1, 15], [2, 24]];
+const CAT_POINTS: [number, number][] = [[0, 0], [1 / 12, 1], [0.25, 4], [0.5, 10], [1, 15], [1.5, 21], [2, 24]];
 
 export const catAge: Engine = {
   id: 'home-cat-age',

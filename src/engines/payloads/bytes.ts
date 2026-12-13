@@ -1,4 +1,4 @@
-import { isoDate } from '../iso-date.ts';
+import { isoDate, impossibleDate } from '../iso-date.ts';
 import { ToolError } from '../../registry.ts';
 
 // Reading binary payloads that arrive as text: hex dumps, Base64 (standard or
@@ -142,7 +142,7 @@ export function readInstant(text: string, label: string): number {
     throw new ToolError(`${label} must be an ISO 8601 date or date-time with Z or an offset (2024-05-01T12:00:00Z), or Unix milliseconds`);
   }
   const ms = Date.parse(trimmed.length === 10 ? `${trimmed}T00:00:00Z` : trimmed);
-  if (Number.isNaN(ms)) throw new ToolError(`${label} "${trimmed}" is not a real date`);
+  if (Number.isNaN(ms) || impossibleDate(trimmed)) throw new ToolError(`${label} "${trimmed}" is not a real date`);
   return ms;
 }
 

@@ -37,13 +37,34 @@ function show(value: unknown): string {
   return String(value);
 }
 
+const NOT_FINITE = 'The result is not a finite number; check that the inputs are in a sensible range';
+
+/** Infinity or NaN written into text, as String() and template literals write them. */
+const NON_FINITE_TEXT = /(?<![A-Za-z])(Infinity|NaN)(?![A-Za-z])/;
+
+/**
+ * Round up to a whole count (tiles, tins, bags), forgiving rounding error: 100 m² ÷ 0.25 m² is
+ * 400.00000000000006 in binary and is 400 tiles, not 401. The allowance grows with the value, so
+ * 110,000,000 tiles are not lost to an absolute 1e-9 that is smaller than one binary step there.
+ */
+export const ceilUp = (x: number): number => Math.ceil(x - Math.max(1e-9, Math.abs(x) * 1e-12));
+
+/** A number for a result, refused with a ToolError when it is Infinity or NaN. */
+export function finite(value: number, message = NOT_FINITE): number {
+  if (!Number.isFinite(value)) throw new ToolError(message);
+  return value;
+}
+
 function checkFinite(value: unknown): void {
-  if (typeof value === 'number' && !Number.isFinite(value)) {
-    throw new ToolError('The result is not a finite number; check that the inputs are in a sensible range');
-  }
+  if (typeof value === 'number' && !Number.isFinite(value)) throw new ToolError(NOT_FINITE);
+  // Numbers formatted into text ("Infinity km", "NaN:NaN") are as wrong as the numbers themselves.
+  if (typeof value === 'string' && NON_FINITE_TEXT.test(value)) throw new ToolError(NOT_FINITE);
   if (Array.isArray(value)) value.forEach(checkFinite);
   else if (typeof value === 'object' && value !== null) Object.values(value).forEach(checkFinite);
 }
+
+/** Check every number in a result, and every number written into its text, is finite. */
+export const assertFiniteResult = (value: unknown): void => checkFinite(value);
 
 /** Build a result: one `key: value` line per entry, and the same record as data. */
 export function out(record: Record<string, unknown>): ToolResult {

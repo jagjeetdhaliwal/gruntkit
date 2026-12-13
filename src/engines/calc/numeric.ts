@@ -5,7 +5,7 @@ import { ToolError, type Engine, type ToolResult } from '../../registry.ts';
 import { compile } from './expression.ts';
 import { isPrime } from './math.ts';
 import { clean, gcdBig, need, out } from './util.ts';
-import { ONE, ZERO, q, qAbs, qAdd, qDiv, qEq, qMul, qNeg, qNumber, qParse, qSub, qText, type Q } from './exact.ts';
+import { ONE, ZERO, q, qAbs, qAdd, qApprox, qDiv, qEq, qMul, qNeg, qNumber, qParse, qSub, qText, type Q } from './exact.ts';
 import {
   Inexact, RATIONAL, bigRoot, exactRoot, parseWith, qDecimal, qFixed, qMagnitude, qRecurring, qRound, qShow, qSigText, readQ,
 } from './exact-expr.ts';
@@ -612,7 +612,7 @@ export const percentError: Engine = {
     const relative = qDiv(difference, qAbs(accepted));
     const percent = qMul(relative, q(100n));
     const absPercent = qAbs(percent);
-    const show = (x: Q) => (qDecimal(x, 12).exact ? qDecimal(x, 12).text : String(clean(qNumber(x))));
+    const show = (x: Q) => (qDecimal(x, 12).exact ? qDecimal(x, 12).text : String(qApprox(x)));
     const steps = [
       `Difference: measured - accepted = ${qShow(measured)} - ${qShow(accepted)} = ${show(difference)}`,
       `Divide by the accepted value's size: ${show(difference)} ÷ ${qShow(qAbs(accepted))} = ${show(relative)}`,
@@ -622,8 +622,8 @@ export const percentError: Engine = {
     return {
       text: withSteps(`percent error: ${show(absPercent)}%\nsigned: ${show(percent)}% (the measurement is ${direction} the accepted value)\nabsolute error: ${show(qAbs(difference))}`, steps),
       data: {
-        percentError: clean(qNumber(absPercent)), signedPercent: clean(qNumber(percent)),
-        absoluteError: clean(qNumber(qAbs(difference))), relativeError: clean(qNumber(qAbs(relative))), steps,
+        percentError: qApprox(absPercent), signedPercent: qApprox(percent),
+        absoluteError: qApprox(qAbs(difference)), relativeError: qApprox(qAbs(relative)), steps,
       },
     };
   },

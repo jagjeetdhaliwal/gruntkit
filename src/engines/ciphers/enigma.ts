@@ -1,4 +1,4 @@
-import { ToolError, type Engine } from '../../registry.ts';
+import { ToolError, type Engine, parseDecimal } from '../../registry.ts';
 
 // The Enigma I, M3 and M4 as the Wehrmacht and Kriegsmarine used them: rotor
 // wirings and turnover notches from the surviving machines, the double step of
@@ -51,7 +51,7 @@ function settings(text: string, count: number, what: string): number[] {
   if (parts.length !== count) throw new ToolError(`${what} needs ${count} values, one per rotor (left to right), as letters (AAA) or numbers 1-26`);
   return parts.map((part) => {
     if (/^[A-Z]$/.test(part)) return idx(part);
-    const n = Number(part);
+    const n = parseDecimal(part) ?? NaN;
     if (!Number.isInteger(n) || n < 1 || n > 26) throw new ToolError(`${what}: "${part}" is not a letter A-Z or a number 1-26`);
     return n - 1;
   });

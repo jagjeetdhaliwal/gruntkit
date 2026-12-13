@@ -43,9 +43,15 @@ export const licenseGenerate: Engine = {
     const info = LICENSES[license]!;
     const when = year.trim() || String(new Date().getUTCFullYear());
     if (!/^\d{4}(\s*[-–]\s*\d{4})?(,\s*\d{4})*$/.test(when)) throw new ToolError('year must be a year such as 2024, or a range such as 2019-2024');
+    const range = /^(\d{4})\s*[-–]\s*(\d{4})/.exec(when);
+    if (range && Number(range[2]) < Number(range[1])) throw new ToolError(`the year range ${when} runs backwards; write the earlier year first, such as ${range[2]}-${range[1]}`);
     const who = holder.trim();
+    if (/[\r\n\u2028\u2029]/.test(who)) throw new ToolError('holder must be one line');
     if (info.holder && who === '') throw new ToolError(`The ${license} licence names a copyright holder: fill in holder with your name or organisation`);
     if (output === 'header') {
+      // The holder goes inside a comment: text that ends the comment would turn the rest into code.
+      if (comment === 'block' && who.includes('*/')) throw new ToolError('holder contains */, which would end the /* */ comment; remove it or pick another comment style');
+      if (comment === 'html' && /--!?>|<!--/.test(who)) throw new ToolError('holder contains --> or <!--, which would end or nest the HTML comment; remove it or pick another comment style');
       const body = license === 'MPL-2.0'
         ? ['This Source Code Form is subject to the terms of the Mozilla Public', 'License, v. 2.0. If a copy of the MPL was not distributed with this', 'file, You can obtain one at https://mozilla.org/MPL/2.0/.']
         : license === 'Apache-2.0'
@@ -110,6 +116,13 @@ export const badge: Engine = {
   },
   run({ label, message, color, labelColor, style, link }) {
     if (message.trim() === '') throw new ToolError('message must not be empty');
+    let href = '';
+    if (link.trim()) {
+      let url: URL;
+      try { url = new URL(link.trim()); } catch { throw new ToolError(`link "${link}" is not a full URL; start it with https://`); }
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new ToolError(`link "${link}" must use http or https`);
+      href = link.trim();
+    }
     assertWellFormed(label, 'The label');
     assertWellFormed(message, 'The message');
     const big = style === 'for-the-badge';
@@ -146,9 +159,12 @@ export const badge: Engine = {
     ];
     const svg = parts.filter(Boolean).join('');
     const dataUri = `data:image/svg+xml;base64,${btoa(unescape(encodeComponent(svg, 'The badge text')))}`;
-    const image = `![${title}](badge.svg)`;
-    const markdown = link ? `[${image}](${link})` : image;
-    const html = `${link ? `<a href="${esc(link)}">` : ''}<img src="badge.svg" alt="${esc(title)}">${link ? '</a>' : ''}`;
+    // Markdown: brackets and backslashes in the alt text are escaped, and parentheses, spaces and
+    // angle brackets in the link are percent-encoded, so neither can end its part early.
+    const image = `![${title.replace(/[\\[\]]/g, '\\$&')}](badge.svg)`;
+    const mdHref = href.replace(/[()<> ]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+    const markdown = href ? `[${image}](${mdHref})` : image;
+    const html = `${href ? `<a href="${esc(href)}">` : ''}<img src="badge.svg" alt="${esc(title)}">${href ? '</a>' : ''}`;
     return {
       text: svg,
       data: { svg, width: total, height, markdown, html, dataUri },

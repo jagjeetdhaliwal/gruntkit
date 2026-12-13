@@ -1,6 +1,6 @@
 // Word-level analysis of English text: frequencies, keyword density, letter counts,
 // syllables, readability scores and passive voice.
-import { ToolError, type Engine } from '../../registry.ts';
+import { ToolError, type Engine, parseDecimal } from '../../registry.ts';
 import { countSentences } from '../text/analyze.ts';
 import { graphemes, splitLines, wordsIn } from '../text/shared.ts';
 import { CMU_CREDIT, loadPronunciations } from '../everyday/pronounce.ts';
@@ -235,7 +235,7 @@ export const syllableCounter: Engine = {
     const data: Record<string, unknown> = { total, lines: rows.map(({ line, syllables: s, words }) => ({ line: line.trim(), syllables: s, words })) };
     let verdict = '';
     if (String(pattern).trim() !== '') {
-      const want = String(pattern).split(/[\s,/-]+/).filter(Boolean).map(Number);
+      const want = String(pattern).split(/[\s,/-]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
       if (want.some((n) => !Number.isInteger(n) || n < 0)) throw new ToolError('"pattern" must be whole numbers separated by commas, such as 5,7,5');
       const problems: string[] = [];
       if (rows.length !== want.length) problems.push(`${rows.length} line${rows.length === 1 ? '' : 's'}, expected ${want.length}`);

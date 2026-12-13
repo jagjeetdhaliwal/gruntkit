@@ -232,9 +232,12 @@ export const unitConvert: Engine = {
     if (source.category === 'temperature' && base.n < 0n) throw new ToolError(`${value} ${source.symbol} is below absolute zero`);
     const converted = sub(div(base, target.scale), target.shift);
     const { text: result, exact } = formatRational(converted, digits);
+    // Past the range of a double (1e400 km in mm) the number would be Infinity or 0; result keeps the text.
+    const asNumber = Number(result.replace(/\s/g, ''));
+    const resultNumber = Number.isFinite(asNumber) && (asNumber !== 0 || converted.n === 0n) ? asNumber : undefined;
     return {
       text: `${value} ${source.symbol} (${source.name}) = ${result} ${target.symbol} (${target.name})`,
-      data: { category: source.category, value, from: source.symbol, to: target.symbol, result, resultNumber: Number(result), exact },
+      data: { category: source.category, value, from: source.symbol, to: target.symbol, result, resultNumber, exact },
     };
   },
 };

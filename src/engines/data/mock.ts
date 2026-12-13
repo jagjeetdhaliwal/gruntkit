@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { writeCsv } from './csv.ts';
+import { utcMs } from '../convert/time-core.ts';
 
 /** Uniform integer in [0, n), by rejection so no value is favoured. */
 function randomBelow(n: number): number {
@@ -51,7 +52,7 @@ function numberArg(text: string | undefined, fallback: number, what: string): nu
 function dayArg(text: string | undefined, fallback: string, what: string): number {
   const value = text ?? fallback;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const ms = match ? Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : NaN;
+  const ms = match ? utcMs({ year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }) : NaN;
   if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== value) throw new ToolError(`${what} must be a real date written YYYY-MM-DD, got "${value}"`);
   return ms;
 }

@@ -1,5 +1,6 @@
 import { PDFArray, PDFDict, PDFName, PDFRef, PDFStream } from 'pdf-lib';
 import type { PDFDocument, PDFEmbeddedPage, PDFObject, PDFPage } from 'pdf-lib';
+import { ToolError } from '../../registry.ts';
 import { normalRotation, visibleBox, type Box } from './util.ts';
 
 // Matrices, raw content streams and object-graph housekeeping shared by the page tools that draw
@@ -41,6 +42,7 @@ export function displayMatrix(page: PDFPage): Matrix {
 
 /** A number for a content stream: at most four decimals, no trailing zeros. */
 export const num = (n: number): string => {
+  if (!Number.isFinite(n)) throw new ToolError('A size or position works out too large (or not a number) for a PDF; check that the inputs are in a sensible range');
   const text = (Math.round(n * 10000) / 10000).toFixed(4).replace(/\.?0+$/, '');
   return text === '-0' ? '0' : text;
 };

@@ -130,7 +130,10 @@ export const randomLetter: Engine = {
       letters.push(bag[i]!);
       if (args.unique) bag.splice(i, 1);
     }
-    const shown = letters.map((ch) => (args.letterCase === 'upper' ? ch.toUpperCase() : ch));
+    // One letter drawn stays one letter: ß has the capital ẞ (U+1E9E), and a letter whose upper case
+    // is two letters (ŉ to ʼN) keeps its small form rather than turning into two.
+    const upper = (ch: string) => { const up = ch === 'ß' ? 'ẞ' : ch.toUpperCase(); return [...up].length === 1 ? up : ch; };
+    const shown = letters.map((ch) => (args.letterCase === 'upper' ? upper(ch) : ch));
     return { text: `${shown.join(' ')}\n\nseed: ${used}`, data: { letters: shown, seed: used } };
   },
 };
@@ -198,7 +201,9 @@ export const usernameGenerator: Engine = {
     const count = whole(args.count, 'count', 1, 50);
     const digits = whole(args.digits, 'digits', 0, 4);
     const max = whole(args.maxLength, 'maxLength', 3, 50);
-    const own = String(args.word).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    // Accents are folded, not cut: María is maria, not mara.
+    const own = String(args.word).trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+      .replace(/ß/g, 'ss').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/[^a-z0-9]/g, '');
     if (String(args.word).trim() && !own) throw new ToolError('"word" must contain letters a to z or digits');
     const used = seedOf(args.seed);
     const random = randomSource(used);

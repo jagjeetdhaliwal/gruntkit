@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { assertExactNumbers } from '../json-number.ts';
 import { keccak256, sha3 } from '../hashing/keccak.ts';
 import { ripemd160 } from '../hashing/ripemd160.ts';
 import { randomIndex, toBase64Url, toHex, utf8, wholeNumber } from './util.ts';
@@ -120,6 +121,8 @@ function jsonObject(text: string, what: string): Record<string, unknown> {
     throw new ToolError(`${what} is not valid JSON: ${(error as Error).message}`);
   }
   if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new ToolError(`${what} must be a JSON object, such as {"sub":"123"}`);
+  // JSON.parse changes numbers beyond 2^53 or with too many digits; the token would carry the changed value.
+  assertExactNumbers(text, what);
   return value as Record<string, unknown>;
 }
 

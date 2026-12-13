@@ -41,7 +41,7 @@ export const mediaOf = (platform: Platform): Media => need(platform, 'media');
 
 /** A number as ffmpeg reads it: plain decimal, at most six places, never exponent notation. */
 export function num(value: number): string {
-  if (!Number.isFinite(value)) throw new Error(`not a finite number: ${value}`);
+  if (!Number.isFinite(value)) throw new ToolError('A time or size works out too large (or not a number); check that the inputs are in a sensible range');
   const text = value.toFixed(6).replace(/\.?0+$/, '');
   return text === '-0' ? '0' : text;
 }
@@ -98,6 +98,7 @@ export function parseTime(value: unknown, what: string): number {
 
 /** "1:02.500" style, for messages. */
 export function clock(seconds: number): string {
+  if (!Number.isFinite(seconds)) throw new ToolError('A time works out too large (or not a number); check that the inputs are in a sensible range');
   const ms = Math.round(seconds * 1000);
   const h = Math.floor(ms / 3_600_000);
   const m = Math.floor((ms % 3_600_000) / 60_000);

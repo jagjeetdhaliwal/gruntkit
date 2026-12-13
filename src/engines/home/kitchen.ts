@@ -1,7 +1,7 @@
 // Kitchen numbers: oven temperatures and gas marks, swapping baking tins, roasting times,
 // baker's percentages, pizza dough and coffee brew ratios.
-import { ToolError, type Engine } from '../../registry.ts';
-import { need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
+import { ToolError, type Engine, parseDecimal } from '../../registry.ts';
+import { finite, need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
 
 // ----- oven temperature and gas marks -----
 
@@ -31,8 +31,8 @@ export const ovenTemperature: Engine = {
       if (!mark) throw new ToolError('Gas marks run 1/4, 1/2 and 1 to 10');
       f = mark[1];
     } else {
-      const n = Number(text);
-      need(text !== '' && Number.isFinite(n), `"${text.slice(0, 20)}" is not a temperature; write a number such as 180`);
+      const n = parseDecimal(text) ?? NaN;
+      need(Number.isFinite(n), `"${text.slice(0, 20)}" is not a temperature; write a number such as 180`);
       f = from === 'F' ? n : from === 'C' ? (n * 9) / 5 + 32 : ((n + 20) * 9) / 5 + 32;
     }
     const c = ((f - 32) * 5) / 9;
@@ -42,7 +42,7 @@ export const ovenTemperature: Engine = {
     return out({
       celsius: roundTo(c, 0), fahrenheit: roundTo(f, 0), fanCelsius: roundTo(c - 20, 0),
       gasMark: offChart ? 'off the gas-mark scale' : nearest[0], description: describe(c),
-      note: 'A fan (convection) oven runs about 20 °C hotter, so recipes for one set it 20 °C lower. Gas mark n is 250 + 25n °F; recipes round °C to the nearest 10.',
+      note: 'A fan (convection) oven runs about 20 °C hotter, so recipes for one set it 20 °C lower. Gas marks 1 to 10 are 250 + 25n °F (275 to 500 °F); 1/2 is 250 °F and 1/4 is 225 °F. Recipes round °C to the nearest 10.',
     });
   },
 };
@@ -120,7 +120,11 @@ const SAFE: Record<string, string> = {
   pork: '63 °C (145 °F), then rest 3 minutes',
 };
 
-const hm = (minutes: number) => `${Math.floor(minutes / 60)} h ${String(Math.round(minutes % 60)).padStart(2, '0')} min`;
+/** Minutes as "1 h 05 min", rounded to the minute first so 119.6 is "2 h 00 min", not "1 h 60 min". */
+const hm = (minutes: number) => {
+  const whole = Math.round(finite(minutes));
+  return `${Math.floor(whole / 60)} h ${String(whole % 60).padStart(2, '0')} min`;
+};
 
 export const roastTime: Engine = {
   id: 'home-roast-time',
@@ -281,10 +285,15 @@ export const coffeeRatio: Engine = {
     const liquid = water ?? coffee! * r;
     positive(coffee !== undefined ? 'coffee' : 'water', coffee ?? water!);
     const espresso = method === 'espresso' && ratio === undefined;
+    // Grounds hold back about twice their weight in water, so at 1:2 or stronger nothing is left to
+    // drink by that rule; such ratios are espresso-style, where the water figure is the drink itself.
+    const strong = !espresso && r <= 2;
     return out({
       coffee: roundTo(beans, 1), water: roundTo(liquid, 0), ratio: `1:${r}`,
-      tablespoons: roundTo(beans / 5, 1), cups: espresso ? undefined : roundTo((liquid * (1 - 2 / r)) / 240, 1),
-      note: espresso
+      tablespoons: roundTo(beans / 5, 1), cups: espresso || strong ? undefined : roundTo((liquid * (1 - 2 / r)) / 240, 1),
+      note: strong
+        ? `At 1:${r} the grounds hold back about as much water as is poured, so no cups are given; ratios this strong are espresso-style, where the water figure is usually the weight of drink in the cup.`
+        : espresso
         ? 'For espresso the water figure is the weight of drink in the cup (a 1:2 "normale"), not the water through the machine.'
         : 'Coffee holds back about twice its weight in water, so you pour a little more than you drink; cups are 240 mL. A level tablespoon of whole beans weighs about 5 g.',
     });

@@ -144,7 +144,8 @@ export const dice: Engine = {
     if (pieces.length === 0 || pieces.reduce((length, piece) => length + piece[0].length, 0) !== expression.length) {
       throw new ToolError(`Could not read "${input}" as dice notation. Examples: "d20", "2d6+3", "4d10 - 1d4"`);
     }
-    let total = 0;
+    // Summed as a BigInt: constants up to 2^53 - 1 each can add up past it (9007199254740991+2).
+    let total = 0n;
     let diceCount = 0;
     const terms = pieces.map(([, op, howMany, sides, constant], index) => {
       if (index > 0 && op === '') throw new ToolError(`Put + or - between terms in "${input}"`);
@@ -152,7 +153,7 @@ export const dice: Engine = {
       if (constant !== undefined) {
         const value = Number(constant);
         if (!Number.isSafeInteger(value)) throw new ToolError('A constant in the expression is too large');
-        total += sign * value;
+        total += BigInt(sign * value);
         return { term: constant, sign, rolls: [] as number[], subtotal: sign * value };
       }
       const n = howMany === '' ? 1 : Number(howMany);
@@ -163,7 +164,7 @@ export const dice: Engine = {
       if (diceCount > 1000) throw new ToolError('At most 1000 dice per roll');
       const rolls = Array.from({ length: n }, () => randomIndex(faces) + 1);
       const subtotal = sign * rolls.reduce((sum, roll) => sum + roll, 0);
-      total += subtotal;
+      total += BigInt(subtotal);
       return { term: `${n}d${faces}`, sign, rolls, subtotal };
     });
     const shown = terms
@@ -171,7 +172,7 @@ export const dice: Engine = {
       .join(' ');
     return {
       text: `${shown} = ${total}`,
-      data: { total, terms: terms.map(({ term, sign, rolls, subtotal }) => ({ term, negative: sign < 0, rolls, subtotal })) },
+      data: { total: Number.isSafeInteger(Number(total)) ? Number(total) : total.toString(), terms: terms.map(({ term, sign, rolls, subtotal }) => ({ term, negative: sign < 0, rolls, subtotal })) },
     };
   },
 };

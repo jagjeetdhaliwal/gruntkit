@@ -1,6 +1,6 @@
 // Everyday estimates: today's date in many forms, kitchen weights and cups, savings
 // rates, a child's adult height, sleep cycles, the fertile window, shoe and ring sizes.
-import { ToolError, type Engine } from '../../registry.ts';
+import { ToolError, type Engine, parseDecimal } from '../../registry.ts';
 import {
   DAY_MS, canonicalZone, dayNumber, formatDate, fromDayNumber, isLeapYear, isoWeekday, pad, parseDate, wallInZone, weekdayName, type CalendarDate,
 } from '../convert/time-core.ts';
@@ -46,10 +46,10 @@ export const todaysDate: Engine = {
       weekday,
       long: `${weekday}, ${d} ${monthName} ${year}`,
       usLong: `${weekday}, ${monthName} ${d}, ${year}`,
-      us: `${pad(month)}/${pad(d)}/${year}`,
-      dayMonthYear: `${pad(d)}/${pad(month)}/${year}`,
-      dotted: `${pad(d)}.${pad(month)}.${year}`,
-      compact: `${year}${pad(month)}${pad(d)}`,
+      us: `${pad(month)}/${pad(d)}/${pad(year, 4)}`,
+      dayMonthYear: `${pad(d)}/${pad(month)}/${pad(year, 4)}`,
+      dotted: `${pad(d)}.${pad(month)}.${pad(year, 4)}`,
+      compact: `${pad(year, 4)}${pad(month)}${pad(d)}`,
       ordinal: `the ${d}${ordinalSuffix(d)} of ${monthName} ${year}`,
       isoWeek: `${pad(weekYear, 4)}-W${pad(week)}-${weekdayNumber}`,
       week,
@@ -117,6 +117,19 @@ function eighths(value: number): string {
   return whole === 0 ? fraction : `${whole} ${fraction}`;
 }
 
+/**
+ * The amount in the kitchen measure asked for, to the nearest eighth; when that rounds to nothing,
+ * in the next smaller spoon (0.06 cup is about 1 tbsp, not "about 0 cups"), and below 1/8 tsp a pinch.
+ */
+function kitchenMeasure(ml: number, unit: string): string {
+  const ladder = [unit, ...['tbsp', 'tsp'].filter((u) => VOLUME_ML[u]! < VOLUME_ML[unit]!)];
+  for (const u of ladder) {
+    const shown = eighths(ml / VOLUME_ML[u]!);
+    if (shown !== '0') return `about ${shown} ${shown === '1' ? u.replace('metric-cup', 'metric cup') : ({ cup: 'cups', 'metric-cup': 'metric cups' } as Record<string, string>)[u] ?? u}`;
+  }
+  return 'a pinch (less than 1/8 tsp)';
+}
+
 export const kitchen: Engine = {
   id: 'calc-kitchen',
   params: {
@@ -134,7 +147,7 @@ export const kitchen: Engine = {
     const spoonish = to === 'cup' || to === 'metric-cup' || to === 'tbsp' || to === 'tsp';
     return out({
       result: roundTo(result, 3), unit: to,
-      kitchenMeasure: spoonish ? `about ${eighths(result)} ${eighths(result) === '1' ? to.replace('metric-cup', 'metric cup') : ({ cup: 'cups', 'metric-cup': 'metric cups' } as Record<string, string>)[to] ?? to}` : undefined,
+      kitchenMeasure: spoonish ? kitchenMeasure(result * VOLUME_ML[to]!, to) : undefined,
       grams: roundTo(grams, 2),
       gramsPerCup: crossing ? GRAMS_PER_CUP[ingredient] : undefined,
       note: crossing ? `Uses ${GRAMS_PER_CUP[ingredient]} g per level US cup of ${ingredient.replace(/-/g, ' ')}; weigh it if it matters, as cup weights vary.` : undefined,
@@ -390,8 +403,8 @@ export const ringSize: Engine = {
     let circumference: number;
     if (from === 'uk') circumference = circumferenceFromUk(text);
     else {
-      const value = Number(text.replace(/½$/, '.5'));
-      need(text !== '' && Number.isFinite(value) && value >= 0, `"size" must be a number for ${from} (got "${text.slice(0, 20)}")`);
+      const value = parseDecimal(text.replace(/\s*½$/, '.5').replace(/^\.5$/, '0.5')) ?? NaN;
+      need(Number.isFinite(value) && value >= 0, `"size" must be a number for ${from} (got "${text.slice(0, 20)}")`);
       circumference = from === 'us' ? (US_BASE + US_STEP * value) * Math.PI
         : from === 'eu' || from === 'circumference-mm' ? value
           : from === 'jp' ? 40 + value

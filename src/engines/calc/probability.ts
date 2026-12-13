@@ -89,33 +89,49 @@ export const zScore: Engine = {
   },
   run({ x, mean, sd, z: zGiven }) {
     need(sd > 0, '"sd" must be greater than 0');
-    need((x === undefined) !== (zGiven === undefined), 'Give either x (to find its z-score) or z (to find its value), not both');
+    need(x !== undefined || zGiven !== undefined, 'Give either x (to find its z-score) or z (to find the value it stands for); neither was given');
+    need(x === undefined || zGiven === undefined, 'Give either x (to find its z-score) or z (to find its value), not both');
     const steps: string[] = [];
     let z: number;
     let value: number;
+    let zText: string | undefined;
     if (x !== undefined) {
       value = x;
       z = (x - mean) / sd;
-      steps.push(`z = (x - μ) / σ = (${x} - ${b(mean)}) / ${sd} = ${clean(z)}`);
+      // x - μ can pass the largest double even when z does not (x = 1e308, μ = -1e308, σ = 10).
+      if (!Number.isFinite(z)) z = x / sd - mean / sd;
+      if (!Number.isFinite(z)) {
+        // z itself is past 1.8e308 (x = 1e308, μ = -1e308, σ = 1): halve, then double in the text.
+        const half = x / (2 * sd) - mean / (2 * sd);
+        const [m, e] = half.toExponential(11).split('e');
+        let mantissa = Number(m) * 2, exponent = Number(e);
+        if (Math.abs(mantissa) >= 10) { mantissa /= 10; exponent++; }
+        zText = `${clean(mantissa)}e+${exponent}`;
+        z = Math.sign(half) * Number.MAX_VALUE;
+      }
+      steps.push(`z = (x - μ) / σ = (${x} - ${b(mean)}) / ${sd} = ${zText ?? clean(z)}`);
     } else {
       z = zGiven!;
       value = mean + z * sd;
+      need(Number.isFinite(value), 'x = μ + zσ is beyond the largest number this can hold (about 1.8e308); check z, the mean and the standard deviation');
       steps.push(`x = μ + zσ = ${mean} + ${b(zGiven!)} × ${sd} = ${clean(value)}`);
     }
     const below = normalCdf(z);
     const above = normalSf(z);
     const within = 1 - 2 * normalSf(Math.abs(z));
-    const side = z === 0 ? 'at the mean' : `${clean(Math.abs(z))} standard deviation${Math.abs(z) === 1 ? '' : 's'} ${z > 0 ? 'above' : 'below'} the mean`;
-    steps.push(`P(Z < ${clean(z)}) from the standard normal distribution = ${clean(below)}`);
+    const zShown = zText ?? String(clean(z));
+    const zAbs = zText ? zText.replace(/^-/, '') : String(clean(Math.abs(z)));
+    const side = z === 0 ? 'at the mean' : `${zAbs} standard deviation${Math.abs(z) === 1 ? '' : 's'} ${z > 0 ? 'above' : 'below'} the mean`;
+    steps.push(`P(Z < ${zShown}) from the standard normal distribution = ${clean(below)}`);
     return {
       text: withSteps([
-        `z = ${clean(z)} (${side})`,
+        `z = ${zShown} (${side})`,
         `x = ${clean(value)}`,
         `P(X < x) = ${clean(below)} (percentile ${clean(below * 100)})`,
         `P(X > x) = ${clean(above)}`,
-        `P(|Z| < ${clean(Math.abs(z))}) = ${clean(within)} (within that many standard deviations either side)`,
+        `P(|Z| < ${zAbs}) = ${clean(within)} (within that many standard deviations either side)`,
       ].join('\n'), steps),
-      data: { z: clean(z), x: clean(value), below: clean(below), above: clean(above), within: clean(within), percentile: clean(below * 100), steps },
+      data: { z: zText ?? clean(z), x: clean(value), below: clean(below), above: clean(above), within: clean(within), percentile: clean(below * 100), steps },
     };
   },
 };
@@ -135,7 +151,9 @@ function bellSvg(mean: number, sd: number, from: number, to: number, label: stri
   };
   const a = Math.max(lo, Math.min(hi, from)), b = Math.max(lo, Math.min(hi, to));
   const shade = b > a ? `<path d="M${px(a)} ${py(0)} L${curve(a, b).join(' L')} L${px(b)} ${py(0)} Z" fill="#93b4f5"/>` : '';
-  const ticks = [-3, -2, -1, 0, 1, 2, 3].map((z) => `<line x1="${px(z)}" y1="${py(0)}" x2="${px(z)}" y2="${py(0) + 4}" stroke="#555"/><text x="${px(z)}" y="${py(0) + 16}" text-anchor="middle">${clean(mean + z * sd)}</text>`).join('');
+  // Where μ ± zσ passes the largest double, the tick says so in symbols instead of "Infinity".
+  const tick = (z: number) => (Number.isFinite(mean + z * sd) ? String(clean(mean + z * sd)) : `μ${z < 0 ? '−' : '+'}${Math.abs(z)}σ`);
+  const ticks = [-3, -2, -1, 0, 1, 2, 3].map((z) => `<line x1="${px(z)}" y1="${py(0)}" x2="${px(z)}" y2="${py(0) + 4}" stroke="#555"/><text x="${px(z)}" y="${py(0) + 16}" text-anchor="middle">${tick(z)}</text>`).join('');
   const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="sans-serif" font-size="11"><title>${esc(label)}</title><rect width="${W}" height="${H}" fill="#fff"/>${shade}<path d="M${curve(lo, hi).join(' L')}" fill="none" stroke="#1a56db" stroke-width="2"/><line x1="${P}" y1="${py(0)}" x2="${W - P}" y2="${py(0)}" stroke="#555"/>${ticks}<text x="${W / 2}" y="16" text-anchor="middle" font-size="13">${esc(label)}</text></svg>`;
 }
@@ -158,6 +176,7 @@ export const normalDistribution: Engine = {
       const zp = normalQuantile(probability);
       const x = mean + zp * sd;
       const half = normalQuantile(0.5 + probability / 2);
+      need(Number.isFinite(x) && Number.isFinite(mean - half * sd) && Number.isFinite(mean + half * sd), 'x works out beyond the largest number (about 1.8e308); use a smaller mean or standard deviation');
       steps.push(`z with Φ(z) = ${probability}: ${clean(zp)}`, `x = μ + zσ = ${mean} + ${b(clean(zp))} × ${sd} = ${clean(x)}`);
       return {
         text: withSteps([
@@ -209,6 +228,17 @@ function probability(text: unknown, name: string): Q | undefined {
   if (value === undefined) return undefined;
   need(value.n >= 0n && value.n <= value.d, `"${name}" must be a probability from 0 to 1 (or 0% to 100%)`);
   return value;
+}
+
+/** e^ln as a decimal, or as m × 10^e when it is too small for a double (1e-17609). */
+function fromLn(ln: number): string {
+  if (ln === -Infinity) return '0';
+  if (ln > -700) return String(clean(Math.exp(ln)));
+  const log10 = ln / Math.LN10;
+  let exponent = Math.floor(log10);
+  let mantissa = Number((10 ** (log10 - exponent)).toPrecision(12));
+  if (mantissa >= 10) { mantissa /= 10; exponent++; }
+  return `${mantissa} × 10^${exponent}`;
 }
 
 /** "1/6 ≈ 0.166666666667 (16.6666666667%)" */
@@ -273,13 +303,25 @@ export const probabilityCalculator: Engine = {
     }
     if (trials) {
       need(Number.isInteger(trials) && trials >= 1 && trials <= 100_000, '"trials" must be a whole number from 1 to 100000');
-      const none = qPow(qSub(ONE, a), q(BigInt(trials)));
-      const atLeast = qSub(ONE, none);
-      steps.push(`P(A at least once in ${trials}) = 1 - (1 - P(A))^${trials} = ${qShow(atLeast)}`);
-      const big = qText(atLeast).length > 40;
-      lines.push(`P(A at least once in ${trials} tries) = ${big ? `${qShow(atLeast)} (${clean(qNumber(atLeast) * 100)}%)` : show(atLeast)}`);
-      lines.push(`P(A every time in ${trials} tries) = ${qText(qPow(a, q(BigInt(trials)))).length > 40 ? qShow(qPow(a, q(BigInt(trials)))) : show(qPow(a, q(BigInt(trials))))}`);
-      data.atLeastOnce = { exact: big ? undefined : qText(atLeast), value: clean(qNumber(atLeast)) };
+      // (1 - P(A))^trials exactly has about trials × (digits of P(A)) digits: 1/3 over 100,000 tries is
+      // 47,712 digits and takes half a minute. Past a few thousand digits it is worked out in
+      // logarithms instead, which keeps twelve significant digits.
+      if (qText(a).length * trials <= 4000) {
+        const none = qPow(qSub(ONE, a), q(BigInt(trials)));
+        const atLeast = qSub(ONE, none);
+        steps.push(`P(A at least once in ${trials}) = 1 - (1 - P(A))^${trials} = ${qShow(atLeast)}`);
+        const big = qText(atLeast).length > 40;
+        lines.push(`P(A at least once in ${trials} tries) = ${big ? `${qShow(atLeast)} (${clean(qNumber(atLeast) * 100)}%)` : show(atLeast)}`);
+        lines.push(`P(A every time in ${trials} tries) = ${qText(qPow(a, q(BigInt(trials)))).length > 40 ? qShow(qPow(a, q(BigInt(trials)))) : show(qPow(a, q(BigInt(trials))))}`);
+        data.atLeastOnce = { exact: big ? undefined : qText(atLeast), value: clean(qNumber(atLeast)) };
+      } else {
+        const lnNone = trials * Math.log1p(-qNumber(a));
+        const atLeast = -Math.expm1(lnNone);
+        steps.push(`P(A at least once in ${trials}) = 1 - (1 - P(A))^${trials} = 1 - e^(${trials} × ln(1 - P(A))) ≈ ${fromLn(Math.log1p(-Math.exp(lnNone)))}`);
+        lines.push(`P(A at least once in ${trials} tries) ≈ ${fromLn(Math.log1p(-Math.exp(lnNone)))} (${clean(atLeast * 100)}%)`);
+        lines.push(`P(A every time in ${trials} tries) ≈ ${fromLn(trials * Math.log(qNumber(a)))}`);
+        data.atLeastOnce = { exact: undefined, value: clean(atLeast) };
+      }
     }
     if (lines.length === 1 && !trials) lines.push('Give pB as well to combine two events, or trials to repeat A.');
     return { text: withSteps(lines.join('\n'), steps), data: { ...data, steps } };

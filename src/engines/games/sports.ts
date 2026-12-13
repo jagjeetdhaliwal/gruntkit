@@ -1,6 +1,6 @@
 // Scores and ratings for sports and games: golf handicaps (WHS), ten-pin bowling,
 // baseball averages, cricket run rates, climbing grades and Elo ratings.
-import { ToolError, type Engine } from '../../registry.ts';
+import { ToolError, type Engine, parseDecimal } from '../../registry.ts';
 import { clean, need, num, out, roundTo } from '../calc/util.ts';
 
 // ---------------------------------------------------------------- golf
@@ -35,7 +35,7 @@ export const golfHandicap: Engine = {
     const lines = String(rounds).split(/\r\n|\r|\n/).map((l) => l.trim()).filter(Boolean);
     need(lines.length >= 3, 'A handicap index needs at least 3 rounds');
     const diffs = lines.map((line) => {
-      const nums = line.split(/[\s,;]+/).filter(Boolean).map(Number);
+      const nums = line.split(/[\s,;]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
       need(nums.every(Number.isFinite), `"${line}" is not a list of numbers`);
       if (nums.length === 1) return nums[0]!;
       need(nums.length === 3 || nums.length === 4, `"${line}": write score, course rating, slope (and optionally PCC)`);
@@ -53,6 +53,8 @@ export const golfHandicap: Engine = {
       used: `the lowest ${count} of the last ${recent.length} differentials${adjustment ? `, then ${adjustment.toFixed(1)}` : ''}`,
       lowest: lowest.map((d) => d.toFixed(1)).join(', '),
       differentials: recent.map((d) => d.toFixed(1)).join(', '),
+      // Below scratch the index is a plus handicap, written +6.0 on the card and in club lists.
+      ...(index < 0 ? { asWritten: `+${(-index).toFixed(1)} (a plus handicap: strokes are added to your score, not taken off)` } : {}),
     };
     if (slope > 0) {
       need(slope >= 55 && slope <= 155, '"slope" must be from 55 to 155');
@@ -71,7 +73,7 @@ function bowlingRolls(input: string): number[] {
   need(text !== '', 'Give the rolls, such as "X 7/ 9- X 81 ..." or numbers such as "10 7 3 9 0"');
   if (/^[\d\s,]+$/.test(text) && /[\s,]/.test(text)) {
     return text.split(/[\s,]+/).filter(Boolean).map((t) => {
-      const n = Number(t);
+      const n = parseDecimal(t) ?? NaN;
       need(Number.isInteger(n) && n >= 0 && n <= 10, `"${t}" is not a number of pins (0 to 10)`);
       return n;
     });
@@ -217,7 +219,7 @@ export const cricketRunRate: Engine = {
     runs: num('Runs scored (for net run rate: runs scored in all matches).', 0),
     overs: { type: 'string', default: '0', description: 'Overs faced, such as 32.4 (for net run rate: all overs faced; use the full quota when all out).' },
     target: num('required: the target to win (the opponents\' total plus one).', 0),
-    totalOvers: num('required: overs in the innings, such as 50 or 20.', 50),
+    totalOvers: num('Overs in the innings, a whole number such as 50 or 20.', 50),
     runsAgainst: num('net: runs conceded in all matches.', 0),
     oversBowled: { type: 'string', default: '0', description: 'net: overs bowled in all matches (the full quota when the other side was all out).' },
     ballsPerOver: num('Balls in an over: 6, or 5 in some short formats.', 6),
@@ -225,6 +227,8 @@ export const cricketRunRate: Engine = {
   run({ mode, runs, overs, target, totalOvers, runsAgainst, oversBowled, ballsPerOver: bpo }) {
     need(bpo === 6 || bpo === 5 || bpo === 8, '"ballsPerOver" must be 5, 6 or 8');
     const faced = balls(overs, 'overs', bpo);
+    // An innings is a whole number of overs (20, 50, or 46 when reduced); 20.5 would be read as 20.5 × 6 balls.
+    need(Number.isInteger(totalOvers) && totalOvers > 0, '"totalOvers" must be a whole number of overs, such as 50 or 20');
     const rate = (r: number, b: number) => (r * bpo) / b;
     if (mode === 'run-rate') {
       need(faced > 0, 'Give the overs faced');
