@@ -1,0 +1,138 @@
+{
+ "tool": "cidr-splitter",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected subnets from python ipaddress.ip_network(...).subnets(new_prefix=...).",
+ "cases": [
+  {
+   "id": "n-22-to-24",
+   "kind": "normal",
+   "title": "/22 into /24s",
+   "args": {
+    "input": "10.0.0.0/22",
+    "newPrefix": 24
+   },
+   "expect": {
+    "text": "10.0.0.0/24\n10.0.1.0/24\n10.0.2.0/24\n10.0.3.0/24",
+    "data": {
+     "count": 4,
+     "addressesPerSubnet": 256
+    }
+   },
+   "source": "python ipaddress subnets"
+  },
+  {
+   "id": "n-24-to-26",
+   "kind": "normal",
+   "title": "/24 into /26s",
+   "args": {
+    "input": "192.168.10.0/24",
+    "newPrefix": 26
+   },
+   "expect": {
+    "text": "192.168.10.0/26\n192.168.10.64/26\n192.168.10.128/26\n192.168.10.192/26"
+   },
+   "source": "python ipaddress subnets"
+  },
+  {
+   "id": "n-30-to-32",
+   "kind": "normal",
+   "title": "/30 into single addresses",
+   "args": {
+    "input": "203.0.113.4/30",
+    "newPrefix": 32
+   },
+   "expect": {
+    "text": "203.0.113.4/32\n203.0.113.5/32\n203.0.113.6/32\n203.0.113.7/32"
+   },
+   "source": "python ipaddress"
+  },
+  {
+   "id": "e-max-4096",
+   "kind": "edge",
+   "title": "exactly 4096 subnets",
+   "args": {
+    "input": "10.0.0.0/20",
+    "newPrefix": 32
+   },
+   "expect": {
+    "data": {
+     "count": 4096
+    },
+    "contains": [
+     "10.0.15.255/32"
+    ]
+   },
+   "source": "2^12"
+  },
+  {
+   "id": "e-host-bits",
+   "kind": "edge",
+   "title": "a network written with host bits set",
+   "args": {
+    "input": "10.0.0.5/22",
+    "newPrefix": 24
+   },
+   "outcome": "either",
+   "source": "python ip_network(strict=True) refuses; normalising to 10.0.0.0/22 is also reasonable"
+  },
+  {
+   "id": "e-slash0",
+   "kind": "edge",
+   "title": "0.0.0.0/0 into /4s",
+   "args": {
+    "input": "0.0.0.0/0",
+    "newPrefix": 4
+   },
+   "expect": {
+    "data": {
+     "count": 16
+    },
+    "contains": [
+     "240.0.0.0/4"
+    ]
+   }
+  },
+  {
+   "id": "b-too-many",
+   "kind": "breaking",
+   "title": "4097+ subnets",
+   "args": {
+    "input": "10.0.0.0/19",
+    "newPrefix": 32
+   },
+   "outcome": "refused",
+   "source": "tool description: at most 4096"
+  },
+  {
+   "id": "b-not-longer",
+   "kind": "breaking",
+   "title": "a new prefix not longer than the old",
+   "args": {
+    "input": "10.0.0.0/24",
+    "newPrefix": 24
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-33",
+   "kind": "breaking",
+   "title": "new prefix 33",
+   "args": {
+    "input": "10.0.0.0/24",
+    "newPrefix": 33
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-ipv6",
+   "kind": "breaking",
+   "title": "an IPv6 network",
+   "args": {
+    "input": "2001:db8::/32",
+    "newPrefix": 34
+   },
+   "outcome": "refused"
+  }
+ ]
+}

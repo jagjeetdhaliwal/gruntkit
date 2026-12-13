@@ -1,0 +1,169 @@
+{
+ "tool": "umask-calculator",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values checked in zsh on this Mac: umask 027; touch f; mkdir d gives 640 and 750; umask -S prints u=rwx,g=rx,o=. Files start from 666 and directories from 777 (POSIX open/mkdir with the umask cleared).",
+ "cases": [
+  {
+   "id": "n-022",
+   "kind": "normal",
+   "title": "022",
+   "args": {
+    "input": "022"
+   },
+   "expect": {
+    "text": "umask: 0022 (umask -S: u=rwx,g=rx,o=rx)\nnew files: 644 (rw-r--r--)\nnew directories: 755 (rwxr-xr-x)\ncommand: umask 0022"
+   },
+   "source": "POSIX umask; tool description example"
+  },
+  {
+   "id": "n-027",
+   "kind": "normal",
+   "title": "027",
+   "args": {
+    "input": "027"
+   },
+   "expect": {
+    "data": {
+     "symbolic": "u=rwx,g=rx,o=",
+     "files": {
+      "octal": "640"
+     },
+     "directories": {
+      "octal": "750"
+     }
+    }
+   },
+   "source": "zsh: umask 027; touch/mkdir; stat -f %Lp"
+  },
+  {
+   "id": "n-symbolic",
+   "kind": "normal",
+   "title": "the umask -S form",
+   "args": {
+    "input": "u=rwx,g=rwx,o=rx"
+   },
+   "expect": {
+    "data": {
+     "umask": "0002",
+     "files": {
+      "octal": "664"
+     },
+     "directories": {
+      "octal": "775"
+     }
+    }
+   },
+   "source": "zsh: umask 0002; umask -S"
+  },
+  {
+   "id": "e-000",
+   "kind": "edge",
+   "title": "000",
+   "args": {
+    "input": "000"
+   },
+   "expect": {
+    "data": {
+     "files": {
+      "octal": "666"
+     },
+     "directories": {
+      "octal": "777"
+     }
+    }
+   }
+  },
+  {
+   "id": "e-777",
+   "kind": "edge",
+   "title": "777",
+   "args": {
+    "input": "777"
+   },
+   "expect": {
+    "data": {
+     "symbolic": "u=,g=,o=",
+     "files": {
+      "octal": "000"
+     },
+     "directories": {
+      "octal": "000"
+     }
+    }
+   }
+  },
+  {
+   "id": "e-one-digit",
+   "kind": "edge",
+   "title": "a single digit 7",
+   "args": {
+    "input": "7"
+   },
+   "expect": {
+    "data": {
+     "umask": "0007",
+     "files": {
+      "octal": "660"
+     }
+    }
+   },
+   "source": "umask 7 = 0007"
+  },
+  {
+   "id": "e-odd-bits",
+   "kind": "edge",
+   "title": "umask 011 leaves files untouched by x",
+   "args": {
+    "input": "011"
+   },
+   "expect": {
+    "data": {
+     "files": {
+      "octal": "666"
+     },
+     "directories": {
+      "octal": "766"
+     }
+    }
+   },
+   "source": "0666 & ~011 = 0666; 0777 & ~011 = 0766"
+  },
+  {
+   "id": "b-eight",
+   "kind": "breaking",
+   "title": "digit 8",
+   "args": {
+    "input": "028"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-partial",
+   "kind": "breaking",
+   "title": "a partial symbolic form",
+   "args": {
+    "input": "u=rwx,g=rx"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-five-digits",
+   "kind": "breaking",
+   "title": "five digits",
+   "args": {
+    "input": "00022"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-junk",
+   "kind": "breaking",
+   "title": "words",
+   "args": {
+    "input": "everyone"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

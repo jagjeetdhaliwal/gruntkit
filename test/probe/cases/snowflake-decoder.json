@@ -1,0 +1,183 @@
+{
+ "tool": "snowflake-decoder",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Layouts and epochs from the Discord developer docs (Snowflake: 1420070400000, worker/process/increment), X/Twitter (1288834974657), Instagram's sharded IDs (41-bit ms, 13-bit shard, 10-bit sequence) and Mastodon (48-bit ms, 16 bits); values computed with python bit shifts. Open: b-custom-epoch-huge: a custom epoch that puts the time outside the JavaScript Date range (1e20) crashes with RangeError (Invalid time value) instead of a clear refusal.",
+ "cases": [
+  {
+   "id": "n-discord-doc",
+   "kind": "normal",
+   "title": "the Discord docs example",
+   "args": {
+    "input": "175928847299117063"
+   },
+   "expect": {
+    "data": {
+     "time": "2016-04-30T11:18:25.796Z",
+     "unixMs": 1462015105796,
+     "worker": 1,
+     "process": 0,
+     "increment": 7
+    }
+   },
+   "source": "Discord developer docs, Reference: Snowflakes"
+  },
+  {
+   "id": "n-twitter",
+   "kind": "normal",
+   "title": "an X (Twitter) status ID",
+   "args": {
+    "input": "1212092628029698048",
+    "platform": "twitter"
+   },
+   "expect": {
+    "data": {
+     "time": "2019-12-31T19:26:16.771Z",
+     "datacenter": 10,
+     "worker": 7,
+     "sequence": 0
+    }
+   },
+   "source": "python: (id >> 22) + 1288834974657"
+  },
+  {
+   "id": "n-instagram",
+   "kind": "normal",
+   "title": "an Instagram media ID",
+   "args": {
+    "input": "2938483459182371720",
+    "platform": "instagram"
+   },
+   "expect": {
+    "data": {
+     "time": "2022-09-30T05:09:07.246Z",
+     "shard": 6984,
+     "sequence": 904
+    }
+   },
+   "source": "python: (id >> 23) + 1314220021721"
+  },
+  {
+   "id": "n-mastodon",
+   "kind": "normal",
+   "title": "a Mastodon status ID",
+   "args": {
+    "input": "109372343288430117",
+    "platform": "mastodon"
+   },
+   "expect": {
+    "data": {
+     "time": "2022-11-19T20:25:15.509Z",
+     "sequence": 32293
+    }
+   },
+   "source": "python: id >> 16 ms since 1970"
+  },
+  {
+   "id": "e-max-64",
+   "kind": "edge",
+   "title": "2^64-1 on Discord",
+   "args": {
+    "input": "18446744073709551615"
+   },
+   "expect": {
+    "data": {
+     "time": "2154-05-15T07:35:11.103Z",
+     "worker": 31,
+     "process": 31,
+     "increment": 4095
+    }
+   },
+   "source": "python"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "0 is the epoch itself",
+   "args": {
+    "input": "0"
+   },
+   "expect": {
+    "data": {
+     "time": "2015-01-01T00:00:00.000Z",
+     "unixMs": 1420070400000
+    }
+   }
+  },
+  {
+   "id": "e-custom",
+   "kind": "edge",
+   "title": "custom epoch 0 with the X layout, two IDs and blank lines",
+   "args": {
+    "input": "4194304\n\n4194305\n",
+    "platform": "custom",
+    "epoch": 0
+   },
+   "expect": {
+    "data": {
+     "ids": [
+      {
+       "id": "4194304",
+       "time": "1970-01-01T00:00:00.001Z",
+       "unixMs": 1,
+       "machine": 0,
+       "sequence": 0
+      },
+      {
+       "id": "4194305",
+       "time": "1970-01-01T00:00:00.001Z",
+       "unixMs": 1,
+       "machine": 0,
+       "sequence": 1
+      }
+     ]
+    }
+   },
+   "source": "4194304 = 1 << 22"
+  },
+  {
+   "id": "b-65-bit",
+   "kind": "breaking",
+   "title": "2^64",
+   "args": {
+    "input": "18446744073709551616"
+   },
+   "expect": {
+    "error": "larger than 64 bits"
+   }
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "a negative number",
+   "args": {
+    "input": "-5"
+   },
+   "expect": {
+    "error": "not a Snowflake ID"
+   }
+  },
+  {
+   "id": "b-hex",
+   "kind": "breaking",
+   "title": "hex digits",
+   "args": {
+    "input": "0x1f"
+   },
+   "expect": {
+    "error": "not a Snowflake ID"
+   }
+  },
+  {
+   "id": "b-custom-epoch-huge",
+   "kind": "breaking",
+   "title": "a custom epoch past the Date range",
+   "args": {
+    "input": "1",
+    "platform": "custom",
+    "epoch": 1e+20
+   },
+   "outcome": "refused"
+  }
+ ]
+}

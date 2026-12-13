@@ -1,0 +1,206 @@
+{
+ "tool": "msgpack-decoder",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Vectors from msgpack.org's example, RFC 8949 appendix A, bsonspec.org, and python msgpack 1.2 / cbor2 6.3 (packb/dumps; unpackb/loads agree with the expectations). Open: (1) e-proto-key-msgpack / e-proto-key-cbor / e-proto-key-bson: a map key \"__proto__\" is silently dropped (out[key] = value sets the object's prototype), so the output loses data; Object.prototype itself is not polluted. (2) b-cbor-tag1-huge: CBOR tag 1 (epoch date) with 1e300 crashes with RangeError. (3) b-cbor-indef-bad-chunk: an indefinite byte string with a text chunk crashes (TypeError reading 'match'); (4) b-cbor-indef-text-bytes-chunk: an indefinite text string with a byte-string chunk answers \"[object Object]\"; RFC 8949 3.2.3 says chunks must be of the same major type.",
+ "cases": [
+  {
+   "id": "n-msgpack-org",
+   "kind": "normal",
+   "title": "the msgpack.org example, as Base64",
+   "args": {
+    "input": "gqdjb21wYWN0w6ZzY2hlbWEA"
+   },
+   "expect": {
+    "text": "{\n  \"compact\": true,\n  \"schema\": 0\n}",
+    "data": {
+     "format": "msgpack",
+     "bytes": 18,
+     "items": 1
+    }
+   },
+   "source": "msgpack.org front page"
+  },
+  {
+   "id": "n-msgpack-mixed",
+   "kind": "normal",
+   "title": "integers of every width, float, binary, nil, UTF-8",
+   "args": {
+    "input": "85a46e616d65a45a6fc3aba16e9701ffccffd1ff7fce00011170cfffffffffffffffffd38000000000000000a166cb3ff8000000000000a162c40200ffa36e696cc0",
+    "indent": 0
+   },
+   "expect": {
+    "text": "{\"name\":\"Zoë\",\"n\":[1,-1,255,-129,70000,18446744073709551615,-9223372036854775808],\"f\":1.5,\"b\":{\"$binary\":\"00ff\"},\"nil\":null}"
+   },
+   "source": "python msgpack.packb"
+  },
+  {
+   "id": "n-cbor-rfc",
+   "kind": "normal",
+   "title": "RFC 8949 indefinite-length arrays",
+   "args": {
+    "input": "9f018202039f0405ffff",
+    "indent": 0
+   },
+   "expect": {
+    "text": "[1,[2,3],[4,5]]",
+    "data": {
+     "format": "cbor"
+    }
+   },
+   "source": "RFC 8949 appendix A: 0x9f018202039f0405ffff"
+  },
+  {
+   "id": "n-bson",
+   "kind": "normal",
+   "title": "the bsonspec.org hello world",
+   "args": {
+    "input": "160000000268656c6c6f0006000000776f726c640000",
+    "indent": 0
+   },
+   "expect": {
+    "text": "{\"hello\":\"world\"}",
+    "data": {
+     "format": "bson"
+    }
+   },
+   "source": "bsonspec.org FAQ"
+  },
+  {
+   "id": "e-msgpack-timestamp",
+   "kind": "edge",
+   "title": "the msgpack timestamp extension (64-bit form)",
+   "args": {
+    "input": "d7ff773594006553f100",
+    "indent": 0
+   },
+   "expect": {
+    "text": "{\"$timestamp\":\"2023-11-14T22:13:20.500000000Z\",\"seconds\":1700000000,\"nanoseconds\":500000000}"
+   },
+   "source": "msgpack spec timestamp ext -1; python msgpack.Timestamp(1700000000, 500000000)"
+  },
+  {
+   "id": "e-cbor-bignums",
+   "kind": "edge",
+   "title": "CBOR tags 2 and 3 (bignums)",
+   "args": {
+    "input": "c249010000000000000000c349010000000000000000",
+    "format": "cbor",
+    "indent": 0
+   },
+   "expect": {
+    "text": "[18446744073709551616,-18446744073709551617]"
+   },
+   "source": "RFC 8949 appendix A"
+  },
+  {
+   "id": "e-cbor-date",
+   "kind": "edge",
+   "title": "CBOR tag 1 epoch date",
+   "args": {
+    "input": "c11a514b67b0",
+    "indent": 0
+   },
+   "expect": {
+    "text": "{\"$tag\":1,\"value\":1363896240,\"date\":\"2013-03-21T20:04:00.000Z\"}"
+   },
+   "source": "RFC 8949 appendix A: c11a514b67b0"
+  },
+  {
+   "id": "e-proto-key-msgpack",
+   "kind": "edge",
+   "title": "a MessagePack map key __proto__ is kept",
+   "args": {
+    "input": "83a95f5f70726f746f5f5f81a8706f6c6c7574656401ab636f6e7374727563746f7202a26f6b03",
+    "indent": 0
+   },
+   "expect": {
+    "text": "{\"__proto__\":{\"polluted\":1},\"constructor\":2,\"ok\":3}"
+   },
+   "source": "python msgpack.unpackb gives all three keys"
+  },
+  {
+   "id": "e-proto-key-cbor",
+   "kind": "edge",
+   "title": "a CBOR map key __proto__ is kept",
+   "args": {
+    "input": "a2695f5f70726f746f5f5fa168706f6c6c7574656401617801",
+    "indent": 0
+   },
+   "expect": {
+    "text": "{\"__proto__\":{\"polluted\":1},\"x\":1}"
+   },
+   "source": "python cbor2.loads gives both keys"
+  },
+  {
+   "id": "e-proto-key-bson",
+   "kind": "edge",
+   "title": "a BSON field named __proto__ is kept",
+   "args": {
+    "input": "14000000105f5f70726f746f5f5f000700000000",
+    "indent": 0
+   },
+   "expect": {
+    "text": "{\"__proto__\":7}"
+   },
+   "source": "BSON spec: e_name is any cstring"
+  },
+  {
+   "id": "b-cbor-tag1-huge",
+   "kind": "breaking",
+   "title": "CBOR tag 1 with 1e300 seconds",
+   "args": {
+    "input": "c1fb7e37e43c8800759c",
+    "format": "cbor"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-cbor-indef-bad-chunk",
+   "kind": "breaking",
+   "title": "indefinite byte string with a text chunk",
+   "args": {
+    "input": "5f6161ff",
+    "format": "cbor"
+   },
+   "outcome": "refused",
+   "source": "RFC 8949 3.2.3"
+  },
+  {
+   "id": "b-cbor-indef-text-bytes-chunk",
+   "kind": "breaking",
+   "title": "indefinite text string with a byte chunk",
+   "args": {
+    "input": "7f4161ff",
+    "format": "cbor"
+   },
+   "outcome": "refused",
+   "source": "RFC 8949 3.2.3"
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a map that promises more than there is",
+   "args": {
+    "input": "8f01",
+    "format": "msgpack"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "arrays nested 10,000 deep",
+   "args": {
+    "input": {
+     "repeat": "91",
+     "times": 10000
+    },
+    "format": "msgpack"
+   },
+   "expect": {
+    "error": "nested more than 256 deep"
+   }
+  }
+ ]
+}

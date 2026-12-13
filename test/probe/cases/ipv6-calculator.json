@@ -1,0 +1,181 @@
+{
+ "tool": "ipv6-calculator",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Compressed forms and networks from python ipaddress (which follows RFC 5952 4.2: longest zero run, first on ties, never a single group); types from the IANA IPv6 special-purpose registry. Open (low): (1) e-mapped: an IPv4-mapped address is written ::ffff:c000:280; RFC 5952 section 5 recommends ::ffff:192.0.2.128; (2) e-nat64: 64:ff9b::/96 (RFC 6052 well-known NAT64 prefix) is typed 'reserved or unassigned' although random-ip-address lists it as NAT64.",
+ "cases": [
+  {
+   "id": "n-compress",
+   "kind": "normal",
+   "title": "longest zero run, first on a tie",
+   "args": {
+    "input": "2001:0db8:0000:0000:0001:0000:0000:0001"
+   },
+   "expect": {
+    "data": {
+     "compressed": "2001:db8::1:0:0:1",
+     "expanded": "2001:0db8:0000:0000:0001:0000:0000:0001",
+     "type": "documentation"
+    }
+   },
+   "source": "RFC 5952 4.2.3; python ipaddress"
+  },
+  {
+   "id": "n-prefix",
+   "kind": "normal",
+   "title": "a /48 network",
+   "args": {
+    "input": "2001:db8:1234:5678::1/48"
+   },
+   "expect": {
+    "data": {
+     "cidr": "2001:db8:1234::/48",
+     "network": "2001:db8:1234::",
+     "lastAddress": "2001:0db8:1234:ffff:ffff:ffff:ffff:ffff",
+     "totalAddresses": "1208925819614629174706176"
+    }
+   },
+   "source": "python ip_interface(...).network"
+  },
+  {
+   "id": "n-reverse",
+   "kind": "normal",
+   "title": "reverse DNS name",
+   "args": {
+    "input": "2001:db8::567:89ab"
+   },
+   "expect": {
+    "data": {
+     "reverseDns": "b.a.9.8.7.6.5.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa"
+    }
+   },
+   "source": "RFC 3596; python reverse_pointer"
+  },
+  {
+   "id": "e-single-zero",
+   "kind": "edge",
+   "title": "a single zero group is not compressed",
+   "args": {
+    "input": "2001:db8:0:1:1:1:1:1"
+   },
+   "expect": {
+    "data": {
+     "compressed": "2001:db8:0:1:1:1:1:1"
+    }
+   },
+   "source": "RFC 5952 4.2.2"
+  },
+  {
+   "id": "e-one-group-double-colon",
+   "kind": "edge",
+   "title": ":: standing for one group is expanded back",
+   "args": {
+    "input": "1::2:3:4:5:6:7"
+   },
+   "expect": {
+    "data": {
+     "compressed": "1:0:2:3:4:5:6:7"
+    }
+   },
+   "source": "RFC 5952 4.2.2; python ipaddress"
+  },
+  {
+   "id": "e-zone",
+   "kind": "edge",
+   "title": "upper case with a zone index",
+   "args": {
+    "input": "FE80::1%eth0"
+   },
+   "expect": {
+    "data": {
+     "compressed": "fe80::1",
+     "type": "link-local unicast",
+     "zone": "eth0"
+    }
+   },
+   "source": "RFC 4007 11; RFC 5952 4.3 lower case"
+  },
+  {
+   "id": "e-mapped",
+   "kind": "edge",
+   "title": "an IPv4-mapped address keeps dotted form",
+   "args": {
+    "input": "::ffff:192.0.2.128"
+   },
+   "expect": {
+    "data": {
+     "compressed": "::ffff:192.0.2.128",
+     "type": "IPv4-mapped"
+    }
+   },
+   "source": "RFC 5952 section 5"
+  },
+  {
+   "id": "e-nat64",
+   "kind": "edge",
+   "title": "the NAT64 well-known prefix",
+   "args": {
+    "input": "64:ff9b::192.0.2.33"
+   },
+   "expect": {
+    "contains": [
+     "NAT64"
+    ]
+   },
+   "source": "RFC 6052 2.1; IANA IPv6 special-purpose registry"
+  },
+  {
+   "id": "e-unspecified-128",
+   "kind": "edge",
+   "title": "::/128",
+   "args": {
+    "input": "::/128"
+   },
+   "expect": {
+    "data": {
+     "compressed": "::",
+     "type": "unspecified",
+     "totalAddresses": "1"
+    }
+   }
+  },
+  {
+   "id": "b-129",
+   "kind": "breaking",
+   "title": "prefix 129",
+   "args": {
+    "input": "2001:db8::/129"
+   },
+   "expect": {
+    "error": "not a prefix length"
+   }
+  },
+  {
+   "id": "b-nine-groups",
+   "kind": "breaking",
+   "title": "nine groups",
+   "args": {
+    "input": "1:2:3:4:5:6:7:8:9"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-hex",
+   "kind": "breaking",
+   "title": "a g in a group",
+   "args": {
+    "input": "2001:db8::g"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-ipv4",
+   "kind": "breaking",
+   "title": "an IPv4 address",
+   "args": {
+    "input": "192.0.2.1"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

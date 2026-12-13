@@ -1,0 +1,243 @@
+{
+ "tool": "pem-jwk-converter",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "JWK members and RFC 7638 thumbprints computed independently with PyJWT 2.15 (to_jwk) + python hashlib; the Ed25519 case is the RFC 8037 A.1/A.3 key and thumbprint. JWK to PEM checked against openssl pkey -pubout. __proto__ and constructor members in a JWK do not pollute Object.prototype. Open: (1) b-jwks-null: a JWK Set entry that is null crashes with TypeError (jwkList/jwkKind). (2) b-empty-set: {\"keys\":[]} answers with empty text instead of saying the set is empty (low). Also (not a case): a PUBLIC KEY block that is not DER of a key is refused with '\"PUBLIC KEY\" is not a key this tool reads: use PUBLIC KEY, ...', which contradicts itself (low).",
+ "cases": [
+  {
+   "id": "n-ec-sec1-private",
+   "kind": "normal",
+   "title": "SEC 1 EC private key to JWK with use and alg",
+   "args": {
+    "input": "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIFlyzmlSZZ/wGOXZznaw4DIASXUeNRWY06gDkFZioI7poAoGCCqGSM49\nAwEHoUQDQgAENYz0vQivw5iB7zGkyqN7t6HWJdfcjAeiiUTne4TlxID7U5wyRDTE\nRncrQ1AQrHpbEG8/nxPMZgQEnyl5WuRbhQ==\n-----END EC PRIVATE KEY-----\n",
+    "use": "sig",
+    "alg": "ES256"
+   },
+   "expect": {
+    "data": {
+     "direction": "pem-to-jwk",
+     "jwk": {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "NYz0vQivw5iB7zGkyqN7t6HWJdfcjAeiiUTne4TlxIA",
+      "y": "-1OcMkQ0xEZ3K0NQEKx6WxBvP58TzGYEBJ8peVrkW4U",
+      "d": "WXLOaVJln_AY5dnOdrDgMgBJdR41FZjTqAOQVmKgjuk",
+      "use": "sig",
+      "alg": "ES256",
+      "kid": "o2wzlJvO9a71KNyolf-UV7rtPfKb1f9XZvOJmUF17vI"
+     }
+    }
+   },
+   "source": "PyJWT ECAlgorithm.to_jwk; RFC 7638 thumbprint via hashlib"
+  },
+  {
+   "id": "n-rsa-public",
+   "kind": "normal",
+   "title": "RSA SPKI public key to JWK",
+   "args": {
+    "input": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAm5ZGw0NEwfp0gE1Zs2un\n9L2jliRfF0NJQjhVe/PvjZE0n4pucahh5MXnaNSJYi6GV+U9Xo225chuqOB0HvZi\nO10YAZBaHQl3fd/AifVGrf7d15pnvaLl2/nqxjaU33vzaBLP2zocyHapx1v3rrh/\n6TqYSeZJNCx6TN2Brm2W3IXLDGj8QKfs1zUjOEb2hZQgg2WiA/H7DZZ4/vGzQQtc\ndMU29a8wOwQflJZvSYfJ9mvutezv/KAwFG+L+c3vttZuZ8FyKLjPey7+E7q6BNk1\napeGhUqYpiBE6ARdB08/PtX/3cQp76GsgNENLPUVtV6kaIbnUng/dzcjxymGdfLR\ntwIDAQAB\n-----END PUBLIC KEY-----\n"
+   },
+   "expect": {
+    "data": {
+     "jwk": {
+      "kty": "RSA",
+      "n": "m5ZGw0NEwfp0gE1Zs2un9L2jliRfF0NJQjhVe_PvjZE0n4pucahh5MXnaNSJYi6GV-U9Xo225chuqOB0HvZiO10YAZBaHQl3fd_AifVGrf7d15pnvaLl2_nqxjaU33vzaBLP2zocyHapx1v3rrh_6TqYSeZJNCx6TN2Brm2W3IXLDGj8QKfs1zUjOEb2hZQgg2WiA_H7DZZ4_vGzQQtcdMU29a8wOwQflJZvSYfJ9mvutezv_KAwFG-L-c3vttZuZ8FyKLjPey7-E7q6BNk1apeGhUqYpiBE6ARdB08_PtX_3cQp76GsgNENLPUVtV6kaIbnUng_dzcjxymGdfLRtw",
+      "e": "AQAB",
+      "kid": "cHhKEO2mrs1ztomD5HyoecfqWxlQL8CU-hAlPS4yUJc"
+     }
+    }
+   },
+   "source": "PyJWT RSAAlgorithm.to_jwk; RFC 7638"
+  },
+  {
+   "id": "n-rfc8037-ed25519",
+   "kind": "normal",
+   "title": "the RFC 8037 Ed25519 public key and its thumbprint",
+   "args": {
+    "input": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----"
+   },
+   "expect": {
+    "data": {
+     "jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+      "kid": "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k"
+     }
+    }
+   },
+   "source": "RFC 8037 appendix A.1 and A.3"
+  },
+  {
+   "id": "n-jwk-to-pem",
+   "kind": "normal",
+   "title": "private EC JWK back to PEM, with the public half",
+   "args": {
+    "input": "{\"kty\": \"EC\", \"crv\": \"P-256\", \"x\": \"NYz0vQivw5iB7zGkyqN7t6HWJdfcjAeiiUTne4TlxIA\", \"y\": \"-1OcMkQ0xEZ3K0NQEKx6WxBvP58TzGYEBJ8peVrkW4U\", \"d\": \"WXLOaVJln_AY5dnOdrDgMgBJdR41FZjTqAOQVmKgjuk\"}"
+   },
+   "expect": {
+    "contains": [
+     "-----BEGIN PRIVATE KEY-----",
+     "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAENYz0vQivw5iB7zGkyqN7t6HWJdfc",
+     "jAeiiUTne4TlxID7U5wyRDTERncrQ1AQrHpbEG8/nxPMZgQEnyl5WuRbhQ=="
+    ],
+    "data": {
+     "direction": "jwk-to-pem"
+    }
+   },
+   "source": "openssl ec -pubout of the same key"
+  },
+  {
+   "id": "e-pkcs1-private",
+   "kind": "edge",
+   "title": "PKCS #1 RSA PRIVATE KEY, no kid",
+   "args": {
+    "input": "-----BEGIN RSA PRIVATE KEY-----\nMIIEogIBAAKCAQEAm5ZGw0NEwfp0gE1Zs2un9L2jliRfF0NJQjhVe/PvjZE0n4pu\ncahh5MXnaNSJYi6GV+U9Xo225chuqOB0HvZiO10YAZBaHQl3fd/AifVGrf7d15pn\nvaLl2/nqxjaU33vzaBLP2zocyHapx1v3rrh/6TqYSeZJNCx6TN2Brm2W3IXLDGj8\nQKfs1zUjOEb2hZQgg2WiA/H7DZZ4/vGzQQtcdMU29a8wOwQflJZvSYfJ9mvutezv\n/KAwFG+L+c3vttZuZ8FyKLjPey7+E7q6BNk1apeGhUqYpiBE6ARdB08/PtX/3cQp\n76GsgNENLPUVtV6kaIbnUng/dzcjxymGdfLRtwIDAQABAoIBAC6wqy2fuzuHAH0c\nOUX5kZ6FZlkBMzQU8iAYLbcT3hiasbMK5Nfg0vfHWAmCdnPrSE+KMJ92YaOVQXgW\nW2KLR7FO34xgmFpMY/p3Mh10aLCAYmx4HpevEdGwrv6qlIR4evQJaSz9xHN4AL0d\n4TcikOgZuGe83sz0aAM3GdqRcotcd2jMCkrvHV650FF5YY9D4cFZmrwgLDU4jPId\nJAf6IU3I08laek9gk16eTKLanJAKLPpGPvNT7+K4amiuDJnAUJev9SHUjXJezbT8\np5N5Tfu7w1LUr/B/wBYGRFJ6dfHO7/isUhO+ocKBCt5JJuMEXgo8CWzvpkKWTMGV\nlMTnvXECgYEAyIkfBCeF1LeAXvfzunyHLiVuq86CuFEqScXf3g2wqOPhCRQW+3EH\n1+5XsQfjEAXSscCLRnOgU1nP8dxl9q9d6Iqt06wfrUK4EvIMUtSM5hPXLkfZlFST\nIohKvDt8U3QvSplt0Jixu4ZqnwpjaSoNGdOh3of/MQ0qsMSGUiPSeVkCgYEAxp6U\nRHe4bvk57Vq2xeMZ30FmvDxZAsDxSpalUs985Ik5ByDJjpfitI7OZ89xyVSEteQe\nT45ZzhbyelOnZk6lubw3GuPt18q68WHgA/k2fOjyDglz2DB+K6G6dOg3WkYrIU+U\nd9Ls5uAYi9kTiibdeG2v8YsbQVUmRR1lQM9/MY8CgYAIL2ifr8lLpG3N8or1Oq39\n2TNKOfSl91IljrkThDWIvzxpNXO2sadjTewwYqUG+2XdMYG9z2xk2o6dTaSvy/qm\nSjrMIANu/AEtbMnJ+7kAjyDCV9ZusoEK8Ms0Ia1ybpSbk+WilQj0IYlqkm76VOgR\n/Mxnm99zrhjm/C6LXcDyiQKBgDq1rUX/zXigGstaQSSFWKRxhJinjfgOaESP+xZb\nVqOHHGBLBMkthEmy3Lg6zXuhjAjoAT2q6kjM56fZCmZnYP1h8Tf1n9xlhJTNRZZn\nGAAcK1CS4rdIvkLPb3oXGiWJED6sc0poArbMDvVnmSsBCf4LDjLr14acUM+lPMTH\nkOVpAoGAN4SIwkuXmdLZFkHufhWiLod/MLbfTTW225uqVm7IGCnRaPdfGD4gDmW9\nH9BD1Dk/JWjDm/vzF19Jr3QW4EAX9x1Que0ZfA9AL+WzAIV6RLhWYLuc+f+7HegJ\n88V0yPjTwpc2gy5qxV57UFB1EKNHfVtogypTPb0shiGBLUPg8l8=\n-----END RSA PRIVATE KEY-----\n",
+    "kid": false
+   },
+   "expect": {
+    "data": {
+     "keys": [
+      {
+       "kind": "RSA",
+       "private": true,
+       "from": "PKCS #1",
+       "jwk": {
+        "kty": "RSA",
+        "n": "m5ZGw0NEwfp0gE1Zs2un9L2jliRfF0NJQjhVe_PvjZE0n4pucahh5MXnaNSJYi6GV-U9Xo225chuqOB0HvZiO10YAZBaHQl3fd_AifVGrf7d15pnvaLl2_nqxjaU33vzaBLP2zocyHapx1v3rrh_6TqYSeZJNCx6TN2Brm2W3IXLDGj8QKfs1zUjOEb2hZQgg2WiA_H7DZZ4_vGzQQtcdMU29a8wOwQflJZvSYfJ9mvutezv_KAwFG-L-c3vttZuZ8FyKLjPey7-E7q6BNk1apeGhUqYpiBE6ARdB08_PtX_3cQp76GsgNENLPUVtV6kaIbnUng_dzcjxymGdfLRtw",
+        "e": "AQAB"
+       }
+      }
+     ]
+    }
+   },
+   "source": "openssl rsa -traditional output; PyJWT n"
+  },
+  {
+   "id": "e-chain-to-set",
+   "kind": "edge",
+   "title": "a certificate chain gives a JWK Set of the two public keys",
+   "args": {
+    "input": "-----BEGIN CERTIFICATE-----\nMIICczCCAhmgAwIBAgICEjQwCgYIKoZIzj0EAwIwOjELMAkGA1UEBhMCR0IxEzAR\nBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVByb2JlIFJvb3QgQ0EwHhcNMjUw\nMTAxMDAwMDAwWhcNMjYwMTAxMDAwMDAwWjAaMRgwFgYDVQQDDA93d3cuZXhhbXBs\nZS5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCblkbDQ0TB+nSA\nTVmza6f0vaOWJF8XQ0lCOFV78++NkTSfim5xqGHkxedo1IliLoZX5T1ejbblyG6o\n4HQe9mI7XRgBkFodCXd938CJ9Uat/t3Xmme9ouXb+erGNpTfe/NoEs/bOhzIdqnH\nW/euuH/pOphJ5kk0LHpM3YGubZbchcsMaPxAp+zXNSM4RvaFlCCDZaID8fsNlnj+\n8bNBC1x0xTb1rzA7BB+Ulm9Jh8n2a+617O/8oDAUb4v5ze+21m5nwXIouM97Lv4T\nuroE2TVql4aFSpimIEToBF0HTz8+1f/dxCnvoayA0Q0s9RW1XqRohudSeD93NyPH\nKYZ18tG3AgMBAAGjZDBiMC0GA1UdEQQmMCSCD3d3dy5leGFtcGxlLmNvbYILZXhh\nbXBsZS5jb22HBMAAAgEwDgYDVR0PAQH/BAQDAgWgMBMGA1UdJQQMMAoGCCsGAQUF\nBwMBMAwGA1UdEwEB/wQCMAAwCgYIKoZIzj0EAwIDSAAwRQIhAMc/9GCocp5OHajw\nMxCDyjJcaPzjppioL87GioK7rHJ3AiBl7ZwU8QEKdpOgRp/nyjFdShL+t9Ow6n+t\ntoiLHiH+wg==\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIBqTCCAU6gAwIBAgIUEEANktBQudkbsOSGyEcR1MPMgP0wCgYIKoZIzj0EAwIw\nOjELMAkGA1UEBhMCR0IxEzARBgNVBAoMClByb2JlIFJvb3QxFjAUBgNVBAMMDVBy\nb2JlIFJvb3QgQ0EwHhcNMjQwMTAxMDAwMDAwWhcNMzQwMTAxMDAwMDAwWjA6MQsw\nCQYDVQQGEwJHQjETMBEGA1UECgwKUHJvYmUgUm9vdDEWMBQGA1UEAwwNUHJvYmUg\nUm9vdCBDQTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABDWM9L0Ir8OYge8xpMqj\ne7eh1iXX3IwHoolE53uE5cSA+1OcMkQ0xEZ3K0NQEKx6WxBvP58TzGYEBJ8peVrk\nW4WjMjAwMB0GA1UdDgQWBBTA71DiI1tALx1guk5UqPrXyzODnDAPBgNVHRMBAf8E\nBTADAQH/MAoGCCqGSM49BAMCA0kAMEYCIQDosaKZmhWJucX+B0k2dsqXIXHPkNpb\nK0F7s3pLznb7gwIhAO+pTXyYCoKrM8kwyVX8/NozGebjlGE++nv1ZzI1sHM6\n-----END CERTIFICATE-----\n"
+   },
+   "expect": {
+    "contains": [
+     "\"kid\": \"cHhKEO2mrs1ztomD5HyoecfqWxlQL8CU-hAlPS4yUJc\"",
+     "\"kid\": \"o2wzlJvO9a71KNyolf-UV7rtPfKb1f9XZvOJmUF17vI\"",
+     "\"keys\": ["
+    ]
+   },
+   "source": "public keys of leaf (RSA) and root (EC), RFC 7638"
+  },
+  {
+   "id": "e-jwks-roundtrip",
+   "kind": "edge",
+   "title": "PEM to JWK and back gives the same SPKI",
+   "args": {
+    "input": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAENYz0vQivw5iB7zGkyqN7t6HWJdfc\njAeiiUTne4TlxID7U5wyRDTERncrQ1AQrHpbEG8/nxPMZgQEnyl5WuRbhQ==\n-----END PUBLIC KEY-----\n"
+   },
+   "source": "openssl ec -pubout",
+   "then": {
+    "into": "input",
+    "args": {},
+    "expect": {
+     "contains": [
+      "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAENYz0vQivw5iB7zGkyqN7t6HWJdfc",
+      "jAeiiUTne4TlxID7U5wyRDTERncrQ1AQrHpbEG8/nxPMZgQEnyl5WuRbhQ=="
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-csr",
+   "kind": "edge",
+   "title": "a CSR's public key",
+   "args": {
+    "input": "-----BEGIN CERTIFICATE REQUEST-----\nMIIBIDCBxwIBADApMRgwFgYDVQQDDA9jc3IuZXhhbXBsZS5vcmcxDTALBgNVBAoM\nBEFjbWUwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQ1jPS9CK/DmIHvMaTKo3u3\nodYl19yMB6KJROd7hOXEgPtTnDJENMRGdytDUBCselsQbz+fE8xmBASfKXla5FuF\noDwwOgYJKoZIhvcNAQkOMS0wKzApBgNVHREEIjAggg9jc3IuZXhhbXBsZS5vcmeB\nDWFAZXhhbXBsZS5vcmcwCgYIKoZIzj0EAwIDSAAwRQIgGNBZWHtbg154mc+uFLpf\nPz4qanlDW46gF7OI8HQ9Md8CIQCm1zyvsa/F6Lq+qz+OmagV0NQNpWrx1NtTuQWX\nGeSUnw==\n-----END CERTIFICATE REQUEST-----\n"
+   },
+   "expect": {
+    "data": {
+     "jwk": {
+      "kid": "o2wzlJvO9a71KNyolf-UV7rtPfKb1f9XZvOJmUF17vI"
+     }
+    }
+   },
+   "source": "ec.csr was made with root.key (openssl req)"
+  },
+  {
+   "id": "b-oct",
+   "kind": "breaking",
+   "title": "a symmetric JWK",
+   "args": {
+    "input": "{\"kty\":\"oct\",\"k\":\"AAAA\"}"
+   },
+   "expect": {
+    "error": "symmetric"
+   }
+  },
+  {
+   "id": "b-bad-ec-point",
+   "kind": "breaking",
+   "title": "an EC JWK whose point is not on the curve",
+   "args": {
+    "input": "{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"AAAA\",\"y\":\"AAAA\"}"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-json",
+   "kind": "breaking",
+   "title": "broken JSON",
+   "args": {
+    "input": "{\"kty\":"
+   },
+   "expect": {
+    "error": "does not parse"
+   }
+  },
+  {
+   "id": "b-encrypted",
+   "kind": "breaking",
+   "title": "an encrypted private key",
+   "args": {
+    "input": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIH0MF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBBT5FU2wVSHCO4/7m5W\nh4CWAgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQ3bbxp6WwrTBtLMuu\nwW6eHASBkKITUquuZhReQ2z6FRYYiynL10ZTR8nW4hnUr+6w2OtYhB6F8fvbzZOk\nEht5222nuGqP4jawHo8e1r+QBPwL8G0hmCVSXapTBuppVbgTgbuumUY3MadcA4l1\nYAzz0sNlV7IOzRTpEhNEzzzBSCSBEzQ0Lnr285w4R1NMdV3JZ3khgcLTJCnLLmxX\nM2M8zCmNHw==\n-----END ENCRYPTED PRIVATE KEY-----\n"
+   },
+   "expect": {
+    "error": "encrypted"
+   }
+  },
+  {
+   "id": "b-empty-set",
+   "kind": "breaking",
+   "title": "an empty JWK Set",
+   "args": {
+    "input": "{\"keys\":[]}"
+   },
+   "outcome": "refused",
+   "source": "nothing to convert; an empty answer is not useful"
+  },
+  {
+   "id": "b-jwks-null",
+   "kind": "breaking",
+   "title": "a JWK Set whose entry is null",
+   "args": {
+    "input": "{\"keys\":[null]}"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-proto-members",
+   "kind": "breaking",
+   "title": "__proto__ and constructor members stay data (runs last)",
+   "args": {
+    "input": "{\"__proto__\":{\"polluted\":1},\"constructor\":{\"prototype\":{\"polluted\":1}},\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"}"
+   },
+   "expect": {
+    "contains": [
+     "MCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="
+    ]
+   },
+   "source": "RFC 8037 A.1 key as SPKI (302a300506032b6570032100 + x); Object.prototype.polluted checked out of band"
+  }
+ ]
+}

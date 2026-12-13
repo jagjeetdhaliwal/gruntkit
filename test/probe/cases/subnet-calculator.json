@@ -1,0 +1,155 @@
+{
+ "tool": "subnet-calculator",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from python ipaddress (ip_interface(...).network, broadcast_address, netmask, hostmask, num_addresses); /31 and /32 per RFC 3021.",
+ "cases": [
+  {
+   "id": "n-24",
+   "kind": "normal",
+   "title": "192.168.1.10/24",
+   "args": {
+    "input": "192.168.1.10/24"
+   },
+   "expect": {
+    "data": {
+     "cidr": "192.168.1.0/24",
+     "network": "192.168.1.0",
+     "broadcast": "192.168.1.255",
+     "netmask": "255.255.255.0",
+     "wildcard": "0.0.0.255",
+     "firstHost": "192.168.1.1",
+     "lastHost": "192.168.1.254",
+     "usableHosts": 254,
+     "totalAddresses": 256
+    }
+   },
+   "source": "python ipaddress"
+  },
+  {
+   "id": "n-20-netmask",
+   "kind": "normal",
+   "title": "a netmask instead of a prefix",
+   "args": {
+    "input": "172.16.5.4 255.255.240.0"
+   },
+   "expect": {
+    "data": {
+     "cidr": "172.16.0.0/20",
+     "network": "172.16.0.0",
+     "broadcast": "172.16.15.255",
+     "wildcard": "0.0.15.255",
+     "prefix": 20,
+     "lastHost": "172.16.15.254",
+     "usableHosts": 4094
+    }
+   },
+   "source": "python ipaddress"
+  },
+  {
+   "id": "n-10-8",
+   "kind": "normal",
+   "title": "10.20.30.40/8",
+   "args": {
+    "input": "10.20.30.40/8"
+   },
+   "expect": {
+    "data": {
+     "network": "10.0.0.0",
+     "broadcast": "10.255.255.255",
+     "usableHosts": 16777214
+    }
+   },
+   "source": "python ipaddress"
+  },
+  {
+   "id": "e-31",
+   "kind": "edge",
+   "title": "/31 point-to-point uses both addresses",
+   "args": {
+    "input": "10.1.2.3 255.255.255.254"
+   },
+   "expect": {
+    "data": {
+     "cidr": "10.1.2.2/31",
+     "firstHost": "10.1.2.2",
+     "lastHost": "10.1.2.3",
+     "usableHosts": 2,
+     "totalAddresses": 2
+    }
+   },
+   "source": "RFC 3021"
+  },
+  {
+   "id": "e-32",
+   "kind": "edge",
+   "title": "/32 is one host",
+   "args": {
+    "input": "8.8.8.8/32"
+   },
+   "expect": {
+    "data": {
+     "usableHosts": 1,
+     "totalAddresses": 1,
+     "firstHost": "8.8.8.8",
+     "lastHost": "8.8.8.8"
+    }
+   },
+   "source": "RFC 3021 / tool description"
+  },
+  {
+   "id": "e-0",
+   "kind": "edge",
+   "title": "/0 is everything",
+   "args": {
+    "input": "0.0.0.0/0"
+   },
+   "expect": {
+    "data": {
+     "broadcast": "255.255.255.255",
+     "usableHosts": 4294967294,
+     "totalAddresses": 4294967296
+    }
+   },
+   "source": "2^32"
+  },
+  {
+   "id": "b-noncontiguous",
+   "kind": "breaking",
+   "title": "a netmask with a hole",
+   "args": {
+    "input": "10.0.0.1 255.0.255.0"
+   },
+   "expect": {
+    "error": "not a netmask"
+   }
+  },
+  {
+   "id": "b-prefix-33",
+   "kind": "breaking",
+   "title": "prefix 33",
+   "args": {
+    "input": "10.0.0.1/33"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-octet",
+   "kind": "breaking",
+   "title": "octet 256",
+   "args": {
+    "input": "10.0.0.256/24"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-prefix",
+   "kind": "breaking",
+   "title": "no prefix or netmask",
+   "args": {
+    "input": "10.0.0.1"
+   },
+   "outcome": "either"
+  }
+ ]
+}

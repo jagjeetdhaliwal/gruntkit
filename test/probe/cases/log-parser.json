@@ -1,0 +1,182 @@
+{
+ "tool": "log-parser",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Lines in Apache Common/Combined Log Format (the httpd docs example line included); counts, bytes and the time range computed with python re + collections.Counter + datetime.strptime('%d/%b/%Y:%H:%M:%S %z').",
+ "cases": [
+  {
+   "id": "n-summary",
+   "kind": "normal",
+   "title": "six parsed lines and one bad one",
+   "args": {
+    "input": "127.0.0.1 - frank [10/Oct/2000:13:55:36 -0700] \"GET /apache_pb.gif HTTP/1.0\" 200 2326 \"http://www.example.com/start.html\" \"Mozilla/4.08 [en] (Win98; I ;Nav)\"\n192.168.1.5 - - [10/Oct/2000:13:56:00 -0700] \"GET /index.html?a=1 HTTP/1.1\" 200 1000 \"-\" \"curl/8.0\"\n192.168.1.5 - - [10/Oct/2000:13:57:00 -0700] \"GET /index.html?a=2 HTTP/1.1\" 304 - \"-\" \"curl/8.0\"\n2001:db8::1 - - [10/Oct/2000:21:00:00 +0000] \"GET /missing HTTP/1.1\" 404 512 \"-\" \"Mozilla/5.0 \\\"quoted\\\" agent\"\n10.0.0.9 - - [10/Oct/2000:21:01:00 +0000] \"POST /api/save HTTP/1.1\" 500 0 \"https://www.example.com/form\" \"Mozilla/5.0\"\nthis line is garbage\n10.0.0.9 - - [11/Oct/2000:00:00:00 +0000] \"GET /missing HTTP/1.1\" 404 512\n"
+   },
+   "expect": {
+    "contains": [
+     "6 requests from 4 addresses, 4.2 KB sent, 2000-10-10T20:55:36.000Z to 2000-10-11T00:00:00.000Z\n1 line not understood: 6",
+     "Status classes: 2xx 2, 3xx 1, 4xx 2, 5xx 1",
+     "Not found (404):\n       2  /missing",
+     "Server errors (5xx):\n       1  /api/save"
+    ],
+    "data": {
+     "requests": 6,
+     "addresses": 4,
+     "bytes": 4350,
+     "unparsed": 1,
+     "statuses": {
+      "200": 2,
+      "404": 2,
+      "304": 1,
+      "500": 1
+     },
+     "topPaths": [
+      {
+       "path": "/index.html",
+       "count": 2
+      },
+      {
+       "path": "/missing",
+       "count": 2
+      },
+      {
+       "path": "/apache_pb.gif",
+       "count": 1
+      },
+      {
+       "path": "/api/save",
+       "count": 1
+      }
+     ]
+    }
+   },
+   "source": "python re/Counter/strptime"
+  },
+  {
+   "id": "n-httpd-example",
+   "kind": "normal",
+   "title": "the Apache httpd docs Combined example as JSON",
+   "args": {
+    "input": "127.0.0.1 - frank [10/Oct/2000:13:55:36 -0700] \"GET /apache_pb.gif HTTP/1.0\" 200 2326 \"http://www.example.com/start.html\" \"Mozilla/4.08 [en] (Win98; I ;Nav)\"",
+    "output": "json"
+   },
+   "expect": {
+    "text": "[\n  {\n    \"ip\": \"127.0.0.1\",\n    \"user\": \"frank\",\n    \"time\": \"2000-10-10T20:55:36.000Z\",\n    \"method\": \"GET\",\n    \"path\": \"/apache_pb.gif\",\n    \"protocol\": \"HTTP/1.0\",\n    \"status\": 200,\n    \"bytes\": 2326,\n    \"referer\": \"http://www.example.com/start.html\",\n    \"agent\": \"Mozilla/4.08 [en] (Win98; I ;Nav)\"\n  }\n]"
+   },
+   "source": "Apache httpd docs, Log Files: Combined Log Format; -0700 to UTC by python"
+  },
+  {
+   "id": "n-queries",
+   "kind": "normal",
+   "title": "queries on: /index.html?a=1 and ?a=2 are different paths",
+   "args": {
+    "input": "127.0.0.1 - frank [10/Oct/2000:13:55:36 -0700] \"GET /apache_pb.gif HTTP/1.0\" 200 2326 \"http://www.example.com/start.html\" \"Mozilla/4.08 [en] (Win98; I ;Nav)\"\n192.168.1.5 - - [10/Oct/2000:13:56:00 -0700] \"GET /index.html?a=1 HTTP/1.1\" 200 1000 \"-\" \"curl/8.0\"\n192.168.1.5 - - [10/Oct/2000:13:57:00 -0700] \"GET /index.html?a=2 HTTP/1.1\" 304 - \"-\" \"curl/8.0\"\n2001:db8::1 - - [10/Oct/2000:21:00:00 +0000] \"GET /missing HTTP/1.1\" 404 512 \"-\" \"Mozilla/5.0 \\\"quoted\\\" agent\"\n10.0.0.9 - - [10/Oct/2000:21:01:00 +0000] \"POST /api/save HTTP/1.1\" 500 0 \"https://www.example.com/form\" \"Mozilla/5.0\"\nthis line is garbage\n10.0.0.9 - - [11/Oct/2000:00:00:00 +0000] \"GET /missing HTTP/1.1\" 404 512\n",
+    "queries": true,
+    "top": 5
+   },
+   "expect": {
+    "contains": [
+     "Top paths:\n       2  /missing\n       1  /apache_pb.gif\n       1  /api/save\n       1  /index.html?a=1\n       1  /index.html?a=2"
+    ]
+   },
+   "source": "python Counter on full targets, ties by name"
+  },
+  {
+   "id": "e-csv-quotes",
+   "kind": "edge",
+   "title": "CSV quotes fields with commas and quotes",
+   "args": {
+    "input": "1.2.3.4 - - [01/Jan/2024:00:00:00 +0000] \"GET /a,b HTTP/1.1\" 200 5 \"-\" \"x, y\"",
+    "output": "csv"
+   },
+   "expect": {
+    "text": "ip,user,time,method,path,protocol,status,bytes,referer,agent\n1.2.3.4,,2024-01-01T00:00:00.000Z,GET,\"/a,b\",HTTP/1.1,200,5,,\"x, y\""
+   },
+   "source": "RFC 4180"
+  },
+  {
+   "id": "e-crlf-blank",
+   "kind": "edge",
+   "title": "CRLF line ends and blank lines",
+   "args": {
+    "input": "\r\n1.2.3.4 - - [29/Feb/2024:23:59:59 +0100] \"GET / HTTP/1.1\" 200 -\r\n\r\n"
+   },
+   "expect": {
+    "data": {
+     "requests": 1,
+     "bytes": 0,
+     "unparsed": 0
+    },
+    "contains": [
+     "2024-02-29T22:59:59.000Z to 2024-02-29T22:59:59.000Z"
+    ]
+   },
+   "source": "leap day; +0100 to UTC"
+  },
+  {
+   "id": "e-bad-month",
+   "kind": "edge",
+   "title": "an unknown month keeps the raw time",
+   "args": {
+    "input": "1.2.3.4 - - [10/Foo/2000:13:55:36 -0700] \"GET / HTTP/1.1\" 200 1",
+    "output": "json"
+   },
+   "expect": {
+    "contains": [
+     "\"time\": \"10/Foo/2000:13:55:36 -0700\""
+    ]
+   }
+  },
+  {
+   "id": "b-top-0",
+   "kind": "breaking",
+   "title": "top 0",
+   "args": {
+    "input": "127.0.0.1 - frank [10/Oct/2000:13:55:36 -0700] \"GET /apache_pb.gif HTTP/1.0\" 200 2326 \"http://www.example.com/start.html\" \"Mozilla/4.08 [en] (Win98; I ;Nav)\"\n192.168.1.5 - - [10/Oct/2000:13:56:00 -0700] \"GET /index.html?a=1 HTTP/1.1\" 200 1000 \"-\" \"curl/8.0\"\n192.168.1.5 - - [10/Oct/2000:13:57:00 -0700] \"GET /index.html?a=2 HTTP/1.1\" 304 - \"-\" \"curl/8.0\"\n2001:db8::1 - - [10/Oct/2000:21:00:00 +0000] \"GET /missing HTTP/1.1\" 404 512 \"-\" \"Mozilla/5.0 \\\"quoted\\\" agent\"\n10.0.0.9 - - [10/Oct/2000:21:01:00 +0000] \"POST /api/save HTTP/1.1\" 500 0 \"https://www.example.com/form\" \"Mozilla/5.0\"\nthis line is garbage\n10.0.0.9 - - [11/Oct/2000:00:00:00 +0000] \"GET /missing HTTP/1.1\" 404 512\n",
+    "top": 0
+   },
+   "expect": {
+    "error": "top must be"
+   }
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "no line in the format",
+   "args": {
+    "input": "hello\nworld"
+   },
+   "expect": {
+    "error": "No line is in Common or Combined Log Format"
+   }
+  },
+  {
+   "id": "b-long-line",
+   "kind": "breaking",
+   "title": "a 200,000-character line of spaces and letters",
+   "args": {
+    "input": {
+     "repeat": "a ",
+     "times": 100000
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-many-lines",
+   "kind": "breaking",
+   "title": "50,000 lines",
+   "args": {
+    "input": {
+     "repeat": "10.0.0.1 - - [10/Oct/2000:13:55:36 -0700] \"GET / HTTP/1.1\" 200 1\n",
+     "times": 50000
+    }
+   },
+   "expect": {
+    "data": {
+     "requests": 50000,
+     "bytes": 50000
+    }
+   }
+  }
+ ]
+}

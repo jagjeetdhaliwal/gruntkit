@@ -1,0 +1,221 @@
+{
+ "tool": "csr-generator",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Generated CSRs checked with openssl 4.1.1 req -verify -text (EC P-256 from a given SEC 1 key, Ed25519, RSA 2048): signatures verify, subject in the given order, SANs including IPv6, email, URI and wildcard, public key equal to the given key (openssl req -pubkey). Keys come from crypto.subtle.generateKey (CSPRNG). Round trips go through x509-decoder and pem-jwk-converter.",
+ "cases": [
+  {
+   "id": "n-given-key",
+   "kind": "normal",
+   "title": "CSR from an existing SEC 1 EC key; the public key must be that key's",
+   "args": {
+    "commonName": "www.example.com",
+    "organization": "Acme",
+    "country": "GB",
+    "privateKey": "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIFlyzmlSZZ/wGOXZznaw4DIASXUeNRWY06gDkFZioI7poAoGCCqGSM49\nAwEHoUQDQgAENYz0vQivw5iB7zGkyqN7t6HWJdfcjAeiiUTne4TlxID7U5wyRDTE\nRncrQ1AQrHpbEG8/nxPMZgQEnyl5WuRbhQ==\n-----END EC PRIVATE KEY-----\n"
+   },
+   "source": "RFC 7638 thumbprint of the key's public half computed with python hashlib; openssl req -pubkey matches",
+   "then": {
+    "tool": "pem-jwk-converter",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "contains": [
+      "\"kid\": \"o2wzlJvO9a71KNyolf-UV7rtPfKb1f9XZvOJmUF17vI\"",
+      "\"x\": \"NYz0vQivw5iB7zGkyqN7t6HWJdfcjAeiiUTne4TlxIA\""
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-sans",
+   "kind": "normal",
+   "title": "alternative names of every kind; CN added first",
+   "args": {
+    "commonName": "www.example.com",
+    "altNames": "example.com, 192.0.2.7 2001:db8::1, admin@example.com, https://example.com/x, *.example.com",
+    "country": "GB",
+    "state": "England",
+    "organization": "Ünïcode Ltd"
+   },
+   "expect": {
+    "data": {
+     "keyType": "EC P-256",
+     "subject": "CN=www.example.com, O=Ünïcode Ltd, ST=England, C=GB",
+     "altNames": [
+      "DNS:www.example.com",
+      "DNS:example.com",
+      "IP:192.0.2.7",
+      "IP:2001:db8::1",
+      "email:admin@example.com",
+      "URI:https://example.com/x",
+      "DNS:*.example.com"
+     ]
+    }
+   },
+   "source": "openssl req -verify -text: DNS:www.example.com, DNS:example.com, IP Address:192.0.2.7, IP Address:2001:DB8:0:0:0:0:0:1, email, URI, DNS:*.example.com",
+   "then": {
+    "tool": "x509-decoder",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "contains": [
+      "Signature valid: yes",
+      "IP:2001:db8::1"
+     ],
+     "data": {
+      "signatureValid": true
+     }
+    }
+   }
+  },
+  {
+   "id": "n-ed25519",
+   "kind": "normal",
+   "title": "Ed25519 key",
+   "args": {
+    "commonName": "ed.example",
+    "keyType": "ed25519"
+   },
+   "expect": {
+    "data": {
+     "keyType": "Ed25519",
+     "altNames": [
+      "DNS:ed.example"
+     ]
+    },
+    "contains": [
+     "-----BEGIN CERTIFICATE REQUEST-----",
+     "-----BEGIN PRIVATE KEY-----"
+    ]
+   },
+   "source": "openssl req -verify: ED25519 self-signature verify OK",
+   "then": {
+    "tool": "x509-decoder",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "data": {
+      "signatureValid": true,
+      "publicKey": {
+       "algorithm": "Ed25519"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "e-rsa-non-host-cn",
+   "kind": "edge",
+   "title": "RSA 2048, a CN that is not a host name (no SAN added) and an email",
+   "args": {
+    "commonName": "Not a host name",
+    "keyType": "rsa-2048",
+    "email": "x@y.z"
+   },
+   "expect": {
+    "data": {
+     "keyType": "RSA",
+     "altNames": [],
+     "subject": "emailAddress=x@y.z, CN=Not a host name"
+    }
+   },
+   "source": "openssl req -text: Subject: CN=Not a host name, emailAddress=x@y.z; RSA key ok"
+  },
+  {
+   "id": "e-ipv4-cn",
+   "kind": "edge",
+   "title": "an IP address as the CN becomes an IP SAN",
+   "args": {
+    "commonName": "10.0.0.1"
+   },
+   "expect": {
+    "data": {
+     "altNames": [
+      "IP:10.0.0.1"
+     ]
+    }
+   },
+   "source": "tool description: CN added when it looks like an IP address"
+  },
+  {
+   "id": "e-max-cn",
+   "kind": "edge",
+   "title": "a 64-character CN (the upper bound)",
+   "args": {
+    "commonName": {
+     "repeat": "a",
+     "times": 64
+    }
+   },
+   "expect": {
+    "data": {
+     "altNames": [],
+     "subject": "CN=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   },
+   "source": "RFC 5280 ub-common-name 64; a 64-character label is not a DNS name (RFC 1035: 63), so no SAN"
+  },
+  {
+   "id": "b-long-cn",
+   "kind": "breaking",
+   "title": "a 65-character CN",
+   "args": {
+    "commonName": {
+     "repeat": "a",
+     "times": 65
+    }
+   },
+   "expect": {
+    "error": "at most 64"
+   },
+   "source": "RFC 5280 ub-common-name 64"
+  },
+  {
+   "id": "b-lower-country",
+   "kind": "breaking",
+   "title": "country in lower case",
+   "args": {
+    "commonName": "x.test",
+    "country": "gb"
+   },
+   "expect": {
+    "error": "two-letter"
+   }
+  },
+  {
+   "id": "b-bad-san",
+   "kind": "breaking",
+   "title": "an alternative name that is none of the kinds",
+   "args": {
+    "commonName": "x.test",
+    "altNames": "not_a_host!"
+   },
+   "expect": {
+    "error": "not a DNS name"
+   }
+  },
+  {
+   "id": "b-public-key",
+   "kind": "breaking",
+   "title": "a public key given as privateKey",
+   "args": {
+    "commonName": "x.test",
+    "privateKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAENYz0vQivw5iB7zGkyqN7t6HWJdfc\njAeiiUTne4TlxID7U5wyRDTERncrQ1AQrHpbEG8/nxPMZgQEnyl5WuRbhQ==\n-----END PUBLIC KEY-----\n"
+   },
+   "expect": {
+    "error": "public key"
+   }
+  },
+  {
+   "id": "b-encrypted-key",
+   "kind": "breaking",
+   "title": "an encrypted PKCS #8 key",
+   "args": {
+    "commonName": "x.test",
+    "privateKey": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIH0MF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBBT5FU2wVSHCO4/7m5W\nh4CWAgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQ3bbxp6WwrTBtLMuu\nwW6eHASBkKITUquuZhReQ2z6FRYYiynL10ZTR8nW4hnUr+6w2OtYhB6F8fvbzZOk\nEht5222nuGqP4jawHo8e1r+QBPwL8G0hmCVSXapTBuppVbgTgbuumUY3MadcA4l1\nYAzz0sNlV7IOzRTpEhNEzzzBSCSBEzQ0Lnr285w4R1NMdV3JZ3khgcLTJCnLLmxX\nM2M8zCmNHw==\n-----END ENCRYPTED PRIVATE KEY-----\n"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

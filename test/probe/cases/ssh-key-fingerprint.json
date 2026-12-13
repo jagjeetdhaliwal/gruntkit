@@ -1,0 +1,158 @@
+{
+ "tool": "ssh-key-fingerprint",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Keys made with ssh-keygen (OpenSSH on macOS); every expectation is ssh-keygen -lf / -E md5 -lf output. GitHub's published ed25519 host key fingerprint is used for known_hosts. Open: b-truncated: a key blob cut short after its type name is fingerprinted as if it were a key (only the first wire string is read); ssh-keygen -lf says 'is not a public key file'. Minor (not a case): for an authorized_keys line with options and no comment the tool prints the options where ssh-keygen prints 'no comment'.",
+ "cases": [
+  {
+   "id": "n-ed25519",
+   "kind": "normal",
+   "title": "an ed25519 .pub file",
+   "args": {
+    "input": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6XHZXCFTDUj1kIh8nOP4ol/AMjW7rF5mEFi7Jx6xmD alice@laptop\n"
+   },
+   "expect": {
+    "text": "256 SHA256:3sHrOmmwBk9y5vkxAkILbpWm290Me5EKkJ2X9jXyIdM alice@laptop (ED25519)"
+   },
+   "source": "ssh-keygen -lf"
+  },
+  {
+   "id": "n-rsa-md5",
+   "kind": "normal",
+   "title": "RSA 3072 in MD5 form",
+   "args": {
+    "input": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCr9M3nxOulV3by64oMIrKIrDxavsbG4afR4kcKUxQ+ReUwrkglqOhQLFr43t1V1f3lrGQfdWO3xCnfx40I3X0gwXZxzEKemUjtXaQpdoMGdVW1TR6V+D7iXSk9xIf8mtw7eY/DhcMSyxB0R1C68xf79S0/EJG7QESYUDOyRCB5zsBg6U9DaJHsJdba4VHhZJrbKWyHuGq1VnBuGMa4Tny4N9RRWR5ecwxOLQD875NRFE0U2HB3WCKGQpb0rs0ahnOyibPh0xke/kXV8Vrs6m0cLcxg0xz7584C/q9D76ywUqX9nIH8JiZMibkWKLcteYuHDhKG+E9n7ZI4mfvF7xC58qal9LZpiB4W82gD20GRs2iq9Fg+oq9nRUUV0/NbIYBt+wbrxnDTEPJUbYFFKuDHwVnOwtAk/QjvyonxKW+7lpVdwzArfGvnb8u3hbuHn2FiigVhSVBZrrBBiNrhaYyHFcBOrOU88ObH/hAK9Q2lHIlRyRG5yB9J3TUC4OsQCU8= bob rsa key\n",
+    "hash": "md5"
+   },
+   "expect": {
+    "text": "3072 MD5:2f:41:6d:38:42:63:8e:9d:f3:2b:10:13:43:3c:c8:7e bob rsa key (RSA)"
+   },
+   "source": "ssh-keygen -E md5 -lf"
+  },
+  {
+   "id": "n-three-both",
+   "kind": "normal",
+   "title": "three keys, both hashes",
+   "args": {
+    "input": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6XHZXCFTDUj1kIh8nOP4ol/AMjW7rF5mEFi7Jx6xmD alice@laptop\nssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCr9M3nxOulV3by64oMIrKIrDxavsbG4afR4kcKUxQ+ReUwrkglqOhQLFr43t1V1f3lrGQfdWO3xCnfx40I3X0gwXZxzEKemUjtXaQpdoMGdVW1TR6V+D7iXSk9xIf8mtw7eY/DhcMSyxB0R1C68xf79S0/EJG7QESYUDOyRCB5zsBg6U9DaJHsJdba4VHhZJrbKWyHuGq1VnBuGMa4Tny4N9RRWR5ecwxOLQD875NRFE0U2HB3WCKGQpb0rs0ahnOyibPh0xke/kXV8Vrs6m0cLcxg0xz7584C/q9D76ywUqX9nIH8JiZMibkWKLcteYuHDhKG+E9n7ZI4mfvF7xC58qal9LZpiB4W82gD20GRs2iq9Fg+oq9nRUUV0/NbIYBt+wbrxnDTEPJUbYFFKuDHwVnOwtAk/QjvyonxKW+7lpVdwzArfGvnb8u3hbuHn2FiigVhSVBZrrBBiNrhaYyHFcBOrOU88ObH/hAK9Q2lHIlRyRG5yB9J3TUC4OsQCU8= bob rsa key\necdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBLebtdsVnHeMnSBUIkg/UcgIwsPeI0mxYeeWqmgEGzuDuaA4EawtXaxZL2DMk+VrXAddB99q+Dw6KBAn3p8zpnKkwdzdccUB0CqZg1zF1rLfzUwla92+9+4qFSTU154SnA== \n",
+    "hash": "both"
+   },
+   "expect": {
+    "text": "256 SHA256:3sHrOmmwBk9y5vkxAkILbpWm290Me5EKkJ2X9jXyIdM alice@laptop (ED25519)\n256 MD5:af:0a:6a:d6:79:29:15:0c:ef:ee:44:5b:de:25:93:bb alice@laptop (ED25519)\n3072 SHA256:0P6GTxAX2+KeZmHaPtRfH5DFWoO2T2s79SWMeOON5g4 bob rsa key (RSA)\n3072 MD5:2f:41:6d:38:42:63:8e:9d:f3:2b:10:13:43:3c:c8:7e bob rsa key (RSA)\n384 SHA256:Dm89+v3+Fk8DzmA/kRrGDbhqFJoxciPgXaadhHjpYMQ no comment (ECDSA)\n384 MD5:e3:1c:18:10:67:60:f2:76:ed:4f:26:49:b3:93:00:cb no comment (ECDSA)"
+   },
+   "source": "ssh-keygen -lf and -E md5 -lf"
+  },
+  {
+   "id": "n-known-hosts",
+   "kind": "normal",
+   "title": "a known_hosts line (GitHub's host key)",
+   "args": {
+    "input": "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+   },
+   "expect": {
+    "text": "256 SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU github.com (ED25519)"
+   },
+   "source": "GitHub docs 'GitHub's SSH key fingerprints'; ssh-keygen -lf known_hosts"
+  },
+  {
+   "id": "e-crlf-comments",
+   "kind": "edge",
+   "title": "CRLF line ends, comment and blank lines",
+   "args": {
+    "input": "# my keys\r\n\r\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6XHZXCFTDUj1kIh8nOP4ol/AMjW7rF5mEFi7Jx6xmD alice@laptop\r\n"
+   },
+   "expect": {
+    "data": {
+     "keys": [
+      {
+       "type": "ssh-ed25519",
+       "bits": 256,
+       "comment": "alice@laptop"
+      }
+     ]
+    }
+   },
+   "source": "ssh-keygen -lf"
+  },
+  {
+   "id": "e-options",
+   "kind": "edge",
+   "title": "authorized_keys line with quoted options containing spaces",
+   "args": {
+    "input": "command=\"echo hi there\",no-pty ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl deploy key"
+   },
+   "expect": {
+    "contains": [
+     "SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU deploy key (ED25519)"
+    ]
+   },
+   "source": "sshd(8) AUTHORIZED_KEYS FILE FORMAT; GitHub fingerprint"
+  },
+  {
+   "id": "e-unicode-comment",
+   "kind": "edge",
+   "title": "a comment in Hebrew and with emoji",
+   "args": {
+    "input": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl שלום 🔑"
+   },
+   "expect": {
+    "contains": [
+     "SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU שלום 🔑 (ED25519)"
+    ]
+   },
+   "source": "the comment is free text"
+  },
+  {
+   "id": "b-type-mismatch",
+   "kind": "breaking",
+   "title": "line says ssh-rsa but the blob is ed25519",
+   "args": {
+    "input": "ssh-rsa AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+   },
+   "expect": {
+    "error": "holds a ssh-ed25519 key"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "key data cut short",
+   "args": {
+    "input": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMq"
+   },
+   "outcome": "refused",
+   "source": "ssh-keygen -lf: not a public key file"
+  },
+  {
+   "id": "b-pem",
+   "kind": "breaking",
+   "title": "a PEM public key",
+   "args": {
+    "input": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAENYz0vQivw5iB7zGkyqN7t6HWJdfc\njAeiiUTne4TlxID7U5wyRDTERncrQ1AQrHpbEG8/nxPMZgQEnyl5WuRbhQ==\n-----END PUBLIC KEY-----\n"
+   },
+   "expect": {
+    "error": "PEM block"
+   }
+  },
+  {
+   "id": "b-no-key",
+   "kind": "breaking",
+   "title": "only comments",
+   "args": {
+    "input": "# nothing here\n\n"
+   },
+   "expect": {
+    "error": "No OpenSSH public key"
+   }
+  },
+  {
+   "id": "b-rsa-short-blob",
+   "kind": "breaking",
+   "title": "ssh-rsa blob holding only its type name",
+   "args": {
+    "input": "ssh-rsa AAAAB3NzaC1yc2E="
+   },
+   "outcome": "refused"
+  }
+ ]
+}

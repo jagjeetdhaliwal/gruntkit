@@ -1,0 +1,183 @@
+{
+ "tool": "regex-match-extractor",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from python re.findall with the same patterns (syntax common to both). Catastrophic backtracking is stopped by checkRegexTime (3 s).",
+ "cases": [
+  {
+   "id": "n-emails",
+   "kind": "normal",
+   "title": "extract e-mail addresses",
+   "args": {
+    "input": "Write to ada@example.com or bob@test.org; not @nobody.",
+    "pattern": "[\\w.]+@[\\w.]+\\.\\w+"
+   },
+   "expect": {
+    "text": "ada@example.com\nbob@test.org",
+    "data": {
+     "count": 2
+    }
+   },
+   "source": "python re.findall"
+  },
+  {
+   "id": "n-group-number",
+   "kind": "normal",
+   "title": "capture group 1 of each match",
+   "args": {
+    "input": "id=7; id=42; id=7",
+    "pattern": "id=(\\d+)",
+    "group": "1"
+   },
+   "expect": {
+    "text": "7\n42\n7"
+   },
+   "source": "python re.findall(r'id=(\\d+)')"
+  },
+  {
+   "id": "n-named-unique",
+   "kind": "normal",
+   "title": "a named group, unique values",
+   "args": {
+    "input": "id=7; id=42; id=7",
+    "pattern": "id=(?<n>\\d+)",
+    "group": "n",
+    "unique": true
+   },
+   "expect": {
+    "text": "7\n42",
+    "data": {
+     "count": 2,
+     "matches": [
+      "7",
+      "42"
+     ]
+    }
+   },
+   "source": "python, then dict.fromkeys"
+  },
+  {
+   "id": "e-unmatched-group",
+   "kind": "edge",
+   "title": "matches where the group did not take part are left out",
+   "args": {
+    "input": "a1 b c3",
+    "pattern": "[a-z](\\d)?",
+    "group": "1"
+   },
+   "expect": {
+    "text": "1\n3"
+   },
+   "source": "ECMAScript: unmatched groups are undefined"
+  },
+  {
+   "id": "e-flags-i",
+   "kind": "edge",
+   "title": "case-insensitive, g added for you",
+   "args": {
+    "input": "Foo foo FOO",
+    "pattern": "foo",
+    "flags": "i"
+   },
+   "expect": {
+    "data": {
+     "count": 3
+    }
+   }
+  },
+  {
+   "id": "e-no-match",
+   "kind": "edge",
+   "title": "no match gives empty text",
+   "args": {
+    "input": "abc",
+    "pattern": "\\d"
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "count": 0
+    }
+   }
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew words",
+   "args": {
+    "input": "שלום עולם hello",
+    "pattern": "[\\u0590-\\u05FF]+"
+   },
+   "expect": {
+    "text": "שלום\nעולם"
+   },
+   "source": "Unicode Hebrew block U+0590-U+05FF"
+  },
+  {
+   "id": "b-missing-group",
+   "kind": "breaking",
+   "title": "group 2 of a one-group pattern",
+   "args": {
+    "input": "a1",
+    "pattern": "a(\\d)",
+    "group": "2"
+   },
+   "expect": {
+    "error": "group 2 does not exist"
+   }
+  },
+  {
+   "id": "b-missing-name",
+   "kind": "breaking",
+   "title": "a group name that does not exist",
+   "args": {
+    "input": "a1",
+    "pattern": "a(?<x>\\d)",
+    "group": "y"
+   },
+   "expect": {
+    "error": "no capture group named"
+   }
+  },
+  {
+   "id": "b-catastrophic",
+   "kind": "breaking",
+   "title": "(\\w+\\s?)*$ on 30 a's and a !",
+   "args": {
+    "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!",
+    "pattern": "(\\w+\\s?)*$"
+   },
+   "expect": {
+    "error": "backtracks catastrophically"
+   },
+   "source": "OWASP ReDoS"
+  },
+  {
+   "id": "b-huge-pattern",
+   "kind": "breaking",
+   "title": "a 100,000-character pattern",
+   "args": {
+    "input": "abc",
+    "pattern": {
+     "repeat": "9",
+     "times": 100000
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-proto-group",
+   "kind": "breaking",
+   "title": "group names __proto__ and constructor (runs last)",
+   "args": {
+    "input": "a1",
+    "pattern": "a(?<__proto__>\\d)",
+    "group": "constructor"
+   },
+   "expect": {
+    "error": "no capture group named"
+   },
+   "source": "groups objects have no prototype; Object.prototype.polluted checked out of band"
+  }
+ ]
+}

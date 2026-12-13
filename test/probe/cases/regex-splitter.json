@@ -1,0 +1,201 @@
+{
+ "tool": "regex-splitter",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected pieces from python re.split (with capture groups removed, as the tool documents) and ECMAScript String.prototype.split. Catastrophic backtracking is stopped by checkRegexTime.",
+ "cases": [
+  {
+   "id": "n-commas",
+   "kind": "normal",
+   "title": "split on a comma with optional spaces",
+   "args": {
+    "input": "a, b,c ,  d",
+    "pattern": "\\s*,\\s*"
+   },
+   "expect": {
+    "text": "a\nb\nc\nd",
+    "data": {
+     "count": 4
+    }
+   },
+   "source": "python re.split(r'\\s*,\\s*')"
+  },
+  {
+   "id": "n-groups-dropped",
+   "kind": "normal",
+   "title": "captured separators are not included",
+   "args": {
+    "input": "1+2-3",
+    "pattern": "([+-])"
+   },
+   "expect": {
+    "data": {
+     "parts": [
+      "1",
+      "2",
+      "3"
+     ]
+    }
+   },
+   "source": "tool description; python re.split keeps groups, so they were removed"
+  },
+  {
+   "id": "n-limit",
+   "kind": "normal",
+   "title": "limit 2",
+   "args": {
+    "input": "a b c d",
+    "pattern": " ",
+    "limit": 2
+   },
+   "expect": {
+    "text": "a\nb"
+   }
+  },
+  {
+   "id": "e-drop-empty",
+   "kind": "edge",
+   "title": "drop empty pieces",
+   "args": {
+    "input": ",a,,b,",
+    "pattern": ",",
+    "dropEmpty": true
+   },
+   "expect": {
+    "data": {
+     "parts": [
+      "a",
+      "b"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-keep-empty",
+   "kind": "edge",
+   "title": "keep empty pieces",
+   "args": {
+    "input": ",a,,b,",
+    "pattern": ","
+   },
+   "expect": {
+    "data": {
+     "parts": [
+      "",
+      "a",
+      "",
+      "b",
+      ""
+     ]
+    }
+   },
+   "source": "python re.split(',', ',a,,b,')"
+  },
+  {
+   "id": "e-nested-groups",
+   "kind": "edge",
+   "title": "two capture groups, one optional",
+   "args": {
+    "input": "a1b22c",
+    "pattern": "(\\d)(\\d)?"
+   },
+   "expect": {
+    "data": {
+     "parts": [
+      "a",
+      "b",
+      "c"
+     ]
+    }
+   },
+   "source": "python re.split gives ['a','1',None,'b','2','2','c']; groups removed"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "split lines on any line end",
+   "args": {
+    "input": "one\r\ntwo\nthree\rfour",
+    "pattern": "\\r\\n|\\r|\\n"
+   },
+   "expect": {
+    "data": {
+     "parts": [
+      "one",
+      "two",
+      "three",
+      "four"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-unicode-empty",
+   "kind": "edge",
+   "title": "empty pattern-match with u keeps an emoji whole",
+   "args": {
+    "input": "a😀b",
+    "pattern": "(?:)",
+    "flags": "u"
+   },
+   "expect": {
+    "data": {
+     "parts": [
+      "a",
+      "😀",
+      "b"
+     ]
+    }
+   },
+   "source": "ECMAScript RegExp @@split advances by code point with u"
+  },
+  {
+   "id": "b-catastrophic",
+   "kind": "breaking",
+   "title": "(a+)+$ on 30 a's and a !",
+   "args": {
+    "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!",
+    "pattern": "(a+)+$"
+   },
+   "expect": {
+    "error": "backtracks catastrophically"
+   }
+  },
+  {
+   "id": "b-bad-limit",
+   "kind": "breaking",
+   "title": "a negative limit",
+   "args": {
+    "input": "a b",
+    "pattern": " ",
+    "limit": -1
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-invalid",
+   "kind": "breaking",
+   "title": "a lone quantifier",
+   "args": {
+    "input": "a",
+    "pattern": "*"
+   },
+   "expect": {
+    "error": "not a valid regular expression"
+   }
+  },
+  {
+   "id": "b-huge-pattern",
+   "kind": "breaking",
+   "title": "a 100,000-character pattern",
+   "args": {
+    "input": "abc",
+    "pattern": {
+     "repeat": "ab",
+     "times": 50000
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

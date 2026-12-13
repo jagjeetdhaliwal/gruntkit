@@ -1,0 +1,179 @@
+{
+ "tool": "ascii-table",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Values from python: ord/hex/oct/bin and the C0 control names of ASCII (ISO 646 / RFC 20). Note (low, not a case): the description offers lookup by hex, but '0x41' is not recognised; '41' matches both decimal 41 and hex 41.",
+ "cases": [
+  {
+   "id": "n-letter",
+   "kind": "normal",
+   "title": "look up A",
+   "args": {
+    "input": "A"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "dec": "65",
+       "hex": "41",
+       "oct": "101",
+       "bin": "1000001",
+       "char": "A"
+      }
+     ]
+    }
+   },
+   "source": "python ord('A')"
+  },
+  {
+   "id": "n-control",
+   "kind": "normal",
+   "title": "a control name",
+   "args": {
+    "input": "DEL"
+   },
+   "expect": {
+    "data": {
+     "rows": [
+      {
+       "dec": "127",
+       "hex": "7F",
+       "oct": "177",
+       "bin": "1111111",
+       "char": "DEL",
+       "description": "Delete"
+      }
+     ]
+    }
+   },
+   "source": "RFC 20"
+  },
+  {
+   "id": "n-all",
+   "kind": "normal",
+   "title": "empty input gives 128 rows",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "data": {
+     "count": 128
+    }
+   }
+  },
+  {
+   "id": "e-nul",
+   "kind": "edge",
+   "title": "NUL, the first row",
+   "args": {
+    "input": "NUL"
+   },
+   "expect": {
+    "data": {
+     "rows": [
+      {
+       "dec": "0",
+       "hex": "00",
+       "oct": "000",
+       "bin": "0000000",
+       "char": "NUL",
+       "description": "Null"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-space",
+   "kind": "edge",
+   "title": "a single space",
+   "args": {
+    "input": " "
+   },
+   "expect": {
+    "data": {
+     "rows": [
+      {
+       "dec": "32",
+       "char": "SP"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-decimal-and-hex",
+   "kind": "edge",
+   "title": "65 matches decimal 65 (A) and hex 65 (e)",
+   "args": {
+    "input": "65"
+   },
+   "expect": {
+    "data": {
+     "count": 2
+    }
+   },
+   "source": "python chr(65), chr(0x65)"
+  },
+  {
+   "id": "e-binary",
+   "kind": "edge",
+   "title": "a binary column value",
+   "args": {
+    "input": "1111110"
+   },
+   "expect": {
+    "data": {
+     "rows": [
+      {
+       "char": "~"
+      }
+     ]
+    }
+   },
+   "source": "python bin(126)"
+  },
+  {
+   "id": "b-non-ascii",
+   "kind": "breaking",
+   "title": "é is not ASCII",
+   "args": {
+    "input": "é"
+   },
+   "expect": {
+    "error": "not an ASCII character"
+   }
+  },
+  {
+   "id": "b-hex-prefix",
+   "kind": "breaking",
+   "title": "0x41 with a hex prefix",
+   "args": {
+    "input": "0x41"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-no-match",
+   "kind": "breaking",
+   "title": "nothing matches",
+   "args": {
+    "input": "zzzz"
+   },
+   "expect": {
+    "error": "Nothing in the ascii table matches"
+   }
+  },
+  {
+   "id": "b-proto",
+   "kind": "breaking",
+   "title": "__proto__ as a query (runs last)",
+   "args": {
+    "input": "__proto__"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,156 @@
+{
+ "tool": "port-reference",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against the IANA Service Name and Transport Protocol Port Number Registry as shipped in macOS /etc/services (ssh 22, domain 53, https 443, postgresql 5432, ms-wbt-server 3389, submission 587, imaps 993); 465 is 'submissions' per RFC 8314 (newer than macOS's file). Ranges by RFC 6335 (0-1023 system, 1024-49151 user, 49152-65535 dynamic).",
+ "cases": [
+  {
+   "id": "n-5432",
+   "kind": "normal",
+   "title": "PostgreSQL",
+   "args": {
+    "input": "5432"
+   },
+   "expect": {
+    "data": {
+     "ports": [
+      {
+       "port": 5432,
+       "proto": "tcp",
+       "service": "postgresql",
+       "source": "IANA"
+      }
+     ],
+     "range": "registered (user) ports"
+    }
+   },
+   "source": "/etc/services; RFC 6335 6"
+  },
+  {
+   "id": "n-dns",
+   "kind": "normal",
+   "title": "53 over TCP and UDP",
+   "args": {
+    "input": "53"
+   },
+   "expect": {
+    "data": {
+     "ports": [
+      {
+       "port": 53,
+       "proto": "tcp/udp",
+       "service": "domain"
+      }
+     ]
+    }
+   },
+   "source": "/etc/services"
+  },
+  {
+   "id": "n-search",
+   "kind": "normal",
+   "title": "search for postgres",
+   "args": {
+    "input": "postgres"
+   },
+   "expect": {
+    "contains": [
+     "5432"
+    ]
+   }
+  },
+  {
+   "id": "e-range",
+   "kind": "edge",
+   "title": "a range",
+   "args": {
+    "input": "8000-8100"
+   },
+   "expect": {
+    "contains": [
+     "8080   tcp      http-alt"
+    ]
+   },
+   "source": "IANA http-alt 8080"
+  },
+  {
+   "id": "e-udp-only",
+   "kind": "edge",
+   "title": "protocol udp filters out TCP-only ports",
+   "args": {
+    "input": "5432",
+    "protocol": "udp"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-dynamic",
+   "kind": "edge",
+   "title": "a dynamic port",
+   "args": {
+    "input": "50000"
+   },
+   "expect": {
+    "contains": [
+     "dynamic"
+    ]
+   },
+   "source": "RFC 6335: 49152-65535 dynamic/private"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "port 0",
+   "args": {
+    "input": "0"
+   },
+   "expect": {
+    "contains": [
+     "well-known"
+    ]
+   }
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "port 65535",
+   "args": {
+    "input": "65535"
+   },
+   "expect": {
+    "contains": [
+     "dynamic"
+    ]
+   }
+  },
+  {
+   "id": "b-65536",
+   "kind": "breaking",
+   "title": "port 65536",
+   "args": {
+    "input": "65536"
+   },
+   "expect": {
+    "error": "0 to 65535"
+   }
+  },
+  {
+   "id": "b-backwards",
+   "kind": "breaking",
+   "title": "a backwards range",
+   "args": {
+    "input": "100-50"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "a negative port",
+   "args": {
+    "input": "-1"
+   },
+   "outcome": "either"
+  }
+ ]
+}

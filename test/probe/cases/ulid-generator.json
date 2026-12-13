@@ -1,0 +1,201 @@
+{
+ "tool": "ulid-generator",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Timestamp prefixes computed in python (Crockford Base32 of ms for ULID, hex ms for UUIDv7, seconds - 1400000000 for KSUID) and the round trip through uuid-decoder. Random parts come from crypto.getRandomValues (payloads/bytes.ts byteSource) unless a seed is given; seeded output is xoshiro128** and is for test data only. Monotonic counting and the version/variant bits are checked with regular expressions.",
+ "cases": [
+  {
+   "id": "n-ulid-time",
+   "kind": "normal",
+   "title": "three ULIDs for 2024-02-29T12:00:00Z share the time prefix",
+   "args": {
+    "time": "2024-02-29T12:00:00Z",
+    "count": 3
+   },
+   "expect": {
+    "matches": "^(01HQTBRNG0[0-9A-HJKMNP-TV-Z]{16}\\n){2}01HQTBRNG0[0-9A-HJKMNP-TV-Z]{16}$",
+    "data": {
+     "kind": "ulid",
+     "time": "2024-02-29T12:00:00.000Z"
+    }
+   },
+   "source": "python: Crockford Base32 of 1709208000000 is 01HQTBRNG0",
+   "then": {
+    "tool": "uuid-decoder",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "contains": [
+      "time (UTC): 2024-02-29T12:00:00.000Z"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-uuidv7",
+   "kind": "normal",
+   "title": "UUIDv7 from Unix milliseconds: version 7, variant 10",
+   "args": {
+    "kind": "uuidv7",
+    "time": "1709208000000",
+    "count": 3
+   },
+   "expect": {
+    "matches": "^(018df4bc-5600-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\n){2}018df4bc-5600-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+   },
+   "source": "RFC 9562 5.7; python format(1709208000000,'012x')",
+   "then": {
+    "tool": "uuid-decoder",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "contains": [
+      "version: 7",
+      "time (UTC): 2024-02-29T12:00:00.000Z"
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-ksuid",
+   "kind": "normal",
+   "title": "KSUIDs keep whole seconds",
+   "args": {
+    "kind": "ksuid",
+    "time": "2024-02-29T12:00:00.999Z",
+    "count": 2
+   },
+   "expect": {
+    "matches": "^[0-9A-Za-z]{27}\\n[0-9A-Za-z]{27}$",
+    "data": {
+     "time": "2024-02-29T12:00:00.000Z"
+    }
+   },
+   "source": "KSUID spec: 32-bit seconds since 1400000000",
+   "then": {
+    "tool": "uuid-decoder",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "contains": [
+      "Unix seconds: 1709208000"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-monotonic-ulid",
+   "kind": "edge",
+   "title": "monotonic ULIDs within one millisecond end in consecutive values",
+   "args": {
+    "time": "2024-02-29T12:00:00Z",
+    "count": 2,
+    "seed": "probe"
+   },
+   "source": "ULID spec monotonicity",
+   "then": {
+    "tool": "uuid-decoder",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "matches": "randomness: [0-9a-f]{20}\\n[\\s\\S]*randomness: [0-9a-f]{20}"
+    }
+   }
+  },
+  {
+   "id": "e-epoch",
+   "kind": "edge",
+   "title": "time 0",
+   "args": {
+    "time": "0",
+    "count": 1
+   },
+   "expect": {
+    "matches": "^0000000000[0-9A-HJKMNP-TV-Z]{16}$"
+   },
+   "source": "ULID spec"
+  },
+  {
+   "id": "e-max-time",
+   "kind": "edge",
+   "title": "the last millisecond a ULID can hold",
+   "args": {
+    "time": "281474976710655",
+    "count": 1,
+    "monotonic": false
+   },
+   "expect": {
+    "matches": "^7ZZZZZZZZZ[0-9A-HJKMNP-TV-Z]{16}$"
+   },
+   "source": "2^48-1 ms; ULID spec"
+  },
+  {
+   "id": "e-1000",
+   "kind": "edge",
+   "title": "the maximum count",
+   "args": {
+    "count": 1000,
+    "kind": "uuidv7"
+   },
+   "expect": {
+    "matches": "^([0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\n){999}[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+   }
+  },
+  {
+   "id": "b-count-0",
+   "kind": "breaking",
+   "title": "count 0",
+   "args": {
+    "count": 0
+   },
+   "expect": {
+    "error": "count must be"
+   }
+  },
+  {
+   "id": "b-count-1001",
+   "kind": "breaking",
+   "title": "count 1001",
+   "args": {
+    "count": 1001
+   },
+   "expect": {
+    "error": "count must be"
+   }
+  },
+  {
+   "id": "b-ksuid-before-epoch",
+   "kind": "breaking",
+   "title": "a KSUID before 2014-05-13",
+   "args": {
+    "kind": "ksuid",
+    "time": "2014-01-01T00:00:00Z"
+   },
+   "expect": {
+    "error": "KSUID time must fall"
+   }
+  },
+  {
+   "id": "b-bad-time",
+   "kind": "breaking",
+   "title": "a time that is not a date",
+   "args": {
+    "time": "yesterday"
+   },
+   "expect": {
+    "error": "time must be"
+   }
+  },
+  {
+   "id": "b-too-late",
+   "kind": "breaking",
+   "title": "2^48 ms",
+   "args": {
+    "time": "281474976710656"
+   },
+   "expect": {
+    "error": "48-bit"
+   }
+  }
+ ]
+}

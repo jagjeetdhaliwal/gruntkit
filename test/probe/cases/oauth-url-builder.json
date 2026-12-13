@@ -1,0 +1,206 @@
+{
+ "tool": "oauth-url-builder",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against RFC 6749 4.1.1, RFC 7636 (Appendix B challenge), RFC 9700 (Security BCP) and OpenID Connect Core 3.1.2.1; percent-encoding against python urllib.parse.quote(safe=''). Random state: 16 bytes from crypto.getRandomValues. Open: b-proto-params (low): inspecting a URL with a parameter named __proto__ gives meaning {} (an object, from KNOWN through Object.prototype) and constructor gets a function, which JSON drops. Object.prototype is not polluted.",
+ "cases": [
+  {
+   "id": "n-build",
+   "kind": "normal",
+   "title": "code flow with PKCE, a redirect URI holding a query, extra lines",
+   "args": {
+    "url": "https://auth.example.com/authorize?audience=api",
+    "clientId": "my app",
+    "redirectUri": "https://app.example.com/cb?x=1&y=2",
+    "scope": "openid  email profile",
+    "state": "xyz",
+    "codeChallenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+    "extra": "prompt=consent\naccess_type=offline"
+   },
+   "expect": {
+    "data": {
+     "url": "https://auth.example.com/authorize?audience=api&response_type=code&client_id=my%20app&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcb%3Fx%3D1%26y%3D2&scope=openid%20email%20profile&state=xyz&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&prompt=consent&access_type=offline",
+     "warnings": []
+    }
+   },
+   "source": "python urllib.parse.quote(v, safe=''); RFC 7636 Appendix B challenge"
+  },
+  {
+   "id": "n-inspect-implicit",
+   "kind": "normal",
+   "title": "inspect a risky implicit-flow URL",
+   "args": {
+    "mode": "inspect",
+    "url": "http://evil.example/authorize?response_type=token&client_id=a&redirect_uri=http://evil.example/cb%23x&scope=openid"
+   },
+   "expect": {
+    "data": {
+     "warnings": [
+      "the authorisation endpoint is not HTTPS",
+      "response_type includes \"token\" (the implicit flow), which RFC 9700 says not to use; use code with PKCE",
+      "no state: without it (or PKCE) the redirect is open to CSRF",
+      "redirect_uri uses plain http on a non-loopback host",
+      "redirect_uri must not contain a fragment (#)"
+     ]
+    }
+   },
+   "source": "RFC 9700 2.1.2 (no implicit), RFC 6749 3.1.2 (no fragment), 10.12 (state), RFC 8252 (loopback http)"
+  },
+  {
+   "id": "n-random-state",
+   "kind": "normal",
+   "title": "an empty state becomes 22 Base64URL characters (128 bits)",
+   "args": {
+    "url": "https://a.example/auth",
+    "clientId": "c",
+    "codeChallenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+   },
+   "expect": {
+    "matches": "^https://a\\.example/auth\\?response_type=code&client_id=c&state=[A-Za-z0-9_-]{22}&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256$"
+   },
+   "source": "16 random bytes = 22 unpadded Base64URL characters"
+  },
+  {
+   "id": "e-oidc-no-nonce",
+   "kind": "edge",
+   "title": "id_token from the front channel without nonce",
+   "args": {
+    "mode": "inspect",
+    "url": "https://op.example/auth?response_type=id_token&client_id=c&scope=openid&state=s&redirect_uri=https://rp.example/cb"
+   },
+   "expect": {
+    "contains": [
+     "without a nonce, which OpenID Connect requires"
+    ]
+   },
+   "source": "OIDC Core 3.2.2.1: nonce REQUIRED for implicit"
+  },
+  {
+   "id": "e-loopback-http",
+   "kind": "edge",
+   "title": "http to a loopback redirect is fine",
+   "args": {
+    "mode": "inspect",
+    "url": "https://op.example/auth?response_type=code&client_id=c&redirect_uri=http://127.0.0.1:5000/cb&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
+   },
+   "expect": {
+    "data": {
+     "warnings": []
+    }
+   },
+   "source": "RFC 8252 7.3"
+  },
+  {
+   "id": "e-par",
+   "kind": "edge",
+   "title": "a pushed authorisation request needs no other parameters",
+   "args": {
+    "mode": "inspect",
+    "url": "https://op.example/auth?client_id=c&request_uri=urn:ietf:params:oauth:request_uri:abc"
+   },
+   "expect": {
+    "data": {
+     "warnings": []
+    }
+   },
+   "source": "RFC 9126 4"
+  },
+  {
+   "id": "e-unicode-scope",
+   "kind": "edge",
+   "title": "a Unicode login_hint is percent-encoded as UTF-8",
+   "args": {
+    "url": "https://a.example/auth",
+    "clientId": "c",
+    "state": "s",
+    "extra": "login_hint=zoë@example.com"
+   },
+   "expect": {
+    "contains": [
+     "login_hint=zo%C3%AB%40example.com"
+    ]
+   },
+   "source": "python urllib.parse.quote('zoë@example.com', safe='')"
+  },
+  {
+   "id": "b-bad-url",
+   "kind": "breaking",
+   "title": "not an absolute URL",
+   "args": {
+    "url": "/authorize",
+    "clientId": "c"
+   },
+   "expect": {
+    "error": "absolute URL"
+   }
+  },
+  {
+   "id": "b-no-client",
+   "kind": "breaking",
+   "title": "build without client_id",
+   "args": {
+    "url": "https://a.example/auth"
+   },
+   "expect": {
+    "error": "clientId is required"
+   }
+  },
+  {
+   "id": "b-bad-challenge",
+   "kind": "breaking",
+   "title": "a code_challenge that is not 43 Base64URL characters",
+   "args": {
+    "url": "https://a.example/auth",
+    "clientId": "c",
+    "codeChallenge": "short"
+   },
+   "expect": {
+    "error": "43 Base64URL"
+   }
+  },
+  {
+   "id": "b-bad-extra",
+   "kind": "breaking",
+   "title": "an extra line without =",
+   "args": {
+    "url": "https://a.example/auth",
+    "clientId": "c",
+    "extra": "prompt"
+   },
+   "expect": {
+    "error": "not key=value"
+   }
+  },
+  {
+   "id": "b-proto-params",
+   "kind": "breaking",
+   "title": "inspect parameters named __proto__ and constructor (runs last)",
+   "args": {
+    "mode": "inspect",
+    "url": "https://a.example/auth?client_id=c&__proto__=1&constructor=2"
+   },
+   "expect": {
+    "data": {
+     "parameters": [
+      {
+       "name": "client_id",
+       "value": "c",
+       "meaning": "the application's identifier at the authorisation server"
+      },
+      {
+       "name": "__proto__",
+       "value": "1",
+       "meaning": ""
+      },
+      {
+       "name": "constructor",
+       "value": "2",
+       "meaning": ""
+      }
+     ]
+    }
+   },
+   "source": "unknown parameters have an empty meaning; Object.prototype.polluted checked out of band"
+  }
+ ]
+}

@@ -1,0 +1,189 @@
+{
+ "tool": "base64-to-file",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Test files made with python3.12 (Pillow, zipfile, gzip) and encoded with base64.b64encode / urlsafe_b64encode; types by their magic numbers. Path separators in the filename are replaced, so ../ cannot escape the output folder.",
+ "cases": [
+  {
+   "id": "n-zip",
+   "kind": "normal",
+   "title": "a zip archive",
+   "args": {
+    "input": "UEsDBBQAAAAAADsYjV2GphA2BQAAAAUAAAAFAAAAYS50eHRoZWxsb1BLAQIUAxQAAAAAADsYjV2GphA2BQAAAAUAAAAFAAAAAAAAAAAAAACAAQAAAABhLnR4dFBLBQYAAAAAAQABADMAAAAoAAAAAAA=",
+    "filename": "bundle"
+   },
+   "expect": {
+    "text": "type: ZIP archive (application/zip)\nbytes: 113 bytes\nfile: bundle.zip",
+    "files": {
+     "count": 1,
+     "type": "application/zip"
+    }
+   },
+   "source": "python zipfile; PK\\x03\\x04 magic"
+  },
+  {
+   "id": "n-gzip-urlsafe",
+   "kind": "normal",
+   "title": "gzip as unpadded URL-safe Base64",
+   "args": {
+    "input": "H4sIAAAAAAACE8tIzcnJBwCGphA2BQAAAA"
+   },
+   "expect": {
+    "data": {
+     "mime": "application/gzip",
+     "bytes": 25
+    }
+   },
+   "source": "python gzip.compress(b'hello', mtime=0); RFC 4648 section 5"
+  },
+  {
+   "id": "n-utf8-text",
+   "kind": "normal",
+   "title": "UTF-8 text with Hebrew",
+   "args": {
+    "input": "Wm/DqyDinJMg16nXnNeV150K",
+    "filename": "note"
+   },
+   "expect": {
+    "data": {
+     "bytes": 18,
+     "name": "note.txt"
+    },
+    "files": {
+     "contains": [
+      "Zoë ✓ שלום"
+     ]
+    }
+   },
+   "source": "python base64 of the UTF-8 bytes"
+  },
+  {
+   "id": "e-data-uri-mismatch",
+   "kind": "edge",
+   "title": "a data URI that says PDF but holds a PNG",
+   "args": {
+    "input": "data:application/pdf;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DQwAAFTDAGiAYAJDUBgw8olQgAAAAASUVORK5CYII="
+   },
+   "expect": {
+    "contains": [
+     "note: the data URI says application/pdf, but the bytes are image/png"
+    ],
+    "data": {
+     "mime": "image/png",
+     "declared": "application/pdf"
+    }
+   }
+  },
+  {
+   "id": "e-percent-data-uri",
+   "kind": "edge",
+   "title": "a data URI without ;base64 (percent-encoded text)",
+   "args": {
+    "input": "data:text/plain,hello%20world"
+   },
+   "expect": {
+    "data": {
+     "bytes": 11
+    },
+    "files": {
+     "contains": [
+      "hello world"
+     ]
+    }
+   },
+   "source": "RFC 2397"
+  },
+  {
+   "id": "e-line-breaks",
+   "kind": "edge",
+   "title": "MIME line breaks every 76 characters",
+   "args": {
+    "input": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DQwAAFTDAGiAYA\nJDUBgw8olQgAAAAASUVORK5CYII="
+   },
+   "expect": {
+    "data": {
+     "mime": "image/png",
+     "bytes": 77
+    }
+   },
+   "source": "RFC 2045 6.8"
+  },
+  {
+   "id": "e-traversal-name",
+   "kind": "edge",
+   "title": "a file name with ../ is flattened",
+   "args": {
+    "input": "H4sIAAAAAAACE8tIzcnJBwCGphA2BQAAAA==",
+    "filename": "../../etc/passwd"
+   },
+   "expect": {
+    "data": {
+     "name": ".._.._etc_passwd.gz"
+    }
+   },
+   "source": "security: the output must stay in its folder"
+  },
+  {
+   "id": "e-unknown-bytes",
+   "kind": "edge",
+   "title": "bytes of no known type",
+   "args": {
+    "input": "AAECAwQF"
+   },
+   "expect": {
+    "contains": [
+     "not recognised from its content"
+    ],
+    "data": {
+     "name": "file.bin",
+     "mime": "application/octet-stream"
+    }
+   }
+  },
+  {
+   "id": "b-bad-char",
+   "kind": "breaking",
+   "title": "a character outside Base64",
+   "args": {
+    "input": "abc$"
+   },
+   "expect": {
+    "error": "not Base64"
+   }
+  },
+  {
+   "id": "b-only-padding",
+   "kind": "breaking",
+   "title": "only padding",
+   "args": {
+    "input": "===="
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "about 1.5 MB of Base64",
+   "args": {
+    "input": {
+     "repeat": "QUFB",
+     "times": 400000
+    }
+   },
+   "expect": {
+    "data": {
+     "bytes": 1200000
+    }
+   }
+  }
+ ]
+}

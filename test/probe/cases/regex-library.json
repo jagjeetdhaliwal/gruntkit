@@ -1,0 +1,123 @@
+{
+ "tool": "regex-library",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Every row's pattern was checked in node against its own example (new RegExp(pattern).test(example), with and without u): all 21 match. Extra checks below against standard formats.",
+ "cases": [
+  {
+   "id": "n-all",
+   "kind": "normal",
+   "title": "empty input lists the whole table",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "data": {
+     "count": 21
+    },
+    "contains": [
+     "UUID",
+     "IPv4 address",
+     "E.164 phone number"
+    ]
+   }
+  },
+  {
+   "id": "n-uuid",
+   "kind": "normal",
+   "title": "an exact name match",
+   "args": {
+    "input": "UUID"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "name": "UUID",
+       "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+      }
+     ]
+    }
+   },
+   "source": "RFC 9562: versions 1-8, variant 10xx"
+  },
+  {
+   "id": "n-search",
+   "kind": "normal",
+   "title": "a partial search",
+   "args": {
+    "input": "address"
+   },
+   "expect": {
+    "contains": [
+     "Email address (loose)",
+     "IPv4 address",
+     "MAC address"
+    ]
+   }
+  },
+  {
+   "id": "e-email",
+   "kind": "edge",
+   "title": "a word inside a name",
+   "args": {
+    "input": "Email"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "name": "Email address (loose)",
+       "example": "ada@example.com"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-case",
+   "kind": "edge",
+   "title": "search is case-insensitive",
+   "args": {
+    "input": "uuid"
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    }
+   }
+  },
+  {
+   "id": "e-unicode-query",
+   "kind": "edge",
+   "title": "a query in another script finds nothing, clearly",
+   "args": {
+    "input": "שלום"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-no-match",
+   "kind": "breaking",
+   "title": "a query that matches nothing",
+   "args": {
+    "input": "zzzzzz"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long-query",
+   "kind": "breaking",
+   "title": "a 100,000-character query",
+   "args": {
+    "input": {
+     "repeat": "x",
+     "times": 100000
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

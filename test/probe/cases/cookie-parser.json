@@ -1,0 +1,233 @@
+{
+ "tool": "cookie-parser",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Dates by the RFC 6265 5.1.1 cookie-date algorithm, checked by hand and with python email.utils.parsedate_to_datetime; prefixes by RFC 6265bis 4.1.3. Open: b-huge-max-age: a Max-Age too large for a Date (e.g. 99999999999999999) crashes with RangeError in toISOString; RFC 6265bis 5.6.2 caps Max-Age at 400 days, so it should answer. Cookie names __proto__ and constructor stay ordinary entries (array of pairs); Object.prototype is not touched.",
+ "cases": [
+  {
+   "id": "n-mdn-example",
+   "kind": "normal",
+   "title": "the MDN Set-Cookie example, before it expires",
+   "args": {
+    "input": "Set-Cookie: id=a3fWa; Expires=Wed, 21 Oct 2015 07:28:00 GMT; Secure; HttpOnly",
+    "at": "2015-10-20T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "kind": "set-cookie",
+     "cookies": [
+      {
+       "name": "id",
+       "value": "a3fWa",
+       "attributes": {
+        "Expires": "2015-10-21T07:28:00.000Z",
+        "Secure": true,
+        "HttpOnly": true
+       },
+       "expires": "2015-10-21T07:28:00.000Z"
+      }
+     ]
+    }
+   },
+   "source": "python email.utils.parsedate_to_datetime"
+  },
+  {
+   "id": "n-cookie-header",
+   "kind": "normal",
+   "title": "a Cookie request header with a percent-encoded value and a duplicate",
+   "args": {
+    "input": "Cookie: theme=dark; lang=%E2%9C%93; theme=light"
+   },
+   "expect": {
+    "data": {
+     "kind": "cookie",
+     "cookies": [
+      {
+       "name": "theme",
+       "value": "dark"
+      },
+      {
+       "name": "lang",
+       "value": "%E2%9C%93",
+       "decoded": "✓"
+      },
+      {
+       "name": "theme",
+       "value": "light"
+      }
+     ],
+     "duplicates": [
+      "theme"
+     ]
+    }
+   },
+   "source": "RFC 6265 5.4; %E2%9C%93 is U+2713 in UTF-8"
+  },
+  {
+   "id": "n-max-age",
+   "kind": "normal",
+   "title": "Max-Age wins over Expires",
+   "args": {
+    "input": "sid=1; Max-Age=3600; Expires=Thu, 01 Jan 2099 00:00:00 GMT; Path=/; SameSite=Lax",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "expires: 2025-01-01T01:00:00.000Z",
+     "both Max-Age and Expires are set; Max-Age wins"
+    ]
+   },
+   "source": "RFC 6265 5.3 step 3"
+  },
+  {
+   "id": "e-two-digit-year",
+   "kind": "edge",
+   "title": "RFC 850 style date with a two-digit year",
+   "args": {
+    "input": "s=1; Expires=Sunday, 06-Nov-94 08:49:37 GMT; SameSite=Strict",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "cookies": [
+      {
+       "attributes": {
+        "Expires": "1994-11-06T08:49:37.000Z",
+        "SameSite": "Strict"
+       },
+       "expires": "1994-11-06T08:49:37.000Z (already past, so the cookie is deleted)"
+      }
+     ]
+    }
+   },
+   "source": "RFC 6265 5.1.1 step 3: 70-99 -> 19xx"
+  },
+  {
+   "id": "e-host-prefix",
+   "kind": "edge",
+   "title": "__Host- cookie with a Domain is flagged",
+   "args": {
+    "input": "__Host-id=1; Secure; Path=/; Domain=example.com; SameSite=Lax"
+   },
+   "expect": {
+    "contains": [
+     "a __Host- cookie must have Secure and Path=/ and no Domain"
+    ]
+   },
+   "source": "RFC 6265bis 4.1.3.2"
+  },
+  {
+   "id": "e-samesite-none",
+   "kind": "edge",
+   "title": "SameSite=None without Secure",
+   "args": {
+    "input": "Set-Cookie: t=1; SameSite=None"
+   },
+   "expect": {
+    "contains": [
+     "SameSite=None without Secure is rejected by browsers"
+    ]
+   },
+   "source": "RFC 6265bis 5.6.7"
+  },
+  {
+   "id": "e-max-age-zero",
+   "kind": "edge",
+   "title": "Max-Age=0 deletes",
+   "args": {
+    "input": "Set-Cookie: t=1; Max-Age=0; SameSite=Lax",
+    "at": "1700000000"
+   },
+   "expect": {
+    "contains": [
+     "expires: now (the cookie is deleted)"
+    ]
+   },
+   "source": "RFC 6265 5.2.2"
+  },
+  {
+   "id": "e-bad-date",
+   "kind": "edge",
+   "title": "an Expires that is not a date is ignored with a warning",
+   "args": {
+    "input": "Set-Cookie: t=1; Expires=tomorrow; SameSite=Lax"
+   },
+   "expect": {
+    "contains": [
+     "is not a date browsers can read",
+     "expires: end of the browser session"
+    ]
+   },
+   "source": "RFC 6265 5.2.1"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "only blank lines",
+   "args": {
+    "input": "\n\n  \n"
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-bad-at",
+   "kind": "breaking",
+   "title": "at that is not a date",
+   "args": {
+    "input": "a=1",
+    "at": "soon"
+   },
+   "expect": {
+    "error": "not a date"
+   }
+  },
+  {
+   "id": "b-huge-max-age",
+   "kind": "breaking",
+   "title": "a 17-digit Max-Age",
+   "args": {
+    "input": "Set-Cookie: s=1; Max-Age=99999999999999999",
+    "at": "2025-01-01T00:00:00Z"
+   },
+   "outcome": "ok",
+   "source": "RFC 6265bis 5.6.2: Max-Age is capped at 400 days, so this is a valid cookie"
+  },
+  {
+   "id": "b-many",
+   "kind": "breaking",
+   "title": "20,000 cookies in one header",
+   "args": {
+    "input": {
+     "repeat": "k=v; ",
+     "times": 20000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-proto-names",
+   "kind": "breaking",
+   "title": "cookie names __proto__ and constructor (runs last)",
+   "args": {
+    "input": "Cookie: __proto__=x; constructor=y"
+   },
+   "expect": {
+    "data": {
+     "cookies": [
+      {
+       "name": "__proto__",
+       "value": "x"
+      },
+      {
+       "name": "constructor",
+       "value": "y"
+      }
+     ]
+    }
+   },
+   "source": "security: names are data; Object.prototype.polluted checked out of band"
+  }
+ ]
+}

@@ -1,0 +1,253 @@
+{
+ "tool": "regex-tester",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected matches worked out by hand and checked with python re where the syntax agrees (indices are UTF-16 code units in JavaScript). Catastrophic backtracking is stopped by checkRegexTime (node/regex.ts timer, 3 s) on the engine layer; the case keeps a 30-character input so it is refused, not run to completion.",
+ "cases": [
+  {
+   "id": "n-dates",
+   "kind": "normal",
+   "title": "named groups for ISO dates",
+   "args": {
+    "input": "Due 2024-02-29, paid 2024-03-01.",
+    "pattern": "(?<y>\\d{4})-(?<m>\\d{2})-(?<d>\\d{2})"
+   },
+   "expect": {
+    "text": "2 matches for /(?<y>\\d{4})-(?<m>\\d{2})-(?<d>\\d{2})/g\n1. [4-14] \"2024-02-29\" groups: [\"2024\",\"02\",\"29\"]\n2. [21-31] \"2024-03-01\" groups: [\"2024\",\"03\",\"01\"]",
+    "data": {
+     "count": 2,
+     "matches": [
+      {
+       "match": "2024-02-29",
+       "index": 4,
+       "end": 14,
+       "groups": [
+        "2024",
+        "02",
+        "29"
+       ],
+       "named": {
+        "y": "2024",
+        "m": "02",
+        "d": "29"
+       }
+      },
+      {
+       "match": "2024-03-01",
+       "index": 21,
+       "end": 31,
+       "groups": [
+        "2024",
+        "03",
+        "01"
+       ],
+       "named": {
+        "y": "2024",
+        "m": "03",
+        "d": "01"
+       }
+      }
+     ]
+    }
+   },
+   "source": "python re.finditer(r'(?P<y>\\d{4})-(?P<m>\\d{2})-(?P<d>\\d{2})') spans (4,14) and (21,31)"
+  },
+  {
+   "id": "n-no-g",
+   "kind": "normal",
+   "title": "without g only the first match",
+   "args": {
+    "input": "cat bat rat",
+    "pattern": "[a-z]at",
+    "flags": ""
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "matches": [
+      {
+       "match": "cat",
+       "index": 0,
+       "end": 3,
+       "groups": [],
+       "named": {}
+      }
+     ]
+    }
+   },
+   "source": "ECMAScript RegExp.prototype.exec"
+  },
+  {
+   "id": "n-case-multiline",
+   "kind": "normal",
+   "title": "i and m flags",
+   "args": {
+    "input": "Alpha\nbeta\nALPHA",
+    "pattern": "^alpha$",
+    "flags": "gim"
+   },
+   "expect": {
+    "data": {
+     "count": 2
+    }
+   },
+   "source": "python re.findall('^alpha$', s, re.I|re.M) gives 2"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "u flag: an emoji is one character to . ",
+   "args": {
+    "input": "a😀b",
+    "pattern": "a.b",
+    "flags": "gu"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "matches": [
+      {
+       "match": "a😀b",
+       "index": 0,
+       "end": 4
+      }
+     ]
+    }
+   },
+   "source": "ECMAScript: indices in UTF-16 code units (the emoji is 2)"
+  },
+  {
+   "id": "e-unicode-no-u",
+   "kind": "edge",
+   "title": "without u . does not span a surrogate pair",
+   "args": {
+    "input": "a😀b",
+    "pattern": "a.b"
+   },
+   "expect": {
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "ECMAScript: without u, . matches one code unit"
+  },
+  {
+   "id": "e-optional-group",
+   "kind": "edge",
+   "title": "an unmatched optional group is null",
+   "args": {
+    "input": "ab",
+    "pattern": "a(x)?b"
+   },
+   "expect": {
+    "data": {
+     "matches": [
+      {
+       "match": "ab",
+       "groups": [
+        null
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-empty-matches",
+   "kind": "edge",
+   "title": "a pattern that matches the empty string",
+   "args": {
+    "input": "abc",
+    "pattern": "x*"
+   },
+   "expect": {
+    "data": {
+     "count": 4
+    }
+   },
+   "source": "matchAll advances past empty matches: positions 0,1,2,3"
+  },
+  {
+   "id": "e-sticky",
+   "kind": "edge",
+   "title": "y flag stops at the first gap",
+   "args": {
+    "input": "aaba",
+    "pattern": "a",
+    "flags": "gy"
+   },
+   "expect": {
+    "data": {
+     "count": 2
+    }
+   },
+   "source": "ECMAScript sticky"
+  },
+  {
+   "id": "b-catastrophic",
+   "kind": "breaking",
+   "title": "(a+)+$ on 30 a's and a ! is stopped",
+   "args": {
+    "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!",
+    "pattern": "(a+)+$"
+   },
+   "expect": {
+    "error": "backtracks catastrophically"
+   },
+   "source": "OWASP ReDoS; checkRegexTime"
+  },
+  {
+   "id": "b-invalid",
+   "kind": "breaking",
+   "title": "an unclosed group",
+   "args": {
+    "input": "x",
+    "pattern": "(a"
+   },
+   "expect": {
+    "error": "not a valid regular expression"
+   }
+  },
+  {
+   "id": "b-bad-flag",
+   "kind": "breaking",
+   "title": "an unknown flag",
+   "args": {
+    "input": "x",
+    "pattern": "x",
+    "flags": "gx"
+   },
+   "expect": {
+    "error": "unknown flag"
+   }
+  },
+  {
+   "id": "b-too-many",
+   "kind": "breaking",
+   "title": "more than 10,000 matches",
+   "args": {
+    "input": {
+     "repeat": "a",
+     "times": 20000
+    },
+    "pattern": "a"
+   },
+   "expect": {
+    "error": "more than 10000"
+   }
+  },
+  {
+   "id": "b-huge-pattern",
+   "kind": "breaking",
+   "title": "a 100,000-character pattern",
+   "args": {
+    "input": "abc",
+    "pattern": {
+     "repeat": "9",
+     "times": 100000
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}
