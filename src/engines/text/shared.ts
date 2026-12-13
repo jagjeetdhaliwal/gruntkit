@@ -79,6 +79,35 @@ export const WORD_PATTERN = new RegExp(WORD_SOURCE, 'gu');
 /** The words of a text, as written. Tools that count words normalise to NFC first, so "café" typed two ways is one word. */
 export const wordsIn = (text: string): string[] => text.match(WORD_PATTERN) ?? [];
 
+/**
+ * Drop Latin-style accents: the combining diacritics of U+0300 to U+036F on a Latin, Greek or Cyrillic
+ * letter (café to cafe, Ελλάδα to Ελλαδα). Other marks are part of their letters and stay: the kana
+ * voicing marks (が is not か), Indic vowel signs and viramas, Hangul. Compatibility forms are folded
+ * (ﬁ to fi, full-width letters to ASCII) and the result is NFC.
+ */
+export function stripAccents(text: string): string {
+  return text.normalize('NFKD').replace(/([\p{sc=Latin}\p{sc=Greek}\p{sc=Cyrillic}])[\u0300-\u036f]+/gu, '$1').normalize('NFC');
+}
+
+/**
+ * The words of an identifier or phrase, for the case tools: split on spaces, punctuation and camelCase
+ * boundaries (XMLParser is XML and Parser), with Latin-style accents dropped (see stripAccents).
+ * Linear in the input: no pattern here backtracks over a long run of capitals.
+ */
+export function caseWords(input: string): string[] {
+  return stripAccents(input)
+    .replace(/([\p{Ll}\p{N}])(?=\p{Lu})/gu, '$1 ')
+    .replace(/(\p{Lu})(?=\p{Lu}\p{Ll})/gu, '$1 ')
+    // A word starts with a letter or digit, so a lone mark (an emoji's variation selector) is not one.
+    .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) ?? [];
+}
+
+/** Upper-case the first character (a whole code point, so letters outside the BMP work) and lower-case the rest. */
+export const capitalise = (word: string): string => {
+  const first = String.fromCodePoint(word.codePointAt(0) ?? 0x20).trimStart();
+  return first.toUpperCase() + word.slice(first.length).toLowerCase();
+};
+
 /** A random integer in [0, bound) without modulo bias. */
 export function randomBelow(bound: number): number {
   const limit = Math.floor(0x1_0000_0000 / bound) * bound;

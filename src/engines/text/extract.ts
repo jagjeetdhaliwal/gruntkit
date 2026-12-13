@@ -12,7 +12,7 @@ const URL_START = /(?<![\p{L}\p{N}])(?:https?:\/\/|ftp:\/\/|www\.)[^\s<>"`]+/giu
 /** After the scheme (or www.), a URL names a host. */
 const HAS_HOST = /^(?:[a-z]+:\/\/|www\.)[\p{L}\p{N}[]/iu;
 /** A hashtag: # and letters, digits, underscores and combining marks (with a ZWNJ or ZWJ inside a word). */
-const HASHTAG = /(?<![\p{L}\p{M}\p{N}_&#])#(?:[\p{L}\p{M}\p{N}_]|[‌‍](?=[\p{L}\p{M}\p{N}]))+/gu;
+const HASHTAG = /(?<![\p{L}\p{M}\p{N}_&#])#(?:[\p{L}\p{M}\p{N}_]|[\u200c\u200d](?=[\p{L}\p{M}\p{N}]))+/gu;
 const MENTION = /(?<![\p{L}\p{M}\p{N}_@.\/])@[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*(?:\.[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*)*/gu;
 const PHONE = /(?<![\p{L}\p{N}_+])\+?\(?\d(?:[ .()-]{0,2}\d)*(?![\p{L}\p{N}_])/gu;
 // A dot after the address is allowed (end of a sentence); a dot and a digit is not (a longer dotted number).

@@ -21,6 +21,20 @@ test('case style tools', async () => {
   assert.equal(await text('dot-case', '!!!'), '');
 });
 
+test('case tools drop only Latin-style accents and return NFC', async () => {
+  // Kana voicing marks, Devanagari vowel signs and Hangul are part of their letters.
+  assert.equal(await text('snake-case', 'がっこう パソコン'), 'がっこう_パソコン');
+  assert.equal(await text('slugify', 'हिन्दी भाषा'), 'हिन्दी-भाषा');
+  assert.equal(await text('dot-case', '한국어 사전'), '한국어.사전');
+  assert.equal(await text('camel-case', 'Café Ελλάδα Ёлка'), 'cafeΕλλαδαЕлка');
+  assert.equal(await text('title-case', '𐐨𐐯 word'), '𐐀𐐯 Word');
+  assert.equal(await text('sentence-case', 'I ❤\ufe0f code'), 'I code');
+  // Linear on a long run of capitals.
+  const started = performance.now();
+  assert.equal((await text('camel-case', 'A'.repeat(200_000))).length, 200_000);
+  assert.ok(performance.now() - started < 2000);
+});
+
 test('fancy text maps to the right code points and back', async () => {
   assert.equal(await text('bold-text-generator', 'Ab1'), '\u{1D400}\u{1D41B}\u{1D7CF}');
   // h is the one italic letter outside the mathematical block (Planck constant).
@@ -277,20 +291,20 @@ test('extractors', async () => {
   // Internationalised addresses whole (never "rg@example.de"); ASCII ones inside unspaced Japanese text alone.
   assert.equal(await text('extract-emails', 'Mail jörg@exämple.de or राम@उदाहरण.भारत; お問い合わせはinfo@example.comまで'), 'jörg@exämple.de\nराम@उदाहरण.भारत\ninfo@example.com');
   assert.equal(await text('extract-urls', "Type https:// then. See https://example.com/O'Brien/page and 'https://x.com/a'."), "https://example.com/O'Brien/page\nhttps://x.com/a");
-  assert.equal(await text('extract-hashtags', '#हिन्दी #café https://example.com/#top x.com/page#a'), '#हिन्दी\n#café');
+  assert.equal(await text('extract-hashtags', '#हिन्दी #cafe\u0301 https://example.com/#top x.com/page#a'), '#हिन्दी\n#cafe\u0301');
   assert.equal(await text('extract-mentions', '@über @日本 @José jörg@example.de'), '@über\n@日本\n@José');
 });
 
 test('word tools keep combining marks (Indic scripts) and count in NFC', async () => {
   assert.equal(await text('word-frequency', 'हिन्दी हिन्दी भाषा'), 'हिन्दी\t2\t66.67%\nभाषा\t1\t33.33%');
-  assert.equal((await data('word-frequency', 'café café')).uniqueWords, 1);
+  assert.equal((await data('word-frequency', 'café cafe\u0301')).uniqueWords, 1);
   assert.deepEqual((await data('duplicate-word-finder', 'यह किताब किताब है')).found, [{ word: 'किताब', line: 1, repeats: 2 }]);
   assert.equal(await text('repeated-phrase-finder', 'मेरा नाम राम है. मेरा नाम राम है.'), '2x मेरा नाम राम है');
-  const analysed = await data('text-analyzer', 'मैं हिन्दी बोलता café café');
+  const analysed = await data('text-analyzer', 'मैं हिन्दी बोलता café cafe\u0301');
   assert.equal(analysed.longestWord, 'हिन्दी');
   assert.equal(analysed.uniqueWords, 4);
   // A ZWNJ inside a Persian word does not split it.
-  assert.equal(await text('word-frequency', 'می‌خواهم'), 'می‌خواهم\t1\t100%');
+  assert.equal(await text('word-frequency', 'می\u200cخواهم'), 'می\u200cخواهم\t1\t100%');
 });
 
 test('mojibake-fixer repairs only when the result is more plausible', async () => {

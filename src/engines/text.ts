@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../registry.ts';
+import { capitalise, caseWords } from './text/shared.ts';
 
 export const textStats: Engine = {
   id: 'text-stats',
@@ -15,17 +16,6 @@ export const textStats: Engine = {
   },
 };
 
-/** Split on spaces, punctuation and camelCase boundaries. */
-function words(input: string): string[] {
-  return input
-    .normalize('NFKD').replace(/\p{M}/gu, '')
-    .replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2')
-    .replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, '$1 $2')
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-}
-
-const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
 
 const styles = ['lower', 'upper', 'title', 'camel', 'pascal', 'snake', 'kebab', 'constant'] as const;
 
@@ -38,7 +28,7 @@ export const textCase: Engine = {
   run({ input, to }) {
     if (to === 'lower') return { text: input.toLowerCase() };
     if (to === 'upper') return { text: input.toUpperCase() };
-    const parts = words(input);
+    const parts = caseWords(input);
     const lower = parts.map((word) => word.toLowerCase());
     switch (to as (typeof styles)[number]) {
       case 'title': return { text: parts.map(capitalise).join(' ') };

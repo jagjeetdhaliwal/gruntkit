@@ -13,7 +13,7 @@ import { emailSignature } from '../engines/text/signature.ts';
 import { doubledWords, repeatedPhrases } from '../engines/text/repeats.ts';
 import { captionFormat, hashtagFormat, socialCount, threadSplit } from '../engines/text/social.ts';
 
-const WORD_SPLIT = 'Words are split at spaces, punctuation and camelCase boundaries; punctuation and accents are dropped.';
+const WORD_SPLIT = 'Words are split at spaces, punctuation and camelCase boundaries; punctuation and the accents of Latin, Greek and Cyrillic letters are dropped (é becomes e), while marks that are part of a letter (Japanese voicing, Indic vowel signs) stay.';
 
 const fancy = (id: string, name: string, style: string, description: string, keywords: string[]): Tool =>
   defineTool(fancyText, { id, name, category: 'text', preset: { style, direction: 'fancy' }, description, keywords: ['unicode', 'font', ...keywords] });

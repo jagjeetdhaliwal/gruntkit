@@ -5,7 +5,7 @@ const LINK = /https?:\/\/[^\s]+/g;
 const methods = ['graphemes', 'codepoints', 'utf16', 'bytes'] as const;
 
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
-const HASHTAG = /(^|[^\p{L}\p{M}\p{N}_&#])#((?:[\p{L}\p{M}\p{N}_]|[‌‍](?=[\p{L}\p{M}\p{N}]))+)/gu;
+const HASHTAG = /(^|[^\p{L}\p{M}\p{N}_&#])#((?:[\p{L}\p{M}\p{N}_]|[\u200c\u200d](?=[\p{L}\p{M}\p{N}]))+)/gu;
 const MENTION = /(^|[^\p{L}\p{N}_@.])@([A-Za-z0-9_](?:[A-Za-z0-9_.]{0,29}[A-Za-z0-9_])?)/gu;
 
 /** Emoji (one per user-perceived character), hashtags and @mentions in a post. */
