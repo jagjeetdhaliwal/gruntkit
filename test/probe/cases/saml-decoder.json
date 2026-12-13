@@ -135,29 +135,11 @@
     "output": "summary"
    },
    "expect": {
-    "data": {
-     "summary": {
-      "Assertion": {
-       "Attributes": {
-        "__proto__": [
-         "test"
-        ],
-        "constructor": [
-         "test@example.com"
-        ],
-        "eduPersonAffiliation": [
-         "users",
-         "examplerole1"
-        ],
-        "cn": [
-         "Zoë Ångström"
-        ]
-       }
-      }
-     }
-    }
+    "contains": [
+     "    __proto__: test\n    constructor: test@example.com\n    eduPersonAffiliation: users, examplerole1"
+    ]
    },
-   "source": "the attribute is data; Object.prototype.polluted checked out of band"
+   "source": "the attribute is data (checked on the text: a data check on a __proto__ key reads the prototype and passes falsely); Object.prototype.polluted checked out of band"
   },
   {
    "id": "b-not-saml",
