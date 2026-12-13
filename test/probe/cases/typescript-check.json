@@ -1,0 +1,97 @@
+{
+ "tool": "typescript-check",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Expected diagnostics (codes, 1-based line:column) are TypeScript's documented ones and match what TypeScript 5.9's API gives for the same text. Checked that the checker cannot read the host disk: a /// <reference path> or an import of an absolute path to a real .ts file on this machine is not loaded (TS2304/TS2307). Not cased, low: a /// <reference path> to a missing file is silently ignored, where tsc reports TS6053.",
+ "cases": [
+  {
+   "id": "n-strict-errors",
+   "kind": "normal",
+   "title": "three errors under strict",
+   "args": { "input": "let x: number = 'a';\nfunction f(a) { return a }\nconst o: {a: string} = {a: 1};" },
+   "expect": { "contains": ["input.ts:1:5 error TS2322: Type 'string' is not assignable to type 'number'.", "input.ts:2:12 error TS7006: Parameter 'a' implicitly has an 'any' type.", "input.ts:3:25 error TS2322: Type 'number' is not assignable to type 'string'."], "matches": "^3 errors in 1 file" },
+   "source": "TypeScript diagnostics TS2322, TS7006 (noImplicitAny is part of strict)"
+  },
+  {
+   "id": "n-not-strict",
+   "kind": "normal",
+   "title": "implicit any allowed without strict",
+   "args": { "input": "let x: number = 'a';\nfunction f(a) { return a }", "strict": false },
+   "expect": { "matches": "^1 error in 1 file[\\s\\S]*TS2322" },
+   "source": "TypeScript: noImplicitAny is off without strict"
+  },
+  {
+   "id": "n-clean",
+   "kind": "normal",
+   "title": "no errors",
+   "args": { "input": "const s: string = 'ok';\nexport {}" },
+   "expect": { "matches": "^No errors in 1 file" }
+  },
+  {
+   "id": "n-imports-between-files",
+   "kind": "normal",
+   "title": "an error across an import",
+   "args": { "input": "import { v } from './other';\nconst n: number = v;", "files": [{ "file": { "name": "other.ts", "text": "export const v: string = 'x';" } }] },
+   "expect": { "contains": ["input.ts:2:7 error TS2322: Type 'string' is not assignable to type 'number'."] }
+  },
+  {
+   "id": "e-no-dom",
+   "kind": "edge",
+   "title": "lib without dom",
+   "args": { "input": "document.title = 'x';", "lib": "es2022" },
+   "expect": { "contains": ["TS2584"] },
+   "source": "TypeScript TS2584: Cannot find name 'document'... include 'dom'"
+  },
+  {
+   "id": "e-old-lib",
+   "kind": "edge",
+   "title": "ES2022 methods with an ES2015 lib",
+   "args": { "input": "[1,2].at(-1); Object.hasOwn({}, 'a');", "target": "es2015", "lib": "es2015" },
+   "expect": { "contains": ["input.ts:1:7 error TS2550", "input.ts:1:22 error TS2550"] },
+   "source": "Array.prototype.at and Object.hasOwn are in lib es2022"
+  },
+  {
+   "id": "e-recursive-type",
+   "kind": "edge",
+   "title": "a recursive conditional type that resolves",
+   "args": { "input": "type A<T> = T extends [infer H, ...infer R] ? [H, ...A<R>] : []; type B = A<[1,2,3]>;" },
+   "expect": { "matches": "^No errors" }
+  },
+  {
+   "id": "e-jsx-without-types",
+   "kind": "edge",
+   "title": "JSX with no JSX namespace",
+   "args": { "input": "const a = <div/>;", "jsx": "preserve" },
+   "expect": { "contains": ["input.tsx:1:11 error TS7026"] },
+   "source": "TypeScript TS7026 under noImplicitAny"
+  },
+  {
+   "id": "b-syntax-error",
+   "kind": "breaking",
+   "title": "a syntax error is reported, not thrown",
+   "args": { "input": "let x = ;" },
+   "expect": { "contains": ["input.ts:1:9 error TS1109: Expression expected."] }
+  },
+  {
+   "id": "b-circular-type",
+   "kind": "breaking",
+   "title": "a type alias that references itself",
+   "args": { "input": "type Loop<T> = Loop<[T]>; let z: Loop<1> = 1;" },
+   "expect": { "contains": ["TS2456"] }
+  },
+  {
+   "id": "b-host-file",
+   "kind": "breaking",
+   "title": "an import of a host path is not read",
+   "args": { "input": "import x from '/etc/passwd';" },
+   "expect": { "contains": ["TS2307"] }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "nothing to check",
+   "args": { "input": "" },
+   "expect": { "error": "Paste some TypeScript" }
+  }
+ ]
+}

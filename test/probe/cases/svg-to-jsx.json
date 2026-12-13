@@ -1,0 +1,88 @@
+{
+ "tool": "svg-to-jsx",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Attribute names follow React's SVG attribute list (strokeWidth, fillRule, stopColor, clipPath, xlinkHref, xmlnsXlink, xmlSpace); editor namespaces (sketch:, sodipodi:), metadata, comments and the XML declaration are removed, as svgr does. All outputs were parsed as TSX with TypeScript 5.9: no syntax errors. Not cased: <script> inside the SVG is kept as a <script> child (React does not run it, so harmless).",
+ "cases": [
+  {
+   "id": "n-sketch-export",
+   "kind": "normal",
+   "title": "an editor export cleaned and typed",
+   "args": { "input": "<?xml version=\"1.0\"?><!-- Generator: Sketch --><svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:sketch=\"http://www.bohemiancoding.com/sketch/ns\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" class=\"i\"><metadata>x</metadata><sodipodi:namedview xmlns:sodipodi=\"x\"/><path stroke-width=\"2\" stroke-linecap=\"round\" fill-rule=\"evenodd\" d=\"M0 0h24\" sketch:type=\"MSShapeGroup\"/><use xlink:href=\"#a\"/></svg>" },
+   "expect": { "text": "import type { SVGProps } from 'react';\n\nexport function Icon(props: SVGProps<SVGSVGElement>) {\n  return (\n    <svg xmlns=\"http://www.w3.org/2000/svg\" xmlnsXlink=\"http://www.w3.org/1999/xlink\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" className=\"i\" {...props}>\n      <path strokeWidth=\"2\" strokeLinecap=\"round\" fillRule=\"evenodd\" d=\"M0 0h24\" />\n      <use xlinkHref=\"#a\" />\n    </svg>\n  );\n}" },
+   "source": "React DOM SVG attribute names; @types/react SVGProps<SVGSVGElement>"
+  },
+  {
+   "id": "n-plain-js-no-size",
+   "kind": "normal",
+   "title": "plain JavaScript, size removed, own name",
+   "args": { "input": "<svg viewBox=\"0 0 1 1\" width=\"10\" height=\"10\"><circle r=\"1\"/></svg>", "typescript": false, "removeSize": true, "component": "Dot" },
+   "expect": { "text": "export function Dot(props) {\n  return (\n    <svg viewBox=\"0 0 1 1\" {...props}>\n      <circle r=\"1\" />\n    </svg>\n  );\n}" }
+  },
+  {
+   "id": "n-gradient",
+   "kind": "normal",
+   "title": "gradient stops and clip-path",
+   "args": { "input": "<svg><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#000\" stop-opacity=\".5\"/></linearGradient></defs><rect fill=\"url(#g)\" clip-path=\"url(#c)\" xml:space=\"preserve\"/></svg>" },
+   "expect": { "contains": ["<stop offset=\"0\" stopColor=\"#000\" stopOpacity=\".5\" />", "<rect fill=\"url(#g)\" clipPath=\"url(#c)\" xmlSpace=\"preserve\" />"] }
+  },
+  {
+   "id": "e-style-text-braces",
+   "kind": "edge",
+   "title": "style object and braces in text",
+   "args": { "input": "<svg viewBox=\"0 0 1 1\" style=\"fill: red; stroke-width: 2\"><text x=\"0\">a {b} &lt; c &amp;amp;</text></svg>" },
+   "expect": { "contains": ["style={{ fill: 'red', strokeWidth: 2 }}", "<text x=\"0\">a &#123;b&#125; &lt; c &amp;amp;</text>"] },
+   "source": "JSX spec: entities decode in JSX text, so &amp;amp; shows &amp; as the SVG did"
+  },
+  {
+   "id": "e-handler-dropped",
+   "kind": "edge",
+   "title": "inline handler dropped with a note, style kept literal",
+   "args": { "input": "<svg><style>.a { fill: red }</style><path onclick=\"x()\" class=\"a\" d=\"M0 0\"/></svg>" },
+   "expect": { "contains": ["<style>{`.a { fill: red }`}</style>", "<path className=\"a\" d=\"M0 0\" />", "onclick"] }
+  },
+  {
+   "id": "e-title-backtick",
+   "kind": "edge",
+   "title": "backticks and ${ in a title stay literal",
+   "args": { "input": "<svg viewBox=\"0 0 1 1\"><title>a ` b ${c} \"q\"</title></svg>" },
+   "expect": { "matches": "<title>(\\{`a \\\\` b \\\\\\$\\{c\\} \"q\"`\\}|a ` b \\$&#123;c&#125; \"q\")</title>" }
+  },
+  {
+   "id": "e-foreign-object",
+   "kind": "edge",
+   "title": "HTML inside foreignObject",
+   "args": { "input": "<svg><foreignObject><div class=\"x\">hi</div></foreignObject></svg>" },
+   "expect": { "contains": ["<div className=\"x\">hi</div>"] }
+  },
+  {
+   "id": "b-not-svg",
+   "kind": "breaking",
+   "title": "no svg element",
+   "args": { "input": "<div>not svg</div>" },
+   "expect": { "error": "one <svg> element" }
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "unclosed child",
+   "args": { "input": "<svg><path d=\"M0 0\"></svg>" },
+   "expect": { "error": "still open" }
+  },
+  {
+   "id": "b-bad-name",
+   "kind": "breaking",
+   "title": "a component name starting with a digit",
+   "args": { "input": "<svg/>", "component": "1bad name" },
+   "expect": { "error": "must start with a letter" }
+  },
+  {
+   "id": "b-many-paths",
+   "kind": "breaking",
+   "title": "20,000 paths",
+   "args": { "input": { "repeat": "<path d=\"M0 0h1\"/>", "times": 20000 } },
+   "outcome": "either",
+   "timeoutMs": 30000
+  }
+ ]
+}
