@@ -33,12 +33,16 @@ async function resolveArgs(args: Record<string, unknown>, platform: Platform): P
   return out;
 }
 
-/** True when `actual` has everything in `expected` (objects partially, everything else exactly). */
-export function matches(actual: unknown, expected: unknown): boolean {
-  if (expected === null || typeof expected !== 'object') return Object.is(actual, expected) || (typeof expected === 'number' && typeof actual === 'number' && Math.abs(actual - expected) < 1e-9);
-  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((item, i) => matches(actual[i], item));
+/**
+ * True when `actual` has everything in `expected` (objects partially, everything else exactly).
+ * Numbers may differ by less than 1e-9, unless `exact` is set (a money amount, say, where a cent
+ * lost to rounding must show).
+ */
+export function matches(actual: unknown, expected: unknown, exact = false): boolean {
+  if (expected === null || typeof expected !== 'object') return Object.is(actual, expected) || (!exact && typeof expected === 'number' && typeof actual === 'number' && Math.abs(actual - expected) < 1e-9);
+  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((item, i) => matches(actual[i], item, exact));
   if (actual === null || typeof actual !== 'object') return false;
-  return Object.entries(expected).every(([key, value]) => matches((actual as Record<string, unknown>)[key], value));
+  return Object.entries(expected).every(([key, value]) => matches((actual as Record<string, unknown>)[key], value, exact));
 }
 
 async function checkFiles(files: FileData[], expect: NonNullable<Example['expect']['files']>, platform: Platform): Promise<string | undefined> {
@@ -123,7 +127,7 @@ export async function checkResult(result: ToolResult, expect: Expect, platform: 
   if (expect.text !== undefined && result.text !== expect.text) return `text was ${JSON.stringify(short(result.text))}, expected ${JSON.stringify(short(expect.text))}`;
   for (const part of expect.contains ?? []) if (!result.text.includes(part)) return `text does not contain ${JSON.stringify(part)}: ${JSON.stringify(short(result.text))}`;
   if (expect.matches !== undefined && !new RegExp(expect.matches).test(result.text)) return `text does not match /${expect.matches}/: ${JSON.stringify(short(result.text))}`;
-  if (expect.data !== undefined && !options.noData && !matches(result.data, expect.data)) return `data ${short(JSON.stringify(result.data))} does not match ${short(JSON.stringify(expect.data))}`;
+  if (expect.data !== undefined && !options.noData && !matches(result.data, expect.data, expect.exact === true)) return `data ${short(JSON.stringify(result.data))} does not match ${short(JSON.stringify(expect.data))}`;
   if (expect.files) return checkFiles(result.files ?? [], expect.files, platform);
   return undefined;
 }

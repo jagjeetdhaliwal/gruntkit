@@ -5,6 +5,8 @@ import { getTool, runTool } from '../src/index.ts';
 import { nodePlatform } from '../src/node/platform.ts';
 import { encodePng } from '../src/engines/images/animation.ts';
 import { decodeExactPng } from '../src/engines/images/exact-png.ts';
+import { PDFDocument } from 'pdf-lib';
+import { matches } from '../src/selftest.ts';
 
 const call = async (id: string, args: Record<string, unknown> = {}) => {
   const tool = getTool(id);
@@ -89,4 +91,70 @@ test('image fixes: OS/2 BMP DPI, duplicate names, flat hashes, cut DQT, long del
   assert.equal(hashes.images[0].dhash, '0000000000000000');
   assert.deepEqual(hashes.groups, [['semi.png', 'semi.png']]);
   assert.match(await text('image-dimensions', { input: png(Array.from({ length: 1200 }, () => [0, 0, 0, 255]), 40) }), /0\.0012 megapixels/);
+});
+
+// ------------------------------------------------------------ code tools
+
+test('xpath-tester follows XPath 1.0 namespace rules', async () => {
+  const xml = '<a xmlns="urn:x" xmlns:p="urn:p"><b/><p:c/><d xmlns=""/></a>';
+  assert.equal((await data('xpath-tester', { input: xml, xpath: 'count(//b)' })).value, 0);
+  assert.equal((await data('xpath-tester', { input: xml, xpath: 'count(//d)' })).value, 1);
+  assert.equal((await data('xpath-tester', { input: xml, xpath: 'count(//p:c)' })).value, 1);
+  assert.equal((await data('xpath-tester', { input: xml, xpath: 'count(//x:b)', namespaces: 'x=urn:x' })).value, 1);
+  await assert.rejects(call('xpath-tester', { input: xml, xpath: '//q:b' }), /prefix "q"/);
+});
+
+test('xslt-transformer stops endless recursion with a clear message', async () => {
+  const xsl = '<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><xsl:template match="/"><xsl:call-template name="r"/></xsl:template><xsl:template name="r"><x><xsl:call-template name="r"/></x></xsl:template></xsl:stylesheet>';
+  await assert.rejects(call('xslt-transformer', { input: '<a/>', stylesheet: xsl }), /recursion/);
+});
+
+test('code tools: Markdown link text, textarea text, shell NUL, YouTube limits', async () => {
+  const md = (await data('mailto-generator', { to: 'a@example.com', text: '<img src=x> a]b' })).markdown as string;
+  assert.ok(md.startsWith('[&lt;img src=x&gt; a\\]b]('), md);
+  assert.equal((await data('html-accessibility-check', { input: '<label>Note <textarea><img src=z></textarea></label>' })).errors, 0);
+  await assert.rejects(call('string-escape', { input: 'a\u0000b', language: 'shell' }), /NUL/);
+  const yt = await data('youtube-embed-generator', { input: 'dQw4w9WgXcQ', end: '99999999999999999999999' });
+  assert.equal(yt.end, null);
+  assert.doesNotMatch(yt.src, /end=/);
+  await assert.rejects(call('youtube-embed-generator', { input: 'dQw4w9WgXcQ', width: -1, responsive: false }), /whole number of pixels/);
+});
+
+// ------------------------------------------------------------ business documents and the rest
+
+test('a line item or address taller than a page carries on over the next pages', async () => {
+  const long = Array.from({ length: 150 }, (_, i) => `Step ${i + 1}`).join('\n');
+  const address = ['Big Co', ...Array.from({ length: 120 }, (_, i) => `Floor ${i + 1}`)].join('\n');
+  const made = await call('invoice-generator', { input: JSON.stringify([{ description: long, quantity: 1, unitPrice: 5 }]), from: address, to: 'Customer' });
+  const pdf = made.files![0]!;
+  const read = await text('pdf-to-text', { input: { name: 'i.pdf', type: 'application/pdf', bytes: pdf.bytes } });
+  for (const want of ['Floor 120', 'Customer', 'Step 1', 'Step 75', 'Step 150', '5.00']) assert.ok(read.includes(want), `${want} is printed`);
+  // 121 address lines take three pages and 150 description lines three more; nothing is drawn below the margin.
+  assert.ok((await PDFDocument.load(pdf.bytes)).getPageCount() >= 5);
+});
+
+test('business checks: thesaurus irregular forms, reminders, metrics', async () => {
+  assert.match(await text('thesaurus', { word: 'mice' }), /^mice \(mouse\)/);
+  assert.match(await text('thesaurus', { word: 'went' }), /^went \(go\)/);
+  const reminder = await call('payment-reminder', { yourName: 'A', customerName: 'B', invoiceNumber: '1', amount: 100, lateInterest: 5, dueDate: '2026-03-01', letterDate: '2026-03-10' });
+  assert.match(reminder.text, /105\.00 is now due/);
+  await assert.rejects(call('payment-reminder', { stage: 'firm', yourName: 'A', customerName: 'B', invoiceNumber: '1', amount: 10, dueDate: '2026-03-01', letterDate: '2026-03-10', payBy: '2026-03-05' }), /payBy/);
+  const trips = await call('mileage-log', { trips: '2026-04-14, Visit Leeds, Bradford, 86\n12.3456' });
+  assert.match(trips.text, /total distance: 98.346\n[\s\S]*Visit Leeds, Bradford/);
+  await assert.rejects(call('churn-rate', { customersAtStart: 100, customersLost: 5, customersAtEnd: 90 }), /disagrees/);
+  await assert.rejects(call('mrr-arr', { subscriptions: 'Pro, 1, annual, 9007199254740993' }), /counted exactly/);
+  await assert.rejects(call('cpa-calculator', { cost: 1000, conversions: 3, clicks: -5 }), /clicks/);
+  await assert.rejects(call('employer-cost', { salary: 30000, charges: 'Tax, 10%, above 40000, up to 20000' }), /up to/);
+  await assert.rejects(call('pro-rata-salary', { fullTimeSalary: 30000, hoursPerWeek: 100 }), /at most twice/);
+  await assert.rejects(call('equity-split', { factors: 'A, 0\nB, 0', scores: 'X: 1, 2\nY: 2, 1' }), /weight/);
+  await assert.rejects(call('reorder-point', { dailyDemand: 10, leadTimeDays: 5, demandStdDev: -3 }), /demandStdDev/);
+});
+
+// ------------------------------------------------------------ harness
+
+test('expect.exact compares numbers in data with no tolerance', async () => {
+  assert.equal(matches({ total: 0.1 + 0.2 }, { total: 0.3 }), true);
+  assert.equal(matches({ total: 0.1 + 0.2 }, { total: 0.3 }, true), false);
+  assert.equal(matches({ items: [{ amount: 1e-10 }] }, { items: [{ amount: 0 }] }, true), false);
+  assert.equal(matches({ items: [{ amount: 5 }] }, { items: [{ amount: 5 }] }, true), true);
 });
