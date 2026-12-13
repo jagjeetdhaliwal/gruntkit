@@ -1,6 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { num, parseColor, randomSource, round, toHex, type Rgba } from '../design/util.ts';
 import { cssPreview, escapeXml, rule } from './preview.ts';
+import { namedColor } from '../design/named.ts';
 
 // Generators for single CSS effects: shapes, motion, loaders, text fills,
 // filters, scrollbars, switches and triangles; and a specificity calculator.
@@ -53,8 +54,11 @@ export const clipPath: Engine = {
     if (shape === 'custom' || shape === 'regular-polygon') {
       if (shape === 'regular-polygon') {
         if (!Number.isInteger(sides) || sides < 3 || sides > 24) throw new ToolError('sides must be a whole number from 3 to 24');
+        if (!Number.isFinite(rotate)) throw new ToolError('rotate must be a number of degrees');
+        // Whole turns change nothing; taking them off first keeps a huge angle from losing all precision.
+        const turn = rotate % 360;
         list = Array.from({ length: sides }, (_, i) => {
-          const angle = ((-90 + rotate + (360 / sides) * i) * Math.PI) / 180;
+          const angle = ((-90 + turn + (360 / sides) * i) * Math.PI) / 180;
           return [50 + 50 * Math.cos(angle), 50 + 50 * Math.sin(angle)];
         });
       } else {
@@ -89,6 +93,9 @@ const NAMED_EASING: Record<string, [number, number, number, number]> = {
   'ease-in-back': [0.36, 0, 0.66, -0.56], 'ease-out-back': [0.34, 1.56, 0.64, 1], 'ease-in-out-back': [0.68, -0.6, 0.32, 1.6],
 };
 
+/** How far past 0 and 1 a curve's y values may go; CSS allows any number, but beyond this nothing usable is left. */
+const MAX_BEZIER_Y = 1000;
+
 /** Progress (y) at time x for a CSS cubic-bezier, solved by Newton's method with a bisection fallback. */
 export function bezierAt(x: number, [x1, y1, x2, y2]: number[]): number {
   const curve = (t: number, a: number, b: number) => 3 * a * (1 - t) ** 2 * t + 3 * b * (1 - t) * t ** 2 + t ** 3;
@@ -121,13 +128,14 @@ export const cubicBezier: Engine = {
   },
   run({ curve, steps, duration }) {
     const text = String(curve).trim().toLowerCase();
-    let points = NAMED_EASING[text];
+    let points = Object.hasOwn(NAMED_EASING, text) ? NAMED_EASING[text] : undefined;
     if (!points) {
       const numbers = text.replace(/^cubic-bezier\(|\)$/g, '').split(/[\s,]+/).filter(Boolean).map(Number);
       if (numbers.length !== 4 || numbers.some((n) => !Number.isFinite(n))) throw new ToolError(`Give four numbers such as 0.25, 0.1, 0.25, 1, or a name (${Object.keys(NAMED_EASING).slice(0, 6).join(', ')}...)`);
       points = numbers as [number, number, number, number];
     }
     if (points[0] < 0 || points[0] > 1 || points[2] < 0 || points[2] > 1) throw new ToolError('x1 and x2 must be between 0 and 1, or the curve would go back in time');
+    if (Math.abs(points[1]) > MAX_BEZIER_Y || Math.abs(points[3]) > MAX_BEZIER_Y) throw new ToolError(`y1 and y2 must be from -${MAX_BEZIER_Y} to ${MAX_BEZIER_Y}; a curve that overshoots further than that cannot be drawn or used`);
     if (!Number.isInteger(steps) || steps < 2 || steps > 41) throw new ToolError('steps must be a whole number from 2 to 41');
     if (!(duration > 0) || duration > 60000) throw new ToolError('duration must be from 1 to 60000 milliseconds');
     const value = `cubic-bezier(${points.map((p) => num(p, 3)).join(', ')})`;
@@ -180,6 +188,23 @@ const ANIMATIONS: Record<string, string> = {
 
 const TIMING = ['ease', 'linear', 'ease-in', 'ease-out', 'ease-in-out', 'steps(4)'] as const;
 
+/** CSS Easing 1: cubic-bezier() takes four numbers with x1 and x2 in [0, 1]; steps() a positive whole number and a position. */
+function checkEasingFunction(easing: string): void {
+  const call = /^(cubic-bezier|steps)\((.*)\)$/i.exec(easing);
+  if (!call) return;
+  const args = call[2]!.split(',').map((a) => a.trim());
+  if (call[1]!.toLowerCase() === 'cubic-bezier') {
+    const n = args.map((a) => (/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(a) ? Number(a) : NaN));
+    if (n.length !== 4 || n.some((v) => !Number.isFinite(v))) throw new ToolError('cubic-bezier() needs four numbers: x1, y1, x2, y2');
+    if (n[0]! < 0 || n[0]! > 1 || n[2]! < 0 || n[2]! > 1) throw new ToolError('In cubic-bezier(x1, y1, x2, y2), x1 and x2 must be between 0 and 1');
+    return;
+  }
+  const position = (args[1] ?? 'end').toLowerCase();
+  if (args.length > 2 || !['jump-start', 'jump-end', 'jump-none', 'jump-both', 'start', 'end'].includes(position)) throw new ToolError('steps() takes a whole number and an optional position: start, end, jump-start, jump-end, jump-none or jump-both');
+  const least = position === 'jump-none' ? 2 : 1;
+  if (!/^\d+$/.test(args[0]!) || Number(args[0]) < least) throw new ToolError(`steps() needs a whole number of at least ${least}${least === 2 ? ' with jump-none' : ''}`);
+}
+
 export const cssAnimation: Engine = {
   id: 'css-animation',
   params: {
@@ -194,12 +219,15 @@ export const cssAnimation: Engine = {
   },
   run({ animation, duration, delay, timing, iterations, direction, fillMode, name }) {
     const id = className(name, animation);
+    // CSS Animations 1: a <keyframes-name> cannot be none, and CSS-wide keywords are not names either.
+    if (/^(none|initial|inherit|unset|default|revert|revert-layer)$/i.test(id)) throw new ToolError(`"${id}" cannot name an animation: in the animation shorthand it is a keyword, not a name`);
     if (!(duration > 0) || duration > 600000) throw new ToolError('duration must be from 1 to 600000 milliseconds');
     if (!(delay >= -600000 && delay <= 600000)) throw new ToolError('delay must be from -600000 to 600000 milliseconds');
     const count = String(iterations).trim().toLowerCase();
     if (count !== 'infinite' && !(/^\d*\.?\d+$/.test(count))) throw new ToolError('iterations must be a number or infinite');
     const easing = String(timing).trim();
     if (!/^(ease|linear|ease-in|ease-out|ease-in-out|step-start|step-end)$|^(cubic-bezier|steps|linear)\([^;{}<>]*\)$/.test(easing)) throw new ToolError('timing must be ease, linear, ease-in, ease-out, ease-in-out, steps(n) or cubic-bezier(x1, y1, x2, y2)');
+    checkEasingFunction(easing);
     const ms = (n: number) => (n % 1000 === 0 ? `${n / 1000}s` : `${num(n, 1)}ms`);
     const parts = [id, ms(duration), easing, ...(delay ? [ms(delay)] : []), ...(count !== '1' ? [count] : []), ...(direction !== 'normal' ? [direction] : []), ...(fillMode !== 'none' ? [fillMode] : [])];
     // The shorthand reads the first time as the duration and the first matching ident as the name, so the order above is safe.
@@ -237,7 +265,8 @@ export const cssLoader: Engine = {
     let css: string;
     if (style === 'ring' || style === 'dual-ring') {
       const colours = style === 'ring' ? `border: ${border}px solid ${faint};\n  border-top-color: ${c};` : `border: ${border}px solid transparent;\n  border-top-color: ${c};\n  border-bottom-color: ${c};`;
-      css = `.${id} {\n  width: ${s}px;\n  height: ${s}px;\n  ${colours}\n  border-radius: 50%;\n  animation: ${id}-spin ${t} linear infinite;\n}\n@keyframes ${id}-spin {\n  to { transform: rotate(360deg); }\n}`;
+      // border-box keeps the border inside the size asked for.
+      css = `.${id} {\n  box-sizing: border-box;\n  width: ${s}px;\n  height: ${s}px;\n  ${colours}\n  border-radius: 50%;\n  animation: ${id}-spin ${t} linear infinite;\n}\n@keyframes ${id}-spin {\n  to { transform: rotate(360deg); }\n}`;
     } else if (style === 'dots') {
       const dot = Math.round(s / 4);
       html = `<div class="${id}" role="status"><span></span><span></span><span></span><span class="${id}__label">Loading…</span></div>`;
@@ -257,6 +286,22 @@ export const cssLoader: Engine = {
 
 // ------------------------------------------------------------------ gradient text
 
+/** Split a list of colours on commas and spaces outside parentheses; anything left over is reported, not dropped. */
+function colourList(text: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of text) {
+    if (ch === '(') depth++;
+    if (ch === ')' && --depth < 0) throw new ToolError(`"${text.trim()}" has a ) without its (`);
+    if (depth === 0 && (ch === ',' || /\s/.test(ch))) { if (current) out.push(current); current = ''; continue; }
+    current += ch;
+  }
+  if (depth !== 0) throw new ToolError(`"${text.trim()}" has a ( that is never closed`);
+  if (current) out.push(current);
+  return out;
+}
+
 export const gradientText: Engine = {
   id: 'gradient-text',
   params: {
@@ -269,9 +314,9 @@ export const gradientText: Engine = {
   },
   run({ colors, angle, type, text, animate, name }) {
     const id = className(name, 'gradient-text');
-    const list = String(colors).match(/(#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([^)]*\))/gi) ?? [];
-    if (list.length < 2) throw new ToolError('Give at least two colours, such as #6366f1, #ec4899');
-    const stops = list.map((c) => colour(c, 'colour'));
+    if (!Number.isFinite(angle) || Math.abs(angle) > 360) throw new ToolError('angle must be from -360 to 360 degrees');
+    const stops = colourList(String(colors)).map((c) => (namedColor(c) && /^[a-z]+$/i.test(c) ? namedColor(c)!.hex : colour(c, 'colour')));
+    if (stops.length < 2) throw new ToolError('Give at least two colours, such as #6366f1, #ec4899');
     const all = animate ? [...stops, stops[0]!] : stops;
     const image = type === 'linear' ? `linear-gradient(${num(angle, 2)}deg, ${all.join(', ')})` : type === 'radial' ? `radial-gradient(circle, ${all.join(', ')})` : `conic-gradient(from ${num(angle, 2)}deg, ${[...all, ...(animate ? [] : [all[0]!])].join(', ')})`;
     const declarations: [string, string | undefined][] = [
@@ -441,7 +486,10 @@ export const cssScrollbar: Engine = {
     if (!/^(html|body|:root|[.#]?[A-Za-z_-][\w-]*)$/.test(selector)) throw new ToolError('scope must be html, body or a single class or id such as .panel');
     const [t, tr] = [colour(thumb, 'thumb'), colour(track, 'track')];
     const base = parseColor(t);
-    const hover = thumbHover.trim() ? colour(thumbHover, 'thumbHover') : toHex({ r: base.r * 0.8, g: base.g * 0.8, b: base.b * 0.8, a: 1 });
+    // Darker, with the thumb's own opacity.
+    const hover = thumbHover.trim() ? colour(thumbHover, 'thumbHover') : toHex({ r: base.r * 0.8, g: base.g * 0.8, b: base.b * 0.8, a: base.a });
+    // The track-coloured border insets the thumb; on a thin bar it would cover the thumb, so it shrinks.
+    const inset = Math.max(0, Math.min(2, Math.floor((Math.round(width) - 4) / 2)));
     const inner = selector === 'html' || selector === ':root' ? '' : `${selector}`;
     const w = (part: string) => `${inner}::-webkit-scrollbar${part}`;
     const css = [
@@ -452,7 +500,7 @@ export const cssScrollbar: Engine = {
       `@supports not (scrollbar-color: auto) {`,
       `  ${w('')} { width: ${Math.round(width)}px; height: ${Math.round(width)}px; }`,
       `  ${w('-track')} { background: ${tr}; }`,
-      `  ${w('-thumb')} { background: ${t}; border-radius: ${Math.round(radius)}px; border: 2px solid ${tr}; }`,
+      `  ${w('-thumb')} { background: ${t}; border-radius: ${Math.round(radius)}px;${inset ? ` border: ${inset}px solid ${tr};` : ''} }`,
       `  ${w('-thumb:hover')} { background: ${hover}; }`,
       '}',
     ].join('\n');
@@ -480,9 +528,11 @@ export const cssToggle: Engine = {
     const pad = Math.max(2, Math.round(h / 10));
     const k = h - pad * 2;
     const [onC, offC, knobC] = [colour(on, 'on'), colour(off, 'off'), colour(knob, 'knob')];
-    const html = `<label class="${id}">\n  <input type="checkbox" role="switch">\n  <span class="${id}__track" aria-hidden="true"></span>\n  ${escapeXml(label)}\n</label>`;
+    // With no visible text the label gives the switch no name (WCAG 4.1.2), so the input gets one to replace.
+    const named = String(label).trim() ? '' : ' aria-label="Toggle"';
+    const html = `<label class="${id}">\n  <input type="checkbox" role="switch"${named}>\n  <span class="${id}__track" aria-hidden="true"></span>\n  ${named ? '<!-- Change aria-label to say what the switch turns on -->' : escapeXml(label)}\n</label>`;
     const css = `.${id} {\n  display: inline-flex;\n  align-items: center;\n  gap: 0.5em;\n  cursor: pointer;\n}\n.${id} input {\n  position: absolute;\n  opacity: 0;\n  width: 1px;\n  height: 1px;\n}\n.${id}__track {\n  position: relative;\n  flex: none;\n  width: ${w}px;\n  height: ${h}px;\n  border-radius: ${h}px;\n  background: ${offC};\n  transition: background-color 0.2s;\n}\n.${id}__track::after {\n  content: "";\n  position: absolute;\n  top: ${pad}px;\n  left: ${pad}px;\n  width: ${k}px;\n  height: ${k}px;\n  border-radius: 50%;\n  background: ${knobC};\n  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);\n  transition: transform 0.2s;\n}\n.${id} input:checked + .${id}__track {\n  background: ${onC};\n}\n.${id} input:checked + .${id}__track::after {\n  transform: translateX(${w - k - pad * 2}px);\n}\n.${id} input:focus-visible + .${id}__track {\n  outline: 2px solid ${onC};\n  outline-offset: 2px;\n}\n@media (prefers-reduced-motion: reduce) {\n  .${id}__track, .${id}__track::after { transition: none; }\n}`;
-    const previewHtml = `<div style="display:flex;flex-direction:column;gap:16px">${html.replace('role="switch">', 'role="switch" checked="checked"/>').replace(/\n\s*/g, '')}${html.replace('role="switch">', 'role="switch"/>').replace(/\n\s*/g, '')}</div>`;
+    const previewHtml = `<div style="display:flex;flex-direction:column;gap:16px">${html.replace(/(role="switch"[^>]*)>/, '$1 checked="checked"/>').replace(/\n\s*/g, '')}${html.replace(/(role="switch"[^>]*)>/, '$1/>').replace(/\n\s*/g, '')}</div>`;
     const svg = cssPreview(`.gk-stage{display:flex;align-items:center;justify-content:center;background:#fff}${css.replace(/\n\s*/g, ' ')}`, previewHtml, { title: 'Switch on and off', width: 240, height: 140 });
     return { text: `${html}\n\n${css}`, data: { html, css, svg } };
   },
@@ -569,8 +619,10 @@ export function specificity(selector: string): Spec {
   const s = selector.trim();
   if (s === '') throw new ToolError('Empty selector');
   let i = 0;
+  // An escape is a backslash and one character, or 1-6 hex digits and one optional white space
+  // (CSS Syntax 3, 4.3.7): in .\31 23 the space ends the escape, so the class is "123".
   const readName = () => {
-    const m = /^(?:\\.|[\w -￿-])+/.exec(s.slice(i));
+    const m = /^(?:\\[0-9a-fA-F]{1,6}(?:\r\n|[ \t\n\r\f])?|\\[^\n\r\f0-9a-fA-F]|[\w -￿-])+/.exec(s.slice(i));
     if (!m) throw new ToolError(`Unexpected "${s[i]}" in "${s}"`);
     i += m[0].length;
     return m[0];

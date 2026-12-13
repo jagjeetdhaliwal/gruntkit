@@ -467,7 +467,8 @@ test('ipv6-calculator follows RFC 5952', async () => {
   assert.equal(await compress('0:0:0:0:0:0:0:1'), '::1');
   assert.equal(await compress('1:0:0:0:0:0:0:0'), '1::');
   const mapped = await data('ipv6-calculator', { input: '::ffff:192.168.1.1' });
-  assert.deepEqual([mapped.compressed, mapped.type, mapped.ipv4], ['::ffff:c0a8:101', 'IPv4-mapped', '192.168.1.1']);
+  // RFC 5952 section 5: an IPv4-mapped address is written with its IPv4 part in dotted form.
+  assert.deepEqual([mapped.compressed, mapped.type, mapped.ipv4], ['::ffff:192.168.1.1', 'IPv4-mapped', '192.168.1.1']);
   const net = await data('ipv6-calculator', { input: '2001:db8:abcd:12::1/64' });
   assert.deepEqual([net.cidr, net.firstAddress, net.lastAddress, net.totalAddresses],
     ['2001:db8:abcd:12::/64', '2001:0db8:abcd:0012:0000:0000:0000:0000', '2001:0db8:abcd:0012:ffff:ffff:ffff:ffff', '18446744073709551616']);

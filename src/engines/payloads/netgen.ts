@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { byteSource, randomBelow } from './bytes.ts';
+import { compressV6 } from '../developer/network.ts';
 
 // Test addresses: MAC addresses (generated or reformatted) and IP addresses
 // drawn from a range. Randomness comes from the secure generator, or from a
@@ -22,8 +23,9 @@ function parseMac(text: string): Uint8Array {
 /** The modified EUI-64 interface identifier (RFC 4291 appendix A) and the link-local address built from it. */
 function eui64(mac: Uint8Array): { eui64: string; linkLocal: string } {
   const id = [mac[0]! ^ 0x02, mac[1]!, mac[2]!, 0xff, 0xfe, mac[3]!, mac[4]!, mac[5]!];
-  const groups = [0, 2, 4, 6].map((i) => ((id[i]! << 8) | id[i + 1]!).toString(16));
-  return { eui64: id.map((b) => b.toString(16).padStart(2, '0')).join(':'), linkLocal: `fe80::${groups.join(':')}` };
+  const interfaceId = id.reduce((value, byte) => (value << 8n) | BigInt(byte), 0n);
+  // Written in the RFC 5952 canonical form: fe80::ff:fe00:1, not fe80::0:ff:fe00:1.
+  return { eui64: id.map((b) => b.toString(16).padStart(2, '0')).join(':'), linkLocal: compressV6((0xfe80n << 112n) | interfaceId) };
 }
 
 export const macAddress: Engine = {

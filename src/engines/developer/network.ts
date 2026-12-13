@@ -184,7 +184,7 @@ export function compressV6(value: bigint): string {
 }
 
 const V6_TYPES: [string, bigint, number][] = [
-  ['unspecified', 0n, 128], ['loopback', 1n, 128], ['IPv4-mapped', 0xffffn << 32n, 96], ['documentation', 0x20010db8n << 96n, 32],
+  ['unspecified', 0n, 128], ['loopback', 1n, 128], ['IPv4-mapped', 0xffffn << 32n, 96], ['NAT64 well-known prefix (RFC 6052)', 0x64ff9bn << 96n, 96], ['documentation', 0x20010db8n << 96n, 32],
   ['link-local unicast', 0xfe80n << 112n, 10], ['unique local', 0xfc00n << 112n, 7], ['multicast', 0xff00n << 112n, 8], ['global unicast', 0x2000n << 112n, 3],
 ];
 const inPrefix = (value: bigint, base: bigint, prefix: number) => value >> BigInt(128 - prefix) === base >> BigInt(128 - prefix);
@@ -198,14 +198,18 @@ export const ipv6: Engine = {
     const [bare, zone] = addressText.split('%', 2) as [string, string | undefined];
     const value = parseV6(bare.replace(/^\[|\]$/g, ''));
     const prefix = prefixText === undefined ? null : parsePrefix(prefixText.trim(), 128);
+    const mapped = inPrefix(value, 0xffffn << 32n, 96);
+    const nat64 = inPrefix(value, 0x64ff9bn << 96n, 96);
     const data: Record<string, unknown> = {
-      compressed: compressV6(value),
+      // RFC 5952 section 5: an IPv4-mapped address keeps its IPv4 part in dotted form.
+      compressed: mapped ? `::ffff:${formatV4(Number(value & 0xffffffffn))}` : compressV6(value),
       expanded: expandV6(value),
       type: V6_TYPES.find(([, base, bits]) => inPrefix(value, base, bits))?.[0] ?? 'reserved or unassigned',
       zone: zone ?? null,
       reverseDns: `${[...expandV6(value).replaceAll(':', '')].reverse().join('.')}.ip6.arpa`,
     };
-    if (inPrefix(value, 0xffffn << 32n, 96)) data.ipv4 = formatV4(Number(value & 0xffffffffn));
+    // Both carry an IPv4 address in their last 32 bits (RFC 4291 2.5.5.2, RFC 6052 2.2).
+    if (mapped || nat64) data.ipv4 = formatV4(Number(value & 0xffffffffn));
     if (prefix !== null) {
       const hostBits = BigInt(128 - prefix);
       const network = (value >> hostBits) << hostBits;

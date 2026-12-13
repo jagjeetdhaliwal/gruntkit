@@ -131,7 +131,8 @@ export function parsePath(d: string): Segment[] {
   let i = 0;
   let cmd = '';
   while (i < tokens.length) {
-    if (/[a-z]/i.test(tokens[i]!)) cmd = tokens[i++]!;
+    // A command is a lone letter; 1e2 is a number in exponent form.
+    if (/^[a-z]$/i.test(tokens[i]!)) cmd = tokens[i++]!;
     else if (!cmd) throw new ToolError('Path data must start with a move command (M or m)');
     const n = ARITY[cmd.toUpperCase()]!;
     if (n === 0) { segments.push({ cmd, values: [] }); continue; }
@@ -139,7 +140,7 @@ export function parsePath(d: string): Segment[] {
     // Arc flags may be written without separators (a1 1 0 00 1 1).
     while (values.length < n) {
       const token = tokens[i];
-      if (token === undefined || /[a-z]/i.test(token)) throw new ToolError(`${cmd} needs ${n} numbers`);
+      if (token === undefined || /^[a-z]$/i.test(token)) throw new ToolError(`${cmd} needs ${n} numbers`);
       if (cmd.toUpperCase() === 'A' && (values.length === 3 || values.length === 4) && /^[01]{2,}/.test(token)) {
         values.push(Number(token[0]));
         tokens[i] = token.slice(1);
@@ -204,11 +205,42 @@ function transformAbs(abs: Segment[], sx: number, sy: number, tx: number, ty: nu
     if (cmd === 'H') return { cmd, values: [values[0]! * sx + tx] };
     if (cmd === 'V') return { cmd, values: [values[0]! * sy + ty] };
     if (cmd === 'A') {
+      // A mirror reverses the direction the arc turns.
       const sweep = sx * sy < 0 ? 1 - values[4]! : values[4]!;
-      return { cmd, values: [Math.abs(values[0]! * sx), Math.abs(values[1]! * sy), values[2]!, values[3]!, sweep, values[5]! * sx + tx, values[6]! * sy + ty] };
+      const [rx, ry, rotation] = scaleEllipse(values[0]!, values[1]!, values[2]!, sx, sy);
+      return { cmd, values: [rx, ry, rotation, values[3]!, sweep, values[5]! * sx + tx, values[6]! * sy + ty] };
     }
     return { cmd, values: values.map((n, i) => (i % 2 === 0 ? n * sx + tx : n * sy + ty)) };
   });
+}
+
+/**
+ * The ellipse that diag(sx, sy) makes of one with radii rx, ry turned by `degrees`. A mirror negates the
+ * turn; a uniform scale keeps it. Otherwise the new radii and turn are the singular values and axes of
+ * the matrix diag(sx, sy) * R(degrees) * diag(rx, ry), found from its symmetric square T Tᵀ. The radius
+ * nearest the image of the old x radius stays first, so a small stretch keeps rx and ry in their places.
+ */
+function scaleEllipse(rxIn: number, ryIn: number, degrees: number, sx: number, sy: number): [number, number, number] {
+  const [rx, ry] = [Math.abs(rxIn), Math.abs(ryIn)];
+  const target = sx * sy < 0 ? -degrees : degrees;
+  if (Math.abs(sx) === Math.abs(sy) || rx === 0 || ry === 0) return [rx * Math.abs(sx), ry * Math.abs(sy), target === 0 ? 0 : target];
+  const phi = (degrees * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(phi), Math.sin(phi)];
+  // Columns of T: the images of the two radius vectors.
+  const [ux, uy, vx, vy] = [sx * rx * cos, sy * rx * sin, -sx * ry * sin, sy * ry * cos];
+  const a = ux * ux + vx * vx;
+  const b = ux * uy + vx * vy;
+  const c = uy * uy + vy * vy;
+  const mean = (a + c) / 2;
+  const spread = Math.hypot((a - c) / 2, b);
+  const major = Math.atan2(2 * b, a - c) / 2;
+  const radii = [Math.sqrt(mean + spread), Math.sqrt(Math.max(0, mean - spread))];
+  // Which singular axis lies nearer the image of the old x radius.
+  const along = Math.abs(ux * Math.cos(major) + uy * Math.sin(major)) >= Math.abs(-ux * Math.sin(major) + uy * Math.cos(major));
+  let turn = ((along ? major : major + Math.PI / 2) * 180) / Math.PI;
+  // An axis has no direction: pick the turn, a multiple of 180 degrees away, nearest the mirrored original.
+  turn += Math.round((target - turn) / 180) * 180;
+  return along ? [radii[0]!, radii[1]!, turn] : [radii[1]!, radii[0]!, turn];
 }
 
 /** Bounding box of absolute segments, including curve extremes (arcs are sampled). */
@@ -335,6 +367,7 @@ export const svgPathEdit: Engine = {
       const moved = bounds(abs);
       abs = transformAbs(abs, 1, 1, -moved.x + (fit - moved.width) / 2, -moved.y + (fit - moved.height) / 2);
     }
+    if (abs.some((segment) => segment.values.some((n) => !Number.isFinite(n)))) throw new ToolError('The scaled path has coordinates too large to write as numbers; use a smaller scale, translate or fit');
     const original = to === 'unchanged' && sx === 1 && sy === 1 && tx === 0 && ty === 0 && !fit;
     const outSegments = original ? segments : to === 'relative' ? toRelative(abs) : abs;
     const path = serializePath(outSegments, precision);

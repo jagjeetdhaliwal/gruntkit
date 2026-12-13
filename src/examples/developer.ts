@@ -256,7 +256,7 @@ export const developerExamples: Examples = {
   'ipv6-calculator': [
     { args: { input: '2001:DB8:0:0:1:0:0:1/64' }, expect: { data: { compressed: '2001:db8::1:0:0:1', expanded: '2001:0db8:0000:0000:0001:0000:0000:0001', type: 'documentation', reverseDns: '1.0.0.0.0.0.0.0.0.0.0.0.1.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa', cidr: '2001:db8::/64', totalAddresses: '18446744073709551616' } }, source: 'Python ipaddress (RFC 5952 compression)' },
     { title: 'a /48 network', args: { input: '2001:db8::/48' }, expect: { data: { lastAddress: '2001:0db8:0000:ffff:ffff:ffff:ffff:ffff', totalAddresses: '1208925819614629174706176' } }, source: 'Python ipaddress' },
-    { title: 'IPv4-mapped', args: { input: '::ffff:192.0.2.1' }, expect: { data: { compressed: '::ffff:c000:201', type: 'IPv4-mapped', ipv4: '192.0.2.1' } }, source: 'Python ipaddress' },
+    { title: 'IPv4-mapped', args: { input: '::ffff:192.0.2.1' }, expect: { data: { compressed: '::ffff:192.0.2.1', type: 'IPv4-mapped', ipv4: '192.0.2.1' } }, source: 'RFC 5952 section 5 (mixed notation for IPv4-mapped addresses)' },
     { title: 'a bad group is an error', args: { input: '2001:db8::g' }, expect: { error: 'not an IPv6 address' } },
   ],
   'ip-converter': [
