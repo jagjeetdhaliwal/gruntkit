@@ -141,12 +141,16 @@
   {
    "id": "e-described-example",
    "kind": "edge",
-   "title": "the description's own example \"Hyderabad, Pakistan\"",
+   "title": "\"Hyderabad, Pakistan\" is not in the table: refused with a suggestion (the description no longer uses it as its example)",
    "args": {
     "from": "Hyderabad, Pakistan",
     "to": "Karachi"
    },
-   "outcome": "ok"
+   "outcome": "refused",
+   "expect": {
+    "error": "did you mean Hyderabad, IN"
+   },
+   "source": "batch 10b changed the description example to \"Valencia, Venezuela\"; the table has only Hyderabad, India"
   },
   {
    "id": "e-country-tiebreak",

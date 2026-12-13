@@ -72,17 +72,16 @@
   {
    "id": "e-csv-documented",
    "kind": "edge",
-   "title": "CSV input, as the parameter description promises",
+   "title": "CSV input is pointed to csv-to-sql (the description now says JSON only)",
    "args": {
     "input": "a,b\n1,2",
     "table": "t"
    },
    "expect": {
-    "contains": [
-     "INSERT INTO \"t\" (\"a\", \"b\")"
-    ]
+    "error": "csv-to-sql"
    },
-   "source": "parameter description: \"CSV with a header row, or a JSON array of objects\""
+   "source": "batch 10b changed the parameter description to JSON arrays only and points CSV to csv-to-sql",
+   "outcome": "refused"
   },
   {
    "id": "b-huge-number",
