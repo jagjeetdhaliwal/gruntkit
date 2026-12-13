@@ -1,0 +1,74 @@
+{
+ "tool": "axios-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Generated code was run in Node with a stub axios() that prints its config: method, url, headers and data came back exactly as given (quotes, backslashes, newlines, tabs, backticks, ${x}). axios lower-cases the method itself, so 'put' is fine (axios README, request config). A GET with a body is allowed: axios sends it from Node and browsers drop it, so it is not an error.",
+ "cases": [
+  {
+   "id": "n-post-json",
+   "kind": "normal",
+   "title": "POST with JSON",
+   "args": { "input": "https://api.example.com/items", "headers": "Authorization: Bearer x'y", "body": "{\"name\":\"O'Brien\"}" },
+   "expect": { "text": "const response = await axios({\n  method: \"post\",\n  url: \"https://api.example.com/items\",\n  headers: {\n    \"Authorization\": \"Bearer x'y\",\n    \"Content-Type\": \"application/json\"\n  },\n  data: \"{\\\"name\\\":\\\"O'Brien\\\"}\"\n});" },
+   "source": "run in Node with a stub axios: the config matches the input"
+  },
+  {
+   "id": "n-form",
+   "kind": "normal",
+   "title": "PATCH with a form body and its own Content-Type",
+   "args": { "input": "https://example.com/", "method": "PATCH", "headers": "Content-Type: application/x-www-form-urlencoded", "body": "a=1&b=2" },
+   "expect": { "contains": ["method: \"patch\"", "\"Content-Type\": \"application/x-www-form-urlencoded\"", "data: \"a=1&b=2\""] },
+   "source": "axios request config"
+  },
+  {
+   "id": "n-get",
+   "kind": "normal",
+   "title": "a plain GET",
+   "args": { "input": "https://example.com/a?b=1" },
+   "expect": { "contains": ["method: \"get\"", "url: \"https://example.com/a?b=1\""] }
+  },
+  {
+   "id": "e-control-chars",
+   "kind": "edge",
+   "title": "newlines, tabs, backticks and ${} in values",
+   "args": { "input": "https://api.example.com/items", "method": "put", "headers": "X-A: a\"b\\c\nX-B: ${x}", "body": "line1\nline2\t`x`" },
+   "expect": { "contains": ["\"X-A\": \"a\\\"b\\\\c\"", "\"X-B\": \"${x}\"", "data: \"line1\\nline2\\t`x`\""] },
+   "source": "run in Node with a stub axios"
+  },
+  {
+   "id": "e-get-with-body",
+   "kind": "edge",
+   "title": "GET with a body",
+   "args": { "input": "https://example.com/", "method": "GET", "body": "x" },
+   "outcome": "either"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "non-ASCII body",
+   "args": { "input": "https://example.com/", "body": "{\"név\":\"日本\"}" },
+   "expect": { "contains": ["\"Content-Type\": \"application/json\"", "日本"] }
+  },
+  {
+   "id": "b-not-http",
+   "kind": "breaking",
+   "title": "a file URL",
+   "args": { "input": "file:///etc/passwd" },
+   "expect": { "error": "not an absolute http(s) URL" }
+  },
+  {
+   "id": "b-relative",
+   "kind": "breaking",
+   "title": "a relative URL",
+   "args": { "input": "/api/items" },
+   "expect": { "error": "not an absolute http(s) URL" }
+  },
+  {
+   "id": "b-bad-header",
+   "kind": "breaking",
+   "title": "a header with a newline-free but empty name",
+   "args": { "input": "https://example.com/", "headers": ": value" },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "tool": "mime-lookup",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Types checked against Python 3.12 mimetypes.guess_type and the IANA media type registry (RFC 9239 text/javascript, RFC 8081 font/woff2, image/avif registration).",
+ "cases": [
+  {
+   "id": "n-png",
+   "kind": "normal",
+   "title": "an extension",
+   "args": { "input": "png" },
+   "expect": { "data": { "count": 1, "rows": [{ "extension": "png", "type": "image/png" }] } },
+   "source": "Python mimetypes; RFC 2083"
+  },
+  {
+   "id": "n-filename",
+   "kind": "normal",
+   "title": "a filename with several dots and capitals",
+   "args": { "input": "report.final.PDF" },
+   "expect": { "data": { "rows": [{ "extension": "pdf", "type": "application/pdf" }] } },
+   "source": "RFC 8118; the last extension decides"
+  },
+  {
+   "id": "n-reverse",
+   "kind": "normal",
+   "title": "a media type to its extensions",
+   "args": { "input": "image/jpeg" },
+   "expect": { "data": { "count": 2, "rows": [{ "extension": "jpg", "type": "image/jpeg" }, { "extension": "jpeg", "type": "image/jpeg" }] } },
+   "source": "Python mimetypes.guess_all_extensions('image/jpeg') includes .jpg and .jpeg"
+  },
+  {
+   "id": "n-js",
+   "kind": "normal",
+   "title": "JavaScript modules",
+   "args": { "input": "mjs" },
+   "expect": { "data": { "rows": [{ "extension": "mjs", "type": "text/javascript" }] } },
+   "source": "RFC 9239 section 6"
+  },
+  {
+   "id": "e-dot-capitals",
+   "kind": "edge",
+   "title": "a leading dot and capitals",
+   "args": { "input": ".WEBP" },
+   "expect": { "data": { "rows": [{ "extension": "webp", "type": "image/webp" }] } },
+   "source": "RFC 9649 image/webp"
+  },
+  {
+   "id": "e-woff2",
+   "kind": "edge",
+   "title": "a font type",
+   "args": { "input": "woff2" },
+   "expect": { "data": { "rows": [{ "extension": "woff2", "type": "font/woff2" }] } },
+   "source": "RFC 8081"
+  },
+  {
+   "id": "e-tar-gz",
+   "kind": "edge",
+   "title": "a double extension",
+   "args": { "input": "archive.tar.gz" },
+   "expect": { "contains": ["application/gzip"] },
+   "source": "RFC 6713; Python mimetypes gives gzip as the encoding of .tar.gz"
+  },
+  {
+   "id": "e-svg",
+   "kind": "edge",
+   "title": "SVG",
+   "args": { "input": "svg" },
+   "expect": { "data": { "rows": [{ "extension": "svg", "type": "image/svg+xml" }] } },
+   "source": "IANA image/svg+xml"
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "an unknown extension",
+   "args": { "input": "xyzzy" },
+   "expect": { "error": "Nothing in the mime table matches" }
+  },
+  {
+   "id": "b-path-traversal-ish",
+   "kind": "breaking",
+   "title": "a path with odd characters",
+   "args": { "input": "../../etc/passwd" },
+   "outcome": "refused"
+  }
+ ]
+}

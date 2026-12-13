@@ -1,0 +1,77 @@
+{
+ "tool": "fetch-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Generated code was run in Node with a stub fetch() that prints its arguments: URL, method, headers and body came back exactly as given, including quotes, backslashes, backticks, ${...}, </script> and U+2028. GET with a body is refused, matching the Fetch standard (a TypeError at run time).",
+ "cases": [
+  {
+   "id": "n-post-json",
+   "kind": "normal",
+   "title": "POST with JSON body and awkward header values",
+   "args": { "input": "https://api.example.com/items", "headers": "Authorization: Bearer x'y\nX-A: a\"b\\c", "body": "{\"name\":\"O'Brien\"}" },
+   "expect": { "text": "const response = await fetch(\"https://api.example.com/items\", {\n  method: \"POST\",\n  headers: {\n    \"Authorization\": \"Bearer x'y\",\n    \"X-A\": \"a\\\"b\\\\c\",\n    \"Content-Type\": \"application/json\"\n  },\n  body: \"{\\\"name\\\":\\\"O'Brien\\\"}\"\n});" },
+   "source": "run in Node with a stub fetch: the arguments match the input"
+  },
+  {
+   "id": "n-get-plain",
+   "kind": "normal",
+   "title": "a bare GET",
+   "args": { "input": "https://example.com/" },
+   "expect": { "text": "const response = await fetch(\"https://example.com/\");" },
+   "source": "Fetch standard: GET is the default method"
+  },
+  {
+   "id": "n-repeated-headers",
+   "kind": "normal",
+   "title": "a repeated header keeps both values",
+   "args": { "input": "https://example.com/", "headers": "X-A: 1\nX-A: 2" },
+   "expect": { "contains": ["[\"X-A\",\"1\"]", "[\"X-A\",\"2\"]"] },
+   "source": "Fetch standard: headers init may be a sequence of pairs"
+  },
+  {
+   "id": "e-template-chars",
+   "kind": "edge",
+   "title": "backticks and ${} stay inert",
+   "args": { "input": "https://example.com/", "body": "a`${process.exit()}`b" },
+   "expect": { "contains": ["body: \"a`${process.exit()}`b\""] },
+   "source": "ECMAScript: ${} is only special inside template literals"
+  },
+  {
+   "id": "e-script-close",
+   "kind": "edge",
+   "title": "body holding </script> and a line separator",
+   "args": { "input": "https://example.com/", "body": "{\"s\":\"</script>\",\"u\":\" \"}" },
+   "outcome": "ok",
+   "source": "ES2019 allows U+2028 in string literals"
+  },
+  {
+   "id": "e-method-default-post",
+   "kind": "edge",
+   "title": "a body with no method becomes POST",
+   "args": { "input": "https://example.com/", "body": "x" },
+   "expect": { "contains": ["method: \"POST\"", "\"Content-Type\": \"text/plain\""] }
+  },
+  {
+   "id": "b-get-body",
+   "kind": "breaking",
+   "title": "GET with a body",
+   "args": { "input": "https://example.com/", "method": "GET", "body": "x" },
+   "expect": { "error": "refuses a body on GET" },
+   "source": "Fetch standard, Request constructor step 34: TypeError for GET/HEAD with a body"
+  },
+  {
+   "id": "b-javascript-url",
+   "kind": "breaking",
+   "title": "a javascript: URL",
+   "args": { "input": "javascript:alert(1)" },
+   "expect": { "error": "not an absolute http(s) URL" }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no URL",
+   "args": { "input": "" },
+   "outcome": "refused"
+  }
+ ]
+}

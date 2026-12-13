@@ -1,0 +1,86 @@
+{
+ "tool": "httpie-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Checked against the HTTPie 3 documentation: request items 'Name:value' for headers, 'Name;' for an empty header, --raw for a raw body (HTTPie 2.5+), method before the URL. Shell quoting checked with Python shlex.split. HTTPie (requests) percent-encodes a space in the URL itself, so a raw space is fine here. Generated commands were run through HTTPie 3.2.4 (pip, into .probe-scratch) with --offline, which prints the request without sending it. Open: header values are not escaped for HTTPie's request-item syntax: (1) 'X-C: @/etc/hosts' becomes X-C:@/etc/hosts, which makes HTTPie read the local file /etc/hosts into the header and send it (b-header-value-at-file; security: the generated command leaks a local file); (2) 'X-B: =x' becomes X-B:=x, which HTTPie reads as a raw JSON body field and rejects (e-header-value-equals). HTTPie's backslash escape (X-B:\\=x) fixes both. Not a tool bug: in a non-interactive shell HTTPie also needs --ignore-stdin next to --raw, or it complains that stdin and --raw are both a body.",
+ "cases": [
+  {
+   "id": "n-post-json",
+   "kind": "normal",
+   "title": "POST with JSON and a quote in a header",
+   "args": { "input": "https://api.example.com/items", "headers": "Authorization: Bearer x'y", "body": "{\"name\":\"O'Brien\"}" },
+   "expect": { "text": "http --raw '{\"name\":\"O'\\''Brien\"}' POST https://api.example.com/items \\\n  'Authorization:Bearer x'\\''y' \\\n  Content-Type:application/json" },
+   "source": "HTTPie docs: --raw, request items; Python shlex.split"
+  },
+  {
+   "id": "n-head",
+   "kind": "normal",
+   "title": "HEAD",
+   "args": { "input": "https://example.com/", "method": "HEAD" },
+   "expect": { "text": "http HEAD https://example.com/" },
+   "source": "HTTPie docs: METHOD URL"
+  },
+  {
+   "id": "n-empty-header",
+   "kind": "normal",
+   "title": "an empty header uses the ; form, URL with ? is quoted",
+   "args": { "input": "https://example.com/a?x=1", "headers": "X-Empty:" },
+   "expect": { "text": "http GET 'https://example.com/a?x=1' \\\n  'X-Empty;'" },
+   "source": "HTTPie docs: 'Header;' sends an empty header; ? is a shell glob character"
+  },
+  {
+   "id": "e-separators-in-value",
+   "kind": "edge",
+   "title": "= and : inside a header value",
+   "args": { "input": "https://example.com/", "headers": "X-A: has=equals and :colon" },
+   "expect": { "contains": ["'X-A:has=equals and :colon'"] },
+   "source": "HTTPie splits a request item at the first separator, here the first ':'"
+  },
+  {
+   "id": "e-at-body",
+   "kind": "edge",
+   "title": "a body starting with @",
+   "args": { "input": "https://example.com/", "body": "@/etc/passwd" },
+   "expect": { "contains": ["--raw @/etc/passwd"] },
+   "source": "HTTPie --raw takes the text as is"
+  },
+  {
+   "id": "e-header-value-equals",
+   "kind": "edge",
+   "title": "a header value starting with = stays a header",
+   "args": { "input": "https://example.com/", "headers": "X-B: =x" },
+   "expect": { "contains": ["X-B:\\=x"] },
+   "source": "HTTPie 3.2.4 --offline: 'X-B:=x' is parsed as a raw JSON field (error 'Expecting value'); 'X-B:\\=x' sends the header X-B: =x"
+  },
+  {
+   "id": "b-header-value-at-file",
+   "kind": "breaking",
+   "title": "a header value starting with @ must not read a local file",
+   "args": { "input": "https://example.com/", "headers": "X-C: @/etc/hosts" },
+   "expect": { "contains": ["X-C:\\@/etc/hosts"] },
+   "source": "HTTPie 3.2.4 --offline: 'X-C:@/etc/hosts' reads /etc/hosts into the header value (HTTPie 3 'header from file'); 'X-C:\\@/etc/hosts' sends the literal text"
+  },
+  {
+   "id": "b-ftp",
+   "kind": "breaking",
+   "title": "not http",
+   "args": { "input": "ftp://example.com/" },
+   "expect": { "error": "not an absolute http(s) URL" }
+  },
+  {
+   "id": "b-bad-method",
+   "kind": "breaking",
+   "title": "method with shell characters",
+   "args": { "input": "https://example.com/", "method": "GET;rm" },
+   "expect": { "error": "not a valid HTTP method" }
+  },
+  {
+   "id": "b-bad-header-name",
+   "kind": "breaking",
+   "title": "header name with a colon trick",
+   "args": { "input": "https://example.com/", "headers": "X=A: 1" },
+   "outcome": "refused",
+   "source": "RFC 9110: = is not a token character"
+  }
+ ]
+}

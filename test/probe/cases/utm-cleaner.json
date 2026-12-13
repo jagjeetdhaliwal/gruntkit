@@ -1,0 +1,66 @@
+{
+ "tool": "utm-cleaner",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Only utm_* goes (Google Analytics campaign parameters, including custom utm_ names); click ids such as fbclid stay, as the description promises. Other parameters keep their exact bytes.",
+ "cases": [
+  {
+   "id": "n-all-utm",
+   "kind": "normal",
+   "title": "every utm parameter, fbclid kept",
+   "args": { "input": "https://e.com/?utm_source=a&utm_medium=b&utm_campaign=c&utm_term=d&utm_content=e&utm_id=f&utm_custom=g&fbclid=h&x=1" },
+   "expect": { "text": "https://e.com/?fbclid=h&x=1", "data": { "removed": ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "utm_custom"] } },
+   "source": "Google Analytics URL builder parameter list"
+  },
+  {
+   "id": "n-encoding-kept",
+   "kind": "normal",
+   "title": "%2B and + stay as they were",
+   "args": { "input": "https://e.com/?x=a%2Bb&y=c+d&utm_source=z" },
+   "expect": { "text": "https://e.com/?x=a%2Bb&y=c+d" }
+  },
+  {
+   "id": "n-also",
+   "kind": "normal",
+   "title": "extra names",
+   "args": { "input": "https://e.com/?utm_source=a&fbclid=b&k=1", "also": "fbclid" },
+   "expect": { "text": "https://e.com/?k=1" }
+  },
+  {
+   "id": "e-nothing-to-remove",
+   "kind": "edge",
+   "title": "no query",
+   "args": { "input": "https://e.com/" },
+   "expect": { "text": "https://e.com/", "data": { "removed": [] } }
+  },
+  {
+   "id": "e-fragment",
+   "kind": "edge",
+   "title": "the fragment stays",
+   "args": { "input": "https://e.com/p?utm_medium=x#section-2" },
+   "expect": { "text": "https://e.com/p#section-2" }
+  },
+  {
+   "id": "e-utm-prefix-only",
+   "kind": "edge",
+   "title": "a parameter merely containing utm is kept",
+   "args": { "input": "https://e.com/?notutm_x=1&utm=2" },
+   "expect": { "text": "https://e.com/?notutm_x=1&utm=2" },
+   "source": "only names starting with utm_ are campaign parameters"
+  },
+  {
+   "id": "b-not-url",
+   "kind": "breaking",
+   "title": "not a URL",
+   "args": { "input": "utm_source=x" },
+   "expect": { "error": "not an absolute URL" }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": { "input": "" },
+   "outcome": "refused"
+  }
+ ]
+}

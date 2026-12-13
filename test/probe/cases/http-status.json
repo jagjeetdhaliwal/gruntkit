@@ -1,0 +1,93 @@
+{
+ "tool": "http-status",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "The whole table (62 codes) was compared with Python 3.12 http.HTTPStatus: the same codes; the only differences are the RFC 9110 renamings (413 Content Too Large, 414 URI Too Long, 416 Range Not Satisfiable, 422 Unprocessable Content), where the tool follows RFC 9110 and the IANA registry and Python keeps the old names. Not cased, low: the description says 'from the IANA registry', where 418 is listed as '(Unused)'; the tool gives the popular 'I'm a teapot' and says it is unused in the meaning.",
+ "cases": [
+  {
+   "id": "n-404",
+   "kind": "normal",
+   "title": "a code",
+   "args": { "input": "404" },
+   "expect": { "data": { "count": 1, "rows": [{ "code": "404", "phrase": "Not Found" }] } },
+   "source": "RFC 9110 section 15.5.5"
+  },
+  {
+   "id": "n-rfc9110-names",
+   "kind": "normal",
+   "title": "RFC 9110 reason phrases",
+   "args": { "input": "Content Too Large" },
+   "expect": { "data": { "rows": [{ "code": "413", "phrase": "Content Too Large" }] } },
+   "source": "RFC 9110 section 15.5.14 renamed Payload Too Large"
+  },
+  {
+   "id": "n-words",
+   "kind": "normal",
+   "title": "by reason phrase",
+   "args": { "input": "Too Many Requests" },
+   "expect": { "data": { "count": 1, "rows": [{ "code": "429" }] } },
+   "source": "RFC 6585 section 4"
+  },
+  {
+   "id": "n-class",
+   "kind": "normal",
+   "title": "a class",
+   "args": { "input": "5xx" },
+   "expect": { "data": { "count": 11 }, "contains": ["500\tInternal Server Error", "511\tNetwork Authentication Required"] },
+   "source": "IANA HTTP Status Code Registry: 500-508, 510, 511"
+  },
+  {
+   "id": "e-early-hints",
+   "kind": "edge",
+   "title": "an informational code",
+   "args": { "input": "103" },
+   "expect": { "data": { "rows": [{ "code": "103", "phrase": "Early Hints" }] } },
+   "source": "RFC 8297"
+  },
+  {
+   "id": "e-upper-class",
+   "kind": "edge",
+   "title": "class written in capitals",
+   "args": { "input": "4XX" },
+   "expect": { "contains": ["400\tBad Request", "451\tUnavailable For Legal Reasons"] },
+   "source": "RFC 9110; RFC 7725"
+  },
+  {
+   "id": "e-teapot-word",
+   "kind": "edge",
+   "title": "a word from the phrase",
+   "args": { "input": "teapot" },
+   "expect": { "data": { "rows": [{ "code": "418" }] } },
+   "source": "RFC 9110 section 15.5.19"
+  },
+  {
+   "id": "e-whole-table",
+   "kind": "edge",
+   "title": "empty input lists every code",
+   "args": { "input": "" },
+   "expect": { "data": { "count": 62 } },
+   "source": "same code set as Python 3.12 http.HTTPStatus (62 codes)"
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "a code that does not exist",
+   "args": { "input": "999" },
+   "expect": { "error": "Nothing in the http-status table matches" }
+  },
+  {
+   "id": "b-regex-chars",
+   "kind": "breaking",
+   "title": "regular-expression characters are searched literally",
+   "args": { "input": "[a-z" },
+   "expect": { "error": "Nothing in the http-status table matches" }
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "a very long query",
+   "args": { "input": { "repeat": "a", "times": 100000 } },
+   "outcome": "refused"
+  }
+ ]
+}

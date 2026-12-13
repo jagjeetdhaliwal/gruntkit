@@ -1,0 +1,67 @@
+{
+ "tool": "utm-builder",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Checked against the Google Analytics Campaign URL Builder parameter set and RFC 3986 percent-encoding; round trip through url-parser. Open fuzz findings F0005-F0010 are real: a lone surrogate in any value crashes with 'URIError: URI malformed' (encodeURIComponent) instead of a ToolError; b-lone-surrogate repeats it as a written case.",
+ "cases": [
+  {
+   "id": "n-all-fields",
+   "kind": "normal",
+   "title": "every field, old utm_source replaced, ref kept",
+   "args": { "input": "https://e.com/landing?ref=1&utm_source=old", "source": "newsletter", "medium": "email", "campaign": "spring sale", "term": "a&b", "content": "é", "id": "42" },
+   "expect": { "text": "https://e.com/landing?ref=1&utm_source=newsletter&utm_medium=email&utm_campaign=spring%20sale&utm_term=a%26b&utm_content=%C3%A9&utm_id=42" },
+   "source": "GA campaign parameters; RFC 3986 UTF-8 percent-encoding (é = %C3%A9)"
+  },
+  {
+   "id": "n-fragment",
+   "kind": "normal",
+   "title": "the query goes before the fragment",
+   "args": { "input": "https://e.com/#top", "source": "x" },
+   "expect": { "text": "https://e.com/?utm_source=x#top" },
+   "source": "RFC 3986 section 3"
+  },
+  {
+   "id": "n-round-trip",
+   "kind": "normal",
+   "title": "url-parser reads the values back",
+   "args": { "input": "https://e.com/", "source": "a b", "campaign": "x+y=z" },
+   "expect": { "contains": ["utm_source=a%20b", "utm_campaign=x%2By%3Dz"] },
+   "then": { "tool": "url-parser", "into": "input", "expect": { "data": { "query": { "utm_source": "a b", "utm_campaign": "x+y=z" } } } }
+  },
+  {
+   "id": "e-plus-kept",
+   "kind": "edge",
+   "title": "an existing + in the query is kept",
+   "args": { "input": "https://e.com/?a=b+c", "source": "x" },
+   "expect": { "text": "https://e.com/?a=b+c&utm_source=x" }
+  },
+  {
+   "id": "e-only-source",
+   "kind": "edge",
+   "title": "empty optional fields are left out",
+   "args": { "input": "https://e.com/p", "source": "s" },
+   "expect": { "text": "https://e.com/p?utm_source=s" }
+  },
+  {
+   "id": "b-empty-source",
+   "kind": "breaking",
+   "title": "empty source",
+   "args": { "input": "https://e.com/", "source": "" },
+   "expect": { "error": "source must not be empty" }
+  },
+  {
+   "id": "b-ftp",
+   "kind": "breaking",
+   "title": "not http",
+   "args": { "input": "ftp://e.com/", "source": "x" },
+   "expect": { "error": "http or https" }
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate in the campaign",
+   "args": { "input": "https://e.com/", "source": "x", "campaign": "\ud800" },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "tool": "user-agent",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Expected values from vendor documentation: Microsoft (Edge 'Edg/' token; Windows NT 10.0 covers 10 and 11), Chrome UA reduction (Chrome/131.0.0.0), Google's Android guidance (no 'Mobile' token means tablet), Apple (iPad CriOS is Chrome on WebKit), Opera (OPR/), Samsung Internet, Googlebot and GPTBot documentation, IE 11 (Trident/7.0; rv:11.0). Long and odd inputs checked for slow regular expressions.",
+ "cases": [
+  {
+   "id": "n-chrome-windows",
+   "kind": "normal",
+   "title": "Chrome on Windows",
+   "args": { "input": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
+   "expect": { "data": { "browser": { "name": "Chrome", "version": "131.0.0.0" }, "engine": { "name": "Blink" }, "os": { "name": "Windows", "version": "10 or 11" }, "device": "desktop", "bot": null } },
+   "source": "Chromium UA reduction; Microsoft: Windows 11 still sends NT 10.0"
+  },
+  {
+   "id": "n-edge",
+   "kind": "normal",
+   "title": "Edge is not reported as Chrome",
+   "args": { "input": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.86" },
+   "expect": { "data": { "browser": { "name": "Edge", "version": "131.0.2903.86" } } },
+   "source": "Microsoft Edge UA string documentation"
+  },
+  {
+   "id": "n-firefox-mac",
+   "kind": "normal",
+   "title": "Firefox on macOS",
+   "args": { "input": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0" },
+   "expect": { "data": { "browser": { "name": "Firefox", "version": "133.0" }, "engine": { "name": "Gecko" }, "os": { "name": "macOS", "version": "10.15" }, "device": "desktop" } },
+   "source": "MDN Firefox UA string reference"
+  },
+  {
+   "id": "n-safari-iphone",
+   "kind": "normal",
+   "title": "Safari on iPhone",
+   "args": { "input": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1" },
+   "expect": { "data": { "browser": { "name": "Safari", "version": "17.5" }, "engine": { "name": "WebKit" }, "os": { "name": "iOS", "version": "17.5" }, "device": "mobile" } },
+   "source": "Apple Safari UA format: Version/ is the browser version, iPhone OS 17_5"
+  },
+  {
+   "id": "n-googlebot",
+   "kind": "normal",
+   "title": "Googlebot",
+   "args": { "input": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" },
+   "expect": { "data": { "device": "bot", "bot": "Googlebot" } },
+   "source": "Google Search Central crawler list"
+  },
+  {
+   "id": "e-android-tablet",
+   "kind": "edge",
+   "title": "Android without Mobile is a tablet",
+   "args": { "input": "Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
+   "expect": { "data": { "os": { "name": "Android", "version": "13" }, "device": "tablet" } },
+   "source": "Google: 'Mobile' in the UA marks phones; tablets omit it"
+  },
+  {
+   "id": "e-ipad-crios",
+   "kind": "edge",
+   "title": "Chrome on iPad runs on WebKit",
+   "args": { "input": "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1" },
+   "expect": { "data": { "browser": { "name": "Chrome" }, "engine": { "name": "WebKit" }, "os": { "name": "iPadOS" }, "device": "tablet" } },
+   "source": "Apple App Store rules: iOS browsers use WebKit; CriOS = Chrome for iOS"
+  },
+  {
+   "id": "e-ie11",
+   "kind": "edge",
+   "title": "IE 11 with no MSIE token",
+   "args": { "input": "Mozilla/5.0 (Windows NT 6.1; WOW64; Trident/7.0; rv:11.0) like Gecko" },
+   "expect": { "data": { "browser": { "name": "Internet Explorer", "version": "11.0" }, "engine": { "name": "Trident" }, "os": { "name": "Windows", "version": "7" } } },
+   "source": "Microsoft IE11 UA string; NT 6.1 = Windows 7"
+  },
+  {
+   "id": "e-samsung",
+   "kind": "edge",
+   "title": "Samsung Internet",
+   "args": { "input": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36" },
+   "expect": { "data": { "browser": { "name": "Samsung Internet", "version": "26.0" }, "device": "mobile" } },
+   "source": "Samsung developer UA documentation"
+  },
+  {
+   "id": "e-curl",
+   "kind": "edge",
+   "title": "a command-line client",
+   "args": { "input": "curl/8.7.1" },
+   "expect": { "data": { "browser": { "name": "curl", "version": "8.7.1" }, "device": "http-client" } }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": { "input": "" },
+   "expect": { "error": "input is empty" }
+  },
+  {
+   "id": "b-long-parens",
+   "kind": "breaking",
+   "title": "100,000 characters of nested brackets",
+   "args": { "input": { "repeat": "Mozilla/5.0 (", "times": 8000 } },
+   "outcome": "either"
+  },
+  {
+   "id": "b-long-tokens",
+   "kind": "breaking",
+   "title": "a long run of version-like tokens",
+   "args": { "input": { "repeat": "Chrome/1.1.1.1 ", "times": 8000 } },
+   "outcome": "either"
+  }
+ ]
+}

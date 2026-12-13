@@ -1,0 +1,130 @@
+{
+ "tool": "curl-converter",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "curl semantics from the curl 8 man page: -d sends application/x-www-form-urlencoded and joins repeated -d with &; -G moves data to the query; --data-urlencode encodes only the content after '=' (curl_easy_escape style, space = %20); -u builds Basic auth (RFC 7617, UTF-8 checked with Python base64); -H 'X:' removes a header and -H 'X;' sends it empty; --json sets both Content-Type and Accept; a URL without scheme defaults to http. POSIX shell quoting (single, double, $'...' ANSI-C, backslash newline) checked against Python shlex/bash. Generated fetch/axios code ran correctly in Node with stub functions. The httpie output shares httpie-generator's missing escape of header values starting with @ or = (see that file).",
+ "cases": [
+  {
+   "id": "n-post-json",
+   "kind": "normal",
+   "title": "POST with a JSON body",
+   "args": { "input": "curl -X POST https://api.example.com/x -H 'Content-Type: application/json' -d '{\"a\":1}'", "to": "json" },
+   "expect": { "data": { "request": { "method": "POST", "url": "https://api.example.com/x", "headers": [["Content-Type", "application/json"]], "body": "{\"a\":1}" } } },
+   "source": "curl man page -X, -H, -d"
+  },
+  {
+   "id": "n-multi-data",
+   "kind": "normal",
+   "title": "repeated -d joined with &",
+   "args": { "input": "curl -d a=1 -d b=2 https://e.com/", "to": "json" },
+   "expect": { "data": { "request": { "method": "POST", "headers": [["Content-Type", "application/x-www-form-urlencoded"]], "body": "a=1&b=2" } } },
+   "source": "curl man page -d: several -d are merged with &"
+  },
+  {
+   "id": "n-basic-auth",
+   "kind": "normal",
+   "title": "-u becomes a Basic header",
+   "args": { "input": "curl -u user:pass https://e.com/", "to": "json" },
+   "expect": { "data": { "request": { "headers": [["Authorization", "Basic dXNlcjpwYXNz"]] } } },
+   "source": "RFC 7617; Python base64.b64encode(b'user:pass')"
+  },
+  {
+   "id": "n-get-urlencode",
+   "kind": "normal",
+   "title": "-G with --data-urlencode adds to the existing query",
+   "args": { "input": "curl 'https://e.com/?x=1' --data-urlencode 'q=a b&c' -G", "to": "json" },
+   "expect": { "data": { "request": { "method": "GET", "url": "https://e.com/?x=1&q=a%20b%26c", "body": null } } },
+   "source": "curl man page -G and --data-urlencode"
+  },
+  {
+   "id": "n-to-fetch",
+   "kind": "normal",
+   "title": "an escaped single quote, converted to fetch",
+   "args": { "input": "curl https://e.com/ -d 'it'\\''s'", "to": "fetch" },
+   "expect": { "text": "const response = await fetch(\"https://e.com/\", {\n  method: \"POST\",\n  headers: {\n    \"Content-Type\": \"application/x-www-form-urlencoded\"\n  },\n  body: \"it's\"\n});" },
+   "source": "POSIX shell quoting; curl -d content type"
+  },
+  {
+   "id": "e-header-remove-and-empty",
+   "kind": "edge",
+   "title": "-H 'X:' removes, -H 'Y;' sends empty",
+   "args": { "input": "curl -H 'X-A:' -H 'X-B;' https://e.com/", "to": "json" },
+   "expect": { "data": { "request": { "headers": [["X-B", ""]] } } },
+   "source": "curl man page -H"
+  },
+  {
+   "id": "e-ansi-c-quote",
+   "kind": "edge",
+   "title": "bash $'...' quoting",
+   "args": { "input": "curl $'https://e.com/\\x41'", "to": "json" },
+   "expect": { "data": { "request": { "url": "https://e.com/A" } } },
+   "source": "bash ANSI-C quoting: \\x41 = A"
+  },
+  {
+   "id": "e-json-option",
+   "kind": "edge",
+   "title": "--json",
+   "args": { "input": "curl --json '{\"a\":1}' https://e.com/", "to": "json" },
+   "expect": { "data": { "request": { "method": "POST", "headers": [["Content-Type", "application/json"], ["Accept", "application/json"]], "body": "{\"a\":1}" } } },
+   "source": "curl 7.82 man page --json"
+  },
+  {
+   "id": "e-no-scheme",
+   "kind": "edge",
+   "title": "a URL with no scheme",
+   "args": { "input": "curl e.com/path", "to": "json" },
+   "expect": { "data": { "request": { "url": "http://e.com/path" } } },
+   "source": "curl man page: no scheme guesses http"
+  },
+  {
+   "id": "e-dropped-options-noted",
+   "kind": "edge",
+   "title": "options without an equivalent are reported",
+   "args": { "input": "curl -s -o out.txt https://e.com/", "to": "json" },
+   "expect": { "data": { "notes": ["curl options with no equivalent here were dropped: -s, -o out.txt"] } }
+  },
+  {
+   "id": "e-line-continuation-to-curl",
+   "kind": "edge",
+   "title": "line continuations and a normalised curl command",
+   "args": { "input": "curl 'https://e.com/' \\\n  -H 'X: 1' \\\n  -d 'x'", "to": "curl" },
+   "expect": { "text": "curl https://e.com/ \\\n  --header 'X: 1' \\\n  --header 'Content-Type: application/x-www-form-urlencoded' \\\n  --data-raw x" },
+   "source": "the content type -d implies is made explicit, so the meaning is kept"
+  },
+  {
+   "id": "b-shell-operator",
+   "kind": "breaking",
+   "title": "a second command after &&",
+   "args": { "input": "curl https://e.com/ && rm -rf /", "to": "json" },
+   "expect": { "error": "shell operator" }
+  },
+  {
+   "id": "b-variable",
+   "kind": "breaking",
+   "title": "a shell variable",
+   "args": { "input": "curl -H \"Authorization: Bearer $TOKEN\" https://e.com/", "to": "json" },
+   "expect": { "error": "shell expansion" }
+  },
+  {
+   "id": "b-local-file",
+   "kind": "breaking",
+   "title": "-d @file",
+   "args": { "input": "curl -d @file https://e.com/", "to": "json" },
+   "expect": { "error": "reads a local file" }
+  },
+  {
+   "id": "b-not-curl",
+   "kind": "breaking",
+   "title": "wget",
+   "args": { "input": "wget https://e.com/" },
+   "expect": { "error": "starting with \"curl\"" }
+  },
+  {
+   "id": "b-unterminated",
+   "kind": "breaking",
+   "title": "an unterminated quote",
+   "args": { "input": "curl 'https://e.com/" },
+   "expect": { "error": "Unterminated single quote" }
+  }
+ ]
+}

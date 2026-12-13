@@ -1,0 +1,102 @@
+{
+ "tool": "url-parser",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Expected values from the WHATWG URL Standard (host lower-casing, default port removal, dot-segment removal, IDNA to punycode, IPv4 number parsing such as 0x7f.1 = 127.0.0.1, opaque paths for mailto:) and URLSearchParams decoding (+ is a space, bad escapes kept literally). Cross-checked with Node's URL and Python urllib.parse (Python does not normalise, so only the components it shares). Not cased: credentials stay percent-encoded (password p%40ss), as url.password returns them, while query values are decoded; consistent with WHATWG but worth knowing.",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "every component, with normalisation",
+   "args": { "input": "https://user:p%40ss@Example.COM:8080/a/b%20c/../d?x=1&y=a+b&y=%E2%9C%93#frag" },
+   "expect": { "data": { "href": "https://user:p%40ss@example.com:8080/a/d?x=1&y=a+b&y=%E2%9C%93#frag", "protocol": "https:", "username": "user", "password": "p%40ss", "hostname": "example.com", "port": "8080", "pathname": "/a/d", "hash": "#frag", "pathSegments": ["a", "d"], "query": { "x": "1", "y": ["a b", "✓"] } } },
+   "source": "WHATWG URL: host lower-cased, '..' removes 'b%20c'; URLSearchParams: + is space, %E2%9C%93 = U+2713"
+  },
+  {
+   "id": "n-default-port",
+   "kind": "normal",
+   "title": "the default port is dropped",
+   "args": { "input": "http://example.com:80/" },
+   "expect": { "data": { "href": "http://example.com/", "port": "", "origin": "http://example.com" } },
+   "source": "WHATWG URL: special scheme default port becomes null"
+  },
+  {
+   "id": "n-idn",
+   "kind": "normal",
+   "title": "an internationalised host and path",
+   "args": { "input": "https://☃.com/ä?q=é" },
+   "expect": { "data": { "href": "https://xn--n3h.com/%C3%A4?q=%C3%A9", "hostname": "xn--n3h.com", "query": { "q": "é" } } },
+   "source": "UTS 46 / Python 'xn--n3h' == '☃'.encode('idna'); UTF-8 percent-encoding of ä and é"
+  },
+  {
+   "id": "e-ipv6",
+   "kind": "edge",
+   "title": "an IPv6 host on its default port",
+   "args": { "input": "https://[::1]:443/" },
+   "expect": { "data": { "href": "https://[::1]/", "hostname": "[::1]", "port": "" } },
+   "source": "WHATWG URL IPv6 serialisation"
+  },
+  {
+   "id": "e-ipv4-hex",
+   "kind": "edge",
+   "title": "a hexadecimal short IPv4 host",
+   "args": { "input": "http://0x7f.1/" },
+   "expect": { "data": { "hostname": "127.0.0.1" } },
+   "source": "WHATWG URL IPv4 parser: 0x7f.1 = 127.0.0.1"
+  },
+  {
+   "id": "e-mailto",
+   "kind": "edge",
+   "title": "an opaque-path URL",
+   "args": { "input": "mailto:a@b.com?subject=hi" },
+   "expect": { "data": { "protocol": "mailto:", "pathname": "a@b.com", "origin": "null", "query": { "subject": "hi" } } },
+   "source": "WHATWG URL: non-special scheme with an opaque path"
+  },
+  {
+   "id": "e-bad-escape",
+   "kind": "edge",
+   "title": "an invalid percent escape stays literal",
+   "args": { "input": "https://e.com/?a=%zz" },
+   "expect": { "data": { "query": { "a": "%zz" } } },
+   "source": "WHATWG URL percent-decode: % not followed by two hex digits is kept"
+  },
+  {
+   "id": "e-file",
+   "kind": "edge",
+   "title": "a Windows file URL",
+   "args": { "input": "file:///C:/x/y.txt" },
+   "expect": { "data": { "protocol": "file:", "pathname": "/C:/x/y.txt", "host": "" } },
+   "source": "WHATWG URL file state"
+  },
+  {
+   "id": "b-relative",
+   "kind": "breaking",
+   "title": "a bare query",
+   "args": { "input": "a=1&b=2" },
+   "expect": { "error": "not an absolute URL" }
+  },
+  {
+   "id": "b-not-url",
+   "kind": "breaking",
+   "title": "plain words",
+   "args": { "input": "not a url" },
+   "expect": { "error": "not an absolute URL" }
+  },
+  {
+   "id": "b-bad-port",
+   "kind": "breaking",
+   "title": "a port out of range",
+   "args": { "input": "https://e.com:99999/" },
+   "outcome": "refused",
+   "source": "WHATWG URL: port over 65535 is a validation error that fails parsing"
+  },
+  {
+   "id": "b-unclosed-ipv6",
+   "kind": "breaking",
+   "title": "an unclosed IPv6 host",
+   "args": { "input": "http://[::1/" },
+   "outcome": "refused",
+   "source": "WHATWG URL: IPv6-unclosed validation error, failure"
+  }
+ ]
+}
