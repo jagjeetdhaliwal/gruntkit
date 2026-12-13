@@ -125,7 +125,7 @@ export const documentGenerator: Engine = {
     date: { type: 'string', description: 'Issue date, printed as given (the tool never reads the clock).', default: '' },
     dueDate: { type: 'string', description: 'Second date (due date, valid until, deliver by, ship date or period, depending on the document), printed as given.', default: '' },
     reference: { type: 'string', description: 'A reference such as a purchase order or the original invoice number.', default: '' },
-    currency: { type: 'string', description: 'Currency code or symbol shown beside the totals, such as USD or EUR.', default: 'USD' },
+    currency: { type: 'string', description: 'Currency code or symbol shown beside the totals, such as USD or EUR. Amounts are always worked and printed in hundredths (2 decimals), so for a currency with no minor unit (JPY) give whole amounts, and one with 3 decimals (BHD, KWD) is rounded to 2.', default: 'USD' },
     discountPercent: { type: 'number', description: 'Discount as a percentage of the subtotal.', default: 0 },
     taxPercent: { type: 'number', description: 'Tax as a percentage of the subtotal after discount.', default: 0 },
     taxLabel: { type: 'string', description: 'Name of the tax, such as VAT or GST.', default: 'Tax' },
@@ -246,16 +246,24 @@ export const documentGenerator: Engine = {
       drawRight(`${label}: ${value}`, right, rightY, fonts.regular, 10);
       rightY -= 14;
     }
+    const nextPage = () => {
+      page = doc.addPage([pageWidth, pageHeight]);
+      y = pageHeight - margin;
+    };
     let leftY = y - 12;
     const halfWidth = width / 2 - 10;
+    // An address block taller than the page carries on at the top of the next one.
+    let addressPages = 0;
     const address = (label: string, text: string, boldFirst: boolean) => {
       const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
       if (lines.length === 0) return;
+      if (leftY - 27 < margin) { nextPage(); leftY = y - 12; addressPages++; }
       draw(label.toUpperCase(), margin, leftY, fonts.bold, 8, grey);
       leftY -= 14;
       lines.forEach((line, index) => {
         const font = boldFirst && index === 0 ? fonts.bold : fonts.regular;
         for (const part of wrapText(line, font, 10, halfWidth)) {
+          if (leftY - 3 < margin) { nextPage(); leftY = y - 12; addressPages++; }
           draw(part, margin, leftY, font, 10);
           leftY -= 13;
         }
@@ -264,7 +272,7 @@ export const documentGenerator: Engine = {
     };
     address(kind.from, from, true);
     address(kind.to, to, true);
-    y = Math.min(leftY, rightY) - 14;
+    y = (addressPages ? leftY : Math.min(leftY, rightY)) - 14;
 
     // Table.
     const fontSize = 10;
@@ -281,26 +289,32 @@ export const documentGenerator: Engine = {
       page.drawLine({ start: { x: margin, y }, end: { x: right, y }, thickness: 1, color: rgb(0, 0, 0) });
       y -= padding;
     };
-    const nextPage = () => {
-      page = doc.addPage([pageWidth, pageHeight]);
-      y = pageHeight - margin;
-    };
+    if (y - 16 - padding - lineHeight - padding < margin) nextPage();
     header();
+    // Lines of a row that fit on a page that starts with the table header.
+    const linesPerPage = Math.floor((pageHeight - 2 * margin - 16 - 2 * padding) / lineHeight);
     for (const row of rows) {
       const cells = row.map((cell, index) => wrapText(cell, fonts.regular, fontSize, columns[index]!.width - (columns[index]!.align === 'left' ? 8 : 0)));
-      const height = Math.max(...cells.map((lines) => lines.length)) * lineHeight + padding;
-      if (y - height < margin) { nextPage(); header(); }
-      let x = margin;
-      cells.forEach((lines, index) => {
-        const column = columns[index]!;
-        lines.forEach((line, n) => {
-          const baseline = y - 10 - n * lineHeight;
-          if (column.align === 'right') drawRight(line, x + column.width, baseline, fonts.regular, fontSize);
-          else draw(line, x, baseline, fonts.regular, fontSize);
+      const count = Math.max(...cells.map((lines) => lines.length));
+      // A row that fits on a page is kept together; a taller one is split across pages.
+      const room = () => Math.floor((y - margin - padding) / lineHeight);
+      if (room() < Math.min(count, linesPerPage)) { nextPage(); header(); }
+      for (let start = 0; start < count;) {
+        if (start > 0) { nextPage(); header(); }
+        const end = Math.min(count, start + Math.max(1, room()));
+        let x = margin;
+        cells.forEach((lines, index) => {
+          const column = columns[index]!;
+          lines.slice(start, end).forEach((line, n) => {
+            const baseline = y - 10 - n * lineHeight;
+            if (column.align === 'right') drawRight(line, x + column.width, baseline, fonts.regular, fontSize);
+            else draw(line, x, baseline, fonts.regular, fontSize);
+          });
+          x += column.width;
         });
-        x += column.width;
-      });
-      y -= height;
+        y -= (end - start) * lineHeight + padding;
+        start = end;
+      }
       page.drawLine({ start: { x: margin, y }, end: { x: right, y }, thickness: 0.5, color: rgb(0.8, 0.8, 0.8) });
       y -= padding;
     }

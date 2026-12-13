@@ -256,7 +256,9 @@ export const paymentReminder: Engine = {
     const extra = args.lateInterest === undefined ? 0n : cents(args.lateInterest, 'lateInterest');
     const cur = textOf(args.currency);
     const sum = (c: bigint) => `${cur}${/^[A-Z]{3}$/.test(cur) ? ' ' : ''}${money(c)}`;
-    const payBy = textOf(args.payBy) ? longDate(dayNumber(args.payBy, 'payBy')) : args.stage === 'friendly' ? '' : longDate(today + 7);
+    const payByDay = textOf(args.payBy) ? dayNumber(args.payBy, 'payBy') : undefined;
+    need(payByDay === undefined || payByDay >= today, 'payBy must be on or after letterDate: a letter cannot ask for payment by a date already past');
+    const payBy = payByDay !== undefined ? longDate(payByDay) : args.stage === 'friendly' ? '' : longDate(today + 7);
     const name = textOf(args.customerName);
     const ref = textOf(args.invoiceNumber);
     const overdue = late === 0 ? 'due today' : `${late} day${late === 1 ? '' : 's'} overdue`;
@@ -264,7 +266,7 @@ export const paymentReminder: Engine = {
     const total = owed + extra;
     const paras: string[] = [];
     if (args.stage === 'friendly') {
-      paras.push(`I hope you are well. This is a quick reminder that invoice ${ref} for ${sum(owed)} was due on ${longDate(due)} and is now ${overdue}.`);
+      paras.push(`I hope you are well. This is a quick reminder that invoice ${ref} for ${sum(owed)} was due on ${longDate(due)} and is now ${overdue}.${extra ? ` With ${sum(extra)} of late payment interest and charges, ${sum(total)} is now due${payBy ? `, by ${payBy}` : ''}.` : payBy ? ` Please pay it by ${payBy}.` : ''}`);
       paras.push('If you have already paid, thank you, and please ignore this note. If not, could you let me know when we can expect payment?');
     } else if (args.stage === 'firm') {
       paras.push(`Invoice ${ref} for ${sum(owed)} was due on ${longDate(due)} and is now ${overdue}. We have not yet received payment, despite our earlier reminder.`);

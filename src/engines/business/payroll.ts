@@ -139,6 +139,7 @@ export const employerCost: Engine = {
       const value = rateOrAmount(match[2]!, `Charge line ${at}`);
       const from = match[3] ? cents(amountText(match[3], `Charge line ${at} threshold`), 'threshold') : 0n;
       const to = match[4] ? cents(amountText(match[4], `Charge line ${at} limit`), 'limit') : null;
+      need(to === null || to > from, `Charge line ${at}: "up to" (${money(to ?? 0n)}) must be above "above" (${money(from)})`);
       if (value.amount !== undefined) {
         need(!match[3] && !match[4], `Charge line ${at}: a fixed amount cannot have thresholds`);
         rows.push([match[1]!, value.amount, 'fixed']);
@@ -234,7 +235,8 @@ export const proRataSalary: Engine = {
   },
   run({ fullTimeSalary, hoursPerWeek, fullTimeHours, daysEmployed, daysInYear }) {
     const salary = cents(fullTimeSalary, 'fullTimeSalary');
-    need(fullTimeHours > 0 && hoursPerWeek > 0 && hoursPerWeek <= fullTimeHours * 2, '"hoursPerWeek" and "fullTimeHours" must be above 0');
+    need(fullTimeHours > 0 && hoursPerWeek > 0, '"hoursPerWeek" and "fullTimeHours" must be above 0');
+    need(hoursPerWeek <= fullTimeHours * 2, `"hoursPerWeek" (${hoursPerWeek}) must be at most twice the full-time week (${fullTimeHours * 2} hours); check the hours`);
     const share = div(fx(hoursPerWeek), fx(fullTimeHours));
     const yearly = toCents(mul(fromCents(salary), share));
     const result: Record<string, unknown> = {
@@ -404,7 +406,8 @@ export const mileageLog: Engine = {
       const parts = fields(line);
       const distance = amountText(parts.at(-1)!, `Trip line ${at} distance`);
       need(distance >= 0, `Trip line ${at}: the distance must be 0 or more`);
-      return { date: parts.length >= 3 ? parts[0]! : '', purpose: parts.length >= 2 ? parts[parts.length - 2]! : '', distance };
+      // Everything between the date and the distance is the purpose, commas and all.
+      return { date: parts.length >= 3 ? parts[0]! : '', purpose: parts.length >= 3 ? parts.slice(1, -1).join(', ') : parts.length === 2 ? parts[0]! : '', distance };
     });
     need(list.length > 0, 'List at least one trip, such as "2026-04-14, Client visit, 86"');
     const total = list.reduce((sum, t) => sum + fx(t.distance), 0n);
@@ -426,7 +429,7 @@ export const mileageLog: Engine = {
       }
       note = `Rates: ${s.name}. Source: ${s.source}`;
     }
-    const totalDistance = Number(total * 1000n / ONE) / 1000;
+    const totalDistance = round(total, 3);
     const body = list.map((t) => [t.date, t.purpose, clean(t.distance).toString()]);
     return {
       text: [`total distance: ${clean(totalDistance)}`, `trips: ${list.length}`, `claim: ${money(claim)}`, '', table(['date', 'purpose', 'distance'], body), '', note, 'Keep the log as a record of each journey; tax-free amounts depend on the rules where you work.'].join('\n'),
