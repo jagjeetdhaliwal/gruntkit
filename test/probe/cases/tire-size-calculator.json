@@ -1,0 +1,166 @@
+{
+ "tool": "tire-size-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked the ISO metric formula (diameter = rim x 25.4 + 2 x width x aspect / 100), flotation sizes in inches, revs per km/mile, and the comparison. Motorcycle sizes with a two-digit width (90/90-21) are not read; the description does not promise them.",
+ "cases": [
+  {
+   "id": "n-225-45-17",
+   "kind": "normal",
+   "title": "225/45R17",
+   "args": {
+    "size": "225/45R17"
+   },
+   "expect": {
+    "data": {
+     "size": "225/45R17",
+     "width": "225 mm (8.86 in)",
+     "sidewall": "101.3 mm (3.99 in)",
+     "rim": "431.8 mm (17 in)",
+     "diameter": "634.3 mm (24.97 in)",
+     "circumference": "1992.7 mm (78.45 in)",
+     "revsPerKm": 501.8,
+     "revsPerMile": 807.6
+    }
+   },
+   "source": "ISO metric: sidewall = 225 x 0.45 = 101.25 mm; diameter = 17 x 25.4 + 2 x 101.25 = 634.3 mm; revs/mile = 1609344 / (pi D)"
+  },
+  {
+   "id": "n-compare",
+   "kind": "normal",
+   "title": "225/45R17 against 235/40R18",
+   "args": {
+    "size": "225/45R17",
+    "compare": "235/40R18"
+   },
+   "expect": {
+    "data": {
+     "225/45R17": {
+      "width": "225 mm (8.86 in)",
+      "sidewall": "101.3 mm (3.99 in)",
+      "rim": "431.8 mm (17 in)",
+      "diameter": "634.3 mm (24.97 in)",
+      "circumference": "1992.7 mm (78.45 in)",
+      "revsPerKm": 501.8,
+      "revsPerMile": 807.6
+     },
+     "235/40R18": {
+      "width": "235 mm (9.25 in)",
+      "sidewall": "94 mm (3.7 in)",
+      "rim": "457.2 mm (18 in)",
+      "diameter": "645.2 mm (25.4 in)",
+      "circumference": "2027 mm (79.8 in)",
+      "revsPerKm": 493.4,
+      "revsPerMile": 794.0
+     },
+     "diameterDifference": "+1.72% (10.9 mm)",
+     "speedometer": "when it shows 100, you are doing 101.7"
+    }
+   },
+   "source": "by hand: 645.2 / 634.3"
+  },
+  {
+   "id": "n-flotation",
+   "kind": "normal",
+   "title": "33x12.50R15",
+   "args": {
+    "size": "33x12.50R15"
+   },
+   "expect": {
+    "data": {
+     "diameter": "838.2 mm (33 in)",
+     "rim": "381 mm (15 in)",
+     "sidewall": "228.6 mm (9 in)",
+     "width": "317.5 mm (12.5 in)"
+    }
+   },
+   "source": "flotation sizes are inches: 33 in overall, 15 in rim"
+  },
+  {
+   "id": "e-p-metric",
+   "kind": "edge",
+   "title": "P-metric with load index and spaces",
+   "args": {
+    "size": "P215/65 R15 95H"
+   },
+   "expect": {
+    "data": {
+     "size": "215/65R15",
+     "width": "215 mm (8.46 in)",
+     "sidewall": "139.8 mm (5.5 in)",
+     "rim": "381 mm (15 in)",
+     "diameter": "660.5 mm (26 in)",
+     "circumference": "2075 mm (81.69 in)",
+     "revsPerKm": 481.9,
+     "revsPerMile": 775.6
+    }
+   },
+   "source": "same formula"
+  },
+  {
+   "id": "e-zr",
+   "kind": "edge",
+   "title": "ZR speed rating",
+   "args": {
+    "size": "245/35ZR20"
+   },
+   "expect": {
+    "data": {
+     "size": "245/35R20"
+    }
+   },
+   "source": "format"
+  },
+  {
+   "id": "e-big-change",
+   "kind": "edge",
+   "title": "over 3% apart",
+   "args": {
+    "size": "195/65R15",
+    "compare": "225/45R18"
+   },
+   "expect": {
+    "data": {
+     "advice": "more than 3% apart: speedometer, ABS and clearance may be affected"
+    }
+   },
+   "source": "by hand: 0.0397"
+  },
+  {
+   "id": "e-moto",
+   "kind": "edge",
+   "title": "a motorcycle size with a two-digit width (90/90-21)",
+   "args": {
+    "size": "90/90-21"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not a size",
+   "args": {
+    "size": "abc"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-rim-too-big",
+   "kind": "breaking",
+   "title": "flotation rim larger than the tyre",
+   "args": {
+    "size": "33x12.50R40"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-aspect",
+   "kind": "breaking",
+   "title": "aspect ratio 00 (no sidewall)",
+   "args": {
+    "size": "225/00R17"
+   },
+   "outcome": "either"
+  }
+ ]
+}

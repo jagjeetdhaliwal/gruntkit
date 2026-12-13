@@ -1,0 +1,140 @@
+{
+ "tool": "fence-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked sections = length / spacing rounded up, posts = sections + 1 + gates, pickets = length / (width + gap) rounded up.",
+ "cases": [
+  {
+   "id": "n-metric",
+   "kind": "normal",
+   "title": "24 m at 2.4 m: 10 sections, 11 posts, 20 rails",
+   "args": {
+    "length": 24
+   },
+   "expect": {
+    "data": {
+     "sections": 10,
+     "posts": 11,
+     "rails": 20,
+     "sectionLength": 2.4
+    }
+   },
+   "source": "by hand: posts = sections + 1"
+  },
+  {
+   "id": "n-pickets",
+   "kind": "normal",
+   "title": "100 ft, 8 ft spacing, 3.5 in pickets, 0.5 in gaps",
+   "args": {
+    "units": "imperial",
+    "length": 100,
+    "picketWidth": 3.5,
+    "picketGap": 0.5
+   },
+   "expect": {
+    "data": {
+     "sections": 13,
+     "posts": 14,
+     "rails": 26,
+     "pickets": 300,
+     "sectionLength": 7.692
+    }
+   },
+   "source": "by hand: 12.5 -> 13 sections; 1200 in / 4 in = 300"
+  },
+  {
+   "id": "n-gates",
+   "kind": "normal",
+   "title": "50 m at 2.5 m with two gates",
+   "args": {
+    "length": 50,
+    "postSpacing": 2.5,
+    "gates": 2,
+    "railsPerSection": 3
+   },
+   "expect": {
+    "data": {
+     "sections": 20,
+     "posts": 23,
+     "rails": 60
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-float-noise",
+   "kind": "edge",
+   "title": "7.2 m at 2.4 m: 3 sections (7.2/2.4 is 3.0000000000000004 in floating point)",
+   "args": {
+    "length": 7.2
+   },
+   "expect": {
+    "data": {
+     "sections": 3,
+     "posts": 4
+    }
+   },
+   "source": "exact: 7.2/2.4 = 3"
+  },
+  {
+   "id": "e-short",
+   "kind": "edge",
+   "title": "a 1 m run: one section, two posts",
+   "args": {
+    "length": 1
+   },
+   "expect": {
+    "data": {
+     "sections": 1,
+     "posts": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-closed-board",
+   "kind": "edge",
+   "title": "10 m of 15 cm boards with no gap: 67 boards",
+   "args": {
+    "length": 10,
+    "picketWidth": 15
+   },
+   "expect": {
+    "data": {
+     "pickets": 67
+    }
+   },
+   "source": "by hand: 1000 / 15 = 66.7 -> 67"
+  },
+  {
+   "id": "b-zero-spacing",
+   "kind": "breaking",
+   "title": "post spacing 0",
+   "args": {
+    "length": 10,
+    "postSpacing": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-gates",
+   "kind": "breaking",
+   "title": "negative gates",
+   "args": {
+    "length": 10,
+    "gates": -1
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-rails",
+   "kind": "breaking",
+   "title": "no rails",
+   "args": {
+    "length": 10,
+    "railsPerSection": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

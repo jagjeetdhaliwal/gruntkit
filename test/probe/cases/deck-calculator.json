@@ -1,0 +1,145 @@
+{
+ "tool": "deck-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked rows = width / (board + gap) up, boards from linear metres with waste, joists = length / spacing up + 1, screws 2 per board per joist. Board count is linear (ignores how offcuts combine), as the note implies.",
+ "cases": [
+  {
+   "id": "n-metric",
+   "kind": "normal",
+   "title": "4 x 3 m deck, defaults (14 cm boards, 5 mm gap, 3.6 m, joists at 40 cm)",
+   "args": {
+    "length": 4,
+    "width": 3
+   },
+   "expect": {
+    "data": {
+     "boardRows": 21,
+     "boards": 26,
+     "joists": 11,
+     "screws": 462,
+     "linearLength": "84 m"
+    }
+   },
+   "source": "by hand: 3 / 0.145 = 20.7 -> 21 rows; 84 m x 1.1 / 3.6 = 25.7 -> 26; 4/0.4 + 1 = 11 joists"
+  },
+  {
+   "id": "n-imperial",
+   "kind": "normal",
+   "title": "16 x 12 ft deck, 5.5 in boards, 3/16 gap, 12 ft boards, 16 in centres",
+   "args": {
+    "units": "imperial",
+    "length": 16,
+    "width": 12
+   },
+   "expect": {
+    "data": {
+     "boardRows": 26,
+     "boards": 39,
+     "joists": 13,
+     "screws": 676
+    }
+   },
+   "source": "by hand: 144 / 5.6875 = 25.3 -> 26 rows; 416 ft x 1.1 / 12 = 38.1 -> 39; 13 joists"
+  },
+  {
+   "id": "n-no-waste",
+   "kind": "normal",
+   "title": "3.6 x 1.45 m: 10 rows of one 3.6 m board each",
+   "args": {
+    "length": 3.6,
+    "width": 1.45,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "boardRows": 10,
+     "boards": 10
+    }
+   },
+   "source": "by hand: 1.45 / 0.145 = 10 exactly; 10 x 3.6 / 3.6 = 10"
+  },
+  {
+   "id": "e-exact-joists",
+   "kind": "edge",
+   "title": "4.8 m long at 40 cm: 12 spaces, 13 joists",
+   "args": {
+    "length": 4.8,
+    "width": 1
+   },
+   "expect": {
+    "data": {
+     "joists": 13
+    }
+   },
+   "source": "by hand: 4.8/0.4 = 12 exactly"
+  },
+  {
+   "id": "e-zero-gap",
+   "kind": "edge",
+   "title": "boards butted with no gap",
+   "args": {
+    "length": 2,
+    "width": 1.4,
+    "gap": 0,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "boardRows": 10
+    }
+   },
+   "source": "1.4 / 0.14 = 10"
+  },
+  {
+   "id": "b-zero-board",
+   "kind": "breaking",
+   "title": "zero board width",
+   "args": {
+    "length": 2,
+    "width": 2,
+    "boardWidth": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-waste",
+   "kind": "breaking",
+   "title": "waste 101%",
+   "args": {
+    "length": 2,
+    "width": 2,
+    "wastePercent": 101
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-gap",
+   "kind": "breaking",
+   "title": "negative gap",
+   "args": {
+    "length": 2,
+    "width": 2,
+    "gap": -5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-short-deck",
+   "kind": "edge",
+   "title": "2 x 1 m deck with 3.6 m boards",
+   "args": {
+    "length": 2,
+    "width": 1
+   },
+   "expect": {
+    "data": {
+     "boardRows": 7,
+     "boards": 5,
+     "joists": 6
+    }
+   },
+   "source": "by hand: 7 rows x 2 m x 1.1 / 3.6 = 4.3 -> 5; 2/0.4 + 1 = 6 joists"
+  }
+ ]
+}

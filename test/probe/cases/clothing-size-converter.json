@@ -1,0 +1,158 @@
+{
+ "tool": "clothing-size-converter",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "The women's chart is one common chart (UK = US + 4, Germany = UK + 26, France = Germany + 2, Italy = France + 4, Japan = US + 3); charts differ by source and brand. Men's: EU collar = inches x 2.54 rounded, EU jacket = chest + 10, EU trousers = waist + 16. Bug: EU/cm collar sizes that are not a whole half-inch (40, 42) are rounded to the nearest half inch first, so EU 40 comes back as EU 39 (e-collar-eu40, low).",
+ "cases": [
+  {
+   "id": "n-women-us8",
+   "kind": "normal",
+   "title": "women's US 8",
+   "args": {
+    "size": 8
+   },
+   "expect": {
+    "data": {
+     "us": 8,
+     "uk": 12,
+     "au": 12,
+     "eu": 38,
+     "fr": 40,
+     "it": 44,
+     "jp": 11
+    }
+   },
+   "source": "common chart: UK = US + 4, AU = UK, DE = UK + 26, FR = DE + 2, IT = FR + 4, JP = US + 3 (e.g. Wikipedia \"US standard clothing size\" comparisons)"
+  },
+  {
+   "id": "n-shirt",
+   "kind": "normal",
+   "title": "collar 15.5 in",
+   "args": {
+    "category": "men-shirts",
+    "size": 15.5
+   },
+   "expect": {
+    "data": {
+     "us": 15.5,
+     "uk": 15.5,
+     "eu": 39
+    }
+   },
+   "source": "15.5 x 2.54 = 39.4 -> 39 (standard collar chart)"
+  },
+  {
+   "id": "n-suit",
+   "kind": "normal",
+   "title": "EU 50 jacket is a 40",
+   "args": {
+    "category": "men-suits",
+    "size": 50,
+    "from": "eu"
+   },
+   "expect": {
+    "data": {
+     "us": 40,
+     "uk": 40,
+     "eu": 50,
+     "chestCm": 101.6
+    }
+   },
+   "source": "EU = chest in + 10"
+  },
+  {
+   "id": "n-trousers",
+   "kind": "normal",
+   "title": "waist 32 is EU 48",
+   "args": {
+    "category": "men-trousers",
+    "size": 32
+   },
+   "expect": {
+    "data": {
+     "eu": 48,
+     "waistCm": 81.3
+    }
+   },
+   "source": "EU = waist + 16; 32 x 2.54 = 81.28"
+  },
+  {
+   "id": "e-jp",
+   "kind": "edge",
+   "title": "Japanese 3 is US 0",
+   "args": {
+    "size": 3,
+    "from": "jp"
+   },
+   "expect": {
+    "data": {
+     "us": 0,
+     "uk": 4
+    }
+   },
+   "source": "chart"
+  },
+  {
+   "id": "e-collar-cm",
+   "kind": "edge",
+   "title": "collar 41 cm",
+   "args": {
+    "category": "men-shirts",
+    "size": 41,
+    "from": "cm"
+   },
+   "expect": {
+    "data": {
+     "us": 16,
+     "eu": 41
+    }
+   },
+   "source": "41/2.54 = 16.1 -> 16; 16 in = 41 cm"
+  },
+  {
+   "id": "e-collar-eu40",
+   "kind": "edge",
+   "title": "EU collar 40 should stay 40 in the EU column (the tool rounds through 15.5 in and says 39)",
+   "args": {
+    "category": "men-shirts",
+    "size": 40,
+    "from": "eu"
+   },
+   "expect": {
+    "data": {
+     "eu": 40
+    }
+   },
+   "source": "EU collar 40 is a size in its own right (15.75 in); converting EU to EU should not change it"
+  },
+  {
+   "id": "b-women-off-chart",
+   "kind": "breaking",
+   "title": "US 7 is not on the chart",
+   "args": {
+    "size": 7
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-suit-half",
+   "kind": "breaking",
+   "title": "a 40.5 jacket",
+   "args": {
+    "category": "men-suits",
+    "size": 40.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-women-cm",
+   "kind": "breaking",
+   "title": "women's sizes in cm",
+   "args": {
+    "size": 38,
+    "from": "cm"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,137 @@
+{
+ "tool": "flooring-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked area x (1 + waste), boxes rounded up with exact multiples kept, and the m2/ft2 conversion.",
+ "cases": [
+  {
+   "id": "n-boxes",
+   "kind": "normal",
+   "title": "5 x 4 m, 10% waste, 2.2 m2 boxes at 30: exactly 10 boxes",
+   "args": {
+    "length": 5,
+    "width": 4,
+    "boxCoverage": 2.2,
+    "pricePerBox": 30
+   },
+   "expect": {
+    "data": {
+     "floorArea": 20,
+     "withWaste": 22,
+     "boxes": 10,
+     "cost": 300
+    }
+   },
+   "source": "exact: 22 / 2.2 = 10"
+  },
+  {
+   "id": "n-imperial",
+   "kind": "normal",
+   "title": "12 x 15 ft, 15% waste, 20 ft2 boxes",
+   "args": {
+    "units": "imperial",
+    "length": 12,
+    "width": 15,
+    "wastePercent": 15,
+    "boxCoverage": 20
+   },
+   "expect": {
+    "data": {
+     "floorArea": 180,
+     "withWaste": 207,
+     "boxes": 11,
+     "otherUnits": "19.231 m2"
+    }
+   },
+   "source": "by hand: 207/20 = 10.35 -> 11"
+  },
+  {
+   "id": "n-area",
+   "kind": "normal",
+   "title": "30 m2, no waste",
+   "args": {
+    "area": 30,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "floorArea": 30,
+     "withWaste": 30,
+     "otherUnits": "322.92 ft2"
+    }
+   },
+   "source": "1 ft2 = 0.09290304 m2"
+  },
+  {
+   "id": "e-boxes-noise",
+   "kind": "edge",
+   "title": "20 m2 with 10% in 2.2 m2 boxes and float noise: 10",
+   "args": {
+    "area": 20,
+    "boxCoverage": 2.2
+   },
+   "expect": {
+    "data": {
+     "boxes": 10
+    }
+   },
+   "source": "exact: 22/2.2"
+  },
+  {
+   "id": "e-waste-100",
+   "kind": "edge",
+   "title": "waste 100%",
+   "args": {
+    "area": 10,
+    "wastePercent": 100
+   },
+   "expect": {
+    "data": {
+     "withWaste": 20
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-price-no-box",
+   "kind": "edge",
+   "title": "price per box without box coverage",
+   "args": {
+    "area": 10,
+    "pricePerBox": 30
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "area and length together",
+   "args": {
+    "area": 10,
+    "length": 2,
+    "width": 5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-waste-120",
+   "kind": "breaking",
+   "title": "waste 120%",
+   "args": {
+    "area": 10,
+    "wastePercent": 120
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-box",
+   "kind": "breaking",
+   "title": "box covers 0",
+   "args": {
+    "area": 10,
+    "boxCoverage": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

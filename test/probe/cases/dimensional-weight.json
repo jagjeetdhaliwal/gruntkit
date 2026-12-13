@@ -1,0 +1,162 @@
+{
+ "tool": "dimensional-weight",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked L x W x H / divisor (5000 cm/kg, 139 in/lb) and chargeable = max(actual, volumetric), billed in 0.5 kg or 1 lb steps.",
+ "cases": [
+  {
+   "id": "n-cm",
+   "kind": "normal",
+   "title": "50 x 40 x 30 cm, 10 kg: volumetric 12 kg wins",
+   "args": {
+    "length": 50,
+    "width": 40,
+    "height": 30,
+    "actualWeight": 10
+   },
+   "expect": {
+    "data": {
+     "volumetricWeight": 12,
+     "weightUnit": "kg",
+     "divisor": 5000,
+     "chargeableWeight": 12,
+     "billedAs": 12,
+     "chargedBy": "volumetric weight",
+     "byDivisor": {
+      "4000": 15,
+      "5000": 12,
+      "6000": 10
+     }
+    }
+   },
+   "source": "by hand: 60,000 cm3 / 5000 (IATA divisor)"
+  },
+  {
+   "id": "n-inches",
+   "kind": "normal",
+   "title": "12 in cube, 5 lb, divisor 139",
+   "args": {
+    "length": 12,
+    "width": 12,
+    "height": 12,
+    "unit": "in",
+    "actualWeight": 5
+   },
+   "expect": {
+    "data": {
+     "volumetricWeight": 12.432,
+     "weightUnit": "lb",
+     "billedAs": 13
+    }
+   },
+   "source": "by hand: 1728 / 139 = 12.43 lb -> billed 13 lb (UPS/FedEx divisor 139)"
+  },
+  {
+   "id": "n-actual-wins",
+   "kind": "normal",
+   "title": "small heavy parcel: actual 2.3 kg billed as 2.5",
+   "args": {
+    "length": 30,
+    "width": 20,
+    "height": 10,
+    "actualWeight": 2.3
+   },
+   "expect": {
+    "data": {
+     "volumetricWeight": 1.2,
+     "chargeableWeight": 2.3,
+     "billedAs": 2.5,
+     "chargedBy": "actual weight"
+    }
+   },
+   "source": "by hand: 6000/5000 = 1.2 kg < 2.3 kg; next 0.5 kg step"
+  },
+  {
+   "id": "e-exact-half",
+   "kind": "edge",
+   "title": "chargeable exactly 12.5 kg stays 12.5",
+   "args": {
+    "length": 50,
+    "width": 50,
+    "height": 25,
+    "actualWeight": 1
+   },
+   "expect": {
+    "data": {
+     "volumetricWeight": 12.5,
+     "billedAs": 12.5
+    }
+   },
+   "source": "by hand: 62,500 / 5000 = 12.5"
+  },
+  {
+   "id": "e-divisor-6000",
+   "kind": "edge",
+   "title": "carrier divisor 6000",
+   "args": {
+    "length": 60,
+    "width": 50,
+    "height": 40,
+    "divisor": 6000
+   },
+   "expect": {
+    "data": {
+     "volumetricWeight": 20,
+     "divisor": 6000
+    }
+   },
+   "source": "by hand: 120,000 / 6000"
+  },
+  {
+   "id": "e-no-weight",
+   "kind": "edge",
+   "title": "no actual weight: no chargeable weight given",
+   "args": {
+    "length": 10,
+    "width": 10,
+    "height": 10
+   },
+   "expect": {
+    "data": {
+     "volumetricWeight": 0.2
+    }
+   },
+   "source": "by hand: 1000 / 5000"
+  },
+  {
+   "id": "b-divisor-zero",
+   "kind": "breaking",
+   "title": "divisor 0",
+   "args": {
+    "length": 10,
+    "width": 10,
+    "height": 10,
+    "divisor": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-side",
+   "kind": "breaking",
+   "title": "zero height",
+   "args": {
+    "length": 10,
+    "width": 10,
+    "height": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-weight",
+   "kind": "breaking",
+   "title": "negative actual weight",
+   "args": {
+    "length": 10,
+    "width": 10,
+    "height": 10,
+    "actualWeight": -2
+   },
+   "outcome": "refused"
+  }
+ ]
+}

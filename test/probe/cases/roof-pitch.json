@@ -1,0 +1,162 @@
+{
+ "tool": "roof-pitch",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked pitch x/12, angle atan(rise/run), percent, pitch factor sqrt(1 + slope^2), rafter and ridge (plain trigonometry).",
+ "cases": [
+  {
+   "id": "n-6-12",
+   "kind": "normal",
+   "title": "6 in 12",
+   "args": {
+    "rise": 6,
+    "run": 12
+   },
+   "expect": {
+    "data": {
+     "pitch": "6/12",
+     "angleDegrees": 26.57,
+     "percentSlope": 50,
+     "ratio": "1:2",
+     "pitchFactor": 1.118
+    }
+   },
+   "source": "tan-1(0.5) = 26.57 degrees; factor sqrt(1 + 0.25)"
+  },
+  {
+   "id": "n-45",
+   "kind": "normal",
+   "title": "45 degrees is 12/12",
+   "args": {
+    "angle": 45
+   },
+   "expect": {
+    "data": {
+     "pitch": "12/12",
+     "percentSlope": 100,
+     "ratio": "1:1",
+     "pitchFactor": 1.4142
+    }
+   },
+   "source": "tan 45 = 1"
+  },
+  {
+   "id": "n-rafter",
+   "kind": "normal",
+   "title": "4/12 roof, 24 ft span, 1 ft overhang",
+   "args": {
+    "rise": 4,
+    "run": 12,
+    "span": 24,
+    "overhang": 1
+   },
+   "expect": {
+    "data": {
+     "rafterLength": 13.703,
+     "ridgeHeight": 4
+    }
+   },
+   "source": "rafter = (span/2 + overhang) x sqrt(1 + (4/12)^2) = 13.703; ridge 12 x 4/12"
+  },
+  {
+   "id": "n-metric-rise",
+   "kind": "normal",
+   "title": "rise 1.5 m over 3 m",
+   "args": {
+    "rise": 1.5,
+    "run": 3
+   },
+   "expect": {
+    "data": {
+     "pitch": "6/12",
+     "percentSlope": 50
+    }
+   },
+   "source": "same slope"
+  },
+  {
+   "id": "e-flat",
+   "kind": "edge",
+   "title": "a flat roof",
+   "args": {
+    "rise": 0,
+    "run": 12
+   },
+   "expect": {
+    "data": {
+     "pitch": "0/12",
+     "angleDegrees": 0,
+     "ratio": "1:∞"
+    }
+   },
+   "source": "slope 0"
+  },
+  {
+   "id": "e-steep",
+   "kind": "edge",
+   "title": "89.9 degrees",
+   "args": {
+    "angle": 89.9
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-angle-90",
+   "kind": "breaking",
+   "title": "90 degrees",
+   "args": {
+    "angle": 90
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "angle and rise together",
+   "args": {
+    "angle": 30,
+    "rise": 6,
+    "run": 12
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-run",
+   "kind": "breaking",
+   "title": "zero run",
+   "args": {
+    "rise": 6,
+    "run": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-overhang",
+   "kind": "breaking",
+   "title": "negative overhang",
+   "args": {
+    "rise": 6,
+    "run": 12,
+    "span": 20,
+    "overhang": -1
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-angle-zero",
+   "kind": "edge",
+   "title": "angle 0",
+   "args": {
+    "angle": 0
+   },
+   "expect": {
+    "data": {
+     "pitch": "0/12",
+     "ratio": "1:∞",
+     "pitchFactor": 1
+    }
+   },
+   "source": "flat"
+  }
+ ]
+}

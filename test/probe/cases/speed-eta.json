@@ -1,0 +1,169 @@
+{
+ "tool": "speed-eta",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked drive time = distance / speed, total with breaks, clock and date arithmetic (UTC, no zones). Open fuzz F0220-F0224: huge distances, breaks or tiny speeds give \"arrival: NaN:NaN\" (low); b-huge-distance is the regression test.",
+ "cases": [
+  {
+   "id": "n-simple",
+   "kind": "normal",
+   "title": "300 km at 100 km/h with 30 min of breaks from 09:00",
+   "args": {
+    "distance": 300,
+    "speed": 100,
+    "breaks": 30
+   },
+   "expect": {
+    "data": {
+     "arrival": "12:30",
+     "drivingTime": "3 h 00 min",
+     "totalTime": "3 h 30 min",
+     "distance": "300 km (186.4 mi)"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-new-year",
+   "kind": "normal",
+   "title": "across midnight and a year end, with a date",
+   "args": {
+    "depart": "2026-12-31 22:00",
+    "distance": 500,
+    "speed": 80
+   },
+   "expect": {
+    "data": {
+     "arrival": "2027-01-01 04:15",
+     "drivingTime": "6 h 15 min"
+    }
+   },
+   "source": "500/80 = 6.25 h"
+  },
+  {
+   "id": "n-miles",
+   "kind": "normal",
+   "title": "200 mi at 65 mph",
+   "args": {
+    "distance": 200,
+    "unit": "mi",
+    "speed": 65
+   },
+   "expect": {
+    "data": {
+     "arrival": "12:05",
+     "drivingTime": "3 h 05 min",
+     "distance": "200 mi (321.9 km)"
+    }
+   },
+   "source": "200/65 h = 184.6 min -> 185"
+  },
+  {
+   "id": "e-next-day",
+   "kind": "edge",
+   "title": "no date: next day marked",
+   "args": {
+    "depart": "23:00",
+    "distance": 200,
+    "speed": 100
+   },
+   "expect": {
+    "data": {
+     "arrival": "01:00 (+1 day)"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-two-days",
+   "kind": "edge",
+   "title": "over two days",
+   "args": {
+    "depart": "20:00",
+    "distance": 3000,
+    "speed": 100
+   },
+   "expect": {
+    "data": {
+     "arrival": "02:00 (+2 days)",
+     "totalTime": "30 h 00 min"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-leap",
+   "kind": "edge",
+   "title": "into a leap day",
+   "args": {
+    "depart": "2028-02-28 23:00",
+    "distance": 200,
+    "speed": 100
+   },
+   "expect": {
+    "data": {
+     "arrival": "2028-02-29 01:00"
+    }
+   },
+   "source": "2028 is a leap year"
+  },
+  {
+   "id": "e-t-separator",
+   "kind": "edge",
+   "title": "ISO T separator",
+   "args": {
+    "depart": "2026-07-01T09:00",
+    "distance": 100,
+    "speed": 100
+   },
+   "expect": {
+    "data": {
+     "arrival": "2026-07-01 10:00"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-bad-date",
+   "kind": "breaking",
+   "title": "30 February",
+   "args": {
+    "depart": "2026-02-30 09:00",
+    "distance": 100,
+    "speed": 100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-time",
+   "kind": "breaking",
+   "title": "25:00",
+   "args": {
+    "depart": "25:00",
+    "distance": 100,
+    "speed": 100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-speed",
+   "kind": "breaking",
+   "title": "speed 0",
+   "args": {
+    "distance": 100,
+    "speed": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-distance",
+   "kind": "breaking",
+   "title": "a 1e308 km trip should be refused, not arrive at \"NaN:NaN\"",
+   "args": {
+    "distance": 1e+308,
+    "speed": 100
+   },
+   "outcome": "refused"
+  }
+ ]
+}

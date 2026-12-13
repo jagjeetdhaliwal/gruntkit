@@ -1,0 +1,164 @@
+{
+ "tool": "ev-range",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked unit conversions (mi/kWh, kWh/100 mi with 1.609344 km/mi), range with and without the reserve, and the arrival verdicts. Open fuzz F0218/F0219: battery or consumption 1e308 print Infinity (low); b-huge-consumption is the regression test.",
+ "cases": [
+  {
+   "id": "n-kwh100",
+   "kind": "normal",
+   "title": "75 kWh at 16 kWh/100 km",
+   "args": {
+    "battery": 75,
+    "consumption": 16
+   },
+   "expect": {
+    "data": {
+     "range": "468.8 km (291.3 mi) to empty",
+     "rangeKeepingReserve": "421.9 km (262.1 mi) keeping 10%"
+    }
+   },
+   "source": "by hand: 75 / 0.16 = 468.75 km; 1 mi = 1.609344 km"
+  },
+  {
+   "id": "n-mi-per-kwh",
+   "kind": "normal",
+   "title": "60 kWh at 80% and 4 mi/kWh",
+   "args": {
+    "battery": 60,
+    "charge": 80,
+    "consumption": 4,
+    "consumptionUnit": "mi/kWh"
+   },
+   "expect": {
+    "data": {
+     "range": "309 km (192 mi) to empty",
+     "efficiency": "15.53 kWh/100km, 4 mi/kWh"
+    }
+   },
+   "source": "by hand: 48 kWh x 4 = 192 mi"
+  },
+  {
+   "id": "n-trip-yes",
+   "kind": "normal",
+   "title": "50 kWh at 90%, 200 Wh/km, 150 km trip",
+   "args": {
+    "battery": 50,
+    "charge": 90,
+    "consumption": 200,
+    "consumptionUnit": "Wh/km",
+    "trip": 150
+   },
+   "expect": {
+    "data": {
+     "energyNeeded": "30 kWh",
+     "arrivalCharge": "30%",
+     "verdict": "yes: you arrive with 30%"
+    }
+   },
+   "source": "by hand: 45 - 30 = 15 kWh = 30%"
+  },
+  {
+   "id": "n-trip-no",
+   "kind": "normal",
+   "title": "40 kWh at 50%, 20 kWh/100 km, 150 km",
+   "args": {
+    "battery": 40,
+    "charge": 50,
+    "consumption": 20,
+    "trip": 150
+   },
+   "expect": {
+    "data": {
+     "arrivalCharge": "-25%",
+     "verdict": "no: you need to charge about 35 more percentage points on the way"
+    }
+   },
+   "source": "by hand: 20 - 30 = -10 kWh = -25%; +10% reserve = 35"
+  },
+  {
+   "id": "e-kwh-100mi",
+   "kind": "edge",
+   "title": "30 kWh/100 mi, 60 kWh: 200 mi",
+   "args": {
+    "battery": 60,
+    "consumption": 30,
+    "consumptionUnit": "kWh/100mi"
+   },
+   "expect": {
+    "data": {
+     "range": "321.9 km (200 mi) to empty"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-just",
+   "kind": "edge",
+   "title": "arrive with 5% when keeping 10%",
+   "args": {
+    "battery": 50,
+    "charge": 50,
+    "consumption": 20,
+    "trip": 112.5
+   },
+   "expect": {
+    "data": {
+     "arrivalCharge": "5%",
+     "verdict": "only just: you arrive below your 10% reserve"
+    }
+   },
+   "source": "by hand: 25 - 22.5 = 2.5 kWh = 5%"
+  },
+  {
+   "id": "e-mile-trip",
+   "kind": "edge",
+   "title": "trip in miles",
+   "args": {
+    "battery": 60,
+    "consumption": 16,
+    "trip": 100,
+    "tripUnit": "mi"
+   },
+   "expect": {
+    "data": {
+     "energyNeeded": "25.75 kWh"
+    }
+   },
+   "source": "100 mi = 160.9344 km x 0.16"
+  },
+  {
+   "id": "b-charge-zero",
+   "kind": "breaking",
+   "title": "charge 0",
+   "args": {
+    "battery": 60,
+    "charge": 0,
+    "consumption": 16
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-reserve-100",
+   "kind": "breaking",
+   "title": "reserve 100",
+   "args": {
+    "battery": 60,
+    "consumption": 16,
+    "reserve": 100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-consumption",
+   "kind": "breaking",
+   "title": "consumption 1e308 should be refused, not give -Infinity%",
+   "args": {
+    "battery": 60,
+    "consumption": 1e+308,
+    "trip": 100
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,155 @@
+{
+ "tool": "ev-charging-cost",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked energy = battery x (to - from), drawn = energy / efficiency, time = drawn / power (constant power, as the note says). Open fuzz F0217: consumption 0 gives \"rangeAdded: Infinity km\" (low); b-zero-consumption is the regression test.",
+ "cases": [
+  {
+   "id": "n-home",
+   "kind": "normal",
+   "title": "60 kWh, 20 to 80%, 7 kW, 0.30, 90% efficient",
+   "args": {
+    "battery": 60
+   },
+   "expect": {
+    "data": {
+     "cost": 12,
+     "energyAdded": "36 kWh into the battery",
+     "energyDrawn": "40 kWh from the charger",
+     "time": "5 h 43 min at a steady 7 kW"
+    }
+   },
+   "source": "by hand: 36 / 0.9 = 40 kWh; 40/7 h = 342.9 min"
+  },
+  {
+   "id": "n-rapid",
+   "kind": "normal",
+   "title": "75 kWh, 10 to 90% at 150 kW, 0.50, 95%, 18 kWh/100 km",
+   "args": {
+    "battery": 75,
+    "from": 10,
+    "to": 90,
+    "power": 150,
+    "price": 0.5,
+    "efficiency": 95,
+    "consumption": 18
+   },
+   "expect": {
+    "data": {
+     "cost": 31.58,
+     "energyDrawn": "63.16 kWh from the charger",
+     "time": "0 h 25 min at a steady 150 kW",
+     "rangeAdded": "333 km (207 mi)"
+    }
+   },
+   "source": "by hand: 60 kWh / 0.95 = 63.16 kWh; 25.3 min; 333 km"
+  },
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "0 to 100% of 40 kWh at 100% efficiency, 11 kW",
+   "args": {
+    "battery": 40,
+    "from": 0,
+    "to": 100,
+    "power": 11,
+    "price": 0.25,
+    "efficiency": 100
+   },
+   "expect": {
+    "data": {
+     "cost": 10,
+     "time": "3 h 38 min at a steady 11 kW"
+    }
+   },
+   "source": "by hand: 40/11 h = 218.2 min"
+  },
+  {
+   "id": "e-free",
+   "kind": "edge",
+   "title": "free charging",
+   "args": {
+    "battery": 60,
+    "price": 0
+   },
+   "expect": {
+    "data": {
+     "cost": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-small-step",
+   "kind": "edge",
+   "title": "79 to 80%",
+   "args": {
+    "battery": 60,
+    "from": 79,
+    "to": 80
+   },
+   "expect": {
+    "data": {
+     "energyAdded": "0.6 kWh into the battery"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-reverse",
+   "kind": "breaking",
+   "title": "from 80 to 20",
+   "args": {
+    "battery": 60,
+    "from": 80,
+    "to": 20
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-over-100",
+   "kind": "breaking",
+   "title": "to 120%",
+   "args": {
+    "battery": 60,
+    "to": 120
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-eff-zero",
+   "kind": "breaking",
+   "title": "efficiency 0",
+   "args": {
+    "battery": 60,
+    "efficiency": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-consumption",
+   "kind": "breaking",
+   "title": "consumption 0 should be refused, not give \"Infinity km\"",
+   "args": {
+    "battery": 60,
+    "consumption": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-granny",
+   "kind": "edge",
+   "title": "2.3 kW socket: 17 h 23 min",
+   "args": {
+    "battery": 60,
+    "power": 2.3
+   },
+   "expect": {
+    "data": {
+     "time": "17 h 23 min at a steady 2.3 kW"
+    }
+   },
+   "source": "40 / 2.3 h = 1043.5 min"
+  }
+ ]
+}

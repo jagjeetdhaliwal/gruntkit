@@ -1,0 +1,134 @@
+{
+ "tool": "two-stroke-mix",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked oil = fuel / ratio with exact gallon and fluid-ounce definitions. Open fuzz F0216 (fuel 1e308 prints Infinity, low); b-huge-fuel is the regression test.",
+ "cases": [
+  {
+   "id": "n-50-5l",
+   "kind": "normal",
+   "title": "50:1 in 5 L: 100 mL",
+   "args": {},
+   "expect": {
+    "data": {
+     "oil": "100 mL",
+     "oilUsFlOz": "3.38 US fl oz",
+     "oilUkFlOz": "3.52 UK fl oz",
+     "oilPercent": "1.96% of the mix"
+    }
+   },
+   "source": "5000 / 50; US fl oz = 29.5735295625 mL, UK fl oz = 28.4130625 mL (exact)"
+  },
+  {
+   "id": "n-40-usgal",
+   "kind": "normal",
+   "title": "40:1 in 1 US gallon: 3.2 fl oz",
+   "args": {
+    "ratio": 40,
+    "fuel": 1,
+    "fuelUnit": "US gal"
+   },
+   "expect": {
+    "data": {
+     "oil": "94.6 mL",
+     "oilUsFlOz": "3.2 US fl oz"
+    }
+   },
+   "source": "128 fl oz / 40 = 3.2 (the published 40:1 chart value)"
+  },
+  {
+   "id": "n-32-ukgal",
+   "kind": "normal",
+   "title": "32:1 in 2.5 UK gallons: 12.5 UK fl oz",
+   "args": {
+    "ratio": 32,
+    "fuel": 2.5,
+    "fuelUnit": "UK gal"
+   },
+   "expect": {
+    "data": {
+     "oil": "355.2 mL",
+     "oilUkFlOz": "12.5 UK fl oz"
+    }
+   },
+   "source": "160 UK fl oz a gallon x 2.5 / 32"
+  },
+  {
+   "id": "e-ml",
+   "kind": "edge",
+   "title": "25:1 in 500 mL",
+   "args": {
+    "ratio": 25,
+    "fuel": 500,
+    "fuelUnit": "mL"
+   },
+   "expect": {
+    "data": {
+     "oil": "20 mL"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-ratio-1",
+   "kind": "edge",
+   "title": "1:1",
+   "args": {
+    "ratio": 1,
+    "fuel": 1
+   },
+   "expect": {
+    "data": {
+     "oil": "1000 mL",
+     "oilPercent": "50% of the mix"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-zero-ratio",
+   "kind": "breaking",
+   "title": "ratio 0",
+   "args": {
+    "ratio": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-fuel",
+   "kind": "breaking",
+   "title": "negative fuel",
+   "args": {
+    "fuel": -5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-fuel",
+   "kind": "breaking",
+   "title": "fuel 1e308 should be refused, not print Infinity mL",
+   "args": {
+    "fuel": 1e+308,
+    "fuelUnit": "US gal"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-100-ukgal",
+   "kind": "edge",
+   "title": "100:1 in 1 UK gallon",
+   "args": {
+    "ratio": 100,
+    "fuel": 1,
+    "fuelUnit": "UK gal"
+   },
+   "expect": {
+    "data": {
+     "oil": "45.5 mL",
+     "oilUkFlOz": "1.6 UK fl oz"
+    }
+   },
+   "source": "160 UK fl oz / 100"
+  }
+ ]
+}

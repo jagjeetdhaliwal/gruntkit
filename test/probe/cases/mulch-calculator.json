@@ -1,0 +1,152 @@
+{
+ "tool": "mulch-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked volume conversions (yd3 = 0.764554857984 m3) and bag rounding. Densities are the tool's stated typical values, not checked against a standard.",
+ "cases": [
+  {
+   "id": "n-metric",
+   "kind": "normal",
+   "title": "5 x 2 m bed, 7.5 cm of mulch, 50 L bags",
+   "args": {
+    "length": 5,
+    "width": 2,
+    "depth": 7.5
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 0.75,
+     "litres": 750,
+     "bags": 15,
+     "tonnes": 0.3,
+     "cubicYards": 0.981,
+     "cubicFeet": 26.49
+    }
+   },
+   "source": "by hand: 0.75 m3 = 750 L = exactly 15 bags"
+  },
+  {
+   "id": "n-imperial",
+   "kind": "normal",
+   "title": "10 x 10 ft at 3 in, 2 ft3 bags",
+   "args": {
+    "units": "imperial",
+    "length": 10,
+    "width": 10,
+    "depth": 3
+   },
+   "expect": {
+    "data": {
+     "cubicFeet": 25,
+     "cubicYards": 0.926,
+     "bags": 13
+    }
+   },
+   "source": "by hand: 25 ft3 = 0.926 yd3; 12.5 -> 13 bags"
+  },
+  {
+   "id": "n-gravel",
+   "kind": "normal",
+   "title": "20 m2 of gravel 5 cm deep",
+   "args": {
+    "area": 20,
+    "depth": 5,
+    "material": "gravel"
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 1,
+     "tonnes": 1.6,
+     "shortTons": 1.76,
+     "bags": 20
+    }
+   },
+   "source": "by hand; short ton = 907.18474 kg"
+  },
+  {
+   "id": "e-none",
+   "kind": "edge",
+   "title": "no material: no weight",
+   "args": {
+    "area": 1,
+    "depth": 10,
+    "material": "none"
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 0.1,
+     "bags": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-exact-yard",
+   "kind": "edge",
+   "title": "27 ft2 at 12 in = 1 cubic yard exactly",
+   "args": {
+    "units": "imperial",
+    "area": 27,
+    "depth": 12,
+    "bagSize": 3
+   },
+   "expect": {
+    "data": {
+     "cubicYards": 1,
+     "bags": 9
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "id": "b-zero-depth",
+   "kind": "breaking",
+   "title": "depth 0",
+   "args": {
+    "area": 10,
+    "depth": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "area and length together",
+   "args": {
+    "area": 10,
+    "length": 2,
+    "width": 5,
+    "depth": 5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-bag",
+   "kind": "breaking",
+   "title": "bag of 0 L",
+   "args": {
+    "area": 10,
+    "depth": 5,
+    "bagSize": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-bags-noise",
+   "kind": "edge",
+   "title": "1 m3 in 40 L bags: exactly 25",
+   "args": {
+    "area": 10,
+    "depth": 10,
+    "bagSize": 40
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 1,
+     "bags": 25
+    }
+   },
+   "source": "1000 / 40"
+  }
+ ]
+}

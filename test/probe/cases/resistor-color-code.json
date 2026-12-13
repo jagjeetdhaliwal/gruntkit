@@ -1,0 +1,209 @@
+{
+ "tool": "resistor-color-code",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked digit, multiplier (incl. gold, silver, pink), tolerance and TCR colours against IEC 60062:2016 for 3- to 6-band parts, and value-to-colour both ways.",
+ "cases": [
+  {
+   "id": "n-4band",
+   "kind": "normal",
+   "title": "yellow violet red gold: 4.7 k 5%",
+   "args": {
+    "bands": "yellow violet red gold"
+   },
+   "expect": {
+    "data": {
+     "ohms": 4700,
+     "resistance": "4.7 kΩ ±5%",
+     "range": "4.465 kΩ to 4.935 kΩ"
+    }
+   },
+   "source": "IEC 60062:2016: digits 4 7, multiplier 10^2, gold = 5%"
+  },
+  {
+   "id": "n-5band",
+   "kind": "normal",
+   "title": "brown black black red brown: 10 k 1%",
+   "args": {
+    "bands": "brown black black red brown"
+   },
+   "expect": {
+    "data": {
+     "ohms": 10000,
+     "resistance": "10 kΩ ±1%"
+    }
+   },
+   "source": "IEC 60062: 100 x 10^2, brown = 1%"
+  },
+  {
+   "id": "n-6band",
+   "kind": "normal",
+   "title": "six bands with a 100 ppm/K tempco",
+   "args": {
+    "bands": "red red black brown brown brown"
+   },
+   "expect": {
+    "data": {
+     "ohms": 2200,
+     "resistance": "2.2 kΩ ±1%",
+     "temperatureCoefficient": "100 ppm/K"
+    }
+   },
+   "source": "IEC 60062: 220 x 10, brown tolerance 1%, brown TCR 100 ppm/K"
+  },
+  {
+   "id": "n-3band",
+   "kind": "normal",
+   "title": "three bands: 20% tolerance",
+   "args": {
+    "bands": "brown black orange"
+   },
+   "expect": {
+    "data": {
+     "ohms": 10000,
+     "resistance": "10 kΩ ±20%"
+    }
+   },
+   "source": "IEC 60062: no tolerance band = 20%"
+  },
+  {
+   "id": "n-to-colours",
+   "kind": "normal",
+   "title": "4k7 to colours",
+   "args": {
+    "value": "4k7"
+   },
+   "expect": {
+    "data": {
+     "bands": "yellow violet red gold"
+    }
+   },
+   "source": "IEC 60062 (RKM code 4K7 = 4.7 k)"
+  },
+  {
+   "id": "n-to-5band",
+   "kind": "normal",
+   "title": "1M as five bands",
+   "args": {
+    "value": "1M",
+    "bandCount": "5"
+   },
+   "expect": {
+    "data": {
+     "bands": "brown black black yellow brown"
+    }
+   },
+   "source": "100 x 10^4, 1%"
+  },
+  {
+   "id": "e-sub-ohm",
+   "kind": "edge",
+   "title": "0.47 ohm uses a silver multiplier",
+   "args": {
+    "value": "0.47"
+   },
+   "expect": {
+    "data": {
+     "bands": "yellow violet silver gold"
+    }
+   },
+   "source": "IEC 60062: silver = 10^-2"
+  },
+  {
+   "id": "e-10-ohm-5band",
+   "kind": "edge",
+   "title": "10 ohm in five bands uses gold",
+   "args": {
+    "value": "10",
+    "bandCount": "5"
+   },
+   "expect": {
+    "data": {
+     "bands": "brown black black gold brown"
+    }
+   },
+   "source": "100 x 0.1"
+  },
+  {
+   "id": "e-iec-tolerances",
+   "kind": "edge",
+   "title": "IEC 60062:2016 tolerance colours: grey 0.01%, violet 0.1%",
+   "args": {
+    "bands": "brown black black brown grey"
+   },
+   "expect": {
+    "data": {
+     "resistance": "1 kΩ ±0.01%"
+    }
+   },
+   "source": "IEC 60062:2016 table: grey = ±0.01% (letter L)"
+  },
+  {
+   "id": "e-aliases",
+   "kind": "edge",
+   "title": "gray and purple spellings, hyphens",
+   "args": {
+    "bands": "gray-red-purple-violet"
+   },
+   "expect": {
+    "data": {
+     "ohms": 820000000,
+     "resistance": "820 MΩ ±0.1%"
+    }
+   },
+   "source": "82 x 10^7, violet = 0.1%"
+  },
+  {
+   "id": "e-needs-5",
+   "kind": "edge",
+   "title": "4.75k needs three digits",
+   "args": {
+    "value": "4.75k"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-475-5band",
+   "kind": "edge",
+   "title": "4.75k in five bands",
+   "args": {
+    "value": "4.75k",
+    "bandCount": "5"
+   },
+   "expect": {
+    "data": {
+     "bands": "yellow violet green brown brown"
+    }
+   },
+   "source": "475 x 10"
+  },
+  {
+   "id": "b-gold-digit",
+   "kind": "breaking",
+   "title": "gold as a digit",
+   "args": {
+    "bands": "gold black red"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-seven",
+   "kind": "breaking",
+   "title": "seven bands",
+   "args": {
+    "bands": "red red red red red red red"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "bands and value together",
+   "args": {
+    "bands": "red red red",
+    "value": "220"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

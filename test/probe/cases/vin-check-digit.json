@@ -1,0 +1,149 @@
+{
+ "tool": "vin-check-digit",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked the check digit (49 CFR 565.15 / ISO 3779 values and weights), model-year code cycle and the position-7 rule, and ISO 3780 regions.",
+ "cases": [
+  {
+   "id": "n-classic",
+   "kind": "normal",
+   "title": "the textbook VIN 1M8GDM9AXKP042788",
+   "args": {
+    "vin": "1M8GDM9AXKP042788"
+   },
+   "expect": {
+    "data": {
+     "checkDigit": "X: correct",
+     "region": "North America",
+     "country": "United States",
+     "modelYear": "1989",
+     "plant": "P",
+     "serial": "042788",
+     "vehicleDescriptor": "GDM9A"
+    }
+   },
+   "source": "49 CFR 565.15 worked example; K = 1989 or 2019, position 7 a digit -> 1989"
+  },
+  {
+   "id": "n-ones",
+   "kind": "normal",
+   "title": "seventeen 1s is valid",
+   "args": {
+    "vin": "11111111111111111"
+   },
+   "expect": {
+    "data": {
+     "checkDigit": "1: correct",
+     "modelYear": "2001"
+    }
+   },
+   "source": "sum of weights 89 mod 11 = 1"
+  },
+  {
+   "id": "n-european",
+   "kind": "normal",
+   "title": "a VW VIN: check digit worked out independently",
+   "args": {
+    "vin": "WVWZZZ1JZ3W386752"
+   },
+   "expect": {
+    "data": {
+     "wmi": "WVW (Volkswagen)",
+     "region": "Europe",
+     "country": "Germany",
+     "modelYear": "2003 or 2033",
+     "checkDigit": "Z: wrong, the other characters call for 9"
+    }
+   },
+   "source": "ISO 3779 transliteration and weights; European makers often put Z in position 9"
+  },
+  {
+   "id": "n-tesla",
+   "kind": "normal",
+   "title": "Tesla VIN with its computed check digit, letter in position 7 -> 2019",
+   "args": {
+    "vin": "5YJ3E1EA2KF317000"
+   },
+   "expect": {
+    "data": {
+     "checkDigit": "2: correct",
+     "wmi": "5YJ (Tesla)",
+     "modelYear": "2019"
+    }
+   },
+   "source": "49 CFR 565.15 check digit; position 7 letter -> 2010+ cycle"
+  },
+  {
+   "id": "e-wrong",
+   "kind": "edge",
+   "title": "one digit changed",
+   "args": {
+    "vin": "1M8GDM9A1KP042788"
+   },
+   "expect": {
+    "data": {
+     "checkDigit": "1: wrong, the other characters call for X"
+    }
+   },
+   "source": "49 CFR 565.15"
+  },
+  {
+   "id": "e-lower-dashes",
+   "kind": "edge",
+   "title": "lower case with dashes and spaces",
+   "args": {
+    "vin": " 1m8gdm9a-xkp042788 "
+   },
+   "expect": {
+    "data": {
+     "vin": "1M8GDM9AXKP042788",
+     "checkDigit": "X: correct"
+    }
+   },
+   "source": "same VIN"
+  },
+  {
+   "id": "b-letter-o",
+   "kind": "breaking",
+   "title": "contains O",
+   "args": {
+    "vin": "1M8GDM9AXKP0427O8"
+   },
+   "expect": {
+    "error": "never used"
+   }
+  },
+  {
+   "id": "b-short",
+   "kind": "breaking",
+   "title": "16 characters",
+   "args": {
+    "vin": "1M8GDM9AXKP04278"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-symbols",
+   "kind": "breaking",
+   "title": "punctuation",
+   "args": {
+    "vin": "1M8GDM9AXKP0427!8"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-bad-year",
+   "kind": "edge",
+   "title": "U in the model-year position is not a year code",
+   "args": {
+    "vin": "1M8GDM9AXUP042788"
+   },
+   "expect": {
+    "data": {
+     "modelYear": "\"U\" is not a model-year code"
+    }
+   },
+   "source": "49 CFR 565.15: U, Z and 0 are not year codes"
+  }
+ ]
+}

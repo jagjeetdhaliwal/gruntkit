@@ -1,0 +1,148 @@
+{
+ "tool": "board-foot",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked T x W x L / 12 and 144 in3 per board foot.",
+ "cases": [
+  {
+   "id": "n-2x4x8",
+   "kind": "normal",
+   "title": "a 2 x 4 x 8 ft: 5.333 board feet",
+   "args": {
+    "thickness": 2,
+    "width": 4,
+    "length": 8
+   },
+   "expect": {
+    "data": {
+     "boardFeetEach": 5.3333,
+     "boardFeet": 5.3333
+    }
+   },
+   "source": "board foot = T(in) x W(in) x L(ft) / 12 (USDA Forest Products Lab, Wood Handbook)"
+  },
+  {
+   "id": "n-qty-price",
+   "kind": "normal",
+   "title": "five 1 x 12 x 10 ft at 4.50",
+   "args": {
+    "thickness": 1,
+    "width": 12,
+    "length": 10,
+    "quantity": 5,
+    "pricePerBoardFoot": 4.5
+   },
+   "expect": {
+    "data": {
+     "boardFeetEach": 10,
+     "boardFeet": 50,
+     "cost": 225,
+     "cubicMetres": 0.11799
+    }
+   },
+   "source": "by hand: 1 bf = 144 in3 = 0.00235974 m3"
+  },
+  {
+   "id": "n-2x6x12",
+   "kind": "normal",
+   "title": "a 2 x 6 x 12 ft: 12 board feet",
+   "args": {
+    "thickness": 2,
+    "width": 6,
+    "length": 12
+   },
+   "expect": {
+    "data": {
+     "boardFeet": 12
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-one-bf",
+   "kind": "edge",
+   "title": "1 x 12 x 1 ft is exactly one board foot",
+   "args": {
+    "thickness": 1,
+    "width": 12,
+    "length": 1
+   },
+   "expect": {
+    "data": {
+     "boardFeet": 1,
+     "cubicMetres": 0.00236
+    },
+    "exact": true
+   },
+   "source": "definition"
+  },
+  {
+   "id": "e-thin",
+   "kind": "edge",
+   "title": "quarter-inch veneer",
+   "args": {
+    "thickness": 0.25,
+    "width": 6,
+    "length": 8
+   },
+   "expect": {
+    "data": {
+     "boardFeet": 1
+    }
+   },
+   "source": "by hand: 0.25 x 6 x 8 / 12 = 1"
+  },
+  {
+   "id": "e-many",
+   "kind": "edge",
+   "title": "a million pieces",
+   "args": {
+    "thickness": 2,
+    "width": 4,
+    "length": 8,
+    "quantity": 1000000
+   },
+   "expect": {
+    "data": {
+     "boardFeet": 5333333.3333
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-zero-qty",
+   "kind": "breaking",
+   "title": "zero pieces",
+   "args": {
+    "thickness": 2,
+    "width": 4,
+    "length": 8,
+    "quantity": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fraction-qty",
+   "kind": "breaking",
+   "title": "1.5 pieces",
+   "args": {
+    "thickness": 2,
+    "width": 4,
+    "length": 8,
+    "quantity": 1.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "negative width",
+   "args": {
+    "thickness": 2,
+    "width": -4,
+    "length": 8
+   },
+   "outcome": "refused"
+  }
+ ]
+}

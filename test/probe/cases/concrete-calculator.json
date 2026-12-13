@@ -1,0 +1,175 @@
+{
+ "tool": "concrete-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked: L x W x T and pi r^2 h; bag counts from the stated 0.6 ft3 per 80 lb yield (Quikrete published yield), rounded up.",
+ "cases": [
+  {
+   "id": "n-slab-metric",
+   "kind": "normal",
+   "title": "4 x 3 m slab, 10 cm thick, 10% extra",
+   "args": {
+    "length": 4,
+    "width": 3,
+    "thickness": 10
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 1.32,
+     "withoutWasteCubicMetres": 1.2,
+     "cubicYards": 1.726,
+     "cubicFeet": 46.62,
+     "bags": {
+      "20kg": 141,
+      "25kg": 113,
+      "30kg": 94
+     }
+    }
+   },
+   "source": "by hand: 4 x 3 x 0.10 = 1.2 m3 x 1.1 = 1.32 m3 = 1.727 yd3; bags from the stated 0.6 ft3 per 80 lb yield (Quikrete 80 lb bag yields 0.6 ft3)"
+  },
+  {
+   "id": "n-slab-imperial",
+   "kind": "normal",
+   "title": "10 x 10 ft slab, 4 in thick, no extra: about 1.23 yd3",
+   "args": {
+    "units": "imperial",
+    "length": 10,
+    "width": 10,
+    "thickness": 4,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "cubicYards": 1.235,
+     "cubicFeet": 33.33,
+     "bags": {
+      "40lb": 112,
+      "60lb": 75,
+      "80lb": 56
+     }
+    }
+   },
+   "source": "by hand: 33.33 ft3 / 27 = 1.235 yd3; 33.33/0.6 = 55.6 -> 56 80 lb bags (Quikrete yield table)"
+  },
+  {
+   "id": "n-columns",
+   "kind": "normal",
+   "title": "four round columns 0.3 m across, 3 m tall, no extra",
+   "args": {
+    "shape": "round-column",
+    "diameter": 0.3,
+    "height": 3,
+    "quantity": 4,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 0.848
+    }
+   },
+   "source": "by hand: pi x 0.15^2 x 3 x 4 = 0.848 m3"
+  },
+  {
+   "id": "e-exact-bags",
+   "kind": "edge",
+   "title": "3 x 2 ft slab 12 in thick = 6 ft3 = exactly ten 80 lb bags",
+   "args": {
+    "units": "imperial",
+    "length": 3,
+    "width": 2,
+    "thickness": 12,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "cubicFeet": 6,
+     "bags": {
+      "40lb": 20,
+      "60lb": 14,
+      "80lb": 10
+     }
+    }
+   },
+   "source": "by hand: 6 / 0.6 = 10; 6 / 0.45 = 13.3 -> 14; 6 / 0.3 = 20"
+  },
+  {
+   "id": "e-waste-100",
+   "kind": "edge",
+   "title": "100% extra doubles the volume",
+   "args": {
+    "length": 2,
+    "width": 2,
+    "thickness": 10,
+    "wastePercent": 100
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 0.8,
+     "withoutWasteCubicMetres": 0.4
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-waste-over-100",
+   "kind": "edge",
+   "title": "waste above 100 percent",
+   "args": {
+    "length": 2,
+    "width": 2,
+    "thickness": 10,
+    "wastePercent": 150
+   },
+   "expect": {
+    "error": "wastePercent"
+   }
+  },
+  {
+   "id": "e-slab-missing",
+   "kind": "edge",
+   "title": "slab with only a diameter",
+   "args": {
+    "diameter": 1,
+    "height": 1
+   },
+   "expect": {
+    "error": "A slab needs"
+   }
+  },
+  {
+   "id": "b-zero-quantity",
+   "kind": "breaking",
+   "title": "zero pours",
+   "args": {
+    "length": 2,
+    "width": 2,
+    "thickness": 10,
+    "quantity": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-thickness",
+   "kind": "breaking",
+   "title": "negative thickness",
+   "args": {
+    "length": 2,
+    "width": 2,
+    "thickness": -10
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "astronomically large slab",
+   "args": {
+    "length": 1e+200,
+    "width": 1e+200,
+    "thickness": 10
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,168 @@
+{
+ "tool": "ohms-law",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked all six pairings of V = IR and P = VI.",
+ "cases": [
+  {
+   "id": "n-vi",
+   "kind": "normal",
+   "title": "12 V, 0.5 A",
+   "args": {
+    "voltage": 12,
+    "current": 0.5
+   },
+   "expect": {
+    "data": {
+     "resistance": "24 Ω",
+     "power": "6 W",
+     "values": {
+      "voltage": 12,
+      "current": 0.5,
+      "resistance": 24,
+      "power": 6
+     }
+    }
+   },
+   "source": "R = V/I, P = VI"
+  },
+  {
+   "id": "n-vr",
+   "kind": "normal",
+   "title": "5 V across 4.7 k",
+   "args": {
+    "voltage": 5,
+    "resistance": 4700
+   },
+   "expect": {
+    "data": {
+     "current": "1.06382978723 mA",
+     "power": "5.31914893617 mW",
+     "resistance": "4.7 kΩ"
+    }
+   },
+   "source": "I = V/R = 1.0638 mA; P = V^2/R"
+  },
+  {
+   "id": "n-pr",
+   "kind": "normal",
+   "title": "100 W into 50 ohms",
+   "args": {
+    "power": 100,
+    "resistance": 50
+   },
+   "expect": {
+    "data": {
+     "values": {
+      "voltage": 70.7106781187,
+      "current": 1.41421356237
+     }
+    }
+   },
+   "source": "V = sqrt(PR) = 70.71 V; I = sqrt(P/R)"
+  },
+  {
+   "id": "n-ip",
+   "kind": "normal",
+   "title": "20 mA and 0.5 W",
+   "args": {
+    "current": 0.02,
+    "power": 0.5
+   },
+   "expect": {
+    "data": {
+     "voltage": "25 V",
+     "resistance": "1.25 kΩ"
+    }
+   },
+   "source": "V = P/I, R = P/I^2"
+  },
+  {
+   "id": "n-vp",
+   "kind": "normal",
+   "title": "230 V kettle of 2300 W",
+   "args": {
+    "voltage": 230,
+    "power": 2300
+   },
+   "expect": {
+    "data": {
+     "current": "10 A",
+     "resistance": "23 Ω"
+    }
+   },
+   "source": "I = P/V, R = V^2/P"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "1 mV across 1 pA: 1 G ohm",
+   "args": {
+    "voltage": 0.001,
+    "current": 1e-12
+   },
+   "expect": {
+    "data": {
+     "resistance": "1 GΩ"
+    }
+   },
+   "source": "1e-3 / 1e-12 = 1e9"
+  },
+  {
+   "id": "e-three",
+   "kind": "edge",
+   "title": "three values given",
+   "args": {
+    "voltage": 12,
+    "current": 1,
+    "resistance": 12
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "zero current",
+   "args": {
+    "voltage": 12,
+    "current": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-one",
+   "kind": "breaking",
+   "title": "one value",
+   "args": {
+    "voltage": 12
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "enormous values",
+   "args": {
+    "voltage": 1e+300,
+    "current": 1e+300
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-milli",
+   "kind": "edge",
+   "title": "5 mV across 1 milliohm",
+   "args": {
+    "voltage": 0.005,
+    "resistance": 0.001
+   },
+   "expect": {
+    "data": {
+     "current": "5 A",
+     "power": "25 mW"
+    }
+   },
+   "source": "I = V/R, P = V^2/R"
+  }
+ ]
+}

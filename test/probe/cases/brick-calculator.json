@@ -1,0 +1,150 @@
+{
+ "tool": "brick-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked bricks per m2 = 1 / ((l + joint) x (h + joint)) against the trade figures (60 UK bricks and 10 blocks per m2, NCMA 112.5 CMU per 100 ft2). Mortar volume not checked against a published figure beyond plausibility.",
+ "cases": [
+  {
+   "id": "n-uk-single",
+   "kind": "normal",
+   "title": "5 x 2 m half-brick wall, UK bricks, 5% waste",
+   "args": {
+    "wallLength": 5,
+    "wallHeight": 2
+   },
+   "expect": {
+    "data": {
+     "withoutWaste": 593,
+     "bricks": 623,
+     "perSquareMetre": 59.26
+    }
+   },
+   "source": "by hand: 1/(0.225 x 0.075) = 59.26 per m2 (the trade figure is \"60 bricks per m2\"); 592.6 -> 593; x1.05 -> 623"
+  },
+  {
+   "id": "n-uk-double",
+   "kind": "normal",
+   "title": "same wall one brick thick",
+   "args": {
+    "wallLength": 5,
+    "wallHeight": 2,
+    "leaves": 2
+   },
+   "expect": {
+    "data": {
+     "withoutWaste": 1186,
+     "bricks": 1245
+    }
+   },
+   "source": "by hand: 2 x 592.6 = 1185.2 -> 1186"
+  },
+  {
+   "id": "n-blocks",
+   "kind": "normal",
+   "title": "4 x 2.5 m wall of 440 x 215 blocks less a 1 m2 opening",
+   "args": {
+    "wallLength": 4,
+    "wallHeight": 2.5,
+    "unit": "block-440x215",
+    "openingsArea": 1
+   },
+   "expect": {
+    "data": {
+     "withoutWaste": 89,
+     "bricks": 94,
+     "perSquareMetre": 9.88
+    }
+   },
+   "source": "by hand: 9.88 blocks per m2 (trade figure \"10 per m2\")"
+  },
+  {
+   "id": "n-cmu",
+   "kind": "normal",
+   "title": "20 x 8 ft CMU wall, no waste: about 1.125 blocks per ft2",
+   "args": {
+    "units": "imperial",
+    "wallLength": 20,
+    "wallHeight": 8,
+    "unit": "cmu-8x8x16",
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "bricks": 180,
+     "perSquareFoot": 1.12
+    }
+   },
+   "source": "NCMA: 112.5 units per 100 ft2 for 8 x 16 face; 160 x 1.123 = 179.7 -> 180"
+  },
+  {
+   "id": "e-no-waste",
+   "kind": "edge",
+   "title": "waste 0",
+   "args": {
+    "wallLength": 5,
+    "wallHeight": 2,
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "bricks": 593
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-openings-equal-wall",
+   "kind": "edge",
+   "title": "openings as large as the wall",
+   "args": {
+    "wallLength": 2,
+    "wallHeight": 2,
+    "openingsArea": 4
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-leaves-5",
+   "kind": "edge",
+   "title": "five leaves",
+   "args": {
+    "wallLength": 2,
+    "wallHeight": 2,
+    "leaves": 5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-length",
+   "kind": "breaking",
+   "title": "zero length",
+   "args": {
+    "wallLength": 0,
+    "wallHeight": 2
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fraction-leaves",
+   "kind": "breaking",
+   "title": "1.5 leaves",
+   "args": {
+    "wallLength": 2,
+    "wallHeight": 2,
+    "leaves": 1.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-waste-over-100",
+   "kind": "breaking",
+   "title": "waste 200%",
+   "args": {
+    "wallLength": 2,
+    "wallHeight": 2,
+    "wastePercent": 200
+   },
+   "outcome": "refused"
+  }
+ ]
+}

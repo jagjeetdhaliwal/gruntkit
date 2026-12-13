@@ -1,0 +1,122 @@
+{
+ "tool": "tv-size-distance",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked against the THX (40 degrees) and SMPTE EG-18 (30 degrees) viewing angles and 1 arc-minute acuity for the resolution limits; a 65 in screen gives 1.98 m THX, matching the usual 1.2 x diagonal rule.",
+ "cases": [
+  {
+   "id": "n-65in",
+   "kind": "normal",
+   "title": "65 in TV distances in metres",
+   "args": {
+    "size": 65
+   },
+   "expect": {
+    "data": {
+     "cinemaThx40": "1.98 m",
+     "mixedSmpte30": "2.69 m",
+     "detailLimit4k": "1.29 m",
+     "screenWidth": "1.44 m"
+    }
+   },
+   "source": "THX 40 degree and SMPTE 30 degree viewing angles; 1 arc-minute visual acuity; 16:9 width = diag x 16/sqrt(337)"
+  },
+  {
+   "id": "n-distance",
+   "kind": "normal",
+   "title": "sizes for 3 m away",
+   "args": {
+    "distance": 3
+   },
+   "expect": {
+    "data": {
+     "cinemaThx40": "99 in",
+     "mixedSmpte30": "73 in",
+     "smallestFor4kDetail": "151 in"
+    }
+   },
+   "source": "inverse of the same angles"
+  },
+  {
+   "id": "n-feet",
+   "kind": "normal",
+   "title": "55 in TV in feet",
+   "args": {
+    "size": 55,
+    "distanceUnit": "ft"
+   },
+   "expect": {
+    "data": {
+     "cinemaThx40": "5.49 ft",
+     "screenHeight": "2.25 ft"
+    }
+   },
+   "source": "same, in feet"
+  },
+  {
+   "id": "e-cm",
+   "kind": "edge",
+   "title": "140 cm diagonal",
+   "args": {
+    "size": 140,
+    "unit": "cm"
+   },
+   "expect": {
+    "data": {
+     "screenWidth": "1.22 m"
+    }
+   },
+   "source": "16:9 width"
+  },
+  {
+   "id": "e-tiny",
+   "kind": "edge",
+   "title": "a 1 in screen",
+   "args": {
+    "size": 1
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "size and distance together",
+   "args": {
+    "size": 55,
+    "distance": 3
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-neither",
+   "kind": "breaking",
+   "title": "nothing given",
+   "args": {},
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "size 0",
+   "args": {
+    "size": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-distance-ft",
+   "kind": "edge",
+   "title": "10 ft away",
+   "args": {
+    "distance": 10,
+    "distanceUnit": "ft"
+   },
+   "expect": {
+    "data": {
+     "cinemaThx40": "100 in"
+    }
+   },
+   "source": "THX 40 degrees"
+  }
+ ]
+}

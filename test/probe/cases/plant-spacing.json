@@ -1,0 +1,147 @@
+{
+ "tool": "plant-spacing",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked half a space from every edge, square and staggered (equilateral, row step s x sqrt(3)/2) layouts. Open fuzz F0225/F0226: 1e308 sides print Infinity and a 3.3e306 per-row count instead of refusing (low); case b-huge-bed is the regression test.",
+ "cases": [
+  {
+   "id": "n-square",
+   "kind": "normal",
+   "title": "120 x 60 cm bed at 30 cm: 4 x 2 = 8",
+   "args": {
+    "length": 120,
+    "width": 60,
+    "spacing": 30
+   },
+   "expect": {
+    "data": {
+     "plants": 8,
+     "rows": 2,
+     "perRow": "4",
+     "perSquareMetre": 11.11
+    }
+   },
+   "source": "by hand: plants at 15, 45, 75, 105 cm along; 15, 45 across"
+  },
+  {
+   "id": "n-sfg",
+   "kind": "normal",
+   "title": "4 x 4 ft bed at 12 in: 16 plants (square foot gardening)",
+   "args": {
+    "length": 4,
+    "width": 4,
+    "bedUnit": "ft",
+    "spacing": 12,
+    "spacingUnit": "in"
+   },
+   "expect": {
+    "data": {
+     "plants": 16
+    }
+   },
+   "source": "Square Foot Gardening: one plant per square foot at 12 in spacing"
+  },
+  {
+   "id": "n-triangular",
+   "kind": "normal",
+   "title": "100 x 100 cm at 20 cm staggered: rows of 5 and 4",
+   "args": {
+    "length": 100,
+    "width": 100,
+    "spacing": 20,
+    "layout": "triangular"
+   },
+   "expect": {
+    "data": {
+     "plants": 23,
+     "rows": 5,
+     "perRow": "5 and 4 alternately"
+    }
+   },
+   "source": "by hand: row step 17.32 cm; rows at 10..79.3 cm; odd rows offset 10 cm hold 4"
+  },
+  {
+   "id": "e-mixed-units",
+   "kind": "edge",
+   "title": "bed in metres, spacing in cm",
+   "args": {
+    "length": 1.2,
+    "width": 0.6,
+    "bedUnit": "m",
+    "spacing": 30
+   },
+   "expect": {
+    "data": {
+     "plants": 8
+    }
+   },
+   "source": "same as n-square"
+  },
+  {
+   "id": "e-one-plant",
+   "kind": "edge",
+   "title": "spacing equal to the bed: one plant",
+   "args": {
+    "length": 30,
+    "width": 30,
+    "spacing": 30
+   },
+   "expect": {
+    "data": {
+     "plants": 1,
+     "rows": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-exact-fit",
+   "kind": "edge",
+   "title": "90 cm at 30 cm: exactly 3, not 2",
+   "args": {
+    "length": 90,
+    "width": 30,
+    "spacing": 30
+   },
+   "expect": {
+    "data": {
+     "plants": 3
+    }
+   },
+   "source": "by hand: 15, 45, 75"
+  },
+  {
+   "id": "b-spacing-too-big",
+   "kind": "breaking",
+   "title": "spacing larger than the bed",
+   "args": {
+    "length": 20,
+    "width": 20,
+    "spacing": 30
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-spacing",
+   "kind": "breaking",
+   "title": "zero spacing",
+   "args": {
+    "length": 20,
+    "width": 20,
+    "spacing": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-bed",
+   "kind": "breaking",
+   "title": "a bed 1e308 long should be refused, not answered with Infinity",
+   "args": {
+    "length": 1e+308,
+    "width": 100,
+    "spacing": 30
+   },
+   "outcome": "refused"
+  }
+ ]
+}

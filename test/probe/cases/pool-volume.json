@@ -1,0 +1,168 @@
+{
+ "tool": "pool-volume",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked the three shapes, the average-depth rule and gallon conversions (exact definitions); chlorine dose = L x ppm / 1000 g of available chlorine divided by strength.",
+ "cases": [
+  {
+   "id": "n-sloping",
+   "kind": "normal",
+   "title": "10 x 5 m pool, 1.2 to 2.0 m deep",
+   "args": {
+    "length": 10,
+    "width": 5,
+    "depth": 1.2,
+    "deepEnd": 2
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 80,
+     "litres": 80000,
+     "usGallons": 21134.0,
+     "imperialGallons": 17598.0
+    }
+   },
+   "source": "by hand: 10 x 5 x 1.6 = 80 m3; US gallon 3.785411784 L, imperial 4.54609 L (exact definitions)"
+  },
+  {
+   "id": "n-round-ft",
+   "kind": "normal",
+   "title": "24 ft round pool, 4 ft deep",
+   "args": {
+    "shape": "round",
+    "unit": "ft",
+    "length": 24,
+    "depth": 4
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 51.241,
+     "litres": 51241.0,
+     "usGallons": 13536.0
+    }
+   },
+   "source": "by hand: pi x 12^2 x 4 = 1809.6 ft3 x 7.48052 = 13,536 US gal"
+  },
+  {
+   "id": "n-chlorine",
+   "kind": "normal",
+   "title": "50,000 L pool, raise 2 ppm with 12.5% liquid chlorine: 100 g = 0.8 L",
+   "args": {
+    "length": 10,
+    "width": 5,
+    "depth": 1,
+    "raiseChlorinePpm": 2
+   },
+   "expect": {
+    "data": {
+     "litres": 50000,
+     "availableChlorineGrams": 100,
+     "dose": "0.8 L of liquid chlorine (12.5% sodium hypochlorite)"
+    }
+   },
+   "source": "by hand: 50,000 L x 2 mg/L = 100 g; 12.5% trade strength = 125 g/L"
+  },
+  {
+   "id": "n-cal-hypo",
+   "kind": "normal",
+   "title": "same pool with 65% cal-hypo: 154 g",
+   "args": {
+    "length": 10,
+    "width": 5,
+    "depth": 1,
+    "raiseChlorinePpm": 2,
+    "product": "cal-hypo-65"
+   },
+   "expect": {
+    "data": {
+     "dose": "154 g of calcium hypochlorite (65%)"
+    }
+   },
+   "source": "by hand: 100 / 0.65 = 153.8 g"
+  },
+  {
+   "id": "e-aquarium",
+   "kind": "edge",
+   "title": "60 x 30 x 40 cm aquarium: 72 L",
+   "args": {
+    "unit": "cm",
+    "length": 60,
+    "width": 30,
+    "depth": 40
+   },
+   "expect": {
+    "data": {
+     "litres": 72,
+     "cubicMetres": 0.072
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-oval",
+   "kind": "edge",
+   "title": "oval 6 x 4 m, 1.5 m deep",
+   "args": {
+    "shape": "oval",
+    "length": 6,
+    "width": 4,
+    "depth": 1.5
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 28.274
+    }
+   },
+   "source": "ellipse area pi a b: pi x 3 x 2 x 1.5"
+  },
+  {
+   "id": "e-round-ignores-width",
+   "kind": "edge",
+   "title": "round pool needs no width",
+   "args": {
+    "shape": "round",
+    "length": 2,
+    "depth": 1
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 3.142
+    }
+   },
+   "source": "pi x 1^2 x 1"
+  },
+  {
+   "id": "b-no-width",
+   "kind": "breaking",
+   "title": "rectangle without width",
+   "args": {
+    "length": 10,
+    "depth": 1
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero-depth",
+   "kind": "breaking",
+   "title": "zero depth",
+   "args": {
+    "length": 10,
+    "width": 5,
+    "depth": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-deep",
+   "kind": "breaking",
+   "title": "negative deep end",
+   "args": {
+    "length": 10,
+    "width": 5,
+    "depth": 1,
+    "deepEnd": -2
+   },
+   "outcome": "refused"
+  }
+ ]
+}

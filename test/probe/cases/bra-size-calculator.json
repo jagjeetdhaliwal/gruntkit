@@ -1,0 +1,173 @@
+{
+ "tool": "bra-size-calculator",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Uses the \"underbust rounded to even, one cup per inch\" method (no +4); sizing methods and cup letters differ by brand and country. Conversions checked against common UK/US/EU charts.",
+ "cases": [
+  {
+   "id": "n-measure",
+   "kind": "normal",
+   "title": "underbust 32 in, bust 35 in: 32C",
+   "args": {
+    "underbust": 32,
+    "bust": 35
+   },
+   "expect": {
+    "data": {
+     "uk": "32C",
+     "us": "32C",
+     "eu": "70C",
+     "fr": "85C",
+     "au": "10C",
+     "sisterSizesUk": [
+      "30D",
+      "34B"
+     ]
+    }
+   },
+   "source": "band = underbust rounded to even; one cup per inch of difference (C = 3 in); EU band = cm (70), FR = EU + 15, AU = UK - 22"
+  },
+  {
+   "id": "n-convert-eu",
+   "kind": "normal",
+   "title": "EU 75C to other systems",
+   "args": {
+    "size": "75C",
+    "from": "eu"
+   },
+   "expect": {
+    "data": {
+     "uk": "34C",
+     "us": "34C",
+     "fr": "90C",
+     "au": "12C"
+    }
+   },
+   "source": "EU 75 = UK 34 (common conversion chart)"
+  },
+  {
+   "id": "n-cm",
+   "kind": "normal",
+   "title": "underbust 80 cm, bust 95 cm",
+   "args": {
+    "underbust": 80,
+    "bust": 95,
+    "unit": "cm"
+   },
+   "expect": {
+    "data": {
+     "uk": "32DD",
+     "us": "32DD",
+     "eu": "70E"
+    }
+   },
+   "source": "80 cm = 31.5 in -> 32; 95 cm = 37.4 in; 5.4 -> 5 cups = DD (UK) = E (EU)"
+  },
+  {
+   "id": "n-uk-f",
+   "kind": "normal",
+   "title": "UK 34F is US 34G, EU 75G",
+   "args": {
+    "size": "34F"
+   },
+   "expect": {
+    "data": {
+     "us": "34G",
+     "eu": "75G"
+    }
+   },
+   "source": "common UK/US cup chart: UK D, DD, E, F = US D, DD, DDD, G"
+  },
+  {
+   "id": "e-aa",
+   "kind": "edge",
+   "title": "no difference: AA with one sister size",
+   "args": {
+    "underbust": 30,
+    "bust": 30.4
+   },
+   "expect": {
+    "data": {
+     "uk": "30AA",
+     "sisterSizesUk": [
+      "28A"
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-au",
+   "kind": "edge",
+   "title": "Australian 12C",
+   "args": {
+    "size": "12C",
+    "from": "au"
+   },
+   "expect": {
+    "data": {
+     "uk": "34C"
+    }
+   },
+   "source": "AU = UK - 22"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "measurements and a size",
+   "args": {
+    "underbust": 32,
+    "bust": 35,
+    "size": "34C"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bust-smaller",
+   "kind": "breaking",
+   "title": "bust smaller than underbust",
+   "args": {
+    "underbust": 34,
+    "bust": 30
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-eu-72",
+   "kind": "breaking",
+   "title": "EU band 72",
+   "args": {
+    "size": "72C",
+    "from": "eu"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-cup-z",
+   "kind": "breaking",
+   "title": "cup Z",
+   "args": {
+    "size": "34Z"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-band-26",
+   "kind": "edge",
+   "title": "smallest band 26A: one sister size",
+   "args": {
+    "size": "26A"
+   },
+   "expect": {
+    "data": {
+     "uk": "26A",
+     "eu": "55A",
+     "sisterSizesUk": [
+      "28AA"
+     ]
+    }
+   },
+   "source": "EU = 2.5 x 26 - 10 = 55; sister band up, cup down"
+  }
+ ]
+}

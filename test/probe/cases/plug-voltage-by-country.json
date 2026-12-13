@@ -1,0 +1,143 @@
+{
+ "tool": "plug-voltage-by-country",
+ "testedBy": "numbers tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Spot-checked plug types, voltages and frequencies against the IEC World Plugs listing, and the adapter logic (C into E/F/J/K/L/N; E and F interchangeable).",
+ "cases": [
+  {
+   "id": "n-japan",
+   "kind": "normal",
+   "title": "Japan",
+   "args": {
+    "country": "Japan"
+   },
+   "expect": {
+    "data": {
+     "country": "Japan",
+     "plugTypes": [
+      "A",
+      "B"
+     ],
+     "voltage": "100 V",
+     "frequency": "50/60 Hz"
+    }
+   },
+   "source": "IEC World Plugs: Japan A, B; 100 V; 50/60 Hz"
+  },
+  {
+   "id": "n-uk-from-us",
+   "kind": "normal",
+   "title": "UK from the US: adapter and voltage",
+   "args": {
+    "country": "UK",
+    "from": "USA"
+   },
+   "expect": {
+    "data": {
+     "plugTypes": [
+      "G"
+     ],
+     "voltage": "230 V",
+     "adapter": "you need an adapter: plugs from United States (A, B) do not fit"
+    },
+    "contains": [
+     "different voltage (120 V at home, 230 V there)",
+     "mains frequency differs (60 Hz at home)"
+    ]
+   },
+   "source": "IEC World Plugs: GB type G 230 V 50 Hz; US A/B 120 V 60 Hz"
+  },
+  {
+   "id": "n-de-from-fr",
+   "kind": "normal",
+   "title": "Germany from France: E/F hybrid plugs fit",
+   "args": {
+    "country": "DE",
+    "from": "FR"
+   },
+   "expect": {
+    "data": {
+     "adapter": "no adapter needed"
+    },
+    "contains": [
+     "same voltage range"
+    ]
+   },
+   "source": "IEC World Plugs; CEE 7/7 fits both E and F"
+  },
+  {
+   "id": "n-ch-from-de",
+   "kind": "normal",
+   "title": "Switzerland from Germany: Europlug fits, Schuko does not",
+   "args": {
+    "country": "Switzerland",
+    "from": "Germany"
+   },
+   "expect": {
+    "data": {
+     "adapter": "type C plugs fit; type F plugs need an adapter"
+    }
+   },
+   "source": "IEC World Plugs: Swiss type J sockets take type C, not F"
+  },
+  {
+   "id": "e-code",
+   "kind": "edge",
+   "title": "two-letter code, lower case",
+   "args": {
+    "country": "jp"
+   },
+   "expect": {
+    "data": {
+     "country": "Japan"
+    }
+   },
+   "source": "ISO 3166"
+  },
+  {
+   "id": "e-brazil",
+   "kind": "edge",
+   "title": "Brazil: two voltages",
+   "args": {
+    "country": "Brazil"
+   },
+   "expect": {
+    "data": {
+     "plugTypes": [
+      "C",
+      "N"
+     ],
+     "voltage": "127/220 V"
+    }
+   },
+   "source": "IEC World Plugs"
+  },
+  {
+   "id": "e-no-data",
+   "kind": "edge",
+   "title": "a country the table lacks",
+   "args": {
+    "country": "Greenland"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty country",
+   "args": {
+    "country": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not a country",
+   "args": {
+    "country": "Qwertyland"
+   },
+   "outcome": "refused"
+  }
+ ]
+}
