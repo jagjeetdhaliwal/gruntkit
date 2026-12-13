@@ -107,6 +107,6 @@ export const writingTools: Tool[] = [
     description: 'Spell text in the NATO (ICAO) phonetic alphabet, Alfa Bravo Charlie, for reading codes over the phone, or turn code words back into text.',
     keywords: ['phonetic alphabet', 'spelling alphabet', 'alpha bravo charlie', 'radio alphabet', 'icao'] }),
   defineTool(brailleTranslator, { id: 'braille-translator', name: 'Braille Translator', category: 'text',
-    description: 'Translate text to uncontracted (grade 1) Unified English Braille as Unicode Braille cells, with capital and number signs, or read Braille cells back into text.',
+    description: 'Translate text to uncontracted (grade 1) Unified English Braille as Unicode Braille cells, with capital and number signs and the UEB accent signs (acute, grave, circumflex, caron, diaeresis, tilde, ring, cedilla, breve, macron), or read Braille cells back into text. Characters it cannot write are listed in unsupported.',
     keywords: ['braille', 'ueb', 'grade 1 braille', 'braille converter', 'accessibility'] }),
 ];

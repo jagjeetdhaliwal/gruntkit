@@ -88,7 +88,8 @@ export function findEmoji(query: string): Emoji[] {
   const bare = q.replace(/️/g, '');
   const exact = emojiList().filter((e) => e.char.replace(/️/g, '') === bare);
   if (exact.length > 0) return exact;
-  const words = q.split(/[\s,]+/).filter(Boolean);
+  // Hyphens and underscores separate words too, so "thumbs-up" finds the thumbs up sign.
+  const words = q.split(/[\s,_-]+/).filter(Boolean);
   const score = (e: Emoji): number => {
     const nameWords = e.name.split(/[\s-]+/);
     const extraWords = e.extra.split(' ');

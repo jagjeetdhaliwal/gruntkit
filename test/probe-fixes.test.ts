@@ -130,3 +130,17 @@ test('find-replace anchors treat CRLF as one line break', async () => {
   assert.equal(await text('find-replace', { input: 'a$b^c', find: '[$^]', replace: '_', regex: true }), 'a_b_c');
 });
 
+test('text-diff reads an empty text as no lines and a lone CR as a line break', async () => {
+  assert.deepEqual((await call('text-diff', { before: '', after: 'a' })).data, { added: 1, removed: 0, identical: false });
+  assert.deepEqual((await call('text-diff', { before: 'a\rb', after: 'a\rc' })).data, { added: 1, removed: 1, identical: false });
+  assert.match(await text('text-diff', { before: 'a\nb', after: 'a\r\nb' }), /only the line endings differ/);
+});
+
+test('emoji-search reads hyphens, word-cloud named colours, braille accents', async () => {
+  assert.match(await text('emoji-search', { query: 'thumbs-up' }), /👍/);
+  assert.match(await text('word-cloud', { input: 'alpha beta', palette: 'custom', colors: 'crimson, #08f' }), /fill="#dc143c"/);
+  assert.equal(await text('braille-translator', { input: 'café' }), '⠉⠁⠋⠘⠌⠑');
+  assert.equal(await text('braille-translator', { input: '⠉⠁⠋⠘⠌⠑' }), 'café');
+  assert.deepEqual(((await call('braille-translator', { input: 'ạ' })).data as { unsupported: string[] }).unsupported, ['ạ']);
+});
+
