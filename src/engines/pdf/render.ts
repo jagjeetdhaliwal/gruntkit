@@ -92,6 +92,20 @@ function missingFonts(page: unknown): string[] {
   return [...names].sort();
 }
 
+/**
+ * Free a page's canvas now rather than at the next garbage collection: 250 pages of 25 megapixels each waiting to
+ * be collected brought a Firefox tab down. Setting a canvas's size drops its pixels at once.
+ */
+function release(surface: Surface): void {
+  const canvas = surface.source as { width?: number; height?: number };
+  try {
+    canvas.width = 0;
+    canvas.height = 0;
+  } catch {
+    // A canvas whose size cannot be set is left for the garbage collector.
+  }
+}
+
 /** Open a PDF for rendering. Call `close()` when done. */
 export async function openPdfRenderer(file: FileData, platform: Platform): Promise<PdfRenderer> {
   const graphics = need(platform, 'graphics');
@@ -271,6 +285,7 @@ export const pdfToImages: Engine = {
         const name = `${stem(file.name)}-p${String(index + 1).padStart(digits, '0')}.${EXTENSION[format]}`;
         files.push({ name, type: MIME[format]!, bytes });
         rows.push({ page: index + 1, file: name, width: rendered.surface.width, height: rendered.surface.height, bytes: bytes.length });
+        release(rendered.surface);
       }
       const head = `${plural(rows.length, 'page')} of ${file.name} rendered at ${dpi} DPI:`;
       const listing = rows.map((r) => `  ${r.file} (page ${r.page}, ${r.width} x ${r.height} pixels, ${r.bytes} bytes)`);
