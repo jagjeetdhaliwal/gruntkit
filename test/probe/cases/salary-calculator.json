@@ -1,0 +1,174 @@
+{
+ "tool": "salary-calculator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python decimal ROUND_HALF_UP to 2 decimals.",
+ "cases": [
+  {
+   "id": "n-hourly",
+   "kind": "normal",
+   "title": "20 an hour, 40 h x 52 weeks",
+   "args": {
+    "amount": 20,
+    "period": "hourly"
+   },
+   "expect": {
+    "data": {
+     "hourly": 20,
+     "daily": 160,
+     "weekly": 800,
+     "monthly": 3466.67,
+     "annual": 41600
+    }
+   },
+   "source": "Python 3.12 decimal, ROUND_HALF_UP to 2 decimals (the tool rounds half away from zero)"
+  },
+  {
+   "id": "n-annual",
+   "kind": "normal",
+   "title": "52,000 a year",
+   "args": {
+    "amount": 52000,
+    "period": "annual"
+   },
+   "expect": {
+    "data": {
+     "hourly": 25,
+     "daily": 200,
+     "weekly": 1000,
+     "monthly": 4333.33,
+     "annual": 52000
+    }
+   },
+   "source": "Python 3.12 decimal, ROUND_HALF_UP to 2 decimals (the tool rounds half away from zero)"
+  },
+  {
+   "id": "n-monthly-375",
+   "kind": "normal",
+   "title": "3,000 a month at 37.5 hours a week",
+   "args": {
+    "amount": 3000,
+    "period": "monthly",
+    "hoursPerWeek": 37.5
+   },
+   "expect": {
+    "data": {
+     "hourly": 18.46,
+     "daily": 138.46,
+     "weekly": 692.31,
+     "monthly": 3000,
+     "annual": 36000
+    }
+   },
+   "source": "Python 3.12 decimal, ROUND_HALF_UP to 2 decimals (the tool rounds half away from zero)"
+  },
+  {
+   "id": "e-four-day",
+   "kind": "edge",
+   "title": "200 a day, 4 days a week, 32 hours",
+   "args": {
+    "amount": 200,
+    "period": "daily",
+    "daysPerWeek": 4,
+    "hoursPerWeek": 32
+   },
+   "expect": {
+    "data": {
+     "hourly": 25,
+     "daily": 200,
+     "weekly": 800,
+     "annual": 41600
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "amount 0",
+   "args": {
+    "amount": 0,
+    "period": "weekly"
+   },
+   "expect": {
+    "data": {
+     "hourly": 0,
+     "annual": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "weekly figure ending in half a cent",
+   "args": {
+    "amount": 26,
+    "period": "annual",
+    "weeksPerYear": 52
+   },
+   "expect": {
+    "data": {
+     "weekly": 0.5,
+     "monthly": 2.17,
+     "hourly": 0.01
+    }
+   },
+   "source": "Python 3.12 decimal, ROUND_HALF_UP to 2 decimals (the tool rounds half away from zero): 26/12 = 2.1666..., 26/2080 = 0.0125 -> 0.01"
+  },
+  {
+   "id": "e-weeks-46",
+   "kind": "edge",
+   "title": "46 paid weeks",
+   "args": {
+    "amount": 15,
+    "period": "hourly",
+    "weeksPerYear": 46
+   },
+   "expect": {
+    "data": {
+     "annual": 27600,
+     "monthly": 2300,
+     "weekly": 600
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-zero-hours",
+   "kind": "breaking",
+   "title": "zero hours a week",
+   "args": {
+    "amount": 20,
+    "period": "hourly",
+    "hoursPerWeek": 0
+   },
+   "expect": {
+    "error": "hoursPerWeek"
+   }
+  },
+  {
+   "id": "b-bad-period",
+   "kind": "breaking",
+   "title": "an unknown period",
+   "args": {
+    "amount": 20,
+    "period": "fortnightly"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-weeks",
+   "kind": "breaking",
+   "title": "negative weeks",
+   "args": {
+    "amount": 20,
+    "period": "hourly",
+    "weeksPerYear": -52
+   },
+   "expect": {
+    "error": "weeksPerYear"
+   }
+  }
+ ]
+}

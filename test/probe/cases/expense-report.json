@@ -1,0 +1,184 @@
+{
+ "tool": "expense-report",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Category subtotals and total from Python decimal. Tabs and line breaks in single-line fields (fuzz F0023-F0083) now print as spaces (e-tab-number), confirmed with pdftotext. Not caught by a case: a single line item taller than a page (a description of about 60 or more wrapped lines), or a from/to block taller than the page, is drawn past the bottom edge of the page and lost on paper (a 120-line description: pdftotext shows rows 1-59 only, and page 1 holds just the table header); pdf.js still extracts text drawn off the page, so pdfText cannot show it.",
+ "cases": [
+  {
+   "id": "n-categories",
+   "kind": "normal",
+   "title": "two categories with a refund",
+   "args": {
+    "input": "[{\"description\": \"Train\", \"amount\": \"42.50\", \"date\": \"2026-03-09\", \"category\": \"Travel\"}, {\"description\": \"Taxi\", \"amount\": 17.3, \"category\": \"Travel\"}, {\"description\": \"Lunch\", \"amount\": \"12.20\", \"category\": \"Meals\"}, {\"description\": \"Lunch refund\", \"amount\": \"-5.00\", \"category\": \"Meals\"}]"
+   },
+   "expect": {
+    "data": {
+     "total": "67.00",
+     "byCategory": {
+      "Travel": "59.80",
+      "Meals": "7.20"
+     }
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "EXPENSE REPORT",
+      "Travel",
+      "59.80",
+      "67.00"
+     ]
+    }
+   },
+   "source": "Python decimal: 42.50 + 17.30; 12.20 - 5.00"
+  },
+  {
+   "id": "n-single",
+   "kind": "normal",
+   "title": "no categories",
+   "args": {
+    "input": "[{\"description\": \"Hotel\", \"amount\": \"129.99\"}, {\"description\": \"Parking\", \"amount\": 0.01}]"
+   },
+   "expect": {
+    "data": {
+     "total": "130.00"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "130.00"
+     ],
+     "pdfTextAbsent": [
+      "Uncategorised"
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-eur",
+   "kind": "normal",
+   "title": "euro claim",
+   "args": {
+    "input": "[{\"description\": \"Fuel\", \"amount\": \"61.37\", \"category\": \"Car\"}]",
+    "currency": "EUR"
+   },
+   "expect": {
+    "data": {
+     "total": "61.37",
+     "currency": "EUR"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total (EUR)",
+      "61.37"
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-float-sum",
+   "kind": "edge",
+   "title": "0.1 + 0.2 as JSON numbers",
+   "args": {
+    "input": "[{\"description\":\"a\",\"amount\":0.1},{\"description\":\"b\",\"amount\":0.2}]"
+   },
+   "expect": {
+    "data": {
+     "total": "0.30"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-category-trim",
+   "kind": "edge",
+   "title": "the same category with stray spaces",
+   "args": {
+    "input": "[{\"description\": \"a\", \"amount\": \"1\", \"category\": \"Travel \"}, {\"description\": \"b\", \"amount\": \"2\", \"category\": \" Travel\"}]"
+   },
+   "expect": {
+    "data": {
+     "byCategory": {
+      "Travel": "3.00"
+     }
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-mixed-uncategorised",
+   "kind": "edge",
+   "title": "one categorised line and one without",
+   "args": {
+    "input": "[{\"description\": \"a\", \"amount\": \"1\", \"category\": \"Meals\"}, {\"description\": \"b\", \"amount\": \"2\"}]"
+   },
+   "expect": {
+    "data": {
+     "total": "3.00",
+     "byCategory": {
+      "Meals": "1.00",
+      "Uncategorised": "2.00"
+     }
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-negative-total",
+   "kind": "edge",
+   "title": "refunds larger than spend",
+   "args": {
+    "input": "[{\"description\": \"a\", \"amount\": \"10\"}, {\"description\": \"b\", \"amount\": \"-25.50\"}]"
+   },
+   "expect": {
+    "data": {
+     "total": "-15.50"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-three-decimals",
+   "kind": "breaking",
+   "title": "an amount with three decimals",
+   "args": {
+    "input": "[{\"description\": \"a\", \"amount\": \"10.005\"}]"
+   },
+   "expect": {
+    "error": "decimal places"
+   }
+  },
+  {
+   "id": "b-number-date",
+   "kind": "breaking",
+   "title": "a date given as a number",
+   "args": {
+    "input": "[{\"description\": \"a\", \"amount\": \"1\", \"date\": 20260309}]"
+   },
+   "expect": {
+    "error": "string"
+   }
+  },
+  {
+   "id": "b-tax",
+   "kind": "breaking",
+   "title": "a tax rate on an expense report",
+   "args": {
+    "input": "[{\"description\": \"Train\", \"amount\": \"42.50\", \"date\": \"2026-03-09\", \"category\": \"Travel\"}, {\"description\": \"Taxi\", \"amount\": 17.3, \"category\": \"Travel\"}, {\"description\": \"Lunch\", \"amount\": \"12.20\", \"category\": \"Meals\"}, {\"description\": \"Lunch refund\", \"amount\": \"-5.00\", \"category\": \"Meals\"}]",
+    "taxPercent": 10
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-non-latin",
+   "kind": "breaking",
+   "title": "a category the font cannot draw",
+   "args": {
+    "input": "[{\"description\": \"a\", \"amount\": \"1\", \"category\": \"\\u0420\\u0435\\u0439\\u0441\"}]"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

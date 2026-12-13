@@ -1,0 +1,196 @@
+{
+ "tool": "packing-slip",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Total quantities from Python decimal. Tabs and line breaks in single-line fields (fuzz F0023-F0083) now print as spaces (e-tab-number), confirmed with pdftotext. Not caught by a case: a single line item taller than a page (a description of about 60 or more wrapped lines), or a from/to block taller than the page, is drawn past the bottom edge of the page and lost on paper (a 120-line description: pdftotext shows rows 1-59 only, and page 1 holds just the table header); pdf.js still extracts text drawn off the page, so pdfText cannot show it.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "two lines, one with a SKU",
+   "args": {
+    "input": "[{\"description\": \"Widget\", \"quantity\": 2, \"sku\": \"W-1\"}, {\"description\": \"Gadget\", \"quantity\": 5}]"
+   },
+   "expect": {
+    "data": {
+     "totalQuantity": "7"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "PACKING SLIP",
+      "Total quantity",
+      "7"
+     ]
+    }
+   },
+   "source": "Python decimal sum of the quantities"
+  },
+  {
+   "id": "n-fractional",
+   "kind": "normal",
+   "title": "fractional quantities",
+   "args": {
+    "input": "[{\"description\": \"Rope (m)\", \"quantity\": \"1.5\"}, {\"description\": \"Chain (m)\", \"quantity\": \"2.25\"}, {\"description\": \"Bolts\", \"quantity\": 3}]"
+   },
+   "expect": {
+    "data": {
+     "totalQuantity": "6.75"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "PACKING SLIP",
+      "Total quantity",
+      "6.75"
+     ]
+    }
+   },
+   "source": "Python decimal sum of the quantities"
+  },
+  {
+   "id": "n-no-prices",
+   "kind": "normal",
+   "title": "no money anywhere in the PDF",
+   "args": {
+    "input": "[{\"description\": \"Widget\", \"quantity\": 2, \"sku\": \"W-1\"}, {\"description\": \"Gadget\", \"quantity\": 5}]"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pdfTextAbsent": [
+      "USD",
+      "Total due",
+      "Subtotal"
+     ]
+    }
+   },
+   "source": "tool description: without prices"
+  },
+  {
+   "id": "e-float-sum",
+   "kind": "edge",
+   "title": "0.1 + 0.2 summed exactly",
+   "args": {
+    "input": "[{\"description\": \"a\", \"quantity\": 0.1}, {\"description\": \"b\", \"quantity\": 0.2}]"
+   },
+   "expect": {
+    "data": {
+     "totalQuantity": "0.3"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "PACKING SLIP",
+      "Total quantity",
+      "0.3"
+     ]
+    }
+   },
+   "source": "Python decimal sum of the quantities"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "a zero quantity",
+   "args": {
+    "input": "[{\"description\": \"Backordered\", \"quantity\": 0}, {\"description\": \"x\", \"quantity\": 1}]"
+   },
+   "expect": {
+    "data": {
+     "totalQuantity": "1"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "PACKING SLIP",
+      "Total quantity",
+      "1"
+     ]
+    }
+   },
+   "source": "Python decimal sum of the quantities"
+  },
+  {
+   "id": "e-mixed-scale",
+   "kind": "edge",
+   "title": "quantities with different decimal places",
+   "args": {
+    "input": "[{\"description\": \"a\", \"quantity\": \"0.000001\"}, {\"description\": \"b\", \"quantity\": \"999999\"}]"
+   },
+   "expect": {
+    "data": {
+     "totalQuantity": "999999.000001"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "PACKING SLIP",
+      "Total quantity",
+      "999999.000001"
+     ]
+    }
+   },
+   "source": "Python decimal sum of the quantities"
+  },
+  {
+   "id": "e-tab-number",
+   "kind": "edge",
+   "title": "a tab in the order number",
+   "args": {
+    "input": "[{\"description\": \"Widget\", \"quantity\": 2, \"sku\": \"W-1\"}, {\"description\": \"Gadget\", \"quantity\": 5}]",
+    "number": "O\t1"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "PACKING SLIP"
+     ]
+    }
+   },
+   "source": "Tabs and line breaks in single-line fields (fuzz F0023-F0083) now print as spaces (e-tab-number), confirmed with pdftotext. Not caught by a case: a single line item taller than a page (a description of about 60 or more wrapped lines), or a from/to block taller than the page, is drawn past the bottom edge of the page and lost on paper (a 120-line description: pdftotext shows rows 1-59 only, and page 1 holds just the table header); pdf.js still extracts text drawn off the page, so pdfText cannot show it."
+  },
+  {
+   "id": "b-price-field",
+   "kind": "breaking",
+   "title": "a unit price on a packing slip",
+   "args": {
+    "input": "[{\"description\": \"x\", \"quantity\": 1, \"unitPrice\": \"5\"}]"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-tax-param",
+   "kind": "breaking",
+   "title": "a tax rate for a packing slip",
+   "args": {
+    "input": "[{\"description\": \"Widget\", \"quantity\": 2, \"sku\": \"W-1\"}, {\"description\": \"Gadget\", \"quantity\": 5}]",
+    "taxPercent": 20
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative",
+   "kind": "breaking",
+   "title": "a negative quantity",
+   "args": {
+    "input": "[{\"description\": \"x\", \"quantity\": -2}]"
+   },
+   "expect": {
+    "error": "negative"
+   }
+  },
+  {
+   "id": "b-no-quantity",
+   "kind": "breaking",
+   "title": "a line without a quantity",
+   "args": {
+    "input": "[{\"description\": \"x\"}]"
+   },
+   "expect": {
+    "error": "quantity"
+   }
+  }
+ ]
+}

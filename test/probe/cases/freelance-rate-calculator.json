@@ -1,0 +1,148 @@
+{
+ "tool": "freelance-rate-calculator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python decimal ROUND_HALF_UP to 2 decimals.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "60,000 target, 10,000 costs, 25 h x 48 weeks",
+   "args": {
+    "targetIncome": 60000,
+    "annualExpenses": 10000,
+    "billableHoursPerWeek": 25
+   },
+   "expect": {
+    "data": {
+     "hourlyRate": 58.33,
+     "dayRate8h": 466.67,
+     "billableHoursPerYear": 1200,
+     "requiredRevenue": 70000
+    }
+   },
+   "source": "Python 3.12 decimal, ROUND_HALF_UP to 2 decimals (the tool rounds half away from zero)"
+  },
+  {
+   "id": "n-46-weeks",
+   "kind": "normal",
+   "title": "100,000 target, 30 h x 46 weeks",
+   "args": {
+    "targetIncome": 100000,
+    "billableHoursPerWeek": 30,
+    "weeksPerYear": 46
+   },
+   "expect": {
+    "data": {
+     "hourlyRate": 72.46,
+     "dayRate8h": 579.71,
+     "billableHoursPerYear": 1380,
+     "requiredRevenue": 100000
+    }
+   },
+   "source": "Python 3.12 decimal, ROUND_HALF_UP to 2 decimals (the tool rounds half away from zero)"
+  },
+  {
+   "id": "n-even",
+   "kind": "normal",
+   "title": "48,000 target, 20 h x 48 weeks",
+   "args": {
+    "targetIncome": 48000,
+    "billableHoursPerWeek": 20
+   },
+   "expect": {
+    "data": {
+     "hourlyRate": 50,
+     "dayRate8h": 400,
+     "billableHoursPerYear": 960
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero-target",
+   "kind": "edge",
+   "title": "target 0 with costs only",
+   "args": {
+    "targetIncome": 0,
+    "annualExpenses": 960,
+    "billableHoursPerWeek": 20
+   },
+   "expect": {
+    "data": {
+     "hourlyRate": 1,
+     "dayRate8h": 8
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-fractional-hours",
+   "kind": "edge",
+   "title": "17.5 billable hours over 52 weeks",
+   "args": {
+    "targetIncome": 50000,
+    "billableHoursPerWeek": 17.5,
+    "weeksPerYear": 52
+   },
+   "expect": {
+    "data": {
+     "hourlyRate": 54.95,
+     "billableHoursPerYear": 910
+    }
+   },
+   "source": "Python 3.12 decimal, ROUND_HALF_UP to 2 decimals (the tool rounds half away from zero): 50000 / 910 = 54.945..."
+  },
+  {
+   "id": "e-one-hour",
+   "kind": "edge",
+   "title": "one billable hour a year",
+   "args": {
+    "targetIncome": 1000,
+    "billableHoursPerWeek": 1,
+    "weeksPerYear": 1
+   },
+   "expect": {
+    "data": {
+     "hourlyRate": 1000
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-zero-hours",
+   "kind": "breaking",
+   "title": "no billable hours",
+   "args": {
+    "targetIncome": 50000,
+    "billableHoursPerWeek": 0
+   },
+   "expect": {
+    "error": "billableHoursPerWeek"
+   }
+  },
+  {
+   "id": "b-negative-income",
+   "kind": "breaking",
+   "title": "negative target",
+   "args": {
+    "targetIncome": -5,
+    "billableHoursPerWeek": 10
+   },
+   "expect": {
+    "error": "targetIncome"
+   }
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "enormous target",
+   "args": {
+    "targetIncome": 1e+308,
+    "annualExpenses": 1e+308,
+    "billableHoursPerWeek": 1
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,192 @@
+{
+ "tool": "vat-number-format",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Check-digit rules for all 20 checked states (plus GB) compared with python-stdnum 2.2 eu.vat on 540 generated numbers (15 valid and 10 invalid per state): one difference, BE0203990899, where stdnum accepts check digits 99 for a remainder of 2 (97 - 95); the tool is right to refuse it, since Belgian check digits are 97 - (n mod 97).",
+ "cases": [
+  {
+   "id": "n-de",
+   "kind": "normal",
+   "title": "Germany",
+   "args": {
+    "vatNumber": "DE136695976"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "country": "Germany",
+     "checksum": "passed"
+    }
+   },
+   "source": "python-stdnum 2.2 eu.vat"
+  },
+  {
+   "id": "n-ie-new",
+   "kind": "normal",
+   "title": "Ireland, 9-character form with a second letter",
+   "args": {
+    "vatNumber": "IE 6388047 V"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "vatNumber": "IE6388047V",
+     "checksum": "passed"
+    }
+   },
+   "source": "python-stdnum 2.2"
+  },
+  {
+   "id": "n-nl",
+   "kind": "normal",
+   "title": "Netherlands with B01",
+   "args": {
+    "vatNumber": "NL004495445B01"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "checksum": "passed"
+    }
+   },
+   "source": "python-stdnum 2.2"
+  },
+  {
+   "id": "n-fr",
+   "kind": "normal",
+   "title": "France with numeric key",
+   "args": {
+    "vatNumber": "FR 40 303 265 045"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "vatNumber": "FR40303265045",
+     "checksum": "passed"
+    }
+   },
+   "source": "python-stdnum 2.2"
+  },
+  {
+   "id": "n-at",
+   "kind": "normal",
+   "title": "Austria",
+   "args": {
+    "vatNumber": "ATU13585627"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "checksum": "passed"
+    }
+   },
+   "source": "python-stdnum 2.2"
+  },
+  {
+   "id": "e-gr-prefix",
+   "kind": "edge",
+   "title": "Greece written GR is read as EL",
+   "args": {
+    "vatNumber": "GR094259216"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "vatNumber": "EL094259216",
+     "country": "Greece"
+    }
+   },
+   "source": "python-stdnum 2.2 (EL094259216 valid)"
+  },
+  {
+   "id": "e-no-check",
+   "kind": "edge",
+   "title": "Malta: format only, no check digits",
+   "args": {
+    "vatNumber": "MT12345678"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "checksum": "not checked for this country"
+    }
+   },
+   "source": "tool description: check digits for 20 states"
+  },
+  {
+   "id": "e-gb",
+   "kind": "edge",
+   "title": "United Kingdom (outside the EU)",
+   "args": {
+    "vatNumber": "GB980780684"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "checksum": "passed"
+    }
+   },
+   "source": "python-stdnum 2.2 gb.vat"
+  },
+  {
+   "id": "e-be-old",
+   "kind": "edge",
+   "title": "Belgium written with 9 digits (old form, needs a leading 0)",
+   "args": {
+    "vatNumber": "BE403019261"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-de-bad",
+   "kind": "breaking",
+   "title": "German number with the last digit changed",
+   "args": {
+    "vatNumber": "DE136695977"
+   },
+   "expect": {
+    "data": {
+     "valid": false,
+     "checksum": "failed"
+    }
+   },
+   "source": "python-stdnum 2.2"
+  },
+  {
+   "id": "b-us",
+   "kind": "breaking",
+   "title": "a non-EU prefix",
+   "args": {
+    "vatNumber": "US123456789"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   }
+  },
+  {
+   "id": "b-format",
+   "kind": "breaking",
+   "title": "wrong length for Italy",
+   "args": {
+    "vatNumber": "IT123"
+   },
+   "expect": {
+    "data": {
+     "valid": false,
+     "country": "Italy"
+    }
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": {
+    "vatNumber": ""
+   },
+   "outcome": "either"
+  }
+ ]
+}

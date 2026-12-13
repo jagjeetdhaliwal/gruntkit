@@ -1,0 +1,143 @@
+{
+ "tool": "profit-margin",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python decimal (12 significant digits).",
+ "cases": [
+  {
+   "id": "n-simple",
+   "kind": "normal",
+   "title": "cost 60, revenue 100",
+   "args": {
+    "cost": 60,
+    "revenue": 100
+   },
+   "expect": {
+    "data": {
+     "profit": 40,
+     "marginPercent": 40,
+     "markupPercent": 66.6666666667
+    }
+   },
+   "source": "Python 3.12 decimal, 50 digits, rounded to 12 significant digits (the tool's documented float clean-up)"
+  },
+  {
+   "id": "n-float",
+   "kind": "normal",
+   "title": "cost 0.7, revenue 1",
+   "args": {
+    "cost": 0.7,
+    "revenue": 1
+   },
+   "expect": {
+    "data": {
+     "profit": 0.3,
+     "marginPercent": 30,
+     "markupPercent": 42.8571428571
+    }
+   },
+   "source": "Python 3.12 decimal, 50 digits, rounded to 12 significant digits (the tool's documented float clean-up)"
+  },
+  {
+   "id": "n-retail",
+   "kind": "normal",
+   "title": "cost 12.5, revenue 19.99",
+   "args": {
+    "cost": 12.5,
+    "revenue": 19.99
+   },
+   "expect": {
+    "data": {
+     "profit": 7.49,
+     "marginPercent": 37.4687343672,
+     "markupPercent": 59.92
+    }
+   },
+   "source": "Python 3.12 decimal, 50 digits, rounded to 12 significant digits (the tool's documented float clean-up)"
+  },
+  {
+   "id": "e-zero-cost",
+   "kind": "edge",
+   "title": "cost 0: markup undefined, margin 100%",
+   "args": {
+    "cost": 0,
+    "revenue": 50
+   },
+   "expect": {
+    "data": {
+     "profit": 50,
+     "marginPercent": 100
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-loss",
+   "kind": "edge",
+   "title": "cost above revenue",
+   "args": {
+    "cost": 150,
+    "revenue": 100
+   },
+   "expect": {
+    "data": {
+     "profit": -50,
+     "marginPercent": -50,
+     "markupPercent": -33.3333333333
+    }
+   },
+   "source": "Python 3.12 decimal, 50 digits, rounded to 12 significant digits (the tool's documented float clean-up)"
+  },
+  {
+   "id": "e-break-even",
+   "kind": "edge",
+   "title": "cost equal to revenue",
+   "args": {
+    "cost": 100,
+    "revenue": 100
+   },
+   "expect": {
+    "data": {
+     "profit": 0,
+     "marginPercent": 0,
+     "markupPercent": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-zero-revenue",
+   "kind": "breaking",
+   "title": "revenue 0",
+   "args": {
+    "cost": 10,
+    "revenue": 0
+   },
+   "expect": {
+    "error": "revenue"
+   }
+  },
+  {
+   "id": "b-negative-cost",
+   "kind": "breaking",
+   "title": "negative cost",
+   "args": {
+    "cost": -1,
+    "revenue": 10
+   },
+   "expect": {
+    "error": "cost"
+   }
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "huge values",
+   "args": {
+    "cost": 1e-300,
+    "revenue": 1e+308
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,177 @@
+{
+ "tool": "markup-calculator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python decimal and by hand.",
+ "cases": [
+  {
+   "id": "n-from-markup",
+   "kind": "normal",
+   "title": "cost 100, markup 25%",
+   "args": {
+    "cost": 100,
+    "markupPercent": 25
+   },
+   "expect": {
+    "data": {
+     "sellingPrice": 125,
+     "profit": 25,
+     "markupPercent": 25,
+     "marginPercent": 20
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-from-price",
+   "kind": "normal",
+   "title": "cost 80, price 100",
+   "args": {
+    "cost": 80,
+    "sellingPrice": 100
+   },
+   "expect": {
+    "data": {
+     "sellingPrice": 100,
+     "profit": 20,
+     "markupPercent": 25,
+     "marginPercent": 20
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-cents",
+   "kind": "normal",
+   "title": "cost 19.99, markup 50%",
+   "args": {
+    "cost": 19.99,
+    "markupPercent": 50
+   },
+   "expect": {
+    "data": {
+     "sellingPrice": 29.985,
+     "profit": 9.995,
+     "markupPercent": 50,
+     "marginPercent": 33.3333333333
+    }
+   },
+   "source": "Python 3.12 decimal, 50 digits, rounded to 12 significant digits (the tool's documented float clean-up)"
+  },
+  {
+   "id": "e-loss",
+   "kind": "edge",
+   "title": "selling below cost",
+   "args": {
+    "cost": 100,
+    "sellingPrice": 80
+   },
+   "expect": {
+    "data": {
+     "profit": -20,
+     "markupPercent": -20,
+     "marginPercent": -25
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero-price",
+   "kind": "edge",
+   "title": "selling price 0: margin undefined",
+   "args": {
+    "cost": 50,
+    "sellingPrice": 0
+   },
+   "expect": {
+    "data": {
+     "profit": -50,
+     "markupPercent": -100
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero-markup",
+   "kind": "edge",
+   "title": "markup 0",
+   "args": {
+    "cost": 7.5,
+    "markupPercent": 0
+   },
+   "expect": {
+    "data": {
+     "sellingPrice": 7.5,
+     "profit": 0,
+     "markupPercent": 0,
+     "marginPercent": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-huge-markup",
+   "kind": "edge",
+   "title": "markup 900% gives margin 90%",
+   "args": {
+    "cost": 10,
+    "markupPercent": 900
+   },
+   "expect": {
+    "data": {
+     "sellingPrice": 100,
+     "marginPercent": 90
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-both",
+   "kind": "breaking",
+   "title": "both markup and price given",
+   "args": {
+    "cost": 10,
+    "markupPercent": 10,
+    "sellingPrice": 12
+   },
+   "expect": {
+    "error": "exactly one"
+   }
+  },
+  {
+   "id": "b-neither",
+   "kind": "breaking",
+   "title": "neither markup nor price",
+   "args": {
+    "cost": 10
+   },
+   "expect": {
+    "error": "exactly one"
+   }
+  },
+  {
+   "id": "b-zero-cost",
+   "kind": "breaking",
+   "title": "cost 0",
+   "args": {
+    "cost": 0,
+    "markupPercent": 10
+   },
+   "expect": {
+    "error": "cost"
+   }
+  },
+  {
+   "id": "b-negative-cost",
+   "kind": "breaking",
+   "title": "negative cost",
+   "args": {
+    "cost": -10,
+    "sellingPrice": 5
+   },
+   "expect": {
+    "error": "cost"
+   }
+  }
+ ]
+}

@@ -1,0 +1,233 @@
+{
+ "tool": "payslip-generator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Totals by hand / Python decimal (lines rounded half away from zero to cents). Number styles checked against the usual national conventions (Indian lakh grouping, German, French).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "salary and overtime less tax and pension",
+   "args": {
+    "input": "[{\"description\": \"Basic salary\", \"amount\": \"3000.00\"}, {\"description\": \"Overtime\", \"hours\": 5, \"rate\": \"22.50\"}]",
+    "deductions": "[{\"description\": \"Income tax\", \"amount\": \"450.25\"}, {\"description\": \"Pension\", \"amount\": 155.63}]",
+    "employer": "ACME Ltd\n1 High St",
+    "employee": "Jo Bloggs",
+    "payPeriod": "March 2026"
+   },
+   "expect": {
+    "data": {
+     "gross": "3112.50",
+     "totalDeductions": "605.88",
+     "net": "2506.62"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "PAYSLIP",
+      "3,112.50",
+      "605.88",
+      "2,506.62",
+      "March 2026"
+     ]
+    }
+   },
+   "source": "by hand / Python decimal: 3000 + 5 x 22.50; 450.25 + 155.63"
+  },
+  {
+   "id": "n-indian",
+   "kind": "normal",
+   "title": "Indian grouping (lakh, crore)",
+   "args": {
+    "input": "[{\"description\": \"Basic\", \"amount\": \"1234567.50\"}, {\"description\": \"HRA\", \"amount\": \"123.45\"}]",
+    "deductions": "[{\"description\": \"TDS\", \"amount\": \"100000\"}]",
+    "currency": "INR",
+    "numberFormat": "1,23,456.78"
+   },
+   "expect": {
+    "data": {
+     "gross": "1234690.95",
+     "net": "1134690.95"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "12,34,690.95",
+      "1,00,000.00",
+      "11,34,690.95"
+     ]
+    }
+   },
+   "source": "Indian numbering system: last three digits, then groups of two"
+  },
+  {
+   "id": "n-euro-format",
+   "kind": "normal",
+   "title": "German number style",
+   "args": {
+    "input": "[{\"description\": \"Gehalt\", \"amount\": \"4321.5\"}]",
+    "deductions": "[{\"description\": \"Lohnsteuer\", \"amount\": \"1000.25\"}]",
+    "currency": "EUR",
+    "numberFormat": "1.234,56"
+   },
+   "expect": {
+    "data": {
+     "gross": "4321.50",
+     "net": "3321.25"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "4.321,50",
+      "1.000,25",
+      "3.321,25"
+     ]
+    }
+   },
+   "source": "by hand; German style uses . for thousands and , for decimals"
+  },
+  {
+   "id": "e-float-sum",
+   "kind": "edge",
+   "title": "JSON numbers 0.1 and 0.2",
+   "args": {
+    "input": "[{\"description\":\"a\",\"amount\":0.1},{\"description\":\"b\",\"amount\":0.2}]"
+   },
+   "expect": {
+    "data": {
+     "gross": "0.30",
+     "net": "0.30"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-half-cent-hours",
+   "kind": "edge",
+   "title": "hours x rate ending in half a cent",
+   "args": {
+    "input": "[{\"description\": \"Shift\", \"hours\": \"7.5\", \"rate\": \"12.27\"}]"
+   },
+   "expect": {
+    "data": {
+     "gross": "92.03"
+    }
+   },
+   "source": "Python decimal ROUND_HALF_UP: 92.025 -> 92.03"
+  },
+  {
+   "id": "e-negative-net",
+   "kind": "edge",
+   "title": "deductions larger than earnings",
+   "args": {
+    "input": "[{\"description\": \"Basic\", \"amount\": \"100\"}]",
+    "deductions": "[{\"description\": \"Advance repaid\", \"amount\": \"150.50\"}]"
+   },
+   "expect": {
+    "data": {
+     "net": "-50.50"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "-50.50"
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-ytd",
+   "kind": "edge",
+   "title": "year-to-date figures",
+   "args": {
+    "input": "[{\"description\": \"Basic\", \"amount\": \"2000\", \"ytd\": \"24000\"}]",
+    "deductions": "[{\"description\": \"Tax\", \"amount\": \"300\", \"ytd\": \"3600.5\"}]"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "24,000.00",
+      "3,600.50"
+     ]
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-space-format",
+   "kind": "edge",
+   "title": "French style with a space for thousands",
+   "args": {
+    "input": "[{\"description\": \"Salaire\", \"amount\": \"1234567.8\"}]",
+    "numberFormat": "1 234,56"
+   },
+   "expect": {
+    "data": {
+     "gross": "1234567.80"
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-mismatch",
+   "kind": "breaking",
+   "title": "an amount that does not equal hours x rate",
+   "args": {
+    "input": "[{\"description\": \"OT\", \"hours\": 2, \"rate\": \"10\", \"amount\": \"25\"}]"
+   },
+   "expect": {
+    "error": "does not equal"
+   }
+  },
+  {
+   "id": "b-three-decimals",
+   "kind": "breaking",
+   "title": "an amount with three decimals",
+   "args": {
+    "input": "[{\"description\": \"x\", \"amount\": \"10.005\"}]"
+   },
+   "expect": {
+    "error": "decimal places"
+   }
+  },
+  {
+   "id": "b-non-latin",
+   "kind": "breaking",
+   "title": "a Cyrillic description",
+   "args": {
+    "input": "[{\"description\": \"\\u0417\\u0430\\u0440\\u043f\\u043b\\u0430\\u0442\\u0430\", \"amount\": \"1\"}]"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no earnings",
+   "args": {
+    "input": "[]"
+   },
+   "expect": {
+    "error": "non-empty"
+   }
+  },
+  {
+   "id": "b-long-title",
+   "kind": "breaking",
+   "title": "a 41-character title",
+   "args": {
+    "input": "[{\"description\": \"Basic salary\", \"amount\": \"3000.00\"}, {\"description\": \"Overtime\", \"hours\": 5, \"rate\": \"22.50\"}]",
+    "title": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+   },
+   "expect": {
+    "error": "40 characters"
+   }
+  }
+ ]
+}

@@ -1,0 +1,202 @@
+{
+ "tool": "letterhead-maker",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Text read back with pdf.js; layout options checked by producing them.",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "name, tagline, address, contacts and footer",
+   "args": {
+    "company": "Northwind Ltd",
+    "tagline": "Fine joinery since 1990",
+    "address": "1 High St\nYork YO1 7AA",
+    "phone": "+44 1904 000000",
+    "email": "hello@example.com",
+    "website": "example.com",
+    "footer": "Registered in England and Wales no. 01234567."
+   },
+   "expect": {
+    "data": {
+     "pages": 1,
+     "withBody": false
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Northwind Ltd",
+      "Fine joinery since 1990",
+      "York YO1 7AA",
+      "hello@example.com",
+      "Registered in England and Wales"
+     ],
+     "pdfPages": 1
+    }
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "n-body-pages",
+   "kind": "normal",
+   "title": "a 120-line letter runs onto more pages with the footer on each",
+   "args": {
+    "company": "ACME",
+    "footer": "ACME footer",
+    "body": "Paragraph line 1.\nParagraph line 2.\nParagraph line 3.\nParagraph line 4.\nParagraph line 5.\nParagraph line 6.\nParagraph line 7.\nParagraph line 8.\nParagraph line 9.\nParagraph line 10.\nParagraph line 11.\nParagraph line 12.\nParagraph line 13.\nParagraph line 14.\nParagraph line 15.\nParagraph line 16.\nParagraph line 17.\nParagraph line 18.\nParagraph line 19.\nParagraph line 20.\nParagraph line 21.\nParagraph line 22.\nParagraph line 23.\nParagraph line 24.\nParagraph line 25.\nParagraph line 26.\nParagraph line 27.\nParagraph line 28.\nParagraph line 29.\nParagraph line 30.\nParagraph line 31.\nParagraph line 32.\nParagraph line 33.\nParagraph line 34.\nParagraph line 35.\nParagraph line 36.\nParagraph line 37.\nParagraph line 38.\nParagraph line 39.\nParagraph line 40.\nParagraph line 41.\nParagraph line 42.\nParagraph line 43.\nParagraph line 44.\nParagraph line 45.\nParagraph line 46.\nParagraph line 47.\nParagraph line 48.\nParagraph line 49.\nParagraph line 50.\nParagraph line 51.\nParagraph line 52.\nParagraph line 53.\nParagraph line 54.\nParagraph line 55.\nParagraph line 56.\nParagraph line 57.\nParagraph line 58.\nParagraph line 59.\nParagraph line 60.\nParagraph line 61.\nParagraph line 62.\nParagraph line 63.\nParagraph line 64.\nParagraph line 65.\nParagraph line 66.\nParagraph line 67.\nParagraph line 68.\nParagraph line 69.\nParagraph line 70.\nParagraph line 71.\nParagraph line 72.\nParagraph line 73.\nParagraph line 74.\nParagraph line 75.\nParagraph line 76.\nParagraph line 77.\nParagraph line 78.\nParagraph line 79.\nParagraph line 80.\nParagraph line 81.\nParagraph line 82.\nParagraph line 83.\nParagraph line 84.\nParagraph line 85.\nParagraph line 86.\nParagraph line 87.\nParagraph line 88.\nParagraph line 89.\nParagraph line 90.\nParagraph line 91.\nParagraph line 92.\nParagraph line 93.\nParagraph line 94.\nParagraph line 95.\nParagraph line 96.\nParagraph line 97.\nParagraph line 98.\nParagraph line 99.\nParagraph line 100.\nParagraph line 101.\nParagraph line 102.\nParagraph line 103.\nParagraph line 104.\nParagraph line 105.\nParagraph line 106.\nParagraph line 107.\nParagraph line 108.\nParagraph line 109.\nParagraph line 110.\nParagraph line 111.\nParagraph line 112.\nParagraph line 113.\nParagraph line 114.\nParagraph line 115.\nParagraph line 116.\nParagraph line 117.\nParagraph line 118.\nParagraph line 119.\nParagraph line 120."
+   },
+   "expect": {
+    "data": {
+     "withBody": true
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Paragraph line 1.",
+      "Paragraph line 120.",
+      "ACME footer"
+     ]
+    }
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "n-logo",
+   "kind": "normal",
+   "title": "with a PNG logo, centred, Letter",
+   "args": {
+    "company": "ACME",
+    "logo": {
+     "fixture": "png"
+    },
+    "layout": "centred",
+    "paper": "letter"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "ACME"
+     ],
+     "pdfPages": 1
+    }
+   }
+  },
+  {
+   "id": "e-right-times",
+   "kind": "edge",
+   "title": "right layout in Times",
+   "args": {
+    "company": "Ångström & Søn",
+    "layout": "right",
+    "font": "times"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Ångström & Søn"
+     ]
+    }
+   },
+   "source": "WinAnsi letters"
+  },
+  {
+   "id": "e-long-name",
+   "kind": "edge",
+   "title": "a company name too long for 22 pt",
+   "args": {
+    "company": "The Extremely Long Company Name Partnership of Northern Yorkshire and the Dales Limited"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-blank",
+   "kind": "edge",
+   "title": "company only, a blank sheet",
+   "args": {
+    "company": "X"
+   },
+   "expect": {
+    "data": {
+     "withBody": false
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "X"
+     ],
+     "pdfPages": 1
+    }
+   }
+  },
+  {
+   "id": "e-tabs-crlf",
+   "kind": "edge",
+   "title": "tabs and Windows line endings",
+   "args": {
+    "company": "A\tB",
+    "address": "1 St\r\nTown"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Town"
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-non-latin",
+   "kind": "breaking",
+   "title": "Japanese company name",
+   "args": {
+    "company": "株式会社"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-accent",
+   "kind": "breaking",
+   "title": "a colour that is not a colour",
+   "args": {
+    "company": "A",
+    "accent": "#12345"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-logo-not-image",
+   "kind": "breaking",
+   "title": "a text file as the logo",
+   "args": {
+    "company": "A",
+    "logo": {
+     "file": {
+      "name": "logo.png",
+      "text": "not a png"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty company",
+   "args": {
+    "company": "  "
+   },
+   "expect": {
+    "error": "company"
+   }
+  }
+ ]
+}

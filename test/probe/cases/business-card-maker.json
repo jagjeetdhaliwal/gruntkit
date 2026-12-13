@@ -1,0 +1,225 @@
+{
+ "tool": "business-card-maker",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Card and sheet sizes checked by hand against the stated paper; PDF text read back with pdf.js.",
+ "cases": [
+  {
+   "id": "n-eu",
+   "kind": "normal",
+   "title": "every field, European size on A4",
+   "args": {
+    "name": "Jane Doe",
+    "title": "Head of Sales",
+    "company": "Northwind Ltd",
+    "phone": "+44 20 7946 0000",
+    "email": "jane@example.com",
+    "website": "example.com",
+    "address": "1 High St\nLeeds LS1 1AA"
+   },
+   "expect": {
+    "data": {
+     "pages": 1,
+     "cards": 10,
+     "size": "85 x 55 mm"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Jane Doe",
+      "Head of Sales",
+      "Northwind Ltd",
+      "jane@example.com",
+      "Leeds LS1 1AA"
+     ],
+     "pdfPages": 1
+    }
+   },
+   "source": "tool description; 2 x 5 cards of 85 x 55 mm fit 210 x 297 mm"
+  },
+  {
+   "id": "n-back",
+   "kind": "normal",
+   "title": "with a back side",
+   "args": {
+    "name": "Jane Doe",
+    "back": "NORTHWIND"
+   },
+   "expect": {
+    "data": {
+     "pages": 2
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "NORTHWIND"
+     ],
+     "pdfPages": 2
+    }
+   },
+   "source": "backs on page 2"
+  },
+  {
+   "id": "n-us",
+   "kind": "normal",
+   "title": "US size on Letter",
+   "args": {
+    "name": "Jane Doe",
+    "title": "Head of Sales",
+    "company": "Northwind Ltd",
+    "phone": "+44 20 7946 0000",
+    "email": "jane@example.com",
+    "website": "example.com",
+    "address": "1 High St\nLeeds LS1 1AA",
+    "size": "us",
+    "paper": "letter"
+   },
+   "expect": {
+    "data": {
+     "size": "3.5 x 2 in",
+     "cards": 10
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Jane Doe"
+     ],
+     "pdfPages": 1
+    }
+   },
+   "source": "2 x 5 cards of 3.5 x 2 in fit 8.5 x 11 in"
+  },
+  {
+   "id": "e-us-on-a4",
+   "kind": "edge",
+   "title": "US cards on A4",
+   "args": {
+    "name": "A",
+    "size": "us",
+    "paper": "a4"
+   },
+   "expect": {
+    "data": {
+     "cards": 10
+    }
+   },
+   "source": "2 x 3.5 in = 177.8 mm, 5 x 2 in = 254 mm: fits A4"
+  },
+  {
+   "id": "e-eu-on-letter",
+   "kind": "edge",
+   "title": "EU cards on Letter",
+   "args": {
+    "name": "A",
+    "size": "eu",
+    "paper": "letter"
+   },
+   "expect": {
+    "data": {
+     "cards": 10
+    }
+   },
+   "source": "5 x 55 mm = 275 mm < 279.4 mm"
+  },
+  {
+   "id": "e-band",
+   "kind": "edge",
+   "title": "band layout, Times, short hex colour",
+   "args": {
+    "name": "Jane Doe",
+    "title": "Head of Sales",
+    "company": "Northwind Ltd",
+    "phone": "+44 20 7946 0000",
+    "email": "jane@example.com",
+    "website": "example.com",
+    "address": "1 High St\nLeeds LS1 1AA",
+    "layout": "band",
+    "font": "times",
+    "accent": "#c00"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Jane Doe"
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-centred",
+   "kind": "edge",
+   "title": "centred layout with accented Latin text",
+   "args": {
+    "name": "Zoë Müller-Åström",
+    "layout": "centred",
+    "font": "courier"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Zoë Müller-Åström"
+     ]
+    }
+   },
+   "source": "WinAnsi has these letters"
+  },
+  {
+   "id": "e-long-name",
+   "kind": "edge",
+   "title": "a very long name is shrunk to fit",
+   "args": {
+    "name": "Maximilian Alexander Konstantin von Hohenzollern-Sigmaringen"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty-name",
+   "kind": "breaking",
+   "title": "empty name",
+   "args": {
+    "name": "   "
+   },
+   "expect": {
+    "error": "name"
+   }
+  },
+  {
+   "id": "b-bad-accent",
+   "kind": "breaking",
+   "title": "an accent colour that is not a colour",
+   "args": {
+    "name": "A",
+    "accent": "blurple"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-non-latin",
+   "kind": "breaking",
+   "title": "Chinese name",
+   "args": {
+    "name": "王小明"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-name",
+   "kind": "breaking",
+   "title": "a 5,000-character name",
+   "args": {
+    "name": {
+     "repeat": "x",
+     "times": 5000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

@@ -1,0 +1,240 @@
+{
+ "tool": "label-maker",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Sheet counts by hand from the published Avery layouts; label origins on 5160 read back with pdftotext -bbox (first column at 13.5 pt + 9 pt padding, pitch 198 x 72 pt), matching the Avery template.",
+ "cases": [
+  {
+   "id": "n-two",
+   "kind": "normal",
+   "title": "two address labels on Avery L7160",
+   "args": {
+    "input": "Jo Bloggs\n1 High St\nLeeds LS1 1AA\n\nAnn Lee\n2 Low Rd"
+   },
+   "expect": {
+    "data": {
+     "template": "avery-l7160",
+     "perSheet": 21,
+     "labels": 2,
+     "sheets": 1
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Jo Bloggs",
+      "Leeds LS1 1AA",
+      "Ann Lee"
+     ],
+     "pdfPages": 1
+    }
+   },
+   "source": "Avery L7160: 3 x 7 = 21 per A4 sheet"
+  },
+  {
+   "id": "n-22",
+   "kind": "normal",
+   "title": "22 labels need a second L7160 sheet",
+   "args": {
+    "input": "Name 1\n1 High Street\n\nName 2\n2 High Street\n\nName 3\n3 High Street\n\nName 4\n4 High Street\n\nName 5\n5 High Street\n\nName 6\n6 High Street\n\nName 7\n7 High Street\n\nName 8\n8 High Street\n\nName 9\n9 High Street\n\nName 10\n10 High Street\n\nName 11\n11 High Street\n\nName 12\n12 High Street\n\nName 13\n13 High Street\n\nName 14\n14 High Street\n\nName 15\n15 High Street\n\nName 16\n16 High Street\n\nName 17\n17 High Street\n\nName 18\n18 High Street\n\nName 19\n19 High Street\n\nName 20\n20 High Street\n\nName 21\n21 High Street\n\nName 22\n22 High Street"
+   },
+   "expect": {
+    "data": {
+     "labels": 22,
+     "sheets": 2
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Name 1",
+      "Name 22"
+     ],
+     "pdfPages": 2
+    }
+   },
+   "source": "22 > 21 per sheet"
+  },
+  {
+   "id": "n-5160-copies",
+   "kind": "normal",
+   "title": "one label times 30 fills an Avery 5160 sheet",
+   "args": {
+    "input": "Return to: A. Smith",
+    "template": "avery-5160",
+    "copies": 30
+   },
+   "expect": {
+    "data": {
+     "perSheet": 30,
+     "labels": 30,
+     "sheets": 1
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Return to: A. Smith"
+     ],
+     "pdfPages": 1
+    }
+   },
+   "source": "Avery 5160: 3 x 10 = 30 per Letter sheet; label origins checked with pdftotext -bbox at x = 13.5, 211.5, 409.5 pt (+9 pt padding), rows 72 pt apart"
+  },
+  {
+   "id": "e-skip",
+   "kind": "edge",
+   "title": "skip 20 used labels: the second label goes on a new sheet",
+   "args": {
+    "input": "A\n\nB",
+    "skip": 20
+   },
+   "expect": {
+    "data": {
+     "labels": 2,
+     "sheets": 2
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 2
+    }
+   },
+   "source": "20 + 2 > 21"
+  },
+  {
+   "id": "e-l7651",
+   "kind": "edge",
+   "title": "the 65-per-sheet mini labels",
+   "args": {
+    "input": "SKU-1\n\nSKU-2",
+    "template": "avery-l7651"
+   },
+   "expect": {
+    "data": {
+     "perSheet": 65,
+     "sheets": 1
+    }
+   },
+   "source": "Avery L7651: 5 x 13"
+  },
+  {
+   "id": "e-shrink",
+   "kind": "edge",
+   "title": "a long line is set smaller to fit",
+   "args": {
+    "input": "A very long product description line that cannot fit at eleven points",
+    "template": "avery-l7651"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-blank-lines",
+   "kind": "edge",
+   "title": "CRLF line endings and several blank lines between labels",
+   "args": {
+    "input": "A\r\nB\r\n\r\n\r\n\r\nC"
+   },
+   "expect": {
+    "data": {
+     "labels": 2
+    }
+   },
+   "source": "blank lines separate labels"
+  },
+  {
+   "id": "e-options",
+   "kind": "edge",
+   "title": "centred, bold first line, outline, Letter 5163",
+   "args": {
+    "input": "Acme\nWarehouse 4",
+    "template": "avery-5163",
+    "align": "center",
+    "boldFirstLine": true,
+    "outline": true
+   },
+   "expect": {
+    "data": {
+     "perSheet": 10
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfText": [
+      "Acme",
+      "Warehouse 4"
+     ]
+    }
+   },
+   "source": "Avery 5163: 2 x 5"
+  },
+  {
+   "id": "b-skip-full",
+   "kind": "breaking",
+   "title": "skip a whole sheet",
+   "args": {
+    "input": "A",
+    "skip": 21
+   },
+   "expect": {
+    "error": "skip"
+   }
+  },
+  {
+   "id": "b-copies-0",
+   "kind": "breaking",
+   "title": "zero copies",
+   "args": {
+    "input": "A",
+    "copies": 0
+   },
+   "expect": {
+    "error": "copies"
+   }
+  },
+  {
+   "id": "b-too-many",
+   "kind": "breaking",
+   "title": "more than 20,000 labels",
+   "args": {
+    "input": "A\n\nB\n\nC\n\nD\n\nE\n\nF\n\nG\n\nH\n\nI\n\nJ\n\nK\n\nL\n\nM\n\nN\n\nO\n\nP\n\nQ\n\nR\n\nS\n\nT\n\nU",
+    "copies": 1000
+   },
+   "expect": {
+    "error": "20,000"
+   }
+  },
+  {
+   "id": "b-too-much-text",
+   "kind": "breaking",
+   "title": "more text than fits even at 4 pt",
+   "args": {
+    "input": "line\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline",
+    "template": "avery-l7651"
+   },
+   "expect": {
+    "error": "too much text"
+   }
+  },
+  {
+   "id": "b-non-latin",
+   "kind": "breaking",
+   "title": "Greek text",
+   "args": {
+    "input": "Αθήνα"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "only blank lines",
+   "args": {
+    "input": "\n\n\n"
+   },
+   "expect": {
+    "error": "no labels"
+   }
+  }
+ ]
+}

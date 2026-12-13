@@ -1,0 +1,206 @@
+{
+ "tool": "email-signature-generator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checked the HTML for escaping and URL schemes (only http and https are let through), the tel: and mailto: forms and the \"-- \" plain-text separator.",
+ "cases": [
+  {
+   "id": "n-full",
+   "kind": "normal",
+   "title": "name, role, phone, email, website",
+   "args": {
+    "input": "Jane Doe",
+    "jobTitle": "Head of Sales",
+    "company": "Northwind",
+    "phone": "+44 20 7946 0000",
+    "email": "jane@example.com",
+    "website": "example.com"
+   },
+   "expect": {
+    "contains": [
+     ">Jane Doe</td>",
+     ">Head of Sales, Northwind</td>",
+     "href=\"tel:+442079460000\"",
+     ">+44 20 7946 0000</a>",
+     "href=\"mailto:jane@example.com\"",
+     "href=\"https://example.com\"",
+     ">example.com</a>",
+     "font-family:Arial,Helvetica,sans-serif"
+    ],
+    "data": {
+     "plainText": "-- \nJane Doe\nHead of Sales, Northwind\nPhone: +44 20 7946 0000\nEmail: jane@example.com\nWeb: example.com"
+    }
+   },
+   "source": "RFC 3966 tel URI (digits and +), RFC 6068 mailto, RFC 3676 signature separator \"-- \""
+  },
+  {
+   "id": "n-links",
+   "kind": "normal",
+   "title": "labelled and bare links",
+   "args": {
+    "input": "Jo",
+    "links": "LinkedIn https://linkedin.com/in/jo\nGitHub: github.com/jo\nexample.org"
+   },
+   "expect": {
+    "contains": [
+     "<a href=\"https://linkedin.com/in/jo\"",
+     ">LinkedIn</a>",
+     "<a href=\"https://github.com/jo\"",
+     ">GitHub</a>",
+     "<a href=\"https://example.org\"",
+     ">example.org</a>"
+    ],
+    "data": {
+     "plainText": "-- \nJo\nLinkedIn: https://linkedin.com/in/jo\nGitHub: https://github.com/jo\nhttps://example.org"
+    }
+   },
+   "source": "tool description of the links field"
+  },
+  {
+   "id": "n-photo",
+   "kind": "normal",
+   "title": "photo, address, Georgia",
+   "args": {
+    "input": "Jo",
+    "photoUrl": "https://example.com/me.png",
+    "address": "1 High St\nLeeds",
+    "font": "georgia",
+    "accentColor": "#ABC"
+   },
+   "expect": {
+    "contains": [
+     "<img src=\"https://example.com/me.png\" width=\"80\" height=\"80\"",
+     "1 High St<br>Leeds",
+     "Georgia,serif",
+     "#aabbcc"
+    ]
+   },
+   "source": "#ABC is #aabbcc"
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "HTML in the name and title is escaped",
+   "args": {
+    "input": "<script>alert(1)</script>",
+    "jobTitle": "R&D \"lead\""
+   },
+   "expect": {
+    "contains": [
+     "&lt;script&gt;alert(1)&lt;/script&gt;",
+     "R&amp;D &quot;lead&quot;"
+    ],
+    "matches": "^(?![\\s\\S]*<script)"
+   },
+   "source": "HTML escaping"
+  },
+  {
+   "id": "e-quote-url",
+   "kind": "edge",
+   "title": "a quote inside a link address cannot break out of the attribute",
+   "args": {
+    "input": "Jo",
+    "website": "https://example.com/a\"onmouseover=\"alert(1)"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*\"onmouseover=)"
+   },
+   "source": "attribute escaping"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "right-to-left name",
+   "args": {
+    "input": "محمد علي"
+   },
+   "expect": {
+    "contains": [
+     "محمد علي"
+    ]
+   }
+  },
+  {
+   "id": "e-name-only",
+   "kind": "edge",
+   "title": "only a name",
+   "args": {
+    "input": "Jo"
+   },
+   "expect": {
+    "data": {
+     "plainText": "-- \nJo"
+    }
+   }
+  },
+  {
+   "id": "b-javascript-link",
+   "kind": "breaking",
+   "title": "a javascript: link",
+   "args": {
+    "input": "Jo",
+    "links": "Click javascript:alert(1).x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-javascript-website",
+   "kind": "breaking",
+   "title": "a javascript: website",
+   "args": {
+    "input": "Jo",
+    "website": "javascript:alert(document.cookie)"
+   },
+   "expect": {
+    "error": "http or https"
+   }
+  },
+  {
+   "id": "b-data-photo",
+   "kind": "breaking",
+   "title": "a data: photo URL",
+   "args": {
+    "input": "Jo",
+    "photoUrl": "data:image/png;base64,AAAA"
+   },
+   "expect": {
+    "error": "http or https"
+   }
+  },
+  {
+   "id": "b-bad-email",
+   "kind": "breaking",
+   "title": "an email address with a space",
+   "args": {
+    "input": "Jo",
+    "email": "jo @example.com"
+   },
+   "expect": {
+    "error": "not an email"
+   }
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "colour as a CSS injection",
+   "args": {
+    "input": "Jo",
+    "accentColor": "red;background:url(x)"
+   },
+   "expect": {
+    "error": "hex"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty name",
+   "args": {
+    "input": "  "
+   },
+   "expect": {
+    "error": "empty"
+   }
+  }
+ ]
+}

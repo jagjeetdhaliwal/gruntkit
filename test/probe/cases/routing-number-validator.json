@@ -1,0 +1,180 @@
+{
+ "tool": "routing-number-validator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Checksum and check digit compared with python-stdnum 2.2 us.rtn over 3,000 random nine-digit numbers (no mismatch). e-all-zero: 000000000 passes the checksum and gets the government prefix; many validators reject it, left as either.",
+ "cases": [
+  {
+   "id": "n-fed-boston",
+   "kind": "normal",
+   "title": "Federal Reserve Bank of Boston",
+   "args": {
+    "routingNumber": "011000015"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "checksum": "passed",
+     "prefix": "primary, Federal Reserve district of Boston",
+     "checkDigit": 5
+    }
+   },
+   "source": "python-stdnum 2.2 us.rtn; ABA prefix table"
+  },
+  {
+   "id": "n-new-york",
+   "kind": "normal",
+   "title": "a New York district number",
+   "args": {
+    "routingNumber": "021000021"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "checksum": "passed",
+     "prefix": "primary, Federal Reserve district of New York",
+     "checkDigit": 1
+    }
+   },
+   "source": "python-stdnum 2.2"
+  },
+  {
+   "id": "n-thrift",
+   "kind": "normal",
+   "title": "a thrift prefix (32 = San Francisco + 20)",
+   "args": {
+    "routingNumber": "322271627"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "prefix": "thrift institution, Federal Reserve district of San Francisco"
+    }
+   },
+   "source": "python-stdnum 2.2; ABA: 21-32 are thrift institutions"
+  },
+  {
+   "id": "n-dashes",
+   "kind": "normal",
+   "title": "written with dashes and spaces",
+   "args": {
+    "routingNumber": "0110-000 15"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "routingNumber": "011000015"
+    }
+   },
+   "source": "same number"
+  },
+  {
+   "id": "e-electronic",
+   "kind": "edge",
+   "title": "an electronic-transactions prefix (61-72)",
+   "args": {
+    "routingNumber": "121000358"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "prefix": "primary, Federal Reserve district of San Francisco"
+    }
+   },
+   "source": "python-stdnum 2.2"
+  },
+  {
+   "id": "e-travellers",
+   "kind": "edge",
+   "title": "prefix 80, traveller's cheques",
+   "args": {
+    "routingNumber": "800000006"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "prefix": "traveller's cheques"
+    }
+   },
+   "source": "python-stdnum 2.2 calc_check_digit(\"80000000\") = 6"
+  },
+  {
+   "id": "e-unused-prefix",
+   "kind": "edge",
+   "title": "a correct checksum but prefix 50 is not in use",
+   "args": {
+    "routingNumber": "500000005"
+   },
+   "expect": {
+    "data": {
+     "valid": false,
+     "checksum": "passed"
+    }
+   },
+   "source": "python-stdnum 2.2 calc_check_digit(\"50000000\") = 5; ABA prefix table"
+  },
+  {
+   "id": "e-all-zero",
+   "kind": "edge",
+   "title": "all zeros (passes 3-7-1 and has the government prefix)",
+   "args": {
+    "routingNumber": "000000000"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-checksum",
+   "kind": "breaking",
+   "title": "the last digit off by one",
+   "args": {
+    "routingNumber": "011000016"
+   },
+   "expect": {
+    "data": {
+     "valid": false,
+     "checksum": "failed",
+     "checkDigit": 5
+    }
+   },
+   "source": "python-stdnum 2.2"
+  },
+  {
+   "id": "b-eight-digits",
+   "kind": "breaking",
+   "title": "eight digits",
+   "args": {
+    "routingNumber": "01100001"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    },
+    "contains": [
+     "nine digits"
+    ]
+   }
+  },
+  {
+   "id": "b-letters",
+   "kind": "breaking",
+   "title": "letters",
+   "args": {
+    "routingNumber": "O11OOOO15"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   }
+  },
+  {
+   "id": "b-fullwidth",
+   "kind": "breaking",
+   "title": "full-width digits",
+   "args": {
+    "routingNumber": "０１１０００００１５"
+   },
+   "outcome": "either"
+  }
+ ]
+}

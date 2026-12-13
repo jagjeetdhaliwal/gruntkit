@@ -1,0 +1,190 @@
+{
+ "tool": "break-even-calculator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected values from Python decimal (12 significant digits, as the tool cleans floats). Open: e-third-revenue: breakEvenRevenue is computed from the already-rounded unit count (33.3333333333 x 3), so it comes out 99.9999999999 instead of exactly the fixed costs (100).",
+ "cases": [
+  {
+   "id": "n-textbook",
+   "kind": "normal",
+   "title": "fixed 1000, price 25, variable 15",
+   "args": {
+    "fixedCosts": 1000,
+    "pricePerUnit": 25,
+    "variableCostPerUnit": 15
+   },
+   "expect": {
+    "data": {
+     "breakEvenUnits": 100,
+     "wholeUnits": 100,
+     "breakEvenRevenue": 2500,
+     "contributionMargin": 10,
+     "contributionMarginPercent": 40
+    }
+   },
+   "source": "by hand: 1000 / (25 - 15)"
+  },
+  {
+   "id": "n-fraction",
+   "kind": "normal",
+   "title": "a break-even volume that is not whole",
+   "args": {
+    "fixedCosts": 5000,
+    "pricePerUnit": 49.99,
+    "variableCostPerUnit": 20
+   },
+   "expect": {
+    "data": {
+     "breakEvenUnits": 166.722240747,
+     "wholeUnits": 167,
+     "breakEvenRevenue": 8334.44481494,
+     "contributionMargin": 29.99,
+     "contributionMarginPercent": 59.9919983997
+    }
+   },
+   "source": "Python 3.12 decimal, 50 digits, rounded to 12 significant digits (the tool's documented float clean-up)"
+  },
+  {
+   "id": "n-zero-variable",
+   "kind": "normal",
+   "title": "no variable cost",
+   "args": {
+    "fixedCosts": 1200,
+    "pricePerUnit": 40,
+    "variableCostPerUnit": 0
+   },
+   "expect": {
+    "data": {
+     "breakEvenUnits": 30,
+     "wholeUnits": 30,
+     "breakEvenRevenue": 1200,
+     "contributionMarginPercent": 100
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zero-fixed",
+   "kind": "edge",
+   "title": "no fixed costs: break-even at 0 units",
+   "args": {
+    "fixedCosts": 0,
+    "pricePerUnit": 10,
+    "variableCostPerUnit": 4
+   },
+   "expect": {
+    "data": {
+     "breakEvenUnits": 0,
+     "wholeUnits": 0,
+     "breakEvenRevenue": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-float-noise",
+   "kind": "edge",
+   "title": "a margin of 0.1 that is not exact in binary (1.1 - 1.0)",
+   "args": {
+    "fixedCosts": 1000,
+    "pricePerUnit": 1.1,
+    "variableCostPerUnit": 1
+   },
+   "expect": {
+    "data": {
+     "breakEvenUnits": 10000,
+     "wholeUnits": 10000,
+     "breakEvenRevenue": 11000
+    }
+   },
+   "source": "by hand: 1000 / 0.1; whole units must not become 10001 from float noise"
+  },
+  {
+   "id": "e-third-revenue",
+   "kind": "edge",
+   "title": "revenue at break-even is exactly the fixed costs when variable cost is 0",
+   "args": {
+    "fixedCosts": 100,
+    "pricePerUnit": 3,
+    "variableCostPerUnit": 0
+   },
+   "expect": {
+    "contains": [
+     "breakEvenRevenue: 100\ncontributionMargin: 3"
+    ],
+    "data": {
+     "breakEvenUnits": 33.3333333333,
+     "wholeUnits": 34
+    }
+   },
+   "source": "by hand: revenue = fixedCosts * price / margin = 100 * 3 / 3 = 100"
+  },
+  {
+   "id": "e-tiny-margin",
+   "kind": "edge",
+   "title": "a margin of one cent",
+   "args": {
+    "fixedCosts": 1000000,
+    "pricePerUnit": 10.01,
+    "variableCostPerUnit": 10
+   },
+   "expect": {
+    "data": {
+     "breakEvenUnits": 100000000,
+     "wholeUnits": 100000000
+    }
+   },
+   "source": "by hand: 1,000,000 / 0.01"
+  },
+  {
+   "id": "b-price-equals-cost",
+   "kind": "breaking",
+   "title": "price equal to variable cost: never breaks even",
+   "args": {
+    "fixedCosts": 1000,
+    "pricePerUnit": 15,
+    "variableCostPerUnit": 15
+   },
+   "expect": {
+    "error": "greater than"
+   }
+  },
+  {
+   "id": "b-price-below-cost",
+   "kind": "breaking",
+   "title": "price below variable cost",
+   "args": {
+    "fixedCosts": 1000,
+    "pricePerUnit": 10,
+    "variableCostPerUnit": 15
+   },
+   "expect": {
+    "error": "greater than"
+   }
+  },
+  {
+   "id": "b-negative-fixed",
+   "kind": "breaking",
+   "title": "negative fixed costs",
+   "args": {
+    "fixedCosts": -5,
+    "pricePerUnit": 10,
+    "variableCostPerUnit": 1
+   },
+   "expect": {
+    "error": "fixedCosts"
+   }
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "values that overflow to infinity",
+   "args": {
+    "fixedCosts": 1e+308,
+    "pricePerUnit": 1e-300,
+    "variableCostPerUnit": 0
+   },
+   "outcome": "refused"
+  }
+ ]
+}

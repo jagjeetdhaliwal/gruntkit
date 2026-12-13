@@ -1,0 +1,130 @@
+{
+ "tool": "revenue-calculator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Open: e-large-cents: the result is cut to 12 significant digits, so 20000049999.97 comes back as 20000050000 (revenue above about 10 billion loses its cents, silently).",
+ "cases": [
+  {
+   "id": "n-simple",
+   "kind": "normal",
+   "title": "120 units at 9.99",
+   "args": {
+    "unitsSold": 120,
+    "pricePerUnit": 9.99
+   },
+   "expect": {
+    "data": {
+     "revenue": 1198.8
+    }
+   },
+   "source": "Python decimal"
+  },
+  {
+   "id": "n-half",
+   "kind": "normal",
+   "title": "250 units at 4.75",
+   "args": {
+    "unitsSold": 250,
+    "pricePerUnit": 4.75
+   },
+   "expect": {
+    "data": {
+     "revenue": 1187.5
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-float",
+   "kind": "normal",
+   "title": "3 units at 0.1 (binary float noise)",
+   "args": {
+    "unitsSold": 3,
+    "pricePerUnit": 0.1
+   },
+   "expect": {
+    "data": {
+     "revenue": 0.3
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-fractional",
+   "kind": "edge",
+   "title": "2.5 kg at 3.99",
+   "args": {
+    "unitsSold": 2.5,
+    "pricePerUnit": 3.99
+   },
+   "expect": {
+    "data": {
+     "revenue": 9.975
+    }
+   },
+   "source": "Python decimal"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "nothing sold",
+   "args": {
+    "unitsSold": 0,
+    "pricePerUnit": 12
+   },
+   "expect": {
+    "data": {
+     "revenue": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-large-cents",
+   "kind": "edge",
+   "title": "1,000,003 units at 19,999.99: 13 significant digits",
+   "args": {
+    "unitsSold": 1000003,
+    "pricePerUnit": 19999.99
+   },
+   "expect": {
+    "data": {
+     "revenue": 20000049999.97
+    }
+   },
+   "source": "Python decimal: 1000003 x 19999.99 = 20000049999.97 (exactly representable to the cent as a double)"
+  },
+  {
+   "id": "e-negative-price",
+   "kind": "edge",
+   "title": "a negative price (a rebate)",
+   "args": {
+    "unitsSold": 10,
+    "pricePerUnit": -2.5
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-negative-units",
+   "kind": "breaking",
+   "title": "negative units",
+   "args": {
+    "unitsSold": -1,
+    "pricePerUnit": 5
+   },
+   "expect": {
+    "error": "unitsSold"
+   }
+  },
+  {
+   "id": "b-overflow",
+   "kind": "breaking",
+   "title": "product overflows",
+   "args": {
+    "unitsSold": 1e+200,
+    "pricePerUnit": 1e+200
+   },
+   "outcome": "refused"
+  }
+ ]
+}

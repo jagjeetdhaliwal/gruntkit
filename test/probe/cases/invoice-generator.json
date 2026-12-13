@@ -1,0 +1,314 @@
+{
+ "tool": "invoice-generator",
+ "testedBy": "business tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Totals computed independently with Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed. The documented rounding is half away from zero; Python ROUND_HALF_EVEN would differ on e-half-cent (0.04) and n-all-totals (discount 0.02). PDFs read back with pdf.js (pdfText) and, for n-basic, pdftotext/pdffonts: Helvetica WinAnsi standard fonts, totals as computed. Tabs and line breaks in single-line fields (fuzz F0023-F0083) now print as spaces (e-tab-number), confirmed with pdftotext. Not caught by a case: a single line item taller than a page (a description of about 60 or more wrapped lines), or a from/to block taller than the page, is drawn past the bottom edge of the page and lost on paper (a 120-line description: pdftotext shows rows 1-59 only, and page 1 holds just the table header); pdf.js still extracts text drawn off the page, so pdfText cannot show it. Currency is a label only: JPY still prints .00 and BHD amounts are rounded to 2 decimals (documented as \"whole cents\"; a 3-decimal currency cannot be invoiced exactly).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "two lines with 20% tax",
+   "args": {
+    "input": "[{\"description\": \"Widget\", \"quantity\": 2, \"unitPrice\": \"19.99\"}, {\"description\": \"Setup\", \"unitPrice\": \"5.00\"}]",
+    "taxPercent": 20,
+    "number": "DOC-1",
+    "date": "2026-12-01"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "44.98",
+     "discount": "0.00",
+     "tax": "9.00",
+     "shipping": "0.00",
+     "total": "53.98"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "53.98"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "n-all-totals",
+   "kind": "normal",
+   "title": "discount, tax and shipping, float and string amounts mixed",
+   "args": {
+    "input": "[{\"description\": \"Widget\", \"quantity\": 3, \"unitPrice\": 0.1}, {\"description\": \"Correction\", \"unitPrice\": \"-0.05\"}, {\"description\": \"Free item\", \"quantity\": 0, \"unitPrice\": \"5\"}]",
+    "discountPercent": 10,
+    "taxPercent": 20,
+    "shipping": 5
+   },
+   "expect": {
+    "data": {
+     "subtotal": "0.25",
+     "discount": "0.03",
+     "tax": "0.04",
+     "shipping": "5.00",
+     "total": "5.26"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "5.26"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "n-euro",
+   "kind": "normal",
+   "title": "EUR, 19% VAT, a fractional quantity",
+   "args": {
+    "input": "[{\"description\": \"Cable (m)\", \"quantity\": \"2.5\", \"unitPrice\": \"3.99\"}, {\"description\": \"Plug\", \"quantity\": 4, \"unitPrice\": \"1.25\"}]",
+    "taxPercent": 19,
+    "currency": "EUR",
+    "taxLabel": "VAT"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "14.98",
+     "discount": "0.00",
+     "tax": "2.85",
+     "shipping": "0.00",
+     "total": "17.83"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total due (EUR)",
+      "17.83"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-half-cent",
+   "kind": "edge",
+   "title": "a line of exactly half a cent: 1.5 x 0.03 = 0.045",
+   "args": {
+    "input": "[{\"description\": \"Bolt\", \"quantity\": \"1.5\", \"unitPrice\": \"0.03\"}]"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "0.05",
+     "discount": "0.00",
+     "tax": "0.00",
+     "shipping": "0.00",
+     "total": "0.05"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "0.05"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-1005",
+   "kind": "edge",
+   "title": "price 1.005 read exactly (a float would make it 1.00499...)",
+   "args": {
+    "input": "[{\"description\": \"x\", \"unitPrice\": 1.005}, {\"description\": \"y\", \"quantity\": 1000, \"unitPrice\": \"1.005\"}]"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "1006.01",
+     "discount": "0.00",
+     "tax": "0.00",
+     "shipping": "0.00",
+     "total": "1006.01"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "1,006.01"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-large",
+   "kind": "edge",
+   "title": "a large total with thousands separators",
+   "args": {
+    "input": "[{\"description\": \"Plant\", \"quantity\": 999, \"unitPrice\": \"9999999999.99\"}]",
+    "taxPercent": 7.5
+   },
+   "expect": {
+    "data": {
+     "subtotal": "9989999999990.01",
+     "discount": "0.00",
+     "tax": "749249999999.25",
+     "shipping": "0.00",
+     "total": "10739249999989.26"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "10,739,249,999,989.26"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-negative-total",
+   "kind": "edge",
+   "title": "credit lines larger than the charges, with tax",
+   "args": {
+    "input": "[{\"description\": \"Item\", \"unitPrice\": \"10.00\"}, {\"description\": \"Credit\", \"unitPrice\": \"-30.005\"}]",
+    "taxPercent": 10,
+    "discountPercent": 5
+   },
+   "expect": {
+    "data": {
+     "subtotal": "-20.01",
+     "discount": "-1.00",
+     "tax": "-1.90",
+     "shipping": "0.00",
+     "total": "-20.91"
+    },
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "-20.91"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-tab-number",
+   "kind": "edge",
+   "title": "a tab and line break in the document number",
+   "args": {
+    "input": "[{\"description\": \"x\", \"unitPrice\": \"1\"}]",
+    "number": "A\tB\nC"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "INVOICE"
+     ]
+    }
+   },
+   "source": "Tabs and line breaks in single-line fields (fuzz F0023-F0083) now print as spaces (e-tab-number), confirmed with pdftotext. Not caught by a case: a single line item taller than a page (a description of about 60 or more wrapped lines), or a from/to block taller than the page, is drawn past the bottom edge of the page and lost on paper (a 120-line description: pdftotext shows rows 1-59 only, and page 1 holds just the table header); pdf.js still extracts text drawn off the page, so pdfText cannot show it."
+  },
+  {
+   "id": "e-300-lines",
+   "kind": "edge",
+   "title": "300 lines over several pages",
+   "args": {
+    "input": "[{\"description\":\"Line 1\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 2\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 3\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 4\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 5\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 6\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 7\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 8\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 9\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 10\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 11\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 12\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 13\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 14\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 15\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 16\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 17\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 18\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 19\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 20\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 21\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 22\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 23\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 24\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 25\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 26\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 27\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 28\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 29\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 30\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 31\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 32\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 33\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 34\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 35\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 36\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 37\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 38\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 39\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 40\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 41\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 42\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 43\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 44\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 45\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 46\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 47\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 48\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 49\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 50\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 51\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 52\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 53\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 54\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 55\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 56\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 57\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 58\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 59\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 60\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 61\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 62\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 63\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 64\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 65\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 66\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 67\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 68\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 69\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 70\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 71\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 72\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 73\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 74\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 75\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 76\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 77\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 78\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 79\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 80\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 81\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 82\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 83\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 84\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 85\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 86\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 87\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 88\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 89\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 90\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 91\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 92\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 93\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 94\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 95\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 96\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 97\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 98\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 99\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 100\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 101\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 102\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 103\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 104\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 105\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 106\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 107\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 108\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 109\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 110\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 111\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 112\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 113\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 114\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 115\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 116\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 117\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 118\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 119\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 120\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 121\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 122\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 123\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 124\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 125\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 126\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 127\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 128\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 129\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 130\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 131\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 132\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 133\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 134\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 135\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 136\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 137\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 138\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 139\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 140\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 141\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 142\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 143\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 144\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 145\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 146\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 147\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 148\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 149\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 150\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 151\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 152\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 153\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 154\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 155\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 156\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 157\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 158\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 159\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 160\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 161\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 162\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 163\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 164\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 165\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 166\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 167\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 168\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 169\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 170\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 171\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 172\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 173\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 174\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 175\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 176\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 177\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 178\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 179\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 180\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 181\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 182\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 183\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 184\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 185\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 186\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 187\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 188\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 189\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 190\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 191\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 192\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 193\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 194\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 195\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 196\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 197\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 198\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 199\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 200\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 201\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 202\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 203\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 204\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 205\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 206\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 207\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 208\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 209\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 210\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 211\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 212\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 213\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 214\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 215\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 216\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 217\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 218\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 219\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 220\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 221\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 222\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 223\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 224\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 225\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 226\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 227\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 228\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 229\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 230\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 231\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 232\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 233\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 234\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 235\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 236\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 237\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 238\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 239\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 240\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 241\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 242\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 243\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 244\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 245\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 246\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 247\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 248\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 249\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 250\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 251\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 252\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 253\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 254\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 255\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 256\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 257\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 258\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 259\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 260\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 261\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 262\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 263\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 264\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 265\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 266\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 267\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 268\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 269\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 270\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 271\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 272\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 273\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 274\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 275\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 276\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 277\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 278\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 279\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 280\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 281\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 282\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 283\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 284\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 285\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 286\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 287\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 288\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 289\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 290\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 291\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 292\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 293\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 294\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 295\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 296\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 297\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 298\",\"quantity\":1,\"unitPrice\":\"1.005\"},{\"description\":\"Line 299\",\"quantity\":1,\"unitPrice\":\"0.01\"},{\"description\":\"Line 300\",\"quantity\":1,\"unitPrice\":\"0.01\"}]"
+   },
+   "expect": {
+    "data": {
+     "subtotal": "103.00",
+     "total": "103.00"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Line 300",
+      "103.00"
+     ]
+    }
+   },
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+  },
+  {
+   "id": "e-jpy",
+   "kind": "edge",
+   "title": "a zero-decimal currency (JPY): amounts still print with 2 decimals",
+   "args": {
+    "input": "[{\"description\": \"x\", \"quantity\": 3, \"unitPrice\": \"1000\"}]",
+    "currency": "JPY"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-bhd",
+   "kind": "edge",
+   "title": "a three-decimal currency (BHD): fils are rounded to whole cents",
+   "args": {
+    "input": "[{\"description\": \"x\", \"unitPrice\": \"1.234\"}]",
+    "currency": "BHD"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-not-json",
+   "kind": "breaking",
+   "title": "line items that are not JSON",
+   "args": {
+    "input": "Widget, 2, 19.99"
+   },
+   "expect": {
+    "error": "not valid JSON"
+   }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty list",
+   "args": {
+    "input": "[]"
+   },
+   "expect": {
+    "error": "non-empty"
+   }
+  },
+  {
+   "id": "b-float-noise",
+   "kind": "breaking",
+   "title": "a JSON number with float noise (0.1 + 0.2)",
+   "args": {
+    "input": "[{\"description\": \"x\", \"unitPrice\": 0.30000000000000004}]"
+   },
+   "expect": {
+    "error": "decimal places"
+   }
+  },
+  {
+   "id": "b-discount-101",
+   "kind": "breaking",
+   "title": "discount over 100%",
+   "args": {
+    "input": "[{\"description\": \"x\", \"unitPrice\": \"5\"}]",
+    "discountPercent": 101
+   },
+   "expect": {
+    "error": "between 0 and 100"
+   }
+  }
+ ]
+}
