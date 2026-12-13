@@ -111,29 +111,75 @@ function field(key: string, declared: Param, preset?: unknown): Field {
     return { key, param, control: input, el: h('div', { className: 'field check' }, input, h('div', {}, h('label', { htmlFor: id, textContent: key }), hint)), read: () => input.checked };
   }
   if (param.secret) {
-    // A secret is typed into a masked box, never saved, and only shown on request.
-    const input = h('input', { id, type: 'password', autocomplete: 'off', spellcheck: false });
+    // A secret is typed into a masked box, never saved, and only shown on request. A multi-line secret (a private
+    // key, PEM text, Shamir shares) needs a text box: a password field drops every line break.
+    const multiline = param.type === 'text';
+    const input = multiline
+      ? h('textarea', { id, className: 'secret-text masked', autocomplete: 'off', spellcheck: false })
+      : h('input', { id, type: 'password', autocomplete: 'off', spellcheck: false });
     input.setAttribute('autocapitalize', 'off');
     input.setAttribute('aria-describedby', hint.id);
-    if (param.required) input.required = true;
+    if (param.required) input.setAttribute('aria-required', 'true');
     const show = h('input', { type: 'checkbox', id: `${id}-show` });
-    show.addEventListener('change', () => { input.type = show.checked ? 'text' : 'password'; });
+    show.addEventListener('change', () => {
+      if (input instanceof HTMLTextAreaElement) input.classList.toggle('masked', !show.checked);
+      else input.type = show.checked ? 'text' : 'password';
+    });
     const toggle = h('label', { className: 'secret-show', htmlFor: show.id }, show, ' Show');
     const read = () => (input.value === '' && !param.required ? undefined : input.value);
     return { key, param, control: input, el: h('div', { className: 'field wide' }, h('label', { htmlFor: id, textContent: labelText }), input, toggle, hint), read };
   }
   let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
   if (param.type === 'enum') input = h('select', { id }, ...param.values!.map((value) => h('option', { value, textContent: value, selected: value === param.default })));
-  else if (param.type === 'text') input = h('textarea', { id, spellcheck: false, value: preset === undefined ? '' : String(preset) });
+  // A text box shows its default, as a one-line field does, so the visitor sees what the tool will use.
+  else if (param.type === 'text') input = h('textarea', { id, spellcheck: false, value: param.default === undefined ? '' : String(param.default) });
   else input = h('input', { id, type: param.type === 'number' ? 'number' : 'text', value: param.default === undefined ? '' : String(param.default) });
+  // Without step="any" a number box takes whole numbers only, and the browser refuses 2.5 before the tool sees it.
+  if (param.type === 'number') input.setAttribute('step', 'any');
   input.setAttribute('aria-describedby', hint.id);
-  if (param.required) input.required = true;
-  // An empty optional field means "use the default", so it is left out of the call.
-  const read = () => (input.value === '' && !param.required ? undefined : input.value);
+  if (input instanceof HTMLTextAreaElement) input.addEventListener('input', () => sizeClass(input, input.value));
+  // Marked for assistive technology, not checked by the browser: an empty text is a real input for many tools
+  // (the hash of nothing), and where it is not, the tool's own message says why better than "fill out this field".
+  if (param.required) input.setAttribute('aria-required', 'true');
+  // An empty optional number box means "use the default", so it is left out of the call. A one-line field or text
+  // box starts out holding its default, so emptying it is a choice: an empty separator, no label, no icons.
+  const read = () => (input.value === '' && !param.required && !((param.type === 'string' || param.type === 'text') && param.default !== undefined && param.default !== '') ? undefined : input.value);
   return { key, param, control: input, el: h('div', { className: `field${param.type === 'text' ? ' wide' : ''}` }, h('label', { htmlFor: id, textContent: labelText }), input, hint), read };
 }
 
 const shellQuote = (value: string): string => `'${value.replaceAll("'", `'\\''`)}'`;
+
+/**
+ * Mark a box holding very large text. Breaking inside words (overflow-wrap: break-word, which keeps a long hash or
+ * base64 line inside its box) costs Chrome seconds on a huge unbroken run: 200,000 characters took 7 s to lay out,
+ * 500,000 took 18 s, against 70 ms with ordinary wrapping. Past HUGE_TEXT characters, the box wraps at spaces only.
+ */
+const HUGE_TEXT = 20_000;
+function sizeClass(element: Element | null, text: string): void {
+  element?.classList.toggle('huge', text.length > HUGE_TEXT);
+}
+
+/**
+ * Results past SHOWN_TEXT characters are cut short on the page with a note; Copy result still copies all of it, and
+ * the whole text stays on the element as `fullText`. Laying out 250,000 characters of, say, flipped text took Chrome
+ * 16 seconds, and nobody reads that much in a box.
+ */
+const SHOWN_TEXT = 50_000;
+function shortened(text: string): string {
+  if (text.length <= SHOWN_TEXT) return text;
+  let cut = SHOWN_TEXT;
+  if (/[\uDC00-\uDFFF]/.test(text[cut] ?? '')) cut--; // Never split a surrogate pair.
+  return `${text.slice(0, cut)}\n\n… and ${(text.length - cut).toLocaleString('en')} more characters, not shown here: Copy result copies all ${text.length.toLocaleString('en')}.`;
+}
+function showText(element: HTMLElement, text: string): void {
+  const shown = shortened(text);
+  element.textContent = shown;
+  (element as HTMLElement & { fullText?: string }).fullText = text;
+  sizeClass(element, shown);
+}
+
+/** Longer argument values are shown in the command as read from a file. */
+const LONG_ARGUMENT = 500;
 
 export function cliCommand(tool: Tool, args: Args): string {
   const parts = ['npx -y gruntkit', tool.id];
@@ -142,7 +188,12 @@ export function cliCommand(tool: Tool, args: Args): string {
     if (tool.params[key]?.secret) parts.push(flag, tool.params[key]?.type === 'file' ? "'<your file>'" : "'<your password>'");
     else if (tool.params[key]?.type === 'file') { for (const file of [value].flat() as FileData[]) parts.push(flag, shellQuote(file.name)); }
     else if (typeof value === 'boolean') { if (value !== (tool.params[key]?.default ?? false)) parts.push(value ? flag : flag.replace('--', '--no-')); }
-    else if (String(value) !== String(tool.params[key]?.default ?? '\u0000')) parts.push(flag, shellQuote(String(value)));
+    else if (String(value) !== String(tool.params[key]?.default ?? '\u0000')) {
+      // A long text is shown as read from a file: pasting 500,000 characters into the command made the box take
+      // seconds to lay out (one unbroken word wraps slowly), and nobody would type it.
+      const text = String(value);
+      parts.push(flag, text.length > LONG_ARGUMENT ? `"$(cat ${key}.txt)"` : shellQuote(text));
+    }
   }
   return parts.join(' ');
 }
@@ -301,21 +352,22 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       const result = await runTool(tool, args, browserPlatform).finally(() => removeEventListener('gruntkit:media', onMedia));
       if (turn !== runs) return; // A newer run has started.
       last = { text: result.text, data: result.data };
-      outputText.textContent = result.text;
+      showText(outputText, result.text);
       tileBox.replaceChildren(tiles(result.data), diagram(result.data));
       showFiles(result.files ?? []);
       showPreview?.(result.data);
       status.textContent = 'Done';
       bar.dataset.state = 'ok';
       copyResult.disabled = copyJson.disabled = false;
-      agentCode.textContent = `$ ${cliCommand(tool, args)}\n${result.text}`;
+      agentCode.textContent = `$ ${cliCommand(tool, args)}\n${shortened(result.text)}`;
+      sizeClass(agentCode.parentElement, agentCode.textContent);
     } catch (error) {
       // A bug rather than a refusal still ends the run: show it as an error instead of "Working…" forever.
       if (!(error instanceof ToolError)) console.error(error);
       const message = error instanceof ToolError ? error.message : unexpectedMessage(tool.id, error);
       if (turn !== runs) return;
       last = undefined;
-      outputText.textContent = message;
+      showText(outputText, message);
       tileBox.replaceChildren();
       showFiles([]);
       showPreview?.(undefined);
@@ -323,6 +375,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       bar.dataset.state = 'error';
       copyResult.disabled = copyJson.disabled = true;
       agentCode.textContent = `$ ${cliCommand(tool, args)}\n${message}`;
+      sizeClass(agentCode.parentElement, agentCode.textContent);
     }
   }
 
@@ -343,8 +396,10 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     !live && h('div', { className: 'actions' }, h('button', { type: 'submit', className: 'btn-fill', textContent: `Run ${tool.id}` })));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (live) schedule();
-    else void run();
+    // Typing waits for the required fields (see schedule); submitting with Enter is a request to run as things are,
+    // empty fields included: the hash of an empty text is a real answer, and a refusal says what is missing.
+    clearTimeout(timer);
+    void run();
   });
   if (live) {
     form.addEventListener('input', schedule);

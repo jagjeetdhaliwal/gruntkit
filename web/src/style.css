@@ -83,6 +83,8 @@ input[type="file"] { width: 100%; font: 13px var(--sans); color: var(--dim); pad
 .field.check label { margin: 0; }
 .secret-show { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--text-2); }
 .secret-show input { width: 16px; height: 16px; margin: 0; accent-color: var(--fill); }
+/* A multi-line secret (private key, shares) in a text box, masked until "Show" is ticked. */
+.secret-text.masked { -webkit-text-security: disc; text-security: disc; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .hint { color: var(--dim); }
 
@@ -459,3 +461,5 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+/* Very large text (see sizeClass in tool-page.ts): wrap at spaces only, so layout stays fast. */
+.huge { overflow-wrap: normal; word-break: normal; }

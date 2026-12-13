@@ -263,7 +263,7 @@ export const lineFilter: Engine = {
   id: 'line-filter',
   params: {
     input: { type: 'text', description: 'The text, one item per line.', required: true },
-    pattern: { type: 'string', description: 'What to look for in each line. Several terms can be given one per line or separated by |, and a line matches when it has any of them (with match regex, it is one regular expression).', required: true },
+    pattern: { type: 'text', description: 'What to look for in each line. Several terms can be given one per line or separated by |, and a line matches when it has any of them (with match regex, it is one regular expression).', required: true },
     mode: { type: 'enum', values: ['keep', 'remove'], description: 'keep: keep only the matching lines; remove: drop them.', default: 'keep' },
     match: { type: 'enum', values: ['contains', 'starts-with', 'ends-with', 'whole-line', 'regex'], description: 'How a line must match a term.', default: 'contains' },
     caseSensitive: { type: 'boolean', description: 'Treat upper and lower case as different.', default: false },
