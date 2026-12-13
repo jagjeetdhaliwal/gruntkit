@@ -2,7 +2,7 @@
 // prefixes, wrapping, columns, filtering, chunking, and removing punctuation,
 // accents or Unicode differences.
 import { ToolError, type Engine } from '../../registry.ts';
-import { graphemes, joinLines, splitLines } from '../text/shared.ts';
+import { graphemes, joinLines, splitLines, stripAccents } from '../text/shared.ts';
 import { maxOf } from '../extremes.ts';
 import { checkRegexTime, userRegExp } from '../patterns.ts';
 
@@ -432,7 +432,9 @@ export const palindromeCheck: Engine = {
     const clean = (text: string) => {
       if (ignore === 'nothing') return graphemes(text);
       if (ignore === 'case') return graphemes(text.toLowerCase());
-      return graphemes(text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''));
+      // Only Latin, Greek and Cyrillic accents are dropped (Ésope reste ici et se repose); marks that make
+      // another letter elsewhere, such as Japanese voicing (が is not か), are kept. Final ς is σ.
+      return graphemes(stripAccents(text).toLowerCase().replace(/ς/g, 'σ').replace(/[^\p{L}\p{M}\p{N}]/gu, ''));
     };
     const check = (text: string) => {
       const chars = clean(text);
@@ -449,7 +451,7 @@ export const palindromeCheck: Engine = {
     const result = check(input);
     if (result.compared === '') throw new ToolError('There are no letters or digits to compare');
     return {
-      text: result.palindrome ? `Yes, it is a palindrome (${result.compared}).` : `No, it is not a palindrome: "${result.compared}" backwards is "${[...result.compared].reverse().join('')}".`,
+      text: result.palindrome ? `Yes, it is a palindrome (${result.compared}).` : `No, it is not a palindrome: "${result.compared}" backwards is "${graphemes(result.compared).reverse().join('')}".`,
       data: { palindrome: result.palindrome, compared: result.compared },
     };
   },

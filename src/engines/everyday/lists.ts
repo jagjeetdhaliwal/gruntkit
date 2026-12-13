@@ -78,6 +78,8 @@ export const listJoin: Engine = {
       // Spaces around the separator are not part of it when splitting ("a, b" and "a,b" read the same).
       const bare = sep.trim() === '' ? sep : sep.trim();
       items = splitQuoted(text.replace(/(\r\n|\r|\n)+$/, ''), bare, mark);
+      // Also with trim off: only the spaces next to a separator go, not those at the start or end of the text.
+      if (bare !== sep || !trim) items = items.map((item, i) => (i > 0 ? item.replace(/^[ \t]+/, '') : item)).map((item, i, all) => (i < all.length - 1 ? item.replace(/[ \t]+$/, '') : item));
       if (mark) {
         items = items.map((item) => {
           const t = item.trim();

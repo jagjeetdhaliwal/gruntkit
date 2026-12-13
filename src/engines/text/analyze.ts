@@ -42,8 +42,9 @@ export const textAnalyze: Engine = {
     const letters = cores.reduce((sum, core) => sum + core.length, 0);
     const longest = cores.reduce((best, core) => (core.length > best.length ? core : best), [] as string[]).join('');
     const round = (value: number) => Math.round(value * 100) / 100;
-    const readingSeconds = Math.ceil((words / wordsPerMinute) * 60);
-    const speakingSeconds = Math.ceil((words / speakingWordsPerMinute) * 60);
+    // words * 60 first: (words / wpm) * 60 can land just above a whole number (249.00000000000003) and round up.
+    const readingSeconds = Math.ceil((words * 60) / wordsPerMinute);
+    const speakingSeconds = Math.ceil((words * 60) / speakingWordsPerMinute);
     const data = {
       characters: [...input].length,
       charactersNoSpaces: [...input.replace(/\s/g, '')].length,

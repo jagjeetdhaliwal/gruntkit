@@ -42,7 +42,7 @@ export const coreTools: Tool[] = [
     description: 'Generate random version 4 UUIDs.', keywords: ['guid', 'random', 'id'] }),
 
   defineTool(textStats, { id: 'text-stats', name: 'Text Stats', category: 'text',
-    description: 'Count characters, words, lines and UTF-8 bytes exactly.', keywords: ['word count', 'length', 'character count'] }),
+    description: 'Count characters (as you see them: an emoji or flag is one), words, lines and UTF-8 bytes exactly; the data also gives Unicode code points.', keywords: ['word count', 'length', 'character count'] }),
   defineTool(textCase, { id: 'case-convert', name: 'Case Convert', category: 'text',
     description: 'Convert text between lower, upper, title, camel, pascal, snake, kebab and constant case.', keywords: ['camelCase', 'snake_case', 'rename'] }),
   defineTool(textCase, { id: 'slugify', name: 'Slugify', category: 'text', preset: { to: 'kebab' },

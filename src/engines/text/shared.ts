@@ -57,6 +57,33 @@ export function graphemes(text: string): string[] {
   return text.match(/\r\n|[\s\S]/gu) ?? [];
 }
 
+// East Asian Wide and Fullwidth characters (Unicode UAX #11): Hangul Jamo, CJK punctuation and ideographs,
+// kana, Hangul syllables, fullwidth forms, Tangut, kana supplements and the supplementary ideograph planes.
+const WIDE = /^[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\ua960-\ua97f\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{17000}-\u{18aff}\u{1b000}-\u{1b2ff}\u{20000}-\u{3fffd}]/u;
+const VS16 = String.fromCharCode(0xfe0f);
+
+/**
+ * Columns the text takes in a monospace font: two for East Asian Wide and Fullwidth characters and
+ * for emoji shown as emoji, none for a lone combining mark or control character, one otherwise.
+ */
+export function displayWidth(text: string): number {
+  let width = 0;
+  for (const g of graphemes(text)) {
+    if (WIDE.test(g) || /\p{Emoji_Presentation}|\p{Regional_Indicator}/u.test(g) || (g.includes(VS16) && /\p{Extended_Pictographic}/u.test(g))) width += 2;
+    else if (!/^[\p{M}\p{Cc}\p{Cf}]+$/u.test(g)) width += 1;
+  }
+  return width;
+}
+
+/**
+ * Case-insensitive comparison key: full case folding as far as JavaScript offers it (upper-casing
+ * first turns ß into SS, final ς into Σ and ligatures such as ﬁ into FI), in NFC so composed and
+ * decomposed accents match.
+ */
+export function foldCase(text: string): string {
+  return text.normalize('NFC').toUpperCase().toLowerCase().normalize('NFC');
+}
+
 /** Number of user-perceived characters (see graphemes). */
 export function graphemeCount(text: string): number {
   const seg = graphemeSegmenter();

@@ -133,8 +133,8 @@ export const pdfWordCount: Engine = {
     }));
     const sum = (pick: (row: (typeof rows)[number]) => number) => rows.reduce((total, row) => total + pick(row), 0);
     const totals = { words: sum((r) => r.words), characters: sum((r) => r.characters), charactersNoSpaces: sum((r) => r.charactersNoSpaces), lines: sum((r) => r.lines) };
-    const readingSeconds = Math.ceil((totals.words / wordsPerMinute) * 60);
-    const speakingSeconds = Math.ceil((totals.words / speakingWordsPerMinute) * 60);
+    const readingSeconds = Math.ceil((totals.words * 60) / wordsPerMinute);
+    const speakingSeconds = Math.ceil((totals.words * 60) / speakingWordsPerMinute);
     const duration = (seconds: number) => (seconds >= 60 ? `${Math.floor(seconds / 60)} min ${seconds % 60} s` : `${seconds} s`);
     const time = { readingSeconds, speakingSeconds, wordsPerMinute, speakingWordsPerMinute };
     if (focus === 'time') {

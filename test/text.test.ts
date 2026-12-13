@@ -386,3 +386,27 @@ test('thread-splitter keeps every post within the limit', async () => {
   await assert.rejects(call('thread-splitter', { input: 'x', limit: 5 }), ToolError);
   await assert.rejects(call('thread-splitter', { input: '  ' }), ToolError);
 });
+
+test('Unicode-aware counting, comparing and splitting in the small text tools', async () => {
+  const data = async (id: string, args: Record<string, unknown>) => (await call(id, args)).data as Record<string, any>;
+  // Dutch ij is a letter pair, not every i and j.
+  assert.equal((await data('language-detector', { input: 'I think it is just fine if Jim joins in with his skis and kit' })).language, 'en');
+  // 830 words at 200 wpm is exactly 249 s, not 250.
+  assert.match((await call('reading-time', { input: Array(830).fill('word').join(' ') })).text, /4 min 9 s/);
+  const stats = await data('text-stats', { input: 'a\r\n\u{1F469}\u{1F3FD}\u200d\u{1F4BB}\u{1F1EB}\u{1F1F7}' });
+  assert.deepEqual([stats.characters, stats.codePoints], [5, 9]);
+  const freq = await data('character-frequency', { input: 'zｚ\u{10428}a e\u0301é', order: 'alphabet' });
+  assert.deepEqual(freq.characters.map((c: { char: string }) => c.char), ['a', 'z', 'é', 'ｚ', '\u{10428}']);
+  assert.equal((await data('palindrome-checker', { input: 'ΣΑΣ' })).palindrome, true);
+  assert.equal((await data('palindrome-checker', { input: 'がか' })).palindrome, false);
+  assert.match((await call('palindrome-checker', { input: '\u{1F44D}\u{1F3FD}ab', ignore: 'nothing' })).text, /backwards is "ba\u{1F44D}\u{1F3FD}"/u);
+  assert.equal((await data('compare-lists', { a: 'Straße\ncafe\u0301', b: 'STRASSE\ncafé' })).counts.both, 2);
+  assert.equal((await call('remove-duplicate-lines', { input: 'Straße\nSTRASSE', caseSensitive: false })).text, 'Straße');
+  assert.equal((await call('comma-to-list', { input: ' a, b ', trim: false })).text, ' a\nb ');
+  assert.match((await call('text-to-table', { input: '名前,x\n田中,30', format: 'ascii' })).text, /^\+------\+----\+$/m);
+  assert.deepEqual(await data('folder-tree', { input: 'a/x.txt\rb/y.txt' }), { directories: 2, files: 2 });
+  await assert.rejects(call('folder-tree', { input: 'a/'.repeat(2000) + 'f' }), /too deep/);
+  assert.equal((await data('passive-voice-finder', { input: 'It cost 3.5 dollars and it was paid.' })).sentences, 1);
+  assert.equal((await data('readability-score', { input: "Don't stop the well-known show." })).syllables, 6);
+  assert.equal((await data('whitespace-visualizer', { input: 'a\u202f!' })).noBreakSpaces, 1);
+});

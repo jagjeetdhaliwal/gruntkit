@@ -1,5 +1,5 @@
 import type { Engine } from '../../registry.ts';
-import { compareCodePoints, joinLines, randomBelow, removeStrayJoiners, splitLines } from './shared.ts';
+import { compareCodePoints, foldCase, joinLines, randomBelow, removeStrayJoiners, splitLines } from './shared.ts';
 import { htmlToText } from './html.ts';
 
 const input = { type: 'text', description: 'The text, one item per line.', required: true } as const;
@@ -53,7 +53,7 @@ export const dedupeLines: Engine = {
     const seen = new Set<string>();
     const kept = split.lines.filter((line) => {
       let key = ignoreWhitespace ? line.trim() : line;
-      if (!caseSensitive) key = key.toLowerCase();
+      if (!caseSensitive) key = foldCase(key);
       if (seen.has(key)) return false;
       seen.add(key);
       return true;

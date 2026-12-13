@@ -72,7 +72,9 @@ export const lineNumbers: Engine = {
   },
 };
 
-const SPACE_NAMES: Record<string, string> = { ' ': '·', '\t': '→', ' ': '⍽' };
+// No-break spaces: U+00A0, the figure space U+2007 and the narrow no-break space U+202F (French punctuation).
+const NO_BREAK = new Set(['\u00a0', '\u2007', '\u202f']);
+const SPACE_NAMES: Record<string, string> = { ' ': '·', '\t': '→' };
 
 export const whitespaceShow: Engine = {
   id: 'whitespace-show',
@@ -84,11 +86,12 @@ export const whitespaceShow: Engine = {
       switch (ch) {
         case ' ': data.spaces++; return SPACE_NAMES[ch]!;
         case '\t': data.tabs++; return SPACE_NAMES[ch]!;
-        case ' ': data.noBreakSpaces++; return SPACE_NAMES[ch]!;
         case '\r\n': data.crlf++; return '␍␊\n';
         case '\n': data.lf++; return '␊\n';
         case '\r': data.cr++; return '␍\n';
-        default: data.other++; return `<U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`;
+        default:
+          if (NO_BREAK.has(ch)) { data.noBreakSpaces++; return '⍽'; }
+          data.other++; return `<U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`;
       }
     });
     return { text, data };
