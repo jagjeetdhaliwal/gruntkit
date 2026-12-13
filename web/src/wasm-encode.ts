@@ -49,7 +49,9 @@ export async function encodeWasm(surface: Surface, format: ImageFormat, quality?
   const { width, height } = surface;
   const pixels = surface.context.getImageData(0, 0, width, height).data;
   // libwebp and libavif, called like this, write no EXIF, XMP or ICC data (checked by test/browser/apps.spec.ts).
-  const options = format === 'webp' ? { ...webpDefaults, quality: q } : { ...avifDefaults, quality: q };
+  // Quality 100 means lossless WebP, as in Chrome's canvas encoder: lossy WebP stores colour at half resolution,
+  // which smears every small or sharp-edged image however high the quality.
+  const options = format === 'webp' ? { ...webpDefaults, quality: q, ...(q === 100 ? { lossless: 1 } : {}) } : { ...avifDefaults, quality: q };
   let out: Uint8Array | null;
   try {
     // As @jsquash's own encode() passes them: the clamped array to libwebp, a plain byte view to libavif.
