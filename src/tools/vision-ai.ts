@@ -28,6 +28,6 @@ export const visionAiTools: Tool[] = [
     description: 'Estimate how near each part of a photo is with Depth Anything V2 Small, on your device: a grey or heat-coloured depth map at the photo\'s own size.',
     keywords: ['depth map', 'depth estimation', 'monocular depth', 'depth from image', '3d photo', 'z-depth', 'depth anything'] }),
   defineTool(altTextGenerator, { id: 'alt-text-generator', name: 'Alt Text Generator', category: 'images',
-    description: 'Describe a picture in a sentence or a paragraph, for alt text or captions, with Microsoft\'s Florence-2 model on your device. Check the words before using them.',
+    description: 'Describe a picture in a sentence or a paragraph, for alt text or captions, with Microsoft\'s Florence-2 model on your device; without a GPU a description takes one to two minutes, a detailed one longer. Check the words before using them.',
     keywords: ['alt text', 'image description', 'image caption generator', 'describe image', 'accessibility', 'caption a photo', 'image to text description', 'florence-2'] }),
 ];

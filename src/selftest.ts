@@ -6,6 +6,7 @@ import { fixtures } from './examples/fixtures.ts';
 import type { Example, Expect, FixtureRef } from './examples/types.ts';
 import type { Platform } from './platform.ts';
 import { UnsupportedError } from './errors.ts';
+import { decodeExactPng } from './engines/images/exact-png.ts';
 import { runTool, ToolError, type FileData, type Tool, type ToolResult } from './registry.ts';
 
 export interface CaseResult {
@@ -46,10 +47,13 @@ async function checkFiles(files: FileData[], expect: NonNullable<Example['expect
     if (expect.type && file.type !== expect.type) return `${file.name}: type ${file.type}, expected ${expect.type}`;
     if (expect.image || expect.pixels) {
       if (!platform.graphics) return 'skipped: no graphics to decode the output';
-      const surface = await platform.graphics.decode(file.bytes);
-      if (expect.image && (surface.width !== expect.image.width || surface.height !== expect.image.height)) return `${file.name}: ${surface.width}x${surface.height}, expected ${expect.image.width}x${expect.image.height}`;
+      // A PNG with partial transparency is read exactly: a canvas would round its colours.
+      const exact = decodeExactPng(file.bytes);
+      const surface = exact ? undefined : await platform.graphics.decode(file.bytes);
+      const width = exact?.width ?? surface!.width, height = exact?.height ?? surface!.height;
+      if (expect.image && (width !== expect.image.width || height !== expect.image.height)) return `${file.name}: ${width}x${height}, expected ${expect.image.width}x${expect.image.height}`;
       for (const { x, y, rgba, tolerance = 0 } of expect.pixels ?? []) {
-        const got = Array.from(surface.context.getImageData(x, y, 1, 1).data);
+        const got = exact ? Array.from(exact.data.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)) : Array.from(surface!.context.getImageData(x, y, 1, 1).data);
         if (got.some((value, i) => Math.abs(value - rgba[i]!) > tolerance)) return `${file.name}: pixel (${x}, ${y}) is rgba(${got.join(', ')}), expected rgba(${rgba.join(', ')})${tolerance ? ` within ${tolerance}` : ''}`;
       }
     }

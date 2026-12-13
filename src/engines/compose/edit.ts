@@ -34,7 +34,7 @@ export const filters: Engine = {
     brightness: { type: 'number', description: 'Brightness in percent (0-400); each channel is multiplied by brightness/100. 100 leaves it unchanged.', default: 100 },
     contrast: { type: 'number', description: 'Contrast in percent (0-400): value = (value - 127.5) x contrast/100 + 127.5. 100 leaves it unchanged.', default: 100 },
     saturation: { type: 'number', description: 'Saturation in percent (0-400): value = luma + (value - luma) x saturation/100. 0 is grey, 100 unchanged.', default: 100 },
-    blur: { type: 'number', description: 'Blur radius in pixels (0-200), applied last as three box blurs, which is close to a Gaussian. 0 is off.', default: 0 },
+    blur: { type: 'number', description: 'Blur radius in pixels (0-200), applied last as three box blurs, which is close to a Gaussian; 1 or more is rounded to whole pixels, below 1 blurs by part of a pixel. 0 is off.', default: 0 },
     ...OUTPUT_PARAMS,
   },
   async run(args, platform) {
@@ -61,9 +61,9 @@ export const filters: Engine = {
       }
       data[i] = Math.round(r); data[i + 1] = Math.round(g); data[i + 2] = Math.round(b);
     }
-    if (blur >= 1) boxBlur(image, { x: 0, y: 0, width: image.width, height: image.height }, blur);
+    if (blur > 0) boxBlur(image, { x: 0, y: 0, width: image.width, height: image.height }, blur);
     const steps = [args.filter !== 'none' ? args.filter : '', brightness !== 1 ? `brightness ${args.brightness}%` : '', contrast !== 1 ? `contrast ${args.contrast}%` : '',
-      saturation !== 1 ? `saturation ${args.saturation}%` : '', blur >= 1 ? `blur ${Math.round(blur)}px` : ''].filter(Boolean);
+      saturation !== 1 ? `saturation ${args.saturation}%` : '', blur > 0 ? `blur ${blur < 1 ? blur : Math.round(blur)}px` : ''].filter(Boolean);
     const produced = await produce(graphics, fromPixels(graphics, image), `${stem(args.input.name)}-filtered`, pickFormat(args.format, args.input), args.quality);
     return result(`Applied ${steps.join(', ')}`, [produced], { applied: steps });
   },

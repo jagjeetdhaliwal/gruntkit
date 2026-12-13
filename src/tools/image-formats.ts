@@ -18,7 +18,7 @@ export const imageFormatsTools: Tool[] = [
     description: 'Get the images out of a Windows .ico or .cur file as PNG: the largest one or all of them. PNG images inside are copied unchanged; bitmaps are decoded with their transparency mask.',
     keywords: ['ico to png', 'favicon to png', 'extract icon', 'cur to png', 'icon converter'] }),
   defineTool(imageExport, { id: 'image-to-bmp', name: 'Image to BMP', category: 'images', preset: { format: 'bmp', rle: false },
-    description: 'Convert a PNG, JPEG, WebP or other image to a Windows BMP: 24-bit when it is fully opaque (the form every old device reads), or 32-bit with alpha when it has transparency or you ask.',
+    description: 'Convert a PNG, JPEG, WebP or other image to a Windows BMP: 24-bit when it is fully opaque (the form every old device reads), or 32-bit with alpha when it has transparency or you ask. A 24-bit BMP of a transparent image has its transparent pixels placed on white, as image-to-jpg does.',
     keywords: ['png to bmp', 'jpg to bmp', 'bitmap', 'convert to bmp', '24-bit bmp'] }),
   defineTool(netpbmToPng, { id: 'netpbm-to-png', name: 'PPM, PGM or PBM to PNG', category: 'images',
     description: 'Convert Netpbm images (PBM, PGM, PPM, plain or raw, and PAM) to PNG, scaling samples up to 16 bits deep down to 8 bits by round(v x 255 / maxval).',

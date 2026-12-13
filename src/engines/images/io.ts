@@ -6,6 +6,8 @@ import { ToolError, type Args, type Engine, type FileData, type Param } from '..
 import { parseColor } from '../design/util.ts';
 import { inspect, jpegOrientation, KIND_LABEL, pngOrientation, sniff, type Kind } from './formats.ts';
 import { reorient, type Raster } from './pixels.ts';
+import { decodeExactPng } from './exact-png.ts';
+import { encodePng } from './animation.ts';
 
 export const FORMATS = ['png', 'jpeg', 'webp', 'avif'] as const;
 const EXTENSION: Record<ImageFormat, string> = { png: 'png', jpeg: 'jpg', webp: 'webp', avif: 'avif' };
@@ -26,10 +28,46 @@ export function checkSize(width: number, height: number, what = 'The result'): v
   if (width * height > MAX_SURFACE_PIXELS) throw new ToolError(`${what} would be ${width} x ${height}, over the ${MAX_SURFACE_PIXELS / 1e6} megapixel limit`);
 }
 
-export const rasterOf = (surface: Surface): Raster => {
+/**
+ * The exact pixels behind a surface. A canvas keeps colour premultiplied by alpha in 8 bits, so a
+ * semi-transparent pixel put on it reads back slightly changed, and a transparent one loses its
+ * colour. For surfaces made from a raster (surfaceOf, and PNGs decoded by loadImage) the raster
+ * is kept with what the canvas showed for it; a pixel the canvas still shows unchanged is read
+ * from the raster, and one drawn over since is read from the canvas. Fully transparent pixels
+ * read as 0, 0, 0, 0, as before.
+ */
+const exactPixels = new WeakMap<Surface, { exact: Uint8ClampedArray; seen: Uint8ClampedArray }>();
+
+function remember(surface: Surface, exact: Uint8ClampedArray): void {
+  const seen = surface.context.getImageData(0, 0, surface.width, surface.height).data;
+  if (seen.length !== exact.length) return;
+  let same = true;
+  for (let i = 0; i < seen.length; i++) if (seen[i] !== exact[i]) { same = false; break; }
+  if (!same) exactPixels.set(surface, { exact: exact.slice(), seen });
+}
+
+/** The surface's pixels, and whether any came from its exact raster rather than the canvas. */
+function pixelsOf(surface: Surface): { raster: Raster; exact: boolean } {
   const image = surface.context.getImageData(0, 0, surface.width, surface.height);
-  return { data: image.data, width: image.width, height: image.height };
-};
+  const raster = { data: image.data, width: image.width, height: image.height };
+  const kept = exactPixels.get(surface);
+  let exact = false;
+  if (kept && kept.exact.length === image.data.length) {
+    const d = image.data, { seen, exact: e } = kept;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i] !== seen[i] || d[i + 1] !== seen[i + 1] || d[i + 2] !== seen[i + 2] || d[i + 3] !== seen[i + 3]) continue;
+      // A fully transparent pixel has no colour: it stays 0, 0, 0, 0 as the canvas gives it.
+      if (e[i + 3] === 0) continue;
+      if (d[i] !== e[i] || d[i + 1] !== e[i + 1] || d[i + 2] !== e[i + 2] || d[i + 3] !== e[i + 3]) {
+        d[i] = e[i]!; d[i + 1] = e[i + 1]!; d[i + 2] = e[i + 2]!; d[i + 3] = e[i + 3]!;
+        exact = true;
+      }
+    }
+  }
+  return { raster, exact };
+}
+
+export const rasterOf = (surface: Surface): Raster => pixelsOf(surface).raster;
 
 export function surfaceOf(graphics: Graphics, raster: Raster): Surface {
   checkSize(raster.width, raster.height);
@@ -37,6 +75,7 @@ export function surfaceOf(graphics: Graphics, raster: Raster): Surface {
   const image = surface.context.createImageData(raster.width, raster.height);
   image.data.set(raster.data);
   surface.context.putImageData(image, 0, 0);
+  remember(surface, raster.data);
   return surface;
 }
 
@@ -50,8 +89,10 @@ export async function loadImage(file: FileData, graphics: Graphics): Promise<Loa
   const kind = sniff(file.bytes);
   const oriented = kind === 'jpeg' ? jpegOrientation(file.bytes) : kind === 'png' ? pngOrientation(file.bytes) : undefined;
   let surface: Surface;
+  // PNGs with partial transparency are read here, exactly; a canvas would round their colours.
+  const exact = kind === 'png' ? decodeExactPng(oriented?.neutral ?? file.bytes) : undefined;
   try {
-    surface = await graphics.decode(oriented?.neutral ?? file.bytes);
+    surface = exact ? surfaceOf(graphics, exact) : await graphics.decode(oriented?.neutral ?? file.bytes);
   } catch (error) {
     if (!(error instanceof ToolError)) throw error;
     throw new ToolError(`${file.name}: cannot be read as an image here (${kind === 'unknown' ? 'the format was not recognised' : `${KIND_LABEL[kind]} is not decodable on this platform, or the file is damaged`})`);
@@ -77,6 +118,11 @@ export function rgba(text: string, label = 'colour'): [number, number, number, n
 export async function encode(graphics: Graphics, surface: Surface, format: ImageFormat, quality: number, background: string): Promise<Uint8Array> {
   if (!(quality >= 1 && quality <= 100)) throw new ToolError('"quality" must be between 1 and 100');
   let target = surface;
+  if (format === 'png') {
+    // Write the exact pixels when the canvas would have changed some (see rasterOf).
+    const { raster, exact } = pixelsOf(surface);
+    if (exact) return encodePng(raster);
+  }
   if (format === 'jpeg') {
     target = graphics.create(surface.width, surface.height);
     target.context.fillStyle = opaqueColor(background);

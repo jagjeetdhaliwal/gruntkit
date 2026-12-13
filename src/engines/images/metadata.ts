@@ -43,7 +43,7 @@ export const imageMetadata: Engine = {
     let { width, height } = info;
     let measuredByDecoding = false;
     if ((width === undefined || height === undefined) && platform.graphics) {
-      // Formats whose headers are not parsed here (AVIF, HEIC): ask the decoder.
+      // A header that gives no size (an AVIF or HEIC without an ispe box, say): ask the decoder.
       try {
         const surface = await platform.graphics.decode(file.bytes);
         [width, height, measuredByDecoding] = [surface.width, surface.height, true];
@@ -57,7 +57,9 @@ export const imageMetadata: Engine = {
     const known = width !== undefined && height !== undefined;
     const divisor = known ? gcd(width!, height!) || 1 : 1;
     const aspectRatio = known ? `${width! / divisor}:${height! / divisor}` : undefined;
-    const megapixels = known ? Number(((width! * height!) / 1e6).toFixed(2)) : undefined;
+    // Two decimals, or two significant digits for a picture under 0.01 megapixels (40 x 30 is 0.0012, not 0).
+    const mp = known ? (width! * height!) / 1e6 : 0;
+    const megapixels = known ? (mp >= 0.01 ? Number(mp.toFixed(2)) : Number(mp.toPrecision(2))) : undefined;
     const dimensions = known ? { width, height, aspectRatio, megapixels, ...(swaps ? { displayWidth: height, displayHeight: width } : {}) } : {};
     const format = KIND_LABEL[info.format];
     const dimensionLine = known

@@ -261,10 +261,13 @@ export function breakWord(chars: string[], fits: (piece: string) => boolean): st
 /**
  * Box blur of a region, repeated three times (close to a Gaussian). Works on
  * alpha-weighted colour so transparent pixels do not darken edges. Samples
- * outside the region repeat its edge, so nothing from outside leaks in.
+ * outside the region repeat its edge, so nothing from outside leaks in. A radius
+ * of 1 or more is rounded to whole pixels; one below 1 blurs by part of a pixel
+ * (the two neighbours weighted by the radius).
  */
 export function boxBlur(image: ImageData, region: Rect, radius: number): void {
   const r = Math.max(1, Math.round(radius));
+  const part = radius > 0 && radius < 1 ? radius : 0;
   const { x: rx, y: ry, width: w, height: h } = region;
   const size = w * h;
   const channels = [new Float32Array(size), new Float32Array(size), new Float32Array(size), new Float32Array(size)] as const;
@@ -286,6 +289,12 @@ export function boxBlur(image: ImageData, region: Rect, radius: number): void {
     for (let line = 0; line < lines; line++) {
       const base = line * lineStep;
       const at = (i: number) => from[base + Math.min(count - 1, Math.max(0, i)) * step]!;
+      if (part) {
+        // Kernel [part, 1, part] / (1 + 2 part).
+        const row = Array.from({ length: count }, (_, i) => at(i));
+        for (let i = 0; i < count; i++) to[base + i * step] = (row[i]! + part * (row[Math.max(0, i - 1)]! + row[Math.min(count - 1, i + 1)]!)) / (1 + 2 * part);
+        continue;
+      }
       let sum = 0;
       for (let i = -r; i <= r; i++) sum += at(i);
       for (let i = 0; i < count; i++) {

@@ -490,7 +490,7 @@ test('image-metadata, image-dimensions, exif-viewer: headers and EXIF tags', asy
   const data = meta.data as Record<string, any>;
   assert.equal(data.format, 'jpeg');
   assert.equal(data.bytes, jpeg.length);
-  assert.deepEqual([data.width, data.height, data.aspectRatio, data.megapixels], [48, 32, '3:2', 0]);
+  assert.deepEqual([data.width, data.height, data.aspectRatio, data.megapixels], [48, 32, '3:2', 0.0015]);
   assert.deepEqual([data.orientation, data.displayWidth, data.displayHeight], [6, 32, 48]);
   assert.deepEqual(data.exif, {
     make: 'Gruntcam', model: 'Model X1', orientation: 6, software: 'gk',

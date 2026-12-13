@@ -410,14 +410,48 @@ export const changeDpi: Engine = {
         notes.push('The EXIF resolution was updated to match');
       }
     } else if (kind === 'bmp') {
-      out = bytes.slice();
-      const view = new DataView(out.buffer);
-      width = view.getInt32(18, true);
-      height = Math.abs(view.getInt32(22, true));
       const perMetre = Math.round(dpi / 0.0254);
-      view.setInt32(38, perMetre, true);
-      view.setInt32(42, perMetre, true);
-      notes.push(`BMP stores pixels per metre: ${perMetre}`);
+      if (bytes.length < 26) throw new ToolError(`${file.name}: the BMP file is cut short`);
+      const source = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const headerSize = source.getUint32(14, true);
+      const pixelsAt = source.getUint32(10, true);
+      if (headerSize === 12) {
+        // OS/2 1.x (BITMAPCOREHEADER): 16-bit sizes and no resolution fields. Rewrite it as a
+        // Windows BITMAPINFOHEADER, with its 3-byte palette entries widened to 4, and copy the pixels.
+        width = source.getUint16(18, true);
+        height = source.getUint16(20, true);
+        const planes = source.getUint16(22, true);
+        const bits = source.getUint16(24, true);
+        if (pixelsAt < 26 || pixelsAt > bytes.length) throw new ToolError(`${file.name}: the BMP pixel data offset is outside the file`);
+        const colours = bits <= 8 ? Math.min(1 << bits, Math.floor((pixelsAt - 26) / 3)) : 0;
+        const header = new Uint8Array(14 + 40 + colours * 4);
+        const view = new DataView(header.buffer);
+        header[0] = 0x42; header[1] = 0x4d;
+        view.setUint32(2, header.length + bytes.length - pixelsAt, true);
+        view.setUint32(10, header.length, true);
+        view.setUint32(14, 40, true);
+        view.setInt32(18, width, true);
+        view.setInt32(22, height, true);
+        view.setUint16(26, planes, true);
+        view.setUint16(28, bits, true);
+        view.setInt32(38, perMetre, true);
+        view.setInt32(42, perMetre, true);
+        view.setUint32(46, colours, true);
+        for (let i = 0; i < colours; i++) header.set(bytes.subarray(26 + i * 3, 29 + i * 3), 54 + i * 4);
+        out = concat([header, bytes.subarray(pixelsAt)]);
+        notes.push(`The OS/2 BMP header has no resolution fields, so it was rewritten as a Windows BMP header (the pixel data is copied unchanged). BMP stores pixels per metre: ${perMetre}`);
+      } else {
+        // Every Windows and OS/2 2.x header of 40 bytes or more has the resolution at bytes 38-45.
+        if (![40, 52, 56, 64, 108, 124].includes(headerSize)) throw new ToolError(`${file.name}: unknown BMP header size ${headerSize}; DPI can be set in BMPs with a 12, 40, 52, 56, 64, 108 or 124-byte header`);
+        if (14 + headerSize > bytes.length || (pixelsAt !== 0 && pixelsAt < 14 + headerSize)) throw new ToolError(`${file.name}: the BMP header is cut short or overlaps the pixel data`);
+        out = bytes.slice();
+        const view = new DataView(out.buffer);
+        width = view.getInt32(18, true);
+        height = Math.abs(view.getInt32(22, true));
+        view.setInt32(38, perMetre, true);
+        view.setInt32(42, perMetre, true);
+        notes.push(`BMP stores pixels per metre: ${perMetre}`);
+      }
     } else {
       throw new ToolError(`${file.name}: DPI can be set in JPEG, PNG and BMP files${kind === 'webp' ? '; WebP has no standard field for it' : ''}`);
     }

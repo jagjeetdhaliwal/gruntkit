@@ -201,7 +201,7 @@ export const imagesTools: Tool[] = [
     description: 'Read an image file\'s headers without decoding it and report format, byte size, pixel dimensions, encoding details, EXIF tags (camera, lens, exposure, dates, orientation), GPS coordinates, and whether XMP, an ICC profile or text chunks are present.',
     keywords: ['metadata', 'exif', 'info', 'properties', 'inspect', 'gps', 'camera'] }),
   defineTool(imageMetadata, { id: 'image-dimensions', name: 'Image Dimensions', category: 'images', preset: { focus: 'dimensions' },
-    description: 'Report an image\'s width and height in pixels from its file header, with the reduced aspect ratio and megapixels; for a JPEG whose EXIF orientation turns it sideways, also the size it displays at.',
+    description: 'Report an image\'s width and height in pixels from its file header (HEIC and AVIF from their ispe box; the image is decoded only when the header gives no size), with the reduced aspect ratio and megapixels; for a JPEG whose EXIF orientation turns it sideways, also the size it displays at.',
     keywords: ['size', 'width', 'height', 'resolution', 'aspect ratio', 'megapixels'] }),
   defineTool(imageMetadata, { id: 'exif-viewer', name: 'EXIF Viewer', category: 'security', preset: { focus: 'exif' },
     description: 'List the metadata embedded in a JPEG, PNG, WebP or TIFF: EXIF camera, lens, exposure and date tags, orientation, GPS latitude and longitude in decimal degrees, and whether XMP, an ICC profile or text comments are present.',

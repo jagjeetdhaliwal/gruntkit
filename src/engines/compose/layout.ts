@@ -214,15 +214,20 @@ export const spriteSheet: Engine = {
     const height = rows * (cellH + padding) - padding;
     checkSize(width, height, 'The sprite sheet');
     const out = blank(graphics, width, height);
-    const seen = new Map<string, number>();
+    // Class names must be unique: a.png, a.png and a-2.png become a, a-3 and a-2 (the second a
+    // skips a-2, which another file already gives).
+    const bases = files.map((file, i) => stem(file.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || `frame-${i + 1}`);
+    const taken = new Set<string>();
+    const claimed = new Set(bases);
     const frames = images.map((image, i) => {
       const x = (i % columns) * (cellW + padding);
       const y = Math.floor(i / columns) * (cellH + padding);
       out.context.drawImage(image.source, x, y);
-      const base = stem(files[i]!.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || `frame-${i + 1}`;
-      const count = (seen.get(base) ?? 0) + 1;
-      seen.set(base, count);
-      return { name: count === 1 ? base : `${base}-${count}`, file: files[i]!.name, x, y, width: image.width, height: image.height };
+      const base = bases[i]!;
+      let name = base;
+      for (let n = 2; taken.has(name) || (name !== base && claimed.has(name)); n++) name = `${base}-${n}`;
+      taken.add(name);
+      return { name, file: files[i]!.name, x, y, width: image.width, height: image.height };
     });
     const produced = await produce(graphics, out, 'sprites', 'png');
     const px = (value: number) => (value === 0 ? '0' : `-${value}px`);
