@@ -2,7 +2,7 @@
 // The engine checks the request and builds a pandoc job; the platform runs it
 // (see PandocJob in platform.ts). Text formats can be pasted or given as a file;
 // Word, ODT, EPUB, PowerPoint and Excel go in and come out as files.
-import { unzipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { ToolError, type Engine, type FileData, type Param } from '../../registry.ts';
 import { need, type PandocJob } from '../../platform.ts';
 import { describeSize } from '../files/util.ts';
@@ -21,6 +21,120 @@ function inputFormat(chosen: string, file: FileData | undefined, text: string): 
   if (named) return named;
   if (isZip(file.bytes)) throw new ToolError(`The format of ${file.name} is not clear from its name: set "from" (${BINARY_INPUTS.join(', ')})`);
   return formatOfText(new TextDecoder().decode(file.bytes.subarray(0, 4096)));
+}
+
+/** Most MediaWiki templates ({{ ) and links ([[ ) left open; pandoc's time doubles with each one. */
+const MAX_UNCLOSED_WIKI = 10;
+/** Most levels of indentation in reStructuredText (each is a nested block quote); pandoc slows sharply past this. */
+const MAX_RST_DEPTH = 50;
+
+/**
+ * Refuse, before pandoc runs, the short inputs that make its parsers take exponential or steeply rising
+ * time: unclosed MediaWiki templates and links, and reStructuredText indented level upon level.
+ */
+export function checkNesting(from: string, text: string): void {
+  if (from === 'mediawiki') {
+    let templates = 0;
+    let links = 0;
+    for (const [pair] of text.matchAll(/\{\{|\}\}|\[\[|\]\]/g)) {
+      if (pair === '{{') templates++;
+      else if (pair === '}}') templates = Math.max(0, templates - 1);
+      else if (pair === '[[') links++;
+      else links = Math.max(0, links - 1);
+    }
+    if (templates + links > MAX_UNCLOSED_WIKI) {
+      throw new ToolError(`This MediaWiki text leaves ${templates + links} templates ({{) or links ([[) unclosed; over ${MAX_UNCLOSED_WIKI} makes the converter take minutes. Close them with }} or ]], or remove the stray ones`);
+    }
+  }
+  if (from === 'rst') {
+    const open: number[] = [];
+    let deepest = 0;
+    for (const line of text.split(/\r\n|\r|\n/)) {
+      if (!line.trim()) continue;
+      const indent = /^[ \t]*/.exec(line)![0].replace(/\t/g, '        ').length;
+      while (open.length && open[open.length - 1]! > indent) open.pop();
+      if (!open.length || open[open.length - 1]! < indent) open.push(indent);
+      deepest = Math.max(deepest, open.length);
+    }
+    if (deepest > MAX_RST_DEPTH) {
+      throw new ToolError(`This reStructuredText is indented ${deepest} levels deep (each deeper indent is a nested block quote); over ${MAX_RST_DEPTH} makes the converter take minutes. Indent less deeply`);
+    }
+  }
+}
+
+const MAX_UNPACKED = 512 * 1024 * 1024;
+
+/** What a zip package is, from its [Content_Types].xml or mimetype: a pandoc format id, or a description. */
+function packageKind(files: Record<string, Uint8Array>, names: string[]): { id?: string; label: string } {
+  // Office Open XML: the content types name the main part; failing that, its folder does.
+  const types = files['[Content_Types].xml'] ? strFromU8(files['[Content_Types].xml']) : '';
+  const folder = (top: string) => names.some((name) => name.toLowerCase().startsWith(top));
+  if (/wordprocessingml/.test(types) || (types && folder('word/'))) return { id: 'docx', label: 'a Word document (.docx)' };
+  if (/spreadsheetml/.test(types) || (types && folder('xl/'))) return { id: 'xlsx', label: 'an Excel workbook (.xlsx)' };
+  if (/presentationml/.test(types) || (types && folder('ppt/'))) return { id: 'pptx', label: 'a PowerPoint presentation (.pptx)' };
+  const mime = files.mimetype ? strFromU8(files.mimetype).trim() : '';
+  if (mime === 'application/epub+zip' || files['META-INF/container.xml']) return { id: 'epub', label: 'an EPUB e-book (.epub)' };
+  if (/^application\/vnd\.oasis\.opendocument\.text(?:-template)?$/.test(mime)) return { id: 'odt', label: 'an OpenDocument text (.odt)' };
+  if (/opendocument\.spreadsheet/.test(mime)) return { label: 'an OpenDocument spreadsheet (.ods)' };
+  if (/opendocument\.presentation/.test(mime)) return { label: 'an OpenDocument presentation (.odp)' };
+  if (/opendocument\.graphics/.test(mime)) return { label: 'an OpenDocument drawing (.odg)' };
+  if (!mime && files['content.xml']) return { id: 'odt', label: 'an OpenDocument file' };
+  return { label: 'a zip archive that is not a document' };
+}
+
+/** Word runs hidden with w:vanish (leaf runs only: a run holding a text box is left to pandoc). */
+const RUN = /<w:r(?:\s[^>]*)?>(?:(?!<w:r[\s>/]|<\/w:r>)[\s\S])*<\/w:r>/g;
+const HIDDEN = /<w:vanish(?:\s+w:val="(?:true|1|on)")?\s*\/>/;
+
+/**
+ * Check a Word, ODT or other package before pandoc reads it, so the wrong kind of zip gets a clear
+ * refusal rather than pandoc's "couldn't parse docx file", and fix what pandoc mishandles: hidden
+ * Word text is taken out (the other Word tools leave it out too), and an ODT without the optional
+ * styles.xml part gets an empty one (pandoc refuses such a file).
+ */
+export function preparePackage(file: FileData, from: string): { bytes: Uint8Array; notes: string[] } {
+  const label = FORMATS[from]!.label;
+  let total = 0;
+  const edit = from === 'docx' || from === 'odt';
+  const names: string[] = [];
+  let files: Record<string, Uint8Array>;
+  try {
+    files = unzipSync(file.bytes, {
+      filter: (entry) => {
+        names.push(entry.name);
+        total += entry.originalSize;
+        if (total > MAX_UNPACKED) throw new ToolError(`${file.name} unpacks to more than 512 MB, which is too large to convert`);
+        return edit || ['[Content_Types].xml', 'mimetype', 'META-INF/container.xml', 'content.xml'].includes(entry.name);
+      },
+    });
+  } catch (error) {
+    if (error instanceof ToolError) throw error;
+    throw new ToolError(`${file.name} is not a ${label} file that can be read: the zip package is damaged`);
+  }
+  const kind = packageKind(files, names);
+  if (kind.id !== from) throw new ToolError(`${file.name} is ${kind.label}, not a ${label} file (.${FORMATS[from]!.ext[0]})${kind.id ? `: set "from" to ${kind.id}, or use the converter for that kind of file` : ''}`);
+  const notes: string[] = [];
+  let changed = false;
+  if (from === 'docx') {
+    for (const name of Object.keys(files).filter((n) => /^word\/(?:document|footnotes|endnotes|header\d*|footer\d*)\.xml$/i.test(n))) {
+      let hidden = 0;
+      const xml = strFromU8(files[name]!);
+      const out = xml.replace(RUN, (run) => {
+        const props = /^<w:r(?:\s[^>]*)?>\s*<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)?.[1];
+        if (!props || !HIDDEN.test(props)) return run;
+        hidden++;
+        return '';
+      });
+      if (hidden) { files[name] = strToU8(out); changed = true; notes.push(`${hidden} run${hidden === 1 ? '' : 's'} of hidden text in ${name} left out`); }
+    }
+  }
+  if (from === 'odt' && !files['styles.xml']) {
+    files['styles.xml'] = strToU8('<?xml version="1.0" encoding="UTF-8"?>\n<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+      + 'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.3">'
+      + '<office:font-face-decls/><office:styles/><office:automatic-styles/><office:master-styles/></office:document-styles>\n');
+    changed = true;
+  }
+  return { bytes: changed ? zipSync(files) : file.bytes, notes };
 }
 
 /** Pictures pandoc took out of a Word, ODT or EPUB input, named as the output refers to them (media/...). */
@@ -63,7 +177,9 @@ async function convert(args: Record<string, unknown>, platform: Parameters<Engin
   if (file && !source.binary && (isZip(file.bytes) || file.bytes.subarray(0, 8192).includes(0))) {
     throw new ToolError(`${file.name} is a binary file, not ${source.label} text${args.from === 'auto' ? '; set "from" to its format' : '; this tool reads text only (the document-converter tool reads Word, ODT and EPUB files)'}`);
   }
-  const bytes = file ? file.bytes : new TextEncoder().encode(text);
+  const prepared = file && source.binary ? preparePackage(file, from) : undefined;
+  const bytes = prepared ? prepared.bytes : file ? file.bytes : new TextEncoder().encode(text);
+  if (!source.binary) checkNesting(from, file ? new TextDecoder().decode(file.bytes) : text);
 
   const pandoc = need(platform, 'pandoc');
   const inputName = `input.${source.ext[0]}`;
@@ -80,12 +196,13 @@ async function convert(args: Record<string, unknown>, platform: Parameters<Engin
   const run = await pandoc.convert(job);
   const stem = file ? stemOf(file.name) : 'document';
   const name = `${stem}.${target.ext[0]}`;
-  const common = { from, to, name, pandoc: run.version, warnings: run.warnings };
+  const warnings = [...(prepared?.notes ?? []), ...run.warnings];
+  const common = { from, to, name, pandoc: run.version, warnings };
 
   if (target.binary) {
     const output = run.files.find((entry) => entry.name === job.output);
     if (!output?.bytes.length) throw new ToolError(`pandoc wrote no ${target.label} file${run.warnings.length ? `: ${run.warnings.join('; ')}` : ''}`);
-    const lines = [`${source.label} to ${target.label}: ${name}, ${describeSize(output.bytes.length)}`, ...run.warnings.map((line) => `Warning: ${line}`)];
+    const lines = [`${source.label} to ${target.label}: ${name}, ${describeSize(output.bytes.length)}`, ...warnings.map((line) => `Warning: ${line}`)];
     return { text: lines.join('\n'), data: { ...common, bytes: output.bytes.length }, files: [{ name, type: target.type!, bytes: output.bytes }] };
   }
 
