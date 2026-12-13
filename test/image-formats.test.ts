@@ -138,3 +138,10 @@ test('HEIC and AVIF sizes come from the primary item\'s ispe property; a cut-off
   const header = Uint8Array.from([...'8BPS'].map((c) => c.charCodeAt(0)).concat([0, 1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 6, 0, 0, 0, 8, 0, 8, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 155]));
   assert.throws(() => readPsd(header, { layers: false }), /ends early/);
 });
+
+test('letter-avatar: one initial is the first name\'s', async () => {
+  const { initialsOf } = await import('../src/engines/images/lab.ts');
+  assert.equal(initialsOf('Grace Hopper', 1), 'G');
+  assert.equal(initialsOf('Grace Brewster Hopper', 2), 'GH');
+  assert.equal(initialsOf('Grace Brewster Hopper', 3), 'GBH');
+});

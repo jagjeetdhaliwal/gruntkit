@@ -32,6 +32,7 @@ export const composeTools: Tool[] = [
     description: 'Hide rectangular regions of an image (x,y,width,height in pixels or percent) by blurring, pixelating or covering them with a solid colour; only solid removes the content beyond recovery. Returns the edited file.',
     keywords: ['redact', 'blur', 'censor', 'hide', 'privacy', 'black box', 'anonymize'] }),
   defineTool(redact, { id: 'image-pixelate', name: 'Pixelate Image', category: 'images', preset: { method: 'pixelate' },
+    paramDescriptions: { color: 'Not used: pixelating fills nothing (the colour is for image-redact\'s solid method; accepted so shared calls work).', strength: 'Pixelate block size in pixels (1-2000). 0 picks one: a fifth of a region\'s shorter side (at least 6), or 1/64 of the longer side when the whole image is processed.' },
     description: 'Pixelate a whole image or chosen regions: each block of the given size is replaced by its average colour. Returns the pixelated file.',
     keywords: ['pixelate', 'mosaic', 'blocks', 'censor', 'pixel art'] }),
 
@@ -116,10 +117,13 @@ export const composeTools: Tool[] = [
   defineTool(screenshotFrame, { id: 'windows-window-frame', name: 'Window Frame (Windows Style)', category: 'images', preset: { frame: 'windows' },
     description: `Put a screenshot inside a window with a left-aligned title and minimise, maximise and close glyphs at the right, the layout used on Windows, on a backdrop; returns the image. ${GENERIC_FRAME}`,
     keywords: ['window frame', 'title bar', 'screenshot', 'mockup', 'desktop app'] }),
+  // Title and corner radius are for the window and browser frames; the phone and laptop drawings have their own.
   defineTool(screenshotFrame, { id: 'phone-mockup', name: 'Phone Mockup', category: 'images', preset: { frame: 'phone' },
+    paramDescriptions: { title: 'Not used: the phone drawing has no title bar (accepted so calls shared with the other frames work).', radius: 'Not used: the phone drawing has its own corner radius (accepted so calls shared with the other frames work).' },
     description: `Put a screenshot inside a plain phone body with rounded corners and an even bezel, on a backdrop; returns the image. ${GENERIC_FRAME}`,
     keywords: ['phone frame', 'mobile', 'device mockup', 'app screenshot', 'smartphone'] }),
   defineTool(screenshotFrame, { id: 'laptop-mockup', name: 'Laptop Mockup', category: 'images', preset: { frame: 'laptop' },
+    paramDescriptions: { title: 'Not used: the laptop drawing has no title bar (accepted so calls shared with the other frames work).', radius: 'Not used: the laptop drawing has its own corner radius (accepted so calls shared with the other frames work).' },
     description: `Put a screenshot on the screen of a plain laptop drawing (lid with bezel on a thin base), on a backdrop; returns the image. ${GENERIC_FRAME}`,
     keywords: ['laptop frame', 'device mockup', 'notebook', 'screenshot'] }),
 
@@ -134,6 +138,7 @@ export const composeTools: Tool[] = [
     description: 'Convert an image to a single .ico file holding one PNG-compressed image per requested size (16, 32 and 48 px by default, up to 256); returns the .ico.',
     keywords: ['ico', 'icon', 'favicon.ico', 'windows icon', 'convert'] }),
   defineTool(iconSet, { id: 'app-icon-generator', name: 'App Icon Sizes', category: 'images', preset: { mode: 'app' },
+    paramDescriptions: { sizes: 'Square PNG sizes in pixels, comma-separated, 1-2048 (default 48,72,96,120,144,152,167,180,192,512,1024).' },
     description: 'Resize one square image into a set of PNG icons, by default 48, 72, 96, 144 and 192 (Android launcher densities), 120, 152, 167 and 180 (iOS home screen), 512 and 1024 (store listings); sizes can be overridden. Returns one PNG per size.',
     keywords: ['app icon', 'ios', 'android', 'launcher icon', 'pwa', 'resize'] }),
   defineTool(gifMaker, { id: 'gif-maker', name: 'GIF Maker', category: 'images',

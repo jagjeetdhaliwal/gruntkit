@@ -164,7 +164,7 @@ export function imageEngine(spec: ImageEngineSpec): Engine {
     ...fileParam(spec.multiple === true),
     ...spec.params,
     format,
-    quality: { type: 'number', default: spec.defaultQuality ?? 90, description: 'Encoder quality 1-100 for JPEG, WebP and AVIF; ignored for PNG, which is lossless' },
+    quality: { type: 'number', default: spec.defaultQuality ?? 90, description: `Encoder quality 1-100 for ${spec.alpha ? '' : 'JPEG, '}WebP and AVIF; ignored for PNG, which is lossless` },
     ...(spec.alpha ? {} : { background: { type: 'string', default: '#ffffff', description: 'Colour placed behind transparent pixels when the output is JPEG, which has no alpha channel' } }),
   };
 
