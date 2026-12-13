@@ -677,7 +677,8 @@ export const audiogram: Engine = {
     } else graph.push(`color=c=${back}:s=${w}x${h}:r=${num(fps)}:d=${num(length)},format=yuv420p[bg]`);
     graph.push(`[0:a:0]atrim=end=${num(length)},asetpts=PTS-STARTPTS,asplit[wa][out]`);
     graph.push(`[wa]aformat=channel_layouts=mono,showwaves=s=${w}x${waveH}:mode=${WAVE_STYLES[args.style]}:rate=${num(fps)}:colors=${wave}:scale=sqrt:draw=full[wave]`);
-    graph.push(`[bg][wave]overlay=0:${Math.round(h * 0.62 - waveH / 2)}:shortest=1${title ? '[withwave]' : '[v]'}`);
+    // The background lasts exactly the clip and sets the end: ffmpeg builds differ by a frame in where the waveform stream stops.
+    graph.push(`[bg][wave]overlay=0:${Math.round(h * 0.62 - waveH / 2)}:eof_action=repeat${title ? '[withwave]' : '[v]'}`);
     if (title) {
       const png = await textLayer(platform, w, h, title, { position: 'top', sizePercent: Math.max(3, Math.min(7, 140 / Math.sqrt(title.length + 10))), colour: `#${wave.slice(2)}`, box: Boolean(args.image) });
       inputs.push({ name: 'title.png', bytes: png });

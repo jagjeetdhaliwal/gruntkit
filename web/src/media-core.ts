@@ -86,11 +86,18 @@ export function coreMedia(newCore: () => Promise<FFmpegCore>): Media {
 
   return {
     async run(job: MediaJob) {
-      const { core, call } = await open(job.inputs);
-      for (const args of job.commands) call('exec', args);
+      // One instance runs a handful of commands well, but this build wears out over many (a 200-part split crashed it),
+      // so a long job moves to a fresh instance every BATCH commands, taking the files made so far along as inputs.
+      const BATCH = 20;
       const given = new Set(job.inputs.map((file) => file.name));
-      return core.FS.readdir(DIR).filter((name) => name !== '.' && name !== '..' && !given.has(name)).sort()
-        .map((name) => ({ name, bytes: core.FS.readFile(`${DIR}/${name}`, { encoding: 'binary' }) }));
+      let carried: MediaFile[] = [];
+      for (let from = 0; from < Math.max(1, job.commands.length); from += BATCH) {
+        const { core, call } = await open([...job.inputs, ...carried]);
+        for (const args of job.commands.slice(from, from + BATCH)) call('exec', args);
+        carried = core.FS.readdir(DIR).filter((name) => name !== '.' && name !== '..' && !given.has(name))
+          .map((name) => ({ name, bytes: core.FS.readFile(`${DIR}/${name}`, { encoding: 'binary' }) }));
+      }
+      return carried.sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0));
     },
     async probe(file, options) {
       const { core, call } = await open([file]);
