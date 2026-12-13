@@ -1,0 +1,436 @@
+{
+ "tool": "batch-convert",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Inputs made with Pillow 12; input byte totals from the Pillow files.",
+ "cases": [
+  {
+   "id": "n-three-to-png",
+   "kind": "normal",
+   "title": "JPEG, PNG and WebP to PNG: three files, input bytes summed",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.jpg",
+       "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAgACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw/Siiiiv5bP+Fc/Buiiiv+0w/1YP7FKKKK/wCAM/qg/9k="
+      }
+     },
+     {
+      "file": {
+       "name": "b.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAQElEQVR4nO3UsQ0AAAgCQXD/nXUEYmHlX29IvtCtHS8PSseKgYREEYkiEj1IZGn34Lv9LFExkJAoIlFEoug80QBLigU8WcCZSQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "c.webp",
+       "base64": "UklGRjgAAABXRUJQVlA4TCwAAAAvH8AHAB8gEEjaH3qN+RcQFPk/2vwHXySAMNtokpOc5BHcP6L/sW2qvwBVvw=="
+      }
+     }
+    ],
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 3,
+     "type": "image/png",
+     "image": {
+      "width": 32,
+      "height": 32
+     },
+     "pixels": [
+      {
+       "x": 8,
+       "y": 8,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 24,
+       "y": 8,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 8,
+       "y": 24,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 24,
+       "y": 24,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 6
+      }
+     ]
+    },
+    "data": {
+     "count": 3,
+     "inputBytes": 850,
+     "files": [
+      {
+       "name": "a.png",
+       "source": {
+        "format": "jpeg"
+       }
+      },
+      {
+       "name": "b-converted.png"
+      },
+      {
+       "name": "c.png",
+       "source": {
+        "format": "webp"
+       }
+      }
+     ]
+    }
+   },
+   "source": "input sizes 665 + 121 + 64 bytes of the Pillow files"
+  },
+  {
+   "id": "n-to-jpeg",
+   "kind": "normal",
+   "title": "two PNGs (one transparent) to JPEG on black",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "q.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAQElEQVR4nO3UsQ0AAAgCQXD/nXUEYmHlX29IvtCtHS8PSseKgYREEYkiEj1IZGn34Lv9LFExkJAoIlFEoug80QBLigU8WcCZSQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "t.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAQElEQVR4nO2VQQoAQAgC1Zfvvtz9wUJ46FBzjUJUiAgxcJJ9oRmNF8C6A/Z3Ct6NoILQjFYApkfA9MD+gpT2DjwTgAabreKp3wAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "format": "jpeg",
+    "background": "#000000",
+    "quality": 95
+   },
+   "expect": {
+    "files": {
+     "count": 2,
+     "type": "image/jpeg"
+    },
+    "data": {
+     "count": 2,
+     "files": [
+      {
+       "width": 32,
+       "height": 32
+      },
+      {
+       "width": 32,
+       "height": 16
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-to-webp",
+   "kind": "normal",
+   "title": "to WebP",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "q.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAQElEQVR4nO3UsQ0AAAgCQXD/nXUEYmHlX29IvtCtHS8PSseKgYREEYkiEj1IZGn34Lv9LFExkJAoIlFEoug80QBLigU8WcCZSQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "q2.jpg",
+       "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAgACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw/Siiiiv5bP+Fc/Buiiiv+0w/1YP7FKKKK/wCAM/qg/9k="
+      }
+     }
+    ],
+    "format": "webp",
+    "quality": 100
+   },
+   "expect": {
+    "files": {
+     "count": 2,
+     "type": "image/webp",
+     "pixels": [
+      {
+       "x": 8,
+       "y": 8,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 14
+      },
+      {
+       "x": 24,
+       "y": 8,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 14
+      },
+      {
+       "x": 8,
+       "y": 24,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 14
+      },
+      {
+       "x": 24,
+       "y": 24,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 14
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n-to-avif",
+   "kind": "normal",
+   "title": "to AVIF",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "q.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAQElEQVR4nO3UsQ0AAAgCQXD/nXUEYmHlX29IvtCtHS8PSseKgYREEYkiEj1IZGn34Lv9LFExkJAoIlFEoug80QBLigU8WcCZSQAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "format": "avif"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/avif",
+     "pixels": [
+      {
+       "x": 8,
+       "y": 8,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 20
+      },
+      {
+       "x": 24,
+       "y": 8,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 20
+      },
+      {
+       "x": 8,
+       "y": 24,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 20
+      },
+      {
+       "x": 24,
+       "y": 24,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 20
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-same-names",
+   "kind": "edge",
+   "title": "two inputs with the same name give two outputs (names may clash)",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.jpg",
+       "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAgACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw/Siiiiv5bP+Fc/Buiiiv+0w/1YP7FKKKK/wCAM/qg/9k="
+      }
+     },
+     {
+      "file": {
+       "name": "x.jpg",
+       "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAgACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw/Siiiiv5bP+Fc/Buiiiv+0w/1YP7FKKKK/wCAM/qg/9k="
+      }
+     }
+    ],
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 2
+    }
+   }
+  },
+  {
+   "id": "e-single",
+   "kind": "edge",
+   "title": "a single file",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "b.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAQElEQVR4nO3UsQ0AAAgCQXD/nXUEYmHlX29IvtCtHS8PSseKgYREEYkiEj1IZGn34Lv9LFExkJAoIlFEoug80QBLigU8WcCZSQAAAABJRU5ErkJggg=="
+      }
+     }
+    ],
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    },
+    "contains": [
+     "Total: 1 file,"
+    ]
+   }
+  },
+  {
+   "id": "e-gif",
+   "kind": "edge",
+   "title": "an animated GIF in the batch: first frame",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "anim.gif",
+       "base64": "R0lGODlhFAAKAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAIGQABCBxIsKDBgwgTKlzIsKHDhxAjSpyoMCAAIfkEAQoAAQAsAAAAABQACgCBAAD/AAAAAAAAAAAACBkAAQgcSLCgwYMIEypcyLChw4cQI0qcqDAgADs="
+      }
+     }
+    ],
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b-empty-list",
+   "kind": "breaking",
+   "title": "no files",
+   "args": {
+    "inputs": [],
+    "format": "png"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-one-broken",
+   "kind": "breaking",
+   "title": "one broken file among good ones",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "b.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAQElEQVR4nO3UsQ0AAAgCQXD/nXUEYmHlX29IvtCtHS8PSseKgYREEYkiEj1IZGn34Lv9LFExkJAoIlFEoug80QBLigU8WcCZSQAAAABJRU5ErkJggg=="
+      }
+     },
+     {
+      "file": {
+       "name": "notes.png",
+       "text": "this is not an image at all"
+      }
+     }
+    ],
+    "format": "png"
+   },
+   "expect": {
+    "error": "cannot be read as an image"
+   }
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a pixel bomb in the batch",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "bomb.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+      }
+     }
+    ],
+    "format": "png"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

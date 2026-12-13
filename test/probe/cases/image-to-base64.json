@@ -1,0 +1,221 @@
+{
+ "tool": "image-to-base64",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected Base64 from Python base64.b64encode of the same bytes.",
+ "cases": [
+  {
+   "id": "n-data-uri",
+   "kind": "normal",
+   "title": "a 1 x 1 PNG as a data URI",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dot.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "text": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+    "data": {
+     "mime": "image/png",
+     "bytes": 69,
+     "base64Length": 92
+    }
+   },
+   "source": "Python base64.b64encode of the same bytes (RFC 2397 data URI)"
+  },
+  {
+   "id": "n-bare",
+   "kind": "normal",
+   "title": "bare Base64",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dot.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+     }
+    },
+    "format": "base64"
+   },
+   "expect": {
+    "text": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+   },
+   "source": "Python base64"
+  },
+  {
+   "id": "n-css",
+   "kind": "normal",
+   "title": "CSS declaration",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dot.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+     }
+    },
+    "format": "css"
+   },
+   "expect": {
+    "text": "background-image: url(\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC\");"
+   }
+  },
+  {
+   "id": "n-gif-mime",
+   "kind": "normal",
+   "title": "a GIF gets image/gif",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dot.gif",
+      "base64": "R0lGODdhAQABAIAAAAAAAAAAACwAAAAAAQABAAAIBAABBAQAOw=="
+     }
+    }
+   },
+   "expect": {
+    "text": "data:image/gif;base64,R0lGODdhAQABAIAAAAAAAAAAACwAAAAAAQABAAAIBAABBAQAOw=="
+   }
+  },
+  {
+   "id": "e-misnamed",
+   "kind": "edge",
+   "title": "a PNG named .jpg: the MIME type comes from the content",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dot.jpg",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+      "type": "image/jpeg"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "mime": "image/png"
+    }
+   }
+  },
+  {
+   "id": "e-html-escape",
+   "kind": "edge",
+   "title": "alt text with quotes and < > & is escaped in the img tag",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dot.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+     }
+    },
+    "format": "html",
+    "alt": "a \"red\" <dot> & co"
+   },
+   "expect": {
+    "text": "<img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC\" alt=\"a &quot;red&quot; &lt;dot&gt; &amp; co\">"
+   },
+   "source": "HTML attribute escaping"
+  },
+  {
+   "id": "e-markdown-brackets",
+   "kind": "edge",
+   "title": "alt text with brackets in Markdown",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dot.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+     }
+    },
+    "format": "markdown",
+    "alt": "x [y] z"
+   },
+   "expect": {
+    "text": "![x \\[y\\] z](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC)"
+   },
+   "source": "CommonMark backslash escapes"
+  },
+  {
+   "id": "e-svg",
+   "kind": "edge",
+   "title": "an SVG file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\"/>",
+      "type": "image/svg+xml"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "data:image/svg+xml;base64,"
+    ]
+   }
+  },
+  {
+   "id": "e-webp",
+   "kind": "edge",
+   "title": "a WebP",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.webp",
+      "base64": "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoCAAIAAUAmJaQAA3AA/v02aAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "data:image/webp;base64,UklGR"
+    ]
+   },
+   "source": "\"RIFF\" in Base64 is UklGR"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.png",
+      "base64": ""
+     }
+    }
+   },
+   "expect": {
+    "error": "empty"
+   }
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "a text file named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "expect": {
+    "error": "not a recognised image"
+   }
+  },
+  {
+   "id": "b-pdf",
+   "kind": "breaking",
+   "title": "a PDF",
+   "args": {
+    "input": {
+     "fixture": "pdf"
+    }
+   },
+   "expect": {
+    "error": "not a recognised image"
+   }
+  }
+ ]
+}

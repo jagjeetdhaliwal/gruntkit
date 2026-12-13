@@ -1,0 +1,495 @@
+{
+ "tool": "circle-crop",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Alpha recomputed in Python from the 4 x 4 coverage rule; tolerance for premultiplied-alpha rounding.",
+ "cases": [
+  {
+   "id": "n-wide",
+   "kind": "normal",
+   "title": "20 x 10 picture (blue | green | red bands): the centred 10 x 10 green square, alpha = circle coverage",
+   "args": {
+    "input": {
+     "file": {
+      "name": "wide.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAKCAIAAAA7N+mxAAAAI0lEQVR4nGNkYPjPgAxOMDLgBv8tULhMDBQAplHNpIEhGmAA9b0DE0c0ZwIAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "type": "image/png",
+     "image": {
+      "width": 10,
+      "height": 10
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        0,
+        200,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        0,
+        200,
+        0,
+        159
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 0,
+       "y": 5,
+       "rgba": [
+        0,
+        200,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        200,
+        0,
+        80
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 9,
+       "y": 9,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rgba": [
+        0,
+        200,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 4,
+       "y": 9,
+       "rgba": [
+        0,
+        200,
+        0,
+        255
+       ],
+       "tolerance": 3
+      }
+     ]
+    },
+    "data": {
+     "diameter": 10
+    }
+   },
+   "source": "centred square x = (20 - 10) / 2 = 5 holds only the green band; coverage recomputed in Python with the 4 x 4 grid"
+  },
+  {
+   "id": "n-tall",
+   "kind": "normal",
+   "title": "20 x 30 noise: the centred 20 x 20 square starts at y = 5",
+   "args": {
+    "input": {
+     "file": {
+      "name": "tall.png",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 20,
+      "height": 20
+     },
+     "pixels": [
+      {
+       "x": 10,
+       "y": 10,
+       "rgba": [
+        93,
+        127,
+        152,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 19,
+       "y": 19,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 10,
+       "y": 0,
+       "rgba": [
+        117,
+        150,
+        156,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        5,
+        182,
+        124,
+        255
+       ],
+       "tolerance": 3
+      }
+     ]
+    },
+    "data": {
+     "diameter": 20
+    }
+   },
+   "source": "numpy slice rows 5..24; coverage from the 4 x 4 grid"
+  },
+  {
+   "id": "n-odd",
+   "kind": "normal",
+   "title": "an odd 7 x 7 square: circle of radius 3.5 centred at (3.5, 3.5)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "odd.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAIAAABLMMCEAAAAFElEQVR4nGPkqvjFgAGYMIXoLgoA5YABijc4sT4AAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 7,
+      "height": 7
+     },
+     "pixels": [
+      {
+       "x": 3,
+       "y": 3,
+       "rgba": [
+        10,
+        120,
+        250,
+        255
+       ],
+       "tolerance": 4
+      },
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 4
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        10,
+        120,
+        250,
+        255
+       ],
+       "tolerance": 4
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rgba": [
+        10,
+        120,
+        250,
+        255
+       ],
+       "tolerance": 4
+      },
+      {
+       "x": 6,
+       "y": 6,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 4
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        10,
+        120,
+        250,
+        255
+       ],
+       "tolerance": 4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-one-pixel",
+   "kind": "edge",
+   "title": "a 1 x 1 picture: coverage of a radius-0.5 circle by the 4 x 4 grid",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dot.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 1,
+      "height": 1
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        191
+       ],
+       "tolerance": 4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-semi-transparent",
+   "kind": "edge",
+   "title": "existing alpha is multiplied, not replaced",
+   "args": {
+    "input": {
+     "file": {
+      "name": "half.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFUlEQVR4nGNkYPifwoAHMOGTHD4KAHLiAXOkDoCNAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 4,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        255,
+        100
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-exif",
+   "kind": "edge",
+   "title": "sideways JPEG (orientation 6, upright 20 x 40): square from y = 10, red over blue",
+   "args": {
+    "input": {
+     "file": {
+      "name": "sideways.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAYAAAAAAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAUACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw8h/aq/wCYD/29f+0a8hr179qr/mA/9vX/ALRryGv9/voS/wDKMWQf9zX/AKm4k/xD+l9/ykTnf/ct/wComHCiiiv6qP5rPryiiiv+Vc/6UDyH9qr/AJgP/b1/7RryGiiv9/voS/8AKMWQf9zX/qbiT/EP6X3/ACkTnf8A3Lf+omHCiiiv6qP5rP/Z"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 20,
+      "height": 20
+     },
+     "pixels": [
+      {
+       "x": 10,
+       "y": 3,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 14
+      },
+      {
+       "x": 10,
+       "y": 16,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 14
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-avif",
+   "kind": "edge",
+   "title": "AVIF output",
+   "args": {
+    "input": {
+     "file": {
+      "name": "odd.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAIAAABLMMCEAAAAFElEQVR4nGPkqvjFgAGYMIXoLgoA5YABijc4sT4AAAAASUVORK5CYII="
+     }
+    },
+    "format": "avif"
+   },
+   "expect": {
+    "files": {
+     "type": "image/avif",
+     "image": {
+      "width": 7,
+      "height": 7
+     }
+    }
+   }
+  },
+  {
+   "id": "b-jpeg",
+   "kind": "breaking",
+   "title": "JPEG output is not offered",
+   "args": {
+    "input": {
+     "file": {
+      "name": "odd.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAIAAABLMMCEAAAAFElEQVR4nGPkqvjFgAGYMIXoLgoA5YABijc4sT4AAAAASUVORK5CYII="
+     }
+    },
+    "format": "jpeg"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "expect": {
+    "error": "cannot be read as an image"
+   }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a PNG cut in half",
+   "args": {
+    "input": {
+     "fromFixture": "png",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a PNG header claiming 100000 x 100000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

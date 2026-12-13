@@ -1,0 +1,448 @@
+{
+ "tool": "square-image-no-crop",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Placement worked out by hand from the contain rule.",
+ "cases": [
+  {
+   "id": "n-colour",
+   "kind": "normal",
+   "title": "40 x 20 red on a blue square: 40 x 40, picture at y = 10",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAM0lEQVR4nO3NQQEAMAwCMYp/z+sbA9fHiIHM0w0fvWqMMVelxhhzVWqMMVelxhhzlT6PFzCnAScJXs2tAAAAAElFTkSuQmCC"
+     }
+    },
+    "background": "color",
+    "color": "#0000ff"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 40,
+      "height": 40
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 20,
+       "y": 9,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 20,
+       "y": 10,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 39,
+       "y": 29,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 39,
+       "y": 30,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    },
+    "data": {
+     "size": 40,
+     "placed": {
+      "x": 0,
+      "y": 10,
+      "width": 40,
+      "height": 20
+     }
+    }
+   },
+   "source": "(40 - 20) / 2 = 10"
+  },
+  {
+   "id": "n-transparent-size",
+   "kind": "normal",
+   "title": "transparent, size 80: picture scaled to 80 x 40 at y = 20",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAM0lEQVR4nO3NQQEAMAwCMYp/z+sbA9fHiIHM0w0fvWqMMVelxhhzVWqMMVelxhhzlT6PFzCnAScJXs2tAAAAAElFTkSuQmCC"
+     }
+    },
+    "background": "transparent",
+    "size": 80
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 80,
+      "height": 80
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 40,
+       "y": 40,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 40,
+       "y": 19,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    "data": {
+     "placed": {
+      "x": 0,
+      "y": 20,
+      "width": 80,
+      "height": 40
+     }
+    }
+   }
+  },
+  {
+   "id": "n-blur",
+   "kind": "normal",
+   "title": "blurred backdrop of an all-red picture is red too",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAM0lEQVR4nO3NQQEAMAwCMYp/z+sbA9fHiIHM0w0fvWqMMVelxhhzVWqMMVelxhhzlT6PFzCnAScJXs2tAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 40,
+      "height": 40
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 3
+      },
+      {
+       "x": 20,
+       "y": 38,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 3
+      }
+     ]
+    },
+    "data": {
+     "background": "blur",
+     "blur": 2
+    }
+   },
+   "source": "default blur radius = round(40 / 20) = 2"
+  },
+  {
+   "id": "e-padding",
+   "kind": "edge",
+   "title": "padding 5 in a 40 square: picture 30 x 15 at (5, 12)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAM0lEQVR4nO3NQQEAMAwCMYp/z+sbA9fHiIHM0w0fvWqMMVelxhhzVWqMMVelxhhzlT6PFzCnAScJXs2tAAAAAElFTkSuQmCC"
+     }
+    },
+    "background": "color",
+    "color": "#000000",
+    "padding": 5
+   },
+   "expect": {
+    "files": {
+     "pixels": [
+      {
+       "x": 4,
+       "y": 20,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 6,
+       "y": 20,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      }
+     ]
+    },
+    "data": {
+     "placed": {
+      "x": 5,
+      "y": 12,
+      "width": 30,
+      "height": 15
+     }
+    }
+   },
+   "source": "box 30 x 30: scale 0.75 -> 30 x 15; y = 5 + floor((30 - 15) / 2) = 12"
+  },
+  {
+   "id": "e-already-square",
+   "kind": "edge",
+   "title": "a square picture is unchanged",
+   "args": {
+    "input": {
+     "file": {
+      "name": "sq.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAIAAAAC64paAAAEz0lEQVR4nAHEBDv7AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BhO8LL9FOJi3tXD7vcAiOMnOJgTuiVfjw0hTsAHAkATNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCqz77cVQpkrOPR6uSTp++KXLqTS5k6wBpY1F8wsMe8AqHTbji1pKmAiX3C35pIJyQ1VqwEfjtAwmfHuodXT/1JAzToK/rT6G5wI9+Fk2az+szYqXAfxj4DS5+ywAU5sq/4kxi4KbwJRgYzJ/VkbOFfmjFRPCisQ/3r+jeSgwQFgTNHlQB5P2hhKy1kemvi4idQmaZZxJaO6tQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdBljNujbetjqfn1p2P57BmzbnFhjuCkvTPRJ00Rq5QBnnJABOIP8j07bO9Yo/eU+TKtuT2KA9Yp/yAdNJwY6h6RL6zBwyfZQ5FS/GAJ6u3lqK6Oxrk/8ilrLNV2Avz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cqaNMvIy/A5UgW/0lsTyKB6m4S4E9L2qE6urhHa/wQL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqOZUPnuqfPvQy7pQTes/SWoil7xsjxPMPXcpQaxhI4EVDeMifZJr6GCMfxJ+rX+KWEl4D2e+hjXSzaq3jh13jiqOP7TBx//H9qILRNrdX+wrksttRCjsJQhHEPoASewzn7KWemhjGPVTwXhtosdinEB3Ffo0vtWPCBxJOEWV6gNM3NuIB8e0ag+lv6r93WeSAylkzbZPaVa2gQI5MOCXCu43VsfoYUttjrmKX4U7d4AXD10Q13J9ocrOhrti3xi5CKLE5vBm74jsCAmP19r7O4nthU4KwoCt52syvZjwxm3QBK93WYfEDiVL3VDugYhS8H91UmnZ9nXczwwpLH0g+Jr66IgVyYQ/FObWPwLisv+34lkBEz1AUa4enb3CYggmzGb0XSy2X46J+peer7uv5trWrE2UpoaGP4HqstS38vZqSj23Twrn9leexK8L7FSEwFJ2Q4EULobvQw2gUBK6cxxc/Us9AwDJixnG+FBL/0APzKxphzHbFKZ3VDoh4ZYMHgFo4r129NyD0fmPVQB5T4eTJ9WzoQKhne/e09TUBG8hgsIrsNRSu7huRKp3i5ySRd3UOWifM3V8+5A4gpyOOy4FrkiEpSZH1XnAvMFGOXAtaQ4IIM+ukYeLQfoX9ec6Cb+VYKOvygxZ/hL9yaJGFQRlIBA7OtamtFPUzi+t89UBa6cR+NvGQBFcNidSj0dM/Kq5HH+tLZZeMoWENDi0EzD/zIa3L30pdnj1ojBnykuntz8BGO4sFtkubHn2okaHfJqtJMCFYe/Dvfy+oTpRIkHbIccQhLVokQz0pjblzcumwu52eJBWFg1FzwH4//BmUd/f39r4ZDHI3Ot5CSxG9D4AgI+6WC+giqurbsF6+8PhsU7K0xsz76w0hnDBstZx0zCVurs72cbAy5YYE2+sb32SnbM5uHqD52lFACJ+AGAmUJRQxqAvr1JOE4omRl0/7IGps2vbTeV2xwQFC6uGnnyOCXjp+kjxfWmEd9zEITXzkTw+OADNQMtcMZkEmLmB0N20AAAAABJRU5ErkJggg=="
+     }
+    },
+    "background": "color"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 20,
+      "height": 20
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        175,
+        196,
+        25,
+        255
+       ]
+      },
+      {
+       "x": 19,
+       "y": 0,
+       "rgba": [
+        1,
+        192,
+        144,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 19,
+       "rgba": [
+        128,
+        153,
+        66,
+        255
+       ]
+      },
+      {
+       "x": 19,
+       "y": 19,
+       "rgba": [
+        70,
+        182,
+        76,
+        255
+       ]
+      },
+      {
+       "x": 10,
+       "y": 10,
+       "rgba": [
+        143,
+        238,
+        106,
+        255
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-jpeg-transparent",
+   "kind": "edge",
+   "title": "transparent background written as JPEG is white",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAM0lEQVR4nO3NQQEAMAwCMYp/z+sbA9fHiIHM0w0fvWqMMVelxhhzVWqMMVelxhhzlT6PFzCnAScJXs2tAAAAAElFTkSuQmCC"
+     }
+    },
+    "background": "transparent",
+    "format": "jpeg"
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ],
+       "tolerance": 6
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-tiny-source",
+   "kind": "edge",
+   "title": "a 2 x 1 picture with size left at 0: the refusal should say the picture is too small, not that size 0 is wrong",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAC0lEQVR4nGNgAAMAAAcAAbKGrPQAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "error": "image"
+   }
+  },
+  {
+   "id": "b-padding-too-big",
+   "kind": "breaking",
+   "title": "padding 20 in a 40 square",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAM0lEQVR4nO3NQQEAMAwCMYp/z+sbA9fHiIHM0w0fvWqMMVelxhhzVWqMMVelxhhzlT6PFzCnAScJXs2tAAAAAElFTkSuQmCC"
+     }
+    },
+    "padding": 20
+   },
+   "expect": {
+    "error": "leaves no room"
+   }
+  },
+  {
+   "id": "b-size-small",
+   "kind": "breaking",
+   "title": "size 10",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAM0lEQVR4nO3NQQEAMAwCMYp/z+sbA9fHiIHM0w0fvWqMMVelxhhzVWqMMVelxhhzlT6PFzCnAScJXs2tAAAAAElFTkSuQmCC"
+     }
+    },
+    "size": 10
+   },
+   "expect": {
+    "error": "16"
+   }
+  },
+  {
+   "id": "b-colour-transparent",
+   "kind": "breaking",
+   "title": "background color with colour \"transparent\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "r.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAM0lEQVR4nO3NQQEAMAwCMYp/z+sbA9fHiIHM0w0fvWqMMVelxhhzVWqMMVelxhhzlT6PFzCnAScJXs2tAAAAAElFTkSuQmCC"
+     }
+    },
+    "background": "color",
+    "color": "transparent"
+   },
+   "expect": {
+    "error": "color must be a colour"
+   }
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a PNG header claiming 100000 x 100000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

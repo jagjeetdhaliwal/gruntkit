@@ -1,0 +1,431 @@
+{
+ "tool": "perspective-correct",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Synthetic board photo drawn with Pillow; output size from the corner distances worked out in Python.",
+ "cases": [
+  {
+   "id": "n-corners",
+   "kind": "normal",
+   "title": "corners given: a flat picture whose size is the longer pair of edges, white page with a blue band across the middle",
+   "args": {
+    "input": {
+     "file": {
+      "name": "board.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAACWCAIAAAAUvlBOAAAC+0lEQVR4nO3dvXEbMRRGUckj96IIFbgcRwxYjIONXNUmKoaJA4WyyB0SH4ifc2INOaO5etiFluDr+/v7C9T2o/orgrBIMbGIEBYRwiJCWEQIiwhhESEsIoRFhLCIEBYRwiJCWEQIiwhhESEsIoRFhLAYLax933MvTufeoq9+pa1SSvStmTmsu+eZ7Eb3tLCuM+pG12lYV2huCOOFdYXltR+voU9Cj3VL6JKuuqkm1t0sr9UJ6wbL632E9RCj7jvCStnX3hwW1hPsC2wOC6s7+xSjTlgj2cdpTliT2DtbXoW1hL35qIs8jzXWtjsJniAlQlhECIsIYS2txO4WhUWEsIgQFhHCIkJYDBKWbXdMLFIshUQIiwhhraskH9ISFhHCIkJYRAiLCGExQli23flkYhEhLCKEtagS/girsIgQFhHCIkJYRAiL7sP69fuj4qsxtMrHGJ3+/Lz5M9v5UvdN6dATzse6GZ/yJtDjwWvG3gR6DOsI8T2iwcmRo4Z1hDX3id5WviU09nJmnlhViO8+wqrAmvuVsFo4rbe9J6xenOaKr9o3rB552v3I745HHCyvwXZD07BuUl4D2/my3D7WkT848T2ozffq9BXWEeIbwnhhVYnP2EubM6ybjL20RcNaNr7tfCl/W7yRsB5izf2OsLK2GcfeEcJ6vm3G+OqE5ZCZtG20+1wTaxJbZ2PP5woXsjX5Z84nYREhLCKERYSwiBAWEcIiQlj0GpZtd74ysRZSWu2OCosUE4sIYREhLCKERYSwiBAWEcKiy7Bsu/NfJtYqSsNtd2EhLIZiKSRCWEQIiwhhESEsIoRFf2HZdh9Fabs7amKRYikkQlhECIv+TvQ7fknoMn81jY6KlOBqujuDVIJz6C6s4yTYs4HDOk6C7VX7IszVDHQ7Uppvu68ysRJMweuEFVeW3JQRVkfKRAkKa0il+wRdvBPhf4VECIsIYREhLCKERYSwiBAWEcIiQlhECIsIYREhLCKERYSwiBAWEcIiQlhECIuXhH++FbeN54MYlAAAAABJRU5ErkJggg=="
+     }
+    },
+    "corners": "30,20 170,35 160,130 20,120",
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 141,
+      "height": 100
+     },
+     "pixels": [
+      {
+       "x": 35,
+       "y": 20,
+       "rgba": [
+        250,
+        250,
+        250,
+        255
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 105,
+       "y": 80,
+       "rgba": [
+        250,
+        250,
+        250,
+        255
+       ],
+       "tolerance": 6
+      },
+      {
+       "x": 70,
+       "y": 50,
+       "rgba": [
+        100,
+        140,
+        255,
+        255
+       ],
+       "tolerance": 10
+      }
+     ]
+    },
+    "data": {
+     "width": 141,
+     "height": 100,
+     "corners": [
+      [
+       30,
+       20
+      ],
+      [
+       170,
+       35
+      ],
+      [
+       160,
+       130
+      ],
+      [
+       20,
+       120
+      ]
+     ],
+     "found": false
+    }
+   },
+   "source": "width max(|tl tr| = 140.80, |bl br| = 140.36), height max(|tl bl| = 100.50, |tr br| = 95.52); the band was drawn between the 45% and 55% points of the side edges"
+  },
+  {
+   "id": "n-found",
+   "kind": "normal",
+   "title": "no corners: the page outline is found",
+   "args": {
+    "input": {
+     "file": {
+      "name": "board.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAACWCAIAAAAUvlBOAAAC+0lEQVR4nO3dvXEbMRRGUckj96IIFbgcRwxYjIONXNUmKoaJA4WyyB0SH4ifc2INOaO5etiFluDr+/v7C9T2o/orgrBIMbGIEBYRwiJCWEQIiwhhESEsIoRFhLCIEBYRwiJCWEQIiwhhESEsIoRFhLAYLax933MvTufeoq9+pa1SSvStmTmsu+eZ7Eb3tLCuM+pG12lYV2huCOOFdYXltR+voU9Cj3VL6JKuuqkm1t0sr9UJ6wbL632E9RCj7jvCStnX3hwW1hPsC2wOC6s7+xSjTlgj2cdpTliT2DtbXoW1hL35qIs8jzXWtjsJniAlQlhECIsIYS2txO4WhUWEsIgQFhHCIkJYDBKWbXdMLFIshUQIiwhhraskH9ISFhHCIkJYRAiLCGExQli23flkYhEhLCKEtagS/girsIgQFhHCIkJYRAiL7sP69fuj4qsxtMrHGJ3+/Lz5M9v5UvdN6dATzse6GZ/yJtDjwWvG3gR6DOsI8T2iwcmRo4Z1hDX3id5WviU09nJmnlhViO8+wqrAmvuVsFo4rbe9J6xenOaKr9o3rB552v3I745HHCyvwXZD07BuUl4D2/my3D7WkT848T2ozffq9BXWEeIbwnhhVYnP2EubM6ybjL20RcNaNr7tfCl/W7yRsB5izf2OsLK2GcfeEcJ6vm3G+OqE5ZCZtG20+1wTaxJbZ2PP5woXsjX5Z84nYREhLCKERYSwiBAWEcIiQlj0GpZtd74ysRZSWu2OCosUE4sIYREhLCKERYSwiBAWEcKiy7Bsu/NfJtYqSsNtd2EhLIZiKSRCWEQIiwhhESEsIoRFf2HZdh9Fabs7amKRYikkQlhECIv+TvQ7fknoMn81jY6KlOBqujuDVIJz6C6s4yTYs4HDOk6C7VX7IszVDHQ7Uppvu68ysRJMweuEFVeW3JQRVkfKRAkKa0il+wRdvBPhf4VECIsIYREhLCKERYSwiBAWEcIiQlhECIsIYREhLCKERYSwiBAWEcIiQlhECIuXhH++FbeN54MYlAAAAABJRU5ErkJggg=="
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pixels": [
+      {
+       "x": 6,
+       "y": 6,
+       "rgba": [
+        250,
+        250,
+        250,
+        255
+       ],
+       "tolerance": 12
+      },
+      {
+       "x": 70,
+       "y": 50,
+       "rgba": [
+        100,
+        140,
+        255,
+        255
+       ],
+       "tolerance": 16
+      },
+      {
+       "x": 133,
+       "y": 92,
+       "rgba": [
+        250,
+        250,
+        250,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    },
+    "data": {
+     "found": true
+    }
+   },
+   "source": "the whole page outline (not one half of it) must be found: white near both far corners, the band in the middle"
+  },
+  {
+   "id": "n-size",
+   "kind": "normal",
+   "title": "corners in another order with a fixed 120 x 90 size, JPEG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "board.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAACWCAIAAAAUvlBOAAAC+0lEQVR4nO3dvXEbMRRGUckj96IIFbgcRwxYjIONXNUmKoaJA4WyyB0SH4ifc2INOaO5etiFluDr+/v7C9T2o/orgrBIMbGIEBYRwiJCWEQIiwhhESEsIoRFhLCIEBYRwiJCWEQIiwhhESEsIoRFhLAYLax933MvTufeoq9+pa1SSvStmTmsu+eZ7Eb3tLCuM+pG12lYV2huCOOFdYXltR+voU9Cj3VL6JKuuqkm1t0sr9UJ6wbL632E9RCj7jvCStnX3hwW1hPsC2wOC6s7+xSjTlgj2cdpTliT2DtbXoW1hL35qIs8jzXWtjsJniAlQlhECIsIYS2txO4WhUWEsIgQFhHCIkJYDBKWbXdMLFIshUQIiwhhraskH9ISFhHCIkJYRAiLCGExQli23flkYhEhLCKEtagS/girsIgQFhHCIkJYRAiL7sP69fuj4qsxtMrHGJ3+/Lz5M9v5UvdN6dATzse6GZ/yJtDjwWvG3gR6DOsI8T2iwcmRo4Z1hDX3id5WviU09nJmnlhViO8+wqrAmvuVsFo4rbe9J6xenOaKr9o3rB552v3I745HHCyvwXZD07BuUl4D2/my3D7WkT848T2ozffq9BXWEeIbwnhhVYnP2EubM6ybjL20RcNaNr7tfCl/W7yRsB5izf2OsLK2GcfeEcJ6vm3G+OqE5ZCZtG20+1wTaxJbZ2PP5woXsjX5Z84nYREhLCKERYSwiBAWEcIiQlj0GpZtd74ysRZSWu2OCosUE4sIYREhLCKERYSwiBAWEcKiy7Bsu/NfJtYqSsNtd2EhLIZiKSRCWEQIiwhhESEsIoRFf2HZdh9Fabs7amKRYikkQlhECIv+TvQ7fknoMn81jY6KlOBqujuDVIJz6C6s4yTYs4HDOk6C7VX7IszVDHQ7Uppvu68ysRJMweuEFVeW3JQRVkfKRAkKa0il+wRdvBPhf4VECIsIYREhLCKERYSwiBAWEcIiQlhECIsIYREhLCKERYSwiBAWEcIiQlhECIuXhH++FbeN54MYlAAAAABJRU5ErkJggg=="
+     }
+    },
+    "corners": "20,120 160,130 30,20 170,35",
+    "width": 120,
+    "height": 90
+   },
+   "expect": {
+    "files": {
+     "type": "image/jpeg",
+     "image": {
+      "width": 120,
+      "height": 90
+     },
+     "pixels": [
+      {
+       "x": 60,
+       "y": 45,
+       "rgba": [
+        100,
+        140,
+        255,
+        255
+       ],
+       "tolerance": 16
+      },
+      {
+       "x": 20,
+       "y": 15,
+       "rgba": [
+        250,
+        250,
+        250,
+        255
+       ],
+       "tolerance": 10
+      }
+     ]
+    },
+    "data": {
+     "corners": [
+      [
+       30,
+       20
+      ],
+      [
+       170,
+       35
+      ],
+      [
+       160,
+       130
+      ],
+      [
+       20,
+       120
+      ]
+     ]
+    }
+   },
+   "source": "corners are put in top-left, top-right, bottom-right, bottom-left order"
+  },
+  {
+   "id": "e-whole-frame",
+   "kind": "edge",
+   "title": "the picture's own corners: the same picture back",
+   "args": {
+    "input": {
+     "file": {
+      "name": "q.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "corners": "0,0 40,0 40,30 0,30",
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "image": {
+      "width": 40,
+      "height": 30
+     },
+     "pixels": [
+      {
+       "x": 5,
+       "y": 5,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 35,
+       "y": 5,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 5,
+       "y": 25,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 35,
+       "y": 25,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-decimals",
+   "kind": "edge",
+   "title": "corners with decimals",
+   "args": {
+    "input": {
+     "file": {
+      "name": "board.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAACWCAIAAAAUvlBOAAAC+0lEQVR4nO3dvXEbMRRGUckj96IIFbgcRwxYjIONXNUmKoaJA4WyyB0SH4ifc2INOaO5etiFluDr+/v7C9T2o/orgrBIMbGIEBYRwiJCWEQIiwhhESEsIoRFhLCIEBYRwiJCWEQIiwhhESEsIoRFhLAYLax933MvTufeoq9+pa1SSvStmTmsu+eZ7Eb3tLCuM+pG12lYV2huCOOFdYXltR+voU9Cj3VL6JKuuqkm1t0sr9UJ6wbL632E9RCj7jvCStnX3hwW1hPsC2wOC6s7+xSjTlgj2cdpTliT2DtbXoW1hL35qIs8jzXWtjsJniAlQlhECIsIYS2txO4WhUWEsIgQFhHCIkJYDBKWbXdMLFIshUQIiwhhraskH9ISFhHCIkJYRAiLCGExQli23flkYhEhLCKEtagS/girsIgQFhHCIkJYRAiL7sP69fuj4qsxtMrHGJ3+/Lz5M9v5UvdN6dATzse6GZ/yJtDjwWvG3gR6DOsI8T2iwcmRo4Z1hDX3id5WviU09nJmnlhViO8+wqrAmvuVsFo4rbe9J6xenOaKr9o3rB552v3I745HHCyvwXZD07BuUl4D2/my3D7WkT848T2ozffq9BXWEeIbwnhhVYnP2EubM6ybjL20RcNaNr7tfCl/W7yRsB5izf2OsLK2GcfeEcJ6vm3G+OqE5ZCZtG20+1wTaxJbZ2PP5woXsjX5Z84nYREhLCKERYSwiBAWEcIiQlj0GpZtd74ysRZSWu2OCosUE4sIYREhLCKERYSwiBAWEcKiy7Bsu/NfJtYqSsNtd2EhLIZiKSRCWEQIiwhhESEsIoRFf2HZdh9Fabs7amKRYikkQlhECIv+TvQ7fknoMn81jY6KlOBqujuDVIJz6C6s4yTYs4HDOk6C7VX7IszVDHQ7Uppvu68ysRJMweuEFVeW3JQRVkfKRAkKa0il+wRdvBPhf4VECIsIYREhLCKERYSwiBAWEcIiQlhECIsIYREhLCKERYSwiBAWEcIiQlhECIuXhH++FbeN54MYlAAAAABJRU5ErkJggg=="
+     }
+    },
+    "corners": "30.5,20.5 170,35 160,130.25 20,120",
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   }
+  },
+  {
+   "id": "e-webp",
+   "kind": "edge",
+   "title": "WebP output",
+   "args": {
+    "input": {
+     "file": {
+      "name": "board.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAACWCAIAAAAUvlBOAAAC+0lEQVR4nO3dvXEbMRRGUckj96IIFbgcRwxYjIONXNUmKoaJA4WyyB0SH4ifc2INOaO5etiFluDr+/v7C9T2o/orgrBIMbGIEBYRwiJCWEQIiwhhESEsIoRFhLCIEBYRwiJCWEQIiwhhESEsIoRFhLAYLax933MvTufeoq9+pa1SSvStmTmsu+eZ7Eb3tLCuM+pG12lYV2huCOOFdYXltR+voU9Cj3VL6JKuuqkm1t0sr9UJ6wbL632E9RCj7jvCStnX3hwW1hPsC2wOC6s7+xSjTlgj2cdpTliT2DtbXoW1hL35qIs8jzXWtjsJniAlQlhECIsIYS2txO4WhUWEsIgQFhHCIkJYDBKWbXdMLFIshUQIiwhhraskH9ISFhHCIkJYRAiLCGExQli23flkYhEhLCKEtagS/girsIgQFhHCIkJYRAiL7sP69fuj4qsxtMrHGJ3+/Lz5M9v5UvdN6dATzse6GZ/yJtDjwWvG3gR6DOsI8T2iwcmRo4Z1hDX3id5WviU09nJmnlhViO8+wqrAmvuVsFo4rbe9J6xenOaKr9o3rB552v3I745HHCyvwXZD07BuUl4D2/my3D7WkT848T2ozffq9BXWEeIbwnhhVYnP2EubM6ybjL20RcNaNr7tfCl/W7yRsB5izf2OsLK2GcfeEcJ6vm3G+OqE5ZCZtG20+1wTaxJbZ2PP5woXsjX5Z84nYREhLCKERYSwiBAWEcIiQlj0GpZtd74ysRZSWu2OCosUE4sIYREhLCKERYSwiBAWEcKiy7Bsu/NfJtYqSsNtd2EhLIZiKSRCWEQIiwhhESEsIoRFf2HZdh9Fabs7amKRYikkQlhECIv+TvQ7fknoMn81jY6KlOBqujuDVIJz6C6s4yTYs4HDOk6C7VX7IszVDHQ7Uppvu68ysRJMweuEFVeW3JQRVkfKRAkKa0il+wRdvBPhf4VECIsIYREhLCKERYSwiBAWEcIiQlhECIsIYREhLCKERYSwiBAWEcIiQlhECIuXhH++FbeN54MYlAAAAABJRU5ErkJggg=="
+     }
+    },
+    "corners": "30,20 170,35 160,130 20,120",
+    "format": "webp"
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp",
+     "image": {
+      "width": 141,
+      "height": 100
+     }
+    }
+   }
+  },
+  {
+   "id": "b-three",
+   "kind": "breaking",
+   "title": "three points",
+   "args": {
+    "input": {
+     "file": {
+      "name": "board.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAACWCAIAAAAUvlBOAAAC+0lEQVR4nO3dvXEbMRRGUckj96IIFbgcRwxYjIONXNUmKoaJA4WyyB0SH4ifc2INOaO5etiFluDr+/v7C9T2o/orgrBIMbGIEBYRwiJCWEQIiwhhESEsIoRFhLCIEBYRwiJCWEQIiwhhESEsIoRFhLAYLax933MvTufeoq9+pa1SSvStmTmsu+eZ7Eb3tLCuM+pG12lYV2huCOOFdYXltR+voU9Cj3VL6JKuuqkm1t0sr9UJ6wbL632E9RCj7jvCStnX3hwW1hPsC2wOC6s7+xSjTlgj2cdpTliT2DtbXoW1hL35qIs8jzXWtjsJniAlQlhECIsIYS2txO4WhUWEsIgQFhHCIkJYDBKWbXdMLFIshUQIiwhhraskH9ISFhHCIkJYRAiLCGExQli23flkYhEhLCKEtagS/girsIgQFhHCIkJYRAiL7sP69fuj4qsxtMrHGJ3+/Lz5M9v5UvdN6dATzse6GZ/yJtDjwWvG3gR6DOsI8T2iwcmRo4Z1hDX3id5WviU09nJmnlhViO8+wqrAmvuVsFo4rbe9J6xenOaKr9o3rB552v3I745HHCyvwXZD07BuUl4D2/my3D7WkT848T2ozffq9BXWEeIbwnhhVYnP2EubM6ybjL20RcNaNr7tfCl/W7yRsB5izf2OsLK2GcfeEcJ6vm3G+OqE5ZCZtG20+1wTaxJbZ2PP5woXsjX5Z84nYREhLCKERYSwiBAWEcIiQlj0GpZtd74ysRZSWu2OCosUE4sIYREhLCKERYSwiBAWEcKiy7Bsu/NfJtYqSsNtd2EhLIZiKSRCWEQIiwhhESEsIoRFf2HZdh9Fabs7amKRYikkQlhECIv+TvQ7fknoMn81jY6KlOBqujuDVIJz6C6s4yTYs4HDOk6C7VX7IszVDHQ7Uppvu68ysRJMweuEFVeW3JQRVkfKRAkKa0il+wRdvBPhf4VECIsIYREhLCKERYSwiBAWEcIiQlhECIsIYREhLCKERYSwiBAWEcIiQlhECIuXhH++FbeN54MYlAAAAABJRU5ErkJggg=="
+     }
+    },
+    "corners": "30,20 170,35 160,130"
+   },
+   "expect": {
+    "error": "needs four"
+   }
+  },
+  {
+   "id": "b-outside",
+   "kind": "breaking",
+   "title": "a corner outside the picture",
+   "args": {
+    "input": {
+     "file": {
+      "name": "board.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAACWCAIAAAAUvlBOAAAC+0lEQVR4nO3dvXEbMRRGUckj96IIFbgcRwxYjIONXNUmKoaJA4WyyB0SH4ifc2INOaO5etiFluDr+/v7C9T2o/orgrBIMbGIEBYRwiJCWEQIiwhhESEsIoRFhLCIEBYRwiJCWEQIiwhhESEsIoRFhLAYLax933MvTufeoq9+pa1SSvStmTmsu+eZ7Eb3tLCuM+pG12lYV2huCOOFdYXltR+voU9Cj3VL6JKuuqkm1t0sr9UJ6wbL632E9RCj7jvCStnX3hwW1hPsC2wOC6s7+xSjTlgj2cdpTliT2DtbXoW1hL35qIs8jzXWtjsJniAlQlhECIsIYS2txO4WhUWEsIgQFhHCIkJYDBKWbXdMLFIshUQIiwhhraskH9ISFhHCIkJYRAiLCGExQli23flkYhEhLCKEtagS/girsIgQFhHCIkJYRAiL7sP69fuj4qsxtMrHGJ3+/Lz5M9v5UvdN6dATzse6GZ/yJtDjwWvG3gR6DOsI8T2iwcmRo4Z1hDX3id5WviU09nJmnlhViO8+wqrAmvuVsFo4rbe9J6xenOaKr9o3rB552v3I745HHCyvwXZD07BuUl4D2/my3D7WkT848T2ozffq9BXWEeIbwnhhVYnP2EubM6ybjL20RcNaNr7tfCl/W7yRsB5izf2OsLK2GcfeEcJ6vm3G+OqE5ZCZtG20+1wTaxJbZ2PP5woXsjX5Z84nYREhLCKERYSwiBAWEcIiQlj0GpZtd74ysRZSWu2OCosUE4sIYREhLCKERYSwiBAWEcKiy7Bsu/NfJtYqSsNtd2EhLIZiKSRCWEQIiwhhESEsIoRFf2HZdh9Fabs7amKRYikkQlhECIv+TvQ7fknoMn81jY6KlOBqujuDVIJz6C6s4yTYs4HDOk6C7VX7IszVDHQ7Uppvu68ysRJMweuEFVeW3JQRVkfKRAkKa0il+wRdvBPhf4VECIsIYREhLCKERYSwiBAWEcIiQlhECIsIYREhLCKERYSwiBAWEcIiQlhECIuXhH++FbeN54MYlAAAAABJRU5ErkJggg=="
+     }
+    },
+    "corners": "30,20 270,35 160,130 20,120"
+   },
+   "expect": {
+    "error": "outside"
+   }
+  },
+  {
+   "id": "b-collinear",
+   "kind": "breaking",
+   "title": "four points on one line",
+   "args": {
+    "input": {
+     "file": {
+      "name": "board.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAACWCAIAAAAUvlBOAAAC+0lEQVR4nO3dvXEbMRRGUckj96IIFbgcRwxYjIONXNUmKoaJA4WyyB0SH4ifc2INOaO5etiFluDr+/v7C9T2o/orgrBIMbGIEBYRwiJCWEQIiwhhESEsIoRFhLCIEBYRwiJCWEQIiwhhESEsIoRFhLAYLax933MvTufeoq9+pa1SSvStmTmsu+eZ7Eb3tLCuM+pG12lYV2huCOOFdYXltR+voU9Cj3VL6JKuuqkm1t0sr9UJ6wbL632E9RCj7jvCStnX3hwW1hPsC2wOC6s7+xSjTlgj2cdpTliT2DtbXoW1hL35qIs8jzXWtjsJniAlQlhECIsIYS2txO4WhUWEsIgQFhHCIkJYDBKWbXdMLFIshUQIiwhhraskH9ISFhHCIkJYRAiLCGExQli23flkYhEhLCKEtagS/girsIgQFhHCIkJYRAiL7sP69fuj4qsxtMrHGJ3+/Lz5M9v5UvdN6dATzse6GZ/yJtDjwWvG3gR6DOsI8T2iwcmRo4Z1hDX3id5WviU09nJmnlhViO8+wqrAmvuVsFo4rbe9J6xenOaKr9o3rB552v3I745HHCyvwXZD07BuUl4D2/my3D7WkT848T2ozffq9BXWEeIbwnhhVYnP2EubM6ybjL20RcNaNr7tfCl/W7yRsB5izf2OsLK2GcfeEcJ6vm3G+OqE5ZCZtG20+1wTaxJbZ2PP5woXsjX5Z84nYREhLCKERYSwiBAWEcIiQlj0GpZtd74ysRZSWu2OCosUE4sIYREhLCKERYSwiBAWEcKiy7Bsu/NfJtYqSsNtd2EhLIZiKSRCWEQIiwhhESEsIoRFf2HZdh9Fabs7amKRYikkQlhECIv+TvQ7fknoMn81jY6KlOBqujuDVIJz6C6s4yTYs4HDOk6C7VX7IszVDHQ7Uppvu68ysRJMweuEFVeW3JQRVkfKRAkKa0il+wRdvBPhf4VECIsIYREhLCKERYSwiBAWEcIiQlhECIsIYREhLCKERYSwiBAWEcIiQlhECIuXhH++FbeN54MYlAAAAABJRU5ErkJggg=="
+     }
+    },
+    "corners": "0,0 10,10 20,20 30,30"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-no-quad",
+   "kind": "breaking",
+   "title": "a plain grey picture has no page to find",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grey.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABQCAIAAABga0e4AAAAvklEQVR4nO3SsREAIAwDMWDyjM4K+V6qXf35zsxh5y13iNV4ViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViBWIFYgViDW2fviBgIgkvGWqAAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "error": "No four-sided shape"
+   }
+  },
+  {
+   "id": "b-huge-size",
+   "kind": "breaking",
+   "title": "width and height 20000",
+   "args": {
+    "input": {
+     "file": {
+      "name": "board.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAACWCAIAAAAUvlBOAAAC+0lEQVR4nO3dvXEbMRRGUckj96IIFbgcRwxYjIONXNUmKoaJA4WyyB0SH4ifc2INOaO5etiFluDr+/v7C9T2o/orgrBIMbGIEBYRwiJCWEQIiwhhESEsIoRFhLCIEBYRwiJCWEQIiwhhESEsIoRFhLAYLax933MvTufeoq9+pa1SSvStmTmsu+eZ7Eb3tLCuM+pG12lYV2huCOOFdYXltR+voU9Cj3VL6JKuuqkm1t0sr9UJ6wbL632E9RCj7jvCStnX3hwW1hPsC2wOC6s7+xSjTlgj2cdpTliT2DtbXoW1hL35qIs8jzXWtjsJniAlQlhECIsIYS2txO4WhUWEsIgQFhHCIkJYDBKWbXdMLFIshUQIiwhhraskH9ISFhHCIkJYRAiLCGExQli23flkYhEhLCKEtagS/girsIgQFhHCIkJYRAiL7sP69fuj4qsxtMrHGJ3+/Lz5M9v5UvdN6dATzse6GZ/yJtDjwWvG3gR6DOsI8T2iwcmRo4Z1hDX3id5WviU09nJmnlhViO8+wqrAmvuVsFo4rbe9J6xenOaKr9o3rB552v3I745HHCyvwXZD07BuUl4D2/my3D7WkT848T2ozffq9BXWEeIbwnhhVYnP2EubM6ybjL20RcNaNr7tfCl/W7yRsB5izf2OsLK2GcfeEcJ6vm3G+OqE5ZCZtG20+1wTaxJbZ2PP5woXsjX5Z84nYREhLCKERYSwiBAWEcIiQlj0GpZtd74ysRZSWu2OCosUE4sIYREhLCKERYSwiBAWEcKiy7Bsu/NfJtYqSsNtd2EhLIZiKSRCWEQIiwhhESEsIoRFf2HZdh9Fabs7amKRYikkQlhECIv+TvQ7fknoMn81jY6KlOBqujuDVIJz6C6s4yTYs4HDOk6C7VX7IszVDHQ7Uppvu68ysRJMweuEFVeW3JQRVkfKRAkKa0il+wRdvBPhf4VECIsIYREhLCKERYSwiBAWEcIiQlhECIsIYREhLCKERYSwiBAWEcIiQlhECIuXhH++FbeN54MYlAAAAABJRU5ErkJggg=="
+     }
+    },
+    "corners": "30,20 170,35 160,130 20,120",
+    "width": 20000,
+    "height": 20000
+   },
+   "expect": {
+    "error": "megapixel"
+   }
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a PNG header claiming 100000 x 100000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}

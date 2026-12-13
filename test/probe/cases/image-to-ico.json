@@ -1,0 +1,261 @@
+{
+ "tool": "image-to-ico",
+ "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "The .ico outputs were opened with Pillow 12 and ImageMagick identify to check the embedded sizes and pixels.",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "default sizes 16, 32 and 48",
+   "args": {
+    "input": {
+     "file": {
+      "name": "logo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAkUlEQVR4nOXZQQqAMBAEwU7jv9WXxzcECdJY94GFuc0OrkmZxEmcxEmcxEmcxEmcxEmcxEmcxEmcxB2rgXmy1bh/1oDESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzEyd/+A2Nxv99N4iRO4iRO4iRO4iRO4iRO4iRO4iTOrw946wGo/gSFScERYAAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/x-icon",
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        128,
+        255,
+        255
+       ],
+       "tolerance": 2
+      }
+     ]
+    },
+    "data": {
+     "files": [
+      {
+       "name": "logo.ico",
+       "sizes": [
+        16,
+        32,
+        48
+       ]
+      }
+     ]
+    },
+    "contains": [
+     "3 images: 16x16, 32x32, 48x48"
+    ]
+   },
+   "source": "read back with Pillow: ICO sizes {(16,16),(32,32),(48,48)}"
+  },
+  {
+   "id": "n-256",
+   "kind": "normal",
+   "title": "sizes 16 and 256 (256 is written as 0 in the directory)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "logo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAkUlEQVR4nOXZQQqAMBAEwU7jv9WXxzcECdJY94GFuc0OrkmZxEmcxEmcxEmcxEmcxEmcxEmcxEmcxB2rgXmy1bh/1oDESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzEyd/+A2Nxv99N4iRO4iRO4iRO4iRO4iRO4iRO4iTOrw946wGo/gSFScERYAAAAABJRU5ErkJggg=="
+     }
+    },
+    "sizes": "16,256"
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "sizes": [
+        16,
+        256
+       ]
+      }
+     ]
+    },
+    "contains": [
+     "enlarged"
+    ]
+   },
+   "source": "ICO directory: width byte 0 means 256 (Microsoft ICO format); Pillow reads back (256, 256)"
+  },
+  {
+   "id": "n-cover",
+   "kind": "normal",
+   "title": "a wide picture with fit cover",
+   "args": {
+    "input": {
+     "file": {
+      "name": "w.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAATElEQVR4nNXOQREAMAjAsK7+PTMRPLhGQd7QJnESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ES53Vg6wMklgE/bGCelwAAAABJRU5ErkJggg=="
+     }
+    },
+    "sizes": "32",
+    "fit": "cover"
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "sizes": [
+        32
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-padding-bg",
+   "kind": "edge",
+   "title": "padding 25% on a red background",
+   "args": {
+    "input": {
+     "file": {
+      "name": "logo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAkUlEQVR4nOXZQQqAMBAEwU7jv9WXxzcECdJY94GFuc0OrkmZxEmcxEmcxEmcxEmcxEmcxEmcxEmcxB2rgXmy1bh/1oDESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzEyd/+A2Nxv99N4iRO4iRO4iRO4iRO4iRO4iRO4iTOrw946wGo/gSFScERYAAAAABJRU5ErkJggg=="
+     }
+    },
+    "sizes": "32",
+    "padding": 25,
+    "background": "#ff0000"
+   },
+   "expect": {
+    "files": {
+     "count": 1
+    }
+   }
+  },
+  {
+   "id": "e-one-px",
+   "kind": "edge",
+   "title": "size 1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "logo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAkUlEQVR4nOXZQQqAMBAEwU7jv9WXxzcECdJY94GFuc0OrkmZxEmcxEmcxEmcxEmcxEmcxEmcxEmcxB2rgXmy1bh/1oDESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzEyd/+A2Nxv99N4iRO4iRO4iRO4iRO4iRO4iRO4iTOrw946wGo/gSFScERYAAAAABJRU5ErkJggg=="
+     }
+    },
+    "sizes": "1"
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "sizes": [
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e-unsorted-dupes",
+   "kind": "edge",
+   "title": "sizes \"48, 16, 16\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "logo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAkUlEQVR4nOXZQQqAMBAEwU7jv9WXxzcECdJY94GFuc0OrkmZxEmcxEmcxEmcxEmcxEmcxEmcxEmcxB2rgXmy1bh/1oDESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzEyd/+A2Nxv99N4iRO4iRO4iRO4iRO4iRO4iRO4iTOrw946wGo/gSFScERYAAAAABJRU5ErkJggg=="
+     }
+    },
+    "sizes": "48, 16, 16"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-257",
+   "kind": "breaking",
+   "title": "size 257",
+   "args": {
+    "input": {
+     "file": {
+      "name": "logo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAkUlEQVR4nOXZQQqAMBAEwU7jv9WXxzcECdJY94GFuc0OrkmZxEmcxEmcxEmcxEmcxEmcxEmcxEmcxB2rgXmy1bh/1oDESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzEyd/+A2Nxv99N4iRO4iRO4iRO4iRO4iRO4iRO4iTOrw946wGo/gSFScERYAAAAABJRU5ErkJggg=="
+     }
+    },
+    "sizes": "257"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "size 0",
+   "args": {
+    "input": {
+     "file": {
+      "name": "logo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAkUlEQVR4nOXZQQqAMBAEwU7jv9WXxzcECdJY94GFuc0OrkmZxEmcxEmcxEmcxEmcxEmcxEmcxEmcxB2rgXmy1bh/1oDESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzEyd/+A2Nxv99N4iRO4iRO4iRO4iRO4iRO4iRO4iTOrw946wGo/gSFScERYAAAAABJRU5ErkJggg=="
+     }
+    },
+    "sizes": "0"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-words",
+   "kind": "breaking",
+   "title": "sizes \"big\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "logo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAkUlEQVR4nOXZQQqAMBAEwU7jv9WXxzcECdJY94GFuc0OrkmZxEmcxEmcxEmcxEmcxEmcxEmcxEmcxB2rgXmy1bh/1oDESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzEyd/+A2Nxv99N4iRO4iRO4iRO4iRO4iRO4iRO4iTOrw946wGo/gSFScERYAAAAABJRU5ErkJggg=="
+     }
+    },
+    "sizes": "big"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-padding-50",
+   "kind": "breaking",
+   "title": "padding 50",
+   "args": {
+    "input": {
+     "file": {
+      "name": "logo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAkUlEQVR4nOXZQQqAMBAEwU7jv9WXxzcECdJY94GFuc0OrkmZxEmcxEmcxEmcxEmcxEmcxEmcxEmcxB2rgXmy1bh/1oDESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzEyd/+A2Nxv99N4iRO4iRO4iRO4iRO4iRO4iRO4iTOrw946wGo/gSFScERYAAAAABJRU5ErkJggg=="
+     }
+    },
+    "padding": 50
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "text named .png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.png",
+      "text": "this is not an image at all"
+     }
+    }
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-pixel-bomb",
+   "kind": "breaking",
+   "title": "a PNG header claiming 100000 x 100000 pixels",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bomb.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgABhqAAAYagCAIAAAAnMJyfAAAAC0lEQVR4nGNgQAUAABAAATm9j2UAAAAASUVORK5CYII="
+     }
+    }
+   },
+   "outcome": "refused"
+  }
+ ]
+}
