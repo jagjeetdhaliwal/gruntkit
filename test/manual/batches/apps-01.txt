@@ -1,0 +1,13 @@
+alarm-clock
+binaural-beats
+bingo-caller
+breathing-exercise
+browser-info
+chess-clock
+click-speed-test
+comic-reader
+css-playground
+csv-chart
+csv-sql-query
+csv-studio
+dead-pixel-test

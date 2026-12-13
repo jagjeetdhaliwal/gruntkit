@@ -1,0 +1,13 @@
+pdf-studio
+pdf-viewer
+periodic-table
+photo-booth
+photo-editor
+pivot-table
+pomodoro-timer
+protractor
+python-playground
+reaction-time-test
+reading-ruler
+refresh-rate-test
+remove-object

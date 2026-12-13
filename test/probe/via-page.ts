@@ -15,10 +15,10 @@ import type { Job } from './worker.ts';
 
 const isFile = (value: unknown): value is FileData => typeof value === 'object' && value !== null && 'bytes' in value && 'name' in value;
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
-class NotOnPage extends Error {}
+export class NotOnPage extends Error {}
 
 /** Fills the form; throws NotOnPage when the case asks for something the page cannot be given. */
-async function fill(page: Page, tool: Tool, args: Record<string, unknown>): Promise<void> {
+export async function fill(page: Page, tool: Tool, args: Record<string, unknown>): Promise<void> {
   for (const [key, value] of Object.entries(args)) {
     const param = tool.params[key];
     if (!param) throw new NotOnPage(`the page has no "${key}" field`);
@@ -59,10 +59,10 @@ async function fill(page: Page, tool: Tool, args: Record<string, unknown>): Prom
   }
 }
 
-interface PageReply { state: 'ok' | 'error' | 'invalid'; text: string; files: { name: string; type: string; base64: string }[] }
+export interface PageReply { state: 'ok' | 'error' | 'invalid'; text: string; files: { name: string; type: string; base64: string }[] }
 
 /** Runs the filled form and waits for the result pane to settle. */
-async function submit(page: Page, limit: number): Promise<PageReply | 'hang'> {
+export async function submit(page: Page, limit: number): Promise<PageReply | 'hang'> {
   const invalid = await page.evaluate(() => {
     const form = document.querySelector<HTMLFormElement>('form.tool-form')!;
     const bad = Array.from(form.elements).find((element) => !(element as HTMLInputElement).checkValidity?.()) as HTMLInputElement | undefined;

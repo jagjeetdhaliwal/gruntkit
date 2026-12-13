@@ -1,0 +1,13 @@
+latex-editor
+markdown-slides
+metronome
+mind-map
+model-viewer-3d
+mouse-test
+noise-generator
+parquet-viewer
+pdf-annotate
+pdf-editor
+pdf-organizer
+pdf-presentation
+pdf-read-aloud

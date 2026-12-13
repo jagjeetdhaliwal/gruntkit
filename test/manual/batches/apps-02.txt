@@ -1,0 +1,13 @@
+diagram-editor
+drum-machine
+dtmf-generator
+ear-trainer
+epub-reader
+event-countdown
+flashcards
+font-pairing
+frequency-sweep
+fullscreen-clock
+gamepad-tester
+gpx-viewer
+graphing-calculator
