@@ -1,0 +1,156 @@
+{
+ "tool": "env-to-json",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected JSON from python-dotenv (interpolate=False, as the tool leaves ${VAR} alone).",
+ "cases": [
+  {
+   "id": "n-dotenv",
+   "kind": "normal",
+   "title": "export, comments, quotes, escapes, multi-line, ${VAR} kept",
+   "args": {
+    "input": "# settings\nexport A=1\nB='x y'\nC=\"line1\\nline2\"\nD=unquoted # comment\nE=\nF=${A}\nG=\"multi\nline\"\nH=a=b\nI=\"it's \\\"q\\\"\"\nJ='#x'\nK=a#b\n"
+   },
+   "expect": {
+    "text": "{\n  \"A\": \"1\",\n  \"B\": \"x y\",\n  \"C\": \"line1\\nline2\",\n  \"D\": \"unquoted\",\n  \"E\": \"\",\n  \"F\": \"${A}\",\n  \"G\": \"multi\\nline\",\n  \"H\": \"a=b\",\n  \"I\": \"it's \\\"q\\\"\",\n  \"J\": \"#x\",\n  \"K\": \"a#b\"\n}"
+   },
+   "source": "python-dotenv 1.x dotenv_values(interpolate=False)"
+  },
+  {
+   "id": "n-yaml",
+   "kind": "normal",
+   "title": "to yaml quotes the number-like value",
+   "args": {
+    "input": "A=1\nB=two\nC=true",
+    "to": "yaml"
+   },
+   "expect": {
+    "text": "A: \"1\"\nB: two\nC: \"true\""
+   },
+   "source": "YAML 1.2 core schema: 1 and true would be read as int and bool unless quoted"
+  },
+  {
+   "id": "n-compose",
+   "kind": "normal",
+   "title": "docker-compose environment block",
+   "args": {
+    "input": "A=1\nB=two words",
+    "to": "compose"
+   },
+   "expect": {
+    "text": "environment:\n  A: \"1\"\n  B: two words"
+   },
+   "source": "Compose file spec: environment as a mapping; values strings"
+  },
+  {
+   "id": "n-docker-run",
+   "kind": "normal",
+   "title": "docker run -e flags with shell quoting",
+   "args": {
+    "input": "A=1\nB=it's",
+    "to": "docker-run"
+   },
+   "expect": {
+    "text": "-e A=1 \\\n-e 'B=it'\\''s'"
+   },
+   "source": "POSIX shell quoting; sh splits it into -e, A=1, -e, B=it's"
+  },
+  {
+   "id": "n-env",
+   "kind": "normal",
+   "title": "normalised .env",
+   "args": {
+    "input": "A=1\nB=two words",
+    "to": "env"
+   },
+   "expect": {
+    "text": "A=1\nB='two words'"
+   },
+   "source": "python-dotenv reads it back to the same values"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF line endings",
+   "args": {
+    "input": "A=1\r\nB=\"x\"\r\n"
+   },
+   "expect": {
+    "text": "{\n  \"A\": \"1\",\n  \"B\": \"x\"\n}"
+   },
+   "source": "python-dotenv"
+  },
+  {
+   "id": "e-duplicate",
+   "kind": "edge",
+   "title": "a name set twice keeps the last and is reported",
+   "args": {
+    "input": "N=1\nN=2"
+   },
+   "expect": {
+    "contains": [
+     "\"N\": \"2\""
+    ],
+    "data": {
+     "duplicates": [
+      "N"
+     ]
+    }
+   },
+   "source": "python-dotenv keeps the last value"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "only comments",
+   "args": {
+    "input": "# nothing\n\n"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode values",
+   "args": {
+    "input": "GREETING=héllo wörld 😀\n"
+   },
+   "expect": {
+    "text": "{\n  \"GREETING\": \"héllo wörld 😀\"\n}"
+   },
+   "source": "python-dotenv"
+  },
+  {
+   "id": "b-no-equals",
+   "kind": "breaking",
+   "title": "line without =",
+   "args": {
+    "input": "NOEQUALS"
+   },
+   "expect": {
+    "error": "expected NAME=value"
+   }
+  },
+  {
+   "id": "b-unclosed-quote",
+   "kind": "breaking",
+   "title": "double quote never closed",
+   "args": {
+    "input": "A=\"open\nB=2"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-large",
+   "kind": "breaking",
+   "title": "20,000 variables",
+   "args": {
+    "input": {
+     "repeat": "KEY=value\n",
+     "times": 20000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

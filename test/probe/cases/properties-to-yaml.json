@@ -1,0 +1,149 @@
+{
+ "tool": "properties-to-yaml",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Values checked against java.util.Properties.load (JDK here). SECURITY (high): the key __proto__.polluted=1 sets Object.prototype.polluted for the whole process and the output is {} (b-proto, kept last). constructor.prototype.x is refused as a conflict (e-constructor).",
+ "cases": [
+  {
+   "id": "n-spring",
+   "kind": "normal",
+   "title": "comments, separators, continuation, \\u escapes, lists",
+   "args": {
+    "input": "# comment\n! bang comment\nserver.port=8080\nserver.host = localhost\nspring.datasource.url: jdbc:x\nlist[0]=a\nlist[1]=b\nmsg=hello \\\n    world\nuni=éA\nesc=tab\\there\\nnl\nkey\\ with\\ space=v\nempty=\nspace sep value\ncolon\\:key=1\ntrue.flag=yes\n"
+   },
+   "outcome": "ok",
+   "then": {
+    "tool": "yaml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"server\": {\n    \"port\": \"8080\",\n    \"host\": \"localhost\"\n  },\n  \"spring\": {\n    \"datasource\": {\n      \"url\": \"jdbc:x\"\n    }\n  },\n  \"list\": [\n    \"a\",\n    \"b\"\n  ],\n  \"msg\": \"hello world\",\n  \"uni\": \"éA\",\n  \"esc\": \"tab\\there\\nnl\",\n  \"key with space\": \"v\",\n  \"empty\": \"\",\n  \"space\": \"sep value\",\n  \"colon:key\": \"1\",\n  \"true\": {\n    \"flag\": \"yes\"\n  }\n}"
+    }
+   },
+   "source": "java.util.Properties.load (JDK on this machine) for every value, nested by hand by dots and [i]"
+  },
+  {
+   "id": "n-exact",
+   "kind": "normal",
+   "title": "exact YAML for a small Spring file",
+   "args": {
+    "input": "server.port=8080\nserver.host=localhost\nlist[0]=a\nlist[1]=b"
+   },
+   "expect": {
+    "text": "server:\n  port: \"8080\"\n  host: localhost\nlist:\n  - a\n  - b"
+   },
+   "source": "values stay strings (description); 8080 quoted so YAML 1.2 keeps it a string"
+  },
+  {
+   "id": "n-continuation",
+   "kind": "normal",
+   "title": "continued line drops leading spaces of the next line",
+   "args": {
+    "input": "msg=hello \\\n    world"
+   },
+   "expect": {
+    "text": "msg: hello world"
+   },
+   "source": "java.util.Properties.load"
+  },
+  {
+   "id": "e-key-escapes",
+   "kind": "edge",
+   "title": "escaped space, colon and equals in keys",
+   "args": {
+    "input": "key\\ with\\ space=v\ncolon\\:key=1\neq\\=k=2"
+   },
+   "expect": {
+    "text": "key with space: v\n\"colon:key\": \"1\"\n\"eq=k\": \"2\""
+   },
+   "source": "java.util.Properties.load"
+  },
+  {
+   "id": "e-whitespace-separator",
+   "kind": "edge",
+   "title": "whitespace as the separator",
+   "args": {
+    "input": "space sep value"
+   },
+   "expect": {
+    "text": "space: sep value"
+   },
+   "source": "java.util.Properties.load"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "CRLF",
+   "args": {
+    "input": "a=1\r\nb=2\r\n"
+   },
+   "expect": {
+    "text": "a: \"1\"\nb: \"2\""
+   },
+   "source": "java.util.Properties.load"
+  },
+  {
+   "id": "e-duplicate",
+   "kind": "edge",
+   "title": "a key set twice",
+   "args": {
+    "input": "a=1\na=2"
+   },
+   "outcome": "either",
+   "source": "Java keeps the last value; refusing is also defensible"
+  },
+  {
+   "id": "e-constructor",
+   "kind": "edge",
+   "title": "a key path through constructor",
+   "args": {
+    "input": "constructor.prototype.x=1"
+   },
+   "expect": {
+    "text": "constructor:\n  prototype:\n    x: \"1\""
+   },
+   "source": "plain names; today refused as if constructor already held a value"
+  },
+  {
+   "id": "b-gap",
+   "kind": "breaking",
+   "title": "list index gap",
+   "args": {
+    "input": "list[1]=x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-unicode",
+   "kind": "breaking",
+   "title": "malformed \\u escape",
+   "args": {
+    "input": "bad=\\uZZZZ"
+   },
+   "expect": {
+    "error": "four hex digits"
+   },
+   "source": "java.util.Properties.load throws on malformed \\uxxxx"
+  },
+  {
+   "id": "b-conflict",
+   "kind": "breaking",
+   "title": "value and group at once",
+   "args": {
+    "input": "a=1\na.b=2"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-proto",
+   "kind": "breaking",
+   "title": "__proto__.polluted (runs last: it pollutes Object.prototype in this worker)",
+   "args": {
+    "input": "__proto__.polluted=1"
+   },
+   "expect": {
+    "text": "__proto__:\n  polluted: \"1\""
+   },
+   "source": "security: today the output is {} and Object.prototype.polluted becomes \"1\" for the whole process (checked out of band)"
+  }
+ ]
+}

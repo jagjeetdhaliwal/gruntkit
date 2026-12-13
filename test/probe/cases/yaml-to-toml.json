@@ -1,0 +1,141 @@
+{
+ "tool": "yaml-to-toml",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Every expected text is read back with python tomllib to the same data and round-trips through toml-to-json. YAML read with the 1.2 core schema (0o17 and 0x1F are integers, yes a string).",
+ "cases": [
+  {
+   "id": "n-tables",
+   "kind": "normal",
+   "title": "mapping, nested mapping and list of mappings",
+   "args": {
+    "input": "a: 1\nb:\n  c: x\nlist:\n  - n: 1\n  - n: 2\n"
+   },
+   "expect": {
+    "text": "a = 1\n\n[b]\nc = \"x\"\n\n[[list]]\nn = 1\n\n[[list]]\nn = 2"
+   },
+   "then": {
+    "tool": "toml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"a\": 1,\n  \"b\": {\n    \"c\": \"x\"\n  },\n  \"list\": [\n    {\n      \"n\": 1\n    },\n    {\n      \"n\": 2\n    }\n  ]\n}"
+    }
+   },
+   "source": "TOML 1.0.0; the expected text is read back to the same data by python tomllib, and round-trips through toml-to-json"
+  },
+  {
+   "id": "n-scalars",
+   "kind": "normal",
+   "title": "YAML 1.2 core scalars",
+   "args": {
+    "input": "s: yes\nt: true\nf: 1.5\ni: 0o17\nh: 0x1F\n"
+   },
+   "expect": {
+    "text": "s = \"yes\"\nt = true\nf = 1.5\ni = 15\nh = 31"
+   },
+   "then": {
+    "tool": "toml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"s\": \"yes\",\n  \"t\": true,\n  \"f\": 1.5,\n  \"i\": 15,\n  \"h\": 31\n}"
+    }
+   },
+   "source": "TOML 1.0.0; the expected text is read back to the same data by python tomllib, and round-trips through toml-to-json"
+  },
+  {
+   "id": "n-block-strings",
+   "kind": "normal",
+   "title": "literal block becomes an escaped string",
+   "args": {
+    "input": "text: |\n  l1\n  l2\n"
+   },
+   "expect": {
+    "text": "text = \"l1\\nl2\\n\""
+   },
+   "then": {
+    "tool": "toml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"text\": \"l1\\nl2\\n\"\n}"
+    }
+   },
+   "source": "TOML 1.0.0; the expected text is read back to the same data by python tomllib, and round-trips through toml-to-json"
+  },
+  {
+   "id": "e-flow",
+   "kind": "edge",
+   "title": "flow collections",
+   "args": {
+    "input": "{a: [1, [2, 3]], o: {k: v}}"
+   },
+   "expect": {
+    "text": "a = [1, [2, 3]]\n\n[o]\nk = \"v\""
+   },
+   "then": {
+    "tool": "toml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"a\": [\n    1,\n    [\n      2,\n      3\n    ]\n  ],\n  \"o\": {\n    \"k\": \"v\"\n  }\n}"
+    }
+   },
+   "source": "TOML 1.0.0; the expected text is read back to the same data by python tomllib, and round-trips through toml-to-json"
+  },
+  {
+   "id": "e-dates-strings",
+   "kind": "edge",
+   "title": "a YAML date-like scalar stays a string",
+   "args": {
+    "input": "d: 2024-01-01\n"
+   },
+   "expect": {
+    "text": "d = \"2024-01-01\""
+   },
+   "then": {
+    "tool": "toml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"d\": \"2024-01-01\"\n}"
+    }
+   },
+   "source": "TOML 1.0.0; the expected text is read back to the same data by python tomllib, and round-trips through toml-to-json"
+  },
+  {
+   "id": "b-null",
+   "kind": "breaking",
+   "title": "null value",
+   "args": {
+    "input": "a: ~"
+   },
+   "expect": {
+    "error": "null"
+   }
+  },
+  {
+   "id": "b-anchor",
+   "kind": "breaking",
+   "title": "anchors and aliases",
+   "args": {
+    "input": "a: &x 1\nb: *x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-list-root",
+   "kind": "breaking",
+   "title": "list at the top",
+   "args": {
+    "input": "- 1\n- 2"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-tab",
+   "kind": "breaking",
+   "title": "tab indentation",
+   "args": {
+    "input": "a:\n\tb: 1"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

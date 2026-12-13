@@ -1,0 +1,257 @@
+{
+ "tool": "jq-filter",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected texts come from the jq-1.8.2 command line on this machine (same version as the tool). Also checked: include/import of host files is refused (module not found) and $ENV is a fixed fake environment (web_user), so nothing leaks from the host. halt_error is reported as a refusal with the message.",
+ "cases": [
+  {
+   "id": "n-select",
+   "kind": "normal",
+   "title": "select and project",
+   "args": {
+    "filter": ".items[] | select(.price > 10) | .name",
+    "input": "{\"items\":[{\"name\":\"a\",\"price\":5},{\"name\":\"b\",\"price\":20},{\"name\":\"c\",\"price\":12.5}]}"
+   },
+   "expect": {
+    "text": "\"b\"\n\"c\""
+   },
+   "source": "jq-1.8.2 command line: jq '.items[] | select(.price > 10) | .name'"
+  },
+  {
+   "id": "n-reshape",
+   "kind": "normal",
+   "title": "reshape into a new object, compact",
+   "args": {
+    "filter": "{names: [.items[].name], total: (.items | map(.price) | add)}",
+    "input": "{\"items\":[{\"name\":\"a\",\"price\":5},{\"name\":\"b\",\"price\":20},{\"name\":\"c\",\"price\":12.5}]}",
+    "compact": true
+   },
+   "expect": {
+    "text": "{\"names\":[\"a\",\"b\",\"c\"],\"total\":37.5}"
+   },
+   "source": "jq-1.8.2 command line: jq -c '{names: [.items[].name], total: (.items | map(.price) | add)}'"
+  },
+  {
+   "id": "n-slurp",
+   "kind": "normal",
+   "title": "slurp JSON Lines and sum",
+   "args": {
+    "filter": "map(.v) | add",
+    "input": "{\"v\":1}\n{\"v\":2}\n{\"v\":3}",
+    "slurp": true
+   },
+   "expect": {
+    "text": "6"
+   },
+   "source": "jq-1.8.2 command line: jq -s 'map(.v) | add'"
+  },
+  {
+   "id": "n-null-input",
+   "kind": "normal",
+   "title": "null input generating a range",
+   "args": {
+    "filter": "[range(0;10;3)]",
+    "nullInput": true,
+    "compact": true
+   },
+   "expect": {
+    "text": "[0,3,6,9]"
+   },
+   "source": "jq-1.8.2 command line: jq -n -c '[range(0;10;3)]'"
+  },
+  {
+   "id": "n-sort-keys",
+   "kind": "normal",
+   "title": "sort keys at every level",
+   "args": {
+    "filter": ".",
+    "input": "{\"b\":{\"d\":1,\"c\":2},\"a\":0}",
+    "sortKeys": true,
+    "compact": true
+   },
+   "expect": {
+    "text": "{\"a\":0,\"b\":{\"c\":2,\"d\":1}}"
+   },
+   "source": "jq-1.8.2 command line: jq -S -c '.'"
+  },
+  {
+   "id": "n-variables",
+   "kind": "normal",
+   "title": "variables passed as JSON",
+   "args": {
+    "filter": "[.items[] | select(.price >= $min) | .name]",
+    "input": "{\"items\":[{\"name\":\"a\",\"price\":5},{\"name\":\"b\",\"price\":20},{\"name\":\"c\",\"price\":12.5}]}",
+    "compact": true,
+    "variables": "{\"min\": 12}"
+   },
+   "expect": {
+    "text": "[\"b\",\"c\"]"
+   },
+   "source": "jq-1.8.2 command line: jq -c --argjson min 12 '[.items[] | select(.price >= $min) | .name]'"
+  },
+  {
+   "id": "n-raw",
+   "kind": "normal",
+   "title": "raw output of a string with a tab and @csv",
+   "args": {
+    "filter": "(.a, ([1,\"x,y\"] | @csv))",
+    "input": "{\"a\":\"x\\ty\"}",
+    "raw": true
+   },
+   "expect": {
+    "text": "x\ty\n1,\"x,y\""
+   },
+   "source": "jq-1.8.2 command line: jq -r '(.a, ([1,\"x,y\"] | @csv))'"
+  },
+  {
+   "id": "e-duplicate-keys",
+   "kind": "edge",
+   "title": "duplicate keys: last one wins",
+   "args": {
+    "filter": ".",
+    "input": "{\"a\":1,\"a\":2}",
+    "compact": true
+   },
+   "expect": {
+    "text": "{\"a\":2}"
+   },
+   "source": "jq-1.8.2 command line: jq -c '.'"
+  },
+  {
+   "id": "e-big-literal",
+   "kind": "edge",
+   "title": "integer literal beyond 2^64 printed as written",
+   "args": {
+    "filter": ".n",
+    "input": "{\"n\":100000000000000000001}"
+   },
+   "expect": {
+    "text": "100000000000000000001"
+   },
+   "source": "jq-1.8.2 command line: jq '.n'"
+  },
+  {
+   "id": "e-bom-crlf",
+   "kind": "edge",
+   "title": "byte order mark and CRLF between values",
+   "args": {
+    "filter": ".a",
+    "input": "﻿{\"a\":1}\r\n{\"a\":2}\r\n"
+   },
+   "expect": {
+    "text": "1\n2"
+   },
+   "source": "jq-1.8.2 command line: jq '.a'"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "non-BMP characters and explode",
+   "args": {
+    "filter": "[.s | length, (explode | length)]",
+    "input": "{\"s\":\"a😀é\"}",
+    "compact": true
+   },
+   "expect": {
+    "text": "[3,3]"
+   },
+   "source": "jq-1.8.2 command line: jq -c '[.s | length, (explode | length)]'"
+  },
+  {
+   "id": "e-env-sandboxed",
+   "kind": "edge",
+   "title": "$ENV shows no host environment",
+   "args": {
+    "filter": "$ENV | tostring",
+    "nullInput": true,
+    "raw": true
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*(jaggi|/Users/|nvm))[\\s\\S]*$"
+   },
+   "source": "security: the filter must not read the machine's environment"
+  },
+  {
+   "id": "e-include-file",
+   "kind": "edge",
+   "title": "include of a host file is not read",
+   "args": {
+    "filter": "include \"/etc/passwd\"; .",
+    "nullInput": true
+   },
+   "outcome": "refused",
+   "source": "security: jq modules must not reach the host file system"
+  },
+  {
+   "id": "b-divide-zero",
+   "kind": "breaking",
+   "title": "runtime error: divide by zero",
+   "args": {
+    "filter": "1/0",
+    "nullInput": true
+   },
+   "expect": {
+    "error": "cannot be divided because the divisor is zero"
+   },
+   "source": "jq-1.8.2 command line message"
+  },
+  {
+   "id": "b-syntax",
+   "kind": "breaking",
+   "title": "syntax error in the filter",
+   "args": {
+    "filter": ".[",
+    "input": "{}"
+   },
+   "expect": {
+    "error": "syntax error"
+   }
+  },
+  {
+   "id": "b-bad-input",
+   "kind": "breaking",
+   "title": "input that is not JSON",
+   "args": {
+    "filter": ".",
+    "input": "{bad"
+   },
+   "expect": {
+    "error": "parse error"
+   }
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "lone surrogate escape in the input",
+   "args": {
+    "filter": ".",
+    "input": "\"\\ud800\""
+   },
+   "outcome": "either",
+   "source": "jq-1.8.2 itself rejects it (Invalid \\uXXXX\\uXXXX surrogate pair escape)"
+  },
+  {
+   "id": "b-infinite-recursion",
+   "kind": "breaking",
+   "title": "a filter that never ends (def f: f; f)",
+   "args": {
+    "filter": "def f: f; f",
+    "nullInput": true
+   },
+   "outcome": "refused",
+   "timeoutMs": 30000,
+   "source": "a filter that never terminates should be stopped with a clear message, not hang the page"
+  },
+  {
+   "id": "b-huge-array",
+   "kind": "breaking",
+   "title": "building a 100-million-element array",
+   "args": {
+    "filter": "[range(100000000)] | length",
+    "nullInput": true
+   },
+   "outcome": "either",
+   "timeoutMs": 60000
+  }
+ ]
+}

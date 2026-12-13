@@ -1,0 +1,168 @@
+{
+ "tool": "json-to-env",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Each expected .env text is checked to read back to the same values with python-dotenv, and round-trips through env-to-json. The input parameter's help text mentions a 'from' option that json-to-env does not have (shared wording).",
+ "cases": [
+  {
+   "id": "n-plain",
+   "kind": "normal",
+   "title": "plain values need no quotes",
+   "args": {
+    "input": "{\"A\": \"1\", \"HOST\": \"localhost\", \"PORT\": 8080, \"DEBUG\": true}"
+   },
+   "expect": {
+    "text": "A=1\nHOST=localhost\nPORT=8080\nDEBUG=true"
+   },
+   "then": {
+    "tool": "env-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"A\": \"1\",\n  \"HOST\": \"localhost\",\n  \"PORT\": \"8080\",\n  \"DEBUG\": \"true\"\n}"
+    }
+   },
+   "source": "the expected .env is read back to the same values by python-dotenv; round trip through env-to-json"
+  },
+  {
+   "id": "n-spaces",
+   "kind": "normal",
+   "title": "a value with spaces is quoted",
+   "args": {
+    "input": "{\"B\": \"two words\"}"
+   },
+   "expect": {
+    "text": "B='two words'"
+   },
+   "then": {
+    "tool": "env-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"B\": \"two words\"\n}"
+    }
+   },
+   "source": "the expected .env is read back to the same values by python-dotenv; round trip through env-to-json"
+  },
+  {
+   "id": "n-quotes",
+   "kind": "normal",
+   "title": "single and double quotes",
+   "args": {
+    "input": "{\"C\": \"it's \\\"q\\\"\"}"
+   },
+   "expect": {
+    "text": "C=\"it's \\\"q\\\"\""
+   },
+   "then": {
+    "tool": "env-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"C\": \"it's \\\"q\\\"\"\n}"
+    }
+   },
+   "source": "the expected .env is read back to the same values by python-dotenv; round trip through env-to-json"
+  },
+  {
+   "id": "e-dollar-hash",
+   "kind": "edge",
+   "title": "$ and # must not be read as expansion or comment",
+   "args": {
+    "input": "{\"H\": \"$X\", \"I\": \"#x\", \"J\": \"a #b\"}"
+   },
+   "expect": {
+    "text": "H='$X'\nI='#x'\nJ='a #b'"
+   },
+   "then": {
+    "tool": "env-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"H\": \"$X\",\n  \"I\": \"#x\",\n  \"J\": \"a #b\"\n}"
+    }
+   },
+   "source": "the expected .env is read back to the same values by python-dotenv; round trip through env-to-json"
+  },
+  {
+   "id": "e-newline",
+   "kind": "edge",
+   "title": "newline in a value",
+   "args": {
+    "input": "{\"G\": \"a\\nb\"}"
+   },
+   "expect": {
+    "text": "G=\"a\\nb\""
+   },
+   "then": {
+    "tool": "env-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"G\": \"a\\nb\"\n}"
+    }
+   },
+   "source": "the expected .env is read back to the same values by python-dotenv; round trip through env-to-json"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty string and null",
+   "args": {
+    "input": "{\"D\": \"\", \"N\": null}"
+   },
+   "expect": {
+    "text": "D=\nN="
+   },
+   "then": {
+    "tool": "env-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"D\": \"\",\n  \"N\": \"\"\n}"
+    }
+   },
+   "source": "the expected .env is read back to the same values by python-dotenv; round trip through env-to-json"
+  },
+  {
+   "id": "b-nested",
+   "kind": "breaking",
+   "title": "nested object",
+   "args": {
+    "input": "{\"A\":{\"b\":1}}"
+   },
+   "expect": {
+    "error": "holds an object or array"
+   }
+  },
+  {
+   "id": "b-bad-name",
+   "kind": "breaking",
+   "title": "name with a space",
+   "args": {
+    "input": "{\"bad key\":1}"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-array-root",
+   "kind": "breaking",
+   "title": "array at the top",
+   "args": {
+    "input": "[1]"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-backslash-quote-mix",
+   "kind": "breaking",
+   "title": "backslash, both quotes, $ and newline together",
+   "args": {
+    "input": "{\"X\": \"a\\\\b 'c' \\\"d\\\" $e\\nf\"}"
+   },
+   "outcome": "ok",
+   "then": {
+    "tool": "env-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"X\": \"a\\\\b 'c' \\\"d\\\" $e\\nf\"\n}"
+    }
+   },
+   "source": "round trip"
+  }
+ ]
+}

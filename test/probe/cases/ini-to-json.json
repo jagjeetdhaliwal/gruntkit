@@ -1,0 +1,150 @@
+{
+ "tool": "ini-to-json",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected JSON from python configparser where its rules match, otherwise from the tool description. SECURITY (high): an [__proto__] section writes its keys onto Object.prototype (prototype pollution of the whole process, e.g. the long-running MCP server) and is dropped from the output (b-proto, kept last because it pollutes the worker). [constructor] is refused as clashing with a key 'above the first section' (e-constructor-section).",
+ "cases": [
+  {
+   "id": "n-sections",
+   "kind": "normal",
+   "title": "sections with key = value",
+   "args": {
+    "input": "[server]\nhost = example.com\nport = 8080\n\n[paths]\nroot=/var/www\n"
+   },
+   "expect": {
+    "text": "{\n  \"server\": {\n    \"host\": \"example.com\",\n    \"port\": \"8080\"\n  },\n  \"paths\": {\n    \"root\": \"/var/www\"\n  }\n}"
+   },
+   "source": "python configparser (optionxform=str, no interpolation)"
+  },
+  {
+   "id": "n-top-keys",
+   "kind": "normal",
+   "title": "keys before the first section stay at the top",
+   "args": {
+    "input": "name=app\n[db]\nuser=root"
+   },
+   "expect": {
+    "text": "{\n  \"name\": \"app\",\n  \"db\": {\n    \"user\": \"root\"\n  }\n}"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "n-types",
+   "kind": "normal",
+   "title": "types on: booleans and decimals",
+   "args": {
+    "input": "[s]\nt=true\ny=yes\no=off\nn=3.5\ni=-7\nh=0x10\nz=007",
+    "types": true
+   },
+   "expect": {
+    "text": "{\n  \"s\": {\n    \"t\": true,\n    \"y\": true,\n    \"o\": false,\n    \"n\": 3.5,\n    \"i\": -7,\n    \"h\": \"0x10\",\n    \"z\": \"007\"\n  }\n}"
+   },
+   "source": "tool description: true/false/yes/no/on/off and plain decimals; hex and leading zeros are not plain decimals"
+  },
+  {
+   "id": "e-comments-quotes",
+   "kind": "edge",
+   "title": "; and # comments, quoted values unquoted",
+   "args": {
+    "input": "; c\n# d\n[s]\na = \"quoted value\"\nb = 'single'\nc = x ; inline"
+   },
+   "expect": {
+    "text": "{\n  \"s\": {\n    \"a\": \"quoted value\",\n    \"b\": \"single\",\n    \"c\": \"x\"\n  }\n}"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-repeat",
+   "kind": "edge",
+   "title": "a repeated key keeps the last value and warns",
+   "args": {
+    "input": "[s]\na=1\na=2"
+   },
+   "expect": {
+    "contains": [
+     "\"a\": \"2\"",
+     "Warnings:"
+    ]
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-quoted-semicolon",
+   "kind": "edge",
+   "title": "a ; inside quotes is not a comment",
+   "args": {
+    "input": "[s]\nk = \"a;b\""
+   },
+   "expect": {
+    "text": "{\n  \"s\": {\n    \"k\": \"a;b\"\n  }\n}"
+   },
+   "source": "tool description"
+  },
+  {
+   "id": "e-crlf-bom",
+   "kind": "edge",
+   "title": "BOM and CRLF",
+   "args": {
+    "input": "﻿[s]\r\nk=v\r\n"
+   },
+   "expect": {
+    "text": "{\n  \"s\": {\n    \"k\": \"v\"\n  }\n}"
+   },
+   "source": "configparser after stripping the BOM"
+  },
+  {
+   "id": "e-indent0",
+   "kind": "edge",
+   "title": "indent 0",
+   "args": {
+    "input": "[s]\nk=v",
+    "indent": 0
+   },
+   "expect": {
+    "text": "{\"s\":{\"k\":\"v\"}}"
+   }
+  },
+  {
+   "id": "b-no-equals",
+   "kind": "breaking",
+   "title": "a line that is neither key = value nor [section]",
+   "args": {
+    "input": "[s]\nnovalue"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad-section",
+   "kind": "breaking",
+   "title": "section header never closed",
+   "args": {
+    "input": "[s\nk=v"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-constructor-section",
+   "kind": "edge",
+   "title": "sections named constructor and toString",
+   "args": {
+    "input": "[constructor]\nx=1\n[toString]\ny=2"
+   },
+   "expect": {
+    "text": "{\n  \"constructor\": {\n    \"x\": \"1\"\n  },\n  \"toString\": {\n    \"y\": \"2\"\n  }\n}"
+   },
+   "source": "plain names; configparser reads them as ordinary sections"
+  },
+  {
+   "id": "b-proto",
+   "kind": "breaking",
+   "title": "[__proto__] section (runs last: it pollutes Object.prototype in this worker)",
+   "args": {
+    "input": "[__proto__]\npolluted=1\n[s]\n__proto__=x"
+   },
+   "expect": {
+    "text": "{\n  \"__proto__\": {\n    \"polluted\": \"1\"\n  },\n  \"s\": {\n    \"__proto__\": \"x\"\n  }\n}"
+   },
+   "source": "security: the section must be an own key; today it is dropped and Object.prototype.polluted is set to \"1\" for the whole process (checked out of band)"
+  }
+ ]
+}

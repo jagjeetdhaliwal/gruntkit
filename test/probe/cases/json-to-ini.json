@@ -1,0 +1,166 @@
+{
+ "tool": "json-to-ini",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Round trips through ini-to-json. Open bugs: a section name with ] (e-bracket-section) and a key with = (e-equals-key) are written unquoted, so the INI no longer reads back (ini-to-json refuses [a]b]; k=v = 1 becomes key k); a value with a double quote is written as \\\" but ini-to-json keeps the backslash (e-double-quote-roundtrip). The input help says 'The INI file (or JSON...)' (shared wording).",
+ "cases": [
+  {
+   "id": "n-sections",
+   "kind": "normal",
+   "title": "top keys then sections",
+   "args": {
+    "input": "{\"top\": 1, \"s\": {\"a\": \"x\", \"b\": 2}}"
+   },
+   "expect": {
+    "text": "top = 1\n\n[s]\na = x\nb = 2"
+   },
+   "then": {
+    "tool": "ini-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"top\": \"1\",\n  \"s\": {\n    \"a\": \"x\",\n    \"b\": \"2\"\n  }\n}"
+    }
+   },
+   "source": "tool description; round trip through ini-to-json must give the same strings back"
+  },
+  {
+   "id": "n-quoted",
+   "kind": "normal",
+   "title": "values with spaces at the ends or ; # are quoted",
+   "args": {
+    "input": "{\"s\": {\"b\": \" pad \", \"c\": \"a;b\", \"h\": \"#x\"}}"
+   },
+   "expect": {
+    "text": "[s]\nb = \" pad \"\nc = \"a;b\"\nh = \"#x\""
+   },
+   "then": {
+    "tool": "ini-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"s\": {\n    \"b\": \" pad \",\n    \"c\": \"a;b\",\n    \"h\": \"#x\"\n  }\n}"
+    }
+   },
+   "source": "tool description; round trip through ini-to-json must give the same strings back"
+  },
+  {
+   "id": "n-two-sections",
+   "kind": "normal",
+   "title": "two sections",
+   "args": {
+    "input": "{\"a\": {\"k\": \"1\"}, \"b\": {\"k\": \"2\"}}"
+   },
+   "expect": {
+    "text": "[a]\nk = 1\n\n[b]\nk = 2"
+   },
+   "then": {
+    "tool": "ini-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"a\": {\n    \"k\": \"1\"\n  },\n  \"b\": {\n    \"k\": \"2\"\n  }\n}"
+    }
+   },
+   "source": "tool description; round trip through ini-to-json must give the same strings back"
+  },
+  {
+   "id": "e-bool-null",
+   "kind": "edge",
+   "title": "true and null",
+   "args": {
+    "input": "{\"s\": {\"d\": true, \"e\": \"\"}}"
+   },
+   "expect": {
+    "text": "[s]\nd = true\ne = "
+   },
+   "then": {
+    "tool": "ini-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"s\": {\n    \"d\": \"true\",\n    \"e\": \"\"\n  }\n}"
+    }
+   },
+   "source": "tool description; round trip through ini-to-json must give the same strings back"
+  },
+  {
+   "id": "e-double-quote-roundtrip",
+   "kind": "edge",
+   "title": "a value containing a double quote survives json-to-ini then ini-to-json",
+   "args": {
+    "input": "{\"s\": {\"f\": \"q\\\"x\"}}"
+   },
+   "outcome": "ok",
+   "then": {
+    "tool": "ini-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"s\": {\n    \"f\": \"q\\\"x\"\n  }\n}"
+    }
+   },
+   "source": "the two tools must agree on quoting: json-to-ini writes \\\" but ini-to-json keeps the backslash"
+  },
+  {
+   "id": "e-bracket-section",
+   "kind": "edge",
+   "title": "a section name containing ] must still read back",
+   "args": {
+    "input": "{\"a]b\": {\"k\": \"1\"}}"
+   },
+   "outcome": "ok",
+   "then": {
+    "tool": "ini-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"a]b\": {\n    \"k\": \"1\"\n  }\n}"
+    }
+   },
+   "source": "json-to-ini writes [a]b], which ini-to-json itself refuses; it should quote or refuse the name"
+  },
+  {
+   "id": "e-equals-key",
+   "kind": "edge",
+   "title": "a key containing = must still read back",
+   "args": {
+    "input": "{\"s\": {\"k=v\": \"1\"}}"
+   },
+   "outcome": "ok",
+   "then": {
+    "tool": "ini-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"s\": {\n    \"k=v\": \"1\"\n  }\n}"
+    }
+   },
+   "source": "json-to-ini writes 'k=v = 1', which reads back as key k with value 'v = 1'"
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "nesting deeper than one level",
+   "args": {
+    "input": "{\"s\":{\"deep\":{\"x\":1}}}"
+   },
+   "expect": {
+    "error": "nested too deeply"
+   }
+  },
+  {
+   "id": "b-array",
+   "kind": "breaking",
+   "title": "an array value",
+   "args": {
+    "input": "{\"s\":[1,2]}"
+   },
+   "expect": {
+    "error": "is an array"
+   }
+  },
+  {
+   "id": "b-newline",
+   "kind": "breaking",
+   "title": "a value with a newline",
+   "args": {
+    "input": "{\"s\":{\"k\":\"a\\nb\"}}"
+   },
+   "outcome": "either"
+  }
+ ]
+}
