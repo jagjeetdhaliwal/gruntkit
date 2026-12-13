@@ -97,13 +97,13 @@ export const calcExamples: Examples = {
     { title: 'start value must be positive', args: { startValue: 0, endValue: 10, years: 2 }, expect: { error: '"startValue"' } },
   ],
   'loan-calculator': [
-    { title: '200,000 at 6% over 30 years', args: { principal: 200000, annualRatePercent: 6, months: 360 }, expect: { data: { monthlyPayment: 1199.1, totalPaid: 431676.38, totalInterest: 231676.38 } }, source: 'Python amortisation formula' },
+    { title: '200,000 at 6% over 30 years', args: { principal: 200000, annualRatePercent: 6, months: 360 }, expect: { data: { monthlyPayment: 1199.1, finalPayment: 1200.14, totalPaid: 431677.04, totalInterest: 231677.04 } }, source: 'Python fractions: the level payment rounded to the cent, a cent-by-cent schedule whose last payment clears the balance' },
     { title: 'zero interest', args: { principal: 12000, annualRatePercent: 0, months: 24 }, expect: { data: { monthlyPayment: 500, totalInterest: 0 } }, source: HAND },
     { title: 'months must be whole', args: { principal: 1000, annualRatePercent: 5, months: 12.5 }, expect: { error: '"months"' } },
   ],
   'mortgage-calculator': [{
     args: { homePrice: 400000, downPayment: 80000, annualRatePercent: 6.5, years: 30 },
-    expect: { data: { monthlyPayment: 2022.62, totalPaid: 728142.36, totalInterest: 408142.36, loanAmount: 320000, downPaymentPercent: 20, months: 360 } },
+    expect: { data: { monthlyPayment: 2022.62, finalPayment: 2020.06, totalPaid: 728140.64, totalInterest: 408140.64, loanAmount: 320000, downPaymentPercent: 20, months: 360 } },
     source: 'Python amortisation formula',
   }],
   'sip-calculator': [{ args: { monthlyInvestment: 5000, annualRatePercent: 12, years: 10 }, expect: { data: { futureValue: 1161695.38, totalInvested: 600000, estimatedReturns: 561695.38, months: 120 } }, source: 'Python annuity-due formula' }],

@@ -107,7 +107,15 @@ export function readDayTable(text: string): DayTable {
   return { source: typeof table.source === 'string' ? table.source : undefined, url: typeof table.url === 'string' ? table.url : undefined, base, date, rates, dates: strings(table.dates), names: strings(table.names) };
 }
 
-/** Checks a series table: { base, dates: [...], rates: { CODE: [number | null, ...] } }. */
+/** The spacing of a series given without "group", from the median gap between its dates. */
+function stepOf(dates: string[]): 'day' | 'week' | 'month' {
+  if (dates.length < 2) return 'day';
+  const gaps = dates.slice(1).map((d, i) => (Date.parse(`${d}T00:00:00Z`) - Date.parse(`${dates[i]}T00:00:00Z`)) / 86400000).sort((a, b) => a - b);
+  const median = gaps[Math.floor(gaps.length / 2)]!;
+  return median >= 28 ? 'month' : median >= 7 ? 'week' : 'day';
+}
+
+/** Checks a series table:{ base, dates: [...], rates: { CODE: [number | null, ...] } }. */
 export function readSeriesTable(text: string): SeriesTable {
   const table = parseJson(text, 'rate series');
   const base = String(table.base ?? '').toUpperCase();
@@ -125,7 +133,7 @@ export function readSeriesTable(text: string): SeriesTable {
     }
     rates[code] = list as (number | null)[];
   }
-  const group = table.group === 'week' || table.group === 'month' ? table.group : 'day';
+  const group = table.group === 'day' || table.group === 'week' || table.group === 'month' ? table.group : stepOf(dates as string[]);
   const names = table.names && typeof table.names === 'object' ? table.names as Record<string, string> : undefined;
   return { base, from: typeof table.from === 'string' ? table.from : dates[0]!, to: typeof table.to === 'string' ? table.to : dates.at(-1)!, group, dates: dates as string[], rates, names };
 }
@@ -168,6 +176,37 @@ function pairDate(table: DayTable, from: string, to: string): string {
   return a < b ? a : b;
 }
 
+/** A number as its shortest decimal form, exactly: 2.03 is 203 / 10^2. */
+function decimal(value: number): { units: bigint; scale: number } {
+  const match = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(value));
+  if (!match) throw new ToolError(`${value} is not a plain number`);
+  const [, sign, whole, fraction = '', exponent = '0'] = match;
+  let units = BigInt(`${sign}${whole}${fraction}`);
+  let scale = fraction.length - Number(exponent);
+  if (scale < 0) { units *= 10n ** BigInt(-scale); scale = 0; }
+  return { units, scale };
+}
+
+/**
+ * amount × toRate / fromRate, from the decimals as written (so 2.03 × 0.5 is exactly 1.015), rounded
+ * once, half away from zero, to `places` decimals. Floating point and toFixed would make 1.015 into
+ * 1.01499... and round it down.
+ */
+function convertExact(amount: number, toRate: number, fromRate: number, places: number): number {
+  const a = decimal(amount);
+  const t = decimal(toRate);
+  const f = decimal(fromRate);
+  // (a / 10^as) × (t / 10^ts) / (f / 10^fs) × 10^places
+  const numerator = a.units * t.units * 10n ** BigInt(f.scale + places);
+  const denominator = f.units * 10n ** BigInt(a.scale + t.scale);
+  const negative = numerator < 0n;
+  const n = negative ? -numerator : numerator;
+  const q = (2n * n + denominator) / (2n * denominator);
+  const digits = q.toString().padStart(places + 1, '0');
+  const text = places ? `${digits.slice(0, -places)}.${digits.slice(-places)}` : digits;
+  return Number(`${negative ? '-' : ''}${text}`) + 0;
+}
+
 interface Conversion { to: string; result: number; rate: number; inverse: number; date: string }
 
 function convert(table: DayTable, amount: number, fromTyped: string, toTyped: string) {
@@ -178,7 +217,7 @@ function convert(table: DayTable, amount: number, fromTyped: string, toTyped: st
   if (targets.length > 20) throw new ToolError('Convert into at most 20 currencies at once');
   const list: Conversion[] = [...new Set(targets.map((t) => code(table, t, 'to')))].map((to) => {
     const rate = crossRate(table.rates, from, to);
-    return { to, rate, inverse: 1 / rate, result: Number((amount * rate).toFixed(minorUnits(to))), date: pairDate(table, from, to) };
+    return { to, rate, inverse: 1 / rate, result: convertExact(amount, table.rates[to]!, table.rates[from]!, minorUnits(to)), date: pairDate(table, from, to) };
   });
   return { from, list };
 }

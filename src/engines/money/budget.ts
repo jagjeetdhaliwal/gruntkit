@@ -2,7 +2,7 @@
 import type { Engine } from '../../registry.ts';
 import { clean, need, num as numParam, optNum, out } from '../calc/util.ts';
 import {
-  ONE, cents, centsTimes, div, fromCents, fx, labelledAmounts, money, mul, num, pct, round, share, span, table, toCents, type Cents,
+  ONE, cents, centsTimes, div, fromCents, fx, labelledAmounts, money, mul, num, pct, perPeriod, round, share, span, table, toCents, type Cents,
 } from './fixed.ts';
 
 // ----- 50/30/20 budget -----
@@ -117,7 +117,7 @@ export const emergencyFund: Engine = {
     if (monthlySaving !== undefined && saved < target) {
       const each = cents(monthlySaving, 'monthlySaving');
       need(each > 0n, '"monthlySaving" must be greater than 0');
-      const rate = pct(annualRatePercent) / 12n;
+      const rate = perPeriod(pct(annualRatePercent), 12);
       let pot = saved;
       let m = 0;
       while (pot < target) {

@@ -74,7 +74,7 @@ export const moneyExamples: Examples = {
   ],
   'rent-vs-buy': [
     { title: '400,000 home against 2,000 rent over 10 years', args: { homePrice: 400000, downPayment: 80000, annualRatePercent: 6.5, monthlyRent: 2000 },
-      expect: { data: { better: 'buying', advantage: 2914.51, homeValueAtEnd: 537566.55, loanBalanceAtEnd: 271283.24, monthlyMortgagePayment: 2022.62 } } },
+      expect: { data: { better: 'buying', advantage: 2914.5, homeValueAtEnd: 537566.55, loanBalanceAtEnd: 271283.24, monthlyMortgagePayment: 2022.62 } } },
     { title: 'cheap rent wins', args: { homePrice: 400000, downPayment: 80000, annualRatePercent: 6.5, monthlyRent: 1200, years: 5 }, expect: { data: { better: 'renting' } } },
   ],
   'extra-mortgage-payment': [
@@ -90,7 +90,7 @@ export const moneyExamples: Examples = {
   ],
   'student-loan-calculator': [
     { title: '30,000 at 5.5%, 6 months\' grace, 100 extra', args: { balance: 30000, annualRatePercent: 5.5, graceMonths: 6, extraMonthly: 100 },
-      expect: { data: { interestDuringGrace: 825, balanceAtRepayment: 30825, standardPayment: 334.53, monthlyPayment: 434.53, months: 86, monthsSaved: 34, interestSaved: 2776.57 } } },
+      expect: { data: { interestDuringGrace: 825, balanceAtRepayment: 30825, standardPayment: 334.53, monthlyPayment: 434.53, months: 86, monthsSaved: 34, interestSaved: 2776.56 } } },
     { title: 'standard 10-year plan', args: { balance: 20000, annualRatePercent: 6 }, expect: { data: { monthlyPayment: 222.04, months: 120 } }, source: 'Python amortisation formula' },
   ],
 

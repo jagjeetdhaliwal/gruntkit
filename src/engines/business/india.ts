@@ -1,7 +1,7 @@
 // Indian savings and salary rules: recurring deposits, PPF, EPF, gratuity and the HRA exemption.
 import type { Engine } from '../../registry.ts';
 import { need, num as numParam, out } from '../calc/util.ts';
-import { ONE, cents, div, fromCents, fx, money, mul, num, powReal, table, toCents, type Cents } from '../money/fixed.ts';
+import { ONE, cents, centsTimes, div, fromCents, fx, money, mul, num, perPeriod, powReal, table, toCents, type Cents } from '../money/fixed.ts';
 import { ESTIMATE, percentOf } from './shared.ts';
 
 // ----- recurring deposit -----
@@ -45,7 +45,7 @@ export const ppfCalculator: Engine = {
     need(deposit >= 50000n && deposit <= 15000000n, '"yearlyDeposit" must be from 500 to 1,50,000 (the PPF limits for a financial year)');
     need(Number.isInteger(years) && years >= 15 && years <= 50 && years % 5 === 0, '"years" must be 15, or 15 plus whole five-year extensions (20, 25, ...)');
     need(annualRatePercent >= 0 && annualRatePercent <= 20, '"annualRatePercent" must be from 0 to 20');
-    const monthlyRate = fx(annualRatePercent) / 1200n;
+    const monthlyRate = perPeriod(fx(annualRatePercent), 1200);
     const monthly = depositTiming === 'monthly-by-5th';
     if (monthly) need(deposit % 12n === 0n, 'For monthly deposits, give a yearly amount that splits into 12 equal amounts in paise');
     let balance = 0n;
@@ -54,14 +54,15 @@ export const ppfCalculator: Engine = {
     const yearly: { year: number; deposited: number; interest: number; balance: number }[] = [];
     for (let y = 1; y <= years; y++) {
       // Interest is worked out monthly on the lowest balance between the 5th and the month end, and added at the year end.
-      let interest = 0n;
+      // The sum of the twelve monthly balances times rate / 12, exact, rounded to the paisa once.
+      let balances = 0n;
       for (let m = 1; m <= 12; m++) {
         if (monthly) balance += deposit / 12n;
         else if (m === 1) balance += deposit;
-        interest += mul(fromCents(balance), monthlyRate);
+        balances += balance;
       }
       paidIn += deposit;
-      const credited = toCents(interest);
+      const credited = centsTimes(balances, monthlyRate);
       balance += credited;
       rows.push([String(y), money(deposit), money(credited), money(balance)]);
       yearly.push({ year: y, deposited: num(deposit), interest: num(credited), balance: num(balance) });
@@ -95,7 +96,7 @@ export const epfCalculator: Engine = {
     need(annualRatePercent >= 0 && annualRatePercent <= 20 && salaryIncreasePercent >= 0 && salaryIncreasePercent <= 50, 'Rates must be in a sensible range');
     const rupee = (c: Cents): Cents => ((c + 50n) / 100n) * 100n;
     let balance = cents(currentBalance, 'currentBalance');
-    const monthlyRate = fx(annualRatePercent) / 1200n;
+    const monthlyRate = perPeriod(fx(annualRatePercent), 1200);
     let mine = 0n;
     let theirs = 0n;
     let pension = 0n;
@@ -106,12 +107,12 @@ export const epfCalculator: Engine = {
       const employee = rupee(percentOf(basic, employeePercent));
       const eps = rupee(percentOf(basic < 1500000n ? basic : 1500000n, 8.33));
       const employer = rupee(percentOf(basic, 12)) - eps;
-      let interest = 0n;
+      let balances = 0n;
       for (let m = 0; m < 12; m++) {
-        interest += mul(fromCents(balance), monthlyRate);
+        balances += balance;
         balance += employee + employer;
       }
-      const credited = toCents(interest);
+      const credited = centsTimes(balances, monthlyRate);
       balance += credited;
       mine += employee * 12n; theirs += employer * 12n; pension += eps * 12n; interestTotal += credited;
       yearly.push({ age: age + 1, monthlyBasic: num(basic), balance: num(balance) });

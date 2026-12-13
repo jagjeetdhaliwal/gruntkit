@@ -3,11 +3,11 @@
 import type { Engine, ToolResult } from '../../registry.ts';
 import { need, num as numParam, optNum, out } from '../calc/util.ts';
 import {
-  NOT_ADVICE, ONE, bisect, ceilCents, cents, centsTimes, div, floorCents, fromCents, fx, fxInt, levelPayment, money, monthsOf, mul, num,
-  pct, pow, repay, round, span, table, toCents, yearly, type Cents, type Fx, type Run,
+  NOT_ADVICE, ONE, ceilCents, cents, centsTimes, div, floorCents, floorDiv, levelFactor, rateRatio, fromCents, fx, fxInt, levelPayment, money, monthsOf, mul, num,
+  pct, perPeriod, pow, rateFromPayments, rateFx, repay, round, span, table, toCents, yearly, type Cents, type Fx, type Rate, type Run,
 } from './fixed.ts';
 
-const monthlyRate = (annualPercent: number): Fx => pct(annualPercent) / 12n;
+const monthlyRate = (annualPercent: number): Rate => perPeriod(pct(annualPercent), 12);
 
 function ratePercent(name: string, value: number): void {
   need(value >= 0 && value <= 100, `"${name}" must be between 0 and 100`);
@@ -18,10 +18,10 @@ function wholeMonths(name: string, value: number): void {
 }
 
 /** The level monthly payment, rounded to the cent, for a balance over a term. */
-const paymentFor = (balance: Cents, rate: Fx, months: number): Cents => toCents(levelPayment(fromCents(balance), rate, months));
+const paymentFor = (balance: Cents, rate: Rate, months: number): Cents => toCents(levelPayment(fromCents(balance), rate, months));
 
 /** A fixed-term loan at its level payment; the last payment absorbs the rounding. */
-const termLoan = (balance: Cents, rate: Fx, months: number): { payment: Cents; run: Run } => {
+const termLoan = (balance: Cents, rate: Rate, months: number): { payment: Cents; run: Run } => {
   const payment = paymentFor(balance, rate, months);
   return { payment, run: repay({ balance, rate, payment: () => payment, term: months }) };
 };
@@ -109,8 +109,8 @@ export const aprCalculator: Engine = {
     const payments = run.rows.map((row) => Number(row.payment) / 100);
     const target = Number(received) / 100;
     // The APR is 12 x the monthly rate at which the payments are worth exactly what you received.
-    const presentValue = (r: number) => payments.reduce((sum, p, k) => sum + p / Math.pow(1 + r, k + 1), 0) - target;
-    const monthly = bisect(presentValue, 0, 1) ?? 0;
+    const monthly = rateFromPayments(payments, target);
+    need(monthly !== undefined, 'No monthly rate makes these payments worth the amount received; check the fees and the loan amount');
     const totalCost = run.totalPaid - received;
     return out({
       aprPercent: Number((monthly * 1200).toFixed(3)),
@@ -189,7 +189,7 @@ export const creditCardPayoff: Engine = {
 
 // ----- debt snowball and avalanche -----
 
-interface Debt { name: string; balance: Cents; rate: Fx; apr: number; minimum: Cents }
+interface Debt { name: string; balance: Cents; rate: Rate; apr: number; minimum: Cents }
 
 function parseDebts(input: string): Debt[] {
   const debts: Debt[] = [];
@@ -479,14 +479,15 @@ export const houseAffordability: Engine = {
     const room = budget - fixedCosts;
     need(room > 0n, 'At these ratios, income, debts and fees there is nothing left for a mortgage payment');
     const down = fromCents(cents(downPayment, 'downPayment'));
-    const perUnit = levelPayment(ONE, monthlyRate(annualRatePercent), months);
-    const taxRate = pct(propertyTaxPercent) / 12n;
-    // budget = (price - down) × perUnit + price × taxRate + fixed costs, solved for price.
-    let price = div(room + mul(down, perUnit), perUnit + taxRate);
-    if (price < down) price = taxRate > 0n ? div(room, taxRate) : down;
-    const maxPrice = floorCents(price);
+    const taxRate = perPeriod(pct(propertyTaxPercent), 12);
+    // budget = (price - down) × perUnit + price × taxRate + fixed costs, solved for price, with
+    // perUnit = pn / pd and taxRate = tn / td exact fractions so the cents are not cut short.
+    const { num: pn, den: pd } = levelFactor(monthlyRate(annualRatePercent), months);
+    const { num: tn, den: td } = rateRatio(taxRate);
+    let maxPrice = floorDiv(room * pd * td + down * pn * td, (pn * td + tn * pd) * fromCents(1n));
+    if (fromCents(maxPrice) < down) maxPrice = tn > 0n ? floorDiv(room * td, tn * fromCents(1n)) : floorCents(down);
     const loan = maxPrice - cents(downPayment, 'downPayment') > 0n ? maxPrice - cents(downPayment, 'downPayment') : 0n;
-    const principalInterest = toCents(mul(fromCents(loan), perUnit));
+    const principalInterest = toCents(levelPayment(fromCents(loan), monthlyRate(annualRatePercent), months));
     const tax = centsTimes(maxPrice, taxRate);
     const insurance = toCents(div(fromCents(cents(insurancePerYear, 'insurancePerYear')), fxInt(12)));
     const hoa = cents(hoaPerMonth, 'hoaPerMonth');
@@ -560,7 +561,7 @@ export const rentVsBuy: Engine = {
         rent = toCents(mul(fromCents(rent0), pow(rentGrowth, year)));
       }
       const mortgagePayment = mortgage?.run.rows[m - 1]?.payment ?? 0n;
-      const owning = mortgagePayment + centsTimes(value, pct(args.propertyTaxPercent) / 12n) + centsTimes(value, pct(args.maintenancePercent) / 12n) + insurance;
+      const owning = mortgagePayment + centsTimes(value, perPeriod(pct(args.propertyTaxPercent), 12)) + centsTimes(value, perPeriod(pct(args.maintenancePercent), 12)) + insurance;
       renterPot += centsTimes(renterPot, invest);
       buyerPot += centsTimes(buyerPot, invest);
       if (owning > rent) renterPot += owning - rent;
@@ -664,13 +665,14 @@ export const downPaymentCalc: Engine = {
     const needed = down + closing;
     const saved = cents(currentSavings, 'currentSavings');
     const rate = monthlyRate(annualRatePercent);
+    const rateValue = rateFx(rate);
     const result: Record<string, unknown> = {
       downPayment: num(down), closingCosts: num(closing), cashNeeded: num(needed), loanAmount: num(price - down),
       stillToSave: num(needed > saved ? needed - saved : 0n),
     };
     if (monthlySaving !== undefined && saved < needed) {
       const each = cents(monthlySaving, 'monthlySaving');
-      need(each > 0n || rate > 0n, '"monthlySaving" must be greater than 0');
+      need(each > 0n || rateValue > 0n, '"monthlySaving" must be greater than 0');
       let pot = saved;
       let m = 0;
       while (pot < needed) {
@@ -682,9 +684,9 @@ export const downPaymentCalc: Engine = {
     }
     if (months !== undefined && saved < needed) {
       wholeMonths('months', months);
-      const growth = pow(ONE + rate, months);
+      const growth = pow(ONE + rateValue, months);
       const gap = fromCents(needed) - mul(fromCents(saved), growth);
-      const each = gap <= 0n ? 0n : ceilCents(rate === 0n ? gap / BigInt(months) : div(mul(gap, rate), growth - ONE));
+      const each = gap <= 0n ? 0n : ceilCents(rateValue === 0n ? gap / BigInt(months) : div(mul(gap, rateValue), growth - ONE));
       Object.assign(result, { monthlySavingNeeded: num(each) });
     }
     if (downPaymentPercent < 20) result.note = 'With less than 20% down, many lenders add mortgage insurance or charge a higher rate.';

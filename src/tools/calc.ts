@@ -74,7 +74,7 @@ export const calcTools: Tool[] = [
     description: 'Compound annual growth rate, (endValue / startValue)^(1 / years) - 1, as a percentage, with the total growth.',
     keywords: ['growth rate', 'annualised return', 'investment'] }),
   defineTool(loan, { id: 'loan-calculator', name: 'Loan Calculator', category: 'utilities',
-    description: 'Fixed monthly payment (EMI) on an amortised loan, M = P*i(1+i)^n / ((1+i)^n - 1) with i = annual rate / 12, plus total paid and total interest; rounded to 2 decimals.',
+    description: 'Fixed monthly payment (EMI) on an amortised loan, M = P*i(1+i)^n / ((1+i)^n - 1) with i = annual rate / 12, rounded to the cent, plus the total paid and interest when it is paid month by month (the last payment adjusted to clear the balance).',
     keywords: ['emi', 'instalment', 'amortization', 'repayment', 'interest'] }),
   defineTool(mortgage, { id: 'mortgage-calculator', name: 'Mortgage Calculator', category: 'utilities',
     description: 'Monthly principal-and-interest payment on a mortgage from price, down payment, rate and term, using the standard amortisation formula with monthly compounding; excludes taxes, insurance and fees.',
