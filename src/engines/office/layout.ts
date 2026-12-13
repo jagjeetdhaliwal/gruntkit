@@ -32,6 +32,10 @@ export interface Span {
   smallCaps?: boolean;
   /** Drawn in capitals. */
   caps?: boolean;
+  /** The target of a hyperlink this text belongs to (writers that can make links use it). */
+  link?: string;
+  /** The " (address)" added after a link's text for formats without links; left out where the link is made. */
+  linkAddress?: boolean;
 }
 
 export type Rgb = readonly [number, number, number];
@@ -47,6 +51,8 @@ export interface TextBlock {
   indent?: number;
   /** A list bullet or number, drawn to the left of the first line. */
   marker?: string;
+  /** For a numbered list item, its number and numbering style (the marker shows them). */
+  counter?: { value: number; kind: CounterKind };
   /** Vertical bars (for quotations) at these x offsets. */
   bars?: number[];
   align?: Align;

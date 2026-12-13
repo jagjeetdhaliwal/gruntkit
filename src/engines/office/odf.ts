@@ -172,7 +172,8 @@ class OdtWriter {
   }
 
   inline(node: XmlEl | string): string {
-    if (!isEl(node)) return esc(node);
+    // ODF 1.3 part 3, 6.1.2: in a paragraph, runs of spaces, tabs and line ends count as one space; text:s and text:tab give more.
+    if (!isEl(node)) return esc(node.replace(/[ \t\r\n]+/g, ' '));
     const a = node.attrs;
     switch (node.name) {
       case 'text:span': return this.styled(this.styles.get(a['text:style-name']), this.inlines(node));
@@ -181,7 +182,7 @@ class OdtWriter {
         return /^(https?:|mailto:)/i.test(href) ? `<a href="${esc(href)}">${this.inlines(node)}</a>` : this.inlines(node);
       }
       case 'text:line-break': return '<br>';
-      case 'text:tab': return ' ';
+      case 'text:tab': return '\t';
       case 'text:s': return ' '.repeat(Math.min(100, Math.max(1, Number(a['text:c'] ?? 1))));
       case 'text:note': {
         const body = elements(node, 'text:note-body')[0];
@@ -273,7 +274,9 @@ class OdtWriter {
             const one = `<td${span > 1 ? ` colspan="${span}"` : ''}${rowSpan > 1 ? ` rowspan="${rowSpan}"` : ''}>${elements(c).map((child) => this.block(child)).join('')}</td>`;
             return one.repeat(repeat);
           });
-          into.push(`<tr>${cells.join('')}</tr>`);
+          // A row written once with table:number-rows-repeated stands for that many identical rows.
+          const times = Math.max(1, Math.min(100, Number(el.attrs['table:number-rows-repeated'] ?? 1) || 1));
+          for (let i = 0; i < times; i++) into.push(`<tr>${cells.join('')}</tr>`);
         }
       }
     };

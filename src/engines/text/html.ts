@@ -345,6 +345,34 @@ function list(el: El, alternate: boolean): Block {
   return { kind: 'list', text: lines.join(tight ? '\n' : '\n\n'), ordered, start };
 }
 
+/**
+ * Table cells placed in their columns: a cell spanning columns (colspan) or rows (rowspan) leaves
+ * undefined in the places it covers, so the cells after it keep their own columns.
+ */
+export function tableGrid(rows: El[][]): (El | undefined)[][] {
+  const pending: number[] = [];
+  return rows.map((cells) => {
+    const out: (El | undefined)[] = [];
+    let col = 0;
+    const covered = () => { while ((pending[col] ?? 0) > 0) { pending[col]!--; out.push(undefined); col++; } };
+    for (const cell of cells) {
+      covered();
+      const span = Math.min(Math.max(Math.trunc(Number(cell.attrs.colspan)) || 1, 1), 1000);
+      const down = Math.min(Math.max(Math.trunc(Number(cell.attrs.rowspan)) || 1, 1), 65534);
+      out.push(cell);
+      for (let k = 1; k < span; k++) out.push(undefined);
+      if (down > 1) for (let k = 0; k < span; k++) pending[col + k] = down - 1;
+      col += span;
+    }
+    for (; col < pending.length; col++) {
+      if ((pending[col] ?? 0) > 0) pending[col]!--;
+      out.push(undefined);
+    }
+    while (out.length && out[out.length - 1] === undefined) out.pop();
+    return out;
+  });
+}
+
 function table(el: El): string {
   const rows: El[] = [];
   const collect = (node: El) => {
@@ -355,10 +383,10 @@ function table(el: El): string {
     }
   };
   collect(el);
-  const cells = rows.map((row) => row.children.filter((cell): cell is El => isEl(cell) && (cell.name === 'td' || cell.name === 'th')));
+  const cells = tableGrid(rows.map((row) => row.children.filter((cell): cell is El => isEl(cell) && (cell.name === 'td' || cell.name === 'th'))));
   const width = cells.reduce((most, row) => Math.max(most, row.length), 0);
   if (width === 0) return '';
-  const line = (row: El[]) => `| ${Array.from({ length: width }, (_, i) => (row[i] ? singleLine(inline(row[i]!.children, { ...PLAIN, table: true })) : '')).join(' | ')} |`;
+  const line = (row: (El | undefined)[]) => `| ${Array.from({ length: width }, (_, i) => (row[i] ? singleLine(inline(row[i]!.children, { ...PLAIN, table: true })) : '')).join(' | ')} |`;
   const rule = Array.from({ length: width }, (_, i) => {
     const align = cells[0]![i]?.attrs.align?.toLowerCase();
     return align === 'center' ? ':---:' : align === 'right' ? '---:' : align === 'left' ? ':---' : '---';
