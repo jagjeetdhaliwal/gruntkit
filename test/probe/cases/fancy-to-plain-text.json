@@ -1,0 +1,137 @@
+{
+ "tool": "fancy-to-plain-text",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Expected answers from Python unicodedata NFKC (the math-alphanumeric, circled and full-width forms all have compatibility decompositions to ASCII) and Unicode character names for small capitals.",
+ "cases": [
+  {
+   "id": "n-bold-italic",
+   "kind": "normal",
+   "title": "mathematical bold and bold italic letters",
+   "args": {
+    "input": "𝐇𝐞𝐥𝐥𝐨 𝑾𝒐𝒓𝒍𝒅"
+   },
+   "expect": {
+    "text": "Hello World"
+   },
+   "source": "Python unicodedata NFKC (compatibility decomposition of U+1D400 block)"
+  },
+  {
+   "id": "n-fraktur-double-mono",
+   "kind": "normal",
+   "title": "fraktur, double-struck, digits, monospace and script, including letterlike-block holes (ℌ, ℝ)",
+   "args": {
+    "input": "𝔉𝔯𝔞𝔨 ℌ𝔢𝔩𝔩𝔬 𝕏 ℝ 𝟎𝟗 𝚖𝚘𝚗𝚘 𝓢𝓬𝓻𝓲𝓹𝓽"
+   },
+   "expect": {
+    "text": "Frak Hello X R 09 mono Script"
+   },
+   "source": "Python unicodedata NFKC"
+  },
+  {
+   "id": "n-circled-fullwidth",
+   "kind": "normal",
+   "title": "circled letters and digits, full-width letters and digits",
+   "args": {
+    "input": "ⓐⓑ① Ｆｕｌｌ１"
+   },
+   "expect": {
+    "text": "ab1 Full1"
+   },
+   "source": "Python unicodedata NFKC"
+  },
+  {
+   "id": "n-small-caps",
+   "kind": "normal",
+   "title": "small capitals (ʜᴇʟʟᴏ)",
+   "args": {
+    "input": "ʜᴇʟʟᴏ"
+   },
+   "expect": {
+    "text": "hello"
+   },
+   "source": "Unicode names: LATIN LETTER SMALL CAPITAL H, E, L, O"
+  },
+  {
+   "id": "e-strike-underline",
+   "kind": "edge",
+   "title": "strikethrough (U+0336) and underline (U+0332) overlays are removed",
+   "args": {
+    "input": "s̶t̶r̶ u̲n̲"
+   },
+   "expect": {
+    "text": "str un"
+   },
+   "source": "description: removes strikethrough and underline overlays"
+  },
+  {
+   "id": "e-accents-kept",
+   "kind": "edge",
+   "title": "accents (precomposed and combining) are not overlays and pass through",
+   "args": {
+    "input": "café café ñ"
+   },
+   "expect": {
+    "text": "café café ñ"
+   },
+   "source": "description: everything else passes through"
+  },
+  {
+   "id": "e-scripts-emoji",
+   "kind": "edge",
+   "title": "Hindi, Hebrew, Japanese and emoji pass through",
+   "args": {
+    "input": "हिन्दी שלום がぎ 👍🏽 👨\u200d👩\u200d👧"
+   },
+   "expect": {
+    "text": "हिन्दी שלום がぎ 👍🏽 👨\u200d👩\u200d👧"
+   },
+   "source": "description: only ASCII letters and digits have styled forms"
+  },
+  {
+   "id": "e-upside-down",
+   "kind": "edge",
+   "title": "upside-down text is not reversed",
+   "args": {
+    "input": "ɐpᴉsdn"
+   },
+   "expect": {
+    "text": "ɐpᴉsdn"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-mixed-crlf",
+   "kind": "edge",
+   "title": "styled text across CRLF lines",
+   "args": {
+    "input": "𝐀\r\n𝐁\r\n"
+   },
+   "expect": {
+    "text": "A\r\nB\r\n"
+   },
+   "source": "NFKC; line endings untouched"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200,000 styled letters",
+   "args": {
+    "input": {
+     "repeat": "𝐀",
+     "times": 200000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone high surrogate of the math block",
+   "args": {
+    "input": "\ud835x"
+   },
+   "outcome": "either"
+  }
+ ]
+}

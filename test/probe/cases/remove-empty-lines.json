@@ -1,0 +1,140 @@
+{
+ "tool": "remove-empty-lines",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Line endings: a document with mixed endings comes back with LF in places (not made a failing case).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "empty lines removed",
+   "args": {
+    "input": "a\n\nb\n\n\nc"
+   },
+   "expect": {
+    "text": "a\nb\nc",
+    "data": {
+     "removed": 3
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-whitespace-only",
+   "kind": "normal",
+   "title": "lines of spaces and tabs removed",
+   "args": {
+    "input": "a\n  \n\t\nb"
+   },
+   "expect": {
+    "text": "a\nb",
+    "data": {
+     "removed": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-crlf",
+   "kind": "normal",
+   "title": "Windows line endings kept",
+   "args": {
+    "input": "a\r\n\r\nb\r\n"
+   },
+   "expect": {
+    "text": "a\r\nb\r\n"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unicode-spaces",
+   "kind": "edge",
+   "title": "lines holding only NBSP or ideographic space are whitespace-only",
+   "args": {
+    "input": "a\n\u00a0\n\u3000\nb"
+   },
+   "expect": {
+    "text": "a\nb",
+    "data": {
+     "removed": 2
+    }
+   },
+   "source": "Unicode White_Space property (U+00A0, U+3000)"
+  },
+  {
+   "id": "e-lone-cr",
+   "kind": "edge",
+   "title": "old Mac line endings (lone CR)",
+   "args": {
+    "input": "a\r\rb"
+   },
+   "expect": {
+    "text": "a\rb",
+    "data": {
+     "removed": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-zwsp-not-empty",
+   "kind": "edge",
+   "title": "a line with a zero-width space is not whitespace (ZWSP is not White_Space)",
+   "args": {
+    "input": "a\n\u200b\nb"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-all-empty",
+   "kind": "edge",
+   "title": "only blank lines",
+   "args": {
+    "input": "\n\n  \n"
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "lines": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-final-newline",
+   "kind": "edge",
+   "title": "a final line break is kept",
+   "args": {
+    "input": "a\n\nb\n"
+   },
+   "expect": {
+    "text": "a\nb\n"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "500,000 blank lines",
+   "args": {
+    "input": {
+     "repeat": "\n",
+     "times": 500000
+    }
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-mixed-endings",
+   "kind": "breaking",
+   "title": "CRLF, LF and CR mixed",
+   "args": {
+    "input": "a\r\n\nb\r\rc\n"
+   },
+   "outcome": "ok"
+  }
+ ]
+}

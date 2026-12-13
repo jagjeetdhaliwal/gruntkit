@@ -1,0 +1,119 @@
+{
+ "tool": "remove-extra-spaces",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "No-break and ideographic spaces are not collapsed; the description only promises spaces and tabs.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "runs of spaces collapse",
+   "args": {
+    "input": "a  b   c"
+   },
+   "expect": {
+    "text": "a b c"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-tabs",
+   "kind": "normal",
+   "title": "tabs and mixed runs collapse to one space",
+   "args": {
+    "input": "a\t\tb \t c"
+   },
+   "expect": {
+    "text": "a b c"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-lines-kept",
+   "kind": "normal",
+   "title": "line breaks kept, leading and trailing runs collapse to one space",
+   "args": {
+    "input": "  lead\ntrail  \nx"
+   },
+   "expect": {
+    "text": " lead\ntrail \nx"
+   },
+   "source": "description: collapse, not trim"
+  },
+  {
+   "id": "e-single-tab",
+   "kind": "edge",
+   "title": "a single tab is not a run (left alone or made a space)",
+   "args": {
+    "input": "a\tb"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "Windows line endings kept",
+   "args": {
+    "input": "a  b\r\nc  d\r\n"
+   },
+   "expect": {
+    "text": "a b\r\nc d\r\n"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Hindi, emoji and RTL text",
+   "args": {
+    "input": "हिन्दी  👍🏽   שלום"
+   },
+   "expect": {
+    "text": "हिन्दी 👍🏽 שלום"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-blank-lines",
+   "kind": "edge",
+   "title": "blank lines are not removed",
+   "args": {
+    "input": "a\n\n\nb"
+   },
+   "expect": {
+    "text": "a\n\n\nb"
+   },
+   "source": "description: line breaks are kept"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "1,000,000 spaces",
+   "args": {
+    "input": {
+     "repeat": " ",
+     "times": 1000000
+    }
+   },
+   "expect": {
+    "text": " "
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-alternating",
+   "kind": "breaking",
+   "title": "alternating spaces and tabs, 400,000 characters",
+   "args": {
+    "input": {
+     "repeat": " \t",
+     "times": 200000
+    }
+   },
+   "expect": {
+    "text": " "
+   },
+   "source": "by hand"
+  }
+ ]
+}

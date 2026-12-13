@@ -1,0 +1,158 @@
+{
+ "tool": "html-to-markdown",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Expected Markdown by hand from the CommonMark 0.31 and GFM 0.29 specs.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "headings, emphasis, strike, code, nested lists, ordered start, quote, rule, link, image",
+   "args": {
+    "input": "<h1>Title</h1><p>Some <b>bold</b>, <i>it</i>, <del>gone</del> and <code>x</code>.</p><ul><li>a</li><li>b<ul><li>c</li></ul></li></ul><ol start=\"3\"><li>x</li><li>y</li></ol><blockquote><p>q</p></blockquote><hr><a href=\"https://a.com\" title=\"T\">link</a> <img src=\"i.png\" alt=\"pic\">"
+   },
+   "expect": {
+    "text": "# Title\n\nSome **bold**, *it*, ~~gone~~ and `x`.\n\n- a\n- b\n  - c\n\n3. x\n4. y\n\n> q\n\n---\n\n[link](https://a.com \"T\") ![pic](i.png)"
+   },
+   "source": "by hand from CommonMark/GFM syntax"
+  },
+  {
+   "id": "n-table",
+   "kind": "normal",
+   "title": "simple table, pipe in a cell escaped",
+   "args": {
+    "input": "<table><tr><th>a</th><th>b|c</th></tr><tr><td>1</td><td>2</td></tr></table>"
+   },
+   "expect": {
+    "text": "| a | b\\|c |\n| --- | --- |\n| 1 | 2 |"
+   },
+   "source": "GFM spec 0.29 tables"
+  },
+  {
+   "id": "n-pre",
+   "kind": "normal",
+   "title": "pre/code block with language and a ``` inside gets a longer fence",
+   "args": {
+    "input": "<pre><code class=\"language-py\">if a &lt; b:\n  ```\n</code></pre>"
+   },
+   "expect": {
+    "text": "````py\nif a < b:\n  ```\n````"
+   },
+   "source": "CommonMark 0.31 section 4.5: the closing fence must be at least as long as the opening"
+  },
+  {
+   "id": "n-script-head",
+   "kind": "normal",
+   "title": "script, style and head removed, unknown tags keep their text",
+   "args": {
+    "input": "<html><head><title>T</title><style>p{}</style></head><body><script>alert(1)</script><p>keep</p><span>span</span></body></html>"
+   },
+   "expect": {
+    "text": "keep\n\nspan"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-escape",
+   "kind": "edge",
+   "title": "Markdown characters in text are escaped",
+   "args": {
+    "input": "<p>1. not a list *star* _u_ [b] `tick` a\\b &lt;tag&gt;</p><p># not heading</p><p>- not list</p><p>&gt; not quote</p>"
+   },
+   "expect": {
+    "text": "1\\. not a list \\*star\\* \\_u\\_ \\[b\\] \\`tick\\` a\\\\b \\<tag\\>\n\n\\# not heading\n\n\\- not list\n\n\\> not quote"
+   },
+   "source": "CommonMark 0.31 section 2.4 (backslash escapes)"
+  },
+  {
+   "id": "e-backtick-code",
+   "kind": "edge",
+   "title": "inline code containing a backtick",
+   "args": {
+    "input": "<code>a`b</code>"
+   },
+   "expect": {
+    "text": "``a`b``"
+   },
+   "source": "CommonMark 0.31 section 6.1"
+  },
+  {
+   "id": "e-ol-wide-markers",
+   "kind": "edge",
+   "title": "nested list under item 10 is indented 4",
+   "args": {
+    "input": "<ol start=\"9\"><li>a<ul><li>s</li></ul></li><li>b<ul><li>t</li></ul></li></ol>"
+   },
+   "expect": {
+    "text": "9. a\n   - s\n10. b\n    - t"
+   },
+   "source": "CommonMark 0.31 section 5.2: continuation indent = marker width"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "RTL, Hindi and ZWJ emoji",
+   "args": {
+    "input": "<p dir=\"rtl\">שלום</p><p>हिन्दी 👨\u200d👩\u200d👧</p>"
+   },
+   "expect": {
+    "text": "שלום\n\nहिन्दी 👨\u200d👩\u200d👧"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-li-paragraphs",
+   "kind": "edge",
+   "title": "a list item with two paragraphs",
+   "args": {
+    "input": "<ul><li><p>p1</p><p>p2</p></li><li>x</li></ul>"
+   },
+   "expect": {
+    "text": "- p1\n\n  p2\n\n- x"
+   },
+   "source": "CommonMark loose list"
+  },
+  {
+   "id": "e-roundtrip",
+   "kind": "edge",
+   "title": "converted Markdown renders back to the same structure",
+   "args": {
+    "input": "<h2>T</h2><p><strong>b</strong> <a href=\"https://x.com\">l</a></p>"
+   },
+   "outcome": "ok",
+   "source": "round trip through markdown-to-html",
+   "then": {
+    "tool": "markdown-to-html",
+    "args": {},
+    "into": "input",
+    "expect": {
+     "text": "<h2>T</h2>\n<p><strong>b</strong> <a href=\"https://x.com\">l</a></p>"
+    }
+   }
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "100,000 nested divs",
+   "args": {
+    "input": {
+     "repeat": "<div>",
+     "times": 100000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-deep-lists",
+   "kind": "breaking",
+   "title": "5,000 nested lists",
+   "args": {
+    "input": {
+     "repeat": "<ul><li>",
+     "times": 5000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

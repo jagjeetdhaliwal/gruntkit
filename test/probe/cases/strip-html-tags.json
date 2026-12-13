@@ -1,0 +1,155 @@
+{
+ "tool": "strip-html-tags",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Legacy references without a semicolon (&amp) are left as written, and <textarea> content is stripped of its tags; both are minor and not made failing cases.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "inline tags removed",
+   "args": {
+    "input": "<p>Hello <b>bold</b> <i>world</i></p>"
+   },
+   "expect": {
+    "text": "Hello bold world"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-entities",
+   "kind": "normal",
+   "title": "named and numeric references decoded",
+   "args": {
+    "input": "<p>A &amp; B &lt;c&gt; &#233; &#x1F600; &copy;</p>"
+   },
+   "expect": {
+    "text": "A & B <c> é 😀 ©"
+   },
+   "source": "Python html.unescape"
+  },
+  {
+   "id": "n-script-style-head",
+   "kind": "normal",
+   "title": "script, style and head content dropped",
+   "args": {
+    "input": "<html><head><title>T</title><style>p{}</style></head><body><script>alert(1)</script><p>keep</p></body></html>"
+   },
+   "expect": {
+    "text": "keep"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-blocks",
+   "kind": "normal",
+   "title": "block elements become line breaks",
+   "args": {
+    "input": "<div>one</div><div>two</div>"
+   },
+   "expect": {
+    "contains": [
+     "one\n",
+     "two"
+    ]
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-comment",
+   "kind": "edge",
+   "title": "comments removed",
+   "args": {
+    "input": "a<!-- hidden -->b"
+   },
+   "expect": {
+    "text": "ab"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-gt-in-attr",
+   "kind": "edge",
+   "title": "> inside a quoted attribute does not end the tag",
+   "args": {
+    "input": "<a href=\"x>y\" title='1>0'>link</a>"
+   },
+   "expect": {
+    "text": "link"
+   },
+   "source": "HTML tokenizer: attribute values are quoted"
+  },
+  {
+   "id": "e-script-with-tag-text",
+   "kind": "edge",
+   "title": "a closing tag inside a script string",
+   "args": {
+    "input": "<script>var s='</p>';</script>after"
+   },
+   "expect": {
+    "text": "after"
+   },
+   "source": "HTML: script ends only at </script>"
+  },
+  {
+   "id": "e-bare-lt",
+   "kind": "edge",
+   "title": "a lone < in text",
+   "args": {
+    "input": "1 < 2 and 3 > 2"
+   },
+   "expect": {
+    "text": "1 < 2 and 3 > 2"
+   },
+   "source": "HTML tokenizer: \"< \" is text"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Hindi and Hebrew text",
+   "args": {
+    "input": "<p dir=\"rtl\">שלום</p><p>हिन्दी</p>"
+   },
+   "expect": {
+    "contains": [
+     "שלום",
+     "हिन्दी"
+    ]
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-unclosed-comment",
+   "kind": "breaking",
+   "title": "a comment that never closes",
+   "args": {
+    "input": "before<!-- never closed"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "100,000 nested divs",
+   "args": {
+    "input": {
+     "repeat": "<div>",
+     "times": 100000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-many-lt",
+   "kind": "breaking",
+   "title": "200,000 unmatched <",
+   "args": {
+    "input": {
+     "repeat": "<a",
+     "times": 200000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

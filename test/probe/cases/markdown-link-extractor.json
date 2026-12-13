@@ -1,0 +1,183 @@
+{
+ "tool": "markdown-link-extractor",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Expected answers from the CommonMark 0.31 spec, cross-checked with markdown-it-py 4.3 (commonmark preset). Bare URLs (GFM autolink extension) are not listed; the description promises autolinks, which in CommonMark are the <...> form.",
+ "cases": [
+  {
+   "id": "n-inline",
+   "kind": "normal",
+   "title": "inline link with title, image and autolink",
+   "args": {
+    "input": "[a](https://a.com \"title\") ![img](i.png) <https://auto.com>"
+   },
+   "expect": {
+    "text": "link\thttps://a.com\ta\nimage\ti.png\timg\nautolink\thttps://auto.com\thttps://auto.com",
+    "data": {
+     "count": 3
+    }
+   },
+   "source": "CommonMark 0.31 sections 6.3, 6.4, 6.5"
+  },
+  {
+   "id": "n-reference",
+   "kind": "normal",
+   "title": "full, collapsed and shortcut references resolved",
+   "args": {
+    "input": "[ref][r] [collapsed][] [r]\n\n[r]: https://ref.com\n[collapsed]: /c"
+   },
+   "expect": {
+    "text": "link\thttps://ref.com\tref\nlink\t/c\tcollapsed\nlink\thttps://ref.com\tr",
+    "data": {
+     "count": 3
+    }
+   },
+   "source": "CommonMark 0.31 section 6.3 (reference links)"
+  },
+  {
+   "id": "n-code-ignored",
+   "kind": "normal",
+   "title": "links in code spans, fenced and indented code are ignored",
+   "args": {
+    "input": "`[c](x)`\n\n```\n[f](y)\n```\n\n    [i](z)\n\n[real](https://r.com)"
+   },
+   "expect": {
+    "text": "link\thttps://r.com\treal",
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "CommonMark: code content is literal"
+  },
+  {
+   "id": "n-kind-images",
+   "kind": "normal",
+   "title": "kind images",
+   "args": {
+    "input": "[a](x) ![i](y.png) <https://z.com>",
+    "kind": "images"
+   },
+   "expect": {
+    "text": "image\ty.png\ti",
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-unique",
+   "kind": "normal",
+   "title": "unique lists each URL once",
+   "args": {
+    "input": "[a](https://a.com) [b](https://a.com)",
+    "unique": true
+   },
+   "expect": {
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-case-insensitive-label",
+   "kind": "edge",
+   "title": "labels match case-insensitively; the first definition wins",
+   "args": {
+    "input": "[x][R2]\n\n[r2]: https://first.com\n[r2]: https://second.com"
+   },
+   "expect": {
+    "text": "link\thttps://first.com\tx",
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "CommonMark 0.31 section 4.7 (label matching, first definition takes precedence)"
+  },
+  {
+   "id": "e-undefined-ref",
+   "kind": "edge",
+   "title": "an undefined reference is not a link",
+   "args": {
+    "input": "[x][nope]"
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "CommonMark section 6.3"
+  },
+  {
+   "id": "e-angle-dest-escapes",
+   "kind": "edge",
+   "title": "destination in angle brackets with a space; escaped parenthesis",
+   "args": {
+    "input": "[p](<a b.md>) [q](a\\)b)"
+   },
+   "expect": {
+    "text": "link\ta b.md\tp\nlink\ta)b\tq",
+    "data": {
+     "count": 2
+    }
+   },
+   "source": "CommonMark 0.31 section 6.3 (link destination)"
+  },
+  {
+   "id": "e-image-in-link",
+   "kind": "edge",
+   "title": "a linked image badge",
+   "args": {
+    "input": "[![alt](b.png)](https://wrap.com)"
+   },
+   "expect": {
+    "contains": [
+     "image\tb.png\talt",
+     "https://wrap.com"
+    ]
+   },
+   "source": "CommonMark example 516 shape"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Unicode text and URL",
+   "args": {
+    "input": "[हिन्दी 👍🏽](https://例え.jp/パス)"
+   },
+   "expect": {
+    "text": "link\thttps://例え.jp/パス\tहिन्दी 👍🏽",
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-brackets",
+   "kind": "breaking",
+   "title": "50,000 nested [",
+   "args": {
+    "input": {
+     "repeat": "[",
+     "times": 50000
+    }
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-open-links",
+   "kind": "breaking",
+   "title": "20,000 unclosed [a](",
+   "args": {
+    "input": {
+     "repeat": "[a](",
+     "times": 20000
+    }
+   },
+   "outcome": "either"
+  }
+ ]
+}

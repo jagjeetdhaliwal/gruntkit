@@ -1,0 +1,142 @@
+{
+ "tool": "remove-punctuation",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Expected answers by hand and from Python unicodedata categories (P*). The removed count in data is not checked.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "sentence punctuation removed, apostrophes and hyphens inside words kept",
+   "args": {
+    "input": "Hello, world! Don't stop: it's well-known."
+   },
+   "expect": {
+    "text": "Hello world Don't stop it's well-known"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-no-keep",
+   "kind": "normal",
+   "title": "apostrophes and hyphens removed when told",
+   "args": {
+    "input": "don't well-known",
+    "keepApostrophes": false,
+    "keepHyphens": false
+   },
+   "expect": {
+    "text": "dont wellknown"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-keep",
+   "kind": "normal",
+   "title": "keep given characters",
+   "args": {
+    "input": "a@b.com, x.y!",
+    "keep": ".@"
+   },
+   "expect": {
+    "text": "a@b.com x.y"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-symbols-off",
+   "kind": "normal",
+   "title": "symbols kept by default",
+   "args": {
+    "input": "$5 + 3 = 8 © 😀"
+   },
+   "expect": {
+    "text": "$5 + 3 = 8 © 😀"
+   },
+   "source": "description: symbols removed only with symbols on"
+  },
+  {
+   "id": "n-symbols-on",
+   "kind": "normal",
+   "title": "symbols removed when asked",
+   "args": {
+    "input": "$5 + 3 = 8",
+    "symbols": true
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-curly-apostrophe",
+   "kind": "edge",
+   "title": "curly apostrophe inside a word is kept like a straight one",
+   "args": {
+    "input": "don’t stop."
+   },
+   "expect": {
+    "text": "don’t stop"
+   },
+   "source": "U+2019 is the typographic apostrophe"
+  },
+  {
+   "id": "e-other-scripts",
+   "kind": "edge",
+   "title": "Devanagari danda, CJK and Arabic punctuation removed, letters kept",
+   "args": {
+    "input": "हिन्दी। 日本語、テスト。 مرحبا،"
+   },
+   "expect": {
+    "text": "हिन्दी 日本語テスト مرحبا"
+   },
+   "source": "Python unicodedata: । (Po), 、。 (Po), ، (Po)"
+  },
+  {
+   "id": "e-quotes-edge-of-word",
+   "kind": "edge",
+   "title": "quotes around words go, apostrophe inside stays",
+   "args": {
+    "input": "'quoted' rock 'n' roll"
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "e-combining-kept",
+   "kind": "edge",
+   "title": "combining accents (NFD) are not punctuation",
+   "args": {
+    "input": "café!"
+   },
+   "expect": {
+    "text": "café"
+   },
+   "source": "U+0301 is Mn, not P*"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "500,000 punctuation marks",
+   "args": {
+    "input": {
+     "repeat": ".,;!",
+     "times": 125000
+    }
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-keep-regex-chars",
+   "kind": "breaking",
+   "title": "keep holds regex metacharacters",
+   "args": {
+    "input": "a]b[c\\d^e-f",
+    "keep": "]^\\[-"
+   },
+   "expect": {
+    "text": "a]b[c\\d^e-f"
+   },
+   "source": "every punctuation mark is in keep"
+  }
+ ]
+}

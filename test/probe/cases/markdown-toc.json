@@ -1,0 +1,161 @@
+{
+ "tool": "markdown-toc",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Open: (1) duplicate anchors: \"Intro\", \"Intro\", \"Intro-1\" gives #intro-1 twice; GitHub gives intro-1-1 to the third (e-anchor-collision). (2) When the first heading is deeper than a later one, its entry is indented by 4 or more spaces, which Markdown reads as a code block, so the TOC renders wrongly (e-deep-first).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "nested list with GitHub anchors, repeats numbered, code headings skipped",
+   "args": {
+    "input": "# Intro\n## Hello, World!\n## Hello, World!\n### C++ & C#\n## `code` *em* [link](x)\n```\n# not\n```\n## Ünïcödé Ñame\n## emoji 👍 here\n## trailing ##\nSetext\n------\n"
+   },
+   "expect": {
+    "text": "- [Intro](#intro)\n  - [Hello, World!](#hello-world)\n  - [Hello, World!](#hello-world-1)\n    - [C++ & C#](#c--c)\n  - [code em link](#code-em-link)\n  - [Ünïcödé Ñame](#ünïcödé-ñame)\n  - [emoji 👍 here](#emoji--here)\n  - [trailing](#trailing)\n  - [Setext](#setext)"
+   },
+   "source": "github-slugger rules (lower case, drop punctuation and emoji, space to -, repeats -1); CommonMark for closing #s and setext headings"
+  },
+  {
+   "id": "n-levels",
+   "kind": "normal",
+   "title": "min and max level",
+   "args": {
+    "input": "# A\n## B\n### C\n#### D",
+    "minLevel": 2,
+    "maxLevel": 3
+   },
+   "expect": {
+    "text": "- [B](#b)\n  - [C](#c)"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-no-links",
+   "kind": "normal",
+   "title": "links off",
+   "args": {
+    "input": "# A\n## B",
+    "links": false
+   },
+   "expect": {
+    "text": "- A\n  - B"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-hindi-cjk",
+   "kind": "normal",
+   "title": "Hindi and Japanese headings keep their letters and marks",
+   "args": {
+    "input": "## हिन्दी\n## 日本語 タイトル"
+   },
+   "expect": {
+    "text": "- [हिन्दी](#हिन्दी)\n- [日本語 タイトル](#日本語-タイトル)"
+   },
+   "source": "github-slugger keeps \\p{L}, \\p{M}, \\p{N}"
+  },
+  {
+   "id": "e-anchor-collision",
+   "kind": "edge",
+   "title": "a heading whose own slug equals an earlier repeat (\"Intro\", \"Intro\", \"Intro-1\") gets a new anchor",
+   "args": {
+    "input": "# Intro\n# Intro\n# Intro-1"
+   },
+   "expect": {
+    "text": "- [Intro](#intro)\n- [Intro](#intro-1)\n- [Intro-1](#intro-1-1)"
+   },
+   "source": "github-slugger: occurrences are tracked per slug, so the third heading becomes intro-1-1 (as on GitHub)"
+  },
+  {
+   "id": "e-deep-first",
+   "kind": "edge",
+   "title": "the first heading is deeper than later ones: the list must not start with 4+ spaces (that is an indented code block)",
+   "args": {
+    "input": "### Deep first\n# Top"
+   },
+   "expect": {
+    "matches": "^ {0,3}- \\[Deep first\\]"
+   },
+   "source": "CommonMark 0.31 section 4.4: four spaces of indentation start a code block"
+  },
+  {
+   "id": "e-no-headings",
+   "kind": "edge",
+   "title": "no headings",
+   "args": {
+    "input": "just text"
+   },
+   "expect": {
+    "text": "",
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-not-headings",
+   "kind": "edge",
+   "title": "#nospace, seven #s, tilde fence and HTML comment are not headings",
+   "args": {
+    "input": "#nospace\n####### seven\n~~~\n# in tilde\n~~~\n# Real"
+   },
+   "expect": {
+    "text": "- [Real](#real)"
+   },
+   "source": "CommonMark 0.31 section 4.2 (examples 63, 64)"
+  },
+  {
+   "id": "e-escaped-brackets",
+   "kind": "edge",
+   "title": "brackets in heading text are escaped in the link text",
+   "args": {
+    "input": "# [x] and &amp;"
+   },
+   "expect": {
+    "data": {
+     "headings": [
+      {
+       "level": 1,
+       "text": "[x] and &",
+       "anchor": "x-and-"
+      }
+     ]
+    }
+   },
+   "source": "github-slugger on the rendered text \"[x] and &\""
+  },
+  {
+   "id": "b-bad-levels",
+   "kind": "breaking",
+   "title": "max below min",
+   "args": {
+    "input": "# A",
+    "minLevel": 4,
+    "maxLevel": 2
+   },
+   "expect": {
+    "error": "maxLevel"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "20,000 identical headings (repeat numbering)",
+   "args": {
+    "input": {
+     "repeat": "## Same\n",
+     "times": 20000
+    }
+   },
+   "expect": {
+    "contains": [
+     "(#same-19999)"
+    ]
+   },
+   "source": "github-slugger"
+  }
+ ]
+}

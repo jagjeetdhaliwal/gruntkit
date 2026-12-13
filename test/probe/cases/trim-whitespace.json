@@ -1,0 +1,119 @@
+{
+ "tool": "trim-whitespace",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "spaces and tabs at both ends of every line",
+   "args": {
+    "input": "  a  \n\tb\t\nc"
+   },
+   "expect": {
+    "text": "a\nb\nc"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "n-inner-kept",
+   "kind": "normal",
+   "title": "inner spaces kept",
+   "args": {
+    "input": "  a   b  "
+   },
+   "expect": {
+    "text": "a   b"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-crlf",
+   "kind": "normal",
+   "title": "Windows line endings kept",
+   "args": {
+    "input": "  a  \r\n  b  \r\n"
+   },
+   "expect": {
+    "text": "a\r\nb\r\n"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "e-unicode-spaces",
+   "kind": "edge",
+   "title": "NBSP and ideographic space are whitespace",
+   "args": {
+    "input": "\u00a0a\u00a0\n\u3000b\u3000"
+   },
+   "expect": {
+    "text": "a\nb"
+   },
+   "source": "Unicode White_Space property"
+  },
+  {
+   "id": "e-zwsp",
+   "kind": "edge",
+   "title": "zero-width space is not whitespace (not White_Space)",
+   "args": {
+    "input": "\u200ba\u200b"
+   },
+   "expect": {
+    "text": "\u200ba\u200b"
+   },
+   "source": "Unicode White_Space property excludes U+200B"
+  },
+  {
+   "id": "e-blank-lines",
+   "kind": "edge",
+   "title": "whitespace-only lines become empty, not removed",
+   "args": {
+    "input": "a\n   \nb"
+   },
+   "expect": {
+    "text": "a\n\nb"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-rtl",
+   "kind": "edge",
+   "title": "Hebrew with spaces",
+   "args": {
+    "input": "  שלום  "
+   },
+   "expect": {
+    "text": "שלום"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "a 1,000,000-space line followed by x (catastrophic \\s+$ patterns)",
+   "args": {
+    "input": {
+     "repeat": " ",
+     "times": 1000000
+    }
+   },
+   "expect": {
+    "text": ""
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-spaces-then-char",
+   "kind": "breaking",
+   "title": "many lines of spaces ending in a letter",
+   "args": {
+    "input": {
+     "repeat": "                    x\n",
+     "times": 50000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

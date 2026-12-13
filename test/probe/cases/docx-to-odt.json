@@ -1,0 +1,218 @@
+{
+ "tool": "docx-to-odt",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "The engine is pandoc 3.14 (WebAssembly); no second pandoc is installed here, so expected text was worked out by hand from the target format's syntax and the pandoc manual, and Word/ODT results were unzipped and their XML read.",
+ "cases": [
+  {
+   "id": "n-fixture",
+   "kind": "normal",
+   "title": "headings, lists, table carried into content.xml",
+   "args": {
+    "file": {
+     "fixture": "docx-lists"
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/vnd.oasis.opendocument.text",
+     "zip": {
+      "mimetype": [
+       "application/vnd.oasis.opendocument.text"
+      ],
+      "content.xml": [
+       "Packing list",
+       "<text:list",
+       "Socks",
+       "<table:table",
+       "Rucksack"
+      ]
+     }
+    }
+   },
+   "source": "ODF 1.3 (unzipped and read)",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-title",
+   "kind": "normal",
+   "title": "title written into meta.xml",
+   "args": {
+    "file": {
+     "fixture": "docx-lists"
+    },
+    "title": "Packed"
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "meta.xml": [
+       "<dc:title>Packed</dc:title>"
+      ]
+     }
+    }
+   },
+   "source": "ODF meta.xml",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-footnote",
+   "kind": "normal",
+   "title": "a footnote becomes text:note",
+   "args": {
+    "file": {
+     "file": {
+      "name": "footnote.docx",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "content.xml": [
+       "<text:note ",
+       "The note."
+      ]
+     }
+    }
+   },
+   "source": "ODF 1.3 text:note",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-toc",
+   "kind": "normal",
+   "title": "table of contents",
+   "args": {
+    "file": {
+     "fixture": "docx-lists"
+    },
+    "toc": true
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "content.xml": [
+       "<text:table-of-content"
+      ]
+     }
+    }
+   },
+   "source": "ODF 1.3 text:table-of-content",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Hindi, Hebrew and ZWJ emoji",
+   "args": {
+    "file": {
+     "file": {
+      "name": "unicode.docx",
+      "base64": "UEsDBBQAAAAIAAAAIQB5bjPX6AAAAK0BAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH1QyU7DMBD9FWuuKHHggBCK0wPLETiUDxjZk8SqN3nc0v49Tlt6QIXjzFv1+tXeO7GjzDYGBbdtB4KCjsaGScHn+rV5AMEFg0EXAyk4EMNq6NeHRCyqNrCCuZT0KCXrmTxyGxOFiowxeyz1zJNMqDc4kbzrunupYygUSlMWDxj6Zxpx64p42df3qUcmxyCeTsQlSwGm5KzGUnG5C+ZXSnNOaKvyyOHZJr6pBJBXExbk74Cz7r0Ok60h8YG5vKGvLPkVs5Em6q2vyvZ/mys94zhaTRf94pZy1MRcF/euvSAebfjpL49zD99QSwMEFAAAAAgAAAAhAJv9N+qtAAAAKQEAAAsAAABfcmVscy8ucmVsc43POw7CMAwG4KtE3mlaBoRQ0y4IqSsqB7ASN61oHkrCo7cnAwNFDIy2f3+W6/ZpZnanECdnBVRFCYysdGqyWsClP232wGJCq3B2lgQsFKFt6jPNmPJKHCcfWTZsFDCm5A+cRzmSwVg4TzZPBhcMplwGzT3KK2ri27Lc8fBpwNpknRIQOlUB6xdP/9huGCZJRydvhmz6ceIrkWUMmpKAhwuKq3e7yCzwpuarF5sXUEsDBBQAAAAIAAAAIQDp+cGTewAAAJsAAAAcAAAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1XMQQ4CIQyF4auQ7h3QhTEGmJ0HMHqAZqYCkSmEEqO3l6UuX/68z87vLasXNUmFHewnA4p4KWvi4OB+u+xOoKQjr5gLk4MPCczeXiljHxeJqYoaBouD2Hs9ay1LpA1lKpV4lEdpG/YxW9AVlycG0gdjjrr9GuCt/kP9F1BLAwQUAAAACAAAACEAqtsjg5IBAAC8BAAAEQAAAHdvcmQvZG9jdW1lbnQueG1snZS9TsMwFIVfxfJOXRgQippWQgh1rER5ACe5aS0c27JNf7byAB0Y2EAwtNA+AhMSM3vWiCfgEXDTHwSKStrFV0nO/Y5PnJtaY5Bw1ANtmBQ+PqxUMQIRyoiJjo8v2+cHJxgZS0VEuRTg4yEY3KjX+l4kw+sEhEUOIIzX93HXWuURYsIuJNRUpALhnsVSJ9S6S90hfakjpWUIxjh+wslRtXpMEsoEXmF0GYyMYxbC2WoDS4gGTq3LYLpMGbzYYCCj4aKqfGnpvFzYIQfU93qU+7gJdJHzEJN6jWw0+ZLH8oyiocusNBjQPcD1NrMcFlqbd+hl38ZlaysNfjWu1TQgf28VA2hsQRchAl2SIGBgEWdizwTZ5DWbvGWTWTYdZ5PnbDpC6Ty9T+/SB/T1eDv7HI1dmS/LCwppDB83+1mFsiiokbFtDlUXRMnAUhVhhDzVQK92Ig0Kz65Y+/4kgn9i6+Wntj761jZcIHm0gztys4qK9CsXVsaTWcp38dziF6ynrYrLOLvZLnh3ZD3O5OfHU/8GUEsBAhQDFAAAAAgAAAAhAHluM9foAAAArQEAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAAAACEAm/036q0AAAApAQAACwAAAAAAAAAAAAAAgAEZAQAAX3JlbHMvLnJlbHNQSwECFAMUAAAACAAAACEA6fnBk3sAAACbAAAAHAAAAAAAAAAAAAAAgAHvAQAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1BLAQIUAxQAAAAIAAAAIQCq2yODkgEAALwEAAARAAAAAAAAAAAAAACAAaQCAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAABAAEAAMBAABlBAAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "content.xml": [
+       "हिन्दी שלום 👨\u200d👩\u200d👧"
+      ]
+     }
+    }
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-name",
+   "kind": "edge",
+   "title": "output named after the input",
+   "args": {
+    "file": {
+     "file": {
+      "name": "link.docx",
+      "base64": "UEsDBBQAAAAIAAAAIQB5bjPX6AAAAK0BAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH1QyU7DMBD9FWuuKHHggBCK0wPLETiUDxjZk8SqN3nc0v49Tlt6QIXjzFv1+tXeO7GjzDYGBbdtB4KCjsaGScHn+rV5AMEFg0EXAyk4EMNq6NeHRCyqNrCCuZT0KCXrmTxyGxOFiowxeyz1zJNMqDc4kbzrunupYygUSlMWDxj6Zxpx64p42df3qUcmxyCeTsQlSwGm5KzGUnG5C+ZXSnNOaKvyyOHZJr6pBJBXExbk74Cz7r0Ok60h8YG5vKGvLPkVs5Em6q2vyvZ/mys94zhaTRf94pZy1MRcF/euvSAebfjpL49zD99QSwMEFAAAAAgAAAAhAJv9N+qtAAAAKQEAAAsAAABfcmVscy8ucmVsc43POw7CMAwG4KtE3mlaBoRQ0y4IqSsqB7ASN61oHkrCo7cnAwNFDIy2f3+W6/ZpZnanECdnBVRFCYysdGqyWsClP232wGJCq3B2lgQsFKFt6jPNmPJKHCcfWTZsFDCm5A+cRzmSwVg4TzZPBhcMplwGzT3KK2ri27Lc8fBpwNpknRIQOlUB6xdP/9huGCZJRydvhmz6ceIrkWUMmpKAhwuKq3e7yCzwpuarF5sXUEsDBBQAAAAIAAAAIQCewtbDzgAAAEsBAAAcAAAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc43QwWrDMAwG4FcxOuy2OOmhjC1OLtugsF1K9wCarSSmtmxsd6RvX8MotLDDjj+SPgn14+qd+KGUbWAFXdOCINbBWJ4VfB3eH59A5IJs0AUmBWfKMA79nhyWOpIXG7OoBmcFSynxWcqsF/KYmxCJa2UKyWOpMc0yoj7iTHLTtluZbg24N8XOKEg789GBOJwj/QcP02Q1vQZ98sTljx1yqVJylo8VxTRT+WVzdWlFHx01OniJ47fqHmp+0Wpzbf0Mpl7xthZKjA7k0Mu7JwwXUEsDBBQAAAAIAAAAIQB6hcWg6AAAAKYBAAARAAAAd29yZC9kb2N1bWVudC54bWyNkMFOwzAMhl8l8p2m44BQ1XYXhITEDXiAkLhrtCaO7LDStyftJg24wOWPLOf//Nvt/jNM6oQsnmIHu6oGhdGS8/HQwdvr4809KMkmOjNRxA4WFNj37dw4sh8BY1YFEKWZOxhzTo3WYkcMRipKGEtvIA4ml5IPeiZ2icmiSOGHSd/W9Z0Oxke4YPg/GBoGb/HhEuAMYZxMLjvI6JPAGvCd3LK+aRVeZcvaSDK2LJIYBfmE0L8gqlaXdr/q9nNcEvLk41Fx410H/OSed3AF9XlEJT7jD5/+ZvxrqIo0V7/dadNzcH09cf8FUEsBAhQDFAAAAAgAAAAhAHluM9foAAAArQEAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAAAACEAm/036q0AAAApAQAACwAAAAAAAAAAAAAAgAEZAQAAX3JlbHMvLnJlbHNQSwECFAMUAAAACAAAACEAnsLWw84AAABLAQAAHAAAAAAAAAAAAAAAgAHvAQAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1BLAQIUAxQAAAAIAAAAIQB6hcWg6AAAAKYBAAARAAAAAAAAAAAAAACAAfcCAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAABAAEAAMBAAAOBAAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "name": "link.odt"
+    }
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-tracked",
+   "kind": "edge",
+   "title": "tracked deletion not in the result",
+   "args": {
+    "file": {
+     "file": {
+      "name": "tracked.docx",
+      "base64": "UEsDBBQAAAAIAAAAIQB5bjPX6AAAAK0BAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH1QyU7DMBD9FWuuKHHggBCK0wPLETiUDxjZk8SqN3nc0v49Tlt6QIXjzFv1+tXeO7GjzDYGBbdtB4KCjsaGScHn+rV5AMEFg0EXAyk4EMNq6NeHRCyqNrCCuZT0KCXrmTxyGxOFiowxeyz1zJNMqDc4kbzrunupYygUSlMWDxj6Zxpx64p42df3qUcmxyCeTsQlSwGm5KzGUnG5C+ZXSnNOaKvyyOHZJr6pBJBXExbk74Cz7r0Ok60h8YG5vKGvLPkVs5Em6q2vyvZ/mys94zhaTRf94pZy1MRcF/euvSAebfjpL49zD99QSwMEFAAAAAgAAAAhAJv9N+qtAAAAKQEAAAsAAABfcmVscy8ucmVsc43POw7CMAwG4KtE3mlaBoRQ0y4IqSsqB7ASN61oHkrCo7cnAwNFDIy2f3+W6/ZpZnanECdnBVRFCYysdGqyWsClP232wGJCq3B2lgQsFKFt6jPNmPJKHCcfWTZsFDCm5A+cRzmSwVg4TzZPBhcMplwGzT3KK2ri27Lc8fBpwNpknRIQOlUB6xdP/9huGCZJRydvhmz6ceIrkWUMmpKAhwuKq3e7yCzwpuarF5sXUEsDBBQAAAAIAAAAIQDp+cGTewAAAJsAAAAcAAAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc1XMQQ4CIQyF4auQ7h3QhTEGmJ0HMHqAZqYCkSmEEqO3l6UuX/68z87vLasXNUmFHewnA4p4KWvi4OB+u+xOoKQjr5gLk4MPCczeXiljHxeJqYoaBouD2Hs9ay1LpA1lKpV4lEdpG/YxW9AVlycG0gdjjrr9GuCt/kP9F1BLAwQUAAAACAAAACEAiQwVoRMBAABZAgAAEQAAAHdvcmQvZG9jdW1lbnQueG1snVLLasMwEPwVo3ssxZRSjO0QKL306l56U6V1LLAloVXi5O+7Ulz6gJJSWEaPXc3MLmp253kqThDQONuybSlYAVY5beyhZS/90+aBFRil1XJyFlp2AWS7rllq7dRxBhsLIrBYLy0bY/Q156hGmCWWzoOl3ODCLCMdw4EvLmgfnAJE4p8nXglxz2dpLFtpwl9o3DAYBY+rgStJgElG6gFH45Elg29OX9LqE4QE2WuNXipqxAdACCdg3TOALxpO+S5hLjUWC0JNI2G0kcc4OvK2TwctI72vRHW3EVuKXog6xyu7JUW0ECLo73I86+WhwrTKVv+Spfc9nH8RpyR8aK+FXxzQzS33YHX507jPeJ01//wV3TtQSwECFAMUAAAACAAAACEAeW4z1+gAAACtAQAAEwAAAAAAAAAAAAAAgAEAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQIUAxQAAAAIAAAAIQCb/TfqrQAAACkBAAALAAAAAAAAAAAAAACAARkBAABfcmVscy8ucmVsc1BLAQIUAxQAAAAIAAAAIQDp+cGTewAAAJsAAAAcAAAAAAAAAAAAAACAAe8BAAB3b3JkL19yZWxzL2RvY3VtZW50LnhtbC5yZWxzUEsBAhQDFAAAAAgAAAAhAIkMFaETAQAAWQIAABEAAAAAAAAAAAAAAIABpAIAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAAEAAQAAwEAAOYDAAAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "content.xml": [
+       "inserted"
+      ]
+     }
+    },
+    "matches": "^(?![\\s\\S]*deleted)"
+   },
+   "source": "ECMA-376 17.13.5",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "a text file",
+   "args": {
+    "file": {
+     "file": {
+      "name": "a.txt",
+      "text": "hello"
+     }
+    }
+   },
+   "expect": {
+    "error": "not a Word file"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-odt",
+   "kind": "breaking",
+   "title": "an ODT given as Word",
+   "args": {
+    "file": {
+     "fixture": "odt-minutes"
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "half a docx",
+   "args": {
+    "file": {
+     "fromFixture": "docx-lists",
+     "truncate": 0.5
+    }
+   },
+   "outcome": "refused",
+   "timeoutMs": 60000
+  }
+ ]
+}

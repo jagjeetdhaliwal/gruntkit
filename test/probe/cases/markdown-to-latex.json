@@ -1,0 +1,173 @@
+{
+ "tool": "markdown-to-latex",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "The engine is pandoc 3.14 (WebAssembly); no second pandoc is installed here, so expected text was worked out by hand from the target format's syntax and the pandoc manual, and Word/ODT results were unzipped and their XML read.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "section, emphasis, code, inline maths, list, link, footnote",
+   "args": {
+    "input": "# Title\n\nSome **bold** and *it* and `code` and $x^2$.\n\n- a\n- b\n\n[link](https://ex.com)\n\nFoot[^1].\n\n[^1]: Note.\n"
+   },
+   "expect": {
+    "text": "\\section{Title}\\label{title}\n\nSome \\textbf{bold} and \\emph{it} and \\texttt{code} and \\(x^2\\).\n\n\\begin{itemize}\n\\tightlist\n\\item\n  a\n\\item\n  b\n\\end{itemize}\n\n\\href{https://ex.com}{link}\n\nFoot\\footnote{Note.}.\n"
+   },
+   "source": "pandoc 3 manual (LaTeX writer); LaTeX commands by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-specials",
+   "kind": "normal",
+   "title": "LaTeX special characters are escaped",
+   "args": {
+    "input": "100% & $5 #1 a_b {x} ~ ^"
+   },
+   "expect": {
+    "text": "100\\% \\& \\$5 \\#1 a\\_b \\{x\\} \\textasciitilde{} \\^{}\n"
+   },
+   "source": "LaTeX: % & $ # _ { } are escaped with \\; ~ and ^ need \\textasciitilde{} and \\^{}",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-table",
+   "kind": "normal",
+   "title": "a pipe table with right alignment becomes a longtable lr",
+   "args": {
+    "input": "| a | b |\n|---|--:|\n| 1 | 2 |\n"
+   },
+   "expect": {
+    "contains": [
+     "\\begin{longtable}[]{@{}lr@{}}",
+     "a & b \\\\",
+     "1 & 2 \\\\"
+    ]
+   },
+   "source": "pandoc 3 manual",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "n-standalone",
+   "kind": "normal",
+   "title": "standalone with title and contents",
+   "args": {
+    "input": "# A\n\ntext",
+    "standalone": true,
+    "title": "My Doc",
+    "toc": true
+   },
+   "expect": {
+    "contains": [
+     "\\documentclass",
+     "\\title{My Doc}",
+     "\\tableofcontents",
+     "\\begin{document}",
+     "\\end{document}"
+    ]
+   },
+   "source": "pandoc 3 manual (standalone LaTeX template)",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "Hindi, Hebrew and emoji pass through as UTF-8",
+   "args": {
+    "input": "हिन्दी שלום 👍🏽 café"
+   },
+   "expect": {
+    "contains": [
+     "हिन्दी",
+     "שלום",
+     "👍🏽"
+    ]
+   },
+   "source": "by hand",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-wrap-auto",
+   "kind": "edge",
+   "title": "wrap auto at 72 columns",
+   "args": {
+    "input": "word word word word word word word word word word word word word word word word word word word word",
+    "wrap": "auto"
+   },
+   "expect": {
+    "text": "word word word word word word word word word word word word word word\nword word word word word word\n"
+   },
+   "source": "pandoc 3 manual --columns=72: 14 words of 5 = 69 characters fit",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-save",
+   "kind": "edge",
+   "title": "save returns a .tex file",
+   "args": {
+    "input": "# A",
+    "save": true
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "contains": [
+      "\\section{A}"
+     ]
+    }
+   },
+   "source": "description",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "e-raw-latex",
+   "kind": "edge",
+   "title": "raw LaTeX in Markdown passes through",
+   "args": {
+    "input": "Use \\textbf{x} here."
+   },
+   "expect": {
+    "contains": [
+     "\\textbf{x}"
+    ]
+   },
+   "source": "pandoc 3 manual raw_tex extension",
+   "timeoutMs": 60000
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "nothing given",
+   "args": {
+    "input": ""
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-deep-quotes",
+   "kind": "breaking",
+   "title": "2,000 nested block quotes",
+   "args": {
+    "input": {
+     "repeat": "> ",
+     "times": 2000
+    }
+   },
+   "outcome": "either",
+   "timeoutMs": 120000
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "200 KB of paragraphs",
+   "args": {
+    "input": {
+     "repeat": "para *x* text.\n\n",
+     "times": 10000
+    }
+   },
+   "outcome": "ok",
+   "timeoutMs": 120000
+  }
+ ]
+}

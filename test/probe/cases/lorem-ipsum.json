@@ -1,0 +1,156 @@
+{
+ "tool": "lorem-ipsum",
+ "testedBy": "text tester (agent), part 3",
+ "updated": "2026-12-13",
+ "notes": "Random output: checked by shape (word, sentence and paragraph counts) rather than exact text, apart from the fixed opening.",
+ "cases": [
+  {
+   "id": "n-words",
+   "kind": "normal",
+   "title": "8 words start with the classic opening",
+   "args": {
+    "count": 8,
+    "unit": "words"
+   },
+   "expect": {
+    "text": "Lorem ipsum dolor sit amet consectetur adipiscing elit."
+   },
+   "source": "description: begins with \"Lorem ipsum dolor sit amet consectetur adipiscing elit\""
+  },
+  {
+   "id": "n-three-words",
+   "kind": "normal",
+   "title": "3 words",
+   "args": {
+    "count": 3,
+    "unit": "words"
+   },
+   "expect": {
+    "text": "Lorem ipsum dolor."
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-sentences",
+   "kind": "normal",
+   "title": "two sentences, each capitalised and ending in a full stop",
+   "args": {
+    "count": 2,
+    "unit": "sentences",
+    "startWithLorem": false,
+    "seed": 5
+   },
+   "expect": {
+    "matches": "^[A-Z][a-z]*( [a-z]+)*\\. [A-Z][a-z]*( [a-z]+)*\\.$"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-paragraphs",
+   "kind": "normal",
+   "title": "three paragraphs separated by blank lines",
+   "args": {
+    "count": 3,
+    "unit": "paragraphs"
+   },
+   "expect": {
+    "matches": "^Lorem ipsum dolor sit amet consectetur adipiscing elit[^\\n]*\\n\\n[^\\n]+\\n\\n[^\\n]+$"
+   },
+   "source": "description"
+  },
+  {
+   "id": "n-word-count",
+   "kind": "normal",
+   "title": "50 words is exactly 50 words",
+   "args": {
+    "count": 50,
+    "unit": "words",
+    "startWithLorem": false,
+    "seed": 9
+   },
+   "expect": {
+    "matches": "^\\S+( \\S+){49}$"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-one-word",
+   "kind": "edge",
+   "title": "one word",
+   "args": {
+    "count": 1,
+    "unit": "words"
+   },
+   "expect": {
+    "text": "Lorem."
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-seed-zero",
+   "kind": "edge",
+   "title": "seed 0",
+   "args": {
+    "count": 5,
+    "unit": "words",
+    "seed": 0,
+    "startWithLorem": false
+   },
+   "expect": {
+    "matches": "^\\S+( \\S+){4}$"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-same-seed",
+   "kind": "edge",
+   "title": "the same seed gives the same text (round trip: second run must contain no different text)",
+   "args": {
+    "count": 3,
+    "unit": "sentences",
+    "seed": 42,
+    "startWithLorem": false
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-zero",
+   "kind": "breaking",
+   "title": "count 0",
+   "args": {
+    "count": 0,
+    "unit": "words"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "count 1.5",
+   "args": {
+    "count": 1.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "count 1,000,000 paragraphs",
+   "args": {
+    "count": 1000000,
+    "unit": "paragraphs"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-max-words",
+   "kind": "breaking",
+   "title": "the largest word count allowed",
+   "args": {
+    "count": 10000,
+    "unit": "words"
+   },
+   "outcome": "ok"
+  }
+ ]
+}
