@@ -138,7 +138,11 @@ export const capitalise = (word: string): string => {
 /** Scripts whose letters a ZWJ or ZWNJ joins or keeps apart on purpose (conjuncts, Persian half-spaces). */
 const JOINING_SCRIPT = String.raw`\p{scx=Arabic}\p{scx=Syriac}\p{scx=Nko}\p{scx=Mongolian}\p{scx=Devanagari}\p{scx=Bengali}\p{scx=Gurmukhi}\p{scx=Gujarati}`
   + String.raw`\p{scx=Oriya}\p{scx=Tamil}\p{scx=Telugu}\p{scx=Kannada}\p{scx=Malayalam}\p{scx=Sinhala}\p{scx=Tibetan}\p{scx=Myanmar}\p{scx=Khmer}`;
-const JOINED_BEFORE = new RegExp(String.raw`[${JOINING_SCRIPT}]$`, 'u');
+// "(?![\s\S])" rather than "$": Firefox fails a character class matching an astral character just before a plain $
+// (/[\u{1F468}x]$/u.test('\u{1F468}') is false when compiled through new Function or a module), and these sets hold some.
+const END = String.raw`(?![\s\S])`;
+const EMOJI_BEFORE = new RegExp(String.raw`[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f]${END}`, 'u');
+const JOINED_BEFORE = new RegExp(String.raw`[${JOINING_SCRIPT}]${END}`, 'u');
 const JOINED_AFTER = new RegExp(String.raw`^[${JOINING_SCRIPT}]`, 'u');
 
 /**
@@ -151,7 +155,7 @@ export function removeStrayJoiners(text: string, which: RegExp = /[\u200c\u200d]
     const before = text.slice(Math.max(0, at - 2), at);
     const after = text.slice(at + 1, at + 3);
     if (JOINED_BEFORE.test(before) && JOINED_AFTER.test(after)) return joiner;
-    if (joiner === '\u200d' && /[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f]$/u.test(before) && /^\p{Extended_Pictographic}/u.test(after)) return joiner;
+    if (joiner === '\u200d' && EMOJI_BEFORE.test(before) && /^\p{Extended_Pictographic}/u.test(after)) return joiner;
     return '';
   });
 }
