@@ -1,0 +1,166 @@
+{
+ "tool": "css-minifier",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Each expected text is checked with python tinycss2 to mean the same as the input; minifying twice must be stable.",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "comments, spaces and last semicolons go",
+   "args": {
+    "input": "/* drop */\na  {  color : red ;  margin : 0  auto ; }\n"
+   },
+   "expect": {
+    "text": "a{color:red;margin:0 auto}"
+   },
+   "then": {
+    "into": "input",
+    "expect": {
+     "text": "a{color:red;margin:0 auto}"
+    }
+   },
+   "source": "tinycss2 parses input and expected output to the same rules and declarations; minifying again must not change it"
+  },
+  {
+   "id": "n-combinators",
+   "kind": "normal",
+   "title": "spaces around > + ~ and , go; descendant space stays",
+   "args": {
+    "input": ".a  >  .b , .c + .d ~ .e  .f { x : y }"
+   },
+   "expect": {
+    "text": ".a>.b,.c+.d~.e .f{x:y}"
+   },
+   "then": {
+    "into": "input",
+    "expect": {
+     "text": ".a>.b,.c+.d~.e .f{x:y}"
+    }
+   },
+   "source": "tinycss2 parses input and expected output to the same rules and declarations; minifying again must not change it"
+  },
+  {
+   "id": "n-bang-comment",
+   "kind": "normal",
+   "title": "/*! */ licence comment is kept",
+   "args": {
+    "input": "/*! keep */\n/* drop */\na { b : c }"
+   },
+   "expect": {
+    "text": "/*! keep */a{b:c}"
+   },
+   "then": {
+    "into": "input",
+    "expect": {
+     "text": "/*! keep */a{b:c}"
+    }
+   },
+   "source": "tinycss2 parses input and expected output to the same rules and declarations; minifying again must not change it"
+  },
+  {
+   "id": "e-descendant-pseudo",
+   "kind": "edge",
+   "title": "a :hover keeps its space (means a *:hover)",
+   "args": {
+    "input": "a :hover { x : y }"
+   },
+   "expect": {
+    "text": "a :hover{x:y}"
+   },
+   "then": {
+    "into": "input",
+    "expect": {
+     "text": "a :hover{x:y}"
+    }
+   },
+   "source": "tinycss2 parses input and expected output to the same rules and declarations; minifying again must not change it"
+  },
+  {
+   "id": "e-calc",
+   "kind": "edge",
+   "title": "spaces inside calc() and before negative numbers stay",
+   "args": {
+    "input": "a { margin : 1px  -1px ; b : calc( 1px + 2px ) }"
+   },
+   "expect": {
+    "text": "a{margin:1px -1px;b:calc(1px + 2px)}"
+   },
+   "then": {
+    "into": "input",
+    "expect": {
+     "text": "a{margin:1px -1px;b:calc(1px + 2px)}"
+    }
+   },
+   "source": "tinycss2 parses input and expected output to the same rules and declarations; minifying again must not change it"
+  },
+  {
+   "id": "e-strings",
+   "kind": "edge",
+   "title": "comment-like text and spaces inside strings stay",
+   "args": {
+    "input": ".x::after { content : \"  a  /* not */  \" }"
+   },
+   "expect": {
+    "text": ".x::after{content:\"  a  /* not */  \"}"
+   },
+   "then": {
+    "into": "input",
+    "expect": {
+     "text": ".x::after{content:\"  a  /* not */  \"}"
+    }
+   },
+   "source": "tinycss2 parses input and expected output to the same rules and declarations; minifying again must not change it"
+  },
+  {
+   "id": "e-important",
+   "kind": "edge",
+   "title": "!important",
+   "args": {
+    "input": "a { b : c  !important ; }"
+   },
+   "expect": {
+    "text": "a{b:c!important}"
+   },
+   "then": {
+    "into": "input",
+    "expect": {
+     "text": "a{b:c!important}"
+    }
+   },
+   "source": "tinycss2 parses input and expected output to the same rules and declarations; minifying again must not change it"
+  },
+  {
+   "id": "b-unclosed-comment",
+   "kind": "breaking",
+   "title": "unterminated comment",
+   "args": {
+    "input": "a{b:c} /* open"
+   },
+   "expect": {
+    "error": "unterminated"
+   }
+  },
+  {
+   "id": "b-unclosed-block",
+   "kind": "breaking",
+   "title": "missing }",
+   "args": {
+    "input": "a{b:c"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "20,000 rules",
+   "args": {
+    "input": {
+     "repeat": ".a { b : c ; }\n",
+     "times": 20000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}

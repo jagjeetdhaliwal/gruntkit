@@ -1,0 +1,127 @@
+{
+ "tool": "plist-to-json",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected JSON from python plistlib.loads; dates and data kept as written per the description.",
+ "cases": [
+  {
+   "id": "n-info",
+   "kind": "normal",
+   "title": "Info.plist style dict",
+   "args": {
+    "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>CFBundleName</key>\n\t<string>App &amp; Co</string>\n\t<key>n</key>\n\t<integer>-42</integer>\n\t<key>r</key>\n\t<real>3.14</real>\n\t<key>t</key>\n\t<true/>\n\t<key>a</key>\n\t<array>\n\t\t<string>x</string>\n\t\t<integer>1</integer>\n\t</array>\n\t<key>e</key>\n\t<string/>\n</dict>\n</plist>\n"
+   },
+   "expect": {
+    "text": "{\n  \"CFBundleName\": \"App & Co\",\n  \"n\": -42,\n  \"r\": 3.14,\n  \"t\": true,\n  \"a\": [\n    \"x\",\n    1\n  ],\n  \"e\": \"\"\n}"
+   },
+   "source": "python plistlib.loads"
+  },
+  {
+   "id": "n-date-data",
+   "kind": "normal",
+   "title": "date and data stay text",
+   "args": {
+    "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict><key>d</key><date>2024-01-01T00:00:00Z</date><key>b</key><data>aGVsbG8=</data></dict></plist>"
+   },
+   "expect": {
+    "text": "{\n  \"d\": \"2024-01-01T00:00:00Z\",\n  \"b\": \"aGVsbG8=\"\n}"
+   },
+   "source": "python plistlib.loads, with date and data as written (description)"
+  },
+  {
+   "id": "n-array-root",
+   "kind": "normal",
+   "title": "array at the top, nested dict",
+   "args": {
+    "input": "<plist version=\"1.0\"><array><dict><key>k</key><false/></dict><real>-0.5</real></array></plist>"
+   },
+   "expect": {
+    "text": "[\n  {\n    \"k\": false\n  },\n  -0.5\n]"
+   },
+   "source": "python plistlib.loads"
+  },
+  {
+   "id": "e-entities",
+   "kind": "edge",
+   "title": "character references and CDATA",
+   "args": {
+    "input": "<plist version=\"1.0\"><dict><key>s</key><string>&#x41;&lt;&#233;<![CDATA[<raw>]]></string></dict></plist>"
+   },
+   "expect": {
+    "text": "{\n  \"s\": \"A<é<raw>\"\n}"
+   },
+   "source": "python plistlib.loads"
+  },
+  {
+   "id": "e-hex-real",
+   "kind": "edge",
+   "title": "real with exponent and integer with plus sign",
+   "args": {
+    "input": "<plist version=\"1.0\"><array><real>1E3</real><integer>+7</integer></array></plist>"
+   },
+   "expect": {
+    "text": "[\n  1000,\n  7\n]"
+   },
+   "source": "python plistlib.loads"
+  },
+  {
+   "id": "e-empty-dict",
+   "kind": "edge",
+   "title": "empty dict and array",
+   "args": {
+    "input": "<plist version=\"1.0\"><dict><key>d</key><dict/><key>a</key><array/></dict></plist>"
+   },
+   "expect": {
+    "text": "{\n  \"d\": {},\n  \"a\": []\n}"
+   },
+   "source": "python plistlib.loads"
+  },
+  {
+   "id": "b-binary",
+   "kind": "breaking",
+   "title": "binary plist",
+   "args": {
+    "input": "bplist00Ñ\u0001\u0002"
+   },
+   "expect": {
+    "error": "binary plist"
+   }
+  },
+  {
+   "id": "b-entity-expansion",
+   "kind": "breaking",
+   "title": "DOCTYPE with internal entities (billion laughs)",
+   "args": {
+    "input": "<?xml version=\"1.0\"?>\n<!DOCTYPE plist [<!ENTITY a \"aaaaaaaaaa\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;\"><!ENTITY c \"&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;\">]>\n<plist version=\"1.0\"><string>&c;</string></plist>"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-key-without-value",
+   "kind": "breaking",
+   "title": "key with no value",
+   "args": {
+    "input": "<plist version=\"1.0\"><dict><key>a</key></dict></plist>"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-huge-integer",
+   "kind": "breaking",
+   "title": "integer beyond 2^64",
+   "args": {
+    "input": "<plist version=\"1.0\"><integer>99999999999999999999</integer></plist>"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-mismatched",
+   "kind": "breaking",
+   "title": "mismatched tags",
+   "args": {
+    "input": "<plist version=\"1.0\"><dict><key>a</key><string>x</dict></plist>"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,220 @@
+{
+ "tool": "sql-formatter",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected layouts follow the tool's examples; sqlite3 runs input and expected output against the same tables and must return the same rows; formatting again must not change the text.",
+ "cases": [
+  {
+   "id": "n-select",
+   "kind": "normal",
+   "title": "select with where, and, order by, upper keywords",
+   "args": {
+    "input": "select a,b from t where x=1 and b='it''s' order by a",
+    "keywordCase": "upper"
+   },
+   "expect": {
+    "text": "SELECT\n  a,\n  b\nFROM\n  t\nWHERE\n  x = 1\n  AND b = 'it''s'\nORDER BY\n  a"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "keywordCase": "upper"
+    },
+    "expect": {
+     "text": "SELECT\n  a,\n  b\nFROM\n  t\nWHERE\n  x = 1\n  AND b = 'it''s'\nORDER BY\n  a"
+    }
+   },
+   "source": "sqlite3 returns the same rows for input and expected output; layout as in the tool's own examples; formatting again must not change it"
+  },
+  {
+   "id": "n-subquery",
+   "kind": "normal",
+   "title": "IN subquery and parentheses",
+   "args": {
+    "input": "select a from t where x in (select x from d where x>0) and (a=1 or a=3)"
+   },
+   "expect": {
+    "text": "select\n  a\nfrom\n  t\nwhere\n  x in (\n    select\n      x\n    from\n      d\n    where\n      x > 0\n  )\n  and (a = 1 or a = 3)"
+   },
+   "then": {
+    "into": "input",
+    "args": {},
+    "expect": {
+     "text": "select\n  a\nfrom\n  t\nwhere\n  x in (\n    select\n      x\n    from\n      d\n    where\n      x > 0\n  )\n  and (a = 1 or a = 3)"
+    }
+   },
+   "source": "sqlite3 returns the same rows for input and expected output; layout as in the tool's own examples; formatting again must not change it"
+  },
+  {
+   "id": "n-case",
+   "kind": "normal",
+   "title": "CASE block, lower keywords",
+   "args": {
+    "input": "SELECT CASE WHEN a=1 THEN 'one' ELSE 'other' END FROM t",
+    "keywordCase": "lower"
+   },
+   "expect": {
+    "text": "select\n  case\n    when a = 1 then 'one'\n    else 'other'\n  end\nfrom\n  t"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "keywordCase": "lower"
+    },
+    "expect": {
+     "text": "select\n  case\n    when a = 1 then 'one'\n    else 'other'\n  end\nfrom\n  t"
+    }
+   },
+   "source": "sqlite3 returns the same rows for input and expected output; layout as in the tool's own examples; formatting again must not change it"
+  },
+  {
+   "id": "n-two-statements",
+   "kind": "normal",
+   "title": "two statements get a blank line",
+   "args": {
+    "input": "select a from t;select x from d"
+   },
+   "expect": {
+    "text": "select\n  a\nfrom\n  t;\n\nselect\n  x\nfrom\n  d"
+   },
+   "then": {
+    "into": "input",
+    "args": {},
+    "expect": {
+     "text": "select\n  a\nfrom\n  t;\n\nselect\n  x\nfrom\n  d"
+    }
+   },
+   "source": "sqlite3 returns the same rows for input and expected output; layout as in the tool's own examples; formatting again must not change it"
+  },
+  {
+   "id": "e-quoted-names",
+   "kind": "edge",
+   "title": "keywords inside strings and quoted names are not changed",
+   "args": {
+    "input": "select \"a\", 'from' from \"t\"",
+    "keywordCase": "upper"
+   },
+   "expect": {
+    "text": "SELECT\n  \"a\",\n  'from'\nFROM\n  \"t\""
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "keywordCase": "upper"
+    },
+    "expect": {
+     "text": "SELECT\n  \"a\",\n  'from'\nFROM\n  \"t\""
+    }
+   },
+   "source": "sqlite3 returns the same rows for input and expected output; layout as in the tool's own examples; formatting again must not change it"
+  },
+  {
+   "id": "e-line-comment",
+   "kind": "edge",
+   "title": "a -- comment keeps its line end",
+   "args": {
+    "input": "select a from t where a = 1 -- trailing\n and b = 'x'",
+    "keywordCase": "upper"
+   },
+   "expect": {
+    "text": "SELECT\n  a\nFROM\n  t\nWHERE\n  a = 1 -- trailing\n  AND b = 'x'"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "keywordCase": "upper"
+    },
+    "expect": {
+     "text": "SELECT\n  a\nFROM\n  t\nWHERE\n  a = 1 -- trailing\n  AND b = 'x'"
+    }
+   },
+   "source": "sqlite3 returns the same rows for input and expected output; layout as in the tool's own examples; formatting again must not change it"
+  },
+  {
+   "id": "e-postgres-dollar",
+   "kind": "edge",
+   "title": "dollar-quoted body untouched (postgresql)",
+   "args": {
+    "input": "select $tag$ a ;  b $tag$ as body",
+    "dialect": "postgresql"
+   },
+   "expect": {
+    "text": "select\n  $tag$ a ;  b $tag$ as body"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "dialect": "postgresql"
+    },
+    "expect": {
+     "text": "select\n  $tag$ a ;  b $tag$ as body"
+    }
+   },
+   "source": "layout as in the tool's own examples; formatting again must not change it"
+  },
+  {
+   "id": "e-sqlserver-go",
+   "kind": "edge",
+   "title": "GO batch separator stays on its own line (sqlserver)",
+   "args": {
+    "input": "select 1\nGO\nselect 2",
+    "dialect": "sqlserver"
+   },
+   "expect": {
+    "text": "select\n  1\nGO\n\nselect\n  2"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "dialect": "sqlserver"
+    },
+    "expect": {
+     "text": "select\n  1\nGO\n\nselect\n  2"
+    }
+   },
+   "source": "layout as in the tool's own examples; formatting again must not change it"
+  },
+  {
+   "id": "b-unterminated-string",
+   "kind": "breaking",
+   "title": "unterminated string",
+   "args": {
+    "input": "select 'oops"
+   },
+   "expect": {
+    "error": "Unterminated string"
+   }
+  },
+  {
+   "id": "b-unterminated-comment",
+   "kind": "breaking",
+   "title": "unterminated block comment",
+   "args": {
+    "input": "select 1 /* open"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-deep-parens",
+   "kind": "breaking",
+   "title": "2000 nested parentheses",
+   "args": {
+    "input": "select ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "5,000 statements",
+   "args": {
+    "input": {
+     "repeat": "select a, b from t where x = 1;\n",
+     "times": 5000
+    }
+   },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  }
+ ]
+}

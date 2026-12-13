@@ -1,0 +1,116 @@
+{
+ "tool": "yaml-to-properties",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Every expected text is loaded with java.util.Properties (JDK here) and gives the intended keys and values.",
+ "cases": [
+  {
+   "id": "n-nested",
+   "kind": "normal",
+   "title": "nesting becomes dotted keys, lists [i]",
+   "args": {
+    "input": "server:\n  port: 8080\n  host: localhost\nlist:\n  - a\n  - b\nnested:\n  - x: 1\n"
+   },
+   "expect": {
+    "text": "server.port=8080\nserver.host=localhost\nlist[0]=a\nlist[1]=b\nnested[0].x=1"
+   },
+   "source": "the expected text is loaded by java.util.Properties (JDK here) to the right keys and values"
+  },
+  {
+   "id": "n-json-input",
+   "kind": "normal",
+   "title": "JSON input",
+   "args": {
+    "input": "{\"a\": {\"b\": true}, \"c\": [1.5]}"
+   },
+   "expect": {
+    "text": "a.b=true\nc[0]=1.5"
+   },
+   "source": "the expected text is loaded by java.util.Properties (JDK here) to the right keys and values"
+  },
+  {
+   "id": "n-unicode",
+   "kind": "normal",
+   "title": "non-ASCII written as \\u escapes (surrogate pairs for emoji)",
+   "args": {
+    "input": "uni: é😀\n"
+   },
+   "expect": {
+    "text": "uni=\\u00E9\\uD83D\\uDE00"
+   },
+   "source": "the expected text is loaded by java.util.Properties (JDK here) to the right keys and values"
+  },
+  {
+   "id": "e-special-keys",
+   "kind": "edge",
+   "title": "spaces, = and : in keys",
+   "args": {
+    "input": "key with space: v\n\"a=b\": \"c:d\"\n"
+   },
+   "expect": {
+    "text": "key\\ with\\ space=v\na\\=b=c:d"
+   },
+   "source": "the expected text is loaded by java.util.Properties (JDK here) to the right keys and values"
+  },
+  {
+   "id": "e-special-values",
+   "kind": "edge",
+   "title": "leading spaces, # and newline in values",
+   "args": {
+    "input": "lead: \"  sp\"\nhash: \"#x\"\nml: \"l1\\nl2\"\n"
+   },
+   "expect": {
+    "text": "lead=\\  sp\nhash=\\#x\nml=l1\\nl2"
+   },
+   "source": "the expected text is loaded by java.util.Properties (JDK here) to the right keys and values"
+  },
+  {
+   "id": "e-empty-null",
+   "kind": "edge",
+   "title": "empty string, null and empty containers",
+   "args": {
+    "input": "empty: ''\nnil: null\nb: {}\nc: []\n"
+   },
+   "expect": {
+    "text": "empty=\nnil=\nb=\nc="
+   },
+   "source": "the expected text is loaded by java.util.Properties (JDK here) to the right keys and values"
+  },
+  {
+   "id": "e-empty-doc",
+   "kind": "edge",
+   "title": "empty mapping",
+   "args": {
+    "input": "{}"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-anchor",
+   "kind": "breaking",
+   "title": "aliases",
+   "args": {
+    "input": "a: &x 1\nb: *x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-scalar-root",
+   "kind": "breaking",
+   "title": "a bare scalar",
+   "args": {
+    "input": "just text"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-bad-yaml",
+   "kind": "breaking",
+   "title": "unclosed flow mapping",
+   "args": {
+    "input": "{a: 1"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

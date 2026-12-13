@@ -1,0 +1,174 @@
+{
+ "tool": "css-formatter",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Expected texts follow the layout shown by the tool's examples; each is checked to mean the same as the input with python tinycss2 (rules, preludes and declarations compared with insignificant whitespace removed), and formatting again must give the same text.",
+ "cases": [
+  {
+   "id": "n-rules",
+   "kind": "normal",
+   "title": "two rules",
+   "args": {
+    "input": "a{color:red;margin:0 auto}b{c:d}"
+   },
+   "expect": {
+    "text": "a {\n  color: red;\n  margin: 0 auto;\n}\n\nb {\n  c: d;\n}\n"
+   },
+   "then": {
+    "into": "input",
+    "args": {},
+    "expect": {
+     "text": "a {\n  color: red;\n  margin: 0 auto;\n}\n\nb {\n  c: d;\n}\n"
+    }
+   },
+   "source": "CSS Syntax Level 3: tinycss2 parses input and expected output to the same rules and declarations (whitespace-insensitive where the grammar allows); formatting again must not change it (idempotence)"
+  },
+  {
+   "id": "n-media",
+   "kind": "normal",
+   "title": "rule inside @media",
+   "args": {
+    "input": "@media (max-width:600px){.b>.c{margin:0}}"
+   },
+   "expect": {
+    "text": "@media (max-width:600px) {\n  .b>.c {\n    margin: 0;\n  }\n}\n"
+   },
+   "then": {
+    "into": "input",
+    "args": {},
+    "expect": {
+     "text": "@media (max-width:600px) {\n  .b>.c {\n    margin: 0;\n  }\n}\n"
+    }
+   },
+   "source": "CSS Syntax Level 3: tinycss2 parses input and expected output to the same rules and declarations (whitespace-insensitive where the grammar allows); formatting again must not change it (idempotence)"
+  },
+  {
+   "id": "n-indent4",
+   "kind": "normal",
+   "title": "indent 4 and a string holding braces",
+   "args": {
+    "input": "a{content:\"}{;\"}",
+    "indent": 4
+   },
+   "expect": {
+    "text": "a {\n    content: \"}{;\";\n}\n"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "indent": 4
+    },
+    "expect": {
+     "text": "a {\n    content: \"}{;\";\n}\n"
+    }
+   },
+   "source": "CSS Syntax Level 3: tinycss2 parses input and expected output to the same rules and declarations (whitespace-insensitive where the grammar allows); formatting again must not change it (idempotence)"
+  },
+  {
+   "id": "e-custom-props",
+   "kind": "edge",
+   "title": "custom property values kept as written, comment kept",
+   "args": {
+    "input": "/* c */:root{--x:{a:b};--y: 1px  2px}"
+   },
+   "expect": {
+    "text": "/* c */\n\n:root {\n  --x:{a:b};\n  --y: 1px  2px;\n}\n"
+   },
+   "then": {
+    "into": "input",
+    "args": {},
+    "expect": {
+     "text": "/* c */\n\n:root {\n  --x:{a:b};\n  --y: 1px  2px;\n}\n"
+    }
+   },
+   "source": "CSS Syntax Level 3: tinycss2 parses input and expected output to the same rules and declarations (whitespace-insensitive where the grammar allows); formatting again must not change it (idempotence)"
+  },
+  {
+   "id": "e-nesting",
+   "kind": "edge",
+   "title": "CSS nesting",
+   "args": {
+    "input": ".a{.b{color:red}&:hover{color:blue}}"
+   },
+   "expect": {
+    "text": ".a {\n  .b {\n    color: red;\n  }\n  &:hover {\n    color: blue;\n  }\n}\n"
+   },
+   "then": {
+    "into": "input",
+    "args": {},
+    "expect": {
+     "text": ".a {\n  .b {\n    color: red;\n  }\n  &:hover {\n    color: blue;\n  }\n}\n"
+    }
+   },
+   "source": "CSS Syntax Level 3: tinycss2 parses input and expected output to the same rules and declarations (whitespace-insensitive where the grammar allows); formatting again must not change it (idempotence)"
+  },
+  {
+   "id": "e-at-statements",
+   "kind": "edge",
+   "title": "@import, @charset and @font-face",
+   "args": {
+    "input": "@import url(x.css);@font-face{font-family:X;src:url(a.woff)}"
+   },
+   "expect": {
+    "text": "@import url(x.css);\n\n@font-face {\n  font-family: X;\n  src: url(a.woff);\n}\n"
+   },
+   "then": {
+    "into": "input",
+    "args": {},
+    "expect": {
+     "text": "@import url(x.css);\n\n@font-face {\n  font-family: X;\n  src: url(a.woff);\n}\n"
+    }
+   },
+   "source": "CSS Syntax Level 3: tinycss2 parses input and expected output to the same rules and declarations (whitespace-insensitive where the grammar allows); formatting again must not change it (idempotence)"
+  },
+  {
+   "id": "e-empty",
+   "kind": "edge",
+   "title": "empty input",
+   "args": {
+    "input": " "
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-unclosed-block",
+   "kind": "breaking",
+   "title": "a missing }",
+   "args": {
+    "input": "a{color:red"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-unclosed-string",
+   "kind": "breaking",
+   "title": "an unclosed string",
+   "args": {
+    "input": "a{content:\"x}"
+   },
+   "outcome": "either",
+   "source": "CSS Syntax 3 turns an unclosed string into a bad-string token; refusing is fine"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "20,000 rules",
+   "args": {
+    "input": {
+     "repeat": ".a{b:c;d:e}",
+     "times": 20000
+    }
+   },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "3000 nested blocks",
+   "args": {
+    "input": ".a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{.a{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+   },
+   "outcome": "either"
+  }
+ ]
+}

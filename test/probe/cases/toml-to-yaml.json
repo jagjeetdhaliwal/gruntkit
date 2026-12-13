@@ -1,0 +1,145 @@
+{
+ "tool": "toml-to-yaml",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "TOML read with python tomllib for expectations; YAML checked by reading it back with yaml-to-json. inf is refused though YAML could write .inf (allowed: either).",
+ "cases": [
+  {
+   "id": "n-tables",
+   "kind": "normal",
+   "title": "tables, arrays of tables, dotted keys, inline tables",
+   "args": {
+    "input": "title = \"x\"\n[owner]\nname = \"Tom\"\n[[products]]\nname = \"a\"\nsku = 1\n[[products]]\nname = \"b\"\n[a.b]\nc = 1\nd.e = 2\ninline = { x = 1, y = [1, 2] }\n"
+   },
+   "outcome": "ok",
+   "then": {
+    "tool": "yaml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"title\": \"x\",\n  \"owner\": {\n    \"name\": \"Tom\"\n  },\n  \"products\": [\n    {\n      \"name\": \"a\",\n      \"sku\": 1\n    },\n    {\n      \"name\": \"b\"\n    }\n  ],\n  \"a\": {\n    \"b\": {\n      \"c\": 1,\n      \"d\": {\n        \"e\": 2\n      },\n      \"inline\": {\n        \"x\": 1,\n        \"y\": [\n          1,\n          2\n        ]\n      }\n    }\n  }\n}"
+    }
+   },
+   "source": "TOML 1.0.0 via python tomllib; the YAML must read back (yaml-to-json) to the same data"
+  },
+  {
+   "id": "n-numbers",
+   "kind": "normal",
+   "title": "integer forms and floats",
+   "args": {
+    "input": "hex = 0xDEAD_BEEF\noct = 0o755\nbin = 0b1101\nflt = 6.626e-34\nund = 1_000\nexp = 5e+22\n"
+   },
+   "outcome": "ok",
+   "then": {
+    "tool": "yaml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"hex\": 3735928559,\n  \"oct\": 493,\n  \"bin\": 13,\n  \"flt\": 6.626e-34,\n  \"und\": 1000,\n  \"exp\": 5e+22\n}"
+    }
+   },
+   "source": "TOML 1.0.0 via python tomllib; the YAML must read back (yaml-to-json) to the same data"
+  },
+  {
+   "id": "n-strings",
+   "kind": "normal",
+   "title": "string forms",
+   "args": {
+    "input": "ml = \"\"\"\nline1\\\n   line2\"\"\"\nlit = '''C:\\path'''\nu = \"\\U0001F600\\u00e9\"\nraw = 'a\\tb'\n"
+   },
+   "outcome": "ok",
+   "then": {
+    "tool": "yaml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"ml\": \"line1line2\",\n  \"lit\": \"C:\\\\path\",\n  \"u\": \"😀é\",\n  \"raw\": \"a\\\\tb\"\n}"
+    }
+   },
+   "source": "TOML 1.0.0 via python tomllib; the YAML must read back (yaml-to-json) to the same data"
+  },
+  {
+   "id": "e-ambiguous-strings",
+   "kind": "edge",
+   "title": "strings that look like YAML booleans and numbers",
+   "args": {
+    "input": "a = \"yes\"\nb = \"1.0\"\nc = \"null\"\nd = \"~\"\ne = \"0o17\"\nf = \"- x\""
+   },
+   "outcome": "ok",
+   "then": {
+    "tool": "yaml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"a\": \"yes\",\n  \"b\": \"1.0\",\n  \"c\": \"null\",\n  \"d\": \"~\",\n  \"e\": \"0o17\",\n  \"f\": \"- x\"\n}"
+    }
+   },
+   "source": "TOML 1.0.0 via python tomllib; the YAML must read back (yaml-to-json) to the same data"
+  },
+  {
+   "id": "e-dates",
+   "kind": "edge",
+   "title": "dates stay strings",
+   "args": {
+    "input": "d = 1979-05-27T07:32:00Z"
+   },
+   "outcome": "ok",
+   "then": {
+    "tool": "yaml-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"d\": \"1979-05-27T07:32:00Z\"\n}"
+    }
+   },
+   "source": "TOML 1.0.0 via python tomllib; the YAML must read back (yaml-to-json) to the same data"
+  },
+  {
+   "id": "n-exact",
+   "kind": "normal",
+   "title": "exact block YAML for a small table",
+   "args": {
+    "input": "a = 1\n[t]\nb = \"x\"\nc = [1, 2]"
+   },
+   "expect": {
+    "text": "a: 1\nt:\n  b: x\n  c:\n    - 1\n    - 2"
+   },
+   "source": "block style with 2-space indentation, as json-to-yaml writes it"
+  },
+  {
+   "id": "e-empty-table",
+   "kind": "edge",
+   "title": "empty table",
+   "args": {
+    "input": "[t]"
+   },
+   "expect": {
+    "text": "t: {}"
+   },
+   "source": "YAML 1.2 flow mapping for an empty table"
+  },
+  {
+   "id": "b-duplicate",
+   "kind": "breaking",
+   "title": "duplicate key",
+   "args": {
+    "input": "a = 1\na = 2"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-bad",
+   "kind": "breaking",
+   "title": "not TOML",
+   "args": {
+    "input": "= = ="
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-inf",
+   "kind": "breaking",
+   "title": "inf",
+   "args": {
+    "input": "f = inf"
+   },
+   "outcome": "either",
+   "source": "YAML has .inf, so converting would be fine; refusing is acceptable too"
+  }
+ ]
+}

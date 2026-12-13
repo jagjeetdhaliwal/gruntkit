@@ -1,0 +1,142 @@
+{
+ "tool": "html-minifier",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Each expected text is checked with python html5lib to give the same tree as the input with comments removed; minifying again must not change it.",
+ "cases": [
+  {
+   "id": "n-tag-whitespace",
+   "kind": "normal",
+   "title": "whitespace inside tags and comments go; text untouched",
+   "args": {
+    "input": "<!-- c --><div  class=\"a\"   id = \"b\" ><p>  two  spaces  </p></div>"
+   },
+   "expect": {
+    "text": "<div class=\"a\" id=\"b\"><p>  two  spaces  </p></div>"
+   },
+   "then": {
+    "into": "input",
+    "args": {},
+    "expect": {
+     "text": "<div class=\"a\" id=\"b\"><p>  two  spaces  </p></div>"
+    }
+   },
+   "source": "html5lib parses input (comments removed) and expected output to the same tree; minifying again must not change it"
+  },
+  {
+   "id": "n-collapse",
+   "kind": "normal",
+   "title": "collapseWhitespace makes each run one space, never none",
+   "args": {
+    "input": "<div>\n  <p>  two  spaces  </p>\n</div>",
+    "collapseWhitespace": true
+   },
+   "expect": {
+    "text": "<div> <p> two spaces </p> </div>"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "collapseWhitespace": true
+    },
+    "expect": {
+     "text": "<div> <p> two spaces </p> </div>"
+    }
+   },
+   "source": "html5lib parses input (comments removed) and expected output to the same tree; minifying again must not change it"
+  },
+  {
+   "id": "n-raw-text",
+   "kind": "normal",
+   "title": "pre, textarea, script and style untouched even when collapsing",
+   "args": {
+    "input": "<pre>  a  </pre><textarea>  b  </textarea><script> var  a = 1; </script><style> a  { } </style>",
+    "collapseWhitespace": true
+   },
+   "expect": {
+    "text": "<pre>  a  </pre><textarea>  b  </textarea><script> var  a = 1; </script><style> a  { } </style>"
+   },
+   "then": {
+    "into": "input",
+    "args": {
+     "collapseWhitespace": true
+    },
+    "expect": {
+     "text": "<pre>  a  </pre><textarea>  b  </textarea><script> var  a = 1; </script><style> a  { } </style>"
+    }
+   },
+   "source": "html5lib parses input (comments removed) and expected output to the same tree; minifying again must not change it"
+  },
+  {
+   "id": "e-conditional-comment",
+   "kind": "edge",
+   "title": "conditional comments kept",
+   "args": {
+    "input": "<!--[if IE]><p>ie</p><![endif]--><!-- c -->x"
+   },
+   "expect": {
+    "text": "<!--[if IE]><p>ie</p><![endif]-->x"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-keep-comments",
+   "kind": "edge",
+   "title": "removeComments off",
+   "args": {
+    "input": "<!-- c -->x",
+    "removeComments": false
+   },
+   "expect": {
+    "text": "<!-- c -->x"
+   },
+   "source": "description"
+  },
+  {
+   "id": "e-attribute-values",
+   "kind": "edge",
+   "title": "spaces inside attribute values stay",
+   "args": {
+    "input": "<p title=\"a  b\">x</p><input value=' v '>",
+    "collapseWhitespace": true
+   },
+   "expect": {
+    "text": "<p title=\"a  b\">x</p><input value=' v '>"
+   },
+   "source": "HTML: attribute values are data"
+  },
+  {
+   "id": "e-comment-in-script",
+   "kind": "edge",
+   "title": "<!-- inside a script is not a comment",
+   "args": {
+    "input": "<script>var s = '<!-- not -->';</script>"
+   },
+   "expect": {
+    "text": "<script>var s = '<!-- not -->';</script>"
+   },
+   "source": "HTML: script content is raw text"
+  },
+  {
+   "id": "b-unclosed-comment",
+   "kind": "breaking",
+   "title": "comment never closed",
+   "args": {
+    "input": "<div><!-- unclosed"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-big",
+   "kind": "breaking",
+   "title": "50,000 elements",
+   "args": {
+    "input": {
+     "repeat": "<p  class=\"x\" >  a  </p>\n",
+     "times": 50000
+    }
+   },
+   "outcome": "ok"
+  }
+ ]
+}
