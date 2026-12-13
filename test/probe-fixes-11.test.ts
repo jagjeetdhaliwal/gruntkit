@@ -24,3 +24,29 @@ test('drop chance sums thousands of binomial terms quickly', async () => {
   // Python, lgamma per term: 0.5018820411887753
   assert.equal(d.chanceOfAtLeast5000, '50.1882%');
 });
+
+// ------------------------------------------------------------ secret Santa without backtracking
+
+const people = (n: number) => Array.from({ length: n }, (_, i) => `P${i}`);
+
+test('secret Santa refuses an impossible draw at once and says who cannot be matched', async () => {
+  const names = people(500);
+  const started = Date.now();
+  await refuses('secret-santa', { names: names.join('\n'), exclusions: names.slice(0, -1).map((x) => `${x}: P499`).join('\n'), mutual: false, seed: 's' }, /nobody may give to P499/);
+  await refuses('secret-santa', { names: 'Ada\nBob\nCyd', exclusions: 'Ada: Bob' }, /Ada and Bob \(2\) may only give to Cyd \(1\)/);
+  // Two groups that may only give within themselves: a draw exists, a single loop does not.
+  const split = names.map((x, i) => `${x}: ${names.filter((_, j) => (i < 250) !== (j < 250)).join(', ')}`).join('\n');
+  await refuses('secret-santa', { names: names.join('\n'), exclusions: split, mutual: false, oneCircle: true, seed: 's' }, /may only give to each other/);
+  assert.ok(Date.now() - started < 5000, 'refused without a long search');
+});
+
+test('secret Santa draws a hard but possible draw without backtracking', async () => {
+  const names = people(500);
+  const exclusions = names.map((x, i) => `${x}: ${Array.from({ length: 300 }, (_, k) => `P${(i + 1 + k) % 500}`).join(', ')}`).join('\n');
+  const { pairs } = await data('secret-santa', { names: names.join('\n'), exclusions, mutual: false, seed: 's' });
+  assert.equal(new Set(pairs.map((p: { receiver: string }) => p.receiver)).size, 500);
+  for (const { giver, receiver } of pairs) {
+    const ahead = (Number(receiver.slice(1)) - Number(giver.slice(1)) + 500) % 500;
+    assert.ok(ahead === 0 ? false : ahead > 300, `${giver} → ${receiver} is allowed`);
+  }
+});
