@@ -297,3 +297,19 @@ test('kitchen measures and voltage drop', async () => {
   await refuses('voltage-drop', { current: 16, length: 20, temperature: -300 }, /absolute zero/);
   await refuses('voltage-drop', { current: 16, length: 20, size: '0 mm2' });
 });
+
+test('everyday calculators: counts, sizes, ratios, ages, overs, handicaps, bands, cheques', async () => {
+  const tiles = await data('tile-calculator', { areaLength: 2000, areaWidth: 2000, tileLength: 20, tileWidth: 20, jointMm: 0, wastePercent: 10 });
+  assert.equal(tiles.tiles, 110000000);
+  assert.equal((await data('clothing-size-converter', { category: 'men-shirts', size: 40, from: 'eu' })).eu, 40);
+  assert.doesNotMatch(await text('coffee-ratio', { coffee: 20, ratio: 1 }), /cups: -/);
+  assert.equal((await data('cat-age', { age: 1.5 })).humanYears, 21);
+  await refuses('cricket-run-rate', { mode: 'required', runs: 100, overs: '10', target: 200, totalOvers: 20.5 }, /whole number/);
+  assert.match(await text('golf-handicap', { rounds: '68, 72, 113\n69, 72, 113\n70, 72, 113' }), /asWritten: \+6\.0/);
+  await refuses('take-home-pay', { grossAnnual: 100000, rates: 'custom', taxBands: '12570, 0\n50270, 20' }, /above, rate/);
+  assert.match(await text('amount-in-words', { input: '12.340' }), /and 34\/100/);
+  assert.match(await text('fuel-economy-converter', { value: 1000000, from: 'mpg-us' }), /litresPer100km: 0\.000235/);
+  assert.match(await text('resolution-calculator', { width: 0.001, height: 0.001, dpi: 300 }), /warning: .*0 pixels/);
+  await refuses('timezone-converter', { input: '2011-12-30T12:00', from: 'Pacific/Apia', to: 'UTC' }, /moved its UTC offset by 24 hours/);
+  assert.equal((await data('unit-converter', { value: 1e300, from: 'km', to: 'nm' })).resultNumber, undefined);
+});

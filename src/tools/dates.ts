@@ -40,7 +40,7 @@ export const datesTools: Tool[] = [
     description: 'Sunrise, sunset, solar noon, day length, twilight and golden and blue hours for a city or coordinates on any date, computed with the NOAA solar equations.',
     keywords: ['sunrise', 'sunset', 'daylight', 'twilight', 'dawn', 'dusk', 'day length', 'golden hour', 'solar noon'] }),
   defineTool(moonPhase, { id: 'moon-phase', name: 'Moon Phase', category: 'utilities',
-    description: 'The Moon\'s phase, lit fraction and age on a date, and the times of coming new, quarter and full moons or all of a year\'s, by Meeus\'s algorithms.',
+    description: 'The Moon\'s phase, lit fraction and age on a date, and the times of coming new, quarter and full moons or all of a year\'s, by Meeus\'s algorithms. Covers the years 1900 to 2100.',
     keywords: ['full moon', 'new moon', 'lunar phase', 'moon calendar', 'when is the next full moon', 'moon tonight'] }),
 
   // Signs
@@ -48,18 +48,18 @@ export const datesTools: Tool[] = [
     description: 'The Western star sign for a birthday, with its dates, element and modality; given the year, it checks the sun\'s real position too, for dates on a cusp.',
     keywords: ['star sign', 'horoscope sign', 'what is my sign', 'astrology', 'sun sign', 'birthday sign'] }),
   defineTool(chineseZodiac, { id: 'chinese-zodiac', name: 'Chinese Zodiac Calculator', category: 'utilities',
-    description: 'The Chinese zodiac animal, element and yin or yang of a birth date or year, counting from Chinese New Year, with the lunar year\'s first and last days.',
+    description: 'The Chinese zodiac animal, element and yin or yang of a birth date or year, counting from Chinese New Year, with the lunar year\'s first and last days. Covers the years 1900 to 2100.',
     keywords: ['chinese zodiac', 'year of the', 'chinese new year', 'lunar year', 'animal sign', 'chinese horoscope'] }),
 
   // Other calendars
   defineTool(calendarConvert, { id: 'hijri-converter', name: 'Hijri Date Converter', category: 'utilities', preset: { calendar: 'islamic-umalqura' },
-    description: 'Convert a date between the Gregorian and Islamic Hijri calendars (Saudi Umm al-Qura), either way; local moon sighting can put a month a day later.',
+    description: 'Convert a date between the Gregorian and Islamic Hijri calendars (Saudi Umm al-Qura), either way; local moon sighting can put a month a day later. Gregorian years 1000 to 2999; the Umm al-Qura table covers 1300 to 1600 AH (1882 to 2174), and outside it the arithmetic (tabular) Islamic calendar is used.',
     keywords: ['hijri', 'islamic date', 'gregorian to hijri', 'hijri to gregorian', 'umm al-qura', 'ramadan date', 'ah'] }),
   defineTool(calendarConvert, { id: 'hebrew-date-converter', name: 'Hebrew Date Converter', category: 'utilities', preset: { calendar: 'hebrew' },
-    description: 'Convert a date between the Gregorian and Hebrew (Jewish) calendars, either way, with month names and leap-year Adar I and Adar II.',
+    description: 'Convert a date between the Gregorian and Hebrew (Jewish) calendars, either way, with month names and leap-year Adar I and Adar II. Gregorian years 1000 to 2999.',
     keywords: ['jewish calendar', 'hebrew date', 'gregorian to hebrew', 'hebrew to gregorian', 'bar mitzvah date', 'yahrzeit'] }),
   defineTool(calendarConvert, { id: 'persian-date-converter', name: 'Persian (Jalali) Date Converter', category: 'utilities', preset: { calendar: 'persian' },
-    description: 'Convert a date between the Gregorian and Persian Solar Hijri (Jalali, Shamsi) calendars, either way; 1 Farvardin is Nowruz.',
+    description: 'Convert a date between the Gregorian and Persian Solar Hijri (Jalali, Shamsi) calendars, either way; 1 Farvardin is Nowruz. Gregorian years 1000 to 2999.',
     keywords: ['jalali', 'shamsi', 'solar hijri', 'iranian calendar', 'persian calendar', 'afghan calendar'] }),
   defineTool(calendarConvert, { id: 'nepali-date-converter', name: 'Nepali Date Converter (BS to AD)', category: 'utilities', preset: { calendar: 'nepali' },
     description: 'Convert dates between Bikram Sambat (BS) and Gregorian (AD) either way for 2000 to 2090 BS, from the month lengths in Nepal\'s published calendars.',

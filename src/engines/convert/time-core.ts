@@ -198,7 +198,11 @@ export function instantFromWall(wall: WallTime, zone: string): { ms: number; amb
     .filter((candidate) => utcMs(wallInZone(candidate, zone).wall) === naive)
     .sort((a, b) => a - b);
   if (matches.length === 0) {
-    throw new ToolError(`${formatDate(wall)} ${formatTime(wall)} does not exist in ${zone}: clocks skip over it at a daylight-saving change`);
+    // A jump of a few hours or less is daylight saving; a bigger one is the zone changing its UTC
+    // offset outright, such as Samoa moving across the date line and skipping 30 December 2011.
+    const jump = Math.abs(Math.max(...offsets) - Math.min(...offsets));
+    const why = jump > 2 * 3600 ? `, when the zone moved its UTC offset by ${jump / 3600} hours` : ' at a daylight-saving change';
+    throw new ToolError(`${formatDate(wall)} ${formatTime(wall)} does not exist in ${zone}: clocks skip over it${why}`);
   }
   return { ms: matches[0]!, ambiguous: matches.length > 1 };
 }

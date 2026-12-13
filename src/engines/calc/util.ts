@@ -42,6 +42,13 @@ const NOT_FINITE = 'The result is not a finite number; check that the inputs are
 /** Infinity or NaN written into text, as String() and template literals write them. */
 const NON_FINITE_TEXT = /(?<![A-Za-z])(Infinity|NaN)(?![A-Za-z])/;
 
+/**
+ * Round up to a whole count (tiles, tins, bags), forgiving rounding error: 100 m² ÷ 0.25 m² is
+ * 400.00000000000006 in binary and is 400 tiles, not 401. The allowance grows with the value, so
+ * 110,000,000 tiles are not lost to an absolute 1e-9 that is smaller than one binary step there.
+ */
+export const ceilUp = (x: number): number => Math.ceil(x - Math.max(1e-9, Math.abs(x) * 1e-12));
+
 /** A number for a result, refused with a ToolError when it is Infinity or NaN. */
 export function finite(value: number, message = NOT_FINITE): number {
   if (!Number.isFinite(value)) throw new ToolError(message);

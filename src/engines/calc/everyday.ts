@@ -287,7 +287,11 @@ export const resolution: Engine = {
     const perInch = PER_INCH[unit as keyof typeof PER_INCH];
     const [w, h] = [clean((width / perInch) * dpi), clean((height / perInch) * dpi)];
     const [widthPx, heightPx] = [Math.round(w), Math.round(h)];
-    return out({ widthPx, heightPx, exactWidthPx: w, exactHeightPx: h, megapixels: clean((widthPx * heightPx) / 1e6) });
+    const tiny = widthPx === 0 || heightPx === 0;
+    return out({
+      widthPx, heightPx, exactWidthPx: w, exactHeightPx: h, megapixels: clean((widthPx * heightPx) / 1e6),
+      warning: tiny ? `At ${dpi} dpi this print is less than half a pixel ${widthPx === 0 ? 'wide' : 'high'}, so it rounds to 0 pixels; make it larger or raise the dpi` : undefined,
+    });
   },
 };
 

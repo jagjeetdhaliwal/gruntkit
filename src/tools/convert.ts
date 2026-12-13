@@ -39,7 +39,7 @@ export const convertTools: Tool[] = [
     description: 'Convert a temperature between C, F, K and R (Rankine) using F = C x 9/5 + 32 and K = C + 273.15, in exact fractions; rejects values below absolute zero.',
     keywords: ['celsius', 'fahrenheit', 'kelvin'] }),
   defineTool(unitConvert, { id: 'angle-converter', name: 'Angle Converter', category: 'utilities', preset: { category: 'angle' },
-    description: 'Convert an angle between degrees, radians, gradians, turns, arcminutes, arcseconds and milliradians (a radian is 180/π degrees, with π to 60 digits).',
+    description: 'Convert an angle between degrees, radians, gradians, turns, arcminutes, arcseconds and milliradians (a radian is 180/π degrees, with π to 60 digits). "mil" is read as the milliradian (1/1000 rad), not the NATO mil of 1/6400 turn, which is about 1.8% smaller.',
     keywords: ['degrees to radians', 'radians to degrees', 'deg to rad', 'gradians', 'arcminutes', 'angle units'] }),
   defineTool(unitConvert, { id: 'bytes-converter', name: 'Bytes Converter', category: 'utilities', preset: { category: 'data' },
     description: 'Convert a data size between bit, B, decimal kB/MB/GB/TB/PB (powers of 1000), binary KiB/MiB/GiB/TiB/PiB (powers of 1024) and kbit/Mbit/Gbit, exactly.',
@@ -106,6 +106,7 @@ export const convertTools: Tool[] = [
     keywords: ['spell out', 'english', 'written number'] }),
   defineTool(numberWords, { id: 'amount-in-words', name: 'Amount in Words', category: 'utilities', preset: { style: 'cheque' },
     description: 'Write a money amount the way it goes on a cheque: the whole part in words and the hundredths as a fraction, such as "One thousand two hundred thirty-four and 56/100 dollars".',
+    paramDescriptions: { input: 'The amount in digits, such as 1234.56: not negative, at most two decimal places; thousands separators (commas, spaces, underscores) are ignored.' },
     keywords: ['cheque', 'check', 'money', 'currency', 'invoice'] }),
 
   defineTool(passwordStrength, { id: 'password-strength-checker', name: 'Password Strength Checker', category: 'security',

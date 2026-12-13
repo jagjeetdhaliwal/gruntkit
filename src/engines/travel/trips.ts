@@ -80,7 +80,7 @@ const OTHER_NAMES: Record<string, string> = {
   'mexico': 'Mexico City', 'sao paulo': 'Sao Paulo', 'rio': 'Rio de Janeiro', 'dc': 'Washington', 'st petersburg': 'Saint Petersburg', 'hongkong': 'Hong Kong',
 };
 
-/** Find a city by name, optionally followed by a country ("Hyderabad, PK" or "Valencia, Spain"). The largest match wins. */
+/** Find a city by name, optionally followed by a country ("Valencia, VE" or "Valencia, Spain"). The largest match wins. */
 export function findCity(query: string): City {
   const [rawName = '', rawCountry = ''] = String(query).split(',').map((s) => s.trim());
   need(rawName !== '', 'Give a city name, such as Paris or "Valencia, Spain"');
@@ -106,7 +106,7 @@ const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', '
 export const cityDistance: Engine = {
   id: 'trip-city-distance',
   params: {
-    from: { type: 'string', required: true, description: 'A city, such as London, or with a country to tell two apart: "Hyderabad, Pakistan".' },
+    from: { type: 'string', required: true, description: 'A city, such as London, or with a country to tell two apart: "Valencia, Venezuela".' },
     to: { type: 'string', required: true, description: 'The other city.' },
     speed: num('Average speed in km/h for the travel-time estimate (about 800 for a jet, 100 for a car on motorways).', 800),
   },

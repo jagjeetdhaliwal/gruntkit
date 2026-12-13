@@ -103,6 +103,8 @@ export function parseBands(input: string, what: string): Band[] {
     bands.push({ from, to: top, percent });
     if (top !== null) from = top;
   });
+  // Without a top band, income past the last threshold would be left out without a word.
+  need(bands.at(-1)!.to === null, `${what}s must end with an "above, rate" line for income past ${money(from)} (write "above, 0" if it is not taxed)`);
   return bands;
 }
 
