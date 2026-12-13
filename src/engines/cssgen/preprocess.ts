@@ -152,6 +152,10 @@ function tooDeep(error: unknown, compiler: string): never {
   if (error instanceof RangeError || /call stack|stack overflow|too much recursion/i.test(text)) {
     throw new ToolError(`${compiler} ran out of stack: the stylesheet nests calls too deeply, most likely a mixin or function that calls itself with no end`);
   }
+  // Less in Chromium turns a stack overflow into an error with no message at all.
+  if (typeof error === 'object' && error !== null && typeof (error as { message?: unknown }).message !== 'string') {
+    throw new ToolError(`${compiler} stopped with an internal error that has no message, most likely from a mixin or function that calls itself with no end`);
+  }
   throw error;
 }
 
