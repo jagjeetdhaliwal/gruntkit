@@ -274,6 +274,27 @@ test('extractors', async () => {
   assert.deepEqual((await data('extract-numbers', 'Costs -3.5 and 1,234,567.89', { thousands: true })).values, [-3.5, 1234567.89]);
   assert.deepEqual(await call('extract-emails', { input: 'a@b.io A@b.io a@b.io', unique: false }), { text: 'a@b.io\nA@b.io\na@b.io', data: { count: 3, matches: ['a@b.io', 'A@b.io', 'a@b.io'] } });
   assert.equal(await text('extract-urls', 'none here'), '');
+  // Internationalised addresses whole (never "rg@example.de"); ASCII ones inside unspaced Japanese text alone.
+  assert.equal(await text('extract-emails', 'Mail jörg@exämple.de or राम@उदाहरण.भारत; お問い合わせはinfo@example.comまで'), 'jörg@exämple.de\nराम@उदाहरण.भारत\ninfo@example.com');
+  assert.equal(await text('extract-urls', "Type https:// then. See https://example.com/O'Brien/page and 'https://x.com/a'."), "https://example.com/O'Brien/page\nhttps://x.com/a");
+  assert.equal(await text('extract-hashtags', '#हिन्दी #café https://example.com/#top x.com/page#a'), '#हिन्दी\n#café');
+  assert.equal(await text('extract-mentions', '@über @日本 @José jörg@example.de'), '@über\n@日本\n@José');
+});
+
+test('word tools keep combining marks (Indic scripts) and count in NFC', async () => {
+  assert.equal(await text('word-frequency', 'हिन्दी हिन्दी भाषा'), 'हिन्दी\t2\t66.67%\nभाषा\t1\t33.33%');
+  assert.equal((await data('word-frequency', 'café café')).uniqueWords, 1);
+  assert.deepEqual((await data('duplicate-word-finder', 'यह किताब किताब है')).found, [{ word: 'किताब', line: 1, repeats: 2 }]);
+  assert.equal(await text('repeated-phrase-finder', 'मेरा नाम राम है. मेरा नाम राम है.'), '2x मेरा नाम राम है');
+  const analysed = await data('text-analyzer', 'मैं हिन्दी बोलता café café');
+  assert.equal(analysed.longestWord, 'हिन्दी');
+  assert.equal(analysed.uniqueWords, 4);
+  // A ZWNJ inside a Persian word does not split it.
+  assert.equal(await text('word-frequency', 'می‌خواهم'), 'می‌خواهم\t1\t100%');
+});
+  }
+  assert.equal(await text('mojibake-fixer', 'æ—¥æœ¬èªž ÐŸÑ€Ð¸Ð²ÐµÑ‚ cafÃƒÂ© ðŸ˜€'), '日本語 Привет café 😀');
+  assert.equal(await text('mojibake-fixer', '“RÉSUMÉ” and rÃ©sumÃ©'), '“RÉSUMÉ” and résumé');
 });
 
 test('repeated words and phrases', async () => {

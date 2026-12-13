@@ -66,6 +66,19 @@ export function graphemeCount(text: string): number {
   return count;
 }
 
+/**
+ * Characters that continue a word: letters, digits and combining marks (the vowel signs and viramas of
+ * Indic scripts, accents typed separately), and a ZWNJ or ZWJ between two of them (Persian and Indic
+ * words). Every word-counting tool builds its pattern from these, so no script is shredded.
+ */
+export const WORD_BODY = String.raw`(?:[\p{L}\p{M}\p{N}]|[\u200c\u200d](?=[\p{L}\p{M}\p{N}]))*`;
+/** One word: a letter or digit, then WORD_BODY; apostrophes and hyphens inside a word keep it whole. */
+export const WORD_SOURCE = String.raw`[\p{L}\p{N}]${WORD_BODY}(?:['’-][\p{L}\p{N}]${WORD_BODY})*`;
+/** WORD_SOURCE as a global pattern (use with matchAll or match). */
+export const WORD_PATTERN = new RegExp(WORD_SOURCE, 'gu');
+/** The words of a text, as written. Tools that count words normalise to NFC first, so "café" typed two ways is one word. */
+export const wordsIn = (text: string): string[] => text.match(WORD_PATTERN) ?? [];
+
 /** A random integer in [0, bound) without modulo bias. */
 export function randomBelow(bound: number): number {
   const limit = Math.floor(0x1_0000_0000 / bound) * bound;

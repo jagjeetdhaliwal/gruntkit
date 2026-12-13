@@ -5,13 +5,13 @@ const LINK = /https?:\/\/[^\s]+/g;
 const methods = ['graphemes', 'codepoints', 'utf16', 'bytes'] as const;
 
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
-const HASHTAG = /(^|[^\p{L}\p{N}_&#])#([\p{L}\p{N}_]*\p{L}[\p{L}\p{N}_]*)/gu;
+const HASHTAG = /(^|[^\p{L}\p{M}\p{N}_&#])#((?:[\p{L}\p{M}\p{N}_]|[‌‍](?=[\p{L}\p{M}\p{N}]))+)/gu;
 const MENTION = /(^|[^\p{L}\p{N}_@.])@([A-Za-z0-9_](?:[A-Za-z0-9_.]{0,29}[A-Za-z0-9_])?)/gu;
 
 /** Emoji (one per user-perceived character), hashtags and @mentions in a post. */
 function extras(text: string): { emoji: string[]; hashtags: string[]; mentions: string[] } {
   const emoji = graphemes(text).filter((g) => EMOJI.test(g) && !/^[#*0-9©®™]$/u.test(g));
-  const hashtags = [...text.matchAll(HASHTAG)].map((m) => `#${m[2]}`);
+  const hashtags = [...text.matchAll(HASHTAG)].filter((m) => /\p{L}/u.test(m[2]!)).map((m) => `#${m[2]}`);
   const mentions = [...withoutEmails(text).matchAll(MENTION)].map((m) => `@${m[2]}`);
   return { emoji, hashtags, mentions };
 }

@@ -2,11 +2,11 @@
 // syllables, readability scores and passive voice.
 import { ToolError, type Engine } from '../../registry.ts';
 import { countSentences } from '../text/analyze.ts';
-import { graphemes, splitLines } from '../text/shared.ts';
+import { graphemes, splitLines, wordsIn } from '../text/shared.ts';
 import { CMU_CREDIT, loadPronunciations } from '../everyday/pronounce.ts';
 
-const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
-export const wordsOf = (text: string): string[] => text.match(WORD) ?? [];
+/** The words of a text in NFC, so that canonically equivalent spellings count as one word. */
+export const wordsOf = (text: string): string[] => wordsIn(text.normalize('NFC'));
 
 /** Common English function words, left out of keyword lists when asked. */
 export const STOP_WORDS = new Set(`a about above after again against all also am an and any are aren't as at be because been before being below between
