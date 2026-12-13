@@ -1,0 +1,106 @@
+{
+ "tool": "ts-to-js",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Outputs were run with Node 24 where they are plain JavaScript (enum: prints '4 6 C', parameter properties: '2 1', as TypeScript's own emit would). Behaviour follows the TypeScript handbook (enum reverse mapping, auto-increment after B=5, parameter properties, import elision) and React's JSX transforms. Value namespaces are refused with a clear reason. Not a bug but worth knowing: decorators are left as written ('@dec m() {}'), which Node 24 cannot run (SyntaxError); stage-3 decorators are JavaScript syntax, so this is 'either' (e-decorator).",
+ "cases": [
+  {
+   "id": "n-enum-types",
+   "kind": "normal",
+   "title": "interfaces and types go, enums become objects",
+   "args": { "input": "interface P{a:number}\nconst f=(p:P):number=>p.a*2;\nenum E{A,B=5,C}\nexport type T=string;\nconsole.log(f({a:2}),E.C,E[6]);" },
+   "expect": { "contains": ["const f=(p) =>p.a*2;", "const C = B + 1;", "console.log(f({a:2}),E.C,E[6]);"], "matches": "^(?![\\s\\S]*interface)(?![\\s\\S]*type T)" },
+   "source": "TypeScript handbook, enums: C = B + 1 = 6 with reverse mapping; Node prints 4 6 C for the output"
+  },
+  {
+   "id": "n-import-elision",
+   "kind": "normal",
+   "title": "unused and type-only imports are removed",
+   "args": { "input": "import {X} from './x';\nimport type {Y} from './y';\nimport {Z} from './z';\nconsole.log(Z as unknown as Y);" },
+   "expect": { "matches": "^import \\{Z\\} from './z';\\nconsole\\.log\\(Z ?\\);$" },
+   "source": "TypeScript import elision (verbatimModuleSyntax off)"
+  },
+  {
+   "id": "n-keep-imports",
+   "kind": "normal",
+   "title": "keep unused imports",
+   "args": { "input": "import {X} from './x';\nimport {Z} from './z';\nconsole.log(Z);", "keepUnusedImports": true },
+   "expect": { "text": "import {X} from './x';\nimport {Z} from './z';\nconsole.log(Z);" }
+  },
+  {
+   "id": "n-jsx-automatic",
+   "kind": "normal",
+   "title": "JSX with the automatic runtime",
+   "args": { "input": "const App=()=> <div className=\"a\">{1+1}</div>;" },
+   "expect": { "contains": ["from \"react/jsx-runtime\"", "('div', { className: \"a\", children: 1+1})"] },
+   "source": "React 17 new JSX transform: jsx(type, { ...props, children })"
+  },
+  {
+   "id": "n-jsx-classic",
+   "kind": "normal",
+   "title": "JSX with React.createElement",
+   "args": { "input": "const App=()=> <div className=\"a\">{1+1}</div>;", "jsx": "classic" },
+   "expect": { "matches": "React\\.createElement\\('div', \\{ className: \"a\",? ?\\}, 1\\+1\\)" },
+   "source": "classic JSX transform"
+  },
+  {
+   "id": "e-param-properties",
+   "kind": "edge",
+   "title": "constructor parameter properties",
+   "args": { "input": "class A{constructor(private x:number,public readonly y=2){}}\nconsole.log(new A(1).y)" },
+   "expect": { "contains": ["this.x = x;", "this.y = y;"] },
+   "source": "TypeScript handbook parameter properties; Node prints 2"
+  },
+  {
+   "id": "e-angle-cast",
+   "kind": "edge",
+   "title": "old-style cast with jsx none",
+   "args": { "input": "let v=<string>someValue;", "jsx": "none" },
+   "expect": { "text": "let v=someValue;" }
+  },
+  {
+   "id": "e-preserve",
+   "kind": "edge",
+   "title": "JSX preserved, fragments too",
+   "args": { "input": "const App=()=> <><b>x</b></>;", "jsx": "preserve" },
+   "expect": { "text": "const App=()=> <><b>x</b></>;" }
+  },
+  {
+   "id": "e-type-errors-ignored",
+   "kind": "edge",
+   "title": "a type error still converts",
+   "args": { "input": "let x: number = 'a';" },
+   "expect": { "text": "let x = 'a';" },
+   "source": "the description: it does not type-check"
+  },
+  {
+   "id": "e-decorator",
+   "kind": "edge",
+   "title": "a decorator",
+   "args": { "input": "class A { @dec m() {} }" },
+   "outcome": "either"
+  },
+  {
+   "id": "b-namespace",
+   "kind": "breaking",
+   "title": "a namespace holding values",
+   "args": { "input": "namespace N{export const v=1} console.log(N.v)" },
+   "expect": { "error": "namespace" }
+  },
+  {
+   "id": "b-unclosed-jsx",
+   "kind": "breaking",
+   "title": "an unclosed JSX tag",
+   "args": { "input": "let a = <div>" },
+   "expect": { "error": "Unexpected token" }
+  },
+  {
+   "id": "b-large",
+   "kind": "breaking",
+   "title": "100,000 typed declarations",
+   "args": { "input": { "repeat": "let a: number = 1;\n", "times": 100000 } },
+   "outcome": "either",
+   "timeoutMs": 60000
+  }
+ ]
+}

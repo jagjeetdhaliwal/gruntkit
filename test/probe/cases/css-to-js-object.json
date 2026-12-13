@@ -1,0 +1,83 @@
+{
+ "tool": "css-to-js-object",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Naming follows React's documented style rules: camelCase, vendor prefixes capitalised except ms (WebkitTransition, msFlex, MozUserSelect), custom properties kept as quoted keys; unitless numbers become numbers, lengths stay strings. Output was evaluated with Node to check it is a valid object literal. Open, low: a declaration named __proto__ is written as an unquoted object-literal key, where (ECMAScript B.3.1) it sets the prototype rather than adding a property, so it silently disappears from the object (e-proto-key); only a computed key ['__proto__'] would keep it (quoting is not enough). Not a real CSS property, so low.",
+ "cases": [
+  {
+   "id": "n-declarations",
+   "kind": "normal",
+   "title": "declarations with prefixes, custom properties and numbers",
+   "args": { "input": "color: red; background-color: #fff; -webkit-transition: all 1s; -ms-flex: 1; --main-color: blue; z-index: 10; margin: 0; line-height: 1.5; width: 10px" },
+   "expect": { "text": "{\n  color: 'red',\n  backgroundColor: '#fff',\n  WebkitTransition: 'all 1s',\n  msFlex: 1,\n  '--main-color': 'blue',\n  zIndex: 10,\n  margin: 0,\n  lineHeight: 1.5,\n  width: '10px',\n}" },
+   "source": "React docs, 'style' prop: vendor prefixes other than ms start with a capital"
+  },
+  {
+   "id": "n-rules",
+   "kind": "normal",
+   "title": "whole rules nest by selector",
+   "args": { "input": ".card { color: red } .card:hover { color: blue }" },
+   "expect": { "text": "{\n  '.card': {\n    color: 'red',\n  },\n  '.card:hover': {\n    color: 'blue',\n  },\n}" }
+  },
+  {
+   "id": "n-json",
+   "kind": "normal",
+   "title": "JSON with quotes and semicolons inside values",
+   "args": { "input": "content: \"a\\\"b\"; font-family: 'Open Sans', sans-serif; background: url(\"x;y.png\")", "format": "json" },
+   "expect": { "text": "{\n  \"content\": \"\\\"a\\\\\\\"b\\\"\",\n  \"fontFamily\": \"'Open Sans', sans-serif\",\n  \"background\": \"url(\\\"x;y.png\\\")\"\n}" },
+   "source": "CSS Syntax 3: ; inside a string or url() does not end the declaration"
+  },
+  {
+   "id": "e-unitless",
+   "kind": "edge",
+   "title": "negative and decimal numbers",
+   "args": { "input": "opacity: 0.5; flex-grow: 2; order: -1; font-weight: 700" },
+   "expect": { "text": "{\n  opacity: 0.5,\n  flexGrow: 2,\n  order: -1,\n  fontWeight: 700,\n}" }
+  },
+  {
+   "id": "e-important",
+   "kind": "edge",
+   "title": "!important is dropped with a note",
+   "args": { "input": "color: red !important" },
+   "expect": { "contains": ["color: 'red',", "dropped !important"] },
+   "source": "React inline styles cannot express !important"
+  },
+  {
+   "id": "e-media",
+   "kind": "edge",
+   "title": "an at-rule wraps its rules",
+   "args": { "input": "@media (max-width:600px){.a{color:red}}" },
+   "expect": { "text": "{\n  '@media (max-width:600px)': {\n    '.a': {\n      color: 'red',\n    },\n  },\n}" }
+  },
+  {
+   "id": "e-proto-key",
+   "kind": "edge",
+   "title": "a property called __proto__ must stay a property",
+   "args": { "input": "float: left; __proto__: y" },
+   "expect": { "matches": "\\[['\"]__proto__['\"]\\]:" },
+   "source": "ECMAScript B.3.1: an unquoted or quoted __proto__: value in a literal sets the prototype; only a computed key ['__proto__'] adds a property. In Node, ({__proto__: 'y'}).__proto__ is Object.prototype"
+  },
+  {
+   "id": "b-no-colon",
+   "kind": "breaking",
+   "title": "a declaration with no colon",
+   "args": { "input": "color red" },
+   "expect": { "contains": ["dropped color red"] }
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "an unclosed rule",
+   "args": { "input": ".a { color: red" },
+   "outcome": "either"
+  },
+  {
+   "id": "b-large",
+   "kind": "breaking",
+   "title": "50,000 declarations",
+   "args": { "input": { "repeat": "margin-top: 1px; ", "times": 50000 } },
+   "outcome": "either",
+   "timeoutMs": 30000
+  }
+ ]
+}

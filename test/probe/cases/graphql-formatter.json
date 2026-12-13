@@ -1,0 +1,92 @@
+{
+ "tool": "graphql-formatter",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "For 12 inputs (operations, fragments, inline fragments with directives, SDL with schema/extend/union/input/directive/scalar, block strings with \\\"\"\", comments, odd commas) input and output were parsed with graphql-core 3.3.2 and print_ast compared: all the same. Layout expectations follow the GraphQL spec (October 2021) and graphql-js print style. Open: time grows with the square of the input size (measured: 1,000 / 2,000 / 4,000 SDL type definitions = 43 / 86 / 172 KB take 0.3 / 1.1 / 4.6 s), so a real public schema of about 1 MB (GitHub's is 1.2 MB) would take minutes (b-large). Nesting is worse: 100 / 300 balanced levels take 0.4 / 21 s, and an unclosed '{a' repeated 250 / 500 times takes 1.5 / 19.6 s before it is refused (b-deep).",
+ "cases": [
+  {
+   "id": "n-query-fragment",
+   "kind": "normal",
+   "title": "query with variables and a fragment",
+   "args": { "input": "query Q($id:ID!,$n:Int=10){user(id:$id){name,friends(first:$n){edges{node{id}}}...F}} fragment F on User{email}" },
+   "expect": { "text": "query Q($id: ID!, $n: Int = 10) {\n  user(id: $id) {\n    name\n    friends(first: $n) {\n      edges {\n        node {\n          id\n        }\n      }\n    }\n    ...F\n  }\n}\n\nfragment F on User {\n  email\n}" },
+   "source": "graphql-core print_ast gives the same AST for input and output",
+   "then": { "tool": "graphql-formatter", "into": "input", "expect": { "text": "query Q($id: ID!, $n: Int = 10) {\n  user(id: $id) {\n    name\n    friends(first: $n) {\n      edges {\n        node {\n          id\n        }\n      }\n    }\n    ...F\n  }\n}\n\nfragment F on User {\n  email\n}" } }
+  },
+  {
+   "id": "n-schema",
+   "kind": "normal",
+   "title": "SDL definitions",
+   "args": { "input": "schema { query: Q } extend type Q implements A & B { x: [Int!]! @deprecated(reason: \"no\") } input I { a: Int = 1 } directive @d(a: Int) repeatable on FIELD | QUERY" },
+   "expect": { "text": "schema {\n  query: Q\n}\n\nextend type Q implements A & B {\n  x: [Int!]! @deprecated(reason: \"no\")\n}\n\ninput I {\n  a: Int = 1\n}\n\ndirective @d(a: Int) repeatable on FIELD | QUERY" },
+   "source": "graphql-core: same AST"
+  },
+  {
+   "id": "n-inline-fragments",
+   "kind": "normal",
+   "title": "inline fragments, 4 spaces",
+   "args": { "input": "{ a { ... on X { b } ... @include(if: $f) { c } } }", "indent": "4" },
+   "expect": { "text": "{\n    a {\n        ... on X {\n            b\n        }\n        ... @include(if: $f) {\n            c\n        }\n    }\n}" }
+  },
+  {
+   "id": "n-mutation-object",
+   "kind": "normal",
+   "title": "input objects and escaped strings",
+   "args": { "input": "mutation M{add(input:{a:1,b:\"\\\"q\\\"\"}){ok}}" },
+   "expect": { "text": "mutation M {\n  add(input: { a: 1, b: \"\\\"q\\\"\" }) {\n    ok\n  }\n}" }
+  },
+  {
+   "id": "e-hash-in-string",
+   "kind": "edge",
+   "title": "# inside a string is not a comment",
+   "args": { "input": "{a(s:\"# not a comment\") # real comment\nb}" },
+   "expect": { "text": "{\n  a(s: \"# not a comment\")\n  # real comment\n  b\n}" },
+   "source": "GraphQL spec 2.1.4: comments start outside strings"
+  },
+  {
+   "id": "e-block-string",
+   "kind": "edge",
+   "title": "block string with an escaped triple quote",
+   "args": { "input": "{ a(s: \"\"\"block \"quoted\" \\\"\"\" end\"\"\") }" },
+   "expect": { "text": "{\n  a(s: \"\"\"block \"quoted\" \\\"\"\" end\"\"\")\n}" },
+   "source": "GraphQL spec 2.9.4 block strings"
+  },
+  {
+   "id": "e-extra-commas",
+   "kind": "edge",
+   "title": "commas are insignificant",
+   "args": { "input": "{ a(s: \"x\") , , , b }" },
+   "expect": { "text": "{\n  a(s: \"x\")\n  b\n}" },
+   "source": "GraphQL spec 2.1.5: commas are ignored tokens"
+  },
+  {
+   "id": "e-description",
+   "kind": "edge",
+   "title": "a description keeps its inner layout",
+   "args": { "input": "\"\"\"\nDesc with   spaces\n  indented\n\"\"\"\ntype T { a: Int }" },
+   "expect": { "text": "\"\"\"\nDesc with   spaces\n  indented\n\"\"\"\ntype T {\n  a: Int\n}" }
+  },
+  {
+   "id": "b-unclosed",
+   "kind": "breaking",
+   "title": "unclosed selection",
+   "args": { "input": "query { a " },
+   "expect": { "error": "never closed" }
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "1,000 unclosed nested selections",
+   "args": { "input": { "repeat": "{a", "times": 1000 } },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-large",
+   "kind": "breaking",
+   "title": "a 450 KB schema (12,000 type definitions)",
+   "args": { "input": { "repeat": "type T { a: Int b(x: String): [T!]! }\n", "times": 12000 } },
+   "outcome": "ok",
+   "timeoutMs": 20000
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "tool": "json-schema-to-typescript",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Expected types follow JSON Schema 2020-12 (required, enum, const, prefixItems with items:false as a closed tuple, $defs and draft-07 definitions, additionalProperties) and TypeScript's rule that an index signature must cover every property type. Outputs were type-checked with TypeScript 5.9 (strict). Open: (1) a root schema made of allOf is written as 'export interface Root {...} & {...}', which is not valid TypeScript (TS1109 Expression expected); an intersection needs 'export type Root = ... & ...' (n-root-allof; allOf one level down is fine); (2) $refs that only point at each other (A -> B -> A) give 'type A = B; type B = A', which TypeScript rejects (TS2456), with no refusal (b-ref-cycle, low).",
+ "cases": [
+  {
+   "id": "n-person",
+   "kind": "normal",
+   "title": "required, enum with null, array, $defs and descriptions",
+   "args": { "schema": "{\"title\":\"Person\",\"description\":\"A person\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"age\":{\"type\":\"integer\",\"description\":\"Years\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"kind\":{\"enum\":[\"a\",\"b\",1,null]},\"pet\":{\"$ref\":\"#/$defs/Pet\"}},\"required\":[\"name\"],\"$defs\":{\"Pet\":{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"string\"}},\"additionalProperties\":false}}}" },
+   "expect": { "text": "/** A person */\nexport interface Person {\n  name: string;\n  /** Years */\n  age?: number;\n  tags?: string[];\n  kind?: \"a\" | \"b\" | 1 | null;\n  pet?: Pet;\n}\n\nexport interface Pet {\n  n?: string;\n}" },
+   "source": "JSON Schema 2020-12 validation 6.5.3 required, 6.1.2 enum; TypeScript 5.9 compiles it"
+  },
+  {
+   "id": "n-tuple-index",
+   "kind": "normal",
+   "title": "quoted names, type arrays, prefixItems and additionalProperties",
+   "args": { "schema": "{\"$comment\":\"index values may be undefined\",\"type\":\"object\",\"properties\":{\"first-name\":{\"type\":\"string\"},\"x\":{\"type\":[\"string\",\"null\"]},\"t\":{\"type\":\"array\",\"prefixItems\":[{\"type\":\"string\"},{\"type\":\"number\"}],\"items\":false}},\"additionalProperties\":{\"type\":\"number\"}}" },
+   "expect": { "contains": ["\"first-name\"?: string;", "x?: string | null;", "t?: [string, number];", "[key: string]: number | string | (string | null) | [string, number] | undefined;"] },
+   "source": "JSON Schema 2020-12 core 10.3.1.1 prefixItems; TypeScript: an index signature must include every property type"
+  },
+  {
+   "id": "n-anyof-root-name",
+   "kind": "normal",
+   "title": "anyOf with const and a root name",
+   "args": { "schema": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"object\",\"properties\":{\"a\":{\"const\":\"x\"}},\"required\":[\"a\"]}]}", "rootName": "Thing" },
+   "expect": { "matches": "^export type Thing = \\(?string \\| \\{\\s*a: \"x\";\\s*\\}\\)?;$" }
+  },
+  {
+   "id": "n-yaml-recursive",
+   "kind": "normal",
+   "title": "YAML input with a self-reference",
+   "args": { "schema": "title: Node\ntype: object\nproperties:\n  children:\n    type: array\n    items:\n      $ref: '#'\n" },
+   "expect": { "text": "/** Node */\nexport interface Node {\n  children?: Node[];\n}" }
+  },
+  {
+   "id": "n-root-allof",
+   "kind": "normal",
+   "title": "allOf at the root compiles",
+   "args": { "schema": "{\"allOf\":[{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"string\"}}},{\"type\":\"object\",\"properties\":{\"b\":{\"type\":\"number\"}},\"required\":[\"b\"]}]}" },
+   "expect": { "matches": "^export type Root = [\\s\\S]*&[\\s\\S]*b: number;" },
+   "source": "TypeScript: an interface declaration cannot be followed by '&'; TypeScript 5.9 gives TS1109 on the tool's output"
+  },
+  {
+   "id": "e-draft7-definitions",
+   "kind": "edge",
+   "title": "draft-07 definitions",
+   "args": { "schema": "{\"definitions\":{\"A\":{\"type\":\"string\"}},\"properties\":{\"a\":{\"$ref\":\"#/definitions/A\"}}}" },
+   "expect": { "text": "export interface Root {\n  a?: A;\n}\n\nexport type A = string;" }
+  },
+  {
+   "id": "e-nested-allof",
+   "kind": "edge",
+   "title": "allOf inside a property",
+   "args": { "schema": "{\"type\":\"object\",\"properties\":{\"p\":{\"allOf\":[{\"$ref\":\"#/$defs/A\"},{\"type\":\"object\",\"properties\":{\"z\":{\"type\":\"string\"}}}]}},\"$defs\":{\"A\":{\"type\":\"object\",\"properties\":{\"y\":{\"type\":\"number\"}}}}}" },
+   "expect": { "matches": "p\\?: A & \\{\\s*z\\?: string;\\s*\\};" }
+  },
+  {
+   "id": "e-escaping",
+   "kind": "edge",
+   "title": "comment terminators and quotes are escaped",
+   "args": { "schema": "{\"description\":\"evil */ alert(1) /*\",\"type\":\"object\",\"properties\":{\"q\":{\"enum\":[\"it's\",\"a\\\"b\",\"back\\\\slash\"]}}}" },
+   "expect": { "text": "/** evil *\\/ alert(1) /* */\nexport interface Root {\n  q?: \"it's\" | \"a\\\"b\" | \"back\\\\slash\";\n}" }
+  },
+  {
+   "id": "e-title-to-name",
+   "kind": "edge",
+   "title": "a title with spaces and dashes becomes a PascalCase name",
+   "args": { "schema": "{\"title\":\"my cool-type 2\",\"type\":\"object\"}" },
+   "expect": { "contains": ["MyCoolType2"] }
+  },
+  {
+   "id": "b-ref-cycle",
+   "kind": "breaking",
+   "title": "two $refs that point at each other",
+   "args": { "schema": "{\"$defs\":{\"A\":{\"$ref\":\"#/$defs/B\"},\"B\":{\"$ref\":\"#/$defs/A\"}},\"$ref\":\"#/$defs/A\"}" },
+   "outcome": "refused",
+   "source": "TypeScript 5.9: TS2456 Type alias 'A' circularly references itself"
+  },
+  {
+   "id": "b-missing-ref",
+   "kind": "breaking",
+   "title": "a $ref to nothing",
+   "args": { "schema": "{\"properties\":{\"b\":{\"$ref\":\"#/definitions/Missing\"}}}" },
+   "expect": { "error": "#/definitions/Missing" }
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "truncated JSON",
+   "args": { "schema": "{\"type\":\"object\",\"properties\":" },
+   "expect": { "error": "Invalid schema" }
+  },
+  {
+   "id": "b-boolean-schema",
+   "kind": "breaking",
+   "title": "the boolean schema true",
+   "args": { "schema": "true" },
+   "outcome": "either"
+  }
+ ]
+}

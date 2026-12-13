@@ -1,0 +1,111 @@
+{
+ "tool": "regex-visualizer",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Descriptions were checked against ECMAScript 2025 RegExp semantics (22.2) and Annex B for non-u patterns (c{,3} is literal text, \\cJ is LF, \\0 is NUL); errors come from V8's own RegExp parser. The SVG escapes the pattern in aria-label and text (<script> stays &lt;script&gt;). Open: (1) without the u flag, \\1 in a pattern with no capturing group is the legacy octal escape U+0001 (Annex B.1.2), but it is described as 'same as group #1' (e-backref-without-group, low); (2) the SVG label of a lazy repeat reads 'repeat (lazy) (as few as possible)' while the text says 'any number of times (as few as possible)' (e-lazy-label, cosmetic); (3) coordinates carry float noise such as x=\"121.60000000000001\" (cosmetic, not cased).",
+ "cases": [
+  {
+   "id": "n-date",
+   "kind": "normal",
+   "title": "anchors, a named group, a quantifier and alternatives",
+   "args": { "pattern": "^(?<year>\\d{4})-(0[1-9]|1[0-2])$" },
+   "expect": { "text": "/^(?<year>\\d{4})-(0[1-9]|1[0-2])$/ matches, in order:\nstart of input\ngroup #1 \"year\":\n  exactly 4 times:\n    digit\n\"-\"\ngroup #2:\n  one of:\n    - option:\n      \"0\"\n      one of [1-9]\n    - option:\n      \"1\"\n      one of [0-2]\nend of input", "files": { "count": 1, "type": "image/svg+xml", "contains": ["aria-label=\"/^(?&lt;year&gt;\\d{4})-(0[1-9]|1[0-2])$/\"", "exactly 4 times"] } },
+   "source": "ECMAScript 22.2: named groups are numbered too; ^ and $ without m match input boundaries"
+  },
+  {
+   "id": "n-slashes-flags-lazy",
+   "kind": "normal",
+   "title": "/pattern/flags form and a lazy quantifier",
+   "args": { "pattern": "/a|b+?/gi" },
+   "expect": { "text": "/a|b+?/gi matches, in order:\none of:\n  - option:\n    \"a\"\n  - option:\n    1 or more times (as few as possible):\n      \"b\"" }
+  },
+  {
+   "id": "n-lookarounds",
+   "kind": "normal",
+   "title": "lookahead, lookbehind, negated class and a word boundary",
+   "args": { "pattern": "(?=x)(?<!y)[^a-z\\]]*\\bfoo", "flags": "m" },
+   "expect": { "text": "/(?=x)(?<!y)[^a-z\\]]*\\bfoo/m matches, in order:\nfollowed by:\n  \"x\"\nnot preceded by:\n  \"y\"\nany number of times:\n  any character except [a-z\\]]\nword boundary\n\"foo\"" }
+  },
+  {
+   "id": "n-escapes",
+   "kind": "normal",
+   "title": "character class escapes and control escapes",
+   "args": { "pattern": ".\\.\\d\\D\\s\\S\\w\\W\\t\\n\\x41\\cJ\\0" },
+   "expect": { "text": "/.\\.\\d\\D\\s\\S\\w\\W\\t\\n\\x41\\cJ\\0/ matches, in order:\nany character\n\".\"\ndigit\nnot a digit\nwhitespace\nnot whitespace\nword character\nnot a word character\ntab\nline feed\n\"A\"\nCtrl-J\nNUL" },
+   "source": "ECMAScript 22.2.2.9 CharacterEscape; \\x41 = A"
+  },
+  {
+   "id": "e-unicode",
+   "kind": "edge",
+   "title": "property escape and a code point above the BMP",
+   "args": { "pattern": "\\p{L}+\\u{1F600}", "flags": "u" },
+   "expect": { "contains": ["1 or more times:\n  Unicode L", "\"😀\""] }
+  },
+  {
+   "id": "e-annexb-brace",
+   "kind": "edge",
+   "title": "{,3} is literal text without u",
+   "args": { "pattern": "a{2}b{2,}c{,3}" },
+   "expect": { "text": "/a{2}b{2,}c{,3}/ matches, in order:\nexactly 2 times:\n  \"a\"\n2 or more times:\n  \"b\"\n\"c{,3}\"" },
+   "source": "ECMAScript Annex B.1.2 ExtendedPatternCharacter"
+  },
+  {
+   "id": "e-markup-escaped",
+   "kind": "edge",
+   "title": "a pattern with markup is escaped in the SVG",
+   "args": { "pattern": "<script>alert(1)</script>" },
+   "expect": { "files": { "count": 1, "contains": ["&quot;&lt;script&gt;alert&quot;", "aria-label=\"/&lt;script&gt;alert(1)&lt;/script&gt;/\""] } }
+  },
+  {
+   "id": "e-backref-without-group",
+   "kind": "edge",
+   "title": "\\1 with no group is an octal escape without u",
+   "args": { "pattern": "a\\1" },
+   "expect": { "matches": "^(?![\\s\\S]*same as group #1)" },
+   "source": "ECMAScript Annex B.1.2: \\1 with no capturing groups is LegacyOctalEscapeSequence (U+0001); /a\\1/.test('a\\u0001') is true in Node"
+  },
+  {
+   "id": "e-lazy-label",
+   "kind": "edge",
+   "title": "the SVG label of a lazy star",
+   "args": { "pattern": "a*?" },
+   "expect": { "files": { "count": 1, "contains": ["any number of times (as few as possible)"] } }
+  },
+  {
+   "id": "b-unterminated",
+   "kind": "breaking",
+   "title": "unterminated group",
+   "args": { "pattern": "(a" },
+   "expect": { "error": "Unterminated group" }
+  },
+  {
+   "id": "b-quantifier-order",
+   "kind": "breaking",
+   "title": "{3,1}",
+   "args": { "pattern": "a{3,1}" },
+   "expect": { "error": "out of order" }
+  },
+  {
+   "id": "b-bad-flags",
+   "kind": "breaking",
+   "title": "repeated flag",
+   "args": { "pattern": "x", "flags": "gg" },
+   "expect": { "error": "Invalid flags" }
+  },
+  {
+   "id": "b-huge",
+   "kind": "breaking",
+   "title": "5,000 nested groups",
+   "args": { "pattern": { "repeat": "(a", "times": 5000 } },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-long-alternation",
+   "kind": "breaking",
+   "title": "an alternation of 5,000 words",
+   "args": { "pattern": { "repeat": "word|", "times": 5000 } },
+   "outcome": "either",
+   "timeoutMs": 30000
+  }
+ ]
+}

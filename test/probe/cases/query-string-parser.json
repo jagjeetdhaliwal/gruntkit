@@ -1,0 +1,78 @@
+{
+ "tool": "query-string-parser",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Expected pairs from the WHATWG application/x-www-form-urlencoded parser (URLSearchParams) and Python urllib.parse.parse_qsl(keep_blank_values=True), which agree on these inputs (Python's errors='replace' also gives U+FFFD for %E9).",
+ "cases": [
+  {
+   "id": "n-repeats-and-blanks",
+   "kind": "normal",
+   "title": "repeated keys, empty values, + and %20, an emoji key",
+   "args": { "input": "a=1&b=2&a=3&c&d=&e=x%20y+z&%F0%9F%98%80=ok" },
+   "expect": { "data": { "pairs": [{ "key": "a", "value": "1" }, { "key": "b", "value": "2" }, { "key": "a", "value": "3" }, { "key": "c", "value": "" }, { "key": "d", "value": "" }, { "key": "e", "value": "x y z" }, { "key": "😀", "value": "ok" }], "query": { "a": ["1", "3"], "b": "2" } } },
+   "source": "Python parse_qsl(keep_blank_values=True)"
+  },
+  {
+   "id": "n-url-fragment",
+   "kind": "normal",
+   "title": "the fragment is not part of the query",
+   "args": { "input": "https://e.com/p?x=1#y=2" },
+   "expect": { "data": { "pairs": [{ "key": "x", "value": "1" }] } },
+   "source": "RFC 3986 section 3.5"
+  },
+  {
+   "id": "n-first-equals",
+   "kind": "normal",
+   "title": "only the first = splits",
+   "args": { "input": "?a=b=c" },
+   "expect": { "data": { "pairs": [{ "key": "a", "value": "b=c" }] } },
+   "source": "WHATWG urlencoded parser"
+  },
+  {
+   "id": "e-invalid-utf8",
+   "kind": "edge",
+   "title": "a percent-escape that is not UTF-8",
+   "args": { "input": "a=%E9" },
+   "expect": { "data": { "pairs": [{ "key": "a", "value": "�" }] } },
+   "source": "WHATWG: UTF-8 decode without BOM, replacement character"
+  },
+  {
+   "id": "e-semicolon",
+   "kind": "edge",
+   "title": "a semicolon is not a separator",
+   "args": { "input": "a;b=1" },
+   "expect": { "data": { "pairs": [{ "key": "a;b", "value": "1" }] } },
+   "source": "WHATWG urlencoded parser splits on & only (Python 3.10+ too)"
+  },
+  {
+   "id": "e-encoded-ampersand",
+   "kind": "edge",
+   "title": "an encoded & and = inside a value",
+   "args": { "input": "q=a%26b%3Dc" },
+   "expect": { "data": { "pairs": [{ "key": "q", "value": "a&b=c" }] } },
+   "source": "Python parse_qsl"
+  },
+  {
+   "id": "e-double-ampersand",
+   "kind": "edge",
+   "title": "empty sequences between & are skipped",
+   "args": { "input": "a=1&&b=2&" },
+   "expect": { "data": { "pairs": [{ "key": "a", "value": "1" }, { "key": "b", "value": "2" }] } },
+   "source": "WHATWG urlencoded parser: empty bytes sequences are skipped"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "nothing",
+   "args": { "input": "" },
+   "expect": { "error": "No query parameters found" }
+  },
+  {
+   "id": "b-many",
+   "kind": "breaking",
+   "title": "100,000 parameters",
+   "args": { "input": { "repeat": "k=v&", "times": 100000 } },
+   "outcome": "either"
+  }
+ ]
+}

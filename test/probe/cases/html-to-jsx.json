@@ -1,0 +1,106 @@
+{
+ "tool": "html-to-jsx",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Expectations follow React's DOM attribute docs (className, htmlFor, tabIndex, readOnly, defaultValue/defaultChecked for uncontrolled inputs, style objects with camelCase and vendor prefixes, custom properties as quoted keys) and the JSX spec (braces in text must be escaped, HTML entities are allowed in text and attribute strings, {/* */} comments). Every output was parsed as TSX with TypeScript 5.9: no syntax errors, including script/style contents with backticks and ${ and comments containing */. Open: (1) whitespace inside <pre> (and <textarea>-like preformatted content) is collapsed, so '<pre>  line1\\n    line2</pre>' becomes '<pre> line1 line2</pre>' and renders on one line; JSX needs {'...'} or {`...`} to keep it (e-pre-whitespace, medium: the page looks different); (2) checked=\"checked\" becomes defaultChecked=\"checked\", a string where React's types want a boolean (e-checked-value, low: works at run time, fails a TypeScript check).",
+ "cases": [
+  {
+   "id": "n-form",
+   "kind": "normal",
+   "title": "class, for, style, void tags, defaults and a comment",
+   "args": { "input": "<div class=\"a b\" style=\"color: red; background-color: #fff; --x: 1\"><label for=\"n\">Name</label><input id=\"n\" value=\"v\" checked disabled><br><img src=\"x.png\" alt=\"\"><!-- note --></div>" },
+   "expect": { "text": "<div className=\"a b\" style={{ color: 'red', backgroundColor: '#fff', '--x': '1' }}>\n  <label htmlFor=\"n\">Name</label>\n  <input id=\"n\" defaultValue=\"v\" defaultChecked disabled />\n  <br />\n  <img src=\"x.png\" alt=\"\" />\n  {/* note */}\n</div>" },
+   "source": "React docs: DOM components (className, htmlFor, style), uncontrolled inputs (defaultValue, defaultChecked)"
+  },
+  {
+   "id": "n-component-handler",
+   "kind": "normal",
+   "title": "a component with an inline handler dropped",
+   "args": { "input": "<button onclick=\"go()\" tabindex=\"1\" aria-label=\"Go\" data-x=\"1\">Go</button>", "component": "MyButton" },
+   "expect": { "contains": ["export function MyButton() {", "<button tabIndex={1} aria-label=\"Go\" data-x=\"1\">Go</button>", "onclick"] },
+   "source": "React: aria-* and data-* keep their dashes"
+  },
+  {
+   "id": "n-svg-attrs",
+   "kind": "normal",
+   "title": "SVG attributes camelCased",
+   "args": { "input": "<svg viewBox=\"0 0 1 1\"><path stroke-width=\"2\" fill-rule=\"evenodd\" xlink:href=\"#a\"/></svg>" },
+   "expect": { "text": "<svg viewBox=\"0 0 1 1\">\n  <path strokeWidth=\"2\" fillRule=\"evenodd\" xlinkHref=\"#a\" />\n</svg>" }
+  },
+  {
+   "id": "n-fragment",
+   "kind": "normal",
+   "title": "several roots get a fragment",
+   "args": { "input": "<p>one</p><p>two</p>" },
+   "expect": { "text": "<>\n  <p>one</p>\n  <p>two</p>\n</>" }
+  },
+  {
+   "id": "e-braces-text",
+   "kind": "edge",
+   "title": "braces and > in text are escaped",
+   "args": { "input": "<p>Use {curly} and a > b</p>" },
+   "expect": { "text": "<p>Use &#123;curly&#125; and a &gt; b</p>" },
+   "source": "JSX spec: { and } open expressions in text; > is a syntax error in JSX text under TypeScript"
+  },
+  {
+   "id": "e-script-template",
+   "kind": "edge",
+   "title": "backticks and ${ inside a script stay literal",
+   "args": { "input": "<script>var a = `x${1}`; var b = '\\u0041';</script>" },
+   "expect": { "text": "<script>{`var a = \\`x\\${1}\\`; var b = '\\\\u0041';`}</script>" },
+   "source": "ECMAScript template literals: \\` and \\${ are literal; \\\\u keeps the backslash"
+  },
+  {
+   "id": "e-comment-close",
+   "kind": "edge",
+   "title": "*/ in an HTML comment cannot end the JSX comment",
+   "args": { "input": "<!-- a */ b --><div>x</div>" },
+   "expect": { "matches": "^<>\\n  \\{/\\* a \\* ?/ b \\*/\\}" }
+  },
+  {
+   "id": "e-pre-whitespace",
+   "kind": "edge",
+   "title": "whitespace inside <pre> is kept",
+   "args": { "input": "<pre>  line1\n    line2</pre>" },
+   "expect": { "contains": ["  line1\\n    line2"] },
+   "source": "HTML: pre keeps white space; JSX collapses lines in text, so it must become {'  line1\\n    line2'} or similar"
+  },
+  {
+   "id": "e-checked-value",
+   "kind": "edge",
+   "title": "checked=\"checked\" becomes a boolean",
+   "args": { "input": "<input type=\"checkbox\" checked=\"checked\">" },
+   "expect": { "text": "<input type=\"checkbox\" defaultChecked />" },
+   "source": "HTML boolean attribute; React's defaultChecked is boolean"
+  },
+  {
+   "id": "e-textarea",
+   "kind": "edge",
+   "title": "textarea content becomes defaultValue with quotes escaped",
+   "args": { "input": "<textarea>it's {x} `y` ${z}</textarea>" },
+   "expect": { "text": "<textarea defaultValue={'it\\'s {x} `y` ${z}'} />" }
+  },
+  {
+   "id": "b-mismatched",
+   "kind": "breaking",
+   "title": "a tag closed out of order",
+   "args": { "input": "<div><span>unclosed</div>" },
+   "outcome": "either"
+  },
+  {
+   "id": "b-component-name",
+   "kind": "breaking",
+   "title": "a component name with code in it",
+   "args": { "input": "<div>x</div>", "component": "my-comp; alert(1)//" },
+   "expect": { "matches": "^export function [A-Za-z0-9]+\\(\\) \\{" }
+  },
+  {
+   "id": "b-deep",
+   "kind": "breaking",
+   "title": "5,000 nested divs",
+   "args": { "input": { "repeat": "<div>", "times": 5000 } },
+   "outcome": "either",
+   "timeoutMs": 30000
+  }
+ ]
+}

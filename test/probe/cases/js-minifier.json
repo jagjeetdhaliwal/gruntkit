@@ -1,0 +1,110 @@
+{
+ "tool": "js-minifier",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Each input and its minified form were run with Node 24 (as .mjs) and their console output compared (.probe-scratch/jscheck.ts); a second pass was checked to be idempotent. ASI hazards (return, ++/--, lines starting with ( [ / `), regex versus division after ) ] } and keywords, templates with nested ${}, a + +b, 1 .toString(), a ? .5 : 1, private fields, labels and licence comments all came through. Open: the lexer treats '/' after the ')' of if/for/while, and after the '}' of a block or function declaration, as division, not as the start of a regex literal (ECMAScript 12 goal symbols InputElementRegExp vs Div). So (1) 'if (true) {} / a +b/.test(...)' is minified to '/a+b/', a different regex, and the program prints something else (b-regex-after-block: wrong code, and the token re-check cannot catch it because it makes the same mistake); (2) 'function f(){}\\n/'/.test(...)' is refused with 'a string is never closed' though it is valid (e-regex-after-function).",
+ "cases": [
+  {
+   "id": "n-basic",
+   "kind": "normal",
+   "title": "whitespace and comments go, licence comments stay",
+   "args": { "input": "/*! keep me */\n// drop me\n/* drop me too */\n/** @license MIT */\nconsole.log(\"c\" /* inline */ + \"d\");" },
+   "expect": { "text": "/*! keep me */\n/** @license MIT */\nconsole.log(\"c\"+\"d\");" },
+   "source": "run with Node: same output; /*! and @license are the usual keep markers"
+  },
+  {
+   "id": "n-asi-return",
+   "kind": "normal",
+   "title": "the line break after return is kept",
+   "args": { "input": "function f() {\n  return\n  42;\n}\nconsole.log(f());" },
+   "expect": { "text": "function f(){return\n42;}\nconsole.log(f());" },
+   "source": "ECMAScript 12.10 restricted productions: return [no LineTerminator here]; Node prints undefined for both"
+  },
+  {
+   "id": "n-unary-spacing",
+   "kind": "normal",
+   "title": "spaces between + and + stay",
+   "args": { "input": "let a = 1, b = 2;\nconsole.log(a + +b, a - -b, a+ ++b, a- --b);" },
+   "expect": { "text": "let a=1,b=2;console.log(a+ +b,a- -b,a+ ++b,a- --b);" },
+   "source": "a++b would lex as a ++ b; Node gives the same output for both"
+  },
+  {
+   "id": "n-templates-regex",
+   "kind": "normal",
+   "title": "templates with nested ${} and regex literals with slashes",
+   "args": { "input": "const d = 3;\nconst t = `a${ {x:1}.x }b${`c${d}`}` + `/* not a comment */ // nor this`;\nconst re = /\\/\\//g;\nconsole.log(t, \"a//b\".replace(re, \"-\"), [/[/]/.test(\"/\")]);" },
+   "expect": { "text": "const d=3;const t=`a${ {x:1}.x }b${`c${d}`}`+`/* not a comment */ // nor this`;const re=/\\/\\//g;console.log(t,\"a//b\".replace(re,\"-\"),[/[/]/.test(\"/\")]);" },
+   "source": "Node gives the same output for both"
+  },
+  {
+   "id": "e-number-member",
+   "kind": "edge",
+   "title": "1 .toString() keeps its space",
+   "args": { "input": "console.log(1 .toString(), 1..toString());" },
+   "expect": { "text": "console.log(1 .toString(),1..toString());" },
+   "source": "1.toString() is a syntax error (the dot belongs to the number)"
+  },
+  {
+   "id": "e-asi-increment",
+   "kind": "edge",
+   "title": "a line starting with ++ keeps its line break",
+   "args": { "input": "let a = 1, b = 2;\na\n++b\nconsole.log(a, b);" },
+   "expect": { "text": "let a=1,b=2;a\n++b\nconsole.log(a,b);" },
+   "source": "ECMAScript: postfix ++ cannot follow a line break, so ASI splits; Node prints 1 3 for both"
+  },
+  {
+   "id": "e-division-continuation",
+   "kind": "edge",
+   "title": "a line starting with / continues the expression",
+   "args": { "input": "let x = 5\nlet y = x\n/2/1\nconsole.log(y)" },
+   "expect": { "text": "let x=5\nlet y=x\n/2/1\nconsole.log(y)" },
+   "source": "Node prints 2.5 for both"
+  },
+  {
+   "id": "e-conditional-dot-number",
+   "kind": "edge",
+   "title": "a ? .5 : 1 may become a?.5:1",
+   "args": { "input": "let a = 0;\nlet r = a ? .5 : 1;\nconsole.log(r);" },
+   "expect": { "text": "let a=0;let r=a?.5:1;console.log(r);" },
+   "source": "ECMAScript: ?. followed by a digit is not optional chaining; Node prints 1"
+  },
+  {
+   "id": "e-regex-after-function",
+   "kind": "edge",
+   "title": "a regex after a function declaration",
+   "args": { "input": "function f(){}\n/'/.test(\"'\") && console.log(\"ok\");" },
+   "outcome": "ok",
+   "source": "ECMAScript: after a declaration's } a statement starts, so / begins a regex; Node runs it"
+  },
+  {
+   "id": "b-regex-after-block",
+   "kind": "breaking",
+   "title": "a regex after a block must keep its spaces",
+   "args": { "input": "if (true) {} / a +b/.test(\" a b\") && console.log(\"yes\");" },
+   "expect": { "contains": ["/ a +b/.test"] },
+   "source": "ECMAScript lexical goal InputElementRegExp after a block; Node prints yes for the input and nothing for the tool's '/a+b/'"
+  },
+  {
+   "id": "b-unclosed-string",
+   "kind": "breaking",
+   "title": "an unclosed string",
+   "args": { "input": "let s = \"abc;\nconsole.log(s)" },
+   "expect": { "error": "never closed" }
+  },
+  {
+   "id": "b-unclosed-template",
+   "kind": "breaking",
+   "title": "an unclosed template",
+   "args": { "input": "let s = `abc${1" },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-large",
+   "kind": "breaking",
+   "title": "200,000 statements",
+   "args": { "input": { "repeat": "a = a + 1; // c\n", "times": 200000 } },
+   "outcome": "ok",
+   "timeoutMs": 60000
+  }
+ ]
+}

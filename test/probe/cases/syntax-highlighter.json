@@ -1,0 +1,88 @@
+{
+ "tool": "syntax-highlighter",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Checked that every character of the code is HTML-escaped (& < > \") inside the coloured spans, so a string holding <img onerror> or </span><script> cannot break out, and that stripping the tags and decoding entities gives back the input. Token classes follow each language's grammar (SQL '' escape, JSON escapes, template literals, regex literals, YAML keys). Not a bug but noted: an unclosed /* comment is refused rather than highlighted to the end (b-unclosed-comment, 'either'); a trailing newline is dropped.",
+ "cases": [
+  {
+   "id": "n-js-escaping",
+   "kind": "normal",
+   "title": "JavaScript with markup inside a string and a comment",
+   "args": { "input": "const a = \"<img src=x onerror=alert(1)>\"; // </span><script>x</script>" },
+   "expect": { "contains": ["<span style=\"color:#cf222e\">const</span> a = <span style=\"color:#0a3069\">&quot;&lt;img src=x onerror=alert(1)&gt;&quot;</span>;", "// &lt;/span&gt;&lt;script&gt;x&lt;/script&gt;</span></code></pre>"], "matches": "^<pre style=\"background:#f6f8fa;[^\"]*\"><code>(?![\\s\\S]*<script)(?![\\s\\S]*<img)" },
+   "source": "HTML spec: text must escape < and & to stay text"
+  },
+  {
+   "id": "n-python-lines",
+   "kind": "normal",
+   "title": "Python with line numbers",
+   "args": { "input": "def f(x):\n    return x  # c", "language": "python", "lineNumbers": true },
+   "expect": { "contains": ["1  </span><span style=\"color:#cf222e\">def</span> f(x):\n", "2  </span>    <span style=\"color:#cf222e\">return</span> x  <span style=\"color:#6e7781;font-style:italic\"># c</span>"] }
+  },
+  {
+   "id": "n-sql-dark",
+   "kind": "normal",
+   "title": "SQL with a doubled quote, dark theme",
+   "args": { "input": "SELECT * FROM t WHERE a = 'it''s' -- c", "language": "sql", "theme": "dark" },
+   "expect": { "contains": ["background:#0d1117", "<span style=\"color:#a5d6ff\">'it''s'</span>", "-- c</span>"] },
+   "source": "SQL-92: '' inside a string literal is one quote, so the string ends after s'"
+  },
+  {
+   "id": "n-html",
+   "kind": "normal",
+   "title": "HTML with an entity and a comment",
+   "args": { "input": "<div class=\"a\" onclick='x()'>&amp; <b>t</b></div><!-- c -->", "language": "html" },
+   "expect": { "contains": ["&lt;div</span>", "&amp;amp; ", "&lt;!-- c --&gt;</span>"], "matches": "^(?![\\s\\S]*<div)" }
+  },
+  {
+   "id": "e-json-escape",
+   "kind": "edge",
+   "title": "JSON keys, literals and an escaped quote",
+   "args": { "input": "{\"a\": [1, true, null, \"x\\\"y\"]}", "language": "json" },
+   "expect": { "contains": ["<span style=\"color:#953800\">&quot;a&quot;</span>", "<span style=\"color:#0a3069\">&quot;x\\&quot;y&quot;</span>"] }
+  },
+  {
+   "id": "e-css-style-tag",
+   "kind": "edge",
+   "title": "</style> inside a CSS string",
+   "args": { "input": ".a::before { content: \"</style>\"; color: #fff }", "language": "css" },
+   "expect": { "contains": ["&quot;&lt;/style&gt;&quot;"] }
+  },
+  {
+   "id": "e-template-regex",
+   "kind": "edge",
+   "title": "template literal and regex with an escaped slash",
+   "args": { "input": "let s = `a ${b} c`; /re\\/g/.test(x)", "language": "typescript" },
+   "expect": { "contains": ["<span style=\"color:#0a3069\">`a ${b} c`</span>", "<span style=\"color:#116329\">/re\\/g/</span>"] }
+  },
+  {
+   "id": "e-plain-tabs",
+   "kind": "edge",
+   "title": "plain text keeps tabs and double spaces",
+   "args": { "input": "\tindent\ttab  two  spaces & <", "language": "plain" },
+   "expect": { "contains": ["<code>\tindent\ttab  two  spaces &amp; &lt;</code>"] }
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty",
+   "args": { "input": "" },
+   "expect": { "error": "empty" }
+  },
+  {
+   "id": "b-unclosed-comment",
+   "kind": "breaking",
+   "title": "an unclosed block comment",
+   "args": { "input": "/* unclosed comment\nconst x = 1" },
+   "outcome": "either"
+  },
+  {
+   "id": "b-large",
+   "kind": "breaking",
+   "title": "100,000 lines with line numbers",
+   "args": { "input": { "repeat": "const a = \"<b>\" + 1; // c\n", "times": 100000 }, "lineNumbers": true },
+   "outcome": "either",
+   "timeoutMs": 60000
+  }
+ ]
+}

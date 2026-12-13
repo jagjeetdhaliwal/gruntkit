@@ -1,0 +1,84 @@
+{
+ "tool": "http-headers-reference",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Directions checked against RFC 9110/9111, RFC 6265 (cookies), RFC 6797 (HSTS), W3C CSP 3 and the Fetch standard (CORS headers). Lookup is case-insensitive and literal.",
+ "cases": [
+  {
+   "id": "n-csp",
+   "kind": "normal",
+   "title": "exact header name",
+   "args": { "input": "Content-Security-Policy" },
+   "expect": { "data": { "count": 1, "rows": [{ "header": "Content-Security-Policy", "direction": "response" }] } },
+   "source": "W3C CSP Level 3: a response header"
+  },
+  {
+   "id": "n-lowercase",
+   "kind": "normal",
+   "title": "header names are case-insensitive",
+   "args": { "input": "content-type" },
+   "expect": { "data": { "count": 1, "rows": [{ "header": "Content-Type", "direction": "both" }] } },
+   "source": "RFC 9110 section 5.1: field names are case-insensitive; Content-Type is used in requests and responses"
+  },
+  {
+   "id": "n-set-cookie",
+   "kind": "normal",
+   "title": "Set-Cookie is a response header",
+   "args": { "input": "Set-Cookie" },
+   "expect": { "data": { "rows": [{ "header": "Set-Cookie", "direction": "response" }] } },
+   "source": "RFC 6265 section 4.1"
+  },
+  {
+   "id": "n-topic",
+   "kind": "normal",
+   "title": "a topic word",
+   "args": { "input": "cache" },
+   "expect": { "contains": ["Cache-Control\tboth", "Vary\tresponse", "Age\tresponse"] },
+   "source": "RFC 9111 sections 5.1, 5.2; RFC 9110 section 12.5.5"
+  },
+  {
+   "id": "e-hsts",
+   "kind": "edge",
+   "title": "a long header name",
+   "args": { "input": "Strict-Transport-Security" },
+   "expect": { "data": { "rows": [{ "header": "Strict-Transport-Security", "direction": "response" }] } },
+   "source": "RFC 6797 section 6.1"
+  },
+  {
+   "id": "e-cookie-request",
+   "kind": "edge",
+   "title": "Cookie is a request header",
+   "args": { "input": "Cookie" },
+   "expect": { "contains": ["Cookie\trequest"] },
+   "source": "RFC 6265 section 4.2"
+  },
+  {
+   "id": "e-whole-table",
+   "kind": "edge",
+   "title": "empty input lists everything",
+   "args": { "input": "" },
+   "outcome": "ok"
+  },
+  {
+   "id": "b-unknown",
+   "kind": "breaking",
+   "title": "a header that is not in the table",
+   "args": { "input": "nonexistent-header-xyz" },
+   "expect": { "error": "Nothing in the http-headers table matches" }
+  },
+  {
+   "id": "b-regex",
+   "kind": "breaking",
+   "title": "regular-expression syntax is literal",
+   "args": { "input": "(.*)+$" },
+   "expect": { "error": "Nothing in the http-headers table matches" }
+  },
+  {
+   "id": "b-long",
+   "kind": "breaking",
+   "title": "a 100,000-character query",
+   "args": { "input": { "repeat": "x-", "times": 50000 } },
+   "outcome": "refused"
+  }
+ ]
+}

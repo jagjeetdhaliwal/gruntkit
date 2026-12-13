@@ -1,0 +1,107 @@
+{
+ "tool": "css-animation-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Shorthand order checked against CSS Animations 1 (name, duration, timing, delay, count, direction, fill-mode) and the 'animation' grammar. Class names and timing are validated, so the preview is safe. Open: (1) cubic-bezier() with an x outside [0, 1] is passed through, which CSS Easing 1 says makes the whole declaration invalid, so the animation silently never runs (b-bezier-x-out-of-range); (2) steps(0) is passed through, also invalid (steps() needs a positive integer) (b-steps-zero); (3) name 'none' gives '@keyframes none' and 'animation: none ...', which CSS Animations 1 excludes from <keyframes-name>, so nothing animates (e-name-none).",
+ "cases": [
+  {
+   "id": "n-default-fade",
+   "kind": "normal",
+   "title": "default fade-in",
+   "args": {},
+   "expect": { "text": "@keyframes fade-in {\n  from { opacity: 0; }\n  to { opacity: 1; }\n}\n\n.fade-in {\n  animation: fade-in 600ms ease both;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .fade-in { animation: none; }\n}" },
+   "source": "CSS Animations 1 'animation' shorthand; Media Queries 5 prefers-reduced-motion"
+  },
+  {
+   "id": "n-spin-infinite",
+   "kind": "normal",
+   "title": "infinite linear spin",
+   "args": { "animation": "spin", "duration": 1000, "timing": "linear", "iterations": "infinite" },
+   "expect": { "contains": ["to { transform: rotate(360deg); }", "infinite", "linear"], "matches": "animation: spin (1s|1000ms) linear infinite" },
+   "source": "CSS Animations 1"
+  },
+  {
+   "id": "n-all-options",
+   "kind": "normal",
+   "title": "every option set, delay after duration",
+   "args": { "animation": "slide-in-left", "duration": 250, "delay": 100, "timing": "cubic-bezier(0.4, 0, 0.2, 1)", "iterations": "2.5", "direction": "alternate", "fillMode": "forwards", "name": "enter" },
+   "expect": { "contains": ["@keyframes enter {", "translateX(-100%)", "animation: enter 250ms cubic-bezier(0.4, 0, 0.2, 1) 100ms 2.5 alternate forwards;"] },
+   "source": "CSS Animations 1: the first time is the duration, the second the delay"
+  },
+  {
+   "id": "n-steps",
+   "kind": "normal",
+   "title": "a steps() timing",
+   "args": { "timing": "steps(4)" },
+   "expect": { "contains": ["animation: fade-in 600ms steps(4) both;"] },
+   "source": "CSS Easing 1 steps()"
+  },
+  {
+   "id": "e-bezier-overshoot-y",
+   "kind": "edge",
+   "title": "a y value outside 0..1 is allowed",
+   "args": { "timing": "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+   "expect": { "contains": ["cubic-bezier(0.34, 1.56, 0.64, 1)"] },
+   "source": "CSS Easing 1: only x1 and x2 are limited to [0, 1]"
+  },
+  {
+   "id": "e-name-none",
+   "kind": "edge",
+   "title": "the name none cannot be a keyframes name",
+   "args": { "name": "none" },
+   "outcome": "refused",
+   "source": "CSS Animations 1: <keyframes-name> excludes 'none'; 'animation: none ...' turns the animation off"
+  },
+  {
+   "id": "e-duration-1ms",
+   "kind": "edge",
+   "title": "the shortest duration",
+   "args": { "duration": 1 },
+   "expect": { "contains": ["1ms"] }
+  },
+  {
+   "id": "b-bezier-x-out-of-range",
+   "kind": "breaking",
+   "title": "cubic-bezier with x1 = 2",
+   "args": { "timing": "cubic-bezier(2, 0, 0, 1)" },
+   "outcome": "refused",
+   "source": "CSS Easing 1 section 2.2: x values outside [0, 1] make the function invalid"
+  },
+  {
+   "id": "b-steps-zero",
+   "kind": "breaking",
+   "title": "steps(0)",
+   "args": { "timing": "steps(0)" },
+   "outcome": "refused",
+   "source": "CSS Easing 1: steps() needs a positive integer"
+  },
+  {
+   "id": "b-timing-injection",
+   "kind": "breaking",
+   "title": "timing that tries to close the rule",
+   "args": { "timing": "ease; } body { display:none" },
+   "expect": { "error": "timing must be" }
+  },
+  {
+   "id": "b-negative-iterations",
+   "kind": "breaking",
+   "title": "a negative iteration count",
+   "args": { "iterations": "-1" },
+   "expect": { "error": "iterations" }
+  },
+  {
+   "id": "b-huge-duration",
+   "kind": "breaking",
+   "title": "an enormous duration",
+   "args": { "duration": 1e308 },
+   "expect": { "error": "duration" }
+  },
+  {
+   "id": "b-markup-name",
+   "kind": "breaking",
+   "title": "a name holding markup",
+   "args": { "name": "</style><script>" },
+   "expect": { "error": "class name" }
+  }
+ ]
+}

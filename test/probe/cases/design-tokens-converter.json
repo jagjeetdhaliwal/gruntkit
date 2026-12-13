@@ -1,0 +1,108 @@
+{
+ "tool": "design-tokens-converter",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Checked against the W3C Design Tokens Community Group format (2025.10 draft: $value, $type inherited from groups, {a.b} aliases, composite shadow/border/typography/cubicBezier/fontFamily) and the Tokens Studio JSON (value/type). The Sass output was compiled with this repo's scss-to-css (Dart Sass) through 'then'. Open: (1) Sass output keeps the JSON order, so an alias to a token defined later gives '$accent: $brand;' before '$brand' exists, and Dart Sass stops with 'Undefined variable' (n-scss-forward-alias); (2) a Tokens Studio boxShadow object is written as raw JSON, '--shadow: {\"x\":0,...}', not as a box-shadow value (e-tokens-studio-shadow; the W3C shadow type is converted fine); (3) values are written unescaped, so a token value 'red; } body { display:none' closes :root and adds a rule (b-css-breakout).",
+ "cases": [
+  {
+   "id": "n-css-alias",
+   "kind": "normal",
+   "title": "W3C tokens to CSS, alias kept as var()",
+   "args": { "input": "{\"color\":{\"$type\":\"color\",\"brand\":{\"$value\":\"#3366cc\"},\"accent\":{\"$value\":\"{color.brand}\"}},\"space\":{\"sm\":{\"$value\":\"4px\",\"$type\":\"dimension\"}}}" },
+   "expect": { "text": ":root {\n  --color-brand: #3366cc;\n  --color-accent: var(--color-brand);\n  --space-sm: 4px;\n}", "data": { "count": 3 } },
+   "source": "DTCG format: $type inherits from the group; {color.brand} is an alias"
+  },
+  {
+   "id": "n-css-resolved-prefix",
+   "kind": "normal",
+   "title": "aliases resolved, with a prefix",
+   "args": { "input": "{\"color\":{\"$type\":\"color\",\"brand\":{\"$value\":\"#3366cc\"},\"accent\":{\"$value\":\"{color.brand}\"}}}", "references": false, "prefix": "ds" },
+   "expect": { "text": ":root {\n  --ds-color-brand: #3366cc;\n  --ds-color-accent: #3366cc;\n}" },
+   "source": "DTCG alias resolution"
+  },
+  {
+   "id": "n-tailwind",
+   "kind": "normal",
+   "title": "Tailwind theme.extend by type",
+   "args": { "input": "{\"color\":{\"$type\":\"color\",\"brand\":{\"$value\":\"#3366cc\"}},\"space\":{\"sm\":{\"$value\":\"4px\",\"$type\":\"dimension\"}}}", "format": "tailwind" },
+   "expect": { "contains": ["\"colors\": {\n        \"brand\": \"#3366cc\"", "\"spacing\": {\n        \"sm\": \"4px\""] },
+   "source": "Tailwind CSS 3 theme.extend.colors / spacing"
+  },
+  {
+   "id": "n-composites",
+   "kind": "normal",
+   "title": "W3C composite and array types",
+   "args": { "input": "{\"font\":{\"$type\":\"fontFamily\",\"$value\":[\"Helvetica Neue\",\"sans-serif\"]},\"e\":{\"$type\":\"cubicBezier\",\"$value\":[0.5,0,1,1]},\"s\":{\"$type\":\"shadow\",\"$value\":{\"color\":\"#00000080\",\"offsetX\":\"0px\",\"offsetY\":\"2px\",\"blur\":\"4px\",\"spread\":\"0px\"}},\"b\":{\"$type\":\"border\",\"$value\":{\"color\":\"#000\",\"width\":\"1px\",\"style\":\"solid\"}}}" },
+   "expect": { "contains": ["--font: \"Helvetica Neue\", sans-serif;", "--e: cubic-bezier(0.5, 0, 1, 1);", "--s: 0px 2px 4px 0px #00000080;", "--b: 1px solid #000;"] },
+   "source": "DTCG format sections 8.x composite types; CSS box-shadow and border shorthands"
+  },
+  {
+   "id": "n-scss-forward-alias",
+   "kind": "normal",
+   "title": "Sass output compiles when an alias points forward",
+   "args": { "input": "{\"accent\":{\"$value\":\"{brand}\"},\"brand\":{\"$value\":\"#fff\"}}", "format": "scss" },
+   "expect": { "contains": ["$brand: #fff;"] },
+   "then": { "tool": "scss-to-css", "into": "input", "expect": { "text": "" } },
+   "source": "Sass: a variable must be declared before use; Dart Sass reports 'Undefined variable'"
+  },
+  {
+   "id": "e-js-keys",
+   "kind": "edge",
+   "title": "JS module from names with spaces and dots",
+   "args": { "input": "{\"a b\":{\"$value\":\"1px\"},\"c\":{\"d\":{\"$value\":\"a'b\\\"c\"}}}", "format": "js" },
+   "expect": { "contains": ["export const tokens = {", "\"d\": \"a'b\\\"c\""] },
+   "source": "JSON.stringify string escaping is valid JavaScript"
+  },
+  {
+   "id": "e-tokens-studio-shadow",
+   "kind": "edge",
+   "title": "Tokens Studio boxShadow object",
+   "args": { "input": "{\"primary\":{\"value\":\"#fff\",\"type\":\"color\"},\"shadow\":{\"value\":{\"x\":0,\"y\":2,\"blur\":4,\"spread\":0,\"color\":\"#000\"},\"type\":\"boxShadow\"}}" },
+   "expect": { "contains": ["--primary: #fff;"], "matches": "--shadow: 0(px)? 2px 4px 0(px)? #000;" },
+   "source": "Tokens Studio boxShadow {x, y, blur, spread, color} maps to box-shadow"
+  },
+  {
+   "id": "e-alias-in-calc",
+   "kind": "edge",
+   "title": "an alias inside a larger value",
+   "args": { "input": "{\"c\":{\"$value\":\"calc({s.a} * 2)\"},\"s\":{\"a\":{\"$value\":\"4px\"}}}", "references": false },
+   "expect": { "contains": ["--c: calc(4px * 2);"] }
+  },
+  {
+   "id": "b-cycle",
+   "kind": "breaking",
+   "title": "two tokens referring to each other",
+   "args": { "input": "{\"a\":{\"$value\":\"{b}\"},\"b\":{\"$value\":\"{a}\"}}" },
+   "expect": { "error": "refers back to itself" }
+  },
+  {
+   "id": "b-missing-ref",
+   "kind": "breaking",
+   "title": "a reference to nothing",
+   "args": { "input": "{\"a\":{\"$value\":\"{missing.x}\"}}" },
+   "expect": { "error": "points at no token" }
+  },
+  {
+   "id": "b-not-json",
+   "kind": "breaking",
+   "title": "not JSON",
+   "args": { "input": "not json" },
+   "expect": { "error": "not valid JSON" }
+  },
+  {
+   "id": "b-empty-object",
+   "kind": "breaking",
+   "title": "an empty object",
+   "args": { "input": "{}" },
+   "expect": { "error": "No tokens" }
+  },
+  {
+   "id": "b-css-breakout",
+   "kind": "breaking",
+   "title": "a value that closes the :root rule",
+   "args": { "input": "{\"x\":{\"$value\":\"red; } body { display:none\"}}" },
+   "expect": { "matches": "^:root \\{\\n  --x: [^}\\n]*\\n\\}$" },
+   "source": "CSS Syntax 3: an unmatched } in a custom property ends the rule; it must be refused or escaped"
+  }
+ ]
+}

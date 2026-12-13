@@ -1,0 +1,84 @@
+{
+ "tool": "css-toggle-generator",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Geometry checked by hand: track height = round(width x 0.5625), knob = height - 2 x inset, travel = width - knob - 2 x inset (48 -> 27, 21, 21; 28 -> 16, 12, 12). Markup checked against WAI-ARIA 1.2 role=switch on a checkbox, with the visible label wrapping the input. Label text is HTML-escaped. Open: an empty label gives a switch with no accessible name at all (no text, no aria-label), which contradicts 'accessible' in the description (e-empty-label); WCAG 2.2 SC 4.1.2 needs a name.",
+ "cases": [
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "default 48px switch",
+   "args": {},
+   "expect": { "contains": ["<label class=\"switch\">\n  <input type=\"checkbox\" role=\"switch\">\n  <span class=\"switch__track\" aria-hidden=\"true\"></span>\n  Notifications\n</label>", "width: 48px;\n  height: 27px;", "top: 3px;\n  left: 3px;\n  width: 21px;\n  height: 21px;", "transform: translateX(21px);", ".switch input:focus-visible + .switch__track {\n  outline: 2px solid #16a34a;"] },
+   "source": "hand geometry: 27 = 3 + 21 + 3, 48 - 21 - 6 = 21; WAI-ARIA 1.2 switch role"
+  },
+  {
+   "id": "n-smallest-custom",
+   "kind": "normal",
+   "title": "28px switch with every colour in a different notation",
+   "args": { "width": 28, "on": "#000", "off": "rgb(255, 0, 0)", "knob": "hsl(0,0%,50%)", "name": "dm" },
+   "expect": { "contains": ["width: 28px;\n  height: 16px;", "background: #ff0000;", "background: #808080;", ".dm input:checked + .dm__track {\n  background: #000000;", "transform: translateX(12px);"] },
+   "source": "hsl(0,0%,50%) = 127.5 -> #808080 (CSS Color 4); 28 - 12 - 4 = 12"
+  },
+  {
+   "id": "n-reduced-motion",
+   "kind": "normal",
+   "title": "transitions off for reduced motion",
+   "args": { "name": "t" },
+   "expect": { "contains": ["@media (prefers-reduced-motion: reduce) {\n  .t__track, .t__track::after { transition: none; }\n}"] },
+   "source": "Media Queries 5"
+  },
+  {
+   "id": "e-escaped-label",
+   "kind": "edge",
+   "title": "label text with markup and quotes is escaped",
+   "args": { "label": "Dark <b>mode</b> & \"x\"" },
+   "expect": { "contains": ["Dark &lt;b&gt;mode&lt;/b&gt; &amp;"] },
+   "source": "HTML: text content must escape < and &"
+  },
+  {
+   "id": "e-largest",
+   "kind": "edge",
+   "title": "largest switch",
+   "args": { "width": 120 },
+   "expect": { "contains": ["width: 120px;\n  height: 67px;", "top: 7px;\n  left: 7px;\n  width: 53px;\n  height: 53px;", "transform: translateX(53px);"] },
+   "source": "120 x 0.56 = 67.2 -> 67 (as 48 -> 27, 28 -> 16); inset 7 + knob 53 + inset 7 = 67; travel 120 - 53 - 14 = 53"
+  },
+  {
+   "id": "e-empty-label",
+   "kind": "edge",
+   "title": "an empty label still leaves the switch a name",
+   "args": { "label": "" },
+   "expect": { "matches": "aria-label=\"[^\"]+\"|aria-labelledby" },
+   "source": "WCAG 2.2 SC 4.1.2: a switch needs an accessible name"
+  },
+  {
+   "id": "e-unicode-label",
+   "kind": "edge",
+   "title": "right-to-left label",
+   "args": { "label": "התראות" },
+   "expect": { "contains": ["התראות"] }
+  },
+  {
+   "id": "b-width-small",
+   "kind": "breaking",
+   "title": "too narrow",
+   "args": { "width": 27 },
+   "expect": { "error": "28 to 120" }
+  },
+  {
+   "id": "b-bad-colour",
+   "kind": "breaking",
+   "title": "a colour trying to close the rule",
+   "args": { "knob": "#fff} body{display:none" },
+   "expect": { "error": "Cannot read knob" }
+  },
+  {
+   "id": "b-markup-name",
+   "kind": "breaking",
+   "title": "a class name with a quote",
+   "args": { "name": "s\" onclick=\"x" },
+   "expect": { "error": "class name" }
+  }
+ ]
+}

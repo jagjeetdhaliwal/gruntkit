@@ -1,0 +1,89 @@
+{
+ "tool": "query-string-builder",
+ "testedBy": "code tester (agent), part 2",
+ "updated": "2026-12-13",
+ "notes": "Encoding checked against RFC 3986 (unreserved characters and sub-delims may stay; everything else percent-encoded as UTF-8) and ECMAScript encodeURIComponent; round trip through query-string-parser. Open: a lone surrogate in a value escapes as 'URIError: URI malformed' instead of a ToolError (b-lone-surrogate); the same bug is open on utm-builder from the fuzzer.",
+ "cases": [
+  {
+   "id": "n-encoding",
+   "kind": "normal",
+   "title": "spaces, & inside a value, emoji, empty value, + and = in values",
+   "args": { "input": "q=hello world\nlang=en&fr\nemoji=😀\nempty=\na+b=c=d" },
+   "expect": { "text": "q=hello%20world&lang=en%26fr&emoji=%F0%9F%98%80&empty=&a%2Bb=c%3Dd" },
+   "source": "RFC 3986 section 2; encodeURIComponent; UTF-8 of U+1F600 is F0 9F 98 80"
+  },
+  {
+   "id": "n-append-base",
+   "kind": "normal",
+   "title": "appended to a URL that has a query and fragment",
+   "args": { "input": "a=1", "base": "https://e.com/p?x=1#frag" },
+   "expect": { "data": { "url": "https://e.com/p?x=1&a=1#frag" } },
+   "source": "RFC 3986 section 3: the query comes before the fragment"
+  },
+  {
+   "id": "n-round-trip",
+   "kind": "normal",
+   "title": "the parser reads back what the builder wrote",
+   "args": { "input": "name=Zoë & co\npath=/a/b?c\nk=v" },
+   "expect": { "contains": ["name=Zo%C3%AB%20%26%20co"] },
+   "then": { "tool": "query-string-parser", "into": "input", "expect": { "data": { "pairs": [{ "key": "name", "value": "Zoë & co" }, { "key": "path", "value": "/a/b?c" }, { "key": "k", "value": "v" }] } } }
+  },
+  {
+   "id": "e-sub-delims",
+   "kind": "edge",
+   "title": "characters encodeURIComponent leaves alone",
+   "args": { "input": "k=~!*'()-_." },
+   "expect": { "text": "k=~!*'()-_." },
+   "source": "RFC 3986: unreserved and sub-delims are allowed in a query"
+  },
+  {
+   "id": "e-crlf",
+   "kind": "edge",
+   "title": "Windows line endings and a trailing newline",
+   "args": { "input": "a=1\r\nb=2\r\n" },
+   "expect": { "text": "a=1&b=2" }
+  },
+  {
+   "id": "e-repeat-key",
+   "kind": "edge",
+   "title": "a repeated key is kept twice",
+   "args": { "input": "a=1\na=2", "base": "https://e.com/" },
+   "expect": { "data": { "url": "https://e.com/?a=1&a=2" } }
+  },
+  {
+   "id": "e-empty-query-base",
+   "kind": "edge",
+   "title": "a base ending in a bare ?",
+   "args": { "input": "a=1", "base": "https://e.com/p?" },
+   "expect": { "data": { "url": "https://e.com/p?a=1" } }
+  },
+  {
+   "id": "b-no-equals",
+   "kind": "breaking",
+   "title": "a line without =",
+   "args": { "input": "noequals" },
+   "expect": { "error": "is not key=value" }
+  },
+  {
+   "id": "b-bad-base",
+   "kind": "breaking",
+   "title": "a base that is not a URL",
+   "args": { "input": "a=1", "base": "not a url" },
+   "expect": { "error": "not an absolute URL" }
+  },
+  {
+   "id": "b-lone-surrogate",
+   "kind": "breaking",
+   "title": "a lone surrogate",
+   "args": { "input": "x=\ud800" },
+   "outcome": "either"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "nothing",
+   "args": { "input": "" },
+   "expect": { "error": "input is empty" }
+  }
+ ]
+}
