@@ -68,3 +68,54 @@ test('loan and mortgage totals agree with the rounded payment', async () => {
   assert.equal(mortgage.totalPaid, Math.round((359 * mortgage.monthlyPayment + mortgage.finalPayment) * 100) / 100);
   await refused('loan-calculator', { principal: 1000, annualRatePercent: 5, months: 1e7 }, /at most 1200/);
 });
+
+// ------------------------------------------------------------ maths
+
+test('triangles: the right-angled SSA case, a flat 0.1/0.2/0.3 and a needle', async () => {
+  const right = await data('triangle-calculator', { a: 4, b: 8, A: 30 });
+  assert.equal(right.count, 1);
+  assert.equal(right.B, 90);
+  await refused('triangle-calculator', { a: 0.1, b: 0.2, c: 0.3 }, /triangle inequality/);
+  const needle = await data('triangle-calculator', { a: 1e-10, b: 1, c: 1 });
+  assert.equal(needle.A, 5.72957795131e-9);
+  assert.match(needle.type, /acute/);
+});
+
+test('derivatives refuse a point with no derivative', async () => {
+  await refused('derivative-calculator', { expression: 'abs(x)', at: '0' }, /no derivative at x = 0/);
+  await refused('derivative-calculator', { expression: 'tan(x)', at: 'pi/2' }, /derivative/);
+  assert.equal((await data('derivative-calculator', { expression: 'abs(x)', at: '2' })).decimal, 1);
+});
+
+test('rounding that carries into a new digit keeps the figures asked for', async () => {
+  assert.equal((await data('significant-figures', { input: '9.996', round: 3 })).rounded, '10.0');
+  assert.equal((await data('significant-figures', { input: '0.09996', round: 3 })).rounded, '0.100');
+});
+
+test('long sums of whole numbers, whole powers and averages stay exact', async () => {
+  const sum = await data('summation-calculator', { expression: 'n^3', to: 1000000 });
+  assert.equal(sum.sum, '250000500000250000000000');
+  assert.equal(sum.exact, true);
+  assert.equal((await data('exponent-calculator', { base: 9007199254740992, exponent: 2 })).result, '81129638414606681695789005144064');
+  const avg = await text('average-calculator', { input: '9007199254740993 9007199254740995' });
+  assert.match(avg, /mean: 9007199254740994/);
+  assert.match(avg, /min: 9007199254740993/);
+  assert.match(await text('average-calculator', { input: '0.1\n0.2\n0.3' }), /sum: 0\.6\n/);
+  await refused('big-number-calculator', { input: '9^9^9' }, /too large/);
+});
+
+test('simplify: exact check for large coefficients, and forms read differently', async () => {
+  assert.match(await text('simplify-expression', { expression: '(x+1)^30', operation: 'expand' }), /155117520\*x\^15/);
+  const root = await data('simplify-expression', { expression: 'sqrt(x^2)' });
+  assert.equal(root.unchanged, false);
+});
+
+test('parallel vectors, polygon surds and quadratic factors', async () => {
+  assert.equal((await data('vector-calculator', { a: '1, 2', b: '2, 4' })).angleDegrees, 0);
+  assert.equal((await data('vector-calculator', { a: '1, 2', b: '-2, -4' })).angleDegrees, 180);
+  assert.equal((await data('area-calculator', { shape: 'regular-polygon', side: 2, sides: 6 })).area.exact, '6√3');
+  const quartic = await data('cubic-solver', { input: 'x^4 - 5x^2 + 6' });
+  assert.equal(quartic.factored, '(x^2 - 2)(x^2 - 3)');
+  assert.deepEqual(quartic.roots.map((r: { exact: string }) => r.exact), ['-√2', '√2', '-√3', '√3']);
+  await refused('volume-calculator', { shape: 'sphere', radius: 1, diameter: 2 }, /not both/);
+});

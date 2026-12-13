@@ -30,7 +30,7 @@ export const mathsTools: Tool[] = [
     description: 'Percent error of a measurement, |measured - accepted| / |accepted| × 100, with the signed error, the absolute error and the working, for lab reports.',
     keywords: ['percentage error', 'experimental error', 'relative error', 'lab report', 'accuracy'] }),
   defineTool(primeFactorization, { id: 'prime-factorization', name: 'Prime Factorisation Calculator', category: 'utilities',
-    description: 'Break a whole number of up to 40 digits into prime factors (360 = 2^3 × 3^2 × 5) with the factor-tree divisions, its divisors, how many there are and their sum.',
+    description: 'Break a whole number of up to 40 digits into prime factors (360 = 2^3 × 3^2 × 5) with the factor-tree divisions, its divisors, how many there are and their sum. Primes are proved prime; a part whose prime factors all have more than about 12 digits (such as a product of two 20-digit primes) is reported as composite but not split.',
     keywords: ['prime factors', 'factor tree', 'prime factorization', 'factors of', 'divisors', 'factorise'] }),
   defineTool(bigNumber, { id: 'big-number-calculator', name: 'Big Number Calculator', category: 'utilities',
     description: 'Exact arithmetic on numbers of any length: + - × ÷, powers, factorials, mod, gcd and nCr on whole numbers, decimals and fractions, with no rounding; fractions also come as decimals.',

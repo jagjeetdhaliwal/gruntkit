@@ -182,7 +182,12 @@ export function parseWith<T>(source: string, kind: NumberKind<T>, options: Parse
 /** Digits a single exact result may have, so a typo such as 10^10^10 fails quickly. */
 export const MAX_RESULT_DIGITS = 20_000;
 
-const digitsOf = (n: bigint) => (n < 0n ? -n : n).toString().length;
+/** log10 of |n|, in floating point (good to many digits, enough to size a power). */
+function log10Of(n: bigint): number {
+  const text = (n < 0n ? -n : n).toString();
+  const lead = Math.min(15, text.length);
+  return text.length - lead + Math.log10(Number(text.slice(0, lead)));
+}
 
 export function qPow(base: Q, exponent: Q): Q {
   if (exponent.d !== 1n) {
@@ -197,10 +202,12 @@ export function qPow(base: Q, exponent: Q): Q {
     if (e < 0n) throw new ToolError('0 cannot be raised to a negative power (division by zero)');
     return ZERO;
   }
-  const size = BigInt(Math.max(digitsOf(base.n), digitsOf(base.d)));
   const magnitude = e < 0n ? -e : e;
   if ((base.n === 1n || base.n === -1n) && base.d === 1n) return base.n === 1n || magnitude % 2n === 0n ? ONE : q(-1n);
-  need((size - 1n) * magnitude <= BigInt(MAX_RESULT_DIGITS), `The power is too large: the result would have more than ${MAX_RESULT_DIGITS.toLocaleString('en')} digits`);
+  // The result has about magnitude × log10(base) digits; checked before any digit is worked out,
+  // so a single-digit base counts too (9^9^9 = 9^387420489 has 369,693,100 digits).
+  const digits = Math.max(log10Of(base.n), log10Of(base.d)) * Number(magnitude);
+  need(digits <= MAX_RESULT_DIGITS, `The power is too large: the result would have more than ${MAX_RESULT_DIGITS.toLocaleString('en')} digits`);
   const n = base.n ** magnitude;
   const d = base.d ** magnitude;
   return e < 0n ? q(d, n) : q(n, d);
