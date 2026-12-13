@@ -70,6 +70,19 @@ test('the probe lets a word list hold the word "undefined", and still flags it e
   assert.match(oddOutput('width: NaNpx', null, {}) ?? '', /NaN/);
 });
 
+test('a case can mark words such as "undefined" as meant, and expect nothing else', async () => {
+  assert.equal(oddOutput('slope: undefined (vertical line)', null, {}, ['undefined']), undefined);
+  assert.equal(oddOutput('x → -Infinity', null, {}, ['Infinity']), undefined);
+  assert.match(oddOutput('slope: undefined, area NaN', null, {}, ['undefined']) ?? '', /NaN/);
+  const answer = { kind: 'answer', result: { text: 'slope: undefined (vertical line)', data: {} } } as const;
+  const allowed = await judge({ id: 'x', kind: 'edge', title: 'x', args: {}, outcome: 'ok', expect: { allowWords: ['undefined'] } }, answer, {});
+  assert.equal(allowed.verdict, 'pass');
+  const refusalWanted = await judge({ id: 'x', kind: 'breaking', title: 'x', args: {}, outcome: 'refused', expect: { allowWords: ['undefined'] } }, answer, {});
+  assert.equal(refusalWanted.verdict, 'wrong');
+  const replayed = await judge({ id: 'example-again-1', kind: 'normal', title: 'x', args: {}, outcome: 'ok', fromExample: true }, answer, {});
+  assert.equal(replayed.verdict, 'pass');
+});
+
 test('an output folder that cannot be written is a clear refusal on the CLI and over MCP', { skip: process.getuid?.() === 0 && 'root can write anywhere' }, async () => {
   const input = join(dir, 'in.txt');
   writeFileSync(input, 'abc');

@@ -88,7 +88,9 @@ Take one tool at a time.
      `"outcome": "either"` when both an answer and a refusal would be fine. An answer is still
      marked suspicious when it prints NaN, Infinity, undefined or [object Object] that the input did
      not hold, with or without a unit stuck to it (`NaN%`, `Infinitydeg`); only worked examples
-     (`examples` runs) are trusted to mean those words.
+     (`examples` runs, and the fuzz cases that replay them) are trusted to mean those words. When a
+     case's answer is meant to hold one (a slope that is "undefined", a limit "as x → Infinity"), list
+     it in `"expect": { "allowWords": ["undefined"] }`; on its own, `allowWords` expects nothing else.
 4. **Run them**: `node scripts/probe.ts cases <tool>`.
 5. **Check every problem before you report it.** When a case fails, decide which is wrong: the
    tool, or your expectation. If your expectation was wrong, fix the case. If the tool is wrong,

@@ -66,10 +66,11 @@ export function inWordList(output: string, index: number, length: number): boole
 }
 
 /** NaN, undefined and the like in the output, when the input did not contain them (words in a word list aside). */
-export function oddOutput(text: string, data: unknown, args: Record<string, unknown>): string | undefined {
+export function oddOutput(text: string, data: unknown, args: Record<string, unknown>, allowWords: readonly string[] = []): string | undefined {
   const input = JSON.stringify(args) ?? '';
   const output = `${text}\n${JSON.stringify(data) ?? ''}`;
-  const match = [...output.matchAll(new RegExp(ODD.source, 'g'))].find((m) => !inWordList(output, m.index, m[0].length));
+  const allowed = (word: string) => allowWords.includes(word) || allowWords.includes(word.replace(/^-/, ''));
+  const match = [...output.matchAll(new RegExp(ODD.source, 'g'))].find((m) => !allowed(m[0]) && !inWordList(output, m.index, m[0].length));
   if (!match || input.includes(match[0].replace(/^-/, ''))) return undefined;
   const at = Math.max(0, match.index - 60);
   return `output contains "${match[0]}": …${output.slice(at, match.index + 60).replace(/\s+/g, ' ')}…`;
@@ -84,7 +85,10 @@ export function oddOutput(text: string, data: unknown, args: Record<string, unkn
 export async function judge(test: ProbeCase, outcome: Outcome, platform: Platform, options: { noData?: boolean; noFileType?: boolean; trusted?: boolean } = {}): Promise<Judged> {
   if (outcome.kind === 'not-applicable') return { verdict: 'skipped', detail: outcome.reason };
   if (outcome.kind === 'crash') return { verdict: 'crash', detail: lines(outcome.detail), answered: false };
-  const expect = options.noFileType && test.expect?.files ? { ...test.expect, files: { ...test.expect.files, type: undefined } } : test.expect;
+  // allowWords only tunes the odd-output check; a case with nothing else in expect expects nothing more.
+  const { allowWords = [], ...expected } = test.expect ?? {};
+  const given = test.expect && Object.keys(expected).length ? expected : undefined;
+  const expect = options.noFileType && given?.files ? { ...given, files: { ...given.files, type: undefined } } : given;
   if (outcome.kind === 'refused') {
     const { message, unsupported } = outcome;
     // The adapters mark these crashes themselves; this catches one that reached here as a refusal anyway.
@@ -112,6 +116,6 @@ export async function judge(test: ProbeCase, outcome: Outcome, platform: Platfor
   } else if (test.outcome === 'refused') {
     return { verdict: 'wrong', detail: `answered where a refusal was expected: ${lines(result.text)}`, answered: true };
   }
-  const odd = options.trusted ? undefined : oddOutput(result.text, result.data, test.args);
+  const odd = options.trusted || test.fromExample ? undefined : oddOutput(result.text, result.data, test.args, allowWords);
   return odd ? { verdict: 'suspicious', detail: odd, answered: true } : { verdict: 'pass', answered: true };
 }

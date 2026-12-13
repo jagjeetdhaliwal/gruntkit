@@ -18,8 +18,15 @@ export interface ProbeCase {
   kind: CaseKind;
   title: string;
   args: Record<string, unknown>;
-  /** What the result must be, in the worked-example format (text, contains, matches, data, files, error). */
-  expect?: Expect;
+  /**
+   * What the result must be, in the worked-example format (text, contains, matches, data, files, error).
+   * `allowWords` lists words such as "undefined" or "Infinity" that the answer is meant to hold, so the
+   * check for NaN, undefined, Infinity and [object Object] leaking into output skips them; on its own it
+   * expects nothing else.
+   */
+  expect?: Expect & { allowWords?: string[] };
+  /** Set on generated cases that replay a worked example: like examples, they are trusted to mean such words. */
+  fromExample?: boolean;
   /** Without `expect`: whether the tool should answer ("ok"), refuse with a clear message ("refused"), or either. */
   outcome?: 'ok' | 'refused' | 'either';
   /** Where the expected answer comes from, when it was worked out independently. */

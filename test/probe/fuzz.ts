@@ -81,6 +81,6 @@ export function fuzzCases(tool: Tool): ProbeCase[] {
     }
   }
   // The other valid examples, as they are, catch tools that only fail on a second call in the same process.
-  for (const [index, example] of valid.slice(1, 3).entries()) cases.push({ id: `example-again-${index + 1}`, kind: 'normal', title: example.title ?? `worked example ${index + 2}`, args: example.args, outcome: 'ok' });
+  for (const [index, example] of valid.slice(1, 3).entries()) cases.push({ id: `example-again-${index + 1}`, kind: 'normal', title: example.title ?? `worked example ${index + 2}`, args: example.args, outcome: 'ok', fromExample: true });
   return cases;
 }
