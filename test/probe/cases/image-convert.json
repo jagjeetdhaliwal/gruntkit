@@ -284,12 +284,12 @@
         0,
         255
        ],
-       "tolerance": 20
+       "tolerance": 45
       }
      ]
     }
    },
-   "source": "CMYK (0, 255, 255, 0) is red; Pillow writes Adobe-inverted CMYK JPEG"
+   "source": "CMYK (0, 255, 255, 0) is red; Pillow writes Adobe-inverted CMYK JPEG The file has no ICC profile: Chrome, Firefox and Pillow convert CMYK red naively to (255, 0, 0), Safari through a generic CMYK profile to about (217, 35, 42). Tolerance 45 accepts both and still catches inverted Adobe CMYK, which gives cyan."
   },
   {
    "id": "n-alpha-on-green",

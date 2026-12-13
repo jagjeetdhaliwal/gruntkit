@@ -194,7 +194,8 @@
    "expect": {
     "error": "backtracks catastrophically"
    },
-   "source": "OWASP ReDoS; checkRegexTime"
+   "source": "OWASP ReDoS; checkRegexTime Safari's regex engine (JavaScriptCore) finishes this pattern at once without backtracking for ever, so an answer is right there; V8 and SpiderMonkey must be stopped.",
+   "outcome": "either"
   },
   {
    "id": "b-invalid",
@@ -247,7 +248,8 @@
      "times": 100000
     }
    },
-   "outcome": "refused"
+   "outcome": "either",
+   "source": "JavaScriptCore compiles this pattern, so an answer is right there; V8 and SpiderMonkey refuse it as too large."
   }
  ]
 }

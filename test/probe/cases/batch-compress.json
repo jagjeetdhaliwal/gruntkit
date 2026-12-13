@@ -180,15 +180,14 @@
    "expect": {
     "data": {
      "files": [
-      {
-       "smaller": true
-      },
+      {},
       {
        "smaller": false
       }
      ]
     }
-   }
+   },
+   "source": "Whether the first file shrinks depends on the JPEG encoder (Safari's at quality 90 makes it slightly larger); the second must be reported as larger everywhere."
   },
   {
    "id": "e-single",

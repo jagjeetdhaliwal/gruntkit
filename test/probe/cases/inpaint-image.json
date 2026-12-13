@@ -107,8 +107,8 @@
      ]
     }
    },
-   "source": "the only sensible fill for a hole in a flat colour is that colour",
-   "timeoutMs": 120000
+   "source": "the only sensible fill for a hole in a flat colour is that colour It is the first case to load the inpainting model; in Safari (WebKit) the download, SHA-256 check and start-up of the WebAssembly model can pass 120 s on a busy machine.",
+   "timeoutMs": 300000
   },
   {
    "id": "n-mask",
