@@ -385,7 +385,8 @@ export const vcardQr: Engine = {
   run(args) {
     const fullName = (args.input as string).trim().replace(/\s+/g, ' ');
     if (fullName === '') throw new ToolError('The contact name is empty');
-    const escape = (value: string) => value.trim().replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
+    // Every kind of line break becomes \n, so no field can start a property line of its own.
+    const escape = (value: string) => value.trim().replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r\n|[\r\n\v\f\u0085\u2028\u2029]/g, '\\n').replace(/[\u0000-\u0008\u000e-\u001f\u007f]/g, '');
     let { firstName, lastName } = args as { firstName: string; lastName: string };
     if (firstName.trim() === '' && lastName.trim() === '') {
       const split = fullName.lastIndexOf(' ');
