@@ -73,7 +73,13 @@ const amountText = (value: number): string => {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const CODE = /^[A-Z]{3}$/;
-const validDay = (day: string) => DAY.test(day) && new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day;
+// From the parts, not Date parsing: V8 rolls 2020-02-30 over to 1 March, while Safari gives an invalid date that throws.
+const validDay = (day: string) => {
+  if (!DAY.test(day)) return false;
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+  const at = new Date(Date.UTC(y, m - 1, d));
+  return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d;
+};
 
 function parseJson(text: string, what: string): Record<string, unknown> {
   let value: unknown;
