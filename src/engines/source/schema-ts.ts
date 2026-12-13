@@ -14,6 +14,19 @@ export const pascalName = (text: string) => {
 const propKey = (key: string) => (IDENT.test(key) ? key : JSON.stringify(key));
 const literal = (v: unknown) => (v === null || typeof v !== 'object' ? JSON.stringify(v) : 'unknown');
 
+/** The index of the } that closes the { at the start of `t`, skipping string literals. */
+function closingBrace(t: string): number {
+  let depth = 0;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i]!;
+    if (c === '"') { for (i++; i < t.length && t[i] !== '"'; i++) if (t[i] === '\\') i++; continue; }
+    if (c === '/' && t[i + 1] === '*') { const end = t.indexOf('*/', i + 2); i = end < 0 ? t.length : end + 1; continue; }
+    if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+
 function readDoc(text: string): unknown {
   const t = text.trim();
   if (!t) throw new ToolError('"schema" is empty');
@@ -115,14 +128,26 @@ export function schemaToTs(root: Record<string, unknown>, rootName: string): str
     return `{\n${lines.join('\n')}\n${'  '.repeat(depth)}}`;
   };
 
+  const declared = new Map<string, string>();
   const declare = (name: string, schema: unknown) => {
     const t = type(schema, 0);
+    declared.set(name, t);
     const comment = isObject(schema) ? doc(schema, '') : '';
-    if (t.startsWith('{\n')) out.push(`${comment}export interface ${name} ${t}`);
+    // Only a lone object type can be an interface; an intersection or union (allOf at the root) needs a type alias.
+    if (t.startsWith('{\n') && closingBrace(t) === t.length - 1) out.push(`${comment}export interface ${name} ${t}`);
     else out.push(`${comment}export type ${name} = ${t};`);
   };
   declare(rootType, root);
   for (const [key, schema] of Object.entries(defs)) declare(names.get(`#/$defs/${key}`)!, schema);
+  // Types that only name each other (A = B, B = A) describe no value; TypeScript refuses them (TS2456).
+  for (const start of declared.keys()) {
+    const chain = [start];
+    for (let next = declared.get(start)!; declared.has(next); next = declared.get(next)!) {
+      if (next === start) throw new ToolError(`The $refs ${[...chain, start].join(' → ')} only point at each other, so they describe no value; give one of them a type`);
+      if (chain.includes(next)) break;
+      chain.push(next);
+    }
+  }
   return out.join('\n\n');
 }
 

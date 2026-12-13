@@ -13,6 +13,10 @@ export const KEYWORDS = new Set(('break case catch class const continue debugger
   'type interface enum implements private protected public readonly abstract declare namespace module keyof infer is as satisfies from').split(' '));
 /** After these words a / starts a regular expression. */
 const REGEX_AFTER = new Set('return typeof case do else in instanceof new delete void throw yield await of'.split(' '));
+/** The ( after these words opens a statement head; after its ), a statement starts. */
+const HEAD_KEYWORDS = new Set(['if', 'while', 'for', 'with']);
+/** After these words a { is an expression (an object literal), not a block. */
+const OBJECT_AFTER = new Set('return typeof case in instanceof new delete void throw yield await of extends'.split(' '));
 
 const PUNCTUATORS = ['>>>=', '...', '===', '!==', '**=', '<<=', '>>=', '>>>', '&&=', '||=', '??=', '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<', '>>', '**',
   '{', '}', '(', ')', '[', ']', ';', ',', '<', '>', '+', '-', '*', '/', '%', '&', '|', '^', '!', '~', '?', ':', '=', '.', '@', '#'];
@@ -57,8 +61,56 @@ export function lexJs(source: string): JsToken[] {
   function scan(inTemplate: boolean): JsToken[] {
     const tokens: JsToken[] = [];
     let newline = false, blank = false, space = false, depth = 0;
+    // Which brackets are open: a ( that holds an if/while/for/with head, and whether a { is a block
+    // (a statement list) or an object literal. After the ) of a head and the } of a block a statement
+    // starts, so a / there begins a regular expression (ECMAScript's InputElementRegExp goal); after
+    // any other ) or } it divides.
+    const open: { text: string; statement: boolean; functionExpression?: boolean }[] = [];
+    const statementEnds = new Set<JsToken>();
+    /** The ) that closes the parameters of a function expression: its body's } ends an operand, not a statement. */
+    const expressionParams = new Set<JsToken>();
+    /** Whether a ( about to open holds the parameters of a function expression (x = function f() {}). */
+    const opensFunctionExpression = (): boolean => {
+      let i = tokens.length - 1;
+      const skip = () => { while (i >= 0 && (tokens[i]!.type === 'line-comment' || tokens[i]!.type === 'block-comment')) i--; };
+      skip();
+      if (tokens[i]?.type === 'name') { i--; skip(); }
+      if (tokens[i]?.text === '*') { i--; skip(); }
+      if (!(tokens[i]?.type === 'keyword' && tokens[i]!.text === 'function')) return false;
+      i--; skip();
+      if (tokens[i]?.type === 'keyword' && tokens[i]!.text === 'async') { i--; skip(); }
+      const before = tokens[i];
+      if (!before) return false;
+      if (before.type === 'keyword') return !['export', 'default', 'else', 'do'].includes(before.text);
+      if (before.type !== 'punct') return false;
+      return !(before.text === ';' || before.text === '{' || (before.text === '}' && statementEnds.has(before)) || (before.text === ')' && statementEnds.has(before)));
+    };
+    const lastCode = (): JsToken | undefined => {
+      for (let i = tokens.length - 1; i >= 0; i--) if (tokens[i]!.type !== 'line-comment' && tokens[i]!.type !== 'block-comment') return tokens[i];
+      return undefined;
+    };
+    const braceIsBlock = (): boolean => {
+      const prev = lastCode();
+      if (!prev) return true;
+      if (prev.type === 'keyword') return !OBJECT_AFTER.has(prev.text);
+      if (prev.type !== 'punct') return true; // class A {, interface X {, a method name before its body
+      if (prev.text === ')') return !expressionParams.has(prev);
+      if (prev.text === '=>' || prev.text === ';' || prev.text === '{' || prev.text === '}') return true;
+      // A label or a case: a block; a property value or the else of a conditional: an object.
+      if (prev.text === ':') return open.length > 0 ? open[open.length - 1]!.statement && open[open.length - 1]!.text === '{' : true;
+      return false;
+    };
     const push = (type: JsTokenType, text: string) => {
-      tokens.push({ type, text, newline, blank, space: space || newline });
+      const token: JsToken = { type, text, newline, blank, space: space || newline };
+      if (type === 'punct' && (text === '(' || text === '{' || text === '[')) {
+        const prev = lastCode();
+        open.push({ text, statement: text === '(' ? prev?.type === 'keyword' && HEAD_KEYWORDS.has(prev.text) : text === '{' ? braceIsBlock() : false, functionExpression: text === '(' && opensFunctionExpression() });
+      } else if (type === 'punct' && (text === ')' || text === '}' || text === ']')) {
+        const opened = open.pop();
+        if (opened?.statement) statementEnds.add(token);
+        if (opened?.functionExpression) expressionParams.add(token);
+      }
+      tokens.push(token);
       newline = false;
       blank = false;
       space = false;
@@ -71,7 +123,8 @@ export function lexJs(source: string): JsToken[] {
           // TypeScript's non-null assertion (x!) ends an operand, so a / after it divides.
           const before = tokens[i - 1];
           if (t.text === '!' && !t.space && before && (/^(name|number|string|template)$/.test(before.type) || before.text === ')' || before.text === ']')) return false;
-          return !(t.text === ')' || t.text === ']' || t.text === '}' || t.text === '++' || t.text === '--');
+          if (t.text === ')' || t.text === '}') return statementEnds.has(t);
+          return !(t.text === ']' || t.text === '++' || t.text === '--');
         }
         if (t.type === 'keyword') return REGEX_AFTER.has(t.text);
         return false;
