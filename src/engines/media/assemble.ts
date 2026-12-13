@@ -50,12 +50,18 @@ export async function picture(platform: Platform, file: FileData, index: number)
   // file can pass it with no size. Looped (-loop 1), a picture that never decodes makes ffmpeg
   // wait for a frame forever, so decode one frame first and refuse the file if that fails.
   if (!(pic.width > 0 && pic.height > 0)) throw new ToolError(`${file.name} is not a readable picture: its size could not be read; use a PNG, JPEG, WebP, BMP or GIF`);
+  // A GIF is shown as its first frame, as a PNG: the image-sequence reader that loops a picture (-f image2) has no
+  // GIF codec in the WebAssembly ffmpeg ("Decoder (codec none) not found"), though the GIF reader decodes it fine.
+  const gif = ext === 'gif';
+  const still = `in${index}-still.png`;
+  let made: { name: string; bytes: Uint8Array }[];
   try {
-    await ffmpeg(platform, [{ name: pic.name, bytes: file.bytes }], [[...input(pic.name), '-frames:v', '1', '-f', 'null', '-']]);
+    made = await ffmpeg(platform, [{ name: pic.name, bytes: file.bytes }], [[...input(pic.name), '-frames:v', '1', ...(gif ? ['-update', '1', still] : ['-f', 'null', '-'])]]);
   } catch (error) {
     if (error instanceof ToolError) throw new ToolError(`${file.name} is not a readable picture: ffmpeg could not decode it (damaged, cut short or not an image); use a PNG, JPEG, WebP, BMP or GIF`);
     throw error;
   }
+  if (gif) return { ...pic, file: { ...file, bytes: only(made, still) }, name: still };
   return pic;
 }
 
