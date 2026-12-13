@@ -1,7 +1,10 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { VERSION } from './catalog.ts';
+import { saveOutputs } from './node/files.ts';
 import { runOnNode, OUTPUT_DIR } from './node/run.ts';
 import { unexpectedMessage } from './errors.ts';
 import { CATEGORIES, inputSchema, ToolError, type Tool } from './registry.ts';
@@ -83,6 +86,21 @@ type Reply = { isError?: boolean; content: { type: 'text'; text: string }[] };
 const say = (text: string): Reply => ({ content: [{ type: 'text', text }] });
 const fail = (text: string): Reply => ({ isError: true, content: [{ type: 'text', text }] });
 
+/**
+ * Common MCP clients refuse a message over 10 MB, and closing the connection loses every later call. A reply that big
+ * is no use to a model either: the full text goes to a file, and the reply gives its start and where the file is.
+ */
+const MAX_REPLY_BYTES = 4 * 1024 * 1024;
+const PREVIEW_CHARS = 20_000;
+async function fitReply(text: string, id: string): Promise<Reply> {
+  // JSON escaping can nearly double the bytes of markup-heavy text, so measure the escaped form.
+  if (Buffer.byteLength(JSON.stringify(text)) <= MAX_REPLY_BYTES) return say(text);
+  const [path] = await saveOutputs([{ name: `${id}-result.txt`, type: 'text/plain', bytes: new TextEncoder().encode(text) }], join(tmpdir(), 'gruntkit'));
+  const megabytes = (Buffer.byteLength(text) / 1024 / 1024).toFixed(1);
+  const head = Array.from(text.slice(0, PREVIEW_CHARS + 1)).slice(0, PREVIEW_CHARS).join('');
+  return say(`The result is ${megabytes} MB, too large to send whole. Full result saved: ${path}\nIts first ${PREVIEW_CHARS.toLocaleString('en')} characters:\n\n${head}`);
+}
+
 function unknown(id: string): Reply {
   // Suggest ids that share the most words with the one asked for.
   const parts = id.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
@@ -98,7 +116,7 @@ async function runById(id: unknown, args: unknown): Promise<Reply> {
   const { tool, preset } = found;
   if (args !== undefined && (typeof args !== 'object' || args === null || Array.isArray(args))) return fail('"arguments" must be an object');
   try {
-    return say((await runOnNode(tool, { ...preset, ...(args ?? {}) as Record<string, unknown> })).text);
+    return await fitReply((await runOnNode(tool, { ...preset, ...(args ?? {}) as Record<string, unknown> })).text, tool.id);
   } catch (error) {
     // Input mistakes go back to the model as a tool error it can correct.
     if (error instanceof ToolError) return fail(error.message);
@@ -147,5 +165,6 @@ export async function serveMcp(options: McpOptions = {}): Promise<void> {
     return runById(name, args);
   });
 
-  await server.connect(new StdioServerTransport());
+  // The SDK reads at most 10 MB per message by default; a large file's text sent inline needs more.
+  await server.connect(new StdioServerTransport(undefined, undefined, { maxBufferSize: 64 * 1024 * 1024 }));
 }
