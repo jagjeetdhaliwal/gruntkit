@@ -102,6 +102,18 @@ export function defineTool(engine: Engine, spec: ToolSpec): Tool {
   return { keywords: [], ...rest, preset, engine, params };
 }
 
+/**
+ * Reads a plain decimal number from text: an optional sign, digits with an optional fraction, and an optional
+ * exponent ("12", "-0.5", ".5", "1e-6"). Unlike Number(), it refuses hex, binary and octal ("0x10" is not 16),
+ * "Infinity", and text with anything else in it. Returns undefined when the text is not such a number.
+ */
+export function parseDecimal(text: string): number | undefined {
+  const trimmed = text.trim();
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(trimmed)) return undefined;
+  const n = Number(trimmed);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 function coerce(tool: Tool, key: string, param: Param, value: unknown): unknown {
   const fail = (expected: string): never => {
     throw new ToolError(`${tool.id}: "${key}" must be ${expected}`);
@@ -111,7 +123,8 @@ function coerce(tool: Tool, key: string, param: Param, value: unknown): unknown 
     case 'text':
       return typeof value === 'string' ? value : fail('a string');
     case 'number': {
-      const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+      // Text such as "0x10" is not a decimal number: parseDecimal refuses it where Number() would read 16.
+      const n = typeof value === 'string' ? parseDecimal(value) : value;
       return typeof n === 'number' && Number.isFinite(n) ? n : fail('a number');
     }
     case 'boolean':

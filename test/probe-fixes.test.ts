@@ -171,3 +171,12 @@ test('config readers: __proto__ and constructor are ordinary keys, and nothing r
   assert.match(props.text, /__proto__/);
   await assert.rejects(runTool(getTool('json-unflatten')!, { input: '{"a[4294967295]":1}' }), /leaves a gap/);
 });
+
+test('number parameters given as text accept plain decimals only (no 0x, 0b, 0o or Infinity)', async () => {
+  const { parseDecimal } = await import('../src/registry.ts');
+  assert.equal(parseDecimal(' 12 '), 12);
+  assert.equal(parseDecimal('-0.5'), -0.5);
+  assert.equal(parseDecimal('.5'), 0.5);
+  assert.equal(parseDecimal('1e-6'), 1e-6);
+  for (const bad of ['0x10', '0b1', '0o7', 'Infinity', '', '1,000', '12px', '1e400']) assert.equal(parseDecimal(bad), undefined, bad);
+});
