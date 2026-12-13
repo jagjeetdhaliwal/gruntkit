@@ -44,7 +44,9 @@ function queryPairs(params: URLSearchParams) {
   const query: Record<string, string | string[]> = Object.create(null);
   for (const { key, value } of pairs) {
     const seen = query[key];
-    query[key] = seen === undefined ? value : Array.isArray(seen) ? [...seen, value] : [seen, value];
+    // Appended in place: copying the list for each repeat made 100,000 "k=v" pairs take minutes.
+    if (Array.isArray(seen)) seen.push(value);
+    else query[key] = seen === undefined ? value : [seen, value];
   }
   return { pairs, query: { ...query } };
 }
