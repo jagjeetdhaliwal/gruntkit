@@ -154,10 +154,10 @@
    },
    "expect": {
     "contains": [
-     "sum: 123456790.12345679"
+     "sum: 123456790.123456789"
     ]
    },
-   "source": "Python float sum 123456790.12345679"
+   "source": "exact decimal sum of the input as written (batch 10a reads numbers exactly)"
   },
   {
    "id": "b-empty",

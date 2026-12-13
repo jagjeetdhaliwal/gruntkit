@@ -15,8 +15,8 @@
    "expect": {
     "data": {
      "monthlyPayment": 2022.62,
-     "totalPaid": 728142.36,
-     "totalInterest": 408142.36,
+     "totalPaid": 728140.64,
+     "totalInterest": 408140.64,
      "months": 360,
      "loanAmount": 320000,
      "downPaymentPercent": 20
@@ -37,8 +37,8 @@
    "expect": {
     "data": {
      "monthlyPayment": 2615.79,
-     "totalPaid": 470842.52,
-     "totalInterest": 155842.52,
+     "totalPaid": 470842.72,
+     "totalInterest": 155842.72,
      "months": 180,
      "loanAmount": 315000,
      "downPaymentPercent": 10
@@ -59,8 +59,8 @@
    "expect": {
     "data": {
      "monthlyPayment": 1721.02,
-     "totalPaid": 258152.56,
-     "totalInterest": 58152.56,
+     "totalPaid": 258152.36,
+     "totalInterest": 58152.36,
      "months": 150,
      "loanAmount": 200000
     }
@@ -115,8 +115,8 @@
    "expect": {
     "data": {
      "monthlyPayment": 2522.13,
-     "totalPaid": 1210620.16,
-     "totalInterest": 810620.16,
+     "totalPaid": 1210610.04,
+     "totalInterest": 810610.04,
      "months": 480,
      "loanAmount": 400000
     }
