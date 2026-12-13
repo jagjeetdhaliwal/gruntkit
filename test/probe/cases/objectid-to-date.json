@@ -1,0 +1,163 @@
+{
+ "tool": "objectid-to-date",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Times from python: int(hex[:8],16) seconds, datetime.utcfromtimestamp; the MongoDB manual's ObjectId example 507f1f77bcf86cd799439011 (2012-10-17T21:13:27Z). Layout per the MongoDB ObjectId spec (4-byte time, 5-byte random, 3-byte counter).",
+ "cases": [
+  {
+   "id": "n-mongo-doc",
+   "kind": "normal",
+   "title": "the MongoDB manual's example ObjectId",
+   "args": {
+    "input": "507f1f77bcf86cd799439011"
+   },
+   "expect": {
+    "data": {
+     "objectId": "507f1f77bcf86cd799439011",
+     "time": "2012-10-17T21:13:27.000Z",
+     "unixSeconds": 1350508407,
+     "random": "bcf86cd799",
+     "counter": 4427793
+    }
+   },
+   "source": "MongoDB manual ObjectId.getTimestamp(); python int('439011',16)"
+  },
+  {
+   "id": "n-wrapped",
+   "kind": "normal",
+   "title": "ObjectId(\"...\") and Extended JSON {\"$oid\"} forms, upper case",
+   "args": {
+    "input": "ObjectId(\"507F1F77BCF86CD799439011\")\n{\"$oid\": \"507f1f77bcf86cd799439011\"}"
+   },
+   "expect": {
+    "data": {
+     "ids": [
+      {
+       "objectId": "507f1f77bcf86cd799439011",
+       "time": "2012-10-17T21:13:27.000Z",
+       "unixSeconds": 1350508407,
+       "random": "bcf86cd799",
+       "counter": 4427793
+      },
+      {
+       "objectId": "507f1f77bcf86cd799439011",
+       "time": "2012-10-17T21:13:27.000Z",
+       "unixSeconds": 1350508407,
+       "random": "bcf86cd799",
+       "counter": 4427793
+      }
+     ]
+    }
+   },
+   "source": "MongoDB Extended JSON v2"
+  },
+  {
+   "id": "n-from-date",
+   "kind": "normal",
+   "title": "smallest ObjectId for 2024-01-01",
+   "args": {
+    "input": "2024-01-01T00:00:00Z",
+    "direction": "from-date"
+   },
+   "expect": {
+    "data": {
+     "objectId": "659200800000000000000000",
+     "time": "2024-01-01T00:00:00.000Z",
+     "query": "{ _id: { $gte: ObjectId(\"659200800000000000000000\") } }"
+    }
+   },
+   "source": "python format(1704067200,'08x')"
+  },
+  {
+   "id": "e-max",
+   "kind": "edge",
+   "title": "all ff: the last second an ObjectId can hold",
+   "args": {
+    "input": "ffffffffffffffffffffffff"
+   },
+   "expect": {
+    "data": {
+     "time": "2106-02-07T06:28:15.000Z",
+     "unixSeconds": 4294967295,
+     "counter": 16777215
+    }
+   },
+   "source": "2^32-1 seconds, python"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "all zeros: the Unix epoch",
+   "args": {
+    "input": "000000000000000000000000"
+   },
+   "expect": {
+    "data": {
+     "time": "1970-01-01T00:00:00.000Z",
+     "counter": 0
+    }
+   }
+  },
+  {
+   "id": "e-from-date-fraction",
+   "kind": "edge",
+   "title": "from-date drops milliseconds, with an offset",
+   "args": {
+    "input": "2024-01-01T01:00:00.999+01:00",
+    "direction": "from-date"
+   },
+   "expect": {
+    "data": {
+     "objectId": "659200800000000000000000"
+    }
+   },
+   "source": "same instant as 2024-01-01T00:00:00.999Z, floored to the second"
+  },
+  {
+   "id": "b-short",
+   "kind": "breaking",
+   "title": "23 hex digits",
+   "args": {
+    "input": "507f1f77bcf86cd79943901"
+   },
+   "expect": {
+    "error": "not an ObjectId"
+   }
+  },
+  {
+   "id": "b-not-hex",
+   "kind": "breaking",
+   "title": "24 characters that are not hex",
+   "args": {
+    "input": "507f1f77bcf86cd79943901g"
+   },
+   "expect": {
+    "error": "not an ObjectId"
+   }
+  },
+  {
+   "id": "b-before-1970",
+   "kind": "breaking",
+   "title": "from-date before the epoch",
+   "args": {
+    "input": "1969-12-31T23:59:59Z",
+    "direction": "from-date"
+   },
+   "expect": {
+    "error": "between 1970 and 2106"
+   }
+  },
+  {
+   "id": "b-after-2106",
+   "kind": "breaking",
+   "title": "from-date after 2106-02-07T06:28:15Z",
+   "args": {
+    "input": "2106-02-07T06:28:16Z",
+    "direction": "from-date"
+   },
+   "expect": {
+    "error": "between 1970 and 2106"
+   }
+  }
+ ]
+}

@@ -1,0 +1,199 @@
+{
+ "tool": "protobuf-decoder",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Wire bytes from the Protocol Buffers encoding guide (08 96 01 = field 1 varint 150; 12 07 'testing'; packed repeated 22 06 03 8e 02 9e a7 05) and hand-built fixed32/fixed64/group fields; the text form follows protoc --decode_raw (protoc is not installed here, so its output was taken from the encoding guide and the protoc source conventions). Nesting past 64 levels falls back to bytes without a crash.",
+ "cases": [
+  {
+   "id": "n-encoding-guide",
+   "kind": "normal",
+   "title": "varint, string, nested message and packed field",
+   "args": {
+    "input": "08 96 01 12 07 74 65 73 74 69 6e 67 1a 03 08 96 01 22 06 03 8e 02 9e a7 05"
+   },
+   "expect": {
+    "text": "1: 150\n2: \"testing\"\n3 {\n  1: 150\n}\n4: \"\\003\\216\\002\\236\\247\\005\""
+   },
+   "source": "protobuf.dev Encoding guide; protoc --decode_raw prints unknown length-delimited bytes with octal escapes"
+  },
+  {
+   "id": "n-base64",
+   "kind": "normal",
+   "title": "the same first field as Base64",
+   "args": {
+    "input": "CJYB"
+   },
+   "expect": {
+    "text": "1: 150",
+    "data": {
+     "bytes": 3
+    }
+   },
+   "source": "base64 of 08 96 01"
+  },
+  {
+   "id": "n-fixed",
+   "kind": "normal",
+   "title": "fixed32 float 1.0 and fixed64 double 1.0",
+   "args": {
+    "input": "2d0000803f 31000000000000f03f",
+    "output": "json"
+   },
+   "expect": {
+    "data": {
+     "fields": [
+      {
+       "field": 5,
+       "wire": "fixed32",
+       "value": "0x3f800000",
+       "as": {
+        "int32": 1065353216,
+        "float": 1
+       }
+      },
+      {
+       "field": 6,
+       "wire": "fixed64",
+       "value": "0x3ff0000000000000",
+       "as": {
+        "int64": "4607182418800017408",
+        "double": 1
+       }
+      }
+     ]
+    }
+   },
+   "source": "IEEE 754: 1.0f = 0x3f800000, 1.0 = 0x3ff0000000000000, little-endian on the wire"
+  },
+  {
+   "id": "e-minus-one",
+   "kind": "edge",
+   "title": "int32 -1 as a 10-byte varint",
+   "args": {
+    "input": "08ffffffffffffffffff01",
+    "output": "json"
+   },
+   "expect": {
+    "data": {
+     "fields": [
+      {
+       "field": 1,
+       "wire": "varint",
+       "value": "18446744073709551615",
+       "as": {
+        "int64": "-1",
+        "sint": "-9223372036854775808"
+       }
+      }
+     ]
+    }
+   },
+   "source": "Encoding guide: negative int32 is sign-extended to 64 bits"
+  },
+  {
+   "id": "e-zigzag",
+   "kind": "edge",
+   "title": "sint32 -2 zigzag-encodes to 3",
+   "args": {
+    "input": "0803",
+    "output": "json"
+   },
+   "expect": {
+    "contains": [
+     "\"sint\": \"-2\""
+    ]
+   },
+   "source": "Encoding guide ZigZag table"
+  },
+  {
+   "id": "e-group",
+   "kind": "edge",
+   "title": "a deprecated group (wire types 3 and 4)",
+   "args": {
+    "input": "0b 08 01 0c"
+   },
+   "expect": {
+    "text": "1 {\n  1: 1\n}"
+   },
+   "source": "Encoding guide: SGROUP/EGROUP"
+  },
+  {
+   "id": "e-empty-string",
+   "kind": "edge",
+   "title": "an empty length-delimited field",
+   "args": {
+    "input": "3a00"
+   },
+   "expect": {
+    "text": "7: \"\""
+   }
+  },
+  {
+   "id": "e-deep",
+   "kind": "edge",
+   "title": "200 nested messages",
+   "args": {
+    "input": "0a95040a92040a8f040a8c040a89040a86040a83040a80040afd030afa030af7030af4030af1030aee030aeb030ae8030ae5030ae2030adf030adc030ad9030ad6030ad3030ad0030acd030aca030ac7030ac4030ac1030abe030abb030ab8030ab5030ab2030aaf030aac030aa9030aa6030aa3030aa0030a9d030a9a030a97030a94030a91030a8e030a8b030a88030a85030a82030aff020afc020af9020af6020af3020af0020aed020aea020ae7020ae4020ae1020ade020adb020ad8020ad5020ad2020acf020acc020ac9020ac6020ac3020ac0020abd020aba020ab7020ab4020ab1020aae020aab020aa8020aa5020aa2020a9f020a9c020a99020a96020a93020a90020a8d020a8a020a87020a84020a81020afe010afb010af8010af5010af2010aef010aec010ae9010ae6010ae3010ae0010add010ada010ad7010ad4010ad1010ace010acb010ac8010ac5010ac2010abf010abc010ab9010ab6010ab3010ab0010aad010aaa010aa7010aa4010aa1010a9e010a9b010a98010a95010a92010a8f010a8c010a89010a86010a83010a80010a7e0a7c0a7a0a780a760a740a720a700a6e0a6c0a6a0a680a660a640a620a600a5e0a5c0a5a0a580a560a540a520a500a4e0a4c0a4a0a480a460a440a420a400a3e0a3c0a3a0a380a360a340a320a300a2e0a2c0a2a0a280a260a240a220a200a1e0a1c0a1a0a180a160a140a120a100a0e0a0c0a0a0a080a060a040a020a00"
+   },
+   "expect": {
+    "contains": [
+     "1 {\n  1 {\n    1 {"
+    ]
+   }
+  },
+  {
+   "id": "b-truncated-varint",
+   "kind": "breaking",
+   "title": "a tag with no value",
+   "args": {
+    "input": "08"
+   },
+   "expect": {
+    "error": "varint runs past the end"
+   }
+  },
+  {
+   "id": "b-length-past-end",
+   "kind": "breaking",
+   "title": "a length beyond the data",
+   "args": {
+    "input": "0a ff ff ff ff 0f"
+   },
+   "expect": {
+    "error": "runs past the end"
+   }
+  },
+  {
+   "id": "b-wire-6",
+   "kind": "breaking",
+   "title": "wire type 6",
+   "args": {
+    "input": "0e 00"
+   },
+   "expect": {
+    "error": "wire type 6"
+   }
+  },
+  {
+   "id": "b-field-0",
+   "kind": "breaking",
+   "title": "field number 0",
+   "args": {
+    "input": "00 01"
+   },
+   "expect": {
+    "error": "field number 0"
+   }
+  },
+  {
+   "id": "b-odd-hex",
+   "kind": "breaking",
+   "title": "an odd number of hex digits",
+   "args": {
+    "input": "089",
+    "encoding": "hex"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

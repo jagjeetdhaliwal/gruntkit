@@ -1,0 +1,153 @@
+{
+ "tool": "base64-to-image",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Images made with Pillow (python3.12) at known sizes and encoded with python base64; sizes therefore known independently.",
+ "cases": [
+  {
+   "id": "n-png-data-uri",
+   "kind": "normal",
+   "title": "a PNG data URI",
+   "args": {
+    "input": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DQwAAFTDAGiAYAJDUBgw8olQgAAAAASUVORK5CYII="
+   },
+   "expect": {
+    "text": "type: PNG image (image/png)\nsize: 3 × 2\nbytes: 77 bytes\nfile: image.png",
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 3,
+      "height": 2
+     }
+    }
+   },
+   "source": "Pillow Image.new((3, 2))"
+  },
+  {
+   "id": "n-jpeg",
+   "kind": "normal",
+   "title": "bare Base64 JPEG",
+   "args": {
+    "input": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAEAAUDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDz+iiiv7jP46P/2Q==",
+    "filename": "photo"
+   },
+   "expect": {
+    "data": {
+     "mime": "image/jpeg",
+     "width": 5,
+     "height": 4,
+     "name": "photo.jpg"
+    }
+   },
+   "source": "Pillow 5x4 JPEG"
+  },
+  {
+   "id": "n-webp-urlsafe",
+   "kind": "normal",
+   "title": "URL-safe unpadded Base64 of a lossless WebP",
+   "args": {
+    "input": "UklGRh4AAABXRUJQVlA4TBEAAAAvBoAAAAdQiirUo_-BiOh_AAA"
+   },
+   "expect": {
+    "data": {
+     "mime": "image/webp",
+     "width": 7,
+     "height": 3
+    }
+   },
+   "source": "Pillow 7x3 WebP lossless"
+  },
+  {
+   "id": "e-bmp",
+   "kind": "edge",
+   "title": "a BMP keeps its extension when the name has one",
+   "args": {
+    "input": "Qk1+AAAAAAAAADYAAAAoAAAAAgAAAAkAAAABABgAAAAAAEgAAADEDgAAxA4AAAAAAAAAAAAAAwIBAwIBAAADAgEDAgEAAAMCAQMCAQAAAwIBAwIBAAADAgEDAgEAAAMCAQMCAQAAAwIBAwIBAAADAgEDAgEAAAMCAQMCAQAA",
+    "filename": "pic.bmp"
+   },
+   "expect": {
+    "data": {
+     "mime": "image/bmp",
+     "width": 2,
+     "height": 9,
+     "name": "pic.bmp"
+    }
+   },
+   "source": "Pillow 2x9 BMP"
+  },
+  {
+   "id": "e-wide",
+   "kind": "edge",
+   "title": "a 65535 x 1 PNG",
+   "args": {
+    "input": "iVBORw0KGgoAAAANSUhEUgAA//8AAAABCAIAAACEyXxeAAAA1UlEQVR4nO3BMQEAAADCoPVP7WULoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgBgArAAHgEH+5AAAAAElFTkSuQmCC"
+   },
+   "expect": {
+    "data": {
+     "width": 65535,
+     "height": 1
+    }
+   },
+   "source": "Pillow"
+  },
+  {
+   "id": "e-svg-viewbox",
+   "kind": "edge",
+   "title": "an SVG sized only by viewBox",
+   "args": {
+    "input": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgNDUiLz4="
+   },
+   "expect": {
+    "data": {
+     "mime": "image/svg+xml",
+     "width": 120,
+     "height": 45
+    }
+   },
+   "source": "base64 of <svg xmlns=... viewBox=\"0 0 120 45\"/>"
+  },
+  {
+   "id": "e-declared-mismatch",
+   "kind": "edge",
+   "title": "data URI says JPEG, bytes are PNG",
+   "args": {
+    "input": "data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DQwAAFTDAGiAYAJDUBgw8olQgAAAAASUVORK5CYII="
+   },
+   "expect": {
+    "contains": [
+     "note: the data URI says image/jpeg, but the bytes are image/png"
+    ]
+   }
+  },
+  {
+   "id": "b-not-image",
+   "kind": "breaking",
+   "title": "a zip is not an image",
+   "args": {
+    "input": "UEsDBBQAAAAAADsYjV2GphA2BQAAAAUAAAAFAAAAYS50eHRoZWxsb1BLAQIUAxQAAAAAADsYjV2GphA2BQAAAAUAAAAFAAAAAAAAAAAAAACAAQAAAABhLnR4dFBLBQYAAAAAAQABADMAAAAoAAAAAAA="
+   },
+   "expect": {
+    "error": "not an image"
+   }
+  },
+  {
+   "id": "b-truncated-png",
+   "kind": "breaking",
+   "title": "the PNG signature alone",
+   "args": {
+    "input": "iVBORw0KGgo="
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-garbage",
+   "kind": "breaking",
+   "title": "not Base64",
+   "args": {
+    "input": "data:image/png;base64,@@@"
+   },
+   "outcome": "refused"
+  }
+ ]
+}

@@ -1,0 +1,172 @@
+{
+ "tool": "har-viewer",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "HAR built by hand in the Chrome 'WebInspector' layout (HAR 1.2); totals worked out in python (sum of _transferSize = 32948 B, span 600 ms). Open: (1) e-redact-response-token: redacted output keeps response bodies, so a token endpoint's {\"access_token\": ...} is shared as is; (2) e-redact-fragment: a Location header or redirectURL with #access_token=... (implicit flow) is not redacted, because only the query is checked and redirectURL is not touched; (3) b-no-response: an entry without a response object crashes (TypeError reading _transferSize); (4) b-headers-object: headers given as an object instead of a list crash (list?.map is not a function).",
+ "cases": [
+  {
+   "id": "n-summary",
+   "kind": "normal",
+   "title": "the summary of six requests",
+   "args": {
+    "input": "{\"log\": {\"version\": \"1.2\", \"creator\": {\"name\": \"WebInspector\", \"version\": \"537.36\"}, \"pages\": [], \"entries\": [{\"startedDateTime\": \"2024-05-01T10:00:00.000Z\", \"time\": 120.5, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Cookie\", \"value\": \"sid=abc123\"}, {\"name\": \"Referer\", \"value\": \"https://www.example.com/login?session=s3cr3t&x=1\"}], \"queryString\": [], \"cookies\": [{\"name\": \"sid\", \"value\": \"abc123\"}], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 2048, \"mimeType\": \"text/html; charset=utf-8\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 2048, \"_transferSize\": 2148}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 120.5, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.200Z\", \"time\": 250, \"request\": {\"method\": \"GET\", \"url\": \"https://cdn.example.com/app.js?v=3&api_key=K3Y\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"X-Api-Key\", \"value\": \"K3Y\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 30000, \"mimeType\": \"application/javascript\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 30000, \"_transferSize\": 30100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 250, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.300Z\", \"time\": 80, \"request\": {\"method\": \"POST\", \"url\": \"https://auth.example.com/token\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Authorization\", \"value\": \"Basic dXNlcjpwYXNz\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1, \"postData\": {\"mimeType\": \"application/x-www-form-urlencoded\", \"text\": \"grant_type=password&password=hunter2\", \"params\": [{\"name\": \"password\", \"value\": \"hunter2\"}, {\"name\": \"grant_type\", \"value\": \"password\"}]}}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 300, \"mimeType\": \"application/json\", \"text\": \"{\\\"access_token\\\":\\\"eyJhbGciOiJIUzI1NiJ9.ACCESS.TOKEN\\\",\\\"token_type\\\":\\\"Bearer\\\"}\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 300, \"_transferSize\": 400}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 80, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.400Z\", \"time\": 30, \"request\": {\"method\": \"GET\", \"url\": \"https://auth.example.com/authorize?response_type=token\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 302, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Location\", \"value\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\"}, {\"name\": \"Set-Cookie\", \"value\": \"auth=zzz; Secure\"}], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 30, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.500Z\", \"time\": 15, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/img/logo.png\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 404, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"image/png\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 15, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.600Z\", \"time\": 0, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/fonts/a.woff2\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 0, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 0, \"receive\": 0}}]}}"
+   },
+   "expect": {
+    "contains": [
+     "6 requests, 32.2 KB transferred, 600 ms from first start to last finish (recorded by WebInspector 537.36)",
+     "Failed or blocked:\n  404  GET https://www.example.com/img/logo.png\n  no response  GET https://www.example.com/fonts/a.woff2"
+    ],
+    "data": {
+     "requests": 6,
+     "bytes": 32948,
+     "spanMs": 600,
+     "failed": 2
+    }
+   },
+   "source": "python: sum of _transferSize; last start + time - first start"
+  },
+  {
+   "id": "n-csv",
+   "kind": "normal",
+   "title": "CSV filtered to one host",
+   "args": {
+    "input": "{\"log\": {\"version\": \"1.2\", \"creator\": {\"name\": \"WebInspector\", \"version\": \"537.36\"}, \"pages\": [], \"entries\": [{\"startedDateTime\": \"2024-05-01T10:00:00.000Z\", \"time\": 120.5, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Cookie\", \"value\": \"sid=abc123\"}, {\"name\": \"Referer\", \"value\": \"https://www.example.com/login?session=s3cr3t&x=1\"}], \"queryString\": [], \"cookies\": [{\"name\": \"sid\", \"value\": \"abc123\"}], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 2048, \"mimeType\": \"text/html; charset=utf-8\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 2048, \"_transferSize\": 2148}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 120.5, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.200Z\", \"time\": 250, \"request\": {\"method\": \"GET\", \"url\": \"https://cdn.example.com/app.js?v=3&api_key=K3Y\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"X-Api-Key\", \"value\": \"K3Y\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 30000, \"mimeType\": \"application/javascript\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 30000, \"_transferSize\": 30100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 250, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.300Z\", \"time\": 80, \"request\": {\"method\": \"POST\", \"url\": \"https://auth.example.com/token\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Authorization\", \"value\": \"Basic dXNlcjpwYXNz\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1, \"postData\": {\"mimeType\": \"application/x-www-form-urlencoded\", \"text\": \"grant_type=password&password=hunter2\", \"params\": [{\"name\": \"password\", \"value\": \"hunter2\"}, {\"name\": \"grant_type\", \"value\": \"password\"}]}}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 300, \"mimeType\": \"application/json\", \"text\": \"{\\\"access_token\\\":\\\"eyJhbGciOiJIUzI1NiJ9.ACCESS.TOKEN\\\",\\\"token_type\\\":\\\"Bearer\\\"}\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 300, \"_transferSize\": 400}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 80, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.400Z\", \"time\": 30, \"request\": {\"method\": \"GET\", \"url\": \"https://auth.example.com/authorize?response_type=token\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 302, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Location\", \"value\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\"}, {\"name\": \"Set-Cookie\", \"value\": \"auth=zzz; Secure\"}], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 30, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.500Z\", \"time\": 15, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/img/logo.png\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 404, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"image/png\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 15, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.600Z\", \"time\": 0, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/fonts/a.woff2\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 0, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 0, \"receive\": 0}}]}}",
+    "output": "csv",
+    "filter": "CDN.example"
+   },
+   "expect": {
+    "text": "#,method,status,type,mime,bytes,ms,host,url,started\n1,GET,200,script,application/javascript,30100,250,cdn.example.com,https://cdn.example.com/app.js?v=3&api_key=K3Y,2024-05-01T10:00:00.200Z"
+   },
+   "source": "RFC 4180; the entry as written"
+  },
+  {
+   "id": "n-redact",
+   "kind": "normal",
+   "title": "redacted copy hides cookies, auth headers, secret query values and request bodies",
+   "args": {
+    "input": "{\"log\": {\"version\": \"1.2\", \"creator\": {\"name\": \"WebInspector\", \"version\": \"537.36\"}, \"pages\": [], \"entries\": [{\"startedDateTime\": \"2024-05-01T10:00:00.000Z\", \"time\": 120.5, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Cookie\", \"value\": \"sid=abc123\"}, {\"name\": \"Referer\", \"value\": \"https://www.example.com/login?session=s3cr3t&x=1\"}], \"queryString\": [], \"cookies\": [{\"name\": \"sid\", \"value\": \"abc123\"}], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 2048, \"mimeType\": \"text/html; charset=utf-8\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 2048, \"_transferSize\": 2148}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 120.5, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.200Z\", \"time\": 250, \"request\": {\"method\": \"GET\", \"url\": \"https://cdn.example.com/app.js?v=3&api_key=K3Y\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"X-Api-Key\", \"value\": \"K3Y\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 30000, \"mimeType\": \"application/javascript\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 30000, \"_transferSize\": 30100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 250, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.300Z\", \"time\": 80, \"request\": {\"method\": \"POST\", \"url\": \"https://auth.example.com/token\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Authorization\", \"value\": \"Basic dXNlcjpwYXNz\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1, \"postData\": {\"mimeType\": \"application/x-www-form-urlencoded\", \"text\": \"grant_type=password&password=hunter2\", \"params\": [{\"name\": \"password\", \"value\": \"hunter2\"}, {\"name\": \"grant_type\", \"value\": \"password\"}]}}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 300, \"mimeType\": \"application/json\", \"text\": \"{\\\"access_token\\\":\\\"eyJhbGciOiJIUzI1NiJ9.ACCESS.TOKEN\\\",\\\"token_type\\\":\\\"Bearer\\\"}\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 300, \"_transferSize\": 400}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 80, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.400Z\", \"time\": 30, \"request\": {\"method\": \"GET\", \"url\": \"https://auth.example.com/authorize?response_type=token\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 302, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Location\", \"value\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\"}, {\"name\": \"Set-Cookie\", \"value\": \"auth=zzz; Secure\"}], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 30, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.500Z\", \"time\": 15, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/img/logo.png\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 404, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"image/png\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 15, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.600Z\", \"time\": 0, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/fonts/a.woff2\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 0, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 0, \"receive\": 0}}]}}",
+    "output": "redacted"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*(?:hunter2|abc123|K3Y|dXNlcjpwYXNz|s3cr3t|zzz))[\\s\\S]*$",
+    "contains": [
+     "https://cdn.example.com/app.js?v=3&api_key=REDACTED",
+     "https://www.example.com/login?session=REDACTED&x=1"
+    ]
+   },
+   "source": "tool description; values planted in the HAR"
+  },
+  {
+   "id": "e-redact-response-token",
+   "kind": "edge",
+   "title": "a token endpoint's response body is not shared",
+   "args": {
+    "input": "{\"log\": {\"version\": \"1.2\", \"creator\": {\"name\": \"WebInspector\", \"version\": \"537.36\"}, \"pages\": [], \"entries\": [{\"startedDateTime\": \"2024-05-01T10:00:00.000Z\", \"time\": 120.5, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Cookie\", \"value\": \"sid=abc123\"}, {\"name\": \"Referer\", \"value\": \"https://www.example.com/login?session=s3cr3t&x=1\"}], \"queryString\": [], \"cookies\": [{\"name\": \"sid\", \"value\": \"abc123\"}], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 2048, \"mimeType\": \"text/html; charset=utf-8\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 2048, \"_transferSize\": 2148}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 120.5, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.200Z\", \"time\": 250, \"request\": {\"method\": \"GET\", \"url\": \"https://cdn.example.com/app.js?v=3&api_key=K3Y\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"X-Api-Key\", \"value\": \"K3Y\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 30000, \"mimeType\": \"application/javascript\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 30000, \"_transferSize\": 30100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 250, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.300Z\", \"time\": 80, \"request\": {\"method\": \"POST\", \"url\": \"https://auth.example.com/token\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Authorization\", \"value\": \"Basic dXNlcjpwYXNz\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1, \"postData\": {\"mimeType\": \"application/x-www-form-urlencoded\", \"text\": \"grant_type=password&password=hunter2\", \"params\": [{\"name\": \"password\", \"value\": \"hunter2\"}, {\"name\": \"grant_type\", \"value\": \"password\"}]}}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 300, \"mimeType\": \"application/json\", \"text\": \"{\\\"access_token\\\":\\\"eyJhbGciOiJIUzI1NiJ9.ACCESS.TOKEN\\\",\\\"token_type\\\":\\\"Bearer\\\"}\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 300, \"_transferSize\": 400}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 80, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.400Z\", \"time\": 30, \"request\": {\"method\": \"GET\", \"url\": \"https://auth.example.com/authorize?response_type=token\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 302, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Location\", \"value\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\"}, {\"name\": \"Set-Cookie\", \"value\": \"auth=zzz; Secure\"}], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 30, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.500Z\", \"time\": 15, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/img/logo.png\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 404, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"image/png\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 15, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.600Z\", \"time\": 0, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/fonts/a.woff2\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 0, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 0, \"receive\": 0}}]}}",
+    "output": "redacted"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*ACCESS\\.TOKEN)[\\s\\S]*$"
+   },
+   "source": "RFC 6749 5.1: the access_token in a token response is a bearer secret; the redacted copy is meant for sharing"
+  },
+  {
+   "id": "e-redact-fragment",
+   "kind": "edge",
+   "title": "an access token in a redirect's fragment is not shared",
+   "args": {
+    "input": "{\"log\": {\"version\": \"1.2\", \"creator\": {\"name\": \"WebInspector\", \"version\": \"537.36\"}, \"pages\": [], \"entries\": [{\"startedDateTime\": \"2024-05-01T10:00:00.000Z\", \"time\": 120.5, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Cookie\", \"value\": \"sid=abc123\"}, {\"name\": \"Referer\", \"value\": \"https://www.example.com/login?session=s3cr3t&x=1\"}], \"queryString\": [], \"cookies\": [{\"name\": \"sid\", \"value\": \"abc123\"}], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 2048, \"mimeType\": \"text/html; charset=utf-8\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 2048, \"_transferSize\": 2148}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 120.5, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.200Z\", \"time\": 250, \"request\": {\"method\": \"GET\", \"url\": \"https://cdn.example.com/app.js?v=3&api_key=K3Y\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"X-Api-Key\", \"value\": \"K3Y\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 30000, \"mimeType\": \"application/javascript\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 30000, \"_transferSize\": 30100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 250, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.300Z\", \"time\": 80, \"request\": {\"method\": \"POST\", \"url\": \"https://auth.example.com/token\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Authorization\", \"value\": \"Basic dXNlcjpwYXNz\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1, \"postData\": {\"mimeType\": \"application/x-www-form-urlencoded\", \"text\": \"grant_type=password&password=hunter2\", \"params\": [{\"name\": \"password\", \"value\": \"hunter2\"}, {\"name\": \"grant_type\", \"value\": \"password\"}]}}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 300, \"mimeType\": \"application/json\", \"text\": \"{\\\"access_token\\\":\\\"eyJhbGciOiJIUzI1NiJ9.ACCESS.TOKEN\\\",\\\"token_type\\\":\\\"Bearer\\\"}\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 300, \"_transferSize\": 400}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 80, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.400Z\", \"time\": 30, \"request\": {\"method\": \"GET\", \"url\": \"https://auth.example.com/authorize?response_type=token\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 302, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Location\", \"value\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\"}, {\"name\": \"Set-Cookie\", \"value\": \"auth=zzz; Secure\"}], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 30, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.500Z\", \"time\": 15, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/img/logo.png\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 404, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"image/png\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 15, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.600Z\", \"time\": 0, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/fonts/a.woff2\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 0, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 0, \"receive\": 0}}]}}",
+    "output": "redacted"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*FRAGMENTSECRET)[\\s\\S]*$"
+   },
+   "source": "RFC 6749 4.2.2: the implicit flow returns access_token in the Location fragment"
+  },
+  {
+   "id": "e-empty-entries",
+   "kind": "edge",
+   "title": "a HAR with no entries",
+   "args": {
+    "input": "{\"log\":{\"version\":\"1.2\",\"entries\":[]}}"
+   },
+   "expect": {
+    "contains": [
+     "0 requests, 0 B transferred"
+    ],
+    "data": {
+     "requests": 0
+    }
+   }
+  },
+  {
+   "id": "e-filter-none",
+   "kind": "edge",
+   "title": "a filter that matches nothing",
+   "args": {
+    "input": "{\"log\": {\"version\": \"1.2\", \"creator\": {\"name\": \"WebInspector\", \"version\": \"537.36\"}, \"pages\": [], \"entries\": [{\"startedDateTime\": \"2024-05-01T10:00:00.000Z\", \"time\": 120.5, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Cookie\", \"value\": \"sid=abc123\"}, {\"name\": \"Referer\", \"value\": \"https://www.example.com/login?session=s3cr3t&x=1\"}], \"queryString\": [], \"cookies\": [{\"name\": \"sid\", \"value\": \"abc123\"}], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 2048, \"mimeType\": \"text/html; charset=utf-8\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 2048, \"_transferSize\": 2148}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 120.5, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.200Z\", \"time\": 250, \"request\": {\"method\": \"GET\", \"url\": \"https://cdn.example.com/app.js?v=3&api_key=K3Y\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"X-Api-Key\", \"value\": \"K3Y\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 30000, \"mimeType\": \"application/javascript\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 30000, \"_transferSize\": 30100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 250, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.300Z\", \"time\": 80, \"request\": {\"method\": \"POST\", \"url\": \"https://auth.example.com/token\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Authorization\", \"value\": \"Basic dXNlcjpwYXNz\"}], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1, \"postData\": {\"mimeType\": \"application/x-www-form-urlencoded\", \"text\": \"grant_type=password&password=hunter2\", \"params\": [{\"name\": \"password\", \"value\": \"hunter2\"}, {\"name\": \"grant_type\", \"value\": \"password\"}]}}, \"response\": {\"status\": 200, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 300, \"mimeType\": \"application/json\", \"text\": \"{\\\"access_token\\\":\\\"eyJhbGciOiJIUzI1NiJ9.ACCESS.TOKEN\\\",\\\"token_type\\\":\\\"Bearer\\\"}\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 300, \"_transferSize\": 400}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 80, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.400Z\", \"time\": 30, \"request\": {\"method\": \"GET\", \"url\": \"https://auth.example.com/authorize?response_type=token\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 302, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [{\"name\": \"Location\", \"value\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\"}, {\"name\": \"Set-Cookie\", \"value\": \"auth=zzz; Secure\"}], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"https://app.example.com/cb#access_token=FRAGMENTSECRET&state=x\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 30, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.500Z\", \"time\": 15, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/img/logo.png\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 404, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"image/png\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 15, \"receive\": 0}}, {\"startedDateTime\": \"2024-05-01T10:00:00.600Z\", \"time\": 0, \"request\": {\"method\": \"GET\", \"url\": \"https://www.example.com/fonts/a.woff2\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"queryString\": [], \"cookies\": [], \"headersSize\": -1, \"bodySize\": -1}, \"response\": {\"status\": 0, \"statusText\": \"\", \"httpVersion\": \"HTTP/2\", \"headers\": [], \"cookies\": [], \"content\": {\"size\": 0, \"mimeType\": \"\"}, \"redirectURL\": \"\", \"headersSize\": -1, \"bodySize\": 0, \"_transferSize\": 100}, \"cache\": {}, \"timings\": {\"send\": 0, \"wait\": 0, \"receive\": 0}}]}}",
+    "filter": "nomatch"
+   },
+   "expect": {
+    "data": {
+     "requests": 0
+    }
+   }
+  },
+  {
+   "id": "b-not-json",
+   "kind": "breaking",
+   "title": "not JSON",
+   "args": {
+    "input": "<html>"
+   },
+   "expect": {
+    "error": "not JSON"
+   }
+  },
+  {
+   "id": "b-not-har",
+   "kind": "breaking",
+   "title": "JSON without log.entries",
+   "args": {
+    "input": "{\"log\":{}}"
+   },
+   "expect": {
+    "error": "no log.entries"
+   }
+  },
+  {
+   "id": "b-no-response",
+   "kind": "breaking",
+   "title": "an entry without a response",
+   "args": {
+    "input": "{\"log\": {\"entries\": [{\"request\": {\"method\": \"GET\", \"url\": \"https://x.example/\"}}]}}"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-headers-object",
+   "kind": "breaking",
+   "title": "headers as an object, redacted output",
+   "args": {
+    "input": "{\"log\": {\"entries\": [{\"request\": {\"method\": \"GET\", \"url\": \"https://x.example/\", \"headers\": {\"Authorization\": \"x\"}}, \"response\": {\"status\": 200}}]}}",
+    "output": "redacted"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-proto-keys",
+   "kind": "breaking",
+   "title": "__proto__ keys in the HAR (runs last)",
+   "args": {
+    "input": "{\"__proto__\":{\"polluted\":1},\"log\":{\"__proto__\":{\"polluted\":1},\"entries\":[{\"request\":{\"method\":\"GET\",\"url\":\"https://a.example/\",\"headers\":[{\"name\":\"__proto__\",\"value\":\"x\"}]},\"response\":{\"status\":200}}]}}",
+    "output": "redacted"
+   },
+   "expect": {
+    "contains": [
+     "\"__proto__\""
+    ]
+   },
+   "source": "JSON keys are data; Object.prototype.polluted checked out of band"
+  }
+ ]
+}

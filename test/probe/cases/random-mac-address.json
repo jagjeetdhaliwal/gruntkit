@@ -1,0 +1,156 @@
+{
+ "tool": "random-mac-address",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "EUI-64 and link-local by RFC 4291 appendix A (flip the U/L bit, insert ff:fe) and RFC 5952 formatting, worked by hand. Generation is checked by its bit pattern: local = second hex digit 2, 6, a or e; universal = 0, 4, 8 or c. Random bytes come from crypto.getRandomValues unless a seed is given. Open (low): e-local-eui64: when the first interface-ID group is zero the link-local is written fe80::0:ff:fe00:1, not the RFC 5952 form fe80::ff:fe00:1 (the tool prepends fe80:: to the four groups instead of compressing the whole address).",
+ "cases": [
+  {
+   "id": "n-explain",
+   "kind": "normal",
+   "title": "explain a vendor MAC",
+   "args": {
+    "input": "00:1A:2B:3C:4D:5E"
+   },
+   "expect": {
+    "data": {
+     "colon": "00:1a:2b:3c:4d:5e",
+     "hyphen": "00-1a-2b-3c-4d-5e",
+     "dot": "001a.2b3c.4d5e",
+     "oui": "00:1A:2B",
+     "cast": "unicast",
+     "administered": "universally administered (vendor OUI)",
+     "eui64": "02:1a:2b:ff:fe:3c:4d:5e",
+     "linkLocal": "fe80::21a:2bff:fe3c:4d5e"
+    }
+   },
+   "source": "RFC 4291 appendix A; RFC 5952"
+  },
+  {
+   "id": "n-generate-local",
+   "kind": "normal",
+   "title": "five locally administered unicast addresses",
+   "args": {},
+   "expect": {
+    "matches": "^([0-9a-f][26ae](:[0-9a-f]{2}){5}\\n){4}[0-9a-f][26ae](:[0-9a-f]{2}){5}$"
+   },
+   "source": "IEEE 802: bit 1 of the first byte = local, bit 0 = multicast"
+  },
+  {
+   "id": "n-prefix",
+   "kind": "normal",
+   "title": "an OUI prefix, upper case, hyphens",
+   "args": {
+    "prefix": "00:1A:2B",
+    "format": "hyphen",
+    "uppercase": true,
+    "count": 3
+   },
+   "expect": {
+    "matches": "^(00-1A-2B(-[0-9A-F]{2}){3}\\n){2}00-1A-2B(-[0-9A-F]{2}){3}$"
+   }
+  },
+  {
+   "id": "e-universal-dot",
+   "kind": "edge",
+   "title": "universal addresses in Cisco dot form",
+   "args": {
+    "kind": "universal",
+    "format": "dot",
+    "count": 4
+   },
+   "expect": {
+    "matches": "^([0-9a-f][048c][0-9a-f]{2}\\.[0-9a-f]{4}\\.[0-9a-f]{4}\\n){3}[0-9a-f][048c][0-9a-f]{2}\\.[0-9a-f]{4}\\.[0-9a-f]{4}$"
+   }
+  },
+  {
+   "id": "e-multicast",
+   "kind": "edge",
+   "title": "mDNS multicast MAC has no EUI-64",
+   "args": {
+    "input": "0100.5e00.00fb"
+   },
+   "expect": {
+    "data": {
+     "cast": "multicast",
+     "colon": "01:00:5e:00:00:fb"
+    },
+    "contains": [
+     "type: multicast"
+    ]
+   },
+   "source": "RFC 7042 2.1: 01-00-5E is IPv4 multicast"
+  },
+  {
+   "id": "e-local-eui64",
+   "kind": "edge",
+   "title": "a local MAC: the U/L flip clears the bit",
+   "args": {
+    "input": "02-00-00-00-00-01"
+   },
+   "expect": {
+    "data": {
+     "administered": "locally administered",
+     "linkLocal": "fe80::ff:fe00:1"
+    }
+   },
+   "source": "RFC 4291 appendix A: 02 xor 02 = 00 -> ::00ff:fe00:0001"
+  },
+  {
+   "id": "e-none-format",
+   "kind": "edge",
+   "title": "no separators, 1000 addresses",
+   "args": {
+    "format": "none",
+    "count": 1000,
+    "seed": "s"
+   },
+   "expect": {
+    "matches": "^([0-9a-f][26ae][0-9a-f]{10}\\n){999}[0-9a-f][26ae][0-9a-f]{10}$"
+   }
+  },
+  {
+   "id": "b-bad-mac",
+   "kind": "breaking",
+   "title": "11 hex digits",
+   "args": {
+    "input": "00:1A:2B:3C:4D:5"
+   },
+   "expect": {
+    "error": "not a MAC address"
+   }
+  },
+  {
+   "id": "b-bad-prefix",
+   "kind": "breaking",
+   "title": "a prefix of six bytes",
+   "args": {
+    "prefix": "00:11:22:33:44:55"
+   },
+   "expect": {
+    "error": "1 to 5 whole bytes"
+   }
+  },
+  {
+   "id": "b-odd-prefix",
+   "kind": "breaking",
+   "title": "a prefix of three hex digits",
+   "args": {
+    "prefix": "abc"
+   },
+   "expect": {
+    "error": "1 to 5 whole bytes"
+   }
+  },
+  {
+   "id": "b-count",
+   "kind": "breaking",
+   "title": "count 0",
+   "args": {
+    "count": 0
+   },
+   "expect": {
+    "error": "count must be"
+   }
+  }
+ ]
+}

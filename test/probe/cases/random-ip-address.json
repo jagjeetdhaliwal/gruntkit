@@ -1,0 +1,158 @@
+{
+ "tool": "random-ip-address",
+ "testedBy": "code tester (agent)",
+ "updated": "2026-12-13",
+ "notes": "Special-purpose ranges checked against the IANA IPv4/IPv6 Special-Purpose Address Registries (RFC 6890). Outputs checked by pattern; IPv6 text by RFC 5952. Random draws use crypto.getRandomValues with rejection sampling (randomBelow) unless seeded. Note (not a case): a range written in the other IP version than 'version' is refused ('not an IPv4 address') rather than inferred.",
+ "cases": [
+  {
+   "id": "n-private",
+   "kind": "normal",
+   "title": "private IPv4",
+   "args": {
+    "kind": "private",
+    "count": 20
+   },
+   "expect": {
+    "matches": "^((10\\.\\d{1,3}|172\\.(1[6-9]|2\\d|3[01])|192\\.168)\\.\\d{1,3}\\.\\d{1,3}\\n){19}(10\\.\\d{1,3}|172\\.(1[6-9]|2\\d|3[01])|192\\.168)\\.\\d{1,3}\\.\\d{1,3}$"
+   },
+   "source": "RFC 1918"
+  },
+  {
+   "id": "n-documentation-v6",
+   "kind": "normal",
+   "title": "documentation IPv6",
+   "args": {
+    "version": "6",
+    "kind": "documentation",
+    "count": 5
+   },
+   "expect": {
+    "matches": "^(2001:db8:[0-9a-f:]+\\n){4}2001:db8:[0-9a-f:]+$"
+   },
+   "source": "RFC 3849"
+  },
+  {
+   "id": "n-range",
+   "kind": "normal",
+   "title": "a /30 range, written from a host address",
+   "args": {
+    "range": "10.0.0.5/30",
+    "count": 8
+   },
+   "expect": {
+    "matches": "^(10\\.0\\.0\\.[4-7]\\n){7}10\\.0\\.0\\.[4-7]$"
+   },
+   "source": "RFC 4632: 10.0.0.5/30 is 10.0.0.4-10.0.0.7"
+  },
+  {
+   "id": "n-documentation-v4",
+   "kind": "normal",
+   "title": "documentation IPv4",
+   "args": {
+    "kind": "documentation",
+    "count": 10
+   },
+   "expect": {
+    "matches": "^((192\\.0\\.2|198\\.51\\.100|203\\.0\\.113)\\.\\d{1,3}\\n){9}(192\\.0\\.2|198\\.51\\.100|203\\.0\\.113)\\.\\d{1,3}$"
+   },
+   "source": "RFC 5737"
+  },
+  {
+   "id": "e-public-v4",
+   "kind": "edge",
+   "title": "public IPv4 never starts with 0, 10, 127, 224-255",
+   "args": {
+    "count": 200
+   },
+   "expect": {
+    "matches": "^(?!(?:[\\s\\S]*\\n)?(?:0|10|127|22[4-9]|2[3-5]\\d)\\.)[\\s\\S]*$"
+   },
+   "source": "IANA IPv4 special-purpose registry"
+  },
+  {
+   "id": "e-public-v6",
+   "kind": "edge",
+   "title": "public IPv6 lies in 2000::/3 and outside 2001:db8::/32",
+   "args": {
+    "version": "6",
+    "count": 50
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*2001:db8:)([23][0-9a-f]{0,3}:[0-9a-f:]+\\n){49}[23][0-9a-f]{0,3}:[0-9a-f:]+$"
+   },
+   "source": "RFC 4291 2.5.4 global unicast; RFC 3849"
+  },
+  {
+   "id": "e-slash32",
+   "kind": "edge",
+   "title": "a /32 range gives the one address",
+   "args": {
+    "range": "192.0.2.1/32",
+    "count": 2
+   },
+   "expect": {
+    "text": "192.0.2.1\n192.0.2.1"
+   }
+  },
+  {
+   "id": "e-v6-range-compressed",
+   "kind": "edge",
+   "title": "IPv6 /126 range shows RFC 5952 text",
+   "args": {
+    "version": "6",
+    "range": "2001:db8::/126",
+    "count": 6,
+    "seed": "a"
+   },
+   "expect": {
+    "matches": "^(2001:db8::[0-3]?\\n){5}2001:db8::[0-3]?$"
+   },
+   "source": "RFC 5952 4.2: 2001:db8:: and 2001:db8::1..3"
+  },
+  {
+   "id": "b-bad-prefix",
+   "kind": "breaking",
+   "title": "prefix 33",
+   "args": {
+    "range": "10.0.0.0/33"
+   },
+   "expect": {
+    "error": "bad prefix length"
+   }
+  },
+  {
+   "id": "b-bad-address",
+   "kind": "breaking",
+   "title": "octet 256",
+   "args": {
+    "range": "10.0.0.256/24"
+   },
+   "expect": {
+    "error": "not an IPv4 address"
+   }
+  },
+  {
+   "id": "b-double-colon",
+   "kind": "breaking",
+   "title": "IPv6 with :: twice",
+   "args": {
+    "version": "6",
+    "range": "2001::db8::/64"
+   },
+   "expect": {
+    "error": "appears twice"
+   }
+  },
+  {
+   "id": "b-count",
+   "kind": "breaking",
+   "title": "count 1001",
+   "args": {
+    "count": 1001
+   },
+   "expect": {
+    "error": "count must be"
+   }
+  }
+ ]
+}
