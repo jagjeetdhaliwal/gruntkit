@@ -31,7 +31,7 @@ export interface ProbeCase {
    * (default: the same tool) with `args`, plus the first step's text, its first output file
    * (`from: "file"`) or all its output files as a list (`from: "files"`), as the `into` argument, and checks `expect`. Runs on the engine layer only.
    */
-  then?: { tool?: string; args: Record<string, unknown>; into: string; from?: 'text' | 'file' | 'files'; expect: Expect };
+  then?: { tool?: string; args?: Record<string, unknown>; into: string; from?: 'text' | 'file' | 'files'; expect: Expect };
 }
 
 export interface CaseFile {

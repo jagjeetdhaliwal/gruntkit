@@ -28,7 +28,7 @@ async function secondStep(job: Job, test: ProbeCase, first: ToolResult, platform
   if (carried === undefined) return { verdict: 'wrong', detail: 'then: the first step returned no file to pass on', answered: true };
   let outcome: Outcome;
   try {
-    const args = { ...(await buildArgs(step.args, platform)), [step.into]: carried };
+    const args = { ...(await buildArgs(step.args ?? {}, platform)), [step.into]: carried };
     outcome = { kind: 'answer', result: await runTool(tool, args, platform) };
   } catch (error) {
     outcome = error instanceof ToolError ? { kind: 'refused', message: error.message, unsupported: error instanceof UnsupportedError } : { kind: 'crash', detail: describeError(error) };
