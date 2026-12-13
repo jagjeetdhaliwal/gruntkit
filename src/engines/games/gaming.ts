@@ -156,11 +156,18 @@ export const dropChance: Engine = {
     need(Number.isInteger(tries) && tries >= 1 && tries <= 1e7, '"tries" must be a whole number from 1 to 10 000 000');
     need(Number.isInteger(drops) && drops >= 1 && drops <= tries, '"drops" must be a whole number from 1 to the number of tries');
     // P(at least k) = 1 - P(fewer than k), summing the binomial terms in log space.
-    const logFact = (n: number) => { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; };
+    // ln C(tries, k) is carried from one k to the next (times (tries - k + 1) / k), so the sum costs
+    // one step per term rather than recomputing ln(n!) each time.
     let below = 0;
     if (drops > 1) {
-      const lf = logFact(tries);
-      for (let k = 0; k < drops; k++) below += p === 1 ? 0 : Math.exp(lf - logFact(k) - logFact(tries - k) + k * Math.log(p) + (tries - k) * Math.log1p(-p));
+      if (p < 1) {
+        const lp = Math.log(p), lq = Math.log1p(-p);
+        let logChoose = 0;
+        for (let k = 0; k < drops; k++) {
+          if (k > 0) logChoose += Math.log(tries - k + 1) - Math.log(k);
+          below += Math.exp(logChoose + k * lp + (tries - k) * lq);
+        }
+      }
     } else below = p === 1 ? 0 : Math.exp(tries * Math.log1p(-p));
     const atLeast = Math.min(1, Math.max(0, 1 - below));
     const triesFor = (q: number) => (p === 1 ? 1 : Math.ceil(Math.log1p(-q) / Math.log1p(-p)));
