@@ -62,7 +62,8 @@ export async function runViaBrowser(layer: BrowserLayer, jobs: Job[], options: O
         const started = performance.now();
         let timer: NodeJS.Timeout | undefined;
         const reply = await Promise.race([
-          page.evaluate(([id, args]) => window.gruntkitProbe!(id, args), [job.tool, test.args] as const).catch((error: Error) => ({ kind: 'crash', detail: `the page failed: ${error.message}` }) as BrowserOutcome),
+          // The answer comes back as one JSON string: Playwright cannot carry an object nested a few thousand levels deep.
+          page.evaluate(async ([id, args]) => JSON.stringify(await window.gruntkitProbe!(id, args)), [job.tool, test.args] as const).then((json) => JSON.parse(json) as BrowserOutcome).catch((error: Error) => ({ kind: 'crash', detail: `the page failed: ${error.message}` }) as BrowserOutcome),
           new Promise<'hang'>((resolve) => { timer = setTimeout(() => resolve('hang'), limit); }),
         ]);
         clearTimeout(timer);
