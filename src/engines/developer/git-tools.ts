@@ -47,6 +47,8 @@ function commit(args: Record<string, any>) {
   const scope = (args.scope as string).trim();
   if (/[()\s:!]/.test(scope)) throw new ToolError('scope must be a single word without spaces, parentheses, ":" or "!" (for example "parser")');
   const breakingText = (args.breakingDescription as string).trim();
+  // A line break would end the footer and let the rest read as footers or body of its own.
+  if (/[\r\n]/.test(breakingText)) throw new ToolError('breakingDescription must be one line; put the longer explanation in body');
   const breaking = Boolean(args.breaking) || breakingText !== '';
   const header = `${args.type}${scope ? `(${scope})` : ''}${breaking ? '!' : ''}: ${description}`;
   const footers = lines(args.footers);

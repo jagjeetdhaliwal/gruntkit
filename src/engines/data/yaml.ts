@@ -14,8 +14,51 @@ import { assertJsonDepth, depthGuard } from '../json-deep.ts';
 // scalars that continue on another line, explicit block indentation
 // indicators, and integers with a leading zero (decimal in YAML 1.2, octal
 // in YAML 1.1).
+//
+// With { anchors: true }, anchors (&name) on values, aliases (*name) and
+// merge keys (<<: *name or <<: [*a, *b]) are read, as configuration files
+// (Compose, Kubernetes, CI workflows) use them. Aliases share the anchored
+// value, and a document whose aliases expand to more than MAX_EXPANDED
+// values in all is refused (the "billion laughs" pattern).
 
 class NeedMore extends Error {}
+
+/** Most values a document may hold once its aliases are expanded. */
+export const MAX_EXPANDED = 100_000;
+
+export interface YamlOptions { anchors?: boolean }
+
+/** How many values a parsed document holds with every alias expanded; stops counting past `limit`. */
+function expandedSize(root: unknown, limit: number): number {
+  const memo = new Map<object, number>();
+  // Post-order with an explicit stack, so deep documents do not overflow the call stack.
+  const stack: { node: object; children: unknown[]; i: number; sum: number }[] = [];
+  const childrenOf = (node: object) => (Array.isArray(node) ? node : Object.values(node));
+  const enter = (value: unknown): number | undefined => {
+    if (value === null || typeof value !== 'object') return 1;
+    const known = memo.get(value);
+    if (known !== undefined) return known;
+    stack.push({ node: value, children: childrenOf(value), i: 0, sum: 1 });
+    return undefined;
+  };
+  const first = enter(root);
+  if (first !== undefined) return first;
+  let result = 0;
+  while (stack.length) {
+    const top = stack.at(-1)!;
+    if (top.i === top.children.length) {
+      stack.pop();
+      const size = Math.min(top.sum, limit + 1);
+      memo.set(top.node, size);
+      if (stack.length) stack.at(-1)!.sum += size;
+      else result = size;
+      continue;
+    }
+    const size = enter(top.children[top.i++]);
+    if (size !== undefined) top.sum = Math.min(top.sum + size, limit + 1);
+  }
+  return result;
+}
 
 const DOUBLE_ESCAPES: Record<string, string> = {
   '0': '\0', a: '\x07', b: '\b', t: '\t', '\t': '\t', n: '\n', v: '\v', f: '\f', r: '\r', e: '\x1b', ' ': ' ',
@@ -40,7 +83,11 @@ const stripComment = (text: string) => text.replace(/(^|[ \t]+)#.*$/, '');
 
 const isSeqLine = (content: string) => content === '-' || content.startsWith('- ') || content.startsWith('-\t');
 
-export function parseYaml(input: string): unknown {
+export function parseYaml(input: string, options: YamlOptions = {}): unknown {
+  const anchors = options.anchors === true;
+  /** Anchored values by name; an anchor is defined once its value is complete, so it cannot contain itself. */
+  const defined = new Map<string, unknown>();
+  let aliasesUsed = false;
   const lines = input.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
   if (lines.at(-1) === '') lines.pop();
   let pos = 0;
@@ -128,6 +175,7 @@ export function parseYaml(input: string): unknown {
 
   const checkStart = (text: string): void => {
     const first = text[0]!;
+    if ((first === '&' || first === '*') && anchors) unsupported('anchors and aliases on keys are');
     if (first === '&' || first === '*') unsupported('anchors and aliases (& and *) are');
     if (first === '!') unsupported('tags (!) are');
     if (',]}@`%|>'.includes(first)) fail(`a plain value cannot start with "${first}"; quote it`);
@@ -136,13 +184,42 @@ export function parseYaml(input: string): unknown {
 
   const plainKey = (raw: string): string => {
     if (raw === '') fail('a key is empty; write it as ""');
-    if (raw === '<<') unsupported('merge keys (<<) are');
+    if (raw === '<<' && !anchors) unsupported('merge keys (<<) are');
     if ('[{"\'#'.includes(raw[0]!)) fail(`a plain key cannot start with "${raw[0]}"; quote it`);
     checkStart(raw);
     const value = resolvePlain(raw);
     if (typeof value === 'string') return value;
     if (typeof value === 'number' ? String(value) === raw : raw === 'true' || raw === 'false' || raw === 'null') return raw;
     return fail(`the key ${raw} is not a string and JSON keys must be; quote it`);
+  };
+
+  /** An anchor at the start of `text` ("&name rest"), or null. */
+  const anchorAt = (text: string): { name: string; rest: string } | null => {
+    if (!anchors || text[0] !== '&') return null;
+    const m = /^&([^\s,[\]{}]+)(?:[ \t]+(.*))?$/s.exec(text);
+    if (!m) return fail(`"${text.slice(0, 40)}" is not an anchor; write &name followed by the value`);
+    return { name: m[1]!, rest: (m[2] ?? '').trim() };
+  };
+  const lookup = (name: string): unknown => {
+    if (!defined.has(name)) fail(`the alias *${name} refers to no anchor &${name} defined before it`);
+    aliasesUsed = true;
+    return defined.get(name);
+  };
+  /** The value of an alias that makes up the whole of `text` ("*name", maybe with a comment), or undefined if `text` is not one. */
+  const aliasValue = (text: string): { value: unknown } | undefined => {
+    if (!anchors || text[0] !== '*') return undefined;
+    const m = /^\*([^\s,[\]{}]+)([ \t]+#.*|[ \t]*)$/.exec(text);
+    if (!m) return fail(`"${text.slice(0, 40)}": an alias (*name) must be the whole value`);
+    return { value: lookup(m[1]!) };
+  };
+  const define = <T>(name: string, value: T): T => { defined.set(name, value); return value; };
+  /** Fold the mappings of a merge key (<<) into `out`; keys written in the mapping itself, and earlier merges, win. */
+  const merge = (out: Record<string, unknown>, own: Set<string>, value: unknown) => {
+    const sources = Array.isArray(value) ? value : [value];
+    for (const source of sources) {
+      if (!isObject(source)) fail('a merge key (<<) takes a mapping or a list of mappings, such as <<: *defaults');
+      for (const [key, v] of Object.entries(source as Record<string, unknown>)) if (!own.has(key) && !Object.hasOwn(out, key)) setOwn(out, key, v);
+    }
   };
 
   const splitKey = (text: string): { key: string; rest: string } | null => {
@@ -249,6 +326,13 @@ export function parseYaml(input: string): unknown {
     const nodeAt = (): unknown => {
       skip();
       const ch = text[i]!;
+      if (anchors && (ch === '&' || ch === '*')) {
+        const m = /^[&*]([^\s,[\]{}]+)/.exec(text.slice(i));
+        if (!m) fail(`"${ch}" must be followed by a name`);
+        i += m![0].length;
+        if (ch === '*') return lookup(m![1]!);
+        return define(m![1]!, node());
+      }
       if (ch === '[') {
         i++;
         const out: unknown[] = [];
@@ -269,7 +353,9 @@ export function parseYaml(input: string): unknown {
           skip();
           if (text[i] === '}') { i++; return out; }
           if (text[i] === '[' || text[i] === '{' || text[i] === '?') unsupported('collections as keys and complex keys are');
-          const key = text[i] === '"' || text[i] === "'" ? quoted() : plainKey(plain());
+          const isQuoted = text[i] === '"' || text[i] === "'";
+          const key = isQuoted ? quoted() : plainKey(plain());
+          if (key === '<<' && !isQuoted) unsupported('merge keys (<<) inside { } are');
           if (Object.hasOwn(out, key)) fail(`duplicate key "${key}"`);
           skip();
           let value: unknown = null;
@@ -309,6 +395,13 @@ export function parseYaml(input: string): unknown {
 
   /** Read a value that starts on the current line; the line itself is already consumed. */
   const parseInline = (text: string, parentIndent: number): unknown => {
+    const alias = aliasValue(text);
+    if (alias) return alias.value;
+    const anchor = anchorAt(text);
+    if (anchor) {
+      if (anchor.rest === '' || anchor.rest.startsWith('#')) fail(`the anchor &${anchor.name} has no value on its line`);
+      return define(anchor.name, parseInline(anchor.rest, parentIndent));
+    }
     const first = text[0]!;
     if (first === '|' || first === '>') return blockScalar(text, parentIndent);
     if (first === '[' || first === '{') return flow(text);
@@ -346,7 +439,15 @@ export function parseYaml(input: string): unknown {
       if (line.indent > indent) fail('unexpected indentation (a value that continues on another line is not supported unless it is a | or > block)');
       const rest = line.content.slice(1);
       const trimmed = rest.trimStart();
-      if (trimmed === '' || trimmed.startsWith('#')) {
+      const anchor = anchorAt(trimmed);
+      if (anchor && (anchor.rest === '' || anchor.rest.startsWith('#'))) {
+        // "- &name" with the value on the lines below.
+        advance();
+        const next = peek();
+        out.push(define(anchor.name, next && next.indent > indent ? parseNode(indent) : null));
+      } else if (anchor && splitKey(anchor.rest)) {
+        unsupported('anchors on keys are');
+      } else if (trimmed === '' || trimmed.startsWith('#')) {
         advance();
         const next = peek();
         out.push(next && next.indent > indent ? parseNode(indent) : null);
@@ -359,28 +460,41 @@ export function parseYaml(input: string): unknown {
 
   const parseMap = (indent: number): Record<string, unknown> => {
     const out: Record<string, unknown> = {};
+    const own = new Set<string>();
+    const merges: unknown[] = [];
     for (;;) {
       const line = peek();
-      if (!line || line.indent < indent || (line.indent === indent && isSeqLine(line.content))) return out;
+      if (!line || line.indent < indent || (line.indent === indent && isSeqLine(line.content))) break;
       if (line.indent > indent) fail('unexpected indentation (a value that continues on another line is not supported unless it is a | or > block)');
       if (line.content === '?' || line.content.startsWith('? ')) unsupported('complex keys (? ...) are');
       const entry = splitKey(line.content);
       if (!entry) return fail('expected a "key: value" line here');
-      if (Object.hasOwn(out, entry.key)) fail(`duplicate key "${entry.key}"`);
+      const isMerge = anchors && entry.key === '<<' && line.content.startsWith('<<');
+      if (!isMerge && own.has(entry.key)) fail(`duplicate key "${entry.key}"`);
       advance();
       let value: unknown = null;
-      if (entry.rest === '' || entry.rest.startsWith('#')) {
+      const anchor = anchorAt(entry.rest);
+      const rest = anchor && (anchor.rest === '' || anchor.rest.startsWith('#')) ? anchor.rest : entry.rest;
+      if (rest === '' || rest.startsWith('#')) {
         const next = peek();
         if (next && next.indent > indent) value = parseNode(indent);
         else if (next && next.indent === indent && isSeqLine(next.content)) value = parseSeq(indent);
+        if (anchor) define(anchor.name, value);
       } else value = parseInline(entry.rest, indent);
+      if (isMerge) { merges.push(value); continue; }
+      own.add(entry.key);
       setOwn(out, entry.key, value);
     }
+    for (const value of merges) merge(out, own, value);
+    return out;
   };
 
   if (!peek()) return null;
   const value = parseNode(-1);
   if (peek()) fail('unexpected content after the end of the top-level value; check the indentation');
+  if (aliasesUsed && expandedSize(value, MAX_EXPANDED) > MAX_EXPANDED) {
+    throw new ToolError(`The YAML's aliases expand to more than ${MAX_EXPANDED.toLocaleString('en-US')} values; an alias repeats its anchor's whole value, so aliases of aliases grow exponentially`);
+  }
   return value;
 }
 

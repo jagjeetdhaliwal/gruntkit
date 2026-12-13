@@ -9,10 +9,40 @@ interface Line { kind: LineKind; text: string; old?: number; new?: number }
 interface Hunk { header: string; oldStart: number; oldLines: number; newStart: number; newLines: number; section: string; lines: Line[] }
 interface FileDiff { oldPath: string; newPath: string; status: 'modified' | 'added' | 'deleted' | 'renamed' | 'copied'; binary: boolean; added: number; removed: number; hunks: Hunk[]; mode?: string; similarity?: string }
 
+/**
+ * A path as git writes it: names with special or non-ASCII bytes are C-quoted ("sp ace\303\251.txt",
+ * core.quotePath), with \ooo octal bytes of the UTF-8 name and \t \n \" \\ escapes.
+ */
+export function unquotePath(path: string): string {
+  if (!/^".*"$/s.test(path)) return path;
+  const bytes: number[] = [];
+  const body = path.slice(1, -1);
+  const simple: Record<string, number> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 };
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i]!;
+    if (ch !== '\\') { bytes.push(...new TextEncoder().encode(ch)); continue; }
+    const octal = /^[0-3][0-7]{2}/.exec(body.slice(i + 1));
+    if (octal) { bytes.push(parseInt(octal[0], 8)); i += 3; continue; }
+    const next = body[i + 1] ?? '';
+    if (!Object.hasOwn(simple, next)) throw new ToolError(`The file name ${path} has an unknown escape \\${next}`);
+    bytes.push(simple[next]!);
+    i++;
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+
 const stripPrefix = (path: string) => {
-  const clean = path.replace(/\t.*$/, '').replace(/^"(.*)"$/, '$1');
+  const clean = unquotePath(path.replace(/\t.*$/, ''));
   return clean === '/dev/null' ? clean : clean.replace(/^[ab]\//, '');
 };
+
+/** The two paths of a "diff --git" line; either may be C-quoted. */
+function gitHeaderPaths(line: string): [string, string] | null {
+  const quoted = /^diff --git ("(?:[^"\\]|\\.)*"|a\/\S+) ("(?:[^"\\]|\\.)*"|b\/\S+)$/.exec(line);
+  if (quoted) return [stripPrefix(quoted[1]!), stripPrefix(quoted[2]!)];
+  const plain = /^diff --git a\/(.+?) b\/(.+?)$/.exec(line);
+  return plain ? [plain[1]!, plain[2]!] : null;
+}
 
 export function parsePatch(text: string): FileDiff[] {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
@@ -27,10 +57,19 @@ export function parsePatch(text: string): FileDiff[] {
     hunk = null;
     return file;
   };
+  // A hunk header counts the old and new lines that follow; a hunk that ends early is corrupt
+  // (git apply refuses it), and reading on would show lines that are not there.
+  const closeHunk = (h: Hunk) => {
+    const seenOld = oldLine - h.oldStart;
+    const seenNew = newLine - h.newStart;
+    if (seenOld < h.oldLines || seenNew < h.newLines) {
+      throw new ToolError(`The hunk "${h.header.slice(0, 60)}" promises ${h.oldLines} old and ${h.newLines} new line${h.newLines === 1 ? '' : 's'} but holds ${seenOld} and ${seenNew}; the patch is cut short or was edited by hand`);
+    }
+  };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    const git = /^diff --git (?:"?a\/(.+?)"?) (?:"?b\/(.+?)"?)$/.exec(line);
-    if (git) { start(git[1], git[2]); continue; }
+    const git = gitHeaderPaths(line);
+    if (git) { if (hunk) closeHunk(hunk); start(git[0], git[1]); continue; }
     if (hunk && file) {
       const h: Hunk = hunk;
       const f: FileDiff = file;
@@ -39,9 +78,12 @@ export function parsePatch(text: string): FileDiff[] {
       if (line.startsWith('\\')) { h.lines.push({ kind: 'note', text: line.slice(2) }); continue; }
       if (remainingOld > 0 || remainingNew > 0) {
         const mark = line[0];
-        if (mark === '+') { h.lines.push({ kind: 'add', text: line.slice(1), new: newLine++ }); f.added++; continue; }
-        if (mark === '-') { h.lines.push({ kind: 'del', text: line.slice(1), old: oldLine++ }); f.removed++; continue; }
-        if (mark === ' ' || line === '') { h.lines.push({ kind: 'context', text: line.slice(1), old: oldLine++, new: newLine++ }); continue; }
+        if (mark === '+' && remainingNew > 0) { h.lines.push({ kind: 'add', text: line.slice(1), new: newLine++ }); f.added++; continue; }
+        if (mark === '-' && remainingOld > 0) { h.lines.push({ kind: 'del', text: line.slice(1), old: oldLine++ }); f.removed++; continue; }
+        // An empty line is a context line whose space an editor removed, unless it is the end of the text.
+        const blank = line === '' && i < lines.length - 1;
+        if ((mark === ' ' || blank) && remainingOld > 0 && remainingNew > 0) { h.lines.push({ kind: 'context', text: line.slice(1), old: oldLine++, new: newLine++ }); continue; }
+        closeHunk(h);
       }
       hunk = null;
     }
@@ -70,13 +112,14 @@ export function parsePatch(text: string): FileDiff[] {
     let m: RegExpExecArray | null;
     if ((m = /^new file mode (\d+)/.exec(line))) { f.status = 'added'; f.mode = m[1]; }
     else if ((m = /^deleted file mode (\d+)/.exec(line))) { f.status = 'deleted'; f.mode = m[1]; }
-    else if ((m = /^rename from (.+)$/.exec(line))) { f.status = 'renamed'; f.oldPath = m[1]!; }
-    else if ((m = /^rename to (.+)$/.exec(line))) f.newPath = m[1]!;
-    else if ((m = /^copy from (.+)$/.exec(line))) { f.status = 'copied'; f.oldPath = m[1]!; }
-    else if ((m = /^copy to (.+)$/.exec(line))) f.newPath = m[1]!;
+    else if ((m = /^rename from (.+)$/.exec(line))) { f.status = 'renamed'; f.oldPath = unquotePath(m[1]!); }
+    else if ((m = /^rename to (.+)$/.exec(line))) f.newPath = unquotePath(m[1]!);
+    else if ((m = /^copy from (.+)$/.exec(line))) { f.status = 'copied'; f.oldPath = unquotePath(m[1]!); }
+    else if ((m = /^copy to (.+)$/.exec(line))) f.newPath = unquotePath(m[1]!);
     else if ((m = /^(?:similarity|dissimilarity) index (\d+%)/.exec(line))) f.similarity = m[1];
     else if (/^Binary files .* differ$/.test(line) || line === 'GIT binary patch') f.binary = true;
   }
+  if (hunk) closeHunk(hunk);
   return files;
 }
 
