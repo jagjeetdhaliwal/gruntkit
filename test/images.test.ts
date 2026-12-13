@@ -556,9 +556,9 @@ test('image-metadata, image-dimensions, exif-viewer: headers and EXIF tags', asy
   const gif = Uint8Array.from(atob('R0lGODlhAQABAIAAAP8AAAAAACwAAAAAAQABAAACAkQBADs='), (ch) => ch.charCodeAt(0));
   const gifMeta = (await call('image-metadata', { input: file('g.gif', gif) })).data as Record<string, any>;
   assert.deepEqual([gifMeta.format, gifMeta.width, gifMeta.height, gifMeta.details.frames, gifMeta.details.animated], ['gif', 1, 1, 1, false]);
-  // AVIF headers are not parsed here: the size comes from decoding.
+  // AVIF and HEIC sizes come from the primary item's ispe property, without decoding.
   const avif = await call('image-dimensions', { input: file('a.avif', await graphics.encode(surfaceOf(solid(24, 16, R)), 'avif', 0.8)) });
-  assert.equal(avif.text, 'a.avif: 24 x 16 px (aspect ratio 3:2, 0 megapixels), measured by decoding, AVIF');
+  assert.equal(avif.text, 'a.avif: 24 x 16 px (aspect ratio 3:2, 0 megapixels), AVIF');
   assert.equal(((await call('image-dimensions', { input: await png(solid(4000, 3000, K)) })).data as any).megapixels, 12);
 
   await assert.rejects(call('image-metadata', { input: file('x.bin', Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8])) }), /not a recognised image/);

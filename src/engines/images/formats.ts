@@ -724,6 +724,59 @@ function inspectIco(bytes: Uint8Array, info: ImageInfo): void {
   info.details.sizes = sizes.join(', ');
 }
 
+/**
+ * HEIC and AVIF (ISO/IEC 23008-12): the size of the primary item, from the image spatial extents
+ * ('ispe') property that the item property association ('ipma') gives it.
+ */
+function inspectHeif(bytes: Uint8Array, info: ImageInfo): void {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  /** The boxes inside [start, end): type, where the content starts, and the end. */
+  const boxes = (start: number, end: number) => {
+    const out: { type: string; body: number; end: number }[] = [];
+    for (let at = start; at + 8 <= end;) {
+      let size = view.getUint32(at);
+      let head = 8;
+      if (size === 1 && at + 16 <= end) { size = Number(view.getBigUint64(at + 8)); head = 16; } else if (size === 0) size = end - at;
+      if (size < head || at + size > end) break;
+      out.push({ type: ascii(bytes, at + 4, 4), body: at + head, end: at + size });
+      at += size;
+    }
+    return out;
+  };
+  const meta = boxes(0, bytes.length).find((box) => box.type === 'meta');
+  if (!meta) return;
+  const inMeta = boxes(meta.body + 4, meta.end);
+  const pitm = inMeta.find((box) => box.type === 'pitm');
+  const primary = pitm ? (bytes[pitm.body] === 0 ? view.getUint16(pitm.body + 4) : view.getUint32(pitm.body + 4)) : undefined;
+  const iprp = inMeta.find((box) => box.type === 'iprp');
+  if (!iprp || primary === undefined) return;
+  const inIprp = boxes(iprp.body, iprp.end);
+  const ipco = inIprp.find((box) => box.type === 'ipco');
+  const ipma = inIprp.find((box) => box.type === 'ipma');
+  if (!ipco || !ipma) return;
+  const properties = boxes(ipco.body, ipco.end);
+  const version = bytes[ipma.body]!;
+  const wideIndex = (bytes[ipma.body + 3]! & 1) === 1;
+  let at = ipma.body + 4;
+  const entries = view.getUint32(at);
+  at += 4;
+  for (let n = 0; n < entries && at < ipma.end; n++) {
+    const item = version < 1 ? view.getUint16(at) : view.getUint32(at);
+    at += version < 1 ? 2 : 4;
+    const count = bytes[at++]!;
+    for (let k = 0; k < count && at < ipma.end; k++) {
+      const index = wideIndex ? view.getUint16(at) & 0x7fff : bytes[at]! & 0x7f;
+      at += wideIndex ? 2 : 1;
+      const property = properties[index - 1];
+      if (item === primary && property?.type === 'ispe' && property.body + 12 <= property.end) {
+        info.width = view.getUint32(property.body + 4);
+        info.height = view.getUint32(property.body + 8);
+        return;
+      }
+    }
+  }
+}
+
 /** Read what an image file's own headers say, without decoding pixels. */
 export function inspect(bytes: Uint8Array): ImageInfo {
   const info: ImageInfo = { format: sniff(bytes), bytes: bytes.length, details: {}, hasXmp: false, hasIccProfile: false, texts: [] };
@@ -734,6 +787,7 @@ export function inspect(bytes: Uint8Array): ImageInfo {
     case 'gif': inspectGif(bytes, info); break;
     case 'bmp': inspectBmp(bytes, info); break;
     case 'ico': inspectIco(bytes, info); break;
+    case 'heic': case 'avif': try { inspectHeif(bytes, info); } catch { /* A damaged box: the size stays unknown. */ } break;
     case 'tiff':
       info.exif = parseTiff(bytes);
       info.width = info.exif?.width;

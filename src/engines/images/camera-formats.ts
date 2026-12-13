@@ -7,6 +7,7 @@ import { ToolError, type Engine, type FileData, type Param } from '../../registr
 import { imagesToPdf } from '../pdf/create.ts';
 import { PAPER_NAMES } from '../pdf/util.ts';
 import { decodeHeic, decodeJpeg2000, decodeJxl, decodeWithMagick, encodeJxl, jpeg2000Container } from '../wasm/codecs.ts';
+import { decodeExr } from './exr.ts';
 import { parseTiff } from './formats.ts';
 import { encode, FORMAT_LABEL, inRange, loadImage, outputName, rasterOf, surfaceOf, wholeNumber } from './io.ts';
 
@@ -212,7 +213,9 @@ export const exrToImage: Engine = {
   },
   async run(args, platform) {
     const file = notEmpty(args.input as FileData);
-    const decoded = await decodeWithMagick(file.bytes, file.name, 'exr', platform);
+    // Common scan-line files are read here, in floating point up to the sRGB conversion; the rest by ImageMagick.
+    const own = decodeExr(file.bytes);
+    const decoded = own ? { ...own, format: 'EXR', properties: {}, layers: [] } : await decodeWithMagick(file.bytes, file.name, 'exr', platform);
     const out = await writePixels(platform, decoded, file.name, '', args.format, args.quality);
     return {
       text: `${summary(out, decoded, args.format)} (from ${file.name}: OpenEXR, linear light converted to sRGB at 8 bits per channel; values brighter than 1.0 are clipped to white)`,

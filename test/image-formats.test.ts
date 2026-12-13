@@ -7,6 +7,9 @@ import { decodeGif, decodePngAnimation, encodeApng, encodeGifAnimation, type Fra
 import { exifDate, parseShift } from '../src/engines/images/exif-edit.ts';
 import { parsePrintSize } from '../src/engines/images/print.ts';
 import { parsePath, parseTransform, parseXml } from '../src/engines/images/svg-pdf.ts';
+import { decodeExr } from '../src/engines/images/exr.ts';
+import { inspect } from '../src/engines/images/formats.ts';
+import { readPsd } from '../src/engines/images/psd.ts';
 
 const graphics = (await nodePlatform()).graphics!;
 
@@ -87,4 +90,51 @@ test('SVG paths, arcs and transforms', () => {
   const root = parseXml('<?xml version="1.0"?><svg a="1 &amp; 2"><g><rect/></g></svg>');
   assert.equal(root.children[0]!.attrs.a, '1 & 2');
   assert.equal(root.children[0]!.children[0]!.children[0]!.name, 'rect');
+});
+
+/** A scan-line OpenEXR file, uncompressed, with float R, G and B channels, one row of the given grey values. */
+function exrRow(values: number[]): Uint8Array {
+  const parts: number[] = [];
+  const str = (s: string) => { for (const ch of s) parts.push(ch.charCodeAt(0)); parts.push(0); };
+  const i32 = (n: number) => { const b = new Uint8Array(4); new DataView(b.buffer).setInt32(0, n, true); parts.push(...b); };
+  const attr = (name: string, type: string, body: number[]) => { str(name); str(type); i32(body.length); parts.push(...body); };
+  i32(20000630); i32(2);
+  const chlist: number[] = [];
+  for (const c of ['B', 'G', 'R']) { for (const ch of c) chlist.push(ch.charCodeAt(0)); chlist.push(0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0); }
+  chlist.push(0);
+  attr('channels', 'chlist', chlist);
+  attr('compression', 'compression', [0]);
+  const box = [0, 0, values.length - 1, 0].flatMap((n) => [...new Uint8Array(new Int32Array([n]).buffer)]);
+  attr('dataWindow', 'box2i', box);
+  attr('displayWindow', 'box2i', box);
+  parts.push(0);
+  const offset = parts.length + 8;
+  parts.push(...new Uint8Array(new BigUint64Array([BigInt(offset)]).buffer));
+  const row = new Float32Array([...values, ...values, ...values]);
+  i32(0); i32(row.byteLength); parts.push(...new Uint8Array(row.buffer));
+  return Uint8Array.from(parts);
+}
+
+test('OpenEXR: one scan line, and dark linear values converted to sRGB before 8-bit rounding', () => {
+  const image = decodeExr(exrRow([0, 0.001, 0.002, 0.18, 1, 4]))!;
+  assert.deepEqual([image.width, image.height], [6, 1]);
+  // IEC 61966-2-1: 0.001 -> 3.3, 0.002 -> 6.6, 0.18 -> 117.4; over 1.0 is white.
+  assert.deepEqual(Array.from({ length: 6 }, (_, x) => image.data[x * 4]), [0, 3, 7, 118, 255, 255]);
+  assert.equal(image.data[3], 255);
+  assert.equal(decodeExr(new Uint8Array([1, 2, 3])), undefined);
+});
+
+test('HEIC and AVIF sizes come from the primary item\'s ispe property; a cut-off PSD is refused', () => {
+  const box = (type: string, body: number[]) => { const n = body.length + 8; return [n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255, ...[...type].map((c) => c.charCodeAt(0)), ...body]; };
+  const u32 = (n: number) => [n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const thumb = box('ispe', [0, 0, 0, 0, ...u32(24), ...u32(16)]);
+  const main = box('ispe', [0, 0, 0, 0, ...u32(96), ...u32(64)]);
+  // Item 2 (a thumbnail) has property 1; the primary item 1 has property 2.
+  const ipma = box('ipma', [0, 0, 0, 0, ...u32(2), 0, 2, 1, 0x81, 0, 1, 1, 0x82]);
+  const meta = box('meta', [0, 0, 0, 0, ...box('pitm', [0, 0, 0, 0, 0, 1]), ...box('iprp', [...box('ipco', [...thumb, ...main]), ...ipma])]);
+  const heic = Uint8Array.from([...box('ftyp', [...'heic'].map((c) => c.charCodeAt(0)).concat([0, 0, 0, 0], [...'mif1heic'].map((c) => c.charCodeAt(0)))), ...meta]);
+  const info = inspect(heic);
+  assert.deepEqual([info.format, info.width, info.height], ['heic', 96, 64]);
+  const header = Uint8Array.from([...'8BPS'].map((c) => c.charCodeAt(0)).concat([0, 1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 6, 0, 0, 0, 8, 0, 8, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 155]));
+  assert.throws(() => readPsd(header, { layers: false }), /ends early/);
 });
