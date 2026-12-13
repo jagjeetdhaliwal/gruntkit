@@ -37,10 +37,13 @@ class Processor {
   source!: XNode;
   depth = 0;
   ids = new Map<XNode, string>();
+  /** Prefixes for name tests in expressions: those declared on the stylesheet element. */
+  namespaces = new Map<string, string>();
 
   constructor(sheet: XNode) {
     const root = sheet.children.find((n) => n.kind === 'element');
     if (!root) throw new ToolError('The stylesheet has no root element');
+    this.namespaces = inScope(root);
     const prefix = [...inScope(root)].find(([, uri]) => uri === XSLT_NS)?.[0];
     if (prefix === undefined) throw new ToolError(`The stylesheet does not declare the XSLT namespace (xmlns:xsl="${XSLT_NS}")`);
     this.xsl = prefix;
@@ -121,7 +124,7 @@ class Processor {
   }
 
   context(node: XNode, position: number, size: number, variables: Map<string, Value>): Context {
-    return { node, position, size, variables, functions: this.functions(node) };
+    return { node, position, size, variables, functions: this.functions(node), namespaces: this.namespaces };
   }
 
   functions(current: XNode): Context['functions'] {
@@ -615,7 +618,15 @@ export function transform(xmlText: string, xslText: string): { text: string; met
   const sheet = parseDocument(xslText, 'stylesheet');
   const processor = new Processor(sheet);
   const source = parseDocument(xmlText, 'XML document');
-  const { tree, messages } = processor.run(source);
+  let run: ReturnType<Processor['run']>;
+  try {
+    run = processor.run(source);
+  } catch (error) {
+    // Deep recursion can exhaust the stack before the template depth limit is reached.
+    if (error instanceof RangeError) throw new ToolError(`Templates call each other too deeply (${processor.depth} levels when the stack ran out); is there endless recursion?`);
+    throw error;
+  }
+  const { tree, messages } = run;
   const { text, method } = serializeTree(tree, processor.output);
   return { text, method, messages };
 }

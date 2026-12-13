@@ -3,9 +3,10 @@ import { locate, parseXml, XmlError, type XmlNode } from '../data/xml.ts';
 import { pushAll } from '../extremes.ts';
 
 // An XPath 1.0 engine over a small read-only tree built from the XML parser
-// in data/xml.ts. Names are matched as written: a name test "p:item" matches
-// elements written <p:item>, and "item" matches <item> whatever default
-// namespace is in force. The namespace axis is not supported.
+// in data/xml.ts. Names are matched by namespace, as XPath 1.0 section 2.3 says:
+// a name test without a prefix matches only elements in no namespace (so "item"
+// does not match <item> under a default xmlns), and "p:item" matches item in
+// whatever namespace the context binds p to. The namespace axis is not supported.
 
 export type Kind = 'root' | 'element' | 'attribute' | 'text' | 'comment' | 'pi';
 
@@ -359,6 +360,8 @@ export interface Context {
   variables: Map<string, Value>;
   /** Extra functions (XSLT adds current(), key(), generate-id() ...). */
   functions?: Record<string, (ctx: Context, args: Value[]) => Value>;
+  /** Prefix bindings for name tests such as p:item; without them only unprefixed names can be tested. */
+  namespaces?: Map<string, string>;
 }
 
 export const isNodeSet = (v: Value): v is XNode[] => Array.isArray(v);
@@ -447,7 +450,15 @@ function axisNodes(node: XNode, axis: string): XNode[] {
   return out;
 }
 
-function matchesTest(node: XNode, test: Test, axis: string): boolean {
+const uriCache = new WeakMap<XNode, string>();
+/** The namespace URI of an element or attribute, remembered per node. */
+function uriOf(node: XNode): string {
+  let uri = uriCache.get(node);
+  if (uri === undefined) { uri = namespaceUri(node); uriCache.set(node, uri); }
+  return uri;
+}
+
+function matchesTest(node: XNode, test: Test, axis: string, namespaces: Map<string, string> | undefined): boolean {
   switch (test.type) {
     case 'node': return true;
     case 'text': return node.kind === 'text';
@@ -457,8 +468,14 @@ function matchesTest(node: XNode, test: Test, axis: string): boolean {
       const principal = axis === 'attribute' ? 'attribute' : 'element';
       if (node.kind !== principal) return false;
       if (test.name === '*') return true;
-      if (test.name.endsWith(':*')) return node.name.startsWith(test.name.slice(0, -1));
-      return node.name === test.name;
+      // Compare expanded names: the namespace URI the test's prefix is bound to (none without a prefix) and the local name.
+      const colon = test.name.indexOf(':');
+      const prefix = colon < 0 ? '' : test.name.slice(0, colon);
+      const local = colon < 0 ? test.name : test.name.slice(colon + 1);
+      const uri = prefix ? namespaces?.get(prefix) : '';
+      if (uri === undefined) throw new ToolError(`XPath: the prefix "${prefix}" in "${test.name}" is not declared${namespaces?.size ? '' : '; declare it on the document element'}`);
+      if (uriOf(node) !== uri) return false;
+      return local === '*' || localName(node.name) === local;
     }
   }
 }
@@ -643,7 +660,7 @@ export function evaluate(expr: Expr, ctx: Context): Value {
       for (const st of expr.steps) {
         const next: XNode[] = [];
         for (const node of nodes) {
-          let list = axisNodes(node, st.axis).filter((n) => matchesTest(n, st.test, st.axis));
+          let list = axisNodes(node, st.axis).filter((n) => matchesTest(n, st.test, st.axis, ctx.namespaces));
           if (st.preds.length) list = applyPredicates(list, st.preds, ctx);
           pushAll(next, list);
         }
