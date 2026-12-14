@@ -18,10 +18,11 @@
      "monthlyPayment": 1264.14,
      "totalPaid": 455085.82,
      "totalInterest": 255085.82,
-     "months": 360
+     "months": 360,
+     "finalPayment": 1259.56
     }
    },
-   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described Changed after the by-hand review (2026-12-14): the payment is the level payment to the nearest cent (rounded up only when that would leave a large last payment), checked month by month in Python."
   },
   {
    "id": "n-car",
@@ -35,12 +36,13 @@
    "expect": {
     "data": {
      "monthlyPayment": 505.71,
+     "finalPayment": 506.04,
      "totalPaid": 30342.93,
      "totalInterest": 5342.93,
      "months": 60
     }
    },
-   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+   "source": "Python fractions month-by-month schedule: exact annuity payment rounded up to the cent, interest rounded half-up each month, last payment clears the balance. Changed after the by-hand review (2026-12-14): the payment is rounded up to the cent, as lenders do Changed after the by-hand review (2026-12-14): the payment is the level payment to the nearest cent (rounded up only when that would leave a large last payment), checked month by month in Python."
   },
   {
    "id": "n-emi",
@@ -54,12 +56,13 @@
    "expect": {
     "data": {
      "monthlyPayment": 8678.23,
+     "finalPayment": 8679.66,
      "totalPaid": 2082776.63,
      "totalInterest": 1082776.63,
      "months": 240
     }
    },
-   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+   "source": "Python fractions month-by-month schedule: exact annuity payment rounded up to the cent, interest rounded half-up each month, last payment clears the balance. Changed after the by-hand review (2026-12-14): the payment is rounded up to the cent, as lenders do Changed after the by-hand review (2026-12-14): the payment is the level payment to the nearest cent (rounded up only when that would leave a large last payment), checked month by month in Python."
   },
   {
    "id": "e-zero",
@@ -73,11 +76,12 @@
    "expect": {
     "data": {
      "monthlyPayment": 333.33,
+     "finalPayment": 333.34,
      "totalPaid": 1000,
      "totalInterest": 0
     }
    },
-   "source": "by hand"
+   "source": "worked by hand: 2 x 333.34 + 333.32 = 1000. Changed after the by-hand review (2026-12-14): the payment is rounded up to the cent, as lenders do Changed after the by-hand review (2026-12-14): the payment is the level payment to the nearest cent (rounded up only when that would leave a large last payment), checked month by month in Python."
   },
   {
    "id": "e-one",
@@ -162,6 +166,50 @@
     "months": 10000000.0
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-payment-near-interest",
+   "kind": "edge",
+   "title": "a payment close to the month's interest is rounded up, so the principal does not all fall due at the end",
+   "args": {
+    "principal": 100,
+    "annualRatePercent": 5,
+    "months": 1000
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 0.43,
+     "finalPayment": 0.04,
+     "paymentsMade": 844,
+     "totalPaid": 362.53,
+     "totalInterest": 262.53
+    }
+   },
+   "source": "Python fractions month-by-month schedule: exact annuity payment rounded up to the cent, interest rounded half-up each month, last payment clears the balance. Added after the by-hand review (2026-12-14): it gave a payment of 0.42 and a final payment of 100.42"
+  },
+  {
+   "id": "n-text-two-decimals",
+   "kind": "normal",
+   "title": "money in the text has two decimals",
+   "args": {
+    "principal": 200000,
+    "annualRatePercent": 6,
+    "months": 360
+   },
+   "expect": {
+    "data": {
+     "monthlyPayment": 1199.1,
+     "finalPayment": 1200.14,
+     "totalPaid": 431677.04,
+     "totalInterest": 231677.04
+    },
+    "contains": [
+     "monthlyPayment: 1199.10",
+     "totalPaid: 431677.04",
+     "359 × 1199.10 + 1200.14"
+    ]
+   },
+   "source": "Python fractions month-by-month schedule: exact annuity payment rounded up to the cent, interest rounded half-up each month, last payment clears the balance. Added after the by-hand review (2026-12-14) Changed after the by-hand review (2026-12-14): the payment is the level payment to the nearest cent (rounded up only when that would leave a large last payment), checked month by month in Python."
   }
  ]
 }

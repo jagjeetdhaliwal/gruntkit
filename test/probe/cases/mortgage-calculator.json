@@ -19,10 +19,11 @@
      "totalInterest": 408140.64,
      "months": 360,
      "loanAmount": 320000,
-     "downPaymentPercent": 20
+     "downPaymentPercent": 20,
+     "finalPayment": 2020.06
     }
    },
-   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described Changed after the by-hand review (2026-12-14): the payment is the level payment to the nearest cent (rounded up only when that would leave a large last payment), checked month by month in Python."
   },
   {
    "id": "n-15y",
@@ -37,6 +38,7 @@
    "expect": {
     "data": {
      "monthlyPayment": 2615.79,
+     "finalPayment": 2616.31,
      "totalPaid": 470842.72,
      "totalInterest": 155842.72,
      "months": 180,
@@ -44,7 +46,7 @@
      "downPaymentPercent": 10
     }
    },
-   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+   "source": "Python fractions month-by-month schedule: exact annuity payment rounded up to the cent, interest rounded half-up each month, last payment clears the balance. Changed after the by-hand review (2026-12-14): the payment is rounded up to the cent, as lenders do Changed after the by-hand review (2026-12-14): the payment is the level payment to the nearest cent (rounded up only when that would leave a large last payment), checked month by month in Python."
   },
   {
    "id": "n-12-5y",
@@ -62,10 +64,11 @@
      "totalPaid": 258152.36,
      "totalInterest": 58152.36,
      "months": 150,
-     "loanAmount": 200000
+     "loanAmount": 200000,
+     "finalPayment": 1720.38
     }
    },
-   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described Changed after the by-hand review (2026-12-14): the payment is the level payment to the nearest cent (rounded up only when that would leave a large last payment), checked month by month in Python."
   },
   {
    "id": "e-no-down",
@@ -97,10 +100,12 @@
    "expect": {
     "data": {
      "loanAmount": 0.01,
-     "monthlyPayment": 0
+     "monthlyPayment": 0.01,
+     "paymentsMade": 1,
+     "totalPaid": 0.01
     }
    },
-   "source": "by hand: a cent over 12 months rounds to 0.00"
+   "source": "worked by hand: 0.01 at 0.5% a month earns 0.00005, rounded to 0, so one payment of 0.01 clears it. Changed after the by-hand review (2026-12-14): the payment is rounded up to the cent, as lenders do"
   },
   {
    "id": "e-40y",
@@ -118,10 +123,11 @@
      "totalPaid": 1210610.04,
      "totalInterest": 810610.04,
      "months": 480,
-     "loanAmount": 400000
+     "loanAmount": 400000,
+     "finalPayment": 2509.77
     }
    },
-   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described"
+   "source": "M = P*i*(1+i)^n/((1+i)^n-1) in python decimal (numpy_financial.pmt agrees); total = unrounded M x n; each rounded half-up to the cent as described Changed after the by-hand review (2026-12-14): the payment is the level payment to the nearest cent (rounded up only when that would leave a large last payment), checked month by month in Python."
   },
   {
    "id": "b-down-equal",
@@ -161,6 +167,22 @@
    "expect": {
     "error": "0 or greater"
    }
+  },
+  {
+   "id": "n-text-two-decimals",
+   "kind": "normal",
+   "title": "money in the text has two decimals",
+   "args": {
+    "homePrice": 360000,
+    "annualRatePercent": 0
+   },
+   "expect": {
+    "contains": [
+     "monthlyPayment: 1000.00",
+     "loanAmount: 360000.00"
+    ]
+   },
+   "source": "worked by hand. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

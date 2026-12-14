@@ -1,7 +1,7 @@
-import { ToolError, type Engine } from '../../registry.ts';
+import { ToolError, type Engine, type ToolResult } from '../../registry.ts';
 import { qDecimal, qRecurring, readQ } from './exact-expr.ts';
-import { ZERO, q, qAdd, qDiv, qEq, qNumber, qParse, qSub, qText, type Q } from './exact.ts';
-import { absBig, bigOut, clean, gcdBig, need, num, out, parseBigInt, parseNumber, parseNumbers, positive, scaleDecimals } from './util.ts';
+import { ZERO, q, qAdd, qDiv, qEq, qFromNumber, qNumber, qParse, qSub, qText, type Q } from './exact.ts';
+import { absBig, bigOut, clean, gcdBig, need, num, out, parseBigInt, parseNumber, parseNumbers, positive, refuseCommaNumbers, scaleDecimals } from './util.ts';
 import { maxOf } from '../extremes.ts';
 
 export const percentage: Engine = {
@@ -38,12 +38,17 @@ export const percentageChange: Engine = {
 
 export const ratio: Engine = {
   id: 'calc-ratio',
-  params: { input: { type: 'text', description: 'Two or more positive numbers separated by colons, for example "1920:1080" or "1.5:4.5:6".', required: true } },
+  params: { input: { type: 'text', description: 'Two or more positive numbers separated by colons, for example "1920:1080" or "1.5:4.5:6"; 16/9, 16x9 and 16∶9 work too.', required: true } },
   run({ input }) {
-    const parts: string[] = input.trim().split(/\s*:\s*/);
+    // A colon, the ratio sign ∶, a slash or an x (16x9, 16×9) separates the parts.
+    const parts: string[] = input.trim().split(/\s*[:∶/x×]\s*/i);
     need(parts.length >= 2 && parts.every((p) => p !== ''), 'Give a ratio such as "12:18" (two or more numbers separated by colons)');
+    // Zero and negatives get the same plain reason.
+    for (const part of parts) {
+      need(/^(\d+\.?\d*|\.\d+)$/.test(part) && /[1-9]/.test(part),
+        `"${part.slice(0, 40)}" is not a positive number such as 16, 2.5 or 0.75; every part of a ratio must be greater than 0`);
+    }
     const scaled = scaleDecimals(parts);
-    need(scaled.every((n) => n > 0n), 'Every part of the ratio must be greater than 0');
     const divisor = scaled.reduce(gcdBig);
     const simplified = scaled.map((n) => n / divisor);
     const data: Record<string, unknown> = { simplified: simplified.map((n) => n.toString()).join(':'), parts: simplified.map(bigOut) };
@@ -107,16 +112,21 @@ export const average: Engine = {
 
 export const weightedAverage: Engine = {
   id: 'calc-weighted-average',
-  params: { input: { type: 'text', description: 'One "value, weight" pair per line (comma, space or tab between them), for example "90, 0.3".', required: true } },
+  params: { input: { type: 'text', description: 'One "value, weight" pair per line (comma, space or tab between them), for example "90, 0.3" or "90, 30%".', required: true } },
   run({ input }) {
     const lines: string[] = input.split(/\r\n|\r|\n/).map((line: string) => line.trim()).filter(Boolean);
     need(lines.length > 0, 'Give at least one line with a value and its weight, for example "90, 0.3"');
     let weighted = 0, total = 0;
+    // Weights only count relative to each other, so "30%" is read as 30; mixing 30% with 0.7 would not add up.
+    const percents = new Set<boolean>();
     for (const [i, line] of lines.entries()) {
-      const fields = line.split(/[\s,;]+/).filter(Boolean);
+      const fields = line.replace(/\s+%/g, '%').split(/[\s,;]+/).filter(Boolean);
       need(fields.length === 2, `Line ${i + 1} must have exactly two numbers, a value and a weight (got "${line.slice(0, 40)}")`);
       const value = parseNumber(fields[0]!, 'value');
-      const weight = parseNumber(fields[1]!, 'weight');
+      const percent = fields[1]!.endsWith('%');
+      percents.add(percent);
+      need(percents.size === 1, `Line ${i + 1}: write every weight as a percentage (30%) or none of them (0.3), not a mix`);
+      const weight = parseNumber(percent ? fields[1]!.slice(0, -1) : fields[1]!, 'weight');
       need(weight >= 0, `Line ${i + 1}: the weight must be 0 or greater`);
       weighted += value * weight;
       total += weight;
@@ -127,6 +137,18 @@ export const weightedAverage: Engine = {
 };
 
 const MAX_EXACT_DIGITS = 5000;
+
+/** base^n for a whole n, exactly, when its decimal ends (2^-3 is 0.125, 1.5^2 is 2.25); undefined otherwise. */
+function exactPower(base: Q, n: number): number | string | undefined {
+  const size = (base.n.toString().length + base.d.toString().length) * Math.abs(n);
+  if (!(size <= MAX_EXACT_DIGITS) || base.n === 0n) return undefined;
+  const k = BigInt(Math.abs(n));
+  const result = n >= 0 ? q(base.n ** k, base.d ** k) : q(base.d ** k, base.n ** k);
+  let d = result.d;
+  while (d % 2n === 0n) d /= 2n;
+  while (d % 5n === 0n) d /= 5n;
+  return d === 1n ? exactShow(result) : undefined;
+}
 
 export const exponent: Engine = {
   id: 'calc-exponent',
@@ -144,6 +166,8 @@ export const exponent: Engine = {
         const result = BigInt(base) ** BigInt(n);
         return out({ result: bigOut(result), exact: true });
       }
+      const power = Number.isInteger(n) ? exactPower(qFromNumber(base), n) : undefined;
+      if (power !== undefined) return out({ result: power, exact: true });
       const result = Math.pow(base, n);
       need(!Number.isNaN(result), 'A negative base with a fractional exponent has no real result');
       return out({ result: clean(result), exact: false });
@@ -170,8 +194,10 @@ export const factorial: Engine = {
     need(Number.isInteger(n) && n >= 0 && n <= MAX_FACTORIAL, `"n" must be a whole number from 0 to ${MAX_FACTORIAL}`);
     let result = 1n;
     for (let i = 2n; i <= BigInt(n); i++) result *= i;
-    const text = result.toString();
-    return { text, data: { n, factorial: bigOut(result), digits: text.length } };
+    const digits = result.toString();
+    // The count first, so a long result (3000! has 9131 digits) says how long it is.
+    const text = `${n}! has ${digits.length} digit${digits.length === 1 ? '' : 's'}\n${digits}`;
+    return { text, data: { n, factorial: bigOut(result), digits: digits.length } };
   },
 };
 
@@ -179,6 +205,8 @@ export const gcdLcm: Engine = {
   id: 'calc-gcd-lcm',
   params: { input: { type: 'text', description: 'Two or more whole numbers of any size, separated by newlines, spaces or commas.', required: true } },
   run({ input }) {
+    // "1,000 2,000" would split into 1, 000, 2, 000; refuse it as average-calculator does.
+    refuseCommaNumbers(input, { whole: true });
     const tokens: string[] = input.split(/[\s,;]+/).filter(Boolean);
     need(tokens.length >= 2, 'Give at least two whole numbers, separated by spaces, commas or newlines');
     need(tokens.length <= 1000, 'At most 1000 numbers are accepted');
@@ -320,16 +348,21 @@ export const quadratic: Engine = {
     need(a !== 0, '"a" must not be 0; with a = 0 the equation is linear (x = -c / b)');
     const discriminant = b * b - 4 * a * c;
     const vertex = { x: clean(-b / (2 * a)), y: clean(c - (b * b) / (4 * a)) };
+    // The vertex in words, "(2.5, -0.25)", rather than as JSON; the data keeps x and y.
+    const answer = (record: Record<string, unknown>): ToolResult => {
+      const result = out(record);
+      return { ...result, text: result.text.replace(/^vertex: .*$/m, `vertex: (${vertex.x}, ${vertex.y})`) };
+    };
     if (discriminant > 0) {
       // Avoid cancellation: compute the larger-magnitude root first.
       const q = -0.5 * (b + (b < 0 ? -1 : 1) * Math.sqrt(discriminant));
       const roots = [clean(q / a), clean(c / q)].sort((m, n) => m - n);
-      return out({ roots, rootType: 'two real roots', discriminant: clean(discriminant), vertex });
+      return answer({ roots, rootType: 'two real roots', discriminant: clean(discriminant), vertex });
     }
-    if (discriminant === 0) return out({ roots: [clean(-b / (2 * a))], rootType: 'one repeated real root', discriminant: 0, vertex });
+    if (discriminant === 0) return answer({ roots: [clean(-b / (2 * a))], rootType: 'one repeated real root', discriminant: 0, vertex });
     const real = clean(-b / (2 * a));
     const imaginary = clean(Math.sqrt(-discriminant) / (2 * Math.abs(a)));
-    return out({
+    return answer({
       roots: [`${real} - ${imaginary}i`, `${real} + ${imaginary}i`], rootType: 'two complex conjugate roots',
       discriminant: clean(discriminant), real, imaginary, vertex,
     });
@@ -382,7 +415,8 @@ function showFraction({ n, d }: Fraction) {
   return {
     fraction, mixed, numerator: bigOut(n), denominator: bigOut(d), ...(Number.isFinite(decimal) ? { decimal: clean(decimal) } : {}),
     ...(exact.exact ? {} : { recurring: qRecurring(value) }),
-    percent: `${percent.exact ? percent.text : qRecurring({ n: n * 100n, d }, 40).replace(/\.\.\.$/, '')}%`,
+    // Cut short like the recurring line: a repeating part in brackets, or "..." when it is too long to show.
+    percent: `${percent.exact ? percent.text : qRecurring({ n: n * 100n, d })}%`,
   };
 }
 

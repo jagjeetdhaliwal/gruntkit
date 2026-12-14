@@ -63,6 +63,11 @@ function functions(degrees: boolean): Record<string, Fn> {
     return r % 90 === 0 ? table[r / 90] : undefined;
   };
   const fn = (min: number, max: number, call: (...args: number[]) => number): Fn => ({ min, max, call });
+  // The logarithm of 0 is minus infinity: say so, instead of "overflows".
+  const logOf = (name: string, x: number, call: (x: number) => number): number => {
+    if (x === 0) throw new ToolError(`${name}(0) is undefined (minus infinity); use a number greater than 0`);
+    return call(x);
+  };
   return {
     sin: fn(1, 1, (x) => quarter(x, [0, 1, 0, -1]) ?? Math.sin(toRad(x))),
     cos: fn(1, 1, (x) => quarter(x, [1, 0, -1, 0]) ?? Math.cos(toRad(x))),
@@ -83,10 +88,13 @@ function functions(degrees: boolean): Record<string, Fn> {
     root: fn(2, 2, (x, n) => (x! < 0 && Number.isInteger(n) && Math.abs(n! % 2) === 1 ? -Math.pow(-x!, 1 / n!) : Math.pow(x!, 1 / n!))),
     pow: fn(2, 2, Math.pow),
     exp: fn(1, 1, Math.exp),
-    ln: fn(1, 1, Math.log),
-    log: fn(1, 2, (x, base) => (base === undefined || base === 10 ? Math.log10(x!) : base === 2 ? Math.log2(x!) : Math.log(x!) / Math.log(base))),
-    log10: fn(1, 1, Math.log10),
-    log2: fn(1, 1, Math.log2),
+    ln: fn(1, 1, (x) => logOf('ln', x!, Math.log)),
+    log: fn(1, 2, (x, base) => {
+      if (base !== undefined && (base <= 0 || base === 1)) throw new ToolError(`log(x, ${base}): the base must be greater than 0 and not 1`);
+      return logOf('log', x!, (v) => (base === undefined || base === 10 ? Math.log10(v) : base === 2 ? Math.log2(v) : Math.log(v) / Math.log(base)));
+    }),
+    log10: fn(1, 1, (x) => logOf('log10', x!, Math.log10)),
+    log2: fn(1, 1, (x) => logOf('log2', x!, Math.log2)),
     abs: fn(1, 1, Math.abs),
     sign: fn(1, 1, Math.sign),
     floor: fn(1, 1, Math.floor),
@@ -290,7 +298,7 @@ export function evaluate(source: string, degrees = false): number {
 export const expression: Engine = {
   id: 'calc-expression',
   params: {
-    input: { type: 'text', description: 'The expression, for example "2 * (3 + 4)^2 - sqrt(16)" or "sin(30) + log(100)".', required: true },
+    input: { type: 'text', description: 'The expression, for example "2 * (3 + 4)^2 - sqrt(16)", or "sin(30) + log(100)" with the angle unit set to deg.', required: true },
     angle: { type: 'enum', values: ['rad', 'deg'], default: 'rad', description: 'Unit for trigonometric functions and their inverses.' },
   },
   run({ input, angle }) {

@@ -92,9 +92,9 @@ test('averages', async () => {
 });
 
 test('exact integer tools', async () => {
-  assert.equal((await call('factorial-calculator', { n: 0 })).text, '1');
-  assert.equal((await call('factorial-calculator', { n: 20 })).text, '2432902008176640000');
-  assert.equal((await call('factorial-calculator', { n: 25 })).text, '15511210043330985984000000');
+  assert.equal((await call('factorial-calculator', { n: 0 })).text, '0! has 1 digit\n1');
+  assert.equal((await call('factorial-calculator', { n: 20 })).text, '20! has 19 digits\n2432902008176640000');
+  assert.equal((await call('factorial-calculator', { n: 25 })).text, '25! has 26 digits\n15511210043330985984000000');
   assert.equal((await data('factorial-calculator', { n: 100 })).digits, 158);
   await assert.rejects(call('factorial-calculator', { n: -1 }), ToolError);
   await assert.rejects(call('factorial-calculator', { n: 2.5 }), ToolError);
@@ -141,7 +141,7 @@ test('exact integer tools', async () => {
   assert.deepEqual(await data('exponent-calculator', { base: 2, exponent: 10 }), { result: 1024, exact: true });
   assert.deepEqual(await data('exponent-calculator', { base: 2, exponent: 100 }), { result: '1267650600228229401496703205376', exact: true });
   assert.deepEqual(await data('exponent-calculator', { base: -3, exponent: 3 }), { result: -27, exact: true });
-  assert.deepEqual(await data('exponent-calculator', { base: 2, exponent: -2 }), { result: 0.25, exact: false });
+  assert.deepEqual(await data('exponent-calculator', { base: 2, exponent: -2 }), { result: 0.25, exact: true });
   assert.deepEqual(await data('exponent-calculator', { base: 81, exponent: 4, operation: 'root' }), { result: 3, exact: true });
   assert.deepEqual(await data('exponent-calculator', { base: -27, exponent: 3, operation: 'root' }), { result: -3, exact: true });
   assert.equal((await data('exponent-calculator', { base: 2, exponent: 2, operation: 'root' })).exact, false);
@@ -203,13 +203,14 @@ test('interest and growth', async () => {
 
 test('loans, mortgage, SIP and savings goal', async () => {
   const loan = await data('loan-calculator', { principal: 200000, annualRatePercent: 6, months: 360 });
+  // The payment is rounded to the nearest cent (1199.1010...), as lenders quote it; the total is what a
+  // cent-by-cent schedule pays: 359 payments of 1,199.10 and a last one of 1,200.14 (checked month by month in Python).
   assert.equal(loan.monthlyPayment, 1199.1);
-  // The total is what a cent-by-cent schedule pays: 359 payments of 1,199.10 and a last one of 1,200.14.
   assert.equal(loan.finalPayment, 1200.14);
   assert.equal(loan.totalPaid, 431677.04);
   assert.equal(loan.totalInterest, 231677.04);
   const { basis, ...zero } = await data('loan-calculator', { principal: 1200, annualRatePercent: 0, months: 12 });
-  assert.match(String(basis), /rounded to the cent/);
+  assert.match(String(basis), /rounded to the nearest cent/);
   assert.deepEqual(zero, { monthlyPayment: 100, totalPaid: 1200, totalInterest: 0, principal: 1200, months: 12 });
   await assert.rejects(call('loan-calculator', { principal: 1000, annualRatePercent: 5, months: 0 }), ToolError);
   await assert.rejects(call('loan-calculator', { principal: 1000, annualRatePercent: 5, months: 1.5 }), ToolError);

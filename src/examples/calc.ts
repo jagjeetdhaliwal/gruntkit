@@ -42,12 +42,13 @@ export const calcExamples: Examples = {
   'exponent-calculator': [
     { title: '2^64 exactly', args: { base: 2, exponent: 64 }, expect: { data: { result: '18446744073709551616', exact: true } }, source: PY },
     { title: 'cube root', args: { base: 15625, exponent: 3, operation: 'root' }, expect: { data: { result: 25, exact: true } }, source: HAND },
+    { title: '2^-3 exactly', args: { base: 2, exponent: -3 }, expect: { data: { result: 0.125, exact: true } }, source: HAND },
     { title: 'fractional power', args: { base: 2, exponent: 0.5 }, expect: { data: { result: 1.41421356237, exact: false } }, source: PY },
     { title: 'even root of a negative number', args: { base: -8, exponent: 2, operation: 'root' }, expect: { error: 'odd whole degree' } },
   ],
   'factorial-calculator': [
-    { args: { n: 20 }, expect: { text: '2432902008176640000', data: { digits: 19 } }, source: 'Python math.factorial' },
-    { title: '100! has 158 digits', args: { n: 100 }, expect: { data: { digits: 158 }, matches: '^93326215443944152681\\d+0{24}$' }, source: 'Python math.factorial' },
+    { args: { n: 20 }, expect: { text: '20! has 19 digits\n2432902008176640000', data: { digits: 19 } }, source: 'Python math.factorial' },
+    { title: '100! has 158 digits', args: { n: 100 }, expect: { data: { digits: 158 }, matches: '^100! has 158 digits\\n93326215443944152681\\d+0{24}$' }, source: 'Python math.factorial' },
     { title: 'only whole numbers', args: { n: 2.5 }, expect: { error: 'whole number' } },
   ],
   'fraction-calculator': [
@@ -91,13 +92,13 @@ export const calcExamples: Examples = {
     { title: '1000 at 5% monthly for 10 years', args: { principal: 1000, annualRatePercent: 5, years: 10 }, expect: { data: { finalAmount: 1647.01, interestEarned: 647.01, effectiveAnnualRatePercent: 5.11618978817 } }, source: PY },
     { title: 'with monthly contributions', args: { principal: 1000, annualRatePercent: 6, years: 10, contribution: 100 }, expect: { data: { finalAmount: 18207.33, interestEarned: 5207.33, totalContributions: 12000 } }, source: PY },
   ],
-  'simple-interest': [{ args: { principal: 5000, annualRatePercent: 4, years: 3 }, expect: { text: 'interest: 600\ntotal: 5600' }, source: HAND }],
+  'simple-interest': [{ args: { principal: 5000, annualRatePercent: 4, years: 3 }, expect: { text: 'interest: 600.00\ntotal: 5600.00' }, source: HAND }],
   'cagr-calculator': [
     { title: 'doubling over 5 years', args: { startValue: 1000, endValue: 2000, years: 5 }, expect: { data: { cagrPercent: 14.8698354997, totalGrowthPercent: 100 } }, source: 'Python 2**(1/5) - 1' },
     { title: 'start value must be positive', args: { startValue: 0, endValue: 10, years: 2 }, expect: { error: '"startValue"' } },
   ],
   'loan-calculator': [
-    { title: '200,000 at 6% over 30 years', args: { principal: 200000, annualRatePercent: 6, months: 360 }, expect: { data: { monthlyPayment: 1199.1, finalPayment: 1200.14, totalPaid: 431677.04, totalInterest: 231677.04 } }, source: 'Python fractions: the level payment rounded to the cent, a cent-by-cent schedule whose last payment clears the balance' },
+    { title: '200,000 at 6% over 30 years', args: { principal: 200000, annualRatePercent: 6, months: 360 }, expect: { data: { monthlyPayment: 1199.1, finalPayment: 1200.14, totalPaid: 431677.04, totalInterest: 231677.04 } }, source: 'Python fractions: the level payment rounded to the nearest cent, a cent-by-cent schedule whose last payment clears the balance' },
     { title: 'zero interest', args: { principal: 12000, annualRatePercent: 0, months: 24 }, expect: { data: { monthlyPayment: 500, totalInterest: 0 } }, source: HAND },
     { title: 'months must be whole', args: { principal: 1000, annualRatePercent: 5, months: 12.5 }, expect: { error: '"months"' } },
   ],

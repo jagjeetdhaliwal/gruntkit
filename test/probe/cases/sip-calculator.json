@@ -155,6 +155,20 @@
    "expect": {
     "error": "0 or greater"
    }
+  },
+  {
+   "id": "n-text-two-decimals",
+   "kind": "normal",
+   "title": "money in the text has two decimals",
+   "args": {
+    "monthlyInvestment": 1000,
+    "annualRatePercent": 0,
+    "years": 2
+   },
+   "expect": {
+    "text": "futureValue: 24000.00\ntotalInvested: 24000.00\nestimatedReturns: 0.00\nmonths: 24"
+   },
+   "source": "worked by hand. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

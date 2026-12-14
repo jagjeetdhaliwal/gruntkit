@@ -197,6 +197,42 @@
     "input": "2 +"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-ln-zero",
+   "kind": "breaking",
+   "title": "ln(0) is refused as undefined, not as an overflow",
+   "args": {
+    "input": "ln(0)"
+   },
+   "expect": {
+    "error": "ln(0) is undefined (minus infinity)"
+   },
+   "source": "Added after the by-hand review (2026-12-14): it said 'The result overflows floating point'"
+  },
+  {
+   "id": "b-log-zero",
+   "kind": "breaking",
+   "title": "log(0) is refused as undefined",
+   "args": {
+    "input": "log(0)"
+   },
+   "expect": {
+    "error": "log(0) is undefined"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-log-base-one",
+   "kind": "breaking",
+   "title": "log base 1 is refused",
+   "args": {
+    "input": "log(8, 1)"
+   },
+   "expect": {
+    "error": "the base must be greater than 0 and not 1"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
   }
  ]
 }

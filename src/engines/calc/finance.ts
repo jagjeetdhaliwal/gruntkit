@@ -1,6 +1,6 @@
 import type { Engine, ToolResult } from '../../registry.ts';
 import { clean, integer, money, need, nonNegative, num, optNum, out, positive, roundTo } from './util.ts';
-import { centsTimes, div, exact, fromCents, fx, levelPayment, mul, num as numCents, ONE, pct, perPeriod, powReal, rateFx, round, toCents, type Fx } from '../money/fixed.ts';
+import { ceilDiv, centsTimes, div, exact, fx, levelFactor, mul, num as numCents, ONE, pct, perPeriod, powReal, rateFx, round, toCents, type Fx } from '../money/fixed.ts';
 
 /**
  * A number as typed, as an exact fixed-point decimal (so 0.1 is one tenth and 19999.99 has its
@@ -15,32 +15,58 @@ function exactIn(value: number, ...checks: number[]): Fx {
 const cent = (a: Fx): number => round(a, 2);
 /** Round an exact amount to the cent, keeping it exact. */
 const toCent = (a: Fx): Fx => fx(round(a, 2));
+/** Cents with two decimals, for text: 119910n is "1199.10". */
+const cents2 = (c: bigint): string => `${c < 0n ? '-' : ''}${(c < 0n ? -c : c) / 100n}.${((c < 0n ? -c : c) % 100n).toString().padStart(2, '0')}`;
+
+/** A result whose text shows the money amounts named in `amounts` with two decimals (1199.10); the data keeps plain numbers. */
+function moneyText(record: Record<string, unknown>, amounts: string[]): ToolResult {
+  const result = out(record);
+  const shown = Object.fromEntries(Object.entries(record).map(([key, value]) =>
+    [key, typeof value === 'number' && amounts.includes(key) && Math.abs(value) < 1e15 ? value.toFixed(2) : value]));
+  return { ...result, text: out(shown).text };
+}
 
 /**
- * The level monthly payment, worked out exactly and rounded to the cent, and the totals of paying
- * it: each month's interest is the balance times rate / 12, rounded to the cent, and the last
- * payment is whatever clears the balance. So the totals agree with the payment shown.
+ * The level monthly payment, worked out exactly and rounded up to the cent (as lenders do, so the
+ * payments always clear the loan in time), and the totals of paying it: each month's interest is the
+ * balance times rate / 12, rounded to the cent, and the last payment is whatever clears the balance.
+ * So the totals agree with the payment shown. Rounding to the nearest cent could leave a payment
+ * below what is needed, and then most of the principal would fall due in the last month.
  */
 function amortised(principal: Fx, annualRatePercent: number, months: number) {
   need(months <= 1200, '"months" must be at most 1200 (100 years)');
   const owed = toCents(principal);
   need(owed > 0n, 'The loan amount must be at least 0.01');
   const rate = perPeriod(pct(annualRatePercent), 12);
-  const monthly = toCents(levelPayment(fromCents(owed), rate, months));
-  let balance = owed;
-  let total = 0n;
-  let last = 0n;
-  for (let month = 1; month <= months; month++) {
-    balance += centsTimes(balance, rate);
-    last = month === months || balance < monthly ? balance : monthly;
-    balance -= last;
-    total += last;
-  }
+  const { num: factorNum, den: factorDen } = levelFactor(rate, months);
+  // The payment is the level payment to the nearest cent, as lenders quote it, with the last payment adjusted to
+  // clear the balance. When rounding down would pile a large remainder onto that last payment (a long loan whose
+  // payment barely covers the interest), it is rounded up instead, which can pay the loan off a few months early.
+  const schedule = (monthly: bigint) => {
+    let balance = owed;
+    let total = 0n;
+    let last = 0n;
+    let paid = 0;
+    while (balance > 0n) {
+      paid++;
+      balance += centsTimes(balance, rate);
+      last = paid === months || balance <= monthly ? balance : monthly;
+      balance -= last;
+      total += last;
+    }
+    return { monthly, total, last, paid };
+  };
+  const nearest = schedule((2n * owed * factorNum + factorDen) / (2n * factorDen));
+  const roundedUp = nearest.last * 2n > nearest.monthly * 3n;
+  const { monthly, total, last, paid } = roundedUp ? schedule(ceilDiv(owed * factorNum, factorDen)) : nearest;
   return {
-    monthlyPayment: numCents(monthly), finalPayment: last === monthly ? undefined : numCents(last), totalPaid: numCents(total), totalInterest: numCents(total - owed),
-    basis: `totalPaid = the payment rounded to the cent each month, with the last one adjusted to clear the balance (${months - 1} × ${numCents(monthly)} + ${numCents(last)}); interest is charged monthly at rate / 12 and rounded to the cent`,
+    monthlyPayment: numCents(monthly), finalPayment: last === monthly ? undefined : numCents(last),
+    paymentsMade: paid < months ? paid : undefined, totalPaid: numCents(total), totalInterest: numCents(total - owed),
+    basis: `totalPaid = the payment rounded ${roundedUp ? 'up to the cent' : 'to the nearest cent'} each month, with the last one adjusted to clear the balance (${paid === 1 ? `one payment of ${cents2(last)}` : `${paid - 1} × ${cents2(monthly)} + ${cents2(last)}`}${paid < months ? `, paid off after ${paid} of ${months} months` : ''}); interest is charged monthly at rate / 12 and rounded to the cent`,
   };
 }
+
+const LOAN_AMOUNTS = ['monthlyPayment', 'finalPayment', 'totalPaid', 'totalInterest', 'principal'];
 
 export const loan: Engine = {
   id: 'calc-loan',
@@ -54,7 +80,7 @@ export const loan: Engine = {
     nonNegative('annualRatePercent', annualRatePercent);
     integer('months', months);
     positive('months', months);
-    return out({ ...amortised(exactIn(principal), annualRatePercent, months), principal, months });
+    return moneyText({ ...amortised(exactIn(principal), annualRatePercent, months), principal, months }, LOAN_AMOUNTS);
   },
 };
 
@@ -74,10 +100,10 @@ export const mortgage: Engine = {
     const months = years * 12;
     need(Number.isInteger(months) && months > 0, '"years" must give a whole number of months greater than 0 (for example 15, 30 or 12.5)');
     const principal = exactIn(homePrice) - fx(downPayment);
-    return out({
+    return moneyText({
       ...amortised(principal, annualRatePercent, months),
       loanAmount: exact(principal), downPaymentPercent: clean((downPayment / homePrice) * 100), months,
-    });
+    }, [...LOAN_AMOUNTS, 'loanAmount']);
   },
 };
 
@@ -112,10 +138,10 @@ export const compoundInterest: Engine = {
     const finalAmount = mul(p, growth) + fromContributions;
     const totalContributions = Number.isInteger(periods) ? c * BigInt(periods) : 0n;
     const final = fx(round(finalAmount, 2));
-    return out({
+    return moneyText({
       finalAmount: cent(final), interestEarned: cent(final - p - totalContributions),
       totalContributions: cent(totalContributions), effectiveAnnualRatePercent: clean((Math.pow(1 + i, compoundsPerYear) - 1) * 100),
-    });
+    }, ['finalAmount', 'interestEarned', 'totalContributions']);
   },
 };
 
@@ -125,7 +151,7 @@ export const simpleInterest: Engine = {
   run({ principal, annualRatePercent, years }) {
     nonNegative('years', years);
     const interest = (principal * annualRatePercent * years) / 100;
-    return out({ interest: money(interest), total: money(principal + interest) });
+    return moneyText({ interest: money(interest), total: money(principal + interest) }, ['interest', 'total']);
   },
 };
 
@@ -158,7 +184,7 @@ export const sip: Engine = {
     const i = annualRatePercent / 1200;
     const futureValue = i === 0 ? monthlyInvestment * months : monthlyInvestment * ((Math.pow(1 + i, months) - 1) / i) * (1 + i);
     const invested = monthlyInvestment * months;
-    return out({ futureValue: money(futureValue), totalInvested: money(invested), estimatedReturns: money(futureValue - invested), months });
+    return moneyText({ futureValue: money(futureValue), totalInvested: money(invested), estimatedReturns: money(futureValue - invested), months }, ['futureValue', 'totalInvested', 'estimatedReturns']);
   },
 };
 

@@ -89,16 +89,17 @@ export function parseNumber(token: string, what = 'value'): number {
  * Refuse a list where a comma sits inside a number: "1.234,5 2.000,1" or "1,200 950" (spaces or semicolons
  * separate the numbers on a line), or one "12,5" per line (a column of decimal commas from a European
  * spreadsheet). Splitting at those commas would silently give other numbers. "1,2,3" on one or more lines is a list.
+ * With `whole`, the numbers can only be whole, so the advice is about thousands separators alone.
  */
-export function refuseCommaNumbers(input: string): void {
+export function refuseCommaNumbers(input: string, options: { whole?: boolean } = {}): void {
   const lines = input.split(/\r\n|\r|\n/).map((line) => line.trim().split(/[\s;]+/).filter(Boolean)).filter((line) => line.length);
   const mixed = lines.flatMap((line) => (line.length > 1 ? line.filter((chunk) => /\d,\d/.test(chunk)) : []));
   const perLine = lines.length > 1 && lines.every((line) => line.length === 1 && /^[+-]?\d+,\d+$/.test(line[0]!)) ? [lines[0]![0]!] : [];
   const joined = [...mixed, ...perLine][0];
   if (joined === undefined) return;
   // Read as one number with a decimal comma (dots grouping thousands), for the suggestion.
-  const asDecimal = /^[+-]?[\d.]*\d,\d+$/.test(joined) ? joined.replace(/\./g, '').replace(',', '.') : '';
-  throw new ToolError(`"${joined}" has a comma between digits, while spaces, semicolons or line breaks separate the numbers, so it is unclear whether the comma separates two numbers or is part of one (a decimal comma or a thousands separator). ${asDecimal ? `Is ${joined} a decimal? Then write it as ${asDecimal}, with a dot for decimals and no thousands separators; if the comma separates numbers, put ", " between them` : 'Write each number with a dot for decimals and no thousands separators (1234.5), or put ", " between numbers'}`);
+  const asDecimal = !options.whole && /^[+-]?[\d.]*\d,\d+$/.test(joined) ? joined.replace(/\./g, '').replace(',', '.') : '';
+  throw new ToolError(`"${joined}" has a comma between digits, while spaces, semicolons or line breaks separate the numbers, so it is unclear whether the comma separates two numbers or is part of one (a decimal comma or a thousands separator). ${asDecimal ? `Is ${joined} a decimal? Then write it as ${asDecimal}, with a dot for decimals and no thousands separators; if the comma separates numbers, put ", " between them` : options.whole ? `Write each number without thousands separators (${joined.replace(/[,.]/g, '')}), or put ", " between numbers` : 'Write each number with a dot for decimals and no thousands separators (1234.5), or put ", " between numbers'}`);
 }
 
 /** Numbers separated by newlines, spaces, commas or semicolons; a comma inside a number is refused (see refuseCommaNumbers). */

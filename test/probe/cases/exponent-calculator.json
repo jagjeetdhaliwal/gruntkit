@@ -126,10 +126,11 @@
    },
    "expect": {
     "data": {
-     "result": 0.25
+     "result": 0.25,
+     "exact": true
     }
    },
-   "source": "hand"
+   "source": "hand. Changed after the by-hand review (2026-12-14): terminating results of whole-number powers are exact"
   },
   {
    "id": "e-2-53-base",
@@ -208,6 +209,54 @@
     "exponent": 1000000
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-negative-exponent-exact",
+   "kind": "edge",
+   "title": "2^-3 is exactly 0.125 and reported exact",
+   "args": {
+    "base": 2,
+    "exponent": -3
+   },
+   "expect": {
+    "data": {
+     "result": 0.125,
+     "exact": true
+    }
+   },
+   "source": "Python Fraction(2)**-3 = 1/8. Added after the by-hand review (2026-12-14): it was reported inexact"
+  },
+  {
+   "id": "n-decimal-base-exact",
+   "kind": "normal",
+   "title": "1.05^10 has a decimal that ends, shown in full",
+   "args": {
+    "base": 1.05,
+    "exponent": 10
+   },
+   "expect": {
+    "data": {
+     "result": "1.62889462677744140625",
+     "exact": true
+    }
+   },
+   "source": "Python Fraction('1.05')**10 as a Decimal. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-third-inexact",
+   "kind": "normal",
+   "title": "3^-1 has no ending decimal and stays inexact",
+   "args": {
+    "base": 3,
+    "exponent": -1
+   },
+   "expect": {
+    "data": {
+     "result": 0.333333333333,
+     "exact": false
+    }
+   },
+   "source": "1/3 repeats. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

@@ -58,5 +58,5 @@ export const coreTools: Tool[] = [
     description: 'Line-by-line diff of two texts, with added and removed counts.', keywords: ['compare', 'changes'] }),
 
   defineTool(timestamp, { id: 'timestamp-convert', name: 'Timestamp Convert', category: 'utilities',
-    description: 'Convert between Unix timestamps and ISO 8601 dates, or get the current time.', keywords: ['epoch', 'unix', 'date', 'now'] }),
+    description: 'Convert between Unix timestamps and ISO 8601 dates, or get the current time. A number of 12 or more digits is read as milliseconds, a shorter one as seconds, and the result says which; a date or time with no time zone is read as UTC.', keywords: ['epoch', 'unix', 'date', 'now'] }),
 ];

@@ -225,6 +225,27 @@
    "expect": {
     "error": "not a finite number"
    }
+  },
+  {
+   "id": "n-text-two-decimals",
+   "kind": "normal",
+   "title": "money in the text has two decimals",
+   "args": {
+    "principal": 1000,
+    "annualRatePercent": 10,
+    "years": 2,
+    "compoundsPerYear": 1
+   },
+   "expect": {
+    "data": {
+     "finalAmount": 1210
+    },
+    "contains": [
+     "finalAmount: 1210.00",
+     "interestEarned: 210.00"
+    ]
+   },
+   "source": "worked by hand: 1000 x 1.1^2. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

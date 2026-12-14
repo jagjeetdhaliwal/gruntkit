@@ -169,6 +169,26 @@
     "c": 1
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-vertex-text",
+   "kind": "normal",
+   "title": "the vertex reads as a point, not JSON",
+   "args": {
+    "a": 1,
+    "b": -5,
+    "c": 6
+   },
+   "expect": {
+    "text": "roots: 2, 3\nrootType: two real roots\ndiscriminant: 1\nvertex: (2.5, -0.25)",
+    "data": {
+     "vertex": {
+      "x": 2.5,
+      "y": -0.25
+     }
+    }
+   },
+   "source": "worked by hand: x = 5/2, y = 6 - 25/4. Added after the by-hand review (2026-12-14): it printed {\"x\":2.5,\"y\":-0.25}"
   }
  ]
 }

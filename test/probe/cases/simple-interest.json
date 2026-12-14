@@ -141,6 +141,24 @@
    "expect": {
     "error": "not a finite number"
    }
+  },
+  {
+   "id": "n-text-two-decimals",
+   "kind": "normal",
+   "title": "money in the text has two decimals",
+   "args": {
+    "principal": 25000,
+    "annualRatePercent": 8.5,
+    "years": 1.5
+   },
+   "expect": {
+    "text": "interest: 3187.50\ntotal: 28187.50",
+    "data": {
+     "interest": 3187.5,
+     "total": 28187.5
+    }
+   },
+   "source": "worked by hand: 25000 x 0.085 x 1.5. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

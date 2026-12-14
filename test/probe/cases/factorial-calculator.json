@@ -89,9 +89,9 @@
     "data": {
      "digits": 35660
     },
-    "matches": "^28462596809170545189\\d+0{2499}$"
+    "matches": "^10000! has 35660 digits\\n28462596809170545189\\d+0{2499}$"
    },
-   "source": "Python math.factorial(10000): 35660 digits, 2499 trailing zeros"
+   "source": "Python math.factorial(10000): 35660 digits, 2499 trailing zeros. Changed after the by-hand review (2026-12-14): the text starts with the digit count"
   },
   {
    "id": "e-one",
@@ -139,6 +139,21 @@
    "expect": {
     "error": "whole number from 0 to 10000"
    }
+  },
+  {
+   "id": "n-digits-in-text",
+   "kind": "normal",
+   "title": "the digit count is in the text, above the number",
+   "args": {
+    "n": 3000
+   },
+   "expect": {
+    "data": {
+     "digits": 9131
+    },
+    "matches": "^3000! has 9131 digits\\n41493596034378540855\\d+$"
+   },
+   "source": "Python len(str(math.factorial(3000))). Added after the by-hand review (2026-12-14): the count was only in the data"
   }
  ]
 }

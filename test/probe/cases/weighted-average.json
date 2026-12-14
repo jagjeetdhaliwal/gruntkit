@@ -139,6 +139,33 @@
    "expect": {
     "error": "exactly two numbers"
    }
+  },
+  {
+   "id": "n-percent-weights",
+   "kind": "normal",
+   "title": "weights written as percentages",
+   "args": {
+    "input": "85, 30%\n92, 70%"
+   },
+   "expect": {
+    "data": {
+     "weightedAverage": 89.9,
+     "totalWeight": 100
+    }
+   },
+   "source": "Python (85*30 + 92*70) / 100. Added after the by-hand review (2026-12-14): '30%' was refused"
+  },
+  {
+   "id": "b-mixed-percent-weights",
+   "kind": "breaking",
+   "title": "a mix of 30% and 0.7 is refused",
+   "args": {
+    "input": "85, 30%\n92, 0.7"
+   },
+   "expect": {
+    "error": "not a mix"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
   }
  ]
 }

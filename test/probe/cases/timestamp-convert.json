@@ -164,6 +164,72 @@
     "input": "2016-12-31T23:59:60Z"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-no-zone-utc",
+   "kind": "normal",
+   "title": "a date-time with no zone is read as UTC on every machine",
+   "args": {
+    "input": "2024-06-01 12:00"
+   },
+   "expect": {
+    "data": {
+     "iso": "2024-06-01T12:00:00.000Z",
+     "unixSeconds": 1717243200
+    },
+    "contains": [
+     "in UTC (no time zone was given"
+    ]
+   },
+   "source": "Python datetime(2024,6,1,12,tzinfo=timezone.utc).timestamp(). Added after the by-hand review (2026-12-14): it was read in the machine's zone"
+  },
+  {
+   "id": "n-no-zone-words",
+   "kind": "normal",
+   "title": "a written date-time with no zone is read as UTC too",
+   "args": {
+    "input": "June 1, 2024 9:05 pm"
+   },
+   "expect": {
+    "data": {
+     "iso": "2024-06-01T21:05:00.000Z",
+     "unixSeconds": 1717275900
+    }
+   },
+   "source": "Python datetime(2024,6,1,21,5,tzinfo=timezone.utc).timestamp(). Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-ms-named",
+   "kind": "edge",
+   "title": "12 digits are milliseconds, and the result says so and gives the seconds reading",
+   "args": {
+    "input": "253402300800"
+   },
+   "expect": {
+    "data": {
+     "iso": "1978-01-11T21:31:40.800Z",
+     "unixMilliseconds": 253402300800
+    },
+    "contains": [
+     "readAs: Unix milliseconds",
+     "as seconds this would be +010000-01-01T00:00:00.000Z"
+    ]
+   },
+   "source": "Python datetime.fromtimestamp(253402300.8, timezone.utc); 253402300799 s is 9999-12-31T23:59:59Z, so one second more is 10000-01-01. Added after the by-hand review (2026-12-14): the reading was silent"
+  },
+  {
+   "id": "n-seconds-named",
+   "kind": "normal",
+   "title": "10 digits are seconds, and the result says so",
+   "args": {
+    "input": "1700000000"
+   },
+   "expect": {
+    "contains": [
+     "readAs: Unix seconds"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
   }
  ]
 }

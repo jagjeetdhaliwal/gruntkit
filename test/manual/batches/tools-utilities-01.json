@@ -1,0 +1,265 @@
+[
+ {
+  "page": "timestamp-convert",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1700000000; 2024-03-10T02:30:00-08:00; 1700000000123 (ms); -86400; 2024-06-01 12:00 (no zone); 2024-01-01; RFC 2822 date; 253402300800; 2024-02-30; 2024-13-01; abc; 1e9; empty (gives now). Checked 1700000000 = 2023-11-14T22:13:20Z Tuesday with date -u -r",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "desktop and phone, under the input and in the agent box",
+    "what": "The page decides this is a random tool. It shows a 'Generate again' button instead of a run or convert button, and the agent box says '(prints a new random value each time it runs)' instead of the command's output, even for a fixed input such as 1700000000. The cause is in web/src/tool-page.ts: checkRandom runs the tool twice once, on the first live run, which uses the default input 'now'. The two runs return different milliseconds, so random=true and that sticks for the rest of the visit.",
+    "suggestion": "Re-check whenever the arguments change, or do not count the default 'now' run (for example, mark timestamp-convert as not random, or only test when the input is not 'now').",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, for date-times without a time zone",
+    "what": "A date with no time zone, such as '2024-06-01 12:00', is read in the device's own time zone (on this CET machine it gives 10:00Z). A date on its own, such as '2024-01-01', is read as UTC. The result does not say which zone it assumed, so the same input gives different Unix times on the page, the CLI and MCP depending on where each runs. The cause is that src/engines/time.ts passes the text to new Date(value) as it is.",
+    "suggestion": "Read zone-less input as UTC every time (or refuse it and ask for Z or an offset), and say in the result which zone was used.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "A plain number is read as seconds below 1e11 and as milliseconds from 1e11 up, and the result does not say which. For example, 253402300800 (seconds for the year 10000) quietly becomes 1978-01-11 as milliseconds. When you ask for 'now', the time is shown only in UTC, with no local time.",
+    "suggestion": "Add a line such as 'read as: milliseconds'. Consider adding the local date and time too.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "scientific-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; Another example (deg); 0.1+0.2; -2^2; 2^3^2; 170!; 171!; 1/0; sqrt(-1); ln(0); log(8,2); root(27,3); 3 × 4; 6 ÷ 2; 50%; 2pi; 10 mod 3; empty; 2+; foo(2); sin 30; tan(pi/2). Checked 94 and 2.5 by hand, atan2(1,1)=pi/4 with Python",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input hint and Angle default",
+    "what": "The input hint suggests trying \"sin(30) + log(100)\", but Angle defaults to rad. Someone who types the hint's example gets 1.0119… instead of the 2.5 they expect (the page's own 'Another example' gets 2.5 only by setting angle to deg). Most people mean degrees when they type sin(30).",
+    "suggestion": "Make the hint say 'with Angle set to deg', or give a rad example such as sin(pi/6).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error for ln(0) and log(0)",
+    "what": "ln(0) is refused with 'The result overflows floating point'. That is wrong (the logarithm of 0 is undefined, or minus infinity) and does not help the person fix the input.",
+    "suggestion": "Say 'The logarithm of 0 is undefined; use a number greater than 0.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "percentage-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example and both More examples; 17.5% of 2499.99 (437.49825, checked with bc); 437 of 500 = 87.4%; increase 0.2 by 0.1%; decrease 80 by 150% (-40); what-percent of 0 (clear refusal); 1e400 (refused)"
+ },
+ {
+  "page": "percentage-change",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 50→65; 19.99→24.99 (25.0125…%, checked with Python); 0.1→0.3; 80→80 (no change); -10→10 (200%, as documented with |from|); from 0 (refused with a reason)"
+ },
+ {
+  "page": "ratio-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1920:1080; 3840 : 2160; 1.5:4.5:6; 0.1:0.3; 30-digit:3; 0:5; -2:4; 4/3; 16x9; 1e3:10; 1,5:3; 16∶9 (ratio colon U+2236); empty",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "error messages",
+    "what": "The two refusals contradict each other. '-2:4' is refused because '\"-2\" is not a non-negative decimal number', which suggests 0 is allowed, but '0:5' is then refused with 'Every part of the ratio must be greater than 0'. Separately, '4/3', '16x9' and '16∶9' (the Unicode ratio sign) are refused with a generic message, although people commonly write ratios that way.",
+    "suggestion": "Use 'a positive number such as 16, 2.5 or 0.75' in the first message. Consider accepting x, / and ∶ as separators.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "proportion-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 4:6 = 10:x; 250:3 = 1000:x (12); 3:0.1 = 0.2:x (0.00666…, checked by hand); a = 0 (refused with a reason)"
+ },
+ {
+  "page": "average-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (checked with Python statistics); 1,2,3,4,4,5,5 (two modes); 1;2;3; 0.1 0.2 0.3; 100000 numbers; single number; €12.50; 1_000; NaN; Infinity; 1,5 2,5 (clear, if long, ambiguity message); empty"
+ },
+ {
+  "page": "weighted-average",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; GPA lines separated by tabs (3.37, checked with Python); trailing blank lines; weights 0,0; negative weight; 'Maths, 90, 4'; '85, 30%'; '1,5; 2'; empty",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "input",
+    "what": "Grade weights are very often written as percentages ('85, 30%' / '92, 70%'), and that is refused with '\"30%\" is not a valid weight'. The weights are only used relative to each other, so a % sign could just be dropped.",
+    "suggestion": "Accept a trailing % on weights (treat 30% as 30, or as 0.3).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "exponent-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 2^64; cube root of 15625; 1.05^10; (-2)^63; 0^0; 0^-1; 2^-3; 10^400; 2^10000; 123456789^3 (checked with Python); cube root of -8; 0th root; 2.5th root; (-27)^1.5",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, the 'exact' line",
+    "what": "2^-3 returns 0.125 with 'exact: false', but 0.125 is exactly 1/8. Any whole negative exponent with a power-of-two base gives an exact decimal that is flagged as inexact.",
+    "suggestion": "For whole negative exponents, work out 1/base^|n| exactly (as a fraction or decimal) and mark it exact when the decimal ends.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "factorial-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 20!; 0!; 25! (checked with Python math.factorial); 3000!; 10000!; 10001; -1; 2.5",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result (desktop and phone)",
+    "what": "The description promises the digit count, and the 'Another example' heading says '100! has 158 digits', but neither the result box nor the text output shows a digit count. It is only in 'Copy as JSON'. For 3000! (9,131 digits) the reader gets a wall of digits and no count.",
+    "suggestion": "Add a 'digits: N' line or tile above the number.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description",
+    "what": "'values beyond 2^53 are returned as strings' is programmer jargon on a page meant for anyone.",
+    "suggestion": "Keep that sentence for the agent catalogue and say 'exact, however long' on the page.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "fraction-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1/2 + 1/3; 2 3/4 - 5 1/8; -1/2 × -1 1/2; 1/3 + 0.(3); 12.5%; 1/7; 1/97; 3 / 4; ½; 1/-2; 1e-3; 2/4/8; 1/0; empty; add without b. Checked with Python fractions",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, the 'percent' line",
+    "what": "For fractions whose repeating part is long, the percent is cut off silently. 'simplify 1/97' gives 'percent: 1.0309278350515463917525773195876288659793%': 40 digits with no brackets and no '…', which looks like an exact, ending decimal. The 'recurring' line for the same input does end in '...'. The true value repeats every 96 digits.",
+    "suggestion": "Cut the percent the way the recurring line is cut (end it with '…'), or show the repeating part in brackets.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gcd-lcm",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 12 18 30; 1071, 462; two 30-digit numbers (checked with Python math.gcd/lcm); 2^64 and 2^32; 0 0; 0 5; -12 18; 7; 12.5 5; '1,000 2,000'; a b; empty",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "'1,000 2,000' (numbers with thousands separators) quietly gives 'gcd: 1, lcm: 0'. The commas split the text into 1, 000, 2, 000. average-calculator spots exactly this ambiguity and explains it; gcd-lcm gives a wrong answer with no warning.",
+    "suggestion": "Use the same check as average-calculator for a comma between digits when spaces also separate the numbers, or refuse zero-padded parts such as '000'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "prime-checker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 97; 2; 1; 0; -7; 561 (Carmichael, factor 3); 1000003; 2^31-1; 1000000007×1000000009 (not prime, checked in Python); 100000000000000000039; the limit and limit-1; 1,000,003; 1e9; 7.0; padded spaces; empty"
+ },
+ {
+  "page": "modulo-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; ±17 mod ±5 in all four sign combinations (checked against Python % and divmod, and C truncation); 0.3 mod 0.1 (0); 5.5 mod 2; 30-digit mod 97 (52, checked in Python); 1e20 mod 7; 10 mod 0; 1,5; abc; empty"
+ },
+ {
+  "page": "logarithm-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; log10 1000; log2 8; 1e-300; 1e308; base 0.5; value 0 and -5; base 0, 1 and -2 (all refused clearly). Checked with Python math.log"
+ },
+ {
+  "page": "quadratic-solver",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example x^2-5x+6; Another example (complex); 1,-2,1; 1,0,-2; 1,1e8,1 (small root -1e-8, stable; Python's naive formula gives -7.45e-9); 1e-10,1,1; 2,4,5; 0.1,0.2,0.1; 4.9,-20,-1.5; a=0 (refused with the linear answer formula)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text, desktop and phone, and the Another example box",
+    "what": "The vertex is printed as raw JSON: 'vertex: {\"x\":2.5,\"y\":-0.25}'. Every other line is in plain words.",
+    "suggestion": "Print 'vertex: (2.5, -0.25)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "rule-of-72",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 6% (12 vs 11.8957, checked with Python log(2)/log1p); 8%; 0.5%; 100% (exact 1); 1000%; 0, -5, -100 (refused)"
+ },
+ {
+  "page": "compound-interest",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (1647.01, checked with Python); 10000 at 7% quarterly for 15 years plus 500 a quarter (80655.77, checked with Python); 0% with contributions; 2.5 years yearly; -5% rate; negative principal; 0 and 2.5 compounds per year; 1e300 at 50% for 1000 years (refused, not finite). Money shows one decimal place: see loan-calculator"
+ },
+ {
+  "page": "simple-interest",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 5000 at 4% for 3 years; 25000 at 8.5% for 1.5 years (3187.5); 0.005 principal; -3% rate; -1 years (refused). Money shows one decimal place (3187.5): see loan-calculator"
+ },
+ {
+  "page": "cagr-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1000→2000 over 5 years; 15000→9000 over 3 years (-15.6567%, checked with Python); end 0 (-100%); half a year; 0 and -2 years; start 0 (all refused clearly)"
+ },
+ {
+  "page": "loan-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 200000 at 6% for 360 months; Another example (0%); 1,000,000 at 8.5% for 240 months (8678.23); 1000 at 10% for 1 month; 100 at 5% for 1000 months; 1e12 at 99%; 0 principal; 0 and 12.5 months; negative rate. Checked the payment with the Python formula and totalPaid/finalPayment with a month-by-month Decimal schedule (431677.04 / 1200.14: matches)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text (also compound-interest, simple-interest, mortgage-calculator, sip-calculator)",
+    "what": "Money amounts drop their trailing zero: 'monthlyPayment: 1199.1', '359 × 1199.1 + 1200.14', 'total: 28187.5', 'futureValue: 351327.4'. The description says amounts are 'rounded to 2 decimals', and people expect 1199.10.",
+    "suggestion": "Format money in the text output with toFixed(2) (keep numbers in the data).",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, when the payment is close to the monthly interest",
+    "what": "The payment is rounded to the nearest cent, not up. When that rounds down below what is needed, the balance never falls and the whole principal comes due at the end. For example, 100 at 5% for 1000 months gives 'monthlyPayment: 0.42, finalPayment: 100.42, totalInterest: 420'. The real annuity payment is 0.4233, which gives about 323 in interest.",
+    "suggestion": "Round the scheduled payment up to the cent (what lenders do), or warn when the final payment is far larger than the regular one.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "mortgage-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 400000 with 80000 down at 6.5% (2022.62, checked with Python and a month-by-month Decimal schedule); 450000 with 90000 down at 6.875%; 0% for 15 years; 12.5 years; 0 years; down payment equal to, above and below 0 (all refused clearly). Phone dark layout fine. Money decimals: see loan-calculator"
+ },
+ {
+  "page": "sip-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 5000 a month at 12% for 10 years (1161695.38, checked with Python); 10000 at 12% for 15 years (5045760); 0%; 2.5 years; 100 years; 0.04 years, negative rate and 0 investment (refused). Money decimals: see loan-calculator"
+ }
+]

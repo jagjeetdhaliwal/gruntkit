@@ -169,6 +169,33 @@
     "input": "12 abc"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-thousands-commas",
+   "kind": "breaking",
+   "title": "thousands separators are refused, not split into 1, 000, 2, 000",
+   "args": {
+    "input": "1,000 2,000"
+   },
+   "expect": {
+    "error": "has a comma between digits"
+   },
+   "source": "Added after the by-hand review (2026-12-14): it gave gcd 1, lcm 0; average-calculator refuses the same ambiguity"
+  },
+  {
+   "id": "n-comma-list",
+   "kind": "normal",
+   "title": "commas with no spaces still separate numbers",
+   "args": {
+    "input": "1000,2000"
+   },
+   "expect": {
+    "data": {
+     "gcd": 1000,
+     "lcm": 2000
+    }
+   },
+   "source": "Python math.gcd(1000, 2000), math.lcm(1000, 2000). Added after the by-hand review (2026-12-14)"
   }
  ]
 }

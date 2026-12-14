@@ -208,6 +208,21 @@
    "expect": {
     "error": "must be a fraction"
    }
+  },
+  {
+   "id": "e-long-period-percent",
+   "kind": "edge",
+   "title": "a percent with a 96-digit repeating part is marked as cut short",
+   "args": {
+    "a": "1/97",
+    "operation": "simplify"
+   },
+   "expect": {
+    "data": {
+     "percent": "1.030927835051546391752577319587628865979381443298969072164948...%"
+    }
+   },
+   "source": "Python Decimal(100)/Decimal(97) at 80 digits; the period of 1/97 is 96 digits. Added after the by-hand review (2026-12-14): it was cut at 40 digits with no mark"
   }
  ]
 }

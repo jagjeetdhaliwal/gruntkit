@@ -127,6 +127,64 @@
    "expect": {
     "error": "two or more"
    }
+  },
+  {
+   "id": "n-slash",
+   "kind": "normal",
+   "title": "4/3 is read as a ratio",
+   "args": {
+    "input": "4/3"
+   },
+   "expect": {
+    "data": {
+     "simplified": "4:3",
+     "parts": [
+      4,
+      3
+     ]
+    }
+   },
+   "source": "worked by hand. Added after the by-hand review (2026-12-14): it was refused"
+  },
+  {
+   "id": "n-x",
+   "kind": "normal",
+   "title": "1920x1080 is read as a ratio",
+   "args": {
+    "input": "1920x1080"
+   },
+   "expect": {
+    "data": {
+     "simplified": "16:9"
+    }
+   },
+   "source": "Python Fraction(1920, 1080) = 16/9. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-ratio-sign",
+   "kind": "normal",
+   "title": "the Unicode ratio sign ∶",
+   "args": {
+    "input": "16∶9"
+   },
+   "expect": {
+    "data": {
+     "simplified": "16:9"
+    }
+   },
+   "source": "worked by hand. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-negative-reason",
+   "kind": "breaking",
+   "title": "a negative part gets the same reason as 0",
+   "args": {
+    "input": "-2:4"
+   },
+   "expect": {
+    "error": "is not a positive number such as 16, 2.5 or 0.75; every part of a ratio must be greater than 0"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the message said 'non-negative' while 0 was refused"
   }
  ]
 }
