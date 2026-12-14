@@ -118,19 +118,16 @@
   },
   {
    "id": "e-refund",
-   "kind": "edge",
+   "kind": "breaking",
    "title": "a negative sale (refund clawback)",
    "args": {
     "sales": -200,
     "ratePercent": 10
    },
    "expect": {
-    "data": {
-     "commission": -20,
-     "salesAfterCommission": -180
-    }
+    "error": "\"sales\""
    },
-   "source": "by hand"
+   "source": "by hand. Changed after the by-hand review (2026-12-14): negative sales are refused, as in the other business calculators"
   },
   {
    "id": "e-float-sum",
@@ -166,7 +163,23 @@
     "sales": 100,
     "ratePercent": 150
    },
-   "outcome": "either"
+   "expect": {
+    "error": "between 0 and 100"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a commission rate above 100% is refused"
+  },
+  {
+   "id": "b-negative-rate",
+   "kind": "breaking",
+   "title": "rate -5%",
+   "args": {
+    "sales": 1000,
+    "ratePercent": -5
+   },
+   "expect": {
+    "error": "between 0 and 100"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review got a commission of -50 from a -5% rate"
   }
  ]
 }

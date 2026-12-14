@@ -143,6 +143,33 @@
     "billableHoursPerWeek": 1
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-hours-over-168",
+   "kind": "breaking",
+   "title": "200 billable hours a week",
+   "args": {
+    "targetIncome": 75000,
+    "billableHoursPerWeek": 200
+   },
+   "expect": {
+    "error": "\"billableHoursPerWeek\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a week has 168 hours"
+  },
+  {
+   "id": "b-weeks-over-year",
+   "kind": "breaking",
+   "title": "70 weeks a year",
+   "args": {
+    "targetIncome": 75000,
+    "billableHoursPerWeek": 25,
+    "weeksPerYear": 70
+   },
+   "expect": {
+    "error": "\"weeksPerYear\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a year has 52.18 weeks"
   }
  ]
 }

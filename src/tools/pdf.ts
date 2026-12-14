@@ -1,7 +1,7 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { imagesToPdf, markdownToPdf, textToPdf } from '../engines/pdf/create.ts';
 import { pdfCompress } from '../engines/pdf/compress.ts';
-import { ITEM_SHAPES, documentGenerator } from '../engines/pdf/documents.ts';
+import { ITEM_LINES, ITEM_SHAPES, documentGenerator, documentHints } from '../engines/pdf/documents.ts';
 import { pdfAttachments, pdfFlatten, pdfImages, pdfMetadata, pdfReport, pdfResave, pdfSize, pdfStripMetadata } from '../engines/pdf/inspect.ts';
 import { pdfBooklet, pdfBoxes, pdfNup, pdfResize } from '../engines/pdf/layout.ts';
 import { labelMaker } from '../engines/pdf/labels.ts';
@@ -18,13 +18,15 @@ import { pdfAddQr } from '../engines/pdf/qr-stamp.ts';
 const COPIED = 'Pages are copied with their content and annotations; bookmarks, form field definitions and document-level attachments are not carried over.';
 const REDRAWN = 'Page content is redrawn exactly, but links, form fields and other annotations are not carried over.';
 const LATIN = 'Only Latin text in the Windows-1252 (WinAnsi) character set is supported; other characters are rejected.';
-const MONEY = 'Amounts are computed in whole cents: each line is quantity x unit price rounded half away from zero, discount is a percentage of the subtotal, tax a percentage of the subtotal after discount, and shipping is added untaxed.';
+const MONEY = 'Amounts are exact in the currency\'s smallest unit (cents; whole yen; 3 decimals for BHD, KWD, OMR, JOD and TND): each line is rounded half away from zero, the discount is a percentage of the subtotal, tax a percentage of the discounted subtotal, and shipping is added untaxed.';
+const DOCUMENT_TEXT = 'Text can use English and Western European letters; a currency sign the PDF fonts lack, such as ₹, is printed as letters (Rs, INR), and other characters they lack are refused.';
 const NO_SUMS = { discountPercent: 0, taxPercent: 0, taxLabel: 'Tax', shipping: 0 };
 
-const generator = (id: string, name: string, kind: string, what: string, shape: string, keywords: string[], preset: Record<string, unknown> = {}, sums = true): Tool =>
+// One plain sentence first (the page shows it under the heading), then how to type the items and the details.
+const generator = (id: string, name: string, kind: string, what: string, table: keyof typeof ITEM_SHAPES, keywords: string[], preset: Record<string, unknown> = {}, sums = true): Tool =>
   defineTool(documentGenerator, {
-    id, name, category: 'business', keywords, preset: { kind, ...preset },
-    description: `${what} Line items are JSON such as ${shape}. ${sums ? `${MONEY} ` : ''}${LATIN} Returns the PDF and the computed figures.`,
+    id, name, category: 'business', keywords, preset: { kind, ...preset }, paramDescriptions: documentHints(kind),
+    description: `${what} Type one line item per line, such as ${ITEM_LINES[table].examples}, or give JSON such as ${ITEM_SHAPES[table]}. ${sums ? `${MONEY} ` : ''}${DOCUMENT_TEXT} Returns the PDF and the computed figures.`,
   });
 
 export const pdfTools: Tool[] = [
@@ -217,17 +219,17 @@ export const pdfTools: Tool[] = [
     keywords: ['mail merge', 'bulk fill', 'certificates', 'csv to pdf form', 'batch fill form', 'letters'] }),
 
   // Business documents
-  generator('invoice-generator', 'Invoice Generator', 'invoice', 'Create an invoice PDF with issuer, customer, numbered details, line items and totals.', ITEM_SHAPES.priced, ['invoice', 'billing', 'bill customer', 'tax invoice']),
-  generator('invoice-hours', 'Timesheet to Invoice', 'hours', 'Create an invoice PDF from hours worked: each line is hours x hourly rate.', ITEM_SHAPES.hours, ['timesheet', 'hourly', 'freelance', 'time tracking', 'billable hours']),
-  generator('bill-generator', 'Bill Generator', 'bill', 'Create a simple bill PDF with line items and a total.', ITEM_SHAPES.priced, ['bill', 'statement', 'charge']),
-  generator('proforma-invoice', 'Pro Forma Invoice', 'proforma', 'Create a pro forma invoice PDF: a preliminary invoice sent before goods or services are delivered.', ITEM_SHAPES.priced, ['proforma', 'preliminary invoice', 'customs', 'advance']),
-  generator('quote-generator', 'Quote Generator', 'quote', 'Create a quote or estimate PDF with line items, totals and a valid-until date.', ITEM_SHAPES.priced, ['estimate', 'quotation', 'proposal', 'pricing']),
-  generator('purchase-order', 'Purchase Order', 'purchase', 'Create a purchase order PDF from a buyer to a supplier with line items and totals.', ITEM_SHAPES.priced, ['po', 'order', 'procurement', 'supplier']),
-  generator('work-order', 'Work Order', 'work', 'Create a work order PDF for a job: the customer, the work and parts with prices, a complete-by date and totals.', ITEM_SHAPES.priced, ['job sheet', 'service order', 'job order', 'repair order', 'work ticket']),
-  generator('receipt-generator', 'Receipt Generator', 'receipt', 'Create a receipt PDF acknowledging payment for the listed items.', ITEM_SHAPES.priced, ['payment received', 'proof of payment', 'sales receipt']),
-  generator('credit-note', 'Credit Note', 'credit', 'Create a credit note PDF for a refund or correction, listing the credited items and the total credit.', ITEM_SHAPES.priced, ['credit memo', 'refund', 'adjustment', 'return']),
-  generator('packing-slip', 'Packing Slip', 'packing', 'Create a packing slip PDF listing the items and quantities in a shipment, without prices, and the exact total quantity.', ITEM_SHAPES.packing, ['delivery note', 'shipping list', 'dispatch', 'fulfilment'], { ...NO_SUMS, currency: '' }, false),
-  generator('expense-report', 'Expense Report', 'expense', 'Create an expense report PDF listing dated expenses with subtotals per category and an exact total in whole cents.', ITEM_SHAPES.expense, ['expenses', 'reimbursement', 'claim', 'travel costs'], NO_SUMS, false),
+  generator('invoice-generator', 'Invoice Generator', 'invoice', 'Create an invoice PDF with issuer, customer, numbered details, line items and totals.', 'priced', ['invoice', 'billing', 'bill customer', 'tax invoice']),
+  generator('invoice-hours', 'Timesheet to Invoice', 'hours', 'Create an invoice PDF from hours worked: each line is hours x hourly rate.', 'hours', ['timesheet', 'hourly', 'freelance', 'time tracking', 'billable hours']),
+  generator('bill-generator', 'Bill Generator', 'bill', 'Create a simple bill PDF with line items and a total.', 'priced', ['bill', 'statement', 'charge']),
+  generator('proforma-invoice', 'Pro Forma Invoice', 'proforma', 'Create a pro forma invoice PDF: a preliminary invoice sent before goods or services are delivered.', 'priced', ['proforma', 'preliminary invoice', 'customs', 'advance']),
+  generator('quote-generator', 'Quote Generator', 'quote', 'Create a quote or estimate PDF with line items, totals and a valid-until date.', 'priced', ['estimate', 'quotation', 'proposal', 'pricing']),
+  generator('purchase-order', 'Purchase Order', 'purchase', 'Create a purchase order PDF from a buyer to a supplier with line items and totals.', 'priced', ['po', 'order', 'procurement', 'supplier']),
+  generator('work-order', 'Work Order', 'work', 'Create a work order PDF for a job: the customer, the work and parts with prices, a complete-by date and totals.', 'priced', ['job sheet', 'service order', 'job order', 'repair order', 'work ticket']),
+  generator('receipt-generator', 'Receipt Generator', 'receipt', 'Create a receipt PDF acknowledging payment for the listed items.', 'priced', ['payment received', 'proof of payment', 'sales receipt']),
+  generator('credit-note', 'Credit Note', 'credit', 'Create a credit note PDF for a refund or correction, listing the credited items and the total credit.', 'priced', ['credit memo', 'refund', 'adjustment', 'return']),
+  generator('packing-slip', 'Packing Slip', 'packing', 'Create a packing slip PDF listing the items and quantities in a shipment, without prices, and the exact total quantity.', 'packing', ['delivery note', 'shipping list', 'dispatch', 'fulfilment'], { ...NO_SUMS, currency: '' }, false),
+  generator('expense-report', 'Expense Report', 'expense', 'Create an expense report PDF listing dated expenses with subtotals per category and an exact total in whole cents.', 'expense', ['expenses', 'reimbursement', 'claim', 'travel costs'], NO_SUMS, false),
   defineTool(payslip, { id: 'payslip-generator', name: 'Payslip Generator', category: 'business',
     description: `Create a payslip PDF for your own staff from the earnings and deductions you type in (no tax rules are applied): lines are an amount or hours x rate, with optional year-to-date figures; gross pay, total deductions and net pay are added up exactly in whole cents, in the currency and number style you choose. ${LATIN} Returns the PDF and the figures.`,
     keywords: ['salary slip', 'pay stub', 'paystub', 'pay slip', 'wage slip', 'payroll', 'earnings statement'] }),

@@ -16,6 +16,7 @@ const FONTS: Record<string, string> = {
 
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 
+/** A web address from the field named `label` (quoted in refusals so the page shows the field's label). */
 function webUrl(value: string, label: string): string {
   const text = value.trim();
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`;
@@ -23,9 +24,9 @@ function webUrl(value: string, label: string): string {
   try {
     url = new URL(withScheme);
   } catch {
-    throw new ToolError(`${label} "${text}" is not a web address`);
+    throw new ToolError(`"${label}" is not a web address (got "${text}")`);
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new ToolError(`${label} must be an http or https address (got "${text}")`);
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new ToolError(`"${label}" must be an http or https address (got "${text}")`);
   return withScheme;
 }
 
@@ -34,7 +35,7 @@ const shown = (url: string) => url.replace(/^https?:\/\//i, '').replace(/\/$/, '
 
 function hex(value: string, label: string): string {
   const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim());
-  if (!match) throw new ToolError(`${label} must be a hex colour such as #1a73e8`);
+  if (!match) throw new ToolError(`"${label}" must be a hex colour such as #1a73e8`);
   const digits = match[1]!.length === 3 ? match[1]!.replace(/./g, '$&$&') : match[1]!;
   return `#${digits.toLowerCase()}`;
 }
@@ -43,8 +44,8 @@ function hex(value: string, label: string): string {
 function readLinks(text: string): { label: string; url: string; bare: boolean }[] {
   return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
     const match = /^(.+?)\s*[:|]?\s+((?:https?:\/\/)?\S+\.\S+)$/i.exec(line);
-    if (match && match[1]!.trim() !== '' && !/[./]/.test(match[1]!)) return { label: match[1]!.trim(), url: webUrl(match[2]!, 'link'), bare: false };
-    const url = webUrl(line, 'link');
+    if (match && match[1]!.trim() !== '' && !/[./]/.test(match[1]!)) return { label: match[1]!.trim(), url: webUrl(match[2]!, 'links'), bare: false };
+    const url = webUrl(line, 'links');
     return { label: shown(url), url, bare: true };
   });
 }
@@ -52,7 +53,7 @@ function readLinks(text: string): { label: string; url: string; bare: boolean }[
 export const emailSignature: Engine = {
   id: 'email-signature',
   params: {
-    input: { type: 'string', description: 'Your name as it should appear.', required: true },
+    input: { type: 'string', label: 'Your name', description: 'Your name, as it should appear at the top of the signature.', required: true },
     jobTitle: { type: 'string', description: 'Job title.', default: '' },
     company: { type: 'string', description: 'Company or organisation.', default: '' },
     phone: { type: 'string', description: 'Phone number, ideally in international form such as +44 20 7946 0000.', default: '' },

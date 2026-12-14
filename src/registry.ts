@@ -13,6 +13,8 @@ export interface Param {
   /** `text` is a string that is usually long or multi-line. */
   type: ParamType;
   description: string;
+  /** The web form's label when the name does not say it ("input" holding line items); agents still use the name. */
+  label?: string;
   required?: boolean;
   default?: string | number | boolean;
   /** Allowed values when type is `enum`. */

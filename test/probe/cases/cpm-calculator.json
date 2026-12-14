@@ -8,69 +8,121 @@
    "id": "n-even",
    "kind": "normal",
    "title": "1,200 for 400,000 impressions",
-   "args": { "cost": 1200, "impressions": 400000 },
-   "expect": { "text": "cpm: 3" },
+   "args": {
+    "cost": 1200,
+    "impressions": 400000
+   },
+   "expect": {
+    "text": "cpm: 3"
+   },
    "source": "by hand"
   },
   {
    "id": "n-repeating",
    "kind": "normal",
    "title": "2,750 for 1,850,000 impressions",
-   "args": { "cost": 2750, "impressions": 1850000 },
-   "expect": { "text": "cpm: 1.48648648649" },
-   "source": "Python decimal"
+   "args": {
+    "cost": 2750,
+    "impressions": 1850000
+   },
+   "expect": {
+    "text": "cpm: 1.49",
+    "data": {
+     "cpm": 1.48648648649
+    }
+   },
+   "source": "Python decimal. Changed after the by-hand review (2026-12-14): the text now shows the figure rounded to 2 decimals for reading; the data keeps 12 significant digits"
   },
   {
    "id": "n-cents",
    "kind": "normal",
    "title": "19.99 for 12,345 impressions",
-   "args": { "cost": 19.99, "impressions": 12345 },
-   "expect": { "text": "cpm: 1.61927906035" },
-   "source": "Python decimal"
+   "args": {
+    "cost": 19.99,
+    "impressions": 12345
+   },
+   "expect": {
+    "text": "cpm: 1.62",
+    "data": {
+     "cpm": 1.61927906035
+    }
+   },
+   "source": "Python decimal. Changed after the by-hand review (2026-12-14): the text now shows the figure rounded to 2 decimals for reading; the data keeps 12 significant digits"
   },
   {
    "id": "e-few",
    "kind": "edge",
    "title": "10 cents for 3 impressions",
-   "args": { "cost": 0.1, "impressions": 3 },
-   "expect": { "text": "cpm: 33.3333333333" },
-   "source": "Python decimal"
+   "args": {
+    "cost": 0.1,
+    "impressions": 3
+   },
+   "expect": {
+    "text": "cpm: 33.33",
+    "data": {
+     "cpm": 33.3333333333
+    }
+   },
+   "source": "Python decimal. Changed after the by-hand review (2026-12-14): the text now shows the figure rounded to 2 decimals for reading; the data keeps 12 significant digits"
   },
   {
    "id": "e-one",
    "kind": "edge",
    "title": "a single impression",
-   "args": { "cost": 2, "impressions": 1 },
-   "expect": { "text": "cpm: 2000" },
+   "args": {
+    "cost": 2,
+    "impressions": 1
+   },
+   "expect": {
+    "text": "cpm: 2000"
+   },
    "source": "by hand"
   },
   {
    "id": "e-zero-cost",
    "kind": "edge",
    "title": "free impressions",
-   "args": { "cost": 0, "impressions": 1000 },
-   "expect": { "text": "cpm: 0" },
+   "args": {
+    "cost": 0,
+    "impressions": 1000
+   },
+   "expect": {
+    "text": "cpm: 0"
+   },
    "source": "by hand"
   },
   {
    "id": "b-zero",
    "kind": "breaking",
    "title": "no impressions",
-   "args": { "cost": 10, "impressions": 0 },
-   "expect": { "error": "\"impressions\"" }
+   "args": {
+    "cost": 10,
+    "impressions": 0
+   },
+   "expect": {
+    "error": "\"impressions\""
+   }
   },
   {
    "id": "b-negative",
    "kind": "breaking",
    "title": "negative impressions",
-   "args": { "cost": 10, "impressions": -1000 },
-   "expect": { "error": "\"impressions\"" }
+   "args": {
+    "cost": 10,
+    "impressions": -1000
+   },
+   "expect": {
+    "error": "\"impressions\""
+   }
   },
   {
    "id": "b-overflow",
    "kind": "breaking",
    "title": "a result beyond the double range",
-   "args": { "cost": 1e306, "impressions": 1e-5 },
+   "args": {
+    "cost": 1e+306,
+    "impressions": 1e-05
+   },
    "outcome": "refused"
   }
  ]

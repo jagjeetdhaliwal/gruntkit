@@ -571,7 +571,8 @@ test('document generators compute exact totals', async () => {
   assert.ok(allText.includes('Line 1\n') || allText.includes('Line 1 '));
   assert.ok(allText.includes('Line 120'));
 
-  await rejects('invoice-generator', { input: 'not json' }, /not valid JSON/);
+  await rejects('invoice-generator', { input: 'not json' }, /Line 1 of "input" \("not json"\) is not a line item/);
+  await rejects('invoice-generator', { input: '[{"description":"a",' }, /not valid JSON/);
   await rejects('invoice-generator', { input: '[]' }, /non-empty JSON array/);
   await rejects('invoice-generator', { input: '{"description":"a"}' });
   await rejects('invoice-generator', { input: '[{"description":"a"}]' }, /missing "unitPrice"/);
@@ -579,11 +580,41 @@ test('document generators compute exact totals', async () => {
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":"1,000"}]' }, /plain decimal/);
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1e21}]' }, /plain decimal/);
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1,"quantity":-1}]' }, /must not be negative/);
-  await rejects('invoice-generator', { input: '[{"description":"商品","unitPrice":1}]' }, /"description" of item 1 contains "商".*WinAnsi/);
-  await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1}]', number: 'INV\u0001' }, /"number" field contains control character \(U\+0001\)/);
+  await rejects('invoice-generator', { input: '[{"description":"商品","unitPrice":1}]' }, /"description" of item 1 contains "商", which the PDF's built-in fonts cannot draw: they have English and Western European letters only/);
+  await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1}]', number: 'INV\u0001' }, /"number" field contains control character, which/);
   await rejects('payslip-generator', { input: '[{"description":"Pay","amount":1}]', payDate: '1 May ☃' }, /"payDate" field contains "☃"/);
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1}]', discountPercent: 101 });
   await rejects('expense-report', { input: '[{"description":"a","amount":"1.005"}]' }, /more than 2 decimal places/);
+  await rejects('quote-generator', { input: 'a @ 1', date: '2026-02-29' }, /"date": "2026-02-29" is not a real date/);
+  await rejects('quote-generator', { input: 'a @ 1', date: '2026-02-28', dueDate: '1 January 2026' }, /before the issue date/);
+  await rejects('invoice-hours', { input: 'Call, 0:00, 50' }, /"hours" must be more than 0/);
+});
+
+test('document generators read one item per line, use each currency\'s decimals and number loose pages', async () => {
+  // A header row is skipped; "@", commas, tabs and | all work; thousands commas in a price are dropped.
+  const lines = await data('invoice-generator', { input: 'Item, Qty, Price\n2 x Design work @ 450\nWidget, 2, 19.99\nHosting\t1\t1,250.00\nSetup | 75' });
+  assert.deepEqual(lines.items.map((item: any) => [item.description, item.quantity, item.amount]),
+    [['Design work', '2', '900.00'], ['Widget', '2', '39.98'], ['Hosting', '1', '1250.00'], ['Setup', '1', '75.00']]);
+  assert.equal(lines.total, '2264.98');
+  // h:mm hours; 20 minutes stay exact sixtieths (20/60 x 90 = 30).
+  const hours = await data('invoice-hours', { input: '1:30 x Design @ 80\nCall, 0:20, 90' });
+  assert.deepEqual(hours.items.map((item: any) => [item.hours, item.amount]), [['1.5', '120.00'], ['0:20', '30.00']]);
+  // JPY has no decimals and BHD has three.
+  assert.equal((await data('invoice-generator', { input: '3 x Box @ 1000', currency: 'jpy' })).total, '3000');
+  assert.equal((await data('invoice-generator', { input: '3 x Service @ 12.345', currency: 'BHD' })).total, '37.035');
+  // The rupee sign, which the fonts lack, is printed as INR or Rs with a note.
+  const rupee = await call('invoice-generator', { input: 'Work @ 2450', currency: '₹', notes: 'UPI ₹2450' });
+  assert.equal((rupee.data as any).currency, 'INR');
+  assert.match(rupee.note!, /no "₹" sign, so it is printed as (INR|Rs)/);
+  const rupeeText = (await pageTexts(rupee.files![0]!))[0]!;
+  for (const part of ['Total due (INR) 2,450.00', 'Work 1 2,450.00 2,450.00', 'UPI Rs 2450']) assert.ok(rupeeText.includes(part), part);
+  // Every page of a long document names it and counts the pages.
+  const long = await call('quote-generator', { input: Array.from({ length: 60 }, (_, i) => `Line ${i + 1}, 1, 10`).join('\n'), number: 'Q-7' });
+  const pages = await pageTexts(long.files![0]!);
+  pages.forEach((text, i) => assert.ok(text.includes(`QUOTE Q-7 \u00B7 Page ${i + 1} of ${pages.length}`), `page ${i + 1}`));
+  assert.ok(pages.length > 1);
+  // A zero total is made, with a note.
+  assert.match((await call('invoice-generator', { input: 'Free sample @ 0' })).note!, /total is 0.00/);
 });
 
 /** Noise that no image codec can shrink much: width x height x channels bytes. */

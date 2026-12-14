@@ -1,5 +1,5 @@
-import type { Engine } from '../../registry.ts';
-import { clean, integer, money, need, nonNegative, num, optNum, out, positive } from './util.ts';
+import type { Engine, ToolResult } from '../../registry.ts';
+import { clean, integer, money, need, nonNegative, num, optNum, out, positive, roundTo } from './util.ts';
 import { centsTimes, div, exact, fromCents, fx, levelPayment, mul, num as numCents, ONE, pct, perPeriod, powReal, rateFx, round, toCents, type Fx } from '../money/fixed.ts';
 
 /**
@@ -254,6 +254,23 @@ export const tip: Engine = {
 
 // Business formulas.
 
+/**
+ * A result whose text shows figures rounded for reading (money to the cent, percentages and ratios to
+ * 2 decimals), while the data keeps them to 12 significant digits for agents and checks.
+ */
+function rounded(record: Record<string, unknown>, places: Record<string, number>): ToolResult {
+  const result = out(record);
+  const shown = Object.fromEntries(Object.entries(record).map(([key, value]) =>
+    [key, typeof value === 'number' && places[key] !== undefined ? roundTo(value, places[key]) : value]));
+  return { ...result, text: out(shown).text };
+}
+
+/** Refuse more hours in a week, or weeks in a year, than there are. */
+function realWeek(hoursName: string, hours: number, weeksName: string, weeks: number): void {
+  need(hours <= 168, `"${hoursName}" must be at most 168, the hours in a week`);
+  need(weeks <= 52.18, `"${weeksName}" must be at most 52.18, the weeks in a year`);
+}
+
 export const breakEven: Engine = {
   id: 'calc-break-even',
   params: { fixedCosts: num('Total fixed costs for the period.'), pricePerUnit: num('Selling price per unit.'), variableCostPerUnit: num('Variable cost per unit.') },
@@ -268,17 +285,19 @@ export const breakEven: Engine = {
     const marginX = fx(pricePerUnit) - fx(variableCostPerUnit);
     const unitsX = div(fixedX, marginX);
     const whole = unitsX / ONE + (unitsX % ONE > 0n ? 1n : 0n);
-    return out({
+    return rounded({
       breakEvenUnits: exact(unitsX), wholeUnits: Number(whole), breakEvenRevenue: exact(div(mul(fixedX, fx(pricePerUnit)), marginX)),
       contributionMargin: exact(marginX), contributionMarginPercent: exact(div(marginX * 100n, fx(pricePerUnit))),
-    });
+    }, { breakEvenUnits: 2, breakEvenRevenue: 2, contributionMargin: 2, contributionMarginPercent: 2 });
   },
 };
 
 export const commission: Engine = {
   id: 'calc-commission',
-  params: { sales: num('Sales amount the commission is paid on.'), ratePercent: num('Commission rate in percent.') },
+  params: { sales: num('Sales amount the commission is paid on; 0 or more.'), ratePercent: num('Commission rate in percent, 0 to 100.') },
   run({ sales, ratePercent }) {
+    nonNegative('sales', sales);
+    need(ratePercent >= 0 && ratePercent <= 100, '"ratePercent" must be between 0 and 100');
     // The commission is rounded to the cent; what remains is the sale minus that commission, so the two add up to the sale.
     const s = exactIn(sales, (sales * ratePercent) / 100);
     const paid = toCent(mul(s, pct(ratePercent)));
@@ -286,28 +305,32 @@ export const commission: Engine = {
   },
 };
 
-const rate = (id: string, top: string, bottom: string, topHelp: string, bottomHelp: string, key: string, scale: number): Engine => ({
+/** top / bottom x scale, shown to 2 decimals; `share` marks a part of a whole, so a rate above 100% is refused. */
+const rate = (id: string, top: string, bottom: string, topHelp: string, bottomHelp: string, key: string, scale: number, share = false): Engine => ({
   id,
   params: { [top]: num(topHelp), [bottom]: num(bottomHelp) },
   run(args) {
     nonNegative(top, args[top]);
     positive(bottom, args[bottom]);
-    return out({ [key]: clean((args[top] / args[bottom]) * scale) });
+    if (share) need(args[top] <= args[bottom], `"${top}" cannot be more than "${bottom}" (that would be a rate above 100%); check the two numbers`);
+    return rounded({ [key]: clean((args[top] / args[bottom]) * scale) }, { [key]: 2 });
   },
 });
 
-export const conversionRate = rate('calc-conversion-rate', 'conversions', 'visitors', 'Number of conversions.', 'Number of visitors or sessions.', 'conversionRatePercent', 100);
+export const conversionRate = rate('calc-conversion-rate', 'conversions', 'visitors', 'Number of conversions; at most the number of visitors.', 'Number of visitors or sessions.', 'conversionRatePercent', 100, true);
 export const cpc = rate('calc-cpc', 'cost', 'clicks', 'Total ad spend.', 'Number of clicks.', 'cpc', 1);
 export const cpm = rate('calc-cpm', 'cost', 'impressions', 'Total ad spend.', 'Number of impressions.', 'cpm', 1000);
-export const ctr = rate('calc-ctr', 'clicks', 'impressions', 'Number of clicks.', 'Number of impressions.', 'ctrPercent', 100);
+export const ctr = rate('calc-ctr', 'clicks', 'impressions', 'Number of clicks; at most the number of impressions.', 'Number of impressions.', 'ctrPercent', 100, true);
 
 export const roas: Engine = {
   id: 'calc-roas',
-  params: { revenue: num('Revenue attributed to the ads.'), adSpend: num('Amount spent on the ads.') },
+  params: { revenue: num('Revenue attributed to the ads; 0 or more.'), adSpend: num('Amount spent on the ads.') },
   run({ revenue, adSpend }) {
+    nonNegative('revenue', revenue);
     positive('adSpend', adSpend);
     const value = clean(revenue / adSpend);
-    return out({ roas: value, roasPercent: clean((revenue / adSpend) * 100), ratio: `${value}:1` });
+    // The ratio is text to read, so it is built from the value rounded to 2 decimals.
+    return rounded({ roas: value, roasPercent: clean((revenue / adSpend) * 100), ratio: `${roundTo(value, 2)}:1` }, { roas: 2, roasPercent: 2 });
   },
 };
 
@@ -315,28 +338,30 @@ export const roi: Engine = {
   id: 'calc-roi',
   params: {
     invested: num('Amount invested (the cost).'),
-    returned: num('Final value received back, including the original amount.'),
+    returned: num('Final value received back, including the original amount; 0 or more.'),
     years: optNum('Holding period in years; when given, the annualised ROI is also returned.'),
   },
   run({ invested, returned, years }) {
     positive('invested', invested);
+    // Checked with or without years, so the same amounts are never valid in one case and refused in the other.
+    nonNegative('returned', returned);
     const net = exactIn(returned, invested) - fx(invested);
     const result: Record<string, unknown> = { roiPercent: exact(div(net * 100n, fx(invested))), netProfit: exact(net) };
     if (years !== undefined) {
       positive('years', years);
-      nonNegative('returned', returned);
       result.annualisedRoiPercent = clean((Math.pow(returned / invested, 1 / years) - 1) * 100);
     }
-    return out(result);
+    return rounded(result, { roiPercent: 2, netProfit: 2, annualisedRoiPercent: 2 });
   },
 };
 
 export const revenue: Engine = {
   id: 'calc-revenue',
-  params: { unitsSold: num('Number of units sold.'), pricePerUnit: num('Selling price per unit.') },
+  params: { unitsSold: num('Number of units sold.'), pricePerUnit: num('Selling price per unit; 0 or more.') },
   run({ unitsSold, pricePerUnit }) {
     nonNegative('unitsSold', unitsSold);
-    return out({ revenue: exact(mul(exactIn(unitsSold, unitsSold * pricePerUnit), fx(pricePerUnit))) });
+    nonNegative('pricePerUnit', pricePerUnit);
+    return rounded({ revenue: exact(mul(exactIn(unitsSold, unitsSold * pricePerUnit), fx(pricePerUnit))) }, { revenue: 2 });
   },
 };
 
@@ -344,19 +369,22 @@ export const markup: Engine = {
   id: 'calc-markup',
   params: {
     cost: num('Cost of the item; must be greater than 0.'),
-    markupPercent: optNum('Markup on cost in percent. Give this or sellingPrice.'),
-    sellingPrice: optNum('Selling price. Give this or markupPercent.'),
+    markupPercent: optNum('Markup on cost in percent, -100 or more. Give this or sellingPrice.'),
+    sellingPrice: optNum('Selling price, 0 or more. Give this or markupPercent.'),
   },
   run({ cost, markupPercent, sellingPrice }) {
     positive('cost', cost);
     need((markupPercent === undefined) !== (sellingPrice === undefined), 'Give exactly one of "markupPercent" or "sellingPrice"');
+    // Below -100% the price would be negative, and a negative price turns the margin upside down.
+    if (markupPercent !== undefined) need(markupPercent >= -100, '"markupPercent" must be -100 or more (a 100% markdown makes the price 0)');
+    if (sellingPrice !== undefined) nonNegative('sellingPrice', sellingPrice);
     const c = exactIn(cost, sellingPrice ?? cost * (1 + markupPercent / 100));
     const price = sellingPrice !== undefined ? fx(sellingPrice) : mul(c, ONE + pct(markupPercent));
     const profit = price - c;
-    return out({
+    return rounded({
       sellingPrice: exact(price), profit: exact(profit), markupPercent: exact(div(profit * 100n, c)),
       marginPercent: price !== 0n ? exact(div(profit * 100n, price)) : undefined,
-    });
+    }, { sellingPrice: 2, profit: 2, markupPercent: 2, marginPercent: 2 });
   },
 };
 
@@ -369,10 +397,10 @@ export const profitMargin: Engine = {
     const c = exactIn(cost, income);
     const r = fx(income);
     const profit = r - c;
-    return out({
+    return rounded({
       profit: exact(profit), marginPercent: exact(div(profit * 100n, r)),
       markupPercent: cost > 0 ? exact(div(profit * 100n, c)) : undefined,
-    });
+    }, { profit: 2, marginPercent: 2, markupPercent: 2 });
   },
 };
 
@@ -381,16 +409,19 @@ const PERIODS = ['hourly', 'daily', 'weekly', 'monthly', 'annual'] as const;
 export const salary: Engine = {
   id: 'calc-salary',
   params: {
-    amount: num('The pay amount.'),
+    amount: num('The pay amount; 0 or more.'),
     period: { type: 'enum', values: PERIODS, required: true, description: 'The period that amount is paid for.' },
-    hoursPerWeek: num('Hours worked per week.', 40),
-    weeksPerYear: num('Paid weeks per year.', 52),
-    daysPerWeek: num('Days worked per week.', 5),
+    hoursPerWeek: num('Hours worked per week, up to 168.', 40),
+    weeksPerYear: num('Paid weeks per year, up to 52.18.', 52),
+    daysPerWeek: num('Days worked per week, up to 7.', 5),
   },
   run({ amount, period, hoursPerWeek, weeksPerYear, daysPerWeek }) {
+    nonNegative('amount', amount);
     positive('hoursPerWeek', hoursPerWeek);
     positive('weeksPerYear', weeksPerYear);
     positive('daysPerWeek', daysPerWeek);
+    realWeek('hoursPerWeek', hoursPerWeek, 'weeksPerYear', weeksPerYear);
+    need(daysPerWeek <= 7, '"daysPerWeek" must be at most 7');
     const perYear: Record<string, number> = {
       hourly: hoursPerWeek * weeksPerYear, daily: daysPerWeek * weeksPerYear, weekly: weeksPerYear, monthly: 12, annual: 1,
     };
@@ -404,14 +435,15 @@ export const freelanceRate: Engine = {
   params: {
     targetIncome: num('Income you want to keep per year.'),
     annualExpenses: num('Business costs per year.', 0),
-    billableHoursPerWeek: num('Hours per week you can bill to clients.'),
-    weeksPerYear: num('Weeks worked per year.', 48),
+    billableHoursPerWeek: num('Hours per week you can bill to clients, up to 168.'),
+    weeksPerYear: num('Weeks worked per year, up to 52.18.', 48),
   },
   run({ targetIncome, annualExpenses, billableHoursPerWeek, weeksPerYear }) {
     nonNegative('targetIncome', targetIncome);
     nonNegative('annualExpenses', annualExpenses);
     positive('billableHoursPerWeek', billableHoursPerWeek);
     positive('weeksPerYear', weeksPerYear);
+    realWeek('billableHoursPerWeek', billableHoursPerWeek, 'weeksPerYear', weeksPerYear);
     const hours = billableHoursPerWeek * weeksPerYear;
     const required = targetIncome + annualExpenses;
     return out({ hourlyRate: money(required / hours), dayRate8h: money((required / hours) * 8), billableHoursPerYear: clean(hours), requiredRevenue: money(required) });

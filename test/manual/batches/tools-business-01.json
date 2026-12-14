@@ -1,0 +1,479 @@
+[
+ {
+  "page": "email-signature-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; full German signature with accents, &, <O'Brien> (escaped correctly), two phones, address, links, photo URL, Georgia font - preview and Copy signature look right; email 'not-an-email'; website javascript:; photo file://; accent 'red' and '#12345'; empty name",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "error messages",
+    "what": "Several refusals name the internal parameter unquoted, so the page's rewrite does not catch them: 'accentColor must be a hex colour such as #1a73e8', 'website must be an http or https address', 'photoUrl must be an http or https address'.",
+    "suggestion": "Quote the parameter names in src/engines/text/signature.ts (\"accentColor\") so the page turns them into 'Accent color', or write the labels directly.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "first field",
+    "what": "The name field is labelled 'Input (required)' (hint 'Your name as it should appear').",
+    "suggestion": "Label it 'Name'."
+   },
+   {
+    "severity": "a11y",
+    "where": "result, keyboard",
+    "what": "The 'Signature preview' div is in the Tab order but shows no visible focus ring.",
+    "suggestion": "Give the focusable preview a :focus-visible outline, or remove its tabindex if it does not need focus."
+   }
+  ]
+ },
+ {
+  "page": "break-even-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 10000/50/30 (500 units); 125000 fixed, 89.99 price, 37.45 variable -> 2379.14 units, 2380 whole, 214098.78 revenue, 58.38% (checked in Python); price = variable cost; negative fixed; 0 fixed; 1e18 fixed; fixed costs empty",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result tiles, desktop and phone",
+    "what": "A long result (fixed costs 1e18, price 3, variable 1 -> 500,000,000,000,000,000 units) overflows the stat tiles: the numbers run out of the tile and the page scrolls sideways (1448px wide at 1280px, 598px at 390px). Likely affects every tool that shows tiles.",
+    "suggestion": "In web/src/style.css give .tile min-width:0 and .tile-value overflow-wrap:anywhere (or shrink the font for long values)."
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Money results are not rounded: breakEvenRevenue shows 214098.78188 and contributionMarginPercent 58.3842649183 for ordinary prices.",
+    "suggestion": "Round revenue to 2 decimals and the percentage to 2 decimals in the display (calc-break-even in src/engines/calc/finance.ts).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "page description (under h1) and meta description",
+    "what": "The description is written as a code formula with camelCase parameter names (fixedCosts / (pricePerUnit - variableCostPerUnit)), which a non-expert reads as jargon.",
+    "suggestion": "Describe it in words with the field labels (e.g. units needed = fixed costs ÷ (price per unit − variable cost per unit)); keep the formula for the agent/Options section if wanted. Source: the description strings in src/tools/calc.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "commission-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 25000 @ 5% = 1250; 48250.75 @ 3.5% = 1688.78 (1688.77625, checked); sales -1000; rate 150%; rate -5%; sales 0.005 @ 50%",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "No validation: a negative rate (-5%) gives a commission of -50 and 'sales after commission' 1050; a rate of 150% gives sales after commission -500; negative sales are accepted too. Every other business calculator here refuses negatives.",
+    "suggestion": "In calc-commission (src/engines/calc/finance.ts) add nonNegative('sales') and require ratePercent between 0 and 100.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "page description (under h1) and meta description",
+    "what": "The description is written as a code formula with camelCase parameter names (sales * ratePercent / 100), which a non-expert reads as jargon.",
+    "suggestion": "Describe it in words with the field labels (e.g. commission = sale amount × rate ÷ 100); keep the formula for the agent/Options section if wanted. Source: the description strings in src/tools/calc.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "conversion-rate",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 30/1000 = 3%; 372/18450 = 2.0163% (checked); 500 conversions from 200 visitors; visitors 0 (clear refusal); fractional 2.5/10.5",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "More conversions than visitors (500 of 200) is accepted and gives 250% with no warning; fractional visitor counts (10.5) are accepted too. Usually a typo in the inputs.",
+    "suggestion": "Refuse or warn when conversions > visitors, and require whole numbers (rate() helper in src/engines/calc/finance.ts could take a 'top <= bottom' flag).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The percentage shows 11 significant digits (2.0162601626).",
+    "suggestion": "Round rates to 2 decimals for display.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "cpc-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 50/100 = 0.5; 1234.56 / 987 clicks = 1.2508 (checked); 0 clicks (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Cost per click is a money amount but shows 1.25082066869.",
+    "suggestion": "Round to 2 (or 4) decimals; cpc in src/engines/calc/finance.ts uses clean() not money().",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "cpm-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 3; 2500 spend / 1,250,000 impressions = 2 (checked); cost -5 (clear refusal)"
+ },
+ {
+  "page": "ctr-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 2%; 845/61200 = 1.3807% (checked); 900 clicks on 100 impressions",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "More clicks than impressions (900 of 100) is accepted and gives 900% with no warning; the rate shows 11 digits (1.38071895425).",
+    "suggestion": "Refuse or warn when clicks > impressions; round to 2 decimals.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "roas-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 4:1; 18240.50 revenue / 4150 spend = 4.3953 (checked); revenue -100; ad spend 0 (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The ratio reads '4.39530120482:1' and roasPercent 439.530120482: unrounded, hard to read or quote. Because 'ratio' is a string, no stat tiles appear either (unlike the other calculators).",
+    "suggestion": "Round roas to 2 decimals and build the ratio from the rounded value (calc-roas in src/engines/calc/finance.ts).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Negative revenue (-100) is accepted and gives ROAS -2 / '-2:1'.",
+    "suggestion": "Require revenue >= 0.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "page description (under h1) and meta description",
+    "what": "The description is written as a code formula with camelCase parameter names (revenue / adSpend), which a non-expert reads as jargon.",
+    "suggestion": "Describe it in words with the field labels (e.g. revenue ÷ ad spend); keep the formula for the agent/Options section if wanted. Source: the description strings in src/tools/calc.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "roi-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 10000 -> 15000 = 50%; 25000 -> 38720 over 3.5 years = 54.88%, annualised 13.314% (checked); loss 10000 -> 4000 over 2 years = -36.75%/yr (checked); returned negative with and without years; invested 0; years 0",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "A negative 'returned' value (-4000) is accepted when Years is empty (ROI -140%) but refused as soon as Years is filled ('Returned must be 0 or greater'): the same input is valid or invalid depending on an optional field.",
+    "suggestion": "Apply nonNegative('returned') always in calc-roi, or never.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "annualisedRoiPercent shows 13.3142119607 (11 digits).",
+    "suggestion": "Round to 2 decimals.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "page description (under h1) and meta description",
+    "what": "The description is written as a code formula with camelCase parameter names ((returned - invested) / invested * 100 and (returned / invested)^(1 / years) - 1), which a non-expert reads as jargon.",
+    "suggestion": "Describe it in words with the field labels (e.g. ROI = (amount returned − amount invested) ÷ amount invested); keep the formula for the agent/Options section if wanted. Source: the description strings in src/tools/calc.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "revenue-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 24987.5; 1375 units × 24.99 = 34361.25 (checked); price -5; 2.5 units",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "A negative price per unit (-5) is accepted and gives revenue -50.",
+    "suggestion": "Require pricePerUnit >= 0 in calc-revenue (src/engines/calc/finance.ts).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "page description (under h1) and meta description",
+    "what": "The description is written as a code formula with camelCase parameter names (unitsSold * pricePerUnit), which a non-expert reads as jargon.",
+    "suggestion": "Describe it in words with the field labels (e.g. units sold × price per unit); keep the formula for the agent/Options section if wanted. Source: the description strings in src/tools/calc.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "markup-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 40 +50% = 60; cost 42.80 +35% = 57.78 (checked); cost 42.80 sold at 64.99 = 51.85% markup, 34.14% margin (checked); price below cost; markup -150%; selling price -5; markup -100%; neither / both given (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "Nonsense answers are returned instead of a refusal: markup -150% on cost 42.80 gives selling price -21.40 and margin +300%; a selling price of -5 gives margin 956%. A negative price makes the margin sign flip.",
+    "suggestion": "In calc-markup (src/engines/calc/finance.ts) require markupPercent >= -100 and sellingPrice >= 0 (and omit marginPercent when the price is 0, as it already does).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "marginPercent shows 10 decimals (25.9259259259, 34.1437144176).",
+    "suggestion": "Round percentages to 2 decimals.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "profit-margin",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 90/150 (margin 40%); cost 18.40, revenue 29.99 = 11.59 profit, 38.65% margin (checked); loss 35/29.99; cost 0 (markup omitted, fine); revenue 0 (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Percentages show 10 decimals (38.6462154051, 62.9891304348).",
+    "suggestion": "Round to 2 decimals.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "page description (under h1) and meta description",
+    "what": "The description is written as a code formula with camelCase parameter names (((revenue - cost) / revenue * 100)), which a non-expert reads as jargon.",
+    "suggestion": "Describe it in words with the field labels (e.g. margin = profit ÷ revenue × 100); keep the formula for the agent/Options section if wanted. Source: the description strings in src/tools/calc.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "salary-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 25/h -> 52000/yr; 58500 annual at 37.5 h/week -> 30/h, 225/day, 4875/month (checked); 4875 monthly (round-trips); -20 hourly; 200 h/week, 9 days/week, 60 weeks/year; 0 weekly",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "Impossible inputs are accepted: 200 hours per week (>168), 9 days per week, 60 weeks per year give an 'annual' of 240000 from 20/h; a negative pay amount (-20/h) gives -41600 a year.",
+    "suggestion": "In calc-salary (src/engines/calc/finance.ts) limit hoursPerWeek to 168, daysPerWeek to 7, weeksPerYear to 53 and require amount >= 0.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "page description (under h1) and meta description",
+    "what": "The description is written as a code formula with camelCase parameter names (annual = hourly * hoursPerWeek * weeksPerYear), which a non-expert reads as jargon.",
+    "suggestion": "Describe it in words with the field labels (e.g. annual pay = hourly rate × hours per week × weeks per year); keep the formula for the agent/Options section if wanted. Source: the description strings in src/tools/calc.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "freelance-rate-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 80000+20000 / 1200 h = 83.33/h; 75000 target + 12400 expenses, 25 h × 46 weeks = 76/h, 608/day (checked); 200 h/week × 70 weeks; 0 hours (clear refusal); target -5 (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "200 billable hours a week and 70 weeks a year are accepted (14000 hours/year), giving 5.36/h with no warning.",
+    "suggestion": "Cap billableHoursPerWeek at 168 and weeksPerYear at 52/53 in calc-freelance-rate.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "page description (under h1) and meta description",
+    "what": "The description is written as a code formula with camelCase parameter names ((targetIncome + annualExpenses) / (billableHoursPerWeek * weeksPerYear)), which a non-expert reads as jargon.",
+    "suggestion": "Describe it in words with the field labels (e.g. (target income + yearly costs) ÷ billable hours a year); keep the formula for the agent/Options section if wanted. Source: the description strings in src/tools/calc.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "invoice-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (102.18, matches Python decimal); UK TAX INVOICE in £ with VAT 20%, accented names, long description, IBAN in notes, dated 31 Dec 2026 due 30 Jan 2027 -> 3186.38 + 637.28 = 3823.66 (checked), PDF rendered and read; JPY with Japanese tax label; BHD 3 × 12.345; ₹; quantity -2; discount 150; tax -5; non-JSON line; []; '10,50'; '1e15'; 999,999,999,999.99; number '../../etc/passwd' (file name sanitised); 60 line items (3 pages, total 101,119.70 checked)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input field (line items)",
+    "what": "Line items have to be typed as a JSON array ([{\"description\": …, \"quantity\": …, \"unitPrice\": \"…\"}]), in a box labelled just 'Input'. A person making an invoice cannot be expected to write JSON; one missing quote gives 'is not valid JSON (Unexpected token …)'. Typing 'Widget, 2, 19.99' is refused.",
+    "suggestion": "Offer a row editor (description / qty / price with Add line) or accept one line per item such as 'Widget | 2 | 19.99' (or CSV) and convert it; label the field 'Line items'. Shared by all generator() tools in src/tools/pdf.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description under the h1 (phone especially: it fills the first screen)",
+    "what": "The page description is a paragraph of internals: a JSON example, 'rounded half away from zero', 'Only Latin text in the Windows-1252 (WinAnsi) character set is supported; other characters are rejected. Returns the PDF and the computed figures.'",
+    "suggestion": "Keep the first sentence on the page; move the JSON shape, rounding and WinAnsi notes into the field hints / Options (generator() in src/tools/pdf.ts builds it from MONEY and LATIN).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Currency / any text field",
+    "what": "Common currency symbols and non-Latin text are refused: '₹' in Currency gives 'contains \"₹\" (U+20B9), which the built-in PDF fonts cannot draw; only Latin text in the Windows-1252 (WinAnsi) set…'. The gst-invoice alias targets Indian users, who will try ₹. The refusal is clear but uses code-point/charset jargon.",
+    "suggestion": "Map ₹/other unsupported currency symbols to their ISO code (INR) automatically, or say 'use INR instead of ₹'; word the error without U+ and WinAnsi.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Currency hint and PDF totals",
+    "what": "Amounts are always printed with 2 decimals: a BHD invoice of 3 × 12.345 gives 37.04 (should be 37.035 BHD, 3 decimals) and a JPY invoice prints ¥…00 fractions. The hint admits it, but an invoice in BHD/KWD/OMR with 2 decimals is wrong.",
+    "suggestion": "Pick decimals from the ISO 4217 code (0 for JPY/KRW, 3 for BHD/KWD/OMR/JOD/TND).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "PDF, documents over one page",
+    "what": "With 60 line items the PDF runs to 3 pages; pages 2 and 3 carry only the table, with no document number, no 'continued' and no 'Page 2 of 3', so a loose page cannot be matched to its invoice.",
+    "suggestion": "Add a small footer 'INV-… · Page n of N' on every page (src/engines/pdf/documents.ts).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "PDF table",
+    "what": "Unit price is printed without thousands separators while Amount has them: '2450.00' next to '2,450.00' on the same row.",
+    "suggestion": "Format unit prices with the same grouping as amounts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "invoice-hours",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (159.50, checked); 37.75 h × 95 + 4.5 h × 142.50 EUR with 19% MwSt over the year end -> 4227.50 + 803.23 = 5030.73 (checked); hours '1:30'; items with quantity/unitPrice; 0 hours",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input (timesheet lines)",
+    "what": "Hours written as h:mm, the way most timesheets record them ('1:30'), are refused: '\"hours\" must be a plain decimal number such as 12 or 12.50 (got \"1:30\"); for exact values write it as a JSON string' - the last clause is confusing since it already was a string.",
+    "suggestion": "Accept h:mm and convert to decimal hours (1:30 -> 1.5); drop the 'write it as a JSON string' clause when the value is already a string.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Input field (line items)",
+    "what": "Line items have to be typed as a JSON array ([{\"description\": …, \"hours\": …, \"rate\": \"…\"}]), in a box labelled just 'Input'. A person making an invoice cannot be expected to write JSON; one missing quote gives 'is not valid JSON (Unexpected token …)'. Typing 'Widget, 2, 19.99' is refused.",
+    "suggestion": "Offer a row editor (description / qty / price with Add line) or accept one line per item such as 'Widget | 2 | 19.99' (or CSV) and convert it; label the field 'Line items'. Shared by all generator() tools in src/tools/pdf.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form",
+    "what": "A line with 0 hours is accepted and an invoice for 0.00 is produced without comment.",
+    "suggestion": "Refuse or warn on a zero total.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "bill-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 84.335 rounds to 84.34, total 104.34 (checked); PDF read",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input field (line items)",
+    "what": "Line items have to be typed as a JSON array ([{\"description\": …, \"quantity\": …, \"unitPrice\": \"…\"}]), in a box labelled just 'Input'. A person making an invoice cannot be expected to write JSON; one missing quote gives 'is not valid JSON (Unexpected token …)'. Typing 'Widget, 2, 19.99' is refused.",
+    "suggestion": "Offer a row editor (description / qty / price with Add line) or accept one line per item such as 'Widget | 2 | 19.99' (or CSV) and convert it; label the field 'Line items'. Shared by all generator() tools in src/tools/pdf.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description under the h1 (phone especially: it fills the first screen)",
+    "what": "The page description is a paragraph of internals: a JSON example, 'rounded half away from zero', 'Only Latin text in the Windows-1252 (WinAnsi) character set is supported; other characters are rejected. Returns the PDF and the computed figures.'",
+    "suggestion": "Keep the first sentence on the page; move the JSON shape, rounding and WinAnsi notes into the field hints / Options (generator() in src/tools/pdf.ts builds it from MONEY and LATIN).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "proforma-invoice",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example EUR 3 × 0.335 = 1.01 (per-line half-up), total 126.01 (checked); PDF read",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input field (line items)",
+    "what": "Line items have to be typed as a JSON array ([{\"description\": …, \"quantity\": …, \"unitPrice\": \"…\"}]), in a box labelled just 'Input'. A person making an invoice cannot be expected to write JSON; one missing quote gives 'is not valid JSON (Unexpected token …)'. Typing 'Widget, 2, 19.99' is refused.",
+    "suggestion": "Offer a row editor (description / qty / price with Add line) or accept one line per item such as 'Widget | 2 | 19.99' (or CSV) and convert it; label the field 'Line items'. Shared by all generator() tools in src/tools/pdf.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form labels",
+    "what": "The form uses the generic labels 'From', 'To' and 'Due date', but this document prints them as 'Valid until' (Due date); the hint for Due date lists five meanings ('due date, valid until, deliver by, ship date or period'). A person cannot tell which box becomes which heading.",
+    "suggestion": "Use the document's own labels on its page (the KIND table in src/engines/pdf/documents.ts already has them).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "quote-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1000 - 12.5% = 875, + 8.25% tax 72.19, total 947.19 (checked); quote dated 2026-02-29 valid until 2026-01-01; PDF read",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input field (line items)",
+    "what": "Line items have to be typed as a JSON array ([{\"description\": …, \"quantity\": …, \"unitPrice\": \"…\"}]), in a box labelled just 'Input'. A person making an invoice cannot be expected to write JSON; one missing quote gives 'is not valid JSON (Unexpected token …)'. Typing 'Widget, 2, 19.99' is refused.",
+    "suggestion": "Offer a row editor (description / qty / price with Add line) or accept one line per item such as 'Widget | 2 | 19.99' (or CSV) and convert it; label the field 'Line items'. Shared by all generator() tools in src/tools/pdf.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form labels",
+    "what": "The form uses the generic labels 'From', 'To' and 'Due date', but this document prints them as 'Quote for' (To) and 'Valid until' (Due date); the hint for Due date lists five meanings ('due date, valid until, deliver by, ship date or period'). A person cannot tell which box becomes which heading.",
+    "suggestion": "Use the document's own labels on its page (the KIND table in src/engines/pdf/documents.ts already has them).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Date / Due date",
+    "what": "Dates are free text and not checked: date '2026-02-29' (not a leap year) and a valid-until of 2026-01-01, before the issue date, are printed without comment.",
+    "suggestion": "Parse ISO dates when given and warn about impossible dates or an end date before the issue date.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "purchase-order",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 100 × 0.07 + 12 × 3.49 + 15 shipping = 63.88 (checked), file purchase-order-PO-12-3.pdf; PDF read",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input field (line items)",
+    "what": "Line items have to be typed as a JSON array ([{\"description\": …, \"quantity\": …, \"unitPrice\": \"…\"}]), in a box labelled just 'Input'. A person making an invoice cannot be expected to write JSON; one missing quote gives 'is not valid JSON (Unexpected token …)'. Typing 'Widget, 2, 19.99' is refused.",
+    "suggestion": "Offer a row editor (description / qty / price with Add line) or accept one line per item such as 'Widget | 2 | 19.99' (or CSV) and convert it; label the field 'Line items'. Shared by all generator() tools in src/tools/pdf.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form labels",
+    "what": "The form uses the generic labels 'From', 'To' and 'Due date', but this document prints them as 'Buyer' (From), 'Supplier' (To) and 'Deliver by' (Due date); the hint for Due date lists five meanings ('due date, valid until, deliver by, ship date or period'). A person cannot tell which box becomes which heading.",
+    "suggestion": "Use the document's own labels on its page (the KIND table in src/engines/pdf/documents.ts already has them).",
+    "fixed": true
+   }
+  ]
+ }
+]

@@ -138,6 +138,23 @@
     "revenue": 1e+308
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-review-rounded-text",
+   "kind": "normal",
+   "title": "cost 18.40, revenue 29.99",
+   "args": {
+    "cost": 18.4,
+    "revenue": 29.99
+   },
+   "expect": {
+    "text": "profit: 11.59\nmarginPercent: 38.65\nmarkupPercent: 62.99",
+    "data": {
+     "marginPercent": 38.6462154051,
+     "markupPercent": 62.9891304348
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review saw 38.6462154051 and 62.9891304348 in the text; Python decimal, 2 decimals"
   }
  ]
 }

@@ -1,10 +1,12 @@
 import { rgb } from 'pdf-lib';
 import type { PDFFont, PDFPage } from 'pdf-lib';
 import { ToolError, type Engine } from '../../registry.ts';
+import { impossibleDate } from '../iso-date.ts';
 import { wrapText } from './flow.ts';
 import { PAPER, embedFamily, fontText, newPdf, pdfResult } from './util.ts';
 
-// Business documents: one engine, one preset per kind. All money is integer cents (BigInt), so totals are exact.
+// Business documents: one engine, one preset per kind. All money is whole minor units of the currency
+// (cents, yen, fils) as BigInt, so totals are exact.
 
 /** A decimal number held exactly: value = units / 10^scale. */
 export interface Dec { units: bigint; scale: number }
@@ -13,7 +15,8 @@ export function parseDec(value: unknown, label: string, options: { maxScale?: nu
   const { maxScale = 6, allowNegative = false } = options;
   const text = typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : '';
   const match = /^(-)?(\d{1,13})(?:\.(\d+))?$/.exec(text);
-  if (!match) throw new ToolError(`${label} must be a plain decimal number such as 12 or 12.50 (got ${JSON.stringify(value)}); for exact values write it as a JSON string`);
+  // Only a JSON number can lose digits on the way in (1e21, 0.1 + 0.2), so only then is a string suggested.
+  if (!match) throw new ToolError(`${label} must be a plain decimal number such as 12 or 12.50 (got ${JSON.stringify(value)})${typeof value === 'number' ? '; for exact values write it as a JSON string' : ''}`);
   const fraction = (match[3] ?? '').replace(/0+$/, '');
   if (fraction.length > maxScale) throw new ToolError(`${label} has more than ${maxScale} decimal places (${text})`);
   const units = BigInt(match[2]! + fraction) * (match[1] ? -1n : 1n);
@@ -30,44 +33,121 @@ function roundDiv(numerator: bigint, denominator: bigint): bigint {
 }
 
 const pow10 = (n: number): bigint => 10n ** BigInt(n);
-/** quantity x unit price in cents. */
-export const lineCents = (quantity: Dec, price: Dec): bigint => roundDiv(quantity.units * price.units * 100n, pow10(quantity.scale + price.scale));
-export const toCents = (amount: Dec): bigint => roundDiv(amount.units * 100n, pow10(amount.scale));
-const percentOf = (cents: bigint, percent: Dec): bigint => roundDiv(cents * percent.units, 100n * pow10(percent.scale));
+/** quantity / per x unit price, in minor units with `places` decimals (per is 60 for hours given as h:mm). */
+const lineMinor = (quantity: Dec, price: Dec, places: number, per = 1n): bigint =>
+  roundDiv(quantity.units * price.units * pow10(places), pow10(quantity.scale + price.scale) * per);
+const toMinor = (amount: Dec, places: number): bigint => roundDiv(amount.units * pow10(places), pow10(amount.scale));
+/** quantity x unit price in cents, and an amount in cents (the payslip works in cents). */
+export const lineCents = (quantity: Dec, price: Dec): bigint => lineMinor(quantity, price, 2);
+export const toCents = (amount: Dec): bigint => toMinor(amount, 2);
+const percentOf = (minor: bigint, percent: Dec): bigint => roundDiv(minor * percent.units, 100n * pow10(percent.scale));
 
-export function formatCents(cents: bigint): string {
-  const negative = cents < 0n;
-  const abs = negative ? -cents : cents;
-  const whole = (abs / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return `${negative ? '-' : ''}${whole}.${(abs % 100n).toString().padStart(2, '0')}`;
+const group = (digits: string): string => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+/** An amount in minor units as text with `places` decimals, thousands grouped unless `grouped` is false. */
+export function formatMinor(minor: bigint, places: number, grouped = true): string {
+  const negative = minor < 0n;
+  const abs = negative ? -minor : minor;
+  const whole = (abs / pow10(places)).toString();
+  const fraction = places > 0 ? `.${(abs % pow10(places)).toString().padStart(places, '0')}` : '';
+  return `${negative ? '-' : ''}${grouped ? group(whole) : whole}${fraction}`;
 }
 
-const plainCents = (cents: bigint): string => formatCents(cents).replace(/,/g, '');
-
-export function formatDec(value: Dec, minScale = 0): string {
+export function formatDec(value: Dec, minScale = 0, grouped = false): string {
   const negative = value.units < 0n;
   const digits = (negative ? -value.units : value.units).toString().padStart(value.scale + 1, '0');
   const whole = digits.slice(0, digits.length - value.scale);
   const fraction = digits.slice(digits.length - value.scale).padEnd(minScale, '0');
-  return `${negative ? '-' : ''}${whole}${fraction ? `.${fraction}` : ''}`;
+  return `${negative ? '-' : ''}${grouped ? group(whole) : whole}${fraction ? `.${fraction}` : ''}`;
+}
+
+/** The same value without trailing zeros in its fraction (1.50 becomes 1.5). */
+function trimDec(value: Dec): Dec {
+  let { units, scale } = value;
+  while (scale > 0 && units % 10n === 0n) { units /= 10n; scale--; }
+  return { units, scale };
+}
+
+/** Digits after the decimal point, from ISO 4217, for currencies that do not use 2. */
+const MINOR_UNITS: Record<string, number> = {
+  JPY: 0, KRW: 0, VND: 0, CLP: 0, ISK: 0, PYG: 0, UGX: 0, XAF: 0, XOF: 0, XPF: 0, KMF: 0, GNF: 0, RWF: 0, DJF: 0, BIF: 0, VUV: 0,
+  BHD: 3, KWD: 3, OMR: 3, JOD: 3, TND: 3, LYD: 3, IQD: 3,
+};
+/** Digits after the decimal point in a currency: its ISO 4217 minor unit, or 2 for other codes and for symbols. */
+export const minorUnits = (currency: string): number => MINOR_UNITS[currency.trim().toUpperCase()] ?? 2;
+
+/** Currency signs the built-in PDF fonts lack, and the ISO code printed instead. */
+const SIGNS: Record<string, string> = {
+  '₹': 'INR', '₩': 'KRW', '₽': 'RUB', '₺': 'TRY', '₱': 'PHP', '₦': 'NGN', '₴': 'UAH', '₫': 'VND', '₪': 'ILS',
+  '₸': 'KZT', '৳': 'BDT', '₾': 'GEL', '₼': 'AZN', '₵': 'GHS', '₡': 'CRC', '₲': 'PYG', '₮': 'MNT', '₭': 'LAK',
+};
+const SIGN = new RegExp(`([${Object.keys(SIGNS).join('')}])( ?)`, 'gu');
+/** In running text the rupee sign reads as Rs, as it is written in India; other signs as their code. */
+const signWord = (sign: string) => (sign === '₹' ? 'Rs' : SIGNS[sign]!);
+
+/** Text with the currency signs the fonts lack written as words, noting each one swapped. */
+function replaceSigns(text: string, swapped: Map<string, string>): string {
+  return text.replace(SIGN, (match, sign: string, space: string, offset: number, whole: string) => {
+    swapped.set(sign, signWord(sign));
+    return `${signWord(sign)}${space || /\d/.test(whole.charAt(offset + match.length)) ? ' ' : ''}`;
+  });
+}
+
+const REFUSAL = /^The (.+) contains (.+?) \(U\+[0-9A-F]+(?:, line (\d+))?\), which .+ cannot draw;/s;
+
+/** User text made drawable (see fontText), refused in plain words when the fonts cannot draw a character. */
+function drawable(font: PDFFont, value: unknown, what: string, multiLine: boolean, swapped: Map<string, string>): string {
+  try {
+    return fontText(font, replaceSigns(String(value ?? ''), swapped), what, multiLine);
+  } catch (error) {
+    const match = error instanceof ToolError ? REFUSAL.exec(error.message) : null;
+    if (!match) throw error;
+    const line = match[3] && match[3] !== '1' ? ` on line ${match[3]}` : '';
+    throw new ToolError(`The ${match[1]} contains ${match[2]}${line}, which the PDF's built-in fonts cannot draw: they have English and Western European letters only, so remove or replace it`);
+  }
+}
+
+const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const NAMED_DATE = /^(?:(\d{1,2})(?:st|nd|rd|th)?[\s-]+([a-z]{3,})\.?,?[\s-]+(\d{4})|([a-z]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4}))$/i;
+
+/**
+ * The day a date field names, as yyyymmdd for comparing: 2026-12-31, 31 December 2026 or Dec 31, 2026.
+ * Any other text ("On receipt", "March 2026") is printed as given and gives undefined; a date that
+ * does not exist (2026-02-29) is refused.
+ */
+function dayOf(text: string, name: string): number | undefined {
+  let parts: number[];
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+  const named = iso ? null : NAMED_DATE.exec(text);
+  if (iso) parts = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+  else if (named) {
+    const word = (named[2] ?? named[4])!.toLowerCase();
+    const month = MONTH_NAMES.findIndex((full) => full.startsWith(word)) + 1;
+    if (month === 0) return undefined;
+    parts = [Number(named[3] ?? named[6]), month, Number(named[1] ?? named[5])];
+  } else return undefined;
+  const problem = impossibleDate(text);
+  if (problem) throw new ToolError(`"${name}": ${problem}`);
+  return parts[0]! * 10000 + parts[1]! * 100 + parts[2]!;
 }
 
 type TableKind = 'priced' | 'hours' | 'packing' | 'expense';
 
-interface Kind { title: string; from: string; to: string; number: string; due: string; total: string; table: TableKind }
+/** `later`: the second date (due, valid until, deliver by) cannot come before the issue date. */
+interface Kind { title: string; from: string; to: string; number: string; due: string; total: string; table: TableKind; later: boolean }
 
 const KINDS: Record<string, Kind> = {
-  invoice: { title: 'INVOICE', from: 'From', to: 'Bill to', number: 'Invoice no.', due: 'Due date', total: 'Total due', table: 'priced' },
-  hours: { title: 'INVOICE', from: 'From', to: 'Bill to', number: 'Invoice no.', due: 'Due date', total: 'Total due', table: 'hours' },
-  bill: { title: 'BILL', from: 'From', to: 'Bill to', number: 'Bill no.', due: 'Due date', total: 'Total', table: 'priced' },
-  credit: { title: 'CREDIT NOTE', from: 'From', to: 'Credit to', number: 'Credit note no.', due: 'Valid until', total: 'Total credit', table: 'priced' },
-  proforma: { title: 'PRO FORMA INVOICE', from: 'From', to: 'Bill to', number: 'Pro forma no.', due: 'Valid until', total: 'Total', table: 'priced' },
-  purchase: { title: 'PURCHASE ORDER', from: 'Buyer', to: 'Supplier', number: 'PO no.', due: 'Deliver by', total: 'Total', table: 'priced' },
-  quote: { title: 'QUOTE', from: 'From', to: 'Quote for', number: 'Quote no.', due: 'Valid until', total: 'Total', table: 'priced' },
-  work: { title: 'WORK ORDER', from: 'From', to: 'Customer', number: 'Work order no.', due: 'Complete by', total: 'Total', table: 'priced' },
-  receipt: { title: 'RECEIPT', from: 'From', to: 'Received from', number: 'Receipt no.', due: 'Paid on', total: 'Total paid', table: 'priced' },
-  packing: { title: 'PACKING SLIP', from: 'From', to: 'Ship to', number: 'Order no.', due: 'Ship date', total: 'Total quantity', table: 'packing' },
-  expense: { title: 'EXPENSE REPORT', from: 'Employee', to: 'Submitted to', number: 'Report no.', due: 'Period', total: 'Total', table: 'expense' },
+  invoice: { title: 'INVOICE', from: 'From', to: 'Bill to', number: 'Invoice no.', due: 'Due date', total: 'Total due', table: 'priced', later: true },
+  hours: { title: 'INVOICE', from: 'From', to: 'Bill to', number: 'Invoice no.', due: 'Due date', total: 'Total due', table: 'hours', later: true },
+  bill: { title: 'BILL', from: 'From', to: 'Bill to', number: 'Bill no.', due: 'Due date', total: 'Total', table: 'priced', later: true },
+  credit: { title: 'CREDIT NOTE', from: 'From', to: 'Credit to', number: 'Credit note no.', due: 'Valid until', total: 'Total credit', table: 'priced', later: true },
+  proforma: { title: 'PRO FORMA INVOICE', from: 'From', to: 'Bill to', number: 'Pro forma no.', due: 'Valid until', total: 'Total', table: 'priced', later: true },
+  purchase: { title: 'PURCHASE ORDER', from: 'Buyer', to: 'Supplier', number: 'PO no.', due: 'Deliver by', total: 'Total', table: 'priced', later: true },
+  quote: { title: 'QUOTE', from: 'From', to: 'Quote for', number: 'Quote no.', due: 'Valid until', total: 'Total', table: 'priced', later: true },
+  work: { title: 'WORK ORDER', from: 'From', to: 'Customer', number: 'Work order no.', due: 'Complete by', total: 'Total', table: 'priced', later: true },
+  receipt: { title: 'RECEIPT', from: 'From', to: 'Received from', number: 'Receipt no.', due: 'Paid on', total: 'Total paid', table: 'priced', later: false },
+  packing: { title: 'PACKING SLIP', from: 'From', to: 'Ship to', number: 'Order no.', due: 'Ship date', total: 'Total quantity', table: 'packing', later: false },
+  expense: { title: 'EXPENSE REPORT', from: 'Employee', to: 'Submitted to', number: 'Report no.', due: 'Period', total: 'Total', table: 'expense', later: false },
 };
 
 export const DOCUMENT_KINDS = Object.keys(KINDS);
@@ -86,19 +166,96 @@ export const ITEM_SHAPES: Record<TableKind, string> = {
   expense: '[{"description": "Train ticket", "amount": "42.50", "date": "2026-03-09", "category": "Travel"}] (date and category are optional)',
 };
 
+/** The one-line-per-item form: its columns, and examples. */
+export const ITEM_LINES: Record<TableKind, { columns: string; examples: string }> = {
+  priced: { columns: 'description, quantity, unit price (a quantity left out is 1)', examples: '"2 x Design work @ 450" or "Widget, 2, 19.99"' },
+  hours: { columns: 'description, hours, rate (hours as 1.5 or 1:30)', examples: '"1:30 x Design work @ 80" or "Design work, 1.5, 80"' },
+  packing: { columns: 'description, quantity, SKU (the SKU is optional)', examples: '"Widget, 2, W-1"' },
+  expense: { columns: 'date, category, description, amount (date and category are optional)', examples: '"2026-03-09, Travel, Train ticket, 42.50" or "Lunch, 12.30"' },
+};
+
+const howToWrite = (table: TableKind) =>
+  `write one item per line as ${ITEM_LINES[table].columns}, such as ${ITEM_LINES[table].examples} (tabs or | between columns work too), or give a JSON array such as ${ITEM_SHAPES[table]}`;
+
 interface Column { title: string; width: number; align: 'left' | 'right' }
 
-function readItems(input: string, table: TableKind): Record<string, unknown>[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(input);
-  } catch (error) {
-    throw new ToolError(`"input" is not valid JSON (${(error as Error).message}); expected ${ITEM_SHAPES[table]}`);
+const NUMBER_CELL = /^[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?$/;
+const CLOCK_CELL = /^\d+:[0-5]\d$/;
+const DATE_CELL = /^\d{4}-\d{1,2}-\d{1,2}$/;
+/** A number typed in a line: a leading currency sign and thousands commas (1,250.00) are dropped. */
+function numberCell(cell: string): string | undefined {
+  const text = cell.replace(/^[$€£¥₹]\s*/, '').trim();
+  if (CLOCK_CELL.test(text)) return text;
+  return /\d/.test(text) && NUMBER_CELL.test(text) ? text.replace(/,/g, '') : undefined;
+}
+/** A description cell without the quotes a spreadsheet puts round text with commas in it. */
+const unquote = (text: string) => text.trim().replace(/^"(.*)"$/s, '$1').replace(/""/g, '"').trim();
+
+/** "2 x Design work @ 450" (the quantity is optional): quantity, description, price. */
+const AT_LINE = /^(?:([\d.,:]+)\s*[x×*]\s+)?(.+?)\s+@\s*(\S+)$/i;
+
+/** One line of the simple form as a line item, or undefined when it fits no form. */
+function readLine(line: string, table: TableKind): Record<string, string> | undefined {
+  if (table === 'priced' || table === 'hours') {
+    const at = AT_LINE.exec(line);
+    if (at) {
+      const price = numberCell(at[3]!);
+      const quantity = at[1] === undefined ? undefined : numberCell(at[1]);
+      if (price === undefined || (at[1] !== undefined && quantity === undefined)) return undefined;
+      if (table === 'hours') return quantity === undefined ? undefined : { description: unquote(at[2]!), hours: quantity, rate: price };
+      return { description: unquote(at[2]!), ...(quantity === undefined ? {} : { quantity }), unitPrice: price };
+    }
   }
-  if (!Array.isArray(parsed) || parsed.length === 0) throw new ToolError(`"input" must be a non-empty JSON array of line items: ${ITEM_SHAPES[table]}`);
-  if (parsed.length > 2000) throw new ToolError('"input" has more than 2,000 line items');
+  const separator = line.includes('\t') ? '\t' : line.includes('|') ? '|' : line.includes(';') ? ';' : /,\s/.test(line) ? ', ' : ',';
+  const cells = (separator === ', ' ? line.split(/,\s+/) : line.split(separator)).map((cell) => cell.trim());
+  const n = cells.length;
+  const rest = (count: number) => unquote(cells.slice(0, n - count).join(separator === '\t' ? ' ' : `${separator.trim()} `));
+  if (n < 2) return undefined;
+  const last = numberCell(cells[n - 1]!);
+  const second = n >= 3 ? numberCell(cells[n - 2]!) : undefined;
+  if (table === 'priced') {
+    if (last === undefined) return undefined;
+    return second !== undefined ? { description: rest(2), quantity: second, unitPrice: last } : { description: rest(1), unitPrice: last };
+  }
+  if (table === 'hours') return last !== undefined && second !== undefined ? { description: rest(2), hours: second, rate: last } : undefined;
+  if (table === 'packing') {
+    if (last !== undefined) return { description: rest(1), quantity: last };
+    return second !== undefined ? { description: rest(2), quantity: second, sku: cells[n - 1]! } : undefined;
+  }
+  if (last === undefined) return undefined;
+  const front = cells.slice(0, n - 1);
+  if (front.length === 1) return { description: unquote(front[0]!), amount: last };
+  if (front.length === 2) return DATE_CELL.test(front[0]!) ? { date: front[0]!, description: unquote(front[1]!), amount: last } : { category: front[0]!, description: unquote(front[1]!), amount: last };
+  return { date: front[0]!, category: front[1]!, description: unquote(front.slice(2).join(`${separator.trim()} `)), amount: last };
+}
+
+function readItems(input: string, table: TableKind): Record<string, unknown>[] {
+  const text = input.trim();
+  let parsed: unknown;
+  if (/^[[{]/.test(text)) {
+    try {
+      parsed = JSON.parse(text);
+    } catch (error) {
+      throw new ToolError(`"input" is not valid JSON (${(error as Error).message}); ${howToWrite(table)}`);
+    }
+    if (!Array.isArray(parsed) || parsed.length === 0) throw new ToolError(`"input" must be a non-empty JSON array of line items: ${ITEM_SHAPES[table]}`);
+  } else {
+    const lines = text.split(/\r\n?|\n/).map((line) => line.trim());
+    const filled = lines.filter(Boolean).length;
+    parsed = lines.flatMap((line, index) => {
+      if (line === '') return [];
+      // A first line of column names (no digits, some columns) above other lines is a header, not an item.
+      if (filled > 1 && index === lines.findIndex(Boolean) && !/\d/.test(line) && /[\t|,;]/.test(line)) return [];
+      const item = readLine(line, table);
+      if (!item) throw new ToolError(`Line ${index + 1} of "input" ("${line.length > 50 ? `${line.slice(0, 50)}...` : line}") is not a line item; ${howToWrite(table)}`);
+      return [item];
+    });
+    if ((parsed as unknown[]).length === 0) throw new ToolError(`"input" has no line items; ${howToWrite(table)}`);
+  }
+  const list = parsed as unknown[];
+  if (list.length > 2000) throw new ToolError('"input" has more than 2,000 line items');
   const { required, optional } = ITEM_FIELDS[table];
-  return parsed.map((item, index) => {
+  return list.map((item, index) => {
     const where = `Item ${index + 1}`;
     if (!item || typeof item !== 'object' || Array.isArray(item)) throw new ToolError(`${where} must be an object: ${ITEM_SHAPES[table]}`);
     for (const name of required) if (!(name in item)) throw new ToolError(`${where} is missing "${name}"; expected ${ITEM_SHAPES[table]}`);
@@ -113,19 +270,50 @@ function readItems(input: string, table: TableKind): Record<string, unknown>[] {
   });
 }
 
+/** Hours as a decimal (1.5) or hours and minutes (1:30), with the divisor that keeps minutes exact. */
+function parseHours(value: unknown, label: string): { hours: Dec; per: bigint; shown: string } {
+  const text = typeof value === 'string' ? value.trim() : typeof value === 'number' ? String(value) : '';
+  const clock = /^(\d{1,6}):([0-5]\d)$/.exec(text);
+  if (!clock) {
+    if (!/^-?\d+(\.\d+)?$/.test(text)) throw new ToolError(`${label} must be hours such as 1.5 or 1:30 (got ${JSON.stringify(value)})`);
+    const hours = parseDec(value, label);
+    return { hours, per: 1n, shown: formatDec(hours) };
+  }
+  const minutes = BigInt(clock[1]!) * 60n + BigInt(clock[2]!);
+  // A multiple of 3 minutes is an exact decimal of an hour (1:30 is 1.5); others stay sixtieths.
+  if (minutes % 3n === 0n) {
+    const hours = trimDec({ units: (minutes / 3n) * 5n, scale: 2 });
+    return { hours, per: 1n, shown: formatDec(hours) };
+  }
+  return { hours: { units: minutes, scale: 0 }, per: 60n, shown: text };
+}
+
+/** What each form field becomes on this kind of document, for the hints beside the fields. */
+export function documentHints(kindName: string): Record<string, string> {
+  const kind = KINDS[kindName]!;
+  return {
+    input: `Line items, one per line: ${ITEM_LINES[kind.table].columns}, such as ${ITEM_LINES[kind.table].examples}; tabs or | between columns work too. A JSON array such as ${ITEM_SHAPES[kind.table]} is also accepted.`,
+    from: `Printed under "${kind.from}": name and address, one line per row; the first line is printed bold.`,
+    to: `Printed under "${kind.to}": name and address, one line per row.`,
+    number: `Printed as "${kind.number}" and used in the file name.`,
+    date: 'Issue date, printed as given; a date written as 2026-12-14 or 14 December 2026 is checked (the tool never reads the clock).',
+    dueDate: `Printed as "${kind.due}"${kind.table === 'expense' ? ', such as March 2026' : ''}; a date written as 2026-12-31 or 31 December 2026 is checked${kind.later ? ' and must not be before the issue date' : ''}.`,
+  };
+}
+
 export const documentGenerator: Engine = {
   id: 'document-generator',
   outputsFiles: true,
   params: {
-    input: { type: 'text', description: 'Line items as a JSON array of objects. Numbers may be JSON numbers or decimal strings; strings are read exactly.', required: true },
+    input: { type: 'text', label: 'Line items', description: 'Line items, one per line ("2 x Widget @ 19.99" or "Widget, 2, 19.99"), or a JSON array of objects. Numbers in JSON may be numbers or decimal strings; strings are read exactly.', required: true },
     kind: { type: 'enum', values: DOCUMENT_KINDS, description: 'Document kind.', required: true },
     from: { type: 'text', description: 'Issuer name and address, one line per row; the first line is printed bold.', default: '' },
     to: { type: 'text', description: 'Recipient name and address, one line per row.', default: '' },
     number: { type: 'string', description: 'Document number, printed as given.', default: '' },
-    date: { type: 'string', description: 'Issue date, printed as given (the tool never reads the clock).', default: '' },
-    dueDate: { type: 'string', description: 'Second date (due date, valid until, deliver by, ship date or period, depending on the document), printed as given.', default: '' },
+    date: { type: 'string', description: 'Issue date, printed as given; a date written as 2026-12-14 or 14 December 2026 is checked (the tool never reads the clock).', default: '' },
+    dueDate: { type: 'string', description: 'Second date (due date, valid until, deliver by, ship date or period, depending on the document), printed as given; a date written as 2026-12-31 is checked.', default: '' },
     reference: { type: 'string', description: 'A reference such as a purchase order or the original invoice number.', default: '' },
-    currency: { type: 'string', description: 'Currency code or symbol shown beside the totals, such as USD or EUR. Amounts are always worked and printed in hundredths (2 decimals), so for a currency with no minor unit (JPY) give whole amounts, and one with 3 decimals (BHD, KWD) is rounded to 2.', default: 'USD' },
+    currency: { type: 'string', description: 'Currency code or symbol shown beside the totals, such as USD, EUR or £. Amounts use the currency\'s decimals: none for JPY and KRW, 3 for BHD, KWD, OMR, JOD and TND, otherwise 2. A sign the PDF fonts lack is printed as its code (₹ as INR).', default: 'USD' },
     discountPercent: { type: 'number', description: 'Discount as a percentage of the subtotal.', default: 0 },
     taxPercent: { type: 'number', description: 'Tax as a percentage of the subtotal after discount.', default: 0 },
     taxLabel: { type: 'string', description: 'Name of the tax, such as VAT or GST.', default: 'Tax' },
@@ -143,24 +331,40 @@ export const documentGenerator: Engine = {
     const taxRate = parseDec(args.taxPercent, '"taxPercent"');
     if (discountRate.units > 100n * pow10(discountRate.scale)) throw new ToolError('"discountPercent" must be between 0 and 100');
     if (taxRate.units > 1000n * pow10(taxRate.scale)) throw new ToolError('"taxPercent" must be between 0 and 1000');
-    const shipping = toCents(parseDec(args.shipping, '"shipping"', { maxScale: 2 }));
 
     // Every piece of text is checked against the font, field by field, before anything is drawn.
     const doc = await newPdf();
     const fonts = embedFamily(doc, 'helvetica');
-    const field = (name: string, multiLine = false) => fontText(fonts.regular, args[name], `"${name}" field`, multiLine);
+    const swapped = new Map<string, string>();
+    const field = (name: string, multiLine = false) => drawable(fonts.regular, args[name], `"${name}" field`, multiLine, swapped);
     const from = field('from', true);
     const to = field('to', true);
     const number = field('number');
     const date = field('date');
     const dueDate = field('dueDate');
     const reference = field('reference');
-    const currency = field('currency');
+    // A currency that is only a sign the fonts lack becomes its code (₹ is INR), which also gives its decimals.
+    const currencySign = String(args.currency ?? '').trim();
+    const signCode = Object.hasOwn(SIGNS, currencySign) ? SIGNS[currencySign]! : undefined;
+    if (signCode) swapped.set(currencySign, signCode);
+    const currency = signCode ?? field('currency');
     const taxLabel = field('taxLabel');
     const notesText = field('notes', true);
-    fontText(fonts.bold, title, '"title" field');
+    drawable(fonts.bold, title, '"title" field', false, swapped);
     const cell = (item: Record<string, unknown>, index: number, name: string) =>
-      fontText(fonts.regular, item[name] ?? '', `"${name}" of item ${index + 1}`, true);
+      drawable(fonts.regular, item[name] ?? '', `"${name}" of item ${index + 1}`, true, swapped);
+
+    // Dates that are written as dates must exist, and a due or valid-until date cannot come first.
+    const issued = dayOf(date, 'date');
+    const second = dayOf(dueDate, 'dueDate');
+    if (kind.later && issued !== undefined && second !== undefined && second < issued) {
+      throw new ToolError(`"dueDate" (${kind.due}: ${dueDate}) is before the issue date in "date" (${date})`);
+    }
+
+    const places = kind.table === 'packing' ? 2 : minorUnits(currency);
+    const shipping = toMinor(parseDec(args.shipping, '"shipping"', { maxScale: places }), places);
+    const amountText = (minor: bigint) => formatMinor(minor, places);
+    const plainAmount = (minor: bigint) => formatMinor(minor, places, false);
 
     // Work out every figure before drawing anything.
     let columns: Column[];
@@ -174,14 +378,21 @@ export const documentGenerator: Engine = {
     items.forEach((item, index) => {
       const where = `Item ${index + 1}`;
       const description = cell(item, index, 'description');
-      if (kind.table === 'priced' || kind.table === 'hours') {
-        const [quantityKey, priceKey] = kind.table === 'hours' ? ['hours', 'rate'] : ['quantity', 'unitPrice'];
-        const quantity = parseDec(item[quantityKey!] ?? 1, `${where}: "${quantityKey}"`);
-        const price = parseDec(item[priceKey!], `${where}: "${priceKey}"`, { allowNegative: true });
-        const amount = lineCents(quantity, price);
+      if (kind.table === 'priced') {
+        const quantity = parseDec(item.quantity ?? 1, `${where}: "quantity"`);
+        const price = parseDec(item.unitPrice, `${where}: "unitPrice"`, { allowNegative: true });
+        const amount = lineMinor(quantity, price, places);
         subtotal += amount;
-        rows.push([description, formatDec(quantity), formatDec(price, 2), formatCents(amount)]);
-        dataItems.push({ description, [quantityKey!]: formatDec(quantity), [priceKey!]: formatDec(price, 2), amount: plainCents(amount) });
+        rows.push([description, formatDec(quantity, 0, true), formatDec(price, places, true), amountText(amount)]);
+        dataItems.push({ description, quantity: formatDec(quantity), unitPrice: formatDec(price, places), amount: plainAmount(amount) });
+      } else if (kind.table === 'hours') {
+        const { hours, per, shown } = parseHours(item.hours, `${where}: "hours"`);
+        if (hours.units === 0n) throw new ToolError(`${where}: "hours" must be more than 0`);
+        const rate = parseDec(item.rate, `${where}: "rate"`, { allowNegative: true });
+        const amount = lineMinor(hours, rate, places, per);
+        subtotal += amount;
+        rows.push([description, per === 1n ? formatDec(hours, 0, true) : shown, formatDec(rate, places, true), amountText(amount)]);
+        dataItems.push({ description, hours: shown, rate: formatDec(rate, places), amount: plainAmount(amount) });
       } else if (kind.table === 'packing') {
         const quantity = parseDec(item.quantity, `${where}: "quantity"`);
         const scale = Math.max(quantity.scale, quantityTotal.scale);
@@ -189,12 +400,12 @@ export const documentGenerator: Engine = {
         rows.push([cell(item, index, 'sku'), description, formatDec(quantity)]);
         dataItems.push({ sku: item.sku ?? '', description, quantity: formatDec(quantity) });
       } else {
-        const amount = toCents(parseDec(item.amount, `${where}: "amount"`, { maxScale: 2, allowNegative: true }));
+        const amount = toMinor(parseDec(item.amount, `${where}: "amount"`, { maxScale: places, allowNegative: true }), places);
         const category = cell(item, index, 'category').trim();
         subtotal += amount;
         categories.set(category, (categories.get(category) ?? 0n) + amount);
-        rows.push([cell(item, index, 'date'), category, description, formatCents(amount)]);
-        dataItems.push({ date: item.date ?? '', category, description, amount: plainCents(amount) });
+        rows.push([cell(item, index, 'date'), category, description, amountText(amount)]);
+        dataItems.push({ date: item.date ?? '', category, description, amount: plainAmount(amount) });
       }
     });
 
@@ -212,16 +423,15 @@ export const documentGenerator: Engine = {
       totals.push([kind.total, formatDec(quantityTotal), true]);
     } else {
       if (kind.table === 'expense' && (categories.size > 1 || !categories.has(''))) {
-        for (const [category, amount] of categories) totals.push([category || 'Uncategorised', formatCents(amount), false]);
+        for (const [category, amount] of categories) totals.push([category || 'Uncategorised', amountText(amount), false]);
       }
       const extras = discount !== 0n || tax !== 0n || shipping !== 0n || discountRate.units !== 0n || taxRate.units !== 0n;
-      if (extras) totals.push(['Subtotal', formatCents(subtotal), false]);
-      if (discountRate.units !== 0n) totals.push([`Discount (${formatDec(discountRate)}%)`, formatCents(-discount), false]);
-      if (taxRate.units !== 0n) totals.push([`${taxLabel} (${formatDec(taxRate)}%)`, formatCents(tax), false]);
-      if (shipping !== 0n) totals.push(['Shipping', formatCents(shipping), false]);
-      totals.push([currency ? `${kind.total} (${currency})` : kind.total, formatCents(total), true]);
+      if (extras) totals.push(['Subtotal', amountText(subtotal), false]);
+      if (discountRate.units !== 0n) totals.push([`Discount (${formatDec(discountRate)}%)`, amountText(-discount), false]);
+      if (taxRate.units !== 0n) totals.push([`${taxLabel} (${formatDec(taxRate)}%)`, amountText(tax), false]);
+      if (shipping !== 0n) totals.push(['Shipping', amountText(shipping), false]);
+      totals.push([currency ? `${kind.total} (${currency})` : kind.total, amountText(total), true]);
     }
-
     // Draw.
     doc.setTitle(`${title.charAt(0)}${title.slice(1).toLowerCase()}${number ? ` ${number}` : ''}`);
 
@@ -344,18 +554,31 @@ export const documentGenerator: Engine = {
       }
     }
 
+
+    // A page that comes loose can still be matched to its document.
+    const sheets = doc.getPages();
+    if (sheets.length > 1) {
+      sheets.forEach((sheet, index) => {
+        const footer = `${title}${number ? ` ${number}` : ''} · Page ${index + 1} of ${sheets.length}`;
+        sheet.drawText(footer, { x: (pageWidth - fonts.regular.widthOfTextAtSize(footer, 8)) / 2, y: margin / 2, font: fonts.regular, size: 8, color: grey });
+      });
+    }
+
     const slug = number.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
     const fileKind = args.kind === 'hours' ? 'invoice' : args.kind === 'credit' ? 'credit-note' : args.kind === 'packing' ? 'packing-slip' : args.kind === 'purchase' ? 'purchase-order' : args.kind === 'expense' ? 'expense-report' : args.kind === 'work' ? 'work-order' : args.kind;
     const data = kind.table === 'packing'
       ? { kind: args.kind, number, items: dataItems, totalQuantity: formatDec(quantityTotal) }
       : {
         kind: args.kind, number, currency, items: dataItems,
-        subtotal: plainCents(subtotal), discount: plainCents(discount), tax: plainCents(tax), shipping: plainCents(shipping), total: plainCents(total),
-        ...(kind.table === 'expense' ? { byCategory: Object.fromEntries([...categories].map(([name, amount]) => [name || 'Uncategorised', plainCents(amount)])) } : {}),
+        subtotal: plainAmount(subtotal), discount: plainAmount(discount), tax: plainAmount(tax), shipping: plainAmount(shipping), total: plainAmount(total),
+        ...(kind.table === 'expense' ? { byCategory: Object.fromEntries([...categories].map(([name, amount]) => [name || 'Uncategorised', plainAmount(amount)])) } : {}),
       };
     const summary = kind.table === 'packing'
       ? `${title}: ${rows.length} lines, total quantity ${formatDec(quantityTotal)}`
       : `${title}: ${rows.length} lines, ${totals.map(([label, value]) => `${label} ${value}`).join(', ')}`;
-    return pdfResult(doc, `${fileKind}${slug ? `-${slug}` : ''}.pdf`, data, summary);
+    const result = await pdfResult(doc, `${fileKind}${slug ? `-${slug}` : ''}.pdf`, data, summary);
+    const remarks = [...swapped].map(([sign, word]) => `The PDF fonts have no "${sign}" sign, so it is printed as ${word}.`);
+    if (money && kind.table !== 'expense' && total === 0n) remarks.push(`The total is ${amountText(0n)}: check the quantities and prices.`);
+    return remarks.length ? { ...result, note: remarks.join(' ') } : result;
   },
 };

@@ -8,77 +8,148 @@
    "id": "n-even",
    "kind": "normal",
    "title": "250 spent on 500 clicks",
-   "args": { "cost": 250, "clicks": 500 },
-   "expect": { "text": "cpc: 0.5" },
+   "args": {
+    "cost": 250,
+    "clicks": 500
+   },
+   "expect": {
+    "text": "cpc: 0.5"
+   },
    "source": "by hand"
   },
   {
    "id": "n-repeating",
    "kind": "normal",
    "title": "1,234.56 on 789 clicks",
-   "args": { "cost": 1234.56, "clicks": 789 },
-   "expect": { "text": "cpc: 1.5647148289", "data": { "cpc": 1.5647148289 } },
-   "source": "Python decimal: 1.56471482889734..., 12 significant digits"
+   "args": {
+    "cost": 1234.56,
+    "clicks": 789
+   },
+   "expect": {
+    "data": {
+     "cpc": 1.5647148289
+    },
+    "text": "cpc: 1.56"
+   },
+   "source": "Python decimal: 1.56471482889734..., 12 significant digits. Changed after the by-hand review (2026-12-14): the text now shows the figure rounded to 2 decimals for reading; the data keeps 12 significant digits"
   },
   {
    "id": "n-large",
    "kind": "normal",
    "title": "a billion on 7 clicks",
-   "args": { "cost": 1000000000, "clicks": 7 },
-   "expect": { "text": "cpc: 142857142.857" },
-   "source": "Python decimal"
+   "args": {
+    "cost": 1000000000,
+    "clicks": 7
+   },
+   "expect": {
+    "text": "cpc: 142857142.86",
+    "data": {
+     "cpc": 142857142.857
+    }
+   },
+   "source": "Python decimal. Changed after the by-hand review (2026-12-14): the text now shows the figure rounded to 2 decimals for reading; the data keeps 12 significant digits"
   },
   {
    "id": "e-tiny",
    "kind": "edge",
    "title": "7 cents on 3 clicks",
-   "args": { "cost": 0.07, "clicks": 3 },
-   "expect": { "text": "cpc: 0.0233333333333" },
-   "source": "Python decimal"
+   "args": {
+    "cost": 0.07,
+    "clicks": 3
+   },
+   "expect": {
+    "text": "cpc: 0.02",
+    "data": {
+     "cpc": 0.0233333333333
+    }
+   },
+   "source": "Python decimal. Changed after the by-hand review (2026-12-14): the text now shows the figure rounded to 2 decimals for reading; the data keeps 12 significant digits"
   },
   {
    "id": "e-free",
    "kind": "edge",
    "title": "no spend",
-   "args": { "cost": 0, "clicks": 10 },
-   "expect": { "text": "cpc: 0" },
+   "args": {
+    "cost": 0,
+    "clicks": 10
+   },
+   "expect": {
+    "text": "cpc: 0"
+   },
    "source": "by hand"
   },
   {
    "id": "e-binary",
    "kind": "edge",
    "title": "0.3 on 3 clicks has no binary noise",
-   "args": { "cost": 0.3, "clicks": 3 },
-   "expect": { "text": "cpc: 0.1" },
+   "args": {
+    "cost": 0.3,
+    "clicks": 3
+   },
+   "expect": {
+    "text": "cpc: 0.1"
+   },
    "source": "by hand"
   },
   {
    "id": "e-fraction-clicks",
    "kind": "edge",
    "title": "half a click",
-   "args": { "cost": 10, "clicks": 0.5 },
+   "args": {
+    "cost": 10,
+    "clicks": 0.5
+   },
    "outcome": "either"
   },
   {
    "id": "b-zero-clicks",
    "kind": "breaking",
    "title": "no clicks",
-   "args": { "cost": 10, "clicks": 0 },
-   "expect": { "error": "\"clicks\"" }
+   "args": {
+    "cost": 10,
+    "clicks": 0
+   },
+   "expect": {
+    "error": "\"clicks\""
+   }
   },
   {
    "id": "b-negative-cost",
    "kind": "breaking",
    "title": "negative spend",
-   "args": { "cost": -10, "clicks": 5 },
-   "expect": { "error": "\"cost\"" }
+   "args": {
+    "cost": -10,
+    "clicks": 5
+   },
+   "expect": {
+    "error": "\"cost\""
+   }
   },
   {
    "id": "b-string",
    "kind": "breaking",
    "title": "a word for the cost",
-   "args": { "cost": "lots", "clicks": 5 },
+   "args": {
+    "cost": "lots",
+    "clicks": 5
+   },
    "outcome": "refused"
+  },
+  {
+   "id": "n-review-cents",
+   "kind": "normal",
+   "title": "1,234.56 over 987 clicks shown to the cent",
+   "args": {
+    "cost": 1234.56,
+    "clicks": 987
+   },
+   "expect": {
+    "text": "cpc: 1.25",
+    "data": {
+     "cpc": 1.25082066869
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review saw cpc 1.25082066869 in the text; Python decimal 1234.56/987 = 1.2508206..., to the cent 1.25"
   }
  ]
 }

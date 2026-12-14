@@ -96,13 +96,16 @@
   },
   {
    "id": "e-negative-price",
-   "kind": "edge",
+   "kind": "breaking",
    "title": "a negative price (a rebate)",
    "args": {
     "unitsSold": 10,
     "pricePerUnit": -2.5
    },
-   "outcome": "either"
+   "expect": {
+    "error": "\"pricePerUnit\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a negative price per unit is refused"
   },
   {
    "id": "b-negative-units",

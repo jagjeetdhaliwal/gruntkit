@@ -172,6 +172,68 @@
    "expect": {
     "error": "cost"
    }
+  },
+  {
+   "id": "b-markup-below-100",
+   "kind": "breaking",
+   "title": "markup -150% on 42.80",
+   "args": {
+    "cost": 42.8,
+    "markupPercent": -150
+   },
+   "expect": {
+    "error": "\"markupPercent\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review got a selling price of -21.40 and a margin of +300%"
+  },
+  {
+   "id": "b-negative-price",
+   "kind": "breaking",
+   "title": "selling price -5",
+   "args": {
+    "cost": 42.8,
+    "sellingPrice": -5
+   },
+   "expect": {
+    "error": "\"sellingPrice\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review got a margin of 956% from a negative price"
+  },
+  {
+   "id": "e-markdown-100",
+   "kind": "edge",
+   "title": "markup -100% gives a price of 0",
+   "args": {
+    "cost": 42.8,
+    "markupPercent": -100
+   },
+   "expect": {
+    "data": {
+     "sellingPrice": 0,
+     "profit": -42.8,
+     "markupPercent": -100
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the lowest markup still allowed; by hand 42.80 x 0 = 0"
+  },
+  {
+   "id": "n-review-rounded-text",
+   "kind": "normal",
+   "title": "cost 42.80 sold at 64.99",
+   "args": {
+    "cost": 42.8,
+    "sellingPrice": 64.99
+   },
+   "expect": {
+    "contains": [
+     "markupPercent: 51.85",
+     "marginPercent: 34.14"
+    ],
+    "data": {
+     "profit": 22.19
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review saw marginPercent 34.1437144176 in the text; Python decimal 22.19/64.99 = 34.14%, 22.19/42.80 = 51.85%"
   }
  ]
 }

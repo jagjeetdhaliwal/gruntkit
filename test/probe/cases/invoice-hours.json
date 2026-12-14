@@ -110,28 +110,15 @@
   },
   {
    "id": "e-zero-hours",
-   "kind": "edge",
+   "kind": "breaking",
    "title": "zero hours",
    "args": {
     "input": "[{\"description\": \"Nothing\", \"hours\": 0, \"rate\": \"50\"}]"
    },
    "expect": {
-    "data": {
-     "subtotal": "0.00",
-     "discount": "0.00",
-     "tax": "0.00",
-     "shipping": "0.00",
-     "total": "0.00"
-    },
-    "files": {
-     "count": 1,
-     "pdfText": [
-      "Total due (USD)",
-      "0.00"
-     ]
-    }
+    "error": "more than 0"
    },
-   "source": "Python 3.12 decimal: each line hours x rate rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+   "source": "Python 3.12 decimal: each line hours x rate rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed. Changed after the by-hand review (2026-12-14): a timesheet line of 0 hours is now refused"
   },
   {
    "id": "e-negative-rate",
@@ -215,8 +202,61 @@
     "input": "1.5h design"
    },
    "expect": {
-    "error": "not valid JSON"
-   }
+    "error": "is not a line item"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): line items can now be typed one per line; this line fits none of the forms and the refusal names it"
+  },
+  {
+   "id": "n-clock-hours",
+   "kind": "normal",
+   "title": "hours as h:mm",
+   "args": {
+    "input": "[{\"description\": \"Design\", \"hours\": \"1:30\", \"rate\": \"80\"}, {\"description\": \"Call\", \"hours\": \"0:20\", \"rate\": \"90\"}]"
+   },
+   "expect": {
+    "data": {
+     "items": [
+      {
+       "description": "Design",
+       "hours": "1.5",
+       "rate": "80.00",
+       "amount": "120.00"
+      },
+      {
+       "description": "Call",
+       "hours": "0:20",
+       "rate": "90.00",
+       "amount": "30.00"
+      }
+     ],
+     "total": "150.00"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review saw \"1:30\" refused; by hand 1.5 x 80 = 120 and 20/60 x 90 = 30 exactly"
+  },
+  {
+   "id": "n-line-form",
+   "kind": "normal",
+   "title": "hours typed one per line",
+   "args": {
+    "input": "1:45 x Design work @ 95\nMeetings, 2.5, 60"
+   },
+   "expect": {
+    "data": {
+     "items": [
+      {
+       "hours": "1.75",
+       "amount": "166.25"
+      },
+      {
+       "hours": "2.5",
+       "amount": "150.00"
+      }
+     ],
+     "total": "316.25"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): by hand 1.75 x 95 = 166.25, 2.5 x 60 = 150"
   }
  ]
 }

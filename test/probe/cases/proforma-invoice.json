@@ -225,14 +225,33 @@
   },
   {
    "id": "b-not-json",
-   "kind": "breaking",
-   "title": "line items that are not JSON",
+   "kind": "normal",
+   "title": "one line item typed as \"Widget, 2, 19.99\"",
    "args": {
     "input": "Widget, 2, 19.99"
    },
    "expect": {
-    "error": "not valid JSON"
-   }
+    "data": {
+     "items": [
+      {
+       "description": "Widget",
+       "quantity": "2",
+       "unitPrice": "19.99",
+       "amount": "39.98"
+      }
+     ],
+     "subtotal": "39.98",
+     "total": "39.98"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total (USD)",
+      "39.98"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): line items can now be typed one per line (\"description, quantity, unit price\"), so this line is read as 2 x 19.99 = 39.98 (by hand)"
   },
   {
    "id": "b-empty",
@@ -264,6 +283,18 @@
    "expect": {
     "error": "negative"
    }
+  },
+  {
+   "id": "b-not-an-item",
+   "kind": "breaking",
+   "title": "a line with no price",
+   "args": {
+    "input": "Widget, two"
+   },
+   "expect": {
+    "error": "is not a line item"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a line that fits none of the forms names the line and shows the forms"
   }
  ]
 }

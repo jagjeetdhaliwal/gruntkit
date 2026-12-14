@@ -8,69 +8,158 @@
    "id": "n-even",
    "kind": "normal",
    "title": "5,000 from 1,250 spend",
-   "args": { "revenue": 5000, "adSpend": 1250 },
-   "expect": { "data": { "roas": 4, "roasPercent": 400, "ratio": "4:1" }, "text": "roas: 4\nroasPercent: 400\nratio: 4:1" },
+   "args": {
+    "revenue": 5000,
+    "adSpend": 1250
+   },
+   "expect": {
+    "data": {
+     "roas": 4,
+     "roasPercent": 400,
+     "ratio": "4:1"
+    },
+    "text": "roas: 4\nroasPercent: 400\nratio: 4:1"
+   },
    "source": "by hand"
   },
   {
    "id": "n-repeating",
    "kind": "normal",
    "title": "12,999.99 from 3,250",
-   "args": { "revenue": 12999.99, "adSpend": 3250 },
-   "expect": { "text": "roas: 3.99999692308\nroasPercent: 399.999692308\nratio: 3.99999692308:1" },
-   "source": "Python decimal, 12 significant digits"
+   "args": {
+    "revenue": 12999.99,
+    "adSpend": 3250
+   },
+   "expect": {
+    "text": "roas: 4\nroasPercent: 400\nratio: 4:1",
+    "data": {
+     "roas": 3.99999692308,
+     "roasPercent": 399.999692308,
+     "ratio": "4:1"
+    }
+   },
+   "source": "Python decimal, 12 significant digits. Changed after the by-hand review (2026-12-14): roas and the percentage are shown to 2 decimals and the ratio is built from the rounded multiple"
   },
   {
    "id": "n-third",
    "kind": "normal",
    "title": "1,000 from 3",
-   "args": { "revenue": 1000, "adSpend": 3 },
-   "expect": { "contains": ["roas: 333.333333333", "roasPercent: 33333.3333333"] },
-   "source": "Python decimal"
+   "args": {
+    "revenue": 1000,
+    "adSpend": 3
+   },
+   "expect": {
+    "contains": [
+     "roas: 333.33",
+     "roasPercent: 33333.33",
+     "ratio: 333.33:1"
+    ],
+    "data": {
+     "roas": 333.333333333,
+     "roasPercent": 33333.3333333
+    }
+   },
+   "source": "Python decimal. Changed after the by-hand review (2026-12-14): roas and the percentage are shown to 2 decimals in the text"
   },
   {
    "id": "e-zero-revenue",
    "kind": "edge",
    "title": "no revenue",
-   "args": { "revenue": 0, "adSpend": 100 },
-   "expect": { "data": { "roas": 0, "roasPercent": 0, "ratio": "0:1" } },
+   "args": {
+    "revenue": 0,
+    "adSpend": 100
+   },
+   "expect": {
+    "data": {
+     "roas": 0,
+     "roasPercent": 0,
+     "ratio": "0:1"
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-break-even",
    "kind": "edge",
    "title": "revenue equals spend",
-   "args": { "revenue": 0.3, "adSpend": 0.3 },
-   "expect": { "data": { "roas": 1, "roasPercent": 100, "ratio": "1:1" } },
+   "args": {
+    "revenue": 0.3,
+    "adSpend": 0.3
+   },
+   "expect": {
+    "data": {
+     "roas": 1,
+     "roasPercent": 100,
+     "ratio": "1:1"
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-negative-revenue",
-   "kind": "edge",
+   "kind": "breaking",
    "title": "negative revenue",
-   "args": { "revenue": -500, "adSpend": 100 },
-   "outcome": "either"
+   "args": {
+    "revenue": -500,
+    "adSpend": 100
+   },
+   "expect": {
+    "error": "\"revenue\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): negative revenue is refused"
   },
   {
    "id": "b-zero-spend",
    "kind": "breaking",
    "title": "no ad spend",
-   "args": { "revenue": 100, "adSpend": 0 },
-   "expect": { "error": "\"adSpend\"" }
+   "args": {
+    "revenue": 100,
+    "adSpend": 0
+   },
+   "expect": {
+    "error": "\"adSpend\""
+   }
   },
   {
    "id": "b-negative-spend",
    "kind": "breaking",
    "title": "negative ad spend",
-   "args": { "revenue": 100, "adSpend": -1 },
-   "expect": { "error": "\"adSpend\"" }
+   "args": {
+    "revenue": 100,
+    "adSpend": -1
+   },
+   "expect": {
+    "error": "\"adSpend\""
+   }
   },
   {
    "id": "b-overflow",
    "kind": "breaking",
    "title": "a ratio beyond the double range",
-   "args": { "revenue": 1e308, "adSpend": 1e-300 },
+   "args": {
+    "revenue": 1e+308,
+    "adSpend": 1e-300
+   },
    "outcome": "refused"
+  },
+  {
+   "id": "n-review-ratio",
+   "kind": "normal",
+   "title": "18,240.50 revenue on 4,150 spend",
+   "args": {
+    "revenue": 18240.5,
+    "adSpend": 4150
+   },
+   "expect": {
+    "data": {
+     "roas": 4.39530120482,
+     "ratio": "4.4:1"
+    },
+    "contains": [
+     "roas: 4.4\n"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review saw ratio 4.39530120482:1; Python decimal 18240.5/4150 = 4.3953..., 2 decimals 4.4"
   }
  ]
 }

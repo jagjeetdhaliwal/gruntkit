@@ -248,33 +248,87 @@
   {
    "id": "e-jpy",
    "kind": "edge",
-   "title": "a zero-decimal currency (JPY): amounts still print with 2 decimals",
+   "title": "a zero-decimal currency (JPY): amounts print without decimals",
    "args": {
     "input": "[{\"description\": \"x\", \"quantity\": 3, \"unitPrice\": \"1000\"}]",
     "currency": "JPY"
    },
-   "outcome": "either"
+   "expect": {
+    "data": {
+     "items": [
+      {
+       "description": "x",
+       "quantity": "3",
+       "unitPrice": "1000",
+       "amount": "3000"
+      }
+     ],
+     "subtotal": "3000",
+     "total": "3000"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total due (JPY) 3,000"
+     ],
+     "pdfTextAbsent": [
+      "3,000.00"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): amounts now use the currency's minor unit: yen have no decimals, 3 x 1000 = 3000 (by hand)"
   },
   {
    "id": "e-bhd",
    "kind": "edge",
-   "title": "a three-decimal currency (BHD): fils are rounded to whole cents",
+   "title": "a three-decimal currency (BHD): fils are kept",
    "args": {
     "input": "[{\"description\": \"x\", \"unitPrice\": \"1.234\"}]",
     "currency": "BHD"
    },
-   "outcome": "either"
+   "expect": {
+    "data": {
+     "subtotal": "1.234",
+     "total": "1.234"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total due (BHD) 1.234"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): amounts now use the currency's minor unit: BHD has 3 decimals (fils), so 1.234 is kept"
   },
   {
    "id": "b-not-json",
-   "kind": "breaking",
-   "title": "line items that are not JSON",
+   "kind": "normal",
+   "title": "one line item typed as \"Widget, 2, 19.99\"",
    "args": {
     "input": "Widget, 2, 19.99"
    },
    "expect": {
-    "error": "not valid JSON"
-   }
+    "data": {
+     "items": [
+      {
+       "description": "Widget",
+       "quantity": "2",
+       "unitPrice": "19.99",
+       "amount": "39.98"
+      }
+     ],
+     "subtotal": "39.98",
+     "total": "39.98"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total due (USD)",
+      "39.98"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): line items can now be typed one per line (\"description, quantity, unit price\"), so this line is read as 2 x 19.99 = 39.98 (by hand)"
   },
   {
    "id": "b-empty",
@@ -309,6 +363,160 @@
    "expect": {
     "error": "between 0 and 100"
    }
+  },
+  {
+   "id": "b-not-an-item",
+   "kind": "breaking",
+   "title": "a line with no price",
+   "args": {
+    "input": "Widget, two"
+   },
+   "expect": {
+    "error": "is not a line item"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a line that fits none of the forms names the line and shows the forms"
+  },
+  {
+   "id": "n-bhd-three-decimals",
+   "kind": "normal",
+   "title": "3 x 12.345 BHD",
+   "args": {
+    "input": "3 x Service @ 12.345",
+    "currency": "BHD",
+    "taxPercent": 10
+   },
+   "expect": {
+    "data": {
+     "subtotal": "37.035",
+     "tax": "3.704",
+     "total": "40.739"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total due (BHD) 40.739"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review got 37.04 for 3 x 12.345 BHD; by hand 37.035, tax 3.7035 rounds half away from zero to 3.704, total 40.739"
+  },
+  {
+   "id": "n-line-forms",
+   "kind": "normal",
+   "title": "items typed with @, commas and tabs, with a header row",
+   "args": {
+    "input": "Description, Qty, Price\n2 x Design work @ 450\nWidget, 2, 19.99\nHosting\t1\t1,250.00\nSetup | 75"
+   },
+   "expect": {
+    "data": {
+     "items": [
+      {
+       "description": "Design work",
+       "quantity": "2",
+       "unitPrice": "450.00",
+       "amount": "900.00"
+      },
+      {
+       "description": "Widget",
+       "quantity": "2",
+       "unitPrice": "19.99",
+       "amount": "39.98"
+      },
+      {
+       "description": "Hosting",
+       "quantity": "1",
+       "unitPrice": "1250.00",
+       "amount": "1250.00"
+      },
+      {
+       "description": "Setup",
+       "quantity": "1",
+       "unitPrice": "75.00",
+       "amount": "75.00"
+      }
+     ],
+     "total": "2264.98"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review asked for a simple one-line-per-item form; by hand 900 + 39.98 + 1250 + 75 = 2264.98"
+  },
+  {
+   "id": "n-grouped-unit-price",
+   "kind": "normal",
+   "title": "unit price grouped like the amount",
+   "args": {
+    "input": "[{\"description\": \"Kitchen\", \"unitPrice\": \"2450\"}]"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Kitchen 1 2,450.00 2,450.00"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review saw 2450.00 next to 2,450.00 in the same row"
+  },
+  {
+   "id": "n-rupee-sign",
+   "kind": "normal",
+   "title": "currency ₹ and a ₹ amount in the notes",
+   "args": {
+    "input": "Consulting @ 5000",
+    "currency": "₹",
+    "notes": "Pay ₹5000 by UPI"
+   },
+   "expect": {
+    "data": {
+     "currency": "INR",
+     "total": "5000.00"
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Total due (INR) 5,000.00",
+      "Pay Rs 5000 by UPI"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review saw ₹ refused; the PDF fonts have no rupee sign, so it is printed as INR (currency) and Rs (text)"
+  },
+  {
+   "id": "n-page-footer",
+   "kind": "normal",
+   "title": "60 lines over several pages carry the number and page count",
+   "args": {
+    "input": "Line 1, 1, 10\nLine 2, 1, 10\nLine 3, 1, 10\nLine 4, 1, 10\nLine 5, 1, 10\nLine 6, 1, 10\nLine 7, 1, 10\nLine 8, 1, 10\nLine 9, 1, 10\nLine 10, 1, 10\nLine 11, 1, 10\nLine 12, 1, 10\nLine 13, 1, 10\nLine 14, 1, 10\nLine 15, 1, 10\nLine 16, 1, 10\nLine 17, 1, 10\nLine 18, 1, 10\nLine 19, 1, 10\nLine 20, 1, 10\nLine 21, 1, 10\nLine 22, 1, 10\nLine 23, 1, 10\nLine 24, 1, 10\nLine 25, 1, 10\nLine 26, 1, 10\nLine 27, 1, 10\nLine 28, 1, 10\nLine 29, 1, 10\nLine 30, 1, 10\nLine 31, 1, 10\nLine 32, 1, 10\nLine 33, 1, 10\nLine 34, 1, 10\nLine 35, 1, 10\nLine 36, 1, 10\nLine 37, 1, 10\nLine 38, 1, 10\nLine 39, 1, 10\nLine 40, 1, 10\nLine 41, 1, 10\nLine 42, 1, 10\nLine 43, 1, 10\nLine 44, 1, 10\nLine 45, 1, 10\nLine 46, 1, 10\nLine 47, 1, 10\nLine 48, 1, 10\nLine 49, 1, 10\nLine 50, 1, 10\nLine 51, 1, 10\nLine 52, 1, 10\nLine 53, 1, 10\nLine 54, 1, 10\nLine 55, 1, 10\nLine 56, 1, 10\nLine 57, 1, 10\nLine 58, 1, 10\nLine 59, 1, 10\nLine 60, 1, 10",
+    "number": "INV-60"
+   },
+   "expect": {
+    "data": {
+     "total": "600.00",
+     "pages": 3
+    },
+    "files": {
+     "count": 1,
+     "pdfPages": 3,
+     "pdfText": [
+      "INVOICE INV-60 · Page 1 of 3",
+      "INVOICE INV-60 · Page 2 of 3",
+      "INVOICE INV-60 · Page 3 of 3"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review found loose pages with no document number or page count; 60 x 10 = 600 by hand"
+  },
+  {
+   "id": "b-non-latin-plain",
+   "kind": "breaking",
+   "title": "a character the fonts lack is refused in plain words",
+   "args": {
+    "input": "[{\"description\": \"商品\", \"unitPrice\": \"1\"}]"
+   },
+   "expect": {
+    "error": "English and Western European letters"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal no longer names code points or WinAnsi"
   }
  ]
 }

@@ -185,6 +185,24 @@
     "variableCostPerUnit": 0
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-review-rounded-text",
+   "kind": "normal",
+   "title": "fixed 125,000, price 89.99, variable 37.45",
+   "args": {
+    "fixedCosts": 125000,
+    "pricePerUnit": 89.99,
+    "variableCostPerUnit": 37.45
+   },
+   "expect": {
+    "text": "breakEvenUnits: 2379.14\nwholeUnits: 2380\nbreakEvenRevenue: 214098.78\ncontributionMargin: 52.54\ncontributionMarginPercent: 58.38",
+    "data": {
+     "wholeUnits": 2380,
+     "contributionMargin": 52.54
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the review saw breakEvenRevenue 214098.78188 in the text; Python decimal 125000*89.99/52.54 and 52.54/89.99, to 2 decimals"
   }
  ]
 }

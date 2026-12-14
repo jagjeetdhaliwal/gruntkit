@@ -201,6 +201,32 @@
    "expect": {
     "error": "empty"
    }
+  },
+  {
+   "id": "b-quoted-field-names",
+   "kind": "breaking",
+   "title": "refusals quote the field name",
+   "args": {
+    "input": "Jo",
+    "website": "javascript:alert(1)"
+   },
+   "expect": {
+    "error": "\"website\" must be an http or https address"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): refusals name the parameter in quotes so the page can show the field label"
+  },
+  {
+   "id": "b-quoted-colour-name",
+   "kind": "breaking",
+   "title": "a bad accent colour names the field in quotes",
+   "args": {
+    "input": "Jo",
+    "accentColor": "red"
+   },
+   "expect": {
+    "error": "\"accentColor\" must be a hex colour"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): refusals name the parameter in quotes so the page can show the field label"
   }
  ]
 }
