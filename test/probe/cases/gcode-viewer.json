@@ -256,6 +256,60 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-arc-ij",
+   "kind": "normal",
+   "title": "a G2 half circle by I/J reaches above its end points",
+   "args": {
+    "input": {
+     "file": {
+      "name": "arc.gcode",
+      "text": "G21\nG90\nM82\nG92 E0\nG1 Z0.2 F600\nG1 X50 Y50 F1200\nG2 X70 Y50 I10 J0 E2\n"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "size": [
+      20,
+      10,
+      0.2
+     ],
+     "seconds": 5,
+     "filamentMm": 2
+    },
+    "files": {
+     "contains": [
+      "width=\"600\""
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): G2/G3 were drawn and measured as straight lines. centre (60,50), radius 10, clockwise from 180 to 0 degrees through (60,60); time 0.2/10 + 70.71/20 + 31.42/20 = 5.13 s worked out in Python."
+  },
+  {
+   "id": "n-arc-r-negative",
+   "kind": "normal",
+   "title": "a G2 with negative R takes the long way round",
+   "args": {
+    "input": {
+     "file": {
+      "name": "arcr.gcode",
+      "text": "G21\nG90\nM82\nG92 E0\nG1 Z0.2 F600\nG1 X50 Y50 F1200\nG2 X70 Y50 R-12.5 E2\n"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "size": [
+      25,
+      20,
+      0.2
+     ],
+     "seconds": 6
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): G2/G3 were drawn and measured as straight lines. R -12.5 puts the centre at (60,57.5); the 253.7 degree arc spans X 47.5 to 72.5 and Y 50 to 70 (sampled in Python); time 6.32 s."
   }
  ]
 }

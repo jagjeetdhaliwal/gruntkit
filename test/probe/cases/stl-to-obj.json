@@ -296,6 +296,38 @@
     "scale": 0
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-jpeg-renamed",
+   "kind": "breaking",
+   "title": "a JPEG renamed .stl",
+   "args": {
+    "input": {
+     "fromFixture": "jpeg",
+     "rename": "pic.stl"
+    }
+   },
+   "expect": {
+    "error": "pic.stl is not an STL model (it looks like a JPEG image)"
+   },
+   "source": "JPEG starts FF D8 FF. Added after the by-hand review (2026-12-14): it said the STL had 269619986 triangles."
+  },
+  {
+   "id": "b-text-renamed",
+   "kind": "breaking",
+   "title": "a text note renamed .stl",
+   "args": {
+    "input": {
+     "file": {
+      "name": "note.stl",
+      "text": "This is a shopping list, not a model. Milk, eggs, bread, butter, apples, coffee, rice, tea."
+     }
+    }
+   },
+   "expect": {
+    "error": "note.stl is not an STL model"
+   },
+   "source": "no 'solid' start; bytes 80-83 as a count far exceed the size. Added after the by-hand review (2026-12-14)."
   }
  ]
 }

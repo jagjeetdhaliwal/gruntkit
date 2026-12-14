@@ -267,6 +267,58 @@
    "expect": {
     "error": "empty"
    }
+  },
+  {
+   "id": "n-parts-6-of-10",
+   "kind": "normal",
+   "title": "10 bytes in 6 parts gives exactly 6 pieces",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ten.txt",
+      "base64": "AAECAwQFBgcICQ=="
+     }
+    },
+    "by": "parts",
+    "parts": 6
+   },
+   "expect": {
+    "contains": [
+     "ten.txt (10 bytes) -> 6 pieces",
+     "ten.txt.001  1 bytes",
+     "ten.txt.002  2 bytes",
+     "ten.txt.006  2 bytes"
+    ],
+    "files": {
+     "count": 6
+    }
+   },
+   "source": "cuts at floor(i*10/6) = 0,1,3,5,6,8,10 worked out in Python. Added after the by-hand review (2026-12-14): by parts used to give 5 pieces."
+  },
+  {
+   "id": "n-parts-10-of-10",
+   "kind": "edge",
+   "title": "10 bytes in 10 parts: one byte each",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ten.txt",
+      "base64": "AAECAwQFBgcICQ=="
+     }
+    },
+    "by": "parts",
+    "parts": 10
+   },
+   "expect": {
+    "contains": [
+     "-> 10 pieces",
+     "ten.txt.010  1 bytes"
+    ],
+    "files": {
+     "count": 10
+    }
+   },
+   "source": "10/10 = 1 byte each. Added after the by-hand review (2026-12-14)."
   }
  ]
 }

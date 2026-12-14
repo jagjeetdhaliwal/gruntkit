@@ -16,6 +16,8 @@ export interface EpubMetadata {
   identifier: string;
   subjects: string[];
   series: string;
+  /** The book's number in its series, such as "1" or "2.5". */
+  seriesIndex?: string;
 }
 
 export interface ManifestItem { id: string; href: string; path: string; type: string; properties: string }
@@ -27,6 +29,8 @@ export interface Epub {
   metadata: EpubMetadata;
   manifest: Map<string, ManifestItem>;
   spine: ManifestItem[];
+  /** Paths of spine documents marked linear="no" (covers, pop-up notes, a contents page): outside the reading order. */
+  nonLinear: Set<string>;
   toc: { title: string; path: string; depth: number }[];
   coverPath?: string;
   entries: Map<string, ZipEntry>;
@@ -80,9 +84,12 @@ export function readEpub(bytes: Uint8Array): Epub {
     if (!id || !href) continue;
     manifest.set(id, { id, href, path: resolvePath(opfPath, href), type: attr(m[0], 'media-type') ?? '', properties: attr(m[0], 'properties') ?? '' });
   }
-  const spine = [...opf.matchAll(/<itemref\b[^>]*>/gi)].map((m) => manifest.get(attr(m[0], 'idref') ?? '')).filter((i): i is ManifestItem => !!i && /html|xml/.test(i.type));
+  const itemrefs = [...opf.matchAll(/<itemref\b[^>]*>/gi)].map((m) => ({ item: manifest.get(attr(m[0], 'idref') ?? ''), linear: attr(m[0], 'linear') !== 'no' }));
+  const spine = itemrefs.map((r) => r.item).filter((i): i is ManifestItem => !!i && /html|xml/.test(i.type));
+  const nonLinear = new Set(itemrefs.filter((r) => r.item && !r.linear).map((r) => r.item!.path));
   const meta = (name: string) => [...opf.matchAll(/<meta\b[^>]*>/gi)].map((m) => m[0]).find((t) => attr(t, 'name') === name);
   const series = attr(meta('calibre:series') ?? '', 'content') ?? textOf(/<meta\b[^>]*property="belongs-to-collection"[^>]*>([\s\S]*?)<\/meta>/i.exec(opf)?.[1] ?? '');
+  const seriesIndex = attr(meta('calibre:series_index') ?? '', 'content') ?? textOf(/<meta\b[^>]*property="group-position"[^>]*>([\s\S]*?)<\/meta>/i.exec(opf)?.[1] ?? '');
   const metadata: EpubMetadata = {
     title: dcAll(opf, 'title')[0] ?? '',
     creators: dcAll(opf, 'creator'),
@@ -93,13 +100,14 @@ export function readEpub(bytes: Uint8Array): Epub {
     identifier: dcAll(opf, 'identifier')[0] ?? '',
     subjects: dcAll(opf, 'subject'),
     series,
+    ...(seriesIndex ? { seriesIndex } : {}),
   };
   // Cover: EPUB 3 marks the image with properties="cover-image"; EPUB 2 with <meta name="cover" content="id">.
   const coverItem = [...manifest.values()].find((i) => i.properties.split(/\s+/).includes('cover-image'))
     ?? manifest.get(attr(meta('cover') ?? '', 'content') ?? '')
     ?? [...manifest.values()].find((i) => i.type.startsWith('image/') && /cover/i.test(i.id + i.href));
   const toc = readToc(manifest, read, opf);
-  return { version, opfPath, opf, metadata, manifest, spine, toc, coverPath: coverItem?.path, entries, bytes };
+  return { version, opfPath, opf, metadata, manifest, spine, nonLinear, toc, coverPath: coverItem?.path, entries, bytes };
 }
 
 function readToc(manifest: Map<string, ManifestItem>, read: (path: string) => string, opf: string): Epub['toc'] {
@@ -210,7 +218,9 @@ export function writeEpub(spec: BookSpec): Uint8Array {
     ...(m.description ? [`<dc:description>${escapeText(m.description)}</dc:description>`] : []),
     ...(m.date ? [`<dc:date>${escapeText(m.date)}</dc:date>`] : []),
     ...(m.subjects ?? []).map((s) => `<dc:subject>${escapeText(s)}</dc:subject>`),
-    ...(m.series ? [`<meta name="calibre:series" content="${escapeAttr(m.series)}"/>`] : []),
+    // The series for Calibre (most readers) and as EPUB 3 has it, with the book's number when known.
+    ...(m.series ? [`<meta name="calibre:series" content="${escapeAttr(m.series)}"/>`, `<meta property="belongs-to-collection" id="series">${escapeText(m.series)}</meta>`, '<meta refines="#series" property="collection-type">series</meta>'] : []),
+    ...(m.series && m.seriesIndex ? [`<meta name="calibre:series_index" content="${escapeAttr(m.seriesIndex)}"/>`, `<meta refines="#series" property="group-position">${escapeText(m.seriesIndex)}</meta>`] : []),
     `<meta property="dcterms:modified">${modified.replace(/\.\d+Z$/, 'Z')}</meta>`,
     ...(spec.coverPath ? [`<meta name="cover" content="${(spec.resources ?? []).find((r) => r.path === spec.coverPath)?.id ?? `res${(spec.resources ?? []).findIndex((r) => r.path === spec.coverPath) + 1}`}"/>`] : []),
   ];

@@ -8,6 +8,52 @@ interface Move { x1: number; y1: number; x2: number; y2: number; extrude: boolea
 interface Layer { z: number; moves: Move[]; extruded: number }
 
 const r = (n: number, d = 2) => +n.toFixed(d);
+
+/**
+ * Points along a G2 (clockwise) or G3 arc in the XY plane, after the start point and ending exactly at the
+ * end point, with Z moving evenly (a helix), and the arc's length. The centre is given as I/J offsets from
+ * the start, or as a radius R (negative R: the arc of more than half a turn).
+ */
+function arcPoints(from: [number, number, number], to: [number, number, number], clockwise: boolean, centre: { i?: number; j?: number; radius?: number }): { points: [number, number, number][]; extremes: [number, number][]; length: number } | undefined {
+  const [x, y, z] = from;
+  const [nx, ny, nz] = to;
+  let cx: number, cy: number;
+  if (centre.radius !== undefined) {
+    const chord = Math.hypot(nx - x, ny - y);
+    const radius = Math.abs(centre.radius);
+    if (chord === 0 || radius === 0) return undefined;
+    // The centre is on the chord's perpendicular bisector: right of the chord for a clockwise arc of up to half a turn.
+    const h = Math.sqrt(Math.max(0, radius * radius - (chord / 2) ** 2));
+    const side = (clockwise ? 1 : -1) * (centre.radius < 0 ? -1 : 1);
+    cx = (x + nx) / 2 + (side * h * (ny - y)) / chord;
+    cy = (y + ny) / 2 - (side * h * (nx - x)) / chord;
+  } else {
+    cx = x + (centre.i ?? 0);
+    cy = y + (centre.j ?? 0);
+  }
+  const radius = Math.hypot(x - cx, y - cy);
+  if (!(radius > 0)) return undefined;
+  const a0 = Math.atan2(y - cy, x - cx);
+  const a1 = Math.atan2(ny - cy, nx - cx);
+  const turn = 2 * Math.PI;
+  // Sweep in (0, 2π]: the same start and end point is a full circle.
+  let sweep = ((clockwise ? a0 - a1 : a1 - a0) % turn + turn) % turn;
+  if (sweep < 1e-9) sweep = turn;
+  const steps = Math.min(720, Math.max(2, Math.ceil(sweep / (Math.PI / 36)))); // 5° steps
+  const points: [number, number, number][] = [];
+  for (let k = 1; k < steps; k++) {
+    const a = a0 + (clockwise ? -1 : 1) * (sweep * k) / steps;
+    points.push([cx + radius * Math.cos(a), cy + radius * Math.sin(a), z + ((nz - z) * k) / steps]);
+  }
+  points.push([nx, ny, nz]);
+  // The circle's leftmost, rightmost, lowest and highest points the arc passes, so the extent is exact.
+  const extremes: [number, number][] = [];
+  for (let q = 0; q < 4; q++) {
+    const along = ((clockwise ? a0 - (q * Math.PI) / 2 : (q * Math.PI) / 2 - a0) % turn + turn) % turn;
+    if (along <= sweep) extremes.push([cx + radius * Math.cos((q * Math.PI) / 2), cy + radius * Math.sin((q * Math.PI) / 2)]);
+  }
+  return { points, extremes, length: Math.hypot(sweep * radius, nz - z) };
+}
 const stem = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'print';
 
 export function parseGcode(text: string) {
@@ -16,6 +62,7 @@ export function parseGcode(text: string) {
   let absolute = true;
   let absoluteE = true;
   let scale = 1; // G20 switches to inches
+  let plane = 17; // G17: arcs in the XY plane, as printers use
   const layers: Layer[] = [];
   let layer: Layer | undefined;
   let filament = 0;
@@ -56,33 +103,40 @@ export function parseGcode(text: string) {
         const ny = ty === undefined ? y : absolute ? ty * scale : y + ty * scale;
         const nz = tz === undefined ? z : absolute ? tz * scale : z + tz * scale;
         const de = te === undefined ? 0 : absoluteE ? te * scale - e : te * scale;
+        // G2/G3 arcs become short straight pieces, for the picture, the extent and the path length.
+        const arc = (cmd === 'G2' || cmd === 'G3') && plane === 17
+          ? arcPoints([x, y, z], [nx, ny, nz], cmd === 'G2', word('R') !== undefined ? { radius: word('R')! * scale } : { i: (word('I') ?? 0) * scale, j: (word('J') ?? 0) * scale })
+          : undefined;
+        const path: [number, number, number][] = arc ? arc.points : [[nx, ny, nz]];
         if (te !== undefined) e = absoluteE ? te * scale : e + te * scale;
         // Filament used is the net advance: E pushed back after a retraction
         // (an un-retraction) only refills the nozzle, so only E beyond the
         // furthest point reached so far counts. eOffset carries E across G92 resets.
         const fed = Math.max(0, e + eOffset - eHigh);
         eHigh += fed;
-        const distance = Math.hypot(nx - x, ny - y, nz - z);
+        const distance = arc ? arc.length : Math.hypot(nx - x, ny - y, nz - z);
         seconds += (distance || Math.abs(de)) / (feed / 60);
-        const extruding = de > 0 && Math.hypot(nx - x, ny - y) > 0;
+        const extruding = de > 0 && (arc !== undefined || Math.hypot(nx - x, ny - y) > 0);
+        const pieces = path.map(([px, py], k) => ({ x1: k ? path[k - 1]![0] : x, y1: k ? path[k - 1]![1] : y, x2: px, y2: py }));
         filament += fed;
         if (extruding) {
           if (!layer || Math.abs(layer.z - nz) > 1e-6) {
             layer = layers.find((l) => Math.abs(l.z - nz) < 1e-6) ?? undefined;
             if (!layer) { layer = { z: nz, moves: [], extruded: 0 }; layers.push(layer); }
           }
-          layer.moves.push({ x1: x, y1: y, x2: nx, y2: ny, extrude: true });
+          for (const piece of pieces) layer.moves.push({ ...piece, extrude: true });
           layer.extruded += fed;
           extrudedPath += distance;
           for (const [i, v] of [x, y, nz].entries()) { min[i] = Math.min(min[i]!, v); max[i] = Math.max(max[i]!, v); }
-          for (const [i, v] of [nx, ny].entries()) { min[i] = Math.min(min[i]!, v); max[i] = Math.max(max[i]!, v); }
+          for (const [px, py] of [...path, ...(arc?.extremes ?? [])]) { min[0] = Math.min(min[0]!, px); max[0] = Math.max(max[0]!, px); min[1] = Math.min(min[1]!, py); max[1] = Math.max(max[1]!, py); }
         } else if (distance > 0) {
           travel += distance;
-          if (layer && Math.abs(layer.z - nz) < 1e-6) layer.moves.push({ x1: x, y1: y, x2: nx, y2: ny, extrude: false });
+          if (layer && Math.abs(layer.z - nz) < 1e-6) for (const piece of pieces) layer.moves.push({ ...piece, extrude: false });
         }
         [x, y, z] = [nx, ny, nz];
         break;
       }
+      case 'G17': case 'G18': case 'G19': plane = Number(cmd.slice(1)); break;
       case 'G4': seconds += (word('P') ?? 0) / 1000 + (word('S') ?? 0); break;
       case 'G20': scale = 25.4; break;
       case 'G21': scale = 1; break;
@@ -129,7 +183,9 @@ export function layerSvg(layers: Layer[], min: number[], max: number[], showTrav
       if (t) paths.push(`<path d="${t}" stroke="#9ca3af" stroke-dasharray="1 1" stroke-width="0.15"/>`);
     }
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(x0)} ${f(y0)} ${f(w)} ${f(h)}" width="${f(w)}mm" height="${f(h)}mm"><title>${title.replace(/[<&]/g, '')}</title><rect x="${f(x0)}" y="${f(y0)}" width="${f(w)}" height="${f(h)}" fill="#fff"/><g fill="none" stroke-width="0.4" stroke-linecap="round" stroke-linejoin="round">${paths.join('')}</g></svg>\n`;
+  // Drawn 600 px on its longer side, a readable size for prints of a few centimetres; the viewBox stays in mm.
+  const [pw, ph] = w >= h ? [600, (600 * h) / w] : [(600 * w) / h, 600];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(x0)} ${f(y0)} ${f(w)} ${f(h)}" width="${Math.round(pw)}" height="${Math.round(ph)}"><title>${title.replace(/[<&]/g, '')}</title><rect x="${f(x0)}" y="${f(y0)}" width="${f(w)}" height="${f(h)}" fill="#fff"/><g fill="none" stroke-width="0.4" stroke-linecap="round" stroke-linejoin="round">${paths.join('')}</g></svg>\n`;
 }
 
 export const gcodeView: Engine = {

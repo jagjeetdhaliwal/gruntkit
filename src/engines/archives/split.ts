@@ -31,19 +31,26 @@ export const fileSplit: Engine = {
     const file = input as FileData;
     const total = file.bytes.length;
     if (total === 0) throw new ToolError(`${file.name} is empty`);
-    let pieceSize: number;
+    // Piece boundaries: by size every pieceSize bytes; by parts at floor(i * total / parts), so exactly
+    // `parts` pieces come out and they differ by at most one byte.
+    let cuts: number[];
     if (by === 'parts') {
       if (!Number.isInteger(parts) || parts < 2 || parts > 999) throw new ToolError('parts must be a whole number from 2 to 999');
       if (parts > total) throw new ToolError(`${file.name} is only ${total} bytes; it cannot make ${parts} pieces`);
-      pieceSize = Math.ceil(total / parts);
-    } else pieceSize = parseSize(size, 'size');
-    const count = Math.ceil(total / pieceSize);
-    if (count < 2) throw new ToolError(`${file.name} (${describeSize(total)}) already fits in one piece of ${formatBytes(pieceSize)}`);
-    if (count > 999) throw new ToolError(`That would make ${count} pieces; the limit is 999. Choose a larger size`);
+      cuts = Array.from({ length: parts + 1 }, (_, i) => Math.floor((i * total) / parts));
+    } else {
+      const pieceSize = parseSize(size, 'size');
+      const count = Math.ceil(total / pieceSize);
+      if (count < 2) throw new ToolError(`${file.name} (${describeSize(total)}) already fits in one piece of ${formatBytes(pieceSize)}`);
+      if (count > 999) throw new ToolError(`That would make ${count} pieces; the limit is 999. Choose a larger size`);
+      cuts = Array.from({ length: count + 1 }, (_, i) => Math.min(i * pieceSize, total));
+    }
+    const count = cuts.length - 1;
     const files: FileData[] = [];
     for (let i = 0; i < count; i++) {
-      files.push({ name: `${file.name}.${String(i + 1).padStart(3, '0')}`, type: 'application/octet-stream', bytes: file.bytes.slice(i * pieceSize, (i + 1) * pieceSize) });
+      files.push({ name: `${file.name}.${String(i + 1).padStart(3, '0')}`, type: 'application/octet-stream', bytes: file.bytes.slice(cuts[i], cuts[i + 1]) });
     }
+    const pieceSize = Math.max(...files.map((f) => f.bytes.length));
     const hash = await sha256(file.bytes);
     return {
       text: [
@@ -84,6 +91,10 @@ export const fileJoin: Engine = {
     for (let i = 1; i < numbered.length; i++) for (let n = numbered[i - 1]!.n + 1; n < numbered[i]!.n; n++) missing.push(n);
     if (missing.length) throw new ToolError(`Piece${missing.length === 1 ? '' : 's'} ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} missing`);
     if (first > 1) throw new ToolError(`The first piece given is number ${first}; piece${first === 2 ? ' 1 is' : `s 1 to ${first - 1} are`} missing`);
+    // Accept the checksum as people paste it: "sha256:<hex>" (GitHub, Docker) or a shasum line "<hex>  name".
+    const given = String(expectedSha256).trim();
+    const wanted = given ? (/(?:^|[^0-9a-f])([0-9a-f]{64})(?![0-9a-f])/i.exec(given)?.[1] ?? '').toLowerCase() : '';
+    if (given && !wanted) throw new ToolError('expectedSha256 must be 64 hex digits (a "sha256:" prefix or a file name after it is fine)');
     const total = numbered.reduce((s, p) => s + p.file.bytes.length, 0);
     if (total > MAX_OUTPUT) throw new ToolError(`The joined file would be ${formatBytes(total)}, above the ${formatBytes(MAX_OUTPUT)} limit`);
     const bytes = new Uint8Array(total);
@@ -91,8 +102,6 @@ export const fileJoin: Engine = {
     for (const p of numbered) { bytes.set(p.file.bytes, at); at += p.file.bytes.length; }
     const outName = String(name).trim() || numbered[0]!.base;
     const hash = await sha256(bytes);
-    const wanted = String(expectedSha256).trim().toLowerCase();
-    if (wanted && !/^[0-9a-f]{64}$/.test(wanted)) throw new ToolError('expectedSha256 must be 64 hex digits');
     const sizes = numbered.slice(0, -1).map((p) => p.file.bytes.length);
     const uneven = new Set(sizes).size > 1;
     const lines = [

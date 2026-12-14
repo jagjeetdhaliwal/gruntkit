@@ -226,6 +226,53 @@
    "expect": {
     "error": "not a comic"
    }
+  },
+  {
+   "id": "n-cover-first-listed",
+   "kind": "normal",
+   "title": "cover beside the chapter folder goes first, and the order is listed",
+   "args": {
+    "input": {
+     "file": {
+      "name": "Comic.cbz",
+      "base64": "UEsDBBQAAAAAAKhQjl01zbcmeAAAAHgAAAAbAAAAQ29taWMvQ2hhcHRlciAwMS9wYWdlMTAucG5niVBORw0KGgoAAAANSUhEUgAAAB4AAAAoCAIAAABmcd1FAAAAP0lEQVR4nO3QMREAMAjAQMqIiPqXUlnsYWboXV5Ahpx6N3bkUjdMD74Gh4BDwCHgEHAIOAQcAg4Bh4BD4M8hDZplAUDrt7sKAAAAAElFTkSuQmCCUEsDBBQAAAAAAKhQjl01zbcmeAAAAHgAAAAaAAAAQ29taWMvQ2hhcHRlciAwMS9wYWdlMi5wbmeJUE5HDQoaCgAAAA1JSERSAAAAHgAAACgIAgAAAGZx3UUAAAA/SURBVHic7dAxEQAwCMBAyoiI+pdSWexhZuhdXkCGnHo3duRSN0wPvgaHgEPAIeAQcAg4BBwCDgGHgEPgzyENmmUBQOu3uwoAAAAASUVORK5CYIJQSwMEFAAAAAAAqFCOXTXNtyZ4AAAAeAAAAA8AAABDb21pYy9jb3Zlci5wbmeJUE5HDQoaCgAAAA1JSERSAAAAHgAAACgIAgAAAGZx3UUAAAA/SURBVHic7dAxEQAwCMBAyoiI+pdSWexhZuhdXkCGnHo3duRSN0wPvgaHgEPAIeAQcAg4BBwCDgGHgEPgzyENmmUBQOu3uwoAAAAASUVORK5CYIJQSwMEFAAAAAAAqFCOXTXNtyZ4AAAAeAAAABoAAABDb21pYy9DaGFwdGVyIDAxL3BhZ2UxLnBuZ4lQTkcNChoKAAAADUlIRFIAAAAeAAAAKAgCAAAAZnHdRQAAAD9JREFUeJzt0DERADAIwEDKiIj6l1JZ7GFm6F1eQIacejd25FI3TA++BoeAQ8Ah4BBwCDgEHAIOAYeAQ+DPIQ2aZQFA67e7CgAAAABJRU5ErkJgglBLAQIUAxQAAAAAAKhQjl01zbcmeAAAAHgAAAAbAAAAAAAAAAAAAACAAQAAAABDb21pYy9DaGFwdGVyIDAxL3BhZ2UxMC5wbmdQSwECFAMUAAAAAACoUI5dNc23JngAAAB4AAAAGgAAAAAAAAAAAAAAgAGxAAAAQ29taWMvQ2hhcHRlciAwMS9wYWdlMi5wbmdQSwECFAMUAAAAAACoUI5dNc23JngAAAB4AAAADwAAAAAAAAAAAAAAgAFhAQAAQ29taWMvY292ZXIucG5nUEsBAhQDFAAAAAAAqFCOXTXNtyZ4AAAAeAAAABoAAAAAAAAAAAAAAIABBgIAAENvbWljL0NoYXB0ZXIgMDEvcGFnZTEucG5nUEsFBgAAAAAEAAQAFgEAALYCAAAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Page order:\n1. Comic/cover.png\n2. Comic/Chapter 01/page1.png\n3. Comic/Chapter 01/page2.png\n4. Comic/Chapter 01/page10.png"
+    ],
+    "data": {
+     "order": [
+      "cover.png",
+      "page1.png",
+      "page2.png",
+      "page10.png"
+     ]
+    },
+    "files": {
+     "pdfPages": 4
+    }
+   },
+   "source": "CBZ written with Python zipfile. Added after the by-hand review (2026-12-14): cover.png sorted after the chapter folder and became the last page; the order was not shown."
+  },
+  {
+   "id": "b-truncated",
+   "kind": "breaking",
+   "title": "a CBZ cut short",
+   "args": {
+    "input": {
+     "file": {
+      "name": "trunc.cbz",
+      "base64": "UEsDBBQAAAAAAKhQjl01zbcmeAAAAHgAAAAbAAAAQ29taWMvQ2hhcHRlciAwMS9wYWdlMTAucG5niVBORw0KGgoAAAANSUhEUgAAAB4AAAAoCAIAAABmcd1FAAAAP0lEQVR4nO3QMREAMAjAQMqIiPqXUlnsYWboXV5Ahpx6N3bkUjdMD74Gh4BDwCHgEHAIOAQcAg4Bh4BD4M8hDZplAUDrt7sKAAAAAElFTkSuQmCCUEsDBBQAAAAAAKhQjl01zbcmeAAAAHgAAAAaAAAAQ29taWMvQ2hhcHRlciAwMS9wYWdlMi5wbmeJUE5HDQoaCgAAAA1JSERSAAAAHgAAACgIAgAAAGZx3UUAAAA/SURBVHic7dAxEQAwCMBAyoiI+pdSWexhZuhdXkCG"
+     }
+    }
+   },
+   "expect": {
+    "error": "trunc.cbz looks like a CBZ but is damaged or incomplete"
+   },
+   "source": "Added after the by-hand review (2026-12-14): it said 'not a comic book archive'."
   }
  ]
 }

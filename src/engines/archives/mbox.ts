@@ -16,12 +16,24 @@ function splitMbox(bytes: Uint8Array): Uint8Array[] {
   return starts.map((start, n) => {
     const end = starts[n + 1] ?? bytes.length;
     const lineEnd = bytes.indexOf(0x0a, start);
-    let body = bytes.subarray(lineEnd < 0 ? end : lineEnd + 1, end);
-    // mboxrd escapes ">From " (any number of >) in bodies by adding one more ">".
-    const text = new TextDecoder('latin1').decode(body);
-    if (/^>+From /m.test(text)) body = Uint8Array.from(text.replace(/^>(>*From )/gm, '$1'), (c) => c.charCodeAt(0) & 0xff);
-    return body;
+    const body = bytes.subarray(lineEnd < 0 ? end : lineEnd + 1, end);
+    return unescapeFrom(body);
   });
+}
+
+/** mboxrd escapes ">From " (any number of >) at the start of a body line by adding one more ">"; drop it, on the bytes so no text decoding touches them. */
+function unescapeFrom(body: Uint8Array): Uint8Array {
+  const out = new Uint8Array(body.length);
+  let length = 0;
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] === 0x3e && (i === 0 || body[i - 1] === 0x0a)) {
+      let j = i;
+      while (body[j] === 0x3e) j++;
+      if (body[j] === 0x46 && body[j + 1] === 0x72 && body[j + 2] === 0x6f && body[j + 3] === 0x6d && body[j + 4] === 0x20) continue;
+    }
+    out[length++] = body[i]!;
+  }
+  return length === body.length ? body : out.subarray(0, length);
 }
 
 interface Row { n: number; date: string; from: string; to: string; subject: string; attachments: number; size: number; message?: Message; raw: Uint8Array; error?: string }
@@ -40,6 +52,7 @@ export const mboxView: Engine = {
   },
   run({ input, mode, message, search }) {
     const file = input as FileData;
+    if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty`);
     const parts = splitMbox(file.bytes);
     if (parts.length === 0) throw new ToolError(`${file.name} is not an MBOX file: no line starts with "From "`);
     const needle = String(search).trim().toLowerCase();

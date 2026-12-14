@@ -407,6 +407,77 @@
    "expect": {
     "error": "missing"
    }
+  },
+  {
+   "id": "e-sha-prefixed",
+   "kind": "edge",
+   "title": "checksum pasted as sha256:<hex>",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "data.bin.003",
+       "base64": "MjM0NTY3ODk6Ozw9Pj8="
+      }
+     },
+     {
+      "file": {
+       "name": "data.bin.001",
+       "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGA=="
+      }
+     },
+     {
+      "file": {
+       "name": "data.bin.002",
+       "base64": "GRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMQ=="
+      }
+     }
+    ],
+    "expectedSha256": "sha256:fdeab9acf3710362bd2658cdc9a29e8f9c757fcf9811603a8c447cd1d9151108"
+   },
+   "expect": {
+    "contains": [
+     "OK, matches"
+    ],
+    "data": {
+     "matches": true
+    }
+   },
+   "source": "hashlib.sha256(bytes(range(64))). Added after the by-hand review (2026-12-14): the prefix was refused."
+  },
+  {
+   "id": "e-sha-shasum-line",
+   "kind": "edge",
+   "title": "checksum pasted as a shasum line",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "data.bin.003",
+       "base64": "MjM0NTY3ODk6Ozw9Pj8="
+      }
+     },
+     {
+      "file": {
+       "name": "data.bin.001",
+       "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGA=="
+      }
+     },
+     {
+      "file": {
+       "name": "data.bin.002",
+       "base64": "GRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMQ=="
+      }
+     }
+    ],
+    "expectedSha256": "fdeab9acf3710362bd2658cdc9a29e8f9c757fcf9811603a8c447cd1d9151108  data.bin"
+   },
+   "expect": {
+    "contains": [
+     "OK, matches"
+    ]
+   },
+   "source": "hashlib. Added after the by-hand review (2026-12-14)."
   }
  ]
 }

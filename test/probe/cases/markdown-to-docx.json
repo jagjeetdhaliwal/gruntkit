@@ -105,10 +105,10 @@
    },
    "expect": {
     "contains": [
-     "Could not fetch resource https://example.com/x.png"
+     "https://example.com/x.png is on the web and pictures are not downloaded"
     ]
    },
-   "source": "description: linked pictures are left out",
+   "source": "description: linked pictures are left out Changed after the by-hand review (2026-12-14): pandoc's PandocResourceNotFound warning is now said in plain words (markdown-to-epub review).",
    "timeoutMs": 60000
   },
   {
@@ -123,10 +123,10 @@
      "count": 1
     },
     "contains": [
-     "Could not fetch resource /etc/passwd"
+     "/etc/passwd was not found"
     ]
    },
-   "source": "security: no file system access",
+   "source": "security: no file system access Changed after the by-hand review (2026-12-14): pandoc's PandocResourceNotFound warning is now said in plain words (markdown-to-epub review).",
    "timeoutMs": 60000
   },
   {

@@ -90,6 +90,7 @@ export function readFb2(bytes: Uint8Array): BookSpec {
   for (const c of chapters) c.body = c.body.replace(/href="#([^"]+)"/g, (whole, id: string) => (anchorFile.has(id) ? `href="${anchorFile.get(id)}#${id}"` : whole));
 
   const authors = (info ? kids(info).filter((c) => local(c.name) === 'author') : []).map((a) => ['first-name', 'middle-name', 'last-name'].map((n) => textIn(child(a, n))).filter(Boolean).join(' ') || textIn(child(a, 'nickname'))).filter(Boolean);
+  const sequence = info ? kids(info).find((c) => local(c.name) === 'sequence') : undefined;
   const coverImage = child(child(info, 'coverpage'), 'image');
   const coverPath = coverImage ? imageSrc(coverImage) : undefined;
   return {
@@ -102,7 +103,8 @@ export function readFb2(bytes: Uint8Array): BookSpec {
       publisher: textIn(child(publish, 'publisher')),
       subjects: info ? kids(info).filter((c) => local(c.name) === 'genre').map(textIn) : [],
       identifier: textIn(child(publish, 'isbn')) ? `urn:isbn:${textIn(child(publish, 'isbn'))}` : '',
-      series: info ? (kids(info).find((c) => local(c.name) === 'sequence') ? attrOf(kids(info).find((c) => local(c.name) === 'sequence')!, 'name') ?? '' : '') : '',
+      series: sequence ? attrOf(sequence, 'name') ?? '' : '',
+      seriesIndex: sequence ? attrOf(sequence, 'number')?.trim() ?? '' : '',
     },
     chapters,
     resources: [...images.values()],

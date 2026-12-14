@@ -160,6 +160,21 @@
    },
    "outcome": "refused",
    "timeoutMs": 60000
+  },
+  {
+   "id": "b-first-2000-bytes",
+   "kind": "breaking",
+   "title": "only the first 2000 bytes of a DWG",
+   "args": {
+    "input": {
+     "fromFixture": "dwg-plate",
+     "keepBytes": 2000
+    }
+   },
+   "expect": {
+    "error": "This DWG is damaged or incomplete"
+   },
+   "source": "LibreDWG returns DWG_ERR_INVALIDDWG (2048) for it. Added after the by-hand review (2026-12-14): the message was 'error code 2048'."
   }
  ]
 }

@@ -11,18 +11,24 @@ const BIN_CHUNK = 0x004e4942;
 const pad4 = (n: number) => (n + 3) & ~3;
 const stem = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'model';
 
-export function readGlb(bytes: Uint8Array): { json: any; bin?: Uint8Array } {
+export function readGlb(bytes: Uint8Array, name = 'The GLB'): { json: any; bin?: Uint8Array } {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (bytes.length < 20 || view.getUint32(0, true) !== GLB_MAGIC) throw new ToolError('This is not a GLB file');
+  if (bytes.length < 20 || view.getUint32(0, true) !== GLB_MAGIC) throw new ToolError(bytes.length >= 4 && view.getUint32(0, true) === GLB_MAGIC ? `${name} is cut short: it has only ${bytes.length} bytes; download it again` : 'This is not a GLB file');
   if (view.getUint32(4, true) !== 2) throw new ToolError(`This is glTF version ${view.getUint32(4, true)}; only version 2 is supported`);
+  // The header gives the whole file's length, each chunk its own: a download cut short has fewer bytes.
+  const declared = view.getUint32(8, true);
+  if (declared > bytes.length) throw new ToolError(`${name} is cut short: it says ${declared} bytes but has ${bytes.length}; download it again`);
   let at = 12;
   let json: any;
   let bin: Uint8Array | undefined;
   while (at + 8 <= bytes.length) {
     const length = view.getUint32(at, true);
     const type = view.getUint32(at + 4, true);
+    if (at + 8 + length > bytes.length) throw new ToolError(`${name} is cut short: a chunk says ${length} bytes but the file ends ${bytes.length - at - 8} bytes in; download it again`);
     const data = bytes.subarray(at + 8, at + 8 + length);
-    if (type === JSON_CHUNK) json = JSON.parse(new TextDecoder().decode(data));
+    if (type === JSON_CHUNK) {
+      try { json = JSON.parse(new TextDecoder().decode(data)); } catch { throw new ToolError(`${name} is damaged: its JSON part does not read`); }
+    }
     else if (type === BIN_CHUNK && !bin) bin = data;
     at += 8 + pad4(length);
   }
@@ -73,7 +79,7 @@ export const gltfConvert: Engine = {
     const glb = files.find((f) => f.bytes.length >= 4 && new DataView(f.bytes.buffer, f.bytes.byteOffset).getUint32(0, true) === GLB_MAGIC);
     if (glb) {
       // GLB to a single self-contained .gltf: the binary chunk becomes a Base64 data URI.
-      const { json, bin } = readGlb(glb.bytes);
+      const { json, bin } = readGlb(glb.bytes, glb.name);
       if (bin && json.buffers?.[0] && json.buffers[0].uri === undefined) json.buffers[0].uri = `data:application/octet-stream;base64,${toBase64(bin)}`;
       const name = `${stem(glb.name)}.gltf`;
       const bytes = new TextEncoder().encode(`${JSON.stringify(json, null, 2)}\n`);
@@ -95,7 +101,12 @@ export const gltfConvert: Engine = {
       let name = uri.replace(/^.*\//, '');
       try { name = decodeURIComponent(name); } catch { /* keep as written */ }
       const file = byName.get(name);
-      if (!file) throw new ToolError(`The model needs ${what} "${uri}"; add that file too`);
+      if (!file) {
+        // Name it as it is on disk ("Farbe 1.png"), not percent-encoded as the JSON writes it.
+        let shown = uri;
+        try { shown = decodeURIComponent(uri); } catch { /* keep as written */ }
+        throw new ToolError(`The model needs ${what} "${shown}"; add that file too`);
+      }
       return file.bytes;
     };
     // Lay every buffer, then every image file, end to end in one binary chunk.

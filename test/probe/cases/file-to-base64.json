@@ -193,6 +193,42 @@
     "matches": "^A{40000}$"
    },
    "source": "30,000 zero bytes = 40,000 \"A\""
+  },
+  {
+   "id": "n-data-uri-css",
+   "kind": "normal",
+   "title": "data URI of a stylesheet is text/css",
+   "args": {
+    "input": {
+     "file": {
+      "name": "style.css",
+      "text": "a{color:red}"
+     }
+    },
+    "format": "data-uri"
+   },
+   "expect": {
+    "text": "data:text/css;base64,YXtjb2xvcjpyZWR9"
+   },
+   "source": "Python base64 of 'a{color:red}'; browsers ignore a text/plain stylesheet. Added after the by-hand review (2026-12-14): it said text/plain."
+  },
+  {
+   "id": "n-data-uri-csv",
+   "kind": "normal",
+   "title": "data URI of a CSV is text/csv",
+   "args": {
+    "input": {
+     "file": {
+      "name": "Tabelle ü.csv",
+      "text": "a,b\n1,2\n"
+     }
+    },
+    "format": "data-uri"
+   },
+   "expect": {
+    "text": "data:text/csv;base64,YSxiCjEsMgo="
+   },
+   "source": "Python base64; RFC 4180 type. Added after the by-hand review (2026-12-14)."
   }
  ]
 }

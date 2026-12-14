@@ -97,7 +97,7 @@ export const docConvertExamples: Examples = {
   ],
   'markdown-to-epub': [
     { args: { input: '# Arrival\n\nThe train was late.\n\n# Departure\n\nThe boat was early.\n', title: 'Two Journeys' },
-      expect: { matches: '^Markdown \\(Pandoc\\) to EPUB: document\\.epub, \\d+ bytes', files: { count: 1, type: 'application/epub+zip',
+      expect: { matches: '^Markdown \\(Pandoc\\) to EPUB: Two Journeys\\.epub, \\d+ bytes', files: { count: 1, type: 'application/epub+zip',
         zip: { mimetype: ['application/epub+zip'], 'EPUB/content.opf': ['<dc:title id="epub-title-1">Two Journeys</dc:title>'], 'EPUB/nav.xhtml': ['Arrival', 'Departure'], 'EPUB/text/ch001.xhtml': ['<h1>Arrival</h1>', 'The train was late.'], 'EPUB/text/ch002.xhtml': ['The boat was early.'] } } } },
   ],
 };

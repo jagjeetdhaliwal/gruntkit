@@ -296,6 +296,54 @@
    "expect": {
     "error": "not a MOBI or FB2"
    }
+  },
+  {
+   "id": "n-fb2-zip-series",
+   "kind": "normal",
+   "title": "a zipped FictionBook in a numbered series",
+   "args": {
+    "input": {
+     "file": {
+      "name": "Война и мир.fb2.zip",
+      "base64": "UEsDBBQAAAgIAKFQjl1is/f8LwEAAM4BAAAYAAAA0JLQvtC50L3QsCDQuCDQvNC40YAuZmIyTZHBTgIxEIbvPEXTs7tVT8bMlsSD7wFLFxqhu3Zb0RvglYTEo8aLF6+EhIgi+grTN3KWDbinNvP//f6ZKbTvR0N2p2ypc5Pws/iUM2XSvKdNP+HeZdEFb8sWXOvUkeMqz28YvTBlwgfOFZdCjMfjuG9115fKxtYLUkVWu7vkFueElNBTZWp1UVUlOO2GKtImyyV0vBvkVkKmbeki0xkpiS+4xhWIRgmGnaP6hj+4DdMwo/MTxL8C4gCrgqN9isSnyoY7XDLcMPzGTZiAaBgIbfrS+opEFyjVracNKFYxE47PuMUlxU1xg1+45Mz4UVdZ2hUXFNmcRTSnbFEXvYeKlzamllBIfN8DZ2HO8BfXYYIrKixAFAfe3vUaHk8YRe7CAj/CPK71I07UeNH4GfkHUEsBAhQDFAAACAgAoVCOXWKz9/wvAQAAzgEAABgAAAAAAAAAAAAAAIABAAAAANCS0L7QudC90LAg0Lgg0LzQuNGALmZiMlBLBQYAAAAAAQABAEYAAABlAQAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Война и мир.fb2.zip (Война и мир.fb2 inside) (FictionBook 2) -> Война и мир.epub",
+     "title: Война и мир",
+     "author: Лев Толстой",
+     "series: Классика, book 1"
+    ],
+    "files": {
+     "zip": {
+      "OEBPS/content.opf": [
+       "<meta name=\"calibre:series\" content=\"Классика\"/>",
+       "<meta name=\"calibre:series_index\" content=\"1\"/>",
+       "<meta refines=\"#series\" property=\"group-position\">1</meta>"
+      ]
+     }
+    }
+   },
+   "source": "FB2 and ZIP written with Python. Added after the by-hand review (2026-12-14): .fb2.zip was refused and the series number dropped."
+  },
+  {
+   "id": "b-zip-without-fb2",
+   "kind": "breaking",
+   "title": "a ZIP holding no .fb2",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.zip",
+      "base64": "UEsDBBQAAAAAAKFQjl2sKpPYAgAAAAIAAAAKAAAAcmVhZG1lLnR4dGhpUEsBAhQDFAAAAAAAoVCOXawqk9gCAAAAAgAAAAoAAAAAAAAAAAAAAIABAAAAAHJlYWRtZS50eHRQSwUGAAAAAAEAAQA4AAAAKgAAAAAA"
+     }
+    }
+   },
+   "expect": {
+    "error": "holds no .fb2 book"
+   },
+   "source": "Added after the by-hand review (2026-12-14): "
   }
  ]
 }

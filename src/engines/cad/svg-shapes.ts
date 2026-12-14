@@ -289,7 +289,12 @@ export const svgToStl: Engine = {
     if (!(tolerance > 0)) throw new ToolError('"tolerance" must be greater than 0');
     const { outlines, skipped } = svgOutlines(new TextDecoder().decode(file.bytes), tolerance);
     const rings = outlines.filter((o) => o.closed && o.points.length >= 3 && Math.abs(area(o.points)) > 1e-9);
-    if (rings.length === 0) throw new ToolError('The SVG has no closed shapes to extrude (open lines have no inside)');
+    if (rings.length === 0) {
+      // Say what the SVG does hold: open lines, or only text and pictures that are left out.
+      const left = [...skipped].map(([k, v]) => `${v} <${k}>`).join(', ');
+      if (outlines.length) throw new ToolError(`The SVG has no closed shapes to extrude: its ${outlines.length} line${outlines.length === 1 ? ' is' : 's are'} open, and open lines have no inside${left ? ` (left out: ${left})` : ''}`);
+      throw new ToolError(`The SVG has no shapes to extrude${left ? `: ${left} ${[...skipped.values()].reduce((a, b) => a + b, 0) === 1 ? 'was' : 'were'} left out${skipped.has('text') ? '; convert text to paths in your editor first (Object to Path in Inkscape, Create Outlines in Illustrator)' : ''}` : ''}`);
+    }
     const open = outlines.length - rings.length;
     place(rings, width);
     // Even-odd nesting: a ring inside an odd number of others is a hole in the smallest one around it.

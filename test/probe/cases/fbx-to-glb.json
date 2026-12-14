@@ -137,7 +137,17 @@
      }
     ]
    },
-   "outcome": "either"
+   "expect": {
+    "contains": [
+     "not found: box.mtl (add it to keep the colours and textures)"
+    ],
+    "data": {
+     "missingMaterials": [
+      "box.mtl"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a missing .mtl named by mtllib is now reported."
   },
   {
    "id": "e-obj-quads",

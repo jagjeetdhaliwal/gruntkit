@@ -4,6 +4,7 @@ import { imagesToPdf } from '../pdf/create.ts';
 import { readZipDirectory, readZipEntry } from '../files/zip.ts';
 import { describeSize } from '../files/util.ts';
 import { renderMarkdown } from '../text/markdown.ts';
+import { decodeCsvBytes } from '../data/csv.ts';
 import { htmlToText } from '../text/html.ts';
 import { comicPages } from './comic.ts';
 import { epubFile, readEpub, writeEpub, type BookSpec, type Epub } from './epub.ts';
@@ -12,6 +13,39 @@ import { readMobi } from './mobi.ts';
 import { bodyOf, escapeAttr, escapeText, htmlToXhtml } from './xhtml.ts';
 
 const stem = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'book';
+/** A title as a file name: only the characters file systems refuse are replaced. */
+const titleFileName = (title: string) => title.replace(/[\u0000-\u001f\\/:*?"<>|]+/g, '_').replace(/[. ]+$/, '').slice(0, 80).trim() || 'book';
+
+// Language names people type instead of a code.
+const LANGUAGE_NAMES: Record<string, string> = {
+  english: 'en', german: 'de', deutsch: 'de', french: 'fr', 'français': 'fr', francais: 'fr', spanish: 'es', 'español': 'es', espanol: 'es',
+  italian: 'it', italiano: 'it', portuguese: 'pt', 'português': 'pt', dutch: 'nl', nederlands: 'nl', russian: 'ru', polish: 'pl', polski: 'pl',
+  swedish: 'sv', danish: 'da', norwegian: 'nb', finnish: 'fi', czech: 'cs', greek: 'el', turkish: 'tr', japanese: 'ja', chinese: 'zh',
+  korean: 'ko', arabic: 'ar', hebrew: 'he', hindi: 'hi', ukrainian: 'uk', hungarian: 'hu', romanian: 'ro', catalan: 'ca', latin: 'la',
+};
+
+/** A BCP 47 language tag (en, de, pt-BR, zh-Hant), or a refusal that suggests the code for a language name. */
+export function languageCode(value: string): string {
+  const v = value.trim();
+  if (/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(v)) return v;
+  const code = LANGUAGE_NAMES[v.toLowerCase()];
+  throw new ToolError(`"${v}" is not a language code${code ? `; for ${v} use ${code}` : ''}. Use a code such as en, de or pt-BR`);
+}
+
+/** Pictures the book cannot hold: a local <img> whose file is not part of it. Each is replaced by its alt text. */
+function dropMissingImages(html: string): { html: string; missing: string[] } {
+  const missing: string[] = [];
+  const out = html.replace(/<img\b[^>]*>/gi, (tag) => {
+    const src = /\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag);
+    const href = src?.[1] ?? src?.[2] ?? '';
+    if (/^data:image\//i.test(href)) return tag;
+    missing.push(href || '(no file named)');
+    const alt = /\salt\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag);
+    const text = alt?.[1] ?? alt?.[2] ?? '';
+    return text ? `<span class="missing-picture">[${text}]</span>` : '';
+  });
+  return { html: out, missing };
+}
 
 function describeBook(epub: Epub): string[] {
   const m = epub.metadata;
@@ -59,7 +93,12 @@ export const epubToText: Engine = {
     const titles = new Map(epub.toc.filter((t) => !t.path.includes('#')).map((t) => [t.path, t.title]));
     const parts: string[] = [];
     let words = 0;
-    for (const item of epub.spine) {
+    // The contents page (the nav document, often in the spine) is not the book's text. Items outside the
+    // reading order (linear="no", such as endnotes) come after the rest.
+    const skipped: string[] = [];
+    const ordered = [...epub.spine.filter((i) => !epub.nonLinear.has(i.path)), ...epub.spine.filter((i) => epub.nonLinear.has(i.path))];
+    for (const item of ordered) {
+      if (item.properties.split(/\s+/).includes('nav')) { skipped.push(item.path); continue; }
       const html = new TextDecoder().decode(epubFile(epub, item.path));
       const text = htmlToText(bodyOf(html)).replace(/\n{3,}/g, '\n\n').trim();
       if (!text) continue;
@@ -70,9 +109,12 @@ export const epubToText: Engine = {
     if (parts.length === 0) throw new ToolError('This EPUB has no readable text (it may be images only)');
     const text = parts.join('\n\n\n');
     const name = `${stem(file.name)}.txt`;
+    const m = epub.metadata;
+    const about = `${m.title ? `"${m.title}"` : file.name}${m.creators.length ? ` by ${m.creators.join(' & ')}` : ''}: ${parts.length} chapter${parts.length === 1 ? '' : 's'}, ${words.toLocaleString('en')} word${words === 1 ? '' : 's'}`
+      + (skipped.length ? ' (the contents page is left out)' : '');
     return {
-      text,
-      data: { title: epub.metadata.title, authors: epub.metadata.creators, chapters: parts.length, words, characters: text.length },
+      text: `${about}\n\n${text}`,
+      data: { title: m.title, authors: m.creators, chapters: parts.length, words, characters: text.length, skipped },
       files: [{ name, type: 'text/plain; charset=utf-8', bytes: new TextEncoder().encode(`${text}\n`) }],
     };
   },
@@ -113,19 +155,29 @@ export const textToEpub: Engine = {
     input: { type: 'text', description: 'The book\'s text: plain text (chapters start at lines such as "Chapter 1"), Markdown (# headings) or HTML (<h1> headings). Leave empty when giving a file.', default: '' },
     file: { type: 'file', description: 'Or a .txt, .md or .html file with the text.', accept: ['.txt', '.md', '.markdown', '.html', '.htm', 'text/*'] },
     format: { type: 'enum', values: ['auto', 'text', 'markdown', 'html'], description: 'How to read the input; auto looks at the file extension and content.', default: 'auto' },
-    title: { type: 'string', description: 'The book\'s title; empty takes the first heading or the file name.', default: '' },
+    title: { type: 'string', description: 'The book\'s title; empty takes the first heading (Markdown, HTML) or the file name.', default: '' },
     author: { type: 'string', description: 'Author, or several separated by " & ".', default: '' },
     language: { type: 'string', description: 'Language code, such as en, fr or pt-BR.', default: 'en' },
     cover: { type: 'file', description: 'Optional cover picture (JPEG or PNG).', accept: ['image/jpeg', 'image/png'] },
   },
   run({ input, file, format, title, author, language, cover }) {
     const source = file as FileData | undefined;
-    const raw = source ? new TextDecoder().decode(source.bytes).replace(/^﻿/, '') : String(input);
+    const notes: string[] = [];
+    let raw = String(input);
+    if (source) {
+      const decoded = decodeCsvBytes(source.bytes);
+      raw = decoded.text.replace(/^\uFEFF/, '');
+      if (decoded.encoding === 'windows-1252') notes.push(`${source.name} is not UTF-8, so it was read as Windows-1252 (Western European), as older Windows and Project Gutenberg texts are; check that accented letters look right.`);
+    }
     if (raw.trim() === '') throw new ToolError('Give the book\'s text, or a file holding it');
+    const lang = languageCode(String(language).trim() || 'en');
     const ext = source?.name.split('.').pop()?.toLowerCase() ?? '';
     const kind = format !== 'auto' ? format : ['html', 'htm', 'xhtml'].includes(ext) || /^\s*<(!doctype|html|body|h1|p|div)\b/i.test(raw) ? 'html' : ['md', 'markdown'].includes(ext) || /^#{1,3} \S/m.test(raw) ? 'markdown' : 'text';
-    const html = kind === 'html' ? bodyOf(raw) : kind === 'markdown' ? renderMarkdown(raw, true).html : textToHtml(raw);
-    const firstHeading = /<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/i.exec(html)?.[1];
+    const rendered = dropMissingImages(kind === 'html' ? bodyOf(raw) : kind === 'markdown' ? renderMarkdown(raw, true).html : textToHtml(raw));
+    const html = rendered.html;
+    if (rendered.missing.length) notes.push(`${rendered.missing.length} picture${rendered.missing.length === 1 ? '' : 's'} left out (the file is not part of the book; its description is kept): ${rendered.missing.join(', ')}`);
+    // In plain text every heading is a chapter line ("CHAPTER I"), never the book's title: use the file name.
+    const firstHeading = kind === 'text' ? undefined : /<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/i.exec(html)?.[1];
     const bookTitle = String(title).trim() || (firstHeading ? htmlToText(firstHeading).trim() : '') || (source ? stem(source.name) : 'Untitled');
     const chapters = chaptersFromHtml(html, bookTitle).map((c) => ({ title: c.title, body: htmlToXhtml(c.body) }));
     const resources = [];
@@ -138,11 +190,11 @@ export const textToEpub: Engine = {
       resources.push({ path: coverPath, type, bytes: image.bytes, id: 'cover-image' });
     }
     const creators = String(author).split(/\s+&\s+|;/).map((a) => a.trim()).filter(Boolean);
-    const bytes = writeEpub({ metadata: { title: bookTitle, creators, language: String(language).trim() || 'en' }, chapters, resources, coverPath });
-    const name = `${stem(bookTitle).replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80) || 'book'}.epub`;
+    const bytes = writeEpub({ metadata: { title: bookTitle, creators, language: lang }, chapters, resources, coverPath });
+    const name = `${titleFileName(bookTitle)}.epub`;
     return {
-      text: [`${name}: "${bookTitle}"${creators.length ? ` by ${creators.join(' & ')}` : ''}, ${chapters.length} chapter${chapters.length === 1 ? '' : 's'}, ${describeSize(bytes.length)}`, ...chapters.map((c, i) => `${i + 1}. ${c.title}`)].join('\n'),
-      data: { name, title: bookTitle, authors: creators, chapters: chapters.map((c) => c.title), read: kind },
+      text: [`${name}: "${bookTitle}"${creators.length ? ` by ${creators.join(' & ')}` : ''}, ${chapters.length} chapter${chapters.length === 1 ? '' : 's'}, ${describeSize(bytes.length)}`, ...chapters.map((c, i) => `${i + 1}. ${c.title}`), ...(notes.length ? ['', ...notes] : [])].join('\n'),
+      data: { name, title: bookTitle, authors: creators, chapters: chapters.map((c) => c.title), read: kind, ...(rendered.missing.length ? { missingPictures: rendered.missing } : {}), ...(notes.length ? { notes } : {}) },
       files: [{ name, type: 'application/epub+zip', bytes }],
     };
   },
@@ -152,12 +204,19 @@ export const textToEpub: Engine = {
 
 function setDc(opf: string, name: string, values: string[]): string {
   const pattern = new RegExp(`\\s*<dc:${name}\\b[^>]*>[\\s\\S]*?</dc:${name}>|\\s*<dc:${name}\\b[^>]*/>`, 'gi');
-  const first = opf.search(pattern);
-  const stripped = opf.replace(pattern, '');
+  // EPUB 3 refines the removed elements by id (role, file-as, title-type): those entries go with them.
+  const ids = [...opf.matchAll(pattern)].map((m) => /\sid\s*=\s*["']([^"']+)["']/.exec(m[0].replace(/>[\s\S]*$/, ''))?.[1]).filter((id): id is string => !!id);
+  // The new elements go where the first old one was: mark that place, drop the rest.
+  const MARK = '\u0000gk-dc\u0000';
+  let count = 0;
+  let stripped = opf.replace(pattern, () => (count++ === 0 ? MARK : ''));
+  for (const id of ids) {
+    const ref = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    stripped = stripped.replace(new RegExp(`\\s*<meta\\b[^>]*\\brefines\\s*=\\s*["']#${ref}["'][^>]*?(?:/>|>[\\s\\S]*?</meta>)`, 'gi'), '');
+  }
   const elements = values.map((v) => `\n    <dc:${name}>${escapeText(v)}</dc:${name}>`).join('');
-  if (!elements) return stripped;
-  if (first >= 0) return stripped.slice(0, first) + elements + stripped.slice(first);
-  return stripped.replace(/(<metadata\b[^>]*>)/i, `$1${elements}`);
+  if (count) return stripped.replace(MARK, () => elements);
+  return elements ? stripped.replace(/(<metadata\b[^>]*>)/i, (tag) => tag + elements) : stripped;
 }
 
 export const epubMetadata: Engine = {
@@ -188,6 +247,7 @@ export const epubMetadata: Engine = {
     };
     set('title', args.title, 'title');
     set('creator', args.author, 'author', true);
+    if (String(args.language).trim()) languageCode(String(args.language));
     set('language', args.language, 'language');
     set('publisher', args.publisher, 'publisher');
     set('description', args.description, 'description');
@@ -242,10 +302,20 @@ export const ebookConvert: Engine = {
   id: 'ebook-convert',
   outputsFiles: true,
   params: {
-    input: { type: 'file', description: 'A DRM-free MOBI (.mobi, .prc, or .azw that holds MOBI) or FictionBook (.fb2) e-book.', required: true, accept: ['.mobi', '.prc', '.azw', '.fb2', '.pdb', 'application/x-mobipocket-ebook', 'application/x-fictionbook+xml'] },
+    input: { type: 'file', description: 'A DRM-free MOBI (.mobi, .prc, or .azw that holds MOBI) or FictionBook (.fb2, or zipped as .fb2.zip) e-book.', required: true, accept: ['.mobi', '.prc', '.azw', '.fb2', '.zip', '.pdb', 'application/x-mobipocket-ebook', 'application/x-fictionbook+xml', 'application/zip'] },
   },
   run({ input }) {
-    const file = input as FileData;
+    let file = input as FileData;
+    const original = file.name;
+    // FictionBook is usually downloaded zipped (book.fb2.zip): read the .fb2 inside.
+    if (file.bytes[0] === 0x50 && file.bytes[1] === 0x4b && file.bytes[2] === 0x03 && file.bytes[3] === 0x04) {
+      let entries;
+      try { entries = readZipDirectory(file.bytes); } catch { throw new ToolError(`${file.name} looks like a ZIP but is damaged or incomplete; download it again`); }
+      const fb2 = entries.filter((e) => !e.directory && /\.fb2$/i.test(e.path) && !/(^|\/)(__MACOSX|\.)/.test(e.path));
+      if (fb2.length === 0) throw new ToolError(entries.some((e) => e.path === 'mimetype' || e.path === 'META-INF/container.xml') ? 'This is an EPUB already; it needs no conversion' : `${file.name} is a ZIP that holds no .fb2 book`);
+      if (fb2.length > 1) throw new ToolError(`${file.name} holds ${fb2.length} .fb2 books; unzip it and convert them one at a time`);
+      file = { name: fb2[0]!.path.replace(/^.*\//, ''), type: 'application/x-fictionbook+xml', bytes: readZipEntry(file.bytes, fb2[0]!) };
+    }
     const head = new TextDecoder('latin1').decode(file.bytes.subarray(0, 400));
     let book: BookSpec & { notes?: string[] };
     let from: string;
@@ -259,12 +329,13 @@ export const ebookConvert: Engine = {
     const m = book.metadata;
     return {
       text: [
-        `${file.name} (${from}) -> ${name}, ${describeSize(bytes.length)}`,
+        `${original}${original !== file.name ? ` (${file.name} inside)` : ''} (${from}) -> ${name}, ${describeSize(bytes.length)}`,
         `title: ${m.title}`, `author: ${(m.creators ?? []).join(', ') || '(none)'}`,
+        ...(m.series ? [`series: ${m.series}${m.seriesIndex ? `, book ${m.seriesIndex}` : ''}`] : []),
         `${book.chapters.length} chapter${book.chapters.length === 1 ? '' : 's'}, ${(book.resources ?? []).length} picture${(book.resources ?? []).length === 1 ? '' : 's'}${book.coverPath ? ', with a cover' : ''}`,
         ...(book.notes ?? []),
       ].join('\n'),
-      data: { from, title: m.title, authors: m.creators, chapters: book.chapters.length, images: (book.resources ?? []).length, cover: !!book.coverPath },
+      data: { from, title: m.title, authors: m.creators, ...(m.series ? { series: m.series, seriesIndex: m.seriesIndex ?? '' } : {}), chapters: book.chapters.length, images: (book.resources ?? []).length, cover: !!book.coverPath },
       files: [{ name, type: 'application/epub+zip', bytes }],
     };
   },
@@ -286,9 +357,12 @@ export const cbzToPdf: Engine = {
     const result = await imagesToPdf.run({ inputs: pages, pageSize, orientation: 'auto', margin: 0, dpi }, platform);
     const name = `${stem(file.name)}.pdf`;
     const pdf = result.files![0]!;
+    // The order is worked out from the names: show it, so a misplaced page is seen before downloading.
+    const paths = pages.map((p) => p.path);
+    const listed = paths.length <= 12 ? paths.map((p, i) => `${i + 1}. ${p}`) : [...paths.slice(0, 5).map((p, i) => `${i + 1}. ${p}`), `... ${paths.length - 10} more ...`, ...paths.slice(-5).map((p, i) => `${paths.length - 4 + i}. ${p}`)];
     return {
-      text: `${file.name}: ${pages.length} page${pages.length === 1 ? '' : 's'} -> ${name} (${describeSize(pdf.bytes.length)})`,
-      data: { pages: pages.length, name, order: pages.map((p) => p.name) },
+      text: [`${file.name}: ${pages.length} page${pages.length === 1 ? '' : 's'} -> ${name} (${describeSize(pdf.bytes.length)})`, 'Page order:', ...listed].join('\n'),
+      data: { pages: pages.length, name, order: pages.map((p) => p.name), paths },
       files: [{ ...pdf, name }],
     };
   },

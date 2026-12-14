@@ -17,7 +17,7 @@
     }
    },
    "expect": {
-    "matches": "^Opening\\n\\nRocks & salt, café and.tea\\.[\\s\\S]*Second Tide\\n\\nشاطئ البحر and עברית text\\.[\\s\\S]*Endnote one\\.$",
+    "matches": "^\"Salt & Stone\" by Ana Lima & Ben Ode: 3 chapters, \\d+ words\\n\\nOpening\\n\\nRocks & salt, café and.tea\\.[\\s\\S]*Second Tide\\n\\nشاطئ البحر and עברית text\\.[\\s\\S]*Endnote one\\.$",
     "data": {
      "title": "Salt & Stone",
      "authors": [
@@ -26,7 +26,7 @@
      ]
     }
    },
-   "source": "EPUB 3.3 package and nav rules, worked out by hand"
+   "source": "EPUB 3.3 package and nav rules, worked out by hand Changed after the by-hand review (2026-12-14): the result now starts with a title, author, chapter and word count line; notes (linear=no) still come last."
   },
   {
    "id": "n-epub2",
@@ -41,7 +41,7 @@
     }
    },
    "expect": {
-    "text": "Alpha\n\none two three\n\n\nBeta\n\nfour five",
+    "text": "\"Fish & Chips\" by Cee Dee: 2 chapters, 5 words\n\nAlpha\n\none two three\n\n\nBeta\n\nfour five",
     "data": {
      "chapters": 2,
      "words": 5,
@@ -50,7 +50,7 @@
      ]
     }
    },
-   "source": "by hand; text layout as in the worked example"
+   "source": "by hand; text layout as in the worked example Changed after the by-hand review (2026-12-14): the result now starts with a title, author, chapter and word count line."
   },
   {
    "id": "e-cdata-title",
@@ -85,8 +85,9 @@
     "headings": false
    },
    "expect": {
-    "text": "one two three\n\n\nfour five"
-   }
+    "text": "\"Fish & Chips\" by Cee Dee: 2 chapters, 5 words\n\none two three\n\n\nfour five"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the result now starts with a title, author, chapter and word count line."
   },
   {
    "id": "n-fixture",
@@ -251,6 +252,27 @@
    "expect": {
     "error": "not a ZIP"
    }
+  },
+  {
+   "id": "e-nav-in-spine",
+   "kind": "edge",
+   "title": "EPUB 3 with its contents page in the spine (linear=no)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "reise.epub",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "text": "\"Zoës Reise\" by Jürgen Groß: 2 chapters, 9 words (the contents page is left out)\n\nKapitel Eins\n\nEs war kalt.\n\n\nKapitel Zwei\n\nDann warm.",
+    "data": {
+     "chapters": 2,
+     "words": 9
+    }
+   },
+   "source": "EPUB built with Python zipfile; 5 + 4 words counted by hand. Added after the by-hand review (2026-12-14): the contents list was read as body text."
   }
  ]
 }

@@ -276,6 +276,90 @@
    },
    "outcome": "either",
    "timeoutMs": 60000
+  },
+  {
+   "id": "n-title-with-dot",
+   "kind": "normal",
+   "title": "a title with a dot names the file in full",
+   "args": {
+    "input": "# One\n\nx\n\n# Two\n\ny",
+    "title": "Mr. Smith's Day"
+   },
+   "expect": {
+    "matches": "^Mr\\. Smith's Day\\.epub: \"Mr\\. Smith's Day\"",
+    "data": {
+     "name": "Mr. Smith's Day.epub"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): it was saved as Mr.epub."
+  },
+  {
+   "id": "n-cp1252-txt",
+   "kind": "normal",
+   "title": "a Windows-1252 .txt with CHAPTER lines",
+   "args": {
+    "file": {
+     "file": {
+      "name": "old tale.txt",
+      "base64": "Q0hBUFRFUiBJDQoNCkNhZukgYXUgbGFpdCwgbmHvdmUuDQoNCkNIQVBURVIgSUkNCg0KVGhlIGVuZC4NCg=="
+     }
+    },
+    "language": "de"
+   },
+   "expect": {
+    "contains": [
+     "old tale.epub: \"old tale\", 2 chapters",
+     "1. CHAPTER I\n2. CHAPTER II",
+     "read as Windows-1252"
+    ],
+    "files": {
+     "zip": {
+      "OEBPS/text/ch001.xhtml": [
+       "Café au lait, naïve."
+      ],
+      "OEBPS/content.opf": [
+       "<dc:language>de</dc:language>",
+       "<dc:title>old tale</dc:title>"
+      ]
+     }
+    }
+   },
+   "source": "bytes written with Python's cp1252 codec. Added after the by-hand review (2026-12-14): the text was read as UTF-8 (Caf\\ufffd) and the book titled 'CHAPTER I'."
+  },
+  {
+   "id": "e-missing-image",
+   "kind": "edge",
+   "title": "a Markdown picture whose file is not given",
+   "args": {
+    "input": "# Trip\n\n![A photo](photo.png)\n\nText."
+   },
+   "expect": {
+    "contains": [
+     "1 picture left out",
+     "photo.png"
+    ],
+    "files": {
+     "zip": {
+      "OEBPS/text/ch001.xhtml": [
+       "[A photo]"
+      ]
+     }
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): the EPUB held <img src=\"photo.png\"> with no such file (an epubcheck error)."
+  },
+  {
+   "id": "b-language-name",
+   "kind": "breaking",
+   "title": "a language name instead of a code",
+   "args": {
+    "input": "# T\n\nx",
+    "language": "German"
+   },
+   "expect": {
+    "error": "for German use de"
+   },
+   "source": "BCP 47 codes. Added after the by-hand review (2026-12-14): 'German' was written into dc:language."
   }
  ]
 }

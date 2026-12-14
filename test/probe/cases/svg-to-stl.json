@@ -256,6 +256,23 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-text-only",
+   "kind": "breaking",
+   "title": "an SVG holding only a <text> logo",
+   "args": {
+    "input": {
+     "file": {
+      "name": "logo.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60mm\" height=\"20mm\" viewBox=\"0 0 60 20\"><text x=\"2\" y=\"15\" font-size=\"14\">Gruß</text></svg>"
+     }
+    }
+   },
+   "expect": {
+    "error": "The SVG has no shapes to extrude: 1 <text> was left out; convert text to paths in your editor first"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the refusal talked about open lines the file did not have."
   }
  ]
 }

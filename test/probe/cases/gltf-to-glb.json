@@ -311,6 +311,50 @@
     ]
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-truncated-glb",
+   "kind": "breaking",
+   "title": "a GLB cut short",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "tri.glb",
+       "base64": "Z2xURgIAAADUAQAAlAEAAEpTT057ImFzc2V0IjogeyJ2ZXJzaW9uIjogIjIuMCIsICJnZW5lcmF0b3IiOiAiYnkgaGFuZCJ9LCAic2NlbmUiOiAwLCAic2NlbmVzIjogW3sibm9kZXMiOiBbMF19XSwgIm5vZGVzIjogW3sibWVzaCI6IDB9XSwgIm1lc2hlcyI6IFt7InByaW1pdGl2ZXMiOiBbeyJhdHRyaWJ1dGVzIjogeyJQT1NJVElPTiI6IDB9fV19XSw="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "tri.glb is cut short: it says 468 bytes but has 200"
+   },
+   "source": "header length field read with struct.unpack. Added after the by-hand review (2026-12-14): it failed with a raw JSON.parse error."
+  },
+  {
+   "id": "b-missing-texture-decoded",
+   "kind": "breaking",
+   "title": "a missing texture is named as on disk",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "t.gltf",
+       "text": "{\"asset\": {\"version\": \"2.0\", \"generator\": \"by hand\"}, \"scene\": 0, \"scenes\": [{\"nodes\": [0]}], \"nodes\": [{\"mesh\": 0}], \"meshes\": [{\"primitives\": [{\"attributes\": {\"POSITION\": 0}, \"material\": 0}]}], \"buffers\": [{\"uri\": \"tri.bin\", \"byteLength\": 36}], \"bufferViews\": [{\"buffer\": 0, \"byteOffset\": 0, \"byteLength\": 36}], \"accessors\": [{\"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [0, 0, 0], \"max\": [1, 1, 0]}], \"images\": [{\"uri\": \"textures/Farbe%201.png\"}], \"textures\": [{\"source\": 0}], \"materials\": [{\"pbrMetallicRoughness\": {\"baseColorTexture\": {\"index\": 0}}}]}"
+      }
+     },
+     {
+      "file": {
+       "name": "tri.bin",
+       "base64": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "needs the texture \"textures/Farbe 1.png\""
+   },
+   "source": "Added after the by-hand review (2026-12-14): the name was shown percent-encoded (Farbe%201.png)."
   }
  ]
 }

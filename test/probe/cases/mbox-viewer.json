@@ -291,6 +291,41 @@
    },
    "outcome": "either",
    "timeoutMs": 60000
+  },
+  {
+   "id": "n-read-utf8-escaped-from",
+   "kind": "normal",
+   "title": "UTF-8 body with an escaped >From line keeps its accents",
+   "args": {
+    "input": {
+     "file": {
+      "name": "u.mbox",
+      "base64": "RnJvbSBhQGIuYyBNb24gSmFuICAxIDAwOjAwOjAwIDIwMjQKRnJvbTogYUBiLmMKVG86IGRAZS5mClN1YmplY3Q6IEhpCk1JTUUtVmVyc2lvbjogMS4wCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsgY2hhcnNldD11dGYtOApDb250ZW50LVRyYW5zZmVyLUVuY29kaW5nOiA4Yml0CgpHcsO8w59lCj5Gcm9tIGhlcmUgb24KPj5Gcm9tIGtlcHQgb25jZQoK"
+     }
+    },
+    "mode": "read"
+   },
+   "expect": {
+    "matches": "\\nGrüße\\nFrom here on\\n>From kept once$"
+   },
+   "source": "mboxrd rule: one '>' is dropped from '>+From ' lines; body bytes written with Python as UTF-8. Added after the by-hand review (2026-12-14): ß (C3 9F) came out as \\ufffd x."
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.mbox",
+      "text": ""
+     }
+    }
+   },
+   "expect": {
+    "error": "empty.mbox is empty"
+   },
+   "source": "Added after the by-hand review (2026-12-14): it said 'not an MBOX file'."
   }
  ]
 }

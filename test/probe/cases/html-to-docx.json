@@ -125,10 +125,11 @@
      "count": 1
     },
     "contains": [
-     "Could not fetch resource"
+     "https://ex.com/x.png is on the web and pictures are not downloaded",
+     "file:///etc/passwd was not found"
     ]
    },
-   "source": "description: linked pictures are not fetched",
+   "source": "description: linked pictures are not fetched Changed after the by-hand review (2026-12-14): pandoc's PandocResourceNotFound warning is now said in plain words (markdown-to-epub review).",
    "timeoutMs": 60000
   },
   {
@@ -136,14 +137,14 @@
    "kind": "edge",
    "title": "RTL paragraph and emoji",
    "args": {
-    "input": "<p dir=\"rtl\">שלום עולם</p><p>हिन्दी 👨\u200d👩\u200d👧</p>"
+    "input": "<p dir=\"rtl\">שלום עולם</p><p>हिन्दी 👨‍👩‍👧</p>"
    },
    "expect": {
     "files": {
      "zip": {
       "word/document.xml": [
        "שלום עולם",
-       "हिन्दी 👨\u200d👩\u200d👧"
+       "हिन्दी 👨‍👩‍👧"
       ]
      }
     }

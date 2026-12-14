@@ -12,13 +12,47 @@ interface Shape { kind: 'path' | 'text'; points?: Pt[]; closed?: boolean; text?:
 const r = (n: number) => +n.toFixed(4);
 const stem = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'drawing';
 
+// Code pages a DXF before AutoCAD 2007 names in $DWGCODEPAGE, as TextDecoder labels.
+const CODE_PAGES: Record<string, string> = {
+  ANSI_874: 'windows-874', ANSI_932: 'shift_jis', ANSI_936: 'gbk', ANSI_949: 'euc-kr', ANSI_950: 'big5', ANSI_1250: 'windows-1250', ANSI_1251: 'windows-1251',
+  ANSI_1252: 'windows-1252', ANSI_1253: 'windows-1253', ANSI_1254: 'windows-1254', ANSI_1255: 'windows-1255', ANSI_1256: 'windows-1256', ANSI_1257: 'windows-1257', ANSI_1258: 'windows-1258',
+};
+
+/**
+ * A DXF file's text. From AutoCAD 2007 ($ACADVER AC1021) DXF is UTF-8; older files are in the drawing's
+ * code page ($DWGCODEPAGE, usually ANSI_1252). Text that is valid UTF-8 is read as UTF-8 either way.
+ */
+export function decodeDxf(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    const head = new TextDecoder('windows-1252').decode(bytes.subarray(0, 16384));
+    const page = /\$DWGCODEPAGE\s*\r?\n\s*3\s*\r?\n\s*(\S+)/i.exec(head)?.[1]?.toUpperCase() ?? '';
+    try { return new TextDecoder(CODE_PAGES[page] ?? 'windows-1252').decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+  }
+}
+
+// \M+nXXXX: a double-byte character in an Asian code page, n naming the page.
+const MBCS: Record<string, string> = { 1: 'shift_jis', 2: 'big5', 3: 'euc-kr', 5: 'gbk' };
+
+/** AutoCAD's escapes for characters outside the code page: \U+00DF and \M+1XXXX. */
+function unescapeDxf(value: string): string {
+  if (!value.includes('\\')) return value;
+  return value.replace(/\\U\+([0-9A-Fa-f]{4})/g, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/\\M\+([1-5])([0-9A-Fa-f]{4})/g, (whole, page: string, hex: string) => {
+      const label = MBCS[page];
+      if (!label) return whole;
+      try { return new TextDecoder(label, { fatal: true }).decode(Uint8Array.of(parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2), 16))); } catch { return whole; }
+    });
+}
+
 function pairs(text: string): Pair[] {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   const out: Pair[] = [];
   for (let i = 0; i + 1 < lines.length; i += 2) {
     const code = Number(lines[i]!.trim());
     if (!Number.isInteger(code)) throw new ToolError(`The DXF is malformed near line ${i + 1} (expected a group code)`);
-    out.push([code, lines[i + 1]!.trim()]);
+    out.push([code, unescapeDxf(lines[i + 1]!.trim())]);
   }
   return out;
 }
@@ -45,6 +79,26 @@ function entities(list: Pair[]): Entity[] {
     else if (out.length) { out.at(-1)!.codes.push([code, value]); if (code === 8) out.at(-1)!.layer = value; }
   }
   return out;
+}
+
+/**
+ * The entity's object coordinate system (OCS) as a matrix to world X and Y, from its extrusion direction
+ * (codes 210, 220, 230) by AutoCAD's arbitrary axis algorithm, with the elevation `z`. MIRROR in AutoCAD
+ * gives arcs and circles the direction 0,0,-1, which flips X. Undefined for the usual 0,0,1.
+ */
+function ocsMatrix(e: Entity, z: number): Matrix | undefined {
+  if (!e.codes.some((c) => c[0] === 230 || c[0] === 210)) return undefined;
+  let [nx, ny, nz] = [num(e, 210), num(e, 220), num(e, 230, 1)];
+  const length = Math.hypot(nx, ny, nz);
+  if (!(length > 0)) return undefined;
+  [nx, ny, nz] = [nx / length, ny / length, nz / length];
+  if (Math.abs(nx) < 1e-12 && Math.abs(ny) < 1e-12 && nz > 0) return undefined;
+  // Ax = (Wy or Wz) x N, Ay = N x Ax.
+  let [ax, ay, az] = Math.abs(nx) < 1 / 64 && Math.abs(ny) < 1 / 64 ? [nz, 0, -nx] : [-ny, nx, 0];
+  const al = Math.hypot(ax, ay, az);
+  [ax, ay, az] = [ax / al, ay / al, az / al];
+  const [bx, by] = [ny * az - nz * ay, nz * ax - nx * az];
+  return [ax, ay, bx, by, z * nx, z * ny];
 }
 
 const num = (e: Entity, code: number, fallback = 0) => { const v = e.codes.find((c) => c[0] === code); return v ? Number(v[1]) : fallback; };
@@ -154,16 +208,32 @@ export function readDxf(text: string): Drawing {
       layers.add(e.layer);
       const color = e.codes.some((c) => c[0] === 62) ? num(e, 62) : undefined;
       counts.set(e.type, (counts.get(e.type) ?? 0) + 1);
+      // Arcs, circles, 2D polylines, text and inserts are in the entity's own coordinate system.
+      const ocs = ocsMatrix(e, num(e, e.type === 'LWPOLYLINE' ? 38 : 30));
+      const om = ocs ? compose(m, ocs) : m;
       switch (e.type) {
         case 'LINE': add([[num(e, 10), num(e, 20)], [num(e, 11), num(e, 21)]], false, m, e, color); break;
         case 'POINT': { const p: Pt = [num(e, 10), num(e, 20)]; add([p, [p[0] + 1e-3, p[1]]], false, m, e, color); break; }
-        case 'CIRCLE': add(arcPoints(num(e, 10), num(e, 20), num(e, 40), num(e, 40), 0, 0, 2 * Math.PI), true, m, e, color); break;
-        case 'ARC': add(arcPoints(num(e, 10), num(e, 20), num(e, 40), num(e, 40), 0, (num(e, 50) * Math.PI) / 180, (num(e, 51) * Math.PI) / 180), false, m, e, color); break;
+        case 'CIRCLE': add(arcPoints(num(e, 10), num(e, 20), num(e, 40), num(e, 40), 0, 0, 2 * Math.PI), true, om, e, color); break;
+        case 'ARC': add(arcPoints(num(e, 10), num(e, 20), num(e, 40), num(e, 40), 0, (num(e, 50) * Math.PI) / 180, (num(e, 51) * Math.PI) / 180), false, om, e, color); break;
         case 'ELLIPSE': {
-          const [mx, my] = [num(e, 11), num(e, 21)];
-          const major = Math.hypot(mx, my);
-          const full = Math.abs(num(e, 42, 2 * Math.PI) - num(e, 41) - 2 * Math.PI) < 1e-6;
-          add(arcPoints(num(e, 10), num(e, 20), major, major * num(e, 40, 1), Math.atan2(my, mx), num(e, 41), num(e, 42, 2 * Math.PI)), full, m, e, color);
+          // Centre and major axis are in world coordinates; the minor axis is extrusion x major (so 0,0,-1 turns the other way).
+          const [cx, cy] = [num(e, 10), num(e, 20)];
+          const major: [number, number, number] = [num(e, 11), num(e, 21), num(e, 31)];
+          let [nx, ny, nz] = [num(e, 210), num(e, 220), num(e, 230, 1)];
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          [nx, ny, nz] = [nx / nl, ny / nl, nz / nl];
+          const ratio = num(e, 40, 1);
+          const minor: Pt = [(ny * major[2] - nz * major[1]) * ratio, (nz * major[0] - nx * major[2]) * ratio];
+          let [t0, t1] = [num(e, 41), num(e, 42, 2 * Math.PI)];
+          while (t1 <= t0) t1 += 2 * Math.PI;
+          const full = Math.abs(t1 - t0 - 2 * Math.PI) < 1e-6;
+          const steps = Math.max(4, Math.ceil((t1 - t0) / (Math.PI / 36)));
+          const points = Array.from({ length: steps + 1 }, (_, k) => {
+            const t = t0 + ((t1 - t0) * k) / steps;
+            return [cx + major[0] * Math.cos(t) + minor[0] * Math.sin(t), cy + major[1] * Math.cos(t) + minor[1] * Math.sin(t)] as Pt;
+          });
+          add(points, full, m, e, color);
           break;
         }
         case 'LWPOLYLINE': {
@@ -174,7 +244,7 @@ export function readDxf(text: string): Drawing {
             else if (code === 42 && pts.length) pts.at(-1)!.bulge = Number(value);
           }
           const closed = (num(e, 70) & 1) === 1;
-          add(withBulges(pts, closed), closed, m, e, color);
+          add(withBulges(pts, closed), closed, om, e, color);
           break;
         }
         case 'POLYLINE': {
@@ -185,7 +255,8 @@ export function readDxf(text: string): Drawing {
           i = j - 1;
           if (num(e, 70) & (16 | 64)) { skipped.set('POLYLINE (3D mesh)', (skipped.get('POLYLINE (3D mesh)') ?? 0) + 1); break; }
           const closed = (num(e, 70) & 1) === 1;
-          add(withBulges(pts, closed), closed, m, e, color);
+          // A 3D polyline (flag 8) has world coordinates; a 2D one is in its OCS.
+          add(withBulges(pts, closed), closed, num(e, 70) & 8 ? m : om, e, color);
           break;
         }
         case 'SPLINE': {
@@ -197,10 +268,12 @@ export function readDxf(text: string): Drawing {
           break;
         }
         case 'TEXT': case 'MTEXT': {
-          const p = apply(m, [num(e, 10), num(e, 20)]);
+          // TEXT is placed in its OCS, MTEXT in world coordinates. The text stays readable either way.
+          const p = apply(e.type === 'TEXT' ? om : m, [num(e, 10), num(e, 20)]);
           grow(p);
           const raw = e.codes.filter((c) => c[0] === 3 || c[0] === 1).map((c) => c[1]).join('');
-          const textValue = e.type === 'MTEXT' ? raw.replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;]*;/g, '').replace(/[{}]/g, '') : raw;
+          // MTEXT: \P starts a new paragraph (a line here); other \X...; codes and braces are formatting.
+          const textValue = e.type === 'MTEXT' ? raw.replace(/\\P/g, '\n').replace(/\\[A-Za-z][^;\n]*;/g, '').replace(/[{}]/g, '') : raw;
           const scale = Math.hypot(m[0], m[1]);
           shapes.push({ kind: 'text', text: textValue.replace(/%%[cC]/g, 'Ø').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±'), x: p[0], y: p[1], size: num(e, 40, 2.5) * scale, angle: num(e, 50) + (Math.atan2(m[1], m[0]) * 180) / Math.PI, layer: e.layer, color });
           break;
@@ -211,7 +284,7 @@ export function readDxf(text: string): Drawing {
           const a = (num(e, 50) * Math.PI) / 180;
           const [sx, sy] = [num(e, 41, 1), num(e, 42, 1)];
           const local: Matrix = compose(compose([1, 0, 0, 1, num(e, 10), num(e, 20)], [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]), [sx, 0, 0, sy, -block.base[0] * sx, -block.base[1] * sy]);
-          draw(block.items.map((item) => ({ ...item, codes: item.codes })), compose(m, local), depth + 1, e.layer);
+          draw(block.items.map((item) => ({ ...item, codes: item.codes })), compose(om, local), depth + 1, e.layer);
           break;
         }
         case 'VERTEX': case 'SEQEND': case 'ATTDEF': case 'ATTRIB': case 'VIEWPORT': break;
@@ -246,7 +319,10 @@ export function drawingSvg(d: Drawing, strokeWidth: number): string {
   const groups = [...byLayer].map(([layer, shapes]) => `<g id="${escape(layer).replace(/"/g, '')}">${shapes.map((s) => {
     const stroke = s.color !== undefined && ACI[s.color] ? ` stroke="${ACI[s.color]}"` : '';
     if (s.kind === 'path') return `<path d="${pathOf(s.points!, !!s.closed)}"${stroke}/>`;
-    return `<text x="${r(s.x!)}" y="${r(-s.y!)}" font-size="${r(s.size!)}"${s.angle ? ` transform="rotate(${r(-s.angle)} ${r(s.x!)} ${r(-s.y!)})"` : ''} fill="${s.color !== undefined && ACI[s.color] ? ACI[s.color] : '#000'}" stroke="none">${escape(s.text ?? '')}</text>`;
+    // Each MTEXT paragraph on a line of its own, 1.4 text heights apart.
+    const lines = (s.text ?? '').split('\n');
+    const body = lines.length === 1 ? escape(lines[0]!) : lines.map((line, k) => `<tspan x="${r(s.x!)}"${k ? ` dy="${r(s.size! * 1.4)}"` : ''}>${escape(line)}</tspan>`).join('');
+    return `<text x="${r(s.x!)}" y="${r(-s.y!)}" font-size="${r(s.size!)}"${s.angle ? ` transform="rotate(${r(-s.angle)} ${r(s.x!)} ${r(-s.y!)})"` : ''} fill="${s.color !== undefined && ACI[s.color] ? ACI[s.color] : '#000'}" stroke="none">${body}</text>`;
   }).join('')}</g>`).join('\n');
   const unit = d.units === 'millimetres' ? 'mm' : d.units === 'centimetres' ? 'cm' : d.units === 'inches' ? 'in' : '';
   const size = unit ? ` width="${r(vb[2]!)}${unit}" height="${r(vb[3]!)}${unit}"` : '';
@@ -262,7 +338,7 @@ export const dxfView: Engine = {
   },
   run({ input, strokeWidth }) {
     const file = input as FileData;
-    const d = readDxf(new TextDecoder().decode(file.bytes));
+    const d = readDxf(decodeDxf(file.bytes));
     const svg = drawingSvg(d, strokeWidth);
     const [x0, y0, x1, y1] = d.bounds;
     const lines = [

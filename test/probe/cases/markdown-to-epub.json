@@ -174,9 +174,10 @@
    },
    "expect": {
     "contains": [
-     "Could not fetch resource"
+     "/etc/hosts was not found, so the result has no picture there"
     ]
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): pandoc's PandocResourceNotFound warning is now said in plain words."
   },
   {
    "id": "b-remote",
@@ -209,6 +210,39 @@
    },
    "outcome": "either",
    "timeoutMs": 60000
+  },
+  {
+   "id": "n-name-from-title",
+   "kind": "normal",
+   "title": "pasted text is saved under its title, a missing picture explained",
+   "args": {
+    "input": "# Ankunft\n\n![Foto](photo.png)\n\nDer Zug kam spät.",
+    "title": "Reise nach Köln"
+   },
+   "expect": {
+    "contains": [
+     "to EPUB: Reise nach Köln.epub",
+     "photo.png was not found, so the result has no picture there"
+    ],
+    "data": {
+     "name": "Reise nach Köln.epub"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): every pasted book was document.epub, and the warning was pandoc's raw PandocResourceNotFound."
+  },
+  {
+   "id": "e-name-from-heading",
+   "kind": "edge",
+   "title": "no title: the file is named after the first heading",
+   "args": {
+    "input": "# Arrival\n\nLate."
+   },
+   "expect": {
+    "data": {
+     "name": "Arrival.epub"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14)."
   }
  ]
 }

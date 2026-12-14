@@ -1,4 +1,5 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { detect } from '../files/detect.ts';
 
 // Triangle meshes: reading and writing STL (binary and ASCII), OBJ and PLY,
 // and measuring them (size, area, volume, whether they are closed).
@@ -16,7 +17,7 @@ function isAsciiStl(bytes: Uint8Array): boolean {
   return head.startsWith('solid') && /facet|endsolid/.test(decoder.decode(bytes.subarray(0, Math.min(bytes.length, 4096))));
 }
 
-export function readStl(bytes: Uint8Array): Mesh {
+export function readStl(bytes: Uint8Array, name = 'This file'): Mesh {
   const positions: number[] = [];
   if (isAsciiStl(bytes)) {
     const text = decoder.decode(bytes);
@@ -26,7 +27,16 @@ export function readStl(bytes: Uint8Array): Mesh {
     if (bytes.length < 84) throw new ToolError('This is not an STL file (it is shorter than the 84-byte header)');
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const count = view.getUint32(80, true);
-    if (84 + count * 50 > bytes.length) throw new ToolError(`The STL says it has ${count} triangles but the file is too short for them`);
+    // A binary STL is 84 + 50 bytes per triangle. Off that, and with another format's signature or far too
+    // short, it is some other file renamed .stl.
+    if (84 + count * 50 !== bytes.length) {
+      const found = detect(bytes).detected;
+      if (found && found.mime !== 'text/plain') throw new ToolError(`${name} is not an STL model (it looks like ${/^[aeiou]/i.test(found.label) ? 'an' : 'a'} ${found.label})`);
+    }
+    if (84 + count * 50 > bytes.length) {
+      if (count * 50 > bytes.length * 2) throw new ToolError(`${name} is not an STL model: it is neither an ASCII STL (starting with "solid") nor a binary STL (84 bytes plus 50 per triangle)`);
+      throw new ToolError(`The STL says it has ${count} triangles but the file is too short for them; it may be cut short`);
+    }
     for (let i = 0; i < count; i++) {
       const at = 84 + i * 50 + 12;
       for (let k = 0; k < 9; k++) positions.push(view.getFloat32(at + k * 4, true));
@@ -145,7 +155,7 @@ export function readMesh(file: FileData): Mesh & { format: string } {
   if (head === 'ply\n' || head === 'ply\r') return { ...readPly(b), format: 'PLY' };
   if (head === 'glTF') throw new ToolError('This is a GLB model; open it with the 3D viewer or the glTF converter');
   if (/\.obj$/i.test(file.name) || (!/\.stl$/i.test(file.name) && /^\s*(#|v |o |g |mtllib)/m.test(decoder.decode(b.subarray(0, 2048))) && !isAsciiStl(b))) return { ...readObj(decoder.decode(b)), format: 'OBJ' };
-  return { ...readStl(b), format: isAsciiStl(b) ? 'ASCII STL' : 'binary STL' };
+  return { ...readStl(b, file.name), format: isAsciiStl(b) ? 'ASCII STL' : 'binary STL' };
 }
 
 // ------------------------------------------------------------------ writing

@@ -253,6 +253,38 @@
     "strokeWidth": -1
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-mirrored-arc-cp1252",
+   "kind": "normal",
+   "title": "AutoCAD 2000 DXF in cp1252 with a mirrored arc, \\U+ escapes and a two-line MTEXT",
+   "args": {
+    "input": {
+     "file": {
+      "name": "plan.dxf",
+      "base64": "MA0KU0VDVElPTg0KMg0KSEVBREVSDQo5DQokQUNBRFZFUg0KMQ0KQUMxMDE1DQo5DQokRFdHQ09ERVBBR0UNCjMNCkFOU0lfMTI1Mg0KOQ0KJElOU1VOSVRTDQo3MA0KNA0KMA0KRU5EU0VDDQowDQpTRUNUSU9ODQoyDQpFTlRJVElFUw0KMA0KQVJDDQo4DQpCZW1h33VuZw0KMTANCi01MA0KMjANCjI1DQozMA0KMA0KNDANCjEwDQo1MA0KMA0KNTENCjkwDQoyMTANCjANCjIyMA0KMA0KMjMwDQotMQ0KMA0KVEVYVA0KOA0KQmVtYd91bmcNCjEwDQo0MA0KMjANCjI1DQozMA0KMA0KNDANCjIuNQ0KMQ0KTWFcVSswMERGZSAlJWMxMCBcVSsyMjY0IDUNCjANCk1URVhUDQo4DQpCZW1h33VuZw0KMTANCjQ1DQoyMA0KMzANCjMwDQowDQo0MA0KMg0KMQ0KWmVpbGUgMVxQWmVpbGUgMg0KMA0KRU5EU0VDDQowDQpFT0YNCg=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "extent: 10 x 10 (X 40 to 50, Y 25 to 35)",
+     "layers: Bemaßung"
+    ],
+    "data": {
+     "layers": [
+      "Bemaßung"
+     ]
+    },
+    "files": {
+     "contains": [
+      "Maße Ø10 ≤ 5",
+      "<tspan x=\"45\">Zeile 1</tspan><tspan x=\"45\" dy=\"2.8\">Zeile 2</tspan>",
+      "<g id=\"Bemaßung\">"
+     ]
+    }
+   },
+   "source": "DXF written with Python in cp1252. Arbitrary axis algorithm for 0,0,-1: Ax = (-1,0,0), Ay = (0,1,0), so the OCS arc about (-50,25) is drawn about (50,25), X 40 to 50, Y 25 to 35 (sampled in Python). Added after the by-hand review (2026-12-14): the arc was drawn at X -60 to -50, \\U+00DF shown literally, the layer read as Bema\\ufffdung and \\P made a space."
   }
  ]
 }

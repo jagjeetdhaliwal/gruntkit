@@ -266,6 +266,14 @@ const PARAMS: Record<string, Param> = {
   save: { type: 'boolean', default: false, description: 'Also return a text result as a file. Word, ODT, EPUB and PowerPoint results are always files.' },
 };
 
+/** pandoc's warning for a picture it could not find, in plain words. */
+function plainWarning(line: string): string {
+  const missing = /^Could not fetch resource (.+?): PandocResourceNotFound/.exec(line.trim());
+  if (!missing) return line;
+  const where = /^(https?|ftp):\/\//i.test(missing[1]!) ? 'is on the web and pictures are not downloaded' : 'was not found';
+  return `${missing[1]} ${where}, so the result has no picture there (give the picture as a data: URL to include it)`;
+}
+
 async function convert(args: Record<string, unknown>, platform: Parameters<Engine['run']>[1], fixedFrom = false) {
   const file = args.file as FileData | undefined;
   const text = String(args.input ?? '');
@@ -321,9 +329,12 @@ async function convert(args: Record<string, unknown>, platform: Parameters<Engin
     }
     throw error;
   }
-  const stem = file ? stemOf(file.name) : 'document';
+  // Pasted text has no file name: name the result after its title (for an e-book, else its first heading).
+  const heading = to === 'epub' && from === 'markdown' ? /^#[ \t]+(.+?)[ \t#]*$/m.exec(edited)?.[1] : undefined;
+  const titled = (job.title || heading || '').replace(/[\u0000-\u001f\\/:*?"<>|]+/g, '_').replace(/[. ]+$/, '').slice(0, 80).trim();
+  const stem = file ? stemOf(file.name) : titled || 'document';
   const name = `${stem}.${target.ext[0]}`;
-  const warnings = [...(prepared?.notes ?? []), ...fixes, ...run.warnings];
+  const warnings = [...(prepared?.notes ?? []), ...fixes, ...run.warnings.map(plainWarning)];
   const common = { from, to, name, pandoc: run.version, warnings };
 
   if (target.binary) {

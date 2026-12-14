@@ -125,6 +125,14 @@ export class JobError extends Error {
   override name = 'JobError';
 }
 
+/** LibreDWG's critical error bits (dwg.h DWG_ERR_*) in words a person can act on. */
+function dwgFailure(code: number): string {
+  if (code & 8192) return 'This DWG is too large to read here (LibreDWG ran out of memory)';
+  // CLASSESNOTFOUND 128, SECTIONNOTFOUND 256, PAGENOTFOUND 512, INVALIDDWG 2048: the file's structure is broken.
+  if (code & (128 | 256 | 512 | 2048)) return 'This DWG is damaged or incomplete (its sections could not be read); download it again or save it again from the CAD program';
+  return 'LibreDWG could not read this DWG; it may be damaged, or saved by a version LibreDWG does not read (try saving it as AutoCAD 2000 to 2018 DWG)';
+}
+
 const once = <T>(make: () => Promise<T>) => {
   let value: Promise<T> | undefined;
   return () => (value ??= make().catch((error: unknown) => { value = undefined; throw error; }));
@@ -176,7 +184,7 @@ export async function runJob<K extends Kind>(job: JobOf<K>, libs: HeavyLibs): Pr
         lib.FS.writeFile('in.dwg', j.file.bytes);
         const code = lib.dwg_write_dxf('in.dwg', 'out.dxf');
         // LibreDWG's error bits: 128 and above are critical (the file could not be read).
-        if (code >= 128 || !lib.FS.analyzePath('out.dxf').exists) throw new JobError(`LibreDWG could not read this DWG (error code ${code})`);
+        if (code >= 128 || !lib.FS.analyzePath('out.dxf').exists) throw new JobError(dwgFailure(code));
         const dxf = lib.FS.readFile('out.dxf').slice();
         const head = new TextDecoder().decode(dxf.subarray(0, 400));
         return { dxf, version: /\$ACADVER\s+1\s+(AC\d{4})/.exec(head)?.[1] ?? '' } as HeavyResults[K];

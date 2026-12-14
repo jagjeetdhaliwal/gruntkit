@@ -21,6 +21,10 @@ const toWord = {
   toc: 'Add a table of contents made from the headings at the start of the Word document.',
   title: 'The document title, shown at the top of the Word document and in its properties. Empty keeps the input\'s own title, if any.',
 };
+const toEpub = {
+  toc: 'Add a contents page listing the chapters.',
+  title: 'The book\'s title, written into the EPUB and used to name the file (when empty, the file is named after the first heading).',
+};
 const toMarkdown = {
   standalone: 'Write a whole document rather than the body alone; for Markdown this adds little, so it is usually left off.',
   toc: 'Add a list of the headings at the top (only with standalone).',
@@ -68,7 +72,7 @@ export const docConvertTools: Tool[] = [
   defineTool(fromMarkdown, { id: 'markdown-to-latex', paramDescriptions: toLatex, name: 'Markdown to LaTeX', category: 'text', preset: { from: 'markdown', to: 'latex' },
     description: 'Turn Markdown into LaTeX with pandoc: sections, lists, tables, footnotes, links, code and $maths$. Tick standalone for a whole document with its preamble.',
     keywords: ['md to tex', 'markdown to tex', 'convert markdown to latex', 'markdown latex'] }),
-  defineTool(fromMarkdown, { id: 'markdown-to-epub', name: 'Markdown to EPUB', category: 'files', preset: { from: 'markdown', to: 'epub', standalone: true, wrap: 'none', save: false },
+  defineTool(fromMarkdown, { id: 'markdown-to-epub', paramDescriptions: toEpub, name: 'Markdown to EPUB', category: 'files', preset: { from: 'markdown', to: 'epub', standalone: true, wrap: 'none', save: false },
     description: 'Make an EPUB 3 e-book from Markdown text or a .md file with pandoc: each top-level heading starts a chapter, with the title you give and an optional contents page. Other formats (Word, LaTeX) go through document-converter.',
     keywords: ['md to epub', 'markdown ebook', 'write an ebook in markdown', 'markdown to kindle'] }),
 ];

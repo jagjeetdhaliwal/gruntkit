@@ -135,7 +135,7 @@ export const ebooksExamples: Examples = {
     {
       title: 'an EPUB 2 book',
       args: { input: { fixture: 'epub' } },
-      expect: { text: '1. The Storm\n\nThe wind rose at dusk.\n\nElsie lit the lamp—twice.\n\n\n2. Morning\n\nBy morning the sea was glass.', data: { title: 'The Lighthouse Keeper', authors: ['Mara Quill'], chapters: 2, words: 18 }, files: { count: 1, type: 'text/plain; charset=utf-8' } },
+      expect: { text: '"The Lighthouse Keeper" by Mara Quill: 2 chapters, 18 words\n\n1. The Storm\n\nThe wind rose at dusk.\n\nElsie lit the lamp—twice.\n\n\n2. Morning\n\nBy morning the sea was glass.', data: { title: 'The Lighthouse Keeper', authors: ['Mara Quill'], chapters: 2, words: 18 }, files: { count: 1, type: 'text/plain; charset=utf-8' } },
     },
     { title: 'not an EPUB', args: { input: { fixture: 'zip' } }, expect: { error: 'META-INF/container.xml is missing' } },
   ],

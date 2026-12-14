@@ -4,7 +4,7 @@
 import { need, type Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import type { OcctMesh } from '../heavy/jobs.ts';
-import { readDxf, drawingSvg } from './dxf.ts';
+import { decodeDxf, readDxf, drawingSvg } from './dxf.ts';
 import { gltfMesh, MIME, readGlb, writeGlb } from './gltf.ts';
 import { measure, sizeText, weld, writeStl, type Mesh } from './mesh.ts';
 import { pushAll } from '../extremes.ts';
@@ -86,6 +86,11 @@ export const modelToGlb: Engine = {
     const ordered = [main, ...files.filter((f) => f !== main)];
     const converted = await need(platform, 'heavy').run({ kind: 'assimp', files: ordered.map((f) => ({ name: f.name, bytes: f.bytes })) });
     const { glb, missing } = embedTextures(converted.glb, files);
+    // An OBJ's colours and textures are in the .mtl it names (mtllib); without it the model comes out grey.
+    const given = new Set(files.map((f) => f.name.toLowerCase()));
+    const missingMtl = ext(main.name) !== 'obj' ? [] : [...new TextDecoder().decode(main.bytes).matchAll(/^[ \t]*mtllib[ \t]+(.+?)[ \t]*$/gm)]
+      .map((m) => m[1]!.replace(/^.*[\\/]/, ''))
+      .filter((n) => !given.has(safeName(n, 0).toLowerCase()) && !n.split(/\s+/).every((part) => given.has(safeName(part, 0).toLowerCase())));
     const { json, mesh } = glbFacts(glb);
     const s = measure(mesh);
     const name = `${stem(main.name)}.glb`;
@@ -96,9 +101,10 @@ export const modelToGlb: Engine = {
         `${main.name} (${MODEL_FORMATS[ext(main.name)]}) -> ${name}, ${glb.length.toLocaleString('en')} bytes, written by ${generator}`,
         `${plural(counts.meshes, 'mesh', 'meshes')}, ${plural(s.triangles, 'triangle')}, ${plural(counts.materials, 'material')}, ${plural(counts.textures, 'texture')}, ${plural(counts.animations, 'animation')}`,
         `size: ${sizeText(s, 'units')}`,
+        ...(missingMtl.length ? [`not found: ${missingMtl.join(', ')} (add it to keep the colours and textures)`] : []),
         ...(missing.length ? [`not embedded (add these files to include them): ${missing.join(', ')}`] : []),
       ].join('\n'),
-      data: { name, format: MODEL_FORMATS[ext(main.name)], bytes: glb.length, ...counts, triangles: s.triangles, size: s.size.map(r), ...(missing.length ? { missingTextures: missing } : {}) },
+      data: { name, format: MODEL_FORMATS[ext(main.name)], bytes: glb.length, ...counts, triangles: s.triangles, size: s.size.map(r), ...(missing.length ? { missingTextures: missing } : {}), ...(missingMtl.length ? { missingMaterials: missingMtl } : {}) },
       files: [{ name, type: 'model/gltf-binary', bytes: glb }],
     };
   },
@@ -244,7 +250,7 @@ export const dwgToDxf: Engine = {
     const files: FileData[] = [{ name, type: 'image/vnd.dxf', bytes: dxf }];
     const data: Record<string, unknown> = { name, version: magic, bytes: dxf.length };
     try {
-      const d = readDxf(new TextDecoder().decode(dxf));
+      const d = readDxf(decodeDxf(dxf));
       const [x0, y0, x1, y1] = d.bounds;
       lines.push(
         `${plural(d.shapes.length, 'shape')} on ${plural(d.layers.size, 'layer')}; units: ${d.units}`,
