@@ -23,7 +23,8 @@ test('color-convert: known values and rounding', async () => {
   assert.deepEqual((await data('color-convert', { input: '#808080' })).hsl, { h: 0, s: 0, l: 50 });
   assert.deepEqual((await data('color-convert', { input: '#000000' })).cmyk, { c: 0, m: 0, y: 0, k: 100 });
   assert.match(await text('color-convert', { input: 'rgb(255 0 0 / 50%)' }), /^hex: #ff000080\nrgb: rgba\(255, 0, 0, 0\.5\)\nhsl: hsla\(0, 100%, 50%, 0\.5\)/);
-  await assert.rejects(call('color-convert', { input: 'red' }), ToolError);
+  assert.equal((await data('color-convert', { input: 'red' })).hex, '#ff0000');
+  await assert.rejects(call('color-convert', { input: 'banana' }), ToolError);
   await assert.rejects(call('color-convert', { input: '#12345' }), ToolError);
   await assert.rejects(call('color-convert', { input: 'rgb(1, 2)' }), ToolError);
 });
@@ -85,10 +86,10 @@ test('css generators return exact declarations', async () => {
     'border: 1px solid rgba(255, 255, 255, 0.3);',
     'border-radius: 16px;',
   ].join('\n'));
-  // 0x80 = 128: dark = 128 x 0.75 = 96 (#60), light = 128 + 127 x 0.25 = 159.75 -> 160 (#a0).
+  // #808080 has CIE L* 53.59; 25 points either way is L* 28.59 (#434343) and 78.59 (#c2c2c2).
   assert.equal(await text('neumorphism-generator', { color: '#808080', intensity: 0.25, distance: 5, blur: 10, radius: 0, shape: 'pressed' }),
-    'background: #808080;\nborder-radius: 0;\nbox-shadow: inset 5px 5px 10px #606060, inset -5px -5px 10px #a0a0a0;');
-  assert.match(await text('neumorphism-generator', { color: '#808080', intensity: 0.25, shape: 'convex' }), /^background: linear-gradient\(145deg, #a0a0a0, #606060\);/);
+    'background: #808080;\nborder-radius: 0;\nbox-shadow: inset 5px 5px 10px #434343, inset -5px -5px 10px #c2c2c2;');
+  assert.match(await text('neumorphism-generator', { color: '#808080', intensity: 0.25, shape: 'convex' }), /^background: linear-gradient\(145deg, #c2c2c2, #434343\);/);
   assert.equal(await text('neo-brutalism-generator'), 'background: #ffde59;\nborder: 3px solid #000000;\nborder-radius: 0;\nbox-shadow: 6px 6px 0 0 #000000;');
   await assert.rejects(call('neo-brutalism-generator', { background: 'red; color: blue' }), ToolError);
 

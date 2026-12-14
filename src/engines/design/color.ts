@@ -1,15 +1,17 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { hslToRgb, hueOf, inRange, num, parseColor, rgbToHsl, round, toHex, toRgbString, type Rgba } from './util.ts';
+import { CHECKER, fill, inkOn, picture } from './preview.ts';
+import { toOklab } from './spaces.ts';
+import { escapeXml, hslToRgb, hueOf, inRange, num, readCssColor, rgbToHsl, round, toHex, toRgbString, type Rgba } from './util.ts';
 
 const withAlpha = (name: string, body: string, a: number) => (a < 1 ? `${name}a(${body}, ${num(a)})` : `${name}(${body})`);
 
 export const colorConvert: Engine = {
   id: 'color-convert',
   params: {
-    input: { type: 'text', description: 'A colour as hex (#36c, #3366cc, #3366cc80), rgb()/rgba() or hsl()/hsla().', required: true },
+    input: { type: 'string', description: 'A colour as hex (#36c, #3366cc, #3366cc80), a CSS name, rgb(), hsl(), hwb(), oklch(), oklab(), lab(), lch() or color().', required: true },
   },
   run({ input }) {
-    const color = parseColor(input);
+    const color = readCssColor(input).color;
     const [rn, gn, bn] = [color.r / 255, color.g / 255, color.b / 255];
     const max = Math.max(rn, gn, bn);
     const min = Math.min(rn, gn, bn);
@@ -25,6 +27,7 @@ export const colorConvert: Engine = {
       hsv: { h: hue, s: max === 0 ? 0 : pct((max - min) / max), v: pct(max) },
       hwb: { h: hue, w: pct(min), b: pct(1 - max) },
       cmyk: { c: ink(rn), m: ink(gn), y: ink(bn), k: pct(key) },
+      oklch: oklchOf(color),
       alpha: round(color.a, 3),
     };
     const text = [
@@ -34,10 +37,33 @@ export const colorConvert: Engine = {
       `hsv: ${withAlpha('hsv', `${data.hsv.h}, ${data.hsv.s}%, ${data.hsv.v}%`, color.a)}`,
       `hwb: hwb(${data.hwb.h} ${data.hwb.w}% ${data.hwb.b}%${color.a < 1 ? ` / ${num(color.a)}` : ''})`,
       `cmyk: cmyk(${data.cmyk.c}%, ${data.cmyk.m}%, ${data.cmyk.y}%, ${data.cmyk.k}%)`,
+      `oklch: oklch(${data.oklch.l}% ${data.oklch.c} ${data.oklch.h}${color.a < 1 ? ` / ${num(color.a)}` : ''})`,
     ].join('\n');
-    return { text, data };
+    const note = color.clipped ? `${input.trim()} is outside the sRGB range screens show everywhere, so it was clipped to the nearest sRGB colour, ${toHex(color)}.` : undefined;
+    return { text, data: { ...data, clipped: color.clipped === true, svg: swatch(color) }, ...(note ? { note } : {}) };
   },
 };
+
+/** OKLCH lightness in percent, chroma and hue in degrees; a grey's hue is 0. */
+function oklchOf(color: { r: number; g: number; b: number }): { l: number; c: number; h: number } {
+  const lab = toOklab(color);
+  const c = round(Math.hypot(lab.a, lab.b), 4);
+  const h = c === 0 ? 0 : round(((Math.atan2(lab.b, lab.a) * 180) / Math.PI + 360) % 360, 2) % 360;
+  return { l: round(lab.L * 100, 2), c, h };
+}
+
+/** The colour as a swatch: opaque on the left, as given (over a checkerboard) on the right when see-through. */
+function swatch(color: Rgba): string {
+  const hex = toHex(color);
+  const label = (x: number, width: number, text: string, on: { r: number; g: number; b: number }) =>
+    `<text x="${x + width / 2}" y="100" text-anchor="middle" font-family="system-ui, sans-serif" font-size="15" fill="${inkOn(on)}">${escapeXml(text)}</text>`;
+  if (color.a >= 1) return picture(240, 120, `Swatch of ${hex}`, `<rect width="240" height="120" ${fill(color)}/>${label(0, 240, hex, color)}`);
+  // Over the checkerboard the label sits on roughly the colour blended with white.
+  const blended = { r: color.r * color.a + 255 * (1 - color.a), g: color.g * color.a + 255 * (1 - color.a), b: color.b * color.a + 255 * (1 - color.a) };
+  return picture(320, 120, `Swatch of ${hex}: opaque, and at ${round(color.a * 100)}% opacity`, `${CHECKER}<rect width="320" height="120" fill="url(#check)"/>`
+    + `<rect width="160" height="120" ${fill({ ...color, a: 1 })}/>${label(0, 160, 'opaque', color)}`
+    + `<rect x="160" width="160" height="120" ${fill(color)}/>${label(160, 160, `${round(color.a * 100)}% opacity`, blended)}`);
+}
 
 const HUE_OFFSETS: Record<string, number[]> = {
   complementary: [0, 180],
@@ -52,12 +78,12 @@ const schemes = [...Object.keys(HUE_OFFSETS), 'monochromatic', 'tints', 'shades'
 export const colorPalette: Engine = {
   id: 'color-palette',
   params: {
-    input: { type: 'text', description: 'Base colour as hex, rgb() or hsl().', required: true },
+    input: { type: 'string', description: 'Base colour as hex, a CSS name, rgb(), hsl() or oklch().', required: true },
     scheme: { type: 'enum', values: schemes, description: 'Harmony rule. Hue schemes rotate the HSL hue; tints, shades and monochromatic mix towards white and/or black.', default: 'analogous' },
     count: { type: 'number', description: 'Steps per direction for tints, shades and monochromatic (1-20); ignored by hue schemes.', default: 4 },
   },
   run({ input, scheme, count }) {
-    const base = parseColor(input);
+    const base = readCssColor(input).color;
     const opaque = { ...base, a: 1 };
     let colors: Rgba[];
     const offsets = HUE_OFFSETS[scheme as string];
@@ -76,9 +102,23 @@ export const colorPalette: Engine = {
       colors = scheme === 'tints' ? [opaque, ...tints] : scheme === 'shades' ? [opaque, ...shades] : [...shades.reverse(), opaque, ...tints];
     }
     const hexes = colors.map(toHex);
-    return { text: hexes.join('\n'), data: { scheme, base: toHex(opaque), colors: hexes } };
+    const grey = offsets && rgbToHsl(base).s === 0;
+    return {
+      text: hexes.join('\n'),
+      data: { scheme, base: toHex(opaque), colors: hexes, svg: swatches(colors, `${scheme} palette from ${toHex(opaque)}`) },
+      ...(grey ? { note: 'A grey has no hue, so every hue-based scheme repeats it; try tints, shades or monochromatic instead.' } : {}),
+    };
   },
 };
+
+/** A row of swatches, each labelled with its hex when there is room. */
+function swatches(colors: Rgba[], title: string): string {
+  const width = Math.max(24, Math.min(120, Math.floor(720 / colors.length)));
+  const labelled = width >= 72;
+  const body = colors.map((color, i) => `<rect x="${i * width}" width="${width}" height="96" ${fill(color)}/>`
+    + (labelled ? `<text x="${i * width + width / 2}" y="84" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="${inkOn(color)}">${toHex(color)}</text>` : '')).join('');
+  return picture(width * colors.length, 96, title, body);
+}
 
 /** WCAG 2.x relative luminance of an sRGB colour with 0-255 channels. */
 export function relativeLuminance(color: { r: number; g: number; b: number }): number {
@@ -92,13 +132,13 @@ export function relativeLuminance(color: { r: number; g: number; b: number }): n
 export const contrast: Engine = {
   id: 'contrast',
   params: {
-    input: { type: 'text', description: 'Foreground (text) colour as hex, rgb() or hsl(). If it has alpha, it is blended over the background first.', required: true },
-    background: { type: 'string', description: 'Background colour as hex, rgb() or hsl(); must be opaque.', default: '#ffffff' },
+    input: { type: 'string', description: 'Foreground (text) colour as hex, a CSS name, rgb(), hsl() or oklch(). If it has alpha, it is blended over the background first.', required: true },
+    background: { type: 'string', description: 'Background colour as hex, a CSS name, rgb(), hsl() or oklch(); must be opaque.', default: '#ffffff' },
     method: { type: 'enum', values: ['wcag2', 'apca'], description: 'wcag2 gives the WCAG 2.x ratio with AA and AAA verdicts; apca gives the APCA lightness contrast (Lc, version 0.0.98G-4g), the method proposed for WCAG 3.', default: 'wcag2' },
   },
   run({ input, background, method }) {
-    const fg = parseColor(input, 'foreground colour');
-    const bg = parseColor(background, 'background colour');
+    const fg = readCssColor(input, 'foreground colour').color;
+    const bg = readCssColor(background, 'background colour').color;
     if (bg.a < 1) throw new ToolError('background must be opaque: contrast against a see-through background depends on what is behind it');
     // 8-bit channels, as a screen would show them.
     const blend = (top: number, bottom: number) => round(top * fg.a + bottom * (1 - fg.a));
@@ -127,9 +167,24 @@ export const contrast: Engine = {
       `AAA large text (4.5:1): ${mark(data.aaaLargeText)}`,
       `AA UI components and graphics (3:1): ${mark(data.aaUiComponents)}`,
     ].join('\n');
-    return { text, data };
+    const badges = [`AA normal text: ${mark(data.aaNormalText)}`, `AA large text: ${mark(data.aaLargeText)}`, `AAA normal text: ${mark(data.aaaNormalText)}`, `AAA large text: ${mark(data.aaaLargeText)}`];
+    return { text, data: { ...data, svg: sample(shown, back, `${data.ratio.toFixed(2)}:1`, badges) } };
   },
 };
+
+/** Sample text in the text colour on the background, at body and large size, with the score under it. */
+function sample(text: Rgba, background: Rgba, score: string, verdicts: string[]): string {
+  const [fg, bg] = [toHex(text), toHex(background)];
+  const words = (y: number, size: number, weight: number, line: string) => `<text x="20" y="${y}" font-family="system-ui, sans-serif" font-size="${size}" font-weight="${weight}" fill="${fg}">${escapeXml(line)}</text>`;
+  return picture(480, 200, `${fg} text on ${bg}: ${score}`, `<rect width="480" height="140" fill="${bg}"/>`
+    + words(48, 24, 400, 'Large text, 24 px')
+    + words(80, 16, 400, 'Normal text, 16 px: the size of most paragraphs.')
+    + words(110, 12, 400, 'Small text, 12 px: captions and footnotes.')
+    + `<rect y="140" width="480" height="60" fill="#ffffff"/><line x1="0" y1="140" x2="480" y2="140" stroke="#d4d4d8"/>`
+    + `<text x="20" y="180" font-family="system-ui, sans-serif" font-size="26" font-weight="700" fill="#111827">${escapeXml(score)}</text>`
+    + `<text x="150" y="168" font-family="system-ui, sans-serif" font-size="13" fill="#374151">${escapeXml(verdicts.slice(0, 2).join('  ·  '))}</text>`
+    + `<text x="150" y="188" font-family="system-ui, sans-serif" font-size="13" fill="#374151">${escapeXml(verdicts.slice(2).join('  ·  '))}</text>`);
+}
 
 // APCA 0.0.98G-4g (Accessible Perceptual Contrast Algorithm, Myndex), from its published constants:
 // screen luminance with a 2.4 exponent, a soft clamp near black, and separate exponents for each polarity.
@@ -169,5 +224,7 @@ function apcaResult(shown: Rgba, back: Rgba) {
     '',
     'APCA levels (bronze guide): Lc 90 preferred body text, 75 body text, 60 other text, 45 large headings, 30 any text, 15 non-text.',
   ].join('\n');
-  return { text, data: { method: 'apca', lc, polarity, foreground: toHex(shown), background: toHex(back), passes: Object.fromEntries(APCA_USES.map(([min]) => [`lc${min}`, size >= min])) } };
+  const best = APCA_USES.find(([min]) => size >= min);
+  const svg = sample(shown, back, `Lc ${lc.toFixed(1)}`, [best ? `Good for ${best[1]}` : 'Too faint for anything you need to see']);
+  return { text, data: { method: 'apca', lc, polarity, foreground: toHex(shown), background: toHex(back), passes: Object.fromEntries(APCA_USES.map(([min]) => [`lc${min}`, size >= min])), svg } };
 }

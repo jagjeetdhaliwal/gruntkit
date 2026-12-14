@@ -2,7 +2,7 @@
  "tool": "neumorphism-generator",
  "testedBy": "design tester (agent)",
  "updated": "2026-12-12",
- "notes": "Shadow colours by hand from the formula in the description.",
+ "notes": "Shadow colours from an independent Python CIE Lab conversion: L* moved by 100 x intensity each way, clipped.",
  "cases": [
   {
    "id": "n-flat",
@@ -16,13 +16,13 @@
     "radius": 12
    },
    "expect": {
-    "text": "background: #6c8ebf;\nborder-radius: 12px;\nbox-shadow: 8px 8px 16px #567299, -8px -8px 16px #89a5cc;",
+    "text": "background: #6c8ebf;\nborder-radius: 12px;\nbox-shadow: 8px 8px 16px #375c89, -8px -8px 16px #a2c4f8;",
     "data": {
-     "dark": "#567299",
-     "light": "#89a5cc"
+     "dark": "#375c89",
+     "light": "#a2c4f8"
     }
    },
-   "source": "by hand from the documented formula: dark = c x 0.8, light = c + (255 - c) x 0.2"
+   "source": "by hand from the documented formula: dark = c x 0.8, light = c + (255 - c) x 0.2; Changed after the by-hand review (2026-12-14): shadows are now a fixed lightness step; CIE L* step of 100 x intensity each way (independent Python: sRGB->XYZ from primaries, Bradford to D50, Lab), clipped to sRGB"
   },
   {
    "id": "n-concave",
@@ -34,10 +34,10 @@
    },
    "expect": {
     "contains": [
-     "background: linear-gradient(145deg, #bec3c9, #e5e9ef);"
+     "background: linear-gradient(145deg, #b6bbc2, #fbffff);"
     ]
    },
-   "source": "documented formula"
+   "source": "documented formula; Changed after the by-hand review (2026-12-14): CIE L* step of 100 x intensity each way (independent Python: sRGB->XYZ from primaries, Bradford to D50, Lab), clipped to sRGB"
   },
   {
    "id": "n-convex",
@@ -49,10 +49,10 @@
    },
    "expect": {
     "contains": [
-     "background: linear-gradient(145deg, #e5e9ef, #bec3c9);"
+     "background: linear-gradient(145deg, #fbffff, #b6bbc2);"
     ]
    },
-   "source": "documented formula"
+   "source": "documented formula; Changed after the by-hand review (2026-12-14): CIE L* step of 100 x intensity each way (independent Python: sRGB->XYZ from primaries, Bradford to D50, Lab), clipped to sRGB"
   },
   {
    "id": "e-black",
@@ -65,10 +65,10 @@
    "expect": {
     "data": {
      "dark": "#000000",
-     "light": "#999999"
+     "light": "#919191"
     }
    },
-   "source": "255 x 0.6 = 153 = 0x99"
+   "source": "255 x 0.6 = 153 = 0x99; Changed after the by-hand review (2026-12-14): L* 60 grey; CIE L* step of 100 x intensity each way (independent Python: sRGB->XYZ from primaries, Bradford to D50, Lab), clipped to sRGB"
   },
   {
    "id": "e-alpha-dropped",
@@ -126,6 +126,51 @@
     "color": "url(x)"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-white",
+   "kind": "edge",
+   "title": "a white surface still gets a visible dark shadow",
+   "args": {
+    "color": "#ffffff"
+   },
+   "expect": {
+    "data": {
+     "dark": "#d4d4d4",
+     "light": "#ffffff"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer (dark was barely visible, light none); CIE L* step of 100 x intensity each way (independent Python: sRGB->XYZ from primaries, Bradford to D50, Lab), clipped to sRGB"
+  },
+  {
+   "id": "e-black-default",
+   "kind": "edge",
+   "title": "a black surface gets a visible light shadow",
+   "args": {
+    "color": "#000000"
+   },
+   "expect": {
+    "data": {
+     "dark": "#000000",
+     "light": "#262626"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer (light shadow was black); L* 15 grey; CIE L* step of 100 x intensity each way (independent Python: sRGB->XYZ from primaries, Bradford to D50, Lab), clipped to sRGB"
+  },
+  {
+   "id": "n-default-light",
+   "kind": "normal",
+   "title": "the default #e0e0e0 has a highlight that shows",
+   "args": {
+    "color": "#e0e0e0"
+   },
+   "expect": {
+    "data": {
+     "dark": "#b6b6b6",
+     "light": "#ffffff"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer (light was #e5e5e5, invisible); CIE L* step of 100 x intensity each way (independent Python: sRGB->XYZ from primaries, Bradford to D50, Lab), clipped to sRGB"
   }
  ]
 }

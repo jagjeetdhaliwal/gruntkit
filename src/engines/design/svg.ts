@@ -216,13 +216,17 @@ export const svgOptimize: Engine = {
 
     const originalBytes = bytes(input);
     const optimizedBytes = bytes(output);
+    const saved = originalBytes - optimizedBytes;
+    const percent = originalBytes === 0 ? 0 : round((saved / originalBytes) * 100, 1);
+    const size = (n: number) => `${n.toLocaleString('en')} byte${n === 1 ? '' : 's'}`;
     return {
       text: output,
+      note: saved > 0 ? `Saved ${size(saved)} (${percent}%): ${size(originalBytes)} down to ${size(optimizedBytes)}.` : `Nothing to remove: the SVG stays at ${size(originalBytes)}.`,
       data: {
         originalBytes,
         optimizedBytes,
-        savedBytes: originalBytes - optimizedBytes,
-        savedPercent: originalBytes === 0 ? 0 : round(((originalBytes - optimizedBytes) / originalBytes) * 100, 1),
+        savedBytes: saved,
+        savedPercent: percent,
         removed,
       },
     };

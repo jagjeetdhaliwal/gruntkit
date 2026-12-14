@@ -114,12 +114,15 @@
   },
   {
    "id": "b-named",
-   "kind": "breaking",
-   "title": "a CSS name (not accepted)",
+   "kind": "normal",
+   "title": "a CSS name is accepted",
    "args": {
     "color": "red"
    },
-   "outcome": "refused"
+   "expect": {
+    "text": "box-shadow: 0 4px 12px 0 rgba(255, 0, 0, 0.25);"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): CSS names are accepted across the design tools"
   },
   {
    "id": "b-inject",

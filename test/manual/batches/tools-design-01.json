@@ -1,0 +1,456 @@
+[
+ {
+  "page": "golden-ratio",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 100 (checked: 100*phi = 161.803, 100/phi = 61.803); 1.618; 1e308; 1.2e308; 0; -5; empty; 'abc'",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "subtitle and meta description",
+    "what": "The page's only explanation is a formula string: 'value * phi, value / phi and the remainder value - value / phi, with phi = (1 + sqrt 5) / 2; floating point.' A designer does not learn what 'larger', 'smaller' and 'remainder' are for (e.g. 'a 100 px column pairs with a 61.8 px sidebar') and 'floating point' is meaningless to them.",
+    "suggestion": "Lead with a plain sentence (what the golden ratio gives you for a layout or type size), and keep the formula as a secondary line. Source: src/tools/calc.ts golden-ratio description.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result, empty Value field",
+    "what": "Clearing the field and running gives 'golden-ratio: “Value” must be a number' — the error carries the tool id as a prefix and says 'must be a number' rather than asking for a value (a 0 gives the cleaner 'Value must be greater than 0').",
+    "suggestion": "For an empty required number say 'Enter a value' and drop the tool-id prefix."
+   }
+  ]
+ },
+ {
+  "page": "grid-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 13 and 12 (tie); 17 on a 4 grid; -12; 0.3 on a 0.1 grid (float-safe: on grid); base 0; 1e20 on a 3 grid",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result for very large values",
+    "what": "value 1e20, base 3 gives nearest/down/up 99999999999900000000 and onGrid: true, although 1e20 is not a multiple of 3 and the 'nearest' is 1e8 away. The engine rounds value/base to 12 significant digits (clean()) before floor/ceil, so any value whose step count passes 12 digits is reported as on the grid. Low practical impact (needs > 1e12 steps) but the answer is wrong rather than refused.",
+    "suggestion": "In src/engines/calc/math.ts grid: floor/ceil the raw quotient (only clean near-integers within a small epsilon), or refuse values whose step count exceeds 2^53 / 1e12.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "px-to-rem",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 24 px (1.5rem); 1.5rem at base 10 (15 px); -2 px; 0.1rem at base 0.2; base 0 (refused)"
+ },
+ {
+  "page": "viewport-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 50vw on 1920x1080 (960 px, 88.889vh checked); 50vw on 1440x900 (720 px, 80vh); 10vmin on 390x844 (39 px); width 0 (refused)"
+ },
+ {
+  "page": "color-convert",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example #3366cc; Spotify #1DB954 (checked with Python colorsys: hsl 141/73/42, hsv 141/84/73, cmyk 84/0/55/27); #FF990080; rgb(255 153 0 / 50%); rgba(255,153,0,.5); hsl(141 73% 42%); hsl(141deg, …); hsl(0.5turn …); oklch(62.8% 0.2577 29.23); hwb(141 11% 27%); color(srgb 1 0 0); #12345; empty; rgb(300,-20,10); rgb(10 20 30 40)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "A colour converter that never shows the colour: the result is six lines of text with no swatch, so a person cannot see that they typed the colour they meant (or that #ff990080 is half transparent). This is the result, not the input field (separate from the known missing pickers).",
+    "suggestion": "Show a swatch of the parsed colour (on a checkerboard when alpha < 1) at the top of the result.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "input parsing (src/engines/design/util.ts parseColor)",
+    "what": "Modern CSS colour syntaxes are refused: oklch(62.8% 0.2577 29.23), oklab(), lab(), lch(), color(srgb 1 0 0), hwb(141 11% 27%) and hue units other than deg (hsl(0.5turn 50% 50%)) or 'none' all give 'Cannot read colour'. oklch is what Tailwind v4 and current design systems ship, and the tool itself outputs hwb() but cannot read that output back.",
+    "suggestion": "Accept hwb(), turn/rad/grad hue units and oklch/oklab/lab/lch (convert to sRGB and say when the colour was out of gamut and clipped); also add oklch to the outputs.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "input parsing",
+    "what": "rgb(10 20 30 40) (a fourth channel without '/') is accepted and the 40 is taken as alpha, then silently clamped to 1, so the output drops it with no warning. CSS treats this as invalid. Cause: parseColor splits on /[\\s,/]+/ so it cannot tell 'rgb(r g b a)' from 'rgb(r g b / a)'.",
+    "suggestion": "In space-separated syntax require '/' before alpha; refuse alpha above 1 (or 100%) instead of clamping.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Input field",
+    "what": "A single colour is typed into a tall multi-line textarea with 'Open file' and 'Clear' links, which suggests a list or a file is expected. Same on palette-generator and contrast-checker (foreground), whereas contrast-checker's background is a one-line box.",
+    "suggestion": "Make the colour input a one-line field (input type text) on these colour tools.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "palette-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example #ff0000 triadic; #1DB954 analogous (checked in Python: #34b91d, #1db9a2); hsl(141 73% 42%) tetradic; #808080 complementary; #FF990080 tints count 3; monochromatic count 20; count 0 and 2.5 (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "The palette is returned only as hex text, one per line, with no colour swatches. A person choosing a palette has to paste each hex elsewhere to see it; the result panel is a large empty white box around three short lines.",
+    "suggestion": "Render a row of swatches (with the hex under each and click-to-copy) above the text.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Count field",
+    "what": "Count is always shown and editable, but for the default and all hue schemes (analogous, complementary, triadic…) it does nothing ('ignored by hue schemes'), so changing it has no effect.",
+    "suggestion": "Hide or disable Count unless the scheme is tints, shades or monochromatic."
+   },
+   {
+    "severity": "ux",
+    "where": "result for grey/black/white base",
+    "what": "#808080 complementary returns '#808080 #808080' (all hue schemes give copies of the base for an unsaturated colour) with no explanation.",
+    "suggestion": "Add a note: 'A grey has no hue, so hue-based schemes give the same colour; try tints, shades or monochromatic.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "contrast-checker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples #777777/#fff (4.48) and #000/#fff (21); #767676/#fff 4.54; Spotify #1DB954 on #191414 7.05; #fff on #0066CC 5.57 (all checked in Python against the WCAG formula); rgb(0 0 0 / 50%) on white (blended to #808080, 3.95); half-transparent background (refused, clear); APCA #777 on white Lc 71.1 and white on black Lc -107.9 (checked by hand against the 0.0.98G constants); 'blue'; empty background",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "No preview of the text colour on the background colour, and the ratio is only a line of monospace text (no large figure). The ask of a contrast checker is 'what does it look like and does it pass'; here a person sees neither colour.",
+    "suggestion": "Show a sample ('Aa Large text / normal text') in the foreground on the background, and the ratio as a big tile with pass/fail badges.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "subtitle and meta description",
+    "what": "'Compute the WCAG 2.x contrast ratio (L1 + 0.05) / (L2 + 0.05) from sRGB relative luminance … pass flags decided on the unrounded ratio; or, with method apca, …' reads as a spec, not as what the tool does for someone checking text legibility.",
+    "suggestion": "E.g. 'Check whether text is readable on its background: the WCAG contrast ratio with AA/AAA pass or fail, or the newer APCA score.' Keep the formula in the Options/footnote.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gradient-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example #ff0080 → #7928ca; oklch + #1DB954 50% + rgb(0 0 0 / 50%); 'banana, 12345'; one stop; radial with angle 45; angle 720; repeating hard stops; '#fff; color: red' (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel (all CSS generators in this batch)",
+    "what": "A gradient generator with no picture of the gradient: the result is one line of CSS in a large empty white panel. Same on css-shadow, border-radius, text-shadow, glassmorphism, neumorphism, neo-brutalism, css-button, css-blob, pattern and mesh-gradient. web/src/tool-page.ts only renders data.svg as a picture; these engines return a CSS declaration.",
+    "suggestion": "Add a preview box to the result for CSS-declaration tools: apply data.declarations (or the text) to a sample element (box/text/button) on a neutral or checkerboard backdrop.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "Input (colour stops)",
+    "what": "Stops are passed through unchecked, so 'banana, 12345' returns 'background: linear-gradient(90deg, banana, 12345);' with Done — CSS a browser ignores. Cause: gradient in src/engines/design/css.ts only runs cssValue() (rejects ; { } etc.), never checks that each stop starts with a colour.",
+    "suggestion": "Validate the colour part of each stop (hex, rgb/hsl, named, oklch etc., e.g. with CSS.supports('color', …) in the browser or the shared parser) and name the bad stop.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Angle / Shape fields",
+    "what": "Angle is shown and applied for radial (ignored), Shape is shown for linear and conic (ignored); a person changes them and nothing happens.",
+    "suggestion": "Show Angle only for linear/conic and Shape only for radial."
+   }
+  ]
+ },
+ {
+  "page": "css-shadow",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 0 4 12 0 #000 .25; Tailwind shadow-lg layer (0 10 15 -3 #0F172A .1); #00000080 at opacity .5 (0.251, correct 128/255*.5); inset; opacity 2, blur -1 (refused, clear); oklch colour (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "No live preview: the result is only the CSS text (web/src/tool-page.ts draws a picture only for data.svg), so a person cannot see the effect they are tuning. See gradient-generator for the full note.",
+    "suggestion": "Show the shadow on a sample card.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "border-radius",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 8; 8 with top-left 0 (0 8px 8px, correct shorthand); 50% with 10% diagonal (50% 10%); 12/0 diagonal; 0; -4 (refused); 9999rem",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "No live preview: the result is only the CSS text (web/src/tool-page.ts draws a picture only for data.svg), so a person cannot see the effect they are tuning. See gradient-generator for the full note.",
+    "suggestion": "Show a sample box with the radius applied.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "text-shadow-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; glow example; 0 0 8 hsl(190 100% 50%) opacity 1; opacity -0.1 (refused); x 1e400",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "No live preview: the result is only the CSS text (web/src/tool-page.ts draws a picture only for data.svg), so a person cannot see the effect they are tuning. See gradient-generator for the full note.",
+    "suggestion": "Show sample text with the shadow applied (on light and dark).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "glassmorphism-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (white 0.2, blur 10); dark slate #0f172a 0.4 blur 16 saturate 180 (adds saturate(), -webkit- prefix); opacity 1.5 (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "No live preview: only CSS text is returned (see gradient-generator), so the effect cannot be judged on the page. For glass this matters most: backdrop blur only shows over a busy background.",
+    "suggestion": "Preview the panel over a colourful image or gradient.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "neumorphism-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example #e0e0e0 flat; #1DB954 pressed; #ffffff; #000000; intensity 0.9 (refused)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, light and dark surfaces",
+    "what": "The highlight shadow is almost or exactly the surface colour, so the effect collapses. Default #e0e0e0 gives the light shadow #e5e5e5 (5 levels lighter, invisible) against dark #bebebe; #ffffff gives a light shadow #ffffff (none at all); #000000 gives a dark shadow #000000. Cause: src/engines/design/css.ts neumorphism mixes towards white/black by intensity of the remaining distance, so near-white surfaces get almost no highlight. Common neumorphism generators give #bebebe / #ffffff for #e0e0e0.",
+    "suggestion": "Shift both shadows by the same absolute amount (e.g. ±intensity×255, clipped), and warn when the surface is too close to white or black for one of the shadows to show.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "No live preview: only CSS text is returned (see gradient-generator), so the effect cannot be judged on the page.",
+    "suggestion": "Preview the surface on a parent of the same colour.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "neo-brutalism-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example #ffde59 / black 3px / 6px; background 'banana', border oklch(0.2 0 0), offset -1000000; border width -2 (refused)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Background / Border colour / Offset",
+    "what": "'banana' as background is returned as 'background: banana;' with Done, and offset -1000000 gives a shadow a million pixels away; neither is checked (only cssValue's injection guard runs; offset has no range check unlike borderWidth and radius).",
+    "suggestion": "Validate the two colours as CSS colours and give offset a range (e.g. -1000 to 1000) like the other fields.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "No live preview: only CSS text is returned (see gradient-generator), so the effect cannot be judged on the page.",
+    "suggestion": "Preview a sample card.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "css-button-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (.button #2563eb); Airbnb #FF5A5F with selector 'a.btn, button.btn'; black background; text colour 'banana', font weight 950; background 'tomato' (refused)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result with a selector list",
+    "what": "Selector 'a.btn, button.btn' produces 'a.btn, button.btn:hover { background: #e65156 }' (and the same for :focus-visible and :disabled): the pseudo-class is appended only to the last selector, so every a.btn gets the hover colour and the disabled opacity all the time. Cause: rule() in src/engines/design/css.ts button does `${name}${suffix}`.",
+    "suggestion": "Split the selector on top-level commas and append the suffix to each part (or refuse lists).",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, black or very dark background",
+    "what": "With background #000000 the hover colour is also #000000 (hoverDarken multiplies the channels), so the button has no hover feedback; dark brand colours get a barely visible change.",
+    "suggestion": "Lighten instead of darken when the background is dark, or mix towards the opposite end.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "Color field",
+    "what": "Text colour 'banana' is accepted and written as 'color: banana;' while the background field refuses named colours such as 'tomato' — the two colour fields of one form follow different rules.",
+    "suggestion": "Use the same colour validation for both fields (and accept named colours in both).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "No live preview: only CSS text is returned (see gradient-generator), so the effect cannot be judged on the page.",
+    "suggestion": "Render the button (normal and hover) in the result.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "css-blob-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example seed 'logo' irregularity 20 (pairs sum to 100%, checked); seed 'hello' twice (same); no seed twice (differs); irregularity 0, 45, 46 and 12.5 (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "A blob generator that never shows the blob: only an eight-value border-radius string. With no seed every run gives a new random shape, so a person clicks Run repeatedly without seeing which one they like. Same root cause as gradient-generator.",
+    "suggestion": "Draw a sample shape with the border-radius applied (and a 'new shape' button).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "css-noise-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example size 100 opacity 0.1; size 0; frequency 20; seed 1.5; size 10000 octaves 10",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result preview",
+    "what": "The preview is one 100 px tile at the chosen opacity on white; at the example's opacity 0.1 it is an almost blank square, so the grain cannot be judged, and it is not shown tiled as the CSS will be used.",
+    "suggestion": "Preview the CSS applied to a larger box over a mid-tone colour so the repeat and grain are visible.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error for Size",
+    "what": "Size 0 gives 'width must be a whole number from 1 to 10000' — the form has no width field (the shared noiseSvg() in src/engines/design/css.ts labels it width).",
+    "suggestion": "Pass the field's own label (size) into the range check.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description, Frequency/Seed hints",
+    "what": "'an inline SVG feTurbulence noise tile as a data URI' and 'feTurbulence base frequency' are SVG-spec terms; nothing says what values look like (e.g. 0.5 coarse, 1.5 fine).",
+    "suggestion": "Describe in plain words ('a subtle film-grain texture for backgrounds') and give a sense of scale for Frequency.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "clamp-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 16→24 px over 320–1280 (checked: slope 0.8333vw, intercept 0.8333rem); 48→32 with property font-size; 16→16 (returns 1rem); 10→60 px over 375–1440; viewports reversed (refused); min -5; max missing (refused)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "subtitle and meta description",
+    "what": "'scales linearly from minSize at minViewport to maxSize at maxViewport: slope = (max - min) / (maxVw - minVw), preferred value = intercept + slope x 100vw, rounded to 4 decimals' uses internal parameter names and a formula as the page's only description.",
+    "suggestion": "E.g. 'Make a font size (or any length) grow smoothly from a small screen to a large one: get a ready CSS clamp() value.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "type-scale",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 16 × 1.25, 2 up 1 down (checked in Python); default 6 up/2 down; perfect-fourth css; 'Golden' (case-insensitive ok); ratio 1 (refused); ratio 3/2",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Ratio field",
+    "what": "The hint lists the ratios as fractions — 'minor-third (6/5), perfect-fifth (3/2)' — but typing 3/2 is refused ('ratio must be a number above 1…'). The named ratios themselves are only discoverable by reading the hint and typing the exact hyphenated name.",
+    "suggestion": "Accept a/b fractions, and offer the named ratios as suggestions (datalist) in the field.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "The scale is a tab-separated text table only; there is no sample text at each size, which is how people judge a type scale.",
+    "suggestion": "Render 'Aa' or a sample line at each step's size beside the numbers.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "spacing-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example fibonacci base 4 (4, 8, 12, 20, 32 — checked); fibonacci count 8; geometric 1.5 count 5 css; count 0 (refused)"
+ },
+ {
+  "page": "pattern-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example dots; checkerboard #e5e7eb 16; grid 1px rgb(0 0 0 / 10%) 24; stripes 90° 10/20; foreground 'banana'; thickness = size (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "No preview of the pattern (only CSS text), see gradient-generator.",
+    "suggestion": "Apply the declarations to a preview box.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "Foreground / Background",
+    "what": "'banana' as foreground is returned inside the CSS with Done (only the injection guard runs), giving a pattern that renders as nothing.",
+    "suggestion": "Validate the colours (CSS.supports('color', v) on the page or the shared parser).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "mesh-gradient-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example red + blue; 4 brand colours with seed 'aurora'; one colour (refused); 'navy, #fff' (refused); #ff000080 + #00f",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "A mesh gradient is purely visual but the page only prints the background-image CSS; no preview. Same root cause as gradient-generator.",
+    "suggestion": "Show the background on a preview box.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Input (colours)",
+    "what": "Sibling tools disagree on what a colour is: here 'navy' is refused, but gradient-generator and pattern-generator accept any word (even 'banana') and css-button accepts 'banana' for text but refuses 'tomato' for background.",
+    "suggestion": "Use one colour parser across the design tools (accepting named and modern colours, refusing nonsense).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "noise-texture-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 100×50 freq 0.65 seed 7 (preview drawn, tiles for width/height/bytes); 10000×10000 octaves 10 (page stayed responsive); bad ranges via shared noiseSvg checks"
+ },
+ {
+  "page": "svg-optimizer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; a realistic Inkscape file (XML decl, comment, sodipodi:namedview, metadata/RDF, inkscape:* attributes, xlink:href use, gradient, text with tspans): 1299 → ~700 bytes, editor parts removed, xlink kept, space between tspans kept, preview correct; <style> with a comment (kept); empty; 'hello'; HTML; unclosed <g> (all refused clearly)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "The engine computes originalBytes, optimizedBytes, savedBytes and savedPercent (src/engines/design/svg.ts), but the page shows none of them — no 'saved 46%' — so a person cannot tell whether optimising helped. (Other tools like noise-texture do get data tiles.)",
+    "suggestion": "Show before/after size and percent saved as tiles above the SVG.",
+    "fixed": true
+   }
+  ]
+ }
+]

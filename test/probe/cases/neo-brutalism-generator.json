@@ -124,6 +124,44 @@
    "expect": {
     "error": "borderWidth must be"
    }
+  },
+  {
+   "id": "b-offset",
+   "kind": "breaking",
+   "title": "an offset a million pixels away",
+   "args": {
+    "offset": -1000000
+   },
+   "expect": {
+    "error": "offset must be"
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer: offset had no range"
+  },
+  {
+   "id": "b-not-colour",
+   "kind": "breaking",
+   "title": "a word that is not a colour",
+   "args": {
+    "background": "banana"
+   },
+   "expect": {
+    "error": "Cannot read background"
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer: was returned as CSS with Done"
+  },
+  {
+   "id": "e-offset-edge",
+   "kind": "edge",
+   "title": "offset at the top of the range",
+   "args": {
+    "offset": 1000
+   },
+   "expect": {
+    "contains": [
+     "box-shadow: 1000px 1000px 0 0 #000000;"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): by hand"
   }
  ]
 }

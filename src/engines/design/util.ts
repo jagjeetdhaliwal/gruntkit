@@ -1,7 +1,9 @@
 import { ToolError } from '../../registry.ts';
+import { namedColor } from './named.ts';
+import { fromLab, fromOklab, fromP3, fromPolar, fromSrgbLinear, fromXyz50, fromXyz65 } from './spaces.ts';
 
-/** A colour as 0-255 channels (not yet rounded) and 0-1 alpha. */
-export interface Rgba { r: number; g: number; b: number; a: number }
+/** A colour as 0-255 channels (not yet rounded) and 0-1 alpha; `clipped` when it was outside sRGB. */
+export interface Rgba { r: number; g: number; b: number; a: number; clipped?: boolean }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -18,18 +20,28 @@ export const round = (value: number, places = 0): number => {
 /** A number as CSS text: at most `places` decimals, no trailing zeros. */
 export const num = (value: number, places = 3): string => String(round(value, places));
 
-const COLOR_HELP = 'use hex (#36c, #3366cc, #3366cc80), rgb(51, 102, 204) or hsl(220, 60%, 50%)';
+const COLOR_HELP = 'use hex (#36c, #3366cc, #3366cc80), a CSS name (navy), rgb(51 102 204 / 0.5), hsl(220 60% 50%), hwb(220 20% 20%), oklch(62.8% 0.26 29), oklab(), lab(), lch() or color(display-p3 1 0 0)';
 
-function channel(token: string, what: string): number {
+const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/;
+
+/** A channel: a number, or a percentage of `full`; `none` counts as 0. */
+function channel(token: string, what: string, full: number): number {
+  if (token === 'none') return 0;
   const percent = token.endsWith('%');
-  const value = Number(percent ? token.slice(0, -1) : token);
-  if (token === '' || !Number.isFinite(value)) throw new ToolError(`"${token}" is not a valid ${what}; ${COLOR_HELP}`);
-  return percent ? value / 100 : value;
+  const digits = percent ? token.slice(0, -1) : token;
+  if (!NUMBER.test(digits)) throw new ToolError(`"${token}" is not a valid ${what}; ${COLOR_HELP}`);
+  return percent ? (Number(digits) / 100) * full : Number(digits);
 }
 
-function alphaOf(token: string | undefined): number {
-  if (token === undefined) return 1;
-  return clamp(channel(token, 'alpha value'), 0, 1);
+const HUE_UNITS: Record<string, number> = { '': 1, deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 };
+
+/** A hue in degrees, from a number or an angle in deg, grad, rad or turn. */
+function hue(token: string): number {
+  if (token === 'none') return 0;
+  const unit = /[a-z]*$/.exec(token)![0];
+  const scale = HUE_UNITS[unit];
+  if (scale === undefined || !NUMBER.test(token.slice(0, token.length - unit.length))) throw new ToolError(`"${token}" is not a valid hue; give degrees (220 or 220deg), turn, rad or grad`);
+  return Number(token.slice(0, token.length - unit.length)) * scale;
 }
 
 export function hslToRgb(h: number, s: number, l: number): { r: number; g: number; b: number } {
@@ -60,9 +72,14 @@ export function hueOf(rn: number, gn: number, bn: number, max: number, delta: nu
   return ((h * 60) + 360) % 360;
 }
 
-/** Parse a hex, rgb()/rgba() or hsl()/hsla() colour. Named colours are not accepted. */
+/**
+ * Parse a CSS colour: hex, rgb()/rgba(), hsl()/hsla(), hwb(), lab(), lch(), oklab(), oklch() or
+ * color() in srgb, srgb-linear, display-p3, xyz-d50 or xyz-d65. Colours outside sRGB are clipped
+ * to it, and `clipped` says so. Named colours are read by readCssColor.
+ */
 export function parseColor(text: string, label = 'colour'): Rgba {
   const input = text.trim().toLowerCase();
+  const shown = text.trim();
   const hex = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(input);
   if (hex) {
     let digits = hex[1]!;
@@ -70,18 +87,101 @@ export function parseColor(text: string, label = 'colour'): Rgba {
     const part = (at: number) => parseInt(digits.slice(at, at + 2), 16);
     return { r: part(0), g: part(2), b: part(4), a: digits.length === 8 ? part(6) / 255 : 1 };
   }
-  const fn = /^(rgb|hsl)a?\(([^()]*)\)$/.exec(input);
-  if (!fn) throw new ToolError(`Cannot read ${label} "${text.trim()}"; ${COLOR_HELP}`);
-  const tokens = fn[2]!.split(/[\s,/]+/).filter(Boolean);
-  if (tokens.length !== 3 && tokens.length !== 4) throw new ToolError(`${label} "${text.trim()}" needs 3 channels and an optional alpha; ${COLOR_HELP}`);
-  const a = alphaOf(tokens[3]);
-  if (fn[1] === 'rgb') {
-    const [r, g, b] = tokens.slice(0, 3).map((token) => clamp(token.endsWith('%') ? channel(token, 'RGB channel') * 255 : channel(token, 'RGB channel'), 0, 255));
-    return { r: r!, g: g!, b: b!, a };
+  const fn = /^([a-z-]+)\(([^()]*)\)$/.exec(input);
+  if (!fn) throw new ToolError(`Cannot read ${label} "${shown}"; ${COLOR_HELP}`);
+  const name = fn[1]!;
+  if (!/^(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)$/.test(name)) throw new ToolError(`Cannot read ${label} "${shown}": ${name}() is not a colour function; ${COLOR_HELP}`);
+  const body = fn[2]!.trim();
+  const needs = `${label} "${shown}" needs 3 channels and an optional alpha; ${COLOR_HELP}`;
+  let tokens: string[];
+  let alphaToken: string | undefined;
+  if (body.includes(',')) {
+    // The older comma form exists only for rgb() and hsl(), and has no slash.
+    if (!/^(rgba?|hsla?)$/.test(name) || body.includes('/')) throw new ToolError(`${label} "${shown}" mixes commas with the space-separated form; ${COLOR_HELP}`);
+    const parts = body.split(',').map((part) => part.trim());
+    if (parts.length !== 3 && parts.length !== 4) throw new ToolError(needs);
+    if (parts.some((part) => part === '' || /\s/.test(part))) throw new ToolError(`${label} "${shown}" has an empty or doubled value between commas; ${COLOR_HELP}`);
+    tokens = parts.slice(0, 3);
+    alphaToken = parts[3];
+  } else {
+    const [main, after, extra] = body.split('/');
+    if (extra !== undefined) throw new ToolError(`${label} "${shown}" has more than one "/"; only the alpha goes after a slash`);
+    tokens = main!.trim().split(/\s+/).filter(Boolean);
+    if (after !== undefined) {
+      const alpha = after.trim().split(/\s+/).filter(Boolean);
+      if (alpha.length !== 1) throw new ToolError(`${label} "${shown}" needs one alpha value after the "/"`);
+      alphaToken = alpha[0];
+    }
+    const wanted = name === 'color' ? 4 : 3;
+    if (tokens.length === wanted + 1 && after === undefined) throw new ToolError(`${label} "${shown}" has a fourth value without a slash; put the alpha after a slash, e.g. rgb(10 20 30 / 0.4)`);
+    if (tokens.length !== wanted) throw new ToolError(needs);
   }
-  const h = channel(tokens[0]!.replace(/deg$/, ''), 'hue');
-  const unit = (token: string) => clamp(channel(token.endsWith('%') ? token : `${token}%`, 'percentage'), 0, 1);
-  return { ...hslToRgb(h, unit(tokens[1]!), unit(tokens[2]!)), a };
+  const a = alphaToken === undefined ? 1 : clamp(channel(alphaToken, 'alpha value', 1), 0, 1);
+  const [t0, t1, t2] = tokens as [string, string, string];
+  let rgb: { r: number; g: number; b: number };
+  let wide = true;
+  switch (name) {
+    case 'rgb': case 'rgba': {
+      const [r, g, b] = tokens.map((token) => clamp(channel(token, 'RGB channel', 255), 0, 255));
+      return { r: r!, g: g!, b: b!, a };
+    }
+    case 'hsl': case 'hsla': {
+      const unit = (token: string) => clamp(channel(token, 'percentage', 100) / 100, 0, 1);
+      return { ...hslToRgb(hue(t0), unit(t1), unit(t2)), a };
+    }
+    case 'hwb': {
+      let [white, black] = [t1, t2].map((token) => clamp(channel(token, 'percentage', 100) / 100, 0, 1)) as [number, number];
+      // Whiteness and blackness that add up past 100% give a grey.
+      if (white + black >= 1) [white, black] = [white / (white + black), black / (white + black)];
+      const pure = hslToRgb(hue(t0), 1, 0.5);
+      const mix = (v: number) => v * (1 - white - black) + white * 255;
+      rgb = { r: mix(pure.r), g: mix(pure.g), b: mix(pure.b) };
+      wide = false;
+      break;
+    }
+    case 'lab':
+      rgb = fromLab({ L: clamp(channel(t0, 'lightness', 100), 0, 100), a: channel(t1, 'a value', 125), b: channel(t2, 'b value', 125) });
+      break;
+    case 'lch':
+      rgb = fromLab(fromPolar(clamp(channel(t0, 'lightness', 100), 0, 100), Math.max(0, channel(t1, 'chroma', 150)), hue(t2)));
+      break;
+    case 'oklab':
+      rgb = fromOklab({ L: clamp(channel(t0, 'lightness', 1), 0, 1), a: channel(t1, 'a value', 0.4), b: channel(t2, 'b value', 0.4) });
+      break;
+    case 'oklch':
+      rgb = fromOklab(fromPolar(clamp(channel(t0, 'lightness', 1), 0, 1), Math.max(0, channel(t1, 'chroma', 0.4)), hue(t2)));
+      break;
+    case 'color': {
+      const values = tokens.slice(1).map((token) => channel(token, 'channel', 1)) as [number, number, number];
+      const space = tokens[0]!;
+      if (space === 'srgb') rgb = { r: values[0] * 255, g: values[1] * 255, b: values[2] * 255 };
+      else if (space === 'srgb-linear') rgb = fromSrgbLinear(values);
+      else if (space === 'display-p3') rgb = fromP3(values);
+      else if (space === 'xyz' || space === 'xyz-d65') rgb = fromXyz65(values);
+      else if (space === 'xyz-d50') rgb = fromXyz50(values);
+      else throw new ToolError(`${label} "${shown}": color() space "${space}" is not supported; use srgb, srgb-linear, display-p3, xyz-d50 or xyz-d65`);
+      break;
+    }
+    default:
+      throw new ToolError(`Cannot read ${label} "${shown}"; ${COLOR_HELP}`);
+  }
+  const outside = [rgb.r, rgb.g, rgb.b].some((v) => !(v >= -0.5 && v <= 255.5));
+  const fit = (v: number) => (Number.isNaN(v) ? 0 : clamp(v, 0, 255));
+  return { r: fit(rgb.r), g: fit(rgb.g), b: fit(rgb.b), a, ...(wide && outside ? { clipped: true } : {}) };
+}
+
+/**
+ * The one colour check of the CSS generators: a colour parseColor reads, a CSS colour name or
+ * transparent. Gives the colour and the text to write into CSS (names in their CSS spelling,
+ * hex with its #, anything else as typed). Text that could end a declaration is refused first.
+ */
+export function readCssColor(text: string, label = 'colour'): { color: Rgba; css: string } {
+  const value = cssValue(text, label);
+  const named = namedColor(value);
+  if (named) return { color: { r: named.r, g: named.g, b: named.b, a: 1 }, css: /^[a-z]+$/i.test(value) ? value : named.name };
+  if (/^transparent$/i.test(value)) return { color: { r: 0, g: 0, b: 0, a: 0 }, css: value };
+  const color = parseColor(value, label);
+  return { color, css: /^[0-9a-f]+$/i.test(value) ? `#${value}` : value };
 }
 
 const hexPair = (value: number) => round(clamp(value, 0, 255)).toString(16).padStart(2, '0');

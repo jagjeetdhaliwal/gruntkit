@@ -161,7 +161,46 @@
    "args": {
     "input": "banana, potato"
    },
-   "outcome": "either"
+   "expect": {
+    "error": "Cannot read stop 1 \"banana\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): each stop must start with a colour"
+  },
+  {
+   "id": "b-banana-number",
+   "kind": "breaking",
+   "title": "a word and a bare number are not colours",
+   "args": {
+    "input": "banana, 12345"
+   },
+   "expect": {
+    "error": "Cannot read stop 1"
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer: was returned as CSS with Done"
+  },
+  {
+   "id": "e-modern-stops",
+   "kind": "edge",
+   "title": "oklch, a name and a slash alpha stay as written",
+   "args": {
+    "input": "oklch(70% 0.2 120) 0%, Tomato 50%, rgb(0 0 0 / 50%) 100%"
+   },
+   "expect": {
+    "text": "background: linear-gradient(90deg, oklch(70% 0.2 120) 0%, Tomato 50%, rgb(0 0 0 / 50%) 100%);"
+   },
+   "source": "Added after the by-hand review (2026-12-14): by hand"
+  },
+  {
+   "id": "b-three-positions",
+   "kind": "breaking",
+   "title": "three positions after a colour",
+   "args": {
+    "input": "red 10% 20% 30%, blue"
+   },
+   "expect": {
+    "error": "at most two positions"
+   },
+   "source": "Added after the by-hand review (2026-12-14): CSS Images 3: a colour stop has at most two positions"
   }
  ]
 }

@@ -173,7 +173,7 @@ export const calcTools: Tool[] = [
     description: 'Pixel dimensions needed to print a given physical size at a given dpi, size in inches * dpi, rounded to whole pixels.',
     keywords: ['pixels', 'print', 'dpi', 'ppi', 'megapixels'] }),
   defineTool(goldenRatio, { id: 'golden-ratio', name: 'Golden Ratio Calculator', category: 'design',
-    description: 'Golden-ratio companions of a length: value * phi, value / phi and the remainder value - value / phi, with phi = (1 + sqrt 5) / 2; floating point.',
+    description: 'Find sizes in golden-ratio proportion to one you have: a 100 px column pairs with a 61.8 px sidebar or a 161.8 px block, for layouts and type sizes. Gives value x 1.618, value / 1.618 and what is left of the value after the smaller part (phi = (1 + sqrt 5) / 2).',
     keywords: ['phi', '1.618', 'proportion', 'layout'] }),
   defineTool(grid, { id: 'grid-calculator', name: 'Grid Snap Calculator', category: 'design',
     description: 'Snap a pixel value to a spacing grid (8 px by default): the nearest multiple (ties round up), the multiples below and above, and whether it is already on the grid.',

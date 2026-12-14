@@ -167,6 +167,21 @@
    "expect": {
     "error": "base must be"
    }
+  },
+  {
+   "id": "n-fraction",
+   "kind": "normal",
+   "title": "a ratio written as a fraction",
+   "args": {
+    "base": 16,
+    "ratio": "3/2",
+    "stepsUp": 2,
+    "stepsDown": 1
+   },
+   "expect": {
+    "text": "step\tpx\trem\n2\t36\t2.25\n1\t24\t1.5\n0\t16\t1\n-1\t10.67\t0.667"
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer: the hint lists 3/2 but it was refused; by hand 16 x 1.5^n, 16/1.5 = 10.667"
   }
  ]
 }

@@ -438,12 +438,29 @@ export const grid: Engine = {
   params: { value: num('A size in pixels.'), base: num('Grid step in pixels.', 8) },
   run({ value, base }) {
     positive('base', base);
-    const down = clean(Math.floor(clean(value / base)) * base);
-    const up = clean(Math.ceil(clean(value / base)) * base);
-    const nearest = value - down < up - value ? down : up;
-    return out({ nearest, down, up, onGrid: down === up, steps: clean(nearest / base), base });
+    need(Math.abs(value) <= 1e15, '"value" must be between -1e15 and 1e15: beyond that the grid positions cannot be written exactly');
+    // Exact decimal arithmetic on the numbers as written, so 0.3 on a 0.1 grid is on it and 1e20 on a 3 grid is not.
+    const [v, b] = [decimalOf(value), decimalOf(base)];
+    const exp = Math.min(v.exp, b.exp);
+    const [whole, step] = [v.digits * 10n ** BigInt(v.exp - exp), b.digits * 10n ** BigInt(b.exp - exp)];
+    let below = whole / step;
+    if (below * step > whole) below -= 1n;
+    const rest = whole - below * step;
+    const above = rest === 0n ? below : below + 1n;
+    // Ties go up.
+    const steps = 2n * rest < step ? below : above;
+    need(above <= BigInt(Number.MAX_SAFE_INTEGER) && below >= -BigInt(Number.MAX_SAFE_INTEGER), 'The value is too many grid steps away from 0 to count exactly; use a larger base');
+    const back = (count: bigint) => Number(`${count * step}e${exp}`) + 0;
+    return out({ nearest: back(steps), down: back(below), up: back(above), onGrid: rest === 0n, steps: Number(steps), base });
   },
 };
+
+/** A finite number as digits x 10^exp, from its shortest decimal form. */
+function decimalOf(value: number): { digits: bigint; exp: number } {
+  const [mantissa, power = '0'] = String(value).split('e');
+  const [whole, fraction = ''] = mantissa!.split('.');
+  return { digits: BigInt(`${whole}${fraction}`), exp: Number(power) - fraction.length };
+}
 
 export const pxRem: Engine = {
   id: 'calc-px-rem',

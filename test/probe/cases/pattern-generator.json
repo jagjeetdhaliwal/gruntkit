@@ -137,6 +137,18 @@
    "expect": {
     "error": "size must be"
    }
+  },
+  {
+   "id": "b-not-colour",
+   "kind": "breaking",
+   "title": "a foreground that is not a colour",
+   "args": {
+    "foreground": "banana"
+   },
+   "expect": {
+    "error": "Cannot read foreground"
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer: was returned inside the CSS with Done"
   }
  ]
 }

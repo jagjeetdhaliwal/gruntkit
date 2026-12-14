@@ -11,11 +11,14 @@ export const designExamples: Examples = {
   'color-convert': [
     {
       args: { input: '#3366cc' },
-      expect: { text: 'hex: #3366cc\nrgb: rgb(51, 102, 204)\nhsl: hsl(220, 60%, 50%)\nhsv: hsv(220, 75%, 80%)\nhwb: hwb(220 20% 20%)\ncmyk: cmyk(75%, 50%, 0%, 20%)' },
-      source: 'Python colorsys rgb_to_hls / rgb_to_hsv; HWB and CMYK by hand',
+      expect: { text: 'hex: #3366cc\nrgb: rgb(51, 102, 204)\nhsl: hsl(220, 60%, 50%)\nhsv: hsv(220, 75%, 80%)\nhwb: hwb(220 20% 20%)\ncmyk: cmyk(75%, 50%, 0%, 20%)\noklch: oklch(53.25% 0.1679 262.29)' },
+      source: 'Python colorsys rgb_to_hls / rgb_to_hsv; HWB and CMYK by hand; OKLCH from Ottosson\'s matrices in Python',
     },
     { title: 'with alpha', args: { input: 'rgba(255, 0, 0, 0.5)' }, expect: { data: { hex: '#ff000080', hsl: { h: 0, s: 100, l: 50 }, alpha: 0.5 } }, source: '0.5 x 255 = 127.5, rounded to 128 = 0x80' },
-    { title: 'named colours are not accepted', args: { input: 'cornflowerblue' }, expect: { error: 'Cannot read colour' } },
+    { title: 'CSS names and modern syntax', args: { input: 'cornflowerblue' }, expect: { data: { hex: '#6495ed' } }, source: 'CSS Color 4 named colours' },
+    { args: { input: 'oklch(62.8% 0.2577 29.23)' }, expect: { data: { hex: '#ff0000' } }, source: 'CSS Color 4: red is oklch(62.8% 0.2577 29.23)' },
+    { title: 'a fourth value needs a slash', args: { input: 'rgb(10 20 30 40)' }, expect: { error: 'without a slash' } },
+    { title: 'not a colour', args: { input: 'banana' }, expect: { error: 'Cannot read colour' } },
   ],
   'palette-generator': [
     { args: { input: '#ff0000', scheme: 'triadic' }, expect: { text: '#ff0000\n#00ff00\n#0000ff' }, source: 'hue 0, 120, 240 at full saturation' },
@@ -39,6 +42,7 @@ export const designExamples: Examples = {
     { title: 'commas inside rgb() do not split stops', args: { input: 'rgb(255, 0, 0), blue', type: 'radial', shape: 'ellipse' }, expect: { text: 'background: radial-gradient(ellipse, rgb(255, 0, 0), blue);' } },
     { args: { input: 'red\nblue 25%', type: 'conic', angle: 45, repeating: true }, expect: { text: 'background: repeating-conic-gradient(from 45deg, red, blue 25%);' } },
     { title: 'one stop is an error', args: { input: '#ff0080' }, expect: { error: 'at least two colour stops' } },
+    { title: 'a stop that is not a colour is an error', args: { input: 'banana, blue' }, expect: { error: 'Cannot read stop 1' } },
   ],
   'css-shadow': [
     { args: { x: 0, y: 4, blur: 12, color: '#000000', opacity: 0.25 }, expect: { text: 'box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.25);' } },
@@ -65,10 +69,11 @@ export const designExamples: Examples = {
   'neumorphism-generator': [
     {
       args: { color: '#e0e0e0' },
-      expect: { text: 'background: #e0e0e0;\nborder-radius: 20px;\nbox-shadow: 10px 10px 20px #bebebe, -10px -10px 20px #e5e5e5;' },
-      source: 'by hand: 224 x 0.85 = 190.4 -> be, 224 + 31 x 0.15 = 228.65 -> e5',
+      expect: { text: 'background: #e0e0e0;\nborder-radius: 20px;\nbox-shadow: 10px 10px 20px #b6b6b6, -10px -10px 20px #ffffff;' },
+      source: 'CIE L* of #e0e0e0 is 89.2; 74.2 is #b6b6b6 and 104.2 stops at white (Python, from the CIE formulas)',
     },
-    { args: { color: '#e0e0e0', shape: 'pressed', distance: 5, blur: 10 }, expect: { contains: ['box-shadow: inset 5px 5px 10px #bebebe, inset -5px -5px 10px #e5e5e5;'] } },
+    { args: { color: '#e0e0e0', shape: 'pressed', distance: 5, blur: 10 }, expect: { contains: ['box-shadow: inset 5px 5px 10px #b6b6b6, inset -5px -5px 10px #ffffff;'] } },
+    { title: 'a white surface still gets a dark shadow', args: { color: '#ffffff' }, expect: { data: { dark: '#d4d4d4', light: '#ffffff' } }, source: 'L* 85 is #d4d4d4 (Python, from the CIE formulas)' },
   ],
   'neo-brutalism-generator': [
     { args: {}, expect: { text: 'background: #ffde59;\nborder: 3px solid #000000;\nborder-radius: 0;\nbox-shadow: 6px 6px 0 0 #000000;' } },
@@ -80,6 +85,8 @@ export const designExamples: Examples = {
       expect: { contains: ['.button {\n  display: inline-block;\n  padding: 10px 20px;', '.button:hover {\n  background: #2159d4;\n}', '.button:disabled {'], data: { hoverBackground: '#2159d4' } },
       source: 'by hand: (37, 99, 235) x 0.9 = (33.3, 89.1, 211.5) -> (33, 89, 212)',
     },
+    { title: 'each selector in a list gets the states', args: { selector: 'a.btn, button.btn' }, expect: { contains: ['a.btn:hover, button.btn:hover {', 'a.btn:disabled, button.btn:disabled {'] } },
+    { title: 'a black button gets lighter on hover', args: { background: 'black' }, expect: { data: { hoverBackground: '#1a1a1a' } }, source: 'by hand: 255 x 0.1 = 25.5 -> 26 = 0x1a' },
     { title: 'a selector with braces is an error', args: { selector: '.a { }' }, expect: { error: 'selector must be' } },
   ],
   'css-blob-generator': [
@@ -101,6 +108,7 @@ export const designExamples: Examples = {
   'type-scale': [
     { args: { base: 16, ratio: '1.25', stepsUp: 2, stepsDown: 1 }, expect: { text: 'step\tpx\trem\n2\t25\t1.563\n1\t20\t1.25\n0\t16\t1\n-1\t12.8\t0.8' }, source: 'by hand: 16 x 1.25^n' },
     { args: { ratio: 'golden', stepsUp: 1, stepsDown: 0, format: 'css' }, expect: { text: ':root {\n  --step-1: 1.618rem;\n  --step-0: 1rem;\n}' }, source: '(1 + sqrt 5) / 2 = 1.618034' },
+    { title: 'a fraction', args: { base: 16, ratio: '3/2', stepsUp: 1, stepsDown: 0 }, expect: { text: 'step\tpx\trem\n1\t24\t1.5\n0\t16\t1' }, source: '16 x 3/2 = 24' },
     { title: 'a ratio of 1 or less is an error', args: { ratio: '0.9' }, expect: { error: 'ratio must be a number above 1' } },
   ],
   'spacing-calculator': [

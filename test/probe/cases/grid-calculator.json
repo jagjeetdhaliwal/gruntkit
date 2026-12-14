@@ -164,6 +164,37 @@
    "title": "no value",
    "args": {},
    "outcome": "refused"
+  },
+  {
+   "id": "e-large",
+   "kind": "edge",
+   "title": "1e15 on a 3 grid is not on the grid",
+   "args": {
+    "value": 1000000000000000.0,
+    "base": 3
+   },
+   "expect": {
+    "data": {
+     "nearest": 999999999999999,
+     "down": 999999999999999,
+     "up": 1000000000000002,
+     "onGrid": false
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer (1e20 on a 3 grid said on grid); 10^15 = 3 x 333333333333333 + 1"
+  },
+  {
+   "id": "b-too-large",
+   "kind": "breaking",
+   "title": "a value too large to snap exactly",
+   "args": {
+    "value": 1e+20,
+    "base": 3
+   },
+   "expect": {
+    "error": "between -1e15 and 1e15"
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer: was answered wrongly"
   }
  ]
 }

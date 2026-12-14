@@ -13,11 +13,16 @@ const RATIOS: Record<string, number> = {
   octave: 2,
 };
 
+const DECIMAL = /^\s*(\d+\.?\d*|\.\d+)\s*$/;
+
+/** A ratio as a name, a decimal (1.25) or a fraction (3/2, also written 3:2). */
 function ratioOf(text: string): number {
   const named = RATIOS[text.trim().toLowerCase()];
-  const ratio = named ?? Number(text);
-  if (text.trim() === '' || !Number.isFinite(ratio) || ratio <= 1 || ratio > 4) {
-    throw new ToolError(`ratio must be a number above 1 and at most 4, or one of: ${Object.keys(RATIOS).join(', ')}`);
+  const [top, bottom, extra] = text.split(/[/:]/);
+  const fraction = extra === undefined && bottom !== undefined && DECIMAL.test(top!) && DECIMAL.test(bottom) ? Number(top) / Number(bottom) : NaN;
+  const ratio = named ?? (bottom === undefined && DECIMAL.test(text) ? Number(text) : fraction);
+  if (!Number.isFinite(ratio) || ratio <= 1 || ratio > 4) {
+    throw new ToolError(`ratio must be a number above 1 and at most 4 (such as 1.25 or 3/2), or one of: ${Object.keys(RATIOS).join(', ')}`);
   }
   return ratio;
 }
@@ -26,7 +31,7 @@ export const typeScale: Engine = {
   id: 'type-scale',
   params: {
     base: { type: 'number', description: 'Base font size in px (step 0).', default: 16 },
-    ratio: { type: 'string', description: 'Scale ratio as a number (1.25) or a name: minor-second (16/15), major-second (9/8), minor-third (6/5), major-third (5/4), perfect-fourth (4/3), augmented-fourth (sqrt 2), perfect-fifth (3/2), golden, octave.', default: '1.25' },
+    ratio: { type: 'string', description: 'Scale ratio as a number (1.25), a fraction (3/2) or a name: minor-second (16/15), major-second (9/8), minor-third (6/5), major-third (5/4), perfect-fourth (4/3), augmented-fourth (sqrt 2), perfect-fifth (3/2), golden, octave.', default: '1.25' },
     stepsUp: { type: 'number', description: 'Steps above the base (0-20).', default: 6 },
     stepsDown: { type: 'number', description: 'Steps below the base (0-10).', default: 2 },
     rootSize: { type: 'number', description: 'Root font size in px used to express rem.', default: 16 },
@@ -46,9 +51,24 @@ export const typeScale: Engine = {
     const text = format === 'css'
       ? `:root {\n${steps.map(({ step, rem }) => `  --step-${step}: ${rem}rem;`).join('\n')}\n}`
       : ['step\tpx\trem', ...steps.map(({ step, px, rem }) => `${step}\t${px}\t${rem}`)].join('\n');
-    return { text, data: { base, ratio: round(factor, 6), steps } };
+    return { text, data: { base, ratio: round(factor, 6), steps, svg: samples(steps) } };
   },
 };
+
+/** Sample text at each step's size (steps above 160 px are left out of the picture), largest first. */
+function samples(steps: Array<{ step: number; px: number }>): string {
+  const shown = steps.filter(({ px }) => px <= 160);
+  let y = 12;
+  const lines = shown.map(({ step, px }) => {
+    y += Math.max(px * 1.25, 16);
+    return `<text x="12" y="${round(y - px * 0.25, 2)}" font-family="system-ui, sans-serif" font-size="11" fill="#6b7280">${step}</text>`
+      + `<text x="44" y="${round(y - px * 0.25, 2)}" font-family="system-ui, sans-serif" font-size="${px}" fill="#111827">Aa ${px} px</text>`;
+  });
+  const height = Math.ceil(y + 12);
+  // Wide enough for the longest line, at about 0.6 em per character.
+  const width = Math.max(320, Math.ceil(56 + Math.max(0, ...shown.map(({ px }) => px * 0.6 * `Aa ${px} px`.length))));
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><title>Sample text at each step of the type scale</title><rect width="${width}" height="${height}" fill="#ffffff"/>${lines.join('')}</svg>`;
+}
 
 export const spacingScale: Engine = {
   id: 'spacing-scale',

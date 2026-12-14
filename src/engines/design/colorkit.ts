@@ -1,47 +1,18 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { relativeLuminance } from './color.ts';
-import { NAMED_COLORS, namedColor } from './named.ts';
-import { inRange, parseColor, round, splitList, toHex, type Rgba } from './util.ts';
+import { NAMED_COLORS } from './named.ts';
+import { fromLinear, fromOklab, toLinear, toOklab, type Lab } from './spaces.ts';
+import { inRange, parseColor, readCssColor, round, splitList, toHex, type Rgba } from './util.ts';
 
 // Colour names, mixing, 50-950 scales and accessible pairs. Perceptual work is done in
-// OKLab (Björn Ottosson, 2020), whose matrices are given below.
+// OKLab (Björn Ottosson, 2020); the conversions live in spaces.ts.
 
-/** A hex, rgb(), hsl() or CSS named colour, as an opaque colour. */
+/** A CSS colour (hex, a colour function or a CSS name). */
 export function readColor(text: string, label: string): Rgba {
-  const named = namedColor(String(text));
-  if (named) return { r: named.r, g: named.g, b: named.b, a: 1 };
-  const color = parseColor(String(text), label);
-  return color;
+  return readCssColor(String(text), label).color;
 }
 
-const toLinear = (c: number) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-const fromLinear = (v: number) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
-
-export interface Lab { L: number; a: number; b: number }
-
-export function toOklab(c: { r: number; g: number; b: number }): Lab {
-  const [r, g, b] = [toLinear(c.r), toLinear(c.g), toLinear(c.b)];
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return {
-    L: 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-    a: 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-    b: 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
-  };
-}
-
-/** OKLab to sRGB channels 0-255, unclamped (values outside 0-255 are out of gamut). */
-export function fromOklab({ L, a, b }: Lab): { r: number; g: number; b: number } {
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-  const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
-  return {
-    r: fromLinear(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-    g: fromLinear(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-    b: fromLinear(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s),
-  };
-}
+export { fromOklab, toOklab, type Lab };
 
 const inGamut = (c: { r: number; g: number; b: number }) => [c.r, c.g, c.b].every((v) => v >= -0.5 && v <= 255.5);
 const opaque = (c: { r: number; g: number; b: number }): Rgba => ({ r: Math.min(255, Math.max(0, c.r)), g: Math.min(255, Math.max(0, c.g)), b: Math.min(255, Math.max(0, c.b)), a: 1 });

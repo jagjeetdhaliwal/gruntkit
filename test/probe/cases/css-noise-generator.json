@@ -2,7 +2,7 @@
  "tool": "css-noise-generator",
  "testedBy": "design tester (agent)",
  "updated": "2026-12-12",
- "notes": "Encoded fragments from Python's urllib.parse.quote with the encodeURIComponent safe set. A fractional size is refused as \"width must be ...\" although the parameter is called size (cosmetic).",
+ "notes": "Encoded fragments from Python's urllib.parse.quote with the encodeURIComponent safe set.",
  "cases": [
   {
    "id": "n-params",
@@ -110,8 +110,9 @@
     "size": 10.5
    },
    "expect": {
-    "error": "width must be"
-   }
+    "error": "size must be"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the error names the Size field instead of width"
   },
   {
    "id": "b-seed",

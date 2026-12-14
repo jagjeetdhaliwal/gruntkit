@@ -158,6 +158,96 @@
    "expect": {
     "error": "hoverDarken must be"
    }
+  },
+  {
+   "id": "e-selector-list",
+   "kind": "edge",
+   "title": "every selector in a list gets the state",
+   "args": {
+    "selector": "a.btn, button.btn"
+   },
+   "expect": {
+    "contains": [
+     "a.btn, button.btn {\n  display: inline-block;",
+     "a.btn:hover, button.btn:hover {",
+     "a.btn:focus-visible, button.btn:focus-visible {",
+     "a.btn:disabled, button.btn:disabled {"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer: the pseudo-class went only on the last selector"
+  },
+  {
+   "id": "e-selector-list-brackets",
+   "kind": "edge",
+   "title": "commas inside :is() do not split",
+   "args": {
+    "selector": ":is(a, button).btn"
+   },
+   "expect": {
+    "contains": [
+     ":is(a, button).btn:hover {"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): by hand"
+  },
+  {
+   "id": "e-black-lightens",
+   "kind": "edge",
+   "title": "a black button gets lighter on hover",
+   "args": {
+    "background": "#000000"
+   },
+   "expect": {
+    "data": {
+     "hoverBackground": "#1a1a1a",
+     "hover": "lighter"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer: hover was also black; 255 x 0.1 = 25.5 -> 26 = 0x1a"
+  },
+  {
+   "id": "e-navy-lightens",
+   "kind": "edge",
+   "title": "navy (CIE L* about 13) gets lighter on hover",
+   "args": {
+    "background": "navy",
+    "hoverDarken": 0.1
+   },
+   "expect": {
+    "data": {
+     "background": "#000080",
+     "hoverBackground": "#1a1a8d"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): by hand: 0 + 25.5 -> 26, 128 + 127 x 0.1 = 140.7 -> 141 = 0x8d"
+  },
+  {
+   "id": "n-tomato",
+   "kind": "normal",
+   "title": "a CSS name for the background",
+   "args": {
+    "background": "tomato"
+   },
+   "expect": {
+    "data": {
+     "background": "#ff6347",
+     "hoverBackground": "#e65940",
+     "hover": "darker"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): by hand: (255, 99, 71) x 0.9 = (229.5, 89.1, 63.9) -> (230, 89, 64)"
+  },
+  {
+   "id": "b-text-colour",
+   "kind": "breaking",
+   "title": "a text colour that is not a colour",
+   "args": {
+    "color": "banana"
+   },
+   "expect": {
+    "error": "Cannot read color"
+   },
+   "source": "Added after the by-hand review (2026-12-14): found by the reviewer: the text colour skipped the check the background had"
   }
  ]
 }

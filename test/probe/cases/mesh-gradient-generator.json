@@ -119,12 +119,27 @@
   },
   {
    "id": "b-named",
-   "kind": "breaking",
-   "title": "named colours are not accepted",
+   "kind": "normal",
+   "title": "CSS names are accepted",
    "args": {
     "input": "red, blue"
    },
-   "outcome": "refused"
+   "expect": {
+    "text": "background-color: #ff0000;\nbackground-image: radial-gradient(at 0% 0%, #ff0000 0px, transparent 50%), radial-gradient(at 100% 0%, #0000ff 0px, transparent 50%);"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): CSS names are accepted across the design tools; red = #ff0000, blue = #0000ff"
+  },
+  {
+   "id": "b-not-colour",
+   "kind": "breaking",
+   "title": "a word that is not a colour",
+   "args": {
+    "input": "banana, #fff"
+   },
+   "expect": {
+    "error": "Cannot read colour 1"
+   },
+   "source": "Added after the by-hand review (2026-12-14): by hand"
   }
  ]
 }

@@ -12,9 +12,9 @@
     "input": "#ff8000"
    },
    "expect": {
-    "text": "hex: #ff8000\nrgb: rgb(255, 128, 0)\nhsl: hsl(30, 100%, 50%)\nhsv: hsv(30, 100%, 100%)\nhwb: hwb(30 0% 0%)\ncmyk: cmyk(0%, 50%, 100%, 0%)"
+    "text": "hex: #ff8000\nrgb: rgb(255, 128, 0)\nhsl: hsl(30, 100%, 50%)\nhsv: hsv(30, 100%, 100%)\nhwb: hwb(30 0% 0%)\ncmyk: cmyk(0%, 50%, 100%, 0%)\noklch: oklch(73.19% 0.1858 52.98)"
    },
-   "source": "coloraide 4 (CSS Color 4 sRGB->HSL/HSV/HWB) with half-up rounding; naive CMYK k = 1 - max, c = (max - r) / max"
+   "source": "coloraide 4 (CSS Color 4 sRGB->HSL/HSV/HWB) with half-up rounding; naive CMYK k = 1 - max, c = (max - r) / max; Changed after the by-hand review (2026-12-14): the result now ends with an oklch line; oklch from an independent Python OKLab (Ottosson M1/M2 matrices) in the scratch reference script"
   },
   {
    "id": "n-rgb",
@@ -24,9 +24,9 @@
     "input": "rgb(10, 200, 150)"
    },
    "expect": {
-    "text": "hex: #0ac896\nrgb: rgb(10, 200, 150)\nhsl: hsl(164, 90%, 41%)\nhsv: hsv(164, 95%, 78%)\nhwb: hwb(164 4% 22%)\ncmyk: cmyk(95%, 0%, 25%, 22%)"
+    "text": "hex: #0ac896\nrgb: rgb(10, 200, 150)\nhsl: hsl(164, 90%, 41%)\nhsv: hsv(164, 95%, 78%)\nhwb: hwb(164 4% 22%)\ncmyk: cmyk(95%, 0%, 25%, 22%)\noklch: oklch(73.95% 0.1507 166.8)"
    },
-   "source": "coloraide 4 (CSS Color 4 sRGB->HSL/HSV/HWB) with half-up rounding; naive CMYK k = 1 - max, c = (max - r) / max"
+   "source": "coloraide 4 (CSS Color 4 sRGB->HSL/HSV/HWB) with half-up rounding; naive CMYK k = 1 - max, c = (max - r) / max; Changed after the by-hand review (2026-12-14): the result now ends with an oklch line; oklch from an independent Python OKLab (Ottosson M1/M2 matrices) in the scratch reference script"
   },
   {
    "id": "n-hsl",
@@ -58,13 +58,13 @@
     "input": "rgb(51 102 204 / 50%)"
    },
    "expect": {
-    "text": "hex: #3366cc80\nrgb: rgba(51, 102, 204, 0.5)\nhsl: hsla(220, 60%, 50%, 0.5)\nhsv: hsva(220, 75%, 80%, 0.5)\nhwb: hwb(220 20% 20% / 0.5)\ncmyk: cmyk(75%, 50%, 0%, 20%)",
+    "text": "hex: #3366cc80\nrgb: rgba(51, 102, 204, 0.5)\nhsl: hsla(220, 60%, 50%, 0.5)\nhsv: hsva(220, 75%, 80%, 0.5)\nhwb: hwb(220 20% 20% / 0.5)\ncmyk: cmyk(75%, 50%, 0%, 20%)\noklch: oklch(53.25% 0.1679 262.29 / 0.5)",
     "data": {
      "hex": "#3366cc80",
      "alpha": 0.5
     }
    },
-   "source": "coloraide 4 (CSS Color 4 sRGB->HSL/HSV/HWB) with half-up rounding; naive CMYK k = 1 - max, c = (max - r) / max; 0.5 x 255 = 127.5 -> 0x80"
+   "source": "coloraide 4 (CSS Color 4 sRGB->HSL/HSV/HWB) with half-up rounding; naive CMYK k = 1 - max, c = (max - r) / max; 0.5 x 255 = 127.5 -> 0x80; Changed after the by-hand review (2026-12-14): the result now ends with an oklch line; oklch from an independent Python OKLab (Ottosson M1/M2 matrices) in the scratch reference script"
   },
   {
    "id": "e-black",
@@ -74,9 +74,9 @@
     "input": "#000"
    },
    "expect": {
-    "text": "hex: #000000\nrgb: rgb(0, 0, 0)\nhsl: hsl(0, 0%, 0%)\nhsv: hsv(0, 0%, 0%)\nhwb: hwb(0 0% 100%)\ncmyk: cmyk(0%, 0%, 0%, 100%)"
+    "text": "hex: #000000\nrgb: rgb(0, 0, 0)\nhsl: hsl(0, 0%, 0%)\nhsv: hsv(0, 0%, 0%)\nhwb: hwb(0 0% 100%)\ncmyk: cmyk(0%, 0%, 0%, 100%)\noklch: oklch(0% 0 0)"
    },
-   "source": "by hand"
+   "source": "by hand; Changed after the by-hand review (2026-12-14): the result now ends with an oklch line; oklch from an independent Python OKLab (Ottosson M1/M2 matrices) in the scratch reference script"
   },
   {
    "id": "e-hue-wrap",
@@ -177,18 +177,31 @@
    "args": {
     "input": "hsl(0.5turn, 100%, 50%)"
    },
-   "outcome": "either"
+   "expect": {
+    "data": {
+     "hex": "#00ffff"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): turn hue units are read: 0.5turn = 180deg = cyan"
   },
   {
    "id": "b-named",
-   "kind": "breaking",
-   "title": "named colours are refused (documented)",
+   "kind": "normal",
+   "title": "a CSS colour name is read",
    "args": {
     "input": "cornflowerblue"
    },
    "expect": {
-    "error": "Cannot read colour"
-   }
+    "data": {
+     "hex": "#6495ed",
+     "rgb": {
+      "r": 100,
+      "g": 149,
+      "b": 237
+     }
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): CSS names are accepted across the design tools; cornflowerblue = #6495ed in CSS Color 4"
   },
   {
    "id": "b-five-digit",
@@ -221,6 +234,91 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-oklch",
+   "kind": "normal",
+   "title": "oklch() is read",
+   "args": {
+    "input": "oklch(62.8% 0.2577 29.23)"
+   },
+   "expect": {
+    "data": {
+     "hex": "#ff0000",
+     "clipped": false
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): CSS Color 4 gives red as oklch(62.8% 0.2577 29.23)"
+  },
+  {
+   "id": "n-lab",
+   "kind": "normal",
+   "title": "lab() is read",
+   "args": {
+    "input": "lab(54.29 80.82 69.9)"
+   },
+   "expect": {
+    "data": {
+     "hex": "#ff0000"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): CSS Color 4 gives red as lab(54.29% 80.82 69.9)"
+  },
+  {
+   "id": "n-hwb",
+   "kind": "normal",
+   "title": "hwb() output can be read back",
+   "args": {
+    "input": "hwb(141 11% 27%)"
+   },
+   "expect": {
+    "data": {
+     "hex": "#1cba53"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): Python colorsys: hwb -> hsv(141, 1 - 0.11/0.73, 0.73) = (28, 186, 83)"
+  },
+  {
+   "id": "e-p3-clipped",
+   "kind": "edge",
+   "title": "a display-p3 red outside sRGB is clipped and flagged",
+   "args": {
+    "input": "color(display-p3 1 0 0)"
+   },
+   "expect": {
+    "data": {
+     "hex": "#ff0000",
+     "clipped": true
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): p3 red is about (1.09, -0.23, -0.15) in sRGB, clipped to (1, 0, 0)"
+  },
+  {
+   "id": "e-slash-alpha",
+   "kind": "edge",
+   "title": "alpha after a slash in the space form",
+   "args": {
+    "input": "rgb(10 20 30 / 0.4)"
+   },
+   "expect": {
+    "data": {
+     "hex": "#0a141e66",
+     "alpha": 0.4
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 0.4 x 255 = 102 = 0x66"
+  },
+  {
+   "id": "b-four-values",
+   "kind": "breaking",
+   "title": "a fourth value without a slash",
+   "args": {
+    "input": "rgb(10 20 30 40)"
+   },
+   "expect": {
+    "error": "without a slash"
+   },
+   "source": "Added after the by-hand review (2026-12-14): CSS Color 4: in the space-separated form the alpha must follow a \"/\""
   }
  ]
 }

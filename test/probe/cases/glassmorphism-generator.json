@@ -118,12 +118,19 @@
   },
   {
    "id": "b-colour",
-   "kind": "breaking",
-   "title": "a CSS name (not accepted)",
+   "kind": "normal",
+   "title": "a CSS name is accepted",
    "args": {
     "color": "white"
    },
-   "outcome": "refused"
+   "expect": {
+    "data": {
+     "declarations": {
+      "background": "rgba(255, 255, 255, 0.2)"
+     }
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): CSS names are accepted across the design tools"
   }
  ]
 }
