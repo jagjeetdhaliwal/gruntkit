@@ -171,7 +171,7 @@ export const pdfRedact: Engine = {
       description: 'Rectangles to black out, one per line as "page x y width height" (1-based page, the rest in points of 1/72 inch), or a JSON array of {page, x, y, width, height}. Coordinates are on the page as displayed: after its /Rotate is applied and relative to its visible (crop) box. x and y locate the corner of the rectangle nearest the origin.',
     },
     origin: { type: 'enum', values: ['bottom-left', 'top-left'], default: 'bottom-left', description: 'Corner of the displayed page that region coordinates are measured from: bottom-left with y pointing up (the PDF convention), or top-left with y pointing down.' },
-    search: { type: 'text', default: '', description: 'Text to find and black out, one term per line. Every text run that an occurrence touches is covered in full, which is usually the rest of its line as well. Only real text is found: text inside pictures or scans is not.' },
+    search: { type: 'text', default: '', description: 'Text to find and black out, one term per line. Every text run that an occurrence touches is covered in full, which is usually the rest of its line as well, and a form field that shows it is covered whole. Only real text is found: text inside pictures or scans is not.' },
     matchCase: { type: 'boolean', default: false, description: 'Make "search" case-sensitive.' },
     pages: { type: 'string', default: '', description: 'Pages to search, 1-based, such as "1-3,5,8-"; empty means every page. Does not affect "regions".' },
     padding: { type: 'number', default: 1, description: 'Points added on every side of each box found by "search", 0 to 72.' },
@@ -203,20 +203,34 @@ export const pdfRedact: Engine = {
 
       const searched: { term: string; matches: number; pages: number[] }[] = terms.map((term) => ({ term, matches: 0, pages: [] }));
       let runsCovered = 0;
+      let fieldsCovered = 0;
       if (terms.length > 0) {
         const needles = terms.map((term) => fold(term, matchCase).split(/\s+/u).filter((part) => part !== '').join(' '));
         for (const index of pageSet(pages, pageCount)) {
           const runs = await renderer.text(index);
           const hay = haystack(runs, matchCase);
+          // Text shown in form fields is not in the page's text; a field that shows a match is covered whole.
+          const fields = (await renderer.fields(index)).map((field) => ({ ...field, folded: fold(field.text, matchCase).split(/\s+/u).filter((part) => part !== '').join(' ') }));
           const covered = new Set<number>();
+          const coveredFields = new Set<number>();
           needles.forEach((needle, t) => {
             if (needle === '') return;
             const found = findRuns(hay, needle);
-            if (found.length === 0) return;
-            searched[t]!.matches += found.length;
+            let inFields = 0;
+            fields.forEach((field, f) => {
+              const count = field.folded.split(needle).length - 1;
+              if (count > 0) { inFields += count; coveredFields.add(f); }
+            });
+            if (found.length + inFields === 0) return;
+            searched[t]!.matches += found.length + inFields;
             searched[t]!.pages.push(index + 1);
             for (const runsOfMatch of found) for (const run of runsOfMatch) covered.add(run);
           });
+          for (const f of coveredFields) {
+            const { box } = fields[f]!;
+            add(index, { x: box.x - padding, y: box.y - padding, width: box.width + 2 * padding, height: box.height + 2 * padding });
+          }
+          fieldsCovered += coveredFields.size;
           for (const run of covered) {
             const { box, vertical } = runs[run]!;
             if (vertical) throw new ToolError(`Page ${index + 1} has a match in vertically written text, whose position cannot be located reliably; redact it with "regions" instead`);
@@ -282,6 +296,7 @@ export const pdfRedact: Engine = {
         ...(regionCount ? [`Regions painted: ${regionCount}`] : []),
         ...searched.map((row) => `"${row.term}": ${`${row.matches} match${row.matches === 1 ? '' : 'es'}`}${row.matches ? ` on page${row.pages.length === 1 ? '' : 's'} ${formatPages(row.pages.map((p) => p - 1))}` : ''}`),
         ...(terms.length ? [`Text runs covered by search: ${runsCovered}`] : []),
+        ...(fieldsCovered ? [`Form fields covered by search: ${fieldsCovered}`] : []),
         ...(missing.length ? [`WARNING: no match for ${missing.map((row) => `"${row.term}"`).join(', ')}; if that text is visible it is in a picture or split differently, and is NOT redacted.`] : []),
         ...(inInfo.length ? [`WARNING: ${inInfo.map((term) => `"${term}"`).join(', ')} also appears in the document information (title, author, subject or keywords), which is kept; remove it with a metadata tool.`] : []),
         ...fontWarning(missingFonts),
@@ -295,6 +310,7 @@ export const pdfRedact: Engine = {
         termsInDocumentInfo: inInfo,
         missingFonts,
         textRunsCovered: runsCovered,
+        formFieldsCovered: fieldsCovered,
         boxes: redactedPages.map((i) => ({
           page: i + 1,
           imagePixels: images.get(i)!.pixels,

@@ -1,6 +1,6 @@
 import { zlibSync } from 'fflate';
 import { PDFArray, PDFDict, PDFHexString, PDFName, PDFRawStream, PDFRef, PDFStream, PDFString, decodePDFRawStream } from 'pdf-lib';
-import type { PDFDocument, PDFObject } from 'pdf-lib';
+import type { PDFDocument, PDFForm, PDFObject } from 'pdf-lib';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { PAPER, describeFile, dictOf, inputPdf, key, loadPdf, nameOf, normalRotation, numberOf, pageView, pdfFile, pdfResult, plural, resolve, round2, savePdf, stem, stringOf, walkDicts } from './util.ts';
 
@@ -109,8 +109,35 @@ export const pdfStripMetadata: Engine = {
       if (nameOf(doc, dictOf(object)?.get(key('Type'))) === 'Metadata' && object instanceof PDFStream) doomed.add(ref);
     }
     for (const ref of doomed) doc.context.delete(ref);
-    return pdfResult(doc, `${stem(file.name)}-clean.pdf`, { removedInfo, xmpStreamsRemoved: doomed.size, pieceInfoRemoved: pieceInfo },
-      `Removed ${entries(removedInfo.length, 'document information')}${removedInfo.length ? ` (${removedInfo.join(', ')})` : ''}, ${plural(Math.max(xmp, doomed.size), 'XMP metadata stream')} and ${entries(pieceInfo, 'private application data')}`);
+
+    // Other things that can identify people, which this tool does not touch: say what stays.
+    const authors = new Set<string>();
+    // A field saved twice (as macOS Preview does) is counted once, by name.
+    const filledNames = new Set<string>();
+    let filledUnnamed = 0;
+    walkDicts(doc, (dict) => {
+      const subtype = nameOf(doc, dict.get(key('Subtype')));
+      if (nameOf(doc, dict.get(key('Type'))) === 'Annot' || subtype) {
+        const author = subtype && subtype !== 'Widget' && subtype !== 'Link' ? stringOf(doc, dict.get(key('T')))?.trim() : undefined;
+        if (author) authors.add(author);
+      }
+      const value = resolve(doc, dict.get(key('V')));
+      const field = dict.has(key('FT')) || dict.has(key('T')) || dict.has(key('Parent'));
+      const text = value instanceof PDFName ? (value.decodeText() === 'Off' ? '' : value.decodeText()) : stringOf(doc, value) ?? '';
+      if (!field || subtype === 'Text' || text.trim() === '') return;
+      const name = stringOf(doc, dict.get(key('T')));
+      if (name === undefined) filledUnnamed++;
+      else filledNames.add(name);
+    });
+    const filled = filledNames.size + filledUnnamed;
+    const attached = listAttachments(doc, { associated: true }).map((attachment) => attachment.name);
+    const left = [
+      ...(authors.size ? [`comments by ${[...authors].map((name) => `"${name}"`).join(', ')} (Remove PDF Comments, pdf-remove-annotations, takes them out)`] : []),
+      ...(attached.length ? [`${plural(attached.length, 'attached file')} (${attached.join(', ')}; Sanitise PDF, pdf-sanitize, removes them)`] : []),
+      ...(filled ? [`${plural(filled, 'filled-in form field')}, whose values are part of the document (Flatten PDF Form, pdf-flatten, fixes them into the page)`] : []),
+    ];
+    return pdfResult(doc, `${stem(file.name)}-clean.pdf`, { removedInfo, xmpStreamsRemoved: doomed.size, pieceInfoRemoved: pieceInfo, commentAuthors: [...authors], attachedFiles: attached, filledFormFields: filled },
+      `Removed ${entries(removedInfo.length, 'document information')}${removedInfo.length ? ` (${removedInfo.join(', ')})` : ''}, ${plural(Math.max(xmp, doomed.size), 'XMP metadata stream')} and ${entries(pieceInfo, 'private application data')}${left.length ? `\nStill in the file, and not metadata: ${left.join('; ')}.` : ''}`);
   },
 };
 
@@ -220,7 +247,8 @@ function listImages(doc: PDFDocument): { row: ImageRow; ref: PDFRef; stream: PDF
 
 interface Attachment { name: string; description: string | undefined; type: string | undefined; stream: PDFStream | undefined }
 
-function listAttachments(doc: PDFDocument): Attachment[] {
+/** Files attached to the document (its EmbeddedFiles name tree, and its /AF list when `associated` is set) or to a page as an annotation, each once. */
+export function listAttachments(doc: PDFDocument, { associated = false } = {}): Attachment[] {
   const found: Attachment[] = [];
   const seen = new Set<PDFObject>();
   const addSpec = (object: PDFObject | undefined, fallback: string): void => {
@@ -249,6 +277,8 @@ function listAttachments(doc: PDFDocument): Attachment[] {
   };
   const nameTrees = resolve(doc, doc.catalog.get(key('Names')));
   if (nameTrees instanceof PDFDict) walkTree(nameTrees.get(key('EmbeddedFiles')), 0);
+  const af = resolve(doc, doc.catalog.get(key('AF')));
+  if (associated && af instanceof PDFArray) for (let i = 0; i < af.size(); i++) addSpec(af.get(i), `attachment-${found.length + 1}`);
   // Files attached to a page as an annotation rather than to the document.
   walkDicts(doc, (dict) => {
     if (nameOf(doc, dict.get(key('Subtype'))) === 'FileAttachment') addSpec(dict.get(key('FS')), `attachment-${found.length + 1}`);
@@ -721,6 +751,85 @@ export const pdfImages: Engine = {
 // ---------------------------------------------------------------------------
 // Flatten and re-save
 
+/**
+ * Make a form's field list match what is on the pages, so pdf-lib can flatten it. macOS Preview and PDFKit
+ * write new widgets (each its own field) onto the pages when they save a form, and leave the old field objects
+ * in /AcroForm /Fields, on no page. Widgets on no page are deleted, a field left with none is removed from the
+ * form, and a field drawn on a page but missing from the list is added to it. Returns the names of both kinds.
+ */
+export function matchFormToPages(doc: PDFDocument, form: PDFForm): { dropped: string[]; added: string[] } {
+  const pageRefs = new Set(doc.getPages().map((page) => page.ref));
+  const onPage = new Set<PDFRef>();
+  const widgetsOnPages: PDFRef[] = [];
+  for (const page of doc.getPages()) {
+    const annots = page.node.Annots();
+    for (let i = 0; i < (annots?.size() ?? 0); i++) {
+      const ref = annots!.get(i);
+      if (!(ref instanceof PDFRef)) continue;
+      onPage.add(ref);
+      const annot = doc.context.lookup(ref);
+      if (annot instanceof PDFDict && annot.lookup(key('Subtype')) === key('Widget')) widgetsOnPages.push(ref);
+    }
+  }
+  const dropped: string[] = [];
+  for (const field of form.getFields()) {
+    const kids = field.acroField.Kids();
+    const stray = field.acroField.getWidgets().map((widget) => ({ widget, ref: doc.context.getObjectRef(widget.dict) }))
+      .filter(({ widget, ref }) => !(ref && onPage.has(ref)) && !pageRefs.has(widget.P() as PDFRef));
+    if (stray.length === 0) continue;
+    if (stray.length < field.acroField.getWidgets().length && kids) {
+      for (const { ref } of stray) {
+        const at = ref ? kids.indexOf(ref) : undefined;
+        if (at !== undefined && at >= 0) kids.remove(at);
+        if (ref) doc.context.delete(ref);
+      }
+      continue;
+    }
+    dropped.push(field.getName());
+    form.acroForm.removeField(field.acroField);
+    for (const { ref } of stray) if (ref) doc.context.delete(ref);
+    doc.context.delete(field.ref);
+  }
+  // Fields reachable from the list, then the top of each widget's field tree that is not among them.
+  const listed = new Set(form.acroForm.getAllFields().map(([, ref]) => ref));
+  const added: string[] = [];
+  for (const ref of widgetsOnPages) {
+    let top = ref;
+    let dict = doc.context.lookup(ref, PDFDict);
+    let type = dict.lookup(key('FT'));
+    for (let depth = 0; depth < 32 && !listed.has(top); depth++) {
+      const parent = dict.get(key('Parent'));
+      if (!(parent instanceof PDFRef)) break;
+      const next = doc.context.lookup(parent);
+      if (!(next instanceof PDFDict)) break;
+      top = parent;
+      dict = next;
+      type ??= dict.lookup(key('FT'));
+    }
+    if (listed.has(top) || !(type instanceof PDFName)) continue;
+    form.acroForm.normalizedEntries().Fields.push(top);
+    listed.add(top);
+    added.push(stringOf(doc, dict.get(key('T'))) ?? '(unnamed)');
+  }
+  return { dropped, added };
+}
+
+/**
+ * pdf-lib draws a check box's state appearance only when /AP /N is a dictionary written in place; when /N refers
+ * to that dictionary (as Preview writes it) it draws the dictionary itself, which readers reject. Put it in place.
+ */
+function inlineStateAppearances(form: PDFForm): void {
+  for (const field of form.getFields()) {
+    for (const widget of field.acroField.getWidgets()) {
+      const ap = widget.AP();
+      for (const state of ['N', 'R', 'D']) {
+        const entry = ap?.get(key(state));
+        if (entry instanceof PDFRef && widget.dict.context.lookup(entry) instanceof PDFDict) ap!.set(key(state), widget.dict.context.lookup(entry, PDFDict).clone());
+      }
+    }
+  }
+}
+
 export const pdfFlatten: Engine = {
   id: 'pdf-flatten',
   outputsFiles: true,
@@ -730,8 +839,11 @@ export const pdfFlatten: Engine = {
     const doc = await loadPdf(file);
     if (!doc.catalog.has(key('AcroForm'))) throw new ToolError(`${file.name} has no form, so there is nothing to flatten`);
     let fields: string[];
+    let dropped: string[];
     try {
       const form = doc.getForm();
+      ({ dropped } = matchFormToPages(doc, form));
+      inlineStateAppearances(form);
       fields = form.getFields().map((field) => field.getName());
       if (fields.length === 0) throw new ToolError(`${file.name} has a form with no fields, so there is nothing to flatten`);
       form.flatten();
@@ -753,8 +865,9 @@ export const pdfFlatten: Engine = {
     }
     const out = pdfFile(`${stem(file.name)}-flattened.pdf`, await doc.save({ useObjectStreams: true }));
     return {
-      text: `${describeFile(out, doc.getPageCount())}\nFlattened ${plural(fields.length, 'form field')} into page content`,
-      data: { file: out.name, pages: doc.getPageCount(), bytes: out.bytes.length, fields },
+      text: [`${describeFile(out, doc.getPageCount())}`, `Flattened ${plural(fields.length, 'form field')} into page content`,
+        ...(dropped.length ? [`Removed ${plural(dropped.length, 'old field')} that ${dropped.length === 1 ? 'is' : 'are'} on no page and never shown (${dropped.join(', ')}); apps such as macOS Preview leave these behind when they save a form`] : [])].join('\n'),
+      data: { file: out.name, pages: doc.getPageCount(), bytes: out.bytes.length, fields, ...(dropped.length ? { removedHiddenFields: dropped } : {}) },
       files: [out],
     };
   },
@@ -769,7 +882,7 @@ export const pdfResave: Engine = {
     const doc = await loadPdf(file);
     const packed = await savePdf(doc);
     const smaller = packed.length < file.bytes.length;
-    const out = pdfFile(`${stem(file.name)}-compressed.pdf`, smaller ? packed : file.bytes);
+    const out = pdfFile(`${stem(file.name)}-repacked.pdf`, smaller ? packed : file.bytes);
     const saved = file.bytes.length - out.bytes.length;
     const percent = Math.round((saved / file.bytes.length) * 1000) / 10;
     return {

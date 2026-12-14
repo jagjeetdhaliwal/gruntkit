@@ -266,7 +266,7 @@ test('sign places an image and images-to-pdf builds pages from images', async ()
   const jpeg = await png(30, 60, (ctx) => { ctx.fillStyle = '#0000ff'; ctx.fillRect(0, 0, 30, 60); }, 'jpeg');
   const webp = await png(8, 8, (ctx) => { ctx.fillStyle = '#00ff00'; ctx.fillRect(0, 0, 8, 8); }, 'webp');
   const images = [asFile('one.png', red, 'image/png'), asFile('two.jpg', jpeg, 'image/jpeg'), asFile('three.webp', webp, 'image/webp')];
-  const fitted = await call('images-to-pdf', { inputs: images });
+  const fitted = await call('images-to-pdf', { inputs: images, dpi: 72 });
   assert.equal(fitted.files![0]!.name, 'one.pdf');
   assert.deepEqual(await sizes(fitted.files![0]!), [[40, 20], [30, 60], [8, 8]]);
   assert.deepEqual(await sizes(await fileOf('images-to-pdf', { inputs: images.slice(0, 1), dpi: 144, margin: 5 })), [[30, 20]]);
@@ -473,7 +473,7 @@ test('text-to-pdf and markdown-to-pdf lay text out and reject non-Latin text', a
   ].join('\n');
   const result = await call('markdown-to-pdf', { input: markdown, name: 'notes.pdf' });
   assert.equal(result.files![0]!.name, 'notes.pdf');
-  assert.deepEqual(result.data, { file: 'notes.pdf', pages: 1, bytes: result.files![0]!.bytes.length, headings: 2, paragraphs: 2, listItems: 5, codeBlocks: 1, quotes: 1, rules: 1 });
+  assert.deepEqual(result.data, { file: 'notes.pdf', pages: 1, bytes: result.files![0]!.bytes.length, headings: 2, paragraphs: 2, listItems: 5, codeBlocks: 1, quotes: 1, rules: 1, tables: 0 });
   const [text] = await pageTexts(result.files![0]!);
   assert.ok(text!.replace(/\s+/g, ' ').startsWith('Title Some bold, italic and code with a link (https://example.com). snake_case_name and 2 * 3 * 4 stay as written.'), text);
   for (const expected of ['• first', '• nested', '1. one', '2. two', 'quoted', 'Second', 'End *not italic*.']) assert.ok(text!.includes(expected), `${expected} in ${text}`);

@@ -9,6 +9,7 @@ import {
   authenticate, concat, createKeys, familyOf, objectCipher, passwordCandidates, permsAgree, randomBytes,
   type Bytes, type KeyParams, type Method, type ObjectCipher, type Role,
 } from './security-crypto.ts';
+import { checkPdfBytes } from './util.ts';
 
 // Reading and writing encrypted PDFs on top of pdf-lib's object model. pdf-lib parses and serialises
 // objects but knows nothing about encryption, so this file adds what is missing: a parser that can get at
@@ -387,14 +388,6 @@ export interface Opened {
   role?: Role;
 }
 
-const hasPdfHeader = (bytes: Uint8Array): boolean => {
-  const limit = Math.min(bytes.length - 5, 1024);
-  for (let i = 0; i <= limit; i++) {
-    if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46 && bytes[i + 4] === 0x2d) return true;
-  }
-  return false;
-};
-
 /** Page count from the page tree's /Count; `undefined` when the catalog or page tree cannot be read. */
 function countPages(context: PDFContext): number | undefined {
   const catalog = context.lookup(context.trailerInfo.Root);
@@ -414,7 +407,7 @@ const damaged = (file: FileData): ToolError => new ToolError(`${file.name} could
  * password: this code does not strip restrictions from a file whose owner password is unknown.
  */
 export async function openPdf(file: FileData, password: string | undefined, passwordParam: string): Promise<Opened> {
-  if (!hasPdfHeader(file.bytes)) throw new ToolError(`${file.name} is not a PDF (no %PDF- header); pass a PDF file`);
+  checkPdfBytes(file);
   // The first run also answers whether the file is encrypted at all; a plain file is then loaded the usual way.
   let first: EncryptedParser;
   let firstContext: PDFContext;

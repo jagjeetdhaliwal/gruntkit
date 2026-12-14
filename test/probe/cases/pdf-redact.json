@@ -563,6 +563,54 @@
    "expect": {
     "error": "\"dpi\""
    }
+  },
+  {
+   "id": "n-form-field-value",
+   "kind": "normal",
+   "title": "text shown in a filled form field is found and its field blacked out",
+   "args": {
+    "input": {
+     "file": {
+      "name": "form.pdf",
+      "base64": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgL0Fjcm9Gb3JtIDw8IC9GaWVsZHMgWzcgMCBSXSAvREEgKC9IZWx2IDEyIFRmIDAgZykgL0RSIDw8IC9Gb250IDw8IC9IZWx2IDUgMCBSID4+ID4+ID4+ID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgMzAwIDIwMF0gL0NvbnRlbnRzIDQgMCBSIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDUgMCBSID4+ID4+IC9Bbm5vdHMgWzYgMCBSXSA+PgplbmRvYmoKNCAwIG9iago8PCAgIC9MZW5ndGggNDMgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiAyMCAxNjAgVGQgKENvbnRhY3QgZm9ybSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyA+PgplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvQW5ub3QgL1N1YnR5cGUgL1dpZGdldCAvRlQgL1R4IC9UIChlbWFpbCkgL1YgKHpvZUBleGFtcGxlLmNvbSkgL1JlY3QgWzIwIDEwMCAyMjAgMTIwXSAvRiA0IC9EQSAoL0hlbHYgMTIgVGYgMCBnKSAvQVAgPDwgL04gOCAwIFIgPj4gPj4KZW5kb2JqCjcgMCBvYmoKPDwgL1R5cGUgL0Fubm90IC9TdWJ0eXBlIC9XaWRnZXQgL0ZUIC9UeCAvVCAoZW1haWwpIC9WIChvbGRAZXhhbXBsZS5jb20pIC9SZWN0IFsyMCAxMDAgMjIwIDEyMF0gL0YgNCAvREEgKC9IZWx2IDEyIFRmIDAgZykgPj4KZW5kb2JqCjggMCBvYmoKPDwgL1R5cGUgL1hPYmplY3QgL1N1YnR5cGUgL0Zvcm0gL0JCb3ggWzAgMCAyMDAgMjBdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0hlbHYgNSAwIFIgPj4gPj4gL0xlbmd0aCA2NSA+PgpzdHJlYW0KL1R4IEJNQyBxIEJUIC9IZWx2IDEyIFRmIDAgZyAyIDYgVGQgKHpvZUBleGFtcGxlLmNvbSkgVGogRVQgUSBFTUMKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgOQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDE1MiAwMDAwMCBuIAowMDAwMDAwMjA5IDAwMDAwIG4gCjAwMDAwMDAzNTEgMDAwMDAgbiAKMDAwMDAwMDQ0NiAwMDAwMCBuIAowMDAwMDAwNTQzIDAwMDAwIG4gCjAwMDAwMDA3MDMgMDAwMDAgbiAKMDAwMDAwMDg0NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDkgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjEwNDkKJSVFT0YK"
+     }
+    },
+    "search": "zoe@example.com"
+   },
+   "expect": {
+    "contains": [
+     "\"zoe@example.com\": 1 match on page 1",
+     "Form fields covered by search: 1"
+    ],
+    "data": {
+     "matches": 1,
+     "formFieldsCovered": 1,
+     "redactedPages": [
+      1
+     ],
+     "boxes": [
+      {
+       "page": 1,
+       "rectangles": [
+        {
+         "x": 19,
+         "y": 79,
+         "width": 202,
+         "height": 22
+        }
+       ]
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "pdfPages": 1,
+     "pdfTextAbsent": [
+      "zoe@example.com"
+     ]
+    }
+   },
+   "source": "By-hand review 2026-12-14: a value visible in a filled field gave '0 matches' and stayed readable in the page image. Hand-built page 300 x 200 pt with a text field at /Rect [20 100 220 120]: from the top-left that is x 20, y 200 - 120 = 80, 200 x 20, plus 1 pt padding on each side"
   }
  ]
 }

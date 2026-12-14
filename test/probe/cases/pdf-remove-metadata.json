@@ -209,6 +209,58 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-says-what-stays",
+   "kind": "edge",
+   "title": "comment authors that stay in the file are named, with the tool that removes them",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.pdf",
+      "base64": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzMDAgMjAwXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gL0Fubm90cyBbNiAwIFIgNyAwIFIgOCAwIFJdID4+CmVuZG9iago0IDAgb2JqCjw8ICAgL0xlbmd0aCA0MSA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDIwIDE2MCBUZCAoTm90ZXMgcGFnZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PgplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvQW5ub3QgL1N1YnR5cGUgL1RleHQgL1JlY3QgWzIwIDEwMCA0MCAxMjBdIC9Db250ZW50cyAoQ2hlY2sgdGhpcykgL1QgKEJvYikgL1BvcHVwIDcgMCBSID4+CmVuZG9iago3IDAgb2JqCjw8IC9UeXBlIC9Bbm5vdCAvU3VidHlwZSAvUG9wdXAgL1JlY3QgWzUwIDgwIDIwMCAxNDBdIC9QYXJlbnQgNiAwIFIgPj4KZW5kb2JqCjggMCBvYmoKPDwgL1R5cGUgL0Fubm90IC9TdWJ0eXBlIC9GcmVlVGV4dCAvUmVjdCBbMjAgMjAgMjAwIDUwXSAvQ29udGVudHMgKEEgdGV4dCBib3gpIC9EQSAoL0hlbHYgMTIgVGYgMCBnKSA+PgplbmRvYmoKeHJlZgowIDkKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAwNjQgMDAwMDAgbiAKMDAwMDAwMDEyMSAwMDAwMCBuIAowMDAwMDAwMjc1IDAwMDAwIG4gCjAwMDAwMDAzNjggMDAwMDAgbiAKMDAwMDAwMDQzOCAwMDAwMCBuIAowMDAwMDAwNTU0IDAwMDAwIG4gCjAwMDAwMDA2NDAgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA5IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo3NTkKJSVFT0YK"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Still in the file, and not metadata: comments by \"Bob\" (Remove PDF Comments, pdf-remove-annotations, takes them out)"
+    ],
+    "data": {
+     "commentAuthors": [
+      "Bob"
+     ],
+     "attachedFiles": [],
+     "filledFormFields": 0
+    }
+   },
+   "source": "By-hand review 2026-12-14: a person removing metadata for privacy was not told that comment authors, attachments and form values stay. Hand-built: one sticky note with /T (Bob), its pop-up and a text box without /T"
+  },
+  {
+   "id": "e-says-files-stay",
+   "kind": "edge",
+   "title": "attached files that stay in the file are listed",
+   "args": {
+    "input": {
+     "file": {
+      "name": "files.pdf",
+      "base64": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgL05hbWVzIDw8IC9FbWJlZGRlZEZpbGVzIDw8IC9OYW1lcyBbKGEuY3N2KSA2IDAgUiAocGhvdG8uanBnKSA4IDAgUl0gPj4gPj4gL0FGIFs2IDAgUiAxMCAwIFJdID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgMzAwIDIwMF0gL0NvbnRlbnRzIDQgMCBSIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDExIDAgUiA+PiA+PiA+PgplbmRvYmoKNCAwIG9iago8PCAgIC9MZW5ndGggNDEgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiAyMCAxNjAgVGQgKEZpbGVzIHBhZ2UpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRW1iZWRkZWRGaWxlIC9MZW5ndGggOCA+PgpzdHJlYW0KYSxiCjEsMgoKZW5kc3RyZWFtCmVuZG9iago2IDAgb2JqCjw8IC9UeXBlIC9GaWxlc3BlYyAvRiAoYS5jc3YpIC9VRiA8RkVGRjAwNjQwMDY1MDA2RTAwNkUwMEU5MDA2NTAwNzMwMDJFMDA2MzAwNzMwMDc2PiAvRUYgPDwgL0YgNSAwIFIgPj4gPj4KZW5kb2JqCjcgMCBvYmoKPDwgL1R5cGUgL0VtYmVkZGVkRmlsZSAvTGVuZ3RoIDE3ID4+CnN0cmVhbQpub3QgcmVhbGx5IGEganBlZwplbmRzdHJlYW0KZW5kb2JqCjggMCBvYmoKPDwgL1R5cGUgL0ZpbGVzcGVjIC9GIChwaG90by5qcGcpIC9FRiA8PCAvRiA3IDAgUiA+PiA+PgplbmRvYmoKOSAwIG9iago8PCAvVHlwZSAvRW1iZWRkZWRGaWxlIC9MZW5ndGggMiA+PgpzdHJlYW0KTVoKZW5kc3RyZWFtCmVuZG9iagoxMCAwIG9iago8PCAvVHlwZSAvRmlsZXNwZWMgL0YgKHNldHVwLmV4ZSkgL0FGUmVsYXRpb25zaGlwIC9TdXBwbGVtZW50IC9FRiA8PCAvRiA5IDAgUiA+PiA+PgplbmRvYmoKMTEgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgMTIKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxNTggMDAwMDAgbiAKMDAwMDAwMDIxNSAwMDAwMCBuIAowMDAwMDAwMzQyIDAwMDAwIG4gCjAwMDAwMDA0MzUgMDAwMDAgbiAKMDAwMDAwMDUxMiAwMDAwMCBuIAowMDAwMDAwNjM0IDAwMDAwIG4gCjAwMDAwMDA3MjEgMDAwMDAgbiAKMDAwMDAwMDc5MiAwMDAwMCBuIAowMDAwMDAwODYzIDAwMDAwIG4gCjAwMDAwMDA5NjMgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxMiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKMTAzNAolJUVPRgo="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "3 attached files (dennées.csv, photo.jpg, setup.exe; Sanitise PDF, pdf-sanitize, removes them)"
+    ],
+    "data": {
+     "attachedFiles": [
+      "dennées.csv",
+      "photo.jpg",
+      "setup.exe"
+     ]
+    }
+   },
+   "source": "By-hand review 2026-12-14. Hand-built: /EmbeddedFiles names two files (pdfdetach -list shows them), /AF adds setup.exe"
   }
  ]
 }

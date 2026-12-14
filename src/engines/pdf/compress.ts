@@ -344,8 +344,8 @@ export const pdfCompress: Engine = {
   outputsFiles: true,
   params: {
     input: inputPdf,
-    level: { type: 'enum', values: LEVELS, default: 'balanced', description: 'lossless only re-packs the file structure (no picture changes); balanced re-encodes pictures as JPEG quality 70 at up to 150 pixels per inch of the page; strong uses quality 50 at up to 100 pixels per inch.' },
-    targetKb: { type: 'number', default: 0, description: 'Aim for at most this many KB (1000 bytes each): quality and resolution are stepped down from the level’s settings until the file fits, to JPEG quality 25 at 50 pixels per inch at the least. 0 for no target.' },
+    level: { type: 'enum', values: LEVELS, default: 'balanced', description: 'lossless only re-packs the file structure (no picture changes); balanced re-encodes pictures as JPEG quality 70 at up to 150 pixels per inch of the largest size they are drawn on a page; strong uses quality 50 at up to 100 pixels per inch. A picture is swapped in only if smaller; pages are never turned into pictures. Masks, colour-keyed, CMYK, JPEG 2000, JBIG2 and CCITT images are left as they are.' },
+    targetKb: { type: 'number', default: 0, description: 'Aim for at most this many KB (1000 bytes each): quality and resolution are stepped down from the level’s settings until the file fits, to JPEG quality 25 at 50 pixels per inch at the least; if it still does not fit, the result says how close it got and why. 0 for no target.' },
   },
   async run(args, platform: Platform) {
     const file = args.input as FileData;
@@ -380,12 +380,22 @@ export const pdfCompress: Engine = {
     const fits = target > 0 ? after <= targetBytes : undefined;
     const out = pdfFile(`${stem(file.name)}-compressed.pdf`, result.bytes);
     const skippedText = Object.entries(result.skipped).map(([reason, n]) => `${n} because ${reason}`).join('; ');
+    const pictures = result.imagesFound > 0;
+    // What is left over besides the pictures, to say truthfully why a target was missed.
+    const rest = after - result.imageBytesAfter;
+    const missed = !pictures
+      ? `this PDF has no pictures to shrink, and the rest of it (text, fonts, drawings) takes ${kb(after)}`
+      : rest > targetBytes
+        ? `the rest of the file (text, fonts, other content) takes ${kb(rest)} by itself, more than the target`
+        : `the pictures still take ${kb(result.imageBytesAfter)} at that setting, and the rest of the file ${kb(rest)}`;
     const lines = [
       describeFile(out, result.pages),
       changed ? `${original} -> ${after} bytes (${kb(original)} -> ${kb(after)}, ${savedPercent}% smaller)` : `Not made smaller (the best result was not below ${original} bytes), so the original bytes are returned unchanged`,
-      used ? `Pictures: ${result.imagesChanged} of ${result.imagesFound} re-encoded as JPEG quality ${used.quality} at up to ${used.dpi} pixels per inch${result.imagesChanged ? ` (${kb(result.imageBytesBefore)} of picture data became ${kb(result.imageBytesAfter)})` : ''}${skippedText ? `; left as they were: ${skippedText}` : ''}.` : 'Lossless: the file structure was re-packed; pictures, fonts and text are unchanged.',
-      ...(used ? ['Text and drawings are kept as they were (not turned into pictures).'] : []),
-      ...(fits === undefined ? [] : [fits ? `Within the target of ${target} KB (${targetBytes} bytes).` : `Could not reach the target of ${target} KB (${targetBytes} bytes) even at JPEG quality ${used?.quality} and ${used?.dpi} pixels per inch; the rest of the file (text, fonts, other content) is larger than that.`]),
+      !used ? 'Lossless: the file structure was re-packed; pictures, fonts and text are unchanged.'
+        : !pictures ? `This PDF has no pictures to shrink; only the file structure was re-packed${changed ? ` (${savedPercent}% smaller)` : ''}.`
+          : `Pictures: ${result.imagesChanged} of ${result.imagesFound} re-encoded as JPEG quality ${used.quality} at up to ${used.dpi} pixels per inch${result.imagesChanged ? ` (${kb(result.imageBytesBefore)} of picture data became ${kb(result.imageBytesAfter)})` : ''}${skippedText ? `; left as they were: ${skippedText}` : ''}.`,
+      ...(used && pictures ? ['Text and drawings are kept as they were (not turned into pictures).'] : []),
+      ...(fits === undefined ? [] : [fits ? `Within the target of ${target} KB (${targetBytes} bytes).` : `Could not reach the target of ${target} KB (${targetBytes} bytes)${pictures ? ` even at JPEG quality ${used?.quality} and ${used?.dpi} pixels per inch` : ''}: ${missed}.`]),
     ];
     return {
       text: lines.join('\n'),

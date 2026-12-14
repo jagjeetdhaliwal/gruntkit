@@ -317,6 +317,23 @@
     "quality": 101
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-zero-pages",
+   "kind": "breaking",
+   "title": "a PDF whose page tree is empty is refused, not rendered as nothing",
+   "args": {
+    "input": {
+     "file": {
+      "name": "zeropage.pdf",
+      "base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFtdIC9Db3VudCAwID4+CmVuZG9iagp4cmVmCjAgMwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDMgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjExMAolJUVPRgo="
+     }
+    }
+   },
+   "expect": {
+    "error": "has no pages"
+   },
+   "source": "By-hand review 2026-12-14: an empty page tree gave an empty download (empty CBZ, 8-byte TIFF, -Infinity size); pdfinfo reports Pages: 0"
   }
  ]
 }

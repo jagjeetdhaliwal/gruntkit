@@ -365,7 +365,7 @@ export const pdfMailMerge: Engine = {
   outputsFiles: true,
   params: {
     template: { type: 'file', description: 'A PDF with fillable form fields: the letter, certificate or label to repeat.', required: true, accept: ['.pdf'] },
-    data: { type: 'text', description: 'CSV with a header row; each column named like a form field fills that field, and each row makes one copy.', required: true },
+    data: { type: 'text', description: 'CSV with a header row; each column named like a form field fills that field, and each row makes one copy. Export PDF Form Data (pdf-form-data-export) lists the template\'s field names.', required: true },
     delimiter: { type: 'string', description: 'CSV delimiter, one character (\\t for tab).', default: ',' },
     output: { type: 'enum', values: ['one-pdf', 'separate'], description: '"one-pdf" joins all copies into one PDF (fields are flattened so that copies do not share values); "separate" writes one PDF per row.', default: 'one-pdf' },
     flatten: { type: 'boolean', description: 'For separate files: turn the filled fields into ordinary page content so they cannot be edited.', default: true },

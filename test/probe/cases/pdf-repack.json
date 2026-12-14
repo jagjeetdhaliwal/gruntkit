@@ -20,7 +20,8 @@
     "data": {
      "changed": true,
      "pages": 1,
-     "originalBytes": 8545
+     "originalBytes": 8545,
+     "file": "bloat-repacked.pdf"
     },
     "files": {
      "pdfPages": 1,
@@ -29,7 +30,7 @@
      ]
     }
    },
-   "source": "input 8545 bytes, of which about 6,900 are unreferenced objects"
+   "source": "input 8545 bytes, of which about 6,900 are unreferenced objects; Changed after the by-hand review (2026-12-14): the output is named bloat-repacked.pdf, not -compressed.pdf, which Compress PDF uses for re-encoded pictures"
   },
   {
    "id": "n-again",

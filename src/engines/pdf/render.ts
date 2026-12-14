@@ -2,7 +2,7 @@ import { zipSync } from 'fflate';
 import { MAX_SURFACE_PIXELS, need, type ImageFormat, type Platform, type Surface } from '../../platform.ts';
 import { pdfjsError } from '../../errors.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
-import { checkNumber, inputPdf, lockedPdf, pageSet, plural, stem } from './util.ts';
+import { checkNumber, inputPdf, lockedPdf, noPages, pageSet, plural, refuseEmpty, stem } from './util.ts';
 
 // Page rendering with pdf.js: a page is drawn onto a platform Surface at a chosen scale. Fonts are always
 // drawn as glyph outlines from the font data in the file, or from pdf.js's own copies of the 14 standard
@@ -52,6 +52,15 @@ export interface RenderedPage extends PageSize {
   missingFonts: string[];
 }
 
+/** A form field's widget on a page and the text it shows. */
+export interface FieldText {
+  name: string;
+  /** The field's value, or the chosen options of a list, as shown; empty for check boxes and buttons. */
+  text: string;
+  /** The widget's rectangle on the displayed page, in points from the top-left. */
+  box: PageRect;
+}
+
 export interface PdfRenderer {
   readonly pageCount: number;
   /** `index` is zero-based throughout. */
@@ -59,7 +68,25 @@ export interface PdfRenderer {
   render(index: number, options?: RenderOptions): Promise<RenderedPage>;
   /** The text runs of a page with their positions, in the order the file stores them. */
   text(index: number): Promise<TextRun[]>;
+  /** The form field widgets of a page that show text (text fields and lists), which `text` does not include. */
+  fields(index: number): Promise<FieldText[]>;
   close(): Promise<void>;
+}
+
+interface WidgetLike {
+  subtype?: string; fieldType?: string; fieldName?: string; rect?: number[]; fieldValue?: unknown;
+  options?: { exportValue?: unknown; displayValue?: unknown }[]; textContent?: unknown;
+}
+
+/** The text a field widget shows: its value, with list choices turned into their display names, and any text pdf.js read from its appearance. */
+function widgetText(widget: WidgetLike): string {
+  const values = (Array.isArray(widget.fieldValue) ? widget.fieldValue : [widget.fieldValue]).filter((v): v is string => typeof v === 'string');
+  const shown = values.map((value) => {
+    const option = widget.options?.find((o) => o.exportValue === value);
+    return typeof option?.displayValue === 'string' ? option.displayValue : value;
+  });
+  const drawn = Array.isArray(widget.textContent) ? widget.textContent.filter((t): t is string => typeof t === 'string') : [];
+  return [...new Set([...shown, ...drawn])].join('\n');
 }
 
 interface TextItemLike { str?: string; dir?: string; hasEOL?: boolean; transform?: number[]; width?: number; height?: number }
@@ -108,6 +135,7 @@ function release(surface: Surface): void {
 
 /** Open a PDF for rendering. Call `close()` when done. */
 export async function openPdfRenderer(file: FileData, platform: Platform): Promise<PdfRenderer> {
+  refuseEmpty(file);
   const graphics = need(platform, 'graphics');
   const assets = need(platform, 'pdfAssets');
   const pdfjs = await need(platform, 'pdfReader')();
@@ -126,6 +154,10 @@ export async function openPdfRenderer(file: FileData, platform: Platform): Promi
     await task.destroy();
     if ((error as Error)?.name === 'PasswordException') throw lockedPdf(file.name);
     throw new ToolError(`${file.name} could not be read as a PDF; the file is damaged or is not a PDF`);
+  }
+  if (doc.numPages === 0) {
+    await task.destroy();
+    throw noPages(file.name);
   }
 
   const getPage = async (index: number) => {
@@ -208,6 +240,29 @@ export async function openPdfRenderer(file: FileData, platform: Platform): Promi
       }
       page.cleanup();
       return runs;
+    },
+    async fields(index) {
+      const page = await getPage(index);
+      const viewport = page.getViewport({ scale: 1 });
+      let annotations: WidgetLike[];
+      try {
+        annotations = await page.getAnnotations({ intent: 'display' }) as WidgetLike[];
+      } catch (error) {
+        throw pdfjsError(error, file.name) ?? error;
+      }
+      const out: FieldText[] = [];
+      for (const widget of annotations) {
+        if (widget.subtype !== 'Widget' || (widget.fieldType !== 'Tx' && widget.fieldType !== 'Ch') || widget.rect?.length !== 4) continue;
+        const text = widgetText(widget);
+        if (text.trim() === '') continue;
+        const [x1, y1] = viewport.convertToViewportPoint(widget.rect[0]!, widget.rect[1]!) as [number, number];
+        const [x2, y2] = viewport.convertToViewportPoint(widget.rect[2]!, widget.rect[3]!) as [number, number];
+        const x = Math.min(x1, x2);
+        const y = Math.min(y1, y2);
+        out.push({ name: widget.fieldName ?? '', text, box: { x, y, width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) } });
+      }
+      page.cleanup();
+      return out;
     },
     async close() {
       await task.destroy();

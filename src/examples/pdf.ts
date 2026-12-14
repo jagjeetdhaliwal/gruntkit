@@ -227,7 +227,7 @@ export const pdfExamples: Examples = {
     { title: 'a PDF without a form', args: { input: PDF }, expect: { error: 'has no form' } },
   ],
   'pdf-repack': [
-    { title: 'a file saved without object streams gets smaller', args: { input: PDF }, expect: { contains: ['% smaller)'], data: { file: 'sample-compressed.pdf', pages: 3, changed: true }, files: { ...ONE_PDF, pdfPages: 3 } } },
+    { title: 'a file saved without object streams gets smaller', args: { input: PDF }, expect: { contains: ['% smaller)'], data: { file: 'sample-repacked.pdf', pages: 3, changed: true }, files: { ...ONE_PDF, pdfPages: 3 } } },
   ],
   'pdf-compress': [
     { title: 'a picture drawn 1 inch wide is cut to 150 pixels per inch and re-encoded as JPEG; the text stays text',
@@ -240,7 +240,8 @@ export const pdfExamples: Examples = {
 
   // ---------------------------------------------------------------- creating
   'images-to-pdf': [
-    { title: 'page sized to the image', args: { inputs: [{ fixture: 'png' }] }, expect: { data: { pages: 1, images: [{ image: 'sample.png', widthPx: 64, heightPx: 48, pageWidth: 64, pageHeight: 48 }] }, files: { ...ONE_PDF, pdfPages: 1 } } },
+    { title: 'page sized to the image at 72 DPI, one point per pixel', args: { inputs: [{ fixture: 'png' }], dpi: 72 }, expect: { data: { pages: 1, images: [{ image: 'sample.png', widthPx: 64, heightPx: 48, pageWidth: 64, pageHeight: 48, dpi: 72 }] }, files: { ...ONE_PDF, pdfPages: 1 } } },
+    { title: 'by default an image that records no print resolution is placed at 300 DPI', args: { inputs: [{ fixture: 'png' }] }, expect: { contains: ['sample.png: 64 x 48 px at 300 DPI on a 15.36 x 11.52 pt page'], data: { images: [{ pageWidth: 15.36, pageHeight: 11.52, dpi: 300 }] } }, source: '64 x 72 / 300 = 15.36, 48 x 72 / 300 = 11.52' },
     { title: 'on A4, turned to match a landscape image', args: { inputs: [{ fixture: 'png' }, { fixture: 'jpeg' }], pageSize: 'a4', margin: 36 }, expect: { data: { pages: 2, images: [{ pageWidth: 841.89, pageHeight: 595.28 }, { image: 'sample.jpg', pageWidth: 841.89, pageHeight: 595.28 }] }, files: { ...ONE_PDF, pdfPages: 2 } } },
     { title: 'not an image', args: { inputs: [{ fixture: 'txt' }] }, expect: { error: 'not an image' } },
   ],

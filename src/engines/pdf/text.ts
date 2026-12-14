@@ -2,7 +2,7 @@ import { need, type Platform } from '../../platform.ts';
 import { textDiff } from '../text.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { startsBlock, type LinePlace } from './structure.ts';
-import { formatPages, inputPdf, lockedPdf, noPages, pageSet, plural, stem } from './util.ts';
+import { formatPages, inputPdf, lockedPdf, noPages, pageSet, plural, refuseEmpty, stem } from './util.ts';
 
 // Text extraction with pdf.js. Text comes out in the order the PDF stores it, one output line per line of
 // text on the page; scanned pages hold pictures of text and so give nothing.
@@ -73,6 +73,7 @@ interface DocText { pages: PageText[]; title: string | undefined; language: stri
 
 /** Extract the text of every page, with the document's title and language when it gives them. */
 async function readText(file: FileData, platform: Platform): Promise<DocText> {
+  refuseEmpty(file);
   const pdfjs = await need(platform, 'pdfReader')();
   // pdf.js takes ownership of the buffer it is given, so hand it a copy.
   const task = pdfjs.getDocument({ data: file.bytes.slice(), verbosity: 0, useSystemFonts: false, disableFontFace: true });

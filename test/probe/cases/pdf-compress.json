@@ -147,16 +147,18 @@
    },
    "expect": {
     "contains": [
-     "Could not reach the target of 1 KB (1000 bytes)"
+     "Could not reach the target of 1 KB (1000 bytes)",
+     "the pictures still take 0.9 KB at that setting, and the rest of the file 0.9 KB"
     ],
     "data": {
      "fits": false,
      "targetBytes": 1000,
      "dpi": 50,
-     "quality": 25
+     "quality": 25,
+     "imageBytesAfter": 958
     }
    },
-   "source": "ladder ends at 50 ppi, quality 25"
+   "source": "ladder ends at 50 ppi, quality 25; Changed after the by-hand review (2026-12-14): the reason now blames the pictures when the rest of the file alone fits the target (pdfimages -list of the result: one 50 x 50 JPEG of 958 bytes; the file is 1,846 bytes, so the rest is 888, under 1,000)"
   },
   {
    "id": "e-target-met",
@@ -193,8 +195,12 @@
    "expect": {
     "data": {
      "imagesFound": 0
-    }
-   }
+    },
+    "contains": [
+     "This PDF has no pictures to shrink; only the file structure was re-packed"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a PDF with no pictures says so instead of \"Pictures: 0 of 0 re-encoded\" (pdfimages -list finds no images in s3.pdf)"
   },
   {
    "id": "e-huge-target",
@@ -261,6 +267,30 @@
    "expect": {
     "error": "not a PDF"
    }
+  },
+  {
+   "id": "e-target-no-pictures",
+   "kind": "edge",
+   "title": "a target missed on a PDF without pictures gives that as the reason",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s3.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzYgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChBbHBoYSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCAzNiAgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MDAgVGQgKEJyYXZvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDM4ICA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQ2hhcmxpZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago4IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMSAwIFIgPj4gID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1RpdGxlIChUaHJlZSBwYWdlcykgPj4KZW5kb2JqCjEwIDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCAxMQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTgyIDAwMDAwIG4gCjAwMDAwMDAyNjkgMDAwMDAgbiAKMDAwMDAwMDM5NyAwMDAwMCBuIAowMDAwMDAwNDg0IDAwMDAwIG4gCjAwMDAwMDA2MTIgMDAwMDAgbiAKMDAwMDAwMDcwMSAwMDAwMCBuIAowMDAwMDAwODI5IDAwMDAwIG4gCjAwMDAwMDA4NzEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxMSAvUm9vdCAxMCAwIFIgL0luZm8gOSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKOTIyCiUlRU9GCg=="
+     }
+    },
+    "targetKb": 0.5
+   },
+   "expect": {
+    "contains": [
+     "Could not reach the target of 0.5 KB (500 bytes): this PDF has no pictures to shrink"
+    ],
+    "data": {
+     "fits": false,
+     "imagesFound": 0
+    }
+   },
+   "source": "By-hand review 2026-12-14: the reason given for a missed target must be true. s3.pdf is three pages of Helvetica text with no images (pdfimages -list lists none); 500 bytes is less than its text alone"
   }
  ]
 }

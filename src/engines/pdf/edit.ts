@@ -2,6 +2,7 @@ import { PDFArray, PDFDict, PDFHexString, PDFRef, PDFString, StandardFonts } fro
 import type { PDFDocument, PDFObject, PDFPage } from 'pdf-lib';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { addContent, displayMatrix, dropUnreachable, embedDisplayed, multiply, num, cm, xobjectName, type Matrix } from './geometry.ts';
+import { listAttachments } from './inspect.ts';
 import { PAPER, appendPages, copyInfo, dictOf, formatPages, inputPdf, key, loadPdf, nameOf, newPdf, pageSet, pageView, pdfResult, plural, resolve, round2, selectionParts, stem, stringOf, visibleBox, walkDicts } from './util.ts';
 
 // Page tools that change a PDF in place: its document information, how its pages are cut or padded,
@@ -223,6 +224,28 @@ const annotsOf = (doc: PDFDocument, page: PDFPage): PDFArray | undefined => {
   return value instanceof PDFArray ? value : undefined;
 };
 
+/** Annotation subtypes in plain words, singular and plural. */
+const ANNOTATION_WORDS: Record<string, [string, string]> = {
+  Text: ['sticky note', 'sticky notes'], FreeText: ['text box', 'text boxes'], Highlight: ['highlight', 'highlights'],
+  Underline: ['underline', 'underlines'], Squiggly: ['squiggly underline', 'squiggly underlines'], StrikeOut: ['strikethrough', 'strikethroughs'],
+  Ink: ['freehand drawing', 'freehand drawings'], Square: ['rectangle', 'rectangles'], Circle: ['oval', 'ovals'], Line: ['line', 'lines'],
+  Polygon: ['polygon', 'polygons'], PolyLine: ['connected line', 'connected lines'], Stamp: ['stamp', 'stamps'], Caret: ['insertion mark', 'insertion marks'],
+  FileAttachment: ['attached file', 'attached files'], Sound: ['sound', 'sounds'], Movie: ['movie', 'movies'], Screen: ['media player', 'media players'],
+  Link: ['link', 'links'], Widget: ['form field', 'form fields'], Redact: ['redaction mark', 'redaction marks'], Watermark: ['watermark', 'watermarks'],
+  Popup: ['pop-up', 'pop-ups'], PrinterMark: ['printer mark', 'printer marks'], TrapNet: ['trap network', 'trap networks'], '3D': ['3D model', '3D models'],
+  RichMedia: ['rich media item', 'rich media items'], Projection: ['projection', 'projections'], Unknown: ['unknown annotation', 'unknown annotations'],
+};
+
+/** Counts by subtype as "2 sticky notes, 1 text box", most common first; `popups` marks kinds whose pop-ups went with them. */
+const annotationWords = (counts: Record<string, number>, popups: Record<string, number> = {}): string => Object.entries(counts)
+  .filter(([, n]) => n > 0)
+  .map(([subtype, n]) => ({ subtype, n, words: ANNOTATION_WORDS[subtype] ?? [`${subtype} annotation`, `${subtype} annotations`] }))
+  .sort((a, b) => b.n - a.n || a.words[0].localeCompare(b.words[0]))
+  .map(({ subtype, n, words: [one, many] }) => {
+    const extra = popups[subtype] ? ` (${popups[subtype] === 1 ? 'and a pop-up' : `and ${popups[subtype]} pop-ups`})` : '';
+    return `${n} ${n === 1 ? one : many}${extra}`;
+  }).join(', ');
+
 export const pdfRemoveAnnotations: Engine = {
   id: 'pdf-remove-annotations',
   outputsFiles: true,
@@ -237,6 +260,10 @@ export const pdfRemoveAnnotations: Engine = {
     const doc = await loadPdf(file);
     const indices = pageSet(pages, doc.getPageCount());
     const removed: Record<string, number> = {};
+    const keptByType: Record<string, number> = {};
+    // A pop-up is the window of a note: one whose note goes too is counted with the note, not on its own.
+    const removedKinds = new Map<PDFObject, string>();
+    const popupParents: PDFObject[] = [];
     let kept = 0;
     for (const index of indices) {
       const page = doc.getPage(index);
@@ -245,9 +272,13 @@ export const pdfRemoveAnnotations: Engine = {
       const keep: PDFObject[] = [];
       for (let i = 0; i < annots.size(); i++) {
         const entry = annots.get(i);
-        const subtype = nameOf(doc, dictOf(resolve(doc, entry))?.get(key('Subtype'))) ?? 'Unknown';
-        if ((subtype === 'Link' && keepLinks) || (subtype === 'Widget' && keepFormFields)) { keep.push(entry); kept++; continue; }
+        const annot = dictOf(resolve(doc, entry));
+        const subtype = nameOf(doc, annot?.get(key('Subtype'))) ?? 'Unknown';
+        if ((subtype === 'Link' && keepLinks) || (subtype === 'Widget' && keepFormFields)) { keep.push(entry); kept++; keptByType[subtype] = (keptByType[subtype] ?? 0) + 1; continue; }
         removed[subtype] = (removed[subtype] ?? 0) + 1;
+        removedKinds.set(entry, subtype);
+        const parent = annot?.get(key('Parent'));
+        if (subtype === 'Popup' && parent) popupParents.push(parent);
       }
       if (keep.length) page.node.set(key('Annots'), doc.context.obj(keep));
       else page.node.delete(key('Annots'));
@@ -257,8 +288,17 @@ export const pdfRemoveAnnotations: Engine = {
     }
     const total = Object.values(removed).reduce((a, b) => a + b, 0);
     dropUnreachable(doc);
-    const kinds = Object.entries(removed).sort(([a], [b]) => a.localeCompare(b)).map(([name, n]) => `${name} ${n}`).join(', ');
-    const note = total ? `Removed ${plural(total, 'annotation')} (${kinds}); kept ${kept}.` : `No annotations to remove; kept ${kept}.`;
+    const popups: Record<string, number> = {};
+    for (const parent of popupParents) {
+      const kind = removedKinds.get(parent);
+      if (kind) popups[kind] = (popups[kind] ?? 0) + 1;
+    }
+    const folded = Object.values(popups).reduce((a, b) => a + b, 0);
+    const shown = { ...removed, Popup: (removed.Popup ?? 0) - folded };
+    const keptText = kept ? `; kept ${annotationWords(keptByType)}` : '';
+    const note = total
+      ? `Removed ${annotationWords(shown, popups)}${keptText}.`
+      : `This PDF has no comments or markup to remove${kept ? `; its ${annotationWords(keptByType)} ${kept === 1 ? 'was' : 'were'} kept, as chosen` : ''}.`;
     return pdfResult(doc, `${stem(file.name)}-no-annotations.pdf`, { removed: total, byType: removed, kept }, note);
   },
 };
@@ -271,6 +311,7 @@ const ACTION_LABEL: Record<string, string> = {
   JavaScript: 'JavaScript', Launch: 'launch (run a program)', SubmitForm: 'form submission', ImportData: 'data import', GoToR: 'link to another file', GoToE: 'link into an embedded file',
   URI: 'web link', RichMediaExecute: 'rich media', Rendition: 'media rendition', Sound: 'sound', Movie: 'movie', Hide: 'hide fields', ResetForm: 'form reset', Named: 'menu command', SetOCGState: 'layer change', Trans: 'transition', GoTo3DView: '3D view',
 };
+const MEDIA_LABEL: Record<string, string> = { RichMedia: 'rich media', Screen: 'media player', Movie: 'movie', Sound: 'sound', '3D': '3D model' };
 const SAFE_ACTIONS = new Set(['GoTo', 'Thread', 'Named', 'SetOCGState', 'Trans', 'ResetForm', 'Hide']);
 
 export const pdfSanitize: Engine = {
@@ -306,12 +347,14 @@ export const pdfSanitize: Engine = {
       return isDangerous(action) ?? chainDanger(action.get(key('Next')), depth + 1);
     };
 
-    // Document-level scripts, files and forms.
+    // Document-level scripts, files and forms. Attached files are counted one by one, wherever they are listed.
+    const files = removeAttachments ? listAttachments(doc, { associated: true }).map((file) => file.name) : [];
+    let attachmentNotes = 0;
     const names = dictOf(resolve(doc, doc.catalog.get(key('Names'))));
     if (names?.has(key('JavaScript'))) { names.delete(key('JavaScript')); add('JavaScript'); }
-    if (removeAttachments && names?.has(key('EmbeddedFiles'))) { names.delete(key('EmbeddedFiles')); add('embedded file list'); }
+    if (removeAttachments && names?.has(key('EmbeddedFiles'))) names.delete(key('EmbeddedFiles'));
     if (removeAttachments && doc.catalog.has(key('Collection'))) { doc.catalog.delete(key('Collection')); add('portfolio'); }
-    if (removeAttachments && doc.catalog.has(key('AF'))) { doc.catalog.delete(key('AF')); add('associated file list'); }
+    if (removeAttachments && doc.catalog.has(key('AF'))) doc.catalog.delete(key('AF'));
     const form = dictOf(resolve(doc, doc.catalog.get(key('AcroForm'))));
     if (removeForms && form?.has(key('XFA'))) { form.delete(key('XFA')); add('XFA form'); }
 
@@ -324,7 +367,8 @@ export const pdfSanitize: Engine = {
         const entry = annots.get(i);
         const annot = dictOf(resolve(doc, entry));
         const subtype = nameOf(doc, annot?.get(key('Subtype')));
-        if (subtype && ACTIVE_ANNOTS.has(subtype) && (subtype !== 'FileAttachment' || removeAttachments)) { add(`${subtype} annotation`); continue; }
+        if (subtype === 'FileAttachment' && removeAttachments) { attachmentNotes++; continue; }
+        if (subtype && ACTIVE_ANNOTS.has(subtype) && subtype !== 'FileAttachment') { add(`${MEDIA_LABEL[subtype] ?? subtype} annotation`); continue; }
         if (subtype === 'Link' && annot && chainDanger(annot.get(key('A')))) {
           const type = chainDanger(annot.get(key('A')))!;
           add(ACTION_LABEL[type] ?? type);
@@ -337,6 +381,9 @@ export const pdfSanitize: Engine = {
         else page.node.delete(key('Annots'));
       }
     }
+
+    if (files.length) add('attached files', files.length);
+    else if (attachmentNotes) add('file attachment icons', attachmentNotes);
 
     // Everywhere else: automatic actions (AA), open actions and other action entries. Objects cut loose above are
     // deleted first so that they are not counted twice.
@@ -356,9 +403,9 @@ export const pdfSanitize: Engine = {
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     const list = Object.entries(counts).sort(([a], [b]) => a.localeCompare(b));
     const note = total
-      ? `Removed ${plural(total, 'item')}:\n${list.map(([what, n]) => `  ${what}: ${n}`).join('\n')}\n${plural(unreachable, 'object')} no longer used were deleted from the file.`
+      ? `Removed ${plural(total, 'item')}:\n${list.map(([what, n]) => `  ${what}: ${n}${what === 'attached files' ? ` (${files.join(', ')})` : ''}`).join('\n')}\n${plural(unreachable, 'object')} no longer used were deleted from the file.`
       : 'Found no JavaScript, actions, links, attachments or media to remove; the file was re-saved.';
-    return pdfResult(doc, `${stem(file.name)}-sanitized.pdf`, { removed: total, items: Object.fromEntries(list), objectsDeleted: unreachable }, note);
+    return pdfResult(doc, `${stem(file.name)}-sanitized.pdf`, { removed: total, items: Object.fromEntries(list), ...(files.length ? { attachedFiles: files } : {}), objectsDeleted: unreachable }, note);
   },
 };
 

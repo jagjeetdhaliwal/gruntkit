@@ -19,7 +19,7 @@
    "expect": {
     "contains": [
      "annots-no-annotations.pdf (2 pages, ",
-     "Removed 3 annotations (Highlight 1, Square 1, Text 1); kept 2."
+     "Removed 1 highlight, 1 rectangle, 1 sticky note; kept 1 form field, 1 link."
     ],
     "data": {
      "removed": 3,
@@ -38,7 +38,7 @@
      ]
     }
    },
-   "source": "Text, Highlight, Link, Widget on page 1; Square on page 2, written by hand",
+   "source": "Text, Highlight, Link, Widget on page 1; Square on page 2, written by hand; Changed after the by-hand review (2026-12-14): annotation kinds are named in plain words (sticky note for /Text, text box for /FreeText, rectangle for /Square), with what was kept",
    "then": {
     "tool": "pdf-extract-annotations",
     "args": {
@@ -69,7 +69,7 @@
    },
    "expect": {
     "contains": [
-     "Removed 5 annotations (Highlight 1, Link 1, Square 1, Text 1, Widget 1); kept 0."
+     "Removed 1 form field, 1 highlight, 1 link, 1 rectangle, 1 sticky note."
     ],
     "data": {
      "removed": 5,
@@ -84,7 +84,8 @@
     "expect": {
      "error": "no fillable form fields"
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): annotation kinds are named in plain words (sticky note for /Text, text box for /FreeText, rectangle for /Square), with what was kept"
   },
   {
    "id": "n-pages",
@@ -135,12 +136,13 @@
    },
    "expect": {
     "contains": [
-     "No annotations to remove; kept 0."
+     "This PDF has no comments or markup to remove."
     ],
     "data": {
      "removed": 0
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a PDF with nothing to remove says \"no comments or markup\" instead of \"No annotations to remove; kept 0.\""
   },
   {
    "id": "e-keep-fields-only",
@@ -239,6 +241,40 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-note-popup",
+   "kind": "edge",
+   "title": "a note's pop-up is counted with the note, and kinds are named in plain words",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.pdf",
+      "base64": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzMDAgMjAwXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gL0Fubm90cyBbNiAwIFIgNyAwIFIgOCAwIFJdID4+CmVuZG9iago0IDAgb2JqCjw8ICAgL0xlbmd0aCA0MSA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDIwIDE2MCBUZCAoTm90ZXMgcGFnZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PgplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvQW5ub3QgL1N1YnR5cGUgL1RleHQgL1JlY3QgWzIwIDEwMCA0MCAxMjBdIC9Db250ZW50cyAoQ2hlY2sgdGhpcykgL1QgKEJvYikgL1BvcHVwIDcgMCBSID4+CmVuZG9iago3IDAgb2JqCjw8IC9UeXBlIC9Bbm5vdCAvU3VidHlwZSAvUG9wdXAgL1JlY3QgWzUwIDgwIDIwMCAxNDBdIC9QYXJlbnQgNiAwIFIgPj4KZW5kb2JqCjggMCBvYmoKPDwgL1R5cGUgL0Fubm90IC9TdWJ0eXBlIC9GcmVlVGV4dCAvUmVjdCBbMjAgMjAgMjAwIDUwXSAvQ29udGVudHMgKEEgdGV4dCBib3gpIC9EQSAoL0hlbHYgMTIgVGYgMCBnKSA+PgplbmRvYmoKeHJlZgowIDkKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAwNjQgMDAwMDAgbiAKMDAwMDAwMDEyMSAwMDAwMCBuIAowMDAwMDAwMjc1IDAwMDAwIG4gCjAwMDAwMDAzNjggMDAwMDAgbiAKMDAwMDAwMDQzOCAwMDAwMCBuIAowMDAwMDAwNTU0IDAwMDAwIG4gCjAwMDAwMDA2NDAgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA5IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo3NTkKJSVFT0YK"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Removed 1 sticky note (and a pop-up), 1 text box."
+    ],
+    "data": {
+     "removed": 3,
+     "byType": {
+      "Text": 1,
+      "Popup": 1,
+      "FreeText": 1
+     },
+     "kept": 0
+    },
+    "files": {
+     "pdfPages": 1,
+     "pdfText": [
+      "Notes page"
+     ]
+    }
+   },
+   "source": "By-hand review 2026-12-14: results read 'FreeText 1, Popup 1, Text 2'. Hand-built page: /Annots [6 0 R (Text, /Popup 7 0 R), 7 0 R (Popup, /Parent 6 0 R), 8 0 R (FreeText)]"
   }
  ]
 }

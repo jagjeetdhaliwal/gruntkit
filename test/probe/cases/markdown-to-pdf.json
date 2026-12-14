@@ -100,18 +100,32 @@
   {
    "id": "e-table-as-text",
    "kind": "edge",
-   "title": "a table is printed as plain text (documented)",
+   "title": "a table is laid out as a table: cells without pipes or the dash row",
    "args": {
     "input": "| a | b |\n|---|---|\n| 1 | 2 |"
    },
    "expect": {
+    "data": {
+     "tables": 1,
+     "paragraphs": 0
+    },
+    "contains": [
+     "1 table"
+    ],
     "files": {
      "pdfText": [
       "a",
-      "b"
+      "b",
+      "1",
+      "2"
+     ],
+     "pdfTextAbsent": [
+      "|",
+      "---"
      ]
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): tables are now laid out in columns; the pipes and the delimiter row are not printed"
   },
   {
    "id": "e-escaped",
@@ -189,6 +203,67 @@
     "fontSize": -3
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-table-rows",
+   "kind": "edge",
+   "title": "table rows stay separate lines and cells keep their order, alignment row honoured",
+   "args": {
+    "input": "| Name | Qty |\n|:-----|----:|\n| Apples | 3 |\n| Pears \\| green | 12 |\n| Plums |",
+    "name": "fruit"
+   },
+   "expect": {
+    "contains": [
+     "1 table"
+    ],
+    "data": {
+     "tables": 1,
+     "paragraphs": 0
+    },
+    "files": {
+     "pdfPages": 1,
+     "pdfText": [
+      "Name",
+      "Qty",
+      "Apples",
+      "Pears | green",
+      "12",
+      "Plums"
+     ],
+     "pdfTextAbsent": [
+      "|:-----|",
+      "| Apples |"
+     ]
+    }
+   },
+   "source": "By-hand review 2026-12-14: a table came out as one run-on line '| Col A | Col B | |-------|-------| | 1 | 2 |'. GFM tables: an escaped \\| is a literal pipe in a cell; a short row gets empty cells. Checked with pdftotext -layout: 'Apples 3', 'Pears | green 12', 'Plums' on their own lines"
+  },
+  {
+   "id": "e-setext-headings",
+   "kind": "edge",
+   "title": "underlined (setext) headings become headings, not text followed by === or ---",
+   "args": {
+    "input": "Big title\n=========\n\nSmaller\n-------\n\nBody text."
+   },
+   "expect": {
+    "data": {
+     "headings": 2,
+     "paragraphs": 1,
+     "rules": 0
+    },
+    "files": {
+     "pdfText": [
+      "Big title",
+      "Smaller",
+      "Body text."
+     ],
+     "pdfTextAbsent": [
+      "===",
+      "---"
+     ]
+    }
+   },
+   "source": "By-hand review 2026-12-14: 'Setext heading\\n==============' printed as one line. CommonMark 0.31 section 4.3: a line of = makes a level 1 heading, a line of - a level 2 heading (it takes precedence over a thematic break)"
   }
  ]
 }

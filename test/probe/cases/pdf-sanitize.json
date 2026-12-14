@@ -18,16 +18,16 @@
    },
    "expect": {
     "contains": [
-     "risky-sanitized.pdf (2 pages, "
+     "risky-sanitized.pdf (2 pages, ",
+     "attached files: 1 (payload.exe)"
     ],
     "data": {
      "items": {
       "JavaScript": 3,
       "web link": 1,
       "launch (run a program)": 1,
-      "embedded file list": 1,
-      "FileAttachment annotation": 1,
-      "automatic action": 1
+      "automatic action": 1,
+      "attached files": 1
      }
     },
     "files": {
@@ -38,7 +38,7 @@
      ]
     }
    },
-   "source": "written by hand: /Names /JavaScript, /OpenAction JavaScript, a GoTo link whose /Next is JavaScript, a Launch link, a URI link, a GoTo link, a FileAttachment annotation, an embedded file and a page /AA; pdfinfo: JavaScript yes",
+   "source": "written by hand: /Names /JavaScript, /OpenAction JavaScript, a GoTo link whose /Next is JavaScript, a Launch link, a URI link, a GoTo link, a FileAttachment annotation, an embedded file and a page /AA; pdfinfo: JavaScript yes; Changed after the by-hand review (2026-12-14): attached files are counted as files, not as the lists and annotations that hold them: filespec 8 0 R (payload.exe) is both in /EmbeddedFiles and the FileAttachment annotation's /FS, so it is one file",
    "then": {
     "tool": "pdf-inspector",
     "args": {},
@@ -229,6 +229,42 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-three-files",
+   "kind": "edge",
+   "title": "three attached files are reported as three files, by name",
+   "args": {
+    "input": {
+     "file": {
+      "name": "files.pdf",
+      "base64": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgL05hbWVzIDw8IC9FbWJlZGRlZEZpbGVzIDw8IC9OYW1lcyBbKGEuY3N2KSA2IDAgUiAocGhvdG8uanBnKSA4IDAgUl0gPj4gPj4gL0FGIFs2IDAgUiAxMCAwIFJdID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgMzAwIDIwMF0gL0NvbnRlbnRzIDQgMCBSIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDExIDAgUiA+PiA+PiA+PgplbmRvYmoKNCAwIG9iago8PCAgIC9MZW5ndGggNDEgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiAyMCAxNjAgVGQgKEZpbGVzIHBhZ2UpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRW1iZWRkZWRGaWxlIC9MZW5ndGggOCA+PgpzdHJlYW0KYSxiCjEsMgoKZW5kc3RyZWFtCmVuZG9iago2IDAgb2JqCjw8IC9UeXBlIC9GaWxlc3BlYyAvRiAoYS5jc3YpIC9VRiA8RkVGRjAwNjQwMDY1MDA2RTAwNkUwMEU5MDA2NTAwNzMwMDJFMDA2MzAwNzMwMDc2PiAvRUYgPDwgL0YgNSAwIFIgPj4gPj4KZW5kb2JqCjcgMCBvYmoKPDwgL1R5cGUgL0VtYmVkZGVkRmlsZSAvTGVuZ3RoIDE3ID4+CnN0cmVhbQpub3QgcmVhbGx5IGEganBlZwplbmRzdHJlYW0KZW5kb2JqCjggMCBvYmoKPDwgL1R5cGUgL0ZpbGVzcGVjIC9GIChwaG90by5qcGcpIC9FRiA8PCAvRiA3IDAgUiA+PiA+PgplbmRvYmoKOSAwIG9iago8PCAvVHlwZSAvRW1iZWRkZWRGaWxlIC9MZW5ndGggMiA+PgpzdHJlYW0KTVoKZW5kc3RyZWFtCmVuZG9iagoxMCAwIG9iago8PCAvVHlwZSAvRmlsZXNwZWMgL0YgKHNldHVwLmV4ZSkgL0FGUmVsYXRpb25zaGlwIC9TdXBwbGVtZW50IC9FRiA8PCAvRiA5IDAgUiA+PiA+PgplbmRvYmoKMTEgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgMTIKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxNTggMDAwMDAgbiAKMDAwMDAwMDIxNSAwMDAwMCBuIAowMDAwMDAwMzQyIDAwMDAwIG4gCjAwMDAwMDA0MzUgMDAwMDAgbiAKMDAwMDAwMDUxMiAwMDAwMCBuIAowMDAwMDAwNjM0IDAwMDAwIG4gCjAwMDAwMDA3MjEgMDAwMDAgbiAKMDAwMDAwMDc5MiAwMDAwMCBuIAowMDAwMDAwODYzIDAwMDAwIG4gCjAwMDAwMDA5NjMgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxMiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKMTAzNAolJUVPRgo="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Removed 3 items:\n  attached files: 3 (dennées.csv, photo.jpg, setup.exe)"
+    ],
+    "data": {
+     "removed": 3,
+     "items": {
+      "attached files": 3
+     },
+     "attachedFiles": [
+      "dennées.csv",
+      "photo.jpg",
+      "setup.exe"
+     ]
+    },
+    "files": {
+     "pdfPages": 1,
+     "pdfText": [
+      "Files page"
+     ]
+    }
+   },
+   "source": "By-hand review 2026-12-14: 3 removed files were reported as 'associated file list: 1, embedded file list: 1'. Hand-built: /EmbeddedFiles names a.csv (UF dennées.csv) and photo.jpg, /AF lists the CSV again and setup.exe; pdfdetach -list shows the two in the name tree, 0 after sanitising"
   }
  ]
 }

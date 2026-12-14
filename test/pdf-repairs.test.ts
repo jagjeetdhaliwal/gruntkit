@@ -121,8 +121,8 @@ async function jpegWithOrientation(width: number, height: number, orientation: n
 }
 
 test('images-to-pdf places a phone photo upright by its EXIF orientation, page size included', async () => {
-  const result = await call('images-to-pdf', { inputs: [await jpegWithOrientation(80, 40, 6)] });
-  assert.deepEqual((result.data as { images: unknown[] }).images, [{ image: 'phone.jpg', widthPx: 40, heightPx: 80, pageWidth: 40, pageHeight: 80 }]);
+  const result = await call('images-to-pdf', { inputs: [await jpegWithOrientation(80, 40, 6)], dpi: 72 });
+  assert.deepEqual((result.data as { images: unknown[] }).images, [{ image: 'phone.jpg', widthPx: 40, heightPx: 80, pageWidth: 40, pageHeight: 80, dpi: 72 }]);
   // Orientation 6 turns the stored picture a quarter turn clockwise: its red left half ends up on top.
   const png = (await call('pdf-to-images', { input: result.files![0]!, dpi: 72, format: 'png' })).files![0]!;
   const page = await platform.graphics!.decode(png.bytes);

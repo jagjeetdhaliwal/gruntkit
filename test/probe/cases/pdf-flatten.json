@@ -214,6 +214,44 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-preview-saved-form",
+   "kind": "edge",
+   "title": "a form saved by macOS Preview: old field on no page, the shown one only on the page",
+   "args": {
+    "input": {
+     "file": {
+      "name": "preview-form.pdf",
+      "base64": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgL0Fjcm9Gb3JtIDw8IC9GaWVsZHMgWzcgMCBSXSAvREEgKC9IZWx2IDEyIFRmIDAgZykgL0RSIDw8IC9Gb250IDw8IC9IZWx2IDUgMCBSID4+ID4+ID4+ID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgMzAwIDIwMF0gL0NvbnRlbnRzIDQgMCBSIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDUgMCBSID4+ID4+IC9Bbm5vdHMgWzYgMCBSXSA+PgplbmRvYmoKNCAwIG9iago8PCAgIC9MZW5ndGggNDMgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiAyMCAxNjAgVGQgKENvbnRhY3QgZm9ybSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyA+PgplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvQW5ub3QgL1N1YnR5cGUgL1dpZGdldCAvRlQgL1R4IC9UIChlbWFpbCkgL1YgKHpvZUBleGFtcGxlLmNvbSkgL1JlY3QgWzIwIDEwMCAyMjAgMTIwXSAvRiA0IC9EQSAoL0hlbHYgMTIgVGYgMCBnKSAvQVAgPDwgL04gOCAwIFIgPj4gPj4KZW5kb2JqCjcgMCBvYmoKPDwgL1R5cGUgL0Fubm90IC9TdWJ0eXBlIC9XaWRnZXQgL0ZUIC9UeCAvVCAoZW1haWwpIC9WIChvbGRAZXhhbXBsZS5jb20pIC9SZWN0IFsyMCAxMDAgMjIwIDEyMF0gL0YgNCAvREEgKC9IZWx2IDEyIFRmIDAgZykgPj4KZW5kb2JqCjggMCBvYmoKPDwgL1R5cGUgL1hPYmplY3QgL1N1YnR5cGUgL0Zvcm0gL0JCb3ggWzAgMCAyMDAgMjBdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0hlbHYgNSAwIFIgPj4gPj4gL0xlbmd0aCA2NSA+PgpzdHJlYW0KL1R4IEJNQyBxIEJUIC9IZWx2IDEyIFRmIDAgZyAyIDYgVGQgKHpvZUBleGFtcGxlLmNvbSkgVGogRVQgUSBFTUMKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgOQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDE1MiAwMDAwMCBuIAowMDAwMDAwMjA5IDAwMDAwIG4gCjAwMDAwMDAzNTEgMDAwMDAgbiAKMDAwMDAwMDQ0NiAwMDAwMCBuIAowMDAwMDAwNTQzIDAwMDAwIG4gCjAwMDAwMDA3MDMgMDAwMDAgbiAKMDAwMDAwMDg0NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDkgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjEwNDkKJSVFT0YK"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Flattened 1 form field",
+     "Removed 1 old field"
+    ],
+    "data": {
+     "fields": [
+      "email"
+     ],
+     "removedHiddenFields": [
+      "email"
+     ]
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Contact form",
+      "zoe@example.com"
+     ],
+     "pdfTextAbsent": [
+      "old@example.com"
+     ]
+    }
+   },
+   "source": "By-hand review 2026-12-14: a form saved by Preview failed with 'Could not find page for PDFRef'. Hand-built file: /AcroForm /Fields lists object 7 (value old@example.com, no /P, in no /Annots); the page shows widget 6 (zoe@example.com) that is not in /Fields. pdftotext of the result shows 'Contact form' and 'zoe@example.com'; the old value is not in the file"
   }
  ]
 }

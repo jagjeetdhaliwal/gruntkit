@@ -2,7 +2,7 @@ import { need, type Platform } from '../../platform.ts';
 import { pdfjsError } from '../../errors.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { writeCsv, resolveDelimiter } from '../data/csv.ts';
-import { inputPdf, lockedPdf, pageSet, plural, stem } from './util.ts';
+import { inputPdf, lockedPdf, pageSet, plural, refuseEmpty, stem } from './util.ts';
 
 // Reading the layout of a PDF's text: lines with their size, position and weight, from which headings,
 // paragraphs and lists (for Markdown) or rows and columns (for tables) are worked out. This reads the
@@ -30,6 +30,7 @@ interface ItemLike { str?: string; dir?: string; transform?: number[]; width?: n
 interface FontLike { bold?: boolean; black?: boolean; italic?: boolean }
 
 export async function readLines(file: FileData, platform: Platform, pages: string): Promise<PageLines[]> {
+  refuseEmpty(file);
   const pdfjs = await need(platform, 'pdfReader')();
   const task = pdfjs.getDocument({ data: file.bytes.slice(), verbosity: 0, useSystemFonts: false, disableFontFace: true });
   try {

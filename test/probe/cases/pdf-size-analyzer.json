@@ -227,6 +227,23 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-empty-words",
+   "kind": "breaking",
+   "title": "a 0-byte file is called empty, not 'no %PDF- header'",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.pdf",
+      "text": ""
+     }
+    }
+   },
+   "expect": {
+    "error": "empty.pdf is empty (0 bytes)"
+   },
+   "source": "By-hand review 2026-12-14"
   }
  ]
 }

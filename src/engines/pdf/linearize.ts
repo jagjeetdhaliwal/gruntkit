@@ -4,7 +4,7 @@
 import { need, type QpdfInstance } from '../../platform.ts';
 import { ToolError, UnsupportedError } from '../../errors.ts';
 import type { Engine, FileData } from '../../registry.ts';
-import { hasPdfHeader, inputPdf, PDF_MIME, plural, stem } from './util.ts';
+import { checkPdfBytes, inputPdf, PDF_MIME, plural, stem } from './util.ts';
 
 /** True when the file starts with a linearisation dictionary, as linearised files must. */
 export function isLinearized(bytes: Uint8Array): boolean {
@@ -53,7 +53,7 @@ export const pdfLinearize: Engine = {
   },
   async run(args, platform) {
     const file = args.input as FileData;
-    if (!hasPdfHeader(file.bytes)) throw new ToolError(`${file.name} is not a PDF (no %PDF- header); pass a PDF file`);
+    checkPdfBytes(file);
     const libraries = need(platform, 'libraries');
     const before = isLinearized(file.bytes);
     const instance = await libraries.qpdf();

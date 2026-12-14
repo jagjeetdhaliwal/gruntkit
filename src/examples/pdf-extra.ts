@@ -257,13 +257,13 @@ export const pdfExtraExamples: Examples = {
 
   // ---------------------------------------------------------------- page sanitising
   'pdf-remove-annotations': [
-    { args: { input: ANNOTATED }, expect: { contains: ['Removed 2 annotations (Highlight 1, Text 1); kept 1.'], data: { removed: 2, byType: { Highlight: 1, Text: 1 }, kept: 1 }, files: { ...ONE_PDF, pdfPages: 1, pdfText: ['Highlight me please'] } } },
+    { args: { input: ANNOTATED }, expect: { contains: ['Removed 1 highlight, 1 sticky note; kept 1 link.'], data: { removed: 2, byType: { Highlight: 1, Text: 1 }, kept: 1 }, files: { ...ONE_PDF, pdfPages: 1, pdfText: ['Highlight me please'] } } },
     { title: 'links too', args: { input: ANNOTATED, keepLinks: false }, expect: { data: { removed: 3, byType: { Highlight: 1, Link: 1, Text: 1 }, kept: 0 } } },
   ],
   'pdf-sanitize': [
     { args: { input: ANNOTATED }, expect: {
-      contains: ['Removed 6 items:\n  associated file list: 1\n  automatic action: 1\n  embedded file list: 1\n  JavaScript: 2\n  web link: 1'],
-      data: { removed: 6, items: { JavaScript: 2, 'web link': 1, 'automatic action': 1, 'embedded file list': 1 } }, files: { ...ONE_PDF, pdfPages: 1, pdfText: ['Highlight me please'] } }, source: 'pdfinfo: JavaScript no; pdfdetach -list: 0 embedded files' },
+      contains: ['Removed 5 items:\n  attached files: 1 (notes.txt)\n  automatic action: 1\n  JavaScript: 2\n  web link: 1'],
+      data: { removed: 5, items: { JavaScript: 2, 'web link': 1, 'automatic action': 1, 'attached files': 1 }, attachedFiles: ['notes.txt'] }, files: { ...ONE_PDF, pdfPages: 1, pdfText: ['Highlight me please'] } }, source: 'pdfdetach -list on the input: 1 embedded file, notes.txt (listed in both /EmbeddedFiles and /AF); on the output: 0 embedded files; pdfinfo: JavaScript no' },
     { title: 'keep web links and attachments', args: { input: ANNOTATED, removeLinks: false, removeAttachments: false }, expect: { data: { removed: 3, items: { JavaScript: 2, 'automatic action': 1 } } } },
     { title: 'a clean file is only re-saved', args: { input: PDF }, expect: { contains: ['Found no JavaScript'], data: { removed: 0 } } },
   ],
@@ -280,7 +280,7 @@ export const pdfExtraExamples: Examples = {
     { args: { input: { fixture: 'pdf-mixed' }, dpi: 36 }, expect: { contains: ['mixed-long.png: 2 pages stacked, 396 x 743 pixels'], data: { width: 396, height: 743 }, files: { count: 1, type: 'image/png', image: { width: 396, height: 743 } } }, source: 'A4 298 x 421 px and the turned Letter page 396 x 306 px at 36 DPI; 421 + 16 + 306 = 743' },
   ],
   'pdf-visual-compare': [
-    { args: { inputs: [PDF, { fixture: 'pdf-b' }] }, expect: { contains: ['3 of 3 pages look different (3 in sample.pdf, 1 in other.pdf):', '  page 2: only in the original'], data: { identical: false, pagesBefore: 3, pagesAfter: 1, pages: [{ page: 1, status: 'changed', sizeChanged: false }, { page: 2, status: 'removed' }, { page: 3, status: 'removed' }] }, files: { count: 1, type: 'image/png', image: { width: 612, height: 792 } } } },
+    { args: { inputs: [PDF, { fixture: 'pdf-b' }] }, expect: { contains: ['3 of 3 pages look different (3 in sample.pdf, 1 in other.pdf):', '  page 2: only in the original'], data: { identical: false, pagesBefore: 3, pagesAfter: 1, pages: [{ page: 1, status: 'changed', sizeChanged: false }, { page: 2, status: 'removed' }, { page: 3, status: 'removed' }] }, files: { count: 3, type: 'image/png', image: { width: 612, height: 792 } } } },
     { title: 'identical files', args: { inputs: [PDF, PDF] }, expect: { text: 'The pages look the same: all 3 pages match at 72 DPI (tolerance 48)', data: { identical: true }, files: { count: 0 } } },
   ],
 

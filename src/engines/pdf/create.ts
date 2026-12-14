@@ -2,7 +2,7 @@ import { rgb } from 'pdf-lib';
 import type { PDFFont } from 'pdf-lib';
 import { ToolError, type Engine, type FileData, type Param } from '../../registry.ts';
 import { Flow, type Run } from './flow.ts';
-import { PAPER, PAPER_NAMES, assertWinAnsi, checkNumber, drawOriented, embedFamily, embedImage, imageOrientation, newPdf, pdfResult, plural, round2, stem, swapsSides } from './util.ts';
+import { PAPER, PAPER_NAMES, assertWinAnsi, checkNumber, drawOriented, embedFamily, embedImage, imageDensity, imageOrientation, newPdf, pdfResult, plural, round2, stem, swapsSides } from './util.ts';
 import type { FontSet } from './util.ts';
 import { pushAll } from '../extremes.ts';
 
@@ -16,14 +16,15 @@ export const imagesToPdf: Engine = {
     pageSize: { type: 'enum', values: ['fit', ...PAPER_NAMES], description: '"fit" makes each page the size of its image; a paper size scales the image to fit inside the margins, centred.', default: 'fit' },
     orientation: { type: 'enum', values: ['auto', 'portrait', 'landscape'], description: 'For paper sizes: "auto" turns the page to match each image.', default: 'auto' },
     margin: { type: 'number', description: 'Blank border around the image, in points (1/72 inch).', default: 0 },
-    dpi: { type: 'number', description: 'For "fit": pixels per inch, so an image W pixels wide becomes W x 72 / dpi points. 72 gives one point per pixel.', default: 72 },
+    dpi: { type: 'number', description: 'For "fit": pixels per inch, so an image W pixels wide becomes W x 72 / dpi points (72 gives one point per pixel). 0, the default, uses the resolution the image records when it is 150 or more, as scanners write it, and otherwise 300: a 12-megapixel phone photo makes a page of about 13 x 10 inches rather than 56 x 42 at 72.', default: 0 },
   },
   async run({ inputs, pageSize, orientation, margin, dpi }, platform) {
     const files = inputs as FileData[];
     checkNumber(margin, 'margin', 0, 1000);
-    checkNumber(dpi, 'dpi', 1, 4800);
+    if (dpi !== 0) checkNumber(dpi, 'dpi', 1, 4800);
     const doc = await newPdf();
-    const rows: { image: string; widthPx: number; heightPx: number; pageWidth: number; pageHeight: number }[] = [];
+    const rows: { image: string; widthPx: number; heightPx: number; pageWidth: number; pageHeight: number; dpi?: number }[] = [];
+    const lines: string[] = [];
     for (const file of files) {
       const image = await embedImage(doc, file, platform);
       // A phone stores a portrait photo sideways with an EXIF orientation; the page shows it upright.
@@ -33,9 +34,16 @@ export const imagesToPdf: Engine = {
       let pageHeight: number;
       let width: number;
       let height: number;
+      let used: [number, number] | undefined;
+      let own = false;
       if (pageSize === 'fit') {
-        width = (imageWidth * 72) / dpi;
-        height = (imageHeight * 72) / dpi;
+        // A print resolution the image records (a scan) is kept; a screen or camera default of 72 or 96 is not.
+        const density = imageDensity(file.bytes);
+        const recorded = density && density.every((d) => d >= 150 && d <= 4800) ? (swapsSides(orientationTag) ? [density[1], density[0]] as [number, number] : density) : undefined;
+        own = !dpi && recorded !== undefined;
+        used = dpi ? [dpi, dpi] : recorded ?? [300, 300];
+        width = (imageWidth * 72) / used[0];
+        height = (imageHeight * 72) / used[1];
         pageWidth = width + 2 * margin;
         pageHeight = height + 2 * margin;
         if (pageWidth > 14400 || pageHeight > 14400) throw new ToolError(`${file.name} would need a page larger than 14,400 points (200 inches); raise "dpi" or choose a paper size`);
@@ -52,10 +60,13 @@ export const imagesToPdf: Engine = {
       }
       const page = doc.addPage([pageWidth, pageHeight]);
       drawOriented(page, image, orientationTag, { x: (pageWidth - width) / 2, y: (pageHeight - height) / 2, width, height });
-      rows.push({ image: file.name, widthPx: imageWidth, heightPx: imageHeight, pageWidth: round2(pageWidth), pageHeight: round2(pageHeight) });
+      const resolution = used && Math.round(used[0]) === Math.round(used[1]) ? round2(used[0]) : undefined;
+      rows.push({ image: file.name, widthPx: imageWidth, heightPx: imageHeight, pageWidth: round2(pageWidth), pageHeight: round2(pageHeight), ...(resolution ? { dpi: resolution } : {}) });
+      const inches = `${round2(pageWidth / 72)} x ${round2(pageHeight / 72)} in, ${Math.round(pageWidth / 72 * 25.4)} x ${Math.round(pageHeight / 72 * 25.4)} mm`;
+      const at = used ? ` at ${resolution ?? `${round2(used[0])} x ${round2(used[1])}`} DPI${own ? ' (its own)' : ''}` : '';
+      lines.push(`  ${file.name}: ${imageWidth} x ${imageHeight} px${at} on a ${round2(pageWidth)} x ${round2(pageHeight)} pt page (${inches})`);
     }
-    return pdfResult(doc, `${stem(files[0]!.name)}.pdf`, { images: rows },
-      rows.map((r) => `  ${r.image}: ${r.widthPx} x ${r.heightPx} px on a ${r.pageWidth} x ${r.pageHeight} pt page`).join('\n'));
+    return pdfResult(doc, `${stem(files[0]!.name)}.pdf`, { images: rows }, lines.join('\n'));
   },
 };
 
@@ -239,6 +250,21 @@ export function parseInline(text: string, fonts: Fonts, size: number, style: Inl
 
 const HEADING_SCALE = [2, 1.6, 1.3, 1.15, 1, 0.9];
 
+/** The cells of a table row: split at pipes that are not escaped, without the optional outer pipes. */
+const tableCells = (line: string): string[] => {
+  const inner = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '');
+  return inner.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
+};
+
+/** A table's delimiter row ("| --- | :-: |"): the alignment of each column, or undefined when the line is not one. */
+const tableAlignment = (line: string): ('left' | 'center' | 'right')[] | undefined => {
+  if (!line.includes('-') || !/^ {0,3}\|?[\s:|-]+$/.test(line)) return undefined;
+  const cells = tableCells(line);
+  if (!cells.every((cell) => /^:?-+:?$/.test(cell))) return undefined;
+  if (cells.length < 2 && !line.includes('|')) return undefined;
+  return cells.map((cell) => (cell.startsWith(':') && cell.endsWith(':') ? 'center' : cell.endsWith(':') ? 'right' : 'left'));
+};
+
 export const markdownToPdf: Engine = {
   id: 'markdown-to-pdf',
   outputsFiles: true,
@@ -259,7 +285,7 @@ export const markdownToPdf: Engine = {
     const leading: number = args.lineHeight;
     const paragraphGap = base * 0.6;
     const lines = source.split('\n');
-    const counts = { headings: 0, paragraphs: 0, listItems: 0, codeBlocks: 0, quotes: 0, rules: 0 };
+    const counts = { headings: 0, paragraphs: 0, listItems: 0, codeBlocks: 0, quotes: 0, rules: 0, tables: 0 };
 
     const isRule = (line: string) => /^ {0,3}([-*_])( *\1){2,} *$/.test(line);
     const heading = (line: string) => /^ {0,3}(#{1,6})(?:\s+(.*?))?(?:\s+#+)?\s*$/.exec(line);
@@ -267,6 +293,19 @@ export const markdownToPdf: Engine = {
     const item = (line: string) => /^( *)([-*+]|\d{1,9}[.)])\s+(.*)$/.exec(line);
     const quote = (line: string) => /^ {0,3}> ?(.*)$/.exec(line);
     const startsBlock = (line: string) => line.trim() === '' || isRule(line) || !!heading(line) || !!fence(line) || !!item(line) || !!quote(line);
+    // An underline of = or - turns the paragraph above it into a heading (a "setext" heading).
+    const setext = (line: string) => /^ {0,3}(=+|-+) *$/.exec(line);
+    const startsTable = (at: number) => lines[at]!.includes('|') && at + 1 < lines.length && tableAlignment(lines[at + 1]!)?.length === tableCells(lines[at]!).length;
+
+    const drawHeading = (text: string, level: number) => {
+      const headSize = base * HEADING_SCALE[level - 1]!;
+      flow.gap(headSize * 0.8);
+      // Keep a heading with at least the first line of what follows.
+      flow.need(headSize * 1.25 + base * leading);
+      flow.block(parseInline(text, fonts, headSize, { bold: true, italic: false, code: false }), { leading: 1.25 });
+      flow.gap(headSize * 0.35);
+      counts.headings++;
+    };
 
     /** Draw a paragraph whose source lines may end in a hard break (two spaces or a backslash). */
     const paragraph = (sourceLines: string[], options: { indent?: number; bar?: number; marker?: Run & { offset: number } } = {}) => {
@@ -313,15 +352,22 @@ export const markdownToPdf: Engine = {
 
       const head = heading(line);
       if (head) {
-        const level = head[1]!.length;
-        const headSize = base * HEADING_SCALE[level - 1]!;
-        flow.gap(headSize * 0.8);
-        // Keep a heading with at least the first line of what follows.
-        flow.need(headSize * 1.25 + base * leading);
-        flow.block(parseInline(head[2] ?? '', fonts, headSize, { bold: true, italic: false, code: false }), { leading: 1.25 });
-        flow.gap(headSize * 0.35);
-        counts.headings++;
+        drawHeading(head[2] ?? '', head[1]!.length);
         i++;
+        continue;
+      }
+
+      if (startsTable(i)) {
+        const align = tableAlignment(lines[i + 1]!)!;
+        const rows = [tableCells(line)];
+        i += 2;
+        while (i < lines.length && lines[i]!.trim() !== '' && lines[i]!.includes('|') && !fence(lines[i]!) && !quote(lines[i]!)) rows.push(tableCells(lines[i++]!));
+        // Every row has the header's number of cells: missing ones are empty, extra ones are dropped.
+        const cells = rows.map((row, r) => align.map((_, c) => parseInline(row[c] ?? '', fonts, base, { bold: r === 0, italic: false, code: false })));
+        flow.gap(paragraphGap);
+        flow.table(cells, align, { text: '', font: fonts.body.regular, size: base }, leading);
+        flow.gap(paragraphGap);
+        counts.tables++;
         continue;
       }
 
@@ -370,13 +416,19 @@ export const markdownToPdf: Engine = {
 
       const body = [line];
       i++;
-      while (i < lines.length && !startsBlock(lines[i]!)) body.push(lines[i++]!);
+      while (i < lines.length && !setext(lines[i]!) && !startsBlock(lines[i]!) && !startsTable(i)) body.push(lines[i++]!);
+      const underline = i < lines.length ? setext(lines[i]!) : null;
+      if (underline) {
+        drawHeading(body.map((part) => part.trim()).join(' '), underline[1]![0] === '=' ? 1 : 2);
+        i++;
+        continue;
+      }
       flow.gap(paragraphGap);
       paragraph(body);
       flow.gap(paragraphGap);
       counts.paragraphs++;
     }
     return pdfResult(doc, `${name}.pdf`, counts,
-      `${plural(counts.headings, 'heading')}, ${plural(counts.paragraphs, 'paragraph')}, ${plural(counts.listItems, 'list item')}, ${plural(counts.codeBlocks, 'code block')}`);
+      `${plural(counts.headings, 'heading')}, ${plural(counts.paragraphs, 'paragraph')}, ${plural(counts.listItems, 'list item')}, ${plural(counts.codeBlocks, 'code block')}${counts.tables ? `, ${plural(counts.tables, 'table')}` : ''}`);
   },
 };

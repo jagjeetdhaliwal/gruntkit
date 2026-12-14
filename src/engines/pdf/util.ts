@@ -3,7 +3,7 @@ import type { PDFFont, PDFImage, PDFObject, PDFPage, RGB } from 'pdf-lib';
 import { MAX_SURFACE_PIXELS, need, type Platform } from '../../platform.ts';
 import { ToolError, type FileData, type Param } from '../../registry.ts';
 import { checkImageBytes } from '../image-safety.ts';
-import { jpegOrientation } from '../images/formats.ts';
+import { jpegOrientation, jpegSegments, pngChunks } from '../images/formats.ts';
 
 // Shared helpers for the PDF engines: loading with clear errors, page
 // selections, output naming, page geometry and the WinAnsi text check.
@@ -13,12 +13,23 @@ export const PDF_MIME = 'application/pdf';
 export const inputPdf: Param = { type: 'file', description: 'The PDF file.', required: true, accept: ['.pdf'] };
 
 export const hasPdfHeader = (bytes: Uint8Array): boolean => {
-  const limit = Math.min(bytes.length - 4, 1024);
+  const limit = Math.min(bytes.length - 5, 1024);
   for (let i = 0; i <= limit; i++) {
     if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46 && bytes[i + 4] === 0x2d) return true;
   }
   return false;
 };
+
+/** Refuse an empty file before anything tries to parse it. */
+export function refuseEmpty(file: FileData): void {
+  if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty (0 bytes); choose the PDF again`);
+}
+
+/** Refuse an empty file, or one that does not start like a PDF, in plain words. */
+export function checkPdfBytes(file: FileData): void {
+  refuseEmpty(file);
+  if (!hasPdfHeader(file.bytes)) throw new ToolError(`${file.name} is not a PDF file; choose a PDF`);
+}
 
 /** The refusal for an encrypted PDF, pointing to the site's tool that removes the password. */
 export const lockedPdf = (name: string): ToolError =>
@@ -32,7 +43,7 @@ export const noPages = (name: string): ToolError => new ToolError(`${name} has n
  * refused unless `allowNoPages` is set (for tools that only report on the file).
  */
 export async function loadPdf(file: FileData, { allowNoPages = false } = {}): Promise<PDFDocument> {
-  if (!hasPdfHeader(file.bytes)) throw new ToolError(`${file.name} is not a PDF (no %PDF- header); pass a PDF file`);
+  checkPdfBytes(file);
   let doc: PDFDocument;
   try {
     doc = await PDFDocument.load(file.bytes, { updateMetadata: false });
@@ -412,6 +423,29 @@ const startsWith = (bytes: Uint8Array, magic: readonly number[]): boolean => mag
 /** The EXIF orientation (1 to 8) of a JPEG, 1 for anything else: how its stored pixels turn to show it upright. */
 export const imageOrientation = (file: FileData): number =>
   (startsWith(file.bytes, [0xff, 0xd8, 0xff]) ? jpegOrientation(file.bytes)?.orientation : undefined) ?? 1;
+
+/**
+ * The resolution an image records for itself, in pixels per inch across and down: a JPEG's JFIF density or
+ * a PNG's pHYs chunk. Undefined when it records none (or only an aspect ratio).
+ */
+export function imageDensity(bytes: Uint8Array): [number, number] | undefined {
+  const u16 = (at: number) => (bytes[at]! << 8) | bytes[at + 1]!;
+  const u32 = (at: number) => u16(at) * 65536 + u16(at + 2);
+  let density: [number, number] | undefined;
+  if (startsWith(bytes, [0xff, 0xd8, 0xff])) {
+    for (const { marker, start, end } of jpegSegments(bytes).segments) {
+      const jfif = marker === 0xe0 && end - start >= 16 && String.fromCharCode(...bytes.subarray(start + 4, start + 9)) === 'JFIF\0';
+      if (!jfif) continue;
+      const perInch = bytes[start + 11] === 1 ? 1 : bytes[start + 11] === 2 ? 2.54 : 0;
+      if (perInch) density = [u16(start + 12) * perInch, u16(start + 14) * perInch];
+      break;
+    }
+  } else if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47])) {
+    const phys = pngChunks(bytes).chunks.find((chunk) => chunk.type === 'pHYs' && chunk.dataEnd - chunk.dataStart >= 9);
+    if (phys && bytes[phys.dataStart + 8] === 1) density = [u32(phys.dataStart) * 0.0254, u32(phys.dataStart + 4) * 0.0254];
+  }
+  return density && density.every((d) => d > 0) ? density : undefined;
+}
 
 /** Orientations 5 to 8 turn the picture a quarter turn, so its upright width is its stored height. */
 export const swapsSides = (orientation: number): boolean => orientation >= 5 && orientation <= 8;

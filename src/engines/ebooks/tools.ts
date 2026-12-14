@@ -353,6 +353,8 @@ export const cbzToPdf: Engine = {
   },
   async run({ input, pageSize, dpi }, platform) {
     const file = input as FileData;
+    // images-to-pdf takes 0 as "automatic"; a comic always has a DPI.
+    if (!(dpi >= 1 && dpi <= 4800)) throw new ToolError('"dpi" must be from 1 to 4800');
     const pages = await comicPages(file);
     const result = await imagesToPdf.run({ inputs: pages, pageSize, orientation: 'auto', margin: 0, dpi }, platform);
     const name = `${stem(file.name)}.pdf`;

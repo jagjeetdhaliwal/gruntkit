@@ -1,7 +1,7 @@
-import { MAX_SURFACE_PIXELS, need, type ImageFormat } from '../../platform.ts';
+import { MAX_SURFACE_PIXELS, need, type Graphics, type ImageFormat } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { encodeTiff, type TiffColor, type TiffCompression, type TiffPage } from '../images/tiff.ts';
-import { checkDpi, cssHex, dpiParam, fontWarning, openPdfRenderer, renderSize } from './render.ts';
+import { checkDpi, cssHex, dpiParam, fontWarning, openPdfRenderer, renderSize, type PageSize, type PdfRenderer } from './render.ts';
 import { checkNumber, inputPdf, pageSet, plural, round2, stem } from './util.ts';
 
 // Tools that render PDF pages to pixels and then do something with the pictures: a TIFF, one tall
@@ -84,14 +84,33 @@ export const pdfToLongImage: Engine = {
     const renderer = await openPdfRenderer(file, platform);
     try {
       const indices = pageSet(pages, renderer.pageCount);
-      const sizes = [];
-      for (const index of indices) sizes.push(renderSize(await renderer.size(index), dpi / 72, `Page ${index + 1}`));
-      const width = Math.max(...sizes.map((s) => s.width));
-      const height = sizes.reduce((sum, s) => sum + s.height, 0) + gap * (sizes.length - 1);
+      const points: PageSize[] = [];
+      for (const index of indices) points.push(await renderer.size(index));
+      // The stacked image's size at a DPI for the first `count` pages: whole-pixel pages, as rendered, plus the gaps.
+      const stacked = (at: number, count = points.length) => {
+        const sizes = points.slice(0, count).map((size, n) => renderSize(size, at / 72, `Page ${indices[n]! + 1}`));
+        return { width: Math.max(0, ...sizes.map((s) => s.width)), height: sizes.reduce((sum, s) => sum + s.height, 0) + gap * Math.max(0, count - 1) };
+      };
       const limit = format === 'webp' ? 16383 : 65535;
-      if (height > limit || width * height > MAX_SURFACE_PIXELS) {
-        const most = Math.floor(dpi * Math.min(limit / height, Math.sqrt(MAX_SURFACE_PIXELS / (width * height))));
-        throw new ToolError(`The image would be ${width} x ${height} pixels, over the limit (${format === 'webp' ? '16,383 pixels tall for WebP, ' : ''}${MAX_SURFACE_PIXELS / 1e6} megapixels); use ${most} DPI or less, or fewer pages`);
+      const fits = (size: { width: number; height: number }) => size.height <= limit && size.width * size.height <= MAX_SURFACE_PIXELS;
+      const { width, height } = stacked(dpi);
+      if (!fits({ width, height })) {
+        // Both searches rely on the size only growing with the DPI and with the page count.
+        const largest = (low: number, high: number, ok: (n: number) => boolean): number => {
+          while (low < high) {
+            const mid = Math.ceil((low + high) / 2);
+            if (ok(mid)) low = mid;
+            else high = mid - 1;
+          }
+          return low;
+        };
+        const most = fits(stacked(18)) ? largest(18, Math.ceil(dpi) - 1, (at) => fits(stacked(at))) : 0;
+        const fitting = largest(0, points.length - 1, (count) => fits(stacked(dpi, count)));
+        const over = height > limit
+          ? `taller than ${limit.toLocaleString('en-US')} pixels, the most ${format === 'webp' ? 'a WebP' : 'a PNG or JPEG'} image can be here`
+          : `${Math.round(width * height / 1e5) / 10} megapixels, over the limit of ${MAX_SURFACE_PIXELS / 1e6}`;
+        const instead = most ? `use ${most} DPI or less, or fewer pages` : 'even 18 DPI is too much, so choose fewer pages';
+        throw new ToolError(`The image would be ${width} x ${height} pixels, ${over}; ${instead} (${fitting} of the ${plural(points.length, 'page')} fit at ${dpi} DPI)`);
       }
       const canvas = graphics.create(width, height);
       const c = canvas.context;
@@ -163,6 +182,31 @@ function regions(changed: Uint8Array, width: number, height: number, cell: numbe
   return out.sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
+/** Where an area sits on a page, in words: "the top right, about 15% down the page". */
+function placeOf(region: Region, pageWidth: number, pageHeight: number): string {
+  const across = (region.x + region.width / 2) / pageWidth;
+  const down = (region.y + region.height / 2) / pageHeight;
+  const horizontal = across < 1 / 3 ? 'left' : across < 2 / 3 ? 'centre' : 'right';
+  const vertical = down < 1 / 3 ? 'top' : down < 2 / 3 ? 'middle' : 'bottom';
+  const part = vertical === 'middle' && horizontal === 'centre' ? 'the middle' : `the ${vertical === 'middle' ? 'middle ' : `${vertical} `}${horizontal}`;
+  return `${part}, about ${Math.round((region.y / pageHeight) * 100)}% down the page`;
+}
+
+/** A page that is only in one version, drawn in that version's colour (green added, red removed) on white. */
+async function wholePage(renderer: PdfRenderer, index: number, dpi: number, added: boolean, tolerance: number, graphics: Graphics): Promise<Uint8Array> {
+  const page = await renderer.render(index, { dpi });
+  const { width, height } = page.surface;
+  const data = page.surface.context.getImageData(0, 0, width, height);
+  const [r, g, b] = added ? [0, 160, 60] : [220, 30, 30];
+  for (let o = 0; o < data.data.length; o += 4) {
+    const light = 0.299 * data.data[o]! + 0.587 * data.data[o + 1]! + 0.114 * data.data[o + 2]!;
+    const ink = light < 255 - tolerance;
+    data.data[o] = ink ? r : 255; data.data[o + 1] = ink ? g : 255; data.data[o + 2] = ink ? b : 255; data.data[o + 3] = 255;
+  }
+  page.surface.context.putImageData(data, 0, 0);
+  return graphics.encode(page.surface, 'png');
+}
+
 export const pdfVisualCompare: Engine = {
   id: 'pdf-visual-compare',
   outputsFiles: true,
@@ -181,12 +225,14 @@ export const pdfVisualCompare: Engine = {
     try {
       const count = Math.max(a.pageCount, b.pageCount);
       if (count > 500) throw new ToolError('Compare documents of at most 500 pages');
-      const report: { page: number; status: 'same' | 'changed' | 'added' | 'removed'; changedPercent: number; sizeChanged: boolean; regions: Region[] }[] = [];
+      const report: { page: number; status: 'same' | 'changed' | 'added' | 'removed'; changedPercent: number; sizeChanged: boolean; regions: (Region & { where: string })[] }[] = [];
       const out: FileData[] = [];
       const digits = String(count).length;
       for (let i = 0; i < count; i++) {
         if (i >= a.pageCount || i >= b.pageCount) {
-          report.push({ page: i + 1, status: i >= a.pageCount ? 'added' : 'removed', changedPercent: 100, sizeChanged: false, regions: [] });
+          const added = i >= a.pageCount;
+          report.push({ page: i + 1, status: added ? 'added' : 'removed', changedPercent: 100, sizeChanged: false, regions: [] });
+          out.push({ name: `${stem(files[1]!.name)}-diff-p${String(i + 1).padStart(digits, '0')}.png`, type: 'image/png', bytes: await wholePage(added ? b : a, i, dpi, added, tolerance, graphics) });
           continue;
         }
         const [pa, pb] = [await a.render(i, { dpi }), await b.render(i, { dpi })];
@@ -229,7 +275,8 @@ export const pdfVisualCompare: Engine = {
         }
         view.context.putImageData(image, 0, 0);
         const scale = 72 / dpi;
-        const found = regions(changed, width, height, Math.max(4, Math.round(dpi / 6))).map((r) => ({ x: round2(r.x * scale), y: round2(r.y * scale), width: round2(r.width * scale), height: round2(r.height * scale) }));
+        const found = regions(changed, width, height, Math.max(4, Math.round(dpi / 6)))
+          .map((r) => ({ x: round2(r.x * scale), y: round2(r.y * scale), width: round2(r.width * scale), height: round2(r.height * scale), where: placeOf(r, width, height) }));
         report.push({ page: i + 1, status: 'changed', changedPercent: round2((total / (width * height)) * 100), sizeChanged, regions: found });
         out.push({ name: `${stem(files[1]!.name)}-diff-p${String(i + 1).padStart(digits, '0')}.png`, type: 'image/png', bytes: await graphics.encode(view, 'png') });
       }
@@ -238,8 +285,8 @@ export const pdfVisualCompare: Engine = {
         ? [`The pages look the same: all ${plural(count, 'page')} match at ${dpi} DPI (tolerance ${tolerance})`]
         : [`${differing.length} of ${plural(count, 'page')} look different (${a.pageCount} in ${files[0]!.name}, ${b.pageCount} in ${files[1]!.name}):`,
           ...differing.map((r) => r.status === 'added' ? `  page ${r.page}: only in the new version` : r.status === 'removed' ? `  page ${r.page}: only in the original`
-            : `  page ${r.page}: ${r.changedPercent}% of pixels changed${r.sizeChanged ? ', page size changed' : ''}, ${plural(r.regions.length, 'area')}${r.regions.length ? ` (first at ${r.regions[0]!.x}, ${r.regions[0]!.y} pt from the top-left)` : ''}`),
-          'In the pictures, red is only in the original, green only in the new version, orange changed colour; the rest is faded.'];
+            : `  page ${r.page}: ${r.changedPercent}% of pixels changed${r.sizeChanged ? ', page size changed' : ''}, ${plural(r.regions.length, 'area')}${r.regions.length ? ` (${r.regions.length === 1 ? 'in' : 'the first in'} ${r.regions[0]!.where})` : ''}`),
+          'In the pictures, red is only in the original, green only in the new version, orange changed colour; the rest is faded. A page in only one version is drawn whole in its colour.'];
       return { text: lines.join('\n'), data: { identical: differing.length === 0, pagesBefore: a.pageCount, pagesAfter: b.pageCount, dpi, pages: report }, files: out };
     } finally {
       await a.close();
