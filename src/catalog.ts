@@ -2,7 +2,7 @@ import { inputSchema } from './registry.ts';
 import { aliases } from './aliases.ts';
 import { tools } from './tools.ts';
 
-export const VERSION = '0.5.0';
+export const VERSION = '0.5.1';
 
 /** The machine-readable list of every tool: what agents and the site read. */
 export function buildCatalog() {
