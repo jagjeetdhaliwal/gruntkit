@@ -4,6 +4,7 @@
 import type { Alias } from '../../src/aliases.ts';
 import { unexpectedMessage } from '../../src/errors.ts';
 import { fieldLabel, forPeople, humanName } from './labels.ts';
+import { UnsupportedError } from '../../src/errors.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
 import { HEAVY, placeOf } from '../../src/taxonomy.ts';
 import type { WebApp } from './apps/types.ts';
@@ -278,7 +279,7 @@ function tiles(data: unknown): HTMLElement | '' {
   // Data keys read as words: ltvToCac becomes "LTV to CAC" through the shared acronym list.
   const label = (key: string) => humanName(key);
   return h('div', { className: 'tiles', attrs: { 'aria-hidden': 'true' } },
-    ...pairs.map(([key, value]) => h('div', { className: 'tile' }, h('span', { className: 'tile-value', textContent: (value as number).toLocaleString('en') }), h('span', { className: 'tile-label', textContent: label(key) }))));
+    ...pairs.map(([key, value]) => h('div', { className: 'tile' }, h('span', { className: `tile-value${(value as number).toLocaleString('en').length > 9 ? ' long' : ''}`, textContent: (value as number).toLocaleString('en') }), h('span', { className: 'tile-label', textContent: label(key) }))));
 }
 
 /**
@@ -445,7 +446,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       status.textContent = 'Error';
       bar.dataset.state = 'error';
       copyResult.disabled = copyJson.disabled = true;
-      agentCode.textContent = `$ ${cliCommand(tool, args)}\n${message}`;
+      // A refusal is the same on the command line; a missing browser download or capability is not, so the
+      // agent box then shows only the command.
+      agentCode.textContent = error instanceof UnsupportedError ? `$ ${cliCommand(tool, args)}` : `$ ${cliCommand(tool, args)}\n${message}`;
       sizeClass(agentCode.parentElement, agentCode.textContent);
     }
   }
