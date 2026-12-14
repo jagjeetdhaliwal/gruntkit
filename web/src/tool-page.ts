@@ -137,7 +137,8 @@ function field(key: string, declared: Param, preset: unknown, params: Record<str
     input.setAttribute('autocapitalize', 'off');
     input.setAttribute('aria-describedby', hint.id);
     if (param.required) input.setAttribute('aria-required', 'true');
-    const show = h('input', { type: 'checkbox', id: `${id}-show` });
+    // Each secret field has its own Show box, so the name says which (two on one page must differ).
+    const show = h('input', { type: 'checkbox', id: `${id}-show`, attrs: { 'aria-label': `Show ${labelText.replace(/ \(required\)$/, '')}` } });
     show.addEventListener('change', () => {
       if (input instanceof HTMLTextAreaElement) input.classList.toggle('masked', !show.checked);
       else input.type = show.checked ? 'text' : 'password';
@@ -206,7 +207,7 @@ export function cliCommand(tool: Tool, args: Args): string {
   const parts = ['npx -y gruntkit', tool.id];
   for (const [key, value] of Object.entries(args)) {
     const flag = `--${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
-    if (tool.params[key]?.secret) parts.push(flag, tool.params[key]?.type === 'file' ? "'<your file>'" : "'<your password>'");
+    if (tool.params[key]?.secret) parts.push(flag, tool.params[key]?.type === 'file' ? "'<your file>'" : `'<your ${humanName(key).toLowerCase()}>'`);
     else if (tool.params[key]?.type === 'file') { for (const file of [value].flat() as FileData[]) parts.push(flag, shellQuote(file.name)); }
     else if (typeof value === 'boolean') { if (value !== (tool.params[key]?.default ?? false)) parts.push(value ? flag : flag.replace('--', '--no-')); }
     else if (String(value) !== String(tool.params[key]?.default ?? '\u0000')) {

@@ -1,0 +1,245 @@
+[
+ {
+  "page": "regex-match-extractor",
+  "status": "issues",
+  "tried": "example 1 (emails, unique); app log with CRLF/tab/Unicode emails, named group lvl with m flag, group 1, missing group 2; \\d* on 'abc'; unterminated '('; catastrophic (a+)+$; flags 'gx' and 'ii'; astral emoji with u; empty input",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, pattern that can match the empty string",
+    "what": "Pattern \\d* on 'abc' returns four empty lines (one per zero-length match), so the result box looks blank while marked Done; the count of 4 is only in the JSON. grep -o and most extract tools skip empty matches.",
+    "suggestion": "In regexExtract (src/engines/developer/regex.ts) drop zero-length match values (or say 'N empty matches skipped')."
+   },
+   {
+    "severity": "copy",
+    "where": "error for repeated flag",
+    "what": "Flags 'ii' gives \"Invalid flags supplied to RegExp constructor 'iig'\": it quotes 'iig' (the g the tool appended) instead of what the person typed, and does not say a flag is repeated.",
+    "suggestion": "In compile() check for duplicate letters before building the RegExp: 'flags \"ii\" repeats i; give each flag once'."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "regex-splitter",
+  "status": "pass",
+  "tried": "example 1; CSV-ish 'a, b;c ,, d<TAB>e' with \\s*[,;\\t]\\s*, with capture groups and dropEmpty (groups correctly excluded); limit 2, -1, 2.5; empty pattern; u flag on emoji; v flag; checked pieces against String.split in node",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "regex-escape",
+  "status": "pass",
+  "tried": "example 1; a real URL with query, parentheses, brackets, braces, $, ^, |, backslash and slashes (verified in node the escaped text matches the original literally with no flag, u and v); empty input",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "gitignore-generator",
+  "status": "issues",
+  "tried": "example 1 (node, macos); 'Node, macOS\\nvscode,TypeScript' (case, aliases, duplicates folded); node+python; unknown 'django'; ',,'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related section",
+    "what": "Related lists Mock Data Generator, CSV to SQL INSERT, JSON to SQL INSERT, SQL IN Clause and Hash Generator: nothing to do with git. The git siblings (Conventional Commit Build, Git Branch Name, Git Command Reference) are not offered.",
+    "suggestion": "src/taxonomy.ts:129 puts gitignore-generator in the 'generate' group with the SQL/mock-data tools; move it to the group holding conventional-commit and git-branch-name."
+   },
+   {
+    "severity": "ux",
+    "where": "result, several templates",
+    "what": "Combining templates repeats rules: node + python prints build/, dist/ and .env twice (lines 10/11/16 and 25/26/36). Harmless to git but looks sloppy in a file people commit.",
+    "suggestion": "In gitignore() (src/engines/developer/git-tools.ts) skip a rule already emitted by an earlier template."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "conventional-commit",
+  "status": "issues",
+  "tried": "example 1; feat(auth) with Unicode description, multi-paragraph body, breaking description and three footers incl. Co-authored-by with email; scope with a space; 'Fixes #12' footer; BREAKING-CHANGE footer; unknown type; two-line description; 90-character header",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input field",
+    "what": "The one-line description is a tall multi-line textarea with an Open file link. Pressing Enter (natural in a textarea) adds a line break and the run then fails with 'input is the one-line description of the change'.",
+    "suggestion": "Render input as a single-line text field for this tool (params.input type 'string' rather than 'text')."
+   },
+   {
+    "severity": "bug",
+    "where": "footers containing BREAKING CHANGE / BREAKING-CHANGE",
+    "what": "A footer typed as 'BREAKING-CHANGE: y' (or 'BREAKING CHANGE: y') in Footers is accepted, but the header gets no '!' and the JSON says breaking: false, though the spec treats that footer as a breaking change.",
+    "suggestion": "In commit() set breaking when any footer token is BREAKING CHANGE or BREAKING-CHANGE."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "git-branch-name",
+  "status": "issues",
+  "tried": "example 1; title with curly quotes, &, accents, emoji, Zürich, type feature, issue PROJ-42 (cut at word boundary at 60); type 'Bug Fix' and issue '#123'; one 34-letter word at maxLength 20; Japanese-only title with and without issue; type 'feature/ui'; issue PROJ_42. Validated outputs with git check-ref-format --branch",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "error for non-Latin title",
+    "what": "A Japanese title (日本語のタイトル) is refused with 'input has no letters or digits to build a branch name from', which is untrue: it is all letters. The slug keeps only a-z and 0-9.",
+    "suggestion": "Say 'has no Latin letters (a-z) or digits; branch names here use ASCII only, so add an issue id or an English title'."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "semver-parser",
+  "status": "pass",
+  "tried": "example 1 (v1.4.0-rc.1+build.5); 0.9.0; '1.2.3-'; '1.2.3-01' (leading zero refused correctly); checked against npm semver rules",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "semver-calculator",
+  "status": "pass",
+  "tried": "example 1; 8 versions (release, rc, bare prerelease, x.7.z.92, with build metadata) x preid none/rc/beta, every increment compared with npm's semver.inc: all 168 identical",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "semver-compare",
+  "status": "pass",
+  "tried": "example 1; build metadata only (=); rc.10 vs rc.9 (numeric, >); uppercase V1.0.0 refused with a clear message",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "semver-sort",
+  "status": "issues",
+  "tried": "example 1; 15 versions incl. 1.0.0-1, -Alpha vs -alpha, v2.10.0, 10.0.0-0, build metadata, 2^64 major; descending; CRLF and tabs; '1.2' and '01.2.3' among good lines; empty",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "A leading 'v' is silently dropped: sorting git tags 'v2.10.0', 'v2.9.0' returns '2.10.0', '2.9.0', so the output can no longer be pasted back as tag names. Build metadata is kept, so only the v is lost.",
+    "suggestion": "In semverSort keep each line's original text (trimmed) for output and only use the parsed version for ordering."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "github-url-parser",
+  "status": "pass",
+  "tried": "example 1; nodejs blob with #L120-L145; scp-style git@ clone URL; PR /files; raw.githubusercontent; .git repo URL; tree with slash in branch (flagged refMayContinueIntoPath); ssh:// URL; compare 1.75.0...1.76.0; %20 path with ?plain=1#L5; gitlab.com and /orgs/ refused with clear reasons",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "css-formatter",
+  "status": "pass",
+  "tried": "example 1; 1 KB real stylesheet (/*! */ banner, @charset, @import url() media, custom properties incl. empty and JSON-ish, escaped selectors, data: url with quotes and semicolons, nesting with &, @supports not, @layer list, @font-face Unicode, @keyframes); verified with lightningcss that formatted and original minify to the identical stylesheet; unbalanced braces, unterminated comment/string, blank input, JSON pasted, indent 9",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "css-minifier",
+  "status": "issues",
+  "tried": "example 1; same 1 KB real stylesheet (lightningcss confirms the result means exactly the same: identical canonical output); CRLF and tabs; missing/extra brace, unterminated comment and string (clear errors); 1 MB stylesheet pasted in the page (auto-ran in ~0.4 s, result shown truncated with a Copy-all note)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "desktop 1280px, result tiles",
+    "what": "With a 1 MB stylesheet the 'Bytes after' tile breaks the number across lines as '1,080,00' / '0' while 'Bytes before' (1,080,001) fits beside it: the two tiles share the 370px result column and a 7-digit number in the large tile font does not fit.",
+    "suggestion": "Let the tiles wrap to one per row (or shrink the figure font) when the value is long, and never break inside a number (white-space: nowrap on the figure)."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "html-minifier",
+  "status": "issues",
+  "tried": "example 1 and 2; a real page (doctype, conditional comment, inline style and script containing '<!--' and '<', pre, textarea, attributes with '>' and odd spacing, unquoted attrs, svg xml:space) with and without collapseWhitespace; unclosed comment; '</script>' inside a JS string; unclosed attribute quote; JSON",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, default settings",
+    "what": "With default options the output is barely smaller than the input: all indentation and newlines between tags stay, even inside <head> and between </head> and <body> where whitespace is never rendered, and a removed comment leaves its indented blank line behind. The worked example's own result starts with an empty line. A person pressing Minify on a page sees almost no change.",
+    "suggestion": "Even without collapseWhitespace, drop whitespace-only text in <head>, before <head>/<body> and around the removed comment (always insignificant by the HTML parsing rules), or make the page say plainly that the default only strips comments and inside-tag spaces and point at the collapse option."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "subnet-calculator",
+  "status": "pass",
+  "tried": "example 1; 172.31.255.77/20 (AWS VPC-style), /31, /32, 0.0.0.0/0, address + netmask 255.255.254.0, non-contiguous mask, octet 300, leading zeros, bare address, spaces around; matches Python ipaddress",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "cidr-splitter",
+  "status": "pass",
+  "tried": "example 1; 10.20.0.0/22 into /24; host address 10.20.1.7/22 (uses its network); /8 into /24 (65536 refused with the limit and what to change); same prefix; 33; matches Python subnets()",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "ip-range-to-cidr",
+  "status": "pass",
+  "tried": "example 1; 10.0.0.5-10.0.0.20 (identical to Python summarize_address_range); full 0.0.0.0-255.255.255.255 (/0); 0.0.0.1-255.255.255.254 (62 blocks, same as Python); single address with comma; reversed range; CIDR pasted instead of range",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "ipv6-calculator",
+  "status": "pass",
+  "tried": "example 1; uppercase fully written address; /64 with host bits; fe80::1%eth0 zone; ::ffff:192.0.2.128; ::1; bracketed; 64:ff9b:: NAT64; ff02::1; /129; ':::'; an IPv4 address. Compressed/expanded/reverse-DNS/network/size match Python ipaddress; phone layout wraps long values without sideways scroll",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "ip-converter",
+  "status": "pass",
+  "tried": "example 1; 203.0.113.42 as dotted, integer, hex, 32-bit binary and dotted binary (all agree with Python int/hex/reverse_pointer); 0 and 255.255.255.255; 4294967296; 0x1FFFFFFFF; three-part address; -1; trailing space; dotted octal input (refused as leading zeros)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "ip-geolocation-offline",
+  "status": "issues",
+  "tried": "example 1 in the page (fails: local preview does not serve the DB-IP table, so the page result could not be checked); CLI: Meta/Fastly/Apple/Google IPv6 and IPv4 with city detail, ::ffff:8.8.4.4 (looked up as IPv4), CGNAT 100.64.0.1 and 2001:db8::1 (no country), hostname, CIDR, zone id, ip:port, [v6]:port, 1001 addresses",
+  "note": "Page lookups blocked locally: country.bin.gz is not served by the preview (a web page comes back). Results checked through the CLI only.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "input, addresses copied from logs with a port",
+    "what": "'8.8.8.8:53' is refused with '\"53\" is not an IPv4 address; expected four numbers', and '[2001:4860:4860::8888]:443' with '\"[2001\" is not a group of 1-4 hex digits'. Both name a fragment rather than the line and do not say the port is the problem; ip:port is how addresses appear in access logs and netstat output.",
+    "suggestion": "In parseAddress (src/engines/developer/ip-geo.ts) strip a :port after a dotted IPv4 or after ]: in bracketed IPv6, or at least refuse with 'remove the port (:53)' naming the whole line."
+   },
+   {
+    "severity": "ux",
+    "where": "'Use it from an AI agent' box when the run fails",
+    "what": "Under 'Same tool, same answer', the box prints the command followed by the page's download error ('This tool needs the DB-IP Lite 2026-12 table … a web page came back instead of the file') as if that were what the command line prints. The CLI does answer; the failure is the page's download.",
+    "suggestion": "Show the worked example's stored answer in the agent box, or hide the output part when the page's own run failed."
+   },
+   {
+    "severity": "copy",
+    "where": "error when the table cannot be fetched",
+    "what": "The message nests parentheses: '…could not be downloaded from this site (this server does not have it (a web page came back instead of the file))' and gives no next step.",
+    "suggestion": "'Could not download the DB-IP table (country.bin.gz): the server sent a web page instead. Reload the page and try again.'"
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "chmod-calculator",
+  "status": "issues",
+  "tried": "example 1; 755, 0644, 4755, 2775, 1777; rwxr-xr-x, -rwsr-xr-x, drwxrwxrwt, rw-r-----, rwSr--r-- (capital S correct per Python stat.filemode), lrwxrwxrwx; u=rwx,g=rx,o=; 778; 07755; 'rwx r-x r-x'; -rw-r--r--@",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "input pasted from ls -l",
+    "what": "The hint invites a pasted ls-style string, but the macOS form with an extended-attribute marker ('-rw-r--r--@'), the ACL form ('-rw-r--r--+') and SELinux's ('-rw-r--r--.') are refused with the generic 'must be 3 or 4 octal digits … or 9 permission characters'. Those are exactly what ls -l prints on a Mac, on files with ACLs and on Fedora/RHEL.",
+    "suggestion": "In the chmod engine accept and ignore one trailing @, + or . after the 9 (or 10) characters."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "code-to-image",
+  "status": "issues",
+  "tried": "example 1 (viewed PNG preview); a Python snippet with tabs, ß/umlauts, 日本語, emoji, an em dash and a 170-column line, with title and line numbers, dark (CLI, PNG opened) and light (page); blank input; font size 100; background 'navy blue'; shell-hostile input with quotes and $HOME (agent box escapes it correctly)",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "the generated image: title and line numbers",
+    "what": "The panel title (e.g. the file name) and the line numbers are drawn in theme.muted, which is faint: title on the header strip is 2.99:1 (dark, #6b7390 on #272b3d) and 2.34:1 (light, #9aa1ab on #f1f3f5); line numbers 3.4:1 and 2.6:1. In the rendered PNG the file name 'greet.py' is hard to read, and these images are made to be shared.",
+    "suggestion": "In src/engines/compose/text.ts (themes at lines 293-294) use a stronger colour for the title, e.g. #9aa3bd on the dark bar and #57606a on the light bar (both above 4.5:1)."
+   }
+  ],
+  "checked": "2026-12-14"
+ }
+]

@@ -1,0 +1,320 @@
+[
+ {
+  "page": "sql-formatter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; Postgres CTE + CASE + subquery + $$ string + INTERVAL + -- comment (upper case); SQL Server [names], N'Zoë', GO; CRLF + tabs; sqlite script formatted then run in sqlite3 (same rows as original); unterminated string and block comment; prose; empty; indent 0 and 9",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description under the h1",
+    "what": "The description reads like a spec: '...using a lexer for the chosen dialect; guarantee: only whitespace between tokens ... changes, ... and the output is re-lexed to prove it.' 'Lexer' and 're-lexed' are unexplained jargon and the 'guarantee:' clause is a semicolon-joined fragment; the meta description is cut from it.",
+    "suggestion": "Lead with a plain sentence ('Lay out SQL so each clause, join and condition sits on its own indented line.') and say the guarantee plainly ('Only spacing and, if you ask, keyword case change; strings, names and comments are never touched.')."
+   }
+  ]
+ },
+ {
+  "page": "sql-minifier",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; Postgres CTE/CASE/$$/INTERVAL/ILIKE script; sqlite script minified then run in sqlite3 (same rows as original); MySQL 'b--c' and 'a - -1' (kept apart correctly); -- comment line; unterminated string; empty"
+ },
+ {
+  "page": "html-formatter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; full German page with head/style/script, comment, nav inline run, table, select, textarea, unclosed p, emoji; inline=custom tags; unclosed span; stray </div>; stray </span>; broken attribute quote; JSON; empty",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, HTML with omitted end tags",
+    "what": "Valid HTML that leaves out optional end tags is not laid out: '<ul><li>a<li>b</ul>' gives '<ul>\\n  <li>a\\n  <li>b</ul>' (the </ul> stays on the last item's line) and '<select><option>a<option selected>b</select><img ...>' stays on one line, while the same markup with </li> / </option> written out is indented one item per line. Hand-written and older pages commonly omit these.",
+    "suggestion": "Close li, option, p, td/tr, dt/dd implicitly (HTML's optional end-tag rules) before deciding where block edges are, so the parent's end tag gets its own line."
+   }
+  ]
+ },
+ {
+  "page": "base58-encoder",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; UTF-8 text with umlauts and emoji; hex with leading zero bytes; Bitcoin address payload with Base58Check (all three checked against a Python Base58/double-SHA256 implementation); decode of the address as text (clear 'set bytes to hex' refusal) and as hex; typo in checksum (clear mismatch message); 0OIl; padded with spaces/newline; empty; odd hex"
+ },
+ {
+  "page": "base85-encoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; UTF-8 text with emoji, tab, newline (matches Python base64.a85encode); <~ ~> delimiters; 8 zero bytes (zz); Z85 spec vector 86 4F D2 6F B5 59 F7 5B -> HelloWorld and back; Z85 with 3 bytes; decode with and without <~ ~> and with a line break; 'v' in Ascii85",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "error for a character outside the Ascii85 range (e.g. decode 'vwxyz{')",
+    "what": "Message reads '\"v\" is not a Ascii85 character' ('a Ascii85'); it also does not say what the valid range is, unlike the Base58/Base45 errors which list the alphabet.",
+    "suggestion": "'\"v\" is not an Ascii85 character (Ascii85 uses ! to u, plus z for four zero bytes)'."
+   }
+  ]
+ },
+ {
+  "page": "base45-encoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; RFC 9285 vectors AB->BB8, Hello!!, ietf!; UTF-8 with emoji (matches a Python implementation); decode of RFC vectors, HC1: prefixed text, trailing newline; GGW/ZZZ (above 65535); lowercase; lengths 1, 7, 10; empty",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "error for a wrong length (decode 'a')",
+    "what": "'Base45 text cannot be 1 characters long (a length of 3n+1 is never valid)': '1 characters' and the 3n+1 formula are not helpful to a person; it does not hint that a character was probably lost in copying.",
+    "suggestion": "'Base45 text is 1 character long, but valid Base45 never has a length that is one more than a multiple of 3; check a character was not lost when copying.'"
+   }
+  ]
+ },
+ {
+  "page": "quoted-printable",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; long German line with =, em dash, trailing tab and ✓ (76-char soft breaks; decoded back by Python quopri to the original); RFC 2047 Q and B words in mixed case with ISO-8859-1 (whitespace between words dropped as the RFC says); soft break; bad =ZZ kept literally; Caf=E9 under UTF-8 (clear refusal pointing to the charset option) and ISO-8859-1; empty"
+ },
+ {
+  "page": "punycode-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; Bücher.example, 例え.テスト, ☕.us, faß.de, 😀😀.com, Arabic (all match Python's punycode codec); user@bücher.de; two lines; upper case; full URL both ways; ﬁnance.com; a..b; xn--zz.com both ways; xn--abc-; raw mode; empty",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "to-ascii with a full URL, e.g. https://www.Bücher.de/pfad?q=ü",
+    "what": "Gives 'https://www.xn--bcher-kva.xn--de/pfad?q=-jeb': the input is split only at dots, so the last 'label' 'de/pfad?q=ü' is Punycode-encoded into garbage. Pasting a URL is a common way to bring a domain. The reverse (to-unicode on https://xn--bcher-kva.de/x) silently returns the input unchanged because 'https://xn--bcher-kva' does not start with xn--.",
+    "suggestion": "In src/engines/developer/punycode.ts, when a line contains '://' (or '/', '?', '#'), convert only the host (new URL(line).hostname for to-ascii gives https://www.xn--bcher-kva.de/pfad?q=%C3%BC) or refuse with 'give a domain name, not a URL'."
+   },
+   {
+    "severity": "bug",
+    "where": "to-ascii, compatibility characters such as ﬁnance.com",
+    "what": "'ﬁnance.com' (with the ﬁ ligature, as pasted from PDFs) becomes 'xn--nance-td82a.com'; browsers and Node (new URL('https://ﬁnance.com').hostname) map it to 'finance.com' under UTS #46. The page produces a domain that no browser would ever visit, and to-unicode then accepts xn--nance-td82a back as ﬁnance.",
+    "suggestion": "Use UTS #46 mapping (NFKC case-fold, as URL/domainToASCII does) instead of NFC + toLowerCase at punycode.ts line ~107, or refuse labels that change under NFKC."
+   },
+   {
+    "severity": "ux",
+    "where": "to-ascii with an already-encoded invalid label, e.g. xn--zz.com",
+    "what": "to-ascii passes 'xn--zz.com' through unchanged with no warning, while to-unicode refuses the same text ('ends in the middle of a number'). A person checking a domain gets a clean answer for an invalid name.",
+    "suggestion": "Validate existing xn-- labels in to-ascii the same way to-unicode does."
+   }
+  ]
+ },
+ {
+  "page": "string-escape",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; text with quotes, tab, CRLF, emoji, \\x01, \\x7f, $HOME and backticks escaped for all 8 languages (JS via eval, Python via ast.literal_eval, C compiled with cc, shell via eval: all give the original bytes); ASCII-only for Python/Java/Go/C; unescape of JS \\u{..}, incomplete \\u, C \\e, shell \"$HOME\", SQL '', Go \\U, C# verbatim @\"..\", Java surrogate pair, Python \\N{...}; empty",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Python, unescape",
+    "what": "Python's named escapes are left as written: 'caf\\N{LATIN SMALL LETTER E WITH ACUTE}' comes back unchanged instead of 'café', with no warning (other unknown sequences such as \\q are correctly kept, as Python does, but \\N{...} is a real escape).",
+    "suggestion": "Decode \\N{name} in the Python reader (a Unicode name table is large; at least refuse it with 'named escapes are not supported' rather than returning it unchanged)."
+   }
+  ]
+ },
+ {
+  "page": "hash-blake3",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (empty-input BLAKE3, matches the published value); 0x00 as hex with 64-byte XOF output (matches the official BLAKE3 test vector); UTF-8 text with emoji and tab under BLAKE2b-512 and keyed BLAKE2s-128 (match Python hashlib); BLAKE3 key of 6 bytes and 2 hex bytes (clear 32-byte refusal); derive-key context; BLAKE2b length 65"
+ },
+ {
+  "page": "crc32-checksum",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; '123456789' with algorithm 'all': all 15 check values match the CRC catalogue (cbf43926, e3069283, fc891918, 0376e6e7, bb3d, 4b37, 29b1, 31c3, 2189, 906e, f4, a1, 6c40df5f0b497347, 995dc9bbdf1939fa, 091e01de); UTF-8 text with emoji (CRC-32 and Adler-32 match Python zlib); empty (00000000); bad hex"
+ },
+ {
+  "page": "sri-hash",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; app.js with CRLF, tab, Unicode + style.css together (sha384 and sha512 match openssl dgst | base64); single file with a CDN URL; two files with a URL; a PNG; an empty file",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, a file that is not a script or stylesheet (x.png)",
+    "what": "A PNG is given '<script src=\"x.png\" integrity=... crossorigin=\"anonymous\"></script>' with no note. Anything not ending in .css gets a <script> tag, so a person who picks the wrong file gets a ready-to-paste tag that will break the page.",
+    "suggestion": "Make the tag only for .js/.mjs/.css (and say so for other files: 'SRI applies to scripts and stylesheets; here is the hash only')."
+   },
+   {
+    "severity": "ux",
+    "where": "URL box with two or more files",
+    "what": "Choosing two files and typing a base URL such as https://cdn.example.com/lib/ fails with 'url can only be given for a single file'; the whole run is refused, so a person hashing a script and its stylesheet for the same CDN has to do them one at a time.",
+    "suggestion": "Treat a URL ending in '/' as a folder and append each file name, or ignore the URL for batches with a note."
+   }
+  ]
+ },
+ {
+  "page": "argon2-hash",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; password with umlauts and emoji, salt 'saltsaltsalt', m=19456 t=2 p=1 (matches the argon2 command-line tool exactly); random salt; verify with the argon2 CLI's encoded hash (match), wrong password (no match), garbage, empty, a bcrypt hash, a PHC string with a 3-byte hash; memory 8 and 4 GiB; 5-byte salt",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "form, the two 'Show' checkboxes",
+    "what": "The password and the secret each have a checkbox whose accessible name is just 'Show', so a screen-reader user tabbing through hears 'Show, checkbox' twice and cannot tell which field each reveals.",
+    "suggestion": "Name them 'Show password' and 'Show secret' (aria-label or visible text)."
+   },
+   {
+    "severity": "copy",
+    "where": "verify mode, encoded hash whose hash part is shorter than 4 bytes",
+    "what": "Verifying against '$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHRzYWx0$Zm9v' fails with 'length must be a whole number of bytes from 4 to 1024', about the Length option the person did not touch in verify mode.",
+    "suggestion": "Say 'the hash part of the encoded string is 3 bytes; Argon2 hashes are 4 to 1024 bytes, so the string is cut short or not Argon2'."
+   }
+  ]
+ },
+ {
+  "page": "scrypt-hash",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; password with umlauts/emoji and Base64 salt, N=16384 r=8 p=1 (matches Python hashlib.scrypt); empty salt (random); N=1000; N=2^20 r=8 (memory refusal); empty password; bad hex salt",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result with the Salt box left empty",
+    "what": "The salt hint says 'Leave empty for 16 random bytes, which are reported so the result can be reproduced', but the result shows only the derived key; the random salt is only inside 'Copy as JSON'. A person copying the result has a key they can never derive again.",
+    "suggestion": "In src/engines/hashing/kdf.ts result(), when the salt was random add it to the text (e.g. 'key\\nsalt (hex): …'), or show key and salt as two labelled result lines."
+   }
+  ]
+ },
+ {
+  "page": "pbkdf2-hash",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; password with umlauts/emoji, salt 'NaCl-ü', 600000 iterations SHA-256 (matches Python hashlib.pbkdf2_hmac); empty salt; iterations 0 and 100,000,000",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result with the Salt box left empty",
+    "what": "Same as scrypt (shared code in src/engines/hashing/kdf.ts result()): with no salt a random 16-byte salt is used and promised to be 'reported', but the visible result is only the key; the salt is only in Copy as JSON, so the key cannot be reproduced or checked.",
+    "suggestion": "Show the random salt next to the key in the text result."
+   }
+  ]
+ },
+ {
+  "page": "htpasswd-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; user jürgen, password with umlauts/emoji under bcrypt, apr1 and sha1 (each line accepted by Apache's own 'htpasswd -vb'); apr1 with fixed salt (same as openssl passwd -apr1); user with colon, empty, space, Unicode; 80-character password; verify right/wrong password, wrong user, $6$ crypt line; cost 3",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "bcrypt, passwords longer than 72 bytes",
+    "what": "bcrypt only uses the first 72 bytes. A line made for 72 'a's + 'SECRET1' then verifies 'match: the password is correct' for 72 'a's + 'different'. The page gives no warning, so a long passphrase (or a short one in a non-Latin script: 72 bytes is 18 emoji or 24 CJK characters) is silently weaker than the person thinks. Recent Apache htpasswd refuses such passwords for -B.",
+    "suggestion": "In bcrypt mode, refuse or warn when the UTF-8 password is over 72 bytes: 'bcrypt ignores everything after the first 72 bytes; use a shorter password'."
+   }
+  ]
+ },
+ {
+  "page": "jwt-verify",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; ES384 token made with Node crypto (Unicode sub/name, aud array) checked against a JWKS (kid pick), a PEM public key, and a PEM private key (clear refusal); expired, not-yet-valid, no exp; alg none (refused); HS256 with text secret and with Base64 secret under keyEncoding base64; 'Bearer ' and 'Authorization: Bearer ' prefixes; token wrapped onto two lines; token in JSON quotes; at '14/12/2026'; algorithm 'es384'; wrong audience; empty token and key",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Token box, common paste shapes",
+    "what": "A token copied with surrounding JSON quotes (\"eyJ...\") fails with 'The token's header is not Base64URL', and one broken over two lines (as copied from a log or narrow terminal) fails with 'The token's payload is not Base64URL'. Neither message says the quotes or the line break are the problem.",
+    "suggestion": "In src/engines/auth/jwt-verify.ts run(), strip whitespace inside the token and one pair of surrounding quotes before splitting (Base64URL has no whitespace or quotes), as 'Bearer ' is already stripped."
+   },
+   {
+    "severity": "ux",
+    "where": "Algorithm box",
+    "what": "Typing 'es384' for a token whose header says ES384 is rejected with 'The token says alg \"ES384\" but es384 was expected; it is rejected', which reads like a security failure rather than a typing-case slip.",
+    "suggestion": "Compare case-insensitively (JOSE names are fixed upper case), or say 'algorithm names are upper case: ES384'."
+   },
+   {
+    "severity": "ux",
+    "where": "Key box",
+    "what": "The key box is masked as a password, so a pasted PEM public key or JWKS shows only rows of dots and the person cannot check they pasted the right key; public keys are not secret. The agent box also shows it as --key '<your password>'.",
+    "suggestion": "Mask only when the key looks like an HMAC secret (no -----BEGIN and not JSON), or leave the box unmasked with the Show toggle defaulting on for multi-line input; label the placeholder '<your key>'."
+   }
+  ]
+ },
+ {
+  "page": "pem-jwk-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; openssl RSA PKCS#1 private key (n and e match Node's export); EC certificate made by openssl (x, y match Node); JWKS from Node back to PEM; SEC 1 EC private key to JWK and back to PKCS#8; OpenSSH public and private keys; encrypted PKCS#8 (clear refusal); RSA JWK missing e; empty JWKS; PEM with no END line; secp256k1; text 'hello'; empty",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "errors for OpenSSH keys",
+    "what": "An OpenSSH public key (ssh-ed25519 AAAA...) gives 'No PEM block found; paste a key that starts with -----BEGIN' and an OpenSSH private key gives 'The OPENSSH PRIVATE KEY is not valid DER: ASN.1 element runs past the end of its container'. People often bring SSH keys here; neither message says the format is not supported or how to convert it.",
+    "suggestion": "Recognise 'ssh-' lines and 'BEGIN OPENSSH PRIVATE KEY' and say 'OpenSSH keys are not supported; convert with ssh-keygen -e -m PKCS8 -f key.pub' (and point to the SSH fingerprint tool)."
+   },
+   {
+    "severity": "copy",
+    "where": "error for an incomplete JWK, e.g. {\"kty\":\"RSA\",\"n\":\"abc\"}",
+    "what": "Message is 'The RSA JWK could not be loaded: Invalid keyData', Web Crypto's internal text; it does not say the required member e is missing.",
+    "suggestion": "Check required members per kty (RSA: n, e; EC: crv, x, y; OKP: crv, x) before import and name the missing one."
+   }
+  ]
+ },
+ {
+  "page": "x509-decoder",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (chain, phone layout checked); EC cert made by openssl with UTF-8 subject (Ünïcode GmbH, zoë) and DNS/wildcard/email/URI SANs; the same as Base64 DER; a CSR from openssl (signature valid); a real root from /etc/ssl/cert.pem (fields, serial and SHA-256 fingerprint match openssl x509); an RSA private key, 'garbage', empty (clear refusal)"
+ },
+ {
+  "page": "csr-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; RSA-2048 with umlauts in O/L, IPv4, IPv6, wildcard and email SANs (openssl req -verify OK, every field and SAN present); RSA-4096 on the page; Unicode host as CN and as alt name; country 'de'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Common name that is an internationalised host name, e.g. shop.Bücher.de",
+    "what": "The CN help says it 'is also added to the alternative names when it looks like a host name', but shop.Bücher.de is silently left out: the CSR has only the CN and the SANs typed, so a CA issuing from it gives a certificate browsers reject for that host. The same name typed in Alt names is refused with a helpful 'write non-ASCII domains in their xn-- form'.",
+    "suggestion": "In src/engines/auth/x509.ts, convert a Unicode host CN to its xn-- form for the SAN (punycode engine exists), or refuse it with the same message as alt names."
+   },
+   {
+    "severity": "ux",
+    "where": "Country box",
+    "what": "'de' is refused ('country must be a two-letter ISO 3166 code in capitals, such as GB') instead of being upper-cased.",
+    "suggestion": "Upper-case a two-letter country code before checking it."
+   },
+   {
+    "severity": "ux",
+    "where": "desktop result",
+    "what": "The CSR and the new private key come as one text in a result box capped at 460px; with RSA keys the private key (the part that must be saved now, as it is never shown again) is entirely below the internal scroll while the panel shows ~700px of empty space below the box. Nothing says a private key follows the CSR.",
+    "suggestion": "Show the CSR and the private key as two labelled blocks, each with its own copy button, and a line saying 'save the private key now'."
+   }
+  ]
+ },
+ {
+  "page": "self-signed-cert",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; CN localhost with 127.0.0.1, ::1, *.dev.local, myapp.test, 825 days, Unicode O (openssl x509 shows all SANs, CA:FALSE, key usage; key matches cert; a real TLS handshake via openssl s_server/s_client verifies OK for localhost); CN café.local; CN 'My Dev Server'; 4000 days; empty CN; not before 'yesterday'; serial 'zz'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Common name café.local (non-ASCII host), alt names empty",
+    "what": "The certificate is made with no subjectAltName extension at all (openssl: 'No extensions in certificate' for -ext subjectAltName), so browsers will reject it for café.local, with no warning. Same cause as the CSR generator: a Unicode host CN is not added to the SANs.",
+    "suggestion": "Punycode the CN into a DNS SAN (or refuse), as for csr-generator."
+   },
+   {
+    "severity": "copy",
+    "where": "error for a bad 'Not before' value",
+    "what": "Not before 'yesterday' gives 'at \"yesterday\" is not a date; use ISO 8601 ...': the message names 'at', a field that is not on this page.",
+    "suggestion": "Pass the field's own label to the shared time parser ('Not before \"yesterday\" is not a date ...')."
+   }
+  ]
+ },
+ {
+  "page": "ssh-key-fingerprint",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; authorized_keys with ed25519 (Unicode comment), RSA 3072 with options and no comment, ECDSA-384 with CRLF, known_hosts with host list, hashed host and @cert-authority (all SHA256 fingerprints and sizes match ssh-keygen -lf); OpenSSH private key and PEM public key (clear refusals pointing to the right tool); truncated key; key type mismatch; garbage; empty"
+ },
+ {
+  "page": "pkce-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (RFC 7636 appendix B vector); random verifier (challenge checked with Python sha256 + base64url); length 128 and 42; verifier too short, too long, with spaces, with trailing newline"
+ }
+]
