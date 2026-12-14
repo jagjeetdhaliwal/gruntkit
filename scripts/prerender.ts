@@ -145,10 +145,24 @@ async function runUnwrittenExamples(): Promise<void> {
     const unwritten = list.filter((each) => !each.expect.error && each.expect.text === undefined && !JSON.stringify(each.args).includes('"fixture"'));
     for (const example of unwritten.slice(0, Math.max(0, 3 - written))) {
       if (Object.entries(example.args).some(([key, value]) => tool.params[key]?.online && value)) continue;
-      const result = await Promise.race([
-        runTool(tool, example.args as Args, platform).then((done) => done.text, () => undefined),
-        new Promise<undefined>((resolve) => setTimeout(resolve, 4000).unref()),
-      ]);
+      // Run on two different days with the clock held still: an example whose text depends on the date (today
+      // in a zone) would be stale on the built page, so it is not shown.
+      const at = async (when: number) => {
+        const Real = Date;
+        class Fixed extends Real {
+          constructor(...given: unknown[]) { if (given.length) super(...(given as [number])); else super(when); }
+          static override now() { return when; }
+        }
+        globalThis.Date = Fixed as DateConstructor;
+        try {
+          return await Promise.race([
+            runTool(tool, example.args as Args, platform).then((done) => done.text, () => undefined),
+            new Promise<undefined>((resolve) => setTimeout(resolve, 4000).unref()),
+          ]);
+        } finally { globalThis.Date = Real; }
+      };
+      const result = await at(Date.now());
+      if (result !== undefined && await at(Date.now() - 3 * 86_400_000) !== result) continue;
       const text = result?.trimEnd();
       if (text && text.length <= 1200 && !text.startsWith('<svg') && !text.includes('\uFFFD')) ranText.set(example, text);
     }

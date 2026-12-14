@@ -31,7 +31,8 @@ function closeness(a: string, b: string, find: Find): number {
     const i = x.indexOf(p!);
     return i >= 0 && y.join('-') === [...x.slice(0, i), q!, ...x.slice(i + 1)].join('-');
   }));
-  const shared = x.filter((word) => word !== 'to' && !COMMON.has(word) && y.includes(word)).length;
+  // Generic words (size, grade, cost) say little on their own: shoe-size and position-size share only a word.
+  const shared = x.filter((word) => word !== 'to' && !COMMON.has(word) && !WEAK.has(word) && y.includes(word)).length;
   // Words the two share in their names and keywords count too, at a lower weight, so a tool whose id
   // shares nothing (nanoid) still sits beside the tools about the same thing.
   const [m, n] = [topicWords(a, find), topicWords(b, find)];
@@ -40,6 +41,7 @@ function closeness(a: string, b: string, find: Find): number {
 }
 
 const COMMON = new Set(['to', 'of', 'in', 'on', 'by', 'or', 'is', 'it', 'as', 'at', 'an', 'be', 'my', 'no', 'the', 'and', 'for', 'from', 'with', 'into', 'your', 'tool', 'tools', 'online', 'free', 'generator', 'converter', 'calculator', 'checker', 'maker', 'viewer', 'editor']);
+const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list']);
 const topicCache = new Map<string, Set<string>>();
 function topicWords(id: string, find: Find): Set<string> {
   let words = topicCache.get(id);
@@ -77,11 +79,12 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
   // its section first.
   const near = ranked.filter((entry) => entry.score >= 2);
   if (near.length < 3) {
-    const seen = new Set([pageId, targetId, ...near.map((entry) => entry.item.id)]);
+    const seen = new Set([pageId, targetId, ...(hubId ? [hubId] : []), ...near.map((entry) => entry.item.id)]);
     const wider = place.section.groups.flatMap((group) => group.items)
       .filter((item) => !seen.has(item.id) && (seen.add(item.id), true))
       .map((item, index) => ({ item, index, score: closeness(pageId, item.id, find) }))
-      .filter((entry) => entry.score >= 2)
+      // Outside its own group a tool must share more than one word (shoe-size and position-size share only "size").
+      .filter((entry) => entry.score >= 3)
       .sort((a, b) => b.score - a.score || a.index - b.index);
     near.push(...wider.slice(0, 3 - near.length));
   }
