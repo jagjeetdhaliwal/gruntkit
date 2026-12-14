@@ -497,7 +497,12 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   const inputTools: Child[] = [];
   const opener = (field: Field, name: string) => {
     const picker = h('input', { type: 'file', className: 'vh', tabIndex: -1, attrs: { 'aria-label': `Open a file into ${name}` } });
+    // What happened to the opened file, said beside the field it went to rather than in the result's status.
+    const note = h('p', { className: 'hint open-note', hidden: true, attrs: { role: 'status' } });
+    field.el.append(note);
+    const tell = (text: string) => { note.textContent = text; note.hidden = false; };
     picker.addEventListener('change', async () => {
+      note.hidden = true;
       const file = picker.files?.[0];
       if (!file) return;
       // A Word file, a PDF or a picture is not text: read as text it fills the box with gibberish. It goes to the
@@ -510,17 +515,17 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
           transfer.items.add(file);
           fileInput.files = transfer.files;
           fileInput.dispatchEvent(new Event('change', { bubbles: true }));
-          status.textContent = `${file.name} is not plain text, so it was put in the file field instead.`;
+          tell(`${file.name} is not plain text, so it was put in the file field instead.`);
           fileInput.focus();
         } else {
-          status.textContent = `${file.name} is not a text file, so it was not opened. Choose a text file such as TXT, CSV or Markdown.`;
+          tell(`${file.name} is not a text file, so it was not opened. Choose a text file such as TXT, CSV or Markdown.`);
         }
         picker.value = '';
         return;
       }
       const { text, legacy } = await readText(file);
       putText(field.control, text);
-      if (legacy) status.textContent = `${file.name} is not UTF-8, so it was read as Windows-1252 (Western European). Check accented letters before using the result.`;
+      if (legacy) tell(`${file.name} is not UTF-8, so it was read as Windows-1252 (Western European). Check accented letters before using the result.`);
     });
     const open = h('button', { type: 'button', className: 'link-btn', textContent: 'Open file', attrs: textFields.length > 1 ? { 'aria-label': `Open a file into ${name}` } : {} });
     open.addEventListener('click', () => picker.click());
